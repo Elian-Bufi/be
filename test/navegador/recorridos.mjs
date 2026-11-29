@@ -1487,7 +1487,8 @@ const analizarLaComparacion = (d, metricas, fecha) =>
 
 /** Abre «Ver origen» de la primera métrica de la lectura y espera que se lean las comidas del día. */
 async function verOrigen(p, comidas) {
-  await clic(p, '.panel-de-lectura button.boton--enlace', 'Ver origen');
+  // Por su texto, no por su aspecto: un cambio de estilo del botón (UX-F13, boton--discreto) no rompe el recorrido.
+  await clic(p, '.panel-de-lectura button', 'Ver origen');
   await p.waitForFunction((n) => document.querySelectorAll('.fuentes-del-dato__lista .fuente:not(.fuente--sin-leer)').length === n, { timeout: ESPERA, polling: 100 }, comidas);
   return p.$eval('.origen-del-dato__cuerpo', (e) => e.innerText);
 }
@@ -1588,7 +1589,7 @@ async function comparacion({ p, d, salida }) {
   await p.waitForFunction((t) => document.querySelector('.panel-de-lectura')?.innerText.includes(t), { timeout: ESPERA, polling: 100 }, dominio.indicadoDelDiaEnPalabras(delDia(c.energia, c.hoy), 'ENERGY', () => 'versión 1 del plan'));
 
   // La tabla: las columnas de las dos capas y una fila por fecha con algo dibujado, también hoy, que no tiene registros.
-  await clic(p, 'button.boton--enlace', 'Tabla de datos');
+  await clic(p, 'button', 'Tabla de datos'); // por su texto, no por su aspecto (UX-D09)
   await elemento(p, '.tabla-de-datos table');
   const tabla = await p.$eval('.tabla-de-datos table', (t) => ({ encabezados: [...t.querySelectorAll('thead th')].map((x) => x.innerText.trim()), filas: [...t.querySelectorAll('tbody tr')].map((tr) => [...tr.children].map((x) => x.innerText.trim())) }));
   for (const columna of [`${C.objetivo} (por día)`, `${C.indicado} (kcal)`, `${C.indicado} (g)`]) assert.ok(tabla.encabezados.includes(columna), `la tabla tiene la columna «${columna}»: ${tabla.encabezados.join(' | ')}`);
