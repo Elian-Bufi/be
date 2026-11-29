@@ -6,7 +6,7 @@
  *
  *   node scripts/aab/construir-aab.mjs [--ambiente test] [--salida C:/Users/bufim/BE-artefactos/aab]
  *        [--respaldo C:/Users/bufim/be-firma-respaldo] [--datos C:/Users/bufim/BE-datos-locales] [--sin-prebuild]
- *        [--permitir-sucio] [--sin-google] [--sin-firebase] [--sin-firma]
+ *        [--permitir-sucio] [--sin-google] [--sin-firebase] [--sin-firma] [--nucleos N]
  *
  * - Se niega a construir con cambios sin confirmar en apps/mobile o packages/domain (el commit no describiría lo
  *   construido) salvo `--permitir-sucio`, y deja `arbolLimpio` en esperado.json: el verificador lo exige en true.
@@ -24,7 +24,9 @@
  *   convierte en `signingConfig null`); así lo construye GitHub Actions (.github/workflows/aab-sin-firma.yml), que no
  *   tiene la keystore, y después se firma en la máquina de Dirección con scripts/aab/firmar-aab.mjs. El archivo lleva
  *   `-sin-firma` en el nombre. Corre también en Linux (gradlew, separador del PATH).
- * - Gradle con un solo worker y sin demonio: la máquina de Dirección tiene poca memoria.
+ * - Gradle con un solo worker y sin demonio: la máquina de Dirección tiene poca memoria. `--nucleos N` (2026-11-29) es
+ *   para la PC taller (32 GB, 12 núcleos): N workers en paralelo y -Xmx8g. Medido sin firma y con las cachés de Gradle
+ *   llenas: 4 min 45 s con 12, contra 7 min 33 s con 1 y los 11-12 min de GitHub Actions (en frío, la primera vez, 19 min).
  * - El artefacto queda FUERA del repositorio (--salida), con su SHA-256 y un `construccion.json` sin secretos.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -50,11 +52,15 @@ const opciones = leerOpciones(process.argv.slice(2), {
   'sin-google': false,
   'sin-firebase': false,
   'sin-firma': false,
+  nucleos: '1',
   // Lo que el verificador va a exigir del artefacto. Mientras no exista una clave de subida aparte, el AAB se firma con
   // la keystore de EAS y las dos huellas son la misma; con la clave de subida, --cert-subida pasa a ser la suya.
   'cert-subida': CERTIFICADO_DE_EAS,
   'cert-firma-app': CERTIFICADO_DE_EAS,
 });
+
+const nucleos = Number(opciones.nucleos);
+if (!Number.isInteger(nucleos) || nucleos < 1 || nucleos > 64) throw new Error(`--nucleos tiene que ser un entero de 1 a 64: ${opciones.nucleos}`);
 
 const JAVA_HOME = process.env.JAVA_HOME || 'C:/Program Files/Android/Android Studio/jbr';
 const ANDROID_HOME = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT || join(process.env.LOCALAPPDATA ?? '', 'Android', 'Sdk');
@@ -145,10 +151,13 @@ else delete entornoHijo.BE_SIN_FIRMA;
 correr('npm', ['run', 'build:domain'], RAIZ, entornoHijo, 'build:domain');
 if (!opciones['sin-prebuild']) {
   correr('npx', ['expo', 'prebuild', '--platform', 'android', '--no-install', '--clean'], MOVIL, entornoHijo, 'expo prebuild');
-  // Un solo worker, sin demonio y con la memoria acotada: la máquina de Dirección (build-local-0.11.1.md, paso 6).
+  // Por omisión, un solo worker, sin demonio y con la memoria acotada: la máquina de Dirección (build-local-0.11.1.md,
+  // paso 6). Con --nucleos N (N > 1), la PC taller de 32 GB: N workers en paralelo y más memoria (medido el 29/11).
   appendFileSync(
     join(ANDROID, 'gradle.properties'),
-    '\n# BE (scripts/aab/construir-aab.mjs): poca memoria, un worker, sin demonio.\norg.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=512m\norg.gradle.workers.max=1\norg.gradle.parallel=false\norg.gradle.daemon=false\nkotlin.daemon.jvmargs=-Xmx1024m\n',
+    nucleos === 1
+      ? '\n# BE (scripts/aab/construir-aab.mjs): poca memoria, un worker, sin demonio.\norg.gradle.jvmargs=-Xmx2560m -XX:MaxMetaspaceSize=512m\norg.gradle.workers.max=1\norg.gradle.parallel=false\norg.gradle.daemon=false\nkotlin.daemon.jvmargs=-Xmx1024m\n'
+      : `\n# BE (scripts/aab/construir-aab.mjs --nucleos ${nucleos}): ${nucleos} workers en paralelo, sin demonio.\norg.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=1g\norg.gradle.workers.max=${nucleos}\norg.gradle.parallel=true\norg.gradle.daemon=false\nkotlin.daemon.jvmargs=-Xmx3g\n`,
   );
   const gradle = readFileSync(join(ANDROID, 'app', 'build.gradle'), 'utf8');
   if (!gradle.includes('BE_FIRMA_KEYSTORE')) throw new Error('el plugin firma-de-subida no escribió la firma en android/app/build.gradle');
@@ -156,7 +165,7 @@ if (!opciones['sin-prebuild']) {
 }
 
 // 5. El App Bundle.
-correr(join(ANDROID, process.platform === 'win32' ? 'gradlew.bat' : 'gradlew'), [':app:bundleRelease', '--no-daemon', '--max-workers=1'], ANDROID, entornoHijo, 'gradle :app:bundleRelease');
+correr(join(ANDROID, process.platform === 'win32' ? 'gradlew.bat' : 'gradlew'), [':app:bundleRelease', '--no-daemon', `--max-workers=${nucleos}`], ANDROID, entornoHijo, 'gradle :app:bundleRelease');
 const construido = join(ANDROID, 'app', 'build', 'outputs', 'bundle', 'release', 'app-release.aab');
 if (!existsSync(construido)) throw new Error(`Gradle terminó pero no está ${construido}`);
 
@@ -182,7 +191,7 @@ const registro = {
   googleWebClientId: Boolean(entornoDeLaApp.GOOGLE_WEB_CLIENT_ID),
   firma: sinFirma ? { sinFirma: true, nota: 'construido sin firma (--sin-firma); se firma aparte con scripts/aab/firmar-aab.mjs' } : { keystore: basename(keystore), origen: opciones.respaldo, nota: 'alias y contraseñas solo en el entorno del proceso de Gradle; el certificado lo registra verificar-aab.mjs' },
   maquina: { sistema: process.platform, actions: process.env.GITHUB_ACTIONS === 'true' ? { corrida: process.env.GITHUB_RUN_ID ?? null, intento: process.env.GITHUB_RUN_ATTEMPT ?? null, sha: process.env.GITHUB_SHA ?? null } : null },
-  herramientas: { node: process.version, javaHome: JAVA_HOME, androidHome: ANDROID_HOME, gradle: 'wrapper de la plantilla de Expo', workers: 1, demonio: false, jvm: '-Xmx2560m' },
+  herramientas: { node: process.version, javaHome: JAVA_HOME, androidHome: ANDROID_HOME, gradle: 'wrapper de la plantilla de Expo', workers: nucleos, demonio: false, jvm: nucleos === 1 ? '-Xmx2560m' : '-Xmx8g' },
   memoriaLibreMbAlEmpezar: libreMb,
   construidoEn: new Date().toISOString(),
   minutos: Math.round((Date.now() - comienzo) / 60_000),
