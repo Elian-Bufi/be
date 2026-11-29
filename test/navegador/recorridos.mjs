@@ -3119,7 +3119,13 @@ async function auditoriaUx({ p, d, salida }) {
     const filas = await p.evaluate(() =>
       [...document.querySelectorAll('#esperan-respuesta .esperan__renglon')].map((li) => {
         const fila = li.getBoundingClientRect();
-        const hijos = [...li.children].map((h) => h.getBoundingClientRect());
+        // Lo que ocupa el CONTENIDO de cada parte, no su caja: en UX-D01 la caja del nombre medía casi cero y el texto se
+        // salía de ella, encima del de al lado.
+        const hijos = [...li.children].map((h) => {
+          const r = document.createRange();
+          r.selectNodeContents(h);
+          return r.getBoundingClientRect();
+        });
         const pisadas = [];
         for (let i = 0; i < hijos.length; i++)
           for (let j = i + 1; j < hijos.length; j++) {
@@ -3131,7 +3137,8 @@ async function auditoriaUx({ p, d, salida }) {
           partes: hijos.length,
           pisadas,
           afuera: hijos.filter((h) => h.right > fila.right + 1 || h.left < fila.left - 1).length,
-          quienEntero: hijos.length > 0 && hijos[0].width >= fila.width - 2,
+          // Acá sí la caja: la del nombre ocupa el renglón (su contenido es más angosto, y está bien).
+          quienEntero: li.children.length > 0 && li.children[0].getBoundingClientRect().width >= fila.width - 2,
         };
       }),
     );
