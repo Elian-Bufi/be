@@ -7427,6 +7427,58 @@ button.comida-del-dia__fila > .icono:last-child {
   text-underline-offset: 0.18em;
 }
 
+/* UX-D05 (auditoría UX 01; pedido de Dirección del 16/11): la fila entera se toca. El enlace del verbo la cubre con su
+   `::after`; el nombre, que lleva a la ficha, va por encima. Un solo enlace por fila para el teclado y el lector, con su
+   rótulo completo; al pasar el mouse la fila se marca, y con el foco en el verbo, la fila entera lleva el anillo. */
+.fila-que-se-toca {
+  position: relative;
+}
+
+.fila-que-se-toca .pendiente__enlace::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.fila-que-se-toca:hover {
+  background: var(--fondo-suave);
+}
+
+/* El verbo, sin subrayado (Dirección, 22/11: una acción no va como enlace subrayado): lo dicen su color, su flecha y la
+   fila que se marca. Se subraya mientras el mouse está sobre la fila. */
+.fila-que-se-toca .pendiente__enlace {
+  text-decoration: none;
+}
+
+.fila-que-se-toca:hover .pendiente__enlace {
+  text-decoration: underline;
+}
+
+.fila-que-se-toca:has(.pendiente__enlace:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: -3px;
+}
+
+.fila-que-se-toca__persona {
+  position: relative;
+  z-index: 1;
+}
+
+/* El nombre que lleva a la ficha se lee como un nombre: subrayado solo al pasar el mouse o con el foco. */
+.mesa-persona__nombre,
+.fila-que-se-toca__persona {
+  color: inherit;
+  text-decoration: none;
+}
+
+.mesa-persona__nombre:hover,
+.mesa-persona__nombre:focus-visible,
+.fila-que-se-toca__persona:hover,
+.fila-que-se-toca__persona:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
 /* El pie: cuándo se consultó y «Actualizar», que vuelve a leer toda la página. */
 .pendientes__pie {
   display: flex;

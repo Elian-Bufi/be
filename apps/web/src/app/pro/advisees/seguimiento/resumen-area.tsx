@@ -70,7 +70,7 @@ import type { Disponibles } from './series';
 import { TiraDelObjetivo, type MacrosDelObjetivo } from './tira-del-objetivo';
 import { TramoDelCiclo } from './tramo-del-ciclo';
 import { Pista } from '../../../../components/pista';
-import { accionDelPlan } from '../accion-de-la-ficha';
+import { accionDelPlan, areaDelBotonLleno } from '../accion-de-la-ficha';
 
 type AreaConPlan = 'NUTRICION' | 'ENTRENAMIENTO';
 const RUTA_DEL_AREA: Readonly<Record<AreaDelResumen, string>> = { NUTRICION: 'nutrition', ENTRENAMIENTO: 'training', ANTROPOMETRIA: 'anthropometry' };
@@ -93,18 +93,6 @@ export interface PropsDeLasAreas {
   readonly macros: MacrosDelObjetivo;
   readonly onReintentarMacros: () => void;
   readonly onAbrirToma: (evaluationId: string) => void;
-}
-
-/** El área con plan vigente cuya próxima revisión acordada es la más cercana: la única con el botón lleno (C-26). */
-export function areaDeLaProximaRevision(d: DashboardResponse['data']['domains']): AreaConPlan | null {
-  const candidatas = (
-    [
-      ['NUTRICION', d.nutrition],
-      ['ENTRENAMIENTO', d.training],
-    ] as const
-  ).flatMap(([area, e]) => (e.available && e.summary?.activePlan?.nextReviewAt ? [{ area, fecha: e.summary.activePlan.nextReviewAt }] : []));
-  // Con la misma fecha queda la primera en el orden de BE: Nutrición.
-  return [...candidatas].sort((a, b) => a.fecha.localeCompare(b.fecha))[0]?.area ?? null;
 }
 
 /** Una tarjeta por área disponible, en el orden de todo BE: Nutrición, Entrenamiento y Antropometría. */
@@ -130,8 +118,8 @@ export function TarjetasDeArea(p: PropsDeLasAreas) {
         return null;
     }
   };
-  const llena = areaDeLaProximaRevision(d);
   const hoy = hoyEn();
+  const llena = areaDelBotonLleno(d, hoy);
   /**
    * La próxima revisión acordada está siempre en la tarjeta, una sola vez (TB-10): en el tramo del ciclo, que dice la
    * fecha y cuánto falta o cuánto venció. Con el tramo dibujado, el pendiente «Próxima revisión» del dominio no se repite
@@ -615,8 +603,8 @@ function Hecho({ o, formato, enlace, detalles }: { o: ObservacionDelResumen; for
 
 /**
  * La acción del área: preparar su revisión. Solo con un plan vigente (sin plan no hay qué revisar). El botón lleno es
- * uno solo en todo el Resumen: el del área con la próxima revisión acordada más cercana. La fecha la fijó el profesional;
- * BE no decide qué es urgente. Esa fecha está siempre en la tarjeta: como pendiente, o junto al corte.
+ * uno solo en todo el Resumen, y solo cuando lo que toca es preparar la revisión de esa área, con la misma regla que la
+ * cabecera de la ficha (`areaDelBotonLleno`, UX-F03). La fecha la fijó el profesional; BE no decide qué es urgente. Esa fecha está siempre en la tarjeta: como pendiente, o junto al corte.
  */
 function AccionDeRevisar({ area, resumen, href, llena }: { area: AreaConPlan; resumen: ResumenDeNutricion | ResumenDeEntrenamiento; href: string; llena: boolean }) {
   if (!resumen.activePlan) return null;
