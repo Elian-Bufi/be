@@ -17,7 +17,7 @@ export function TablaEquivalente({ titulo, tabla, abiertaDeEntrada = false, hoy 
   const id = useId();
   return (
     <div className="grafico-base__tabla">
-      <button type="button" className="boton boton--enlace" aria-expanded={abierta} aria-controls={id} onClick={() => setAbierta((a) => !a)}>
+      <button type="button" className="boton boton--discreto" aria-expanded={abierta} aria-controls={id} onClick={() => setAbierta((a) => !a)}>
         {abierta ? COPY_DE_LOS_GRAFICOS.ocultarLaTabla : COPY_DE_LOS_GRAFICOS.verLaTabla}
       </button>
       <div id={id} hidden={!abierta}>

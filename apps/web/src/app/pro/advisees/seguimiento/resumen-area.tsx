@@ -64,7 +64,7 @@ import { DIAS_POR_LECTURA, METRICAS_DE_LA_COMPOSICION } from './composicion';
 import { useLecturaDeLaComposicion } from './composicion-en-pantalla';
 import { METRICAS_DE_LA_EVOLUCION } from './evolucion-de-las-tomas';
 import { EvolucionDeLasTomasEnLaTarjeta } from './evolucion-de-las-tomas-en-pantalla';
-import { CifrasDesdeLaRevision, ComposicionDeLaUltimaToma, PrimerPlanEnMiniatura, RegistrosDelPeriodo, SesionesPorEjercicio } from './pieza-del-area';
+import { CifrasDesdeLaRevision, ComposicionDeLaUltimaToma, Pieza, PrimerPlanEnMiniatura, RegistrosDelPeriodo, SesionesPorEjercicio } from './pieza-del-area';
 import { losRegistrosDelPeriodo, sesionesPorEjercicio } from './piezas-del-area';
 import type { Disponibles } from './series';
 import { TiraDelObjetivo, type MacrosDelObjetivo } from './tira-del-objetivo';
@@ -144,7 +144,7 @@ export function TarjetasDeArea(p: PropsDeLasAreas) {
   // área, la tarjeta va al costado de los indicadores y la pieza queda abierta.
   const plegada = [d.nutrition.available, d.training.available, d.anthropometry.available].filter(Boolean).length >= 2;
   const delArea = (area: AreaDelResumen) => (p.observaciones === null ? null : p.observaciones.filter((o) => o.area === area));
-  const comunes = { formato: p.formato, enlaceDe };
+  const comunes = { formato: p.formato, enlaceDe, enFila: plegada };
   const c = p.disponibles.coberturaNutricional;
   const ultimaToma = d.anthropometry.available ? (d.anthropometry.summary?.lastEvaluation?.occurredAt ?? null) : null;
   return (
@@ -269,7 +269,7 @@ export function TarjetasDeArea(p: PropsDeLasAreas) {
                     <>
                       <span className="tenue"> · </span>
                       {/* La última toma es lo que se toca para abrirla: su fecha a la vista; «Ver la toma», para el lector de pantalla. */}
-                      <button type="button" className="boton boton--enlace" onClick={() => d.anthropometry.available && d.anthropometry.summary?.lastEvaluation && p.onAbrirToma(d.anthropometry.summary.lastEvaluation.evaluationId)}>
+                      <button type="button" className="boton boton--discreto" onClick={() => d.anthropometry.available && d.anthropometry.summary?.lastEvaluation && p.onAbrirToma(d.anthropometry.summary.lastEvaluation.evaluationId)}>
                         <span className="visualmente-oculto">Ver la toma: </span>la última, el {p.formato.dia(d.anthropometry.summary.lastEvaluation.occurredAt)}
                       </button>
                     </>
@@ -447,6 +447,7 @@ function Hechos({
   sinLaProxima = false,
   pieza = null,
   absorbeElPeriodo = false,
+  enFila = false,
   detallesDeLaCobertura,
   formato,
   enlaceDe,
@@ -467,6 +468,8 @@ function Hechos({
    */
   pieza?: ((periodo: ReactNode) => ReactNode) | null;
   absorbeElPeriodo?: boolean;
+  /** La tarjeta va en una fila con otras (dos o más áreas): lo plegado se abre en el panel, no adentro (UX-F04). */
+  enFila?: boolean;
   detallesDeLaCobertura: readonly ParteDeObservacion[];
   formato: FormatoDeLaSintesis;
   enlaceDe: (a: AccionDelResumen) => { href: string; texto: string } | null;
@@ -524,8 +527,13 @@ function Hechos({
           {novedades ? <CifrasDesdeLaRevision partes={partesDeObservacion(novedades, formato)} href={enlaceDeLasNovedades?.href ?? null} texto={enlaceDeLasNovedades?.texto ?? ''} /> : null}
           {desdeLaRevision.length > 0 ? <ul className="observaciones">{desdeLaRevision.map(fila)}</ul> : null}
           {pieza ? pieza(absorbeElPeriodo && delPeriodo.length > 0 ? <ul className="observaciones">{delPeriodo.map(fila)}</ul> : null) : null}
-          {/* Con revisión, lo del período queda a un clic: los indicadores ya dicen la cobertura de cada número. */}
-          {delPeriodo.length > 0 && !absorbeElPeriodo ? (
+          {/* Con revisión, lo del período queda a un clic: los indicadores ya dicen la cobertura de cada número. En una fila
+              de tarjetas (UX-F04), en el panel del costado, como las piezas: abierto adentro estiraba a las vecinas. */}
+          {delPeriodo.length > 0 && !absorbeElPeriodo && enFila ? (
+            <Pieza titulo={`${elPeriodo}: cobertura del registro (${numero(delPeriodo.length)})`} plegada aLaVista={null}>
+              <ul className="observaciones">{delPeriodo.map(fila)}</ul>
+            </Pieza>
+          ) : delPeriodo.length > 0 && !absorbeElPeriodo ? (
             <details className="area__periodo">
               <summary>
                 {elPeriodo}: cobertura del registro ({numero(delPeriodo.length)})

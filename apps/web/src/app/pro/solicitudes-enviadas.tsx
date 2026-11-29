@@ -75,7 +75,7 @@ export function SolicitudesEnviadas({
         <Aviso tipo="info">
           <p>{aviso}</p>
           <p>
-            <button type="button" className="boton boton--enlace" onClick={onCerrarAviso}>
+            <button type="button" className="boton boton--discreto" onClick={onCerrarAviso}>
               Entendido
             </button>
           </p>
@@ -126,7 +126,7 @@ export function SolicitudesEnviadas({
             {seVen ? (
               <>
                 {seVen}{' '}
-                <button type="button" className="boton boton--enlace" onClick={() => onFiltro(SIN_FILTRO)}>
+                <button type="button" className="boton boton--discreto" onClick={() => onFiltro(SIN_FILTRO)}>
                   Quitar los filtros
                 </button>
               </>
@@ -167,7 +167,7 @@ export function SolicitudesEnviadas({
       {solicitudes.tipo === 'listo' && !solicitudes.completa ? (
         <p className="nota">
           Se leyeron las primeras {solicitudes.items.length}; los filtros y las cuentas son de esas.{' '}
-          <button type="button" className="boton boton--enlace" onClick={onVerMas} disabled={solicitudes.actualizando}>
+          <button type="button" className="boton boton--discreto" onClick={onVerMas} disabled={solicitudes.actualizando}>
             Ver más
           </button>
         </p>

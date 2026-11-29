@@ -185,7 +185,7 @@ export function CompositorDeGraficos({ abierto, acceso, ejercicios, medidas, lec
                 <span>
                   {e.nombre} · {e.unidad}
                 </span>
-                <button type="button" className="boton boton--enlace" onClick={() => setElegidas(elegidas.filter((_, j) => j !== i))}>
+                <button type="button" className="boton boton--discreto" onClick={() => setElegidas(elegidas.filter((_, j) => j !== i))}>
                   <Icono nombre="cerrar" tamano={18} />
                   <span className="visualmente-oculto">Quitar {e.nombre}</span>
                 </button>

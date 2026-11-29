@@ -105,7 +105,7 @@ function Indicadores({
           Del {formato.fecha(periodo.desde)} al {formato.fecha(periodo.hasta)} · describen lo registrado, sin calificar
         </p>
         <Pista texto={COPY_PISTAS.resumen.elegirIndicadores}>
-          <button type="button" className="boton boton--enlace" aria-expanded={editando} aria-controls={`${id}-editor`} onClick={() => setEditando(!editando)}>
+          <button type="button" className="boton boton--discreto" aria-expanded={editando} aria-controls={`${id}-editor`} onClick={() => setEditando(!editando)}>
             {editando ? 'Cerrar' : 'Elegir indicadores'}
           </button>
         </Pista>

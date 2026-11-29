@@ -6,7 +6,8 @@
  * Esta prueba recorre el JSX con el compilador de TypeScript y falla si vuelve alguna de las dos cosas:
  *
  * 1. En la planificación (Nutrición, Entrenamiento, la evaluación, plantillas, habituales, recetas y las piezas compartidas
- *    de la ficha), un elemento con la clase `boton--enlace` tiene que ser un enlace de verdad, dentro de una frase: un
+ *    de la ficha; desde WP-UX-AUDITORIA-01, también el espacio profesional, la ficha, el contexto, los gráficos y la
+ *    fuerza), un elemento con la clase `boton--enlace` tiene que ser un enlace de verdad, dentro de una frase: un
  *    `Enlace`, un `Link` o un `<a href>`. DL-196 (E2, regla más estricta de Dirección del 23/11): un botón nunca va
  *    subrayado, ni siquiera los «Ir a…» de listas y avisos que llevan a otro lugar (`data-navega`): esos van como
  *    `boton--discreto` con flecha (`boton--con-flecha`). Una acción (cambiar, quitar, duplicar, abrir un cuadro, desplegar,
@@ -39,6 +40,10 @@ const PLANIFICACION = [
   // DL-200: Antropometría también (las acciones de la toma, sus resultados y «Qué vas a calcular»).
   ...['advisees/nutrition', 'advisees/training', 'advisees/evaluacion', 'advisees/anthropometry', 'templates', 'recipes'].flatMap((d) => archivos(join(WEB, 'app/pro', d))),
   ...archivos(join(WEB, 'app/pro/advisees'), false),
+  // WP-UX-AUDITORIA-01 (auditoría UX 01, UX-D09 y UX-F13): también el espacio profesional (el dashboard), la ficha, el
+  // contexto, los gráficos y la fuerza.
+  ...archivos(join(WEB, 'app/pro'), false),
+  ...['seguimiento', 'contexto', 'graficos', 'fuerza'].flatMap((d) => archivos(join(WEB, 'app/pro/advisees', d))),
   ...['texto-a-pedido.tsx', 'cuadro-enfocado.tsx', 'campo-de-fecha.tsx', 'estados.tsx', 'explicacion-a-pedido.tsx'].map((n) => join(WEB, 'components', n)),
 ];
 /** Donde rige la regla del «?»: todo /pro y los componentes. */

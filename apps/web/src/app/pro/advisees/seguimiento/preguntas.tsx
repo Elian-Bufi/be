@@ -375,7 +375,7 @@ export function ElegirParametros({
         <button type="submit" className="boton boton--primario">
           Ver la respuesta
         </button>
-        <button type="button" className="boton boton--enlace" onClick={() => ir(parametrosDePregunta(null), { agregarAlHistorial: true })}>
+        <button type="button" className="boton boton--discreto boton--con-flecha" data-navega onClick={() => ir(parametrosDePregunta(null), { agregarAlHistorial: true })}>
           Elegir otra pregunta
         </button>
       </div>

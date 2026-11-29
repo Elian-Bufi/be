@@ -23,7 +23,7 @@ export function DiaPorDiaEnRegistros({ lectura, desde, hasta, hoy, contraste }: 
   return (
     <section className="dia-por-dia" aria-label={COPY_DIA_POR_DIA.nombre}>
       <div className="dia-por-dia__acciones">
-        <button type="button" className="boton boton--enlace" aria-expanded={abierto} aria-controls={id} onClick={() => setAbierto((a) => !a)}>
+        <button type="button" className="boton boton--discreto" aria-expanded={abierto} aria-controls={id} onClick={() => setAbierto((a) => !a)}>
           {abierto ? COPY_DIA_POR_DIA.ocultar : COPY_DIA_POR_DIA.mostrar}
         </button>
       </div>

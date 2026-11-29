@@ -532,7 +532,7 @@ function AnalizarConSusPreguntas() {
             <SeleccionDeIntervalo desde={desde} hasta={hasta} minimo={periodo.desde} maximo={periodo.hasta} onCambiar={(d, h) => setIntervalo({ desde: d, hasta: h })} />
             {listas.length > 0 && !conEtapas ? (
               <p>
-                <button type="button" className="boton boton--enlace" aria-expanded={abierto === 'comparar'} aria-controls={`${id}-abajo`} onClick={() => alternar('comparar')}>
+                <button type="button" className="boton boton--discreto" aria-expanded={abierto === 'comparar'} aria-controls={`${id}-abajo`} onClick={() => alternar('comparar')}>
                   Comparar dos períodos, con fechas elegidas a mano
                 </button>
               </p>
@@ -652,7 +652,7 @@ function AnalizarConSusPreguntas() {
               {intervalo ? (
                 <p className="nota">
                   Intervalo: {diaCivil(desde)} al {diaCivil(hasta)}.{' '}
-                  <button type="button" className="boton boton--enlace" onClick={() => setIntervalo(null)}>
+                  <button type="button" className="boton boton--discreto" onClick={() => setIntervalo(null)}>
                     Restablecer vista
                   </button>
                 </p>
@@ -794,7 +794,7 @@ function AnalizarConSusPreguntas() {
                       volverALaLectura();
                     }}
                   >
-                    <button type="button" className="boton boton--enlace origen-del-dato__volver" onClick={volverALaLectura}>
+                    <button type="button" className="boton boton--discreto origen-del-dato__volver" onClick={volverALaLectura}>
                       <Icono nombre="volver" tamano={18} />
                       Volver a la lectura{fecha ? ` del ${diaCivil(fecha)}` : ''}
                     </button>
@@ -901,7 +901,7 @@ function AnalizarConSusPreguntas() {
         {enCurso && pregunta && destino && !delEjercicio ? (
           <p className="pregunta-en-curso__detalle">
             {parametrosEnPalabras(pregunta.params, destino, disponibles)}{' '}
-            <button type="button" className="boton boton--enlace" onClick={() => setCambiandoPregunta(true)}>
+            <button type="button" className="boton boton--discreto" onClick={() => setCambiandoPregunta(true)}>
               Cambiar los datos
             </button>
           </p>
@@ -1052,7 +1052,7 @@ function BotonDelPie({
   texto: string;
 }) {
   return (
-    <button type="button" className="boton boton--enlace" aria-expanded={abierto === que} aria-controls={abierto === que ? controla : undefined} onClick={() => alternar(que)}>
+    <button type="button" className="boton boton--discreto" aria-expanded={abierto === que} aria-controls={abierto === que ? controla : undefined} onClick={() => alternar(que)}>
       <Icono nombre={icono} tamano={18} />
       {texto}
     </button>
@@ -1152,7 +1152,7 @@ function ElegirReferencia({
               {visible ? (
                 <button
                   type="button"
-                  className="boton boton--enlace"
+                  className="boton boton--discreto"
                   onClick={() => {
                     setInicio(visible.desde);
                     setFin(visible.hasta);
@@ -1178,13 +1178,13 @@ function ElegirReferencia({
             >
               Aplicar la referencia
             </button>
-            <button type="button" className="boton boton--enlace" onClick={() => setAbierta(false)}>
+            <button type="button" className="boton boton--discreto" onClick={() => setAbierta(false)}>
               Cancelar
             </button>
           </div>
         </div>
       ) : (
-        <button type="button" className="boton boton--enlace" onClick={() => setAbierta(true)}>
+        <button type="button" className="boton boton--discreto" onClick={() => setAbierta(true)}>
           Cambiar la referencia
         </button>
       )}
@@ -1384,7 +1384,7 @@ function PanelDeLectura({
                               {clase.value.replace(/^\S+?(?=[\s:,]|$)/, '')}
                             </span>
                           ) : null}
-                          <button type="button" className="boton boton--enlace" onClick={() => onAbrir(indice, p)}>
+                          <button type="button" className="boton boton--discreto" onClick={() => onAbrir(indice, p)}>
                             <Icono nombre="origen" tamano={18} />
                             Ver origen<span className="visualmente-oculto"> de {nombres[indice]}</span>
                           </button>
@@ -1721,7 +1721,7 @@ function ContenidoDeLaComparacion({
           </fieldset>
         ))}
         {c ? (
-          <button type="button" className="boton boton--enlace" onClick={() => cambiar({ comparacion: null })}>
+          <button type="button" className="boton boton--discreto" onClick={() => cambiar({ comparacion: null })}>
             Quitar la comparación
           </button>
         ) : null}

@@ -249,7 +249,7 @@ export function TeTocaAVos({
               </li>
             ))}
           </ul>
-          <button type="button" className="boton boton--enlace" onClick={limpiar}>
+          <button type="button" className="boton boton--discreto" onClick={limpiar}>
             Limpiar filtros
           </button>
         </div>
@@ -384,7 +384,7 @@ export function TeTocaAVos({
             {listo.completa ? null : (
               <p className="pendientes__incompleta">
                 Se leyeron los primeros {numero(listo.items.length)}.{' '}
-                <button type="button" className="boton boton--enlace" onClick={onVerMas} disabled={listo.actualizando}>
+                <button type="button" className="boton boton--discreto" onClick={onVerMas} disabled={listo.actualizando}>
                   Ver más
                 </button>
               </p>

@@ -402,7 +402,7 @@ export function LineaDeTiempo() {
             {filtros.dominios.length === 1 ? ` (${NOMBRE_DE_DOMINIO[filtros.dominios[0] as DominioDeAnalisis]})` : ''}: lo que ocurrió después, lo que se cargó después sobre días anteriores y lo que se corrigió
             después. Se lee del {diaCivil(periodoDeLaConsulta.desde)} a hoy, como la cuenta del Resumen.
           </p>
-          <button type="button" className="boton boton--enlace" onClick={() => ir({ novedades: null })}>
+          <button type="button" className="boton boton--discreto" onClick={() => ir({ novedades: null })}>
             Ver todo el período elegido
           </button>
         </div>
@@ -475,7 +475,7 @@ export function LineaDeTiempo() {
                 <aside ref={detalle} className="detalle-del-hecho" aria-labelledby={`${id}-detalle`}>
                   <div className="detalle-del-hecho__cabecera">
                     <p className="detalle-del-hecho__rotulo">Detalle del registro</p>
-                    <button type="button" className="boton boton--enlace" onClick={() => cerrar(true)}>
+                    <button type="button" className="boton boton--discreto" onClick={() => cerrar(true)}>
                       <Icono nombre="cerrar" tamano={18} />
                       Cerrar
                     </button>
@@ -979,7 +979,7 @@ function FiltrosActivos({ filtros, busqueda, cambiar, quitarBusqueda, limpiar }:
           </li>
         ))}
       </ul>
-      <button type="button" className="boton boton--enlace" onClick={limpiar}>
+      <button type="button" className="boton boton--discreto" onClick={limpiar}>
         Limpiar filtros
       </button>
     </div>

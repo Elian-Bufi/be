@@ -67,7 +67,7 @@ export function TarjetaDeFuerza({
     </p>
   );
   const registrar = (
-    <button type="button" className="boton boton--enlace" data-registrar-observada onClick={onRegistrar}>
+    <button type="button" className="boton boton--discreto" data-registrar-observada onClick={onRegistrar}>
       {C.registrar}
     </button>
   );
@@ -114,7 +114,7 @@ export function TarjetaDeFuerza({
           </p>
           {e.banda === 'ORIENTATIVA' ? <p className="nota">{p.source === 'OBSERVED' ? C.orientativaObservada : C.orientativaDeSesion}</p> : null}
           <p className="tarjeta-de-fuerza__acciones">
-            <button type="button" className="boton boton--enlace" data-como-se-calculo-abrir onClick={() => onComoSeCalculo(p)}>
+            <button type="button" className="boton boton--discreto" data-como-se-calculo-abrir onClick={() => onComoSeCalculo(p)}>
               {C.comoSeCalculo}
             </button>
             {/* Un valor orientativo está en la evolución con «Incluir las de más de 10 a 12» encendido. */}

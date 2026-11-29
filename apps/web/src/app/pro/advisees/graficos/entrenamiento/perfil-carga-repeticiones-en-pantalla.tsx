@@ -275,7 +275,7 @@ export function PerfilCargaRepeticiones({ lectura, periodo, densidad, ejercicio 
       ) : null}
       <div className="grafico-base__pie">
         <div className="grafico-base__tabla">
-          <button type="button" className="boton boton--enlace" aria-expanded={conTabla} aria-controls={`${id}-tabla`} onClick={() => setConTabla((a) => !a)}>
+          <button type="button" className="boton boton--discreto" aria-expanded={conTabla} aria-controls={`${id}-tabla`} onClick={() => setConTabla((a) => !a)}>
             {conTabla ? C.ocultarTabla : C.tabla}
           </button>
           <div id={`${id}-tabla`} hidden={!conTabla}>

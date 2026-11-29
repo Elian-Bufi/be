@@ -500,7 +500,8 @@ export const COPY_FRANJAS = {
   promedio: 'Promedio de las opciones',
   /** RP-D80: con una sola opción con el dato (las otras se leen, se calculan al guardar o les falta algo), la raya es su valor. */
   laUnicaOpcion: 'El valor de la única opción con el dato',
-  ubicaNoCalifica: 'Ubica, no corrige: podés dejarla así.',
+  /** Lo que dice la franja de la opción: una referencia, no una corrección (sin el lema que Dirección sacó el 28/11). */
+  esUnaReferencia: 'Es una referencia: podés dejarla así.',
   // RP-21
   segunLoQueElija: 'Según la opción que elija en cada comida',
   /** El nombre del «?» de «Rangos y totales»: lo largo va ahí (pedido de Dirección para todo el recorrido). */
