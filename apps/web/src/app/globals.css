@@ -23654,6 +23654,14 @@ html:has(.estacion:not([data-en-el-asistente])) {
   font-size: 0.8125rem;
 }
 
+/* Los días entre las tomas, una vez, bajo el título de su columna: no en cada fila. */
+.desde-el-inicio__dias-de-la-columna {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--tenue);
+}
+
 .desde-el-inicio__grupo {
   font-weight: 700;
   background: var(--fondo-suave);

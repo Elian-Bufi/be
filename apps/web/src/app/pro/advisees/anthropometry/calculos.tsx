@@ -167,7 +167,8 @@ export function ResultadosDeLaToma({
           <ResultadosPorMetodo toma={toma} anterior={anterior} metodos={calculos.metodos} corridas={calculos.corridas} onAbrir={onAbrir} onGuardado={onGuardado} />
           {guardados > 0 || anteriores.length > 0 ? (
             <details className="guardados-de-la-toma">
-              <summary>
+              {/* Con clase: la flecha general de los desplegables sin clase no se suma a la del ícono (eran dos). */}
+              <summary className="guardados-de-la-toma__titulo">
                 <Icono nombre="abajo" tamano={18} />
                 Guardados en la historia{guardados > 0 ? ` (${guardados})` : ''}
               </summary>

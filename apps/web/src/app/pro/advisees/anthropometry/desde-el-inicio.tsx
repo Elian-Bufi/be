@@ -67,19 +67,30 @@ export interface TomaParaComparar {
   readonly ocurrio: string;
 }
 
-/** La celda de una diferencia: la resta con su signo y, debajo, los días; la fecha, si no es la que dice el encabezado. */
+/**
+ * La celda de una diferencia: la resta con su signo. Los días entre las tomas van una vez, en el encabezado de la columna
+ * (recorrido del tutor, 29/11: «419 días» se repetía en cada fila); la celda los dice solo cuando esa medida se compara
+ * con otra toma, con su fecha.
+ */
 function CeldaDeDiferencia({ d, comun }: { d: DiferenciaDesdeOtraToma; comun: string | null }) {
   return (
     <td className="desde-el-inicio__celda">
       <span className="desde-el-inicio__diferencia">
         <EnPartes texto={diferenciaEnPuntos(d)} />
       </span>
-      <span className="nota desde-el-inicio__dias">
-        {d.desde !== comun ? `${diaCivil(d.desde)} · ` : ''}
-        {diasEntreLasTomas(d.dias)}
-      </span>
+      {d.desde !== comun ? <span className="nota desde-el-inicio__dias">{`${diaCivil(d.desde)} · ${diasEntreLasTomas(d.dias)}`}</span> : null}
     </td>
   );
+}
+
+/** Los días de la columna: los de las filas que se comparan con la toma que dice el encabezado (todas, salvo excepciones). */
+function diasDeLaColumna(filas: readonly FilaDesdeElInicio[], de: (f: FilaDesdeElInicio) => DiferenciaDesdeOtraToma | null | undefined, comun: string | null): number | null {
+  if (comun === null) return null;
+  for (const f of filas) {
+    const d = de(f);
+    if (d && d.desde === comun) return d.dias;
+  }
+  return null;
 }
 
 function FilaDeLaTabla({ f, tabla, derivada }: { f: FilaDesdeElInicio; tabla: DesdeElInicio; derivada: boolean }) {
@@ -115,6 +126,9 @@ function TablaDesdeElInicio({ tabla, completo, desde }: { tabla: DesdeElInicio; 
     { clave: 'medidas', titulo: C.mediciones, filas: tabla.medidas.filter((f) => !FUERA_DE_LA_TABLA.has(f.metrica)) },
     { clave: 'resultados', titulo: C.resultados, filas: tabla.resultados.filter((f) => !FUERA_DE_LA_TABLA.has(f.metrica)) },
   ].filter((g) => g.filas.length > 0);
+  const filas = grupos.flatMap((g) => g.filas);
+  const diasDelInicio = diasDeLaColumna(filas, (f) => f.desdeElInicio, tabla.fechaDelInicio);
+  const diasDeLaAnterior = diasDeLaColumna(filas, (f) => f.desdeLaAnterior, tabla.fechaDeLaAnterior);
   return (
     <>
       {referencias ? <p className="nota desde-el-inicio__referencias">{referencias}.</p> : null}
@@ -127,8 +141,14 @@ function TablaDesdeElInicio({ tabla, completo, desde }: { tabla: DesdeElInicio; 
             <tr>
               <th scope="col">{C.medida}</th>
               <th scope="col">{C.estaToma}</th>
-              <th scope="col">{C.desdeElInicio}</th>
-              <th scope="col">{C.desdeLaAnterior}</th>
+              <th scope="col">
+                {C.desdeElInicio}
+                {diasDelInicio !== null ? <span className="desde-el-inicio__dias-de-la-columna">{diasEntreLasTomas(diasDelInicio)}</span> : null}
+              </th>
+              <th scope="col">
+                {C.desdeLaAnterior}
+                {diasDeLaAnterior !== null ? <span className="desde-el-inicio__dias-de-la-columna">{diasEntreLasTomas(diasDeLaAnterior)}</span> : null}
+              </th>
             </tr>
           </thead>
           {grupos.map((g) => (

@@ -233,12 +233,14 @@ function Resumen({
   return (
     <section className="resumen-de-la-toma" aria-labelledby={`${id}-titulo`} data-resumen-de-la-toma={resultado.programa.clave}>
       <div className="resumen-de-la-toma__cabecera">
+        {/* Con el selector a la vista, el método lo dice el selector: el título no lo repite (recorrido del tutor, 29/11). */}
         <h4 id={`${id}-titulo`}>
-          <span className="resumen-de-la-toma__rotulo">Resumen</span> {conNumerosPegados(resultado.programa.nombre)}
+          <span className="resumen-de-la-toma__rotulo">Resumen</span>
+          {conValor.length > 1 ? <span className="visualmente-oculto"> {resultado.programa.nombre}</span> : ` ${conNumerosPegados(resultado.programa.nombre)}`}
         </h4>
         {conValor.length > 1 ? (
           <div className="campo campo--en-linea resumen-de-la-toma__elegir">
-            <label htmlFor={`${id}-con`}>Resumen con</label>
+            <label htmlFor={`${id}-con`}>Con el método</label>
             <select id={`${id}-con`} value={resultado.programa.clave} onChange={(e) => onElegir(e.target.value)}>
               {conValor.map((r) => (
                 <option key={r.programa.clave} value={r.programa.clave}>
