@@ -66,11 +66,18 @@ export function HistorialDelPlan({ historial, huella }: { historial: readonly Ve
       ) : (
         <ol className="historial-del-plan__lista">
           {historial.map((v) => (
+            // Dos renglones: la versión con su estado, y cuándo se activó. En uno solo, el «· activada…» podía quedar al
+            // principio de la línea siguiente (recorrido del tutor, 29/11).
             <li key={v.planId} data-version={v.numero} data-vigente={v.vigente ? '' : undefined}>
-              <strong>
-                {COPY_DE_VERSIONES.version} {v.numero}
-              </strong>{' '}
-              <EnPartes texto={`· activada el ${diaSinElAnioEnCurso(v.activadaEl)}, ${horaDelDia(new Date(v.activadaEl))} · ${v.vigente ? COPY_DE_VERSIONES.vigente : COPY_DE_VERSIONES.anterior}`} />
+              <span className="historial-del-plan__version">
+                <strong>
+                  {COPY_DE_VERSIONES.version} {v.numero}
+                </strong>
+                <span className={v.vigente ? 'etiqueta-de-dato historial-del-plan__estado' : 'nota historial-del-plan__estado'}>{v.vigente ? COPY_DE_VERSIONES.vigente : COPY_DE_VERSIONES.anterior}</span>
+              </span>
+              <span className="nota historial-del-plan__cuando">
+                <EnPartes texto={`activada el ${diaSinElAnioEnCurso(v.activadaEl)}, ${horaDelDia(new Date(v.activadaEl))}`} />
+              </span>
             </li>
           ))}
         </ol>

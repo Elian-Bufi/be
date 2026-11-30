@@ -58,6 +58,7 @@ import {
 } from '@be/domain';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { conNumerosPegados } from '../../../../components/en-partes';
 import { BloqueDeEstado, Cargando, EstadoVacio } from '../../../../components/estados';
 import { Aviso, Campo } from '../../../../components/formulario';
 import { Icono } from '../../../../components/icono';
@@ -504,8 +505,9 @@ function Fila({ fila, conLaLinea, elegido, onAbrir }: { fila: FilaDeRegistro; co
         )}
       </Dato>
       <Dato rotulo={COPY_NUTRICION.diferenciaObservada} className="comida-del-dia__diferencia">
-        {opcion ? <span>{entrada ? frenteALoIndicadoDeUnaComida(entrada) : sinDato}</span> : null}
-        {fila.diferencias.length > 0 ? <strong>{fila.diferencias.map(diferenciaEnUnRenglon).join(' · ')}</strong> : null}
+        {/* La frase manda y el detalle la acompaña: el detalle en negrita volvía pesada la tabla (pasada de fineza, 30/11). */}
+        {opcion ? <span className={fila.diferencias.length > 0 ? 'comida-del-dia__frente' : undefined}>{entrada ? frenteALoIndicadoDeUnaComida(entrada) : sinDato}</span> : null}
+        {fila.diferencias.length > 0 ? <span className="comida-del-dia__detalle">{conNumerosPegados(fila.diferencias.map(diferenciaEnUnRenglon).join(' · '))}</span> : null}
         {!opcion && diferentes.length > 0 ? <span className="comida-del-dia__tenue">No se compara: fuera de lo indicado</span> : null}
         {fila.estado === 'SIN_REGISTRO' ? <span className="visualmente-oculto">no corresponde</span> : null}
       </Dato>

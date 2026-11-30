@@ -1074,6 +1074,31 @@ input[type='radio'] {
   margin: 0;
 }
 
+/* Rótulos y valores en dos columnas parejas: la de los rótulos mide lo que el más largo («Última sesión registrada»,
+   «Experiencia en entrenamiento de fuerza»), y cada valor arranca en el mismo lugar. En pantallas angostas, como siempre. */
+@media (min-width: 48rem) {
+  .datos--alineados {
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 1.25rem;
+    /* El rótulo, en la línea del texto de su valor, aunque al lado haya un botón más alto. */
+    align-items: baseline;
+  }
+
+  .datos--alineados > div {
+    display: contents;
+  }
+
+  .datos--alineados dt {
+    min-width: 0;
+  }
+}
+
+/* El período de una lectura, debajo de su valor (no en el rótulo, que corría la columna). */
+.datos__periodo {
+  display: block;
+  margin-top: 0.1rem;
+}
+
 .datos--compactos {
   font-size: 0.9rem;
   color: var(--tenue);
@@ -6856,6 +6881,16 @@ button.comida-del-dia__fila > .icono:last-child {
   min-width: 0;
 }
 
+/* «Distinta de lo indicado en 4 de 4 ingredientes» encabeza; cada ingrediente con su diferencia, en texto normal. */
+.comida-del-dia__frente {
+  font-weight: 600;
+}
+
+.comida-del-dia__detalle {
+  font-weight: 400;
+  color: var(--texto);
+}
+
 /* Lo registrado y, a continuación, sus etiquetas (rectificado, cargado otro día): bajan de renglón solo si no entran.
    Los dos hechos de una comida diferente van cada uno en su renglón. */
 .comida-del-dia__registrado {
@@ -9955,6 +9990,19 @@ input[type='checkbox'].casilla-de-be:disabled {
 .historial-del-plan__lista li {
   padding: 0.55rem 0;
   border-bottom: 1px solid var(--borde);
+}
+
+/* Cada versión en dos renglones: el número con su estado y, debajo, cuándo se activó. */
+.historial-del-plan__version {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+}
+
+.historial-del-plan__cuando {
+  display: block;
+  margin: 0.1rem 0 0;
 }
 
 .historial-del-plan__huella {
