@@ -60,7 +60,7 @@ export function NotasRecientesDelEquipo() {
         {lectura.tipo === 'error' ? (
           <p className="nota">
             {razonDeFalla(lectura.motivo)}{' '}
-            <button type="button" className="boton boton--enlace" onClick={recargar}>
+            <button type="button" className="boton boton--discreto" onClick={recargar}>
               Reintentar
             </button>
           </p>

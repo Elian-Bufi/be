@@ -84,9 +84,12 @@ export function EsperanRespuesta({
               const texto = textoDePendiente(p, dia);
               return (
                 <li key={e.clave} className="esperan__renglon" data-tipo="formulario">
-                  <span className="con-retrato">
+                  {/* UX-D01 (auditoría UX 01): el nombre con su monograma es UN hijo de la grilla y ocupa el renglón entero,
+                      como en la solicitud y la invitación. Envuelto sin la clase, la grilla recibía tres hijos y el texto
+                      quedaba en la columna del verbo, encimado con el nombre (al 90 % de zoom, 16/11). */}
+                  <span className="con-retrato esperan__quien">
                     <Retrato nombre={quien} />
-                    <span className="esperan__quien">{quien}</span>
+                    <span>{quien}</span>
                   </span>
                   <span className="esperan__que">
                     {texto} · {COPY_CARTERA.dominio[p.domain]}
@@ -106,7 +109,7 @@ export function EsperanRespuesta({
                 <li key={e.clave} className="esperan__renglon" data-tipo="solicitud">
                   <span className="esperan__quien">{quien}</span>
                   <span className="esperan__que">{texto}</span>
-                  <button type="button" className="boton boton--enlace pendiente__enlace" aria-label={`${COPY_MESA.verLasSolicitudes}: ${quien}, ${texto}`} onClick={onVerSolicitudes}>
+                  <button type="button" className="boton boton--discreto boton--con-flecha pendiente__enlace" data-navega aria-label={`${COPY_MESA.verLasSolicitudes}: ${quien}, ${texto}`} onClick={onVerSolicitudes}>
                     {COPY_MESA.verLasSolicitudes}
                   </button>
                 </li>
@@ -118,7 +121,7 @@ export function EsperanRespuesta({
               <li key={e.clave} className="esperan__renglon" data-tipo="invitacion">
                 <span className="esperan__quien nota">{COPY_MESA.sinPersonaTodavia}</span>
                 <span className="esperan__que">{texto}</span>
-                <button type="button" className="boton boton--enlace pendiente__enlace" aria-haspopup="dialog" aria-label={`${COPY_MESA.verLasInvitaciones}: ${texto}`} onClick={onVerInvitaciones}>
+                <button type="button" className="boton boton--discreto pendiente__enlace" aria-haspopup="dialog" aria-label={`${COPY_MESA.verLasInvitaciones}: ${texto}`} onClick={onVerInvitaciones}>
                   {COPY_MESA.verLasInvitaciones}
                 </button>
               </li>

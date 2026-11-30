@@ -108,7 +108,7 @@ export function TusNotas() {
         {lectura.tipo === 'error' ? (
           <p className="nota">
             {T.noSePudoLeer} {razonDeFalla(lectura.motivo)}{' '}
-            <button type="button" className="boton boton--enlace" onClick={recargar}>
+            <button type="button" className="boton boton--discreto" onClick={recargar}>
               Reintentar
             </button>
           </p>
@@ -151,7 +151,7 @@ export function TusNotas() {
         {activas.length > 0 && !textoVisible ? (
           <p className="nota">
             {T.tusNotas(activas.length)}. {T.ocultas}{' '}
-            <button type="button" className="boton boton--enlace" onClick={() => setVer(true)}>
+            <button type="button" className="boton boton--discreto" onClick={() => setVer(true)}>
               {T.mostrar}
             </button>
           </p>
@@ -164,7 +164,7 @@ export function TusNotas() {
                 <p className="nota tus-notas__datos">
                   <span>{T.delDia(diaSinElAnioEnCurso(n.recordedAt))}</span>
                   {rotuloDelAncla(n.anchor) ? <span>{rotuloDelAncla(n.anchor)}</span> : null}
-                  <button type="button" className="boton boton--enlace" aria-busy={archivando === n.noteId || undefined} disabled={archivando !== null} onClick={() => void archivar(n)}>
+                  <button type="button" className="boton boton--discreto" aria-busy={archivando === n.noteId || undefined} disabled={archivando !== null} onClick={() => void archivar(n)}>
                     {archivando === n.noteId ? T.archivando : T.archivar}
                     <span className="visualmente-oculto"> {T.delDia(diaSinElAnioEnCurso(n.recordedAt)).toLowerCase()}</span>
                   </button>
@@ -191,7 +191,7 @@ export function TusNotas() {
           </details>
         ) : null}
         {ocultos && ver ? (
-          <button type="button" className="boton boton--enlace tus-notas__ocultar" onClick={() => setVer(false)}>
+          <button type="button" className="boton boton--discreto tus-notas__ocultar" onClick={() => setVer(false)}>
             {T.volverAOcultar}
           </button>
         ) : null}

@@ -102,6 +102,10 @@ export const RECORRIDOS = {
   // DL-195 (WP-RECORRIDOS-GUIADOS): el recorrido guiado del editor de Entrenamiento, con una cuenta que no lo vio. Es el
   // único que lo ve: a los demás profesionales la preparación les marca los recorridos como omitidos (ver `datos`).
   recorridosGuiados: { habilitado: ['ENTRENAMIENTO'], datos: ['borrador-de-entrenamiento'], recorridosSinVer: true },
+  // WP-UX-AUDITORIA-01 (auditoría UX 01): el dashboard, la ficha con las tres áreas y Nutrición con datos de verdad
+  // (sintéticos), para medir que «Esperan respuesta» no se encime (UX-D01), que abrir lo plegado de una tarjeta no estire a
+  // las otras (UX-F04), que la tabla de Registros no ensanche la página (UX-N01) y que «Cuerpo» se lea entero (UX-N02).
+  auditoriaUx: { habilitado: ['NUTRICION', 'ENTRENAMIENTO', 'ANTROPOMETRIA'], datos: ['comparacion', 'tomas-jp7', 'formulario-sin-responder'] },
 };
 const vinculosDe = (r) => r.vinculos ?? r.habilitado;
 
@@ -606,6 +610,35 @@ export async function datos(estado) {
       // Lo que dice la API, para comparar con la pantalla: el gráfico, la lectura, la tabla y el origen dicen lo mismo.
       const leer = async (metrica) => (await pedir('GET', `/advisees/${e.ase.id}/projections/NUTRITION_PRESCRIBED_VS_RECORDED?metric=${metrica}&periodStart=${dia(7)}&periodEnd=${hoy}`, { token: pro })).data.result;
       e.comparacion = { hoy, desde: dia(7), ayer: dia(1), anteayer: dia(2), haceTres: dia(3), haceSeis: dia(6), almuerzo: almuerzo.label, energia: await leer('ENERGY'), proteinas: await leer('PROTEIN') };
+    }
+    if (r.datos.includes('formulario-sin-responder')) {
+      // UX-D01: un formulario de Nutrición pedido y sin responder, para la fila con monograma de «Esperan respuesta». La
+      // primera plantilla de Nutrición del catálogo que se pueda pedir entera (una versión V2 no se sirve por FRM-02).
+      const plantillas = (await pedir('GET', '/form-templates?domain=NUTRICION', { token: pro })).data;
+      const intentos = [];
+      for (const plantilla of plantillas) {
+        // Los formularios de inicio son V2 (DL-164): su definición la sirve FRI-01, no FRM-02; la de formato 3 (DL-165),
+        // a un cliente que declara leerla, como el website.
+        const capacidades = dominio.CAPACIDAD_FORMULARIOS_FORMATO_3;
+        const definicion = await pedir('GET', `/form-templates/${plantilla.templateId}/versions/${plantilla.latestVersionId}/definition`, { token: pro, capacidades, esperado: [200, 404, 409, 422] });
+        const codigos = [...new Set([...JSON.stringify(definicion?.data ?? {}).matchAll(/"fieldCode":"([^"]+)"/g)].map((m) => m[1]))];
+        if (codigos.length === 0) {
+          intentos.push(`${plantilla.key}: sin campos por FRI-01 (${definicion?.error?.code ?? 'sin secciones'})`);
+          continue;
+        }
+        const pedido = await pedir('POST', `/advisees/${e.ase.id}/form-requests`, {
+          token: pro,
+          cuerpo: { templateVersionId: plantilla.latestVersionId, purpose: 'Conocer tus comidas de todos los días', scope: 'NUTRICION', requestedFieldCodes: codigos, requiredFieldCodes: [] },
+          capacidades,
+          esperado: [201, 400, 403, 404, 409, 422],
+        });
+        if (pedido?.data?.formRequestId) {
+          e.formulario = { formRequestId: pedido.data.formRequestId, plantilla: plantilla.name };
+          break;
+        }
+        intentos.push(`${plantilla.key}: ${JSON.stringify(pedido?.error ?? pedido).slice(0, 300)}`);
+      }
+      if (!e.formulario) throw new Error(`no se pudo pedir ningún formulario de Nutrición para «Esperan respuesta» (${plantillas.length} plantillas): ${intentos.join(' | ')}`);
     }
     if (r.datos.includes('tomas-jp7')) {
       e.tomasJp7 = {

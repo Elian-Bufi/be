@@ -683,7 +683,7 @@ function TablaDeOrigen({
         </tbody>
       </table>
       {filas.length > FILAS_A_LA_VISTA ? (
-        <button type="button" className="boton boton--enlace fuerza-en-analizar__ver-todas" aria-expanded={todas} onClick={() => setTodas((t) => !t)}>
+        <button type="button" className="boton boton--discreto fuerza-en-analizar__ver-todas" aria-expanded={todas} onClick={() => setTodas((t) => !t)}>
           {todas ? C.verMenos : C.verTodas(filas.length)}
         </button>
       ) : null}
@@ -736,7 +736,7 @@ function TablaDeOrigen({
             return (
               <tr key={p.pointId} data-elegida={esLaElegida ? '' : undefined}>
                 <th scope="row">
-                  <button type="button" className="boton boton--enlace" aria-pressed={esLaElegida} data-elegir-punto onClick={() => onElegir(p)}>
+                  <button type="button" className="boton boton--discreto" aria-pressed={esLaElegida} data-elegir-punto onClick={() => onElegir(p)}>
                     {diaConSemana(p.date)}
                     <span className="visualmente-oculto">: {C.leerEsta}</span>
                   </button>
@@ -752,7 +752,7 @@ function TablaDeOrigen({
                 <td>
                   <strong>{estimacionALaVista(e)}</strong>
                   {aclaracion ? <span className="nota"> · {aclaracion}</span> : null}{' '}
-                  <button type="button" className="boton boton--enlace" onClick={() => onComo(p)}>
+                  <button type="button" className="boton boton--discreto" onClick={() => onComo(p)}>
                     {COPY_COMO_SE_CALCULO.titulo}
                     <span className="visualmente-oculto"> del {diaDelPunto(p)}</span>
                   </button>
@@ -843,7 +843,7 @@ function Lectura({
         <span className="nota">{elegido.source === 'OBSERVED' ? 'la observaste vos' : `la escribió ${nombres.deQuien(elegido.writtenBy, asesoradoId)} en la app`}</span>
       </p>
       <p className="tarjeta-de-fuerza__acciones">
-        <button type="button" className="boton boton--enlace" onClick={() => onComo(elegido)}>
+        <button type="button" className="boton boton--discreto" onClick={() => onComo(elegido)}>
           {COPY_COMO_SE_CALCULO.titulo}
         </button>
         {sesion ? <Enlace href={sesion}>Ver la sesión</Enlace> : null}

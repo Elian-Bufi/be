@@ -255,7 +255,7 @@ function ComidasDelPunto({ punto, serie, total, onNoDisponible }: { punto: Punto
       </ul>
       {fallaron ? (
         <p className="origen-del-dato__nota">
-          <button type="button" className="boton boton--enlace" onClick={() => setVuelta((v) => v + 1)}>
+          <button type="button" className="boton boton--discreto" onClick={() => setVuelta((v) => v + 1)}>
             Reintentar
           </button>
         </p>

@@ -418,7 +418,7 @@ function Cuerpo({ asesoradoId, token, vuelta, sesionPerdida }: PropsDeLectura) {
               {previous ? ` · ${COPY_CONTEXTO.tomaAnterior}: ${fechaCorta(previous.occurredAt)}` : null}
             </p>
             {!previous ? <p className="nota">{COPY_CONTEXTO.unaSolaToma}</p> : null}
-            <div className="desplazable-x">
+            <div className="desplazable-x desplazable-x--con-barra">
               <table className="tabla panel-de-contexto__tabla">
                 <caption className="visualmente-oculto">Última toma y anterior, por medida</caption>
                 <thead>
@@ -467,8 +467,22 @@ function CambioEnDosRenglones({ partes }: { partes: { readonly diferencia: strin
   return (
     <>
       <span className="panel-de-contexto__diferencia">{partes.diferencia}</span>
-      {partes.porcentaje ? <span className="nota panel-de-contexto__porcentaje">{partes.porcentaje}</span> : null}
+      {partes.porcentaje ? <PorcentajeConSuBase texto={partes.porcentaje} /> : null}
     </>
+  );
+}
+
+/**
+ * UX-N02 (auditoría UX 01): «−2,10 % de 80,00 kg» puede partirse solo antes de «de», para que la columna quepa en el ancho
+ * del panel: «−2,10 %» y «de 80,00 kg» van enteros. El texto es el mismo (el del dominio, CTX-D15).
+ */
+function PorcentajeConSuBase({ texto }: { texto: string }) {
+  const corte = texto.indexOf(' de ');
+  if (corte < 0) return <span className="nota panel-de-contexto__porcentaje">{texto}</span>;
+  return (
+    <span className="nota panel-de-contexto__porcentaje">
+      <span>{texto.slice(0, corte)}</span> <span>{texto.slice(corte + 1)}</span>
+    </span>
   );
 }
 

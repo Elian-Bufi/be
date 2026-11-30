@@ -267,7 +267,7 @@ export function ComparacionDeEtapas({
           ) : (
             <h4 className="etapa__nombre">{nombre}</h4>
           )}
-          <button type="button" className="boton boton--enlace etapa__plan" onClick={() => setPlan({ origen: { type: tipoDePlan, id: e.planVersionId }, titulo: nombre, numero: numeroDeVersion(e) })}>
+          <button type="button" className="boton boton--discreto etapa__plan" onClick={() => setPlan({ origen: { type: tipoDePlan, id: e.planVersionId }, titulo: nombre, numero: numeroDeVersion(e) })}>
             <Icono nombre="plan" tamano={18} />
             Ver la planificación<span className="visualmente-oculto"> de la etapa {lado}</span>
           </button>
@@ -459,7 +459,7 @@ export function ComparacionDeEtapas({
             </div>
           ) : null}
           {dibujables.length > 0 ? (
-            <button type="button" className="boton boton--enlace graficos-de-etapas__abrir" onClick={() => onEnGrande(!enGrande)}>
+            <button type="button" className="boton boton--discreto graficos-de-etapas__abrir" onClick={() => onEnGrande(!enGrande)}>
               <Icono nombre={enGrande ? 'arriba' : 'analizar'} tamano={18} />
               {enGrande ? 'Volver a los gráficos chicos' : 'Abrir estos gráficos en grande'}
             </button>
@@ -584,11 +584,11 @@ export function EtapasDelPeriodo({ etapas, area, onVerPlan, onComparar }: { etap
       {etapas.map((e, i) => (
         <li key={e.planVersionId}>
           <span>{etapaEnPalabras(e)}</span>{' '}
-          <button type="button" className="boton boton--enlace" onClick={() => onVerPlan(e)}>
+          <button type="button" className="boton boton--discreto" onClick={() => onVerPlan(e)}>
             Ver la planificación<span className="visualmente-oculto"> de {e.etiqueta}</span>
           </button>
           {i > 0 ? (
-            <button type="button" className="boton boton--enlace" onClick={() => onComparar(etapas[i - 1] as EtapaDePlanificacion, e)}>
+            <button type="button" className="boton boton--discreto" onClick={() => onComparar(etapas[i - 1] as EtapaDePlanificacion, e)}>
               Comparar con {etapas[i - 1]?.etiqueta}
             </button>
           ) : null}

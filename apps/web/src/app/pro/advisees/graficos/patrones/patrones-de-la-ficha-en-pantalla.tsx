@@ -324,7 +324,7 @@ export function PatronesDeLaFicha() {
           <p>
             {aviso.texto}{' '}
             {aviso.deshacer ? (
-              <button type="button" className="boton boton--enlace" disabled={ocupado} onClick={() => void deshacer(aviso.deshacer)} data-deshacer-el-enfoque>
+              <button type="button" className="boton boton--discreto" disabled={ocupado} onClick={() => void deshacer(aviso.deshacer)} data-deshacer-el-enfoque>
                 <Icono nombre="deshacer" tamano={18} />
                 {C.deshacer}
               </button>

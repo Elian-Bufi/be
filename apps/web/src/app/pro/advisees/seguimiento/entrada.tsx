@@ -91,7 +91,7 @@ export function ElegirMetricasDeEntrada({ disponibles, onVer }: { disponibles: D
       {disponibles.falla ? (
         <p className="campo__error">
           {textoDeFalla(disponibles.falla, 'qué datos hay en el período')}{' '}
-          <button type="button" className="boton boton--enlace" onClick={disponibles.recargar}>
+          <button type="button" className="boton boton--discreto" onClick={disponibles.recargar}>
             Reintentar
           </button>
         </p>

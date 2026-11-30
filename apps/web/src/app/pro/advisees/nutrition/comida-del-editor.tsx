@@ -512,7 +512,7 @@ export function ComidaDelEditor({
                                   <p className="opcion-del-editor__franjas-titulo">
                                     <Icono nombre="rango" tamano={18} />
                                     {COPY_FRANJAS.tituloDeLaOpcion}
-                                    <span className="nota"> · {COPY_FRANJAS.ubicaNoCalifica}</span>
+                                    <span className="nota"> · {COPY_FRANJAS.esUnaReferencia}</span>
                                   </p>
                                   <FranjasDeLaComida franjas={franjasDeLaOpcion} comida={plegada.titulo} variante="opcion" />
                                 </div>

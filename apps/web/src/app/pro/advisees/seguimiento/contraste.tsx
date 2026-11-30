@@ -253,7 +253,7 @@ function FilaDeComida({ e, primeraDelDia, onAbrir }: { e: EntradaDeLineaDeTiempo
       <td>{frenteALoIndicadoDeUnaComida(e)}</td>
       <td>{dato('Plan') ?? 'sin dato'}</td>
       <td>
-        <button type="button" className="boton boton--enlace" onClick={onAbrir}>
+        <button type="button" className="boton boton--discreto" onClick={onAbrir}>
           Ver lo indicado y lo registrado<span className="visualmente-oculto">: {e.title}, {diaCivil(e.occurredDate)}</span>
         </button>
       </td>

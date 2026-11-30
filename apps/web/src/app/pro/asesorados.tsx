@@ -117,7 +117,7 @@ export function Asesorados({
           {listo.completa ? null : (
             <p className="directorio__incompleta nota">
               Se leyeron los primeros {numero(listo.items.length)} vínculos.{' '}
-              <button type="button" className="boton boton--enlace" onClick={onVerMas} disabled={listo.actualizando}>
+              <button type="button" className="boton boton--discreto" onClick={onVerMas} disabled={listo.actualizando}>
                 Ver más
               </button>
             </p>

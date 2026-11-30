@@ -173,7 +173,7 @@ export function VistasGuardadas({ estado, pregunta, soloAbrir = false }: { estad
         {sinLista ? (
           <p className="campo__error">
             {textoDeFalla(sinLista, 'tus vistas guardadas')}{' '}
-            <button type="button" className="boton boton--enlace" onClick={() => void cargar()}>
+            <button type="button" className="boton boton--discreto" onClick={() => void cargar()}>
               Reintentar
             </button>
           </p>
@@ -232,7 +232,7 @@ export function VistasGuardadas({ estado, pregunta, soloAbrir = false }: { estad
       {sinLista ? (
         <p className="campo__error">
           {textoDeFalla(sinLista, 'tus vistas guardadas')}{' '}
-          <button type="button" className="boton boton--enlace" onClick={() => void cargar()}>
+          <button type="button" className="boton boton--discreto" onClick={() => void cargar()}>
             Reintentar
           </button>
         </p>
@@ -252,16 +252,16 @@ export function VistasGuardadas({ estado, pregunta, soloAbrir = false }: { estad
                 · {v.usage === 'ANALYSIS' ? `${v.configuration.question ? `${preguntaProfesional(v.configuration.question.id).pregunta} · ` : ''}${v.configuration.metrics.length} ${v.configuration.metrics.length === 1 ? 'métrica' : 'métricas'} · ${referenciaGuardada(v.configuration.reference)}` : ''}
               </span>
               <div className="acciones">
-                <button type="button" className="boton boton--enlace" onClick={() => abrir(v)}>
+                <button type="button" className="boton boton--discreto boton--con-flecha" data-navega onClick={() => abrir(v)}>
                   Abrir<span className="visualmente-oculto"> {v.name}</span>
                 </button>
                 {soloAbrir ? null : (
-                  <button type="button" className="boton boton--enlace" disabled={!configuracion || ocupado} onClick={() => void actualizar(v)}>
+                  <button type="button" className="boton boton--discreto" disabled={!configuracion || ocupado} onClick={() => void actualizar(v)}>
                     Guardar lo actual acá<span className="visualmente-oculto"> ({v.name})</span>
                   </button>
                 )}
                 {porBorrar === v.viewId ? null : (
-                  <button type="button" className="boton boton--enlace" disabled={ocupado} onClick={() => setPorBorrar(v.viewId)}>
+                  <button type="button" className="boton boton--discreto" disabled={ocupado} onClick={() => setPorBorrar(v.viewId)}>
                     Borrar<span className="visualmente-oculto"> {v.name}</span>
                   </button>
                 )}
@@ -272,7 +272,7 @@ export function VistasGuardadas({ estado, pregunta, soloAbrir = false }: { estad
                   <button type="button" className="boton boton--secundario" disabled={ocupado} onClick={() => void borrar(v)}>
                     Sí, borrar
                   </button>
-                  <button type="button" className="boton boton--enlace" onClick={() => setPorBorrar(null)}>
+                  <button type="button" className="boton boton--discreto" onClick={() => setPorBorrar(null)}>
                     Cancelar
                   </button>
                 </div>

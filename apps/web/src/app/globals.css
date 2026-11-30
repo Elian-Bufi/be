@@ -1381,6 +1381,23 @@ details summary {
   --tapa-derecha: var(--fondo-suave);
 }
 
+/* UX-N02 (auditoría UX 01): el panel de contexto es una superficie propia, al costado de la ficha o del editor. */
+.panel-de-contexto .desplazable-x {
+  --tapa-izquierda: var(--superficie);
+  --tapa-derecha: var(--superficie);
+}
+
+/* Una TABLA que se desplaza de costado lleva su barra a la vista: sin ella, la última columna parecía cortada y nada decía
+   que había más (UX-N02). Las pestañas y la navegación siguen sin barra: ahí alcanzan las sombras. */
+.desplazable-x--con-barra {
+  scrollbar-width: thin;
+}
+
+.desplazable-x--con-barra::-webkit-scrollbar {
+  display: block;
+  height: 0.5rem;
+}
+
 /* ─── Pestañas del workspace (B10-01: tabs como revelación) ───────────── */
 .pestanas ul {
   display: flex;
@@ -7407,6 +7424,58 @@ button.comida-del-dia__fila > .icono:last-child {
   padding-inline: 0.25rem;
   color: var(--enlace);
   font-weight: 600;
+  text-underline-offset: 0.18em;
+}
+
+/* UX-D05 (auditoría UX 01; pedido de Dirección del 16/11): la fila entera se toca. El enlace del verbo la cubre con su
+   `::after`; el nombre, que lleva a la ficha, va por encima. Un solo enlace por fila para el teclado y el lector, con su
+   rótulo completo; al pasar el mouse la fila se marca, y con el foco en el verbo, la fila entera lleva el anillo. */
+.fila-que-se-toca {
+  position: relative;
+}
+
+.fila-que-se-toca .pendiente__enlace::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.fila-que-se-toca:hover {
+  background: var(--fondo-suave);
+}
+
+/* El verbo, sin subrayado (Dirección, 22/11: una acción no va como enlace subrayado): lo dicen su color, su flecha y la
+   fila que se marca. Se subraya mientras el mouse está sobre la fila. */
+.fila-que-se-toca .pendiente__enlace {
+  text-decoration: none;
+}
+
+.fila-que-se-toca:hover .pendiente__enlace {
+  text-decoration: underline;
+}
+
+.fila-que-se-toca:has(.pendiente__enlace:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: -3px;
+}
+
+.fila-que-se-toca__persona {
+  position: relative;
+  z-index: 1;
+}
+
+/* El nombre que lleva a la ficha se lee como un nombre: subrayado solo al pasar el mouse o con el foco. */
+.mesa-persona__nombre,
+.fila-que-se-toca__persona {
+  color: inherit;
+  text-decoration: none;
+}
+
+.mesa-persona__nombre:hover,
+.mesa-persona__nombre:focus-visible,
+.fila-que-se-toca__persona:hover,
+.fila-que-se-toca__persona:focus-visible {
+  text-decoration: underline;
   text-underline-offset: 0.18em;
 }
 
@@ -16003,52 +16072,48 @@ a.cifras-desde-la-revision__celda:focus-visible {
   line-height: 1.125rem;
 }
 
-/* Plegada (A13): el renglón que la abre lleva el título y lo que se ve de un vistazo; adentro, las cuentas y la cobertura
-   del período. El triángulo gira al abrir. */
+/* Plegada (A13): el renglón que la abre lleva el título y lo que se ve de un vistazo. UX-F04 (auditoría UX 01): el renglón
+   es un botón que abre el panel del costado, con las cuentas y la cobertura del período; la tarjeta no cambia de alto. */
 .pieza-del-area--plegada {
   padding-top: 0.15rem;
 }
 
-.pieza-del-area--plegada > summary {
+.pieza-del-area--plegada > .pieza-del-area__abrir {
   display: flex;
   align-items: center;
   gap: 0.6rem;
+  width: 100%;
   min-height: 2.75rem;
   padding: 0 0.3rem;
+  border: 0;
   border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
   cursor: pointer;
-  list-style: none;
 }
 
-.pieza-del-area--plegada > summary::-webkit-details-marker {
-  display: none;
-}
-
-.pieza-del-area--plegada > summary:hover {
+.pieza-del-area--plegada > .pieza-del-area__abrir:hover {
   background: var(--fondo-suave);
 }
 
-.pieza-del-area--plegada > summary:focus-visible {
+.pieza-del-area--plegada > .pieza-del-area__abrir:focus-visible {
   outline: 3px solid var(--foco);
   outline-offset: -3px;
 }
 
-.pieza-del-area--plegada > summary > .icono {
+.pieza-del-area--plegada > .pieza-del-area__abrir > .icono {
   flex: none;
   color: var(--tenue);
-  transition: transform 120ms ease;
 }
 
-.pieza-del-area--plegada[open] > summary > .icono {
-  transform: rotate(90deg);
-}
-
-.pieza-del-area--plegada > summary > .pieza-del-area__titulo {
+.pieza-del-area--plegada > .pieza-del-area__abrir > .pieza-del-area__titulo {
   flex: none;
   margin: 0;
 }
 
-.pieza-del-area--plegada > summary > .barra-partida {
+.pieza-del-area--plegada > .pieza-del-area__abrir > .barra-partida {
   flex: 1 1 auto;
   min-width: 4rem;
 }
@@ -16057,10 +16122,9 @@ a.cifras-desde-la-revision__celda:focus-visible {
   padding: 0 0.3rem 0.2rem;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .pieza-del-area--plegada > summary > .icono {
-    transition: none;
-  }
+/* En el panel: el mismo contenido que en la tarjeta, con el aire del panel. */
+.pieza-del-area__cuerpo--en-el-panel {
+  padding: 0.25rem 0 0.5rem;
 }
 
 /* La barra partida de los registros del período (R-4; A9): 8 de alto, radio 4 en las puntas y separadores de 2 que
@@ -16522,7 +16586,7 @@ a.cifras-desde-la-revision__celda:focus-visible {
   background: var(--composicion-resto);
 }
 
-.pieza-del-area--plegada > summary > .barra-de-la-composicion {
+.pieza-del-area--plegada > .pieza-del-area__abrir > .barra-de-la-composicion {
   flex: 1 1 auto;
 }
 
@@ -16620,7 +16684,7 @@ a.cifras-desde-la-revision__celda:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-.pieza-del-area--plegada > summary > .evolucion-de-las-tomas__a-la-vista {
+.pieza-del-area--plegada > .pieza-del-area__abrir > .evolucion-de-las-tomas__a-la-vista {
   min-width: 0;
   overflow: hidden;
   font-size: 0.8125rem;
@@ -23795,6 +23859,16 @@ html:has(.estacion:not([data-en-el-asistente])) {
 .panel-de-contexto__diferencia,
 .panel-de-contexto__porcentaje {
   display: block;
+  white-space: nowrap;
+}
+
+/* UX-N02: el «%» y su base pueden ir en dos renglones («−2,10 %» / «de 80,00 kg»); cada parte, entera. Así la columna del
+   cambio no obliga a desplazar la tabla en el ancho del panel. */
+.panel-de-contexto__porcentaje {
+  white-space: normal;
+}
+
+.panel-de-contexto__porcentaje > span {
   white-space: nowrap;
 }
 

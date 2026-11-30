@@ -7,8 +7,11 @@
  * cortas en una línea, arriba; una sola línea de lectura debajo; la frase fija tenue y siempre a la vista; «Cómo
  * leerlo» cerrado, al pie, al lado de «Ver la tabla»; las tablas con cifras de ancho fijo y sin partir un valor.
  */
+/* UX-N01 (auditoría UX 01): una sola columna que no crece con lo de adentro. Con la columna `auto` de siempre, la tabla
+ * abierta (celdas sin cortes) ensanchaba el gráfico entero y, con él, la página. */
 .grafico-base {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
   min-width: 0;
 }
@@ -141,6 +144,14 @@
 .grafico-base__pie > .grafico-base__tabla,
 .grafico-base__pie > .grafico-base__como-leerlo[open] {
   flex: 1 1 100%;
+}
+
+/* UX-N01 (auditoría UX 01): la tabla equivalente se puede achicar, en el pie (flex) y en cualquier grilla. Sin esto, su
+ * ancho mínimo era el de la tabla entera (las celdas no se parten) y, abierta, ensanchaba la página: aparecía la barra de
+ * desplazamiento de costado en toda la vista. Ahora se desplaza ella, adentro de su caja, como «la tabla a la vista». */
+.grafico-base__tabla {
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* «Cómo leerlo»: cerrado de entrada, con su «i»; se abre con Enter o Espacio. */
