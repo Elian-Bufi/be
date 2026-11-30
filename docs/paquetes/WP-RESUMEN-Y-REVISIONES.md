@@ -7,7 +7,32 @@
 - Elián pidió el 30/11 rediseñar Nutrición › Resumen y Nutrición › Revisiones con un análisis de ChatGPT: el Resumen
   responde «¿cómo está la persona hoy?» y las Revisiones, «¿cómo llegamos hasta acá?».
 - Pidió llevar lo mismo a Entrenamiento y usar en los resúmenes de Antropometría la silueta que ya usa la lámina.
-- Plazo: integrado el miércoles 3/12 a la noche, antes del congelado del jueves y del simulacro del viernes 4/12.
+- **Plazo** (fechas de 2026: el lunes es 30/11):
+  - integrado el **miércoles 2/12 a la noche**;
+  - el **jueves 3/12** queda para arreglos chicos de lo ya integrado, la certificación de Dirección y el ensayo;
+  - nada visual de riesgo se integra después del jueves a la noche;
+  - el simulacro es el **viernes 4/12**.
+
+**La base del plan.**
+- Es `main` (`c90695bf`) **más** la rama `ux/sofisticado-3` (`7030b28d`), ya verificada (npm test de la raíz y 41/41 recorridos) y pendiente de integrar.
+- Esa rama toca archivos que este plan también toca:
+  - `nutrition/resumen.tsx` (las filas con `datos--alineados`);
+  - `nutrition/revisiones.tsx` y `training/revisiones.tsx` (la lista unida, «Aplicada el …»);
+  - `anthropometry/evolucion.tsx` (abre con el peso o la cintura);
+  - `seguimiento/preguntas.tsx`, `historia-anterior-en-pantalla.tsx`, `workspace.tsx` y `globals.css`.
+- El plan se programa encima de esa rama.
+
+**Quién integra y cuándo.**
+- Otra máquina integra los pedidos con la CI en verde: unos 25 minutos de pruebas unitarias y 41 recorridos de navegador.
+- Mientras se recarga la muestra del tutor en test, no se integra nada.
+
+**Los IDs declarados** (la numeración salta por sección, a propósito):
+- RR-01 a RR-08 (Resumen);
+- RR-10 a RR-14 (Revisiones);
+- RR-20 y RR-21 (Plan y revisión nueva);
+- RR-30 a RR-33 (la silueta);
+- RR-40 y RR-41 (Entrenamiento);
+- las decisiones RR-D1 a RR-D4.
 
 **El criterio del paquete: una sola fuente de verdad.**
 - Cada número nuevo sale de una función que ya existe y ya está probada, en `packages/domain` o en `apps/web/src/app/pro/advisees/**`, nunca de una copia.
@@ -290,10 +315,11 @@ Archivos: `nutrition/revisiones.tsx`, `training/revisiones.tsx`. La lista compac
   - el Resumen a dos columnas no se desplaza de costado en seis anchos.
 - **Capturas:** las pantallas tocadas, en Claro y Azul noche, en 1280, 1536 y 1920, con la muestra del tutor.
 - **Integración:**
-  - dos pedidos: Resumen + RR-10/11, el martes a la noche; el resto, el miércoles a la noche;
+  - dos pedidos: Resumen + RR-10/11, el martes 1/12 a la noche; el resto, el miércoles 2/12 a la noche;
   - cada pieza en su commit, para sacarla sola si algo no convence;
   - antes de etiquetar: el `npm test` de la raíz completo y los recorridos completos;
-  - lo que no entre el miércoles a la noche queda para después del 4/12, sin apuro.
+  - lo que no entre el miércoles 2/12 a la noche queda para después del 4/12, sin apuro; el jueves 3/12 solo se arregla
+    lo ya integrado.
 
 ---
 
@@ -329,7 +355,11 @@ Está en la rama `wp/suscripciones` (PR #344, sin etiqueta), con su documento `d
 **Cómo lo integraría:**
 1. Dirección ratifica las decisiones SUS-D01 a D23 y confirma SUS-D12 (el pack y el prepago no se suman: rige el menor).
 2. Se une main a la rama y se corre la verificación completa.
-3. Se integra **después** de la tanda visual del jueves (son pantallas nuevas, no tocan las existentes; la migración es aditiva).
+3. Se integra cuando Dirección lo confirme:
+   - si es para el simulacro, a más tardar el jueves 3/12, después de la tanda visual;
+   - si no, después del 4/12.
+
+   Son pantallas nuevas que no tocan las existentes, y la migración es aditiva.
 4. Elián configura Mercado Pago de prueba con su cuenta (§5 del documento): la aplicación, el vendedor y el comprador de prueba, el Access Token del vendedor, la URL de notificaciones y las tres variables en Render. Nada de eso va al repositorio.
 5. Se prueba con la tarjeta de prueba `APRO`.
 6. Para el simulacro: con Mercado Pago de prueba si quedó configurado; si no, con el simulado, que muestra el mismo camino.
