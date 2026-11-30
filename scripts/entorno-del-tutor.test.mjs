@@ -12,6 +12,12 @@
  * - TEST-TUT-08 · las guardias: la base y la API del mismo ambiente, la confirmación de test, ningún error con la URL de
  *   la base, y las opciones y la generación bien escritas (REQ-TUT-43 y 49).
  * - TEST-TUT-09 · un corte entre el POST y el PATCH del borrador no deja una versión con el contenido de su base (REQ-TUT-62).
+ * - TEST-TUT-10 · el verificador falla con lo que encontró la auditoría del 29/11: una respuesta en la pregunta equivocada,
+ *   formularios del día de la carga o con una respuesta, notas de coordinación iguales y de hoy, objetivos mezclados o en
+ *   primera persona, revisiones que no dicen lo que pasó o que se repiten, una sesión antes del plan, vacaciones de invierno
+ *   en enero, «Plan 2» y una plantilla «4 días» con dos sesiones (TUT-D15 a D22).
+ * - TEST-TUT-11 · los formularios de inicio responden por el código exacto de cada pregunta, en el formato de la plantilla
+ *   vigente del dominio (TUT-D15).
  *
  * Uso: node --test scripts/entorno-del-tutor.test.mjs (con el dominio compilado: `npm run build:domain`).
  */
@@ -26,6 +32,8 @@ import { verificar } from './entorno-del-tutor/reglas.mjs';
 import { verificarMatriz } from './entorno-del-tutor/matriz.mjs';
 import { SEIS_CON_BARRA } from './entorno-del-tutor/catalogo.mjs';
 import { NOMBRES_QUE_NO_VAN, PERSONAS, DOMINIO_DE_CORREO } from './entorno-del-tutor/personas.mjs';
+import { hechosDeEntrenamiento } from './entorno-del-tutor/periodo.mjs';
+import { pedidoPorOmision, respuestasV2 } from './entorno-del-tutor/formularios.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const dominio = createRequire(import.meta.url)(path.join(AQUI, '../packages/domain/dist/index.js'));
@@ -105,7 +113,7 @@ test('TEST-TUT-05 · el verificador falla con un descanso de 17 minutos, un RIR 
 });
 
 test('TEST-TUT-06 · sin fechas fijas en el generador, y los seis con barra son los del dominio', () => {
-  for (const archivo of ['historia.mjs', 'personas.mjs', 'herramientas.mjs', 'textos.mjs', 'reglas.mjs', 'matriz.mjs', 'cargar.mjs']) {
+  for (const archivo of ['historia.mjs', 'personas.mjs', 'herramientas.mjs', 'textos.mjs', 'reglas.mjs', 'matriz.mjs', 'cargar.mjs', 'formularios.mjs', 'periodo.mjs', 'extras.mjs']) {
     const texto = fs.readFileSync(path.join(AQUI, 'entorno-del-tutor', archivo), 'utf8');
     assert.deepEqual(texto.match(/\b20\d\d-\d\d-\d\d\b/g) ?? [], [], archivo);
   }
@@ -155,6 +163,104 @@ test('TEST-TUT-08 · las guardias: la base y la API del mismo ambiente, sin most
   assert.equal(generacionDesde('2'), 2);
   for (const x of ['abc', '0', '-1', '1.5', '']) assert.throws(() => generacionDesde(x), /entero/, x);
 });
+
+test('TEST-TUT-10 · el verificador falla con lo que encontró la auditoría del 29/11: formularios, notas de coordinación, objetivos, revisiones y el orden de las cosas', () => {
+  const persona = (x, clave) => x.personas.find((p) => p.clave === clave);
+  const enLaCarga = (minuto) => new Date(`${ORIGEN}T22:${minuto}:00-03:00`);
+
+  // La respuesta en la pregunta equivocada: lo que no come, en «¿Qué actividades disfrutás y cuáles preferís evitar?»; el
+  // objetivo de fuerza, en «Cómo comés hoy · Contalo con tus palabras».
+  const evitar = structuredClone(h);
+  persona(evitar, 'carolina').formularios.find((f) => f.area === 'ENTRENAMIENTO').respuestas.trn_preferencias = 'Carne, pollo y pescado (ovolactovegetariana).';
+  assert.ok(fallasDe(evitar, 'R-FRM-03').length, 'lo que no come, en lo que prefiere evitar');
+  const objetivo = structuredClone(h);
+  persona(objetivo, 'valeria').formularios.find((f) => f.area === 'NUTRICION').respuestas.nut_objetivo_propio = 'Seguir progresando en fuerza: subir el press de banca y la sentadilla.';
+  assert.ok(fallasDe(objetivo, 'R-FRM-03').length, 'el objetivo de fuerza, en «Contalo con tus palabras»');
+
+  // Los formularios pedidos y respondidos el día de la carga, y uno con una sola respuesta de las 18 requeridas.
+  const hoy = structuredClone(h);
+  Object.assign(persona(hoy, 'tomas').formularios[0], { pedido: enLaCarga(38), respondido: enLaCarga(39) });
+  assert.ok(fallasDe(hoy, 'R-FRM-02').length, 'pedido y respondido el día de la carga');
+  const una = structuredClone(h);
+  persona(una, 'gustavo').formularios.find((f) => f.area === 'ENTRENAMIENTO').respuestas = { trn_experiencia: 'Nunca entrené.' };
+  assert.ok(fallasDe(una, 'R-FRM-01').length, 'una sola respuesta');
+
+  // Las notas de coordinación, todas el día de la carga, a la misma hora, con el mismo texto y la misma finalidad.
+  const notas = structuredClone(h);
+  for (const n of persona(notas, 'silvia').coordinacion) Object.assign(n, { momento: enLaCarga(38), texto: 'Cambio en mi área que conviene que sepas', finalidad: 'CHANGE_IN_MY_AREA' });
+  assert.ok(fallasDe(notas, 'R-CRD-01').length, 'las notas del día de la carga');
+
+  // El objetivo de Entrenamiento de Carolina con lo de Nutrición, y el de Tomás en primera persona.
+  const mezcla = structuredClone(h);
+  persona(mezcla, 'carolina').objetivos.ENTRENAMIENTO.enunciado = 'Bajar grasa sin perder fuerza. Soy ovolactovegetariana.';
+  assert.ok(fallasDe(mezcla, 'R-OBJ-01').length, 'el objetivo de Carolina');
+  const primera = structuredClone(h);
+  persona(primera, 'tomas').objetivos.ENTRENAMIENTO.enunciado = 'Ganar fuerza y algo de masa muscular; nunca entrené en serio.';
+  assert.ok(fallasDe(primera, 'R-OBJ-01').length, 'el objetivo de Tomás');
+
+  // La revisión de Silvia con las frases de antes: la versión anterior con una sola versión, el RIR «cerca del indicado»
+  // con 5 contra 3 y «revisar en cuatro semanas» con la próxima a diez días.
+  const viejas = structuredClone(h);
+  const r = persona(viejas, 'silvia').revisiones.find((x) => x.area === 'ENTRENAMIENTO');
+  Object.assign(r, { interpretacion: 'Registró la mayoría de las sesiones del período. Las cargas de los básicos siguen subiendo de a poco y el RIR anotado está cerca del indicado.', fundamento: 'Las series registradas del período y las de la versión anterior.', accion: 'Seguir con el plan y revisar en cuatro semanas.', proxima: constantes.masDias(r.fecha, 10) });
+  const fallas = fallasDe(viejas, 'R-TXT-02').flatMap((x) => x.fallas);
+  for (const [que, patron] of [['la versión anterior', /versión anterior/], ['el RIR', /RIR cerca del indicado/], ['la próxima revisión', /revisar en cuatro semanas/]]) assert.ok(fallas.some((x) => patron.test(x)), que);
+  // «Las cargas siguen subiendo» donde la mayoría de los principales no subió, y una carga que el registro no dice.
+  const suben = structuredClone(h);
+  const quieta = suben.personas.flatMap((p) => p.revisiones.filter((x) => x.area === 'ENTRENAMIENTO').map((x) => ({ p, x, b: hechosDeEntrenamiento(p, x).basicos }))).find(({ b }) => b.length >= 2 && b.filter((y) => y.tendencia === 'SUBE').length * 2 < b.length);
+  quieta.x.interpretacion = `${quieta.x.interpretacion} Las cargas de los básicos siguen subiendo de a poco.`;
+  assert.ok(fallasDe(suben, 'R-TXT-02').length, `las cargas que no suben (${quieta.p.nombre}, ${quieta.x.fecha})`);
+  const inventada = structuredClone(h);
+  const t = persona(inventada, 'tomas').revisiones.find((x) => x.area === 'ENTRENAMIENTO' && x.version === null);
+  t.interpretacion = t.interpretacion.replace(/pasó de ([\d,]+) a ([\d,]+) kg/, 'pasó de $1 a 150 kg');
+  assert.ok(fallasDe(inventada, 'R-TXT-02').length, 'una carga que el registro no dice');
+
+  // Dos revisiones de Nutrición con el mismo texto.
+  const iguales = structuredClone(h);
+  const [a, b] = persona(iguales, 'valeria').revisiones.filter((x) => x.area === 'NUTRICION');
+  Object.assign(b, { interpretacion: a.interpretacion, fundamento: a.fundamento, accion: a.accion });
+  assert.ok(fallasDe(iguales, 'R-TXT-03').length, 'dos revisiones iguales');
+
+  // La sesión de Silvia a las 9.21, antes de que se activara el plan a las 10.
+  const antes = structuredClone(h);
+  const silvia = persona(antes, 'silvia');
+  silvia.trn.sesiones[0].ocurrio = new Date(new Date(silvia.trn.versiones[0].activada).getTime() - 39 * 60_000);
+  assert.ok(fallasDe(antes, 'R-SEC-01').length, 'la sesión antes del plan');
+
+  // «Vacaciones de invierno» en enero.
+  const enero = structuredClone(h);
+  Object.assign(persona(enero, 'valeria').pausas[0], { desde: `${ORIGEN.slice(0, 4)}-01-12`, motivo: 'Vacaciones de invierno' });
+  assert.ok(fallasDe(enero, 'R-CAL-01').length, 'vacaciones de invierno en enero');
+
+  // El borrador «Plan 2» de Silvia, que propone sumar un tercer día con dos sesiones, y «Torso y pierna · 4 días» con dos.
+  const plan2 = structuredClone(h);
+  const s = persona(plan2, 'silvia');
+  Object.assign(s.trn.borrador, { nombre: 'Plan 2', proposito: 'Sumar un tercer día con equilibrio', estructura: s.trn.versiones[0].estructura });
+  const delBorrador = fallasDe(plan2, 'R-PLN-01').flatMap((x) => x.fallas);
+  for (const patron of [/no es un nombre/, /ya entrena 3 días/, /tiene 2 sesiones/]) assert.ok(delBorrador.some((x) => patron.test(x)), String(patron));
+  const plantilla = structuredClone(h);
+  const tp = plantilla.herramientas.plantillasDeEntrenamiento.torsoPierna;
+  tp.versiones[0].sesiones = tp.versiones[0].sesiones.slice(0, 2);
+  assert.ok(fallasDe(plantilla, 'R-PLN-02').length, '«Torso y pierna · 4 días» con dos sesiones');
+});
+
+test('TEST-TUT-11 · los formularios de inicio: cada respuesta por el código exacto de su pregunta, en el formato de la plantilla vigente', () => {
+  for (const p of h.personas.filter((x) => !x.liviana)) {
+    for (const f of p.formularios) {
+      const pl = dominio.PLANTILLAS_DE_AREA_VIGENTES.find((x) => x.clave === f.plantilla.clave && x.version === f.plantilla.version);
+      assert.ok(pl, `${p.nombre} ${f.area}: la plantilla vigente`);
+      const respuestas = respuestasV2(pl.sections, f.respuestas);
+      assert.deepEqual(dominio.validarRespuestasV2(pl.sections, pedidoPorOmision(pl.sections), respuestas), [], `${p.nombre} ${f.area}`);
+      assert.ok(respuestas.length >= 20, `${p.nombre} ${f.area}: ${respuestas.length} respuestas`);
+    }
+  }
+  // Un código que no existe, o un valor que no es del tipo de su pregunta, no se carga en ninguna otra.
+  const pl = dominio.PLANTILLAS_DE_AREA_VIGENTES.find((x) => x.clave === 'FRM-ENTRENAMIENTO');
+  assert.throws(() => respuestasV2(pl.sections, { evitar: 'Carne' }), /no tiene la pregunta evitar/);
+  assert.throws(() => respuestasV2(pl.sections, { trn_preferencias: ['carne'] }), /no tiene la forma/);
+  assert.deepEqual(persona5(), ['tomas', 'valeria', 'gustavo', 'carolina', 'silvia']);
+});
+const persona5 = () => h.personas.filter((x) => x.formularios.length).map((x) => x.clave);
 
 test('TEST-TUT-09 · un corte entre el POST y el PATCH del borrador: la corrida siguiente le escribe la estructura', async () => {
   const { asegurarBorrador } = await import('./entorno-del-tutor/borradores.mjs');

@@ -1,13 +1,16 @@
-// WP-ENTORNO-DEL-TUTOR (DL-184) · lo que la carga crea por la API además de la historia de cada persona: las recetas (y
-// la receta como opción del plan), las comidas y sesiones habituales, las vistas de «Analizar», los formularios de inicio
-// respondidos, el pedido de información a Silvia y la invitación a una persona nueva. Todo con la fecha del armado
-// (TUT-D13), y sin duplicar: antes de crear, se busca por nombre o por plantilla.
+// WP-ENTORNO-DEL-TUTOR (DL-184) · lo que la carga crea además de la historia de cada persona: por la API, con la fecha del
+// armado (TUT-D13), las recetas (y la receta como opción del plan), las comidas y sesiones habituales, las vistas de
+// «Analizar» y la invitación a una persona nueva; por SQL, con su fecha en el pasado (TUT-D16), los formularios de inicio
+// respondidos y el pedido de información a Silvia. Sin duplicar: antes de crear, se busca por nombre o por plantilla.
 import { ALIMENTO } from './catalogo.mjs';
 import { estructuraDeEntrenamiento } from './historia.mjs';
 import { HERRAMIENTAS } from './herramientas.mjs';
+import { pedidoPorOmision, respuestasV2 } from './formularios.mjs';
 
-/** `c`: { pedir, sesion, ids, versionesDeAlimentos(claves) → (clave) → { catalogItemId, catalogItemVersionId }, dominio }. */
-const FORMATO_3 = 'forms-format-3';
+/**
+ * `c`: { pedir, sesion, ids, versionesDeAlimentos(claves) → (clave) → { catalogItemId, catalogItemVersionId }, dominio,
+ * sql: { en, filas, insertar, id, PROC } }.
+ */
 
 export function extras(c) {
   const lista = async (ruta, token) => (await c.pedir('GET', ruta, { token })).data ?? [];
@@ -67,65 +70,91 @@ export function extras(c) {
     return HERRAMIENTAS.vistasDeAnalizar.length;
   }
 
-  /** La respuesta de la persona a un campo de texto, por lo que pregunta; los demás quedan sin responder, como la gente. */
-  function respuestaDe(p, campo) {
-    const e = p.formulario.entrenamiento ?? {};
-    const n = p.formulario.nutricion ?? {};
-    const t = `${campo.fieldCode} ${campo.label}`.toLowerCase();
-    if (/lesi|molest|dolor/.test(t)) return e.lesiones ?? null;
-    if (/medica/.test(t)) return n.medicacion ?? null;
-    if (/horari|disponib/.test(t)) return e.horario ?? null;
-    if (/objetiv|meta|busc/.test(t)) return e.objetivo ?? null;
-    if (/no come|alerg|intoler|evit/.test(t)) return n.noCome ?? null;
-    if (/trabaj|ocupac/.test(t)) return p.formulario.habitos?.trabajo ?? null;
-    return null;
+  // ─── Los formularios de inicio, en el pasado (TUT-D16) ────────────────────────────────────────────────────────
+  // La API no deja fechar un pedido ni una respuesta en el pasado, y sus tablas son de solo agregar (no se corrigen
+  // después): se escriben por SQL con su fecha, como el resto de lo que pasó (TUT-D04), con las mismas filas que dejan
+  // API-FRM-03 y API-FRI-04: la Solicitud, su hecho, la Respuesta en el formato de su versión (V2, cada valor en su forma
+  // canónica y con su procedencia) y su hecho. Las respuestas se validan antes con el dominio, contra la versión de la base.
+
+  /** La versión vigente de una plantilla en la base, con su contenido; tiene que ser la misma que la del dominio. */
+  async function versionDeLaBase(tx, plantilla) {
+    const [v] = await c.sql.filas(
+      tx,
+      `SELECT v."id"::text AS id, v."contenido" FROM "version_de_plantilla_de_formulario" v JOIN "plantilla_de_formulario" p ON p."id" = v."plantilla_id"
+        WHERE p."clave" = $1 AND v."version"::text = $2 AND NOT EXISTS (SELECT 1 FROM "version_de_plantilla_de_formulario" s WHERE s."predecesora_id" = v."id")`,
+      plantilla.clave,
+      String(plantilla.version),
+    );
+    if (!v) throw new Error(`la base no tiene ${plantilla.clave} v${plantilla.version} como versión vigente`);
+    const delDominio = c.dominio.PLANTILLAS_VIGENTES_DE_INICIO.find((x) => x.clave === plantilla.clave && x.version === plantilla.version);
+    const canon = (x) => JSON.stringify(x, (k, y) => (y && typeof y === 'object' && !Array.isArray(y) ? Object.fromEntries(Object.entries(y).sort(([a], [b]) => a.localeCompare(b))) : y));
+    if (!delDominio || canon(v.contenido) !== canon(c.dominio.contenidoDePlantillaDeInicio(delDominio))) throw new Error(`${plantilla.clave} v${plantilla.version}: la de la base no es la del dominio compilado`);
+    return { id: v.id, secciones: v.contenido.sections };
   }
 
-  let plantillas = null;
-  async function plantillaDelArea(token, area, excluir = []) {
-    plantillas ??= await lista('/form-templates?limit=50', token);
-    const t = plantillas.find((x) => x.domain === area && !excluir.includes(x.templateId)) ?? plantillas.find((x) => !excluir.includes(x.templateId));
-    // Las plantillas de inicio son de formato 3: se leen como un cliente que lo declara (DL-165).
-    const def = (await c.pedir('GET', `/form-templates/${t.templateId}/versions/${t.latestVersionId}/definition`, { token, capacidades: FORMATO_3 })).data;
-    return { t, campos: def.sections.flatMap((s) => s.fields) };
-  }
-  const plantillaDe = (x) => x.templateId ?? x.template?.templateId ?? x.templateVersion?.templateId ?? null;
+  /** Si ya hay un pedido de esa plantilla para la persona (de esta carga o de una anterior, por la API): no se pide otro. */
+  const yaPedido = async (tx, proId, aseId, clave) =>
+    (
+      await c.sql.filas(
+        tx,
+        `SELECT 1 FROM "solicitud_de_formulario" s JOIN "version_de_plantilla_de_formulario" v ON v."id" = s."template_version_id" JOIN "plantilla_de_formulario" p ON p."id" = v."plantilla_id"
+          WHERE s."profesional_id" = $1::uuid AND s."asesorado_id" = $2::uuid AND p."clave" = $3 LIMIT 1`,
+        proId,
+        aseId,
+        clave,
+      )
+    ).length > 0;
 
-  /** Los formularios de inicio de las áreas con Julieta: pedidos y respondidos por la persona desde la app (REQ-TUT-17). */
+  async function pedirEnElPasado(tx, { clave, proId, aseId, area, version, proposito, pedido, momento }) {
+    const [vinculo] = await c.sql.filas(tx, `SELECT "id"::text AS id FROM "vinculo" WHERE "profesional_id" = $1::uuid AND "asesorado_id" = $2::uuid`, proId, aseId);
+    const solicitudId = c.sql.id(clave);
+    await c.sql.insertar(tx, 'solicitud_de_formulario', [{ id: solicitudId, profesional_id: proId, asesorado_id: aseId, vinculo_id: vinculo.id, template_version_id: version.id, proposito, alcance: area, campos_solicitados: pedido.requestedFieldCodes, campos_requeridos: pedido.requiredFieldCodes, momento_de_registro: momento }], { soloNuevas: false });
+    await c.sql.insertar(tx, 'evento_de_formulario', [{ tipo: 'SolicitudDeFormularioCreada', profesional_id: proId, asesorado_id: aseId, recurso_tipo: 'SolicitudDeFormulario', recurso_id: solicitudId, estado_previo: null, estado_posterior: 'PENDING', actor_id: proId, procedencia: c.sql.PROC, momento_de_ocurrencia: momento, momento_de_registro: momento }], { soloNuevas: false });
+    return solicitudId;
+  }
+
+  /** Los formularios de inicio de las áreas con Julieta: pedidos al empezar y respondidos antes de la primera consulta (REQ-TUT-17). */
   async function formularios(p) {
-    const token = await c.sesion('julieta');
+    const proId = c.ids.julieta;
     const aseId = c.ids[p.clave];
-    const pedidos = await lista(`/advisees/${aseId}/form-requests?limit=50`, token);
     let n = 0;
-    for (const area of ['NUTRICION', 'ENTRENAMIENTO'].filter((a) => p.areas[a] === 'J')) {
-      const { t, campos } = await plantillaDelArea(token, area);
-      if (pedidos.some((x) => plantillaDe(x) === t.templateId)) continue;
-      const codigos = campos.map((x) => x.fieldCode).slice(0, 60);
-      const r = await c.pedir('POST', `/advisees/${aseId}/form-requests`, { token, cuerpo: { templateVersionId: t.latestVersionId, purpose: 'Formulario de inicio.', scope: area, requestedFieldCodes: codigos, requiredFieldCodes: [] } });
-      const textos = campos.filter((x) => x.dataType === 'TEXT' && !x.showIf && codigos.includes(x.fieldCode));
-      let respuestas = textos.map((x) => ({ x, texto: respuestaDe(p, x) })).filter((y) => y.texto);
-      if (!respuestas.length && textos.length) respuestas = [{ x: textos[0], texto: p.formulario.entrenamiento?.objetivo ?? 'Mejorar mi salud.' }];
-      await c.pedir('POST', `/me/form-requests/${r.data.formRequestId}/answers`, { token: await c.sesion(p.clave, 'APK'), superficie: 'APK', capacidades: FORMATO_3, cuerpo: { answers: respuestas.map(({ x, texto }) => ({ fieldCode: x.fieldCode, answer: { type: 'TEXT', text: texto.slice(0, x.maxLength ?? 500) } })), fromProposal: null } });
-      n++;
+    for (const f of p.formularios) {
+      const hecho = await c.sql.en(async (tx) => {
+        if (await yaPedido(tx, proId, aseId, f.plantilla.clave)) return false;
+        const version = await versionDeLaBase(tx, f.plantilla);
+        if (c.dominio.traeLaParteDeHabitos(version.secciones)) throw new Error(`${f.plantilla.clave}: trae «Tus hábitos», que esta carga no escribe`);
+        const pedido = pedidoPorOmision(version.secciones);
+        const respuestas = respuestasV2(version.secciones, f.respuestas);
+        const problemas = c.dominio.validarRespuestasV2(version.secciones, pedido, respuestas);
+        if (problemas.length) throw new Error(`${p.nombre}, ${f.area}: ${problemas.map((x) => `${x.fieldCode} ${x.code}`).join(', ')}`);
+        const solicitudId = await pedirEnElPasado(tx, { clave: f.clave, proId, aseId, area: f.area, version, proposito: c.dominio.propositoSugerido(f.plantilla.clave) ?? 'Formulario de inicio.', pedido, momento: new Date(f.pedido) });
+        const campos = new Map(version.secciones.flatMap((s) => s.fields).map((x) => [x.fieldCode, x]));
+        const contenido = { format: 2, answers: respuestas.map((r) => ({ fieldCode: r.fieldCode, answer: c.dominio.normalizarValor(campos.get(r.fieldCode), r.answer), provenance: 'SELF_REPORTED' })) };
+        const respuestaId = c.sql.id(`${f.clave}|respuesta`);
+        const respondido = new Date(f.respondido);
+        await c.sql.insertar(tx, 'respuesta_de_formulario', [{ id: respuestaId, solicitud_id: solicitudId, asesorado_id: aseId, template_version_id: version.id, contenido, procedencia: c.sql.PROC, version: 1, momento_de_registro: respondido }], { soloNuevas: false });
+        await c.sql.insertar(tx, 'evento_de_formulario', [{ tipo: 'RespuestaDeFormularioRegistrada', profesional_id: proId, asesorado_id: aseId, recurso_tipo: 'RespuestaDeFormulario', recurso_id: respuestaId, estado_previo: 'PENDING', estado_posterior: 'RESPONDED', actor_id: aseId, procedencia: c.sql.PROC, momento_de_ocurrencia: respondido, momento_de_registro: respondido }], { soloNuevas: false });
+        return true;
+      });
+      if (hecho) n++;
     }
     return n;
   }
 
-  /** El pedido de información a Silvia (REQ-TUT-14): un formulario de otro tema, que espera su respuesta. */
-  async function pedidoDeInformacion() {
-    const token = await c.sesion('julieta');
-    const aseId = c.ids.silvia;
-    const pedidos = await lista(`/advisees/${aseId}/form-requests?limit=50`, token);
-    if (pedidos.some((x) => (x.state ?? x.status) === 'PENDING')) return 'ya';
-    // Una plantilla de un área que Julieta acompaña con Silvia, y que no le haya pedido todavía (o, si no hay otra, la de
-    // Entrenamiento de nuevo); el alcance del pedido es el de la plantilla.
-    plantillas ??= await lista('/form-templates?limit=50', token);
-    const usadas = pedidos.map(plantillaDe);
-    const deSusAreas = plantillas.filter((x) => ['ENTRENAMIENTO', 'ANTROPOMETRIA', null].includes(x.domain));
-    const t = deSusAreas.find((x) => !usadas.includes(x.templateId)) ?? deSusAreas.find((x) => x.domain === 'ENTRENAMIENTO');
-    const campos = (await c.pedir('GET', `/form-templates/${t.templateId}/versions/${t.latestVersionId}/definition`, { token, capacidades: FORMATO_3 })).data.sections.flatMap((s) => s.fields);
-    await c.pedir('POST', `/advisees/${aseId}/form-requests`, { token, cuerpo: { templateVersionId: t.latestVersionId, purpose: 'Para preparar el plan 2.', scope: t.domain ?? 'ENTRENAMIENTO', requestedFieldCodes: campos.map((x) => x.fieldCode).slice(0, 60), requiredFieldCodes: [] } });
-    return 'hecho';
+  /** El pedido de información a Silvia (REQ-TUT-14): «Tus hábitos», para preparar el plan 2, que espera su respuesta. */
+  async function pedidoDeInformacion(p) {
+    const x = p.pedidoPendiente;
+    if (!x) return 'no hay';
+    const proId = c.ids.julieta;
+    const aseId = c.ids[p.clave];
+    return c.sql.en(async (tx) => {
+      // De una carga anterior (por la API) puede haber otro pedido sin responder: con uno alcanza.
+      const pendientes = await c.sql.filas(tx, `SELECT 1 FROM "solicitud_de_formulario" s WHERE s."profesional_id" = $1::uuid AND s."asesorado_id" = $2::uuid AND NOT EXISTS (SELECT 1 FROM "respuesta_de_formulario" r WHERE r."solicitud_id" = s."id") LIMIT 1`, proId, aseId);
+      if (pendientes.length || (await yaPedido(tx, proId, aseId, x.plantilla.clave))) return 'ya';
+      const version = await versionDeLaBase(tx, x.plantilla);
+      await pedirEnElPasado(tx, { clave: x.clave, proId, aseId, area: x.area, version, proposito: x.proposito, pedido: pedidoPorOmision(version.secciones), momento: new Date(x.pedido) });
+      return 'hecho';
+    });
   }
 
   /** Una invitación a una persona nueva, que espera (REQ-TUT-14). */

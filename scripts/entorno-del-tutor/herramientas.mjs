@@ -7,13 +7,21 @@ const cuerpoCompleto = (rango, rir) => [
   { id: 'cuerpo-a', label: 'Cuerpo completo A', rx: [rx(EJ.sentadilla, 3, rango, rir, { calent: 2, descanso: 120 }), rx(EJ.banca, 3, rango, rir, { calent: 2, descanso: 120 }), rx(EJ.remoPolea, 3, rango, rir, { descanso: 90 })] },
   { id: 'cuerpo-b', label: 'Cuerpo completo B', rx: [rx(EJ.pesoMuerto, 3, [8, 10], rir, { calent: 2, descanso: 150 }), rx(EJ.militar, 3, rango, rir, { calent: 1, descanso: 120 }), rx(EJ.jalon, 3, rango, rir, { descanso: 90 })] },
 ];
+/** «Torso y pierna · 4 días»: cuatro sesiones, una por día (TUT-D19). */
 const torsoPierna = (accesorio) => [
-  { id: 'pierna', label: 'Pierna', rx: [rx(EJ.sentadilla, 4, [6, 8], 2, { calent: 3, descanso: 180 }), rx(EJ.rumano, 3, accesorio, 2, { descanso: 150 }), rx(EJ.prensa, 3, accesorio, 2, { descanso: 120 })] },
+  { id: 'pierna-a', label: 'Pierna A', rx: [rx(EJ.sentadilla, 4, [6, 8], 2, { calent: 3, descanso: 180 }), rx(EJ.rumano, 3, accesorio, 2, { descanso: 150 }), rx(EJ.prensa, 3, accesorio, 2, { descanso: 120 })] },
   {
-    id: 'torso',
-    label: 'Torso',
-    bloques: [{ groupId: 'brazos', label: 'Brazos', kind: 'ROUNDS', rounds: 3, restAfterRoundSeconds: 90 }],
-    rx: [rx(EJ.banca, 4, [6, 8], 2, { calent: 3, descanso: 180 }), rx(EJ.remo, 4, [6, 8], 2, { descanso: 150 }), rx(EJ.curl, 3, [10, 12], 2, { bloque: 'brazos', descanso: 0 }), rx(EJ.triceps, 3, [10, 12], 2, { bloque: 'brazos', descanso: 0 })],
+    id: 'torso-a',
+    label: 'Torso A',
+    bloques: [{ groupId: 'brazos-a', label: 'Brazos', kind: 'ROUNDS', rounds: 3, restAfterRoundSeconds: 90 }],
+    rx: [rx(EJ.banca, 4, [6, 8], 2, { calent: 3, descanso: 180 }), rx(EJ.remo, 4, [6, 8], 2, { descanso: 150 }), rx(EJ.curl, 3, [10, 12], 2, { bloque: 'brazos-a', descanso: 0 }), rx(EJ.triceps, 3, [10, 12], 2, { bloque: 'brazos-a', descanso: 0 })],
+  },
+  { id: 'pierna-b', label: 'Pierna B', rx: [rx(EJ.pesoMuerto, 3, [5, 6], 2, { calent: 3, descanso: 210 }), rx(EJ.zancadas, 3, accesorio, 2, { descanso: 90, porLado: true }), rx(EJ.femoral, 3, accesorio, 2, { descanso: 75 })] },
+  {
+    id: 'torso-b',
+    label: 'Torso B',
+    bloques: [{ groupId: 'brazos-b', label: 'Brazos', kind: 'ROUNDS', rounds: 3, restAfterRoundSeconds: 90 }],
+    rx: [rx(EJ.militar, 4, [6, 8], 2, { calent: 2, descanso: 150 }), rx(EJ.jalon, 4, accesorio, 2, { descanso: 90 }), rx(EJ.curl, 3, [10, 12], 2, { bloque: 'brazos-b', descanso: 0 }), rx(EJ.triceps, 3, [10, 12], 2, { bloque: 'brazos-b', descanso: 0 })],
   },
 ];
 const fuerza = (rir) => [
