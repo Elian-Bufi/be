@@ -147,7 +147,7 @@ test('TEST-ET3-24 · con el teclado: Alt+↑ y Alt+↓ en el ejercicio, ↑ y �
 test('TEST-ET3-25 · RP-19: el asa está siempre y la marca de dónde cae no ocupa lugar; colores de los tokens', () => {
   const bloque = CSS.slice(CSS.indexOf('/* ─── DL-199 · WP-EDITOR-ENTRENAMIENTO-TANDA-3 (fork A)'));
   assert.ok(bloque.length > 0);
-  assert.match(bloque, /\.ejercicio-del-editor__asa \{[^}]*min-block-size: 44px;/);
+  assert.match(bloque, /\.ejercicio-del-editor__asa \{[^}]*min-block-size: var\(--alto-control\);/);
   assert.match(bloque, /\.ejercicio-del-editor\[data-soltar='arriba'\] \{\n\s*box-shadow: 0 -3px 0 0 var\(--azul\);/);
   assert.match(bloque, /\.ejercicio-del-editor\[data-soltar='abajo'\] \{\n\s*box-shadow: 0 3px 0 0 var\(--azul\);/);
   const delBloque = bloque.slice(0, bloque.indexOf('/* ───', 10) > 0 ? bloque.indexOf('/* ───', 10) : undefined);
