@@ -102,7 +102,7 @@ export const COPY_SUSCRIPCIONES = {
   yaPague: 'Ya pagué, ver el estado',
   consultando: 'Consultando a Mercado Pago…',
   sigueSinPago: 'Mercado Pago todavía no informó el pago. Si recién pagaste, esperá unos segundos y volvé a consultar.',
-  pagoConfirmado: 'Listo: Mercado Pago confirmó tu suscripción.',
+  pagoConfirmado: 'Listo: el pago se confirmó y tu suscripción quedó activa.',
   cancelar: 'Dar de baja la suscripción',
   cancelarPendiente: 'Descartar este pago',
   confirmarBaja: '¿Dar de baja tu suscripción?',

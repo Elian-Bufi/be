@@ -24,7 +24,7 @@ import { Enlace } from './enlace';
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { aplicarTema, leerTema, NOMBRE_DEL_TEMA, sePuedeGuardar, TEMA_PREDETERMINADO, TEMAS, temaValido, type Tema } from '../lib/apariencia';
-import { SEGUNDO_FACTOR_DEL_PROFESIONAL_EXIGIDO } from '@be/domain';
+import { COPY_SUSCRIPCIONES, SEGUNDO_FACTOR_DEL_PROFESIONAL_EXIGIDO } from '@be/domain';
 import { COPY } from '../lib/copy';
 import { CERRANDO_SESION, useCerrarSesion } from '../lib/cerrar-sesion';
 import { useNombrePropio } from '../lib/nombre-propio';
@@ -126,6 +126,17 @@ export function MenuDeCuenta() {
               <span>
                 Guía del espacio profesional
                 <span className="nota">Cómo se lee cada pantalla</span>
+              </span>
+            </Enlace>
+          ) : null}
+          {/* DL-206 (WP-SUSCRIPCIONES): el plan del profesional, el pago con Mercado Pago y la baja. Solo en el espacio
+              profesional: la persona no paga nada. */}
+          {conSesion && ruta.startsWith('/pro') && ruta !== '/pro/subscription' ? (
+            <Enlace href="/pro/subscription" className="menu-de-cuenta__opcion" data-tu-suscripcion-en-el-menu>
+              <Icono nombre="plan" />
+              <span>
+                {COPY_SUSCRIPCIONES.menu}
+                <span className="nota">{COPY_SUSCRIPCIONES.menuNota}</span>
               </span>
             </Enlace>
           ) : null}
