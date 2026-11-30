@@ -141,6 +141,8 @@ const ENTORNO: Entorno = {
     recuperacionPorIp: { maximo: 30, ventanaMs: 3600000 },
     completarRecuperacion: { maximo: 10, ventanaMs: 900000 },
     derechos: { maximo: 10, ventanaMs: 3600000 },
+    notificacionesDePagos: { maximo: 120, ventanaMs: 60000 },
+    suscripcion: { maximo: 30, ventanaMs: 900000 },
   },
   saltosDeProxy: 1,
   caducidadDeSolicitudMs: 30 * 24 * 60 * 60 * 1000,
@@ -154,6 +156,8 @@ const ENTORNO: Entorno = {
   claveDelSegundoFactor: null,
   correo: null,
   contacto: { soporte: null, privacidad: null },
+  // DL-206: sin credenciales de Mercado Pago, el proveedor simulado; sin el secreto, las notificaciones responden 503.
+  pagos: { proveedor: 'SIMULADO', modo: 'TEST', mercadoPago: null, secretoDeNotificaciones: null, urlDelWebsite: null, presupuestoMs: 1000 },
 };
 
 describe('DL-168 · el parser de cada ruta, en la app armada como en producción', () => {

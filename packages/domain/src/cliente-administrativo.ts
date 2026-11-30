@@ -44,6 +44,17 @@ import {
   type DecidirSobreAlimentoRequest,
 } from './contratos-alimentos';
 import {
+  DetalleDeSuscripcionResponseSchema,
+  ListaAdministrativaDeSuscripcionesResponseSchema,
+  ResumenComercialResponseSchema,
+  ResumenDeCuentasResponseSchema,
+  TarifaFijadaResponseSchema,
+  TarifasResponseSchema,
+  type CancelarSuscripcionAdministrativaRequest,
+  type ConsultarSuscripcionesRequest,
+  type FijarTarifaRequest,
+} from './contratos-suscripciones';
+import {
   ListaDePropuestasParaRevisarResponseSchema,
   PropuestaParaRevisarResponseSchema,
   type ConsultarPropuestasAlRecetarioRequest,
@@ -251,6 +262,36 @@ export function crearClienteAdministrativo(opciones: { readonly baseUrl: string;
     /** API-TPB-04 — ofrecer o retirar una Plantilla de BE, con su clave de idempotencia (DL-199). */
     decidirSobrePlantillaDeBe(token: string, clave: string, pedido: { decision: 'PUBLISH' | 'WITHDRAW'; reason?: string | null }, claveDeIdempotencia: string) {
       return llamar('POST', `/admin/training-templates/${encodeURIComponent(clave)}/decisions`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: PlantillaDeBeParaAdministrarResponseSchema });
+    },
+
+    // ─── SUS · lo comercial (WP-SUSCRIPCIONES; DL-206) ───────────────────────────────────────────────────────────
+    /** API-SUS-09 — el resumen comercial del mes. */
+    resumenComercial(token: string) {
+      return llamar('GET', '/admin/commercial-summary', { token, esquema: ResumenComercialResponseSchema });
+    },
+    /** API-SUS-10 — las suscripciones, con los filtros en el cuerpo. */
+    consultarSuscripciones(token: string, pedido: ConsultarSuscripcionesRequest) {
+      return llamar('POST', '/admin/subscriptions/query', { token, cuerpo: pedido, esquema: ListaAdministrativaDeSuscripcionesResponseSchema });
+    },
+    /** API-SUS-11 — el detalle de una suscripción, con sus cobros y las notificaciones del proveedor. */
+    detalleDeSuscripcion(token: string, suscripcionId: string) {
+      return llamar('GET', `/admin/subscriptions/${encodeURIComponent(suscripcionId)}`, { token, esquema: DetalleDeSuscripcionResponseSchema });
+    },
+    /** API-SUS-12 — cancelar una suscripción con el fundamento interno. */
+    cancelarSuscripcion(token: string, suscripcionId: string, pedido: CancelarSuscripcionAdministrativaRequest, claveDeIdempotencia: string) {
+      return llamar('POST', `/admin/subscriptions/${encodeURIComponent(suscripcionId)}/cancellation`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: DetalleDeSuscripcionResponseSchema });
+    },
+    /** API-SUS-13 — la tarifa vigente y sus versiones anteriores. */
+    tarifas(token: string) {
+      return llamar('GET', '/admin/subscription-tariffs', { token, esquema: TarifasResponseSchema });
+    },
+    /** API-SUS-14 — fijar una tarifa nueva (una versión nueva; no cambia a quien ya está suscripto). */
+    fijarTarifa(token: string, pedido: FijarTarifaRequest, claveDeIdempotencia: string) {
+      return llamar('POST', '/admin/subscription-tariffs', { token, cuerpo: pedido, claveDeIdempotencia, esquema: TarifaFijadaResponseSchema });
+    },
+    /** API-SUS-15 — las cuentas por rol. */
+    resumenDeCuentas(token: string) {
+      return llamar('GET', '/admin/accounts-summary', { token, esquema: ResumenDeCuentasResponseSchema });
     },
   };
 }

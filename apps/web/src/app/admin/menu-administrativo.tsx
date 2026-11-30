@@ -8,7 +8,7 @@
  * - **Sin sesión:** solo la apariencia.
  * La apariencia es la del website: se guarda en este navegador y no cambia nada más que los colores.
  */
-import { CODIGOS_DE_SESION_ADMINISTRATIVA_NO_VALIDA, COPY, COPY_ADMINISTRACION, COPY_PLANTILLAS_DE_BE_EN_ADMINISTRACION } from '@be/domain';
+import { CODIGOS_DE_SESION_ADMINISTRATIVA_NO_VALIDA, COPY, COPY_ADMINISTRACION, COPY_COMERCIAL_EN_ADMINISTRACION, COPY_PLANTILLAS_DE_BE_EN_ADMINISTRACION } from '@be/domain';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -110,6 +110,25 @@ export function MenuAdministrativo() {
               <span>
                 {C.opcionSeguridad}
                 <span className="nota">{C.opcionSeguridadNota}</span>
+              </span>
+            </Link>
+          ) : null}
+          {/* DL-206 (WP-SUSCRIPCIONES): lo comercial (suscripciones, cobros y tarifa) y las cuentas con sus permisos. */}
+          {vigente && ruta !== '/admin/commercial' ? (
+            <Link href="/admin/commercial" className="menu-de-cuenta__opcion">
+              <Icono nombre="plan" />
+              <span>
+                {COPY_COMERCIAL_EN_ADMINISTRACION.menu}
+                <span className="nota">{COPY_COMERCIAL_EN_ADMINISTRACION.menuNota}</span>
+              </span>
+            </Link>
+          ) : null}
+          {vigente && ruta !== '/admin/accounts' ? (
+            <Link href="/admin/accounts" className="menu-de-cuenta__opcion">
+              <Icono nombre="asesorados" />
+              <span>
+                {COPY_COMERCIAL_EN_ADMINISTRACION.cuentasMenu}
+                <span className="nota">{COPY_COMERCIAL_EN_ADMINISTRACION.cuentasMenuNota}</span>
               </span>
             </Link>
           ) : null}

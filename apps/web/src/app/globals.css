@@ -27032,3 +27032,423 @@ html:has(.estacion:not([data-en-el-asistente])) {
 .ejercicio-del-editor[data-soltar='abajo'] {
   box-shadow: 0 3px 0 0 var(--azul);
 }
+
+/* ─── WP-SUSCRIPCIONES (DL-206): «Tu suscripción», el pago simulado y lo comercial de Administración ──────────────── */
+/* Solo tokens, los mismos en Claro y en Azul noche. Los estados van en chips con su palabra y su ícono: ningún color dice
+   «bien» o «mal» (GUIA-UX-UI I.6). Lo que aparece al consultar no corre nada: los renglones del aviso quedan reservados. */
+.aviso-de-modo-prueba {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.75rem 0 1rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px dashed var(--borde-control);
+  border-radius: 12px;
+  background: var(--fondo-suave);
+}
+
+.aviso-de-modo-prueba p {
+  margin: 0;
+}
+
+.aviso-de-modo-prueba .icono {
+  flex: none;
+  margin-top: 0.15rem;
+}
+
+.chip-de-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--borde-control);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 0.88rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+/* Lo que espera una acción (el pago pendiente) va en peso alto; lo terminado, en el tono secundario. */
+.chip-de-estado--pending {
+  border-width: 2px;
+  font-weight: 750;
+}
+
+.chip-de-estado--cancelled,
+.chip-de-estado--expired,
+.chip-de-estado--gratuito {
+  color: var(--tenue);
+}
+
+.chip-de-estado--active {
+  border-color: var(--boton-secundario-borde);
+}
+
+/* SUS-D22: «Para revisar», con la línea punteada (sin color de alarma): Mercado Pago la tuvo activa después de la baja. */
+.chip-de-estado--para-revisar {
+  border-style: dashed;
+}
+
+.chips-de-la-suscripcion {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.filtros-de-administracion__casilla {
+  min-block-size: var(--alto-control);
+}
+
+.para-revisar-en-el-detalle {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--borde-control);
+  border-radius: 12px;
+}
+
+.para-revisar-en-el-detalle > p {
+  margin: 0.25rem 0;
+}
+
+.tu-suscripcion > h1 {
+  margin-bottom: 0.25rem;
+}
+
+.tu-suscripcion > .nota[role='status'] {
+  min-block-size: 1.4em;
+  margin: 0;
+}
+
+.tu-suscripcion__nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.tu-suscripcion__total,
+.elegir-un-plan__monto {
+  margin: 0.25rem 0;
+  font-size: 1.35rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.desglose-de-la-suscripcion {
+  margin: 0.4rem 0 0.75rem;
+  padding-left: 1.1rem;
+  color: var(--tenue);
+  font-variant-numeric: tabular-nums;
+}
+
+.pago-pendiente {
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: var(--fondo-suave);
+}
+
+.pago-pendiente__qr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem 1.5rem;
+}
+
+.pago-pendiente__acciones {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.pago-pendiente__acciones .nota[role='status'] {
+  min-block-size: 1.4em;
+  margin: 0;
+}
+
+.tu-suscripcion__baja {
+  margin-top: 0.75rem;
+}
+
+.tu-suscripcion__cobros h3 {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 1.05rem;
+}
+
+.elegir-un-plan__opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem 1.5rem;
+  margin: 0.75rem 0;
+}
+
+.elegir-un-plan__grupo {
+  margin: 0;
+  padding: 0.75rem 1rem 0.5rem;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+}
+
+/* La periodicidad ocupa todo el ancho, con sus cuatro opciones en dos columnas: no queda un hueco al lado. */
+.elegir-un-plan__grupo[data-periodicidad] {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  column-gap: 1.25rem;
+}
+
+.elegir-un-plan__grupo[data-periodicidad] > .nota {
+  grid-column: 1 / -1;
+}
+
+.elegir-un-plan__grupo legend {
+  padding: 0 0.3rem;
+  font-weight: 700;
+}
+
+.elegir-un-plan__casilla,
+.elegir-un-plan__opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--alto-control);
+}
+
+.elegir-un-plan__casilla input,
+.elegir-un-plan__opcion input {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  accent-color: var(--boton-fondo);
+}
+
+.selector-de-personas {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--alto-control);
+}
+
+.selector-de-personas .boton {
+  min-inline-size: var(--alto-control);
+  font-size: 1.2rem;
+}
+
+.selector-de-personas__cantidad {
+  min-inline-size: 7.5rem;
+  text-align: center;
+  font-size: 1.15rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+/* El total tiene su lugar: cambiar las áreas, las personas o la periodicidad no corre el botón de pagar. */
+.elegir-un-plan__total {
+  min-block-size: 8.5rem;
+  margin: 0.5rem 0 0.25rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--azul);
+  border-radius: 0 12px 12px 0;
+  background: var(--fondo-suave);
+}
+
+.elegir-un-plan__total p {
+  margin: 0.15rem 0;
+}
+
+.comercial__seccion {
+  margin: 1.25rem 0 2rem;
+}
+
+.comercial__seccion h3 {
+  margin: 1.5rem 0 0.4rem;
+  font-size: 1.05rem;
+}
+
+.cifras-comerciales {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0 0.5rem;
+}
+
+.cifra-comercial {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--superficie);
+}
+
+.cifra-comercial p {
+  margin: 0;
+}
+
+.cifra-comercial__rotulo {
+  color: var(--tenue);
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.cifra-comercial__valor {
+  margin: 0.15rem 0 0.2rem !important;
+  font-size: 1.6rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.comercial-tabla th,
+.comercial-tabla td {
+  vertical-align: middle;
+}
+
+.comercial-tabla td:last-child:has(.boton) {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.comercial-tabla--tarifa td,
+.comercial-tabla--tarifa th[scope='col']:not(:first-child) {
+  text-align: right;
+}
+
+.campo-de-pesos {
+  inline-size: 7.5rem;
+  min-height: 40px;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--borde-control);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.editar-tarifa__campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem 1.25rem;
+  margin: 0.75rem 0;
+}
+
+.editar-tarifa .campo__error[role='alert'] {
+  min-block-size: 1.4em;
+}
+
+.editar-tarifa textarea,
+.cancelar-suscripcion textarea {
+  inline-size: 100%;
+  max-inline-size: 40rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--borde-control);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+}
+
+.datos-de-la-suscripcion {
+  display: grid;
+  grid-template-columns: minmax(9rem, max-content) 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0.75rem 0;
+}
+
+.datos-de-la-suscripcion > div {
+  display: contents;
+}
+
+.datos-de-la-suscripcion dt {
+  color: var(--tenue);
+  font-weight: 650;
+}
+
+.datos-de-la-suscripcion dd {
+  margin: 0;
+}
+
+@media (max-width: 40rem) {
+  .datos-de-la-suscripcion {
+    grid-template-columns: 1fr;
+  }
+
+  .datos-de-la-suscripcion dd {
+    margin-bottom: 0.4rem;
+  }
+}
+
+.detalle-de-suscripcion__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.detalle-de-suscripcion__cabecera h2 {
+  margin: 0;
+}
+
+.detalle-de-suscripcion > .nota[role='status'] {
+  min-block-size: 1.4em;
+  margin: 0;
+}
+
+.cancelar-suscripcion {
+  margin-top: 1.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--borde);
+}
+
+.eventos-del-proveedor code,
+.datos-de-la-suscripcion code {
+  word-break: break-all;
+}
+
+.suscripcion-en-la-matriz {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.suscripcion-en-la-matriz:hover .chip-de-estado,
+.suscripcion-en-la-matriz:focus-visible .chip-de-estado {
+  border-color: var(--boton-secundario-borde);
+}
+
+.comercial-tabla--matriz td {
+  vertical-align: middle;
+}
+
+.pago-de-prueba {
+  max-inline-size: 36rem;
+}
+
+.pago-de-prueba__marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0;
+  color: var(--tenue);
+  font-weight: 650;
+}
+
+.pago-de-prueba__motivo {
+  font-weight: 650;
+}
+
+.pago-de-prueba__monto {
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pago-de-prueba__detalle .nota[role='status'] {
+  min-block-size: 1.4em;
+}

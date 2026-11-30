@@ -2855,7 +2855,138 @@ async function resultadosAntropometricos({ p, d, salida }) {
   await captura(p, salida, 'ar-en-la-historia');
 }
 
-export const TODOS = { sesion, pistas, borrador, conflicto, descartar, salidaSegura, irACorregir, respuestaPerdida, reintentar, salidaConFallas, primerPlan, planDeNutricionSinAsistente, retorno, grafico, primeraInvitacion, areaSugerida, sesionRevocada, accesoRevocado, faltaUnaParte, completitud, evidencia, administracion, comparacion, comparacionConOpciones, sinSaltos, franjasPorComida, cierreDeNutricion, notacionDelEsfuerzo, recetario, opcionComoReceta, recorridosGuiados, editorDeEntrenamiento, aproximacionesPorPorcentaje, progresionYDistribucion, agregarEjerciciosConFiltros, editorTanda2, editorTanda3Reordenar, editorTanda3Cardio, plantillaDeBe, resultadosAntropometricos, auditoriaUx };
+/**
+ * TEST-SUS-NAV-01 (DL-206, WP-SUSCRIPCIONES) · la suscripción de punta a punta con el proveedor simulado: el profesional
+ * llega a «Tu suscripción» desde el menú «Cuenta» y lee «Modo prueba»; está en el plan gratuito. Elige Entrenamiento solo,
+ * 10 personas, mensual: $ 40.000 por mes, con su desglose. «Pagar con Mercado Pago» muestra el QR del enlace; en el pago
+ * simulado (otra pestaña, sin sesión) aprueba, y «Ya pagué, ver el estado» deja la suscripción activa con su cobro
+ * aprobado; «Volver a BE» lleva a «Tu suscripción», con la sesión. En Administración: el resumen del mes, la suscripción en
+ * la lista y su detalle con las notificaciones procesadas, la tarifa, las cuentas por rol y la matriz con la suscripción
+ * al lado; cancelar pide el fundamento interno y lo pagado sigue hasta su fecha (SUS-D21). Por la API: lo mismo que la
+ * pantalla. Capturas en Claro y Azul noche.
+ */
+async function suscripcion({ contexto, p, d, salida }) {
+  const { secreto } = SECRETOS.get('suscripcion');
+  await entrar(p, d.pro.correo);
+  // 1. Desde el menú «Cuenta».
+  await clic(p, '.menu-de-cuenta__boton');
+  await clic(p, '[data-tu-suscripcion-en-el-menu]');
+  await esperarCamino(p, '/pro/subscription');
+  await elemento(p, '[data-elegir-un-plan]');
+  assert.match(await p.$eval('[data-modo-prueba]', (e) => e.innerText), /Modo prueba: no se cobra dinero real\./);
+  assert.match(await p.$eval('[data-modo-prueba]', (e) => e.innerText), /el pago es simulado/);
+  assert.match(await p.$eval('[data-tu-plan]', (e) => e.innerText), /Estás en el plan gratuito: hasta 3 personas activas/);
+  // 2. Entrenamiento solo, 10 personas, mensual: 10 × $ 4.000.
+  await hidratado(p, '[data-area="NUTRICION"]');
+  await clic(p, '[data-area="NUTRICION"]');
+  await clic(p, '[data-area="ANTROPOMETRIA"]');
+  assert.equal(await p.$eval('[data-cantidad-de-personas]', (e) => e.textContent.trim()), '10 personas');
+  await p.waitForFunction(() => document.querySelector('[data-total]')?.innerText.includes('$ 40.000 por mes'), { timeout: ESPERA, polling: 100 });
+  assert.match(await p.$eval('[data-total]', (e) => e.innerText), /Entrenamiento: \$ 4\.000 por persona \(mensual\) × 10 = \$ 40\.000 por mes/);
+  // El trimestral sale con el precio de prepago: 3 × 10 × $ 3.000.
+  await clic(p, '[data-periodicidad="QUARTERLY"]');
+  await p.waitForFunction(() => document.querySelector('[data-total]')?.innerText.includes('$ 90.000 cada 3 meses'), { timeout: ESPERA, polling: 100 });
+  await clic(p, '[data-periodicidad="MONTHLY"]');
+  await capturaEnLosDosTemas(p, salida, 'suscripcion-elegir');
+  // 3. Pagar: el QR y el enlace.
+  await clic(p, '[data-pagar]');
+  await elemento(p, '[data-pago-pendiente] svg.codigo-qr');
+  assert.match(await p.$eval('[data-pago-pendiente]', (e) => e.innerText), /Pendiente de pago/);
+  await capturaEnLosDosTemas(p, salida, 'suscripcion-pago-pendiente');
+  const token = await sesionPorApi(d.pro.correo);
+  const pendiente = (await pedir('GET', '/me/subscription', { token })).data.subscription;
+  assert.equal(pendiente.state, 'PENDING');
+  assert.equal(pendiente.amountPerPeriod, 40_000);
+  assert.match(pendiente.paymentUrl, /\/pago-de-prueba\?id=sim[0-9a-f]{32}$/);
+  // 4. El pago simulado, en otra pestaña y sin sesión: aprobar.
+  const checkout = await contexto.newPage();
+  await checkout.setViewport({ width: 1440, height: 900 });
+  await checkout.goto(pendiente.paymentUrl, { waitUntil: 'networkidle2' });
+  await elemento(checkout, '[data-pago-de-prueba] [data-aprobar]');
+  assert.match(await checkout.$eval('[data-pago-de-prueba]', (e) => e.innerText), /Modo prueba: no se cobra dinero real\./);
+  assert.match(await checkout.$eval('[data-pago-de-prueba]', (e) => e.innerText), /BE · Entrenamiento · 10 personas · Mensual/);
+  await hidratado(checkout, '[data-aprobar]');
+  await clic(checkout, '[data-aprobar]');
+  await checkout.waitForFunction(() => document.querySelector('[data-estado-del-pago]')?.dataset.estadoDelPago === 'APPROVED', { timeout: ESPERA, polling: 100 });
+  await captura(checkout, salida, 'suscripcion-pago-simulado');
+  // 5. «Ya pagué, ver el estado»: activa, con su cobro aprobado.
+  await p.bringToFront();
+  await clic(p, '[data-ya-pague]');
+  await p.waitForFunction(() => document.querySelector('[data-plan-vigente] [data-estado]')?.dataset.estado === 'ACTIVE', { timeout: ESPERA, polling: 100 });
+  assert.match(await p.$eval('[data-cobros]', (e) => e.innerText), /Aprobado/);
+  assert.equal(await p.$('[data-elegir-un-plan]'), null, 'con una activa no se elige otro plan');
+  await capturaEnLosDosTemas(p, salida, 'suscripcion-activa');
+  // «Volver a BE» lleva a «Tu suscripción», con la sesión (la cookie de reanudación), sin pedir entrar. La pestaña va al frente:
+  // una de fondo, Chrome la congela.
+  await checkout.bringToFront();
+  await clic(checkout, '[data-volver-a-be]');
+  await esperarCamino(checkout, '/pro/subscription');
+  await checkout.waitForFunction(() => document.querySelector('[data-plan-vigente] [data-estado]')?.dataset.estado === 'ACTIVE', { timeout: ESPERA, polling: 100 });
+  await checkout.close();
+  await p.bringToFront();
+  const activa = (await pedir('GET', '/me/subscription', { token })).data;
+  assert.equal(activa.subscription.state, 'ACTIVE');
+  assert.deepEqual(activa.payments.map((c) => [c.state, c.amount]), [['APPROVED', 40_000]]);
+
+  // 6. Administración, con su propia sesión y su segundo factor.
+  await p.goto(`${WEB}/admin`, { waitUntil: 'networkidle2' });
+  await hidratado(p, '#adm-correo');
+  await escribir(p, '#adm-correo', d.admin.correo);
+  await escribir(p, '#adm-contrasena', CREDENCIAL);
+  await clic(p, 'form button[type="submit"]', 'Continuar');
+  await elemento(p, '#adm-codigo');
+  await escribir(p, '#adm-codigo', codigoTotp(secreto, 30_000));
+  await clic(p, 'form button[type="submit"]');
+  await elemento(p, '.pendientes-de-administracion');
+  await clic(p, '.navegacion a[href="/admin/commercial"]');
+  await esperarCamino(p, '/admin/commercial');
+  await elemento(p, '[data-resumen-comercial] [data-cifra="activas"]');
+  const activas = Number(await p.$eval('[data-cifra="activas"] .cifra-comercial__valor', (e) => e.textContent));
+  assert.ok(activas >= 1, 'el resumen cuenta la activa');
+  assert.match(await p.$eval('[data-resumen-comercial]', (e) => e.innerText), /Personas contratadas/);
+  await capturaEnLosDosTemas(p, salida, 'suscripcion-admin-resumen');
+  // La lista: la suscripción del profesional, buscada por su correo (la búsqueda no va a la dirección).
+  await clic(p, '.pestanas a', 'Suscripciones');
+  await elemento(p, '[data-suscripciones] form[role="search"] input');
+  await escribir(p, '[data-suscripciones] form[role="search"] input', d.pro.correo);
+  await clic(p, '[data-suscripciones] form[role="search"] button[type="submit"]');
+  await p.waitForFunction((id) => !!document.querySelector(`[data-suscripcion="${id}"]`), { timeout: ESPERA, polling: 100 }, activa.subscription.subscriptionId);
+  assert.ok(!decodeURIComponent(p.url()).includes(d.pro.correo), 'la búsqueda no va en la dirección');
+  await capturaEnLosDosTemas(p, salida, 'suscripcion-admin-lista');
+  await clic(p, `[data-suscripcion="${activa.subscription.subscriptionId}"] a`);
+  await elemento(p, '[data-detalle-de-suscripcion] [data-eventos]');
+  assert.match(await p.$eval('[data-eventos]', (e) => e.innerText), /subscription_preapproval.*Procesada/);
+  // Cancelar: sin fundamento no se puede; con él, cancelada.
+  await clic(p, '[data-cancelar]');
+  await clic(p, '[data-confirmar-cancelacion]');
+  await esperarTexto(p, 'Escribí el fundamento interno.');
+  await escribir(p, '[data-cancelar-suscripcion] textarea', 'Prueba del recorrido (sintético).');
+  await clic(p, '[data-confirmar-cancelacion]');
+  await p.waitForFunction(() => document.querySelector('.detalle-de-suscripcion__cabecera [data-estado]')?.dataset.estado === 'CANCELLED', { timeout: ESPERA, polling: 100 });
+  assert.match(await p.$eval('[data-detalle-de-suscripcion]', (e) => e.innerText), /Prueba del recorrido \(sintético\)/);
+  // SUS-D21: la baja no corta lo pagado; Comercial lo dice.
+  assert.match(await p.$eval('[data-detalle-de-suscripcion] [data-pagada-hasta]', (e) => e.innerText), /no se renueva/);
+  await capturaEnLosDosTemas(p, salida, 'suscripcion-admin-detalle');
+  // La tarifa vigente y las cuentas con sus permisos.
+  await p.goto(`${WEB}/admin/commercial?vista=tarifa`, { waitUntil: 'networkidle2' });
+  await elemento(p, '[data-tarifa] .comercial-tabla--tarifa');
+  assert.match(await p.$eval('[data-tarifa]', (e) => e.innerText), /Entrenamiento\s+\$ 4\.000\s+\$ 3\.500\s+\$ 3\.000/);
+  await capturaEnLosDosTemas(p, salida, 'suscripcion-admin-tarifa');
+  await clic(p, '.navegacion a[href="/admin/accounts"]');
+  await esperarCamino(p, '/admin/accounts');
+  await elemento(p, '[data-cuentas-por-rol] [data-rol="PROFESSIONAL"]');
+  await elemento(p, '[data-matriz-de-permisos] tbody tr');
+  await capturaEnLosDosTemas(p, salida, 'suscripcion-admin-cuentas');
+  // El profesional: cancelada, con lo pagado hasta su fecha (todavía fuera del plan gratuito); nada de su acceso cambió.
+  const despues = (await pedir('GET', '/me/subscription', { token })).data;
+  assert.equal(despues.subscription.state, 'CANCELLED');
+  assert.equal(despues.subscription.cancelledBy, 'ADMINISTRATION');
+  assert.ok(new Date(despues.subscription.paidUntil).getTime() > Date.now(), 'pagada hasta una fecha por delante');
+  assert.equal(despues.freeTier.current, false);
+  assert.ok(!JSON.stringify(despues).includes('Prueba del recorrido'), 'el fundamento interno no le llega al profesional');
+}
+
+export const TODOS = { sesion, pistas, borrador, conflicto, descartar, salidaSegura, irACorregir, respuestaPerdida, reintentar, salidaConFallas, primerPlan, planDeNutricionSinAsistente, retorno, grafico, primeraInvitacion, areaSugerida, sesionRevocada, accesoRevocado, faltaUnaParte, completitud, evidencia, administracion, comparacion, comparacionConOpciones, sinSaltos, franjasPorComida, cierreDeNutricion, notacionDelEsfuerzo, recetario, opcionComoReceta, recorridosGuiados, editorDeEntrenamiento, aproximacionesPorPorcentaje, progresionYDistribucion, agregarEjerciciosConFiltros, editorTanda2, editorTanda3Reordenar, editorTanda3Cardio, plantillaDeBe, resultadosAntropometricos, auditoriaUx, suscripcion };
 
 /**
  * TEST-ET2-NAV-01 (DL-198, WP-EDITOR-ENTRENAMIENTO-TANDA-2) · el 1RM de referencia en un ejercicio en % RM: la calibración

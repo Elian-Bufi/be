@@ -100,6 +100,14 @@ import {
 } from './contratos-novedades';
 import { RecorridosVistosResponseSchema, RecorridoVistoResponseSchema, type MarcarRecorridoRequest, type RecorridoGuiado } from './recorridos-guiados';
 import {
+  MiSuscripcionResponseSchema,
+  PagoSimuladoResponseSchema,
+  SuscripcionResponseSchema,
+  TarifaVigenteResponseSchema,
+  type DecidirPagoSimuladoRequest,
+  type SuscribirseRequest,
+} from './contratos-suscripciones';
+import {
   DestinatariosPosiblesResponseSchema,
   ListaDeNotasPropiasResponseSchema,
   NotaDeCoordinacionResponseSchema,
@@ -1902,6 +1910,36 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     /** API-RGU-02: marcar uno como visto u omitido. Repetirlo no cambia nada. */
     marcarRecorrido(token: string, recorrido: RecorridoGuiado, cuerpo: MarcarRecorridoRequest) {
       return llamar('PUT', `/me/guided-tours/${encodeURIComponent(recorrido)}`, { token, esquema: RecorridoVistoResponseSchema, cuerpo });
+    },
+
+    // ─── SUS · la suscripción del profesional (WP-SUSCRIPCIONES; DL-206) ─────────────────────────────────────────
+    /** API-SUS-01: la tarifa vigente (para cotizar con cotizar) y cómo cobra el ambiente (prueba o real; Mercado Pago o simulado). */
+    tarifaDeSuscripcion(token: string) {
+      return llamar('GET', '/subscription-tariff', { token, esquema: TarifaVigenteResponseSchema });
+    },
+    /** API-SUS-02: la suscripción del profesional, sus cobros y cuántas personas activas acompaña. */
+    miSuscripcion(token: string) {
+      return llamar('GET', '/me/subscription', { token, esquema: MiSuscripcionResponseSchema });
+    },
+    /** API-SUS-03: suscribirse a una versión de precio; responde con el enlace de pago (para abrirlo o como QR). */
+    suscribirse(token: string, pedido: SuscribirseRequest, claveDeIdempotencia: string) {
+      return llamar('POST', '/me/subscription', { token, cuerpo: pedido, claveDeIdempotencia, esquema: SuscripcionResponseSchema });
+    },
+    /** API-SUS-04: «Ya pagué, ver el estado»: BE le pregunta al proveedor y guarda lo que cambió. */
+    sincronizarMiSuscripcion(token: string) {
+      return llamar('POST', '/me/subscription/sync', { token, cuerpo: {}, esquema: SuscripcionResponseSchema });
+    },
+    /** API-SUS-05: el botón de baja, de un paso. */
+    darDeBajaMiSuscripcion(token: string) {
+      return llamar('POST', '/me/subscription/cancellation', { token, cuerpo: {}, esquema: SuscripcionResponseSchema });
+    },
+    /** API-SUS-07: el pago simulado, sin sesión (el enlace es la autorización). */
+    pagoSimulado(checkoutId: string) {
+      return llamar('GET', `/payments/simulated/checkouts/${encodeURIComponent(checkoutId)}`, { esquema: PagoSimuladoResponseSchema });
+    },
+    /** API-SUS-08: aprobar o rechazar el pago simulado. */
+    decidirPagoSimulado(checkoutId: string, pedido: DecidirPagoSimuladoRequest) {
+      return llamar('POST', `/payments/simulated/checkouts/${encodeURIComponent(checkoutId)}/decision`, { cuerpo: pedido, esquema: PagoSimuladoResponseSchema });
     },
 
     // ─── INV · invitaciones de vínculo (WP-INVITACION; DL-136) ──────────────────────────────────

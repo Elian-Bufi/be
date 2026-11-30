@@ -39,6 +39,7 @@ import { ProcesoModule } from './proceso/proceso.module';
 import { ResumenesModule } from './resumenes/resumenes.module';
 import { HistoriaAnteriorModule } from './historia-anterior/historia-anterior.module';
 import { CompartirModule } from './compartir/compartir.module';
+import { SuscripcionesModule } from './suscripciones/suscripciones.module';
 
 export interface OpcionesApp {
   readonly entorno: Entorno;
@@ -125,6 +126,8 @@ export class AppModule {
         IncidenciasModule,
         // WP-RECORRIDOS-GUIADOS (DL-195): los recorridos guiados que vio u omitió cada usuario (familia RGU).
         RecorridosModule,
+        // WP-SUSCRIPCIONES (DL-206): las suscripciones de los profesionales con Mercado Pago y lo comercial (familia SUS).
+        SuscripcionesModule,
       ],
       // 09v7 T16: todo error sale como ErrorEnvelope, sin detalle interno (DL-005).
       providers: [{ provide: APP_FILTER, useClass: FiltroDeErrores }],

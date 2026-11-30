@@ -20,7 +20,11 @@ export type LimiteNombrado =
   | 'recuperacionPorIp'
   | 'completarRecuperacion'
   // UF-06 (DL-169): pedir un derecho (API-RGT-01) y crear una exportación (API-EXP-01), por identidad.
-  | 'derechos';
+  | 'derechos'
+  // DL-206: las notificaciones de Mercado Pago (API-SUS-06), por red; y alta, sincronización y baja (API-SUS-03 a 05), por
+  // identidad y operación.
+  | 'notificacionesDePagos'
+  | 'suscripcion';
 
 /**
  * Rate limiting (08 §24.5; 09v12: «429 RATE_LIMITED con respuestas neutras»).

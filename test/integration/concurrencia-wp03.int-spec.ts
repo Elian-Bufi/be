@@ -270,6 +270,8 @@ describe('DSH-03 — query antes del PDP, límite por actor y sin caché', () =>
         recuperacionPorIp: { maximo: 10_000, ventanaMs: 60_000 },
         completarRecuperacion: { maximo: 10_000, ventanaMs: 60_000 },
         derechos: { maximo: 10_000, ventanaMs: 60_000 },
+        notificacionesDePagos: { maximo: 10_000, ventanaMs: 60_000 },
+        suscripcion: { maximo: 10_000, ventanaMs: 60_000 },
       },
     });
     try {

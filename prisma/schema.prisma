@@ -347,6 +347,11 @@ model Identidad {
   decisionesSobrePropuestas DecisionSobrePropuestaAlRecetario[] @relation("DecisionSobrePropuestaDelAdministrador")
   // DL-199 (WP-EDITOR-ENTRENAMIENTO-TANDA-3): lo que decidió, como administradora, sobre cada Plantilla de BE.
   decisionesSobrePlantillasDeBe DecisionSobrePlantillaDeBe[] @relation("DecisionSobrePlantillaDeBeDelAdministrador")
+  // DL-206 (WP-SUSCRIPCIONES): como profesional, sus suscripciones; como quien la dio de baja (profesional o
+  // administradora), las que canceló; como administradora, las tarifas que fijó.
+  suscripcionesProfesionales SuscripcionProfesional[] @relation("SuscripcionDelProfesional")
+  suscripcionesCanceladas    SuscripcionProfesional[] @relation("SuscripcionCanceladaPor")
+  tarifasFijadas             TarifaDeSuscripcion[]    @relation("TarifaDeSuscripcionDelAdministrador")
 
   @@map("identidad")
 }
@@ -5285,4 +5290,241 @@ model AutorizacionDeHistoriaAnterior {
   @@unique([alcanceDeVinculoId, version], map: "autorizacion_de_historia_anterior_componente_version_key")
   @@index([asesoradoId])
   @@map("autorizacion_de_historia_anterior")
+}
+
+// ─── WP-SUSCRIPCIONES (DL-206) · las suscripciones de los profesionales con Mercado Pago ─────────────────────────────
+// Lo comercial va aparte de la autorización (03 §4.1: «paquete comercial ≠ habilitación ≠ autorización»): ninguna de estas
+// tablas la consulta el PDP, y sin pago no se bloquea nada (SUS-D01). El plan gratuito no es una fila: es el estado de
+// quien no tiene una suscripción activa ni pausada (SUS-D13).
+
+/// DL-206 — cada cuánto se cobra: por mes o por adelantado, cada 3, 6 o 12 meses (el prepago).
+enum PeriodicidadDeCobro {
+  MENSUAL
+  TRIMESTRAL
+  SEMESTRAL
+  ANUAL
+}
+
+/// DL-206 (SUS-D12, a confirmar) — cómo se combinan el pack completo y el prepago: no se suman (rige el menor) o se suman.
+enum ReglaDePackYPrepago {
+  EL_MENOR
+  SE_SUMAN
+}
+
+/// DL-206 — el estado de una suscripción. Lista blanca en @be/domain y en el trigger; CANCELADA y VENCIDA son terminales.
+enum EstadoDeSuscripcion {
+  PENDIENTE
+  ACTIVA
+  PAUSADA
+  CANCELADA
+  VENCIDA
+}
+
+/// DL-206 — quién cobra: Mercado Pago o, sin credenciales y fuera de producción, el proveedor simulado (SUS-D06).
+enum ProveedorDePagos {
+  MERCADO_PAGO
+  SIMULADO
+}
+
+/// DL-206 — quién dio de baja una suscripción.
+enum QuienCancelaLaSuscripcion {
+  PROFESIONAL
+  ADMINISTRACION
+  PROVEEDOR
+}
+
+/// DL-206 — el estado de un cobro, como lo informó el proveedor.
+enum EstadoDeCobro {
+  APROBADO
+  PENDIENTE
+  RECHAZADO
+  DEVUELTO
+}
+
+/// DL-206 — qué pasó con una notificación del proveedor.
+enum EstadoDeNotificacionDePagos {
+  RECIBIDA
+  PROCESADA
+  IGNORADA
+  FALLIDA
+}
+
+/// DL-206 (SUS-D04) — una versión de la tarifa: el precio por persona activa por mes de cada área en sus tres modalidades
+/// (mensual, pack completo y prepago), el tamaño del bloque de personas, el tope del plan gratuito y la regla del pack con
+/// el prepago. Cambiarla agrega una versión sucesora de la vigente (la que no tiene sucesora); una suscripción guarda su
+/// cotización, así que una tarifa nueva no la toca. La semilla la carga la migración (`actor_servicio`); las demás, un
+/// administrador con su rol vigente y su fundamento. Historia por adición: ni UPDATE, ni DELETE, ni TRUNCATE.
+model TarifaDeSuscripcion {
+  id                   String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// 1, 2, 3…: la de la semilla es la 1; cada sucesora, la siguiente (trigger).
+  version              Int                 @unique
+  nutricionMensual     Int                 @map("nutricion_mensual")
+  nutricionPack        Int                 @map("nutricion_pack")
+  nutricionPrepago     Int                 @map("nutricion_prepago")
+  entrenamientoMensual Int                 @map("entrenamiento_mensual")
+  entrenamientoPack    Int                 @map("entrenamiento_pack")
+  entrenamientoPrepago Int                 @map("entrenamiento_prepago")
+  antropometriaMensual Int                 @map("antropometria_mensual")
+  antropometriaPack    Int                 @map("antropometria_pack")
+  antropometriaPrepago Int                 @map("antropometria_prepago")
+  tamanoDelBloque      Int                 @map("tamano_del_bloque")
+  topeGratuito         Int                 @map("tope_gratuito")
+  reglaPackYPrepago    ReglaDePackYPrepago @map("regla_pack_y_prepago")
+  moneda               String              @default("ARS")
+  predecesoraId        String?             @unique @map("predecesora_id") @db.Uuid
+  administradorId      String?             @map("administrador_id") @db.Uuid
+  actorServicio        String?             @map("actor_servicio")
+  fundamento           String?
+  procedencia          Json
+  vigenteDesde         DateTime            @default(now()) @map("vigente_desde") @db.Timestamptz(3)
+  momentoDeRegistro    DateTime            @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  administrador Identidad?               @relation("TarifaDeSuscripcionDelAdministrador", fields: [administradorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  predecesora   TarifaDeSuscripcion?     @relation("CadenaDeTarifas", fields: [predecesoraId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sucesora      TarifaDeSuscripcion?     @relation("CadenaDeTarifas")
+  suscripciones SuscripcionProfesional[]
+
+  @@map("tarifa_de_suscripcion")
+}
+
+/// DL-206 — la suscripción de un profesional: qué áreas, cuántas personas (de a bloques) y cada cuánto, con la cotización
+/// que se hizo con su versión de la tarifa (fija: SUS-D04) y su par en el proveedor. A lo sumo una vigente (PENDIENTE,
+/// ACTIVA o PAUSADA) por profesional (índice parcial). Cambia de estado solo por la lista blanca (trigger); lo que la
+/// identifica y lo cotizado no cambian; de una terminada, solo lo que el proveedor sigue diciendo. Ni DELETE ni TRUNCATE.
+model SuscripcionProfesional {
+  id                      String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profesionalId           String                     @map("profesional_id") @db.Uuid
+  tarifaId                String                     @map("tarifa_id") @db.Uuid
+  /// Las áreas contratadas, sin repetir; las tres son el pack completo.
+  areas                   Alcance[]
+  personas                Int
+  periodicidad            PeriodicidadDeCobro
+  mesesPorCobro           Int                        @map("meses_por_cobro")
+  /// Lo que se cobra en cada período, en pesos enteros (SUS-D05).
+  montoPorPeriodo         Int                        @map("monto_por_periodo")
+  /// La cotización por área (modalidad, precio por persona y subtotal por mes), tal como se mostró.
+  desglose                Json
+  estado                  EstadoDeSuscripcion        @default(PENDIENTE)
+  proveedor               ProveedorDePagos
+  /// El id de la suscripción en el proveedor (el `id` del `preapproval` de Mercado Pago).
+  idDelProveedor          String                     @map("id_del_proveedor")
+  /// El enlace para pagar (`init_point`).
+  enlaceDePago            String?                    @map("enlace_de_pago")
+  /// Avanza de a uno cuando cambia el estado: es lo que compara una baja de Administración.
+  version                 Int                        @default(1)
+  proximoCobro            DateTime?                  @map("proximo_cobro") @db.Timestamptz(3)
+  momentoDeActivacion     DateTime?                  @map("momento_de_activacion") @db.Timestamptz(3)
+  momentoDeCancelacion    DateTime?                  @map("momento_de_cancelacion") @db.Timestamptz(3)
+  canceladaPor            QuienCancelaLaSuscripcion? @map("cancelada_por")
+  /// Quién la canceló, si fue una persona: el profesional o el administrador.
+  canceladaPorId          String?                    @map("cancelada_por_id") @db.Uuid
+  /// El fundamento interno de una baja de Administración (lo ve solo Administración), o por qué se reemplazó.
+  motivoDeCancelacion     String?                    @map("motivo_de_cancelacion")
+  /// Cuándo BE leyó por última vez el estado en el proveedor.
+  momentoDeSincronizacion DateTime?                  @map("momento_de_sincronizacion") @db.Timestamptz(3)
+  /// SUS-D21: hasta cuándo cubre el último cobro aprobado (su fecha más los meses del período). Una baja no lo corta.
+  pagadaHasta             DateTime?                  @map("pagada_hasta") @db.Timestamptz(3)
+  /// SUS-D22: cuándo el proveedor la informó activa o pausada aunque en BE ya había terminado (Administración la revisa).
+  activaEnElProveedorDesde DateTime?                 @map("activa_en_el_proveedor_desde") @db.Timestamptz(3)
+  /// SUS-D22: cuándo el proveedor confirmó la baja que BE le volvió a pedir.
+  bajaConfirmadaEnElProveedor DateTime?              @map("baja_confirmada_en_el_proveedor") @db.Timestamptz(3)
+  procedencia             Json
+  momentoDeRegistro       DateTime                   @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+  momentoDeActualizacion  DateTime                   @default(now()) @map("momento_de_actualizacion") @db.Timestamptz(3)
+
+  profesional    Identidad             @relation("SuscripcionDelProfesional", fields: [profesionalId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  tarifa         TarifaDeSuscripcion   @relation(fields: [tarifaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  canceladaPorLa Identidad?            @relation("SuscripcionCanceladaPor", fields: [canceladaPorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  cobros         CobroDeSuscripcion[]
+  notificaciones NotificacionDePagos[]
+
+  @@unique([proveedor, idDelProveedor])
+  @@index([profesionalId, momentoDeRegistro])
+  @@index([estado])
+  @@map("suscripcion_profesional")
+}
+
+/// DL-206 — un cobro de una suscripción, como lo informó el proveedor (el `authorized_payment` de Mercado Pago), uno por
+/// id del proveedor: reprocesar una notificación lo actualiza, no lo duplica. Ni DELETE ni TRUNCATE.
+model CobroDeSuscripcion {
+  id                     String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  suscripcionId          String           @map("suscripcion_id") @db.Uuid
+  proveedor              ProveedorDePagos
+  idDelProveedor         String           @map("id_del_proveedor")
+  /// En pesos enteros.
+  monto                  Int
+  estado                 EstadoDeCobro
+  momentoDelCobro        DateTime?        @map("momento_del_cobro") @db.Timestamptz(3)
+  momentoDeRegistro      DateTime         @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+  momentoDeActualizacion DateTime         @default(now()) @map("momento_de_actualizacion") @db.Timestamptz(3)
+
+  suscripcion SuscripcionProfesional @relation(fields: [suscripcionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([proveedor, idDelProveedor])
+  @@index([suscripcionId])
+  @@map("cobro_de_suscripcion")
+}
+
+/// DL-206 (SUS-D08) — una notificación del proveedor, verificada con su firma, guardada una sola vez por su clave: la misma
+/// otra vez no se vuelve a procesar. El cuerpo se guarda acotado (tópico, acción, recurso); BE no le cree: con él vuelve
+/// a consultar el recurso. Lo único que cambia es cómo terminó su proceso.
+model NotificacionDePagos {
+  id                 String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  proveedor          ProveedorDePagos
+  /// Lo que la identifica para no repetirla: el `id` de la notificación, o el tópico, el recurso, la acción y el `ts` firmado.
+  clave              String
+  tema               String
+  accion             String?
+  idDelRecurso       String                      @map("id_del_recurso")
+  estado             EstadoDeNotificacionDePagos @default(RECIBIDA)
+  intentos           Int                         @default(0)
+  /// Por qué terminó así (un código, nunca un dato de nadie).
+  motivo             String?
+  suscripcionId      String?                     @map("suscripcion_id") @db.Uuid
+  cuerpo             Json
+  momentoDeRecepcion DateTime                    @default(now()) @map("momento_de_recepcion") @db.Timestamptz(3)
+  momentoDeProceso   DateTime?                   @map("momento_de_proceso") @db.Timestamptz(3)
+
+  suscripcion SuscripcionProfesional? @relation(fields: [suscripcionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([proveedor, clave])
+  @@index([suscripcionId])
+  @@index([estado, momentoDeRecepcion])
+  @@map("notificacion_de_pagos")
+}
+
+/// DL-206 (SUS-D06) — el lado del proveedor simulado: lo que guardaría Mercado Pago de una suscripción, para que lo local, la
+/// CI y los recorridos funcionen sin credenciales. Solo lo usa el proveedor simulado; con credenciales queda vacía.
+model SuscripcionSimulada {
+  /// Como un `preapproval_id`: aleatorio, de 128 bits.
+  id                     String    @id
+  /// El id de la suscripción en BE (external_reference): una por suscripción, como la clave de idempotencia del alta.
+  referencia             String    @unique
+  motivo                 String
+  monto                  Int
+  mesesPorCobro          Int       @map("meses_por_cobro")
+  /// pending, authorized, paused o cancelled, como Mercado Pago.
+  estado                 String
+  urlDeRetorno           String?   @map("url_de_retorno")
+  proximoCobro           DateTime? @map("proximo_cobro") @db.Timestamptz(3)
+  momentoDeRegistro      DateTime  @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+  momentoDeActualizacion DateTime  @default(now()) @map("momento_de_actualizacion") @db.Timestamptz(3)
+
+  cobros CobroSimulado[]
+
+  @@map("suscripcion_simulada")
+}
+
+/// DL-206 (SUS-D06) — un cobro del proveedor simulado (approved o rejected), como un `authorized_payment`.
+model CobroSimulado {
+  id              String   @id
+  suscripcionId   String   @map("suscripcion_id")
+  monto           Int
+  estado          String
+  momentoDelCobro DateTime @default(now()) @map("momento_del_cobro") @db.Timestamptz(3)
+
+  suscripcion SuscripcionSimulada @relation(fields: [suscripcionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([suscripcionId])
+  @@map("cobro_simulado")
 }

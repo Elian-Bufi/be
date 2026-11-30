@@ -277,6 +277,10 @@ const DOMINIOS = [
       join(RAIZ, 'apps/web/src/app/admin/foods/decision.ts'),
       join(RAIZ, 'packages/domain/src/incidencias.ts'),
       join(RAIZ, 'packages/domain/src/copy-administracion.ts'),
+      // DL-206 (WP-SUSCRIPCIONES): lo comercial, las cuentas con sus permisos y sus textos. Habilita, pero no mira.
+      ...tsx(join(RAIZ, 'apps/web/src/app/admin/commercial')),
+      ...tsx(join(RAIZ, 'apps/web/src/app/admin/accounts')),
+      join(RAIZ, 'packages/domain/src/copy-suscripciones.ts'),
     ],
     prohibidos: (texto) => [...new Set([...terminosProhibidosDeAdministracionEn(texto), ...terminosProhibidosEn(texto), ...terminosProhibidosDeCarteraEn(texto)])],
     minimo: 14,

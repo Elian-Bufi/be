@@ -41,6 +41,8 @@ export function entornoDePrueba(cambios: Partial<Entorno> = {}): Entorno {
       recuperacionPorIp: { maximo: 10_000, ventanaMs: 60_000 },
       completarRecuperacion: { maximo: 10_000, ventanaMs: 60_000 },
       derechos: { maximo: 10_000, ventanaMs: 60_000 },
+      notificacionesDePagos: { maximo: 10_000, ventanaMs: 60_000 },
+      suscripcion: { maximo: 10_000, ventanaMs: 60_000 },
     },
     saltosDeProxy: 0,
     caducidadDeSolicitudMs: 30 * 24 * 60 * 60 * 1000,
@@ -65,6 +67,9 @@ export function entornoDePrueba(cambios: Partial<Entorno> = {}): Entorno {
     correo: null,
     // UF-07 (DL-169): sin el canal de contacto, como hoy en test; la prueba del canal levanta su app con direcciones sintéticas.
     contacto: { soporte: null, privacidad: null },
+    // DL-206: sin credenciales, el proveedor simulado, con un secreto sintético de las notificaciones (las firma la prueba).
+    // La prueba de Mercado Pago levanta su app con un Mercado Pago falso local; ninguna prueba llama al real.
+    pagos: { proveedor: 'SIMULADO', modo: 'TEST', mercadoPago: null, secretoDeNotificaciones: 'secreto-sintetico-de-las-notificaciones', urlDelWebsite: 'http://localhost:3100', presupuestoMs: 2000 },
     ...cambios,
   };
 }
