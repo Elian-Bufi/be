@@ -7752,6 +7752,12 @@ button.comida-del-dia__fila > .icono:last-child {
   margin: 0;
 }
 
+/* «Ver las N personas»: a la izquierda, debajo de la lista. */
+.directorio__todas {
+  align-self: flex-start;
+  margin-top: 0.25rem;
+}
+
 .directorio__pie {
   display: flex;
   flex-wrap: wrap;

@@ -163,7 +163,7 @@ function Resumen({
 
       <section className="seccion" aria-labelledby="titulo-estado">
         <h2 id="titulo-estado">Estado del seguimiento</h2>
-        <dl className="datos">
+        <dl className="datos datos--alineados">
           <div>
             <dt>Seguimiento nutricional</dt>
             <dd>
@@ -258,7 +258,7 @@ function Resumen({
         {objetivos?.ok && efectivo ? (
           <>
             <p className="nota">{COPY_NUTRICION.objetivoDeclarado}</p>
-            <dl className="datos">
+            <dl className="datos datos--alineados">
               <div>
                 <dt>Requerimiento energético</dt>
                 <dd>{cantidad(efectivo.estimatedEnergyRequirement.value, 'kcal')} por día</dd>
