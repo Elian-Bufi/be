@@ -102,6 +102,9 @@ export const RECORRIDOS = {
   // DL-195 (WP-RECORRIDOS-GUIADOS): el recorrido guiado del editor de Entrenamiento, con una cuenta que no lo vio. Es el
   // único que lo ve: a los demás profesionales la preparación les marca los recorridos como omitidos (ver `datos`).
   recorridosGuiados: { habilitado: ['ENTRENAMIENTO'], datos: ['borrador-de-entrenamiento'], recorridosSinVer: true },
+  // DL-206 (WP-SUSCRIPCIONES): la suscripción del profesional con el proveedor simulado (sin credenciales de Mercado Pago)
+  // y lo comercial en Administración, con una cuenta administrativa propia del recorrido.
+  suscripcion: { habilitado: ['ENTRENAMIENTO'], vinculos: [], datos: ['suscripcion'] },
 };
 const vinculosDe = (r) => r.vinculos ?? r.habilitado;
 
@@ -133,6 +136,9 @@ export async function cuentas(corrida) {
     a[clave] = { correo: `rec-${corrida}-administracion-${clave.toLowerCase()}@example.invalid` };
     a[clave].id = await registrar(a[clave].correo);
   }
+  // DL-206: la cuenta administrativa del recorrido de las suscripciones (la incorpora el comando del operador en `datos`).
+  estado.suscripcion.admin = { correo: `rec-${corrida}-suscripcion-admin@example.invalid` };
+  estado.suscripcion.admin.id = await registrar(estado.suscripcion.admin.correo);
   const demo = [
     ...Object.entries(RECORRIDOS).flatMap(([recorrido, r]) => r.habilitado.map((alcance) => `${estado[recorrido].pro.id}|${alcance}|SANITARIO|${nombreDelProfesional(recorrido)}`)),
     ...['NUTRICION', 'ENTRENAMIENTO'].map((alcance) => `${a.pendiente.id}|${alcance}|SANITARIO|${NOMBRE_DEL_PENDIENTE}|PENDIENTE`),
@@ -562,6 +568,14 @@ export async function datos(estado) {
       const configuracion = (await pedir('POST', '/admin/auth/second-factor/enrollment', { token, cuerpo: { incorporationCode: codigoDelOtro }, clave: false })).data;
       await pedir('POST', '/admin/auth/second-factor/enrollment/confirm', { token, cuerpo: { code: codigoTotp(configuracion.secret) }, clave: false });
       SECRETOS.set('administracion', { codigoDeIncorporacion: codigo, secretoDelOtro: configuracion.secret });
+    }
+    if (r.datos.includes('suscripcion')) {
+      // DL-206: la cuenta administrativa configura su autenticador por la API; el recorrido entra con la clave, en memoria.
+      const codigo = incorporar(e.admin.correo, 'Admin Comercial Recorrido');
+      const token = (await pedir('POST', '/admin/auth/sessions', { cuerpo: { identifier: e.admin.correo, credential: CREDENCIAL }, clave: false })).data.session.accessToken;
+      const configuracion = (await pedir('POST', '/admin/auth/second-factor/enrollment', { token, cuerpo: { incorporationCode: codigo }, clave: false })).data;
+      await pedir('POST', '/admin/auth/second-factor/enrollment/confirm', { token, cuerpo: { code: codigoTotp(configuracion.secret) }, clave: false });
+      SECRETOS.set('suscripcion', { secreto: configuracion.secret });
     }
     if (r.datos.includes('comparacion') || r.datos.includes('comparacion-con-opciones')) {
       // DL-158 (WP-NUTRICION-COMPARACION): dos versiones del objetivo —la segunda, desde anteayer, con otras calorías y
