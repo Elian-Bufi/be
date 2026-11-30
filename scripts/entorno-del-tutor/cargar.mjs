@@ -797,7 +797,9 @@ async function historiaAnterior(valeria) {
   const r = await pedir('GET', '/me/previous-history', { token: t, superficie: 'APK' });
   const deJulieta = r.data.items.find((x) => x.professional.identityId === ids.julieta && x.area === 'ENTRENAMIENTO');
   if (!deJulieta) throw new Error(`la historia anterior no ofrece a la profesional en Entrenamiento: ${JSON.stringify(r.data.items).slice(0, 400)}`);
-  if (deJulieta.accessInEffect) return 'ya';
+  // `accessInEffect` dice si la profesional tiene acceso hoy, no si Valeria la autorizó: con él, la autorización nunca se
+  // daba y la historia anterior respondía 404 (recorrido del tutor, 30/11). Lo que dice si ya está es `authorization`.
+  if (deJulieta.authorization?.state === 'GRANTED') return 'ya';
   await pedir('PUT', `/me/previous-history/${deJulieta.relationshipId}`, { token: t, superficie: 'APK', cuerpo: { expectedVersion: deJulieta.authorization?.version ?? null, textVersionId: r.data.text.id } });
   return 'hecho';
 }
@@ -1068,6 +1070,15 @@ async function main() {
       }
       const otros = (cola.data ?? []).filter((x) => x.reason?.code !== 'REVIEW_DUE');
       for (const x of otros) log(`Te toca a vos · ${x.advisee?.displayName} · ${x.reason?.code}`);
+      // La historia anterior de Valeria (REQ-TUT-21), autorizada a la profesional en Entrenamiento: el 30/11 faltaba y esta
+      // comprobación no lo veía (la guía del tutor la manda a mirarla).
+      const hv = await pedir('GET', '/me/previous-history', { token: await sesion('valeria', 'APK'), superficie: 'APK' });
+      const deLaProfesional = (hv.data?.items ?? []).find((x) => x.professional?.displayName === PROFESIONAL.nombre && x.area === 'ENTRENAMIENTO');
+      if (deLaProfesional?.authorization?.state === 'GRANTED') log('Historia anterior de Valeria: autorizada a la profesional en Entrenamiento.');
+      else {
+        diferencias++;
+        console.error('DIFERENCIA historia anterior de Valeria: no está autorizada a la profesional en Entrenamiento');
+      }
       if (diferencias) process.exit(4);
       log('Comprobación: sin diferencias.');
     }

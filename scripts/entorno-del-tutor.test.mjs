@@ -279,3 +279,14 @@ test('TEST-TUT-09 · un corte entre el POST y el PATCH del borrador: la corrida 
   assert.equal(await asegurarBorrador({ existente: { id: 'activa', estado: 'ACTIVADA' }, ...c }), 'activa');
   assert.deepEqual(llamadas, []);
 });
+
+test('TEST-TUT-12 · la historia anterior de Valeria se autoriza de verdad y «comprobar» lo controla (recorrido del tutor, 30/11)', () => {
+  const cargar = fs.readFileSync(path.join(AQUI, 'entorno-del-tutor', 'cargar.mjs'), 'utf8');
+  // `accessInEffect` es el acceso de la profesional hoy: con él, la autorización nunca se daba. La dice `authorization`.
+  assert.match(cargar, /if \(deJulieta\.authorization\?\.state === 'GRANTED'\) return 'ya';/);
+  assert.doesNotMatch(cargar, /deJulieta\.accessInEffect/);
+  // «comprobar» la pide con la cuenta de Valeria y, si no está, cuenta una diferencia (salida 4).
+  assert.match(cargar, /pedir\('GET', '\/me\/previous-history', \{ token: await sesion\('valeria', 'APK'\), superficie: 'APK' \}\)/);
+  assert.match(cargar, /x\.professional\?\.displayName === PROFESIONAL\.nombre && x\.area === 'ENTRENAMIENTO'/);
+  assert.match(cargar, /DIFERENCIA historia anterior de Valeria: no está autorizada a la profesional en Entrenamiento/);
+});
