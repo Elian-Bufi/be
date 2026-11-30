@@ -58,7 +58,9 @@ export function indicadoresPorDefecto(d: Pick<Disponibles, 'nutricion' | 'ejerci
   const masaGrasaOPeso = primeraQueHay([...MASA_GRASA, 'peso']);
   const masaLibreOPeso = primeraQueHay([...MASA_LIBRE, 'peso']);
   const sumaDePliegues = medida('suma-6-pliegues-isak');
-  const ejercicio = d.ejercicios?.[0] ?? null;
+  // El ejercicio principal: el más registrado que lleva carga. Una caminata de 46 sesiones sin series daba «0 series»
+  // en el Resumen (recorrido del tutor, 29/11). Si ninguno lleva carga, el más registrado.
+  const ejercicio = (d.ejercicios ?? []).filter((e) => e.loadUnits.length > 0).reduce<NonNullable<Disponibles['ejercicios']>[number] | null>((m, e) => (m === null || e.sessions > m.sessions ? e : m), null) ?? d.ejercicios?.[0] ?? null;
   const delEjercicio: (ReferenciaDeMetrica | null)[] = ejercicio
     ? [
         indicadorDelEjercicio(ejercicio),

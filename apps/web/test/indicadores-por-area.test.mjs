@@ -40,6 +40,11 @@ test('TEST-TAG-018 · Entrenamiento: la carga de la serie principal, las series 
   assert.deepEqual(ids(indicadoresPorDefecto({ nutricion: false, ejercicios, antropometria: null })), [`entrenamiento.carga ${SENTADILLA} 1 kg`, `entrenamiento.series-registradas ${SENTADILLA}`, `entrenamiento.rir ${SENTADILLA} 1`]);
   assert.deepEqual(ids(indicadoresPorDefecto({ nutricion: false, ejercicios, antropometria: TODAS })).at(-1), 'antropometria.masa-libre-de-grasa-durnin-womersley');
   assert.deepEqual(ids(indicadoresPorDefecto({ nutricion: false, ejercicios, antropometria: [medida('peso')] })).at(-1), 'antropometria.peso');
+  // El principal es el más registrado que lleva carga: una plancha (o una caminata) más registrada no lo desplaza
+  // (recorrido del tutor, 29/11: «Series registradas · Caminata: 0 series»).
+  const conLaPlanchaPrimero = [ejercicio(PLANCHA, 46, []), ejercicio(SENTADILLA, 13)];
+  assert.deepEqual(ids(indicadoresPorDefecto({ nutricion: false, ejercicios: conLaPlanchaPrimero, antropometria: null }))[0], `entrenamiento.carga ${SENTADILLA} 1 kg`);
+  assert.deepEqual(ids(indicadoresPorDefecto({ nutricion: true, ejercicios: conLaPlanchaPrimero, antropometria: null }))[2], `entrenamiento.carga ${SENTADILLA} 1 kg`);
   // Un ejercicio sin cargas: el primero ya son sus series registradas, y no se repiten.
   assert.deepEqual(ids(indicadoresPorDefecto({ nutricion: false, ejercicios: [ejercicio(PLANCHA, 20, [])], antropometria: null })), [`entrenamiento.series-registradas ${PLANCHA}`, `entrenamiento.rir ${PLANCHA} 1`]);
   // Con el área y sin sesiones en el período: nada que mostrar todavía, y no se inventa.

@@ -23735,6 +23735,8 @@ html:has(.estacion:not([data-en-el-asistente])) {
 
 .tus-notas__escribir .campo {
   align-self: stretch;
+  /* Una nota es un renglón o dos: el campo no necesita el ancho de la ficha (pasada de fineza, 30/11). */
+  max-width: 48rem;
   margin: 0;
 }
 
@@ -23763,7 +23765,8 @@ html:has(.estacion:not([data-en-el-asistente])) {
   cursor: pointer;
 }
 
-.tus-notas__ocultar {
+.tus-notas__ocultar,
+.tus-notas__todas {
   align-self: flex-start;
 }
 
