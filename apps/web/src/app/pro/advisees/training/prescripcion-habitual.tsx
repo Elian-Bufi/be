@@ -36,10 +36,10 @@ export const COPY_PRESCRIPCION_HABITUAL = {
   guardar: 'Guardar la prescripción',
   reemplazar: 'Reemplazar la que se llama así',
   seReemplaza: (nombre: string) => `Ya tenés una prescripción habitual llamada «${nombre}»: se reemplaza por esta.`,
-  nombreTomado: 'Ya tenés un preset con ese nombre. Elegí otro nombre o reemplazalo.',
+  nombreTomado: 'Ya tenés un modelo con ese nombre. Elegí otro nombre o reemplazalo.',
   sinSeries: 'Este ejercicio todavía no tiene series.',
   cancelar: 'Cancelar',
-  guardada: (nombre: string) => `Se guardó «${nombre}» en tus presets de prescripción.`,
+  guardada: (nombre: string) => `Se guardó «${nombre}» en tus modelos de prescripción.`,
 } as const;
 
 const mismoNombre = (a: string, b: string): boolean => nombreNormalizadoDePlantilla(a) === nombreNormalizadoDePlantilla(b);

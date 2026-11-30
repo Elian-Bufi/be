@@ -148,10 +148,11 @@ function ListaDeRevisiones({ onAplicada }: { onAplicada: (texto: string, alPlan:
             {contexto.process?.state !== 'ABIERTO' ? <SinSeguimientoAbierto contexto={contexto} /> : null}
             {contexto.previousReviews.length === 0 ? <p>Todavía no hay revisiones registradas.</p> : null}
             <ul className="lista">
-              {contexto.previousReviews.map((rev) => (
+              {contexto.previousReviews.map((rev, i) => (
                 <ItemDeRevision
                   key={rev.reviewId}
                   revision={rev}
+                  primera={i === 0}
                   onAplicada={(texto, alPlan) => {
                     onAplicada(texto, alPlan);
                     void cargar();
@@ -453,7 +454,7 @@ function FormularioDeRevision({
   );
 }
 
-function ItemDeRevision({ revision, onAplicada }: { revision: RevisionDeEntrenamiento; onAplicada: (texto: string, alPlan: boolean) => void }) {
+function ItemDeRevision({ revision, primera, onAplicada }: { revision: RevisionDeEntrenamiento; primera: boolean; onAplicada: (texto: string, alPlan: boolean) => void }) {
   const { delProfesional } = useNombres();
   // TB-09: «Aplicar la revisión» desde la ficha trae esta revisión a la vista, con su «Aplicar».
   const pedida = useLaRevisionPedida(revision.reviewId);
@@ -461,6 +462,8 @@ function ItemDeRevision({ revision, onAplicada }: { revision: RevisionDeEntrenam
   const intento = useClaveDeIntento();
   const [aplicando, setAplicando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
+  // Se decide al montar: después, abrir y cerrar es de quien mira.
+  const [abiertaDeEntrada] = useState(() => primera || !revision.application || pedida.pedida);
 
   async function aplicar() {
     setAplicando(true);
@@ -477,9 +480,15 @@ function ItemDeRevision({ revision, onAplicada }: { revision: RevisionDeEntrenam
 
   return (
     <li ref={pedida.ref} className={`lista__item${pedida.pedida ? ' lista__item--pedida' : ''}`} tabIndex={pedida.pedida ? -1 : undefined} data-revision={revision.reviewId}>
-      <p className="lista__titulo">
-        {ETIQUETA_DE_RESULTADO[revision.result]} · {fecha(revision.recordedAt)}
-      </p>
+      <details className="revision-registrada" open={abiertaDeEntrada}>
+        {/* Una línea por revisión: resultado, fecha, lo observado en un renglón y si está aplicada (Dirección, 30/11). */}
+        <summary className="revision-registrada__resumen">
+          <span className="lista__titulo">
+            {ETIQUETA_DE_RESULTADO[revision.result]} · {fecha(revision.recordedAt)}
+          </span>
+          <span className="revision-registrada__linea">{revision.interpretation}</span>
+          {revision.application ? <span className="insignia insignia--si">Aplicada</span> : <span className="insignia">Sin aplicar</span>}
+        </summary>
       {/* DL-154: el contexto de la revisión, a la vista: qué período se revisó y quién la registró. */}
       <p className="nota">
         Entrenamiento · período revisado: {rangoCivil(revision.period.start, revision.period.end)} · registró: {delProfesional(revision.author)}
@@ -513,6 +522,7 @@ function ItemDeRevision({ revision, onAplicada }: { revision: RevisionDeEntrenam
           </button>
         </>
       )}
+      </details>
     </li>
   );
 }
