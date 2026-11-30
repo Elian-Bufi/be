@@ -3260,7 +3260,7 @@ export function EditorDePlan({
           {/* DL-196 (EE-06): «Antes de activar» ya no es una pestaña del panel: va al lado del botón, con cuántas cosas
               impiden activar, y despliega la lista. */}
           {pasoDelAsistente ? null : (
-            <LoQueImpideActivar cuantos={cuantosImpiden} estado={estadoDeLaRevision} delEditor={delEditor.length} abierto={impideAbierto} onAbrir={setImpideAbierto}>
+            <LoQueImpideActivar cuantos={cuantosImpiden} estado={estadoDeLaRevision} delEditor={delEditor.length} sinCompletar={sinCompletarEnVivo.length} abierto={impideAbierto} onAbrir={setImpideAbierto}>
               {loQueImpide}
             </LoQueImpideActivar>
           )}
