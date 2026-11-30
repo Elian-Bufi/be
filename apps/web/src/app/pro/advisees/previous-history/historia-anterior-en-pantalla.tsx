@@ -21,6 +21,7 @@ import { ALCANCES, COPY_HISTORIA_ANTERIOR as C, type Alcance, type HistoriaAnter
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Enlace } from '../../../../components/enlace';
+import { useAntesDeSalir } from '../../../../components/salida-segura';
 import { Cargando, ErrorConReintento } from '../../../../components/estados';
 import { Aviso } from '../../../../components/formulario';
 import { Icono } from '../../../../components/icono';
@@ -48,6 +49,7 @@ import {
 export function HistoriaAnteriorDeLaPersona() {
   const parametros = useSearchParams();
   const router = useRouter();
+  const antesDeSalir = useAntesDeSalir();
   const id = parametros.get('id') ?? '';
   const area = leerArea(parametros.get('area'));
   const tramo = leerTramo(parametros);
@@ -79,7 +81,7 @@ export function HistoriaAnteriorDeLaPersona() {
           tramo={tramo}
           volver={retorno.valor}
           buscar={buscar}
-          alEncontrar={(a) => router.replace(hrefDeLaHistoriaAnterior(id, a, null, retorno.valor))}
+          alEncontrar={(a) => antesDeSalir(() => router.replace(hrefDeLaHistoriaAnterior(id, a, null, retorno.valor)))}
         />
       ) : null}
     </MarcoDelArea>
