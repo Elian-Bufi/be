@@ -16868,9 +16868,9 @@ a.cifras-desde-la-revision__celda:focus-visible {
   box-shadow: inset 3px 0 0 var(--azul);
 }
 
-/* El número manda, en la letra de la marca; el nombre lo acompaña. */
+/* El número manda por tamaño y peso, en Inter: Poppins queda para los tres momentos de marca (DL-163 D-3). El nombre lo
+   acompaña. */
 .cifra-del-espacio__numero {
-  font-family: var(--letra-marca, Poppins), var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
   font-size: 2.1rem;
   font-weight: 600;
   line-height: 1;
