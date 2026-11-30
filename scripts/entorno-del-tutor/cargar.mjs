@@ -34,7 +34,6 @@ import { generar, estructuraDeEntrenamiento, estructuraNutricional, hoyEnBuenosA
 import { verificar } from './reglas.mjs';
 import { verificarMatriz } from './matriz.mjs';
 import { CASO_DE_USO, COLEGAS, DOMINIO_DE_CORREO, OPERACION, PERSONAS, PROFESIONAL } from './personas.mjs';
-import { COORDINACION } from './textos.mjs';
 import { HERRAMIENTAS } from './herramientas.mjs';
 import { extras } from './extras.mjs';
 import { destinoDesde, generacionDesde, opcionesDesde } from './guardias.mjs';
@@ -307,12 +306,13 @@ async function objetivoNutricional(tx, { clave, proId, aseId, contenido, momento
   return vid;
 }
 
-async function objetivoDeEntrenamiento(tx, { clave, proId, aseId, evaluacionId, enunciado, momento }) {
+/** El objetivo de Entrenamiento que registra la profesional: su enunciado y su fundamento, en tercera persona (TUT-D17). */
+async function objetivoDeEntrenamiento(tx, { clave, proId, aseId, evaluacionId, enunciado, fundamento, momento }) {
   const vid = id(`${clave}|objetivo-trn`);
   if (await existe(tx, 'version_de_objetivo_de_entrenamiento', vid)) return vid;
   const serie = id(`${clave}|serie-objetivo-trn`);
   await insertar(tx, 'objetivo_de_entrenamiento', [{ id: serie, profesional_id: proId, asesorado_id: aseId, momento_de_registro: momento }]);
-  await insertar(tx, 'version_de_objetivo_de_entrenamiento', [{ id: vid, objetivo_id: serie, evaluacion_id: evaluacionId, vigente_desde: momento, objetivo: { statement: enunciado }, fundamento: 'Progresar de a poco, con la técnica primero.', autor_id: proId, procedencia: PROC, momento_de_registro: momento }]);
+  await insertar(tx, 'version_de_objetivo_de_entrenamiento', [{ id: vid, objetivo_id: serie, evaluacion_id: evaluacionId, vigente_desde: momento, objetivo: { statement: enunciado }, fundamento, autor_id: proId, procedencia: PROC, momento_de_registro: momento }]);
   await insertar(tx, 'evento_de_entrenamiento', [{ tipo: 'VersionDeObjetivoDeEntrenamientoEmitida', profesional_id: proId, asesorado_id: aseId, recurso_tipo: 'VersionDeObjetivoDeEntrenamiento', recurso_id: vid, actor_id: proId, procedencia: PROC, momento_de_ocurrencia: momento, momento_de_registro: momento }], { soloNuevas: false });
   return vid;
 }
@@ -407,10 +407,24 @@ async function planes(area, p, proClave, aseId, evaluacionId, plantillas, receta
   const creadas = existentes.map((x) => x.id);
   const estados = new Map(existentes.map((x) => [x.id, x.estado]));
   const inicio = instante(p.inicio, '09:10');
+  const objetivoTrn = p.objetivos.ENTRENAMIENTO;
+  if (area === 'ENTRENAMIENTO' && !objetivoTrn) throw new Error(`${p.nombre}: sin el objetivo de Entrenamiento de la profesional`);
   let objetivoId =
     area === 'NUTRICION'
       ? await en((tx) => objetivoNutricional(tx, { clave: `${p.clave}|nut|0`, proId, aseId, contenido: contenidoDelObjetivo(versiones[0], evaluacionId, inicio), momento: inicio }))
-      : await en((tx) => objetivoDeEntrenamiento(tx, { clave: `${p.clave}|trn|0`, proId, aseId, evaluacionId, enunciado: p.formulario.entrenamiento?.objetivo ?? 'Entrenar fuerza con buena técnica.', momento: inicio }));
+      : await en((tx) => objetivoDeEntrenamiento(tx, { clave: `${p.clave}|trn|0`, proId, aseId, evaluacionId, enunciado: objetivoTrn.enunciado, fundamento: objetivoTrn.fundamento, momento: inicio }));
+  // La evidencia de cada revisión (TUT-D18): la versión del plan que se revisó, el objetivo vigente (Nutrición) y los
+  // registros que nombra el fundamento: las sesiones del período, o las comidas de sus últimos días con registro.
+  const objetivos = [0, ...revisiones.filter((r) => r.version !== null).map((r) => r.version)];
+  const evidenciaDe = (rev) => {
+    const e = rev.evidencia;
+    const objetivo = Math.max(...objetivos.filter((k) => k <= e.version));
+    return [
+      { type: 'PLAN_VERSION', id: creadas[e.version] },
+      ...(area === 'NUTRICION' ? [{ type: 'OBJECTIVE_VERSION', id: id(`${p.clave}|nut|${objetivo}|objetivo-nut`) }] : []),
+      ...(e.sesiones ?? e.comidas ?? []).map((c) => ({ type: 'EXECUTION', id: id(c) })),
+    ];
+  };
   const conPlantilla = (v) => (v.plantilla && plantillas[v.plantilla[0]]?.[v.plantilla[1] - 1] ? { fromTemplateVersionId: plantillas[v.plantilla[0]][v.plantilla[1] - 1] } : {});
   /**
    * Crea la versión k como borrador por la API (desde la anterior o desde una plantilla), si todavía no existe; si existe
@@ -430,14 +444,14 @@ async function planes(area, p, proClave, aseId, evaluacionId, plantillas, receta
     if (estados.get(creadas[k]) !== 'ACTIVADA') estados.set(creadas[k], 'ESCRITA');
   };
   await borrador(0);
-  await activarEnElPasado(area, creadas[0], instante(versiones[0].desde, '10:00'), proId, aseId);
+  // Cada versión se activa en el instante que fija la historia (TUT-D22): ningún registro de la persona queda antes.
+  await activarEnElPasado(area, creadas[0], versiones[0].activada, proId, aseId);
   // Las revisiones, en orden: la que abre una versión (con su objetivo nuevo, su borrador y su activación) y las de
   // seguimiento. La última fija la próxima, que arma «Te toca a vos».
-  let vigente = 0;
   for (const rev of revisiones) {
     const k = rev.version;
     if (k === null) {
-      await en((tx) => revisionEnElPasado(tx, { area, proId, aseId, x: rev, evidencia: [{ type: 'PLAN_VERSION', id: creadas[vigente] }] }));
+      await en((tx) => revisionEnElPasado(tx, { area, proId, aseId, x: rev, evidencia: evidenciaDe(rev) }));
       continue;
     }
     const v = versiones[k];
@@ -445,27 +459,25 @@ async function planes(area, p, proClave, aseId, evaluacionId, plantillas, receta
       const contenido = contenidoDelObjetivo(v, evaluacionId, masMinutos(new Date(rev.momento), 5));
       const cambia = rev.resultado === 'CAMBIAR_OBJETIVO';
       objetivoId = await en(async (tx) => {
-        const rid = await revisionEnElPasado(tx, { area, proId, aseId, x: rev, evidencia: [{ type: 'PLAN_VERSION', id: creadas[k - 1] }], aplicar: false, objetivoDeLaAccion: cambia ? contenido : null });
+        const rid = await revisionEnElPasado(tx, { area, proId, aseId, x: rev, evidencia: evidenciaDe(rev), aplicar: false, objetivoDeLaAccion: cambia ? contenido : null });
         return objetivoNutricional(tx, { clave: `${p.clave}|nut|${k}`, proId, aseId, contenido, momento: masMinutos(new Date(rev.momento), 10), revisionId: cambia ? rid : null });
       });
     } else {
-      await en((tx) => revisionEnElPasado(tx, { area, proId, aseId, x: rev, evidencia: [{ type: 'PLAN_VERSION', id: creadas[k - 1] }], aplicar: false }));
+      await en((tx) => revisionEnElPasado(tx, { area, proId, aseId, x: rev, evidencia: evidenciaDe(rev), aplicar: false }));
     }
     await borrador(k);
     await en((tx) => aplicarEnElPasado(tx, { area, proId, aseId, x: rev, revisionId: id(rev.clave), versionDePlanCreada: creadas[k], versionDeObjetivoCreada: area === 'NUTRICION' && rev.resultado === 'CAMBIAR_OBJETIVO' ? objetivoId : null }));
-    await activarEnElPasado(area, creadas[k], masMinutos(new Date(rev.momento), 60), proId, aseId);
-    vigente = k;
+    await activarEnElPasado(area, creadas[k], v.activada, proId, aseId);
   }
   for (let k = 1; k < versiones.length; k++) {
     if (creadas[k] && (await versionesExistentes(area, proId, aseId)).find((x) => x.id === creadas[k])?.estado === 'ACTIVADA') continue;
     await borrador(k);
-    await activarEnElPasado(area, creadas[k], instante(versiones[k].desde, '10:00'), proId, aseId);
+    await activarEnElPasado(area, creadas[k], versiones[k].activada, proId, aseId);
   }
-  // El plan siguiente de Silvia, en borrador (REQ-TUT-25): queda en su estación, sin activar.
+  // El plan siguiente de Silvia, en borrador (REQ-TUT-25): queda en su estación, sin activar, con sus tres sesiones.
   if (area === 'ENTRENAMIENTO' && p.trn.borrador && creadas.length === versiones.length) {
     const b = (await pedir('POST', `/advisees/${aseId}/training/plans`, { token, cuerpo: { objectiveVersionId: objetivoId, basedOnPlanId: creadas[creadas.length - 1] }, clave: idCliente(`${p.clave}|plan-borrador`) })).data;
-    const base = versiones[versiones.length - 1].estructura;
-    await pedir('PATCH', `/training/plans/${b.planId}`, { token, cuerpo: { expectedVersion: b.version, changes: { blocks: [{ ...base.blocks[0], label: p.trn.borrador.nombre, purpose: p.trn.borrador.proposito }] } }, clave: idCliente(`${p.clave}|plan-borrador|estructura`) });
+    await pedir('PATCH', `/training/plans/${b.planId}`, { token, cuerpo: { expectedVersion: b.version, changes: p.trn.borrador.estructura }, clave: idCliente(`${p.clave}|plan-borrador|estructura-propia`) });
   }
   return creadas;
 }
@@ -717,6 +729,7 @@ const X = extras({
   sesion: (...a) => sesion(...a),
   ids,
   dominio,
+  sql: { en: (fn) => en(fn), filas, insertar, id, PROC },
   versionesDeAlimentos: async (claves) => {
     const porId = await en((tx) => catalogoNutricional(tx, ids.julieta, claves.map((k) => ALIMENTO[k].id)));
     return (k) => ({ catalogItemId: ALIMENTO[k].id, catalogItemVersionId: porId.get(ALIMENTO[k].id).versionId });
@@ -745,21 +758,38 @@ async function compartirDeSilvia(silviaId) {
   return 'hecho';
 }
 
-/** Las notas de coordinación entre Julieta y la colega de Nutrición de Silvia (REQ-TUT-12), por la API: con la fecha del armado (TUT-D13). */
-async function coordinacion(silviaId) {
-  const hechas = [];
-  for (const n of COORDINACION) {
-    const autor = n.de === 'julieta' ? 'julieta' : 'natalia';
-    const otra = n.de === 'julieta' ? 'natalia' : 'julieta';
-    const token = await sesion(autor);
-    const r = await pedir('POST', `/advisees/${silviaId}/coordination-notes`, {
-      token,
-      cuerpo: { originScope: n.de === 'julieta' ? 'ENTRENAMIENTO' : 'NUTRICION', purpose: 'CHANGE_IN_MY_AREA', recipients: { mode: 'ONE', identityId: ids[otra] }, text: n.texto },
-      clave: idCliente(`coordinacion|${n.texto}`),
-    });
-    hechas.push(r.status);
-  }
-  return hechas.length;
+/** Las finalidades de una nota, del contrato a la base (como `FINALIDAD_EN_LA_BASE` de la API). */
+const FINALIDAD_DE_NOTA = { CONTEXT_FOR_YOUR_AREA: 'CONTEXTO_PARA_TU_AREA', CHANGE_IN_MY_AREA: 'CAMBIO_EN_MI_AREA', COORDINATION_REQUEST: 'PEDIDO_DE_COORDINACION' };
+
+/**
+ * Las notas de coordinación entre Julieta y la colega de Nutrición de Silvia (REQ-TUT-12), en el pasado (TUT-D21): por
+ * SQL, con las mismas filas que deja API-CRD-01 (la nota, su destinatario y la novedad de quien la recibe), cada una con
+ * su finalidad y su momento; las que quien las recibe ya leyó, con su lectura. Las tablas son de solo agregar: si la
+ * persona ya tiene notas que no son de esta historia (las de la generación 1, por la API), no se agrega otra tanda.
+ */
+async function coordinacion(p) {
+  const aseId = ids[p.clave];
+  if (!p.coordinacion.length) return 0;
+  return en(async (tx) => {
+    const ya = new Set((await filas(tx, `SELECT "id"::text AS id FROM "nota_de_coordinacion" WHERE "asesorado_id" = $1::uuid`, aseId)).map((x) => x.id));
+    const nuestras = new Set(p.coordinacion.map((n) => id(n.clave)));
+    if ([...ya].some((x) => !nuestras.has(x))) return 'ya (de una carga anterior)';
+    let n = 0;
+    for (const nota of p.coordinacion) {
+      const notaId = id(nota.clave);
+      if (ya.has(notaId)) continue;
+      const momento = new Date(nota.momento);
+      const autor = ids[nota.de];
+      const destinatario = ids[nota.para];
+      await insertar(tx, 'nota_de_coordinacion', [{ id: notaId, autor_id: autor, asesorado_id: aseId, alcance_de_origen: nota.alcance, finalidad: FINALIDAD_DE_NOTA[nota.finalidad], modo_de_destinatarios: 'UNO', texto: nota.texto, corrige_a_id: null, procedencia: PROC, momento_de_ocurrencia: momento, momento_de_registro: momento }], { soloNuevas: false });
+      await insertar(tx, 'destinatario_de_nota', [{ nota_id: notaId, destinatario_id: destinatario, momento_de_registro: momento }], { soloNuevas: false });
+      const novedadId = id(`${nota.clave}|novedad`);
+      await insertar(tx, 'novedad', [{ id: novedadId, destinatario_id: destinatario, tipo: 'NOTA_DE_COORDINACION_RECIBIDA', alcance: nota.alcance, fuente_id: autor, referencia_tipo: 'NotaDeCoordinacion', referencia_id: notaId, fecha_local: null, clave_de_unicidad: `NOTA_DE_COORDINACION_RECIBIDA|${destinatario.toLowerCase()}|${notaId.toLowerCase()}`.slice(0, 200), procedencia: PROC, momento_de_ocurrencia: momento, momento_de_registro: momento }], { soloNuevas: false });
+      if (nota.leida) await insertar(tx, 'lectura_de_novedad', [{ novedad_id: novedadId, procedencia: PROC, momento_de_registro: masMinutos(momento, 95) }], { soloNuevas: false });
+      n++;
+    }
+    return n;
+  });
 }
 
 async function historiaAnterior(valeria) {
@@ -820,7 +850,7 @@ async function cargar(h) {
       let vid = ya[0]?.id;
       if (!vid) {
         const evalId = await evaluacion('ENTRENAMIENTO', { ...p, inicio: ha.inicio }, 'esteban', aseId);
-        const obj = await en((tx) => objetivoDeEntrenamiento(tx, { clave: `${p.clave}|anterior|trn|0`, proId: ids.esteban, aseId, evaluacionId: evalId, enunciado: 'Fuerza general, tres días.', momento }));
+        const obj = await en((tx) => objetivoDeEntrenamiento(tx, { clave: `${p.clave}|anterior|trn|0`, proId: ids.esteban, aseId, evaluacionId: evalId, enunciado: 'Fuerza general, tres días por semana.', fundamento: 'Cuerpo completo con los básicos: sentadilla, press de banca y remo.', momento }));
         vid = (await pedir('POST', `/advisees/${aseId}/training/plans`, { token: await sesion('esteban'), cuerpo: { objectiveVersionId: obj, initialStructure: ha.estructura } })).data.planId;
       }
       await activarEnElPasado('ENTRENAMIENTO', vid, masMinutos(momento, 60), ids.esteban, aseId);
@@ -875,11 +905,12 @@ async function cargar(h) {
   // Lo que comparte Silvia con las dos (REQ-TUT-26) y la historia anterior de Valeria (REQ-TUT-21).
   log(`compartir de Silvia: ${await compartirDeSilvia(ids.silvia)}`);
   log(`historia anterior de Valeria: ${await historiaAnterior(ids.valeria)}`);
-  log(`notas de coordinación de Silvia: ${await coordinacion(ids.silvia)}`);
+  const silvia = h.personas.find((x) => x.clave === 'silvia');
+  log(`notas de coordinación de Silvia: ${await coordinacion(silvia)}`);
   // Los formularios de inicio de las cinco en profundidad, respondidos; el pedido de información a Silvia, sin responder;
   // y una invitación a una persona nueva (REQ-TUT-14 y 17).
-  for (const p of h.personas.filter((x) => !x.liviana)) await intentar(`los formularios de ${p.nombre}`, () => X.formularios(p));
-  await intentar('el pedido de información a Silvia', X.pedidoDeInformacion);
+  for (const p of h.personas.filter((x) => x.formularios.length)) await intentar(`los formularios de ${p.nombre}`, () => X.formularios(p));
+  await intentar('el pedido de información a Silvia', () => X.pedidoDeInformacion(silvia));
   await intentar('la invitación a una persona nueva', X.invitacion);
   if (fallasDeLosExtras.length) {
     for (const f of fallasDeLosExtras) console.error(`FALLA ${f}`);
@@ -908,7 +939,10 @@ async function contar() {
            (SELECT count(*) FROM "ejecucion_de_entrenamiento" x WHERE x."asesorado_id" = i."id")::int AS sesiones,
            (SELECT count(*) FROM "evaluacion_antropometrica" x WHERE x."asesorado_id" = i."id")::int AS tomas,
            (SELECT count(*) FROM "nota_propia" x WHERE x."asesorado_id" = i."id")::int AS notas,
-           (SELECT count(*) FROM "evento_de_tiempo_de_entrenamiento" x WHERE x."asesorado_id" = i."id")::int AS tiempos
+           (SELECT count(*) FROM "evento_de_tiempo_de_entrenamiento" x WHERE x."asesorado_id" = i."id")::int AS tiempos,
+           (SELECT count(*) FROM "solicitud_de_formulario" x WHERE x."asesorado_id" = i."id")::int AS formularios,
+           (SELECT count(*) FROM "respuesta_de_formulario" x WHERE x."asesorado_id" = i."id")::int AS respondidos,
+           (SELECT count(*) FROM "nota_de_coordinacion" x WHERE x."asesorado_id" = i."id")::int AS coordinacion
          FROM "identidad" i JOIN "metodo_de_acceso" m ON m."identidad_id" = i."id" WHERE lower(m."referencia") = lower($1) LIMIT 1`,
         correo,
       ),
@@ -957,13 +991,50 @@ async function main() {
       let diferencias = 0;
       for (const p of h.personas) {
         const c = conteos.find((x) => x.persona === p.nombre);
-        const esperado = { comidas: p.nut.comidas.length, sesiones: p.trn.sesiones.length + (p.historiaAnterior?.sesiones.length ?? 0), tomas: p.tomas.length, notas: p.notas.length, tiempos: p.trn.sesiones.reduce((s, x) => s + (x.tiempos?.eventos.length ?? 0), 0) };
+        const esperado = {
+          comidas: p.nut.comidas.length,
+          sesiones: p.trn.sesiones.length + (p.historiaAnterior?.sesiones.length ?? 0),
+          tomas: p.tomas.length,
+          notas: p.notas.length,
+          tiempos: p.trn.sesiones.reduce((s, x) => s + (x.tiempos?.eventos.length ?? 0), 0),
+          formularios: p.formularios.length + (p.pedidoPendiente ? 1 : 0),
+          respondidos: p.formularios.length,
+          coordinacion: p.coordinacion.length,
+        };
         for (const [k, v] of Object.entries(esperado)) {
           // Lo registrado después de la carga (si «hoy» avanzó) puede faltar todavía: solo cuenta lo que debería estar.
           if ((c?.[k] ?? 0) > v || (c?.[k] ?? 0) < v - (k === 'comidas' || k === 'sesiones' || k === 'tiempos' ? Math.ceil(v * 0.05) : 0)) {
             diferencias++;
             console.error(`DIFERENCIA ${p.nombre} · ${k}: ${c?.[k]} en la base y ${v} en la historia`);
           }
+        }
+      }
+      // Las fechas de los formularios y de las notas de coordinación son las de la historia (TUT-D16 y D21), no las del
+      // día de la carga: cada fila, por su id, con el momento que dice la historia.
+      const fechas = new Map();
+      for (const p of h.personas) {
+        for (const f of p.formularios) fechas.set(id(f.clave), [`${p.nombre} · formulario de ${f.area} pedido`, f.pedido]).set(id(`${f.clave}|respuesta`), [`${p.nombre} · formulario de ${f.area} respondido`, f.respondido]);
+        if (p.pedidoPendiente) fechas.set(id(p.pedidoPendiente.clave), [`${p.nombre} · pedido que espera respuesta`, p.pedidoPendiente.pedido]);
+        for (const n of p.coordinacion) fechas.set(id(n.clave), [`${p.nombre} · nota de coordinación del día ${n.dia}`, n.momento]);
+      }
+      const enLaBase = new Map(
+        (
+          await en((tx) =>
+            filas(
+              tx,
+              `SELECT "id"::text AS id, "momento_de_registro" AS m FROM "solicitud_de_formulario" WHERE "id" = ANY($1::uuid[])
+               UNION ALL SELECT "id"::text, "momento_de_registro" FROM "respuesta_de_formulario" WHERE "id" = ANY($1::uuid[])
+               UNION ALL SELECT "id"::text, "momento_de_registro" FROM "nota_de_coordinacion" WHERE "id" = ANY($1::uuid[])`,
+              [...fechas.keys()],
+            ),
+          )
+        ).map((x) => [x.id, new Date(x.m)]),
+      );
+      for (const [k, [que, momento]] of fechas) {
+        const m = enLaBase.get(k);
+        if (!m || m.getTime() !== new Date(momento).getTime()) {
+          diferencias++;
+          console.error(`DIFERENCIA ${que}: ${m ? m.toISOString() : 'no está'} en la base y ${new Date(momento).toISOString()} en la historia`);
         }
       }
       // Por la API, con la cuenta de la profesional: su cartera y lo que le toca (REQ-TUT-14 y 74).
