@@ -14,13 +14,18 @@ import { SegundoFactorDelProfesional } from '../../components/segundo-factor-del
  *
  * ED-02 y ED-65 (WP-EDITORES-PROFESIONAL): un enlace interno con cambios sin guardar guarda antes de salir o pregunta
  * (`SalidaSegura`).
+ *
+ * La escala fina del escritorio (Dirección, 29/11): `.superficie-escritorio` marca la página para que globals.css baje la
+ * letra base a 14 px (`html:has(...)`). No dibuja nada: `display: contents`.
  */
 export default function LayoutDelEspacioProfesional({ children }: { children: ReactNode }) {
   return (
-    <SalidaSegura>
-      <AntesDeSeguir espacio="pro">
-        <SegundoFactorDelProfesional>{children}</SegundoFactorDelProfesional>
-      </AntesDeSeguir>
-    </SalidaSegura>
+    <div className="superficie-escritorio">
+      <SalidaSegura>
+        <AntesDeSeguir espacio="pro">
+          <SegundoFactorDelProfesional>{children}</SegundoFactorDelProfesional>
+        </AntesDeSeguir>
+      </SalidaSegura>
+    </div>
   );
 }
