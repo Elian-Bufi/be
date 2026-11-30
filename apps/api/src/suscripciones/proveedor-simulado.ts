@@ -1,4 +1,4 @@
-import { estadoDeCobroDelProveedor, estadoDeSuscripcionDelProveedor } from '@be/domain';
+import { estadoDeCobroDelProveedor, estadoDeSuscripcionDelProveedor, sumarMeses } from '@be/domain';
 import type { CobroSimulado, Prisma, SuscripcionSimulada } from '@prisma/client';
 import { randomBytes } from 'node:crypto';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -43,11 +43,24 @@ export class ProveedorSimulado implements ProveedorDePagos {
     return `${this.urlDelWebsite ?? ''}${RUTA_DEL_PAGO_SIMULADO}?id=${id}`;
   }
 
+  /**
+   * Como Mercado Pago con el `X-Idempotency-Key` (B2): la misma alta (la misma referencia, que sale de la misma clave)
+   * devuelve la misma suscripción simulada, no otra.
+   */
   async crearSuscripcion(p: PedidoDeSuscripcion): Promise<SuscripcionEnElProveedor> {
-    const fila = await this.prisma.suscripcionSimulada.create({
-      data: { id: idNuevo('sim'), referencia: p.referencia, motivo: p.motivo, monto: p.monto, mesesPorCobro: p.mesesPorCobro, estado: 'pending', urlDeRetorno: p.urlDeRetorno },
-    });
-    return this.comoSuscripcion(fila);
+    const ya = await this.prisma.suscripcionSimulada.findUnique({ where: { referencia: p.referencia } });
+    if (ya) return this.comoSuscripcion(ya);
+    try {
+      const fila = await this.prisma.suscripcionSimulada.create({
+        data: { id: idNuevo('sim'), referencia: p.referencia, motivo: p.motivo, monto: p.monto, mesesPorCobro: p.mesesPorCobro, estado: 'pending', urlDeRetorno: p.urlDeRetorno },
+      });
+      return this.comoSuscripcion(fila);
+    } catch (e) {
+      // Dos altas iguales a la vez: la segunda devuelve la que creó la primera (la referencia es única).
+      const otra = await this.prisma.suscripcionSimulada.findUnique({ where: { referencia: p.referencia } });
+      if (otra) return this.comoSuscripcion(otra);
+      throw e;
+    }
   }
 
   async consultarSuscripcion(id: string): Promise<SuscripcionEnElProveedor | null> {
@@ -119,13 +132,5 @@ export class ProveedorSimulado implements ProveedorDePagos {
   }
 }
 
-/** El mismo día, tantos meses después (el 31 que no existe, el último del mes). */
-export function mesesDespues(fecha: Date, meses: number): Date {
-  const d = new Date(fecha.getTime());
-  const dia = d.getUTCDate();
-  d.setUTCDate(1);
-  d.setUTCMonth(d.getUTCMonth() + meses);
-  const ultimo = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
-  d.setUTCDate(Math.min(dia, ultimo));
-  return d;
-}
+/** El mismo día, tantos meses después (el 31 que no existe, el último del mes): `sumarMeses` del dominio. */
+export const mesesDespues = sumarMeses;

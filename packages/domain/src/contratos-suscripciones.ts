@@ -108,6 +108,11 @@ export const SuscripcionSchema = z.strictObject({
   nextChargeAt: Instante.nullable(),
   cancelledAt: Instante.nullable(),
   cancelledBy: QuienCancelaSchema.nullable(),
+  /**
+   * SUS-D21: hasta cuándo cubre el último cobro aprobado (su fecha más los meses del período); `null` sin cobros aprobados.
+   * Una baja no corta lo pagado: dada de baja, no se renueva y queda paga hasta esa fecha.
+   */
+  paidUntil: Instante.nullable(),
   /** Cuándo BE leyó por última vez el estado en el proveedor. */
   syncedAt: Instante.nullable(),
   version: z.number().int().positive(),
@@ -219,7 +224,10 @@ export const ResumenComercialResponseSchema = z.strictObject({
       pending: z.number().int().nonnegative(),
       monthlyRecurringRevenue: z.number().int().nonnegative(),
       newThisMonth: z.number().int().nonnegative(),
+      /** Las bajas del mes de las que llegaron a estar activas (descartar o reemplazar una pendiente no es una baja). */
       cancelledThisMonth: z.number().int().nonnegative(),
+      /** SUS-D22: las que el proveedor informó activas o pausadas después de la baja. */
+      toReview: z.number().int().nonnegative(),
     }),
     /** Las personas contratadas en las activas, en total y por área. */
     people: z.strictObject({ contracted: z.number().int().nonnegative(), byScope: PorAreaSchema }),
@@ -227,7 +235,8 @@ export const ResumenComercialResponseSchema = z.strictObject({
     freeTier: z.strictObject({ limit: z.number().int().nonnegative(), professionals: z.number().int().nonnegative(), exceeding: z.number().int().nonnegative() }),
     payments: z.strictObject({ approvedThisMonth: CantidadYMontoSchema, rejectedThisMonth: CantidadYMontoSchema, pending: CantidadYMontoSchema }),
   }),
-  payments: ConfiguracionDePagosSchema,
+  /** Cómo cobra el ambiente; `null`: los pagos no están disponibles (producción sin credenciales, o una cuenta sin confirmar). */
+  payments: ConfiguracionDePagosSchema.nullable(),
 });
 export type ResumenComercialResponse = z.infer<typeof ResumenComercialResponseSchema>;
 
@@ -240,6 +249,8 @@ export const ConsultarSuscripcionesRequestSchema = z.strictObject({
   text: z.string().trim().max(100).optional(),
   /** Solo las de estos profesionales (la matriz de «Cuentas y permisos» pide las de su página). */
   professionalIds: z.array(IdOpaco.max(64)).max(50).optional(),
+  /** Solo las que hay que revisar (SUS-D22). */
+  toReview: z.boolean().optional(),
   cursor: z.string().max(500).optional(),
   limit: z.number().int().min(1).max(50).optional(),
 });
@@ -247,9 +258,18 @@ export type ConsultarSuscripcionesRequest = z.infer<typeof ConsultarSuscripcione
 
 const ProfesionalDeLaSuscripcionSchema = z.strictObject({ professionalId: IdOpaco, displayName: z.string(), email: z.string().nullable() });
 
+/**
+ * La suscripción como la ve Administración: sin el enlace de pago (`paymentUrl` siempre `null`: en el simulado, el enlace es
+ * la autorización del pago) y con lo que hay que revisar (SUS-D22).
+ */
 export const SuscripcionAdministrativaSchema = SuscripcionSchema.extend({
   professional: ProfesionalDeLaSuscripcionSchema,
   lastPayment: CobroDeSuscripcionSchema.nullable(),
+  /**
+   * SUS-D22: el proveedor la informó activa o pausada (`since`) aunque en BE ya estaba dada de baja; BE le volvió a pedir la
+   * baja y, si la confirmó, cuándo (`cancellationConfirmedAt`). `null`: nada que revisar.
+   */
+  providerMismatch: z.strictObject({ since: Instante, cancellationConfirmedAt: Instante.nullable() }).nullable(),
 });
 export type SuscripcionAdministrativa = z.infer<typeof SuscripcionAdministrativaSchema>;
 export const ListaAdministrativaDeSuscripcionesResponseSchema = z.strictObject({
@@ -280,6 +300,10 @@ export const DetalleDeSuscripcionResponseSchema = z.strictObject({
     events: z.array(EventoDelProveedorSchema),
     /** Las personas activas que acompaña hoy el profesional, frente a las contratadas. */
     activePeople: z.number().int().nonnegative(),
+    /**
+     * El id en el proveedor. En el simulado va abreviado («sim…c90»): ese id es la autorización de su página de pago, y
+     * Administración no aprueba pagos ajenos. Lo mismo con el recurso de cada notificación del simulado.
+     */
     providerReference: z.string(),
   }),
 });

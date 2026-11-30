@@ -5390,7 +5390,7 @@ model TarifaDeSuscripcion {
 /// DL-206 — la suscripción de un profesional: qué áreas, cuántas personas (de a bloques) y cada cuánto, con la cotización
 /// que se hizo con su versión de la tarifa (fija: SUS-D04) y su par en el proveedor. A lo sumo una vigente (PENDIENTE,
 /// ACTIVA o PAUSADA) por profesional (índice parcial). Cambia de estado solo por la lista blanca (trigger); lo que la
-/// identifica y lo cotizado no cambian. Ni DELETE ni TRUNCATE.
+/// identifica y lo cotizado no cambian; de una terminada, solo lo que el proveedor sigue diciendo. Ni DELETE ni TRUNCATE.
 model SuscripcionProfesional {
   id                      String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   profesionalId           String                     @map("profesional_id") @db.Uuid
@@ -5422,6 +5422,12 @@ model SuscripcionProfesional {
   motivoDeCancelacion     String?                    @map("motivo_de_cancelacion")
   /// Cuándo BE leyó por última vez el estado en el proveedor.
   momentoDeSincronizacion DateTime?                  @map("momento_de_sincronizacion") @db.Timestamptz(3)
+  /// SUS-D21: hasta cuándo cubre el último cobro aprobado (su fecha más los meses del período). Una baja no lo corta.
+  pagadaHasta             DateTime?                  @map("pagada_hasta") @db.Timestamptz(3)
+  /// SUS-D22: cuándo el proveedor la informó activa o pausada aunque en BE ya había terminado (Administración la revisa).
+  activaEnElProveedorDesde DateTime?                 @map("activa_en_el_proveedor_desde") @db.Timestamptz(3)
+  /// SUS-D22: cuándo el proveedor confirmó la baja que BE le volvió a pedir.
+  bajaConfirmadaEnElProveedor DateTime?              @map("baja_confirmada_en_el_proveedor") @db.Timestamptz(3)
   procedencia             Json
   momentoDeRegistro       DateTime                   @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
   momentoDeActualizacion  DateTime                   @default(now()) @map("momento_de_actualizacion") @db.Timestamptz(3)
@@ -5492,7 +5498,8 @@ model NotificacionDePagos {
 model SuscripcionSimulada {
   /// Como un `preapproval_id`: aleatorio, de 128 bits.
   id                     String    @id
-  referencia             String
+  /// El id de la suscripción en BE (external_reference): una por suscripción, como la clave de idempotencia del alta.
+  referencia             String    @unique
   motivo                 String
   monto                  Int
   mesesPorCobro          Int       @map("meses_por_cobro")

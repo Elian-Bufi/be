@@ -1,8 +1,8 @@
 /**
- * DL-206 · WP-SUSCRIPCIONES §7: TEST-SUS-001 a 014, el dominio de las suscripciones sin red ni base: la tarifa de la
+ * DL-206 · WP-SUSCRIPCIONES §7: TEST-SUS-001 a 017, el dominio de las suscripciones sin red ni base: la tarifa de la
  * semilla, la cotización (por persona, por área y por mes, de a bloques; el pack, el prepago y su regla), el plan gratuito,
- * la máquina de estados, cómo se lee lo que informa Mercado Pago, el resumen comercial, el mes civil, los textos y los
- * contratos.
+ * la máquina de estados, cómo se lee lo que informa Mercado Pago, el resumen comercial, el mes civil, los textos, los
+ * contratos, los descuentos de la tarifa (B4), lo pagado después de una baja (SUS-D21) y Antropometría sin promesas.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,14 +18,17 @@ import {
   estadoDeCobroDelProveedor,
   estadoDeSuscripcionDelProveedor,
   estaEnElPlanGratuito,
+  ETIQUETA_DEL_AREA_EN_LA_SUSCRIPCION,
   mesCivil,
   mismaTarifa,
   montoMensualizado,
+  pagadaHastaDe,
   personasPorEncima,
   personasQueAlcanzan,
   pesos,
   problemasDeLaTarifa,
   resumenComercial,
+  sumarMeses,
   TARIFA_DE_LA_SEMILLA as T,
   transicionDeSuscripcionPermitida,
   type Tarifa,
@@ -155,8 +158,11 @@ test('TEST-SUS-009 · el resumen comercial: activas por plan, el prepago mensual
       { ...base, estado: 'ACTIVE', areas: ['ANTROPOMETRIA', 'NUTRICION', 'ENTRENAMIENTO'], personas: 10, periodicidad: 'QUARTERLY', montoPorPeriodo: 240_000, activadaEn: new Date('2026-11-30T23:00:00Z') },
       { ...base, estado: 'PAUSED', areas: ['NUTRICION'], personas: 10, periodicidad: 'MONTHLY', montoPorPeriodo: 40_000, activadaEn: new Date('2026-09-01T12:00:00Z') },
       { ...base, estado: 'PENDING', areas: ['NUTRICION'], personas: 10, periodicidad: 'MONTHLY', montoPorPeriodo: 40_000, activadaEn: null },
-      { estado: 'CANCELLED', areas: ['NUTRICION'], personas: 10, periodicidad: 'MONTHLY', montoPorPeriodo: 40_000, activadaEn: new Date('2026-11-02T12:00:00Z'), canceladaEn: new Date('2026-11-20T12:00:00Z') },
+      // Una baja del mes que estuvo activa (y que Mercado Pago informó activa después: SUS-D22).
+      { estado: 'CANCELLED', areas: ['NUTRICION'], personas: 10, periodicidad: 'MONTHLY', montoPorPeriodo: 40_000, activadaEn: new Date('2026-11-02T12:00:00Z'), canceladaEn: new Date('2026-11-20T12:00:00Z'), paraRevisar: true },
       { estado: 'CANCELLED', areas: ['NUTRICION'], personas: 10, periodicidad: 'MONTHLY', montoPorPeriodo: 40_000, activadaEn: null, canceladaEn: new Date('2026-10-20T12:00:00Z') },
+      // B3: una pendiente descartada en el mes no es una baja.
+      { estado: 'CANCELLED', areas: ['NUTRICION'], personas: 10, periodicidad: 'MONTHLY', montoPorPeriodo: 40_000, activadaEn: null, canceladaEn: new Date('2026-11-21T12:00:00Z') },
     ],
     [
       { estado: 'APPROVED', monto: 40_000, fecha: new Date('2026-11-10T12:00:00Z') },
@@ -166,7 +172,7 @@ test('TEST-SUS-009 · el resumen comercial: activas por plan, el prepago mensual
     ],
     mes,
   );
-  assert.deepEqual(r.totales, { activas: 3, pausadas: 1, pendientes: 1, ingresoMensualRecurrente: 40_000 + 80_000 + 80_000, altasDelMes: 3, bajasDelMes: 1 });
+  assert.deepEqual(r.totales, { activas: 3, pausadas: 1, pendientes: 1, ingresoMensualRecurrente: 40_000 + 80_000 + 80_000, altasDelMes: 3, bajasDelMes: 1, paraRevisar: 1 });
   assert.deepEqual(r.personas, { contratadas: 40, porArea: { NUTRICION: 10, ENTRENAMIENTO: 40, ANTROPOMETRIA: 10 } });
   assert.deepEqual(
     r.activasPorPlan.map((p) => [p.areas.join('+'), p.esPack, p.periodicidad, p.cantidad, p.personas, p.mensualizado]),
@@ -228,6 +234,42 @@ test('TEST-SUS-013 · la tarifa que fija Administración: pesos enteros con tope
   assert.equal(FijarTarifaRequestSchema.safeParse(pedido).success, true);
   assert.equal(FijarTarifaRequestSchema.safeParse({ ...pedido, blockSize: 0 }).success, false);
   assert.equal(FijarTarifaRequestSchema.safeParse({ ...pedido, extra: 1 }).success, false);
+});
+
+test('TEST-SUS-015 · B4: el pack y el prepago son descuentos; ninguno pasa del mensual de su área', () => {
+  const caro = { ...T, precios: { ...T.precios, ENTRENAMIENTO: { mensual: 4_000, pack: 4_100, prepago: 4_000 }, ANTROPOMETRIA: { mensual: 3_000, pack: 3_000, prepago: 3_500 } } };
+  assert.deepEqual(problemasDeLaTarifa(caro), [
+    { codigo: 'PACK_ABOVE_MONTHLY', campo: 'ENTRENAMIENTO.pack' },
+    { codigo: 'PREPAID_ABOVE_MONTHLY', campo: 'ANTROPOMETRIA.prepago' },
+  ]);
+  // Iguales al mensual, sí (la semilla tiene el pack de Antropometría igual al mensual).
+  assert.deepEqual(problemasDeLaTarifa(T), []);
+});
+
+test('TEST-SUS-016 · SUS-D21: una baja no corta lo pagado; hasta esa fecha el profesional no está en el plan gratuito', () => {
+  const ahora = new Date('2026-12-15T12:00:00Z');
+  // Un prepago de 12 meses cobrado el 30/11 cubre hasta el 30/11 del año que viene; uno mensual del 31/1, hasta el 28/2.
+  assert.equal(pagadaHastaDe(new Date('2026-11-30T12:00:00Z'), 12).toISOString(), '2027-11-30T12:00:00.000Z');
+  assert.equal(pagadaHastaDe(new Date('2027-01-31T12:00:00Z'), 1).toISOString(), '2027-02-28T12:00:00.000Z');
+  assert.equal(sumarMeses(new Date('2026-11-30T12:00:00Z'), 3).toISOString(), '2027-02-28T12:00:00.000Z');
+  assert.equal(estaEnElPlanGratuito('CANCELLED', new Date('2027-11-30T12:00:00Z'), ahora), false, 'pagada por delante');
+  assert.equal(estaEnElPlanGratuito('CANCELLED', new Date('2026-12-01T12:00:00Z'), ahora), true, 'lo pagado ya pasó');
+  assert.equal(estaEnElPlanGratuito(null, null, ahora), true);
+});
+
+test('TEST-SUS-017 · Antropometría se nombra sola: ningún texto promete la bioimpedancia, que todavía no existe', () => {
+  assert.equal(ETIQUETA_DEL_AREA_EN_LA_SUSCRIPCION.ANTROPOMETRIA, 'Antropometría');
+  const todos: string[] = [];
+  const juntar = (v: unknown) => {
+    if (typeof v === 'string') todos.push(v);
+    else if (typeof v === 'function') todos.push(String((v as (...a: unknown[]) => unknown)(3, 1_000)));
+    else if (v && typeof v === 'object') Object.values(v).forEach(juntar);
+  };
+  juntar([COPY_SUSCRIPCIONES, COPY_COMERCIAL_EN_ADMINISTRACION, ETIQUETA_DEL_AREA_EN_LA_SUSCRIPCION]);
+  assert.deepEqual(todos.filter((t) => /bioimpedancia/i.test(t)), []);
+  // «¿…?» con su signo de apertura (B5).
+  assert.equal(COPY_SUSCRIPCIONES.confirmarDescarte, '¿Descartar este pago?');
+  assert.ok(!/no se cobró nada/.test(COPY_SUSCRIPCIONES.bajaSinRespuesta));
 });
 
 test('TEST-SUS-014 · los contratos: el monto no lo manda el cliente; la notificación acepta campos de más', () => {

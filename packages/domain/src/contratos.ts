@@ -271,15 +271,24 @@ export const CodigoDeError = {
    */
   TOO_MANY_SETS: 'TOO_MANY_SETS',
   // SUS (familia propia de BE; WP-SUSCRIPCIONES, DL-206).
-  /** API-SUS-03: el profesional ya tiene una suscripción activa o pausada; para cambiar de plan, primero la da de baja. */
+  /**
+   * API-SUS-03: el profesional ya tiene una suscripción activa o pausada; para cambiar de plan, primero la da de baja. API-SUS-03
+   * y 05: la pendiente que se quería reemplazar o descartar ya se pagó en el proveedor (BE lo consultó antes).
+   */
   SUBSCRIPTION_ALREADY_ACTIVE: 'SUBSCRIPTION_ALREADY_ACTIVE',
   /**
-   * Los pagos no están disponibles en este ambiente: en producción sin las credenciales de Mercado Pago, o la notificación
-   * sin su secreto (API-SUS-06). El pago simulado (API-SUS-07 y 08) tampoco existe con credenciales ni en producción: 404.
+   * Los pagos no están disponibles en este ambiente: en producción sin las credenciales de Mercado Pago, fuera de producción
+   * con una cuenta de Mercado Pago que no se confirmó como de prueba (SUS-D23), o la notificación sin su secreto
+   * (API-SUS-06). El pago simulado (API-SUS-07 y 08) solo existe con el proveedor simulado: si no, 404.
    */
   PAYMENTS_NOT_AVAILABLE: 'PAYMENTS_NOT_AVAILABLE',
   /** API-SUS-06: la firma `x-signature` falta o no coincide. No se guarda ni se procesa nada. */
   PAYMENT_NOTIFICATION_INVALID: 'PAYMENT_NOTIFICATION_INVALID',
+  /**
+   * Mercado Pago respondió que no al pedido (un 4xx: el Access Token no vale, el comprador no es aceptado): no es una caída,
+   * es la configuración. En una baja, BE consultó el estado antes de responder: la suscripción sigue como estaba.
+   */
+  PAYMENT_PROVIDER_REJECTED: 'PAYMENT_PROVIDER_REJECTED',
 } as const;
 export type CodigoDeError = (typeof CodigoDeError)[keyof typeof CodigoDeError];
 

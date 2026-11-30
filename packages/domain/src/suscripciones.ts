@@ -47,7 +47,7 @@ export interface Tarifa {
 }
 
 /**
- * La tarifa de la semilla (Dirección, 2026-11-30): Antropometría incluye la bioimpedancia. Es la única definición: la
+ * La tarifa de la semilla (Dirección, 2026-11-30). Es la única definición: la
  * migración `20261130120000_suscripciones` siembra exactamente esto y la prueba de integración lo compara.
  */
 export const TARIFA_DE_LA_SEMILLA: Tarifa = {
@@ -76,13 +76,17 @@ export const ETIQUETA_DE_LA_REGLA: Readonly<Record<ReglaDePackYPrepago, string>>
   STACK: 'El pack y el prepago se suman: al prepago se le resta el descuento del pack',
 };
 
-/** Las áreas que se contratan, en el orden del catálogo. Antropometría incluye la bioimpedancia. */
+/** Las áreas que se contratan, en el orden del catálogo. */
 export const AREAS_DE_SUSCRIPCION: readonly Alcance[] = ALCANCES;
 
+/**
+ * Cada área, con su nombre de siempre. Antropometría va sola: la importación de la bioimpedancia todavía no existe y la
+ * pantalla no la promete (Dirección la pidió como un trabajo aparte).
+ */
 export const ETIQUETA_DEL_AREA_EN_LA_SUSCRIPCION: Readonly<Record<Alcance, string>> = {
   NUTRICION: ETIQUETA_DE_ALCANCE.NUTRICION,
   ENTRENAMIENTO: ETIQUETA_DE_ALCANCE.ENTRENAMIENTO,
-  ANTROPOMETRIA: `${ETIQUETA_DE_ALCANCE.ANTROPOMETRIA} (incluye bioimpedancia)`,
+  ANTROPOMETRIA: ETIQUETA_DE_ALCANCE.ANTROPOMETRIA,
 };
 
 // ─── La periodicidad ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -217,6 +221,12 @@ export function problemasDeLaTarifa(t: Tarifa): readonly { readonly codigo: stri
       if (fuera(t.precios[area][modalidad], L.precioMinimo, L.precioMaximo)) problemas.push({ codigo: 'PRICE_OUT_OF_RANGE', campo: `${area}.${modalidad}` });
     }
   }
+  // El pack y el prepago son descuentos: en cada área, ninguno pasa del mensual (la base lo exige igual).
+  for (const area of ALCANCES) {
+    const p = t.precios[area];
+    if (p.pack > p.mensual) problemas.push({ codigo: 'PACK_ABOVE_MONTHLY', campo: `${area}.pack` });
+    if (p.prepago > p.mensual) problemas.push({ codigo: 'PREPAID_ABOVE_MONTHLY', campo: `${area}.prepago` });
+  }
   if (fuera(t.tamanoDelBloque, L.bloqueMinimo, L.bloqueMaximo)) problemas.push({ codigo: 'BLOCK_SIZE_OUT_OF_RANGE', campo: 'blockSize' });
   if (fuera(t.topeGratuito, L.gratuitoMinimo, L.gratuitoMaximo)) problemas.push({ codigo: 'FREE_TIER_OUT_OF_RANGE', campo: 'freeTierLimit' });
   return problemas;
@@ -263,8 +273,33 @@ export function transicionDeSuscripcionPermitida(de: EstadoDeSuscripcion, a: Est
 
 export const esVigente = (estado: EstadoDeSuscripcion): boolean => ESTADOS_VIGENTES_DE_SUSCRIPCION.includes(estado);
 
-/** SUS-D13: el plan gratuito es de quien no tiene una suscripción activa ni pausada (una pendiente todavía no se pagó). */
-export const estaEnElPlanGratuito = (estadoDeLaVigente: EstadoDeSuscripcion | null): boolean => estadoDeLaVigente !== 'ACTIVE' && estadoDeLaVigente !== 'PAUSED';
+/**
+ * SUS-D13: el plan gratuito es de quien no tiene una suscripción activa ni pausada (una pendiente todavía no se pagó).
+ * SUS-D21: tampoco mientras dure lo que ya pagó una suscripción dada de baja (`pagadaHasta`, todavía por delante).
+ */
+export function estaEnElPlanGratuito(estadoDeLaVigente: EstadoDeSuscripcion | null, pagadaHasta: Date | null = null, ahora: Date = new Date()): boolean {
+  if (estadoDeLaVigente === 'ACTIVE' || estadoDeLaVigente === 'PAUSED') return false;
+  return !(pagadaHasta !== null && pagadaHasta > ahora);
+}
+
+/** El mismo día, tantos meses después (el 31 que no existe, el último del mes), en UTC. */
+export function sumarMeses(fecha: Date, meses: number): Date {
+  const d = new Date(fecha.getTime());
+  const dia = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + meses);
+  const ultimo = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(dia, ultimo));
+  return d;
+}
+
+/**
+ * SUS-D21: hasta cuándo cubre un cobro aprobado: su fecha más los meses de su período. Una baja no corta lo pagado: la
+ * suscripción no se renueva, y la pantalla y Comercial dicen hasta cuándo quedó paga.
+ */
+export function pagadaHastaDe(fechaDelCobro: Date, mesesPorCobro: number): Date {
+  return sumarMeses(fechaDelCobro, Math.max(1, mesesPorCobro));
+}
 
 /**
  * El estado de un `preapproval` de Mercado Pago, en el de BE. La documentación nombra `pending`, `authorized`, `paused` y
@@ -330,6 +365,8 @@ export interface SuscripcionParaElResumen {
   readonly montoPorPeriodo: number;
   readonly activadaEn: Date | null;
   readonly canceladaEn: Date | null;
+  /** SUS-D22: el proveedor la informó activa o pausada después de la baja; Administración la revisa. */
+  readonly paraRevisar?: boolean;
 }
 
 export interface CobroParaElResumen {
@@ -356,7 +393,10 @@ export interface ResumenComercial {
     /** El ingreso mensual recurrente: lo que cobran por mes las activas, con el prepago mensualizado, redondeado al peso. */
     readonly ingresoMensualRecurrente: number;
     readonly altasDelMes: number;
+    /** Las bajas de las que llegaron a estar activas: descartar o reemplazar una pendiente no es una baja. */
     readonly bajasDelMes: number;
+    /** SUS-D22: las que el proveedor informó activas o pausadas después de la baja. */
+    readonly paraRevisar: number;
   };
   /** Las personas contratadas en las activas, en total y por área (una suscripción de pack suma en las tres). */
   readonly personas: { readonly contratadas: number; readonly porArea: Readonly<Record<Alcance, number>> };
@@ -378,7 +418,8 @@ const ordenDelPlan = (areas: readonly Alcance[], periodicidad: Periodicidad): nu
 
 /**
  * El resumen comercial (SUS-D11), puro: las activas por plan, el ingreso mensual recurrente (solo las activas: una pausada
- * no cobra), las personas contratadas, las altas (activadas en el mes) y las bajas (canceladas en el mes), y los cobros. Sin
+ * no cobra), las personas contratadas, las altas (activadas en el mes), las bajas (canceladas en el mes, de las que llegaron
+ * a estar activas), las que hay que revisar (SUS-D22) y los cobros. Sin
  * datos de salud: ni una persona, ni un registro. El plan gratuito lo cuenta la API (son profesionales sin suscripción).
  */
 export function resumenComercial(suscripciones: readonly SuscripcionParaElResumen[], cobros: readonly CobroParaElResumen[], mes: { readonly desde: Date; readonly hasta: Date }): ResumenComercial {
@@ -412,7 +453,8 @@ export function resumenComercial(suscripciones: readonly SuscripcionParaElResume
       pendientes: suscripciones.filter((s) => s.estado === 'PENDING').length,
       ingresoMensualRecurrente: Math.round(ingreso),
       altasDelMes: suscripciones.filter((s) => enElMes(s.activadaEn, mes)).length,
-      bajasDelMes: suscripciones.filter((s) => s.estado === 'CANCELLED' && enElMes(s.canceladaEn, mes)).length,
+      bajasDelMes: suscripciones.filter((s) => s.estado === 'CANCELLED' && s.activadaEn !== null && enElMes(s.canceladaEn, mes)).length,
+      paraRevisar: suscripciones.filter((s) => s.paraRevisar === true).length,
     },
     personas: { contratadas, porArea },
     cobros: {

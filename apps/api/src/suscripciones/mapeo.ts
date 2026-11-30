@@ -135,9 +135,18 @@ export function suscripcionApi(s: SuscripcionProfesional, tarifa: TarifaDeSuscri
     nextChargeAt: s.estado === 'ACTIVA' ? (s.proximoCobro?.toISOString() ?? null) : null,
     cancelledAt: s.momentoDeCancelacion?.toISOString() ?? null,
     cancelledBy: s.canceladaPor ? QUIEN_EN_LA_API[s.canceladaPor] : null,
+    paidUntil: s.pagadaHasta?.toISOString() ?? null,
     syncedAt: s.momentoDeSincronizacion?.toISOString() ?? null,
     version: s.version,
   };
+}
+
+/**
+ * B1 · la referencia en el proveedor, como la ve Administración: la de Mercado Pago, entera; la del simulado, abreviada
+ * («sim…c90»), porque ese id es la autorización de su página de pago y Administración no aprueba pagos ajenos.
+ */
+export function referenciaParaAdministracion(proveedor: ProveedorDePagos, id: string): string {
+  return proveedor === 'SIMULADO' && id.length > 8 ? `${id.slice(0, 3)}…${id.slice(-4)}` : id;
 }
 
 export function cobroApi(c: FilaDeCobro): CobroDeSuscripcion {

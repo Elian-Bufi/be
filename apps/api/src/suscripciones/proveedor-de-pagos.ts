@@ -30,13 +30,18 @@ export interface CobroEnElProveedor {
 }
 
 export interface PedidoDeSuscripcion {
-  /** El id de la suscripción en BE: va como `external_reference` y como clave de idempotencia. */
+  /** El id de la suscripción en BE: va como `external_reference`. */
   readonly referencia: string;
+  /**
+   * B2: el `X-Idempotency-Key` del alta, determinístico (UUID v5 del profesional, la Idempotency-Key del cliente y el
+   * pedido): reintentar la misma alta devuelve la misma suscripción del proveedor, no otra.
+   */
+  readonly claveDeIdempotencia: string;
   /** Lo que ve el comprador (`reason`). */
   readonly motivo: string;
   /** En pesos enteros. */
   readonly monto: number;
-  /** Cada cuántos meses se cobra (1 o 12). */
+  /** Cada cuántos meses se cobra (1, 3, 6 o 12). */
   readonly mesesPorCobro: number;
   /** `payer_email`: el comprador de prueba en modo prueba, o el correo del profesional. */
   readonly correoDelPagador: string | null;
@@ -63,5 +68,22 @@ export interface ProveedorDePagos {
 export class ProveedorDePagosNoDisponible extends Error {
   constructor(readonly motivo: string) {
     super(`proveedor de pagos no disponible: ${motivo}`);
+  }
+}
+
+/**
+ * B5 · el proveedor respondió que no (un 4xx que no es 404: el Access Token no vale, el comprador no es aceptado). No es una
+ * caída y reintentar no lo arregla: es la configuración. Como el anterior, el cuerpo del proveedor nunca sale.
+ */
+export class ProveedorDePagosRechazo extends Error {
+  constructor(
+    readonly operacion: string,
+    readonly status: number,
+  ) {
+    super(`el proveedor de pagos rechazó ${operacion}: status ${status}`);
+  }
+
+  get motivo(): string {
+    return `${this.operacion}: status ${this.status}`;
   }
 }

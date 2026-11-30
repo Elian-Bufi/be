@@ -25,12 +25,11 @@ import {
 } from '@be/domain';
 import { PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
-import { createServer, type IncomingMessage, type Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import request from 'supertest';
 import { encabezadoDeFirma } from '../../apps/api/src/suscripciones/firma';
 import { NotificacionesDePagosService } from '../../apps/api/src/suscripciones/notificaciones.service';
 import { adm, administradorListo } from './soporte-administracion';
+import { mercadoPagoFalso } from './soporte-mercado-pago';
 import { appDePrueba, claveDeIdempotencia, conSesion } from './soporte-api';
 import { prepararAsesorado, prepararProfesional } from './soporte-vinculo';
 
@@ -153,8 +152,11 @@ describe('DL-206 · las suscripciones', () => {
     expect(otraVez.version).toBe(baja.version);
     expect((await prisma.suscripcionSimulada.findFirstOrThrow({ where: { referencia: s.subscriptionId } })).estado).toBe('cancelled');
     await request(app.getHttpServer()).post(`/api/v1/payments/simulated/checkouts/${idDelPago(s.paymentUrl)}/decision`).send({ decision: 'APPROVE' }).expect(422);
-    // De vuelta en el plan gratuito; con un motivo de más, 400 (la baja no pide nada).
-    expect((await conSesion(app, pro.token).get('/api/v1/me/subscription').expect(200)).body.data.freeTier.current).toBe(true);
+    // SUS-D21: lo pagado (un trimestre) sigue hasta su fecha: todavía no está en el plan gratuito. Con un motivo de más, 400
+    // (la baja no pide nada).
+    const despues = (await conSesion(app, pro.token).get('/api/v1/me/subscription').expect(200)).body.data;
+    expect(despues.freeTier.current).toBe(false);
+    expect(new Date(despues.subscription.paidUntil).getTime()).toBeGreaterThan(Date.now() + 80 * 24 * 60 * 60 * 1000);
     await conSesion(app, pro.token).post('/api/v1/me/subscription/cancellation').send({ reason: 'x' }).expect(400);
   });
 
@@ -183,9 +185,15 @@ describe('DL-206 · las suscripciones', () => {
     const ruta = `/api/v1/payments/mercadopago/notifications?data.id=${preapproval}&type=subscription_preapproval`;
     const cuerpo = { id: `n-${randomUUID()}`, type: 'subscription_preapproval', action: 'updated', data: { id: preapproval }, live_mode: false };
     const antes = await prisma.notificacionDePagos.count();
+    // A1: los rechazos sin firma no escriben en la auditoría (de solo agregar): se cuentan.
+    const auditadasAntes = await prisma.registroDeAuditoria.count({ where: { operacion: 'API-SUS-06' } });
+    const contadosAntes = app.get(NotificacionesDePagosService).rechazosSinAutenticar();
     await request(servidor).post(ruta).send(cuerpo).expect(401);
     await request(servidor).post(ruta).set('x-request-id', 'r1').set('x-signature', encabezadoDeFirma({ dataId: preapproval, requestId: 'r1', ts: '1', secreto: 'otra-clave-sintetica-de-prueba' })).send(cuerpo).expect(401);
     expect(await prisma.notificacionDePagos.count()).toBe(antes);
+    expect(await prisma.registroDeAuditoria.count({ where: { operacion: 'API-SUS-06' } })).toBe(auditadasAntes);
+    const contados = app.get(NotificacionesDePagosService).rechazosSinAutenticar();
+    expect([contados.SIN_FIRMA - contadosAntes.SIN_FIRMA, contados.FIRMA_DISTINTA - contadosAntes.FIRMA_DISTINTA]).toEqual([1, 1]);
     const firmada = () => request(servidor).post(ruta).set('x-request-id', 'r2').set('x-signature', encabezadoDeFirma({ dataId: preapproval, requestId: 'r2', ts: '1704908010', secreto: SECRETO })).send(cuerpo);
     expect((await firmada().expect(200)).body.data.status).toBe('RECEIVED');
     expect((await firmada().expect(200)).body.data.status).toBe('DUPLICATE');
@@ -225,6 +233,9 @@ describe('DL-206 · las suscripciones', () => {
       expect(s).toMatchObject({ provider: 'MERCADO_PAGO', paymentUrl: expect.stringMatching(/^https:\/\/www\.mercadopago\.com\.ar\/subscriptions\/checkout\?preapproval_id=/) });
       const alta = falso.pedidos.find((p) => p.metodo === 'POST' && p.ruta === '/preapproval')!;
       expect(alta.autorizacion).toBe('Bearer TEST-token-sintetico-de-integracion-0000');
+      // B2: el X-Idempotency-Key es el id del alta, un UUID v5 que sale del profesional, su clave y el pedido.
+      expect(alta.claveDeIdempotencia).toBe(s.subscriptionId);
+      expect(s.subscriptionId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
       expect(alta.cuerpo).toMatchObject({ external_reference: s.subscriptionId, payer_email: 'comprador@example.invalid', status: 'pending', back_url: 'https://web.example.invalid/pro/subscription?volver=1' });
       expect(alta.cuerpo.auto_recurring).toEqual({ frequency: 6, frequency_type: 'months', transaction_amount: 10 * t.pricesPerPerson.ENTRENAMIENTO.prepaid * 6, currency_id: 'ARS' });
       const id = alta.creado as string;
@@ -289,6 +300,12 @@ describe('DL-206 · las suscripciones', () => {
     const pro = await prepararProfesional(app, etiqueta('adm-baja-pro'), ['NUTRICION']);
     const t = await tarifa(pro.token);
     const s = (await suscribirse(pro.token, { tariffVersionId: t.tariffVersionId, scopes: ['NUTRICION'], people: 10, period: 'MONTHLY' }).expect(201)).body.data;
+    // B1: Administración no recibe el enlace de pago ni el id del simulado entero (son la autorización de su página).
+    const enLaLista = (await adm(app, a.token).post('/admin/subscriptions/query').send({ professionalIds: [pro.id] }).expect(200)).body.data[0];
+    expect(enLaLista).toMatchObject({ state: 'PENDING', paymentUrl: null });
+    const visto = (await adm(app, a.token).get(`/admin/subscriptions/${s.subscriptionId}`).expect(200)).body.data;
+    expect(visto.providerReference).toMatch(/^sim…[0-9a-f]{4}$/);
+    expect(JSON.stringify(visto)).not.toContain(idDelPago(s.paymentUrl));
     const ruta = `/admin/subscriptions/${s.subscriptionId}/cancellation`;
     const sinFundamento = await adm(app, a.token).post(ruta).set('Idempotency-Key', claveDeIdempotencia()).send({ expectedVersion: 1, rationale: '  ' }).expect(422);
     expect(sinFundamento.body.error.code).toBe('RATIONALE_REQUIRED');
@@ -342,61 +359,3 @@ describe('DL-206 · las suscripciones', () => {
     ).rejects.toThrow(/no se repiten/);
   });
 });
-
-/** Un Mercado Pago falso local: responde `POST/GET/PUT /preapproval` y los cobros, con datos sintéticos. */
-async function mercadoPagoFalso() {
-  const pedidos: { metodo: string; ruta: string; autorizacion: string | undefined; cuerpo: Record<string, any>; creado?: string }[] = [];
-  const suscripciones = new Map<string, Record<string, unknown>>();
-  const cobros = new Map<string, Record<string, unknown>[]>();
-  let caido = false;
-  const leer = (req: IncomingMessage) => new Promise<string>((ok) => {
-    let t = '';
-    req.on('data', (c) => (t += c));
-    req.on('end', () => ok(t));
-  });
-  const servidor: Server = createServer(async (req, res) => {
-    const texto = await leer(req);
-    const cuerpo = texto ? JSON.parse(texto) : {};
-    const url = new URL(req.url ?? '/', 'http://x');
-    const registro = { metodo: req.method ?? '', ruta: url.pathname, autorizacion: req.headers.authorization, cuerpo } as (typeof pedidos)[number];
-    pedidos.push(registro);
-    const responder = (status: number, json: unknown) => {
-      res.statusCode = status;
-      res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify(json));
-    };
-    if (caido) return responder(500, { message: 'internal' });
-    if (req.method === 'POST' && url.pathname === '/preapproval') {
-      const id = randomUUID().replace(/-/g, '');
-      const s = { ...cuerpo, id, init_point: `https://www.mercadopago.com.ar/subscriptions/checkout?preapproval_id=${id}` };
-      suscripciones.set(id, s);
-      registro.creado = id;
-      return responder(201, s);
-    }
-    const m = /^\/preapproval\/([0-9a-f]+)$/.exec(url.pathname);
-    if (m) {
-      const s = suscripciones.get(m[1]!);
-      if (!s) return responder(404, { message: 'not found' });
-      if (req.method === 'PUT') Object.assign(s, cuerpo);
-      return responder(200, s);
-    }
-    if (url.pathname === '/authorized_payments/search') return responder(200, { paging: { total: 0 }, results: cobros.get(url.searchParams.get('preapproval_id') ?? '') ?? [] });
-    return responder(404, { message: 'not found' });
-  });
-  await new Promise<void>((ok) => servidor.listen(0, '127.0.0.1', ok));
-  const puerto = (servidor.address() as AddressInfo).port;
-  return {
-    url: `http://127.0.0.1:${puerto}`,
-    pedidos,
-    autorizar(id: string) {
-      const s = suscripciones.get(id)!;
-      s.status = 'authorized';
-      s.next_payment_date = new Date(Date.now() + 180 * 24 * 60 * 60 * 1000).toISOString();
-      cobros.set(id, [{ id: Number(String(Date.now()).slice(-10)), preapproval_id: id, transaction_amount: (s.auto_recurring as { transaction_amount: number }).transaction_amount, status: 'processed', payment: { status: 'approved' }, debit_date: new Date().toISOString() }]);
-    },
-    caer() {
-      caido = true;
-    },
-    cerrar: () => new Promise<void>((ok) => servidor.close(() => ok())),
-  };
-}

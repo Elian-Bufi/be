@@ -61,6 +61,13 @@ export interface Entorno {
      * pedidos con plazo legal y habilitaba rutas para armar archivos pesados sin límite.
      */
     readonly derechos: Limite;
+    /**
+     * DL-206 (revisión adversaria, A1): las notificaciones de Mercado Pago (API-SUS-06), 120 por minuto por red. Es una ruta
+     * pública: sin cupo, cualquiera la llamaba sin parar.
+     */
+    readonly notificacionesDePagos: Limite;
+    /** DL-206 (B7): suscribirse, sincronizar y dar de baja (API-SUS-03 a 05), 30 cada 15 minutos por identidad y operación. */
+    readonly suscripcion: Limite;
   };
   /** Saltos de proxy confiables para `req.ip` (Express `trust proxy`). Render: 1. */
   readonly saltosDeProxy: number;
@@ -141,9 +148,11 @@ export interface Entorno {
    *   un secreto. Sin él, fuera de producción, BE usa el proveedor simulado (SUS-D06); en producción, los pagos no están
    *   disponibles (503) y el resto de BE sigue igual.
    * - `MERCADOPAGO_WEBHOOK_SECRET`: la clave secreta de las notificaciones (Webhooks), con la que se verifica `x-signature`.
-   *   Es un secreto. Sin ella, la ruta de las notificaciones responde 503 y no guarda nada.
-   * - `MERCADOPAGO_EMAIL_DEL_COMPRADOR_DE_PRUEBA`: opcional, solo en prueba: el correo del comprador de prueba, que va como
-   *   `payer_email` (Mercado Pago pide que pague esa cuenta). Sin él, va el correo de la cuenta del profesional.
+   *   Es un secreto. Sin ella, la ruta de las notificaciones responde 503 y no guarda nada. Con el Access Token es
+   *   obligatoria (B9): sin ella Mercado Pago no podría avisar los pagos, y la API no arranca.
+   * - `MERCADOPAGO_EMAIL_DEL_COMPRADOR_DE_PRUEBA`: solo en prueba, y obligatoria en prueba con el Access Token: el correo
+   *   del comprador de prueba, que va como `payer_email`. Fuera de producción nunca va el correo real de un profesional
+   *   (SUS-D17): sin ella, la API no arranca.
    * - `MERCADOPAGO_API_URL`: opcional; el origen de la API (por defecto, https://api.mercadopago.com; https en producción).
    *   Configurable para que las pruebas usen un Mercado Pago falso local y la CI nunca dependa de un tercero (como WP-08 D-H).
    * - `BE_URL_DEL_WEBSITE`: opcional; el origen del website, para la `back_url` y el enlace del pago simulado. Por omisión,
@@ -286,6 +295,15 @@ export function leerEntorno(env: NodeJS.ProcessEnv = process.env): Entorno {
       errores,
     ),
     derechos: limite(env.RATE_LIMIT_DERECHOS_MAX, env.RATE_LIMIT_DERECHOS_WINDOW_MS, 10, 60 * 60 * 1000, 'RATE_LIMIT_DERECHOS', errores),
+    notificacionesDePagos: limite(
+      env.RATE_LIMIT_NOTIFICACIONES_DE_PAGOS_MAX,
+      env.RATE_LIMIT_NOTIFICACIONES_DE_PAGOS_WINDOW_MS,
+      120,
+      60 * 1000,
+      'RATE_LIMIT_NOTIFICACIONES_DE_PAGOS',
+      errores,
+    ),
+    suscripcion: limite(env.RATE_LIMIT_SUSCRIPCION_MAX, env.RATE_LIMIT_SUSCRIPCION_WINDOW_MS, 30, 15 * 60 * 1000, 'RATE_LIMIT_SUSCRIPCION', errores),
   };
 
   const saltosDeProxy = entero(env.TRUST_PROXY_HOPS, 1);
@@ -423,6 +441,10 @@ function leerPagos(env: NodeJS.ProcessEnv, appEnv: string | undefined, cors: rea
     else urlDelWebsite = crudo;
   } else urlDelWebsite = cors[0]?.replace(/\/+$/, '') ?? null;
   if (accessToken && !urlDelWebsite) errores.push('MERCADOPAGO_ACCESS_TOKEN necesita el origen del website (BE_URL_DEL_WEBSITE o CORS_ALLOWED_ORIGINS) para la back_url');
+  // B9: sin la clave de las notificaciones, Mercado Pago cobraría y BE no se enteraría.
+  if (accessToken && !secretoDeNotificaciones) errores.push('MERCADOPAGO_ACCESS_TOKEN necesita MERCADOPAGO_WEBHOOK_SECRET: sin ella, BE no puede verificar los avisos de los pagos');
+  // SUS-D17 (seguridad del dinero): en prueba paga el comprador de prueba; nunca se manda el correo real de un profesional.
+  if (accessToken && modo === 'TEST' && !comprador) errores.push('MERCADOPAGO_ACCESS_TOKEN en modo prueba necesita MERCADOPAGO_EMAIL_DEL_COMPRADOR_DE_PRUEBA: en prueba no se manda el correo real de nadie');
   const apiUrl = origen(env.MERCADOPAGO_API_URL, ORIGEN_DE_MERCADO_PAGO, 'MERCADOPAGO_API_URL');
   return {
     proveedor: accessToken ? 'MERCADO_PAGO' : enProduccion ? 'NO_DISPONIBLE' : 'SIMULADO',

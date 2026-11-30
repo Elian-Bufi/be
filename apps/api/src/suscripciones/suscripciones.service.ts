@@ -13,19 +13,20 @@ import {
   type TarifaVigenteResponse,
 } from '@be/domain';
 import type { Prisma, SuscripcionProfesional, TarifaDeSuscripcion } from '@prisma/client';
-import { randomUUID } from 'node:crypto';
 import { procedenciaDe, type ContextoDeSolicitud } from '../http/contexto';
 import { ErrorDeApi, errores } from '../http/errores';
 import { validarCuerpo } from '../http/validacion';
 import { AuditoriaService } from '../plataforma/auditoria.service';
 import { IdempotenciaService } from '../plataforma/idempotencia.service';
+import { LimitadorService } from '../plataforma/limitador.service';
 import { ProcesoService } from '../proceso/proceso.service';
 import { conReintento } from '../prisma/concurrencia';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorAutenticado } from '../sesion/sesion.guard';
-import { aplicarLoQueDiceElProveedor, bloquearSuscripcion } from './estado-del-proveedor';
+import { aplicarLoQueDiceElProveedor, bloquearSuscripcion, cancelarConfirmado, cancelarLaQueSigueAlla } from './estado-del-proveedor';
 import { cobroApi, desgloseDe, ESTADO_EN_LA_API, PERIODICIDAD_EN_LA_BASE, suscripcionApi, tarifaApi, tarifaDeLaFila } from './mapeo';
 import { erroresDePagos, ProveedoresDePagos } from './proveedores.service';
+import { uuidV5 } from './uuid-v5';
 
 type Tx = Prisma.TransactionClient;
 type Cliente = Tx | PrismaService;
@@ -34,6 +35,9 @@ type Cliente = Tx | PrismaService;
 const CASO_DE_USO = 'WP-SUSCRIPCIONES';
 const RECURSO = 'SuscripcionProfesional';
 const VIGENTES = ['PENDIENTE', 'ACTIVA', 'PAUSADA'] as const;
+const TERMINADAS = ['CANCELADA', 'VENCIDA'] as const;
+const terminada = (s: SuscripcionProfesional) => (TERMINADAS as readonly string[]).includes(s.estado);
+const conPlan = (s: SuscripcionProfesional) => s.estado === 'ACTIVA' || s.estado === 'PAUSADA';
 
 /** La tarifa vigente: la que no tiene sucesora. */
 export async function tarifaVigente(cliente: Cliente): Promise<TarifaDeSuscripcion> {
@@ -56,7 +60,9 @@ export async function suscripcionDelProfesional(cliente: Cliente, profesionalId:
  * - **El proveedor se consulta fuera de la transacción** (como WP-08): lo que dice se escribe después, con la suscripción
  *   bloqueada. Si no responde, 503 y no cambia nada en BE.
  * - **BE cotiza** con la tarifa que vio el profesional; nunca le cree un monto al cliente.
- * - Cada escritura queda auditada en su transacción.
+ * - **Antes de reemplazar o descartar una pendiente, le pregunta al proveedor** (M2): una pagada no se pierde.
+ * - **Una baja vale solo si el proveedor la confirma** (M4): si no, la suscripción sigue como estaba.
+ * - Alta, sincronización y baja tienen cupo por profesional (B7). Cada escritura queda auditada en su transacción.
  */
 @Injectable()
 export class SuscripcionesService {
@@ -66,23 +72,30 @@ export class SuscripcionesService {
     private readonly idempotencia: IdempotenciaService,
     private readonly auditoria: AuditoriaService,
     private readonly proceso: ProcesoService,
+    private readonly limitador: LimitadorService,
   ) {}
 
   // ─── API-SUS-01 ──────────────────────────────────────────────────────────────────────────────
   async tarifa(actor: ActorAutenticado): Promise<TarifaVigenteResponse> {
     await this.profesional(actor);
-    const payments = this.proveedores.config();
+    const payments = await this.proveedores.config();
     return { data: { tariff: tarifaApi(await tarifaVigente(this.prisma)), periods: PERIODICIDADES.map((period) => ({ period, months: MESES_DE_LA_PERIODICIDAD[period] })) }, payments };
   }
 
   // ─── API-SUS-02 ──────────────────────────────────────────────────────────────────────────────
   async mia(actor: ActorAutenticado): Promise<MiSuscripcionResponse> {
     await this.profesional(actor);
-    const payments = this.proveedores.config();
-    const [s, tarifa, activas] = await Promise.all([suscripcionDelProfesional(this.prisma, actor.identidadId), tarifaVigente(this.prisma), this.personasActivas(actor.identidadId)]);
+    const payments = await this.proveedores.config();
+    const [s, tarifa, activas, cubierta] = await Promise.all([
+      suscripcionDelProfesional(this.prisma, actor.identidadId),
+      tarifaVigente(this.prisma),
+      this.personasActivas(actor.identidadId),
+      // SUS-D21: lo ya pagado de cualquiera de sus suscripciones (una dada de baja sigue cubriendo hasta su fecha).
+      this.prisma.suscripcionProfesional.aggregate({ where: { profesionalId: actor.identidadId }, _max: { pagadaHasta: true } }),
+    ]);
     const cobros = s ? await this.prisma.cobroDeSuscripcion.findMany({ where: { suscripcionId: s.id }, orderBy: [{ momentoDeRegistro: 'desc' }, { id: 'desc' }], take: 24 }) : [];
-    const vigente = s && VIGENTES.includes(s.estado as (typeof VIGENTES)[number]) ? ESTADO_EN_LA_API[s.estado] : null;
-    const gratuito = estaEnElPlanGratuito(vigente);
+    const vigente = s && (VIGENTES as readonly string[]).includes(s.estado) ? ESTADO_EN_LA_API[s.estado] : null;
+    const gratuito = estaEnElPlanGratuito(vigente, cubierta._max.pagadaHasta ?? null);
     return {
       data: {
         subscription: s ? suscripcionApi(s) : null,
@@ -96,6 +109,7 @@ export class SuscripcionesService {
 
   // ─── API-SUS-03 ──────────────────────────────────────────────────────────────────────────────
   async suscribirse(actor: ActorAutenticado, cuerpo: unknown, clave: string | undefined, ctx: ContextoDeSolicitud): Promise<{ estadoHttp: number; cuerpo: Prisma.InputJsonValue }> {
+    this.limitador.consumir('suscripcion', null, 'API-SUS-03', actor.identidadId);
     const pedido = validarCuerpo(SuscribirseRequestSchema, cuerpo);
     if (!IdempotenciaService.claveValida(clave)) throw errores.solicitudInvalida([{ code: 'IDEMPOTENCY_KEY_REQUIRED', path: 'Idempotency-Key' }], { header: 'Idempotency-Key' });
     const perfil = await this.profesional(actor);
@@ -108,21 +122,30 @@ export class SuscripcionesService {
           throw errores.conflictoConcurrente();
         });
       }
-      const proveedor = this.proveedores.actual();
+      const proveedor = await this.proveedores.actual();
       // Lo que se puede saber antes de ir al proveedor: la tarifa y que no tenga una activa o pausada.
       const tarifa = await tarifaVigente(this.prisma);
       if (tarifa.id !== pedido.tariffVersionId) throw erroresDePagos.tarifaCambio();
       const cotizacion = cotizar(tarifaDeLaFila(tarifa), { areas: pedido.scopes, personas: pedido.people, periodicidad: pedido.period });
       if (!cotizacion.ok) throw errores.validacionFallida(cotizacion.problemas.map((p) => ({ code: p, path: p === 'PERSONAS_FUERA_DEL_BLOQUE' || p === 'DEMASIADAS_PERSONAS' ? 'people' : p === 'MONTO_DEMASIADO_ALTO' ? '(body)' : 'scopes' })));
-      const anterior = await this.prisma.suscripcionProfesional.findFirst({ where: { profesionalId: actor.identidadId, estado: { in: [...VIGENTES] } } });
-      if (anterior && anterior.estado !== 'PENDIENTE') throw erroresDePagos.yaActiva();
-      const correo = this.proveedores.compradorDePrueba ?? perfil.correo;
+      let anterior = await this.prisma.suscripcionProfesional.findFirst({ where: { profesionalId: actor.identidadId, estado: { in: [...VIGENTES] } } });
+      if (anterior && conPlan(anterior)) throw erroresDePagos.yaActiva();
+      // M2: una pendiente que se va a reemplazar puede estar pagada sin que BE se haya enterado: se le pregunta antes.
+      if (anterior) {
+        anterior = await this.verEnElProveedor(anterior, 'API-SUS-03', ctx);
+        if (conPlan(anterior)) throw erroresDePagos.yaPagada();
+      }
+      // SUS-D17: en prueba paga el comprador de prueba (la configuración lo exige); en real, la cuenta del profesional.
+      const correo = this.proveedores.modo === 'TEST' ? this.proveedores.compradorDePrueba : perfil.correo;
       if (proveedor.nombre === 'MERCADO_PAGO' && !correo) throw errores.validacionFallida([{ code: 'PAYER_EMAIL_REQUIRED', path: '(account)' }]);
       const c = cotizacion.cotizacion;
-      const id = randomUUID();
+      // B2: el id y el X-Idempotency-Key salen del profesional, de su Idempotency-Key y del pedido (UUID v5): reintentar la
+      // misma alta no crea otra en el proveedor; otro pedido con la misma clave no se confunde con este.
+      const id = uuidV5(`API-SUS-03|${actor.identidadId}|${clave}|${huella}`);
       const enElProveedor = await this.proveedores.llamar('API-SUS-03', ctx.requestId, () =>
         proveedor.crearSuscripcion({
           referencia: id,
+          claveDeIdempotencia: id,
           motivo: motivoDelCobro({ scopes: c.areas, people: c.personas, period: c.periodicidad }),
           monto: c.totalPorPeriodo,
           mesesPorCobro: c.meses,
@@ -130,7 +153,7 @@ export class SuscripcionesService {
           urlDeRetorno: this.proveedores.urlDelWebsite ? `${this.proveedores.urlDelWebsite}/pro/subscription?volver=1` : null,
         }),
       );
-      let reemplazada: { readonly proveedor: 'MERCADO_PAGO' | 'SIMULADO'; readonly idDelProveedor: string } | null = null;
+      let reemplazada: { readonly id: string; readonly proveedor: 'MERCADO_PAGO' | 'SIMULADO'; readonly idDelProveedor: string } | null = null;
       let resultado: { estadoHttp: number; cuerpo: Prisma.InputJsonValue };
       try {
         resultado = await this.idempotencia.ejecutar({ ...claveDeIdempotencia, huella }, async (tx) => {
@@ -141,7 +164,7 @@ export class SuscripcionesService {
           if ((await tarifaVigente(tx)).id !== tarifa.id) throw erroresDePagos.tarifaCambio();
           const momento = new Date();
           if (vigente) {
-            reemplazada = { proveedor: vigente.proveedor, idDelProveedor: vigente.idDelProveedor };
+            reemplazada = { id: vigente.id, proveedor: vigente.proveedor, idDelProveedor: vigente.idDelProveedor };
             await bloquearSuscripcion(tx, vigente.id);
             await tx.suscripcionProfesional.update({
               where: { id: vigente.id },
@@ -170,15 +193,16 @@ export class SuscripcionesService {
           return { estadoHttp: 201, cuerpo: { data: suscripcionApi(creada) } as unknown as Prisma.InputJsonValue };
         });
       } catch (e) {
-        // Lo creado en el proveedor no quedó en BE: se cancela allá, sin esperar a que responda bien.
-        await this.proveedores.llamar('API-SUS-03', ctx.requestId, () => proveedor.cancelarSuscripcion(enElProveedor.id)).catch(() => undefined);
+        // Un rechazo de BE (una activa, la tarifa que cambió): lo creado en el proveedor no va a quedar, se cancela allá.
+        // Otra falla (la base): queda pendiente allá, sin pagar; reintentar con la misma clave la vuelve a usar (B2).
+        if (e instanceof ErrorDeApi) await this.proveedores.llamar('API-SUS-03', ctx.requestId, () => proveedor.cancelarSuscripcion(enElProveedor.id)).catch(() => undefined);
         throw e;
       }
-      // La pendiente reemplazada (otro plan elegido antes de pagar) se cancela también en el proveedor, después de confirmar
-      // la nueva y sin esperar a que responda bien: una pendiente sin pagar no cobra nada, su enlace ya no está en pantalla y,
-      // si igual se pagara, la notificación no revive una cancelada (SUS-D08).
-      const vieja = reemplazada as { readonly proveedor: 'MERCADO_PAGO' | 'SIMULADO'; readonly idDelProveedor: string } | null;
-      if (vieja) await this.proveedores.llamar('API-SUS-03', ctx.requestId, () => this.proveedores.de(vieja.proveedor).cancelarSuscripcion(vieja.idDelProveedor)).catch(() => undefined);
+      // La pendiente reemplazada se cancela también en el proveedor, después de confirmar la nueva. Si allá ya se había
+      // pagado (entre la consulta y el reemplazo) o la baja no llega, la notificación lo marca para Administración y le
+      // vuelve a pedir la baja (SUS-D22).
+      const vieja = reemplazada as { readonly id: string; readonly proveedor: 'MERCADO_PAGO' | 'SIMULADO'; readonly idDelProveedor: string } | null;
+      if (vieja) await this.cancelarLaReemplazada(vieja, ctx);
       return resultado;
     } catch (e) {
       if (e instanceof ErrorDeApi) await this.auditar(this.prisma, 'API-SUS-03', 'RECHAZO', e.motivoDeAuditoria ?? e.code, actor.identidadId, null, ctx);
@@ -188,6 +212,7 @@ export class SuscripcionesService {
 
   // ─── API-SUS-04 ──────────────────────────────────────────────────────────────────────────────
   async sincronizar(actor: ActorAutenticado, cuerpo: unknown, ctx: ContextoDeSolicitud): Promise<SuscripcionResponse> {
+    this.limitador.consumir('suscripcion', null, 'API-SUS-04', actor.identidadId);
     validarCuerpo(SinCuerpoRequestSchema, cuerpo ?? {});
     await this.profesional(actor);
     try {
@@ -211,25 +236,34 @@ export class SuscripcionesService {
 
   // ─── API-SUS-05 ──────────────────────────────────────────────────────────────────────────────
   async darDeBaja(actor: ActorAutenticado, cuerpo: unknown, ctx: ContextoDeSolicitud): Promise<SuscripcionResponse> {
+    this.limitador.consumir('suscripcion', null, 'API-SUS-05', actor.identidadId);
     validarCuerpo(SinCuerpoRequestSchema, cuerpo ?? {});
     await this.profesional(actor);
     try {
-      const s = await suscripcionDelProfesional(this.prisma, actor.identidadId);
+      let s = await suscripcionDelProfesional(this.prisma, actor.identidadId);
       if (!s) throw new ErrorDeApi(404, 'RESOURCE_NOT_FOUND', 'Recurso no encontrado.', undefined, 'SIN_SUSCRIPCION');
       // Ya terminada: responde la misma, sin cambiar nada (repetir la baja no cambia más).
-      if (s.estado === 'CANCELADA' || s.estado === 'VENCIDA') return { data: suscripcionApi(s) };
-      const proveedor = this.proveedores.de(s.proveedor);
-      await this.proveedores.llamar('API-SUS-05', ctx.requestId, () => proveedor.cancelarSuscripcion(s.idDelProveedor));
+      if (terminada(s)) return { data: suscripcionApi(s) };
+      // M2: descartar una pendiente que ya se pagó la perdería: se le pregunta antes al proveedor.
+      if (s.estado === 'PENDIENTE') {
+        s = await this.verEnElProveedor(s, 'API-SUS-05', ctx);
+        if (conPlan(s)) throw erroresDePagos.yaPagada();
+        if (terminada(s)) return { data: suscripcionApi(s) };
+      }
+      const actualizada = s;
+      const proveedor = this.proveedores.de(actualizada.proveedor);
+      // M4: la baja vale solo si el proveedor la confirma; si no, 503 y BE no cambia nada (la suscripción sigue).
+      await this.proveedores.llamar('API-SUS-05', ctx.requestId, () => cancelarConfirmado(proveedor, actualizada.idDelProveedor));
       const cancelada = await conReintento(() =>
         this.prisma.$transaction(async (tx) => {
-          const actual = await bloquearSuscripcion(tx, s.id);
-          if (!actual || actual.estado === 'CANCELADA' || actual.estado === 'VENCIDA') return actual ?? s;
+          const actual = await bloquearSuscripcion(tx, actualizada.id);
+          if (!actual || terminada(actual)) return actual ?? actualizada;
           const momento = new Date();
           const fila = await tx.suscripcionProfesional.update({
-            where: { id: s.id },
+            where: { id: actualizada.id },
             data: { estado: 'CANCELADA', version: actual.version + 1, momentoDeCancelacion: momento, canceladaPor: 'PROFESIONAL', canceladaPorId: actor.identidadId, proximoCobro: null, momentoDeSincronizacion: momento, momentoDeActualizacion: momento },
           });
-          await this.auditar(tx, 'API-SUS-05', 'EXITO', `DESDE_${actual.estado}`, actor.identidadId, s.id, ctx);
+          await this.auditar(tx, 'API-SUS-05', 'EXITO', `DESDE_${actual.estado}`, actor.identidadId, actualizada.id, ctx);
           return fila;
         }),
       );
@@ -237,6 +271,36 @@ export class SuscripcionesService {
     } catch (e) {
       if (e instanceof ErrorDeApi) await this.auditar(this.prisma, 'API-SUS-05', 'RECHAZO', e.motivoDeAuditoria ?? e.code, actor.identidadId, null, ctx);
       throw e;
+    }
+  }
+
+  /**
+   * M2 · lo que dice el proveedor de una suscripción (y sus cobros), escrito con las reglas de siempre: una pendiente que se
+   * pagó queda activa. Si el proveedor no responde, 503: no se reemplaza ni se descarta a ciegas.
+   */
+  private async verEnElProveedor(s: SuscripcionProfesional, operacion: string, ctx: ContextoDeSolicitud): Promise<SuscripcionProfesional> {
+    const proveedor = this.proveedores.de(s.proveedor);
+    const [enElProveedor, cobros] = await this.proveedores.llamar(operacion, ctx.requestId, () => Promise.all([proveedor.consultarSuscripcion(s.idDelProveedor), proveedor.cobrosDeLaSuscripcion(s.idDelProveedor)]));
+    const r = await conReintento(() => this.prisma.$transaction((tx) => aplicarLoQueDiceElProveedor(tx, s.id, { suscripcion: enElProveedor, cobros, momento: new Date() })));
+    return r.suscripcion;
+  }
+
+  /**
+   * M3 · la pendiente reemplazada, cancelada también en el proveedor. Si no responde, queda así: una pendiente sin pagar no
+   * cobra, su enlace ya no está en pantalla y, si igual se pagara, la notificación la marca para Administración y le vuelve
+   * a pedir la baja (SUS-D22). Si allá ya figuraba activa (se pagó entre la consulta y el reemplazo), se marca ahora.
+   */
+  private async cancelarLaReemplazada(vieja: { readonly id: string; readonly proveedor: 'MERCADO_PAGO' | 'SIMULADO'; readonly idDelProveedor: string }, ctx: ContextoDeSolicitud): Promise<void> {
+    try {
+      const proveedor = this.proveedores.de(vieja.proveedor);
+      const enElProveedor = await this.proveedores.llamar('API-SUS-03', ctx.requestId, () => proveedor.consultarSuscripcion(vieja.idDelProveedor));
+      if (enElProveedor?.estado === 'ACTIVE' || enElProveedor?.estado === 'PAUSED') {
+        const cobros = await proveedor.cobrosDeLaSuscripcion(vieja.idDelProveedor);
+        await conReintento(() => this.prisma.$transaction((tx) => aplicarLoQueDiceElProveedor(tx, vieja.id, { suscripcion: enElProveedor, cobros, momento: new Date() })));
+      }
+      await cancelarLaQueSigueAlla(this.prisma, proveedor, vieja.id, vieja.idDelProveedor);
+    } catch {
+      // Sin respuesta: lo retoma la próxima notificación de esa suscripción.
     }
   }
 

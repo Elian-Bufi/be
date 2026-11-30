@@ -40,4 +40,10 @@ describe('La firma de Mercado Pago (API-SUS-06)', () => {
     expect(leerFirma('ts=,v1=')).toBeNull();
     expect(leerFirma('basura')).toBeNull();
   });
+
+  it('TEST-SUS-API-005 · B8: sin data.id la firma no vale, aunque esté bien calculada sobre el manifiesto sin el id', () => {
+    const encabezado = encabezadoDeFirma({ dataId: null, requestId: 'r', ts: '42', secreto: SECRETO });
+    expect(firmaValida({ encabezado, requestId: 'r', dataId: null, secreto: SECRETO })).toBe(false);
+    expect(firmaValida({ encabezado, requestId: 'r', dataId: '', secreto: SECRETO })).toBe(false);
+  });
 });

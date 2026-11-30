@@ -27,8 +27,22 @@ import { ProcesoService } from '../proceso/proceso.service';
 import { conReintento } from '../prisma/concurrencia';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorAdministrativo } from '../administracion/sesion-administrativa.guard';
-import { bloquearSuscripcion } from './estado-del-proveedor';
-import { cobroApi, COBRO_EN_LA_API, columnasDeLaTarifa, ESTADO_EN_LA_API, ESTADO_EN_LA_BASE, NOTIFICACION_EN_LA_API, PERIODICIDAD_EN_LA_API, QUIEN_EN_LA_API, suscripcionApi, tarifaApi, tarifaDelPedido, tarifaDeLaFila } from './mapeo';
+import { bloquearSuscripcion, cancelarConfirmado } from './estado-del-proveedor';
+import {
+  cobroApi,
+  COBRO_EN_LA_API,
+  columnasDeLaTarifa,
+  ESTADO_EN_LA_API,
+  ESTADO_EN_LA_BASE,
+  NOTIFICACION_EN_LA_API,
+  PERIODICIDAD_EN_LA_API,
+  QUIEN_EN_LA_API,
+  referenciaParaAdministracion,
+  suscripcionApi,
+  tarifaApi,
+  tarifaDelPedido,
+  tarifaDeLaFila,
+} from './mapeo';
 import { ProveedoresDePagos } from './proveedores.service';
 import { tarifaVigente } from './suscripciones.service';
 
@@ -46,16 +60,22 @@ const INCLUIR = {
   cobros: { orderBy: [{ momentoDeRegistro: 'desc' }, { id: 'desc' }], take: 1 },
 } satisfies Prisma.SuscripcionProfesionalInclude;
 
+/**
+ * La suscripción para Administración: sin el enlace de pago (B1: en el simulado es la autorización de su página) y con lo
+ * que hay que revisar (SUS-D22).
+ */
 function administrativa(s: ConProfesional): SuscripcionAdministrativa {
   const m = s.profesional.metodosDeAcceso;
   return {
     ...suscripcionApi(s),
+    paymentUrl: null,
     professional: {
       professionalId: s.profesionalId,
       displayName: s.profesional.perfilProfesional?.nombreVisible ?? 'Sin indicar',
       email: m.find((x) => x.tipo === 'LOCAL')?.referencia ?? m.find((x) => x.tipo === 'GOOGLE')?.correo ?? null,
     },
     lastPayment: s.cobros[0] ? cobroApi(s.cobros[0]) : null,
+    providerMismatch: s.activaEnElProveedorDesde ? { since: s.activaEnElProveedorDesde.toISOString(), cancellationConfirmedAt: s.bajaConfirmadaEnElProveedor?.toISOString() ?? null } : null,
   };
 }
 
@@ -81,18 +101,33 @@ export class ComercialService {
 
   // ─── API-SUS-09 ──────────────────────────────────────────────────────────────────────────────
   async resumen(actor: ActorAdministrativo, ctx: ContextoDeSolicitud): Promise<ResumenComercialResponse> {
-    const mes = mesCivil(new Date());
-    const [suscripciones, cobros, tarifa] = await Promise.all([
-      this.prisma.suscripcionProfesional.findMany({ select: { profesionalId: true, estado: true, areas: true, personas: true, periodicidad: true, montoPorPeriodo: true, momentoDeActivacion: true, momentoDeCancelacion: true } }),
+    const ahora = new Date();
+    const mes = mesCivil(ahora);
+    const [suscripciones, cobros, tarifa, payments] = await Promise.all([
+      this.prisma.suscripcionProfesional.findMany({
+        select: { profesionalId: true, estado: true, areas: true, personas: true, periodicidad: true, montoPorPeriodo: true, momentoDeActivacion: true, momentoDeCancelacion: true, pagadaHasta: true, activaEnElProveedorDesde: true },
+      }),
       this.prisma.cobroDeSuscripcion.findMany({ select: { estado: true, monto: true, momentoDelCobro: true, momentoDeRegistro: true } }),
       tarifaVigente(this.prisma),
+      this.proveedores.configParaComercial(),
     ]);
     const r = resumenComercial(
-      suscripciones.map((s) => ({ estado: ESTADO_EN_LA_API[s.estado], areas: s.areas, personas: s.personas, periodicidad: PERIODICIDAD_EN_LA_API[s.periodicidad], montoPorPeriodo: s.montoPorPeriodo, activadaEn: s.momentoDeActivacion, canceladaEn: s.momentoDeCancelacion })),
+      suscripciones.map((s) => ({
+        estado: ESTADO_EN_LA_API[s.estado],
+        areas: s.areas,
+        personas: s.personas,
+        periodicidad: PERIODICIDAD_EN_LA_API[s.periodicidad],
+        montoPorPeriodo: s.montoPorPeriodo,
+        activadaEn: s.momentoDeActivacion,
+        canceladaEn: s.momentoDeCancelacion,
+        paraRevisar: s.activaEnElProveedorDesde !== null,
+      })),
       cobros.map((c) => ({ estado: COBRO_EN_LA_API[c.estado], monto: c.monto, fecha: c.momentoDelCobro ?? c.momentoDeRegistro })),
       mes,
     );
-    const gratuito = await this.planGratuito(new Set(suscripciones.filter((s) => s.estado === 'ACTIVA' || s.estado === 'PAUSADA').map((s) => s.profesionalId)), tarifa.topeGratuito);
+    // SUS-D13 y SUS-D21: fuera del gratuito, quien tiene una activa o pausada, o lo pagado de una baja todavía por delante.
+    const cubiertos = suscripciones.filter((s) => s.estado === 'ACTIVA' || s.estado === 'PAUSADA' || (s.pagadaHasta !== null && s.pagadaHasta > ahora));
+    const gratuito = await this.planGratuito(new Set(cubiertos.map((s) => s.profesionalId)), tarifa.topeGratuito);
     await this.auditar(this.prisma, 'API-SUS-09', 'EXITO', null, actor, null, ctx);
     const cym = (x: { cantidad: number; monto: number }) => ({ count: x.cantidad, amount: x.monto });
     return {
@@ -106,12 +141,14 @@ export class ComercialService {
           monthlyRecurringRevenue: r.totales.ingresoMensualRecurrente,
           newThisMonth: r.totales.altasDelMes,
           cancelledThisMonth: r.totales.bajasDelMes,
+          toReview: r.totales.paraRevisar,
         },
         people: { contracted: r.personas.contratadas, byScope: { ...r.personas.porArea } },
         freeTier: { limit: tarifa.topeGratuito, professionals: gratuito.profesionales, exceeding: gratuito.exceden },
         payments: { approvedThisMonth: cym(r.cobros.aprobadosDelMes), rejectedThisMonth: cym(r.cobros.rechazadosDelMes), pending: cym(r.cobros.pendientes) },
       },
-      payments: this.proveedores.configuracion ?? { mode: 'TEST', provider: 'SIMULATED' },
+      // B6: sin pagos en el ambiente, `null` («Pagos no disponibles»), nunca «prueba» ni «simulado».
+      payments,
     };
   }
 
@@ -147,6 +184,7 @@ export class ComercialService {
       ...(pedido.state ? { estado: ESTADO_EN_LA_BASE[pedido.state] } : {}),
       ...(pedido.scope ? { areas: { has: pedido.scope } } : {}),
       ...(pedido.professionalIds ? { profesionalId: { in: pedido.professionalIds.filter(esUuid).map((x) => x.toLowerCase()) } } : {}),
+      ...(pedido.toReview ? { activaEnElProveedorDesde: { not: null } } : {}),
       ...(texto
         ? {
             profesional: {
@@ -197,9 +235,18 @@ export class ComercialService {
         subscription: administrativa(s as ConProfesional),
         cancellation: s.canceladaPor && s.momentoDeCancelacion ? { by: QUIEN_EN_LA_API[s.canceladaPor], at: s.momentoDeCancelacion.toISOString(), administratorName: nombre, rationale: s.motivoDeCancelacion } : null,
         payments: cobros.map(cobroApi),
-        events: eventos.map((e) => ({ eventId: e.id, topic: e.tema, action: e.accion, resourceId: e.idDelRecurso, state: NOTIFICACION_EN_LA_API[e.estado], receivedAt: e.momentoDeRecepcion.toISOString(), processedAt: e.momentoDeProceso?.toISOString() ?? null })),
+        events: eventos.map((e) => ({
+          eventId: e.id,
+          topic: e.tema,
+          action: e.accion,
+          resourceId: referenciaParaAdministracion(e.proveedor, e.idDelRecurso),
+          state: NOTIFICACION_EN_LA_API[e.estado],
+          receivedAt: e.momentoDeRecepcion.toISOString(),
+          processedAt: e.momentoDeProceso?.toISOString() ?? null,
+        })),
         activePeople: activas,
-        providerReference: s.idDelProveedor,
+        // B1: la del simulado, abreviada (es la autorización de su página de pago).
+        providerReference: referenciaParaAdministracion(s.proveedor, s.idDelProveedor),
       },
     };
   }
@@ -223,7 +270,8 @@ export class ComercialService {
       if (s.estado === 'CANCELADA' || s.estado === 'VENCIDA') throw new ErrorDeApi(422, CodigoDeError.INVALID_STATE_TRANSITION, 'La suscripción ya terminó.', undefined, `YA_${s.estado}`);
       // La versión que se vio, antes de ir al proveedor: después de cancelar allá, BE refleja lo que pasó.
       if (s.version !== pedido.expectedVersion) throw errores.conflictoDeVersion();
-      await this.proveedores.llamar('API-SUS-12', ctx.requestId, () => this.proveedores.de(s.proveedor).cancelarSuscripcion(s.idDelProveedor));
+      // M4: la baja vale solo si el proveedor la confirma; si no, 503 y BE no cambia nada.
+      await this.proveedores.llamar('API-SUS-12', ctx.requestId, () => cancelarConfirmado(this.proveedores.de(s.proveedor), s.idDelProveedor));
       return await this.idempotencia.ejecutar({ ...claveDeIdempotencia, huella }, async (tx) => {
         const actual = await bloquearSuscripcion(tx, s.id);
         if (actual && actual.estado !== 'CANCELADA' && actual.estado !== 'VENCIDA') {

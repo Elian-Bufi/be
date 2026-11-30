@@ -3338,7 +3338,14 @@ it('TEST-CT (WP-SUSCRIPCIONES, DL-206): SUS-01 a 15 — la suscripción del prof
   // SUS-06: la notificación, sin firma, con un cuerpo que no se lee y firmada.
   const ruta = `/api/v1/payments/mercadopago/notifications?data.id=${checkout}&type=subscription_preapproval`;
   await request(servidor).post(ruta).send({ type: 'subscription_preapproval' }).expect(401);
-  await request(servidor).post(ruta).send({ type: 123 }).expect(400);
+  // Sin data.id (B8): 400. Firmada pero con un cuerpo que no se lee: 400 (la firma se verifica antes que el cuerpo).
+  await request(servidor).post('/api/v1/payments/mercadopago/notifications?type=subscription_preapproval').send({}).expect(400);
+  await request(servidor)
+    .post(ruta)
+    .set('x-request-id', 'ct-0')
+    .set('x-signature', encabezadoDeFirma({ dataId: checkout, requestId: 'ct-0', ts: '1', secreto: 'secreto-sintetico-de-las-notificaciones' }))
+    .send({ type: 123 })
+    .expect(400);
   await request(servidor)
     .post(ruta)
     .set('x-request-id', 'ct-1')

@@ -74,6 +74,9 @@ CREATE TABLE "suscripcion_profesional" (
     "cancelada_por_id" UUID,
     "motivo_de_cancelacion" TEXT,
     "momento_de_sincronizacion" TIMESTAMPTZ(3),
+    "pagada_hasta" TIMESTAMPTZ(3),
+    "activa_en_el_proveedor_desde" TIMESTAMPTZ(3),
+    "baja_confirmada_en_el_proveedor" TIMESTAMPTZ(3),
     "procedencia" JSONB NOT NULL,
     "momento_de_registro" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "momento_de_actualizacion" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -173,6 +176,9 @@ CREATE INDEX "notificacion_de_pagos_estado_momento_de_recepcion_idx" ON "notific
 CREATE UNIQUE INDEX "notificacion_de_pagos_proveedor_clave_key" ON "notificacion_de_pagos"("proveedor", "clave");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "suscripcion_simulada_referencia_key" ON "suscripcion_simulada"("referencia");
+
+-- CreateIndex
 CREATE INDEX "cobro_simulado_suscripcion_id_idx" ON "cobro_simulado"("suscripcion_id");
 
 -- AddForeignKey
@@ -208,6 +214,12 @@ ALTER TABLE "tarifa_de_suscripcion" ADD CONSTRAINT "tarifa_de_suscripcion_precio
   "nutricion_mensual" BETWEEN 1 AND 1000000 AND "nutricion_pack" BETWEEN 1 AND 1000000 AND "nutricion_prepago" BETWEEN 1 AND 1000000
   AND "entrenamiento_mensual" BETWEEN 1 AND 1000000 AND "entrenamiento_pack" BETWEEN 1 AND 1000000 AND "entrenamiento_prepago" BETWEEN 1 AND 1000000
   AND "antropometria_mensual" BETWEEN 1 AND 1000000 AND "antropometria_pack" BETWEEN 1 AND 1000000 AND "antropometria_prepago" BETWEEN 1 AND 1000000
+);
+-- El pack y el prepago son descuentos: en cada área, ninguno pasa del precio mensual.
+ALTER TABLE "tarifa_de_suscripcion" ADD CONSTRAINT "tarifa_de_suscripcion_descuentos" CHECK (
+  "nutricion_pack" <= "nutricion_mensual" AND "nutricion_prepago" <= "nutricion_mensual"
+  AND "entrenamiento_pack" <= "entrenamiento_mensual" AND "entrenamiento_prepago" <= "entrenamiento_mensual"
+  AND "antropometria_pack" <= "antropometria_mensual" AND "antropometria_prepago" <= "antropometria_mensual"
 );
 ALTER TABLE "tarifa_de_suscripcion" ADD CONSTRAINT "tarifa_de_suscripcion_bloque_y_gratuito" CHECK ("tamano_del_bloque" BETWEEN 1 AND 100 AND "tope_gratuito" BETWEEN 0 AND 100);
 ALTER TABLE "tarifa_de_suscripcion" ADD CONSTRAINT "tarifa_de_suscripcion_moneda" CHECK ("moneda" = 'ARS');
@@ -245,7 +257,7 @@ CREATE TRIGGER "tarifa_de_suscripcion_sin_truncate" BEFORE TRUNCATE ON "tarifa_d
 -- La suscripción: a lo sumo una vigente por profesional; nace pendiente, de un profesional y con la tarifa vigente; de una
 -- a tres áreas sin repetir, las personas de a bloques de esa tarifa, los meses de su periodicidad y un monto positivo;
 -- cambia solo por la lista blanca de @be/domain (la versión avanza de a uno al cambiar el estado); lo que la identifica y
--- lo cotizado no cambian, y lo terminal tampoco. La baja dice quién y cuándo; la de Administración, además, su fundamento.
+-- lo cotizado no cambian, y de lo terminal solo lo que el proveedor sigue diciendo. La baja dice quién y cuándo; la de Administración, además, su fundamento.
 ALTER TABLE "suscripcion_profesional" ADD CONSTRAINT "suscripcion_profesional_areas" CHECK (
   "areas" IS NOT NULL AND cardinality("areas") BETWEEN 1 AND 3 AND array_position("areas", NULL) IS NULL
 );
@@ -263,6 +275,12 @@ ALTER TABLE "suscripcion_profesional" ADD CONSTRAINT "suscripcion_profesional_ba
   "cancelada_por" IS DISTINCT FROM 'ADMINISTRACION' OR ("cancelada_por_id" IS NOT NULL AND char_length(btrim("motivo_de_cancelacion")) BETWEEN 1 AND 500)
 );
 ALTER TABLE "suscripcion_profesional" ADD CONSTRAINT "suscripcion_profesional_motivo" CHECK ("motivo_de_cancelacion" IS NULL OR "cancelada_por" IS NOT NULL);
+-- Lo que el proveedor dijo después de la baja (Administración lo revisa): solo de una terminada, y la confirmación de la baja
+-- allá, solo después de eso.
+ALTER TABLE "suscripcion_profesional" ADD CONSTRAINT "suscripcion_profesional_activa_en_el_proveedor" CHECK (
+  ("activa_en_el_proveedor_desde" IS NULL OR "estado" IN ('CANCELADA', 'VENCIDA'))
+  AND ("baja_confirmada_en_el_proveedor" IS NULL OR "activa_en_el_proveedor_desde" IS NOT NULL)
+);
 CREATE UNIQUE INDEX "suscripcion_profesional_una_vigente" ON "suscripcion_profesional"("profesional_id") WHERE "estado" IN ('PENDIENTE', 'ACTIVA', 'PAUSADA');
 CREATE FUNCTION "be_suscripcion_profesional_guardar"() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
@@ -293,8 +311,17 @@ BEGIN
      OR NEW."meses_por_cobro" <> OLD."meses_por_cobro" OR NEW."monto_por_periodo" <> OLD."monto_por_periodo" OR NEW."desglose" <> OLD."desglose" THEN
     RAISE EXCEPTION 'BE: lo que identifica a una suscripción y lo cotizado no cambian (DL-206)' USING ERRCODE = 'check_violation';
   END IF;
+  -- Terminada, solo cambia lo que el proveedor sigue diciendo de ella: hasta cuándo quedó paga (SUS-D21, nunca hacia atrás),
+  -- que la informó activa o pausada y que confirmó la baja (una vez cada una), y cuándo se leyó.
   IF OLD."estado" IN ('CANCELADA', 'VENCIDA') THEN
-    RAISE EXCEPTION 'BE: una suscripción terminada no cambia (DL-206)' USING ERRCODE = 'check_violation';
+    IF (to_jsonb(NEW) - ARRAY['pagada_hasta', 'activa_en_el_proveedor_desde', 'baja_confirmada_en_el_proveedor', 'momento_de_sincronizacion', 'momento_de_actualizacion'])
+         IS DISTINCT FROM (to_jsonb(OLD) - ARRAY['pagada_hasta', 'activa_en_el_proveedor_desde', 'baja_confirmada_en_el_proveedor', 'momento_de_sincronizacion', 'momento_de_actualizacion'])
+       OR (OLD."activa_en_el_proveedor_desde" IS NOT NULL AND NEW."activa_en_el_proveedor_desde" IS DISTINCT FROM OLD."activa_en_el_proveedor_desde")
+       OR (OLD."baja_confirmada_en_el_proveedor" IS NOT NULL AND NEW."baja_confirmada_en_el_proveedor" IS DISTINCT FROM OLD."baja_confirmada_en_el_proveedor")
+       OR (OLD."pagada_hasta" IS NOT NULL AND (NEW."pagada_hasta" IS NULL OR NEW."pagada_hasta" < OLD."pagada_hasta")) THEN
+      RAISE EXCEPTION 'BE: una suscripción terminada no cambia (DL-206)' USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NEW;
   END IF;
   IF NEW."estado" <> OLD."estado" AND NOT (
        (OLD."estado" = 'PENDIENTE' AND NEW."estado" IN ('ACTIVA', 'PAUSADA', 'CANCELADA', 'VENCIDA'))
@@ -360,7 +387,7 @@ ALTER TABLE "suscripcion_simulada" ADD CONSTRAINT "suscripcion_simulada_monto" C
 ALTER TABLE "cobro_simulado" ADD CONSTRAINT "cobro_simulado_estado" CHECK ("estado" IN ('approved', 'rejected'));
 
 -- ─── La tarifa de la semilla (Dirección, 2026-11-30; TARIFA_DE_LA_SEMILLA de @be/domain) ──────────────────────────────
--- Pesos por persona activa por mes: mensual, pack completo y prepago. Antropometría incluye la bioimpedancia. Bloques de
+-- Pesos por persona activa por mes: mensual, pack completo y prepago (nunca más que el mensual). Bloques de
 -- 10 personas, plan gratuito de 3 y el pack y el prepago que no se suman (SUS-D12). La prueba de integración lo compara.
 INSERT INTO "tarifa_de_suscripcion" (
   "version", "nutricion_mensual", "nutricion_pack", "nutricion_prepago", "entrenamiento_mensual", "entrenamiento_pack", "entrenamiento_prepago",

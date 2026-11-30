@@ -11,8 +11,9 @@ import { ProveedoresDePagos } from './proveedores.service';
 
 /**
  * WP-SUSCRIPCIONES (DL-206; SUS-D06) · la página que hace de Mercado Pago (API-SUS-07 y 08). Sin sesión: el id aleatorio de
- * 128 bits es la autorización, como el `init_point`. Solo existe con el proveedor simulado (fuera de producción); si no, o
- * si el id no existe, el mismo 404. No muestra datos de nadie: el motivo del cobro, el monto y el estado. Cada pedido
+ * 128 bits es la autorización, como el `init_point`. Solo existe si el simulado es el proveedor del ambiente (M1): con las
+ * credenciales de Mercado Pago cargadas, aunque haya suscripciones simuladas de antes, nadie aprueba un pago simulado. Si no,
+ * o si el id no existe, el mismo 404. No muestra datos de nadie: el motivo del cobro, el monto y el estado. Cada pedido
  * consume el cupo de las lecturas protegidas por red, para que nadie barra ids.
  */
 @Injectable()
@@ -27,7 +28,7 @@ export class PagoSimuladoService {
   // ─── API-SUS-07 ──────────────────────────────────────────────────────────────────────────────
   async leer(checkoutId: string, ctx: ContextoDeSolicitud): Promise<PagoSimuladoResponse> {
     this.limitador.consumir('consultaProtegida', ctx.direccionIp, 'pago-simulado');
-    const simulado = this.proveedores.simulado;
+    const simulado = this.proveedores.simuladoActivo;
     const fila = simulado ? await simulado.leer(checkoutId) : null;
     if (!fila) throw errores.recursoNoEncontrado();
     return { data: comoPago(fila, fila.cobros[0] ?? null) };
@@ -37,7 +38,7 @@ export class PagoSimuladoService {
   async decidir(checkoutId: string, cuerpo: unknown, ctx: ContextoDeSolicitud): Promise<PagoSimuladoResponse> {
     this.limitador.consumir('consultaProtegida', ctx.direccionIp, 'pago-simulado');
     const pedido = validarCuerpo(DecidirPagoSimuladoRequestSchema, cuerpo);
-    const simulado = this.proveedores.simulado;
+    const simulado = this.proveedores.simuladoActivo;
     if (!simulado) throw errores.recursoNoEncontrado();
     const r = await simulado.decidir(checkoutId, pedido.decision);
     if (!r) throw errores.recursoNoEncontrado();

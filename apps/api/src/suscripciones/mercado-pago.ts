@@ -1,6 +1,6 @@
 import { estadoDeCobroDelProveedor, estadoDeSuscripcionDelProveedor } from '@be/domain';
 import { AGENTE_DE_BE, textoDelProveedor } from '../integraciones/proveedor-http';
-import { ProveedorDePagosNoDisponible, type CobroEnElProveedor, type PedidoDeSuscripcion, type ProveedorDePagos, type SuscripcionEnElProveedor } from './proveedor-de-pagos';
+import { ProveedorDePagosNoDisponible, ProveedorDePagosRechazo, type CobroEnElProveedor, type PedidoDeSuscripcion, type ProveedorDePagos, type SuscripcionEnElProveedor } from './proveedor-de-pagos';
 
 /**
  * WP-SUSCRIPCIONES (DL-206) · Mercado Pago, «suscripciones sin plan asociado con pago pendiente» (developers.mercadopago.com):
@@ -10,6 +10,8 @@ import { ProveedorDePagosNoDisponible, type CobroEnElProveedor, type PedidoDeSus
  * - **Consultar:** `GET /preapproval/{id}`; **cancelar:** `PUT /preapproval/{id}` con `status: cancelled` (supuesto: la
  *   página en inglés dice `canceled`; la API devuelve `cancelled`; BE lee las dos).
  * - **Los cobros:** `GET /authorized_payments/{id}` y `GET /authorized_payments/search?preapproval_id={id}`.
+ * - **Un 4xx** (que no es 404) es un «no» del proveedor (`ProveedorDePagosRechazo`); un 5xx, un 429 o la red, una caída.
+ * - **La cuenta:** `GET /users/me`, para confirmar que el token es de una cuenta de prueba (SUS-D23).
  * Mismo patrón que los proveedores de WP-08 y el correo: presupuesto de tiempo, sin seguir redirecciones, la respuesta
  * leída con tope y sin reintentos dentro del pedido. El Access Token va solo en `Authorization`; nunca se registra, y del
  * proveedor se registra solo el status, nunca el cuerpo.
@@ -94,15 +96,19 @@ export class MercadoPago implements ProveedorDePagos {
   constructor(private readonly c: ConfiguracionDeMercadoPago) {}
 
   async crearSuscripcion(p: PedidoDeSuscripcion): Promise<SuscripcionEnElProveedor> {
-    const r = await this.pedir('POST', '/preapproval', cuerpoDeLaSuscripcion(p), p.referencia);
+    const r = await this.pedir('POST', '/preapproval', cuerpoDeLaSuscripcion(p), p.claveDeIdempotencia);
+    rechazoSiCorresponde('crear', r.status);
     const s = r.status === 200 || r.status === 201 ? leerSuscripcion(r.json) : null;
     if (!s) throw new ProveedorDePagosNoDisponible(`crear: status ${r.status}`);
+    // Lo que volvió tiene que ser esta alta: con la misma clave, Mercado Pago devuelve la misma suscripción.
+    if (s.referencia !== null && s.referencia !== p.referencia) throw new ProveedorDePagosNoDisponible('crear: otra referencia');
     return s;
   }
 
   async consultarSuscripcion(id: string): Promise<SuscripcionEnElProveedor | null> {
     const r = await this.pedir('GET', `/preapproval/${encodeURIComponent(id)}`);
     if (r.status === 404) return null;
+    rechazoSiCorresponde('consultar', r.status);
     const s = r.status === 200 ? leerSuscripcion(r.json) : null;
     if (!s) throw new ProveedorDePagosNoDisponible(`consultar: status ${r.status}`);
     return s;
@@ -111,6 +117,7 @@ export class MercadoPago implements ProveedorDePagos {
   async cancelarSuscripcion(id: string): Promise<SuscripcionEnElProveedor | null> {
     const r = await this.pedir('PUT', `/preapproval/${encodeURIComponent(id)}`, { status: 'cancelled' });
     if (r.status === 404) return null;
+    rechazoSiCorresponde('cancelar', r.status);
     const s = r.status === 200 ? leerSuscripcion(r.json) : null;
     if (!s) throw new ProveedorDePagosNoDisponible(`cancelar: status ${r.status}`);
     return s;
@@ -119,6 +126,7 @@ export class MercadoPago implements ProveedorDePagos {
   async consultarCobro(id: string): Promise<CobroEnElProveedor | null> {
     const r = await this.pedir('GET', `/authorized_payments/${encodeURIComponent(id)}`);
     if (r.status === 404) return null;
+    rechazoSiCorresponde('cobro', r.status);
     const c = r.status === 200 ? leerCobro(r.json) : null;
     if (!c) throw new ProveedorDePagosNoDisponible(`cobro: status ${r.status}`);
     return c;
@@ -127,9 +135,22 @@ export class MercadoPago implements ProveedorDePagos {
   async cobrosDeLaSuscripcion(id: string): Promise<readonly CobroEnElProveedor[]> {
     const r = await this.pedir('GET', `/authorized_payments/search?preapproval_id=${encodeURIComponent(id)}&limit=50`);
     if (r.status === 404) return [];
+    rechazoSiCorresponde('cobros', r.status);
     const resultados = r.status === 200 && r.json && typeof r.json === 'object' ? (r.json as { results?: unknown }).results : null;
     if (!Array.isArray(resultados)) throw new ProveedorDePagosNoDisponible(`cobros: status ${r.status}`);
     return resultados.map(leerCobro).filter((c): c is CobroEnElProveedor => c !== null && (c.suscripcionDelProveedor === null || c.suscripcionDelProveedor === id));
+  }
+
+  /**
+   * SUS-D23 (seguridad del dinero): si el Access Token es de una cuenta de prueba. `GET /users/me` devuelve la cuenta del
+   * token y sus `tags`; un usuario de prueba lleva `test_user` (supuesto del paquete: la documentación de Mercado Libre lo
+   * muestra así, y Mercado Pago comparte esas cuentas). Cualquier otra respuesta: `false`, y los pagos quedan apagados.
+   */
+  async esCuentaDePrueba(): Promise<boolean> {
+    const r = await this.pedir('GET', '/users/me');
+    if (r.status !== 200 || !r.json || typeof r.json !== 'object') return false;
+    const etiquetas = (r.json as { tags?: unknown }).tags;
+    return Array.isArray(etiquetas) && etiquetas.some((e) => e === 'test_user');
   }
 
   /** Un pedido a la API, con su presupuesto. Un 5xx, un 429, una redirección o la red caída: no disponible. */
@@ -170,6 +191,11 @@ export class MercadoPago implements ProveedorDePagos {
       clearTimeout(temporizador);
     }
   }
+}
+
+/** B5: un 4xx que no es 404 es un «no» del proveedor (la configuración), no una caída. */
+function rechazoSiCorresponde(operacion: string, status: number): void {
+  if (status >= 400 && status < 500 && status !== 404) throw new ProveedorDePagosRechazo(operacion, status);
 }
 
 async function leerConTope(r: Response): Promise<string> {

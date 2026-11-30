@@ -7,11 +7,12 @@ import { ENTORNO } from '../config/tokens';
 import type { ContextoDeSolicitud } from '../http/contexto';
 import { errores } from '../http/errores';
 import { AuditoriaService } from '../plataforma/auditoria.service';
+import { LimitadorService } from '../plataforma/limitador.service';
 import { conReintento } from '../prisma/concurrencia';
 import { PrismaService } from '../prisma/prisma.service';
-import { aplicarLoQueDiceElProveedor } from './estado-del-proveedor';
+import { aplicarLoQueDiceElProveedor, cancelarLaQueSigueAlla } from './estado-del-proveedor';
 import { firmaValida, leerFirma } from './firma';
-import { ProveedorDePagosNoDisponible, type CobroEnElProveedor } from './proveedor-de-pagos';
+import { ProveedorDePagosNoDisponible, ProveedorDePagosRechazo, type CobroEnElProveedor } from './proveedor-de-pagos';
 import { erroresDePagos, ProveedoresDePagos } from './proveedores.service';
 
 /** Los tópicos que BE procesa; los demás se guardan como sin efecto. */
@@ -29,28 +30,70 @@ export function temaDe(tipo: string | null | undefined): Tema | null {
   }
 }
 
-/** Cuántas veces se intenta procesar una notificación si el proveedor no responde, y cada cuánto. */
+/** Cuántas veces se reintenta sola una notificación si el proveedor no responde, y cada cuánto. */
 const INTENTOS = 4;
 const ESPERA_ENTRE_INTENTOS_MS = 30_000;
+/** Cada cuánto se informan juntos los rechazos sin autenticar (A1). */
+const VENTANA_DE_LOS_RECHAZOS_MS = 60_000;
 
 const texto = (v: unknown, max: number): string | null => {
   if (typeof v === 'number' && Number.isFinite(v)) return String(v).slice(0, max);
   return typeof v === 'string' && v.trim() !== '' ? v.trim().slice(0, max) : null;
 };
 
+/** Los motivos de un rechazo sin autenticar: se cuentan, no se auditan uno por uno (A1). */
+export type RechazoSinAutenticar = 'SIN_SECRETO' | 'SIN_DATA_ID' | 'SIN_FIRMA' | 'FIRMA_DISTINTA';
+
+/**
+ * A1 · los rechazos de una ruta pública, contados en memoria: cuántos por motivo, informados juntos en el registro técnico
+ * una vez por ventana (sin la dirección ni el cuerpo). La auditoría es de solo agregar: si cada pedido sin firma escribiera
+ * una fila, cualquiera la llenaría sin límite.
+ */
+class RechazosContados {
+  private readonly enLaVentana = new Map<RechazoSinAutenticar, number>();
+  private readonly desdeElArranque = new Map<RechazoSinAutenticar, number>();
+  private temporizador: NodeJS.Timeout | null = null;
+
+  constructor(private readonly registro: Logger) {}
+
+  contar(motivo: RechazoSinAutenticar): void {
+    this.enLaVentana.set(motivo, (this.enLaVentana.get(motivo) ?? 0) + 1);
+    this.desdeElArranque.set(motivo, (this.desdeElArranque.get(motivo) ?? 0) + 1);
+    if (this.temporizador) return;
+    this.temporizador = setTimeout(() => this.informar(), VENTANA_DE_LOS_RECHAZOS_MS);
+    this.temporizador.unref();
+  }
+
+  informar(): void {
+    if (this.temporizador) clearTimeout(this.temporizador);
+    this.temporizador = null;
+    if (this.enLaVentana.size === 0) return;
+    this.registro.warn(JSON.stringify({ evento: 'notificaciones_de_pagos_rechazadas', ventanaMs: VENTANA_DE_LOS_RECHAZOS_MS, ...Object.fromEntries(this.enLaVentana) }));
+    this.enLaVentana.clear();
+  }
+
+  totales(): Readonly<Record<RechazoSinAutenticar, number>> {
+    return { SIN_SECRETO: 0, SIN_DATA_ID: 0, SIN_FIRMA: 0, FIRMA_DISTINTA: 0, ...Object.fromEntries(this.desdeElArranque) };
+  }
+}
+
 /**
  * WP-SUSCRIPCIONES (DL-206; SUS-D08) · las notificaciones del proveedor (API-SUS-06) y su proceso:
- * - **Se verifica la firma** (`firma.ts`) antes de guardar nada; sin la clave secreta configurada, 503.
+ * - **Cupo por red** al entrar (A1). Sin el secreto, sin `data.id` en la consulta (B8) o sin una firma que valga: se
+ *   rechaza sin escribir nada; esos rechazos se cuentan (`RechazosContados`), no se auditan uno por uno.
+ * - **Se verifica la firma** (`firma.ts`) antes de leer el cuerpo y de guardar nada.
  * - **Se guarda una vez** por clave (el `id` de la notificación o, sin él, el tópico, el recurso, la acción y el `ts`): la
- *   misma otra vez responde DUPLICATE y no repite nada.
+ *   misma otra vez responde DUPLICATE. Si la guardada quedó sin procesar (recibida o fallida), el duplicado la vuelve a
+ *   encolar siempre (M5): los reintentos de Mercado Pago son la forma de no perderla.
  * - **Se responde enseguida y después se procesa**: BE no le cree al cuerpo; consulta el recurso al proveedor y escribe lo
- *   que dice con `aplicarLoQueDiceElProveedor`. Si el proveedor no responde, se reintenta unas veces; lo que quedó sin
- *   procesar se retoma al arrancar.
+ *   que dice con `aplicarLoQueDiceElProveedor`. Si el proveedor no responde, se reintenta unas veces; al arrancar se retoma
+ *   lo recibido y lo fallido (M5). Si dice activa una que BE ya dio de baja, se marca y se le vuelve a pedir la baja (M3).
  * - El pago simulado avisa por acá también (`delSimulado`), con el mismo proceso, y espera a que termine.
  */
 @Injectable()
 export class NotificacionesDePagosService implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly registro = new Logger('NotificacionesDePagos');
+  private readonly rechazos = new RechazosContados(this.registro);
   private readonly enCurso = new Set<Promise<void>>();
   private readonly procesando = new Set<string>();
   private readonly temporizadores = new Set<NodeJS.Timeout>();
@@ -60,39 +103,52 @@ export class NotificacionesDePagosService implements OnApplicationBootstrap, OnA
     private readonly prisma: PrismaService,
     private readonly proveedores: ProveedoresDePagos,
     private readonly auditoria: AuditoriaService,
+    private readonly limitador: LimitadorService,
     @Inject(ENTORNO) private readonly entorno: Entorno,
   ) {}
 
   // ─── API-SUS-06 ──────────────────────────────────────────────────────────────────────────────
   async recibir(query: Record<string, unknown>, encabezados: { readonly firma: string | undefined; readonly requestId: string | undefined }, cuerpo: unknown, ctx: ContextoDeSolicitud): Promise<{ data: { status: 'RECEIVED' | 'DUPLICATE' | 'IGNORED' } }> {
+    // A1: una ruta pública, con cupo por red antes que nada.
+    this.limitador.consumir('notificacionesDePagos', ctx.direccionIp);
     const secreto = this.entorno.pagos.secretoDeNotificaciones;
     if (!secreto || (!this.proveedores.mercadoPago && !this.proveedores.simulado)) {
-      await this.auditar('API-SUS-06', 'RECHAZO', 'SIN_SECRETO_DE_NOTIFICACIONES', null, ctx);
+      this.rechazos.contar('SIN_SECRETO');
       throw erroresDePagos.noDisponibles();
     }
+    // B8: el recurso es el `data.id` de la consulta, el que firma Mercado Pago. Sin él no hay qué verificar ni qué consultar.
+    const anidado = query.data && typeof query.data === 'object' ? (query.data as Record<string, unknown>).id : undefined;
+    const recurso = texto(query['data.id'] ?? anidado, 200);
+    if (!recurso) {
+      this.rechazos.contar('SIN_DATA_ID');
+      throw errores.solicitudInvalida([{ code: 'NOTIFICATION_DATA_ID_REQUIRED', path: 'data.id' }]);
+    }
+    const requestId = texto(encabezados.requestId, 200);
+    if (!firmaValida({ encabezado: encabezados.firma, requestId, dataId: recurso, secreto })) {
+      const motivo = encabezados.firma ? 'FIRMA_DISTINTA' : 'SIN_FIRMA';
+      this.rechazos.contar(motivo);
+      throw erroresDePagos.notificacionInvalida(motivo);
+    }
+    // Con la firma verificada, lo que sigue ya se audita: viene de quien tiene el secreto.
     const n = NotificacionDeMercadoPagoSchema.safeParse(cuerpo ?? {});
     if (!n.success) {
       await this.auditar('API-SUS-06', 'RECHAZO', 'CUERPO_ILEGIBLE', null, ctx);
       throw errores.solicitudInvalida([{ code: 'INVALID_NOTIFICATION', path: '(body)' }]);
     }
-    // El `data.id` de la firma es el de la consulta (lo dice la documentación); sin él, el del formato anterior (`id`).
-    const anidado = query.data && typeof query.data === 'object' ? (query.data as Record<string, unknown>).id : undefined;
-    const idDeLaConsulta = texto(query['data.id'] ?? anidado, 200);
-    const requestId = texto(encabezados.requestId, 200);
-    if (!firmaValida({ encabezado: encabezados.firma, requestId, dataId: idDeLaConsulta, secreto })) {
-      await this.auditar('API-SUS-06', 'RECHAZO', encabezados.firma ? 'FIRMA_DISTINTA' : 'SIN_FIRMA', null, ctx);
-      throw erroresDePagos.notificacionInvalida(encabezados.firma ? 'FIRMA_DISTINTA' : 'SIN_FIRMA');
-    }
     const tipo = texto(n.data.type ?? query.type ?? n.data.topic ?? query.topic, 80) ?? 'desconocido';
-    const recurso = idDeLaConsulta ?? texto(n.data.data?.id ?? query.id, 200);
     const accion = texto(n.data.action, 80);
     const ts = leerFirma(encabezados.firma)?.ts ?? '';
-    const clave = (texto(n.data.id, 100) ? `id:${texto(n.data.id, 100)}` : `${tipo}:${recurso ?? '-'}:${accion ?? '-'}:${ts}`).slice(0, 300);
+    const clave = (texto(n.data.id, 100) ? `id:${texto(n.data.id, 100)}` : `${tipo}:${recurso}:${accion ?? '-'}:${ts}`).slice(0, 300);
     // Un ambiente con el simulado verifica la firma igual (las pruebas), y sus notificaciones son del simulado.
     const proveedor: ProveedorEnLaBase = this.proveedores.mercadoPago ? 'MERCADO_PAGO' : 'SIMULADO';
     const r = await this.guardar(proveedor, clave, tipo, accion, recurso, { id: texto(n.data.id, 100), type: tipo, action: accion, liveMode: n.data.live_mode ?? null, dateCreated: texto(n.data.date_created, 60), resourceId: recurso });
     await this.auditar('API-SUS-06', 'EXITO', r.estado, r.id, ctx);
     return { data: { status: r.estado } };
+  }
+
+  /** Cuántos rechazos sin autenticar hubo desde el arranque, por motivo (las pruebas y el diagnóstico). */
+  rechazosSinAutenticar(): Readonly<Record<RechazoSinAutenticar, number>> {
+    return this.rechazos.totales();
   }
 
   /** El pago simulado avisa como Mercado Pago y espera a que BE procese (así la página del pago ya ve el cambio). */
@@ -108,12 +164,16 @@ export class NotificacionesDePagosService implements OnApplicationBootstrap, OnA
     while (this.enCurso.size > 0) await Promise.allSettled([...this.enCurso]);
   }
 
-  /** Al arrancar, retoma lo que quedó sin procesar (un reinicio en el medio) de los últimos siete días. */
+  /**
+   * M5 · al arrancar, retoma lo que quedó sin terminar de los últimos siete días: lo recibido (un reinicio en el medio) y lo
+   * fallido, aunque ya haya agotado sus reintentos automáticos, lo más nuevo primero (hasta 200). Cada vuelta suma un intento.
+   */
   async onApplicationBootstrap(): Promise<void> {
     if (!this.proveedores.mercadoPago && !this.proveedores.simulado) return;
     try {
       const pendientes = await this.prisma.notificacionDePagos.findMany({
-        where: { estado: { in: ['RECIBIDA', 'FALLIDA'] }, intentos: { lt: INTENTOS }, momentoDeRecepcion: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } },
+        where: { estado: { in: ['RECIBIDA', 'FALLIDA'] }, momentoDeRecepcion: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } },
+        orderBy: [{ momentoDeRecepcion: 'desc' }, { id: 'desc' }],
         select: { id: true },
         take: 200,
       });
@@ -127,24 +187,25 @@ export class NotificacionesDePagosService implements OnApplicationBootstrap, OnA
     this.cerrando = true;
     for (const t of this.temporizadores) clearTimeout(t);
     this.temporizadores.clear();
+    this.rechazos.informar();
     await this.esperarPendientes();
   }
 
   /**
-   * Guarda la notificación si no estaba. `RECEIVED` si es nueva (y se encola), `DUPLICATE` si ya estaba (y se vuelve a
-   * encolar si quedó sin procesar), `IGNORED` si no es de suscripciones o no dice qué recurso.
+   * Guarda la notificación si no estaba. `RECEIVED` si es nueva (y se encola), `DUPLICATE` si ya estaba (y, si quedó sin
+   * terminar, recibida o fallida, se vuelve a encolar siempre: M5), `IGNORED` si no es de suscripciones.
    */
   private async guardar(
     proveedor: ProveedorEnLaBase,
     clave: string,
     tipo: string,
     accion: string | null,
-    recurso: string | null,
+    recurso: string,
     cuerpo: Record<string, unknown>,
     encolar = true,
   ): Promise<{ estado: 'RECEIVED' | 'DUPLICATE' | 'IGNORED'; id: string | null }> {
     const tema = temaDe(tipo);
-    const sinEfecto = !tema || !recurso;
+    const sinEfecto = !tema;
     try {
       const fila = await this.prisma.notificacionDePagos.create({
         data: {
@@ -152,9 +213,9 @@ export class NotificacionesDePagosService implements OnApplicationBootstrap, OnA
           clave,
           tema: tipo.slice(0, 80),
           accion,
-          idDelRecurso: (recurso ?? '-').slice(0, 200),
+          idDelRecurso: recurso.slice(0, 200),
           estado: sinEfecto ? 'IGNORADA' : 'RECIBIDA',
-          motivo: sinEfecto ? (tema ? 'SIN_RECURSO' : 'TOPICO_SIN_EFECTO') : null,
+          motivo: sinEfecto ? 'TOPICO_SIN_EFECTO' : null,
           momentoDeProceso: sinEfecto ? new Date() : null,
           cuerpo: cuerpo as Prisma.InputJsonValue,
         },
@@ -165,8 +226,8 @@ export class NotificacionesDePagosService implements OnApplicationBootstrap, OnA
       return { estado: 'RECEIVED', id: fila.id };
     } catch (e) {
       if (!(e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002')) throw e;
-      const previa = await this.prisma.notificacionDePagos.findUnique({ where: { proveedor_clave: { proveedor, clave } }, select: { id: true, estado: true, intentos: true } });
-      if (previa && (previa.estado === 'RECIBIDA' || previa.estado === 'FALLIDA') && previa.intentos < INTENTOS && encolar) this.encolar(previa.id);
+      const previa = await this.prisma.notificacionDePagos.findUnique({ where: { proveedor_clave: { proveedor, clave } }, select: { id: true, estado: true } });
+      if (previa && (previa.estado === 'RECIBIDA' || previa.estado === 'FALLIDA') && encolar) this.encolar(previa.id);
       return { estado: 'DUPLICATE', id: null };
     }
   }
@@ -219,9 +280,16 @@ export class NotificacionesDePagosService implements OnApplicationBootstrap, OnA
       if (!suscripcion || suscripcion.idDelProveedor !== idEnElProveedor) return void (await terminar('IGNORADA', 'SUSCRIPCION_DESCONOCIDA'));
       if (tema === 'SUSCRIPCION') cobros.push(...(await proveedor.cobrosDeLaSuscripcion(idEnElProveedor)));
       const r = await conReintento(() => this.prisma.$transaction((tx) => aplicarLoQueDiceElProveedor(tx, suscripcion.id, { suscripcion: enElProveedor, cobros, momento: new Date() })));
+      // M3 (SUS-D22): BE la tiene terminada y el proveedor activa o pausada: queda marcada y se le vuelve a pedir la baja.
+      if (r.cancelarEnElProveedor) {
+        const confirmada = await cancelarLaQueSigueAlla(this.prisma, proveedor, suscripcion.id, idEnElProveedor);
+        this.registro.warn(JSON.stringify({ evento: 'suscripcion_activa_en_el_proveedor_despues_de_la_baja', suscripcionId: suscripcion.id, bajaConfirmada: confirmada }));
+        return void (await terminar('PROCESADA', confirmada ? 'ACTIVA_TRAS_LA_BAJA_CANCELADA_ALLA' : 'ACTIVA_TRAS_LA_BAJA_SIN_CONFIRMAR', suscripcion.id));
+      }
       await terminar('PROCESADA', r.cambioElEstado ? `ESTADO_${r.suscripcion.estado}` : null, suscripcion.id);
     } catch (e) {
-      const motivo = e instanceof ProveedorDePagosNoDisponible ? `PROVEEDOR_NO_DISPONIBLE:${e.motivo}`.slice(0, 200) : 'ERROR_AL_PROCESAR';
+      const motivo =
+        e instanceof ProveedorDePagosNoDisponible ? `PROVEEDOR_NO_DISPONIBLE:${e.motivo}`.slice(0, 200) : e instanceof ProveedorDePagosRechazo ? `PROVEEDOR_RECHAZO:${e.motivo}`.slice(0, 200) : 'ERROR_AL_PROCESAR';
       await terminar('FALLIDA', motivo).catch(() => undefined);
       if (ev.intentos + 1 < INTENTOS && !this.cerrando) {
         const t = setTimeout(() => {

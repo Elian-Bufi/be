@@ -5421,11 +5421,11 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'get',
     ruta: '/subscription-tariff',
     resumen:
-      'La tarifa vigente: el precio por persona activa, por área y por mes, en pesos enteros, en sus tres modalidades (monthly; pack, con las tres áreas juntas; prepaid, pagando más de un mes), el tamaño del bloque de personas, el tope del plan gratuito y la regla del pack con el prepago; y las periodicidades (MONTHLY, QUARTERLY, SEMIANNUAL, YEARLY) con sus meses. payments dice si el ambiente cobra en prueba (TEST) o en serio (LIVE) y con qué proveedor (MERCADO_PAGO o SIMULATED). Solo para un profesional (con perfil profesional): una persona, 403. El plan no concede ni retira habilitaciones.',
+      'La tarifa vigente: el precio por persona activa, por área y por mes, en pesos enteros, en sus tres modalidades (monthly; pack, con las tres áreas juntas; prepaid, pagando más de un mes), el tamaño del bloque de personas, el tope del plan gratuito y la regla del pack con el prepago; y las periodicidades (MONTHLY, QUARTERLY, SEMIANNUAL, YEARLY) con sus meses. payments dice si el ambiente cobra en prueba (TEST) o en serio (LIVE) y con qué proveedor (MERCADO_PAGO o SIMULATED). Sin pagos (producción sin credenciales, o fuera de producción una cuenta de Mercado Pago que no se confirmó como de prueba: SUS-D23): 503 PAYMENTS_NOT_AVAILABLE, nunca «prueba» sin serlo. Solo para un profesional (con perfil profesional): una persona, 403. El plan no concede ni retira habilitaciones.',
     autenticacion: 'SESSION',
     idempotencia: false,
     exitos: [{ status: 200, schema: TarifaVigenteResponseSchema }],
-    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'] },
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'], 503: ['PAYMENTS_NOT_AVAILABLE'] },
     fuente: 'WP-SUSCRIPCIONES SUS-01 (decisión de Dirección del 2026-11-30) · 03 §11, §12 y §18 · ID propio de BE (familia SUS) · DEUDA_LEGAJO DL-206',
   },
   {
@@ -5433,11 +5433,11 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'get',
     ruta: '/me/subscription',
     resumen:
-      'La suscripción del profesional de la sesión: la vigente (PENDING, ACTIVE o PAUSED) o, si no hay, la última; null si nunca se suscribió. Con sus cobros (el más nuevo primero), las personas activas que acompaña hoy (REG-06-84), el plan gratuito (su tope, si está en él —sin una activa ni pausada— y cuántas personas activas tiene por encima, sin bloquear nada) y cómo cobra el ambiente. Lee lo guardado; no consulta al proveedor (eso es API-SUS-04). Solo para un profesional: una persona, 403.',
+      'La suscripción del profesional de la sesión: la vigente (PENDING, ACTIVE o PAUSED) o, si no hay, la última; null si nunca se suscribió. Con sus cobros (el más nuevo primero), las personas activas que acompaña hoy (REG-06-84), el plan gratuito (su tope, si está en él —sin una activa ni pausada, ni una dada de baja con lo pagado todavía por delante: paidUntil, SUS-D21— y cuántas personas activas tiene por encima, sin bloquear nada) y cómo cobra el ambiente. Lee lo guardado; no consulta al proveedor (eso es API-SUS-04). Sin pagos en el ambiente, 503 PAYMENTS_NOT_AVAILABLE, como API-SUS-01. Solo para un profesional: una persona, 403.',
     autenticacion: 'SESSION',
     idempotencia: false,
     exitos: [{ status: 200, schema: MiSuscripcionResponseSchema }],
-    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'] },
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'], 503: ['PAYMENTS_NOT_AVAILABLE'] },
     fuente: 'WP-SUSCRIPCIONES SUS-02 · ID propio de BE (familia SUS) · DEUDA_LEGAJO DL-206',
   },
   {
@@ -5445,7 +5445,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'post',
     ruta: '/me/subscription',
     resumen:
-      'Suscribirse: las áreas (scopes; las tres son el pack completo), las personas (people, de a bloques) y la periodicidad (period), con la versión de la tarifa que se vio (tariffVersionId). BE cotiza con esa tarifa (nunca le cree un monto al cliente): personas × la suma de los precios por persona de las áreas, en la modalidad que corresponde, por los meses del período. Crea la suscripción en el proveedor (Mercado Pago, POST /preapproval con status pending y auto_recurring; sin credenciales, el simulado) y responde con el enlace de pago (paymentUrl), para abrirlo o mostrarlo como QR. Si había una pendiente, se cancela y la reemplaza; con una activa o pausada, 409 SUBSCRIPTION_ALREADY_ACTIVE. Una tarifa que ya no es la vigente: 409 VERSION_CONFLICT. Personas fuera del bloque o un monto fuera de tope: 422 VALIDATION_FAILED. El proveedor no responde: 503 DEPENDENCY_UNAVAILABLE, sin nada creado en BE. En producción sin credenciales: 503 PAYMENTS_NOT_AVAILABLE. Sin pago no se bloquea nada. Queda auditada.',
+      'Suscribirse: las áreas (scopes; las tres son el pack completo), las personas (people, de a bloques) y la periodicidad (period), con la versión de la tarifa que se vio (tariffVersionId). BE cotiza con esa tarifa (nunca le cree un monto al cliente): personas × la suma de los precios por persona de las áreas, en la modalidad que corresponde, por los meses del período. Crea la suscripción en el proveedor (Mercado Pago, POST /preapproval con status pending y auto_recurring; sin credenciales, el simulado) y responde con el enlace de pago (paymentUrl), para abrirlo o mostrarlo como QR. El id de la suscripción y el X-Idempotency-Key que va a Mercado Pago salen de la Idempotency-Key del cliente, del profesional y del pedido (UUID v5): reintentar la misma alta no crea otra allá. Si había una pendiente, antes se le pregunta al proveedor: si ya se pagó, queda activa y 409 SUBSCRIPTION_ALREADY_ACTIVE; si no, se cancela y la reemplaza. Con una activa o pausada, 409 SUBSCRIPTION_ALREADY_ACTIVE. Una tarifa que ya no es la vigente: 409 VERSION_CONFLICT. Personas fuera del bloque o un monto fuera de tope: 422 VALIDATION_FAILED. El proveedor no responde: 503 DEPENDENCY_UNAVAILABLE; responde que no (un 4xx): 503 PAYMENT_PROVIDER_REJECTED; en los dos, sin nada creado en BE. Sin pagos en el ambiente: 503 PAYMENTS_NOT_AVAILABLE. Hasta 30 por profesional cada 15 minutos (429). Sin pago no se bloquea nada. Queda auditada.',
     autenticacion: 'SESSION',
     idempotencia: true,
     request: SuscribirseRequestSchema,
@@ -5457,7 +5457,8 @@ const DEFINIDAS: readonly Operacion[] = [
       404: ['RESOURCE_NOT_FOUND'],
       409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT', 'SUBSCRIPTION_ALREADY_ACTIVE'],
       422: ['VALIDATION_FAILED'],
-      503: ['DEPENDENCY_UNAVAILABLE', 'PAYMENTS_NOT_AVAILABLE'],
+      429: ['RATE_LIMITED'],
+      503: ['DEPENDENCY_UNAVAILABLE', 'PAYMENTS_NOT_AVAILABLE', 'PAYMENT_PROVIDER_REJECTED'],
     },
     fuente: 'WP-SUSCRIPCIONES SUS-03 · Mercado Pago, suscripciones sin plan asociado con pago pendiente · ID propio de BE (familia SUS) · DEUDA_LEGAJO DL-206',
   },
@@ -5466,13 +5467,13 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'post',
     ruta: '/me/subscription/sync',
     resumen:
-      '«Ya pagué, ver el estado»: consulta la suscripción vigente al proveedor (GET /preapproval/{id} y sus cobros) y guarda lo que cambió, con las mismas reglas que una notificación: solo transiciones permitidas, nunca revive una baja. Sin suscripción vigente, 404. El proveedor no responde: 503 DEPENDENCY_UNAVAILABLE, sin cambiar nada. Repetirla no cambia más de lo que ya cambió: sin Idempotency-Key.',
+      '«Ya pagué, ver el estado»: consulta la suscripción vigente al proveedor (GET /preapproval/{id} y sus cobros) y guarda lo que cambió, con las mismas reglas que una notificación: solo transiciones permitidas, nunca revive una baja. Sin suscripción vigente, 404. El proveedor no responde: 503 DEPENDENCY_UNAVAILABLE; responde que no: 503 PAYMENT_PROVIDER_REJECTED; sin cambiar nada. Hasta 30 por profesional cada 15 minutos (429). Repetirla no cambia más de lo que ya cambió: sin Idempotency-Key.',
     autenticacion: 'SESSION',
     idempotencia: false,
     request: SinCuerpoRequestSchema,
     requestOpcional: true,
     exitos: [{ status: 200, schema: SuscripcionResponseSchema }],
-    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 503: ['DEPENDENCY_UNAVAILABLE', 'PAYMENTS_NOT_AVAILABLE'] },
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 429: ['RATE_LIMITED'], 503: ['DEPENDENCY_UNAVAILABLE', 'PAYMENTS_NOT_AVAILABLE', 'PAYMENT_PROVIDER_REJECTED'] },
     fuente: 'WP-SUSCRIPCIONES SUS-04 · ID propio de BE (familia SUS) · DEUDA_LEGAJO DL-206',
   },
   {
@@ -5480,13 +5481,21 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'post',
     ruta: '/me/subscription/cancellation',
     resumen:
-      'El botón de baja (Resolución 316/2018 de la Secretaría de Comercio): un paso, sin motivos. Cancela la suscripción vigente en el proveedor (PUT /preapproval/{id} con status cancelled) y en BE, con el profesional como quien la canceló. No toca habilitaciones, vínculos ni datos. Ya cancelada: responde la misma, sin cambiar nada; sin ninguna, 404. El proveedor no responde: 503, sin cambiar nada. Sin Idempotency-Key: repetirla no cambia más.',
+      'El botón de baja (Resolución 316/2018 de la Secretaría de Comercio): un paso, sin motivos. Cancela la suscripción vigente en el proveedor (PUT /preapproval/{id} con status cancelled) y en BE, con el profesional como quien la canceló, solo si el proveedor confirma la baja (si no la confirma, vuelve a consultar; un 4xx también se consulta antes de responder). Lo ya pagado sigue hasta paidUntil (SUS-D21). Una pendiente (descartar el pago) se consulta antes: si ya se pagó, queda activa y 409 SUBSCRIPTION_ALREADY_ACTIVE. No toca habilitaciones, vínculos ni datos. Ya cancelada: responde la misma, sin cambiar nada; sin ninguna, 404. El proveedor no responde o no confirma: 503 DEPENDENCY_UNAVAILABLE; responde que no: 503 PAYMENT_PROVIDER_REJECTED; en los dos, sin cambiar nada en BE (la suscripción sigue y puede cobrar). Hasta 30 por profesional cada 15 minutos (429). Sin Idempotency-Key: repetirla no cambia más.',
     autenticacion: 'SESSION',
     idempotencia: false,
     request: SinCuerpoRequestSchema,
     requestOpcional: true,
     exitos: [{ status: 200, schema: SuscripcionResponseSchema }],
-    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 503: ['DEPENDENCY_UNAVAILABLE', 'PAYMENTS_NOT_AVAILABLE'] },
+    errores: {
+      ...SESION,
+      400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'],
+      403: ['ACTION_FORBIDDEN'],
+      404: ['RESOURCE_NOT_FOUND'],
+      409: ['SUBSCRIPTION_ALREADY_ACTIVE'],
+      429: ['RATE_LIMITED'],
+      503: ['DEPENDENCY_UNAVAILABLE', 'PAYMENTS_NOT_AVAILABLE', 'PAYMENT_PROVIDER_REJECTED'],
+    },
     fuente: 'WP-SUSCRIPCIONES SUS-05 · Ley 24.240 y Resolución SC 316/2018 («botón de baja») · ID propio de BE (familia SUS) · DEUDA_LEGAJO DL-206',
   },
   {
@@ -5494,7 +5503,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'post',
     ruta: '/payments/mercadopago/notifications',
     resumen:
-      'La notificación (webhook) de Mercado Pago. Se verifica la firma: x-signature (ts y v1) con x-request-id y data.id de la consulta, el HMAC-SHA256 en hexadecimal del manifiesto «id:[data.id];request-id:[x-request-id];ts:[ts];» con el secreto (MERCADOPAGO_WEBHOOK_SECRET); un dato que falta sale del manifiesto. Firma ausente o distinta: 401 PAYMENT_NOTIFICATION_INVALID, sin guardar nada. Verificada, se guarda una sola vez (la misma notificación otra vez responde DUPLICATE y no repite nada), se responde enseguida y después se consulta el recurso al proveedor: subscription_preapproval (la suscripción) o subscription_authorized_payment (un cobro). BE no le cree al cuerpo: solo dice qué volver a consultar. Otros tópicos: IGNORED. Sin el secreto configurado: 503 PAYMENTS_NOT_AVAILABLE.',
+      'La notificación (webhook) de Mercado Pago. Hasta 120 por minuto por red (429). Exige data.id en la consulta (sin él, 400). Se verifica la firma: x-signature (ts y v1) con x-request-id y data.id de la consulta, el HMAC-SHA256 en hexadecimal del manifiesto «id:[data.id];request-id:[x-request-id];ts:[ts];» con el secreto (MERCADOPAGO_WEBHOOK_SECRET); sin x-request-id, ese par sale del manifiesto. Firma ausente o distinta: 401 PAYMENT_NOTIFICATION_INVALID, sin guardar nada; esos rechazos (y los de sin data.id o sin secreto) no se auditan uno por uno: se cuentan y se informan juntos en el registro técnico. Verificada, se guarda una sola vez (la misma notificación otra vez responde DUPLICATE y no repite nada), se responde enseguida y después se consulta el recurso al proveedor: subscription_preapproval (la suscripción) o subscription_authorized_payment (un cobro). BE no le cree al cuerpo: solo dice qué volver a consultar. Otros tópicos: IGNORED. Sin el secreto configurado: 503 PAYMENTS_NOT_AVAILABLE.',
     autenticacion: 'PUBLIC',
     idempotencia: false,
     request: NotificacionDeMercadoPagoSchema,
@@ -5506,7 +5515,7 @@ const DEFINIDAS: readonly Operacion[] = [
       { nombre: 'id', descripcion: 'El identificador del recurso, en el formato anterior de Mercado Pago.', schema: { type: 'string' } },
     ],
     exitos: [{ status: 200, schema: NotificacionRecibidaResponseSchema }],
-    errores: { 400: ['INVALID_REQUEST'], 401: ['PAYMENT_NOTIFICATION_INVALID'], 503: ['PAYMENTS_NOT_AVAILABLE'] },
+    errores: { 400: ['INVALID_REQUEST'], 401: ['PAYMENT_NOTIFICATION_INVALID'], 429: ['RATE_LIMITED'], 503: ['PAYMENTS_NOT_AVAILABLE'] },
     fuente: 'WP-SUSCRIPCIONES SUS-06 · Mercado Pago, notificaciones Webhooks (validación del origen con x-signature) · ID propio de BE (familia SUS) · DEUDA_LEGAJO DL-206',
   },
   {
@@ -5514,7 +5523,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'get',
     ruta: '/payments/simulated/checkouts/{checkoutId}',
     resumen:
-      'El pago simulado: lo que vería el comprador en Mercado Pago (motivo, monto, periodicidad y estado) mientras el ambiente no tiene credenciales. Solo existe fuera de producción y sin credenciales de Mercado Pago; si no, o si el identificador no existe, 404. El identificador es aleatorio de 128 bits: el enlace es la autorización, como el init_point. No muestra datos de nadie.',
+      'El pago simulado: lo que vería el comprador en Mercado Pago (motivo, monto, periodicidad y estado) mientras el ambiente no tiene credenciales. Solo existe con el proveedor simulado (fuera de producción y sin credenciales de Mercado Pago): con credenciales cargadas, aunque haya suscripciones simuladas de antes, 404; también si el identificador no existe. El identificador es aleatorio de 128 bits: el enlace es la autorización, como el init_point. No muestra datos de nadie.',
     autenticacion: 'PUBLIC',
     idempotencia: false,
     exitos: [{ status: 200, schema: PagoSimuladoResponseSchema }],
@@ -5526,7 +5535,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'post',
     ruta: '/payments/simulated/checkouts/{checkoutId}/decision',
     resumen:
-      'Aprobar (APPROVE) o rechazar (REJECT) el pago simulado. Aprobar autoriza la suscripción simulada y registra un cobro aprobado; rechazar registra un cobro rechazado y la deja pendiente. Después el simulado avisa a BE como lo haría Mercado Pago (el mismo procesamiento de API-SUS-06) y BE vuelve a consultar. Una suscripción ya cancelada: 422 INVALID_STATE_TRANSITION. Fuera de producción y sin credenciales, como API-SUS-07.',
+      'Aprobar (APPROVE) o rechazar (REJECT) el pago simulado. Aprobar autoriza la suscripción simulada y registra un cobro aprobado; rechazar registra un cobro rechazado y la deja pendiente. Después el simulado avisa a BE como lo haría Mercado Pago (el mismo procesamiento de API-SUS-06) y BE vuelve a consultar. Una suscripción ya cancelada: 422 INVALID_STATE_TRANSITION. Solo con el proveedor simulado, como API-SUS-07: con credenciales de Mercado Pago, 404.',
     autenticacion: 'PUBLIC',
     idempotencia: false,
     request: DecidirPagoSimuladoRequestSchema,
@@ -5539,7 +5548,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'get',
     ruta: '/admin/commercial-summary',
     resumen:
-      'El resumen comercial del mes civil en curso (hora de Argentina): las activas por plan (áreas y periodicidad), el ingreso mensual recurrente (las activas, con el prepago mensualizado), las personas contratadas en total y por área, los profesionales en el plan gratuito y cuántos lo exceden, las pausadas y las pendientes, las altas (activadas en el mes) y las bajas (canceladas en el mes), y los cobros aprobados y rechazados del mes y los pendientes. Sin datos de salud. Queda auditada.',
+      'El resumen comercial del mes civil en curso (hora de Argentina): las activas por plan (áreas y periodicidad), el ingreso mensual recurrente (las activas, con el prepago mensualizado), las personas contratadas en total y por área, los profesionales en el plan gratuito y cuántos lo exceden, las pausadas y las pendientes, las altas (activadas en el mes), las bajas (canceladas en el mes, de las que llegaron a estar activas), las que hay que revisar (toReview: el proveedor las informó activas después de la baja, SUS-D22), y los cobros aprobados y rechazados del mes y los pendientes. payments en null: el ambiente no tiene pagos. Sin datos de salud. Queda auditada.',
     autenticacion: 'SESSION_MFA',
     idempotencia: false,
     exitos: [{ status: 200, schema: ResumenComercialResponseSchema }],
@@ -5551,7 +5560,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'post',
     ruta: '/admin/subscriptions/query',
     resumen:
-      'Las suscripciones, la más nueva primero, filtradas por estado (state), por un área que cubren (scope; el pack cubre las tres), por el nombre o el correo del profesional (text) o por profesionales (professionalIds, hasta 50: la matriz de «Cuentas y permisos»). Cada una con su profesional (nombre profesional y correo), lo que cotizó, su estado y el último cobro. La búsqueda va en el cuerpo y queda auditada, sin el texto.',
+      'Las suscripciones, la más nueva primero, filtradas por estado (state), por un área que cubren (scope; el pack cubre las tres), por el nombre o el correo del profesional (text), por profesionales (professionalIds, hasta 50: la matriz de «Cuentas y permisos») o solo las que hay que revisar (toReview). Cada una con su profesional (nombre profesional y correo), lo que cotizó, su estado, el último cobro, hasta cuándo quedó paga y lo que hay que revisar (providerMismatch). Sin el enlace de pago (paymentUrl en null: en el simulado es la autorización del pago). La búsqueda va en el cuerpo y queda auditada, sin el texto.',
     autenticacion: 'SESSION_MFA',
     idempotencia: false,
     request: ConsultarSuscripcionesRequestSchema,
@@ -5564,7 +5573,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'get',
     ruta: '/admin/subscriptions/{subscriptionId}',
     resumen:
-      'El detalle de una suscripción: lo de la lista, quién la canceló y su fundamento interno, sus cobros, las notificaciones del proveedor que se recibieron (tópico, acción, recurso y cómo se procesaron, sin el cuerpo) y cuántas personas activas acompaña hoy el profesional, frente a las contratadas. Inexistente: 404. Queda auditada.',
+      'El detalle de una suscripción: lo de la lista, quién la canceló y su fundamento interno, sus cobros, las notificaciones del proveedor que se recibieron (tópico, acción, recurso y cómo se procesaron, sin el cuerpo) y cuántas personas activas acompaña hoy el profesional, frente a las contratadas. Del simulado, la referencia y los recursos van abreviados (son la autorización de su página de pago). Inexistente: 404. Queda auditada.',
     autenticacion: 'SESSION_MFA',
     idempotencia: false,
     exitos: [{ status: 200, schema: DetalleDeSuscripcionResponseSchema }],
@@ -5576,13 +5585,13 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'post',
     ruta: '/admin/subscriptions/{subscriptionId}/cancellation',
     resumen:
-      'Cancelar una suscripción desde Administración, con el fundamento interno (rationale, obligatorio) y la versión que se vio (expectedVersion; si cambió, 409 VERSION_CONFLICT). La cancela en el proveedor y en BE, con el administrador como quien la canceló. No toca habilitaciones, permisos ni el acceso del profesional. Ya terminada: 422 INVALID_STATE_TRANSITION. El proveedor no responde: 503, sin cambiar nada. Queda auditada, sin el texto.',
+      'Cancelar una suscripción desde Administración, con el fundamento interno (rationale, obligatorio) y la versión que se vio (expectedVersion; si cambió, 409 VERSION_CONFLICT). La cancela en el proveedor y en BE, con el administrador como quien la canceló, solo si el proveedor confirma la baja (como API-SUS-05). No toca habilitaciones, permisos ni el acceso del profesional. Ya terminada: 422 INVALID_STATE_TRANSITION. El proveedor no responde o no confirma: 503 DEPENDENCY_UNAVAILABLE; responde que no: 503 PAYMENT_PROVIDER_REJECTED; sin cambiar nada. Queda auditada, sin el texto.',
     autenticacion: 'SESSION_MFA',
     idempotencia: true,
     request: CancelarSuscripcionAdministrativaRequestSchema,
     exitos: [{ status: 200, schema: DetalleDeSuscripcionResponseSchema }],
     errores: {
-      ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE', 'DEPENDENCY_UNAVAILABLE', 'PAYMENTS_NOT_AVAILABLE'] },
+      ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE', 'DEPENDENCY_UNAVAILABLE', 'PAYMENTS_NOT_AVAILABLE', 'PAYMENT_PROVIDER_REJECTED'] },
       400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'],
       404: ['RESOURCE_NOT_FOUND'],
       409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'],
@@ -5607,7 +5616,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'post',
     ruta: '/admin/subscription-tariffs',
     resumen:
-      'Fijar una tarifa nueva: una versión nueva, vigente desde ya, con todos los importes (el precio por persona de cada área en cada modalidad, en pesos enteros de 1 a 1.000.000), el tamaño del bloque (1 a 100), el tope del plan gratuito (0 a 100), la regla del pack con el prepago, el fundamento interno y la versión vigente que se vio (expectedTariffVersionId; si otra consola fijó otra, 409 VERSION_CONFLICT). Las suscripciones existentes siguen con el monto que cotizaron. La misma tarifa que la vigente: 422 VALIDATION_FAILED. Historia por adición; queda auditada, sin el texto.',
+      'Fijar una tarifa nueva: una versión nueva, vigente desde ya, con todos los importes (el precio por persona de cada área en cada modalidad, en pesos enteros de 1 a 1.000.000), el tamaño del bloque (1 a 100), el tope del plan gratuito (0 a 100), la regla del pack con el prepago, el fundamento interno y la versión vigente que se vio (expectedTariffVersionId; si otra consola fijó otra, 409 VERSION_CONFLICT). El pack y el prepago son descuentos: en cada área, ninguno pasa del mensual (si no, 422 VALIDATION_FAILED con PACK_ABOVE_MONTHLY o PREPAID_ABOVE_MONTHLY). Las suscripciones existentes siguen con el monto que cotizaron. La misma tarifa que la vigente: 422 VALIDATION_FAILED. Historia por adición; queda auditada, sin el texto.',
     autenticacion: 'SESSION_MFA',
     idempotencia: true,
     request: FijarTarifaRequestSchema,
