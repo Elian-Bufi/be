@@ -2786,6 +2786,9 @@ async function resultadosAntropometricos({ p, d, salida }) {
   const pide = ['pliegue-pectoral', 'pliegue-axilar-media', 'pliegue-triceps', 'pliegue-subescapular', 'pliegue-abdominal', 'pliegue-cresta-iliaca', 'pliegue-muslo-frontal', 'peso', 'edad'];
   await p.waitForFunction((claves) => claves.every((c) => document.getElementById(`ant-valor-${c}`)), { timeout: ESPERA }, pide);
   assert.equal(await p.evaluate(() => !!document.getElementById('ant-valor-pliegue-biceps')), false, 'un pliegue que JP7 no pide no aparece');
+  // Al centro antes del clic: con la escala fina del escritorio quedaba debajo de la barra fija de la toma y el clic le
+  // pegaba a la barra (una persona desplaza la página; el clic automático no).
+  await p.$eval('[data-fraccionamiento]', (e) => e.scrollIntoView({ block: 'center' }));
   await clic(p, '[data-fraccionamiento]');
   await p.waitForFunction(() => ['diametro-biestiloideo', 'diametro-femur'].every((c) => document.getElementById(`ant-valor-${c}`)), { timeout: ESPERA });
   assert.match(await p.$eval('[data-metodo-elegido="jackson-pollock-7"]', (e) => e.innerText), /2 diámetros/);

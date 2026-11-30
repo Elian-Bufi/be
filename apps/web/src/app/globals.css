@@ -26,6 +26,53 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/*
+ * La escala fina del escritorio (Dirección, 29/11: «se ve muy burdo, tan grande»). En /pro la letra base pasa de 16 a
+ * 14 px y, como casi todo está en rem, el sistema se afina de una vez: textos, márgenes y controles. Los cortes de los
+ * @media siguen en su lugar (en un @media, rem es el del navegador, 16 px). Los controles que tenían 44 px fijos toman
+ * --alto-control: fuera del escritorio sigue en 44 px.
+ */
+:root {
+  --alto-control: 44px;
+}
+
+html:has(.superficie-escritorio) {
+  font-size: 87.5%;
+  --alto-control: 2.5rem;
+}
+
+html:has(.superficie-escritorio) body {
+  line-height: 1.5;
+  letter-spacing: -0.006em;
+}
+
+.superficie-escritorio {
+  display: contents;
+}
+
+/* Los enlaces del escritorio, sin subrayado salvo el que va dentro de una frase (Dirección, 22/11: el subrayado «ensucia
+   mucho y da aspecto de web vieja»; 29/11: «no es fino»). Se distinguen por su color; el que no tiene clase se subraya al
+   pasar el puntero o con el foco. `.con-subrayado` lo conserva donde haga falta. */
+.superficie-escritorio a:not(p a, .con-subrayado a) {
+  text-decoration: none;
+}
+
+.superficie-escritorio a:not([class]):not(p a):is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+
+/* Los marcos conservan su ancho en px (1600 la ficha y el espacio, 1840 el editor): con la letra de 14 llegan hasta donde
+   llegaban en la pantalla de 1920 (TB-49), y lo que se gana es aire, no un margen vacío. */
+:root {
+  --ancho-del-marco: 100rem;
+  --ancho-del-editor: 115rem;
+}
+
+html:has(.superficie-escritorio) {
+  --ancho-del-marco: 114.3rem;
+  --ancho-del-editor: 131.4rem;
+}
+
 /* En Azul noche toda la ventana es navy, también lo que queda fuera del contenido. */
 html[data-tema='azul-noche'],
 html[data-tema='azul-noche'] body {
@@ -151,7 +198,7 @@ code {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0.25rem 0.65rem 0.25rem 0.3rem;
   border: 1px solid var(--encabezado-tenue);
   border-radius: 999px;
@@ -205,7 +252,7 @@ code {
   align-items: center;
   gap: 0.6rem;
   width: 100%;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0.4rem 0.6rem;
   border: 0;
   border-radius: 10px;
@@ -266,7 +313,7 @@ code {
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   font-weight: 600;
   cursor: pointer;
 }
@@ -527,7 +574,7 @@ code {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0.6rem 1.15rem;
   border-radius: 10px;
   border: 2px solid transparent;
@@ -658,7 +705,7 @@ code {
   font: inherit;
   color: var(--texto);
   background: var(--superficie);
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--borde-control);
   border-radius: 8px;
@@ -1752,7 +1799,7 @@ details summary {
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--alto-control);
   margin: 0;
 }
 
@@ -1884,7 +1931,7 @@ details summary {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   cursor: pointer;
 }
 
@@ -1959,8 +2006,8 @@ details summary {
 }
 
 .chip {
-  min-height: 44px;
-  min-width: 44px;
+  min-height: var(--alto-control);
+  min-width: var(--alto-control);
   padding: 0.4rem 0.85rem;
   border-radius: 999px;
   border: 2px solid var(--boton-secundario-borde);
@@ -2167,7 +2214,7 @@ details summary {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   cursor: pointer;
 }
 
@@ -2796,7 +2843,7 @@ html:has(.acciones--fijas) {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0.35rem 0.85rem;
   border-radius: 10px;
   border: 2px solid var(--borde-control);
@@ -2934,7 +2981,7 @@ html:has(.acciones--fijas) {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0.3rem 0.8rem;
   border: 1.5px solid var(--borde-control);
   border-radius: 999px;
@@ -2997,7 +3044,7 @@ html:has(.acciones--fijas) {
   align-items: center;
   gap: 0.55rem;
   width: 100%;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0.3rem 0.75rem;
   border: 0;
   border-radius: 9px;
@@ -3027,7 +3074,7 @@ html:has(.acciones--fijas) {
 
 .buscador-de-la-linea input {
   width: 100%;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0.3rem 3rem 0.3rem 0.9rem;
   border: 1.5px solid var(--borde-control);
   border-radius: 10px;
@@ -3047,7 +3094,7 @@ html:has(.acciones--fijas) {
   right: 0;
   display: grid;
   place-items: center;
-  width: 44px;
+  width: var(--alto-control);
   height: 100%;
   border: 0;
   border-radius: 0 10px 10px 0;
@@ -3597,7 +3644,7 @@ html:has(.acciones--fijas) {
 .metricas-elegidas.metricas-elegidas--amable li {
   flex-wrap: nowrap;
   gap: 0.5rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0 0.2rem 0 0.75rem;
   border: 1.5px solid var(--borde-control);
   border-radius: 10px;
@@ -3791,7 +3838,7 @@ html:has(.acciones--fijas) {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
 }
 
 /* El enlace de lo que está abierto debajo queda marcado: color del texto y subrayado más grueso. */
@@ -3970,7 +4017,7 @@ html:has(.acciones--fijas) {
 
 .mas-acciones .boton--enlace,
 .mas-acciones .boton--discreto {
-  min-height: 44px;
+  min-height: var(--alto-control);
   text-align: left;
 }
 
@@ -4048,7 +4095,7 @@ html:has(.acciones--fijas) {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   margin: 0;
   padding: 0 0.8rem;
   border: 1.5px dashed var(--borde-control);
@@ -4414,7 +4461,7 @@ ul.modos-de-analizar__aviso {
 .marco-de-la-ficha__ancho,
 .ficha__cuerpo {
   width: 100%;
-  max-width: 100rem;
+  max-width: var(--ancho-del-marco);
   margin: 0 auto;
   padding-inline: clamp(1rem, 3vw, 2rem);
 }
@@ -5431,7 +5478,7 @@ a.observacion__fila:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0.3rem 1rem;
   border: 1.5px solid var(--borde-control);
   border-radius: 999px;
@@ -5485,7 +5532,7 @@ a.observacion__fila:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0 0.85rem 0 0.7rem;
   border: 1.5px solid var(--borde-control);
   border-radius: 10px;
@@ -5633,7 +5680,7 @@ a.observacion__fila:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
 }
 
 @media (max-width: 79.99rem) {
@@ -5647,7 +5694,7 @@ a.observacion__fila:focus-visible {
   }
 
   .como-se-lee__boton {
-    min-width: 44px;
+    min-width: var(--alto-control);
     justify-content: center;
   }
 }
@@ -5944,7 +5991,7 @@ a.observacion__fila:focus-visible {
 .etapa__selector {
   min-width: 0;
   max-width: 100%;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0.45rem 0.75rem;
   border: 1px solid var(--borde-control);
   border-radius: 8px;
@@ -5958,7 +6005,7 @@ a.observacion__fila:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   margin-left: auto;
 }
 
@@ -6085,7 +6132,7 @@ a.observacion__fila:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   margin-left: auto;
 }
 
@@ -6154,7 +6201,7 @@ a.observacion__fila:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
 }
 
 .pie-de-etapas .boton--enlace[aria-expanded='true'],
@@ -6270,7 +6317,7 @@ a.observacion__fila:focus-visible {
   gap: 0.4rem;
   min-width: 0;
   max-width: 100%;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0 0.3rem 0 0.75rem;
   border: 1px solid var(--borde-control);
   border-radius: 8px;
@@ -6336,7 +6383,7 @@ a.observacion__fila:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
 }
 
 .origen-del-dato h3 {
@@ -7193,7 +7240,7 @@ button.comida-del-dia__fila > .icono:last-child {
 /* Primero lo que hay que hacer y, al lado, a quién abrir: dos tarjetas. Usa el ancho de la ficha (hasta 100 rem); el
    formulario y la lista de solicitudes, que antes ocupaban dos tarjetas más, se abren cuando hacen falta. */
 .contenido--espacio {
-  max-width: 100rem;
+  max-width: var(--ancho-del-marco);
   padding-top: 1.1rem;
 }
 
@@ -7212,7 +7259,7 @@ button.comida-del-dia__fila > .icono:last-child {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem 1.5rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
 }
 
 .espacio-profesional__titulo {
@@ -7420,7 +7467,7 @@ button.comida-del-dia__fila > .icono:last-child {
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding-inline: 0.25rem;
   color: var(--enlace);
   font-weight: 600;
@@ -7528,7 +7575,7 @@ button.comida-del-dia__fila > .icono:last-child {
 
 .buscador-del-directorio input {
   width: 100%;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0.3rem 0.9rem 0.3rem 2.6rem;
   border: 1.5px solid var(--borde-control);
   border-radius: 10px;
@@ -7565,7 +7612,7 @@ button.comida-del-dia__fila > .icono:last-child {
   align-items: center;
   gap: 0.75rem;
   width: calc(100% + 0.5rem);
-  min-height: 44px;
+  min-height: var(--alto-control);
   margin-left: -0.5rem;
   padding: 0.35rem 0.5rem;
   border-radius: 10px;
@@ -7638,7 +7685,7 @@ button.comida-del-dia__fila > .icono:last-child {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
 }
 
 /* Debajo de los pendientes y a todo el ancho, las personas van de a dos. */
@@ -7699,7 +7746,7 @@ button.comida-del-dia__fila > .icono:last-child {
 }
 
 .solicitudes-enviadas__persona select {
-  min-height: 44px;
+  min-height: var(--alto-control);
   min-width: min(16rem, 100%);
 }
 
@@ -9777,7 +9824,7 @@ input[type='checkbox'].casilla-de-be:disabled {
   margin: 0 0 0.4rem;
   font-size: 1rem;
   font-weight: 700;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .opcion-del-plan__receta {
@@ -9792,7 +9839,10 @@ input[type='checkbox'].casilla-de-be:disabled {
   margin-top: 0.15rem;
 }
 
-/* Un ítem: el alimento a la izquierda y lo indicado a la derecha; su nota, debajo, de lado a lado. */
+/* Un ítem: el alimento a la izquierda y lo indicado a la derecha; su nota, debajo, de lado a lado. El nombre tiene
+   prioridad: si no entran los dos, lo indicado baja de renglón, alineado a la derecha. Antes era una grilla con lo
+   indicado en `auto` y el nombre se partía letra por letra («Yogu/r», «Pan/integ/ral») a 1366 y a 1536 (auditoría
+   del 29/11). */
 .items-del-plan {
   margin: 0;
   padding: 0;
@@ -9800,18 +9850,23 @@ input[type='checkbox'].casilla-de-be:disabled {
 }
 
 .items-del-plan li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
+  justify-content: space-between;
   gap: 0 0.9rem;
   padding: 0.2rem 0;
 }
 
 .items-del-plan__nombre {
-  overflow-wrap: anywhere;
+  flex: 1 1 9rem;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .items-del-plan__indicado {
+  flex: 0 1 auto;
+  margin-left: auto;
   max-width: 15rem;
   color: var(--tenue);
   font-variant-numeric: tabular-nums;
@@ -9819,9 +9874,9 @@ input[type='checkbox'].casilla-de-be:disabled {
 }
 
 .items-del-plan__nota {
-  grid-column: 1 / -1;
+  flex-basis: 100%;
   color: var(--tenue);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* ─── El historial de versiones ───────── */
@@ -9887,7 +9942,7 @@ input[type='checkbox'].casilla-de-be:disabled {
   grid-template-columns: auto minmax(0, 1fr);
   align-items: baseline;
   gap: 0 0.6rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0.5rem 0.75rem;
   border: 1.5px solid var(--borde-control);
   border-radius: 10px;
@@ -10208,7 +10263,7 @@ input[type='checkbox'].casilla-de-be:disabled {
 .agregar-item__buscador input {
   width: 100%;
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0.3rem 0.9rem 0.3rem 2.6rem;
   border: 1.5px solid var(--borde-control);
   border-radius: 10px;
@@ -10365,7 +10420,7 @@ input[type='checkbox'].casilla-de-be:disabled {
 
 /* La chinche de «habitual»: marcada va llena. El estado lo dice además `aria-pressed`, y el nombre del botón cambia. */
 .alimentos-del-catalogo__habitual {
-  min-width: 44px;
+  min-width: var(--alto-control);
   padding: 0.3rem;
   justify-content: center;
 }
@@ -10431,7 +10486,7 @@ input[type='checkbox'].casilla-de-be:disabled {
 
 /* Sin texto, el botón es el ícono solo: cuadrado, con el alto táctil. */
 .menu-de-acciones__boton:not(:has(span)) {
-  min-width: 44px;
+  min-width: var(--alto-control);
   padding: 0.3rem;
   justify-content: center;
 }
@@ -10472,7 +10527,7 @@ input[type='checkbox'].casilla-de-be:disabled {
   align-items: center;
   gap: 0.6rem;
   width: 100%;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0.4rem 0.7rem;
   border: 0;
   border-radius: 10px;
@@ -10972,7 +11027,7 @@ input[type='checkbox'].casilla-de-be:disabled {
 
 .items-del-editor input,
 .items-del-editor select {
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0.3rem 0.7rem;
   border: 1.5px solid var(--borde-control);
   border-radius: 10px;
@@ -11010,7 +11065,7 @@ input[type='checkbox'].casilla-de-be:disabled {
 }
 
 .item-del-editor__boton-de-quitar {
-  min-width: 44px;
+  min-width: var(--alto-control);
   padding: 0.3rem;
   justify-content: center;
 }
@@ -11422,7 +11477,7 @@ input[type='checkbox'].casilla-de-be:disabled {
 .comida-habitual-a-pedido > .boton--enlace,
 .sesion-habitual-a-pedido > .boton--discreto,
 .comida-habitual-a-pedido > .boton--discreto {
-  min-height: 44px;
+  min-height: var(--alto-control);
 }
 
 /* Los ejercicios miden su ancho: de eso depende si lo general entra al costado de las series. */
@@ -11722,7 +11777,7 @@ input[type='checkbox'].casilla-de-be:disabled {
 .series-del-editor .celda-de-serie,
 .celda-de-objetivo {
   width: 100%;
-  min-height: 44px;
+  min-height: var(--alto-control);
   border: 1.5px solid var(--borde-control);
   border-radius: 10px;
   background: var(--superficie);
@@ -11757,6 +11812,9 @@ input[type='checkbox'].casilla-de-be:disabled {
   color: inherit;
   font: inherit;
   font-weight: 600;
+  /* El alto del renglón, fijo: «Sin indicar» (`data-texto`) va en una letra más chica, y con la escala fina del escritorio
+     el alto natural del campo pasaba el de --alto-control en un estado y no en el otro: la serie se corría 1,4 px (RP-19). */
+  line-height: 1.3rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -12518,7 +12576,7 @@ input[type='checkbox'].casilla-de-be:disabled {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 0.75rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
 }
 
 .taller-de-la-carga__titulo {
@@ -12627,7 +12685,7 @@ input[type='checkbox'].casilla-de-be:disabled {
 .medicion-de-la-carga__valor,
 .medicion-de-la-carga__unidades {
   font: inherit;
-  min-height: 44px;
+  min-height: var(--alto-control);
   color: var(--texto);
   background: var(--superficie);
   border: 1px solid var(--borde-control);
@@ -13062,7 +13120,7 @@ input[type='checkbox'].casilla-de-be:disabled {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
 }
 
 .datos-de-la-carga__agregar .nota {
@@ -13175,7 +13233,7 @@ details > summary:not([class]) {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   list-style: none;
 }
 
@@ -13442,7 +13500,7 @@ details[open] > summary:not([class])::before {
 /* «Plantillas y habituales», «Mis recetas» y «Mis ejercicios», al ancho del Espacio profesional y con su título del
    mismo tamaño: al pasar de una pestaña a otra de la barra, el contenido ya no salta al centro ni cambia de escala. */
 .contenido--ancho {
-  max-width: 100rem;
+  max-width: var(--ancho-del-marco);
   padding-top: 1.1rem;
 }
 
@@ -13585,7 +13643,7 @@ details[open] > summary:not([class])::before {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0.25rem 0.75rem;
   border: 1px solid var(--encabezado-tenue);
   border-radius: 999px;
@@ -14264,7 +14322,7 @@ details[open] > summary:not([class])::before {
 
 .buscador-administrativo__fila input {
   flex: 1 1 14rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--borde-control);
   border-radius: 10px;
@@ -14338,7 +14396,7 @@ details[open] > summary:not([class])::before {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   font-weight: 600;
 }
 
@@ -14832,7 +14890,7 @@ details[open] > summary:not([class])::before {
 
 /* En una fila del catálogo: las zonas en su renglón, y el detalle debajo, a todo el ancho de la tabla. */
 .ejercicios-del-catalogo__ver {
-  min-width: 44px;
+  min-width: var(--alto-control);
   padding: 0.3rem;
   justify-content: center;
 }
@@ -15815,7 +15873,7 @@ details[open] > summary:not([class])::before {
     'retrato area';
   align-items: center;
   column-gap: 0.45rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0.25rem 0.35rem;
   border-radius: 10px;
   color: var(--texto);
@@ -15902,7 +15960,7 @@ details[open] > summary:not([class])::before {
 
 .tu-semana__mas {
   align-self: flex-start;
-  min-height: 44px;
+  min-height: var(--alto-control);
   font-size: 0.9rem;
 }
 
@@ -16735,7 +16793,7 @@ a.cifras-desde-la-revision__celda:focus-visible {
   display: flex;
   align-items: baseline;
   gap: 0.6rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   margin: -0.25rem -0.5rem;
   padding: 0.25rem 0.5rem;
   border: 1.5px solid transparent;
@@ -16882,7 +16940,7 @@ p.cifra-del-espacio__desglose {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.25rem 0.75rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0.25rem 0 0.25rem 2.25rem;
 }
 
@@ -17198,7 +17256,7 @@ p.cifra-del-espacio__desglose {
 
 /* ED-15: la ficha topa en 100 rem (1600 px); con la estación adentro, su cuerpo llega a 115 rem (1840 px) a 1920. */
 .ficha__cuerpo:has(.estacion) {
-  max-width: 115rem;
+  max-width: var(--ancho-del-editor);
 }
 
 .estacion__barra {
@@ -18949,7 +19007,7 @@ p.cifra-del-espacio__desglose {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
 }
 
 /* DL-199 (ET3-13) · el cardio de un ejercicio: cuatro campos en una grilla de anchos fijos (elegir el tipo de intensidad
@@ -18984,7 +19042,7 @@ p.cifra-del-espacio__desglose {
 
 .cardio-del-ejercicio__campo input,
 .cardio-del-ejercicio__campo select {
-  min-height: 44px;
+  min-height: var(--alto-control);
   width: 100%;
   min-width: 0;
 }
@@ -20460,7 +20518,7 @@ p.cifra-del-espacio__desglose {
 
 .series-del-editor__elegidas select,
 .series-del-editor__elegidas input {
-  min-height: 44px; /* DL-198 (ET2-13): el mismo alto que el resto de los campos. */;
+  min-height: var(--alto-control); /* DL-198 (ET2-13): el mismo alto que el resto de los campos. */;
   padding: 0.35rem 0.6rem;
   border: 1px solid var(--borde-control);
   border-radius: 8px;
@@ -20481,7 +20539,7 @@ p.cifra-del-espacio__desglose {
 /* DL-181: las vueltas y el descanso del bloque, con el aspecto de los campos (en los dos temas). */
 .bloque-del-editor__campo select,
 .bloque-del-editor__campo input {
-  min-height: 44px; /* DL-198 (ET2-13): el mismo alto que el resto de los campos. */;
+  min-height: var(--alto-control); /* DL-198 (ET2-13): el mismo alto que el resto de los campos. */;
   padding: 0.35rem 0.6rem;
   border: 1px solid var(--borde-control);
   border-radius: 8px;
@@ -21427,7 +21485,7 @@ p.cifra-del-espacio__desglose {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0.25rem 0.5rem;
   border-radius: 8px;
   cursor: pointer;
@@ -21528,7 +21586,7 @@ p.cifra-del-espacio__desglose {
 .buscador-de-la-opcion__campo input {
   flex: 1;
   min-width: 0;
-  min-height: 44px;
+  min-height: var(--alto-control);
   border: 0;
   background: transparent;
   color: var(--texto);
@@ -22317,7 +22375,7 @@ p.cifra-del-espacio__desglose {
 
 /* La estación a 1920: el encabezado del área llega al mismo ancho que la estación, con los bordes alineados. */
 .ficha:has(.estacion:not([data-en-el-asistente])) .marco-de-la-ficha__ancho {
-  max-width: 115rem;
+  max-width: var(--ancho-del-editor);
 }
 
 /* El asistente usa el ancho de la ficha, como el de Nutrición: con 64 rem los siete pasos no entraban en un renglón. */
@@ -22326,7 +22384,7 @@ p.cifra-del-espacio__desglose {
 }
 
 .ficha__cuerpo:has(.estacion[data-en-el-asistente]) {
-  max-width: 100rem;
+  max-width: var(--ancho-del-marco);
 }
 
 /* Las tres zonas, cerca de arriba: los saltos de teclado no ocupan lugar hasta recibir el foco, y «Otras áreas» no se
@@ -22352,7 +22410,7 @@ p.cifra-del-espacio__desglose {
 .linea-de-prescripcion__campo,
 .serie-observada__campos input:not([type='radio']),
 .serie-observada__campos select {
-  min-height: 44px;
+  min-height: var(--alto-control);
   max-width: 100%;
   padding-block: 0.5rem;
   padding-inline-start: 0.75rem;
@@ -22693,7 +22751,7 @@ html:has(.estacion:not([data-en-el-asistente])) {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   min-width: 11rem;
   max-width: 100%;
   padding: 0.5rem 0.75rem;
@@ -22854,7 +22912,7 @@ html:has(.estacion:not([data-en-el-asistente])) {
 
 .renglon-de-aviso__fila input {
   width: 7rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0.5rem 0.75rem;
   font: inherit;
   color: var(--texto);
@@ -24750,7 +24808,14 @@ html:has(.estacion:not([data-en-el-asistente])) {
 .marco-del-area .marco-de-la-ficha__ancho {
   display: flex;
   flex-direction: column;
+  /* Contra la izquierda, como el contenido de debajo: el `align-items: center` de la grilla de la ficha se filtraba a
+     esta columna y centraba la franja y las pestañas a 1536 y con zoom (auditoría del 29/11). */
+  align-items: flex-start;
   padding-top: 0;
+}
+
+.marco-del-area__franja {
+  width: 100%;
 }
 
 @media (min-width: 87.5rem) {
@@ -25339,7 +25404,7 @@ html:has(.estacion:not([data-en-el-asistente])) {
   display: inline-flex;
   align-items: center;
   flex: 1 1 16rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   margin: 0;
 }
 
@@ -26277,7 +26342,7 @@ html:has(.estacion:not([data-en-el-asistente])) {
 :is(.editor-de-entrenamiento, .cuadro-del-plan, .cuadro-del-uno-rm, .vista-de-la-persona, .mas-opciones-del-ejercicio, .clasificacion-del-propio, .agregar-ejercicios, .asistente-de-progresion)
   select:not([multiple]):not([size]) {
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: var(--alto-control);
   padding: 0.45rem 2.4rem 0.45rem 0.75rem;
   border: 1px solid var(--borde-control);
   border-radius: 8px;
@@ -26296,7 +26361,7 @@ html:has(.estacion:not([data-en-el-asistente])) {
   .campo
   input:not([type='checkbox']):not([type='radio']) {
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: var(--alto-control);
   font-size: 1rem;
   line-height: 1.3;
 }
@@ -26335,7 +26400,7 @@ html:has(.estacion:not([data-en-el-asistente])) {
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
   font-weight: 600;
   cursor: pointer;
 }
@@ -26381,7 +26446,7 @@ html:has(.estacion:not([data-en-el-asistente])) {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 1rem;
-  min-height: 44px;
+  min-height: var(--alto-control);
 }
 
 .uno-rm-del-ejercicio__valor {
@@ -26777,7 +26842,7 @@ html:has(.estacion:not([data-en-el-asistente])) {
   align-items: center;
   justify-content: center;
   inline-size: 2rem;
-  min-block-size: 44px;
+  min-block-size: var(--alto-control);
   padding: 0;
   border: 0;
   border-radius: 0.4rem;

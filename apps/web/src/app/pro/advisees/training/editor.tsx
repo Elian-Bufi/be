@@ -210,7 +210,7 @@ import { CuandoLaRevisas } from '../cuando-la-revisas';
 import { conLasDeLaPosicion, type AlcanceDelPreset } from '../alcance-del-preset';
 import { copiarElEjercicio, copiarLaSesion, copiarSobre, COPY_COPIAR, destinosDeLaSesion, loQueSeReemplaza, sesionesDelPlan, vistaPreviaDeLaSesion } from './copiar-a';
 import { CuadroDeCopiar } from './cuadro-de-copiar';
-import { alternarDia, COPY_ESTACION as CE, DIA_CORTO, DIA_LARGO, diasCompartidos, nombreDelChip, PRIMER_USO_DE_LA_ESTACION, ponerDias, sinDias, tiraDeLaSemana } from '../estacion/estacion';
+import { alternarDia, COPY_ESTACION as CE, DIA_CORTO, DIA_LARGO, diasCompartidos, nombreDelChip, ponerDias, sinDias, tiraDeLaSemana } from '../estacion/estacion';
 import { GaleriaDePresets, type PestanaDeLaGaleria } from '../galeria-de-presets';
 import { OtrasAreas } from '../seguimiento/otras-areas-en-pantalla';
 import { PatronesDelPlan } from '../graficos/patrones/patrones-del-plan-en-pantalla';
@@ -3466,8 +3466,10 @@ export function EditorDePlan({
               </button>
             </div>
           ) : null}
-          {/* ED-17: lo que antes se repetía en un párrafo fijo va en una ayuda de primer uso que se cierra. */}
-          {plantilla ? <PrimerUso {...PRIMER_USO_DE_LA_PLANTILLA} /> : <PrimerUso {...PRIMER_USO_DE_LA_ESTACION} />}
+          {/* ED-17: lo que antes se repetía en un párrafo fijo va en una ayuda de primer uso que se cierra. En el plan ya no:
+              lo explican el recorrido guiado (DL-195), que arranca solo la primera vez, y el «?» (sus mismos tres renglones,
+              en AyudaDelPlan). Las dos juntas, con el aviso del borrador, eran tres capas sobre el trabajo (auditoría 29/11). */}
+          {plantilla ? <PrimerUso {...PRIMER_USO_DE_LA_PLANTILLA} /> : null}
           {/* DL-197 (ET1-01): «Fases del plan» con su barra horizontal; debajo, la fase elegida (su pestaña). */}
           <section className="fases-del-plan" aria-labelledby="titulo-fases">
             <BarraDeFases
