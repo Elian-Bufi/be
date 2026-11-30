@@ -11812,6 +11812,9 @@ input[type='checkbox'].casilla-de-be:disabled {
   color: inherit;
   font: inherit;
   font-weight: 600;
+  /* El alto del renglón, fijo: «Sin indicar» (`data-texto`) va en una letra más chica, y con la escala fina del escritorio
+     el alto natural del campo pasaba el de --alto-control en un estado y no en el otro: la serie se corría 1,4 px (RP-19). */
+  line-height: 1.3rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
