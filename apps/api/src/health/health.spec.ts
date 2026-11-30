@@ -44,6 +44,8 @@ const ENTORNO = {
   claveDelSegundoFactor: null,
   correo: null,
   contacto: { soporte: null, privacidad: null },
+  // DL-206: sin credenciales de Mercado Pago, el proveedor simulado; sin el secreto, las notificaciones responden 503.
+  pagos: { proveedor: 'SIMULADO' as const, modo: 'TEST' as const, mercadoPago: null, secretoDeNotificaciones: null, urlDelWebsite: null, presupuestoMs: 1000 },
 };
 
 function directorioCon(migraciones: string[]): string {

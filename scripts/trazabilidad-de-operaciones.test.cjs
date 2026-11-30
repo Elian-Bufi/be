@@ -196,6 +196,13 @@ FAMILIAS_DE_BE.ESF = 'DL-198';
  * retiradas por Administración, y empezar el plan de una persona desde una. El 09 no las tiene.
  */
 FAMILIAS_DE_BE.TPB = 'DL-199';
+/**
+ * SUS (DL-206, WP-SUSCRIPCIONES; decisión de Dirección del 2026-11-30): las suscripciones de los profesionales con Mercado
+ * Pago (la tarifa, la suscripción propia, la baja, la notificación firmada y el pago simulado) y lo comercial de
+ * Administración. El 09 no la tiene: el 03 deja los cobros fuera del MVP académico (§3.1) y Dirección los suma en modo
+ * prueba. Se declara aparte para que se integre sin pisar a otra familia en paralelo.
+ */
+FAMILIAS_DE_BE.SUS = 'DL-206';
 
 test('el inventario del 09 tiene 122 operaciones y de cada una se lee su ruta', () => {
   assert.equal(inventario.size, 122);
@@ -301,6 +308,16 @@ test('DL-179 · la familia CTX son las dos lecturas del contexto de la persona, 
   assert.deepEqual(ctx.map((o) => o.id), ['API-CTX-01', 'API-CTX-02']);
   for (const o of ctx) assert.ok(o.fuente.includes('DL-179'), `${o.id} no cita DL-179`);
   assert.deepEqual([...del09.keys()].filter((id) => id.startsWith('API-CTX-')), []);
+});
+
+test('DL-206 · la familia SUS son las quince operaciones de las suscripciones, cada una cita DL-206 y el 09 no la usa (TEST-SUS-030)', () => {
+  const sus = OPERACIONES.filter((o) => o.id.startsWith('API-SUS-'));
+  assert.deepEqual(sus.map((o) => o.id), Array.from({ length: 15 }, (_, i) => `API-SUS-${String(i + 1).padStart(2, '0')}`));
+  for (const o of sus) assert.ok(o.fuente.includes('DL-206'), `${o.id} no cita DL-206`);
+  assert.deepEqual([...del09.keys()].filter((id) => id.startsWith('API-SUS-')), []);
+  // Las de Administración van bajo /admin con el segundo factor; la notificación y el pago simulado, sin sesión.
+  for (const o of sus.filter((x) => x.ruta.startsWith('/admin/'))) assert.equal(o.autenticacion, 'SESSION_MFA', o.id);
+  assert.deepEqual(sus.filter((o) => o.autenticacion === 'PUBLIC').map((o) => o.id), ['API-SUS-06', 'API-SUS-07', 'API-SUS-08']);
 });
 
 test('DL-176 · la familia CMP son las tres operaciones de la pantalla única, cada una cita DL-176 y el 09 no la usa (TEST-CMP-013)', () => {

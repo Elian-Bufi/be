@@ -154,6 +154,8 @@ const ENTORNO: Entorno = {
   claveDelSegundoFactor: null,
   correo: null,
   contacto: { soporte: null, privacidad: null },
+  // DL-206: sin credenciales de Mercado Pago, el proveedor simulado; sin el secreto, las notificaciones responden 503.
+  pagos: { proveedor: 'SIMULADO', modo: 'TEST', mercadoPago: null, secretoDeNotificaciones: null, urlDelWebsite: null, presupuestoMs: 1000 },
 };
 
 describe('DL-168 · el parser de cada ruta, en la app armada como en producción', () => {

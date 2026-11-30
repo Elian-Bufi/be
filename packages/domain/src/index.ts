@@ -243,3 +243,8 @@ export * from './notacion-del-esfuerzo';
 
 // WP-RECORRIDOS-GUIADOS (DL-195): los recorridos guiados del espacio profesional (pasos, lógica y API-RGU-01 y 02).
 export * from './recorridos-guiados';
+
+// WP-SUSCRIPCIONES (DL-206): los planes, la suscripción del profesional con Mercado Pago y lo comercial de Administración.
+export * from './suscripciones';
+export * from './contratos-suscripciones';
+export * from './copy-suscripciones';

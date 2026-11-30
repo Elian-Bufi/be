@@ -43,6 +43,7 @@ describe('leerEntorno — TEST-RUN-004 validación de configuración', () => {
       claveDelSegundoFactor: null,
       correo: null,
       contacto: { soporte: null, privacidad: null },
+      pagos: { proveedor: 'SIMULADO', modo: 'TEST', mercadoPago: null, secretoDeNotificaciones: null, urlDelWebsite: null, presupuestoMs: 5000 },
     });
   });
 
@@ -297,5 +298,39 @@ describe('leerEntorno — TEST-RUN-004 validación de configuración', () => {
 
   it('rechaza TRUST_PROXY_HOPS fuera de rango', () => {
     expect(() => leerEntorno({ ...BASE, TRUST_PROXY_HOPS: '-1' })).toThrow(/TRUST_PROXY_HOPS/);
+  });
+
+  it('DL-206 · los pagos: sin credenciales, el simulado (prueba); con ellas, Mercado Pago; en producción sin ellas, nada', () => {
+    const token = 'APP_USR-token-sintetico-de-prueba-0000';
+    const web = { CORS_ALLOWED_ORIGINS: 'https://web.example.invalid' };
+    expect(leerEntorno(BASE).pagos).toMatchObject({ proveedor: 'SIMULADO', modo: 'TEST', mercadoPago: null });
+    expect(leerEntorno({ ...BASE, ...web, MERCADOPAGO_ACCESS_TOKEN: token, MERCADOPAGO_WEBHOOK_SECRET: 'secreto-sintetico-de-notificaciones' }).pagos).toMatchObject({
+      proveedor: 'MERCADO_PAGO',
+      modo: 'TEST',
+      mercadoPago: { accessToken: token, apiUrl: 'https://api.mercadopago.com', compradorDePrueba: null },
+      secretoDeNotificaciones: 'secreto-sintetico-de-notificaciones',
+      urlDelWebsite: 'https://web.example.invalid',
+    });
+    // SUS-D07: en producción, real; con un token de prueba («TEST-…»), prueba. Sin credenciales, no hay pagos (ni simulado).
+    const produccion = { ...BASE, APP_ENV: 'production', ...web };
+    expect(leerEntorno({ ...produccion, MERCADOPAGO_ACCESS_TOKEN: token }).pagos.modo).toBe('LIVE');
+    expect(leerEntorno({ ...produccion, MERCADOPAGO_ACCESS_TOKEN: `TEST-${token}` }).pagos.modo).toBe('TEST');
+    expect(leerEntorno(produccion).pagos.proveedor).toBe('NO_DISPONIBLE');
+  });
+
+  it('DL-206 · los pagos rechazan lo que no sirve y nunca repiten el valor', () => {
+    const token = 'APP_USR-token-sintetico-de-prueba-0000';
+    // Sin el origen del website no hay back_url.
+    expect(() => leerEntorno({ ...BASE, MERCADOPAGO_ACCESS_TOKEN: token })).toThrow(/BE_URL_DEL_WEBSITE o CORS_ALLOWED_ORIGINS/);
+    expect(() => leerEntorno({ ...BASE, MERCADOPAGO_ACCESS_TOKEN: 'con espacios en el medio de un token' })).toThrow(/MERCADOPAGO_ACCESS_TOKEN/);
+    expect(() => leerEntorno({ ...BASE, MERCADOPAGO_WEBHOOK_SECRET: 'corto' })).toThrow(/MERCADOPAGO_WEBHOOK_SECRET/);
+    expect(() => leerEntorno({ ...BASE, BE_URL_DEL_WEBSITE: 'ftp://web' })).toThrow(/BE_URL_DEL_WEBSITE/);
+    expect(() => leerEntorno({ ...BASE, APP_ENV: 'production', CORS_ALLOWED_ORIGINS: 'https://w.example.invalid', MERCADOPAGO_ACCESS_TOKEN: token, MERCADOPAGO_EMAIL_DEL_COMPRADOR_DE_PRUEBA: 'c@example.invalid' })).toThrow(/solo para el modo prueba/);
+    expect(leerEntorno({ ...BASE, BE_URL_DEL_WEBSITE: 'http://localhost:3100/', MERCADOPAGO_EMAIL_DEL_COMPRADOR_DE_PRUEBA: ' Comprador@Example.invalid ' }).pagos).toMatchObject({ urlDelWebsite: 'http://localhost:3100' });
+    try {
+      leerEntorno({ ...BASE, MERCADOPAGO_ACCESS_TOKEN: 'con espacios en el medio de un token' });
+    } catch (e) {
+      expect(String(e)).not.toContain('con espacios');
+    }
   });
 });

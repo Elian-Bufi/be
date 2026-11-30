@@ -270,6 +270,16 @@ export const CodigoDeError = {
    * que solo agrega: API-VAN sigue respondiendo su tope con VALIDATION_FAILED.
    */
   TOO_MANY_SETS: 'TOO_MANY_SETS',
+  // SUS (familia propia de BE; WP-SUSCRIPCIONES, DL-206).
+  /** API-SUS-03: el profesional ya tiene una suscripción activa o pausada; para cambiar de plan, primero la da de baja. */
+  SUBSCRIPTION_ALREADY_ACTIVE: 'SUBSCRIPTION_ALREADY_ACTIVE',
+  /**
+   * Los pagos no están disponibles en este ambiente: en producción sin las credenciales de Mercado Pago, o la notificación
+   * sin su secreto (API-SUS-06). El pago simulado (API-SUS-07 y 08) tampoco existe con credenciales ni en producción: 404.
+   */
+  PAYMENTS_NOT_AVAILABLE: 'PAYMENTS_NOT_AVAILABLE',
+  /** API-SUS-06: la firma `x-signature` falta o no coincide. No se guarda ni se procesa nada. */
+  PAYMENT_NOTIFICATION_INVALID: 'PAYMENT_NOTIFICATION_INVALID',
 } as const;
 export type CodigoDeError = (typeof CodigoDeError)[keyof typeof CodigoDeError];
 

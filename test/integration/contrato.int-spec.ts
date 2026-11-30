@@ -81,6 +81,8 @@ import {
   registrarLibre,
 } from './soporte-nutricion';
 import { ProcesoService } from '../../apps/api/src/proceso/proceso.service';
+import { encabezadoDeFirma } from '../../apps/api/src/suscripciones/firma';
+import { NotificacionesDePagosService } from '../../apps/api/src/suscripciones/notificaciones.service';
 import { fechaLocalEn, ZONA_POR_DEFECTO } from '../../apps/api/src/nutricion/zona';
 import {
   activarPlanDeEntrenamiento,
@@ -3296,6 +3298,94 @@ it('TEST-CT (WP-EDITOR-ENTRENAMIENTO-TANDA-3, DL-199): TPB-01 a 04 — las Plant
   await pro.post(ruta, claveDelBorrador).send(pedido).expect(201);
   await pro.post(ruta, claveDelBorrador).send({ ...pedido, effortNotation: 'RPE' }).expect(409); // IDEMPOTENCY_KEY_REUSED
   await pro.post(ruta).send(pedido).expect(409); // RESOURCE_CONFLICT
+});
+
+it('TEST-CT (WP-SUSCRIPCIONES, DL-206): SUS-01 a 15 — la suscripción del profesional, la notificación firmada, el pago simulado y lo comercial, con éxitos y errores declarados', async () => {
+  const servidor = app.getHttpServer();
+  const proP = await prepararProfesional(app, `ct-sus-${randomUUID().slice(0, 6)}`, ['ENTRENAMIENTO']);
+  const persona = await prepararAsesorado(app, `ct-sus-persona-${randomUUID().slice(0, 6)}`);
+  const pro = conSesion(app, proP.token);
+  // SUS-01 y 02
+  const tarifa = (await pro.get('/api/v1/subscription-tariff').expect(200)).body.data.tariff as { tariffVersionId: string };
+  await pro.get('/api/v1/subscription-tariff?x=1').expect(400);
+  await conSesion(app, persona.token).get('/api/v1/subscription-tariff').expect(403);
+  await request(servidor).get('/api/v1/subscription-tariff').expect(401);
+  await pro.get('/api/v1/me/subscription').expect(200);
+  await pro.get('/api/v1/me/subscription?x=1').expect(400);
+  await conSesion(app, persona.token).get('/api/v1/me/subscription').expect(403);
+  // SUS-04 y 05 sin suscripción: 404.
+  await pro.post('/api/v1/me/subscription/sync').send({}).expect(404);
+  await pro.post('/api/v1/me/subscription/cancellation').send({}).expect(404);
+  // SUS-03
+  const pedido = { tariffVersionId: tarifa.tariffVersionId, scopes: ['ENTRENAMIENTO'], people: 10, period: 'MONTHLY' };
+  const claveDelAlta = claveDeIdempotencia();
+  const alta = (await pro.post('/api/v1/me/subscription', claveDelAlta).send(pedido).expect(201)).body.data as { paymentUrl: string; subscriptionId: string };
+  await pro.post('/api/v1/me/subscription', claveDelAlta).send({ ...pedido, people: 20 }).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await pro.post('/api/v1/me/subscription').send({ ...pedido, extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await pro.post('/api/v1/me/subscription').send({ ...pedido, people: 15 }).expect(422); // VALIDATION_FAILED
+  await pro.post('/api/v1/me/subscription').send({ ...pedido, tariffVersionId: randomUUID() }).expect(409); // VERSION_CONFLICT
+  await conSesion(app, persona.token).post('/api/v1/me/subscription').send(pedido).expect(403);
+  // SUS-07 y 08: el pago simulado.
+  const checkout = new URL(alta.paymentUrl, 'http://localhost').searchParams.get('id') as string;
+  await request(servidor).get(`/api/v1/payments/simulated/checkouts/${checkout}`).expect(200);
+  await request(servidor).get(`/api/v1/payments/simulated/checkouts/sim${'0'.repeat(32)}`).expect(404);
+  await request(servidor).post(`/api/v1/payments/simulated/checkouts/${checkout}/decision`).send({ decision: 'MAYBE' }).expect(400);
+  await request(servidor).post(`/api/v1/payments/simulated/checkouts/${checkout}/decision`).send({ decision: 'APPROVE' }).expect(200);
+  // SUS-03 con una activa: 409; SUS-04 con ella: 200.
+  await pro.post('/api/v1/me/subscription').send(pedido).expect(409); // SUBSCRIPTION_ALREADY_ACTIVE
+  await pro.post('/api/v1/me/subscription/sync').send({}).expect(200);
+  await pro.post('/api/v1/me/subscription/sync').send({ extra: 1 }).expect(400);
+  // SUS-06: la notificación, sin firma, con un cuerpo que no se lee y firmada.
+  const ruta = `/api/v1/payments/mercadopago/notifications?data.id=${checkout}&type=subscription_preapproval`;
+  await request(servidor).post(ruta).send({ type: 'subscription_preapproval' }).expect(401);
+  await request(servidor).post(ruta).send({ type: 123 }).expect(400);
+  await request(servidor)
+    .post(ruta)
+    .set('x-request-id', 'ct-1')
+    .set('x-signature', encabezadoDeFirma({ dataId: checkout, requestId: 'ct-1', ts: '1', secreto: 'secreto-sintetico-de-las-notificaciones' }))
+    .send({ id: `ct-${randomUUID()}`, type: 'subscription_preapproval', action: 'updated', data: { id: checkout } })
+    .expect(200);
+  await app.get(NotificacionesDePagosService).esperarPendientes();
+  // SUS-09 a 15: Administración.
+  const a = await administradorListo(app, prisma, `ct-sus-${randomUUID().slice(0, 6)}`);
+  const admin = adm(app, a.token);
+  await admin.get('/admin/commercial-summary').expect(200);
+  await admin.get('/admin/commercial-summary?x=1').expect(400);
+  await adm(app).get('/admin/commercial-summary').expect(401);
+  await conSesion(app, proP.token).get('/api/v1/admin/commercial-summary').expect(403);
+  await admin.post('/admin/subscriptions/query').send({ professionalIds: [proP.id] }).expect(200);
+  await admin.post('/admin/subscriptions/query').send({ extra: 1 }).expect(400);
+  await admin.post('/admin/subscriptions/query').send({ cursor: 'roto' }).expect(400); // INVALID_CURSOR
+  await admin.get(`/admin/subscriptions/${alta.subscriptionId}`).expect(200);
+  await admin.get(`/admin/subscriptions/${randomUUID()}`).expect(404);
+  await admin.get(`/admin/subscriptions/${alta.subscriptionId}?x=1`).expect(400);
+  const cancelar = (cuerpo: Record<string, unknown>, k = claveDeIdempotencia()) => admin.post(`/admin/subscriptions/${alta.subscriptionId}/cancellation`).set('Idempotency-Key', k).send(cuerpo);
+  await cancelar({ expectedVersion: 2, rationale: ' ' }).expect(422); // RATIONALE_REQUIRED
+  await cancelar({ expectedVersion: 9, rationale: 'Contrato' }).expect(409); // VERSION_CONFLICT
+  await cancelar({ expectedVersion: 2, rationale: 'Contrato', extra: 1 }).expect(400);
+  const claveDeLaBaja = claveDeIdempotencia();
+  await cancelar({ expectedVersion: 2, rationale: 'Contrato' }, claveDeLaBaja).expect(200);
+  await cancelar({ expectedVersion: 2, rationale: 'Otro fundamento' }, claveDeLaBaja).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await cancelar({ expectedVersion: 3, rationale: 'Contrato' }).expect(422); // INVALID_STATE_TRANSITION
+  await admin.post(`/admin/subscriptions/${randomUUID()}/cancellation`).set('Idempotency-Key', claveDeIdempotencia()).send({ expectedVersion: 1, rationale: 'Contrato' }).expect(404);
+  // SUS-05 con la cancelada: 200, sin cambios.
+  await pro.post('/api/v1/me/subscription/cancellation').send({}).expect(200);
+  await pro.post('/api/v1/me/subscription/cancellation').send({ reason: 'x' }).expect(400);
+  // SUS-13 y 14.
+  const vigente = (await admin.get('/admin/subscription-tariffs').expect(200)).body.data.current as { tariffVersionId: string; pricesPerPerson: Record<string, { monthly: number; pack: number; prepaid: number }>; blockSize: number; freeTierLimit: number; packAndPrepaidRule: string };
+  await admin.get('/admin/subscription-tariffs?x=1').expect(400);
+  const fijar = (cuerpo: Record<string, unknown>, k = claveDeIdempotencia()) => admin.post('/admin/subscription-tariffs').set('Idempotency-Key', k).send(cuerpo);
+  const base = { pricesPerPerson: vigente.pricesPerPerson, blockSize: vigente.blockSize, freeTierLimit: vigente.freeTierLimit, packAndPrepaidRule: vigente.packAndPrepaidRule, expectedTariffVersionId: vigente.tariffVersionId, rationale: 'Contrato' };
+  await fijar(base).expect(422); // VALIDATION_FAILED: la misma tarifa
+  await fijar({ ...base, rationale: '' }).expect(422); // RATIONALE_REQUIRED
+  await fijar({ ...base, blockSize: 0 }).expect(400);
+  await fijar({ ...base, expectedTariffVersionId: randomUUID(), freeTierLimit: vigente.freeTierLimit + 1 }).expect(409); // VERSION_CONFLICT
+  const claveDeLaTarifa = claveDeIdempotencia();
+  await fijar({ ...base, freeTierLimit: vigente.freeTierLimit + 1 }, claveDeLaTarifa).expect(201);
+  await fijar({ ...base, freeTierLimit: vigente.freeTierLimit + 2 }, claveDeLaTarifa).expect(409); // IDEMPOTENCY_KEY_REUSED
+  // SUS-15.
+  await admin.get('/admin/accounts-summary').expect(200);
+  await admin.get('/admin/accounts-summary?x=1').expect(400);
 });
 
 it('TEST-CT: todo (status, código) observado está declarado para su operación; los éxitos coinciden con el contrato', () => {
