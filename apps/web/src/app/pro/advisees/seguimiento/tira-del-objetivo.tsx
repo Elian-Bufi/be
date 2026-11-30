@@ -68,7 +68,7 @@ export function TiraDelObjetivo({ calorias, macros, onReintentar }: { calorias: 
       {macros?.estado === 'falla' ? (
         <p className="tira-del-objetivo__falla nota">
           No pudimos cargar los macros del objetivo. No es que falten: reintentá.{' '}
-          <button type="button" className="boton boton--enlace" onClick={onReintentar}>
+          <button type="button" className="boton boton--discreto" onClick={onReintentar}>
             Reintentar<span className="visualmente-oculto"> los macros del objetivo</span>
           </button>
         </p>

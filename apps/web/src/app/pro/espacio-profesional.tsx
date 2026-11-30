@@ -387,7 +387,7 @@ export function EspacioProfesional() {
           onVerInvitaciones={() => setInvitar(true)}
         />
         <Asesorados vinculos={vinculos.estado} profesionalId={yo.id} onReintentar={() => void vinculos.recargar()} onVerMas={() => void vinculos.verMas()}>
-          <button type="button" className="boton boton--enlace directorio__solicitudes" onClick={() => irASolicitudes(null, null)}>
+          <button type="button" className="boton boton--discreto boton--con-flecha directorio__solicitudes" data-navega onClick={() => irASolicitudes(null, null)}>
             <Icono nombre="solicitar" tamano={18} />
             Solicitudes enviadas{propias ? ` (${numero(propias.length)}${enviadas.estado.tipo === 'listo' && !enviadas.estado.completa ? '+' : ''})` : ''}
           </button>

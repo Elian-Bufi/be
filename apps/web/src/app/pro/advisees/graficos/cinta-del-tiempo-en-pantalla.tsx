@@ -206,7 +206,7 @@ export function CintaDelTiempo({ periodo, eventos, titulo = COPY_DE_LA_CINTA.tit
           {leidaHastaElTope !== null ? <p className="nota grafico-base__nota">{COPY_DE_LA_CINTA.leidaHastaElTope(leidaHastaElTope)}</p> : null}
           {pie}
           <div className="grafico-base__tabla">
-            <button type="button" className="boton boton--enlace" aria-expanded={conLista} aria-controls={idDeLaLista} onClick={() => setConLista((a) => !a)}>
+            <button type="button" className="boton boton--discreto" aria-expanded={conLista} aria-controls={idDeLaLista} onClick={() => setConLista((a) => !a)}>
               {conLista ? COPY_DE_LA_CINTA.ocultarLaLista : COPY_DE_LA_CINTA.verLaLista}
             </button>
             <ul id={idDeLaLista} className="grafico-cinta__lista" hidden={!conLista}>
@@ -274,7 +274,7 @@ export function CintaDelTiempoLeida({ lectura, alcances, vigencias, ejecuciones,
     conNotas && !conTextoDeLasNotas ? (
       <p className="nota grafico-base__nota">
         {COPY_DE_LA_CINTA.notasOcultas}{' '}
-        <button type="button" className="boton boton--enlace" onClick={() => setVerLasNotas(true)}>
+        <button type="button" className="boton boton--discreto" onClick={() => setVerLasNotas(true)}>
           {COPY_DE_LA_CINTA.mostrarLasNotas}
         </button>
       </p>

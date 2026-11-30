@@ -12,7 +12,7 @@ import { Icono } from '../../../../components/icono';
 export function AyudaDeSolicitudes() {
   return (
     <AyudaDeVista titulo="Cómo se leen las Solicitudes" deQue="informacion-solicitudes">
-      <p className="nota">{C.bajada} Ubica cada dato: no califica ninguna respuesta.</p>
+      <p className="nota">{C.bajada} Cada respuesta se muestra como la dio la persona.</p>
       <ul className="como-se-lee__lista">
         <Renglon muestra={<Icono nombre="lista" tamano={20} />}>
           <strong>Las solicitudes van de la más nueva a la más vieja.</strong> Cada una dice cuándo la pediste, en qué área, cuántas preguntas tiene y para qué. Tocá una para ver su detalle.

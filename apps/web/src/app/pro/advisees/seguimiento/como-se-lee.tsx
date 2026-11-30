@@ -71,7 +71,7 @@ function DeAnalizar() {
 function DePatrones() {
   return (
     <>
-      <p className="nota">Los gráficos de esta persona en el mismo tiempo, uno debajo del otro, con lo que pasó en cada momento. Ubican lo que pasó: no califican ni dicen por qué pasó.</p>
+      <p className="nota">Los gráficos de esta persona en el mismo tiempo, uno debajo del otro, con lo que pasó en cada momento. Muestran lo que pasó y cuándo; no dicen por qué pasó.</p>
       <ul className="como-se-lee__lista">
         <Renglon esencial muestra={<Icono nombre="linea-de-tiempo" tamano={20} />}>
           <strong>La cinta de arriba</strong> marca las versiones de tus planes, las tomas, las revisiones y las notas. Queda fija al bajar.

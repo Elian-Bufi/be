@@ -11,8 +11,9 @@
  */
 import { COPY_PRIMER_PLAN, numero, type ParteDeObservacion } from '@be/domain';
 import { Enlace } from '../../../../components/enlace';
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Icono } from '../../../../components/icono';
+import { Panel } from '../../../../components/panel';
 import { laUltimaToma, pesosDeLasTomas, textoDeLasDiferenciasDelReparto, unDecimal } from './composicion';
 import { BarraDelReparto, LaBarra, LineaDeLosPesos, type LecturaDeLaComposicion } from './composicion-en-pantalla';
 import { losRegistrosDelPeriodo, pasosDelPrimerPlan, sesionesPorEjercicio, textoDeLasComidas, textoDeLosRectificados } from './piezas-del-area';
@@ -64,18 +65,23 @@ export function CifrasDesdeLaRevision({ partes, href, texto }: { partes: readonl
  */
 export function Pieza({ titulo, plegada, aLaVista, children }: { titulo: string; plegada: boolean; aLaVista: ReactNode; children: ReactNode }) {
   const id = useId();
+  const [abierta, setAbierta] = useState(false);
   if (plegada) {
+    // UX-F04 (auditoría UX 01): plegada, la pieza se abre en el panel del costado, no adentro de la tarjeta. Abierta adentro,
+    // la fila de tarjetas se estiraba entera: las vecinas crecían con un hueco y su acción bajaba con ella. En el panel la
+    // tarjeta no cambia de alto, los botones de la fila siguen a la misma altura y el gráfico tiene más lugar. Lo de
+    // adentro está siempre montado (el panel es un <dialog> cerrado): abrirlo no lee nada.
     return (
-      <details className="pieza-del-area pieza-del-area--plegada">
-        {/* Con clase propia: los desplegables sin clase llevan la flecha y el ancho de BE (globals.css), y acá el renglón
-            va de lado a lado, con la barra. */}
-        <summary className="pieza-del-area__abrir">
+      <div className="pieza-del-area pieza-del-area--plegada">
+        <button type="button" className="pieza-del-area__abrir" aria-haspopup="dialog" onClick={() => setAbierta(true)}>
           <Icono nombre="derecha" tamano={18} />
           <span className="pieza-del-area__titulo">{titulo}</span>
           {aLaVista}
-        </summary>
-        <div className="pieza-del-area__cuerpo">{children}</div>
-      </details>
+        </button>
+        <Panel abierto={abierta} titulo={titulo} onCerrar={() => setAbierta(false)}>
+          <div className="pieza-del-area__cuerpo pieza-del-area__cuerpo--en-el-panel">{children}</div>
+        </Panel>
+      </div>
     );
   }
   return (
@@ -182,7 +188,7 @@ export function ComposicionDeLaUltimaToma({
     return (
       <p className="pieza-del-area__nota">
         No pudimos leer las tomas para la composición.{' '}
-        <button type="button" className="boton boton--enlace" onClick={recargar}>
+        <button type="button" className="boton boton--discreto" onClick={recargar}>
           Reintentar
         </button>
       </p>

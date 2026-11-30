@@ -309,11 +309,11 @@ export function CajonDeAUna({
             </div>
           )}
           <div className="cajon__navegar">
-            <button type="button" className="boton boton--enlace" onClick={() => ir(indice - 1)} disabled={indice === 0}>
+            <button type="button" className="boton boton--discreto" onClick={() => ir(indice - 1)} disabled={indice === 0}>
               <Icono nombre="izquierda" tamano={18} />
               {COPY_CAJON.anterior}
             </button>
-            <button type="button" className="boton boton--enlace" onClick={siguiente}>
+            <button type="button" className="boton boton--discreto" onClick={siguiente}>
               {COPY_CAJON.siguiente}
               <Icono nombre="derecha" tamano={18} />
             </button>
@@ -349,7 +349,7 @@ export function CajonDeAUna({
                   if (!p) return null;
                   return (
                     <li key={c}>
-                      <button type="button" className="boton boton--enlace" onClick={() => ir(claves.indexOf(c))}>
+                      <button type="button" className="boton boton--discreto" onClick={() => ir(claves.indexOf(c))}>
                         {nombres.delAsesorado(p.advisee)} · {COPY_CARTERA.dominio[p.domain]} · {COPY_CARTERA.tipo[p.kind]}
                       </button>
                     </li>

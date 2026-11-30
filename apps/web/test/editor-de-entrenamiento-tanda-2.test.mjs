@@ -100,7 +100,7 @@ test('TEST-ET2-16 · ET1-D20: `plan-y-fases.tsx` y `notacion-del-plan.tsx` se bo
 
 test('TEST-ET2-17 · los desplegables del editor y sus cuadros: 44 px y la flecha con su lugar', () => {
   const bloque = CSS.slice(CSS.indexOf('/* ─── DL-198 · WP-EDITOR-ENTRENAMIENTO-TANDA-2'));
-  assert.match(bloque, /select:not\(\[multiple\]\):not\(\[size\]\) \{\n\s*box-sizing: border-box;\n\s*min-height: 44px;\n\s*padding: 0\.45rem 2\.4rem 0\.45rem 0\.75rem;/);
+  assert.match(bloque, /select:not\(\[multiple\]\):not\(\[size\]\) \{\n\s*box-sizing: border-box;\n\s*min-height: var\(--alto-control\);\n\s*padding: 0\.45rem 2\.4rem 0\.45rem 0\.75rem;/);
   assert.match(bloque, /text-overflow: ellipsis;/);
   // Los colores, de los tokens.
   for (const linea of bloque.split('\n').filter((l) => /(color|background|fill|stroke):/.test(l))) assert.doesNotMatch(linea, /#[0-9a-f]{3,8}\b|rgb\(/i, linea);

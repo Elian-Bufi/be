@@ -260,7 +260,7 @@ export function InvitarPersona({
             ) : null}
           </div>
           <p className="nota">
-            <button type="button" className="boton boton--enlace" onClick={onConElIdentificador}>
+            <button type="button" className="boton boton--discreto" onClick={onConElIdentificador}>
               {COPY_INVITACION.conElIdentificador}
             </button>
           </p>
@@ -288,7 +288,7 @@ export function InvitarPersona({
                   {i.scope.label} · {ESTADO_DE_LA_INVITACION[i.state]}{i.state === 'PENDING' ? ` · ${venceElDiaYHora(i.expiresAt)}` : ''}
                 </span>
                 {i.state === 'PENDING' ? (
-                  <button type="button" className="boton boton--enlace" onClick={() => void anular(i)}>
+                  <button type="button" className="boton boton--discreto" onClick={() => void anular(i)}>
                     {COPY_INVITACION.anular}
                   </button>
                 ) : null}

@@ -28,7 +28,8 @@
  * WP-ESCRITORIO-AMABLE (parte 1): **el marco de la ficha.** Lo que no cambia al pasar de una vista a otra va en una
  * franja de lado a lado, pegada a la barra de marca, en tres renglones: quién es, con «Pedir información» y «Actualizar»
  * con la hora; el acceso actual; y las tres vistas con el período. Siempre se sabe dónde se está sin desplazarse. La miga se retiró: la barra
- * de marca ya vuelve al Espacio profesional.
+ * de marca ya vuelve al Espacio profesional. Desde UX-F01 (auditoría UX 01), además, el botón fantasma «Espacio profesional»
+ * al principio del primer renglón, como la vuelta del marco de cada área (RP-01).
  *
  * WP-NOTAS-DE-COORDINACION (DL-140): «Nota de coordinación» abre el diálogo para escribirle a los otros profesionales que
  * acompañan a la persona (UC-E07: se coordina desde el tablero). El diálogo es uno para toda la ficha: lo abren también el
@@ -59,6 +60,7 @@ import { api } from '../../../lib/api';
 import { anotarNombrePropio, nombrePropioEn } from '../../../lib/nombre-propio';
 import { useNombres } from '../../../lib/nombres-ocultos';
 import { SinEspacioProfesional, useEspacioProfesional } from '../espacio-profesional';
+import { COPY_LUGAR } from '../lugar-del-espacio';
 import { AccesoPorArea, CLAVE_DEL_DOMINIO, DOMINIO_DEL_ALCANCE, estadoDelArea, type LecturaPorArea } from './acceso-por-area';
 import { accionDeLaFicha, rutaDeLaAccion, type AccionDeLaFicha } from './accion-de-la-ficha';
 import { COPY_DATOS_NUEVOS, hayDatosNuevos, huellaDelArea, VOLVER_A_LEER_AL_VOLVER_MS } from './datos-nuevos';
@@ -272,6 +274,16 @@ export function Workspace() {
     <header className="marco-de-la-ficha" aria-labelledby="titulo-asesorado">
       <div className="marco-de-la-ficha__ancho">
         <div className="marco-de-la-ficha__persona">
+          {/* UX-F01 (auditoría UX 01): la vuelta al Espacio profesional, como en el marco de cada área (RP-01): dice adónde
+              va y el lector oye «Volver al Espacio profesional». Si se salió desde una fila de «Te toca a vos» o «Tu
+              semana», el Espacio retoma su lugar (TB-07). */}
+          <p className="retorno-a-la-ficha">
+            <Enlace className="boton boton--fantasma boton--compacto marco-del-area__volver" href="/pro" data-volver-al-espacio>
+              <Icono nombre="volver" tamano={18} />
+              <span className="visualmente-oculto">Volver al </span>
+              {COPY_LUGAR.volver}
+            </Enlace>
+          </p>
           <div className="marco-de-la-ficha__nombre">
             <Retrato nombre={nombre} tamano="grande" />
             <h1 id="titulo-asesorado">{nombre ?? 'Persona'}</h1>
