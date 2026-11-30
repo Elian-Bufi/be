@@ -308,7 +308,15 @@ function ValorDelIndicador({
           </span>
         ))}
       </p>
-      {detalle.length > 0 ? <p className="indicador__nota">{detalle.join(' · ')}</p> : null}
+      {/* Lo que cambia cómo se lee (subtotales, comidas del plan sin registro, el día en curso), a pedido: bajo cada
+          gráfico quedaban cuatro renglones de letra chica (auditoría del recorrido del tutor, 29/11). La cuenta principal
+          sigue a la vista. */}
+      {detalle.length > 0 ? (
+        <details className="indicador__mas">
+          <summary>Cómo se cuenta</summary>
+          <p className="indicador__nota">{detalle.join(' · ')}</p>
+        </details>
+      ) : null}
       {inicioDelPlan ? (
         <p className="indicador__nota">
           <span className="muestra-de-inicio" aria-hidden="true" />
