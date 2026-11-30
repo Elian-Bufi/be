@@ -3011,6 +3011,23 @@ html:has(.acciones--fijas) {
   }
 }
 
+/* En una columna el botón también queda a la izquierda: «Patrones» en el panel del editor (24 rem en Nutrición, 23 en
+   Entrenamiento) y el historial del ejercicio, en el cajón. Ahí el panel se abre desde ese lado y no pasa del ancho de
+   la columna, con cualquier ventana y cualquier zoom. Alineado a la derecha, con sus 34 rem, se salía por la izquierda
+   y la columna, que se desplaza, lo cortaba sin dejar verlo (Dirección, 30/11). Otro lugar angosto con el período se
+   suma a esta lista. */
+:is(.patrones-del-plan, .historial-del-ejercicio__periodo) .periodo-del-seguimiento__panel {
+  right: auto;
+  left: 0;
+  max-width: 100%;
+}
+
+/* Y en la columna, cada campo en su renglón: el calendario de «Hasta» (19 rem) se abre desde el borde izquierdo, como
+   el de «Desde», y tampoco se sale en el cajón más ancho. */
+:is(.patrones-del-plan, .historial-del-ejercicio__periodo) .periodo-del-seguimiento__rango .campo {
+  flex-basis: 100%;
+}
+
 .periodo-del-seguimiento__titulo,
 .periodo-del-seguimiento__otro {
   margin: 0;
@@ -18360,6 +18377,28 @@ p.cifra-del-espacio__desglose {
   width: 100%;
 }
 
+/* El buscador y los filtros con la forma de los campos de BE, también fuera de «Agregar ejercicios»: en «Catálogo de BE»
+   se veían con el estilo del navegador y la lupa tapaba el texto (Dirección, 30/11). `background-color`, para no pisar la
+   flecha de la lista. */
+.catalogo-para-elegir__buscador input,
+.catalogo-para-elegir__filtro select {
+  font: inherit;
+  color: var(--texto);
+  background-color: var(--superficie);
+  min-height: var(--alto-control);
+  border: 1px solid var(--borde-control);
+  border-radius: 8px;
+}
+
+.catalogo-para-elegir__buscador input {
+  padding: 0.3rem 0.9rem 0.3rem 2.6rem;
+}
+
+.catalogo-para-elegir__buscador input::placeholder {
+  color: var(--tenue);
+  opacity: 1;
+}
+
 .catalogo-para-elegir__filtros {
   display: flex;
   flex-wrap: wrap;
@@ -18368,8 +18407,9 @@ p.cifra-del-espacio__desglose {
 }
 
 .catalogo-para-elegir__filtro select {
-  min-height: 2.5rem;
   max-width: 13rem;
+  padding-block: 0.3rem;
+  padding-left: 0.75rem;
 }
 
 .catalogo-para-elegir__favoritos[aria-pressed='true'] {
@@ -18398,6 +18438,30 @@ p.cifra-del-espacio__desglose {
   min-height: 3.5rem;
   padding: 0.4rem 0.25rem;
   border-bottom: 1px solid var(--borde);
+}
+
+/* «Catálogo de BE»: la foto de cada ejercicio al lado del nombre (Dirección, 30/11). Sin imagen, un recuadro quieto con
+   el ícono de entrenamiento, del mismo tamaño, así los nombres quedan alineados. */
+.catalogo-de-be__miniatura {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3.5rem;
+  height: 2.6rem;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--fondo-suave);
+  color: var(--tenue);
+}
+
+.catalogo-de-be__miniatura .imagen-de-receta.imagen-de-ejercicio {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  font-size: 1.1rem;
 }
 
 .catalogo-para-elegir__ejercicio[data-elegido] {

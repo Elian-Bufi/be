@@ -463,3 +463,21 @@ test('TEST-GPF-023 · «Analizar» con «Comparar etapas» no pide dos veces las
   assert.equal((preguntas.match(/leerLasVersionesDelAno\(token, asesoradoId, '(NUTRITION|TRAINING)', hoy, versionDeAcceso\)/g) ?? []).length, 2);
   assert.match(leer('seguimiento/barra.tsx'), /useEtapasDeLaPersona\(token, asesoradoId, sesionPerdida, hoy, undefined, versionDeAcceso\)/);
 });
+
+test('TEST-GPF-024 · en una columna («Patrones» en el panel del editor, el historial del ejercicio) el período se abre adentro (mutación: alinearlo a la derecha con sus 34 rem, que la columna corta)', () => {
+  // Dirección, 30/11: en el panel del editor de Nutrición, el período de «Patrones» se salía por la izquierda y el panel,
+  // que se desplaza, lo cortaba. En una columna se abre desde la izquierda y no pasa de su ancho.
+  const css = readFileSync(new URL('../src/app/globals.css', import.meta.url), 'utf8');
+  const enColumna = ':is(.patrones-del-plan, .historial-del-ejercicio__periodo)';
+  const regla = (selector) => {
+    const i = css.indexOf(`\n${enColumna} ${selector} {`);
+    assert.ok(i >= 0, `falta la regla de ${selector} en una columna`);
+    return css.slice(i, css.indexOf('\n}', i));
+  };
+  const panel = regla('.periodo-del-seguimiento__panel');
+  for (const d of ['right: auto;', 'left: 0;', 'max-width: 100%;']) assert.ok(panel.includes(d), `el período en una columna lleva ${d}`);
+  assert.ok(regla('.periodo-del-seguimiento__rango .campo').includes('flex-basis: 100%;'), 'cada campo en su renglón: el calendario de «Hasta» se abre desde la izquierda');
+  // Los dos lugares siguen poniendo el selector adentro de esas clases.
+  assert.match(leer('graficos/patrones/patrones-del-plan-en-pantalla.tsx'), /<div className="patrones-del-plan" data-patrones-del-plan>\s*<div className="patrones-del-plan__arriba">\s*<SelectorDePeriodoDeGraficos /);
+  assert.match(leer('graficos/entrenamiento/historial-del-ejercicio.tsx'), /<div className="historial-del-ejercicio__periodo">\s*<SelectorDePeriodoDeGraficos /);
+});

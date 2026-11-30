@@ -2231,6 +2231,8 @@ async function franjasPorComida({ p, d, salida }) {
  * - «Rangos indicados»: cada renglón con su acción discreta («Cambiar» o «Indicar», sin subrayado, con el nombre completo
  *   para el lector) y los macros en columnas alineadas.
  * - Ninguna acción del editor ni del panel se ve subrayada: el subrayado queda para la navegación (`data-navega`).
+ * - «Patrones» (Dirección, 30/11): el período se abre adentro del panel en los anchos de Dirección, también con el
+ *   calendario de «Hasta» abierto; Escape lo cierra y el foco vuelve a su botón.
  */
 async function cierreDeNutricion({ p, d, salida }) {
   await abrirElBorrador(p, d);
@@ -2274,6 +2276,51 @@ async function cierreDeNutricion({ p, d, salida }) {
   // Ninguna acción subrayada en el editor ni en el panel: lo subrayado navega.
   const subrayadas = await p.$$eval('.editor-del-plan button, [data-panel-de-nutricion] button', (bs) => bs.filter((b) => b.offsetParent && !b.hasAttribute('data-navega') && getComputedStyle(b).textDecorationLine.includes('underline')).map((b) => b.textContent.trim().slice(0, 60)));
   assert.deepEqual(subrayadas, [], 'ninguna acción con subrayado');
+
+  // «Patrones» (Dirección, 30/11): el período se abre adentro del panel en los anchos de Dirección (también con el zoom de
+  // Chrome al 90, al 110 y al 75 %) y con el calendario de «Hasta» abierto. Alineado a la derecha, con sus 34 rem, se salía
+  // por la izquierda y el panel, que se desplaza, lo cortaba sin dejar verlo. Escape lo cierra y el foco vuelve a su botón.
+  await clic(p, '#pestana-nut-patrones');
+  const periodo = '[data-panel-patrones] .periodo-del-seguimiento__boton';
+  const hasta = '[data-panel-patrones] [data-campo-de-fecha][id$="-hasta"]';
+  for (const a of [...ANCHOS_DEL_ESCRITORIO, { nombre: '1536 con zoom 75 %', width: 2048, height: 1152, deviceScaleFactor: 0.9375 }]) {
+    await p.setViewport(a);
+    await pausa(300);
+    await clic(p, periodo);
+    await clic(p, hasta);
+    await elemento(p, '[data-panel-patrones] [data-calendario]');
+    const medida = await periodoEnElPanel(p, '[data-panel-de-nutricion]');
+    assert.ok(medida.abierto, `${a.nombre}: el período se abrió`);
+    assert.deepEqual(medida.fuera, [], `${a.nombre}: nada del período queda fuera de lo que se ve del panel (${medida.lugar})`);
+    assert.ok(medida.desborde <= 1, `${a.nombre}: con el período abierto, el panel no se desplaza de costado (${medida.desborde} px de más)`);
+    if (a === PANTALLA_DE_DIRECCION || a.width === 1920) await captura(p, salida, `cierre-de-nutricion-periodo-de-patrones-${a.width}`);
+    // El calendario se cierra tocando su campo: así el Escape de abajo le llega solo al período.
+    await clic(p, hasta);
+    await p.waitForFunction(() => !document.querySelector('[data-panel-patrones] [data-calendario]'), { timeout: ESPERA, polling: 100 });
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.querySelector('[data-panel-patrones] .periodo-del-seguimiento__panel'), { timeout: ESPERA, polling: 100 });
+    assert.ok(await p.$eval(periodo, (b) => b === document.activeElement), `${a.nombre}: Escape cierra el período y el foco vuelve a su botón`);
+  }
+}
+
+/**
+ * El período abierto en un panel al costado (Dirección, 30/11): qué partes del período (su panel, los atajos, los campos y
+ * el calendario abierto) quedan fuera de lo que se ve del panel, y cuánto se desplaza el panel de costado. Lo que se ve
+ * es la caja del panel sin su borde ni su barra de desplazamiento: lo que sobresale de ahí, se corta.
+ */
+async function periodoEnElPanel(p, panel) {
+  return p.evaluate((s) => {
+    const caja = document.querySelector(s);
+    const izquierda = caja.getBoundingClientRect().left + caja.clientLeft;
+    const derecha = izquierda + caja.clientWidth;
+    const abierto = caja.querySelector('.periodo-del-seguimiento__panel');
+    const partes = abierto ? [abierto, ...abierto.querySelectorAll('button, select, [data-calendario]')] : [];
+    const fuera = partes
+      .map((e) => e.getBoundingClientRect())
+      .filter((r) => r.width > 0 && (r.left < izquierda - 1 || r.right > derecha + 1))
+      .map((r) => `${Math.round(r.left)}–${Math.round(r.right)}`);
+    return { abierto: Boolean(abierto), fuera, lugar: `${Math.round(izquierda)}–${Math.round(derecha)}`, desborde: caja.scrollWidth - caja.clientWidth };
+  }, panel);
 }
 
 async function recetario({ p, d, salida }) {
@@ -2464,6 +2511,26 @@ async function editorDeEntrenamiento({ p, d, salida }) {
   // F6: el panel no se desborda: ni el selector de vistas ni el almanaque piden desplazamiento de costado.
   assert.ok(await p.$eval('#zona-panel', (e) => e.scrollWidth <= e.clientWidth + 1), 'el panel no se desplaza de costado');
   await captura(p, salida, 'editor-entrenamiento-barra-de-fases');
+  // «Favoritos» › «Ver los patrones» (Dirección, 30/11): el período se abre adentro del panel, como en Nutrición, también
+  // con el calendario de «Hasta» abierto. Después, de vuelta al almanaque, para seguir como antes.
+  const enPatrones = '#zona-panel [data-panel-patrones]';
+  await clic(p, '[data-selector-de-vistas] [data-vista="favoritos"]');
+  await clic(p, '#zona-panel [data-ver-patrones]');
+  await clic(p, `${enPatrones} .periodo-del-seguimiento__boton`);
+  await clic(p, `${enPatrones} [data-campo-de-fecha][id$="-hasta"]`);
+  await elemento(p, `${enPatrones} [data-calendario]`);
+  const enFavoritos = await periodoEnElPanel(p, '#zona-panel');
+  assert.ok(enFavoritos.abierto, 'el período de «Patrones» se abrió en el panel de Entrenamiento');
+  assert.deepEqual(enFavoritos.fuera, [], `nada del período queda fuera de lo que se ve del panel de Entrenamiento (${enFavoritos.lugar})`);
+  assert.ok(enFavoritos.desborde <= 1, `con el período abierto, el panel de Entrenamiento no se desplaza de costado (${enFavoritos.desborde} px de más)`);
+  await captura(p, salida, 'editor-entrenamiento-periodo-de-patrones-1440');
+  await clic(p, `${enPatrones} [data-campo-de-fecha][id$="-hasta"]`);
+  await p.waitForFunction((s) => !document.querySelector(`${s} [data-calendario]`), { timeout: ESPERA, polling: 100 }, enPatrones);
+  await p.keyboard.press('Escape');
+  await p.waitForFunction((s) => !document.querySelector(`${s} .periodo-del-seguimiento__panel`), { timeout: ESPERA, polling: 100 }, enPatrones);
+  assert.ok(await p.$eval(`${enPatrones} .periodo-del-seguimiento__boton`, (b) => b === document.activeElement), 'Escape cierra el período y el foco vuelve a su botón');
+  await clic(p, '[data-selector-de-vistas] [data-vista="almanaque"]');
+  await elemento(p, '[data-marco-del-panel] [data-almanaque]');
   // «Configurar plan»: el inicio, hoy, con el calendario de BE; seis semanas; la intensidad del plan, RIR.
   await clic(p, '[data-configurar-plan]');
   await cuadroConSuAyuda(p, 'Configurar plan');
