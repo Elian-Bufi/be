@@ -126,7 +126,7 @@ export const PRESETS_DE_PRESCRIPCION = PRESETS_DE_BE.filter((p): p is PresetDePr
 /** La prescripción de un preset, leída con la misma gramática que la línea del editor. */
 export function prescripcionDelPreset(p: PresetDePrescripcion): PrescripcionLeida {
   const l = leerPrescripcion(p.linea);
-  if (!l.ok) throw new Error(`El preset ${p.clave} no se lee: ${l.noSeEntiende}`);
+  if (!l.ok) throw new Error(`El modelo ${p.clave} no se lee: ${l.noSeEntiende}`);
   return l.leida;
 }
 
@@ -223,13 +223,13 @@ export function aplicarPresetDeBe(x: PrescripcionEntrada, p: PresetDePrescripcio
 }
 
 export const COPY_PRESETS = {
-  galeria: 'Presets',
+  galeria: 'Modelos',
   deBe: 'De BE · punto de partida',
   tuyos: 'Tuyos',
   rotuloDeBe: 'De BE',
   noEsRecomendacion: 'punto de partida, no una recomendación',
   usar: 'Usar',
-  nadaElegido: 'Elegí un preset para ver qué trae.',
+  nadaElegido: 'Elegí un modelo para ver qué trae.',
   aplicarA: (nombre: string, donde: string) => `Aplicar «${nombre}» a ${donde}`,
   alcance: 'A qué se aplica',
   esteEjercicio: 'Este ejercicio',
@@ -251,8 +251,8 @@ export const COPY_PRESETS = {
   estructuraReemplaza: 'Se reemplazan solo las sesiones sin nada escrito (sin ejercicios, indicaciones ni días). Las demás quedan.',
   tuyosPlantillas: 'Tus plantillas',
   tuyosSesiones: 'Tus sesiones habituales',
-  sinTuyos: 'Todavía no guardaste ninguno. Con «Guardar como preset», en el «⋯» de la barra, quedan acá.',
-  tuyosNoSeLeyeron: 'No pudimos leer tus presets. Los de BE se pueden usar igual.',
+  sinTuyos: 'Todavía no guardaste ninguno. Con «Guardar como modelo», en el «⋯» de la barra, quedan acá.',
+  tuyosNoSeLeyeron: 'No pudimos leer tus modelos. Los de BE se pueden usar igual.',
   prescripcionesPropiasMasAdelante: 'Tus prescripciones propias llegan con la próxima actualización del servidor.',
   // DL-203: el preset en la intensidad del plan.
   sinEsfuerzo: 'sin esfuerzo',

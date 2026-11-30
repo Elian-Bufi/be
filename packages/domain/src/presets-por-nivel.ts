@@ -34,7 +34,7 @@ export const COPY_PRESETS_POR_NIVEL = {
   notas: 'las notas de los ejercicios y de sus series, que pueden nombrar a la persona',
   referencia: 'la referencia del % RM, que es de cada persona',
   anotaciones: 'las anotaciones de la fase, que son tuyas sobre esta persona',
-  conSemanas: 'Esta fase está organizada en semanas (microciclos): no se guarda como preset. Copiala con «Duplicar la fase».',
+  conSemanas: 'Esta fase está organizada en semanas (microciclos): no se guarda como modelo. Copiala con «Duplicar la fase».',
   sinSesiones: 'La fase todavía no tiene sesiones.',
   sinEjercicios: 'La sesión todavía no tiene ejercicios.',
 } as const;
@@ -239,7 +239,7 @@ export function faseDelPreset(c: PresetDeFaseContenido, nombre: string, nuevoId:
 
 /** El preset como estructura de un plan, para validarlo como tal (forma, criterios de intensidad y ejercicios del catálogo). */
 export const estructuraDelPreset = (c: PresetDeSesionContenido | PresetDeFaseContenido): EstructuraDePlanDeEntrenamientoEntrada => ({
-  blocks: [{ label: 'label' in c ? c.label : 'Preset', sessions: ('session' in c ? [c.session] : c.sessions) as SesionE[] }],
+  blocks: [{ label: 'label' in c ? c.label : 'Modelo', sessions: ('session' in c ? [c.session] : c.sessions) as SesionE[] }],
 });
 
 /** El código de un día, una aproximación o una progresión que cita una clave que el preset no tiene. */

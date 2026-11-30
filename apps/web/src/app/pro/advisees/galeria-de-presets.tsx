@@ -89,7 +89,7 @@ export interface PlantillasEnLaGaleria {
 
 export const COPY_PLANTILLAS_EN_LA_GALERIA = {
   pestanas: 'Qué querés usar',
-  presets: 'Presets y habituales',
+  presets: 'Modelos y habituales',
   plantillas: 'Tus plantillas',
   reemplazar: (nombre: string) => `Reemplazar el borrador con «${nombre}»`,
   reemplazando: 'Reemplazando…',
@@ -104,15 +104,15 @@ export const COPY_GALERIA_POR_NIVEL = {
   pestanas: 'Qué nivel querés reutilizar',
   pestana: { plan: 'Plan', fase: 'Fase', sesion: 'Sesión', series: 'Series' } satisfies Record<PestanaDeLaGaleria, string>,
   titulo: (p: PestanaDeLaGaleria, sesion: string) =>
-    p === 'series' ? `Presets de series para ${sesion}` : p === 'sesion' ? 'Presets de sesión' : p === 'fase' ? 'Presets de fase' : 'Presets de plan',
+    p === 'series' ? `Modelos de series para ${sesion}` : p === 'sesion' ? 'Modelos de sesión' : p === 'fase' ? 'Modelos de fase' : 'Modelos de plan',
   planesDeBe: 'Las Plantillas de BE se eligen al crear el plan, en «Empezar desde una plantilla».',
   irAPlantillas: 'Ver «Plantillas y habituales»',
   sinPlantillasAca: 'Las plantillas reemplazan un borrador entero: se usan desde la versión en preparación de un plan.',
   estructurasDeBe: 'Estructuras de la semana: nombres de sesiones y días, sin ejercicios.',
   sesionesDeBe: 'BE no arma sesiones: no elige ejercicios. Las tuyas, sí.',
-  sinPresetsDeFase: 'Todavía no guardaste ninguna fase. Con «Guardar como preset», en el «⋯» de la fase, queda acá.',
-  sinPresetsDeSesion: 'Todavía no guardaste ninguna sesión. Con «Guardar como preset», en el «⋯» de la sesión, queda acá.',
-  tusPresetsDeSesion: 'Tus presets de sesión',
+  sinPresetsDeFase: 'Todavía no guardaste ninguna fase. Con «Guardar como modelo», en el «⋯» de la fase, queda acá.',
+  sinPresetsDeSesion: 'Todavía no guardaste ninguna sesión. Con «Guardar como modelo», en el «⋯» de la sesión, queda acá.',
+  tusPresetsDeSesion: 'Tus modelos de sesión',
   tusSesionesHabituales: 'Tus sesiones habituales',
   usarComoFase: (despues: string | null) => (despues ? `Agregar como fase nueva, después de «${despues}»` : 'Agregar como fase nueva'),
   faseNueva: (despues: string | null) => `Se agrega como fase nueva${despues ? `, después de «${despues}»` : ''}, con sus semanas, sus sesiones, sus días, su progresión y sus aproximaciones. No se pisa nada.`,
@@ -467,7 +467,7 @@ export function GaleriaDePresets({
                 <RepartoEnLaSilueta reparto={repartoDeLaEstructura(elegido.preset)} nombre={elegido.preset.clave} />
                 <p className="nota" data-se-reemplazan={seReemplazan.length}>
                   {seReemplazan.length === 0
-                    ? 'No se quita ninguna sesión: las del preset se suman al final.'
+                    ? 'No se quita ninguna sesión: las del modelo se suman al final.'
                     : `Se reemplazan ${seReemplazan.length === 1 ? 'la sesión' : 'las sesiones'} sin nada escrito (sin ejercicios, indicaciones ni días): ${seReemplazan.join(', ')}. Las demás quedan como están.`}
                 </p>
               </>

@@ -66,12 +66,12 @@ export const COPY_ESTACION = {
   masSesion: 'Agregar sesión',
   sinDia: 'Sin día',
   diasDe: (sesion: string) => `Días de ${sesion}`,
-  confirmarDelPreset: (dias: string) => `Confirmar ${dias} · del preset`,
+  confirmarDelPreset: (dias: string) => `Confirmar ${dias} · del modelo`,
   primeroGuardar: 'Se guarda sola en un momento; después elegís sus días.',
   compartido: (dias: readonly string[]) => `Comparte ${dias.join('; ')}. Se puede: solo se avisa.`,
   sinSesionEseDia: 'Sin sesión',
   semana: 'La semana',
-  presets: 'Presets',
+  presets: 'Modelos',
   ejercicios: 'Ejercicios',
   // El panel (ED-25)
   pestanaAntes: 'Antes de activar',
@@ -90,13 +90,13 @@ export const COPY_ESTACION = {
   semanaMasAdelante: 'La cuenta por zona necesita las zonas de cada ejercicio del catálogo; la suma una próxima entrega del editor. Mientras tanto, cada sesión muestra sus zonas en el plan activo.',
   // El «⋯» de la barra (ED-12)
   masDeLaVersion: 'más acciones de la versión',
-  guardarComoPreset: 'Guardar como preset',
+  guardarComoPreset: 'Guardar como modelo',
   elPlanComoPlantilla: 'El plan, como plantilla',
   laSesionComoHabitual: 'Esta sesión, como sesión habitual',
   lasSeriesComoPrescripcion: 'Estas series, como prescripción habitual',
   sinSeriesParaPrescripcion: 'Esta sesión todavía no tiene un ejercicio con series.',
   // DL-203: la galería única, desde el «⋯» de la versión, se abre en la pestaña «Plan».
-  galeriaDeEstructura: 'Presets: plan, fase, sesión y series',
+  galeriaDeEstructura: 'Modelos: plan, fase, sesión y series',
   rehacerConElAsistente: 'Rehacer con el asistente',
 } as const;
 

@@ -25,29 +25,29 @@ export type QueSeGuardaComoPreset =
   | { readonly tipo: 'FASE'; readonly de: string; readonly armado: PresetParaGuardar<PresetDeFaseContenido> };
 
 export const COPY_GUARDAR_COMO_PRESET = {
-  accion: 'Guardar como preset',
-  titulo: (tipo: 'SESION' | 'FASE', de: string) => (tipo === 'SESION' ? `Guardar la sesión «${de}» como preset` : `Guardar la fase «${de}» como preset`),
-  nombre: 'Nombre del preset',
+  accion: 'Guardar como modelo',
+  titulo: (tipo: 'SESION' | 'FASE', de: string) => (tipo === 'SESION' ? `Guardar la sesión «${de}» como modelo` : `Guardar la fase «${de}» como modelo`),
+  nombre: 'Nombre del modelo',
   ejemplo: (tipo: 'SESION' | 'FASE') => (tipo === 'SESION' ? 'Por ejemplo, «Torso A · fuerza».' : 'Por ejemplo, «Base de 4 semanas · 3 días».'),
   seGuarda: (tipo: 'SESION' | 'FASE') =>
     tipo === 'SESION'
       ? 'Se guardan los ejercicios con sus series, repeticiones y objetivos, el criterio de intensidad (en % RM, el porcentaje), los descansos, los bloques, las aproximaciones y las indicaciones. Lo ves solo vos.'
       : 'Se guardan el nombre, las semanas, las sesiones con sus ejercicios y sus series, los días de cada sesión, la progresión de la fase y las aproximaciones. En % RM se guarda el porcentaje. Lo ves solo vos.',
   noSeGuarda: (que: readonly string[]) => `No se guardan ${que.join(' ni ')}.`,
-  escritos: (cuales: readonly string[]) => `Se guardan también ${cuales.join(', ')}: revisá que no nombren a la persona, porque el preset se usa en otros planes.`,
-  guardar: 'Guardar el preset',
+  escritos: (cuales: readonly string[]) => `Se guardan también ${cuales.join(', ')}: revisá que no nombren a la persona, porque el modelo se usa en otros planes.`,
+  guardar: 'Guardar el modelo',
   reemplazar: 'Reemplazar el que se llama así',
-  seReemplaza: (nombre: string) => `Ya tenés un preset llamado «${nombre}»: se reemplaza por este.`,
-  deOtroNivel: (nombre: string, nivel: string) => `Ya tenés un preset ${nivel} llamado «${nombre}». Elegí otro nombre.`,
-  nombreTomado: 'Ya tenés un preset con ese nombre. Elegí otro nombre o reemplazalo.',
+  seReemplaza: (nombre: string) => `Ya tenés un modelo llamado «${nombre}»: se reemplaza por este.`,
+  deOtroNivel: (nombre: string, nivel: string) => `Ya tenés un modelo ${nivel} llamado «${nombre}». Elegí otro nombre.`,
+  nombreTomado: 'Ya tenés un modelo con ese nombre. Elegí otro nombre o reemplazalo.',
   cancelar: 'Cancelar',
-  guardado: (nombre: string, tipo: 'SESION' | 'FASE') => `Se guardó «${nombre}» en tus presets de ${tipo === 'SESION' ? 'sesión' : 'fase'}.`,
+  guardado: (nombre: string, tipo: 'SESION' | 'FASE') => `Se guardó «${nombre}» en tus modelos de ${tipo === 'SESION' ? 'sesión' : 'fase'}.`,
 } as const;
 
 /** DL-203: los textos del editor al usar un preset de sesión o de fase, y las acciones de los menús. */
 export const COPY_PRESETS_EN_EL_EDITOR = {
-  usarPresetDeSesion: 'Usar un preset de sesión',
-  agregarFaseDesdePreset: 'Agregar una fase desde un preset',
+  usarPresetDeSesion: 'Usar un modelo de sesión',
+  agregarFaseDesdePreset: 'Agregar una fase desde un modelo',
   topeDeFases: (n: number) => `Un plan lleva hasta ${n} fases.`,
   topeDeSesiones: (n: number) => `Esta fase ya tiene ${n} sesiones, el máximo.`,
   sesionAplicada: (preset: string, en: string | null) => (en ? `«${preset}» quedó en «${en}». Ctrl+Z lo deshace.` : `«${preset}» quedó como sesión nueva, al final de la fase. Ctrl+Z lo deshace.`),
