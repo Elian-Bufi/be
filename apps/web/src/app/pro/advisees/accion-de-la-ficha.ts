@@ -84,6 +84,18 @@ export function accionDeLaFicha(dominios: Dominios, hoy: string): AccionDeLaFich
 }
 
 /**
+ * El área con el botón lleno en las tarjetas del Resumen (C-26: uno solo). UX-F03 (auditoría UX 01): la misma regla que la
+ * acción de la cabecera. Antes era la próxima revisión acordada más cercana, sin el tope de siete días y sin mirar una
+ * revisión registrada sin aplicar: la tarjeta podía llenar «Preparar la revisión de Nutrición» mientras la cabecera pedía
+ * «Aplicar la revisión de Entrenamiento». Ahora va llena solo la tarjeta cuya revisión toca preparar (el eslabón 2); si
+ * toca aplicar, seguir un borrador, empezar o nada, ninguna: la ficha no inventa una urgencia.
+ */
+export function areaDelBotonLleno(dominios: Dominios, hoy: string): AreaDeLaAccion | null {
+  const accion = accionDeLaFicha(dominios, hoy);
+  return accion?.tipo === 'revisar' ? accion.area : null;
+}
+
+/**
  * ED-16 (WP-EDITORES-PROFESIONAL) · La acción del plan en la tarjeta de Entrenamiento, según el estado del área
  * (TEST-EDP-019):
  * - sin plan vigente ni borrador, «Empezar el plan» abre el asistente (el mismo verbo que la acción de la ficha);

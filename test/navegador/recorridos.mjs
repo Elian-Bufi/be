@@ -3120,7 +3120,13 @@ async function auditoriaUx({ p, d, salida }) {
     const filas = await p.evaluate(() =>
       [...document.querySelectorAll('#esperan-respuesta .esperan__renglon')].map((li) => {
         const fila = li.getBoundingClientRect();
-        const hijos = [...li.children].map((h) => h.getBoundingClientRect());
+        // Lo que ocupa el CONTENIDO de cada parte, no su caja: en UX-D01 la caja del nombre medía casi cero y el texto se
+        // salía de ella, encima del de al lado.
+        const hijos = [...li.children].map((h) => {
+          const r = document.createRange();
+          r.selectNodeContents(h);
+          return r.getBoundingClientRect();
+        });
         const pisadas = [];
         for (let i = 0; i < hijos.length; i++)
           for (let j = i + 1; j < hijos.length; j++) {
@@ -3132,7 +3138,8 @@ async function auditoriaUx({ p, d, salida }) {
           partes: hijos.length,
           pisadas,
           afuera: hijos.filter((h) => h.right > fila.right + 1 || h.left < fila.left - 1).length,
-          quienEntero: hijos.length > 0 && hijos[0].width >= fila.width - 2,
+          // Acá sí la caja: la del nombre ocupa el renglón (su contenido es más angosto, y está bien).
+          quienEntero: li.children.length > 0 && li.children[0].getBoundingClientRect().width >= fila.width - 2,
         };
       }),
     );
@@ -3183,6 +3190,39 @@ async function auditoriaUx({ p, d, salida }) {
   const pies = await p.$$eval('.areas > .area .area__accion', (xs) => xs.map((x) => Math.round(x.getBoundingClientRect().bottom)));
   medido.pies = pies;
   comprobar(pies.length < 2 || Math.max(...pies) - Math.min(...pies) <= 1, `las acciones de la fila quedan a la misma altura (${pies.join(', ')})`);
+
+  // UX-F01 · la ficha ofrece la vuelta al Espacio profesional.
+  const vuelta = await p.$('[data-volver-al-espacio]');
+  comprobar(!!vuelta, 'la ficha tiene la vuelta al Espacio profesional (UX-F01)');
+  if (vuelta) {
+    await vuelta.click();
+    await esperarCamino(p, '/pro');
+  } else await p.goto(`${WEB}/pro`, { waitUntil: 'networkidle2' });
+
+  // UX-D05 · tocar una fila de «Te toca a vos» fuera de su verbo hace lo mismo que el verbo.
+  await p.waitForNetworkIdle({ idleTime: 500, timeout: ESPERA }).catch(() => {});
+  const fila = await p.evaluate(() => {
+    const f = document.querySelector('#te-toca-a-vos .fila-que-se-toca');
+    if (!f) return { filas: 0 };
+    f.scrollIntoView({ block: 'center' });
+    const a = f.querySelector('.pendiente__enlace');
+    const q = (f.querySelector('.pendiente__que') ?? f).getBoundingClientRect();
+    const [x, y] = [q.left + 12, q.top + q.height / 2];
+    const destino = new URL(a.href);
+    return { filas: document.querySelectorAll('#te-toca-a-vos .fila-que-se-toca').length, x, y, tocaElVerbo: document.elementFromPoint(x, y) === a, destino: destino.pathname.replace(/\/$/, '') + destino.search };
+  });
+  medido.teToca = fila;
+  comprobar(fila.filas > 0, '«Te toca a vos» tiene filas para tocar (UX-D05)');
+  if (fila.filas > 0) {
+    comprobar(fila.tocaElVerbo, 'tocar la fila sobre su texto toca el verbo (UX-D05)');
+    await capturaDe(p, salida, '#te-toca-a-vos', 'ux-d05-te-toca-a-vos');
+    await p.mouse.click(fila.x, fila.y);
+    const llego = await p
+      .waitForFunction((d) => location.pathname.replace(/\/$/, '') + location.search === d, { timeout: ESPERA, polling: 100 }, fila.destino)
+      .then(() => true)
+      .catch(() => false);
+    comprobar(llego, `tocar la fila lleva adonde va su verbo, ${fila.destino} (UX-D05)`);
+  }
 
   // UX-N01 · Nutrición › Registros, con todas las tablas abiertas.
   await p.goto(`${WEB}/pro/advisees/nutrition?id=${encodeURIComponent(d.ase.id)}&vista=registros`, { waitUntil: 'networkidle2' });

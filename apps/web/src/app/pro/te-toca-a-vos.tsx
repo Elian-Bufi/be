@@ -144,6 +144,13 @@ export function TeTocaAVos({
     const quien = nombres.delAsesorado(p.advisee);
     return { texto, area, quien, ultimo: ultimoRegistroDe(p, { zona, conPeriodo, dia }), etiqueta: `${COPY_CARTERA.accion[p.kind]}: ${quien}, ${area}, ${texto}` };
   };
+  /** UX-D05: la ficha de la persona, con la vuelta al Espacio (como los verbos). */
+  const fichaDe = (identityId: string) => conOrigenEnElEspacio(`/pro/advisees?id=${encodeURIComponent(identityId)}`);
+  /**
+   * El verbo de un renglón. UX-D05: su enlace cubre el renglón entero (`.fila-que-se-toca`), así que tocar cualquier parte
+   * de la fila hace lo mismo que el verbo; el lector de pantalla y el teclado siguen encontrando un solo enlace por fila,
+   * con su rótulo completo, más el del nombre.
+   */
   const verbo = (p: PendienteDeCartera, etiqueta: string) => (
     <Enlace className="pendiente__enlace" href={conOrigenEnElEspacio(rutaQueResuelve(p))} aria-label={etiqueta} data-pendiente={claveDelPendiente(p)} onClick={() => alAbrir?.(p)}>
       {COPY_CARTERA.accion[p.kind]}
@@ -303,14 +310,17 @@ export function TeTocaAVos({
                   <li key={persona.identityId} className="mesa-persona">
                     <p className="mesa-persona__quien">
                       <Retrato nombre={quien} />
-                      <span className="mesa-persona__nombre">{quien}</span>
+                      {/* UX-D05 (pedido de Dirección del 16/11): el nombre lleva a la ficha; cada renglón, adonde va su verbo. */}
+                      <Enlace className="mesa-persona__nombre" href={fichaDe(persona.identityId)} onClick={() => persona.pendientes[0] && alAbrir?.(persona.pendientes[0])}>
+                        {quien}
+                      </Enlace>
                       <span className="nota">{COPY_MESA.pendientesDe(persona.pendientes.length)}</span>
                     </p>
                     <ul className="mesa-persona__renglones">
                       {persona.pendientes.map((p) => {
                         const r = renglon(p);
                         return (
-                          <li key={`${p.kind}|${p.domain}`} className="pendiente mesa-renglon" data-tipo={p.kind} data-area={p.domain}>
+                          <li key={`${p.kind}|${p.domain}`} className="pendiente mesa-renglon fila-que-se-toca" data-tipo={p.kind} data-area={p.domain}>
                             <span className="pendiente__area">
                               <Icono nombre={ICONO_DEL_AREA_DE_CARTERA[p.domain]} tamano={20} />
                               {r.area}
@@ -350,11 +360,13 @@ export function TeTocaAVos({
                 {filas.map((p) => {
                   const r = renglon(p);
                   return (
-                    <tr key={`${p.kind}|${p.domain}|${p.advisee.identityId}`} className="pendiente" data-tipo={p.kind} data-area={p.domain}>
+                    <tr key={`${p.kind}|${p.domain}|${p.advisee.identityId}`} className="pendiente fila-que-se-toca" data-tipo={p.kind} data-area={p.domain}>
                       <th scope="row">
                         <span className="con-retrato">
                           <Retrato nombre={r.quien} />
-                          <span>{r.quien}</span>
+                          <Enlace className="fila-que-se-toca__persona" href={fichaDe(p.advisee.identityId)} onClick={() => alAbrir?.(p)}>
+                            {r.quien}
+                          </Enlace>
                         </span>
                       </th>
                       <td data-etiqueta={COPY_CARTERA.filtroDominio}>
