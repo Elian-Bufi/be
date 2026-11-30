@@ -13,7 +13,7 @@ import type { INestApplication } from '@nestjs/common';
 import { calcularObjetivo, ObjetivoConReferenciaResponseSchema, ReferenciaDelObjetivoResponseSchema, TomasDeReferenciaResponseSchema } from '@be/domain';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../apps/api/src/prisma/prisma.service';
-import { appDePrueba, conSesion } from './soporte-api';
+import { appDePrueba, conSesion, sinIdsNiHoras } from './soporte-api';
 import { sembrarEspecificaciones } from './soporte-antropometria';
 import { circuitoListoParaPlanificar, cuerpoDeObjetivo } from './soporte-nutricion';
 import { prepararProfesional, revocarB2, vinculoCompleto, type Parte } from './soporte-vinculo';
@@ -178,7 +178,7 @@ describe('API-OBC-01 a 03 · el objetivo con una toma de referencia y el calcula
     const inexistente = await crear(pro, c.ase.id, pedido(randomUUID())).expect(422);
     expect(rechazo.body.error.details).toEqual(inexistente.body.error.details);
     expect(rechazo.body.error.details.issues).toEqual([{ code: 'MEASUREMENT_NOT_AVAILABLE', path: 'reference.evaluationId' }]);
-    expect(JSON.stringify(rechazo.body)).not.toMatch(/91\.3|177/);
+    expect(sinIdsNiHoras(rechazo.body)).not.toMatch(/91\.3|177/);
     const requestId = rechazo.headers['x-request-id'] as string;
     expect(await prisma.decisionDeAcceso.count({ where: { requestId, operacion: 'API-OBC-02', alcance: 'ANTROPOMETRIA', resultado: 'DENEGADA', actorId: pro.id } })).toBe(1);
     expect(await prisma.registroDeAuditoria.findFirst({ where: { requestId } })).toMatchObject({ operacion: 'API-OBC-02', resultado: 'RECHAZO', motivo: 'ANTROPOMETRIA_NO_HABILITADA' });
@@ -216,7 +216,7 @@ describe('API-OBC-01 a 03 · el objetivo con una toma de referencia y el calcula
     expect(leido.anthropometry).toEqual({ anthropometryEnabled: false, newerMeasurement: null, referenceState: null });
     const crudo = JSON.stringify(leido);
     expect(crudo).not.toContain(toma.evaluacionId);
-    expect(crudo).not.toMatch(/66\.6|158/);
+    expect(sinIdsNiHoras(leido)).not.toMatch(/66\.6|158/);
     expect(await tomas(pro, c.ase.id)).toEqual({ anthropometryEnabled: false, measurements: [] });
     // Lo guardado sigue en la base, tal cual.
     const fila = await prisma.calculoDelObjetivoNutricional.findUniqueOrThrow({ where: { versionDeObjetivoId: r.body.data.objective.versionId as string } });
