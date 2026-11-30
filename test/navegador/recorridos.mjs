@@ -1487,7 +1487,8 @@ const analizarLaComparacion = (d, metricas, fecha) =>
 
 /** Abre «Ver origen» de la primera métrica de la lectura y espera que se lean las comidas del día. */
 async function verOrigen(p, comidas) {
-  await clic(p, '.panel-de-lectura button.boton--enlace', 'Ver origen');
+  // Por su texto, no por su aspecto: un cambio de estilo del botón (UX-F13, boton--discreto) no rompe el recorrido.
+  await clic(p, '.panel-de-lectura button', 'Ver origen');
   await p.waitForFunction((n) => document.querySelectorAll('.fuentes-del-dato__lista .fuente:not(.fuente--sin-leer)').length === n, { timeout: ESPERA, polling: 100 }, comidas);
   return p.$eval('.origen-del-dato__cuerpo', (e) => e.innerText);
 }
@@ -1588,7 +1589,7 @@ async function comparacion({ p, d, salida }) {
   await p.waitForFunction((t) => document.querySelector('.panel-de-lectura')?.innerText.includes(t), { timeout: ESPERA, polling: 100 }, dominio.indicadoDelDiaEnPalabras(delDia(c.energia, c.hoy), 'ENERGY', () => 'versión 1 del plan'));
 
   // La tabla: las columnas de las dos capas y una fila por fecha con algo dibujado, también hoy, que no tiene registros.
-  await clic(p, 'button.boton--enlace', 'Tabla de datos');
+  await clic(p, 'button', 'Tabla de datos'); // por su texto, no por su aspecto (UX-D09)
   await elemento(p, '.tabla-de-datos table');
   const tabla = await p.$eval('.tabla-de-datos table', (t) => ({ encabezados: [...t.querySelectorAll('thead th')].map((x) => x.innerText.trim()), filas: [...t.querySelectorAll('tbody tr')].map((tr) => [...tr.children].map((x) => x.innerText.trim())) }));
   for (const columna of [`${C.objetivo} (por día)`, `${C.indicado} (kcal)`, `${C.indicado} (g)`]) assert.ok(tabla.encabezados.includes(columna), `la tabla tiene la columna «${columna}»: ${tabla.encabezados.join(' | ')}`);
@@ -2848,7 +2849,7 @@ async function resultadosAntropometricos({ p, d, salida }) {
   await captura(p, salida, 'ar-en-la-historia');
 }
 
-export const TODOS = { sesion, pistas, borrador, conflicto, descartar, salidaSegura, irACorregir, respuestaPerdida, reintentar, salidaConFallas, primerPlan, planDeNutricionSinAsistente, retorno, grafico, primeraInvitacion, areaSugerida, sesionRevocada, accesoRevocado, faltaUnaParte, completitud, evidencia, administracion, comparacion, comparacionConOpciones, sinSaltos, franjasPorComida, cierreDeNutricion, notacionDelEsfuerzo, recetario, opcionComoReceta, recorridosGuiados, editorDeEntrenamiento, aproximacionesPorPorcentaje, progresionYDistribucion, agregarEjerciciosConFiltros, editorTanda2, editorTanda3Reordenar, editorTanda3Cardio, plantillaDeBe, resultadosAntropometricos };
+export const TODOS = { sesion, pistas, borrador, conflicto, descartar, salidaSegura, irACorregir, respuestaPerdida, reintentar, salidaConFallas, primerPlan, planDeNutricionSinAsistente, retorno, grafico, primeraInvitacion, areaSugerida, sesionRevocada, accesoRevocado, faltaUnaParte, completitud, evidencia, administracion, comparacion, comparacionConOpciones, sinSaltos, franjasPorComida, cierreDeNutricion, notacionDelEsfuerzo, recetario, opcionComoReceta, recorridosGuiados, editorDeEntrenamiento, aproximacionesPorPorcentaje, progresionYDistribucion, agregarEjerciciosConFiltros, editorTanda2, editorTanda3Reordenar, editorTanda3Cardio, plantillaDeBe, resultadosAntropometricos, auditoriaUx };
 
 /**
  * TEST-ET2-NAV-01 (DL-198, WP-EDITOR-ENTRENAMIENTO-TANDA-2) · el 1RM de referencia en un ejercicio en % RM: la calibración
@@ -3060,6 +3061,188 @@ async function editorTanda3Cardio({ p, d, salida }) {
   assert.equal(ciclismo.sets[0].target.repetitions, null);
   assert.equal(ciclismo.sets[0].target.suggestedLoad ?? null, null);
   assert.equal(ciclismo.intensity, null);
+}
+
+// ─── WP-UX-AUDITORIA-01 (auditoría UX 01: el dashboard, la ficha y Nutrición) ───────────────────────────────────────
+
+/**
+ * Los anchos del escritorio donde se mide. La pantalla de Dirección es de 1920 × 1080 con Windows al 125 %: 1536 × 864 px
+ * de CSS con escala 1,25. Con el zoom de Chrome al 90 % (donde se vio UX-D01 el 16/11) son 1707 px con escala 1,125; al
+ * 110 %, 1396 px con escala 1,375. Además, 1280, 1440 y 1920 (/pro es de escritorio: el teléfono solo no se rompe).
+ */
+const ANCHOS_DEL_ESCRITORIO = [
+  { nombre: '1280', width: 1280, height: 800, deviceScaleFactor: 1 },
+  { nombre: '1440', width: 1440, height: 900, deviceScaleFactor: 1 },
+  { nombre: '1536 (125 %)', width: 1536, height: 864, deviceScaleFactor: 1.25 },
+  { nombre: '1536 con zoom 90 %', width: 1707, height: 960, deviceScaleFactor: 1.125 },
+  { nombre: '1536 con zoom 110 %', width: 1396, height: 785, deviceScaleFactor: 1.375 },
+  { nombre: '1920', width: 1920, height: 1080, deviceScaleFactor: 1 },
+];
+const PANTALLA_DE_DIRECCION = ANCHOS_DEL_ESCRITORIO[2];
+
+/** Cuánto se sale la página a lo ancho (con más de 0 aparece la barra de desplazamiento de costado en toda la vista). */
+const desbordeDeLaPagina = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+/** La captura de un elemento solo (si existe), para la evidencia de la auditoría. */
+async function capturaDe(p, salida, selector, nombre) {
+  if (!salida) return;
+  const e = await p.$(selector);
+  if (!e) return;
+  await pausa(250);
+  await e.screenshot({ path: join(salida, `${nombre}.png`) });
+}
+
+/**
+ * TEST-UX-01 (WP-UX-AUDITORIA-01) · los cuatro defectos de la auditoría UX 01, medidos en pantalla con datos sintéticos.
+ * - UX-D01 · «Esperan respuesta»: en cada ancho, ninguna parte de una fila pisa a otra ni se sale de la fila; en la del
+ *   formulario, el nombre con su monograma ocupa el renglón entero (era la que se encimaba).
+ * - UX-F04 · la ficha con las tres áreas: abrir lo plegado de una tarjeta no cambia el alto de ninguna (se abre en el
+ *   panel del costado, con su título, y Escape lo cierra), y las acciones de la fila quedan a la misma altura.
+ * - UX-N01 · Nutrición › Registros con todas las tablas abiertas: la página no se ensancha en ningún ancho.
+ * - UX-N02 · el contexto › Cuerpo: la tabla de la toma y la anterior entra en el ancho del panel; si no entrara, su barra
+ *   está a la vista.
+ * Mide todo antes de decidir: así, contra una versión con los defectos, la evidencia dice cuáles siguen (`auditoria-ux.json`).
+ */
+async function auditoriaUx({ p, d, salida }) {
+  const fallas = [];
+  const medido = {};
+  const comprobar = (ok, texto) => {
+    if (!ok) fallas.push(texto);
+  };
+  await entrar(p, d.pro.correo);
+
+  // UX-D01 · «Esperan respuesta», con el formulario sin responder (la fila con monograma).
+  await elemento(p, '#esperan-respuesta li[data-tipo="formulario"]');
+  medido.esperan = {};
+  for (const a of ANCHOS_DEL_ESCRITORIO) {
+    await p.setViewport(a);
+    await pausa(300);
+    const filas = await p.evaluate(() =>
+      [...document.querySelectorAll('#esperan-respuesta .esperan__renglon')].map((li) => {
+        const fila = li.getBoundingClientRect();
+        const hijos = [...li.children].map((h) => h.getBoundingClientRect());
+        const pisadas = [];
+        for (let i = 0; i < hijos.length; i++)
+          for (let j = i + 1; j < hijos.length; j++) {
+            const [x, y] = [hijos[i], hijos[j]];
+            if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1) pisadas.push(`${i + 1} y ${j + 1}`);
+          }
+        return {
+          tipo: li.dataset.tipo,
+          partes: hijos.length,
+          pisadas,
+          afuera: hijos.filter((h) => h.right > fila.right + 1 || h.left < fila.left - 1).length,
+          quienEntero: hijos.length > 0 && hijos[0].width >= fila.width - 2,
+        };
+      }),
+    );
+    medido.esperan[a.nombre] = { filas, desborde: await desbordeDeLaPagina(p) };
+    const formulario = filas.find((f) => f.tipo === 'formulario');
+    comprobar(formulario?.partes === 3 && formulario.quienEntero, `${a.nombre} · «Esperan respuesta», el formulario: el nombre con su monograma ocupa el renglón entero (UX-D01)`);
+    for (const f of filas) {
+      comprobar(f.pisadas.length === 0, `${a.nombre} · «Esperan respuesta», la fila de ${f.tipo}: se pisan las partes ${f.pisadas.join(', ')} (UX-D01)`);
+      comprobar(f.afuera === 0, `${a.nombre} · «Esperan respuesta», la fila de ${f.tipo}: ${f.afuera} parte(s) se salen de la fila (UX-D01)`);
+    }
+    comprobar(medido.esperan[a.nombre].desborde <= 0, `${a.nombre} · /pro se sale ${medido.esperan[a.nombre].desborde} px de costado`);
+    if (a === ANCHOS_DEL_ESCRITORIO[3]) await capturaDe(p, salida, '#esperan-respuesta', 'ux-d01-esperan-respuesta-zoom-90');
+  }
+  await p.setViewport(PANTALLA_DE_DIRECCION);
+  await captura(p, salida, 'ux-00-espacio-1536');
+  await capturaDe(p, salida, '#esperan-respuesta', 'ux-d01-esperan-respuesta-1536');
+
+  // UX-F04 · la ficha, con las tres tarjetas en una fila (desde 1280).
+  await abrirFicha(p, d.ase.nombre);
+  await elemento(p, '.areas > .area[data-area="ANTROPOMETRIA"]');
+  await p.waitForFunction(() => document.querySelectorAll('.areas .pieza-del-area__abrir').length >= 2, { timeout: ESPERA, polling: 200 }).catch(() => {});
+  await p.waitForNetworkIdle({ idleTime: 500, timeout: ESPERA }).catch(() => {});
+  const altos = () => p.evaluate(() => [...document.querySelectorAll('.areas > .area')].map((t) => Math.round(t.getBoundingClientRect().height)));
+  await captura(p, salida, 'ux-f04-ficha-1536');
+  const titulos = await p.$$eval('.areas .pieza-del-area__abrir', (bs) => bs.map((b) => b.querySelector('.pieza-del-area__titulo')?.textContent ?? b.textContent));
+  medido.piezas = [];
+  comprobar(titulos.length >= 2, `la ficha tiene al menos dos piezas plegadas para abrir (vio ${titulos.length})`);
+  for (const [i, titulo] of titulos.entries()) {
+    const antes = await altos();
+    const boton = (await p.$$('.areas .pieza-del-area__abrir'))[i];
+    await boton.click();
+    const enElPanel = await p
+      .waitForFunction((t) => [...document.querySelectorAll('dialog[open]')].some((x) => x.querySelector('h2')?.textContent === t), { timeout: 3000, polling: 100 }, titulo)
+      .then(() => true)
+      .catch(() => false);
+    await pausa(300);
+    const despues = await altos();
+    medido.piezas.push({ titulo, enElPanel, antes, despues });
+    comprobar(enElPanel, `«${titulo}» se abre en el panel del costado, con su título (UX-F04)`);
+    comprobar(JSON.stringify(antes) === JSON.stringify(despues), `abrir «${titulo}» cambia el alto de las tarjetas: ${antes.join(', ')} → ${despues.join(', ')} (UX-F04)`);
+    if (i === 0) await captura(p, salida, 'ux-f04-ficha-pieza-en-el-panel');
+    if (enElPanel) {
+      await p.keyboard.press('Escape');
+      await p.waitForFunction(() => !document.querySelector('dialog[open]'), { timeout: ESPERA, polling: 100 });
+    } else await boton.click();
+    await pausa(200);
+  }
+  const pies = await p.$$eval('.areas > .area .area__accion', (xs) => xs.map((x) => Math.round(x.getBoundingClientRect().bottom)));
+  medido.pies = pies;
+  comprobar(pies.length < 2 || Math.max(...pies) - Math.min(...pies) <= 1, `las acciones de la fila quedan a la misma altura (${pies.join(', ')})`);
+
+  // UX-N01 · Nutrición › Registros, con todas las tablas abiertas.
+  await p.goto(`${WEB}/pro/advisees/nutrition?id=${encodeURIComponent(d.ase.id)}&vista=registros`, { waitUntil: 'networkidle2' });
+  await elemento(p, '.grafico-base__tabla > button');
+  medido.registros = {};
+  for (const a of [ANCHOS_DEL_ESCRITORIO[0], PANTALLA_DE_DIRECCION, ANCHOS_DEL_ESCRITORIO[3], ANCHOS_DEL_ESCRITORIO[5]]) {
+    await p.setViewport(a);
+    await pausa(300);
+    const cerrada = await desbordeDeLaPagina(p);
+    const abiertas = await p.evaluate(() => {
+      const bs = [...document.querySelectorAll('.grafico-base__tabla > button[aria-expanded="false"]')];
+      for (const b of bs) b.click();
+      return bs.length;
+    });
+    await pausa(500);
+    const abierta = await desbordeDeLaPagina(p);
+    // Si se sale, quién empuja: cada caja desde la tabla hasta el cuerpo, con su ancho y su display (la evidencia de la falla).
+    const cadena =
+      abierta > 0
+        ? await p.evaluate(() => {
+            const t = document.querySelector('.grafico-base__tabla table');
+            const filas = [];
+            for (let e = t; e && e !== document.body; e = e.parentElement) {
+              const s = getComputedStyle(e);
+              filas.push(`${e.tagName.toLowerCase()}.${[...e.classList].join('.')} ${Math.round(e.getBoundingClientRect().width)}px ${s.display} min-width:${s.minWidth}`);
+            }
+            return filas;
+          })
+        : null;
+    medido.registros[a.nombre] = { tablas: abiertas, cerrada, abierta, cadena };
+    comprobar(abiertas > 0, `${a.nombre} · Registros tiene tablas para abrir`);
+    comprobar(cerrada <= 0 && abierta <= 0, `${a.nombre} · Registros se sale de costado: ${cerrada} px con las tablas cerradas y ${abierta} px abiertas (UX-N01)`);
+    if (a === PANTALLA_DE_DIRECCION) {
+      await captura(p, salida, 'ux-n01-registros-con-las-tablas-1536');
+      await capturaDe(p, salida, '.grafico-base__tabla-desplazable', 'ux-n01-la-tabla-1536');
+    }
+    await p.evaluate(() => {
+      for (const b of document.querySelectorAll('.grafico-base__tabla > button[aria-expanded="true"]')) b.click();
+    });
+    await pausa(300);
+  }
+
+  // UX-N02 · el contexto › Cuerpo, en la pantalla de Dirección.
+  await p.setViewport(PANTALLA_DE_DIRECCION);
+  await clic(p, '.boton-del-contexto');
+  await elemento(p, '.panel-de-contexto');
+  await clic(p, '.panel-de-contexto__pestana', 'Cuerpo');
+  await elemento(p, '.panel-de-contexto__tabla');
+  medido.cuerpo = await p.evaluate(() => {
+    const s = document.querySelector('.panel-de-contexto__tabla').closest('.desplazable-x');
+    return { sobra: s.scrollWidth - s.clientWidth, columnas: s.querySelector('tr').cells.length, ancho: Math.round(s.clientWidth), barra: getComputedStyle(s).scrollbarWidth };
+  });
+  comprobar(medido.cuerpo.columnas === 4, `«Cuerpo» con la toma anterior tiene cuatro columnas (tiene ${medido.cuerpo.columnas})`);
+  comprobar(medido.cuerpo.sobra <= 1, `«Cuerpo»: la tabla no entra en ${medido.cuerpo.ancho} px del panel, sobran ${medido.cuerpo.sobra} (UX-N02)`);
+  comprobar(medido.cuerpo.barra !== 'none', '«Cuerpo»: la tabla que se desplaza muestra su barra (UX-N02)');
+  await captura(p, salida, 'ux-n02-contexto-cuerpo-1536');
+  await capturaDe(p, salida, '.panel-de-contexto', 'ux-n02-panel-de-contexto');
+
+  if (salida) writeFileSync(join(salida, 'auditoria-ux.json'), JSON.stringify({ fallas, medido }, null, 2));
+  assert.deepEqual(fallas, [], 'la auditoría UX 01 no deja defectos a la vista');
 }
 
 /** Errores de la página que no dicen nada del website (los del propio navegador). */

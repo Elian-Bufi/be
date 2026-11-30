@@ -491,7 +491,7 @@ export const COPY_PLANIFICACION = {
   indicado: 'Indicado',
   // NUP-04
   frenteAlRango: 'Frente a los rangos indicados',
-  frenteAlRangoAyuda: 'Ubica, no corrige: podés dejarla así.',
+  frenteAlRangoAyuda: 'Es una referencia: podés dejarla así.',
   /** En el cuadro, una opción todavía sin alimentos: una sola indicación, en vez de una línea «sin dato» por macro. */
   frenteSinAlimentos: 'Todavía no tiene alimentos: se ubica cuando sumes el primero.',
   // NUP-05

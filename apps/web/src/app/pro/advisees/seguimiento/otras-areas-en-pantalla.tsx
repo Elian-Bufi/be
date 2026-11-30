@@ -285,7 +285,7 @@ function LoDelPlan({ lectura, onReintentar }: { lectura: LecturaDelPlan | undefi
     return (
       <p className="nota">
         {T.noSeLeyo}{' '}
-        <button type="button" className="boton boton--enlace" onClick={onReintentar}>
+        <button type="button" className="boton boton--discreto" onClick={onReintentar}>
           Reintentar<span className="visualmente-oculto"> la lectura del plan</span>
         </button>
       </p>

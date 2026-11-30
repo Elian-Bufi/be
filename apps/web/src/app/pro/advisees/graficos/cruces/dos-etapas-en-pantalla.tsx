@@ -168,7 +168,7 @@ export function DosEtapasEnPantalla({
         ))}
       </div>
       <div className="grafico-base__tabla">
-        <button type="button" className="boton boton--enlace" aria-expanded={tabla} aria-controls={`${id}-tabla`} onClick={() => setTabla((t) => !t)}>
+        <button type="button" className="boton boton--discreto" aria-expanded={tabla} aria-controls={`${id}-tabla`} onClick={() => setTabla((t) => !t)}>
           {tabla ? COPY_DE_LOS_GRAFICOS.ocultarLaTabla : COPY_DE_LOS_GRAFICOS.verLaTabla}
           <span className="visualmente-oculto">{`: ${titulo}`}</span>
         </button>

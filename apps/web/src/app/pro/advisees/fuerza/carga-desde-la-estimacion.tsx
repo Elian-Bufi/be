@@ -207,7 +207,7 @@ export function CargaDesdeLaEstimacion({
                   </span>
                 </span>
               </label>
-              <button type="button" className="boton boton--enlace" data-como-se-calculo-de-la-carga onClick={() => onComoSeCalculo(p)}>
+              <button type="button" className="boton boton--discreto" data-como-se-calculo-de-la-carga onClick={() => onComoSeCalculo(p)}>
                 {C.comoSeCalculo}
                 <span className="visualmente-oculto"> del {diaDelPunto(p)}</span>
               </button>

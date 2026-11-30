@@ -241,7 +241,7 @@ test('ED-74 (revisión del 13/11) · con el interruptor apagado, una sesión con
 test('ED-74 (revisión del 13/11) · con el teclado: cada fecha de la tabla elige su punto, como tocarlo en el gráfico (WCAG 2.1.1)', () => {
   const fuente = readFileSync(new URL('../src/app/pro/advisees/fuerza/fuerza-en-analizar.tsx', import.meta.url), 'utf8');
   const tabla = fuente.slice(fuente.indexOf('function TablaDeOrigen('), fuente.indexOf('function Lectura('));
-  assert.match(tabla, /<button type="button" className="boton boton--enlace" aria-pressed=\{esLaElegida\} data-elegir-punto onClick=\{\(\) => onElegir\(p\)\}>/);
+  assert.match(tabla, /<button type="button" className="boton boton--discreto" aria-pressed=\{esLaElegida\} data-elegir-punto onClick=\{\(\) => onElegir\(p\)\}>/);
   assert.match(fuente, /<TablaDeOrigen [^\n]*onElegir=\{\(p\) => setElegidoId\(p\.pointId\)\}/);
 });
 

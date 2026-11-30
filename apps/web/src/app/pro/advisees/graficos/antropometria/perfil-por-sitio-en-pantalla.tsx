@@ -119,7 +119,7 @@ function TablaDelPerfil({ perfil }: { perfil: Perfil }) {
   const despues = `${perfil.despues.etiqueta} · ${diaYMes(perfil.despues.fecha)}`;
   return (
     <div className="grafico-base__tabla">
-      <button type="button" className="boton boton--enlace" aria-expanded={abierta} aria-controls={id} onClick={() => setAbierta((x) => !x)}>
+      <button type="button" className="boton boton--discreto" aria-expanded={abierta} aria-controls={id} onClick={() => setAbierta((x) => !x)}>
         {abierta ? COPY_DE_LOS_GRAFICOS.ocultarLaTabla : COPY_DE_LOS_GRAFICOS.verLaTabla}
       </button>
       <div id={id} hidden={!abierta}>

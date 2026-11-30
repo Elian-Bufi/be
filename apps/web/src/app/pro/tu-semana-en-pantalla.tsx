@@ -91,7 +91,7 @@ export function TuSemana({ cartera, alAbrir }: { cartera: EstadoDeLaCartera; /**
           <ul className="tu-semana__fichas">{visibles.map((f) => ficha(f, false))}</ul>
         )}
         {resto > 0 ? (
-          <button type="button" className="boton boton--enlace tu-semana__mas" onClick={() => setAbiertas((a) => new Set(a).add(c.clave))}>
+          <button type="button" className="boton boton--discreto tu-semana__mas" onClick={() => setAbiertas((a) => new Set(a).add(c.clave))}>
             y {numero(resto)} más
           </button>
         ) : null}
