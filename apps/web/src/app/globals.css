@@ -5653,8 +5653,9 @@ a.observacion__fila:focus-visible {
   margin: 0;
 }
 
+/* El ejercicio con sus sesiones («Sentadilla trasera con barra · 13 sesiones») entra entero; si no hay lugar, se achica. */
 .grupo-de-metricas__de .campo:first-of-type {
-  flex: 0 1 19rem;
+  flex: 0 1 24rem;
 }
 
 .grupo-de-metricas__de select {
