@@ -1309,12 +1309,74 @@ details summary {
    se corta con «…» y si está aplicada; al abrirla, todo lo de antes. Con once revisiones, la página medía tres pantallas. */
 .revision-registrada > summary {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto 1rem;
   align-items: baseline;
   gap: 0.25rem 0.9rem;
   padding-block: 0.15rem;
   cursor: pointer;
   list-style: none;
+  /* El renglón se lee en el color del texto, con su flecha al final, como los registros: trece renglones en azul
+     parecían una lista de enlaces (pasada de fineza, 30/11). */
+  color: var(--texto);
+}
+
+.revision-registrada .lista__titulo {
+  font-weight: 600;
+}
+
+.revision-registrada > summary:hover .lista__titulo {
+  color: var(--enlace);
+}
+
+.revision-registrada > summary::after {
+  content: '';
+  align-self: center;
+  width: 1rem;
+  height: 1rem;
+  background-color: var(--tenue);
+  -webkit-mask: var(--flecha-como-mascara) no-repeat center / contain;
+  mask: var(--flecha-como-mascara) no-repeat center / contain;
+  transform: rotate(-90deg);
+  transition: transform 120ms ease;
+}
+
+.revision-registrada[open] > summary::after {
+  transform: none;
+}
+
+/* Las revisiones, una sola lista con separadores finos (pasada de fineza, 30/11): trece tarjetas sueltas pesaban más que
+   lo que decían. */
+.lista--unida {
+  gap: 0;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+}
+
+.lista--unida > .lista__item {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.lista--unida > .lista__item + .lista__item {
+  border-top: 1px solid var(--borde);
+}
+
+.lista--unida > .lista__item:first-child {
+  border-radius: 10px 10px 0 0;
+}
+
+.lista--unida > .lista__item:last-child {
+  border-radius: 0 0 10px 10px;
+}
+
+.lista--unida > .lista__item:only-child {
+  border-radius: 10px;
+}
+
+.lista--unida > .lista__item--pedida {
+  background: var(--fondo-suave);
 }
 
 .revision-registrada > summary::-webkit-details-marker {
@@ -1342,6 +1404,11 @@ details summary {
   margin: 0.5rem 0;
   padding-top: 0.5rem;
   border-top: 1px solid var(--borde);
+}
+
+/* «Ver la evidencia» alineado con el texto de arriba: el relleno del botón queda hacia afuera (pasada de fineza, 30/11). */
+.evidencia-registrada > .boton--discreto {
+  margin-inline-start: -0.5rem;
 }
 
 .evidencia-registrada__grupo h4 {

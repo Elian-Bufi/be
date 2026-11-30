@@ -148,7 +148,7 @@ function ListaDeRevisiones({ onAplicada }: { onAplicada: (texto: string, alPlan:
             ) : null}
             {contexto.process?.state !== 'ABIERTO' ? <SinSeguimientoAbierto contexto={contexto} /> : null}
             {contexto.previousReviews.length === 0 ? <p>Todavía no hay revisiones registradas.</p> : null}
-            <ul className="lista">
+            <ul className="lista lista--unida">
               {contexto.previousReviews.map((rev, i) => (
                 <ItemDeRevision
                   key={rev.reviewId}
@@ -487,9 +487,8 @@ function ItemDeRevision({ revision, primera, onAplicada }: { revision: Revision;
         contenidoDelOrigen={(o, item, alNoEstarDisponible) => <OrigenDeLaEvidencia origen={o} item={item} onNoDisponible={alNoEstarDisponible} />}
       />
       {revision.application ? (
-        <p>
-          <span className="insignia insignia--si">Aplicada</span> {fecha(revision.application.appliedAt)}
-        </p>
+        // La marca «Aplicada» ya está en el renglón: acá va solo cuándo (pasada de fineza, 30/11).
+        <p className="nota">Aplicada el {fecha(revision.application.appliedAt)}.</p>
       ) : (
         <>
           <p className="nota">{EFECTO_VISIBLE_DE_RESULTADO[revision.result]}</p>
