@@ -252,7 +252,11 @@ export function EspacioProfesional() {
   // ED-41: «Solicitudes enviadas» es una sección; los botones llevan a ella, con un filtro si hace falta.
   const [avisoDeSolicitudes, setAvisoDeSolicitudes] = useState<string | null>(null);
   const [filtroDeSolicitudes, setFiltroDeSolicitudes] = useState<FiltroDeSolicitudes>(SIN_FILTRO);
+  // D-08 (auditoría UX 01) y la del recorrido del tutor (29/11): la sección arranca plegada, con su número; con 32
+  // solicitudes abiertas el espacio medía casi cinco pantallas. Cualquier camino que lleva a ella la abre.
+  const [solicitudesAbiertas, setSolicitudesAbiertas] = useState(false);
   const irASolicitudes = useCallback((filtro: FiltroDeSolicitudes | null, avisoNuevo: string | null) => {
+    setSolicitudesAbiertas(true);
     if (filtro) setFiltroDeSolicitudes(filtro);
     setAvisoDeSolicitudes(avisoNuevo);
     window.requestAnimationFrame(() => {
@@ -267,6 +271,27 @@ export function EspacioProfesional() {
   useEffect(() => {
     if (vinculosLeidos && id) anotarNombrePropio(nombrePropioEn(vinculosLeidos, id));
   }, [vinculosLeidos, id]);
+
+  // RP-01 en el espacio (Dirección, 21/11: sin «Actualizar» ni «Consultado a las»): al volver a la pestaña del navegador,
+  // si pasaron 15 segundos desde la última vez, se vuelve a leer en silencio lo que la página muestra. Lo ya leído queda a
+  // la vista mientras tanto. Es un evento, no un sondeo.
+  const volverALeer = useRef<() => void>(() => {});
+  volverALeer.current = () => {
+    void cartera.recargar();
+    void vinculos.recargar();
+    void enviadas.recargar();
+    void invitaciones.recargar();
+  };
+  const ultimaLectura = useRef(Date.now());
+  useEffect(() => {
+    const alVolver = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - ultimaLectura.current < 15_000) return;
+      ultimaLectura.current = Date.now();
+      volverALeer.current();
+    };
+    document.addEventListener('visibilitychange', alVolver);
+    return () => document.removeEventListener('visibilitychange', alVolver);
+  }, []);
 
   if (!token) {
     return (
@@ -285,12 +310,6 @@ export function EspacioProfesional() {
     );
   }
 
-  const actualizar = () => {
-    void cartera.recargar();
-    void vinculos.recargar();
-    void enviadas.recargar();
-    void invitaciones.recargar();
-  };
   const propias = enviadas.estado.tipo === 'listo' ? solicitudesEnviadasPor(enviadas.estado.items, yo.id) : null;
   // DL-146: si trabajás en una sola área, invitar y solicitar la traen elegida.
   const areaSugerida = vinculos.estado.tipo === 'listo' ? areaUnicaDelProfesional(vinculos.estado.items, yo.id) : null;
@@ -363,7 +382,6 @@ export function EspacioProfesional() {
           onFiltro={setFiltro}
           modo={modo}
           onModo={setModo}
-          onActualizar={actualizar}
           onReintentar={() => void cartera.recargar()}
           onVerMas={() => void cartera.verMas()}
           alAbrir={(p) => guardarDondeEstabas('mesa', p)}
@@ -400,17 +418,30 @@ export function EspacioProfesional() {
         </Asesorados>
         </div>
       </div>
-      {/* ED-41: a todo el ancho, debajo de la mesa: es el historial de lo enviado, con sus filtros. */}
-      <SolicitudesEnviadas
-        aviso={avisoDeSolicitudes}
-        solicitudes={enviadas.estado}
-        profesionalId={yo.id}
-        filtro={filtroDeSolicitudes}
-        onFiltro={setFiltroDeSolicitudes}
-        onCerrarAviso={() => setAvisoDeSolicitudes(null)}
-        onReintentar={() => void enviadas.recargar()}
-        onVerMas={() => void enviadas.verMas()}
-      />
+      {/* ED-41: a todo el ancho, debajo de la mesa: es el historial de lo enviado, con sus filtros. Plegada hasta que se pide. */}
+      {solicitudesAbiertas ? (
+        <SolicitudesEnviadas
+          aviso={avisoDeSolicitudes}
+          solicitudes={enviadas.estado}
+          profesionalId={yo.id}
+          filtro={filtroDeSolicitudes}
+          onFiltro={setFiltroDeSolicitudes}
+          onCerrarAviso={() => setAvisoDeSolicitudes(null)}
+          onReintentar={() => void enviadas.recargar()}
+          onVerMas={() => void enviadas.verMas()}
+        />
+      ) : (
+        <section id={ID_DE_SOLICITUDES_ENVIADAS} className="tarjeta-del-espacio solicitudes-enviadas solicitudes-enviadas--plegada" aria-labelledby="solicitudes-enviadas-plegada" tabIndex={-1}>
+          <div className="tarjeta-del-espacio__cabecera">
+            <Icono nombre="solicitar" tamano={24} />
+            <h2 id="solicitudes-enviadas-plegada">Solicitudes enviadas</h2>
+            {propias ? <span className="nota">{numero(propias.length)}{enviadas.estado.tipo === 'listo' && !enviadas.estado.completa ? '+' : ''}</span> : null}
+            <button type="button" className="boton boton--discreto boton--con-flecha solicitudes-enviadas__abrir" aria-expanded={false} data-abrir-solicitudes onClick={() => setSolicitudesAbiertas(true)}>
+              Ver la lista
+            </button>
+          </div>
+        </section>
+      )}
 
       {CAJON_DE_A_UNA ? (
         <CajonDeAUna

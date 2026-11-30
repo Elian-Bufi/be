@@ -11,8 +11,8 @@
  *   filtro vive en el Espacio y llega acá. «Más filtros» sigue con el área, un tipo exacto y el período del último
  *   registro, que no cambia qué está pendiente.
  * - El último registro acompaña a la fila como dato: nada se colorea por lo que hace la persona (09v11 §15; B10-08 §10).
- * - Una falla dice su motivo, y una vista sin filas no es «nada pendiente». «Actualizar» deja a la vista lo ya leído si
- *   falla (bloque 5 del encargo de consolidación).
+ * - Una falla dice su motivo, y una vista sin filas no es «nada pendiente». Volver a leer deja a la vista lo ya leído si
+ *   falla (bloque 5 del encargo de consolidación); el espacio vuelve a leer solo al volver a la pestaña (Dirección, 21/11).
  */
 import {
   COPY_CARTERA,
@@ -70,7 +70,6 @@ export function TeTocaAVos({
   onFiltro,
   modo,
   onModo,
-  onActualizar,
   onReintentar,
   onVerMas,
   alComienzo,
@@ -85,8 +84,6 @@ export function TeTocaAVos({
   onFiltro: (f: FiltroDePendientes) => void;
   modo: ModoDeLaMesa;
   onModo: (m: ModoDeLaMesa) => void;
-  /** Vuelve a leer todo lo que la página muestra. */
-  onActualizar: () => void;
   /** Vuelve a leer solo los pendientes: es lo que falló. */
   onReintentar: () => void;
   onVerMas: () => void;
@@ -401,12 +398,7 @@ export function TeTocaAVos({
                 </button>
               </p>
             )}
-            <p className="pendientes__consulta nota">Consultado a las {horaDelDia(listo.consultado)}</p>
-            <button type="button" className="boton boton--quieto boton--compacto pendientes__actualizar" onClick={onActualizar} disabled={listo.actualizando} aria-busy={listo.actualizando}>
-              <Icono nombre="actualizar" tamano={18} />
-              Actualizar
-              <span className="visualmente-oculto">: vuelve a leer los pendientes, lo que espera respuesta y las personas que acompañás</span>
-            </button>
+            {/* Sin «Consultado a las» ni «Actualizar» (Dirección, 21/11): el espacio vuelve a leer solo al volver a la pestaña. */}
           </div>
         </>
       ) : null}

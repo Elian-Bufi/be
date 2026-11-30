@@ -7313,7 +7313,7 @@ button.comida-del-dia__fila > .icono:last-child {
   min-width: 0;
   padding: 1rem 1.25rem 1.1rem;
   border: 1px solid var(--borde);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--superficie);
   box-shadow: var(--sombra-suave);
 }
@@ -7714,6 +7714,15 @@ button.comida-del-dia__fila > .icono:last-child {
 /* ED-41: «Solicitudes enviadas», una sección a todo el ancho con sus filtros (antes, un diálogo). */
 .solicitudes-enviadas {
   margin-top: 1.5rem;
+}
+
+/* Plegada: el título, el número y «Ver la lista» contra la derecha, en un renglón. */
+.solicitudes-enviadas--plegada .tarjeta-del-espacio__cabecera {
+  align-items: center;
+}
+
+.solicitudes-enviadas__abrir {
+  margin-left: auto;
 }
 
 .solicitudes-enviadas:focus {
@@ -15810,11 +15819,12 @@ details[open] > summary:not([class])::before {
   gap: 0.35rem;
   min-width: 0;
   padding: 0.5rem 0.5rem 0.6rem;
-  border-top: 2px solid var(--borde);
+  border-top: 1px solid var(--borde);
   border-radius: 0 0 10px 10px;
 }
 
 .tu-semana__dia--hoy {
+  border-top-width: 2px;
   border-top-color: var(--ahora);
 }
 
@@ -15824,14 +15834,18 @@ details[open] > summary:not([class])::before {
   border-top-color: var(--borde-control);
 }
 
+/* El nombre del día, como rótulo: chico, en mayúsculas y en el tenue; ordena sin gritar (Dirección, 30/11). */
 .tu-semana__dia h3 {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 0.4rem;
   margin: 0;
-  font-size: 0.92rem;
-  font-weight: 700;
+  color: var(--tenue);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .tu-semana__cuenta {
@@ -16758,10 +16772,12 @@ a.cifras-desde-la-revision__celda:focus-visible {
   gap: 0.75rem;
 }
 
+/* El saludo acompaña al título, no compite con él: un escalón más abajo y en el tenue. */
 .encabezado-del-espacio__saludo {
   margin: 0;
-  font-size: 1.35rem;
-  font-weight: 600;
+  color: var(--tenue);
+  font-size: 1.1rem;
+  font-weight: 500;
   line-height: 1.25;
 }
 
@@ -16785,8 +16801,10 @@ a.cifras-desde-la-revision__celda:focus-visible {
   min-width: 0;
   padding: 0.75rem 1rem;
   border: 1px solid var(--borde);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--superficie);
+  /* Sofisticado (Dirección, 30/11): la tarjeta se separa del fondo por una sombra suave, no por una línea. */
+  box-shadow: var(--sombra-suave);
 }
 
 .cifra-del-espacio__principal {
@@ -16810,19 +16828,26 @@ a.cifras-desde-la-revision__celda:focus-visible {
   background: var(--fondo-suave);
 }
 
+/* La cifra elegida: una barra del acento a la izquierda, no un recuadro negro (se leía como un foco que quedó pegado). La
+   barra contrasta 3:1 contra la tarjeta; el estado lo dice además `aria-pressed`. */
 .cifra-del-espacio__principal[aria-pressed='true'] {
-  border-color: var(--texto);
+  border-color: transparent;
+  background: var(--fondo-suave);
+  box-shadow: inset 3px 0 0 var(--azul);
 }
 
+/* El número manda, en la letra de la marca; el nombre lo acompaña. */
 .cifra-del-espacio__numero {
-  font-size: 1.9rem;
+  font-family: var(--letra-marca, Poppins), var(--letra-texto, Inter), 'Segoe UI', Roboto, Arial, sans-serif;
+  font-size: 2.1rem;
   font-weight: 600;
   line-height: 1;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
 .cifra-del-espacio__nombre {
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .cifra-del-espacio__desglose {
@@ -16841,7 +16866,7 @@ p.cifra-del-espacio__desglose {
 .cifra-del-espacio__parte {
   min-height: 36px;
   padding: 0.15rem 0.7rem;
-  border: 1.5px solid var(--borde-control);
+  border: 1px solid var(--borde-control);
   border-radius: 999px;
   background: var(--superficie);
   color: var(--texto);
