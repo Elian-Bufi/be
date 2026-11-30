@@ -326,7 +326,8 @@ export function Workspace() {
                         texto: COPY_HISTORIA_ANTERIOR.ruta,
                         detalle: COPY_HISTORIA_ANTERIOR.pistaEnLaFicha,
                         icono: <Icono nombre="linea-de-tiempo" tamano={18} />,
-                        alElegir: () => antesDeSalir(() => router.push(hrefDeLaHistoriaAnterior(id, areaDeLaHistoria, null, retorno))),
+                        // `primera=1`: si en esa área no hay historia autorizada, la página la busca en las otras.
+                        alElegir: () => antesDeSalir(() => router.push(`${hrefDeLaHistoriaAnterior(id, areaDeLaHistoria, null, retorno)}&primera=1`)),
                       },
                     ]
                   : []),

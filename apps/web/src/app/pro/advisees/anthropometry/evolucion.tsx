@@ -51,6 +51,9 @@ const MANERAS = [
 type Manera = (typeof MANERAS)[number]['clave'];
 const maneraPedida = (valor: string | null): Manera => (valor === 'sitio' || valor === 'metodo' ? valor : 'medida');
 
+/** Con qué métrica abre «Por medida» si no se eligió ninguna: la primera de estas que tenga la persona. */
+const METRICAS_PARA_EMPEZAR = ['peso', 'perimetro-cintura'] as const;
+
 /** Sin un período pedido ni una respuesta, el control dice el de siempre: los últimos 90 días, como la API. */
 const DIAS_POR_OMISION = 90;
 const restarDias = (dia: string, n: number): string => new Date(Date.parse(`${dia}T12:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
@@ -120,7 +123,10 @@ function Evolucion({
   onMetrica: (m: string) => void;
   onAbrirEvaluacion: (evaluationId: string) => void;
 }) {
-  const metrica = metricaVigente(datos.metrics, metricaPedida);
+  // Sin una métrica elegida, el peso (o la cintura): abría con la primera del catálogo, un diámetro de rodilla, que es una
+  // línea plana (recorrido del tutor, 30/11). La que se elige sigue mandando.
+  const porOmision = METRICAS_PARA_EMPEZAR.find((c) => datos.metrics.some((m) => m.metricCode === c)) ?? null;
+  const metrica = metricaVigente(datos.metrics, metricaPedida ?? porOmision);
   const serie = datos.metrics.find((m) => m.metricCode === metrica) ?? null;
   const cambio = metricaPedida !== null && metrica !== metricaPedida;
   return (
