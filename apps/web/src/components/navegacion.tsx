@@ -19,12 +19,18 @@ const DE_CUENTA = [
   { href: '/account/privacy', texto: 'Privacidad' },
 ] as const;
 
+/**
+ * `tambien`: rutas que viven en otra carpeta pero son parte de la sección, como dicen sus migas. «Mis alimentos»
+ * (/pro/foods) es de «Plantillas y habituales»; sin esto, el menú marcaba «Espacio profesional» (recorrido del tutor, 29/11).
+ */
 const PROFESIONAL = [
   { href: '/pro', texto: 'Espacio profesional' },
-  { href: '/pro/templates', texto: 'Plantillas y habituales' },
+  { href: '/pro/templates', texto: 'Plantillas y habituales', tambien: ['/pro/foods'] },
   { href: '/pro/recipes', texto: 'Mis recetas' },
   { href: '/pro/exercises', texto: 'Mis ejercicios' },
 ] as const;
+
+type EnlaceDeLaBarra = { readonly href: string; readonly texto: string; readonly tambien?: readonly string[] };
 
 export function NavegacionDeCuenta() {
   return <Navegacion etiqueta="Tu cuenta" enlaces={DE_CUENTA} />;
@@ -34,12 +40,17 @@ export function NavegacionProfesional() {
   return <Navegacion etiqueta="Espacio profesional" enlaces={PROFESIONAL} />;
 }
 
-function Navegacion({ etiqueta, enlaces }: { etiqueta: string; enlaces: readonly { href: string; texto: string }[] }) {
+/** Cuánto de la ruta cubre el enlace: el largo de su prefijo más largo que la contiene; 0 si no la contiene. */
+const cobertura = (ruta: string, e: EnlaceDeLaBarra): number =>
+  Math.max(0, ...[e.href, ...(e.tambien ?? [])].filter((p) => ruta === p || ruta.startsWith(`${p}/`)).map((p) => p.length));
+
+function Navegacion({ etiqueta, enlaces }: { etiqueta: string; enlaces: readonly EnlaceDeLaBarra[] }) {
   const ruta = usePathname();
   // La sección actual es el enlace más específico que contiene la ruta: /account/relationships/detail marca «Vínculos».
   const actual = enlaces
-    .filter((e) => ruta === e.href || ruta.startsWith(`${e.href}/`))
-    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+    .map((e) => ({ href: e.href, largo: cobertura(ruta, e) }))
+    .filter((e) => e.largo > 0)
+    .sort((a, b) => b.largo - a.largo)[0]?.href;
   // DL-113: en el teléfono la línea se desplaza de costado; la sección actual queda siempre a la vista.
   const lista = useRef<HTMLUListElement>(null);
   useActualALaVista(lista, actual);

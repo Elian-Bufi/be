@@ -24487,6 +24487,31 @@ html:has(.estacion:not([data-en-el-asistente])) {
   gap: 0.5rem;
 }
 
+/* Una pestaña con ícono: el ícono separado de su texto y centrado con él (en «Mis ejercicios» quedaba pegado). */
+.pestanas a:has(> .icono) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* «Mis ejercicios»: el nombre de un ejercicio no necesita todo el ancho de la pantalla. */
+.mis-ejercicios__formulario .fila-de-dato .campo {
+  max-width: 36rem;
+}
+
+/* El grupo, la versión, la revisión y las medidas, en un renglón con «·» entre las partes; una parte que no entra baja
+   entera. El separador es decorativo: el lector no lo lee. */
+.mis-alimentos__datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.45rem;
+}
+
+.mis-alimentos__datos > span + span::before {
+  content: '·' / '';
+  margin-right: 0.45rem;
+}
+
 .mis-alimentos__acciones {
   display: flex;
   flex-wrap: wrap;

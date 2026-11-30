@@ -115,7 +115,8 @@ export function MisAlimentos() {
             <p>{C.sinAlimentos}</p>
           ) : (
             <ul className="lista mis-alimentos__lista">
-              {lista.estado.items.map((a) => {
+              {/* Los retirados, al final: no aparecen en el buscador y no son lo primero que se busca (recorrido del tutor, 29/11). */}
+              {[...lista.estado.items].sort((x, y) => Number(y.available) - Number(x.available)).map((a) => {
                 const c = a.composition;
                 return (
                   <li key={a.catalogItemId} className="lista__item mis-alimentos__item" data-alimento-propio={a.catalogItemId} data-retirado={a.available ? undefined : ''}>
@@ -132,21 +133,20 @@ export function MisAlimentos() {
                         {valor(c.energyKcal, 'kcal')} · carbohidratos {valor(c.carbohydrateG, 'g')} · grasas {valor(c.fatG, 'g')} · proteínas {valor(c.proteinG, 'g')} · fibra{' '}
                         {valor(c.fiberG, 'g')} · {C.cadaCien(c.referenceAmount === '100ml')}
                       </p>
-                      <p className="nota">
-                        {a.foodGroup ? NOMBRE_DEL_GRUPO[a.foodGroup] : 'Sin grupo'} · {C.version(a.versionNumber)} · {fecha(a.updatedAt)}
+                      {/* El grupo, la versión, la revisión y las medidas, en un renglón tenue: eran tres (pasada de fineza, 30/11). */}
+                      <p className="nota mis-alimentos__datos">
+                        <span>{a.foodGroup ? NOMBRE_DEL_GRUPO[a.foodGroup] : 'Sin grupo'}</span>
+                        <span>
+                          {C.version(a.versionNumber)} · {fecha(a.updatedAt)}
+                        </span>
+                        {a.available ? <span data-revision>{revisionEnPalabras(a)}</span> : null}
+                        {a.available && a.householdMeasures && a.householdMeasures.length > 0 ? (
+                          <span data-medidas-caseras>
+                            {a.householdMeasures.map((m) => equivalenciaEnPalabras(m, c.referenceAmount)).join(' · ')}
+                          </span>
+                        ) : null}
                       </p>
-                      {a.available ? (
-                        <>
-                          <p className="nota" data-revision>
-                            {revisionEnPalabras(a)}
-                          </p>
-                          {a.householdMeasures && a.householdMeasures.length > 0 ? (
-                            <p className="nota" data-medidas-caseras>
-                              {a.householdMeasures.map((m) => equivalenciaEnPalabras(m, c.referenceAmount)).join(' · ')}
-                            </p>
-                          ) : null}
-                        </>
-                      ) : (
+                      {a.available ? null : (
                         <p className="nota" data-retirado-nota>
                           {C.retiradoNota}
                         </p>
