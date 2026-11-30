@@ -203,7 +203,7 @@
 | DL-202 | Decisión de Dirección · 2026-11-26 («Pedir el esfuerzo de cada serie»; WP-ESFUERZO-POR-SERIE) | DL-192 · DL-196 · DL-198 · DL-178 · DL-161 · DL-171 · REG-06-129 · INV-06-152 | La app preguntaba siempre el esfuerzo de cada serie, también de las aproximaciones y a quien no lo usa; el plan no tenía cómo decir que no; Registros decía «RIR: sin dato» en cada serie de quien no lo escribe | **PROGRAMADA en `entrenamiento/esfuerzo-por-serie` (PR en borrador, sin integrar) · EP-D01 a EP-D09 a ratificar:** la casilla en «Configurar plan», apagada por defecto, con el texto en la notación del plan (`planning.askSetEffort`); los planes de antes, encendidos solo si la persona ya declaró esfuerzos en ese plan (lo resuelve la API en API-SER-01 y API-SER-02); la app sin el campo apagada (la sesión, «Ya la hice», la corrección sin esfuerzos registrados), las aproximaciones nunca, y lo que no se pregunta no se registra; la capacidad `training-set-effort-1`; Registros sin el RIR vacío. Sin migración; la APK no se construyó. Detalle: `docs/paquetes/WP-ESFUERZO-POR-SERIE.md` |
 | DL-203 | Decisiones y pedido de Dirección · 2026-11-26 (sacar los microciclos; arreglar la galería de presets; «reutilizar patrones en cada nivel y adaptarlos después»; WP-PRESETS-POR-NIVEL) | DL-109 · DL-167 (ED-11, ED-13) · DL-192 · DL-196 · DL-198 (ET2-D05, ET2-D18) · DL-199 · ED-D2 · B10-06 · 09v10:281-283 | Los microciclos se armaban desde cero, semana por semana; los presets de BE decían «RIR 2» en un plan en RPE o en % RM; «Elegí un preset» repetido y el «?» sin ejemplo; solo se reutilizaban un plan entero y unas series, no una fase ni una sesión | **PROGRAMADA en `entrenamiento/presets-por-nivel` (PR en borrador sobre #329, sin integrar) · PN-D01 a PN-D17 a ratificar**: sin microciclos nuevos (los viejos se leen y se editan); los presets de BE en la intensidad del plan o del ejercicio, con la carga del 1RM en % RM; los presets de fase y de sesión del profesional, sin cargas ni notas, con una sola galería por niveles (Plan, Fase, Sesión, Series) y un solo «Deshacer». API-HAB-06 a 08 con `kind`, sin migración. Detalle: `docs/paquetes/WP-PRESETS-POR-NIVEL.md` |
 | DL-204 | Pedido de Dirección · 2026-11-26 (la progresión en «La carga por semana», un gráfico «Serie por serie» y lo anterior y lo realizado en los dos; WP-GRAFICOS-DEL-EJERCICIO) | DL-196 parte B (E7, E18) · DL-197 (ET1-D17, ET1-D20) · DL-198 · DL-201 · DL-174 · B10-06 · RNF-ACC-001 | El gráfico del ejercicio no decía qué progresión lo regía ni llevaba a cambiarla; no había forma de ver las series una por una con su carga y su parte del 1RM; lo de antes del plan y lo realizado no se veían junto a lo planificado | **PROGRAMADA en `entrenamiento/graficos-del-ejercicio` (PR en borrador sobre #332, con #330 unida; sin integrar) · GE-D01 a GE-D12 a ratificar:** la regla que rige con su origen y «Cambiar progresión…» (el cuadro ancho de DL-201 con el ejercicio elegido); hasta 12 semanas antes del inicio, lo planificado antes (la instantánea de cada sesión registrada) y lo realizado (lo más alto de cada semana), con el separador y la leyenda fija; «Serie por serie» con A1… y S1…, desde 0, el 1RM punteado, «25 kg · 25 % del 1RM», el selector de semana y lo realizado encima. Sin API nueva ni migración; la APK no cambia. Detalle: `docs/paquetes/WP-GRAFICOS-DEL-EJERCICIO.md` |
-| DL-206 | Decisión de Dirección · 2026-11-30 (cobrar las suscripciones de los profesionales con Mercado Pago, también por QR, y lo comercial en Administración, para el simulacro del 4/12; WP-SUSCRIPCIONES) | 03 §2, §3, §11, §12, §13, §14, §15 y §18 · DL-051 · DL-155 · REG-06-84 · Resolución SC 316/2018 | El 03 deja los cobros fuera del MVP académico (§3.1) y los precios pendientes (§18); BE no tenía planes, cobros ni nada comercial que Administración pudiera ver | **PROGRAMADA en `wp/suscripciones` (sin integrar) · SUS-D01 a SUS-D20 a ratificar (SUS-D12, a confirmar):** la tarifa versionada por persona activa, por área y por mes, en bloques de 10, con pack completo, prepago (3, 6 o 12 meses) y plan gratuito de 3; la suscripción con Mercado Pago en modo prueba (o el proveedor simulado sin credenciales), el QR del enlace y el botón de baja; la notificación firmada; «Comercial» y «Cuentas y permisos» en Administración. Sin pago no se bloquea nada. API-SUS-01 a 15, migración aditiva `20261130120000`. Detalle: `docs/paquetes/WP-SUSCRIPCIONES.md` |
+| DL-206 | Decisión de Dirección · 2026-11-30 (cobrar las suscripciones de los profesionales con Mercado Pago, también por QR, y lo comercial en Administración, para el simulacro del 4/12; WP-SUSCRIPCIONES) | 03 §2, §3, §11, §12, §13, §14, §15 y §18 · DL-051 · DL-155 · REG-06-84 · Resolución SC 316/2018 | El 03 deja los cobros fuera del MVP académico (§3.1) y los precios pendientes (§18); BE no tenía planes, cobros ni nada comercial que Administración pudiera ver | **PROGRAMADA en `wp/suscripciones` (sin integrar), con la revisión adversaria del 30/11 corregida · SUS-D01 a SUS-D23 a ratificar (SUS-D12, a confirmar):** la tarifa versionada por persona activa, por área y por mes, en bloques de 10, con pack completo, prepago (3, 6 o 12 meses) y plan gratuito de 3; la suscripción con Mercado Pago en modo prueba (o el proveedor simulado sin credenciales), el QR del enlace y el botón de baja; la notificación firmada; «Comercial» y «Cuentas y permisos» en Administración. Sin pago no se bloquea nada. API-SUS-01 a 15, migración aditiva `20261130120000`. Detalle: `docs/paquetes/WP-SUSCRIPCIONES.md` |
 
 ---
 
@@ -9865,8 +9865,8 @@ semanas sin sesión registrada, una lectura de solo lectura de las versiones ant
 
 **Prioridad:** alta (el simulacro de la presentación es el 2026-12-04) · 03 §2, §3, §11, §12, §13, §14, §15 y §18 · DL-051
 · DL-155 · REG-06-84 · Resolución SC 316/2018 · **Estado:** DECIDIDA por Dirección el 2026-11-30 (con un segundo modelo de
-precios el mismo día) · PROGRAMADA en `wp/suscripciones`, sin integrar · SUS-D01 a SUS-D20, **a ratificar**; SUS-D12, **a
-confirmar**. Si al integrar el número choca con otro paquete, se renumera.
+precios el mismo día) · PROGRAMADA en `wp/suscripciones`, sin integrar, con la revisión adversaria del 30/11 corregida ·
+SUS-D01 a SUS-D23, **a ratificar**; SUS-D12, **a confirmar**. Si al integrar el número choca con otro paquete, se renumera.
 
 **Qué pidió Dirección.** Que el profesional pague su suscripción con Mercado Pago (también por QR), con un panel de
 Administración con lo comercial. En modo prueba: credenciales de prueba, sin dinero real, sin facturación ni AFIP, y pasar
@@ -9881,7 +9881,8 @@ vencimiento. Todo editable por Administración, con versiones.
 bandas y la actualización pendientes. El MVP académico «no requiere cobros» (§3.1): Dirección los suma en modo prueba, sin
 facturación ni conciliación, que siguen afuera. Dos tensiones: el 03 §12 dice que Integral concede Nutrición y
 Entrenamiento, y el §13 pone la consulta antropométrica entre las capacidades de toda licencia; Dirección decidió el pack de
-las tres áreas y cobrar Antropometría (con la bioimpedancia) como un área (SUS-D19). La capacidad se cuenta como en
+las tres áreas y cobrar Antropometría como un área (SUS-D19; la pantalla dice «Antropometría» y no promete la
+bioimpedancia, cuya importación Dirección pidió como trabajo aparte). La capacidad se cuenta como en
 REG-06-84, solo para mostrarla: el plan no toca la capacidad de B-05 (DL-051) ni ningún permiso (03 §4.1, SUS-D01). No se
 edita el legajo.
 
@@ -9896,12 +9897,18 @@ edita el legajo.
   verificada, guardada una vez y procesada después, consultando el recurso.
 - **SUS-09 y 10 · Administración:** «Comercial» (el resumen del mes, la lista con su detalle, cancelar con fundamento
   interno y la tarifa) y «Cuentas y permisos» (las cuentas por rol y la matriz de habilitaciones con la suscripción al lado).
-- Pruebas: TEST-SUS-001 a 014 (dominio), TEST-SUS-API-001 a 015, TEST-SUS-INT-01 a 12 (integración, en la CI), el contrato
-  de las quince operaciones, TEST-SUS-WEB-01 a 07 y el recorrido `suscripcion` (TEST-SUS-NAV-01).
+- **La revisión adversaria (30/11)**, con una prueba por hallazgo (`docs/paquetes/WP-SUSCRIPCIONES.md` §9): la
+  notificación con cupo y sin auditar los rechazos sin firma (A1), el simulado solo sin credenciales (M1), la pendiente
+  consultada antes de reemplazarla o descartarla (M2), «Para revisar» cuando el proveedor tiene activa una baja (M3,
+  SUS-D22), la baja confirmada (M4), la notificación fallida retomada (M5), la clave renovada en la pantalla (M6), B1 a B9,
+  lo pagado que sigue después de la baja (SUS-D21) y, para el dinero, la cuenta de prueba confirmada con Mercado Pago o
+  los pagos apagados (SUS-D23) y el comprador de prueba obligatorio (SUS-D17).
+- Pruebas: TEST-SUS-001 a 017 (dominio), TEST-SUS-API-001 a 020, TEST-SUS-INT-01 a 23 (integración, en la CI), el contrato
+  de las quince operaciones, TEST-SUS-WEB-01 a 10 y el recorrido `suscripcion` (TEST-SUS-NAV-01).
 
 **La APK publicada.** Lee igual: nada de esto le llega (la persona no paga).
 
-**Lo que queda.** Ratificar SUS-D01 a SUS-D20 y confirmar SUS-D12 (el pack y el prepago); que Dirección configure Mercado
+**Lo que queda.** Ratificar SUS-D01 a SUS-D23 y confirmar SUS-D12 (el pack y el prepago); que Dirección configure Mercado
 Pago de prueba y las tres variables en Render (`docs/paquetes/WP-SUSCRIPCIONES.md` §5); probarlo con el comprador de
 prueba; afuera quedan el cambio de plan sin baja, pausar desde BE, la facturación y los avisos de cobro. Detalle:
 `docs/paquetes/WP-SUSCRIPCIONES.md`.
