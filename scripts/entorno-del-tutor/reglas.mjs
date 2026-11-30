@@ -7,6 +7,8 @@
 import { ALIMENTO, SEIS_CON_BARRA, ejercicio, existeElEjercicio, nutrientesDe } from './catalogo.mjs';
 import { NOMBRES_QUE_NO_VAN } from './personas.mjs';
 import { epley, pasoDeCarga, SITIOS_DE_LA_SUMA, diasEntre } from './historia.mjs';
+import { NOMBRE_CORTO, hastaLaProxima, hechosDeEntrenamiento, hechosDeNutricion } from './periodo.mjs';
+import { pedidoPorOmision, respuestasV2, textosDe } from './formularios.mjs';
 
 const mediana = (xs) => {
   if (!xs.length) return null;
@@ -232,16 +234,23 @@ regla('R-TRN-10', 'Asistencia con forma humana: de 70 a 92 de cada 100 sesiones 
     if (!meses.has(k)) meses.set(k, { indicadas: 0, hechas: 0, dias: 0 });
     meses.get(k)[campo]++;
   };
+  // El día de hoy todavía no terminó (la carga puede correr de madrugada): ni lo indicado ni lo hecho de hoy cuentan.
+  const hoy = p.fin ? null : new Date(Date.parse(`${p.inicio}T12:00:00Z`) + p.dias * 86_400_000).toISOString().slice(0, 10);
   for (let d = 0; d <= p.dias; d++) {
     const fecha = new Date(Date.parse(`${p.inicio}T12:00:00Z`) + d * 86_400_000).toISOString().slice(0, 10);
+    if (fecha === hoy) continue;
     const k = fecha.slice(0, 7);
     sumar(k, 'dias');
     let v = -1;
     for (let i = 0; i < p.trn.versiones.length; i++) if (p.trn.versiones[i].desde <= fecha) v = i;
     if (v < 0 || enPausa(p, fecha) || !p.trn.versiones[v].dias.includes(dds(fecha))) continue;
+    // El primer día de una versión que se activa después de la franja de la persona (la primera consulta es a la mañana,
+    // y quien entrena temprano empieza la sesión siguiente): ese día no tenía todavía el plan.
+    const ultimaHora = `${String(Math.floor((p.horario[1] - 10) / 60)).padStart(2, '0')}:${String((p.horario[1] - 10) % 60).padStart(2, '0')}`;
+    if (p.trn.versiones[v].desde === fecha && p.trn.versiones[v].activada && instanteLocal(fecha, ultimaHora) < ms(p.trn.versiones[v].activada) + 30 * 60_000) continue;
     sumar(k, 'indicadas');
   }
-  for (const s of p.trn.sesiones) if (s.condicion !== 'NO_REALIZADA' && meses.has(s.fecha.slice(0, 7))) meses.get(s.fecha.slice(0, 7)).hechas++;
+  for (const s of p.trn.sesiones) if (s.condicion !== 'NO_REALIZADA' && s.fecha !== hoy && meses.has(s.fecha.slice(0, 7))) meses.get(s.fecha.slice(0, 7)).hechas++;
   for (const [k, m] of meses) {
     if (m.dias < 25 || m.indicadas < 6) continue;
     const a = m.hechas / m.indicadas;
@@ -371,8 +380,11 @@ regla('R-NUT-04', 'Lo registrado se parece a la gente: la energía de los días 
     if (finde ? r < 1.1 || r > 1.25 : r < 0.8 || r > 1.05) falla(`${fecha}: ${Math.round(e.total)} kcal registradas con ${e.indicado} indicadas (${r.toFixed(2)})`);
   }
   const meses = new Map();
+  // El día de hoy todavía no terminó: lo que falta de hoy no es un día sin registro.
+  const hoy = p.fin ? null : new Date(Date.parse(`${p.inicio}T12:00:00Z`) + p.dias * 86_400_000).toISOString().slice(0, 10);
   for (let d = 0; d <= p.dias; d++) {
     const fecha = new Date(Date.parse(`${p.inicio}T12:00:00Z`) + d * 86_400_000).toISOString().slice(0, 10);
+    if (fecha === hoy) continue;
     if (enPausa(p, fecha) && p.pausas.find((pa) => fecha >= pa.desde && fecha < pa.hasta).todo) continue;
     const k = fecha.slice(0, 7);
     if (!meses.has(k)) meses.set(k, { dias: 0, sin: 0, falta: 0, comidas: 0, tarde: 0 });
@@ -548,6 +560,217 @@ regla('R-ANT-07', 'Condiciones constantes: a la mañana, por la misma profesiona
   }
 });
 
+// ─── Los formularios, los objetivos, las revisiones y el orden de las cosas (TUT-D15 a D22) ─────────────────────
+
+const instanteLocal = (fecha, hora) => new Date(`${fecha}T${hora}:00-03:00`).getTime();
+const masDiasR = (fecha, k) => new Date(Date.parse(`${fecha}T12:00:00Z`) + k * 86_400_000).toISOString().slice(0, 10);
+const ms = (x) => new Date(x).getTime();
+/** La plantilla de inicio vigente del dominio para un formulario de la historia (las mismas que siembra la migración). */
+const plantillaDe = (dominio, f) => dominio?.PLANTILLAS_DE_AREA_VIGENTES?.find((x) => x.clave === f.plantilla.clave && x.version === f.plantilla.version) ?? null;
+/** Las preguntas que se ven con estas respuestas: sin condición, o con la condición cumplida. */
+function visibles(secciones, respuestas) {
+  const porCodigo = new Map(respuestas.map((r) => [r.fieldCode, r.answer]));
+  const cumple = (c) => {
+    if (!c.showIf) return true;
+    const a = porCodigo.get(c.showIf.fieldCode);
+    if (!a) return false;
+    const valores = a.type === 'BOOLEAN' ? [a.yes] : a.type === 'CHOICE' ? [a.option] : a.type === 'MULTI_CHOICE' ? a.options : [];
+    return c.showIf.anyOf.some((v) => valores.includes(v));
+  };
+  return secciones.flatMap((s) => s.fields).filter(cumple);
+}
+
+regla('R-FRM-01', 'Los formularios de inicio tienen la forma de la plantilla vigente (la validación del dominio, con lo que se pide por omisión) y responden una parte razonable: todas las requeridas y 6 de cada 10 de las que se ven', (p, falla, dominio) => {
+  if (!p.formularios.length) return;
+  if (!dominio) return falla('no se pudo cargar el dominio compilado: sin él no se validan los formularios');
+  for (const f of p.formularios) {
+    const pl = plantillaDe(dominio, f);
+    if (!pl) {
+      falla(`${f.area}: la plantilla ${f.plantilla.clave} v${f.plantilla.version} no es una de las vigentes del dominio`);
+      continue;
+    }
+    let respuestas;
+    try {
+      respuestas = respuestasV2(pl.sections, f.respuestas);
+    } catch (e) {
+      falla(`${f.area}: ${e.message}`);
+      continue;
+    }
+    const problemas = dominio.validarRespuestasV2(pl.sections, pedidoPorOmision(pl.sections), respuestas);
+    for (const x of problemas) falla(`${f.area}: ${x.fieldCode} ${x.code}`);
+    const vistas = visibles(pl.sections, respuestas).filter((c) => c.requestedByDefault !== false).length;
+    if (respuestas.length < vistas * 0.6) falla(`${f.area}: ${respuestas.length} respuestas de ${vistas} preguntas que se ven`);
+  }
+});
+
+regla('R-FRM-02', 'Los formularios se piden apenas la persona acepta el vínculo y se responden antes de la primera consulta; el que espera respuesta es reciente', (p, falla) => {
+  const consentimiento = instanteLocal(masDiasR(p.inicio, -3), '21:32');
+  const consulta = instanteLocal(p.inicio, '09:00');
+  for (const f of p.formularios) {
+    const [pedido, respondido] = [ms(f.pedido), ms(f.respondido)];
+    if (pedido <= consentimiento) falla(`${f.area}: pedido antes de que la persona aceptara el vínculo`);
+    if (respondido <= pedido) falla(`${f.area}: respondido antes de pedido`);
+    if (respondido >= consulta) falla(`${f.area}: respondido el ${fechaLocal(f.respondido)}, después de la primera consulta`);
+    if (horaLocal(f.pedido) < 8 || horaLocal(f.pedido) > 20) falla(`${f.area}: pedido a las ${horaLocal(f.pedido).toFixed(1)}`);
+    if (horaLocal(f.respondido) < 7 || horaLocal(f.respondido) >= 23) falla(`${f.area}: respondido a las ${horaLocal(f.respondido).toFixed(1)}`);
+  }
+  if (p.pedidoPendiente && (fechaLocal(p.pedidoPendiente.pedido) < p.inicio || horaLocal(p.pedidoPendiente.pedido) < 8 || horaLocal(p.pedidoPendiente.pedido) > 20)) falla(`el pedido que espera respuesta, el ${fechaLocal(p.pedidoPendiente.pedido)}`);
+});
+
+/** Una palabra entera (con tildes: `\b` de JavaScript no las cuenta como letras). */
+const palabras = (lista) => new RegExp(`(?<!\\p{L})(${lista})(?!\\p{L})`, 'iu');
+const DE_COMIDA = palabras('carnes?|pollo|pescado|vegetarian[oa]|ovolacto\\p{L}*|kcal|calor[ií]as|comidas?|dieta|desayuno|almuerzo|cena|merienda');
+const DE_ENTRENAMIENTO = palabras('sentadillas?|press|peso muerto|rir|series|repeticiones');
+
+regla('R-FRM-03', 'Cada respuesta en su pregunta: lo de Nutrición no va en el formulario de Entrenamiento ni al revés, y lo que dice cada uno coincide con la persona (lo que no come, su estilo, su medicación, sus días)', (p, falla, dominio) => {
+  for (const f of p.formularios) {
+    const pl = plantillaDe(dominio, f);
+    if (!pl) continue;
+    const r = f.respuestas;
+    for (const [codigo, texto] of textosDe(pl.sections, r)) {
+      if (f.area === 'ENTRENAMIENTO' && DE_COMIDA.test(texto)) falla(`Entrenamiento, ${codigo}: «${texto}» es de Nutrición`);
+      if (f.area === 'NUTRICION' && DE_ENTRENAMIENTO.test(texto)) falla(`Nutrición, ${codigo}: «${texto}» es de Entrenamiento`);
+      if (p.noCome && f.area === 'ENTRENAMIENTO' && texto.toLowerCase().includes(p.noCome.toLowerCase().slice(0, 12))) falla(`Entrenamiento, ${codigo}: lo que no come`);
+    }
+    if (f.area === 'NUTRICION') {
+      const vegetariana = p.dieta === 'vegetariana';
+      if ((r.nut_estilo === 'vegetariano') !== vegetariana) falla(`Nutrición: el estilo «${r.nut_estilo}» con una dieta ${p.dieta}`);
+      if (vegetariana && !['Carne vacuna', 'Pollo', 'Pescado'].every((a) => (r.nut_alimentos_no ?? []).some((x) => (Array.isArray(x) ? x[0] : x) === a))) falla('Nutrición: lo que no come no está en «Alimentos que no comés»');
+      const medicacion = p.formulario.nutricion?.medicacion;
+      if (medicacion && !/^ningun/i.test(medicacion) && r.medicacion_relevante !== true) falla('Nutrición: toma medicación y responde que no');
+    }
+    if (f.area === 'ENTRENAMIENTO') {
+      const tabla = r.trn_dias_y_horario ?? {};
+      const fila = ['lun', 'mar', 'mie', 'jue', 'vie', 'sab', 'dom'];
+      for (const d of new Set(p.trn.versiones.flatMap((v) => v.dias))) if (tabla[fila[d]] === 'no_puedo') falla(`Entrenamiento: entrena los ${fila[d]} y respondió que ese día no puede`);
+      if (p.trn.versiones[0] && (r.trn_dias_por_semana ?? 0) < p.trn.versiones[0].dias.length) falla(`Entrenamiento: ${r.trn_dias_por_semana} días por semana y el primer plan tiene ${p.trn.versiones[0].dias.length}`);
+      const lesion = p.formulario.entrenamiento?.lesiones;
+      if (lesion && /molestia|dolor/i.test(lesion) && r.dolor_o_lesiones !== true) falla('Entrenamiento: tiene una molestia y responde que no');
+    }
+  }
+});
+
+const PRIMERA_PERSONA = palabras('soy|estoy|tengo|quiero|vengo|entren[ée]|me|mi|mis');
+
+regla('R-OBJ-01', 'El objetivo de Entrenamiento que registra la profesional: existe, va en tercera persona y es de su área (lo que cuenta la persona va en los formularios)', (p, falla) => {
+  if (p.areas.ENTRENAMIENTO !== 'J' || !p.trn.versiones.length) return;
+  const o = p.objetivos.ENTRENAMIENTO;
+  if (!o?.enunciado || !o?.fundamento) return falla('sin objetivo de Entrenamiento de la profesional');
+  for (const [que, texto] of [['enunciado', o.enunciado], ['fundamento', o.fundamento]]) {
+    if (PRIMERA_PERSONA.test(texto)) falla(`el ${que} está en primera persona: «${texto}»`);
+    if (DE_COMIDA.test(texto)) falla(`el ${que} es de Nutrición: «${texto}»`);
+  }
+});
+
+/** Las frases que afirman algo de la carga de un principal, con su ámbito: la fase entera o el período. */
+const NOMBRE_DEL_CORTO = Object.fromEntries(Object.entries(NOMBRE_CORTO).map(([e, n]) => [n, e]));
+const numero = (s) => Number(String(s).replace(',', '.'));
+const PALABRAS = { una: 1, un: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, diez: 10 };
+
+regla('R-TXT-02', 'Cada revisión dice lo que pasó en su período: las sesiones, la carga de los principales (sube, se mantiene o baja), el RIR, las comidas, el peso, la versión anterior, la evidencia y la próxima revisión', (p, falla) => {
+  for (const x of p.revisiones) {
+    const texto = `${x.interpretacion} ${x.fundamento} ${x.accion}`;
+    const donde = `${x.area === 'ENTRENAMIENTO' ? 'Entrenamiento' : 'Nutrición'} ${x.fecha}`;
+    // La próxima revisión, en días o en semanas, coincide con la fecha que fija la revisión.
+    for (const m of texto.matchAll(/(?:próxima revisión|revisar) en (\d+|[a-z]+) (días?|semanas?)/gi)) {
+      const n = /^\d+$/.test(m[1]) ? Number(m[1]) : PALABRAS[m[1].toLowerCase()];
+      const dias = x.proxima ? diasEntre(x.fecha, x.proxima) : null;
+      if (dias === null || (m[2].startsWith('d') ? n !== dias : Math.abs(n * 7 - dias) > 3)) falla(`${donde}: dice «${m[0]}» y la próxima revisión es ${x.proxima ? `en ${dias} días` : 'ninguna'}`);
+    }
+    if (x.area === 'ENTRENAMIENTO') {
+      const h = hechosDeEntrenamiento(p, x);
+      const anterior = x.version !== null ? p.trn.versiones[x.version - 1] : null;
+      const fase = anterior ? hechosDeEntrenamiento(p, { ...x, periodo: { inicio: anterior.desde, fin: x.periodo.fin } }) : h;
+      for (const m of texto.matchAll(/(\d+) de las (\d+) sesiones indicadas/g)) if (Number(m[1]) !== h.registradas || Number(m[2]) !== h.indicadas) falla(`${donde}: dice ${m[1]} de ${m[2]} sesiones y fueron ${h.registradas} de ${h.indicadas}`);
+      for (const oracion of texto.split(/(?<=\.)\s+/)) {
+        const hechos = /^En la fase,/.test(oracion) ? fase : h;
+        for (const m of oracion.matchAll(/\b((?:el|la) [a-záéíóúñ ]+?) (pasó de|bajó de|sigue en) ([\d,]+)(?: a ([\d,]+))? kg/gi)) {
+          const ej = NOMBRE_DEL_CORTO[m[1].toLowerCase()];
+          const b = hechos.basicos.find((y) => y.ejercicio === ej);
+          const esperado = m[2] === 'pasó de' ? 'SUBE' : m[2] === 'bajó de' ? 'BAJA' : 'IGUAL';
+          if (!b) falla(`${donde}: habla de ${m[1]} y no es un principal con registros en el período`);
+          else if (b.tendencia !== esperado || numero(m[3]) !== b.desde.carga || (m[4] && numero(m[4]) !== b.hasta.carga)) falla(`${donde}: «${m[0]}» y la carga fue de ${b.desde.carga} a ${b.hasta.carga} kg`);
+        }
+      }
+      const suben = h.basicos.filter((b) => b.tendencia === 'SUBE').length;
+      if (/cargas[^.]*\b(sube|suben|subiendo|subieron)\b/i.test(texto) && suben * 2 < h.basicos.length) falla(`${donde}: dice que las cargas suben y suben ${suben} de ${h.basicos.length} principales`);
+      if (/cargas se mantienen/i.test(texto) && suben) falla(`${donde}: dice que las cargas se mantienen y suben ${suben}`);
+      if (/versión anterior/i.test(texto) && h.version === 0 && x.version === null) falla(`${donde}: habla de la versión anterior y hay una sola`);
+      const cerca = /(?:cerca del|está cerca del) (\d+) indicado/i.exec(texto);
+      if (cerca && (Number(cerca[1]) !== h.rirIndicado || h.rirMedio === null || Math.abs(h.rirMedio - h.rirIndicado) > 1)) falla(`${donde}: dice RIR cerca del ${cerca[1]} y anota ${h.rirMedio} con ${h.rirIndicado} indicado`);
+      if (/RIR anotado está cerca del indicado/i.test(texto) && (h.rirMedio === null || Math.abs(h.rirMedio - h.rirIndicado) > 1)) falla(`${donde}: dice RIR cerca del indicado y anota ${h.rirMedio} con ${h.rirIndicado} indicado`);
+      const anota = /Anota RIR (\d+) donde el plan indica (\d+)/.exec(texto);
+      if (anota && (Number(anota[1]) !== Math.round(h.rirMedio) || Number(anota[2]) !== h.rirIndicado)) falla(`${donde}: «${anota[0]}» y anota ${h.rirMedio} con ${h.rirIndicado} indicado`);
+      // La evidencia: las sesiones registradas del período y la versión que se revisó.
+      const ev = x.evidencia ?? {};
+      if (ev.version !== h.version || JSON.stringify(ev.sesiones ?? []) !== JSON.stringify(h.sesiones)) falla(`${donde}: la evidencia no son las sesiones registradas del período`);
+      const nombradas = /Las (\d+) sesiones registradas|de las (\d+) sesiones registradas/.exec(x.fundamento);
+      if (nombradas && Number(nombradas[1] ?? nombradas[2]) !== (ev.sesiones ?? []).length) falla(`${donde}: el fundamento nombra ${nombradas[1] ?? nombradas[2]} sesiones y la evidencia tiene ${(ev.sesiones ?? []).length}`);
+    } else {
+      const h = hechosDeNutricion(p, x);
+      const anterior = x.version !== null ? p.nut.versiones[x.version - 1] : null;
+      const etapa = anterior ? hechosDeNutricion(p, { ...x, periodo: { inicio: anterior.desde, fin: x.periodo.fin } }) : h;
+      for (const m of texto.matchAll(/(\d+) de los (\d+) días/g)) if (Number(m[1]) !== h.diasConRegistro || Number(m[2]) !== h.dias) falla(`${donde}: dice ${m[1]} de ${m[2]} días y fueron ${h.diasConRegistro} de ${h.dias}`);
+      const dif = /(\d+|Una) comidas? diferentes?/.exec(x.interpretacion);
+      if (dif && (dif[1] === 'Una' ? 1 : Number(dif[1])) !== h.diferentes) falla(`${donde}: dice ${dif[1]} comidas diferentes y fueron ${h.diferentes}`);
+      for (const oracion of x.interpretacion.split(/(?<=\.)\s+/)) {
+        const tomas = /^En la etapa,/.test(oracion) ? etapa.tomas : h.tomas;
+        const paso = /el peso de las tomas pasó de ([\d,]+) a ([\d,]+) kg/.exec(oracion);
+        if (paso && (tomas.length < 2 || numero(paso[1]) !== tomas[0].peso || numero(paso[2]) !== tomas.at(-1).peso)) falla(`${donde}: «${paso[0]}» y las tomas dicen ${tomas.map((t) => t.peso).join(', ')}`);
+        const quieto = /el peso de las tomas se mantuvo en ([\d,]+) kg/.exec(oracion);
+        if (quieto && (tomas.length < 2 || tomas[0].peso !== tomas.at(-1).peso || numero(quieto[1]) !== tomas[0].peso)) falla(`${donde}: «${quieto[0]}» y las tomas dicen ${tomas.map((t) => t.peso).join(', ')}`);
+      }
+      const elegida = /En (?:el|la) ([a-zóñ]+), la opción que más eligió fue «([^»]+)» \((\d+) veces\)/.exec(x.interpretacion);
+      if (elegida) {
+        const clave = `${elegida[1].charAt(0).toUpperCase()}${elegida[1].slice(1)}|${elegida[2]}`;
+        const maximo = Math.max(...Object.values(h.eleccion));
+        if (h.eleccion[clave] !== Number(elegida[3]) || h.eleccion[clave] !== maximo) falla(`${donde}: «${elegida[0]}» y la eligió ${h.eleccion[clave] ?? 0} veces (la más elegida, ${maximo})`);
+      }
+      const ev = x.evidencia ?? {};
+      if (ev.version !== h.version || JSON.stringify(ev.comidas ?? []) !== JSON.stringify(h.comidas)) falla(`${donde}: la evidencia no son las comidas que nombra el fundamento`);
+      const ultimos = /últimos (\d+) días/.exec(x.fundamento);
+      if (ultimos && Number(ultimos[1]) !== h.diasDeEvidencia) falla(`${donde}: el fundamento nombra ${ultimos[1]} días y la evidencia tiene ${h.diasDeEvidencia}`);
+    }
+  }
+});
+
+regla('R-SEC-01', 'El orden de las cosas: cada sesión y cada comida caen mientras su versión del plan está activa (media hora después de activarla y antes de que se active la siguiente), y la primera versión, después de la primera consulta', (p, falla) => {
+  for (const [area, versiones, registros] of [['sesión', p.trn.versiones, p.trn.sesiones], ['comida', p.nut.versiones, p.nut.comidas]]) {
+    if (versiones[0] && ms(versiones[0].activada) < instanteLocal(p.inicio, '09:00')) falla(`la primera versión se activa antes de la primera consulta`);
+    for (const x of registros) {
+      const v = versiones[x.version];
+      const siguiente = versiones[x.version + 1];
+      if (ms(x.ocurrio) < ms(v.activada) + 30 * 60_000) falla(`${area} del ${x.fecha} a las ${horaLocal(x.ocurrio).toFixed(2)}, antes de que se activara «${v.nombre}»`);
+      if (siguiente && ms(x.ocurrio) >= ms(siguiente.activada)) falla(`${area} del ${x.fecha} en «${v.nombre}», después de que se activara «${siguiente.nombre}»`);
+    }
+  }
+});
+
+regla('R-CAL-01', 'Las estaciones del año en Argentina: lo que dice «invierno» cae de junio a agosto, y lo que dice «verano», de diciembre a marzo', (p, falla) => {
+  const textos = [...p.notas.map((n) => [n.fecha, n.texto]), ...p.pausas.map((pa) => [pa.desde, pa.motivo])];
+  for (const [fecha, texto] of textos) {
+    const mes = Number(fecha.slice(5, 7));
+    if (/invierno/i.test(texto) && ![6, 7, 8].includes(mes)) falla(`«${texto}» el ${fecha}`);
+    if (/verano/i.test(texto) && ![12, 1, 2, 3].includes(mes)) falla(`«${texto}» el ${fecha}`);
+  }
+});
+
+const ORDINAL = { segundo: 2, tercer: 3, tercero: 3, cuarto: 4, quinto: 5 };
+
+regla('R-PLN-01', 'Los planes dicen lo que son: un nombre propio (no «Plan 2»), «N días» con N sesiones o días, y un borrador que no propone sumar días que ya entrena', (p, falla) => {
+  const todos = [...p.trn.versiones.map((v) => ({ nombre: v.nombre, proposito: v.proposito, estructura: v.estructura, dias: v.dias })), ...(p.trn.borrador ? [{ ...p.trn.borrador, borrador: true }] : [])];
+  const vigente = p.trn.versiones.at(-1);
+  for (const v of todos) {
+    if (/^plan \d+$/i.test(v.nombre.trim())) falla(`«${v.nombre}» no es un nombre`);
+    const n = /(\d+) días/.exec(v.nombre);
+    const sesiones = v.estructura.blocks[0].sessions.length;
+    if (n && Number(n[1]) !== (v.dias?.length ?? sesiones)) falla(`«${v.nombre}» con ${v.dias?.length ?? sesiones} días`);
+    const sumar = /sumar (?:un|una) (segundo|tercer|tercero|cuarto|quinto) día/i.exec(v.proposito ?? '');
+    if (v.borrador && sumar && vigente && vigente.dias.length >= ORDINAL[sumar[1].toLowerCase()]) falla(`el borrador «${v.nombre}» propone «${sumar[0]}» y ya entrena ${vigente.dias.length} días`);
+    if (v.borrador && sumar && sesiones < ORDINAL[sumar[1].toLowerCase()]) falla(`el borrador «${v.nombre}» propone «${sumar[0]}» y tiene ${sesiones} sesiones`);
+  }
+});
+
 // ─── La profesional, los textos y lo raro ─────────────────────────────────────────────────────────────────────
 
 const REGLAS_DE_LA_MUESTRA = [];
@@ -605,8 +828,17 @@ reglaDeLaMuestra('R-TXT-01', 'Ubicar, nunca calificar, también en lo escrito: l
     for (const n of p.notas) textos.push([`${p.nombre} · nota`, n.texto]);
     for (const n of p.notasDeSesion) textos.push([`${p.nombre} · nota de la sesión`, n.texto]);
     for (const r of p.revisiones) textos.push([`${p.nombre} · revisión ${r.fecha}`, `${r.interpretacion} ${r.fundamento} ${r.accion}`]);
-    for (const v of p.trn.versiones) textos.push([`${p.nombre} · plan`, v.nombre]);
+    for (const v of p.trn.versiones) textos.push([`${p.nombre} · plan`, `${v.nombre} ${v.proposito ?? ''}`]);
+    if (p.trn.borrador) textos.push([`${p.nombre} · borrador`, `${p.trn.borrador.nombre} ${p.trn.borrador.proposito}`]);
     for (const v of p.nut.versiones) textos.push([`${p.nombre} · objetivo`, `${v.nombre} ${v.razon}`]);
+    const o = p.objetivos.ENTRENAMIENTO;
+    if (o) textos.push([`${p.nombre} · objetivo de Entrenamiento`, `${o.enunciado} ${o.fundamento}`]);
+    for (const pa of p.pausas) textos.push([`${p.nombre} · pausa`, pa.motivo]);
+    for (const n of p.coordinacion) textos.push([`${p.nombre} · nota de coordinación`, n.texto]);
+    for (const f of p.formularios) {
+      const pl = dominio.PLANTILLAS_DE_AREA_VIGENTES?.find((x) => x.clave === f.plantilla.clave && x.version === f.plantilla.version);
+      if (pl) for (const [codigo, t] of textosDe(pl.sections, f.respuestas)) textos.push([`${p.nombre} · formulario ${codigo}`, t]);
+    }
   }
   const he = h.herramientas;
   for (const x of [...he.recetas.flatMap(([n, , , pasos]) => [n, ...pasos]), ...he.comidasHabituales.map(([n]) => n), ...he.sesionesHabituales.map((x) => x.nombre), ...he.vistasDeAnalizar, ...he.enfoques, ...he.alimentosPropios.map((a) => a.nombre)]) textos.push(['herramienta', x]);
@@ -618,6 +850,52 @@ reglaDeLaMuestra('R-TXT-01', 'Ubicar, nunca calificar, también en lo escrito: l
     if (/%/.test(texto)) falla(`${donde}: el signo de porcentaje`);
     if (CAUSAS.test(texto)) falla(`${donde}: afirma una causa («${texto}»)`);
     if (JUICIOS.test(texto)) falla(`${donde}: califica («${texto}»)`);
+  }
+});
+
+reglaDeLaMuestra('R-TXT-03', 'Las revisiones no se repiten: ninguna interpretación, ni ninguna revisión entera, es igual a otra de la muestra', (h, falla) => {
+  const vistas = new Map();
+  for (const p of h.personas) {
+    for (const r of p.revisiones) {
+      for (const [que, texto] of [['la interpretación', r.interpretacion], ['la revisión', `${r.interpretacion} ${r.fundamento} ${r.accion}`]]) {
+        const k = `${que}|${texto}`;
+        if (vistas.has(k)) falla(`${p.nombre} ${r.fecha}: ${que} es igual a la de ${vistas.get(k)} («${texto.slice(0, 90)}…»)`);
+        else vistas.set(k, `${p.nombre} ${r.fecha}`);
+      }
+    }
+  }
+});
+
+reglaDeLaMuestra('R-CRD-01', 'Las notas de coordinación (REQ-TUT-12): de 2 a 3 en cada sentido, en las últimas cinco semanas y después del vínculo, en horario de trabajo, cada una con su texto y su momento, y más de una finalidad', (h, falla) => {
+  for (const p of h.personas.filter((x) => x.coordinacion.length)) {
+    const fin = instanteLocal(h.origen, '20:00');
+    for (const sentido of [['julieta', 'natalia'], ['natalia', 'julieta']]) {
+      const n = p.coordinacion.filter((x) => x.de === sentido[0] && x.para === sentido[1]).length;
+      if (n < 2 || n > 3) falla(`${p.nombre}: ${n} notas de ${sentido[0]} a ${sentido[1]}`);
+    }
+    const textos = new Set();
+    const momentos = new Set();
+    for (const x of p.coordinacion) {
+      const t = ms(x.momento);
+      if (t > fin || t < fin - 35 * 86_400_000 - 12 * 3_600_000) falla(`${p.nombre}: nota del ${fechaLocal(x.momento)}, fuera de las últimas cinco semanas`);
+      if (t <= instanteLocal(masDiasR(p.inicio, -3), '21:32')) falla(`${p.nombre}: nota del ${fechaLocal(x.momento)}, antes del vínculo`);
+      if (horaLocal(x.momento) < 8 || horaLocal(x.momento) > 21) falla(`${p.nombre}: nota a las ${horaLocal(x.momento).toFixed(1)}`);
+      if (textos.has(x.texto)) falla(`${p.nombre}: el texto «${x.texto}» se repite`);
+      if (momentos.has(t)) falla(`${p.nombre}: dos notas en el mismo momento (${new Date(t).toISOString()})`);
+      textos.add(x.texto);
+      momentos.add(t);
+    }
+    if (new Set(p.coordinacion.map((x) => x.finalidad)).size < 2) falla(`${p.nombre}: todas las notas tienen la misma finalidad`);
+  }
+});
+
+reglaDeLaMuestra('R-PLN-02', 'Las plantillas de la profesional dicen lo que son: «N días» tiene N sesiones en cada versión', (h, falla) => {
+  for (const pl of Object.values(h.herramientas.plantillasDeEntrenamiento)) {
+    const n = /(\d+) días/.exec(pl.nombre);
+    if (!n) continue;
+    pl.versiones.forEach((v, i) => {
+      if (v.sesiones.length !== Number(n[1])) falla(`«${pl.nombre}», versión ${i + 1}: ${v.sesiones.length} sesiones`);
+    });
   }
 });
 
@@ -684,7 +962,7 @@ export function verificar(historia, { dominio = null, nombresReales = [] } = {})
   for (const r of REGLAS) {
     for (const p of historia.personas) {
       const fallas = [];
-      r.fn(p, (detalle) => fallas.push(detalle));
+      r.fn(p, (detalle) => fallas.push(detalle), dominio);
       resultado.push({ regla: r.id, que: r.que, persona: p.nombre, fallas });
     }
   }

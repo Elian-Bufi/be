@@ -13,7 +13,8 @@ import { azar, curva, diaDeLaSemana, diaMenos, hhmm, instante, masMinutos } from
 import { ALIMENTO, SEIS_CON_BARRA, ejercicio, nutrientesDe } from './catalogo.mjs';
 import { COLEGAS, DIFERENTES, EJ, HORARIO_DE_COMIDAS, PERSONAS, PROFESIONAL, SEMILLA, comidasDe } from './personas.mjs';
 import { HERRAMIENTAS } from './herramientas.mjs';
-import { NOTAS, textoDeRevision } from './textos.mjs';
+import { COORDINACION, NOTAS, textoDeRevision } from './textos.mjs';
+import { FORMULARIOS, PEDIDOS_PENDIENTES, PLANTILLA_DEL_AREA } from './formularios.mjs';
 
 export const ZONA = 'America/Argentina/Buenos_Aires';
 /** La fecha civil de hoy en Buenos Aires. */
@@ -656,9 +657,44 @@ function revisionesDe(p, m, area, proximaDe) {
     const r = azar(`${SEMILLA}|${p.clave}|${area}|texto|${x.d}`);
     const momento = instante(m.fecha(d), hhmm(r.entero(9 * 60, 19 * 60)));
     const siguiente = lista[i + 1];
-    const proxima = siguiente ? m.fecha(siguiente.version !== null ? siguiente.d - 1 : siguiente.d) : proximaDe(area);
+    // La última de un seguimiento que terminó fija la próxima a las cuatro semanas: el vínculo terminó antes de llegar a ella.
+    // Y la de antes de una pausa larga, también: la pausa no se sabía al revisar, y la revisión siguiente es la de la vuelta.
+    let proxima = siguiente ? m.fecha(siguiente.version !== null ? siguiente.d - 1 : siguiente.d) : m.fin ? m.fecha(d + 28) : proximaDe(area);
+    if (siguiente && diasEntre(m.fecha(d), proxima) > 45) proxima = m.fecha(d + 28);
     return { clave: `${p.clave}|rev|${area}|${x.d}`, area, d, fecha: m.fecha(d), momento, version: x.version, descarga: !!x.descarga, proxima, periodo: { inicio: m.fecha(i === 0 ? 0 : lista[i - 1].d), fin: m.fecha(Math.max(0, d - 1)) } };
   });
+}
+
+/**
+ * El instante en que se activa cada versión (TUT-D22): la primera, a las 10 de su primer día (después de la primera
+ * consulta); la que abre una revisión, a las 6 de su primer día (la revisión es la víspera: lo que la persona registra esa
+ * noche sigue en la versión anterior) o, si la revisión es ese mismo día (la vuelta de una pausa), una hora después; las
+ * demás, a las 10 de su primer día. La carga usa estos mismos instantes, y cada registro cae dentro de la vigencia de su
+ * versión.
+ */
+function activaciones(versiones, revisiones) {
+  return versiones.map((v, k) => {
+    const rev = k > 0 ? revisiones.find((x) => x.version === k) : null;
+    if (!rev) return instante(v.desde, '10:00');
+    const primerDia = instante(v.desde, '06:00');
+    const despues = masMinutos(rev.momento, 60);
+    return despues > primerDia ? despues : primerDia;
+  });
+}
+/** Lo que se registra en una versión empieza media hora después de activarla, como poco. */
+const MARGEN_DESPUES_DE_ACTIVAR = 30;
+
+/**
+ * El motivo de una pausa y la nota de la profesional. Las vacaciones se nombran por la estación en que caen en Argentina
+ * (TUT-D20): enero y febrero (o diciembre) son las de verano; julio, las de invierno; en otro mes, «Vacaciones».
+ */
+function motivoDePausa(pa, desde) {
+  if (!pa.vacaciones) return { motivo: pa.motivo, nota: pa.nota };
+  const mes = Number(desde.slice(5, 7));
+  const estacion = [12, 1, 2].includes(mes) ? 'verano' : mes === 7 ? 'invierno' : null;
+  const cuanto = pa.dias === 14 ? 'dos semanas' : `${pa.dias} días`;
+  if (estacion) return { motivo: `Vacaciones de ${estacion}`, nota: `Vacaciones de ${estacion} de la escuela: ${cuanto} sin entrenar en el gimnasio.` };
+  return { motivo: 'Vacaciones', nota: `Se toma ${cuanto} de vacaciones: no entrena en el gimnasio.` };
 }
 
 /** La foto del día de la profesional (REQ-TUT-14): cuándo vence la próxima revisión de cada seguimiento. */
@@ -685,16 +721,39 @@ export function generar({ origen, hoy = origen, ahora = instante(hoy, '20:00') }
     const m = marco(p, origen, hoy);
     const prox = proximas(p, origen);
     const tope = m.fin ? instante(m.fin, '23:59') : ahora;
-    const versionesTrn = (p.trn ?? []).map((v, i) => ({ n: i + 1, nombre: v.nombre, desde: m.fecha(v.semana * SEMANA), d: v.semana * SEMANA, descarga: !!v.descarga, plantilla: v.plantilla ?? null, dias: v.dias, rirIndicado: v.sesiones.flatMap((s) => s.rx.map((x) => x.rir)).filter((x) => x !== null), estructura: estructuraDeEntrenamiento(p, v) }));
+    const versionesTrn = (p.trn ?? []).map((v, i) => ({ n: i + 1, nombre: v.nombre, proposito: v.proposito ?? null, desde: m.fecha(v.semana * SEMANA), d: v.semana * SEMANA, descarga: !!v.descarga, plantilla: v.plantilla ?? null, dias: v.dias, rirIndicado: v.sesiones.flatMap((s) => s.rx.map((x) => x.rir)).filter((x) => x !== null), estructura: estructuraDeEntrenamiento(p, v) }));
     const versionesNut = p.areas.NUTRICION === 'J' ? (p.nut ?? []).map((v, i) => ({ n: i + 1, nombre: v.nombre, desde: m.fecha(v.semana * SEMANA), d: v.semana * SEMANA, kcal: v.kcal, macros: macrosDe(v), razon: v.razon, peso: v.peso, noEntrena: !!v.noEntrena, plantilla: v.plantilla ?? null, medidasCaseras: !!v.medidasCaseras, plan: planNutricionalDe(p, v) })) : [];
     // Lo que hace la profesional (revisiones y tomas) llega hasta el origen; ponerse al día solo agrega lo que registran
     // las personas (TUT-D05). Los tiempos de la app, en las doce semanas antes del origen.
     const topeProfesional = new Date(Math.min(tope.getTime(), instante(origen, '20:00').getTime()));
-    const sesiones = sesionesDe(p, m, tope, origen);
-    const comidas = comidasDelDia(p, m, tope, hoy);
+    // Las fechas de las revisiones primero: de ellas sale cuándo se activa cada versión (TUT-D22).
+    const esqueletos = { ENTRENAMIENTO: revisionesDe(p, m, 'ENTRENAMIENTO', prox).filter((x) => x.momento <= topeProfesional), NUTRICION: revisionesDe(p, m, 'NUTRICION', prox).filter((x) => x.momento <= topeProfesional) };
+    activaciones(versionesTrn, esqueletos.ENTRENAMIENTO).forEach((a, k) => (versionesTrn[k].activada = a));
+    activaciones(versionesNut, esqueletos.NUTRICION).forEach((a, k) => (versionesNut[k].activada = a));
+    // Cada registro cae mientras su versión es la vigente: media hora después de activarla, y antes de que se active la
+    // siguiente (la cena de la noche en que una revisión activó la versión nueva no queda en la anterior).
+    const yaActiva = (versiones) => (x) => x.ocurrio >= masMinutos(versiones[x.version].activada, MARGEN_DESPUES_DE_ACTIVAR) && (!versiones[x.version + 1] || x.ocurrio < versiones[x.version + 1].activada);
+    const sesiones = sesionesDe(p, m, tope, origen).filter(yaActiva(versionesTrn));
+    const comidas = comidasDelDia(p, m, tope, hoy).filter(yaActiva(versionesNut));
     const tomas = tomasDe(p, m, topeProfesional);
-    const revisiones = [...revisionesDe(p, m, 'ENTRENAMIENTO', prox), ...revisionesDe(p, m, 'NUTRICION', prox)].filter((x) => x.momento <= topeProfesional).sort((a, b) => a.momento - b.momento).map((x) => ({ ...x, ...textoDeRevision(p, x, x.area === 'ENTRENAMIENTO' ? versionesTrn : versionesNut) }));
-    const notas = (NOTAS[p.clave]?.propias ?? []).map((n, i) => ({ clave: `${p.clave}|nota|${i}`, ...n, fecha: m.fecha(Math.min(m.dias, n.semana * SEMANA + (n.dia ?? 0))) })).concat((p.pausas ?? []).map((pa, i) => ({ clave: `${p.clave}|nota-pausa|${i}`, texto: pa.nota, fecha: m.fecha(Math.max(0, pa.semana * SEMANA - 1)), ancla: null })));
+    const pausas = (p.pausas ?? []).map((pa) => ({ desde: m.fecha(pa.semana * SEMANA), hasta: m.fecha(pa.semana * SEMANA + pa.dias), dias: pa.dias, ...motivoDePausa(pa, m.fecha(pa.semana * SEMANA)), todo: !!pa.todo }));
+    const borrador = p.borradorTrn ? { nombre: p.borradorTrn.nombre, proposito: p.borradorTrn.proposito, estructura: estructuraDeEntrenamiento(p, p.borradorTrn) } : null;
+    // Las revisiones, con el texto que sale de lo que pasó en su período (TUT-D18).
+    const contexto = { clave: p.clave, registra: p.registra ?? null, pausas, tomas, trn: { versiones: versionesTrn, sesiones, borrador }, nut: { versiones: versionesNut, comidas }, ultimaRevision: { ENTRENAMIENTO: esqueletos.ENTRENAMIENTO.at(-1), NUTRICION: esqueletos.NUTRICION.at(-1) } };
+    const revisiones = [...esqueletos.ENTRENAMIENTO, ...esqueletos.NUTRICION].sort((a, b) => a.momento - b.momento).map((x) => ({ ...x, ...textoDeRevision(contexto, x) }));
+    const notas = (NOTAS[p.clave]?.propias ?? [])
+      .map((n, i) => ({ clave: `${p.clave}|nota|${i}`, ...n, fecha: m.fecha(Math.min(m.dias, n.semana * SEMANA + (n.dia ?? 0))) }))
+      .concat((p.pausas ?? []).map((pa, i) => ({ clave: `${p.clave}|nota-pausa|${i}`, texto: pausas[i].nota, fecha: m.fecha(Math.max(0, pa.semana * SEMANA + (pa.notaDia ?? -1))), ancla: null })));
+    // Los formularios de inicio (REQ-TUT-17.1, TUT-D15 y D16): pedidos apenas la persona acepta el vínculo y respondidos
+    // antes de la primera consulta. El pedido que espera respuesta (REQ-TUT-14) es reciente, y las notas de coordinación
+    // van en las cinco semanas de Silvia (REQ-TUT-12, TUT-D21).
+    const formularios = Object.entries(FORMULARIOS[p.clave] ?? {})
+      .filter(([area]) => p.areas[area] === 'J')
+      .map(([area, f]) => ({ clave: `${p.clave}|formulario|${area}`, area, plantilla: PLANTILLA_DEL_AREA[area], pedido: instante(m.fecha(f.pedido[0]), f.pedido[1]), respondido: instante(m.fecha(f.respondido[0]), f.respondido[1]), respuestas: f.respuestas }));
+    const pendiente = PEDIDOS_PENDIENTES[p.clave] ? { clave: `${p.clave}|formulario-pendiente`, ...PEDIDOS_PENDIENTES[p.clave], pedido: instante(m.fecha(PEDIDOS_PENDIENTES[p.clave].dia), PEDIDOS_PENDIENTES[p.clave].hora) } : null;
+    const coordinacion = p.nutColega
+      ? COORDINACION.map((n, i) => ({ clave: `${p.clave}|coordinacion|${i}`, ...n, alcance: n.de === 'julieta' ? 'ENTRENAMIENTO' : 'NUTRICION', momento: instante(m.fecha(n.dia), n.hora) })).filter((n) => n.momento <= topeProfesional)
+      : [];
     const notasDeSesion = (NOTAS[p.clave]?.deSesion ?? []).map((n, i) => ({ clave: `${p.clave}|nota-sesion|${i}`, ...n })).map((n) => {
       // La nota va en la sesión registrada más cercana a su semana (la de ayer, si es la de Valeria).
       const objetivo = n.ayer ? diasEntre(m.inicio, masDias(origen, -1)) : n.semana * SEMANA;
@@ -717,27 +776,36 @@ export function generar({ origen, hoy = origen, ahora = instante(hoy, '20:00') }
       inicio: m.inicio,
       fin: m.fin,
       dias: m.dias,
-      pausas: (p.pausas ?? []).map((pa) => ({ desde: m.fecha(pa.semana * SEMANA), hasta: m.fecha(pa.semana * SEMANA + pa.dias), dias: pa.dias, motivo: pa.motivo, todo: !!pa.todo })),
+      pausas,
       vuelta: p.vuelta ? { fecha: m.fecha(p.vuelta.semana * SEMANA), perdida: p.vuelta.perdida, recupera: p.vuelta.recupera } : null,
       meseta: p.meseta ? { ejercicio: p.meseta.ejercicio, desde: m.fecha(p.meseta.desde * SEMANA), hasta: m.fecha(p.meseta.hasta * SEMANA) } : null,
+      noCome: p.noCome ?? null,
+      registra: p.registra ?? null,
       formulario: formularioDe(p),
-      trn: { versiones: versionesTrn, sesiones, borrador: p.borradorTrn ?? null },
+      formularios,
+      pedidoPendiente: pendiente,
+      objetivos: { ENTRENAMIENTO: p.areas.ENTRENAMIENTO === 'J' ? (p.objetivoTrn ?? null) : null },
+      trn: { versiones: versionesTrn, sesiones, borrador },
       nut: { versiones: versionesNut, comidas, colega: p.nutColega ? { ...p.nutColega, plan: planNutricionalDe(p, { ...p.nutColega, dias: 'UNO' }) } : null },
       tomas,
       revisiones,
       notas,
       notasDeSesion,
+      coordinacion,
       historiaAnterior: p.historiaAnterior ? historiaAnteriorDe(p, m) : null,
     };
   });
   return { semilla: SEMILLA, origen, hoy, ahora: ahora.toISOString(), zona: ZONA, profesional: PROFESIONAL, colegas: COLEGAS, herramientas: HERRAMIENTAS, personas };
 }
 
-/** Los formularios de inicio (REQ-TUT-17.1), coherentes con la historia, con algún campo sin responder. */
+/**
+ * Lo que la persona contó en la primera consulta, para las evaluaciones iniciales que registra la profesional. Las
+ * respuestas de los formularios, pregunta por pregunta, están en formularios.mjs.
+ */
 function formularioDe(p) {
   const franja = `${hhmm(p.horario[0])} a ${hhmm(p.horario[1])}`;
   return {
-    entrenamiento: p.areas.ENTRENAMIENTO ? { experiencia: { NOVATO: 'Nunca entrené con cargas de forma sistemática', INTERMEDIO: 'Entreno fuerza hace algunos años' }[p.experiencia] ?? null, horario: franja, lesiones: p.lesiones ?? null, objetivo: p.objetivoPersonal ?? null, deporte: null } : null,
+    entrenamiento: p.areas.ENTRENAMIENTO ? { experiencia: { NOVATO: 'Nunca entrené con cargas de forma sistemática', INTERMEDIO: 'Entreno fuerza hace algunos años' }[p.experiencia] ?? null, horario: franja, lesiones: p.lesiones ?? null } : null,
     nutricion: p.areas.NUTRICION ? { noCome: p.noCome ?? 'Nada en particular', medicacion: p.medicacion ?? null, comidasPorDia: (p.registra?.comidasPorDia ?? 4) || null, actividad: { 1.375: 'Poco activa', 1.55: 'Moderadamente activa', 1.725: 'Muy activa' }[p.actividad], alcohol: null } : null,
     habitos: { sueno: p.liviana ? null : '7 horas', trabajo: p.ocupacion ?? null },
   };
