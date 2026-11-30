@@ -1074,6 +1074,31 @@ input[type='radio'] {
   margin: 0;
 }
 
+/* Rótulos y valores en dos columnas parejas: la de los rótulos mide lo que el más largo («Última sesión registrada»,
+   «Experiencia en entrenamiento de fuerza»), y cada valor arranca en el mismo lugar. En pantallas angostas, como siempre. */
+@media (min-width: 48rem) {
+  .datos--alineados {
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 1.25rem;
+    /* El rótulo, en la línea del texto de su valor, aunque al lado haya un botón más alto. */
+    align-items: baseline;
+  }
+
+  .datos--alineados > div {
+    display: contents;
+  }
+
+  .datos--alineados dt {
+    min-width: 0;
+  }
+}
+
+/* El período de una lectura, debajo de su valor (no en el rótulo, que corría la columna). */
+.datos__periodo {
+  display: block;
+  margin-top: 0.1rem;
+}
+
 .datos--compactos {
   font-size: 0.9rem;
   color: var(--tenue);
@@ -5231,6 +5256,18 @@ a.observacion__fila:focus-visible {
   line-height: 1.35;
 }
 
+/* «Cómo se cuenta»: el detalle de la cobertura de un indicador, a pedido, en un renglón chico (auditoría del 29/11). */
+.indicador__mas {
+  margin-top: 0.15rem;
+}
+
+.indicador__mas > summary {
+  width: fit-content;
+  color: var(--tenue);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
 .indicador__cobertura {
   margin-top: 0.3rem;
   color: var(--texto);
@@ -5616,8 +5653,9 @@ a.observacion__fila:focus-visible {
   margin: 0;
 }
 
+/* El ejercicio con sus sesiones («Sentadilla trasera con barra · 13 sesiones») entra entero; si no hay lugar, se achica. */
 .grupo-de-metricas__de .campo:first-of-type {
-  flex: 0 1 19rem;
+  flex: 0 1 24rem;
 }
 
 .grupo-de-metricas__de select {
@@ -6842,6 +6880,16 @@ button.comida-del-dia__fila > .icono:last-child {
   align-items: flex-start;
   gap: 0.1rem;
   min-width: 0;
+}
+
+/* «Distinta de lo indicado en 4 de 4 ingredientes» encabeza; cada ingrediente con su diferencia, en texto normal. */
+.comida-del-dia__frente {
+  font-weight: 600;
+}
+
+.comida-del-dia__detalle {
+  font-weight: 400;
+  color: var(--texto);
 }
 
 /* Lo registrado y, a continuación, sus etiquetas (rectificado, cargado otro día): bajan de renglón solo si no entran.
@@ -9943,6 +9991,19 @@ input[type='checkbox'].casilla-de-be:disabled {
 .historial-del-plan__lista li {
   padding: 0.55rem 0;
   border-bottom: 1px solid var(--borde);
+}
+
+/* Cada versión en dos renglones: el número con su estado y, debajo, cuándo se activó. */
+.historial-del-plan__version {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+}
+
+.historial-del-plan__cuando {
+  display: block;
+  margin: 0.1rem 0 0;
 }
 
 .historial-del-plan__huella {
@@ -23642,6 +23703,14 @@ html:has(.estacion:not([data-en-el-asistente])) {
   font-size: 0.8125rem;
 }
 
+/* Los días entre las tomas, una vez, bajo el título de su columna: no en cada fila. */
+.desde-el-inicio__dias-de-la-columna {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--tenue);
+}
+
 .desde-el-inicio__grupo {
   font-weight: 700;
   background: var(--fondo-suave);
@@ -23666,6 +23735,8 @@ html:has(.estacion:not([data-en-el-asistente])) {
 
 .tus-notas__escribir .campo {
   align-self: stretch;
+  /* Una nota es un renglón o dos: el campo no necesita el ancho de la ficha (pasada de fineza, 30/11). */
+  max-width: 48rem;
   margin: 0;
 }
 
@@ -23694,7 +23765,8 @@ html:has(.estacion:not([data-en-el-asistente])) {
   cursor: pointer;
 }
 
-.tus-notas__ocultar {
+.tus-notas__ocultar,
+.tus-notas__todas {
   align-self: flex-start;
 }
 
@@ -24417,6 +24489,31 @@ html:has(.estacion:not([data-en-el-asistente])) {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+}
+
+/* Una pestaña con ícono: el ícono separado de su texto y centrado con él (en «Mis ejercicios» quedaba pegado). */
+.pestanas a:has(> .icono) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* «Mis ejercicios»: el nombre de un ejercicio no necesita todo el ancho de la pantalla. */
+.mis-ejercicios__formulario .fila-de-dato .campo {
+  max-width: 36rem;
+}
+
+/* El grupo, la versión, la revisión y las medidas, en un renglón con «·» entre las partes; una parte que no entra baja
+   entera. El separador es decorativo: el lector no lo lee. */
+.mis-alimentos__datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.45rem;
+}
+
+.mis-alimentos__datos > span + span::before {
+  content: '·' / '';
+  margin-right: 0.45rem;
 }
 
 .mis-alimentos__acciones {

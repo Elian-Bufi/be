@@ -220,7 +220,7 @@ export function VistaDeResumen() {
               {evaluaciones.datos.map((e) => (
                 <li key={e.evaluationId} className="lista__item">
                   <p className="lista__titulo">Evaluación del {fecha(e.occurredAt)}</p>
-                  <dl className="datos">
+                  <dl className="datos datos--alineados">
                     {e.assessment.entries.map((d, i) => (
                       <div key={i}>
                         <dt>{d.concept}</dt>
@@ -281,7 +281,7 @@ function Estado({ lecturas, onIrA }: { lecturas: Lecturas; onIrA: (v: 'plan' | '
   return (
     <section className="seccion" aria-labelledby="titulo-estado">
       <h2 id="titulo-estado">Estado del seguimiento</h2>
-      <dl className="datos">
+      <dl className="datos datos--alineados">
         <div>
           <dt>Seguimiento</dt>
           <dd>
@@ -307,11 +307,7 @@ function Estado({ lecturas, onIrA }: { lecturas: Lecturas; onIrA: (v: 'plan' | '
           </dd>
         </div>
         <div>
-          {/* El período es el que devolvió la lectura, no un «últimos 7 días» fijo que podía no ser cierto (DL-091 punto 2). */}
-          <dt>
-            Última sesión registrada
-            {contexto?.ok ? ` (${dia(`${contexto.datos.period.start}T12:00:00Z`)} a ${dia(`${contexto.datos.period.end}T12:00:00Z`)})` : ''}
-          </dt>
+          <dt>Última sesión registrada</dt>
           <dd>
             <SegunLectura lectura={contexto}>
               {(c) => {
@@ -322,6 +318,11 @@ function Estado({ lecturas, onIrA }: { lecturas: Lecturas; onIrA: (v: 'plan' | '
                     <button type="button" className="boton boton--discreto boton--con-flecha" data-navega onClick={() => onIrA('ejecuciones')}>
                       Ver registros
                     </button>
+                    {/* El período es el que devolvió la lectura, no un «últimos 7 días» fijo que podía no ser cierto (DL-091
+                        punto 2). Va debajo del valor y no en el rótulo, que corría la columna (recorrido del tutor, 29/11). */}
+                    <span className="nota datos__periodo">
+                      Período leído: {dia(`${c.period.start}T12:00:00Z`)} a {dia(`${c.period.end}T12:00:00Z`)}
+                    </span>
                   </>
                 );
               }}
@@ -364,7 +365,7 @@ export function ContextoCitado({ citas }: { citas: readonly RespuestaCitada[] })
   return (
     <div>
       <p className="lista__titulo">{COPY_ENTRENAMIENTO.contextoCitado}</p>
-      <dl className="datos">
+      <dl className="datos datos--alineados">
         {citas.map((c) => (
           <div key={`${c.formResponseId}#${c.fieldCode}`}>
             <dt>{c.label}</dt>

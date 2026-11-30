@@ -29,11 +29,16 @@ import { mensajeDeFallo, useClaveDeIntento } from '../../../../lib/intento';
 import { useNombresOcultos } from '../../../../lib/nombres-ocultos';
 import { razonDeFalla, useLectura, useSeguimiento } from './contexto';
 
+/** Cuántas notas propias se ven sin pedir más: las más recientes. */
+const NOTAS_A_LA_VISTA = 3;
+
 export function TusNotas() {
   const { token, asesoradoId, sesionPerdida } = useSeguimiento();
   const id = useId();
   const ocultos = useNombresOcultos();
   const [ver, setVer] = useState(false);
+  // Las más recientes a la vista; el resto, a pedido (Dirección, 30/11: el bloc ocupaba una pantalla en medio del Resumen).
+  const [todasALaVista, setTodasALaVista] = useState(false);
   const { lectura, recargar } = useLectura<ListaDeNotasPropiasDelProfesionalResponse>(`tus-notas|${asesoradoId}`, () => api.notasPropias(token, asesoradoId));
   // Lo escrito y archivado en esta pantalla, sobre lo leído: sin volver a pedir la lista después de cada cambio.
   const [propias, setPropias] = useState<readonly NotaPropia[]>([]);
@@ -158,7 +163,7 @@ export function TusNotas() {
         ) : null}
         {activas.length > 0 && textoVisible ? (
           <ul className="notas-del-equipo__lista tus-notas__lista">
-            {activas.map((n) => (
+            {(todasALaVista ? activas : activas.slice(0, NOTAS_A_LA_VISTA)).map((n) => (
               <li key={n.noteId} className="tus-notas__nota">
                 <p className="notas-del-equipo__texto">{n.text}</p>
                 <p className="nota tus-notas__datos">
@@ -172,6 +177,11 @@ export function TusNotas() {
               </li>
             ))}
           </ul>
+        ) : null}
+        {activas.length > NOTAS_A_LA_VISTA && textoVisible ? (
+          <button type="button" className="boton boton--discreto tus-notas__todas" aria-expanded={todasALaVista} onClick={() => setTodasALaVista((v) => !v)}>
+            {todasALaVista ? 'Ver solo las más recientes' : `Ver las ${activas.length} notas`}
+          </button>
         ) : null}
         {archivadas.length > 0 && textoVisible ? (
           <details className="tus-notas__archivadas">

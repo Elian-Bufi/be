@@ -25,6 +25,15 @@ const DE_ENTRENAMIENTO = METRICAS_DEL_DICCIONARIO.filter((m) => m.area === 'ENTR
 /** Cuántas medidas corporales van a la vista; las demás, en «Más medidas». */
 const MEDIDAS_A_LA_VISTA = 4;
 
+/** Las medidas que primero se miran en una consulta, en ese orden; las demás después, en el orden en que llegan. */
+const PRIMERO = ['peso', 'perimetro-cintura', 'suma-6-pliegues-isak', 'grasa-durnin-womersley', 'imc', 'talla'];
+const relevancia = (codigo: string): number => {
+  const i = PRIMERO.indexOf(codigo);
+  if (i >= 0) return i;
+  // La edad no es una medida que cambie con el trabajo: va al final (como en «Desde el inicio», GR-16).
+  return codigo === 'edad' ? PRIMERO.length + 1 : PRIMERO.length;
+};
+
 export function ElegirMetricasDeEntrada({ disponibles, onVer }: { disponibles: Disponibles; onVer: (metricas: readonly ReferenciaDeMetrica[]) => void }) {
   const id = useId();
   // Lo marcado, por identificador de métrica y en el orden en que se marcó (es el orden de los gráficos).
@@ -32,13 +41,19 @@ export function ElegirMetricasDeEntrada({ disponibles, onVer }: { disponibles: D
   const [ejercicio, setEjercicio] = useState('');
   const [serie, setSerie] = useState(1);
   const [unidad, setUnidad] = useState<'kg' | 'lb'>('kg');
-  const ej = disponibles.ejercicios?.find((e) => e.exerciseKey === ejercicio) ?? disponibles.ejercicios?.[0] ?? null;
+  // Sin elegir, el ejercicio con carga de más sesiones: «Carga», «Repeticiones» y «RIR» son de un ejercicio con carga, no
+  // de una caminata (recorrido del tutor, 29/11). Si ninguno tiene carga, el primero de la lista.
+  const conCarga = (disponibles.ejercicios ?? []).filter((e) => e.loadUnits.length > 0);
+  const masHecho = conCarga.reduce<(typeof conCarga)[number] | null>((m, e) => (m === null || e.sessions > m.sessions ? e : m), null);
+  const ej = disponibles.ejercicios?.find((e) => e.exerciseKey === ejercicio) ?? masHecho ?? disponibles.ejercicios?.[0] ?? null;
   useEffect(() => {
     if (ej && !ej.setNumbers.includes(serie)) setSerie(ej.setNumbers[0] ?? 1);
     if (ej && ej.loadUnits.length > 0 && !ej.loadUnits.includes(unidad)) setUnidad(ej.loadUnits[0]!);
   }, [ej, serie, unidad]);
 
-  const medidas = [...(disponibles.antropometria ?? [])].sort((a, b) => b.observations - a.observations);
+  // Las más medidas primero; entre las que empatan, las que más se miran en una consulta (el peso, la cintura, los
+  // pliegues y la grasa) antes que un diámetro o la edad (recorrido del tutor, 29/11: abría con diámetros y la edad).
+  const medidas = [...(disponibles.antropometria ?? [])].sort((a, b) => b.observations - a.observations || relevancia(a.metricCode) - relevancia(b.metricCode));
   const hayNutricion = disponibles.nutricion;
   const hayEntrenamiento = (disponibles.ejercicios?.length ?? 0) > 0;
   const hayAntropometria = medidas.length > 0;

@@ -62,6 +62,9 @@ type Vista = 'propios' | 'catalogo';
 /** DL-197 (ET1-D14): la clasificación opcional de un ejercicio propio, al crearlo. */
 const SIN_CLASIFICAR: ClasificacionDeEjercicio = { muscleGroup: null, equipment: [], movementPattern: null, joints: null };
 
+/** El botón que abre el formulario de crear: el foco vuelve a él al cerrarlo o al crear. */
+const ID_DE_ABRIR_CREAR = 'abrir-crear-ejercicio';
+
 export function MisEjercicios() {
   const { token, sesionPerdida, yo, cargarYo } = useEspacioProfesional('/pro/exercises');
   // DL-197 (F23): la pestaña, en la dirección, como en Recetas.
@@ -74,6 +77,8 @@ export function MisEjercicios() {
   const [nombre, setNombre] = useState('');
   const [fallo, setFallo] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
+  // El formulario de crear, cerrado hasta pedirlo: siempre abierto, tapaba la lista (recorrido del tutor, 29/11).
+  const [creandoAbierto, setCreandoAbierto] = useState(false);
   // El ejercicio cuya imagen se está editando: uno por vez.
   const [editando, setEditando] = useState<string | null>(null);
   // El ejercicio cuyo detalle (imagen y zonas) está abierto: uno por vez.
@@ -132,8 +137,20 @@ export function MisEjercicios() {
     setNombre('');
     setClasificacion(SIN_CLASIFICAR);
     setAviso(COPY_EJERCICIOS_PROPIOS.ejercicioCreado);
+    setCreandoAbierto(false);
+    setParaEnfocar(ID_DE_ABRIR_CREAR);
     await cargar();
   }
+
+  const abrirCrear = () => {
+    setCreandoAbierto(true);
+    setParaEnfocar('ejercicio-nuevo');
+  };
+  const cerrarCrear = () => {
+    setCreandoAbierto(false);
+    setFallo(null);
+    setParaEnfocar(ID_DE_ABRIR_CREAR);
+  };
 
   /** Lo que respondió la API después de asociar o retirar: reemplaza ese ejercicio en la lista, sin recargar todo. */
   const actualizar = (e: EjercicioPropio, texto: string) => {
@@ -201,7 +218,16 @@ export function MisEjercicios() {
         <h2 id="titulo-ejercicios">{COPY_EJERCICIOS_PROPIOS.tusEjercicios}</h2>
         {/* Quién los ve es parte de decidir qué cargar: va a la vista, en una línea (GUIA-UX-UI I.2). */}
         <p className="nota">{COPY_EJERCICIOS_PROPIOS.queEs}</p>
-        <fieldset className="grupo">
+        {creandoAbierto ? null : (
+          <div className="acciones mis-ejercicios__crear">
+            <button type="button" id={ID_DE_ABRIR_CREAR} className="boton boton--secundario" onClick={abrirCrear}>
+              <Icono nombre="mas" tamano={18} />
+              {COPY_EJERCICIOS_PROPIOS.crearEjercicio}
+            </button>
+          </div>
+        )}
+        {creandoAbierto ? (
+        <fieldset className="grupo mis-ejercicios__formulario">
           <legend>{COPY_EJERCICIOS_PROPIOS.crearEjercicio}</legend>
           <div className="fila-de-dato">
             <Campo id="ejercicio-nuevo" etiqueta={COPY_EJERCICIOS_PROPIOS.nombreDelEjercicio} value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={120} error={fallo ?? undefined} />
@@ -218,9 +244,13 @@ export function MisEjercicios() {
               <button type="button" className="boton boton--primario" onClick={() => void crear()} disabled={creando}>
                 {COPY_EJERCICIOS_PROPIOS.crearEjercicio}
               </button>
+              <button type="button" className="boton boton--secundario" onClick={cerrarCrear} disabled={creando}>
+                Cancelar
+              </button>
             </div>
           </div>
         </fieldset>
+        ) : null}
         {estado.tipo === 'cargando' ? <Cargando /> : null}
         {estado.tipo === 'error' ? <ErrorConReintento onReintentar={() => void cargar()} /> : null}
         {estado.tipo === 'listo' ? (
