@@ -909,10 +909,10 @@ async function cargar(h) {
   log(`historia anterior de Valeria: ${await historiaAnterior(ids.valeria)}`);
   const silvia = h.personas.find((x) => x.clave === 'silvia');
   log(`notas de coordinación de Silvia: ${await coordinacion(silvia)}`);
-  // Los formularios de inicio de las cinco en profundidad, respondidos; el pedido de información a Silvia, sin responder;
-  // y una invitación a una persona nueva (REQ-TUT-14 y 17).
+  // Los formularios de inicio, respondidos (las cinco en profundidad y las livianas, salvo Joaquín y Hugo: TUT-D23); los
+  // pedidos que esperan respuesta (el de Silvia y el de Joaquín); y una invitación a una persona nueva (REQ-TUT-14 y 17).
   for (const p of h.personas.filter((x) => x.formularios.length)) await intentar(`los formularios de ${p.nombre}`, () => X.formularios(p));
-  await intentar('el pedido de información a Silvia', () => X.pedidoDeInformacion(silvia));
+  for (const p of h.personas.filter((x) => x.pedidoPendiente)) await intentar(`el pedido de información a ${p.nombre}`, () => X.pedidoDeInformacion(p));
   await intentar('la invitación a una persona nueva', X.invitacion);
   if (fallasDeLosExtras.length) {
     for (const f of fallasDeLosExtras) console.error(`FALLA ${f}`);

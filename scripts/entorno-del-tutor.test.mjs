@@ -258,9 +258,29 @@ test('TEST-TUT-11 · los formularios de inicio: cada respuesta por el código ex
   const pl = dominio.PLANTILLAS_DE_AREA_VIGENTES.find((x) => x.clave === 'FRM-ENTRENAMIENTO');
   assert.throws(() => respuestasV2(pl.sections, { evitar: 'Carne' }), /no tiene la pregunta evitar/);
   assert.throws(() => respuestasV2(pl.sections, { trn_preferencias: ['carne'] }), /no tiene la forma/);
-  assert.deepEqual(persona5(), ['tomas', 'valeria', 'gustavo', 'carolina', 'silvia']);
+  assert.deepEqual(persona5(), ['tomas', 'valeria', 'gustavo', 'carolina', 'silvia', 'mariana', 'rosa', 'nicolas', 'paula', 'ramiro', 'ines', 'facundo', 'daniela']);
 });
 const persona5 = () => h.personas.filter((x) => x.formularios.length).map((x) => x.clave);
+
+test('TEST-TUT-13 · las livianas también tienen sus formularios de inicio; Joaquín y Hugo quedan sin formulario a propósito (TUT-D23)', () => {
+  for (const p of h.personas.filter((x) => x.liviana && !['joaquin', 'hugo'].includes(x.clave))) {
+    // Uno por cada área que sigue Julieta y que tiene formulario de inicio (Antropometría no tiene).
+    const conFormulario = ['ENTRENAMIENTO', 'NUTRICION'].filter((a) => p.areas[a] === 'J');
+    assert.deepEqual(p.formularios.map((f) => f.area).sort(), conFormulario.sort(), p.nombre);
+    for (const f of p.formularios) {
+      const pl = dominio.PLANTILLAS_DE_AREA_VIGENTES.find((x) => x.clave === f.plantilla.clave && x.version === f.plantilla.version);
+      const respuestas = respuestasV2(pl.sections, f.respuestas);
+      assert.deepEqual(dominio.validarRespuestasV2(pl.sections, pedidoPorOmision(pl.sections), respuestas), [], `${p.nombre} ${f.area}`);
+      assert.ok(respuestas.length >= 20, `${p.nombre} ${f.area}: ${respuestas.length} respuestas`);
+    }
+  }
+  // Los dos sin formulario: Hugo, con el vínculo finalizado, nunca lo tuvo; Joaquín tiene «Antes de entrenar» pedido y sin responder.
+  const [joaquin, hugo] = ['joaquin', 'hugo'].map((k) => h.personas.find((x) => x.clave === k));
+  assert.deepEqual([joaquin.formularios, hugo.formularios, hugo.pedidoPendiente], [[], [], null]);
+  assert.deepEqual([joaquin.pedidoPendiente.area, joaquin.pedidoPendiente.plantilla.clave], ['ENTRENAMIENTO', 'FRM-ENTRENAMIENTO']);
+  assert.ok(fechaDe(joaquin.pedidoPendiente.pedido) >= joaquin.inicio, 'el pedido de Joaquín es posterior al inicio del plan');
+});
+const fechaDe = (instante) => new Date(Date.parse(instante) - 3 * 3_600_000).toISOString().slice(0, 10);
 
 test('TEST-TUT-09 · un corte entre el POST y el PATCH del borrador: la corrida siguiente le escribe la estructura', async () => {
   const { asegurarBorrador } = await import('./entorno-del-tutor/borradores.mjs');
