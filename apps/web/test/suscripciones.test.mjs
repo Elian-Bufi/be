@@ -1,5 +1,5 @@
 /**
- * WP-SUSCRIPCIONES (DL-206) · sin React: las suscripciones en el website (TEST-SUS-WEB-01 a 07). Las cuentas viven en el
+ * WP-SUSCRIPCIONES (DL-206) · sin React: las suscripciones en el website (TEST-SUS-WEB-01 a 10). Las cuentas viven en el
  * dominio (`packages/domain/src/suscripciones.test.ts`) y la API en su prueba de integración.
  *
  * Uso: npm run test -w @be/web (después de construir @be/domain).
@@ -35,7 +35,10 @@ test('TEST-SUS-WEB-02 · siempre dice que es modo prueba y, sin Mercado Pago, qu
   assert.match(COMPARTIDO, /pagos\.provider === 'SIMULATED' \?/);
   assert.match(PRO, /<AvisoDeModoPrueba pagos=\{pagos\} \/>/);
   assert.match(SIMULADO, /COPY_SUSCRIPCIONES\.modoPrueba/);
-  assert.match(COMERCIAL, /<AvisoDeModoPrueba pagos=\{r\.payments\} \/>/);
+  // B6: sin pagos en el ambiente, Comercial dice «Pagos no disponibles», nunca «prueba» ni «simulado».
+  assert.match(COMERCIAL, /<AvisoDeModoPrueba pagos=\{r\.payments\} sinPagos=\{K\.resumen\.sinPagos\} \/>/);
+  assert.match(COMPARTIDO, /if \(pagos === null\) \{/);
+  assert.match(D.COPY_COMERCIAL_EN_ADMINISTRACION.resumen.sinPagos, /^Pagos no disponibles/);
   assert.equal(D.COPY_SUSCRIPCIONES.modoPrueba, 'Modo prueba: no se cobra dinero real.');
 });
 
@@ -84,6 +87,34 @@ test('TEST-SUS-WEB-06 · Administración: «Comercial» y «Cuentas y permisos»
   assert.match(CUENTAS, /apiAdministrativa\.consultarProfesionales\(token/);
   assert.match(CUENTAS, /<Situacion situacion=\{area\.situation\} \/>/);
   assert.match(CUENTAS, /apiAdministrativa\.resumenDeCuentas\(token\)/);
+});
+
+test('TEST-SUS-WEB-08 · M6: después de un alta y de cada baja o descarte, «Elegir un plan» pide con otra clave de idempotencia', () => {
+  const elegir = PRO.slice(PRO.indexOf('function ElegirUnPlan'));
+  assert.match(elegir, /useEffect\(\(\) => setClave\(nuevaClaveDeIdempotencia\(\)\), \[areas, personas, periodicidad, renovacion\]\);/);
+  assert.match(elegir, /if \(r\.ok\) \{\n\s*\/\/ M6[^\n]*\n\s*setClave\(nuevaClaveDeIdempotencia\(\)\);/);
+  assert.match(PRO, /onHecha=\{\(texto\) => \{\n\s*setAviso\(\{ tipo: 'exito', texto \}\);\n\s*setRenovacion\(\(n\) => n \+ 1\);/);
+  assert.match(PRO, /renovacion=\{renovacion\}/);
+});
+
+test('TEST-SUS-WEB-09 · B5 y SUS-D21: los textos de la baja que no se hizo, «¿Descartar…?» y lo pagado que sigue', () => {
+  const baja = PRO.slice(PRO.indexOf('function DarDeBaja'), PRO.indexOf('function Cobros'));
+  assert.match(baja, /pendiente \? C\.confirmarDescarte : C\.confirmarBaja/);
+  assert.match(baja, /codigo === 'DEPENDENCY_UNAVAILABLE' \? C\.bajaSinRespuesta : codigo === 'PAYMENT_PROVIDER_REJECTED' \? C\.bajaRechazada/);
+  assert.match(baja, /codigo === 'SUBSCRIPTION_ALREADY_ACTIVE'\) return onFalla\(C\.yaSePago, true\)/);
+  assert.doesNotMatch(baja, /C\.proveedorCaido/, 'una baja fallida nunca dice «no se cobró nada»');
+  assert.match(PRO, /<PlanPagadoHasta s=\{pagadaPorDelante\}/);
+  assert.match(COMERCIAL, /D\.pagadaHastaValor\(dia\(s\.paidUntil as string\)\)/);
+  assert.match(COMERCIAL, /codigo === 'DEPENDENCY_UNAVAILABLE' \? D\.bajaSinRespuesta : codigo === 'PAYMENT_PROVIDER_REJECTED' \? D\.bajaRechazada/);
+  assert.equal(D.COPY_SUSCRIPCIONES.pagadaHasta('30 nov 2027'), 'Pagada hasta el 30 nov 2027; no se renueva.');
+});
+
+test('TEST-SUS-WEB-10 · SUS-D22: Comercial marca «Para revisar», lo cuenta en el resumen y lo filtra; sin el enlace de pago', () => {
+  assert.match(COMERCIAL, /s\.providerMismatch \? \(/);
+  assert.match(COMERCIAL, /data-para-revisar-en-el-detalle/);
+  assert.match(COMERCIAL, /d\.totals\.toReview > 0/);
+  assert.match(COMERCIAL, /filtros\.paraRevisar \? \{ toReview: true \}/);
+  assert.doesNotMatch(COMERCIAL, /paymentUrl/, 'Administración no muestra el enlace de pago (B1)');
 });
 
 test('TEST-SUS-WEB-07 · los estados van en chips con su palabra y su ícono; lo que aparece tiene su lugar reservado', () => {

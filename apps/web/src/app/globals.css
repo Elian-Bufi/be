@@ -26793,6 +26793,32 @@ html:has(.estacion:not([data-en-el-asistente])) {
   border-color: var(--boton-secundario-borde);
 }
 
+/* SUS-D22: «Para revisar», con la línea punteada (sin color de alarma): Mercado Pago la tuvo activa después de la baja. */
+.chip-de-estado--para-revisar {
+  border-style: dashed;
+}
+
+.chips-de-la-suscripcion {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.filtros-de-administracion__casilla {
+  min-block-size: 44px;
+}
+
+.para-revisar-en-el-detalle {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px dashed var(--borde-control);
+  border-radius: 12px;
+}
+
+.para-revisar-en-el-detalle > p {
+  margin: 0.25rem 0;
+}
+
 .tu-suscripcion > h1 {
   margin-bottom: 0.25rem;
 }

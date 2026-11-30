@@ -54,6 +54,10 @@ import { AvisoDeModoPrueba, ChipDeEstado } from '../../../components/estado-de-s
 type Vista = 'resumen' | 'suscripciones' | 'tarifa';
 const VISTAS: readonly Vista[] = ['resumen', 'suscripciones', 'tarifa'];
 
+/** SUS-D21: una dada de baja con lo pagado todavía por delante (no se renueva). */
+const pagadaPorDelante = (s: { readonly state: EstadoDeSuscripcion; readonly paidUntil: string | null }): boolean =>
+  (s.state === 'CANCELLED' || s.state === 'EXPIRED') && s.paidUntil !== null && new Date(s.paidUntil).getTime() > Date.now();
+
 export function Comercial() {
   const parametros = useSearchParams();
   const pedida = parametros.get('vista') as Vista | null;
@@ -77,7 +81,7 @@ export function Comercial() {
         actual={vista}
         href={(c) => `/admin/commercial?vista=${c}`}
       />
-      {vista === 'resumen' ? <Resumen /> : vista === 'suscripciones' ? id ? <Detalle id={id} /> : <Suscripciones /> : <Tarifa />}
+      {vista === 'resumen' ? <Resumen /> : vista === 'suscripciones' ? id ? <Detalle id={id} /> : <Suscripciones paraRevisar={parametros.get('revisar') === '1'} /> : <Tarifa />}
     </div>
   );
 }
@@ -114,7 +118,7 @@ function Resumen() {
   return (
     <section className="comercial__seccion" aria-labelledby={`${id}-titulo`} data-resumen-comercial>
       <EncabezadoConAyuda nivel={2} id={`${id}-titulo`} titulo={K.resumen.titulo(d.month.label)} nombre="Qué cuenta el resumen" como="div" ayuda={<p>{K.resumen.ayuda}</p>} />
-      <AvisoDeModoPrueba pagos={r.payments} />
+      <AvisoDeModoPrueba pagos={r.payments} sinPagos={K.resumen.sinPagos} />
       <div className="cifras-comerciales">
         <Cifra dato="activas" rotulo={K.resumen.activas} valor={String(d.totals.active)} nota={`${K.resumen.pausadas}: ${d.totals.paused} · ${K.resumen.pendientes}: ${d.totals.pending}`} />
         <Cifra dato="ingreso" rotulo={K.resumen.ingreso} valor={pesos(d.totals.monthlyRecurringRevenue)} />
@@ -127,6 +131,17 @@ function Resumen() {
           valor={pesos(d.payments.approvedThisMonth.amount)}
           nota={`${d.payments.approvedThisMonth.count} aprobados · ${K.resumen.cobrosRechazados}: ${K.resumen.cantidadYMonto(d.payments.rejectedThisMonth.count, d.payments.rejectedThisMonth.amount)} · ${K.resumen.cobrosPendientes}: ${K.resumen.cantidadYMonto(d.payments.pending.count, d.payments.pending.amount)}`}
         />
+        {/* SUS-D22: solo aparece si hay alguna; abre la lista con ese filtro. */}
+        {d.totals.toReview > 0 ? (
+          <div className="cifra-comercial cifra-comercial--para-revisar" data-cifra="para-revisar">
+            <p className="cifra-comercial__rotulo">{K.resumen.paraRevisar}</p>
+            <p className="cifra-comercial__valor">{d.totals.toReview}</p>
+            <p className="nota">{K.resumen.paraRevisarNota}</p>
+            <Enlace className="boton boton--discreto boton--compacto" href="/admin/commercial?vista=suscripciones&revisar=1">
+              {K.lista.soloParaRevisar}
+            </Enlace>
+          </div>
+        ) : null}
       </div>
       <h3>{K.resumen.porPlan}</h3>
       {d.activeByPlan.length === 0 ? (
@@ -161,12 +176,12 @@ function Resumen() {
   );
 }
 
-function Suscripciones() {
+function Suscripciones({ paraRevisar }: { paraRevisar: boolean }) {
   const id = useId();
   const { sesion, revisar } = useAdministracion();
   const token = sesion?.token ?? null;
   const [buscado, setBuscado] = useState('');
-  const [filtros, setFiltros] = useState<{ texto: string; estado: EstadoDeSuscripcion | ''; area: Alcance | '' }>({ texto: '', estado: '', area: '' });
+  const [filtros, setFiltros] = useState<{ texto: string; estado: EstadoDeSuscripcion | ''; area: Alcance | ''; paraRevisar: boolean }>({ texto: '', estado: '', area: '', paraRevisar });
   const [lista, setLista] = useState<{ datos: ListaAdministrativaDeSuscripcionesResponse['data']; siguiente: string | null; total: number } | 'falla' | null>(null);
   const [mas, setMas] = useState(false);
   const pedir = useCallback(
@@ -175,6 +190,7 @@ function Suscripciones() {
         ...(filtros.texto ? { text: filtros.texto } : {}),
         ...(filtros.estado ? { state: filtros.estado } : {}),
         ...(filtros.area ? { scope: filtros.area } : {}),
+        ...(filtros.paraRevisar ? { toReview: true } : {}),
         ...(cursor ? { cursor } : {}),
         limit: 20,
       }),
@@ -242,6 +258,10 @@ function Suscripciones() {
             ))}
           </select>
         </div>
+        <label className="casilla filtros-de-administracion__casilla">
+          <input type="checkbox" checked={filtros.paraRevisar} onChange={(e) => setFiltros((f) => ({ ...f, paraRevisar: e.target.checked }))} data-solo-para-revisar />
+          {L.soloParaRevisar}
+        </label>
       </div>
       {lista === null ? <Cargando /> : null}
       {lista === 'falla' ? <BloqueDeEstado tipo="error" icono="aviso" titulo="No pudimos cargar las suscripciones" rol="alert">{COPY.noDisponible}</BloqueDeEstado> : null}
@@ -251,7 +271,7 @@ function Suscripciones() {
             {L.coinciden(lista.total)}
           </p>
           {lista.datos.length === 0 ? (
-            <EstadoVacio titulo={filtros.texto || filtros.estado || filtros.area ? L.vacio : L.vacioSinFiltros} icono="sin-datos" />
+            <EstadoVacio titulo={filtros.texto || filtros.estado || filtros.area || filtros.paraRevisar ? L.vacio : L.vacioSinFiltros} icono="sin-datos" />
           ) : (
             <div className="desplazable-x">
               <table className="tabla comercial-tabla tabla--suscripciones">
@@ -277,10 +297,19 @@ function Suscripciones() {
                       <td data-etiqueta={L.plan}>
                         {nombreDelPlan(s)}
                         <span className="nota"> · {dia(s.createdAt)}</span>
+                        {pagadaPorDelante(s) ? <span className="nota"> · {L.pagadaHasta(dia(s.paidUntil as string))}</span> : null}
                       </td>
                       <td data-etiqueta={L.monto}>{precioEnPalabras(s.amountPerPeriod, s.monthsPerCharge)}</td>
                       <td data-etiqueta={L.estadoColumna}>
-                        <ChipDeEstado estado={s.state} />
+                        <span className="chips-de-la-suscripcion">
+                          <ChipDeEstado estado={s.state} />
+                          {s.providerMismatch ? (
+                            <span className="chip-de-estado chip-de-estado--para-revisar" data-para-revisar>
+                              <Icono nombre="info" tamano={15} />
+                              {L.paraRevisar}
+                            </span>
+                          ) : null}
+                        </span>
                       </td>
                       <td data-etiqueta={L.ultimoCobro}>{s.lastPayment ? `${ESTADO_DE_COBRO_EN_PALABRAS[s.lastPayment.state]} · ${pesos(s.lastPayment.amount)}` : <span className="nota">{L.sinCobros}</span>}</td>
                       <td>
@@ -351,6 +380,14 @@ function Detalle({ id: suscripcionId }: { id: string }) {
         <h2 id={`${id}-titulo`}>{s.professional.displayName}</h2>
         <ChipDeEstado estado={s.state} />
       </div>
+      {s.providerMismatch ? (
+        <div className="para-revisar-en-el-detalle" role="note" data-para-revisar-en-el-detalle>
+          <p>
+            <strong>{D.paraRevisar}.</strong> {D.activaEnElProveedor(fecha(s.providerMismatch.since))}
+          </p>
+          <p>{s.providerMismatch.cancellationConfirmedAt ? D.bajaConfirmada(fecha(s.providerMismatch.cancellationConfirmedAt)) : D.bajaSinConfirmar}</p>
+        </div>
+      ) : null}
       <dl className="datos-de-la-suscripcion">
         <div>
           <dt>Plan</dt>
@@ -382,6 +419,12 @@ function Detalle({ id: suscripcionId }: { id: string }) {
             {s.nextChargeAt ? ` · próximo cobro el ${dia(s.nextChargeAt)}` : ''}
           </dd>
         </div>
+        {pagadaPorDelante(s) ? (
+          <div data-pagada-hasta>
+            <dt>{D.pagadaHasta}</dt>
+            <dd>{D.pagadaHastaValor(dia(s.paidUntil as string))}</dd>
+          </div>
+        ) : null}
         <div>
           <dt>{D.referencia}</dt>
           <dd>
@@ -474,7 +517,9 @@ function CancelarSuscripcion({ suscripcionId, version, alCancelar, alCambiar }: 
       setError(D.cambio);
       return alCambiar();
     }
-    setError(r.tipo === 'API' && r.codigo === 'RATIONALE_REQUIRED' ? D.fundamentoRequerido : COPY.noDisponible);
+    // B5: si Mercado Pago no respondió o no aceptó la baja, la suscripción sigue y puede cobrar: se dice así.
+    const codigo = r.tipo === 'API' ? r.codigo : null;
+    setError(codigo === 'RATIONALE_REQUIRED' ? D.fundamentoRequerido : codigo === 'DEPENDENCY_UNAVAILABLE' ? D.bajaSinRespuesta : codigo === 'PAYMENT_PROVIDER_REJECTED' ? D.bajaRechazada : COPY.noDisponible);
   }
   return (
     <div className="cancelar-suscripcion" data-cancelar-suscripcion>
@@ -655,8 +700,10 @@ function EditarTarifa({ vigente, alCancelar, alFijar, alCambiar }: { vigente: Ta
     const g = entero(gratuito);
     const fuera = Object.values(leidos).some((n) => n === null || n < L.precioMinimo || n > L.precioMaximo) || b === null || b < L.bloqueMinimo || b > L.bloqueMaximo || g === null || g > L.gratuitoMaximo;
     if (fuera) return setError(T.fueraDeRango);
-    if (!fundamento.trim()) return setError(K.detalle.fundamentoRequerido);
     const pricesPerPerson = Object.fromEntries(AREAS_DE_SUSCRIPCION.map((a) => [a, { monthly: leidos[`${a}.monthly`] as number, pack: leidos[`${a}.pack`] as number, prepaid: leidos[`${a}.prepaid`] as number }])) as Precios;
+    // B4: el pack y el prepago son descuentos; la API lo vuelve a revisar con la misma regla.
+    if (AREAS_DE_SUSCRIPCION.some((a) => pricesPerPerson[a].pack > pricesPerPerson[a].monthly || pricesPerPerson[a].prepaid > pricesPerPerson[a].monthly)) return setError(T.descuentoMayor);
+    if (!fundamento.trim()) return setError(K.detalle.fundamentoRequerido);
     setEnviando(true);
     setError(null);
     const r = await apiAdministrativa.fijarTarifa(sesion.token, { pricesPerPerson, blockSize: b as number, freeTierLimit: g as number, packAndPrepaidRule: regla, expectedTariffVersionId: vigente.tariffVersionId, rationale: fundamento.trim() }, `${clave}-${vigente.version}`);
@@ -667,7 +714,16 @@ function EditarTarifa({ vigente, alCancelar, alFijar, alCambiar }: { vigente: Ta
       setError(T.cambio);
       return alCambiar();
     }
-    setError(r.tipo === 'API' && r.issues.some((i) => i.code === 'SAME_TARIFF') ? T.mismaTarifa : r.tipo === 'API' && r.codigo === 'RATIONALE_REQUIRED' ? K.detalle.fundamentoRequerido : COPY.noDisponible);
+    const issues = r.tipo === 'API' ? r.issues.map((i) => i.code) : [];
+    setError(
+      issues.includes('SAME_TARIFF')
+        ? T.mismaTarifa
+        : issues.includes('PACK_ABOVE_MONTHLY') || issues.includes('PREPAID_ABOVE_MONTHLY')
+          ? T.descuentoMayor
+          : r.tipo === 'API' && r.codigo === 'RATIONALE_REQUIRED'
+            ? K.detalle.fundamentoRequerido
+            : COPY.noDisponible,
+    );
   }
   return (
     <form className="editar-tarifa" onSubmit={(e) => void fijar(e)} noValidate data-editar-la-tarifa>

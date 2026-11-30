@@ -62,6 +62,8 @@ export function TuSuscripcion() {
   const [vuelta, setVuelta] = useState(0);
   const [aviso, setAviso] = useState<{ tipo: 'info' | 'error' | 'exito'; texto: string } | null>(null);
   const [consultando, setConsultando] = useState(false);
+  // M6: cada baja o descarte renueva la clave de idempotencia de «Elegir un plan» (el mismo plan otra vez es otro pedido).
+  const [renovacion, setRenovacion] = useState(0);
   const yaVolvio = useRef(false);
 
   const leer = useCallback(async () => {
@@ -86,7 +88,7 @@ export function TuSuscripcion() {
     setConsultando(false);
     if (!r.ok) {
       if (sesionPerdida(r)) return;
-      setAviso({ tipo: 'error', texto: r.tipo === 'API' && r.codigo === 'DEPENDENCY_UNAVAILABLE' ? C.proveedorCaido : COPY.noDisponible });
+      setAviso({ tipo: 'error', texto: r.tipo === 'API' && r.codigo === 'DEPENDENCY_UNAVAILABLE' ? C.proveedorCaido : r.tipo === 'API' && r.codigo === 'PAYMENT_PROVIDER_REJECTED' ? C.consultaRechazada : COPY.noDisponible });
       return;
     }
     setAviso(r.datos.data.state === 'ACTIVE' ? { tipo: 'exito', texto: C.pagoConfirmado } : r.datos.data.state === 'PENDING' ? { tipo: 'info', texto: C.sigueSinPago } : null);
@@ -117,6 +119,8 @@ export function TuSuscripcion() {
   const s = mia.subscription;
   const conPlan = s !== null && (s.state === 'ACTIVE' || s.state === 'PAUSED');
   const pendiente = s?.state === 'PENDING' ? s : null;
+  // SUS-D21: dada de baja, con lo pagado todavía por delante: no se renueva, y hasta esa fecha sigue lo contratado.
+  const pagadaPorDelante = s !== null && (s.state === 'CANCELLED' || s.state === 'EXPIRED') && s.paidUntil !== null && new Date(s.paidUntil).getTime() > Date.now() ? s : null;
   return (
     <div className="tu-suscripcion" data-tu-suscripcion>
       <h1>{C.titulo}</h1>
@@ -133,7 +137,7 @@ export function TuSuscripcion() {
 
       <section className="panel tu-suscripcion__plan" aria-labelledby={`${id}-plan`} data-tu-plan>
         <EncabezadoConAyuda nivel={2} id={`${id}-plan`} titulo={C.tuPlan} nombre="Cómo funciona la suscripción" como="div" ayuda={<p>{C.ayuda}</p>} />
-        {conPlan && s ? <PlanVigente s={s} activas={mia.activePeople} /> : <PlanGratuito mia={mia} />}
+        {conPlan && s ? <PlanVigente s={s} activas={mia.activePeople} /> : pagadaPorDelante ? <PlanPagadoHasta s={pagadaPorDelante} activas={mia.activePeople} /> : <PlanGratuito mia={mia} />}
         {pendiente ? <PagoPendiente s={pendiente} consultando={consultando} onConsultar={() => void consultar()} /> : null}
         {s && (conPlan || pendiente) ? (
           <DarDeBaja
@@ -141,9 +145,13 @@ export function TuSuscripcion() {
             pendiente={pendiente !== null}
             onHecha={(texto) => {
               setAviso({ tipo: 'exito', texto });
+              setRenovacion((n) => n + 1);
               setVuelta((n) => n + 1);
             }}
-            onFalla={(texto) => setAviso({ tipo: 'error', texto })}
+            onFalla={(texto, releer) => {
+              setAviso({ tipo: 'error', texto });
+              if (releer) setVuelta((n) => n + 1);
+            }}
             sesionPerdida={sesionPerdida}
           />
         ) : null}
@@ -157,6 +165,7 @@ export function TuSuscripcion() {
           tarifa={tarifa}
           activas={mia.activePeople}
           hayPendiente={pendiente !== null}
+          renovacion={renovacion}
           onCreada={() => {
             setAviso(null);
             setVuelta((n) => n + 1);
@@ -204,6 +213,23 @@ function PlanVigente({ s, activas }: { s: Suscripcion; activas: number }) {
         {s.activatedAt ? C.desde(dia(s.activatedAt)) : C.creada(dia(s.createdAt))}
         {s.nextChargeAt ? ` ${C.proximoCobro(dia(s.nextChargeAt))}` : ''}
       </p>
+      <p>{C.personasActivas(activas)}</p>
+      {encima > 0 ? <p className="nota nota--con-icono"><Icono nombre="info" tamano={18} />{C.porEncimaDeLoContratado(encima)}</p> : null}
+    </div>
+  );
+}
+
+/** SUS-D21: la baja no cortó lo pagado: lo contratado sigue hasta esa fecha y no se renueva. */
+function PlanPagadoHasta({ s, activas }: { s: Suscripcion; activas: number }) {
+  const encima = personasPorEncima(s.people, activas);
+  return (
+    <div className="tu-suscripcion__vigente" data-plan-pagado-hasta>
+      <p className="tu-suscripcion__nombre">
+        <ChipDeEstado estado={s.state} />
+        <strong>{nombreDelPlan(s)}</strong>
+      </p>
+      <p data-pagada-hasta>{C.pagadaHasta(dia(s.paidUntil as string))}</p>
+      <p className="nota">{C.pagadaHastaAyuda}</p>
       <p>{C.personasActivas(activas)}</p>
       {encima > 0 ? <p className="nota nota--con-icono"><Icono nombre="info" tamano={18} />{C.porEncimaDeLoContratado(encima)}</p> : null}
     </div>
@@ -280,7 +306,7 @@ function DarDeBaja({
   token: string;
   pendiente: boolean;
   onHecha: (texto: string) => void;
-  onFalla: (texto: string) => void;
+  onFalla: (texto: string, releer: boolean) => void;
   sesionPerdida: (r: Resultado<unknown>) => boolean;
 }) {
   const [confirmando, setConfirmando] = useState(false);
@@ -292,17 +318,21 @@ function DarDeBaja({
     setConfirmando(false);
     if (r.ok) return onHecha(pendiente ? C.pagoDescartado : C.bajaHecha);
     if (sesionPerdida(r)) return;
-    onFalla(r.tipo === 'API' && r.codigo === 'DEPENDENCY_UNAVAILABLE' ? C.proveedorCaido : COPY.noDisponible);
+    const codigo = r.tipo === 'API' ? r.codigo : null;
+    // M2: el pago que se quería descartar ya se hizo: la suscripción quedó activa y se vuelve a leer.
+    if (codigo === 'SUBSCRIPTION_ALREADY_ACTIVE') return onFalla(C.yaSePago, true);
+    // B5: una baja que no se hizo nunca dice «no se cobró nada»: la suscripción sigue y puede cobrar.
+    onFalla(codigo === 'DEPENDENCY_UNAVAILABLE' ? C.bajaSinRespuesta : codigo === 'PAYMENT_PROVIDER_REJECTED' ? C.bajaRechazada : COPY.noDisponible, false);
   }
   return (
     <div className="tu-suscripcion__baja" data-baja>
       {confirmando ? (
         <Aviso tipo="info" enfocar>
-          <p className="aviso__titulo">{pendiente ? `${C.cancelarPendiente}?` : C.confirmarBaja}</p>
-          <p>{C.confirmarBajaAyuda}</p>
+          <p className="aviso__titulo">{pendiente ? C.confirmarDescarte : C.confirmarBaja}</p>
+          <p>{pendiente ? C.confirmarDescarteAyuda : C.confirmarBajaAyuda}</p>
           <div className="acciones">
             <button type="button" className="boton boton--peligro" onClick={() => void darDeBaja()} disabled={enviando} data-confirmar-baja>
-              {enviando ? C.dandoDeBaja : C.siDarDeBaja}
+              {enviando ? C.dandoDeBaja : pendiente ? C.siDescartar : C.siDarDeBaja}
             </button>
             <button type="button" className="boton boton--secundario" onClick={() => setConfirmando(false)} disabled={enviando}>
               {C.noDarDeBaja}
@@ -351,6 +381,7 @@ function ElegirUnPlan({
   tarifa,
   activas,
   hayPendiente,
+  renovacion,
   onCreada,
   onFalla,
   sesionPerdida,
@@ -359,6 +390,7 @@ function ElegirUnPlan({
   tarifa: TarifaVigenteResponse['data'];
   activas: number;
   hayPendiente: boolean;
+  renovacion: number;
   onCreada: () => void;
   onFalla: (texto: string, releer: boolean) => void;
   sesionPerdida: (r: Resultado<unknown>) => boolean;
@@ -377,8 +409,9 @@ function ElegirUnPlan({
     const r = cotizar(t, { areas, personas, periodicidad: p });
     return r.ok ? r.cotizacion.totalPorPeriodo : null;
   };
-  // Cambiar algo es otro pedido: otra clave de idempotencia.
-  useEffect(() => setClave(nuevaClaveDeIdempotencia()), [areas, personas, periodicidad]);
+  // Cambiar algo es otro pedido: otra clave de idempotencia. También después de cada baja o descarte (M6): el mismo plan,
+  // elegido otra vez, no puede devolver la respuesta guardada del alta anterior.
+  useEffect(() => setClave(nuevaClaveDeIdempotencia()), [areas, personas, periodicidad, renovacion]);
 
   function cambiarArea(a: Alcance, marcada: boolean) {
     setAreas((l) => AREAS_DE_SUSCRIPCION.filter((x) => (x === a ? marcada : l.includes(x))));
@@ -389,11 +422,16 @@ function ElegirUnPlan({
     setEnviando(true);
     const r = await api.suscribirse(token, { tariffVersionId: tarifa.tariff.tariffVersionId, scopes: [...cotizacion.cotizacion.areas], people: personas, period: periodicidad }, clave);
     setEnviando(false);
-    if (r.ok) return onCreada();
+    if (r.ok) {
+      // M6: un alta hecha no se repite con la misma clave; la próxima elección es otro pedido.
+      setClave(nuevaClaveDeIdempotencia());
+      return onCreada();
+    }
     if (sesionPerdida(r)) return;
     if (r.tipo === 'API' && r.codigo === 'VERSION_CONFLICT') return onFalla(C.tarifaCambio, true);
-    if (r.tipo === 'API' && r.codigo === 'SUBSCRIPTION_ALREADY_ACTIVE') return onFalla(C.yaTenesUna, true);
+    if (r.tipo === 'API' && r.codigo === 'SUBSCRIPTION_ALREADY_ACTIVE') return onFalla(hayPendiente ? C.yaSePago : C.yaTenesUna, true);
     if (r.tipo === 'API' && r.codigo === 'DEPENDENCY_UNAVAILABLE') return onFalla(C.proveedorCaido, false);
+    if (r.tipo === 'API' && r.codigo === 'PAYMENT_PROVIDER_REJECTED') return onFalla(C.proveedorRechazo, false);
     if (r.tipo === 'API' && r.codigo === 'PAYMENTS_NOT_AVAILABLE') return onFalla(C.noConfigurado, false);
     if (r.tipo === 'API' && r.issues.some((i) => i.code === 'PAYER_EMAIL_REQUIRED')) return onFalla(C.sinCorreo, false);
     onFalla(COPY.noDisponible, false);

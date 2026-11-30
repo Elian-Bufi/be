@@ -16,7 +16,19 @@ export function ChipDeEstado({ estado }: { estado: EstadoDeSuscripcion }) {
   );
 }
 
-export function AvisoDeModoPrueba({ pagos }: { pagos: ConfiguracionDePagos }) {
+/**
+ * B6: `null` es un ambiente sin pagos (producción sin credenciales, o una cuenta de Mercado Pago que no se confirmó como de
+ * prueba): se dice así, nunca «prueba» ni «simulado» de algo que no lo es.
+ */
+export function AvisoDeModoPrueba({ pagos, sinPagos }: { pagos: ConfiguracionDePagos | null; sinPagos?: string }) {
+  if (pagos === null) {
+    return sinPagos ? (
+      <div className="aviso-de-modo-prueba" role="note" data-sin-pagos>
+        <Icono nombre="info" tamano={18} />
+        <p>{sinPagos}</p>
+      </div>
+    ) : null;
+  }
   if (pagos.mode !== 'TEST') return null;
   return (
     <div className="aviso-de-modo-prueba" role="note" data-modo-prueba>
