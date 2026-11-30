@@ -1074,6 +1074,9 @@ async function completitud({ p, d, salida }) {
   // haría el profesional, y comprueba lo mismo de siempre.
   await p.goto(`${WEB}/pro/advisees?id=${encodeURIComponent(d.ase.id)}&p=30`, { waitUntil: 'networkidle2' });
   const indicador = 'li.indicador[data-metrica="nutricion.energia"]';
+  // Desde la pasada de fineza (30/11), los subtotales y las comidas sin registro están en «Cómo se cuenta», que se abre:
+  // el recorrido lo abre como lo haría el profesional y lee lo mismo de siempre.
+  await clic(p, `${indicador} details.indicador__mas > summary`, 'Cómo se cuenta');
   await p.waitForFunction((s) => document.querySelector(s)?.innerText.includes('comida del plan sin registro'), { timeout: ESPERA, polling: 100 }, indicador);
   const tarjeta = await p.$eval(indicador, (e) => e.innerText);
   assert.match(tarjeta, /kcal por día/, 'el valor es una media por día, dicha');
