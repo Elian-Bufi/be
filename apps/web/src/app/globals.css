@@ -9824,7 +9824,7 @@ input[type='checkbox'].casilla-de-be:disabled {
   margin: 0 0 0.4rem;
   font-size: 1rem;
   font-weight: 700;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .opcion-del-plan__receta {
@@ -9839,7 +9839,10 @@ input[type='checkbox'].casilla-de-be:disabled {
   margin-top: 0.15rem;
 }
 
-/* Un ítem: el alimento a la izquierda y lo indicado a la derecha; su nota, debajo, de lado a lado. */
+/* Un ítem: el alimento a la izquierda y lo indicado a la derecha; su nota, debajo, de lado a lado. El nombre tiene
+   prioridad: si no entran los dos, lo indicado baja de renglón, alineado a la derecha. Antes era una grilla con lo
+   indicado en `auto` y el nombre se partía letra por letra («Yogu/r», «Pan/integ/ral») a 1366 y a 1536 (auditoría
+   del 29/11). */
 .items-del-plan {
   margin: 0;
   padding: 0;
@@ -9847,18 +9850,23 @@ input[type='checkbox'].casilla-de-be:disabled {
 }
 
 .items-del-plan li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
+  justify-content: space-between;
   gap: 0 0.9rem;
   padding: 0.2rem 0;
 }
 
 .items-del-plan__nombre {
-  overflow-wrap: anywhere;
+  flex: 1 1 9rem;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .items-del-plan__indicado {
+  flex: 0 1 auto;
+  margin-left: auto;
   max-width: 15rem;
   color: var(--tenue);
   font-variant-numeric: tabular-nums;
@@ -9866,9 +9874,9 @@ input[type='checkbox'].casilla-de-be:disabled {
 }
 
 .items-del-plan__nota {
-  grid-column: 1 / -1;
+  flex-basis: 100%;
   color: var(--tenue);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* ─── El historial de versiones ───────── */
@@ -22364,7 +22372,7 @@ p.cifra-del-espacio__desglose {
 
 /* La estación a 1920: el encabezado del área llega al mismo ancho que la estación, con los bordes alineados. */
 .ficha:has(.estacion:not([data-en-el-asistente])) .marco-de-la-ficha__ancho {
-  max-width: 115rem;
+  max-width: var(--ancho-del-editor);
 }
 
 /* El asistente usa el ancho de la ficha, como el de Nutrición: con 64 rem los siete pasos no entraban en un renglón. */
@@ -24797,7 +24805,14 @@ html:has(.estacion:not([data-en-el-asistente])) {
 .marco-del-area .marco-de-la-ficha__ancho {
   display: flex;
   flex-direction: column;
+  /* Contra la izquierda, como el contenido de debajo: el `align-items: center` de la grilla de la ficha se filtraba a
+     esta columna y centraba la franja y las pestañas a 1536 y con zoom (auditoría del 29/11). */
+  align-items: flex-start;
   padding-top: 0;
+}
+
+.marco-del-area__franja {
+  width: 100%;
 }
 
 @media (min-width: 87.5rem) {
