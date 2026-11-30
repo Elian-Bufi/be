@@ -175,7 +175,8 @@ export class SuscripcionesService {
         throw e;
       }
       // La pendiente reemplazada (otro plan elegido antes de pagar) se cancela también en el proveedor, después de confirmar
-      // la nueva y sin esperar a que responda bien: una pendiente sin pagar no cobra nada, y si no llega, «Ya pagué» lo ve.
+      // la nueva y sin esperar a que responda bien: una pendiente sin pagar no cobra nada, su enlace ya no está en pantalla y,
+      // si igual se pagara, la notificación no revive una cancelada (SUS-D08).
       const vieja = reemplazada as { readonly proveedor: 'MERCADO_PAGO' | 'SIMULADO'; readonly idDelProveedor: string } | null;
       if (vieja) await this.proveedores.llamar('API-SUS-03', ctx.requestId, () => this.proveedores.de(vieja.proveedor).cancelarSuscripcion(vieja.idDelProveedor)).catch(() => undefined);
       return resultado;
