@@ -12486,6 +12486,24 @@ input[type='checkbox'].casilla-de-be:disabled {
   font-size: 1.05rem;
 }
 
+/* RR-21: «En este período», arriba de lo que se marca: un recuadro tenue, sin colores que digan algo. */
+.evidencia-del-periodo {
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--fondo-suave);
+}
+
+.evidencia-del-periodo p {
+  margin: 0.1rem 0;
+  overflow-wrap: anywhere;
+}
+
+.evidencia-del-periodo__titulo {
+  font-weight: 600;
+}
+
 /* La versión del objetivo que emitió una revisión, en el panel. */
 .version-del-objetivo .datos {
   margin-top: 0.5rem;

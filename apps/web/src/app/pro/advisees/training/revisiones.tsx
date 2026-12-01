@@ -17,12 +17,14 @@
  * permiso de hoy.
  */
 import {
+  componerLasSesiones,
   COPY_ENTRENAMIENTO,
   EFECTO_VISIBLE_DE_RESULTADO_DE_ENTRENAMIENTO,
   ETIQUETA_DE_RESULTADO,
   etiquetaDeCondicionRegistrada,
   fechaCivil,
   registroVigente,
+  sesionesDelPeriodoEnPalabras,
   todasLasPaginas,
   type ContextoDeRevisionDeEntrenamientoResponse,
   type EjecucionDeEntrenamiento,
@@ -61,6 +63,7 @@ import {
   BarraDeLaRevision,
   CabeceraDeLaRevision,
   ErrorDelCampo,
+  EvidenciaDelPeriodo,
   LecturaDelPeriodo,
   PasoDeLaRevision,
   ResultadoDeLaRevision,
@@ -107,9 +110,11 @@ export function VistaDeRevisiones() {
       ) : null}
       {preparar ? (
         <RevisionNueva
-          onRegistrada={() => {
+          onRegistrada={(reviewId) => {
             setAviso({ texto: 'Revisión registrada. Todavía no se aplicó: aplicala desde la lista.', volver: retorno.href });
-            ir(SALIR_DE_LA_REVISION);
+            // RR-41 (RR-21): de vuelta en la lista, la revisión recién registrada queda abierta y con el foco, con su
+            // «Aplicar»: aplicar sigue siendo otro acto, el de siempre (no hay un segundo botón que aplique).
+            ir({ ...SALIR_DE_LA_REVISION, revision: reviewId });
           }}
         />
       ) : (
@@ -196,7 +201,7 @@ function SinSeguimientoAbierto({ contexto }: { contexto: Contexto }) {
 }
 
 /** La revisión nueva (maqueta 06): la cabecera con el período, fuera del formulario, y el formulario en tres pasos. */
-function RevisionNueva({ onRegistrada }: { onRegistrada: () => void }) {
+function RevisionNueva({ onRegistrada }: { onRegistrada: (reviewId: string) => void }) {
   const area = useEntrenamiento();
   const { token, asesoradoId, sesionPerdida, ir } = area;
   const leer = useCallback((p: { periodStart?: string; periodEnd?: string }) => api.contextoDeRevisionDeEntrenamiento(token, asesoradoId, p), [token, asesoradoId]);
@@ -254,7 +259,7 @@ function FormularioDeRevision({
   evaluaciones: readonly EvaluacionDeEntrenamiento[];
   hoy: string;
   lectura: { readonly leyendo: boolean; readonly falloDelPeriodo: string | null; readonly bloqueo: string | null; readonly reintentar: () => void };
-  onRegistrada: () => void;
+  onRegistrada: (reviewId: string) => void;
   onCancelar: () => void;
 }) {
   const { token, asesoradoId, sesionPerdida, accesoRetirado } = useEntrenamiento();
@@ -303,6 +308,10 @@ function FormularioDeRevision({
     () => cicloAcordadoAntes(contexto.previousReviews.map((r) => ({ dia: fechaCivil(r.recordedAt, contexto.period.timeZone), acordada: r.nextAction.nextReviewAt ?? null }))),
     [contexto],
   );
+
+  // RR-41 (RR-21): las sesiones del período en renglones, con las filas de Registros (`componerLasSesiones`): las series
+  // se cuentan solo en las sesiones cargadas serie por serie. Sin los objetivos por serie: acá no se compara nada.
+  const sesionesDelPeriodo = useMemo(() => sesionesDelPeriodoEnPalabras(componerLasSesiones(contexto.registeredExecutions, new Map()), 0), [contexto]);
 
   // DEC-20: con otro período, se quita solo lo marcado que quedó afuera, y se dice. Lo escrito no cambia.
   const [avisoDeMarcas, setAvisoDeMarcas] = useState<string | null>(null);
@@ -374,7 +383,7 @@ function FormularioDeRevision({
     setEnviando(false);
     if (sesionPerdida(r) || accesoRetirado(r)) return;
     if (!r.ok) return setFallo(mensajeDeFallo(r));
-    onRegistrada();
+    onRegistrada(r.datos.data.reviewId);
   }
 
   // El mismo error que enumera el resumen se marca en su campo (B10-10:164-165; DL-091 punto 3), como en Nutrición.
@@ -394,6 +403,9 @@ function FormularioDeRevision({
             ayuda="Marcá solo lo que examinaste: nada viene marcado. Marcar un día marca cada una de sus sesiones; dejá marcadas solo las que miraste."
           >
             <LecturaDelPeriodo leyendo={lectura.leyendo} fallo={lectura.falloDelPeriodo} onReintentar={lectura.reintentar} />
+            {/* RR-41 (RR-21): lo registrado en el período, en sesiones y series; no marca nada. Los días sin registro
+                los dice la nota de la grilla, abajo. */}
+            <EvidenciaDelPeriodo renglones={sesionesDelPeriodo} />
             <SeleccionDeEvidencia
               id="trn-revision-evidencia"
               hoy={hoy}

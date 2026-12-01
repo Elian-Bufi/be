@@ -17,6 +17,7 @@
  */
 import {
   cantidad,
+  comidasDelPlanEnPalabras,
   COPY_NUTRICION,
   EFECTO_VISIBLE_DE_RESULTADO,
   ETIQUETA_DE_RESULTADO,
@@ -55,6 +56,7 @@ import {
   AYUDA_DE_LA_INTERPRETACION,
   BarraDeLaRevision,
   CabeceraDeLaRevision,
+  EvidenciaDelPeriodo,
   LecturaDelPeriodo,
   PasoDeLaRevision,
   ResultadoDeLaRevision,
@@ -69,6 +71,7 @@ import { VersionSoloLectura } from './plan';
 import { useNombres } from '../../../../lib/nombres-ocultos';
 import { LoQueDejoLaRevision, useVersionesDelPlan, type VersionesDelPlan } from '../lo-que-dejo-la-revision';
 import { textoDelMacro } from '../seguimiento/tira-del-objetivo';
+import { textoDeLaCobertura } from '../seguimiento/cobertura-en-palabras';
 import { KcalDelObjetivo } from './suma-de-los-rangos';
 import { gramosDelObjetivo, macrosEnProporcion } from './planificacion';
 
@@ -108,9 +111,11 @@ export function VistaDeRevisiones() {
       ) : null}
       {preparar ? (
         <RevisionNueva
-          onRegistrada={() => {
+          onRegistrada={(reviewId) => {
             setAviso({ texto: `${COPY_NUTRICION.revisionRegistrada}. Todavía no se aplicó: aplicala desde la lista.`, alPlan: false, volver: retorno.href });
-            ir(SALIR_DE_LA_REVISION);
+            // RR-21: de vuelta en la lista, la revisión recién registrada queda abierta y con el foco, con su «Aplicar»:
+            // aplicar sigue siendo otro acto, el de siempre (no hay un segundo botón que aplique).
+            ir({ ...SALIR_DE_LA_REVISION, revision: reviewId });
           }}
         />
       ) : (
@@ -199,7 +204,7 @@ function SinSeguimientoAbierto({ contexto }: { contexto: Contexto }) {
 }
 
 /** La revisión nueva (maqueta 06): la cabecera con el período, fuera del formulario, y el formulario en tres pasos. */
-function RevisionNueva({ onRegistrada }: { onRegistrada: () => void }) {
+function RevisionNueva({ onRegistrada }: { onRegistrada: (reviewId: string) => void }) {
   const area = useNutricion();
   const { token, asesoradoId, sesionPerdida, ir } = area;
   const leer = useCallback((p: { periodStart?: string; periodEnd?: string }) => api.contextoDeRevision(token, asesoradoId, p), [token, asesoradoId]);
@@ -257,7 +262,7 @@ function FormularioDeRevision({
   evaluaciones: readonly EvaluacionNutricional[];
   hoy: string;
   lectura: { readonly leyendo: boolean; readonly falloDelPeriodo: string | null; readonly bloqueo: string | null; readonly reintentar: () => void };
-  onRegistrada: () => void;
+  onRegistrada: (reviewId: string) => void;
   onCancelar: () => void;
 }) {
   const { token, asesoradoId, sesionPerdida, accesoRetirado } = useNutricion();
@@ -366,7 +371,7 @@ function FormularioDeRevision({
     // Una escritura denegada retira el contenido de la pestaña entera (B10-06:1145-1148).
     if (sesionPerdida(r) || accesoRetirado(r)) return;
     if (!r.ok) return setFallo(mensajeDeFallo(r));
-    onRegistrada();
+    onRegistrada(r.datos.data.reviewId);
   }
 
   // El mismo error que enumera el resumen se marca en su campo (B10-10:164-165; DL-091 punto 3).
@@ -385,6 +390,8 @@ function FormularioDeRevision({
             ayuda="Marcá solo lo que examinaste: nada viene marcado. Marcar un día marca cada una de sus comidas; dejá marcadas solo las que miraste."
           >
             <LecturaDelPeriodo leyendo={lectura.leyendo} fallo={lectura.falloDelPeriodo} onReintentar={lectura.reintentar} />
+            {/* RR-21: lo registrado en el período, con la cuenta de la ficha; no marca nada. */}
+            <EvidenciaDeNutricionDelPeriodo desde={contexto.period.start} hasta={contexto.period.end} />
             <SeleccionDeEvidencia
               id="revision-evidencia"
               hoy={hoy}
@@ -454,6 +461,35 @@ function FormularioDeRevision({
       <BarraDeLaRevision enviando={enviando} bloqueo={lectura.bloqueo} textoDelBoton={COPY_NUTRICION.registrarRevision} alCancelar={onCancelar} />
     </form>
   );
+}
+
+/**
+ * RR-21: lo registrado en el período de la revisión, con la misma lectura y el mismo texto que la ficha y el Resumen
+ * (API-PRJ-01, `coverage`; `textoDeLaCobertura`): una cobertura sin porcentaje. Una falla se dice; sin acceso, nada.
+ */
+function EvidenciaDeNutricionDelPeriodo({ desde, hasta }: { desde: string; hasta: string }) {
+  const { token, asesoradoId, sesionPerdida } = useNutricion();
+  const [estado, setEstado] = useState<{ readonly tipo: 'cargando' | 'falla' | 'sin-acceso' } | { readonly tipo: 'lista'; readonly renglones: readonly string[] }>({ tipo: 'cargando' });
+  const turno = useRef(0);
+  const leer = useCallback(async () => {
+    const este = ++turno.current;
+    setEstado({ tipo: 'cargando' });
+    const r = await api.proyeccion(token, asesoradoId, 'NUTRITION_PRESCRIBED_VS_RECORDED', { periodStart: desde, periodEnd: hasta, metric: 'RECORDS' });
+    if (sesionPerdida(r) || este !== turno.current) return;
+    if (!r.ok) return setEstado({ tipo: r.tipo === 'API' && r.codigo === 'RESOURCE_NOT_FOUND' ? 'sin-acceso' : 'falla' });
+    if (r.datos.data.dataState === 'NOT_AVAILABLE_TO_VIEW') return setEstado({ tipo: 'sin-acceso' });
+    const resultado = r.datos.data.result;
+    const c = resultado?.kind === 'NUTRITION_PRESCRIBED_VS_RECORDED' ? resultado.coverage : null;
+    setEstado({
+      tipo: 'lista',
+      renglones: c && c.records > 0 ? [`${textoDeLaCobertura(c)}.`, `Comidas del plan, sin contar hoy: ${comidasDelPlanEnPalabras(c.planMeals)}.`] : ['Sin registros en el período.'],
+    });
+  }, [token, asesoradoId, sesionPerdida, desde, hasta]);
+  useEffect(() => {
+    void leer();
+  }, [leer]);
+  if (estado.tipo === 'sin-acceso') return null;
+  return <EvidenciaDelPeriodo renglones={estado.tipo === 'lista' ? estado.renglones : null} fallo={estado.tipo === 'falla'} onReintentar={() => void leer()} />;
 }
 
 function ItemDeRevision({ revision, primera, versiones, onAplicada }: { revision: Revision; primera: boolean; versiones: VersionesDelPlan; onAplicada: (texto: string, alPlan: boolean) => void }) {

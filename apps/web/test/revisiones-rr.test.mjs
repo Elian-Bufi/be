@@ -4,6 +4,19 @@
  *  - TEST-RR-10: una revisión aplicada dice lo que dejó, en las dos áreas, con una sola pieza: el borrador en la pestaña
  *    Plan; una versión activada por su id, con el lector histórico; el objetivo por su id; el cierre se dice. Las
  *    versiones del plan se leen una vez para toda la lista y se vuelven a leer después de aplicar.
+ *  - TEST-RR-12: «Hitos del período» sale de la Línea de tiempo del servidor (366 días, el rango a la vista), con las
+ *    «Mantener» seguidas en un grupo que abre un enlace directo; una falla se dice.
+ *  - TEST-RR-13: «La estrategia en el tiempo» es «Patrones» del plan que se revisa (su identidad, no una versión),
+ *    plegado, y dice que coincidir no es causar.
+ *  - TEST-RR-20: «Comparar con la anterior» en todos los historiales, con la función de «Antes de activar» y sin su tope.
+ *  - TEST-RR-21: «Nueva revisión» con lo registrado en el período arriba, sin marcar nada; registrar vuelve a la lista
+ *    con esa revisión pedida y aplicar sigue siendo uno solo.
+ *  - TEST-RR-41: Entrenamiento con sus palabras, sin «volumen» ni porcentajes.
+ *  - TEST-RR-14: «¿Qué cambió entre dos etapas?» solo con dos etapas identificables, con la dirección que Analizar lee.
+ *
+ * Mutaciones verificadas: quitar `planes.recargar()` (TEST-RR-10), leer los hitos con otra operación (TEST-RR-12),
+ * volver a cortar la comparación en cinco (TEST-RR-20) y registrar sin el id de la revisión (TEST-RR-21) ponen en rojo su
+ * prueba.
  *
  * Uso: npm run test -w @be/web (después de construir @be/domain).
  */
@@ -143,6 +156,44 @@ test('TEST-RR-20: «Comparar con la anterior» en el Historial, con la función 
   const despues = [{ dayTypeId: 'd1', label: 'Habitual', meals: [{ mealId: 'm1', label: 'Desayuno', options: [{ optionId: 'o1', label: 'Avena', items: [{ catalogItemId: 'a', quantity: { value: 50, unit: 'g' } }] }] }, { label: 'Merienda', options: [] }] }];
   const c = C.compararNutricion(antes, despues);
   assert.deepEqual(c.lista, ['+ Merienda (Habitual)', 'Desayuno · Avena (Habitual): cambió lo que lleva']);
+});
+
+test('TEST-RR-21: «Nueva revisión» con lo registrado en el período arriba; registrar y aplicar siguen separados', () => {
+  const PREPARACION = leer('revision-en-preparacion.tsx');
+  // Una pieza común, que no marca ni elige nada.
+  assert.match(PREPARACION, /export function EvidenciaDelPeriodo\(/);
+  assert.doesNotMatch(PREPARACION.slice(PREPARACION.indexOf('export function EvidenciaDelPeriodo(')), /type="checkbox"|type="radio"|onCambiar|alElegir/);
+  // Nutrición: la misma lectura y el mismo texto que la ficha y el Resumen, para el período de la revisión.
+  assert.match(REV.nutrition, /api\.proyeccion\(token, asesoradoId, 'NUTRITION_PRESCRIBED_VS_RECORDED', \{ periodStart: desde, periodEnd: hasta, metric: 'RECORDS' \}\)/);
+  assert.match(REV.nutrition, /`\$\{textoDeLaCobertura\(c\)\}\.`/);
+  assert.match(REV.nutrition, /<EvidenciaDeNutricionDelPeriodo desde=\{contexto\.period\.start\} hasta=\{contexto\.period\.end\} \/>/);
+  // Una falla se dice («No se pudo leer…»), no es «Sin registros».
+  assert.match(REV.nutrition, /if \(!r\.ok\) return setEstado\(\{ tipo: r\.tipo === 'API' && r\.codigo === 'RESOURCE_NOT_FOUND' \? 'sin-acceso' : 'falla' \}\);/);
+  assert.match(PREPARACION, /noSeLeyo: 'No se pudo leer lo registrado en el período: no quiere decir que no haya\.'/);
+  // Entrenamiento (RR-41): sesiones y series, con las filas de Registros.
+  assert.match(REV.training, /sesionesDelPeriodoEnPalabras\(componerLasSesiones\(contexto\.registeredExecutions, new Map\(\)\), 0\)/);
+  assert.match(REV.training, /<EvidenciaDelPeriodo renglones=\{sesionesDelPeriodo\} \/>/);
+  for (const [area, fuente] of Object.entries(REV)) {
+    // En el paso 1, arriba de lo que se marca.
+    const paso1 = fuente.slice(fuente.indexOf('titulo="Lo que miraste"'), fuente.indexOf('<SeleccionDeEvidencia'));
+    assert.match(paso1, /EvidenciaDe|<EvidenciaDelPeriodo/, area);
+    // Registrar vuelve a la lista con la revisión recién registrada pedida; aplicar sigue siendo el de siempre.
+    assert.match(fuente, /onRegistrada\(r\.datos\.data\.reviewId\);/, area);
+    assert.match(fuente, /ir\(\{ \.\.\.SALIR_DE_LA_REVISION, revision: reviewId \}\);/, area);
+    assert.equal(fuente.match(/api\.aplicarRevision(DeEntrenamiento)?\(/g)?.length, 1, `${area}: una sola forma de aplicar`);
+    // Las seis decisiones siguen siendo las seis.
+    assert.match(fuente, /const RESULTADOS = Object\.keys\(ETIQUETA_DE_RESULTADO\) as ResultadoApi\[\];/, area);
+    // El atajo al borrador después de aplicar sigue en el aviso: no se duplica.
+    assert.equal(fuente.match(/Abrir el borrador en Plan/g)?.length, 1, area);
+  }
+});
+
+test('TEST-RR-41: Entrenamiento con sus palabras: sesiones y series, nunca «volumen» ni porcentajes', () => {
+  for (const archivo of ['training/revisiones.tsx', 'lo-que-dejo-la-revision.tsx', 'hitos-del-periodo.tsx', 'estrategia-en-el-tiempo.tsx', 'comparar-con-la-anterior.tsx']) {
+    const visible = sinComentarios(leer(archivo));
+    assert.doesNotMatch(visible, /volumen|cumplimiento|adherencia|progresar/i, archivo);
+    assert.doesNotMatch(visible.replace(/%\s*RM/g, ''), /['"`>][^'"`<]*\d\s*%/, `${archivo}: ningún porcentaje`);
+  }
 });
 
 test('TEST-RR-14: «¿Qué cambió entre dos etapas?» solo con dos etapas identificables, y Analizar las lee tal cual', async () => {
