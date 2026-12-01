@@ -2,13 +2,15 @@
 
 /**
  * El menú de la cuenta administrativa, en la esquina de la barra: el mismo patrón que `MenuDeCuenta` (un botón que abre
- * un panel; Escape, tocar fuera o salir con el teclado lo cierran), con lo de Administración:
- * - **Con sesión:** quién está en la consola, «Seguridad de tu acceso», «Pedidos de derechos» (UF-06) y «Recuperar el
- *   acceso» (UF-03) e «Incidencias» (RF-068), con el segundo factor vigente, la apariencia y «Cerrar sesión».
+ * un panel; Escape, tocar fuera o salir con el teclado lo cierran), con lo de la cuenta y nada más:
+ * - **Con sesión:** quién está en la consola, «Seguridad de tu acceso» (con el segundo factor vigente), la apariencia y
+ *   «Cerrar sesión».
  * - **Sin sesión:** solo la apariencia.
+ * Las secciones de la consola (pedidos de derechos, incidencias, recuperar el acceso, el catálogo…) ya no van acá: están en
+ * la navegación de la barra (`navegacion-administrativa.tsx`), a la vista (Dirección, 30/11).
  * La apariencia es la del website: se guarda en este navegador y no cambia nada más que los colores.
  */
-import { CODIGOS_DE_SESION_ADMINISTRATIVA_NO_VALIDA, COPY, COPY_ADMINISTRACION, COPY_PLANTILLAS_DE_BE_EN_ADMINISTRACION } from '@be/domain';
+import { CODIGOS_DE_SESION_ADMINISTRATIVA_NO_VALIDA, COPY, COPY_ADMINISTRACION } from '@be/domain';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -110,66 +112,6 @@ export function MenuAdministrativo() {
               <span>
                 {C.opcionSeguridad}
                 <span className="nota">{C.opcionSeguridadNota}</span>
-              </span>
-            </Link>
-          ) : null}
-          {/* UF-06 (DL-169): los pedidos de derechos de las personas. */}
-          {vigente && ruta !== '/admin/rights' ? (
-            <Link href="/admin/rights" className="menu-de-cuenta__opcion">
-              <Icono nombre="persona" />
-              <span>
-                Pedidos de derechos
-                <span className="nota">Acceso, rectificación y supresión</span>
-              </span>
-            </Link>
-          ) : null}
-          {/* RF-068 (DL-172): las incidencias que avisaron las personas y los profesionales. */}
-          {vigente && ruta !== '/admin/incidents' ? (
-            <Link href="/admin/incidents" className="menu-de-cuenta__opcion">
-              <Icono nombre="persona" />
-              <span>
-                Incidencias
-                <span className="nota">Lo que avisaron sobre el acceso, los datos o la app</span>
-              </span>
-            </Link>
-          ) : null}
-          {/* DL-180 (NUA-04): los alimentos que los profesionales cargaron a mano, para verificarlos o marcar su equivalente. */}
-          {vigente && ruta !== '/admin/foods' ? (
-            <Link href="/admin/foods" className="menu-de-cuenta__opcion">
-              <Icono nombre="alimento" />
-              <span>
-                Alimentos cargados a mano
-                <span className="nota">Verificarlos con una fuente o marcar su equivalente</span>
-              </span>
-            </Link>
-          ) : null}
-          {/* DL-191 (REC-08): las recetas que los profesionales propusieron al Recetario de BE, para sumarlas o no. */}
-          {vigente && ruta !== '/admin/recipes' ? (
-            <Link href="/admin/recipes" className="menu-de-cuenta__opcion">
-              <Icono nombre="comida" />
-              <span>
-                Propuestas al Recetario de BE
-                <span className="nota">Sumar al recetario las recetas que propusieron los profesionales</span>
-              </span>
-            </Link>
-          ) : null}
-          {/* DL-199 (ET3-05): las Plantillas de BE de Entrenamiento, para ofrecerlas o retirarlas. */}
-          {vigente && ruta !== '/admin/training-templates' ? (
-            <Link href="/admin/training-templates" className="menu-de-cuenta__opcion">
-              <Icono nombre="plantillas" />
-              <span>
-                {COPY_PLANTILLAS_DE_BE_EN_ADMINISTRACION.menu}
-                <span className="nota">{COPY_PLANTILLAS_DE_BE_EN_ADMINISTRACION.menuNota}</span>
-              </span>
-            </Link>
-          ) : null}
-          {/* UF-03 (DL-169; UF-D9): la recuperación asistida del acceso de una persona. */}
-          {vigente && ruta !== '/admin/access' ? (
-            <Link href="/admin/access" className="menu-de-cuenta__opcion">
-              <Icono nombre="candado" />
-              <span>
-                Recuperar el acceso
-                <span className="nota">Un código de un solo uso para una persona</span>
               </span>
             </Link>
           ) : null}

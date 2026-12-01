@@ -14347,6 +14347,264 @@ details[open] > summary:not([class])::before {
   font-weight: 400;
 }
 
+/*
+ * La navegación de la consola (Dirección, 30/11: «recuperar el acceso» estaba tapado en el menú de la cuenta). Va en la
+ * barra, con el lenguaje de la del espacio profesional: los lugares en blanco, la sección actual subrayada en el cian. Los
+ * grupos abren su lista con la forma de las opciones del menú de la cuenta (ícono, nombre y nota), sobre una superficie.
+ * En ancho, los grupos; debajo de 70 rem, un solo botón, «Secciones», que los abre todos.
+ */
+.navegacion-administrativa__grupos {
+  align-items: center;
+}
+
+.encabezado .navegacion-administrativa__grupo {
+  position: relative;
+}
+
+/* El botón de un grupo se ve como un enlace de la barra: el mismo peso, el mismo subrayado al pasar y el cian si la sección
+   actual es de ese grupo (además de `aria-current`). */
+.navegacion-administrativa__disparador {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: var(--alto-control);
+  padding: 0.45rem 0 0.3rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--encabezado-texto);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.navegacion-administrativa__disparador:hover,
+.navegacion-administrativa__disparador[aria-expanded='true'] {
+  border-bottom-color: var(--encabezado-tenue);
+}
+
+.navegacion-administrativa__disparador[aria-current='true'] {
+  border-bottom-color: var(--cian);
+}
+
+.navegacion-administrativa__disparador .icono {
+  opacity: 0.85;
+}
+
+/* Sin el segundo factor: la sección se ve, con un candado, pero no es un enlace. */
+.navegacion-administrativa__cerrada {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: var(--alto-control);
+  padding: 0.45rem 0 0.3rem;
+  border-bottom: 3px solid transparent;
+  color: var(--encabezado-texto);
+  font-weight: 600;
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+/* La lista de un grupo: debajo de su botón, sobre la página, con los colores de una superficie. */
+.encabezado .navegacion-administrativa__panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: -0.6rem;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: min(23rem, calc(100vw - 2rem));
+  padding: 0.6rem;
+  border: 1px solid var(--borde-control);
+  border-radius: 14px;
+  background: var(--superficie);
+  color: var(--texto);
+  box-shadow: var(--sombra);
+}
+
+.encabezado .navegacion-administrativa__panel :focus-visible {
+  outline-color: var(--foco);
+}
+
+/* Las reglas de la barra (`.encabezado .navegacion ul` y `a`) son para sus lugares: adentro del panel, una columna y los
+   colores de la superficie. */
+.encabezado .navegacion .navegacion-administrativa__lista {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 0.15rem;
+}
+
+.encabezado .navegacion .navegacion-administrativa__opcion {
+  display: flex;
+  align-items: flex-start;
+  padding: 0.5rem 0.6rem;
+  border-bottom: 0;
+  color: var(--texto);
+  white-space: normal;
+}
+
+.encabezado .navegacion .navegacion-administrativa__opcion > .icono {
+  margin-top: 0.1rem;
+  color: var(--tenue);
+}
+
+.encabezado .navegacion a.navegacion-administrativa__opcion:hover {
+  background: var(--fondo-suave);
+}
+
+.encabezado .navegacion a.navegacion-administrativa__opcion:hover > .icono {
+  color: var(--texto);
+}
+
+/* La sección actual, en la lista: la barra del acento a la izquierda (la forma, no solo el color) y `aria-current`. */
+.encabezado .navegacion .navegacion-administrativa__opcion[aria-current] {
+  color: var(--texto);
+  background: var(--fondo-suave);
+  box-shadow: inset 3px 0 0 var(--azul);
+}
+
+.encabezado .navegacion .navegacion-administrativa__opcion[aria-disabled='true'] {
+  color: var(--tenue);
+  cursor: not-allowed;
+}
+
+.navegacion-administrativa__nombre .nota {
+  display: block;
+  margin-top: 0.05rem;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+/* Sin el segundo factor, arriba de la lista: por qué no se abre, con el enlace al paso. */
+.navegacion-administrativa__cerradas {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0 0 0.25rem;
+  padding: 0.5rem 0.6rem 0.6rem;
+  border-bottom: 1px solid var(--borde);
+  font-size: 0.92rem;
+}
+
+.navegacion-administrativa__cerradas .icono {
+  margin-top: 0.15rem;
+}
+
+.encabezado .navegacion .navegacion-administrativa__cerradas a {
+  display: inline;
+  padding: 0;
+  border: 0;
+  color: var(--enlace);
+  text-decoration: underline;
+}
+
+/* En angosto, «Secciones» con el lugar en el que se está; adentro, los cuatro grupos con su título. */
+.navegacion-administrativa__plegada {
+  position: relative;
+  display: none;
+}
+
+.navegacion-administrativa__secciones {
+  gap: 0.5rem;
+  max-width: 100%;
+  border-bottom-color: transparent;
+}
+
+.navegacion-administrativa__secciones-texto {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.navegacion-administrativa__donde {
+  overflow: hidden;
+  color: var(--encabezado-tenue);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navegacion-administrativa__donde::before {
+  content: '·';
+  margin-right: 0.45rem;
+}
+
+.encabezado .navegacion-administrativa__panel--todo {
+  left: 0;
+  gap: 0.6rem;
+  max-height: calc(100dvh - 7rem);
+  overflow-y: auto;
+}
+
+.navegacion-administrativa__bloque + .navegacion-administrativa__bloque {
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--borde);
+}
+
+.navegacion-administrativa__titulo-del-grupo {
+  margin: 0 0 0.15rem;
+  padding: 0 0.6rem;
+  color: var(--tenue);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 69.99rem) {
+  .navegacion-administrativa__grupos {
+    display: none !important;
+  }
+
+  .navegacion-administrativa__plegada {
+    display: block;
+  }
+}
+
+/* La línea de la barra, a todo su ancho, mientras falta el segundo factor: qué hacer para abrir las secciones. */
+.encabezado__aviso-administrativo {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.45rem 0 0.15rem;
+  border-top: 1px solid color-mix(in srgb, var(--encabezado-tenue) 40%, transparent);
+  color: var(--encabezado-texto);
+  font-size: 0.92rem;
+}
+
+.encabezado__aviso-administrativo .icono {
+  flex: none;
+}
+
+.encabezado__aviso-administrativo a {
+  color: var(--encabezado-texto);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* En el teléfono, la barra es una grilla (DL-113): «Secciones» ocupa el segundo renglón y la línea del aviso, el tercero. */
+@media (max-width: 40rem) {
+  .encabezado--administracion {
+    grid-template-areas:
+      'marca campana cuenta'
+      'navegacion navegacion navegacion'
+      'aviso aviso aviso';
+  }
+
+  .encabezado__aviso-administrativo {
+    grid-area: aviso;
+    align-items: flex-start;
+  }
+
+  .navegacion-administrativa__secciones {
+    width: 100%;
+  }
+}
+
 /* La entrada, el segundo factor, la configuración y los códigos: una columna angosta, como el ingreso común. */
 .acceso-administrativo {
   max-width: 34rem;
