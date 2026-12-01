@@ -59,7 +59,16 @@ import {
   PropuestaParaRevisarResponseSchema,
   type ConsultarPropuestasAlRecetarioRequest,
   type DecidirPropuestaRequest,
+  ListaDelRecetarioAdministradoResponseSchema,
+  RecetaDelRecetarioAdministradaResponseSchema,
+  type ConsultarRecetarioAdministradoRequest,
+  type CrearRecetaDelRecetarioRequest,
+  type DisponibilidadDeRecetaRequest,
+  type FotoDeRecetaDelRecetarioRequest,
+  type IntencionDeFotoDelRecetarioRequest,
+  type VersionarRecetaDelRecetarioRequest,
 } from './contratos-recetario';
+import { CalculoDeRecetaResponseSchema, type CalcularRecetaRequest } from './contratos-recetas';
 
 export type ResultadoAdministrativo<T> =
   | { readonly ok: true; readonly datos: T }
@@ -290,6 +299,35 @@ export function crearClienteAdministrativo(opciones: { readonly baseUrl: string;
     /** API-CEJ-07 — asociar la imagen subida o retirarla (DL-207). */
     imagenDeEjercicioDeTodos(token: string, exerciseId: string, pedido: ImagenDeEjercicioDeTodosRequest, claveDeIdempotencia: string) {
       return llamar('POST', `/admin/exercises/${encodeURIComponent(exerciseId)}/image`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: EjercicioDeAdministracionResponseSchema });
+    },
+    // ─── El ABM del Recetario de BE (pedido de Dirección del 2026-12-01) ─────────────────────────────────────────
+    /** API-RCT-06 — las recetas del Recetario de BE, disponibles o dadas de baja, con la búsqueda en el cuerpo. */
+    recetario(token: string, consulta: ConsultarRecetarioAdministradoRequest) {
+      return llamar('POST', '/admin/recipe-book/query', { token, cuerpo: consulta, esquema: ListaDelRecetarioAdministradoResponseSchema });
+    },
+    /** API-RCT-07 — una receta nueva del recetario, con su clave de idempotencia. */
+    crearRecetaDelRecetario(token: string, pedido: CrearRecetaDelRecetarioRequest, claveDeIdempotencia: string) {
+      return llamar('POST', '/admin/recipe-book', { token, cuerpo: pedido, claveDeIdempotencia, esquema: RecetaDelRecetarioAdministradaResponseSchema });
+    },
+    /** API-RCT-08 — una versión nueva, contra la versión vista, con su clave de idempotencia. */
+    versionarRecetaDelRecetario(token: string, recetaId: string, pedido: VersionarRecetaDelRecetarioRequest, claveDeIdempotencia: string) {
+      return llamar('POST', `/admin/recipe-book/${encodeURIComponent(recetaId)}/versions`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: RecetaDelRecetarioAdministradaResponseSchema });
+    },
+    /** API-RCT-09 — cargar o cambiar la foto, contra la versión vista, con su clave de idempotencia. */
+    fotoDeRecetaDelRecetario(token: string, recetaId: string, pedido: FotoDeRecetaDelRecetarioRequest, claveDeIdempotencia: string) {
+      return llamar('POST', `/admin/recipe-book/${encodeURIComponent(recetaId)}/image`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: RecetaDelRecetarioAdministradaResponseSchema });
+    },
+    /** API-RCT-10 — dar de baja o volver a dar de alta, contra la versión vista, con su clave de idempotencia. */
+    disponibilidadDeRecetaDelRecetario(token: string, recetaId: string, pedido: DisponibilidadDeRecetaRequest, claveDeIdempotencia: string) {
+      return llamar('POST', `/admin/recipe-book/${encodeURIComponent(recetaId)}/availability`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: RecetaDelRecetarioAdministradaResponseSchema });
+    },
+    /** API-RCT-11 — la intención de subida de la foto; los bytes van a la ruta firmada (API-MED-02). */
+    intencionDeFotoDelRecetario(token: string, pedido: IntencionDeFotoDelRecetarioRequest, claveDeIdempotencia: string) {
+      return llamar('POST', '/admin/recipe-book/image-upload-intents', { token, cuerpo: pedido, claveDeIdempotencia, esquema: IntencionDeSubidaResponseSchema });
+    },
+    /** API-RCT-12 — el cálculo sin guardar, mientras se edita. */
+    calcularRecetaDelRecetario(token: string, pedido: CalcularRecetaRequest) {
+      return llamar('POST', '/admin/recipe-book/calculations', { token, cuerpo: pedido, esquema: CalculoDeRecetaResponseSchema });
     },
   };
 }

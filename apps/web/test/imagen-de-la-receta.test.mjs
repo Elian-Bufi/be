@@ -193,7 +193,9 @@ test('NUA-06 · la receta nueva lleva la imagen en su formulario, antes de guard
   assert.match(IMAGEN, /const revision = await revisarImagen\(archivo\);/);
   assert.match(IMAGEN, /subir: \(clave\) => subirImagen\(token, elegida, \{ finalidad: 'RECIPE_REFERENCE', procedencia, autoria: declarada \}, clave\),/);
   assert.match(IMAGEN, /asociar: \(mediaId, expectedVersion, clave\) => api\.asociarImagenDeReceta\(token, receta\.recipeId, \{ mediaId, expectedVersion \}, clave\),/);
-  assert.equal(IMAGEN.split('subirImagen(').length - 1, 1, 'una sola subida');
+  // ABM del Recetario (2026-12-01): con la fuente de Administración, su subida y su asociación; sin ella, las del profesional.
+  assert.equal(IMAGEN.split('subirImagen(token').length - 1, 1, 'una sola subida');
+  assert.match(IMAGEN, /subir: \(clave\) => fuente\.subirImagen\(elegida, \{ procedencia, autoria: declarada \}, clave\),/);
   assert.equal(IMAGEN.split('api.asociarImagenDeReceta(').length - 1, 1, 'una sola asociación');
   assert.doesNotMatch(EDITOR, /subirImagen\(|asociarImagenDeReceta\(/, 'el editor no sube por su cuenta: usa la pieza común');
   // En la receta nueva no hay «Cargar imagen»: se carga al guardar, y se puede quitar lo elegido.
@@ -208,7 +210,9 @@ test('NUA-06 · al guardar la receta nueva, primero se crea; la imagen se carga 
   assert.match(EDITOR, /if \(conImagen\?\.tipo === 'fallo'\) return onGuardada\(creada, COPY_RECETAS\.guardada, enLaComida, \{ tipo: 'pendiente', pendiente: conImagen\.pendiente \}\);/);
   // Una versión nueva de una receta guardada no toca la imagen (va en la receta, no en la versión).
   assert.match(EDITOR, /return onGuardada\(r\.datos\.data, COPY_RECETAS\.versionNueva\(r\.datos\.data\.versionNumber\), enLaComida, SIN_IMAGEN\);/);
-  assert.equal(EDITOR.split('api.crearReceta(').length - 1, 1);
+  // ABM del Recetario (2026-12-01): el editor crea por su fuente; la del profesional, con API-REC-01.
+  assert.equal(EDITOR.split('await f.crear(').length - 1, 1);
+  assert.equal(leer('app/pro/recipes/fuente-del-editor.ts').split('api.crearReceta(').length - 1, 1);
   assert.doesNotMatch(IMAGEN, /crearReceta/, 'reintentar la imagen nunca crea la receta');
   // La procedencia de la imagen elegida es parte de lo que el formulario valida: va al resumen y marca su campo.
   assert.match(EDITOR, /if \(!cargada && imagen\.elegida && !imagen\.procedencia\) problemas\.push\(\{ id: `\$\{ID_DE_LA_IMAGEN\}-procedencia`, texto: COPY_RECETAS\.faltaLaProcedencia \}\);/);
@@ -233,7 +237,7 @@ test('NUA-06 · la receta guardada retoma la imagen pendiente: la falla a la vis
   assert.match(MIS_RECETAS, /imagenPendiente=\{imagenPendiente && imagenPendiente\.recetaId === recetaId \? imagenPendiente : null\}/);
   assert.match(MIS_RECETAS, /if \(imagenPendiente && imagenPendiente\.recetaId === recetaId\) setImagenPendiente\(null\);/);
   // El editor lleva la misma elección de la receta nueva a la guardada.
-  assert.match(EDITOR, /const imagen = useImagenParaCargar\(token, sesionPerdida, imagenPendiente\);/);
+  assert.match(EDITOR, /const imagen = useImagenParaCargar\(token, sesionPerdida, imagenPendiente, f\);/);
   assert.match(EDITOR, /<ImagenDeReceta\n\s+token=\{token\}\n\s+receta=\{cargada\}\n\s+sesionPerdida=\{sesionPerdida\}\n\s+imagen=\{imagen\}/);
 });
 

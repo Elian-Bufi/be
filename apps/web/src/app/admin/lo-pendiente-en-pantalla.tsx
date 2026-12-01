@@ -79,7 +79,7 @@ function TarjetaDeLoPendiente({ pendiente }: { pendiente: PendienteDelInicio }) 
         {pendiente.nombre}
       </button>
     ) : (
-      <Link className="tarjeta-pendiente__enlace" href={HREF.get(pendiente.seccion) ?? '/admin'} aria-describedby={cifra}>
+      <Link className="tarjeta-pendiente__enlace" href={`${HREF.get(pendiente.seccion) ?? '/admin'}${pendiente.consulta ?? ''}`} aria-describedby={cifra}>
         {pendiente.nombre}
       </Link>
     );

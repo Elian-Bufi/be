@@ -112,4 +112,46 @@ export const COPY_RECETARIO = {
   conCesion: (version: string, fecha: string) => `Con la cesión de la foto aceptada (${version}, ${fecha}).`,
   sinFotoEnLaPropuesta: 'Sin foto: no hay cesión.',
   filtro: { PENDING: 'Esperan revisión', ADDED: 'Sumadas', REJECTED: 'No sumadas' } as Readonly<Record<EstadoDePropuesta, string>>,
+  // ABM del Recetario de BE (2026-12-01): el editor, con la fuente de Administración.
+  verificado: 'Verificado',
+  conAlimentoAMano: 'Tiene un alimento cargado a mano por un profesional: en el Recetario de BE van solo alimentos del catálogo verificado. Cambialo por uno verificado.',
+} as const;
+
+/**
+ * El ABM del Recetario de BE en la consola de Administración (pedido de Dirección del 2026-12-01): crear, modificar, cargar
+ * la foto, dar de baja y volver a dar de alta las recetas del recetario. Dar de baja no borra nada.
+ */
+export const COPY_RECETARIO_ADMINISTRADO = {
+  titulo: 'Recetario de BE',
+  queEs: 'Las recetas que BE ofrece a todos los profesionales de Nutrición. Acá las creás, las corregís, les cargás la foto y las das de baja o de alta. Dar de baja no borra nada: los planes y las copias que ya la usan la siguen mostrando.',
+  vistas: { recetario: 'Recetas', propuestas: 'Propuestas de los profesionales' },
+  filtro: { AVAILABLE: 'Disponibles', WITHDRAWN: 'Dadas de baja' } as const,
+  buscar: 'Buscar por nombre',
+  nueva: 'Nueva receta',
+  abrir: (nombre: string) => `Editar «${nombre}»`,
+  volver: 'Volver al recetario',
+  sinRecetas: { AVAILABLE: 'No hay recetas disponibles con ese nombre.', WITHDRAWN: 'No hay recetas dadas de baja con ese nombre.' } as const,
+  origen: {
+    SEED: (codigo: string | null) => `De la semilla de BE${codigo ? ` · ${codigo}` : ''}`,
+    PROPOSAL: () => 'Propuesta por un profesional',
+    ADMINISTRATION: () => 'Creada por Administración',
+  } as const,
+  estado: { AVAILABLE: 'Disponible', WITHDRAWN: 'Dada de baja' } as const,
+  disponibilidad: 'Disponibilidad',
+  disponibleQueEs: 'Disponible: la ven todos los profesionales de Nutrición en el Recetario de BE y la pueden ofrecer en un plan o copiar.',
+  dadaDeBajaQueEs: 'Dada de baja: los profesionales ya no la ven en el Recetario de BE ni la pueden copiar. Los planes, las opciones y las copias que ya la usan la siguen mostrando.',
+  darDeBaja: 'Dar de baja',
+  darDeBajaPregunta: (nombre: string) => `¿Dar de baja «${nombre}»?`,
+  darDeBajaExplica: 'Deja de ofrecerse a los profesionales. No se borra nada: los planes y las copias que ya la usan no cambian, y la podés volver a dar de alta cuando quieras.',
+  motivoDeLaBaja: 'Motivo (opcional, queda en la historia)',
+  dandoDeBaja: 'Dando de baja…',
+  dadaDeBaja: (nombre: string) => `«${nombre}» quedó dada de baja. Los profesionales ya no la ven en el recetario.`,
+  volverADarDeAlta: 'Volver a dar de alta',
+  dandoDeAlta: 'Dando de alta…',
+  dadaDeAlta: (nombre: string) => `«${nombre}» volvió al Recetario de BE.`,
+  yaEstaba: 'La receta ya estaba así (quizás desde otra pestaña). Volvé a leer la lista para ver cómo quedó.',
+  historia: 'Historia de la disponibilidad',
+  sinHistoria: 'Siempre estuvo disponible.',
+  cambio: (estado: string, fecha: string, quien: string | null, motivo: string | null) => `${estado} · ${fecha} · ${quien ?? 'Sin indicar'}${motivo ? ` · ${motivo}` : ''}`,
+  guardadaNueva: (nombre: string) => `«${nombre}» ya está en el Recetario de BE. Si querés, cargale la foto.`,
 } as const;

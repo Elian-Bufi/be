@@ -3189,6 +3189,67 @@ it('TEST-CT (WP-RECETARIO-E-IMAGENES, DL-191): RCT-01 a 05 y MED-03 con la varia
   await request(servidor).post(`/api/v1/nutrition/recipe-book/${sumada.recipeBookRecipeId}/copies`).set('Authorization', `Bearer ${otra.token}`).send({}).expect(400); // sin clave
 });
 
+it('TEST-CT (ABM del Recetario de BE, 2026-12-01): RCT-06 a 12, con éxitos y errores declarados', async () => {
+  const pro = await prepararProfesional(app, `ct-abm-${randomUUID().slice(0, 6)}`, ['NUTRICION']);
+  const a = await administradorListo(app, prisma, `ct-abm-${randomUUID().slice(0, 6)}`);
+  const ajeno = randomUUID();
+  const cuerpo = { ...cuerpoDeReceta(RECETAS[0]!, await alimentosUsda(app, pro)), name: `Receta del contrato del ABM ${randomUUID().slice(0, 6)}` };
+  const escribir = (ruta: string, datos: Record<string, unknown>, clave = claveDeIdempotencia(), token = a.token) => adm(app, token).post(ruta).set('Idempotency-Key', clave).send(datos);
+  // RCT-07.
+  const claveDeAlta = claveDeIdempotencia();
+  const creada = (await escribir('/admin/recipe-book', cuerpo, claveDeAlta).expect(201)).body.data;
+  await escribir('/admin/recipe-book', { ...cuerpo, name: 'Otra' }, claveDeAlta).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await escribir('/admin/recipe-book', { ...cuerpo, extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await escribir('/admin/recipe-book', { ...cuerpo, ingredients: [{ ...cuerpo.ingredients[0]!, catalogItemVersionId: ajeno }] }).expect(422); // CATALOG_REFERENCE_INVALID
+  await adm(app, a.token).post('/admin/recipe-book').send(cuerpo).expect(400); // INVALID_REQUEST: sin clave
+  await escribir('/admin/recipe-book', cuerpo, claveDeIdempotencia(), pro.token).expect(403); // ACTION_FORBIDDEN
+  await adm(app).post('/admin/recipe-book').set('Idempotency-Key', claveDeIdempotencia()).send(cuerpo).expect(401);
+  // RCT-12.
+  await adm(app, a.token).post('/admin/recipe-book/calculations').send({ servings: cuerpo.servings, ingredients: cuerpo.ingredients }).expect(200);
+  await adm(app, a.token).post('/admin/recipe-book/calculations').send({ servings: 1, ingredients: [{ ...cuerpo.ingredients[0]!, catalogItemVersionId: ajeno }] }).expect(422); // CATALOG_REFERENCE_INVALID
+  await adm(app, a.token).post('/admin/recipe-book/calculations').send({ servings: 1 }).expect(400); // INVALID_REQUEST
+  // RCT-08.
+  const claveDeVersion = claveDeIdempotencia();
+  const v2 = (await escribir(`/admin/recipe-book/${creada.recipeId}/versions`, { ...cuerpo, description: 'Versión 2', expectedVersion: creada.version }, claveDeVersion).expect(200)).body.data;
+  await escribir(`/admin/recipe-book/${creada.recipeId}/versions`, { ...cuerpo, description: 'Otra', expectedVersion: creada.version }, claveDeVersion).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await escribir(`/admin/recipe-book/${creada.recipeId}/versions`, { ...cuerpo, expectedVersion: creada.version }).expect(409); // VERSION_CONFLICT
+  await escribir(`/admin/recipe-book/${ajeno}/versions`, { ...cuerpo, expectedVersion: 'v1' }).expect(404);
+  await escribir(`/admin/recipe-book/${creada.recipeId}/versions`, { ...cuerpo, ingredients: [{ ...cuerpo.ingredients[0]!, catalogItemVersionId: ajeno }], expectedVersion: v2.version }).expect(422); // CATALOG_REFERENCE_INVALID
+  await escribir(`/admin/recipe-book/${creada.recipeId}/versions`, { ...cuerpo }).expect(400); // INVALID_REQUEST: sin expectedVersion
+  // RCT-11 y RCT-09.
+  const foto = FOTOS[1]!;
+  const claveDeIntencion = claveDeIdempotencia();
+  const intencion = (await escribir('/admin/recipe-book/image-upload-intents', { contentType: 'image/png', byteSize: foto.length, provenance: 'AI_GENERATED', authorship: null }, claveDeIntencion).expect(201)).body.data;
+  await escribir('/admin/recipe-book/image-upload-intents', { contentType: 'image/png', byteSize: foto.length + 1, provenance: 'AI_GENERATED', authorship: null }, claveDeIntencion).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await escribir('/admin/recipe-book/image-upload-intents', { contentType: 'image/gif', byteSize: 10, provenance: 'AI_GENERATED', authorship: null }).expect(422); // FILE_TYPE_NOT_ALLOWED
+  await escribir('/admin/recipe-book/image-upload-intents', { contentType: 'image/png', byteSize: 50 * 1024 * 1024, provenance: 'AI_GENERATED', authorship: null }).expect(422); // FILE_SIZE_NOT_ALLOWED
+  await escribir('/admin/recipe-book/image-upload-intents', { contentType: 'image/png', byteSize: 10, provenance: 'AI_GENERATED', authorship: null, purpose: 'RECIPE_REFERENCE' }).expect(400); // UNKNOWN_FIELD
+  const subida = (await subirBytes(app, intencion.uploadPath as string, foto, 'image/png').expect(200)).body.data;
+  const claveDeFoto = claveDeIdempotencia();
+  const conFoto = (await escribir(`/admin/recipe-book/${creada.recipeId}/image`, { mediaId: subida.mediaId, expectedVersion: v2.version }, claveDeFoto).expect(200)).body.data;
+  await escribir(`/admin/recipe-book/${creada.recipeId}/image`, { mediaId: ajeno, expectedVersion: v2.version }, claveDeFoto).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await escribir(`/admin/recipe-book/${creada.recipeId}/image`, { mediaId: subida.mediaId, expectedVersion: v2.version }).expect(409); // VERSION_CONFLICT
+  await escribir(`/admin/recipe-book/${creada.recipeId}/image`, { mediaId: ajeno, expectedVersion: conFoto.version }).expect(422); // MEDIA_REFERENCE_INVALID
+  await escribir(`/admin/recipe-book/${ajeno}/image`, { mediaId: subida.mediaId, expectedVersion: 'v1' }).expect(404);
+  await escribir(`/admin/recipe-book/${creada.recipeId}/image`, { mediaId: subida.mediaId }).expect(400); // INVALID_REQUEST
+  // RCT-10.
+  const claveDeBaja = claveDeIdempotencia();
+  const baja = (await escribir(`/admin/recipe-book/${creada.recipeId}/availability`, { decision: 'WITHDRAW', reason: 'Del contrato', expectedVersion: conFoto.version }, claveDeBaja).expect(200)).body.data;
+  await escribir(`/admin/recipe-book/${creada.recipeId}/availability`, { decision: 'RESTORE', expectedVersion: baja.version }, claveDeBaja).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await escribir(`/admin/recipe-book/${creada.recipeId}/availability`, { decision: 'WITHDRAW', expectedVersion: conFoto.version }).expect(409); // VERSION_CONFLICT
+  await escribir(`/admin/recipe-book/${creada.recipeId}/availability`, { decision: 'WITHDRAW', expectedVersion: baja.version }).expect(422); // INVALID_STATE_TRANSITION
+  await escribir(`/admin/recipe-book/${creada.recipeId}/availability`, { decision: 'RESTORE', reason: 'No va', expectedVersion: baja.version }).expect(422); // VALIDATION_FAILED
+  await escribir(`/admin/recipe-book/${ajeno}/availability`, { decision: 'WITHDRAW', expectedVersion: 'v1' }).expect(404);
+  await escribir(`/admin/recipe-book/${creada.recipeId}/availability`, { decision: 'BORRAR', expectedVersion: baja.version }).expect(400); // INVALID_REQUEST
+  // RCT-06.
+  await adm(app, a.token).post('/admin/recipe-book/query').send({ availability: 'WITHDRAWN', q: 'contrato del ABM', limit: 5 }).expect(200);
+  await adm(app, a.token).post('/admin/recipe-book/query').send({}).expect(200);
+  await adm(app, a.token).post('/admin/recipe-book/query').send({ extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await adm(app, a.token).post('/admin/recipe-book/query').send({ cursor: '###' }).expect(400); // INVALID_CURSOR
+  await adm(app, pro.token).post('/admin/recipe-book/query').send({}).expect(403); // ACTION_FORBIDDEN
+  await adm(app).post('/admin/recipe-book/query').send({}).expect(401);
+});
+
 it('TEST-CT (WP-EDITOR-ENTRENAMIENTO-TANDA-2, DL-198): RMX-01 y 02, ESF-01 y 02 y EJE-06, con éxitos y errores declarados', async () => {
   const servidor = app.getHttpServer();
   const ajeno = randomUUID();

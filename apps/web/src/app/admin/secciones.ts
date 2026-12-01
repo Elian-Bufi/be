@@ -92,7 +92,7 @@ export function gruposDeAdministracion(conRestablecimiento: boolean): readonly G
       titulo: N.grupos.catalogo,
       secciones: [
         { clave: 'alimentos', href: '/admin/foods', texto: COPY_REVISION_DE_ALIMENTOS.titulo, nota: 'Verificarlos con una fuente o marcar su equivalente', icono: 'alimento' },
-        { clave: 'recetario', href: '/admin/recipes', texto: COPY_RECETARIO.propuestas, nota: 'Sumar las recetas que propusieron los profesionales', icono: 'receta' },
+        { clave: 'recetario', href: '/admin/recipes', texto: COPY_RECETARIO.recetarioDeBe, nota: 'Crear, editar y dar de baja las recetas; sumar las propuestas', icono: 'receta' },
         { clave: 'plantillas', href: '/admin/training-templates', texto: COPY_PLANTILLAS_DE_BE_EN_ADMINISTRACION.menu, nota: COPY_PLANTILLAS_DE_BE_EN_ADMINISTRACION.menuNota, icono: 'plantillas' },
         // DL-207: el catálogo de ejercicios de todos (alta, cambios y baja).
         { clave: 'ejercicios', href: '/admin/exercises', texto: COPY_EJERCICIOS_EN_ADMINISTRACION.menu, nota: COPY_EJERCICIOS_EN_ADMINISTRACION.menuNota, icono: 'entrenamiento' },
