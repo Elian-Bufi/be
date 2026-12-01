@@ -54,6 +54,7 @@ import { CuandoLaRevisas } from '../cuando-la-revisas';
 import { falloPropioDeAplicar, textoDeLaAplicacion } from '../aplicar-la-revision';
 import { enfocarLaRevision, useLaRevisionPedida, usePreparar, useRetornoALaFicha } from '../retorno-y-preparacion';
 import { HitosDelPeriodo, revisionesParaLosHitos } from '../hitos-del-periodo';
+import { EstrategiaEnElTiempo } from '../estrategia-en-el-tiempo';
 import {
   AreaDeTexto,
   AYUDA_DE_LA_INTERPRETACION,
@@ -160,6 +161,8 @@ function ListaDeRevisiones({ onAplicada }: { onAplicada: (texto: string, alPlan:
             {contexto.process?.state !== 'ABIERTO' ? <SinSeguimientoAbierto contexto={contexto} /> : null}
             {/* RR-41 (RR-12): los hitos del último año, desde la Línea de tiempo del servidor; las «Mantener» seguidas, en un renglón. */}
             <HitosDelPeriodo area="ENTRENAMIENTO" token={token} asesoradoId={asesoradoId} sesionPerdida={sesionPerdida} revisiones={paraLosHitos} onVerRevision={verRevision} />
+            {/* RR-41 (RR-13): «Patrones» del plan que se revisa, plegado; la carga y el máximo, de a un ejercicio. */}
+            <EstrategiaEnElTiempo area="ENTRENAMIENTO" token={token} asesoradoId={asesoradoId} sesionPerdida={sesionPerdida} planId={planes.versiones.tipo === 'lista' ? (planes.versiones.versiones[0]?.trainingPlanId ?? null) : null} />
             <h3 className="revisiones__subtitulo">Cada revisión</h3>
             {contexto.previousReviews.length === 0 ? <p>Todavía no hay revisiones registradas.</p> : null}
             <ul className="lista lista--unida">

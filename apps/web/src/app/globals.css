@@ -12443,6 +12443,24 @@ input[type='checkbox'].casilla-de-be:disabled {
   }
 }
 
+/* RR-13: «La estrategia en el tiempo», plegada debajo de los hitos; al abrirse, «Patrones» con su densidad compacta. */
+.estrategia {
+  margin: 0 0 1.25rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--superficie);
+  min-width: 0;
+}
+
+.estrategia > summary {
+  font-size: 1.05rem;
+}
+
+.estrategia__rotulo {
+  margin: 0.4rem 0 0.6rem;
+}
+
 /* «Cada revisión»: el título de la lista, debajo de los hitos. */
 .revisiones__subtitulo {
   margin: 0 0 0.5rem;

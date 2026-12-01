@@ -94,6 +94,22 @@ test('TEST-RR-12: «Hitos del período» desde la Línea de tiempo del servidor,
   assert.doesNotMatch(sinComentarios(HITOS), /insignia--si|--exito|cumplimiento|adherencia/);
 });
 
+test('TEST-RR-13: «La estrategia en el tiempo» es «Patrones» del plan que se revisa, plegada, con un rótulo honesto', async () => {
+  const ESTRATEGIA = leer('estrategia-en-el-tiempo.tsx');
+  // El mismo componente de los editores, no otro motor de gráficos; se monta solo al abrirla.
+  assert.match(ESTRATEGIA, /import \{ PatronesDelPlan \} from '\.\/graficos\/patrones\/patrones-del-plan-en-pantalla';/);
+  assert.match(ESTRATEGIA, /onToggle=\{\(e\) => setAbierta\(e\.currentTarget\.open\)\}/);
+  assert.match(ESTRATEGIA, /\{abierta \? <PatronesDelPlan token=\{token\} asesoradoId=\{asesoradoId\} sesionPerdida=\{sesionPerdida\} area=\{area\} planId=\{planId\} \/> : null\}/);
+  // El `planId` es la identidad del plan (lo que pide el componente), nunca una versión.
+  assert.match(REV.nutrition, /<EstrategiaEnElTiempo area="NUTRICION" [^>]*planId=\{planes\.versiones\.tipo === 'lista' \? \(planes\.versiones\.versiones\[0\]\?\.nutritionPlanId \?\? null\) : null\} \/>/);
+  assert.match(REV.training, /<EstrategiaEnElTiempo area="ENTRENAMIENTO" [^>]*planId=\{planes\.versiones\.tipo === 'lista' \? \(planes\.versiones\.versiones\[0\]\?\.trainingPlanId \?\? null\) : null\} \/>/);
+  assert.match(leer('graficos/patrones/patrones-del-plan-en-pantalla.tsx'), /La identidad del plan que se edita \(`trainingPlanId` o `nutritionPlanId`\), nunca una versión/);
+  // Coincidir no es causar; en Entrenamiento, de a un ejercicio.
+  assert.match(ESTRATEGIA, /noPruebaCausas: 'Coinciden en el tiempo; esto no prueba que una cosa cause la otra\.'/);
+  assert.match(ESTRATEGIA, /area === 'ENTRENAMIENTO' \? `\$\{COPY_ESTRATEGIA\.deCadaEjercicio\} `/);
+  assert.doesNotMatch(sinComentarios(ESTRATEGIA), /volumen|%|cumplimiento|adherencia|causó|gracias a/i);
+});
+
 test('TEST-RR-14: «¿Qué cambió entre dos etapas?» solo con dos etapas identificables, y Analizar las lee tal cual', async () => {
   // Las dos etapas salen del dominio (las dos versiones activadas); si no, no hay enlace.
   assert.match(LO_QUE_DEJO, /const etapas = etapasDeLaRevision\(planId, versiones\.versiones\);/);

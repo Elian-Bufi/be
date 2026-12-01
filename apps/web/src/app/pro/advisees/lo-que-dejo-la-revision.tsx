@@ -52,9 +52,6 @@ export function useVersionesDelPlan<V extends VersionDelPlanLeida>(
   return { versiones: estado.tipo === 'falla' ? { tipo: 'falla', reintentar: recargar } : estado, recargar };
 }
 
-/** La versión vigente del plan entre las leídas, para lo que va con el plan entero (los patrones, RR-13). */
-export const vigenteEntre = <V extends VersionDelPlanLeida>(v: VersionesDelPlan<V>): V | null => (v.tipo === 'lista' ? (v.versiones.find((x) => x.isEffective) ?? null) : null);
-
 /** RR-14: la dirección de Analizar con «¿Qué cambió entre dos etapas?» y las dos versiones ya elegidas. */
 export function hrefDeLasDosEtapas(asesoradoId: string, area: AreaDeLasRevisiones, antes: string, despues: string): string {
   const p = new URLSearchParams({ id: asesoradoId, vista: 'analizar', pregunta: 'comparar-etapas', area, etapaA: antes, etapaB: despues });
