@@ -362,13 +362,29 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 
 *Dos tareas del catálogo que se definen con el ABM de ejercicios y de recetas.*
 
-> **Se completa con el ABM (en desarrollo, 2/12):** «Ejercicios del catálogo».
->
-> **Para qué.** Cuidar el catálogo de ejercicios que usan todos los profesionales de Entrenamiento: sumar, modificar o retirar un ejercicio, con su imagen y su procedencia, sin romper los planes que ya lo citan.
->
-> **Quién puede.** La cuenta administrativa con el segundo factor vigente.
->
-> **Los pasos.** Se escriben cuando el ABM esté terminado, con los nombres reales de su pantalla.
+## 5.1 Ejercicios del catálogo: alta, cambios y baja
+
+**Para qué.** Cuidar el catálogo de ejercicios que usan todos los profesionales de Entrenamiento: sumar uno que falta, corregir su nombre, su clasificación, sus zonas musculares o su imagen, y darlo de baja sin borrar nada.
+
+**Quién puede.** La cuenta administrativa con el segundo factor vigente.
+
+![Figura 13: «Ejercicios del catálogo de BE», con el buscador, el filtro y la lista. Captura del website](pendiente)
+
+**Los pasos.**
+
+1. En la consola, «Catálogo de BE» → «Ejercicios». Arriba, «Buscar por nombre» (encuentra también por los nombres alternativos, sin importar las tildes) y «Mostrar»: «Disponibles» o «Dados de baja».
+2. **Para sumar uno:** «Nuevo ejercicio». Completar el «Nombre» (como lo va a buscar un profesional en «Agregar ejercicios»), los «Nombres alternativos» con «Agregar otro nombre» (el «Idioma» y, si es de un país, «País (opcional)», con dos letras como AR), la «Clasificación» (la usan los filtros) y las «Zonas musculares», cada una principal o secundaria. Tocar «Dar de alta el ejercicio».
+3. **Para cambiarlo:** «Editar» en su renglón, cambiar lo que haga falta y «Guardar los cambios». Cambiar el nombre no cambia los planes ya activados.
+4. **La imagen:** en el mismo formulario, subirla con su procedencia, su autoría, su texto alternativo, su licencia y su revisión técnica.
+5. **Para darlo de baja:** «Dar de baja» y confirmar en «¿Dar de baja «…»?» con «Sí, dar de baja». Para volver a ofrecerlo, en «Dados de baja», «Volver a dar de alta».
+
+**Lo que se ve.** «Se dio de alta «…».», «Se guardaron los cambios de «…».», «Se dio de baja «…».» o ««…» volvió a estar disponible.». Cada renglón dice de dónde viene el ejercicio («Cargado por Administración», «De wger» o «De demostración») y si tiene imagen y zonas. Nada se borra: un ejercicio dado de baja deja de aparecer en «Agregar ejercicios» y en el buscador de las personas, y los planes y las sesiones que ya lo usan lo siguen mostrando como estaba.
+
+| Si pasa esto | Qué hacer |
+| --- | --- |
+| «Ya hay un ejercicio disponible con ese nombre en el catálogo.» | Buscarlo: quizás ya existe con otro nombre; sumarle un nombre alternativo en lugar de crear otro. |
+| «Este ejercicio cambió en otra pestaña o lo cambió otra persona de Administración.» | Volver a abrirlo para ver cómo está ahora y repetir el cambio. |
+| «Está dado de baja: para cambiarlo, primero volvé a darlo de alta.» | «Volver a dar de alta», cambiarlo y, si hace falta, darlo de baja de nuevo. |
 
 > **Se completa con el ABM (en desarrollo, 2/12):** «Recetario de BE: alta, baja y modificación».
 >
