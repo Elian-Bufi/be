@@ -39,6 +39,7 @@ import {
   PALABRAS_QUE_CALIFICAN,
   partesDeObservacion,
   primerPlanDelPeriodo,
+  pendientesDelArea,
   sintesisDelResumen,
   textoDeObservacion,
   textoDelAlcance,
@@ -925,4 +926,16 @@ test('comparar dos etapas arma las métricas del área: en entrenamiento pide el
   assert.deepEqual(nut.destino.metricas.map((m) => m.metricId), ['nutricion.energia', 'nutricion.proteinas', 'antropometria.peso']);
   const trn = resolverPregunta('comparar-etapas', { area: 'ENTRENAMIENTO', stageA: V1, stageB: V3 }, { ...CONTEXTO, etapas: { NUTRITION: [], TRAINING: etapasDelArea(VIGENCIAS.map((v) => ({ ...v, domain: 'TRAINING' as const })), 'TRAINING', HOY, AHORA) } });
   assert.deepEqual(trn, { estado: 'FALTA_ELEGIR', requisitos: ['EJERCICIO'], noAplican: [] });
+});
+
+test('RR-04: los pendientes del Resumen del área son los de la ficha, con la misma regla', () => {
+  const resumen = nutricion({ lastReview: { reviewId: REVISION, recordedAt: CORTE, author: PRO, application: null }, draftPlan: { planVersionId: BORRADOR, recordedAt: '2026-10-07T12:00:00.000Z', fromReviewId: REVISION }, activePlan: { planVersionId: V3, activatedAt: '2026-09-25T13:00:00.000Z', nextReviewAt: HOY } });
+  const d: DatosDeLaSintesis = { ...DATOS, nutricion: { ...DATOS.nutricion!, resumen } };
+  const EXPLICITOS = ['REVISION_SIN_APLICAR', 'PROXIMA_REVISION', 'BORRADOR_SIN_ACTIVAR'];
+  const deLaFicha = sintesisDelResumen(d).filter((o) => o.area === 'NUTRICION' && EXPLICITOS.includes(o.regla));
+  const delResumen = pendientesDelArea('NUTRICION', resumen, d.hoy);
+  assert.deepEqual(delResumen, deLaFicha);
+  assert.deepEqual(delResumen.map((o) => o.regla), EXPLICITOS);
+  // Sin resumen (no se pudo leer o no hay datos), ningún pendiente: quien lo muestra no dice «nada pendiente».
+  assert.deepEqual(pendientesDelArea('NUTRICION', null, d.hoy), []);
 });

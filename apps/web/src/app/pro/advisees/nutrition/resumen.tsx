@@ -30,7 +30,10 @@ import { FormularioDeEvaluacion, FormularioDeObjetivo } from './formularios';
 import { ReferenciaDelObjetivo } from './referencia-del-objetivo';
 import { ContextoCitado } from '../training/resumen';
 import { UltimaRevision } from '../ultima-revision';
+import { PendientesDelArea, type AccionesDeLosPendientes } from '../pendientes-del-area';
 import { RegistrosDeLaSemana } from './registros-de-la-semana';
+import { LaSemanaEnElResumen } from './la-semana-en-el-resumen';
+import { LoRegistradoFrenteAlObjetivo } from './lo-registrado-frente-al-objetivo';
 import { textoDelMacro } from '../seguimiento/tira-del-objetivo';
 import { KcalDelObjetivo } from './suma-de-los-rangos';
 import { gramosDelObjetivo, macrosEnProporcion } from './planificacion';
@@ -155,7 +158,13 @@ function Resumen({
   pedirInformacion: string;
 }) {
   const { delProfesional } = useNombres();
-  const { token, asesoradoId, sesionPerdida } = useNutricion();
+  const { token, asesoradoId, sesionPerdida, ir } = useNutricion();
+  // RR-04: lo que hace cada pendiente, sin salir del área.
+  const acciones: AccionesDeLosPendientes = {
+    verRevision: (reviewId) => onVerRevision(reviewId),
+    prepararRevision: () => ir({ vista: 'revisiones', preparar: '1' }, { agregarAlHistorial: true }),
+    abrirPlan: onIrAlPlan,
+  };
   const { evaluaciones, objetivos, planes, contexto } = lecturas;
   const efectivo = objetivos?.ok ? (objetivos.datos.find((o) => o.isEffective) ?? null) : null;
   const borrador = planes?.ok ? (planes.datos.find((p) => p.state === 'DRAFT') ?? null) : null;
@@ -169,6 +178,8 @@ function Resumen({
           <p>{aviso}</p>
         </AvisoFlotante>
       ) : null}
+
+      <PendientesDelArea area="NUTRICION" acciones={acciones} />
 
       <section className="seccion" aria-labelledby="titulo-estado">
         <h2 id="titulo-estado">Estado del seguimiento</h2>
@@ -267,6 +278,8 @@ function Resumen({
         </dl>
       </section>
 
+      <LaSemanaEnElResumen />
+
       <section className="seccion" aria-labelledby="titulo-objetivo">
         <h2 id="titulo-objetivo">Objetivo</h2>
         {objetivos === null ? <Cargando /> : null}
@@ -279,6 +292,7 @@ function Resumen({
                 <dt>Requerimiento energético</dt>
                 <dd>{cantidad(efectivo.estimatedEnergyRequirement.value, 'kcal')} por día</dd>
               </div>
+              <LoRegistradoFrenteAlObjetivo />
               <div>
                 <dt>Proteínas · carbohidratos · grasas</dt>
                 {/* RR-02: cada macro con su unidad (uno en proporción de las kcal no son gramos), y debajo la cuenta de los

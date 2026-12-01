@@ -87,3 +87,37 @@ test('TEST-RR-04: la cobertura de la semana, la misma lectura y el mismo texto q
   assert.match(SEMANA, /estado\.tipo === 'falla' \? \(\s*<>\s*<span className="tenue">No se pudo leer: no quiere decir que no haya\.<\/span>/);
   for (const fuente of [SEMANA, PALABRAS]) assert.doesNotMatch(fuente.replace(/\/\*\*[\s\S]*?\*\//g, ''), /%|porcentaje|cumplimiento|adherencia/i);
 });
+
+test('TEST-RR-05 (RR-04 y RR-40): los pendientes del Resumen, con la regla de la ficha y sin «nada pendiente» a ciegas', () => {
+  const PENDIENTES = leer('pendientes-del-area.tsx');
+  const MARCO = leer('marco-del-area.tsx');
+  assert.match(PENDIENTES, /const pendientes = pendientesDelArea\(area, dominio\.summary, hoy\);/);
+  assert.match(PENDIENTES, /textoDeObservacion\(o, formato\)/);
+  // Lo leído por el marco (API-DSH-03), sin otra lectura; sin saberlo, el bloque no aparece.
+  assert.match(PENDIENTES, /if \(resumen === null \|\| resumen === 'nada'\) return null;/);
+  assert.match(PENDIENTES, /if \(pendientes\.length === 0\) return null;/);
+  assert.doesNotMatch(PENDIENTES, /api\./);
+  assert.doesNotMatch(PENDIENTES.replace(/\/\*\*[\s\S]*?\*\//g, ''), /[Nn]ada pendiente/);
+  assert.match(MARCO, /<ContextoDelResumenDelMarco\.Provider value=\{resumen\}>/);
+  assert.match(RES_NUT, /<PendientesDelArea area="NUTRICION" acciones=\{acciones\} \/>/);
+  assert.match(RES_ENT, /<PendientesDelArea\s+area="ENTRENAMIENTO"/);
+});
+
+test('TEST-RR-06 (RR-05 y RR-06): lo registrado al lado del objetivo, sin restar, y la semana día por día', () => {
+  const FRENTE = leer('nutrition/lo-registrado-frente-al-objetivo.tsx');
+  const SEMANA = leer('nutrition/la-semana-en-el-resumen.tsx');
+  // La media de Analizar y de la ficha: resumirPeriodo con la definición de la métrica, y su cobertura en palabras.
+  assert.match(FRENTE, /const DEFINICION = definicionDeMetrica\('nutricion\.energia'\);/);
+  assert.match(FRENTE, /resumirPeriodo\(estado\.serie, DEFINICION, rango\.desde, rango\.hasta, rango\.hoy\)/);
+  assert.match(FRENTE, /coberturaBreve\(r\)\.principal/);
+  assert.match(FRENTE, /leerMetricaNutricional\(lectura, 'ENERGY', rango\.desde, rango\.hasta\)/);
+  // Nunca una resta del objetivo (DL-153) ni un cero por falta de datos.
+  const codigo = FRENTE.replace(/\/\*\*[\s\S]*?\*\//g, '');
+  assert.doesNotMatch(codigo, /estimatedEnergyRequirement|−|diferencia/);
+  assert.match(codigo, /no es un cero/);
+  assert.match(RES_NUT, /<LoRegistradoFrenteAlObjetivo \/>/);
+  // GR-14, el gráfico de «Patrones», con la tira por comida: el mismo componente, el mismo período de 7 días.
+  assert.match(SEMANA, /<IndicadoYRegistradoPorDia lectura=\{lectura\} periodo=\{periodo\} densidad="COMPLETA"/);
+  assert.match(SEMANA, /restarDias\(hoy, DIAS_DE_LA_SEMANA_DEL_RESUMEN - 1\)/);
+  assert.match(RES_NUT, /<LaSemanaEnElResumen \/>/);
+});

@@ -148,6 +148,14 @@ export function EstadoDeLecturaDelArea({ r, onReintentar, que = null, children }
 type Acceso = { tipo: 'cargando' } | { tipo: 'error' } | { tipo: 'listo'; vinculos: readonly Vinculo[] };
 /** Lo que el resumen deja leer: sin preguntar todavía, área por área, o nada (el asesorado entero no está disponible). */
 type LecturaDelResumen = null | 'nada' | DashboardResponse['data']['domains'];
+
+/**
+ * RR-04: lo que el marco ya leyó de API-DSH-03 (los últimos días), para que el Resumen del área diga sus pendientes con la
+ * regla de la ficha sin pedirlo otra vez. `null`: todavía no llegó o no se pudo leer; `'nada'`: sin acceso. Quien lo usa
+ * no dice «nada pendiente» con `null`.
+ */
+const ContextoDelResumenDelMarco = createContext<LecturaDelResumen>(null);
+export const useResumenDelMarco = (): LecturaDelResumen => useContext(ContextoDelResumenDelMarco);
 /** Qué hace una lectura con la huella: la toma como punto de partida, la compara con él, o no la toca. */
 type ConLaHuella = 'base' | 'comparar' | null;
 
@@ -444,11 +452,13 @@ export function MarcoDelArea<C extends string>({
         <div className={ancho ? 'seccion-del-area seccion-del-area--ancha' : 'seccion-del-area'} key={version}>
           <Contexto.Provider value={contexto}>
             <ContextoDeLaPersona.Provider value={nombre}>
+              <ContextoDelResumenDelMarco.Provider value={resumen}>
               {!token ? <EsperandoSesion /> : null}
               {token && yo.tipo === 'cargando' ? <Cargando /> : null}
               {token && yo.tipo === 'error' ? <ErrorConReintento onReintentar={cargarYo} /> : null}
               {token && yo.tipo === 'sin-espacio' ? <SinEspacioProfesional /> : null}
               {listo ? retirado ? <NoDisponibleEnElArea /> : children : null}
+              </ContextoDelResumenDelMarco.Provider>
             </ContextoDeLaPersona.Provider>
           </Contexto.Provider>
         </div>

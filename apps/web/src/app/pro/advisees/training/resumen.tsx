@@ -56,6 +56,7 @@ import {
 } from './contexto-citable';
 import { useEntrenamiento } from './entrenamiento';
 import { UltimaRevision } from '../ultima-revision';
+import { PendientesDelArea } from '../pendientes-del-area';
 import { pedidoDesde } from '../forms/formulario-de-inicio';
 import { ConceptosFrecuentes, lugarDelConcepto } from '../conceptos-frecuentes';
 import { evaluacionMasReciente } from '../evaluacion-reciente';
@@ -160,6 +161,15 @@ export function VistaDeResumen() {
             <p>{aviso}</p>
           </AvisoFlotante>
         ) : null}
+        {/* RR-04 y RR-40: los pendientes del área, con la regla de la ficha. */}
+        <PendientesDelArea
+          area="ENTRENAMIENTO"
+          acciones={{
+            verRevision: (reviewId) => ir({ vista: 'revisiones', revision: reviewId }, { agregarAlHistorial: true }),
+            prepararRevision: () => ir({ vista: 'revisiones', preparar: '1' }, { agregarAlHistorial: true }),
+            abrirPlan: () => irA('plan'),
+          }}
+        />
         <Estado lecturas={lecturas} onIrA={irA} onVerRevision={(reviewId) => (reviewId ? ir({ vista: 'revisiones', revision: reviewId }, { agregarAlHistorial: true }) : irA('revisiones'))} />
 
         <section className="seccion" aria-labelledby="titulo-objetivo">

@@ -147,21 +147,16 @@ const REGISTRO_DEL_AREA: Readonly<Record<'NUTRICION' | 'ENTRENAMIENTO', { readon
 
 type AreaConPlan = 'NUTRICION' | 'ENTRENAMIENTO';
 
-function delArea(
-  area: AreaConPlan,
-  resumen: ResumenDeNutricion | ResumenDeEntrenamiento | null,
-  novedades: LecturaDeLaSintesis<NovedadesDeUnArea>,
-  d: DatosDeLaSintesis,
-): ObservacionDelResumen[] {
+/**
+ * RR-04 (WP-RESUMEN-Y-REVISIONES): los pendientes explícitos de un área, que dicen la ficha y el Resumen del área con
+ * la misma regla: la última revisión sin aplicar, la revisión acordada dentro de los próximos días (o vencida) y el
+ * borrador del plan. Solo eso: los estados de lectura, permiso o carga los dice cada pantalla aparte.
+ */
+export function pendientesDelArea(area: 'NUTRICION' | 'ENTRENAMIENTO', resumen: ResumenDeNutricion | ResumenDeEntrenamiento | null, hoy: string): ObservacionDelResumen[] {
   const salida: ObservacionDelResumen[] = [];
   const ultima = resumen?.lastReview ?? null;
-  const corte: CorteDeRevision | null = ultima ? { reviewId: ultima.reviewId, instante: ultima.recordedAt } : null;
-  const desdeElCorte: AlcanceDeObservacion | null = corte ? { tipo: 'DESDE_LA_REVISION', corte } : null;
   const tipoDeRevision = area === 'NUTRICION' ? 'NUTRITION_REVIEW' : 'TRAINING_REVIEW';
   const tipoDeVersion = area === 'NUTRICION' ? 'NUTRITION_PLAN_VERSION' : 'TRAINING_PLAN_VERSION';
-  const tipoDeObjetivo = area === 'NUTRICION' ? 'NUTRITION_OBJECTIVE_VERSION' : 'TRAINING_OBJECTIVE_VERSION';
-
-  // 1 · Pendientes explícitos.
   if (ultima && ultima.application === null) {
     salida.push({
       regla: 'REVISION_SIN_APLICAR',
@@ -175,7 +170,7 @@ function delArea(
   }
   const proxima = resumen?.activePlan?.nextReviewAt ?? null;
   if (proxima) {
-    const dias = diasEntreFechas(d.hoy, proxima);
+    const dias = diasEntreFechas(hoy, proxima);
     if (dias <= DIAS_DE_ANTICIPACION_DE_LA_REVISION) {
       salida.push({
         regla: 'PROXIMA_REVISION',
@@ -200,6 +195,25 @@ function delArea(
       args: { planVersionId: borrador.planVersionId, registradoEl: borrador.recordedAt, deLaRevision: borrador.fromReviewId !== null },
     });
   }
+  return salida;
+}
+
+function delArea(
+  area: AreaConPlan,
+  resumen: ResumenDeNutricion | ResumenDeEntrenamiento | null,
+  novedades: LecturaDeLaSintesis<NovedadesDeUnArea>,
+  d: DatosDeLaSintesis,
+): ObservacionDelResumen[] {
+  const salida: ObservacionDelResumen[] = [];
+  const ultima = resumen?.lastReview ?? null;
+  const corte: CorteDeRevision | null = ultima ? { reviewId: ultima.reviewId, instante: ultima.recordedAt } : null;
+  const desdeElCorte: AlcanceDeObservacion | null = corte ? { tipo: 'DESDE_LA_REVISION', corte } : null;
+  const tipoDeRevision = area === 'NUTRICION' ? 'NUTRITION_REVIEW' : 'TRAINING_REVIEW';
+  const tipoDeVersion = area === 'NUTRICION' ? 'NUTRITION_PLAN_VERSION' : 'TRAINING_PLAN_VERSION';
+  const tipoDeObjetivo = area === 'NUTRICION' ? 'NUTRITION_OBJECTIVE_VERSION' : 'TRAINING_OBJECTIVE_VERSION';
+
+  // 1 · Pendientes explícitos: la misma regla que el Resumen de cada área (RR-04).
+  salida.push(...pendientesDelArea(area, resumen, d.hoy));
 
   // 2 · Cambios de planificación después del corte.
   if (corte && resumen?.activePlan && Date.parse(resumen.activePlan.activatedAt) > Date.parse(corte.instante)) {
