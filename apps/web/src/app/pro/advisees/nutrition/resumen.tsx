@@ -29,6 +29,10 @@ import { numerosDeVersion } from './plan';
 import { FormularioDeEvaluacion, FormularioDeObjetivo } from './formularios';
 import { ReferenciaDelObjetivo } from './referencia-del-objetivo';
 import { ContextoCitado } from '../training/resumen';
+import { UltimaRevision } from '../ultima-revision';
+import { textoDelMacro } from '../seguimiento/tira-del-objetivo';
+import { KcalDelObjetivo } from './suma-de-los-rangos';
+import { gramosDelObjetivo, macrosEnProporcion } from './planificacion';
 import { useNombres } from '../../../../lib/nombres-ocultos';
 import { FormulariosDeLaEvaluacion } from '../evaluacion/formularios-de-la-evaluacion';
 import { CorreccionesDespuesDeLaEvaluacion } from '../evaluacion/evaluacion-inicial';
@@ -49,7 +53,7 @@ const NOMBRE: Readonly<Record<Clave, string>> = {
 };
 
 export function VistaDeResumen() {
-  const { token, asesoradoId, sesionPerdida, irA } = useNutricion();
+  const { token, asesoradoId, sesionPerdida, irA, ir } = useNutricion();
   const [lecturas, setLecturas] = useState<Lecturas>({ evaluaciones: null, objetivos: null, planes: null, contexto: null });
   const [formulario, setFormulario] = useState<'evaluacion' | 'objetivo' | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -117,6 +121,7 @@ export function VistaDeResumen() {
         }}
         onIrAlPlan={() => irA('plan')}
         onIrARevisiones={() => irA('revisiones')}
+        onVerRevision={(reviewId) => (reviewId ? ir({ vista: 'revisiones', revision: reviewId }, { agregarAlHistorial: true }) : irA('revisiones'))}
         pedirInformacion={pedidoDesde('nutricion', asesoradoId)}
       />
     </LecturasParciales>
@@ -132,6 +137,7 @@ function Resumen({
   onListo,
   onIrAlPlan,
   onIrARevisiones,
+  onVerRevision,
   pedirInformacion,
 }: {
   lecturas: Lecturas;
@@ -142,6 +148,8 @@ function Resumen({
   onListo: (texto: string) => void;
   onIrAlPlan: () => void;
   onIrARevisiones: () => void;
+  /** RR-01: abre esa revisión en la lista, enfocada; sin revisión, la lista. */
+  onVerRevision: (reviewId: string | null) => void;
   /** PF-02 (FR-02): la dirección del pedido, con «Cómo comés hoy» elegido y la vuelta a este Resumen. */
   pedirInformacion: string;
 }) {
@@ -230,6 +238,12 @@ function Resumen({
             </dd>
           </div>
           <div>
+            <dt>Última revisión</dt>
+            <dd>
+              <SegunLectura lectura={contexto}>{(c) => <UltimaRevision revision={c.previousReviews[0] ?? null} onVer={onVerRevision} />}</SegunLectura>
+            </dd>
+          </div>
+          <div>
             <dt>{COPY_NUTRICION.revisionPendiente}</dt>
             <dd>
               <SegunLectura lectura={contexto}>
@@ -265,9 +279,12 @@ function Resumen({
               </div>
               <div>
                 <dt>Proteínas · carbohidratos · grasas</dt>
+                {/* RR-02: cada macro con su unidad (uno en proporción de las kcal no son gramos), y debajo la cuenta de los
+                    gramos y la parte de cada uno, la misma del editor. */}
                 <dd>
-                  {cantidad(efectivo.macronutrientDistribution.protein.value, 'g')} · {cantidad(efectivo.macronutrientDistribution.carbohydrate.value, 'g')} ·{' '}
-                  {cantidad(efectivo.macronutrientDistribution.fat.value, 'g')} por día
+                  {textoDelMacro(efectivo.macronutrientDistribution.protein)} · {textoDelMacro(efectivo.macronutrientDistribution.carbohydrate)} ·{' '}
+                  {textoDelMacro(efectivo.macronutrientDistribution.fat)} por día
+                  <KcalDelObjetivo kcal={efectivo.estimatedEnergyRequirement.value} gramos={gramosDelObjetivo(efectivo)} enProporcion={macrosEnProporcion(efectivo)} compacto />
                 </dd>
               </div>
               <div>
