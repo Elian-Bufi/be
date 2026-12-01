@@ -33,6 +33,7 @@ import { UltimaRevision } from '../ultima-revision';
 import { PendientesDelArea, type AccionesDeLosPendientes } from '../pendientes-del-area';
 import { RegistrosDeLaSemana } from './registros-de-la-semana';
 import { LaSemanaEnElResumen } from './la-semana-en-el-resumen';
+import { UltimaTomaEnElResumen } from '../anthropometry/ultima-toma-en-resumen';
 import { LoRegistradoFrenteAlObjetivo } from './lo-registrado-frente-al-objetivo';
 import { textoDelMacro } from '../seguimiento/tira-del-objetivo';
 import { KcalDelObjetivo } from './suma-de-los-rangos';
@@ -332,6 +333,9 @@ function Resumen({
         ) : null}
         {objetivos?.ok && !efectivo ? <p>{COPY_NUTRICION.sinObjetivo}</p> : null}
       </section>
+
+      {/* RR-07: la última toma, según el permiso efectivo (el servidor lo decide en una sola lectura). */}
+      <UltimaTomaEnElResumen token={token} asesoradoId={asesoradoId} sesionPerdida={sesionPerdida} />
 
       <LaSemanaEnElResumen />
 

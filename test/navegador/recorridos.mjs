@@ -1128,6 +1128,11 @@ async function evidencia({ p, d, salida }) {
   await p.goto(revisiones, { waitUntil: 'networkidle2' });
   const item = `[data-evidencia-de="${d.revision.reviewId}"]`;
   await elemento(p, item);
+  // RR-12: los hitos del período, desde la Línea de tiempo del servidor, con su rango a la vista; nunca a medio leer.
+  await p.waitForFunction(() => ['lista', 'falla'].includes(document.querySelector('[data-hitos]')?.dataset.hitos ?? ''), { timeout: ESPERA, polling: 100 });
+  assert.equal(await p.$eval('[data-hitos]', (e) => e.dataset.hitos), 'lista', 'los hitos se leyeron');
+  assert.match(await p.$eval('[data-hitos] .hitos__rango', (e) => e.innerText), /\S/);
+  await captura(p, salida, 'revisiones-con-hitos-1440');
   const tarjeta = await p.$eval(item, (e) => e.closest('li').innerText);
   assert.match(tarjeta, /período revisado:/, 'la revisión dice qué período se revisó');
   assert.match(tarjeta, /registró: Lic\. Recorrido evidencia/, 'y quién la registró');
