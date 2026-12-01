@@ -33,6 +33,7 @@ import {
   resultadosDeLaToma,
   serieDeValores,
   sumasDelPieDePliegues,
+  textoDeLaDiferenciaDeLaSerie,
   seriesDeEvolucion,
   tomasPorDefecto,
   tramosDeLaSerie,
@@ -403,6 +404,16 @@ test('Serie · la diferencia es la última menos la primera toma con dato, solo 
   assert.equal(serieDeValores([null, null]).ultimo, null);
   // Sin ruido binario: 0,1 + 0,2 no da 0,30000000000000004.
   assert.equal(serieDeValores([valor(0.1), valor(0.4)]).resta?.delta, 0.3);
+});
+
+test('RR-30 · la diferencia de una serie se escribe con su signo y su unidad, igual en la lámina y en la silueta', () => {
+  assert.equal(textoDeLaDiferenciaDeLaSerie(serieDeValores([valor(40.2), valor(41.5)])), '+1,3 cm');
+  assert.equal(textoDeLaDiferenciaDeLaSerie(serieDeValores([valor(12, 'mm'), valor(10.5, 'mm')])), '−1,5 mm');
+  assert.equal(textoDeLaDiferenciaDeLaSerie(serieDeValores([valor(40.2, 'cm', 'otro-v1||cm'), valor(41.5)])), 'No comparables');
+  // Una sola toma con dato: no hay nada que restar, y no se inventa un cero.
+  assert.equal(textoDeLaDiferenciaDeLaSerie(serieDeValores([null, valor(9, 'mm')])), null);
+  // Ubica, no califica: ni flechas ni palabras de juicio, solo el signo.
+  for (const v of [[valor(80), valor(78)], [valor(80), valor(82)]]) assert.doesNotMatch(textoDeLaDiferenciaDeLaSerie(serieDeValores(v)) ?? '', /mejor|peor|bien|mal|↑|↓/i);
 });
 
 test('Serie · la línea une solo tomas consecutivas con dato y del mismo grupo: nada cruza un hueco', () => {
