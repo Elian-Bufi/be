@@ -63,7 +63,7 @@ test('TEST-ADM-NAV-01 · la navegación lista todas las secciones, agrupadas y a
   const nombre = (clave) => grupos.flatMap((g) => g.secciones).find((s) => s.clave === clave)?.texto;
   assert.equal(nombre('incidencias'), D.COPY_INCIDENCIAS.administracion.titulo);
   assert.equal(nombre('alimentos'), D.COPY_REVISION_DE_ALIMENTOS.titulo);
-  assert.equal(nombre('recetario'), D.COPY_RECETARIO.propuestas);
+  assert.equal(nombre('recetario'), D.COPY_RECETARIO.recetarioDeBe);
   assert.equal(nombre('plantillas'), D.COPY_PLANTILLAS_DE_BE_EN_ADMINISTRACION.menu);
   assert.equal(nombre('incorporar'), D.COPY_ADMINISTRACION.incorporacion.abrir);
   assert.equal(nombre('seguridad'), D.COPY_ADMINISTRACION.consola.seguridad);

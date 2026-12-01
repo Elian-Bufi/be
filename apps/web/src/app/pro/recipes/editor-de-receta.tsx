@@ -11,12 +11,14 @@
  *   receta nueva, y se carga sola al guardarla: se crea la receta (API-REC-01) y, con la versión que devuelve, se sube el
  *   medio y se asocia (API-REC-05). Si la receta quedó guardada y la imagen no, `onGuardada` lo avisa con lo elegido
  *   (`pendiente`): la receta guardada lo muestra con su falla y «Reintentar la imagen», que no vuelve a crear la receta.
+ * - **ABM del Recetario (pedido de Dirección del 2026-12-01):** el mismo editor sirve a Administración para las recetas del
+ *   Recetario de BE, con otra fuente (`fuente-del-editor.ts`): sus operaciones (API-RCT-07 a 12) y los alimentos
+ *   verificados. Ahí no se propone ni se retira la imagen; se cambia.
  */
 import {
   COPY_RECETARIO,
   COPY_RECETAS,
   ETIQUETA_DE_PREPARACION,
-  ETIQUETA_DE_PROVEEDOR,
   leerNumero,
   motivoDeNumeroIlegible,
   nombreAlternativoComoAclaracion,
@@ -24,8 +26,6 @@ import {
   type CalcularRecetaRequest,
   type CalculoDeReceta,
   type DetalleDeRecetaResponse,
-  type ElementoDeCatalogo,
-  type ElementoEncontrado,
   type EstadoDePreparacion,
   type Receta,
 } from '@be/domain';
@@ -36,12 +36,12 @@ import { AnuncioDeLosAvisos, Aviso, Campo, ResumenDeErrores, erroresPorCampo, us
 import { COPY_AVISOS_VIVOS } from '../../../components/validacion-viva';
 import { OrigenEnElCatalogo } from '../../../components/origen-en-el-catalogo';
 import { useAntesDeSalir, useCambiosParaSalir } from '../../../components/salida-segura';
-import { api, type Resultado } from '../../../lib/api';
+import { type Resultado } from '../../../lib/api';
 import { fecha } from '../../../lib/formato';
 import { mensajeDeFallo, useClaveDeIntento } from '../../../lib/intento';
-import { procedenciaDeElemento } from '../advisees/nutrition/importacion';
 import { TablaDeCalculo } from './calculo-de-receta';
 import { anotarLaImagenSinCargar, SIN_IMAGEN, type ImagenAlCrear, type ImagenPendiente } from './cargar-la-imagen';
+import { fuenteDelProfesional, type AlimentoParaElegir, type FuenteDelEditor } from './fuente-del-editor';
 import { ImagenDeLaRecetaNueva, ImagenDeReceta, useImagenParaCargar } from './imagen-de-receta';
 import { ProponerAlRecetario } from './proponer-al-recetario';
 
@@ -69,15 +69,6 @@ type EstadoDelCalculo =
 
 let siguienteClave = 0;
 const nuevaClave = () => `ing-${++siguienteClave}`;
-
-/** La fuente de un alimento donde se lo elige: con USDA, el registro y su estado de preparación (RF-060; DL-119). */
-function fuenteDelAlimento(e: ElementoDeCatalogo): string | null {
-  const fuente = e.externalSource;
-  if (fuente?.provider === 'USDA_FDC_SR_LEGACY' && fuente.usdaReference) {
-    return `${ETIQUETA_DE_PROVEEDOR.USDA_FDC_SR_LEGACY} · NDB ${fuente.usdaReference.ndbNumber} · ${fuente.usdaReference.preparationDescription}`;
-  }
-  return procedenciaDeElemento(e);
-}
 
 /** La cantidad escrita, si es un número mayor que cero; si no, `null`. */
 function cantidadValida(texto: string): number | null {
@@ -125,6 +116,8 @@ export function EditorDeReceta({
   enElPlan = null,
   alCambiarLoEscrito,
   imagenPendiente = null,
+  fuente = null,
+  alCambiarLaReceta,
 }: {
   token: string;
   sesionPerdida: (r: Resultado<unknown>) => boolean;
@@ -144,9 +137,18 @@ export function EditorDeReceta({
   alCambiarLoEscrito?: (hay: boolean) => void;
   /** NUA-06: la imagen que se eligió al crear esta receta y no se pudo cargar; la sección de la imagen la retoma. */
   imagenPendiente?: ImagenPendiente | null;
+  /**
+   * ABM del Recetario (2026-12-01): de dónde lee y dónde escribe (`fuente-del-editor.ts`). Sin ella, «Mis recetas» del
+   * profesional; con la de Administración, una receta del Recetario de BE (sin proponer, y sin retirar la imagen).
+   */
+  fuente?: FuenteDelEditor | null;
+  /** ABM del Recetario: la receta cambió sin guardar una versión (su imagen), para que quien la contiene tenga su versión. */
+  alCambiarLaReceta?: (r: Receta) => void;
 }) {
+  const f = useMemo(() => fuente ?? fuenteDelProfesional(token), [fuente, token]);
+  const deAdministracion = f.quien === 'ADMINISTRACION';
   const [cargada, setCargada] = useState<Detalle | null>(null);
-  // DL-191: una receta del Recetario de BE no se edita acá (`del-recetario`): se copia a Mis recetas.
+  // DL-191: una receta del Recetario de BE no se edita acá (`del-recetario`): se copia a Mis recetas. Administración sí.
   const [lectura, setLectura] = useState<'cargando' | 'lista' | 'no-disponible' | 'sin-area' | 'error' | 'del-recetario'>(recetaId ? 'cargando' : 'lista');
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
@@ -166,18 +168,18 @@ export function EditorDeReceta({
   const [fallo, setFallo] = useState<string | null>(null);
   const [avisoDeImagen, setAvisoDeImagen] = useState<string | null>(null);
   // NUA-06: la imagen elegida, desde la receta nueva hasta la guardada (la de antes de guardar, o la pendiente).
-  const imagen = useImagenParaCargar(token, sesionPerdida, imagenPendiente);
+  const imagen = useImagenParaCargar(token, sesionPerdida, imagenPendiente, f);
   const intento = useClaveDeIntento();
   const generacion = useRef(0);
 
   async function cargar() {
     if (!recetaId) return;
     setLectura('cargando');
-    const r = await api.consultarReceta(token, recetaId);
+    const r = await f.consultar(recetaId);
     if (sesionPerdida(r)) return;
     if (!r.ok) return setLectura(r.tipo === 'API' && r.codigo === 'RESOURCE_NOT_FOUND' ? 'no-disponible' : r.tipo === 'API' && r.codigo === 'ACTION_FORBIDDEN' ? 'sin-area' : 'error');
     const d = r.datos.data;
-    if (d.origin === 'BE_RECIPE_BOOK') return setLectura('del-recetario');
+    if (d.origin === 'BE_RECIPE_BOOK' && !deAdministracion) return setLectura('del-recetario');
     setCargada(d);
     setNombre(d.name);
     setDescripcion(d.description ?? '');
@@ -218,14 +220,14 @@ export function EditorDeReceta({
     if (!pedido) return setCalculo({ tipo: 'incompleto' });
     setCalculo((c) => (c.tipo === 'listo' ? { ...c, actualizando: true } : { tipo: 'calculando' }));
     const espera = setTimeout(async () => {
-      const r = await api.calcularReceta(token, pedido);
+      const r = await f.calcular(pedido);
       if (esta !== generacion.current || sesionPerdida(r)) return;
       if (r.ok) return setCalculo({ tipo: 'listo', calculo: r.datos.data, actualizando: false });
       setCalculo({ tipo: 'fallo', texto: r.tipo === 'API' && r.codigo === 'CATALOG_REFERENCE_INVALID' ? COPY_RECETAS.ingredienteNoDisponible : COPY_RECETAS.noSePudoCalcular });
     }, 350);
     return () => clearTimeout(espera);
     // `clavePedido` resume el pedido: el efecto corre cuando cambia lo que se calcula, no en cada render.
-  }, [clavePedido, sucio, token, sesionPerdida]);
+  }, [clavePedido, sucio, f, sesionPerdida]);
 
   const cambiar = () => {
     setSucio(true);
@@ -262,12 +264,14 @@ export function EditorDeReceta({
     setEnviando(true);
     setFallo(null);
     const cuerpo = { ...calculable, name: nombre.trim(), description: descripcion.trim() || null, steps: pasos.map((p) => p.trim()).filter(Boolean) };
-    const r = cargada ? await api.editarReceta(token, cargada.recipeId, { ...cuerpo, expectedVersion: cargada.version }, intento.actual()) : await api.crearReceta(token, cuerpo, intento.actual());
+    const r = cargada ? await f.editar(cargada.recipeId, { ...cuerpo, expectedVersion: cargada.version }, intento.actual()) : await f.crear(cuerpo, intento.actual());
     intento.registrar(r);
     if (sesionPerdida(r)) return setEnviando(false);
     if (!r.ok) {
       setEnviando(false);
       if (r.tipo === 'API' && r.codigo === 'CATALOG_REFERENCE_INVALID') return setFallo(COPY_RECETAS.ingredienteNoDisponible);
+      // ABM del Recetario: lo cargado a mano por un profesional no entra al Recetario de BE.
+      if (r.tipo === 'API' && r.codigo === 'VALIDATION_FAILED' && r.issues.some((i) => i.code === 'OWN_FOOD_NOT_PROPOSABLE')) return setFallo(COPY_RECETARIO.conAlimentoAMano);
       if (r.tipo === 'API' && r.codigo === 'ACTION_FORBIDDEN') return setFallo(COPY_RECETAS.soloNutricion);
       return setFallo(mensajeDeFallo(r));
     }
@@ -409,7 +413,7 @@ export function EditorDeReceta({
             </ol>
           ) : null}
           <BuscadorDeAlimentos
-            token={token}
+            fuente={f}
             sesionPerdida={sesionPerdida}
             error={porCampo['receta-buscar-texto'] ?? null}
             onElegir={(e) => {
@@ -420,7 +424,7 @@ export function EditorDeReceta({
                   catalogItemId: e.catalogItemId,
                   catalogItemVersionId: e.versionId,
                   nombre: e.name,
-                  fuente: fuenteDelAlimento(e),
+                  fuente: e.fuente,
                   cantidad: '',
                   unidad: e.composition.referenceAmount === '100ml' ? 'ml' : 'g',
                   estado: '',
@@ -517,16 +521,18 @@ export function EditorDeReceta({
             receta={cargada}
             sesionPerdida={sesionPerdida}
             imagen={imagen}
+            fuente={f}
             onCambio={(r, aviso) => {
               setCargada((d) => (d ? { ...d, ...r } : d));
               setAvisoDeImagen(aviso);
+              alCambiarLaReceta?.(r);
             }}
           />
         </section>
       ) : null}
 
       {/* DL-191: proponer la receta propia al Recetario de BE (fuera del cuadro de la receta nueva del plan). */}
-      {cargada && !enElPlan ? (
+      {cargada && !enElPlan && !deAdministracion ? (
         <ProponerAlRecetario
           token={token}
           receta={cargada}
@@ -556,19 +562,19 @@ export function EditorDeReceta({
 }
 
 function BuscadorDeAlimentos({
-  token,
+  fuente,
   sesionPerdida,
   error,
   onElegir,
 }: {
-  token: string;
+  fuente: FuenteDelEditor;
   sesionPerdida: (r: Resultado<unknown>) => boolean;
   error: string | null;
-  onElegir: (e: ElementoDeCatalogo) => void;
+  onElegir: (e: AlimentoParaElegir) => void;
 }) {
   const [texto, setTexto] = useState('');
   // Lo que trajo la última búsqueda, con el texto con que se buscó: sin resultados, el mensaje lo dice.
-  const [resultados, setResultados] = useState<{ readonly texto: string; readonly alimentos: readonly ElementoEncontrado[] } | null>(null);
+  const [resultados, setResultados] = useState<{ readonly texto: string; readonly alimentos: readonly AlimentoParaElegir[] } | null>(null);
   const [buscando, setBuscando] = useState(false);
   // Una búsqueda que falló, con su texto (para reintentarla tal cual) y su motivo.
   const [fallo, setFallo] = useState<{ readonly texto: string; readonly motivo: string } | null>(null);
@@ -581,7 +587,7 @@ function BuscadorDeAlimentos({
     const esta = ++pedido.current;
     setBuscando(true);
     setFallo(null);
-    const r = await api.buscarEnCatalogo(token, que);
+    const r = await fuente.buscarAlimentos(que);
     if (esta !== pedido.current) return;
     setBuscando(false);
     if (sesionPerdida(r)) return;
@@ -590,7 +596,7 @@ function BuscadorDeAlimentos({
       setResultados(null);
       return setFallo({ texto: que, motivo: mensajeDeFallo(r) });
     }
-    setResultados({ texto: que, alimentos: r.datos.data.filter((e) => e.available) });
+    setResultados({ texto: que, alimentos: r.datos.data });
   }
   /** «Limpiar búsqueda»: el campo vacío, el foco en él y el buscador como al empezar. */
   const limpiar = () => {
@@ -649,11 +655,12 @@ function BuscadorDeAlimentos({
                 <p className="lista__titulo">
                   {e.name}
                   {/* DL-141: si apareció por un nombre alternativo, cuál: «Palta (aguacate)». */}
-                  {e.matchedAlternativeName ? <span className="nombre-alternativo"> ({nombreAlternativoComoAclaracion(e.matchedAlternativeName)})</span> : null}
+                  {e.alternativo ? <span className="nombre-alternativo"> ({nombreAlternativoComoAclaracion(e.alternativo)})</span> : null}
                 </p>
-                {/* DL-141 D-6: de dónde sale, breve; el detalle, en la pista del origen. */}
+                {/* DL-141 D-6: de dónde sale, breve; el detalle, en la pista del origen. En Administración, todos son verificados. */}
                 <p className="nota">
-                  {COPY_RECETAS.cada100(String(e.composition.energyKcal).replace('.', ','), e.composition.referenceAmount)} · <OrigenEnElCatalogo item={e} />
+                  {COPY_RECETAS.cada100(String(e.composition.energyKcal).replace('.', ','), e.composition.referenceAmount)} ·{' '}
+                  {e.encontrado ? <OrigenEnElCatalogo item={e.encontrado} /> : COPY_RECETARIO.verificado}
                 </p>
                 <button
                   type="button"

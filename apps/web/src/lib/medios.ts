@@ -18,6 +18,7 @@ import {
   medidasAlAchicar,
   TipoDeImagenSchema,
   type FinalidadDeMedio,
+  type IntencionDeSubidaResponse,
   type Medio,
   type ProcedenciaDeMedio,
   type RutasDeLaImagen,
@@ -116,14 +117,23 @@ export async function subirImagen(
   datos: { readonly finalidad: FinalidadDeMedio; readonly procedencia: ProcedenciaDeMedio; readonly autoria: string | null },
   claveDeIdempotencia: string,
 ): Promise<Resultado<{ data: Medio }>> {
+  return subirConIntencion(imagen, (tipo, bytes) =>
+    api.crearIntencionDeSubida(token, { purpose: datos.finalidad, contentType: tipo, byteSize: bytes, provenance: datos.procedencia, authorship: datos.autoria }, claveDeIdempotencia),
+  );
+}
+
+/**
+ * Los bytes de la imagen elegida a la ruta firmada (API-MED-02), después de la intención que da `crearIntencion`: la del
+ * profesional (API-MED-01) o, desde el ABM del Recetario (2026-12-01), la de Administración (API-RCT-11).
+ */
+export async function subirConIntencion(
+  imagen: ImagenElegida,
+  crearIntencion: (tipo: TipoDeImagen, bytes: number) => Promise<Resultado<IntencionDeSubidaResponse>>,
+): Promise<Resultado<{ data: Medio }>> {
   // DL-191: se sube lo achicado, si se achicó; si no, el archivo tal cual.
   const contenido = imagen.paraSubir?.contenido ?? imagen.archivo;
   const tipo = imagen.paraSubir?.tipo ?? imagen.tipo;
-  const intencion = await api.crearIntencionDeSubida(
-    token,
-    { purpose: datos.finalidad, contentType: tipo, byteSize: contenido.size, provenance: datos.procedencia, authorship: datos.autoria },
-    claveDeIdempotencia,
-  );
+  const intencion = await crearIntencion(tipo, contenido.size);
   if (!intencion.ok) return intencion;
   return api.subirMedio(intencion.datos.data.uploadPath, contenido, tipo);
 }

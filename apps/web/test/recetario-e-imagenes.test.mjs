@@ -32,7 +32,8 @@ test('TEST-REC-020 · antes de subir, el navegador achica la imagen a 1600 px en
   // Se achica al elegirla (`revisarImagen`), no al subir: el reintento con la misma clave sube los mismos bytes.
   assert.match(MEDIOS, /const achicada = await achicarAntesDeSubir\(archivo, medidas\.ancho, medidas\.alto\);/);
   assert.match(MEDIOS, /const contenido = imagen\.paraSubir\?\.contenido \?\? imagen\.archivo;/);
-  assert.match(MEDIOS, /byteSize: contenido\.size/);
+  // ABM del Recetario (2026-12-01): la intención la da quien llama (el profesional o Administración), con lo que se sube.
+  assert.match(MEDIOS, /const intencion = await crearIntencion\(tipo, contenido\.size\);/);
   assert.equal(D.LIMITES_DE_MEDIO.ladoAlAchicarEnElCliente, 1600);
 });
 
@@ -60,8 +61,9 @@ test('TEST-REC-022 · «Recetas» tiene dos pestañas; el recetario se lee, se a
   assert.match(RECETARIO, /api\.recetarioDeBe\(token, \{ limit: '50'/);
   assert.match(RECETARIO, /api\.copiarRecetaDelRecetario\(token, origen\.recipeId, intento\.actual\(origen\.recipeId\)\)/);
   // Una receta del recetario no se edita en el editor de recetas.
-  assert.match(EDITOR_DE_RECETA, /if \(d\.origin === 'BE_RECIPE_BOOK'\) return setLectura\('del-recetario'\);/);
-  assert.match(IMAGEN, /if \(receta\.origin === 'BE_RECIPE_BOOK'\) \{/);
+  // ABM del Recetario (2026-12-01): de solo lectura para el profesional; Administración la edita con su fuente.
+  assert.match(EDITOR_DE_RECETA, /if \(d\.origin === 'BE_RECIPE_BOOK' && !deAdministracion\) return setLectura\('del-recetario'\);/);
+  assert.match(IMAGEN, /if \(receta\.origin === 'BE_RECIPE_BOOK' && !deAdministracion\) \{/);
 });
 
 test('TEST-REC-023 · en el cajón del plan: la miniatura de cada receta, cargar su imagen ahí mismo y el Recetario de BE', () => {
@@ -89,7 +91,8 @@ test('TEST-REC-025 · Administración ve el autor, las parecidas y la cesión, y
   assert.match(ADMIN, /C\.propuestaPor\(p\.proposedBy\.displayName\)/);
   assert.match(ADMIN, /data-parecidas/);
   assert.match(ADMIN, /C\.conCesion\(p\.photoAssignment\.textVersion/);
-  assert.match(SECCIONES, /href: '\/admin\/recipes', texto: COPY_RECETARIO\.propuestas/);
+  // ABM del Recetario (2026-12-01): la sección es el Recetario de BE, con las propuestas como una de sus vistas.
+  assert.match(SECCIONES, /href: '\/admin\/recipes', texto: COPY_RECETARIO\.recetarioDeBe/);
   assert.doesNotMatch(MENU, /\/admin\/recipes/, 'una sola entrada: la de la navegación');
 });
 

@@ -61,6 +61,8 @@ export interface PendienteDelInicio {
   readonly nombre: string;
   /** Qué se cuenta, en una línea. */
   readonly detalle: string;
+  /** La vista de la sección, si tiene más de una: las propuestas son una vista de «Recetario de BE» (ABM, 2026-12-01). */
+  readonly consulta?: string;
 }
 
 export const COPY_LO_PENDIENTE = {
@@ -78,5 +80,5 @@ export const PENDIENTES_DEL_INICIO: readonly PendienteDelInicio[] = [
   { clave: 'incidencias', seccion: 'incidencias', nombre: 'Incidencias pendientes', detalle: 'Abiertas o en curso' },
   { clave: 'profesionales', seccion: 'profesionales', nombre: 'Profesionales esperando una decisión', detalle: 'Con un área pendiente de revisión' },
   { clave: 'alimentos', seccion: 'alimentos', nombre: 'Alimentos sin revisar', detalle: 'Cargados a mano por los profesionales' },
-  { clave: 'recetario', seccion: 'recetario', nombre: 'Propuestas al Recetario', detalle: 'Esperan que se sumen o no' },
+  { clave: 'recetario', seccion: 'recetario', nombre: 'Propuestas al Recetario', detalle: 'Esperan que se sumen o no', consulta: '?vista=propuestas' },
 ];
