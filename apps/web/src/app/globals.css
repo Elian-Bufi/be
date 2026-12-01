@@ -25848,6 +25848,18 @@ html:has(.estacion:not([data-en-el-asistente])) {
   max-width: 48rem;
 }
 /* «Las últimas 4 semanas» del Resumen de Entrenamiento: el gráfico de semanas, sin estirarse en 1920. */
+/* Dirección (1/12): la composición de la última toma, a la vista en la tarjeta de Antropometría de la ficha, compacta. */
+.composicion-en-la-tarjeta .pieza-del-area {
+  gap: 0.35rem;
+}
+.composicion-en-la-tarjeta .pieza-del-area__titulo {
+  font-size: 0.9rem;
+}
+.composicion-en-la-tarjeta .pieza-del-area__nota,
+.composicion-en-la-tarjeta .composicion-de-la-toma__cambio {
+  font-size: 0.82rem;
+  margin: 0;
+}
 .las-ultimas-semanas .grafico-de-semanas,
 .grafico-del-periodo .grafico-de-semanas {
   max-width: 30rem;

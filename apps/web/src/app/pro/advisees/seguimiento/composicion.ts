@@ -429,6 +429,11 @@ export interface LaUltimaToma {
   readonly anterior: { readonly fecha: string; readonly reparto: RepartoDelPeso; readonly particion: Particion | null } | null;
   /** La toma repartida anterior es de otro reparto, método o protocolo: no hay diferencias que escribir. */
   readonly cambioDeMetodo: boolean;
+  /**
+   * La primera toma de lo leído con el mismo reparto, método y protocolo, si es anterior a `anterior`: «desde el inicio»
+   * del período que se mira (Dirección, 1/12).
+   */
+  readonly primera: { readonly fecha: string; readonly reparto: RepartoDelPeso } | null;
   /** Una toma posterior a la repartida, que tiene solo el peso. */
   readonly despues: { readonly fecha: string; readonly peso: number } | null;
 }
@@ -449,7 +454,10 @@ export function laUltimaToma(tomas: readonly TomaDeLaComposicion[], pedida: Fami
   const previa = repartidas[repartidas.length - 2] ?? null;
   const igual = previa !== null && previa.r.comparable === ultima.r.comparable;
   const ultimaConPeso = [...c.columnas].reverse()[0];
+  const primeraIgual = repartidas.find((x) => x.r.comparable === ultima.r.comparable) ?? null;
+  const primera = primeraIgual && previa && igual && primeraIgual.t.fecha < previa.t.fecha ? { fecha: primeraIgual.t.fecha, reparto: primeraIgual.r } : null;
   return {
+    primera,
     fecha: ultima.t.fecha,
     reparto: ultima.r,
     particion: ultima.r.particion,

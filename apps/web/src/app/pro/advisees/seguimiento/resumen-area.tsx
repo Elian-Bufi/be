@@ -342,7 +342,9 @@ function PiezaDeAntropometria({
   const hoy = hoyEn();
   return (
     <>
-      <ComposicionDeLaUltimaToma lectura={lectura} recargar={recargar} desde={desde} hasta={hasta} fecha={(c) => diaDelAnioEnCurso(c, hoy)} href={href} plegada={plegada} />
+      {/* Dirección (1/12): la composición son los datos que el profesional necesita y ocupan poco: a la vista en la tarjeta,
+          no detrás de un renglón plegado. La evolución (gráficos) sigue plegada. */}
+      <ComposicionDeLaUltimaToma lectura={lectura} recargar={recargar} desde={desde} hasta={hasta} fecha={(c) => diaDelAnioEnCurso(c, hoy)} href={href} plegada={false} compacta />
       {lectura.tipo === 'lista' ? <SiluetaEnLaTarjeta tomas={lectura.tomas} plegada={plegada} hoy={hoy} href={hrefDeAntropometria} /> : null}
       {lectura.tipo === 'lista' ? <EvolucionDeLasTomasEnLaTarjeta tomas={lectura.tomas} plegada={plegada} href={hrefDeLaEvolucion} /> : null}
     </>
