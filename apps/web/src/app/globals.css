@@ -14605,6 +14605,124 @@ details[open] > summary:not([class])::before {
   }
 }
 
+/* Lo que espera una acción, arriba de la lista: cinco tarjetas con su cuenta, como las cifras del espacio profesional. */
+.lo-pendiente {
+  margin: 0.25rem 0 1.75rem;
+}
+
+.lo-pendiente__titulo {
+  margin: 0 0 0.6rem;
+  color: var(--tenue);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.lo-pendiente__tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* La tarjeta entera lleva a su sección: el enlace del nombre la cubre (salvo «Reintentar», que va encima). */
+.tarjeta-pendiente {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.85rem 1rem 0.9rem;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--superficie);
+  box-shadow: var(--sombra-suave);
+}
+
+.tarjeta-pendiente:hover {
+  background: var(--fondo-suave);
+}
+
+.tarjeta-pendiente:has(.tarjeta-pendiente__enlace:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.tarjeta-pendiente > p {
+  margin: 0;
+}
+
+.tarjeta-pendiente__cifra {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mientras se lee, y cuando no espera nada, la cifra va en el tenue: lo que espera una acción es lo que resalta. */
+.tarjeta-pendiente[aria-busy='true'] .tarjeta-pendiente__cifra,
+.tarjeta-pendiente[data-sin-pendientes] .tarjeta-pendiente__cifra {
+  color: var(--tenue);
+}
+
+/* Una lectura que falló no es un número: lo dice en palabras, a la altura de la cifra. */
+.tarjeta-pendiente__falla {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.2rem;
+  font-weight: 600;
+}
+
+.tarjeta-pendiente__nombre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.tarjeta-pendiente__nombre .icono {
+  color: var(--tenue);
+}
+
+.tarjeta-pendiente__enlace {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tarjeta-pendiente__enlace::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.tarjeta-pendiente__enlace:focus-visible {
+  outline: none;
+}
+
+.tarjeta-pendiente__detalle {
+  line-height: 1.35;
+}
+
+.tarjeta-pendiente__reintentar {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  margin-top: 0.45rem;
+}
+
 /* La entrada, el segundo factor, la configuración y los códigos: una columna angosta, como el ingreso común. */
 .acceso-administrativo {
   max-width: 34rem;
