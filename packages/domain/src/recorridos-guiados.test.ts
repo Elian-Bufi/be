@@ -20,6 +20,11 @@ import {
   pendientesDeMandar,
   RECORRIDO_DEL_EDITOR_DE_ENTRENAMIENTO as E,
   RECORRIDO_DEL_EDITOR_DE_NUTRICION as N,
+  RECORRIDO_DEL_ESPACIO_PROFESIONAL as EP,
+  RECORRIDO_DE_LA_FICHA as F,
+  RECORRIDO_DEL_RESUMEN_DE_NUTRICION as RN,
+  RECORRIDO_DEL_RESUMEN_DE_ENTRENAMIENTO as RE,
+  RECORRIDO_DE_LAS_TOMAS as T,
   RECORRIDOS_GUIADOS,
   RecorridosVistosResponseSchema,
   seVeEntero,
@@ -79,7 +84,12 @@ test('TEST-GUI-005 · el respaldo del navegador: por usuario, se une con la API 
 });
 
 test('TEST-GUI-006 · el contrato: solo los recorridos que existen y los dos estados, sin campos de más', () => {
-  assert.deepEqual([...RECORRIDOS_GUIADOS], ['training-plan-editor', 'nutrition-plan-editor']);
+  assert.deepEqual([...RECORRIDOS_GUIADOS], ['training-plan-editor', 'nutrition-plan-editor', 'pro-workspace', 'advisee-record', 'nutrition-summary', 'training-summary', 'anthropometry-summary']);
+  // Los siete pasan por la ruta y por el CHECK de la base (`^[a-z][a-z0-9-]{0,62}$`, GUI-D05).
+  for (const r of RECORRIDOS_GUIADOS) {
+    assert.match(r, /^[a-z][a-z0-9-]{0,62}$/, r);
+    assert.ok(RecorridosVistosResponseSchema.safeParse({ data: [{ tourId: r, state: 'SEEN', updatedAt: '2026-12-01T12:00:00.000Z' }] }).success, r);
+  }
   assert.ok(MarcarRecorridoRequestSchema.safeParse({ state: 'SKIPPED' }).success);
   assert.ok(!MarcarRecorridoRequestSchema.safeParse({ state: 'DONE' }).success);
   assert.ok(!MarcarRecorridoRequestSchema.safeParse({ state: 'SEEN', identityId: 'x' }).success);
@@ -121,7 +131,8 @@ test('TEST-GUI-008 · el hueco lleva un margen y no sale de la ventana; un eleme
 test('TEST-GUI-009 · los textos son cortos, sin términos prohibidos, y en Entrenamiento nunca «volumen»', () => {
   const prohibidos = ['cumplimiento', 'adherencia', 'racha', 'puntaje', 'asesorado', 'estación', 'volumen'];
   for (const d of Object.values(DEFINICIONES_DE_RECORRIDOS)) {
-    assert.ok(d.pasos.length >= 5 && d.pasos.length <= 7, `${d.id}: cantidad de pasos`);
+    // Los editores tienen seis; la presentación de la primera vez, de cuatro a seis por pantalla (Dirección, 1/12).
+    assert.ok(d.pasos.length >= 4 && d.pasos.length <= 7, `${d.id}: cantidad de pasos`);
     for (const p of d.pasos) {
       const texto = `${p.titulo} ${p.texto}`.toLowerCase();
       for (const x of prohibidos) assert.ok(!texto.includes(x), `${d.id}/${p.id}: «${x}»`);
@@ -131,7 +142,7 @@ test('TEST-GUI-009 · los textos son cortos, sin términos prohibidos, y en Entr
       assert.ok(p.anclas.length > 0);
     }
   }
-  for (const p of E.pasos) assert.deepEqual(terminosProhibidosDeEntrenamientoEn(`${p.titulo} ${p.texto}`), [], p.id);
+  for (const p of [...E.pasos, ...RE.pasos]) assert.deepEqual(terminosProhibidosDeEntrenamientoEn(`${p.titulo} ${p.texto}`), [], p.id);
 });
 
 test('TEST-GUI-010 · los pasos pedidos, en orden y con los nombres de la pantalla', () => {
@@ -146,4 +157,47 @@ test('TEST-GUI-010 · los pasos pedidos, en orden y con los nombres de la pantal
   const textoDe = (d: typeof E) => d.pasos.map((p) => `${p.titulo} ${p.texto}`).join(' ');
   for (const nombre of ['«Nueva sesión»', '«Días de la semana»', '«Seguido»', '«En vueltas»', 'La intensidad del plan', 'Agregar ejercicios', 'Revisar y activar…', '«Común»']) assert.ok(textoDe(E).includes(nombre), nombre);
   for (const nombre of ['Días tipo', 'Reparto por comida', 'Rangos y totales', '«Opción de receta»', 'Recetario de BE', 'Revisar y activar…']) assert.ok(textoDe(N).includes(nombre), nombre);
+});
+
+test('TEST-GUI-024 · una definición por recorrido, con su mismo identificador, y pasos y anclas sin repetir', () => {
+  assert.deepEqual(Object.keys(DEFINICIONES_DE_RECORRIDOS).sort(), [...RECORRIDOS_GUIADOS].sort());
+  const nombres = new Set<string>();
+  for (const [id, d] of Object.entries(DEFINICIONES_DE_RECORRIDOS)) {
+    assert.equal(d.id, id);
+    assert.ok(d.nombre.startsWith('Recorrido de'), `${id}: el nombre para el lector de pantalla`);
+    assert.ok(!nombres.has(d.nombre), `${id}: nombre repetido`);
+    nombres.add(d.nombre);
+    const ids = d.pasos.map((p) => p.id);
+    assert.equal(new Set(ids).size, ids.length, `${id}: pasos repetidos`);
+    for (const p of d.pasos) {
+      assert.equal(new Set(p.anclas).size, p.anclas.length, `${id}/${p.id}: anclas repetidas`);
+      for (const a of p.anclas) assert.match(a, /^[a-z][a-z0-9-]*$/, `${id}/${p.id}: ancla «${a}»`);
+      assert.match(p.texto, /[.…]$/, `${id}/${p.id}: el texto termina en punto`);
+      // La presentación de la primera vez: una o dos frases por paso (los lee también un tutor de tesis).
+      if (!id.endsWith('-editor')) assert.ok((p.texto.match(/[.?!](\s|$)/g) ?? []).length <= 2, `${id}/${p.id}: más de dos frases`);
+    }
+  }
+  // El último paso dice dónde se vuelve a ver, y eso vale para cualquier pantalla con su botón, no solo para un editor.
+  assert.match(COPY_RECORRIDOS_GUIADOS.dondeVolver, /«Ver el recorrido»/);
+  assert.doesNotMatch(COPY_RECORRIDOS_GUIADOS.dondeVolver, /editor/);
+});
+
+test('TEST-GUI-025 · la presentación de la primera vez: del Espacio profesional al Resumen de cada área, con los nombres de la pantalla', () => {
+  const ids = (d: typeof EP) => d.pasos.map((p) => p.id);
+  assert.deepEqual(ids(EP), ['te-toca', 'esperan', 'personas', 'invitar', 'novedades', 'herramientas']);
+  assert.deepEqual(ids(F), ['persona', 'acceso', 'vistas', 'areas', 'indicadores']);
+  assert.deepEqual(ids(RN), ['pendientes', 'estado', 'registros', 'objetivo', 'ultima-toma', 'semana']);
+  assert.deepEqual(ids(RE), ['pendientes', 'estado', 'semanas', 'objetivo', 'evaluaciones', 'contexto']);
+  assert.deepEqual(ids(T), ['tomas', 'preparar', 'toma', 'silueta', 'secciones', 'contexto']);
+  const textoDe = (d: typeof EP) => d.pasos.map((p) => `${p.titulo} ${p.texto}`).join(' ');
+  const nombres: readonly [typeof EP, readonly string[]][] = [
+    [EP, ['Te toca a vos', 'Esperan respuesta', 'Las personas que acompañás', '«Invitar a alguien nuevo»', 'Novedades', '«Plantillas y habituales»', '«Mis recetas»', '«Mis ejercicios»']],
+    [F, ['Acceso actual', '«Resumen»', '«Patrones»', '«Línea de tiempo»', '«Analizar»', '«Pedir información»', '«Más»', 'Indicadores', '«Elegir indicadores»']],
+    [RN, ['Pendientes', 'Estado del seguimiento', 'Registros, últimos 7 días', '«Ver en la ficha»', 'Objetivo', 'Última toma', 'Los últimos 7 días']],
+    [RE, ['Pendientes', 'Estado del seguimiento', 'Las últimas 4 semanas', '«Ver registros»', 'Objetivo vigente', 'Evaluaciones', 'Alt + C']],
+    [T, ['Tomas', 'Preparar una toma', 'En el cuerpo', '«Evolución»', '«Composición corporal»', '«Lámina»', 'Alt + C']],
+  ];
+  for (const [d, lista] of nombres) for (const n of lista) assert.ok(textoDe(d).includes(n), `${d.id}: ${n}`);
+  // Lo indicado frente a lo registrado se ubica, no se resta ni se califica.
+  for (const d of [RN, RE]) assert.doesNotMatch(textoDe(d), /\b(bien|mal|cumpli|logr|falt[óo])/i, d.id);
 });

@@ -16,8 +16,15 @@ import { Instante } from './contratos';
 
 // ─── El contrato (API-RGU-01 y 02) ──────────────────────────────────────────────────────────────────────────────────────
 
-/** Los recorridos que existen. Un identificador por interfaz, en la ruta: `PUT /me/guided-tours/{tourId}`. */
-export const RECORRIDOS_GUIADOS = ['training-plan-editor', 'nutrition-plan-editor'] as const;
+/**
+ * Los recorridos que existen. Un identificador por interfaz, en la ruta: `PUT /me/guided-tours/{tourId}`.
+ * - Los dos editores de plan (DL-195).
+ * - La presentación del espacio profesional para la primera vez (Dirección, 1/12: «que muestre cada sección en particular,
+ *   desde el inicio del profesional hasta el resumen de las 3 áreas»): el Espacio profesional, la ficha de la persona y el
+ *   Resumen de cada área (en Antropometría, «Tomas», que es su primera sección).
+ * La base guarda el identificador como texto (GUI-D05): sumar uno no pide una migración.
+ */
+export const RECORRIDOS_GUIADOS = ['training-plan-editor', 'nutrition-plan-editor', 'pro-workspace', 'advisee-record', 'nutrition-summary', 'training-summary', 'anthropometry-summary'] as const;
 export type RecorridoGuiado = (typeof RECORRIDOS_GUIADOS)[number];
 export const RecorridoGuiadoSchema = z.enum(RECORRIDOS_GUIADOS);
 
@@ -58,8 +65,8 @@ export const COPY_RECORRIDOS_GUIADOS = {
   pasoDe: (n: number, de: number): string => `Paso ${n} de ${de}`,
   /** Para el lector de pantalla, al abrir: cómo se maneja con el teclado. */
   teclado: 'Con las flechas pasás de un paso a otro; con Escape lo omitís.',
-  /** Dónde se vuelve a ver: lo dice el último paso y la Guía. */
-  dondeVolver: '«Ver el recorrido», arriba a la derecha del editor, lo vuelve a mostrar.',
+  /** Dónde se vuelve a ver: lo dice el último paso de cada recorrido. El botón está arriba en cada pantalla que tiene uno. */
+  dondeVolver: '«Ver el recorrido», arriba en esta pantalla, lo vuelve a mostrar.',
 } as const;
 
 // ─── Los pasos ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -176,9 +183,233 @@ export const RECORRIDO_DEL_EDITOR_DE_NUTRICION: DefinicionDelRecorrido = {
   ],
 };
 
+// ─── La presentación de la primera vez (Dirección, 1/12) ────────────────────────────────────────────────────────────────
+// Cinco recorridos, del inicio del profesional al Resumen de cada área: qué es cada sección y para qué está ahí. Los lee
+// también un tutor de tesis: nombran las cosas como la pantalla, no califican a la persona y no prometen lo que no hay.
+// BE ubica lo indicado frente a lo registrado, sin restarlos.
+
+/** El Espacio profesional (`/pro`): «Te toca a vos», «Esperan respuesta», las personas, invitar, Novedades y las herramientas. */
+export const RECORRIDO_DEL_ESPACIO_PROFESIONAL: DefinicionDelRecorrido = {
+  id: 'pro-workspace',
+  nombre: 'Recorrido del Espacio profesional',
+  pasos: [
+    {
+      id: 'te-toca',
+      anclas: ['te-toca-a-vos'],
+      titulo: 'Te toca a vos',
+      texto: 'Lo que espera una acción tuya, persona por persona: revisiones acordadas, planes por empezar o por activar y tomas en preparación. Cada fila lleva directo a eso.',
+    },
+    {
+      id: 'esperan',
+      anclas: ['esperan-respuesta'],
+      titulo: 'Esperan respuesta',
+      texto: 'Lo que está del lado de la persona: formularios que todavía no respondió, solicitudes de vínculo e invitaciones sin usar.',
+    },
+    {
+      id: 'personas',
+      anclas: ['personas'],
+      titulo: 'Las personas que acompañás',
+      texto: 'Las personas con las que tenés un vínculo. Abrí una para ver su ficha, con lo de cada área en un mismo lugar.',
+    },
+    {
+      id: 'invitar',
+      anclas: ['invitar'],
+      titulo: 'Invitar o pedir el vínculo',
+      texto: '«Invitar a alguien nuevo» crea un enlace, un QR o un código para quien todavía no usa BE. «Pedir el vínculo…» es para quien ya lo usa, con su identificador.',
+    },
+    {
+      id: 'novedades',
+      anclas: ['novedades'],
+      titulo: 'Novedades',
+      texto: 'Los avisos de lo que cambió, como una persona que aceptó tu solicitud o cambió un vínculo. El número dice cuántas tenés sin leer.',
+    },
+    {
+      id: 'herramientas',
+      anclas: ['navegacion-profesional'],
+      titulo: 'Tus herramientas',
+      texto: '«Plantillas y habituales», «Mis recetas» y «Mis ejercicios»: lo que armás una vez y después usás en el plan de cualquier persona.',
+    },
+  ],
+};
+
+/** La ficha de la persona (`/pro/advisees?id=…`): quién es, el acceso, las vistas, las tarjetas de cada área y los indicadores. */
+export const RECORRIDO_DE_LA_FICHA: DefinicionDelRecorrido = {
+  id: 'advisee-record',
+  nombre: 'Recorrido de la ficha de la persona',
+  pasos: [
+    {
+      id: 'persona',
+      anclas: ['ficha-persona'],
+      titulo: 'La persona y lo que toca',
+      texto: 'Quién es y, si hay algo para hacer ahora, una sola acción: aplicar o preparar una revisión, seguir el borrador o empezar el plan. Al lado, «Pedir información» y «Más».',
+    },
+    {
+      id: 'acceso',
+      anclas: ['acceso-actual'],
+      titulo: 'Acceso actual',
+      texto: 'Área por área, el estado del vínculo y si podés ver sus datos. Lo decide la persona, y puede cambiarlo cuando quiera.',
+    },
+    {
+      id: 'vistas',
+      anclas: ['vistas-de-la-ficha'],
+      titulo: 'Las vistas y el período',
+      texto: '«Resumen», lo pendiente; «Patrones», los gráficos en el mismo tiempo; «Línea de tiempo», qué pasó y cuándo; «Analizar», hasta tres métricas juntas. El período vale para todas.',
+    },
+    {
+      id: 'areas',
+      anclas: ['areas-de-la-ficha'],
+      titulo: 'Una tarjeta por área',
+      texto: 'Con qué se trabaja, lo pendiente y lo nuevo desde la última revisión. La línea del reloj marca la próxima revisión acordada; abajo, la acción que corresponde.',
+    },
+    {
+      id: 'indicadores',
+      anclas: ['indicadores-del-resumen'],
+      titulo: 'Indicadores',
+      texto: 'Hasta cuatro números del período, cada uno con su regla y su minigráfico. Describen lo registrado, sin calificar; «Elegir indicadores» los cambia.',
+    },
+  ],
+};
+
+/** El Resumen de Nutrición: pendientes, estado, registros de la semana, objetivo, última toma y «Los últimos 7 días». */
+export const RECORRIDO_DEL_RESUMEN_DE_NUTRICION: DefinicionDelRecorrido = {
+  id: 'nutrition-summary',
+  nombre: 'Recorrido del Resumen de Nutrición',
+  pasos: [
+    {
+      id: 'pendientes',
+      anclas: ['pendientes-del-area'],
+      titulo: 'Pendientes',
+      texto: 'Lo que toca en Nutrición: una revisión sin aplicar, la próxima revisión acordada o un borrador sin activar, cada uno con su acción.',
+    },
+    {
+      id: 'estado',
+      anclas: ['estado-del-seguimiento'],
+      titulo: 'Estado del seguimiento',
+      texto: 'Si el seguimiento está abierto, el plan activo, la última evaluación, la última revisión y si hay una pendiente. Cada renglón lleva a su sección.',
+    },
+    {
+      id: 'registros',
+      anclas: ['registros-de-la-semana'],
+      titulo: 'Registros, últimos 7 días',
+      texto: 'Lo que la persona registró en la última semana, con las comidas del plan como referencia. «Ver en la ficha» abre la ficha con esos mismos días.',
+    },
+    {
+      id: 'objetivo',
+      anclas: ['objetivo-del-area'],
+      titulo: 'Objetivo',
+      texto: 'El requerimiento energético y los macros que declaraste, con su fundamento y desde cuándo rige. Al lado, lo registrado en los últimos 7 días, sin restarlo.',
+    },
+    {
+      id: 'ultima-toma',
+      anclas: ['ultima-toma'],
+      titulo: 'Última toma',
+      texto: 'La toma de Antropometría más reciente, según lo que la persona comparte con vos: sobre la figura frente a la anterior, o solo el peso y las masas.',
+    },
+    {
+      id: 'semana',
+      anclas: ['los-ultimos-7-dias'],
+      titulo: 'Los últimos 7 días',
+      texto: 'Día por día, lo indicado por el plan y lo registrado, lado a lado y sin restarse; debajo, cada comida de cada día.',
+    },
+  ],
+};
+
+/** El Resumen de Entrenamiento: pendientes, estado, «Las últimas 4 semanas», objetivo vigente, evaluaciones y el contexto. */
+export const RECORRIDO_DEL_RESUMEN_DE_ENTRENAMIENTO: DefinicionDelRecorrido = {
+  id: 'training-summary',
+  nombre: 'Recorrido del Resumen de Entrenamiento',
+  pasos: [
+    {
+      id: 'pendientes',
+      anclas: ['pendientes-del-area'],
+      titulo: 'Pendientes',
+      texto: 'Lo que toca en Entrenamiento: una revisión sin aplicar, la próxima revisión acordada o un borrador sin activar, cada uno con su acción.',
+    },
+    {
+      id: 'estado',
+      anclas: ['estado-del-seguimiento'],
+      titulo: 'Estado del seguimiento',
+      texto: 'Si el seguimiento está abierto, el plan activo, la última sesión registrada y la última revisión, cada uno con el camino a su sección.',
+    },
+    {
+      id: 'semanas',
+      anclas: ['las-ultimas-semanas'],
+      titulo: 'Las últimas 4 semanas',
+      texto: 'Cuántas sesiones registró la persona en cada semana; una semana sin registros es una semana sin datos, no sin entrenar. «Ver registros» abre el detalle.',
+    },
+    {
+      id: 'objetivo',
+      anclas: ['objetivo-del-area'],
+      titulo: 'Objetivo vigente',
+      texto: 'Lo que se busca con el entrenamiento, con su fundamento y desde cuándo rige. Una versión nueva se funda en una evaluación; las anteriores quedan en el historial.',
+    },
+    {
+      id: 'evaluaciones',
+      anclas: ['evaluaciones-del-area'],
+      titulo: 'Evaluaciones',
+      texto: 'Cada evaluación con sus datos y de dónde sale cada uno. Desde acá registrás una nueva o le pedís información a la persona.',
+    },
+    {
+      id: 'contexto',
+      anclas: ['contexto-de-la-persona'],
+      titulo: 'Contexto de la persona',
+      texto: 'Lo importante, sus formularios, su cuerpo, sus otras áreas y tus notas, sin salir de esta pantalla. Se abre con este botón o con Alt + C.',
+    },
+  ],
+};
+
+/** «Tomas», la primera sección de Antropometría: la lista, preparar una toma, la toma abierta, la figura y las otras secciones. */
+export const RECORRIDO_DE_LAS_TOMAS: DefinicionDelRecorrido = {
+  id: 'anthropometry-summary',
+  nombre: 'Recorrido de las Tomas de Antropometría',
+  pasos: [
+    {
+      id: 'tomas',
+      anclas: ['lista-de-tomas', 'encabezado-de-tomas'],
+      titulo: 'Tomas',
+      texto: 'Cada toma registrada, de la más nueva a la más vieja, agrupada por protocolo. Elegí una para abrirla; al entrar se abre la última.',
+    },
+    {
+      id: 'preparar',
+      anclas: ['preparar-una-toma'],
+      titulo: 'Preparar una toma',
+      texto: 'Abre la carga de una toma nueva sobre la figura. Mientras está en preparación no forma parte de la historia; si quedó una a medias, se sigue desde acá.',
+    },
+    {
+      id: 'toma',
+      anclas: ['toma-abierta'],
+      titulo: 'La toma abierta',
+      texto: 'Quién la registró, sus resultados calculados y sus mediciones por familia. Elegí una medición para ver su historia, corregirla o anularla.',
+    },
+    {
+      id: 'silueta',
+      anclas: ['silueta-de-la-toma'],
+      titulo: 'En el cuerpo',
+      texto: 'Las medidas de esta toma sobre la figura, frente a la toma anterior. Cada medida abre su evolución.',
+    },
+    {
+      id: 'secciones',
+      anclas: ['secciones-del-area'],
+      titulo: 'Evolución, composición y lámina',
+      texto: '«Evolución» sigue cada medición en el tiempo; «Composición corporal», el peso y de qué está hecho; «Lámina», una imagen con las medidas para compartir.',
+    },
+    {
+      id: 'contexto',
+      anclas: ['contexto-de-la-persona'],
+      titulo: 'Contexto de la persona',
+      texto: 'Lo importante, sus formularios, su cuerpo, sus otras áreas y tus notas, sin salir de esta pantalla. Se abre con este botón o con Alt + C.',
+    },
+  ],
+};
+
 export const DEFINICIONES_DE_RECORRIDOS: Readonly<Record<RecorridoGuiado, DefinicionDelRecorrido>> = {
   'training-plan-editor': RECORRIDO_DEL_EDITOR_DE_ENTRENAMIENTO,
   'nutrition-plan-editor': RECORRIDO_DEL_EDITOR_DE_NUTRICION,
+  'pro-workspace': RECORRIDO_DEL_ESPACIO_PROFESIONAL,
+  'advisee-record': RECORRIDO_DE_LA_FICHA,
+  'nutrition-summary': RECORRIDO_DEL_RESUMEN_DE_NUTRICION,
+  'training-summary': RECORRIDO_DEL_RESUMEN_DE_ENTRENAMIENTO,
+  'anthropometry-summary': RECORRIDO_DE_LAS_TOMAS,
 };
 
 // ─── La lógica de los pasos ─────────────────────────────────────────────────────────────────────────────────────────────
