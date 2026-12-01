@@ -45,7 +45,7 @@ export function PendientesDelArea({ area, acciones }: { area: 'NUTRICION' | 'ENT
     return acciones.abrirPlan();
   };
   return (
-    <section className="seccion pendientes-del-area" aria-labelledby={`titulo-pendientes-${area}`} data-pendientes-del-area={area}>
+    <section className="seccion pendientes-del-area" aria-labelledby={`titulo-pendientes-${area}`} data-pendientes-del-area={area} data-recorrido="pendientes-del-area">
       <h2 id={`titulo-pendientes-${area}`}>Pendientes</h2>
       <ul className="lista-compacta pendientes-del-area__lista">
         {pendientes.map((o) => (

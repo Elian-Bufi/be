@@ -90,7 +90,7 @@ export function RegistrosDeLaSemana() {
 
   const enLaFicha = `/pro/advisees?id=${encodeURIComponent(asesoradoId)}&p=${DIAS_DE_LA_SEMANA_DEL_RESUMEN}`;
   return (
-    <div data-registros-de-la-semana={estado.tipo}>
+    <div data-registros-de-la-semana={estado.tipo} data-recorrido="registros-de-la-semana">
       <dt>Registros, últimos 7 días</dt>
       <dd aria-busy={estado.tipo === 'cargando' ? true : undefined}>
         {estado.tipo === 'cargando' ? <span className="tenue">…</span> : null}

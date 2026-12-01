@@ -51,7 +51,7 @@ export function GraficoDeSesionesPorSemana({ semanas, hoy, titulo }: { semanas: 
 export function LasUltimasSemanas({ ejecuciones, hoy, onVerRegistros }: { ejecuciones: readonly { readonly date: string }[]; hoy: string; onVerRegistros: () => void }) {
   const semanas = useMemo(() => sesionesPorSemana(ejecuciones, hoy), [ejecuciones, hoy]);
   return (
-    <section className="seccion seccion--media las-ultimas-semanas" aria-labelledby="titulo-las-ultimas-semanas" data-las-ultimas-semanas>
+    <section className="seccion seccion--media las-ultimas-semanas" aria-labelledby="titulo-las-ultimas-semanas" data-las-ultimas-semanas data-recorrido="las-ultimas-semanas">
       <h2 id="titulo-las-ultimas-semanas">{COPY_LAS_ULTIMAS_SEMANAS.titulo}</h2>
       <p className="nota">{COPY_LAS_ULTIMAS_SEMANAS.nota}</p>
       <GraficoDeSesionesPorSemana semanas={semanas} hoy={hoy} titulo={COPY_LAS_ULTIMAS_SEMANAS.grafico} />

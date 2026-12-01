@@ -15,7 +15,8 @@
  * Desde la parte 2, lo que Registros elige (el período, la vista, los filtros y la sesión abierta) vive en la dirección,
  * como en Nutrición: «Actualizar» vuelve a leer sin perderlo. Al cambiar de sección no se lleva.
  */
-import { COPY_PISTAS, COPY_ENTRENAMIENTO } from '@be/domain';
+import { COPY_PISTAS, COPY_ENTRENAMIENTO, RECORRIDO_DEL_RESUMEN_DE_ENTRENAMIENTO } from '@be/domain';
+import { BotonVerElRecorrido, RecorridoGuiado, useRecorridoGuiado } from '../../../../components/recorrido-guiado';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { cambiarLaDireccion } from '../../../../lib/direccion';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
@@ -129,6 +130,12 @@ export function Entrenamiento() {
     () => (token ? { token, asesoradoId: id, sesionPerdida, accesoRetirado, irA, parametros, ir } : null),
     [token, id, sesionPerdida, accesoRetirado, irA, parametros, ir],
   );
+  // La presentación de la primera vez (Dirección, 1/12): el recorrido del Resumen aparece solo la primera vez que se abre
+  // el Resumen de Entrenamiento, cuando terminó de leer (`alQuedarListo`). «Ver el recorrido» va en el lugar de la ayuda.
+  // En el plan no se pide: ahí está el del editor (`training-plan-editor`).
+  const [resumenListo, setResumenListo] = useState(false);
+  const alQuedarListo = useCallback(() => setResumenListo(true), []);
+  const recorrido = useRecorridoGuiado('training-summary', vista === 'resumen' && resumenListo && !retirado);
 
   return (
     <MarcoDelArea
@@ -145,13 +152,15 @@ export function Entrenamiento() {
       onActualizar={volverALeer}
       // Registros (parte 2), Plan (parte 8) y Revisiones (parte 10) ya están recompuestas: usan todo el ancho y tienen su ayuda.
       ancho={vista === 'ejecuciones' || vista === 'plan' || vista === 'revisiones' || vista === 'resumen'}
-      ayuda={vista === 'ejecuciones' ? <AyudaDeRegistrosDeEntrenamiento /> : vista === 'plan' ? <AyudaDelPlanDeEntrenamiento /> : vista === 'revisiones' ? <AyudaDeRevisiones area="ENTRENAMIENTO" /> : null}
+      ayuda={vista === 'ejecuciones' ? <AyudaDeRegistrosDeEntrenamiento /> : vista === 'plan' ? <AyudaDelPlanDeEntrenamiento /> : vista === 'revisiones' ? <AyudaDeRevisiones area="ENTRENAMIENTO" /> : <BotonVerElRecorrido alTocar={recorrido.abrir} />}
     >
+      {/* El recorrido guiado del Resumen, sobre todo lo demás (va en un portal). */}
+      <RecorridoGuiado definicion={RECORRIDO_DEL_RESUMEN_DE_ENTRENAMIENTO} abierto={recorrido.abierto} alCerrar={recorrido.cerrar} />
       {contexto ? (
         <Contexto.Provider value={contexto}>
           {/* DL-192: lo de la persona se lee en la notación de su plan (RIR o RPE); el editor la cambia por la del borrador. */}
           <ConLaNotacionDeLaPersona token={contexto.token} asesoradoId={contexto.asesoradoId} clave={vista}>
-            {vista === 'resumen' ? <VistaDeResumen /> : null}
+            {vista === 'resumen' ? <VistaDeResumen alQuedarListo={alQuedarListo} /> : null}
             {vista === 'plan' ? <VistaDePlan /> : null}
             {vista === 'ejecuciones' ? <VistaDeEjecuciones /> : null}
             {vista === 'revisiones' ? <VistaDeRevisiones /> : null}

@@ -94,7 +94,8 @@ function borradorDe(r: Awaited<ReturnType<typeof api.listarBorradoresAntropometr
 /** «24 sept 2026 · 08:40»: el día y la hora de la toma, como en la lista de la maqueta. */
 const momentoDeLaToma = (iso: string): string => `${dia(iso)} · ${horaDelDia(new Date(iso))}`;
 
-export function VistaDeEvaluaciones() {
+/** `alQuedarListo`: avisa una vez que se leyeron la lista y la toma abierta, para el recorrido de «Tomas». */
+export function VistaDeEvaluaciones({ alQuedarListo }: { alQuedarListo?: () => void } = {}) {
   const { token, asesoradoId, sesionPerdida, irA, parametros, avisoDeTomas, avisarEnTomas } = useAntropometria();
   const pedida = parametros.get('evaluacion');
   const [lista, setLista] = useState<Resultado<Lista> | null>(null);
@@ -198,6 +199,12 @@ export function VistaDeEvaluaciones() {
   const anterior = delAnterior?.tipo === 'listo' ? delAnterior.toma : null;
   const cuentasDe = (t: ResumenDeEvaluacionApi): string =>
     cuentasDeLaTomaEnPalabras(resumenes.get(t.evaluationId)?.cuentas ?? { mediciones: t.summary.measurementCount, corregidas: null, anuladas: t.summary.annulledCount });
+  // La presentación de la primera vez (Dirección, 1/12): «Tomas» está lista para su recorrido cuando leyó la lista y, si hay
+  // tomas, la que se abre (la toma abierta y su figura son pasos del recorrido).
+  const listaParaElRecorrido = lista !== null && (!tomas || tomas.length === 0 || (abierta !== undefined && abierta.tipo !== 'cargando'));
+  useEffect(() => {
+    if (listaParaElRecorrido) alQuedarListo?.();
+  }, [listaParaElRecorrido, alQuedarListo]);
 
   return (
     <section className="registros tomas-del-area" aria-labelledby="titulo-tomas">
@@ -207,7 +214,7 @@ export function VistaDeEvaluaciones() {
           <p>{avisoDeTomas}</p>
         </AvisoFlotante>
       ) : null}
-      <div className="registros__encabezado">
+      <div className="registros__encabezado" data-recorrido="encabezado-de-tomas">
         <h2 id="titulo-tomas">{C.tomas}</h2>
         {tomas && tomas.length > 0 ? (
           <p className="nota registros__bajada">
@@ -218,7 +225,7 @@ export function VistaDeEvaluaciones() {
           </p>
         ) : null}
         {lista?.ok ? (
-          <div className="tomas-del-area__preparar">
+          <div className="tomas-del-area__preparar" data-recorrido="preparar-una-toma">
             {lista.datos.borrador === 'sin-leer' ? (
               <p className="nota" role="alert">
                 {C.preparacionNoSeLeyo}{' '}
@@ -247,7 +254,7 @@ export function VistaDeEvaluaciones() {
             </EstadoVacio>
           ) : (
             <div className="tomas-del-area__cuerpo">
-              <nav className="tomas-del-area__lista" aria-label="Tomas registradas">
+              <nav className="tomas-del-area__lista" aria-label="Tomas registradas" data-recorrido="lista-de-tomas">
                 {tramos.map((tramo, i) => (
                   <div key={`${i}-${tramo.tomas[0]!.evaluationId}`} className="tramo-de-tomas" data-protocolo={tramo.protocolo ?? ''}>
                     {tramo.protocolo ? (
@@ -336,7 +343,7 @@ function SiluetaDeLaToma({ toma, anterior }: { toma: EvaluacionAntropometricaApi
   if (ultima.size === 0) return null;
   const comoToma = (t: EvaluacionAntropometricaApi, valores: TomaDeLaSilueta['valores']): TomaDeLaSilueta => ({ evaluacionId: t.evaluationId, fecha: fechaCivil(t.occurredAt, ZONA_DE_LAS_TOMAS), texto: dia(t.occurredAt), valores });
   return (
-    <section className="silueta-de-la-toma" aria-labelledby="titulo-silueta">
+    <section className="silueta-de-la-toma" aria-labelledby="titulo-silueta" data-recorrido="silueta-de-la-toma">
       <div className="toma-abierta__titulo-de-bloque">
         <h3 id="titulo-silueta">En el cuerpo</h3>
         <p className="nota">Cada medida abre su evolución.</p>
@@ -448,7 +455,7 @@ function TomaAbierta({
   ].filter((p): p is string => p !== null);
 
   return (
-    <article className="toma-abierta" aria-labelledby="titulo-toma" data-toma={toma.evaluationId}>
+    <article className="toma-abierta" aria-labelledby="titulo-toma" data-toma={toma.evaluationId} data-recorrido="toma-abierta">
       <div className="toma-abierta__encabezado">
         <h2 id="titulo-toma">
           {C.tomaDel} {fecha(toma.occurredAt)}

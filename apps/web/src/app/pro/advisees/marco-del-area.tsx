@@ -427,6 +427,7 @@ export function MarcoDelArea<C extends string>({
                   className={panel.abierto ? 'boton boton--compacto boton-del-contexto boton-del-contexto--abierto' : 'boton boton--compacto boton-del-contexto'}
                   aria-expanded={panel.abierto}
                   aria-keyshortcuts="Alt+C"
+                  data-recorrido="contexto-de-la-persona"
                   title={`${COPY_CONTEXTO.boton(nombre)} (${COPY_CONTEXTO.atajo})`}
                   onClick={() => (panel.abierto ? cerrarPanel() : abrirPanel())}
                 >
@@ -441,7 +442,7 @@ export function MarcoDelArea<C extends string>({
             ) : null}
           </div>
           {listo && !retirado ? (
-            <div className="marco-de-la-ficha__vistas">
+            <div className="marco-de-la-ficha__vistas" data-recorrido="secciones-del-area">
               <Pestanas etiqueta={etiqueta} vistas={vistas} actual={vista} href={href} />
               {ayuda ? <div className="marco-de-la-ficha__derecha">{ayuda}</div> : null}
             </div>
