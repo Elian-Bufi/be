@@ -10,6 +10,7 @@
  * - **No juzga:** ordena el catálogo para buscar; no dice qué ejercicio es mejor (09v10:854: el catálogo no calcula).
  */
 import { z } from 'zod';
+import { nombreDeZona, type IdDeZonaMuscular } from './zonas-musculares';
 
 export const GRUPOS_MUSCULARES = ['CHEST', 'BACK', 'LEGS', 'SHOULDERS', 'ARMS', 'ABS', 'CALVES', 'CARDIO'] as const;
 export const EQUIPAMIENTOS = ['BARBELL', 'EZ_BAR', 'DUMBBELL', 'KETTLEBELL', 'CABLE', 'MACHINE', 'BENCH', 'INCLINE_BENCH', 'PULL_UP_BAR', 'BAND', 'MAT', 'SWISS_BALL', 'BODYWEIGHT', 'OTHER'] as const;
@@ -98,10 +99,15 @@ export interface FiltrosDelCatalogo {
   readonly equipamiento: Equipamiento | null;
   readonly patron: PatronDeMovimiento | null;
   readonly articulaciones: Articulaciones | null;
+  /**
+   * Simulacro del 4/12 (Dirección, 1/12: «los filtros no nombraban los músculos»): una de las 17 zonas musculares. Deja
+   * pasar los ejercicios que la trabajan, como principal o como secundaria; los de principal van primero.
+   */
+  readonly zona?: IdDeZonaMuscular | null;
   /** «Favoritos»: solo los de esta lista (los habituales del profesional), o `null`. */
   readonly favoritos: ReadonlySet<string> | null;
 }
-export const SIN_FILTROS: FiltrosDelCatalogo = { texto: '', grupo: null, equipamiento: null, patron: null, articulaciones: null, favoritos: null };
+export const SIN_FILTROS: FiltrosDelCatalogo = { texto: '', grupo: null, equipamiento: null, patron: null, articulaciones: null, zona: null, favoritos: null };
 
 const normalizado = (s: string): string =>
   s
@@ -115,6 +121,8 @@ export interface EjercicioParaFiltrar {
   readonly exerciseId: string;
   readonly name: string;
   readonly classification?: ClasificacionDeEjercicio | null;
+  /** Las zonas que trabaja (API-TRN-13-BUSQUEDA), si las tiene curadas. */
+  readonly muscleZones?: readonly { readonly zoneId: string; readonly role: 'PRIMARY' | 'SECONDARY' }[] | null;
 }
 
 /**
@@ -124,13 +132,16 @@ export interface EjercicioParaFiltrar {
  */
 export function filtrarElCatalogo<E extends EjercicioParaFiltrar>(lista: readonly E[], f: FiltrosDelCatalogo): E[] {
   const palabras = normalizado(f.texto).split(/\s+/).filter(Boolean);
-  return lista.filter((e) => {
+  const zona = f.zona ?? null;
+  const rolEnLaZona = (e: E): 'PRIMARY' | 'SECONDARY' | null => (zona ? ((e.muscleZones ?? []).find((z) => z.zoneId === zona)?.role ?? null) : null);
+  const filtrados = lista.filter((e) => {
     const c = e.classification ?? null;
     if (f.favoritos && !f.favoritos.has(e.exerciseId)) return false;
     if (f.grupo && c?.muscleGroup !== f.grupo) return false;
     if (f.equipamiento && !(c?.equipment ?? []).includes(f.equipamiento)) return false;
     if (f.patron && c?.movementPattern !== f.patron) return false;
     if (f.articulaciones && c?.joints !== f.articulaciones) return false;
+    if (zona && rolEnLaZona(e) === null) return false;
     if (palabras.length === 0) return true;
     const dondeBuscar = normalizado(
       [
@@ -139,10 +150,14 @@ export function filtrarElCatalogo<E extends EjercicioParaFiltrar>(lista: readonl
         ...(c?.equipment ?? []).map((x) => NOMBRE_DEL_EQUIPAMIENTO[x]),
         c?.movementPattern ? NOMBRE_DEL_PATRON[c.movementPattern] : '',
         c?.joints ? NOMBRE_DE_LAS_ARTICULACIONES[c.joints] : '',
+        // Las zonas también se buscan por su nombre: «gluteos» encuentra el hip thrust.
+        ...(e.muscleZones ?? []).map((z) => nombreDeZona(z.zoneId) ?? ''),
       ].join(' '),
     );
     return palabras.every((p) => dondeBuscar.includes(p));
   });
+  // Con una zona elegida, primero los que la trabajan como principal; el resto del orden no cambia.
+  return zona ? [...filtrados.filter((e) => rolEnLaZona(e) === 'PRIMARY'), ...filtrados.filter((e) => rolEnLaZona(e) === 'SECONDARY')] : filtrados;
 }
 
 /** El catálogo entero en orden alfabético (español, sin distinguir tildes), para la lista de «Agregar ejercicios». */

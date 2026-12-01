@@ -57,8 +57,14 @@ import {
   type FiltrosDelCatalogo,
   type GrupoMuscular,
   type PatronDeMovimiento,
+  nombreDeZona,
+  ZONAS_MUSCULARES,
+  type IdDeZonaMuscular,
 } from '@be/domain';
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react';
+
+/** Las 17 zonas para el filtro «Músculo», de la cabeza a los pies, con el nombre que muestra la figura. */
+const NOMBRE_DE_LA_ZONA = Object.fromEntries(ZONAS_MUSCULARES.map((z) => [z.zoneId, nombreDeZona(z.zoneId) ?? z.zoneId])) as Readonly<Record<IdDeZonaMuscular, string>>;
 import { Ayuda } from '../../../../components/ayuda';
 import { CuadroEnfocado } from '../../../../components/cuadro-enfocado';
 import { Cargando } from '../../../../components/estados';
@@ -90,6 +96,7 @@ export const COPY_CATALOGO_PARA_ELEGIR = {
   buscar: 'Buscar por ejercicio, músculo o equipo…',
   filtros: 'Filtrar el catálogo',
   grupo: 'Grupo muscular',
+  musculo: 'Músculo',
   equipamiento: 'Equipamiento',
   patron: 'Patrón',
   articulaciones: 'Articulaciones',
@@ -347,6 +354,8 @@ function ContenidoDeAgregarEjercicio({
   const [equipamiento, setEquipamiento] = useState<Equipamiento | null>(null);
   const [patron, setPatron] = useState<PatronDeMovimiento | null>(null);
   const [articulaciones, setArticulaciones] = useState<Articulaciones | null>(null);
+  // Simulacro del 4/12: el músculo, de las 17 zonas (no el grupo de wger, que es uno por ejercicio).
+  const [zona, setZona] = useState<IdDeZonaMuscular | null>(null);
   const [soloFavoritos, setSoloFavoritos] = useState(false);
   const [creado, setCreado] = useState<string | null>(null);
   const estaMarcado = (versionId: string) => marcados.some((m) => m.versionId === versionId);
@@ -389,6 +398,7 @@ function ContenidoDeAgregarEjercicio({
     setEquipamiento(null);
     setPatron(null);
     setArticulaciones(null);
+    setZona(null);
     setSoloFavoritos(false);
     campo.current?.focus();
   };
@@ -433,10 +443,10 @@ function ContenidoDeAgregarEjercicio({
   }
 
   // DL-197 (ET1-09): el catálogo entero, filtrado en el navegador mientras se escribe o se elige un filtro.
-  const filtros: FiltrosDelCatalogo = { texto, grupo, equipamiento, patron, articulaciones, favoritos: soloFavoritos ? new Set(habituales.habituales.map((h) => h.exerciseId)) : null };
+  const filtros: FiltrosDelCatalogo = { texto, grupo, equipamiento, patron, articulaciones, zona, favoritos: soloFavoritos ? new Set(habituales.habituales.map((h) => h.exerciseId)) : null };
   const todos = catalogo.tipo === 'lista' ? catalogo.ejercicios : [];
   const ejercicios = filtrarElCatalogo(todos, filtros);
-  const hayFiltros = texto.trim() !== '' || grupo !== null || equipamiento !== null || patron !== null || articulaciones !== null || soloFavoritos;
+  const hayFiltros = texto.trim() !== '' || grupo !== null || zona !== null || equipamiento !== null || patron !== null || articulaciones !== null || soloFavoritos;
   const sinResultados = catalogo.tipo === 'lista' && ejercicios.length === 0;
   const noEncuentroAbierto = noEncuentro || sinResultados;
   // GR-04: la marca de cada resultado, si la persona ya lo hizo.
@@ -473,6 +483,7 @@ function ContenidoDeAgregarEjercicio({
         </span>
       </form>
       <div className="catalogo-para-elegir__filtros" role="group" aria-label={COPY_CATALOGO_PARA_ELEGIR.filtros} data-filtros-del-catalogo>
+        {filtro('zona', COPY_CATALOGO_PARA_ELEGIR.musculo, zona, NOMBRE_DE_LA_ZONA, setZona)}
         {filtro('grupo', COPY_CATALOGO_PARA_ELEGIR.grupo, grupo, NOMBRE_DEL_GRUPO_MUSCULAR, setGrupo)}
         {filtro('equipamiento', COPY_CATALOGO_PARA_ELEGIR.equipamiento, equipamiento, NOMBRE_DEL_EQUIPAMIENTO, setEquipamiento)}
         {filtro('patron', COPY_CATALOGO_PARA_ELEGIR.patron, patron, NOMBRE_DEL_PATRON, setPatron)}
