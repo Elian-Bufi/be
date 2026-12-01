@@ -109,6 +109,23 @@ export const RECORRIDOS = {
 };
 const vinculosDe = (r) => r.vinculos ?? r.habilitado;
 
+/**
+ * Los recorridos que NO son de la CI: no están en `RECORRIDOS` (ni en `TODOS`), así que la corrida de siempre no los
+ * prepara ni los corre. Se preparan y se corren solo si se los nombra con `--solo` (ver correr.mjs).
+ * - `simulacro` (demo del 4/12): el camino de la demo en vivo, con un profesional en Nutrición y Entrenamiento, una
+ *   persona NUEVA sin vínculo (se la invita en vivo) y una persona CON HISTORIA (cuatro semanas de comidas, plan activo y
+ *   una revisión aplicada), todo sintético. Los nombres son inventados, para que las capturas se lean como en la demo.
+ */
+export const EXTRAS = {
+  simulacro: {
+    habilitado: ['NUTRICION', 'ENTRENAMIENTO'],
+    profesional: 'Lic. Laura Méndez',
+    nueva: 'Camila Ríos',
+    historia: 'Julián Herrera',
+  },
+};
+export const esExtra = (nombre) => Object.hasOwn(EXTRAS, nombre);
+
 export const nombreDeLaPersona = (recorrido) => `Persona ${recorrido}`;
 export const nombreDelProfesional = (recorrido) => `Lic. Recorrido ${recorrido}`;
 export const NOMBRE_DEL_PENDIENTE = 'Lic. Pendiente Recorrido';
@@ -121,7 +138,31 @@ export const NOMBRE_DEL_OTRO_ADMINISTRADOR = 'Otra Admin Recorrido';
  */
 export const SECRETOS = new Map();
 
-export async function cuentas(corrida) {
+/**
+ * `solo` (opcional): los recorridos nombrados con `--solo`. Sin él, o si nombra alguno de `RECORRIDOS`, se preparan todos
+ * los de siempre, como hasta ahora. Los extras nombrados se suman aparte; si solo se nombran extras, solo esos.
+ */
+export async function cuentas(corrida, solo = null) {
+  const extras = (solo ?? []).filter(esExtra);
+  const soloExtras = solo !== null && solo.length > 0 && extras.length === solo.length;
+  const estado = soloExtras ? {} : await cuentasDeSiempre(corrida);
+  const demo = soloExtras ? [] : [estado.demo];
+  delete estado.demo;
+  for (const nombre of extras) {
+    const x = EXTRAS[nombre];
+    const e = { pro: { correo: `rec-${corrida}-${nombre}-pro@example.invalid` } };
+    e.pro.id = await registrar(e.pro.correo);
+    for (const clave of ['nueva', 'historia']) {
+      e[clave] = { correo: `rec-${corrida}-${nombre}-${clave}@example.invalid` };
+      e[clave].id = await registrar(e[clave].correo);
+    }
+    estado[nombre] = e;
+    demo.push(x.habilitado.map((alcance) => `${e.pro.id}|${alcance}|SANITARIO|${x.profesional}`).join(';'));
+  }
+  return { estado, demo: demo.filter(Boolean).join(';') };
+}
+
+async function cuentasDeSiempre(corrida) {
   const estado = {};
   for (const recorrido of Object.keys(RECORRIDOS)) {
     const pro = { correo: `rec-${corrida}-${recorrido}-pro@example.invalid` };
@@ -141,7 +182,7 @@ export async function cuentas(corrida) {
     ...Object.entries(RECORRIDOS).flatMap(([recorrido, r]) => r.habilitado.map((alcance) => `${estado[recorrido].pro.id}|${alcance}|SANITARIO|${nombreDelProfesional(recorrido)}`)),
     ...['NUTRICION', 'ENTRENAMIENTO'].map((alcance) => `${a.pendiente.id}|${alcance}|SANITARIO|${NOMBRE_DEL_PENDIENTE}|PENDIENTE`),
   ].join(';');
-  return { estado, demo };
+  return { ...estado, demo };
 }
 
 /** El comando interno del operador (D-3): incorpora una cuenta como administradora. El código vuelve en memoria. */
@@ -362,6 +403,8 @@ export async function datos(estado) {
   const hoy = hoyCivil();
   for (const [recorrido, r] of Object.entries(RECORRIDOS)) {
     const e = estado[recorrido];
+    // Con `--solo` de un extra, los de siempre no tienen cuentas en esta corrida.
+    if (!e) continue;
     const pro = await sesion(e.pro.correo);
     // UF-11 (DL-169): la primera sesión del profesional configuraba su segundo factor; desde DL-177 no hace nada.
     await verificarSegundoFactor(e.pro.correo, pro);
@@ -656,7 +699,125 @@ export async function datos(estado) {
       for (const [fecha, peso] of pesos) e.tomas.push({ fecha, peso, evaluationId: await toma(pro, e.ase.id, fecha, peso) });
     }
   }
+  if (estado.simulacro) await datosDelSimulacro(estado.simulacro, hoy);
   return estado;
+}
+
+/**
+ * El estado del `simulacro` (demo del 4/12), todo sintético y por la API, como lo haría cada uno desde su superficie:
+ * - el profesional, con los recorridos guiados ya vistos (como la cuenta de la demo, que ya los cerró);
+ * - la persona NUEVA: solo su cuenta y su nombre. Sin A3, sin vínculos: se la invita en vivo y acepta desde el teléfono;
+ * - la persona CON HISTORIA: A3, vínculos de Nutrición y Entrenamiento con su B2; en Nutrición, evaluación, objetivo y un
+ *   plan activo (desayuno con una opción; almuerzo con dos), cuatro semanas de comidas registradas desde la APK (con
+ *   huecos y algunas comidas diferentes) y una revisión «Mantener» de hace dos semanas, aplicada; en Entrenamiento, un
+ *   plan activo con una sesión y la de hoy registrada.
+ */
+async function datosDelSimulacro(e, hoy) {
+  const x = EXTRAS.simulacro;
+  const pro = await sesion(e.pro.correo);
+  await verificarSegundoFactor(e.pro.correo, pro);
+  for (const t of dominio.RECORRIDOS_GUIADOS) await pedir('PUT', `/me/guided-tours/${t}`, { token: pro, cuerpo: { state: 'SKIPPED' }, clave: false });
+
+  // La persona nueva: su cuenta (con su nombre), nada más.
+  const nueva = await sesion(e.nueva.correo, 'APK');
+  e.nueva.nombre = x.nueva;
+  await ponerNombre(nueva, x.nueva);
+
+  // La persona con historia.
+  const ase = await sesion(e.historia.correo, 'APK');
+  const h = e.historia;
+  h.nombre = x.historia;
+  await ponerNombre(ase, x.historia);
+  await pedir('POST', '/me/health-data-consents', { token: ase, superficie: 'APK', cuerpo: { consentVersionId: dominio.VERSION_VIGENTE.DATOS_SALUD_BE.id } });
+  h.vinculos = {};
+  for (const alcance of x.habilitado) h.vinculos[alcance] = (await vincular(pro, ase, h.id, alcance)).vinculoId;
+
+  // Nutrición: la evaluación de hace cinco semanas, el objetivo y el plan activo.
+  const dia = (n) => diaMas(hoy, -n);
+  // Los textos se leen en las capturas de la demo: sintéticos, pero de un caso (y los macros suman las kcal del objetivo).
+  const evaluacion = (
+    await pedir('POST', `/advisees/${h.id}/nutrition/evaluations`, {
+      token: pro,
+      cuerpo: { ...evaluacionNutricional(instante(dia(35), '10:00')), context: 'Primera consulta.', professionalNotes: 'Quiere ordenar el almuerzo de los días de trabajo.' },
+    })
+  ).data.evaluationId;
+  const objetivo = (
+    await pedir('POST', `/advisees/${h.id}/nutrition/objectives`, {
+      token: pro,
+      cuerpo: {
+        ...objetivoNutricional(evaluacion, instante(dia(34), '09:00')),
+        estimatedEnergyRequirement: { value: 2300, unit: 'kcal/day' },
+        macronutrientDistribution: { protein: { value: 140, unit: 'g/day' }, carbohydrate: { value: 300, unit: 'g/day' }, fat: { value: 60, unit: 'g/day' } },
+        mealDistribution: 'Desayuno y almuerzo del plan; el resto, libre.',
+        rationale: 'Sostener el peso y ordenar el almuerzo de los días de trabajo.',
+      },
+    })
+  ).data.versionId;
+  const plan = (await pedir('POST', `/advisees/${h.id}/nutrition/plans`, { token: pro, cuerpo: { objectiveVersionId: objetivo, initialStructure: await estructuraDeLaComparacion(pro, true), nextReviewAt: hoy } })).data;
+  await pedir('POST', `/nutrition/plans/${plan.planId}/activate`, { token: pro, cuerpo: { expectedVersion: plan.version } });
+  const opciones = (await pedir('GET', '/me/nutrition/today/options', { token: ase, superficie: 'APK' })).data;
+  const [desayuno, almuerzo] = opciones.meals;
+  const base = { activePlanId: opciones.plan.planId, dayTypeId: opciones.selectedDayTypeId };
+  const opcion = (comida, o, fecha, hora) =>
+    pedir('POST', '/me/nutrition/meal-records', { token: ase, superficie: 'APK', cuerpo: { kind: 'PLAN_OPTION', ...base, mealId: comida.mealId, optionId: o.optionId, occurredAt: instante(fecha, hora).toISOString(), consumption: { status: 'PLAN_PORTIONS' }, observation: null } });
+  const diferente = (comida, fecha, hora, description) =>
+    pedir('POST', '/me/nutrition/meal-records', { token: ase, superficie: 'APK', cuerpo: { kind: 'DIFFERENT', ...base, mealId: comida.mealId, occurredAt: instante(fecha, hora).toISOString(), description, approximateQuantity: null, mediaIds: [] } });
+  // Cuatro semanas, de hace 28 días a ayer: el desayuno casi todos los días (falta uno de cada seis); el almuerzo, una
+  // opción u otra, con una comida diferente cada nueve días y un hueco cada siete. Hoy, nada todavía.
+  const registros = [];
+  for (let n = 28; n >= 1; n--) {
+    const fecha = dia(n);
+    if (n % 6 !== 0) registros.push({ n, ...(await opcion(desayuno, desayuno.options[0], fecha, '08:30')).data });
+    if (n % 9 === 0) await diferente(almuerzo, fecha, '13:30', n % 2 ? 'Milanesa con puré en lo de mi vieja' : 'Pizza con amigos');
+    else if (n % 7 !== 0) registros.push({ n, ...(await opcion(almuerzo, almuerzo.options[n % 2], fecha, '13:00')).data });
+  }
+  // La revisión de hace dos semanas, sobre la semana anterior, con lo que miró; aplicada (Mantener).
+  const delPeriodo = registros.filter((r) => r.n >= 15 && r.n <= 21).map((r) => ({ type: 'EXECUTION', id: r.recordId }));
+  const revision = (
+    await pedir('POST', `/advisees/${h.id}/nutrition/reviews`, {
+      token: pro,
+      cuerpo: {
+        period: { start: dia(21), end: dia(15), timeZone: ZONA },
+        evidenceReferences: [...delPeriodo, { type: 'PLAN_VERSION', id: plan.planId }],
+        interpretation: 'Registra el desayuno casi todos los días; el almuerzo alterna las dos opciones.',
+        result: 'MAINTAIN',
+        rationale: 'Sostiene el plan sin cambios.',
+        nextAction: { description: 'Seguir con el plan y revisar en dos semanas.' },
+      },
+    })
+  ).data;
+  await pedir('POST', `/nutrition/reviews/${revision.reviewId}/apply`, { token: pro, cuerpo: { expectedVersion: 'v1' } });
+  h.nutricion = { planId: plan.planId, reviewId: revision.reviewId, registros: registros.length };
+
+  // Entrenamiento: evaluación, objetivo y un plan activo de una sesión; la de hoy, registrada desde la APK.
+  const evaluacionE = (
+    await pedir('POST', `/advisees/${h.id}/training/evaluations`, {
+      token: pro,
+      cuerpo: { occurredAt: instante(dia(35), '11:00').toISOString(), assessment: { entries: [{ concept: 'Días por semana', value: 3, unit: 'días', source: 'REPORTED' }] }, evidenceReferences: [], professionalNotes: 'Entrena tres veces por semana desde hace un año.' },
+    })
+  ).data.evaluationId;
+  const objetivoE = (
+    await pedir('POST', `/advisees/${h.id}/training/objectives`, {
+      token: pro,
+      cuerpo: { evaluationId: evaluacionE, effectiveFrom: instante(dia(34), '09:00').toISOString(), effectiveUntil: null, objective: { statement: 'Fuerza general, tres días.' }, rationale: 'Sumar fuerza en los básicos sin cambiar los días.' },
+    })
+  ).data.versionId;
+  const sentadilla = (await pedir('POST', '/training/exercises', { token: pro, cuerpo: { name: 'Sentadilla con barra', muscleZones: [], didacticResources: [], provenance: { type: 'MANUAL_ENTRY' } } })).data.versionId;
+  const serie = { repetitions: { value: 8 } };
+  const estructuraE = { blocks: [{ label: 'Fase 1', sessions: [{ label: 'Piernas A', prescriptions: [{ prescriptionId: 'rx-sentadilla', exerciseVersionId: sentadilla, sets: [serie, serie, serie], intensity: null, suggestedLoad: { value: 60, unit: 'kg' }, restSeconds: 90 }] }] }] };
+  const planE = (await pedir('POST', `/advisees/${h.id}/training/plans`, { token: pro, cuerpo: { objectiveVersionId: objetivoE, initialStructure: estructuraE } })).data;
+  await pedir('POST', `/training/plans/${planE.planId}/activate`, { token: pro, cuerpo: { expectedVersion: planE.version } });
+  const [ocurrencia] = (await pedir('GET', '/me/training/today', { token: ase, superficie: 'APK' })).data.occurrences;
+  const borrador = (await pedir('PUT', `/training/occurrences/${ocurrencia.occurrenceId}/execution-draft`, { token: ase, superficie: 'APK', cuerpo: {}, clave: false })).data;
+  const hecha = (n) => ({ setIndex: n, load: { value: 60, unit: 'kg' }, completedRepetitions: 8, rir: 2, perceivedExertion: null });
+  const guardado = (
+    await pedir('PATCH', `/training/execution-drafts/${borrador.draftId}`, {
+      token: ase,
+      superficie: 'APK',
+      cuerpo: { expectedVersion: borrador.version, changes: { granularity: 'SET', sessionCondition: 'COMPLETED', exercises: [{ prescriptionId: 'rx-sentadilla', performedExerciseVersionId: sentadilla, sets: [1, 2, 3].map(hecha) }] } },
+    })
+  ).data;
+  await pedir('POST', `/training/execution-drafts/${borrador.draftId}/confirm`, { token: ase, superficie: 'APK', cuerpo: { expectedVersion: guardado.version } });
 }
 
 export const nuevaCorrida = () => randomUUID().slice(0, 8);

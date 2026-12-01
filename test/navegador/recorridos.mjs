@@ -3464,8 +3464,13 @@ async function plantillaDeBe({ p, d, salida }) {
   await capturaEnLosDosTemas(p, salida, 'plantilla-de-be-aplicada');
 }
 
-export async function correrRecorridos({ estado, salida, chrome, solo = null }) {
+/**
+ * `extras`: recorridos fuera de `TODOS` (los de la CI) que corren solo si `solo` los nombra, como el `simulacro` de la demo
+ * del 4/12. Sin `--solo`, el conjunto es exactamente `TODOS`.
+ */
+export async function correrRecorridos({ estado, salida, chrome, solo = null, extras = {} }) {
   mkdirSync(salida, { recursive: true });
+  const conjunto = { ...TODOS, ...Object.fromEntries(Object.entries(extras).filter(([nombre]) => solo?.includes(nombre) && !Object.hasOwn(TODOS, nombre))) };
   const navegador = await puppeteer.launch({
     executablePath: chrome,
     headless: true,
@@ -3473,7 +3478,7 @@ export async function correrRecorridos({ estado, salida, chrome, solo = null }) 
   });
   const resultados = [];
   try {
-    for (const [nombre, fn] of Object.entries(TODOS)) {
+    for (const [nombre, fn] of Object.entries(conjunto)) {
       if (solo && !solo.includes(nombre)) continue;
       const contexto = await navegador.createBrowserContext();
       const p = await contexto.newPage();
@@ -3485,7 +3490,9 @@ export async function correrRecorridos({ estado, salida, chrome, solo = null }) 
       const inicio = Date.now();
       try {
         await fn({ contexto, p, d: estado[nombre], salida });
-        assert.deepEqual(errores, [], 'sin errores de JavaScript en la página');
+        // Un extra (el simulacro) no es una prueba: anota los errores de la página en su informe, con el paso, y sigue.
+        if (Object.hasOwn(TODOS, nombre)) assert.deepEqual(errores, [], 'sin errores de JavaScript en la página');
+        else if (errores.length) console.log(`  (${nombre}: ${errores.length} error(es) de JavaScript en la página; ver su informe)`);
         resultados.push({ nombre, ok: true, segundos: Math.round((Date.now() - inicio) / 100) / 10 });
         console.log(`✔ ${nombre} (${Math.round((Date.now() - inicio) / 1000)} s)`);
       } catch (e) {
@@ -3505,3 +3512,6 @@ export async function correrRecorridos({ estado, salida, chrome, solo = null }) 
   writeFileSync(join(salida, 'resultados.json'), JSON.stringify({ fecha: new Date().toISOString(), api: API, web: WEB, resultados }, null, 2));
   return resultados;
 }
+
+// Las ayudas, para los recorridos que viven en otro archivo (el `simulacro`, fuera de la CI).
+export { abrirComida, clic, dialogoAbierto, dialogoCerrado, elemento, entrar, esperarCamino, esperarGuardado, esperarTexto, hidratado, pausa, ESPERA };
