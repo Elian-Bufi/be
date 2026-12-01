@@ -8,11 +8,24 @@
  * - API-RCT-03 · `POST /nutrition/recipes/{recipeId}/proposals` — proponer una receta propia, con la cesión de la foto.
  * - API-RCT-04 · `POST /admin/recipe-proposals/query` — Administración: las propuestas, con su autor y sus parecidas.
  * - API-RCT-05 · `POST /admin/recipe-proposals/{proposalId}/decisions` — Administración la suma o la rechaza.
+ * - API-RCT-06 a 12 · el ABM del Recetario de BE en Administración (pedido de Dirección del 2026-12-01): listar, crear,
+ *   versionar, cargar la foto, dar de baja y volver a dar de alta, la intención de subida de la foto y el cálculo.
  * Una receta del recetario se lee también con API-REC-03 y se ofrece como opción del plan tal cual (API-NUT-07 y 10).
  */
 import { z } from 'zod';
 import { IdOpaco, Instante } from './contratos';
-import { CalculoDeRecetaSchema, EstadoDePropuestaSchema, ImagenDeRecetaSchema, IngredienteDeRecetaSchema } from './contratos-recetas';
+import { IntencionDeSubidaRequestSchema, IntencionDeSubidaResponseSchema } from './contratos-medios';
+import {
+  AsociarImagenDeRecetaRequestSchema,
+  CalcularRecetaRequestSchema,
+  CalculoDeRecetaSchema,
+  CrearRecetaRequestSchema,
+  EditarRecetaRequestSchema,
+  EstadoDePropuestaSchema,
+  ImagenDeRecetaSchema,
+  IngredienteDeRecetaSchema,
+  RecetaSchema,
+} from './contratos-recetas';
 import { PaginaSchema, TokenDeVersionSchema } from './contratos-vinculo';
 
 /**
@@ -111,3 +124,80 @@ export type DecidirPropuestaRequest = z.infer<typeof DecidirPropuestaRequestSche
 
 export const PropuestaParaRevisarResponseSchema = z.strictObject({ data: PropuestaParaRevisarSchema });
 export type PropuestaParaRevisarResponse = z.infer<typeof PropuestaParaRevisarResponseSchema>;
+
+// ─── API-RCT-06 a 12 · el ABM del Recetario de BE en Administración (pedido de Dirección del 2026-12-01) ───────────────
+// Administración crea recetas del recetario, les emite versiones nuevas (cualquier campo), les carga o cambia la foto, y
+// las da de baja o las vuelve a dar de alta, sin borrar nada. El cálculo y la validación son los de las recetas propias
+// (SUM_SOURCE_PER_100G_V1, por identidad y versión del catálogo); lo cargado a mano por un profesional no entra (REC-D09).
+
+/** Si una receta del recetario se ofrece a los profesionales (`AVAILABLE`) o se dio de baja (`WITHDRAWN`). */
+export const DisponibilidadEnElRecetarioSchema = z.enum(['AVAILABLE', 'WITHDRAWN']);
+export type DisponibilidadEnElRecetario = z.infer<typeof DisponibilidadEnElRecetarioSchema>;
+
+/** De dónde salió: la semilla de BE, una propuesta de un profesional o el alta directa de Administración. */
+export const OrigenEnElRecetarioSchema = z.enum(['SEED', 'PROPOSAL', 'ADMINISTRATION']);
+export type OrigenEnElRecetario = z.infer<typeof OrigenEnElRecetarioSchema>;
+
+/** API-RCT-06: la búsqueda va en el cuerpo. Sin `availability`, las disponibles. */
+export const ConsultarRecetarioAdministradoRequestSchema = z.strictObject({
+  availability: DisponibilidadEnElRecetarioSchema.optional(),
+  q: z.string().max(80).optional(),
+  limit: z.number().int().min(1).max(50).optional(),
+  cursor: z.string().max(40).optional(),
+});
+export type ConsultarRecetarioAdministradoRequest = z.infer<typeof ConsultarRecetarioAdministradoRequestSchema>;
+
+/** Cada baja y cada vuelta, con quién (su nombre administrativo), cuándo y el motivo de la baja. */
+export const CambioDeDisponibilidadSchema = z.strictObject({
+  availability: DisponibilidadEnElRecetarioSchema,
+  reason: z.string().nullable(),
+  decidedAt: Instante,
+  administratorName: z.string().nullable(),
+});
+export type CambioDeDisponibilidad = z.infer<typeof CambioDeDisponibilidadSchema>;
+
+/**
+ * Lo que ve Administración de una receta del recetario: la receta como la leen los profesionales (con las rutas de su
+ * imagen ya firmadas, de 15 minutos), sus versiones, si se ofrece, de dónde salió y la historia de sus bajas.
+ */
+export const RecetaDelRecetarioAdministradaSchema = RecetaSchema.extend({
+  versions: z.array(z.strictObject({ recipeVersionId: IdOpaco, versionNumber: z.number().int().positive(), name: z.string(), recordedAt: Instante })),
+  availability: DisponibilidadEnElRecetarioSchema,
+  source: OrigenEnElRecetarioSchema,
+  /** El código editorial de la semilla (R001…), si la sembró BE. */
+  seedKey: z.string().nullable(),
+  availabilityHistory: z.array(CambioDeDisponibilidadSchema),
+});
+export type RecetaDelRecetarioAdministrada = z.infer<typeof RecetaDelRecetarioAdministradaSchema>;
+export const RecetaDelRecetarioAdministradaResponseSchema = z.strictObject({ data: RecetaDelRecetarioAdministradaSchema });
+export type RecetaDelRecetarioAdministradaResponse = z.infer<typeof RecetaDelRecetarioAdministradaResponseSchema>;
+export const ListaDelRecetarioAdministradoResponseSchema = z.strictObject({ data: z.array(RecetaDelRecetarioAdministradaSchema), page: PaginaSchema });
+export type ListaDelRecetarioAdministradoResponse = z.infer<typeof ListaDelRecetarioAdministradoResponseSchema>;
+
+/** API-RCT-07: una receta nueva del recetario, con los mismos campos que una receta propia (API-REC-01). */
+export const CrearRecetaDelRecetarioRequestSchema = CrearRecetaRequestSchema;
+export type CrearRecetaDelRecetarioRequest = z.infer<typeof CrearRecetaDelRecetarioRequestSchema>;
+
+/** API-RCT-08: la versión nueva completa, contra la versión del recurso que se vio (como API-REC-04). */
+export const VersionarRecetaDelRecetarioRequestSchema = EditarRecetaRequestSchema;
+export type VersionarRecetaDelRecetarioRequest = z.infer<typeof VersionarRecetaDelRecetarioRequestSchema>;
+
+/** API-RCT-09: asociar o reemplazar la foto con un medio `AVAILABLE` de finalidad `RECIPE_REFERENCE` (como API-REC-05). */
+export const FotoDeRecetaDelRecetarioRequestSchema = AsociarImagenDeRecetaRequestSchema;
+export type FotoDeRecetaDelRecetarioRequest = z.infer<typeof FotoDeRecetaDelRecetarioRequestSchema>;
+
+/** API-RCT-10: dar de baja (con un motivo opcional) o volver a dar de alta, contra la versión del recurso que se vio. */
+export const DisponibilidadDeRecetaRequestSchema = z.strictObject({
+  decision: z.enum(['WITHDRAW', 'RESTORE']),
+  reason: z.string().trim().min(1).max(300).nullable().optional(),
+  expectedVersion: TokenDeVersionSchema,
+});
+export type DisponibilidadDeRecetaRequest = z.infer<typeof DisponibilidadDeRecetaRequestSchema>;
+
+/** API-RCT-11: la intención de subida de la foto de una receta del recetario; los bytes van por API-MED-02. */
+export const IntencionDeFotoDelRecetarioRequestSchema = IntencionDeSubidaRequestSchema.omit({ purpose: true });
+export type IntencionDeFotoDelRecetarioRequest = z.infer<typeof IntencionDeFotoDelRecetarioRequestSchema>;
+export { IntencionDeSubidaResponseSchema as IntencionDeFotoDelRecetarioResponseSchema };
+
+/** API-RCT-12: el cálculo sin guardar, mientras Administración edita (como API-REC-07). */
+export const CalcularRecetaDelRecetarioRequestSchema = CalcularRecetaRequestSchema;
