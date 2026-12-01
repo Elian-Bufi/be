@@ -1201,11 +1201,16 @@ async function evidencia({ p, d, salida }) {
   await elemento(p, ultima);
   assert.match(await p.$eval(ultima, (e) => e.innerText), /· (sin aplicar|aplicada el )/, 'dice si está aplicada');
   // RR-03: los registros de la semana, con la cuenta de la ficha (días de 7, sin porcentaje) y el camino a la ficha.
-  const semana = await elemento(p, '[data-registros-de-la-semana="lista"]');
+  await p.waitForFunction(() => { const e = document.querySelector('[data-registros-de-la-semana]'); return e && e.dataset.registrosDeLaSemana !== 'cargando'; }, { timeout: ESPERA, polling: 100 });
+  const semana = await p.$('[data-registros-de-la-semana]');
   const textoDeLaSemana = await semana.evaluate((e) => e.innerText);
+  assert.equal(await semana.evaluate((e) => e.dataset.registrosDeLaSemana), 'lista', `la cobertura de la semana se leyó: ${textoDeLaSemana}`);
   assert.match(textoDeLaSemana, /registros? en \d+ días? de 7:|Sin registros en los últimos 7 días\./);
   assert.doesNotMatch(textoDeLaSemana, /%/);
   assert.match(await semana.$eval('a', (a) => a.getAttribute('href')), /\/pro\/advisees\?id=[^&]+&p=7$/);
+  // Nada se sale de las tarjetas del Resumen (la cuenta de los gramos del objetivo se salía en su versión compacta).
+  const desbordadas = await p.$$eval('.secciones > .seccion', (ss) => ss.filter((s) => s.scrollWidth > s.clientWidth + 1).map((s) => s.querySelector('h2')?.textContent ?? '?'));
+  assert.deepEqual(desbordadas, [], 'ninguna sección del Resumen desborda');
   await captura(p, salida, 'resumen-de-nutricion-1440');
   await clic(p, 'button[data-navega]', 'Ver la revisión');
   await p.waitForFunction((id) => new URL(location.href).searchParams.get('revision') === id, { timeout: ESPERA, polling: 100 }, d.revision.reviewId);

@@ -115,7 +115,20 @@ export function SumaDeLosRangosIndicados({ comidas, objetivo, enDetalle = false 
  * Mientras falte un macro, dice qué se va a ver; nunca suma a medias. Un objetivo viejo con macros en proporción de las
  * kcal (`enProporcion`) ya los tiene escritos: dice que no hay gramos que sumar.
  */
-export function KcalDelObjetivo({ kcal, gramos, enProporcion = [], compacto = false }: { kcal: number | null; gramos: GramosDelObjetivo; enProporcion?: readonly MacroDelRango[]; compacto?: boolean }) {
+export function KcalDelObjetivo({
+  kcal,
+  gramos,
+  enProporcion = [],
+  compacto = false,
+  enLectura = false,
+}: {
+  kcal: number | null;
+  gramos: GramosDelObjetivo;
+  enProporcion?: readonly MacroDelRango[];
+  compacto?: boolean;
+  /** RR-02: donde el objetivo solo se lee (el Resumen), el aviso corto, sin «se puede guardar igual», que es del formulario. */
+  enLectura?: boolean;
+}) {
   const k = kcalDeLosGramos(gramos, kcal);
   // Compacto (el objetivo del editor), sin gramos que sumar: se dice solo si es porque hay macros en proporción de las
   // kcal (SAN-04, DL-193: lo decía el paso 2 del asistente). «Con los tres macros escritos…» es del formulario.
@@ -176,7 +189,7 @@ export function KcalDelObjetivo({ kcal, gramos, enProporcion = [], compacto = fa
         ) : (
           <p className="kcal-del-objetivo__aviso" data-no-coinciden>
             <Icono nombre="aviso" tamano={18} />
-            <span>{C.noCoinciden(k, kcal)}</span>
+            <span>{enLectura ? C.noCoincidenCorto(k, kcal) : C.noCoinciden(k, kcal)}</span>
           </p>
         )
       ) : null}

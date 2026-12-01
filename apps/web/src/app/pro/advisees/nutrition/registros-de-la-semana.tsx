@@ -63,7 +63,7 @@ export function RegistrosDeLaSemana() {
         {estado.tipo === 'lista' ? (
           <>
             {estado.cobertura && estado.cobertura.records > 0 ? textoDeLaCobertura(estado.cobertura) : 'Sin registros en los últimos 7 días.'}{' '}
-            <Enlace href={enLaFicha}>
+            <Enlace className="boton boton--discreto boton--con-flecha" href={enLaFicha}>
               Ver en la ficha<span className="visualmente-oculto">, con los últimos 7 días</span>
             </Enlace>
             {estado.cobertura && estado.cobertura.records > 0 ? <span className="nota datos__periodo">Comidas del plan, sin contar hoy: {comidasDelPlanEnPalabras(estado.cobertura.planMeals)}</span> : null}

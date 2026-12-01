@@ -3,7 +3,7 @@
  *  - TEST-RR-01 (RR-01): «Última revisión» en el Resumen de Nutrición y de Entrenamiento sale de un solo componente,
  *    dice si está aplicada o sin aplicar y abre esa revisión (`revision=`), no el principio de la lista;
  *  - TEST-RR-02 (RR-02): el objetivo del Resumen de Nutrición escribe cada macro con su unidad: uno en proporción de las
- *    kcal nunca lleva «g»; debajo, la misma cuenta compacta del editor;
+ *    kcal nunca lleva «g»; debajo, la cuenta de los gramos del formulario del objetivo;
  *  - TEST-RR-03 (RR-11): desde la ficha («Desde la revisión del …») y desde la línea de tiempo («Ver en … · Revisiones»),
  *    el enlace lleva el id de esa revisión;
  *  - TEST-RR-04 (RR-03): los registros de los últimos 7 días en el Resumen de Nutrición salen de la misma lectura que la
@@ -54,7 +54,7 @@ test('TEST-RR-02: el objetivo de Nutrición, cada macro con su unidad y la cuent
   assert.ok(objetivo.length > 0);
   assert.doesNotMatch(objetivo, /cantidad\([^)]*'g'\)/, 'un macro en proporción de las kcal no son gramos');
   for (const m of ['protein', 'carbohydrate', 'fat']) assert.match(objetivo, new RegExp(`textoDelMacro\\(efectivo\\.macronutrientDistribution\\.${m}\\)`));
-  assert.match(objetivo, /<KcalDelObjetivo kcal=\{efectivo\.estimatedEnergyRequirement\.value\} gramos=\{gramosDelObjetivo\(efectivo\)\} enProporcion=\{macrosEnProporcion\(efectivo\)\} compacto \/>/);
+  assert.match(objetivo, /<KcalDelObjetivo kcal=\{efectivo\.estimatedEnergyRequirement\.value\} gramos=\{gramosDelObjetivo\(efectivo\)\} enProporcion=\{macrosEnProporcion\(efectivo\)\} enLectura \/>/);
   // La unidad sale de la misma función que la tira de la ficha.
   assert.match(TIRA, /export const textoDelMacro = \(m: Macro\): string => \{\s*const v = valorDelMacro\(m\);/);
   assert.match(TIRA, /m\.unit === 'g\/day' \? \{ cifra: numero\(m\.value\), unidad: 'g' \} : \{ cifra: numero\(m\.value\), unidad: 'de las calorías \(proporción\)' \}/);

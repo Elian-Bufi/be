@@ -282,11 +282,12 @@ function Resumen({
               <div>
                 <dt>Proteínas · carbohidratos · grasas</dt>
                 {/* RR-02: cada macro con su unidad (uno en proporción de las kcal no son gramos), y debajo la cuenta de los
-                    gramos y la parte de cada uno, la misma del editor. */}
+                    gramos y la parte de cada uno: la pieza del formulario del objetivo, que parte los renglones (la compacta
+                    del editor se salía de la tarjeta). */}
                 <dd>
                   {textoDelMacro(efectivo.macronutrientDistribution.protein)} · {textoDelMacro(efectivo.macronutrientDistribution.carbohydrate)} ·{' '}
                   {textoDelMacro(efectivo.macronutrientDistribution.fat)} por día
-                  <KcalDelObjetivo kcal={efectivo.estimatedEnergyRequirement.value} gramos={gramosDelObjetivo(efectivo)} enProporcion={macrosEnProporcion(efectivo)} compacto />
+                  <KcalDelObjetivo kcal={efectivo.estimatedEnergyRequirement.value} gramos={gramosDelObjetivo(efectivo)} enProporcion={macrosEnProporcion(efectivo)} enLectura />
                 </dd>
               </div>
               <div>
