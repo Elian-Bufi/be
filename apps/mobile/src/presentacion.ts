@@ -33,9 +33,10 @@ export const TARJETAS_DE_LA_PRESENTACION: readonly [TarjetaDeLaPresentacion, Tar
     titulo: 'Tus profesionales, en un mismo lugar',
     texto: 'Nutrición, entrenamiento y medidas sobre la misma historia, para que te acompañen coordinados. Qué ve cada uno lo manejás en Perfil, en «Quién ve qué».',
   },
+  // La tercera contesta «¿qué hago yo?» (autoauditoría del 1/12: el título anterior tenía dos ideas y dependía del momento).
   {
-    titulo: 'Tu profesional arma el plan; mientras, podés contar tus hábitos',
-    texto: 'Cuando active tu plan, lo vas a ver en Inicio, y desde ahí registrás tus comidas y tus sesiones. Mientras tanto, podés contar cómo es tu semana en Perfil, en «Mis hábitos».',
+    titulo: 'Registrar te lleva un toque',
+    texto: 'Cuando tu profesional active tu plan, lo ves en Inicio. Marcás lo que comiste o entrenaste con un toque y, si fue otra cosa, con una foto.',
   },
 ];
 
