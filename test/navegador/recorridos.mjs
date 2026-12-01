@@ -338,9 +338,19 @@ async function borrador({ p, d, salida }) {
   await clic(p, '[data-accion-de-la-ficha="borrador"]', 'Seguir el borrador');
   await esperarCamino(p, '/pro/advisees/nutrition');
   assert.equal(ruta(p).parametros.get('vista'), 'plan');
-  await elemento(p, '.comida-del-editor[data-comida="1"]');
+  await elemento(p, '.comida-del-editor[data-comida="1"]').catch((e) => {
+    throw new Error(`el editor no mostró la primera comida: ${e.message}`);
+  });
   await clic(p, '#agregar-comida', 'Agregar comida');
-  await elemento(p, '.menu-de-acciones[data-abierto] .menu-de-acciones__accion', 'Una comida habitual');
+  // Falló dos veces en la serie completa, nunca suelto (1/12): si el menú no abre al primer clic, se anota y se reintenta
+  // una vez, para saber si es el menú o la espera de antes.
+  if (!(await p.waitForSelector('.menu-de-acciones[data-abierto]', { timeout: 5000 }).catch(() => null))) {
+    console.log('  aviso: «Agregar comida» no abrió el menú al primer clic; se reintenta');
+    await clic(p, '#agregar-comida', 'Agregar comida');
+  }
+  await elemento(p, '.menu-de-acciones[data-abierto] .menu-de-acciones__accion', 'Una comida habitual').catch((e) => {
+    throw new Error(`el menú de «Agregar comida» no mostró «Una comida habitual»: ${e.message}`);
+  });
   // Sin comidas habituales guardadas, la opción está apagada y dice cómo se guardan.
   assert.ok(await p.evaluate(() => [...document.querySelectorAll('.menu-de-acciones[data-abierto] .menu-de-acciones__accion')].some((b) => b.textContent.includes('Una comida habitual') && b.disabled)), '«Una comida habitual» apagada sin habituales');
   await captura(p, salida, 'editor-agregar-comida-1440');

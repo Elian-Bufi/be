@@ -267,8 +267,10 @@ test('TEST-RR-33 · «Última toma» en Nutrición: una lectura, el permiso lo d
   assert.doesNotMatch(compartida, /Silueta|Enlace|href/);
   // Con el área: la silueta, con el peso y las masas debajo.
   assert.match(ULTIMA, /<SiluetaDeLasTomas ultima=\{tomas\.ultima\} anterior=\{tomas\.anterior\} href=\{href\} pie=\{pesoYMasas\} \/>/);
-  // El archivo del Resumen de Nutrición lo integra Dirección: esta rama no lo toca.
-  assert.doesNotMatch(leer('pro/advisees/nutrition/resumen.tsx'), /UltimaTomaEnElResumen/);
+  // Montada en el Resumen de Nutrición con la sesión del área, una sola vez.
+  const resumen = leer('pro/advisees/nutrition/resumen.tsx');
+  assert.match(resumen, /<UltimaTomaEnElResumen token=\{token\} asesoradoId=\{asesoradoId\} sesionPerdida=\{sesionPerdida\} \/>/);
+  assert.equal(resumen.match(/<UltimaTomaEnElResumen /g)?.length, 1);
 });
 
 test('TEST-RR-30 · ubicar, no calificar: sin palabras prohibidas ni colores sueltos', () => {
