@@ -686,6 +686,13 @@ export async function simulacro({ p, d, salida }) {
       await clic(p, '.marco-de-la-ficha__vistas a', dominio.COPY_ENTRENAMIENTO?.ejecuciones ?? 'Sesiones');
       await medir(b, 'Entrenamiento: la sesión registrada en la lista', () => esperarTexto(p, telefono.sesion.nombre));
       obs.push(`La sesión «${telefono.sesion.nombre}» está en la lista.`);
+      // «Las últimas 4 semanas» en el Resumen: la sesión de hoy cuenta en la última semana.
+      await clic(p, '.marco-de-la-ficha__vistas a', 'Resumen');
+      await medir(b, 'Resumen de Entrenamiento: las últimas 4 semanas', () => elemento(p, '[data-las-ultimas-semanas] [data-grafico-de-semanas]'));
+      const tabla = await p.$eval('[data-las-ultimas-semanas] .grafico-de-semanas__dibujo', (e) => e.getAttribute('aria-label'));
+      obs.push(`Las últimas 4 semanas: «${tabla}».`);
+      await p.$eval('[data-las-ultimas-semanas]', (e) => e.scrollIntoView({ block: 'center' }));
+      await capturas(p, salida, 'simulacro-09b-resumen-de-entrenamiento', { clave: true });
       return obs;
     }, { clave: true });
 
@@ -721,6 +728,15 @@ export async function simulacro({ p, d, salida }) {
       await capturas(p, salida, 'simulacro-10b-resumen-de-nutricion', { clave: true });
       await clic(p, '.marco-de-la-ficha__vistas a', 'Revisiones');
       await medir(b, 'Revisiones: la lista con la revisión anterior', () => elemento(p, `[data-revision="${h.nutricion.reviewId}"]`));
+      // El gráfico del período de esa revisión, a pedido.
+      const revision = `[data-revision="${h.nutricion.reviewId}"]`;
+      if (!(await p.$eval(`${revision} details`, (e) => e.open))) await clic(p, `${revision} summary`);
+      await clic(p, `${revision} [data-grafico-del-periodo] button`, 'Ver el gráfico del período');
+      await medir(b, 'Revisiones: el gráfico del período', () => elemento(p, `${revision} [data-grafico-del-periodo="abierto"] svg`));
+      await p.waitForNetworkIdle({ idleTime: 400, timeout: ESPERA }).catch(() => {});
+      await p.$eval(`${revision} [data-grafico-del-periodo]`, (e) => e.scrollIntoView({ block: 'start' }));
+      await capturas(p, salida, 'simulacro-10c-grafico-del-periodo', { clave: true });
+      await clic(p, `${revision} [data-grafico-del-periodo] button`, 'Ocultar el gráfico del período');
       return obs;
     }, { clave: true });
 

@@ -25839,6 +25839,19 @@ html:has(.estacion:not([data-en-el-asistente])) {
   color: var(--azul);
 }
 
+/* Simulacro 4/12: el gráfico del período de una revisión, a pedido, entre el fundamento y la evidencia. */
+.grafico-del-periodo {
+  margin-block: 0.5rem;
+}
+.grafico-del-periodo__contenido {
+  margin-top: 0.5rem;
+  max-width: 48rem;
+}
+/* «Las últimas 4 semanas» del Resumen de Entrenamiento: el gráfico de semanas, sin estirarse en 1920. */
+.las-ultimas-semanas .grafico-de-semanas {
+  max-width: 36rem;
+}
+
 .aviso-de-datos-nuevos .boton--enlace,
 .aviso-de-datos-nuevos .boton--discreto {
   font-weight: 650;

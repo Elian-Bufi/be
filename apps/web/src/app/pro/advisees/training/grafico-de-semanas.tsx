@@ -64,6 +64,8 @@ export function GraficoDeSemanas({
   series,
   descargas = [],
   unidad,
+  formatoDelValor,
+  explicacion,
   rotuloDeSemana = (n) => `S${n}`,
   pie = null,
   acciones = null,
@@ -76,7 +78,15 @@ export function GraficoDeSemanas({
   series: readonly SerieDeSemanas[];
   /** Las semanas de descarga (1 es la primera). */
   descargas?: readonly number[];
-  unidad: 'kg' | 'lb';
+  /** La unidad del eje Y: la carga (`kg`, `lb`) o una cuenta («sesiones», en el Resumen del área). */
+  unidad: string;
+  /** Cómo se escribe un valor en la lectura y en la tabla; por omisión, «62,5 kg» y «—» sin valor. */
+  formatoDelValor?: (v: number | null) => string;
+  /**
+   * Lo que explica el «?» del gráfico, en lugar del texto de la carga (planificado, realizado, rombos), que no corresponde
+   * cuando lo dibujado es otra cosa.
+   */
+  explicacion?: ReactNode;
   rotuloDeSemana?: (n: number) => string;
   /** Lo que va debajo de la lectura (una nota sobre los límites, por ejemplo). */
   pie?: ReactNode;
@@ -103,7 +113,7 @@ export function GraficoDeSemanas({
   const columna = ancho / n;
   const x = (semana: number) => M.izq + columna * (semana - 0.5);
   const y = (v: number) => M.arr + alto - ((v - yMin) / (yMax - yMin || 1)) * alto;
-  const valor = (v: number | null) => (v === null ? '—' : `${numero(v, 2)} ${unidad}`);
+  const valor = formatoDelValor ?? ((v: number | null) => (v === null ? '—' : `${numero(v, 2)} ${unidad}`));
   const nombreDe = nombreDeColumna ?? ((s: number) => rotuloDeSemana(s).replace(/^S/, 'Semana '));
   const lecturaDe = (s: number) =>
     `${nombreDe(s)}${descargas.includes(s) ? ' (descarga)' : ''}: ${series.map((x) => `${x.nombre} ${valor(x.valores[s - 1] ?? null)}`).join(' · ')}`;
@@ -137,11 +147,15 @@ export function GraficoDeSemanas({
           {acciones}
           <ExplicacionAPedido nombre={COPY_GRAFICO_DE_SEMANAS.comoSeLee} como="div" lugar="esquina">
             <p>{COPY_GRAFICO_DE_SEMANAS.indicacion}</p>
-            <p>{COPY_GRAFICO_DE_SEMANAS.formas}</p>
-            {ayuda}
-            <p className="ayuda-con-ejemplo__ejemplo" data-ejemplo-resuelto>
-              {COPY_GRAFICO_DE_SEMANAS.ejemplo}
-            </p>
+            {explicacion ?? (
+              <>
+                <p>{COPY_GRAFICO_DE_SEMANAS.formas}</p>
+                {ayuda}
+                <p className="ayuda-con-ejemplo__ejemplo" data-ejemplo-resuelto>
+                  {COPY_GRAFICO_DE_SEMANAS.ejemplo}
+                </p>
+              </>
+            )}
           </ExplicacionAPedido>
         </span>
       </figcaption>

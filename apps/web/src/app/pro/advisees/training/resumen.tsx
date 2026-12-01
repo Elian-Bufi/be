@@ -55,6 +55,9 @@ import {
   type FuenteDeContexto,
 } from './contexto-citable';
 import { useEntrenamiento } from './entrenamiento';
+import { LasUltimasSemanas } from './las-ultimas-semanas';
+import { DIAS_DEL_RESUMEN } from './semanas-del-resumen';
+import { hoyEn, restarDias } from '../seguimiento/estado';
 import { UltimaRevision } from '../ultima-revision';
 import { PendientesDelArea } from '../pendientes-del-area';
 import { pedidoDesde } from '../forms/formulario-de-inicio';
@@ -122,7 +125,8 @@ export function VistaDeResumen() {
         pedido('objetivo') ? api.objetivoDeEntrenamientoEfectivo(token, asesoradoId) : null,
         pedido('historia') ? api.listarObjetivosDeEntrenamiento(token, asesoradoId) : null,
         pedido('planes') ? api.listarPlanesDeEntrenamiento(token, asesoradoId) : null,
-        pedido('contexto') ? api.contextoDeRevisionDeEntrenamiento(token, asesoradoId) : null,
+        // Cuatro semanas: las dibuja «Las últimas 4 semanas» con esta misma lectura, sin pedir nada más.
+        pedido('contexto') ? api.contextoDeRevisionDeEntrenamiento(token, asesoradoId, { periodStart: restarDias(hoyEn(), DIAS_DEL_RESUMEN - 1) }) : null,
       ]);
       for (const x of [ev, ob, hi, pl, cx]) if (x && sesionPerdida(x)) return;
       const vigente = (c: Clave) => turno[c] === turnos.current[c];
@@ -171,6 +175,7 @@ export function VistaDeResumen() {
           }}
         />
         <Estado lecturas={lecturas} onIrA={irA} onVerRevision={(reviewId) => (reviewId ? ir({ vista: 'revisiones', revision: reviewId }, { agregarAlHistorial: true }) : irA('revisiones'))} />
+        {lecturas.contexto?.ok ? <LasUltimasSemanas ejecuciones={lecturas.contexto.datos.registeredExecutions} hoy={lecturas.contexto.datos.period.end} onVerRegistros={() => irA('ejecuciones')} /> : null}
 
         <section className="seccion seccion--media" aria-labelledby="titulo-objetivo">
           <h2 id="titulo-objetivo">{COPY_ENTRENAMIENTO.objetivoVigente}</h2>
