@@ -50,8 +50,9 @@ import { useMovimientoReducido } from '../movimiento-reducido';
 import { useAccesoRetirado, useSesionPerdida, type Ir, type Salida } from '../navegacion';
 import { CajaInformativa, FilaQueAbre, FranjaDeMacros } from '../piezas-de-nutricion';
 import { ahoraEnElServidor, registrarComida, useDeshacer } from '../registro-de-comidas';
+import { AYUDA_DE_LA_COMIDA_DEL_PLAN } from '../pasos-de-las-ayudas';
 import { TEXTOS_DE_LA_VUELTA } from '../textos-de-la-vuelta';
-import { Aviso, Boton, COLOR, EstadoVacio, estilosPorTema, Insignia, Parrafo, Superficie } from '../ui';
+import { Aviso, AyudaPorPasos, Boton, COLOR, EstadoVacio, estilosPorTema, Insignia, Parrafo, Superficie } from '../ui';
 
 export type HoyConOpciones = HoyConOpcionesResponse['data'];
 type Comida = HoyConOpciones['meals'][number];
@@ -256,6 +257,8 @@ function DiaDeNutricion({
           ) : null}
           {hoy.meals.length === 0 ? <Parrafo tenue>{COPY_REGISTRO_DE_COMIDAS.sinComidas}</Parrafo> : null}
           {hoy.meals.length > 0 ? <FichasDeComidas comidas={hoy.meals} registros={registros} elegida={comidaId} alElegir={setElegida} /> : null}
+          {/* Cómo se registra, en pasos y plegado debajo de las fichas (Dirección, 2026-12-01). */}
+          {hoy.meals.length > 0 ? <AyudaPorPasos titulo={AYUDA_DE_LA_COMIDA_DEL_PLAN.titulo} pasos={AYUDA_DE_LA_COMIDA_DEL_PLAN.pasos} /> : null}
           {comida ? (
             <ComidaDeHoy
               key={comida.mealId}

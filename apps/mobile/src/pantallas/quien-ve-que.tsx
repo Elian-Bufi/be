@@ -33,10 +33,11 @@ import { conLoNuevo } from '../historia-anterior-en-el-telefono';
 import { Icono } from '../icono';
 import { useLecturaRecordada } from '../lecturas';
 import { useSesionPerdida, type Ir, type Salida } from '../navegacion';
+import { AYUDA_DE_QUIEN_VE_QUE } from '../pasos-de-las-ayudas';
 import { lineaDe, quienMiro } from '../quien-miro';
 import { habitosParaLeer, quienVeQue } from '../quien-ve-que';
 import { TEXTOS_DE_LA_VUELTA as T } from '../textos-de-la-vuelta';
-import { Boton, Desplegable, estilosPorTema, Parrafo, Superficie, Titulo } from '../ui';
+import { AyudaPorPasos, Boton, Desplegable, estilosPorTema, Parrafo, Superficie, Titulo } from '../ui';
 import { NoSePudo, Verificando } from './tarjeta-de-inicio';
 
 export function PantallaDeQuienVeQue({ token, salir, ir }: { token: string; salir: (m: Salida) => void; ir: Ir }) {
@@ -91,6 +92,8 @@ export function PantallaDeQuienVeQue({ token, salir, ir }: { token: string; sali
       {!vista && !falla ? <Verificando /> : null}
       {vista ? (
         <>
+          {/* Cómo se usa, en pasos y plegado debajo del título (Dirección, 2026-12-01). */}
+          <AyudaPorPasos titulo={AYUDA_DE_QUIEN_VE_QUE.titulo} pasos={AYUDA_DE_QUIEN_VE_QUE.pasos} />
           <Superficie style={estilos.tarjeta}>
             <View style={estilos.cabeza}>
               <Icono nombre="candado" tamano={20} tono="acento" />

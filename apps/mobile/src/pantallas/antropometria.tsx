@@ -63,9 +63,10 @@ import { conNombresPorFecha } from '../nombres-de-las-tomas';
 import { memoria, useLecturaRecordada, useSeleccionRecordada } from '../lecturas';
 import { leerMiEvolucion } from '../lecturas-de-las-zonas';
 import { useSesionPerdida, type Ruta, type Salida, type VistaDeEvolucion } from '../navegacion';
+import { AYUDA_DE_MI_EVOLUCION, VISTAS_DE_MI_EVOLUCION } from '../pasos-de-las-ayudas';
 import { resumenDe } from '../serie-de-la-medida';
 import { enumerar } from '../textos-por-toma';
-import { Aviso, Ayuda, Boton, Desplegable, estilosPorTema, Parrafo, Pestanas, Rotulo, Titulo } from '../ui';
+import { Aviso, Ayuda, AyudaPorPasos, Boton, Desplegable, estilosPorTema, Parrafo, Pestanas, Rotulo, Titulo } from '../ui';
 import { estaEnLaFigura, FiguraDeLaToma } from './figura-de-la-toma';
 import { Indicadores } from './indicadores';
 import { Progreso } from './progreso';
@@ -82,8 +83,8 @@ const sinMediciones = (d: Datos): boolean => d.metrics.every((m) => m.series.len
 const QUE_PUEDE_FALTAR =
   'Qué puede no verse de una toma: BE muestra una medición por día y por medida. Si ese día hubo dos evaluaciones, o el mismo resultado se calculó con dos métodos, se ve una sola. Una medición anulada, o con correcciones que no se pueden ordenar, no aparece.';
 
-/** El nombre de cada vista en sus pestañas. */
-const NOMBRE_DE_LA_VISTA: Readonly<Record<VistaVisible, string>> = { MAPA: 'Mapa corporal', PROGRESO: 'Progreso', INDICADORES: 'Indicadores' };
+/** El nombre de cada vista en sus pestañas: los mismos que nombra su ayuda por pasos. */
+const NOMBRE_DE_LA_VISTA: Readonly<Record<VistaVisible, string>> = { MAPA: VISTAS_DE_MI_EVOLUCION.mapa, PROGRESO: VISTAS_DE_MI_EVOLUCION.progreso, INDICADORES: VISTAS_DE_MI_EVOLUCION.indicadores };
 
 export function PantallaDeMiEvolucion({
   token,
@@ -180,6 +181,8 @@ const Evolucion = memo(function Evolucion({ datos, token }: { datos: Datos; toke
   const nombreDeLaToma = mostrada === ultima ? 'Última toma' : 'Toma anterior';
   return (
     <>
+      {/* Cómo se recorre, en pasos y plegado debajo del título (Dirección, 2026-12-01). Lo de cada vista, en su «Cómo se lee». */}
+      <AyudaPorPasos titulo={AYUDA_DE_MI_EVOLUCION.titulo} pasos={AYUDA_DE_MI_EVOLUCION.pasos} />
       {/* Las vistas, en pestañas: son la navegación de la pantalla. Con una sola vista, no hay pestañas. */}
       {disponibles.length > 1 ? (
         <Pestanas etiqueta={COPY_ANTROPOMETRIA.queVer} opciones={disponibles.map((v) => ({ valor: v, texto: NOMBRE_DE_LA_VISTA[v] }))} valor={visible} alElegir={setVista} />

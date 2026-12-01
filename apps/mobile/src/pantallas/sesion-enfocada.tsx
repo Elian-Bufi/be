@@ -86,7 +86,8 @@ import {
   TEXTOS_DEL_CALENTAMIENTO,
 } from '../series-de-la-sesion';
 import { sustitutosPosibles, TEXTOS_DE_LA_SUSTITUCION, type EjercicioNombrado, type SustitucionDelEjercicio } from '../sustitucion-de-ejercicio';
-import { Aviso, Ayuda, Boton, Campo, Casilla, CasillaSola, COLOR, Dato, Desplegable, estilosPorTema, Insignia, Parrafo, Segmentos, Superficie } from '../ui';
+import { pasosDeLaSesion } from '../pasos-de-las-ayudas';
+import { Aviso, AyudaPorPasos, Boton, Campo, Casilla, CasillaSola, COLOR, Dato, Desplegable, estilosPorTema, Insignia, Parrafo, Segmentos, Superficie } from '../ui';
 
 /** El lado de la imagen del ejercicio activo, en dp (§7.2: de 100 a 140). */
 export const TAMANO_DE_LA_IMAGEN = 112;
@@ -816,9 +817,10 @@ export function BandaDelPlan({ banda }: { banda: ReturnType<typeof bandaDeLaSeri
 }
 
 /**
- * La ayuda de la tabla, plegada junto a su encabezado con el (?) de `Ayuda` (ui.tsx): que tildar sin escribir
- * guarda lo planificado, cómo se deshace, que el tiempo es opcional y la ayuda del RIR con su ejemplo, literales del
- * encargo, sin abreviar.
+ * La ayuda de la tabla, plegada junto a su encabezado con el (?) (ui.tsx). Desde el pedido de Dirección del 2026-12-01 es
+ * una ayuda por pasos (`AyudaPorPasos`): la sesión contada en tres partes, con el esfuerzo de la notación del plan
+ * (`pasosDeLaSesion`). Lo de antes sigue entero debajo, en «Más detalle»: que tildar sin escribir guarda lo planificado,
+ * cómo se deshace, que el tiempo es opcional y la ayuda del RIR con su ejemplo, literales del encargo, sin abreviar.
  */
 export function AyudaDeLaTabla({ notacion = 'RIR', pideElEsfuerzo = true }: { notacion?: NotacionDelEsfuerzo; /** DL-202: sin pedir el esfuerzo de cada serie, sin su ayuda. */ pideElEsfuerzo?: boolean } = {}) {
   const e = COPY_ENTRENAMIENTO_POR_SERIE;
@@ -826,7 +828,7 @@ export function AyudaDeLaTabla({ notacion = 'RIR', pideElEsfuerzo = true }: { no
   const t = TEXTOS_DE_LA_SESION;
   const faltaUnDato = `${e.faltaUnDato.charAt(0).toLowerCase()}${e.faltaUnDato.slice(1)}`;
   return (
-    <Ayuda titulo={t.ayudaTitulo} icono="pregunta">
+    <AyudaPorPasos titulo={t.ayudaTitulo} pasos={pasosDeLaSesion(pideElEsfuerzo ? notacion : null)}>
       <Parrafo>{t.ayudaTildar}</Parrafo>
       <Parrafo>{`${t.ayudaRango} Si la serie no tiene nada planificado en la carga ni en las repeticiones, ${faltaUnDato}`}</Parrafo>
       <Parrafo>{t.ayudaDestildar}</Parrafo>
@@ -834,7 +836,7 @@ export function AyudaDeLaTabla({ notacion = 'RIR', pideElEsfuerzo = true }: { no
       {/* En RIR, la ayuda y el ejemplo literales de Dirección; en RPE (DL-192), los mismos dichos en esa notación. */}
       {pideElEsfuerzo ? <Parrafo>{notacion === 'RIR' ? `${e.rirTitulo}: ${e.rirAyuda}. ${e.rirEjemplo}.` : `${esfuerzo.titulo}: ${esfuerzo.ayuda}. ${esfuerzo.ejemplo}.`}</Parrafo> : null}
       <Parrafo tenue>{t.ayudaGuardado}</Parrafo>
-    </Ayuda>
+    </AyudaPorPasos>
   );
 }
 
