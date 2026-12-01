@@ -5,7 +5,8 @@
  * - **Son datos versionados de BE** (ET3-D01): cada una tiene su clave y su número de versión; corregirla es una versión nueva
  *   en este archivo, nunca reescribir una versión ya publicada. Administración decide si cada una se ofrece o se retira
  *   (API-TPB-03 y 04); el contenido lo cura Dirección.
- * - **Son una propuesta, a validar por Elián** (ET3-D02): lo dicen en pantalla hasta que Dirección las valide.
+ * - **Son una propuesta, a validar por Dirección** (ET3-D02): el estado `PROPOSAL` queda en los datos, pero la pantalla
+ *   no lo muestra (pasada final A2): el profesional ve «Plantilla de BE», sin insignia ni nombres propios.
  * - **Nombran los ejercicios por su número de wger** (el catálogo base de DL-141): al aplicarlas, BE busca la versión vigente
  *   de cada uno en el catálogo de ese entorno. Lo que no está, no entra, y se dice (ET3-D05).
  * - **Las cargas van en % RM** en los ejercicios principales; al aplicarla a una persona, BE resuelve cada carga con el 1RM de
@@ -460,7 +461,6 @@ export const COPY_PLANTILLAS_DE_BE = {
   mias: 'Mis plantillas',
   deBe: 'Plantillas de BE',
   queTraen: 'Planes completos de BE, con sus fases, aproximaciones y progresión. Las cargas en % RM salen del 1RM de la persona.',
-  propuesta: 'Propuesta, a validar por Elián',
   detalle: (division: string, dias: number, semanas: number): string => `${division} · ${dias} ${dias === 1 ? 'día' : 'días'} por semana · ${semanas} semanas`,
   dias: (sugeridos: string): string => `Días sugeridos: ${sugeridos}. Se eligen en «Días de la semana».`,
   semanas: (n: number): string => `${n} ${n === 1 ? 'semana' : 'semanas'}`,
@@ -468,7 +468,9 @@ export const COPY_PLANTILLAS_DE_BE = {
   noDisponible: 'no está en el catálogo: no entra',
   ninguna: 'Por ahora no hay Plantillas de BE para ofrecer.',
   noCargaron: 'No se pudieron leer las Plantillas de BE.',
-  aplicada: (resumen: string): string => `Borrador creado desde la Plantilla de BE. ${resumen} La persona no lo ve hasta que lo actives.`,
+  // Pasada final M09: el aviso en una línea; el detalle de cargas va como cuenta, sin la lista entera de ejercicios.
+  aplicada: 'Borrador creado desde la Plantilla de BE. La persona no lo ve hasta que lo actives.',
+  paraCompletarCuenta: (n: number): string => `${n} ${n === 1 ? 'ejercicio' : 'ejercicios'} en % RM sin 1RM: las cargas quedan para completar.`,
   paraCompletar: (nombres: readonly string[]): string => `Sin 1RM, para completar: ${nombres.join(', ')}.`,
   noEntraron: (nombres: readonly string[]): string => `No entraron (no están en el catálogo): ${nombres.join(', ')}.`,
 } as const;

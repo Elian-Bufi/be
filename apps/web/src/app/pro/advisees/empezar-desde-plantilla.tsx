@@ -195,7 +195,6 @@ function PlantillasDeBe({
             <input type="radio" name={nombre} value={p.key} checked={elegida === p.key} onChange={() => onElegir(p.key)} disabled={creando} />
             <span className="plantilla-para-empezar__nombre">{p.name}</span>
             <span className="plantilla-para-empezar__detalle nota">{COPY_PLANTILLAS_DE_BE.detalle(NOMBRE_DE_LA_DIVISION[p.split], p.daysPerWeek, p.weeks)}</span>
-            {p.validation === 'PROPOSAL' ? <span className="plantilla-de-be__propuesta">{COPY_PLANTILLAS_DE_BE.propuesta}</span> : null}
           </label>
         ))}
       </fieldset>

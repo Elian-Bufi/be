@@ -14160,7 +14160,8 @@ details[open] > summary:not([class])::before {
 /* «Invitar» es el camino principal del encabezado: va primero, dentro de `.espacio-profesional__acciones`. */
 
 .dialogo.invitar {
-  width: min(40rem, calc(100vw - 2rem));
+  /* Pasada final A3: ancho para que los cuatro botones entren en un renglón. */
+  width: min(46rem, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
   overflow-y: auto;
 }
@@ -14217,7 +14218,10 @@ details[open] > summary:not([class])::before {
 
 /* El enlace es largo (el token tiene 43 caracteres): se corta donde haga falta en lugar de desbordar el diálogo. */
 .invitar__enlace {
-  overflow-wrap: anywhere;
+  /* Pasada final A3: el enlace en un renglón; para llevarlo está «Copiar enlace». */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 0.875rem;
   color: var(--tenue);
 }
@@ -18084,7 +18088,8 @@ p.cifra-del-espacio__desglose {
 .estacion {
   --estacion-izquierda: 15rem;
   --estacion-derecha: 23rem;
-  max-width: 115rem;
+  /* Pasada final A1: el mismo tope que el cuerpo de la ficha, para que no quede corrido a 1920. */
+  max-width: var(--ancho-del-editor);
 }
 
 /* ED-15: la ficha topa en 100 rem (1600 px); con la estación adentro, su cuerpo llega a 115 rem (1840 px) a 1920. */
