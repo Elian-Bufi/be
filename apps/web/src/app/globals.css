@@ -27213,3 +27213,313 @@ html:has(.estacion:not([data-en-el-asistente])) {
 .ejercicio-del-editor[data-soltar='abajo'] {
   box-shadow: 0 3px 0 0 var(--azul);
 }
+
+/* ─── RR-30 a RR-33 (WP-RESUMEN-Y-REVISIONES): la silueta de la última toma en los resúmenes ─────────────────────
+   El cuerpo recortado a su caja sobre la escena plana de la carga, los valores en HTML a los costados, unidos a su sitio
+   por una guía. Un solo color para todos los sitios (el gris, para los de la cara de atrás): ubica, no califica. Todo
+   con los tokens de la figura, que cambian con el tema. */
+.silueta {
+  display: grid;
+  gap: 0.65rem;
+  max-width: 42rem;
+  min-width: 0;
+}
+
+.silueta__tomas {
+  margin: 0;
+  font-size: 0.93rem;
+}
+
+.silueta__controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 1.25rem;
+}
+
+.silueta__grupo {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.silueta__grupo-titulo {
+  margin-right: 0.2rem;
+  font-size: 0.82rem;
+  color: var(--tenue);
+}
+
+.silueta__opcion {
+  min-height: 1.95rem;
+  padding: 0.15rem 0.75rem;
+  border: 1px solid var(--borde-control);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.silueta__opcion:hover:not(:disabled) {
+  border-color: var(--boton-secundario-borde);
+}
+
+.silueta__opcion[aria-pressed='true'] {
+  border-color: var(--boton-fondo);
+  background: var(--boton-fondo);
+  color: var(--boton-texto);
+}
+
+.silueta__opcion:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.silueta__opcion:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.silueta__elegir,
+.silueta__otro-tren {
+  margin: 0;
+}
+
+/* La caja de la escena: el fondo plano de la carga, con aire; la escena se mide por dentro. */
+.silueta__caja {
+  padding: 0.75rem;
+  border-radius: 12px;
+  background: var(--escena);
+}
+
+.silueta__escena {
+  position: relative;
+}
+
+.silueta__ventana {
+  position: absolute;
+  overflow: hidden;
+}
+
+.silueta__figura {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+}
+
+.silueta__trazos {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.silueta__sitio {
+  color: var(--figura-sitio);
+}
+
+.silueta__sitio--posterior {
+  color: var(--figura-posterior);
+}
+
+.silueta__adelante {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.silueta__atras {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+  opacity: 0.6;
+}
+
+.silueta__aro {
+  fill: var(--figura-punto-relleno);
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.silueta__centro {
+  fill: currentColor;
+}
+
+.silueta__halo {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 6;
+  opacity: 0.22;
+}
+
+.silueta__guia path {
+  fill: none;
+  stroke: var(--figura-guia);
+  stroke-width: 1.1;
+}
+
+.silueta__guia circle {
+  fill: var(--figura-guia);
+}
+
+.silueta__guia--posterior path {
+  stroke: var(--figura-posterior);
+  stroke-dasharray: 3 4;
+}
+
+.silueta__guia--activa path {
+  stroke-width: 2;
+}
+
+/* Un valor: el rótulo corto arriba; el valor de la última toma y la diferencia, debajo. Todo el valor es el enlace. */
+.silueta__valor {
+  display: grid;
+  align-content: center;
+  gap: 0.05rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.silueta__escena .silueta__valor {
+  position: absolute;
+}
+
+.silueta__valor--izquierda {
+  left: 0;
+}
+
+.silueta__valor--derecha {
+  right: 0;
+}
+
+.silueta__valor:hover,
+.silueta__valor--activo {
+  border-color: var(--figura-sitio);
+  text-decoration: none;
+}
+
+.silueta__valor:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 1px;
+}
+
+.silueta__rotulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.3rem;
+  font-size: 0.82rem;
+  color: var(--tenue);
+}
+
+.silueta__posterior {
+  padding: 0 0.3rem;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  font-size: 0.74rem;
+}
+
+.silueta__cifras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.4rem;
+}
+
+.silueta__cifras strong {
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.silueta__diferencia {
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.silueta__diferencia--sin-resta {
+  color: var(--tenue);
+  font-weight: 400;
+}
+
+/* Sin la figura, o con poco ancho: los valores en una grilla, uno al lado del otro mientras entren. */
+.silueta__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.silueta__lista .silueta__valor {
+  height: 100%;
+}
+
+.silueta__caja .silueta__lista {
+  margin-top: 0.75rem;
+}
+
+.silueta__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  margin: 0;
+}
+
+/* En «Tomas», entre los resultados y las mediciones, con el mismo corte que separa los bloques de la toma abierta. */
+.silueta-de-la-toma {
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--borde);
+}
+
+/* RR-07: «Última toma» en el Resumen de Nutrición. La silueta y, debajo, el peso y las masas. */
+.ultima-toma__fecha {
+  margin: 0 0 0.4rem;
+}
+
+.ultima-toma__compartida,
+.ultima-toma__sin-sitios {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.ultima-toma__compartida > p,
+.ultima-toma__sin-sitios > p {
+  margin: 0;
+}
+
+.renglon-del-cuerpo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.renglon-del-cuerpo li {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.4rem;
+}
+
+.renglon-del-cuerpo__nombre,
+.renglon-del-cuerpo__clase {
+  font-size: 0.86rem;
+  color: var(--tenue);
+}

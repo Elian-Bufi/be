@@ -26,6 +26,7 @@ import {
   COPY_ANTROPOMETRIA as C,
   COPY_EVOLUCION,
   cuentasDeLaTomaEnPalabras,
+  fechaCivil,
   marcaDeLaClase,
   medicionesPorFamilia,
   nombreDeMetrica,
@@ -33,6 +34,7 @@ import {
   todasLasPaginas,
   tomasDeLaMasNueva,
   tramosDeProtocolo,
+  valoresDeLaToma,
   type EvaluacionAntropometricaApi,
   type FamiliaDeMedicion,
   type NombreDeIcono,
@@ -55,6 +57,9 @@ import { SeccionDesdeElInicio, type TomaParaComparar } from './desde-el-inicio';
 import { Marca } from './marca';
 import { DetalleDeMedicion } from './medicion';
 import { useNombres } from '../../../../lib/nombres-ocultos';
+import { conVolver, useRetornoALaFicha } from '../retorno-y-preparacion';
+import { valoresConSitio, type TomaDeLaSilueta } from './silueta-de-las-tomas';
+import { hrefDeAntropometriaDesdeUnArea, SiluetaDeLasTomas } from './silueta-de-las-tomas-en-pantalla';
 
 /** De cuántas tomas se lee el detalle para decir su protocolo y sus correcciones en la lista: las más recientes. */
 const TOMAS_CON_DETALLE = 20;
@@ -319,6 +324,37 @@ export function VistaDeEvaluaciones() {
   );
 }
 
+/**
+ * RR-30 en «Tomas»: la toma abierta frente a la anterior, sobre la figura. Sale de los detalles que la vista ya leyó
+ * (API-ANT-04, con `valoresDeLaToma`, como la lámina): ninguna lectura nueva. Sin perímetros ni pliegues, no va.
+ */
+function SiluetaDeLaToma({ toma, anterior }: { toma: EvaluacionAntropometricaApi; anterior: EvaluacionAntropometricaApi | null }) {
+  const { asesoradoId } = useAntropometria();
+  const retorno = useRetornoALaFicha(asesoradoId);
+  const ultima = useMemo(() => valoresConSitio(valoresDeLaToma(toma.measurements).porClave), [toma.measurements]);
+  const previa = useMemo(() => (anterior ? valoresConSitio(valoresDeLaToma(anterior.measurements).porClave) : null), [anterior]);
+  if (ultima.size === 0) return null;
+  const comoToma = (t: EvaluacionAntropometricaApi, valores: TomaDeLaSilueta['valores']): TomaDeLaSilueta => ({ evaluacionId: t.evaluationId, fecha: fechaCivil(t.occurredAt, ZONA_DE_LAS_TOMAS), texto: dia(t.occurredAt), valores });
+  return (
+    <section className="silueta-de-la-toma" aria-labelledby="titulo-silueta">
+      <div className="toma-abierta__titulo-de-bloque">
+        <h3 id="titulo-silueta">En el cuerpo</h3>
+        <p className="nota">Cada medida abre su evolución.</p>
+      </div>
+      <SiluetaDeLasTomas
+        ultima={comoToma(toma, ultima)}
+        anterior={anterior && previa ? comoToma(anterior, previa) : null}
+        href={hrefDeAntropometriaDesdeUnArea(asesoradoId, (h) => conVolver(h, retorno.valor))}
+        nombre="Esta toma"
+        // La toma abierta puede no ser la última de la persona.
+        conLaLamina={false}
+      />
+    </section>
+  );
+}
+/** El día civil de una toma, para el período de Evolución: la zona de la ficha. */
+const ZONA_DE_LAS_TOMAS = 'America/Argentina/Buenos_Aires';
+
 /** La lista de tomas como un selector, para una ventana donde no entra al costado. */
 function SelectorDeToma({
   tramos,
@@ -439,6 +475,9 @@ function TomaAbierta({
           await volverALeer(toma.evaluationId);
         }}
       />
+
+      {/* RR-30: esta toma frente a la anterior, sobre la figura, con los detalles que ya están leídos (los de la lámina). */}
+      <SiluetaDeLaToma toma={toma} anterior={anterior} />
 
       <section className="mediciones-de-la-toma" aria-labelledby="titulo-mediciones">
         <div className="toma-abierta__titulo-de-bloque">
