@@ -222,8 +222,11 @@ describe('DL-207 · el catálogo de ejercicios de todos en Administración', () 
     // …ni entre los disponibles de Administración, que lo ve entre los dados de baja.
     expect((await listar({ q: renombrado.name })).map((x) => x.exerciseId)).not.toContain(e.exerciseId);
     expect((await listar({ q: renombrado.name, state: 'RETIRED' })).map((x) => x.exerciseId)).toContain(e.exerciseId);
-    // El plan activado lo sigue mostrando, con el nombre de su instantánea.
+    // El plan activado lo sigue mostrando, con el nombre de su instantánea; también «Hoy» de la persona (API-TRN-14).
     expect(await nombreEnElPlan()).toBe(nombre);
+    const hoy = JSON.stringify((await conSesion(app, c.ase.token).get('/api/v1/me/training/today').expect(200)).body);
+    expect(hoy).toContain(`"exerciseName":"${nombre}"`);
+    expect(hoy).not.toContain(renombrado.name);
     // Nada se borró: tres versiones encadenadas, la última RETIRADO con el mismo nombre.
     const versiones = await prisma.versionDeEjercicio.findMany({ where: { ejercicioId: e.exerciseId }, orderBy: { momentoDeRegistro: 'asc' } });
     expect(versiones.map((v) => v.disponibilidad)).toEqual(['DISPONIBLE', 'DISPONIBLE', 'RETIRADO']);
