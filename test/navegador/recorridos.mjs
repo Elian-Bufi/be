@@ -1389,7 +1389,8 @@ async function administracion({ contexto, p, d, salida }) {
   assert.equal(await p.$$eval('.area-de-la-ficha', (a) => a.length), 3, 'las tres áreas');
   assert.match(await textoDelArea(p, 'NUTRICION'), /Pendiente de revisión/);
   const botones = await p.$$eval(`${AREA('NUTRICION')} .area-de-la-ficha__acciones button`, (b) => b.map((x) => x.textContent.replace(/\s*Nutrición$/, '').trim()));
-  assert.deepEqual(botones, ['Registrar observación', 'Verificar', 'Rechazar', 'Conceder habilitación'], 'las decisiones del estado pendiente');
+  // M04 (pasada final, 1/12): el paso que sigue primero, «Registrar observación» después y lo que rechaza, al final.
+  assert.deepEqual(botones, ['Verificar', 'Conceder habilitación', 'Registrar observación', 'Rechazar'], 'las decisiones del estado pendiente');
   assert.match(await textoDelArea(p, 'ANTROPOMETRIA'), /El área no se presentó/, 'un área sin presentar no ofrece decisiones');
   assert.match(await p.$eval('.ficha-administrativa', (e) => e.innerText), /no es certificar una matrícula/);
   await capturaEnLosDosTemas(p, salida, 'administracion-ficha');
@@ -3434,7 +3435,8 @@ async function plantillaDeBe({ p, d, salida }) {
   await dialogoAbierto(p, 'Empezar desde una plantilla');
   await clic(p, 'dialog[open] [data-origen-de-be]');
   await elemento(p, 'dialog[open] [data-plantilla-de-be="BE-CUERPO-COMPLETO"]');
-  assert.match(await p.$eval('dialog[open] [data-plantilla-de-be="BE-CUERPO-COMPLETO"]', (e) => e.textContent), /Propuesta, a validar por Elián/);
+  // A2 (pasada final, 1/12): ninguna insignia de estado ni nombre propio en una Plantilla de BE en propuesta.
+  assert.doesNotMatch(await p.$eval('dialog[open] [data-plantilla-de-be="BE-CUERPO-COMPLETO"]', (e) => e.textContent), /a validar|Elián/);
   const antes = await p.$eval('dialog[open] [data-plantilla-de-be="BE-TORSO-PIERNA"]', (e) => e.getBoundingClientRect().top);
   await clic(p, 'dialog[open] [data-plantilla-de-be="BE-CUERPO-COMPLETO"]');
   await elemento(p, 'dialog[open] [data-vista-de-la-plantilla-de-be] .plantilla-de-be__fase', 'Base');
