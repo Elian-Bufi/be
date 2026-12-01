@@ -358,9 +358,9 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 | --- | --- |
 | «Ya estaba así: otra sesión lo decidió antes. Volvé a cargar la página.» | Recargar la página. |
 
-# 5. Lo que se completa con el ABM
+# 5. El catálogo de BE: ejercicios y recetas
 
-*Dos tareas del catálogo que se definen con el ABM de ejercicios y de recetas.*
+*Dar de alta, cambiar y dar de baja lo que usan todos los profesionales, sin borrar nada.*
 
 ## 5.1 Ejercicios del catálogo: alta, cambios y baja
 
@@ -386,13 +386,27 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 | «Este ejercicio cambió en otra pestaña o lo cambió otra persona de Administración.» | Volver a abrirlo para ver cómo está ahora y repetir el cambio. |
 | «Está dado de baja: para cambiarlo, primero volvé a darlo de alta.» | «Volver a dar de alta», cambiarlo y, si hace falta, darlo de baja de nuevo. |
 
-> **Se completa con el ABM (en desarrollo, 2/12):** «Recetario de BE: alta, baja y modificación».
->
-> **Para qué.** Cuidar directamente el Recetario de BE, sin esperar una propuesta: dar de alta una receta, modificarla o retirarla, para todos los profesionales de Nutrición.
->
-> **Quién puede.** La cuenta administrativa con el segundo factor vigente.
->
-> **Los pasos.** Se escriben cuando el ABM esté terminado, con los nombres reales de su pantalla.
+## 5.2 Recetario de BE: alta, cambios, foto y baja
+
+**Para qué.** Cuidar directamente el Recetario de BE, sin esperar una propuesta: crear una receta, corregirla, cargarle o cambiarle la foto, y darla de baja o de alta, para todos los profesionales de Nutrición.
+
+**Quién puede.** La cuenta administrativa con el segundo factor vigente.
+
+![Figura 14: «Recetario de BE», vista «Recetas», con el buscador, el filtro y la lista. Captura del website](pendiente)
+
+**Los pasos.**
+
+1. En la consola, «Catálogo de BE» → «Recetario de BE». La vista «Recetas» muestra el recetario, con «Buscar por nombre» y el filtro «Disponibles» / «Dadas de baja»; la vista «Propuestas de los profesionales» es la de la tarea anterior.
+2. **Para crear una:** «Nueva receta». Se abre el mismo editor que usa el profesional en «Mis recetas»: nombre, descripción, porciones, pasos e ingredientes buscados en el catálogo de alimentos, con su cálculo. Al guardar: «… ya está en el Recetario de BE. Si querés, cargale la foto.».
+3. **Para corregirla o cambiarle la foto:** «Editar «…»», cambiar lo que haga falta y guardar. Cada cambio es una versión nueva: los planes y las copias que ya la usan no cambian.
+4. **Para darla de baja:** en «Disponibilidad», «Dar de baja»; en «¿Dar de baja «…»?» se puede escribir el «Motivo (opcional, queda en la historia)». Para volver a ofrecerla, en «Dadas de baja», «Volver a dar de alta».
+
+**Lo que se ve.** Cada receta dice de dónde viene («De la semilla de BE · R001», «Propuesta por un profesional» o «Creada por Administración») y su estado. «Historia de la disponibilidad» lista cada baja y cada vuelta con su fecha, quién y el motivo. Dada de baja, los profesionales ya no la ven en el Recetario de BE ni la pueden copiar; los planes, las opciones y las copias que ya la usan la siguen mostrando.
+
+| Si pasa esto | Qué hacer |
+| --- | --- |
+| «La receta ya estaba así (quizás desde otra pestaña).» | Volver a leer la lista para ver cómo quedó. |
+| Hay muchas fotos para cargar de una vez | El operador las carga en lote con el comando del recetario, por el código de cada receta (R001…), sin abrir una por una. |
 
 # 6. Si algo falla en cualquier pantalla
 
