@@ -10106,6 +10106,25 @@ input[type='checkbox'].casilla-de-be:disabled {
   word-break: normal;
 }
 
+/* RR-20: «Comparar con la anterior», debajo de cuándo se activó, alineado con el texto (el relleno queda afuera). */
+.historial-del-plan__comparar {
+  margin: 0.1rem 0 0 -0.5rem;
+}
+
+/* La comparación de dos versiones, en el panel: si cambió el objetivo, si cambió el plan y todo lo que cambió. */
+.comparacion-de-versiones {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.comparacion-de-versiones p {
+  margin: 0;
+}
+
+.comparacion-de-versiones__lista {
+  overflow-wrap: anywhere;
+}
+
 /* La planificación de una etapa, en el detalle de la ficha: lo mismo, en su columna. */
 .version-del-plan {
   display: flex;

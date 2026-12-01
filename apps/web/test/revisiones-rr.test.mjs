@@ -110,6 +110,41 @@ test('TEST-RR-13: «La estrategia en el tiempo» es «Patrones» del plan que se
   assert.doesNotMatch(sinComentarios(ESTRATEGIA), /volumen|%|cumplimiento|adherencia|causó|gracias a/i);
 });
 
+test('TEST-RR-20: «Comparar con la anterior» en el Historial, con la función de «Antes de activar» y sin su tope', async () => {
+  const COMPARAR = leer('comparar-con-la-anterior.tsx');
+  const HISTORIAL = leer('versiones-del-plan.tsx');
+  const PLAN = { nutrition: leer('nutrition/plan.tsx'), training: leer('training/plan.tsx') };
+  // El historial lo ofrece en cada versión que tiene una anterior (la que sigue: va de la más nueva a la más vieja).
+  assert.match(HISTORIAL, /const anterior = historial\[n \+ 1\] \?\? null;/);
+  assert.match(HISTORIAL, /\{comparar && anterior \? \(\s*<button [^>]*data-comparar-con-la-anterior=\{v\.numero\} onClick=\{\(\) => setComparando\(\{ actual: v, anterior \}\)\}>/);
+  // Cada área, en todos sus historiales, con su lector histórico por id y su función de comparar.
+  for (const [area, fuente] of Object.entries(PLAN)) {
+    const usos = fuente.match(/<HistorialDelPlan /g)?.length ?? 0;
+    assert.ok(usos > 0, area);
+    assert.equal(fuente.match(/<HistorialDelPlan comparar=\{compararConLaAnterior\} /g)?.length, usos, `${area}: todos los historiales comparan`);
+  }
+  assert.match(PLAN.nutrition, /leer=\{\(\) => Promise\.all\(\[api\.consultarPlan\(token, anterior\.planId\), api\.consultarPlan\(token, actual\.planId\)\] as const\)\}/);
+  assert.match(PLAN.nutrition, /comparar=\{\(a, b\) => compararNutricion\(aEntrada\(a\), aEntrada\(b\)\)\}/);
+  assert.match(leer('nutrition/editor.tsx'), /export function aEntrada\(v: VersionDePlan\): Estructura \{/, 'la misma entrada que «Antes de activar»');
+  assert.match(PLAN.training, /leer=\{\(\) => Promise\.all\(\[api\.planConObjetivos\(token, anterior\.planId\), api\.planConObjetivos\(token, actual\.planId\)\] as const\)\}/);
+  assert.match(PLAN.training, /return compararEntrenamiento\(estructuraConObjetivosComoEntrada\(a\), estructuraConObjetivosComoEntrada\(b\), \{/);
+  // Todas las diferencias: la lista entera, sin el tope de «Antes de activar», que sigue en cinco.
+  assert.match(COMPARAR, /\{cambios\.lista\.map\(\(t, n\) => \(/);
+  assert.doesNotMatch(COMPARAR, /CAMBIOS_A_LA_VISTA|slice\(/);
+  assert.match(leer('antes-de-activar.ts'), /export const CAMBIOS_A_LA_VISTA = 5;/);
+  // «Cambió el objetivo» o «Cambió el plan», sin juzgar.
+  assert.match(COMPARAR, /const otroObjetivo = objetivoDe\(lectura\.anterior\) !== objetivoDe\(lectura\.actual\);/);
+  const textos = [...COMPARAR.matchAll(/^\s+\w+: (?:\([^)]*\): string => )?[`'][^\n]*[`'],$/gm)].map((m) => m[0]);
+  assert.ok(textos.length >= 6);
+  for (const t of textos) assert.doesNotMatch(t, /estratégic|operativ|mejor|peor|cumplimiento|adherencia|%/i, t);
+  // La comparación de Nutrición, en un caso: una opción que cambió y una comida nueva.
+  const C = await import('../src/app/pro/advisees/comparar-versiones.ts');
+  const antes = [{ dayTypeId: 'd1', label: 'Habitual', meals: [{ mealId: 'm1', label: 'Desayuno', options: [{ optionId: 'o1', label: 'Avena', items: [{ catalogItemId: 'a', quantity: { value: 40, unit: 'g' } }] }] }] }];
+  const despues = [{ dayTypeId: 'd1', label: 'Habitual', meals: [{ mealId: 'm1', label: 'Desayuno', options: [{ optionId: 'o1', label: 'Avena', items: [{ catalogItemId: 'a', quantity: { value: 50, unit: 'g' } }] }] }, { label: 'Merienda', options: [] }] }];
+  const c = C.compararNutricion(antes, despues);
+  assert.deepEqual(c.lista, ['+ Merienda (Habitual)', 'Desayuno · Avena (Habitual): cambió lo que lleva']);
+});
+
 test('TEST-RR-14: «¿Qué cambió entre dos etapas?» solo con dos etapas identificables, y Analizar las lee tal cual', async () => {
   // Las dos etapas salen del dominio (las dos versiones activadas); si no, no hay enlace.
   assert.match(LO_QUE_DEJO, /const etapas = etapasDeLaRevision\(planId, versiones\.versiones\);/);
