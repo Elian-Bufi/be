@@ -16,15 +16,19 @@
  * abren en el panel, con el permiso de hoy.
  */
 import {
+  cantidad,
+  comidasDelPlanEnPalabras,
   COPY_NUTRICION,
   EFECTO_VISIBLE_DE_RESULTADO,
   ETIQUETA_DE_RESULTADO,
   fechaCivil,
+  todasLasPaginas,
   type ContextoDeRevisionResponse,
   type EvaluacionNutricional,
   type EvidenciaResuelta,
   type OrigenDeDato,
   type Revision,
+  type VersionDeObjetivo,
   type VersionDePlan,
 } from '@be/domain';
 import { Enlace } from '../../../../components/enlace';
@@ -44,12 +48,15 @@ import { useCambiosSinGuardar } from '../marco-del-area';
 import { admiteSinFecha, cicloAcordadoAntes, eleccionAlCambiarElResultado, fechaQueResulta, loQueFalta, NADA_ELEGIDO, sePregunta, type EleccionDeLaProxima } from '../../../../lib/cuando-la-revisas';
 import { CuandoLaRevisas } from '../cuando-la-revisas';
 import { falloPropioDeAplicar, textoDeLaAplicacion } from '../aplicar-la-revision';
-import { useLaRevisionPedida, usePreparar, useRetornoALaFicha } from '../retorno-y-preparacion';
+import { enfocarLaRevision, useLaRevisionPedida, usePreparar, useRetornoALaFicha } from '../retorno-y-preparacion';
+import { HitosDelPeriodo, revisionesParaLosHitos } from '../hitos-del-periodo';
+import { EstrategiaEnElTiempo } from '../estrategia-en-el-tiempo';
 import {
   AreaDeTexto,
   AYUDA_DE_LA_INTERPRETACION,
   BarraDeLaRevision,
   CabeceraDeLaRevision,
+  EvidenciaDelPeriodo,
   LecturaDelPeriodo,
   PasoDeLaRevision,
   ResultadoDeLaRevision,
@@ -62,6 +69,11 @@ import { EstadoDeLectura, useNutricion } from './nutricion';
 import { OtrasAreas } from '../seguimiento/otras-areas-en-pantalla';
 import { VersionSoloLectura } from './plan';
 import { useNombres } from '../../../../lib/nombres-ocultos';
+import { LoQueDejoLaRevision, useVersionesDelPlan, type VersionesDelPlan } from '../lo-que-dejo-la-revision';
+import { textoDelMacro } from '../seguimiento/tira-del-objetivo';
+import { textoDeLaCobertura } from '../seguimiento/cobertura-en-palabras';
+import { KcalDelObjetivo } from './suma-de-los-rangos';
+import { gramosDelObjetivo, macrosEnProporcion } from './planificacion';
 
 type Contexto = ContextoDeRevisionResponse['data'];
 type ResultadoApi = keyof typeof ETIQUETA_DE_RESULTADO;
@@ -99,9 +111,11 @@ export function VistaDeRevisiones() {
       ) : null}
       {preparar ? (
         <RevisionNueva
-          onRegistrada={() => {
+          onRegistrada={(reviewId) => {
             setAviso({ texto: `${COPY_NUTRICION.revisionRegistrada}. Todavía no se aplicó: aplicala desde la lista.`, alPlan: false, volver: retorno.href });
-            ir(SALIR_DE_LA_REVISION);
+            // RR-21: de vuelta en la lista, la revisión recién registrada queda abierta y con el foco, con su «Aplicar»:
+            // aplicar sigue siendo otro acto, el de siempre (no hay un segundo botón que aplique).
+            ir({ ...SALIR_DE_LA_REVISION, revision: reviewId });
           }}
         />
       ) : (
@@ -113,7 +127,10 @@ export function VistaDeRevisiones() {
 
 /** La lista de revisiones registradas, con «Nueva revisión» (DEC-17). Su lectura no depende de un período. */
 function ListaDeRevisiones({ onAplicada }: { onAplicada: (texto: string, alPlan: boolean) => void }) {
-  const { token, asesoradoId, sesionPerdida, ir } = useNutricion();
+  const { token, asesoradoId, sesionPerdida, ir, parametros } = useNutricion();
+  // RR-10: las versiones del plan, una sola lectura para toda la lista (lo que dejó cada revisión aplicada).
+  const leerLasVersiones = useCallback(() => todasLasPaginas((f) => api.listarPlanes(token, asesoradoId, f)), [token, asesoradoId]);
+  const planes = useVersionesDelPlan(leerLasVersiones, sesionPerdida);
   const [r, setR] = useState<Resultado<{ data: Contexto }> | null>(null);
   const cargar = useCallback(async () => {
     setR(null);
@@ -125,6 +142,9 @@ function ListaDeRevisiones({ onAplicada }: { onAplicada: (texto: string, alPlan:
     void cargar();
   }, [cargar]);
   const contexto = r?.ok ? r.datos.data : null;
+  const paraLosHitos = useMemo(() => revisionesParaLosHitos(contexto?.previousReviews ?? []), [contexto]);
+  // RR-12: «Ver la revisión» desde los hitos la abre en la lista; si la dirección ya la pedía, se la vuelve a mostrar.
+  const verRevision = (reviewId: string) => (parametros.get('revision') === reviewId ? enfocarLaRevision(reviewId) : ir({ revision: reviewId }));
 
   return (
     <section className="revisiones" aria-labelledby="titulo-revisiones">
@@ -147,6 +167,11 @@ function ListaDeRevisiones({ onAplicada }: { onAplicada: (texto: string, alPlan:
               </Aviso>
             ) : null}
             {contexto.process?.state !== 'ABIERTO' ? <SinSeguimientoAbierto contexto={contexto} /> : null}
+            {/* RR-12: los hitos del último año, desde la Línea de tiempo del servidor; las «Mantener» seguidas, en un renglón. */}
+            <HitosDelPeriodo area="NUTRICION" token={token} asesoradoId={asesoradoId} sesionPerdida={sesionPerdida} revisiones={paraLosHitos} onVerRevision={verRevision} />
+            {/* RR-13: «Patrones» del plan que se revisa, plegado; se lee al abrirlo. */}
+            <EstrategiaEnElTiempo area="NUTRICION" token={token} asesoradoId={asesoradoId} sesionPerdida={sesionPerdida} planId={planes.versiones.tipo === 'lista' ? (planes.versiones.versiones[0]?.nutritionPlanId ?? null) : null} />
+            <h3 className="revisiones__subtitulo">Cada revisión</h3>
             {contexto.previousReviews.length === 0 ? <p>Todavía no hay revisiones registradas.</p> : null}
             <ul className="lista lista--unida">
               {contexto.previousReviews.map((rev, i) => (
@@ -154,9 +179,11 @@ function ListaDeRevisiones({ onAplicada }: { onAplicada: (texto: string, alPlan:
                   key={rev.reviewId}
                   revision={rev}
                   primera={i === 0}
+                  versiones={planes.versiones}
                   onAplicada={(texto, alPlan) => {
                     onAplicada(texto, alPlan);
                     void cargar();
+                    planes.recargar();
                   }}
                 />
               ))}
@@ -177,7 +204,7 @@ function SinSeguimientoAbierto({ contexto }: { contexto: Contexto }) {
 }
 
 /** La revisión nueva (maqueta 06): la cabecera con el período, fuera del formulario, y el formulario en tres pasos. */
-function RevisionNueva({ onRegistrada }: { onRegistrada: () => void }) {
+function RevisionNueva({ onRegistrada }: { onRegistrada: (reviewId: string) => void }) {
   const area = useNutricion();
   const { token, asesoradoId, sesionPerdida, ir } = area;
   const leer = useCallback((p: { periodStart?: string; periodEnd?: string }) => api.contextoDeRevision(token, asesoradoId, p), [token, asesoradoId]);
@@ -235,7 +262,7 @@ function FormularioDeRevision({
   evaluaciones: readonly EvaluacionNutricional[];
   hoy: string;
   lectura: { readonly leyendo: boolean; readonly falloDelPeriodo: string | null; readonly bloqueo: string | null; readonly reintentar: () => void };
-  onRegistrada: () => void;
+  onRegistrada: (reviewId: string) => void;
   onCancelar: () => void;
 }) {
   const { token, asesoradoId, sesionPerdida, accesoRetirado } = useNutricion();
@@ -344,7 +371,7 @@ function FormularioDeRevision({
     // Una escritura denegada retira el contenido de la pestaña entera (B10-06:1145-1148).
     if (sesionPerdida(r) || accesoRetirado(r)) return;
     if (!r.ok) return setFallo(mensajeDeFallo(r));
-    onRegistrada();
+    onRegistrada(r.datos.data.reviewId);
   }
 
   // El mismo error que enumera el resumen se marca en su campo (B10-10:164-165; DL-091 punto 3).
@@ -363,6 +390,8 @@ function FormularioDeRevision({
             ayuda="Marcá solo lo que examinaste: nada viene marcado. Marcar un día marca cada una de sus comidas; dejá marcadas solo las que miraste."
           >
             <LecturaDelPeriodo leyendo={lectura.leyendo} fallo={lectura.falloDelPeriodo} onReintentar={lectura.reintentar} />
+            {/* RR-21: lo registrado en el período, con la cuenta de la ficha; no marca nada. */}
+            <EvidenciaDeNutricionDelPeriodo desde={contexto.period.start} hasta={contexto.period.end} />
             <SeleccionDeEvidencia
               id="revision-evidencia"
               hoy={hoy}
@@ -434,11 +463,40 @@ function FormularioDeRevision({
   );
 }
 
-function ItemDeRevision({ revision, primera, onAplicada }: { revision: Revision; primera: boolean; onAplicada: (texto: string, alPlan: boolean) => void }) {
+/**
+ * RR-21: lo registrado en el período de la revisión, con la misma lectura y el mismo texto que la ficha y el Resumen
+ * (API-PRJ-01, `coverage`; `textoDeLaCobertura`): una cobertura sin porcentaje. Una falla se dice; sin acceso, nada.
+ */
+function EvidenciaDeNutricionDelPeriodo({ desde, hasta }: { desde: string; hasta: string }) {
+  const { token, asesoradoId, sesionPerdida } = useNutricion();
+  const [estado, setEstado] = useState<{ readonly tipo: 'cargando' | 'falla' | 'sin-acceso' } | { readonly tipo: 'lista'; readonly renglones: readonly string[] }>({ tipo: 'cargando' });
+  const turno = useRef(0);
+  const leer = useCallback(async () => {
+    const este = ++turno.current;
+    setEstado({ tipo: 'cargando' });
+    const r = await api.proyeccion(token, asesoradoId, 'NUTRITION_PRESCRIBED_VS_RECORDED', { periodStart: desde, periodEnd: hasta, metric: 'RECORDS' });
+    if (sesionPerdida(r) || este !== turno.current) return;
+    if (!r.ok) return setEstado({ tipo: r.tipo === 'API' && r.codigo === 'RESOURCE_NOT_FOUND' ? 'sin-acceso' : 'falla' });
+    if (r.datos.data.dataState === 'NOT_AVAILABLE_TO_VIEW') return setEstado({ tipo: 'sin-acceso' });
+    const resultado = r.datos.data.result;
+    const c = resultado?.kind === 'NUTRITION_PRESCRIBED_VS_RECORDED' ? resultado.coverage : null;
+    setEstado({
+      tipo: 'lista',
+      renglones: c && c.records > 0 ? [`${textoDeLaCobertura(c)}.`, `Comidas del plan, sin contar hoy: ${comidasDelPlanEnPalabras(c.planMeals)}.`] : ['Sin registros en el período.'],
+    });
+  }, [token, asesoradoId, sesionPerdida, desde, hasta]);
+  useEffect(() => {
+    void leer();
+  }, [leer]);
+  if (estado.tipo === 'sin-acceso') return null;
+  return <EvidenciaDelPeriodo renglones={estado.tipo === 'lista' ? estado.renglones : null} fallo={estado.tipo === 'falla'} onReintentar={() => void leer()} />;
+}
+
+function ItemDeRevision({ revision, primera, versiones, onAplicada }: { revision: Revision; primera: boolean; versiones: VersionesDelPlan; onAplicada: (texto: string, alPlan: boolean) => void }) {
   const { delProfesional } = useNombres();
   // TB-09: «Aplicar la revisión» desde la ficha trae esta revisión a la vista, con su «Aplicar».
   const pedida = useLaRevisionPedida(revision.reviewId);
-  const { token, sesionPerdida, accesoRetirado } = useNutricion();
+  const { token, asesoradoId, sesionPerdida, accesoRetirado, irA } = useNutricion();
   const intento = useClaveDeIntento();
   const [aplicando, setAplicando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
@@ -487,8 +545,20 @@ function ItemDeRevision({ revision, primera, onAplicada }: { revision: Revision;
         contenidoDelOrigen={(o, item, alNoEstarDisponible) => <OrigenDeLaEvidencia origen={o} item={item} onNoDisponible={alNoEstarDisponible} />}
       />
       {revision.application ? (
-        // La marca «Aplicada» ya está en el renglón: acá va solo cuándo (pasada de fineza, 30/11).
-        <p className="nota">Aplicada el {fecha(revision.application.appliedAt)}.</p>
+        <>
+          {/* La marca «Aplicada» ya está en el renglón: acá va solo cuándo (pasada de fineza, 30/11). */}
+          <p className="nota">Aplicada el {fecha(revision.application.appliedAt)}.</p>
+          {/* RR-10: lo que dejó, con un destino que no se confunde; RR-14: las dos etapas, si las hay. */}
+          <LoQueDejoLaRevision
+            area="NUTRICION"
+            asesoradoId={asesoradoId}
+            aplicacion={revision.application}
+            versiones={versiones}
+            onAbrirElBorrador={() => irA('plan')}
+            versionDelPlan={(planId, numero) => <VersionDeLaEvidencia planId={planId} numero={numero} onNoDisponible={() => undefined} />}
+            versionDelObjetivo={(versionId) => <ObjetivoQueEmitio versionId={versionId} />}
+          />
+        </>
       ) : (
         <>
           <p className="nota">{EFECTO_VISIBLE_DE_RESULTADO[revision.result]}</p>
@@ -540,4 +610,51 @@ function VersionDeLaEvidencia({ planId, numero, onNoDisponible }: { planId: stri
   if (sinAcceso) return <p className="nota">Esta versión del plan no está disponible con tu acceso actual.</p>;
   if (!r.ok) return <ErrorConReintento mensaje={textoDeFalla(motivoDeFalla(r), 'la versión del plan')} onReintentar={() => void cargar()} />;
   return <VersionSoloLectura version={r.datos.data} numero={numero} />;
+}
+
+/**
+ * RR-10: la versión del objetivo que emitió una revisión al aplicarse, por su id: la del momento, con lo que decía y si
+ * todavía rige. Se lee con la lista de objetivos (API-NUT-04), todas las páginas; si ya no está, se dice.
+ */
+function ObjetivoQueEmitio({ versionId }: { versionId: string }) {
+  const { token, asesoradoId, sesionPerdida } = useNutricion();
+  const [r, setR] = useState<Resultado<{ data: VersionDeObjetivo[] }> | null>(null);
+  const cargar = useCallback(async () => {
+    setR(null);
+    const res = await todasLasPaginas((f) => api.listarObjetivos(token, asesoradoId, f));
+    if (sesionPerdida(res)) return;
+    setR(res);
+  }, [token, asesoradoId, sesionPerdida]);
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+  if (r === null) return <Cargando />;
+  if (!r.ok) return <ErrorConReintento mensaje={textoDeFalla(motivoDeFalla(r), 'la versión del objetivo')} onReintentar={() => void cargar()} />;
+  const o = r.datos.data.find((x) => x.versionId === versionId);
+  if (!o) return <p className="nota">Esta versión del objetivo no está disponible con tu acceso actual.</p>;
+  const m = o.macronutrientDistribution;
+  return (
+    <div className="version-del-objetivo" data-version-del-objetivo={versionId}>
+      <p className="nota">
+        Rige desde el {dia(o.effectiveFrom)} · {o.isEffective ? 'es la que rige hoy' : 'ya no rige: la reemplazó otra versión'}
+      </p>
+      <dl className="datos datos--alineados">
+        <div>
+          <dt>Requerimiento energético</dt>
+          <dd>{cantidad(o.estimatedEnergyRequirement.value, 'kcal')} por día</dd>
+        </div>
+        <div>
+          <dt>Proteínas · carbohidratos · grasas</dt>
+          <dd>
+            {textoDelMacro(m.protein)} · {textoDelMacro(m.carbohydrate)} · {textoDelMacro(m.fat)} por día
+            <KcalDelObjetivo kcal={o.estimatedEnergyRequirement.value} gramos={gramosDelObjetivo(o)} enProporcion={macrosEnProporcion(o)} enLectura />
+          </dd>
+        </div>
+        <div>
+          <dt>Fundamento</dt>
+          <dd>{o.rationale}</dd>
+        </div>
+      </dl>
+    </div>
+  );
 }

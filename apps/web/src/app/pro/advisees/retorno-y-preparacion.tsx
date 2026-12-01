@@ -12,7 +12,8 @@
  *   elige el profesional. Desde la parte 10 de WP-ESCRITORIO-AREAS, «Nueva revisión» también la abre con `preparar=1`
  *   (DEC-17).
  * - **Aplicar una revisión** (WP-TABLERO-ALTA-GAMA TB-09): con `revision=<id>`, la lista de Revisiones lleva el foco a
- *   esa revisión registrada, con su «Aplicar» a la vista. Abrirla no aplica nada: aplicar es otro acto.
+ *   esa revisión registrada, con su «Aplicar» a la vista. Abrirla no aplica nada: aplicar es otro acto. Desde RR-12 la
+ *   abre también si estaba plegada (se llega desde «Hitos del período»).
  */
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, type RefObject } from 'react';
@@ -43,8 +44,20 @@ export function useLaRevisionPedida(reviewId: string): { readonly ref: RefObject
   const ref = useRef<HTMLLIElement | null>(null);
   useEffect(() => {
     if (!pedida || !ref.current) return;
-    ref.current.scrollIntoView({ block: 'center' });
-    ref.current.focus({ preventScroll: true });
+    enfocarLaRevision(ref.current);
   }, [pedida]);
   return { ref, pedida };
+}
+
+/**
+ * Lleva a una revisión de la lista: la abre (RR-12: se puede llegar desde los hitos con la revisión plegada), se desplaza
+ * hasta ella y le pasa el foco. Con el id, la busca por su `data-revision` (cuando la dirección ya la pedía).
+ */
+export function enfocarLaRevision(revision: HTMLElement | string): void {
+  const li = typeof revision === 'string' ? document.querySelector<HTMLElement>(`[data-revision="${CSS.escape(revision)}"]`) : revision;
+  if (!li) return;
+  const detalle = li.querySelector<HTMLDetailsElement>(':scope > details');
+  if (detalle && !detalle.open) detalle.open = true;
+  li.scrollIntoView({ block: 'center' });
+  li.focus({ preventScroll: true });
 }

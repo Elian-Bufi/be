@@ -139,6 +139,9 @@ const DOMINIOS = [
       // WP-APP-VUELTA-DE-ROSCA (DL-166): la sesión con el descanso automático y el desglose de «Tu historial».
       ...SESION_DE_LA_VUELTA,
       ...INICIO_Y_NOVEDADES,
+      // WP-RESUMEN-Y-REVISIONES (RR-41): las piezas de Revisiones que comparten las dos áreas y su lógica del dominio.
+      ...['lo-que-dejo-la-revision.tsx', 'hitos-del-periodo.tsx', 'estrategia-en-el-tiempo.tsx', 'comparar-con-la-anterior.tsx'].map((archivo) => join(RAIZ, 'apps/web/src/app/pro/advisees', archivo)),
+      join(RAIZ, 'packages/domain/src/revisiones-en-el-tiempo.ts'),
     ],
     prohibidos: terminosProhibidosDeEntrenamientoEn,
     minimo: 7,

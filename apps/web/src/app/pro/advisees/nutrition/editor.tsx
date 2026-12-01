@@ -155,9 +155,10 @@ const MAXIMO_DE_DIAS_TIPO = 7;
 
 /**
  * La jerarquía de la respuesta, como entrada del PATCH: el helper compartido con las plantillas (PF-09). Una opción que
- * nació de una receta vuelve como `{label, recipeVersionId}`, sin ítems: los vuelve a armar la API (DL-119).
+ * nació de una receta vuelve como `{label, recipeVersionId}`, sin ítems: los vuelve a armar la API (DL-119). RR-20 la
+ * usa para comparar dos versiones del Historial con el mismo criterio que «Antes de activar».
  */
-function aEntrada(v: VersionDePlan): Estructura {
+export function aEntrada(v: VersionDePlan): Estructura {
   return estructuraNutricionalComoEntrada(v).dayTypes.map((d, i) => ({
     ...d,
     meals: d.meals.map((m, j) => ({

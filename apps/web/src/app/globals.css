@@ -10106,6 +10106,25 @@ input[type='checkbox'].casilla-de-be:disabled {
   word-break: normal;
 }
 
+/* RR-20: «Comparar con la anterior», debajo de cuándo se activó, alineado con el texto (el relleno queda afuera). */
+.historial-del-plan__comparar {
+  margin: 0.1rem 0 0 -0.5rem;
+}
+
+/* La comparación de dos versiones, en el panel: si cambió el objetivo, si cambió el plan y todo lo que cambió. */
+.comparacion-de-versiones {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.comparacion-de-versiones p {
+  margin: 0;
+}
+
+.comparacion-de-versiones__lista {
+  overflow-wrap: anywhere;
+}
+
 /* La planificación de una etapa, en el detalle de la ficha: lo mismo, en su columna. */
 .version-del-plan {
   display: flex;
@@ -12302,6 +12321,192 @@ input[type='checkbox'].casilla-de-be:disabled {
 .revisiones__encabezado h2 {
   margin: 0;
   font-size: 1.3rem;
+}
+
+/* RR-10: lo que dejó una revisión aplicada, debajo de «Aplicada el …»: un renglón por cosa, con su acción al final. */
+.lo-que-dejo {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.15rem 0 0.4rem;
+}
+
+.lo-que-dejo p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * RR-12: «Hitos del período», arriba de cada revisión. Una línea fina a la izquierda con un punto por hito, la fecha en
+ * su columna y lo que pasó en un renglón que se corta con «…». Ningún color dice nada: el punto es el mismo para todos.
+ * En un contenedor angosto, la fecha va arriba de lo que pasó.
+ */
+.hitos {
+  container: hitos / inline-size;
+  margin: 0 0 1.25rem;
+  padding: 0.85rem 1rem 0.75rem;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--superficie);
+}
+
+.hitos__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 1rem;
+}
+
+.hitos__cabecera h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.hitos__rango {
+  margin: 0;
+}
+
+.hitos__lista {
+  list-style: none;
+  margin: 0.6rem 0 0.25rem 0.3rem;
+  padding: 0;
+  border-left: 1px solid var(--borde);
+}
+
+.hitos__lista--adentro {
+  margin: 0.1rem 0 0.35rem 0.5rem;
+}
+
+.hitos__renglon {
+  position: relative;
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.1rem 0.75rem;
+  padding: 0.3rem 0 0.3rem 0.95rem;
+}
+
+.hitos__renglon::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 0.8rem;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--tenue);
+  border-radius: 50%;
+  background: var(--superficie);
+}
+
+.hitos__cuando {
+  color: var(--tenue);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hitos__que {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hitos__que svg {
+  vertical-align: -2px;
+  color: var(--tenue);
+}
+
+/* El grupo de las «Mantener» seguidas: el mismo renglón, que se abre con su flecha al final, en el color del texto. */
+.hitos__grupo > summary {
+  list-style: none;
+  color: var(--texto);
+  font-weight: 400;
+  grid-template-columns: 6.5rem minmax(0, 1fr) 1rem;
+}
+
+.hitos__grupo > summary::-webkit-details-marker {
+  display: none;
+}
+
+.hitos__grupo > summary::after {
+  content: '';
+  align-self: center;
+  width: 1rem;
+  height: 1rem;
+  background-color: var(--tenue);
+  -webkit-mask: var(--flecha-como-mascara) no-repeat center / contain;
+  mask: var(--flecha-como-mascara) no-repeat center / contain;
+  transform: rotate(-90deg);
+  transition: transform 120ms ease;
+}
+
+.hitos__grupo[open] > summary::after {
+  transform: none;
+}
+
+.hitos__grupo > summary:hover .hitos__que {
+  color: var(--enlace);
+}
+
+.hitos__mas {
+  margin-inline-start: -0.5rem;
+}
+
+@container hitos (max-width: 34rem) {
+  .hitos__renglon,
+  .hitos__grupo > summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .hitos__cuando {
+    grid-column: 1 / -1;
+  }
+}
+
+/* RR-13: «La estrategia en el tiempo», plegada debajo de los hitos; al abrirse, «Patrones» con su densidad compacta. */
+.estrategia {
+  margin: 0 0 1.25rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--superficie);
+  min-width: 0;
+}
+
+.estrategia > summary {
+  font-size: 1.05rem;
+}
+
+.estrategia__rotulo {
+  margin: 0.4rem 0 0.6rem;
+}
+
+/* «Cada revisión»: el título de la lista, debajo de los hitos. */
+.revisiones__subtitulo {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+/* RR-21: «En este período», arriba de lo que se marca: un recuadro tenue, sin colores que digan algo. */
+.evidencia-del-periodo {
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--fondo-suave);
+}
+
+.evidencia-del-periodo p {
+  margin: 0.1rem 0;
+  overflow-wrap: anywhere;
+}
+
+.evidencia-del-periodo__titulo {
+  font-weight: 600;
+}
+
+/* La versión del objetivo que emitió una revisión, en el panel. */
+.version-del-objetivo .datos {
+  margin-top: 0.5rem;
 }
 
 /*
