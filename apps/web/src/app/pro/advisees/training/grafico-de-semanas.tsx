@@ -47,11 +47,13 @@ const ALTO = 172;
 const M = { izq: 42, der: 10, arr: 10, aba: 24 } as const;
 
 /** Tres o cuatro marcas «redondas» entre el mínimo y el máximo. */
-function marcasDelEje(min: number, max: number): number[] {
+function marcasDelEje(min: number, max: number, enteros = false): number[] {
   const rango = max - min || Math.max(1, Math.abs(max) * 0.1);
   const crudo = rango / 3;
   const potencia = 10 ** Math.floor(Math.log10(crudo));
-  const paso = [1, 2, 2.5, 5, 10].map((m) => m * potencia).find((p) => p >= crudo) ?? crudo;
+  const redondo = [1, 2, 2.5, 5, 10].map((m) => m * potencia).find((p) => p >= crudo) ?? crudo;
+  // Una cuenta (sesiones) no tiene medios: el paso es entero, de 1 como mínimo.
+  const paso = enteros ? Math.max(1, Math.ceil(redondo)) : redondo;
   const desde = Math.floor(min / paso) * paso;
   const marcas: number[] = [];
   for (let v = desde; v <= max + paso * 0.5 && marcas.length < 6; v += paso) marcas.push(Math.round(v * 100) / 100);
@@ -66,6 +68,7 @@ export function GraficoDeSemanas({
   unidad,
   formatoDelValor,
   explicacion,
+  cuenta = false,
   rotuloDeSemana = (n) => `S${n}`,
   pie = null,
   acciones = null,
@@ -87,6 +90,8 @@ export function GraficoDeSemanas({
    * cuando lo dibujado es otra cosa.
    */
   explicacion?: ReactNode;
+  /** Una cuenta: el eje Y va en enteros y la unidad no se escribe sobre él (la dice el título). */
+  cuenta?: boolean;
   rotuloDeSemana?: (n: number) => string;
   /** Lo que va debajo de la lectura (una nota sobre los límites, por ejemplo). */
   pie?: ReactNode;
@@ -105,7 +110,7 @@ export function GraficoDeSemanas({
   const todos = series.flatMap((s) => s.valores.filter((v): v is number => v !== null));
   const n = Math.max(1, semanas);
   // DL-197 (F8, GUIA-UX-UI): la carga y las cantidades se leen desde 0; acercar el eje agranda las diferencias.
-  const marcas = todos.length > 0 ? marcasDelEje(0, Math.max(...todos)) : [0, 1];
+  const marcas = todos.length > 0 ? marcasDelEje(0, Math.max(...todos), cuenta) : [0, 1];
   const yMin = marcas[0]!;
   const yMax = marcas[marcas.length - 1]!;
   const ancho = ANCHO - M.izq - M.der;
@@ -202,9 +207,11 @@ export function GraficoDeSemanas({
             </text>
           </g>
         ))}
-        <text x={4} y={M.arr - 1} className="grafico-de-semanas__eje grafico-de-semanas__eje--unidad">
-          {unidad}
-        </text>
+        {cuenta ? null : (
+          <text x={4} y={M.arr - 1} className="grafico-de-semanas__eje grafico-de-semanas__eje--unidad">
+            {unidad}
+          </text>
+        )}
         {Array.from({ length: n }, (_, k) => k + 1)
           .filter((s) => Math.abs(s - desdeLaColumna) % cadaCuanto === 0 || s === n)
           .map((s) => (

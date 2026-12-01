@@ -63,6 +63,11 @@ test('El Resumen de Entrenamiento dibuja las 4 semanas con la lectura que ya hac
   // La pieza del Resumen no lee nada: solo la del período de una revisión.
   const delResumen = semanas.slice(semanas.indexOf('export function LasUltimasSemanas'), semanas.indexOf('type EstadoDelPeriodo'));
   assert.doesNotMatch(delResumen, /api\./);
+  // Una cuenta: eje en enteros (sin «0,5 sesiones») y sin la unidad pisando el eje.
+  assert.match(semanas, /unidad="sesiones"\s+cuenta\s/);
+  const grafico = leer('training/grafico-de-semanas.tsx');
+  assert.match(grafico, /const paso = enteros \? Math\.max\(1, Math\.ceil\(redondo\)\) : redondo;/);
+  assert.match(grafico, /\{cuenta \? null : \(/);
 });
 
 test('Cada revisión registrada ofrece el gráfico de su período, montado recién al pedirlo', () => {

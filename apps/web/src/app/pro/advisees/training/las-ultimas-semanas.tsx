@@ -36,6 +36,7 @@ export function GraficoDeSesionesPorSemana({ semanas, hoy, titulo }: { semanas: 
       semanas={semanas.length}
       series={[{ clave: 'sesiones', nombre: 'Sesiones registradas', forma: 'hecho', valores: semanas.map((s) => s.sesiones) }]}
       unidad="sesiones"
+      cuenta
       formatoDelValor={textoDeSesiones}
       explicacion={<p>{COPY_LAS_ULTIMAS_SEMANAS.queEs}</p>}
       rotuloDeSemana={(n) => diaYMes(semanas[n - 1]?.hasta ?? hoy, hoy)}
