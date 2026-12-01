@@ -20,6 +20,7 @@ import {
   textoDelGrupo,
   TIPOS_DE_HITO_DE_LAS_REVISIONES,
   type AreaDeLasRevisiones,
+  numero,
   type EntradaDeLineaDeTiempo,
   type LineaDeTiempoResponse,
   type RevisionDeLaLista,
@@ -205,7 +206,8 @@ function Renglon({ entrada: e, revision, hoy, onVerRevision }: { entrada: Entrad
     );
   }
   // Lo que dice el objetivo, en una línea: las calorías de Nutrición o el enunciado de Entrenamiento.
-  const delObjetivo = esObjetivo ? (detalle(e, 'Requerimiento energético estimado') ?? detalle(e, 'Objetivo')) : null;
+  // El servidor escribe «2100 kcal/día»: acá, con los miles como en el resto de BE («2.100»).
+  const delObjetivo = esObjetivo ? ((detalle(e, 'Requerimiento energético estimado') ?? detalle(e, 'Objetivo'))?.replace(/\b\d{4,}\b/g, (n) => numero(Number(n))) ?? null) : null;
   return (
     <div className="hitos__renglon" data-hito={esObjetivo ? 'objetivo' : 'plan'}>
       <span className="hitos__cuando">{cuando}</span>
