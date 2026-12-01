@@ -3298,6 +3298,63 @@ it('TEST-CT (WP-EDITOR-ENTRENAMIENTO-TANDA-3, DL-199): TPB-01 a 04 — las Plant
   await pro.post(ruta).send(pedido).expect(409); // RESOURCE_CONFLICT
 });
 
+it('TEST-CT (pedido de Dirección del 2026-12-01, DL-207): CEJ-01 a 05 — el catálogo de ejercicios de todos en Administración, con éxitos y errores', async () => {
+  const servidor = app.getHttpServer();
+  const a = await administradorListo(app, prisma, `ct-cej-${randomUUID().slice(0, 6)}`);
+  const admin = adm(app, a.token);
+  // CEJ-01
+  await admin.post('/admin/exercises/query').send({ q: 'press', limit: 5 }).expect(200);
+  await admin.post('/admin/exercises/query').send({ extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await admin.post('/admin/exercises/query').send({ cursor: 'no-es-un-cursor' }).expect(400); // INVALID_CURSOR
+  await request(servidor).post('/api/v1/admin/exercises/query').send({}).expect(401);
+  // CEJ-03
+  const nombre = `Remo Pendlay CT ${randomUUID().slice(0, 6)}`;
+  const clave = claveDeIdempotencia();
+  const alta = (await admin.post('/admin/exercises').set('Idempotency-Key', clave).send({ name: nombre, muscleZones: [{ zoneId: 'dorsal', role: 'PRIMARY' }] }).expect(201)).body.data as { exerciseId: string; version: string };
+  await admin.post('/admin/exercises').set('Idempotency-Key', clave).send({ name: `${nombre} bis` }).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await admin.post('/admin/exercises').set('Idempotency-Key', claveDeIdempotencia()).send({ name: nombre }).expect(422); // VALIDATION_FAILED
+  await admin.post('/admin/exercises').set('Idempotency-Key', claveDeIdempotencia()).send({ name: nombre, extra: 1 }).expect(400);
+  // CEJ-02
+  await admin.get(`/admin/exercises/${alta.exerciseId}`).expect(200);
+  await admin.get(`/admin/exercises/${randomUUID()}`).expect(404);
+  await admin.get(`/admin/exercises/${alta.exerciseId}?x=1`).expect(400);
+  // CEJ-04
+  const cambiar = (cuerpo: Record<string, unknown>, k = claveDeIdempotencia(), id = alta.exerciseId) => admin.post(`/admin/exercises/${id}/changes`).set('Idempotency-Key', k).send(cuerpo);
+  const cambiado = (await cambiar({ expectedVersion: alta.version, name: `${nombre} con barra` }).expect(200)).body.data as { version: string };
+  await cambiar({ expectedVersion: alta.version, name: `${nombre} otra` }).expect(409); // VERSION_CONFLICT
+  await cambiar({ expectedVersion: cambiado.version, muscleZones: [{ zoneId: 'nuca', role: 'PRIMARY' }] }).expect(422); // VALIDATION_FAILED
+  await cambiar({ expectedVersion: cambiado.version, name: 'X' }, claveDeIdempotencia(), randomUUID()).expect(404);
+  await cambiar({ expectedVersion: cambiado.version, extra: 1 }).expect(400);
+  // CEJ-05
+  const disponibilidad = (cuerpo: Record<string, unknown>, k = claveDeIdempotencia()) => admin.post(`/admin/exercises/${alta.exerciseId}/availability`).set('Idempotency-Key', k).send(cuerpo);
+  const claveDeLaBaja = claveDeIdempotencia();
+  const baja = (await disponibilidad({ expectedVersion: cambiado.version, decision: 'RETIRE' }, claveDeLaBaja).expect(200)).body.data as { version: string };
+  await disponibilidad({ expectedVersion: cambiado.version, decision: 'REINSTATE' }, claveDeLaBaja).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await disponibilidad({ expectedVersion: cambiado.version, decision: 'REINSTATE' }).expect(409); // VERSION_CONFLICT
+  await disponibilidad({ expectedVersion: baja.version, decision: 'RETIRE' }).expect(422); // INVALID_STATE_TRANSITION
+  await cambiar({ expectedVersion: baja.version, name: `${nombre} dada de baja` }).expect(422); // INVALID_STATE_TRANSITION
+  const alta2 = (await disponibilidad({ expectedVersion: baja.version, decision: 'REINSTATE' }).expect(200)).body.data as { version: string };
+  // CEJ-06 y 07: la imagen, subida por API-MED-02.
+  const intencion = (cuerpo: Record<string, unknown>, k = claveDeIdempotencia(), id = alta.exerciseId) => admin.post(`/admin/exercises/${id}/image-upload-intents`).set('Idempotency-Key', k).send(cuerpo);
+  const pedidoDeSubida = { contentType: 'image/png', byteSize: FOTOS[0]!.length, provenance: 'PERSON_PROVIDED', authorship: 'Equipo de BE' };
+  const claveDeLaSubida = claveDeIdempotencia();
+  const subida = (await intencion(pedidoDeSubida, claveDeLaSubida).expect(201)).body.data as { mediaId: string; uploadPath: string };
+  await intencion({ ...pedidoDeSubida, authorship: 'Otra' }, claveDeLaSubida).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await intencion(pedidoDeSubida, claveDeIdempotencia(), randomUUID()).expect(404);
+  await intencion({ ...pedidoDeSubida, extra: 1 }).expect(400);
+  await subirBytes(app, subida.uploadPath, FOTOS[0]!, 'image/png').expect(200);
+  const imagen = (cuerpo: Record<string, unknown>, k = claveDeIdempotencia()) => admin.post(`/admin/exercises/${alta.exerciseId}/image`).set('Idempotency-Key', k).send(cuerpo);
+  const datosDeLaImagen = { altText: 'Remo con barra desde el piso', license: { kind: 'NO_EXTERNAL_LICENSE', usage: 'Uso dentro de BE' }, technicalReview: 'PENDING_PROFESSIONAL_REVIEW' };
+  await imagen({ expectedVersion: alta2.version, mediaId: subida.mediaId, altText: 'x' }).expect(422); // VALIDATION_FAILED
+  await imagen({ expectedVersion: alta2.version, mediaId: randomUUID(), ...datosDeLaImagen }).expect(422); // MEDIA_REFERENCE_INVALID
+  await imagen({ expectedVersion: alta.version, mediaId: subida.mediaId, ...datosDeLaImagen }).expect(409); // VERSION_CONFLICT
+  await imagen({ expectedVersion: alta2.version, mediaId: subida.mediaId, ...datosDeLaImagen, extra: 1 }).expect(400);
+  const conImagen = (await imagen({ expectedVersion: alta2.version, mediaId: subida.mediaId, ...datosDeLaImagen }).expect(200)).body.data as { version: string };
+  const baja2 = (await disponibilidad({ expectedVersion: conImagen.version, decision: 'RETIRE' }).expect(200)).body.data as { version: string };
+  await intencion(pedidoDeSubida).expect(422); // INVALID_STATE_TRANSITION: dado de baja
+  await imagen({ expectedVersion: baja2.version, mediaId: null }).expect(422); // INVALID_STATE_TRANSITION
+});
+
 it('TEST-CT: todo (status, código) observado está declarado para su operación; los éxitos coinciden con el contrato', () => {
   const noDeclaradas: string[] = [];
   const porOperacion = new Map<string, Set<string>>();

@@ -11,6 +11,7 @@
  */
 import {
   COPY_ADMINISTRACION,
+  COPY_EJERCICIOS_EN_ADMINISTRACION,
   COPY_INCIDENCIAS,
   COPY_PLANTILLAS_DE_BE_EN_ADMINISTRACION,
   COPY_RECETARIO,
@@ -27,7 +28,7 @@ export const ID_DE_INCORPORAR = 'incorporar';
 /** El ancla del paso del segundo factor que muestra la puerta (el código, la configuración o los códigos por guardar). */
 export const ID_DEL_PASO_DEL_ACCESO = 'paso-del-acceso';
 
-export type ClaveDeSeccion = 'recuperar' | 'segundo-factor' | 'pedidos' | 'incidencias' | 'profesionales' | 'incorporar' | 'alimentos' | 'recetario' | 'plantillas' | 'seguridad';
+export type ClaveDeSeccion = 'recuperar' | 'segundo-factor' | 'pedidos' | 'incidencias' | 'profesionales' | 'incorporar' | 'alimentos' | 'recetario' | 'plantillas' | 'ejercicios' | 'seguridad';
 export type ClaveDeGrupo = 'personas' | 'profesionales' | 'catalogo' | 'acceso';
 
 export interface SeccionAdministrativa {
@@ -93,6 +94,8 @@ export function gruposDeAdministracion(conRestablecimiento: boolean): readonly G
         { clave: 'alimentos', href: '/admin/foods', texto: COPY_REVISION_DE_ALIMENTOS.titulo, nota: 'Verificarlos con una fuente o marcar su equivalente', icono: 'alimento' },
         { clave: 'recetario', href: '/admin/recipes', texto: COPY_RECETARIO.propuestas, nota: 'Sumar las recetas que propusieron los profesionales', icono: 'receta' },
         { clave: 'plantillas', href: '/admin/training-templates', texto: COPY_PLANTILLAS_DE_BE_EN_ADMINISTRACION.menu, nota: COPY_PLANTILLAS_DE_BE_EN_ADMINISTRACION.menuNota, icono: 'plantillas' },
+        // DL-207: el catálogo de ejercicios de todos (alta, cambios y baja).
+        { clave: 'ejercicios', href: '/admin/exercises', texto: COPY_EJERCICIOS_EN_ADMINISTRACION.menu, nota: COPY_EJERCICIOS_EN_ADMINISTRACION.menuNota, icono: 'entrenamiento' },
       ],
     },
     {

@@ -373,6 +373,16 @@ import {
   PlanDesdePlantillaDeBeResponseSchema,
   PlantillaDeBeParaAdministrarResponseSchema,
 } from './contratos-plantillas-de-be';
+import {
+  CambiarEjercicioDeTodosRequestSchema,
+  ConsultarEjerciciosDeTodosRequestSchema,
+  CrearEjercicioDeTodosRequestSchema,
+  DisponibilidadDeEjercicioDeTodosRequestSchema,
+  EjercicioDeAdministracionResponseSchema,
+  ImagenDeEjercicioDeTodosRequestSchema,
+  IntencionDeImagenDeEjercicioDeTodosRequestSchema,
+  ListaDeEjerciciosDeTodosResponseSchema,
+} from './contratos-ejercicios-de-administracion';
 import { EsfuerzoDeLaSesionResponseSchema, EsfuerzosDeLaSesionResponseSchema, RegistrarEsfuerzoDeLaSesionRequestSchema } from './esfuerzo-de-la-sesion';
 import { CambiarClasificacionDeEjercicioRequestSchema, ClasificacionDeEjercicioPropioResponseSchema } from './clasificacion-de-ejercicios';
 import { HEADER_DE_CAPACIDADES } from './compatibilidad-de-clientes';
@@ -1496,6 +1506,95 @@ const DEFINIDAS: readonly Operacion[] = [
     exitos: [{ status: 200, schema: PlantillaDeBeParaAdministrarResponseSchema }],
     errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED'], 422: ['VALIDATION_FAILED', 'INVALID_STATE_TRANSITION'] },
     fuente: 'WP-EDITOR-ENTRENAMIENTO-TANDA-3 ET3-05 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia TPB) · DEUDA_LEGAJO DL-199',
+  },
+  {
+    id: 'API-CEJ-01',
+    metodo: 'post',
+    ruta: '/admin/exercises/query',
+    resumen:
+      'El catálogo de ejercicios de todos (lo de wger, lo que cargó Administración y lo de demostración; nunca lo que cargó a mano un profesional), con su versión vigente, su token de concurrencia, sus nombres alternativos, su clasificación, sus zonas y su imagen. q busca en el nombre y en los nombres alternativos, sin tildes ni mayúsculas y tolerando errores de tipeo; state elige los disponibles (por omisión) o los dados de baja. La consulta va en el cuerpo y queda auditada.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: false,
+    request: ConsultarEjerciciosDeTodosRequestSchema,
+    exitos: [{ status: 200, schema: ListaDeEjerciciosDeTodosResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD', 'INVALID_CURSOR'] },
+    fuente: 'Pedido de Dirección del 2026-12-01 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia CEJ) · DEUDA_LEGAJO DL-207',
+  },
+  {
+    id: 'API-CEJ-02',
+    metodo: 'get',
+    ruta: '/admin/exercises/{exerciseId}',
+    resumen: 'Un ejercicio del catálogo de todos, con todo lo que se edita y su token de concurrencia (version). Uno que cargó a mano un profesional, o que no existe: 404. Queda auditada.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: EjercicioDeAdministracionResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'Pedido de Dirección del 2026-12-01 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia CEJ) · DEUDA_LEGAJO DL-207',
+  },
+  {
+    id: 'API-CEJ-03',
+    metodo: 'post',
+    ruta: '/admin/exercises',
+    resumen:
+      'Dar de alta un ejercicio en el catálogo de todos: el nombre (obligatorio), los nombres alternativos, la clasificación y las zonas (de las 17, sin repetir, PRIMARY o SECONDARY). Nace de BE, sin profesional que lo cargue, y lo ven todos los profesionales y las personas en sus buscadores. Otro disponible con el mismo nombre (sin tildes ni mayúsculas), una zona desconocida o repetida, o un nombre alternativo repetido: 422 VALIDATION_FAILED con su ruta. La procedencia dice que lo cargó Administración y quién; queda auditada, sin los textos.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: true,
+    request: CrearEjercicioDeTodosRequestSchema,
+    exitos: [{ status: 201, schema: EjercicioDeAdministracionResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 409: ['IDEMPOTENCY_KEY_REUSED'], 422: ['VALIDATION_FAILED'] },
+    fuente: 'Pedido de Dirección del 2026-12-01 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia CEJ) · DEUDA_LEGAJO DL-207',
+  },
+  {
+    id: 'API-CEJ-04',
+    metodo: 'post',
+    ruta: '/admin/exercises/{exerciseId}/changes',
+    resumen:
+      'Cambiar un ejercicio del catálogo de todos contra la versión que se vio (expectedVersion; si cambió, 409 VERSION_CONFLICT). Cada campo presente reemplaza al vigente y el ausente no cambia: el nombre es una versión nueva (las instantáneas de los planes activados conservan el que citaban), la clasificación la siguiente de su historia, las zonas una asignación nueva y los nombres alternativos que faltan se retiran. Lo igual no agrega nada. Dado de baja: 422 INVALID_STATE_TRANSITION. Historia por adición; queda auditada.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: true,
+    request: CambiarEjercicioDeTodosRequestSchema,
+    exitos: [{ status: 200, schema: EjercicioDeAdministracionResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['VERSION_CONFLICT', 'IDEMPOTENCY_KEY_REUSED'], 422: ['VALIDATION_FAILED', 'INVALID_STATE_TRANSITION'] },
+    fuente: 'Pedido de Dirección del 2026-12-01 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia CEJ) · DEUDA_LEGAJO DL-207',
+  },
+  {
+    id: 'API-CEJ-05',
+    metodo: 'post',
+    ruta: '/admin/exercises/{exerciseId}/availability',
+    resumen:
+      'Dar de baja (RETIRE: una versión RETIRADO con el mismo nombre; deja de aparecer en los buscadores de los profesionales y de las personas) o volver a dar de alta (REINSTATE: una versión DISPONIBLE) un ejercicio del catálogo de todos, contra la versión que se vio. No se borra nada: los planes y las sesiones que ya lo usan lo siguen mostrando. El mismo estado que ya tiene: 422 INVALID_STATE_TRANSITION. Queda auditada.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: true,
+    request: DisponibilidadDeEjercicioDeTodosRequestSchema,
+    exitos: [{ status: 200, schema: EjercicioDeAdministracionResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['VERSION_CONFLICT', 'IDEMPOTENCY_KEY_REUSED'], 422: ['INVALID_STATE_TRANSITION'] },
+    fuente: 'Pedido de Dirección del 2026-12-01 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia CEJ) · DEUDA_LEGAJO DL-207',
+  },
+  {
+    id: 'API-CEJ-06',
+    metodo: 'post',
+    ruta: '/admin/exercises/{exerciseId}/image-upload-intents',
+    resumen:
+      'La intención de subir la imagen de un ejercicio del catálogo de todos, como API-MED-01: crea el medio, de la cuenta administradora, con finalidad EXERCISE_REFERENCE, su procedencia y su autoría (obligatoria, REG-06-134), y responde la ruta firmada para subir los bytes con API-MED-02 (que los procesa como cualquier subida: sin metadatos, JPEG, hasta 1600 px). El ejercicio tiene que ser de todos (404) y estar disponible (422). Queda auditada.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: true,
+    request: IntencionDeImagenDeEjercicioDeTodosRequestSchema,
+    exitos: [{ status: 201, schema: IntencionDeSubidaResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED'], 422: ['INVALID_STATE_TRANSITION'] },
+    fuente: 'Pedido de Dirección del 2026-12-01 · DL-162 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia CEJ) · DEUDA_LEGAJO DL-207',
+  },
+  {
+    id: 'API-CEJ-07',
+    metodo: 'post',
+    ruta: '/admin/exercises/{exerciseId}/image',
+    resumen:
+      'Asociar la imagen subida a un ejercicio del catálogo de todos (mediaId, con su texto alternativo, su licencia y su revisión técnica, obligatorios) o retirarla (mediaId null, sin nada más), contra la versión que se vio (409 VERSION_CONFLICT). El medio tiene que ser de esta cuenta, estar disponible y ser de imagen de ejercicio (422 MEDIA_REFERENCE_INVALID). Una fila nueva de la historia de la imagen (DL-162), para la versión vigente; la misma imagen o retirar sin imagen no agrega nada; retirar no borra el medio. Responde el ejercicio con la ruta firmada para ver su imagen. Queda auditada.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: true,
+    request: ImagenDeEjercicioDeTodosRequestSchema,
+    exitos: [{ status: 200, schema: EjercicioDeAdministracionResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['VERSION_CONFLICT', 'IDEMPOTENCY_KEY_REUSED'], 422: ['VALIDATION_FAILED', 'INVALID_STATE_TRANSITION', 'MEDIA_REFERENCE_INVALID'] },
+    fuente: 'Pedido de Dirección del 2026-12-01 · DL-162 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia CEJ) · DEUDA_LEGAJO DL-207',
   },
   {
     id: 'API-INT-NUT-02',

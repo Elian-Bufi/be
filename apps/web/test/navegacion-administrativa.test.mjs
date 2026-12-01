@@ -51,7 +51,7 @@ test('TEST-ADM-NAV-01 · la navegación lista todas las secciones, agrupadas y a
   assert.deepEqual(porGrupo, {
     personas: ['/admin/access', '/admin/rights', '/admin/incidents'],
     profesionales: ['/admin', '/admin#incorporar'],
-    catalogo: ['/admin/foods', '/admin/recipes', '/admin/training-templates'],
+    catalogo: ['/admin/foods', '/admin/recipes', '/admin/training-templates', '/admin/exercises'],
     acceso: ['/admin/security'],
   });
   // Ninguna pantalla queda sin camino: cada una es una sección o parte de una (la ficha es de «Profesionales»).
@@ -65,6 +65,7 @@ test('TEST-ADM-NAV-01 · la navegación lista todas las secciones, agrupadas y a
   assert.equal(nombre('alimentos'), D.COPY_REVISION_DE_ALIMENTOS.titulo);
   assert.equal(nombre('recetario'), D.COPY_RECETARIO.propuestas);
   assert.equal(nombre('plantillas'), D.COPY_PLANTILLAS_DE_BE_EN_ADMINISTRACION.menu);
+  assert.equal(nombre('ejercicios'), D.COPY_EJERCICIOS_EN_ADMINISTRACION.menu);
   assert.equal(nombre('incorporar'), D.COPY_ADMINISTRACION.incorporacion.abrir);
   assert.equal(nombre('seguridad'), D.COPY_ADMINISTRACION.consola.seguridad);
   // Restablecer el segundo factor de un profesional sigue la misma regla que /admin/access (DL-177): hoy no se ofrece.

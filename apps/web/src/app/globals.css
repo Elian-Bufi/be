@@ -28140,3 +28140,83 @@ html:has(.estacion:not([data-en-el-asistente])) {
   font-size: 0.86rem;
   color: var(--tenue);
 }
+
+/* DL-207 · los ejercicios del catálogo de todos en Administración: cada fila con lo que es a la izquierda y su acción a la
+   derecha; el formulario abierto debajo, con los otros nombres en un renglón cada uno. */
+.ejercicios-de-todos__nuevo {
+  align-self: end;
+  margin: 0;
+}
+
+.ejercicios-de-todos__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.ejercicios-de-todos__cuerpo {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.ejercicios-de-todos__cuerpo .nota {
+  margin: 0.15rem 0 0;
+}
+
+.ejercicios-de-todos__acciones {
+  margin: 0;
+}
+
+.ejercicios-de-todos__baja {
+  margin-left: 0.5rem;
+}
+
+.ejercicio-de-todos {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--borde);
+}
+
+.ejercicio-de-todos__titulo {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.ejercicio-de-todos__otros {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ejercicio-de-todos__otros > .boton {
+  justify-self: start;
+}
+
+.ejercicio-de-todos__otro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 9rem) minmax(0, 8rem) auto;
+  gap: 0.5rem 0.75rem;
+  align-items: end;
+}
+
+.ejercicio-de-todos__otro .campo {
+  margin: 0;
+}
+
+.ejercicio-de-todos__region {
+  max-width: 5rem;
+  text-transform: uppercase;
+}
+
+.ejercicio-de-todos__acciones .ejercicio-de-todos__baja {
+  margin-left: auto;
+}
+
+@media (max-width: 40rem) {
+  .ejercicio-de-todos__otro {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

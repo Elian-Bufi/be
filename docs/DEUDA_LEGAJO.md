@@ -9859,3 +9859,60 @@ No se edita el legajo.
 línea; GE-D09, barras y punto); mirarlo en pantalla con Dirección en los dos temas; si se quiere lo planificado antes en
 semanas sin sesión registrada, una lectura de solo lectura de las versiones anteriores del plan. Detalle:
 `docs/paquetes/WP-GRAFICOS-DEL-EJERCICIO.md`.
+
+## DL-207 — Los ejercicios del catálogo de todos en Administración: alta, cambios y baja
+
+**Prioridad:** alta (pedido de Dirección del 2026-12-01) · DL-155 (WP-ADMINISTRACION) · DL-180 (API-ALI-09, el canon) ·
+DL-081 y DL-162 (zonas e imagen curadas por BE) · DL-141 D-1 y D-2 · DL-197 · UF-09 (DL-169) · REG-06-112 · REG-06-135 ·
+**Estado:** PROGRAMADA en `ux/abm-ejercicios`, sin integrar · CEJ-D1 a CEJ-D7, **a ratificar**. Si al integrar el número
+choca con otro paquete, se renumera.
+
+**Qué pidió Dirección.** «Que Administración tenga un alta, baja y modificación de los ejercicios: que los pueda crear o
+dar de baja en vez de eliminar, que le pueda poner un nombre y rellenar todos los campos que necesita.» Hasta acá el
+catálogo de todos (198 en `test`: 186 de wger y 12 de demostración) solo se tocaba con el comando del operador
+(`apps/api/src/entrenamiento/curaduria.ts`), y solo las zonas y la imagen.
+
+**Qué dice el legajo.** Nada en contra. El catálogo global «no es un repositorio libre» (REG-06-135): lo sigue curando BE,
+ahora también desde la consola, con la sesión administrativa, el segundo factor y la auditoría de WP-ADMINISTRACION. La
+historia es por adición y lo ya citado no cambia (REG-06-112). No se edita el legajo.
+
+**Lo programado.**
+- **La familia CEJ (API-CEJ-01 a 07)**, bajo `/admin/exercises`: listar con la búsqueda que tolera tildes y nombres
+  alternativos y el filtro disponibles/dados de baja; leer uno; dar de alta; cambiar; dar de baja o de alta de nuevo; y la
+  imagen (la intención de subida, con los bytes por API-MED-02, y asociarla o quitarla). Las escrituras con
+  `Idempotency-Key`, `FOR NO KEY UPDATE` y la versión que se vio (`expectedVersion`; 409 VERSION_CONFLICT).
+- **Website `/admin/exercises`**, en el grupo «Catálogo de BE» de la navegación: la lista con el buscador y el filtro,
+  «Nuevo ejercicio» y, de cada uno, el formulario con el nombre, los otros nombres, la clasificación y las zonas (con la
+  figura), la imagen con su procedencia, autoría, texto alternativo, licencia y revisión técnica, «Dar de baja» con su
+  confirmación en la página y «Volver a dar de alta».
+- Pruebas: dominio (TEST-CEJ-D01 a D05), integración con PostgreSQL (TEST-CEJ-01 a 07 y el bloque CEJ del contrato) y web
+  (TEST-CEJ-WEB-01 a 04).
+
+**Las decisiones, a ratificar.**
+- **CEJ-D1 · Lo que da de alta Administración es CONTROLLED_IMPORT sin profesional, no BE_SYNTHETIC_SEED.** El pedido
+  decía BE_SYNTHETIC_SEED, pero esa procedencia es la de la demostración: producción no la ofrece (UF-09) y el website la
+  rotula «Demostración». Los 186 de wger tampoco son BE_SYNTHETIC_SEED: son CONTROLLED_IMPORT de BE. Se copia el canon de
+  los alimentos (API-ALI-09): CONTROLLED_IMPORT, `creado_por_id` nulo. La procedencia de la versión dice
+  `carga: CURADURIA_BE`, `via: ADMINISTRACION`, quién (`administradorId` y su nombre administrativo) y la operación.
+- **CEJ-D2 · «De todos» es lo que no cargó un profesional.** `ejercicioVisible` pasa a la regla de los alimentos: lo de BE
+  sin creador (salvo una carga a mano), lo de un ítem externo y lo propio; el filtro de la demostración no cambia. Para lo
+  que ya había, es lo mismo; suma lo que da de alta Administración. Sin migración: los triggers de las zonas y de la imagen
+  ya aceptan la curaduría de BE sobre CONTROLLED_IMPORT, y la imagen la asocia una cuenta administradora.
+- **CEJ-D3 · Un solo token de concurrencia por ejercicio:** «v» y la cantidad de filas de todas sus historias (versiones,
+  clasificaciones, asignaciones de zonas, imágenes, nombres alternativos y sus retiros). Cualquier cambio, también del
+  comando del operador, lo mueve.
+- **CEJ-D4 · Dado de baja no se cambia** (422): primero se vuelve a dar de alta. Darlo de baja es una versión RETIRADO con el
+  mismo nombre; los planes activados y las sesiones conservan su versión y su nombre.
+- **CEJ-D5 · No hay dos disponibles con el mismo nombre** (sin tildes, mayúsculas ni espacios de más) en el catálogo de
+  todos: el alta y el cambio de nombre dan 422 NAME_ALREADY_IN_CATALOG. Volver a dar de alta no lo mira.
+- **CEJ-D6 · Los nombres alternativos de Administración** usan el origen SIEMBRA_DE_BE (curados por BE, sin proveedor ni
+  profesional) y la procedencia de Administración; quitar uno es su retiro, sin profesional y con el motivo «Lo quitó
+  Administración».
+
+- **CEJ-D7 · La imagen desde la consola es la de la curaduría del operador (DL-162):** el medio es de la cuenta
+  administradora que la sube (la base exige que la dueña del medio sea la autora, con el rol vigente), con la procedencia
+  CURADURIA_BE. Por eso solo puede asociar una imagen quien la subió. Para verla, API-CEJ-02 y 07 traen una ruta firmada de
+  lectura (API-MED-04), de vida corta; la lista no la trae.
+
+**Lo que queda.** Ratificar CEJ-D1 a CEJ-D7; mirarlo en pantalla con Dirección (no se corrieron los recorridos del
+navegador). El comando del operador sigue sirviendo para cargar zonas e imágenes en tanda.
