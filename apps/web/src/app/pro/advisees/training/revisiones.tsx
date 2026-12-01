@@ -52,7 +52,8 @@ import { Registro } from './ejecuciones';
 import { admiteSinFecha, cicloAcordadoAntes, eleccionAlCambiarElResultado, fechaQueResulta, loQueFalta, NADA_ELEGIDO, sePregunta, type EleccionDeLaProxima } from '../../../../lib/cuando-la-revisas';
 import { CuandoLaRevisas } from '../cuando-la-revisas';
 import { falloPropioDeAplicar, textoDeLaAplicacion } from '../aplicar-la-revision';
-import { useLaRevisionPedida, usePreparar, useRetornoALaFicha } from '../retorno-y-preparacion';
+import { enfocarLaRevision, useLaRevisionPedida, usePreparar, useRetornoALaFicha } from '../retorno-y-preparacion';
+import { HitosDelPeriodo, revisionesParaLosHitos } from '../hitos-del-periodo';
 import {
   AreaDeTexto,
   AYUDA_DE_LA_INTERPRETACION,
@@ -119,7 +120,7 @@ export function VistaDeRevisiones() {
 
 /** La lista de revisiones registradas, con «Nueva revisión» (DEC-17). Su lectura no depende de un período. */
 function ListaDeRevisiones({ onAplicada }: { onAplicada: (texto: string, alPlan: boolean) => void }) {
-  const { token, asesoradoId, sesionPerdida, ir } = useEntrenamiento();
+  const { token, asesoradoId, sesionPerdida, ir, parametros } = useEntrenamiento();
   // RR-41 (RR-10): las versiones del plan, una sola lectura para toda la lista (lo que dejó cada revisión aplicada).
   const leerLasVersiones = useCallback(() => todasLasPaginas((f) => api.listarPlanesDeEntrenamiento(token, asesoradoId, f)), [token, asesoradoId]);
   const planes = useVersionesDelPlan(leerLasVersiones, sesionPerdida);
@@ -134,6 +135,9 @@ function ListaDeRevisiones({ onAplicada }: { onAplicada: (texto: string, alPlan:
     void cargar();
   }, [cargar]);
   const contexto = r?.ok ? r.datos.data : null;
+  const paraLosHitos = useMemo(() => revisionesParaLosHitos(contexto?.previousReviews ?? []), [contexto]);
+  // RR-12: «Ver la revisión» desde los hitos la abre en la lista; si la dirección ya la pedía, se la vuelve a mostrar.
+  const verRevision = (reviewId: string) => (parametros.get('revision') === reviewId ? enfocarLaRevision(reviewId) : ir({ revision: reviewId }));
 
   return (
     <section className="revisiones" aria-labelledby="titulo-revisiones-trn">
@@ -154,6 +158,9 @@ function ListaDeRevisiones({ onAplicada }: { onAplicada: (texto: string, alPlan:
               </Aviso>
             ) : null}
             {contexto.process?.state !== 'ABIERTO' ? <SinSeguimientoAbierto contexto={contexto} /> : null}
+            {/* RR-41 (RR-12): los hitos del último año, desde la Línea de tiempo del servidor; las «Mantener» seguidas, en un renglón. */}
+            <HitosDelPeriodo area="ENTRENAMIENTO" token={token} asesoradoId={asesoradoId} sesionPerdida={sesionPerdida} revisiones={paraLosHitos} onVerRevision={verRevision} />
+            <h3 className="revisiones__subtitulo">Cada revisión</h3>
             {contexto.previousReviews.length === 0 ? <p>Todavía no hay revisiones registradas.</p> : null}
             <ul className="lista lista--unida">
               {contexto.previousReviews.map((rev, i) => (

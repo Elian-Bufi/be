@@ -65,6 +65,35 @@ test('TEST-RR-10: los textos de lo que dejó, en pasado y sin calificar', () => 
   assert.doesNotMatch(sinComentarios(LO_QUE_DEJO), /insignia--si|--exito/, 'sin verde de «bien»');
 });
 
+test('TEST-RR-12: «Hitos del período» desde la Línea de tiempo del servidor, una sola pieza, con el rango y el grupo pedido', () => {
+  const HITOS = leer('hitos-del-periodo.tsx');
+  const RETORNO = leer('retorno-y-preparacion.tsx');
+  // La fuente es API-DSH-04, con el tope de 366 días y los tipos de hito del área: ninguna otra lectura.
+  assert.deepEqual([...new Set([...HITOS.matchAll(/\bapi\.(\w+)\(/g)].map((m) => m[1]))], ['lineaDeTiempo']);
+  assert.match(HITOS, /export const DIAS_DE_LOS_HITOS = 366;/);
+  assert.match(HITOS, /const desde = restarDias\(hoy, DIAS_DE_LOS_HITOS - 1\);/);
+  assert.match(HITOS, /type: TIPOS_DE_HITO_DE_LAS_REVISIONES\[area\]\.join\(','\)/);
+  assert.match(HITOS, /\{T\.rango\(rangoCivil\(desde, hoy\)\)\}/, 'el rango se ve');
+  // Los renglones y el grupo salen del dominio; un enlace directo abre su grupo.
+  assert.match(HITOS, /hitosDelPeriodo\(lectura\.entradas, revisiones\)/);
+  assert.match(HITOS, /const conLaPedida = pedida \? renglonDeLaRevision\(renglones, pedida\) : null;/);
+  assert.match(HITOS, /<details className="hitos__grupo" open=\{abiertos\.has\(r\.clave\)\}/);
+  // Una falla se dice y se reintenta; «sin hitos» solo con la lectura bien hecha.
+  assert.match(HITOS, /lectura\.tipo === 'falla' \?[^]*?\{T\.noSeLeyo\}[^]*?onClick=\{\(\) => void leer\(\)\}/);
+  assert.match(HITOS, /lectura\.tipo === 'lista' && renglones\.length === 0 \? <p className="nota">\{T\.sinHitos\}<\/p>/);
+  for (const [area, fuente] of Object.entries(REV)) {
+    assert.match(fuente, new RegExp(`<HitosDelPeriodo area="${AREA[area]}" token=\\{token\\} asesoradoId=\\{asesoradoId\\} sesionPerdida=\\{sesionPerdida\\} revisiones=\\{paraLosHitos\\} onVerRevision=\\{verRevision\\} />`), area);
+    // Arriba de la lista unida, que conserva su forma y su `data-revision`.
+    assert.ok(fuente.indexOf('<HitosDelPeriodo') < fuente.indexOf('<ul className="lista lista--unida">'), area);
+    assert.match(fuente, /data-revision=\{revision\.reviewId\}/, area);
+    assert.match(fuente, /parametros\.get\('revision'\) === reviewId \? enfocarLaRevision\(reviewId\) : ir\(\{ revision: reviewId \}\)/, area);
+  }
+  // La revisión pedida se abre aunque estuviera plegada, y recibe el foco.
+  assert.match(RETORNO, /const detalle = li\.querySelector<HTMLDetailsElement>\(':scope > details'\);\s*if \(detalle && !detalle\.open\) detalle\.open = true;/);
+  // Ubicar, no calificar: ningún color de «bien» en los hitos.
+  assert.doesNotMatch(sinComentarios(HITOS), /insignia--si|--exito|cumplimiento|adherencia/);
+});
+
 test('TEST-RR-14: «¿Qué cambió entre dos etapas?» solo con dos etapas identificables, y Analizar las lee tal cual', async () => {
   // Las dos etapas salen del dominio (las dos versiones activadas); si no, no hay enlace.
   assert.match(LO_QUE_DEJO, /const etapas = etapasDeLaRevision\(planId, versiones\.versiones\);/);
