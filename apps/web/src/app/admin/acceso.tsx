@@ -27,6 +27,7 @@ import { Aviso, Campo, ResumenDeErrores } from '../../components/formulario';
 import { apiAdministrativa } from '../../lib/api-administrativa';
 import { horaDelDia } from '../../lib/formato';
 import { useAdministracion, type MotivoDeSalida } from '../../lib/sesion-administrativa';
+import { ID_DEL_PASO_DEL_ACCESO } from './secciones';
 
 const A = COPY_ADMINISTRACION;
 const hora = (iso: string): string => horaDelDia(new Date(iso));
@@ -286,7 +287,7 @@ export function PasoDelSegundoFactor() {
   }
 
   return (
-    <div className="acceso-administrativo">
+    <div className="acceso-administrativo" id={ID_DEL_PASO_DEL_ACCESO}>
       <h1 ref={titulo} tabIndex={-1}>
         {conAutenticador ? A.segundoFactor.titulo : A.recuperacion.titulo}
       </h1>
@@ -444,7 +445,7 @@ export function ConfiguracionDelAutenticador({ modo, alCancelar }: { modo: 'inco
 
   const Titulo = incorporacion ? 'h1' : 'h2';
   return (
-    <div className={incorporacion ? 'acceso-administrativo' : 'panel'}>
+    <div className={incorporacion ? 'acceso-administrativo' : 'panel'} id={incorporacion ? ID_DEL_PASO_DEL_ACCESO : undefined}>
       <Titulo ref={titulo} tabIndex={-1}>
         {incorporacion ? A.configuracion.titulo : A.configuracion.reemplazar}
       </Titulo>
@@ -529,7 +530,7 @@ export function CodigosParaGuardar() {
   }, []);
   if (!codigosPorGuardar) return null;
   return (
-    <div className="acceso-administrativo">
+    <div className="acceso-administrativo" id={ID_DEL_PASO_DEL_ACCESO}>
       <h1 ref={titulo} tabIndex={-1}>
         {A.codigos.titulo}
       </h1>

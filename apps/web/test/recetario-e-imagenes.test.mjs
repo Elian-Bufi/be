@@ -20,6 +20,8 @@ const PROPONER = leer('app/pro/recipes/proponer-al-recetario.tsx');
 const EDITOR_DE_RECETA = leer('app/pro/recipes/editor-de-receta.tsx');
 const EDITOR_DEL_PLAN = leer('app/pro/advisees/nutrition/editor.tsx');
 const ADMIN = leer('app/admin/recipes/propuestas-al-recetario.tsx');
+// Desde el 30/11 las secciones de la consola están en la navegación de la barra (secciones.ts), no en el menú de la cuenta.
+const SECCIONES = leer('app/admin/secciones.ts');
 const MENU = leer('app/admin/menu-administrativo.tsx');
 const ESTILOS = leer('app/globals.css');
 
@@ -81,13 +83,14 @@ test('TEST-REC-024 · proponer: la cesión de la foto entera, con su casilla; si
   assert.match(EDITOR_DE_RECETA, /<ProponerAlRecetario/);
 });
 
-test('TEST-REC-025 · Administración ve el autor, las parecidas y la cesión, y suma o no; el menú lleva a la consola', () => {
+test('TEST-REC-025 · Administración ve el autor, las parecidas y la cesión, y suma o no; la navegación lleva a la consola', () => {
   assert.match(ADMIN, /apiAdministrativa\.propuestasAlRecetario\(token, \{ state: estado, limit: 50 \}\)/);
   assert.match(ADMIN, /apiAdministrativa\.decidirPropuesta\(sesion\.token, p\.proposalId/);
   assert.match(ADMIN, /C\.propuestaPor\(p\.proposedBy\.displayName\)/);
   assert.match(ADMIN, /data-parecidas/);
   assert.match(ADMIN, /C\.conCesion\(p\.photoAssignment\.textVersion/);
-  assert.match(MENU, /href="\/admin\/recipes"/);
+  assert.match(SECCIONES, /href: '\/admin\/recipes', texto: COPY_RECETARIO\.propuestas/);
+  assert.doesNotMatch(MENU, /\/admin\/recipes/, 'una sola entrada: la de la navegación');
 });
 
 test('TEST-REC-026 · RP-19: lo que aparece (un error, lo copiado, lo decidido) va en un renglón que ya ocupa su lugar', () => {

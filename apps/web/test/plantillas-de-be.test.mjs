@@ -15,6 +15,8 @@ const PLAN = leer('app/pro/advisees/training/plan.tsx');
 const NUTRICION = leer('app/pro/advisees/nutrition/plan.tsx');
 const ADMIN = leer('app/admin/training-templates/plantillas-de-be.tsx');
 const PAGINA = leer('app/admin/training-templates/page.tsx');
+// Desde el 30/11 las secciones de la consola están en la navegación de la barra (secciones.ts), no en el menú de la cuenta.
+const SECCIONES = leer('app/admin/secciones.ts');
 const MENU = leer('app/admin/menu-administrativo.tsx');
 const CSS = leer('app/globals.css');
 
@@ -49,9 +51,10 @@ test('TEST-ET3-32 · aplicarla usa API-TPB-02 con la versión que se vio, y el a
   assert.equal(D.COPY_PLANTILLAS_DE_BE.paraCompletar(['Press de banca plano con barra']), 'Sin 1RM, para completar: Press de banca plano con barra.');
 });
 
-test('TEST-ET3-33 · Administración: /admin/training-templates, en el menú, para ofrecerlas o retirarlas con su historia', () => {
+test('TEST-ET3-33 · Administración: /admin/training-templates, en la navegación, para ofrecerlas o retirarlas con su historia', () => {
   assert.match(PAGINA, /<PuertaAdministrativa>/);
-  assert.match(MENU, /href="\/admin\/training-templates"/);
+  assert.match(SECCIONES, /href: '\/admin\/training-templates', texto: COPY_PLANTILLAS_DE_BE_EN_ADMINISTRACION\.menu, nota: COPY_PLANTILLAS_DE_BE_EN_ADMINISTRACION\.menuNota/);
+  assert.doesNotMatch(MENU, /\/admin\/training-templates/, 'una sola entrada: la de la navegación');
   assert.match(ADMIN, /apiAdministrativa\.plantillasDeBe\(token\)/);
   assert.match(ADMIN, /apiAdministrativa\.decidirSobrePlantillaDeBe\(sesion\.token, p\.key/);
   assert.match(ADMIN, /data-historia/);
