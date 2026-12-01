@@ -243,3 +243,5 @@ export * from './notacion-del-esfuerzo';
 
 // WP-RECORRIDOS-GUIADOS (DL-195): los recorridos guiados del espacio profesional (pasos, lógica y API-RGU-01 y 02).
 export * from './recorridos-guiados';
+// WP-RESUMEN-Y-REVISIONES (RR-10, RR-12, RR-14 y RR-41): las Revisiones de cada área contadas en el tiempo.
+export * from './revisiones-en-el-tiempo';
