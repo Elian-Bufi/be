@@ -20,8 +20,8 @@ import { enumerar } from './etapas-en-pantalla';
 import { ICONO_DE_FALLA } from './iconos-de-metrica';
 import type { Disponibles } from './series';
 import { useNombres } from '../../../../lib/nombres-ocultos';
-
-const contar = (n: number, uno: string, varios: string): string => `${numero(n)} ${n === 1 ? uno : varios}`;
+// RR-03: la cobertura se escribe con la misma función que el Resumen de Nutrición.
+import { contar, textoDeLaCobertura } from './cobertura-en-palabras';
 
 /** Cómo quedó la lectura de la que sale un dato. */
 type DeLaLectura = 'cargando' | 'falla' | 'sin-acceso' | 'lista';
@@ -96,10 +96,7 @@ export function InformacionParaRevisar({ area, disponibles }: { area: 'NUTRICION
                 <dd>
                   {segunLaLectura(deDisponibles(disponibles.fallas.nutricion), () =>
                     c ? (
-                      <>
-                        {contar(c.records, 'registro', 'registros')} en {contar(c.daysWithRecords, 'día', 'días')} de {numero(c.daysInPeriod)}: {numero(c.recordsWithQuantities)} con cantidades y{' '}
-                        {numero(c.recordsWithoutQuantities)} sin cantidades{c.differentMealsWithoutQuantities ? ` (${contar(c.differentMealsWithoutQuantities, 'comida diferente', 'comidas diferentes')})` : ''}
-                      </>
+                      textoDeLaCobertura(c)
                     ) : (
                       'Sin registros en el período'
                     ),

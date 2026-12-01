@@ -1200,6 +1200,13 @@ async function evidencia({ p, d, salida }) {
   const ultima = `[data-ultima-revision="${d.revision.reviewId}"]`;
   await elemento(p, ultima);
   assert.match(await p.$eval(ultima, (e) => e.innerText), /· (sin aplicar|aplicada el )/, 'dice si está aplicada');
+  // RR-03: los registros de la semana, con la cuenta de la ficha (días de 7, sin porcentaje) y el camino a la ficha.
+  const semana = await elemento(p, '[data-registros-de-la-semana="lista"]');
+  const textoDeLaSemana = await semana.evaluate((e) => e.innerText);
+  assert.match(textoDeLaSemana, /registros? en \d+ días? de 7:|Sin registros en los últimos 7 días\./);
+  assert.doesNotMatch(textoDeLaSemana, /%/);
+  assert.match(await semana.$eval('a', (a) => a.getAttribute('href')), /\/pro\/advisees\?id=[^&]+&p=7$/);
+  await captura(p, salida, 'resumen-de-nutricion-1440');
   await clic(p, 'button[data-navega]', 'Ver la revisión');
   await p.waitForFunction((id) => new URL(location.href).searchParams.get('revision') === id, { timeout: ESPERA, polling: 100 }, d.revision.reviewId);
   assert.equal(ruta(p).parametros.get('vista'), 'revisiones');

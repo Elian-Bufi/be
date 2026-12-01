@@ -5,7 +5,10 @@
  *  - TEST-RR-02 (RR-02): el objetivo del Resumen de Nutrición escribe cada macro con su unidad: uno en proporción de las
  *    kcal nunca lleva «g»; debajo, la misma cuenta compacta del editor;
  *  - TEST-RR-03 (RR-11): desde la ficha («Desde la revisión del …») y desde la línea de tiempo («Ver en … · Revisiones»),
- *    el enlace lleva el id de esa revisión.
+ *    el enlace lleva el id de esa revisión;
+ *  - TEST-RR-04 (RR-03): los registros de los últimos 7 días en el Resumen de Nutrición salen de la misma lectura que la
+ *    ficha (API-PRJ-01, `coverage`), con el mismo texto (`textoDeLaCobertura`), el mismo rango que «Últimos 7 días»
+ *    (`p=7`) y una falla que no se lee como «Sin registros».
  *
  * Mutaciones verificadas: volver a `cantidad(..., 'g')` en el objetivo (TEST-RR-02), quitar `conElOrigen: 'revision'` de
  * un área (TEST-RR-03) y volver a «Ver revisiones» sin el id (TEST-RR-01) ponen en rojo su prueba.
@@ -61,4 +64,23 @@ test('TEST-RR-03: la ficha y la línea de tiempo abren la revisión justa', () =
   assert.match(REGISTRO, /NUTRITION_REVIEW: \{[^}]*conElOrigen: 'revision' \}/);
   assert.match(REGISTRO, /TRAINING_REVIEW: \{[^}]*conElOrigen: 'revision' \}/);
   assert.match(RESUMEN_AREA, /<Enlace href=\{`\$\{revisiones\}&revision=\$\{encodeURIComponent\(revision\.reviewId\)\}`\}>/);
+});
+
+test('TEST-RR-04: la cobertura de la semana, la misma lectura y el mismo texto que la ficha', () => {
+  const SEMANA = leer('nutrition/registros-de-la-semana.tsx');
+  const INFORMACION = leer('seguimiento/informacion.tsx');
+  const PALABRAS = leer('seguimiento/cobertura-en-palabras.ts');
+  assert.match(RES_NUT, /<RegistrosDeLaSemana \/>/);
+  // La misma lectura que la ficha (graficos/lecturas.ts) y el mismo rango que `p=7` (estado.ts: hoy menos 6 a hoy).
+  assert.match(SEMANA, /api\.proyeccion\(token, asesoradoId, 'NUTRITION_PRESCRIBED_VS_RECORDED', \{ periodStart: desde, periodEnd: hasta, metric: 'RECORDS' \}\)/);
+  assert.match(SEMANA, /const hasta = hoyEn\(\);\s*const desde = restarDias\(hasta, DIAS_DE_LA_SEMANA_DEL_RESUMEN - 1\);/);
+  assert.match(SEMANA, /export const DIAS_DE_LA_SEMANA_DEL_RESUMEN = 7;/);
+  assert.match(SEMANA, /&p=\$\{DIAS_DE_LA_SEMANA_DEL_RESUMEN\}/);
+  // El mismo texto en las dos pantallas.
+  assert.match(SEMANA, /textoDeLaCobertura\(estado\.cobertura\)/);
+  assert.match(INFORMACION, /textoDeLaCobertura\(c\)/);
+  assert.doesNotMatch(INFORMACION, /c\.recordsWithQuantities/, 'la ficha ya no arma su propio texto');
+  // Una falla no es «Sin registros»; una cobertura no lleva porcentaje.
+  assert.match(SEMANA, /estado\.tipo === 'falla' \? \(\s*<>\s*<span className="tenue">No se pudo leer: no quiere decir que no haya\.<\/span>/);
+  for (const fuente of [SEMANA, PALABRAS]) assert.doesNotMatch(fuente.replace(/\/\*\*[\s\S]*?\*\//g, ''), /%|porcentaje|cumplimiento|adherencia/i);
 });

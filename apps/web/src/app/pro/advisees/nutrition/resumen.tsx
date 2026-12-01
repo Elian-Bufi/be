@@ -30,6 +30,7 @@ import { FormularioDeEvaluacion, FormularioDeObjetivo } from './formularios';
 import { ReferenciaDelObjetivo } from './referencia-del-objetivo';
 import { ContextoCitado } from '../training/resumen';
 import { UltimaRevision } from '../ultima-revision';
+import { RegistrosDeLaSemana } from './registros-de-la-semana';
 import { textoDelMacro } from '../seguimiento/tira-del-objetivo';
 import { KcalDelObjetivo } from './suma-de-los-rangos';
 import { gramosDelObjetivo, macrosEnProporcion } from './planificacion';
@@ -237,6 +238,7 @@ function Resumen({
               </SegunLectura>
             </dd>
           </div>
+          <RegistrosDeLaSemana />
           <div>
             <dt>Última revisión</dt>
             <dd>
