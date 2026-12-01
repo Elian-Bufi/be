@@ -44,7 +44,7 @@ type Solicitud = SolicitudAdministrativa & SolicitudConContexto;
  * (incorporar un profesional) y 15 (cambiar su nombre profesional); desde UF-06, 16 y 17 (los pedidos de derechos), y desde
  * UF-03, 18 (la recuperación asistida). Desde RF-068 (DL-172), las incidencias: API-INC-03 a 05. Desde DL-180, la revisión
  * de los alimentos cargados a mano: API-ALI-05 a 09; desde DL-191, las propuestas al Recetario de BE: API-RCT-04 y 05; desde
- * DL-207, el catálogo de ejercicios de todos: API-CEJ-01 a 05.
+ * DL-207, el catálogo de ejercicios de todos: API-CEJ-01 a 07.
  * Prefijo global /api/v1.
  * - Sin guard: abrir y reanudar la sesión (el primer factor y la cookie) y cerrarla (idempotente).
  * - `SesionAdministrativaGuard`: una sesión administrativa válida, con el rol vigente. Alcanza solo para el segundo factor
@@ -473,6 +473,42 @@ export class AdministracionController {
   ): Promise<unknown> {
     sinParametrosDeQuery(query);
     const r = await this.ejercicios.cambiarDisponibilidad(actorAdministrativoDe(req), exerciseId, cuerpo, clave, contextoDe(req));
+    res.status(r.estadoHttp);
+    return r.cuerpo;
+  }
+
+  /** API-CEJ-06 — SESSION_MFA, Idempotency-Key requerida. La intención de subir su imagen (los bytes van por API-MED-02). */
+  @Post('exercises/:exerciseId/image-upload-intents')
+  @OperacionAdministrativa('API-CEJ-06')
+  @UseGuards(SesionAdministrativaGuard, SegundoFactorGuard)
+  async intencionDeImagenDeEjercicio(
+    @Param('exerciseId') exerciseId: string,
+    @Body() cuerpo: unknown,
+    @Headers(HEADER_IDEMPOTENCY_KEY) clave: string | undefined,
+    @Query() query: Record<string, unknown>,
+    @Req() req: Solicitud,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<unknown> {
+    sinParametrosDeQuery(query);
+    const r = await this.ejercicios.intencionDeImagen(actorAdministrativoDe(req), exerciseId, cuerpo, clave, contextoDe(req));
+    res.status(r.estadoHttp);
+    return r.cuerpo;
+  }
+
+  /** API-CEJ-07 — SESSION_MFA, Idempotency-Key requerida. Asociar la imagen subida o retirarla. */
+  @Post('exercises/:exerciseId/image')
+  @OperacionAdministrativa('API-CEJ-07')
+  @UseGuards(SesionAdministrativaGuard, SegundoFactorGuard)
+  async imagenDeEjercicio(
+    @Param('exerciseId') exerciseId: string,
+    @Body() cuerpo: unknown,
+    @Headers(HEADER_IDEMPOTENCY_KEY) clave: string | undefined,
+    @Query() query: Record<string, unknown>,
+    @Req() req: Solicitud,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<unknown> {
+    sinParametrosDeQuery(query);
+    const r = await this.ejercicios.cambiarImagen(actorAdministrativoDe(req), exerciseId, cuerpo, clave, contextoDe(req));
     res.status(r.estadoHttp);
     return r.cuerpo;
   }

@@ -3333,7 +3333,26 @@ it('TEST-CT (pedido de Dirección del 2026-12-01, DL-207): CEJ-01 a 05 — el ca
   await disponibilidad({ expectedVersion: cambiado.version, decision: 'REINSTATE' }).expect(409); // VERSION_CONFLICT
   await disponibilidad({ expectedVersion: baja.version, decision: 'RETIRE' }).expect(422); // INVALID_STATE_TRANSITION
   await cambiar({ expectedVersion: baja.version, name: `${nombre} dada de baja` }).expect(422); // INVALID_STATE_TRANSITION
-  await disponibilidad({ expectedVersion: baja.version, decision: 'REINSTATE' }).expect(200);
+  const alta2 = (await disponibilidad({ expectedVersion: baja.version, decision: 'REINSTATE' }).expect(200)).body.data as { version: string };
+  // CEJ-06 y 07: la imagen, subida por API-MED-02.
+  const intencion = (cuerpo: Record<string, unknown>, k = claveDeIdempotencia(), id = alta.exerciseId) => admin.post(`/admin/exercises/${id}/image-upload-intents`).set('Idempotency-Key', k).send(cuerpo);
+  const pedidoDeSubida = { contentType: 'image/png', byteSize: FOTOS[0]!.length, provenance: 'PERSON_PROVIDED', authorship: 'Equipo de BE' };
+  const claveDeLaSubida = claveDeIdempotencia();
+  const subida = (await intencion(pedidoDeSubida, claveDeLaSubida).expect(201)).body.data as { mediaId: string; uploadPath: string };
+  await intencion({ ...pedidoDeSubida, authorship: 'Otra' }, claveDeLaSubida).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await intencion(pedidoDeSubida, claveDeIdempotencia(), randomUUID()).expect(404);
+  await intencion({ ...pedidoDeSubida, extra: 1 }).expect(400);
+  await subirBytes(app, subida.uploadPath, FOTOS[0]!, 'image/png').expect(200);
+  const imagen = (cuerpo: Record<string, unknown>, k = claveDeIdempotencia()) => admin.post(`/admin/exercises/${alta.exerciseId}/image`).set('Idempotency-Key', k).send(cuerpo);
+  const datosDeLaImagen = { altText: 'Remo con barra desde el piso', license: { kind: 'NO_EXTERNAL_LICENSE', usage: 'Uso dentro de BE' }, technicalReview: 'PENDING_PROFESSIONAL_REVIEW' };
+  await imagen({ expectedVersion: alta2.version, mediaId: subida.mediaId, altText: 'x' }).expect(422); // VALIDATION_FAILED
+  await imagen({ expectedVersion: alta2.version, mediaId: randomUUID(), ...datosDeLaImagen }).expect(422); // MEDIA_REFERENCE_INVALID
+  await imagen({ expectedVersion: alta.version, mediaId: subida.mediaId, ...datosDeLaImagen }).expect(409); // VERSION_CONFLICT
+  await imagen({ expectedVersion: alta2.version, mediaId: subida.mediaId, ...datosDeLaImagen, extra: 1 }).expect(400);
+  const conImagen = (await imagen({ expectedVersion: alta2.version, mediaId: subida.mediaId, ...datosDeLaImagen }).expect(200)).body.data as { version: string };
+  const baja2 = (await disponibilidad({ expectedVersion: conImagen.version, decision: 'RETIRE' }).expect(200)).body.data as { version: string };
+  await intencion(pedidoDeSubida).expect(422); // INVALID_STATE_TRANSITION: dado de baja
+  await imagen({ expectedVersion: baja2.version, mediaId: null }).expect(422); // INVALID_STATE_TRANSITION
 });
 
 it('TEST-CT: todo (status, código) observado está declarado para su operación; los éxitos coinciden con el contrato', () => {

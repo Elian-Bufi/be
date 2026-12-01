@@ -8,6 +8,9 @@ import {
   DisponibilidadDeEjercicioDeTodosRequestSchema,
   EquipamientoSchema,
   GrupoMuscularSchema,
+  ImagenDeEjercicioDeTodosRequestSchema,
+  IntencionDeImagenDeEjercicioDeTodosRequestSchema,
+  LIMITES_DE_MEDIO,
   ArticulacionesSchema,
   ordenarZonasDeEjercicio,
   PatronDeMovimientoSchema,
@@ -16,17 +19,19 @@ import {
   type ClasificacionDeEjercicio,
   type EjercicioDeAdministracion,
   type EjercicioDeAdministracionResponse,
+  type IntencionDeSubidaResponse,
   type ListaDeEjerciciosDeTodosResponse,
   type NombreAlternativoPedido,
   type ValidationIssue,
 } from '@be/domain';
 import { Prisma } from '@prisma/client';
 import { asignarZonas, zonasDeEjercicios, type RelacionConZona } from '../entrenamiento/catalogo-visual';
-import { imagenesDeEjercicios } from '../entrenamiento/lectura-por-serie';
+import { imagenesDeEjercicios, REVISION_TECNICA_DESDE_API } from '../entrenamiento/lectura-por-serie';
 import { buscarEnCatalogo, CON_MARCA, leerBusqueda, leerCursorDeBusqueda, SIN_MARCA, sinMarcas } from '../http/busqueda';
 import { procedenciaDe, type ContextoDeSolicitud } from '../http/contexto';
 import { ErrorDeApi, errores } from '../http/errores';
 import { validarCuerpo } from '../http/validacion';
+import { RutasFirmadas } from '../medios/rutas-firmadas';
 import { AuditoriaService } from '../plataforma/auditoria.service';
 import { esUuid } from '../plataforma/ejecutor';
 import { IdempotenciaService, type ResultadoIdempotente } from '../plataforma/idempotencia.service';
@@ -134,6 +139,7 @@ export class EjerciciosDeTodosService {
     private readonly prisma: PrismaService,
     private readonly idempotencia: IdempotenciaService,
     private readonly auditoria: AuditoriaService,
+    private readonly rutas: RutasFirmadas,
   ) {}
 
   // ─── API-CEJ-01 ──────────────────────────────────────────────────────────────────────────────
@@ -167,7 +173,7 @@ export class EjerciciosDeTodosService {
       throw errores.recursoNoEncontrado();
     }
     await this.auditar(this.prisma, 'API-CEJ-02', 'EXITO', null, actor.identidadId, leido.exerciseId, ctx);
-    return { data: leido };
+    return { data: this.conRuta(leido) };
   }
 
   // ─── API-CEJ-03 ──────────────────────────────────────────────────────────────────────────────
@@ -273,6 +279,113 @@ export class EjerciciosDeTodosService {
     });
   }
 
+  // ─── API-CEJ-06 ──────────────────────────────────────────────────────────────────────────────
+  /**
+   * La intención de subir la imagen de un ejercicio de todos, como API-MED-01: el medio, de la cuenta administradora, con
+   * finalidad REFERENCIA_DE_EJERCICIO y su autoría, y la ruta firmada para subir los bytes (API-MED-02, que los procesa
+   * como cualquier subida: sin metadatos, JPEG, 1600 px). El ejercicio tiene que ser de todos y estar disponible.
+   */
+  intencionDeImagen(actor: ActorAdministrativo, exerciseId: string, cuerpo: unknown, clave: string | undefined, ctx: ContextoDeSolicitud): Promise<ResultadoIdempotente> {
+    const pedido = validarCuerpo(IntencionDeImagenDeEjercicioDeTodosRequestSchema, cuerpo);
+    const procedencia = this.procedencia(actor, ctx, 'API-CEJ-06');
+    return this.escribir(actor, 'API-CEJ-06', clave, { exerciseId, pedido }, exerciseId, ctx, async (tx) => {
+      const vigente = await this.tomar(tx, exerciseId, null);
+      if (!vigente.available) throw new ErrorDeApi(422, CodigoDeError.INVALID_STATE_TRANSITION, 'Este ejercicio está dado de baja: para cambiarlo, primero hay que volver a darlo de alta.', undefined, 'DADO_DE_BAJA');
+      const medio = await tx.medio.create({
+        data: {
+          propietarioId: actor.identidadId,
+          finalidad: 'REFERENCIA_DE_EJERCICIO',
+          procedenciaDeImagen: pedido.provenance === 'AI_GENERATED' ? 'GENERADA_POR_IA' : 'APORTADA_POR_LA_PERSONA',
+          autoria: pedido.authorship,
+          tipoDeclarado: pedido.contentType,
+          bytesDeclarados: pedido.byteSize,
+          procedencia: procedencia as Prisma.InputJsonValue,
+        },
+        select: { id: true },
+      });
+      const vence = this.rutas.vencimiento('SUBIDA');
+      await this.auditar(tx, 'API-CEJ-06', 'EXITO', null, actor.identidadId, vigente.exerciseId, ctx);
+      const data: IntencionDeSubidaResponse['data'] = {
+        mediaId: medio.id,
+        uploadPath: `/media/uploads/${this.rutas.firmar(medio.id, 'SUBIDA', vence)}`,
+        method: 'PUT',
+        contentType: pedido.contentType,
+        maxBytes: LIMITES_DE_MEDIO.bytesMaximos,
+        expiresAt: vence.toISOString(),
+      };
+      return { estadoHttp: 201, cuerpo: { data } as unknown as Prisma.InputJsonValue };
+    });
+  }
+
+  // ─── API-CEJ-07 ──────────────────────────────────────────────────────────────────────────────
+  /**
+   * Asociar la imagen subida o retirarla, contra la versión que se vio, como la curaduría del operador (DL-162): una fila
+   * nueva de la historia de la imagen, para la versión vigente del ejercicio, con la procedencia CURADURIA_BE y la cuenta
+   * administradora como autora y dueña del medio (la base lo exige). La misma imagen que ya tiene, o retirar sin imagen, no
+   * agrega nada. Retirar no borra el medio: lo ya registrado conserva la imagen que tenía.
+   */
+  cambiarImagen(actor: ActorAdministrativo, exerciseId: string, cuerpo: unknown, clave: string | undefined, ctx: ContextoDeSolicitud): Promise<ResultadoIdempotente> {
+    const pedido = validarCuerpo(ImagenDeEjercicioDeTodosRequestSchema, cuerpo);
+    const procedencia = this.procedencia(actor, ctx, 'API-CEJ-07');
+    return this.escribir(actor, 'API-CEJ-07', clave, { exerciseId, pedido }, exerciseId, ctx, async (tx) => {
+      const vigente = await this.tomar(tx, exerciseId, pedido.expectedVersion);
+      if (!vigente.available) throw new ErrorDeApi(422, CodigoDeError.INVALID_STATE_TRANSITION, 'Este ejercicio está dado de baja: para cambiarlo, primero hay que volver a darlo de alta.', undefined, 'DADO_DE_BAJA');
+      const asociar = pedido.mediaId !== null;
+      const issues: ValidationIssue[] = asociar
+        ? [
+            ...(pedido.altText === undefined ? [{ code: 'ALT_TEXT_REQUIRED', path: 'altText' }] : []),
+            ...(pedido.license === undefined ? [{ code: 'LICENSE_REQUIRED', path: 'license' }] : []),
+            ...(pedido.technicalReview === undefined ? [{ code: 'TECHNICAL_REVIEW_REQUIRED', path: 'technicalReview' }] : []),
+          ]
+        : [
+            ...(pedido.altText !== undefined ? [{ code: 'NOT_EXPECTED_WHEN_REMOVING', path: 'altText' }] : []),
+            ...(pedido.license !== undefined ? [{ code: 'NOT_EXPECTED_WHEN_REMOVING', path: 'license' }] : []),
+            ...(pedido.technicalReview !== undefined ? [{ code: 'NOT_EXPECTED_WHEN_REMOVING', path: 'technicalReview' }] : []),
+          ];
+      if (issues.length > 0) throw errores.validacionFallida(issues);
+      const ultima = await tx.asociacionDeImagenDeEjercicio.findFirst({ where: { ejercicioId: vigente.exerciseId }, orderBy: { numero: 'desc' }, select: { numero: true } });
+      const numero = (ultima?.numero ?? 0) + 1;
+      if (!asociar) {
+        if (vigente.image) {
+          await tx.asociacionDeImagenDeEjercicio.create({
+            data: { ejercicioId: vigente.exerciseId, versionDeEjercicioId: vigente.versionId, numero, cambio: 'RETIRAR', autorId: actor.identidadId, procedencia: procedencia as Prisma.InputJsonValue },
+          });
+          await this.auditar(tx, 'API-CEJ-07', 'EXITO', 'IMAGEN_RETIRADA', actor.identidadId, vigente.exerciseId, ctx);
+        } else await this.auditar(tx, 'API-CEJ-07', 'EXITO', 'SIN_CAMBIOS', actor.identidadId, vigente.exerciseId, ctx);
+        return { estadoHttp: 200, cuerpo: { data: await this.leerUno(tx, vigente.exerciseId, true) } as unknown as Prisma.InputJsonValue };
+      }
+      const mediaId = (pedido.mediaId as string).toLowerCase();
+      // Un medio de esta cuenta, disponible y de imagen de ejercicio: ni la imagen de una receta ni el medio de otro.
+      const medio = esUuid(mediaId) ? await tx.medio.findUnique({ where: { id: mediaId }, select: { propietarioId: true, estado: true, finalidad: true } }) : null;
+      if (!medio || medio.propietarioId !== actor.identidadId || medio.estado !== 'DISPONIBLE' || medio.finalidad !== 'REFERENCIA_DE_EJERCICIO') {
+        throw errores.referenciaDeMedioInvalida([{ code: 'MEDIA_NOT_USABLE', path: 'mediaId' }]);
+      }
+      const igual =
+        vigente.image?.mediaId === mediaId &&
+        vigente.image.altText === pedido.altText &&
+        vigente.image.technicalReview === pedido.technicalReview &&
+        JSON.stringify(vigente.image.license) === JSON.stringify(pedido.license);
+      if (!igual) {
+        await tx.asociacionDeImagenDeEjercicio.create({
+          data: {
+            ejercicioId: vigente.exerciseId,
+            versionDeEjercicioId: vigente.versionId,
+            numero,
+            cambio: 'ASOCIAR',
+            medioId: mediaId,
+            textoAlternativo: pedido.altText as string,
+            licencia: pedido.license as unknown as Prisma.InputJsonValue,
+            revisionTecnica: REVISION_TECNICA_DESDE_API[pedido.technicalReview!],
+            autorId: actor.identidadId,
+            procedencia: procedencia as Prisma.InputJsonValue,
+          },
+        });
+      }
+      await this.auditar(tx, 'API-CEJ-07', 'EXITO', igual ? 'SIN_CAMBIOS' : 'IMAGEN_ASOCIADA', actor.identidadId, vigente.exerciseId, ctx);
+      return { estadoHttp: 200, cuerpo: { data: await this.leerUno(tx, vigente.exerciseId, true) } as unknown as Prisma.InputJsonValue };
+    });
+  }
+
   // ─── Piezas comunes ──────────────────────────────────────────────────────────────────────────
 
   /** La procedencia de cada fila que escribe Administración: la de la solicitud, la marca de la curaduría y quién. */
@@ -303,7 +416,7 @@ export class EjerciciosDeTodosService {
    * El ejercicio de todos, bloqueado (los cambios del mismo ejercicio se ordenan acá), y tal como se ve: si no es de todos o
    * no existe, 404; si su versión no es la que se vio, 409 VERSION_CONFLICT.
    */
-  private async tomar(tx: Tx, exerciseId: string, esperada: string): Promise<EjercicioDeAdministracion> {
+  private async tomar(tx: Tx, exerciseId: string, esperada: string | null): Promise<EjercicioDeAdministracion> {
     const [e] = esUuid(exerciseId)
       ? await tx.$queryRaw<{ id: string }[]>`
           SELECT e."id"::text AS "id" FROM "ejercicio_de_catalogo" e
@@ -312,7 +425,7 @@ export class EjerciciosDeTodosService {
       : [];
     if (!e) throw new ErrorDeApi(404, CodigoDeError.RESOURCE_NOT_FOUND, 'Recurso no encontrado.', undefined, 'EJERCICIO_NO_ENCONTRADO');
     const vigente = await this.leerUno(tx, e.id);
-    if (!esToken(esperada, Number(vigente.version.slice(1)))) throw errores.conflictoDeVersion();
+    if (esperada !== null && !esToken(esperada, Number(vigente.version.slice(1)))) throw errores.conflictoDeVersion();
     return vigente;
   }
 
@@ -368,10 +481,16 @@ export class EjerciciosDeTodosService {
        ORDER BY n."momento_de_registro", n."nombre"`;
   }
 
-  private async leerUno(tx: Tx, ejercicioId: string): Promise<EjercicioDeAdministracion> {
+  /** Uno, con la ruta firmada para ver su imagen si conRuta (API-CEJ-02 y 07). */
+  private async leerUno(tx: Cliente, ejercicioId: string, conRuta = false): Promise<EjercicioDeAdministracion> {
     const leido = (await this.leer(tx, [ejercicioId])).get(ejercicioId);
     if (!leido) throw errores.interno();
-    return leido;
+    return conRuta ? this.conRuta(leido) : leido;
+  }
+
+  /** La ruta firmada de lectura de la imagen vigente (API-MED-04), de vida corta: la consola la muestra al editar. */
+  private conRuta(e: EjercicioDeAdministracion): EjercicioDeAdministracion {
+    return { ...e, imagePath: e.image ? `/media/content/${this.rutas.firmar(e.image.mediaId, 'LECTURA', this.rutas.vencimiento('LECTURA'))}` : null };
   }
 
   /** Los ejercicios de todos pedidos, como los ve Administración, por identidad. Lo que no es de todos no vuelve. */

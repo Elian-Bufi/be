@@ -1,6 +1,6 @@
 /**
  * DL-207 (pedido de Dirección del 2026-12-01) · el catálogo de ejercicios de todos desde Administración, por la API real
- * contra PostgreSQL: TEST-CEJ-01 a 06.
+ * contra PostgreSQL: TEST-CEJ-01 a 07.
  *
  * - **El alta** (API-CEJ-03): con nombres alternativos, clasificación y zonas; la ven los profesionales y las personas en sus
  *   buscadores, como lo de wger, y Administración la encuentra por un nombre alternativo sin tildes.
@@ -9,6 +9,7 @@
  * - **La baja y el alta de nuevo** (API-CEJ-05): dado de baja deja de aparecer en «Agregar ejercicios» (API-TRN-13 y su
  *   búsqueda) y en el buscador de la persona, pero el plan activado que lo usa lo sigue mostrando con el nombre de su
  *   instantánea, también después de renombrarlo (REG-06-112).
+ * - **La imagen** (API-CEJ-06 y 07): la sube y la asocia la cuenta administradora, con su licencia; se retira sin borrar el medio.
  * - **La autorización**: solo una sesión administrativa con el segundo factor; lo que cargó a mano un profesional no existe
  *   acá (404). Y la base: nada se reescribe ni se borra.
  */
@@ -19,6 +20,7 @@ import { randomUUID } from 'node:crypto';
 import { appDePrueba, claveDeIdempotencia, conSesion } from './soporte-api';
 import { adm, administradorListo, type Administrador } from './soporte-administracion';
 import { activarPlanDeEntrenamiento, circuitoListoParaPlanificarEntrenamiento } from './soporte-entrenamiento';
+import { FOTOS, leerContenido, subirBytes } from './soporte-recetas';
 
 const prisma = new PrismaClient();
 let app: INestApplication;
@@ -81,8 +83,8 @@ describe('DL-207 · el catálogo de ejercicios de todos en Administración', () 
     expect(fila.procedencia).toBe('CONTROLLED_IMPORT');
     expect(fila.creadoPorId).toBeNull();
     expect(fila.versiones[0]!.procedencia).toMatchObject({ carga: 'CURADURIA_BE', via: 'ADMINISTRACION', administradorId: a.id, operacion: 'API-CEJ-03' });
-    // El detalle es lo mismo.
-    expect(EjercicioDeAdministracionResponseSchema.parse((await admin().get(`/admin/exercises/${e.exerciseId}`).expect(200)).body).data).toEqual(e);
+    // El detalle es lo mismo, más la ruta para ver la imagen (sin imagen, ninguna).
+    expect(EjercicioDeAdministracionResponseSchema.parse((await admin().get(`/admin/exercises/${e.exerciseId}`).expect(200)).body).data).toEqual({ ...e, imagePath: null });
     // Administración lo encuentra por un nombre alternativo, sin tildes ni mayúsculas.
     expect((await listar({ q: `remo SENTADO ${contador}` })).map((x) => x.exerciseId)).toContain(e.exerciseId);
     // Un profesional de Entrenamiento y la persona con un plan lo encuentran en sus buscadores, con sus zonas.
@@ -248,6 +250,47 @@ describe('DL-207 · el catálogo de ejercicios de todos en Administración', () 
     expect((await listar({ state: 'RETIRED', limit: 50 })).every((x) => !x.available)).toBe(true);
     await admin().post('/admin/exercises/query').send({ cursor: 'no-es-un-cursor' }).expect(400);
     await admin().post('/admin/exercises/query?x=1').send({}).expect(400);
+  });
+
+  it('TEST-CEJ-07: la imagen: se sube con la cuenta administradora, se asocia con su licencia, se ve y se retira sin borrar el medio', async () => {
+    const e = await crear({ name: unico('Vuelos laterales con mancuernas') });
+    const foto = FOTOS[0]!;
+    const intencion = await admin()
+      .post(`/admin/exercises/${e.exerciseId}/image-upload-intents`)
+      .set('Idempotency-Key', claveDeIdempotencia())
+      .send({ contentType: 'image/png', byteSize: foto.length, provenance: 'AI_GENERATED', authorship: 'BE, generada con IA' })
+      .expect(201);
+    const mediaId = intencion.body.data.mediaId as string;
+    await subirBytes(app, intencion.body.data.uploadPath as string, foto, 'image/png').expect(200);
+    // El medio es de la cuenta administradora, de imagen de ejercicio.
+    expect(await prisma.medio.findUniqueOrThrow({ where: { id: mediaId }, select: { propietarioId: true, finalidad: true, estado: true } })).toEqual({ propietarioId: a.id, finalidad: 'REFERENCIA_DE_EJERCICIO', estado: 'DISPONIBLE' });
+    const imagen = { altText: 'Una persona de pie levanta dos mancuernas a los costados hasta la altura de los hombros.', license: { kind: 'NO_EXTERNAL_LICENSE', usage: 'Uso dentro de BE' }, technicalReview: 'PENDING_PROFESSIONAL_REVIEW' };
+    // Sin la licencia, 422 con su ruta; con la versión vieja, 409.
+    expect((await admin().post(`/admin/exercises/${e.exerciseId}/image`).set('Idempotency-Key', claveDeIdempotencia()).send({ expectedVersion: e.version, mediaId, altText: imagen.altText, technicalReview: imagen.technicalReview }).expect(422)).body.error.details.issues).toEqual([{ code: 'LICENSE_REQUIRED', path: 'license' }]);
+    await admin().post(`/admin/exercises/${e.exerciseId}/image`).set('Idempotency-Key', claveDeIdempotencia()).send({ expectedVersion: 'v9', mediaId, ...imagen }).expect(409);
+    const asociada = EjercicioDeAdministracionResponseSchema.parse((await admin().post(`/admin/exercises/${e.exerciseId}/image`).set('Idempotency-Key', claveDeIdempotencia()).send({ expectedVersion: e.version, mediaId, ...imagen }).expect(200)).body).data;
+    expect(asociada.image).toMatchObject({ mediaId, provenance: 'AI_GENERATED', authorship: 'BE, generada con IA', altText: imagen.altText, license: imagen.license, technicalReview: 'PENDING_PROFESSIONAL_REVIEW', imageVersion: 1 });
+    // La ruta firmada deja ver lo que guardó BE (recodificado en JPEG).
+    const bytes = (await leerContenido(app, asociada.imagePath!).expect(200)).body as Buffer;
+    expect(bytes.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
+    expect(EjercicioDeAdministracionResponseSchema.parse((await admin().get(`/admin/exercises/${e.exerciseId}`).expect(200)).body).data.imagePath).toMatch(/^\/media\/content\//);
+    // El profesional la ve en el buscador, como recurso didáctico con su licencia.
+    const c = await circuitoListoParaPlanificarEntrenamiento(app, `cej-img-${randomUUID().slice(0, 6)}`);
+    const delPro = (await buscador(c.pro.token, e.name)).find((x) => x.exerciseId === e.exerciseId) as unknown as { didacticResources: { resourceId: string; license: { id: string } }[] };
+    expect(delPro.didacticResources).toEqual([expect.objectContaining({ resourceId: mediaId, license: { id: 'NO_EXTERNAL_LICENSE', label: 'Uso dentro de BE' } })]);
+    // Un medio que no es de esta cuenta no se puede usar: 422.
+    const otro = await administradorListo(app, prisma, `cej-otro-${randomUUID().slice(0, 6)}`);
+    await adm(app, otro.token).post(`/admin/exercises/${e.exerciseId}/image`).set('Idempotency-Key', claveDeIdempotencia()).send({ expectedVersion: asociada.version, mediaId, ...imagen }).expect(422);
+    // Retirarla: una fila más, sin imagen; el medio sigue ahí.
+    const retirada = EjercicioDeAdministracionResponseSchema.parse((await admin().post(`/admin/exercises/${e.exerciseId}/image`).set('Idempotency-Key', claveDeIdempotencia()).send({ expectedVersion: asociada.version, mediaId: null }).expect(200)).body).data;
+    expect(retirada).toMatchObject({ image: null, imagePath: null });
+    const historia = await prisma.asociacionDeImagenDeEjercicio.findMany({ where: { ejercicioId: e.exerciseId }, orderBy: { numero: 'asc' } });
+    expect(historia.map((h) => [h.numero, h.cambio, h.autorId])).toEqual([
+      [1, 'ASOCIAR', a.id],
+      [2, 'RETIRAR', a.id],
+    ]);
+    expect(historia[0]!.procedencia).toMatchObject({ carga: 'CURADURIA_BE', via: 'ADMINISTRACION', operacion: 'API-CEJ-07' });
+    expect((await prisma.medio.findUniqueOrThrow({ where: { id: mediaId } })).estado).toBe('DISPONIBLE');
   });
 
   it('TEST-CEJ-06: cada operación queda auditada con su resultado, sin los textos', async () => {

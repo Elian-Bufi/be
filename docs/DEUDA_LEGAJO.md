@@ -9864,7 +9864,7 @@ semanas sin sesión registrada, una lectura de solo lectura de las versiones ant
 
 **Prioridad:** alta (pedido de Dirección del 2026-12-01) · DL-155 (WP-ADMINISTRACION) · DL-180 (API-ALI-09, el canon) ·
 DL-081 y DL-162 (zonas e imagen curadas por BE) · DL-141 D-1 y D-2 · DL-197 · UF-09 (DL-169) · REG-06-112 · REG-06-135 ·
-**Estado:** PROGRAMADA en `ux/abm-ejercicios`, sin integrar · CEJ-D1 a CEJ-D6, **a ratificar**. Si al integrar el número
+**Estado:** PROGRAMADA en `ux/abm-ejercicios`, sin integrar · CEJ-D1 a CEJ-D7, **a ratificar**. Si al integrar el número
 choca con otro paquete, se renumera.
 
 **Qué pidió Dirección.** «Que Administración tenga un alta, baja y modificación de los ejercicios: que los pueda crear o
@@ -9877,13 +9877,15 @@ ahora también desde la consola, con la sesión administrativa, el segundo facto
 historia es por adición y lo ya citado no cambia (REG-06-112). No se edita el legajo.
 
 **Lo programado.**
-- **La familia CEJ (API-CEJ-01 a 05)**, bajo `/admin/exercises`: listar con la búsqueda que tolera tildes y nombres
-  alternativos y el filtro disponibles/dados de baja; leer uno; dar de alta; cambiar; dar de baja o de alta de nuevo. Las
-  escrituras con `Idempotency-Key`, `FOR NO KEY UPDATE` y la versión que se vio (`expectedVersion`; 409 VERSION_CONFLICT).
+- **La familia CEJ (API-CEJ-01 a 07)**, bajo `/admin/exercises`: listar con la búsqueda que tolera tildes y nombres
+  alternativos y el filtro disponibles/dados de baja; leer uno; dar de alta; cambiar; dar de baja o de alta de nuevo; y la
+  imagen (la intención de subida, con los bytes por API-MED-02, y asociarla o quitarla). Las escrituras con
+  `Idempotency-Key`, `FOR NO KEY UPDATE` y la versión que se vio (`expectedVersion`; 409 VERSION_CONFLICT).
 - **Website `/admin/exercises`**, en el grupo «Catálogo de BE» de la navegación: la lista con el buscador y el filtro,
   «Nuevo ejercicio» y, de cada uno, el formulario con el nombre, los otros nombres, la clasificación y las zonas (con la
-  figura), «Dar de baja» con su confirmación en la página y «Volver a dar de alta».
-- Pruebas: dominio (TEST-CEJ-D01 a D05), integración con PostgreSQL (TEST-CEJ-01 a 06 y el bloque CEJ del contrato) y web
+  figura), la imagen con su procedencia, autoría, texto alternativo, licencia y revisión técnica, «Dar de baja» con su
+  confirmación en la página y «Volver a dar de alta».
+- Pruebas: dominio (TEST-CEJ-D01 a D05), integración con PostgreSQL (TEST-CEJ-01 a 07 y el bloque CEJ del contrato) y web
   (TEST-CEJ-WEB-01 a 04).
 
 **Las decisiones, a ratificar.**
@@ -9907,5 +9909,10 @@ historia es por adición y lo ya citado no cambia (REG-06-112). No se edita el l
   profesional) y la procedencia de Administración; quitar uno es su retiro, sin profesional y con el motivo «Lo quitó
   Administración».
 
-**Lo que queda.** Ratificar CEJ-D1 a CEJ-D6; la imagen desde la consola (hoy la sigue curando el comando del operador:
-falta la subida con una sesión administrativa, que la familia MED no acepta); mirarlo en pantalla con Dirección.
+- **CEJ-D7 · La imagen desde la consola es la de la curaduría del operador (DL-162):** el medio es de la cuenta
+  administradora que la sube (la base exige que la dueña del medio sea la autora, con el rol vigente), con la procedencia
+  CURADURIA_BE. Por eso solo puede asociar una imagen quien la subió. Para verla, API-CEJ-02 y 07 traen una ruta firmada de
+  lectura (API-MED-04), de vida corta; la lista no la trae.
+
+**Lo que queda.** Ratificar CEJ-D1 a CEJ-D7; mirarlo en pantalla con Dirección (no se corrieron los recorridos del
+navegador). El comando del operador sigue sirviendo para cargar zonas e imágenes en tanda.

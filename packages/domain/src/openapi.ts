@@ -379,6 +379,8 @@ import {
   CrearEjercicioDeTodosRequestSchema,
   DisponibilidadDeEjercicioDeTodosRequestSchema,
   EjercicioDeAdministracionResponseSchema,
+  ImagenDeEjercicioDeTodosRequestSchema,
+  IntencionDeImagenDeEjercicioDeTodosRequestSchema,
   ListaDeEjerciciosDeTodosResponseSchema,
 } from './contratos-ejercicios-de-administracion';
 import { EsfuerzoDeLaSesionResponseSchema, EsfuerzosDeLaSesionResponseSchema, RegistrarEsfuerzoDeLaSesionRequestSchema } from './esfuerzo-de-la-sesion';
@@ -1567,6 +1569,32 @@ const DEFINIDAS: readonly Operacion[] = [
     exitos: [{ status: 200, schema: EjercicioDeAdministracionResponseSchema }],
     errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['VERSION_CONFLICT', 'IDEMPOTENCY_KEY_REUSED'], 422: ['INVALID_STATE_TRANSITION'] },
     fuente: 'Pedido de Dirección del 2026-12-01 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia CEJ) · DEUDA_LEGAJO DL-207',
+  },
+  {
+    id: 'API-CEJ-06',
+    metodo: 'post',
+    ruta: '/admin/exercises/{exerciseId}/image-upload-intents',
+    resumen:
+      'La intención de subir la imagen de un ejercicio del catálogo de todos, como API-MED-01: crea el medio, de la cuenta administradora, con finalidad EXERCISE_REFERENCE, su procedencia y su autoría (obligatoria, REG-06-134), y responde la ruta firmada para subir los bytes con API-MED-02 (que los procesa como cualquier subida: sin metadatos, JPEG, hasta 1600 px). El ejercicio tiene que ser de todos (404) y estar disponible (422). Queda auditada.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: true,
+    request: IntencionDeImagenDeEjercicioDeTodosRequestSchema,
+    exitos: [{ status: 201, schema: IntencionDeSubidaResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED'], 422: ['INVALID_STATE_TRANSITION'] },
+    fuente: 'Pedido de Dirección del 2026-12-01 · DL-162 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia CEJ) · DEUDA_LEGAJO DL-207',
+  },
+  {
+    id: 'API-CEJ-07',
+    metodo: 'post',
+    ruta: '/admin/exercises/{exerciseId}/image',
+    resumen:
+      'Asociar la imagen subida a un ejercicio del catálogo de todos (mediaId, con su texto alternativo, su licencia y su revisión técnica, obligatorios) o retirarla (mediaId null, sin nada más), contra la versión que se vio (409 VERSION_CONFLICT). El medio tiene que ser de esta cuenta, estar disponible y ser de imagen de ejercicio (422 MEDIA_REFERENCE_INVALID). Una fila nueva de la historia de la imagen (DL-162), para la versión vigente; la misma imagen o retirar sin imagen no agrega nada; retirar no borra el medio. Responde el ejercicio con la ruta firmada para ver su imagen. Queda auditada.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: true,
+    request: ImagenDeEjercicioDeTodosRequestSchema,
+    exitos: [{ status: 200, schema: EjercicioDeAdministracionResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['VERSION_CONFLICT', 'IDEMPOTENCY_KEY_REUSED'], 422: ['VALIDATION_FAILED', 'INVALID_STATE_TRANSITION', 'MEDIA_REFERENCE_INVALID'] },
+    fuente: 'Pedido de Dirección del 2026-12-01 · DL-162 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia CEJ) · DEUDA_LEGAJO DL-207',
   },
   {
     id: 'API-INT-NUT-02',

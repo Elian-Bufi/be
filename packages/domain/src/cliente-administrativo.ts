@@ -38,7 +38,10 @@ import {
   type ConsultarEjerciciosDeTodosRequest,
   type CrearEjercicioDeTodosRequest,
   type DisponibilidadDeEjercicioDeTodosRequest,
+  type ImagenDeEjercicioDeTodosRequest,
+  type IntencionDeImagenDeEjercicioDeTodosRequest,
 } from './contratos-ejercicios-de-administracion';
+import { IntencionDeSubidaResponseSchema } from './contratos-medios';
 import {
   AlimentoDelCanonResponseSchema,
   AlimentoParaRevisarResponseSchema,
@@ -279,6 +282,14 @@ export function crearClienteAdministrativo(opciones: { readonly baseUrl: string;
     /** API-CEJ-05 — dar de baja o volver a dar de alta un ejercicio (DL-207). */
     disponibilidadDeEjercicioDeTodos(token: string, exerciseId: string, pedido: DisponibilidadDeEjercicioDeTodosRequest, claveDeIdempotencia: string) {
       return llamar('POST', `/admin/exercises/${encodeURIComponent(exerciseId)}/availability`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: EjercicioDeAdministracionResponseSchema });
+    },
+    /** API-CEJ-06 — la intención de subir la imagen de un ejercicio de todos; los bytes van por API-MED-02 (DL-207). */
+    intencionDeImagenDeEjercicioDeTodos(token: string, exerciseId: string, pedido: IntencionDeImagenDeEjercicioDeTodosRequest, claveDeIdempotencia: string) {
+      return llamar('POST', `/admin/exercises/${encodeURIComponent(exerciseId)}/image-upload-intents`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: IntencionDeSubidaResponseSchema });
+    },
+    /** API-CEJ-07 — asociar la imagen subida o retirarla (DL-207). */
+    imagenDeEjercicioDeTodos(token: string, exerciseId: string, pedido: ImagenDeEjercicioDeTodosRequest, claveDeIdempotencia: string) {
+      return llamar('POST', `/admin/exercises/${encodeURIComponent(exerciseId)}/image`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: EjercicioDeAdministracionResponseSchema });
     },
   };
 }

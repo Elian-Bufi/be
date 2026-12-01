@@ -17,7 +17,7 @@ import {
 } from './contratos-ejercicios-de-administracion';
 import { OPERACIONES } from './openapi';
 
-test('TEST-CEJ-D01: las cinco operaciones de la familia CEJ, en /admin, con el segundo factor y su fuente (mutación: sacar una o cambiar su ruta)', () => {
+test('TEST-CEJ-D01: las siete operaciones de la familia CEJ, en /admin, con el segundo factor y su fuente (mutación: sacar una o cambiar su ruta)', () => {
   const cej = OPERACIONES.filter((o) => o.id.startsWith('API-CEJ-'));
   assert.deepEqual(
     cej.map((o) => [o.id, o.metodo, o.ruta, o.autenticacion, o.idempotencia]),
@@ -27,11 +27,13 @@ test('TEST-CEJ-D01: las cinco operaciones de la familia CEJ, en /admin, con el s
       ['API-CEJ-03', 'post', '/admin/exercises', 'SESSION_MFA', true],
       ['API-CEJ-04', 'post', '/admin/exercises/{exerciseId}/changes', 'SESSION_MFA', true],
       ['API-CEJ-05', 'post', '/admin/exercises/{exerciseId}/availability', 'SESSION_MFA', true],
+      ['API-CEJ-06', 'post', '/admin/exercises/{exerciseId}/image-upload-intents', 'SESSION_MFA', true],
+      ['API-CEJ-07', 'post', '/admin/exercises/{exerciseId}/image', 'SESSION_MFA', true],
     ],
   );
   for (const o of cej) assert.ok(o.fuente.includes('DL-207'), `${o.id} no cita DL-207`);
   // Las que escriben contra una versión declaran el 409 de la versión vieja.
-  for (const id of ['API-CEJ-04', 'API-CEJ-05']) assert.ok(cej.find((o) => o.id === id)!.errores[409]?.includes('VERSION_CONFLICT'), id);
+  for (const id of ['API-CEJ-04', 'API-CEJ-05', 'API-CEJ-07'])assert.ok(cej.find((o) => o.id === id)!.errores[409]?.includes('VERSION_CONFLICT'), id);
 });
 
 test('TEST-CEJ-D02: los pedidos son estrictos y el nombre es obligatorio, con su largo (mutación: aflojar el esquema)', () => {

@@ -13,6 +13,8 @@
  *   historia; las zonas, una asignación nueva; los nombres alternativos, los que faltan se retiran y los nuevos se suman.
  * - **API-CEJ-05** `POST /admin/exercises/{exerciseId}/availability`: dar de baja (una versión RETIRADO: deja de aparecer
  *   en los buscadores de los profesionales y de las personas) o volver a dar de alta (una versión DISPONIBLE).
+ * - **API-CEJ-06 y 07** `POST /admin/exercises/{exerciseId}/image-upload-intents` y `…/image`: la imagen, como la curaduría
+ *   del operador (DL-162): la intención de subida (los bytes van por API-MED-02) y asociarla o retirarla.
  *
  * Nada se borra: todo es historia por adición, y lo que ya cita un ejercicio (las instantáneas de los planes activados,
  * las sesiones registradas) conserva el nombre y la versión que citaba (REG-06-112). Cambiar, dar de baja y volver a dar de
@@ -23,7 +25,8 @@ import { z } from 'zod';
 import { ClasificacionDeEjercicioSchema } from './clasificacion-de-ejercicios';
 import { IdOpaco, Instante } from './contratos';
 import { RelacionConZonaSchema } from './contratos-entrenamiento';
-import { ImagenDeEjercicioSchema } from './contratos-entrenamiento-por-serie';
+import { ImagenDeEjercicioSchema, LicenciaDeImagenSchema, RevisionTecnicaSchema } from './contratos-entrenamiento-por-serie';
+import { LIMITES_DE_MEDIO, ProcedenciaDeMedioSchema, TipoDeImagenSchema } from './contratos-medios';
 import { PaginaSchema, TokenDeVersionSchema } from './contratos-vinculo';
 
 const Texto = (max: number) => z.string().trim().min(1).max(max);
@@ -75,6 +78,15 @@ export const EjercicioDeAdministracionSchema = z.strictObject({
   muscleZones: z.array(RelacionConZonaSchema),
   /** La imagen vigente, con su procedencia, su licencia y su texto alternativo; `null` si no tiene. */
   image: ImagenDeEjercicioSchema.nullable(),
+  /**
+   * Solo en API-CEJ-02 y 07: la ruta firmada para ver la imagen vigente (API-MED-04,
+   * relativa a la base de la API, de vida corta), o `null` si no tiene. La lista no la trae.
+   */
+  imagePath: z
+    .string()
+    .regex(/^\/media\/content\/[A-Za-z0-9._-]+$/)
+    .nullable()
+    .optional(),
   createdAt: Instante,
   updatedAt: Instante,
 });
@@ -129,6 +141,34 @@ export const DisponibilidadDeEjercicioDeTodosRequestSchema = z.strictObject({
   decision: z.enum(['RETIRE', 'REINSTATE']),
 });
 export type DisponibilidadDeEjercicioDeTodosRequest = z.infer<typeof DisponibilidadDeEjercicioDeTodosRequestSchema>;
+
+// ─── API-CEJ-06 y 07 · la imagen ─────────────────────────────────────────────────────────────
+
+/**
+ * API-CEJ-06: la intención de subir la imagen de un ejercicio de todos. El medio es de la cuenta administradora que la sube
+ * (la base lo exige: la imagen del catálogo de todos la asocia una cuenta administradora, dueña del medio), con finalidad
+ * EXERCISE_REFERENCE y su autoría. La respuesta es la de API-MED-01: los bytes se suben con API-MED-02, a su ruta firmada.
+ */
+export const IntencionDeImagenDeEjercicioDeTodosRequestSchema = z.strictObject({
+  contentType: TipoDeImagenSchema,
+  byteSize: z.number().int().positive().max(LIMITES_DE_MEDIO.bytesMaximos),
+  provenance: ProcedenciaDeMedioSchema,
+  authorship: Texto(300),
+});
+export type IntencionDeImagenDeEjercicioDeTodosRequest = z.infer<typeof IntencionDeImagenDeEjercicioDeTodosRequestSchema>;
+
+/**
+ * API-CEJ-07: asociar la imagen subida (`mediaId`, con su texto alternativo, su licencia y su revisión técnica) o
+ * retirarla (`mediaId: null`, sin nada más). Asociar la misma imagen que ya tiene no agrega nada; retirar no borra el medio.
+ */
+export const ImagenDeEjercicioDeTodosRequestSchema = z.strictObject({
+  expectedVersion: TokenDeVersionSchema,
+  mediaId: IdOpaco.nullable(),
+  altText: Texto(300).optional(),
+  license: LicenciaDeImagenSchema.optional(),
+  technicalReview: RevisionTecnicaSchema.optional(),
+});
+export type ImagenDeEjercicioDeTodosRequest = z.infer<typeof ImagenDeEjercicioDeTodosRequestSchema>;
 
 // ─── Reglas compartidas (la API y el website) ─────────────────────────────────────────────────
 

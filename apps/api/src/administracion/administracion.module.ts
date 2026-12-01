@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { DerechosModule } from '../derechos/derechos.module';
 import { IncidenciasModule } from '../incidencias/incidencias.module';
+import { MediosModule } from '../medios/medios.module';
 import { NutricionModule } from '../nutricion/nutricion.module';
 import { RecuperacionModule } from '../recuperacion/recuperacion.module';
 import { ProfesionalModule } from '../profesional/profesional.module';
@@ -18,7 +19,7 @@ import { SegundoFactorGuard, SesionAdministrativaGuard } from './sesion-administ
  * (`administracion/comando.ts`, D-3): nada de este módulo concede ni retira el rol.
  */
 @Module({
-  imports: [SesionModule, ProfesionalModule, DerechosModule, RecuperacionModule, IncidenciasModule, NutricionModule],
+  imports: [SesionModule, ProfesionalModule, DerechosModule, RecuperacionModule, IncidenciasModule, NutricionModule, MediosModule],
   controllers: [AdministracionController],
   providers: [AccesoAdministrativoService, AdministracionService, SesionAdministrativaGuard, SegundoFactorGuard, PlantillasDeBeAdminService, EjerciciosDeTodosService],
 })
