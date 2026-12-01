@@ -8233,8 +8233,8 @@ button.comida-del-dia__fila > .icono:last-child {
   color: var(--tenue);
   font-size: 0.78rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  /* Pasada final B04: sin mayúsculas sostenidas, como el resto del sitio. */
+  text-transform: none;
 }
 
 .resumen-de-la-toma__elegir {
@@ -8390,9 +8390,8 @@ button.comida-del-dia__fila > .icono:last-child {
   margin: 0.55rem 0 0.1rem;
   color: var(--tenue);
   font-size: 0.78rem;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
+  text-transform: none;
 }
 
 .etapa-de-la-cadena__nota {
@@ -13325,9 +13324,8 @@ input[type='checkbox'].casilla-de-be:disabled {
   margin-right: 0.35rem;
   color: var(--tenue);
   font-size: 0.78rem;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
+  text-transform: none;
 }
 
 /* El ícono a la izquierda, el texto al lado y lo que pide debajo del texto: entra en la columna angosta sin partirse. */
@@ -13362,9 +13360,8 @@ input[type='checkbox'].casilla-de-be:disabled {
   margin: 0 0 0.3rem;
   color: var(--tenue);
   font-size: 0.78rem;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
+  text-transform: none;
 }
 
 .eleccion-de-metodos__opciones {

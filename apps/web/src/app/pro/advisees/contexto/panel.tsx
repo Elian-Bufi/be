@@ -439,7 +439,8 @@ function Cuerpo({ asesoradoId, token, vuelta, sesionPerdida }: PropsDeLectura) {
                       {previous ? (
                         <td>
                           {m.change ? (
-                            <CambioEnDosRenglones partes={partesDelCambio(m.change, numeroDelPanel)} />
+                            // M21: la edad y la talla no llevan el cambio relativo («0 años · 0 % · de 30 años» no dice nada).
+                            <CambioEnDosRenglones partes={{ ...partesDelCambio(m.change, numeroDelPanel), ...(/^(edad|age|talla|estatura|height)/i.test(m.metricCode) ? { porcentaje: null } : {}) }} />
                           ) : m.notComparableBecause.length > 0 ? (
                             <span className="nota">{COPY_CONTEXTO.noSeCompara(motivosDelCuerpoEnPalabras(m.notComparableBecause))}</span>
                           ) : (
