@@ -164,6 +164,22 @@ export function useRecorridoGuiado(recorrido: IdDelRecorrido, listo: boolean): {
   return { abierto, abrir, cerrar };
 }
 
+/**
+ * Cuándo está lista una pantalla para su recorrido (la presentación de la primera vez, Dirección 1/12): cuando terminó de
+ * leer lo principal (`principal`) y, además, lo que se lee aparte (`ademas`: los pendientes del marco, la última toma),
+ * así sus anclas ya están cuando se calculan los pasos (GUI-D09). Si lo de aparte no llega en `espera` milisegundos (una
+ * lectura que falla y no avisa), sigue igual: ese paso se saltea, pero el recorrido no se queda sin aparecer.
+ */
+export function useListoParaElRecorrido(principal: boolean, ademas = true, espera = 3000): boolean {
+  const [vencida, setVencida] = useState(false);
+  useEffect(() => {
+    if (!principal || ademas) return;
+    const t = window.setTimeout(() => setVencida(true), espera);
+    return () => window.clearTimeout(t);
+  }, [principal, ademas, espera]);
+  return principal && (ademas || vencida);
+}
+
 /** «Ver el recorrido»: discreto y sin subrayado, en un lugar fijo de la interfaz (GUI-10). */
 export function BotonVerElRecorrido({ alTocar, conPalabraCorta }: { alTocar: () => void; conPalabraCorta?: boolean }) {
   // Con `conPalabraCorta` (la barra de Entrenamiento, que es de un solo renglón) se ve «Recorrido»; el nombre accesible sigue

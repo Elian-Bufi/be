@@ -37,14 +37,15 @@ export function NavegacionDeCuenta() {
 }
 
 export function NavegacionProfesional() {
-  return <Navegacion etiqueta="Espacio profesional" enlaces={PROFESIONAL} />;
+  // El recorrido del Espacio profesional ilumina la barra: «Plantillas y habituales», «Mis recetas» y «Mis ejercicios».
+  return <Navegacion etiqueta="Espacio profesional" enlaces={PROFESIONAL} delEspacio />;
 }
 
 /** Cuánto de la ruta cubre el enlace: el largo de su prefijo más largo que la contiene; 0 si no la contiene. */
 const cobertura = (ruta: string, e: EnlaceDeLaBarra): number =>
   Math.max(0, ...[e.href, ...(e.tambien ?? [])].filter((p) => ruta === p || ruta.startsWith(`${p}/`)).map((p) => p.length));
 
-function Navegacion({ etiqueta, enlaces }: { etiqueta: string; enlaces: readonly EnlaceDeLaBarra[] }) {
+function Navegacion({ etiqueta, enlaces, delEspacio = false }: { etiqueta: string; enlaces: readonly EnlaceDeLaBarra[]; delEspacio?: boolean }) {
   const ruta = usePathname();
   // La sección actual es el enlace más específico que contiene la ruta: /account/relationships/detail marca «Vínculos».
   const actual = enlaces
@@ -55,17 +56,24 @@ function Navegacion({ etiqueta, enlaces }: { etiqueta: string; enlaces: readonly
   const lista = useRef<HTMLUListElement>(null);
   useActualALaVista(lista, actual);
   // ED-02: con cambios sin guardar, un enlace de la barra guarda antes o pregunta (en /pro; en /account no hay editores).
-  return (
+  const items = (
+    <ul ref={lista} className="desplazable-x">
+      {enlaces.map((e) => (
+        <li key={e.href}>
+          <Enlace href={e.href} aria-current={e.href === actual ? (ruta === e.href ? 'page' : 'location') : undefined}>
+            {e.texto}
+          </Enlace>
+        </li>
+      ))}
+    </ul>
+  );
+  return delEspacio ? (
+    <nav className="navegacion" aria-label={etiqueta} data-recorrido="navegacion-profesional">
+      {items}
+    </nav>
+  ) : (
     <nav className="navegacion" aria-label={etiqueta}>
-      <ul ref={lista} className="desplazable-x">
-        {enlaces.map((e) => (
-          <li key={e.href}>
-            <Enlace href={e.href} aria-current={e.href === actual ? (ruta === e.href ? 'page' : 'location') : undefined}>
-              {e.texto}
-            </Enlace>
-          </li>
-        ))}
-      </ul>
+      {items}
     </nav>
   );
 }

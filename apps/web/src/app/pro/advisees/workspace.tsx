@@ -44,8 +44,9 @@
  * título es la referencia neutral y el monograma lleva el ícono; el nombre que reciben las vistas (la exportación de
  * «Analizar», el diálogo de la nota) es el mismo que se ve.
  */
-import { COPY_HISTORIA_ANTERIOR, COPY_PISTAS, COPY_NOTAS_DE_COORDINACION, COPY_VINCULO, referenciaCorta, todasLasPaginas, type DominioDeAnalisis, type NombreDeIcono, type Vinculo } from '@be/domain';
+import { COPY_HISTORIA_ANTERIOR, COPY_PISTAS, COPY_NOTAS_DE_COORDINACION, COPY_VINCULO, RECORRIDO_DE_LA_FICHA, referenciaCorta, todasLasPaginas, type DominioDeAnalisis, type NombreDeIcono, type Vinculo } from '@be/domain';
 import { Enlace } from '../../../components/enlace';
+import { BotonVerElRecorrido, RecorridoGuiado, useRecorridoGuiado } from '../../../components/recorrido-guiado';
 import { useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -252,6 +253,10 @@ export function Workspace() {
     return () => document.removeEventListener('visibilitychange', alVolver);
   }, [leer]);
 
+  // La presentación de la primera vez (Dirección, 1/12): el recorrido de la ficha aparece solo la primera vez que se abre
+  // una ficha en «Resumen», con el acceso y el resumen por área ya leídos (las tarjetas de cada área ya están).
+  const recorrido = useRecorridoGuiado('advisee-record', vista === 'resumen' && panel.tipo === 'listo' && encabezado.tipo === 'listo');
+
   if (!token) return <EsperandoSesion className="nota ficha__cuerpo" />;
   if (yo.tipo === 'cargando') return <div className="ficha__cuerpo"><Cargando /></div>;
   if (yo.tipo === 'error') return <div className="ficha__cuerpo"><ErrorConReintento onReintentar={cargarYo} /></div>;
@@ -273,7 +278,7 @@ export function Workspace() {
   const marco = (vistas: ReactNode) => (
     <header className="marco-de-la-ficha" aria-labelledby="titulo-asesorado">
       <div className="marco-de-la-ficha__ancho">
-        <div className="marco-de-la-ficha__persona">
+        <div className="marco-de-la-ficha__persona" data-recorrido="ficha-persona">
           {/* UX-F01 (auditoría UX 01): la vuelta al Espacio profesional, como en el marco de cada área (RP-01): dice adónde
               va y el lector oye «Volver al Espacio profesional». Si se salió desde una fila de «Te toca a vos» o «Tu
               semana», el Espacio retoma su lugar (TB-07). */}
@@ -348,7 +353,7 @@ export function Workspace() {
           </div>
         </div>
         <div className="marco-de-la-ficha__estado">
-          <div className="ficha__acceso">
+          <div className="ficha__acceso" data-recorrido="acceso-actual">
             <p className="ficha__acceso-titulo">
               <Icono nombre="acceso" tamano={18} />
               <strong>Acceso actual</strong>
@@ -417,9 +422,11 @@ export function Workspace() {
         acompanamiento={acompanamiento}
       >
         {marco(
-          <div className="marco-de-la-ficha__vistas">
+          <div className="marco-de-la-ficha__vistas" data-recorrido="vistas-de-la-ficha">
             <PestanasDelSeguimiento actual={vista} />
             <div className="marco-de-la-ficha__derecha">
+              {/* La presentación de la primera vez (Dirección, 1/12): «Ver el recorrido» de la ficha, junto a la ayuda. */}
+              <BotonVerElRecorrido alTocar={recorrido.abrir} />
               {/* La ayuda corta de la vista que se está mirando: una sola, siempre en el mismo lugar (C-04; DL-146). */}
               <ComoSeLeeEstaVista vista={vista} />
               <SelectorDePeriodo vista={vista} />
@@ -433,6 +440,8 @@ export function Workspace() {
           {vista === 'analizar' ? <Analizar /> : null}
         </div>
         <DialogoDeNota pedido={nota} token={token} asesoradoId={id} nombreDelAsesorado={nombre} sesionPerdida={sesionPerdida} onCerrar={cerrarNota} onEnviada={notaEnviada} />
+        {/* El recorrido guiado de la ficha, sobre todo lo demás (va en un portal). */}
+        <RecorridoGuiado definicion={RECORRIDO_DE_LA_FICHA} abierto={recorrido.abierto} alCerrar={recorrido.cerrar} />
       </ProveedorDelSeguimiento>
     </div>
   );

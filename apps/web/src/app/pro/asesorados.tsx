@@ -60,7 +60,7 @@ export function Asesorados({
   const mas = listo && !listo.completa ? '+' : '';
 
   return (
-    <section id="tus-asesorados" className="tarjeta-del-espacio directorio" aria-labelledby={`${id}-titulo`} tabIndex={-1}>
+    <section id="tus-asesorados" className="tarjeta-del-espacio directorio" aria-labelledby={`${id}-titulo`} tabIndex={-1} data-recorrido="personas">
       <div className="tarjeta-del-espacio__cabecera">
         <Icono nombre="asesorados" tamano={24} />
         <h2 id={`${id}-titulo`}>Las personas que acompañás</h2>

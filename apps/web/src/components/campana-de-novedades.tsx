@@ -37,7 +37,7 @@ export function CampanaDeNovedades() {
   const actual = ruta === destino;
   const nombre = sinLeer && sinLeer > 0 ? `Novedades, ${sinLeer} sin leer` : 'Novedades';
   return (
-    <Enlace href={destino} className="campana-de-novedades" aria-label={nombre} aria-current={actual ? 'page' : undefined}>
+    <Enlace href={destino} className="campana-de-novedades" aria-label={nombre} aria-current={actual ? 'page' : undefined} data-recorrido="novedades">
       <Icono nombre="novedades" />
       <span className="campana-de-novedades__palabra" aria-hidden="true">
         Novedades
