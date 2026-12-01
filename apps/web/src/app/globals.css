@@ -638,6 +638,12 @@ code {
    (ir a otra vista, a otra página o al lugar de un problema). Sin borde ni fondo hasta que el puntero o el foco la
    tocan; el color de acento dice que se puede tocar. Mide 2 rem de alto: entra en un renglón de una lista o de una
    cabecera sin agrandarlo, y supera el mínimo de 24 px de un blanco táctil (WCAG 2.5.8). */
+/* Pasada final B02: un enlace con forma de botón que abre un renglón queda alineado con el texto que acompaña, no 8 px a la derecha. */
+.lista__item > .boton--discreto:first-child,
+.invitar__historial .boton--discreto {
+  margin-inline-start: -0.5rem;
+}
+
 .boton--discreto {
   min-height: 2rem;
   padding: 0.15rem 0.5rem;
@@ -1303,6 +1309,21 @@ details summary {
 
 .lista__titulo {
   font-weight: 700;
+}
+
+/* Pasada final M19: en el editor de receta, un campo no mide más de lo que se escribe en él (Porciones medía 1340 px para un 1). */
+.campo:has(> #receta-porciones) {
+  max-width: 8rem;
+}
+
+.campo:has(> #receta-nombre),
+.campo:has(> #receta-descripcion) {
+  max-width: 40rem;
+}
+
+/* Pasada final M18: aire entre el nombre y su insignia («+55 (Activa)» se leía pegado). */
+.lista__titulo .insignia {
+  margin-left: 0.5rem;
 }
 
 /* Las revisiones registradas, una por renglón (Dirección, 30/11): el resultado y la fecha, lo observado en una línea que
@@ -4808,6 +4829,11 @@ ul.modos-de-analizar__aviso {
   .areas[data-areas='2'] > .preguntas-del-resumen {
     grid-column: auto;
   }
+
+  /* Pasada final M08: con dos áreas y sin preguntas todavía (aún no hay datos), las tarjetas llenan el ancho en dos columnas. */
+  .areas[data-areas='2']:not(:has(> .preguntas-del-resumen)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* Una sola área: su tarjeta a la izquierda; los indicadores y las preguntas, al costado. */
@@ -5262,6 +5288,8 @@ a.observacion__fila:focus-visible {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
+  /* Pasada final M06: cada tarjeta con su alto; una vacía no se estira a la altura del gráfico de al lado. */
+  align-items: start;
 }
 
 @media (min-width: 48rem) {
@@ -17669,7 +17697,8 @@ a.cifras-desde-la-revision__celda:focus-visible {
 
 /* La cifra elegida: una barra del acento a la izquierda, no un recuadro negro (se leía como un foco que quedó pegado). La
    barra contrasta 3:1 contra la tarjeta; el estado lo dice además `aria-pressed`. */
-.cifra-del-espacio__principal[aria-pressed='true'] {
+/* Pasada final M05: «Todo» es la vista de entrada y no filtra nada: sin la barra, para que no parezca un foco perdido. */
+.cifra-del-espacio__principal[aria-pressed='true']:not([data-vista-de-entrada]) {
   border-color: transparent;
   background: var(--fondo-suave);
   box-shadow: inset 3px 0 0 var(--azul);
@@ -19188,7 +19217,8 @@ p.cifra-del-espacio__desglose {
   margin: 0;
   overflow: hidden;
   color: var(--tenue);
-  font-size: 0.8rem;
+  /* Pasada final B09: 0,86 rem como mínimo (a 14 px de base, 0,8 rem eran 11 px). */
+  font-size: 0.86rem;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -26018,7 +26048,8 @@ html:has(.estacion:not([data-en-el-asistente])) {
 
 /* RP-10 · «① Evaluación › ② Objetivo › ③ Plan», finita y arriba. Lo que toca, destacado; lo listo, con su tilde. */
 .primer-plan {
-  max-width: 76rem;
+  /* Pasada final M16: al ancho del marco (a 1920 el tope de 76 rem dejaba unos 480 px vacíos a la derecha). */
+  max-width: none;
 }
 .primer-plan__franja {
   list-style: none;
@@ -26134,7 +26165,8 @@ html:has(.estacion:not([data-en-el-asistente])) {
 }
 @media (min-width: 80rem) {
   .evaluacion-inicial__bloques {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.1fr);
+    /* Pasada final M16: la tercera caja, la única con tabla, es la más ancha. */
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1.4fr);
   }
 }
 .bloque-de-la-evaluacion {

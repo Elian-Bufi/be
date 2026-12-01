@@ -279,7 +279,6 @@ export function TeTocaAVos({
           ) : null}
           {teTocan.length === 0 ? (
             <p className="pendientes__vacio">
-              <Icono nombre="pendientes" tamano={20} />
               {COPY_MESA.vacioTeToca}
             </p>
           ) : filas.length === 0 ? (

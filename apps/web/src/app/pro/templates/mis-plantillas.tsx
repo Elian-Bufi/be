@@ -179,7 +179,7 @@ export function MisPlantillas() {
                   </p>
                   <CambiosEnPreparacion preparacion={cambiosDe(preparaciones, p.templateId)} version={p.versionNumber} />
                   <div className="acciones lista__acciones">
-                  <button type="button" className="boton boton--discreto" aria-expanded={abiertaId === p.templateId} onClick={() => detalle.antes(() => setAbiertaId(abiertaId === p.templateId ? null : p.templateId))}>
+                  <button type="button" className="boton boton--secundario boton--compacto" aria-expanded={abiertaId === p.templateId} onClick={() => detalle.antes(() => setAbiertaId(abiertaId === p.templateId ? null : p.templateId))}>
                     {abiertaId === p.templateId ? 'Cerrar' : 'Ver'}
                   </button>
                   <AccionesDeEdicion plantilla={p} preparacion={cambiosDe(preparaciones, p.templateId)} editor={abrirElEditor} />

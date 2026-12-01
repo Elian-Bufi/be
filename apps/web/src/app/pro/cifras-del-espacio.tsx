@@ -49,7 +49,7 @@ export function CifrasDelEspacio({
       <p className="encabezado-del-espacio__saludo">{saludo}</p>
       <div className="cifras-del-espacio">
         <section className="cifra-del-espacio" aria-labelledby={`${id}-te-toca`}>
-          <button type="button" className="cifra-del-espacio__principal" aria-pressed={elegida === 'TODO'} aria-describedby={`${id}-te-toca-desglose`} onClick={() => elegir('TODO')}>
+          <button type="button" className="cifra-del-espacio__principal" aria-pressed={elegida === 'TODO'} data-vista-de-entrada={elegida === 'TODO' ? '' : undefined} aria-describedby={`${id}-te-toca-desglose`} onClick={() => elegir('TODO')}>
             <span className="cifra-del-espacio__numero cifra">{cifra(de('TODO'))}</span>
             <span id={`${id}-te-toca`} className="cifra-del-espacio__nombre">
               {COPY_MESA.teToca}

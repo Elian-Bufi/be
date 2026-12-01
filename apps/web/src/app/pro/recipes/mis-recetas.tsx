@@ -104,7 +104,7 @@ export function MisRecetas() {
       etiqueta="Recetas"
       vistas={[
         { clave: 'propias', texto: COPY_RECETARIO.misRecetas, icono: 'comida' },
-        { clave: 'recetario', texto: COPY_RECETARIO.recetarioDeBe, icono: 'tilde' },
+        { clave: 'recetario', texto: COPY_RECETARIO.recetarioDeBe, icono: 'plantillas' },
       ]}
       actual={vista}
       href={(c) => (c === 'recetario' ? `${ruta}?vista=recetario` : ruta)}
