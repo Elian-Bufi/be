@@ -370,3 +370,47 @@ Está en la rama `wp/suscripciones` (PR #344, sin etiqueta), con su documento `d
 - la confirmación de la cuenta de prueba con `GET /users/me` y `test_user`;
 - el `init_point` con el vendedor de prueba;
 - dónde se configuran las notificaciones de suscripciones.
+
+---
+
+## 10. La auditoría externa (30/11) y la ruta que quedó
+
+La auditoría (ChatGPT, sobre `c90695bf`, `7030b28d`, `b0f61e55` y `6a212e60`) recortó el paquete. Lo verifiqué en el código.
+
+**Afirmaciones del plan corregidas:**
+- RR-03: la cuenta canónica es `coberturaNutricional` (`packages/domain/src/nutricion-del-analisis.ts:415`), que API-PRJ-01 ya devuelve (`apps/api/src/analisis/lectura-proyecciones.ts:134`). `sintesis-del-resumen.ts` solo la imprime.
+- RR-10: el lector de la evidencia pide `planId`. Un objetivo necesita su propio destino. Además, el plan que deja una revisión aplicada es un **borrador**, y `VersionSoloLectura` supone una versión activada.
+- RR-30: la lámina escalada a un tercio de 1536 deja el texto en unos 8,5 px. La silueta necesita un prototipo propio (cuerpo recortado y valores en HTML).
+- RR-12: la fuente única de la historia es la Línea de tiempo del servidor, no una unión nueva en el navegador.
+
+**Hecho** (rama `ux/resumen-revisiones`, un solo pedido junto con la tanda 3):
+
+| Pieza | Qué hace | Prueba |
+|---|---|---|
+| RR-11 | La ficha y la línea de tiempo abren esa revisión (`revision=`), enfocada | TEST-RR-03 y el recorrido «evidencia» |
+| RR-02 | El objetivo, cada macro con su unidad (`textoDelMacro`), más la cuenta compacta del editor | TEST-RR-02 |
+| RR-01 | «Última revisión» en los dos Resúmenes, una sola pieza (`ultima-revision.tsx`) | TEST-RR-01 y el recorrido |
+| RR-03 | Los registros de los últimos 7 días en el Resumen: la misma lectura, el mismo texto (`textoDeLaCobertura`) y el mismo rango que «Últimos 7 días» de la ficha | TEST-RR-04 y el recorrido |
+
+**Después del 4/12, en este orden:**
+1. RR-10 (con un destino para el borrador y para el objetivo);
+2. RR-04 (extraer `pendientesDelArea`);
+3. RR-05;
+4. RR-12 («Hitos del período» desde el servidor);
+5. el prototipo de RR-30, antes de RR-31, RR-32 y RR-07;
+6. RR-08, sobre el contenido definitivo;
+7. RR-13, RR-14, RR-20 y RR-21.
+
+**Las decisiones RR-D1 a RR-D4.** Lo que recomendó la auditoría y apoyo:
+- RR-D1: un selector local, sin guardarlo; nunca deducir la silueta del método de cálculo.
+- RR-D2: los pares TB-50 siguen a la vista.
+- RR-D3: se posterga.
+- RR-D4: sí, después del 4/12, si el enlace directo abre el grupo correcto.
+
+**Mercado Pago** (PR de suscripciones):
+- El viernes va con el proveedor simulado.
+- A corregir antes de usarlo con Mercado Pago real:
+  - `cancelled` debe pasar a `canceled`, como dice la guía argentina de suscripciones;
+  - SUS-D10 cita la Resolución 316/2018, derogada por la Disposición 954/2025;
+  - `leerCobro` convierte un monto inválido en 0;
+  - los cobros se piden con `limit=50`, sin recorrer las páginas.
