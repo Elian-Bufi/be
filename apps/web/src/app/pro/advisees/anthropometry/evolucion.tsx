@@ -15,7 +15,9 @@
  * (09v11:786-796).
  *
  * La métrica elegida vive fuera del estado de lectura: al cambiar el período, si sigue en la respuesta se conserva; si
- * no, se pasa a la primera y se dice (`metricaVigente`). Los gráficos se cargan recién cuando hay una métrica.
+ * no, se pasa a la de omisión (el peso o la cintura) y se dice. Desde RR-32 vive en la dirección (`metrica=`), validada
+ * contra las métricas de la respuesta: la silueta de los resúmenes abre así la de un sitio. Los gráficos se cargan recién
+ * cuando hay una métrica.
  *
  * Pasada de estética del 2026-10-15 (crítica de diseño): el período se elige con el control de las otras secciones (el de
  * Registros: atajos de 7, 30 y 90 días o un rango propio, hasta 92, lo mismo que admite la API) y vive en la dirección;
@@ -65,7 +67,9 @@ export function VistaDeEvolucion() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const pedido = useMemo(() => periodoPedidoEnUnArea(parametros, hoy), [claveDelPeriodo, hoy]);
   const [r, setR] = useState<Resultado<{ data: Datos }> | null>(null);
-  const [metricaPedida, setMetricaPedida] = useState<string | null>(null);
+  // RR-32: la métrica elegida vive en la dirección (`metrica=`): la silueta de los resúmenes abre la de un sitio, y
+  // «Actualizar» o volver atrás la conservan. Se valida contra las métricas de la respuesta (`Evolucion`).
+  const metricaPedida = parametros.get('metrica');
 
   const cargar = useCallback(async () => {
     setR(null);
@@ -102,7 +106,7 @@ export function VistaDeEvolucion() {
         ))}
       </div>
       <EstadoDeLectura r={r} onReintentar={cargar}>
-        {datos ? <Evolucion datos={datos} manera={manera} hoy={hoy} metricaPedida={metricaPedida} onMetrica={setMetricaPedida} onAbrirEvaluacion={(evaluationId) => irA('evaluaciones', evaluationId)} /> : null}
+        {datos ? <Evolucion datos={datos} manera={manera} hoy={hoy} metricaPedida={metricaPedida} onMetrica={(m) => ir({ metrica: m })} onAbrirEvaluacion={(evaluationId) => irA('evaluaciones', evaluationId)} /> : null}
       </EstadoDeLectura>
     </section>
   );
@@ -126,9 +130,11 @@ function Evolucion({
   // Sin una métrica elegida, el peso (o la cintura): abría con la primera del catálogo, un diámetro de rodilla, que es una
   // línea plana (recorrido del tutor, 30/11). La que se elige sigue mandando.
   const porOmision = METRICAS_PARA_EMPEZAR.find((c) => datos.metrics.some((m) => m.metricCode === c)) ?? null;
-  const metrica = metricaVigente(datos.metrics, metricaPedida ?? porOmision);
+  // RR-32: una métrica pedida que no está en el período (o que no existe) no rompe nada: se dice, y queda la de omisión.
+  const pedidaEsta = metricaPedida !== null && datos.metrics.some((m) => m.metricCode === metricaPedida);
+  const metrica = metricaVigente(datos.metrics, pedidaEsta ? metricaPedida : porOmision);
   const serie = datos.metrics.find((m) => m.metricCode === metrica) ?? null;
-  const cambio = metricaPedida !== null && metrica !== metricaPedida;
+  const cambio = metricaPedida !== null && !pedidaEsta;
   return (
     <div className="evolucion__cuerpo">
       {datos.partialView ? (
@@ -154,7 +160,11 @@ function Evolucion({
           </select>
         </div>
       )}
-      {manera === 'medida' && cambio ? <p className="nota">{COPY_EVOLUCION.metricaCambio}</p> : null}
+      {manera === 'medida' && cambio ? (
+        <p className="nota" role="status" data-metrica-pedida={metricaPedida}>
+          {metrica ? `«${nombreDeMetrica(metricaPedida!)}» no tiene observaciones en este período: se muestra «${nombreDeMetrica(metrica)}».` : COPY_EVOLUCION.metricaCambio}
+        </p>
+      ) : null}
       {manera === 'medida' && serie ? <EvolucionDeMetrica key={`${serie.metricCode}|${datos.period.start}|${datos.period.end}`} serie={serie} zonaHoraria={datos.period.timeZone} periodo={datos.period} onAbrirEvaluacion={onAbrirEvaluacion} /> : null}
     </div>
   );
