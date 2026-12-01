@@ -64,3 +64,20 @@ test('TEST-RR-10: los textos de lo que dejó, en pasado y sin calificar', () => 
   for (const t of [COPY_LO_QUE_DEJO.planEnBorrador, COPY_LO_QUE_DEJO.objetivo, COPY_LO_QUE_DEJO.cierre]) assert.match(t, /^Al aplicarla se /, t);
   assert.doesNotMatch(sinComentarios(LO_QUE_DEJO), /insignia--si|--exito/, 'sin verde de «bien»');
 });
+
+test('TEST-RR-14: «¿Qué cambió entre dos etapas?» solo con dos etapas identificables, y Analizar las lee tal cual', async () => {
+  // Las dos etapas salen del dominio (las dos versiones activadas); si no, no hay enlace.
+  assert.match(LO_QUE_DEJO, /const etapas = etapasDeLaRevision\(planId, versiones\.versiones\);/);
+  assert.match(LO_QUE_DEJO, /\{etapas \? \(\s*<p data-dejo="etapas">\s*<Enlace [^>]*href=\{hrefDeLasDosEtapas\(asesoradoId, area, etapas\.antes\.planId, etapas\.despues\.planId\)\}>\s*\{T\.queCambio\}/);
+  assert.equal(COPY_LO_QUE_DEJO.queCambio, '¿Qué cambió entre dos etapas?');
+  // La dirección que arma es la que Analizar ya entiende: la pregunta, el área y las dos etapas.
+  const cuerpo = LO_QUE_DEJO.slice(LO_QUE_DEJO.indexOf('export function hrefDeLasDosEtapas'));
+  assert.match(cuerpo, /new URLSearchParams\(\{ id: asesoradoId, vista: 'analizar', pregunta: 'comparar-etapas', area, etapaA: antes, etapaB: despues \}\)/);
+  const { leerPregunta } = await import('../src/app/pro/advisees/seguimiento/estado.ts');
+  const A = '11111111-1111-4111-8111-111111111111';
+  const B = '22222222-2222-4222-8222-222222222222';
+  const p = new URLSearchParams({ id: 'x', vista: 'analizar', pregunta: 'comparar-etapas', area: 'NUTRICION', etapaA: A, etapaB: B });
+  assert.deepEqual(leerPregunta(p), { id: 'comparar-etapas', params: { area: 'NUTRICION', stageA: A, stageB: B } });
+  // Acá no se resta nada: ni lo registrado ni el objetivo (DL-153).
+  assert.doesNotMatch(sinComentarios(LO_QUE_DEJO), /\s-\s|−|diferencia/);
+});

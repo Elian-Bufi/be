@@ -10,10 +10,14 @@
  *   no se ofrece un enlace.
  * - **Una versión del objetivo** se abre por su id, en el panel: la del momento, no la que rige hoy.
  * - **Un cierre** se dice: la historia se conserva.
+ * - **RR-14:** si la versión que preparó y la que la precedía están activadas, «¿Qué cambió entre dos etapas?» abre
+ *   Analizar con esas dos etapas elegidas (`pregunta=comparar-etapas`, `etapaA`, `etapaB`). La comparación y su criterio
+ *   son de Analizar: acá no se resta nada, y menos el objetivo a lo registrado (DL-153).
  * Las versiones del plan se leen una sola vez para toda la lista (`useVersionesDelPlan`), no una por revisión.
  */
-import { COPY_LO_QUE_DEJO as T, destinoDelPlanCreado, type AreaDeLasRevisiones, type VersionDelPlanLeida } from '@be/domain';
+import { COPY_LO_QUE_DEJO as T, destinoDelPlanCreado, etapasDeLaRevision, type AreaDeLasRevisiones, type VersionDelPlanLeida } from '@be/domain';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Enlace } from '../../../components/enlace';
 import { Panel } from '../../../components/panel';
 import type { Resultado } from '../../../lib/api';
 import { diaSinElAnioEnCurso } from '../../../lib/formato';
@@ -50,6 +54,12 @@ export function useVersionesDelPlan<V extends VersionDelPlanLeida>(
 
 /** La versión vigente del plan entre las leídas, para lo que va con el plan entero (los patrones, RR-13). */
 export const vigenteEntre = <V extends VersionDelPlanLeida>(v: VersionesDelPlan<V>): V | null => (v.tipo === 'lista' ? (v.versiones.find((x) => x.isEffective) ?? null) : null);
+
+/** RR-14: la dirección de Analizar con «¿Qué cambió entre dos etapas?» y las dos versiones ya elegidas. */
+export function hrefDeLasDosEtapas(asesoradoId: string, area: AreaDeLasRevisiones, antes: string, despues: string): string {
+  const p = new URLSearchParams({ id: asesoradoId, vista: 'analizar', pregunta: 'comparar-etapas', area, etapaA: antes, etapaB: despues });
+  return `/pro/advisees?${p.toString()}`;
+}
 
 interface Aplicacion {
   readonly processStateAfter: 'ABIERTO' | 'CERRADO';
@@ -143,6 +153,8 @@ function ElPlan({
     );
   }
   const cuando = diaSinElAnioEnCurso(destino.activadaEl);
+  // RR-14: solo con dos etapas identificables (las dos versiones activadas); Analizar compara con su criterio.
+  const etapas = etapasDeLaRevision(planId, versiones.versiones);
   return (
     <>
       <p data-dejo="plan" data-dejo-version={destino.numero}>
@@ -151,6 +163,17 @@ function ElPlan({
           {T.verLaVersion(destino.numero)}
         </button>
       </p>
+      {etapas ? (
+        <p data-dejo="etapas">
+          <Enlace className="boton boton--discreto boton--compacto boton--con-flecha" href={hrefDeLasDosEtapas(asesoradoId, area, etapas.antes.planId, etapas.despues.planId)}>
+            {T.queCambio}
+            <span className="visualmente-oculto">: {T.lasDosEtapas(etapas.antes.numero, etapas.despues.numero)}</span>
+          </Enlace>{' '}
+          <span className="tenue" aria-hidden="true">
+            {T.lasDosEtapas(etapas.antes.numero, etapas.despues.numero)}
+          </span>
+        </p>
+      ) : null}
     </>
   );
 }
