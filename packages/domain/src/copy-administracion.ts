@@ -137,7 +137,7 @@ export const COPY_ADMINISTRACION = {
     coinciden: (n: number): string => (n === 1 ? '1 profesional' : `${n} profesionales`),
     vacio: 'Ningún profesional coincide con lo elegido.',
     vacioSinFiltros: 'Todavía no hay profesionales registrados en BE.',
-    vacioSinFiltrosAyuda: 'En esta versión, los profesionales los registra el servicio interno de BE: no hay alta pública.',
+    vacioSinFiltrosAyuda: 'Los profesionales los incorpora Administración.',
     anterior: 'Anterior',
     siguiente: 'Siguiente',
     pagina: (n: number): string => `Página ${n}`,
@@ -172,7 +172,7 @@ export const COPY_ADMINISTRACION = {
     },
     sinAcciones: 'No hay decisiones de Administración para este estado.',
     sinAccionesPorque: {
-      NOT_PRESENTED: 'El área no se presentó: presentarla es del profesional, y esta versión no tiene alta pública.',
+      NOT_PRESENTED: 'El área no se presentó: la presenta el profesional desde su cuenta.',
       REJECTED: 'Rechazada: volver a presentarla es del profesional.',
     } as const,
     ultimaObservacion: (dia: string): string => `Última observación, el ${dia}:`,
@@ -214,7 +214,7 @@ export const COPY_ADMINISTRACION = {
     incorporar: 'Incorporar',
     incorporando: 'Incorporando…',
     cancelar: 'Cancelar',
-    incorporado: (nombre: string): string => `${nombre} ya puede entrar al espacio profesional. La primera vez va a configurar su segundo factor.`,
+    incorporado: (nombre: string): string => `${nombre} ya puede entrar al espacio profesional.`,
     problema: {
       EMAIL_REQUIRED: 'Escribí el correo de la cuenta.',
       DISPLAY_NAME_REQUIRED: 'Escribí el nombre profesional.',
@@ -326,7 +326,7 @@ export const COPY_ADMINISTRACION = {
   deAdministracion: (nombre: string): string => `${nombre} · Administración`,
   textoAlProfesional: 'Texto comunicado al profesional',
   fundamentoInterno: 'Fundamento interno',
-  versionRevisada: (n: number): string => `versión ${n} de la trayectoria`,
+  versionRevisada: (n: number): string => `revisión n.º ${n} del área`,
 } as const;
 
 /** El nombre de un estado de verificación o de habilitación, o lo que se dice cuando no hay fila. */

@@ -47,6 +47,17 @@ type Estado =
   | { readonly tipo: 'error'; readonly motivo: MotivoDeFalla }
   | { readonly tipo: 'listo'; readonly ficha: Ficha; readonly consultadaEn: Date; readonly actualizando: boolean; readonly fallaAlActualizar: MotivoDeFalla | null };
 
+/** El paso que sigue según el estado: verificar; si ya está verificada, conceder la habilitación; si está suspendida, rehabilitar. */
+const PASO_QUE_SIGUE = (decisiones: readonly DecisionAdministrativa[]): DecisionAdministrativa | null =>
+  (['VERIFY', 'GRANT_ENABLEMENT', 'REINSTATE'] as const).find((d) => decisiones.includes(d)) ?? null;
+
+/** El paso que sigue primero, «Registrar observación» después, lo demás en su orden y lo que rechaza o retira, al final. */
+function ordenarDecisiones(decisiones: readonly DecisionAdministrativa[]): DecisionAdministrativa[] {
+  const sigue = PASO_QUE_SIGUE(decisiones);
+  const peso = (d: DecisionAdministrativa): number => (d === sigue ? 0 : DECISIONES_DE_PELIGRO.has(d) ? 3 : d === 'OBSERVE' ? 2 : 1);
+  return [...decisiones].sort((a, b) => peso(a) - peso(b));
+}
+
 function TarjetaDelArea({ area, onDecidir }: { area: AreaDeLaFicha; onDecidir: (d: DecisionAdministrativa) => void }) {
   const id = useId();
   const estado = { verificacion: area.verification.state, habilitacion: area.enablement.state };
@@ -61,7 +72,8 @@ function TarjetaDelArea({ area, onDecidir }: { area: AreaDeLaFicha; onDecidir: (
       <p className="area-de-la-ficha__situacion">
         <Situacion situacion={area.situation} />
       </p>
-      <p>{operacionEnPalabras(area.scope, estado)}</p>
+      {/* M04: con la verificación pendiente o sin presentar, la situación de arriba ya lo dice: no se repite. */}
+      {area.verification.state === 'PENDIENTE' || area.verification.state === null ? null : <p>{operacionEnPalabras(area.scope, estado)}</p>}
       <dl className="datos datos--del-area">
         <div>
           <dt>{F.verificacion}</dt>
@@ -89,8 +101,14 @@ function TarjetaDelArea({ area, onDecidir }: { area: AreaDeLaFicha; onDecidir: (
         {sinAcciones ? (
           <p className="nota">{porque}</p>
         ) : (
-          area.availableDecisions.map((d) => (
-            <button key={d} type="button" className={`boton boton--compacto ${DECISIONES_DE_PELIGRO.has(d) ? 'boton--peligro-secundario' : 'boton--secundario'}`} onClick={() => onDecidir(d)}>
+          // M04: el paso que sigue, primario; «Registrar observación», discreto; lo que rechaza o retira, al final y aparte.
+          ordenarDecisiones(area.availableDecisions).map((d, i, todas) => (
+            <button
+              key={d}
+              type="button"
+              className={`boton boton--compacto ${d === PASO_QUE_SIGUE(area.availableDecisions) ? 'boton--primario' : d === 'OBSERVE' ? 'boton--discreto' : DECISIONES_DE_PELIGRO.has(d) ? 'boton--peligro-secundario' : 'boton--secundario'}${DECISIONES_DE_PELIGRO.has(d) && !DECISIONES_DE_PELIGRO.has(todas[i - 1] as DecisionAdministrativa) ? ' area-de-la-ficha__aparte' : ''}`}
+              onClick={() => onDecidir(d)}
+            >
               {COPY_ADMINISTRACION.nombreDeLaDecision[d]}
               <span className="visualmente-oculto"> {ETIQUETA_DE_ALCANCE[area.scope]}</span>
             </button>

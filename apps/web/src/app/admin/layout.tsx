@@ -14,8 +14,11 @@ export const metadata: Metadata = { title: 'Administración · BE' };
 export default function LayoutDeAdministracion({ children }: { children: ReactNode }) {
   return (
     <ProveedorDeSesionAdministrativa>
-      <EncabezadoAdministrativo />
-      {children}
+      {/* Pasada final M01: la misma escala fina que el escritorio profesional (14 px), para que la consola no se vea más grande. */}
+      <div className="superficie-escritorio">
+        <EncabezadoAdministrativo />
+        {children}
+      </div>
     </ProveedorDeSesionAdministrativa>
   );
 }

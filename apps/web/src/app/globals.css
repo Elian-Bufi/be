@@ -14888,7 +14888,8 @@ details[open] > summary:not([class])::before {
 
 .tarjeta-pendiente__nombre {
   display: flex;
-  align-items: center;
+  /* Pasada final B03: la flecha queda arriba a la derecha, también cuando el título ocupa dos renglones. */
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.5rem;
   font-weight: 600;
@@ -14896,6 +14897,7 @@ details[open] > summary:not([class])::before {
 }
 
 .tarjeta-pendiente__nombre .icono {
+  flex: none;
   color: var(--tenue);
 }
 
@@ -15275,6 +15277,11 @@ details[open] > summary:not([class])::before {
   padding-top: 0.5rem;
 }
 
+/* Pasada final M04: lo que rechaza o retira va al final, separado del paso que sigue. */
+.area-de-la-ficha__aparte {
+  margin-inline-start: auto;
+}
+
 /* El efecto de una decisión, en el diálogo: tres listas cortas antes de los campos. */
 .efecto-de-la-decision {
   margin-bottom: 1.25rem;
@@ -15337,6 +15344,11 @@ details[open] > summary:not([class])::before {
 .campo--en-linea select {
   width: auto;
   min-width: 12rem;
+}
+
+/* Pasada final M02: la página ocupa el ancho de las demás secciones; el contenido, angosto y a la izquierda, como la ficha. */
+.seguridad-administrativa {
+  max-width: 46rem;
 }
 
 .seguridad-administrativa .seccion + .seccion {
