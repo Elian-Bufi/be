@@ -43,12 +43,14 @@ export type Ambito = 'PROFESIONAL' | 'ASESORADO';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * Los ejercicios `e` que ve quien tiene estos creadores visibles: lo sembrado y lo importado de wger, que son de todos
- * (DL-141 D-1), y lo cargado a mano por ellos. La consulta tiene que llamar `e` al ejercicio.
+ * Los ejercicios `e` que ve quien tiene estos creadores visibles: lo de BE, sin profesional que lo cargue (lo sembrado, el
+ * catálogo base de wger y, desde DL-207, lo que da de alta Administración), lo importado de wger, que es de todos (DL-141
+ * D-1), y lo cargado a mano por ellos. La consulta tiene que llamar `e` al ejercicio. Es la misma regla que la de los
+ * alimentos (`alimentoVisible`): sin creador, es de todos.
  * UF-09 (DL-169): fuera de `test` y de desarrollo, sin lo sembrado como demostración (`ofrece` en falso).
  */
 export function ejercicioVisible(creadores: readonly string[], ofrece: boolean): Prisma.Sql {
-  return Prisma.sql`(e."procedencia" = 'BE_SYNTHETIC_SEED' OR ${EJERCICIO_DE_UN_ITEM_EXTERNO} OR e."creado_por_id" = ANY(${[...creadores]}::uuid[])) AND ${sinLoDeDemostracion(ofrece)}`;
+  return Prisma.sql`((e."creado_por_id" IS NULL AND e."procedencia" <> 'PROFESSIONAL_MANUAL') OR ${EJERCICIO_DE_UN_ITEM_EXTERNO} OR e."creado_por_id" = ANY(${[...creadores]}::uuid[])) AND ${sinLoDeDemostracion(ofrece)}`;
 }
 
 /** DL-141 D-2: los nombres alternativos vigentes (sin retiro) del ejercicio `e`, para el buscador. */

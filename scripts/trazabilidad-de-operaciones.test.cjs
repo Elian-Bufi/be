@@ -196,6 +196,13 @@ FAMILIAS_DE_BE.ESF = 'DL-198';
  * retiradas por Administración, y empezar el plan de una persona desde una. El 09 no las tiene.
  */
 FAMILIAS_DE_BE.TPB = 'DL-199';
+/**
+ * CEJ (DL-207, pedido de Dirección del 2026-12-01): el catálogo de ejercicios de todos en Administración: listarlo, darlos
+ * de alta, cambiarlos y darlos de baja o de alta de nuevo. El 09 no la tiene, y no es EJE (los ejercicios propios del
+ * profesional, DL-123) ni TPB (las Plantillas de BE). Se declara aparte para que se integre sin pisar a otra familia en
+ * paralelo.
+ */
+FAMILIAS_DE_BE.CEJ = 'DL-207';
 
 test('el inventario del 09 tiene 122 operaciones y de cada una se lee su ruta', () => {
   assert.equal(inventario.size, 122);

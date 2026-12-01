@@ -25038,6 +25038,2799 @@
         }
       }
     },
+    "/admin/exercises/query": {
+      "post": {
+        "operationId": "API-CEJ-01",
+        "summary": "El catálogo de ejercicios de todos (lo de wger, lo que cargó Administración y lo de demostración; nunca lo que cargó a mano un profesional), con su versión vigente, su token de concurrencia, sus nombres alternativos, su clasificación, sus zonas y su imagen. q busca en el nombre y en los nombres alternativos, sin tildes ni mayúsculas y tolerando errores de tipeo; state elige los disponibles (por omisión) o los dados de baja. La consulta va en el cuerpo y queda auditada.",
+        "description": "Fuente: Pedido de Dirección del 2026-12-01 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia CEJ) · DEUDA_LEGAJO DL-207. AuthN: SESSION_MFA.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "q": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "AVAILABLE",
+                      "RETIRED"
+                    ]
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50
+                  },
+                  "cursor": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "exerciseId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "versionId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "version": {
+                            "type": "string",
+                            "pattern": "^v[1-9]\\d*$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "available": {
+                            "type": "boolean"
+                          },
+                          "origin": {
+                            "type": "string",
+                            "enum": [
+                              "ADMINISTRATION",
+                              "WGER",
+                              "DEMO"
+                            ]
+                          },
+                          "alternativeNames": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "nameId": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "language": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ES",
+                                    "EN"
+                                  ]
+                                },
+                                "region": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "origin": {
+                                  "type": "string",
+                                  "enum": [
+                                    "BE",
+                                    "PROVIDER",
+                                    "PROFESSIONAL"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "nameId",
+                                "name",
+                                "language",
+                                "region",
+                                "origin"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "classification": {
+                            "type": "object",
+                            "properties": {
+                              "muscleGroup": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "CHEST",
+                                      "BACK",
+                                      "LEGS",
+                                      "SHOULDERS",
+                                      "ARMS",
+                                      "ABS",
+                                      "CALVES",
+                                      "CARDIO"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "equipment": {
+                                "maxItems": 14,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "BARBELL",
+                                    "EZ_BAR",
+                                    "DUMBBELL",
+                                    "KETTLEBELL",
+                                    "CABLE",
+                                    "MACHINE",
+                                    "BENCH",
+                                    "INCLINE_BENCH",
+                                    "PULL_UP_BAR",
+                                    "BAND",
+                                    "MAT",
+                                    "SWISS_BALL",
+                                    "BODYWEIGHT",
+                                    "OTHER"
+                                  ]
+                                }
+                              },
+                              "movementPattern": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "PUSH",
+                                      "PULL",
+                                      "SQUAT",
+                                      "HINGE",
+                                      "LUNGE",
+                                      "CORE",
+                                      "CARDIO",
+                                      "OTHER"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "joints": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "SINGLE",
+                                      "MULTI"
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "muscleGroup",
+                              "equipment",
+                              "movementPattern",
+                              "joints"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "muscleZones": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "zoneId": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "role": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PRIMARY",
+                                    "SECONDARY"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "zoneId",
+                                "role"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "image": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "mediaId": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "imageVersion": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "exerciseVersionId": {
+                                    "type": "string",
+                                    "minLength": 1
+                                  },
+                                  "provenance": {
+                                    "type": "string",
+                                    "enum": [
+                                      "AI_GENERATED",
+                                      "PERSON_PROVIDED"
+                                    ]
+                                  },
+                                  "authorship": {
+                                    "type": "string"
+                                  },
+                                  "license": {
+                                    "oneOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "const": "NO_EXTERNAL_LICENSE"
+                                          },
+                                          "usage": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 300
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "usage"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "const": "EXTERNAL"
+                                          },
+                                          "id": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 80
+                                          },
+                                          "label": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 200
+                                          },
+                                          "url": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "maxLength": 500,
+                                                "format": "uri"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "id",
+                                          "label",
+                                          "url"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    ]
+                                  },
+                                  "technicalReview": {
+                                    "type": "string",
+                                    "enum": [
+                                      "PENDING_PROFESSIONAL_REVIEW",
+                                      "REVIEWED_BY_PROFESSIONAL"
+                                    ]
+                                  },
+                                  "altText": {
+                                    "type": "string"
+                                  },
+                                  "associatedAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                  }
+                                },
+                                "required": [
+                                  "mediaId",
+                                  "imageVersion",
+                                  "exerciseVersionId",
+                                  "provenance",
+                                  "authorship",
+                                  "license",
+                                  "technicalReview",
+                                  "altText",
+                                  "associatedAt"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          }
+                        },
+                        "required": [
+                          "exerciseId",
+                          "versionId",
+                          "version",
+                          "name",
+                          "available",
+                          "origin",
+                          "alternativeNames",
+                          "classification",
+                          "muscleZones",
+                          "image",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "page": {
+                      "type": "object",
+                      "properties": {
+                        "limit": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "nextCursor": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "limit",
+                        "nextCursor",
+                        "hasMore"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "page"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST | UNKNOWN_FIELD | INVALID_CURSOR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ErrorEnvelope: ACTION_FORBIDDEN | MFA_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: ADMINISTRATION_NOT_AVAILABLE | DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/exercises/{exerciseId}": {
+      "get": {
+        "operationId": "API-CEJ-02",
+        "summary": "Un ejercicio del catálogo de todos, con todo lo que se edita y su token de concurrencia (version). Uno que cargó a mano un profesional, o que no existe: 404. Queda auditada.",
+        "description": "Fuente: Pedido de Dirección del 2026-12-01 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia CEJ) · DEUDA_LEGAJO DL-207. AuthN: SESSION_MFA.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "exerciseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "exerciseId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "versionId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "version": {
+                          "type": "string",
+                          "pattern": "^v[1-9]\\d*$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "available": {
+                          "type": "boolean"
+                        },
+                        "origin": {
+                          "type": "string",
+                          "enum": [
+                            "ADMINISTRATION",
+                            "WGER",
+                            "DEMO"
+                          ]
+                        },
+                        "alternativeNames": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "nameId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "language": {
+                                "type": "string",
+                                "enum": [
+                                  "ES",
+                                  "EN"
+                                ]
+                              },
+                              "region": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "origin": {
+                                "type": "string",
+                                "enum": [
+                                  "BE",
+                                  "PROVIDER",
+                                  "PROFESSIONAL"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "nameId",
+                              "name",
+                              "language",
+                              "region",
+                              "origin"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "classification": {
+                          "type": "object",
+                          "properties": {
+                            "muscleGroup": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "CHEST",
+                                    "BACK",
+                                    "LEGS",
+                                    "SHOULDERS",
+                                    "ARMS",
+                                    "ABS",
+                                    "CALVES",
+                                    "CARDIO"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "equipment": {
+                              "maxItems": 14,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "BARBELL",
+                                  "EZ_BAR",
+                                  "DUMBBELL",
+                                  "KETTLEBELL",
+                                  "CABLE",
+                                  "MACHINE",
+                                  "BENCH",
+                                  "INCLINE_BENCH",
+                                  "PULL_UP_BAR",
+                                  "BAND",
+                                  "MAT",
+                                  "SWISS_BALL",
+                                  "BODYWEIGHT",
+                                  "OTHER"
+                                ]
+                              }
+                            },
+                            "movementPattern": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "PUSH",
+                                    "PULL",
+                                    "SQUAT",
+                                    "HINGE",
+                                    "LUNGE",
+                                    "CORE",
+                                    "CARDIO",
+                                    "OTHER"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "joints": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "SINGLE",
+                                    "MULTI"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "muscleGroup",
+                            "equipment",
+                            "movementPattern",
+                            "joints"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "muscleZones": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "zoneId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "PRIMARY",
+                                  "SECONDARY"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "zoneId",
+                              "role"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "image": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "mediaId": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "imageVersion": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "exerciseVersionId": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "provenance": {
+                                  "type": "string",
+                                  "enum": [
+                                    "AI_GENERATED",
+                                    "PERSON_PROVIDED"
+                                  ]
+                                },
+                                "authorship": {
+                                  "type": "string"
+                                },
+                                "license": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "NO_EXTERNAL_LICENSE"
+                                        },
+                                        "usage": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 300
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "usage"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "EXTERNAL"
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 80
+                                        },
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        },
+                                        "url": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "maxLength": 500,
+                                              "format": "uri"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "id",
+                                        "label",
+                                        "url"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "technicalReview": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PENDING_PROFESSIONAL_REVIEW",
+                                    "REVIEWED_BY_PROFESSIONAL"
+                                  ]
+                                },
+                                "altText": {
+                                  "type": "string"
+                                },
+                                "associatedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                }
+                              },
+                              "required": [
+                                "mediaId",
+                                "imageVersion",
+                                "exerciseVersionId",
+                                "provenance",
+                                "authorship",
+                                "license",
+                                "technicalReview",
+                                "altText",
+                                "associatedAt"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        }
+                      },
+                      "required": [
+                        "exerciseId",
+                        "versionId",
+                        "version",
+                        "name",
+                        "available",
+                        "origin",
+                        "alternativeNames",
+                        "classification",
+                        "muscleZones",
+                        "image",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ErrorEnvelope: ACTION_FORBIDDEN | MFA_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ErrorEnvelope: RESOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: ADMINISTRATION_NOT_AVAILABLE | DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/exercises": {
+      "post": {
+        "operationId": "API-CEJ-03",
+        "summary": "Dar de alta un ejercicio en el catálogo de todos: el nombre (obligatorio), los nombres alternativos, la clasificación y las zonas (de las 17, sin repetir, PRIMARY o SECONDARY). Nace de BE, sin profesional que lo cargue, y lo ven todos los profesionales y las personas en sus buscadores. Otro disponible con el mismo nombre (sin tildes ni mayúsculas), una zona desconocida o repetida, o un nombre alternativo repetido: 422 VALIDATION_FAILED con su ruta. La procedencia dice que lo cargó Administración y quién; queda auditada, sin los textos.",
+        "description": "Fuente: Pedido de Dirección del 2026-12-01 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia CEJ) · DEUDA_LEGAJO DL-207. AuthN: SESSION_MFA.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            }
+          },
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "alternativeNames": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "language": {
+                          "type": "string",
+                          "enum": [
+                            "ES",
+                            "EN"
+                          ]
+                        },
+                        "region": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Z]{2}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "language"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "classification": {
+                    "type": "object",
+                    "properties": {
+                      "muscleGroup": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "CHEST",
+                              "BACK",
+                              "LEGS",
+                              "SHOULDERS",
+                              "ARMS",
+                              "ABS",
+                              "CALVES",
+                              "CARDIO"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "equipment": {
+                        "maxItems": 14,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "BARBELL",
+                            "EZ_BAR",
+                            "DUMBBELL",
+                            "KETTLEBELL",
+                            "CABLE",
+                            "MACHINE",
+                            "BENCH",
+                            "INCLINE_BENCH",
+                            "PULL_UP_BAR",
+                            "BAND",
+                            "MAT",
+                            "SWISS_BALL",
+                            "BODYWEIGHT",
+                            "OTHER"
+                          ]
+                        }
+                      },
+                      "movementPattern": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "PUSH",
+                              "PULL",
+                              "SQUAT",
+                              "HINGE",
+                              "LUNGE",
+                              "CORE",
+                              "CARDIO",
+                              "OTHER"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "joints": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "SINGLE",
+                              "MULTI"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "muscleGroup",
+                      "equipment",
+                      "movementPattern",
+                      "joints"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "muscleZones": {
+                    "maxItems": 17,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "zoneId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "PRIMARY",
+                            "SECONDARY"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "zoneId",
+                        "role"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "exerciseId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "versionId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "version": {
+                          "type": "string",
+                          "pattern": "^v[1-9]\\d*$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "available": {
+                          "type": "boolean"
+                        },
+                        "origin": {
+                          "type": "string",
+                          "enum": [
+                            "ADMINISTRATION",
+                            "WGER",
+                            "DEMO"
+                          ]
+                        },
+                        "alternativeNames": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "nameId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "language": {
+                                "type": "string",
+                                "enum": [
+                                  "ES",
+                                  "EN"
+                                ]
+                              },
+                              "region": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "origin": {
+                                "type": "string",
+                                "enum": [
+                                  "BE",
+                                  "PROVIDER",
+                                  "PROFESSIONAL"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "nameId",
+                              "name",
+                              "language",
+                              "region",
+                              "origin"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "classification": {
+                          "type": "object",
+                          "properties": {
+                            "muscleGroup": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "CHEST",
+                                    "BACK",
+                                    "LEGS",
+                                    "SHOULDERS",
+                                    "ARMS",
+                                    "ABS",
+                                    "CALVES",
+                                    "CARDIO"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "equipment": {
+                              "maxItems": 14,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "BARBELL",
+                                  "EZ_BAR",
+                                  "DUMBBELL",
+                                  "KETTLEBELL",
+                                  "CABLE",
+                                  "MACHINE",
+                                  "BENCH",
+                                  "INCLINE_BENCH",
+                                  "PULL_UP_BAR",
+                                  "BAND",
+                                  "MAT",
+                                  "SWISS_BALL",
+                                  "BODYWEIGHT",
+                                  "OTHER"
+                                ]
+                              }
+                            },
+                            "movementPattern": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "PUSH",
+                                    "PULL",
+                                    "SQUAT",
+                                    "HINGE",
+                                    "LUNGE",
+                                    "CORE",
+                                    "CARDIO",
+                                    "OTHER"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "joints": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "SINGLE",
+                                    "MULTI"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "muscleGroup",
+                            "equipment",
+                            "movementPattern",
+                            "joints"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "muscleZones": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "zoneId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "PRIMARY",
+                                  "SECONDARY"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "zoneId",
+                              "role"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "image": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "mediaId": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "imageVersion": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "exerciseVersionId": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "provenance": {
+                                  "type": "string",
+                                  "enum": [
+                                    "AI_GENERATED",
+                                    "PERSON_PROVIDED"
+                                  ]
+                                },
+                                "authorship": {
+                                  "type": "string"
+                                },
+                                "license": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "NO_EXTERNAL_LICENSE"
+                                        },
+                                        "usage": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 300
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "usage"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "EXTERNAL"
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 80
+                                        },
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        },
+                                        "url": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "maxLength": 500,
+                                              "format": "uri"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "id",
+                                        "label",
+                                        "url"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "technicalReview": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PENDING_PROFESSIONAL_REVIEW",
+                                    "REVIEWED_BY_PROFESSIONAL"
+                                  ]
+                                },
+                                "altText": {
+                                  "type": "string"
+                                },
+                                "associatedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                }
+                              },
+                              "required": [
+                                "mediaId",
+                                "imageVersion",
+                                "exerciseVersionId",
+                                "provenance",
+                                "authorship",
+                                "license",
+                                "technicalReview",
+                                "altText",
+                                "associatedAt"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        }
+                      },
+                      "required": [
+                        "exerciseId",
+                        "versionId",
+                        "version",
+                        "name",
+                        "available",
+                        "origin",
+                        "alternativeNames",
+                        "classification",
+                        "muscleZones",
+                        "image",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST | UNKNOWN_FIELD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ErrorEnvelope: ACTION_FORBIDDEN | MFA_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ErrorEnvelope: IDEMPOTENCY_KEY_REUSED | RESOURCE_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ErrorEnvelope: VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: ADMINISTRATION_NOT_AVAILABLE | DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/exercises/{exerciseId}/changes": {
+      "post": {
+        "operationId": "API-CEJ-04",
+        "summary": "Cambiar un ejercicio del catálogo de todos contra la versión que se vio (expectedVersion; si cambió, 409 VERSION_CONFLICT). Cada campo presente reemplaza al vigente y el ausente no cambia: el nombre es una versión nueva (las instantáneas de los planes activados conservan el que citaban), la clasificación la siguiente de su historia, las zonas una asignación nueva y los nombres alternativos que faltan se retiran. Lo igual no agrega nada. Dado de baja: 422 INVALID_STATE_TRANSITION. Historia por adición; queda auditada.",
+        "description": "Fuente: Pedido de Dirección del 2026-12-01 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia CEJ) · DEUDA_LEGAJO DL-207. AuthN: SESSION_MFA.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "exerciseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            }
+          },
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "expectedVersion": {
+                    "type": "string",
+                    "pattern": "^v[1-9]\\d*$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "alternativeNames": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "language": {
+                          "type": "string",
+                          "enum": [
+                            "ES",
+                            "EN"
+                          ]
+                        },
+                        "region": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Z]{2}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "language"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "classification": {
+                    "type": "object",
+                    "properties": {
+                      "muscleGroup": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "CHEST",
+                              "BACK",
+                              "LEGS",
+                              "SHOULDERS",
+                              "ARMS",
+                              "ABS",
+                              "CALVES",
+                              "CARDIO"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "equipment": {
+                        "maxItems": 14,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "BARBELL",
+                            "EZ_BAR",
+                            "DUMBBELL",
+                            "KETTLEBELL",
+                            "CABLE",
+                            "MACHINE",
+                            "BENCH",
+                            "INCLINE_BENCH",
+                            "PULL_UP_BAR",
+                            "BAND",
+                            "MAT",
+                            "SWISS_BALL",
+                            "BODYWEIGHT",
+                            "OTHER"
+                          ]
+                        }
+                      },
+                      "movementPattern": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "PUSH",
+                              "PULL",
+                              "SQUAT",
+                              "HINGE",
+                              "LUNGE",
+                              "CORE",
+                              "CARDIO",
+                              "OTHER"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "joints": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "SINGLE",
+                              "MULTI"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "muscleGroup",
+                      "equipment",
+                      "movementPattern",
+                      "joints"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "muscleZones": {
+                    "maxItems": 17,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "zoneId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "PRIMARY",
+                            "SECONDARY"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "zoneId",
+                        "role"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "expectedVersion"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "exerciseId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "versionId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "version": {
+                          "type": "string",
+                          "pattern": "^v[1-9]\\d*$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "available": {
+                          "type": "boolean"
+                        },
+                        "origin": {
+                          "type": "string",
+                          "enum": [
+                            "ADMINISTRATION",
+                            "WGER",
+                            "DEMO"
+                          ]
+                        },
+                        "alternativeNames": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "nameId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "language": {
+                                "type": "string",
+                                "enum": [
+                                  "ES",
+                                  "EN"
+                                ]
+                              },
+                              "region": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "origin": {
+                                "type": "string",
+                                "enum": [
+                                  "BE",
+                                  "PROVIDER",
+                                  "PROFESSIONAL"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "nameId",
+                              "name",
+                              "language",
+                              "region",
+                              "origin"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "classification": {
+                          "type": "object",
+                          "properties": {
+                            "muscleGroup": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "CHEST",
+                                    "BACK",
+                                    "LEGS",
+                                    "SHOULDERS",
+                                    "ARMS",
+                                    "ABS",
+                                    "CALVES",
+                                    "CARDIO"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "equipment": {
+                              "maxItems": 14,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "BARBELL",
+                                  "EZ_BAR",
+                                  "DUMBBELL",
+                                  "KETTLEBELL",
+                                  "CABLE",
+                                  "MACHINE",
+                                  "BENCH",
+                                  "INCLINE_BENCH",
+                                  "PULL_UP_BAR",
+                                  "BAND",
+                                  "MAT",
+                                  "SWISS_BALL",
+                                  "BODYWEIGHT",
+                                  "OTHER"
+                                ]
+                              }
+                            },
+                            "movementPattern": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "PUSH",
+                                    "PULL",
+                                    "SQUAT",
+                                    "HINGE",
+                                    "LUNGE",
+                                    "CORE",
+                                    "CARDIO",
+                                    "OTHER"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "joints": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "SINGLE",
+                                    "MULTI"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "muscleGroup",
+                            "equipment",
+                            "movementPattern",
+                            "joints"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "muscleZones": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "zoneId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "PRIMARY",
+                                  "SECONDARY"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "zoneId",
+                              "role"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "image": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "mediaId": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "imageVersion": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "exerciseVersionId": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "provenance": {
+                                  "type": "string",
+                                  "enum": [
+                                    "AI_GENERATED",
+                                    "PERSON_PROVIDED"
+                                  ]
+                                },
+                                "authorship": {
+                                  "type": "string"
+                                },
+                                "license": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "NO_EXTERNAL_LICENSE"
+                                        },
+                                        "usage": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 300
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "usage"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "EXTERNAL"
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 80
+                                        },
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        },
+                                        "url": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "maxLength": 500,
+                                              "format": "uri"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "id",
+                                        "label",
+                                        "url"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "technicalReview": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PENDING_PROFESSIONAL_REVIEW",
+                                    "REVIEWED_BY_PROFESSIONAL"
+                                  ]
+                                },
+                                "altText": {
+                                  "type": "string"
+                                },
+                                "associatedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                }
+                              },
+                              "required": [
+                                "mediaId",
+                                "imageVersion",
+                                "exerciseVersionId",
+                                "provenance",
+                                "authorship",
+                                "license",
+                                "technicalReview",
+                                "altText",
+                                "associatedAt"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        }
+                      },
+                      "required": [
+                        "exerciseId",
+                        "versionId",
+                        "version",
+                        "name",
+                        "available",
+                        "origin",
+                        "alternativeNames",
+                        "classification",
+                        "muscleZones",
+                        "image",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST | UNKNOWN_FIELD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ErrorEnvelope: ACTION_FORBIDDEN | MFA_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ErrorEnvelope: RESOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ErrorEnvelope: VERSION_CONFLICT | IDEMPOTENCY_KEY_REUSED | RESOURCE_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ErrorEnvelope: VALIDATION_FAILED | INVALID_STATE_TRANSITION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: ADMINISTRATION_NOT_AVAILABLE | DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/exercises/{exerciseId}/availability": {
+      "post": {
+        "operationId": "API-CEJ-05",
+        "summary": "Dar de baja (RETIRE: una versión RETIRADO con el mismo nombre; deja de aparecer en los buscadores de los profesionales y de las personas) o volver a dar de alta (REINSTATE: una versión DISPONIBLE) un ejercicio del catálogo de todos, contra la versión que se vio. No se borra nada: los planes y las sesiones que ya lo usan lo siguen mostrando. El mismo estado que ya tiene: 422 INVALID_STATE_TRANSITION. Queda auditada.",
+        "description": "Fuente: Pedido de Dirección del 2026-12-01 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia CEJ) · DEUDA_LEGAJO DL-207. AuthN: SESSION_MFA.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "exerciseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            }
+          },
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "expectedVersion": {
+                    "type": "string",
+                    "pattern": "^v[1-9]\\d*$"
+                  },
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "RETIRE",
+                      "REINSTATE"
+                    ]
+                  }
+                },
+                "required": [
+                  "expectedVersion",
+                  "decision"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "exerciseId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "versionId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "version": {
+                          "type": "string",
+                          "pattern": "^v[1-9]\\d*$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "available": {
+                          "type": "boolean"
+                        },
+                        "origin": {
+                          "type": "string",
+                          "enum": [
+                            "ADMINISTRATION",
+                            "WGER",
+                            "DEMO"
+                          ]
+                        },
+                        "alternativeNames": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "nameId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "language": {
+                                "type": "string",
+                                "enum": [
+                                  "ES",
+                                  "EN"
+                                ]
+                              },
+                              "region": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "origin": {
+                                "type": "string",
+                                "enum": [
+                                  "BE",
+                                  "PROVIDER",
+                                  "PROFESSIONAL"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "nameId",
+                              "name",
+                              "language",
+                              "region",
+                              "origin"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "classification": {
+                          "type": "object",
+                          "properties": {
+                            "muscleGroup": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "CHEST",
+                                    "BACK",
+                                    "LEGS",
+                                    "SHOULDERS",
+                                    "ARMS",
+                                    "ABS",
+                                    "CALVES",
+                                    "CARDIO"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "equipment": {
+                              "maxItems": 14,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "BARBELL",
+                                  "EZ_BAR",
+                                  "DUMBBELL",
+                                  "KETTLEBELL",
+                                  "CABLE",
+                                  "MACHINE",
+                                  "BENCH",
+                                  "INCLINE_BENCH",
+                                  "PULL_UP_BAR",
+                                  "BAND",
+                                  "MAT",
+                                  "SWISS_BALL",
+                                  "BODYWEIGHT",
+                                  "OTHER"
+                                ]
+                              }
+                            },
+                            "movementPattern": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "PUSH",
+                                    "PULL",
+                                    "SQUAT",
+                                    "HINGE",
+                                    "LUNGE",
+                                    "CORE",
+                                    "CARDIO",
+                                    "OTHER"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "joints": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "SINGLE",
+                                    "MULTI"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "muscleGroup",
+                            "equipment",
+                            "movementPattern",
+                            "joints"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "muscleZones": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "zoneId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "role": {
+                                "type": "string",
+                                "enum": [
+                                  "PRIMARY",
+                                  "SECONDARY"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "zoneId",
+                              "role"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "image": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "mediaId": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "imageVersion": {
+                                  "type": "integer",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "exerciseVersionId": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "provenance": {
+                                  "type": "string",
+                                  "enum": [
+                                    "AI_GENERATED",
+                                    "PERSON_PROVIDED"
+                                  ]
+                                },
+                                "authorship": {
+                                  "type": "string"
+                                },
+                                "license": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "NO_EXTERNAL_LICENSE"
+                                        },
+                                        "usage": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 300
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "usage"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "EXTERNAL"
+                                        },
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 80
+                                        },
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        },
+                                        "url": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "maxLength": 500,
+                                              "format": "uri"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "id",
+                                        "label",
+                                        "url"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "technicalReview": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PENDING_PROFESSIONAL_REVIEW",
+                                    "REVIEWED_BY_PROFESSIONAL"
+                                  ]
+                                },
+                                "altText": {
+                                  "type": "string"
+                                },
+                                "associatedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                }
+                              },
+                              "required": [
+                                "mediaId",
+                                "imageVersion",
+                                "exerciseVersionId",
+                                "provenance",
+                                "authorship",
+                                "license",
+                                "technicalReview",
+                                "altText",
+                                "associatedAt"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        }
+                      },
+                      "required": [
+                        "exerciseId",
+                        "versionId",
+                        "version",
+                        "name",
+                        "available",
+                        "origin",
+                        "alternativeNames",
+                        "classification",
+                        "muscleZones",
+                        "image",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST | UNKNOWN_FIELD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ErrorEnvelope: ACTION_FORBIDDEN | MFA_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ErrorEnvelope: RESOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ErrorEnvelope: VERSION_CONFLICT | IDEMPOTENCY_KEY_REUSED | RESOURCE_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ErrorEnvelope: INVALID_STATE_TRANSITION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: ADMINISTRATION_NOT_AVAILABLE | DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/nutrition/catalog-import-candidates": {
       "post": {
         "operationId": "API-INT-NUT-02",

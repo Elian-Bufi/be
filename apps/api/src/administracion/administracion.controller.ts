@@ -3,6 +3,8 @@ import {
   HEADER_IDEMPOTENCY_KEY,
   type CodigosDeRecuperacionResponse,
   type DetalleDeIncidenciaResponse,
+  type EjercicioDeAdministracionResponse,
+  type ListaDeEjerciciosDeTodosResponse,
   type ConfiguracionConfirmadaResponse,
   type ConfiguracionDelAutenticadorResponse,
   type EstadoDeSesionAdministrativaResponse,
@@ -31,6 +33,7 @@ import { RevisionDeAlimentosService } from '../nutricion/revision-de-alimentos.s
 import { RecuperacionService } from '../recuperacion/recuperacion.service';
 import { AccesoAdministrativoService } from './acceso-administrativo.service';
 import { AdministracionService } from './administracion.service';
+import { EjerciciosDeTodosService } from './ejercicios-de-todos.service';
 import { PlantillasDeBeAdminService } from './plantillas-de-be-admin.service';
 import { actorAdministrativoDe, OperacionAdministrativa, SegundoFactorGuard, SesionAdministrativaGuard, type SolicitudAdministrativa } from './sesion-administrativa.guard';
 
@@ -40,7 +43,8 @@ type Solicitud = SolicitudAdministrativa & SolicitudConContexto;
  * WP-ADMINISTRACION (DL-155): la familia ADM, API-ADM-01 a 13; desde UF-04 de WP-USO-FINAL (DL-169), también API-ADM-14
  * (incorporar un profesional) y 15 (cambiar su nombre profesional); desde UF-06, 16 y 17 (los pedidos de derechos), y desde
  * UF-03, 18 (la recuperación asistida). Desde RF-068 (DL-172), las incidencias: API-INC-03 a 05. Desde DL-180, la revisión
- * de los alimentos cargados a mano: API-ALI-05 a 09; desde DL-191, las propuestas al Recetario de BE: API-RCT-04 y 05.
+ * de los alimentos cargados a mano: API-ALI-05 a 09; desde DL-191, las propuestas al Recetario de BE: API-RCT-04 y 05; desde
+ * DL-207, el catálogo de ejercicios de todos: API-CEJ-01 a 05.
  * Prefijo global /api/v1.
  * - Sin guard: abrir y reanudar la sesión (el primer factor y la cookie) y cerrarla (idempotente).
  * - `SesionAdministrativaGuard`: una sesión administrativa válida, con el rol vigente. Alcanza solo para el segundo factor
@@ -59,6 +63,7 @@ export class AdministracionController {
     private readonly alimentos: RevisionDeAlimentosService,
     private readonly propuestas: PropuestasAlRecetarioService,
     private readonly plantillasDeBe: PlantillasDeBeAdminService,
+    private readonly ejercicios: EjerciciosDeTodosService,
   ) {}
 
   /** API-ADM-01 — PUBLIC. */
@@ -394,6 +399,80 @@ export class AdministracionController {
   ): Promise<unknown> {
     sinParametrosDeQuery(query);
     const r = await this.plantillasDeBe.decidir(actorAdministrativoDe(req), templateKey, cuerpo, clave, contextoDe(req));
+    res.status(r.estadoHttp);
+    return r.cuerpo;
+  }
+
+  // ─── DL-207 (pedido de Dirección del 2026-12-01): el catálogo de ejercicios de todos ─────────────────────────────
+
+  /** API-CEJ-01 — SESSION_MFA. El texto, el estado y la página van en el cuerpo. */
+  @Post('exercises/query')
+  @HttpCode(200)
+  @OperacionAdministrativa('API-CEJ-01')
+  @UseGuards(SesionAdministrativaGuard, SegundoFactorGuard)
+  consultarEjercicios(@Body() cuerpo: unknown, @Query() query: Record<string, unknown>, @Req() req: Solicitud): Promise<ListaDeEjerciciosDeTodosResponse> {
+    sinParametrosDeQuery(query);
+    return this.ejercicios.consultar(actorAdministrativoDe(req), cuerpo, contextoDe(req));
+  }
+
+  /** API-CEJ-02 — SESSION_MFA. */
+  @Get('exercises/:exerciseId')
+  @OperacionAdministrativa('API-CEJ-02')
+  @UseGuards(SesionAdministrativaGuard, SegundoFactorGuard)
+  ejercicio(@Param('exerciseId') exerciseId: string, @Query() query: Record<string, unknown>, @Req() req: Solicitud): Promise<EjercicioDeAdministracionResponse> {
+    sinParametrosDeQuery(query);
+    return this.ejercicios.detalle(actorAdministrativoDe(req), exerciseId, contextoDe(req));
+  }
+
+  /** API-CEJ-03 — SESSION_MFA, Idempotency-Key requerida. El alta. */
+  @Post('exercises')
+  @OperacionAdministrativa('API-CEJ-03')
+  @UseGuards(SesionAdministrativaGuard, SegundoFactorGuard)
+  async crearEjercicio(
+    @Body() cuerpo: unknown,
+    @Headers(HEADER_IDEMPOTENCY_KEY) clave: string | undefined,
+    @Query() query: Record<string, unknown>,
+    @Req() req: Solicitud,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<unknown> {
+    sinParametrosDeQuery(query);
+    const r = await this.ejercicios.crear(actorAdministrativoDe(req), cuerpo, clave, contextoDe(req));
+    res.status(r.estadoHttp);
+    return r.cuerpo;
+  }
+
+  /** API-CEJ-04 — SESSION_MFA, Idempotency-Key requerida. Cambiar el nombre, los otros nombres, la clasificación o las zonas. */
+  @Post('exercises/:exerciseId/changes')
+  @OperacionAdministrativa('API-CEJ-04')
+  @UseGuards(SesionAdministrativaGuard, SegundoFactorGuard)
+  async cambiarEjercicio(
+    @Param('exerciseId') exerciseId: string,
+    @Body() cuerpo: unknown,
+    @Headers(HEADER_IDEMPOTENCY_KEY) clave: string | undefined,
+    @Query() query: Record<string, unknown>,
+    @Req() req: Solicitud,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<unknown> {
+    sinParametrosDeQuery(query);
+    const r = await this.ejercicios.cambiar(actorAdministrativoDe(req), exerciseId, cuerpo, clave, contextoDe(req));
+    res.status(r.estadoHttp);
+    return r.cuerpo;
+  }
+
+  /** API-CEJ-05 — SESSION_MFA, Idempotency-Key requerida. Dar de baja o volver a dar de alta. */
+  @Post('exercises/:exerciseId/availability')
+  @OperacionAdministrativa('API-CEJ-05')
+  @UseGuards(SesionAdministrativaGuard, SegundoFactorGuard)
+  async disponibilidadDeEjercicio(
+    @Param('exerciseId') exerciseId: string,
+    @Body() cuerpo: unknown,
+    @Headers(HEADER_IDEMPOTENCY_KEY) clave: string | undefined,
+    @Query() query: Record<string, unknown>,
+    @Req() req: Solicitud,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<unknown> {
+    sinParametrosDeQuery(query);
+    const r = await this.ejercicios.cambiarDisponibilidad(actorAdministrativoDe(req), exerciseId, cuerpo, clave, contextoDe(req));
     res.status(r.estadoHttp);
     return r.cuerpo;
   }
