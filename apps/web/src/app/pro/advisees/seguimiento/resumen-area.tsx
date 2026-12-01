@@ -501,9 +501,10 @@ function Hechos({
               <strong>
                 Desde la{' '}
                 {revisiones ? (
-                  <Enlace href={revisiones}>
+                  // RR-11: lleva a esa revisión, abierta y enfocada (`revision=`), no al principio de la lista.
+                  <Enlace href={`${revisiones}&revision=${encodeURIComponent(revision.reviewId)}`}>
                     revisión del {formato.dia(revision.recordedAt)}
-                    <span className="visualmente-oculto"> · ver las revisiones de {NOMBRE_DEL_AREA[area]}</span>
+                    <span className="visualmente-oculto"> · verla en las revisiones de {NOMBRE_DEL_AREA[area]}</span>
                   </Enlace>
                 ) : (
                   `revisión del ${formato.dia(revision.recordedAt)}`
