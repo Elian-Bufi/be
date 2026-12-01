@@ -41,6 +41,18 @@ function LineaDeLaFecha({ tabla, fecha, tramo, hoy }: { tabla: FilasDeLaTabla; f
 function LineaDeLoUltimo({ tabla, hoy }: { tabla: FilasDeLaTabla; hoy: string }) {
   const ultimos = loUltimoDeCadaCarril(tabla);
   if (ultimos.every((u) => u.fecha === null)) return <p className="nota">{COPY_DE_LOS_GRAFICOS.lecturaSinFecha}</p>;
+  // M10: si todos los carriles dicen lo mismo en la misma fecha (cuatro macros «sin valor: 1 comida diferente…»), se dice una vez.
+  const primero = ultimos[0];
+  if (primero && primero.fecha !== null && ultimos.length > 1 && ultimos.every((u) => u.texto === primero.texto && u.fecha === primero.fecha)) {
+    return (
+      <p className="grafico-base__lectura-linea">
+        <span className="grafico-base__lectura-fecha">{COPY_DE_LOS_GRAFICOS.loUltimo}</span>
+        <span className="grafico-base__lectura-valor">
+          {primero.texto} ({fechaCorta(primero.fecha, hoy)})
+        </span>
+      </p>
+    );
+  }
   return (
     <p className="grafico-base__lectura-linea">
       <span className="grafico-base__lectura-fecha">{COPY_DE_LOS_GRAFICOS.loUltimo}</span>

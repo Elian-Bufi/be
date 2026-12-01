@@ -259,12 +259,21 @@ export function MinigraficoDelIndicador({
               )}
               {g.hoy ? <rect className="minigrafico__hoy" x={g.hoy.x} y={yDeLaTira + ALTO_DE_LA_TIRA + 2} width={g.hoy.ancho} height={2} fill="var(--ahora)" /> : null}
             </g>
-            <text className="minigrafico__fecha" x={0} y={alto - 3} fill="var(--tenue)" fontSize={LETRA}>
-              {diaYMesCivil(desde)}
-            </text>
-            <text className="minigrafico__fecha" x={ancho} y={alto - 3} textAnchor="end" fill="var(--tenue)" fontSize={LETRA}>
-              {hasta === hoy ? 'hoy' : diaYMesCivil(hasta)}
-            </text>
+            {/* M07: un período de un solo día no tiene dos extremos: una sola fecha, al medio («hoy» o el día). */}
+            {desde === hasta ? (
+              <text className="minigrafico__fecha" x={ancho / 2} y={alto - 3} textAnchor="middle" fill="var(--tenue)" fontSize={LETRA}>
+                {hasta === hoy ? 'hoy' : diaYMesCivil(hasta)}
+              </text>
+            ) : (
+              <>
+                <text className="minigrafico__fecha" x={0} y={alto - 3} fill="var(--tenue)" fontSize={LETRA}>
+                  {diaYMesCivil(desde)}
+                </text>
+                <text className="minigrafico__fecha" x={ancho} y={alto - 3} textAnchor="end" fill="var(--tenue)" fontSize={LETRA}>
+                  {hasta === hoy ? 'hoy' : diaYMesCivil(hasta)}
+                </text>
+              </>
+            )}
           </svg>
         ) : null}
       </div>

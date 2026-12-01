@@ -46,9 +46,9 @@ const PorMetodo = dynamic(() => import('../graficos/antropometria/vistas-de-evol
 
 /** Cómo se mira la evolución (`como=` en la dirección): de a una medida (la de siempre), por sitio o por método. */
 const MANERAS = [
-  { clave: 'medida', texto: 'Por medida', bajada: 'Cada medición en el tiempo, de a una métrica. Ubica cada valor: no califica ninguno.' },
-  { clave: 'sitio', texto: 'Por sitio', bajada: 'Cada sitio en dos tomas, con la diferencia escrita. Ubica cada valor: no califica ninguno.' },
-  { clave: 'metodo', texto: 'Por método', bajada: 'Las masas según cada método, con un eje común por masa. Ubica cada valor: no califica ninguno.' },
+  { clave: 'medida', texto: 'Por medida', bajada: 'Cada medición en el tiempo, de a una métrica.' },
+  { clave: 'sitio', texto: 'Por sitio', bajada: 'Cada sitio en dos tomas, con la diferencia escrita.' },
+  { clave: 'metodo', texto: 'Por método', bajada: 'Las masas según cada método, con un eje común por masa.' },
 ] as const;
 type Manera = (typeof MANERAS)[number]['clave'];
 const maneraPedida = (valor: string | null): Manera => (valor === 'sitio' || valor === 'metodo' ? valor : 'medida');

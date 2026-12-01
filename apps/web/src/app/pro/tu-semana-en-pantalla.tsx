@@ -117,7 +117,6 @@ export function TuSemana({ cartera, alAbrir }: { cartera: EstadoDeLaCartera; /**
       </div>
       {semana.total === 0 ? (
         <p className="tu-semana__vacio">
-          <Icono nombre="calendario" tamano={20} />
           <span>
             Ninguna revisión acordada de hoy al {diaDelAnioEnCurso(hasta, hoy)}, ni vencida.{' '}
             <span className="tenue">Cada fecha la fijás al registrar una revisión o al activar un plan.</span>

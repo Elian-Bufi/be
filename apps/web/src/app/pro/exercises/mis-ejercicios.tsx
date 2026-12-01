@@ -178,7 +178,7 @@ export function MisEjercicios() {
       etiqueta="Ejercicios"
       vistas={[
         { clave: 'propios', texto: 'Mis ejercicios', icono: 'entrenamiento' },
-        { clave: 'catalogo', texto: 'Catálogo de BE', icono: 'tilde' },
+        { clave: 'catalogo', texto: 'Catálogo de BE', icono: 'plantillas' },
       ]}
       actual={vista}
       href={(c) => (c === 'catalogo' ? `${ruta}?vista=catalogo` : ruta)}

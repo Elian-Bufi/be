@@ -19,6 +19,8 @@ const EN_PALABRAS: Readonly<Record<MacroConIcono, string>> = { kcal: 'kilocalor�
 /** Cada nutriente de «Rangos y totales» con su macro. */
 export const MACRO_DEL_NUTRIENTE = { energyKcal: 'kcal', proteinG: 'protein', carbohydrateG: 'carbohydrate', fatG: 'fat' } as const satisfies Readonly<Record<string, MacroConIcono>>;
 
+// El rango de un par de cifras («0 a 42») se escribe con `rangoEnTexto`, que vive en `rangos.ts` (pasada final M13).
+
 /** Los límites de un rango indicado, sin la unidad: «125 a 156», «desde 30», «hasta 40», «30». */
 export function cifraDeLosLimites(min: number | null, max: number | null): string {
   if (min !== null && max !== null) return min === max ? numero(min) : `${numero(min)} a ${numero(max)}`;

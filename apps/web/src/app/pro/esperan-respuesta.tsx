@@ -71,7 +71,7 @@ export function EsperanRespuesta({
           </p>
         ) : fallas.length === 0 ? (
           <p className="pendientes__vacio">
-            <Icono nombre="espera" tamano={20} />
+            {/* B01: sin el ícono del título repetido en el renglón vacío. */}
             {COPY_MESA.vacioEsperan}
           </p>
         ) : null

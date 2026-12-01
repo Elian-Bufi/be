@@ -169,6 +169,8 @@ export const COPY_NUTRICION_EN_GRAFICOS = {
     comoSeLeeLaDiferencia:
       'La diferencia es lo registrado menos lo indicado, en la unidad de cada panel: +18 g quiere decir 18 g más registrados que indicados. Va solo en los días con cantidades en todos sus registros y sin comidas del plan sin registro.',
     comidaDiferenteSinCantidades: 'Una comida diferente sin cantidades no es 0 g: el día queda como subtotal.',
+    /** M11: la aclaración larga, una sola vez en el pie, en lugar de repetirla en cada celda de la tabla. */
+    diaSinAclaracion: 'En la tabla, un día sin nada entre paréntesis tiene cantidades en todos sus registros y no tiene comidas del plan sin registro.',
     sinTira: 'No se pudieron leer las comidas de cada día: la tira no está.',
     estadoDeLaComida: { CON_OPCION: 'con la opción del plan', COMIDA_DIFERENTE: 'con una comida diferente', SIN_REGISTRO: 'sin registro' },
     comidasSinPlan: 'sin plan vigente: no se conocen sus comidas',

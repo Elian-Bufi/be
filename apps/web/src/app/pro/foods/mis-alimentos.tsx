@@ -130,7 +130,7 @@ export function MisAlimentos() {
                         {a.review.state === 'CERTIFIED' ? <span className="etiqueta-de-dato">{COPY_NIVEL_VERIFICADO}</span> : null}
                       </p>
                       <p className="nota">
-                        {valor(c.energyKcal, 'kcal')} · carbohidratos {valor(c.carbohydrateG, 'g')} · grasas {valor(c.fatG, 'g')} · proteínas {valor(c.proteinG, 'g')} · fibra{' '}
+                        {valor(c.energyKcal, 'kcal')} · proteínas {valor(c.proteinG, 'g')} · carbohidratos {valor(c.carbohydrateG, 'g')} · grasas {valor(c.fatG, 'g')} · fibra{' '}
                         {valor(c.fiberG, 'g')} · {C.cadaCien(c.referenceAmount === '100ml')}
                       </p>
                       {/* El grupo, la versión, la revisión y las medidas, en un renglón tenue: eran tres (pasada de fineza, 30/11). */}

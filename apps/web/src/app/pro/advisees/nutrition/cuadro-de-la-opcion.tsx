@@ -71,7 +71,7 @@ import { FrenteALosRangos } from './comida-del-editor';
 import { COPY_PLANIFICACION, diaFrenteAlRango, origenBreve } from './planificacion';
 import { COPY_FRANJAS, franjasDeLaComida } from './franjas-por-comida';
 import { FranjasDeLaComida } from './franjas-de-la-comida';
-import { COPY_RANGOS, faltantesDeLaOpcion, fibraDeLaOpcion, itemsParaElTotal, NUTRIENTES_DEL_RANGO, queFaltaEnPalabras, rangoDeLaComida, rangoDelDia, rangoEnUnaCelda, totalDeLaOpcion, type Composiciones, type RangoPorNutriente, type TotalDeLaOpcion } from './rangos';
+import { COPY_RANGOS, faltantesDeLaOpcion, fibraDeLaOpcion, itemsParaElTotal, NUTRIENTES_DEL_RANGO, queFaltaEnPalabras, rangoDeLaComida, rangoCorto, rangoDelDia, totalDeLaOpcion, type Composiciones, type RangoPorNutriente, type TotalDeLaOpcion } from './rangos';
 
 type Busqueda =
   | { readonly tipo: 'quieta' }
@@ -81,7 +81,7 @@ type Busqueda =
 
 type Agregado = { readonly nombre: string; readonly veces: number } | null;
 
-const NOMBRE_DEL_TOTAL = { energyKcal: 'Energía', carbohydrateG: 'Carbohidratos', proteinG: 'Proteínas', fatG: 'Grasas' } as const;
+const NOMBRE_DEL_TOTAL = { energyKcal: 'Calorías', carbohydrateG: 'Carbohidratos', proteinG: 'Proteínas', fatG: 'Grasas' } as const;
 const UNIDAD_DEL_TOTAL = { energyKcal: 'kcal', carbohydrateG: 'g', proteinG: 'g', fatG: 'g' } as const;
 /** Un valor cada 100 g del catálogo: lo que la fuente no trae dice «sin dato», nunca cero. */
 const valorDe = (v: number | string | null | undefined, unidad: string): string => (v === null || v === undefined ? 'sin dato' : formatearCantidad(Number(v), unidad));
@@ -346,15 +346,18 @@ export function CuadroDeLaOpcion({
             {rango ? (
               <section className="cuadro-de-la-opcion__tarjeta" aria-labelledby="opcion-rango-de-la-comida">
                 <h3 id="opcion-rango-de-la-comida">{C.rangoDe(comida)}</h3>
-                <p className="cuadro-de-la-opcion__rango">
-                  {NUTRIENTES_DEL_RANGO.map((n, i) => (
-                    <span key={n} className="cuadro-de-la-opcion__rango-del-macro">
-                      {i > 0 ? <span aria-hidden="true"> · </span> : null}
-                      <Icono nombre={ICONO_DEL_MACRO[MACRO_DEL_NUTRIENTE[n]]} tamano={15} />
-                      {`${COPY_RANGOS.nutriente[n]}: ${rangoEnUnaCelda(rango[n], n)}`}
-                    </span>
+                {/* M15: el mismo formato que «Esta opción, al instante» (nombre a la izquierda, valor a la derecha); sin «·» sueltos. */}
+                <dl className="cuadro-de-la-opcion__totales cuadro-de-la-opcion__rango">
+                  {NUTRIENTES_DEL_RANGO.map((n) => (
+                    <div key={n}>
+                      <dt>
+                        <Icono nombre={ICONO_DEL_MACRO[MACRO_DEL_NUTRIENTE[n]]} tamano={15} />
+                        {NOMBRE_DEL_TOTAL[n]}
+                      </dt>
+                      <dd>{rango[n].tipo === 'sin-dato' ? COPY_RANGOS.sinDato : `${rangoCorto(rango[n], n)} ${UNIDAD_DEL_TOTAL[n]}`}</dd>
+                    </div>
                   ))}
-                </p>
+                </dl>
                 <p className="nota">{C.conEstaOpcion}</p>
               </section>
             ) : null}

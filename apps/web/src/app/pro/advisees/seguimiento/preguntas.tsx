@@ -360,14 +360,18 @@ export function ElegirParametros({
           </div>
           {requisitos.includes('UNIDAD') ? (
             <div className="campo">
-              <label htmlFor={`${id}-unidad`}>Unidad de carga (no se mezclan)</label>
-              <select id={`${id}-unidad`} value={borrador.unit ?? ''} onChange={(e) => cambiar({ unit: (e.target.value || undefined) as 'kg' | 'lb' | undefined })}>
+              <label htmlFor={`${id}-unidad`}>Unidad de carga</label>
+              {/* B08: la aclaración, como ayuda y no en el rótulo. */}
+              <select id={`${id}-unidad`} aria-describedby={`${id}-unidad-ayuda`} value={borrador.unit ?? ''} onChange={(e) => cambiar({ unit: (e.target.value || undefined) as 'kg' | 'lb' | undefined })}>
                 {(ejercicio.loadUnits.length > 0 ? ejercicio.loadUnits : (['kg'] as const)).map((u) => (
                   <option key={u} value={u}>
                     {u}
                   </option>
                 ))}
               </select>
+              <p id={`${id}-unidad-ayuda`} className="nota">
+                Las unidades no se mezclan.
+              </p>
             </div>
           ) : null}
         </div>
@@ -381,9 +385,7 @@ export function ElegirParametros({
         <button type="submit" className="boton boton--primario">
           Ver la respuesta
         </button>
-        <button type="button" className="boton boton--discreto boton--con-flecha" data-navega onClick={() => ir(parametrosDePregunta(null), { agregarAlHistorial: true })}>
-          Elegir otra pregunta
-        </button>
+        {/* B08: una sola salida («Cambiar la pregunta», arriba): no dos para lo mismo. */}
       </div>
     </form>
   );

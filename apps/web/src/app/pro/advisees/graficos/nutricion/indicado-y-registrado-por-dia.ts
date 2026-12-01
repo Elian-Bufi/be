@@ -30,6 +30,7 @@ import {
   type ResultadoDeProyeccionNutricional,
 } from '@be/domain';
 import type { CeldaDeLaTabla } from '../tabla-equivalente';
+import { motivoDelUltimoDia } from './motivo-del-ultimo-dia';
 import { huecosEnTexto, type ElementoDeLaLeyenda, type EstadoDeLaComida, type FilaDeLaTira, type GraficoArmado, type MarcaDelPanel, type PanelDeTira, type PanelDeValores, type UnionDelPanel } from '../nutricion-y-cuerpo/lienzo';
 import { COPY_NUTRICION_EN_GRAFICOS as C, contar } from './copy';
 import { calidadDelDia, marcaDelDia, puntosPorFecha, saberDelDia, valorDelDia, type MetricaDelGrafico } from './dias-de-nutricion';
@@ -114,7 +115,8 @@ export function celdaDeLaComparacion(m: MetricaDeLaComparacion, p: PuntoAnalitic
   const conIndicado = indicado?.state === 'DETERMINED' ? indicado : null;
   if (!p && !conIndicado) return null;
   const partes: string[] = [];
-  if (p && p.value !== null) partes.push(C.indicadoYRegistrado.registrado(`${valorDelDia(p.value, m.metrica)} (${calidadDelDia(p, false)})`));
+  // M11: un día con todo (lo común) va sin aclaración en la celda; la aclaración larga está una vez en el pie.
+  if (p && p.value !== null) partes.push(C.indicadoYRegistrado.registrado(saberDelDia(p) === 'CON_TODO' ? valorDelDia(p.value, m.metrica) : `${valorDelDia(p.value, m.metrica)} (${calidadDelDia(p, false)})`));
   else if (p) partes.push(calidadDelDia(p, false));
   else partes.push(C.indicadoYRegistrado.sinRegistro);
   if (conIndicado) partes.push(C.indicadoYRegistrado.indicado(valorDelDia(conIndicado.value, m.metrica)));
@@ -224,13 +226,14 @@ export function graficoDeLaComparacion(e: EntradaDeLaComparacion): GraficoArmado
     ],
     notas: [
       // Sin indicado del día en todo el período: una sola línea a la vista (DISENO-VISUAL §2 «C»); el párrafo, en «Cómo leerlo».
-      ...(sinIndicado ? [C.indicadoYRegistrado.sinIndicadoCorto(motivoMasFrecuente(diasIndicados))] : []),
+      ...(sinIndicado ? [C.indicadoYRegistrado.sinIndicadoCorto(motivoDelUltimoDia(diasIndicados))] : []),
       ...(e.contraste === null ? [C.indicadoYRegistrado.sinTira] : []),
       ...notasDeLaVistaParcial(e.parcial),
     ],
     aclaraciones: [
       ...(sinIndicado ? [sinIndicado] : [C.indicadoYRegistrado.comoSeLeeLaDiferencia]),
       CAPAS_DE_LA_COMPARACION.regla,
+      C.indicadoYRegistrado.diaSinAclaracion,
       C.indicadoYRegistrado.comidaDiferenteSinCantidades,
       ...aclaracionesDeLaSuma(),
       ...(e.enTramos ? ['Las comidas de cada día se leyeron en tramos de 92 días.'] : []),
@@ -247,13 +250,3 @@ export function graficoDeLaComparacion(e: EntradaDeLaComparacion): GraficoArmado
   };
 }
 
-/** El motivo más frecuente de los días sin indicado, corto («comidas con varias opciones»), para la línea a la vista. */
-function motivoMasFrecuente(dias: readonly IndicadoDelDiaApi[]): string {
-  const veces = new Map<string, { n: number; texto: string }>();
-  for (const d of dias) {
-    if (d.state !== 'UNDETERMINED') continue;
-    const texto = motivoCortoSinIndicadoDelDia(d).replace(/^sin indicado: /, '');
-    veces.set(texto, { n: (veces.get(texto)?.n ?? 0) + 1, texto });
-  }
-  return [...veces.values()].sort((a, b) => b.n - a.n)[0]?.texto ?? 'el plan no indica cantidades por día';
-}

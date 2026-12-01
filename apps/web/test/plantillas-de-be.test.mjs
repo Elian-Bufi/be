@@ -34,7 +34,9 @@ test('TEST-ET3-31 · las de BE se leen la primera vez que se eligen, con su fall
   assert.match(DIALOGO, /if \(abierto && origen === 'be' && lecturaDeBe === null\) void cargarDeBe\(\);/);
   assert.match(DIALOGO, /titulo=\{COPY_PLANTILLAS_DE_BE\.noCargaron\} onReintentar=\{onReintentar\}/);
   assert.match(DIALOGO, /data-vista-de-la-plantilla-de-be/);
-  assert.match(DIALOGO, /COPY_PLANTILLAS_DE_BE\.propuesta/);
+  // Pasada final A2: ninguna insignia de estado ni nombre propio mientras sean PROPOSAL.
+  assert.doesNotMatch(DIALOGO, /COPY_PLANTILLAS_DE_BE\.propuesta/);
+  assert.equal(D.COPY_PLANTILLAS_DE_BE.propuesta, undefined);
   assert.match(DIALOGO, /confirmarDeshabilitado=\{enBe \? !laDeBe : !elegida\}/);
   // La vista tiene un alto reservado y la lista no se corre al elegir (RP-19).
   // Un alto fijo: con un mínimo y un tope, elegir agrandaba el diálogo (centrado) y la lista subía.
@@ -45,7 +47,8 @@ test('TEST-ET3-31 · las de BE se leen la primera vez que se eligen, con su fall
 
 test('TEST-ET3-32 · aplicarla usa API-TPB-02 con la versión que se vio, y el aviso dice lo resuelto, lo que falta y lo que no entró', () => {
   assert.match(PLAN, /api\.crearPlanDesdePlantillaDeBe\(token, asesoradoId, \{ objectiveVersionId: objetivo, templateKey: clave, templateVersion: version \}/);
-  assert.match(PLAN, /COPY_PLANTILLAS_DE_BE\.paraCompletar\(sinUnoRM\)/);
+  assert.match(PLAN, /COPY_PLANTILLAS_DE_BE\.paraCompletarCuenta\(sinUnoRM\.length\)/);
+  assert.equal(D.COPY_PLANTILLAS_DE_BE.paraCompletarCuenta(6), '6 ejercicios en % RM sin 1RM: las cargas quedan para completar.');
   assert.match(PLAN, /COPY_PLANTILLAS_DE_BE\.noEntraron\(unavailableExercises\)/);
   assert.equal(D.resumenDeLasCargas([{ estado: 'RESUELTA' }, { estado: 'SIN_UNO_RM' }]), '1 de 2 cargas en % RM salen del 1RM de la persona; las otras quedan para completar.');
   assert.equal(D.COPY_PLANTILLAS_DE_BE.paraCompletar(['Press de banca plano con barra']), 'Sin 1RM, para completar: Press de banca plano con barra.');

@@ -30,7 +30,7 @@ export function VistaDeComposicion() {
     <section className="evolucion" aria-labelledby="titulo-composicion">
       <div className="evolucion__encabezado">
         <h2 id="titulo-composicion">Composición corporal</h2>
-        <p className="nota evolucion__bajada">El peso de cada toma, en kg, partido solo cuando el método lo parte. Un método por gráfico: ubica cada valor, no califica ninguno.</p>
+        <p className="nota evolucion__bajada">El peso de cada toma, en kg, partido solo cuando el método lo parte. Un método por gráfico.</p>
         <ControlDePeriodo periodo={periodo} atajos={ATAJOS_DE_LA_COMPOSICION} maximoDeDias={MAXIMO_DE_DIAS_DE_LA_COMPOSICION} onElegir={elegir} />
       </div>
       <LecturaDeLaPieza lectura={lectura} recargar={recargar} desde={periodo.desde} hasta={periodo.hasta} hoy={hoy} />
@@ -42,7 +42,7 @@ export function VistaDeComposicion() {
 export function AyudaDeLaComposicion() {
   return (
     <AyudaDeVista titulo="Cómo se lee la Composición corporal" deQue="antropometria-composicion">
-      <p className="nota">El peso de cada toma y de qué está hecho, en kg, con un método por gráfico. Ubica cada valor: no califica ninguno.</p>
+      <p className="nota">El peso de cada toma y de qué está hecho, en kg, con un método por gráfico.</p>
       <ul className="como-se-lee__lista">
         <Renglon esencial muestra={<Icono nombre="peso" tamano={20} />}>
           <strong>La columna se parte solo con un método de dos compartimentos</strong> (Durnin y Womersley con Siri, o

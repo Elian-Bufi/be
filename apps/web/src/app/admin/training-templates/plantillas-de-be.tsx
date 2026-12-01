@@ -47,7 +47,6 @@ function Plantilla({ p, alDecidir }: { p: Administrada; alDecidir: (actualizada:
       <div className="plantilla-de-be-admin__cabecera">
         <p className="lista__titulo">{p.name}</p>
         <span className="plantilla-de-be__propuesta">{retirada ? C.estado.WITHDRAWN : C.estado.PUBLISHED}</span>
-        {p.validation === 'PROPOSAL' ? <span className="plantilla-de-be__propuesta">{COPY_PLANTILLAS_DE_BE.propuesta}</span> : null}
       </div>
       <p className="nota">
         {COPY_PLANTILLAS_DE_BE.detalle(NOMBRE_DE_LA_DIVISION[p.split], p.daysPerWeek, p.weeks)} · {C.version(p.version)}

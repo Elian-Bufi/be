@@ -538,7 +538,8 @@ test('TEST-GRF-019 · la cinta del tiempo (GR-23): nada de un área sin acceso, 
   assert.deepEqual(
     entrenamiento.barras.map((b) => [b.clave, b.texto]),
     [
-      ['version:tv1', 'v1'],
+      // M22: cuando «Versión 1» no entra, «V1» (nunca «v1» suelto).
+      ['version:tv1', 'V1'],
       ['version:tv2', null],
     ],
   );

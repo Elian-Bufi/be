@@ -44,7 +44,7 @@
  * título es la referencia neutral y el monograma lleva el ícono; el nombre que reciben las vistas (la exportación de
  * «Analizar», el diálogo de la nota) es el mismo que se ve.
  */
-import { COPY_HISTORIA_ANTERIOR, COPY_PISTAS, COPY_NOTAS_DE_COORDINACION, COPY_VINCULO, RECORRIDO_DE_LA_FICHA, referenciaCorta, todasLasPaginas, type DominioDeAnalisis, type NombreDeIcono, type Vinculo } from '@be/domain';
+import { COPY_HISTORIA_ANTERIOR, COPY_PISTAS, COPY_NOTAS_DE_COORDINACION, COPY_VINCULO, RECORRIDO_DE_LA_FICHA, todasLasPaginas, type DominioDeAnalisis, type NombreDeIcono, type Vinculo } from '@be/domain';
 import { Enlace } from '../../../components/enlace';
 import { BotonVerElRecorrido, RecorridoGuiado, useRecorridoGuiado } from '../../../components/recorrido-guiado';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -56,7 +56,6 @@ import { Icono } from '../../../components/icono';
 import { MenuDeAcciones } from '../../../components/menu-de-acciones';
 import { Retrato } from '../../../components/retrato';
 import { useAntesDeSalir } from '../../../components/salida-segura';
-import { referenciaDePersona } from '../../../lib/retrato';
 import { api } from '../../../lib/api';
 import { anotarNombrePropio, nombrePropioEn } from '../../../lib/nombre-propio';
 import { useNombres } from '../../../lib/nombres-ocultos';
@@ -292,9 +291,8 @@ export function Workspace() {
           <div className="marco-de-la-ficha__nombre">
             <Retrato nombre={nombre} tamano="grande" />
             <h1 id="titulo-asesorado">{nombre ?? 'Persona'}</h1>
-            {/* Con un nombre visible (DL-040, 2026-10-15), la referencia va al lado, chica, como en la maqueta 01: distingue a
-                dos personas que se llaman igual. Sin nombre, el título ya es la referencia. */}
-            {nombre && !nombre.endsWith(referenciaCorta(id)) ? <span className="marco-de-la-ficha__referencia">{referenciaDePersona(id)}</span> : null}
+            {/* Pasada final M25: con un nombre visible no se muestra la referencia («Persona · 609c18» se leía como un código).
+                Sin nombre, el título ya es la referencia. */}
           </div>
           {/* La acción principal, según el momento de la persona (bloque 5). Con todo al día no hay ninguna. */}
           {disponible && accion ? (
@@ -396,9 +394,9 @@ export function Workspace() {
         {marco(null)}
         <div className="ficha__cuerpo">
           <Aviso tipo="info">
-            <p>{conVinculoVigente ? COPY_VINCULO.sinAccesoPorAhora : COPY_VINCULO.recursoNoDisponible}</p>
+            <p>{conVinculoVigente ? COPY_VINCULO.sinAccesoPorAhora : COPY_VINCULO.personaNoEncontrada}</p>
             <p>
-              <Enlace href="/pro">{COPY_VINCULO.volver}</Enlace>
+              <Enlace href="/pro">{COPY_VINCULO.volverAlEspacio}</Enlace>
             </p>
           </Aviso>
         </div>
