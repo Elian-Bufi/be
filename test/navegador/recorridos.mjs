@@ -1193,6 +1193,18 @@ async function evidencia({ p, d, salida }) {
   await p.reload({ waitUntil: 'networkidle2' });
   await elemento(p, item);
   assert.match(await p.$eval(item, (e) => e.innerText), /Evidencia seleccionada: 2 comidas · 1 versión del plan/);
+
+  // RR-01 y RR-11 (WP-RESUMEN-Y-REVISIONES): el Resumen dice la última revisión, si está aplicada, y «Ver la revisión»
+  // abre esa, enfocada. Sin `revision=` ninguna fila recibe el foco: el foco en ella prueba que llegó la pedida.
+  await p.goto(`${WEB}/pro/advisees/nutrition?id=${encodeURIComponent(d.ase.id)}&vista=resumen`, { waitUntil: 'networkidle2' });
+  const ultima = `[data-ultima-revision="${d.revision.reviewId}"]`;
+  await elemento(p, ultima);
+  assert.match(await p.$eval(ultima, (e) => e.innerText), /· (sin aplicar|aplicada el )/, 'dice si está aplicada');
+  await clic(p, 'button[data-navega]', 'Ver la revisión');
+  await p.waitForFunction((id) => new URL(location.href).searchParams.get('revision') === id, { timeout: ESPERA, polling: 100 }, d.revision.reviewId);
+  assert.equal(ruta(p).parametros.get('vista'), 'revisiones');
+  await p.waitForFunction((id) => document.activeElement?.getAttribute('data-revision') === id, { timeout: ESPERA, polling: 100 }, d.revision.reviewId);
+  await captura(p, salida, 'ultima-revision-abierta-1440');
 }
 
 // ─── Administración (WP-ADMINISTRACION, DL-155) ──────────────────────────────────────────────────────────────────────
