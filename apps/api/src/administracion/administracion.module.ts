@@ -9,6 +9,7 @@ import { AccesoAdministrativoService } from './acceso-administrativo.service';
 import { AdministracionController } from './administracion.controller';
 import { AdministracionService } from './administracion.service';
 import { PlantillasDeBeAdminService } from './plantillas-de-be-admin.service';
+import { RecetarioAdministradoController } from './recetario-administrado.controller';
 import { SegundoFactorGuard, SesionAdministrativaGuard } from './sesion-administrativa.guard';
 
 /**
@@ -18,7 +19,8 @@ import { SegundoFactorGuard, SesionAdministrativaGuard } from './sesion-administ
  */
 @Module({
   imports: [SesionModule, ProfesionalModule, DerechosModule, RecuperacionModule, IncidenciasModule, NutricionModule],
-  controllers: [AdministracionController],
+  // El ABM del Recetario de BE (2026-12-01) va en su propio controlador, con el mismo prefijo y los mismos guardias.
+  controllers: [AdministracionController, RecetarioAdministradoController],
   providers: [AccesoAdministrativoService, AdministracionService, SesionAdministrativaGuard, SegundoFactorGuard, PlantillasDeBeAdminService],
 })
 export class AdministracionModule {}

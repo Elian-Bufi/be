@@ -771,4 +771,38 @@ export class MediosService {
     });
     return problemas;
   }
+
+  /**
+   * ABM del Recetario de BE (2026-12-01; API-RCT-11) · la intención de subida de la foto de una receta del recetario, de un
+   * administrador: el mismo medio pendiente que API-MED-01 crea para un profesional (finalidad RECETA_REFERENCIA, lo
+   * declarado y la ruta firmada de subida de API-MED-02), con el administrador como dueño. Quien llama ya exigió la sesión
+   * administrativa con el segundo factor y escribe en su transacción idempotente.
+   */
+  async intencionDeFotoDelRecetario(
+    tx: Tx,
+    administradorId: string,
+    pedido: { readonly contentType: IntencionDeSubidaResponse['data']['contentType']; readonly byteSize: number; readonly provenance: 'AI_GENERATED' | 'PERSON_PROVIDED'; readonly authorship: string | null },
+    procedencia: Record<string, unknown>,
+  ): Promise<IntencionDeSubidaResponse['data']> {
+    const medio = await tx.medio.create({
+      data: {
+        propietarioId: administradorId,
+        finalidad: 'RECETA_REFERENCIA',
+        procedenciaDeImagen: pedido.provenance === 'AI_GENERATED' ? 'GENERADA_POR_IA' : 'APORTADA_POR_LA_PERSONA',
+        autoria: pedido.authorship,
+        tipoDeclarado: pedido.contentType,
+        bytesDeclarados: pedido.byteSize,
+        procedencia: procedencia as unknown as Prisma.InputJsonValue,
+      },
+    });
+    const vence = this.rutas.vencimiento('SUBIDA');
+    return {
+      mediaId: medio.id,
+      uploadPath: `/media/uploads/${this.rutas.firmar(medio.id, 'SUBIDA', vence)}`,
+      method: 'PUT',
+      contentType: pedido.contentType,
+      maxBytes: LIMITES_DE_MEDIO.bytesMaximos,
+      expiresAt: vence.toISOString(),
+    };
+  }
 }
