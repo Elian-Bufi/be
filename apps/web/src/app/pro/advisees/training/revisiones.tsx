@@ -23,11 +23,14 @@ import {
   etiquetaDeCondicionRegistrada,
   fechaCivil,
   registroVigente,
+  todasLasPaginas,
   type ContextoDeRevisionDeEntrenamientoResponse,
   type EjecucionDeEntrenamiento,
   type EvaluacionDeEntrenamiento,
   type OrigenDeDato,
+  type PlanConObjetivos,
   type RevisionDeEntrenamiento,
+  type VersionDeObjetivoDeEntrenamiento,
 } from '@be/domain';
 import { Enlace } from '../../../../components/enlace';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
@@ -63,6 +66,8 @@ import {
   useContextoDeLaRevision,
 } from '../revision-en-preparacion';
 import { useNombres } from '../../../../lib/nombres-ocultos';
+import { LoQueDejoLaRevision, useVersionesDelPlan, type VersionesDelPlan } from '../lo-que-dejo-la-revision';
+import { PlanSoloLectura } from './plan';
 
 type Contexto = ContextoDeRevisionDeEntrenamientoResponse['data'];
 type ResultadoApi = keyof typeof ETIQUETA_DE_RESULTADO;
@@ -115,6 +120,9 @@ export function VistaDeRevisiones() {
 /** La lista de revisiones registradas, con «Nueva revisión» (DEC-17). Su lectura no depende de un período. */
 function ListaDeRevisiones({ onAplicada }: { onAplicada: (texto: string, alPlan: boolean) => void }) {
   const { token, asesoradoId, sesionPerdida, ir } = useEntrenamiento();
+  // RR-41 (RR-10): las versiones del plan, una sola lectura para toda la lista (lo que dejó cada revisión aplicada).
+  const leerLasVersiones = useCallback(() => todasLasPaginas((f) => api.listarPlanesDeEntrenamiento(token, asesoradoId, f)), [token, asesoradoId]);
+  const planes = useVersionesDelPlan(leerLasVersiones, sesionPerdida);
   const [r, setR] = useState<Resultado<{ data: Contexto }> | null>(null);
   const cargar = useCallback(async () => {
     setR(null);
@@ -153,9 +161,11 @@ function ListaDeRevisiones({ onAplicada }: { onAplicada: (texto: string, alPlan:
                   key={rev.reviewId}
                   revision={rev}
                   primera={i === 0}
+                  versiones={planes.versiones}
                   onAplicada={(texto, alPlan) => {
                     onAplicada(texto, alPlan);
                     void cargar();
+                    planes.recargar();
                   }}
                 />
               ))}
@@ -454,11 +464,21 @@ function FormularioDeRevision({
   );
 }
 
-function ItemDeRevision({ revision, primera, onAplicada }: { revision: RevisionDeEntrenamiento; primera: boolean; onAplicada: (texto: string, alPlan: boolean) => void }) {
+function ItemDeRevision({
+  revision,
+  primera,
+  versiones,
+  onAplicada,
+}: {
+  revision: RevisionDeEntrenamiento;
+  primera: boolean;
+  versiones: VersionesDelPlan;
+  onAplicada: (texto: string, alPlan: boolean) => void;
+}) {
   const { delProfesional } = useNombres();
   // TB-09: «Aplicar la revisión» desde la ficha trae esta revisión a la vista, con su «Aplicar».
   const pedida = useLaRevisionPedida(revision.reviewId);
-  const { token, sesionPerdida, accesoRetirado } = useEntrenamiento();
+  const { token, asesoradoId, sesionPerdida, accesoRetirado, irA } = useEntrenamiento();
   const intento = useClaveDeIntento();
   const [aplicando, setAplicando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
@@ -506,8 +526,20 @@ function ItemDeRevision({ revision, primera, onAplicada }: { revision: RevisionD
         contenidoDelOrigen={(o, _item, alNoEstarDisponible) => <SesionDeLaEvidencia origen={o} onNoDisponible={alNoEstarDisponible} />}
       />
       {revision.application ? (
-        // La marca «Aplicada» ya está en el renglón: acá va solo cuándo (pasada de fineza, 30/11).
-        <p className="nota">Aplicada el {fecha(revision.application.appliedAt)}.</p>
+        <>
+          {/* La marca «Aplicada» ya está en el renglón: acá va solo cuándo (pasada de fineza, 30/11). */}
+          <p className="nota">Aplicada el {fecha(revision.application.appliedAt)}.</p>
+          {/* RR-41 (RR-10 y RR-14): lo que dejó, con un destino que no se confunde, y las dos etapas, si las hay. */}
+          <LoQueDejoLaRevision
+            area="ENTRENAMIENTO"
+            asesoradoId={asesoradoId}
+            aplicacion={revision.application}
+            versiones={versiones}
+            onAbrirElBorrador={() => irA('plan')}
+            versionDelPlan={(planId, numero) => <VersionDelPlanQueDejo planId={planId} numero={numero} />}
+            versionDelObjetivo={(versionId) => <ObjetivoQueEmitio versionId={versionId} />}
+          />
+        </>
       ) : (
         <>
           <p className="nota">{EFECTO_VISIBLE_DE_RESULTADO_DE_ENTRENAMIENTO[revision.result]}</p>
@@ -566,6 +598,65 @@ function SesionDeLaEvidencia({ origen, onNoDisponible }: { origen: OrigenDeDato;
         </p>
       ) : null}
       {vigente ? <Registro registro={vigente} /> : <p className="nota">La vista vigente de esta sesión no se puede resolver.</p>}
+    </div>
+  );
+}
+
+/** RR-41 (RR-10): la versión activada que preparó una revisión, por su id, con el lector histórico de la ficha. */
+function VersionDelPlanQueDejo({ planId, numero }: { planId: string; numero: number }) {
+  const { token, sesionPerdida } = useEntrenamiento();
+  const [r, setR] = useState<Resultado<{ data: PlanConObjetivos }> | null>(null);
+  const cargar = useCallback(async () => {
+    setR(null);
+    const res = await api.planConObjetivos(token, planId);
+    if (sesionPerdida(res)) return;
+    setR(res);
+  }, [token, planId, sesionPerdida]);
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+  const sinAcceso = r !== null && !r.ok && r.tipo === 'API' && (r.codigo === 'RESOURCE_NOT_FOUND' || r.status === 403);
+  if (r === null) return <Cargando />;
+  if (sinAcceso) return <p className="nota">Esta versión del plan no está disponible con tu acceso actual.</p>;
+  if (!r.ok) return <ErrorConReintento mensaje={textoDeFalla(motivoDeFalla(r), 'la versión del plan')} onReintentar={() => void cargar()} />;
+  return <PlanSoloLectura version={r.datos.data} numero={numero} acceso={{ token, sesionPerdida }} />;
+}
+
+/**
+ * RR-41 (RR-10): la versión del objetivo que emitió una revisión al aplicarse, por su id: el enunciado y su fundamento,
+ * y si todavía rige. Se lee con la lista de objetivos (API-TRN-04); si ya no está, se dice.
+ */
+function ObjetivoQueEmitio({ versionId }: { versionId: string }) {
+  const { token, asesoradoId, sesionPerdida } = useEntrenamiento();
+  const [r, setR] = useState<Resultado<{ data: VersionDeObjetivoDeEntrenamiento[] }> | null>(null);
+  const cargar = useCallback(async () => {
+    setR(null);
+    const res = await api.listarObjetivosDeEntrenamiento(token, asesoradoId);
+    if (sesionPerdida(res)) return;
+    setR(res);
+  }, [token, asesoradoId, sesionPerdida]);
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+  if (r === null) return <Cargando />;
+  if (!r.ok) return <ErrorConReintento mensaje={textoDeFalla(motivoDeFalla(r), 'la versión del objetivo')} onReintentar={() => void cargar()} />;
+  const o = r.datos.data.find((x) => x.versionId === versionId);
+  if (!o) return <p className="nota">Esta versión del objetivo no está disponible con tu acceso actual.</p>;
+  return (
+    <div className="version-del-objetivo" data-version-del-objetivo={versionId}>
+      <p className="nota">
+        Rige desde el {dia(o.effectiveFrom)} · {o.isEffective ? 'es la que rige hoy' : 'ya no rige: la reemplazó otra versión'}
+      </p>
+      <dl className="datos datos--alineados">
+        <div>
+          <dt>Objetivo</dt>
+          <dd>{o.objective.statement}</dd>
+        </div>
+        <div>
+          <dt>Fundamento</dt>
+          <dd>{o.rationale}</dd>
+        </div>
+      </dl>
     </div>
   );
 }

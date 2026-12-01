@@ -16,15 +16,18 @@
  * abren en el panel, con el permiso de hoy.
  */
 import {
+  cantidad,
   COPY_NUTRICION,
   EFECTO_VISIBLE_DE_RESULTADO,
   ETIQUETA_DE_RESULTADO,
   fechaCivil,
+  todasLasPaginas,
   type ContextoDeRevisionResponse,
   type EvaluacionNutricional,
   type EvidenciaResuelta,
   type OrigenDeDato,
   type Revision,
+  type VersionDeObjetivo,
   type VersionDePlan,
 } from '@be/domain';
 import { Enlace } from '../../../../components/enlace';
@@ -62,6 +65,10 @@ import { EstadoDeLectura, useNutricion } from './nutricion';
 import { OtrasAreas } from '../seguimiento/otras-areas-en-pantalla';
 import { VersionSoloLectura } from './plan';
 import { useNombres } from '../../../../lib/nombres-ocultos';
+import { LoQueDejoLaRevision, useVersionesDelPlan, type VersionesDelPlan } from '../lo-que-dejo-la-revision';
+import { textoDelMacro } from '../seguimiento/tira-del-objetivo';
+import { KcalDelObjetivo } from './suma-de-los-rangos';
+import { gramosDelObjetivo, macrosEnProporcion } from './planificacion';
 
 type Contexto = ContextoDeRevisionResponse['data'];
 type ResultadoApi = keyof typeof ETIQUETA_DE_RESULTADO;
@@ -114,6 +121,9 @@ export function VistaDeRevisiones() {
 /** La lista de revisiones registradas, con «Nueva revisión» (DEC-17). Su lectura no depende de un período. */
 function ListaDeRevisiones({ onAplicada }: { onAplicada: (texto: string, alPlan: boolean) => void }) {
   const { token, asesoradoId, sesionPerdida, ir } = useNutricion();
+  // RR-10: las versiones del plan, una sola lectura para toda la lista (lo que dejó cada revisión aplicada).
+  const leerLasVersiones = useCallback(() => todasLasPaginas((f) => api.listarPlanes(token, asesoradoId, f)), [token, asesoradoId]);
+  const planes = useVersionesDelPlan(leerLasVersiones, sesionPerdida);
   const [r, setR] = useState<Resultado<{ data: Contexto }> | null>(null);
   const cargar = useCallback(async () => {
     setR(null);
@@ -154,9 +164,11 @@ function ListaDeRevisiones({ onAplicada }: { onAplicada: (texto: string, alPlan:
                   key={rev.reviewId}
                   revision={rev}
                   primera={i === 0}
+                  versiones={planes.versiones}
                   onAplicada={(texto, alPlan) => {
                     onAplicada(texto, alPlan);
                     void cargar();
+                    planes.recargar();
                   }}
                 />
               ))}
@@ -434,11 +446,11 @@ function FormularioDeRevision({
   );
 }
 
-function ItemDeRevision({ revision, primera, onAplicada }: { revision: Revision; primera: boolean; onAplicada: (texto: string, alPlan: boolean) => void }) {
+function ItemDeRevision({ revision, primera, versiones, onAplicada }: { revision: Revision; primera: boolean; versiones: VersionesDelPlan; onAplicada: (texto: string, alPlan: boolean) => void }) {
   const { delProfesional } = useNombres();
   // TB-09: «Aplicar la revisión» desde la ficha trae esta revisión a la vista, con su «Aplicar».
   const pedida = useLaRevisionPedida(revision.reviewId);
-  const { token, sesionPerdida, accesoRetirado } = useNutricion();
+  const { token, asesoradoId, sesionPerdida, accesoRetirado, irA } = useNutricion();
   const intento = useClaveDeIntento();
   const [aplicando, setAplicando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
@@ -487,8 +499,20 @@ function ItemDeRevision({ revision, primera, onAplicada }: { revision: Revision;
         contenidoDelOrigen={(o, item, alNoEstarDisponible) => <OrigenDeLaEvidencia origen={o} item={item} onNoDisponible={alNoEstarDisponible} />}
       />
       {revision.application ? (
-        // La marca «Aplicada» ya está en el renglón: acá va solo cuándo (pasada de fineza, 30/11).
-        <p className="nota">Aplicada el {fecha(revision.application.appliedAt)}.</p>
+        <>
+          {/* La marca «Aplicada» ya está en el renglón: acá va solo cuándo (pasada de fineza, 30/11). */}
+          <p className="nota">Aplicada el {fecha(revision.application.appliedAt)}.</p>
+          {/* RR-10: lo que dejó, con un destino que no se confunde; RR-14: las dos etapas, si las hay. */}
+          <LoQueDejoLaRevision
+            area="NUTRICION"
+            asesoradoId={asesoradoId}
+            aplicacion={revision.application}
+            versiones={versiones}
+            onAbrirElBorrador={() => irA('plan')}
+            versionDelPlan={(planId, numero) => <VersionDeLaEvidencia planId={planId} numero={numero} onNoDisponible={() => undefined} />}
+            versionDelObjetivo={(versionId) => <ObjetivoQueEmitio versionId={versionId} />}
+          />
+        </>
       ) : (
         <>
           <p className="nota">{EFECTO_VISIBLE_DE_RESULTADO[revision.result]}</p>
@@ -540,4 +564,51 @@ function VersionDeLaEvidencia({ planId, numero, onNoDisponible }: { planId: stri
   if (sinAcceso) return <p className="nota">Esta versión del plan no está disponible con tu acceso actual.</p>;
   if (!r.ok) return <ErrorConReintento mensaje={textoDeFalla(motivoDeFalla(r), 'la versión del plan')} onReintentar={() => void cargar()} />;
   return <VersionSoloLectura version={r.datos.data} numero={numero} />;
+}
+
+/**
+ * RR-10: la versión del objetivo que emitió una revisión al aplicarse, por su id: la del momento, con lo que decía y si
+ * todavía rige. Se lee con la lista de objetivos (API-NUT-04), todas las páginas; si ya no está, se dice.
+ */
+function ObjetivoQueEmitio({ versionId }: { versionId: string }) {
+  const { token, asesoradoId, sesionPerdida } = useNutricion();
+  const [r, setR] = useState<Resultado<{ data: VersionDeObjetivo[] }> | null>(null);
+  const cargar = useCallback(async () => {
+    setR(null);
+    const res = await todasLasPaginas((f) => api.listarObjetivos(token, asesoradoId, f));
+    if (sesionPerdida(res)) return;
+    setR(res);
+  }, [token, asesoradoId, sesionPerdida]);
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+  if (r === null) return <Cargando />;
+  if (!r.ok) return <ErrorConReintento mensaje={textoDeFalla(motivoDeFalla(r), 'la versión del objetivo')} onReintentar={() => void cargar()} />;
+  const o = r.datos.data.find((x) => x.versionId === versionId);
+  if (!o) return <p className="nota">Esta versión del objetivo no está disponible con tu acceso actual.</p>;
+  const m = o.macronutrientDistribution;
+  return (
+    <div className="version-del-objetivo" data-version-del-objetivo={versionId}>
+      <p className="nota">
+        Rige desde el {dia(o.effectiveFrom)} · {o.isEffective ? 'es la que rige hoy' : 'ya no rige: la reemplazó otra versión'}
+      </p>
+      <dl className="datos datos--alineados">
+        <div>
+          <dt>Requerimiento energético</dt>
+          <dd>{cantidad(o.estimatedEnergyRequirement.value, 'kcal')} por día</dd>
+        </div>
+        <div>
+          <dt>Proteínas · carbohidratos · grasas</dt>
+          <dd>
+            {textoDelMacro(m.protein)} · {textoDelMacro(m.carbohydrate)} · {textoDelMacro(m.fat)} por día
+            <KcalDelObjetivo kcal={o.estimatedEnergyRequirement.value} gramos={gramosDelObjetivo(o)} enProporcion={macrosEnProporcion(o)} enLectura />
+          </dd>
+        </div>
+        <div>
+          <dt>Fundamento</dt>
+          <dd>{o.rationale}</dd>
+        </div>
+      </dl>
+    </div>
+  );
 }

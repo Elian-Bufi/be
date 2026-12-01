@@ -12304,6 +12304,23 @@ input[type='checkbox'].casilla-de-be:disabled {
   font-size: 1.3rem;
 }
 
+/* RR-10: lo que dejó una revisión aplicada, debajo de «Aplicada el …»: un renglón por cosa, con su acción al final. */
+.lo-que-dejo {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.15rem 0 0.4rem;
+}
+
+.lo-que-dejo p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* La versión del objetivo que emitió una revisión, en el panel. */
+.version-del-objetivo .datos {
+  margin-top: 0.5rem;
+}
+
 /*
  * Una revisión nueva: la cabecera (el título, «En preparación · sin registrar» y, a la derecha, el período con su
  * control y de dónde salió), las dos tarjetas de los pasos y la barra pegada abajo. Los anchos se deciden por el lugar
