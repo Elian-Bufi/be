@@ -747,6 +747,10 @@ export function FormularioDeObjetivo({ evaluaciones, onEmitido, onCancelar }: { 
   const [fundamento, setFundamento] = useState('');
   // DL-179 (CTX-D12): «Citar» desde el panel suma un renglón con la cita y su fuente al fundamento (el objetivo no tiene
   // citas en su contrato: CTX-P07).
+  // El receptor se anota una vez y lee el fundamento al citar: anotarlo de nuevo con cada letra encadenaba
+  // actualizaciones del proveedor y, tipeando sin pausa, React cortaba con el error #185 (recorrido del simulacro, 1/12).
+  const fundamentoActual = useRef(fundamento);
+  fundamentoActual.current = fundamento;
   const receptorDelObjetivo = useMemo<ReceptorDeCitas>(
     () => ({
       area: 'ENTRENAMIENTO',
@@ -755,12 +759,15 @@ export function FormularioDeObjetivo({ evaluaciones, onEmitido, onCancelar }: { 
       maximo: null,
       // Nunca lo de salud: el objetivo viaja con el plan que la persona comparte (API-RES-06).
       citar: (citas) => {
-        const r = fundamentoConCitas(fundamento, citas, (iso) => dia(iso));
-        if (r.resultado === 'citada') setFundamento(r.texto);
+        const r = fundamentoConCitas(fundamentoActual.current, citas, (iso) => dia(iso));
+        if (r.resultado === 'citada') {
+          fundamentoActual.current = r.texto;
+          setFundamento(r.texto);
+        }
         return r.resultado;
       },
     }),
-    [fundamento],
+    [],
   );
   useReceptorDeCitas(receptorDelObjetivo);
   const [desde, setDesde] = useState(ahoraLocal());

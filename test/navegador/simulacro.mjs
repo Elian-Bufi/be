@@ -400,7 +400,8 @@ export async function simulacro({ p, d, salida }) {
       await escribirSeguro(p, b, '#objetivo-carbohidratos', '260', { delay: 60 });
       await escribirSeguro(p, b, '#objetivo-grasas', '60', { delay: 60 });
       b.momento = 'escribir el fundamento del objetivo de Nutrición';
-      await escribirSeguro(p, b, '#objetivo-fundamento', 'Objetivo inicial: sostener el peso y ordenar el almuerzo.', { delay: 60 });
+      // Sin pausa entre teclas a propósito: así aparecía el error #185 (el receptor de citas se anotaba con cada letra).
+      await escribirSeguro(p, b, '#objetivo-fundamento', 'Objetivo inicial: sostener el peso y ordenar el almuerzo.');
       await capturas(p, salida, 'simulacro-05b-objetivo');
       await clic(p, 'form button[type="submit"]', 'Guardar nueva versión');
       // El plan, en blanco, con el Almuerzo.

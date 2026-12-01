@@ -562,6 +562,10 @@ export function FormularioDeObjetivo({
   const [valores, setValores] = useState(objetivoVacio(evaluacionMasReciente(evaluaciones)));
   // DL-179 (CTX-D12): «Citar» desde el panel suma un renglón con la cita y su fuente al fundamento (CTX-P07: sin citas
   // estructurales en el objetivo). Nunca lo de salud: el objetivo viaja con el plan que la persona comparte (API-RES-06).
+  // El receptor se anota una vez y lee el fundamento al citar: anotarlo de nuevo con cada letra encadenaba
+  // actualizaciones del proveedor y, tipeando sin pausa, React cortaba con el error #185 (recorrido del simulacro, 1/12).
+  const fundamentoActual = useRef(valores.fundamento);
+  fundamentoActual.current = valores.fundamento;
   const receptorDelObjetivo = useMemo<ReceptorDeCitas>(
     () => ({
       area: 'NUTRICION',
@@ -569,12 +573,15 @@ export function FormularioDeObjetivo({
       citadas: new Set<string>(),
       maximo: null,
       citar: (citas) => {
-        const r = fundamentoConCitas(valores.fundamento, citas, (iso) => dia(iso));
-        if (r.resultado === 'citada') setValores((v) => ({ ...v, fundamento: r.texto }));
+        const r = fundamentoConCitas(fundamentoActual.current, citas, (iso) => dia(iso));
+        if (r.resultado === 'citada') {
+          fundamentoActual.current = r.texto;
+          setValores((v) => ({ ...v, fundamento: r.texto }));
+        }
         return r.resultado;
       },
     }),
-    [valores.fundamento],
+    [],
   );
   useReceptorDeCitas(receptorDelObjetivo);
   // En el primer plan, el formulario se abre apenas se registra la evaluación, antes de que la lista vuelva a leerse.

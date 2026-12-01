@@ -70,6 +70,18 @@ test('El Resumen de Entrenamiento dibuja las 4 semanas con la lectura que ya hac
   assert.match(grafico, /\{cuenta \? null : \(/);
 });
 
+test('El fundamento del objetivo no vuelve a anotar el receptor de citas con cada letra (error #185)', () => {
+  for (const [nombre, fuente] of [
+    ['Nutrición', leer('nutrition/formularios.tsx')],
+    ['Entrenamiento', leer('training/resumen.tsx')],
+  ]) {
+    const desde = fuente.indexOf("destino: 'objetivo'");
+    const bloque = fuente.slice(desde, fuente.indexOf('useReceptorDeCitas(receptorDelObjetivo)', desde));
+    assert.match(bloque, /fundamentoConCitas\(fundamentoActual\.current,/, `${nombre}: lee el fundamento al citar`);
+    assert.match(bloque, /\n\s*\[\],\n\s*\);\s*$/, `${nombre}: el receptor no depende del texto`);
+  }
+});
+
 test('Cada revisión registrada ofrece el gráfico de su período, montado recién al pedirlo', () => {
   const periodo = leer('grafico-del-periodo.tsx');
   assert.match(periodo, /\{abierto \? children\(\) : null\}/);
