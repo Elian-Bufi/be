@@ -40,6 +40,8 @@ import {
   partesDeObservacion,
   primerPlanDelPeriodo,
   pendientesDelArea,
+  laRevisionAcordadaYaSeRegistro,
+  DIAS_DE_LA_REVISION_DE_LA_FECHA,
   sintesisDelResumen,
   textoDeObservacion,
   textoDelAlcance,
@@ -938,4 +940,23 @@ test('RR-04: los pendientes del Resumen del área son los de la ficha, con la mi
   assert.deepEqual(delResumen.map((o) => o.regla), EXPLICITOS);
   // Sin resumen (no se pudo leer o no hay datos), ningún pendiente: quien lo muestra no dice «nada pendiente».
   assert.deepEqual(pendientesDelArea('NUTRICION', null, d.hoy), []);
+});
+
+test('TA-13 en los pendientes: la revisión de la fecha acordada ya registrada saca «Próxima revisión», en la ficha y en el Resumen', () => {
+  const conRevision = (recordedAt: string) =>
+    nutricion({ lastReview: { reviewId: REVISION, recordedAt, author: PRO, application: { appliedAt: recordedAt, createdPlanId: null, createdObjectiveVersionId: null } }, activePlan: { planVersionId: V3, activatedAt: '2026-09-25T13:00:00.000Z', nextReviewAt: HOY } });
+  const reglas = (resumen: ResumenDeNutricion) => {
+    const d: DatosDeLaSintesis = { ...DATOS, nutricion: { ...DATOS.nutricion!, resumen } };
+    const deLaFicha = sintesisDelResumen(d).filter((o) => o.area === 'NUTRICION' && o.regla === 'PROXIMA_REVISION');
+    const delResumen = pendientesDelArea('NUTRICION', resumen, d.hoy).filter((o) => o.regla === 'PROXIMA_REVISION');
+    assert.deepEqual(delResumen, deLaFicha, 'la ficha y el Resumen dicen lo mismo');
+    return delResumen.length;
+  };
+  // Registrada el mismo día acordado (el caso del simulacro): ya no es un pendiente.
+  assert.equal(reglas(conRevision(AHORA)), 0);
+  // Siete días antes todavía cuenta como la de esa fecha; ocho días antes, no.
+  assert.equal(reglas(conRevision('2026-10-02T15:00:00.000Z')), 0);
+  assert.equal(reglas(conRevision('2026-10-01T15:00:00.000Z')), 1);
+  assert.equal(laRevisionAcordadaYaSeRegistro(null, HOY, 'America/Argentina/Buenos_Aires'), false);
+  assert.equal(DIAS_DE_LA_REVISION_DE_LA_FECHA, 7);
 });
