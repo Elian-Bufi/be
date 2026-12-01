@@ -18,9 +18,10 @@ type Macro = VersionDeObjetivo['macronutrientDistribution']['protein'];
 export type MacrosDelObjetivo = { readonly estado: 'cargando' } | { readonly estado: 'listos'; readonly valor: VersionDeObjetivo['macronutrientDistribution'] } | { readonly estado: 'falla' } | null;
 
 const DE_LOS_MACROS: readonly { readonly clave: 'carbohydrate' | 'fat' | 'protein'; readonly nombre: string; readonly icono: NombreDeIcono }[] = [
+  // Pasada final B06: el mismo orden que las opciones y el panel: Proteínas · Carbohidratos · Grasas.
+  { clave: 'protein', nombre: 'Proteínas', icono: 'proteinas' },
   { clave: 'carbohydrate', nombre: 'Carbohidratos', icono: 'carbohidratos' },
   { clave: 'fat', nombre: 'Grasas', icono: 'grasas' },
-  { clave: 'protein', nombre: 'Proteínas', icono: 'proteinas' },
 ];
 
 /** Un macro en gramos por día lleva «g»; uno declarado como proporción de las calorías no es una cantidad de gramos. */

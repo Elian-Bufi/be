@@ -97,7 +97,7 @@ test('NUP-01 (NUP-D03) · la pista dice la composición cada 100 g y de dónde s
 test('NUP-02 · la comida plegada dice lo que aporta de la opción que menos a la que más, sin sumar alternativas', () => {
   const dia = { label: 'Habitual', meals: [comida('Almuerzo', [opcion('Arroz', [itemDelPlan('arroz', 200)]), opcion('Fruta', [itemDelPlan('banana', 100)])]), comida('Cena', [])] };
   const r = R.rangosDelDia(dia, 0, COMPOSICIONES, NOMBRES, sinReceta);
-  assert.equal(P.loQueAportaLaComida(r.comidas[0].rango, 2), '89–260 kcal · P 1,1–5,4 g · C 22,8–56,4 g · G 0,3–0,6 g');
+  assert.equal(P.loQueAportaLaComida(r.comidas[0].rango, 2), '89 a 260 kcal · P 1,1 a 5,4 g · C 22,8 a 56,4 g · G 0,3 a 0,6 g');
   assert.equal(P.loQueAportaLaComidaEnPalabras(r.comidas[0].rango, 2), 'Según la opción, aporta Energía de 89 a 260 kcal · Proteínas de 1,1 a 5,4 g · Carbohidratos de 22,8 a 56,4 g · Grasas de 0,3 a 0,6 g');
   assert.equal(P.loQueAportaLaComida(r.comidas[1].rango, 0), null, 'sin opciones no hay nada que decir');
   // Una opción sola: un número, no un rango.
@@ -171,10 +171,10 @@ test('NUP-06 (NUP-D06) · la suma de los rangos de las comidas frente al objetiv
   assert.deepEqual([suma.kcal.min, suma.kcal.max], [1430, 2035]);
   const filas = P.sumaFrenteAlObjetivo(suma, P.objetivoDelDia({ estimatedEnergyRequirement: { value: 2500 }, macronutrientDistribution: { protein: { value: 112, unit: 'g/day' }, carbohydrate: { value: 80, unit: 'g/day' }, fat: { value: 335, unit: 'g/day' } } }));
   assert.deepEqual(filas.map(P.filaEnUnaLinea), [
-    'kcal · 1.430–2.035 kcal · objetivo 2.500 kcal · 465 kcal por encima del máximo',
-    'Proteínas · 95–130 g · objetivo 112 g · adentro',
-    'Carbohidratos · 150–210 g · objetivo 80 g · 70 g por debajo del mínimo',
-    'Grasas · 50–75 g · objetivo 335 g · 260 g por encima del máximo',
+    'kcal · 1.430 a 2.035 kcal · objetivo 2.500 kcal · 465 kcal por encima del máximo',
+    'Proteínas · 95 a 130 g · objetivo 112 g · adentro',
+    'Carbohidratos · 150 a 210 g · objetivo 80 g · 70 g por debajo del mínimo',
+    'Grasas · 50 a 75 g · objetivo 335 g · 260 g por encima del máximo',
   ]);
   assert.match(filas[0].nota, /4, 4 y 9 kcal por gramo/);
   // La franja: la suma y la marca del objetivo en la misma escala.

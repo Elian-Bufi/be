@@ -209,6 +209,12 @@
   font-size: 0.875rem;
 }
 
+/* Pasada final M11: sin `min-width: 0`, dentro de una grilla o un flex la tabla ensanchaba su contenedor en vez de desplazarse. */
+.grafico-base__tabla,
+.grafico-base__tabla-desplazable {
+  min-width: 0;
+}
+
 .grafico-base__tabla-desplazable {
   max-width: 100%;
   overflow-x: auto;

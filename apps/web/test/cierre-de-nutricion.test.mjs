@@ -97,7 +97,9 @@ test('RP-D97 · las tarjetas del cuadro de la opción llevan el ícono de cada m
   const cuadro = leer('app/pro/advisees/nutrition/cuadro-de-la-opcion.tsx');
   assert.match(cuadro, /<Icono nombre=\{ICONO_DEL_MACRO\[MACRO_DEL_NUTRIENTE\[n\]\]\} tamano=\{15\} \/>\n\s*\{NOMBRE_DEL_TOTAL\[n\]\}/);
   assert.match(cuadro, /<Icono nombre="fibra" tamano=\{15\} \/>/);
-  assert.match(cuadro, /className="cuadro-de-la-opcion__rango-del-macro"/);
+  // Pasada final M15: «Lo que cubren las opciones» es una lista con nombre y valor, con el mismo ícono y sin «·» sueltos.
+  assert.match(cuadro, /<dl className="cuadro-de-la-opcion__totales cuadro-de-la-opcion__rango">/);
+  assert.match(cuadro, /rangoCorto\(rango\[n\], n\)/);
 });
 
 test('RP-D94 · Administración dice por qué no se decidió una propuesta, no «no disponible»', () => {

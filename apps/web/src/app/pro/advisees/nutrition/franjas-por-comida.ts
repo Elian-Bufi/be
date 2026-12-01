@@ -20,6 +20,7 @@
  */
 import { MACROS_DEL_RANGO, numero, type MacroDelRango, type Nutrientes, type Rango as RangoIndicado } from '@be/domain';
 import { cantidadAbreviada, cifraDeLosLimites, type MacroConIcono } from './abreviaturas-de-macros';
+import { rangoEnTexto } from './rangos';
 import { KCAL_POR_GRAMO, ubicar, type Limites, type Ubicacion } from './planificacion';
 import type { NutrienteDelRango, PorQueFalta, Rango, RangoPorNutriente, TotalDeLaOpcion } from './rangos';
 
@@ -307,7 +308,7 @@ export function deCuantoACuanto(r: FranjaDelRenglon): string | null {
   const vs = r.valores.map((v) => v.valor);
   const min = Math.min(...vs);
   const max = Math.max(...vs);
-  return min === max ? cifra(r.renglon, min) : `${cifra(r.renglon, min)}–${cifra(r.renglon, max)}`;
+  return rangoEnTexto(cifra(r.renglon, min), cifra(r.renglon, max));
 }
 
 /** C: la porción de una receta en su renglón: su valor («32 g P» o «Sin dato») y dónde queda («por encima, 6 g»). */
@@ -374,7 +375,7 @@ export function tramosDelDia(dia: RangoPorNutriente, rango: RangoIndicado | null
     if (!Number.isFinite(Number(v.min)) || !Number.isFinite(Number(v.max))) return sinDato();
     const min = comoSeMuestra(r, Number(v.min));
     const max = comoSeMuestra(r, Number(v.max));
-    const cifraDelTramo = min === max ? cifra(r, min) : `${cifra(r, min)} a ${cifra(r, max)}`;
+    const cifraDelTramo = rangoEnTexto(cifra(r, min), cifra(r, max));
     const visible = cantidadAbreviada(r, cifraDelTramo);
     if (!limites) return { renglon: r, limites, banda: null, sinDato: false, tramo: null, cifra: cifraDelTramo, enPalabras: `${NOMBRE_DEL_RENGLON[r]} del día: ${visible}` };
     const tope = topeDeLaEscala(limites, [max]);

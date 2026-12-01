@@ -4954,6 +4954,23 @@ ul.modos-de-analizar__aviso {
   margin: 0.3rem 0 0;
 }
 
+/* Pasada final M15: en la columna angosta del cuadro de la opción, el objetivo es una lista vertical (nombre a la izquierda,
+   valor a la derecha), como «Esta opción, al instante». */
+.cuadro-de-la-opcion__tarjeta .tira-del-objetivo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cuadro-de-la-opcion__tarjeta .tira-del-objetivo > div {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+}
+
+.cuadro-de-la-opcion__tarjeta .tira-del-objetivo dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
 /* Los hechos del área: lo pendiente, lo nuevo desde su revisión y lo del período. */
 .area__hechos {
   margin-top: 0.45rem;
@@ -11185,8 +11202,9 @@ input[type='checkbox'].casilla-de-be:disabled {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.6rem;
-  /* La tabla no se estira a todo el ancho: son cuatro datos cortos por fila. */
-  max-width: 62rem;
+  /* Pasada final M14: la opción ocupa el ancho de su tarjeta; con un tope de 62 rem, la tabla terminaba antes del borde y las
+     acciones del pie caían a un segundo renglón, a mitad de la tarjeta. */
+  max-width: none;
 }
 
 .opcion-del-editor > .nota {

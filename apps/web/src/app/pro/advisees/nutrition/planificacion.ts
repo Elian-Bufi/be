@@ -14,7 +14,7 @@
  */
 import { numero, nutrienteParaMostrar, origenEnElCatalogo, MACROS_DEL_RANGO, type ComposicionParaCalcular, type MacroDelRango, type Rango as RangoIndicado, type RangoDeMacro } from '@be/domain';
 import { limitesEnPalabras, NOMBRE_DEL_MACRO } from './rangos-indicados';
-import { COPY_RANGOS, faltantesDeLaOpcion, NUTRIENTES_DEL_RANGO, sinDatoEnPalabras, totalDeLaOpcion, totalEnPalabras, totalEnUnaLinea, type ComposicionConocida, type ItemParaElTotal, type NutrienteDelRango, type PorQueFalta, type Rango, type RangoPorNutriente, type TotalDeLaOpcion } from './rangos';
+import { COPY_RANGOS, rangoEnTexto, faltantesDeLaOpcion, NUTRIENTES_DEL_RANGO, sinDatoEnPalabras, totalDeLaOpcion, totalEnPalabras, totalEnUnaLinea, type ComposicionConocida, type ItemParaElTotal, type NutrienteDelRango, type PorQueFalta, type Rango, type RangoPorNutriente, type TotalDeLaOpcion } from './rangos';
 
 // ─── NUP-01 · Lo que aporta un alimento ────────────────────────────────────────────────────────────────────────
 
@@ -124,7 +124,7 @@ function deCuantoACuanto(r: Rango, n: NutrienteDelRango): string | null {
   if (r.tipo === 'sin-dato') return null;
   const min = mostrar(r.min, n);
   const max = mostrar(r.max, n);
-  return min === max ? min : `${min}–${max}`;
+  return rangoEnTexto(min, max);
 }
 
 /**
@@ -373,9 +373,7 @@ function filaFrenteAlObjetivo(
   const techo = s.max;
   const suma =
     piso && techo !== null
-      ? s.min === techo
-        ? `${cifra(s.min)} ${unidad}`
-        : `${cifra(s.min)}–${cifra(techo)} ${unidad}`
+      ? `${rangoEnTexto(cifra(s.min), cifra(techo))} ${unidad}`
       : piso
         ? `desde ${cifra(s.min)} ${unidad}`
         : techo !== null

@@ -25,6 +25,14 @@ test('PASADA-A5 · el período de solo hoy dice que hoy sigue en curso, con el c
   assert.match(fuente, />Registros<\/Enlace>/);
 });
 
+test('PASADA-M13 · un rango se escribe siempre «0 a 42», sin decimales vacíos; con el mismo extremo, un número', async () => {
+  const { rangoEnTexto } = await import('../src/app/pro/advisees/nutrition/rangos.ts');
+  assert.equal(rangoEnTexto('0,0', '42,0'), '0 a 42');
+  assert.equal(rangoEnTexto('1,1', '5,4'), '1,1 a 5,4');
+  assert.equal(rangoEnTexto('520', '520'), '520');
+  assert.equal(rangoEnTexto('1.430', '2.035'), '1.430 a 2.035');
+});
+
 test('PASADA-A6 · «Sin indicado del día» dice el motivo del último día, aunque haya más días sin plan', () => {
   const sinPlan = (date) => ({ date, state: 'UNDETERMINED', reason: 'NO_ACTIVE_PLAN' });
   const dias = [...['2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30'].map(sinPlan), { date: '2026-12-01', state: 'UNDETERMINED', reason: 'SEVERAL_OPTIONS' }];

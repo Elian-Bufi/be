@@ -115,7 +115,8 @@ export function celdaDeLaComparacion(m: MetricaDeLaComparacion, p: PuntoAnalitic
   const conIndicado = indicado?.state === 'DETERMINED' ? indicado : null;
   if (!p && !conIndicado) return null;
   const partes: string[] = [];
-  if (p && p.value !== null) partes.push(C.indicadoYRegistrado.registrado(`${valorDelDia(p.value, m.metrica)} (${calidadDelDia(p, false)})`));
+  // M11: un día con todo (lo común) va sin aclaración en la celda; la aclaración larga está una vez en el pie.
+  if (p && p.value !== null) partes.push(C.indicadoYRegistrado.registrado(saberDelDia(p) === 'CON_TODO' ? valorDelDia(p.value, m.metrica) : `${valorDelDia(p.value, m.metrica)} (${calidadDelDia(p, false)})`));
   else if (p) partes.push(calidadDelDia(p, false));
   else partes.push(C.indicadoYRegistrado.sinRegistro);
   if (conIndicado) partes.push(C.indicadoYRegistrado.indicado(valorDelDia(conIndicado.value, m.metrica)));
@@ -232,6 +233,7 @@ export function graficoDeLaComparacion(e: EntradaDeLaComparacion): GraficoArmado
     aclaraciones: [
       ...(sinIndicado ? [sinIndicado] : [C.indicadoYRegistrado.comoSeLeeLaDiferencia]),
       CAPAS_DE_LA_COMPARACION.regla,
+      C.indicadoYRegistrado.diaSinAclaracion,
       C.indicadoYRegistrado.comidaDiferenteSinCantidades,
       ...aclaracionesDeLaSuma(),
       ...(e.enTramos ? ['Las comidas de cada día se leyeron en tramos de 92 días.'] : []),
