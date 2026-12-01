@@ -155,7 +155,7 @@ export function VistaDeResumen() {
 
   return (
     <LecturasParciales lecturas={TODAS.map((c) => ({ nombre: NOMBRE[c], lectura: lecturas[c] }))} onReintentar={() => void leer(TODAS.filter((c) => fallo(lecturas[c])))}>
-      <div className="secciones">
+      <div className="secciones resumen-del-area">
         {aviso ? (
           <AvisoFlotante onCerrar={() => setAviso(null)}>
             <p>{aviso}</p>
@@ -172,7 +172,7 @@ export function VistaDeResumen() {
         />
         <Estado lecturas={lecturas} onIrA={irA} onVerRevision={(reviewId) => (reviewId ? ir({ vista: 'revisiones', revision: reviewId }, { agregarAlHistorial: true }) : irA('revisiones'))} />
 
-        <section className="seccion" aria-labelledby="titulo-objetivo">
+        <section className="seccion seccion--media" aria-labelledby="titulo-objetivo">
           <h2 id="titulo-objetivo">{COPY_ENTRENAMIENTO.objetivoVigente}</h2>
           <SegunLectura lectura={objetivo}>
             {(vigente) =>
@@ -289,7 +289,7 @@ export function VistaDeResumen() {
 function Estado({ lecturas, onIrA, onVerRevision }: { lecturas: Lecturas; onIrA: (v: 'plan' | 'ejecuciones' | 'revisiones') => void; onVerRevision: (reviewId: string | null) => void }) {
   const { planes, contexto } = lecturas;
   return (
-    <section className="seccion" aria-labelledby="titulo-estado">
+    <section className="seccion seccion--media" aria-labelledby="titulo-estado">
       <h2 id="titulo-estado">Estado del seguimiento</h2>
       <dl className="datos datos--alineados">
         <div>

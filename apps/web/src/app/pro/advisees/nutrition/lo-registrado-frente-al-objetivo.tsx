@@ -60,7 +60,7 @@ export function LoRegistradoFrenteAlObjetivo() {
       r && r.valor !== null && estado.serie ? (
         <>
           {valorParaMostrar(r.valor, DEFINICION, estado.serie.unit)} por día, de media
-          <span className="nota datos__periodo">{coberturaBreve(r).principal.join(' · ')}. Al lado del requerimiento, sin restarse.</span>
+          <span className="nota datos__periodo">{coberturaBreve(r).principal.join(' · ')}.</span>
         </>
       ) : (
         <span className="tenue">Sin días con calorías registradas en los últimos 7 días (sin contar hoy, que sigue en curso): no es un cero.</span>

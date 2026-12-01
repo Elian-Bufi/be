@@ -16435,6 +16435,38 @@ a.cifras-desde-la-revision__celda:focus-visible {
   list-style: none;
 }
 
+/* RR-08: el Resumen de cada área. En una columna, a un ancho de lectura; cuando el lugar que le queda (no la ventana: la
+   navegación y el contexto también ocupan) alcanza para dos, Estado y Objetivo van lado a lado y lo demás (pendientes,
+   la semana, los formularios) ocupa las dos. Un formulario abierto sigue a su ancho de lectura. */
+.seccion-del-area:has(.resumen-del-area) {
+  container-type: inline-size;
+}
+
+.resumen-del-area {
+  max-width: 72rem;
+}
+
+.resumen-del-area > .seccion:has(form) {
+  max-width: 72rem;
+}
+
+@container (min-width: 80rem) {
+  .resumen-del-area {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    max-width: none;
+  }
+
+  .resumen-del-area > * {
+    grid-column: 1 / -1;
+  }
+
+  .resumen-del-area > .seccion--media {
+    grid-column: auto;
+  }
+}
+
 /* RR-03: la misma barra en el Resumen de Nutrición, debajo de la frase de la semana, a un ancho de lectura. */
 .registros-de-la-semana {
   display: block;

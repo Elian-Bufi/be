@@ -144,7 +144,7 @@ export function Entrenamiento() {
       retirado={retirado}
       onActualizar={volverALeer}
       // Registros (parte 2), Plan (parte 8) y Revisiones (parte 10) ya están recompuestas: usan todo el ancho y tienen su ayuda.
-      ancho={vista === 'ejecuciones' || vista === 'plan' || vista === 'revisiones'}
+      ancho={vista === 'ejecuciones' || vista === 'plan' || vista === 'revisiones' || vista === 'resumen'}
       ayuda={vista === 'ejecuciones' ? <AyudaDeRegistrosDeEntrenamiento /> : vista === 'plan' ? <AyudaDelPlanDeEntrenamiento /> : vista === 'revisiones' ? <AyudaDeRevisiones area="ENTRENAMIENTO" /> : null}
     >
       {contexto ? (

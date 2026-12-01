@@ -172,7 +172,7 @@ function Resumen({
   const objetivoNoSePuede = !evaluaciones?.ok || !objetivos?.ok ? 'Para una versión nueva del objetivo hay que poder leer las evaluaciones y el objetivo vigente.' : null;
 
   return (
-    <div className="secciones">
+    <div className="secciones resumen-del-area">
       {aviso ? (
         <AvisoFlotante onCerrar={onCerrarAviso}>
           <p>{aviso}</p>
@@ -181,7 +181,7 @@ function Resumen({
 
       <PendientesDelArea area="NUTRICION" acciones={acciones} />
 
-      <section className="seccion" aria-labelledby="titulo-estado">
+      <section className="seccion seccion--media" aria-labelledby="titulo-estado">
         <h2 id="titulo-estado">Estado del seguimiento</h2>
         <dl className="datos datos--alineados">
           <div>
@@ -278,9 +278,7 @@ function Resumen({
         </dl>
       </section>
 
-      <LaSemanaEnElResumen />
-
-      <section className="seccion" aria-labelledby="titulo-objetivo">
+      <section className="seccion seccion--media" aria-labelledby="titulo-objetivo">
         <h2 id="titulo-objetivo">Objetivo</h2>
         {objetivos === null ? <Cargando /> : null}
         {objetivos && !objetivos.ok ? <p className="nota">No se pudo leer el objetivo: el aviso de arriba lo vuelve a pedir.</p> : null}
@@ -334,6 +332,8 @@ function Resumen({
         ) : null}
         {objetivos?.ok && !efectivo ? <p>{COPY_NUTRICION.sinObjetivo}</p> : null}
       </section>
+
+      <LaSemanaEnElResumen />
 
       {formulario === 'evaluacion' ? (
         <section className="seccion">
