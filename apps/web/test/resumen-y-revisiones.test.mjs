@@ -77,9 +77,12 @@ test('TEST-RR-04: la cobertura de la semana, la misma lectura y el mismo texto q
   assert.match(SEMANA, /export const DIAS_DE_LA_SEMANA_DEL_RESUMEN = 7;/);
   assert.match(SEMANA, /&p=\$\{DIAS_DE_LA_SEMANA_DEL_RESUMEN\}/);
   // El mismo texto en las dos pantallas.
-  assert.match(SEMANA, /textoDeLaCobertura\(estado\.cobertura\)/);
+  assert.match(SEMANA, /textoDeLaCobertura\(cobertura\)/);
   assert.match(INFORMACION, /textoDeLaCobertura\(c\)/);
   assert.doesNotMatch(INFORMACION, /c\.recordsWithQuantities/, 'la ficha ya no arma su propio texto');
+  // La barra partida es la de la tarjeta «Registros del período» de la ficha: la misma función.
+  assert.match(SEMANA, /const r = losRegistrosDelPeriodo\(cobertura\);/);
+  assert.match(SEMANA, /className="barra-partida" aria-hidden="true"/);
   // Una falla no es «Sin registros»; una cobertura no lleva porcentaje.
   assert.match(SEMANA, /estado\.tipo === 'falla' \? \(\s*<>\s*<span className="tenue">No se pudo leer: no quiere decir que no haya\.<\/span>/);
   for (const fuente of [SEMANA, PALABRAS]) assert.doesNotMatch(fuente.replace(/\/\*\*[\s\S]*?\*\//g, ''), /%|porcentaje|cumplimiento|adherencia/i);

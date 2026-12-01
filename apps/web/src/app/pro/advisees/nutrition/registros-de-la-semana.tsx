@@ -7,7 +7,8 @@
  * - Sin porcentaje (una cobertura no lleva, GUIA-UX-UI). Las comidas del plan, sin contar hoy, que sigue en curso.
  * - Si la lectura falla, lo dice y se puede reintentar: nunca «Sin registros». Sin acceso a Nutrición, tampoco.
  */
-import { comidasDelPlanEnPalabras, type ResultadoDeProyeccionNutricional } from '@be/domain';
+import { type ResultadoDeProyeccionNutricional } from '@be/domain';
+import { losRegistrosDelPeriodo, textoDeLasComidas, textoDeLosRectificados } from '../seguimiento/piezas-del-area';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Enlace } from '../../../../components/enlace';
 import { api } from '../../../../lib/api';
@@ -19,6 +20,48 @@ type Cobertura = ResultadoDeProyeccionNutricional['coverage'];
 type Estado = { readonly tipo: 'cargando' } | { readonly tipo: 'falla' } | { readonly tipo: 'sin-acceso' } | { readonly tipo: 'lista'; readonly cobertura: Cobertura | null };
 
 export const DIAS_DE_LA_SEMANA_DEL_RESUMEN = 7;
+
+/**
+ * Lo leído: la frase de la cobertura (la de «La información disponible») y debajo la barra partida con sus cuentas y las
+ * comidas del plan, las de la tarjeta «Registros del período» de la ficha (`losRegistrosDelPeriodo`): el mismo dibujo.
+ */
+function Semana({ cobertura, enLaFicha }: { cobertura: Cobertura | null; enLaFicha: string }) {
+  const r = losRegistrosDelPeriodo(cobertura);
+  const enlace = (
+    <Enlace className="boton boton--discreto boton--con-flecha" href={enLaFicha}>
+      Ver en la ficha<span className="visualmente-oculto">, con los últimos 7 días</span>
+    </Enlace>
+  );
+  if (!cobertura || cobertura.records === 0 || !r) {
+    return (
+      <>
+        Sin registros en los últimos 7 días. {enlace}
+      </>
+    );
+  }
+  return (
+    <>
+      {textoDeLaCobertura(cobertura)}. {enlace}
+      <span className="registros-de-la-semana">
+        <span className="barra-partida" aria-hidden="true">
+          {r.tramos.map((t) => (
+            <span key={t.clave} className="barra-partida__tramo" data-tramo={t.clave} style={{ flexGrow: t.fraccion }} />
+          ))}
+        </span>
+        <span className="barra-partida__cuentas" role="list">
+          {r.tramos.map((t) => (
+            <span key={t.clave} role="listitem">
+              <span className="barra-partida__muestra" data-tramo={t.clave} aria-hidden="true" />
+              <strong className="cifra">{t.cifra}</strong> {t.texto}
+            </span>
+          ))}
+          {r.rectificados > 0 ? <span role="listitem">{textoDeLosRectificados(r.rectificados)}</span> : null}
+        </span>
+      </span>
+      {r.comidas ? <span className="nota datos__periodo">{textoDeLasComidas(r.comidas)}.</span> : null}
+    </>
+  );
+}
 
 export function RegistrosDeLaSemana() {
   const { token, asesoradoId, sesionPerdida } = useNutricion();
@@ -60,15 +103,7 @@ export function RegistrosDeLaSemana() {
           </>
         ) : null}
         {estado.tipo === 'sin-acceso' ? <span className="tenue">No disponible con tu acceso actual.</span> : null}
-        {estado.tipo === 'lista' ? (
-          <>
-            {estado.cobertura && estado.cobertura.records > 0 ? textoDeLaCobertura(estado.cobertura) : 'Sin registros en los últimos 7 días.'}{' '}
-            <Enlace className="boton boton--discreto boton--con-flecha" href={enLaFicha}>
-              Ver en la ficha<span className="visualmente-oculto">, con los últimos 7 días</span>
-            </Enlace>
-            {estado.cobertura && estado.cobertura.records > 0 ? <span className="nota datos__periodo">Comidas del plan, sin contar hoy: {comidasDelPlanEnPalabras(estado.cobertura.planMeals)}</span> : null}
-          </>
-        ) : null}
+        {estado.tipo === 'lista' ? <Semana cobertura={estado.cobertura} enLaFicha={enLaFicha} /> : null}
       </dd>
     </div>
   );

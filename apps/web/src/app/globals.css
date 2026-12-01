@@ -16435,7 +16435,19 @@ a.cifras-desde-la-revision__celda:focus-visible {
   list-style: none;
 }
 
-.barra-partida__cuentas li {
+/* RR-03: la misma barra en el Resumen de Nutrición, debajo de la frase de la semana, a un ancho de lectura. */
+.registros-de-la-semana {
+  display: block;
+  max-width: 26rem;
+  margin-top: 0.45rem;
+}
+
+.registros-de-la-semana .barra-partida__cuentas {
+  display: flex;
+}
+
+.barra-partida__cuentas li,
+.registros-de-la-semana .barra-partida__cuentas > [role='listitem'] {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
