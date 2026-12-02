@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { register } from 'node:module';
 import test from 'node:test';
-import { serieDisponible, terminosProhibidosEnUnGrafico } from '@be/domain';
+import { MAXIMO_DE_METRICAS, serieDisponible, terminosProhibidosEnUnGrafico } from '@be/domain';
 
 const gancho = `export async function resolve(especificador, contexto, siguiente) {
   try {
@@ -480,4 +480,16 @@ test('TEST-GPF-024 · en una columna («Patrones» en el panel del editor, el hi
   // Los dos lugares siguen poniendo el selector adentro de esas clases.
   assert.match(leer('graficos/patrones/patrones-del-plan-en-pantalla.tsx'), /<div className="patrones-del-plan" data-patrones-del-plan>\s*<div className="patrones-del-plan__arriba">\s*<SelectorDePeriodoDeGraficos /);
   assert.match(leer('graficos/entrenamiento/historial-del-ejercicio.tsx'), /<div className="historial-del-ejercicio__periodo">\s*<SelectorDePeriodoDeGraficos /);
+});
+
+test('TEST-GPF-025 · «Analizar» con cuatro métricas: la URL las escribe y las vuelve a leer las cuatro; con cinco, quedan cuatro (mutación: el tope en 3 a mano)', () => {
+  assert.equal(MAXIMO_DE_METRICAS, 4);
+  const ref = (metricId, extra = {}) => ({ metricId, exerciseKey: null, setIndex: null, unit: null, ...extra });
+  const cuatro = [ref('nutricion.energia'), ref('nutricion.proteinas'), ref('antropometria.peso'), ref('entrenamiento.carga', { exerciseKey: 'e:0d3c9a2e-1111-4222-8333-444455556666', setIndex: 2, unit: 'kg' })];
+  const ida = ESTADO.parametrosDeAnalisis({ ...ESTADO.leerAnalisis(new URLSearchParams('')), metricas: cuatro });
+  const vuelta = ESTADO.leerAnalisis(new URLSearchParams({ m: ida.m }));
+  assert.deepEqual(vuelta.metricas, cuatro, 'las cuatro, en su orden, con su ejercicio, su serie y su unidad');
+  const cinco = [...cuatro, ref('nutricion.grasas')].map(ESTADO.codificarReferencia).join(',');
+  assert.deepEqual(ESTADO.leerAnalisis(new URLSearchParams({ m: cinco })).metricas, cuatro, 'la quinta no entra');
+  assert.equal(ESTADO.leerAnalisis(new URLSearchParams({ m: cinco })).metricas.length, MAXIMO_DE_METRICAS);
 });

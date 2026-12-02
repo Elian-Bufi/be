@@ -9,6 +9,7 @@ import {
   CalidadDeEntradaSchema,
   DominioDeAnalisisSchema,
   EstadoDeEntradaSchema,
+  MAXIMO_DE_METRICAS,
   PreguntaElegidaSchema,
   TipoDeEventoSchema,
   type CalidadDeEntrada,
@@ -300,7 +301,7 @@ export function leerAnalisis(params: URLSearchParams): EstadoDeAnalisis {
     .filter(Boolean)
     .map(decodificarReferencia)
     .filter((r): r is ReferenciaDeMetrica => r !== null)
-    .slice(0, 3);
+    .slice(0, MAXIMO_DE_METRICAS);
   const cmp = (params.get('cmp') ?? '').split('_');
   const comparacion = cmp.length === 4 && cmp.every(fechaValida) && cmp[0]! <= cmp[1]! && cmp[2]! <= cmp[3]! ? { a: { desde: cmp[0]!, hasta: cmp[1]! }, b: { desde: cmp[2]!, hasta: cmp[3]! } } : null;
   const capas = params.get('capas');

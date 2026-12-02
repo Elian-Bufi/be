@@ -214,7 +214,7 @@ export function motivoDeSuperpuestas(motivo: MotivoSinSuperponer, grupos: readon
   switch (motivo) {
     case 'UNA_SOLA':
     case 'NINGUNA':
-      return '«Superpuestas» pide dos series o tres.';
+      return '«Superpuestas» pide al menos dos series.';
     case 'MAS_DEL_MAXIMO':
       return `«Superpuestas» admite hasta ${MAXIMO_DE_SERIES_EN_UN_GRAFICO} series.`;
     case 'EJE_X_DISTINTO':

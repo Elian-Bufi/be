@@ -549,7 +549,7 @@ test('TEST-GRF-069 · tres unidades apagan «Superpuestas» y dicen por qué; do
   assert.equal(A.esLoIndicadoDe('entrenamiento.rir'), false);
   // El compositor no se traba: con «Superpuestas» elegida y una sola serie (o tres unidades), se ve y se guarda
   // «Alineadas», que es lo que muestra el modo, y «Agregar al enfoque» sigue (mutación: apagarlo con el motivo).
-  assert.deepEqual(A.modoDelCompositor({ modo: 'OVERLAY', series: 1, titulo: 'Fuerza', motivo: '«Superpuestas» pide dos series o tres.' }), { modo: 'PANELS', apagado: null });
+  assert.deepEqual(A.modoDelCompositor({ modo: 'OVERLAY', series: 1, titulo: 'Fuerza', motivo: '«Superpuestas» pide al menos dos series.' }), { modo: 'PANELS', apagado: null });
   assert.deepEqual(A.modoDelCompositor({ modo: 'OVERLAY', series: 2, titulo: 'Fuerza', motivo: null }), { modo: 'OVERLAY', apagado: null });
   assert.deepEqual(A.modoDelCompositor({ modo: 'PANELS', series: 0, titulo: 'Fuerza', motivo: null }), { modo: 'PANELS', apagado: 'FALTA_SERIE' });
   assert.deepEqual(A.modoDelCompositor({ modo: 'PANELS', series: 2, titulo: '  ', motivo: null }), { modo: 'PANELS', apagado: 'FALTA_NOMBRE' });
@@ -566,7 +566,8 @@ test('TEST-GRF-070 · series con distinto eje X no se superponen: una agrupada p
   assert.equal(A.superposicionDeLasElegidas([A.serieElegidaDe('nutricion.energia', 'kcal', 'DAY'), A.serieElegidaDe('entrenamiento.carga', 'kg', 'ORIGINAL')]).permitida, true);
   const una = A.superposicionDeLasElegidas([A.serieElegidaDe('nutricion.energia', 'kcal', 'DAY')]);
   assert.equal(una.motivo, 'UNA_SOLA');
-  assert.equal(A.motivoDeSuperpuestas(una.motivo, una.grupos, []), '«Superpuestas» pide dos series o tres.');
+  // El tope de series es la constante del dominio: el motivo de una sola no repite un número a mano.
+  assert.equal(A.motivoDeSuperpuestas(una.motivo, una.grupos, []), '«Superpuestas» pide al menos dos series.');
 });
 
 test('TEST-GRF-071 · una vista guardada con OVERLAY de antes se ve igual: una sola familia y unidad, un solo eje, sin frase nueva en el dibujo (mutación: abrir un segundo eje siempre)', () => {

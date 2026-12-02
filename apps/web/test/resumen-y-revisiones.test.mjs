@@ -246,6 +246,24 @@ test('C06: el orden del plan con otro día tipo, y las semanas sin registros', (
   assert.equal(VISTAZO.vistazoDeLaSemana(soloHoy).resumen, 'Solo hay registros de hoy, que sigue en curso.');
 });
 
+test('C06: sin saber el día tipo, «no hay registros» solo en un día sin registros; con solo comidas diferentes, lo dice (mutación: el mismo texto para los dos)', () => {
+  const s = semanaDePrueba();
+  // Un plan con dos días tipo: el viernes y el sábado no se sabe cuál correspondía. El viernes no hay nada; el sábado,
+  // solo una comida diferente (ninguna opción del plan), que no dice qué día tipo era.
+  s.descriptiveContrast.days[1] = { ...s.descriptiveContrast.days[1], dayTypeId: null, meals: [], dataState: 'NO_DATA' };
+  s.descriptiveContrast.days[2] = { ...s.descriptiveContrast.days[2], dayTypeId: null, meals: [], dataState: 'HAS_DATA', outsidePrescription: [{ executionId: 'x3', description: 'Pizza' }] };
+  s.registeredIntakes.push({ executionId: 'x3', origin: 'OUTSIDE_PRESCRIPTION', consumedItems: [], localDate: '2026-11-28' });
+  const v = VISTAZO.vistazoDeLaSemana(s);
+  const desayuno = v.filas.find((f) => f.comida === 'Desayuno');
+  assert.equal(desayuno.celdas[1].marca, 'SIN_DIA_TIPO');
+  assert.equal(desayuno.celdas[2].marca, 'SIN_DIA_TIPO');
+  assert.equal(desayuno.celdas[1].estado, 'sin saber qué comidas indicaba el plan: tiene más de un día tipo y ese día no hay registros');
+  assert.equal(desayuno.celdas[2].estado, 'sin saber qué comidas indicaba el plan: tiene más de un día tipo y ese día solo hay comidas diferentes');
+  assert.doesNotMatch(desayuno.celdas[2].estado, /no hay registros/);
+  // La comida diferente del sábado sigue a la vista, en su fila.
+  assert.equal(v.filas.find((f) => f.comida === 'Fuera del plan').celdas[2].marca, 'COMIDA_DIFERENTE');
+});
+
 test('TEST-RR-05 (RR-04 y RR-40): los pendientes del Resumen, con la regla de la ficha y sin «nada pendiente» a ciegas', () => {
   const PENDIENTES = leer('pendientes-del-area.tsx');
   const MARCO = leer('marco-del-area.tsx');

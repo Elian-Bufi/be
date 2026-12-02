@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Analizar («¿Cómo evolucionaron estas variables?»; encargo §8; ESPECIFICACION.md §4). Hasta tres métricas, cada una
+ * Analizar («¿Cómo evolucionaron estas variables?»; encargo §8; ESPECIFICACION.md §4). Hasta cuatro métricas (`MAXIMO_DE_METRICAS`), cada una
  * vista de una proyección de API-PRJ-01 con el cálculo del dominio:
  * - tres modos: «Alineadas» (por defecto, un gráfico por métrica, una arriba de la otra), «Superpuestas» (en valores
  *   reales, en el mismo gráfico) y «Cambio relativo» (contra una referencia explícita y positiva). Un modo que no
@@ -9,7 +9,7 @@
  *   `RELATIVE`;
  * - **GR-26 (WP-GRAFICOS fase 2, DL-174):** los modos se llaman con las palabras de Dirección (GR-T05). «Superpuestas»
  *   sigue la regla del catálogo (`composicionPermitida`): el mismo eje de fechas (una serie agrupada por semana va solo
- *   con otras semanales), hasta tres series y dos unidades, un eje a cada lado; dos series comparten eje si comparten
+ *   con otras semanales), hasta cuatro series y dos unidades, un eje a cada lado; dos series comparten eje si comparten
  *   familia y unidad (la regla de DL-126, ampliada: GR-T04). Una vista guardada con `OVERLAY` era de una sola unidad y
  *   se ve igual. El selector ofrece el catálogo (el 1RM estimado, con un ejercicio de la lista de la estimación), y la frase de
  *   la coincidencia reemplaza la de antes (GR-T06);

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * «Superpuestas» en SVG propio (GR-26; WP-GRAFICOS fase 2, DL-174): hasta tres series en el mismo gráfico, sobre el eje
+ * «Superpuestas» en SVG propio (GR-26; WP-GRAFICOS fase 2, DL-174): hasta cuatro series en el mismo gráfico, sobre el eje
  * de fechas común, con uno o dos ejes verticales. Cada eje tiene su rótulo con el nombre corto de sus series, la unidad y
  * su glifo; el nombre de cada serie va además al final de su línea. La escala de cada eje es la de «Alineadas»
  * (`superpuestas.ts`). Con dos ejes, «Cómo leerlo» dice que un cruce de líneas no quiere decir nada, y va la frase.

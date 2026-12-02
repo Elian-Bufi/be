@@ -8,7 +8,8 @@
  *   registro, pero no marca la comida como registrada (DL-121);
  * - `SIN_REGISTRO`: ningún registro en esa comida ese día (círculo vacío). No es un cero ni un incumplimiento;
  * - `SIN_PLAN` y `SIN_DIA_TIPO`: ese día no había un plan vigente, o el plan tiene más de un día tipo y ese día no hay
- *   registros que digan cuál correspondía. No se sabe qué comidas indicaba: no se inventan (un punto);
+ *   registros que digan cuál correspondía (ninguno, o solo comidas diferentes, y lo dice cuál de los dos). No se sabe qué
+ *   comidas indicaba: no se inventan (un punto);
  * - `NO_INDICADA`: esa comida no estaba en el plan de ese día (otro día tipo u otra versión): sin marca.
  *
  * Sale de una lectura que el Resumen ya hace, sin otra operación: el contexto de revisión (API-NUT-17), que sin período
@@ -75,6 +76,12 @@ export const TEXTO_DE_LA_MARCA: Readonly<Record<Exclude<MarcaDelVistazo, 'NO_IND
   SIN_DIA_TIPO: { leyenda: 'sin saber el día tipo', estado: 'sin saber qué comidas indicaba el plan: tiene más de un día tipo y ese día no hay registros' },
 };
 
+/**
+ * Sin saber el día tipo con registros: solo comidas diferentes, que no dicen qué día tipo correspondía. «No hay registros»
+ * va solo con `NO_DATA`; decirlo de un día con registros sería esconderlos.
+ */
+const SIN_DIA_TIPO_CON_DIFERENTES = 'sin saber qué comidas indicaba el plan: tiene más de un día tipo y ese día solo hay comidas diferentes';
+
 const ORDEN_DE_LA_LEYENDA: readonly Exclude<MarcaDelVistazo, 'NO_INDICADA'>[] = ['REGISTRADA', 'SIN_CANTIDADES', 'COMIDA_DIFERENTE', 'SIN_REGISTRO', 'SIN_PLAN', 'SIN_DIA_TIPO'];
 
 /** Un día del período, como va en la cabecera de su columna. */
@@ -140,7 +147,8 @@ export function vistazoDeLaSemana(contexto: Contexto, hoy: string = contexto.per
     const enCurso = d.date === hoy;
     if (d.meals.length === 0) {
       const marca = d.planId ? 'SIN_DIA_TIPO' : 'SIN_PLAN';
-      return { fecha: d.date, marca, estado: TEXTO_DE_LA_MARCA[marca].estado };
+      const estado = marca === 'SIN_DIA_TIPO' && d.dataState === 'HAS_DATA' ? SIN_DIA_TIPO_CON_DIFERENTES : TEXTO_DE_LA_MARCA[marca].estado;
+      return { fecha: d.date, marca, estado };
     }
     const m = comidasConClave(d).find((x) => x.clave === clave)?.comida;
     if (!m) return { fecha: d.date, marca: 'NO_INDICADA', estado: 'no estaba en el plan de ese día' };
