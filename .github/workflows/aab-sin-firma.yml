@@ -53,6 +53,9 @@ jobs:
           printf '%s' "$GOOGLE_SERVICES" > "$RUNNER_TEMP/datos/firebase/google-services.json"
           printf '%s\n' "$CLIENT_IDS" > "$RUNNER_TEMP/datos/google/client-ids.env"
       - name: Construir el AAB sin firma
+        env:
+          # 2/12: el runner recibía «Could not find» intermitentes de Maven Central y del Plugin Portal; reintentos de red.
+          GRADLE_OPTS: "-Dorg.gradle.internal.http.connectionTimeout=120000 -Dorg.gradle.internal.http.socketTimeout=120000 -Dorg.gradle.internal.repository.max.retries=8 -Dorg.gradle.internal.repository.initial.backoff=2000"
         run: node scripts/aab/construir-aab.mjs --sin-firma --salida "$RUNNER_TEMP/aab" --datos "$RUNNER_TEMP/datos"
       - name: Borrar los datos de Firebase y Google
         if: always()
