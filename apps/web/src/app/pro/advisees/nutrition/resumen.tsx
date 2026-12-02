@@ -317,9 +317,6 @@ function Resumen({
         </dl>
       </section>
 
-      {/* Lo que mira quien hace el seguimiento (auditoría de profundidad): esta semana frente a la anterior, como en Entrenamiento. */}
-      <QueCambioEstaSemana contexto={contexto} semanas={semanas} cuerpo={cuerpo} onVerRegistros={() => irA('registros')} />
-
       <section className="seccion seccion--media" aria-labelledby="titulo-objetivo" data-recorrido="objetivo-del-area">
         <h2 id="titulo-objetivo">Objetivo</h2>
         {objetivos === null ? <Cargando /> : null}
@@ -374,6 +371,10 @@ function Resumen({
         ) : null}
         {objetivos?.ok && !efectivo ? <p>{COPY_NUTRICION.sinObjetivo}</p> : null}
       </section>
+
+      {/* Lo que mira quien hace el seguimiento (auditoría de profundidad): esta semana frente a la anterior, como en
+          Entrenamiento. Va a todo el ancho DESPUÉS del par Estado | Objetivo, que a 1440 van lado a lado (RR-08). */}
+      <QueCambioEstaSemana contexto={contexto} semanas={semanas} cuerpo={cuerpo} onVerRegistros={() => irA('registros')} />
 
       {/* RR-07: la última toma, según el permiso efectivo (el servidor lo decide en una sola lectura). */}
       {/* La presentación de la primera vez: el recorrido espera a saber si «Última toma» está (`AlLeerLaUltimaToma`). */}
