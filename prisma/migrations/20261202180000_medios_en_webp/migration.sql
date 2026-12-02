@@ -6,7 +6,8 @@
 -- 2. La base deja reescribir los bytes y los datos de lo guardado de un medio DISPONIBLE solo con esa fila y solo con sus
 --    mismos valores: el SHA-256 de los bytes de antes y de los de después lo calcula la base. Lo declarado, lo recibido
 --    (el SHA-256 de la subida, que identifica una subida repetida y la huella de una receta), el estado y los momentos no
---    cambian. Sin la fila, todo sigue como en DL-120: los bytes no se reescriben.
+--    cambian. Sin la fila, todo sigue como en DL-120: los bytes no se reescriben. Al confirmar, la base comprueba que el
+--    medio y sus bytes quedaron los dos en lo nuevo (un trigger diferido): no hay conversión a medias.
 -- 3. La miniatura WebP de 400 px deja de ser solo de la imagen de una receta: la foto de una comida y la imagen de un
 --    ejercicio también la tienen. La grande sigue siendo solo de la imagen de una receta.
 
@@ -56,6 +57,24 @@ BEGIN
   RETURN NEW;
 END $$;
 CREATE TRIGGER "recodificacion_de_medio_insertar" BEFORE INSERT ON "recodificacion_de_medio" FOR EACH ROW EXECUTE FUNCTION "be_recodificacion_de_medio_insertar"();
+-- Al confirmar, el medio y sus bytes quedaron los dos en lo nuevo: una transacción que reescribe solo uno (o ninguno) se
+-- rechaza entera. Sin esto, un medio podía decir WebP con los bytes en JPEG (o al revés) y, como la recodificación es una
+-- por medio y de solo agregar, no habría forma de repararlo.
+CREATE FUNCTION "be_recodificacion_de_medio_completa"() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NOT EXISTS (
+       SELECT 1 FROM "medio" m JOIN "contenido_de_medio" c ON c."medio_id" = m."id"
+        WHERE m."id" = NEW."medio_id"
+          AND m."tipo_procesado" = NEW."tipo_nuevo" AND m."bytes_procesados" = NEW."bytes_nuevos"
+          AND m."ancho_procesado" = NEW."ancho_nuevo" AND m."alto_procesado" = NEW."alto_nuevo"
+          AND m."sha256_procesado" = NEW."sha256_nuevo"
+          AND octet_length(c."bytes") = NEW."bytes_nuevos" AND encode(sha256(c."bytes"), 'hex') = NEW."sha256_nuevo") THEN
+    RAISE EXCEPTION 'BE: una recodificación deja el medio y sus bytes en lo nuevo, los dos en la misma transacción (imágenes en WebP)' USING ERRCODE = 'check_violation';
+  END IF;
+  RETURN NULL;
+END $$;
+CREATE CONSTRAINT TRIGGER "recodificacion_de_medio_completa" AFTER INSERT ON "recodificacion_de_medio"
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION "be_recodificacion_de_medio_completa"();
 CREATE TRIGGER "recodificacion_de_medio_solo_agregar" BEFORE UPDATE OR DELETE ON "recodificacion_de_medio" FOR EACH ROW EXECUTE FUNCTION "be_solo_agregar"();
 CREATE TRIGGER "recodificacion_de_medio_sin_truncate" BEFORE TRUNCATE ON "recodificacion_de_medio" FOR EACH STATEMENT EXECUTE FUNCTION "be_solo_agregar"();
 

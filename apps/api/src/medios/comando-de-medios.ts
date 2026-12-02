@@ -5,8 +5,9 @@
  *   node apps/api/dist/medios/comando-de-medios.js a-webp
  *   node apps/api/dist/medios/comando-de-medios.js a-webp --confirmo-escritura --operador "<quién lo corre>"
  *
- * - `a-webp` pasa a WebP los medios de antes que siguen en JPEG (`conversion-a-webp.ts`: el mismo medio, con su
- *   recodificación como rastro; ninguna referencia cambia). **En seco por omisión:** dice cuántos convertiría, cuántos bytes
+ * - `a-webp` pasa a WebP las fotos de comida y las imágenes de ejercicio de antes que siguen en JPEG
+ *   (`conversion-a-webp.ts`: el mismo medio, con su recodificación como rastro; ninguna referencia cambia). La imagen de
+ *   una receta no se toca (REC-D02): el informe dice cuántas quedan en JPEG. **En seco por omisión:** dice cuántos convertiría, cuántos bytes
  *   pesan hoy y cuántos pesarían, sin tocar la base. Escribe solo con `--confirmo-escritura` y `--operador`. Es idempotente:
  *   lo que ya está en WebP no se toca, y otra corrida sigue desde donde quedó.
  * - **Solo una base local** (localhost, 127.0.0.1 o ::1). Contra otra base pide además `--base-remota-autorizada` y
@@ -21,7 +22,8 @@ import { convertirMediosAWebp, LOTE_MAXIMO, LOTE_POR_OMISION, type InformeDeLaCo
 const AYUDA = [
   'Uso (desde la raíz del repositorio, después de npm run build:api):',
   '  a-webp [--confirmo-escritura] [--operador "<quién>"] [--lote <n>] [--salida json]',
-  '        pasa a WebP los medios que siguen en JPEG; sin --confirmo-escritura, en seco (no toca la base)',
+  '        pasa a WebP las fotos de comida y las imágenes de ejercicio que siguen en JPEG (las de receta no: REC-D02);',
+  '        sin --confirmo-escritura, en seco (no toca la base)',
   '        escribir pide --operador; contra una base que no es local, además --base-remota-autorizada (también en seco)',
 ].join('\n');
 
@@ -79,10 +81,13 @@ export function informeEnTexto(r: InformeDeLaConversion): string {
     for (const x of l) cuenta.set(x.motivo, (cuenta.get(x.motivo) ?? 0) + 1);
     return [...cuenta].map(([m, n]) => `${m}: ${n}`).join(', ');
   };
+  const releidos = r.convertidos.filter((c) => c.confirmadoAlReleer).map((c) => c.mediaId);
   return [
     r.escribir ? 'Con escritura.' : 'En seco (sin --confirmo-escritura no se tocó la base).',
     `Ya estaban en WebP: ${r.yaEnWebp}. En JPEG, revisados: ${r.revisados}.`,
-    `${r.escribir ? 'Convertidos' : 'Se convertirían'}: ${r.convertidos.length}, de ${kb(r.bytesAntes)} a ${kb(r.bytesDespues)} (−${ahorro} %).`,
+    `Imágenes de receta en JPEG, sin tocar: ${r.recetasSinTocar} (REC-D02: lo de antes no se reescribe; sus variantes WebP se generan la primera vez que se piden).`,
+    `${r.escribir ? 'Convertidos' : 'Se convertirían'}: ${r.convertidos.length}, de ${kb(r.bytesAntes)} a ${kb(r.bytesDespues)} (−${ahorro} %).` +
+      (releidos.length ? ` De esos, ${releidos.length} confirmados al releer (se perdió la confirmación del COMMIT): ${releidos.join(', ')}.` : ''),
     `Salteados: ${r.salteados.length}${r.salteados.length ? ` (${porMotivo(r.salteados)}: ${r.salteados.map((s) => s.mediaId).join(', ')})` : ''}.`,
     `Fallidos: ${r.fallidos.length}${r.fallidos.length ? ` (${porMotivo(r.fallidos)}: ${r.fallidos.map((f) => f.mediaId).join(', ')})` : ''}.`,
     r.escribir ? 'Otra corrida no cambia lo convertido y vuelve a intentar lo demás.' : 'Para convertir, repetí con --confirmo-escritura --operador "<quién>".',

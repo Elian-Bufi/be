@@ -135,7 +135,8 @@ describe('DL-191 · las imágenes livianas', () => {
     const { mediaId, medio } = await subirImagen(app, ase, foto, { contentType: 'image/jpeg', purpose: 'MEAL_EVIDENCE' });
     expect(medio).toMatchObject({ contentType: 'image/webp', width: 1600 });
     const miniatura = await leer(ase, mediaId, 'thumbnail');
-    expect([miniatura.tipo, miniatura.formato, miniatura.ancho, miniatura.alto, miniatura.cache]).toEqual(['image/webp', 'webp', 400, 300, 'no-store']);
+    // 400 px en el lado menor (no en el mayor, como la de una receta): un marco chico con cover no la estira.
+    expect([miniatura.tipo, miniatura.formato, miniatura.ancho, miniatura.alto, miniatura.cache]).toEqual(['image/webp', 'webp', 533, 400, 'no-store']);
     // La grande de una foto es lo guardado; sin variante, también (como la pide una APK de antes).
     for (const l of [await leer(ase, mediaId, 'large'), await leer(ase, mediaId)]) expect([l.tipo, l.ancho, l.cache]).toEqual(['image/webp', 1600, 'no-store']);
     // Solo la miniatura queda como variante: la grande es solo de la imagen de una receta (la base lo exige).
@@ -144,6 +145,13 @@ describe('DL-191 · las imágenes livianas', () => {
       prisma.$executeRawUnsafe(`INSERT INTO variante_de_medio (medio_id, variante, tipo, bytes, ancho, alto, sha256, contenido) VALUES ('${mediaId}', 'GRANDE', 'image/webp', 1, 1, 1, '${'0'.repeat(64)}', '\\x00')`),
     ).rejects.toThrow(/la grande, de la imagen de una receta/);
     expect(new Date(miniatura.expiresAt).getTime() - Date.now()).toBeLessThanOrEqual(15 * 60 * 1000);
+    // Una foto vertical (3:4, como la saca la cámara sin recortar): la miniatura que pide la APK para «Hoy» (liviana, marco
+    // 4:3 con cover) tiene 400 px en el lado menor, y no 300 × 400 que el marco estiraría más de 1,25×.
+    const vertical = await sharp({ create: { width: 1500, height: 2000, channels: 3, background: { r: 200, g: 120, b: 40 } } }).jpeg().toBuffer();
+    const deLaCamara = await subirImagen(app, ase, vertical, { contentType: 'image/jpeg', purpose: 'MEAL_EVIDENCE' });
+    const miniaturaVertical = await leer(ase, deLaCamara.mediaId, 'thumbnail');
+    expect([miniaturaVertical.tipo, miniaturaVertical.ancho, miniaturaVertical.alto]).toEqual(['image/webp', 400, 533]);
+    expect(Math.min(miniaturaVertical.ancho, miniaturaVertical.alto)).toBeGreaterThanOrEqual(400);
   });
 
   it('TEST-REC-013 · una sola copia por huella del mismo dueño; nunca entre dueños distintos', async () => {

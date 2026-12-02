@@ -58,8 +58,8 @@ describe('DL-120 · validación y recodificación de una imagen', () => {
     expect(r.procesada).toMatchObject({ tipo: 'image/webp', ancho: 1600, alto: 1200 });
     expect(Math.max(r.procesada.ancho, r.procesada.alto)).toBeLessThanOrEqual(1600);
     expect(r.procesada.bytes).toBeLessThan(jpegDeAntes.length);
-    // La miniatura, de 400 px, es mucho más liviana que lo guardado.
-    expect(r.miniatura).toMatchObject({ tipo: 'image/webp', ancho: 400, alto: 300 });
+    // La miniatura, de 400 px en el lado menor, es mucho más liviana que lo guardado.
+    expect(r.miniatura).toMatchObject({ tipo: 'image/webp', ancho: 533, alto: 400 });
     expect(r.miniatura.bytes * 4).toBeLessThan(r.procesada.bytes);
   });
 
@@ -122,7 +122,20 @@ describe('DL-191 · TEST-REC-001 a 003: la imagen de una receta en dos variantes
   it('TEST-REC-002 · la foto de una comida y la imagen de un ejercicio: WebP de 1600 px (2026-12-02), con su miniatura de 400 px', async () => {
     const r = await procesarImagen(await imagen(3000, 2000, 'png'), 'image/png');
     expect(r.procesada).toMatchObject({ tipo: 'image/webp', ancho: 1600 });
-    expect(r.miniatura).toMatchObject({ tipo: 'image/webp', ancho: 400, alto: 267 });
+    expect(r.miniatura).toMatchObject({ tipo: 'image/webp', ancho: 600, alto: 400 });
+  });
+
+  it('la miniatura de una foto vertical (3:4, la cámara sin recortar) tiene 400 px en el lado menor: un marco 4:3 con cover no la estira', async () => {
+    const vertical = await procesarImagen(await imagen(1500, 2000, 'jpeg'), 'image/jpeg');
+    expect(vertical.procesada).toMatchObject({ ancho: 1200, alto: 1600 });
+    expect(vertical.miniatura).toMatchObject({ tipo: 'image/webp', ancho: 400, alto: 533 });
+    // Con la orientación del EXIF (girada 90°): las medidas son las de la imagen ya orientada.
+    const girada = await sharp(await imagen(2000, 1500, 'jpeg')).withMetadata({ orientation: 6 }).jpeg().toBuffer();
+    const r = await procesarImagen(girada, 'image/jpeg');
+    expect(r.procesada).toMatchObject({ ancho: 1200, alto: 1600 });
+    expect(r.miniatura).toMatchObject({ ancho: 400, alto: 533 });
+    // Una imagen más chica que la miniatura no se agranda.
+    expect((await procesarImagen(await imagen(300, 200, 'jpeg'), 'image/jpeg')).miniatura).toMatchObject({ ancho: 300, alto: 200 });
   });
 
   it('TEST-REC-003 · las variantes de un medio de antes salen de lo guardado (el JPEG de 1600 px)', async () => {
@@ -140,12 +153,15 @@ describe('Imágenes en WebP · un medio de antes (JPEG de 1600 px) como lo guard
     const guardado = await jpegDeAntes();
     const comun = await webpDesdeLoGuardado(guardado, 'WEBP');
     expect(comun.procesada).toMatchObject({ tipo: 'image/webp', ancho: 1600, alto: 1067 });
-    expect(comun.miniatura).toMatchObject({ tipo: 'image/webp', ancho: 400, alto: 267 });
+    expect(comun.miniatura).toMatchObject({ tipo: 'image/webp', ancho: 600, alto: 400 });
     expect(comun.procesada.bytes).toBeLessThan(guardado.length);
     const deReceta = await webpDesdeLoGuardado(guardado, 'VARIANTES_WEBP');
     expect(deReceta.procesada).toMatchObject({ tipo: 'image/webp', ancho: 1200, alto: 800 });
+    expect(deReceta.miniatura).toMatchObject({ ancho: 400, alto: 267 });
     expect((await sharp(comun.procesada.contenido).metadata()).format).toBe('webp');
-    expect((await miniaturaDesdeLoGuardado(guardado)).ancho).toBe(400);
+    expect(await miniaturaDesdeLoGuardado(guardado)).toMatchObject({ ancho: 600, alto: 400 });
+    const verticalDeAntes = await sharp(await imagen(1200, 1600, 'png')).jpeg({ quality: 82 }).toBuffer();
+    expect(await miniaturaDesdeLoGuardado(verticalDeAntes)).toMatchObject({ ancho: 400, alto: 533 });
   });
 
   it('lo guardado que no se decodifica es GuardadoIlegible (el comando lo informa y sigue)', async () => {

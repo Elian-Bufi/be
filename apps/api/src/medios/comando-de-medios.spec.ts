@@ -40,16 +40,21 @@ describe('Imágenes en WebP · los seguros del comando a-webp', () => {
     const texto = informeEnTexto({
       escribir: false,
       yaEnWebp: 3,
+      recetasSinTocar: 7,
       revisados: 4,
-      convertidos: [{ mediaId: 'a', finalidad: 'EVIDENCIA_DE_INGESTA', antes: { bytes: 2048, ancho: 1600, alto: 1200 }, despues: { bytes: 1024, ancho: 1600, alto: 1200 } }],
+      convertidos: [
+        { mediaId: 'a', finalidad: 'EVIDENCIA_DE_INGESTA', antes: { bytes: 2048, ancho: 1600, alto: 1200 }, despues: { bytes: 1024, ancho: 1600, alto: 1200 } },
+        { mediaId: 'e', finalidad: 'REFERENCIA_DE_EJERCICIO', antes: { bytes: 2048, ancho: 1600, alto: 1200 }, despues: { bytes: 1024, ancho: 1600, alto: 1200 }, confirmadoAlReleer: true },
+      ],
       salteados: [{ mediaId: 'b', motivo: 'EL_WEBP_NO_PESA_MENOS' }],
       fallidos: [{ mediaId: 'c', motivo: 'ILEGIBLE' }, { mediaId: 'd', motivo: 'ILEGIBLE' }],
-      bytesAntes: 2048,
-      bytesDespues: 1024,
+      bytesAntes: 4096,
+      bytesDespues: 2048,
     });
     expect(texto).toMatch(/En seco/);
     expect(texto).toMatch(/Ya estaban en WebP: 3\. En JPEG, revisados: 4\./);
-    expect(texto).toMatch(/Se convertirían: 1, de 2 kB a 1 kB \(−50 %\)/);
+    expect(texto).toMatch(/Imágenes de receta en JPEG, sin tocar: 7 \(REC-D02/);
+    expect(texto).toMatch(/Se convertirían: 2, de 4 kB a 2 kB \(−50 %\)\. De esos, 1 confirmados al releer .*: e\./);
     expect(texto).toMatch(/Salteados: 1 \(EL_WEBP_NO_PESA_MENOS: 1: b\)/);
     expect(texto).toMatch(/Fallidos: 2 \(ILEGIBLE: 2: c, d\)/);
   });

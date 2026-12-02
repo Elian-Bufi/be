@@ -3,10 +3,11 @@
  * - Lo que se sube desde ahora: la foto de una comida y la imagen de un ejercicio se guardan en WebP de 1600 px como
  *   máximo, con su miniatura de 400 px, y API-MED-04 las sirve con `Content-Type: image/webp`.
  * - Lo ya guardado: el comando `a-webp` (`conversion-a-webp.ts`) sobre medios JPEG de antes (la foto de una comida unida a
- *   su registro, la imagen de una receta y la de un ejercicio, asociadas por su historia). En seco no escribe nada; con
- *   escritura quedan en WebP con el mismo `mediaId` y su rastro, y todo lo que los citaba los sigue mostrando; otra corrida
- *   no hace nada. Lo que no se puede leer se informa sin cortar el resto.
- * - La base sostiene la regla: los bytes se reescriben solo con su recodificación, una vez.
+ *   su registro y la imagen de un ejercicio, asociada por su historia). En seco no escribe nada; con escritura quedan en
+ *   WebP con el mismo `mediaId` y su rastro, y todo lo que los citaba los sigue mostrando; otra corrida no hace nada. La
+ *   imagen de una receta no se toca (REC-D02). Lo que no se puede leer se informa sin cortar el resto; si se pierde la
+ *   confirmación del COMMIT, lo convertido se confirma al releer.
+ * - La base sostiene la regla: los bytes se reescriben solo con su recodificación, una vez, y el medio y sus bytes juntos.
  */
 import type { INestApplication } from '@nestjs/common';
 import { PrismaClient, type FinalidadDeMedio, type ProcedenciaDeImagen } from '@prisma/client';
@@ -112,7 +113,8 @@ describe('Imágenes en WebP · lo que se sube desde ahora', () => {
       expect([guardada.tipo, guardada.formato, guardada.ancho, guardada.alto, guardada.exif]).toEqual(['image/webp', 'webp', ancho, alto, undefined]);
       expect(guardada.bytes.length).toBe(subida.medio.byteSize);
       const miniatura = await leer(parte, subida.mediaId, 'thumbnail');
-      expect([miniatura.tipo, miniatura.formato, Math.max(miniatura.ancho, miniatura.alto)]).toEqual(['image/webp', 'webp', 400]);
+      // 400 px en el lado menor: un marco chico con cover no la estira (una foto vertical no queda de 300 × 400).
+      expect([miniatura.tipo, miniatura.formato, Math.min(miniatura.ancho, miniatura.alto)]).toEqual(['image/webp', 'webp', 400]);
       expect(miniatura.bytes.length).toBeLessThan(guardada.bytes.length);
       const fila = await prisma.medio.findUniqueOrThrow({ where: { id: subida.mediaId } });
       expect([fila.tipoProcesado, fila.sha256Procesado]).toEqual(['image/webp', sha256(guardada.bytes)]);
@@ -143,20 +145,23 @@ describe('Imágenes en WebP · el comando a-webp sobre lo ya guardado', () => {
     const creado = (await conSesion(app, entrenador.token).post('/api/v1/training/exercises').send({ name: 'Remo sintético para WebP', muscleZones: [], didacticResources: [], provenance: { type: 'MANUAL_ENTRY' } }).expect(201)).body.data;
     await asociarImagen(app, entrenador, creado.exerciseId, cuerpoDeImagen(IMAGENES_DEL_PAQUETE[0]!, creado.versionId, deEjercicio.mediaId, 0)).expect(200);
     // Uno que no se decodifica, con su huella coherente: se informa como fallido y no corta el resto.
-    const roto = await medioDeAntes(c.pro.id, 'RECETA_REFERENCIA', { bytes: Buffer.from('esto no es una imagen, pero es lo que quedó guardado') });
-    const nuestros = [comida, deReceta, deEjercicio];
+    const roto = await medioDeAntes(c.ase.id, 'EVIDENCIA_DE_INGESTA', { bytes: Buffer.from('esto no es una imagen, pero es lo que quedó guardado') });
+    const nuestros = [comida, deEjercicio];
     const nuestrosIds = nuestros.map((m) => m.mediaId);
     const foto = async (id: string) => ({ medio: await prisma.medio.findUniqueOrThrow({ where: { id } }), contenido: Buffer.from((await prisma.contenidoDeMedio.findUniqueOrThrow({ where: { medioId: id } })).bytes) });
     const antes = await Promise.all(nuestrosIds.map(foto));
+    const recetaAntes = await foto(deReceta.mediaId);
 
     // ─── En seco ────────────────────────────────────────────────────────────────────────────────────────────────────
     const seco: InformeDeLaConversion = await corrida(false);
     expect(seco.escribir).toBe(false);
     expect(ids(seco.convertidos)).toEqual(expect.arrayContaining(nuestrosIds));
     expect(seco.fallidos).toContainEqual({ mediaId: roto.mediaId, motivo: 'ILEGIBLE' });
+    // La imagen de una receta no entra (REC-D02: lo de antes no se reescribe): se cuenta aparte.
+    expect([...ids(seco.convertidos), ...ids(seco.salteados), ...ids(seco.fallidos)]).not.toContain(deReceta.mediaId);
+    expect(seco.recetasSinTocar).toBeGreaterThanOrEqual(1);
     const enSeco = seco.convertidos.filter((x) => nuestrosIds.includes(x.mediaId));
     for (const x of enSeco) expect(x.despues.bytes).toBeLessThan(x.antes.bytes);
-    expect(enSeco.find((x) => x.mediaId === deReceta.mediaId)!.despues).toMatchObject({ ancho: 1200, alto: 900 });
     expect(enSeco.find((x) => x.mediaId === comida.mediaId)!.despues).toMatchObject({ ancho: 1600, alto: 1200 });
     expect(seco.bytesDespues).toBeLessThan(seco.bytesAntes);
     // No escribió nada: las filas y los bytes son los mismos, y no hay rastro.
@@ -166,6 +171,7 @@ describe('Imágenes en WebP · el comando a-webp sobre lo ya guardado', () => {
     // ─── Con escritura ──────────────────────────────────────────────────────────────────────────────────────────────
     const escrito = await corrida(true);
     expect(ids(escrito.convertidos)).toEqual(expect.arrayContaining(nuestrosIds));
+    expect(ids(escrito.convertidos)).not.toContain(deReceta.mediaId);
     expect(escrito.fallidos).toContainEqual({ mediaId: roto.mediaId, motivo: 'ILEGIBLE' });
     for (const [i, m] of nuestros.entries()) {
       const { medio, contenido } = await foto(m.mediaId);
@@ -197,9 +203,12 @@ describe('Imágenes en WebP · el comando a-webp sobre lo ya guardado', () => {
       expect([l.tipo, l.formato, l.ancho, l.alto]).toEqual(['image/webp', 'webp', 1600, 1200]);
     }
     expect((await prisma.evidenciaVisualDeIngesta.findFirstOrThrow({ where: { medioId: comida.mediaId } })).ingestaId).toBe(registro.body.data.recordId);
+    // La imagen de la receta sigue con su JPEG de 1600 px, sin rastro; sus variantes WebP, perezosas (REC-D02).
+    expect(await foto(deReceta.mediaId)).toEqual(recetaAntes);
+    expect(await prisma.recodificacionDeMedio.count({ where: { medioId: deReceta.mediaId } })).toBe(0);
     const deLaReceta = await leer(c.pro, deReceta.mediaId);
-    expect([deLaReceta.tipo, deLaReceta.ancho, deLaReceta.alto]).toEqual(['image/webp', 1200, 900]);
-    expect([(await leer(c.pro, deReceta.mediaId, 'large')).tipo, (await leer(c.pro, deReceta.mediaId, 'thumbnail')).ancho]).toEqual(['image/webp', 400]);
+    expect([deLaReceta.tipo, deLaReceta.ancho, deLaReceta.alto]).toEqual(['image/jpeg', 1600, 1200]);
+    expect([(await leer(c.pro, deReceta.mediaId, 'large')).ancho, (await leer(c.pro, deReceta.mediaId, 'thumbnail')).ancho]).toEqual([1200, 400]);
     expect((await prisma.asociacionDeImagenDeReceta.findMany({ where: { recetaId: receta.recipeId } })).map((a) => [a.numero, a.medioId])).toEqual([[1, deReceta.mediaId]]);
     const delEjercicio = await leer(entrenador, deEjercicio.mediaId);
     expect([delEjercicio.tipo, delEjercicio.ancho]).toEqual(['image/webp', 1600]);
@@ -212,8 +221,8 @@ describe('Imágenes en WebP · el comando a-webp sobre lo ya guardado', () => {
       expect(ids(otra.salteados)).not.toContain(id);
     }
     expect(otra.fallidos).toContainEqual({ mediaId: roto.mediaId, motivo: 'ILEGIBLE' });
-    expect(otra.yaEnWebp).toBeGreaterThanOrEqual(3);
-    expect(await prisma.recodificacionDeMedio.count({ where: { medioId: { in: nuestrosIds } } })).toBe(3);
+    expect(otra.yaEnWebp).toBeGreaterThanOrEqual(2);
+    expect(await prisma.recodificacionDeMedio.count({ where: { medioId: { in: nuestrosIds } } })).toBe(2);
 
     // ─── La base sostiene la regla ──────────────────────────────────────────────────────────────────────────────────
     const id = comida.mediaId;
@@ -242,5 +251,74 @@ describe('Imágenes en WebP · el comando a-webp sobre lo ya guardado', () => {
         },
       }),
     ).rejects.toThrow(/parte de lo que está guardado/);
+  });
+
+  it('la base rechaza al confirmar una conversión a medias: el medio sin sus bytes, o los bytes sin el medio', async () => {
+    const ase = await prepararAsesorado(app, 'webp-a-medias', { a3: true });
+    for (const reescribe of ['solo el medio', 'solo los bytes'] as const) {
+      const deAntes = await medioDeAntes(ase.id, 'EVIDENCIA_DE_INGESTA', { semilla: reescribe === 'solo el medio' ? 31 : 37 });
+      const webp = await sharp(deAntes.jpeg).webp({ quality: 80 }).toBuffer();
+      const nuevo = { tipo: 'image/webp', bytes: webp.length, ancho: 1600, alto: 1200, sha256: sha256(webp) };
+      await expect(
+        admin.$transaction(async (tx) => {
+          await tx.recodificacionDeMedio.create({
+            data: {
+              medioId: deAntes.mediaId,
+              tipoAnterior: 'image/jpeg',
+              bytesAnteriores: deAntes.jpeg.length,
+              anchoAnterior: 1600,
+              altoAnterior: 1200,
+              sha256Anterior: sha256(deAntes.jpeg),
+              tipoNuevo: nuevo.tipo,
+              bytesNuevos: nuevo.bytes,
+              anchoNuevo: nuevo.ancho,
+              altoNuevo: nuevo.alto,
+              sha256Nuevo: nuevo.sha256,
+              operador: 'Prueba',
+              procedencia: { prueba: reescribe },
+            },
+          });
+          if (reescribe === 'solo el medio') {
+            await tx.medio.update({ where: { id: deAntes.mediaId }, data: { tipoProcesado: nuevo.tipo, bytesProcesados: nuevo.bytes, anchoProcesado: nuevo.ancho, altoProcesado: nuevo.alto, sha256Procesado: nuevo.sha256 } });
+          } else {
+            await tx.contenidoDeMedio.update({ where: { medioId: deAntes.mediaId }, data: { bytes: new Uint8Array(webp) } });
+          }
+        }),
+      ).rejects.toThrow(/los dos en la misma transacción/);
+      // Nada quedó: ni el rastro ni la mitad reescrita.
+      expect(await prisma.recodificacionDeMedio.count({ where: { medioId: deAntes.mediaId } })).toBe(0);
+      const medio = await prisma.medio.findUniqueOrThrow({ where: { id: deAntes.mediaId } });
+      const contenido = Buffer.from((await prisma.contenidoDeMedio.findUniqueOrThrow({ where: { medioId: deAntes.mediaId } })).bytes);
+      expect([medio.tipoProcesado, medio.sha256Procesado, sha256(contenido)]).toEqual(['image/jpeg', sha256(deAntes.jpeg), sha256(deAntes.jpeg)]);
+    }
+  });
+
+  it('si se pierde la confirmación del COMMIT, la imagen que quedó en WebP se informa como convertida (al releer), no como fallida', async () => {
+    const ase = await prepararAsesorado(app, 'webp-commit-perdido', { a3: true });
+    const deAntes = await medioDeAntes(ase.id, 'EVIDENCIA_DE_INGESTA', { semilla: 41 });
+    const corte = (cuando: 'despues' | 'antes') =>
+      new Proxy(admin, {
+        get(destino, propiedad, receptor) {
+          if (propiedad !== '$transaction') return Reflect.get(destino, propiedad, receptor);
+          return async (...argumentos: unknown[]) => {
+            if (cuando === 'despues') await (destino.$transaction as (...a: unknown[]) => Promise<unknown>)(...argumentos);
+            throw new Error('Server has closed the connection.');
+          };
+        },
+      });
+    const correr = (prisma: PrismaClient) =>
+      convertirMediosAWebp(prisma, { escribir: true, lote: 50, corrida: { operador: 'Prueba de integración', comando: 'medios-en-webp.int-spec', appEnv: 'test', momento: new Date().toISOString() } });
+    // Se cortó antes de escribir: sigue en JPEG y es un fallido de verdad.
+    const conCorteAntes = await correr(corte('antes'));
+    expect(conCorteAntes.fallidos).toContainEqual({ mediaId: deAntes.mediaId, motivo: 'NO_SE_PUDO_GUARDAR' });
+    expect(ids(conCorteAntes.convertidos)).not.toContain(deAntes.mediaId);
+    expect((await prisma.medio.findUniqueOrThrow({ where: { id: deAntes.mediaId } })).tipoProcesado).toBe('image/jpeg');
+    expect(await prisma.recodificacionDeMedio.count({ where: { medioId: deAntes.mediaId } })).toBe(0);
+    // El COMMIT llegó a la base y la respuesta se perdió: quedó convertida, y así lo dice el informe.
+    const conCorteDespues = await correr(corte('despues'));
+    expect(conCorteDespues.convertidos.find((x) => x.mediaId === deAntes.mediaId)).toMatchObject({ confirmadoAlReleer: true });
+    expect(ids(conCorteDespues.fallidos)).not.toContain(deAntes.mediaId);
+    expect((await prisma.medio.findUniqueOrThrow({ where: { id: deAntes.mediaId } })).tipoProcesado).toBe('image/webp');
+    expect(await prisma.recodificacionDeMedio.count({ where: { medioId: deAntes.mediaId } })).toBe(1);
   });
 });

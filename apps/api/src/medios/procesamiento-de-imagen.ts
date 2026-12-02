@@ -22,7 +22,7 @@ export interface ImagenProcesada {
   readonly original: { readonly tipo: TipoDeImagen; readonly bytes: number; readonly ancho: number; readonly alto: number; readonly sha256: string };
   /** Lo guardado: el WebP de 1600 px, o la grande WebP de 1200 px de una imagen de receta (DL-191). */
   readonly procesada: ImagenGuardable<'image/webp'>;
-  /** La miniatura WebP de 400 px (DL-191; desde el 2026-12-02, de toda imagen). */
+  /** La miniatura WebP (DL-191; desde el 2026-12-02, de toda imagen): 400 px en el lado mayor (receta) o en el menor (lo demás). */
   readonly miniatura: ImagenGuardable<'image/webp'>;
 }
 
@@ -60,8 +60,9 @@ export function tipoAdmitido(contentType: string | undefined): TipoDeImagen | nu
  *    calidad 82). `sharp` no copia metadatos salvo que se le pida: EXIF, GPS, ICC y XMP no pasan.
  * 5. El SHA-256 de lo recibido identifica la subida (repetirla responde el mismo medio); el de lo guardado, el contenido.
  * 6. DL-191 (`VARIANTES_WEBP`, la imagen de una receta): lo guardado es la grande de 1200 px, a calidad 78.
- * 7. Toda imagen lleva su miniatura WebP de 400 px (DL-191; desde el 2026-12-02, no solo la de una receta), sin agrandar.
- *    Sale de la imagen original orientada, no de lo guardado: no hereda sus artefactos.
+ * 7. Toda imagen lleva su miniatura WebP (DL-191; desde el 2026-12-02, no solo la de una receta), sin agrandar: la de una
+ *    receta, 400 px en el lado mayor; la de una comida o un ejercicio, 400 px en el lado menor (una foto vertical no se
+ *    estira en un marco apaisado). Sale de la imagen original orientada, no de lo guardado: no hereda sus artefactos.
  */
 export async function procesarImagen(bytes: Buffer, tipoDeclarado: TipoDeImagen, forma: FormaDeGuardar = 'WEBP'): Promise<ImagenProcesada> {
   let metadatos: Metadata;
@@ -88,11 +89,34 @@ export async function procesarImagen(bytes: Buffer, tipoDeclarado: TipoDeImagen,
     // Una después de la otra: dos decodificaciones a la vez de una imagen de 40 megapíxeles duplicarían la memoria.
     const { lado, calidad } = guardadoSegun(forma);
     const procesada = await webpDeLado(base(), lado, calidad);
-    const miniatura = await webpDeLado(base(), LIMITES_DE_MEDIO.ladoDeLaMiniatura);
+    const miniatura = await miniaturaSegun(forma, base(), procesada);
     return { original, procesada, miniatura };
   } catch {
     throw errores.contenidoDeArchivoInvalido([{ code: 'IMAGE_NOT_DECODABLE', path: '(body)' }]);
   }
+}
+
+/** La miniatura según la forma: la de una receta, 400 px en el lado mayor (DL-191); la de lo demás, en el lado menor. */
+function miniaturaSegun(forma: FormaDeGuardar, imagen: Sharp, guardado: { readonly ancho: number; readonly alto: number }): Promise<ImagenGuardable<'image/webp'>> {
+  return forma === 'VARIANTES_WEBP' ? webpDeLado(imagen, LIMITES_DE_MEDIO.ladoDeLaMiniatura) : miniaturaDeLadoMenor(imagen, guardado);
+}
+
+/**
+ * Imágenes en WebP (2026-12-02) · la miniatura de la foto de una comida o de la imagen de un ejercicio: 400 px en el lado
+ * MENOR, sin pasar las medidas de lo guardado. La app la pide para un marco chico con `cover` (la foto de una comida en
+ * «Hoy», 4:3, en las APK 0.32 y 0.33 ya publicadas): con 400 px en el lado mayor, una foto vertical (la cámara saca 3:4 y
+ * el selector no recorta) quedaba de 300 × 400 y el marco la estiraba hasta 1,67×, más que el 1,25× que la app tolera.
+ * Con 400 px en el lado menor (una vertical, 400 × 533), ningún marco que elige la miniatura la estira de más. La de una
+ * receta sigue como en DL-191 (sus marcos son apaisados y su miniatura ya estaba aprobada).
+ */
+async function miniaturaDeLadoMenor(imagen: Sharp, guardado: { readonly ancho: number; readonly alto: number }): Promise<ImagenGuardable<'image/webp'>> {
+  const escala = Math.min(1, LIMITES_DE_MEDIO.ladoDeLaMiniatura / Math.min(guardado.ancho, guardado.alto));
+  // Las dos medidas, calculadas acá: el lado menor queda en 400 justos (con `fill` la proporción se corre menos de un píxel).
+  const salida = await imagen
+    .resize({ width: Math.max(1, Math.round(guardado.ancho * escala)), height: Math.max(1, Math.round(guardado.alto * escala)), fit: 'fill' })
+    .webp({ quality: LIMITES_DE_MEDIO.calidadWebp, effort: LIMITES_DE_MEDIO.esfuerzoWebp })
+    .toBuffer({ resolveWithObject: true });
+  return guardable('image/webp', salida);
 }
 
 function guardable<T extends 'image/jpeg' | 'image/webp'>(tipo: T, salida: { data: Buffer; info: OutputInfo }): ImagenGuardable<T> {
@@ -122,16 +146,22 @@ export async function webpDesdeLoGuardado(guardado: Buffer, forma: FormaDeGuarda
   try {
     const { lado, calidad } = guardadoSegun(forma);
     const procesada = await webpDeLado(base(), lado, calidad);
-    const miniatura = await webpDeLado(base(), LIMITES_DE_MEDIO.ladoDeLaMiniatura);
+    const miniatura = await miniaturaSegun(forma, base(), procesada);
     return { procesada, miniatura };
   } catch {
     throw new GuardadoIlegible('lo guardado no se pudo decodificar');
   }
 }
 
-/** La miniatura de 400 px de lo guardado (un medio de antes sin ella), para servirla la primera vez que se pide. */
+/**
+ * La miniatura de lo guardado de una foto de comida o de la imagen de un ejercicio (un medio de antes sin ella), para
+ * servirla la primera vez que se pide: 400 px en el lado menor, como una subida nueva.
+ */
 export async function miniaturaDesdeLoGuardado(guardado: Buffer): Promise<ImagenGuardable<'image/webp'>> {
-  return webpDeLado(sharp(guardado, { limitInputPixels: LIMITES_DE_MEDIO.pixelesMaximos, failOn: 'error' }), LIMITES_DE_MEDIO.ladoDeLaMiniatura);
+  const base = () => sharp(guardado, { limitInputPixels: LIMITES_DE_MEDIO.pixelesMaximos, failOn: 'error' });
+  const { width, height } = await base().metadata();
+  if (!width || !height) throw new GuardadoIlegible('lo guardado no tiene medidas');
+  return miniaturaDeLadoMenor(base(), { ancho: width, alto: height });
 }
 
 /**
