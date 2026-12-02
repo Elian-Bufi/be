@@ -47,12 +47,30 @@ test('TEST-SPR-WEB-01 · la cuenta pide entrar como profesional con lo mismo que
   // Un intento, una clave: el resultado incierto la conserva; editar la renueva.
   assert.match(SER, /clave\.current \?\?= nuevaClaveDeIdempotencia\(\);\n\s*const r = await api\.pedirSerProfesional\(token, cuerpo\(\), clave\.current\);/);
   assert.match(SER, /if \(r\.tipo === 'RED' \|\| r\.codigo === 'RESPUESTA_NO_RECONOCIDA'\) return setFalla\(COPY\.resultadoIncierto\);/);
-  // Habilitada: el enlace al espacio profesional, sin volver a entrar (la capacidad se lee en cada pantalla).
-  assert.match(SER, /<Link className="boton boton--secundario" href="\/pro">\n\s*\{S\.irAlEspacio\}/);
+  // Habilitada: sin volver a entrar (la capacidad se lee en cada pantalla), y un solo enlace al espacio profesional, el de
+  // «Estado de la cuenta» (revisión del 2026-12-02: estaba dos veces seguidas). El título ya no pregunta.
+  assert.doesNotMatch(SER, /href="\/pro"/);
+  assert.equal((CUENTA.match(/href="\/pro"/g) ?? []).length, 1);
   assert.match(S.espacioListo, /no hace falta que vuelvas a entrar/);
+  assert.match(SER, /\{isProfessional \? S\.tituloHabilitado : S\.titulo\}/);
   assert.match(SER, /if \(habilitadaAntes\.current === false && ahora\) alHabilitarse\(\);/);
-  // Una cuenta profesional que no llegó por un pedido no ve la sección.
-  assert.match(SER, /if \(isProfessional && pedido\?\.state !== 'ENABLED'\) return null;/);
+  // Una profesional que no llegó por un pedido no ve la sección (salvo el aviso de que la incorporaron mientras pedía).
+  assert.match(SER, /if \(isProfessional && pedido\?\.state !== 'ENABLED' && !aviso\) return null;/);
+  // Lo de la cuenta (path «(account)») va al aviso del formulario, no al campo del nombre.
+  assert.match(SER, /if \(i\.path === '\(account\)'\) setFalla\(texto\);/);
+  // «Ver si ya se resolvió» que no puede leer, lo dice.
+  assert.match(SER, /if \(!datos\) setAviso\(\{ tipo: 'error', texto: S\.noSePudoVer \}\);/);
+  // Al enviar, el estado es lo que devolvió la API, sin depender de otra lectura.
+  assert.match(SER, /return alEnviar\(corrige \? S\.corregido : S\.enviado, r\.datos\.data\);/);
+  assert.match(SER, /datos: \{ \.\.\.l\.datos, request: enviado \}/);
+  // Si la incorporaron mientras tanto: se cierra el formulario, se vuelve a leer y aparece el espacio profesional.
+  assert.match(SER, /if \(r\.codigo === 'INVALID_STATE_TRANSITION'\) return alSerYaProfesional\(\);/);
+  assert.match(SER, /cerrarConAviso\(\{ tipo: 'info', texto: S\.yaEsProfesional \}\);\n\s*if \(!\(await leer\(true\)\)\) alHabilitarse\(\);/);
+  // El foco: al abrir, al título del formulario; al cancelar, al botón que lo abrió.
+  assert.match(SER, /<h3 id=\{`\$\{id\}-titulo`\} ref=\{titulo\} tabIndex=\{-1\}>/);
+  assert.match(SER, /useEffect\(\(\) => \{\n\s*titulo\.current\?\.focus\(\);\n\s*\}, \[\]\);/);
+  for (const desde of ['abrir', 'corregir', 'volver']) assert.match(SER, new RegExp(`id=\\{\`\\$\\{id\\}-${desde}\`\\} type="button"[^>]*onClick=\\{\\(\\) => abrir\\(\`\\$\\{id\\}-${desde}\`\\)\\}`), desde);
+  assert.match(SER, /document\.getElementById\(volverA\.current\)\?\.focus\(\);/);
   // Lo pedido carga el formulario para corregirlo o volver a pedirlo.
   assert.match(SER, /const inicial = anterior \? datosDelPedidoParaElFormulario\(anterior\) : null;/);
 });
@@ -79,6 +97,15 @@ test('TEST-SPR-WEB-02 · Administración ve los pendientes, incorpora con el mis
   // Un pedido que cambió mientras tanto: se vuelve a leer y se dice; la tarjeta vuelve a contar.
   assert.match(PEDIDOS, /if \(r\.codigo === 'VERSION_CONFLICT' \|\| r\.codigo === 'RESOURCE_NOT_FOUND'\) return alCambiarElPedido\(\);/);
   assert.match(PEDIDOS, /avisarQueCambiaronLosPedidos\(\);/);
+  // El foco (revisión del 2026-12-02): al abrir «Incorporar», a su título; al cancelar, al botón que lo abrió.
+  assert.match(PEDIDOS, /<h4 id=\{`\$\{id\}-\$\{p\.requestId\}-incorporar`\} tabIndex=\{-1\}>/);
+  assert.match(PEDIDOS, /document\.getElementById\(`\$\{id\}-\$\{accion\.pedidoId\}-incorporar`\)\?\.focus\(\);/);
+  assert.match(PEDIDOS, /<button id=\{botonDe\(\{ pedidoId: p\.requestId, que: 'incorporar' \}\)\}/);
+  assert.match(PEDIDOS, /<button id=\{botonDe\(\{ pedidoId: p\.requestId, que: 'no-habilitar' \}\)\}/);
+  assert.equal((PEDIDOS.match(/alCancelar=\{\(\) => cancelar\(accion\)\}/g) ?? []).length, 2);
+  // Dos formularios de incorporación abiertos a la vez (el de la cabecera y el de un pedido) no repiten ids.
+  assert.match(INCORPORAR, /const base = useId\(\);/);
+  assert.doesNotMatch(INCORPORAR, /id="inc-|htmlFor="inc-|'inc-/);
 });
 
 test('TEST-SPR-WEB-03 · los textos: rioplatenses, con voseo y sin calificar', () => {

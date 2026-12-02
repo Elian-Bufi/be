@@ -10059,11 +10059,15 @@ ejemplo, desde «Sumate al piloto») no tenía cómo pedirlo dentro de BE.
 - **SPR-D4 · El motivo de «No habilitar» lo lee la cuenta** (de 1 a 500 caracteres); no hay un fundamento interno aparte.
   La auditoría no guarda el motivo, el comentario, la matrícula ni dónde se verificó.
 - **SPR-D5 · Sin sesión nueva:** al quedar habilitada, la cuenta ve su espacio profesional con la misma sesión (la
-  capacidad se lee en cada pantalla). La cuenta lo dice: «no hace falta que vuelvas a entrar».
-- **SPR-D6 · En `test` y en desarrollo se incorporan solo cuentas sintéticas** (`@example.invalid`), como en API-ADM-14
-  (08 §33). La cuenta real que Elián creó en test puede pedir, y Administración la ve, pero «Incorporar» responde «En este
-  ambiente solo se incorporan cuentas sintéticas». Si Dirección quiere probarlo con una cuenta real en test, es una
-  excepción a decidir aparte.
+  capacidad se lee en cada pantalla). La cuenta lo dice: «no hace falta que vuelvas a entrar»; el enlace es uno solo, el
+  de «Estado de la cuenta», y la sección pasa a llamarse «Tu acceso como profesional».
+- **SPR-D6 · En `test`, desde un pedido se incorpora también una cuenta que no es sintética** (revisión del 2026-12-02).
+  API-ADM-14 por el correo sigue con la regla de UF-04 (08 §33: en `test` y en desarrollo, solo `@example.invalid`), pero
+  API-SPR-04 no la aplica: la cuenta lo pidió ella misma y Administración verifica antes de incorporar. Con la regla, la
+  cuenta real que Elián creó en test pedía, Administración completaba el formulario y recién al confirmar recibía «En este
+  ambiente solo se incorporan cuentas sintéticas»: su caso nunca se cerraba. Es la misma clase de excepción que su cuenta
+  Google en test (persona y profesional); a ratificar, y recordar el consentimiento y el borrado de las cuentas reales de
+  test después de la evaluación.
 - **SPR-D7 · Sin aviso por correo ni novedad:** la cuenta ve el estado al entrar a su cuenta («Ver si ya se resolvió»).
   Avisarle cuando se resuelve queda para cuando haya correo (DL del proveedor) o como novedad.
 

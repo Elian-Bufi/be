@@ -40,15 +40,18 @@ import { alPedirIncorporar, ID_DE_INCORPORAR, tomarElPedidoDeIncorporar } from '
 const I = COPY_ADMINISTRACION.incorporacion;
 const P = COPY_PEDIDOS_PARA_SER_PROFESIONAL;
 
-/** Cada issue de la regla o de la API, en su campo del formulario. */
+/**
+ * Cada issue de la regla o de la API, en su campo del formulario (el final del id: el comienzo es el de cada formulario,
+ * `useId`, porque pueden estar abiertos dos a la vez, el de la cabecera y el de un pedido).
+ */
 const CAMPO_DEL_ISSUE = (i: ValidationIssue): string => {
-  if (i.path.startsWith('license.number')) return 'inc-matricula-numero';
-  if (i.path.startsWith('license.jurisdiction')) return 'inc-matricula-jurisdiccion';
-  if (i.path === 'license') return 'inc-matricula-numero';
-  if (i.path === 'professionalName') return 'inc-nombre';
-  if (i.path === 'scopes') return 'inc-areas';
-  if (i.path === 'rationale') return 'inc-fundamento';
-  return 'inc-correo';
+  if (i.path.startsWith('license.number')) return 'matricula-numero';
+  if (i.path.startsWith('license.jurisdiction')) return 'matricula-jurisdiccion';
+  if (i.path === 'license') return 'matricula-numero';
+  if (i.path === 'professionalName') return 'nombre';
+  if (i.path === 'scopes') return 'areas';
+  if (i.path === 'rationale') return 'fundamento';
+  return 'correo';
 };
 
 export function IncorporarProfesional() {
@@ -108,6 +111,9 @@ export function FormularioDeIncorporacion({
 }) {
   const router = useRouter();
   const { sesion, revisar } = useAdministracion();
+  const base = useId();
+  /** El id de un campo de este formulario. */
+  const de = (campo: string): string => `${base}-${campo}`;
   const inicial = pedido ? datosDelPedidoParaElFormulario(pedido) : null;
   const [correo, setCorreo] = useState('');
   const [nombre, setNombre] = useState(inicial?.nombre ?? '');
@@ -141,7 +147,7 @@ export function FormularioDeIncorporacion({
     const porCampo: Record<string, string> = {};
     for (const i of issues) {
       // Desde un pedido no hay campo del correo: lo de la cuenta (sintética, administrativa, ya profesional) va al aviso.
-      if (pedido && CAMPO_DEL_ISSUE(i) === 'inc-correo') {
+      if (pedido && CAMPO_DEL_ISSUE(i) === 'correo') {
         setFalla(I.problema[i.code] ?? COPY.noDisponible);
         continue;
       }
@@ -182,14 +188,14 @@ export function FormularioDeIncorporacion({
       return;
     }
     if (r.codigo === 'RESOURCE_NOT_FOUND') {
-      setErrores({ 'inc-correo': I.sinCuenta });
+      setErrores({ correo: I.sinCuenta });
       setIntento((n) => n + 1);
       return;
     }
     setFalla(COPY.noDisponible);
   }
 
-  const lista = Object.entries(errores).map(([campo, texto]) => ({ id: campo, texto }));
+  const lista = Object.entries(errores).map(([campo, texto]) => ({ id: de(campo), texto }));
   return (
     <form className="formulario" onSubmit={incorporar} noValidate>
       <ResumenDeErrores titulo={COPY.resumenDeErrores(lista.length)} errores={lista} intento={intento} />
@@ -206,54 +212,54 @@ export function FormularioDeIncorporacion({
           </div>
         </dl>
       ) : (
-        <Campo id="inc-correo" etiqueta={I.correo} ayuda={I.correoAyuda} type="email" autoComplete="off" value={correo} onChange={(ev) => editar(setCorreo)(ev.target.value)} error={errores['inc-correo']} required />
+        <Campo id={de('correo')} etiqueta={I.correo} ayuda={I.correoAyuda} type="email" autoComplete="off" value={correo} onChange={(ev) => editar(setCorreo)(ev.target.value)} error={errores.correo} required />
       )}
-      <Campo id="inc-nombre" etiqueta={I.nombre} ayuda={I.nombreAyuda} autoComplete="off" maxLength={80} value={nombre} onChange={(ev) => editar(setNombre)(ev.target.value)} error={errores['inc-nombre']} required />
+      <Campo id={de('nombre')} etiqueta={I.nombre} ayuda={I.nombreAyuda} autoComplete="off" maxLength={80} value={nombre} onChange={(ev) => editar(setNombre)(ev.target.value)} error={errores.nombre} required />
       <fieldset className="campo">
         <legend>{I.tipo}</legend>
         <label className="opcion">
-          <input type="radio" name="inc-tipo" checked={sanitario} onChange={() => editar(setSanitario)(true)} /> {I.sanitario}
+          <input type="radio" name={de('tipo')} checked={sanitario} onChange={() => editar(setSanitario)(true)} /> {I.sanitario}
         </label>
         <label className="opcion">
-          <input type="radio" name="inc-tipo" checked={!sanitario} onChange={() => editar(setSanitario)(false)} /> {I.noSanitario}
+          <input type="radio" name={de('tipo')} checked={!sanitario} onChange={() => editar(setSanitario)(false)} /> {I.noSanitario}
         </label>
       </fieldset>
       {sanitario ? (
         <>
-          <Campo id="inc-matricula-numero" etiqueta={I.matriculaNumero} ayuda={I.matriculaNumeroAyuda} autoComplete="off" maxLength={60} value={numero} onChange={(ev) => editar(setNumero)(ev.target.value)} error={errores['inc-matricula-numero']} required />
-          <Campo id="inc-matricula-jurisdiccion" etiqueta={I.matriculaJurisdiccion} autoComplete="off" maxLength={100} value={jurisdiccion} onChange={(ev) => editar(setJurisdiccion)(ev.target.value)} error={errores['inc-matricula-jurisdiccion']} required />
+          <Campo id={de('matricula-numero')} etiqueta={I.matriculaNumero} ayuda={I.matriculaNumeroAyuda} autoComplete="off" maxLength={60} value={numero} onChange={(ev) => editar(setNumero)(ev.target.value)} error={errores['matricula-numero']} required />
+          <Campo id={de('matricula-jurisdiccion')} etiqueta={I.matriculaJurisdiccion} autoComplete="off" maxLength={100} value={jurisdiccion} onChange={(ev) => editar(setJurisdiccion)(ev.target.value)} error={errores['matricula-jurisdiccion']} required />
         </>
       ) : null}
-      <fieldset className="campo" id="inc-areas" aria-describedby={errores['inc-areas'] ? 'inc-areas-error' : undefined}>
+      <fieldset className="campo" id={de('areas')} aria-describedby={errores.areas ? de('areas-error') : undefined}>
         <legend>{I.areas}</legend>
         {ALCANCES.map((a) => (
           <label key={a} className="opcion">
             <input type="checkbox" checked={areas.includes(a)} onChange={(ev) => editar(setAreas)(ev.target.checked ? [...areas, a] : areas.filter((x) => x !== a))} /> {ETIQUETA_DE_ALCANCE[a]}
           </label>
         ))}
-        {errores['inc-areas'] ? (
-          <p className="campo__error" id="inc-areas-error">
-            {errores['inc-areas']}
+        {errores.areas ? (
+          <p className="campo__error" id={de('areas-error')}>
+            {errores.areas}
           </p>
         ) : null}
       </fieldset>
-      <div className={`campo${errores['inc-fundamento'] ? ' campo--error' : ''}`}>
-        <label htmlFor="inc-fundamento">{I.fundamento}</label>
-        <p id="inc-fundamento-ayuda" className="campo__ayuda">
+      <div className={`campo${errores.fundamento ? ' campo--error' : ''}`}>
+        <label htmlFor={de('fundamento')}>{I.fundamento}</label>
+        <p id={de('fundamento-ayuda')} className="campo__ayuda">
           {I.fundamentoAyuda}
         </p>
         <textarea
-          id="inc-fundamento"
+          id={de('fundamento')}
           rows={3}
           maxLength={LARGO_MAXIMO_DEL_FUNDAMENTO}
           value={fundamento}
-          aria-invalid={errores['inc-fundamento'] ? true : undefined}
-          aria-describedby={errores['inc-fundamento'] ? 'inc-fundamento-ayuda inc-fundamento-error' : 'inc-fundamento-ayuda'}
+          aria-invalid={errores.fundamento ? true : undefined}
+          aria-describedby={errores.fundamento ? `${de('fundamento-ayuda')} ${de('fundamento-error')}` : de('fundamento-ayuda')}
           onChange={(ev) => editar(setFundamento)(ev.target.value)}
         />
-        {errores['inc-fundamento'] ? (
-          <p id="inc-fundamento-error" className="campo__error">
-            {errores['inc-fundamento']}
+        {errores.fundamento ? (
+          <p id={de('fundamento-error')} className="campo__error">
+            {errores.fundamento}
           </p>
         ) : null}
       </div>

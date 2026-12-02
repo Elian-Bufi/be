@@ -13,8 +13,13 @@
 import type { INestApplication } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
+import { evaluarIncorporacionDesdePedido, type IncorporarDesdePedidoRequest } from '@be/domain';
+import type { Response } from 'supertest';
+import { AdministracionService } from '../../apps/api/src/administracion/administracion.service';
+import type { ActorAdministrativo } from '../../apps/api/src/administracion/sesion-administrativa.guard';
 import { appDePrueba, claveDeIdempotencia, conSesion, correoSintetico, registrarOk, tokenDe } from './soporte-api';
 import { adm, administradorListo, primerFactor, type Administrador } from './soporte-administracion';
+import { esperarQueEsperen } from './soporte-concurrencia';
 
 const prisma = new PrismaClient();
 let app: INestApplication;
@@ -184,6 +189,60 @@ describe('DL-210 · el pedido para ser profesional', () => {
     expect(await prisma.resolucionDePedidoParaSerProfesional.findUniqueOrThrow({ where: { pedidoId } })).toMatchObject({ tipo: 'HABILITADO', actorId: a.id });
     expect(await miPedido(c.token)).toMatchObject({ isProfessional: true, request: { requestId: pedidoId, state: 'ENABLED' } });
     expect((await pendientes()).some((p) => p.requestId === pedidoId)).toBe(false);
+  });
+
+  it('SPR-D6: en test, una cuenta con un correo que no es sintético se incorpora desde su pedido (el caso de Elián); por el correo, no', async () => {
+    // Como la cuenta que creó Elián en test: un correo de verdad (acá, uno del dominio reservado example.com).
+    const correo = `persona-real-${randomUUID().slice(0, 8)}@example.com`;
+    const id = await registrarOk(app, correo, 'WEB');
+    const token = await tokenDe(app, correo, 'WEB');
+    const pedidoId = (await pedir(token).expect(201)).body.data.requestId as string;
+    // API-ADM-14 por el correo sigue exigiendo, en test, una cuenta sintética.
+    const directo = await adm(app, a.token).post('/admin/professionals').set('Idempotency-Key', claveDeIdempotencia()).send({ email: correo, ...revisado() }).expect(422);
+    expect(directo.body.error.details.issues).toEqual([{ code: 'SYNTHETIC_ACCOUNT_REQUIRED', path: 'email' }]);
+    // Desde su propio pedido, con la verificación de Administración, sí.
+    const ficha = await incorporar(pedidoId).expect(201);
+    expect(ficha.body.data.professional).toMatchObject({ professionalId: id, email: correo });
+    expect(await miPedido(token)).toMatchObject({ isProfessional: true, request: { requestId: pedidoId, state: 'ENABLED' } });
+    expect((await conSesion(app, token).get('/api/v1/me').expect(200)).body.data.actorCapabilities).toEqual(['PROFESSIONAL_WORKSPACE']);
+  });
+
+  it('una incorporación al mismo tiempo que un pedido y que otra incorporación: 409 y 422, nunca un 500', async () => {
+    const c = await cuentaNueva('carrera');
+    const servicio = app.get(AdministracionService);
+    const evaluada = evaluarIncorporacionDesdePedido(revisado() as IncorporarDesdePedidoRequest);
+    if (!evaluada.ok) throw new Error('lo revisado no pasa la regla de la incorporación');
+    const actor = { identidadId: a.id } as ActorAdministrativo;
+    const procedencia = { fuente: 'PROPIA', casoDeUso: 'UC-ADM-05', operacion: 'API-ADM-14', superficie: 'WEB', requestId: null } as const;
+    let terminados = 0;
+    const contar = (r: Response): Response => {
+      terminados += 1;
+      return r;
+    };
+    let enCurso: Promise<[Response, Response]> | null = null;
+    // Esta transacción toma la cuenta, deja que el pedido (API-SPR-01) y la incorporación por el correo (API-ADM-14) queden
+    // esperándola y recién entonces la incorpora con la misma lógica. Los dos siguen después, con el perfil ya confirmado.
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT 1 FROM "identidad" WHERE "id" = ${c.id}::uuid FOR NO KEY UPDATE`;
+        enCurso = Promise.all([
+          pedir(c.token).then(contar),
+          adm(app, a.token).post('/admin/professionals').set('Idempotency-Key', claveDeIdempotencia()).send({ email: c.correo, ...revisado() }).then(contar),
+        ]);
+        await esperarQueEsperen(prisma, 2, { yaPaso: () => terminados > 0, que: 'el pedido y la incorporación por el correo esperando la cuenta' });
+        expect(terminados).toBe(0);
+        await servicio.incorporarCuenta(tx, actor, c.id, evaluada, procedencia);
+      },
+      { timeout: 40_000, maxWait: 10_000 },
+    );
+    const [pedido, directo] = await (enCurso as unknown as Promise<[Response, Response]>);
+    // Antes, las dos leían «no es profesional» con la foto de antes del cerrojo y la base las frenaba: 500.
+    expect(pedido.status).toBe(409);
+    expect(pedido.body.error).toMatchObject({ code: 'INVALID_STATE_TRANSITION', details: { issues: [{ code: 'ALREADY_PROFESSIONAL', path: '(account)' }] } });
+    expect(directo.status).toBe(422);
+    expect(directo.body.error.details.issues).toEqual([{ code: 'ALREADY_PROFESSIONAL', path: 'email' }]);
+    expect(await prisma.pedidoParaSerProfesional.count({ where: { identidadId: c.id } })).toBe(0);
+    expect(await prisma.perfilProfesional.count({ where: { identidadId: c.id } })).toBe(1);
   });
 
   it('la base: solo se agrega, un pedido abierto por cuenta y cada resolución coherente con su pedido', async () => {

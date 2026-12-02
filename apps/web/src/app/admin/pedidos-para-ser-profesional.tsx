@@ -83,11 +83,30 @@ export function PedidosParaSerProfesional() {
     llevarALaVista();
   }, [estado.tipo, llevarALaVista]);
 
+  // El foco, con teclado o lector de pantalla: al abrir «Incorporar», a su título (el botón que lo abrió deja de estar); al
+  // cancelar, de vuelta al botón que lo abrió. «No habilitar» enfoca su campo solo.
+  const volverA = useRef<string | null>(null);
+  const botonDe = (a: NonNullable<Accion>) => `${id}-${a.pedidoId}-boton-${a.que}`;
+  useEffect(() => {
+    if (accion?.que === 'incorporar') {
+      document.getElementById(`${id}-${accion.pedidoId}-incorporar`)?.focus();
+    } else if (!accion && volverA.current) {
+      document.getElementById(volverA.current)?.focus();
+      volverA.current = null;
+    }
+  }, [accion, id]);
+
   const elegir = (a: NonNullable<Accion>) => {
     setAviso(null);
+    volverA.current = null;
     setAccion(a);
   };
+  const cancelar = (a: NonNullable<Accion>) => {
+    volverA.current = botonDe(a);
+    setAccion(null);
+  };
   const releer = (texto: { tipo: 'info' | 'error'; texto: string }) => {
+    volverA.current = null;
     setAccion(null);
     setAviso(texto);
     setVuelta((n) => n + 1);
@@ -153,11 +172,11 @@ export function PedidosParaSerProfesional() {
                 </p>
                 {accion?.pedidoId === p.requestId ? null : (
                   <div className="acciones">
-                    <button type="button" className="boton boton--primario boton--compacto" onClick={() => elegir({ pedidoId: p.requestId, que: 'incorporar' })}>
+                    <button id={botonDe({ pedidoId: p.requestId, que: 'incorporar' })} type="button" className="boton boton--primario boton--compacto" onClick={() => elegir({ pedidoId: p.requestId, que: 'incorporar' })}>
                       {P.incorporar}
                       <span className="visualmente-oculto"> a {p.professionalName}</span>
                     </button>
-                    <button type="button" className="boton boton--secundario boton--compacto" onClick={() => elegir({ pedidoId: p.requestId, que: 'no-habilitar' })}>
+                    <button id={botonDe({ pedidoId: p.requestId, que: 'no-habilitar' })} type="button" className="boton boton--secundario boton--compacto" onClick={() => elegir({ pedidoId: p.requestId, que: 'no-habilitar' })}>
                       {P.noHabilitar}
                       <span className="visualmente-oculto"> a {p.professionalName}</span>
                     </button>
@@ -165,16 +184,18 @@ export function PedidosParaSerProfesional() {
                 )}
                 {accion?.pedidoId === p.requestId && accion.que === 'incorporar' ? (
                   <section className="panel incorporar-profesional" aria-labelledby={`${id}-${p.requestId}-incorporar`}>
-                    <h4 id={`${id}-${p.requestId}-incorporar`}>{P.incorporarA(p.professionalName)}</h4>
+                    <h4 id={`${id}-${p.requestId}-incorporar`} tabIndex={-1}>
+                      {P.incorporarA(p.professionalName)}
+                    </h4>
                     <p className="bajada">{P.incorporarQueEs}</p>
-                    <FormularioDeIncorporacion pedido={p} alCancelar={() => setAccion(null)} alCambiarElPedido={() => releer({ tipo: 'error', texto: P.yaResuelto })} />
+                    <FormularioDeIncorporacion pedido={p} alCancelar={() => cancelar(accion)} alCambiarElPedido={() => releer({ tipo: 'error', texto: P.yaResuelto })} />
                   </section>
                 ) : null}
                 {accion?.pedidoId === p.requestId && accion.que === 'no-habilitar' && token ? (
                   <NoHabilitar
                     token={token}
                     pedido={p}
-                    alCancelar={() => setAccion(null)}
+                    alCancelar={() => cancelar(accion)}
                     alTerminar={() => releer({ tipo: 'info', texto: P.noHabilitado(p.professionalName) })}
                     alCambiarElPedido={() => releer({ tipo: 'error', texto: P.yaResuelto })}
                   />

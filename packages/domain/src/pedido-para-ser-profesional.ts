@@ -181,6 +181,8 @@ export function datosDelPedidoParaElFormulario(p: Pick<PedidoParaSerProfesional,
  */
 export const COPY_SER_PROFESIONAL = {
   titulo: '¿Sos profesional?',
+  /** El título cuando la cuenta ya quedó habilitada: «¿Sos profesional?» ya no corresponde. */
+  tituloHabilitado: 'Tu acceso como profesional',
   queEs: 'Pedí el acceso como profesional: Administración verifica tu matrícula o tu formación y te habilita las áreas.',
   abrir: 'Pedir el acceso como profesional',
   nombreAyuda: 'Como te van a ver las personas que acompañes. De 1 a 60 caracteres.',
@@ -196,9 +198,8 @@ export const COPY_SER_PROFESIONAL = {
   pendiente: (fecha: string): string => `Pedido enviado el ${fecha} · Administración lo está revisando`,
   habilitado: 'Habilitado',
   habilitadoDetalle: (fecha: string): string => `Administración habilitó tu acceso como profesional el ${fecha}.`,
-  /** El website lee la capacidad en cada pantalla: no hace falta cerrar la sesión. */
-  espacioListo: 'Tu espacio profesional ya está disponible: no hace falta que vuelvas a entrar.',
-  irAlEspacio: 'Ir al espacio profesional',
+  /** El website lee la capacidad en cada pantalla: no hace falta cerrar la sesión. El enlace está en «Estado de la cuenta». */
+  espacioListo: 'Tu espacio profesional ya está disponible desde «Estado de la cuenta»: no hace falta que vuelvas a entrar.',
   noHabilitado: (motivo: string): string => `No se habilitó: ${motivo}`,
   noHabilitadoEl: (fecha: string): string => `Administración lo revisó el ${fecha}. Podés corregir lo que pediste y volver a pedirlo.`,
   loQuePediste: 'Lo que pediste',
@@ -208,6 +209,7 @@ export const COPY_SER_PROFESIONAL = {
   volverAPedir: 'Volver a pedir',
   verSiSeResolvio: 'Ver si ya se resolvió',
   sigueEnRevision: 'Sigue en revisión.',
+  noSePudoVer: 'No pudimos ver cómo está tu pedido. Probá de nuevo.',
   problema: {
     COMMENT_TOO_LONG: 'El comentario tiene hasta 1000 caracteres, sin caracteres invisibles.',
   } as Readonly<Record<string, string>>,

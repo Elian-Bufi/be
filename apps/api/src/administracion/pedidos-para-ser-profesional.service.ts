@@ -22,10 +22,10 @@ import { AuditoriaService } from '../plataforma/auditoria.service';
 import { esUuid } from '../plataforma/ejecutor';
 import { IdempotenciaService, type ResultadoIdempotente } from '../plataforma/idempotencia.service';
 import { LimitadorService } from '../plataforma/limitador.service';
-import { momentoDeLaBase } from '../prisma/concurrencia';
+import { esViolacionDeRegla, momentoDeLaBase } from '../prisma/concurrencia';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorAutenticado } from '../sesion/sesion.guard';
-import { AdministracionService } from './administracion.service';
+import { AdministracionService, tomarLaIdentidad } from './administracion.service';
 import type { ActorAdministrativo } from './sesion-administrativa.guard';
 
 type Tx = Prisma.TransactionClient;
@@ -93,14 +93,8 @@ async function abiertoDe(tx: Tx, identidadId: string): Promise<string | null> {
   return fila?.id ?? null;
 }
 
-/** La identidad en modo exclusivo, el mismo que toma la incorporación: así un pedido, su corrección y su resolución se ordenan. */
-async function tomarLaCuenta(tx: Tx, identidadId: string): Promise<{ administrativa: boolean; profesional: boolean } | null> {
-  const [cuenta] = await tx.$queryRaw<{ administrativa: boolean; profesional: boolean }[]>`
-    SELECT EXISTS (SELECT 1 FROM "rol_administrativo" r WHERE r."identidad_id" = i."id" AND r."estado" = 'VIGENTE') AS "administrativa",
-           EXISTS (SELECT 1 FROM "perfil_profesional" p WHERE p."identidad_id" = i."id") AS "profesional"
-      FROM "identidad" i WHERE i."id" = ${identidadId}::uuid FOR NO KEY UPDATE`;
-  return cuenta ?? null;
-}
+const yaEsProfesional = () =>
+  new ErrorDeApi(409, 'INVALID_STATE_TRANSITION', 'Tu cuenta ya es profesional en BE.', { issues: [{ code: ISSUE_DEL_PEDIDO_PARA_SER_PROFESIONAL.YA_ES_PROFESIONAL, path: '(account)' }] }, 'YA_ES_PROFESIONAL');
 
 const pedidoQueCambio = (motivo: string) =>
   new ErrorDeApi(409, 'VERSION_CONFLICT', 'Este pedido cambió desde que lo abriste (se resolvió o se corrigió). Revisá cómo está ahora.', undefined, motivo);
@@ -142,11 +136,9 @@ export class PedidosParaSerProfesionalService {
         throw new ErrorDeApi(429, 'RATE_LIMITED', 'Demasiados intentos. Probá de nuevo más tarde.', undefined, 'CUPO_AGOTADO');
       }
       return await this.idempotencia.ejecutar({ operacion: 'API-SPR-01', ambito: actor.identidadId, clave: clave as string, huella: IdempotenciaService.huella(pedido) }, async (tx) => {
-        const cuenta = await tomarLaCuenta(tx, actor.identidadId);
+        const cuenta = await tomarLaIdentidad(tx, actor.identidadId);
         if (!cuenta) throw errores.sesionInvalida();
-        if (cuenta.profesional) {
-          throw new ErrorDeApi(409, 'INVALID_STATE_TRANSITION', 'Tu cuenta ya es profesional en BE.', { issues: [{ code: ISSUE_DEL_PEDIDO_PARA_SER_PROFESIONAL.YA_ES_PROFESIONAL, path: '(account)' }] }, 'YA_ES_PROFESIONAL');
-        }
+        if (cuenta.profesional) throw yaEsProfesional();
         if (cuenta.administrativa) {
           throw new ErrorDeApi(422, 'VALIDATION_FAILED', 'Una cuenta administrativa no pide ser profesional.', { issues: [{ code: ISSUE_DE_INCORPORACION.CUENTA_ADMINISTRATIVA, path: '(account)' }] }, 'CUENTA_ADMINISTRATIVA');
         }
@@ -158,20 +150,26 @@ export class PedidosParaSerProfesionalService {
         if (abierto) {
           await tx.resolucionDePedidoParaSerProfesional.create({ data: { pedidoId: abierto, tipo: 'REEMPLAZADO', actorId: actor.identidadId, motivo: null, procedencia: json, momentoDeOcurrencia: momento } });
         }
-        const fila = await tx.pedidoParaSerProfesional.create({
-          data: {
-            identidadId: actor.identidadId,
-            nombreProfesional: evaluado.nombre,
-            tipo: evaluado.tipo,
-            matriculaNumero: evaluado.matricula?.numero ?? null,
-            matriculaJurisdiccion: evaluado.matricula?.jurisdiccion ?? null,
-            alcances: [...evaluado.alcances],
-            comentario: evaluado.comentario,
-            procedencia: json,
-            momentoDeOcurrencia: momento,
-          },
-          select: SELECCION,
-        });
+        const fila = await tx.pedidoParaSerProfesional
+          .create({
+            data: {
+              identidadId: actor.identidadId,
+              nombreProfesional: evaluado.nombre,
+              tipo: evaluado.tipo,
+              matriculaNumero: evaluado.matricula?.numero ?? null,
+              matriculaJurisdiccion: evaluado.matricula?.jurisdiccion ?? null,
+              alcances: [...evaluado.alcances],
+              comentario: evaluado.comentario,
+              procedencia: json,
+              momentoDeOcurrencia: momento,
+            },
+            select: SELECCION,
+          })
+          .catch((e: unknown) => {
+            // La base es la última palabra: si igual llegó a ser profesional, es el mismo 409 y no un 500.
+            if (esViolacionDeRegla(e, /cuenta profesional no pide/)) throw yaEsProfesional();
+            throw e;
+          });
         await this.auditar(tx, 'API-SPR-01', 'EXITO', abierto ? 'CORRECCION' : evaluado.alcances.join(','), actor.identidadId, actor.identidadId, fila.id, ctx);
         return { estadoHttp: 201, cuerpo: { data: pedidoApi(fila) } as unknown as Prisma.InputJsonValue };
       });
@@ -232,14 +230,12 @@ export class PedidosParaSerProfesionalService {
       const evaluada = evaluarIncorporacionDesdePedido(pedido);
       if (!evaluada.ok) throw errores.validacionFallida([...evaluada.issues]);
       return await this.idempotencia.ejecutar({ operacion: 'API-SPR-04', ambito: actor.identidadId, clave: clave as string, huella: IdempotenciaService.huella({ id, pedido }) }, async (tx) => {
-        const fila = id ? await tx.pedidoParaSerProfesional.findUnique({ where: { id }, select: { identidadId: true, identidad: { select: { metodosDeAcceso: { select: { referencia: true, correo: true } } } } } }) : null;
+        const fila = id ? await tx.pedidoParaSerProfesional.findUnique({ where: { id }, select: { identidadId: true } }) : null;
         if (!id || !fila) throw new ErrorDeApi(404, 'RESOURCE_NOT_FOUND', 'Recurso no encontrado.', undefined, 'PEDIDO_NO_ENCONTRADO');
         sujetoId = fila.identidadId;
-        // En `test` y en desarrollo, como API-ADM-14: solo cuentas sintéticas (todos sus correos de acceso).
-        if (this.administracion.exigeCuentasSinteticas && !fila.identidad.metodosDeAcceso.every((m) => (m.correo ?? m.referencia).toLowerCase().endsWith('@example.invalid'))) {
-          throw new ErrorDeApi(422, 'VALIDATION_FAILED', 'En este ambiente solo se incorporan cuentas sintéticas.', { issues: [{ code: ISSUE_DE_INCORPORACION.SINTETICA, path: 'email' }] }, 'CUENTA_NO_SINTETICA');
-        }
-        await tomarLaCuenta(tx, fila.identidadId);
+        // SPR-D6 (revisión del 2026-12-02): a diferencia de API-ADM-14 por el correo, acá no se exige una cuenta sintética
+        // en `test`: la cuenta lo pidió ella misma y Administración verifica antes. Si no, el caso de Elián no se cerraba.
+        await tomarLaIdentidad(tx, fila.identidadId);
         if ((await abiertoDe(tx, fila.identidadId)) !== id) throw pedidoQueCambio('PEDIDO_YA_NO_ABIERTO');
         const { pedidoResueltoId } = await this.administracion.incorporarCuenta(tx, actor, fila.identidadId, evaluada, procedencia);
         // La base ya exige que el pedido abierto quede resuelto con el perfil; esto lo confirma para este pedido.
@@ -266,7 +262,7 @@ export class PedidosParaSerProfesionalService {
         const previo = id ? await tx.pedidoParaSerProfesional.findUnique({ where: { id }, select: { identidadId: true } }) : null;
         if (!id || !previo) throw new ErrorDeApi(404, 'RESOURCE_NOT_FOUND', 'Recurso no encontrado.', undefined, 'PEDIDO_NO_ENCONTRADO');
         sujetoId = previo.identidadId;
-        await tomarLaCuenta(tx, previo.identidadId);
+        await tomarLaIdentidad(tx, previo.identidadId);
         if ((await abiertoDe(tx, previo.identidadId)) !== id) throw pedidoQueCambio('PEDIDO_YA_NO_ABIERTO');
         const momento = await momentoDeLaBase(tx);
         await tx.resolucionDePedidoParaSerProfesional.create({
