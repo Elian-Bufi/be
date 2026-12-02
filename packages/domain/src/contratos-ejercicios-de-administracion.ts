@@ -79,8 +79,9 @@ export const EjercicioDeAdministracionSchema = z.strictObject({
   /** La imagen vigente, con su procedencia, su licencia y su texto alternativo; `null` si no tiene. */
   image: ImagenDeEjercicioSchema.nullable(),
   /**
-   * Solo en API-CEJ-02 y 07: la ruta firmada para ver la imagen vigente (API-MED-04,
-   * relativa a la base de la API, de vida corta), o `null` si no tiene. La lista no la trae.
+   * En API-CEJ-01, 02 y 07: la ruta firmada para ver la imagen vigente (API-MED-04, relativa a la base de la API, de vida
+   * corta), o `null` si no tiene. La lista la trae desde el 2/12, para la miniatura de cada fila. El website la descarga
+   * (su CSP no admite imágenes de la API en un `<img>`) y la muestra como data URL.
    */
   imagePath: z
     .string()

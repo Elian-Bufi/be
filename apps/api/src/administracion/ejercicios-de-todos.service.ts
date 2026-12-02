@@ -161,7 +161,13 @@ export class EjerciciosDeTodosService {
     );
     const leidos = await this.leer(this.prisma, filas.map((f) => f.ejercicioId));
     await this.auditar(this.prisma, 'API-CEJ-01', 'EXITO', null, actor.identidadId, null, ctx);
-    return { data: filas.flatMap((f) => leidos.get(f.ejercicioId) ?? []), page };
+    // Cada uno con la ruta firmada de su imagen (corrección del 2/12): la lista muestra la miniatura de cada fila sin pedir
+    // el detalle de a uno. Es la imagen que BE curó para el catálogo de todos, no un dato de nadie.
+    const data = filas.flatMap((f) => {
+      const e = leidos.get(f.ejercicioId);
+      return e ? [this.conRuta(e)] : [];
+    });
+    return { data, page };
   }
 
   // ─── API-CEJ-02 ──────────────────────────────────────────────────────────────────────────────
@@ -488,7 +494,7 @@ export class EjerciciosDeTodosService {
     return conRuta ? this.conRuta(leido) : leido;
   }
 
-  /** La ruta firmada de lectura de la imagen vigente (API-MED-04), de vida corta: la consola la muestra al editar. */
+  /** La ruta firmada de lectura de la imagen vigente (API-MED-04), de vida corta: la consola la muestra en la lista y al editar. */
   private conRuta(e: EjercicioDeAdministracion): EjercicioDeAdministracion {
     return { ...e, imagePath: e.image ? `/media/content/${this.rutas.firmar(e.image.mediaId, 'LECTURA', this.rutas.vencimiento('LECTURA'))}` : null };
   }

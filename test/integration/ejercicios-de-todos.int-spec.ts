@@ -1,6 +1,6 @@
 /**
  * DL-207 (pedido de Dirección del 2026-12-01) · el catálogo de ejercicios de todos desde Administración, por la API real
- * contra PostgreSQL: TEST-CEJ-01 a 07.
+ * contra PostgreSQL: TEST-CEJ-01 a 08.
  *
  * - **El alta** (API-CEJ-03): con nombres alternativos, clasificación y zonas; la ven los profesionales y las personas en sus
  *   buscadores, como lo de wger, y Administración la encuentra por un nombre alternativo sin tildes.
@@ -10,6 +10,7 @@
  *   búsqueda) y en el buscador de la persona, pero el plan activado que lo usa lo sigue mostrando con el nombre de su
  *   instantánea, también después de renombrarlo (REG-06-112).
  * - **La imagen** (API-CEJ-06 y 07): la sube y la asocia la cuenta administradora, con su licencia; se retira sin borrar el medio.
+ *   La lista y el detalle traen la ruta firmada que la descarga (2/12: la miniatura de cada fila y la imagen al editar).
  * - **La autorización**: solo una sesión administrativa con el segundo factor; lo que cargó a mano un profesional no existe
  *   acá (404). Y la base: nada se reescribe ni se borra.
  */
@@ -294,6 +295,50 @@ describe('DL-207 · el catálogo de ejercicios de todos en Administración', () 
     ]);
     expect(historia[0]!.procedencia).toMatchObject({ carga: 'CURADURIA_BE', via: 'ADMINISTRACION', operacion: 'API-CEJ-07' });
     expect((await prisma.medio.findUniqueOrThrow({ where: { id: mediaId } })).estado).toBe('DISPONIBLE');
+  });
+
+  it('TEST-CEJ-08 (2/12): la cuenta administradora ve la imagen de un ejercicio del catálogo, en la lista y en el detalle, por su ruta firmada', async () => {
+    // El error del 2/12: al editar, la imagen quedaba como un recuadro vacío con el texto alternativo. La API la daba bien;
+    // el website la ponía en un <img> con la URL de la API, que su CSP bloquea. Ahora la descarga (fetch) y la muestra como
+    // data URL, y la lista trae la ruta de cada fila para su miniatura. Esto prueba la parte de la API: la ruta que recibe
+    // la cuenta administradora, en la lista y en el detalle, descarga la imagen, y se puede leer desde otro origen.
+    const nombre = unico('Press de pecho en el piso con mancuernas');
+    const e = await crear({ name: nombre });
+    const sinImagen = await crear({ name: `${nombre} sin imagen` });
+    const foto = FOTOS[1]!;
+    const intencion = await admin()
+      .post(`/admin/exercises/${e.exerciseId}/image-upload-intents`)
+      .set('Idempotency-Key', claveDeIdempotencia())
+      .send({ contentType: 'image/png', byteSize: foto.length, provenance: 'AI_GENERATED', authorship: 'BE, generada con IA' })
+      .expect(201);
+    const mediaId = intencion.body.data.mediaId as string;
+    await subirBytes(app, intencion.body.data.uploadPath as string, foto, 'image/png').expect(200);
+    await admin()
+      .post(`/admin/exercises/${e.exerciseId}/image`)
+      .set('Idempotency-Key', claveDeIdempotencia())
+      .send({ expectedVersion: e.version, mediaId, altText: `Ilustración del ejercicio «${nombre}»`, license: { kind: 'NO_EXTERNAL_LICENSE', usage: 'Uso dentro de BE' }, technicalReview: 'PENDING_PROFESSIONAL_REVIEW' })
+      .expect(200);
+
+    // La lista (API-CEJ-01): cada fila con la ruta de su imagen, o `null` si no tiene.
+    const filas = await listar({ q: nombre, limit: 50 });
+    const conImagen = filas.find((x) => x.exerciseId === e.exerciseId);
+    expect(conImagen?.image?.mediaId).toBe(mediaId);
+    expect(conImagen?.imagePath).toMatch(/^\/media\/content\/[A-Za-z0-9._-]+$/);
+    expect(filas.find((x) => x.exerciseId === sinImagen.exerciseId)?.imagePath).toBeNull();
+    // La descarga funciona: los bytes que guardó BE (JPEG), que el website puede leer desde su origen.
+    const desdeLaLista = await leerContenido(app, conImagen!.imagePath!).expect(200);
+    expect(desdeLaLista.headers['content-type']).toBe('image/jpeg');
+    expect(desdeLaLista.headers['cross-origin-resource-policy']).toBe('cross-origin');
+    const bytes = desdeLaLista.body as Buffer;
+    expect(bytes.length).toBeGreaterThan(0);
+    expect(bytes.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
+
+    // El detalle (API-CEJ-02), el que abre el formulario: otra ruta firmada, los mismos bytes.
+    const detalle = EjercicioDeAdministracionResponseSchema.parse((await admin().get(`/admin/exercises/${e.exerciseId}`).expect(200)).body).data;
+    expect(detalle.imagePath).toMatch(/^\/media\/content\//);
+    expect(((await leerContenido(app, detalle.imagePath!).expect(200)).body as Buffer).equals(bytes)).toBe(true);
+    // Una ruta alterada no descarga nada: la firma es la autorización.
+    await leerContenido(app, `${detalle.imagePath!.slice(0, -2)}xx`).expect(404);
   });
 
   it('TEST-CEJ-06: cada operación queda auditada con su resultado, sin los textos', async () => {

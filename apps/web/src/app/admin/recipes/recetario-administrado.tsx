@@ -22,6 +22,7 @@ import {
   type Receta,
   type RecetaDelRecetarioAdministrada,
   type ResultadoAdministrativo,
+  type RutasDeLaImagen,
 } from '@be/domain';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { DialogoDeConfirmacion } from '../../../components/dialogo';
@@ -30,10 +31,10 @@ import { Icono } from '../../../components/icono';
 import { type Resultado } from '../../../lib/api';
 import { apiAdministrativa } from '../../../lib/api-administrativa';
 import { fecha } from '../../../lib/formato';
+import { useALaVista, useImagenDeMedio } from '../../../lib/medios';
 import { nuevaClaveAdministrativa, useAdministracion } from '../../../lib/sesion-administrativa';
 import { EditorDeReceta } from '../../pro/recipes/editor-de-receta';
 import { fuenteDeAdministracion } from '../../pro/recipes/fuente-del-editor';
-import { ImagenGuardada } from '../../pro/recipes/imagen-de-receta';
 
 type Administrada = RecetaDelRecetarioAdministrada;
 type Abierta = { readonly tipo: 'nueva' } | { readonly tipo: 'receta'; readonly receta: Administrada };
@@ -137,12 +138,34 @@ function Disponibilidad({ receta, bloqueada, alCambiar }: { receta: Administrada
   );
 }
 
+/** La foto chica, ya a la vista: la miniatura de las rutas firmadas que trajo la lista (API-RCT-06), sin un acceso que pedir. */
+function FotoChica({ medioId, rutas }: { medioId: string; rutas: RutasDeLaImagen | null }) {
+  const { estado } = useImagenDeMedio('', medioId, sinSesionQuePerder, { recordar: true, variante: 'thumbnail', rutas });
+  if (estado.tipo === 'lista') return <img src={estado.dataUrl} alt="" decoding="async" />;
+  return estado.tipo === 'cargando' ? null : <Icono nombre="comida" tamano={20} />;
+}
+
+/**
+ * La miniatura de una fila (corrección del 2/12), del mismo tamaño que la de los ejercicios: la foto, pedida recién cuando la
+ * fila aparece en pantalla; sin foto, o si no se puede leer, el ícono del plato atenuado. Es decorativa: el nombre está al
+ * lado y la fila dice «Con foto».
+ */
+function MiniaturaDeReceta({ receta }: { receta: Administrada }) {
+  const imagen = receta.image;
+  const { ref, aLaVista } = useALaVista<HTMLSpanElement>(imagen !== null);
+  return (
+    <span ref={ref} className="miniatura-administrativa miniatura-administrativa--foto" aria-hidden="true" data-miniatura-de-la-receta>
+      {imagen && aLaVista ? <FotoChica medioId={imagen.mediaId} rutas={imagen.paths ?? null} /> : imagen ? null : <Icono nombre="comida" tamano={20} />}
+    </span>
+  );
+}
+
 /** Una fila de la lista: la miniatura, el nombre, las porciones, de dónde salió y «Editar». */
 function Fila({ receta, alAbrir }: { receta: Administrada; alAbrir: () => void }) {
   return (
     <li className="lista__item propuesta-al-recetario" data-receta-del-recetario={receta.recipeId} data-estado={receta.availability}>
       <div className="propuesta-al-recetario__cabecera">
-        <ImagenGuardada token="" medioId={receta.image?.mediaId ?? null} nombre={receta.name} sesionPerdida={sinSesionQuePerder} chica rutas={receta.image?.paths ?? null} />
+        <MiniaturaDeReceta receta={receta} />
         <div>
           <p className="lista__titulo">{receta.name}</p>
           <p className="nota">

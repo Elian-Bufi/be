@@ -6,7 +6,9 @@
  *  - TEST-CEJ-WEB-02: el cambio manda solo lo que cambió, con la versión que se vio; sin cambios, no hay pedido;
  *  - TEST-CEJ-WEB-03: la pantalla: «Dar de baja» pregunta en un diálogo de la página (nunca `confirm()`), lo dado de baja se
  *    vuelve a dar de alta, la versión vieja ofrece volver a leer, y la sección está en la navegación;
- *  - TEST-CEJ-WEB-04: la clave de cada envío: la misma para lo mismo, otra para otra cosa, y siempre una que la API acepta.
+ *  - TEST-CEJ-WEB-04: la clave de cada envío: la misma para lo mismo, otra para otra cosa, y siempre una que la API acepta;
+ *  - TEST-CEJ-WEB-05 (2/12): la imagen guardada se descarga por su ruta firmada y se muestra como data URL (ningún `<img>`
+ *    con la URL de la API, que la CSP bloquea), y cada fila de los ejercicios y del Recetario de BE tiene su miniatura.
  *
  * Mutaciones verificadas: mandar siempre la lista completa en el cambio (`pedidoDeCambio`), mandar los renglones vacíos
  * (`otrosNombresDelBorrador`) y usar `confirm()` ponen en rojo su prueba.
@@ -143,6 +145,57 @@ test('TEST-CEJ-WEB-03 · la pantalla: la baja con su diálogo, el alta de nuevo,
   // El vocabulario de Administración: dar de baja, no eliminar ni borrar.
   const textos = JSON.stringify(D.COPY_EJERCICIOS_EN_ADMINISTRACION);
   assert.doesNotMatch(textos, /[Ee]liminar|Borrar/);
+});
+
+test('TEST-CEJ-WEB-05 · la imagen se ve: se descarga por su ruta firmada (la CSP no deja la URL de la API en un <img>) y cada fila tiene su miniatura', async () => {
+  const { readdirSync, statSync } = await import('node:fs');
+  // La causa del 2/12: un <img> con la URL de la API. La CSP del website (render.yaml) admite imágenes de `self` y `data:`
+  // solamente, así que quedaba el recuadro vacío con el texto alternativo. Ninguna pantalla vuelve a hacerlo.
+  const raiz = new URL('../src/', import.meta.url);
+  const fuentes = [];
+  const recorrer = (dir) => {
+    for (const nombre of readdirSync(dir)) {
+      const ruta = new URL(nombre, dir);
+      if (statSync(ruta).isDirectory()) recorrer(new URL(`${nombre}/`, dir));
+      else if (/\.tsx?$/.test(nombre)) fuentes.push([ruta.pathname, readFileSync(ruta, 'utf8')]);
+    }
+  };
+  recorrer(raiz);
+  const conUrlDeLaApi = fuentes.filter(([, c]) => /<img\b[^>]*\bsrc=\{\s*api\.urlDe\(/.test(c)).map(([r]) => r);
+  assert.deepEqual(conUrlDeLaApi, [], 'ningún <img> con la URL de la API');
+  const CSP = readFileSync(new URL('../../../render.yaml', import.meta.url), 'utf8');
+  assert.match(CSP, /img-src 'self' data:;/, 'la CSP que obliga a descargar y mostrar como data URL');
+
+  // El detalle y la miniatura, por la ruta firmada que trajo la API, descargada y mostrada como data URL.
+  const IMAGEN = leer('app/admin/exercises/imagen-del-ejercicio.tsx');
+  assert.match(IMAGEN, /<ImagenFirmadaDelEjercicio medioId=\{imagen\.mediaId\} ruta=\{ejercicio\.imagePath\}/);
+  assert.match(IMAGEN, /useImagenDeRutaFirmada\(medioId, ruta\)[\s\S]*?src=\{estado\.dataUrl\}/);
+  // La miniatura de la fila: pedida recién a la vista, con la imagen entera sobre blanco; sin imagen, la mancuerna atenuada.
+  assert.match(IMAGEN, /useALaVista<HTMLSpanElement>\(imagen !== null\)[\s\S]*?useImagenDeRutaFirmada\(imagen\?\.mediaId \?\? null, ejercicio\.imagePath, aLaVista\)/);
+  assert.match(IMAGEN, /<Icono nombre="entrenamiento" tamano=\{20\} \/>/);
+  assert.match(PANTALLA, /<div className="ejercicios-de-todos__cabecera">\s*<MiniaturaDelEjercicio ejercicio=\{e\} \/>/);
+  const MEDIOS = leer('lib/medios.ts');
+  assert.match(MEDIOS, /export function useImagenDeRutaFirmada[\s\S]*?if \(!activa\) return;[\s\S]*?descargaCompartida\(clave, '', medioId, null, ruta\)/);
+  assert.match(MEDIOS, /new IntersectionObserver\([\s\S]*?rootMargin: '200px'/);
+  const ESTILOS = leer('app/globals.css');
+  assert.match(ESTILOS, /\.miniatura-administrativa \{[^}]*width: 3\.5rem;[^}]*height: 3\.5rem;/);
+  assert.match(ESTILOS, /\.miniatura-administrativa img \{[^}]*object-fit: contain;/);
+  assert.match(ESTILOS, /\.miniatura-administrativa:has\(img\) \{[^}]*background: var\(--imagen-fondo\);/);
+  assert.match(leer('app/tokens.css'), /--imagen-fondo: #ffffff;/);
+  // El Recetario de BE en Administración: la misma miniatura, con la variante chica de sus rutas firmadas.
+  const RECETARIO = leer('app/admin/recipes/recetario-administrado.tsx');
+  assert.match(RECETARIO, /<div className="propuesta-al-recetario__cabecera">\s*<MiniaturaDeReceta receta=\{receta\} \/>/);
+  assert.match(RECETARIO, /useImagenDeMedio\('', medioId, sinSesionQuePerder, \{ recordar: true, variante: 'thumbnail', rutas \}\)/);
+  assert.match(RECETARIO, /className="miniatura-administrativa miniatura-administrativa--foto"/);
+
+  // Lo que responde un cambio (sin la ruta) conserva la de la fila si la imagen es la misma; si cambió o se quitó, no.
+  const imagen = { mediaId: '00000000-0000-4000-8000-0000000000aa', provenance: 'AI_GENERATED', authorship: 'BE', altText: 'x', license: { kind: 'NO_EXTERNAL_LICENSE', usage: 'BE' }, technicalReview: 'PENDING_PROFESSIONAL_REVIEW', imageVersion: 1, associatedAt: '2026-12-02T11:13:00.000Z' };
+  const fila = { ...EJERCICIO, image: imagen, imagePath: '/media/content/abc.def' };
+  const respuesta = { ...EJERCICIO, version: 'v5', image: imagen };
+  assert.equal(F.conLaRutaDeAntes(respuesta, fila).imagePath, '/media/content/abc.def');
+  assert.equal(F.conLaRutaDeAntes({ ...respuesta, image: { ...imagen, mediaId: '00000000-0000-4000-8000-0000000000bb' } }, fila).imagePath, undefined, 'otra imagen: sin la ruta vieja');
+  assert.equal(F.conLaRutaDeAntes({ ...respuesta, image: null }, fila).imagePath, undefined);
+  assert.equal(F.conLaRutaDeAntes({ ...respuesta, imagePath: '/media/content/nueva.x' }, fila).imagePath, '/media/content/nueva.x', 'la que trae la respuesta manda');
 });
 
 test('TEST-CEJ-WEB-04 · la clave de cada envío: la misma para lo mismo, otra para otra cosa', () => {

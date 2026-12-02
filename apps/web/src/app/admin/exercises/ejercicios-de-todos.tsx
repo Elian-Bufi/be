@@ -38,11 +38,12 @@ import { Icono } from '../../../components/icono';
 import { apiAdministrativa } from '../../../lib/api-administrativa';
 import { dia } from '../../../lib/formato';
 import { nuevaClaveAdministrativa, useAdministracion } from '../../../lib/sesion-administrativa';
-import { ImagenDelEjercicioDeTodos } from './imagen-del-ejercicio';
+import { ImagenDelEjercicioDeTodos, MiniaturaDelEjercicio } from './imagen-del-ejercicio';
 import {
   borradorDe,
   claveDeRenglon,
   claveDelEnvio,
+  conLaRutaDeAntes,
   nombreYaEnLaLista,
   pedidoDeAlta,
   pedidoDeCambio,
@@ -97,13 +98,13 @@ export function EjerciciosDeTodosEnAdministracion() {
       if (!l || l === 'falla') return l;
       const sigue = (filtro === 'AVAILABLE') === e.available;
       const esta = l.filas.some((x) => x.exerciseId === e.exerciseId);
-      const filas = esta ? l.filas.flatMap((x) => (x.exerciseId === e.exerciseId ? (sigue ? [e] : []) : [x])) : sigue ? [e, ...l.filas] : l.filas;
+      const filas = esta ? l.filas.flatMap((x) => (x.exerciseId === e.exerciseId ? (sigue ? [conLaRutaDeAntes(e, x)] : []) : [x])) : sigue ? [e, ...l.filas] : l.filas;
       return { ...l, filas };
     });
   };
 
   /** Un cambio que no cierra el formulario (la imagen): la fila muestra lo nuevo. */
-  const refrescar = (e: EjercicioDeAdministracion) => setLista((l) => (l && l !== 'falla' ? { ...l, filas: l.filas.map((x) => (x.exerciseId === e.exerciseId ? e : x)) } : l));
+  const refrescar = (e: EjercicioDeAdministracion) => setLista((l) => (l && l !== 'falla' ? { ...l, filas: l.filas.map((x) => (x.exerciseId === e.exerciseId ? conLaRutaDeAntes(e, x) : x)) } : l));
 
   const filas = lista && lista !== 'falla' ? lista.filas : [];
   return (
@@ -228,6 +229,7 @@ function FilaDeEjercicio({
   return (
     <li className="lista__item ejercicios-de-todos__item" data-ejercicio-de-todos={e.exerciseId} data-disponible={e.available ? 'si' : 'no'}>
       <div className="ejercicios-de-todos__cabecera">
+        <MiniaturaDelEjercicio ejercicio={e} />
         <div className="ejercicios-de-todos__cuerpo">
           <p className="lista__titulo">
             {e.name}
