@@ -33,8 +33,11 @@ export interface AccionDeLaFicha {
 
 const NOMBRE: Readonly<Record<AreaDeLaAccion, string>> = { NUTRICION: 'Nutrición', ENTRENAMIENTO: 'Entrenamiento' };
 const RUTA_DEL_AREA: Readonly<Record<AreaDeLaAccion, string>> = { NUTRICION: 'nutrition', ENTRENAMIENTO: 'training' };
-/** Lo que suma «Empezar el plan» a la dirección: el asistente en Entrenamiento; nada en Nutrición (DL-193). */
-const EMPEZAR: Readonly<Record<AreaDeLaAccion, string>> = { NUTRICION: '', ENTRENAMIENTO: '&asistente=1' };
+/**
+ * Lo que suma «Empezar el plan» a la dirección: nada en las dos áreas. Nutrición dejó el asistente con DL-193; Entrenamiento,
+ * para el simulacro del 4/12 (Dirección, 1/12: «solo las pantallas centrales»): se empieza en la vista del plan.
+ */
+const EMPEZAR: Readonly<Record<AreaDeLaAccion, string>> = { NUTRICION: '', ENTRENAMIENTO: '' };
 
 /** La dirección de la acción, sin el retorno (lo suma quien arma el enlace). */
 export const rutaDeLaAccion = (a: AccionDeLaFicha, asesoradoId: string): string =>
@@ -114,5 +117,5 @@ export interface AccionDelPlan {
 export function accionDelPlan(resumen: { readonly activePlan: unknown; readonly draftPlan: unknown } | null): AccionDelPlan {
   if (resumen?.draftPlan) return { tipo: 'seguir', texto: 'Seguir el borrador', extra: '' };
   if (resumen?.activePlan) return { tipo: 'ajustar', texto: 'Ajustar el plan', extra: '&crear=vigente' };
-  return { tipo: 'crear', texto: 'Empezar el plan', extra: '&asistente=1' };
+  return { tipo: 'crear', texto: 'Empezar el plan', extra: '' };
 }

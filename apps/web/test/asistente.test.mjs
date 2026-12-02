@@ -184,8 +184,9 @@ test('DJ-8 · la marca de la carga va con el ejercicio como quedó: se va al edi
 });
 
 test('TEST-EDP-019 · la acción del plan sale del estado del área, un caso por estado', () => {
-  assert.deepEqual(F.accionDelPlan(null), { tipo: 'crear', texto: 'Empezar el plan', extra: '&asistente=1' });
-  assert.deepEqual(F.accionDelPlan({ activePlan: null, draftPlan: null }), { tipo: 'crear', texto: 'Empezar el plan', extra: '&asistente=1' });
+  // Sin asistente en las dos áreas (Dirección, 1/12): «Empezar el plan» lleva a la vista del plan.
+  assert.deepEqual(F.accionDelPlan(null), { tipo: 'crear', texto: 'Empezar el plan', extra: '' });
+  assert.deepEqual(F.accionDelPlan({ activePlan: null, draftPlan: null }), { tipo: 'crear', texto: 'Empezar el plan', extra: '' });
   assert.deepEqual(F.accionDelPlan({ activePlan: { planVersionId: 'v' }, draftPlan: null }), { tipo: 'ajustar', texto: 'Ajustar el plan', extra: '&crear=vigente' });
   assert.equal(F.accionDelPlan({ activePlan: { planVersionId: 'v' }, draftPlan: { planVersionId: 'b' } }).tipo, 'seguir');
   assert.equal(F.accionDelPlan({ activePlan: null, draftPlan: { planVersionId: 'b' } }).tipo, 'seguir');

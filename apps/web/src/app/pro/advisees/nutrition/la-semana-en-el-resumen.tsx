@@ -23,7 +23,7 @@ export function LaSemanaEnElResumen() {
   }, []);
   const lectura = useMemo(() => ({ token, asesoradoId, sesionPerdida }), [token, asesoradoId, sesionPerdida]);
   return (
-    <section className="seccion la-semana-en-el-resumen" aria-labelledby="titulo-la-semana" data-la-semana-en-el-resumen>
+    <section className="seccion la-semana-en-el-resumen" aria-labelledby="titulo-la-semana" data-la-semana-en-el-resumen data-recorrido="los-ultimos-7-dias">
       <h2 id="titulo-la-semana">Los últimos 7 días</h2>
       <p className="nota">Lo indicado por el plan y lo registrado, lado a lado y sin restarse; debajo, cada comida de cada día.</p>
       <IndicadoYRegistradoPorDia lectura={lectura} periodo={periodo} densidad="COMPLETA" ejercicio={null} medida={null} bandas={[]} />

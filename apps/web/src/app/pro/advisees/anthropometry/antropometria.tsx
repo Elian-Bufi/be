@@ -18,7 +18,8 @@
  * del marco y tiene su ayuda; las tomas se leen una vez por visita y se vuelven a leer con «Actualizar» (el marco, además,
  * vuelve a preguntar el acceso al volver a la pestaña del navegador y ante un «no disponible»).
  */
-import { COPY_PISTAS, COPY_ANTROPOMETRIA } from '@be/domain';
+import { COPY_PISTAS, COPY_ANTROPOMETRIA, RECORRIDO_DE_LAS_TOMAS } from '@be/domain';
+import { BotonVerElRecorrido, RecorridoGuiado, useRecorridoGuiado } from '../../../../components/recorrido-guiado';
 import dynamic from 'next/dynamic';
 import { Enlace } from '../../../../components/enlace';
 import { usePathname, useSearchParams } from 'next/navigation';
@@ -142,6 +143,11 @@ export function Antropometria() {
   );
   // La carga de una toma es de «Tomas»: es la sección que queda marcada mientras se carga.
   const seccion: Seccion = vista === 'preparacion' ? 'evaluaciones' : vista;
+  // La presentación de la primera vez (Dirección, 1/12): el recorrido de «Tomas», la primera sección del área, aparece solo
+  // la primera vez que se abre, cuando terminó de leer (`alQuedarListo`). «Ver el recorrido» va al lado de su ayuda.
+  const [tomasListas, setTomasListas] = useState(false);
+  const alQuedarListo = useCallback(() => setTomasListas(true), []);
+  const recorrido = useRecorridoGuiado('anthropometry-summary', vista === 'evaluaciones' && tomasListas && !retirado);
 
   return (
     <MarcoDelArea
@@ -157,11 +163,28 @@ export function Antropometria() {
       retirado={retirado}
       onActualizar={volverALeer}
       ancho
-      ayuda={vista === 'evaluaciones' ? <AyudaDeTomas /> : vista === 'preparacion' ? <AyudaDeLaCarga /> : vista === 'evolucion' ? <AyudaDeEvolucion /> : vista === 'composicion' ? <AyudaDeLaComposicion /> : <AyudaDeLaLamina />}
+      ayuda={
+        vista === 'evaluaciones' ? (
+          <>
+            <BotonVerElRecorrido alTocar={recorrido.abrir} />
+            <AyudaDeTomas />
+          </>
+        ) : vista === 'preparacion' ? (
+          <AyudaDeLaCarga />
+        ) : vista === 'evolucion' ? (
+          <AyudaDeEvolucion />
+        ) : vista === 'composicion' ? (
+          <AyudaDeLaComposicion />
+        ) : (
+          <AyudaDeLaLamina />
+        )
+      }
     >
+      {/* El recorrido guiado de «Tomas», sobre todo lo demás (va en un portal). */}
+      <RecorridoGuiado definicion={RECORRIDO_DE_LAS_TOMAS} abierto={recorrido.abierto} alCerrar={recorrido.cerrar} />
       {contexto ? (
         <Contexto.Provider value={contexto}>
-          {vista === 'evaluaciones' ? <VistaDeEvaluaciones /> : null}
+          {vista === 'evaluaciones' ? <VistaDeEvaluaciones alQuedarListo={alQuedarListo} /> : null}
           {vista === 'preparacion' ? (
             <VistaDePreparacion
               vuelta={

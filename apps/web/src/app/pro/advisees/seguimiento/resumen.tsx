@@ -149,7 +149,7 @@ export function ResumenDelSeguimiento() {
         // Una sola área: su tarjeta a la izquierda y, al costado, los indicadores, las notas del equipo y las preguntas. En
         // el documento van en ese mismo orden.
         <div className="resumen resumen--una-area">
-          <div className="areas" data-areas={areas}>
+          <div className="areas" data-areas={areas} data-recorrido="areas-de-la-ficha">
             {tarjetas}
           </div>
           <div className="resumen__costado">
@@ -164,7 +164,7 @@ export function ResumenDelSeguimiento() {
       {areas === 2 ? (
         // Dos áreas: las preguntas ocupan el lugar que queda al lado de las tarjetas, sin correr los indicadores.
         <div className="resumen">
-          <div className="areas" data-areas={areas}>
+          <div className="areas" data-areas={areas} data-recorrido="areas-de-la-ficha">
             {tarjetas}
             {preguntas}
           </div>
@@ -178,7 +178,7 @@ export function ResumenDelSeguimiento() {
         // Tres áreas: primero lo de esta persona (las áreas y sus indicadores); las preguntas, que son caminos para
         // analizar y también están en «Analizar», van después. Así los indicadores entran en la primera pantalla.
         <div className="resumen">
-          <div className="areas" data-areas={areas}>
+          <div className="areas" data-areas={areas} data-recorrido="areas-de-la-ficha">
             {tarjetas}
           </div>
           {indicadores}

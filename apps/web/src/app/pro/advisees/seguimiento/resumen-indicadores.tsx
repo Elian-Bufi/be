@@ -98,7 +98,7 @@ function Indicadores({
   const [editando, setEditando] = useState(false);
   const hoy = hoyEn();
   return (
-    <section className="indicadores-del-resumen" aria-labelledby={`${id}-titulo`}>
+    <section className="indicadores-del-resumen" aria-labelledby={`${id}-titulo`} data-recorrido="indicadores-del-resumen">
       <div className="encabezado-de-bloque">
         <h2 id={`${id}-titulo`}>Indicadores</h2>
         <p className="metadatos">

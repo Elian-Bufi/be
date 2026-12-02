@@ -169833,7 +169833,12 @@
                             "type": "string",
                             "enum": [
                               "training-plan-editor",
-                              "nutrition-plan-editor"
+                              "nutrition-plan-editor",
+                              "pro-workspace",
+                              "advisee-record",
+                              "nutrition-summary",
+                              "training-summary",
+                              "anthropometry-summary"
                             ]
                           },
                           "state": {
@@ -169992,7 +169997,12 @@
                           "type": "string",
                           "enum": [
                             "training-plan-editor",
-                            "nutrition-plan-editor"
+                            "nutrition-plan-editor",
+                            "pro-workspace",
+                            "advisee-record",
+                            "nutrition-summary",
+                            "training-summary",
+                            "anthropometry-summary"
                           ]
                         },
                         "state": {

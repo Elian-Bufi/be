@@ -16,7 +16,7 @@
  * Ubica, no califica: los valores con su unidad y su clase; la diferencia, con su signo, solo en la silueta.
  */
 import { COPY_CONTEXTO, fechaCivil, type CuerpoDelContextoResponse } from '@be/domain';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 import { Enlace } from '../../../../components/enlace';
 import { ErrorConReintento } from '../../../../components/estados';
 import { Icono } from '../../../../components/icono';
@@ -39,7 +39,14 @@ export interface PropsDeLaUltimaToma {
   readonly sesionPerdida: (r: Resultado<unknown>) => boolean;
 }
 
+/**
+ * Quien la monta puede saber cuándo terminó la lectura (con lo que sea): el recorrido guiado del Resumen de Nutrición
+ * espera a saber si esta parte está antes de calcular sus pasos (la presentación de la primera vez, Dirección 1/12).
+ */
+export const AlLeerLaUltimaToma = createContext<(() => void) | null>(null);
+
 export function UltimaTomaEnElResumen({ token, asesoradoId, sesionPerdida }: PropsDeLaUltimaToma) {
+  const alLeer = useContext(AlLeerLaUltimaToma);
   const id = useId();
   const [lectura, setLectura] = useState<Lectura>({ tipo: 'cargando' });
   // Una respuesta que llega después de un pedido más nuevo no lo pisa.
@@ -55,11 +62,15 @@ export function UltimaTomaEnElResumen({ token, asesoradoId, sesionPerdida }: Pro
   useEffect(() => {
     void leer();
   }, [leer]);
+  const leida = lectura.tipo !== 'cargando';
+  useEffect(() => {
+    if (leida) alLeer?.();
+  }, [leida, alLeer]);
 
   // Mientras se lee, y sin acceso, nada: el título no aparece para irse después.
   if (lectura.tipo === 'cargando' || lectura.tipo === 'sin-acceso') return null;
   return (
-    <section className="seccion ultima-toma" aria-labelledby={`${id}-titulo`} data-ultima-toma={lectura.tipo === 'listo' ? lectura.datos.access : 'error'}>
+    <section className="seccion ultima-toma" aria-labelledby={`${id}-titulo`} data-ultima-toma={lectura.tipo === 'listo' ? lectura.datos.access : 'error'} data-recorrido="ultima-toma">
       <h2 id={`${id}-titulo`}>Última toma</h2>
       {lectura.tipo === 'error' ? <ErrorConReintento mensaje="No pudimos leer la última toma." onReintentar={() => void leer()} /> : <Contenido datos={lectura.datos} asesoradoId={asesoradoId} />}
     </section>

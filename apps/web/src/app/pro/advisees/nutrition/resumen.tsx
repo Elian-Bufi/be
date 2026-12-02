@@ -31,9 +31,11 @@ import { ReferenciaDelObjetivo } from './referencia-del-objetivo';
 import { ContextoCitado } from '../training/resumen';
 import { UltimaRevision } from '../ultima-revision';
 import { PendientesDelArea, type AccionesDeLosPendientes } from '../pendientes-del-area';
+import { useResumenDelMarco } from '../marco-del-area';
+import { useListoParaElRecorrido } from '../../../../components/recorrido-guiado';
 import { RegistrosDeLaSemana } from './registros-de-la-semana';
 import { LaSemanaEnElResumen } from './la-semana-en-el-resumen';
-import { UltimaTomaEnElResumen } from '../anthropometry/ultima-toma-en-resumen';
+import { AlLeerLaUltimaToma, UltimaTomaEnElResumen } from '../anthropometry/ultima-toma-en-resumen';
 import { LoRegistradoFrenteAlObjetivo } from './lo-registrado-frente-al-objetivo';
 import { textoDelMacro } from '../seguimiento/tira-del-objetivo';
 import { KcalDelObjetivo } from './suma-de-los-rangos';
@@ -57,9 +59,20 @@ const NOMBRE: Readonly<Record<Clave, string>> = {
   contexto: 'el estado del seguimiento',
 };
 
-export function VistaDeResumen() {
+/**
+ * `alQuedarListo` (la presentación de la primera vez, Dirección 1/12): avisa una vez que el Resumen leyó lo suyo, los
+ * pendientes del marco y la última toma, para que su recorrido guiado encuentre las anclas.
+ */
+export function VistaDeResumen({ alQuedarListo }: { alQuedarListo?: () => void } = {}) {
   const { token, asesoradoId, sesionPerdida, irA, ir } = useNutricion();
   const [lecturas, setLecturas] = useState<Lecturas>({ evaluaciones: null, objetivos: null, planes: null, contexto: null });
+  const delMarco = useResumenDelMarco();
+  const [tomaLeida, setTomaLeida] = useState(false);
+  const alLeerLaToma = useCallback(() => setTomaLeida(true), []);
+  const listo = useListoParaElRecorrido(TODAS.every((c) => lecturas[c] !== null), delMarco !== null && tomaLeida);
+  useEffect(() => {
+    if (listo) alQuedarListo?.();
+  }, [listo, alQuedarListo]);
   const [formulario, setFormulario] = useState<'evaluacion' | 'objetivo' | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   // Una respuesta que llega después de un pedido más nuevo de la misma lectura no lo pisa.
@@ -128,6 +141,7 @@ export function VistaDeResumen() {
         onIrARevisiones={() => irA('revisiones')}
         onVerRevision={(reviewId) => (reviewId ? ir({ vista: 'revisiones', revision: reviewId }, { agregarAlHistorial: true }) : irA('revisiones'))}
         pedirInformacion={pedidoDesde('nutricion', asesoradoId)}
+        alLeerLaToma={alLeerLaToma}
       />
     </LecturasParciales>
   );
@@ -144,6 +158,7 @@ function Resumen({
   onIrARevisiones,
   onVerRevision,
   pedirInformacion,
+  alLeerLaToma,
 }: {
   lecturas: Lecturas;
   formulario: 'evaluacion' | 'objetivo' | null;
@@ -157,6 +172,8 @@ function Resumen({
   onVerRevision: (reviewId: string | null) => void;
   /** PF-02 (FR-02): la dirección del pedido, con «Cómo comés hoy» elegido y la vuelta a este Resumen. */
   pedirInformacion: string;
+  /** La última toma terminó de leerse: el recorrido del Resumen ya sabe si su paso está. */
+  alLeerLaToma: () => void;
 }) {
   const { delProfesional } = useNombres();
   const { token, asesoradoId, sesionPerdida, ir } = useNutricion();
@@ -182,7 +199,7 @@ function Resumen({
 
       <PendientesDelArea area="NUTRICION" acciones={acciones} />
 
-      <section className="seccion seccion--media" aria-labelledby="titulo-estado">
+      <section className="seccion seccion--media" aria-labelledby="titulo-estado" data-recorrido="estado-del-seguimiento">
         <h2 id="titulo-estado">Estado del seguimiento</h2>
         <dl className="datos datos--alineados">
           <div>
@@ -279,7 +296,7 @@ function Resumen({
         </dl>
       </section>
 
-      <section className="seccion seccion--media" aria-labelledby="titulo-objetivo">
+      <section className="seccion seccion--media" aria-labelledby="titulo-objetivo" data-recorrido="objetivo-del-area">
         <h2 id="titulo-objetivo">Objetivo</h2>
         {objetivos === null ? <Cargando /> : null}
         {objetivos && !objetivos.ok ? <p className="nota">No se pudo leer el objetivo: el aviso de arriba lo vuelve a pedir.</p> : null}
@@ -335,7 +352,10 @@ function Resumen({
       </section>
 
       {/* RR-07: la última toma, según el permiso efectivo (el servidor lo decide en una sola lectura). */}
-      <UltimaTomaEnElResumen token={token} asesoradoId={asesoradoId} sesionPerdida={sesionPerdida} />
+      {/* La presentación de la primera vez: el recorrido espera a saber si «Última toma» está (`AlLeerLaUltimaToma`). */}
+      <AlLeerLaUltimaToma.Provider value={alLeerLaToma}>
+        <UltimaTomaEnElResumen token={token} asesoradoId={asesoradoId} sesionPerdida={sesionPerdida} />
+      </AlLeerLaUltimaToma.Provider>
 
       <LaSemanaEnElResumen />
 

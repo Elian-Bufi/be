@@ -240,7 +240,7 @@ export function TarjetasDeArea(p: PropsDeLasAreas) {
               <AccionDeRevisar area="ENTRENAMIENTO" resumen={d.training.summary} href={ruta('ENTRENAMIENTO', 'revisiones', '&preparar=1')} llena={llena === 'ENTRENAMIENTO'} />
             </>
           ) : (
-            <EmpezarElPlan area="ENTRENAMIENTO" href={ruta('ENTRENAMIENTO', 'plan', '&asistente=1')} />
+            <EmpezarElPlan area="ENTRENAMIENTO" href={ruta('ENTRENAMIENTO', 'plan', '')} />
           )}
         </Tarjeta>
       ) : null}

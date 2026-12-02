@@ -112,6 +112,11 @@ const TODO_LO_ELEGIDO = { version: null, bloque: null, micro: null, sesion: null
 
 export function VistaDePlan() {
   const { token, asesoradoId, sesionPerdida, accesoRetirado, parametros, ir, irA } = useEntrenamiento();
+  // Sin asistente (Dirección, 1/12, como DL-193 en Nutrición): una dirección vieja con `asistente=N` abre esta misma vista;
+  // el parámetro se quita para que no quede colgado ni lo lea el editor.
+  useEffect(() => {
+    if (parametros.get('asistente') !== null) ir({ asistente: null });
+  }, [parametros, ir]);
   const notacionDeArriba = useNotacionDelEsfuerzo();
   const [r, setR] = useState<Resultado<Datos> | null>(null);
   // Qué lectura falló, para decirlo: «No pudimos cargar esta vista» no decía cuál (bloque 5).
@@ -339,7 +344,8 @@ export function VistaDePlan() {
             // Las acciones que crean una versión: solo sin borrador, con un objetivo vigente del que nacer y, si hay una versión
             // activa, habiéndola leído (la nueva nace de ella).
             const sePuedeCrear = !borrador && !!objetivo && !faltan.activa;
-            const conElAsistente = sePuedeCrear && pasoPedido(parametros.get('asistente')) !== null;
+            // Sin asistente (Dirección, 1/12): el parámetro de una dirección vieja se quita arriba y no abre el paso 1.
+            const conElAsistente: boolean = false;
             const desdeUnaPlantilla = (
               <button type="button" className="boton boton--quieto" onClick={abrirDesdePlantilla} disabled={creando} data-empezar-desde-plantilla>
                 <Icono nombre="plantillas" tamano={18} />

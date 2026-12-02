@@ -35,8 +35,9 @@
  * identificadores, `lugar-del-espacio.ts`). Al volver, se lee antes que la cartera, y el foco vuelve a lo que se abrió
  * o, si ya no está, a lo que seguía. Si se salió por el cajón, se abre el cajón.
  */
-import { COPY_INVITACION, COPY_VINCULO, numero, type FiltroDePendientes, type PendienteDeCartera } from '@be/domain';
+import { COPY_INVITACION, COPY_VINCULO, numero, RECORRIDO_DEL_ESPACIO_PROFESIONAL, type FiltroDePendientes, type PendienteDeCartera } from '@be/domain';
 import { Enlace } from '../../components/enlace';
+import { BotonVerElRecorrido, RecorridoGuiado, useListoParaElRecorrido, useRecorridoGuiado } from '../../components/recorrido-guiado';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AvisoFlotante } from '../../components/ayuda';
 import { Cargando, ErrorConReintento } from '../../components/estados';
@@ -133,16 +134,24 @@ const DE_LA_CARTERA = { limite: 50, paginas: 4 } as const;
 /** Los vínculos y las solicitudes llegan de a 20: su lectura no admite otro tamaño de página. */
 const DE_UNA_LISTA = { limite: 20, paginas: 10 } as const;
 
-/** El título de la página está en todos sus estados: sin sesión, cargando, con una falla o sin espacio profesional. */
-function Pagina({ children, fecha, acciones }: { children: ReactNode; fecha?: ReactNode; acciones?: ReactNode }) {
+/**
+ * El título de la página está en todos sus estados: sin sesión, cargando, con una falla o sin espacio profesional.
+ * `recorrido`: «Ver el recorrido», al lado del título y de la fecha (la presentación de la primera vez, Dirección 1/12).
+ */
+function Pagina({ children, fecha, acciones, recorrido }: { children: ReactNode; fecha?: ReactNode; acciones?: ReactNode; recorrido?: ReactNode }) {
   return (
     <div className="espacio-profesional">
       <div className="espacio-profesional__encabezado">
         <div className="espacio-profesional__titulo">
           <h1>Espacio profesional</h1>
           {fecha}
+          {recorrido}
         </div>
-        {acciones ? <div className="espacio-profesional__acciones">{acciones}</div> : null}
+        {acciones ? (
+          <div className="espacio-profesional__acciones" data-recorrido="invitar">
+            {acciones}
+          </div>
+        ) : null}
       </div>
       {children}
     </div>
@@ -293,6 +302,10 @@ export function EspacioProfesional() {
     return () => document.removeEventListener('visibilitychange', alVolver);
   }, []);
 
+  // La presentación de la primera vez (Dirección, 1/12): el recorrido del Espacio aparece solo la primera vez, cuando ya se
+  // leyeron «Te toca a vos» y las personas (sus anclas existen aun vacías; leídas, ya tienen su tamaño).
+  const recorrido = useRecorridoGuiado('pro-workspace', useListoParaElRecorrido(yo.tipo === 'listo' && cartera.estado.tipo !== 'cargando' && vinculos.estado.tipo !== 'cargando'));
+
   if (!token) {
     return (
       <Pagina>
@@ -339,6 +352,7 @@ export function EspacioProfesional() {
   return (
     <Pagina
       fecha={hoy ? <p className="espacio-profesional__hoy">Hoy, {diaConSuSemana(hoy)}</p> : null}
+      recorrido={<BotonVerElRecorrido alTocar={recorrido.abrir} />}
       acciones={
         <>
           <button type="button" className={`boton ${conCajon ? 'boton--secundario' : 'boton--primario'} espacio-profesional__invitar`} aria-haspopup="dialog" onClick={() => setInvitar(true)}>
@@ -499,6 +513,8 @@ export function EspacioProfesional() {
           <p>{aviso}</p>
         </AvisoFlotante>
       ) : null}
+      {/* El recorrido guiado del Espacio, sobre todo lo demás (va en un portal). */}
+      <RecorridoGuiado definicion={RECORRIDO_DEL_ESPACIO_PROFESIONAL} abierto={recorrido.abierto} alCerrar={recorrido.cerrar} />
     </Pagina>
   );
 }

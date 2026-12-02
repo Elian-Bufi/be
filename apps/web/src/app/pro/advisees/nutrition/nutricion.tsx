@@ -15,7 +15,8 @@
  * Desde la parte 1, lo que una sección elige (el período, la vista, lo que está abierto) vive en la dirección, como en la
  * ficha: «Actualizar» vuelve a leer sin perderlo, y volver atrás lo recupera. Al cambiar de sección no se lleva.
  */
-import { COPY_PISTAS, COPY_NUTRICION } from '@be/domain';
+import { COPY_PISTAS, COPY_NUTRICION, RECORRIDO_DEL_RESUMEN_DE_NUTRICION } from '@be/domain';
+import { BotonVerElRecorrido, RecorridoGuiado, useRecorridoGuiado } from '../../../../components/recorrido-guiado';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { cambiarLaDireccion } from '../../../../lib/direccion';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
@@ -102,6 +103,11 @@ export function Nutricion() {
     () => (token ? { token, asesoradoId: id, sesionPerdida, accesoRetirado, irA, parametros, ir } : null),
     [token, id, sesionPerdida, accesoRetirado, irA, parametros, ir],
   );
+  // La presentación de la primera vez (Dirección, 1/12): el recorrido del Resumen aparece solo la primera vez que se abre
+  // el Resumen de Nutrición, cuando terminó de leer (`alQuedarListo`). «Ver el recorrido» va en el lugar de la ayuda.
+  const [resumenListo, setResumenListo] = useState(false);
+  const alQuedarListo = useCallback(() => setResumenListo(true), []);
+  const recorrido = useRecorridoGuiado('nutrition-summary', vista === 'resumen' && resumenListo && !retirado);
 
   return (
     <MarcoDelArea
@@ -118,16 +124,18 @@ export function Nutricion() {
       onActualizar={volverALeer}
       // Plan, Registros y Revisiones ya están recompuestas: usan todo el ancho y tienen su ayuda. Resumen conserva el suyo.
       ancho={vista === 'registros' || vista === 'plan' || vista === 'revisiones' || vista === 'resumen'}
-      ayuda={vista === 'registros' ? <AyudaDeRegistros /> : vista === 'plan' ? <AyudaDelPlan /> : vista === 'revisiones' ? <AyudaDeRevisiones area="NUTRICION" /> : null}
+      ayuda={vista === 'registros' ? <AyudaDeRegistros /> : vista === 'plan' ? <AyudaDelPlan /> : vista === 'revisiones' ? <AyudaDeRevisiones area="NUTRICION" /> : <BotonVerElRecorrido alTocar={recorrido.abrir} />}
     >
       {contexto ? (
         <Contexto.Provider value={contexto}>
-          {vista === 'resumen' ? <VistaDeResumen /> : null}
+          {vista === 'resumen' ? <VistaDeResumen alQuedarListo={alQuedarListo} /> : null}
           {vista === 'plan' ? <VistaDePlan /> : null}
           {vista === 'registros' ? <VistaDeRegistros /> : null}
           {vista === 'revisiones' ? <VistaDeRevisiones /> : null}
         </Contexto.Provider>
       ) : null}
+      {/* El recorrido guiado del Resumen, sobre todo lo demás (va en un portal). */}
+      <RecorridoGuiado definicion={RECORRIDO_DEL_RESUMEN_DE_NUTRICION} abierto={recorrido.abierto} alCerrar={recorrido.cerrar} />
     </MarcoDelArea>
   );
 }

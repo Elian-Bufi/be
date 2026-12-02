@@ -68,7 +68,8 @@ import { claveDeCitaVista, fundamentoConCitas, sumarCitas } from '../contexto/pa
 import { ElegirFormularios, FormulariosDeLaEvaluacion, vincularAlRegistrar, type VinculosElegidos } from '../evaluacion/formularios-de-la-evaluacion';
 import { FechaDeLaEvaluacion } from '../evaluacion/evaluacion-inicial';
 import { momentoDeLaEvaluacion } from '../evaluacion/datos-de-la-evaluacion';
-import { usePersonaDelArea } from '../marco-del-area';
+import { usePersonaDelArea, useResumenDelMarco } from '../marco-del-area';
+import { useListoParaElRecorrido } from '../../../../components/recorrido-guiado';
 
 interface Lecturas {
   readonly evaluaciones: Lectura<readonly EvaluacionDeEntrenamiento[]>;
@@ -93,9 +94,16 @@ const NOMBRE: Readonly<Record<Clave, string>> = {
  * resto sigue a la vista, el aviso de arriba dice qué falta y vuelve a pedir solo eso, y cada dato que dependía de lo
  * que falta dice «No se pudo leer», nunca «no hay» (`lecturas-parciales.tsx`).
  */
-export function VistaDeResumen() {
+export function VistaDeResumen({ alQuedarListo }: { alQuedarListo?: () => void } = {}) {
   const { token, asesoradoId, sesionPerdida, irA, ir } = useEntrenamiento();
   const [lecturas, setLecturas] = useState<Lecturas>({ evaluaciones: null, objetivo: null, historia: null, planes: null, contexto: null });
+  // La presentación de la primera vez (Dirección, 1/12): avisa una vez que leyó lo suyo y los pendientes del marco, para que
+  // el recorrido del Resumen encuentre sus anclas («Las últimas 4 semanas» aparece con la lectura del seguimiento).
+  const delMarco = useResumenDelMarco();
+  const listo = useListoParaElRecorrido(TODAS.every((c) => lecturas[c] !== null), delMarco !== null);
+  useEffect(() => {
+    if (listo) alQuedarListo?.();
+  }, [listo, alQuedarListo]);
   const [formulario, setFormulario] = useState<'evaluacion' | 'objetivo' | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   // Una respuesta que llega después de un pedido más nuevo de la misma lectura no lo pisa.
@@ -177,7 +185,7 @@ export function VistaDeResumen() {
         <Estado lecturas={lecturas} onIrA={irA} onVerRevision={(reviewId) => (reviewId ? ir({ vista: 'revisiones', revision: reviewId }, { agregarAlHistorial: true }) : irA('revisiones'))} />
         {lecturas.contexto?.ok ? <LasUltimasSemanas ejecuciones={lecturas.contexto.datos.registeredExecutions} hoy={lecturas.contexto.datos.period.end} onVerRegistros={() => irA('ejecuciones')} /> : null}
 
-        <section className="seccion seccion--media" aria-labelledby="titulo-objetivo">
+        <section className="seccion seccion--media" aria-labelledby="titulo-objetivo" data-recorrido="objetivo-del-area">
           <h2 id="titulo-objetivo">{COPY_ENTRENAMIENTO.objetivoVigente}</h2>
           <SegunLectura lectura={objetivo}>
             {(vigente) =>
@@ -225,7 +233,7 @@ export function VistaDeResumen() {
           {porQueNo ? <p className="nota">{porQueNo}</p> : null}
         </section>
 
-        <section className="seccion" aria-labelledby="titulo-evaluacion">
+        <section className="seccion" aria-labelledby="titulo-evaluacion" data-recorrido="evaluaciones-del-area">
           <h2 id="titulo-evaluacion">Evaluaciones</h2>
           {evaluaciones === null ? <Cargando /> : null}
           {evaluaciones && !evaluaciones.ok ? <p className="nota">No se pudieron leer las evaluaciones: el aviso de arriba las vuelve a pedir.</p> : null}
@@ -294,7 +302,7 @@ export function VistaDeResumen() {
 function Estado({ lecturas, onIrA, onVerRevision }: { lecturas: Lecturas; onIrA: (v: 'plan' | 'ejecuciones' | 'revisiones') => void; onVerRevision: (reviewId: string | null) => void }) {
   const { planes, contexto } = lecturas;
   return (
-    <section className="seccion seccion--media" aria-labelledby="titulo-estado">
+    <section className="seccion seccion--media" aria-labelledby="titulo-estado" data-recorrido="estado-del-seguimiento">
       <h2 id="titulo-estado">Estado del seguimiento</h2>
       <dl className="datos datos--alineados">
         <div>
