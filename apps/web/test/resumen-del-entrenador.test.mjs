@@ -436,7 +436,7 @@ test('Revisión del 2/12: el período usa el ancho de la revisión, «Duración 
   //    del tablero según el ancho del lugar (contenedor), no el de la ventana.
   assert.match(css, /\.grafico-del-periodo__contenido:has\(> \.lo-del-periodo\) \{\s+max-width: none;/);
   assert.match(css, /\.lo-del-periodo \{\s+container-type: inline-size;/);
-  assert.match(css, /@container \(min-width: 81rem\) \{\s+\.lo-del-periodo__cuerpo \{\s+grid-template-columns: minmax\(0, 26rem\) minmax\(0, 1fr\);/);
+  assert.match(css, /@container \(min-width: 90rem\) \{\s+\.lo-del-periodo__cuerpo \{\s+grid-template-columns: minmax\(0, 26rem\) minmax\(0, 1fr\);/);
   // 4. Sin ningún dato, una línea con el aviso y un único acceso a los descansos de la última sesión; con algunos, la tabla
   //    solo con las sesiones que tienen algo.
   const pieza = leer('training/lo-que-mira-el-entrenador.tsx');

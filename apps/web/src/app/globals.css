@@ -26088,7 +26088,9 @@ html:has(.estacion:not([data-en-el-asistente])) {
 
 /* El período de una revisión: el gráfico de semanas y el tablero, uno al lado del otro cuando entran. Lo decide el ancho
    del lugar (una revisión registrada dentro de la lista o «Preparar la revisión»), no el de la ventana: el tablero pide
-   unos 54rem para que su tabla entre sin barra (Dirección, 2/12: en la revisión registrada quedaba en 672 px, cortado). */
+   unos 62rem (con la letra de 14 del escritorio) para que su tabla entre sin barra (Dirección, 2/12: en la revisión
+   registrada quedaba en 672 px, cortado). Lado a lado desde 90rem: en 1920 y 1440; en 1280, uno debajo del otro y la
+   tabla a lo ancho. */
 .lo-del-periodo {
   container-type: inline-size;
 }
@@ -26113,7 +26115,7 @@ html:has(.estacion:not([data-en-el-asistente])) {
   cursor: pointer;
   font-weight: 650;
 }
-@container (min-width: 81rem) {
+@container (min-width: 90rem) {
   .lo-del-periodo__cuerpo {
     grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
     align-items: start;
