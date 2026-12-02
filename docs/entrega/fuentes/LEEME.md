@@ -21,6 +21,8 @@ pasarlas a Claude Docs y editarlas cuando algo cambie.
 | `00-resumen-y-guia.md` | 00 · Resumen y guía | `_trabajo/00 Resumen y guía/00 Resumen y guía.html` |
 | `03-acta-del-proyecto.md` | 03 · Acta del proyecto | `_trabajo/03 Acta del proyecto/03 Acta del proyecto.html` |
 | `09-manual-del-profesional.md` | 09 · Manual del profesional | `_trabajo/09 Manual del profesional/09 Manual del profesional.html` |
+| `09-manual-de-la-persona.md` | 09 · Manual de la persona | Nuevo (1/12): escrito sobre las pantallas y los textos de la app y del dominio compartido |
+| `09-manual-de-administracion.md` | 09 · Manual de Administración | Nuevo (1/12): escrito sobre la consola `/admin` del website; «Ejercicios del catálogo» y «Recetario de BE: alta, baja y modificación» quedan marcados para completar con el ABM |
 | `10-casos-de-uso.md` | 10 · Casos de uso | `_trabajo/10 Casos de uso/10 Casos de uso.html` |
 | `11-casos-de-prueba.md` | 11 · Casos de prueba | `_trabajo/11 Casos de prueba/11 Casos de prueba.html` |
 | `12-rf-y-rnf-web.md` | 12 · RF y RNF Web | `_trabajo/12 RF y RNF Web/12 RF y RNF Web.html` |
@@ -81,13 +83,15 @@ no son entregables de Da Vinci: quedan como estaban, salvo la licencia en «BE c
 
 Todas las imágenes están como `(pendiente)`. Las capturas que el repaso del 23/11 pide rehacer (§5) tienen ya el epígrafe
 nuevo: en el 09, las figuras 6, 6b, 6c, 7, 8, 9, 9b, 10, 15, 15b, 16 y 26b; en el 12, las figuras 3 y 5; en «Cómo probar
-BE», las figuras 2, 3 y 5, sobre la muestra del tutor. El manual de la persona y el de Administración todavía no existen.
+BE», las figuras 2, 3 y 5, sobre la muestra del tutor. Los manuales de la persona y de Administración (1/12) tienen todas sus figuras como `(pendiente)`, con la descripción de la pantalla a capturar.
 
 | Documento | Imágenes pendientes | Qué son |
 | --- | --: | --- |
 | 00 | 8 | Esquemas (el mapa de BE, hoy y con BE, la persona en el tiempo, dos períodos, la continuidad, el ciclo, los resultados de una revisión) y los enlaces con QR |
 | 03 | 7 | Los mismos esquemas del 00 y los dos usuarios de BE |
-| 09 | 29 | Capturas del website (todas sobre la historia de Diego Sosa, salvo las nuevas) |
+| 09 · profesional | 29 | Capturas del website (todas sobre la historia de Diego Sosa, salvo las nuevas) |
+| 09 · persona | 14 | Capturas de la app (sobre la historia de Diego Sosa) y un esquema |
+| 09 · Administración | 8 | Capturas de la consola de Administración y un esquema |
 | 10 | 15 | El mapa de casos, la anatomía de una ficha, la notación, los actores y un diagrama de casos de uso por módulo |
 | 11 | 1 | El historial de la sentadilla (captura) |
 | 12 | 7 | Las baldosas de los requisitos, lo que aporta el website, el editor de Entrenamiento, el historial, la toma y los RNF |
