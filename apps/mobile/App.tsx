@@ -98,6 +98,7 @@ import { PantallaDeInicio } from './src/pantallas/inicio';
 import { PantallaDeLogin } from './src/pantallas/login';
 import { PantallaDeRecuperarElAcceso } from './src/pantallas/recuperar-el-acceso';
 import { PantallaDeMisHabitos } from './src/pantallas/mis-habitos';
+import { PantallaDeMiRegistroDiario } from './src/pantallas/mi-registro-diario';
 import { PantallaDeNovedades } from './src/pantallas/novedades';
 import { PantallaDeHoy, PantallaDePlanActual, PantallaDeRegistroNutricional, PantallaDeRegistros } from './src/pantallas/nutricion';
 import { PantallaDeOpcionDeComida } from './src/pantallas/opcion-de-comida';
@@ -884,6 +885,7 @@ function Contenido() {
               {ruta.nombre === 'mis-solicitudes' ? <PantallaDeFormularios token={sesion.token} identidadId={sesion.identidadId} salir={salir} ir={ir} /> : null}
               {ruta.nombre === 'mi-solicitud' ? <PantallaDeMiSolicitud key={ruta.id} token={sesion.token} identidadId={sesion.identidadId} id={ruta.id} salir={salir} volver={volverAFormularios} ir={ir} subir={subir} /> : null}
               {ruta.nombre === 'mis-habitos' ? <PantallaDeMisHabitos token={sesion.token} salir={salir} ir={ir} subir={subir} /> : null}
+              {ruta.nombre === 'mi-registro-diario' ? <PantallaDeMiRegistroDiario token={sesion.token} salir={salir} ir={ir} /> : null}
               {ruta.nombre === 'privacidad' ? <PantallaDePrivacidad token={sesion.token} salir={salir} ir={ir} volver={volver} /> : null}
             </>
           ) : null}

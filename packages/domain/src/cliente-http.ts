@@ -416,6 +416,12 @@ import {
   type ResponderPedidoDeAccesoRequest,
 } from './contratos-habitos-de-la-persona';
 import {
+  DiaDelRegistroGuardadoResponseSchema,
+  MiRegistroDiarioResponseSchema,
+  RegistroDiarioDeLaPersonaResponseSchema,
+  type GuardarDiaDelRegistroRequest,
+} from './contratos-registro-diario';
+import {
   LoQueSeComparteDeMiAreaResponseSchema,
   MisResumenesCompartidosResponseSchema,
   PedidoDePlanCreadoResponseSchema,
@@ -2158,6 +2164,20 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     /** API-HBT-09: la persona responde un pedido: «Sí, que los vea» o «No, por ahora». */
     responderPedidoDeAcceso(token: string, pedidoId: string, cuerpo: ResponderPedidoDeAccesoRequest, claveDeIdempotencia: string) {
       return llamar('POST', `/me/habits/access-requests/${encodeURIComponent(pedidoId)}/answer`, { token, claveDeIdempotencia, esquema: PedidoDeAccesoRespondidoResponseSchema, cuerpo });
+    },
+    // ─── DIA · el registro diario de la persona: pasos, peso y horas de sueño (DL-209) ─────────────
+    // Familia propia de BE. 01 y 02 son de la persona (la APK); 03, del website. Ninguna APK instalada las llama.
+    /** API-DIA-01: lo vigente de mis últimos 14 días, el «hoy» de la API y si comparto mis hábitos. */
+    miRegistroDiario(token: string) {
+      return llamar('GET', '/me/daily-log', { token, esquema: MiRegistroDiarioResponseSchema });
+    },
+    /** API-DIA-02: guardar o corregir un día, con el estado completo de los tres datos y la versión que se vio. */
+    guardarDiaDelRegistro(token: string, fecha: string, cuerpo: GuardarDiaDelRegistroRequest, claveDeIdempotencia: string) {
+      return llamar('PUT', `/me/daily-log/${encodeURIComponent(fecha)}`, { token, claveDeIdempotencia, esquema: DiaDelRegistroGuardadoResponseSchema, cuerpo });
+    },
+    /** API-DIA-03: el registro diario de la persona en el período, si me comparte sus hábitos. Si no, el 404 de lo inexistente. */
+    registroDiarioDeLaPersona(token: string, asesoradoId: string, periodo: { readonly periodStart: string; readonly periodEnd: string }) {
+      return llamar('GET', `/advisees/${encodeURIComponent(asesoradoId)}/daily-log${query({ periodStart: periodo.periodStart, periodEnd: periodo.periodEnd })}`, { token, esquema: RegistroDiarioDeLaPersonaResponseSchema });
     },
     // ─── RES · lo que la persona comparte de otras áreas (DL-163 D-13, ampliada; WP-TABLERO-ALTA-GAMA TB-52 a TB-56) ──
     // Familia propia de BE. Ninguna APK instalada la llama: lo que leen no cambia (DL-152). 01 a 03, 09 y 10 son de la

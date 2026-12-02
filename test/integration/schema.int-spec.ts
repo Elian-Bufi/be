@@ -309,6 +309,8 @@ describe('08 §29 — historia por adición', () => {
     'cita_de_respuesta_en_evaluacion_nutricional',
     // DL-185 (2026-11-19): los formularios vinculados a la evaluación (se desvinculan con UPDATE; no se borran ni se truncan)
     'vinculo_de_formulario_en_evaluacion',
+    // DL-209 (2026-12-02): el registro diario de la persona, de solo agregar
+    'registro_diario',
   ])(
     'TRUNCATE %s es rechazado (esquivaría los triggers de fila)',
     async (tabla) => {

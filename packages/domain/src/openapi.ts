@@ -406,6 +406,7 @@ import {
 } from './contratos-enfoques';
 import { EvidenciaDeRevisionResponseSchema } from './contratos-evidencia-de-revision';
 import { ObjetivoConReferenciaRequestSchema, ObjetivoConReferenciaResponseSchema, ReferenciaDelObjetivoResponseSchema, TomasDeReferenciaResponseSchema } from './contratos-objetivo-y-calculador';
+import { DiaDelRegistroGuardadoResponseSchema, GuardarDiaDelRegistroRequestSchema, MiRegistroDiarioResponseSchema, RegistroDiarioDeLaPersonaResponseSchema } from './contratos-registro-diario';
 import { CuerpoDelContextoResponseSchema, RespuestasDelContextoResponseSchema } from './contratos-contexto-de-la-persona';
 import { FormulariosVinculadosResponseSchema, FormularioVinculadoConRespuestasResponseSchema, VincularFormulariosRequestSchema } from './contratos-evaluacion-y-formularios';
 import { AccesoAMedioResponseSchema, IntencionDeSubidaRequestSchema, IntencionDeSubidaResponseSchema, LIMITES_DE_MEDIO, MedioResponseSchema, TipoDeImagenSchema, TipoGuardadoSchema, VarianteDeMedioSchema } from './contratos-medios';
@@ -5638,6 +5639,49 @@ const DEFINIDAS: readonly Operacion[] = [
     errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
     fuente: 'WP-OBJETIVO-Y-CALCULADOR OBC-02 y OBC-06 (pedido de Dirección del 2026-11-19) · ID propio de BE (familia OBC) · DEUDA_LEGAJO DL-186',
   },
+  // ─── DL-209 (pedido de Dirección del 2026-12-02): el registro diario de la persona, pasos, peso y horas de sueño. Familia
+  // propia de BE (DIA): el 09 no la tiene. Quién lo ve sale de la autorización de los hábitos (DL-165 D-9). ───
+  {
+    id: 'API-DIA-01',
+    metodo: 'get',
+    ruta: '/me/daily-log',
+    resumen:
+      'El registro diario de la persona: lo vigente de cada día con una versión entre los últimos 14 (hoy incluido, en la zona de la persona), del más nuevo al más viejo, con sus pasos, su peso declarado y sus horas de sueño (cada uno o null: un día sin el dato es un hueco, no un cero), declarado por ella (SELF_REPORTED) y con el token de la versión; el «hoy» de la API; y si hoy comparte sus hábitos y con cuántos profesionales, porque lo que carga acá lo ven los mismos. Sin el A3 vigente, 403 (08:406), como «Mis hábitos».',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: MiRegistroDiarioResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'] },
+    fuente: 'DL-209 (pedido de Dirección del 2026-12-02) · DL-165 D-9 (la autorización de los hábitos) · 08:406 · ID propio de BE (familia DIA)',
+  },
+  {
+    id: 'API-DIA-02',
+    metodo: 'put',
+    ruta: '/me/daily-log/{date}',
+    resumen:
+      'La persona guarda o corrige un día (fecha local YYYY-MM-DD, de hoy hasta 30 días antes; el futuro u otra fecha: 400 INVALID_REQUEST con el issue DATE_OUT_OF_RANGE o INVALID_DATE): el estado completo de los tres datos, cada uno optativo (pasos enteros de 0 a 100.000; peso en kg de 20 a 400 con hasta dos decimales; horas de sueño de 0 a 24 en cuartos de hora), con la versión vigente que vio de ese día (`expectedVersion`, null si no tenía; si entró otra, 409 VERSION_CONFLICT). Solo se agrega: corregir es una versión nueva y la anterior queda; guardar lo mismo que está no agrega nada. La primera versión de un día declara al menos un dato (si no, 400 con el issue DAILY_LOG_EMPTY). Declarado por la persona (SELF_REPORTED): el peso no es el de una toma y no cambia los g/kg de Nutrición. Sin el A3 vigente, 403.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: GuardarDiaDelRegistroRequestSchema,
+    exitos: [{ status: 200, schema: DiaDelRegistroGuardadoResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'] },
+    fuente: 'DL-209 (pedido de Dirección del 2026-12-02) · 08 §29 (solo agregar) · 08:406 · ID propio de BE (familia DIA)',
+  },
+  {
+    id: 'API-DIA-03',
+    metodo: 'get',
+    ruta: '/advisees/{adviseeId}/daily-log',
+    resumen:
+      'El registro diario de la persona para el profesional que recibe sus hábitos: la autorización «Compartir mis hábitos con mis profesionales» tiene que estar activa y nombrarlo con un componente de vínculo que el PDP permite hoy (aceptado, ni en pausa ni terminado, con su B2, la cuenta y el A3 de la persona). Si no, el 404 de lo inexistente: no se entera de que hay un registro. Devuelve desde cuándo los recibe y lo vigente de cada día del período (obligatorio, hasta 366 días) que tiene algún dato, del más viejo al más nuevo, declarado por la persona (SELF_REPORTED), sin la versión ni las correcciones. No depende del Alcance: cada decisión del PDP queda registrada (08 §19.7).',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    query: [
+      { nombre: 'periodStart', descripcion: 'Fecha local YYYY-MM-DD.', schema: { type: 'string', format: 'date' }, obligatorio: true },
+      { nombre: 'periodEnd', descripcion: 'Fecha local YYYY-MM-DD, hasta 366 días después de periodStart.', schema: { type: 'string', format: 'date' }, obligatorio: true },
+    ],
+    exitos: [{ status: 200, schema: RegistroDiarioDeLaPersonaResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'DL-209 (pedido de Dirección del 2026-12-02) · DL-165 D-9 (la autorización de los hábitos) · RNF-SEC-006 · 08 §11, §19.7 · ID propio de BE (familia DIA)',
+  },
 ];
 
 /**
@@ -5740,6 +5784,9 @@ const LECTURAS_PROTEGIDAS: ReadonlySet<string> = new Set([
   // WP-EVALUACION-Y-FORMULARIOS (DL-185).
   'API-EVF-01',
   'API-EVF-04',
+  // DL-209: el registro diario de la persona.
+  'API-DIA-01',
+  'API-DIA-03',
 ]);
 // API-MED-02 escribe sin Idempotency-Key: la ruta firmada identifica la subida, y repetirla responde el mismo medio.
 // API-TIE-01 tampoco: cada evento trae su identificador, y repetirlo responde lo mismo sin sumar.

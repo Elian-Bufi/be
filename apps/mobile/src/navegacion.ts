@@ -90,6 +90,8 @@ export type Ruta =
   | { readonly nombre: 'mi-solicitud'; readonly id: string; readonly desde?: Ruta }
   // WP-FORMULARIOS-RONDA-2 (FR-10; DL-165 D-9): «Mis hábitos», desde Información y desde la tarjeta de Inicio.
   | { readonly nombre: 'mis-habitos'; readonly desde?: Ruta }
+  // DL-209: «Tus últimos 14 días» del registro diario (pasos, peso y sueño), desde la tarjeta «Hoy» de Inicio.
+  | { readonly nombre: 'mi-registro-diario'; readonly desde?: Ruta }
   // WP-ENTRENAMIENTO-SERIES: la sesión enfocada. `sesion` es la de «Hoy» (API-TRN-14), que se muestra mientras llega
   // API-SER-02; `modo` dice si lleva cronómetros (hoy) o no (otro día: el pasado no se cronometra).
   | {
@@ -187,6 +189,7 @@ export function traePedido(ruta: Ruta): boolean {
 export function moduloDe(ruta: Ruta): Modulo | null {
   switch (ruta.nombre) {
     case 'inicio':
+    case 'mi-registro-diario':
       return 'inicio';
     case 'hoy':
     case 'plan-actual':
@@ -284,6 +287,7 @@ function madre(ruta: Ruta): Ruta | null {
     case 'mi-evolucion':
     case 'perfil':
     case 'novedades':
+    case 'mi-registro-diario':
       return INICIO;
     // Lo de la persona vuelve a Perfil (DL-166).
     case 'mis-solicitudes':
