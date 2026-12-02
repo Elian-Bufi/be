@@ -79,7 +79,7 @@ import { BotonDeVista } from '../../../../components/vista-con-nombre';
 import { api, type Resultado } from '../../../../lib/api';
 import { dia, diaDelAnioEnCurso, fecha, horaEnZona, nombreDelDiaDeLaSemana } from '../../../../lib/formato';
 import { ControlDePeriodo } from '../control-de-periodo';
-import { ATAJOS_DE_UN_AREA, cambiosDePeriodo, MAXIMO_DE_DIAS_DE_UN_AREA, periodoALaVista, periodoPedidoEnUnArea, type PeriodoDeUnArea } from '../periodo-de-un-area';
+import { ATAJOS_DE_UN_AREA, cambiosDePeriodo, MAXIMO_DE_DIAS_DE_UN_AREA, periodoALaVista, periodoPedidoEnUnArea, periodoPorOmisionDeUnArea, type PeriodoDeUnArea } from '../periodo-de-un-area';
 import { useDetalleAlCostado } from '../seguimiento/al-costado';
 import { hoyEn } from '../seguimiento/estado';
 import { ICONO_DEL_RASGO } from '../seguimiento/hecho-en-un-renglon';
@@ -117,7 +117,8 @@ export function VistaDeEjecuciones() {
   const hoy = hoyEn();
   const claveDelPeriodo = `${parametros.get('p') ?? ''}|${parametros.get('desde') ?? ''}|${parametros.get('hasta') ?? ''}`;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const pedido = useMemo(() => periodoPedidoEnUnArea(parametros, hoy), [claveDelPeriodo, hoy]);
+  // Sin período en la dirección, las últimas 4 semanas (pedido de Elián, 2/12): antes eran los siete días de la API.
+  const pedido = useMemo(() => periodoPedidoEnUnArea(parametros, hoy) ?? periodoPorOmisionDeUnArea(hoy), [claveDelPeriodo, hoy]);
   const [r, setR] = useState<Resultado<Contexto> | null>(null);
   const [planes, setPlanes] = useState<Planes>({ tipo: 'cargando' });
   /** El número de cada versión (su orden de activación), si la lista de versiones se pudo leer. */

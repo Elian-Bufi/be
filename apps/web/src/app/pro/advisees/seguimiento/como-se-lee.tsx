@@ -20,7 +20,7 @@ import { Marca } from './marca';
 function DeAnalizar() {
   return (
     <>
-      <p className="nota">Hasta tres métricas en el mismo tiempo, para ver qué pasó y cuándo. Que dos cosas coincidan en el tiempo no indica que una cause la otra.</p>
+      <p className="nota">Hasta cuatro métricas en el mismo tiempo, para ver qué pasó y cuándo. Que dos cosas coincidan en el tiempo no indica que una cause la otra.</p>
       <ul className="como-se-lee__lista">
         <Renglon muestra={<Icono nombre="pregunta" tamano={20} />}>
           <strong>Dos formas de entrar.</strong> Una pregunta ya trae sus gráficos armados; o elegís vos las métricas, de cualquier área. Si cambiás una métrica a mano, la pregunta se deja.

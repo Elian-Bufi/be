@@ -308,7 +308,7 @@ function DialogoDeReemplazo({
     >
       <h2 id={`${id}-titulo`}>Elegí cuál reemplazar</h2>
       <p>
-        Se pueden analizar hasta tres métricas a la vez. {nueva ? <>¿Cuál reemplaza a «{nombre(nueva)}»?</> : null}
+        Se pueden analizar hasta cuatro métricas a la vez. {nueva ? <>¿Cuál reemplaza a «{nombre(nueva)}»?</> : null}
       </p>
       <fieldset className="capas">
         <legend className="visualmente-oculto">Métrica que se reemplaza</legend>

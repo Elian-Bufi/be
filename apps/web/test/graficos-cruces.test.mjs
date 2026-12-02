@@ -601,7 +601,7 @@ test('TEST-GRF-072 · los textos de la rama pasan la guardia unida de las áreas
   juntar(COPY_DE_LOS_CRUCES);
   juntar(TC.LO_QUE_BE_NO_REGISTRA);
   juntar([A.NOMBRE_DEL_MODO, A.QUE_HACE_EL_MODO, A.COMO_LEER_DOS_EJES, A.NOMBRE_DEL_AREA]);
-  for (const motivo of ['UNA_SOLA', 'NINGUNA', 'MAS_DE_TRES', 'EJE_X_DISTINTO']) textos.push(A.motivoDeSuperpuestas(motivo, [], []));
+  for (const motivo of ['UNA_SOLA', 'NINGUNA', 'MAS_DEL_MAXIMO', 'EJE_X_DISTINTO']) textos.push(A.motivoDeSuperpuestas(motivo, [], []));
   const sp01 = SP1.lecturaDeCarbohidratosYFuerza(entradaDeSp01());
   const sp02 = SP2.lecturaDeEnergiaYPeso(entradaDeSp02());
   for (const l of [sp01, sp02]) textos.push(...l.lineas, ...l.primeraLinea, ...l.tambienCambio, ...l.noRegistra, l.frase);

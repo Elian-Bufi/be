@@ -101,7 +101,7 @@ export function ElegirMetricasDeEntrada({ disponibles, onVer }: { disponibles: D
       <h3 id={`${id}-titulo`}>
         <Icono nombre="analizar" tamano={20} /> Comparar métricas, sin pregunta
       </h3>
-      <p className="tarjeta-de-entrada__bajada">Hasta tres, de cualquier área. Cada una va en su gráfico, con las mismas fechas.</p>
+      <p className="tarjeta-de-entrada__bajada">Hasta cuatro, de cualquier área. Cada una va en su gráfico, con las mismas fechas.</p>
       {disponibles.cargando ? <p className="nota">Buscando qué hay en el período…</p> : null}
       {disponibles.falla ? (
         <p className="campo__error">

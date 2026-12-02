@@ -150,7 +150,7 @@ export interface SerieElegida {
 /** El eje X con que se dibuja una serie elegida: por semana, el de las semanales (GR-T03). */
 export const ejeXDeLaElegida = (s: SerieElegida): EjeX => (s.grano === 'WEEK' ? 'SEMANA' : s.serie.ejeX);
 
-export type MotivoSinComposicion = 'NINGUNA' | 'MAS_DE_TRES' | 'EJE_X_DISTINTO' | 'MAS_DE_DOS_UNIDADES';
+export type MotivoSinComposicion = 'NINGUNA' | 'MAS_DEL_MAXIMO' | 'EJE_X_DISTINTO' | 'MAS_DE_DOS_UNIDADES';
 
 export interface EjeYDeLaComposicion {
   readonly lado: 'IZQUIERDA' | 'DERECHA';
@@ -168,8 +168,8 @@ export interface ComposicionDeSeries {
   readonly frase: string | null;
 }
 
-/** Hasta tres series, como en «Analizar» (`MAXIMO_DE_METRICAS`): un preset no puede esconder una cuarta. */
-export const MAXIMO_DE_SERIES_EN_UN_GRAFICO = 3;
+/** Hasta cuatro series, como en «Analizar» (`MAXIMO_DE_METRICAS`): un preset no puede esconder una más. */
+export const MAXIMO_DE_SERIES_EN_UN_GRAFICO = 4;
 /** «Superpuestas» admite dos unidades: un eje a cada lado (GR-T02). */
 export const MAXIMO_DE_EJES_SUPERPUESTOS = 2;
 
@@ -186,13 +186,13 @@ export function fraseDeLaCoincidencia(series: readonly SerieElegida[], modo: 'PA
 
 /**
  * Si un conjunto de series se puede dibujar en el modo pedido, y con qué ejes. «Alineadas» admite cualquier mezcla de
- * hasta tres; «Superpuestas», solo con el mismo eje X y hasta dos ejes Y. Dos series comparten un eje Y solo si comparten
+ * hasta cuatro; «Superpuestas», solo con el mismo eje X y hasta dos ejes Y. Dos series comparten un eje Y solo si comparten
  * familia **y** unidad (la regla de DL-126, que se amplía y no se cambia: GR-T04); sin familia, cada una es su grupo.
  */
 export function composicionPermitida(series: readonly SerieElegida[], modo: 'PANELS' | 'OVERLAY'): ComposicionDeSeries {
   const negada = (motivo: MotivoSinComposicion): ComposicionDeSeries => ({ permitida: false, motivo, ejesY: [], frase: null });
   if (series.length === 0) return negada('NINGUNA');
-  if (series.length > MAXIMO_DE_SERIES_EN_UN_GRAFICO) return negada('MAS_DE_TRES');
+  if (series.length > MAXIMO_DE_SERIES_EN_UN_GRAFICO) return negada('MAS_DEL_MAXIMO');
   if (modo === 'PANELS') {
     const ejesY = series.map((s): EjeYDeLaComposicion => ({ lado: 'IZQUIERDA', unidad: s.unidad, familia: s.serie.definicion.familia, series: [s.serie.id] }));
     return { permitida: true, motivo: null, ejesY, frase: fraseDeLaCoincidencia(series, modo, ejesY.length) };

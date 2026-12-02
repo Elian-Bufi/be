@@ -253,7 +253,7 @@ export const RECORRIDO_DE_LA_FICHA: DefinicionDelRecorrido = {
       id: 'vistas',
       anclas: ['vistas-de-la-ficha'],
       titulo: 'Las vistas y el período',
-      texto: '«Resumen», lo pendiente; «Patrones», los gráficos en el mismo tiempo; «Línea de tiempo», qué pasó y cuándo; «Analizar», hasta tres métricas juntas. El período vale para todas.',
+      texto: '«Resumen», lo pendiente; «Patrones», los gráficos en el mismo tiempo; «Línea de tiempo», qué pasó y cuándo; «Analizar», hasta cuatro métricas juntas. El período vale para todas.',
     },
     {
       id: 'areas',

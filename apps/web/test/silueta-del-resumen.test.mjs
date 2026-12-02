@@ -221,20 +221,27 @@ test('TEST-RR-32 · cada valor abre su evolución, con el período de la anterio
   assert.match(EVOLUCION, /no tiene observaciones en este período: se muestra/);
 });
 
-test('TEST-RR-30 · la figura la elige el profesional, no se guarda ni se deduce; los valores van en HTML', () => {
-  assert.match(PANTALLA, /const \[sexo, setSexo\] = useState<SexoDeLaLamina \| null>\(null\);/, 'empieza sin figura');
+test('TEST-RR-30 · la figura la elige el profesional, arranca elegida (la última de su navegador o la de la lámina), no viaja a la API ni se deduce; los valores van en HTML', () => {
+  // Pedido de Elián (2/12): la figura venía sin elegir y no se veía el cuerpo. Ahora arranca con la última de este navegador.
+  assert.match(PANTALLA, /const \[sexo, setSexo\] = useState<SexoDeLaLamina>\(FIGURA_POR_OMISION\);/, 'empieza con una figura');
+  assert.match(PANTALLA, /const antes = figuraElegidaAntes\(\);\s*if \(antes\) setSexo\(antes\);/, 'la última del navegador, después de montar');
+  assert.match(PANTALLA, /recordarLaFigura\(s\);/, 'al elegir, la recuerda');
+  const FIGURA = leer('pro/advisees/anthropometry/figura-elegida.ts');
+  assert.match(FIGURA, /export const FIGURA_POR_OMISION: SexoDeLaLamina = 'HOMBRE';/);
+  assert.equal(FIGURA.match(/try \{/g)?.length, 2, 'el almacenamiento, siempre con try/catch');
+  assert.doesNotMatch(FIGURA, /fetch|api\./, 'solo para mirar: no viaja a la API');
   for (const [nombre, fuente] of [
     ['módulo', MODULO],
     ['pantalla', PANTALLA],
     ['última toma', ULTIMA],
   ]) {
-    assert.doesNotMatch(fuente, /sexoDeLasCorridas|sexoGuardado|localStorage|sessionStorage/, `${nombre}: ni se deduce ni se guarda`);
+    assert.doesNotMatch(fuente, /sexoDeLasCorridas|sexoGuardado|localStorage|sessionStorage/, `${nombre}: ni se deduce ni guarda por su cuenta`);
     assert.doesNotMatch(fuente, /router\.(push|replace)/, `${nombre}: navega con enlaces`);
   }
   assert.doesNotMatch(PANTALLA, /<text\b/, 'ningún valor en un <text> de SVG');
   assert.match(PANTALLA, /<svg className="silueta__trazos"[^>]*aria-hidden="true">/, 'el dibujo, oculto para el lector: los valores son el camino');
   assert.doesNotMatch(PANTALLA, /LaminaSvg|HojaDeSerie/, 'no escala la lámina');
-  assert.match(PANTALLA, /Elegí la figura para ver estas medidas sobre el cuerpo\. No se guarda/);
+  assert.match(PANTALLA, /No se guarda en la toma: es solo para mirar\./);
   // Una sola fuente del texto de la diferencia: la lámina y la silueta.
   assert.match(MODULO, /textoDeLaDiferenciaDeLaSerie\(serie\)/);
   assert.match(DIBUJO, /const textoDeLaDiferencia = textoDeLaDiferenciaDeLaSerie;/);

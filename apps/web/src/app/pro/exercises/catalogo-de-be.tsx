@@ -198,7 +198,8 @@ export function CatalogoDeBe({ token, sesionPerdida }: { token: string; sesionPe
                   <span className="catalogo-para-elegir__nombre">{e.name}</span>
                   <span className="nota catalogo-para-elegir__clasificacion">{clasificacionEnUnRenglon(e.classification) ?? 'Sin clasificar'}</span>
                 </span>
-                {e.classification?.movementPattern ? <span className="etiqueta-de-dato">{NOMBRE_DEL_PATRON[e.classification.movementPattern]}</span> : null}
+                {/* «Otro» no es un dato: parece que falta algo. No se muestra (Elián, 2/12); el filtro por patrón sigue igual. */}
+                {e.classification?.movementPattern && e.classification.movementPattern !== 'OTHER' ? <span className="etiqueta-de-dato">{NOMBRE_DEL_PATRON[e.classification.movementPattern]}</span> : null}
               </li>
             ))}
           </ul>
