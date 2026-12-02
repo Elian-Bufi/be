@@ -129,15 +129,21 @@ describe('DL-191 · las imágenes livianas', () => {
     expect(sha256((await leer(pro, mediaId)).bytes)).toBe(sha256(comoLaApk.bytes));
   });
 
-  it('TEST-REC-012 · la foto de una comida no cambia de régimen: JPEG, sin variantes, privada y sin caché', async () => {
+  it('TEST-REC-012 · la foto de una comida (imágenes en WebP, 2026-12-02): WebP de 1600 px con su miniatura, privada y sin caché', async () => {
     const ase = await prepararAsesorado(app, 'rec-foto-comida', { a3: true });
     const foto = await sharp({ create: { width: 2000, height: 1500, channels: 3, background: { r: 10, g: 200, b: 90 } } }).jpeg().toBuffer();
     const { mediaId, medio } = await subirImagen(app, ase, foto, { contentType: 'image/jpeg', purpose: 'MEAL_EVIDENCE' });
-    expect(medio).toMatchObject({ contentType: 'image/jpeg', width: 1600 });
-    const conVariante = await leer(ase, mediaId, 'thumbnail');
-    expect([conVariante.tipo, conVariante.ancho, conVariante.cache]).toEqual(['image/jpeg', 1600, 'no-store']);
-    expect(await prisma.varianteGuardadaDeMedio.count({ where: { medioId: mediaId } })).toBe(0);
-    expect(new Date(conVariante.expiresAt).getTime() - Date.now()).toBeLessThanOrEqual(15 * 60 * 1000);
+    expect(medio).toMatchObject({ contentType: 'image/webp', width: 1600 });
+    const miniatura = await leer(ase, mediaId, 'thumbnail');
+    expect([miniatura.tipo, miniatura.formato, miniatura.ancho, miniatura.alto, miniatura.cache]).toEqual(['image/webp', 'webp', 400, 300, 'no-store']);
+    // La grande de una foto es lo guardado; sin variante, también (como la pide una APK de antes).
+    for (const l of [await leer(ase, mediaId, 'large'), await leer(ase, mediaId)]) expect([l.tipo, l.ancho, l.cache]).toEqual(['image/webp', 1600, 'no-store']);
+    // Solo la miniatura queda como variante: la grande es solo de la imagen de una receta (la base lo exige).
+    expect(await prisma.varianteGuardadaDeMedio.findMany({ where: { medioId: mediaId }, select: { variante: true } })).toEqual([{ variante: 'MINIATURA' }]);
+    await expect(
+      prisma.$executeRawUnsafe(`INSERT INTO variante_de_medio (medio_id, variante, tipo, bytes, ancho, alto, sha256, contenido) VALUES ('${mediaId}', 'GRANDE', 'image/webp', 1, 1, 1, '${'0'.repeat(64)}', '\\x00')`),
+    ).rejects.toThrow(/la grande, de la imagen de una receta/);
+    expect(new Date(miniatura.expiresAt).getTime() - Date.now()).toBeLessThanOrEqual(15 * 60 * 1000);
   });
 
   it('TEST-REC-013 · una sola copia por huella del mismo dueño; nunca entre dueños distintos', async () => {

@@ -283,7 +283,8 @@ export class EjerciciosDeTodosService {
   /**
    * La intención de subir la imagen de un ejercicio de todos, como API-MED-01: el medio, de la cuenta administradora, con
    * finalidad REFERENCIA_DE_EJERCICIO y su autoría, y la ruta firmada para subir los bytes (API-MED-02, que los procesa
-   * como cualquier subida: sin metadatos, JPEG, 1600 px). El ejercicio tiene que ser de todos y estar disponible.
+   * como cualquier subida: sin metadatos, WebP de 1600 px con su miniatura). El ejercicio tiene que ser de todos y estar
+   * disponible.
    */
   intencionDeImagen(actor: ActorAdministrativo, exerciseId: string, cuerpo: unknown, clave: string | undefined, ctx: ContextoDeSolicitud): Promise<ResultadoIdempotente> {
     const pedido = validarCuerpo(IntencionDeImagenDeEjercicioDeTodosRequestSchema, cuerpo);

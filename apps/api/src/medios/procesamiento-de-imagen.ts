@@ -20,14 +20,25 @@ export interface ImagenGuardable<T extends 'image/jpeg' | 'image/webp' = 'image/
 
 export interface ImagenProcesada {
   readonly original: { readonly tipo: TipoDeImagen; readonly bytes: number; readonly ancho: number; readonly alto: number; readonly sha256: string };
-  /** Lo guardado: el JPEG de 1600 px, o la grande WebP de una imagen de receta (DL-191). */
-  readonly procesada: ImagenGuardable;
-  /** DL-191: la miniatura WebP, solo en la imagen de una receta. */
-  readonly miniatura: ImagenGuardable<'image/webp'> | null;
+  /** Lo guardado: el WebP de 1600 px, o la grande WebP de 1200 px de una imagen de receta (DL-191). */
+  readonly procesada: ImagenGuardable<'image/webp'>;
+  /** La miniatura WebP de 400 px (DL-191; desde el 2026-12-02, de toda imagen). */
+  readonly miniatura: ImagenGuardable<'image/webp'>;
 }
 
-/** Cómo se recodifica: en JPEG de 1600 px (lo de siempre) o en las dos variantes WebP de la imagen de una receta. */
-export type FormaDeGuardar = 'JPEG' | 'VARIANTES_WEBP';
+/**
+ * Cómo se recodifica (imágenes en WebP, 2026-12-02): `WEBP`, lo de siempre (la foto de una comida, la imagen de un
+ * ejercicio), a 1600 px; `VARIANTES_WEBP`, la imagen de una receta (DL-191), con la grande de 1200 px. Las dos, con su
+ * miniatura de 400 px.
+ */
+export type FormaDeGuardar = 'WEBP' | 'VARIANTES_WEBP';
+
+/** La medida y la calidad de lo guardado según la forma: 1600 px a calidad 80, o la grande de una receta (DL-191). */
+function guardadoSegun(forma: FormaDeGuardar): { readonly lado: number; readonly calidad: number } {
+  return forma === 'VARIANTES_WEBP'
+    ? { lado: LIMITES_DE_MEDIO.ladoDeLaGrande, calidad: LIMITES_DE_MEDIO.calidadWebp }
+    : { lado: LIMITES_DE_MEDIO.ladoMaximoGuardado, calidad: LIMITES_DE_MEDIO.calidadWebpGuardada };
+}
 
 export const sha256 = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex');
 
@@ -45,14 +56,14 @@ export function tipoAdmitido(contentType: string | undefined): TipoDeImagen | nu
  * 2. Medidas de 64 a 8000 px por lado y hasta 40 megapíxeles (`limitInputPixels`: una imagen mayor no se decodifica).
  * 3. Decodificación completa: una imagen truncada o con advertencias del decodificador no pasa.
  * 4. Se orienta según el EXIF, se aplana sobre blanco si tiene transparencia, se achica a 1600 px en el lado mayor sin
- *    agrandar y se guarda en JPEG de calidad 82. `sharp` no copia metadatos salvo que se le pida: EXIF, GPS, ICC y XMP
- *    no pasan.
+ *    agrandar y se guarda en WebP de calidad 80 y esfuerzo 6 (imágenes en WebP, 2026-12-02; hasta entonces, JPEG de
+ *    calidad 82). `sharp` no copia metadatos salvo que se le pida: EXIF, GPS, ICC y XMP no pasan.
  * 5. El SHA-256 de lo recibido identifica la subida (repetirla responde el mismo medio); el de lo guardado, el contenido.
- * 6. DL-191 (`VARIANTES_WEBP`, la imagen de una receta): en lugar del JPEG, dos WebP de calidad 78 y esfuerzo 6 desde lo
- *    recibido, la grande de 1200 px (lo guardado) y la miniatura de 400 px, sin agrandar ninguna. Las dos salen de la
- *    imagen original orientada, no una de la otra: la miniatura no hereda los artefactos de la grande.
+ * 6. DL-191 (`VARIANTES_WEBP`, la imagen de una receta): lo guardado es la grande de 1200 px, a calidad 78.
+ * 7. Toda imagen lleva su miniatura WebP de 400 px (DL-191; desde el 2026-12-02, no solo la de una receta), sin agrandar.
+ *    Sale de la imagen original orientada, no de lo guardado: no hereda sus artefactos.
  */
-export async function procesarImagen(bytes: Buffer, tipoDeclarado: TipoDeImagen, forma: FormaDeGuardar = 'JPEG'): Promise<ImagenProcesada> {
+export async function procesarImagen(bytes: Buffer, tipoDeclarado: TipoDeImagen, forma: FormaDeGuardar = 'WEBP'): Promise<ImagenProcesada> {
   let metadatos: Metadata;
   try {
     metadatos = await sharp(bytes, { limitInputPixels: false }).metadata();
@@ -64,7 +75,7 @@ export async function procesarImagen(bytes: Buffer, tipoDeclarado: TipoDeImagen,
   if (tipoReal !== tipoDeclarado) throw errores.contenidoDeArchivoInvalido([{ code: 'CONTENT_DIFFERS_FROM_DECLARED_TYPE', path: '(body)' }]);
   const ancho = metadatos.width ?? 0;
   const alto = metadatos.height ?? 0;
-  const { ladoMinimo, ladoMaximo, pixelesMaximos, ladoMaximoGuardado, calidadJpeg } = LIMITES_DE_MEDIO;
+  const { ladoMinimo, ladoMaximo, pixelesMaximos } = LIMITES_DE_MEDIO;
   if (ancho < ladoMinimo || alto < ladoMinimo || ancho > ladoMaximo || alto > ladoMaximo || ancho * alto > pixelesMaximos) {
     throw errores.contenidoDeArchivoInvalido([{ code: 'IMAGE_DIMENSIONS_OUT_OF_RANGE', path: '(body)' }]);
   }
@@ -74,17 +85,11 @@ export async function procesarImagen(bytes: Buffer, tipoDeclarado: TipoDeImagen,
     return metadatos.hasAlpha ? imagen.flatten({ background: '#ffffff' }) : imagen;
   };
   try {
-    if (forma === 'VARIANTES_WEBP') {
-      // Una después de la otra: dos decodificaciones a la vez de una imagen de 40 megapíxeles duplicarían la memoria.
-      const grande = await webpDeLado(base(), LIMITES_DE_MEDIO.ladoDeLaGrande);
-      const miniatura = await webpDeLado(base(), LIMITES_DE_MEDIO.ladoDeLaMiniatura);
-      return { original, procesada: grande, miniatura };
-    }
-    const salida = await base()
-      .resize({ width: ladoMaximoGuardado, height: ladoMaximoGuardado, fit: 'inside', withoutEnlargement: true })
-      .jpeg({ quality: calidadJpeg })
-      .toBuffer({ resolveWithObject: true });
-    return { original, procesada: guardable('image/jpeg', salida), miniatura: null };
+    // Una después de la otra: dos decodificaciones a la vez de una imagen de 40 megapíxeles duplicarían la memoria.
+    const { lado, calidad } = guardadoSegun(forma);
+    const procesada = await webpDeLado(base(), lado, calidad);
+    const miniatura = await webpDeLado(base(), LIMITES_DE_MEDIO.ladoDeLaMiniatura);
+    return { original, procesada, miniatura };
   } catch {
     throw errores.contenidoDeArchivoInvalido([{ code: 'IMAGE_NOT_DECODABLE', path: '(body)' }]);
   }
@@ -94,13 +99,39 @@ function guardable<T extends 'image/jpeg' | 'image/webp'>(tipo: T, salida: { dat
   return { tipo, bytes: salida.data.length, ancho: salida.info.width, alto: salida.info.height, sha256: sha256(salida.data), contenido: salida.data };
 }
 
-/** Un WebP con el lado mayor en `lado` px (sin agrandar), con la calidad y el esfuerzo de `LIMITES_DE_MEDIO`. */
-async function webpDeLado(imagen: Sharp, lado: number): Promise<ImagenGuardable<'image/webp'>> {
+/** Un WebP con el lado mayor en `lado` px (sin agrandar), con la calidad dada (la de las variantes, por omisión) y el esfuerzo de `LIMITES_DE_MEDIO`. */
+async function webpDeLado(imagen: Sharp, lado: number, calidad: number = LIMITES_DE_MEDIO.calidadWebp): Promise<ImagenGuardable<'image/webp'>> {
   const salida = await imagen
     .resize({ width: lado, height: lado, fit: 'inside', withoutEnlargement: true })
-    .webp({ quality: LIMITES_DE_MEDIO.calidadWebp, effort: LIMITES_DE_MEDIO.esfuerzoWebp })
+    .webp({ quality: calidad, effort: LIMITES_DE_MEDIO.esfuerzoWebp })
     .toBuffer({ resolveWithObject: true });
   return guardable('image/webp', salida);
+}
+
+/** Lo que estaba guardado y no se pudo decodificar: el comando lo informa y sigue con el resto. */
+export class GuardadoIlegible extends Error {}
+
+/**
+ * Imágenes en WebP (2026-12-02) · un medio de antes (un JPEG ya recodificado por BE: orientado, sin metadatos ni
+ * transparencia) en WebP, como lo guardaría hoy una subida nueva: la imagen de una receta (`VARIANTES_WEBP`), la grande de
+ * 1200 px a calidad 78; lo demás (`WEBP`), 1600 px a calidad 80, sin agrandar. Con su miniatura de 400 px. Se decodifica
+ * con los mismos límites; si no se puede, `GuardadoIlegible`.
+ */
+export async function webpDesdeLoGuardado(guardado: Buffer, forma: FormaDeGuardar): Promise<{ readonly procesada: ImagenGuardable<'image/webp'>; readonly miniatura: ImagenGuardable<'image/webp'> }> {
+  const base = () => sharp(guardado, { limitInputPixels: LIMITES_DE_MEDIO.pixelesMaximos, failOn: 'error' });
+  try {
+    const { lado, calidad } = guardadoSegun(forma);
+    const procesada = await webpDeLado(base(), lado, calidad);
+    const miniatura = await webpDeLado(base(), LIMITES_DE_MEDIO.ladoDeLaMiniatura);
+    return { procesada, miniatura };
+  } catch {
+    throw new GuardadoIlegible('lo guardado no se pudo decodificar');
+  }
+}
+
+/** La miniatura de 400 px de lo guardado (un medio de antes sin ella), para servirla la primera vez que se pide. */
+export async function miniaturaDesdeLoGuardado(guardado: Buffer): Promise<ImagenGuardable<'image/webp'>> {
+  return webpDeLado(sharp(guardado, { limitInputPixels: LIMITES_DE_MEDIO.pixelesMaximos, failOn: 'error' }), LIMITES_DE_MEDIO.ladoDeLaMiniatura);
 }
 
 /**

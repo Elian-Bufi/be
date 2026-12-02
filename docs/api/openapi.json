@@ -34678,7 +34678,7 @@
     "/admin/exercises/{exerciseId}/image-upload-intents": {
       "post": {
         "operationId": "API-CEJ-06",
-        "summary": "La intención de subir la imagen de un ejercicio del catálogo de todos, como API-MED-01: crea el medio, de la cuenta administradora, con finalidad EXERCISE_REFERENCE, su procedencia y su autoría (obligatoria, REG-06-134), y responde la ruta firmada para subir los bytes con API-MED-02 (que los procesa como cualquier subida: sin metadatos, JPEG, hasta 1600 px). El ejercicio tiene que ser de todos (404) y estar disponible (422). Queda auditada.",
+        "summary": "La intención de subir la imagen de un ejercicio del catálogo de todos, como API-MED-01: crea el medio, de la cuenta administradora, con finalidad EXERCISE_REFERENCE, su procedencia y su autoría (obligatoria, REG-06-134), y responde la ruta firmada para subir los bytes con API-MED-02 (que los procesa como cualquier subida: sin metadatos, WebP, hasta 1600 px). El ejercicio tiene que ser de todos (404) y estar disponible (422). Queda auditada.",
         "description": "Fuente: Pedido de Dirección del 2026-12-01 · DL-162 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia CEJ) · DEUDA_LEGAJO DL-207. AuthN: SESSION_MFA.",
         "security": [
           {
@@ -159665,7 +159665,7 @@
     "/media/uploads/{token}": {
       "put": {
         "operationId": "API-MED-02",
-        "summary": "Subir los bytes a la ruta firmada, con el tipo declarado: JPEG, PNG o WebP, hasta 10 MB, de 64 a 8000 px por lado. El servidor decodifica, orienta y recodifica sin metadatos (EXIF, GPS, ICC): la foto de una comida y la imagen de un ejercicio, en JPEG de 1600 px; la imagen de una receta (DL-191), en dos variantes WebP de calidad 78: la grande de 1200 px, que es lo guardado (contentType image/webp), y la miniatura de 400 px. Una sola copia por huella: si el mismo dueño ya tiene una imagen de receta disponible con el mismo SHA-256 de lo recibido, la misma procedencia y la misma autoría, responde ese medio (otro mediaId que el de la intención) y la intención queda sin usar; nunca entre dueños distintos. La misma subida repetida responde el mismo medio; una ruta vencida, alterada o ajena, 404.",
+        "summary": "Subir los bytes a la ruta firmada, con el tipo declarado: JPEG, PNG o WebP, hasta 10 MB, de 64 a 8000 px por lado. El servidor decodifica, orienta y recodifica sin metadatos (EXIF, GPS, ICC): todo en WebP (contentType image/webp; desde el 2026-12-02): la foto de una comida y la imagen de un ejercicio, de 1600 px como máximo a calidad 80; la imagen de una receta (DL-191), la grande de 1200 px a calidad 78, que es lo guardado. Toda imagen lleva además su miniatura de 400 px (API-MED-03 con variant=thumbnail). Una sola copia por huella: si el mismo dueño ya tiene una imagen de receta disponible con el mismo SHA-256 de lo recibido, la misma procedencia y la misma autoría, responde ese medio (otro mediaId que el de la intención) y la intención queda sin usar; nunca entre dueños distintos. La misma subida repetida responde el mismo medio; una ruta vencida, alterada o ajena, 404.",
         "description": "Fuente: 09v12 §24 · 08 §21 · 07 §25 · DEUDA_LEGAJO DL-120. AuthN: SIGNED_URL.",
         "security": [],
         "parameters": [
@@ -159914,7 +159914,7 @@
     "/media/{mediaId}/access": {
       "get": {
         "operationId": "API-MED-03",
-        "summary": "Ruta temporal de lectura de un medio disponible, que vence en 15 minutos como máximo. Decide el PDP: la imagen de una receta, su profesional y el asesorado con un plan que la ofrece; la de un ejercicio, su profesional y el asesorado con un plan activado de ese profesional que lo incluye, con acceso de Entrenamiento vigente; la foto de una comida, su titular y el profesional del plan con vínculo, B2 y A3 vigentes y, con la exigencia de EVIDENCIA_VISUAL activa, el acto de ese vínculo vigente. DL-191: la imagen de una receta del Recetario de BE la lee además cualquier profesional de Nutrición verificado y habilitado, con una ruta que vale de 6 a 7 horas y se puede guardar en el navegador (no es un dato de nadie). variant (opcional) pide la miniatura (thumbnail, 400 px) o la grande (large, 1200 px) de la imagen de una receta, en WebP; en un medio de antes se generan la primera vez. Sin variant, lo guardado, como siempre (la APK publicada no la manda). En las otras finalidades variant no cambia nada. Cada acceso queda auditado. Lo ajeno o inexistente: 404.",
+        "summary": "Ruta temporal de lectura de un medio disponible, que vence en 15 minutos como máximo. Decide el PDP: la imagen de una receta, su profesional y el asesorado con un plan que la ofrece; la de un ejercicio, su profesional y el asesorado con un plan activado de ese profesional que lo incluye, con acceso de Entrenamiento vigente; la foto de una comida, su titular y el profesional del plan con vínculo, B2 y A3 vigentes y, con la exigencia de EVIDENCIA_VISUAL activa, el acto de ese vínculo vigente. DL-191: la imagen de una receta del Recetario de BE la lee además cualquier profesional de Nutrición verificado y habilitado, con una ruta que vale de 6 a 7 horas y se puede guardar en el navegador (no es un dato de nadie). variant (opcional) pide la miniatura (thumbnail, 400 px) o la grande (large, 1200 px) de la imagen de una receta, en WebP; en un medio de antes se generan la primera vez. Sin variant, lo guardado, como siempre (la APK publicada no la manda). Desde el 2026-12-02 la miniatura es de cualquier finalidad (la foto de una comida, la imagen de un ejercicio); en ellas, large es lo guardado. Cada acceso queda auditado. Lo ajeno o inexistente: 404.",
         "description": "Fuente: 09v12 §24 · 08 §21 · 08:395 · DEUDA_LEGAJO DL-120 y DL-125. AuthN: SESSION.",
         "security": [
           {
@@ -160075,7 +160075,7 @@
     "/media/content/{token}": {
       "get": {
         "operationId": "API-MED-04",
-        "summary": "Los bytes del medio: JPEG (lo de antes, la foto de una comida y la imagen de un ejercicio) o WebP (la imagen de una receta y sus variantes, DL-191), con su Content-Type. Sin caché (no-store), salvo la imagen de una receta del Recetario de BE: private, max-age hasta que vence la ruta. Una ruta vencida, alterada o de un medio suprimido: 404.",
+        "summary": "Los bytes del medio: WebP (todo lo subido desde el 2026-12-02, las variantes y la imagen de una receta desde DL-191) o JPEG (un medio de antes que todavía no pasó a WebP), con su Content-Type. Sin caché (no-store), salvo la imagen de una receta del Recetario de BE: private, max-age hasta que vence la ruta. Una ruta vencida, alterada o de un medio suprimido: 404.",
         "description": "Fuente: 09v12 §24 · 08 §21 · DEUDA_LEGAJO DL-120. AuthN: SIGNED_URL.",
         "security": [],
         "parameters": [

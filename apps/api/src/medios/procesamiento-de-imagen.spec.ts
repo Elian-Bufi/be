@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { ErrorDeApi } from '../http/errores';
-import { procesarImagen, tipoAdmitido, variantesDesdeLoGuardado } from './procesamiento-de-imagen';
+import { GuardadoIlegible, miniaturaDesdeLoGuardado, procesarImagen, tipoAdmitido, variantesDesdeLoGuardado, webpDesdeLoGuardado } from './procesamiento-de-imagen';
 
 /** Una imagen sintética de color liso, generada en la prueba (ninguna foto real). */
 const imagen = (ancho: number, alto: number, formato: 'jpeg' | 'png' | 'webp' | 'gif', alfa = false) =>
@@ -26,14 +26,41 @@ describe('DL-120 · validación y recodificación de una imagen', () => {
     expect(tipoAdmitido(undefined)).toBeNull();
   });
 
-  it('guarda un JPEG de calidad 82, con 1600 px como máximo en el lado mayor y sin agrandar', async () => {
-    const grande = await procesarImagen(await imagen(3000, 2000, 'webp'), 'image/webp');
-    expect(grande.procesada).toMatchObject({ tipo: 'image/jpeg', ancho: 1600, alto: 1067 });
-    expect(grande.original).toMatchObject({ tipo: 'image/webp', ancho: 3000, alto: 2000 });
+  it('guarda un WebP de calidad 80 y esfuerzo 6, con 1600 px como máximo en el lado mayor y sin agrandar', async () => {
+    const grande = await procesarImagen(await imagen(3000, 2000, 'png'), 'image/png');
+    expect(grande.procesada).toMatchObject({ tipo: 'image/webp', ancho: 1600, alto: 1067 });
+    expect(grande.original).toMatchObject({ tipo: 'image/png', ancho: 3000, alto: 2000 });
+    expect((await sharp(grande.procesada.contenido).metadata()).format).toBe('webp');
     const chica = await procesarImagen(await imagen(200, 120, 'png'), 'image/png');
     expect(chica.procesada).toMatchObject({ ancho: 200, alto: 120 });
-    expect((await sharp(chica.procesada.contenido).metadata()).format).toBe('jpeg');
+    expect((await sharp(chica.procesada.contenido).metadata()).format).toBe('webp');
     expect(chica.original.sha256).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('imágenes en WebP · lo guardado pesa menos que el JPEG de calidad 82 de antes, con las mismas medidas', async () => {
+    // Una «foto» sintética: degradés, ondas y un poco de ruido, que se comprime como una foto y no como un color liso.
+    const ancho = 2400;
+    const alto = 1800;
+    const pixeles = Buffer.alloc(ancho * alto * 3);
+    let semilla = 7;
+    const ruido = () => ((semilla = (semilla * 1103515245 + 12345) & 0x7fffffff) % 17) - 8;
+    for (let y = 0; y < alto; y++) {
+      for (let x = 0; x < ancho; x++) {
+        const i = (y * ancho + x) * 3;
+        pixeles[i] = Math.max(0, Math.min(255, Math.round((x / ancho) * 200 + 30 * Math.sin(y / 37)) + ruido()));
+        pixeles[i + 1] = Math.max(0, Math.min(255, Math.round((y / alto) * 180 + 40 * Math.cos(x / 53)) + ruido()));
+        pixeles[i + 2] = Math.max(0, Math.min(255, Math.round(128 + 90 * Math.sin((x + y) / 71)) + ruido()));
+      }
+    }
+    const foto = await sharp(pixeles, { raw: { width: ancho, height: alto, channels: 3 } }).jpeg({ quality: 95 }).toBuffer();
+    const r = await procesarImagen(foto, 'image/jpeg');
+    const jpegDeAntes = await sharp(foto).resize({ width: 1600, height: 1600, fit: 'inside' }).jpeg({ quality: 82 }).toBuffer();
+    expect(r.procesada).toMatchObject({ tipo: 'image/webp', ancho: 1600, alto: 1200 });
+    expect(Math.max(r.procesada.ancho, r.procesada.alto)).toBeLessThanOrEqual(1600);
+    expect(r.procesada.bytes).toBeLessThan(jpegDeAntes.length);
+    // La miniatura, de 400 px, es mucho más liviana que lo guardado.
+    expect(r.miniatura).toMatchObject({ tipo: 'image/webp', ancho: 400, alto: 300 });
+    expect(r.miniatura.bytes * 4).toBeLessThan(r.procesada.bytes);
   });
 
   it('aplana la transparencia sobre blanco', async () => {
@@ -79,7 +106,7 @@ describe('DL-191 · TEST-REC-001 a 003: la imagen de una receta en dos variantes
     const r = await procesarImagen(await imagen(3000, 2000, 'png'), 'image/png', 'VARIANTES_WEBP');
     expect(r.procesada).toMatchObject({ tipo: 'image/webp', ancho: 1200, alto: 800 });
     expect(r.miniatura).toMatchObject({ tipo: 'image/webp', ancho: 400, alto: 267 });
-    for (const v of [r.procesada, r.miniatura!]) {
+    for (const v of [r.procesada, r.miniatura]) {
       const m = await sharp(v.contenido).metadata();
       expect(m.format).toBe('webp');
       expect(m.exif).toBeUndefined();
@@ -92,16 +119,37 @@ describe('DL-191 · TEST-REC-001 a 003: la imagen de una receta en dos variantes
     expect(chica.miniatura).toMatchObject({ ancho: 300, alto: 200 });
   });
 
-  it('TEST-REC-002 · la foto de una comida y la imagen de un ejercicio siguen en JPEG de 1600 px, sin miniatura', async () => {
+  it('TEST-REC-002 · la foto de una comida y la imagen de un ejercicio: WebP de 1600 px (2026-12-02), con su miniatura de 400 px', async () => {
     const r = await procesarImagen(await imagen(3000, 2000, 'png'), 'image/png');
-    expect(r.procesada).toMatchObject({ tipo: 'image/jpeg', ancho: 1600 });
-    expect(r.miniatura).toBeNull();
+    expect(r.procesada).toMatchObject({ tipo: 'image/webp', ancho: 1600 });
+    expect(r.miniatura).toMatchObject({ tipo: 'image/webp', ancho: 400, alto: 267 });
   });
 
   it('TEST-REC-003 · las variantes de un medio de antes salen de lo guardado (el JPEG de 1600 px)', async () => {
-    const guardado = (await procesarImagen(await imagen(2400, 1600, 'png'), 'image/png')).procesada.contenido;
+    const guardado = await sharp(await imagen(2400, 1600, 'png')).resize({ width: 1600 }).jpeg({ quality: 82 }).toBuffer();
     const v = await variantesDesdeLoGuardado(guardado);
     expect(v.grande).toMatchObject({ tipo: 'image/webp', ancho: 1200, alto: 800 });
     expect(v.miniatura).toMatchObject({ tipo: 'image/webp', ancho: 400, alto: 267 });
+  });
+});
+
+describe('Imágenes en WebP · un medio de antes (JPEG de 1600 px) como lo guardaría hoy una subida', () => {
+  const jpegDeAntes = async () => sharp(await imagen(2400, 1600, 'png')).resize({ width: 1600 }).jpeg({ quality: 82 }).toBuffer();
+
+  it('la foto de una comida o la imagen de un ejercicio: WebP de 1600 px y su miniatura; la de una receta: la grande de 1200 px', async () => {
+    const guardado = await jpegDeAntes();
+    const comun = await webpDesdeLoGuardado(guardado, 'WEBP');
+    expect(comun.procesada).toMatchObject({ tipo: 'image/webp', ancho: 1600, alto: 1067 });
+    expect(comun.miniatura).toMatchObject({ tipo: 'image/webp', ancho: 400, alto: 267 });
+    expect(comun.procesada.bytes).toBeLessThan(guardado.length);
+    const deReceta = await webpDesdeLoGuardado(guardado, 'VARIANTES_WEBP');
+    expect(deReceta.procesada).toMatchObject({ tipo: 'image/webp', ancho: 1200, alto: 800 });
+    expect((await sharp(comun.procesada.contenido).metadata()).format).toBe('webp');
+    expect((await miniaturaDesdeLoGuardado(guardado)).ancho).toBe(400);
+  });
+
+  it('lo guardado que no se decodifica es GuardadoIlegible (el comando lo informa y sigue)', async () => {
+    const guardado = await jpegDeAntes();
+    await expect(webpDesdeLoGuardado(guardado.subarray(0, 200), 'WEBP')).rejects.toBeInstanceOf(GuardadoIlegible);
   });
 });
