@@ -357,7 +357,7 @@ export function EditorDeReceta({
                     {n + 1}. {i.nombre}
                   </legend>
                   {i.fuente ? <p className="nota">{i.fuente}</p> : null}
-                  <div className="campos-del-ingrediente">
+                  <div className="campos-del-ingrediente campos-del-ingrediente--en-linea">
                     <Campo
                       id={`${i.clave}-cantidad`}
                       etiqueta={COPY_RECETAS.cantidad}
@@ -396,17 +396,19 @@ export function EditorDeReceta({
                         </p>
                       ) : null}
                     </div>
+                    {/* M19: «Quitar», en la misma línea que los tres campos; el nombre lo dice el grupo y el lector de pantalla. */}
+                    <button
+                      type="button"
+                      className="boton boton--discreto campos-del-ingrediente__quitar"
+                      onClick={() => {
+                        setIngredientes((lista) => lista.filter((x) => x.clave !== i.clave));
+                        cambiar();
+                      }}
+                    >
+                      {COPY_RECETAS.quitarIngrediente}
+                      <span className="visualmente-oculto"> {i.nombre}</span>
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    className="boton boton--discreto"
-                    onClick={() => {
-                      setIngredientes((lista) => lista.filter((x) => x.clave !== i.clave));
-                      cambiar();
-                    }}
-                  >
-                    {COPY_RECETAS.quitarIngrediente} {i.nombre}
-                  </button>
                   </fieldset>
                 </li>
               ))}

@@ -205,8 +205,28 @@ export function textoDelPlanDeLaSerie(o: ObjetivoDeSerie, notacion: NotacionDelE
   return partes.length > 0 ? partes.join(' · ') : COPY_ENTRENAMIENTO_POR_SERIE.sinObjetivo;
 }
 
-/** «01:30» para un recomendado en segundos; `null` si no hay. */
+/**
+ * «01:30» para un tiempo en segundos; `null` si no hay. Es la forma del reloj: la de los campos con máscara «mm:ss» del
+ * editor (que la vuelven a leer) y la de lo medido en la app. Para **leer** un descanso indicado, `textoDelDescanso`.
+ */
 export const textoDeSegundos = (s: number | null): string | null => (s === null ? null : duracionParaMostrar(s * 1000));
+
+/**
+ * B05 (pasada final del website): el descanso indicado, escrito igual en todo el sitio, en palabras y sin ceros de
+ * relleno: «45 s», «90 s», «2 min», «2 min 30 s». Menos de dos minutos que no son justos, en segundos (como se dice en
+ * la sala: «90 s»); desde ahí, minutos y segundos. «02:30» se podía leer como una hora, y el plan, la hoja imprimible y
+ * el editor rápido lo escribían de tres maneras. Lo usan el resumen del plan, la hoja, el editor, los bloques en vueltas
+ * y la línea de prescripción (que también lo lee: `leerPrescripcion` entiende «2 min 30 s»).
+ */
+export function textoDelDescanso(segundos: number): string {
+  if (segundos === 0 || (segundos < 120 && segundos % 60 !== 0)) return `${numero(segundos)} s`;
+  const minutos = Math.floor(segundos / 60);
+  const resto = segundos % 60;
+  return resto === 0 ? `${numero(minutos)} min` : `${numero(minutos)} min ${numero(resto)} s`;
+}
+
+/** El descanso de una serie, o `null` si no tiene: lo mismo que `textoDelDescanso`, para una celda que puede ir vacía. */
+export const textoDelDescansoONulo = (s: number | null | undefined): string | null => (typeof s === 'number' && Number.isFinite(s) ? textoDelDescanso(s) : null);
 
 /** «01:45 · medido», «Incompleto» o «No informado»: una duración con su calidad, sin mostrar un tiempo que no se afirma. */
 export function textoDeDuracion(d: DuracionApi): string {

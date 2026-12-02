@@ -2,8 +2,9 @@
 
 /**
  * La tira del objetivo del día (WP-ESCRITORIO-AMABLE, C-30 y C-31): las calorías y los tres macronutrientes del objetivo
- * nutricional vigente, siempre en el orden de la APK —calorías, carbohidratos, grasas y proteínas—, cada uno con su
- * ícono y su palabra.
+ * nutricional vigente, cada uno con su ícono y su palabra. Pasada final B06: los macros van como en las opciones del
+ * editor y en su panel —proteínas, carbohidratos y grasas—; C-30 fijaba el orden de la APK (carbohidratos, grasas y
+ * proteínas), que siguen «Analizar» y la app: llevar todo a un solo orden lo decide Dirección (PROPUESTAS-2).
  * - **Las calorías** son el requerimiento energético estimado del objetivo, y llegan con el resumen de la ficha.
  * - **Los macros** los declaró el profesional en el mismo objetivo. Llegan por otra lectura (API-NUT-06, «objetivo
  *   efectivo»): mientras llega se ven las calorías; si falla, se dice y se ofrece reintentar. Nunca un cero.

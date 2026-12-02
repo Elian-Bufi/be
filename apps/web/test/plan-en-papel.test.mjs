@@ -206,10 +206,12 @@ test('TEST-PG-016 · Entrenamiento: cada bloque y microciclo, con sus sesiones, 
   assert.equal(sentadilla.conRir, true);
   assert.equal(sentadilla.conNota, true);
   assert.deepEqual(sentadilla.series.map((s) => [s.serie, s.carga, s.repeticiones, s.rir, s.descanso, s.nota]), [
-    [1, '40 kg', '8 rep.', 'RIR 2', '02:00', null],
-    [2, '40 kg', '8 rep.', 'RIR 2', '02:00', null],
-    [3, '42,5 kg', '5–6 rep.', 'RIR 1', '02:30', 'La última, más pesada'],
+    [1, '40 kg', '8 rep.', 'RIR 2', '2 min', null],
+    [2, '40 kg', '8 rep.', 'RIR 2', '2 min', null],
+    [3, '42,5 kg', '5–6 rep.', 'RIR 1', '2 min 30 s', 'La última, más pesada'],
   ]);
+  // B05: el descanso, con el formato único del sitio, también en el renglón del ejercicio (nunca «02:30»).
+  assert.doesNotMatch(sentadilla.resumen, /\b\d{2}:\d{2}\b/);
   assert.equal(sentadilla.general[0].rotulo, 'Intensidad');
   assert.equal(cuerpo.grupos[1].sesiones[0].vacia, 'Esta sesión no tiene ejercicios.');
   // Sin agenda, lo dice una vez.

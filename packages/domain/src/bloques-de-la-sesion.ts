@@ -17,6 +17,7 @@
  */
 import type { BloqueDeLaSesion, BloqueDeLaSesionEntrada, TipoDeBloque } from './contratos-entrenamiento';
 import type { ValidationIssue } from './contratos';
+import { textoDelDescanso } from './copy-entrenamiento-por-serie';
 import { numero } from './formato-numeros';
 import { seriesEfectivas } from './tipos-de-serie';
 
@@ -238,13 +239,8 @@ export function nuevoIdDeBloque(s: SesionConBloques<ConBloque, { readonly groupI
 
 // ─── Los textos ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** «90 s», «2 min», «2 min 30 s». */
-export function descansoEnPalabras(segundos: number): string {
-  if (segundos < 120 && segundos % 60 !== 0) return `${numero(segundos)} s`;
-  const minutos = Math.floor(segundos / 60);
-  const resto = segundos % 60;
-  return resto === 0 ? `${numero(minutos)} min` : `${numero(minutos)} min ${numero(resto)} s`;
-}
+/** «90 s», «2 min», «2 min 30 s»: el formato único del descanso (B05), `textoDelDescanso`, con el nombre de siempre. */
+export const descansoEnPalabras = (segundos: number): string => textoDelDescanso(segundos);
 
 /**
  * La indicación de un bloque «En vueltas», en una línea: «Alterná estos 2 ejercicios · 3 vueltas · descansá 90 s al

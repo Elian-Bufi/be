@@ -48,7 +48,10 @@ export function MisPlantillasNutricionales({ token, sesionPerdida }: { token: st
   if (sinArea) return null;
   return (
     <section className="seccion" aria-labelledby="titulo-plantillas-nutricion">
-      <h2 id="titulo-plantillas-nutricion">{COPY_PLANTILLAS.plantillasDeNutricion}</h2>
+      {/* M18: la misma cabecera que la de entrenamiento, con su alto mínimo: los dos títulos quedan a la misma altura. */}
+      <div className="plantillas-y-habituales__cabecera">
+        <h2 id="titulo-plantillas-nutricion">{COPY_PLANTILLAS.plantillasDeNutricion}</h2>
+      </div>
       {aviso && aviso.tipo === 'exito' ? (
         <AvisoFlotante onCerrar={() => setAviso(null)}>
           <p>{aviso.texto}</p>

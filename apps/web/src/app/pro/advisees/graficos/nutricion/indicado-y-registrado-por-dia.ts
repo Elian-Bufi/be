@@ -21,6 +21,7 @@
 import {
   CAPAS_DE_LA_COMPARACION,
   motivoCortoSinIndicadoDelDia,
+  motivoDelDiaSinIndicado,
   valorDeLaMetrica,
   numero,
   sinIndicadoParaDibujar,
@@ -29,7 +30,7 @@ import {
   type PuntoAnalitico,
   type ResultadoDeProyeccionNutricional,
 } from '@be/domain';
-import type { CeldaDeLaTabla } from '../tabla-equivalente';
+import type { CeldaDeLaTabla, FilasDeLaTabla } from '../tabla-equivalente';
 import { motivoDelUltimoDia } from './motivo-del-ultimo-dia';
 import { huecosEnTexto, type ElementoDeLaLeyenda, type EstadoDeLaComida, type FilaDeLaTira, type GraficoArmado, type MarcaDelPanel, type PanelDeTira, type PanelDeValores, type UnionDelPanel } from '../nutricion-y-cuerpo/lienzo';
 import { COPY_NUTRICION_EN_GRAFICOS as C, contar } from './copy';
@@ -129,6 +130,117 @@ export function celdaDeLaComparacion(m: MetricaDeLaComparacion, p: PuntoAnalitic
   return { texto: partes.join(' · '), marca: p ? marcaDelDia(p) : 'ROMBO', tarde: false, registrada: p !== undefined };
 }
 
+// ─── «Ver la tabla» en columnas (pasada final M11) ──────────────────────────────────────────────────────────
+
+const T = C.indicadoYRegistrado.tablaEnColumnas;
+
+/** Una celda de una cifra, con su marca corta: «627», «303 (subtotal)», «sin registro». */
+const celdaCorta = (texto: string, marca: CeldaDeLaTabla['marca'], registrada: boolean): CeldaDeLaTabla => ({ texto, marca, tarde: false, registrada });
+
+/**
+ * Las tres celdas de una métrica en un día, en columnas: lo registrado (con «(subtotal)» o «(sin saber si faltan)» si
+ * hace falta), lo indicado y la diferencia. La diferencia va solo donde la escribe el gráfico (un día con todo y con
+ * indicado); si no, «—», que el pie explica. Un día sin registro ni indicado de la métrica no tiene celdas.
+ */
+export function celdasEnColumnas(m: MetricaDeLaComparacion, p: PuntoAnalitico | undefined, indicado: IndicadoDelDiaApi | undefined): readonly (CeldaDeLaTabla | null)[] {
+  const conIndicado = indicado?.state === 'DETERMINED' ? indicado : null;
+  if (!p && !conIndicado) return [null, null, null];
+  const cifra = (v: number): string => numero(v, m.decimales);
+  const saber = p && p.value !== null ? saberDelDia(p) : null;
+  const marcaCorta = saber === 'CON_ALGO_QUE_FALTA' ? ` (${T.marcaSubtotal})` : saber === 'SIN_SABER_SI_FALTAN_COMIDAS' ? ` (${T.marcaSinSaber})` : '';
+  const registrado = !p ? celdaCorta(T.sinRegistro, null, false) : p.value === null ? celdaCorta(T.sinValor, null, true) : celdaCorta(`${cifra(p.value)}${marcaCorta}`, marcaDelDia(p), true);
+  const delPlan = conIndicado ? celdaCorta(cifra(conIndicado.value), 'ROMBO', false) : celdaCorta(T.vacio, null, false);
+  const resta = p && p.value !== null && conIndicado && saber === 'CON_TODO' ? diferenciaConSigno(p.value, conIndicado.value, '', m.decimales).trim() : T.vacio;
+  return [registrado, delPlan, celdaCorta(resta, null, false)];
+}
+
+/**
+ * Por qué un día no tiene indicado, una vez por día: si todas las métricas sin indicado dicen lo mismo (lo común: no
+ * regía un plan, hay comidas con varias opciones), el motivo solo; si no, cada métrica con el suyo. `null` si el día
+ * tiene indicado en todas las métricas o no tiene ninguno que decir.
+ */
+export function sinIndicadoDelDiaEnUnaCelda(motivos: readonly { readonly metrica: string; readonly motivo: string }[]): string | null {
+  if (motivos.length === 0) return null;
+  const distintos = new Set(motivos.map((x) => x.motivo));
+  if (distintos.size === 1) return motivos[0]!.motivo;
+  return motivos.map((x) => T.motivoDeLaMetrica(x.metrica, x.motivo)).join('; ');
+}
+
+/** Lo de una métrica que necesita la tabla en columnas: sus puntos y su indicado de cada día. */
+export interface MetricaParaLaTabla {
+  readonly m: MetricaDeLaComparacion;
+  readonly puntos: ReadonlyMap<string, PuntoAnalitico>;
+  readonly indicados: ReadonlyMap<string, IndicadoDelDiaApi>;
+}
+
+/**
+ * «Ver la tabla» de GR-14 en columnas limpias (pasada final M11), como la de «Analizar»: Fecha · Calorías (kcal):
+ * Registrado, Indicado, Diferencia · lo mismo de cada macronutriente · Sin indicado del día (si algún día no tiene) ·
+ * Comidas del plan. Una cifra por celda; lo que dicen las marcas cortas va una vez en el pie, y solo lo que se usa.
+ * La lectura de la fecha y «Lo último» siguen con `tabla` (una frase por carril).
+ */
+export function tablaEnColumnas(e: {
+  readonly fechas: readonly string[];
+  readonly metricas: readonly MetricaParaLaTabla[];
+  /** Lo que dice la columna de las comidas de un día; `null` si no se leyeron las comidas (no hay columna). */
+  readonly comidas: ((fecha: string) => string | null) | null;
+  readonly cuantasComidas: number;
+  readonly sinRegistros: readonly string[];
+}): FilasDeLaTabla {
+  const motivosDelDia = new Map(
+    e.fechas.map((fecha) => [
+      fecha,
+      sinIndicadoDelDiaEnUnaCelda(
+        e.metricas.flatMap(({ m, indicados }) => {
+          const d = indicados.get(fecha);
+          return d && d.state === 'UNDETERMINED' ? [{ metrica: m.nombre, motivo: motivoDelDiaSinIndicado(d) }] : [];
+        }),
+      ),
+    ]),
+  );
+  const conColumnaSinIndicado = [...motivosDelDia.values()].some((x) => x !== null);
+  const porFecha = e.fechas.map((fecha) => ({ fecha, porMetrica: e.metricas.map(({ m, puntos, indicados }) => celdasEnColumnas(m, puntos.get(fecha), indicados.get(fecha))) }));
+  const filas = porFecha.map(({ fecha, porMetrica }) => {
+    const comidas = e.comidas ? e.comidas(fecha) : null;
+    return {
+      fecha,
+      celdas: [
+        ...porMetrica.flat(),
+        ...(conColumnaSinIndicado ? [celdaCorta(motivosDelDia.get(fecha) ?? T.vacio, null, false)] : []),
+        ...(e.comidas ? [comidas === null ? null : celdaCorta(comidas, null, true)] : []),
+      ],
+    };
+  });
+  const deLasMetricas = porFecha.flatMap((f) => f.porMetrica);
+  const registrados = deLasMetricas.map((c) => c[0]?.texto ?? '');
+  const hay = (columna: 0 | 1 | 2, texto: string) => deLasMetricas.some((c) => c[columna]?.texto === texto);
+  return {
+    columnas: [
+      ...e.metricas.flatMap(({ m }) => {
+        const grupo = T.grupo(m.nombre, m.unidad);
+        return [
+          { id: `${m.serie}:registrado`, nombre: T.registrado, unidad: m.unidad, grupo },
+          { id: `${m.serie}:indicado`, nombre: T.indicado, unidad: m.unidad, grupo },
+          { id: `${m.serie}:diferencia`, nombre: T.diferencia, unidad: m.unidad, grupo },
+        ];
+      }),
+      // Sin unidad: dice un motivo, no una cantidad.
+      ...(conColumnaSinIndicado ? [{ id: 'sin-indicado', nombre: T.sinIndicado, unidad: '' }] : []),
+      ...(e.comidas ? [{ id: 'comidas', nombre: C.indicadoYRegistrado.columnaComidas, unidad: contar(e.cuantasComidas, 'comida', 'comidas') }] : []),
+    ],
+    filas,
+    sinRegistros: e.sinRegistros,
+    pie: [
+      ...(registrados.some((t) => /^[\d.,]+$/.test(t)) ? [T.pie.cifraSola] : []),
+      ...(registrados.some((t) => t.endsWith(`(${T.marcaSubtotal})`)) ? [T.pie.subtotal] : []),
+      ...(registrados.some((t) => t.endsWith(`(${T.marcaSinSaber})`)) ? [T.pie.sinSaber] : []),
+      ...(registrados.includes(T.sinValor) ? [T.pie.sinValor] : []),
+      ...(hay(1, T.vacio) ? [T.pie.sinIndicado] : []),
+      ...(hay(2, T.vacio) ? [T.pie.sinDiferencia] : []),
+    ],
+  };
+}
+
 /** GR-14 armado: un panel por métrica, la tira por comida, la tabla y su texto. */
 export function graficoDeLaComparacion(e: EntradaDeLaComparacion): GraficoArmado {
   const { desde, hasta } = e;
@@ -185,6 +297,14 @@ export function graficoDeLaComparacion(e: EntradaDeLaComparacion): GraficoArmado
     };
   });
   const primera = e.resultados[0];
+  // M11: la misma información, en columnas limpias: cada métrica, un grupo de tres; el motivo sin indicado, una vez por día.
+  const tablaParaVer = tablaEnColumnas({
+    fechas,
+    metricas: porMetrica.map(({ m, puntos, indicados }) => ({ m, puntos, indicados })),
+    comidas: e.contraste ? (fecha) => comidasEnPalabras(contrastePorFecha.get(fecha)) : null,
+    cuantasComidas: tira?.filas.length ?? 0,
+    sinRegistros: primera ? huecosEnTexto(primera.recorded.gaps, desde, hasta) : [],
+  });
   const temporadas = primera ? temporadasDeNutricion(primera.planVersions, primera.prescribed.objectiveSteps, desde, hasta) : [];
   const marcas = paneles.flatMap((p) => p.marcas.filter((x) => x.color !== null));
   const conIndicado = paneles.some((p) => p.marcas.some((x) => x.color === null));
@@ -217,6 +337,7 @@ export function graficoDeLaComparacion(e: EntradaDeLaComparacion): GraficoArmado
       filas,
       sinRegistros: primera ? huecosEnTexto(primera.recorded.gaps, desde, hasta) : [],
     },
+    tablaParaVer,
     descripcion: `${C.indicadoYRegistrado.titulo}: ${contar(fechas.length, 'día', 'días')} con algo registrado o indicado; en ${contar(diasConDiferencia, 'día', 'días')} la diferencia va escrita.`,
     leyenda: [
       ...leyendaDeLosDias(marcas, 0),

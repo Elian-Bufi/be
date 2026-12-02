@@ -41,3 +41,36 @@ test('PASADA-A6 · «Sin indicado del día» dice el motivo del último día, au
   assert.equal(motivoDelUltimoDia(dias.slice(0, 6)), 'sin plan vigente');
   assert.equal(motivoDelUltimoDia([]), 'el plan no indica cantidades por día');
 });
+
+test('PASADA-M10 · Registros: los días seguidos sin plan van en un renglón tenue; un tramo no se corta al paginar', () => {
+  const fuente = leer('app/pro/advisees/nutrition/registros.tsx');
+  assert.match(fuente, /const renglones = useMemo\(\(\) => renglonesDeLosDias\(aLaVista\), \[aLaVista\]\);/);
+  assert.match(fuente, /<TramoSinPlan key=\{r\.clave\}/);
+  assert.match(fuente, /className="dia-de-registros__sin-plan"/);
+  assert.match(fuente, /tramoSinPlanEnPalabras\(desde, hasta, hoy\)/);
+  // «Ver días anteriores» cuenta días, no renglones: un tramo de cuatro días son cuatro.
+  assert.match(fuente, /cubiertos \+= r\.tipo === 'DIA' \? 1 : r\.dias\.length;/);
+  const css = leer('app/globals.css');
+  const regla = css.slice(css.indexOf('.dia-de-registros__sin-plan {'), css.indexOf('}', css.indexOf('.dia-de-registros__sin-plan {')));
+  assert.match(regla, /color: var\(--tenue\)/);
+  assert.doesNotMatch(regla, /font-weight: (6|7|bold)/, 'sin negrita');
+});
+
+test('PASADA-B11 · Registros: la cantidad aproximada de la comida diferente va en «Cantidades», en minúscula', () => {
+  const fuente = leer('app/pro/advisees/nutrition/registros.tsx');
+  assert.match(fuente, /<span className="comida-del-dia__aproximada">\{aproximadas\.join\(' · '\)\}<\/span>/);
+  assert.match(fuente, /valor\.charAt\(0\)\.toLocaleLowerCase\('es-AR'\)/);
+  // Con la opción del plan en la misma comida, «Cantidades» es la de la opción: la aproximada sigue junto a la descripción.
+  assert.match(fuente, /\{opcion && aproximada\(d\) \? `, \$\{aproximada\(d\)\}` : ''\}/);
+});
+
+test('PASADA-B05 · el descanso indicado se lee igual en todo el sitio («2 min 30 s»); la máscara «mm:ss» queda solo para escribirlo', () => {
+  // Lo que se lee: la tabla «Así lo ve tu asesorado», la vista de la persona y el antes y después de un preset.
+  assert.match(leer('app/pro/advisees/training/objetivos-por-serie.tsx'), /<Valor texto=\{textoDelDescansoONulo\(f\.restSeconds\)\}/);
+  assert.match(leer('app/pro/advisees/training/vista-de-la-persona.tsx'), /descansoRecomendado\} \$\{textoDelDescanso\(segundos\)\}/);
+  assert.match(leer('app/pro/advisees/galeria-de-presets.tsx'), /const segundos = \(s: number \| null\) => \(s === null \? 'Sin dato' : textoDelDescanso\(s\)\);/);
+  // El plan activo y la hoja imprimible leen las filas del dominio (`seriesDelEjercicio`), que ya escriben el formato único.
+  assert.match(leer('app/pro/advisees/training/estructura-del-plan.tsx'), /\{f\.descanso \?\? sinObjetivo\}/);
+  // Lo que se escribe: los campos con máscara siguen en «mm:ss» (la máscara los vuelve a leer).
+  assert.match(leer('app/pro/advisees/training/ejercicio-del-editor.tsx'), /escribir=\{\(v\) => textoDeSegundos\(v\) \?\? ''\}/);
+});

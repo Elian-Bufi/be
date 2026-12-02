@@ -241,6 +241,42 @@
   white-space: nowrap;
 }
 
+/* Pasada final M11: la tabla agrupada («Calorías (kcal)» sobre «Registrado · Indicado · Diferencia»). El grupo, centrado
+   sobre sus columnas; cada grupo abre con una raya vertical fina y aire, para que se lea dónde empieza. Las cifras,
+   alineadas a la derecha, como en la tabla de «Analizar». */
+.grafico-base__tabla table[data-agrupada] th.grafico-base__grupo {
+  text-align: center;
+  padding-inline: 0.75rem;
+  border-bottom-color: var(--borde-control);
+}
+
+.grafico-base__tabla table[data-agrupada] .grafico-base__abre-grupo {
+  padding-inline-start: 0.75rem;
+  border-inline-start: 1px solid var(--borde);
+}
+
+.grafico-base__tabla table[data-agrupada] .grafico-base__en-grupo {
+  text-align: end;
+}
+
+.grafico-base__tabla table[data-agrupada] thead th.grafico-base__en-grupo {
+  color: var(--tenue);
+  font-weight: 600;
+}
+
+.grafico-base__pie-de-la-tabla {
+  display: grid;
+  gap: 0.2rem;
+  max-width: 60rem;
+  margin-top: 0.4rem;
+  font-size: 0.875rem;
+  color: var(--tenue);
+}
+
+.grafico-base__pie-de-la-tabla p {
+  margin: 0;
+}
+
 .grafico-base__sin-registros {
   margin: 0.25rem 0 0;
   padding-inline-start: 1.25rem;

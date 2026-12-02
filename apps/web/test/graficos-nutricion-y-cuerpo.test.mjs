@@ -102,6 +102,8 @@ function textosDe(g) {
     ...g.tabla.columnas.flatMap((c) => [c.nombre, c.unidad]),
     ...g.tabla.filas.flatMap((f) => f.celdas.map((c) => c?.texto ?? '')),
     ...g.tabla.sinRegistros,
+    // M11: la tabla de «Ver la tabla», si es otra (GR-14 en columnas), pasa por la misma guardia.
+    ...(g.tablaParaVer ? [...g.tablaParaVer.columnas.flatMap((c) => [c.nombre, c.unidad, c.grupo ?? '']), ...g.tablaParaVer.filas.flatMap((f) => f.celdas.map((c) => c?.texto ?? '')), ...(g.tablaParaVer.pie ?? [])] : []),
   ].filter((t) => t !== '');
 }
 
@@ -415,6 +417,37 @@ test('TEST-GRF-046 · GR-14: la diferencia con su signo va solo en los días con
   assert.match(celda('2026-11-03', 0), /sin diferencia escrita: lo registrado es un subtotal$/);
   assert.match(celda('2026-11-04', 0), /· sin indicado: comidas con varias opciones$/);
   assert.ok(g.aclaraciones.some((n) => n.startsWith('La diferencia es lo registrado menos lo indicado')));
+  // M11: «Ver la tabla» en columnas limpias, como la de «Analizar»: cada métrica, un grupo «Registrado · Indicado ·
+  // Diferencia» con una cifra por celda; «(subtotal)» como marca corta; el motivo sin indicado, una vez por día.
+  const T = COPY_NUTRICION_EN_GRAFICOS.indicadoYRegistrado.tablaEnColumnas;
+  const v = g.tablaParaVer;
+  assert.deepEqual(
+    v.columnas.slice(0, 4).map((c) => [c.grupo, c.nombre]),
+    [['Calorías (kcal)', 'Registrado'], ['Calorías (kcal)', 'Indicado'], ['Calorías (kcal)', 'Diferencia'], ['Proteínas (g)', 'Registrado']],
+  );
+  assert.equal(v.columnas.length, 13, 'cuatro métricas de a tres, y «Sin indicado del día» (sin la lectura de las comidas, sin esa columna)');
+  assert.equal(v.columnas.at(-1).nombre, T.sinIndicado);
+  const fila = (fecha) => v.filas.find((f) => f.fecha === fecha).celdas.map((c) => c?.texto ?? null);
+  assert.deepEqual(fila('2026-11-02').slice(0, 6), ['2.150', '2.012', '+138', '130', '112', '+18']);
+  assert.deepEqual(fila('2026-11-02').slice(9, 13), ['61,5', '74', '−12,5', T.vacio], 'grasas con su signo; el día tiene indicado en todo');
+  assert.deepEqual(fila('2026-11-03').slice(0, 3), ['1.850 (subtotal)', '2.012', T.vacio], 'a un subtotal no se le resta lo indicado');
+  assert.deepEqual(fila('2026-11-04').slice(0, 3), ['2.000', T.vacio, T.vacio]);
+  assert.equal(fila('2026-11-04').at(-1), 'comidas con varias opciones', 'el motivo, una vez, en su columna');
+  // Ninguna celda es una oración: nada de «registrado … · indicado … · diferencia …».
+  assert.ok(v.filas.every((f) => f.celdas.every((c) => c === null || !c.texto.includes(' · '))));
+  assert.ok(v.filas.flatMap((f) => f.celdas).every((c) => c === null || c.texto.length <= 30), 'celdas cortas');
+  // La aclaración larga va una vez, en el pie, y solo la de las marcas que se usan.
+  assert.deepEqual(v.pie, [T.pie.cifraSola, T.pie.subtotal, T.pie.sinIndicado, T.pie.sinDiferencia]);
+  // La lectura de la fecha y «Lo último» siguen con la tabla de una frase por carril.
+  assert.equal(g.tabla.columnas.length, 4);
+  // Un día con motivos distintos según la métrica: cada métrica con el suyo.
+  assert.equal(G14.sinIndicadoDelDiaEnUnaCelda([{ metrica: 'Calorías', motivo: 'sin plan vigente' }, { metrica: 'Grasas', motivo: 'sin dato del nutriente' }]), 'Calorías: sin plan vigente; Grasas: sin dato del nutriente');
+  assert.equal(G14.sinIndicadoDelDiaEnUnaCelda([]), null);
+  // La tabla de la pantalla dibuja los grupos con `scope="colgroup"`, y GR-14 la usa en «Ver la tabla».
+  const tablaEnPantalla = readFileSync(join(GRAFICOS, 'tabla-equivalente-en-pantalla.tsx'), 'utf8');
+  assert.match(tablaEnPantalla, /scope="colgroup"/);
+  assert.match(tablaEnPantalla, /tabla\.pie\.map/);
+  assert.match(readFileSync(join(GRAFICOS, 'nutricion-y-cuerpo', 'lienzo-en-pantalla.tsx'), 'utf8'), /tabla=\{grafico\.tablaParaVer \?\? grafico\.tabla\}/);
   assert.ok(g.notas.includes(COPY_NUTRICION_EN_GRAFICOS.indicadoYRegistrado.sinTira), 'sin la lectura de las comidas, la tira no está y se dice');
   assert.ok(!g.paneles.some((p) => p.tipo === 'TIRA'));
   // Con registros de otro profesional que no se ven, la diferencia no es contra todo lo registrado: se dice.

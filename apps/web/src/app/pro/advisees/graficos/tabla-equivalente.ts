@@ -25,11 +25,35 @@ export interface FilaDeLaTabla {
   readonly celdas: readonly (CeldaDeLaTabla | null)[];
 }
 
+export interface ColumnaDeLaTabla {
+  readonly id: string;
+  readonly nombre: string;
+  readonly unidad: string;
+  /**
+   * Pasada final M11: el encabezado de arriba que agrupa columnas seguidas («Calorías (kcal)» sobre «Registrado ·
+   * Indicado · Diferencia»). Con grupo, la unidad va en el grupo y la columna dice solo su nombre.
+   */
+  readonly grupo?: string;
+}
+
 export interface FilasDeLaTabla {
-  readonly columnas: readonly { readonly id: string; readonly nombre: string; readonly unidad: string }[];
+  readonly columnas: readonly ColumnaDeLaTabla[];
   readonly filas: readonly FilaDeLaTabla[];
   /** «del 3 al 7/11, sin registros», en orden. */
   readonly sinRegistros: readonly string[];
+  /** Pasada final M11: lo que aclaran las marcas cortas de las celdas («(subtotal)», «—»), una vez, debajo de la tabla. */
+  readonly pie?: readonly string[];
+}
+
+/** Los grupos de columnas seguidas, en orden: una columna sin grupo es un grupo de una, sin nombre. */
+export function gruposDeColumnas(columnas: readonly ColumnaDeLaTabla[]): readonly { readonly grupo: string | null; readonly columnas: readonly ColumnaDeLaTabla[] }[] {
+  const grupos: { grupo: string | null; columnas: ColumnaDeLaTabla[] }[] = [];
+  for (const c of columnas) {
+    const ultimo = grupos[grupos.length - 1];
+    if (c.grupo !== undefined && ultimo && ultimo.grupo === c.grupo) ultimo.columnas.push(c);
+    else grupos.push({ grupo: c.grupo ?? null, columnas: [c] });
+  }
+  return grupos;
 }
 
 export const TEXTO_SIN_DATO = 'sin dato';

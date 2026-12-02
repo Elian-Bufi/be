@@ -191,6 +191,12 @@ export interface GraficoArmado {
   readonly paneles: readonly PanelDelLienzo[];
   readonly temporadas: readonly TemporadaDelLienzo[];
   readonly tabla: FilasDeLaTabla;
+  /**
+   * Pasada final M11: la tabla de «Ver la tabla», si es otra que `tabla`. `tabla` alimenta la lectura de la fecha y «Lo
+   * último», que dicen cada carril en una frase; la de «Ver la tabla» puede ir en columnas limpias, una cifra por celda
+   * (GR-14: registrado, indicado y diferencia de cada métrica). Sin ella, «Ver la tabla» muestra `tabla`.
+   */
+  readonly tablaParaVer?: FilasDeLaTabla;
   /** El resumen en texto, para el lector de pantalla. */
   readonly descripcion: string;
   readonly leyenda: readonly ElementoDeLaLeyenda[];
