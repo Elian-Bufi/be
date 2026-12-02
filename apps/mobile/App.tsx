@@ -45,7 +45,7 @@
  */
 import Constants from 'expo-constants';
 import { StatusBar } from 'expo-status-bar';
-import { AVISOS_DE_PRUEBA, type SecretoDeInvitacionRequest } from '@be/domain';
+import { AVISOS_DE_PRUEBA } from '@be/domain';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, AppState, BackHandler, Image, KeyboardAvoidingView, Linking, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -57,7 +57,7 @@ import { disposicionDeLaBarra, lugarDelContenido } from './src/disposicion-de-la
 import { ZONAS } from './src/navegacion';
 import { almacenSeguro } from './src/almacen-seguro';
 import { esAvisoDeBe, renovar } from './src/avisos';
-import { destinoDelEnlaceParaAbrir, invitacionDelEnlace } from './src/enlace-de-invitacion';
+import { crearPedidoPendiente, enlaceInicialSinAtender } from './src/enlaces-al-abrir';
 import { PantallaDeInvitacion } from './src/pantallas/invitacion';
 import { avisoQueAbrioLaApp, dependenciasDeAvisos, escucharAvisosRecibidos, escucharAvisosTocados } from './src/avisos-del-telefono';
 import { Cabecera, DesvanecidoDeLaCabecera } from './src/cabecera';
@@ -275,8 +275,11 @@ function Contenido() {
   // DL-133: las novedades sin leer, para la campana; `null` mientras no se sabe. Y si un aviso tocado espera la sesión.
   const [sinLeer, setSinLeer] = useState<number | null>(null);
   const avisoPendiente = useRef(esAvisoDeBe(avisoQueAbrioLaApp()));
-  /** DL-136: la invitación de un enlace que llegó sin sesión; se abre al iniciarla. */
-  const invitacionPendiente = useRef<SecretoDeInvitacionRequest | null>(null);
+  /**
+   * DL-136 y el recordatorio del profesional: el enlace que llegó sin sesión (una invitación o `/abrir/…`), por ejemplo en
+   * el arranque en frío mientras se verifica la sesión guardada; se abre al aparecer la sesión (src/enlaces-al-abrir.ts).
+   */
+  const [destinoPendiente] = useState(crearPedidoPendiente);
 
   /** Muestra una pantalla ya resuelta. La usan `ir` (que resuelve el origen con `navegar`) y volver (con `anterior`). */
   const mostrar = useCallback(
@@ -496,11 +499,8 @@ function Contenido() {
       avisoPendiente.current = false;
       ir({ nombre: 'novedades' });
     }
-    if (invitacionPendiente.current) {
-      const secreto = invitacionPendiente.current;
-      invitacionPendiente.current = null;
-      ir({ nombre: 'invitacion', secreto });
-    }
+    const pendiente = destinoPendiente.alIniciarSesion();
+    if (pendiente) ir(pendiente);
     const alVolver = AppState.addEventListener('change', (momento) => {
       if (momento === 'active') {
         void actualizarSinLeer();
@@ -512,28 +512,23 @@ function Contenido() {
       alVolver.remove();
       alLlegar();
     };
-  }, [tokenDeLaSesion, actualizarSinLeer, actualizarMarca, ir]);
+  }, [tokenDeLaSesion, actualizarSinLeer, actualizarMarca, ir, destinoPendiente]);
 
-  // DL-136: el enlace de una invitación, con la app cerrada (el enlace que la abrió) o abierta. Con sesión, abre la
-  // invitación; sin sesión, queda pendiente: no se interrumpe la verificación de una credencial guardada.
+  // DL-136 y el recordatorio del profesional (`/abrir`, `/abrir/nutricion`, `/abrir/entrenamiento`): el enlace, con la app
+  // cerrada (el que la abrió) o abierta. Con sesión, abre la invitación, Inicio o la pantalla principal del área; sin
+  // sesión, queda pendiente y se abre al iniciarla: no se interrumpe la verificación de una credencial guardada. El enlace
+  // que abrió la app se atiende una sola vez por proceso: si Android recrea la actividad, no se vuelve a navegar.
   useEffect(() => {
     const abrir = (url: string | null) => {
-      // El recordatorio del profesional (`/abrir`, `/abrir/nutricion`, `/abrir/entrenamiento`): con sesión, Inicio o la
-      // pantalla principal del área; sin ella, el inicio de sesión y después Inicio.
-      const destino = destinoDelEnlaceParaAbrir(url);
-      if (destino) {
-        if (sesionActual.current) ir(destino === 'nutricion' ? { nombre: 'hoy' } : destino === 'entrenamiento' ? { nombre: 'entrenamiento' } : { nombre: 'inicio' });
-        return;
-      }
-      const secreto = invitacionDelEnlace(url);
-      if (!secreto) return;
-      if (sesionActual.current) ir({ nombre: 'invitacion', secreto });
-      else invitacionPendiente.current = secreto;
+      const ruta = destinoPendiente.recibir(url, Boolean(sesionActual.current));
+      if (ruta) ir(ruta);
     };
-    void Linking.getInitialURL().then(abrir).catch(() => undefined);
+    void Linking.getInitialURL()
+      .then((url) => abrir(enlaceInicialSinAtender(url)))
+      .catch(() => undefined);
     const suscripcion = Linking.addEventListener('url', ({ url }) => abrir(url));
     return () => suscripcion.remove();
-  }, [ir]);
+  }, [ir, destinoPendiente]);
 
   // Tocar un aviso de BE abre Novedades; sin sesión, queda pendiente hasta iniciarla (el aviso no muestra nada).
   useEffect(

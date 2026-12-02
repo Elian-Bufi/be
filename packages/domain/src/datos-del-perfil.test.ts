@@ -9,7 +9,7 @@ import { CAPACIDAD_DATOS_DEL_PERFIL, CAPACIDADES_CONOCIDAS, capacidadesDeclarada
 import { GuardarDatosDelPerfilPropioRequestSchema, ISSUE_DEL_TELEFONO, PerfilPropioResponseSchema, SEXOS_PARA_LOS_CALCULOS, telefonoNormalizado } from './contratos-perfil-propio';
 import { DashboardResponseSchema, PerfilDelAsesoradoSchema } from './contratos-vinculo';
 import { MENSAJE_DE_CAMPO } from './copy';
-import { camposDelTelefono, COPY_DATOS_DEL_PERFIL as C, datosDelPerfilQueFaltan, enlaceDeWhatsApp, telefonoDesdeLoEscrito, telefonoLegible } from './datos-del-perfil';
+import { cambioDelTelefono, camposDelTelefono, codigoDePaisDelTelefono, COPY_DATOS_DEL_PERFIL as C, datosDelPerfilQueFaltan, enlaceDeWhatsApp, telefonoDesdeLoEscrito, telefonoLegible } from './datos-del-perfil';
 import { OPERACIONES } from './openapi';
 
 test('DL-208 · el teléfono se guarda con solo dígitos y su código de país, de 8 a 15, sin 0 adelante', () => {
@@ -43,14 +43,58 @@ test('DL-208 · desde los dos campos: en la Argentina, el número de siempre y l
   for (const problema of ['CODIGO_DE_PAIS', 'NUMERO', 'SIN_EL_15'] as const) assert.ok(C.problemaDelTelefono[problema]);
 });
 
-test('DL-208 · ida y vuelta: los campos de un teléfono guardado vuelven a dar el mismo teléfono', () => {
-  for (const t of ['5491155550000', '5493515550000', '541143210000']) {
+test('DL-208 · ida y vuelta: los campos de un teléfono guardado vuelven a dar el mismo teléfono, de cualquier país', () => {
+  const telefonos = [
+    '5491155550000', // Argentina, AMBA
+    '5493515550000', // Argentina, Córdoba
+    '34612345678', // España (2 dígitos)
+    '12025550123', // Estados Unidos (1 dígito)
+    '74951234567', // Rusia (1 dígito)
+    '59894123456', // Uruguay (3 dígitos)
+    '351912345678', // Portugal (3 dígitos que empiezan como un código de 2 que no existe)
+    '447911123456', // Reino Unido
+    '8613812345678', // China
+  ];
+  for (const t of telefonos) {
     const campos = camposDelTelefono(t);
-    const r = telefonoDesdeLoEscrito(campos.codigoDePais, campos.numero);
-    if (t.startsWith('549')) assert.deepEqual(r, { ok: true, telefono: t }, t);
+    assert.deepEqual(telefonoDesdeLoEscrito(campos.codigoDePais, campos.numero), { ok: true, telefono: t }, t);
+    assert.deepEqual(cambioDelTelefono(t, `+${campos.codigoDePais}`, campos.numero), { cambia: false }, `${t}: sin tocar nada, «Guardar» no se habilita`);
   }
   assert.deepEqual(camposDelTelefono('5491155550000'), { codigoDePais: '54', numero: '11 5555 0000' });
+  assert.deepEqual(camposDelTelefono('34612345678'), { codigoDePais: '34', numero: '612345678' });
+  assert.deepEqual(camposDelTelefono('12025550123'), { codigoDePais: '1', numero: '2025550123' });
+  assert.deepEqual(camposDelTelefono('59894123456'), { codigoDePais: '598', numero: '94123456' });
+  assert.equal(codigoDePaisDelTelefono('351912345678'), '351');
   assert.deepEqual(camposDelTelefono(null), { codigoDePais: '54', numero: '' }, 'sin teléfono, el código por omisión');
+  // El código va en su campo y no en el número: completar el número no lo guarda dos veces.
+  assert.deepEqual(cambioDelTelefono('34612345678', '+34', '612345679'), { cambia: true, telefono: '34612345679' });
+});
+
+test('DL-208 · «Guardar» compara contra lo que se cargó: un teléfono que la APK no arma no se toca sin cambios', () => {
+  // Un fijo argentino sin el 9 (no lo guarda la APK, pero la API lo acepta): los campos lo muestran y, sin tocarlos, no
+  // hay nada para guardar. Si la persona lo reescribe, queda como celular, con el 9.
+  assert.deepEqual(camposDelTelefono('541143210000'), { codigoDePais: '54', numero: '1143210000' });
+  assert.deepEqual(cambioDelTelefono('541143210000', '+54', '1143210000'), { cambia: false });
+  assert.deepEqual(cambioDelTelefono('541143210000', '+54', '11 4321 0001'), { cambia: true, telefono: '5491143210001' });
+  // Escrito distinto que da el mismo teléfono: no hay cambio.
+  assert.deepEqual(cambioDelTelefono('5491155550000', '54', '011 5555-0000'), { cambia: false });
+  // Vaciar el número lo quita; sin teléfono guardado y sin número, no hay nada que guardar.
+  assert.deepEqual(cambioDelTelefono('5491155550000', '+54', '  '), { cambia: true, telefono: null });
+  assert.deepEqual(cambioDelTelefono(null, '+54', ''), { cambia: false });
+  assert.deepEqual(cambioDelTelefono(null, '+34', ''), { cambia: false });
+  // Lo escrito que todavía no es un teléfono habilita «Guardar», que dice el problema.
+  assert.deepEqual(cambioDelTelefono(null, '+54', '15 5555 0000'), { cambia: true, problema: 'SIN_EL_15' });
+  assert.deepEqual(cambioDelTelefono('34612345678', '', '612345678'), { cambia: true, problema: 'CODIGO_DE_PAIS' });
+});
+
+test('DL-208 · en la Argentina, el 15 sin el código de área no se acepta: se pide sacarlo', () => {
+  assert.deepEqual(telefonoDesdeLoEscrito('54', '15 5555 0000'), { ok: false, problema: 'SIN_EL_15' });
+  assert.deepEqual(telefonoDesdeLoEscrito('+54', '015 5555-0000'), { ok: false, problema: 'SIN_EL_15' });
+  assert.deepEqual(telefonoDesdeLoEscrito('54', '9 15 5555 0000'), { ok: false, problema: 'SIN_EL_15' });
+  // Un código de área de verdad sigue andando, aunque tenga un 15 adentro.
+  assert.deepEqual(telefonoDesdeLoEscrito('54', '11 1555 0000'), { ok: true, telefono: '5491115550000' });
+  assert.deepEqual(telefonoDesdeLoEscrito('54', '351 515 0000'), { ok: true, telefono: '5493515150000' });
+  assert.match(C.problemaDelTelefono.SIN_EL_15, /15/);
 });
 
 test('DL-208 · legible y para WhatsApp: el profesional lo lee agrupado y lo abre con sus dígitos', () => {

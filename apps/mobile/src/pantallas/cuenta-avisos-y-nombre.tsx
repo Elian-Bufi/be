@@ -14,7 +14,6 @@ import {
   COPY_NOVEDADES,
   LARGO_MAXIMO_DEL_NOMBRE_VISIBLE,
   normalizarNombreVisible,
-  type PerfilPropio,
   type PreferenciasDeAvisos,
   type Resultado,
 } from '@be/domain';
@@ -24,7 +23,9 @@ import { activar, desactivar, estadoGuardado, type EstadoDeAvisos } from '../avi
 import { dependenciasDeAvisos } from '../avisos-del-telefono';
 import { Cargando, ErrorConReintento } from '../estados';
 import { mensajeDelNombreEnLaRespuesta, revisarElNombre } from '../nombre-obligatorio';
+import type { PerfilCompartido } from '../perfil-propio-compartido';
 import { Aviso, Boton, Campo, Casilla, Parrafo, Seccion } from '../ui';
+import { usePerfilCompartido } from './cuenta-datos-del-perfil';
 
 type Carga<T> = { tipo: 'cargando' } | { tipo: 'listo'; datos: T } | { tipo: 'error'; sinConexion: boolean };
 
@@ -121,8 +122,20 @@ export function SeccionDeAvisos({ token, identidadId, sesionPerdida }: { token: 
   );
 }
 
-export function SeccionDeTuNombre({ token, sesionPerdida }: { token: string; sesionPerdida: (r: Resultado<unknown>) => boolean }) {
-  const [perfil, setPerfil] = useState<Carga<PerfilPropio>>({ tipo: 'cargando' });
+/**
+ * `perfilCompartido`: el perfil que lee la pantalla, el mismo que usa «Datos para tus profesionales». Guardar el nombre
+ * deja la versión nueva para esa sección, y al revés: ninguna escribe sobre una versión vieja.
+ */
+export function SeccionDeTuNombre({
+  token,
+  sesionPerdida,
+  perfilCompartido,
+}: {
+  token: string;
+  sesionPerdida: (r: Resultado<unknown>) => boolean;
+  perfilCompartido: PerfilCompartido;
+}) {
+  const perfil = usePerfilCompartido(perfilCompartido);
   const [texto, setTexto] = useState('');
   const [editando, setEditando] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -130,18 +143,9 @@ export function SeccionDeTuNombre({ token, sesionPerdida }: { token: string; ses
   const [guardado, setGuardado] = useState(false);
 
   const cargar = useCallback(async () => {
-    setPerfil({ tipo: 'cargando' });
-    const r = await api.consultarPerfilPropio(token);
-    if (sesionPerdida(r)) return;
-    if (r.ok) {
-      setPerfil({ tipo: 'listo', datos: r.datos.data });
-      setTexto(r.datos.data.displayName ?? '');
-    } else setPerfil({ tipo: 'error', sinConexion: r.tipo === 'RED' });
-  }, [token, sesionPerdida]);
-
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
+    const datos = await perfilCompartido.cargar();
+    if (datos) setTexto(datos.displayName ?? '');
+  }, [perfilCompartido]);
 
   async function guardar() {
     if (perfil.tipo !== 'listo' || guardando) return;
@@ -158,7 +162,7 @@ export function SeccionDeTuNombre({ token, sesionPerdida }: { token: string; ses
     setGuardando(false);
     if (sesionPerdida(r)) return;
     if (r.ok) {
-      setPerfil({ tipo: 'listo', datos: r.datos.data });
+      perfilCompartido.adoptar(r.datos.data);
       setTexto(r.datos.data.displayName ?? '');
       setEditando(false);
       setGuardado(true);
@@ -214,7 +218,15 @@ export function SeccionDeTuNombre({ token, sesionPerdida }: { token: string; ses
               />
             </>
           ) : (
-            <Boton texto={perfil.datos.displayName ? 'Cambiar mi nombre' : 'Poner mi nombre'} tipo="secundario" onPress={() => setEditando(true)} />
+            <Boton
+              texto={perfil.datos.displayName ? 'Cambiar mi nombre' : 'Poner mi nombre'}
+              tipo="secundario"
+              onPress={() => {
+                // Parte del nombre que se ve ahora: el de la última lectura o el último guardado.
+                setTexto(perfil.datos.displayName ?? '');
+                setEditando(true);
+              }}
+            />
           )}
           {!editando && error ? <Aviso tipo="error" titulo={error} /> : null}
         </>

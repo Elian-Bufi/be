@@ -9,12 +9,14 @@
  * - «Recordáselo por WhatsApp» aparece, además, solo cuando la persona no tiene registros en los últimos días: nunca dice
  *   «no registra» sin saberlo. Abre WhatsApp en otra pestaña con el mensaje ya escrito (`lib/recordatorio-por-whatsapp.ts`):
  *   al teléfono que la persona cargó, o a elegir el contacto. El mensaje no lleva datos de salud, y su enlace abre la app de
- *   BE en esa área.
+ *   BE en esa área. Con «Ocultar nombres» (TB-05) el enlace no lleva el número: se elige el contacto.
  * Acciones discretas, sin colores de alarma.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Icono } from '../../../components/icono';
+import { useNombresOcultos } from '../../../lib/nombres-ocultos';
 import { enlaceDeRecordatorio, enlaceParaAbrirLaApp, mensajeDeRecordatorio, type AreaDelRecordatorio } from '../../../lib/recordatorio-por-whatsapp';
+import { telefonoALaVista } from '../../../lib/telefono-a-la-vista';
 import { usePerfilDeLaPersona } from './datos-de-la-persona';
 import { usePersonaDelArea, useResumenDelMarco } from './marco-del-area';
 
@@ -25,6 +27,7 @@ export function RecordatorioPorWhatsApp({ area }: { area: AreaDelRecordatorio })
   const resumen = useResumenDelMarco();
   const perfil = usePerfilDeLaPersona();
   const nombre = usePersonaDelArea();
+  const nombresOcultos = useNombresOcultos();
   // El origen del website se lee en el navegador, después de montar (el servidor no lo sabe).
   const [origen, setOrigen] = useState<string | null>(null);
   useEffect(() => setOrigen(window.location.origin), []);
@@ -63,7 +66,8 @@ export function RecordatorioPorWhatsApp({ area }: { area: AreaDelRecordatorio })
     if (resultado === 'copiado') reloj.current = window.setTimeout(() => setCopia(null), COPIADO_MS);
   }
 
-  const href = registros > 0 ? null : enlaceDeRecordatorio(perfil?.phone ?? null, mensajeDeRecordatorio(area, nombre, enlace));
+  // Con «Ocultar nombres», el enlace no lleva el número (`wa.me/?text=`): el profesional elige el contacto.
+  const href = registros > 0 ? null : enlaceDeRecordatorio(telefonoALaVista(perfil?.phone, nombresOcultos), mensajeDeRecordatorio(area, nombre, enlace));
   return (
     <p className="recordatorio-por-whatsapp nota" data-recordatorio-por-whatsapp={area}>
       {href ? (

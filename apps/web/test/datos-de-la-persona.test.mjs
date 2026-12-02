@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { enlaceDeWhatsApp, telefonoLegible } from '@be/domain';
 
 const { figuraDelSexo } = await import('../src/app/pro/advisees/anthropometry/figura-del-sexo.ts');
+const { telefonoALaVista } = await import('../src/lib/telefono-a-la-vista.ts');
 
 const RAIZ = fileURLToPath(new URL('../src/app/', import.meta.url));
 const leer = (r) => readFileSync(join(RAIZ, r), 'utf8');
@@ -45,6 +46,20 @@ test('DL-208 · el teléfono en el encabezado: legible, WhatsApp en otra pestañ
   assert.doesNotMatch(DATOS, /localStorage|sessionStorage|console\./, 'el teléfono no se guarda ni se registra en el navegador');
   assert.match(FICHA, /<TelefonoDeLaPersona telefono=\{perfilDeLaPersona\?\.phone \?\? null\} \/>/);
   assert.match(CSS, /\.marco-de-la-ficha__telefono \{/);
+});
+
+test('TB-05 · con «Ocultar nombres» no se ve nada del teléfono: ni el número, ni WhatsApp, ni «Copiar el número»', () => {
+  assert.equal(telefonoALaVista('5491155550000', true), null, 'con los nombres ocultos, sin teléfono');
+  assert.equal(telefonoALaVista('5491155550000', false), '5491155550000');
+  assert.equal(telefonoALaVista(null, false), null);
+  assert.equal(telefonoALaVista(undefined, false), null);
+  // La ficha lo decide con la misma marca que oculta los nombres, antes de dibujar nada.
+  assert.match(DATOS, /import \{ useNombresOcultos \} from '\.\.\/\.\.\/\.\.\/lib\/nombres-ocultos';/);
+  assert.match(DATOS, /const telefono = telefonoALaVista\(guardado, nombresOcultos\);/);
+  const antesDelNulo = DATOS.slice(0, DATOS.indexOf('if (!telefono) return null;'));
+  assert.match(antesDelNulo, /const nombresOcultos = useNombresOcultos\(\);/);
+  // Lo que se dibuja y se copia sale solo del teléfono filtrado: el guardado no se usa en ningún otro lado.
+  assert.equal((DATOS.match(/\bguardado\b/g) ?? []).length, 2, 'el teléfono guardado solo entra y pasa por el filtro');
 });
 
 test('DL-208 · el perfil de la persona sale de la lectura que ya se hace (API-DSH-03), en la ficha y en el marco del área', () => {

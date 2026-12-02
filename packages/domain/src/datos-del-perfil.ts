@@ -39,6 +39,10 @@ export function telefonoDesdeLoEscrito(codigoDePais: string, numero: string): Te
   if (codigo === '54') {
     n = n.replace(/^0+/, '');
     if (n.length === 12 && n.includes('15')) return { ok: false, problema: 'SIN_EL_15' };
+    // Ningún código de área empieza con 15: «15 5555 0000» (o «9 15 5555 0000») es el 15 del celular sin el código de
+    // área. No se adivina cuál es: se pide sacar el 15.
+    const sinElNueve = n.length === 11 && n.startsWith('9') ? n.slice(1) : n;
+    if (sinElNueve.length === 10 && sinElNueve.startsWith('15')) return { ok: false, problema: 'SIN_EL_15' };
     if (n.length === 10 && !n.startsWith('9')) n = `9${n}`;
     if (!(n.length === 11 && n.startsWith('9'))) return { ok: false, problema: 'NUMERO' };
   }
@@ -47,15 +51,56 @@ export function telefonoDesdeLoEscrito(codigoDePais: string, numero: string): Te
 }
 
 /**
- * Los dos campos desde un teléfono guardado, para editarlo: el código y el número como se escribe en el país. Un celular
- * argentino se muestra sin el 9 («11 5555 0000»), que la APK vuelve a poner al guardar. Sin teléfono, el código por omisión.
+ * Los códigos de país de dos dígitos (UIT, E.164). Los de un dígito son el 1 (América del Norte) y el 7; todo lo demás
+ * tiene tres. Los códigos de país no son prefijo unos de otros: con los primeros dígitos alcanza para separar el código.
  */
-export function camposDelTelefono(telefono: string | null | undefined): { readonly codigoDePais: string; readonly numero: string } {
+const CODIGOS_DE_DOS_DIGITOS = new Set([
+  '20', '27', '30', '31', '32', '33', '34', '36', '39', '40', '41', '43', '44', '45', '46', '47', '48', '49', '51', '52', '53', '54', '55',
+  '56', '57', '58', '60', '61', '62', '63', '64', '65', '66', '81', '82', '84', '86', '90', '91', '92', '93', '94', '95', '98',
+]);
+
+/** El código de país de un teléfono guardado (solo dígitos, con su código adelante): 1, 2 o 3 dígitos. */
+export function codigoDePaisDelTelefono(telefono: string): string {
+  if (telefono.startsWith('1') || telefono.startsWith('7')) return telefono.slice(0, 1);
+  if (CODIGOS_DE_DOS_DIGITOS.has(telefono.slice(0, 2))) return telefono.slice(0, 2);
+  return telefono.slice(0, 3);
+}
+
+export interface CamposDelTelefono {
+  readonly codigoDePais: string;
+  readonly numero: string;
+}
+
+/**
+ * Los dos campos desde un teléfono guardado, para editarlo: el código y el número como se escribe en el país. Un celular
+ * argentino se muestra sin el 9 («11 5555 0000»), que la APK vuelve a poner al guardar; de otro país, su código en su campo
+ * y el resto en el del número, para que guardar los dos campos dé el mismo teléfono. Sin teléfono, el código por omisión.
+ */
+export function camposDelTelefono(telefono: string | null | undefined): CamposDelTelefono {
   if (!telefono) return { codigoDePais: CODIGO_DE_PAIS_POR_OMISION, numero: '' };
   if (telefono.startsWith('549') && telefono.length === 13) return { codigoDePais: '54', numero: agrupar(telefono.slice(3), false) };
-  if (telefono.startsWith('54')) return { codigoDePais: '54', numero: telefono.slice(2) };
-  // Sin una tabla de códigos de país, el número va entero en el campo del número, con el código vacío para elegirlo.
-  return { codigoDePais: '', numero: telefono };
+  const codigo = codigoDePaisDelTelefono(telefono);
+  return { codigoDePais: codigo, numero: telefono.slice(codigo.length) };
+}
+
+/** Lo que el «Guardar» de la sección haría con el teléfono: nada, quitarlo o cambiarlo, o el problema de lo escrito. */
+export type CambioDelTelefono =
+  | { readonly cambia: false }
+  | { readonly cambia: true; readonly telefono: string | null }
+  | { readonly cambia: true; readonly problema: ProblemaDelTelefono };
+
+/**
+ * Si lo escrito en los dos campos cambia el teléfono guardado. Se compara primero contra los campos como se cargaron
+ * (`camposDelTelefono`): si siguen igual, no hay cambio, aunque el teléfono guardado no sea uno que la APK arme (un fijo
+ * argentino sin el 9, por ejemplo). Si cambiaron y dan el mismo teléfono («011» en vez de «11»), tampoco.
+ */
+export function cambioDelTelefono(guardado: string | null | undefined, codigoDePais: string, numero: string): CambioDelTelefono {
+  const cargados = camposDelTelefono(guardado);
+  if (soloDigitos(codigoDePais) === cargados.codigoDePais && soloDigitos(numero) === soloDigitos(cargados.numero)) return { cambia: false };
+  if (numero.trim() === '') return guardado ? { cambia: true, telefono: null } : { cambia: false };
+  const escrito = telefonoDesdeLoEscrito(codigoDePais, numero);
+  if (!escrito.ok) return { cambia: true, problema: escrito.problema };
+  return escrito.telefono === (guardado ?? null) ? { cambia: false } : { cambia: true, telefono: escrito.telefono };
 }
 
 /**

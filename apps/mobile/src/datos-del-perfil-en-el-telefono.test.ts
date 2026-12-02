@@ -33,7 +33,7 @@ describe('DL-208 · Completá tus datos', () => {
 
   test('la tarjeta va en Inicio, la sección en Mis datos, y la APK declara la capacidad que trae los dos datos', () => {
     expect(leer('pantallas/inicio.tsx')).toMatch(/<CompletaTusDatos token=\{token\} identidadId=\{identidadId\}/);
-    expect(leer('pantallas/cuenta.tsx')).toMatch(/<SeccionDeDatosDelPerfil token=\{token\} sesionPerdida=\{sesionPerdida\} \/>/);
+    expect(leer('pantallas/cuenta.tsx')).toMatch(/<SeccionDeDatosDelPerfil token=\{token\} sesionPerdida=\{sesionPerdida\} perfilCompartido=\{perfilCompartido\} \/>/);
     expect(leer('api.ts')).toMatch(/const CAPACIDADES = \[\s+CAPACIDAD_DATOS_DEL_PERFIL,/);
     const tarjeta = leer('pantallas/inicio-datos-del-perfil.tsx');
     expect(tarjeta).toContain("ir({ nombre: 'cuenta', seccion: 'datos' })");
@@ -45,7 +45,7 @@ describe('DL-208 · Completá tus datos', () => {
     expect(seccion).toContain('api.guardarDatosDelPerfilPropio(token, {');
     expect(seccion).toContain('deshabilitado={!hayCambios}');
     expect(seccion).toContain("r.codigo === 'VERSION_CONFLICT'");
-    expect(seccion).toContain('telefonoDesdeLoEscrito(codigo, numero)');
+    expect(seccion).toContain('cambioDelTelefono(guardado.phone, codigo, numero)');
     expect(seccion).not.toMatch(/console\.|AsyncStorage/);
   });
 });

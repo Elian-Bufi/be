@@ -52,6 +52,19 @@ test('con «Ocultar nombres» el saludo va sin nombre: la referencia neutral no 
   assert.equal(mensajeDeRecordatorio('ENTRENAMIENTO', null, ENLACE).startsWith('Hola: '), true);
 });
 
+test('con «Ocultar nombres» el enlace de WhatsApp no lleva el número: wa.me/?text= y se elige el contacto', async () => {
+  const { telefonoALaVista } = await import('../src/lib/telefono-a-la-vista.ts');
+  const texto = mensajeDeRecordatorio('NUTRICION', 'Persona · d21da6', ENLACE);
+  const oculto = enlaceDeRecordatorio(telefonoALaVista('5491155550000', true), texto);
+  assert.equal(oculto, `https://wa.me/?text=${encodeURIComponent(texto)}`);
+  assert.doesNotMatch(oculto, /5491155550000/);
+  assert.equal(enlaceDeRecordatorio(telefonoALaVista('5491155550000', false), texto), `https://wa.me/5491155550000?text=${encodeURIComponent(texto)}`);
+  const c = leer('src/app/pro/advisees/recordatorio-por-whatsapp.tsx');
+  assert.match(c, /const nombresOcultos = useNombresOcultos\(\);/);
+  assert.match(c, /enlaceDeRecordatorio\(telefonoALaVista\(perfil\?\.phone, nombresOcultos\), /);
+  assert.doesNotMatch(c, /enlaceDeRecordatorio\(perfil\?\.phone/, 'el teléfono no va directo al enlace');
+});
+
 test('la página /abrir existe: título, «Abrir BE» a be://abrir y el acceso a la descarga de la portada', () => {
   const cuerpo = leer('src/app/abrir/abrir-be.tsx');
   assert.match(cuerpo, /<h1>Abrí BE en tu teléfono<\/h1>/);

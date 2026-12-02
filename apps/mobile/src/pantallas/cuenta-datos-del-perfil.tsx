@@ -6,7 +6,9 @@
  * - **Teléfono celular:** el código de país (+54 por omisión) y el número como se escribe acá, con el código de área y sin
  *   el 0 ni el 15; la APK le agrega el 9 del celular (`telefonoDesdeLoEscrito`). Vaciar el número y guardar lo quita.
  * - **Sin fricción:** ninguno es obligatorio, y se guardan juntos con un solo «Guardar» (API-ACC-10), que solo se habilita
- *   si algo cambió. Cada guardado es una versión nueva del perfil que copia lo demás (el nombre sigue).
+ *   si algo cambió (contra lo que se cargó en los campos: un teléfono de otro país, sin tocarlo, no lo habilita). Cada
+ *   guardado es una versión nueva del perfil que copia lo demás (el nombre sigue); el perfil leído y su versión son los
+ *   mismos que usa «Tu nombre» (`src/perfil-propio-compartido.ts`).
  * El título no es «Tus datos»: así se llama la pantalla de los derechos (descargar, pedir), en Perfil.
  */
 import {
@@ -14,25 +16,41 @@ import {
   ISSUE_DEL_TELEFONO,
   MENSAJE_DE_CAMPO,
   SEXOS_PARA_LOS_CALCULOS,
+  cambioDelTelefono,
   camposDelTelefono,
-  telefonoDesdeLoEscrito,
   type PerfilPropio,
   type Resultado,
   type SexoParaLosCalculos,
 } from '@be/domain';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
 import { api } from '../api';
 import { Cargando, ErrorConReintento } from '../estados';
+import type { CargaDelPerfil, PerfilCompartido } from '../perfil-propio-compartido';
 import { Aviso, Boton, Campo, CampoSiONo, Parrafo, Seccion, estilosPorTema } from '../ui';
 
-type Carga<T> = { tipo: 'cargando' } | { tipo: 'listo'; datos: T } | { tipo: 'error'; sinConexion: boolean };
+/** El perfil propio que comparten las secciones de Mis datos (`src/perfil-propio-compartido.ts`). */
+export function usePerfilCompartido(perfil: PerfilCompartido): CargaDelPerfil {
+  return useSyncExternalStore(perfil.suscribir, perfil.leer, perfil.leer);
+}
 
 /** El código de país como se muestra en su campo: con el «+». */
 const conMas = (codigo: string): string => (codigo ? `+${codigo}` : '');
 
-export function SeccionDeDatosDelPerfil({ token, sesionPerdida }: { token: string; sesionPerdida: (r: Resultado<unknown>) => boolean }) {
-  const [perfil, setPerfil] = useState<Carga<PerfilPropio>>({ tipo: 'cargando' });
+/**
+ * `perfilCompartido`: el perfil que lee la pantalla, el mismo que usa «Tu nombre». Guardar en una sección deja la versión
+ * nueva para la otra: guardar el nombre y después el teléfono no da 409.
+ */
+export function SeccionDeDatosDelPerfil({
+  token,
+  sesionPerdida,
+  perfilCompartido,
+}: {
+  token: string;
+  sesionPerdida: (r: Resultado<unknown>) => boolean;
+  perfilCompartido: PerfilCompartido;
+}) {
+  const perfil = usePerfilCompartido(perfilCompartido);
   const [sexo, setSexo] = useState<SexoParaLosCalculos | null>(null);
   const [codigo, setCodigo] = useState('');
   const [numero, setNumero] = useState('');
@@ -40,8 +58,11 @@ export function SeccionDeDatosDelPerfil({ token, sesionPerdida }: { token: strin
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState<{ tipo: 'exito' | 'error'; texto: string } | null>(null);
 
+  // El sexo y el teléfono que muestran los campos. Si el perfil cambia solo de versión (se guardó el nombre), lo elegido y
+  // lo escrito quedan como están.
+  const mostrados = useRef<string | null>(null);
   const mostrar = useCallback((datos: PerfilPropio) => {
-    setPerfil({ tipo: 'listo', datos });
+    mostrados.current = JSON.stringify([datos.sex ?? null, datos.phone ?? null]);
     setSexo(datos.sex ?? null);
     const campos = camposDelTelefono(datos.phone);
     setCodigo(conMas(campos.codigoDePais));
@@ -49,51 +70,49 @@ export function SeccionDeDatosDelPerfil({ token, sesionPerdida }: { token: strin
     setErrorDelTelefono(null);
   }, []);
 
-  const cargar = useCallback(async () => {
-    setPerfil({ tipo: 'cargando' });
-    const r = await api.consultarPerfilPropio(token);
-    if (sesionPerdida(r)) return;
-    if (r.ok) mostrar(r.datos.data);
-    else setPerfil({ tipo: 'error', sinConexion: r.tipo === 'RED' });
-  }, [token, sesionPerdida, mostrar]);
-
+  const leido = perfil.tipo === 'listo' ? perfil.datos : null;
+  const deLoLeido = leido ? JSON.stringify([leido.sex ?? null, leido.phone ?? null]) : null;
   useEffect(() => {
-    void cargar();
-  }, [cargar]);
+    if (leido && deLoLeido !== mostrados.current) mostrar(leido);
+    // Solo cuando cambia el sexo o el teléfono leídos: una versión nueva por el nombre no pisa lo elegido.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deLoLeido, mostrar]);
+
+  const recargar = useCallback(() => void perfilCompartido.cargar(), [perfilCompartido]);
 
   if (perfil.tipo !== 'listo') {
     return (
       <Seccion titulo={C.titulo}>
-        {perfil.tipo === 'cargando' ? <Cargando /> : <ErrorConReintento sinConexion={perfil.sinConexion} onReintentar={cargar} />}
+        {perfil.tipo === 'cargando' ? <Cargando /> : <ErrorConReintento sinConexion={perfil.sinConexion} onReintentar={recargar} />}
       </Seccion>
     );
   }
 
   const guardado = perfil.datos;
   const sinNumero = numero.trim() === '';
-  const escrito = sinNumero ? null : telefonoDesdeLoEscrito(codigo, numero);
-  const telefonoNuevo = escrito === null ? null : escrito.ok ? escrito.telefono : undefined;
   const cambiaElSexo = sexo !== null && sexo !== (guardado.sex ?? null);
-  // `undefined`: lo escrito todavía no es un teléfono; se dice al guardar.
-  const cambiaElTelefono = telefonoNuevo === undefined || telefonoNuevo !== (guardado.phone ?? null);
-  const hayCambios = cambiaElSexo || cambiaElTelefono;
+  // Contra lo que se cargó en los campos, no contra la normalización: sin tocarlos, no hay nada que guardar.
+  const telefono = cambioDelTelefono(guardado.phone, codigo, numero);
+  const hayCambios = cambiaElSexo || telefono.cambia;
 
   async function guardar() {
     if (guardando || !hayCambios) return;
-    if (escrito && !escrito.ok) {
-      setErrorDelTelefono(C.problemaDelTelefono[escrito.problema]);
+    if (telefono.cambia && 'problema' in telefono) {
+      setErrorDelTelefono(C.problemaDelTelefono[telefono.problema]);
       return;
     }
     setGuardando(true);
     setAviso(null);
     setErrorDelTelefono(null);
+    // La versión del perfil compartido: la última, aunque la haya dejado «Tu nombre».
     const r = await api.guardarDatosDelPerfilPropio(token, {
       expectedVersion: guardado.version,
-      changes: { ...(cambiaElSexo && sexo ? { sex: sexo } : {}), ...(cambiaElTelefono ? { phone: telefonoNuevo ?? null } : {}) },
+      changes: { ...(cambiaElSexo && sexo ? { sex: sexo } : {}), ...(telefono.cambia && 'telefono' in telefono ? { phone: telefono.telefono } : {}) },
     });
     setGuardando(false);
     if (sesionPerdida(r)) return;
     if (r.ok) {
+      perfilCompartido.adoptar(r.datos.data);
       mostrar(r.datos.data);
       setAviso({ tipo: 'exito', texto: C.guardado });
       return;
@@ -101,7 +120,9 @@ export function SeccionDeDatosDelPerfil({ token, sesionPerdida }: { token: strin
     if (r.tipo === 'API' && r.codigo === 'VERSION_CONFLICT') {
       // Sin reintentar a ciegas (09:255-257): se muestra lo último y la persona vuelve a guardar.
       setAviso({ tipo: 'error', texto: C.cambioEnOtroLugar });
-      void cargar();
+      void perfilCompartido.cargar().then((datos) => {
+        if (datos) mostrar(datos);
+      });
       return;
     }
     if (r.tipo === 'API' && r.issues.some((i) => i.code === ISSUE_DEL_TELEFONO.INVALIDO)) {

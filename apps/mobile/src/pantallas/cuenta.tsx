@@ -21,9 +21,10 @@
  * - Cierre (PROTO-10-ACC-06): explicación → modal con consecuencias versionadas → «Confirmar cierre».
  */
 import { COPY, COPY_VINCULO, VERSION_VIGENTE, type MeResponse, type Resultado } from '@be/domain';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Platform, ScrollView, Share, Text, View } from 'react-native';
 import { api, nuevaClaveDeIdempotencia } from '../api';
+import { crearPerfilCompartido } from '../perfil-propio-compartido';
 import { Cargando, ErrorConReintento } from '../estados';
 import { fecha } from '../formato';
 import { useSesionPerdida, type Ruta, type Salida, type SeccionDeCuenta } from '../navegacion';
@@ -92,6 +93,16 @@ export function PantallaDeCuenta({
     if (seccion === 'datos') void cargarCuenta();
   }, [seccion, cargarCuenta]);
 
+  // Un solo perfil propio para «Tu nombre» y «Datos para tus profesionales»: cada guardado deja su versión para el otro
+  // (src/perfil-propio-compartido.ts). Sin esto, guardar uno y después el otro daba 409.
+  // `sesionPerdida` por referencia: el perfil compartido vive lo que vive la sesión, aunque la pantalla se vuelva a dibujar.
+  const sesionPerdidaActual = useRef(sesionPerdida);
+  sesionPerdidaActual.current = sesionPerdida;
+  const perfilCompartido = useMemo(() => crearPerfilCompartido(() => api.consultarPerfilPropio(token), (r) => sesionPerdidaActual.current(r)), [token]);
+  useEffect(() => {
+    if (seccion === 'datos') void perfilCompartido.cargar();
+  }, [seccion, perfilCompartido]);
+
   async function cerrarSesion(que: 'una' | 'todas') {
     if (accion === 'una' || accion === 'todas') return;
     setAccion(que);
@@ -123,10 +134,10 @@ export function PantallaDeCuenta({
         </Ayuda>
       </Seccion>
 
-      <SeccionDeTuNombre token={token} sesionPerdida={sesionPerdida} />
+      <SeccionDeTuNombre token={token} sesionPerdida={sesionPerdida} perfilCompartido={perfilCompartido} />
 
       {/* DL-208: el sexo para los cálculos y el teléfono celular, para tus profesionales. Ninguno es obligatorio. */}
-      <SeccionDeDatosDelPerfil token={token} sesionPerdida={sesionPerdida} />
+      <SeccionDeDatosDelPerfil token={token} sesionPerdida={sesionPerdida} perfilCompartido={perfilCompartido} />
 
       <Seccion titulo={COPY_VINCULO.tuIdentificador}>
         {cuenta.tipo === 'cargando' ? <Cargando /> : null}

@@ -7,12 +7,14 @@
  *   lo lee quien lo necesita sin pedirlo otra vez (la figura de «Última toma» empieza en su sexo).
  * - **El teléfono en el encabezado de la ficha:** legible («+54 9 11 5555-0000»), con «Escribir por WhatsApp», que abre
  *   `https://wa.me/<dígitos>` en otra pestaña, y «Copiar el número». Sin teléfono, nada: no un «sin dato» ruidoso. Lo ve
- *   el profesional con un vínculo activo; la API ya lo decide.
+ *   el profesional con un vínculo activo; la API ya lo decide. Con «Ocultar nombres» (TB-05) no se ve nada del teléfono.
  * El teléfono es un dato personal (C3): no se guarda en el navegador ni se manda a ningún otro lado.
  */
 import { COPY_DATOS_DEL_PERFIL, enlaceDeWhatsApp, telefonoLegible, type PerfilDelAsesorado } from '@be/domain';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Icono } from '../../../components/icono';
+import { useNombresOcultos } from '../../../lib/nombres-ocultos';
+import { telefonoALaVista } from '../../../lib/telefono-a-la-vista';
 
 const C = COPY_DATOS_DEL_PERFIL.ficha;
 
@@ -29,8 +31,13 @@ export function usePerfilDeLaPersona(): PerfilDelAsesorado | null {
 /** Cuánto queda a la vista «Número copiado». */
 const COPIADO_MS = 2_500;
 
-/** El teléfono de la persona en el encabezado de la ficha, con sus dos accesos. Sin teléfono no dibuja nada. */
-export function TelefonoDeLaPersona({ telefono }: { telefono: string | null }) {
+/**
+ * El teléfono de la persona en el encabezado de la ficha, con sus dos accesos. Sin teléfono no dibuja nada; con «Ocultar
+ * nombres» tampoco: el número identifica a la persona como su nombre (`lib/telefono-a-la-vista.ts`).
+ */
+export function TelefonoDeLaPersona({ telefono: guardado }: { telefono: string | null }) {
+  const nombresOcultos = useNombresOcultos();
+  const telefono = telefonoALaVista(guardado, nombresOcultos);
   const [copia, setCopia] = useState<'copiado' | 'fallo' | null>(null);
   const reloj = useRef<number | null>(null);
   useEffect(
