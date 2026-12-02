@@ -26057,6 +26057,13 @@ html:has(.estacion:not([data-en-el-asistente])) {
 .tablero-de-nutricion__comidas td {
   inline-size: 40%;
 }
+/* Debajo de los nutrientes: el método de la media (el mismo del Objetivo) y, sin columna de lo indicado, por qué. */
+.tablero-de-nutricion__notas {
+  display: grid;
+  gap: 0.25rem;
+  margin-block: 0.5rem 1rem;
+  max-inline-size: 72rem;
+}
 .tendencia-del-ejercicio__linea {
   stroke: var(--metrica-1);
   stroke-width: 1.5;

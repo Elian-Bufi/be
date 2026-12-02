@@ -106,15 +106,15 @@ test('TEST-RR-05 (RR-04 y RR-40): los pendientes del Resumen, con la regla de la
 test('TEST-RR-06 (RR-05 y RR-06): lo registrado al lado del objetivo, sin restar, y la semana día por día', () => {
   const FRENTE = leer('nutrition/lo-registrado-frente-al-objetivo.tsx');
   const SEMANA = leer('nutrition/la-semana-en-el-resumen.tsx');
-  // La media de Analizar y de la ficha: resumirPeriodo con la definición de la métrica, y su cobertura en palabras.
-  assert.match(FRENTE, /const DEFINICION = definicionDeMetrica\('nutricion\.energia'\);/);
-  assert.match(FRENTE, /resumirPeriodo\(estado\.serie, DEFINICION, rango\.desde, rango\.hasta, rango\.hoy\)/);
-  assert.match(FRENTE, /coberturaBreve\(r\)\.principal/);
+  // GR-VC13 (2/12): la media semanal de los gráficos de Nutrición, la misma de «Qué cambió esta semana» (una sola cifra
+  // para la misma semana), con sus días contados por motivo y el método a la vista.
+  assert.match(FRENTE, /cifraDelTramo\(mediaDelTramo\(estado\.serie\?\.points \?\? \[\], 'ENERGY', rango\.desde, rango\.hasta, rango\.hoy\), 'ENERGY'\)/);
+  assert.match(FRENTE, /\{cifra\.conCuantos\}[\s\S]*\{cifra\.deCuantos\}[\s\S]*\{METODO_DE_LOS_ULTIMOS_7_DIAS\}/);
   assert.match(FRENTE, /leerMetricaNutricional\(lectura, 'ENERGY', rango\.desde, rango\.hasta\)/);
-  // Nunca una resta del objetivo (DL-153) ni un cero por falta de datos.
+  // Nunca una resta del objetivo (DL-153) ni un cero por falta de datos: sin registros, «no es un cero» (`cifraDelTramo`).
   const codigo = FRENTE.replace(/\/\*\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(codigo, /estimatedEnergyRequirement|−|diferencia/);
-  assert.match(codigo, /no es un cero/);
+  assert.match(leer('graficos/nutricion/copy.ts'), /ningunoConRegistros: 'ningún día con registros: no es un cero'/);
   assert.match(RES_NUT, /<LoRegistradoFrenteAlObjetivo \/>/);
   // GR-14, el gráfico de «Patrones», con la tira por comida: el mismo componente, el mismo período de 7 días.
   assert.match(SEMANA, /<IndicadoYRegistradoPorDia lectura=\{lectura\} periodo=\{periodo\} densidad="COMPLETA"/);

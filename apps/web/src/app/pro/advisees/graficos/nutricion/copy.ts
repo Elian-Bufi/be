@@ -126,7 +126,24 @@ export const COPY_NUTRICION_EN_GRAFICOS = {
     conCantidadesFaltantes: (n: number) => `${n.toLocaleString('es-AR')} con cantidades faltantes`,
     conComidasSinRegistro: (n: number) => `${n.toLocaleString('es-AR')} con comidas del plan sin registro`,
     sinSaber: (n: number) => `en ${contar(n, 'día', 'días')} no se puede saber si faltan comidas`,
+    dudosos: (n: number) => `${n.toLocaleString('es-AR')} fuera de lo creíble`,
     hoyAfuera: 'hoy no cuenta',
+  },
+
+  // ─── Los últimos 7 días del Resumen: la misma media, en el Objetivo y en «Qué cambió esta semana» ─
+  losUltimos7Dias: {
+    /** El método, con las mismas palabras en los dos lugares. */
+    metodo: (minimo: number) =>
+      `Media por día de los días sin faltantes (con cantidades en todos sus registros y ninguna comida del plan sin registro), si son ${minimo} o más; los demás quedan afuera y se cuentan. Hoy sigue en curso y no cuenta. Es la misma media semanal de los gráficos de Nutrición.`,
+    dias: (n: number) => `de ${contar(n, 'día', 'días')}`,
+    diasCerradosConHoy: (n: number) => `de ${contar(n, 'día cerrado', 'días cerrados')} (hoy sigue en curso)`,
+    deCuantos: (dias: string, afuera: string, n: number) => `${dias}; ${n === 1 ? 'queda' : 'quedan'} afuera ${afuera}`,
+    deCuantosSinAfuera: (dias: string) => `${dias}: entran todos`,
+    mediaDe: (n: number) => `media de ${contar(n, 'día sin faltantes', 'días sin faltantes')}`,
+    sinFaltantesSinMedia: (n: number, minimo: number) => `${n === 0 ? 'ningún día sin faltantes' : contar(n, 'día sin faltantes', 'días sin faltantes')}: hacen falta ${minimo}`,
+    sinMedia: 'Sin media',
+    sinRegistros: 'Sin registros',
+    ningunoConRegistros: 'ningún día con registros: no es un cero',
   },
 
   // ─── GR-13 · los macronutrientes ─────────────────────────────────────────────────────────────

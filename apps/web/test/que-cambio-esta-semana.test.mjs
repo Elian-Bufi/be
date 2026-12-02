@@ -11,12 +11,25 @@
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { register } from 'node:module';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+// La media es la de los gráficos (`por-semana.ts`), que importa sin extensión (como pide el website): el gancho prueba con `.ts`.
+const gancho = `export async function resolve(especificador, contexto, siguiente) {
+  try {
+    return await siguiente(especificador, contexto);
+  } catch (error) {
+    if (/^\\.\\.?\\//.test(especificador) && !/\\.[cm]?[jt]sx?$/.test(especificador)) return siguiente(especificador + '.ts', contexto);
+    throw error;
+  }
+}`;
+register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
+
 const dominio = await import('@be/domain');
 const Q = await import('../src/app/pro/advisees/nutrition/que-cambio-esta-semana.ts');
+const G12 = await import('../src/app/pro/advisees/graficos/nutricion/por-semana.ts');
 
 const RAIZ = fileURLToPath(new URL('../src/app/pro/advisees/', import.meta.url));
 const leer = (r) => readFileSync(join(RAIZ, r), 'utf8');
@@ -25,8 +38,31 @@ const HOY = '2026-12-02';
 const S = Q.semanasDelTablero(HOY);
 const ZONA = 'America/Argentina/Buenos_Aires';
 
-/** Un punto diario de API-PRJ-01. */
-const punto = (date, value, quality = 'COMPLETE', extra = {}) => ({ pointId: `d:${date}`, date, dateEnd: null, at: null, value, quality, n: 1, segment: 's', corrected: false, partialBucket: date === HOY, dataClass: null, method: null, planVersionIds: [], coverage: null, missing: [], detail: [], sources: [], sourcesTruncated: false, ...extra });
+/** Un punto diario de API-PRJ-01, con las comidas del plan conocidas (un día de un plan de un solo día tipo). */
+const punto = (date, value, quality = 'COMPLETE', extra = {}) => ({
+  pointId: `d:${date}`,
+  date,
+  dateEnd: null,
+  at: null,
+  value,
+  quality,
+  n: 1,
+  segment: 's',
+  corrected: false,
+  partialBucket: date === HOY,
+  dataClass: null,
+  method: null,
+  planVersionIds: [],
+  coverage: { planMeals: { daysKnown: 1, daysUndetermined: [] } },
+  missing: [],
+  detail: [],
+  sources: [],
+  sourcesTruncated: false,
+  ...extra,
+});
+/** Un subtotal: le falta una cantidad, o una comida del plan sin registro. */
+const sinCantidades = (date, value) => punto(date, value, 'PARTIAL', { missing: [{ reason: 'SIN_CANTIDADES', count: 1 }] });
+const conComidaSinRegistro = (date, value) => punto(date, value, 'PARTIAL', { missing: [{ reason: 'COMIDA_DEL_PLAN_SIN_REGISTRO', count: 1 }] });
 const determinado = (date, value) => ({ date, state: 'DETERMINED', value, planVersionId: 'p1', dayTypeId: 'd1', dayType: 'Día A' });
 const sinIndicado = (date, reason) => ({ date, state: 'UNDETERMINED', reason, planVersionId: 'p1', mealsWithSeveralOptions: reason === 'SEVERAL_OPTIONS' ? [{ meal: 'Almuerzo', options: 2 }] : [] });
 /** El resultado de una métrica: lo registrado por día y lo indicado por día. */
@@ -87,10 +123,14 @@ test('Sin datos: nada se inventa, nada es cero', () => {
     ['ENERGY', 'PROTEIN', 'CARBOHYDRATE', 'FAT'],
   );
   for (const f of filas) {
-    assert.deepEqual(f.esta, { mediana: null, diasCompletos: 0, diasConSubtotal: 0, diasSinValor: 0, dudosos: 0, indicado: { tipo: 'sin-indicado', motivo: null } });
-    assert.deepEqual(Q.textoDeLaSemana(f.esta, f.metrica), { dato: '—', detalle: 'sin registros' });
+    assert.equal(f.esta.media.valor, null);
+    assert.deepEqual([f.esta.media.dias, f.esta.media.sinRegistro, f.anterior.media.dias, f.anterior.media.sinRegistro], [6, 6, 7, 7], 'hoy no cuenta: 6 días cerrados y 7');
+    assert.deepEqual(f.esta.indicado, { tipo: 'sin-indicado', motivo: null });
+    assert.deepEqual(Q.textoDeLaSemana(f.esta, f.metrica), { dato: 'Sin registros', media: false, conCuantos: 'ningún día con registros: no es un cero', deCuantos: 'de 6 días cerrados (hoy sigue en curso)' });
     assert.deepEqual(Q.textoDelIndicado(f.esta.indicado, f.metrica), { dato: '—', detalle: 'sin plan en esos días' });
   }
+  assert.equal(Q.hayIndicadoEnLaTabla(filas), false);
+  assert.equal(Q.porQueNoHayIndicado(filas, true), 'Sin «Indicado en el plan» al lado: en estos 14 días no regía un plan.');
   assert.deepEqual(Q.filasDeNutrientes(new Map(), S), [], 'sin métricas leídas, sin filas');
   assert.deepEqual(Q.comidasDelTablero([], S), { comidas: [], sinConocer: { esta: 0, anterior: 0 } });
   assert.deepEqual(Q.loQueConto([], [], { desde: S.anterior.desde, hasta: HOY }), { notas: [], mas: 0 });
@@ -99,34 +139,61 @@ test('Sin datos: nada se inventa, nada es cero', () => {
   assert.equal(Q.proteinaPorKilo(filas[1], [], S), null, 'sin peso, sin fila de g/kg');
 });
 
-test('Un solo día: la mediana es ese día, y lo dice', () => {
+test('Con menos de 4 días sin faltantes no hay cifra: se dice cuántos hay y que hacen falta 4, nunca un número suelto', () => {
   const [energia] = Q.filasDeNutrientes(metricas({ ENERGY: resultado('ENERGY', [punto('2026-11-30', 1850)]) }), S);
-  assert.equal(energia.esta.mediana, 1850);
-  assert.equal(energia.esta.diasCompletos, 1);
-  assert.deepEqual(Q.textoDeLaSemana(energia.esta, 'ENERGY'), { dato: '1.850 kcal', detalle: 'mediana de 1 día completo' });
-  assert.deepEqual(Q.textoDeLaSemana(energia.anterior, 'ENERGY'), { dato: '—', detalle: 'sin registros' });
+  assert.equal(energia.esta.media.valor, null);
+  assert.deepEqual(Q.textoDeLaSemana(energia.esta, 'ENERGY'), {
+    dato: 'Sin media',
+    media: false,
+    conCuantos: '1 día sin faltantes: hacen falta 4',
+    deCuantos: 'de 6 días cerrados (hoy sigue en curso); quedan afuera 5 sin registro',
+  });
+  assert.deepEqual(Q.textoDeLaSemana(energia.anterior, 'ENERGY').dato, 'Sin registros');
 });
 
-test('Subtotales, días sin el dato y hoy: no entran en la mediana, y se cuentan', () => {
+test('La muestra del tutor: 2 días sin faltantes, 2 subtotales y 2 sin registro no dan cifra; 5 sin faltantes y 2 subtotales, sí; los días suman', () => {
   const puntos = [
-    punto('2026-11-26', 2000),
-    punto('2026-11-27', 2400),
-    punto('2026-11-28', 1600),
-    punto('2026-11-29', 5200), // un extremo: la mediana no se corre
-    punto('2026-11-30', 900, 'PARTIAL'), // un subtotal: falta una comida o una cantidad
-    punto('2026-12-01', null, 'UNKNOWN'), // registros sin el dato de este nutriente
-    punto(HOY, 300), // hoy sigue en curso
+    // Los 7 anteriores: 5 completos y 2 con una comida del plan sin registro.
+    punto('2026-11-19', 1700),
+    punto('2026-11-20', 1800),
+    conComidaSinRegistro('2026-11-21', 900),
+    punto('2026-11-22', 1600),
+    punto('2026-11-23', 1900),
+    conComidaSinRegistro('2026-11-24', 1100),
+    punto('2026-11-25', 1640),
+    // Los últimos 7: 2 completos, 2 con cantidades faltantes, 2 sin registro y hoy.
+    punto('2026-11-26', 1950),
+    sinCantidades('2026-11-27', 1200),
+    punto('2026-11-29', 2072),
+    sinCantidades('2026-11-30', 442),
+    punto(HOY, 300),
   ];
   const [energia] = Q.filasDeNutrientes(metricas({ ENERGY: resultado('ENERGY', puntos) }), S);
-  assert.equal(energia.esta.mediana, 2200, 'cuatro días completos: (2000 + 2400) / 2');
-  assert.deepEqual([energia.esta.diasCompletos, energia.esta.diasConSubtotal, energia.esta.diasSinValor], [4, 1, 1]);
-  assert.deepEqual(Q.textoDeLaSemana(energia.esta, 'ENERGY'), { dato: '2.200 kcal', detalle: 'mediana de 4 días completos · 1 día con subtotal, no entra · 1 día sin el dato' });
-  // Solo subtotales: sin mediana, y se dice por qué.
-  const [solo] = Q.filasDeNutrientes(metricas({ ENERGY: resultado('ENERGY', [punto('2026-11-20', 800, 'PARTIAL'), punto('2026-11-21', 700, 'PARTIAL')]) }), S);
-  assert.deepEqual(Q.textoDeLaSemana(solo.anterior, 'ENERGY'), { dato: '—', detalle: 'ningún día completo · 2 días con subtotal, no entran' });
-  // Los gramos, con su decimal.
-  const [, proteinas] = Q.filasDeNutrientes(metricas({ PROTEIN: resultado('PROTEIN', [punto('2026-11-26', 92.4), punto('2026-11-27', 101)]) }), S);
-  assert.equal(Q.textoDeLaSemana(proteinas.esta, 'PROTEIN').dato, '96,7 g');
+  const m = energia.esta.media;
+  assert.equal(m.valor, null, 'dos días completos: no alcanza');
+  assert.equal(m.incluidos + m.conCantidadesFaltantes + m.conComidasSinRegistro + m.sinRegistro + m.dudosos, m.dias, 'los días suman');
+  assert.deepEqual(Q.textoDeLaSemana(energia.esta, 'ENERGY'), {
+    dato: 'Sin media',
+    media: false,
+    conCuantos: '2 días sin faltantes: hacen falta 4',
+    deCuantos: 'de 6 días cerrados (hoy sigue en curso); quedan afuera 2 con cantidades faltantes y 2 sin registro',
+  });
+  assert.deepEqual(Q.textoDeLaSemana(energia.anterior, 'ENERGY'), {
+    dato: '1.728 kcal',
+    media: true,
+    conCuantos: 'media de 5 días sin faltantes',
+    deCuantos: 'de 7 días; quedan afuera 2 con comidas del plan sin registro',
+  });
+  // Una sola cifra: la del tablero es `mediaDelTramo`, la misma función que hace cada semana de GR-12 (de lunes a domingo).
+  assert.deepEqual(energia.anterior.media, G12.mediaDelTramo(puntos, 'ENERGY', S.anterior.desde, S.anterior.hasta, HOY));
+  const [semana] = G12.mediasDeLasSemanas(puntos, 'ENERGY', '2026-11-23', '2026-11-29', HOY);
+  const lunesADomingo = G12.mediaDelTramo(puntos, 'ENERGY', '2026-11-23', '2026-11-29', HOY);
+  assert.deepEqual([semana.valor, semana.incluidos, semana.texto], [lunesADomingo.valor, lunesADomingo.incluidos, lunesADomingo.texto]);
+  assert.equal(semana.valor, (1900 + 1640 + 1950 + 2072) / 4);
+  // Los gramos, con su decimal, y una semana entera.
+  const dias = (desde, n, v) => Array.from({ length: n }, (_, k) => punto(dominio.sumarDias(desde, k), v + k));
+  const [, proteinas] = Q.filasDeNutrientes(metricas({ PROTEIN: resultado('PROTEIN', dias('2026-11-19', 7, 92.4)) }), S);
+  assert.deepEqual(Q.textoDeLaSemana(proteinas.anterior, 'PROTEIN'), { dato: '95,4 g', media: true, conCuantos: 'media de 7 días sin faltantes', deCuantos: 'de 7 días: entran todos' });
 });
 
 test('Lo indicado: uno solo, de cuánto a cuánto, en parte de los días o por qué no hay; el de la semana anterior, si cambió', () => {
@@ -145,6 +212,36 @@ test('Lo indicado: uno solo, de cuánto a cuánto, en parte de los días o por q
   assert.deepEqual(Q.textoDelIndicado(parcial.esta.indicado, 'ENERGY'), { dato: '2.000 kcal por día', detalle: 'en 1 de 2 días' });
   const ninguno = Q.filasDeNutrientes(metricas({ ENERGY: resultado('ENERGY', [], [sinIndicado('2026-11-26', 'SEVERAL_OPTIONS'), sinIndicado('2026-11-27', 'SEVERAL_OPTIONS'), sinIndicado('2026-11-28', 'NO_ACTIVE_PLAN')]) }), S)[0];
   assert.deepEqual(Q.textoDelIndicado(ninguno.esta.indicado, 'ENERGY'), { dato: '—', detalle: 'sin indicado: comidas con varias opciones' });
+});
+
+test('Varias opciones por comida: el rango indicado del día si el plan lo tiene; si ninguna fila tiene nada, la columna no va y una línea dice por qué', () => {
+  const dias = (desde, n) => Array.from({ length: n }, (_, k) => sinIndicado(dominio.sumarDias(desde, k), 'SEVERAL_OPTIONS'));
+  const planeados = dias('2026-11-19', 14);
+  const todas = metricas({ ENERGY: resultado('ENERGY', [], planeados), PROTEIN: resultado('PROTEIN', [], planeados), CARBOHYDRATE: resultado('CARBOHYDRATE', [], planeados), FAT: resultado('FAT', [], planeados) });
+  assert.deepEqual(Q.versionesSinIndicado(todas, S), ['p1'], 'se leen los rangos de la versión de esos días, una vez');
+  // Sin rangos: la columna no va, y la línea lo dice en palabras de profesional.
+  const sinRangos = Q.filasDeNutrientes(todas, S);
+  assert.equal(Q.hayIndicadoEnLaTabla(sinRangos), false);
+  assert.equal(
+    Q.porQueNoHayIndicado(sinRangos, true),
+    'Sin «Indicado en el plan» al lado: las comidas del plan tienen varias opciones, y lo que suma el día depende de la que se elija en cada una; BE no elige entre ellas ni las suma. El plan tampoco tiene un rango indicado del día. Lo de cada opción está en «Plan».',
+  );
+  // Si los rangos no se pudieron leer, no se dice que no haya.
+  assert.doesNotMatch(Q.porQueNoHayIndicado(sinRangos, false), /tampoco/);
+  // Con el rango del día de proteínas (API-PLN-02), esa fila lo muestra; la energía, por qué no tiene.
+  const macro = (min, max) => ({ unit: 'g', perKg: null, grams: { min, max } });
+  const rangos = (dayTypes) => new Map([['p1', { planId: 'p1', state: 'ACTIVATED', revision: 1, bodyWeight: null, bodyWeightWithheld: false, anthropometry: { enabled: false, latestWeight: null, usedMeasurement: null }, dayTypes }]]);
+  const conRango = Q.filasDeNutrientes(todas, S, rangos([{ dayTypeId: 'd1', day: { protein: macro(120, 140), fat: macro(null, 70) }, meals: [] }]));
+  assert.equal(Q.hayIndicadoEnLaTabla(conRango), true);
+  const [energia, proteinas, carbohidratos, grasas] = conRango;
+  assert.deepEqual(Q.textoDelIndicado(proteinas.esta.indicado, 'PROTEIN'), { dato: '120 a 140 g por día', detalle: 'rango indicado del día' });
+  assert.deepEqual(Q.textoDelIndicado(grasas.esta.indicado, 'FAT'), { dato: 'hasta 70 g por día', detalle: 'rango indicado del día' });
+  assert.deepEqual(Q.textoDelIndicado(carbohidratos.esta.indicado, 'CARBOHYDRATE').dato, '—');
+  assert.deepEqual(Q.textoDelIndicado(energia.esta.indicado, 'ENERGY'), { dato: '—', detalle: 'sin indicado: comidas con varias opciones' });
+  assert.equal(Q.cambioElIndicado(proteinas), false);
+  // Dos días tipo con rangos distintos (y uno sin): de su mínimo a su máximo, y se dice.
+  const dos = Q.filasDeNutrientes(todas, S, rangos([{ dayTypeId: 'd1', day: { protein: macro(110, 130) }, meals: [] }, { dayTypeId: 'd2', day: { protein: macro(120, 150) }, meals: [] }, { dayTypeId: 'd3', day: null, meals: [] }]));
+  assert.deepEqual(Q.textoDelIndicado(dos[1].esta.indicado, 'PROTEIN'), { dato: '110 a 150 g por día', detalle: 'rango indicado del día, según el día tipo, no en todos los días tipo' });
 });
 
 test('Cada comida del plan: con una opción del plan, con una comida diferente (sin cantidades) o nada; hoy no cuenta', () => {
@@ -167,6 +264,8 @@ test('Cada comida del plan: con una opción del plan, con una comida diferente (
   assert.deepEqual(almuerzo.anterior, { dias: 1, conOpcion: 0, diferente: 1, sinRegistro: 0 });
   assert.deepEqual(sinConocer, { esta: 1, anterior: 0 });
   assert.deepEqual(Q.textoDeLaComida(comidas[0].esta), { dato: '1 con una opción del plan · 1 sin registro', detalle: 'de 2 días' });
+  // En la semana de hoy, los días son los cerrados y se dice, con las mismas palabras que los nutrientes.
+  assert.deepEqual(Q.textoDeLaComida(comidas[0].esta, true), { dato: '1 con una opción del plan · 1 sin registro', detalle: 'de 2 días cerrados (hoy sigue en curso)' });
   assert.deepEqual(Q.textoDeLaComida(almuerzo.anterior), { dato: '1 comida diferente', detalle: 'de 1 día' });
   assert.deepEqual(Q.textoDeLaComida({ dias: 0, conOpcion: 0, diferente: 0, sinRegistro: 0 }), { dato: 'no indicada', detalle: null });
   // La misma comida en dos versiones del plan es el mismo renglón (por su nombre).
@@ -184,7 +283,7 @@ test('Una cena de las 23:30 en Argentina es de su día civil: cuenta en la seman
   const { notas } = Q.loQueConto([cena], contraste, { desde: S.anterior.desde, hasta: HOY });
   assert.deepEqual(notas, [{ clave: 'cena-tarde', fecha: '2026-11-25', comida: 'Cena', tipo: 'nota', texto: 'Cené tarde, después del trabajo.' }]);
   const [energia] = Q.filasDeNutrientes(metricas({ ENERGY: resultado('ENERGY', [punto('2026-11-25', 2100)]) }), S);
-  assert.deepEqual([energia.anterior.mediana, energia.esta.mediana], [2100, null]);
+  assert.deepEqual([energia.anterior.media.incluidos, energia.esta.media.incluidos], [1, 0]);
 });
 
 test('Lo que contó: las notas y lo que contó de una comida diferente, tal cual, de lo más nuevo a lo más viejo', () => {
@@ -233,7 +332,8 @@ test('Los g/kg de proteína: el peso medido de la última toma hasta esa semana,
   assert.deepEqual(Q.pesosDeLasTomas(cuerpo('SHARED_SUMMARY', { fecha: '2026-11-28', kg: 80 }, null), ZONA), [], 'lo compartido no entra en una cuenta');
   assert.deepEqual(Q.pesosDeLasTomas(cuerpo('OWN_AREA', { fecha: '2026-11-28', kg: 80 }, null, 'REPORTED'), ZONA), [], 'un peso informado no se usa');
   assert.deepEqual(Q.pesosDeLasTomas(null, ZONA), []);
-  const [, proteinas] = Q.filasDeNutrientes(metricas({ PROTEIN: resultado('PROTEIN', [punto('2026-11-26', 120), punto('2026-11-20', 123)]) }), S);
+  const cuatro = (desde, v) => Array.from({ length: 4 }, (_, k) => punto(dominio.sumarDias(desde, k), v));
+  const [, proteinas] = Q.filasDeNutrientes(metricas({ PROTEIN: resultado('PROTEIN', [...cuatro('2026-11-26', 120), ...cuatro('2026-11-19', 123)]) }), S);
   const porKilo = Q.proteinaPorKilo(proteinas, pesos, S);
   assert.deepEqual(porKilo.esta, { valor: 1.5, peso: { kg: 80, fecha: '2026-11-28' } });
   assert.deepEqual(porKilo.anterior, { valor: 1.5, peso: { kg: 82, fecha: '2026-11-01' } }, 'la semana anterior usa la toma del 1/11, no la del 28/11');
@@ -245,9 +345,10 @@ test('Los g/kg de proteína: el peso medido de la última toma hasta esa semana,
 
 test('Ningún texto califica: sin «cumplimiento», «adherencia», «%» ni juicios (también los armados)', () => {
   const C = Q.COPY_QUE_CAMBIO_EN_NUTRICION;
-  const textos = Object.values(C).flatMap((v) => (typeof v === 'function' ? [v(1), v(3), v('2.000 kcal por día')] : [v]));
-  const [energia] = Q.filasDeNutrientes(metricas({ ENERGY: resultado('ENERGY', [punto('2026-11-26', 2000), punto('2026-11-27', 900, 'PARTIAL')], [sinIndicado('2026-11-26', 'SEVERAL_OPTIONS')]) }), S);
-  textos.push(...Object.values(Q.textoDeLaSemana(energia.esta, 'ENERGY')), Q.textoDelIndicado(energia.esta.indicado, 'ENERGY').detalle);
+  const aplanar = (v) => (typeof v === 'function' ? [v(1), v(3), v('2.000 kcal por día')] : typeof v === 'object' ? Object.values(v).flatMap(aplanar) : [v]);
+  const textos = Object.values(C).flatMap(aplanar);
+  const [energia] = Q.filasDeNutrientes(metricas({ ENERGY: resultado('ENERGY', [punto('2026-11-26', 2000), sinCantidades('2026-11-27', 900)], [sinIndicado('2026-11-26', 'SEVERAL_OPTIONS')]) }), S);
+  textos.push(...Object.values(Q.textoDeLaSemana(energia.esta, 'ENERGY')), Q.textoDelIndicado(energia.esta.indicado, 'ENERGY').detalle, Q.porQueNoHayIndicado([energia], true));
   textos.push(Q.textoDeLaComida({ dias: 3, conOpcion: 1, diferente: 1, sinRegistro: 1 }).dato);
   for (const t of textos) assert.deepEqual(prohibidos(String(t)), [], String(t));
   assert.doesNotMatch(textos.join(' ').toLowerCase(), /cumpl|adheren|incumpl|bien|mal\b|mejor|peor|logr/);
@@ -262,9 +363,21 @@ test('El montaje: el Resumen lee el contexto de los 14 días, el peso sale de «
   const tablero = leer('nutrition/tablero-de-nutricion.tsx');
   assert.match(tablero, /data-recorrido="que-cambio-esta-semana"/);
   assert.equal((tablero.match(/<caption/g) ?? []).length, 2, 'las dos tablas, con caption');
-  // Una sola lectura más (API-PRJ-01), por métrica; ninguna otra.
-  assert.deepEqual([...new Set([...tablero.matchAll(/api\.(\w+)\(/g)].map((m) => m[1]))], []);
+  // Una lectura más (API-PRJ-01), por métrica, y los rangos indicados (API-PLN-02) solo de las versiones sin una cifra del día.
+  assert.deepEqual([...new Set([...tablero.matchAll(/api\.(\w+)\(/g)].map((m) => m[1]))], ['rangosDelPlan']);
   assert.match(tablero, /leerMetricaNutricional\(lectura, m, desde, hasta\)/);
+  assert.match(tablero, /const versiones = versionesSinIndicado\(metricas, semanas\);/);
+  // Sin nada indicado, la columna no va: el encabezado y las celdas, con la misma condición; la línea va debajo.
+  assert.equal((tablero.match(/\{conIndicado \? \(?\s*<t[hd]/g) ?? []).length, 3, 'encabezado, fila de nutriente y fila de g/kg');
+  assert.match(tablero, /\{porQueNoHayIndicado\(filas, rangosLeidos\)\}/);
+  // Una sola cifra para la misma semana: el Objetivo y el tablero usan la misma media, las mismas palabras y el mismo método.
+  const objetivo = leer('nutrition/lo-registrado-frente-al-objetivo.tsx');
+  assert.match(objetivo, /cifraDelTramo\(mediaDelTramo\(estado\.serie\?\.points \?\? \[\], 'ENERGY', rango\.desde, rango\.hasta, rango\.hoy\), 'ENERGY'\)/);
+  assert.match(objetivo, /\{METODO_DE_LOS_ULTIMOS_7_DIAS\}/);
+  assert.match(tablero, /<p className="nota tablero-por-ejercicio__pie" data-metodo-de-la-media>\s*\{C\.metodo\}/);
+  assert.equal(Q.COPY_QUE_CAMBIO_EN_NUTRICION.metodo, G12.METODO_DE_LOS_ULTIMOS_7_DIAS);
+  assert.doesNotMatch(objetivo, /resumirPeriodo|mediana/);
+  assert.doesNotMatch(leer('nutrition/que-cambio-esta-semana.ts'), /export function mediana/);
   assert.match(leer('anthropometry/ultima-toma-en-resumen.tsx'), /alLeer\?\.\(lectura\.tipo === 'listo' \? lectura\.datos : null\)/);
   // El recorrido: el paso nuevo, dentro del tope de 7.
   const pasos = dominio.RECORRIDO_DEL_RESUMEN_DE_NUTRICION.pasos;

@@ -3,21 +3,23 @@
 /**
  * RR-05 (WP-RESUMEN-Y-REVISIONES): en el objetivo del Resumen de Nutrición, lo registrado en los últimos 7 días al lado
  * del requerimiento indicado. Los dos números se muestran juntos y **no se restan** (DL-153).
- * - La media es la de la ficha y de Analizar: `resumirPeriodo` con la definición de `nutricion.energia` (media de los días
- *   con valor; el día en curso y los subtotales no entran en la media) y su cobertura en palabras (`coberturaBreve`).
+ * - **Una sola cifra para la misma semana (GR-VC13):** la media es la semanal de los gráficos de Nutrición
+ *   (`mediaDelTramo` de GR-12): los días sin faltantes, si son 4 o más; los subtotales no entran. Es la misma cifra, con las
+ *   mismas palabras (`cifraDelTramo`) y el mismo método, que la fila «Energía» de «Qué cambió esta semana». Antes era la
+ *   media de los días con valor, subtotales incluidos, y daba otro número para la misma semana.
+ * - Con menos de 4 días sin faltantes no hay cifra: se dice cuántos hay y que hacen falta 4, sin un número suelto.
+ * - Los días se dicen enteros: los que entran y los que quedan afuera, por motivo, suman los días cerrados; hoy, aparte.
  * - La lectura es la del gráfico de la semana del mismo Resumen (`leerMetricaNutricional`, que comparte la que está en
  *   vuelo): no se pide dos veces.
- * - Sin días con valor, se dice; una falla, también, con su «Reintentar». Nunca un cero.
+ * - Sin días con registros, se dice; una falla, también, con su «Reintentar». Nunca un cero.
  */
-import { coberturaBreve, definicionDeMetrica, resumirPeriodo, type ResumenDeUnPeriodo, type SerieAnalitica } from '@be/domain';
+import type { SerieAnalitica } from '@be/domain';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { leerMetricaNutricional } from '../graficos/nutricion/lecturas-de-nutricion';
+import { cifraDelTramo, mediaDelTramo, METODO_DE_LOS_ULTIMOS_7_DIAS } from '../graficos/nutricion/por-semana';
 import { hoyEn, restarDias } from '../seguimiento/estado';
-import { valorParaMostrar } from '../seguimiento/valores';
 import { useNutricion } from './nutricion';
 import { DIAS_DE_LA_SEMANA_DEL_RESUMEN } from './registros-de-la-semana';
-
-const DEFINICION = definicionDeMetrica('nutricion.energia');
 
 type Estado = { readonly tipo: 'cargando' } | { readonly tipo: 'falla' } | { readonly tipo: 'sin-acceso' } | { readonly tipo: 'lista'; readonly serie: SerieAnalitica | null };
 
@@ -42,7 +44,7 @@ export function LoRegistradoFrenteAlObjetivo() {
     void leer();
   }, [leer]);
 
-  if (!DEFINICION || estado.tipo === 'sin-acceso') return null;
+  if (estado.tipo === 'sin-acceso') return null;
   let contenido: React.ReactNode;
   if (estado.tipo === 'cargando') contenido = <span className="tenue">…</span>;
   else if (estado.tipo === 'falla')
@@ -55,16 +57,18 @@ export function LoRegistradoFrenteAlObjetivo() {
       </>
     );
   else {
-    const r: ResumenDeUnPeriodo | null = estado.serie ? resumirPeriodo(estado.serie, DEFINICION, rango.desde, rango.hasta, rango.hoy) : null;
-    contenido =
-      r && r.valor !== null && estado.serie ? (
-        <>
-          {valorParaMostrar(r.valor, DEFINICION, estado.serie.unit)} por día, de media
-          <span className="nota datos__periodo">{coberturaBreve(r).principal.join(' · ')}.</span>
-        </>
-      ) : (
-        <span className="tenue">Sin días con calorías registradas en los últimos 7 días (sin contar hoy, que sigue en curso): no es un cero.</span>
-      );
+    // La misma media y las mismas palabras que la fila «Energía» de «Qué cambió esta semana».
+    const cifra = cifraDelTramo(mediaDelTramo(estado.serie?.points ?? [], 'ENERGY', rango.desde, rango.hasta, rango.hoy), 'ENERGY');
+    contenido = (
+      <>
+        {cifra.media ? `${cifra.dato} por día, de media` : cifra.dato}
+        <span className="nota datos__periodo">{cifra.conCuantos}</span>
+        <span className="nota datos__periodo">{cifra.deCuantos}</span>
+        <span className="nota datos__periodo" data-metodo-de-la-media>
+          {METODO_DE_LOS_ULTIMOS_7_DIAS}
+        </span>
+      </>
+    );
   }
   return (
     <div data-lo-registrado-frente-al-objetivo={estado.tipo}>
