@@ -35,6 +35,7 @@ import {
   PRESETS_DE_ESTRUCTURA,
   repartoDeLaEstructura,
   PRESETS_DE_PRESCRIPCION,
+  textoDelDescanso,
   type EstructuraDePlanDeEntrenamientoEntrada,
   type IntensidadDelPreset,
   type PresetDeEstructura,
@@ -664,4 +665,5 @@ export function GaleriaDePresets({
 }
 
 const antesYDespues = (antes: string, despues: string) => (antes === despues ? `${despues} · igual` : `${antes} → ${despues}`);
-const segundos = (s: number | null) => (s === null ? 'Sin dato' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
+/** B05: el descanso, con el formato único del sitio («90 s», «2 min 30 s»). */
+const segundos = (s: number | null) => (s === null ? 'Sin dato' : textoDelDescanso(s));

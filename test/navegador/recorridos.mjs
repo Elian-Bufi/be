@@ -1226,7 +1226,8 @@ async function evidencia({ p, d, salida }) {
   // RR-05: lo registrado al lado del requerimiento, ya leído (la media de los días con valor, o que no hay: nunca un cero).
   await p.waitForFunction(() => ['lista', 'falla'].includes(document.querySelector('[data-lo-registrado-frente-al-objetivo]')?.dataset.loRegistradoFrenteAlObjetivo ?? ''), { timeout: ESPERA, polling: 100 });
   assert.equal(await p.$eval('[data-lo-registrado-frente-al-objetivo]', (e) => e.dataset.loRegistradoFrenteAlObjetivo), 'lista');
-  assert.match(await p.$eval('[data-lo-registrado-frente-al-objetivo] dd', (e) => e.innerText), /kcal por día, de media|no es un cero/);
+  // La misma media semanal de los gráficos (GR-12): una cifra con 4 días sin faltantes o más; si no, «Sin media» y por qué.
+  assert.match(await p.$eval('[data-lo-registrado-frente-al-objetivo] dd', (e) => e.innerText), /kcal por día|Sin media[\s\S]*hacen falta 4/);
   // RR-06: la semana día por día (GR-14), con su título.
   await elemento(p, '[data-la-semana-en-el-resumen] h2', 'Los últimos 7 días');
   // RR-08: a 1440, Estado y Objetivo lado a lado; a 1024, uno debajo del otro. En los dos, nada desborda.

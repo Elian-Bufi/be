@@ -270,7 +270,10 @@ export const RECORRIDO_DE_LA_FICHA: DefinicionDelRecorrido = {
   ],
 };
 
-/** El Resumen de Nutrición: pendientes, estado, registros de la semana, objetivo, última toma y «Los últimos 7 días». */
+/**
+ * El Resumen de Nutrición: pendientes, estado, registros de la semana, «Qué cambió esta semana», objetivo, última toma y
+ * «Los últimos 7 días». Siete pasos: el tope.
+ */
 export const RECORRIDO_DEL_RESUMEN_DE_NUTRICION: DefinicionDelRecorrido = {
   id: 'nutrition-summary',
   nombre: 'Recorrido del Resumen de Nutrición',
@@ -294,6 +297,12 @@ export const RECORRIDO_DEL_RESUMEN_DE_NUTRICION: DefinicionDelRecorrido = {
       texto: 'Lo que la persona registró en la última semana, con las comidas del plan como referencia. «Ver en la ficha» abre la ficha con esos mismos días.',
     },
     {
+      id: 'que-cambio',
+      anclas: ['que-cambio-esta-semana'],
+      titulo: 'Qué cambió esta semana',
+      texto: 'Los últimos 7 días frente a los 7 anteriores: la energía y los macros registrados (la misma media del Objetivo), lo indicado en el plan si lo hay, cada comida del plan y «Lo que contó».',
+    },
+    {
       id: 'objetivo',
       anclas: ['objetivo-del-area'],
       titulo: 'Objetivo',
@@ -314,7 +323,11 @@ export const RECORRIDO_DEL_RESUMEN_DE_NUTRICION: DefinicionDelRecorrido = {
   ],
 };
 
-/** El Resumen de Entrenamiento: pendientes, estado, «Las últimas 4 semanas», objetivo vigente, evaluaciones y el contexto. */
+/**
+ * El Resumen de Entrenamiento: pendientes, estado, lo que contó la persona, el tablero por ejercicio, «Las últimas 4
+ * semanas» (previstas y registradas), las series efectivas por músculo, y el objetivo vigente con las evaluaciones.
+ * Dirección (1/12): un paso por cada sección de quien entrena, en el orden de la pantalla.
+ */
 export const RECORRIDO_DEL_RESUMEN_DE_ENTRENAMIENTO: DefinicionDelRecorrido = {
   id: 'training-summary',
   nombre: 'Recorrido del Resumen de Entrenamiento',
@@ -332,28 +345,36 @@ export const RECORRIDO_DEL_RESUMEN_DE_ENTRENAMIENTO: DefinicionDelRecorrido = {
       texto: 'Si el seguimiento está abierto, el plan activo, la última sesión registrada y la última revisión, cada uno con el camino a su sección.',
     },
     {
+      id: 'lo-que-conto',
+      anclas: ['lo-que-conto'],
+      titulo: 'Lo que contó',
+      texto: 'Las últimas notas que dejó la persona al terminar una sesión, tal cual las escribió; debajo, los minutos, el esfuerzo de cada sesión y, a pedido, sus descansos.',
+    },
+    {
+      id: 'por-ejercicio',
+      anclas: ['que-cambio-por-ejercicio'],
+      titulo: 'Qué cambió esta semana, por ejercicio',
+      texto: 'Cada ejercicio con lo indicado, los últimos 7 días frente a los 7 anteriores, el 1RM estimado con Epley y la tendencia de 4 semanas. «Historial» abre el ejercicio en el tiempo.',
+    },
+    {
       id: 'semanas',
       anclas: ['las-ultimas-semanas'],
       titulo: 'Las últimas 4 semanas',
-      texto: 'Cuántas sesiones registró la persona en cada semana; una semana sin registros es una semana sin datos, no sin entrenar. «Ver registros» abre el detalle.',
+      texto: 'Las sesiones previstas por la agenda del plan y las registradas, semana por semana y lado a lado, sin restarse. «Ver registros» abre el detalle.',
     },
+    {
+      id: 'por-musculo',
+      anclas: ['series-por-musculo'],
+      titulo: 'Series efectivas por músculo',
+      texto: 'Al abrirla, las series registradas de cada músculo en los últimos 7 días y los 7 anteriores, en la figura y en una tabla: 1 si es principal, ½ si es secundario.',
+    },
+    // Un recorrido va de 4 a 7 pasos (TEST-GUI): con las tres secciones nuevas, el objetivo y las evaluaciones van en uno
+    // (están una debajo de la otra) y el contexto de la persona queda para su botón, como en el Resumen de Nutrición.
     {
       id: 'objetivo',
-      anclas: ['objetivo-del-area'],
-      titulo: 'Objetivo vigente',
-      texto: 'Lo que se busca con el entrenamiento, con su fundamento y desde cuándo rige. Una versión nueva se funda en una evaluación; las anteriores quedan en el historial.',
-    },
-    {
-      id: 'evaluaciones',
-      anclas: ['evaluaciones-del-area'],
-      titulo: 'Evaluaciones',
-      texto: 'Cada evaluación con sus datos y de dónde sale cada uno. Desde acá registrás una nueva o le pedís información a la persona.',
-    },
-    {
-      id: 'contexto',
-      anclas: ['contexto-de-la-persona'],
-      titulo: 'Contexto de la persona',
-      texto: 'Lo importante, sus formularios, su cuerpo, sus otras áreas y tus notas, sin salir de esta pantalla. Se abre con este botón o con Alt + C.',
+      anclas: ['objetivo-del-area', 'evaluaciones-del-area'],
+      titulo: 'Objetivo vigente y evaluaciones',
+      texto: 'Lo que se busca con el entrenamiento, con su fundamento, y cada evaluación con de dónde sale cada dato. Una versión nueva del objetivo se funda en una evaluación.',
     },
   ],
 };
@@ -530,6 +551,30 @@ export function ubicarCartel(hueco: RectEnPantalla, cartel: MedidaEnPantalla, ve
   if (izquierda >= margen) return { top: centroY, left: izquierda, lado: 'izquierda' };
   return { top: acotar(maxTop, margen, maxTop), left: acotar(maxLeft, margen, maxLeft), lado: 'encima' };
 }
+
+/** Adónde se desplaza la página para un paso: el elemento al centro, arriba de todo, o con su borde de arriba en `top`. */
+export type DesplazamientoDelPaso = { readonly tipo: 'centro' } | { readonly tipo: 'arriba' } | { readonly tipo: 'en'; readonly top: number };
+
+/**
+ * Adónde llevar el elemento de un paso para que el cartel no lo tape (Resumen de Nutrición a 1280 × 800: el cartel de
+ * «Qué cambió esta semana» iba `encima`, abajo a la derecha, sobre la columna «Los 7 anteriores»).
+ * - Si al centro le queda lugar al cartel arriba o abajo, al centro (como siempre).
+ * - Si no (una sección más alta que lo que deja la ventana), el borde de arriba del elemento queda justo debajo del lugar
+ *   del cartel: el cartel va `arriba`, sobre lo anterior, y del elemento se ve el principio (su título y su primera
+ *   tabla), sin nada encima. Lo que sigue se ve al desplazarse, con el hueco siguiéndolo.
+ * - Si el cartel ocupa más de la mitad de la ventana, el elemento va arriba de todo y el cartel, `encima`: es el único
+ *   caso en que tapa algo.
+ */
+export function desplazamientoDelPaso(altoDelElemento: number, cartel: MedidaEnPantalla, ventana: MedidaEnPantalla, margen = 12, relleno = 8): DesplazamientoDelPaso {
+  const lugarDelCartel = cartel.alto + 2 * margen;
+  if (altoDelElemento + 2 * relleno + 2 * lugarDelCartel <= ventana.alto) return { tipo: 'centro' };
+  // Unos píxeles de aire: el desplazamiento cae en medios píxeles y el cartel puede crecer un renglón al cambiar de texto.
+  if (lugarDelCartel + AIRE_DEL_CARTEL <= ventana.alto / 2) return { tipo: 'en', top: lugarDelCartel + relleno + AIRE_DEL_CARTEL };
+  return { tipo: 'arriba' };
+}
+
+/** Lo que se deja de más sobre el elemento alto, para que el cartel entre arriba aunque el desplazamiento no sea exacto. */
+const AIRE_DEL_CARTEL = 8;
 
 /** Si el elemento se ve entero en la ventana. Si no, se desplaza hasta él antes de iluminarlo. */
 export function seVeEntero(elemento: RectEnPantalla, ventana: MedidaEnPantalla): boolean {

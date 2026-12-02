@@ -109,3 +109,19 @@ test('TEST-TAG-014 · con uno a tres días con valor no hay línea ni media: van
   const cuatro = geometriaDelIndicador(entrada([punto('2026-11-02', 2000), punto('2026-11-03', 2100), punto('2026-11-04', 2200), punto('2026-11-05', 2300)]));
   assert.notEqual(cuatro.modo, 'sueltos', 'con cuatro días, la línea');
 });
+
+test('M07 · un período de un solo día: el punto al medio y el rótulo en la línea del valor, no en el tope', () => {
+  const sesion = { ...punto('2026-12-01', 60), at: '2026-12-01T23:00:00.000Z' };
+  const g = geometriaDelIndicador({ puntos: [sesion], sinRegistros: [], desde: '2026-12-01', hasta: '2026-12-01', hoy: '2026-12-01', diaria: false, ancho: 300, lienzo: 72, inicioDelPlan: null, rangoMinimo: 2 });
+  assert.equal(g.puntos.length, 1);
+  assert.equal(g.puntos[0].x, 150, 'la hora de la sesión no la corre a la derecha');
+  assert.deepEqual(g.rotulos.map((r) => r.texto), ['60'], 'se rotula el 60 de la sesión, no el 61 del tope');
+  const linea = g.grilla.find((m) => m.texto === '60');
+  assert.ok(linea && Math.abs(linea.y - g.puntos[0].y) <= 1, 'el rótulo es el de la línea por la que pasa el punto');
+  const dos = geometriaDelIndicador({ puntos: [sesion, { ...punto('2026-12-01', 62), pointId: 'b', at: '2026-12-01T13:00:00.000Z' }], sinRegistros: [], desde: '2026-12-01', hasta: '2026-12-01', hoy: '2026-12-01', diaria: false, ancho: 300, lienzo: 72, inicioDelPlan: null, rangoMinimo: 2 });
+  assert.deepEqual(dos.puntos.map((p) => p.x).sort((a, b) => a - b), [100, 200], 'dos del mismo día, repartidas en su orden');
+  assert.equal(dos.rotulos[0]?.texto, dos.grilla.at(-1)?.texto, 'con dos valores distintos, el tope de siempre');
+  const diaria = geometriaDelIndicador({ ...entrada([punto('2026-12-01', 2100.5)]), sinRegistros: [], desde: '2026-12-01', hasta: '2026-12-01', hoy: '2026-12-01' });
+  assert.equal(diaria.puntos[0].x, 150);
+  assert.deepEqual(diaria.rotulos.map((r) => r.texto), ['2.100,5'], 'un valor fuera de la grilla suma su línea');
+});

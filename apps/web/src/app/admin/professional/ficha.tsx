@@ -21,6 +21,7 @@ import {
   type DecisionAdministrativa,
   type FichaDeProfesionalResponse,
   type NombreDeIcono,
+  type SituacionDeArea,
 } from '@be/domain';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -47,6 +48,12 @@ type Estado =
   | { readonly tipo: 'error'; readonly motivo: MotivoDeFalla }
   | { readonly tipo: 'listo'; readonly ficha: Ficha; readonly consultadaEn: Date; readonly actualizando: boolean; readonly fallaAlActualizar: MotivoDeFalla | null };
 
+/**
+ * Las situaciones cuya palabra no dice por qué no puede operar («Suspendida»; «Verificada, sin habilitación», que puede ser
+ * por falta de habilitación o por una retirada): ahí la frase de `operacionEnPalabras` suma. En las demás, repetiría.
+ */
+const SITUACION_QUE_NO_LO_DICE: ReadonlySet<SituacionDeArea> = new Set<SituacionDeArea>(['VERIFIED_NOT_ENABLED', 'SUSPENDED']);
+
 /** El paso que sigue según el estado: verificar; si ya está verificada, conceder la habilitación; si está suspendida, rehabilitar. */
 const PASO_QUE_SIGUE = (decisiones: readonly DecisionAdministrativa[]): DecisionAdministrativa | null =>
   (['VERIFY', 'GRANT_ENABLEMENT', 'REINSTATE'] as const).find((d) => decisiones.includes(d)) ?? null;
@@ -72,8 +79,8 @@ function TarjetaDelArea({ area, onDecidir }: { area: AreaDeLaFicha; onDecidir: (
       <p className="area-de-la-ficha__situacion">
         <Situacion situacion={area.situation} />
       </p>
-      {/* M04: con la verificación pendiente o sin presentar, la situación de arriba ya lo dice: no se repite. */}
-      {area.verification.state === 'PENDIENTE' || area.verification.state === null ? null : <p>{operacionEnPalabras(area.scope, estado)}</p>}
+      {/* M04: la frase de si opera, solo cuando suma algo a la situación (que ya dice «Pendiente», «Rechazada» o «Puede operar»). */}
+      {SITUACION_QUE_NO_LO_DICE.has(area.situation) ? <p>{operacionEnPalabras(area.scope, estado)}</p> : null}
       <dl className="datos datos--del-area">
         <div>
           <dt>{F.verificacion}</dt>

@@ -13,10 +13,14 @@
  * PF-02 (WP-FORMULARIOS-RONDA-2, FR-02): «Pedir información» está acá, como en el Resumen de Entrenamiento. Abre el
  * pedido con «Cómo comés hoy» elegido y su «para qué» sugerido, que se pueden cambiar, y al enviarlo se vuelve acá, con
  * «Solicitud enviada.».
+ *
+ * «Qué cambió esta semana» (auditoría de profundidad, el tablero de Nutrición; `tablero-de-nutricion.tsx`): el contexto
+ * se lee de 14 días en lugar de 7 (la misma lectura) y el peso sale de «Última toma» (la misma lectura); suma una sola, la
+ * de lo registrado y lo indicado por día (API-PRJ-01), que la API contesta por métrica.
  */
-import { COPY_PRIMER_PLAN, cantidad, COPY_NUTRICION, type ContextoDeRevisionResponse, type EvaluacionNutricional, type VersionDeObjetivo, type VersionDePlan } from '@be/domain';
+import { COPY_PRIMER_PLAN, cantidad, COPY_NUTRICION, type ContextoDeRevisionResponse, type CuerpoDelContextoResponse, type EvaluacionNutricional, type VersionDeObjetivo, type VersionDePlan } from '@be/domain';
 import { Enlace } from '../../../../components/enlace';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Ayuda, AvisoFlotante } from '../../../../components/ayuda';
 import { Cargando } from '../../../../components/estados';
 import { api } from '../../../../lib/api';
@@ -43,6 +47,9 @@ import { gramosDelObjetivo, macrosEnProporcion } from './planificacion';
 import { useNombres } from '../../../../lib/nombres-ocultos';
 import { FormulariosDeLaEvaluacion } from '../evaluacion/formularios-de-la-evaluacion';
 import { CorreccionesDespuesDeLaEvaluacion } from '../evaluacion/evaluacion-inicial';
+import { hoyEn } from '../seguimiento/estado';
+import { semanasDelTablero, type SemanasDelTablero } from './que-cambio-esta-semana';
+import { QueCambioEstaSemana } from './tablero-de-nutricion';
 
 interface Lecturas {
   readonly evaluaciones: Lectura<EvaluacionNutricional[]>;
@@ -68,7 +75,14 @@ export function VistaDeResumen({ alQuedarListo }: { alQuedarListo?: () => void }
   const [lecturas, setLecturas] = useState<Lecturas>({ evaluaciones: null, objetivos: null, planes: null, contexto: null });
   const delMarco = useResumenDelMarco();
   const [tomaLeida, setTomaLeida] = useState(false);
-  const alLeerLaToma = useCallback(() => setTomaLeida(true), []);
+  // Lo que leyó «Última toma»: de ahí sale el peso de los g/kg de «Qué cambió esta semana», sin otra lectura.
+  const [cuerpo, setCuerpo] = useState<CuerpoDelContextoResponse['data'] | null>(null);
+  const alLeerLaToma = useCallback((datos: CuerpoDelContextoResponse['data'] | null) => {
+    setTomaLeida(true);
+    setCuerpo(datos);
+  }, []);
+  // Las dos semanas de «Qué cambió esta semana»: el contexto se lee de sus 14 días (antes, de 7), en la misma lectura.
+  const semanas = useMemo(() => semanasDelTablero(hoyEn()), []);
   const listo = useListoParaElRecorrido(TODAS.every((c) => lecturas[c] !== null), delMarco !== null && tomaLeida);
   useEffect(() => {
     if (listo) alQuedarListo?.();
@@ -100,7 +114,7 @@ export function VistaDeResumen({ alQuedarListo }: { alQuedarListo?: () => void }
         pedido('evaluaciones') ? api.listarEvaluaciones(token, asesoradoId) : null,
         pedido('objetivos') ? api.listarObjetivos(token, asesoradoId) : null,
         pedido('planes') ? api.listarPlanes(token, asesoradoId) : null,
-        pedido('contexto') ? api.contextoDeRevision(token, asesoradoId) : null,
+        pedido('contexto') ? api.contextoDeRevision(token, asesoradoId, { periodStart: semanas.anterior.desde, periodEnd: semanas.hoy }) : null,
       ]);
       for (const x of [ev, ob, pl, cx]) if (x && sesionPerdida(x)) return;
       const vigente = (c: Clave) => turno[c] === turnos.current[c];
@@ -111,7 +125,7 @@ export function VistaDeResumen({ alQuedarListo }: { alQuedarListo?: () => void }
         contexto: cx && vigente('contexto') ? datosDe(cx) : l.contexto,
       }));
     },
-    [token, asesoradoId, sesionPerdida],
+    [token, asesoradoId, sesionPerdida, semanas],
   );
 
   useEffect(() => {
@@ -142,6 +156,8 @@ export function VistaDeResumen({ alQuedarListo }: { alQuedarListo?: () => void }
         onVerRevision={(reviewId) => (reviewId ? ir({ vista: 'revisiones', revision: reviewId }, { agregarAlHistorial: true }) : irA('revisiones'))}
         pedirInformacion={pedidoDesde('nutricion', asesoradoId)}
         alLeerLaToma={alLeerLaToma}
+        semanas={semanas}
+        cuerpo={cuerpo}
       />
     </LecturasParciales>
   );
@@ -159,6 +175,8 @@ function Resumen({
   onVerRevision,
   pedirInformacion,
   alLeerLaToma,
+  semanas,
+  cuerpo,
 }: {
   lecturas: Lecturas;
   formulario: 'evaluacion' | 'objetivo' | null;
@@ -172,11 +190,14 @@ function Resumen({
   onVerRevision: (reviewId: string | null) => void;
   /** PF-02 (FR-02): la dirección del pedido, con «Cómo comés hoy» elegido y la vuelta a este Resumen. */
   pedirInformacion: string;
-  /** La última toma terminó de leerse: el recorrido del Resumen ya sabe si su paso está. */
-  alLeerLaToma: () => void;
+  /** La última toma terminó de leerse: el recorrido del Resumen ya sabe si su paso está, y el tablero tiene el peso. */
+  alLeerLaToma: (datos: CuerpoDelContextoResponse['data'] | null) => void;
+  /** Las dos semanas de «Qué cambió esta semana». */
+  semanas: SemanasDelTablero;
+  cuerpo: CuerpoDelContextoResponse['data'] | null;
 }) {
   const { delProfesional } = useNombres();
-  const { token, asesoradoId, sesionPerdida, ir } = useNutricion();
+  const { token, asesoradoId, sesionPerdida, ir, irA } = useNutricion();
   // RR-04: lo que hace cada pendiente, sin salir del área.
   const acciones: AccionesDeLosPendientes = {
     verRevision: (reviewId) => onVerRevision(reviewId),
@@ -350,6 +371,10 @@ function Resumen({
         ) : null}
         {objetivos?.ok && !efectivo ? <p>{COPY_NUTRICION.sinObjetivo}</p> : null}
       </section>
+
+      {/* Lo que mira quien hace el seguimiento (auditoría de profundidad): esta semana frente a la anterior, como en
+          Entrenamiento. Va a todo el ancho DESPUÉS del par Estado | Objetivo, que a 1440 van lado a lado (RR-08). */}
+      <QueCambioEstaSemana contexto={contexto} semanas={semanas} cuerpo={cuerpo} onVerRegistros={() => irA('registros')} />
 
       {/* RR-07: la última toma, según el permiso efectivo (el servidor lo decide en una sola lectura). */}
       {/* La presentación de la primera vez: el recorrido espera a saber si «Última toma» está (`AlLeerLaUltimaToma`). */}

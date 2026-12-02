@@ -15,6 +15,7 @@ import {
   diaAbiertoAlEntrar,
   diasSinComidasDelPlan,
   diferenciaEnUnRenglon,
+  fechasDelTramo,
   filaEnLaVista,
   frenteALoIndicadoDeUnaComida,
   modoDeUnaComida,
@@ -22,7 +23,9 @@ import {
   opcionDeUnaComida,
   rasgosDeLaFila,
   registroDeLaOpcion,
+  renglonesDeLosDias,
   resumenDeUnDia,
+  tramoSinPlanEnPalabras,
   VISTAS_DE_REGISTROS,
   type ClaveDeVistaDeRegistros,
   type DiaDeRegistros,
@@ -259,6 +262,46 @@ test('un día sin plan vigente, o sin un día tipo determinado, lo dice y no apo
   // La comida diferente de ese día sigue ahí, en su renglón, y la vista la cuenta.
   assert.deepEqual(resumenDeUnDia(dias[0]!, true).notas, [{ rasgo: 'COMIDA_DIFERENTE', texto: '1 comida diferente' }]);
   assert.equal(contarLasVistas(dias, true).TODAS, 1);
+});
+
+test('M10 · los días seguidos sin plan vigente van en un renglón; un día con algo propio corta el tramo', () => {
+  const sinPlan = (fecha: string, extra: Partial<Dia> = {}) => dia(fecha, [], { planId: null, dayTypeId: null, ...extra });
+  const contraste: ContrasteDescriptivo = {
+    days: [
+      sinPlan('2026-11-22'),
+      // Un día sin plan con una comida diferente: tiene su renglón, y parte el tramo en dos.
+      sinPlan('2026-11-23', { dataState: 'HAS_DATA', outsidePrescription: [{ executionId: 'r-x', description: 'Milanesa' }] }),
+      sinPlan('2026-11-25'),
+      sinPlan('2026-11-26'),
+      sinPlan('2026-11-27'),
+      sinPlan('2026-11-28'),
+      dia('2026-11-29', [registrada('Almuerzo', 'r-29')]),
+      // Sin día tipo determinado no es «sin plan»: va como día.
+      dia('2026-11-30', [], { dayTypeId: null }),
+    ],
+  };
+  const dias = componerLosRegistros(contraste, null);
+  const renglones = renglonesDeLosDias(dias);
+  assert.deepEqual(
+    renglones.map((r) => (r.tipo === 'DIA' ? r.dia.fecha.slice(5) : `${r.desde.slice(5)}..${r.hasta.slice(5)} (${r.dias.length})`)),
+    ['11-30', '11-29', '11-25..11-28 (4)', '11-23', '11-22..11-22 (1)'],
+  );
+  // Ningún día se pierde: los renglones llevan los ocho.
+  assert.equal(renglones.reduce((n, r) => n + (r.tipo === 'DIA' ? 1 : r.dias.length), 0), dias.length);
+  // Un hueco en las fechas (el 24 no vino) también corta el tramo.
+  const conHueco = renglonesDeLosDias(componerLosRegistros({ days: [sinPlan('2026-11-20'), sinPlan('2026-11-22')] }, null));
+  assert.equal(conHueco.length, 2);
+  assert.ok(new Set(renglones.map((r) => r.clave)).size === renglones.length, 'claves únicas');
+});
+
+test('M10 · el renglón del tramo: «25 a 28 nov · no había un plan vigente», con las fechas cortas', () => {
+  const HOY = '2026-12-01';
+  assert.equal(tramoSinPlanEnPalabras('2026-11-25', '2026-11-28', HOY), '25 a 28 nov · no había un plan vigente');
+  assert.equal(tramoSinPlanEnPalabras('2026-11-28', '2026-11-28', HOY), '28 nov · no había un plan vigente');
+  assert.equal(fechasDelTramo('2026-10-29', '2026-11-02', HOY), '29 oct a 2 nov');
+  assert.equal(fechasDelTramo('2026-09-01', '2026-09-03', HOY), '1 a 3 sept', 'el mes corto de siempre: «sept»');
+  assert.equal(fechasDelTramo('2025-11-25', '2025-11-28', HOY), '25 a 28 nov 2025', 'otro año: el año, una vez');
+  assert.equal(fechasDelTramo('2025-12-30', '2026-01-02', HOY), '30 dic 2025 a 2 ene 2026');
 });
 
 test('«todas con las porciones del plan» se dice solo si es cierto de todas', () => {

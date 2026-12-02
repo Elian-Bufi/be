@@ -2933,6 +2933,25 @@ html:has(.acciones--fijas) {
   margin: 0;
 }
 
+/* M19: en el editor de receta, cada ingrediente en una línea, con anchos a la medida de lo que se escribe: Cantidad
+   (8 rem), Unidad (10 rem), Estado (14 rem) y «Quitar» al costado, a la altura de los controles (baja lo que ocupa un
+   rótulo). En un ancho angosto, cada uno ocupa lo que tiene. */
+.campos-del-ingrediente--en-linea {
+  grid-template-columns: minmax(0, 8rem) minmax(0, 10rem) minmax(0, 14rem) auto;
+  justify-content: start;
+}
+
+.campos-del-ingrediente__quitar {
+  justify-self: start;
+  margin-top: calc(1.55rem + 0.3rem);
+}
+
+@media (max-width: 40rem) {
+  .campos-del-ingrediente--en-linea {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .campos-del-ingrediente select {
   width: 100%;
 }
@@ -6001,18 +6020,22 @@ a.observacion__fila:focus-visible {
 }
 
 .recorrido__titulo {
+  width: fit-content;
   margin: 0 0 0.4rem;
   font-size: 1.05rem;
   line-height: 1.3;
 }
 
+/* El foco va al título para que el lector de pantalla lo lea (no se llega con Tab). Un recuadro ahí se leía como un campo
+   con error (Dirección, 2/12): con el teclado se ve, discreto, como una raya fina del color del foco debajo del título,
+   del ancho del texto. */
 .recorrido__titulo:focus {
   outline: none;
 }
 
 .recorrido__titulo:focus-visible {
-  outline: 2px solid var(--foco);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--foco) 70%, transparent);
 }
 
 .recorrido__texto {
@@ -6036,9 +6059,9 @@ a.observacion__fila:focus-visible {
   margin-right: auto;
 }
 
-.recorrido__acciones [aria-disabled='true'] {
-  opacity: 0.55;
-  cursor: not-allowed;
+/* En el primer paso, «Anterior» guarda su lugar sin verse: «Siguiente» no se corre al avanzar (RP-19). */
+.recorrido__acciones [data-sin-anterior] {
+  visibility: hidden;
 }
 
 /* «Ver el recorrido», en la barra del editor: discreto, con su ícono, del alto de los demás. */
@@ -6947,6 +6970,16 @@ button.dia-de-registros__resumen:focus-visible {
 
 .dia-de-registros__nota {
   color: var(--tenue);
+}
+
+/* M10: los días seguidos sin plan vigente, en un renglón tenue de todo el ancho, con sus fechas al principio (donde
+   empiezan las fechas de los días). Sin negrita y sin nada que abrir: no compite con los días que tienen datos. */
+.dia-de-registros__sin-plan {
+  margin: 0;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--borde);
+  color: var(--tenue);
+  font-variant-numeric: tabular-nums;
 }
 
 .dia-de-registros__comidas {
@@ -19649,6 +19682,20 @@ p.cifra-del-espacio__desglose {
   fill: var(--metrica-1);
 }
 
+/* Una semana incompleta (la primera del período de una revisión, con menos de 7 días): lo registrado, tenue y con el
+   borde punteado, distinto del punto lleno de una semana entera y del hueco de lo previsto. Su rótulo dice los días. */
+.grafico-de-semanas__punto--incompleta {
+  fill: color-mix(in srgb, var(--metrica-1) 40%, var(--superficie));
+  stroke: var(--metrica-1);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 1.5;
+}
+
+.grafico-de-semanas__subrotulo {
+  font-size: 9px;
+  font-style: italic;
+}
+
 /* DL-204 (GE-D04): lo planificado antes del inicio, punteado y tenue, con puntos huecos. */
 .grafico-de-semanas__linea--antes {
   stroke: var(--tenue);
@@ -25121,12 +25168,15 @@ html:has(.estacion:not([data-en-el-asistente])) {
 }
 
 
+/* M18: las dos columnas (entrenamiento, con su botón, y comidas, sin él) llevan la misma cabecera con el mismo alto
+   mínimo, el de un control: los títulos quedan a la misma altura y lo de abajo arranca en la misma línea. */
 .plantillas-y-habituales__cabecera {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 1rem;
+  min-height: var(--alto-control);
 }
 
 .plantillas-y-habituales__cabecera h2 {
@@ -25922,9 +25972,215 @@ html:has(.estacion:not([data-en-el-asistente])) {
   font-size: 0.82rem;
   margin: 0;
 }
-.las-ultimas-semanas .grafico-de-semanas,
 .grafico-del-periodo .grafico-de-semanas {
   max-width: 30rem;
+}
+/* «Las últimas 4 semanas»: el dibujo es más ancho que alto (`ancho` 540), así llena su tarjeta en 1920 con la misma letra
+   que el de 30rem; el tope evita que en una columna sola (1280) se agrande. */
+.las-ultimas-semanas .grafico-de-semanas {
+  max-width: 46rem;
+}
+/* En dos columnas, «Las últimas 4 semanas» ocupa dos filas: a su derecha van, una debajo de la otra, «Series efectivas por
+   músculo» (plegada, es baja) y «Objetivo vigente». Sin esto, la plegada dejaba un vacío del alto del gráfico. */
+@container (min-width: 80rem) {
+  .resumen-del-area > .las-ultimas-semanas {
+    grid-row: span 2;
+  }
+}
+
+/* ─── Lo que mira quien entrena (Dirección, 1/12): el tablero por ejercicio, lo que contó, las series por músculo ─── */
+/* Fino como el resto del Resumen: letra de tabla compacta, sin cajas de más, y nada que desborde en 1280. */
+.tablero-por-ejercicio {
+  display: grid;
+  gap: 0.4rem;
+}
+.tablero-por-ejercicio__cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.tablero-por-ejercicio__cabecera .nota {
+  margin: 0;
+}
+.tablero-por-ejercicio__fase {
+  margin-inline-end: 0.5rem;
+}
+.tablero-por-ejercicio__tabla {
+  inline-size: 100%;
+  font-size: 0.86rem;
+}
+.tablero-por-ejercicio__tabla th,
+.tablero-por-ejercicio__tabla td {
+  vertical-align: top;
+}
+.tablero-por-ejercicio__ejercicio {
+  min-inline-size: 13rem;
+  max-inline-size: 20rem;
+  text-align: start;
+  font-weight: 400;
+}
+.tablero-por-ejercicio__nombre {
+  display: block;
+  font-weight: 650;
+}
+.tablero-por-ejercicio__marcas {
+  margin: 0.15rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--tenue);
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+.tablero-por-ejercicio__dato {
+  display: block;
+  white-space: nowrap;
+}
+.tablero-por-ejercicio__detalle {
+  display: block;
+  font-size: 0.78rem;
+}
+/* «−2,5 kg en el 1RM estimado» en un renglón; «sin registros en los 7 anteriores; antes, el 9 nov», en dos. */
+.tablero-por-ejercicio__cambio {
+  min-inline-size: 11rem;
+  max-inline-size: 14rem;
+  font-variant-numeric: tabular-nums;
+}
+.tablero-por-ejercicio__pie {
+  margin: 0;
+  font-size: 0.8rem;
+}
+/* «Qué cambió esta semana» de Nutrición usa el mismo molde; las cuentas por comida son frases y se parten en 1280. */
+.tablero-de-nutricion__comidas .tablero-por-ejercicio__dato {
+  white-space: normal;
+}
+.tablero-de-nutricion__comidas td {
+  inline-size: 40%;
+}
+/* Debajo de los nutrientes: el método de la media (el mismo del Objetivo) y, sin columna de lo indicado, por qué. */
+.tablero-de-nutricion__notas {
+  display: grid;
+  gap: 0.25rem;
+  margin-block: 0.5rem 1rem;
+  max-inline-size: 72rem;
+}
+.tendencia-del-ejercicio__linea {
+  stroke: var(--metrica-1);
+  stroke-width: 1.5;
+}
+.tendencia-del-ejercicio__punto {
+  fill: var(--metrica-1);
+}
+
+.lo-que-conto__notas {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lo-que-conto__notas li {
+  display: grid;
+  gap: 0.05rem;
+  padding-inline-start: 0.6rem;
+  border-inline-start: 2px solid var(--borde);
+}
+.lo-que-conto__notas .nota {
+  font-size: 0.78rem;
+}
+.lo-que-conto__texto {
+  overflow-wrap: anywhere;
+}
+.lo-que-conto__subtitulo {
+  margin: 0.75rem 0 0.2rem;
+  font-size: 0.95rem;
+}
+.lo-que-conto__sesiones {
+  inline-size: 100%;
+  font-size: 0.86rem;
+}
+
+.series-por-musculo__plegable > summary {
+  cursor: pointer;
+  color: var(--tenue);
+  font-size: 0.86rem;
+}
+.series-por-musculo__contenido {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+.series-por-musculo__tabla {
+  inline-size: 100%;
+  font-size: 0.86rem;
+}
+/* Lo que no se reparte, en renglones cortos a lo ancho de la tarjeta (sin figura no hay columna que guardarle). */
+.series-por-musculo__sin-zonas {
+  display: grid;
+  gap: 0.2rem;
+  max-inline-size: 72ch;
+}
+.series-por-musculo__sin-zonas p {
+  margin: 0;
+}
+/* «Duración y esfuerzo» sin ningún dato: el aviso y, en el mismo renglón si entra, los descansos de la última sesión. */
+.lo-que-conto__sin-esfuerzos {
+  margin: 0 0 0.5rem;
+}
+.lo-que-conto__sin-esfuerzos .boton {
+  vertical-align: baseline;
+}
+
+/* El período de una revisión: el gráfico de semanas y el tablero, uno al lado del otro cuando entran. Lo decide el ancho
+   del lugar (una revisión registrada dentro de la lista o «Preparar la revisión»), no el de la ventana: el tablero pide
+   unos 62rem (con la letra de 14 del escritorio) para que su tabla entre sin barra (Dirección, 2/12: en la revisión
+   registrada quedaba en 672 px, cortado). Lado a lado desde 90rem: en 1920 y 1440; en 1280, uno debajo del otro y la
+   tabla a lo ancho. */
+.lo-del-periodo {
+  container-type: inline-size;
+}
+.lo-del-periodo__cuerpo {
+  display: grid;
+  gap: 0.75rem;
+}
+.lo-del-periodo__titulo {
+  margin: 0 0 0.25rem;
+  font-size: 0.9rem;
+}
+.lo-del-periodo__tablero > .nota {
+  margin: 0 0 0.35rem;
+}
+.lo-del-periodo .grafico-de-semanas {
+  max-width: 30rem;
+}
+.lo-del-periodo-a-la-vista {
+  margin-block-end: 0.75rem;
+}
+.lo-del-periodo-a-la-vista > summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+@container (min-width: 90rem) {
+  .lo-del-periodo__cuerpo {
+    grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+/* En una revisión registrada, el período usa el ancho de la revisión: el tope de lectura es para el gráfico solo. */
+.grafico-del-periodo__contenido:has(> .lo-del-periodo) {
+  max-width: none;
+}
+/* La revisión registrada es una superficie: las tapas del desplazamiento llevan su color (con el del fondo de la página
+   se veía una franja al costado de la tabla aunque entrara entera). */
+.grafico-del-periodo__contenido .desplazable-x {
+  --tapa-izquierda: var(--superficie);
+  --tapa-derecha: var(--superficie);
+}
+@media (max-width: 40rem) {
+  .series-por-musculo__contenido {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .aviso-de-datos-nuevos .boton--enlace,

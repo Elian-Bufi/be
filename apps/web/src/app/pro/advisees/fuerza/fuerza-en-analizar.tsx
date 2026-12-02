@@ -42,7 +42,7 @@
  * Como la composición (TA-25), la pregunta vive en el website y no se guarda como vista: su identificador no entra en
  * `ID_DE_PREGUNTAS`, que valida la API. El período es el de la ficha, que la API recorta al inicio del acompañamiento.
  */
-import { copyDeLaEstimacion, COPY_FUERZA, estimacionALaVista, EJERCICIOS_DE_LA_ESTIMACION_V1, numero, rotuloDeLaEstimacion, serieDisponible, type PuntoDeFuerza } from '@be/domain';
+import { copyDeLaEstimacion, COPY_FUERZA, estimacionALaVista, EJERCICIOS_DE_LA_ESTIMACION_V1, numero, rotuloDeLaEstimacion, serieDisponible, textoDeLosDudosos, type PuntoDeFuerza } from '@be/domain';
 import { useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { CuadroEnfocado } from '../../../../components/cuadro-enfocado';
 import { BloqueDeEstado, Cargando, EstadoVacio } from '../../../../components/estados';
@@ -67,6 +67,7 @@ import {
   COPY_DEL_RUIDO,
   diaConSemana,
   diaDelPunto,
+  dudososDeLaLinea,
   estimacionDelPunto,
   fechasDelEje,
   filasConLosMotivosSeguidos,
@@ -555,6 +556,12 @@ function Grafico({
         {COPY_DEL_RUIDO.validez(conOrientativas)}
         {ruido ? ` ${COPY_DEL_RUIDO.ruido(ruido)}` : ''}
       </p>
+      {/* Lo dudoso (`lo-dudoso.ts`): la misma regla que el Resumen de Entrenamiento, y cuántas series dejó afuera. */}
+      {textoDeLosDudosos(dudososDeLaLinea(linea.noEntraron)) ? (
+        <p className="fuerza-en-analizar__linea-de-lectura" data-dudosos>
+          {textoDeLosDudosos(dudososDeLaLinea(linea.noEntraron))}.
+        </p>
+      ) : null}
       {recortados.length > 0 ? (
         <p className="fuerza-en-analizar__linea-de-lectura" data-cambios-de-lo-indicado>
           {COPY_DEL_RUIDO.cambios(recortados)}

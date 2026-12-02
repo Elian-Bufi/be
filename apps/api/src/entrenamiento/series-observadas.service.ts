@@ -190,7 +190,8 @@ export class SeriesObservadasService {
     const r = estimarLaSerie({ exerciseId: s.exerciseId, fuente: 'OBSERVADA', load: s.load, completedRepetitions: s.completedRepetitions, rir: s.rir, fechaCivil: s.localDate });
     if (!r.entra) {
       throw new ErrorDeApi(422, CodigoDeError.STRENGTH_OBSERVATION_NOT_ESTIMABLE, 'Esta serie no se puede estimar con Epley v1: no se guarda.', {
-        issues: [{ code: r.motivo, path: LUGAR_DEL_MOTIVO[r.motivo] ?? 'observation' }],
+        // Lo dudoso dice qué dato lo hace dudoso (la carga o las repeticiones): la pantalla lo pone junto a ese campo.
+        issues: [{ code: r.motivo, path: (r.motivo === 'DATO_DUDOSO' ? r.campos?.[0] : undefined) ?? LUGAR_DEL_MOTIVO[r.motivo] ?? 'observation' }],
       });
     }
     return estimacionApi(r.estimacion);

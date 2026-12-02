@@ -6,12 +6,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { terminosProhibidosDeEntrenamientoEn } from './copy-entrenamiento';
+import { terminosProhibidosDeFuerzaEn } from './estimacion-de-fuerza';
 import {
   anclaDelPaso,
   apareceSolo,
   claveDelRespaldo,
   COPY_RECORRIDOS_GUIADOS,
   DEFINICIONES_DE_RECORRIDOS,
+  desplazamientoDelPaso,
   huecoDe,
   leerRespaldo,
   MarcarRecorridoRequestSchema,
@@ -128,6 +130,29 @@ test('TEST-GUI-008 · el hueco lleva un margen y no sale de la ventana; un eleme
   assert.equal(seVeEntero({ top: 760, left: 10, width: 100, height: 100 }, VENTANA), false);
 });
 
+test('TEST-GUI-028 · una sección más alta que la ventana: su borde de arriba queda debajo del cartel, que va arriba y no tapa su tabla', () => {
+  // Lo que pasaba a 1280 × 800 en «Qué cambió esta semana»: la sección, desde arriba de todo, y el cartel encima.
+  const seccion = { left: 40, width: 1200, height: 1400 };
+  assert.equal(ubicarCartel(huecoDe({ ...seccion, top: 0 }, VENTANA), CARTEL, VENTANA).lado, 'encima');
+  // Ahora: la sección se lleva hasta justo debajo del lugar del cartel.
+  const destino = desplazamientoDelPaso(seccion.height, CARTEL, VENTANA);
+  assert.deepEqual(destino, { tipo: 'en', top: 200 + 24 + 8 + 8 });
+  const top = destino.tipo === 'en' ? destino.top : 0;
+  const hueco = huecoDe({ ...seccion, top }, VENTANA);
+  const u = ubicarCartel(hueco, CARTEL, VENTANA);
+  assert.equal(u.lado, 'arriba');
+  assert.ok(!seTocan({ top: u.top, left: u.left, width: CARTEL.ancho, height: CARTEL.alto }, hueco), 'el cartel no tapa la sección');
+  assert.ok(u.top >= 12, 'el cartel entra en la ventana');
+  // Con unos píxeles de menos en el desplazamiento (medio píxel, un renglón más en el cartel), sigue yendo arriba.
+  assert.equal(ubicarCartel(huecoDe({ ...seccion, top: top - 5 }, VENTANA), CARTEL, VENTANA).lado, 'arriba');
+  // Lo que entra al centro con lugar para el cartel va al centro, como siempre.
+  assert.deepEqual(desplazamientoDelPaso(300, CARTEL, VENTANA), { tipo: 'centro' });
+  // Un elemento que entra pero no deja lugar al cartel al centro: también debajo del cartel.
+  assert.equal(desplazamientoDelPaso(500, CARTEL, VENTANA).tipo, 'en');
+  // Con un cartel de más de media ventana, arriba de todo (el único caso en que el cartel va encima).
+  assert.deepEqual(desplazamientoDelPaso(1400, { ancho: 360, alto: 420 }, VENTANA), { tipo: 'arriba' });
+});
+
 test('TEST-GUI-009 · los textos son cortos, sin términos prohibidos, y en Entrenamiento nunca «volumen»', () => {
   const prohibidos = ['cumplimiento', 'adherencia', 'racha', 'puntaje', 'asesorado', 'estación', 'volumen'];
   for (const d of Object.values(DEFINICIONES_DE_RECORRIDOS)) {
@@ -186,18 +211,21 @@ test('TEST-GUI-025 · la presentación de la primera vez: del Espacio profesiona
   const ids = (d: typeof EP) => d.pasos.map((p) => p.id);
   assert.deepEqual(ids(EP), ['te-toca', 'esperan', 'personas', 'invitar', 'novedades', 'herramientas']);
   assert.deepEqual(ids(F), ['persona', 'acceso', 'vistas', 'areas', 'indicadores']);
-  assert.deepEqual(ids(RN), ['pendientes', 'estado', 'registros', 'objetivo', 'ultima-toma', 'semana']);
-  assert.deepEqual(ids(RE), ['pendientes', 'estado', 'semanas', 'objetivo', 'evaluaciones', 'contexto']);
+  assert.deepEqual(ids(RN), ['pendientes', 'estado', 'registros', 'que-cambio', 'objetivo', 'ultima-toma', 'semana']);
+  assert.deepEqual(ids(RE), ['pendientes', 'estado', 'lo-que-conto', 'por-ejercicio', 'semanas', 'por-musculo', 'objetivo']);
   assert.deepEqual(ids(T), ['tomas', 'preparar', 'toma', 'silueta', 'secciones', 'contexto']);
   const textoDe = (d: typeof EP) => d.pasos.map((p) => `${p.titulo} ${p.texto}`).join(' ');
   const nombres: readonly [typeof EP, readonly string[]][] = [
     [EP, ['Te toca a vos', 'Esperan respuesta', 'Las personas que acompañás', '«Invitar a alguien nuevo»', 'Novedades', '«Plantillas y habituales»', '«Mis recetas»', '«Mis ejercicios»']],
     [F, ['Acceso actual', '«Resumen»', '«Patrones»', '«Línea de tiempo»', '«Analizar»', '«Pedir información»', '«Más»', 'Indicadores', '«Elegir indicadores»']],
-    [RN, ['Pendientes', 'Estado del seguimiento', 'Registros, últimos 7 días', '«Ver en la ficha»', 'Objetivo', 'Última toma', 'Los últimos 7 días']],
-    [RE, ['Pendientes', 'Estado del seguimiento', 'Las últimas 4 semanas', '«Ver registros»', 'Objetivo vigente', 'Evaluaciones', 'Alt + C']],
+    [RN, ['Pendientes', 'Estado del seguimiento', 'Registros, últimos 7 días', '«Ver en la ficha»', 'Qué cambió esta semana', 'Lo que contó', 'Objetivo', 'Última toma', 'Los últimos 7 días']],
+    [RE, ['Pendientes', 'Estado del seguimiento', 'Lo que contó', 'Qué cambió esta semana, por ejercicio', '«Historial»', 'Las últimas 4 semanas', '«Ver registros»', 'Series efectivas por músculo', 'Objetivo vigente y evaluaciones']],
     [T, ['Tomas', 'Preparar una toma', 'En el cuerpo', '«Evolución»', '«Composición corporal»', '«Lámina»', 'Alt + C']],
   ];
   for (const [d, lista] of nombres) for (const n of lista) assert.ok(textoDe(d).includes(n), `${d.id}: ${n}`);
   // Lo indicado frente a lo registrado se ubica, no se resta ni se califica.
-  for (const d of [RN, RE]) assert.doesNotMatch(textoDe(d), /\b(bien|mal|cumpli|logr|falt[óo])/i, d.id);
+  for (const d of [RN, RE]) assert.doesNotMatch(textoDe(d), /\b(bien|mal|cumpli|logr|falt[óo]|mejor[óo]|empeor|volumen)/i, d.id);
+  // El Resumen de Entrenamiento pasa la guardia de Entrenamiento y la de fuerza (el 1RM estimado).
+  assert.deepEqual(terminosProhibidosDeEntrenamientoEn(textoDe(RE)), []);
+  assert.deepEqual(terminosProhibidosDeFuerzaEn(textoDe(RE)), []);
 });

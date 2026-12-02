@@ -134,7 +134,7 @@ export interface DiaDeLaHoja {
 
 export interface EjercicioDeLaHoja {
   readonly nombre: string;
-  /** Lo que piden sus series, en un renglón: «4 × 8–10 rep. · 47,5 kg · RIR 2 · descanso 02:00». */
+  /** Lo que piden sus series, en un renglón: «4 × 8–10 rep. · 47,5 kg · RIR 2 · descanso 2 min» (B05: el formato único). */
   readonly resumen: string;
   readonly series: readonly SerieDelPlan[];
   readonly conRir: boolean;

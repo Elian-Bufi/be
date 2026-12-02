@@ -401,10 +401,11 @@ test('RM-30 · la carga por implemento o las repeticiones por lado quedan fuera 
 
 test('RM-31 · ninguna estimación produce un aviso, una novedad ni «Te toca a vos»', () => {
   const fuente = readFileSync(join(__dirname, '..', 'src', 'estimacion-de-fuerza.ts'), 'utf8');
-  // El método no importa nada de avisos ni de novedades: solo la guardia de Entrenamiento y el formato de los números.
+  // El método no importa nada de avisos ni de novedades: solo la guardia de Entrenamiento, el formato de los números y la
+  // regla de lo dudoso (desde el 2/12), que deja afuera y cuenta, sin avisar.
   assert.deepEqual(
     [...fuente.matchAll(/from '(\.\/[^']+)'/g)].map((m) => m[1]),
-    ['./copy-entrenamiento', './formato-numeros'],
+    ['./copy-entrenamiento', './formato-numeros', './lo-dudoso'],
   );
   for (const t of textosDelMetodo()) assert.doesNotMatch(t.toLowerCase(), /te toca a vos|novedad|felicit|¡/, t);
 });

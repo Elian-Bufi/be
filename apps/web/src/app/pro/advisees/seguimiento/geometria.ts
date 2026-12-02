@@ -538,7 +538,14 @@ export function geometriaDelIndicador(entrada: EntradaDelIndicador): GeometriaDe
   const arriba = 6;
   const abajo = e.lienzo - 4;
   const yEn = (v: number): number => sinRuido(arriba + (1 - (v - lo) / (hi - lo)) * (abajo - arriba));
+  // M07: en un período de un solo día, la hora de la sesión o de la toma no ubica nada (no hay otro día con qué
+  // compararla): la observación va al medio y, si hay varias, repartidas en su orden.
+  const delDia = dias.length === 1 ? [...conValor].sort((a, b) => xDe(a) - xDe(b)) : [];
   const xEn = (x: number): number => sinRuido(((x - x0) / (x1 - x0)) * e.ancho);
+  const xDeLaObservacion = (p: PuntoAnalitico): number => {
+    const orden = delDia.indexOf(p);
+    return orden >= 0 ? sinRuido((e.ancho * (orden + 1)) / (delDia.length + 1)) : xEn(xDe(p));
+  };
   const fueraDeEscala = (v: number): boolean => v < lo || v > hi;
 
   // La grilla y sus dos rótulos, adentro: el tope por encima de su línea y la base por debajo, para que no se pisen.
@@ -548,10 +555,27 @@ export function geometriaDelIndicador(entrada: EntradaDelIndicador): GeometriaDe
   const grilla: { y: number; valor: number; texto: string }[] = [];
   for (let v = Math.ceil(sinRuido(lo / paso)) * paso; v <= hi + 1e-9; v = sinRuido(v + paso)) grilla.push({ y: Math.round(yEn(v)) + 0.5, valor: sinRuido(v), texto: numeroConPrecision(sinRuido(v), decimales) });
   const rotulos: { y: number; texto: string }[] = [];
-  const tope = grilla[grilla.length - 1];
-  const piso = grilla[0];
-  if (tope) rotulos.push({ y: tope.y - 4 >= 10 ? tope.y - 4 : tope.y + 13, texto: tope.texto });
-  if (piso && piso !== tope && piso.y + 13 <= e.lienzo && piso.y - (tope?.y ?? 0) >= 18) rotulos.push({ y: piso.y + 13, texto: piso.texto });
+  const rotuloSobre = (linea: { y: number; texto: string }): { y: number; texto: string } => ({ y: linea.y - 4 >= 10 ? linea.y - 4 : linea.y + 13, texto: linea.texto });
+  // M07: con un solo dato (una sola observación, o un período de un día), lo que se rotula es la línea de ese valor, no
+  // el tope: «61» encima de un 60 se leía como el dato. Si el valor no cae en la grilla, su línea se suma. Con varias
+  // observaciones iguales sigue la regla de siempre (TA-72: el tope y la base, en enteros si se cuenta).
+  const valoresDistintos = new Set(base.map((v) => sinRuido(v)));
+  const unico = valoresDistintos.size === 1 && (conValor.length === 1 || dias.length === 1) ? (base[0] as number) : null;
+  if (unico !== null && !fueraDeEscala(unico)) {
+    let linea = grilla.find((m) => Math.abs(m.valor - unico) < 1e-9);
+    if (!linea) {
+      const decimalesDelValor = Number.isInteger(sinRuido(unico)) ? 0 : Number.isInteger(sinRuido(unico * 10)) ? 1 : 2;
+      linea = { y: Math.round(yEn(unico)) + 0.5, valor: sinRuido(unico), texto: numeroConPrecision(sinRuido(unico), decimalesDelValor) };
+      grilla.push(linea);
+      grilla.sort((a, b) => a.valor - b.valor);
+    }
+    rotulos.push(rotuloSobre(linea));
+  } else {
+    const tope = grilla[grilla.length - 1];
+    const piso = grilla[0];
+    if (tope) rotulos.push(rotuloSobre(tope));
+    if (piso && piso !== tope && piso.y + 13 <= e.lienzo && piso.y - (tope?.y ?? 0) >= 18) rotulos.push({ y: piso.y + 13, texto: piso.texto });
+  }
 
   // Los puntos: lo que cae fuera de la escala no es un punto, es una muesca.
   const muescas: { x: number; abajo: boolean }[] = [];
@@ -559,12 +583,12 @@ export function geometriaDelIndicador(entrada: EntradaDelIndicador): GeometriaDe
   const dibujables = conValor.filter((p) => {
     const v = p.value as number;
     if (!fueraDeEscala(v)) return true;
-    muescas.push({ x: e.diaria ? xDelDia(p.date) : xEn(xDe(p)), abajo: v < lo });
+    muescas.push({ x: e.diaria ? xDelDia(p.date) : xDeLaObservacion(p), abajo: v < lo });
     if (v < lo) fuera.abajo += 1;
     else fuera.arriba += 1;
     return false;
   });
-  const xDelPunto = (p: PuntoAnalitico): number => (e.diaria ? xDelDia(p.date) : xEn(xDe(p)));
+  const xDelPunto = (p: PuntoAnalitico): number => (e.diaria ? xDelDia(p.date) : xDeLaObservacion(p));
   const ultimoFirme = [...firmes].filter((p) => !fueraDeEscala(p.value as number)).sort((a, b) => xDe(a) - xDe(b)).at(-1) ?? null;
   // Los grupos de la línea: lo completo y dentro de la escala, seguido (en una serie diaria, días consecutivos) y del
   // mismo tramo. Un punto completo que queda solo en su grupo es una aislada: lleva marca aunque haya poco lugar.

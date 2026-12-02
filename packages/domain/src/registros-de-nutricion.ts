@@ -307,6 +307,79 @@ export function resumenDeUnDia(d: DiaDeRegistros, conLaLinea: boolean): ResumenD
   };
 }
 
+// ─── Los días seguidos sin plan, en un renglón (pasada final, M10) ─────────────────────────────────────────
+
+/**
+ * Un renglón de la lista de Registros: un día con lo suyo, o un tramo de días seguidos sin plan vigente y sin nada que
+ * mostrar. Cuatro renglones iguales en negrita («Ese día no había un plan vigente.») pesaban más que los días con datos:
+ * el tramo va en uno solo, tenue.
+ */
+export type RenglonDeRegistros =
+  | { readonly tipo: 'DIA'; readonly clave: string; readonly dia: DiaDeRegistros }
+  | {
+      readonly tipo: 'SIN_PLAN';
+      readonly clave: string;
+      /** El primer día del tramo y el último (en un tramo de un día, el mismo). */
+      readonly desde: string;
+      readonly hasta: string;
+      /** Los días del tramo, del más nuevo al más viejo, como vienen en la lista. */
+      readonly dias: readonly DiaDeRegistros[];
+    };
+
+/** Un día sin plan vigente y sin ninguna fila: una comida diferente registrada ese día lo deja como un día con lo suyo. */
+const soloSinPlan = (d: DiaDeRegistros): boolean => d.sinComidasDelPlan === 'SIN_PLAN' && d.filas.length === 0;
+
+const diaSiguiente = (fecha: string): string => {
+  const d = new Date(`${fecha}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+};
+
+/**
+ * Los renglones de la lista, en el orden de los días (del más nuevo al más viejo): los días seguidos sin plan vigente y
+ * sin filas se juntan en un tramo; un día suelto en esa situación también va como tramo, para que se lea igual. Ningún
+ * día se pierde: el tramo los lleva todos.
+ */
+export function renglonesDeLosDias(dias: readonly DiaDeRegistros[]): RenglonDeRegistros[] {
+  const renglones: RenglonDeRegistros[] = [];
+  for (const d of dias) {
+    const anterior = renglones[renglones.length - 1];
+    if (soloSinPlan(d)) {
+      // La lista va del más nuevo al más viejo: el día se suma al tramo si es el anterior a su primer día.
+      if (anterior?.tipo === 'SIN_PLAN' && diaSiguiente(d.fecha) === anterior.desde) {
+        renglones[renglones.length - 1] = { ...anterior, clave: `sin-plan|${d.fecha}|${anterior.hasta}`, desde: d.fecha, dias: [...anterior.dias, d] };
+      } else {
+        renglones.push({ tipo: 'SIN_PLAN', clave: `sin-plan|${d.fecha}|${d.fecha}`, desde: d.fecha, hasta: d.fecha, dias: [d] });
+      }
+    } else {
+      renglones.push({ tipo: 'DIA', clave: d.fecha, dia: d });
+    }
+  }
+  return renglones;
+}
+
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'] as const;
+const diaYMes = (f: string): string => `${Number(f.slice(8, 10))} ${MESES[Number(f.slice(5, 7)) - 1] ?? ''}`;
+
+/**
+ * Las fechas de un tramo, cortas y sin repetir lo que comparten: «28 nov»; «25 a 28 nov»; «29 oct a 2 nov»; con un año
+ * que no es el de hoy, el año al final («25 a 28 nov 2025»), y cada fecha con el suyo si son distintos.
+ */
+export function fechasDelTramo(desde: string, hasta: string, hoy: string): string {
+  const anioDe = (f: string): string => f.slice(0, 4);
+  const conAnio = (f: string): string => `${diaYMes(f)} ${anioDe(f)}`;
+  if (anioDe(desde) !== anioDe(hasta)) return `${conAnio(desde)} a ${conAnio(hasta)}`;
+  const cola = anioDe(hasta) === anioDe(hoy) ? '' : ` ${anioDe(hasta)}`;
+  if (desde === hasta) return `${diaYMes(hasta)}${cola}`;
+  const mismoMes = desde.slice(0, 7) === hasta.slice(0, 7);
+  return `${mismoMes ? Number(desde.slice(8, 10)) : diaYMes(desde)} a ${diaYMes(hasta)}${cola}`;
+}
+
+/** El renglón del tramo: «25 a 28 nov · no había un plan vigente». */
+export function tramoSinPlanEnPalabras(desde: string, hasta: string, hoy: string): string {
+  return `${fechasDelTramo(desde, hasta, hoy)} · no había un plan vigente`;
+}
+
 /**
  * Si un día arranca abierto: tiene una comida diferente o algo distinto de lo indicado. Los demás van en un renglón, con
  * sus cuentas, y se abren a pedido: plegar no esconde.

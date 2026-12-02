@@ -282,7 +282,9 @@ test('TEST-ET2-10 · los bordes (revisión de #325): el 10 % justo, la escala qu
   // La cuenta que redondea a 0 o pasa de 1000 no calibra (la base la rechazaría con un 500) ni es el registro.
   assert.deepEqual(calibrar({ carga: kg(0.1), repeticiones: 1, rir: 0 }), { ok: false, motivo: 'FUERA_DE_ESCALA' });
   assert.deepEqual(calibrar({ carga: kg(900), repeticiones: 12, rir: 2 }), { ok: false, motivo: 'FUERA_DE_ESCALA' });
-  assert.deepEqual(calibrar({ carga: kg(1000), repeticiones: 1, rir: 0 }), { ok: true, valor: kg(1000) });
+  // El borde de la escala, en libras: 1000 kg en una serie ya es un dato dudoso (`lo-dudoso.ts`, desde el 2/12).
+  assert.deepEqual(calibrar({ carga: { value: 1000, unit: 'lb' }, repeticiones: 1, rir: 0 }), { ok: true, valor: { value: 1000, unit: 'lb' } });
+  assert.deepEqual(calibrar({ carga: kg(1000), repeticiones: 1, rir: 0 }), { ok: false, motivo: 'DATO_DUDOSO' });
   const persona = { load: kg(900), completedRepetitions: 12, rir: 2, fieldOrigins: { load: 'PERSON', completedRepetitions: 'PERSON', rir: 'PERSON' } } as const;
   assert.equal(entraEnElRegistro(persona), false);
   assert.equal(entraEnElRegistro({ ...persona, load: kg(100) }), true);

@@ -692,6 +692,15 @@ export async function simulacro({ p, d, salida }) {
       await medir(b, 'Resumen de Entrenamiento: las últimas 4 semanas', () => elemento(p, '[data-las-ultimas-semanas] [data-grafico-de-semanas]'));
       const tabla = await p.$eval('[data-las-ultimas-semanas] .grafico-de-semanas__dibujo', (e) => e.getAttribute('aria-label'));
       obs.push(`Las últimas 4 semanas: «${tabla}».`);
+      // Dirección (1/12): las previstas al lado de las registradas, o la línea de que el plan no tiene días.
+      const previstas = await p.$eval('[data-las-ultimas-semanas]', (e) => (e.querySelector('[data-sin-dias], [data-sin-plan]')?.textContent ?? 'con previstas').trim());
+      obs.push(`Previstas: ${previstas}.`);
+      // El tablero por ejercicio: la sesión de hoy entra en «Últimos 7 días».
+      await medir(b, 'Resumen de Entrenamiento: qué cambió esta semana, por ejercicio', () => elemento(p, '[data-tablero-por-ejercicio]'));
+      const ejercicios = await p.$$eval('[data-tablero-por-ejercicio] tbody th[scope="row"] .tablero-por-ejercicio__nombre', (es) => es.map((e) => e.textContent?.trim() ?? ''));
+      obs.push(`Qué cambió esta semana: ${ejercicios.length} ejercicios${ejercicios.length > 0 ? ` (${ejercicios.join(', ')})` : ''}.`);
+      await p.$eval('[data-tablero-por-ejercicio]', (e) => e.scrollIntoView({ block: 'center' }));
+      await capturas(p, salida, 'simulacro-09b-resumen-de-entrenamiento-por-ejercicio', { clave: true });
       await p.$eval('[data-las-ultimas-semanas]', (e) => e.scrollIntoView({ block: 'center' }));
       await capturas(p, salida, 'simulacro-09b-resumen-de-entrenamiento', { clave: true });
       return obs;

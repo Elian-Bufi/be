@@ -20,7 +20,7 @@
  */
 import { entraEnLaEstimacion, type SentidoDeLaMarca } from '@be/domain';
 import { useId, useMemo, useState } from 'react';
-import { loQueHaceFalta, sesionesSoloOrientativas } from '../../fuerza/fuerza';
+import { dudososDeLaLinea, loQueHaceFalta, sesionesSoloOrientativas } from '../../fuerza/fuerza';
 import { useLecturaDeFuerza } from '../../fuerza/lectura-de-fuerza';
 import { COPY_DE_LOS_GRAFICOS as G } from '../copy';
 import { diaYMes, inicioDelEje } from '../eje-de-fechas';
@@ -68,7 +68,7 @@ export function FuerzaEstimada({ lectura, periodo, densidad, ejercicio, bandas, 
     return {
       carril: carrilDeLaFuerza(puntos, linea.puntos, linea.unidad, sinEstimacion),
       porVersion: lecturasPorVersion(linea.puntos, fuerza.versiones, linea.unidad),
-      validezYRuido: validezYRuidoDeLaFuerza(linea.puntos, linea.unidad, incluir),
+      validezYRuido: validezYRuidoDeLaFuerza(linea.puntos, linea.unidad, incluir, dudososDeLaLinea(linea.noEntraron)),
     };
   }, [fuerza, linea, incluir, comparador, ejercicio?.exerciseKey, periodo]);
 

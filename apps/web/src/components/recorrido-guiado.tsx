@@ -17,6 +17,8 @@
  *   hueco son solo para la vista. Con `prefers-reduced-motion`, el hueco salta sin animarse y el desplazamiento no es suave.
  * - **Se adapta a la ventana:** un paso cuyo elemento no está en la pantalla (o no se ve: mide 0) se saltea; uno que está
  *   pero cortado, se desplaza hasta él. Al desplazar o cambiar el tamaño de la ventana, el hueco y el cartel lo siguen.
+ *   Una sección más alta que lo que deja la ventana se lleva hasta justo debajo del lugar del cartel
+ *   (`desplazamientoDelPaso`): el cartel va arriba y no tapa su tabla.
  *
  * Los pasos se anclan con `data-recorrido="…"` en la pantalla (GUI-D06). Cuándo aparece solo y qué se recuerda lo decide
  * `useRecorridoGuiado`: la primera vez que el usuario abre la interfaz, recordado por la API por usuario.
@@ -25,6 +27,7 @@ import {
   apareceSolo,
   claveDelRespaldo,
   COPY_RECORRIDOS_GUIADOS as C,
+  desplazamientoDelPaso,
   huecoDe,
   leerRespaldo,
   moverse,
@@ -266,8 +269,17 @@ function RecorridoAbierto({ definicion, alCerrar }: { definicion: DefinicionDelR
       return;
     }
     const r = el.getBoundingClientRect();
-    if (!seVeEntero({ top: r.top, left: r.left, width: r.width, height: r.height }, ventana())) {
-      el.scrollIntoView({ block: r.height > ventana().alto ? 'start' : 'center', inline: 'nearest', behavior: sinMovimiento() ? 'auto' : 'smooth' });
+    const v = ventana();
+    const c = cartel.current;
+    const medida = c ? { ancho: c.offsetWidth, alto: c.offsetHeight } : null;
+    // Se desplaza si el elemento está cortado, o si entero no le deja lugar al cartel (iría encima). Una sección más alta
+    // que lo que deja la ventana queda con su borde de arriba justo debajo del cartel, que va arriba y no la tapa.
+    const encima = medida !== null && ubicarCartel(huecoDe({ top: r.top, left: r.left, width: r.width, height: r.height }, v), medida, v).lado === 'encima';
+    if (!seVeEntero({ top: r.top, left: r.left, width: r.width, height: r.height }, v) || encima) {
+      const comportamiento: ScrollBehavior = sinMovimiento() ? 'auto' : 'smooth';
+      const destino = medida ? desplazamientoDelPaso(r.height, medida, v) : { tipo: r.height > v.alto ? ('arriba' as const) : ('centro' as const) };
+      if (destino.tipo === 'en') window.scrollTo({ top: window.scrollY + r.top - destino.top, behavior: comportamiento });
+      else el.scrollIntoView({ block: destino.tipo === 'arriba' ? 'start' : 'center', inline: 'nearest', behavior: comportamiento });
     }
     medir();
   }, [paso, pasarDeLargo, medir]);
@@ -377,15 +389,15 @@ function RecorridoAbierto({ definicion, alCerrar }: { definicion: DefinicionDelR
           <button type="button" className="boton boton--discreto" data-omitir-recorrido onClick={() => alCerrar('SKIPPED')}>
             {C.omitir}
           </button>
-          {/* «Anterior» está siempre: en el primer paso, apagado. Así «Siguiente» no cambia de lugar (RP-19). */}
+          {/* «Anterior» guarda su lugar siempre, así «Siguiente» no cambia de lugar (RP-19); en el primer paso no hay a dónde
+              volver: no se ve, no se enfoca y el lector no lo oye (Dirección, 2/12: apagado se leía activo). */}
           <button
             type="button"
-            className="boton boton--secundario boton--compacto"
+            className="boton boton--secundario boton--compacto recorrido__anterior"
             data-anterior-del-recorrido
-            aria-disabled={indice === 0 ? true : undefined}
-            onClick={() => {
-              if (indice > 0) mover('anterior');
-            }}
+            disabled={indice === 0}
+            data-sin-anterior={indice === 0 ? '' : undefined}
+            onClick={() => mover('anterior')}
           >
             {C.anterior}
           </button>
