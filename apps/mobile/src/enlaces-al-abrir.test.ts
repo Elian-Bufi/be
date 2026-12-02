@@ -52,6 +52,8 @@ describe('los enlaces que abren la app', () => {
     // La app se vuelve a montar (cambió el tamaño de letra) y getInitialURL devuelve el mismo enlace.
     expect(enlaceInicialSinAtender('https://be.example/abrir/nutricion')).toBeNull();
     expect(enlaceInicialSinAtender(null)).toBeNull();
+    // Otro enlace con el proceso vivo (Android creó otra actividad): se atiende.
+    expect(enlaceInicialSinAtender('https://be.example/abrir/entrenamiento')).toBe('https://be.example/abrir/entrenamiento');
   });
 
   test('la app usa el pedido pendiente al aparecer la sesión y filtra el enlace inicial', () => {

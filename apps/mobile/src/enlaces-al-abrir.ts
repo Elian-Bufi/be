@@ -29,7 +29,7 @@ export function rutaDelPedido(pedido: PedidoDelEnlace): Ruta {
   return pedido.destino === 'nutricion' ? { nombre: 'hoy' } : pedido.destino === 'entrenamiento' ? { nombre: 'entrenamiento' } : { nombre: 'inicio' };
 }
 
-/** El pedido que espera la sesión. Lo tiene la pantalla (una ref): si la app se vuelve a montar, empieza vacío. */
+/** El pedido que espera la sesión. Lo tiene la pantalla (un useState): si la app se vuelve a montar, empieza vacío. */
 export interface PedidoPendiente {
   /** Un enlace que llegó: con sesión, la ruta a la que ir ya; sin ella, `null` y queda pendiente. */
   recibir(url: string | null | undefined, conSesion: boolean): Ruta | null;
@@ -55,20 +55,24 @@ export function crearPedidoPendiente(): PedidoPendiente {
   };
 }
 
-/** Si el enlace inicial de este proceso ya se atendió. Del módulo: sobrevive a que la app se vuelva a montar. */
-let enlaceInicialAtendido = false;
+/**
+ * El último enlace inicial ya atendido en este proceso. Del módulo: sobrevive a que la app se vuelva a montar. Se compara
+ * con la URL y no con una marca: si Android recrea la pantalla devuelve el mismo enlace (se ignora), y si un enlace nuevo
+ * crea otra actividad con el proceso vivo, es distinto (se atiende).
+ */
+let ultimoEnlaceInicialAtendido: string | null = null;
 
 /**
- * El enlace con el que se abrió la app, la primera vez que se pide en este proceso; después, `null`. Lo que llega con la
- * app abierta (el evento `url`) no pasa por acá: se atiende siempre.
+ * El enlace con el que se abrió la app, si todavía no se atendió en este proceso; si es el mismo de antes, `null`. Lo que
+ * llega con la app abierta (el evento `url`) no pasa por acá: se atiende siempre.
  */
 export function enlaceInicialSinAtender(url: string | null | undefined): string | null {
-  if (enlaceInicialAtendido) return null;
-  enlaceInicialAtendido = true;
-  return url ?? null;
+  if (!url || url === ultimoEnlaceInicialAtendido) return null;
+  ultimoEnlaceInicialAtendido = url;
+  return url;
 }
 
 /** Solo para las pruebas: un proceso nuevo. */
 export function olvidarElEnlaceInicial(): void {
-  enlaceInicialAtendido = false;
+  ultimoEnlaceInicialAtendido = null;
 }
