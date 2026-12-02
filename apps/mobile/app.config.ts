@@ -111,7 +111,12 @@ const config: ExpoConfig = {
             {
               action: 'VIEW',
               autoVerify: true,
-              data: [{ scheme: 'https', host: HOST_DEL_WEBSITE, pathPrefix: '/invitacion' }],
+              // `/invitacion` primero: las verificaciones del App Link leen la primera. `/abrir` es el enlace del recordatorio
+              // que el profesional manda por WhatsApp: abre la app en Inicio.
+              data: [
+                { scheme: 'https', host: HOST_DEL_WEBSITE, pathPrefix: '/invitacion' },
+                { scheme: 'https', host: HOST_DEL_WEBSITE, pathPrefix: '/abrir' },
+              ],
               category: ['BROWSABLE', 'DEFAULT'],
             },
           ],

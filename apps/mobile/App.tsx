@@ -57,7 +57,7 @@ import { disposicionDeLaBarra, lugarDelContenido } from './src/disposicion-de-la
 import { ZONAS } from './src/navegacion';
 import { almacenSeguro } from './src/almacen-seguro';
 import { esAvisoDeBe, renovar } from './src/avisos';
-import { invitacionDelEnlace } from './src/enlace-de-invitacion';
+import { esEnlaceParaAbrir, invitacionDelEnlace } from './src/enlace-de-invitacion';
 import { PantallaDeInvitacion } from './src/pantallas/invitacion';
 import { avisoQueAbrioLaApp, dependenciasDeAvisos, escucharAvisosRecibidos, escucharAvisosTocados } from './src/avisos-del-telefono';
 import { Cabecera, DesvanecidoDeLaCabecera } from './src/cabecera';
@@ -518,6 +518,11 @@ function Contenido() {
   // invitación; sin sesión, queda pendiente: no se interrumpe la verificación de una credencial guardada.
   useEffect(() => {
     const abrir = (url: string | null) => {
+      // El recordatorio del profesional (`/abrir`): con sesión, Inicio; sin ella, el inicio de sesión y después Inicio.
+      if (esEnlaceParaAbrir(url)) {
+        if (sesionActual.current) ir({ nombre: 'inicio' });
+        return;
+      }
       const secreto = invitacionDelEnlace(url);
       if (!secreto) return;
       if (sesionActual.current) ir({ nombre: 'invitacion', secreto });

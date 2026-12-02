@@ -60,6 +60,7 @@ import { DIAS_DEL_RESUMEN } from './semanas-del-resumen';
 import { hoyEn, restarDias } from '../seguimiento/estado';
 import { UltimaRevision } from '../ultima-revision';
 import { PendientesDelArea } from '../pendientes-del-area';
+import { RecordatorioPorWhatsApp } from '../recordatorio-por-whatsapp';
 import { pedidoDesde } from '../forms/formulario-de-inicio';
 import { ConceptosFrecuentes, lugarDelConcepto } from '../conceptos-frecuentes';
 import { evaluacionMasReciente } from '../evaluacion-reciente';
@@ -182,6 +183,7 @@ export function VistaDeResumen({ alQuedarListo }: { alQuedarListo?: () => void }
             abrirPlan: () => irA('plan'),
           }}
         />
+        <RecordatorioPorWhatsApp area="ENTRENAMIENTO" />
         <Estado lecturas={lecturas} onIrA={irA} onVerRevision={(reviewId) => (reviewId ? ir({ vista: 'revisiones', revision: reviewId }, { agregarAlHistorial: true }) : irA('revisiones'))} />
         {lecturas.contexto?.ok ? <LasUltimasSemanas ejecuciones={lecturas.contexto.datos.registeredExecutions} hoy={lecturas.contexto.datos.period.end} onVerRegistros={() => irA('ejecuciones')} /> : null}
 

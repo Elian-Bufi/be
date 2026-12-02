@@ -1,0 +1,70 @@
+/**
+ * Pedido de Dirección del 2026-12-02 · «Recordáselo por WhatsApp» desde el Resumen de un área, y la página /abrir:
+ *  1. el enlace de WhatsApp (`lib/recordatorio-por-whatsapp.ts`): con teléfono y sin él, el texto codificado;
+ *  2. el mensaje: el nombre, el enlace a /abrir y ningún dato de salud;
+ *  3. la página /abrir existe, con su título, «Abrir BE» a `be://` y el acceso a la descarga;
+ *  4. la acción está en el Resumen de Nutrición y en el de Entrenamiento.
+ *
+ * Uso: node --test apps/web/test/recordatorio-por-whatsapp.test.mjs (después de construir @be/domain).
+ */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const { enlaceDeRecordatorio, enlaceParaAbrirLaApp, mensajeDeRecordatorio } = await import('../src/lib/recordatorio-por-whatsapp.ts');
+
+const WEB = join(dirname(fileURLToPath(import.meta.url)), '..');
+const leer = (ruta) => readFileSync(join(WEB, ruta), 'utf8');
+const ENLACE = enlaceParaAbrirLaApp('https://be.example/');
+
+test('el enlace para abrir la app es /abrir del website, sin barras de más', () => {
+  assert.equal(ENLACE, 'https://be.example/abrir');
+  assert.equal(enlaceParaAbrirLaApp('https://be.example'), 'https://be.example/abrir');
+});
+
+test('con teléfono, wa.me/<dígitos>?text=<texto codificado>; sin él, wa.me/?text=<texto> y se elige el contacto', () => {
+  const texto = mensajeDeRecordatorio('NUTRICION', 'Ana Gómez', ENLACE);
+  const con = enlaceDeRecordatorio('5491155550000', texto);
+  assert.equal(con, `https://wa.me/5491155550000?text=${encodeURIComponent(texto)}`);
+  const sin = enlaceDeRecordatorio(null, texto);
+  assert.equal(sin, `https://wa.me/?text=${encodeURIComponent(texto)}`);
+  // El texto viaja codificado: nada de espacios, tildes ni signos sueltos en la dirección.
+  for (const url of [con, sin]) assert.match(url, /^https:\/\/wa\.me\/\d*\?text=[A-Za-z0-9%._~!'()*-]+$/);
+  assert.equal(decodeURIComponent(new URL(con).searchParams.get('text')), texto);
+});
+
+test('los mensajes: cálidos, con el nombre y el enlace, y sin datos de salud', () => {
+  const nutricion = mensajeDeRecordatorio('NUTRICION', 'Ana', ENLACE);
+  const entrenamiento = mensajeDeRecordatorio('ENTRENAMIENTO', 'Ana', ENLACE);
+  assert.equal(nutricion, 'Hola, Ana: ¿te acordás de registrar tus comidas en BE? Te dejo el acceso: https://be.example/abrir');
+  assert.equal(entrenamiento, 'Hola, Ana: hoy te toca entrenar. Lo tenés en BE: https://be.example/abrir');
+  for (const m of [nutricion, entrenamiento]) {
+    // Sin cifras (pesos, días, kilos), salvo las del propio enlace; sin juicio ni reto.
+    assert.doesNotMatch(m.replace(ENLACE, ''), /\d/);
+    assert.doesNotMatch(m, /no registraste|días|kg|peso|cumpl|falt|deb[eé]s|atrasad/i);
+  }
+});
+
+test('con «Ocultar nombres» el saludo va sin nombre: la referencia neutral no se le escribe a nadie', () => {
+  assert.equal(mensajeDeRecordatorio('NUTRICION', 'Persona · d21da6', ENLACE).startsWith('Hola: '), true);
+  assert.equal(mensajeDeRecordatorio('ENTRENAMIENTO', null, ENLACE).startsWith('Hola: '), true);
+});
+
+test('la página /abrir existe: título, «Abrir BE» a be:// y el acceso a la descarga de la portada', () => {
+  const pagina = leer('src/app/abrir/page.tsx');
+  assert.match(pagina, /<h1>Abrí BE en tu teléfono<\/h1>/);
+  assert.match(pagina, /href="be:\/\/"/);
+  assert.match(pagina, /Abrir BE/);
+  assert.match(pagina, /href="\/#la-app"/);
+  assert.match(leer('src/app/page.tsx'), /id="la-app"/, 'el ancla de la portada que usa /abrir');
+});
+
+test('la acción está en el Resumen de Nutrición y en el de Entrenamiento, y dice «Recordáselo por WhatsApp»', () => {
+  assert.match(leer('src/app/pro/advisees/nutrition/resumen.tsx'), /<RecordatorioPorWhatsApp area="NUTRICION" \/>/);
+  assert.match(leer('src/app/pro/advisees/training/resumen.tsx'), /<RecordatorioPorWhatsApp area="ENTRENAMIENTO" \/>/);
+  const componente = leer('src/app/pro/advisees/recordatorio-por-whatsapp.tsx');
+  assert.match(componente, /Recordáselo por WhatsApp/);
+  assert.match(componente, /target="_blank"/);
+});

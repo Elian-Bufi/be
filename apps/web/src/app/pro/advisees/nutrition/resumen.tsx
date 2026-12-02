@@ -31,6 +31,7 @@ import { ReferenciaDelObjetivo } from './referencia-del-objetivo';
 import { ContextoCitado } from '../training/resumen';
 import { UltimaRevision } from '../ultima-revision';
 import { PendientesDelArea, type AccionesDeLosPendientes } from '../pendientes-del-area';
+import { RecordatorioPorWhatsApp } from '../recordatorio-por-whatsapp';
 import { useResumenDelMarco } from '../marco-del-area';
 import { useListoParaElRecorrido } from '../../../../components/recorrido-guiado';
 import { RegistrosDeLaSemana } from './registros-de-la-semana';
@@ -196,6 +197,7 @@ function Resumen({
       ) : null}
 
       <PendientesDelArea area="NUTRICION" acciones={acciones} />
+      <RecordatorioPorWhatsApp area="NUTRICION" />
 
       <section className="seccion seccion--media" aria-labelledby="titulo-estado" data-recorrido="estado-del-seguimiento">
         <h2 id="titulo-estado">Estado del seguimiento</h2>

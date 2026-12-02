@@ -21,3 +21,12 @@ export function invitacionDelEnlace(url: string | null | undefined): SecretoDeIn
   }
   return null;
 }
+
+/**
+ * El enlace del recordatorio que un profesional le manda a la persona por WhatsApp (`https://<website>/abrir`, o
+ * `be://abrir`): abre la app en Inicio y nada más. Sin sesión, antes va el inicio de sesión, como siempre.
+ */
+export function esEnlaceParaAbrir(url: string | null | undefined): boolean {
+  if (!url) return false;
+  return /^be:\/\/abrir\/?(?:[?#].*)?$/i.test(url) || /^https:\/\/[^/?#]+\/abrir\/?(?:[?#].*)?$/i.test(url);
+}
