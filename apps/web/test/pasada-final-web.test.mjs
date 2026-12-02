@@ -41,3 +41,25 @@ test('PASADA-A6 · «Sin indicado del día» dice el motivo del último día, au
   assert.equal(motivoDelUltimoDia(dias.slice(0, 6)), 'sin plan vigente');
   assert.equal(motivoDelUltimoDia([]), 'el plan no indica cantidades por día');
 });
+
+test('PASADA-M10 · Registros: los días seguidos sin plan van en un renglón tenue; un tramo no se corta al paginar', () => {
+  const fuente = leer('app/pro/advisees/nutrition/registros.tsx');
+  assert.match(fuente, /const renglones = useMemo\(\(\) => renglonesDeLosDias\(aLaVista\), \[aLaVista\]\);/);
+  assert.match(fuente, /<TramoSinPlan key=\{r\.clave\}/);
+  assert.match(fuente, /className="dia-de-registros__sin-plan"/);
+  assert.match(fuente, /tramoSinPlanEnPalabras\(desde, hasta, hoy\)/);
+  // «Ver días anteriores» cuenta días, no renglones: un tramo de cuatro días son cuatro.
+  assert.match(fuente, /cubiertos \+= r\.tipo === 'DIA' \? 1 : r\.dias\.length;/);
+  const css = leer('app/globals.css');
+  const regla = css.slice(css.indexOf('.dia-de-registros__sin-plan {'), css.indexOf('}', css.indexOf('.dia-de-registros__sin-plan {')));
+  assert.match(regla, /color: var\(--tenue\)/);
+  assert.doesNotMatch(regla, /font-weight: (6|7|bold)/, 'sin negrita');
+});
+
+test('PASADA-B11 · Registros: la cantidad aproximada de la comida diferente va en «Cantidades», en minúscula', () => {
+  const fuente = leer('app/pro/advisees/nutrition/registros.tsx');
+  assert.match(fuente, /<span className="comida-del-dia__aproximada">\{aproximadas\.join\(' · '\)\}<\/span>/);
+  assert.match(fuente, /valor\.charAt\(0\)\.toLocaleLowerCase\('es-AR'\)/);
+  // Con la opción del plan en la misma comida, «Cantidades» es la de la opción: la aproximada sigue junto a la descripción.
+  assert.match(fuente, /\{opcion && aproximada\(d\) \? `, \$\{aproximada\(d\)\}` : ''\}/);
+});

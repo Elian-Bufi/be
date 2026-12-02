@@ -6949,6 +6949,16 @@ button.dia-de-registros__resumen:focus-visible {
   color: var(--tenue);
 }
 
+/* M10: los días seguidos sin plan vigente, en un renglón tenue de todo el ancho, con sus fechas al principio (donde
+   empiezan las fechas de los días). Sin negrita y sin nada que abrir: no compite con los días que tienen datos. */
+.dia-de-registros__sin-plan {
+  margin: 0;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--borde);
+  color: var(--tenue);
+  font-variant-numeric: tabular-nums;
+}
+
 .dia-de-registros__comidas {
   margin: 0;
   padding: 0;

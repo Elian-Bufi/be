@@ -42,8 +42,10 @@ import {
   opcionDeUnaComida,
   rasgosDeLaFila,
   registroDeLaOpcion,
+  renglonesDeLosDias,
   resumenDeUnDia,
   todasLasPaginas,
+  tramoSinPlanEnPalabras,
   VISTAS_DE_REGISTROS,
   type ClaveDeVistaDeRegistros,
   type ContextoDeRevisionResponse,
@@ -55,6 +57,7 @@ import {
   type Ingesta,
   type RasgoDeUnHecho,
   type RegistroDeUnaFila,
+  type RenglonDeRegistros,
 } from '@be/domain';
 import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -184,6 +187,21 @@ function Contraste({ contexto, linea, hoy, onReintentarLaLinea, onCambio }: { co
   const aLaVista = useMemo(() => (vista === 'TODAS' ? dias : dias.map((d) => ({ ...d, filas: d.filas.filter((f) => filaEnLaVista(f, vista)) })).filter((d) => d.filas.length > 0)), [dias, vista]);
   const [hasta, setHasta] = useState(DIAS_DE_UNA_VEZ);
   useEffect(() => setHasta(DIAS_DE_UNA_VEZ), [vista, contexto.period.start, contexto.period.end]);
+  // M10: los días seguidos sin plan, en un renglón tenue. Se muestran renglones hasta cubrir `hasta` días: un tramo no se
+  // corta al medio, y la cuenta de «Se ven N de M días» sigue siendo de días.
+  const renglones = useMemo(() => renglonesDeLosDias(aLaVista), [aLaVista]);
+  const aMostrar = useMemo(() => {
+    const lista: RenglonDeRegistros[] = [];
+    let cubiertos = 0;
+    for (const r of renglones) {
+      if (cubiertos >= hasta) break;
+      lista.push(r);
+      cubiertos += r.tipo === 'DIA' ? 1 : r.dias.length;
+    }
+    return { lista, cubiertos };
+  }, [renglones, hasta]);
+  const ultimoALaVista = aMostrar.lista.at(-1);
+  const fechaDelUltimo = ultimoALaVista ? (ultimoALaVista.tipo === 'DIA' ? ultimoALaVista.dia.fecha : ultimoALaVista.desde) : null;
   // Los días que el profesional abrió o cerró a mano: los demás siguen la regla (`diaAbiertoAlEntrar`).
   const [alternados, setAlternados] = useState<ReadonlySet<string>>(new Set());
   const estaAbierto = (d: DiaDeRegistros) => vista !== 'TODAS' || diaAbiertoAlEntrar(d) !== alternados.has(d.fecha);
@@ -326,16 +344,20 @@ function Contraste({ contexto, linea, hoy, onReintentarLaLinea, onCambio }: { co
               <span>Cantidades</span>
               <span>{COPY_NUTRICION.diferenciaObservada}</span>
             </div>
-            {aLaVista.slice(0, hasta).map((d) => (
-              <Dia key={d.fecha} dia={d} hoy={hoy} conLaLinea={conLaLinea} conResumen={vista === 'TODAS'} abierto={estaAbierto(d)} onAlternar={() => alternar(d.fecha)} elegido={idDelAbierto} onAbrir={abrir} />
-            ))}
-            {aLaVista.length > hasta ? (
+            {aMostrar.lista.map((r) =>
+              r.tipo === 'DIA' ? (
+                <Dia key={r.clave} dia={r.dia} hoy={hoy} conLaLinea={conLaLinea} conResumen={vista === 'TODAS'} abierto={estaAbierto(r.dia)} onAlternar={() => alternar(r.dia.fecha)} elegido={idDelAbierto} onAbrir={abrir} />
+              ) : (
+                <TramoSinPlan key={r.clave} desde={r.desde} hasta={r.hasta} hoy={hoy} />
+              ),
+            )}
+            {aLaVista.length > aMostrar.cubiertos && fechaDelUltimo ? (
               <div className="acciones linea__mas">
-                <button type="button" className="boton boton--secundario" onClick={() => setHasta(hasta + DIAS_DE_UNA_VEZ)}>
+                <button type="button" className="boton boton--secundario" onClick={() => setHasta(aMostrar.cubiertos + DIAS_DE_UNA_VEZ)}>
                   Ver días anteriores
                 </button>
                 <span className="nota">
-                  Se ven {numero(Math.min(hasta, aLaVista.length))} de {numero(aLaVista.length)} días, hasta el {diaDelAnioEnCurso(aLaVista[Math.min(hasta, aLaVista.length) - 1]!.fecha, hoy)}.
+                  Se ven {numero(aMostrar.cubiertos)} de {numero(aLaVista.length)} días, hasta el {diaDelAnioEnCurso(fechaDelUltimo, hoy)}.
                 </span>
               </div>
             ) : null}
@@ -451,6 +473,18 @@ function Dia({
   );
 }
 
+/**
+ * M10: los días seguidos sin plan vigente, en un renglón tenue («25 a 28 nov · no había un plan vigente»). Va en la
+ * columna de las fechas y del resumen, como un día más, pero sin nada que abrir: esos días no tienen comidas del plan.
+ */
+function TramoSinPlan({ desde, hasta, hoy }: { desde: string; hasta: string; hoy: string }) {
+  return (
+    <p className="dia-de-registros__sin-plan" data-desde={desde} data-hasta={hasta}>
+      {tramoSinPlanEnPalabras(desde, hasta, hoy)}
+    </p>
+  );
+}
+
 /** Un dato de la fila con su rótulo para el lector de pantalla (a la vista, el rótulo está una vez, arriba de la lista). */
 function Dato({ rotulo, className, children }: { rotulo: string; className?: string; children: ReactNode }) {
   return (
@@ -471,6 +505,7 @@ function Fila({ fila, conLaLinea, elegido, onAbrir }: { fila: FilaDeRegistro; co
   // Los rasgos que el modo y la columna de la diferencia ya dicen no se repiten como etiqueta.
   const rasgos = rasgosDeLaFila(fila).filter((r) => r === 'RECTIFICADO' || r === 'CORREGIDO' || r === 'CARGADO_OTRO_DIA');
   const sinDato = conLaLinea ? 'Sin dato' : 'No se pudo traer';
+  const aproximadas = diferentes.map(aproximada).filter((a): a is string => a !== null);
   const cuerpo = (
     <>
       <strong className="comida-del-dia__comida">{fila.comida ?? COPY_NUTRICION.fueraDelPlan}</strong>
@@ -483,7 +518,8 @@ function Fila({ fila, conLaLinea, elegido, onAbrir }: { fila: FilaDeRegistro; co
           <span key={d.id} className="comida-del-dia__diferente">
             <Icono nombre="desvio" tamano={18} />
             {NOMBRE_DEL_RASGO.COMIDA_DIFERENTE}: {d.descripcion ? `«${d.descripcion}»` : COPY_REGISTRO_PARA_EL_PROFESIONAL.sinDescripcion.toLowerCase()}
-            {aproximada(d) ? `, ${aproximada(d)}` : ''}
+            {/* Con la opción del plan registrada en la misma comida, «Cantidades» es la de la opción: la aproximada sigue acá. */}
+            {opcion && aproximada(d) ? `, ${aproximada(d)}` : ''}
           </span>
         ))}
         {rasgos.map((r) => (
@@ -500,6 +536,9 @@ function Fila({ fila, conLaLinea, elegido, onAbrir }: { fila: FilaDeRegistro; co
           </>
         ) : opcion ? (
           <span className="comida-del-dia__tenue">{sinDato}</span>
+        ) : aproximadas.length > 0 ? (
+          // B11: la cantidad aproximada de la comida diferente va en su columna, en minúscula: «dos porciones (aprox.)».
+          <span className="comida-del-dia__aproximada">{aproximadas.join(' · ')}</span>
         ) : (
           <span className="visualmente-oculto">no corresponde</span>
         )}
@@ -533,8 +572,14 @@ function Fila({ fila, conLaLinea, elegido, onAbrir }: { fila: FilaDeRegistro; co
   );
 }
 
-/** La cantidad aproximada de una comida diferente, si la línea de tiempo la trae. */
-const aproximada = (r: RegistroDeUnaFila): string | null => r.entrada?.details.find((d) => d.label === 'Cantidad aproximada')?.value ?? null;
+/**
+ * La cantidad aproximada de una comida diferente, si la línea de tiempo la trae, como va en la columna «Cantidades»:
+ * en minúscula y dicha aproximada («dos porciones (aprox.)»). En el detalle del registro sigue con su rótulo.
+ */
+const aproximada = (r: RegistroDeUnaFila): string | null => {
+  const valor = r.entrada?.details.find((d) => d.label === 'Cantidad aproximada')?.value?.trim();
+  return valor ? `${valor.charAt(0).toLocaleLowerCase('es-AR')}${valor.slice(1)} (aprox.)` : null;
+};
 
 // ─── El detalle de un registro ──────────────────────────────────────────────────────────────────────────────
 
