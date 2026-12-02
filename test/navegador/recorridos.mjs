@@ -3446,8 +3446,9 @@ async function plantillaDeBe({ p, d, salida }) {
   await capturaEnLosDosTemas(p, salida, 'plantillas-de-be-dialogo');
   await clic(p, 'dialog[open] button.boton--primario', 'Crear el borrador desde esta plantilla');
   await dialogoCerrado(p);
-  await esperarTexto(p, 'salen del 1RM de la persona');
-  await esperarTexto(p, 'Sin 1RM, para completar:');
+  // M09 (pasada final, 1/12): el aviso en una línea y la cuenta de lo que queda para completar, sin la lista entera.
+  await esperarTexto(p, 'Borrador creado desde la Plantilla de BE');
+  await esperarTexto(p, 'en % RM sin 1RM: las cargas quedan para completar');
   // La API: el borrador con la carga resuelta, sus aproximaciones y la planificación de la plantilla.
   const token = await sesionPorApi(d.pro.correo);
   const borrador = (await pedir('GET', `/advisees/${d.ase.id}/training/plans?state=DRAFT`, { token })).data[0];
