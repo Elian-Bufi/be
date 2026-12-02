@@ -59,10 +59,11 @@ test('El Resumen de Entrenamiento dibuja las 4 semanas con la lectura que ya hac
   const resumen = leer('training/resumen.tsx');
   const semanas = leer('training/las-ultimas-semanas.tsx');
   assert.match(resumen, /api\.contextoDeRevisionDeEntrenamiento\(token, asesoradoId, \{ periodStart: restarDias\(hoyEn\(\), DIAS_DEL_RESUMEN - 1\) \}\)/);
-  assert.match(resumen, /<LasUltimasSemanas ejecuciones=\{lecturas\.contexto\.datos\.registeredExecutions\}/);
-  // La pieza del Resumen no lee nada: solo la del período de una revisión.
-  const delResumen = semanas.slice(semanas.indexOf('export function LasUltimasSemanas'), semanas.indexOf('type EstadoDelPeriodo'));
-  assert.doesNotMatch(delResumen, /api\./);
+  // Dirección (1/12): las semanas van con las previstas, dentro de lo que mira quien entrena, con las mismas ejecuciones.
+  assert.match(resumen, /<LoQueMiraElEntrenador contexto=\{lecturas\.contexto\.datos\}/);
+  assert.match(resumen, /<LasUltimasSemanas ejecuciones=\{ejecuciones\} hoy=\{hoy\} previstas=\{previstas\}/);
+  // La pieza de las semanas no lee nada: las previstas se las pasa el Resumen.
+  assert.doesNotMatch(semanas, /api\./);
   // Una cuenta: eje en enteros (sin «0,5 sesiones») y sin la unidad pisando el eje.
   assert.match(semanas, /unidad="sesiones"\s+cuenta\s/);
   const grafico = leer('training/grafico-de-semanas.tsx');
@@ -91,5 +92,5 @@ test('Cada revisión registrada ofrece el gráfico de su período, montado reci�
   assert.match(nut, /<IndicadoYRegistradoPorDia\s+lectura=\{lecturaDelGrafico\}\s+periodo=\{periodoDelGrafico\}/);
   assert.match(nut, /desde: revision\.period\.start, hasta: revision\.period\.end/);
   const ent = leer('training/revisiones.tsx');
-  assert.match(ent, /<GraficoDelPeriodo>\{\(\) => <SesionesDelPeriodo desde=\{revision\.period\.start\} hasta=\{revision\.period\.end\} \/>\}<\/GraficoDelPeriodo>/);
+  assert.match(ent, /<GraficoDelPeriodo>\{\(\) => <ElPeriodoRevisado desde=\{revision\.period\.start\} hasta=\{revision\.period\.end\} \/>\}<\/GraficoDelPeriodo>/);
 });

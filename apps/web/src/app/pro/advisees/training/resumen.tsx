@@ -56,7 +56,8 @@ import {
 } from './contexto-citable';
 import { useEntrenamiento } from './entrenamiento';
 import { LasUltimasSemanas } from './las-ultimas-semanas';
-import { DIAS_DEL_RESUMEN } from './semanas-del-resumen';
+import { COPY_LO_QUE_MIRA_EL_ENTRENADOR, faseDelPlanVigente, LoQueContoYComoFueron, previstasDelPeriodo, SeriesPorMusculo, TableroPorEjercicio, usePlanesDelPeriodo } from './lo-que-mira-el-entrenador';
+import { DIAS_DEL_RESUMEN, sesionesPorSemana } from './semanas-del-resumen';
 import { hoyEn, restarDias } from '../seguimiento/estado';
 import { UltimaRevision } from '../ultima-revision';
 import { PendientesDelArea } from '../pendientes-del-area';
@@ -183,7 +184,9 @@ export function VistaDeResumen({ alQuedarListo }: { alQuedarListo?: () => void }
           }}
         />
         <Estado lecturas={lecturas} onIrA={irA} onVerRevision={(reviewId) => (reviewId ? ir({ vista: 'revisiones', revision: reviewId }, { agregarAlHistorial: true }) : irA('revisiones'))} />
-        {lecturas.contexto?.ok ? <LasUltimasSemanas ejecuciones={lecturas.contexto.datos.registeredExecutions} hoy={lecturas.contexto.datos.period.end} onVerRegistros={() => irA('ejecuciones')} /> : null}
+        {/* Dirección (1/12): lo que mira quien entrena. «Lo que contó» va al lado de «Estado del seguimiento» (las dos son
+            medias en 1920) y el tablero por ejercicio, a todo el ancho, es el primer bloque entero de lo nuevo. */}
+        {lecturas.contexto?.ok ? <LoQueMiraElEntrenador contexto={lecturas.contexto.datos} onIrA={irA} onPrepararRevision={() => ir({ vista: 'revisiones', preparar: '1' }, { agregarAlHistorial: true })} /> : null}
 
         <section className="seccion seccion--media" aria-labelledby="titulo-objetivo" data-recorrido="objetivo-del-area">
           <h2 id="titulo-objetivo">{COPY_ENTRENAMIENTO.objetivoVigente}</h2>
@@ -295,6 +298,53 @@ export function VistaDeResumen({ alQuedarListo }: { alQuedarListo?: () => void }
         </section>
       </div>
     </LecturasParciales>
+  );
+}
+
+/**
+ * Lo que mira quien entrena (Dirección, 1/12), con las 4 semanas que el Resumen ya leyó (API-TRN-21, 28 días):
+ * - «Lo que contó» y «Duración y esfuerzo»: dos lecturas del período (las notas, API-TRN-25-LISTA, y el esfuerzo de la
+ *   sesión, API-ESF-02); los descansos de una sesión, a pedido.
+ * - «Qué cambió esta semana, por ejercicio»: sin lecturas propias; lo indicado y la fase salen del detalle de las versiones
+ *   que rigieron en el período (API-SER-01, una por versión), el mismo que usan las previstas.
+ * - «Las últimas 4 semanas»: las previstas (con ese mismo detalle) y las registradas, lado a lado.
+ * - «Series efectivas por músculo», plegada: lee las zonas de los ejercicios (API-EJE-05) recién al abrirla.
+ */
+function LoQueMiraElEntrenador({ contexto, onIrA, onPrepararRevision }: { contexto: ContextoDeRevisionDeEntrenamientoResponse['data']; onIrA: (v: 'plan' | 'ejecuciones') => void; onPrepararRevision: () => void }) {
+  const ejecuciones = contexto.registeredExecutions;
+  const hoy = contexto.period.end;
+  const semanas = useMemo(() => sesionesPorSemana(ejecuciones, hoy).map(({ desde, hasta }) => ({ desde, hasta })), [ejecuciones, hoy]);
+  const planes = usePlanesDelPeriodo(contexto.activePlanVersions.map((v) => v.planId));
+  const previstas = previstasDelPeriodo(planes, contexto.activePlanVersions, contexto.period.timeZone, { desde: contexto.period.start, hasta: hoy }, semanas);
+  const fase = faseDelPlanVigente(planes, contexto.activePlanVersions, hoy);
+  return (
+    <>
+      <LoQueContoYComoFueron ejecuciones={ejecuciones} periodo={{ desde: contexto.period.start, hasta: hoy }} onVerRegistros={() => onIrA('ejecuciones')} />
+      <section className="seccion que-cambio-por-ejercicio" aria-labelledby="titulo-que-cambio" data-recorrido="que-cambio-por-ejercicio">
+        <h2 id="titulo-que-cambio">{COPY_LO_QUE_MIRA_EL_ENTRENADOR.tablero}</h2>
+        <TableroPorEjercicio
+          ejecuciones={ejecuciones}
+          semanas={semanas}
+          planes={planes}
+          versiones={contexto.activePlanVersions}
+          fase={fase}
+          acciones={
+            <>
+              <button type="button" className="boton boton--discreto boton--con-flecha" data-navega onClick={() => onIrA('ejecuciones')}>
+                {COPY_LO_QUE_MIRA_EL_ENTRENADOR.verRegistros}
+              </button>
+              {contexto.process?.state === 'ABIERTO' ? (
+                <button type="button" className="boton boton--discreto boton--con-flecha" data-navega onClick={onPrepararRevision}>
+                  {COPY_LO_QUE_MIRA_EL_ENTRENADOR.prepararRevision}
+                </button>
+              ) : null}
+            </>
+          }
+        />
+      </section>
+      <LasUltimasSemanas ejecuciones={ejecuciones} hoy={hoy} previstas={previstas} onVerRegistros={() => onIrA('ejecuciones')} onVerPlan={() => onIrA('plan')} />
+      <SeriesPorMusculo ejecuciones={ejecuciones} tramos={semanas.slice(-2)} />
+    </>
   );
 }
 

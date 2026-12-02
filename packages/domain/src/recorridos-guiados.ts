@@ -314,7 +314,11 @@ export const RECORRIDO_DEL_RESUMEN_DE_NUTRICION: DefinicionDelRecorrido = {
   ],
 };
 
-/** El Resumen de Entrenamiento: pendientes, estado, «Las últimas 4 semanas», objetivo vigente, evaluaciones y el contexto. */
+/**
+ * El Resumen de Entrenamiento: pendientes, estado, lo que contó la persona, el tablero por ejercicio, «Las últimas 4
+ * semanas» (previstas y registradas), las series efectivas por músculo, y el objetivo vigente con las evaluaciones.
+ * Dirección (1/12): un paso por cada sección de quien entrena, en el orden de la pantalla.
+ */
 export const RECORRIDO_DEL_RESUMEN_DE_ENTRENAMIENTO: DefinicionDelRecorrido = {
   id: 'training-summary',
   nombre: 'Recorrido del Resumen de Entrenamiento',
@@ -332,28 +336,36 @@ export const RECORRIDO_DEL_RESUMEN_DE_ENTRENAMIENTO: DefinicionDelRecorrido = {
       texto: 'Si el seguimiento está abierto, el plan activo, la última sesión registrada y la última revisión, cada uno con el camino a su sección.',
     },
     {
+      id: 'lo-que-conto',
+      anclas: ['lo-que-conto'],
+      titulo: 'Lo que contó',
+      texto: 'Las últimas notas que dejó la persona al terminar una sesión, tal cual las escribió; debajo, los minutos, el esfuerzo de cada sesión y, a pedido, sus descansos.',
+    },
+    {
+      id: 'por-ejercicio',
+      anclas: ['que-cambio-por-ejercicio'],
+      titulo: 'Qué cambió esta semana, por ejercicio',
+      texto: 'Cada ejercicio con lo indicado, los últimos 7 días frente a los 7 anteriores, el 1RM estimado con Epley y la tendencia de 4 semanas. «Historial» abre el ejercicio en el tiempo.',
+    },
+    {
       id: 'semanas',
       anclas: ['las-ultimas-semanas'],
       titulo: 'Las últimas 4 semanas',
-      texto: 'Cuántas sesiones registró la persona en cada semana; una semana sin registros es una semana sin datos, no sin entrenar. «Ver registros» abre el detalle.',
+      texto: 'Las sesiones previstas por la agenda del plan y las registradas, semana por semana y lado a lado, sin restarse. «Ver registros» abre el detalle.',
     },
+    {
+      id: 'por-musculo',
+      anclas: ['series-por-musculo'],
+      titulo: 'Series efectivas por músculo',
+      texto: 'Al abrirla, las series registradas de cada músculo en los últimos 7 días y los 7 anteriores, en la figura y en una tabla: 1 si es principal, ½ si es secundario.',
+    },
+    // Un recorrido va de 4 a 7 pasos (TEST-GUI): con las tres secciones nuevas, el objetivo y las evaluaciones van en uno
+    // (están una debajo de la otra) y el contexto de la persona queda para su botón, como en el Resumen de Nutrición.
     {
       id: 'objetivo',
-      anclas: ['objetivo-del-area'],
-      titulo: 'Objetivo vigente',
-      texto: 'Lo que se busca con el entrenamiento, con su fundamento y desde cuándo rige. Una versión nueva se funda en una evaluación; las anteriores quedan en el historial.',
-    },
-    {
-      id: 'evaluaciones',
-      anclas: ['evaluaciones-del-area'],
-      titulo: 'Evaluaciones',
-      texto: 'Cada evaluación con sus datos y de dónde sale cada uno. Desde acá registrás una nueva o le pedís información a la persona.',
-    },
-    {
-      id: 'contexto',
-      anclas: ['contexto-de-la-persona'],
-      titulo: 'Contexto de la persona',
-      texto: 'Lo importante, sus formularios, su cuerpo, sus otras áreas y tus notas, sin salir de esta pantalla. Se abre con este botón o con Alt + C.',
+      anclas: ['objetivo-del-area', 'evaluaciones-del-area'],
+      titulo: 'Objetivo vigente y evaluaciones',
+      texto: 'Lo que se busca con el entrenamiento, con su fundamento, y cada evaluación con de dónde sale cada dato. Una versión nueva del objetivo se funda en una evaluación.',
     },
   ],
 };

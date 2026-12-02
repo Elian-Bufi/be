@@ -304,3 +304,67 @@ test('Lo que contó: las últimas notas, de la sesión más nueva, con el nombre
   assert.equal(R.ultimasNotas(notas, [])[2].sesion, null);
   assert.deepEqual(R.ultimasNotas([], []), []);
 });
+
+// ─── El montaje, leyendo el código ────────────────────────────────────────────────────────────────────────────────────
+
+const sinComentarios = (fuente) => fuente.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
+
+test('El Resumen: el orden de las secciones y lo que mira quien entrena, con las ejecuciones que ya leyó', () => {
+  const resumen = leer('training/resumen.tsx');
+  const vista = resumen.slice(resumen.indexOf('export function VistaDeResumen'), resumen.indexOf('function LoQueMiraElEntrenador'));
+  const orden = ['<PendientesDelArea', '<Estado ', '<LoQueMiraElEntrenador', 'data-recorrido="objetivo-del-area"', 'data-recorrido="evaluaciones-del-area"'];
+  const lugares = orden.map((p) => vista.indexOf(p));
+  assert.ok(lugares.every((l, i) => l > 0 && (i === 0 || l > lugares[i - 1])), `orden: ${lugares.join(', ')}`);
+  const mira = resumen.slice(resumen.indexOf('function LoQueMiraElEntrenador'), resumen.indexOf('function Estado('));
+  const adentro = ['<LoQueContoYComoFueron', 'data-recorrido="que-cambio-por-ejercicio"', '<LasUltimasSemanas', '<SeriesPorMusculo'].map((p) => mira.indexOf(p));
+  assert.ok(adentro.every((l, i) => l > 0 && (i === 0 || l > adentro[i - 1])), `adentro: ${adentro.join(', ')}`);
+  // Sin lecturas propias en el Resumen: las ejecuciones son las de API-TRN-21 de 28 días; lo demás lo leen sus piezas.
+  assert.doesNotMatch(mira, /api\./);
+  assert.match(mira, /const ejecuciones = contexto\.registeredExecutions;/);
+  assert.match(mira, /usePlanesDelPeriodo\(contexto\.activePlanVersions\.map\(\(v\) => v\.planId\)\)/);
+  assert.match(mira, /<SeriesPorMusculo ejecuciones=\{ejecuciones\} tramos=\{semanas\.slice\(-2\)\} \/>/);
+});
+
+test('Las lecturas nuevas, contadas: el plan por versión, las notas, el esfuerzo; las zonas al abrir y los descansos a pedido', () => {
+  const pieza = leer('training/lo-que-mira-el-entrenador.tsx');
+  const llamadas = [...pieza.matchAll(/api\.(\w+)\(/g)].map((m) => m[1]).sort();
+  assert.deepEqual(llamadas, ['contextoDeRevisionDeEntrenamiento', 'esfuerzosDeLaSesion', 'notasDeLasSesiones', 'planConObjetivos']);
+  // El contexto del período solo lo lee una revisión registrada, a pedido; el tablero no lee nada.
+  const tablero = pieza.slice(pieza.indexOf('export function TableroPorEjercicio'), pieza.indexOf('// ─── Lo que contó'));
+  assert.doesNotMatch(tablero, /api\.|useFichasVisuales/);
+  const revisada = pieza.slice(pieza.indexOf('export function ElPeriodoRevisado'));
+  assert.match(revisada, /api\.contextoDeRevisionDeEntrenamiento/);
+  // Las zonas (API-EJE-05) se leen recién al abrir la sección plegada; los descansos (API-TIE-03), al tocar «Ver descansos».
+  assert.match(pieza, /\{abierta \? <ContenidoPorMusculo/);
+  assert.match(pieza, /useState\(false\);\s+return \(\s+<section className="seccion seccion--media series-por-musculo"/);
+  assert.match(pieza, /if \(ver\) return <DescansosDeLaSesion executionId=\{executionId\} \/>;/);
+  // Las versiones se leen de a una por versión, pasando por el límite de lecturas simultáneas.
+  assert.match(pieza, /ids\.map\(\(planId\) => limitarLectura\(\(\) => api\.planConObjetivos\(token, planId\)\)\)/);
+});
+
+test('Las revisiones: el período revisado y «Preparar la revisión» muestran lo mismo del período', () => {
+  const rev = leer('training/revisiones.tsx');
+  assert.match(rev, /<GraficoDelPeriodo>\{\(\) => <ElPeriodoRevisado desde=\{revision\.period\.start\} hasta=\{revision\.period\.end\} \/>\}<\/GraficoDelPeriodo>/);
+  const formulario = rev.slice(rev.indexOf('function FormularioDeRevision'), rev.indexOf('function ItemDeRevision'));
+  // Arriba de los pasos, plegable y abierto, con el contexto que ya se leyó.
+  assert.ok(formulario.indexOf('<LoDelPeriodo key={periodoLeido} contexto={contexto} compacto />') < formulario.indexOf('revision-nueva__columnas'));
+  assert.match(formulario, /<details className="lo-del-periodo-a-la-vista" open/);
+});
+
+test('Accesible y con las palabras de BE: tablas con caption y encabezados, sin «cumplimiento», «volumen» ni juicios', () => {
+  const pieza = leer('training/lo-que-mira-el-entrenador.tsx');
+  const semanas = leer('training/las-ultimas-semanas.tsx');
+  const puro = readFileSync(fileURLToPath(new URL('../src/app/pro/advisees/training/resumen-del-entrenador.ts', import.meta.url)), 'utf8');
+  assert.equal((pieza.match(/<table /g) ?? []).length, (pieza.match(/<caption /g) ?? []).length, 'cada tabla con su caption');
+  assert.equal((pieza.match(/<th scope="row"/g) ?? []).length, 3, 'cada fila con su encabezado');
+  for (const [nombre, fuente] of [['la pieza', pieza], ['las semanas', semanas], ['las cuentas', puro]]) {
+    // Los textos son los literales del código (sin los comentarios): `v.length % 2` es una cuenta, no un porcentaje.
+    const texto = [...sinComentarios(fuente).matchAll(/'([^'\n]*)'|`([^`]*)`/g)].map((m) => m[1] ?? m[2]).join('\n');
+    assert.deepEqual(dominio.terminosProhibidosDeEntrenamientoEn(texto), [], nombre);
+    assert.deepEqual(dominio.terminosProhibidosDeFuerzaEn(texto), [], nombre);
+    assert.doesNotMatch(texto, /volumen|mejor[óo]|empeor|adherencia|cumpli/i, nombre);
+  }
+  // Las anclas de cada paso del recorrido están en la pantalla.
+  const pantalla = [leer('training/resumen.tsx'), pieza, semanas, leer('pendientes-del-area.tsx')].join('\n');
+  for (const p of dominio.RECORRIDO_DEL_RESUMEN_DE_ENTRENAMIENTO.pasos) assert.ok(p.anclas.some((a) => pantalla.includes(`data-recorrido="${a}"`)), p.id);
+});

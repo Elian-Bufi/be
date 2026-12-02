@@ -25927,6 +25927,149 @@ html:has(.estacion:not([data-en-el-asistente])) {
   max-width: 30rem;
 }
 
+/* ─── Lo que mira quien entrena (Dirección, 1/12): el tablero por ejercicio, lo que contó, las series por músculo ─── */
+/* Fino como el resto del Resumen: letra de tabla compacta, sin cajas de más, y nada que desborde en 1280. */
+.tablero-por-ejercicio {
+  display: grid;
+  gap: 0.4rem;
+}
+.tablero-por-ejercicio__cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.tablero-por-ejercicio__cabecera .nota {
+  margin: 0;
+}
+.tablero-por-ejercicio__fase {
+  margin-inline-end: 0.5rem;
+}
+.tablero-por-ejercicio__tabla {
+  inline-size: 100%;
+  font-size: 0.86rem;
+}
+.tablero-por-ejercicio__tabla th,
+.tablero-por-ejercicio__tabla td {
+  vertical-align: top;
+}
+.tablero-por-ejercicio__ejercicio {
+  min-inline-size: 13rem;
+  max-inline-size: 20rem;
+  text-align: start;
+  font-weight: 400;
+}
+.tablero-por-ejercicio__nombre {
+  display: block;
+  font-weight: 650;
+}
+.tablero-por-ejercicio__marcas {
+  margin: 0.15rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--tenue);
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+.tablero-por-ejercicio__dato {
+  display: block;
+  white-space: nowrap;
+}
+.tablero-por-ejercicio__detalle {
+  display: block;
+  font-size: 0.78rem;
+}
+.tablero-por-ejercicio__cambio {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.tablero-por-ejercicio__pie {
+  margin: 0;
+  font-size: 0.8rem;
+}
+.tendencia-del-ejercicio__linea {
+  stroke: var(--metrica-1);
+  stroke-width: 1.5;
+}
+.tendencia-del-ejercicio__punto {
+  fill: var(--metrica-1);
+}
+
+.lo-que-conto__notas {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lo-que-conto__notas li {
+  display: grid;
+  gap: 0.05rem;
+  padding-inline-start: 0.6rem;
+  border-inline-start: 2px solid var(--borde);
+}
+.lo-que-conto__notas .nota {
+  font-size: 0.78rem;
+}
+.lo-que-conto__texto {
+  overflow-wrap: anywhere;
+}
+.lo-que-conto__subtitulo {
+  margin: 0.75rem 0 0.2rem;
+  font-size: 0.95rem;
+}
+.lo-que-conto__sesiones {
+  inline-size: 100%;
+  font-size: 0.86rem;
+}
+
+.series-por-musculo__plegable > summary {
+  cursor: pointer;
+  color: var(--tenue);
+  font-size: 0.86rem;
+}
+.series-por-musculo__contenido {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+.series-por-musculo__tabla {
+  inline-size: 100%;
+  font-size: 0.86rem;
+}
+
+/* El período de una revisión: el gráfico de semanas y el tablero, uno al lado del otro cuando entran. */
+.lo-del-periodo {
+  display: grid;
+  gap: 0.75rem;
+}
+.lo-del-periodo__titulo {
+  margin: 0 0 0.25rem;
+  font-size: 0.9rem;
+}
+.lo-del-periodo .grafico-de-semanas {
+  max-width: 30rem;
+}
+.lo-del-periodo-a-la-vista {
+  margin-block-end: 0.75rem;
+}
+.lo-del-periodo-a-la-vista > summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+@media (min-width: 90rem) {
+  .lo-del-periodo--compacto {
+    grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+@media (max-width: 40rem) {
+  .series-por-musculo__contenido {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .aviso-de-datos-nuevos .boton--enlace,
 .aviso-de-datos-nuevos .boton--discreto {
   font-weight: 650;

@@ -47,7 +47,7 @@ import { mensajeDeFallo, useClaveDeIntento } from '../../../../lib/intento';
 import { useCambiosSinGuardar } from '../marco-del-area';
 import { EstadoDeLectura, useEntrenamiento } from './entrenamiento';
 import { GraficoDelPeriodo } from '../grafico-del-periodo';
-import { SesionesDelPeriodo } from './las-ultimas-semanas';
+import { ElPeriodoRevisado, LoDelPeriodo } from './lo-que-mira-el-entrenador';
 import { OtrasAreas } from '../seguimiento/otras-areas-en-pantalla';
 import { avisoDeMarcasQuitadas, marcasDelPeriodoNuevo, referenciasMarcadas, versionesDelPlan } from '../evidencia';
 import { SeleccionDeEvidencia, type CandidataDeEvidencia } from '../evidencia-de-revision';
@@ -80,6 +80,8 @@ type Contexto = ContextoDeRevisionDeEntrenamientoResponse['data'];
 type ResultadoApi = keyof typeof ETIQUETA_DE_RESULTADO;
 const RESULTADOS = Object.keys(ETIQUETA_DE_RESULTADO) as ResultadoApi[];
 const SESIONES: readonly [string, string] = ['sesión', 'sesiones'];
+/** El rótulo del bloque del período, arriba de «Preparar la revisión». */
+export const COPY_LO_DEL_PERIODO_A_LA_VISTA = 'Lo previsto y lo registrado en el período, por semana y por ejercicio';
 
 export function VistaDeRevisiones() {
   const { asesoradoId, irA, ir } = useEntrenamiento();
@@ -396,6 +398,13 @@ function FormularioDeRevision({
     <form className="revision-nueva__formulario avisos-con-lugar" onSubmit={enviar} onBlur={avisos.alSalir} onKeyDown={avisos.alEnter} noValidate data-periodo={periodoLeido}>
       <ResumenDeErrores titulo="Para registrar la revisión falta:" errores={errores} intento={avisos.envios} />
       <AnuncioDeLosAvisos texto={avisos.anuncio(COPY_AVISOS_VIVOS.listoParaRegistrar)} />
+      {/* Dirección (1/12): para decidir con eso a la vista, arriba y plegable, lo del período que se revisa: las previstas
+          y las registradas por semana, y el tablero por ejercicio. Usa el contexto que ya se leyó; solo suma el detalle de
+          las versiones del plan del período (API-SER-01). La `key` lo rehace con otro período. */}
+      <details className="lo-del-periodo-a-la-vista" open data-lo-del-periodo-a-la-vista>
+        <summary>{COPY_LO_DEL_PERIODO_A_LA_VISTA}</summary>
+        <LoDelPeriodo key={periodoLeido} contexto={contexto} compacto />
+      </details>
       <div className="revision-nueva__columnas">
         <div className="revision-nueva__tarjeta">
           <PasoDeLaRevision
@@ -541,7 +550,7 @@ function ItemDeRevision({
       <p className="nota">
         Fundamento: {revision.rationale} · {revision.result === 'FINALIZE' ? 'Cierre' : 'Próxima acción'}: {revision.nextAction.description}
       </p>
-      <GraficoDelPeriodo>{() => <SesionesDelPeriodo desde={revision.period.start} hasta={revision.period.end} />}</GraficoDelPeriodo>
+      <GraficoDelPeriodo>{() => <ElPeriodoRevisado desde={revision.period.start} hasta={revision.period.end} />}</GraficoDelPeriodo>
       <EvidenciaRegistrada
         area="TRAINING"
         revision={revision}

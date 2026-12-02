@@ -288,12 +288,12 @@ const SIGNO_MENOS = '−';
 const conSigno = (v: number, decimales = 2): string => `${v > 0 ? '+' : SIGNO_MENOS}${numero(Math.abs(v), decimales)}`;
 
 /** «+5 kg en el 1RM estimado», «+2 rep. con la misma carga», «sin cambio», «nuevo esta semana». */
-export function textoDelCambio(c: CambioDelEjercicio): string {
+export function textoDelCambio(c: CambioDelEjercicio, cuando: string = 'esta semana'): string {
   switch (c.tipo) {
     case 'nuevo':
-      return 'nuevo esta semana';
+      return `nuevo ${cuando}`;
     case 'sin-registros-esta-semana':
-      return 'sin registros esta semana';
+      return `sin registros ${cuando}`;
     case 'otra-unidad':
       return 'en otra unidad: no se compara';
     case 'sin-dato':

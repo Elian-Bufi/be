@@ -40,6 +40,14 @@ export interface SerieDeSemanas {
   readonly valores: readonly (number | null)[];
   /** Para `estimado`: las semanas cuyo valor es de la banda orientativa (rombo hueco). */
   readonly orientativas?: readonly boolean[];
+  /**
+   * Cuánto se corre la serie a un costado dentro de su columna, en fracción de la columna (−0,5 a 0,5). Dos cuentas de la
+   * misma semana (las sesiones previstas y las registradas) van lado a lado y no una encima de la otra: con el mismo valor,
+   * el punto lleno taparía al hueco.
+   */
+  readonly corrimiento?: number;
+  /** Cómo se escribe un valor de esta serie, si no es como los demás (una semana sin plan con días no es «sin registros»). */
+  readonly formato?: (v: number | null) => string;
 }
 
 const ANCHO = 360;
@@ -120,8 +128,9 @@ export function GraficoDeSemanas({
   const y = (v: number) => M.arr + alto - ((v - yMin) / (yMax - yMin || 1)) * alto;
   const valor = formatoDelValor ?? ((v: number | null) => (v === null ? '—' : `${numero(v, 2)} ${unidad}`));
   const nombreDe = nombreDeColumna ?? ((s: number) => rotuloDeSemana(s).replace(/^S/, 'Semana '));
+  const valorDe = (x: SerieDeSemanas, v: number | null) => (x.formato ?? valor)(v);
   const lecturaDe = (s: number) =>
-    `${nombreDe(s)}${descargas.includes(s) ? ' (descarga)' : ''}: ${series.map((x) => `${x.nombre} ${valor(x.valores[s - 1] ?? null)}`).join(' · ')}`;
+    `${nombreDe(s)}${descargas.includes(s) ? ' (descarga)' : ''}: ${series.map((x) => `${x.nombre} ${valorDe(x, x.valores[s - 1] ?? null)}`).join(' · ')}`;
   const alTeclado = (e: KeyboardEvent<SVGSVGElement>) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault();
@@ -229,11 +238,12 @@ export function GraficoDeSemanas({
         ) : null}
         {cursor !== null ? <line x1={x(cursor)} x2={x(cursor)} y1={M.arr} y2={M.arr + alto} className="grafico-de-semanas__cursor" /> : null}
         {series.map((s) => {
+          const corrido = (semana: number) => x(semana) + (s.corrimiento ?? 0) * columna;
           // Los tramos se cortan donde falta un valor: una semana sin dato no se une con la siguiente.
           const tramos: string[][] = [[]];
           s.valores.slice(0, n).forEach((v, k) => {
             if (v === null) tramos.push([]);
-            else tramos[tramos.length - 1]!.push(`${x(k + 1)},${y(v)}`);
+            else tramos[tramos.length - 1]!.push(`${corrido(k + 1)},${y(v)}`);
           });
           return (
             <g key={s.clave} data-serie={s.clave}>
@@ -247,11 +257,11 @@ export function GraficoDeSemanas({
                 v === null ? null : s.forma === 'estimado' ? (
                   <path
                     key={k}
-                    d={`M${x(k + 1)} ${y(v) - 4.5} L${x(k + 1) + 4.5} ${y(v)} L${x(k + 1)} ${y(v) + 4.5} L${x(k + 1) - 4.5} ${y(v)} Z`}
+                    d={`M${corrido(k + 1)} ${y(v) - 4.5} L${corrido(k + 1) + 4.5} ${y(v)} L${corrido(k + 1)} ${y(v) + 4.5} L${corrido(k + 1) - 4.5} ${y(v)} Z`}
                     className={`grafico-de-semanas__rombo${s.orientativas?.[k] ? ' grafico-de-semanas__rombo--orientativo' : ''}`}
                   />
                 ) : (
-                  <circle key={k} cx={x(k + 1)} cy={y(v)} r={cursor === k + 1 ? 4.5 : 3.25} className={`grafico-de-semanas__punto grafico-de-semanas__punto--${s.forma}`} />
+                  <circle key={k} cx={corrido(k + 1)} cy={y(v)} r={cursor === k + 1 ? 4.5 : 3.25} className={`grafico-de-semanas__punto grafico-de-semanas__punto--${s.forma}`} />
                 ),
               )}
             </g>
@@ -289,7 +299,7 @@ export function GraficoDeSemanas({
                   </th>
                   {series.map((x) => (
                     <td key={x.clave}>
-                      {valor(x.valores[s - 1] ?? null)}
+                      {valorDe(x, x.valores[s - 1] ?? null)}
                       {x.orientativas?.[s - 1] ? ' (orientativa)' : ''}
                     </td>
                   ))}
