@@ -152,7 +152,25 @@ type AreaConPlan = 'NUTRICION' | 'ENTRENAMIENTO';
  * la misma regla: la última revisión sin aplicar, la revisión acordada dentro de los próximos días (o vencida) y el
  * borrador del plan. Solo eso: los estados de lectura, permiso o carga los dice cada pantalla aparte.
  */
-export function pendientesDelArea(area: 'NUTRICION' | 'ENTRENAMIENTO', resumen: ResumenDeNutricion | ResumenDeEntrenamiento | null, hoy: string): ObservacionDelResumen[] {
+/** TA-13: una revisión registrada desde siete días antes de la fecha acordada (o después) es la de esa fecha. */
+export const DIAS_DE_LA_REVISION_DE_LA_FECHA = 7;
+
+/**
+ * TA-13, la misma regla que el reloj del ciclo: la revisión de la fecha acordada ya se registró. Entonces esa fecha deja
+ * de ser un pendiente, aunque el plan vigente la siga guardando (el simulacro del 1/12 mostraba «Próxima revisión: hoy»
+ * junto a «Sin otra revisión acordada»).
+ */
+export function laRevisionAcordadaYaSeRegistro(registradaEl: string | null, acordada: string, zonaHoraria: string): boolean {
+  if (!registradaEl) return false;
+  return diasEntreFechas(fechaCivil(registradaEl, zonaHoraria), acordada.slice(0, 10)) <= DIAS_DE_LA_REVISION_DE_LA_FECHA;
+}
+
+export function pendientesDelArea(
+  area: 'NUTRICION' | 'ENTRENAMIENTO',
+  resumen: ResumenDeNutricion | ResumenDeEntrenamiento | null,
+  hoy: string,
+  zonaHoraria = 'America/Argentina/Buenos_Aires',
+): ObservacionDelResumen[] {
   const salida: ObservacionDelResumen[] = [];
   const ultima = resumen?.lastReview ?? null;
   const tipoDeRevision = area === 'NUTRICION' ? 'NUTRITION_REVIEW' : 'TRAINING_REVIEW';
@@ -169,7 +187,7 @@ export function pendientesDelArea(area: 'NUTRICION' | 'ENTRENAMIENTO', resumen: 
     });
   }
   const proxima = resumen?.activePlan?.nextReviewAt ?? null;
-  if (proxima) {
+  if (proxima && !laRevisionAcordadaYaSeRegistro(ultima?.recordedAt ?? null, proxima, zonaHoraria)) {
     const dias = diasEntreFechas(hoy, proxima);
     if (dias <= DIAS_DE_ANTICIPACION_DE_LA_REVISION) {
       salida.push({
@@ -213,7 +231,7 @@ function delArea(
   const tipoDeObjetivo = area === 'NUTRICION' ? 'NUTRITION_OBJECTIVE_VERSION' : 'TRAINING_OBJECTIVE_VERSION';
 
   // 1 · Pendientes explícitos: la misma regla que el Resumen de cada área (RR-04).
-  salida.push(...pendientesDelArea(area, resumen, d.hoy));
+  salida.push(...pendientesDelArea(area, resumen, d.hoy, d.zonaHoraria));
 
   // 2 · Cambios de planificación después del corte.
   if (corte && resumen?.activePlan && Date.parse(resumen.activePlan.activatedAt) > Date.parse(corte.instante)) {

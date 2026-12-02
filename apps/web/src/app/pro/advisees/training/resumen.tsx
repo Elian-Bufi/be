@@ -55,6 +55,9 @@ import {
   type FuenteDeContexto,
 } from './contexto-citable';
 import { useEntrenamiento } from './entrenamiento';
+import { LasUltimasSemanas } from './las-ultimas-semanas';
+import { DIAS_DEL_RESUMEN } from './semanas-del-resumen';
+import { hoyEn, restarDias } from '../seguimiento/estado';
 import { UltimaRevision } from '../ultima-revision';
 import { PendientesDelArea } from '../pendientes-del-area';
 import { pedidoDesde } from '../forms/formulario-de-inicio';
@@ -122,7 +125,8 @@ export function VistaDeResumen() {
         pedido('objetivo') ? api.objetivoDeEntrenamientoEfectivo(token, asesoradoId) : null,
         pedido('historia') ? api.listarObjetivosDeEntrenamiento(token, asesoradoId) : null,
         pedido('planes') ? api.listarPlanesDeEntrenamiento(token, asesoradoId) : null,
-        pedido('contexto') ? api.contextoDeRevisionDeEntrenamiento(token, asesoradoId) : null,
+        // Cuatro semanas: las dibuja «Las últimas 4 semanas» con esta misma lectura, sin pedir nada más.
+        pedido('contexto') ? api.contextoDeRevisionDeEntrenamiento(token, asesoradoId, { periodStart: restarDias(hoyEn(), DIAS_DEL_RESUMEN - 1) }) : null,
       ]);
       for (const x of [ev, ob, hi, pl, cx]) if (x && sesionPerdida(x)) return;
       const vigente = (c: Clave) => turno[c] === turnos.current[c];
@@ -171,6 +175,7 @@ export function VistaDeResumen() {
           }}
         />
         <Estado lecturas={lecturas} onIrA={irA} onVerRevision={(reviewId) => (reviewId ? ir({ vista: 'revisiones', revision: reviewId }, { agregarAlHistorial: true }) : irA('revisiones'))} />
+        {lecturas.contexto?.ok ? <LasUltimasSemanas ejecuciones={lecturas.contexto.datos.registeredExecutions} hoy={lecturas.contexto.datos.period.end} onVerRegistros={() => irA('ejecuciones')} /> : null}
 
         <section className="seccion seccion--media" aria-labelledby="titulo-objetivo">
           <h2 id="titulo-objetivo">{COPY_ENTRENAMIENTO.objetivoVigente}</h2>
@@ -742,6 +747,10 @@ export function FormularioDeObjetivo({ evaluaciones, onEmitido, onCancelar }: { 
   const [fundamento, setFundamento] = useState('');
   // DL-179 (CTX-D12): «Citar» desde el panel suma un renglón con la cita y su fuente al fundamento (el objetivo no tiene
   // citas en su contrato: CTX-P07).
+  // El receptor se anota una vez y lee el fundamento al citar: anotarlo de nuevo con cada letra encadenaba
+  // actualizaciones del proveedor y, tipeando sin pausa, React cortaba con el error #185 (recorrido del simulacro, 1/12).
+  const fundamentoActual = useRef(fundamento);
+  fundamentoActual.current = fundamento;
   const receptorDelObjetivo = useMemo<ReceptorDeCitas>(
     () => ({
       area: 'ENTRENAMIENTO',
@@ -750,12 +759,15 @@ export function FormularioDeObjetivo({ evaluaciones, onEmitido, onCancelar }: { 
       maximo: null,
       // Nunca lo de salud: el objetivo viaja con el plan que la persona comparte (API-RES-06).
       citar: (citas) => {
-        const r = fundamentoConCitas(fundamento, citas, (iso) => dia(iso));
-        if (r.resultado === 'citada') setFundamento(r.texto);
+        const r = fundamentoConCitas(fundamentoActual.current, citas, (iso) => dia(iso));
+        if (r.resultado === 'citada') {
+          fundamentoActual.current = r.texto;
+          setFundamento(r.texto);
+        }
         return r.resultado;
       },
     }),
-    [fundamento],
+    [],
   );
   useReceptorDeCitas(receptorDelObjetivo);
   const [desde, setDesde] = useState(ahoraLocal());

@@ -46,6 +46,8 @@ import { dia, diaDelAnioEnCurso, fecha, horaEnZona, rangoCivil } from '../../../
 import { mensajeDeFallo, useClaveDeIntento } from '../../../../lib/intento';
 import { useCambiosSinGuardar } from '../marco-del-area';
 import { EstadoDeLectura, useEntrenamiento } from './entrenamiento';
+import { GraficoDelPeriodo } from '../grafico-del-periodo';
+import { SesionesDelPeriodo } from './las-ultimas-semanas';
 import { OtrasAreas } from '../seguimiento/otras-areas-en-pantalla';
 import { avisoDeMarcasQuitadas, marcasDelPeriodoNuevo, referenciasMarcadas, versionesDelPlan } from '../evidencia';
 import { SeleccionDeEvidencia, type CandidataDeEvidencia } from '../evidencia-de-revision';
@@ -539,6 +541,7 @@ function ItemDeRevision({
       <p className="nota">
         Fundamento: {revision.rationale} · {revision.result === 'FINALIZE' ? 'Cierre' : 'Próxima acción'}: {revision.nextAction.description}
       </p>
+      <GraficoDelPeriodo>{() => <SesionesDelPeriodo desde={revision.period.start} hasta={revision.period.end} />}</GraficoDelPeriodo>
       <EvidenciaRegistrada
         area="TRAINING"
         revision={revision}

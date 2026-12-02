@@ -66,6 +66,9 @@ import {
 import { DetalleDeRegistroDeComida } from './detalle-de-registro';
 import { CamposDeObjetivo, aObjetivo, erroresDeObjetivo, objetivoVacio } from './formularios';
 import { EstadoDeLectura, useNutricion } from './nutricion';
+import { GraficoDelPeriodo } from '../grafico-del-periodo';
+import { IndicadoYRegistradoPorDia } from '../graficos/nutricion/indicado-y-registrado-por-dia-en-pantalla';
+import { hoyEn } from '../seguimiento/estado';
 import { OtrasAreas } from '../seguimiento/otras-areas-en-pantalla';
 import { VersionSoloLectura } from './plan';
 import { useNombres } from '../../../../lib/nombres-ocultos';
@@ -498,6 +501,9 @@ function ItemDeRevision({ revision, primera, versiones, onAplicada }: { revision
   const pedida = useLaRevisionPedida(revision.reviewId);
   const { token, asesoradoId, sesionPerdida, accesoRetirado, irA } = useNutricion();
   const intento = useClaveDeIntento();
+  // El gráfico del período lee con estos dos: estables, para que un re-render (aplicar) no lo vuelva a pedir.
+  const lecturaDelGrafico = useMemo(() => ({ token, asesoradoId, sesionPerdida }), [token, asesoradoId, sesionPerdida]);
+  const periodoDelGrafico = useMemo(() => ({ desde: revision.period.start, hasta: revision.period.end, hoy: hoyEn(), desdeElVinculo: null }), [revision.period.start, revision.period.end]);
   const [aplicando, setAplicando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
   // Se decide al montar: después, abrir y cerrar es de quien mira.
@@ -536,6 +542,18 @@ function ItemDeRevision({ revision, primera, versiones, onAplicada }: { revision
       <p className="nota">
         Fundamento: {revision.rationale} · {revision.result === 'FINALIZE' ? 'Cierre' : 'Próxima acción'}: {revision.nextAction.description}
       </p>
+      <GraficoDelPeriodo>
+        {() => (
+          <IndicadoYRegistradoPorDia
+            lectura={lecturaDelGrafico}
+            periodo={periodoDelGrafico}
+            densidad="COMPLETA"
+            ejercicio={null}
+            medida={null}
+            bandas={[]}
+          />
+        )}
+      </GraficoDelPeriodo>
       <EvidenciaRegistrada
         area="NUTRITION"
         revision={revision}

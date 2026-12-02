@@ -14,7 +14,8 @@
  *
  * Vive en el website hasta la candidata de la APK (§8.2 del paquete), como `retrato.ts`.
  */
-import { diasEntreFechas, fechaCivil, type ResumenDeEntrenamiento, type ResumenDeNutricion } from '@be/domain';
+// TA-13: la regla (siete días) es la misma que usan los pendientes de la ficha y del Resumen.
+import { DIAS_DE_LA_REVISION_DE_LA_FECHA, diasEntreFechas, fechaCivil, type ResumenDeEntrenamiento, type ResumenDeNutricion } from '@be/domain';
 
 /** La zona de las fechas civiles de BE. */
 const ZONA = 'America/Argentina/Buenos_Aires';
@@ -22,8 +23,6 @@ const ZONA = 'America/Argentina/Buenos_Aires';
 /** Lo vencido ocupa, como mucho, esta parte del ancho del tramo (A10). */
 export const TOPE_DE_LO_VENCIDO = 0.25;
 
-/** TA-13: una revisión registrada desde siete días antes de la fecha acordada es la de esa fecha. */
-const DIAS_DE_LA_REVISION_DE_LA_FECHA = 7;
 
 /**
  * Dónde está hoy entre el inicio del ciclo y la fecha acordada. Las posiciones van de 0 a 1 sobre el ancho del tramo.
