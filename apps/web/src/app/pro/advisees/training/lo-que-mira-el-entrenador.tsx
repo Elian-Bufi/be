@@ -156,7 +156,9 @@ export function usePlanesDelPeriodo(planIds: readonly string[]): PlanesDelPeriod
     setEstado(null);
     setVuelta((v) => v + 1);
   }, []);
-  return estado && estado.clave === clave ? { tipo: 'listo', planes: estado.planes, reintentar } : { tipo: 'cargando' };
+  // El mismo objeto mientras no cambie lo leído: el tablero y las previstas se recalculan solo con una lectura nueva.
+  const listo = estado && estado.clave === clave ? estado : null;
+  return useMemo<PlanesDelPeriodo>(() => (listo ? { tipo: 'listo', planes: listo.planes, reintentar } : { tipo: 'cargando' }), [listo, reintentar]);
 }
 
 /** Las previstas por semana del período, con las versiones que rigieron y su agenda. */
