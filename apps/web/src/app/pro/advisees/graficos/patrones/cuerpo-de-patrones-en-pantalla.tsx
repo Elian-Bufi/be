@@ -16,7 +16,7 @@
  * acceso no aparece (`tarjetasDelEnfoque`), y nada de acá escribe en un plan.
  */
 import type { AccesoDeLaPersona, GraficoDelEnfoque, VigenciaDePlan } from '@be/domain';
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Enlace } from '../../../../../components/enlace';
 import { Icono } from '../../../../../components/icono';
 import { bandasDeVersion } from '../adaptadores';
@@ -30,7 +30,24 @@ import { ProveedorDelComparador } from '../entrenamiento/lecturas-del-ejercicio'
 import type { DisponiblesLeidos, ParametrosDeLectura } from '../lecturas';
 import type { DensidadDelGrafico } from '../paneles-alineados';
 import { REGISTRO_DE_GRAFICOS } from '../registros';
-import { COPY_DE_PATRONES as C, crucesDeLaRelacion, ejercicioPorDefectoDePatrones, ejerciciosParaElegir, enlaceEnAnalizar, loQueFalta, sugeridosQueFaltan, tarjetasDelEnfoque, vecinasEnLaSeccion, type Tarjeta, type TarjetaSugerida, type VecinasDeLaTarjeta } from './patrones';
+import {
+  altoQueGuardaLaCinta,
+  claveDelSelectorDeEjercicio,
+  conEjercicioFijo,
+  COPY_DE_PATRONES as C,
+  crucesDeLaRelacion,
+  ejercicioPorDefectoDePatrones,
+  ejerciciosParaElegir,
+  enlaceEnAnalizar,
+  loQueFalta,
+  sugeridosQueFaltan,
+  tarjetasDelEnfoque,
+  tituloDeLaTarjeta,
+  vecinasEnLaSeccion,
+  type Tarjeta,
+  type TarjetaSugerida,
+  type VecinasDeLaTarjeta,
+} from './patrones';
 
 /** Lo que la pantalla deja hacer con las tarjetas mientras se edita un enfoque. */
 export interface EdicionDeLasTarjetas {
@@ -78,6 +95,8 @@ export function CuerpoDePatrones({ lectura, periodo, disponibles, acceso, charts
   // «Subir» y «Bajar» mueven entre las tarjetas que se ven en la misma sección (no con un gráfico oculto ni de otra sección).
   const vecinas = useMemo(() => new Map([...vecinasEnLaSeccion(tarjetas.enElTiempo), ...vecinasEnLaSeccion(tarjetas.comparaciones)]), [tarjetas]);
   const props = { lectura, periodo, densidad, acceso, nombres, vigencias, asesoradoId: lectura.asesoradoId, edicion };
+  // C14 (2/12): «Ejercicio ▾» va justo arriba de los gráficos de ese ejercicio, no arriba de la cinta.
+  const junto = useMemo(() => claveDelSelectorDeEjercicio([...tarjetas.enElTiempo, ...tarjetas.comparaciones]), [tarjetas]);
 
   const elegirElEjercicio =
     conEntrenamiento && paraElegir.length > 1 ? (
@@ -95,9 +114,14 @@ export function CuerpoDePatrones({ lectura, periodo, disponibles, acceso, charts
         </span>
       </div>
     ) : null;
+  const conElSelector = (t: Tarjeta, tarjeta: ReactNode) => (
+    <Fragment key={t.clave}>
+      {t.clave === junto ? elegirElEjercicio : null}
+      {tarjeta}
+    </Fragment>
+  );
   const contenido = (
     <ProveedorDelCursor>
-      {elegirElEjercicio}
       <CintaQueSePega densidad={densidad}>
         <CintaDelTiempoLeida lectura={lectura} alcances={acceso.alcances} vigencias={[...vigencias.nutricion, ...vigencias.entrenamiento]} periodo={periodo} densidad={densidad} />
       </CintaQueSePega>
@@ -108,16 +132,12 @@ export function CuerpoDePatrones({ lectura, periodo, disponibles, acceso, charts
       ) : null}
       {tarjetas.enElTiempo.length > 0 ? (
         <Seccion titulo={C.enElTiempo} detalle={C.enElTiempoDetalle} clave="en-el-tiempo">
-          {tarjetas.enElTiempo.map((t) => (
-            <TarjetaDePatrones key={t.clave} t={t} {...props} vecinas={vecinas.get(t.clave) ?? null} />
-          ))}
+          {tarjetas.enElTiempo.map((t) => conElSelector(t, <TarjetaDePatrones t={t} {...props} vecinas={vecinas.get(t.clave) ?? null} />))}
         </Seccion>
       ) : null}
       {tarjetas.comparaciones.length > 0 ? (
         <Seccion titulo={C.comparaciones} detalle={C.comparacionesDetalle} clave="comparaciones">
-          {tarjetas.comparaciones.map((t) => (
-            <TarjetaDePatrones key={t.clave} t={t} {...props} vecinas={vecinas.get(t.clave) ?? null} />
-          ))}
+          {tarjetas.comparaciones.map((t) => conElSelector(t, <TarjetaDePatrones t={t} {...props} vecinas={vecinas.get(t.clave) ?? null} />))}
         </Seccion>
       ) : null}
       {relacion.length > 0 ? (
@@ -176,21 +196,31 @@ export function CuerpoDePatrones({ lectura, periodo, disponibles, acceso, charts
 /**
  * La cinta, fija arriba al desplazar (GR-VE14): pegada, muestra solo el dibujo y lo elegido, para no tapar los gráficos;
  * la explicación, la leyenda y «Ver la lista» vuelven al subir. En el panel del editor no se pega (es angosto y corto).
+ *
+ * C01 (2/12): pegada, guarda en la página el alto que tenía entera (`--alto-de-la-cinta`, `altoQueGuardaLaCinta`); lo que
+ * no se ve queda transparente y deja pasar el ratón. Antes se achicaba también su lugar: lo de abajo subía, el navegador
+ * devolvía el desplazamiento para que no saltara, la cinta se despegaba y volvía a crecer, y la rueda se trababa.
  */
 function CintaQueSePega({ densidad, children }: { densidad: DensidadDelGrafico; children: ReactNode }) {
   const marca = useRef<HTMLDivElement>(null);
-  const [pegada, setPegada] = useState(false);
+  const cinta = useRef<HTMLDivElement>(null);
+  const [alto, setAlto] = useState<number | null>(null);
   useEffect(() => {
     const m = marca.current;
     if (!m || densidad === 'COMPACTA' || typeof IntersectionObserver === 'undefined') return;
-    const o = new IntersectionObserver(([e]) => setPegada(e ? !e.isIntersecting && e.boundingClientRect.top < 0 : false));
+    const o = new IntersectionObserver(([e]) => {
+      const pegada = e ? !e.isIntersecting && e.boundingClientRect.top < 0 : false;
+      // Se mide acá, antes de esconder nada: la cinta todavía está entera.
+      setAlto((anterior) => altoQueGuardaLaCinta(anterior, pegada, () => cinta.current?.getBoundingClientRect().height ?? null));
+    });
     o.observe(m);
     return () => o.disconnect();
   }, [densidad]);
+  const estilo = alto === null ? undefined : ({ '--alto-de-la-cinta': `${alto}px` } as CSSProperties);
   return (
     <>
       <div ref={marca} className="patrones__marca-de-la-cinta" aria-hidden="true" />
-      <div className="patrones__cinta" data-pegada={pegada ? '' : undefined}>
+      <div ref={cinta} className="patrones__cinta" data-pegada={alto !== null ? '' : undefined} style={estilo}>
         {children}
       </div>
     </>
@@ -224,19 +254,37 @@ interface PropsDeLaTarjeta {
   readonly vecinas?: VecinasDeLaTarjeta | null;
 }
 
-/** El ejercicio de una tarjeta, en palabras: «Sentadilla trasera · serie 2 (kg)». */
-const detalleDelEjercicio = (t: TarjetaSugerida): string | null => (t.ejercicio ? `${t.ejercicio.nombre}${t.ejercicio.serie !== null ? ` · serie ${t.ejercicio.serie}` : ''}` : null);
+/**
+ * Lo que se dice debajo del título: el ejercicio ya está en el título (C14); si el enfoque lo fija, se dice, con su serie.
+ */
+const detalleDelEjercicio = (t: Tarjeta): string | null => (t.tipo === 'SUGERIDO' && t.ejercicio && conEjercicioFijo(t) ? C.fijoEnTuEnfoque(t.ejercicio.serie) : null);
+
+/** El título de la tarjeta: con el ejercicio adelante, en su peso, para que el gráfico no pierda de qué ejercicio es. */
+function TituloDeLaTarjeta({ t }: { t: Tarjeta }) {
+  if (t.tipo !== 'SUGERIDO' || !t.ejercicio) return <>{t.titulo}</>;
+  return (
+    <>
+      <span className="patrones__ejercicio-del-titulo" data-ejercicio-del-titulo>
+        {t.ejercicio.nombre}
+      </span>
+      <span className="patrones__separador-del-titulo"> · </span>
+      {t.titulo}
+    </>
+  );
+}
 
 export function TarjetaDePatrones(p: PropsDeLaTarjeta) {
   const { t, periodo, asesoradoId, edicion, vecinas = null } = p;
   const id = useId();
   const href = enlaceEnAnalizar(t, asesoradoId, periodo);
-  const detalle = t.tipo === 'SUGERIDO' ? detalleDelEjercicio(t) : null;
+  const detalle = detalleDelEjercicio(t);
   return (
     <article className="tarjeta patrones__tarjeta" aria-labelledby={id} data-tarjeta={t.clave} data-grafico={t.tipo === 'SUGERIDO' ? t.grafico.id : 'armado'}>
       <header className="patrones__cabecera">
         <div className="patrones__pregunta">
-          <h4 id={id}>{t.titulo}</h4>
+          <h4 id={id}>
+            <TituloDeLaTarjeta t={t} />
+          </h4>
           {detalle ? <p className="nota">{detalle}</p> : null}
         </div>
         <div className="patrones__acciones">
@@ -244,7 +292,7 @@ export function TarjetaDePatrones(p: PropsDeLaTarjeta) {
             <Enlace href={href} className="boton boton--enlace" data-abrir-en-analizar>
               <Icono nombre="analizar" tamano={18} />
               {C.abrirEnAnalizar}
-              <span className="visualmente-oculto">: {t.titulo}</span>
+              <span className="visualmente-oculto">: {tituloDeLaTarjeta(t)}</span>
             </Enlace>
           ) : null}
           {edicion ? <ControlesDeEdicion t={t} edicion={edicion} vecinas={vecinas} /> : null}
@@ -321,14 +369,16 @@ function CruceAPedido(p: PropsDeLaTarjeta & { t: TarjetaSugerida }) {
     <article className="tarjeta patrones__tarjeta patrones__tarjeta--a-pedido" data-tarjeta={p.t.clave} data-grafico={p.t.grafico.id}>
       <header className="patrones__cabecera">
         <div className="patrones__pregunta">
-          <h4>{p.t.titulo}</h4>
+          <h4>
+            <TituloDeLaTarjeta t={p.t} />
+          </h4>
           {detalleDelEjercicio(p.t) ? <p className="nota">{detalleDelEjercicio(p.t)}</p> : null}
         </div>
         <div className="patrones__acciones">
           <button type="button" className="boton boton--secundario boton--compacto" onClick={() => setAbierto(true)} data-ver-el-cruce>
             <Icono nombre="comparar" tamano={18} />
             {C.abrirLaRelacion}
-            <span className="visualmente-oculto">: {p.t.titulo}</span>
+            <span className="visualmente-oculto">: {tituloDeLaTarjeta(p.t)}</span>
           </button>
         </div>
       </header>

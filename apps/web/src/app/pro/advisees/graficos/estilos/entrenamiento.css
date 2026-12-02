@@ -99,6 +99,46 @@
 }
 
 /*
+ * C16 (pedido de entrenador, 2/12): qué serie de cada sesión se mira, como fichas finas en una línea («Primera serie»,
+ * «Última serie», «Serie 2»…), con la nota al lado; y, con un día elegido, todas sus series en orden.
+ */
+.grafico-de-entrenamiento__series {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  font-size: 0.875rem;
+}
+
+.grafico-de-entrenamiento__series-rotulo {
+  font-weight: 600;
+  margin-inline-end: 0.15rem;
+}
+
+.grafico-de-entrenamiento__series .chip {
+  min-height: 2rem;
+  min-width: 0;
+  padding: 0.15rem 0.7rem;
+  border-width: 1px;
+  font-size: 0.8125rem;
+}
+
+.grafico-de-entrenamiento__series .nota {
+  margin: 0;
+  font-size: 0.8125rem;
+  flex-basis: 100%;
+}
+
+.grafico-de-entrenamiento__series-del-dia {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.grafico-de-entrenamiento__series-del-dia .nota {
+  margin: 0;
+}
+
+/*
  * La cinta del cuadro del ejercicio: la lectura viva vacía no guarda su renglón (sin nada elegido, abajo va la nota que
  * dice cómo elegir); al elegir un hecho, la lectura ocupa su lugar.
  */

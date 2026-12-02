@@ -114,30 +114,46 @@ export const FICHAS_DE_ENTRENAMIENTO = {
 /** La ficha de la tira de GR-02 y la de GR-03, con nombres cortos para las pantallas. */
 export const FICHA_DE_LA_TIRA = { fuerza: FICHAS_DE_ENTRENAMIENTO.tiraDeLaFuerza, serie: FICHAS_DE_ENTRENAMIENTO.tiraDeLaSerie } as const;
 
+/** La serie de un gráfico en palabras: «la serie 2» o, con «Última serie» (C16), «la última serie». */
+const laSerie = (serie: number | 'ULTIMA'): string => (serie === 'ULTIMA' ? 'la última serie' : `la serie ${serie}`);
+
 /** GR-03: carga, repeticiones y RIR de la misma serie, en tres paneles alineados. */
 export const COPY_CARGA_REPETICIONES_Y_RIR = {
   /** GPF-05: un % RM no se convierte a kg (09v10:356). */
   porcentajeRmSinFranja: 'La carga se indica respecto del RM: BE no la convierte a kg ni a lb, así que no va como franja en el panel de la carga.',
-  titulo: (serie: number) => `Carga, repeticiones y RIR de la serie ${serie}`,
+  titulo: (serie: number | 'ULTIMA') => `Carga, repeticiones y RIR de ${laSerie(serie)}`,
   /** La línea tenue: cada panel tiene su unidad, así que dice qué es cada punto y el período. */
   detalle: (periodo: string) => `un punto por sesión, sin promediar · ${periodo}`,
-  carga: (serie: number) => `Carga registrada en la serie ${serie}`,
-  repeticiones: (serie: number) => `Repeticiones registradas en la serie ${serie}`,
-  rir: (serie: number) => `RIR registrado en la serie ${serie}`,
+  /** Con «Última serie», la línea tenue dice además que el número puede cambiar entre sesiones. */
+  detalleDeLaUltima: (periodo: string) => `la última hecha en cada sesión, aunque cambie de número · un punto por sesión, sin promediar · ${periodo}`,
+  carga: (serie: number | 'ULTIMA') => `Carga registrada en ${laSerie(serie)}`,
+  repeticiones: (serie: number | 'ULTIMA') => `Repeticiones registradas en ${laSerie(serie)}`,
+  rir: (serie: number | 'ULTIMA') => `RIR registrado en ${laSerie(serie)}`,
+  // C16 (pedido de entrenador, 2/12): qué serie de cada sesión se mira.
+  queSerie: 'Serie de cada sesión',
+  primeraSerie: 'Primera serie',
+  ultimaSerie: 'Última serie',
+  serieN: (n: number) => `Serie ${n}`,
+  queSerieNota: 'La última muestra cómo terminó cada sesión, después de las demás series; la primera, cómo empezó.',
+  deLaSerie: (n: string) => `serie ${n}`,
+  seriesDelDia: (fecha: string) => `Las series del ${fecha}, en orden`,
+  sinSeriesDelDia: 'Ese día no hay series escritas de este ejercicio.',
+  sinDatoCorto: 'sin dato',
+  cargaRapidaCorta: 'carga rápida',
   repeticionesEnPalabras: (n: string, uno: boolean) => `${n} ${uno ? 'repetición' : 'repeticiones'}`,
   rirEnPalabras: (n: string) => `RIR ${n}`,
   rirIndicadoEnPalabras: (desde: string, hasta: string) => (desde === hasta ? `RIR ${desde}` : `RIR ${desde} a ${hasta}`),
   cargaRapida: 'carga rápida (tildada sin escribir: los valores del plan)',
   corregida: 'corregida',
   delDia: (orden: string) => `sesión ${orden} del día`,
-  descripcion: (n: number, serie: number) => (n === 1 ? `Una sesión con la serie ${serie} registrada.` : `${n} sesiones con la serie ${serie} registrada.`),
+  descripcion: (n: number, serie: number | 'ULTIMA') => (n === 1 ? `Una sesión con ${laSerie(serie)} registrada.` : `${n} sesiones con ${laSerie(serie)} registrada.`),
   sinRirEscrito: 'Un RIR sin escribir no es 0: no se dibuja y la tabla dice «sin dato».',
   rirDelPlan: 'Lo tildado sin escribir son los valores del plan, no de la persona: va hueco y gris, y no se compara con lo indicado.',
   indicadoHueco: 'El RIR que indicaba la versión de cada sesión va hueco, en el mismo panel que el registrado.',
   sinIndicado: 'No pudimos leer lo que indicaba el plan en cada sesión: el RIR indicado no está.',
   queSeReintenta: 'la carga, las repeticiones y el RIR',
   noSeLeyo: 'No pudimos leer la carga, las repeticiones y el RIR de esta serie.',
-  sinDatos: (serie: number) => `En este período no hay sesiones con la serie ${serie} registrada.`,
+  sinDatos: (serie: number | 'ULTIMA') => `En este período no hay sesiones con ${laSerie(serie)} registrada.`,
 } as const;
 
 /** GR-05: el RIR indicado de cada versión, en escalón, y el registrado, en puntos, con «a igual carga». */

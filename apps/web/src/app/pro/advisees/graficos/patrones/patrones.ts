@@ -98,7 +98,27 @@ export const COPY_DE_PATRONES = {
   ejercicioDeLosGraficos: 'Ejercicio',
   ejercicioDeLosGraficosNota: 'Los gráficos de un ejercicio muestran este, salvo los que tu enfoque fija en otro.',
   sesionesDelEjercicio: (n: number) => (n === 1 ? '1 sesión' : `${n} sesiones`),
+  /** El título de la tarjeta de un gráfico de un ejercicio empieza por el ejercicio (C14, 2/12): «Sentadilla trasera · ¿Qué…?». */
+  tituloConElEjercicio: (ejercicio: string, pregunta: string) => `${ejercicio} · ${pregunta}`,
+  fijoEnTuEnfoque: (serie: number | null) => (serie === null ? 'Fijo en tu enfoque' : `Fijo en tu enfoque · serie ${serie}`),
 } as const;
+
+// ─── La cinta fija arriba (C01, 2/12) ────────────────────────────────────────────────────────────────────────
+
+/**
+ * El alto que la cinta guarda en la página mientras está pegada arriba, o `null` si no lo está. Pegada, la cinta esconde
+ * su título, la leyenda y «Ver la lista» para no tapar los gráficos; si con eso se achicara también su lugar en la página,
+ * todo lo de abajo subiría y el navegador, para que no salte, devolvería el desplazamiento hacia arriba: la marca volvía a
+ * verse, la cinta se despegaba, crecía, se volvía a pegar… y la rueda del ratón se trababa (lo que Elián vio el 2/12). Por
+ * eso, al pegarse se mide el alto entero (todavía sin achicar) y se conserva hasta despegarse: lo de abajo no se mueve.
+ * Mientras está pegada no se vuelve a medir: medirla achicada guardaría el alto chico y traería de vuelta el salto.
+ */
+export function altoQueGuardaLaCinta(anterior: number | null, pegada: boolean, medir: () => number | null): number | null {
+  if (!pegada) return null;
+  if (anterior !== null) return anterior;
+  const alto = medir();
+  return alto !== null && Number.isFinite(alto) && alto > 0 ? alto : null;
+}
 
 // ─── El ejercicio de un gráfico ──────────────────────────────────────────────────────────────────────────────
 
@@ -287,15 +307,53 @@ export function sugeridosQueFaltan(charts: readonly GraficoDelEnfoque[], c: Cont
 }
 
 /**
+ * C15 (pedido del 2/12): los de un ejercicio, en este orden: primero «Carga, repeticiones y RIR» (lo que se registró), después
+ * el 1RM estimado y al final el RIR indicado y registrado, que es lo que menos varía. Los demás quedan donde están.
+ */
+const ORDEN_DE_LOS_DEL_EJERCICIO: readonly string[] = ['entrenamiento.carga-repeticiones-y-rir', 'entrenamiento.fuerza-estimada', 'entrenamiento.rir-indicado-y-registrado'];
+
+/** Ordena los gráficos de un ejercicio entre sus propios lugares de la lista, sin mover los de otras áreas. */
+export function conLosDelEjercicioEnOrden(lista: readonly GraficoDelEnfoque[]): GraficoDelEnfoque[] {
+  const lugar = (g: GraficoDelEnfoque): number => (g.kind === 'SUGGESTED' ? ORDEN_DE_LOS_DEL_EJERCICIO.indexOf(g.chartId) : -1);
+  const ordenados = lista.filter((g) => lugar(g) >= 0).sort((a, b) => lugar(a) - lugar(b));
+  let k = 0;
+  return lista.map((g) => (lugar(g) >= 0 ? ordenados[k++]! : g));
+}
+
+/**
  * Los sugeridos para tus áreas con esta persona (sin enfoque elegido): la lista del dominio, solo con lo que se puede
- * dibujar hoy (un área sin acceso no deja rastro; un gráfico sin lo que pide en el período no se propone).
+ * dibujar hoy (un área sin acceso no deja rastro; un gráfico sin lo que pide en el período no se propone), con los de un
+ * ejercicio en el orden de C15.
  */
 export function sugeridosConEstaPersona(c: ContextoDelRegistro, registro: RegistroDeGraficos): GraficoDelEnfoque[] {
-  return sugeridosParaTusAreas(c.acceso.alcances, (g) => {
-    const t = tarjetasDelEnfoque([g], c, registro);
-    return t.enElTiempo.length + t.comparaciones.length === 1;
-  });
+  return conLosDelEjercicioEnOrden(
+    sugeridosParaTusAreas(c.acceso.alcances, (g) => {
+      const t = tarjetasDelEnfoque([g], c, registro);
+      return t.enElTiempo.length + t.comparaciones.length === 1;
+    }),
+  );
 }
+
+// ─── El ejercicio elegido, junto a sus gráficos (C14, 2/12) ──────────────────────────────────────────────────
+
+/** Si la tarjeta muestra el ejercicio elegido en «Patrones» («el más registrado»), y no uno que el enfoque fija. */
+export const sigueAlEjercicioElegido = (t: Tarjeta): boolean =>
+  t.tipo === 'SUGERIDO' && t.ejercicio !== null && t.referencia.kind === 'SUGGESTED' && t.referencia.exercise?.kind === 'MOST_RECORDED' && t.referencia.exercise.rank === 1;
+
+/** Si la tarjeta tiene un ejercicio que fijó el enfoque. */
+export const conEjercicioFijo = (t: Tarjeta): boolean => t.tipo === 'SUGERIDO' && t.ejercicio !== null && t.referencia.kind === 'SUGGESTED' && t.referencia.exercise?.kind === 'FIXED';
+
+/**
+ * Dónde va «Ejercicio ▾»: justo arriba del primer gráfico que muestra el ejercicio elegido (antes estaba arriba de todo, y
+ * entre él y sus gráficos quedaba la cinta: el gráfico perdía de qué ejercicio era). Si ninguno lo sigue, arriba del primer
+ * gráfico con un ejercicio; sin ninguno, `null`.
+ */
+export function claveDelSelectorDeEjercicio(tarjetas: readonly Tarjeta[]): string | null {
+  return (tarjetas.find(sigueAlEjercicioElegido) ?? tarjetas.find((t) => t.tipo === 'SUGERIDO' && t.ejercicio !== null))?.clave ?? null;
+}
+
+/** El título de la tarjeta: con un ejercicio, empieza por él (C14); si no, la pregunta sola. */
+export const tituloDeLaTarjeta = (t: Tarjeta): string => (t.tipo === 'SUGERIDO' && t.ejercicio ? COPY_DE_PATRONES.tituloConElEjercicio(t.ejercicio.nombre, t.titulo) : t.titulo);
 
 // ─── «Abrir en Analizar» ─────────────────────────────────────────────────────────────────────────────────────
 

@@ -137,7 +137,8 @@ test('TEST-GRF-095 · el ejercicio de un gráfico guardado: «el más registrado
 
 test('TEST-GRF-096 · los sugeridos, «Ver la relación» y «Agregar un gráfico» con esta persona (mutación: ofrecer un cruce sin las dos áreas propias, o sugerir lo que ya está)', () => {
   const delEntrenador = P.sugeridosConEstaPersona(ENTRENADOR, REGISTRO_DE_GRAFICOS).map((g) => g.chartId);
-  assert.deepEqual(delEntrenador, ['entrenamiento.fuerza-estimada', 'entrenamiento.carga-repeticiones-y-rir', 'entrenamiento.rir-indicado-y-registrado']);
+  // C15 (2/12): primero «Carga, repeticiones y RIR», después el 1RM estimado y al final el RIR.
+  assert.deepEqual(delEntrenador, ['entrenamiento.carga-repeticiones-y-rir', 'entrenamiento.fuerza-estimada', 'entrenamiento.rir-indicado-y-registrado']);
   // Sin un ejercicio de la lista de la estimación, GR-02 no se sugiere.
   const sinV1 = { ...ENTRENADOR, ejercicios: [ejercicio(REMO_A_MANO, 12, 'Remo con mancuerna')] };
   assert.ok(!P.sugeridosConEstaPersona(sinV1, REGISTRO_DE_GRAFICOS).some((g) => g.chartId === 'entrenamiento.fuerza-estimada'));
@@ -308,6 +309,65 @@ test('TEST-GRPE-006 · en el editor del plan, quitar la elección del plan dice 
   assert.equal(P.textoAlQuitarDelPlan(true), 'Usar el de la persona');
   assert.equal(P.textoAlQuitarDelPlan(false), 'Volver a los sugeridos');
   assert.match(leer(join(PATRONES, 'patrones-del-plan-en-pantalla.tsx')), /textoAlQuitarDelPlan\(eleccionDelLugar\(lista, \{ tipo: 'PERSONA' \}\) !== null\)/);
+});
+
+test('TEST-GRPE-020 · C01 (2/12): pegada arriba, la cinta guarda en la página el alto que tenía entera y no se vuelve a medir mientras está pegada; lo que sobra deja pasar el ratón, y nada en «Patrones» frena la rueda ni lleva la página arriba (mutación: achicar su lugar al pegarse, que traba la rueda)', () => {
+  let medidas = 0;
+  const medir = () => {
+    medidas++;
+    return 280;
+  };
+  assert.equal(P.altoQueGuardaLaCinta(null, false, medir), null);
+  assert.equal(medidas, 0, 'sin pegarse no se mide');
+  assert.equal(P.altoQueGuardaLaCinta(null, true, medir), 280);
+  // Pegada, no se vuelve a medir: achicada, guardaría el alto chico y lo de abajo volvería a subir.
+  assert.equal(P.altoQueGuardaLaCinta(280, true, () => 120), 280);
+  assert.equal(P.altoQueGuardaLaCinta(280, false, medir), null);
+  assert.equal(P.altoQueGuardaLaCinta(null, true, () => null), null);
+  assert.equal(P.altoQueGuardaLaCinta(null, true, () => 0), null);
+  const cuerpo = leer(join(PATRONES, 'cuerpo-de-patrones-en-pantalla.tsx'));
+  // Se mide en el aviso del observador, antes de esconder nada, y el alto va a la variable que lee la hoja.
+  assert.match(cuerpo, /setAlto\(\(anterior\) => altoQueGuardaLaCinta\(anterior, pegada, \(\) => cinta\.current\?\.getBoundingClientRect\(\)\.height \?\? null\)\)/);
+  assert.match(cuerpo, /'--alto-de-la-cinta': `\$\{alto\}px`/);
+  const css = leer(join(WEB, 'src/app/pro/advisees/graficos/estilos/patrones.css')).replace(/\r\n/g, '\n');
+  assert.match(css, /\.patrones__cinta\[data-pegada\] \{\n {2}min-height: var\(--alto-de-la-cinta, auto\);[^}]*pointer-events: none;/);
+  assert.match(css, /\.patrones__cinta\[data-pegada\] > \* \{[^}]*background: var\(--superficie\);[^}]*pointer-events: auto;/);
+  for (const archivo of archivosDePatrones) assert.doesNotMatch(leer(archivo), /onWheel|'wheel'|scrollIntoView|scrollTo\(|overscroll/, archivo);
+});
+
+test('TEST-GRPE-021 · C14 (2/12): «Ejercicio ▾» va justo arriba del primer gráfico que muestra el ejercicio elegido, no arriba de la cinta, y el título de cada gráfico de un ejercicio empieza por él (mutaciones: dejar el selector arriba de la cinta, o el título sin el ejercicio)', () => {
+  const enfoque = [sug('entrenamiento.carga-repeticiones-y-rir', { kind: 'FIXED', exerciseKey: `e:${REMO_A_MANO}`, unit: 'kg', setIndex: 2 }), sug('entrenamiento.fuerza-estimada', { kind: 'MOST_RECORDED', rank: 1 })];
+  const t = P.tarjetasDelEnfoque(enfoque, ENTRENADOR, REGISTRO_DE_GRAFICOS);
+  const [fijo, elegido] = t.enElTiempo;
+  assert.equal(P.sigueAlEjercicioElegido(fijo), false);
+  assert.equal(P.conEjercicioFijo(fijo), true);
+  assert.equal(P.sigueAlEjercicioElegido(elegido), true);
+  // El selector va arriba del que sigue al ejercicio elegido, aunque haya otro antes con uno fijo.
+  assert.equal(P.claveDelSelectorDeEjercicio(t.enElTiempo), elegido.clave);
+  // Si ninguno lo sigue, arriba del primero con un ejercicio; sin ninguno, no va.
+  assert.equal(P.claveDelSelectorDeEjercicio([fijo]), fijo.clave);
+  assert.equal(P.claveDelSelectorDeEjercicio([]), null);
+  assert.equal(P.tituloDeLaTarjeta(elegido), 'Sentadilla trasera con barra · ¿Cómo se movió el 1RM estimado, versión a versión?');
+  assert.equal(P.tituloDeLaTarjeta(fijo), 'Remo con mancuerna · ¿Qué cambió entre sesiones: la carga, las repeticiones o el RIR?');
+  assert.equal(P.COPY_DE_PATRONES.fijoEnTuEnfoque(2), 'Fijo en tu enfoque · serie 2');
+  const cuerpo = leer(join(PATRONES, 'cuerpo-de-patrones-en-pantalla.tsx'));
+  assert.doesNotMatch(cuerpo, /\{elegirElEjercicio\}\s*<CintaQueSePega/, 'el selector ya no va arriba de la cinta');
+  assert.match(cuerpo, /\{t\.clave === junto \? elegirElEjercicio : null\}/);
+  assert.match(cuerpo, /<h4 id=\{id\}>\s*<TituloDeLaTarjeta t=\{t\} \/>/);
+  assert.equal(P.COPY_DE_PATRONES.ejercicioDeLosGraficosNota, 'Los gráficos de un ejercicio muestran este, salvo los que tu enfoque fija en otro.');
+});
+
+test('TEST-GRPE-022 · C15 (2/12): los gráficos de un ejercicio van «Carga, repeticiones y RIR», el 1RM estimado y al final el RIR, y los de otras áreas quedan en su lugar (mutación: volver al 1RM primero)', () => {
+  const mezcla = [sug('entrenamiento.fuerza-estimada'), sug('nutricion.energia-por-dia'), sug('entrenamiento.rir-indicado-y-registrado'), sug('entrenamiento.carga-repeticiones-y-rir')];
+  assert.deepEqual(
+    P.conLosDelEjercicioEnOrden(mezcla).map((g) => g.chartId),
+    ['entrenamiento.carga-repeticiones-y-rir', 'nutricion.energia-por-dia', 'entrenamiento.fuerza-estimada', 'entrenamiento.rir-indicado-y-registrado'],
+  );
+  const sinV1 = { ...ENTRENADOR, ejercicios: [ejercicio(REMO_A_MANO, 12, 'Remo con mancuerna')] };
+  assert.deepEqual(
+    P.sugeridosConEstaPersona(sinV1, REGISTRO_DE_GRAFICOS).map((g) => g.chartId),
+    ['entrenamiento.carga-repeticiones-y-rir', 'entrenamiento.rir-indicado-y-registrado'],
+  );
 });
 
 test('TEST-GRPE-007 · «Deshacer» va de a uno, y un 409 al deshacer se dice como un cambio de otra pestaña (mutación: dejar el botón activo mientras vuelve)', () => {

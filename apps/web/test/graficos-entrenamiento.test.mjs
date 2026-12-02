@@ -187,11 +187,15 @@ test('TEST-GRF-021 · todos los textos de la rama pasan la guardia de Entrenamie
     [TX.COPY_FUERZA_ESTIMADA.ruidoDeLaVersionSinAlcanzar, [['la versión 2']]],
     [TX.COPY_FUERZA_ESTIMADA.detalle, [['kg', 'del 24 ago a hoy']]],
     [TX.COPY_FUERZA_ESTIMADA.descripcion, [[1, '≈ 92 kg', '≈ 92 kg'], [7, '≈ 92 kg', '≈ 98 kg']]],
-    [TX.COPY_CARGA_REPETICIONES_Y_RIR.titulo, [[1]]],
+    [TX.COPY_CARGA_REPETICIONES_Y_RIR.titulo, [[1], ['ULTIMA']]],
     [TX.COPY_CARGA_REPETICIONES_Y_RIR.detalle, [['del 24 ago a hoy']]],
-    [TX.COPY_CARGA_REPETICIONES_Y_RIR.carga, [[1]]],
-    [TX.COPY_CARGA_REPETICIONES_Y_RIR.repeticiones, [[1]]],
-    [TX.COPY_CARGA_REPETICIONES_Y_RIR.rir, [[1]]],
+    [TX.COPY_CARGA_REPETICIONES_Y_RIR.detalleDeLaUltima, [['del 24 ago a hoy']]],
+    [TX.COPY_CARGA_REPETICIONES_Y_RIR.carga, [[1], ['ULTIMA']]],
+    [TX.COPY_CARGA_REPETICIONES_Y_RIR.repeticiones, [[1], ['ULTIMA']]],
+    [TX.COPY_CARGA_REPETICIONES_Y_RIR.rir, [[1], ['ULTIMA']]],
+    [TX.COPY_CARGA_REPETICIONES_Y_RIR.serieN, [[2]]],
+    [TX.COPY_CARGA_REPETICIONES_Y_RIR.deLaSerie, [['4']]],
+    [TX.COPY_CARGA_REPETICIONES_Y_RIR.seriesDelDia, [['5 oct']]],
     [TX.COPY_CARGA_REPETICIONES_Y_RIR.repeticionesEnPalabras, [['1', true], ['8', false]]],
     [TX.COPY_CARGA_REPETICIONES_Y_RIR.rirEnPalabras, [['1']]],
     [TX.COPY_CARGA_REPETICIONES_Y_RIR.rirIndicadoEnPalabras, [['1', '2'], ['2', '2']]],
@@ -1024,4 +1028,62 @@ test('TEST-GRVB-006 · revisión del 15/11: GR-02 corta la línea en una sesión
   const aviso = zonas.indexOf('data-sin-lo-indicado');
   assert.ok(zonas.indexOf('<Grafico') < aviso && aviso < zonas.indexOf('<PorVersion lecturas={porVersion} />'));
   assert.match(zonas, /\{indicado\.tipo === 'sin-dato' && puntos\.length > 0 \? \(/);
+});
+
+test('TEST-GRVB-010 · C16 (pedido de entrenador, 2/12): «Última serie» es la última hecha en cada sesión aunque cambie de número, sin promediar; un valor sin escribir no es 0; lo indicado es el de esa serie; la lectura del día dice cada serie en orden (mutaciones: tomar la serie de mayor carga, promediar las series, dibujar un RIR vacío como 0)', () => {
+  const obs = [
+    observacion(ex(31), '2026-10-02', 'pv2', [fila(1, hecha(1, kg(50), 7, 2)), fila(2, hecha(2, kg(52.5), 6, 1)), fila(3, hecha(3, kg(50), 6, null))]),
+    observacion(ex(32), '2026-10-06', 'pv2', [fila(1, hecha(1, kg(50), 8, 2)), fila(2, hecha(2, kg(55), 5, 1)), fila(3, null), fila(4, hecha(4, kg(45), 9, 1, { recordedAs: 'AS_PLANNED' }))]),
+    // Una sesión en la que se hizo otro ejercicio en su lugar no cuenta.
+    observacion(ex(33), '2026-10-09', 'pv2', [fila(1, hecha(1, kg(60), 3, 0))], { rol: 'sustituido' }),
+  ];
+  assert.deepEqual(CR.numerosRegistrados(obs), [1, 2, 3, 4]);
+  const u = CR.seriesDeLaUltima(obs, 'kg');
+  // La última de cada sesión, aunque cambie de número (la 3 y la 4), y no la de mayor carga (55 kg en la serie 2).
+  assert.deepEqual(
+    u.series.carga.points.map((p) => [p.date, p.value]),
+    [
+      ['2026-10-02', 50],
+      ['2026-10-06', 45],
+    ],
+  );
+  assert.deepEqual(
+    u.series.repeticiones.points.map((p) => p.value),
+    [6, 9],
+  );
+  // Un RIR sin escribir no es 0: queda sin valor.
+  assert.deepEqual(
+    u.series.rir.points.map((p) => p.value),
+    [null, 1],
+  );
+  assert.equal(u.numeros.get(`${ex(31)}:p1`), 3);
+  assert.equal(u.numeros.get(`${ex(32)}:p1`), 4);
+  const carriles = CR.carrilesDeCargaRepeticionesYRir(u.series, { serie: 'ULTIMA', indicado: [], cargadoTarde: new Set(), sesiones: ['2026-10-02', '2026-10-06'] });
+  assert.deepEqual(
+    carriles.map((c) => c.nombre),
+    ['Carga registrada en la última serie', 'Repeticiones registradas en la última serie', 'RIR registrado en la última serie'],
+  );
+  const [carga, , rir] = carriles;
+  // Cada punto dice qué serie fue en su sesión; lo tildado sin escribir va como carga rápida, hueco y gris.
+  assert.equal(carga.puntos[0].lectura, '50 kg · serie 3');
+  assert.match(carga.puntos[1].lectura, /^45 kg · serie 4 · carga rápida/);
+  assert.equal(carga.puntos[1].marca, MARCA_SEGUN_EL_DATO.CARGA_RAPIDA);
+  assert.equal(rir.puntos[0].valor, null);
+  assert.equal(TX.COPY_CARGA_REPETICIONES_Y_RIR.titulo('ULTIMA'), 'Carga, repeticiones y RIR de la última serie');
+  // Lo indicado de cada sesión es el de su última serie (la 3 el 2/10 y la 4 el 6/10), no el de la serie 1.
+  const indicadoDe = (n) => [ex(31), ex(32)].map((x) => ({ clave: `indicado:${x}:p1:${n}`, fecha: x === ex(31) ? '2026-10-02' : '2026-10-06', valor: n }));
+  assert.deepEqual(
+    CR.indicadoDeLaUltima(indicadoDe, u.numeros).map((p) => p.clave),
+    [`indicado:${ex(31)}:p1:3`, `indicado:${ex(32)}:p1:4`],
+  );
+  // El día elegido, todas sus series en orden y sin promediar.
+  assert.deepEqual(CR.seriesDelDia(obs, '2026-10-02', 'kg'), ['S1 50 kg × 7 · RIR 2 · S2 52,5 kg × 6 · RIR 1 · S3 50 kg × 6 · RIR sin dato']);
+  assert.deepEqual(CR.seriesDelDia(obs, '2026-10-06', 'kg'), ['S1 50 kg × 8 · RIR 2 · S2 55 kg × 5 · RIR 1 · S4 45 kg × 9 · RIR 1 (carga rápida)']);
+  assert.deepEqual(CR.seriesDelDia(obs, '2026-10-09', 'kg'), []);
+  // En pantalla: «Primera serie» y «Última serie» como opciones rápidas, la última por omisión, solo sin una serie fija.
+  const pantalla = leer('graficos/entrenamiento/carga-repeticiones-y-rir-en-pantalla.tsx');
+  assert.match(pantalla, /\{ valor: 1, texto: C\.primeraSerie \},\s*\{ valor: 'ULTIMA', texto: C\.ultimaSerie \}/);
+  assert.match(pantalla, /useState<SerieQueSeMira>\('ULTIMA'\)/);
+  assert.match(pantalla, /const conEleccion = ejercicio !== null && ejercicio\.serie === null && densidad === 'COMPLETA';/);
+  assert.match(pantalla, /aria-pressed=\{o\.valor === valor\}/);
 });
