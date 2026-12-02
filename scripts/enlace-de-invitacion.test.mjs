@@ -43,9 +43,12 @@ test('el enlace /abrir del recordatorio se reconoce, y no es una invitación; la
 
 test('App.tsx lleva /abrir a Inicio, y el intent filter verificado suma /abrir después de /invitacion', () => {
   const app = readFileSync(new URL('../apps/mobile/App.tsx', import.meta.url), 'utf8');
-  // Sin sesión no navega, y vuelve antes de mirar invitaciones.
-  assert.match(app, /const destino = destinoDelEnlaceParaAbrir\(url\);\s*if \(destino\) \{\s*if \(sesionActual\.current\) ir\([^;]*\);\s*return;\s*\}\s*const secreto = invitacionDelEnlace\(url\);/);
-  assert.match(app, /const secreto = invitacionDelEnlace\(url\);/);
+  // El enlace pasa por el pedido pendiente (enlaces-al-abrir.ts): con sesión navega; sin ella espera a la sesión. Ahí se mira
+  // primero /abrir y después la invitación (lo prueba enlaces-al-abrir.test.ts con jest).
+  assert.match(app, /const ruta = destinoPendiente\.recibir\(url, Boolean\(sesionActual\.current\)\);/);
+  assert.match(app, /const pendiente = destinoPendiente\.alIniciarSesion\(\);/);
+  const modulo = readFileSync(new URL('../apps/mobile/src/enlaces-al-abrir.ts', import.meta.url), 'utf8');
+  assert.match(modulo, /const destino = destinoDelEnlaceParaAbrir\(url\);[\s\S]*const secreto = invitacionDelEnlace\(url\);/, 'primero /abrir, después la invitación');
   const config = readFileSync(new URL('../apps/mobile/app.config.ts', import.meta.url), 'utf8');
   const invitacion = config.indexOf("pathPrefix: '/invitacion'");
   const abrir = config.indexOf("pathPrefix: '/abrir'");
