@@ -26008,8 +26008,10 @@ html:has(.estacion:not([data-en-el-asistente])) {
   display: block;
   font-size: 0.78rem;
 }
+/* «−2,5 kg en el 1RM estimado» en un renglón; «sin registros en los 7 anteriores; antes, el 9 nov», en dos. */
 .tablero-por-ejercicio__cambio {
-  white-space: nowrap;
+  min-inline-size: 11rem;
+  max-inline-size: 14rem;
   font-variant-numeric: tabular-nums;
 }
 .tablero-por-ejercicio__pie {
@@ -26067,15 +26069,39 @@ html:has(.estacion:not([data-en-el-asistente])) {
   inline-size: 100%;
   font-size: 0.86rem;
 }
+/* Lo que no se reparte, en renglones cortos a lo ancho de la tarjeta (sin figura no hay columna que guardarle). */
+.series-por-musculo__sin-zonas {
+  display: grid;
+  gap: 0.2rem;
+  max-inline-size: 72ch;
+}
+.series-por-musculo__sin-zonas p {
+  margin: 0;
+}
+/* «Duración y esfuerzo» sin ningún dato: el aviso y, en el mismo renglón si entra, los descansos de la última sesión. */
+.lo-que-conto__sin-esfuerzos {
+  margin: 0 0 0.5rem;
+}
+.lo-que-conto__sin-esfuerzos .boton {
+  vertical-align: baseline;
+}
 
-/* El período de una revisión: el gráfico de semanas y el tablero, uno al lado del otro cuando entran. */
+/* El período de una revisión: el gráfico de semanas y el tablero, uno al lado del otro cuando entran. Lo decide el ancho
+   del lugar (una revisión registrada dentro de la lista o «Preparar la revisión»), no el de la ventana: el tablero pide
+   unos 54rem para que su tabla entre sin barra (Dirección, 2/12: en la revisión registrada quedaba en 672 px, cortado). */
 .lo-del-periodo {
+  container-type: inline-size;
+}
+.lo-del-periodo__cuerpo {
   display: grid;
   gap: 0.75rem;
 }
 .lo-del-periodo__titulo {
   margin: 0 0 0.25rem;
   font-size: 0.9rem;
+}
+.lo-del-periodo__tablero > .nota {
+  margin: 0 0 0.35rem;
 }
 .lo-del-periodo .grafico-de-semanas {
   max-width: 30rem;
@@ -26087,11 +26113,21 @@ html:has(.estacion:not([data-en-el-asistente])) {
   cursor: pointer;
   font-weight: 650;
 }
-@media (min-width: 90rem) {
-  .lo-del-periodo--compacto {
+@container (min-width: 81rem) {
+  .lo-del-periodo__cuerpo {
     grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
     align-items: start;
   }
+}
+/* En una revisión registrada, el período usa el ancho de la revisión: el tope de lectura es para el gráfico solo. */
+.grafico-del-periodo__contenido:has(> .lo-del-periodo) {
+  max-width: none;
+}
+/* La revisión registrada es una superficie: las tapas del desplazamiento llevan su color (con el del fondo de la página
+   se veía una franja al costado de la tabla aunque entrara entera). */
+.grafico-del-periodo__contenido .desplazable-x {
+  --tapa-izquierda: var(--superficie);
+  --tapa-derecha: var(--superficie);
 }
 @media (max-width: 40rem) {
   .series-por-musculo__contenido {

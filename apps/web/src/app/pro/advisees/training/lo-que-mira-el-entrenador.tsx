@@ -41,9 +41,12 @@ import { COPY_LAS_ULTIMAS_SEMANAS, GraficoDeSesionesPorSemana, NotaDeLasPrevista
 import {
   descansosDeLaSesion,
   faseDeHoy,
+  origenDeLaProcedencia,
   previstasPorSemana,
   seriesDeTrabajo,
   seriesPorMusculo,
+  seriesSinZonasPorOrigen,
+  semanasDelTableroDelPeriodo,
   sesionesConSuTiempo,
   tableroPorEjercicio,
   textoDeLaFase,
@@ -61,6 +64,9 @@ import { useTiemposDeLaSesion } from './series-y-tiempos';
 import { sesionesPorSemana } from './semanas-del-resumen';
 
 type Contexto = ContextoDeRevisionDeEntrenamientoResponse['data'];
+
+/** «Las 22 son», «Es», «3 son», «1 es»: cuántas de las series sin zonas son de un origen. */
+const cuantasSon = (n: number, total: number): string => (n === total ? (n === 1 ? 'Es' : `Las ${n} son`) : n === 1 ? '1 es' : `${n} son`);
 type Version = Pick<ResumenDeVersionDePlanDeEntrenamiento, 'planId' | 'activatedAt' | 'isEffective' | 'effortNotation'>;
 
 export const COPY_LO_QUE_MIRA_EL_ENTRENADOR = {
@@ -85,10 +91,13 @@ export const COPY_LO_QUE_MIRA_EL_ENTRENADOR = {
   mas: (n: number) => (n === 1 ? 'Hay 1 ejercicio más con registros: está en «Registros».' : `Hay ${n} ejercicios más con registros: están en «Registros».`),
   verRegistros: 'Ver registros',
   prepararRevision: 'Preparar la revisión',
-  delPeriodo: 'Por ejercicio: la última semana del período frente a la anterior',
+  delPeriodo: 'Por ejercicio: la última semana del período frente a los 7 días anteriores',
   enElPeriodo: 'en la última semana',
   ultimaDelPeriodo: 'Última semana',
-  anteriorDelPeriodo: 'La anterior',
+  anteriorDelPeriodo: 'Los 7 anteriores',
+  antesDelPeriodo: (desde: string) => `El período es más corto que 4 semanas: para comparar dos semanas enteras y ver la tendencia, se leen también los días de antes, desde el ${desde}.`,
+  leyendoLoDeAntes: 'Leyendo los días anteriores al período…',
+  noSeLeyoLoDeAntes: 'No pudimos leer los días anteriores al período: sin ellos no hay con qué comparar la última semana.',
   // Lo que contó y cómo fueron las sesiones.
   loQueConto: 'Lo que contó',
   loQueContoQueEs: 'Las notas que dejó la persona al terminar una sesión, tal cual las escribió.',
@@ -102,6 +111,10 @@ export const COPY_LO_QUE_MIRA_EL_ENTRENADOR = {
   esfuerzo: 'Esfuerzo (0 a 10)',
   descansos: 'Descansos',
   verDescansos: 'Ver descansos',
+  verDescansosDeLaUltima: 'Ver descansos de la última sesión',
+  descansosDeLaUltima: 'Descansos de la última sesión',
+  leyendoEsfuerzos: 'Leyendo los minutos y el esfuerzo de las sesiones…',
+  otrasSinDatos: (n: number) => (n === 1 ? 'Otra sesión reciente no tiene minutos ni esfuerzo.' : `Otras ${n} sesiones recientes no tienen minutos ni esfuerzo.`),
   sinSesiones: 'Sin sesiones registradas en estas 4 semanas: se registran desde la app de la persona.',
   sinEsfuerzos: 'Ninguna sesión tiene minutos ni esfuerzo: para que la app los pregunte, prendé «Pedir el esfuerzo de la sesión al terminar» en el plan.',
   noSeLeyoElEsfuerzo: 'No pudimos leer los minutos y el esfuerzo de las sesiones.',
@@ -120,8 +133,14 @@ export const COPY_LO_QUE_MIRA_EL_ENTRENADOR = {
   leyendoZonas: 'Leyendo las zonas de los ejercicios…',
   noSeLeyeronLasZonas: 'No pudimos leer las zonas de los ejercicios.',
   sinSeriesPorMusculo: 'Sin series registradas en los últimos 14 días: no hay nada que repartir por músculo.',
-  sinZonas: (n: number) => (n === 1 ? '1 serie de ejercicios sin zonas cargadas: no se reparte.' : `${n} series de ejercicios sin zonas cargadas: no se reparten.`),
-  dondeSeCarganLasZonas: 'Las zonas de un ejercicio propio se cargan en «Mis ejercicios».',
+  sinZonas: (n: number) =>
+    n === 1 ? '1 serie de los últimos 7 días es de un ejercicio sin zonas cargadas: no se reparte.' : `${n} series de los últimos 7 días son de ejercicios sin zonas cargadas: no se reparten.`,
+  sinSeriesEstaSemana: 'Sin series en los últimos 7 días; las de los 7 anteriores son de ejercicios sin zonas cargadas.',
+  // De dónde son: quién les carga las zonas depende de eso (Dirección, 2/12).
+  sinZonasDelCatalogo: (n: number, total: number) =>
+    `${cuantasSon(n, total)} de ejercicios del catálogo de BE: sus zonas las completa Administración, en «Catálogo de BE» → «Ejercicios».`,
+  sinZonasPropias: (n: number, total: number) => `${cuantasSon(n, total)} de ejercicios propios: quien los creó les carga las zonas en «Mis ejercicios».`,
+  sinZonasOtras: (n: number, total: number) => `${cuantasSon(n, total)} de ejercicios hechos en lugar del indicado o que no se pudieron leer.`,
   reintentar: 'Reintentar',
 } as const;
 const C = COPY_LO_QUE_MIRA_EL_ENTRENADOR;
@@ -408,6 +427,22 @@ function DescansosDeLaSesion({ executionId }: { executionId: string }) {
   );
 }
 
+/** Sin minutos ni esfuerzo en ninguna sesión: un único acceso a los descansos, los de la última sesión (una lectura, a pedido). */
+function DescansosDeLaUltima({ executionId }: { executionId: string }) {
+  const [ver, setVer] = useState(false);
+  if (ver)
+    return (
+      <span className="lo-que-conto__descansos-de-la-ultima">
+        {C.descansosDeLaUltima}: <DescansosDeLaSesion executionId={executionId} />
+      </span>
+    );
+  return (
+    <button type="button" className="boton boton--discreto boton--compacto" onClick={() => setVer(true)} data-ver-descansos-de-la-ultima>
+      {C.verDescansosDeLaUltima}
+    </button>
+  );
+}
+
 function CeldaDeDescansos({ executionId }: { executionId: string }) {
   const [ver, setVer] = useState(false);
   if (ver) return <DescansosDeLaSesion executionId={executionId} />;
@@ -429,7 +464,8 @@ export function LoQueContoYComoFueron({ ejecuciones, periodo, onVerRegistros }: 
   const esfuerzos = useLecturaDelPeriodo(() => api.esfuerzosDeLaSesion(token, asesoradoId, { periodStart: periodo.desde, periodEnd: periodo.hasta }), clave);
   const lasNotas = notas.lectura.tipo === 'lista' ? ultimasNotas(notas.lectura.datos.data.notes, ejecuciones) : [];
   const tiempos = useMemo(() => sesionesConSuTiempo(ejecuciones, esfuerzos.lectura.tipo === 'lista' ? esfuerzos.lectura.datos.data.efforts : []), [ejecuciones, esfuerzos.lectura]);
-  const sinEsfuerzos = esfuerzos.lectura.tipo === 'lista' && tiempos.sesiones.length > 0 && tiempos.sesiones.every((s) => s.minutos === null && s.esfuerzo === null);
+  const conAlgo = esfuerzos.lectura.tipo === 'lista' ? tiempos.sesiones.filter((s) => s.minutos !== null || s.esfuerzo !== null) : [];
+  const sinEsfuerzos = esfuerzos.lectura.tipo === 'lista' && tiempos.sesiones.length > 0 && conAlgo.length === 0;
   const dudosas = textoDeLosDudosos(tiempos.dudosas);
   return (
     <section className="seccion seccion--media lo-que-conto" aria-labelledby="titulo-lo-que-conto" data-recorrido="lo-que-conto">
@@ -452,12 +488,20 @@ export function LoQueContoYComoFueron({ ejecuciones, periodo, onVerRegistros }: 
         </ul>
       ) : null}
       <h3 className="lo-que-conto__subtitulo">{C.sesiones}</h3>
-      {tiempos.sesiones.length === 0 ? (
-        <p className="nota">{C.sinSesiones}</p>
-      ) : (
+      {tiempos.sesiones.length === 0 ? <p className="nota">{C.sinSesiones}</p> : null}
+      {tiempos.sesiones.length > 0 && esfuerzos.lectura.tipo === 'cargando' ? <p className="nota">{C.leyendoEsfuerzos}</p> : null}
+      {esfuerzos.lectura.tipo === 'falla' ? <Reintentar texto={C.noSeLeyoElEsfuerzo} onReintentar={esfuerzos.reintentar} /> : null}
+      {/* Dirección (2/12): sin ningún dato, una línea con el aviso y cómo prenderlo, y los descansos de la última sesión a
+          pedido; no una tabla de guiones. Con algunos, la tabla solo con las sesiones que tienen algo. */}
+      {sinEsfuerzos ? (
+        <div className="nota lo-que-conto__sin-esfuerzos" data-sin-esfuerzos>
+          <span>{C.sinEsfuerzos}</span> <DescansosDeLaUltima executionId={tiempos.sesiones[0]!.executionId} />
+        </div>
+      ) : null}
+      {conAlgo.length > 0 ? (
         <div className="desplazable-x">
           <table className="tabla tabla--compacta lo-que-conto__sesiones">
-            <caption className="visualmente-oculto">{`${C.sesiones}: las últimas sesiones registradas`}</caption>
+            <caption className="visualmente-oculto">{`${C.sesiones}: las últimas sesiones registradas con minutos o esfuerzo`}</caption>
             <thead>
               <tr>
                 <th scope="col">{C.sesion}</th>
@@ -467,13 +511,13 @@ export function LoQueContoYComoFueron({ ejecuciones, periodo, onVerRegistros }: 
               </tr>
             </thead>
             <tbody>
-              {tiempos.sesiones.map((s) => (
+              {conAlgo.map((s) => (
                 <tr key={s.executionId}>
                   <th scope="row">
                     {s.sesion} <span className="nota">· {diaYMesCivil(s.fecha)}</span>
                   </th>
-                  <td>{esfuerzos.lectura.tipo === 'cargando' ? '…' : s.minutos === null ? '—' : `${C.minutos(s.minutos)} · ${s.deDonde === 'TIMER' ? C.delCronometro : C.escrito}`}</td>
-                  <td>{esfuerzos.lectura.tipo === 'cargando' ? '…' : s.esfuerzo === null ? '—' : s.esfuerzo}</td>
+                  <td>{s.minutos === null ? '—' : `${C.minutos(s.minutos)} · ${s.deDonde === 'TIMER' ? C.delCronometro : C.escrito}`}</td>
+                  <td>{s.esfuerzo === null ? '—' : s.esfuerzo}</td>
                   <td>
                     <CeldaDeDescansos executionId={s.executionId} />
                   </td>
@@ -482,13 +526,14 @@ export function LoQueContoYComoFueron({ ejecuciones, periodo, onVerRegistros }: 
             </tbody>
           </table>
         </div>
-      )}
-      {esfuerzos.lectura.tipo === 'falla' ? <Reintentar texto={C.noSeLeyoElEsfuerzo} onReintentar={esfuerzos.reintentar} /> : null}
-      {sinEsfuerzos ? <p className="nota">{C.sinEsfuerzos}</p> : null}
-      <p className="nota">
-        {C.sesionesQueEs}
-        {dudosas ? ` ${dudosas}: una duración de más de 4 h.` : ''}
-      </p>
+      ) : null}
+      {conAlgo.length > 0 && conAlgo.length < tiempos.sesiones.length ? <p className="nota">{C.otrasSinDatos(tiempos.sesiones.length - conAlgo.length)}</p> : null}
+      {conAlgo.length > 0 || dudosas ? (
+        <p className="nota">
+          {conAlgo.length > 0 ? C.sesionesQueEs : null}
+          {dudosas ? ` ${dudosas}: una duración de más de 4 h.` : ''}
+        </p>
+      ) : null}
       <div className="acciones">
         <button type="button" className="boton boton--discreto boton--con-flecha" data-navega onClick={onVerRegistros}>
           {C.verTodas}
@@ -517,6 +562,18 @@ function ContenidoPorMusculo({ ejecuciones, tramos }: { ejecuciones: readonly Ej
   const k = tramos.length - 1;
   const maximo = Math.max(0, ...r.zonas.flatMap((z) => z.porTramo.map((v) => v ?? 0)));
   const sinZonas = r.sinZonas[k] ?? 0;
+  const fichas = new Map([...lectura.fichas].map(([id, f]) => [id.toLowerCase(), { origen: origenDeLaProcedencia(f.provenance), zonas: f.muscleZones }] as const));
+  const porOrigen = tramos[k] ? seriesSinZonasPorOrigen(series, fichas, tramos[k]) : { catalogo: 0, propios: 0, otros: 0 };
+  const textoSinZonas = (
+    <div className="nota series-por-musculo__sin-zonas" data-series-sin-zonas={sinZonas}>
+      <p>{sinZonas > 0 ? C.sinZonas(sinZonas) : C.sinSeriesEstaSemana}</p>
+      {porOrigen.catalogo > 0 ? <p data-sin-zonas-del-catalogo={porOrigen.catalogo}>{C.sinZonasDelCatalogo(porOrigen.catalogo, sinZonas)}</p> : null}
+      {porOrigen.propios > 0 ? <p data-sin-zonas-propias={porOrigen.propios}>{C.sinZonasPropias(porOrigen.propios, sinZonas)}</p> : null}
+      {porOrigen.otros > 0 ? <p>{C.sinZonasOtras(porOrigen.otros, sinZonas)}</p> : null}
+    </div>
+  );
+  // Sin zonas en ningún ejercicio, no hay figura: el texto ocupa el ancho de la tarjeta, sin la columna de la figura.
+  if (r.zonas.length === 0) return textoSinZonas;
   return (
     <div className="series-por-musculo__contenido">
       {r.zonas.length > 0 ? (
@@ -548,11 +605,7 @@ function ContenidoPorMusculo({ ejecuciones, tramos }: { ejecuciones: readonly Ej
             </tbody>
           </table>
         ) : null}
-        {sinZonas > 0 || r.zonas.length === 0 ? (
-          <p className="nota" data-series-sin-zonas={sinZonas}>
-            {sinZonas > 0 ? C.sinZonas(sinZonas) : null} {C.dondeSeCarganLasZonas}
-          </p>
-        ) : null}
+        {sinZonas > 0 ? textoSinZonas : null}
       </div>
     </div>
   );
@@ -578,27 +631,90 @@ export function SeriesPorMusculo({ ejecuciones, tramos }: { ejecuciones: readonl
 
 // ─── El período de una revisión ──────────────────────────────────────────────────────────────────────────────────────
 
+type LoDeAntes = { readonly tipo: 'no-hace-falta' } | { readonly tipo: 'cargando' } | { readonly tipo: 'falla'; readonly motivo: string } | { readonly tipo: 'lista'; readonly contexto: Contexto };
+
+/**
+ * Los días anteriores al período que necesita el tablero (API-TRN-21, una lectura): el tablero compara siempre dos tramos
+ * de 7 días (la última semana del período y los 7 anteriores) y dibuja la tendencia de 4 semanas, aunque el período sea
+ * más corto (Dirección, 2/12: un período de 8 días comparaba contra un tramo de un día y decía «nuevo» a ejercicios de
+ * hace meses). Con un período de 28 días o más no lee nada: ya está todo en el contexto.
+ */
+function useLoDeAntesDelPeriodo(tramo: Tramo | null): { lo: LoDeAntes; reintentar: () => void } {
+  const { token, asesoradoId, sesionPerdida } = useEntrenamiento();
+  const [lo, setLo] = useState<LoDeAntes>(tramo ? { tipo: 'cargando' } : { tipo: 'no-hace-falta' });
+  const [vuelta, setVuelta] = useState(0);
+  const perdida = useRef(sesionPerdida);
+  perdida.current = sesionPerdida;
+  const desde = tramo?.desde ?? null;
+  const hasta = tramo?.hasta ?? null;
+  useEffect(() => {
+    if (!desde || !hasta) {
+      setLo({ tipo: 'no-hace-falta' });
+      return;
+    }
+    let vigente = true;
+    setLo({ tipo: 'cargando' });
+    void limitarLectura(() => api.contextoDeRevisionDeEntrenamiento(token, asesoradoId, { periodStart: desde, periodEnd: hasta })).then((r) => {
+      if (!vigente || perdida.current(r)) return;
+      setLo(r.ok ? { tipo: 'lista', contexto: r.datos.data } : { tipo: 'falla', motivo: mensajeDeFallo(r) });
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [token, asesoradoId, desde, hasta, vuelta]);
+  return { lo, reintentar: useCallback(() => setVuelta((v) => v + 1), []) };
+}
+
 /**
  * Lo mismo que el Resumen, para el período que se revisa: las previstas y las registradas por semana, y el tablero por
- * ejercicio de la última semana del período frente a la anterior. Lo usan «Preparar la revisión» (con el contexto que ya
- * leyó) y cada revisión registrada (`ElPeriodoRevisado`, que lee el suyo a pedido).
+ * ejercicio de la última semana del período frente a los 7 días anteriores. Lo usan «Preparar la revisión» (con el
+ * contexto que ya leyó) y cada revisión registrada (`ElPeriodoRevisado`, que lee el suyo a pedido).
+ * - **El gráfico** cuenta el período: sus semanas terminan con el período y la primera, si tiene menos de 7 días, se dice
+ *   incompleta.
+ * - **El tablero** mira siempre 4 semanas enteras que terminan con el período. Si el período es más corto, los días de
+ *   antes se leen (`useLoDeAntesDelPeriodo`) y se dice que la comparación empieza antes del período; mientras no se leen, o
+ *   si no se pudieron leer, el tablero no se muestra: sin esos días, «sin registros» sería suponer.
  */
-export function LoDelPeriodo({ contexto, compacto = false }: { contexto: Contexto; compacto?: boolean }) {
+export function LoDelPeriodo({ contexto }: { contexto: Contexto }) {
   const { start: desde, end: hasta, timeZone } = contexto.period;
   const semanas = useMemo(() => sesionesPorSemana(contexto.registeredExecutions, hasta, 4, desde), [contexto.registeredExecutions, desde, hasta]);
   const tramos = useMemo(() => semanas.map(({ desde: d, hasta: h }) => ({ desde: d, hasta: h })), [semanas]);
   const planes = usePlanesDelPeriodo(contexto.activePlanVersions.map((v) => v.planId));
   const previstas = previstasDelPeriodo(planes, contexto.activePlanVersions, timeZone, { desde, hasta }, tramos);
   const conPrevistas = previstas.tipo === 'lista' && previstas.conDias ? previstas.valores : null;
+  const delTablero = useMemo(() => semanasDelTableroDelPeriodo({ desde, hasta }), [desde, hasta]);
+  const inicioDelTablero = delTablero.semanas[0]!.desde;
+  const antes = useLoDeAntesDelPeriodo(delTablero.antes);
+  const lo = antes.lo;
+  const ejecuciones = useMemo(() => {
+    if (lo.tipo !== 'lista') return contexto.registeredExecutions;
+    const del = new Set(contexto.registeredExecutions.map((x) => x.executionId));
+    return [...lo.contexto.registeredExecutions.filter((x) => !del.has(x.executionId)), ...contexto.registeredExecutions];
+  }, [lo, contexto.registeredExecutions]);
+  // Las versiones de antes del período solo dan la notación del esfuerzo de esas sesiones; lo indicado sale de la última.
+  const versiones = useMemo(() => {
+    if (lo.tipo !== 'lista') return contexto.activePlanVersions;
+    const del = new Set(contexto.activePlanVersions.map((v) => v.planId));
+    return [...contexto.activePlanVersions, ...lo.contexto.activePlanVersions.filter((v) => !del.has(v.planId))];
+  }, [lo, contexto.activePlanVersions]);
   return (
-    <div className={`lo-del-periodo${compacto ? ' lo-del-periodo--compacto' : ''}`} data-lo-del-periodo={`${desde}|${hasta}`}>
-      <div className="lo-del-periodo__semanas">
-        <NotaDeLasPrevistas previstas={previstas} />
-        <GraficoDeSesionesPorSemana semanas={semanas} hoy={hasta} titulo={conPrevistas ? COPY_LAS_ULTIMAS_SEMANAS.delPeriodoConPrevistas : COPY_LAS_ULTIMAS_SEMANAS.delPeriodo} previstas={conPrevistas} />
-      </div>
-      <div className="lo-del-periodo__tablero">
-        <h4 className="lo-del-periodo__titulo">{C.delPeriodo}</h4>
-        <TableroPorEjercicio ejecuciones={contexto.registeredExecutions} semanas={tramos} planes={planes} versiones={contexto.activePlanVersions} enUnaRevision />
+    <div className="lo-del-periodo" data-lo-del-periodo={`${desde}|${hasta}`}>
+      <div className="lo-del-periodo__cuerpo">
+        <div className="lo-del-periodo__semanas">
+          <NotaDeLasPrevistas previstas={previstas} />
+          <GraficoDeSesionesPorSemana semanas={semanas} hoy={hasta} titulo={conPrevistas ? COPY_LAS_ULTIMAS_SEMANAS.delPeriodoConPrevistas : COPY_LAS_ULTIMAS_SEMANAS.delPeriodo} previstas={conPrevistas} />
+        </div>
+        <div className="lo-del-periodo__tablero">
+          <h4 className="lo-del-periodo__titulo">{C.delPeriodo}</h4>
+          {lo.tipo !== 'no-hace-falta' ? (
+            <p className="nota" data-antes-del-periodo={inicioDelTablero}>
+              {C.antesDelPeriodo(diaYMesCivil(inicioDelTablero))}
+            </p>
+          ) : null}
+          {lo.tipo === 'cargando' ? <p className="nota">{C.leyendoLoDeAntes}</p> : null}
+          {lo.tipo === 'falla' ? <Reintentar texto={`${C.noSeLeyoLoDeAntes} ${lo.motivo}`} onReintentar={antes.reintentar} /> : null}
+          {lo.tipo === 'no-hace-falta' || lo.tipo === 'lista' ? <TableroPorEjercicio ejecuciones={ejecuciones} semanas={delTablero.semanas} planes={planes} versiones={versiones} enUnaRevision /> : null}
+        </div>
       </div>
     </div>
   );

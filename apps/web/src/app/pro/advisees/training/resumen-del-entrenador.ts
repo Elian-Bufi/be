@@ -183,6 +183,11 @@ export interface SemanaDelEjercicio {
 
 export type CambioDelEjercicio =
   | { readonly tipo: 'nuevo' }
+  /**
+   * Sin registros en los 7 anteriores, pero sí antes (una rutina que alterna ejercicios cada semana): no es «nuevo». `ultima`,
+   * el último día con registros antes de esos 7.
+   */
+  | { readonly tipo: 'sin-la-anterior'; readonly ultima: string }
   | { readonly tipo: 'sin-registros-esta-semana' }
   | { readonly tipo: 'otra-unidad' }
   /** Una de las dos semanas no tiene repeticiones escritas: no hay con qué comparar (no es «sin cambio»). */
@@ -284,6 +289,11 @@ function cambioEntre(esta: SemanaDelEjercicio | null, anterior: SemanaDelEjercic
   return { tipo: 'otra-unidad' };
 }
 
+/** Los meses cortos del website («sept»), como en el resto de las pantallas. */
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'] as const;
+/** «9 nov», de una fecha civil (sin pasar por el instante: el día no se corre). */
+const diaYMesCorto = (fecha: string): string => `${Number(fecha.slice(8, 10))} ${MESES[Number(fecha.slice(5, 7)) - 1]}`;
+
 const SIGNO_MENOS = '−';
 const conSigno = (v: number, decimales = 2): string => `${v > 0 ? '+' : SIGNO_MENOS}${numero(Math.abs(v), decimales)}`;
 
@@ -292,6 +302,8 @@ export function textoDelCambio(c: CambioDelEjercicio, cuando: string = 'esta sem
   switch (c.tipo) {
     case 'nuevo':
       return `nuevo ${cuando}`;
+    case 'sin-la-anterior':
+      return `sin registros en los 7 anteriores; antes, el ${diaYMesCorto(c.ultima)}`;
     case 'sin-registros-esta-semana':
       return `sin registros ${cuando}`;
     case 'otra-unidad':
@@ -412,13 +424,15 @@ export function tableroPorEjercicio(d: {
       return s.mejor?.carga && s.mejor.carga.unit === unidad ? s.mejor.carga.value : null;
     });
     const x = porEjecucion.get(ultima.executionId)!;
+    // Sin registros en los 7 anteriores pero sí antes: no es «nuevo» (una rutina que alterna ejercicios de semana a semana).
+    const ultimaAntes = anterior && deEsta && !deAnterior ? delEjercicio.reduce<string | null>((m, s) => (s.fecha < anterior.desde && (m === null || s.fecha > m) ? s.fecha : m), null) : null;
     return {
       clave,
       exerciseId: ultima.exerciseId,
       nombre: ultima.nombre,
       estaSemana: deEsta,
       anterior: deAnterior,
-      cambio: anterior ? cambioEntre(deEsta, deAnterior) : deEsta ? { tipo: 'nuevo' } : { tipo: 'sin-registros-esta-semana' },
+      cambio: ultimaAntes ? { tipo: 'sin-la-anterior', ultima: ultimaAntes } : anterior ? cambioEntre(deEsta, deAnterior) : deEsta ? { tipo: 'nuevo' } : { tipo: 'sin-registros-esta-semana' },
       tendencia,
       queDibuja: tendencia.some((v) => v !== null) ? (conUnoRM ? 'unoRM' : 'carga') : null,
       unidad,
@@ -435,6 +449,24 @@ export function tableroPorEjercicio(d: {
     mas: Math.max(0, filas.length - maximo),
     dudosas: dudosas.filter((s) => enLasDos(s.fecha)).length,
   };
+}
+
+/** Las semanas que mira el tablero: 4, como en el Resumen (la tendencia), y las dos últimas se comparan. */
+export const SEMANAS_DEL_TABLERO = 4;
+
+/**
+ * Las semanas del tablero en el período de una revisión (Dirección, 2/12): siempre tramos de 7 días que terminan con el
+ * período, aunque empiecen antes de él. Con un período de 8 días, la última semana es la del final y «los 7 anteriores»
+ * caen casi enteros antes del período: compararla con el único día que le sobra al período decía «sin registros» antes y
+ * «nuevo» a ejercicios de hace meses. `antes`: los días previos al período que hay que leer para cubrirlas, o `null`.
+ */
+export function semanasDelTableroDelPeriodo(periodo: Tramo): { readonly semanas: readonly Tramo[]; readonly antes: Tramo | null } {
+  const semanas = Array.from({ length: SEMANAS_DEL_TABLERO }, (_, k) => {
+    const hasta = sumarDias(periodo.hasta, -(SEMANAS_DEL_TABLERO - 1 - k) * 7);
+    return { desde: sumarDias(hasta, -6), hasta };
+  });
+  const inicio = semanas[0]!.desde;
+  return { semanas, antes: inicio < periodo.desde ? { desde: inicio, hasta: sumarDias(periodo.desde, -1) } : null };
 }
 
 // ─── Lo previsto por la agenda ────────────────────────────────────────────────────────────────────────────────────────
@@ -554,6 +586,36 @@ export function seriesPorMusculo(
     zonas: orden.map((z) => ({ zoneId: z.zoneId, nombre: z.nombre, porTramo: repartos.map((r) => r.zonas.find((x) => x.zoneId === z.zoneId)?.series ?? null) })),
     sinZonas,
   };
+}
+
+/** De dónde es un ejercicio, para decir quién le carga las zonas: los del catálogo de BE, Administración; los propios, quien los creó. */
+export type OrigenDelEjercicio = 'catalogo' | 'propio';
+
+/** La procedencia de la ficha (API-EJE-05) en lo que importa acá: lo cargado a mano por un profesional es propio. */
+export const origenDeLaProcedencia = (p: 'BE_SYNTHETIC_SEED' | 'PROFESSIONAL_MANUAL' | 'CONTROLLED_IMPORT'): OrigenDelEjercicio => (p === 'PROFESSIONAL_MANUAL' ? 'propio' : 'catalogo');
+
+/**
+ * Las series de un tramo que no se reparten por músculo, según de dónde es su ejercicio (Dirección, 2/12: «los de la
+ * muestra son del catálogo de BE»). `otros`: una sustitución (se hizo otro ejercicio) o un ejercicio sin ficha leída.
+ * `fichas`: por `exerciseId` en minúsculas.
+ */
+export function seriesSinZonasPorOrigen(
+  series: readonly SerieDeTrabajo[],
+  fichas: ReadonlyMap<string, { readonly origen: OrigenDelEjercicio; readonly zonas: readonly unknown[] }>,
+  tramo: Tramo,
+): { readonly catalogo: number; readonly propios: number; readonly otros: number } {
+  let catalogo = 0;
+  let propios = 0;
+  let otros = 0;
+  for (const s of series) {
+    if (!enTramo(s.fecha, tramo)) continue;
+    const f = s.exerciseId ? fichas.get(s.exerciseId.toLowerCase()) : undefined;
+    if (f && f.zonas.length > 0) continue;
+    if (!f) otros += 1;
+    else if (f.origen === 'propio') propios += 1;
+    else catalogo += 1;
+  }
+  return { catalogo, propios, otros };
 }
 
 /** «7,5 series», «1 serie», «—» sin series en ese tramo (no es cero: no hubo registro de esa zona). */

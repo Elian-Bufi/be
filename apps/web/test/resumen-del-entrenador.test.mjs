@@ -136,6 +136,76 @@ test('Esta semana frente a la anterior: «+5 kg en el 1RM estimado», «sin camb
   assert.equal(filas[1].queDibuja, 'carga');
 });
 
+test('Un período de 8 días: el tablero compara dos semanas de 7 días y lee los días de antes del período', () => {
+  // «Preparar la revisión» del 24/11 al 1/12 (desde la última revisión): 8 días. Antes, el tablero comparaba la última
+  // semana con «24 nov al 24 nov» y decía «sin registros» antes y «nuevo en la última semana» a lo de hace meses.
+  const periodo = { desde: '2026-11-24', hasta: '2026-12-01' };
+  const { semanas, antes } = R.semanasDelTableroDelPeriodo(periodo);
+  assert.deepEqual(semanas, [
+    { desde: '2026-11-04', hasta: '2026-11-10' },
+    { desde: '2026-11-11', hasta: '2026-11-17' },
+    { desde: '2026-11-18', hasta: '2026-11-24' },
+    { desde: '2026-11-25', hasta: '2026-12-01' },
+  ]);
+  assert.ok(semanas.every((s) => dominio.diasEntreFechas(s.desde, s.hasta) === 6), 'cada tramo, 7 días');
+  // Lo que hay que leer además del período: del 4/11 al 23/11.
+  assert.deepEqual(antes, { desde: '2026-11-04', hasta: '2026-11-23' });
+  // Con lo de antes, la sentadilla del 20/11 es «los 7 anteriores» de la del 27/11: hay cambio, no «nuevo».
+  const deAntes = ejecucion('2026-11-20', [{ prescripcion: P_SENT, series: [serie(2, 100, 5, 2)] }]);
+  const delPeriodo = ejecucion('2026-11-27', [{ prescripcion: P_SENT, series: [serie(2, 105, 5, 2)] }]);
+  const [f] = R.tableroPorEjercicio({ ejecuciones: [deAntes, delPeriodo], semanas }).filas;
+  assert.equal(f.anterior.series, 1);
+  assert.equal(R.textoDelCambio(f.cambio, 'en la última semana'), '+6 kg en el 1RM estimado');
+  assert.deepEqual(f.tendencia.map((v) => v !== null), [false, false, true, true]);
+  // Las semanas del gráfico del período, en cambio, son las del período: la primera, de un día, incompleta.
+  const delGrafico = sesionesPorSemana([delPeriodo], periodo.hasta, 4, periodo.desde);
+  assert.deepEqual(delGrafico.map((s) => [s.desde, s.hasta, s.dias]), [['2026-11-24', '2026-11-24', 1], ['2026-11-25', '2026-12-01', 7]]);
+  // Con esos tramos (lo de antes), el tablero no tendría con qué comparar: es lo que no tiene que volver a pasar.
+  const conElDia = R.tableroPorEjercicio({ ejecuciones: [deAntes, delPeriodo], semanas: delGrafico }).filas[0];
+  assert.equal(conElDia.anterior, null);
+  // Un período de 28 días o más ya trae todo: no se lee nada más.
+  assert.equal(R.semanasDelTableroDelPeriodo({ desde: '2026-10-26', hasta: '2026-11-23' }).antes, null);
+  assert.equal(R.semanasDelTableroDelPeriodo({ desde: '2026-10-27', hasta: '2026-11-23' }).antes, null);
+  assert.deepEqual(R.semanasDelTableroDelPeriodo({ desde: '2026-10-28', hasta: '2026-11-23' }).antes, { desde: '2026-10-27', hasta: '2026-10-27' });
+});
+
+test('Sin registros en los 7 anteriores pero sí antes: no es «nuevo», dice cuándo fue la última vez', () => {
+  // Una rutina que alterna: el press, el 13/11 y el 3/12; nada del 21 al 27/11.
+  const a = ejecucion('2026-11-13', [{ prescripcion: P_PRESS, series: [serie(1, 80, 5, 2)] }]);
+  const b = ejecucion('2026-12-03', [{ prescripcion: P_PRESS, series: [serie(1, 80, 5, 2)] }]);
+  const [f] = R.tableroPorEjercicio({ ejecuciones: [a, b], semanas: SEMANAS }).filas;
+  assert.equal(f.anterior, null);
+  assert.deepEqual(f.cambio, { tipo: 'sin-la-anterior', ultima: '2026-11-13' });
+  assert.equal(R.textoDelCambio(f.cambio, 'en la última semana'), 'sin registros en los 7 anteriores; antes, el 13 nov');
+  // Sin nada antes en lo leído, sí: «nuevo».
+  assert.equal(R.tableroPorEjercicio({ ejecuciones: [b], semanas: SEMANAS }).filas[0].cambio.tipo, 'nuevo');
+  assert.equal(R.textoDelCambio({ tipo: 'sin-la-anterior', ultima: '2026-09-05' }), 'sin registros en los 7 anteriores; antes, el 5 sept');
+});
+
+test('Las series sin zonas se dicen por origen: del catálogo de BE (Administración) o propias («Mis ejercicios»)', () => {
+  const OTRO = ID(903);
+  const x = ejecucion('2026-12-02', [
+    { prescripcion: P_PRESS, series: [serie(1, 80, 8, 2), serie(2, 80, 8, 2)] },
+    { prescripcion: P_SENT, series: [serie(2, 100, 5, 2)] },
+    { prescripcion: prescripcion('p-otro', OTRO, 'Remo propio', 1), series: [serie(1, 40, 10, 2)] },
+    { prescripcion: prescripcion('p-sust', ID(904), 'Prensa', 1), series: [serie(1, 150, 10, 2)], sustituido: true },
+  ]);
+  const fichas = new Map([
+    [PRESS, { origen: R.origenDeLaProcedencia('BE_SYNTHETIC_SEED'), zonas: [] }],
+    [SENTADILLA, { origen: R.origenDeLaProcedencia('CONTROLLED_IMPORT'), zonas: [{ zoneId: 'cuadriceps', role: 'PRIMARY' }] }],
+    [OTRO, { origen: R.origenDeLaProcedencia('PROFESSIONAL_MANUAL'), zonas: [] }],
+  ]);
+  const r = R.seriesSinZonasPorOrigen(R.seriesDeTrabajo([x]).series, fichas, SEMANAS[3]);
+  // El press (catálogo, sin zonas): 2; el remo (propio): 1; la sustitución: 1; la sentadilla tiene zonas.
+  assert.deepEqual(r, { catalogo: 2, propios: 1, otros: 1 });
+  assert.deepEqual(R.seriesSinZonasPorOrigen(R.seriesDeTrabajo([x]).series, fichas, SEMANAS[0]), { catalogo: 0, propios: 0, otros: 0 });
+  const pieza = leer('training/lo-que-mira-el-entrenador.tsx');
+  assert.match(pieza, /«Catálogo de BE» → «Ejercicios»/);
+  assert.match(pieza, /«Mis ejercicios»/);
+  // Sin zonas en ningún ejercicio, el texto va solo, a lo ancho: sin la columna de la figura.
+  assert.match(pieza, /if \(r\.zonas\.length === 0\) return textoSinZonas;/);
+});
+
 test('Más de 12 repeticiones equivalentes, RIR sin escribir o carga rápida: sin 1RM, solo carga × repeticiones', () => {
   assert.equal(R.entraEnElUnoRM(serie(1, 80, 11, 2)), false, '13 equivalentes');
   assert.equal(R.entraEnElUnoRM(serie(1, 80, 10, 2)), true);
@@ -328,12 +398,20 @@ test('El Resumen: el orden de las secciones y lo que mira quien entrena, con las
 test('Las lecturas nuevas, contadas: el plan por versión, las notas, el esfuerzo; las zonas al abrir y los descansos a pedido', () => {
   const pieza = leer('training/lo-que-mira-el-entrenador.tsx');
   const llamadas = [...pieza.matchAll(/api\.(\w+)\(/g)].map((m) => m[1]).sort();
-  assert.deepEqual(llamadas, ['contextoDeRevisionDeEntrenamiento', 'esfuerzosDeLaSesion', 'notasDeLasSesiones', 'planConObjetivos']);
-  // El contexto del período solo lo lee una revisión registrada, a pedido; el tablero no lee nada.
+  assert.deepEqual(llamadas, ['contextoDeRevisionDeEntrenamiento', 'contextoDeRevisionDeEntrenamiento', 'esfuerzosDeLaSesion', 'notasDeLasSesiones', 'planConObjetivos']);
+  // El contexto del período lo lee una revisión registrada, a pedido; el tablero no lee nada.
   const tablero = pieza.slice(pieza.indexOf('export function TableroPorEjercicio'), pieza.indexOf('// ─── Lo que contó'));
   assert.doesNotMatch(tablero, /api\.|useFichasVisuales/);
   const revisada = pieza.slice(pieza.indexOf('export function ElPeriodoRevisado'));
   assert.match(revisada, /api\.contextoDeRevisionDeEntrenamiento/);
+  // Los días de antes de un período corto: una lectura, solo si hacen falta, por el límite de lecturas simultáneas.
+  const antes = pieza.slice(pieza.indexOf('function useLoDeAntesDelPeriodo'), pieza.indexOf('export function LoDelPeriodo'));
+  assert.match(antes, /if \(!desde \|\| !hasta\) \{\s+setLo\(\{ tipo: 'no-hace-falta' \}\);\s+return;/);
+  assert.match(antes, /limitarLectura\(\(\) => api\.contextoDeRevisionDeEntrenamiento\(token, asesoradoId, \{ periodStart: desde, periodEnd: hasta \}\)\)/);
+  const delPeriodo = pieza.slice(pieza.indexOf('export function LoDelPeriodo'), pieza.indexOf('export function ElPeriodoRevisado'));
+  assert.match(delPeriodo, /useLoDeAntesDelPeriodo\(delTablero\.antes\)/);
+  // Sin los días de antes, el tablero no se muestra: «sin registros» sería suponer.
+  assert.match(delPeriodo, /lo\.tipo === 'no-hace-falta' \|\| lo\.tipo === 'lista' \? <TableroPorEjercicio ejecuciones=\{ejecuciones\} semanas=\{delTablero\.semanas\}/);
   // Las zonas (API-EJE-05) se leen recién al abrir la sección plegada; los descansos (API-TIE-03), al tocar «Ver descansos».
   assert.match(pieza, /\{abierta \? <ContenidoPorMusculo/);
   assert.match(pieza, /useState\(false\);\s+return \(\s+<section className="seccion seccion--media series-por-musculo"/);
@@ -347,8 +425,35 @@ test('Las revisiones: el período revisado y «Preparar la revisión» muestran 
   assert.match(rev, /<GraficoDelPeriodo>\{\(\) => <ElPeriodoRevisado desde=\{revision\.period\.start\} hasta=\{revision\.period\.end\} \/>\}<\/GraficoDelPeriodo>/);
   const formulario = rev.slice(rev.indexOf('function FormularioDeRevision'), rev.indexOf('function ItemDeRevision'));
   // Arriba de los pasos, plegable y abierto, con el contexto que ya se leyó.
-  assert.ok(formulario.indexOf('<LoDelPeriodo key={periodoLeido} contexto={contexto} compacto />') < formulario.indexOf('revision-nueva__columnas'));
+  assert.ok(formulario.indexOf('<LoDelPeriodo key={periodoLeido} contexto={contexto} />') > 0);
+  assert.ok(formulario.indexOf('<LoDelPeriodo key={periodoLeido} contexto={contexto} />') < formulario.indexOf('revision-nueva__columnas'));
   assert.match(formulario, /<details className="lo-del-periodo-a-la-vista" open/);
+});
+
+test('Revisión del 2/12: el período usa el ancho de la revisión, «Duración y esfuerzo» sin tabla de guiones, el recorrido y la ficha sin id', () => {
+  const css = leer('../../globals.css');
+  // 1. El tope de 48rem es del gráfico solo: con el tablero, el período usa el ancho de la revisión, y el gráfico va al lado
+  //    del tablero según el ancho del lugar (contenedor), no el de la ventana.
+  assert.match(css, /\.grafico-del-periodo__contenido:has\(> \.lo-del-periodo\) \{\s+max-width: none;/);
+  assert.match(css, /\.lo-del-periodo \{\s+container-type: inline-size;/);
+  assert.match(css, /@container \(min-width: 81rem\) \{\s+\.lo-del-periodo__cuerpo \{\s+grid-template-columns: minmax\(0, 26rem\) minmax\(0, 1fr\);/);
+  // 4. Sin ningún dato, una línea con el aviso y un único acceso a los descansos de la última sesión; con algunos, la tabla
+  //    solo con las sesiones que tienen algo.
+  const pieza = leer('training/lo-que-mira-el-entrenador.tsx');
+  const conto = pieza.slice(pieza.indexOf('export function LoQueContoYComoFueron'), pieza.indexOf('// ─── Series efectivas por músculo'));
+  assert.match(conto, /const conAlgo = esfuerzos\.lectura\.tipo === 'lista' \? tiempos\.sesiones\.filter\(\(s\) => s\.minutos !== null \|\| s\.esfuerzo !== null\) : \[\];/);
+  assert.match(conto, /\{C\.sinEsfuerzos\}<\/span> <DescansosDeLaUltima executionId=\{tiempos\.sesiones\[0\]!\.executionId\} \/>/);
+  assert.match(conto, /\{conAlgo\.map\(\(s\) => \(/);
+  assert.doesNotMatch(conto, /tiempos\.sesiones\.map\(/);
+  // 7. El recorrido: en el primer paso «Anterior» guarda su lugar sin verse ni enfocarse; el título, sin recuadro.
+  const recorrido = readFileSync(fileURLToPath(new URL('../src/components/recorrido-guiado.tsx', import.meta.url)), 'utf8');
+  assert.match(recorrido, /disabled=\{indice === 0\}\s+data-sin-anterior=\{indice === 0 \? '' : undefined\}/);
+  assert.match(css, /\.recorrido__acciones \[data-sin-anterior\] \{\s+visibility: hidden;/);
+  assert.match(css, /\.recorrido__titulo:focus-visible \{\s+outline: none;\s+box-shadow: 0 2px 0 color-mix\(in srgb, var\(--foco\) 70%, transparent\);/);
+  // 8. La ficha sin id no pide nada: «persona no encontrada» de entrada.
+  const ficha = leer('workspace.tsx');
+  assert.match(ficha, /useState<PanelDelResumen>\(\(\) => \(id \? \{ tipo: 'cargando' \} : \{ tipo: 'no-disponible' \}\)\)/);
+  assert.match(ficha, /if \(!token \|\| !yoId \|\| !id\) return;/);
 });
 
 test('Accesible y con las palabras de BE: tablas con caption y encabezados, sin «cumplimiento», «volumen» ni juicios', () => {

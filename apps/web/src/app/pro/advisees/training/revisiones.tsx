@@ -399,11 +399,12 @@ function FormularioDeRevision({
       <ResumenDeErrores titulo="Para registrar la revisión falta:" errores={errores} intento={avisos.envios} />
       <AnuncioDeLosAvisos texto={avisos.anuncio(COPY_AVISOS_VIVOS.listoParaRegistrar)} />
       {/* Dirección (1/12): para decidir con eso a la vista, arriba y plegable, lo del período que se revisa: las previstas
-          y las registradas por semana, y el tablero por ejercicio. Usa el contexto que ya se leyó; solo suma el detalle de
-          las versiones del plan del período (API-SER-01). La `key` lo rehace con otro período. */}
+          y las registradas por semana, y el tablero por ejercicio. Usa el contexto que ya se leyó; suma el detalle de las
+          versiones del plan del período (API-SER-01) y, si el período es más corto que 4 semanas, los días de antes para el
+          tablero (API-TRN-21). La `key` lo rehace con otro período. */}
       <details className="lo-del-periodo-a-la-vista" open data-lo-del-periodo-a-la-vista>
         <summary>{COPY_LO_DEL_PERIODO_A_LA_VISTA}</summary>
-        <LoDelPeriodo key={periodoLeido} contexto={contexto} compacto />
+        <LoDelPeriodo key={periodoLeido} contexto={contexto} />
       </details>
       <div className="revision-nueva__columnas">
         <div className="revision-nueva__tarjeta">
