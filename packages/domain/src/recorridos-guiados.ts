@@ -300,7 +300,7 @@ export const RECORRIDO_DEL_RESUMEN_DE_NUTRICION: DefinicionDelRecorrido = {
       id: 'que-cambio',
       anclas: ['que-cambio-esta-semana'],
       titulo: 'Qué cambió esta semana',
-      texto: 'Los últimos 7 días frente a los 7 anteriores: la energía y los macros registrados (la mediana de los días completos) con lo indicado en el plan al lado, cada comida del plan y «Lo que contó».',
+      texto: 'Los últimos 7 días frente a los 7 anteriores: la energía y los macros registrados (la misma media del Objetivo), lo indicado en el plan si lo hay, cada comida del plan y «Lo que contó».',
     },
     {
       id: 'objetivo',
@@ -551,6 +551,30 @@ export function ubicarCartel(hueco: RectEnPantalla, cartel: MedidaEnPantalla, ve
   if (izquierda >= margen) return { top: centroY, left: izquierda, lado: 'izquierda' };
   return { top: acotar(maxTop, margen, maxTop), left: acotar(maxLeft, margen, maxLeft), lado: 'encima' };
 }
+
+/** Adónde se desplaza la página para un paso: el elemento al centro, arriba de todo, o con su borde de arriba en `top`. */
+export type DesplazamientoDelPaso = { readonly tipo: 'centro' } | { readonly tipo: 'arriba' } | { readonly tipo: 'en'; readonly top: number };
+
+/**
+ * Adónde llevar el elemento de un paso para que el cartel no lo tape (Resumen de Nutrición a 1280 × 800: el cartel de
+ * «Qué cambió esta semana» iba `encima`, abajo a la derecha, sobre la columna «Los 7 anteriores»).
+ * - Si al centro le queda lugar al cartel arriba o abajo, al centro (como siempre).
+ * - Si no (una sección más alta que lo que deja la ventana), el borde de arriba del elemento queda justo debajo del lugar
+ *   del cartel: el cartel va `arriba`, sobre lo anterior, y del elemento se ve el principio (su título y su primera
+ *   tabla), sin nada encima. Lo que sigue se ve al desplazarse, con el hueco siguiéndolo.
+ * - Si el cartel ocupa más de la mitad de la ventana, el elemento va arriba de todo y el cartel, `encima`: es el único
+ *   caso en que tapa algo.
+ */
+export function desplazamientoDelPaso(altoDelElemento: number, cartel: MedidaEnPantalla, ventana: MedidaEnPantalla, margen = 12, relleno = 8): DesplazamientoDelPaso {
+  const lugarDelCartel = cartel.alto + 2 * margen;
+  if (altoDelElemento + 2 * relleno + 2 * lugarDelCartel <= ventana.alto) return { tipo: 'centro' };
+  // Unos píxeles de aire: el desplazamiento cae en medios píxeles y el cartel puede crecer un renglón al cambiar de texto.
+  if (lugarDelCartel + AIRE_DEL_CARTEL <= ventana.alto / 2) return { tipo: 'en', top: lugarDelCartel + relleno + AIRE_DEL_CARTEL };
+  return { tipo: 'arriba' };
+}
+
+/** Lo que se deja de más sobre el elemento alto, para que el cartel entre arriba aunque el desplazamiento no sea exacto. */
+const AIRE_DEL_CARTEL = 8;
 
 /** Si el elemento se ve entero en la ventana. Si no, se desplaza hasta él antes de iluminarlo. */
 export function seVeEntero(elemento: RectEnPantalla, ventana: MedidaEnPantalla): boolean {

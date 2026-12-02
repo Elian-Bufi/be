@@ -13,6 +13,7 @@ import {
   claveDelRespaldo,
   COPY_RECORRIDOS_GUIADOS,
   DEFINICIONES_DE_RECORRIDOS,
+  desplazamientoDelPaso,
   huecoDe,
   leerRespaldo,
   MarcarRecorridoRequestSchema,
@@ -127,6 +128,29 @@ test('TEST-GUI-008 · el hueco lleva un margen y no sale de la ventana; un eleme
   assert.deepEqual(huecoDe({ top: -40, left: 0, width: 50, height: 60 }, VENTANA), { top: 0, left: 0, width: 58, height: 28 });
   assert.equal(seVeEntero({ top: 10, left: 10, width: 100, height: 100 }, VENTANA), true);
   assert.equal(seVeEntero({ top: 760, left: 10, width: 100, height: 100 }, VENTANA), false);
+});
+
+test('TEST-GUI-028 · una sección más alta que la ventana: su borde de arriba queda debajo del cartel, que va arriba y no tapa su tabla', () => {
+  // Lo que pasaba a 1280 × 800 en «Qué cambió esta semana»: la sección, desde arriba de todo, y el cartel encima.
+  const seccion = { left: 40, width: 1200, height: 1400 };
+  assert.equal(ubicarCartel(huecoDe({ ...seccion, top: 0 }, VENTANA), CARTEL, VENTANA).lado, 'encima');
+  // Ahora: la sección se lleva hasta justo debajo del lugar del cartel.
+  const destino = desplazamientoDelPaso(seccion.height, CARTEL, VENTANA);
+  assert.deepEqual(destino, { tipo: 'en', top: 200 + 24 + 8 + 8 });
+  const top = destino.tipo === 'en' ? destino.top : 0;
+  const hueco = huecoDe({ ...seccion, top }, VENTANA);
+  const u = ubicarCartel(hueco, CARTEL, VENTANA);
+  assert.equal(u.lado, 'arriba');
+  assert.ok(!seTocan({ top: u.top, left: u.left, width: CARTEL.ancho, height: CARTEL.alto }, hueco), 'el cartel no tapa la sección');
+  assert.ok(u.top >= 12, 'el cartel entra en la ventana');
+  // Con unos píxeles de menos en el desplazamiento (medio píxel, un renglón más en el cartel), sigue yendo arriba.
+  assert.equal(ubicarCartel(huecoDe({ ...seccion, top: top - 5 }, VENTANA), CARTEL, VENTANA).lado, 'arriba');
+  // Lo que entra al centro con lugar para el cartel va al centro, como siempre.
+  assert.deepEqual(desplazamientoDelPaso(300, CARTEL, VENTANA), { tipo: 'centro' });
+  // Un elemento que entra pero no deja lugar al cartel al centro: también debajo del cartel.
+  assert.equal(desplazamientoDelPaso(500, CARTEL, VENTANA).tipo, 'en');
+  // Con un cartel de más de media ventana, arriba de todo (el único caso en que el cartel va encima).
+  assert.deepEqual(desplazamientoDelPaso(1400, { ancho: 360, alto: 420 }, VENTANA), { tipo: 'arriba' });
 });
 
 test('TEST-GUI-009 · los textos son cortos, sin términos prohibidos, y en Entrenamiento nunca «volumen»', () => {
