@@ -638,6 +638,12 @@ code {
    (ir a otra vista, a otra página o al lugar de un problema). Sin borde ni fondo hasta que el puntero o el foco la
    tocan; el color de acento dice que se puede tocar. Mide 2 rem de alto: entra en un renglón de una lista o de una
    cabecera sin agrandarlo, y supera el mínimo de 24 px de un blanco táctil (WCAG 2.5.8). */
+/* Pasada final B02: un enlace con forma de botón que abre un renglón queda alineado con el texto que acompaña, no 8 px a la derecha. */
+.lista__item > .boton--discreto:first-child,
+.invitar__historial .boton--discreto {
+  margin-inline-start: -0.5rem;
+}
+
 .boton--discreto {
   min-height: 2rem;
   padding: 0.15rem 0.5rem;
@@ -1303,6 +1309,21 @@ details summary {
 
 .lista__titulo {
   font-weight: 700;
+}
+
+/* Pasada final M19: en el editor de receta, un campo no mide más de lo que se escribe en él (Porciones medía 1340 px para un 1). */
+.campo:has(> #receta-porciones) {
+  max-width: 8rem;
+}
+
+.campo:has(> #receta-nombre),
+.campo:has(> #receta-descripcion) {
+  max-width: 40rem;
+}
+
+/* Pasada final M18: aire entre el nombre y su insignia («+55 (Activa)» se leía pegado). */
+.lista__titulo .insignia {
+  margin-left: 0.5rem;
 }
 
 /* Las revisiones registradas, una por renglón (Dirección, 30/11): el resultado y la fecha, lo observado en una línea que
@@ -4808,6 +4829,11 @@ ul.modos-de-analizar__aviso {
   .areas[data-areas='2'] > .preguntas-del-resumen {
     grid-column: auto;
   }
+
+  /* Pasada final M08: con dos áreas y sin preguntas todavía (aún no hay datos), las tarjetas llenan el ancho en dos columnas. */
+  .areas[data-areas='2']:not(:has(> .preguntas-del-resumen)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* Una sola área: su tarjeta a la izquierda; los indicadores y las preguntas, al costado. */
@@ -4952,6 +4978,23 @@ ul.modos-de-analizar__aviso {
 
 .tira-del-objetivo__falla {
   margin: 0.3rem 0 0;
+}
+
+/* Pasada final M15: en la columna angosta del cuadro de la opción, el objetivo es una lista vertical (nombre a la izquierda,
+   valor a la derecha), como «Esta opción, al instante». */
+.cuadro-de-la-opcion__tarjeta .tira-del-objetivo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cuadro-de-la-opcion__tarjeta .tira-del-objetivo > div {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+}
+
+.cuadro-de-la-opcion__tarjeta .tira-del-objetivo dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
 }
 
 /* Los hechos del área: lo pendiente, lo nuevo desde su revisión y lo del período. */
@@ -5245,6 +5288,8 @@ a.observacion__fila:focus-visible {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
+  /* Pasada final M06: cada tarjeta con su alto; una vacía no se estira a la altura del gráfico de al lado. */
+  align-items: start;
 }
 
 @media (min-width: 48rem) {
@@ -8216,8 +8261,8 @@ button.comida-del-dia__fila > .icono:last-child {
   color: var(--tenue);
   font-size: 0.78rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  /* Pasada final B04: sin mayúsculas sostenidas, como el resto del sitio. */
+  text-transform: none;
 }
 
 .resumen-de-la-toma__elegir {
@@ -8373,9 +8418,8 @@ button.comida-del-dia__fila > .icono:last-child {
   margin: 0.55rem 0 0.1rem;
   color: var(--tenue);
   font-size: 0.78rem;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
+  text-transform: none;
 }
 
 .etapa-de-la-cadena__nota {
@@ -11185,8 +11229,9 @@ input[type='checkbox'].casilla-de-be:disabled {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.6rem;
-  /* La tabla no se estira a todo el ancho: son cuatro datos cortos por fila. */
-  max-width: 62rem;
+  /* Pasada final M14: la opción ocupa el ancho de su tarjeta; con un tope de 62 rem, la tabla terminaba antes del borde y las
+     acciones del pie caían a un segundo renglón, a mitad de la tarjeta. */
+  max-width: none;
 }
 
 .opcion-del-editor > .nota {
@@ -13307,9 +13352,8 @@ input[type='checkbox'].casilla-de-be:disabled {
   margin-right: 0.35rem;
   color: var(--tenue);
   font-size: 0.78rem;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
+  text-transform: none;
 }
 
 /* El ícono a la izquierda, el texto al lado y lo que pide debajo del texto: entra en la columna angosta sin partirse. */
@@ -13344,9 +13388,8 @@ input[type='checkbox'].casilla-de-be:disabled {
   margin: 0 0 0.3rem;
   color: var(--tenue);
   font-size: 0.78rem;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
+  text-transform: none;
 }
 
 .eleccion-de-metodos__opciones {
@@ -14160,7 +14203,8 @@ details[open] > summary:not([class])::before {
 /* «Invitar» es el camino principal del encabezado: va primero, dentro de `.espacio-profesional__acciones`. */
 
 .dialogo.invitar {
-  width: min(40rem, calc(100vw - 2rem));
+  /* Pasada final A3: ancho para que los cuatro botones entren en un renglón. */
+  width: min(46rem, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
   overflow-y: auto;
 }
@@ -14217,7 +14261,10 @@ details[open] > summary:not([class])::before {
 
 /* El enlace es largo (el token tiene 43 caracteres): se corta donde haga falta en lugar de desbordar el diálogo. */
 .invitar__enlace {
-  overflow-wrap: anywhere;
+  /* Pasada final A3: el enlace en un renglón; para llevarlo está «Copiar enlace». */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 0.875rem;
   color: var(--tenue);
 }
@@ -14884,7 +14931,8 @@ details[open] > summary:not([class])::before {
 
 .tarjeta-pendiente__nombre {
   display: flex;
-  align-items: center;
+  /* Pasada final B03: la flecha queda arriba a la derecha, también cuando el título ocupa dos renglones. */
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.5rem;
   font-weight: 600;
@@ -14892,6 +14940,7 @@ details[open] > summary:not([class])::before {
 }
 
 .tarjeta-pendiente__nombre .icono {
+  flex: none;
   color: var(--tenue);
 }
 
@@ -15271,6 +15320,11 @@ details[open] > summary:not([class])::before {
   padding-top: 0.5rem;
 }
 
+/* Pasada final M04: lo que rechaza o retira va al final, separado del paso que sigue. */
+.area-de-la-ficha__aparte {
+  margin-inline-start: auto;
+}
+
 /* El efecto de una decisión, en el diálogo: tres listas cortas antes de los campos. */
 .efecto-de-la-decision {
   margin-bottom: 1.25rem;
@@ -15333,6 +15387,11 @@ details[open] > summary:not([class])::before {
 .campo--en-linea select {
   width: auto;
   min-width: 12rem;
+}
+
+/* Pasada final M02: la página ocupa el ancho de las demás secciones; el contenido, angosto y a la izquierda, como la ficha. */
+.seguridad-administrativa {
+  max-width: 46rem;
 }
 
 .seguridad-administrativa .seccion + .seccion {
@@ -17638,7 +17697,8 @@ a.cifras-desde-la-revision__celda:focus-visible {
 
 /* La cifra elegida: una barra del acento a la izquierda, no un recuadro negro (se leía como un foco que quedó pegado). La
    barra contrasta 3:1 contra la tarjeta; el estado lo dice además `aria-pressed`. */
-.cifra-del-espacio__principal[aria-pressed='true'] {
+/* Pasada final M05: «Todo» es la vista de entrada y no filtra nada: sin la barra, para que no parezca un foco perdido. */
+.cifra-del-espacio__principal[aria-pressed='true']:not([data-vista-de-entrada]) {
   border-color: transparent;
   background: var(--fondo-suave);
   box-shadow: inset 3px 0 0 var(--azul);
@@ -18084,7 +18144,8 @@ p.cifra-del-espacio__desglose {
 .estacion {
   --estacion-izquierda: 15rem;
   --estacion-derecha: 23rem;
-  max-width: 115rem;
+  /* Pasada final A1: el mismo tope que el cuerpo de la ficha, para que no quede corrido a 1920. */
+  max-width: var(--ancho-del-editor);
 }
 
 /* ED-15: la ficha topa en 100 rem (1600 px); con la estación adentro, su cuerpo llega a 115 rem (1840 px) a 1920. */
@@ -19156,7 +19217,8 @@ p.cifra-del-espacio__desglose {
   margin: 0;
   overflow: hidden;
   color: var(--tenue);
-  font-size: 0.8rem;
+  /* Pasada final B09: 0,86 rem como mínimo (a 14 px de base, 0,8 rem eran 11 px). */
+  font-size: 0.86rem;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -25848,6 +25910,18 @@ html:has(.estacion:not([data-en-el-asistente])) {
   max-width: 48rem;
 }
 /* «Las últimas 4 semanas» del Resumen de Entrenamiento: el gráfico de semanas, sin estirarse en 1920. */
+/* Dirección (1/12): la composición de la última toma, a la vista en la tarjeta de Antropometría de la ficha, compacta. */
+.composicion-en-la-tarjeta .pieza-del-area {
+  gap: 0.35rem;
+}
+.composicion-en-la-tarjeta .pieza-del-area__titulo {
+  font-size: 0.9rem;
+}
+.composicion-en-la-tarjeta .pieza-del-area__nota,
+.composicion-en-la-tarjeta .composicion-de-la-toma__cambio {
+  font-size: 0.82rem;
+  margin: 0;
+}
 .las-ultimas-semanas .grafico-de-semanas,
 .grafico-del-periodo .grafico-de-semanas {
   max-width: 30rem;
@@ -25974,7 +26048,8 @@ html:has(.estacion:not([data-en-el-asistente])) {
 
 /* RP-10 · «① Evaluación › ② Objetivo › ③ Plan», finita y arriba. Lo que toca, destacado; lo listo, con su tilde. */
 .primer-plan {
-  max-width: 76rem;
+  /* Pasada final M16: al ancho del marco (a 1920 el tope de 76 rem dejaba unos 480 px vacíos a la derecha). */
+  max-width: none;
 }
 .primer-plan__franja {
   list-style: none;
@@ -26090,7 +26165,8 @@ html:has(.estacion:not([data-en-el-asistente])) {
 }
 @media (min-width: 80rem) {
   .evaluacion-inicial__bloques {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.1fr);
+    /* Pasada final M16: la tercera caja, la única con tabla, es la más ancha. */
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1.4fr);
   }
 }
 .bloque-de-la-evaluacion {
@@ -28127,4 +28203,84 @@ html:has(.estacion:not([data-en-el-asistente])) {
 .renglon-del-cuerpo__clase {
   font-size: 0.86rem;
   color: var(--tenue);
+}
+
+/* DL-207 · los ejercicios del catálogo de todos en Administración: cada fila con lo que es a la izquierda y su acción a la
+   derecha; el formulario abierto debajo, con los otros nombres en un renglón cada uno. */
+.ejercicios-de-todos__nuevo {
+  align-self: end;
+  margin: 0;
+}
+
+.ejercicios-de-todos__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.ejercicios-de-todos__cuerpo {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.ejercicios-de-todos__cuerpo .nota {
+  margin: 0.15rem 0 0;
+}
+
+.ejercicios-de-todos__acciones {
+  margin: 0;
+}
+
+.ejercicios-de-todos__baja {
+  margin-left: 0.5rem;
+}
+
+.ejercicio-de-todos {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--borde);
+}
+
+.ejercicio-de-todos__titulo {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.ejercicio-de-todos__otros {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ejercicio-de-todos__otros > .boton {
+  justify-self: start;
+}
+
+.ejercicio-de-todos__otro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 9rem) minmax(0, 8rem) auto;
+  gap: 0.5rem 0.75rem;
+  align-items: end;
+}
+
+.ejercicio-de-todos__otro .campo {
+  margin: 0;
+}
+
+.ejercicio-de-todos__region {
+  max-width: 5rem;
+  text-transform: uppercase;
+}
+
+.ejercicio-de-todos__acciones .ejercicio-de-todos__baja {
+  margin-left: auto;
+}
+
+@media (max-width: 40rem) {
+  .ejercicio-de-todos__otro {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
 }

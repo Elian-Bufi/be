@@ -109,7 +109,7 @@ const ACTIVOS: EstadoDeAvisos = { tipo: 'activos' };
 
 describe('TEST-PG-012 · las tarjetas', () => {
   test('tres, con «Siguiente» y «Anterior», sin salirse de la primera ni de la última', () => {
-    expect(TARJETAS_DE_LA_PRESENTACION.map((t) => t.titulo)).toEqual(['Acá nadie te califica', 'Vos decidís quién ve qué', 'Tu profesional arma el plan; mientras, podés contar tus hábitos']);
+    expect(TARJETAS_DE_LA_PRESENTACION.map((t) => t.titulo)).toEqual(['Tu progreso, en el tiempo', 'Tus profesionales, en un mismo lugar', 'Registrar te lleva un toque']);
     expect(recorrer([{ tipo: 'anterior' }]).indice).toBe(0);
     expect(recorrer([{ tipo: 'siguiente' }, { tipo: 'siguiente' }, { tipo: 'siguiente' }]).indice).toBe(2);
     expect(recorrer([{ tipo: 'siguiente' }, { tipo: 'anterior' }]).indice).toBe(0);

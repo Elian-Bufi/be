@@ -269,7 +269,7 @@ function EjercicioDelPlan({ prescripcion: p, abierto, onAlternar, acceso, nivel 
                             {/* DL-178: el calentamiento se rotula «C» y no lleva número; las efectivas, 1, 2, 3. */}
                             {f.deCalentamiento ? <abbr title={COPY_TIPOS_DE_SERIE.calentamiento}>{COPY_TIPOS_DE_SERIE.marca}</abbr> : f.serie}
                           </th>
-                          <td data-etiqueta={C.cargaSugerida}>{f.carga ?? sinObjetivo}</td>
+                          <td data-etiqueta={C.cargaSugerida}>{f.carga ?? (p.intensity?.criterion === 'PERCENT_RM' ? `${p.intensity.target.value} % del 1RM (sin 1RM cargado)` : sinObjetivo)}</td>
                           <td data-etiqueta={f.repeticiones === null ? COPY_ENTRENAMIENTO_POR_SERIE.columnaRepeticiones : undefined}>{f.repeticiones ?? sinObjetivo}</td>
                           {conRir ? <td data-etiqueta={f.rir === null ? columnaDelEsfuerzo : undefined}>{f.rir ?? sinObjetivo}</td> : null}
                           <td data-etiqueta={COPY_ENTRENAMIENTO_POR_SERIE.descansoRecomendado}>{f.descanso ?? sinObjetivo}</td>

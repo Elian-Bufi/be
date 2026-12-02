@@ -198,7 +198,8 @@ describe('DL-191 · el Recetario de BE', () => {
     expect(primera.creadas.length + primera.yaEstaban.length).toBe(recetas.length);
     const segunda = await sembrarRecetario(admin, recetas, { prueba: 'TEST-REC-014, otra vez' });
     expect(segunda).toEqual({ creadas: [], yaEstaban: recetas.map((r) => r.codigo), conProblemas: [] });
-    const semilla = await prisma.recetaDelRecetario.findMany({ where: { claveDeSemilla: { not: null } }, include: { receta: { include: { versiones: true, imagenes: true } } } });
+    // Las de la semilla editorial, por su código: la prueba del comando de fotos (recetario-abm) siembra las suyas aparte.
+    const semilla = await prisma.recetaDelRecetario.findMany({ where: { claveDeSemilla: { in: recetas.map((r) => r.codigo) } }, include: { receta: { include: { versiones: true, imagenes: true } } } });
     expect(semilla).toHaveLength(recetas.length);
     for (const s of semilla) {
       expect(s.receta.profesionalId).toBeNull();

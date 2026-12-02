@@ -33,6 +33,7 @@ import { fecha } from '../../../lib/formato';
 import { mensajeDeFallo, useClaveDeIntento } from '../../../lib/intento';
 import { revisarImagen, subirImagen, useImagenDeMedio, type ImagenElegida } from '../../../lib/medios';
 import { cargarLaImagen, laImagenSinCargar, olvidarLaImagenSinCargar, textoDeLaFalla, type ClavesDeLaImagen, type ImagenPendiente, type MotivoDeLaFalla, type ResultadoDeLaCarga } from './cargar-la-imagen';
+import type { FuenteDelEditor } from './fuente-del-editor';
 
 /**
  * La imagen guardada de una receta, o su respaldo. Compartida con la lista (encargo del 2026-10-19, bloque 4):
@@ -86,6 +87,9 @@ export function ImagenGuardada({
   );
 }
 
+/** En Administración, una lectura de una imagen por la sesión del profesional no dice nada de la sesión administrativa. */
+const sinSesionQuePerder = (): boolean => false;
+
 /** La falla a la vista. `trasGuardar`: la receta se acaba de crear y la imagen no se pudo cargar. */
 interface FallaDeLaImagen {
   readonly motivo: MotivoDeLaFalla;
@@ -107,7 +111,7 @@ export type CargaDeLaImagen =
  * `revisarImagen` (las validaciones de `lib/medios`), la procedencia, la autoría, el medio ya subido y las claves de
  * intento. `pendiente`: la que se eligió al crear la receta y no se pudo cargar; se retoma tal cual, con su falla.
  */
-export function useImagenParaCargar(token: string, sesionPerdida: (r: Resultado<unknown>) => boolean, pendiente: ImagenPendiente | null = null) {
+export function useImagenParaCargar(token: string, sesionPerdida: (r: Resultado<unknown>) => boolean, pendiente: ImagenPendiente | null = null, fuente: FuenteDelEditor | null = null) {
   const subidaPropia = useClaveDeIntento();
   const asociacionPropia = useClaveDeIntento();
   // Las claves siguen con la imagen: si quedó pendiente con un intento incierto, el reintento reusa la suya.
@@ -180,11 +184,17 @@ export function useImagenParaCargar(token: string, sesionPerdida: (r: Resultado<
       setFalla(null);
       setCargando(true);
       const declarada = autoria.trim() || null;
+      // ABM del Recetario: con la fuente de Administración, su intención de subida y su asociación (API-RCT-11 y 09).
       const r = await cargarLaImagen(
-        {
-          subir: (clave) => subirImagen(token, elegida, { finalidad: 'RECIPE_REFERENCE', procedencia, autoria: declarada }, clave),
-          asociar: (mediaId, expectedVersion, clave) => api.asociarImagenDeReceta(token, receta.recipeId, { mediaId, expectedVersion }, clave),
-        },
+        fuente
+          ? {
+              subir: (clave) => fuente.subirImagen(elegida, { procedencia, autoria: declarada }, clave),
+              asociar: (mediaId, expectedVersion, clave) => fuente.asociarImagen(receta.recipeId, mediaId, expectedVersion, clave),
+            }
+          : {
+              subir: (clave) => subirImagen(token, elegida, { finalidad: 'RECIPE_REFERENCE', procedencia, autoria: declarada }, clave),
+              asociar: (mediaId, expectedVersion, clave) => api.asociarImagenDeReceta(token, receta.recipeId, { mediaId, expectedVersion }, clave),
+            },
         { version: receta.version, subido, claves, sesionPerdida, queSeSube: JSON.stringify([elegida.archivo.name, elegida.archivo.size, procedencia, declarada]) },
       );
       setCargando(false);
@@ -398,6 +408,7 @@ export function ImagenDeReceta({
   onCambio,
   imagen: deAfuera,
   pendiente = null,
+  fuente = null,
 }: {
   token: string;
   receta: Receta;
@@ -407,9 +418,12 @@ export function ImagenDeReceta({
   imagen?: ImagenParaCargar;
   /** NUA-06: la imagen elegida al crear la receta que no se pudo cargar (el paso de la foto del plan la retoma). */
   pendiente?: ImagenPendiente | null;
+  /** ABM del Recetario: con la fuente de Administración, la foto de una receta del recetario se cambia (no se retira). */
+  fuente?: FuenteDelEditor | null;
 }) {
   const id = useId();
-  const propia = useImagenParaCargar(token, sesionPerdida, deAfuera ? null : pendiente);
+  const deAdministracion = fuente?.quien === 'ADMINISTRACION';
+  const propia = useImagenParaCargar(token, sesionPerdida, deAfuera ? null : pendiente, fuente);
   const imagen = deAfuera ?? propia;
   const [retirando, setRetirando] = useState(false);
   const [confirmarRetiro, setConfirmarRetiro] = useState(false);
@@ -437,15 +451,17 @@ export function ImagenDeReceta({
   const guardada = receta.image;
   const figura = guardada ? (
     <figure className="figura-de-receta">
-      <ImagenGuardada token={token} medioId={guardada.mediaId} nombre={receta.name} sesionPerdida={sesionPerdida} rutas={guardada.paths ?? null} />
+      {/* En Administración, la imagen llega con sus rutas firmadas; si vencieron, no se pide un acceso de profesional. */}
+      <ImagenGuardada token={token} medioId={guardada.mediaId} nombre={receta.name} sesionPerdida={deAdministracion ? sinSesionQuePerder : sesionPerdida} rutas={guardada.paths ?? null} />
       <figcaption className="nota">
         {COPY_RECETAS.imagenDeReferencia} · {ETIQUETA_DE_PROCEDENCIA_DE_IMAGEN[guardada.provenance]}
         {guardada.authorship ? ` · ${guardada.authorship}` : ''} · {guardada.width} × {guardada.height} px · {fecha(guardada.attachedAt)}
       </figcaption>
     </figure>
   ) : null;
-  // DL-191: la imagen de una receta del Recetario de BE no se cambia: se muestra, con su procedencia.
-  if (receta.origin === 'BE_RECIPE_BOOK') {
+  // DL-191: la imagen de una receta del Recetario de BE no se cambia: se muestra, con su procedencia. Administración sí la
+  // cambia (ABM del Recetario).
+  if (receta.origin === 'BE_RECIPE_BOOK' && !deAdministracion) {
     return (
       <MarcoDeLaImagen id={id} titulo={COPY_RECETAS.imagenDeReferencia}>
         {figura ?? <p className="nota">{COPY_RECETARIO.sinFoto}</p>}
@@ -464,7 +480,7 @@ export function ImagenDeReceta({
           </button>
         </div>
       </EleccionDeImagen>
-      {guardada ? (
+      {guardada && !deAdministracion ? (
         <div className="acciones">
           <button type="button" className="boton boton--discreto" onClick={() => setConfirmarRetiro(true)} disabled={ocupado}>
             {COPY_RECETAS.retirarImagen}

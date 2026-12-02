@@ -23,6 +23,7 @@ import { RegistroDeComidasController } from './registro-de-comidas.controller';
 import { RegistroDeComidasService } from './registro-de-comidas.service';
 import { RevisionDeAlimentosService } from './revision-de-alimentos.service';
 import { PropuestasAlRecetarioService } from './propuestas-al-recetario.service';
+import { RecetarioAdministradoService } from './recetario-administrado.service';
 import { RevisionesService } from './revisiones.service';
 
 /**
@@ -50,12 +51,15 @@ import { RevisionesService } from './revisiones.service';
     RevisionDeAlimentosService,
     // DL-191 (WP-RECETARIO-E-IMAGENES): Administración revisa las propuestas al Recetario de BE.
     PropuestasAlRecetarioService,
+    // ABM del Recetario de BE (2026-12-01): Administración crea, modifica, da de baja y carga la foto.
+    RecetarioAdministradoService,
     // DL-186 (WP-OBJETIVO-Y-CALCULADOR): el objetivo con una toma de referencia y el calculador de macros.
     ObjetivoYCalculadorService,
   ],
   // DL-163 D-13, ampliada (TB-52): el plan compartido (API-RES-06) se lee con la misma lectura que usa la persona.
   // DL-180 (NUA-04): Administración revisa los alimentos cargados a mano desde su controlador, como las incidencias.
   // DL-191 (REC-08): las propuestas al Recetario de BE, también desde el controlador de Administración.
-  exports: [PlanesService, EvaluacionesService, RevisionDeAlimentosService, PropuestasAlRecetarioService],
+  // ABM del Recetario de BE (2026-12-01): lo mismo para crear, modificar y dar de baja las recetas del recetario.
+  exports: [PlanesService, EvaluacionesService, RevisionDeAlimentosService, PropuestasAlRecetarioService, RecetarioAdministradoService],
 })
 export class NutricionModule {}

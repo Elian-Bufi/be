@@ -33,7 +33,7 @@ const valor = (v: number | null | undefined, unidad: string): string => (v === n
 /** Los valores de una carga, en un renglón. */
 export function valoresEnUnRenglon(a: Pick<AlimentoParaRevisar, 'composition'>): string {
   const c = a.composition;
-  return `Cada ${c.referenceAmount === '100ml' ? '100 ml' : '100 g'}: ${valor(c.energyKcal, 'kcal')} · carbohidratos ${valor(c.carbohydrateG, 'g')} · grasas ${valor(c.fatG, 'g')} · proteínas ${valor(c.proteinG, 'g')} · fibra ${valor(c.fiberG, 'g')}`;
+  return `Cada ${c.referenceAmount === '100ml' ? '100 ml' : '100 g'}: ${valor(c.energyKcal, 'kcal')} · proteínas ${valor(c.proteinG, 'g')} · carbohidratos ${valor(c.carbohydrateG, 'g')} · grasas ${valor(c.fatG, 'g')} · fibra ${valor(c.fiberG, 'g')}`;
 }
 
 /** Los otros nombres con que se cargó, si hay más de uno. */

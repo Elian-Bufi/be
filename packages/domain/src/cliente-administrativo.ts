@@ -32,6 +32,17 @@ import { SegundoFactorRestablecidoResponseSchema, type RestablecerSegundoFactorR
 import type { Alcance } from './alcance';
 import { ListaDePlantillasDeBeParaAdministrarResponseSchema, PlantillaDeBeParaAdministrarResponseSchema } from './contratos-plantillas-de-be';
 import {
+  EjercicioDeAdministracionResponseSchema,
+  ListaDeEjerciciosDeTodosResponseSchema,
+  type CambiarEjercicioDeTodosRequest,
+  type ConsultarEjerciciosDeTodosRequest,
+  type CrearEjercicioDeTodosRequest,
+  type DisponibilidadDeEjercicioDeTodosRequest,
+  type ImagenDeEjercicioDeTodosRequest,
+  type IntencionDeImagenDeEjercicioDeTodosRequest,
+} from './contratos-ejercicios-de-administracion';
+import { IntencionDeSubidaResponseSchema } from './contratos-medios';
+import {
   AlimentoDelCanonResponseSchema,
   AlimentoParaRevisarResponseSchema,
   ListaDeParecidosResponseSchema,
@@ -48,7 +59,16 @@ import {
   PropuestaParaRevisarResponseSchema,
   type ConsultarPropuestasAlRecetarioRequest,
   type DecidirPropuestaRequest,
+  ListaDelRecetarioAdministradoResponseSchema,
+  RecetaDelRecetarioAdministradaResponseSchema,
+  type ConsultarRecetarioAdministradoRequest,
+  type CrearRecetaDelRecetarioRequest,
+  type DisponibilidadDeRecetaRequest,
+  type FotoDeRecetaDelRecetarioRequest,
+  type IntencionDeFotoDelRecetarioRequest,
+  type VersionarRecetaDelRecetarioRequest,
 } from './contratos-recetario';
+import { CalculoDeRecetaResponseSchema, type CalcularRecetaRequest } from './contratos-recetas';
 
 export type ResultadoAdministrativo<T> =
   | { readonly ok: true; readonly datos: T }
@@ -251,6 +271,63 @@ export function crearClienteAdministrativo(opciones: { readonly baseUrl: string;
     /** API-TPB-04 — ofrecer o retirar una Plantilla de BE, con su clave de idempotencia (DL-199). */
     decidirSobrePlantillaDeBe(token: string, clave: string, pedido: { decision: 'PUBLISH' | 'WITHDRAW'; reason?: string | null }, claveDeIdempotencia: string) {
       return llamar('POST', `/admin/training-templates/${encodeURIComponent(clave)}/decisions`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: PlantillaDeBeParaAdministrarResponseSchema });
+    },
+    /** API-CEJ-01 — el catálogo de ejercicios de todos, con la búsqueda y el filtro en el cuerpo (DL-207). */
+    ejerciciosDeTodos(token: string, pedido: ConsultarEjerciciosDeTodosRequest) {
+      return llamar('POST', '/admin/exercises/query', { token, cuerpo: pedido, esquema: ListaDeEjerciciosDeTodosResponseSchema });
+    },
+    /** API-CEJ-02 — un ejercicio del catálogo de todos, con su versión de hoy (DL-207). */
+    ejercicioDeTodos(token: string, exerciseId: string) {
+      return llamar('GET', `/admin/exercises/${encodeURIComponent(exerciseId)}`, { token, esquema: EjercicioDeAdministracionResponseSchema });
+    },
+    /** API-CEJ-03 — dar de alta un ejercicio, con su clave de idempotencia (DL-207). */
+    crearEjercicioDeTodos(token: string, pedido: CrearEjercicioDeTodosRequest, claveDeIdempotencia: string) {
+      return llamar('POST', '/admin/exercises', { token, cuerpo: pedido, claveDeIdempotencia, esquema: EjercicioDeAdministracionResponseSchema });
+    },
+    /** API-CEJ-04 — cambiar un ejercicio contra la versión que se vio (DL-207). */
+    cambiarEjercicioDeTodos(token: string, exerciseId: string, pedido: CambiarEjercicioDeTodosRequest, claveDeIdempotencia: string) {
+      return llamar('POST', `/admin/exercises/${encodeURIComponent(exerciseId)}/changes`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: EjercicioDeAdministracionResponseSchema });
+    },
+    /** API-CEJ-05 — dar de baja o volver a dar de alta un ejercicio (DL-207). */
+    disponibilidadDeEjercicioDeTodos(token: string, exerciseId: string, pedido: DisponibilidadDeEjercicioDeTodosRequest, claveDeIdempotencia: string) {
+      return llamar('POST', `/admin/exercises/${encodeURIComponent(exerciseId)}/availability`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: EjercicioDeAdministracionResponseSchema });
+    },
+    /** API-CEJ-06 — la intención de subir la imagen de un ejercicio de todos; los bytes van por API-MED-02 (DL-207). */
+    intencionDeImagenDeEjercicioDeTodos(token: string, exerciseId: string, pedido: IntencionDeImagenDeEjercicioDeTodosRequest, claveDeIdempotencia: string) {
+      return llamar('POST', `/admin/exercises/${encodeURIComponent(exerciseId)}/image-upload-intents`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: IntencionDeSubidaResponseSchema });
+    },
+    /** API-CEJ-07 — asociar la imagen subida o retirarla (DL-207). */
+    imagenDeEjercicioDeTodos(token: string, exerciseId: string, pedido: ImagenDeEjercicioDeTodosRequest, claveDeIdempotencia: string) {
+      return llamar('POST', `/admin/exercises/${encodeURIComponent(exerciseId)}/image`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: EjercicioDeAdministracionResponseSchema });
+    },
+    // ─── El ABM del Recetario de BE (pedido de Dirección del 2026-12-01) ─────────────────────────────────────────
+    /** API-RCT-06 — las recetas del Recetario de BE, disponibles o dadas de baja, con la búsqueda en el cuerpo. */
+    recetario(token: string, consulta: ConsultarRecetarioAdministradoRequest) {
+      return llamar('POST', '/admin/recipe-book/query', { token, cuerpo: consulta, esquema: ListaDelRecetarioAdministradoResponseSchema });
+    },
+    /** API-RCT-07 — una receta nueva del recetario, con su clave de idempotencia. */
+    crearRecetaDelRecetario(token: string, pedido: CrearRecetaDelRecetarioRequest, claveDeIdempotencia: string) {
+      return llamar('POST', '/admin/recipe-book', { token, cuerpo: pedido, claveDeIdempotencia, esquema: RecetaDelRecetarioAdministradaResponseSchema });
+    },
+    /** API-RCT-08 — una versión nueva, contra la versión vista, con su clave de idempotencia. */
+    versionarRecetaDelRecetario(token: string, recetaId: string, pedido: VersionarRecetaDelRecetarioRequest, claveDeIdempotencia: string) {
+      return llamar('POST', `/admin/recipe-book/${encodeURIComponent(recetaId)}/versions`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: RecetaDelRecetarioAdministradaResponseSchema });
+    },
+    /** API-RCT-09 — cargar o cambiar la foto, contra la versión vista, con su clave de idempotencia. */
+    fotoDeRecetaDelRecetario(token: string, recetaId: string, pedido: FotoDeRecetaDelRecetarioRequest, claveDeIdempotencia: string) {
+      return llamar('POST', `/admin/recipe-book/${encodeURIComponent(recetaId)}/image`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: RecetaDelRecetarioAdministradaResponseSchema });
+    },
+    /** API-RCT-10 — dar de baja o volver a dar de alta, contra la versión vista, con su clave de idempotencia. */
+    disponibilidadDeRecetaDelRecetario(token: string, recetaId: string, pedido: DisponibilidadDeRecetaRequest, claveDeIdempotencia: string) {
+      return llamar('POST', `/admin/recipe-book/${encodeURIComponent(recetaId)}/availability`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: RecetaDelRecetarioAdministradaResponseSchema });
+    },
+    /** API-RCT-11 — la intención de subida de la foto; los bytes van a la ruta firmada (API-MED-02). */
+    intencionDeFotoDelRecetario(token: string, pedido: IntencionDeFotoDelRecetarioRequest, claveDeIdempotencia: string) {
+      return llamar('POST', '/admin/recipe-book/image-upload-intents', { token, cuerpo: pedido, claveDeIdempotencia, esquema: IntencionDeSubidaResponseSchema });
+    },
+    /** API-RCT-12 — el cálculo sin guardar, mientras se edita. */
+    calcularRecetaDelRecetario(token: string, pedido: CalcularRecetaRequest) {
+      return llamar('POST', '/admin/recipe-book/calculations', { token, cuerpo: pedido, esquema: CalculoDeRecetaResponseSchema });
     },
   };
 }

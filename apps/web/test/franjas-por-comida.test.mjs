@@ -126,7 +126,7 @@ test('RP-20 · sin rango indicado no se dibuja; un renglón sin rango dice «Sin
   assert.equal(g.resumen, 'Sin rango indicado · promedio 17,5 g G');
   assert.equal(renglon(soloProteinas, 'kcal').limites, null);
   // El panel la usa igual, por lo que aportan las opciones.
-  assert.equal(F.deCuantoACuanto(renglon(F.armarFranjas(null, [opcion('a', total(520, 28, 65, 17)), opcion('b', total(610, 34, 70, 18))]), 'kcal')), '520–610');
+  assert.equal(F.deCuantoACuanto(renglon(F.armarFranjas(null, [opcion('a', total(520, 28, 65, 17)), opcion('b', total(610, 34, 70, 18))]), 'kcal')), '520 a 610');
   assert.equal(F.deCuantoACuanto(renglon(F.armarFranjas(null, [opcion('a', total(520, 28, 65, 17))]), 'protein')), '28');
 });
 

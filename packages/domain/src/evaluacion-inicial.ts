@@ -408,7 +408,7 @@ export const COPY_EVALUACION_INICIAL = {
   // RP-11 · la fecha
   hoy: (hora: string): string => `Hoy, ${hora}`,
   elDia: (dia: string, hora: string): string => `${dia}, ${hora}`,
-  cambiarLaFecha: 'cambiar',
+  cambiarLaFecha: 'Cambiar',
   usarLaDeAhora: 'usar la de ahora',
   etiquetaDeLaFecha: 'Fecha y hora de la evaluación',
   ayudaDeLaFecha: 'Para una evaluación que hiciste antes. Sin cambiarla, queda la del momento en que la registrás.',

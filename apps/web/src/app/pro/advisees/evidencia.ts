@@ -109,7 +109,7 @@ export function versionesDelPlan(versiones: readonly { readonly planId: string; 
 }
 
 /**
- * «Marcaste 12 de 73: 10 comidas de 3 días, 1 versión del plan y el objetivo.» Dice lo marcado, no lo examinado: la
+ * «Marcaste 12 de 73 elementos: 10 comidas de 3 días, 1 versión del plan y el objetivo.» Dice lo marcado, no lo examinado: la
  * casilla es la declaración del profesional.
  */
 export function resumenDeLoMarcado(candidatas: readonly CandidataDeEvidencia[], elegidas: ReadonlySet<string>, [uno, varios]: NombresDeLosRegistros): string {
@@ -124,7 +124,8 @@ export function resumenDeLoMarcado(candidatas: readonly CandidataDeEvidencia[], 
     ...(marcadas.some((c) => c.tipo === 'OBJECTIVE_VERSION') ? ['el objetivo'] : []),
   ];
   const lista = partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}` : partes[0];
-  return `Marcaste ${marcadas.length} de ${candidatas.length}: ${lista}.`;
+  // M23: «de 26 elementos» dice qué se cuenta (los registros, los planes y el objetivo), no solo las comidas.
+  return `Marcaste ${marcadas.length} de ${candidatas.length} elementos: ${lista}.`;
 }
 
 /** Lo que viaja en la revisión: una referencia por registro marcado, como siempre (el contrato no cambia). */

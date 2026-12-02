@@ -347,6 +347,8 @@ model Identidad {
   decisionesSobrePropuestas DecisionSobrePropuestaAlRecetario[] @relation("DecisionSobrePropuestaDelAdministrador")
   // DL-199 (WP-EDITOR-ENTRENAMIENTO-TANDA-3): lo que decidió, como administradora, sobre cada Plantilla de BE.
   decisionesSobrePlantillasDeBe DecisionSobrePlantillaDeBe[] @relation("DecisionSobrePlantillaDeBeDelAdministrador")
+  // ABM del Recetario de BE (pedido de Dirección del 2026-12-01): las bajas y las vueltas que decidió, como administradora.
+  disponibilidadesDelRecetario DisponibilidadDeRecetaDelRecetario[] @relation("DisponibilidadDeRecetaDelAdministrador")
 
   @@map("identidad")
 }
@@ -3828,7 +3830,8 @@ model VarianteGuardadaDeMedio {
 
 /// DL-191 (REC-05) — Una receta del Recetario de BE: de todos los profesionales de Nutrición, de solo lectura. La sumó un
 /// administrador con su rol vigente, desde una propuesta (`propuestaId`), o la sembró BE (`claveDeSemilla`, el código
-/// editorial de la semilla, y sin administrador). Append-only.
+/// editorial de la semilla, y sin administrador). Desde el ABM del Recetario (2026-12-01), también la crea un
+/// administrador directamente: con administrador, sin propuesta y sin clave de semilla. Append-only.
 model RecetaDelRecetario {
   recetaId          String   @id @map("receta_id") @db.Uuid
   propuestaId       String?  @unique @map("propuesta_id") @db.Uuid
@@ -3837,11 +3840,40 @@ model RecetaDelRecetario {
   procedencia       Json
   momentoDeRegistro DateTime @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
 
-  receta        Receta                @relation(fields: [recetaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  propuesta     PropuestaAlRecetario? @relation(fields: [propuestaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  administrador Identidad?            @relation("RecetaDelRecetarioDelAdministrador", fields: [administradorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  receta           Receta                               @relation(fields: [recetaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  propuesta        PropuestaAlRecetario?                @relation(fields: [propuestaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  administrador    Identidad?                           @relation("RecetaDelRecetarioDelAdministrador", fields: [administradorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  disponibilidades DisponibilidadDeRecetaDelRecetario[]
 
   @@map("receta_del_recetario")
+}
+
+/// ABM del Recetario de BE (pedido de Dirección del 2026-12-01): si una receta del recetario se ofrece o se dio de baja.
+enum DisponibilidadEnElRecetario {
+  DISPONIBLE
+  DADA_DE_BAJA
+}
+
+/// ABM del Recetario de BE (2026-12-01) — Cada baja y cada vuelta de una receta del Recetario de BE, por adición: la
+/// vigente es la de mayor `numero`; sin ninguna, se ofrece. Dada de baja, no se ofrece a los profesionales (ni en la lista
+/// ni en la búsqueda del recetario, ni para copiar), pero los planes, las opciones y las copias que ya la usan la siguen
+/// mostrando: nada se borra. La decide un administrador con su rol vigente; cada cambio alterna con el anterior (trigger).
+model DisponibilidadDeRecetaDelRecetario {
+  id                String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  recetaId          String                      @map("receta_id") @db.Uuid
+  numero            Int
+  estado            DisponibilidadEnElRecetario
+  /// El motivo de una baja, si se escribió; una vuelta no lleva.
+  motivo            String?
+  administradorId   String                      @map("administrador_id") @db.Uuid
+  procedencia       Json
+  momentoDeRegistro DateTime                    @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  receta        RecetaDelRecetario @relation(fields: [recetaId], references: [recetaId], onDelete: Restrict, onUpdate: Restrict)
+  administrador Identidad          @relation("DisponibilidadDeRecetaDelAdministrador", fields: [administradorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([recetaId, numero])
+  @@map("disponibilidad_de_receta_del_recetario")
 }
 
 /// DL-191 (REC-06) — «Copiar a Mis recetas»: la receta propia que nació de una del Recetario de BE. La copia es una receta

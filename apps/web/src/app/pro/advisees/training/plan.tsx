@@ -22,7 +22,6 @@
  */
 import {
   COPY_PLANTILLAS_DE_BE,
-  resumenDeLasCargas,
   COPY_PISTAS,
   COPY_AGENDA_DE_ENTRENAMIENTO,
   COPY_PRIMER_PLAN,
@@ -289,8 +288,8 @@ export function VistaDePlan() {
     const { loads, unavailableExercises } = res.datos.beTemplate;
     const sinUnoRM = [...new Set(loads.filter((l) => l.status === 'WITHOUT_ONE_REP_MAX').map((l) => l.exerciseName))];
     const partes = [
-      COPY_PLANTILLAS_DE_BE.aplicada(resumenDeLasCargas(loads.map((l) => ({ estado: l.status === 'RESOLVED' ? ('RESUELTA' as const) : ('SIN_UNO_RM' as const) })))),
-      sinUnoRM.length > 0 ? COPY_PLANTILLAS_DE_BE.paraCompletar(sinUnoRM) : null,
+      COPY_PLANTILLAS_DE_BE.aplicada,
+      sinUnoRM.length > 0 ? COPY_PLANTILLAS_DE_BE.paraCompletarCuenta(sinUnoRM.length) : null,
       unavailableExercises.length > 0 ? COPY_PLANTILLAS_DE_BE.noEntraron(unavailableExercises) : null,
     ].filter((x): x is string => x !== null);
     setDesdePlantilla(false);

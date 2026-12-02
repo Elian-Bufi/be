@@ -14,9 +14,10 @@
  *   la etiqueta de estado es neutra, rellena y sin borde (no parece un botón), y la tilde en `exito` va solo con lo que
  *   la persona hizo (`hecha`); el enlace con flecha no lleva subrayado.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View, type PressableProps, type StyleProp, type TextInputProps, type ViewProps, type ViewStyle } from 'react-native';
 import { BotonDeIcono, CajaDelIcono, Icono, type NombreDeIcono, type TonoDeIcono } from './icono';
+import { AYUDA_PLEGADA, ayudaTras, controlesDelPaso, etiquetaDelPaso, indiceDelPaso, type AccionDeLaAyuda, type EstadoDeLaAyuda, type PasoDeAyuda } from './ayuda-por-pasos';
 import { accesibilidadDelDesplegable } from './desplegable';
 import { useMovimientoReducido } from './movimiento-reducido';
 import { BORDE_DEL_BOTON, estiloDeLaEtiqueta, filoDelEstado, RELLENO_DEL_BOTON, subrayadoDelEnlace } from './receta-de-vidrio';
@@ -722,6 +723,59 @@ export function Ayuda({ titulo = 'Cómo se lee', icono = 'pregunta', children }:
   );
 }
 
+/** El nombre de lo que la ayuda de antes explicaba, plegado debajo de los pasos. */
+export const MAS_DETALLE = 'Más detalle';
+
+/**
+ * La ayuda por pasos (Dirección, 2026-12-01: «no un video, una explicación por secciones»). Es el mismo (?) plegado que
+ * `Ayuda` y, abierto, cuenta una acción en 2 o 3 pasos, de a uno: «Paso 1 de 3», su título y su texto, los puntitos y
+ * «Anterior» y «Siguiente»; en el último, «Listo» la pliega y la deja en el paso 1. Los bordes y lo que lee TalkBack, en
+ * `ayuda-por-pasos.ts`: el paso se lee entero, y otra vez al cambiar (región viva). Los botones son los de siempre, con
+ * su rol, su estado deshabilitado y 48 dp de alto, y los colores salen del tema. Lo que explicaba la ayuda de antes, si
+ * la había, sigue abajo, plegado en «Más detalle». Abrirla no escribe nada.
+ */
+export function AyudaPorPasos({ titulo, pasos, children }: { titulo: string; pasos: readonly PasoDeAyuda[]; children?: ReactNode }) {
+  const total = pasos.length;
+  const [estado, despachar] = useReducer((e: EstadoDeLaAyuda, a: AccionDeLaAyuda) => ayudaTras(e, a, total), AYUDA_PLEGADA);
+  const controles = controlesDelPaso(estado.indice, total);
+  const paso = pasos[indiceDelPaso(estado.indice, total)];
+  if (!paso) return null;
+  return (
+    <Desplegable titulo={titulo} variante="ayuda" icono="pregunta" control={{ abierto: estado.abierta, alternar: () => despachar({ tipo: 'alternar' }) }}>
+      <View accessible accessibilityLabel={etiquetaDelPaso(estado.indice, pasos)} accessibilityLiveRegion="polite">
+        <Text style={estilos.contadorDelPaso}>{controles.contador}</Text>
+        <Text style={estilos.tituloDelPaso}>{paso.titulo}</Text>
+        <Text style={estilos.parrafo}>{paso.texto}</Text>
+      </View>
+      {/* Los puntitos solo acompañan: «Paso 1 de 3» ya lo dice, y el lector no los recorre. */}
+      <View style={estilos.puntosDelPaso} accessible={false} importantForAccessibility="no-hide-descendants">
+        {controles.puntos.map((lleno, k) => (
+          <View key={k} style={[estilos.puntoDelPaso, lleno && estilos.puntoDelPasoActual]} />
+        ))}
+      </View>
+      <View style={estilos.botonesDelPaso}>
+        <View style={estilos.botonDelPaso}>
+          <Boton texto={controles.anterior.texto} tipo="secundario" icono="izquierda" deshabilitado={!controles.anterior.habilitado} onPress={() => despachar({ tipo: 'anterior' })} />
+        </View>
+        <View style={estilos.botonDelPaso}>
+          <Boton
+            texto={controles.siguiente.texto}
+            tipo="secundario"
+            icono={controles.siguiente.accion === 'siguiente' ? 'derecha' : undefined}
+            iconoAlFinal
+            onPress={() => despachar({ tipo: controles.siguiente.accion })}
+          />
+        </View>
+      </View>
+      {children ? (
+        <Desplegable titulo={MAS_DETALLE} variante="enlace">
+          {children}
+        </Desplegable>
+      ) : null}
+    </Desplegable>
+  );
+}
+
 /**
  * El desplegable común de la APK (PV-4 y AV-01, DL-166; GUIA-UX-UI III.7): contenido plegado detrás de un encabezado
  * tocable con su título y, si hace falta, un detalle («22 medidas»). Se pliega lo que explica, nunca lo que hace falta
@@ -736,6 +790,7 @@ export function Desplegable({
   abiertoAlInicio = false,
   icono,
   variante = 'seccion',
+  control,
   children,
 }: {
   titulo: string;
@@ -743,9 +798,13 @@ export function Desplegable({
   abiertoAlInicio?: boolean;
   icono?: NombreDeIcono;
   variante?: 'seccion' | 'ayuda' | 'enlace';
+  /** Para una pieza que también pliega desde adentro («Listo» de `AyudaPorPasos`): el estado lo guarda ella. */
+  control?: { readonly abierto: boolean; readonly alternar: () => void };
   children: ReactNode;
 }) {
-  const [abierto, setAbierto] = useState(abiertoAlInicio);
+  const [abiertoPropio, setAbiertoPropio] = useState(abiertoAlInicio);
+  const abierto = control ? control.abierto : abiertoPropio;
+  const alternar = control ? control.alternar : () => setAbiertoPropio((a) => !a);
   // DL-170: con el vidrio, el separador es el borde de luz; los íconos, en `tenue`.
   const { prendido } = useVidrio();
   const seccion = variante === 'seccion';
@@ -755,7 +814,7 @@ export function Desplegable({
     <View style={seccion ? [estilos.desplegable, prendido && estilos.desplegableConVidrio] : estilos.ayuda}>
       <Pressable
         {...accesibilidadDelDesplegable(abierto, detalle ? `${titulo}. ${detalle}` : titulo)}
-        onPress={() => setAbierto((a) => !a)}
+        onPress={alternar}
         style={({ pressed }) => [seccion ? estilos.cabezaDeDesplegable : estilos.cabezaDeAyuda, pressed && estilos.presionado]}
       >
         {icono ? <Icono nombre={icono} tamano={20} tono="tenue" /> : null}
@@ -917,6 +976,15 @@ export const estilos = estilosPorTema((COLOR) => ({
   // erratas de Yoga de React Native 0.86, el texto se estiraba al alto de la fila (48 dp) y quedaba pegado arriba del (?).
   tituloDeAyuda: { fontSize: 15, fontWeight: '700', color: COLOR.acento },
   cuerpoDeAyuda: { borderLeftWidth: 3, borderLeftColor: COLOR.borde, paddingLeft: 10, marginBottom: 6 },
+  // La ayuda por pasos: «Paso 1 de 3» en `tenue`, el título del paso y, debajo del texto, los puntitos como los del carrusel.
+  contadorDelPaso: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: COLOR.tenue, marginTop: 2 },
+  tituloDelPaso: { fontSize: 16, lineHeight: 22, fontWeight: '800', color: COLOR.texto, marginTop: 2 },
+  puntosDelPaso: { flexDirection: 'row', gap: 6, marginTop: 4, marginBottom: 2 },
+  puntoDelPaso: { width: 7, height: 7, borderRadius: 4, backgroundColor: COLOR.borde },
+  puntoDelPasoActual: { backgroundColor: COLOR.acento },
+  // Los dos botones lado a lado; con letra grande, cada uno baja a su línea entero.
+  botonesDelPaso: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10 },
+  botonDelPaso: { flexGrow: 1, flexBasis: 130 },
   desplegable: { borderTopWidth: 1, borderTopColor: COLOR.borde, marginTop: 8 },
   desplegableConVidrio: { borderTopColor: COLOR.vidrioFilo },
   cabezaDeDesplegable: { minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingVertical: 8 },

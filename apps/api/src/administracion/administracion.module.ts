@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { DerechosModule } from '../derechos/derechos.module';
 import { IncidenciasModule } from '../incidencias/incidencias.module';
+import { MediosModule } from '../medios/medios.module';
 import { NutricionModule } from '../nutricion/nutricion.module';
 import { RecuperacionModule } from '../recuperacion/recuperacion.module';
 import { ProfesionalModule } from '../profesional/profesional.module';
@@ -8,7 +9,9 @@ import { SesionModule } from '../sesion/sesion.module';
 import { AccesoAdministrativoService } from './acceso-administrativo.service';
 import { AdministracionController } from './administracion.controller';
 import { AdministracionService } from './administracion.service';
+import { EjerciciosDeTodosService } from './ejercicios-de-todos.service';
 import { PlantillasDeBeAdminService } from './plantillas-de-be-admin.service';
+import { RecetarioAdministradoController } from './recetario-administrado.controller';
 import { SegundoFactorGuard, SesionAdministrativaGuard } from './sesion-administrativa.guard';
 
 /**
@@ -17,8 +20,9 @@ import { SegundoFactorGuard, SesionAdministrativaGuard } from './sesion-administ
  * (`administracion/comando.ts`, D-3): nada de este módulo concede ni retira el rol.
  */
 @Module({
-  imports: [SesionModule, ProfesionalModule, DerechosModule, RecuperacionModule, IncidenciasModule, NutricionModule],
-  controllers: [AdministracionController],
-  providers: [AccesoAdministrativoService, AdministracionService, SesionAdministrativaGuard, SegundoFactorGuard, PlantillasDeBeAdminService],
+  imports: [SesionModule, ProfesionalModule, DerechosModule, RecuperacionModule, IncidenciasModule, NutricionModule, MediosModule],
+  // El ABM del Recetario de BE (2026-12-01) va en su propio controlador, con el mismo prefijo y los mismos guardias.
+  controllers: [AdministracionController, RecetarioAdministradoController],
+  providers: [AccesoAdministrativoService, AdministracionService, SesionAdministrativaGuard, SegundoFactorGuard, PlantillasDeBeAdminService, EjerciciosDeTodosService],
 })
 export class AdministracionModule {}

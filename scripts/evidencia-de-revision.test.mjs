@@ -52,7 +52,7 @@ test('marcar un día marca cada uno de sus registros y nada más; desmarcarlo sa
 test('el resumen dice lo marcado, no lo examinado; lo que viaja son las referencias individuales de siempre', () => {
   const elegidas = new Set(['c1', 'c3', 'c4', 'p1', 'o1']);
   const resumen = resumenDeLoMarcado(CANDIDATAS, elegidas, COMIDAS);
-  assert.equal(resumen, 'Marcaste 5 de 7: 3 comidas de 2 días, 1 versión del plan y el objetivo.');
+  assert.equal(resumen, 'Marcaste 5 de 7 elementos: 3 comidas de 2 días, 1 versión del plan y el objetivo.');
   assert.doesNotMatch(resumen, /examin/i, 'marcar no se presenta como haber examinado');
   assert.deepEqual(referenciasMarcadas(CANDIDATAS, elegidas), [
     { type: 'EXECUTION', id: 'c3' },
@@ -61,7 +61,7 @@ test('el resumen dice lo marcado, no lo examinado; lo que viaja son las referenc
     { type: 'PLAN_VERSION', id: 'p1' },
     { type: 'OBJECTIVE_VERSION', id: 'o1' },
   ]);
-  assert.equal(resumenDeLoMarcado(CANDIDATAS, new Set(['c2']), COMIDAS), 'Marcaste 1 de 7: 1 comida de 1 día.');
+  assert.equal(resumenDeLoMarcado(CANDIDATAS, new Set(['c2']), COMIDAS), 'Marcaste 1 de 7 elementos: 1 comida de 1 día.');
 });
 
 test('los días del período van todos, del primero al último, contando los dos extremos (también los que no tienen registros)', () => {

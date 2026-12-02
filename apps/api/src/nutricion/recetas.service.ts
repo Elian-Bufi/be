@@ -32,6 +32,7 @@ import { momentoDeLaBase } from '../prisma/concurrencia';
 import type { ActorAutenticado } from '../sesion/sesion.guard';
 import { esToken } from '../vinculo/lectura';
 import { CatalogoService } from './catalogo.service';
+import { ESTADO_VIGENTE_EN_EL_RECETARIO, estaDadaDeBaja } from './piezas-del-recetario';
 import { EjecutorNutricional, esUuid } from './ejecutor';
 import { registrarEventoDeNutricion } from './eventos';
 import { calcularReceta, datosDelRecetario, imagenesVigentes, leerReceta, leerRecetas, RECURSO_RECETA, versionesVigentes } from './lectura-recetas';
@@ -306,7 +307,9 @@ export class RecetasService {
   // ─── API-RCT-01 (DL-191) ───────────────────────────────────────────────────────────────────
   /**
    * El Recetario de BE, en orden alfabético por el nombre de la versión vigente, filtrado por `q` (sin tildes ni
-   * mayúsculas). La imagen trae sus rutas ya firmadas (REC-D10): la lista no pide un acceso por imagen.
+   * mayúsculas). La imagen trae sus rutas ya firmadas (REC-D10): la lista no pide un acceso por imagen. Desde el ABM del
+   * Recetario (2026-12-01), sin las dadas de baja: ni en la lista ni en la búsqueda (la «Opción de receta» del editor del
+   * plan lee esta misma lista). Lo que ya las usa (planes, opciones, copias) las sigue mostrando por su versión.
    */
   recetario(actor: ActorAutenticado, query: Record<string, unknown>, ctx: ContextoDeSolicitud): Promise<ListaDeRecetasResponse> {
     const { q, cursor, ...resto } = query ?? {};
@@ -329,6 +332,7 @@ export class RecetasService {
             JOIN "receta_del_recetario" rr ON rr."receta_id" = r."id"
             JOIN "version_de_receta" v ON v."receta_id" = r."id"
            WHERE NOT EXISTS (SELECT 1 FROM "version_de_receta" s WHERE s."predecesora_id" = v."id") AND ${conTexto}
+             AND ${ESTADO_VIGENTE_EN_EL_RECETARIO(Prisma.raw('r."id"'))} = 'DISPONIBLE'
            ORDER BY lower(translate(v."nombre", ${CON_MARCA}, ${SIN_MARCA})), r."id"
            OFFSET ${desde} LIMIT ${consulta.limit + 1}`;
         const hayMas = orden.length > consulta.limit;
@@ -363,7 +367,9 @@ export class RecetasService {
       huellaExtra: { recipeId },
       efecto: async (tx, _pedido, procedencia) => {
         await exigirProfesionalDeNutricion(tx, actor.identidadId);
-        const origen = esUuid(recipeId) ? await tx.receta.findFirst({ where: { id: recipeId, delRecetario: { isNot: null } } }) : null;
+        const encontrada = esUuid(recipeId) ? await tx.receta.findFirst({ where: { id: recipeId, delRecetario: { isNot: null } } }) : null;
+        // ABM del Recetario (2026-12-01): una receta dada de baja ya no se ofrece, tampoco para copiarla; las copias hechas siguen.
+        const origen = encontrada && !(await estaDadaDeBaja(tx, encontrada.id)) ? encontrada : null;
         if (!origen) throw this.ejecutor.noRevelable({ operacion: 'API-RCT-02', actorId: actor.identidadId, recurso }, ctx);
         const v = (await versionesVigentes(tx, [origen.id])).get(origen.id);
         if (!v) throw errores.interno();

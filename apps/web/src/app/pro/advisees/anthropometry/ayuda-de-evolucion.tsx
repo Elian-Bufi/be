@@ -12,7 +12,7 @@ import { Icono } from '../../../../components/icono';
 export function AyudaDeEvolucion() {
   return (
     <AyudaDeVista titulo="Cómo se lee la Evolución" deQue="antropometria-evolucion">
-      <p className="nota">Cada medición registrada, en el tiempo, una métrica por vez. Ubica cada valor: no califica ninguno.</p>
+      <p className="nota">Cada medición registrada, en el tiempo, una métrica por vez.</p>
       <ul className="como-se-lee__lista">
         <Renglon muestra={<Icono nombre="calendario" tamano={20} />}>
           <strong>El período y la métrica:</strong> arriba se eligen las fechas y la medición que se mira. Si una métrica no

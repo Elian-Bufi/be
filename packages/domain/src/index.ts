@@ -169,6 +169,8 @@ export * from './contratos-repeticion-maxima';
 // DL-199 (WP-EDITOR-ENTRENAMIENTO-TANDA-3): las Plantillas de BE de Entrenamiento.
 export * from './plantillas-de-be';
 export * from './contratos-plantillas-de-be';
+// DL-207: el catálogo de ejercicios de todos en Administración (alta, cambios y baja; familia CEJ).
+export * from './contratos-ejercicios-de-administracion';
 export * from './carga-de-la-semana';
 export * from './graficos-del-ejercicio';
 export * from './esfuerzo-de-la-sesion';

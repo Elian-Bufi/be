@@ -23,17 +23,20 @@ export interface TarjetaDeLaPresentacion {
 }
 
 export const TARJETAS_DE_LA_PRESENTACION: readonly [TarjetaDeLaPresentacion, TarjetaDeLaPresentacion, TarjetaDeLaPresentacion] = [
+  // Dirección (28/11 y 1/12): BE se presenta por el seguimiento en el tiempo y las áreas juntas; quién ve qué es
+  // secundario (lo legal), y queda como una línea de la segunda tarjeta.
   {
-    titulo: 'Acá nadie te califica',
-    texto: 'BE te muestra lo que hiciste y lo que armó tu profesional, sin calificaciones ni comparaciones con otras personas. Lo que no registraste queda en blanco, sin reproches.',
+    titulo: 'Tu progreso, en el tiempo',
+    texto: 'Lo que te indica tu profesional y lo que vos hacés quedan juntos, semana a semana. Así los dos ven qué funciona y qué conviene cambiar.',
   },
   {
-    titulo: 'Vos decidís quién ve qué',
-    texto: 'Cada profesional ve solo lo que le autorizaste. Lo cambiás cuando quieras en Perfil, en «Quién ve qué», donde también ves quién miró lo que compartiste.',
+    titulo: 'Tus profesionales, en un mismo lugar',
+    texto: 'Nutrición, entrenamiento y medidas sobre la misma historia, para que te acompañen coordinados. Qué ve cada uno lo manejás en Perfil, en «Quién ve qué».',
   },
+  // La tercera contesta «¿qué hago yo?» (autoauditoría del 1/12: el título anterior tenía dos ideas y dependía del momento).
   {
-    titulo: 'Tu profesional arma el plan; mientras, podés contar tus hábitos',
-    texto: 'Cuando active tu plan, lo vas a ver en Inicio, y desde ahí registrás tus comidas y tus sesiones. Mientras tanto, podés contar cómo es tu semana en Perfil, en «Mis hábitos».',
+    titulo: 'Registrar te lleva un toque',
+    texto: 'Cuando tu profesional active tu plan, lo ves en Inicio. Marcás lo que comiste o entrenaste con un toque y, si fue otra cosa, con una foto.',
   },
 ];
 

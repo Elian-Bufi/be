@@ -175,7 +175,7 @@ test('TEST-ET1-16 · el catálogo: todo al abrir, los filtros del prototipo, «F
   assert.match(CATALOGO, /const r = await leerElCatalogoDeLaSesion\(token, sesionPerdida\);/);
   assert.match(CATALOGO, /data-estrella-del-ejercicio/);
   // F23: «Catálogo de BE» en «Mis ejercicios», con su selector de origen, y la clasificación opcional de los propios.
-  assert.match(MIS, /\{ clave: 'catalogo', texto: 'Catálogo de BE', icono: 'tilde' \}/);
+  assert.match(MIS, /\{ clave: 'catalogo', texto: 'Catálogo de BE', icono: 'plantillas' \}/);
   assert.match(MIS, /api\.crearEjercicio\(token, nombre\.trim\(\), intento\.actual\(\), conAlgo \? clasificacion : undefined\)/);
   assert.match(DE_BE, /a validar/);
 });
