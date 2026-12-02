@@ -173343,7 +173343,7 @@
                                   },
                                   "metrics": {
                                     "minItems": 1,
-                                    "maxItems": 3,
+                                    "maxItems": 4,
                                     "type": "array",
                                     "items": {
                                       "type": "object",
@@ -173978,7 +173978,7 @@
                           },
                           "metrics": {
                             "minItems": 1,
-                            "maxItems": 3,
+                            "maxItems": 4,
                             "type": "array",
                             "items": {
                               "type": "object",
@@ -174479,7 +174479,7 @@
                                 },
                                 "metrics": {
                                   "minItems": 1,
-                                  "maxItems": 3,
+                                  "maxItems": 4,
                                   "type": "array",
                                   "items": {
                                     "type": "object",
@@ -175144,7 +175144,7 @@
                           },
                           "metrics": {
                             "minItems": 1,
-                            "maxItems": 3,
+                            "maxItems": 4,
                             "type": "array",
                             "items": {
                               "type": "object",
@@ -175625,7 +175625,7 @@
                                 },
                                 "metrics": {
                                   "minItems": 1,
-                                  "maxItems": 3,
+                                  "maxItems": 4,
                                   "type": "array",
                                   "items": {
                                     "type": "object",
@@ -176485,7 +176485,7 @@
                                         },
                                         "series": {
                                           "minItems": 1,
-                                          "maxItems": 3,
+                                          "maxItems": 4,
                                           "type": "array",
                                           "items": {
                                             "type": "object",
@@ -176863,7 +176863,7 @@
                                 },
                                 "series": {
                                   "minItems": 1,
-                                  "maxItems": 3,
+                                  "maxItems": 4,
                                   "type": "array",
                                   "items": {
                                     "type": "object",
@@ -177123,7 +177123,7 @@
                                       },
                                       "series": {
                                         "minItems": 1,
-                                        "maxItems": 3,
+                                        "maxItems": 4,
                                         "type": "array",
                                         "items": {
                                           "type": "object",
@@ -177525,7 +177525,7 @@
                                 },
                                 "series": {
                                   "minItems": 1,
-                                  "maxItems": 3,
+                                  "maxItems": 4,
                                   "type": "array",
                                   "items": {
                                     "type": "object",
@@ -177786,7 +177786,7 @@
                                       },
                                       "series": {
                                         "minItems": 1,
-                                        "maxItems": 3,
+                                        "maxItems": 4,
                                         "type": "array",
                                         "items": {
                                           "type": "object",

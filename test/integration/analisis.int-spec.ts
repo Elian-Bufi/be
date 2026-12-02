@@ -570,9 +570,13 @@ describe('API-VAN-01 a 04 · vistas de análisis guardadas', () => {
     const s = conSesion(app, pro.token);
     // No hay dónde guardar un valor ni un asesorado: el esquema estricto lo rechaza.
     expect((await s.post('/api/v1/me/analysis-views', claveDeIdempotencia()).send({ usage: 'ANALYSIS', name: 'Con datos', configuration: { ...configuracion(), adviseeId: randomUUID() } }).expect(400)).body.error.code).toBe('UNKNOWN_FIELD');
-    // Más de tres métricas no entra.
-    const cuatro = configuracion({ metrics: ['nutricion.energia', 'nutricion.proteinas', 'nutricion.grasas', 'antropometria.peso'].map((metricId) => ({ metricId, exerciseKey: null, setIndex: null, unit: null })) });
-    await s.post('/api/v1/me/analysis-views', claveDeIdempotencia()).send({ usage: 'ANALYSIS', name: 'Cuatro', configuration: cuatro }).expect(400);
+    // Hasta cuatro métricas, las mismas que «Analizar» deja elegir (`MAXIMO_DE_METRICAS`): cuatro entran, cinco no.
+    const referencias = (ids: readonly string[]) => ids.map((metricId) => ({ metricId, exerciseKey: null, setIndex: null, unit: null }));
+    const cuatroIds = ['nutricion.energia', 'nutricion.proteinas', 'nutricion.grasas', 'antropometria.peso'];
+    const conCuatro = VistaDeAnalisisResponseSchema.parse((await s.post('/api/v1/me/analysis-views', claveDeIdempotencia()).send({ usage: 'ANALYSIS', name: 'Cuatro', configuration: configuracion({ metrics: referencias(cuatroIds) }) }).expect(201)).body).data;
+    expect(conCuatro.configuration.metrics.map((m) => m.metricId)).toEqual(cuatroIds);
+    const cinco = configuracion({ metrics: referencias([...cuatroIds, 'nutricion.carbohidratos']) });
+    await s.post('/api/v1/me/analysis-views', claveDeIdempotencia()).send({ usage: 'ANALYSIS', name: 'Cinco', configuration: cinco }).expect(400);
     // La referencia del cambio relativo es explícita y se guarda tal cual: los primeros días del período o un rango de
     // fechas. No depende del zoom, que no se guarda. La forma anterior (`referenceDays`) ya no entra.
     const rango = { kind: 'RANGE', start: '2026-09-01', end: '2026-09-07' } as const;

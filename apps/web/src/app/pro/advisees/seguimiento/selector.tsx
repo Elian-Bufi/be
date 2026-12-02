@@ -2,7 +2,7 @@
 
 /**
  * Qué se analiza (encargo §8 y §9; ESPECIFICACION.md §4):
- * - **Hasta tres métricas.** Al pedir una cuarta aparece «Elegí cuál reemplazar»: nada se reemplaza en silencio (PRO-06).
+ * - **Hasta cuatro métricas (`MAXIMO_DE_METRICAS`).** Al pedir una quinta aparece «Elegí cuál reemplazar»: nada se reemplaza en silencio (PRO-06).
  * - **Por área, con lo que hay:** las de Nutrición son fijas; las de Entrenamiento piden ejercicio, número de serie y
  *   unidad (kg y lb nunca se mezclan); las de Antropometría salen de las tomas del período.
  * - **Las preguntas profesionales** (preguntas.tsx) llenan el selector, que sigue editable: cambiar una métrica a mano deja la
@@ -79,7 +79,7 @@ export function SelectorDeMetricas({
   // no hay que bajar todos los controles para llegar al gráfico).
   const [agregarAbierto, setAgregarAbierto] = useState(elegidas.length === 0);
   // Si las métricas llegan de otro lado (una pregunta, una vista guardada, la URL), agregar se pliega: el formulario abierto
-  // con tres métricas ya elegidas era ruido. Si llegan desde este formulario, queda como la persona lo dejó.
+  // con varias métricas ya elegidas era ruido. Si llegan desde este formulario, queda como la persona lo dejó.
   const anteriores = useRef(elegidas.length);
   const desdeElFormulario = useRef(false);
   useEffect(() => {

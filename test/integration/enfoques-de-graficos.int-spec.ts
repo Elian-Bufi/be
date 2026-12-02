@@ -221,17 +221,19 @@ describe('TEST-GRF-086 · los topes: 50 enfoques por profesional y 6 gráficos p
     await crearEnfoque(pro, 'El 50, otra vez');
   });
 
-  it('siete gráficos, cuatro series, un valor o la persona dentro del contenido, o un nombre vacío: 400, sin guardar nada', async () => {
+  it('siete gráficos, cinco series, un valor o la persona dentro del contenido, o un nombre vacío: 400, sin guardar nada; cuatro series entran', async () => {
     const pro = await prepararProfesional(app, `grf-forma-${++contador}`, ['NUTRICION']);
     const s = conSesion(app, pro.token);
     await s.post(ENFOQUES).send({ name: 'Siete', content: contenido(Array.from({ length: 7 }, () => ENERGIA)) }).expect(400);
-    await s.post(ENFOQUES).send({ name: 'Cuatro series', content: contenido([{ ...ARMADO, series: [SERIE, SERIE, SERIE, SERIE] }]) }).expect(400);
+    // El tope de series de un gráfico armado es el de «Analizar» (`MAXIMO_DE_METRICAS`, cuatro): la quinta no entra.
+    await s.post(ENFOQUES).send({ name: 'Cinco series', content: contenido([{ ...ARMADO, series: [SERIE, SERIE, SERIE, SERIE, SERIE] }]) }).expect(400);
     await s.post(ENFOQUES).send({ name: 'Con un valor', content: contenido([{ ...ENERGIA, value: 2150 }]) }).expect(400);
     expect((await s.post(ENFOQUES).send({ name: 'Con la persona', content: { ...contenido(), adviseeId: randomUUID() } }).expect(400)).body.error.code).toBe('UNKNOWN_FIELD');
     expect((await s.post(ENFOQUES).send({ name: 'Con una nota', note: 'le duele la rodilla', content: contenido() }).expect(400)).body.error.code).toBe('UNKNOWN_FIELD');
     await s.post(ENFOQUES).send({ name: '   ', content: contenido() }).expect(400);
     expect(await prisma.conjuntoDeGraficos.count({ where: { profesionalId: pro.id } })).toBe(0);
     await s.post(ENFOQUES).send({ name: 'Seis', content: contenido(Array.from({ length: 6 }, () => ENERGIA)) }).expect(201);
+    await s.post(ENFOQUES).send({ name: 'Cuatro series', content: contenido([{ ...ARMADO, series: [SERIE, SERIE, SERIE, SERIE] }]) }).expect(201);
   });
 });
 

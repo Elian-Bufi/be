@@ -1,6 +1,6 @@
 /**
  * La geometría de «Superpuestas» en SVG propio (GR-26; WP-GRAFICOS fase 2, DL-174), para «Patrones» y el compositor:
- * hasta tres series en el mismo gráfico, sobre el eje de fechas común, con uno o dos ejes verticales (uno a cada lado).
+ * hasta cuatro series en el mismo gráfico, sobre el eje de fechas común, con uno o dos ejes verticales (uno a cada lado).
  *
  * - **La escala de cada eje es la de «Alineadas»** (`extremosDelCarril` con la escala del carril): no se elige a mano ni
  *   se estira para que las líneas se crucen. Dos series en el mismo eje comparten familia y unidad (DL-126).

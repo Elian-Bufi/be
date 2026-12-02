@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Un gráfico armado con «Armá tu gráfico» (GR-26; WP-GRAFICOS fase 2, DL-174): hasta tres series del catálogo, en
+ * Un gráfico armado con «Armá tu gráfico» (GR-26; WP-GRAFICOS fase 2, DL-174): hasta cuatro series del catálogo, en
  * «Alineadas» o «Superpuestas». Lo usan la vista previa del compositor y «Patrones» (un gráfico propio de un enfoque).
  *
  * - **Guarda referencias, nunca datos:** cada vez que se dibuja, lee cada serie con el acceso de este momento.

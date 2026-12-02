@@ -547,6 +547,15 @@ test('el período de una vista: los atajos de los gráficos y «desde el víncul
   assert.equal(ConfiguracionDeAnalisisSchema.safeParse({ ...base, period: { kind: 'RANGE', start: '2026-09-01', end: '2026-11-20' } }).success, true);
 });
 
+test('una vista guardada lleva hasta `MAXIMO_DE_METRICAS` métricas, las mismas que «Analizar» deja elegir: cuatro entran, cinco no (mutación: el tope en 3 a mano)', () => {
+  const ref = (metricId: string) => ({ metricId, exerciseKey: null, setIndex: null, unit: null });
+  const ids = ['nutricion.energia', 'nutricion.proteinas', 'nutricion.grasas', 'antropometria.peso', 'nutricion.carbohidratos'];
+  const con = (n: number) => ({ schemaVersion: 1, metrics: ids.slice(0, n).map(ref), mode: 'PANELS', grain: 'DAY', period: { kind: 'LAST_DAYS', days: 90 }, layers: { planBands: true, events: true }, reference: { kind: 'FIRST_DAYS', days: 7 }, comparison: null });
+  assert.equal(MAXIMO_DE_METRICAS, 4);
+  assert.equal(ConfiguracionDeAnalisisSchema.safeParse(con(MAXIMO_DE_METRICAS)).success, true);
+  assert.equal(ConfiguracionDeAnalisisSchema.safeParse(con(MAXIMO_DE_METRICAS + 1)).success, false);
+});
+
 // ─── Síntesis del Resumen (eje 1) ───────────────────────────────────────────────────────────────
 
 const PRO = { identityId: '66666666-6666-4666-8666-666666666666', displayName: 'Lic. Sintética' };
