@@ -26,7 +26,7 @@
 > - **Económica · costos**¿Cuánto cuesta operarlo?
 > - Unos USD 14 por mes de base, con los planes configurados
 > - **Económica · ingresos**¿Alguien lo paga?
-> - Precios definidos (ARS 45.000 por área cada 10 personas); el piloto mide cuántos lo adoptan
+> - Precios definidos (ARS 35.000 por mes en Nutrición o Entrenamiento, cada 10 personas, más IVA); el piloto mide cuántos lo adoptan
 > - **Operativa**¿Se puede sostener?
 > - Alcanza para pocos profesionales; depende de una persona
 > - **Legal**¿Se puede operar con datos de salud?
@@ -117,20 +117,18 @@ Costo base hoy: unos USD 14 por mes, cerca de ARS 22.000 a ARS 1.570 por dólar.
 
 ## 2.2 Lo que puede ingresar
 
-Los precios están definidos (1/12/2026), por mes y por área, cada 10 personas acompañadas:
+Los precios están definidos (2/12/2026), por mes, cada 10 personas acompañadas, más IVA. La persona usa la app sin costo:
 
-**Tabla 2 bis.** Los precios de BE.
+**Tabla 2 bis.** Los precios de BE para profesionales (más IVA).
 
-| Lo que usa el profesional | Por mes, cada 10 personas |
+| Lo que usa el profesional | Por mes, cada 10 personas, más IVA |
 | --- | --- |
-| Nutrición | ARS 45.000 |
-| Entrenamiento | ARS 45.000 |
-| Antropometría | ARS 20.000 |
-| Nutrición y Entrenamiento | ARS 70.000 (ARS 10.000 menos cada una) |
-| Nutrición o Entrenamiento, con Antropometría | ARS 60.000 (ARS 5.000 menos cada una) |
-| Las tres áreas | ARS 80.000 |
+| Nutrición | ARS 35.000 |
+| Entrenamiento | ARS 35.000 |
+| Antropometría | ARS 15.000 |
+| Las tres áreas | ARS 75.000 (ARS 10.000 menos que contratarlas por separado: 35.000 + 35.000 + 15.000 = 85.000) |
 
-El precio es por bloques de 10 personas para que las promociones beneficien a quien acompaña a más gente; habrá además promociones por cantidad de personas y por meses suscriptos, que se validan en el piloto. Con el precio de un área, tres escenarios muestran el orden de magnitud. No son proyecciones.
+Por ahora no hay packs de dos áreas: su precio no está decidido. El precio es por bloques de 10 personas para que las promociones beneficien a quien acompaña a más gente; habrá además promociones por cantidad de personas y por meses suscriptos, que se validan en el piloto. Con el precio de un área de Nutrición o Entrenamiento (ARS 35.000), tres escenarios muestran el orden de magnitud. Son importes sin IVA. No son proyecciones.
 
 ![Figura 4: Ingreso bruto e infraestructura por mes en tres escenarios, en miles de pesos. Con 30 profesionales, la infraestructura supone una base más grande y el correo pago](pendiente)
 
@@ -138,14 +136,14 @@ El precio es por bloques de 10 personas para que las promociones beneficien a qu
 
 | Profesionales que pagan | Ingreso bruto por mes | Infraestructura por mes | Lectura |
 | --- | --- | --- | --- |
-| 1 (un área, 10 personas) | ARS 45.000 | unos ARS 22.000 (USD 14) | Uno solo cubre la infraestructura actual. |
-| 10 | ARS 450.000 | unos ARS 22.000 (USD 14) | La infraestructura deja de ser el problema. |
-| 30 | ARS 1.350.000 | unos ARS 74.000 (USD 47), con la base Basic-1gb y el correo pago | El costo que pesa es el tiempo de trabajo. |
+| 1 (un área, 10 personas) | ARS 35.000 | unos ARS 22.000 (USD 14) | Uno solo cubre la infraestructura actual, con menos margen que con el precio anterior (ARS 13.000 de diferencia, no 23.000). |
+| 10 | ARS 350.000 (10 × 35.000) | unos ARS 22.000 (USD 14) | La infraestructura deja de ser el problema. |
+| 30 | ARS 1.050.000 (30 × 35.000) | unos ARS 74.000 (USD 47), con la base Basic-1gb y el correo pago | El costo que pesa es el tiempo de trabajo. |
 
 ## 2.3 Lo que esta cuenta no incluye
 
 > **Lo que está en la cuenta.** - La infraestructura en la nube, con precios publicados.
-> - El ingreso bruto, con el precio de un área, sin promociones.
+> - El ingreso bruto, con el precio de un área de Nutrición o Entrenamiento (ARS 35.000), sin IVA y sin promociones.
 
 > **Lo que no está, y pesa más.** - El tiempo de desarrollo y de soporte.
 > - La revisión legal.
