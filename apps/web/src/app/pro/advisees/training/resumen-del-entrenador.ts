@@ -21,6 +21,9 @@
 import {
   COPY_NOTACION_DEL_ESFUERZO,
   distribucionPorMusculo,
+  esDescansoDudoso,
+  esSerieDudosa,
+  esSesionDudosa,
   fechaCivil,
   fechasDeLasFases,
   fechasPrevistas,
@@ -65,24 +68,8 @@ export function mediana(valores: readonly number[]): number | null {
   return v.length % 2 === 1 ? v[m]! : (v[m - 1]! + v[m]!) / 2;
 }
 
-// ─── Lo dudoso ────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-/**
- * Los límites de lo creíble (Dirección, 18/11). No corrigen nada: lo que pasa el límite queda afuera de las cuentas y se
- * dice cuánto. La carga máxima es la de una serie de una persona, no un récord: más que eso es un error de tipeo (800 en
- * lugar de 80).
- */
-export const LIMITES_CREIBLES = {
-  cargaMaxima: { kg: 500, lb: 1100 } as Readonly<Record<Unidad, number>>,
-  descansoMaximoMs: 10 * 60 * 1000,
-  sesionMaximaMinutos: 4 * 60,
-} as const;
-
-/** Si una serie registrada es dudosa: 0 repeticiones escritas o una carga fuera de lo creíble. */
-export function esSerieDudosa(s: Pick<SerieEjecutadaApi, 'completedRepetitions' | 'load'>): boolean {
-  if (s.completedRepetitions === 0) return true;
-  return s.load !== null && s.load.value > LIMITES_CREIBLES.cargaMaxima[s.load.unit];
-}
+// Lo dudoso vive en el dominio (`lo-dudoso.ts`, desde el 2/12): la misma regla en el Resumen, en «Analizar» (la
+// estimación de fuerza y GR-02) y en el 1RM de referencia del editor. Así el mismo ejercicio no da un 1RM en cada pantalla.
 
 // ─── Las series de trabajo ────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -621,7 +608,7 @@ export function sesionesConSuTiempo(
     .slice(0, cuantas)
     .map((x) => {
       const e = porSesion.get(x.executionId) ?? null;
-      const dudosa = e?.durationMinutes != null && e.durationMinutes > LIMITES_CREIBLES.sesionMaximaMinutos;
+      const dudosa = esSesionDudosa(e?.durationMinutes);
       if (dudosa) dudosas += 1;
       return {
         executionId: x.executionId,
@@ -652,7 +639,7 @@ export interface DescansosDeLaSesion {
  */
 export function descansosDeLaSesion(rests: readonly { readonly duration: { readonly ms: number | null; readonly quality: string }; readonly recommendedSeconds: number | null }[]): DescansosDeLaSesion {
   const medidos = rests.filter((r) => r.duration.quality === 'MEASURED' && r.duration.ms !== null);
-  const creibles = medidos.filter((r) => r.duration.ms! <= LIMITES_CREIBLES.descansoMaximoMs);
+  const creibles = medidos.filter((r) => !esDescansoDudoso(r.duration.ms!));
   return {
     medianaMedida: mediana(creibles.map((r) => r.duration.ms!)),
     medianaIndicada: mediana(creibles.flatMap((r) => (r.recommendedSeconds === null ? [] : [r.recommendedSeconds * 1000]))),
@@ -661,5 +648,3 @@ export function descansosDeLaSesion(rests: readonly { readonly duration: { reado
   };
 }
 
-/** «3 datos dudosos sin contar», o nada. */
-export const textoDeLosDudosos = (n: number): string | null => (n <= 0 ? null : n === 1 ? '1 dato dudoso sin contar' : `${n} datos dudosos sin contar`);

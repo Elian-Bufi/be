@@ -29,6 +29,7 @@
  */
 import { terminosProhibidosDeEntrenamientoEn } from './copy-entrenamiento';
 import { numero, numeroConPrecision } from './formato-numeros';
+import { LIMITES_CREIBLES, porQueEsDudosa } from './lo-dudoso';
 
 /** La identidad del método, que lleva cada valor (RM-14) y que una versión futura no reescribe (RM-18). */
 export const ESPECIFICACION_DE_LA_ESTIMACION = { especificacion: 'BE-E1RM', version: 1, metodo: 'EPLEY_V1' } as const;
@@ -117,6 +118,8 @@ export type MotivoFueraDeLaEstimacion =
   | 'SIN_PROCEDENCIA'
   | 'VALOR_DEL_PLAN'
   | 'SIN_CARGA'
+  /** Lo dudoso (`lo-dudoso.ts`): una carga de más de 500 kg (1100 lb) o 0 repeticiones. `campos` dice cuál. */
+  | 'DATO_DUDOSO'
   | 'CARGA_NO_TOTAL'
   | 'REPETICIONES_POR_LADO'
   | 'SIN_REPETICIONES'
@@ -172,6 +175,9 @@ export function estimarLaSerie(serie: SerieParaEstimar): ResultadoDeLaSerie {
     if (sinSaber.length > 0) return fuera('SIN_PROCEDENCIA', sinSaber);
   }
   if (!serie.load || !(serie.load.value > 0) || !Number.isFinite(serie.load.value)) return fuera('SIN_CARGA');
+  // Lo dudoso, la misma regla que el Resumen de Entrenamiento: queda afuera y se cuenta, no se estima con un tipeo.
+  const dudoso = porQueEsDudosa(serie);
+  if (dudoso) return fuera('DATO_DUDOSO', [dudoso]);
   if (serie.loadBasis && serie.loadBasis !== 'TOTAL_EXTERNAL') return fuera('CARGA_NO_TOTAL');
   if (serie.repetitionBasis && serie.repetitionBasis !== 'PER_SET') return fuera('REPETICIONES_POR_LADO');
   const repeticiones = serie.completedRepetitions;
@@ -348,6 +354,10 @@ export function motivoEnPalabras(r: Extract<ResultadoDeLaSerie, { entra: false }
     }
     case 'SIN_PROCEDENCIA':
       return r.campos && r.campos.length > 0 ? `no se sabe quién escribió ${enLista(r.campos)}` : COPY_FUERZA.motivo.SIN_PROCEDENCIA;
+    case 'DATO_DUDOSO':
+      if (r.campos?.[0] === 'load') return COPY_FUERZA.datoDudosoPorLaCarga;
+      if (r.campos?.[0] === 'completedRepetitions') return COPY_FUERZA.datoDudosoPorLasRepeticiones;
+      return COPY_FUERZA.motivo.DATO_DUDOSO;
     default:
       return COPY_FUERZA.motivo[r.motivo];
   }
@@ -375,6 +385,11 @@ export const COPY_FUERZA = {
   sinRir: 'Sin RIR no se puede estimar',
   rirMayorQue2: 'Con un RIR mayor que 2 no se estima',
   masDe12: 'Con más de 12 repeticiones equivalentes no se estima',
+  /** Lo dudoso (`lo-dudoso.ts`), dicho por lo que lo hace dudoso. La serie no se corrige: queda afuera y se cuenta. */
+  datoDudosoPorLaCarga: `la carga pasa de ${LIMITES_CREIBLES.cargaMaxima.kg} kg (${LIMITES_CREIBLES.cargaMaxima.lb} lb): es un dato dudoso y no se cuenta`,
+  datoDudosoPorLasRepeticiones: 'tiene 0 repeticiones: es un dato dudoso y no se cuenta',
+  /** En el cuadro de la serie observada (ED-72), mientras se escribe. */
+  cargaDudosa: `Con más de ${LIMITES_CREIBLES.cargaMaxima.kg} kg (${LIMITES_CREIBLES.cargaMaxima.lb} lb) en una serie no se estima: es un dato dudoso. Revisá la carga.`,
   banda: {
     NUCLEO: 'hasta 10 repeticiones equivalentes',
     // El RIR admite decimales: 10 con RIR 0,5 son 10,5, y ya es orientativa. «De 11 a 12» lo dejaba afuera del texto.
@@ -391,6 +406,7 @@ export const COPY_FUERZA = {
     SIN_PROCEDENCIA: 'se registró antes de que la app guardara quién escribió cada dato',
     VALOR_DEL_PLAN: 'tiene valores del plan',
     SIN_CARGA: 'no tiene carga',
+    DATO_DUDOSO: 'es un dato dudoso: no se cuenta',
     CARGA_NO_TOTAL: 'la carga no es la externa total',
     REPETICIONES_POR_LADO: 'las repeticiones son por lado',
     SIN_REPETICIONES: 'no tiene repeticiones',

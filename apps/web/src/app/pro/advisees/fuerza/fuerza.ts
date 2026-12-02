@@ -155,6 +155,9 @@ export function loQueHaceFalta(noEntraron: readonly SerieQueNoEntro[], notacion:
   };
 }
 
+/** Las series dudosas que quedaron afuera (`lo-dudoso.ts`): las cuenta la pantalla con «N datos dudosos sin contar». */
+export const dudososDeLaLinea = (noEntraron: readonly SerieQueNoEntro[]): number => noEntraron.filter((s) => s.reason === 'DATO_DUDOSO').length;
+
 /** «18 dic» para la tarjeta; la fecha civil tal como vino (RM-15). */
 export const diaDelPunto = (p: PuntoDeFuerza): string => diaDeLaEstimacion(p.date);
 
@@ -210,6 +213,7 @@ export function serieObservadaEnVivo(s: SerieObservadaEscrita, notacion: Notacio
   if (r.motivo === 'SIN_RIR') return { tipo: 'no-se-estima', texto: c.sinRir };
   if (r.motivo === 'RIR_MAYOR_QUE_2') return { tipo: 'no-se-estima', texto: c.rirMayorQue2 };
   if (r.motivo === 'MAS_DE_12') return { tipo: 'no-se-estima', texto: COPY_FUERZA.masDe12 };
+  if (r.motivo === 'DATO_DUDOSO') return { tipo: 'no-se-estima', texto: COPY_FUERZA.cargaDudosa };
   return { tipo: 'no-se-estima', texto: `No se estima: ${motivoEnLaNotacion(r.motivo, motivoEnPalabras(r), notacion)}.` };
 }
 

@@ -121,6 +121,7 @@ export const MotivoFueraDeLaEstimacionApiSchema = z.enum([
   'SIN_PROCEDENCIA',
   'VALOR_DEL_PLAN',
   'SIN_CARGA',
+  'DATO_DUDOSO',
   'CARGA_NO_TOTAL',
   'REPETICIONES_POR_LADO',
   'SIN_REPETICIONES',
