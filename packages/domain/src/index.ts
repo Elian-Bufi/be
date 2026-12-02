@@ -256,3 +256,5 @@ export * from './contratos-registro-diario';
 export * from './revisiones-en-el-tiempo';
 // La portada para profesionales (2026-12-02): los precios del documento 24 (§2.2, Tabla 2 bis), una sola fuente.
 export * from './precios-publicos';
+// DL-211 (Dirección, 2026-12-02): los ejemplos de los vacíos, una sola fuente para la web y la app.
+export * from './ejemplos';
