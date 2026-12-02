@@ -36,7 +36,7 @@ import {
   recortarTexto,
   repartirConclusiones,
   repartirEvolucion,
-  textoDeDiferenciaAntropometrica,
+  textoDeLaDiferenciaDeLaSerie,
   textoDelValor,
   tramosDeLaSerie,
   unidadVisible,
@@ -808,9 +808,8 @@ export function HojaDeSerie({
   );
 }
 
-/** El texto de la diferencia de una serie: la resta con signo, «No comparables» o nada. */
-const textoDeLaDiferencia = (s: TarjetaDeSerie['serie']): string | null =>
-  s.resta ? textoDeDiferenciaAntropometrica(s.resta) : s.noComparables ? COPY_ANTROPOMETRIA.laminaNoComparables : null;
+/** El texto de la diferencia de una serie: la resta con signo, «No comparables» o nada (el mismo de la silueta, RR-30). */
+const textoDeLaDiferencia = textoDeLaDiferenciaDeLaSerie;
 
 /** Los valores de cada toma, en una píldora: todos si son seis o menos y entran; si no, el primero y el último. */
 function textoDeValores(valores: readonly (ValorDeLaLamina | null)[], ancho: number, tamano: number): { texto: string; tamano: number } {

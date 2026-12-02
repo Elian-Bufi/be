@@ -42,6 +42,12 @@ export function ListaDeProfesionales() {
   const cuenta = useRef<HTMLParagraphElement>(null);
   const moverFoco = useRef(false);
 
+  // La búsqueda la puede cambiar algo de afuera (la tarjeta «Profesionales esperando una decisión» la limpia): el campo
+  // dice lo que se busca.
+  useEffect(() => {
+    setBuscado(lista.texto);
+  }, [lista.texto]);
+
   const cursor = lista.cursores[lista.cursores.length - 1] ?? null;
   const pagina = lista.cursores.length;
 

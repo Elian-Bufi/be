@@ -71,6 +71,8 @@ import { TiraDelObjetivo, type MacrosDelObjetivo } from './tira-del-objetivo';
 import { TramoDelCiclo } from './tramo-del-ciclo';
 import { Pista } from '../../../../components/pista';
 import { accionDelPlan, areaDelBotonLleno } from '../accion-de-la-ficha';
+import { CLAVES_CON_SITIO, tomasDeLaComposicion } from '../anthropometry/silueta-de-las-tomas';
+import { enLaDireccion, SiluetaDeLasTomas, type HrefDeAntropometria } from '../anthropometry/silueta-de-las-tomas-en-pantalla';
 
 type AreaConPlan = 'NUTRICION' | 'ENTRENAMIENTO';
 const RUTA_DEL_AREA: Readonly<Record<AreaDelResumen, string>> = { NUTRICION: 'nutrition', ENTRENAMIENTO: 'training', ANTROPOMETRIA: 'anthropometry' };
@@ -281,8 +283,16 @@ export function TarjetasDeArea(p: PropsDeLasAreas) {
             observaciones={delArea('ANTROPOMETRIA')}
             revision={null}
             revisiones={null}
-            // TB-24 (TA-20): la composición de la última toma o, sin método, la línea de los pesos.
-            pieza={() => <PiezaDeAntropometria ultimaToma={ultimaToma} plegada={plegada} href={ruta('ANTROPOMETRIA', 'composicion')} hrefDeLaEvolucion={ruta('ANTROPOMETRIA', 'evolucion')} />}
+            // TB-24 (TA-20): la composición de la última toma o, sin método, la línea de los pesos. RR-31: la silueta.
+            pieza={() => (
+              <PiezaDeAntropometria
+                ultimaToma={ultimaToma}
+                plegada={plegada}
+                href={ruta('ANTROPOMETRIA', 'composicion')}
+                hrefDeLaEvolucion={ruta('ANTROPOMETRIA', 'evolucion')}
+                hrefDeAntropometria={(vista, extra) => ruta('ANTROPOMETRIA', vista, enLaDireccion(extra))}
+              />
+            )}
             detallesDeLaCobertura={[]}
             {...comunes}
           />
@@ -306,8 +316,24 @@ const cuenta = (n: number, uno: string, varios: string): ParteDeObservacion => (
  * toma, con el peso y las masas, para la barra de esa toma y lo que cambió desde la anterior. Una lectura más al abrir el
  * Resumen, solo con Antropometría y alguna toma. TB-50 (TA-73): la misma lectura suma las medidas de los pares, para la
  * evolución de las últimas tomas: ninguna petición nueva.
+ *
+ * RR-31 (WP-RESUMEN-Y-REVISIONES): entre las dos, la silueta de la última toma frente a la anterior (RR-30), de la misma
+ * lectura, que suma los perímetros y los pliegues con sitio en la figura. Los pares de TB-50 siguen a la vista debajo
+ * (RR-D2): la silueta se suma, no los reemplaza.
  */
-function PiezaDeAntropometria({ ultimaToma, plegada, href, hrefDeLaEvolucion }: { ultimaToma: string | null; plegada: boolean; href: string; hrefDeLaEvolucion: string }) {
+function PiezaDeAntropometria({
+  ultimaToma,
+  plegada,
+  href,
+  hrefDeLaEvolucion,
+  hrefDeAntropometria,
+}: {
+  ultimaToma: string | null;
+  plegada: boolean;
+  href: string;
+  hrefDeLaEvolucion: string;
+  hrefDeAntropometria: HrefDeAntropometria;
+}) {
   const { token, asesoradoId, sesionPerdida } = useSeguimiento();
   const hasta = ultimaToma ? fechaCivil(ultimaToma, ZONA_DE_LA_FICHA) : null;
   const desde = hasta ? restarDias(hasta, DIAS_POR_LECTURA - 1) : null;
@@ -317,12 +343,32 @@ function PiezaDeAntropometria({ ultimaToma, plegada, href, hrefDeLaEvolucion }: 
   return (
     <>
       <ComposicionDeLaUltimaToma lectura={lectura} recargar={recargar} desde={desde} hasta={hasta} fecha={(c) => diaDelAnioEnCurso(c, hoy)} href={href} plegada={plegada} />
+      {lectura.tipo === 'lista' ? <SiluetaEnLaTarjeta tomas={lectura.tomas} plegada={plegada} hoy={hoy} href={hrefDeAntropometria} /> : null}
       {lectura.tipo === 'lista' ? <EvolucionDeLasTomasEnLaTarjeta tomas={lectura.tomas} plegada={plegada} href={hrefDeLaEvolucion} /> : null}
     </>
   );
 }
-/** Lo que pide la tarjeta de Antropometría en su única lectura: el peso y las masas, y las medidas de los pares (TB-50). */
-const METRICAS_DE_LA_TARJETA: readonly string[] = [...new Set([...METRICAS_DE_LA_COMPOSICION, ...METRICAS_DE_LA_EVOLUCION])];
+
+/** RR-31: la silueta en la tarjeta, como sus vecinas: abierta con una sola área; plegada, se abre en el panel. */
+function SiluetaEnLaTarjeta({ tomas, plegada, hoy, href }: { tomas: Parameters<typeof tomasDeLaComposicion>[0]; plegada: boolean; hoy: string; href: HrefDeAntropometria }) {
+  const dos = tomasDeLaComposicion(tomas, (c) => diaDelAnioEnCurso(c, hoy));
+  if (!dos) return null;
+  const cuantas = dos.ultima.valores.size;
+  return (
+    <Pieza
+      titulo="La última toma en el cuerpo"
+      plegada={plegada}
+      aLaVista={plegada ? <span className="tenue evolucion-de-las-tomas__a-la-vista">{`${dos.ultima.texto}${dos.anterior ? ` frente al ${dos.anterior.texto}` : ''} · ${cuantas === 1 ? 'una medida' : `${numero(cuantas, 0)} medidas`}`}</span> : null}
+    >
+      <SiluetaDeLasTomas ultima={dos.ultima} anterior={dos.anterior} href={href} />
+    </Pieza>
+  );
+}
+/**
+ * Lo que pide la tarjeta de Antropometría en su única lectura: el peso y las masas, las medidas de los pares (TB-50) y,
+ * desde RR-31, los perímetros y los pliegues con sitio en la figura.
+ */
+const METRICAS_DE_LA_TARJETA: readonly string[] = [...new Set([...METRICAS_DE_LA_COMPOSICION, ...METRICAS_DE_LA_EVOLUCION, ...CLAVES_CON_SITIO])];
 const ZONA_DE_LA_FICHA = 'America/Argentina/Buenos_Aires';
 
 /**
@@ -501,9 +547,10 @@ function Hechos({
               <strong>
                 Desde la{' '}
                 {revisiones ? (
-                  <Enlace href={revisiones}>
+                  // RR-11: lleva a esa revisión, abierta y enfocada (`revision=`), no al principio de la lista.
+                  <Enlace href={`${revisiones}&revision=${encodeURIComponent(revision.reviewId)}`}>
                     revisión del {formato.dia(revision.recordedAt)}
-                    <span className="visualmente-oculto"> · ver las revisiones de {NOMBRE_DEL_AREA[area]}</span>
+                    <span className="visualmente-oculto"> · verla en las revisiones de {NOMBRE_DEL_AREA[area]}</span>
                   </Enlace>
                 ) : (
                   `revisión del ${formato.dia(revision.recordedAt)}`

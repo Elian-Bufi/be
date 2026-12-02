@@ -253,8 +253,10 @@ test('TEST-HA-055 · las decisiones de las revisiones y los tramos: resultado, f
 
 test('TEST-HA-056 · la pantalla y la ficha: solo lee, dice el aviso fijo, se ofrece en «Más» y no toca los gráficos', () => {
   const pantalla = leer('src/app/pro/advisees/previous-history/historia-anterior-en-pantalla.tsx');
-  // Una sola lectura (API-HIA-04) y ninguna escritura.
-  assert.deepEqual([...pantalla.matchAll(/api\.(\w+)\(/g)].map((m) => m[1]), ['historiaAnterior']);
+  // Una sola lectura (API-HIA-04) y ninguna escritura. Desde la ficha, si el área no la tiene, la misma lectura busca en
+  // las otras (recorrido del tutor, 30/11).
+  assert.deepEqual([...new Set([...pantalla.matchAll(/api\.(\w+)\(/g)].map((m) => m[1]))], ['historiaAnterior']);
+  assert.match(pantalla, /const buscar = parametros\.get\('primera'\) === '1';/);
   assert.match(pantalla, /<strong>\{C\.aviso\}<\/strong>/);
   // Sin nada de antes, solo «no hay nada de antes»: el aviso de «Lo que sigue…» no se dibuja.
   assert.match(pantalla, /\{h\.extent === null \? null : \(\s*<Aviso tipo="info">/);
@@ -268,7 +270,7 @@ test('TEST-HA-056 · la pantalla y la ficha: solo lee, dice el aviso fijo, se of
   // La ficha la ofrece en «Más», con el área aceptada de quien lee y la vuelta a donde estaba.
   const ficha = leer('src/app/pro/advisees/workspace.tsx');
   assert.match(ficha, /areaParaAbrir\(encabezado\.vinculos\)/);
-  assert.match(ficha, /hrefDeLaHistoriaAnterior\(id, areaDeLaHistoria, null, retorno\)/);
+  assert.match(ficha, /hrefDeLaHistoriaAnterior\(id, areaDeLaHistoria, null, retorno\)\}&primera=1/);
   // Nada de los gráficos, de «Analizar» ni de la cinta la usa (la integración es la segunda etapa).
   const archivos = (dir) => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? archivos(join(dir, n)) : [join(dir, n)]));
   for (const r of [...archivos(join(WEB, 'src/app/pro/advisees/graficos')), join(WEB, 'src/app/pro/advisees/seguimiento/analizar.tsx')]) {

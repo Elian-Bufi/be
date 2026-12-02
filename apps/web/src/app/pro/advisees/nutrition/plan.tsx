@@ -52,7 +52,9 @@ import { FormulariosDeLaEvaluacion } from '../evaluacion/formularios-de-la-evalu
 import { CorreccionesDespuesDeLaEvaluacion } from '../evaluacion/evaluacion-inicial';
 import { TiraDelObjetivo } from '../seguimiento/tira-del-objetivo';
 import { HistorialDelPlan, MenuDePlantillas, SelectorDeVersion, type VersionMostrada } from '../versiones-del-plan';
-import { EditorDeBorrador } from './editor';
+import { aEntrada, EditorDeBorrador } from './editor';
+import { ComparacionConLaAnterior } from '../comparar-con-la-anterior';
+import { compararNutricion } from '../comparar-versiones';
 import { FormularioDeEvaluacion, FormularioDeObjetivo } from './formularios';
 import { ComidasDelPlan, SelectorDeDiaTipo } from './estructura-del-plan';
 import { ProveedorDeNotasPropias } from '../notas-propias';
@@ -347,7 +349,7 @@ export function VistaDePlan() {
                         }}
                       />
                     </ProveedorDeNotasPropias>
-                    {!activa && historial.length > 0 ? <HistorialDelPlan historial={historial} huella={null} /> : null}
+                    {!activa && historial.length > 0 ? <HistorialDelPlan comparar={compararConLaAnterior} historial={historial}huella={null} /> : null}
                   </div>
                 ) : null}
 
@@ -370,7 +372,7 @@ export function VistaDePlan() {
                 ) : null}
 
                 {/* Si no se pudo leer la versión activa o el objetivo, los pasos de «Empezar el plan» dirían que no hay: va la historia. */}
-                {mostrada === 'activa' && !activa && (faltan.activa || faltan.objetivo) && historial.length > 0 ? <HistorialDelPlan historial={historial} huella={null} /> : null}
+                {mostrada === 'activa' && !activa && (faltan.activa || faltan.objetivo) && historial.length > 0 ? <HistorialDelPlan comparar={compararConLaAnterior} historial={historial}huella={null} /> : null}
 
                 {mostrada === 'activa' && !activa && !faltan.activa && !faltan.objetivo ? (
                   <>
@@ -383,7 +385,7 @@ export function VistaDePlan() {
                         void cargar();
                       }}
                     />
-                    {historial.length > 0 ? <HistorialDelPlan historial={historial} huella={null} /> : null}
+                    {historial.length > 0 ? <HistorialDelPlan comparar={compararConLaAnterior} historial={historial}huella={null} /> : null}
                   </>
                 ) : null}
 
@@ -510,11 +512,30 @@ function PlanActivo({
 
       <div className="plan__cuerpo">
         {dia ? <ComidasDelPlan dia={dia} pedido={parametros.get('comidas')} onPedir={(pedido) => ir({ comidas: pedido })} /> : <p className="nota">{COPY_DEL_PLAN.sinDiasTipo}</p>}
-        <HistorialDelPlan historial={historial} huella={version.snapshotDigest} />
+        <HistorialDelPlan comparar={compararConLaAnterior} historial={historial}huella={version.snapshotDigest} />
       </div>
     </section>
   );
 }
+
+/**
+ * RR-20: «Comparar con la anterior» en el Historial. Las dos versiones se leen por su id (su instantánea) y se comparan
+ * con `compararNutricion`, la función de «Antes de activar», sin su tope de cinco renglones.
+ */
+function ComparacionDeNutricion({ actual, anterior }: { actual: VersionDelHistorial; anterior: VersionDelHistorial }) {
+  const { token, sesionPerdida } = useNutricion();
+  return (
+    <ComparacionConLaAnterior<VersionDePlan>
+      numeros={{ actual: actual.numero, anterior: anterior.numero }}
+      leer={() => Promise.all([api.consultarPlan(token, anterior.planId), api.consultarPlan(token, actual.planId)] as const)}
+      comparar={(a, b) => compararNutricion(aEntrada(a), aEntrada(b))}
+      objetivoDe={(v) => v.objectiveVersionId}
+      sesionPerdida={sesionPerdida}
+    />
+  );
+}
+
+const compararConLaAnterior = (actual: VersionDelHistorial, anterior: VersionDelHistorial) => <ComparacionDeNutricion actual={actual} anterior={anterior} />;
 
 /**
  * La versión activada tal como rigió, desde su instantánea y en solo lectura (B05:732-743, 1325-1339), para el detalle de

@@ -246,6 +246,8 @@ export const COPY_DEL_PLAN_DE_ENTRENAMIENTO = {
   abrirTodos: 'Abrir todos los ejercicios',
   plegarTodos: 'Plegar todos',
   sinSeries: 'Sin series',
+  /** Series sin nada indicado (una caminata de 15 minutos): lo que guía es lo general, no una tabla de «Sin indicar». */
+  seriesSinIndicaciones: 'Sin carga, repeticiones ni descanso indicados: se guía por lo general del ejercicio.',
   sinBloques: 'Esta versión no tiene fases.',
   sinSesiones: 'Acá no hay sesiones.',
   sinEjercicios: 'Esta sesión no tiene ejercicios.',

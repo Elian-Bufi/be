@@ -7,6 +7,7 @@
  * La clasificación del patrón y las articulaciones es una propuesta de BE, a validar por Dirección (ET1-D12): se dice.
  */
 import {
+  type FichaVisualDeEjercicio,
   clasificacionEnUnRenglon,
   enOrdenAlfabetico,
   filtrarElCatalogo,
@@ -27,7 +28,9 @@ import { ExplicacionAPedido } from '../../../components/explicacion-a-pedido';
 import { Aviso } from '../../../components/formulario';
 import { Icono } from '../../../components/icono';
 import { api } from '../../../lib/api';
+import { useFichasVisuales } from '../../../lib/fichas-visuales';
 import { mensajeDeFallo } from '../../../lib/intento';
+import { ImagenGuardadaDeEjercicio } from './imagen-de-ejercicio';
 import { catalogoDeLaSesion, COPY_CATALOGO_EN_LA_SESION, invalidarElCatalogo, type CatalogoLeido } from '../advisees/training/catalogo-en-la-sesion';
 
 export const COPY_CATALOGO_DE_BE = {
@@ -105,6 +108,10 @@ export function CatalogoDeBe({ token, sesionPerdida }: { token: string; sesionPe
   const todos = lectura.tipo === 'lista' ? lectura.ejercicios.filter(esDelCatalogoDeBe) : [];
   const lista = filtrarElCatalogo(todos, { texto, grupo, equipamiento, patron, articulaciones, favoritos: null });
   const hayFiltros = texto.trim() !== '' || grupo || equipamiento || patron || articulaciones;
+  // La foto de cada ejercicio, de su ficha visual (API-EJE-05), al lado del nombre (Dirección, 30/11). Las fichas se piden
+  // de a 50; cada imagen, recién cuando su renglón aparece en pantalla.
+  const { lectura: fichas } = useFichasVisuales(lectura.tipo === 'lista' ? token : null, todos.map((e) => e.exerciseId), sesionPerdida);
+  const fichaDe = (e: EjercicioEncontrado) => (fichas.tipo === 'lista' ? (fichas.fichas.get(e.exerciseId.toLowerCase()) ?? null) : null);
   const filtro = <K extends string>(clave: string, rotulo: string, valor: K | null, opciones: Readonly<Record<K, string>>, alElegir: (v: K | null) => void) => (
     <label className="catalogo-para-elegir__filtro" data-filtro={clave}>
       <span className="visualmente-oculto">{rotulo}</span>
@@ -186,6 +193,7 @@ export function CatalogoDeBe({ token, sesionPerdida }: { token: string; sesionPe
           <ul className="catalogo-para-elegir__lista catalogo-de-be__lista" aria-label={T.titulo}>
             {lista.map((e) => (
               <li key={e.versionId} className="catalogo-para-elegir__ejercicio" data-ejercicio-del-catalogo={e.versionId}>
+                <Miniatura token={token} ficha={fichaDe(e)} nombre={e.name} sesionPerdida={sesionPerdida} />
                 <span className="catalogo-para-elegir__textos">
                   <span className="catalogo-para-elegir__nombre">{e.name}</span>
                   <span className="nota catalogo-para-elegir__clasificacion">{clasificacionEnUnRenglon(e.classification) ?? 'Sin clasificar'}</span>
@@ -197,5 +205,32 @@ export function CatalogoDeBe({ token, sesionPerdida }: { token: string; sesionPe
         ) : null}
       </div>
     </section>
+  );
+}
+
+/**
+ * La foto de un ejercicio en su renglón: la imagen de su ficha visual, pedida recién cuando el renglón aparece en pantalla
+ * (son casi doscientos). Sin imagen, un recuadro quieto con el ícono de entrenamiento: no es una falta del ejercicio.
+ */
+function Miniatura({ token, ficha, nombre, sesionPerdida }: { token: string; ficha: FichaVisualDeEjercicio | null; nombre: string; sesionPerdida: (r: Resultado<unknown>) => boolean }) {
+  const caja = useRef<HTMLSpanElement>(null);
+  const [aLaVista, setALaVista] = useState(false);
+  const imagen = ficha?.image ?? null;
+  useEffect(() => {
+    if (!imagen || aLaVista || !caja.current) return;
+    if (typeof IntersectionObserver === 'undefined') return setALaVista(true);
+    const observador = new IntersectionObserver((entradas) => {
+      if (entradas.some((x) => x.isIntersecting)) {
+        setALaVista(true);
+        observador.disconnect();
+      }
+    }, { rootMargin: '200px' });
+    observador.observe(caja.current);
+    return () => observador.disconnect();
+  }, [imagen, aLaVista]);
+  return (
+    <span ref={caja} className="catalogo-de-be__miniatura" data-con-imagen={imagen ? '' : undefined}>
+      {imagen && aLaVista ? <ImagenGuardadaDeEjercicio token={token} medioId={imagen.mediaId} nombre={nombre} textoAlternativo={imagen.altText} sesionPerdida={sesionPerdida} chica /> : <Icono nombre="entrenamiento" tamano={20} />}
+    </span>
   );
 }

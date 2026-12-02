@@ -117,7 +117,7 @@ export function Nutricion() {
       retirado={retirado}
       onActualizar={volverALeer}
       // Plan, Registros y Revisiones ya están recompuestas: usan todo el ancho y tienen su ayuda. Resumen conserva el suyo.
-      ancho={vista === 'registros' || vista === 'plan' || vista === 'revisiones'}
+      ancho={vista === 'registros' || vista === 'plan' || vista === 'revisiones' || vista === 'resumen'}
       ayuda={vista === 'registros' ? <AyudaDeRegistros /> : vista === 'plan' ? <AyudaDelPlan /> : vista === 'revisiones' ? <AyudaDeRevisiones area="NUTRICION" /> : null}
     >
       {contexto ? (

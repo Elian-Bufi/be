@@ -29,6 +29,15 @@ import { numerosDeVersion } from './plan';
 import { FormularioDeEvaluacion, FormularioDeObjetivo } from './formularios';
 import { ReferenciaDelObjetivo } from './referencia-del-objetivo';
 import { ContextoCitado } from '../training/resumen';
+import { UltimaRevision } from '../ultima-revision';
+import { PendientesDelArea, type AccionesDeLosPendientes } from '../pendientes-del-area';
+import { RegistrosDeLaSemana } from './registros-de-la-semana';
+import { LaSemanaEnElResumen } from './la-semana-en-el-resumen';
+import { UltimaTomaEnElResumen } from '../anthropometry/ultima-toma-en-resumen';
+import { LoRegistradoFrenteAlObjetivo } from './lo-registrado-frente-al-objetivo';
+import { textoDelMacro } from '../seguimiento/tira-del-objetivo';
+import { KcalDelObjetivo } from './suma-de-los-rangos';
+import { gramosDelObjetivo, macrosEnProporcion } from './planificacion';
 import { useNombres } from '../../../../lib/nombres-ocultos';
 import { FormulariosDeLaEvaluacion } from '../evaluacion/formularios-de-la-evaluacion';
 import { CorreccionesDespuesDeLaEvaluacion } from '../evaluacion/evaluacion-inicial';
@@ -49,7 +58,7 @@ const NOMBRE: Readonly<Record<Clave, string>> = {
 };
 
 export function VistaDeResumen() {
-  const { token, asesoradoId, sesionPerdida, irA } = useNutricion();
+  const { token, asesoradoId, sesionPerdida, irA, ir } = useNutricion();
   const [lecturas, setLecturas] = useState<Lecturas>({ evaluaciones: null, objetivos: null, planes: null, contexto: null });
   const [formulario, setFormulario] = useState<'evaluacion' | 'objetivo' | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -117,6 +126,7 @@ export function VistaDeResumen() {
         }}
         onIrAlPlan={() => irA('plan')}
         onIrARevisiones={() => irA('revisiones')}
+        onVerRevision={(reviewId) => (reviewId ? ir({ vista: 'revisiones', revision: reviewId }, { agregarAlHistorial: true }) : irA('revisiones'))}
         pedirInformacion={pedidoDesde('nutricion', asesoradoId)}
       />
     </LecturasParciales>
@@ -132,6 +142,7 @@ function Resumen({
   onListo,
   onIrAlPlan,
   onIrARevisiones,
+  onVerRevision,
   pedirInformacion,
 }: {
   lecturas: Lecturas;
@@ -142,11 +153,19 @@ function Resumen({
   onListo: (texto: string) => void;
   onIrAlPlan: () => void;
   onIrARevisiones: () => void;
+  /** RR-01: abre esa revisión en la lista, enfocada; sin revisión, la lista. */
+  onVerRevision: (reviewId: string | null) => void;
   /** PF-02 (FR-02): la dirección del pedido, con «Cómo comés hoy» elegido y la vuelta a este Resumen. */
   pedirInformacion: string;
 }) {
   const { delProfesional } = useNombres();
-  const { token, asesoradoId, sesionPerdida } = useNutricion();
+  const { token, asesoradoId, sesionPerdida, ir } = useNutricion();
+  // RR-04: lo que hace cada pendiente, sin salir del área.
+  const acciones: AccionesDeLosPendientes = {
+    verRevision: (reviewId) => onVerRevision(reviewId),
+    prepararRevision: () => ir({ vista: 'revisiones', preparar: '1' }, { agregarAlHistorial: true }),
+    abrirPlan: onIrAlPlan,
+  };
   const { evaluaciones, objetivos, planes, contexto } = lecturas;
   const efectivo = objetivos?.ok ? (objetivos.datos.find((o) => o.isEffective) ?? null) : null;
   const borrador = planes?.ok ? (planes.datos.find((p) => p.state === 'DRAFT') ?? null) : null;
@@ -154,16 +173,18 @@ function Resumen({
   const objetivoNoSePuede = !evaluaciones?.ok || !objetivos?.ok ? 'Para una versión nueva del objetivo hay que poder leer las evaluaciones y el objetivo vigente.' : null;
 
   return (
-    <div className="secciones">
+    <div className="secciones resumen-del-area">
       {aviso ? (
         <AvisoFlotante onCerrar={onCerrarAviso}>
           <p>{aviso}</p>
         </AvisoFlotante>
       ) : null}
 
-      <section className="seccion" aria-labelledby="titulo-estado">
+      <PendientesDelArea area="NUTRICION" acciones={acciones} />
+
+      <section className="seccion seccion--media" aria-labelledby="titulo-estado">
         <h2 id="titulo-estado">Estado del seguimiento</h2>
-        <dl className="datos">
+        <dl className="datos datos--alineados">
           <div>
             <dt>Seguimiento nutricional</dt>
             <dd>
@@ -229,6 +250,13 @@ function Resumen({
               </SegunLectura>
             </dd>
           </div>
+          <RegistrosDeLaSemana />
+          <div>
+            <dt>Última revisión</dt>
+            <dd>
+              <SegunLectura lectura={contexto}>{(c) => <UltimaRevision revision={c.previousReviews[0] ?? null} onVer={onVerRevision} />}</SegunLectura>
+            </dd>
+          </div>
           <div>
             <dt>{COPY_NUTRICION.revisionPendiente}</dt>
             <dd>
@@ -251,23 +279,28 @@ function Resumen({
         </dl>
       </section>
 
-      <section className="seccion" aria-labelledby="titulo-objetivo">
+      <section className="seccion seccion--media" aria-labelledby="titulo-objetivo">
         <h2 id="titulo-objetivo">Objetivo</h2>
         {objetivos === null ? <Cargando /> : null}
         {objetivos && !objetivos.ok ? <p className="nota">No se pudo leer el objetivo: el aviso de arriba lo vuelve a pedir.</p> : null}
         {objetivos?.ok && efectivo ? (
           <>
             <p className="nota">{COPY_NUTRICION.objetivoDeclarado}</p>
-            <dl className="datos">
+            <dl className="datos datos--alineados">
               <div>
                 <dt>Requerimiento energético</dt>
                 <dd>{cantidad(efectivo.estimatedEnergyRequirement.value, 'kcal')} por día</dd>
               </div>
+              <LoRegistradoFrenteAlObjetivo />
               <div>
                 <dt>Proteínas · carbohidratos · grasas</dt>
+                {/* RR-02: cada macro con su unidad (uno en proporción de las kcal no son gramos), y debajo la cuenta de los
+                    gramos y la parte de cada uno: la pieza del formulario del objetivo, que parte los renglones (la compacta
+                    del editor se salía de la tarjeta). */}
                 <dd>
-                  {cantidad(efectivo.macronutrientDistribution.protein.value, 'g')} · {cantidad(efectivo.macronutrientDistribution.carbohydrate.value, 'g')} ·{' '}
-                  {cantidad(efectivo.macronutrientDistribution.fat.value, 'g')} por día
+                  {textoDelMacro(efectivo.macronutrientDistribution.protein)} · {textoDelMacro(efectivo.macronutrientDistribution.carbohydrate)} ·{' '}
+                  {textoDelMacro(efectivo.macronutrientDistribution.fat)} por día
+                  <KcalDelObjetivo kcal={efectivo.estimatedEnergyRequirement.value} gramos={gramosDelObjetivo(efectivo)} enProporcion={macrosEnProporcion(efectivo)} enLectura />
                 </dd>
               </div>
               <div>
@@ -300,6 +333,11 @@ function Resumen({
         ) : null}
         {objetivos?.ok && !efectivo ? <p>{COPY_NUTRICION.sinObjetivo}</p> : null}
       </section>
+
+      {/* RR-07: la última toma, según el permiso efectivo (el servidor lo decide en una sola lectura). */}
+      <UltimaTomaEnElResumen token={token} asesoradoId={asesoradoId} sesionPerdida={sesionPerdida} />
+
+      <LaSemanaEnElResumen />
 
       {formulario === 'evaluacion' ? (
         <section className="seccion">

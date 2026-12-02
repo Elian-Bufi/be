@@ -279,6 +279,23 @@ function Resumen({
   );
 }
 
+/**
+ * Lo que dice el renglón plegado de un método (pasada de fineza, 30/11):
+ * - el somatotipo, sus tres componentes en el orden de siempre (endomorfia – mesomorfia – ectomorfia): uno solo
+ *   parecía el resultado;
+ * - si su ecuación no da resultado por un motivo (Faulkner con las ecuaciones de mujeres, una edad sin coeficientes),
+ *   «Sin calcular»: la suma de los pliegues no es su grasa. Adentro dice por qué.
+ */
+function textoDelRenglon(resultado: ResultadoDelMetodo, faltanEnTotal: number): string {
+  const { resumen } = resultado;
+  if (resultado.programa.categoria === 'SOMATOTIPO' && resumen.length === 3) return resumen.map((p) => textoDelPasoDeLaCadena(p)).join(' – ');
+  const ecuacion = resultado.etapas.find((e) => e.etapa === 'ECUACION')?.pasos[0] ?? null;
+  if (ecuacion && ecuacion.valor === null && ecuacion.motivo) return 'Sin calcular';
+  const primero = resumen[0] ?? null;
+  if (primero) return textoDelPasoDeLaCadena(primero);
+  return faltanEnTotal > 0 ? `Faltan ${faltanEnTotal} ${faltanEnTotal === 1 ? 'medida' : 'medidas'}` : 'Sin calcular';
+}
+
 /** Un método en su desplegable: las etapas, cada paso con su valor, su origen, su «?» y lo que le falta. */
 function MetodoDeLaToma({
   resultado,
@@ -316,7 +333,6 @@ function MetodoDeLaToma({
   const [error, setError] = useState<string | null>(null);
   const { programa } = resultado;
   const pasos = pasosDelResultado(resultado);
-  const primero = resultado.resumen[0] ?? null;
   const enLaHistoria = pasos.some((p) => corridaDe(p));
   const paraGuardar = metodosParaGuardar([resultado], toma, metodos, corridas, { claves, sexoElegido });
   const esperanElSexo = !sexoElegido && metodosParaGuardar([resultado], toma, metodos, corridas, { claves }).length > paraGuardar.length;
@@ -343,7 +359,7 @@ function MetodoDeLaToma({
         </span>
         <span className="metodo-de-la-toma__estado">
           {enLaHistoria ? <span className="etiqueta-de-dato">En la historia</span> : null}
-          <span className="metodo-de-la-toma__primero">{primero ? textoDelPasoDeLaCadena(primero) : faltanEnTotal > 0 ? `Faltan ${faltanEnTotal} ${faltanEnTotal === 1 ? 'medida' : 'medidas'}` : 'Sin calcular'}</span>
+          <span className="metodo-de-la-toma__primero">{textoDelRenglon(resultado, faltanEnTotal)}</span>
         </span>
       </summary>
       <div className="metodo-de-la-toma__cuerpo">

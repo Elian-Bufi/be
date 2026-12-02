@@ -8,13 +8,16 @@
  * - **Antes de enviar,** la misma regla que la API (`evaluarIncorporacion`): cada problema va a su campo y al resumen.
  * - **Un intento, una clave de idempotencia:** el doble clic o el reintento de un resultado incierto reusan la misma.
  * - **Al incorporar,** se abre la ficha del profesional.
+ * - **Desde la navegación** («Incorporar un profesional», `/admin#incorporar`): el formulario se abre solo y el foco va a su
+ *   título, llegue desde otra pantalla o desde la misma lista.
  */
 import { ALCANCES, COPY, COPY_ADMINISTRACION, ETIQUETA_DE_ALCANCE, evaluarIncorporacion, LARGO_MAXIMO_DEL_FUNDAMENTO, type Alcance, type IncorporarProfesionalRequest, type ValidationIssue } from '@be/domain';
 import { useRouter } from 'next/navigation';
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Aviso, Campo, ResumenDeErrores } from '../../components/formulario';
 import { apiAdministrativa } from '../../lib/api-administrativa';
 import { nuevaClaveAdministrativa, useAdministracion } from '../../lib/sesion-administrativa';
+import { alPedirIncorporar, ID_DE_INCORPORAR, tomarElPedidoDeIncorporar } from './secciones';
 
 const I = COPY_ADMINISTRACION.incorporacion;
 
@@ -46,6 +49,24 @@ export function IncorporarProfesional() {
   const [enviando, setEnviando] = useState(false);
   const [intento, setIntento] = useState(0);
   const clave = useRef<string | null>(null);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  // Cuántas veces lo pidió la navegación: si ya estaba abierto, el foco vuelve a su título igual.
+  const [pedidos, setPedidos] = useState(0);
+
+  // La navegación pide abrirlo: al llegar con `#incorporar` o, ya en la lista, con su aviso.
+  useEffect(() => {
+    const abrir = () => {
+      setAbierto(true);
+      setPedidos((n) => n + 1);
+    };
+    if (tomarElPedidoDeIncorporar()) abrir();
+    return alPedirIncorporar(abrir);
+  }, []);
+  useEffect(() => {
+    if (!abierto || pedidos === 0) return;
+    titulo.current?.scrollIntoView({ block: 'start' });
+    titulo.current?.focus({ preventScroll: true });
+  }, [abierto, pedidos]);
 
   /** Editar lo escrito es otro intento: la clave anterior se descarta. */
   const editar = <T,>(fijar: (v: T) => void) => (v: T) => {
@@ -102,7 +123,7 @@ export function IncorporarProfesional() {
 
   if (!abierto) {
     return (
-      <button type="button" className="boton boton--primario boton--compacto" onClick={() => setAbierto(true)}>
+      <button id={ID_DE_INCORPORAR} type="button" className="boton boton--primario boton--compacto" onClick={() => setAbierto(true)}>
         {I.abrir}
       </button>
     );
@@ -110,8 +131,10 @@ export function IncorporarProfesional() {
 
   const lista = Object.entries(errores).map(([campo, texto]) => ({ id: campo, texto }));
   return (
-    <section className="panel incorporar-profesional" aria-labelledby={`${id}-titulo`}>
-      <h2 id={`${id}-titulo`}>{I.titulo}</h2>
+    <section id={ID_DE_INCORPORAR} className="panel incorporar-profesional" aria-labelledby={`${id}-titulo`}>
+      <h2 id={`${id}-titulo`} ref={titulo} tabIndex={-1}>
+        {I.titulo}
+      </h2>
       <p className="bajada">{I.queEs}</p>
       <form className="formulario" onSubmit={incorporar} noValidate>
         <ResumenDeErrores titulo={COPY.resumenDeErrores(lista.length)} errores={lista} intento={intento} />

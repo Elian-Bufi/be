@@ -8,16 +8,19 @@
  *   preparación», al lado de «8 · activa».
  * - **El historial** lista las versiones activadas, de la más nueva a la más vieja, con su día y su hora, y cuál rige
  *   (lo dice la API, no la fecha). Al pie, plegada, la huella de la instantánea que se está leyendo: es una constancia
- *   técnica, que no hace falta para leer el plan (crítica de diseño del 2026-10-15).
+ *   técnica, que no hace falta para leer el plan (crítica de diseño del 2026-10-15). Desde RR-20, cada versión con una
+ *   anterior tiene «Comparar con la anterior», que abre las dos en el panel y dice todo lo que cambió.
  * - **Las plantillas,** en un menú del encabezado del plan activo: se usan de vez en cuando, y con sus dos botones el
  *   encabezado quedaba apretado contra la acción principal (crítica de diseño del 2026-10-15).
  */
 import { COPY_DE_VERSIONES, COPY_PLANTILLAS, type VersionDelHistorial } from '@be/domain';
-import { useId } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { EnPartes } from '../../../components/en-partes';
 import { Icono } from '../../../components/icono';
 import { MenuDeAcciones } from '../../../components/menu-de-acciones';
+import { Panel } from '../../../components/panel';
 import { diaSinElAnioEnCurso, horaDelDia } from '../../../lib/formato';
+import { COPY_COMPARAR_CON_LA_ANTERIOR } from './comparar-con-la-anterior';
 
 /** La versión que se mira: la que está en preparación o la activa. */
 export type VersionMostrada = 'preparacion' | 'activa';
@@ -55,8 +58,21 @@ export function SelectorDeVersion({
   );
 }
 
-export function HistorialDelPlan({ historial, huella }: { historial: readonly VersionDelHistorial[]; huella: string | null }) {
+export function HistorialDelPlan({
+  historial,
+  huella,
+  comparar,
+}: {
+  historial: readonly VersionDelHistorial[];
+  huella: string | null;
+  /**
+   * RR-20: lo que muestra el panel de «Comparar con la anterior» (la pieza de cada área). Sin esto, el historial no
+   * ofrece comparar.
+   */
+  comparar?: (actual: VersionDelHistorial, anterior: VersionDelHistorial) => ReactNode;
+}) {
   const id = useId();
+  const [comparando, setComparando] = useState<{ readonly actual: VersionDelHistorial; readonly anterior: VersionDelHistorial } | null>(null);
   return (
     <aside className="historial-del-plan" aria-labelledby={`${id}-titulo`}>
       <h3 id={`${id}-titulo`}>{COPY_DE_VERSIONES.historial}</h3>
@@ -65,23 +81,40 @@ export function HistorialDelPlan({ historial, huella }: { historial: readonly Ve
         <p className="nota">{COPY_DE_VERSIONES.sinVersionesActivadas}</p>
       ) : (
         <ol className="historial-del-plan__lista">
-          {historial.map((v) => (
-            // Dos renglones: la versión con su estado, y cuándo se activó. En uno solo, el «· activada…» podía quedar al
-            // principio de la línea siguiente (recorrido del tutor, 29/11).
-            <li key={v.planId} data-version={v.numero} data-vigente={v.vigente ? '' : undefined}>
-              <span className="historial-del-plan__version">
-                <strong>
-                  {COPY_DE_VERSIONES.version} {v.numero}
-                </strong>
-                <span className={v.vigente ? 'etiqueta-de-dato historial-del-plan__estado' : 'nota historial-del-plan__estado'}>{v.vigente ? COPY_DE_VERSIONES.vigente : COPY_DE_VERSIONES.anterior}</span>
-              </span>
-              <span className="nota historial-del-plan__cuando">
-                <EnPartes texto={`activada el ${diaSinElAnioEnCurso(v.activadaEl)}, ${horaDelDia(new Date(v.activadaEl))}`} />
-              </span>
-            </li>
-          ))}
+          {historial.map((v, n) => {
+            // El historial va de la más nueva a la más vieja: la anterior es la que sigue.
+            const anterior = historial[n + 1] ?? null;
+            return (
+              // Dos renglones: la versión con su estado, y cuándo se activó. En uno solo, el «· activada…» podía quedar al
+              // principio de la línea siguiente (recorrido del tutor, 29/11).
+              <li key={v.planId} data-version={v.numero} data-vigente={v.vigente ? '' : undefined}>
+                <span className="historial-del-plan__version">
+                  <strong>
+                    {COPY_DE_VERSIONES.version} {v.numero}
+                  </strong>
+                  <span className={v.vigente ? 'etiqueta-de-dato historial-del-plan__estado' : 'nota historial-del-plan__estado'}>{v.vigente ? COPY_DE_VERSIONES.vigente : COPY_DE_VERSIONES.anterior}</span>
+                </span>
+                <span className="nota historial-del-plan__cuando">
+                  <EnPartes texto={`activada el ${diaSinElAnioEnCurso(v.activadaEl)}, ${horaDelDia(new Date(v.activadaEl))}`} />
+                </span>
+                {comparar && anterior ? (
+                  <button type="button" className="boton boton--discreto boton--compacto historial-del-plan__comparar" data-comparar-con-la-anterior={v.numero} onClick={() => setComparando({ actual: v, anterior })}>
+                    {COPY_COMPARAR_CON_LA_ANTERIOR.comparar}
+                    <span className="visualmente-oculto">
+                      : la versión {v.numero} con la {anterior.numero}
+                    </span>
+                  </button>
+                ) : null}
+              </li>
+            );
+          })}
         </ol>
       )}
+      {comparar ? (
+        <Panel abierto={comparando !== null} titulo={comparando ? COPY_COMPARAR_CON_LA_ANTERIOR.titulo(comparando.actual.numero, comparando.anterior.numero) : ''} onCerrar={() => setComparando(null)}>
+          {comparando ? comparar(comparando.actual, comparando.anterior) : null}
+        </Panel>
+      ) : null}
       {huella ? (
         <details className="historial-del-plan__constancia">
           <summary>Constancia técnica</summary>

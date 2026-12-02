@@ -26,6 +26,12 @@ const DE_LOS_MACROS: readonly { readonly clave: 'carbohydrate' | 'fat' | 'protei
 /** Un macro en gramos por día lleva «g»; uno declarado como proporción de las calorías no es una cantidad de gramos. */
 const valorDelMacro = (m: Macro): { readonly cifra: string; readonly unidad: string } => (m.unit === 'g/day' ? { cifra: numero(m.value), unidad: 'g' } : { cifra: numero(m.value), unidad: 'de las calorías (proporción)' });
 
+/** RR-02: el mismo macro en una línea de texto, para quien lo escribe fuera de la tira (el Resumen de Nutrición). */
+export const textoDelMacro = (m: Macro): string => {
+  const v = valorDelMacro(m);
+  return `${v.cifra} ${v.unidad}`;
+};
+
 export function TiraDelObjetivo({ calorias, macros, onReintentar }: { calorias: number; macros: MacrosDelObjetivo; onReintentar: () => void }) {
   return (
     <>

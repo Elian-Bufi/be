@@ -20,7 +20,6 @@ import {
   COPY_ENTRENAMIENTO,
   COPY_FORMULARIOS,
   ETIQUETA_DE_FUENTE,
-  ETIQUETA_DE_RESULTADO,
   etiquetaDeCondicionRegistrada,
   leerNumero,
   numero,
@@ -56,6 +55,8 @@ import {
   type FuenteDeContexto,
 } from './contexto-citable';
 import { useEntrenamiento } from './entrenamiento';
+import { UltimaRevision } from '../ultima-revision';
+import { PendientesDelArea } from '../pendientes-del-area';
 import { pedidoDesde } from '../forms/formulario-de-inicio';
 import { ConceptosFrecuentes, lugarDelConcepto } from '../conceptos-frecuentes';
 import { evaluacionMasReciente } from '../evaluacion-reciente';
@@ -90,7 +91,7 @@ const NOMBRE: Readonly<Record<Clave, string>> = {
  * que falta dice «No se pudo leer», nunca «no hay» (`lecturas-parciales.tsx`).
  */
 export function VistaDeResumen() {
-  const { token, asesoradoId, sesionPerdida, irA } = useEntrenamiento();
+  const { token, asesoradoId, sesionPerdida, irA, ir } = useEntrenamiento();
   const [lecturas, setLecturas] = useState<Lecturas>({ evaluaciones: null, objetivo: null, historia: null, planes: null, contexto: null });
   const [formulario, setFormulario] = useState<'evaluacion' | 'objetivo' | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -154,15 +155,24 @@ export function VistaDeResumen() {
 
   return (
     <LecturasParciales lecturas={TODAS.map((c) => ({ nombre: NOMBRE[c], lectura: lecturas[c] }))} onReintentar={() => void leer(TODAS.filter((c) => fallo(lecturas[c])))}>
-      <div className="secciones">
+      <div className="secciones resumen-del-area">
         {aviso ? (
           <AvisoFlotante onCerrar={() => setAviso(null)}>
             <p>{aviso}</p>
           </AvisoFlotante>
         ) : null}
-        <Estado lecturas={lecturas} onIrA={irA} />
+        {/* RR-04 y RR-40: los pendientes del área, con la regla de la ficha. */}
+        <PendientesDelArea
+          area="ENTRENAMIENTO"
+          acciones={{
+            verRevision: (reviewId) => ir({ vista: 'revisiones', revision: reviewId }, { agregarAlHistorial: true }),
+            prepararRevision: () => ir({ vista: 'revisiones', preparar: '1' }, { agregarAlHistorial: true }),
+            abrirPlan: () => irA('plan'),
+          }}
+        />
+        <Estado lecturas={lecturas} onIrA={irA} onVerRevision={(reviewId) => (reviewId ? ir({ vista: 'revisiones', revision: reviewId }, { agregarAlHistorial: true }) : irA('revisiones'))} />
 
-        <section className="seccion" aria-labelledby="titulo-objetivo">
+        <section className="seccion seccion--media" aria-labelledby="titulo-objetivo">
           <h2 id="titulo-objetivo">{COPY_ENTRENAMIENTO.objetivoVigente}</h2>
           <SegunLectura lectura={objetivo}>
             {(vigente) =>
@@ -276,10 +286,10 @@ export function VistaDeResumen() {
 }
 
 /** Estado del seguimiento, plan activo, última sesión registrada, última revisión y próxima acción. Cada dato, según su lectura. */
-function Estado({ lecturas, onIrA }: { lecturas: Lecturas; onIrA: (v: 'plan' | 'ejecuciones' | 'revisiones') => void }) {
+function Estado({ lecturas, onIrA, onVerRevision }: { lecturas: Lecturas; onIrA: (v: 'plan' | 'ejecuciones' | 'revisiones') => void; onVerRevision: (reviewId: string | null) => void }) {
   const { planes, contexto } = lecturas;
   return (
-    <section className="seccion" aria-labelledby="titulo-estado">
+    <section className="seccion seccion--media" aria-labelledby="titulo-estado">
       <h2 id="titulo-estado">Estado del seguimiento</h2>
       <dl className="datos datos--alineados">
         <div>
@@ -333,17 +343,7 @@ function Estado({ lecturas, onIrA }: { lecturas: Lecturas; onIrA: (v: 'plan' | '
           <dt>Última revisión</dt>
           <dd>
             <SegunLectura lectura={contexto}>
-              {(c) => {
-                const revision = c.previousReviews[0] ?? null;
-                return (
-                  <>
-                    {revision ? `${ETIQUETA_DE_RESULTADO[revision.result]} · ${fecha(revision.recordedAt)} · Próxima acción: ${revision.nextAction.description}` : 'Todavía no hay revisiones.'}{' '}
-                    <button type="button" className="boton boton--discreto boton--con-flecha" data-navega onClick={() => onIrA('revisiones')}>
-                      Ver revisiones
-                    </button>
-                  </>
-                );
-              }}
+              {(c) => <UltimaRevision revision={c.previousReviews[0] ?? null} onVer={onVerRevision} />}
             </SegunLectura>
           </dd>
         </div>
