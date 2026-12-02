@@ -26,7 +26,7 @@
 > - **Económica · costos**¿Cuánto cuesta operarlo?
 > - Unos USD 14 por mes de base, con los planes configurados
 > - **Económica · ingresos**¿Alguien lo paga?
-> - Se fija en el piloto; ARS 35.000 es una referencia
+> - Precios definidos (ARS 45.000 por área cada 10 personas); el piloto mide cuántos lo adoptan
 > - **Operativa**¿Se puede sostener?
 > - Alcanza para pocos profesionales; depende de una persona
 > - **Legal**¿Se puede operar con datos de salud?
@@ -117,7 +117,20 @@ Costo base hoy: unos USD 14 por mes, cerca de ARS 22.000 a ARS 1.570 por dólar.
 
 ## 2.2 Lo que puede ingresar
 
-El ingreso depende del precio que fije el piloto. ARS 35.000 por mes por profesional es solo una referencia; el precio y el modelo de cobro se deciden con el buyer persona (21). Con esa referencia, tres escenarios muestran el orden de magnitud. No son proyecciones.
+Los precios están definidos (1/12/2026), por mes y por área, cada 10 personas acompañadas:
+
+**Tabla 2 bis.** Los precios de BE.
+
+| Lo que usa el profesional | Por mes, cada 10 personas |
+| --- | --- |
+| Nutrición | ARS 45.000 |
+| Entrenamiento | ARS 45.000 |
+| Antropometría | ARS 20.000 |
+| Nutrición y Entrenamiento | ARS 70.000 (ARS 10.000 menos cada una) |
+| Nutrición o Entrenamiento, con Antropometría | ARS 60.000 (ARS 5.000 menos cada una) |
+| Las tres áreas | ARS 80.000 |
+
+El precio es por bloques de 10 personas para que las promociones beneficien a quien acompaña a más gente; habrá además promociones por cantidad de personas y por meses suscriptos, que se validan en el piloto. Con el precio de un área, tres escenarios muestran el orden de magnitud. No son proyecciones.
 
 ![Figura 4: Ingreso bruto e infraestructura por mes en tres escenarios, en miles de pesos. Con 30 profesionales, la infraestructura supone una base más grande y el correo pago](pendiente)
 
@@ -125,20 +138,20 @@ El ingreso depende del precio que fije el piloto. ARS 35.000 por mes por profesi
 
 | Profesionales que pagan | Ingreso bruto por mes | Infraestructura por mes | Lectura |
 | --- | --- | --- | --- |
-| 1 | ARS 35.000 | unos ARS 22.000 (USD 14) | Uno solo cubre la infraestructura actual. |
-| 10 | ARS 350.000 | unos ARS 22.000 (USD 14) | La infraestructura deja de ser el problema. |
-| 30 | ARS 1.050.000 | unos ARS 74.000 (USD 47), con la base Basic-1gb y el correo pago | El costo que pesa es el tiempo de trabajo. |
+| 1 (un área, 10 personas) | ARS 45.000 | unos ARS 22.000 (USD 14) | Uno solo cubre la infraestructura actual. |
+| 10 | ARS 450.000 | unos ARS 22.000 (USD 14) | La infraestructura deja de ser el problema. |
+| 30 | ARS 1.350.000 | unos ARS 74.000 (USD 47), con la base Basic-1gb y el correo pago | El costo que pesa es el tiempo de trabajo. |
 
 ## 2.3 Lo que esta cuenta no incluye
 
 > **Lo que está en la cuenta.** - La infraestructura en la nube, con precios publicados.
-> - El ingreso bruto, con una referencia que no es un precio.
+> - El ingreso bruto, con el precio de un área, sin promociones.
 
 > **Lo que no está, y pesa más.** - El tiempo de desarrollo y de soporte.
 > - La revisión legal.
 > - Los impuestos y la comisión del medio de cobro.
 
-La conclusión es que la infraestructura no es una barrera. La clave es cuántos profesionales adoptan BE y a qué precio, y eso lo fija el piloto.
+La conclusión es que la infraestructura no es una barrera. La clave es cuántos profesionales adoptan BE, y eso lo mide el piloto.
 
 # 3. Viabilidad operativa
 
@@ -211,6 +224,17 @@ La demostración usa datos sintéticos; los datos reales van en el ambiente de p
 
 Cada paso habilita al siguiente: no tiene sentido abrir un ambiente de producción sin los textos legales cerrados. A esto se suman las reglas propias de Google Play para apps que tratan datos de salud, que se revisan al publicar la app en la tienda.
 
+## 4.3 El calendario
+
+**Tabla 5 bis.** Cuándo se hace cada cosa (decidido el 1/12/2026).
+
+| Cuándo | Qué |
+| --- | --- |
+| Diciembre de 2026 | Pruebas acompañadas con 2 o 3 profesionales conocidos, sin cobro y con pocas personas: política de privacidad y términos publicados, un acuerdo escrito con cada profesional y el consentimiento en la app. Copias de seguridad con una restauración ensayada. |
+| Enero de 2027 | **Revisión legal** con un abogado: consentimiento para datos de salud (Ley 25.326), contrato con los profesionales, inscripción de la base ante la AAIP y transferencia internacional (los servidores siguen en Frankfurt, Unión Europea). **Marca** en el INPI (búsqueda de antecedentes y registro en las clases de software y de servicios) y **depósito del software** (Ley 11.723). **Ambiente de producción** separado del de prueba, con su propia base de datos, y el correo con dominio propio. |
+| Febrero de 2027 | Preparar el piloto: hasta 5 a 10 profesionales en producción, el cobro con Mercado Pago y la inscripción en ARCA para facturar. |
+| Marzo de 2027 | **Piloto** con profesionales que pagan, cuando la gente vuelve al gimnasio y a la consulta después del verano. |
+
 # 5. Conclusión
 
 *Las cuatro respuestas en una tabla, y la pregunta que el código no puede responder.*
@@ -223,12 +247,12 @@ Cada paso habilita al siguiente: no tiene sentido abrir un ambiente de producci�
 
 | Dimensión | Respuesta | Por qué |
 | --- | --- | --- |
-| Técnica | Viable | Está construido y verificado: 139 tablas, 272 operaciones y verificación automática de cada cambio. |
-| Económica | Viable en costos | La infraestructura base cuesta unos USD 14 por mes, y la de producción, unos USD 28,50; el ingreso lo fija el piloto. |
+| Técnica | Viable | Está construido y verificado: 168 tablas, 346 operaciones y casi 4.000 pruebas automáticas en cada cambio. |
+| Económica | Viable en costos, con precio definido | La infraestructura base cuesta unos USD 14 por mes, y la de producción, unos USD 28,50; con el precio de un área, un solo profesional la cubre. |
 | Operativa | Viable para pocos profesionales | Depende de una sola persona; para crecer hay que repartir el soporte y la habilitación. |
 | Legal | Viable con condiciones | Los controles técnicos están en el producto; se completa con asesoramiento legal antes de operar con datos reales. |
 
-El próximo paso no es una función nueva: es el piloto con profesionales (19, 20 y 21). Con esa respuesta se decide el precio, se prepara el ambiente de producción y BE se abre a datos reales.
+El próximo paso no es una función nueva: es el piloto con profesionales (19, 20 y 21), en marzo de 2027, después de la revisión legal y del ambiente de producción de enero (4.3). Mientras tanto, desde diciembre, profesionales conocidos ya lo prueban acompañados.
 
 > **Fuentes.** 1. El repositorio de BE: prisma/schema.prisma, prisma/migrations, docs/api/openapi.json y render.yaml (los planes configurados).
 > 2. Precios de Render según «Render Pricing in 2026» (kuberns.com/blogs/render-pricing) y «Render.com in Mid-2026» (jwatte.com/blog/render-com-platform-review), consultados el 12/11/2026. La página oficial render.com/pricing no muestra los montos como texto; render.com/docs/cronjobs confirma el mínimo de USD 1 por mes de la tarea programada (13/11/2026).
