@@ -52,15 +52,49 @@ test('con «Ocultar nombres» el saludo va sin nombre: la referencia neutral no 
   assert.equal(mensajeDeRecordatorio('ENTRENAMIENTO', null, ENLACE).startsWith('Hola: '), true);
 });
 
-test('la página /abrir existe: título, «Abrir BE» a be:// y el acceso a la descarga de la portada', () => {
-  const pagina = leer('src/app/abrir/page.tsx');
-  assert.match(pagina, /<h1>Abrí BE en tu teléfono<\/h1>/);
-  assert.match(pagina, /href="be:\/\/"/);
-  assert.match(pagina, /Abrir BE/);
-  assert.match(pagina, /href="\/#la-app"/);
+test('la página /abrir existe: título, «Abrir BE» a be://abrir y el acceso a la descarga de la portada', () => {
+  const cuerpo = leer('src/app/abrir/abrir-be.tsx');
+  assert.match(cuerpo, /<h1>Abrí BE en tu teléfono<\/h1>/);
+  assert.match(cuerpo, /`be:\/\/abrir\$\{area \? `\/\$\{area\}` : ''\}`/);
+  assert.match(cuerpo, /Abrir BE/);
+  assert.match(cuerpo, /href="\/#la-app"/);
+  assert.match(leer('src/app/abrir/page.tsx'), /<AbrirBe \/>/);
   assert.match(leer('src/app/page.tsx'), /id="la-app"/, 'el ancla de la portada que usa /abrir');
 });
 
+test('las páginas /abrir/nutricion y /abrir/entrenamiento existen y abren la app en su área', () => {
+  for (const area of ['nutricion', 'entrenamiento']) {
+    const pagina = leer(`src/app/abrir/${area}/page.tsx`);
+    assert.match(pagina, new RegExp(`<AbrirBe area="${area}" />`));
+    assert.match(pagina, /robots: \{ index: false, follow: false \}/);
+  }
+  assert.match(leer('src/app/abrir/abrir-be.tsx'), /abrir tus comidas de hoy/);
+  assert.match(leer('src/app/abrir/abrir-be.tsx'), /abrir tu entrenamiento de hoy/);
+});
+
+test('el enlace de cada área: /abrir/nutricion y /abrir/entrenamiento; sin área, /abrir', () => {
+  assert.equal(enlaceParaAbrirLaApp('https://be.example/', 'NUTRICION'), 'https://be.example/abrir/nutricion');
+  assert.equal(enlaceParaAbrirLaApp('https://be.example', 'ENTRENAMIENTO'), 'https://be.example/abrir/entrenamiento');
+  assert.equal(enlaceParaAbrirLaApp('https://be.example'), 'https://be.example/abrir');
+  const nutricion = mensajeDeRecordatorio('NUTRICION', 'Ana', enlaceParaAbrirLaApp('https://be.example', 'NUTRICION'));
+  const entrenamiento = mensajeDeRecordatorio('ENTRENAMIENTO', 'Ana', enlaceParaAbrirLaApp('https://be.example', 'ENTRENAMIENTO'));
+  assert.ok(nutricion.endsWith('https://be.example/abrir/nutricion'));
+  assert.ok(entrenamiento.endsWith('https://be.example/abrir/entrenamiento'));
+});
+
+test('«Copiar el enlace»: copia el enlace del área, avisa «Enlace copiado» y se ve aunque haya registros', () => {
+  const c = leer('src/app/pro/advisees/recordatorio-por-whatsapp.tsx');
+  assert.match(c, /Copiar el enlace/);
+  assert.match(c, /navigator\.clipboard\.writeText\(enlace\)/);
+  assert.match(c, /Enlace copiado/);
+  assert.match(c, /No se pudo copiar: seleccioná el enlace\./);
+  assert.match(c, /enlaceParaAbrirLaApp\(origen, area\)/);
+  assert.match(c, /\.select\(\)/, 'si falla, el texto queda seleccionado');
+  // El recordatorio armado depende de los registros; el botón, no.
+  assert.match(c, /registros > 0 \? null : enlaceDeRecordatorio/);
+  assert.doesNotMatch(c, /if \(registros > 0\) return null/);
+  assert.match(c, /if \(!dominio\.available\) return null;/);
+});
 test('la acción está en el Resumen de Nutrición y en el de Entrenamiento, y dice «Recordáselo por WhatsApp»', () => {
   assert.match(leer('src/app/pro/advisees/nutrition/resumen.tsx'), /<RecordatorioPorWhatsApp area="NUTRICION" \/>/);
   assert.match(leer('src/app/pro/advisees/training/resumen.tsx'), /<RecordatorioPorWhatsApp area="ENTRENAMIENTO" \/>/);

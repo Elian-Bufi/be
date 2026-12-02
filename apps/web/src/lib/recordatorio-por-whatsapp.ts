@@ -15,8 +15,15 @@ export type AreaDelRecordatorio = 'NUTRICION' | 'ENTRENAMIENTO';
 /** Cómo empieza la referencia neutral de `referenciaNeutral` («Persona · d21da6»). */
 const PREFIJO_NEUTRAL = 'Persona ·';
 
-/** El enlace que abre la app de BE: la página `/abrir` del website (con los App Links verificados, abre la APK directo). */
-export const enlaceParaAbrirLaApp = (origenWeb: string): string => `${origenWeb.replace(/\/+$/, '')}/abrir`;
+/** La parte final del enlace de cada área: `/abrir/nutricion` abre Nutrición y `/abrir/entrenamiento`, Entrenamiento. */
+export const RUTA_PARA_ABRIR_POR_AREA: Record<AreaDelRecordatorio, string> = { NUTRICION: '/abrir/nutricion', ENTRENAMIENTO: '/abrir/entrenamiento' };
+
+/**
+ * El enlace que abre la app de BE: la página `/abrir` del website (con los App Links verificados, abre la APK directo). Con
+ * el área, abre la pantalla principal de esa área (`/abrir/nutricion`, `/abrir/entrenamiento`); sin ella, Inicio.
+ */
+export const enlaceParaAbrirLaApp = (origenWeb: string, area?: AreaDelRecordatorio): string =>
+  `${origenWeb.replace(/\/+$/, '')}${area ? RUTA_PARA_ABRIR_POR_AREA[area] : '/abrir'}`;
 
 /**
  * El mensaje. Con «Ocultar nombres» el marco muestra una referencia neutral («Persona · d21da6»), que no se le puede

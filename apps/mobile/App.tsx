@@ -57,7 +57,7 @@ import { disposicionDeLaBarra, lugarDelContenido } from './src/disposicion-de-la
 import { ZONAS } from './src/navegacion';
 import { almacenSeguro } from './src/almacen-seguro';
 import { esAvisoDeBe, renovar } from './src/avisos';
-import { esEnlaceParaAbrir, invitacionDelEnlace } from './src/enlace-de-invitacion';
+import { destinoDelEnlaceParaAbrir, invitacionDelEnlace } from './src/enlace-de-invitacion';
 import { PantallaDeInvitacion } from './src/pantallas/invitacion';
 import { avisoQueAbrioLaApp, dependenciasDeAvisos, escucharAvisosRecibidos, escucharAvisosTocados } from './src/avisos-del-telefono';
 import { Cabecera, DesvanecidoDeLaCabecera } from './src/cabecera';
@@ -518,9 +518,11 @@ function Contenido() {
   // invitación; sin sesión, queda pendiente: no se interrumpe la verificación de una credencial guardada.
   useEffect(() => {
     const abrir = (url: string | null) => {
-      // El recordatorio del profesional (`/abrir`): con sesión, Inicio; sin ella, el inicio de sesión y después Inicio.
-      if (esEnlaceParaAbrir(url)) {
-        if (sesionActual.current) ir({ nombre: 'inicio' });
+      // El recordatorio del profesional (`/abrir`, `/abrir/nutricion`, `/abrir/entrenamiento`): con sesión, Inicio o la
+      // pantalla principal del área; sin ella, el inicio de sesión y después Inicio.
+      const destino = destinoDelEnlaceParaAbrir(url);
+      if (destino) {
+        if (sesionActual.current) ir(destino === 'nutricion' ? { nombre: 'hoy' } : destino === 'entrenamiento' ? { nombre: 'entrenamiento' } : { nombre: 'inicio' });
         return;
       }
       const secreto = invitacionDelEnlace(url);

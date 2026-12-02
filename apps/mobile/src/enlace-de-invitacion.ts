@@ -22,11 +22,24 @@ export function invitacionDelEnlace(url: string | null | undefined): SecretoDeIn
   return null;
 }
 
+/** A dónde abre el enlace del recordatorio: Inicio, o la pantalla principal de un área. */
+export type DestinoParaAbrir = 'inicio' | 'nutricion' | 'entrenamiento';
+
 /**
- * El enlace del recordatorio que un profesional le manda a la persona por WhatsApp (`https://<website>/abrir`, o
- * `be://abrir`): abre la app en Inicio y nada más. Sin sesión, antes va el inicio de sesión, como siempre.
+ * El enlace del recordatorio que un profesional le manda a la persona por WhatsApp: `https://<website>/abrir` (o `be://abrir`)
+ * abre la app en Inicio; `/abrir/nutricion` en Nutrición (sus comidas de hoy) y `/abrir/entrenamiento` en Entrenamiento (su
+ * sesión o plan de hoy). Una subruta desconocida abre Inicio. Cualquier otro enlace devuelve `null`. Sin sesión, antes va el
+ * inicio de sesión, como siempre.
  */
+export function destinoDelEnlaceParaAbrir(url: string | null | undefined): DestinoParaAbrir | null {
+  if (!url) return null;
+  const coincide = /^be:\/\/abrir(\/[^?#]*)?(?:[?#].*)?$/i.exec(url) ?? /^https:\/\/[^/?#]+\/abrir(\/[^?#]*)?(?:[?#].*)?$/i.exec(url);
+  if (!coincide) return null;
+  const area = (coincide[1] ?? '').replace(/^\/+|\/+$/g, '').toLowerCase();
+  return area === 'nutricion' ? 'nutricion' : area === 'entrenamiento' ? 'entrenamiento' : 'inicio';
+}
+
+/** ¿Es un enlace del recordatorio (de cualquier destino)? */
 export function esEnlaceParaAbrir(url: string | null | undefined): boolean {
-  if (!url) return false;
-  return /^be:\/\/abrir\/?(?:[?#].*)?$/i.test(url) || /^https:\/\/[^/?#]+\/abrir\/?(?:[?#].*)?$/i.test(url);
+  return destinoDelEnlaceParaAbrir(url) !== null;
 }
