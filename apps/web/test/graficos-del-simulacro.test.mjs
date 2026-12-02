@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const { sesionesPorSemana, textoDeSesiones, DIAS_DEL_RESUMEN } = await import('../src/app/pro/advisees/training/semanas-del-resumen.ts');
+const { sesionesPorSemana, textoDeSesiones, DIAS_DEL_RESUMEN, esIncompleta, textoDeDias } = await import('../src/app/pro/advisees/training/semanas-del-resumen.ts');
 
 const RAIZ = fileURLToPath(new URL('../src/app/pro/advisees/', import.meta.url));
 const leer = (r) => readFileSync(join(RAIZ, r), 'utf8');
@@ -53,6 +53,30 @@ test('El período de una revisión: las semanas que lo cubren, y la primera empi
   );
   // Un período de un día es una semana de un día.
   assert.deepEqual(sesionesPorSemana([], '2026-11-30', 4, '2026-11-30').map((s) => [s.desde, s.hasta, s.sesiones]), [['2026-11-30', '2026-11-30', null]]);
+});
+
+test('La semana incompleta del período (26/10 al 23/11: 29 días) se dice: sus días, en el rótulo, la lectura y el punto', () => {
+  const semanas = sesionesPorSemana([sesion('2026-10-26'), sesion('2026-11-02')], '2026-11-23', 4, '2026-10-26');
+  assert.deepEqual(semanas.map((s) => [s.desde, s.hasta, s.sesiones, s.dias]), [
+    ['2026-10-26', '2026-10-26', 1, 1],
+    ['2026-10-27', '2026-11-02', 1, 7],
+    ['2026-11-03', '2026-11-09', null, 7],
+    ['2026-11-10', '2026-11-16', null, 7],
+    ['2026-11-17', '2026-11-23', null, 7],
+  ]);
+  assert.deepEqual(semanas.map(esIncompleta), [true, false, false, false, false]);
+  assert.equal(textoDeDias(1), '1 día');
+  assert.equal(textoDeDias(3), '3 días');
+  // Las del Resumen siempre son enteras.
+  assert.ok(sesionesPorSemana([], '2026-12-04').every((s) => s.dias === 7));
+  const semanasDelGrafico = leer('training/las-ultimas-semanas.tsx');
+  // El punto de la incompleta, distinto (tenue y punteado); el rótulo, con un segundo renglón «1 día»; la lectura, con sus días.
+  assert.match(semanasDelGrafico, /valores: semanas\.map\(\(s\) => s\.sesiones\), corrimiento: previstas \? 0\.16 : 0, incompletas \}/);
+  assert.match(semanasDelGrafico, /return s && esIncompleta\(s\) \? textoDeDias\(s\.dias\) : null;/);
+  assert.match(semanasDelGrafico, /return s \? nombreDeLaSemana\(s, hoy\) : `Semana \$\{n\}`;/);
+  const grafico = leer('training/grafico-de-semanas.tsx');
+  assert.match(grafico, /grafico-de-semanas__punto--\$\{s\.incompletas\?\.\[k\] \? 'incompleta' : s\.forma\}/);
+  assert.match(grafico, /\{conIncompletas \? \(\s*<li data-leyenda-incompleta>/);
 });
 
 test('El Resumen de Entrenamiento dibuja las 4 semanas con la lectura que ya hace', () => {

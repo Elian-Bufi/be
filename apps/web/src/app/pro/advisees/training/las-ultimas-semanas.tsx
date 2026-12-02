@@ -15,7 +15,7 @@
 import { useMemo } from 'react';
 import { diaYMes } from '../graficos/eje-de-fechas';
 import { GraficoDeSemanas, type SerieDeSemanas } from './grafico-de-semanas';
-import { SEMANAS_DEL_RESUMEN, sesionesPorSemana, textoDeSesiones, type SemanaDelResumen } from './semanas-del-resumen';
+import { esIncompleta, SEMANAS_DEL_RESUMEN, sesionesPorSemana, textoDeDias, textoDeSesiones, type SemanaDelResumen } from './semanas-del-resumen';
 
 export const COPY_LAS_ULTIMAS_SEMANAS = {
   titulo: `Las últimas ${SEMANAS_DEL_RESUMEN} semanas`,
@@ -39,8 +39,14 @@ export const COPY_LAS_ULTIMAS_SEMANAS = {
   delPeriodoConPrevistas: 'Sesiones previstas y registradas en el período revisado',
   cargando: 'Leyendo las sesiones del período…',
   reintentar: 'Reintentar',
+  incompleta: 'Semana incompleta',
+  queEsLaIncompleta:
+    'Las semanas terminan con el período. Si el período no es un múltiplo de 7 días, la primera semana empieza con el período y tiene menos días: su punto va tenue, con el borde punteado, y su rótulo dice cuántos días tiene.',
 } as const;
 const C = COPY_LAS_ULTIMAS_SEMANAS;
+
+/** El ancho del dibujo de «Las últimas 4 semanas», en unidades del `viewBox` (el del editor es 360). */
+const ANCHO_DEL_GRAFICO_DEL_RESUMEN = 540;
 
 /** Las previstas, como las arma quien lee el plan: leyendo, sin poder leerlas, o la cuenta (con o sin días). */
 export type PrevistasDeLasSemanas =
@@ -51,11 +57,34 @@ export type PrevistasDeLasSemanas =
 /** Una semana en la que no regía un plan con días no es «0 previstas»: no se sabe. */
 const textoDePrevistas = (n: number | null): string => (n === null ? C.sinPlanEseDia : textoDeSesiones(n));
 
-/** El gráfico, con las semanas ya contadas y, si las hay, las previstas al costado. */
-export function GraficoDeSesionesPorSemana({ semanas, hoy, titulo, previstas = null }: { semanas: readonly SemanaDelResumen[]; hoy: string; titulo: string; previstas?: readonly (number | null)[] | null }) {
+/**
+ * Cómo se nombra una semana en la lectura y en la tabla: «Semana del 3 nov al 9 nov»; la incompleta, con sus días
+ * («26 oct, 1 día · semana incompleta»), para que 1 sesión en 1 día no se lea como una semana floja.
+ */
+export function nombreDeLaSemana(s: SemanaDelResumen, hoy: string): string {
+  if (!esIncompleta(s)) return `Semana del ${diaYMes(s.desde, hoy)} al ${diaYMes(s.hasta, hoy)}`;
+  const dias = textoDeDias(s.dias);
+  return s.desde === s.hasta ? `${diaYMes(s.desde, hoy)}, ${dias} · ${C.incompleta.toLowerCase()}` : `Del ${diaYMes(s.desde, hoy)} al ${diaYMes(s.hasta, hoy)}, ${dias} · ${C.incompleta.toLowerCase()}`;
+}
+
+/** El gráfico, con las semanas ya contadas y, si las hay, las previstas al costado. `ancho`: el del dibujo (ver `GraficoDeSemanas`). */
+export function GraficoDeSesionesPorSemana({
+  semanas,
+  hoy,
+  titulo,
+  previstas = null,
+  ancho,
+}: {
+  semanas: readonly SemanaDelResumen[];
+  hoy: string;
+  titulo: string;
+  previstas?: readonly (number | null)[] | null;
+  ancho?: number;
+}) {
+  const incompletas = semanas.map(esIncompleta);
   const series: SerieDeSemanas[] = [
     ...(previstas ? [{ clave: 'previstas', nombre: C.previstas, forma: 'plan' as const, valores: previstas, corrimiento: -0.16, formato: textoDePrevistas }] : []),
-    { clave: 'sesiones', nombre: previstas ? C.registradas : 'Sesiones registradas', forma: 'hecho', valores: semanas.map((s) => s.sesiones), corrimiento: previstas ? 0.16 : 0 },
+    { clave: 'sesiones', nombre: previstas ? C.registradas : 'Sesiones registradas', forma: 'hecho', valores: semanas.map((s) => s.sesiones), corrimiento: previstas ? 0.16 : 0, incompletas },
   ];
   return (
     <GraficoDeSemanas
@@ -65,12 +94,23 @@ export function GraficoDeSesionesPorSemana({ semanas, hoy, titulo, previstas = n
       unidad="sesiones"
       cuenta
       formatoDelValor={textoDeSesiones}
-      explicacion={<p>{previstas ? C.queEsConPrevistas : C.queEs}</p>}
+      explicacion={
+        <>
+          <p>{previstas ? C.queEsConPrevistas : C.queEs}</p>
+          {incompletas.some(Boolean) ? <p>{C.queEsLaIncompleta}</p> : null}
+        </>
+      }
       rotuloDeSemana={(n) => diaYMes(semanas[n - 1]?.hasta ?? hoy, hoy)}
+      subrotuloDeSemana={(n) => {
+        const s = semanas[n - 1];
+        return s && esIncompleta(s) ? textoDeDias(s.dias) : null;
+      }}
       nombreDeColumna={(n) => {
         const s = semanas[n - 1];
-        return s ? `Semana del ${diaYMes(s.desde, hoy)} al ${diaYMes(s.hasta, hoy)}` : `Semana ${n}`;
+        return s ? nombreDeLaSemana(s, hoy) : `Semana ${n}`;
       }}
+      textoDeIncompleta={C.incompleta}
+      ancho={ancho}
     />
   );
 }
@@ -121,7 +161,8 @@ export function LasUltimasSemanas({
       <h2 id="titulo-las-ultimas-semanas">{C.titulo}</h2>
       <p className="nota">{C.nota}</p>
       <NotaDeLasPrevistas previstas={previstas} onVerPlan={onVerPlan} />
-      <GraficoDeSesionesPorSemana semanas={semanas} hoy={hoy} titulo={conPrevistas ? C.graficoConPrevistas : C.grafico} previstas={conPrevistas} />
+      {/* Más ancho que alto: ocupa la tarjeta en 1920 sin agrandar la letra (Dirección, 2/12: «la mitad derecha vacía»). */}
+      <GraficoDeSesionesPorSemana semanas={semanas} hoy={hoy} titulo={conPrevistas ? C.graficoConPrevistas : C.grafico} previstas={conPrevistas} ancho={ANCHO_DEL_GRAFICO_DEL_RESUMEN} />
       <div className="acciones">
         <button type="button" className="boton boton--discreto boton--con-flecha" data-navega onClick={onVerRegistros}>
           {C.verRegistros}

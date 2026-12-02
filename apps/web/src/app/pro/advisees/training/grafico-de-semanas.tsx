@@ -48,11 +48,19 @@ export interface SerieDeSemanas {
   readonly corrimiento?: number;
   /** Cómo se escribe un valor de esta serie, si no es como los demás (una semana sin plan con días no es «sin registros»). */
   readonly formato?: (v: number | null) => string;
+  /**
+   * Las semanas incompletas (la primera del período de una revisión, con menos de 7 días): su punto va tenue, con el
+   * borde punteado, y la leyenda lo dice. No se esconde: lo registrado en esos días es un dato.
+   */
+  readonly incompletas?: readonly boolean[];
 }
 
-const ANCHO = 360;
+/** El ancho del dibujo por omisión, en unidades del `viewBox`. */
+const ANCHO_DEL_DIBUJO = 360;
 const ALTO = 172;
 const M = { izq: 42, der: 10, arr: 10, aba: 24 } as const;
+/** Lo que suma abajo un segundo renglón en el rótulo de una semana («1 día»). */
+const RENGLON_DEL_SUBROTULO = 12;
 
 /** Tres o cuatro marcas «redondas» entre el mínimo y el máximo. */
 function marcasDelEje(min: number, max: number, enteros = false): number[] {
@@ -83,6 +91,9 @@ export function GraficoDeSemanas({
   ayuda = null,
   separador = null,
   nombreDeColumna,
+  subrotuloDeSemana,
+  ancho: ANCHO = ANCHO_DEL_DIBUJO,
+  textoDeIncompleta = 'Semana incompleta',
 }: {
   titulo: string;
   semanas: number;
@@ -111,12 +122,25 @@ export function GraficoDeSemanas({
   separador?: { readonly columna: number; readonly rotulo: string } | null;
   /** DL-204: cómo se nombra cada columna en la lectura y en la tabla; por omisión, «Semana N». */
   nombreDeColumna?: (n: number) => string;
+  /** Un segundo renglón, más tenue, debajo del rótulo de una semana («1 día» en una semana incompleta); `null`, ninguno. */
+  subrotuloDeSemana?: (n: number) => string | null;
+  /**
+   * El ancho del dibujo en unidades del `viewBox` (por omisión, 360). Más ancho, con el mismo alto, el gráfico ocupa una
+   * tarjeta ancha sin agrandar la letra ni estirarse para abajo.
+   */
+  ancho?: number;
+  /** Cómo nombra la leyenda a una semana incompleta. */
+  textoDeIncompleta?: string;
 }) {
   const id = useId();
   const [cursor, setCursor] = useState<number | null>(null);
   const [tabla, setTabla] = useState(false);
   const todos = series.flatMap((s) => s.valores.filter((v): v is number => v !== null));
   const n = Math.max(1, semanas);
+  const subrotulos = Array.from({ length: n }, (_, k) => subrotuloDeSemana?.(k + 1) ?? null);
+  const conSubrotulo = subrotulos.some((s) => s !== null);
+  const altoTotal = ALTO + (conSubrotulo ? RENGLON_DEL_SUBROTULO : 0);
+  const conIncompletas = series.some((s) => s.incompletas?.some(Boolean));
   // DL-197 (F8, GUIA-UX-UI): la carga y las cantidades se leen desde 0; acercar el eje agranda las diferencias.
   const marcas = todos.length > 0 ? marcasDelEje(0, Math.max(...todos), cuenta) : [0, 1];
   const yMin = marcas[0]!;
@@ -183,6 +207,14 @@ export function GraficoDeSemanas({
             {s.nombre}
           </li>
         ))}
+        {conIncompletas ? (
+          <li data-leyenda-incompleta>
+            <svg width="22" height="10" viewBox="0 0 22 10">
+              <circle cx="11" cy="5" r="3" className="grafico-de-semanas__punto grafico-de-semanas__punto--incompleta" />
+            </svg>
+            {textoDeIncompleta}
+          </li>
+        ) : null}
         {descargas.length > 0 ? (
           <li>
             <span className="grafico-de-semanas__muestra-descarga" />
@@ -191,7 +223,7 @@ export function GraficoDeSemanas({
         ) : null}
       </ul>
       <svg
-        viewBox={`0 0 ${ANCHO} ${ALTO}`}
+        viewBox={`0 0 ${ANCHO} ${altoTotal}`}
         className="grafico-de-semanas__dibujo"
         role="img"
         aria-label={resumen}
@@ -226,6 +258,11 @@ export function GraficoDeSemanas({
           .map((s) => (
             <text key={s} x={x(s)} y={ALTO - 6} className="grafico-de-semanas__eje grafico-de-semanas__eje--x">
               {rotuloDeSemana(s)}
+              {subrotulos[s - 1] ? (
+                <tspan x={x(s)} dy={RENGLON_DEL_SUBROTULO} className="grafico-de-semanas__subrotulo" data-subrotulo>
+                  {subrotulos[s - 1]}
+                </tspan>
+              ) : null}
             </text>
           ))}
         {separador && separador.columna > 1 && separador.columna <= n ? (
@@ -261,7 +298,14 @@ export function GraficoDeSemanas({
                     className={`grafico-de-semanas__rombo${s.orientativas?.[k] ? ' grafico-de-semanas__rombo--orientativo' : ''}`}
                   />
                 ) : (
-                  <circle key={k} cx={corrido(k + 1)} cy={y(v)} r={cursor === k + 1 ? 4.5 : 3.25} className={`grafico-de-semanas__punto grafico-de-semanas__punto--${s.forma}`} />
+                  <circle
+                    key={k}
+                    cx={corrido(k + 1)}
+                    cy={y(v)}
+                    r={cursor === k + 1 ? 4.5 : 3.25}
+                    className={`grafico-de-semanas__punto grafico-de-semanas__punto--${s.incompletas?.[k] ? 'incompleta' : s.forma}`}
+                    data-incompleta={s.incompletas?.[k] ? '' : undefined}
+                  />
                 ),
               )}
             </g>
