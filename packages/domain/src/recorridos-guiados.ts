@@ -270,7 +270,10 @@ export const RECORRIDO_DE_LA_FICHA: DefinicionDelRecorrido = {
   ],
 };
 
-/** El Resumen de Nutrición: pendientes, estado, registros de la semana, objetivo, última toma y «Los últimos 7 días». */
+/**
+ * El Resumen de Nutrición: pendientes, estado, registros de la semana, «Qué cambió esta semana», objetivo, última toma y
+ * «Los últimos 7 días». Siete pasos: el tope.
+ */
 export const RECORRIDO_DEL_RESUMEN_DE_NUTRICION: DefinicionDelRecorrido = {
   id: 'nutrition-summary',
   nombre: 'Recorrido del Resumen de Nutrición',
@@ -292,6 +295,12 @@ export const RECORRIDO_DEL_RESUMEN_DE_NUTRICION: DefinicionDelRecorrido = {
       anclas: ['registros-de-la-semana'],
       titulo: 'Registros, últimos 7 días',
       texto: 'Lo que la persona registró en la última semana, con las comidas del plan como referencia. «Ver en la ficha» abre la ficha con esos mismos días.',
+    },
+    {
+      id: 'que-cambio',
+      anclas: ['que-cambio-esta-semana'],
+      titulo: 'Qué cambió esta semana',
+      texto: 'Los últimos 7 días frente a los 7 anteriores: la energía y los macros registrados (la mediana de los días completos) con lo indicado en el plan al lado, cada comida del plan y «Lo que contó».',
     },
     {
       id: 'objetivo',
