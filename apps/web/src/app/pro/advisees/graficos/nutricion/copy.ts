@@ -170,7 +170,34 @@ export const COPY_NUTRICION_EN_GRAFICOS = {
       'La diferencia es lo registrado menos lo indicado, en la unidad de cada panel: +18 g quiere decir 18 g más registrados que indicados. Va solo en los días con cantidades en todos sus registros y sin comidas del plan sin registro.',
     comidaDiferenteSinCantidades: 'Una comida diferente sin cantidades no es 0 g: el día queda como subtotal.',
     /** M11: la aclaración larga, una sola vez en el pie, en lugar de repetirla en cada celda de la tabla. */
-    diaSinAclaracion: 'En la tabla, un día sin nada entre paréntesis tiene cantidades en todos sus registros y no tiene comidas del plan sin registro.',
+    diaSinAclaracion: 'En la lectura y en la tabla, un día sin nada entre paréntesis tiene cantidades en todos sus registros y no tiene comidas del plan sin registro.',
+    /**
+     * Pasada final M11: «Ver la tabla» en columnas limpias, como la de «Analizar». Cada métrica es un grupo con tres
+     * columnas (lo registrado, lo indicado y la diferencia), una cifra por celda; las marcas son cortas y el pie las
+     * aclara una vez.
+     */
+    tablaEnColumnas: {
+      grupo: (nombre: string, unidad: string) => `${nombre} (${unidad})`,
+      registrado: 'Registrado',
+      indicado: 'Indicado',
+      diferencia: 'Diferencia',
+      sinIndicado: 'Sin indicado del día',
+      marcaSubtotal: 'subtotal',
+      marcaSinSaber: 'sin saber si faltan',
+      sinRegistro: 'sin registro',
+      sinValor: 'sin valor',
+      vacio: '—',
+      /** Los motivos de un día sin indicado que no son los mismos en todas las métricas: «Grasas: sin dato del nutriente». */
+      motivoDeLaMetrica: (metrica: string, motivo: string) => `${metrica}: ${motivo}`,
+      pie: {
+        cifraSola: 'Una cifra sola: el día tiene cantidades en todos sus registros y no tiene comidas del plan sin registro.',
+        subtotal: '«(subtotal)»: lo registrado es un subtotal. Falta algo (un registro o una comida diferente sin cantidades, o una comida del plan sin registro), o es hoy, que sigue en curso.',
+        sinSaber: '«(sin saber si faltan)»: tiene cantidades en todos sus registros, pero no se puede saber si faltan comidas: no regía un plan o no se sabe qué día tipo era.',
+        sinValor: '«sin valor»: el día tiene registros, pero ninguno con cantidades para esa métrica. No es un cero.',
+        sinDiferencia: '«—» en Diferencia: no se resta. Pasa cuando lo registrado es un subtotal o no se sabe si faltan comidas (restar diría que faltó algo que solo falta registrar), o cuando falta lo registrado o lo indicado.',
+        sinIndicado: '«—» en Indicado: el día no tiene un indicado del día; el motivo está en «Sin indicado del día».',
+      },
+    },
     sinTira: 'No se pudieron leer las comidas de cada día: la tira no está.',
     estadoDeLaComida: { CON_OPCION: 'con la opción del plan', COMIDA_DIFERENTE: 'con una comida diferente', SIN_REGISTRO: 'sin registro' },
     comidasSinPlan: 'sin plan vigente: no se conocen sus comidas',

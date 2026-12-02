@@ -647,7 +647,7 @@ export function LienzoDeNutricionYCuerpo({ titulo, periodo, grafico, densidad = 
         </p>
       ))}
       <div className="grafico-base__pie">
-        {grafico.comoTabla ? null : semanal && porSemana ? <TablaDeLasSemanas titulo={titulo} s={porSemana} /> : <TablaEquivalente titulo={titulo} tabla={grafico.tabla} hoy={periodo.hoy} />}
+        {grafico.comoTabla ? null : semanal && porSemana ? <TablaDeLasSemanas titulo={titulo} s={porSemana} /> : <TablaEquivalente titulo={titulo} tabla={grafico.tablaParaVer ?? grafico.tabla} hoy={periodo.hoy} />}
         <ComoLeerlo de={titulo}>
           {aclaraciones.map((n) => (
             <p key={n}>{n}</p>

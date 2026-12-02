@@ -76,8 +76,11 @@ export function motivoSinIndicadoDelDia(d: Extract<IndicadoDelDiaApi, { state: '
   return `Sin indicado del día: ${MOTIVO_DEL_DIA[d.reason]}.`;
 }
 
+/** Solo el motivo, para una columna que ya dice «Sin indicado del día»: «comidas con varias opciones». */
+export const motivoDelDiaSinIndicado = (d: Extract<IndicadoDelDiaApi, { state: 'UNDETERMINED' }>): string => MOTIVO_CORTO_DEL_DIA[d.reason];
+
 /** Lo mismo, corto, para una celda de la tabla o la exportación: «sin indicado: comidas con varias opciones». */
-export const motivoCortoSinIndicadoDelDia = (d: Extract<IndicadoDelDiaApi, { state: 'UNDETERMINED' }>): string => `${CAPAS_DE_LA_COMPARACION.comidaSinIndicado}: ${MOTIVO_CORTO_DEL_DIA[d.reason]}`;
+export const motivoCortoSinIndicadoDelDia = (d: Extract<IndicadoDelDiaApi, { state: 'UNDETERMINED' }>): string => `${CAPAS_DE_LA_COMPARACION.comidaSinIndicado}: ${motivoDelDiaSinIndicado(d)}`;
 
 const MOTIVO_DE_LA_COMIDA: Readonly<Record<Extract<IndicadoDeLaComidaApi, { state: 'UNDETERMINED' }>['reason'], string>> = {
   DIFFERENT_MEAL: 'Comida diferente: no es una opción del plan y no tiene indicado.',
