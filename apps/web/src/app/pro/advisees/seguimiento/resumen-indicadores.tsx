@@ -256,11 +256,18 @@ function ValorDelIndicador({
   const r = resumirPeriodo(serie, definicion, desde, hasta, hoy);
   if (r.valor === null && soloElDiaEnCurso(desde, hasta, hoy)) {
     // A5: con hoy como único día no hay un día completo que resumir, aunque ya haya registros: se dice y se lleva a verlos.
-    const destino = REGISTROS_DE_CADA_AREA[definicion.area];
+    // El registro diario (DL-209) no tiene una vista de registros en la ficha: sin enlace.
+    const destino = definicion.area === 'REGISTRO_DIARIO' ? null : REGISTROS_DE_CADA_AREA[definicion.area];
     return (
       <BloqueDeEstado tipo="sin-puntos" icono="sin-datos">
-        {TEXTO_DE_HOY_EN_CURSO}{' '}
-        <Enlace href={conRetorno(`${destino.ruta}?id=${encodeURIComponent(asesoradoId)}&vista=${destino.vista}`, valorDeRetorno(parametros))}>Registros</Enlace>.
+        {destino ? (
+          <>
+            {TEXTO_DE_HOY_EN_CURSO}{' '}
+            <Enlace href={conRetorno(`${destino.ruta}?id=${encodeURIComponent(asesoradoId)}&vista=${destino.vista}`, valorDeRetorno(parametros))}>Registros</Enlace>.
+          </>
+        ) : (
+          'Hoy sigue en curso: el resumen toma días completos.'
+        )}
       </BloqueDeEstado>
     );
   }
@@ -308,7 +315,7 @@ function ValorDelIndicador({
         {deTomas ? `${REGLA[definicion.resumenDePeriodo]}: ${ultimo ? formato.fecha(ultimo.date) : '—'}` : REGLA[definicion.resumenDePeriodo]}
       </p>
       {/* TB-04 (DL-163 D-5): más alto, con la tira que lleva el estado de cada día; la descripción no cambia. */}
-      <MinigraficoDelIndicador serie={serie} desde={desde} hasta={hasta} hoy={hoy} inicioDelPlan={inicioDelPlan} desdeElVinculo={acompanamiento.porArea[definicion.area] ?? null} descripcion={`Gráfico de ${nombre}. ${resumenTextual(serie, definicion, desde, hasta)}`} />
+      <MinigraficoDelIndicador serie={serie} desde={desde} hasta={hasta} hoy={hoy} inicioDelPlan={inicioDelPlan} desdeElVinculo={definicion.area === 'REGISTRO_DIARIO' ? null : (acompanamiento.porArea[definicion.area] ?? null)} descripcion={`Gráfico de ${nombre}. ${resumenTextual(serie, definicion, desde, hasta)}`} />
       <p className="indicador__cobertura">
         {cobertura.map((parte, i) => (
           <span key={parte}>

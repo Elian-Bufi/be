@@ -70,6 +70,8 @@ import {
   csvDelAnalisis,
   agregacionPara,
   granoDeObservacion,
+  PROCEDENCIA_DEL_REGISTRO_DIARIO,
+  SIN_HABITOS_COMPARTIDOS,
   lecturaEnFecha,
   nombreDeLaExportacion,
   textoDeFaltante,
@@ -319,7 +321,9 @@ function AnalizarConSusPreguntas() {
   // área, para leerse junto a ellas; con dos áreas a la vista, ninguna. El rótulo va una vez por área.
   const hoy = hoyEn();
   const bandasDe = (s: Lista): BandaDePlan[] => s.estado.bandas.map((b) => ({ ...b, area: b.domain === 'NUTRITION' ? 'Nutrición' : 'Entrenamiento' }));
-  const conPlan = listas.filter((s) => s.definicion.area !== 'ANTROPOMETRIA');
+  // El registro diario (DL-209) tampoco ejecuta un plan: lleva las etapas prestadas, como una medida corporal.
+  const sinPlanPropio = (s: Lista): boolean => s.definicion.area === 'ANTROPOMETRIA' || s.definicion.area === 'REGISTRO_DIARIO';
+  const conPlan = listas.filter((s) => !sinPlanPropio(s));
   const bandasPrestadas = new Set(conPlan.map((s) => s.definicion.area)).size === 1 && conPlan[0] ? bandasDe(conPlan[0]) : [];
   const areasRotuladas = new Set<string>();
   // Una métrica sin ningún punto en las fechas a la vista no se dibuja como un gráfico vacío: lo dice un bloque, en su
@@ -329,7 +333,7 @@ function AnalizarConSusPreguntas() {
     const indice = series.indexOf(s);
     const ref = referencias.get(s.clave);
     const relativos = modo === 'RELATIVE' && ref?.tipo === 'valida' ? new Map(puntosRelativos(s.estado.serie, ref).map((p) => [p.pointId, p.relativo])) : null;
-    const deSuPanel = !estado.bandas ? [] : s.definicion.area === 'ANTROPOMETRIA' ? bandasPrestadas : bandasDe(s);
+    const deSuPanel = !estado.bandas ? [] : sinPlanPropio(s) ? bandasPrestadas : bandasDe(s);
     const areaDeSusBandas = deSuPanel[0]?.area ?? null;
     const rotularBandas = areaDeSusBandas !== null && !areasRotuladas.has(areaDeSusBandas);
     if (areaDeSusBandas !== null) areasRotuladas.add(areaDeSusBandas);
@@ -346,7 +350,9 @@ function AnalizarConSusPreguntas() {
       // versión, y lo indicado en el plan, un rombo por día que lo tiene. Lo indicado es por día: por semana no va.
       plan: s.estado.objetivo.length > 0 ? { nombre: CAPAS_DE_LA_COMPARACION.objetivo, escalones: s.estado.objetivo } : null,
       indicado: s.estado.indicado && s.estado.serie.grain === 'DAY' ? indicadoParaDibujar(s.estado.indicado.dias, desde, hasta) : null,
-      sinRegistros: s.estado.serie.grain === 'DAY' ? diasSinRegistros(s.estado.serie.gaps, hoy) : [],
+      // Lo gris son los días sin registros de comida. En el registro diario (DL-209) un día sin dato no se dibuja: ni un
+      // punto ni una franja; la línea se corta y la cobertura dice cuántos días tienen valor.
+      sinRegistros: s.estado.serie.grain === 'DAY' && s.definicion.area === 'NUTRICION' ? diasSinRegistros(s.estado.serie.gaps, hoy) : [],
       bandas: deSuPanel,
       rotularBandas,
       // Un tramo nuevo que no se compara con el anterior (otro protocolo, método o unidad): dónde empieza y por qué.
@@ -454,7 +460,7 @@ function AnalizarConSusPreguntas() {
   const bloques = series.flatMap((s, i) => {
     const sinPuntos = { tipo: 'sin-puntos', area: s.definicion.area, desde, hasta } as const;
     const sinGrafico: EstadoSinGrafico | null = s.estado.tipo === 'sin-datos' ? sinPuntos : s.estado.tipo !== 'lista' ? s.estado : tienePuntos(s as Lista) ? null : sinPuntos;
-    return sinGrafico ? [{ indice: i, nodo: <EstadoDeUnaSerie indice={i} nombre={nombres[i] ?? s.definicion.nombre} estado={sinGrafico} /> }] : [];
+    return sinGrafico ? [{ indice: i, nodo: <EstadoDeUnaSerie indice={i} nombre={nombres[i] ?? s.definicion.nombre} estado={sinGrafico} area={s.definicion.area} /> }] : [];
   });
   const laPregunta = pregunta ? preguntaProfesional(pregunta.id) : null;
   const enCurso = pregunta !== null && destino !== null && !cambiandoPregunta;
@@ -1200,6 +1206,7 @@ const SIN_PUNTOS: Readonly<Record<DefinicionDeMetrica['area'], { readonly titulo
   NUTRICION: { titulo: 'Sin registros de comida en estas fechas', que: 'registros de comida' },
   ENTRENAMIENTO: { titulo: 'Sin sesiones en estas fechas', que: 'sesiones registradas con este ejercicio' },
   ANTROPOMETRIA: { titulo: 'Sin tomas en estas fechas', que: 'tomas registradas con esta medida' },
+  REGISTRO_DIARIO: { titulo: 'Sin datos cargados en estas fechas', que: 'días con este dato en el registro diario de la persona' },
 };
 
 /**
@@ -1208,12 +1215,15 @@ const SIN_PUNTOS: Readonly<Record<DefinicionDeMetrica['area'], { readonly titulo
  * título, no por un color. Una falla nunca se presenta como ausencia de datos, y una ausencia nunca como un cero. Una
  * falla no lleva su propio «Reintentar»: hay uno solo, sobre los gráficos, para todas las que fallaron.
  */
-function EstadoDeUnaSerie({ indice, nombre, estado }: { indice: number; nombre: string; estado: EstadoSinGrafico }) {
+function EstadoDeUnaSerie({ indice, nombre, estado, area }: { indice: number; nombre: string; estado: EstadoSinGrafico; area: DefinicionDeMetrica['area'] }) {
   const c: { readonly icono: NombreDeIcono; readonly titulo: string | null; readonly texto: string } =
     estado.tipo === 'cargando'
       ? { icono: 'cargando', titulo: null, texto: `Cargando ${nombre}…` }
       : estado.tipo === 'sin-acceso'
-        ? { icono: 'candado', titulo: 'No se puede ver', texto: `${nombre}: no está disponible con tu acceso actual.` }
+        ? // DL-209: sin los hábitos compartidos, el registro diario dice de qué depende, en una línea y sin candado.
+          area === 'REGISTRO_DIARIO'
+          ? { icono: 'info', titulo: null, texto: `${nombre}: ${SIN_HABITOS_COMPARTIDOS.charAt(0).toLowerCase()}${SIN_HABITOS_COMPARTIDOS.slice(1)}` }
+          : { icono: 'candado', titulo: 'No se puede ver', texto: `${nombre}: no está disponible con tu acceso actual.` }
         : estado.tipo === 'sin-especificacion'
           ? { icono: 'info', titulo: 'Todavía no se calcula', texto: `${nombre}: BE no tiene todavía una especificación para calcularla.` }
           : estado.tipo === 'sin-puntos'
@@ -1460,7 +1470,10 @@ function ComoSeCalcula({ series, nombres, todas }: { series: readonly Lista[]; n
             ))}
           </ul>
           <p className="nota">
-            Área: {NOMBRE_DE_DOMINIO[s.definicion.area === 'NUTRICION' ? 'NUTRITION' : s.definicion.area === 'ENTRENAMIENTO' ? 'TRAINING' : 'ANTHROPOMETRY']} · generada el {new Date(s.estado.generada).toLocaleString('es-AR')}
+            {s.definicion.area === 'REGISTRO_DIARIO'
+              ? `Registro diario · ${PROCEDENCIA_DEL_REGISTRO_DIARIO.toLowerCase()}`
+              : `Área: ${NOMBRE_DE_DOMINIO[s.definicion.area === 'NUTRICION' ? 'NUTRITION' : s.definicion.area === 'ENTRENAMIENTO' ? 'TRAINING' : 'ANTHROPOMETRY']}`}{' '}
+            · generada el {new Date(s.estado.generada).toLocaleString('es-AR')}
           </p>
         </div>
       ))}

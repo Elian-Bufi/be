@@ -28,7 +28,13 @@ export const VERSION_DEL_DICCIONARIO = 'BE-METRICAS-2026-10-v1';
  */
 export const VERSION_DE_LOS_TEXTOS_DEL_DICCIONARIO = 'BE-METRICAS-TEXTOS-2026-11-v3';
 
-export type AreaDeMetrica = 'NUTRICION' | 'ENTRENAMIENTO' | 'ANTROPOMETRIA';
+/**
+ * Las áreas de las métricas. `REGISTRO_DIARIO` (DL-209) no es un alcance ni una especialidad: es el grupo de lo que la
+ * persona declara día a día (pasos, peso y horas de sueño), que el profesional ve si ella le comparte sus hábitos. Sus
+ * series están solo en el catálogo de los gráficos (`series-disponibles-registro-diario.ts`), no en este diccionario:
+ * no salen de API-PRJ-01 sino de API-DIA-03.
+ */
+export type AreaDeMetrica = 'NUTRICION' | 'ENTRENAMIENTO' | 'ANTROPOMETRIA' | 'REGISTRO_DIARIO';
 
 /**
  * Clasificación del encargo (§3): disponible, derivable de forma válida, incompleta o futura. `implementada` dice si esta
@@ -49,7 +55,8 @@ export interface DefinicionDeMetrica {
   readonly escala: Escala;
   readonly clase: ClaseDeMetrica;
   readonly implementada: boolean;
-  readonly proyeccion: ClaveDeProyeccion;
+  /** La proyección de API-PRJ-01; `null` en el registro diario (DL-209), que sale de API-DIA-03. */
+  readonly proyeccion: ClaveDeProyeccion | null;
   /** El parámetro `metric` de API-PRJ-01. */
   readonly parametro: MetricaNutricional | MetricaDeEntrenamiento | string | null;
   readonly requiereEjercicio: boolean;
@@ -408,10 +415,10 @@ export function agregacionPara(definicion: DefinicionDeMetrica, grano: Grano): A
  * entrenamiento y la toma en antropometría. Los resúmenes de un período, la comparación de dos períodos y la referencia
  * del cambio relativo se calculan siempre sobre estas observaciones, en el rango exacto. Agrupar el gráfico por semana
  * cambia lo que se dibuja, no el significado de un resumen: una semana partida por un rango no se puede recortar, y una
- * media de semanas no pondera los días (encargo §13).
+ * media de semanas no pondera los días (encargo §13). El registro diario (DL-209) también va por día: un día, lo vigente.
  */
 export function granoDeObservacion(definicion: Pick<DefinicionDeMetrica, 'area'>): 'DAY' | 'ORIGINAL' {
-  return definicion.area === 'NUTRICION' ? 'DAY' : 'ORIGINAL';
+  return definicion.area === 'NUTRICION' || definicion.area === 'REGISTRO_DIARIO' ? 'DAY' : 'ORIGINAL';
 }
 
 /** Hasta tres métricas. Este número no es negociable: un preset no puede esconder una cuarta (encargo §8). */

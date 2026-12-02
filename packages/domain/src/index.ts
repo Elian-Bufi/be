@@ -123,6 +123,7 @@ export * from './series-disponibles';
 export * from './series-disponibles-nutricion';
 export * from './series-disponibles-entrenamiento';
 export * from './series-disponibles-antropometria';
+export * from './series-disponibles-registro-diario';
 export * from './graficos-sugeridos';
 export * from './vocabulario-de-los-graficos';
 export * from './marcas-de-los-graficos';

@@ -61,6 +61,8 @@ export const CUENTA_DEL_AREA: Readonly<Record<AreaDeMetrica, readonly [string, s
   NUTRICION: ['día', 'días'],
   ENTRENAMIENTO: ['sesión', 'sesiones'],
   ANTROPOMETRIA: ['toma', 'tomas'],
+  // DL-209: un día con el dato declarado.
+  REGISTRO_DIARIO: ['día', 'días'],
 };
 
 export const cantidadEnPalabras = (n: number, area: AreaDeMetrica): string => `${numero(n, 0)} ${n === 1 ? CUENTA_DEL_AREA[area][0] : CUENTA_DEL_AREA[area][1]}`;

@@ -9993,5 +9993,18 @@ quién lo ve lo decide la API con el PDP. No se edita el legajo.
 - **DIA-D7 · La lectura propia pide el A3** (08:406), como «Mis hábitos».
 - **DIA-D8 · La zona horaria es la de la demo** (America/Argentina/Buenos_Aires), como el resto de BE.
 
-**Lo que queda.** Las métricas en «Analizar» y en «Patrones» del website (pasos, peso declarado y sueño como series, con
-su unidad y «Declarado por la persona»): API-DIA-03 ya las sirve. Ratificar DIA-D1 a DIA-D8 y la versión del texto.
+**Lo del profesional (programado en la misma rama).** Pasos, peso declarado y horas de sueño son series del catálogo de
+los gráficos, en el grupo «Registro diario» de «Analizar» y de «Armá tu gráfico» en «Patrones»
+(`series-disponibles-registro-diario.ts`): leen API-DIA-03 en tramos de 366 días, cada punto dice «Declarado por la
+persona», un día sin dato no se dibuja (ni en cero ni en gris) y corta la línea, entran en el mismo tope de métricas y,
+con otra área, llevan la frase de la coincidencia. Sin los hábitos compartidos, el grupo dice en una línea de qué
+depende. El peso declarado comparte el eje con el de la toma en kg, con su marca de lo reportado. Pruebas: TEST-DIA-G01 a
+G05 (dominio) y TEST-DIA-W01 a W05 (website). `metricId` admite el prefijo `registro-diario.` en las vistas y los
+enfoques (openapi regenerado).
+- **DIA-D9 · Sin metas ni referencias:** ninguna serie trae una cifra a alcanzar; la guardia de vocabulario del grupo
+  prohíbe «meta», «recomendado», «ideal», «suficiente» y parecidas.
+- **DIA-D10 · Por día, sin semanas:** las tres series van solo por día (lo vigente); agrupar por semana queda para
+  después.
+
+**Lo que queda.** Ratificar DIA-D1 a DIA-D10 y la versión del texto; verlo en pantalla (los tres anchos) con una persona
+que comparta sus hábitos y con una que no.

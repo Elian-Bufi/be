@@ -18,13 +18,15 @@ const ACCESO = { alcances: ['ENTRENAMIENTO'], caso: 'PLANES_PROPIOS', soloProfes
 
 function deEntrenamiento(id: string, estado: EstadoDeLaSerie, graficos: readonly string[], semanal = false): SerieDisponible {
   const definicion = delDiccionario(id);
+  const clave = definicion.proyeccion;
+  if (clave === null) throw new Error(`${id} no dice su proyección`);
   return {
     id,
     definicion,
     ejeX: 'SESION',
     granos: semanal ? ['ORIGINAL', 'WEEK'] : ['ORIGINAL'],
     unirPuntos: true,
-    fuente: { tipo: 'PROYECCION', operacion: 'API-PRJ-01', clave: definicion.proyeccion, parametro: definicion.parametro === null ? null : String(definicion.parametro) },
+    fuente: { tipo: 'PROYECCION', operacion: 'API-PRJ-01', clave, parametro: definicion.parametro === null ? null : String(definicion.parametro) },
     acceso: ACCESO,
     metodo: null,
     marca: 'REGISTRADO',

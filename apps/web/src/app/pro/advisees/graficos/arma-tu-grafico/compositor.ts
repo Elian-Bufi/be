@@ -14,6 +14,7 @@
  *   estimado, y después el RIR indicado y los g/kg), con `leerSerieDelCatalogo`.
  */
 import {
+  accesoALaSerie,
   COPY_FUERZA,
   COPY_REGISTRO_POR_NIVELES,
   composicionPermitida,
@@ -125,8 +126,8 @@ export function unirLaSerieDe(metricId: string, unidad = ''): boolean {
  * referencias: una serie de un área sin acceso no se pide, no se dibuja ni deja hueco.
  */
 export function serieConAcceso(s: Pick<SerieDisponible, 'acceso'>, acceso: AccesoDeLaPersona): boolean {
-  if (!s.acceso.alcances.every((a) => acceso.alcances.includes(a))) return false;
-  return s.acceso.alcances.length < 2 || s.acceso.alcances.every((a) => acceso.propios[a] === true);
+  // La regla es la del dominio: el registro diario (DL-209) pide los hábitos compartidos en lugar de un alcance.
+  return accesoALaSerie(s, acceso);
 }
 
 /**
@@ -307,10 +308,20 @@ export const COMO_LEER_DOS_EJES =
 
 // ─── El selector: qué se puede elegir ─────────────────────────────────────────────────────────────
 
-/** Las áreas en el orden del selector. */
-export const AREAS_DEL_SELECTOR: readonly AreaDeMetrica[] = ['NUTRICION', 'ENTRENAMIENTO', 'ANTROPOMETRIA'];
+/** Las áreas en el orden del selector; el registro diario de la persona (DL-209) va al final, como un grupo más. */
+export const AREAS_DEL_SELECTOR: readonly AreaDeMetrica[] = ['NUTRICION', 'ENTRENAMIENTO', 'ANTROPOMETRIA', 'REGISTRO_DIARIO'];
 
-export const NOMBRE_DEL_AREA: Readonly<Record<AreaDeMetrica, string>> = { NUTRICION: 'Nutrición', ENTRENAMIENTO: 'Entrenamiento', ANTROPOMETRIA: 'Antropometría' };
+export const NOMBRE_DEL_AREA: Readonly<Record<AreaDeMetrica, string>> = { NUTRICION: 'Nutrición', ENTRENAMIENTO: 'Entrenamiento', ANTROPOMETRIA: 'Antropometría', REGISTRO_DIARIO: 'Registro diario' };
+
+/**
+ * DL-209: si el grupo «Registro diario» va en el selector, y cómo. Con los hábitos compartidos, con sus series; sin
+ * ellos (API-DIA-03 respondió 404), el grupo está y dice por qué no hay datos en una línea neutra
+ * (`SIN_HABITOS_COMPARTIDOS`), sin series ni botón; sin leer todavía, no está.
+ */
+export function grupoDelRegistroDiario(acceso: Pick<AccesoDeLaPersona, 'habitosCompartidos'>): 'CON_SERIES' | 'SIN_HABITOS' | null {
+  if (acceso.habitosCompartidos === undefined) return null;
+  return acceso.habitosCompartidos ? 'CON_SERIES' : 'SIN_HABITOS';
+}
 
 /**
  * Las series que se pueden elegir con esta persona, por área: las OFRECIDAS con todos sus alcances (`seriesOfrecidas`),
@@ -323,7 +334,7 @@ export function seriesParaElegir(acceso: AccesoDeLaPersona): Readonly<Record<Are
     const propias = ofrecidas.filter((s) => s.definicion.area === area);
     return [...propias.filter((s) => s.graficos.length > 0), ...propias.filter((s) => s.graficos.length === 0)];
   };
-  return { NUTRICION: deLaArea('NUTRICION'), ENTRENAMIENTO: deLaArea('ENTRENAMIENTO'), ANTROPOMETRIA: deLaArea('ANTROPOMETRIA') };
+  return { NUTRICION: deLaArea('NUTRICION'), ENTRENAMIENTO: deLaArea('ENTRENAMIENTO'), ANTROPOMETRIA: deLaArea('ANTROPOMETRIA'), REGISTRO_DIARIO: deLaArea('REGISTRO_DIARIO') };
 }
 
 /** El ejercicio del catálogo de una clave del período (`e:<id>`); `null` si es una versión sin ejercicio conocido (`v:`). */
@@ -373,7 +384,8 @@ export function lecturaDelPunto(p: PuntoAnalitico, definicion: Pick<DefinicionDe
   } else if (esPuntoDeCargaRapida(p)) partes.push(`${COPY_REGISTRO_POR_NIVELES.cargaRapida}: tildada sin escribir, con los números del plan`);
   else if (p.quality === 'PARTIAL') partes.push(definicion.area === 'NUTRICION' ? 'subtotal: falta algún dato' : 'con algún dato que falta');
   if (p.partialBucket) partes.push(p.dateEnd ? 'semana sin completar' : 'día en curso');
-  if (p.dataClass === 'REPORTED') partes.push('reportado por la persona');
+  // DL-209: lo del registro diario se dice como en la app, «declarado»; lo de una toma, «reportado».
+  if (p.dataClass === 'REPORTED') partes.push(definicion.area === 'REGISTRO_DIARIO' ? 'declarado por la persona' : 'reportado por la persona');
   if (p.dataClass === 'DERIVED') partes.push('calculado con un método');
   if (p.dateEnd) partes.push(`semana del ${textoDeLaMarca(p.date)} al ${textoDeLaMarca(p.dateEnd)}`);
   return partes.join(' · ');

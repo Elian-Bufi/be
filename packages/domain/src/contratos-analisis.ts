@@ -624,9 +624,12 @@ export type BusquedaEnLineaDeTiempoRequest = z.infer<typeof BusquedaEnLineaDeTie
 
 // ─── API-VAN-01 a 04 · vistas de análisis guardadas ─────────────────────────────────────────────
 
-/** Una métrica elegida: identificadores opacos y parámetros de la proyección. Ningún dato de salud. */
+/**
+ * Una métrica elegida: identificadores opacos y parámetros de la proyección. Ningún dato de salud. DL-209 suma el prefijo
+ * `registro-diario.` (pasos, peso declarado y sueño): una vista o un enfoque los guardan como a los demás.
+ */
 export const ReferenciaDeMetricaSchema = z.strictObject({
-  metricId: z.string().regex(/^(nutricion|entrenamiento|antropometria)\.[a-z0-9-]+$/),
+  metricId: z.string().regex(/^(nutricion|entrenamiento|antropometria|registro-diario)\.[a-z0-9-]+$/),
   exerciseKey: z
     .string()
     .regex(/^[ev]:[0-9a-fA-F-]{36}$/)

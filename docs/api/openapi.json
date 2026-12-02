@@ -173661,7 +173661,7 @@
                                       "properties": {
                                         "metricId": {
                                           "type": "string",
-                                          "pattern": "^(nutricion|entrenamiento|antropometria)\\.[a-z0-9-]+$"
+                                          "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
                                         },
                                         "exerciseKey": {
                                           "anyOf": [
@@ -174006,7 +174006,7 @@
                                       "properties": {
                                         "metricId": {
                                           "type": "string",
-                                          "pattern": "^(nutricion|entrenamiento|antropometria)\\.[a-z0-9-]+$"
+                                          "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
                                         },
                                         "exerciseKey": {
                                           "anyOf": [
@@ -174296,7 +174296,7 @@
                               "properties": {
                                 "metricId": {
                                   "type": "string",
-                                  "pattern": "^(nutricion|entrenamiento|antropometria)\\.[a-z0-9-]+$"
+                                  "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
                                 },
                                 "exerciseKey": {
                                   "anyOf": [
@@ -174619,7 +174619,7 @@
                               "properties": {
                                 "metricId": {
                                   "type": "string",
-                                  "pattern": "^(nutricion|entrenamiento|antropometria)\\.[a-z0-9-]+$"
+                                  "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
                                 },
                                 "exerciseKey": {
                                   "anyOf": [
@@ -174797,7 +174797,7 @@
                                     "properties": {
                                       "metricId": {
                                         "type": "string",
-                                        "pattern": "^(nutricion|entrenamiento|antropometria)\\.[a-z0-9-]+$"
+                                        "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
                                       },
                                       "exerciseKey": {
                                         "anyOf": [
@@ -175142,7 +175142,7 @@
                                     "properties": {
                                       "metricId": {
                                         "type": "string",
-                                        "pattern": "^(nutricion|entrenamiento|antropometria)\\.[a-z0-9-]+$"
+                                        "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
                                       },
                                       "exerciseKey": {
                                         "anyOf": [
@@ -175462,7 +175462,7 @@
                               "properties": {
                                 "metricId": {
                                   "type": "string",
-                                  "pattern": "^(nutricion|entrenamiento|antropometria)\\.[a-z0-9-]+$"
+                                  "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
                                 },
                                 "exerciseKey": {
                                   "anyOf": [
@@ -175765,7 +175765,7 @@
                               "properties": {
                                 "metricId": {
                                   "type": "string",
-                                  "pattern": "^(nutricion|entrenamiento|antropometria)\\.[a-z0-9-]+$"
+                                  "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
                                 },
                                 "exerciseKey": {
                                   "anyOf": [
@@ -175943,7 +175943,7 @@
                                     "properties": {
                                       "metricId": {
                                         "type": "string",
-                                        "pattern": "^(nutricion|entrenamiento|antropometria)\\.[a-z0-9-]+$"
+                                        "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
                                       },
                                       "exerciseKey": {
                                         "anyOf": [
@@ -176288,7 +176288,7 @@
                                     "properties": {
                                       "metricId": {
                                         "type": "string",
-                                        "pattern": "^(nutricion|entrenamiento|antropometria)\\.[a-z0-9-]+$"
+                                        "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
                                       },
                                       "exerciseKey": {
                                         "anyOf": [
@@ -176803,7 +176803,7 @@
                                             "properties": {
                                               "metricId": {
                                                 "type": "string",
-                                                "pattern": "^(nutricion|entrenamiento|antropometria)\\.[a-z0-9-]+$"
+                                                "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
                                               },
                                               "exerciseKey": {
                                                 "anyOf": [
@@ -177181,7 +177181,7 @@
                                     "properties": {
                                       "metricId": {
                                         "type": "string",
-                                        "pattern": "^(nutricion|entrenamiento|antropometria)\\.[a-z0-9-]+$"
+                                        "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
                                       },
                                       "exerciseKey": {
                                         "anyOf": [
@@ -177441,7 +177441,7 @@
                                           "properties": {
                                             "metricId": {
                                               "type": "string",
-                                              "pattern": "^(nutricion|entrenamiento|antropometria)\\.[a-z0-9-]+$"
+                                              "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
                                             },
                                             "exerciseKey": {
                                               "anyOf": [
@@ -177843,7 +177843,7 @@
                                     "properties": {
                                       "metricId": {
                                         "type": "string",
-                                        "pattern": "^(nutricion|entrenamiento|antropometria)\\.[a-z0-9-]+$"
+                                        "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
                                       },
                                       "exerciseKey": {
                                         "anyOf": [
@@ -178104,7 +178104,7 @@
                                           "properties": {
                                             "metricId": {
                                               "type": "string",
-                                              "pattern": "^(nutricion|entrenamiento|antropometria)\\.[a-z0-9-]+$"
+                                              "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
                                             },
                                             "exerciseKey": {
                                               "anyOf": [

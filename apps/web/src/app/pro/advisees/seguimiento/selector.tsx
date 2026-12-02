@@ -12,19 +12,31 @@
  *   nuevas aparecen cuando están ofrecidas: el 1RM estimado (Epley), solo con un ejercicio de la lista de la estimación y con
  *   su unidad; el RIR indicado y los g/kg, cuando sus ramas los ofrezcan. Lo que no se ofrece no aparece, ni en gris ni
  *   con candado.
+ * - **El registro diario (DL-209):** pasos, peso declarado y horas de sueño, en el grupo «Registro diario», con cuántos
+ *   días traen cada uno. Entran en el mismo tope de métricas. Si la persona no le comparte sus hábitos a este
+ *   profesional, el grupo dice por qué no hay datos en una línea neutra, sin series ni botón.
  */
-import { MAXIMO_DE_METRICAS, type AccesoDeLaPersona, type Alcance, type DefinicionDeMetrica, type EjercicioDelPeriodo, type ReferenciaDeMetrica } from '@be/domain';
+import { MAXIMO_DE_METRICAS, SIN_HABITOS_COMPARTIDOS, type AccesoDeLaPersona, type Alcance, type DefinicionDeMetrica, type EjercicioDelPeriodo, type ReferenciaDeMetrica } from '@be/domain';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Icono } from '../../../../components/icono';
-import { definicionDeLaSerie, pideUnidad, referenciaDeEntrenamiento, seriesDelEjercicio, seriesParaElegir } from '../graficos/arma-tu-grafico/compositor';
+import { definicionDeLaSerie, NOMBRE_DEL_AREA, pideUnidad, referenciaDeEntrenamiento, seriesDelEjercicio, seriesParaElegir } from '../graficos/arma-tu-grafico/compositor';
 import { textoDeFalla } from './contexto';
 import { claveDeLaReferencia } from './estado';
 import type { Disponibles } from './series';
 
-/** Lo que el PDP dejó leer con esta persona en el período, como lo pide el catálogo (`seriesOfrecidas`). */
-export function accesoDeLosDisponibles(d: Pick<Disponibles, 'nutricion' | 'ejercicios' | 'antropometria' | 'propios'>): AccesoDeLaPersona {
+/**
+ * Lo que el PDP dejó leer con esta persona en el período, como lo pide el catálogo (`seriesOfrecidas`). DL-209: y si le
+ * comparte sus hábitos (API-DIA-03); una falla de esa lectura no dice ni que sí ni que no.
+ */
+export function accesoDeLosDisponibles(d: Pick<Disponibles, 'nutricion' | 'ejercicios' | 'antropometria' | 'propios' | 'registroDiario'>): AccesoDeLaPersona {
   const alcances: Alcance[] = [...(d.nutricion ? (['NUTRICION'] as const) : []), ...(d.ejercicios !== null ? (['ENTRENAMIENTO'] as const) : []), ...(d.antropometria !== null ? (['ANTROPOMETRIA'] as const) : [])];
-  return { alcances, propios: d.propios };
+  const rd = d.registroDiario;
+  return { alcances, propios: d.propios, ...(rd && rd.estado !== 'FALLA' ? { habitosCompartidos: rd.estado === 'COMPARTIDO' } : {}) };
+}
+
+/** «9 días con dato», al lado de cada serie del registro diario: cuántos días del período la traen. */
+export function diasConDatoEnPalabras(n: number): string {
+  return n === 0 ? 'sin días con dato en el período' : `${n} ${n === 1 ? 'día' : 'días'} con dato`;
 }
 
 /** El nombre de una métrica elegida, con su ejercicio y su serie cuando corresponde. */
@@ -44,7 +56,14 @@ export function tituloDeLaReferencia(ref: ReferenciaDeMetrica, definicion: Defin
   return definicion && corto.startsWith(definicion.nombreCorto) ? `${definicion.nombre}${corto.slice(definicion.nombreCorto.length)}` : corto;
 }
 
-type Area = 'NUTRICION' | 'ENTRENAMIENTO' | 'ANTROPOMETRIA';
+type Area = 'NUTRICION' | 'ENTRENAMIENTO' | 'ANTROPOMETRIA' | 'REGISTRO_DIARIO';
+
+/** Los días con dato de cada serie del registro diario, por su campo. */
+const DIAS_DE_LA_SERIE: Readonly<Record<string, 'pasos' | 'peso' | 'sueno'>> = {
+  'registro-diario.pasos': 'pasos',
+  'registro-diario.peso-declarado': 'peso',
+  'registro-diario.sueno': 'sueno',
+};
 
 export function SelectorDeMetricas({
   elegidas,
@@ -61,10 +80,14 @@ export function SelectorDeMetricas({
   const id = useId();
   // GR-26: lo que se ofrece sale del catálogo, con el acceso de este momento.
   const porArea = seriesParaElegir(accesoDeLosDisponibles(disponibles));
+  // DL-209: el registro diario va como un grupo más cuando API-DIA-03 respondió; sin los hábitos, el grupo está y dice por
+  // qué no hay datos, en una línea.
+  const registroDiario = disponibles.registroDiario;
   const areas: Area[] = [
     ...(disponibles.nutricion && porArea.NUTRICION.length > 0 ? (['NUTRICION'] as const) : []),
     ...(disponibles.ejercicios?.length && porArea.ENTRENAMIENTO.length > 0 ? (['ENTRENAMIENTO'] as const) : []),
     ...(disponibles.antropometria?.length ? (['ANTROPOMETRIA'] as const) : []),
+    ...(registroDiario !== null ? (['REGISTRO_DIARIO'] as const) : []),
   ];
   const [area, setArea] = useState<Area | ''>('');
   const [nutricional, setNutricional] = useState('');
@@ -73,6 +96,7 @@ export function SelectorDeMetricas({
   const [serie, setSerie] = useState(1);
   const [unidad, setUnidad] = useState<'kg' | 'lb'>('kg');
   const [antropometrica, setAntropometrica] = useState('');
+  const [delRegistro, setDelRegistro] = useState('');
   const [pendiente, setPendiente] = useState<ReferenciaDeMetrica | null>(null);
   const [repetida, setRepetida] = useState(false);
   // Sin métricas, agregar es lo primero; con métricas, el gráfico va antes y agregar queda a un clic (en el teléfono, así
@@ -102,9 +126,11 @@ export function SelectorDeMetricas({
   // El 1RM estimado se ofrece solo con un ejercicio de la lista de la estimación (RM-16).
   const medidasDelEjercicio = seriesDelEjercicio(porArea.ENTRENAMIENTO, ej?.exerciseKey ?? null);
   const medidaElegida = medidasDelEjercicio.find((s) => s.id === medida) ?? medidasDelEjercicio[0] ?? null;
+  const delRegistroElegida = porArea.REGISTRO_DIARIO.find((s) => s.id === delRegistro) ?? porArea.REGISTRO_DIARIO[0] ?? null;
 
   const candidata = (): ReferenciaDeMetrica | null => {
     if (area === 'NUTRICION') return nutricionalElegida ? { metricId: nutricionalElegida.id, exerciseKey: null, setIndex: null, unit: null } : null;
+    if (area === 'REGISTRO_DIARIO') return registroDiario?.estado === 'COMPARTIDO' && delRegistroElegida ? { metricId: delRegistroElegida.id, exerciseKey: null, setIndex: null, unit: null } : null;
     if (area === 'ANTROPOMETRIA') return codigo ? { metricId: `antropometria.${codigo}`, exerciseKey: null, setIndex: null, unit: null } : null;
     if (area === 'ENTRENAMIENTO' && ej && medidaElegida) return referenciaDeEntrenamiento(medidaElegida, ej.exerciseKey, serie, unidad);
     return null;
@@ -168,7 +194,7 @@ export function SelectorDeMetricas({
                 <select id={`${id}-area`} value={area} onChange={(e) => setArea(e.target.value as Area)}>
                   {areas.map((a) => (
                     <option key={a} value={a}>
-                      {a === 'NUTRICION' ? 'Nutrición' : a === 'ENTRENAMIENTO' ? 'Entrenamiento' : 'Antropometría'}
+                      {NOMBRE_DEL_AREA[a]}
                     </option>
                   ))}
                 </select>
@@ -246,10 +272,34 @@ export function SelectorDeMetricas({
                   </select>
                 </div>
               ) : null}
+              {area === 'REGISTRO_DIARIO' && registroDiario?.estado === 'COMPARTIDO' ? (
+                <div className="campo">
+                  <label htmlFor={`${id}-dia`}>Métrica</label>
+                  <select id={`${id}-dia`} value={delRegistroElegida?.id ?? ''} onChange={(e) => setDelRegistro(e.target.value)}>
+                    {porArea.REGISTRO_DIARIO.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.definicion.nombre} · {diasConDatoEnPalabras(registroDiario.dias[DIAS_DE_LA_SERIE[m.id] ?? 'pasos'])}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
+              {/* Sin los hábitos compartidos, una línea neutra: dice de qué depende, sin series ni botón. */}
+              {area === 'REGISTRO_DIARIO' && registroDiario?.estado === 'NO_COMPARTIDO' ? <p className="nota">{SIN_HABITOS_COMPARTIDOS}</p> : null}
+              {area === 'REGISTRO_DIARIO' && registroDiario?.estado === 'FALLA' ? (
+                <p className="campo__error">
+                  {textoDeFalla(registroDiario.motivo, 'el registro diario')}{' '}
+                  <button type="button" className="boton boton--discreto" onClick={disponibles.recargar}>
+                    Reintentar
+                  </button>
+                </p>
+              ) : null}
               {definicionCandidata ? <p className="nota">{definicionCandidata.explicacion}</p> : null}
-              <button type="button" className="boton boton--secundario" onClick={agregar}>
-                Agregar
-              </button>
+              {area !== 'REGISTRO_DIARIO' || registroDiario?.estado === 'COMPARTIDO' ? (
+                <button type="button" className="boton boton--secundario" onClick={agregar}>
+                  Agregar
+                </button>
+              ) : null}
               {repetida ? (
                 <p className="campo__error" role="alert">
                   Esa métrica ya está elegida.
