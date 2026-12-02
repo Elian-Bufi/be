@@ -2933,6 +2933,25 @@ html:has(.acciones--fijas) {
   margin: 0;
 }
 
+/* M19: en el editor de receta, cada ingrediente en una línea, con anchos a la medida de lo que se escribe: Cantidad
+   (8 rem), Unidad (10 rem), Estado (14 rem) y «Quitar» al costado, a la altura de los controles (baja lo que ocupa un
+   rótulo). En un ancho angosto, cada uno ocupa lo que tiene. */
+.campos-del-ingrediente--en-linea {
+  grid-template-columns: minmax(0, 8rem) minmax(0, 10rem) minmax(0, 14rem) auto;
+  justify-content: start;
+}
+
+.campos-del-ingrediente__quitar {
+  justify-self: start;
+  margin-top: calc(1.55rem + 0.3rem);
+}
+
+@media (max-width: 40rem) {
+  .campos-del-ingrediente--en-linea {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .campos-del-ingrediente select {
   width: 100%;
 }
@@ -25131,12 +25150,15 @@ html:has(.estacion:not([data-en-el-asistente])) {
 }
 
 
+/* M18: las dos columnas (entrenamiento, con su botón, y comidas, sin él) llevan la misma cabecera con el mismo alto
+   mínimo, el de un control: los títulos quedan a la misma altura y lo de abajo arranca en la misma línea. */
 .plantillas-y-habituales__cabecera {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem 1rem;
+  min-height: var(--alto-control);
 }
 
 .plantillas-y-habituales__cabecera h2 {
