@@ -944,6 +944,7 @@ async function contar() {
            (SELECT count(*) FROM "evento_de_tiempo_de_entrenamiento" x WHERE x."asesorado_id" = i."id")::int AS tiempos,
            (SELECT count(*) FROM "solicitud_de_formulario" x WHERE x."asesorado_id" = i."id")::int AS formularios,
            (SELECT count(*) FROM "respuesta_de_formulario" x WHERE x."asesorado_id" = i."id")::int AS respondidos,
+           (SELECT COALESCE(sum(jsonb_array_length(x."contenido" -> 'answers')), 0) FROM "respuesta_de_formulario" x WHERE x."asesorado_id" = i."id")::int AS preguntas_respondidas,
            (SELECT count(*) FROM "nota_de_coordinacion" x WHERE x."asesorado_id" = i."id")::int AS coordinacion
          FROM "identidad" i JOIN "metodo_de_acceso" m ON m."identidad_id" = i."id" WHERE lower(m."referencia") = lower($1) LIMIT 1`,
         correo,
@@ -1001,6 +1002,9 @@ async function main() {
           tiempos: p.trn.sesiones.reduce((s, x) => s + (x.tiempos?.eventos.length ?? 0), 0),
           formularios: p.formularios.length + (p.pedidoPendiente ? 1 : 0),
           respondidos: p.formularios.length,
+          // Las preguntas respondidas, no solo los formularios: una carga vieja (por la API, un texto por formulario) tiene los mismos
+          // formularios con una sola respuesta, y «yaPedido» no los reescribe.
+          preguntas_respondidas: p.formularios.reduce((s, f) => s + Object.keys(f.respuestas).length, 0),
           coordinacion: p.coordinacion.length,
         };
         for (const [k, v] of Object.entries(esperado)) {
