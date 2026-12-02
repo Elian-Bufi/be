@@ -13,6 +13,7 @@ import { COPY_REGISTRO_DIARIO as C, leerDato, textoParaEditar, valorDelDato, typ
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { api } from '../api';
+import { accesibilidadDelDesplegable } from '../desplegable';
 import { SinActualizar } from '../estados';
 import { fechaCivil } from '../formato';
 import { useClaveDeIntento } from '../intento';
@@ -84,9 +85,7 @@ export function FilaDeDatos({ dia, abierto, alTocar }: { dia: DiaDelRegistro | n
       {celdasDelDia(dia).map((c) => (
         <Pressable
           key={c.dato}
-          accessibilityRole="button"
-          accessibilityLabel={c.paraLeer}
-          accessibilityState={{ expanded: abierto === c.dato }}
+          {...accesibilidadDelDesplegable(abierto === c.dato, c.paraLeer)}
           onPress={() => alTocar(c.dato)}
           style={({ pressed }) => [estilos.celda, abierto === c.dato && estilos.celdaAbierta, pressed && estilos.presionada]}
         >

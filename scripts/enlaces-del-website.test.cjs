@@ -52,6 +52,17 @@ function comienzoDelDestino(atributo, fuente) {
   if (ts.isStringLiteral(valor)) return valor.text;
   if (!ts.isJsxExpression(valor) || !valor.expression) return null;
   const e = valor.expression;
+  // Una llamada a una funcion flecha del mismo archivo (`const enlaceDeLaApp = (a) => `be://abrir...`): vale su cuerpo.
+  if (ts.isCallExpression(e) && ts.isIdentifier(e.expression)) {
+    const f = e.expression.text;
+    for (const sentencia of fuente.statements) {
+      if (!ts.isVariableStatement(sentencia)) continue;
+      for (const d of sentencia.declarationList.declarations) {
+        if (ts.isIdentifier(d.name) && d.name.text === f && d.initializer && ts.isArrowFunction(d.initializer) && !ts.isBlock(d.initializer.body)) return comienzoDe(d.initializer.body);
+      }
+    }
+    return null;
+  }
   if (!ts.isIdentifier(e)) return comienzoDe(e);
   for (const sentencia of fuente.statements) {
     if (!ts.isVariableStatement(sentencia)) continue;

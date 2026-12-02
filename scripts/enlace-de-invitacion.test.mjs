@@ -10,7 +10,7 @@ import { enlaceDeInvitacion } from '@be/domain';
 
 import { readFileSync } from 'node:fs';
 
-const { esEnlaceParaAbrir, invitacionDelEnlace } = await import('../apps/mobile/src/enlace-de-invitacion.ts');
+const { destinoDelEnlaceParaAbrir, esEnlaceParaAbrir, invitacionDelEnlace } = await import('../apps/mobile/src/enlace-de-invitacion.ts');
 
 const TOKEN = 'a'.repeat(21) + 'B-_' + 'c'.repeat(19);
 
@@ -29,15 +29,22 @@ test('el enlace /abrir del recordatorio se reconoce, y no es una invitación; la
     assert.equal(esEnlaceParaAbrir(url), true, url);
     assert.equal(invitacionDelEnlace(url), null, url);
   }
-  for (const url of [null, undefined, '', 'https://be-web.example/', 'https://be-web.example/abrir/otra', 'https://be-web.example/abrirlo', 'http://be-web.example/abrir', `https://be-web.example/invitacion#t=${TOKEN}`, `be://invitacion?t=${TOKEN}`, 'be://novedades']) {
+  for (const url of [null, undefined, '', 'https://be-web.example/', 'https://be-web.example/abrirlo', 'http://be-web.example/abrir', `https://be-web.example/invitacion#t=${TOKEN}`, `be://invitacion?t=${TOKEN}`, 'be://novedades']) {
     assert.equal(esEnlaceParaAbrir(url), false, String(url));
   }
+  // Decisión de hoy: /abrir/nutricion y /abrir/entrenamiento tienen su área; una subruta desconocida lleva a Inicio.
+  assert.equal(esEnlaceParaAbrir('https://be-web.example/abrir/otra'), true);
+  assert.equal(destinoDelEnlaceParaAbrir('https://be-web.example/abrir/otra'), 'inicio');
+  assert.equal(invitacionDelEnlace('https://be-web.example/abrir/otra'), null);
+  assert.equal(destinoDelEnlaceParaAbrir('https://be-web.example/abrir/nutricion'), 'nutricion');
+  assert.equal(destinoDelEnlaceParaAbrir('be://abrir/entrenamiento'), 'entrenamiento');
   assert.deepEqual(invitacionDelEnlace(`https://be-web.example/invitacion#t=${TOKEN}`), { token: TOKEN });
 });
 
 test('App.tsx lleva /abrir a Inicio, y el intent filter verificado suma /abrir después de /invitacion', () => {
   const app = readFileSync(new URL('../apps/mobile/App.tsx', import.meta.url), 'utf8');
-  assert.match(app, /if \(esEnlaceParaAbrir\(url\)\) \{\s*if \(sesionActual\.current\) ir\(\{ nombre: 'inicio' \}\);\s*return;\s*\}/);
+  // Sin sesión no navega, y vuelve antes de mirar invitaciones.
+  assert.match(app, /const destino = destinoDelEnlaceParaAbrir\(url\);\s*if \(destino\) \{\s*if \(sesionActual\.current\) ir\([^;]*\);\s*return;\s*\}\s*const secreto = invitacionDelEnlace\(url\);/);
   assert.match(app, /const secreto = invitacionDelEnlace\(url\);/);
   const config = readFileSync(new URL('../apps/mobile/app.config.ts', import.meta.url), 'utf8');
   const invitacion = config.indexOf("pathPrefix: '/invitacion'");
