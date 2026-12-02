@@ -38,12 +38,12 @@ test('con teléfono, wa.me/<dígitos>?text=<texto codificado>; sin él, wa.me/?t
 test('los mensajes: cálidos, con el nombre y el enlace, y sin datos de salud', () => {
   const nutricion = mensajeDeRecordatorio('NUTRICION', 'Ana', ENLACE);
   const entrenamiento = mensajeDeRecordatorio('ENTRENAMIENTO', 'Ana', ENLACE);
-  assert.equal(nutricion, 'Hola, Ana: ¿te acordás de registrar tus comidas en BE? Te dejo el acceso: https://be.example/abrir');
-  assert.equal(entrenamiento, 'Hola, Ana: hoy te toca entrenar. Lo tenés en BE: https://be.example/abrir');
+  assert.equal(nutricion, 'Hola, Ana: vi que estos días no hay comidas registradas en BE. ¿Todo bien? Cuando puedas, entrá a la app y cargalas: https://be.example/abrir');
+  assert.equal(entrenamiento, 'Hola, Ana: vi que estos días no hay entrenamientos registrados en BE. ¿Todo bien? Cuando puedas, entrá a la app: https://be.example/abrir');
   for (const m of [nutricion, entrenamiento]) {
     // Sin cifras (pesos, días, kilos), salvo las del propio enlace; sin juicio ni reto.
     assert.doesNotMatch(m.replace(ENLACE, ''), /\d/);
-    assert.doesNotMatch(m, /no registraste|días|kg|peso|cumpl|falt|deb[eé]s|atrasad/i);
+    assert.doesNotMatch(m, /no registraste|kg|peso|cumpl|falt|deb[eé]s|atrasad|nunca|otra vez/i);
   }
 });
 

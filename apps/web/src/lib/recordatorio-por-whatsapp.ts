@@ -26,8 +26,8 @@ export function mensajeDeRecordatorio(area: AreaDelRecordatorio, nombre: string 
   const propio = nombre && !nombre.startsWith(PREFIJO_NEUTRAL) ? nombre.trim() : '';
   const saludo = propio ? `Hola, ${propio}:` : 'Hola:';
   return area === 'NUTRICION'
-    ? `${saludo} ¿te acordás de registrar tus comidas en BE? Te dejo el acceso: ${enlace}`
-    : `${saludo} hoy te toca entrenar. Lo tenés en BE: ${enlace}`;
+    ? `${saludo} vi que estos días no hay comidas registradas en BE. ¿Todo bien? Cuando puedas, entrá a la app y cargalas: ${enlace}`
+    : `${saludo} vi que estos días no hay entrenamientos registrados en BE. ¿Todo bien? Cuando puedas, entrá a la app: ${enlace}`;
 }
 
 /** El enlace de WhatsApp con el texto ya escrito: al número de la persona si BE lo tiene, o a elegir el contacto. */
