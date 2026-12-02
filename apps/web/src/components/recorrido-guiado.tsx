@@ -377,15 +377,15 @@ function RecorridoAbierto({ definicion, alCerrar }: { definicion: DefinicionDelR
           <button type="button" className="boton boton--discreto" data-omitir-recorrido onClick={() => alCerrar('SKIPPED')}>
             {C.omitir}
           </button>
-          {/* «Anterior» está siempre: en el primer paso, apagado. Así «Siguiente» no cambia de lugar (RP-19). */}
+          {/* «Anterior» guarda su lugar siempre, así «Siguiente» no cambia de lugar (RP-19); en el primer paso no hay a dónde
+              volver: no se ve, no se enfoca y el lector no lo oye (Dirección, 2/12: apagado se leía activo). */}
           <button
             type="button"
-            className="boton boton--secundario boton--compacto"
+            className="boton boton--secundario boton--compacto recorrido__anterior"
             data-anterior-del-recorrido
-            aria-disabled={indice === 0 ? true : undefined}
-            onClick={() => {
-              if (indice > 0) mover('anterior');
-            }}
+            disabled={indice === 0}
+            data-sin-anterior={indice === 0 ? '' : undefined}
+            onClick={() => mover('anterior')}
           >
             {C.anterior}
           </button>

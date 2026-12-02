@@ -101,8 +101,11 @@ export function Workspace() {
   const vista = leerVista(parametros.get('vista'));
   const claveDelPeriodo = `${parametros.get('p') ?? ''}|${parametros.get('desde') ?? ''}|${parametros.get('hasta') ?? ''}|${parametros.get('etapa') ?? ''}`;
   const { token, sesionPerdida, yo, cargarYo } = useEspacioProfesional(`/pro/advisees?id=${id}`);
-  const [panel, setPanel] = useState<PanelDelResumen>({ tipo: 'cargando' });
-  const [encabezado, setEncabezado] = useState<Encabezado>({ tipo: 'cargando' });
+  // Sin `id` en la dirección no hay a quién leer: ni el resumen ni los vínculos ni las vistas piden nada (con el id vacío
+  // eran cuatro lecturas a `/advisees//…`); se muestra «persona no encontrada», como con un id que no se ve. `PorAsesorado`
+  // vuelve a montar la ficha al cambiar el id, así que esto se decide al montar.
+  const [panel, setPanel] = useState<PanelDelResumen>(() => (id ? { tipo: 'cargando' } : { tipo: 'no-disponible' }));
+  const [encabezado, setEncabezado] = useState<Encabezado>(() => (id ? { tipo: 'cargando' } : { tipo: 'listo', vinculos: [] }));
   /**
    * TB-16 (DL-163 D-7): desde cuándo acompaña este profesional a la persona, de los vínculos que ya lee el marco. Con
    * menos de 90 días y sin un período elegido en la URL, el período por omisión arranca ahí, y lo dice.
@@ -150,7 +153,7 @@ export function Workspace() {
 
   const leer = useCallback(
     async (silencioso: boolean, conLaHuella: 'base' | 'comparar' | null = null) => {
-      if (!token || !yoId) return;
+      if (!token || !yoId || !id) return;
       const esta = ++generacion.current;
       leyendo.current = true;
       if (!silencioso) {
@@ -158,7 +161,7 @@ export function Workspace() {
         setEncabezado({ tipo: 'cargando' });
       }
       const [respuesta, lista] = await Promise.all([
-        id ? api.consultarDashboard(token, id, periodoEnInstantes(periodo)) : Promise.resolve(null),
+        api.consultarDashboard(token, id, periodoEnInstantes(periodo)),
         // Todos los vínculos, no los primeros 20: la lista trae los de todos los estados y de los dos roles de la cuenta.
         todasLasPaginas((filtro) => api.consultarVinculos(token, { cursor: filtro.cursor })),
       ]);
