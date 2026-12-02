@@ -25,14 +25,13 @@ const MARCO = leer('pro/advisees/marco-del-area.tsx');
 const SILUETA = leer('pro/advisees/anthropometry/silueta-de-las-tomas-en-pantalla.tsx');
 const CSS = leer('globals.css');
 
-test('DL-208 · la figura empieza en la del sexo declarado; sin decirlo, ninguna', () => {
+test('DL-208 · la figura empieza en la del sexo declarado; sin decirlo, la regla del 2/12 (la última del navegador o la de la lámina)', () => {
   assert.equal(figuraDelSexo('FEMENINO'), 'MUJER');
   assert.equal(figuraDelSexo('MASCULINO'), 'HOMBRE');
   for (const sin of ['NO_INDICA', null, undefined]) assert.equal(figuraDelSexo(sin), null, String(sin));
   assert.match(SILUETA, /import \{ figuraDelSexo \} from '\.\/figura-del-sexo';/);
-  assert.match(SILUETA, /const sexo = elegida \?\? figuraDelSexo\(perfilDeLaPersona\?\.sex\);/);
-  // Sin figura, el texto de siempre.
-  assert.match(SILUETA, /Elegí la figura para ver estas medidas sobre el cuerpo\. No se guarda/);
+  assert.match(SILUETA, /const sexo: SexoDeLaLamina = elegida \?\? figuraDelSexo\(perfilDeLaPersona\?\.sex\) \?\? antes \?\? FIGURA_POR_OMISION;/);
+  assert.match(SILUETA, /No se guarda en la toma: es solo para mirar\./)
 });
 
 test('DL-208 · el teléfono en el encabezado: legible, WhatsApp en otra pestaña y copiar; sin teléfono, nada', () => {

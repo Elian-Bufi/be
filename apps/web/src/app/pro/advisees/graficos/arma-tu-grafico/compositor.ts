@@ -8,7 +8,7 @@
  * - **Los modos** se llaman como los dijo Dirección: «Alineadas» (una arriba de la otra, por defecto) y «Superpuestas»
  *   (en el mismo gráfico). En la URL y en las vistas guardadas siguen `PANELS` y `OVERLAY` (GR-T05).
  * - **«Superpuestas»** sale de `composicionPermitida` (rama A): el mismo eje X (una serie agrupada por semana va solo con
- *   otras semanales), hasta tres series y dos ejes, uno a cada lado; dos series comparten eje solo si comparten familia y
+ *   otras semanales), hasta cuatro series y dos ejes, uno a cada lado; dos series comparten eje solo si comparten familia y
  *   unidad (DL-126, ampliada por GR-T04). Una sola serie no se superpone con nada.
  * - **El despacho:** lo que está en el diccionario de DL-126 se lee como siempre; lo que solo está en el catálogo (el 1RM
  *   estimado, y después el RIR indicado y los g/kg), con `leerSerieDelCatalogo`.
@@ -55,7 +55,7 @@ export const NOMBRE_DEL_MODO: Readonly<Record<ModoArmado, string>> = { PANELS: '
 /** Lo que cada modo hace, en una línea: va en «Cómo se lee» y en el compositor. */
 export const QUE_HACE_EL_MODO: Readonly<Record<ModoArmado, string>> = {
   PANELS: 'Una arriba de la otra, con el mismo eje de fechas: cada serie con su unidad y su escala.',
-  OVERLAY: 'En el mismo gráfico, si comparten el eje de fechas: hasta tres series y dos unidades, un eje a cada lado.',
+  OVERLAY: 'En el mismo gráfico, si comparten el eje de fechas: hasta cuatro series y dos unidades, un eje a cada lado.',
 };
 
 const STRENGTH = 'TRAINING_STRENGTH_ESTIMATE_BY_EXERCISE';
@@ -177,7 +177,7 @@ export interface SuperposicionDeLasElegidas {
  * Si las series elegidas se pueden superponer, con qué ejes y de qué lado va cada una. Decide el dominio
  * (`composicionPermitida`), con una salvedad: lo indicado que va en el eje de lo registrado no suma un eje (el dominio lo
  * cuenta aparte), así que con el RIR registrado, el RIR indicado y la carga quedan dos ejes y se puede. Los demás motivos
- * (más de tres series, otro eje de fechas) siguen igual.
+ * (más de cuatro series, otro eje de fechas) siguen igual.
  */
 export function superposicionDeLasElegidas(elegidas: readonly SerieElegida[]): SuperposicionDeLasElegidas {
   const grupos = gruposDeLasSeries(elegidas);
@@ -215,7 +215,7 @@ export function motivoDeSuperpuestas(motivo: MotivoSinSuperponer, grupos: readon
     case 'UNA_SOLA':
     case 'NINGUNA':
       return '«Superpuestas» pide dos series o tres.';
-    case 'MAS_DE_TRES':
+    case 'MAS_DEL_MAXIMO':
       return `«Superpuestas» admite hasta ${MAXIMO_DE_SERIES_EN_UN_GRAFICO} series.`;
     case 'EJE_X_DISTINTO':
       return '«Superpuestas» pide el mismo eje de fechas: una serie agrupada por semana va solo con otras semanales. Agrupalas igual o miralas alineadas.';

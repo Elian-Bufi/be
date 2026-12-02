@@ -106,6 +106,9 @@
   --metrica-1: #0b62a4;
   --metrica-2: #7b3fb5;
   --metrica-3: #00708a;
+  /* La cuarta (2/12, pedido de Elián: cuatro métricas a la vez): un magenta ciruela. Ni rojo ni ámbar ni verde, y lejos de
+     las otras tres; es el único que sale del rango azul-violeta (hasta 345°, lejos del rojo del error). */
+  --metrica-4: #b0287a;
   /* WP-GRAFICOS fase 2 (DL-174): lo indicado por el plan cuando no lleva el color de su métrica, lo precargado del plan
      («carga rápida», DL-161: hueco y gris) y la regla del cursor. Marcas: 3:1 o más contra la superficie (TEST-GRF-016). */
   --grafico-indicado: #4d5b70;
@@ -233,6 +236,7 @@
   --metrica-1: #7cb8ff;
   --metrica-2: #c9a7ff;
   --metrica-3: #2bb3a3;
+  --metrica-4: #f28ac4;
   --grafico-indicado: #a9bdd1;
   --grafico-carga-rapida: #8a9bb0;
   --grafico-cursor: #e6edf5;

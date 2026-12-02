@@ -3,10 +3,10 @@
 /**
  * RR-30 (WP-RESUMEN-Y-REVISIONES): la silueta de la última toma frente a la anterior, para los resúmenes. Las cuentas son
  * de `silueta-de-las-tomas.ts`, sin React; acá se dibujan.
- * - **La figura la elige el profesional** (Hombre o Mujer), cada vez, y no se guarda (RR-D1; DL-111). Nunca se deduce
- *   del método de cálculo. Hasta elegirla se ven los valores en pares (la última toma y la diferencia), sin el cuerpo.
- *   Desde DL-208, si la persona dijo en la app su sexo para los cálculos, empieza en esa figura (`figuraDelSexo`): es lo
- *   que ella declaró, no una deducción, y el profesional la sigue pudiendo cambiar.
+ * - **La figura la elige el profesional** (Hombre o Mujer) y no se guarda en la toma (RR-D1; DL-111). Nunca se deduce
+ *   del método de cálculo. Arranca elegida (pedido de Elián, 2/12): si la persona dijo en la app su sexo para los
+ *   cálculos (DL-208), la suya, que es lo que ella declaró y no una deducción; si no, la última de este navegador
+ *   (igura-elegida.ts) o la de la lámina. Los dos botones quedan a la vista: lo que elige el profesional manda.
  * - **Cada valor es un enlace** a Antropometría › Evolución con esa medida elegida (RR-32, `metrica=`) y el período que va
  *   de la toma anterior a la última. Los enlaces son el camino del teclado y del lector de pantalla; el dibujo va oculto
  *   para él. Pasar por un valor, o llegar con el foco, marca su sitio y su guía.
@@ -15,11 +15,12 @@
  * - Ubica, no califica: un solo color, la diferencia con su signo y su unidad.
  */
 import { COPY_ANTROPOMETRIA as C, type EncuadreEnSerie, type FamiliaDeLaLamina, type SexoDeLaLamina } from '@be/domain';
-import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Enlace } from '../../../../components/enlace';
 import { Icono } from '../../../../components/icono';
 import { usePerfilDeLaPersona } from '../datos-de-la-persona';
 import { figuraDelSexo } from './figura-del-sexo';
+import { FIGURA_POR_OMISION, figuraElegidaAntes, recordarLaFigura } from './figura-elegida';
 import {
   cuantasHay,
   diferenciaEnPalabras,
@@ -72,11 +73,20 @@ export function SiluetaDeLasTomas({
 }) {
   const id = useId();
   const inicial = useMemo(() => vistaInicial(ultima.valores), [ultima.valores]);
-  // DL-208: si la persona dijo en la app su sexo para los cálculos, la figura empieza en la suya; lo que elige el
-  // profesional manda. Si no lo dijo (o prefirió no decirlo), empieza sin figura, como antes.
+  // La figura arranca elegida (pedido de Elián, 2/12): lo que elige el profesional manda; si no eligió, el sexo que la
+  // persona declaró en la app (DL-208); si no, la última de este navegador; si no, la de la lámina. La del navegador se
+  // lee después de montar, para que el primer dibujo del servidor y el del navegador coincidan.
   const perfilDeLaPersona = usePerfilDeLaPersona();
-  const [elegida, setSexo] = useState<SexoDeLaLamina | null>(null);
-  const sexo = elegida ?? figuraDelSexo(perfilDeLaPersona?.sex);
+  const [elegida, setElegida] = useState<SexoDeLaLamina | null>(null);
+  const [antes, setAntes] = useState<SexoDeLaLamina | null>(null);
+  useEffect(() => {
+    setAntes(figuraElegidaAntes());
+  }, []);
+  const sexo: SexoDeLaLamina = elegida ?? figuraDelSexo(perfilDeLaPersona?.sex) ?? antes ?? FIGURA_POR_OMISION;
+  const elegirLaFigura = (s: SexoDeLaLamina) => {
+    setElegida(s);
+    recordarLaFigura(s);
+  };
   const [encuadre, setEncuadre] = useState<EncuadreEnSerie>(inicial.encuadre);
   const [familia, setFamilia] = useState<FamiliaDeLaLamina>(inicial.familia);
   const [activo, setActivo] = useState<string | null>(null);
@@ -95,7 +105,7 @@ export function SiluetaDeLasTomas({
   };
 
   return (
-    <div className="silueta" data-figura={sexo ?? 'sin-elegir'} data-encuadre={encuadre} data-familia={familia}>
+    <div className="silueta" data-figura={sexo} data-encuadre={encuadre} data-familia={familia}>
       <p className="silueta__tomas">
         <span>
           {nombre ? `${nombre}: ` : null}
@@ -112,7 +122,7 @@ export function SiluetaDeLasTomas({
             { valor: 'MUJER' as const, texto: C.figuraMujer },
           ]}
           elegida={sexo}
-          onElegir={setSexo}
+          onElegir={elegirLaFigura}
         />
         {enLaFamilia('PERIMETROS') > 0 && enLaFamilia('PLIEGUES') > 0 ? (
           <Opciones
@@ -128,14 +138,8 @@ export function SiluetaDeLasTomas({
         ) : null}
       </div>
 
-      {sexo === null ? (
-        <>
-          <p className="nota silueta__elegir">Elegí la figura para ver estas medidas sobre el cuerpo. No se guarda: es solo para mirar.</p>
-          <ListaDeMedidas filas={filas} anterior={anterior} hrefDe={hrefDe} activo={activo} onActivo={setActivo} />
-        </>
-      ) : (
-        <Escena sexo={sexo} encuadre={encuadre} familia={familia} ultima={ultima} anterior={anterior} hrefDe={hrefDe} activo={activo} onActivo={setActivo} />
-      )}
+      <p className="nota silueta__elegir">La figura es para ubicar estas medidas sobre el cuerpo. No se guarda en la toma: es solo para mirar.</p>
+      <Escena sexo={sexo} encuadre={encuadre} familia={familia} ultima={ultima} anterior={anterior} hrefDe={hrefDe} activo={activo} onActivo={setActivo} />
       {filas.length === 0 ? <p className="nota">Esta toma no tiene {NOMBRE_DE_LA_FAMILIA[familia].toLocaleLowerCase('es-AR')} en el {C.laminaEncuadres[encuadre].toLocaleLowerCase('es-AR')}.</p> : null}
 
       {otroTren.length > 0 ? (

@@ -1,109 +1,128 @@
 'use client';
 
 /**
- * RR-03 (WP-RESUMEN-Y-REVISIONES): en el Resumen de Nutrición, los registros de comida de los últimos 7 días.
- * - Es la misma lectura y la misma cuenta que la ficha (API-PRJ-01, `coverage`): con «Últimos 7 días» elegido, la ficha
- *   dice lo mismo, y «Ver en la ficha» la abre así (`p=7`, el mismo rango: de hoy menos 6 a hoy, en la zona de BE).
- * - Sin porcentaje (una cobertura no lleva, GUIA-UX-UI). Las comidas del plan, sin contar hoy, que sigue en curso.
- * - Si la lectura falla, lo dice y se puede reintentar: nunca «Sin registros». Sin acceso a Nutrición, tampoco.
+ * RR-03 (WP-RESUMEN-Y-REVISIONES) y C06 (pedido de Elián del 2/12): en el Resumen de Nutrición, los registros de comida de
+ * los últimos 7 días como un vistazo de la semana. «Hay mucha información que damos en texto; al gráfico se lo entiende a
+ * simple vista, el texto hay que leerlo».
+ * - Una fila por comida del plan, en el orden del plan, y una columna por día, con su día y su fecha. En cada cruce, un
+ *   círculo lleno si esa comida se registró ese día y uno vacío si no; marcas finas para lo registrado sin cantidades, una
+ *   comida diferente y un día sin plan vigente (las reglas, en `vistazo-de-la-semana.ts`). Hoy va marcado «en curso».
+ * - Es una tabla de verdad: cada celda dice en palabras su comida, su día y lo que hay («Almuerzo, martes 1: registrado»).
+ * - Debajo, la leyenda en una línea, una sola línea de resumen y «Ver en la ficha», que la abre con los mismos días
+ *   (`p=7`: de hoy menos 6 a hoy, en la zona de BE).
+ * - Sale de la lectura del contexto de revisión que el Resumen ya hace (API-NUT-17 sin período: los últimos 7 días). Si
+ *   falla, lo dice y el aviso de arriba la vuelve a pedir: nunca «Sin registros». Sin porcentajes (GUIA-UX-UI).
  */
-import { type ResultadoDeProyeccionNutricional } from '@be/domain';
-import { losRegistrosDelPeriodo, textoDeLasComidas, textoDeLosRectificados } from '../seguimiento/piezas-del-area';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ContextoDeRevisionResponse } from '@be/domain';
 import { Enlace } from '../../../../components/enlace';
-import { api } from '../../../../lib/api';
-import { textoDeLaCobertura } from '../seguimiento/cobertura-en-palabras';
-import { hoyEn, restarDias } from '../seguimiento/estado';
+import type { Lectura } from '../lecturas-parciales';
 import { useNutricion } from './nutricion';
-
-type Cobertura = ResultadoDeProyeccionNutricional['coverage'];
-type Estado = { readonly tipo: 'cargando' } | { readonly tipo: 'falla' } | { readonly tipo: 'sin-acceso' } | { readonly tipo: 'lista'; readonly cobertura: Cobertura | null };
+import { vistazoDeLaSemana, type MarcaDelVistazo, type VistazoDeLaSemana } from './vistazo-de-la-semana';
+import './resumen-de-nutricion.css';
 
 export const DIAS_DE_LA_SEMANA_DEL_RESUMEN = 7;
 
-/**
- * Lo leído: la frase de la cobertura (la de «La información disponible») y debajo la barra partida con sus cuentas y las
- * comidas del plan, las de la tarjeta «Registros del período» de la ficha (`losRegistrosDelPeriodo`): el mismo dibujo.
- */
-function Semana({ cobertura, enLaFicha }: { cobertura: Cobertura | null; enLaFicha: string }) {
-  const r = losRegistrosDelPeriodo(cobertura);
-  const enlace = (
-    <Enlace className="boton boton--discreto boton--con-flecha" href={enLaFicha}>
-      Ver en la ficha<span className="visualmente-oculto">, con los últimos 7 días</span>
-    </Enlace>
-  );
-  if (!cobertura || cobertura.records === 0 || !r) {
-    return (
-      <>
-        Sin registros en los últimos 7 días. {enlace}
-      </>
-    );
-  }
+/** La marca de una celda, fina, en el color del texto que la rodea (la clase le da el tono). */
+export function MarcaDeLaComida({ marca }: { marca: MarcaDelVistazo }) {
+  if (marca === 'NO_INDICADA') return null;
   return (
-    <>
-      {textoDeLaCobertura(cobertura)}. {enlace}
-      <span className="registros-de-la-semana">
-        <span className="barra-partida" aria-hidden="true">
-          {r.tramos.map((t) => (
-            <span key={t.clave} className="barra-partida__tramo" data-tramo={t.clave} style={{ flexGrow: t.fraccion }} />
-          ))}
-        </span>
-        <span className="barra-partida__cuentas" role="list">
-          {r.tramos.map((t) => (
-            <span key={t.clave} role="listitem">
-              <span className="barra-partida__muestra" data-tramo={t.clave} aria-hidden="true" />
-              <strong className="cifra">{t.cifra}</strong> {t.texto}
-            </span>
-          ))}
-          {r.rectificados > 0 ? <span role="listitem">{textoDeLosRectificados(r.rectificados)}</span> : null}
-        </span>
-      </span>
-      {r.comidas ? <span className="nota datos__periodo">{textoDeLasComidas(r.comidas)}.</span> : null}
-    </>
+    <svg className="marca-de-la-comida" data-marca={marca} width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+      {marca === 'REGISTRADA' ? <circle cx="6" cy="6" r="4.75" fill="currentColor" /> : null}
+      {marca === 'SIN_CANTIDADES' ? (
+        <>
+          <circle cx="6" cy="6" r="4.4" fill="none" stroke="currentColor" strokeWidth="1.3" />
+          <path d="M6 1.6a4.4 4.4 0 0 0 0 8.8z" fill="currentColor" />
+        </>
+      ) : null}
+      {marca === 'COMIDA_DIFERENTE' ? (
+        <>
+          <circle cx="6" cy="6" r="4.4" fill="none" stroke="currentColor" strokeWidth="1.3" />
+          <line x1="2.9" y1="9.1" x2="9.1" y2="2.9" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+        </>
+      ) : null}
+      {marca === 'SIN_REGISTRO' ? <circle cx="6" cy="6" r="4.4" fill="none" stroke="currentColor" strokeWidth="1.3" /> : null}
+      {marca === 'SIN_PLAN' || marca === 'SIN_DIA_TIPO' ? <circle cx="6" cy="6" r="1.4" fill="currentColor" /> : null}
+    </svg>
   );
 }
 
-export function RegistrosDeLaSemana() {
-  const { token, asesoradoId, sesionPerdida } = useNutricion();
-  const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
-  const turno = useRef(0);
-  const leer = useCallback(async () => {
-    const este = ++turno.current;
-    setEstado({ tipo: 'cargando' });
-    const hasta = hoyEn();
-    const desde = restarDias(hasta, DIAS_DE_LA_SEMANA_DEL_RESUMEN - 1);
-    const r = await api.proyeccion(token, asesoradoId, 'NUTRITION_PRESCRIBED_VS_RECORDED', { periodStart: desde, periodEnd: hasta, metric: 'RECORDS' });
-    if (sesionPerdida(r) || este !== turno.current) return;
-    if (!r.ok) {
-      // Un 404 es «sin acceso» (anti-enumeración); cualquier otra falla se declara.
-      setEstado(r.tipo === 'API' && r.codigo === 'RESOURCE_NOT_FOUND' ? { tipo: 'sin-acceso' } : { tipo: 'falla' });
-      return;
-    }
-    if (r.datos.data.dataState === 'NOT_AVAILABLE_TO_VIEW') return setEstado({ tipo: 'sin-acceso' });
-    const resultado = r.datos.data.result;
-    setEstado({ tipo: 'lista', cobertura: resultado?.kind === 'NUTRITION_PRESCRIBED_VS_RECORDED' ? resultado.coverage : null });
-  }, [token, asesoradoId, sesionPerdida]);
+/** La semana dibujada: la tabla, la leyenda en una línea y la línea de resumen con el camino a la ficha. */
+function Vistazo({ v, enLaFicha }: { v: VistazoDeLaSemana; enLaFicha: string }) {
+  return (
+    <div className="vistazo-de-la-semana" data-vistazo-de-la-semana>
+      {v.filas.length > 0 ? (
+        <div className="vistazo-de-la-semana__marco">
+          <table className="vistazo-de-la-semana__tabla">
+            <caption className="visualmente-oculto">Cada comida del plan en cada uno de los últimos 7 días</caption>
+            <thead>
+              <tr>
+                <th scope="col">
+                  <span className="visualmente-oculto">Comida</span>
+                </th>
+                {v.dias.map((d) => (
+                  <th key={d.fecha} scope="col" data-hoy={d.hoy ? '' : undefined}>
+                    <span aria-hidden="true" className="vistazo-de-la-semana__dia">
+                      {d.hoy ? <span className="vistazo-de-la-semana__en-curso">en curso</span> : null}
+                      <span>{d.corto}</span>
+                      <span className="cifra">{d.numero}</span>
+                    </span>
+                    <span className="visualmente-oculto">{d.hoy ? `${d.largo}, hoy, en curso` : d.largo}</span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {v.filas.map((f) => (
+                <tr key={f.clave}>
+                  <th scope="row">
+                    <span className="vistazo-de-la-semana__comida">{f.comida}</span>
+                  </th>
+                  {f.celdas.map((c, i) => {
+                    const d = v.dias[i]!;
+                    return (
+                      <td key={c.fecha} data-marca={c.marca} data-hoy={d.hoy ? '' : undefined}>
+                        <MarcaDeLaComida marca={c.marca} />
+                        <span className="visualmente-oculto">{`${f.comida}, ${d.largo}${d.hoy ? ' (hoy, en curso)' : ''}: ${c.estado}`}</span>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+      {v.leyenda.length > 0 ? (
+        <ul className="vistazo-de-la-semana__leyenda" aria-label="Qué dice cada marca">
+          {v.leyenda.map((l) => (
+            <li key={l.marca} data-marca={l.marca}>
+              <MarcaDeLaComida marca={l.marca} />
+              {l.texto}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <p className="vistazo-de-la-semana__resumen">
+        {v.resumen}{' '}
+        <Enlace className="boton boton--discreto boton--con-flecha" href={enLaFicha}>
+          Ver en la ficha<span className="visualmente-oculto">, con los últimos 7 días</span>
+        </Enlace>
+      </p>
+    </div>
+  );
+}
 
-  useEffect(() => {
-    void leer();
-  }, [leer]);
-
+export function RegistrosDeLaSemana({ contexto }: { contexto: Lectura<ContextoDeRevisionResponse['data']> }) {
+  const { asesoradoId } = useNutricion();
+  const estado = contexto === null ? 'cargando' : contexto.ok ? 'lista' : 'falla';
   const enLaFicha = `/pro/advisees?id=${encodeURIComponent(asesoradoId)}&p=${DIAS_DE_LA_SEMANA_DEL_RESUMEN}`;
   return (
-    <div data-registros-de-la-semana={estado.tipo} data-recorrido="registros-de-la-semana">
+    <div data-registros-de-la-semana={estado} data-recorrido="registros-de-la-semana">
       <dt>Registros, últimos 7 días</dt>
-      <dd aria-busy={estado.tipo === 'cargando' ? true : undefined}>
-        {estado.tipo === 'cargando' ? <span className="tenue">…</span> : null}
-        {estado.tipo === 'falla' ? (
-          <>
-            <span className="tenue">No se pudo leer: no quiere decir que no haya.</span>{' '}
-            <button type="button" className="boton boton--discreto" onClick={() => void leer()}>
-              Reintentar<span className="visualmente-oculto"> los registros de los últimos 7 días</span>
-            </button>
-          </>
-        ) : null}
-        {estado.tipo === 'sin-acceso' ? <span className="tenue">No disponible con tu acceso actual.</span> : null}
-        {estado.tipo === 'lista' ? <Semana cobertura={estado.cobertura} enLaFicha={enLaFicha} /> : null}
+      <dd aria-busy={estado === 'cargando' ? true : undefined}>
+        {contexto === null ? <span className="tenue">…</span> : null}
+        {contexto && !contexto.ok ? <span className="tenue">No se pudo leer: no quiere decir que no haya. El aviso de arriba lo vuelve a pedir.</span> : null}
+        {contexto?.ok ? <Vistazo v={vistazoDeLaSemana(contexto.datos)} enLaFicha={enLaFicha} /> : null}
       </dd>
     </div>
   );

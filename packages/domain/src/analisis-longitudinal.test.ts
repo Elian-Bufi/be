@@ -61,8 +61,8 @@ test('el contrato de la proyección no tiene dónde poner un puntaje, una adhere
   assert.doesNotMatch(claves, /score|compliance|adherence|grade|percent|cumplimiento|adherencia/i);
 });
 
-test('el diccionario: tres métricas como máximo (las preguntas tampoco esconden una cuarta), y lo que no se ofrece lo dice', () => {
-  assert.equal(MAXIMO_DE_METRICAS, 3);
+test('el diccionario: cuatro métricas como máximo (las preguntas tampoco esconden una quinta), y lo que no se ofrece lo dice', () => {
+  assert.equal(MAXIMO_DE_METRICAS, 4);
   for (const m of METRICAS_DEL_DICCIONARIO) assert.ok(m.explicacion.length > 0 && m.comoSeCalcula.length > 0 && m.ausencias.length > 0, m.id);
   // El volumen no se ofrece sin una convención de carga externa: es futuro, no un cálculo inventado (encargo §12).
   const volumen = definicion('entrenamiento.volumen-carga-externa');

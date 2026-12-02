@@ -11,7 +11,7 @@
 import { medidaDeMarca, medidaDelAro, medidaDelRombo, rayaDeCorregido, type EstadoDeMarca, type MedidaDeMarca } from './geometria';
 
 /** El color de cada métrica elegida. Ni rojo ni verde, que se leerían como juicio (`tokens.css`). */
-export const ESTILOS = [{ color: 'var(--metrica-1)' }, { color: 'var(--metrica-2)' }, { color: 'var(--metrica-3)' }] as const;
+export const ESTILOS = [{ color: 'var(--metrica-1)' }, { color: 'var(--metrica-2)' }, { color: 'var(--metrica-3)' }, { color: 'var(--metrica-4)' }] as const;
 
 /** La clase de un dato que se dibuja distinto: reportado por la persona o calculado por un método (lo medido, no). */
 export type ClaseDibujada = 'REPORTED' | 'DERIVED';

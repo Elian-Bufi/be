@@ -195,14 +195,17 @@ const PARES_GRAFICO = [
   ['metrica-1', 'superficie', NO_TEXTO, 'línea y puntos de la primera métrica'],
   ['metrica-2', 'superficie', NO_TEXTO, 'línea y puntos de la segunda métrica'],
   ['metrica-3', 'superficie', NO_TEXTO, 'línea y puntos de la tercera métrica'],
+  ['metrica-4', 'superficie', NO_TEXTO, 'línea y puntos de la cuarta métrica'],
   ['metrica-1', 'fondo-suave', NO_TEXTO, 'primera métrica sobre una banda de vigencia o en el panel de lectura'],
   ['metrica-2', 'fondo-suave', NO_TEXTO, 'segunda métrica sobre una banda de vigencia o en el panel de lectura'],
   ['metrica-3', 'fondo-suave', NO_TEXTO, 'tercera métrica sobre una banda de vigencia o en el panel de lectura'],
+  ['metrica-4', 'fondo-suave', NO_TEXTO, 'cuarta métrica sobre una banda de vigencia o en el panel de lectura'],
   // TB-03 (DL-163 D-3): la vigencia del plan y el rango del profesional, en --banda, con las métricas encima.
   ['banda', 'superficie', FONDO_DE_DATO, 'la banda de la vigencia y del rango, contra la tarjeta'],
   ['metrica-1', 'banda', NO_TEXTO, 'primera métrica sobre la banda de la vigencia o del rango'],
   ['metrica-2', 'banda', NO_TEXTO, 'segunda métrica sobre la banda de la vigencia o del rango'],
   ['metrica-3', 'banda', NO_TEXTO, 'tercera métrica sobre la banda de la vigencia o del rango'],
+  ['metrica-4', 'banda', NO_TEXTO, 'cuarta métrica sobre la banda de la vigencia o del rango'],
   ['grafico-hueco', 'banda', NO_TEXTO, 'una sesión sin dato sobre la banda'],
   // TB-04: la raya de hoy debajo de la tira del minigráfico.
   ['ahora', 'superficie', NO_TEXTO, 'la raya de hoy debajo de la tira de cobertura'],
@@ -265,9 +268,10 @@ function matiz(hex) {
 test('website · las métricas de «Analizar» no tienen matices de juicio (ni rojo, ni ámbar, ni verde)', () => {
   const fallas = [];
   for (const [nombreDelTema, tema] of Object.entries(temasWeb())) {
-    for (const m of ['metrica-1', 'metrica-2', 'metrica-3']) {
+    for (const m of ['metrica-1', 'metrica-2', 'metrica-3', 'metrica-4']) {
       const h = matiz(tema[m]);
-      if (h === null || h < 170 || h > 300) fallas.push(`${nombreDelTema} · ${m} ${tema[m]}: matiz ${h === null ? 'gris' : h.toFixed(0)}°`);
+      // La cuarta (2/12) es un magenta: hasta 345°, lejos del rojo del error y del ámbar.
+      if (h === null || h < 170 || h > (m === 'metrica-4' ? 345 : 300)) fallas.push(`${nombreDelTema} · ${m} ${tema[m]}: matiz ${h === null ? 'gris' : h.toFixed(0)}°`);
     }
   }
   assert.deepEqual(fallas, []);
@@ -280,7 +284,7 @@ test('website · las métricas de «Analizar» no tienen matices de juicio (ni r
 test('website · las métricas de «Analizar» no se confunden entre sí ni con el foco, el error, el éxito o los enlaces', () => {
   const fallas = [];
   for (const [nombreDelTema, tema] of Object.entries(temasWeb())) {
-    const metricas = ['metrica-1', 'metrica-2', 'metrica-3'];
+    const metricas = ['metrica-1', 'metrica-2', 'metrica-3', 'metrica-4'];
     for (const m of metricas) {
       for (const otro of ['foco', 'error', 'exito', 'enlace', ...metricas.filter((x) => x !== m)]) {
         const d = deltaE(tema[m], tema[otro]);
@@ -681,7 +685,7 @@ test('website · los puntos de las opciones se distinguen entre sí y no calific
 test('website · la luz de hoy no se confunde con las métricas (TB-04)', () => {
   const fallas = [];
   for (const [nombreDelTema, tema] of Object.entries(temasWeb())) {
-    for (const m of ['metrica-1', 'metrica-2', 'metrica-3']) {
+    for (const m of ['metrica-1', 'metrica-2', 'metrica-3', 'metrica-4']) {
       const d = deltaE(tema.ahora, tema[m]);
       if (d < 20) fallas.push(`${nombreDelTema} · ahora ${tema.ahora} y ${m} ${tema[m]}: ΔE ${d.toFixed(1)}`);
     }

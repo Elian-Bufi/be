@@ -53,7 +53,7 @@ test('TEST-DIA-W01 · el grupo «Registro diario» del selector: con los hábito
 
 test('TEST-DIA-W02 · Analizar: el grupo va en el selector, con el mismo tope y la línea neutra sin botón (mutación: el botón «Agregar» sin los hábitos)', () => {
   const selector = leer('seguimiento/selector.tsx');
-  assert.equal(MAXIMO_DE_METRICAS, 3, 'el tope no cambia: el registro diario entra en el mismo');
+  assert.equal(MAXIMO_DE_METRICAS, 4, 'el tope (4 desde el 2/12) no cambia: el registro diario entra en el mismo');
   assert.match(selector, /\.\.\.\(registroDiario !== null \? \(\['REGISTRO_DIARIO'\] as const\) : \[\]\)/);
   assert.match(selector, /registroDiario\?\.estado === 'NO_COMPARTIDO' \? <p className="nota">\{SIN_HABITOS_COMPARTIDOS\}<\/p> : null/);
   assert.match(selector, /area !== 'REGISTRO_DIARIO' \|\| registroDiario\?\.estado === 'COMPARTIDO' \? \(\s*<button type="button" className="boton boton--secundario" onClick=\{agregar\}>/);

@@ -1,0 +1,288 @@
+/*
+ * El Resumen de Nutrición del profesional (C06 y C09, pedido de Elián del 2/12): el vistazo de la semana y los macros del
+ * objetivo dibujados. Hoja propia, importada por sus dos piezas (`registros-de-la-semana.tsx` y
+ * `macros-del-objetivo-en-pantalla.tsx`), como las hojas de los gráficos: no toca globals.css. Solo tokens, así se ve
+ * igual en Claro y en Azul noche. Fino: letra mínima de 12,5 px, trazos de 1,3 y marcas con 3:1 contra la tarjeta.
+ */
+
+/* ─── C06 · El vistazo de la semana: una fila por comida del plan, una columna por día ─────────────────────────────── */
+.vistazo-de-la-semana {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+  margin-top: 0.1rem;
+}
+
+/* Si una comida tiene un nombre muy largo y no entra, se desplaza la tabla, no la tarjeta. */
+.vistazo-de-la-semana__marco {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Separada y sin aire entre celdas: así la columna de hoy puede llevar sus puntas redondeadas. */
+.vistazo-de-la-semana__tabla {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+}
+
+.vistazo-de-la-semana__tabla th,
+.vistazo-de-la-semana__tabla td {
+  padding: 0;
+  border: 0;
+}
+
+.vistazo-de-la-semana__tabla thead th {
+  min-width: 1.9rem;
+  padding: 0.15rem 0.2rem 0.3rem;
+  color: var(--tenue);
+  font-size: 0.78125rem;
+  font-weight: 500;
+  text-align: center;
+  vertical-align: bottom;
+}
+
+.vistazo-de-la-semana__dia {
+  display: grid;
+  justify-items: center;
+  gap: 0.05rem;
+}
+
+.vistazo-de-la-semana__dia .cifra {
+  color: var(--texto);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Arriba de la columna de hoy, como una etiqueta: el día y la fecha quedan en la línea de los otros. */
+.vistazo-de-la-semana__en-curso {
+  padding: 0 0.15rem;
+  white-space: nowrap;
+}
+
+/* La comida, en el orden del plan: el día se lee de arriba abajo. Un nombre largo se parte entre palabras. */
+.vistazo-de-la-semana__tabla tbody th {
+  padding: 0.2rem 0.75rem 0.2rem 0;
+  color: var(--texto);
+  font-weight: 500;
+  text-align: left;
+}
+
+.vistazo-de-la-semana__comida {
+  display: block;
+  max-width: 10rem;
+  overflow-wrap: break-word;
+}
+
+.vistazo-de-la-semana__tabla tbody td {
+  height: 1.55rem;
+  text-align: center;
+  vertical-align: middle;
+}
+
+/* Hoy, en curso: la columna apenas teñida, y lo que todavía no se registró, con el borde partido. */
+.vistazo-de-la-semana__tabla [data-hoy] {
+  background: color-mix(in srgb, var(--metrica-1) 7%, transparent);
+}
+
+.vistazo-de-la-semana__tabla thead th[data-hoy] {
+  border-radius: 6px 6px 0 0;
+}
+
+.vistazo-de-la-semana__tabla tbody tr:last-child td[data-hoy] {
+  border-radius: 0 0 6px 6px;
+}
+
+.vistazo-de-la-semana__tabla td[data-hoy][data-marca='SIN_REGISTRO'] .marca-de-la-comida circle {
+  stroke-dasharray: 2.2 1.5;
+}
+
+/* Las marcas: lleno, medio, con una raya y vacío. Lo registrado, en el tono de la métrica; sin registro, en el gris de
+   los controles; sin plan vigente, un punto tenue. Ninguna cambia de color por lo que vale: ubican, no califican. */
+.marca-de-la-comida {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+
+.marca-de-la-comida[data-marca='REGISTRADA'],
+.marca-de-la-comida[data-marca='SIN_CANTIDADES'],
+.marca-de-la-comida[data-marca='COMIDA_DIFERENTE'] {
+  color: var(--metrica-1);
+}
+
+.marca-de-la-comida[data-marca='SIN_REGISTRO'] {
+  color: var(--borde-control);
+}
+
+.marca-de-la-comida[data-marca='SIN_PLAN'],
+.marca-de-la-comida[data-marca='SIN_DIA_TIPO'] {
+  color: var(--tenue);
+}
+
+/* La leyenda, abajo y en una línea (se parte solo si no entra). */
+.vistazo-de-la-semana__leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
+  margin: 0;
+  padding: 0;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  list-style: none;
+}
+
+.vistazo-de-la-semana__leyenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.vistazo-de-la-semana__resumen {
+  margin: 0;
+}
+
+/* ─── C09 · Los macros del objetivo: un anillo fino y su leyenda ───────────────────────────────────────────────────── */
+.macros-del-objetivo {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.macros-del-objetivo__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+}
+
+.macros-del-objetivo__anillo {
+  position: relative;
+  flex: none;
+  width: 72px;
+  height: 72px;
+}
+
+.macros-del-objetivo__anillo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.macros-del-objetivo__pista,
+.macros-del-objetivo__arco {
+  fill: none;
+  stroke-width: 7;
+}
+
+.macros-del-objetivo__pista {
+  stroke: var(--pista);
+}
+
+/* El color de cada macro, el mismo en el arco y en su ícono: Proteínas, Carbohidratos y Grasas. */
+.macros-del-objetivo__arco[data-macro='protein'],
+.macros-del-objetivo__leyenda li[data-macro='protein'] .macros-del-objetivo__icono {
+  stroke: var(--metrica-1);
+  color: var(--metrica-1);
+}
+
+.macros-del-objetivo__arco[data-macro='carbohydrate'],
+.macros-del-objetivo__leyenda li[data-macro='carbohydrate'] .macros-del-objetivo__icono {
+  stroke: var(--metrica-2);
+  color: var(--metrica-2);
+}
+
+.macros-del-objetivo__arco[data-macro='fat'],
+.macros-del-objetivo__leyenda li[data-macro='fat'] .macros-del-objetivo__icono {
+  stroke: var(--metrica-3);
+  color: var(--metrica-3);
+}
+
+/* La base de cada «%», en el centro: las kcal del día. */
+.macros-del-objetivo__centro {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  line-height: 1.05;
+}
+
+.macros-del-objetivo__centro strong {
+  font-size: 0.9375rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.macros-del-objetivo__centro span {
+  color: var(--tenue);
+  font-size: 0.78125rem;
+}
+
+/* La leyenda: ícono, nombre, gramos y parte de las kcal, en columnas que alinean las cifras. */
+.macros-del-objetivo__leyenda {
+  display: grid;
+  grid-template-columns: 18px max-content max-content minmax(0, auto);
+  column-gap: 0.5rem;
+  row-gap: 0.3rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+  list-style: none;
+}
+
+.macros-del-objetivo__leyenda li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.macros-del-objetivo__icono {
+  display: inline-flex;
+}
+
+.macros-del-objetivo__gramos {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.macros-del-objetivo__parte {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.macros-del-objetivo__aviso {
+  margin: 0;
+}
+
+/* La cuenta de los gramos: un renglón chico que se abre. */
+.macros-del-objetivo__cuenta {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.macros-del-objetivo__cuenta summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.macros-del-objetivo__cuenta p {
+  margin: 0.2rem 0 0;
+}
+
+.macros-del-objetivo__cuenta .lista-compacta {
+  margin: 0.15rem 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.macros-del-objetivo__sin-gramos {
+  margin: 0;
+  font-size: 0.8125rem;
+}

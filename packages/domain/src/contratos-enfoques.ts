@@ -13,7 +13,7 @@
  * - **No concede nada.** Abrir un enfoque vuelve a pedir cada lectura a la API, que decide con el PDP en ese momento.
  * - **Sirve con cualquier persona.** El ejercicio de un gráfico es uno fijo del catálogo o «el más registrado» del
  *   período, del 1.º al 3.º (GR-T08); lo que no aplica con una persona no se dibuja.
- * - **Los topes:** hasta seis gráficos por enfoque y tres series por gráfico propio (GR-T07); hasta 50 enfoques por
+ * - **Los topes:** hasta seis gráficos por enfoque y cuatro series por gráfico propio (GR-T07); hasta 50 enfoques por
  *   profesional, como las vistas de «Analizar» (lo controla la API: TOO_MANY_SETS).
  * - **Dónde rige** (GR-T09): la elección de un plan, en la estación de ese plan; la de la persona, en el resto; sin
  *   ninguna, los sugeridos para las áreas del profesional. Elegir no copia el enfoque: si después cambia, cambia en todos
@@ -53,7 +53,7 @@ export type EjercicioDelGrafico = z.infer<typeof EjercicioDelGraficoSchema>;
 
 /**
  * Un gráfico del enfoque: un sugerido (`graficos-sugeridos.ts`), con su ejercicio o su medida cuando los pide, o uno armado
- * con «Armá tu gráfico» (GR-26): un título, de una a tres series del catálogo y el modo. La API guarda el modo pedido; si
+ * con «Armá tu gráfico» (GR-26): un título, de una a cuatro series del catálogo y el modo. La API guarda el modo pedido; si
  * con una persona sus series no se pueden superponer, el website lo dibuja alineado (`composicionPermitida`).
  */
 export const GraficoDelEnfoqueSchema = z.discriminatedUnion('kind', [

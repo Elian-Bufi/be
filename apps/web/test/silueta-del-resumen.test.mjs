@@ -221,23 +221,29 @@ test('TEST-RR-32 · cada valor abre su evolución, con el período de la anterio
   assert.match(EVOLUCION, /no tiene observaciones en este período: se muestra/);
 });
 
-test('TEST-RR-30 · la figura la elige el profesional, no se guarda ni se deduce; los valores van en HTML', () => {
-  // DL-208: empieza en la figura del sexo que la persona declaró en la app, si lo declaró; si no, sin figura. Lo que elige
-  // el profesional manda, y nada se guarda.
-  assert.match(PANTALLA, /const \[elegida, setSexo\] = useState<SexoDeLaLamina \| null>\(null\);/, 'nada elegido al entrar');
-  assert.match(PANTALLA, /const sexo = elegida \?\? figuraDelSexo\(perfilDeLaPersona\?\.sex\);/, 'sin elegir, la del sexo declarado o ninguna');
+test('TEST-RR-30 · la figura la elige el profesional, arranca elegida (el sexo declarado, la última de su navegador o la de la lámina), no viaja a la API ni se deduce; los valores van en HTML', () => {
+  // Pedido de Elián (2/12): la figura venía sin elegir y no se veía el cuerpo. Manda lo que elige el profesional; si no
+  // eligió, el sexo que la persona declaró en la app (DL-208); si no, la última de este navegador; si no, la de la lámina.
+  assert.match(PANTALLA, /const \[elegida, setElegida\] = useState<SexoDeLaLamina \| null>\(null\);/, 'nada elegido al entrar');
+  assert.match(PANTALLA, /const sexo: SexoDeLaLamina = elegida \?\? figuraDelSexo\(perfilDeLaPersona\?\.sex\) \?\? antes \?\? FIGURA_POR_OMISION;/, 'el orden de lo que manda');
+  assert.match(PANTALLA, /setAntes\(figuraElegidaAntes\(\)\);/, 'la última del navegador, después de montar');
+  assert.match(PANTALLA, /recordarLaFigura\(s\);/, 'al elegir, la recuerda');
+  const FIGURA = leer('pro/advisees/anthropometry/figura-elegida.ts');
+  assert.match(FIGURA, /export const FIGURA_POR_OMISION: SexoDeLaLamina = 'HOMBRE';/);
+  assert.equal(FIGURA.match(/try \{/g)?.length, 2, 'el almacenamiento, siempre con try/catch');
+  assert.doesNotMatch(FIGURA, /fetch|api\./, 'solo para mirar: no viaja a la API');
   for (const [nombre, fuente] of [
     ['módulo', MODULO],
     ['pantalla', PANTALLA],
     ['última toma', ULTIMA],
   ]) {
-    assert.doesNotMatch(fuente, /sexoDeLasCorridas|sexoGuardado|localStorage|sessionStorage/, `${nombre}: ni se deduce ni se guarda`);
+    assert.doesNotMatch(fuente, /sexoDeLasCorridas|sexoGuardado|localStorage|sessionStorage/, `${nombre}: ni se deduce ni guarda por su cuenta`);
     assert.doesNotMatch(fuente, /router\.(push|replace)/, `${nombre}: navega con enlaces`);
   }
   assert.doesNotMatch(PANTALLA, /<text\b/, 'ningún valor en un <text> de SVG');
   assert.match(PANTALLA, /<svg className="silueta__trazos"[^>]*aria-hidden="true">/, 'el dibujo, oculto para el lector: los valores son el camino');
   assert.doesNotMatch(PANTALLA, /LaminaSvg|HojaDeSerie/, 'no escala la lámina');
-  assert.match(PANTALLA, /Elegí la figura para ver estas medidas sobre el cuerpo\. No se guarda/);
+  assert.match(PANTALLA, /No se guarda en la toma: es solo para mirar\./);
   // Una sola fuente del texto de la diferencia: la lámina y la silueta.
   assert.match(MODULO, /textoDeLaDiferenciaDeLaSerie\(serie\)/);
   assert.match(DIBUJO, /const textoDeLaDiferencia = textoDeLaDiferenciaDeLaSerie;/);

@@ -252,3 +252,5 @@ export * from './registro-diario';
 export * from './contratos-registro-diario';
 // WP-RESUMEN-Y-REVISIONES (RR-10, RR-12, RR-14 y RR-41): las Revisiones de cada área contadas en el tiempo.
 export * from './revisiones-en-el-tiempo';
+// La portada para profesionales (2026-12-02): los precios del documento 24 (§2.2, Tabla 2 bis), una sola fuente.
+export * from './precios-publicos';
