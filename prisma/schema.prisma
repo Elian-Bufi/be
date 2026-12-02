@@ -326,6 +326,9 @@ model Identidad {
   // WP-USO-FINAL, UF-11 (DL-169; UF-T56): los restablecimientos del segundo factor, del profesional y del administrador que los hizo.
   restablecimientosDeSegundoFactor   RestablecimientoDeSegundoFactor[] @relation("RestablecimientoDelProfesional")
   restablecimientosDecididos         RestablecimientoDeSegundoFactor[] @relation("RestablecimientoDelAdministrador")
+  // DL-210: sus pedidos para ser profesional y lo que resolvió sobre pedidos (como administradora, o al corregir el suyo).
+  pedidosParaSerProfesional          PedidoParaSerProfesional[]             @relation("PedidoParaSerProfesionalDeLaIdentidad")
+  resolucionesDePedidosProfesionales ResolucionDePedidoParaSerProfesional[] @relation("ResolucionDePedidoParaSerProfesionalDelActor")
   // RF-068 (DL-172): las incidencias que reportó, las que tiene a cargo como administradora y los cambios que registró.
   incidenciasReportadas  Incidencia[]         @relation("IncidenciaDelReportante")
   incidenciasACargo      Incidencia[]         @relation("IncidenciaDelResponsable")
@@ -850,6 +853,67 @@ model RestablecimientoDeSegundoFactor {
   @@index([identidadId])
   @@index([administradorId])
   @@map("restablecimiento_de_segundo_factor")
+}
+
+// ─── DL-210 (pedido de Dirección del 2026-12-02): el pedido para ser profesional ──────────────────────────────────────
+// Una cuenta que se registró pide, desde su cuenta, que Administración la incorpore como profesional (API-SPR-01 y 02), y
+// Administración lo incorpora con la misma lógica de API-ADM-14 o no lo habilita, con un motivo (API-SPR-03 a 05). Lo que
+// Prisma no modela (solo agregar, la forma de cada fila, un solo pedido abierto por cuenta, quién resuelve y el orden de
+// los instantes) está en la migración 20261202160000.
+
+/// DL-210: cómo terminó un pedido para ser profesional. HABILITADO y NO_HABILITADO los decide un administrador; REEMPLAZADO,
+/// la cuenta, al corregir su pedido abierto (el nuevo queda abierto en su lugar).
+enum TipoDeResolucionDePedidoParaSerProfesional {
+  HABILITADO
+  NO_HABILITADO
+  REEMPLAZADO
+}
+
+/// DL-210: lo que una cuenta pide para entrar como profesional: el nombre profesional, el tipo, la matrícula de un
+/// sanitario, las áreas y un comentario. Es lo pedido, no lo verificado: el perfil lo crea Administración al incorporarla.
+/// Solo se agrega; cómo terminó es su resolución, otra fila. Abierto = sin resolución, y uno solo por cuenta.
+model PedidoParaSerProfesional {
+  id                    String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  identidadId           String                  @map("identidad_id") @db.Uuid
+  nombreProfesional     String                  @map("nombre_profesional")
+  tipo                  TipoDePerfilProfesional
+  /// Las dos o ninguna: un sanitario las lleva, un no sanitario no (CHECK).
+  matriculaNumero       String?                 @map("matricula_numero")
+  matriculaJurisdiccion String?                 @map("matricula_jurisdiccion")
+  /// De una a tres, sin repetir (trigger).
+  alcances              Alcance[]
+  /// Dónde trabaja, su formación o un teléfono, si quiere. Lo lee solo Administración.
+  comentario            String?
+  procedencia           Json
+  /// La hora de la base al pedirlo (`momentoDeLaBase`): ordena el pedido respecto de sus resoluciones.
+  momentoDeOcurrencia   DateTime                @map("momento_de_ocurrencia") @db.Timestamptz(3)
+  momentoDeRegistro     DateTime                @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  identidad  Identidad                             @relation("PedidoParaSerProfesionalDeLaIdentidad", fields: [identidadId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  resolucion ResolucionDePedidoParaSerProfesional?
+
+  @@index([identidadId, momentoDeOcurrencia(sort: Desc)])
+  @@map("pedido_para_ser_profesional")
+}
+
+/// DL-210: cómo terminó un pedido, una sola vez (la clave primaria es el pedido). HABILITADO: el administrador que lo
+/// incorporó, en la misma transacción que el perfil. NO_HABILITADO: el administrador y el motivo que lee la cuenta.
+/// REEMPLAZADO: la propia cuenta, al corregirlo. Solo se agrega.
+model ResolucionDePedidoParaSerProfesional {
+  pedidoId            String                                     @id @map("pedido_id") @db.Uuid
+  tipo                TipoDeResolucionDePedidoParaSerProfesional
+  actorId             String                                     @map("actor_id") @db.Uuid
+  /// Solo en NO_HABILITADO: lo que lee la cuenta (CHECK).
+  motivo              String?
+  procedencia         Json
+  momentoDeOcurrencia DateTime                                   @map("momento_de_ocurrencia") @db.Timestamptz(3)
+  momentoDeRegistro   DateTime                                   @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  pedido PedidoParaSerProfesional @relation(fields: [pedidoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor  Identidad                @relation("ResolucionDePedidoParaSerProfesionalDelActor", fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([actorId])
+  @@map("resolucion_de_pedido_para_ser_profesional")
 }
 
 // ─── WP-03 · M-03: solicitud, vínculo por alcance y consentimiento (06 §7) ─────────────────────

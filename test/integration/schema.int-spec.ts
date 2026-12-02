@@ -311,6 +311,9 @@ describe('08 §29 — historia por adición', () => {
     'vinculo_de_formulario_en_evaluacion',
     // DL-209 (2026-12-02): el registro diario de la persona, de solo agregar
     'registro_diario',
+    // DL-210 (2026-12-02): el pedido para ser profesional y su resolución, de solo agregar
+    'pedido_para_ser_profesional',
+    'resolucion_de_pedido_para_ser_profesional',
   ])(
     'TRUNCATE %s es rechazado (esquivaría los triggers de fila)',
     async (tabla) => {

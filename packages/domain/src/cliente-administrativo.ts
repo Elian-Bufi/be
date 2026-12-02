@@ -9,6 +9,13 @@
  *   sesión.
  */
 import type { CambiarNombreProfesionalRequest, IncorporarProfesionalRequest } from './incorporacion-de-profesionales';
+import {
+  ListaDePedidosParaSerProfesionalResponseSchema,
+  PedidoParaSerProfesionalAdministrativoResponseSchema,
+  type ConsultarPedidosParaSerProfesionalRequest,
+  type IncorporarDesdePedidoRequest,
+  type NoHabilitarPedidoRequest,
+} from './pedido-para-ser-profesional';
 import { ListaAdministrativaDePedidosDeDerechoResponseSchema, PedidoDeDerechoAdministrativoResponseSchema, type ConsultarPedidosDeDerechoRequest, type ResolverPedidoDeDerechoRequest } from './derechos-del-titular';
 import {
   CodigosDeRecuperacionResponseSchema,
@@ -204,6 +211,18 @@ export function crearClienteAdministrativo(opciones: { readonly baseUrl: string;
     /** API-ADM-15 — cambiar el nombre profesional (UF-D7), contra el que se vio, con su clave de idempotencia. */
     cambiarNombreProfesional(token: string, profesionalId: string, pedido: CambiarNombreProfesionalRequest, claveDeIdempotencia: string) {
       return llamar('POST', `/admin/professionals/${encodeURIComponent(profesionalId)}/name`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: FichaDeProfesionalResponseSchema });
+    },
+    /** API-SPR-03 — los pedidos para ser profesional que esperan, del más viejo al más nuevo (DL-210). */
+    pedidosParaSerProfesional(token: string, consulta: ConsultarPedidosParaSerProfesionalRequest) {
+      return llamar('POST', '/admin/professional-access-requests/query', { token, cuerpo: consulta, esquema: ListaDePedidosParaSerProfesionalResponseSchema });
+    },
+    /** API-SPR-04 — incorporar desde un pedido, con lo revisado y dónde se verificó; con su clave de idempotencia (DL-210). */
+    incorporarDesdePedido(token: string, pedidoId: string, pedido: IncorporarDesdePedidoRequest, claveDeIdempotencia: string) {
+      return llamar('POST', `/admin/professional-access-requests/${encodeURIComponent(pedidoId)}/incorporation`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: FichaDeProfesionalResponseSchema });
+    },
+    /** API-SPR-05 — no habilitar un pedido, con el motivo que lee la cuenta; con su clave de idempotencia (DL-210). */
+    noHabilitarPedido(token: string, pedidoId: string, pedido: NoHabilitarPedidoRequest, claveDeIdempotencia: string) {
+      return llamar('POST', `/admin/professional-access-requests/${encodeURIComponent(pedidoId)}/rejection`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: PedidoParaSerProfesionalAdministrativoResponseSchema });
     },
     /** API-ADM-16 — los pedidos de derechos de las personas (UF-06, DL-169). */
     pedidosDeDerechos(token: string, consulta: ConsultarPedidosDeDerechoRequest) {

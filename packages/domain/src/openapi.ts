@@ -38,6 +38,16 @@ import {
   SinCuerpoDelSegundoFactorSchema,
 } from './segundo-factor-del-profesional';
 import { CambiarNombreProfesionalRequestSchema, IncorporarProfesionalRequestSchema } from './incorporacion-de-profesionales';
+import {
+  ConsultarPedidosParaSerProfesionalRequestSchema,
+  IncorporarDesdePedidoRequestSchema,
+  ListaDePedidosParaSerProfesionalResponseSchema,
+  MiPedidoParaSerProfesionalResponseSchema,
+  NoHabilitarPedidoRequestSchema,
+  PedidoParaSerProfesionalAdministrativoResponseSchema,
+  PedidoParaSerProfesionalResponseSchema,
+  PedirSerProfesionalRequestSchema,
+} from './pedido-para-ser-profesional';
 import { ConsultarPedidosDeDerechoRequestSchema, CrearExportacionRequestSchema, CrearPedidoDeDerechoRequestSchema, ExportacionResponseSchema, ListaAdministrativaDePedidosDeDerechoResponseSchema, ListaDePedidosDeDerechoResponseSchema, PedidoDeDerechoAdministrativoResponseSchema, PedidoDeDerechoResponseSchema, ResolverPedidoDeDerechoRequestSchema } from './derechos-del-titular';
 import { CompletarRecuperacionRequestSchema, EmitirRecuperacionAsistidaRequestSchema, PedirRecuperacionRequestSchema, RecuperacionAsistidaResponseSchema, RecuperacionPedidaResponseSchema } from './recuperacion-de-acceso';
 import { CanalDeContactoResponseSchema } from './ayuda-y-contacto';
@@ -5682,6 +5692,72 @@ const DEFINIDAS: readonly Operacion[] = [
     errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
     fuente: 'DL-209 (pedido de Dirección del 2026-12-02) · DL-165 D-9 (la autorización de los hábitos) · RNF-SEC-006 · 08 §11, §19.7 · ID propio de BE (familia DIA)',
   },
+  // ─── DL-210 (pedido de Dirección del 2026-12-02): el pedido para ser profesional, desde la cuenta. Familia propia de BE
+  // (SPR): el 09 no la tiene. Incorporar desde un pedido es la misma lógica de API-ADM-14 (UF-04, DL-169). ───
+  {
+    id: 'API-SPR-01',
+    metodo: 'post',
+    ruta: '/me/professional-access-requests',
+    resumen:
+      'La cuenta pide entrar como profesional: el nombre profesional (la regla del nombre visible, de 1 a 60 caracteres), el tipo, la matrícula de un sanitario (número y jurisdicción; un no sanitario no lleva), al menos un área sin repetir y un comentario opcional de hasta 1000 caracteres (dónde trabaja, su formación, un teléfono). Las reglas de lo profesional son las de API-ADM-14 (422 VALIDATION_FAILED con sus mismos issues; COMMENT_TOO_LONG para el comentario). Un solo pedido abierto por cuenta: para corregirlo se manda el que se vio en replacesRequestId, que queda REEMPLAZADO y el nuevo, abierto, en la misma transacción; si el abierto no es ese (otra pestaña lo corrigió, o se resolvió), 409 VERSION_CONFLICT. Después de un «No se habilitó», se vuelve a pedir con replacesRequestId en null. Una cuenta que ya es profesional: 409 INVALID_STATE_TRANSITION con el issue ALREADY_PROFESSIONAL; una administrativa, 422 con ACCOUNT_IS_ADMINISTRATIVE. Solo se agrega. Queda auditado sin el comentario ni la matrícula; cupo por identidad (429).',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: PedirSerProfesionalRequestSchema,
+    exitos: [{ status: 201, schema: PedidoParaSerProfesionalResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT', 'INVALID_STATE_TRANSITION'], 422: ['VALIDATION_FAILED'], 429: ['RATE_LIMITED'] },
+    fuente: 'DL-210 (pedido de Dirección del 2026-12-02) · UF-04 y UF-D6 a UF-D8 de WP-USO-FINAL (las reglas de API-ADM-14) · 08 §29 (solo agregar) · ID propio de BE (familia SPR)',
+  },
+  {
+    id: 'API-SPR-02',
+    metodo: 'get',
+    ruta: '/me/professional-access-request',
+    resumen:
+      'Lo de la cuenta: si ya es profesional (isProfessional) y su último pedido (uno reemplazado al corregir no cuenta), con lo que pidió y su estado: PENDING mientras Administración lo revisa, ENABLED si la incorporó (desde el pedido o directamente con API-ADM-14, que lo da por resuelto) y NOT_ENABLED con el motivo que escribió Administración (reason). Nunca quién lo resolvió. Sin pedidos, request en null.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: MiPedidoParaSerProfesionalResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'] },
+    fuente: 'DL-210 (pedido de Dirección del 2026-12-02) · ID propio de BE (familia SPR)',
+  },
+  {
+    id: 'API-SPR-03',
+    metodo: 'post',
+    ruta: '/admin/professional-access-requests/query',
+    resumen:
+      'Los pedidos para ser profesional que esperan, del más viejo al más nuevo, de a páginas (limit hasta 50 y cursor, en el cuerpo): lo que pidió cada cuenta (el nombre profesional, el tipo, la matrícula, las áreas y el comentario), cuándo, y la cuenta: su identificador, su correo de acceso (lo ve solo Administración) y su estado operativo. Nada de salud. Cada lectura queda auditada.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: false,
+    request: ConsultarPedidosParaSerProfesionalRequestSchema,
+    exitos: [{ status: 200, schema: ListaDePedidosParaSerProfesionalResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD', 'INVALID_CURSOR'] },
+    fuente: 'DL-210 (pedido de Dirección del 2026-12-02) · 09v8 «Admin verificación reads · Audit REQUIRED» · ID propio de BE (familia SPR)',
+  },
+  {
+    id: 'API-SPR-04',
+    metodo: 'post',
+    ruta: '/admin/professional-access-requests/{requestId}/incorporation',
+    resumen:
+      'Incorporar desde un pedido: lo que pidió la cuenta, revisado por Administración (lo puede corregir), y dónde se verificó (rationale), con la misma lógica de API-ADM-14 sobre la cuenta del pedido: el perfil profesional con su nombre, su tipo y su matrícula, y por área la presentación, la verificación y la habilitación con los hechos de M-02 del administrador; la cuenta tiene que estar operativa y no ser administrativa ni profesional (422 VALIDATION_FAILED con sus issues, también SYNTHETIC_ACCOUNT_REQUIRED en test). En la misma transacción, el pedido queda HABILITADO. Un pedido que ya no está abierto (resuelto o corregido): 409 VERSION_CONFLICT; uno que no existe, 404. Devuelve la ficha del profesional. Desde ahí, la cuenta ve su espacio profesional sin volver a entrar.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: true,
+    request: IncorporarDesdePedidoRequestSchema,
+    exitos: [{ status: 201, schema: FichaDeProfesionalResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'], 422: ['VALIDATION_FAILED'] },
+    fuente: 'DL-210 (pedido de Dirección del 2026-12-02) · UF-04 y UF-D6 a UF-D8 de WP-USO-FINAL (API-ADM-14, DL-169) · ID propio de BE (familia SPR)',
+  },
+  {
+    id: 'API-SPR-05',
+    metodo: 'post',
+    ruta: '/admin/professional-access-requests/{requestId}/rejection',
+    resumen:
+      'No habilitar un pedido, con el motivo que lee la cuenta (reason, de 1 a 500 caracteres; si falta, 422 VALIDATION_FAILED con REASON_REQUIRED). La cuenta lo ve en su pedido y puede volver a pedir. Un pedido que ya no está abierto: 409 VERSION_CONFLICT; uno que no existe, 404. Solo se agrega; queda auditado sin el motivo.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: true,
+    request: NoHabilitarPedidoRequestSchema,
+    exitos: [{ status: 200, schema: PedidoParaSerProfesionalAdministrativoResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'], 422: ['VALIDATION_FAILED'] },
+    fuente: 'DL-210 (pedido de Dirección del 2026-12-02) · ID propio de BE (familia SPR)',
+  },
 ];
 
 /**
@@ -5787,6 +5863,8 @@ const LECTURAS_PROTEGIDAS: ReadonlySet<string> = new Set([
   // DL-209: el registro diario de la persona.
   'API-DIA-01',
   'API-DIA-03',
+  // DL-210: los pedidos para ser profesional, en Administración (como API-ADM-10).
+  'API-SPR-03',
 ]);
 // API-MED-02 escribe sin Idempotency-Key: la ruta firmada identifica la subida, y repetirla responde el mismo medio.
 // API-TIE-01 tampoco: cada evento trae su identificador, y repetirlo responde lo mismo sin sumar.

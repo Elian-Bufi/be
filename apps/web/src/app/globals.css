@@ -28343,3 +28343,72 @@ html:has(.estacion:not([data-en-el-asistente])) {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 }
+/* ─── DL-210: el pedido para ser profesional ──────────────────────────────────────────────────── */
+
+/* Un texto que la persona escribió con renglones (el comentario del pedido): se respetan. */
+.texto-con-renglones {
+  white-space: pre-line;
+}
+
+/* En la cuenta: el estado del pedido en una línea, y lo pedido plegado debajo. */
+.ser-profesional__estado {
+  margin: 0 0 0.5rem;
+}
+
+.ser-profesional__lo-pedido {
+  margin: 0.25rem 0 0.75rem;
+}
+
+.ser-profesional__lo-pedido summary {
+  cursor: pointer;
+  color: var(--tenue);
+}
+
+.ser-profesional__formulario {
+  margin-top: 0.5rem;
+}
+
+/* En Administración, encima de la lista de profesionales: cada pedido, sobrio, con sus dos acciones. */
+.pedidos-profesionales {
+  margin: 0.5rem 0 1.75rem;
+}
+
+.pedidos-profesionales > h2 {
+  margin: 0 0 0.25rem;
+}
+
+.pedidos-profesionales__lista {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pedido-profesional {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--superficie);
+}
+
+.pedido-profesional__nombre {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+}
+
+.pedido-profesional__datos {
+  margin: 0 0 0.35rem;
+}
+
+.pedido-profesional .acciones {
+  margin-top: 0.5rem;
+}
+
+.pedido-profesional .panel {
+  margin-top: 0.75rem;
+}
+
+.pedido-profesional .panel h4 {
+  margin: 0 0 0.35rem;
+}

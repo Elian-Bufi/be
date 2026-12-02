@@ -19,6 +19,7 @@ import { apiAdministrativa } from '../../lib/api-administrativa';
 import { ICONO_DE_FALLA, motivoDeFalla, razonDeFalla, type MotivoDeFalla } from '../../lib/fallas';
 import { LISTA_INICIAL, useAdministracion } from '../../lib/sesion-administrativa';
 import { IncorporarProfesional } from './incorporar';
+import { PedidosParaSerProfesional } from './pedidos-para-ser-profesional';
 import { Situacion } from './situacion';
 
 const L = COPY_ADMINISTRACION.lista;
@@ -112,6 +113,9 @@ export function ListaDeProfesionales() {
         <Icono nombre="info" tamano={18} />
         {COPY_ADMINISTRACION.noCertifica}
       </p>
+
+      {/* DL-210: lo que pidieron las cuentas desde «¿Sos profesional?», para incorporarlas o no habilitarlas. */}
+      <PedidosParaSerProfesional />
 
       {datos ? (
         <div className="pendientes-de-administracion">

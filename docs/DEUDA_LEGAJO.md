@@ -10008,3 +10008,64 @@ enfoques (openapi regenerado).
 
 **Lo que queda.** Ratificar DIA-D1 a DIA-D10 y la versión del texto; verlo en pantalla (los tres anchos) con una persona
 que comparta sus hábitos y con una que no.
+
+## DL-210 — El pedido para ser profesional, desde la cuenta
+
+**Prioridad:** alta (pedido de Dirección del 2026-12-02: Elián lo encontró en test) · UF-04 y UF-D6 a UF-D8 de
+WP-USO-FINAL (DL-169) · 08 §29 · 08 §33 · **Estado:** PROGRAMADA en `ux/perfil-de-la-persona`, sin integrar · SPR-D1 a
+SPR-D7, **a ratificar**. Si al integrar el número choca con otro paquete, se renumera.
+
+**Qué pasó.** Elián creó una cuenta nueva y no pudo pedir que Administración la acepte como profesional. «Incorporar un
+profesional» (API-ADM-14) trabajaba sobre una cuenta que ya existe y suponía que la persona lo había pedido «por el canal
+de ayuda», pero en la cuenta «Ayuda y contacto» dice que el canal todavía no está publicado: quien se registra (por
+ejemplo, desde «Sumate al piloto») no tenía cómo pedirlo dentro de BE.
+
+**Qué dice el legajo.** Nada en contra: la entrada de un profesional real la decide Administración con su verificación
+(UF-D6 a UF-D8); esto solo le da a la cuenta un lugar para pedirlo. No se edita el legajo.
+
+**Lo programado.**
+- **Las tablas `pedido_para_ser_profesional` y `resolucion_de_pedido_para_ser_profesional`** (migración
+  20261202160000): lo que pide la cuenta (el nombre profesional, el tipo, la matrícula de un sanitario, las áreas y un
+  comentario) y cómo terminó (HABILITADO, NO_HABILITADO con su motivo, o REEMPLAZADO al corregirlo). Solo se agregan;
+  una sola resolución por pedido; un solo pedido abierto por cuenta (con la fila de la identidad tomada, como API-ADM-14);
+  la forma de cada fila; quién resuelve (un administrador con su rol vigente, o la propia cuenta al corregir); HABILITADO
+  solo con el perfil ya creado; y el orden de los instantes, escritos con la hora de la base (`momentoDeLaBase`).
+- **La familia SPR:** API-SPR-01 (la cuenta pide o corrige, contra el pedido abierto que vio), API-SPR-02 (si ya es
+  profesional y su último pedido), API-SPR-03 (Administración, los pendientes del más viejo al más nuevo, con el correo
+  de la cuenta), API-SPR-04 (incorporar desde el pedido) y API-SPR-05 (no habilitarlo, con el motivo). Ya profesional:
+  409. La exportación de la persona (UF-06) suma sus pedidos, sin quién los resolvió.
+- **Una sola incorporación:** `AdministracionService.incorporarCuenta` es lo de API-ADM-14 (la cuenta en modo exclusivo y
+  sus problemas, el perfil con su matrícula y, por área, la presentación, la verificación y la habilitación con los hechos
+  del administrador); la usan API-ADM-14 y API-SPR-04, y deja HABILITADO el pedido abierto en la misma transacción.
+- **Website, la cuenta:** «¿Sos profesional?», con los mismos campos, rótulos y reglas que «Incorporar» (la regla de lo
+  profesional es una sola en el dominio, `evaluarDatosProfesionales`), y el estado en una línea: «Pedido enviado el 2 dic
+  · Administración lo está revisando», «Habilitado» o «No se habilitó: <motivo>». Pendiente, se corrige; no habilitado, se
+  vuelve a pedir con lo anterior cargado.
+- **Website, Administración:** la tarjeta «Pedidos para ser profesional» en «Lo que espera una acción», la sección del
+  mismo nombre en la navegación, y la lista de los pendientes encima de la de profesionales, con «Incorporar» (el mismo
+  formulario, ya completo, con «Dónde se verificó») y «No habilitar» (con el motivo que lee la cuenta).
+- Pruebas: dominio (`pedido-para-ser-profesional.test.ts`), website (TEST-SPR-WEB-01 a 03 y la navegación), integración
+  con PostgreSQL (`pedido-para-ser-profesional.int-spec.ts`, el bloque SPR del contrato y el TRUNCATE de las dos tablas)
+  y la trazabilidad de la familia.
+
+**Las decisiones, a ratificar.**
+- **SPR-D1 · Corregir es reemplazar:** mientras el pedido espera, la cuenta lo corrige y el nuevo reemplaza al que vio
+  (409 si cambió). Después de un «No se habilitó», vuelve a pedir; no hay un límite de veces, solo el cupo por hora de los
+  pedidos de la persona.
+- **SPR-D2 · Administración puede corregir lo pedido al incorporar** (el nombre, el tipo, la matrícula y las áreas): lo
+  que queda es lo verificado, no lo pedido. El pedido guarda lo que pidió la cuenta.
+- **SPR-D3 · Incorporar directamente por el correo (API-ADM-14) también resuelve el pedido abierto** de esa cuenta: no
+  queda esperando para siempre.
+- **SPR-D4 · El motivo de «No habilitar» lo lee la cuenta** (de 1 a 500 caracteres); no hay un fundamento interno aparte.
+  La auditoría no guarda el motivo, el comentario, la matrícula ni dónde se verificó.
+- **SPR-D5 · Sin sesión nueva:** al quedar habilitada, la cuenta ve su espacio profesional con la misma sesión (la
+  capacidad se lee en cada pantalla). La cuenta lo dice: «no hace falta que vuelvas a entrar».
+- **SPR-D6 · En `test` y en desarrollo se incorporan solo cuentas sintéticas** (`@example.invalid`), como en API-ADM-14
+  (08 §33). La cuenta real que Elián creó en test puede pedir, y Administración la ve, pero «Incorporar» responde «En este
+  ambiente solo se incorporan cuentas sintéticas». Si Dirección quiere probarlo con una cuenta real en test, es una
+  excepción a decidir aparte.
+- **SPR-D7 · Sin aviso por correo ni novedad:** la cuenta ve el estado al entrar a su cuenta («Ver si ya se resolvió»).
+  Avisarle cuando se resuelve queda para cuando haya correo (DL del proveedor) o como novedad.
+
+**Lo que queda.** Ratificar SPR-D1 a SPR-D7; verlo en pantalla (la cuenta y la consola, en los tres anchos); actualizar
+el manual de Administración de la entrega («Incorporar un profesional» ya no depende del canal de ayuda).

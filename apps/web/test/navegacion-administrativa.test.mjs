@@ -50,7 +50,7 @@ test('TEST-ADM-NAV-01 · la navegación lista todas las secciones, agrupadas y a
   const porGrupo = Object.fromEntries(grupos.map((g) => [g.clave, g.secciones.map((s) => s.href)]));
   assert.deepEqual(porGrupo, {
     personas: ['/admin/access', '/admin/rights', '/admin/incidents'],
-    profesionales: ['/admin', '/admin#incorporar'],
+    profesionales: ['/admin', '/admin#pedidos-para-ser-profesional', '/admin#incorporar'],
     catalogo: ['/admin/foods', '/admin/recipes', '/admin/training-templates', '/admin/exercises'],
     acceso: ['/admin/security'],
   });
@@ -67,6 +67,7 @@ test('TEST-ADM-NAV-01 · la navegación lista todas las secciones, agrupadas y a
   assert.equal(nombre('plantillas'), D.COPY_PLANTILLAS_DE_BE_EN_ADMINISTRACION.menu);
   assert.equal(nombre('ejercicios'), D.COPY_EJERCICIOS_EN_ADMINISTRACION.menu);
   assert.equal(nombre('incorporar'), D.COPY_ADMINISTRACION.incorporacion.abrir);
+  assert.equal(nombre('pedidos-profesionales'), D.COPY_PEDIDOS_PARA_SER_PROFESIONAL.titulo);
   assert.equal(nombre('seguridad'), D.COPY_ADMINISTRACION.consola.seguridad);
   // Restablecer el segundo factor de un profesional sigue la misma regla que /admin/access (DL-177): hoy no se ofrece.
   assert.equal(D.SEGUNDO_FACTOR_DEL_PROFESIONAL_EXIGIDO, false);
@@ -167,17 +168,21 @@ test('TEST-ADM-NAV-03 · lo pendiente del inicio: una lectura que falla dice «N
   assert.match(PENDIENTE, /\{cuenta\.tipo === 'falla' \? \(\n\s*<p id=\{cifra\} className="tarjeta-pendiente__falla">[\s\S]*?\{P\.noSePudo\}[\s\S]*?\) : \(\n\s*<p id=\{cifra\} className="tarjeta-pendiente__cifra cifra">\n\s*\{cifraDeLoPendiente\(cuenta\)\}/);
   assert.match(PENDIENTE, /if \(revisar\(r\.respuesta\)\) return;\n\s*setCuenta\(\{ tipo: 'falla' \}\);/);
   assert.match(PENDIENTE, /onClick=\{\(\) => setVuelta\(\(n\) => n \+ 1\)\}>\n\s*<Icono nombre="actualizar" tamano=\{18\} \/>\n\s*\{P\.reintentar\}/);
-  // Las cinco, cada una con su sección y el mismo filtro que su pantalla abre por omisión.
+  // Las seis, cada una con su sección y el mismo filtro que su pantalla abre por omisión (DL-210 sumó los pedidos para ser
+  // profesional, que son todos los que esperan).
   assert.deepEqual(
     L.PENDIENTES_DEL_INICIO.map((p) => [p.clave, p.seccion]),
     [
       ['pedidos', 'pedidos'],
       ['incidencias', 'incidencias'],
       ['profesionales', 'profesionales'],
+      ['pedidos-profesionales', 'pedidos-profesionales'],
       ['alimentos', 'alimentos'],
       ['recetario', 'recetario'],
     ],
   );
+  assert.equal(L.PENDIENTES_DEL_INICIO.find((p) => p.clave === 'pedidos-profesionales')?.nombre, 'Pedidos para ser profesional');
+  assert.match(PENDIENTE, /pedidosParaSerProfesional\(token, \{ limit: DE_A/);
   assert.match(PENDIENTE, /pedidosDeDerechos\(token, \{ state: 'RECEIVED', limit: DE_A/);
   assert.match(PENDIENTE, /incidencias\(token, \{ states: \['OPEN', 'IN_PROGRESS'\], limit: DE_A/);
   assert.match(INCIDENCIAS, /f === 'PENDIENTES' \? \['OPEN', 'IN_PROGRESS'\]/, 'las pendientes de la pantalla de incidencias');

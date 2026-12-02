@@ -69,6 +69,15 @@ export async function armarExportacion(tx: Tx, titularId: string, dominios: read
     registroDiario: await filas(tx.$queryRaw`
       SELECT to_jsonb(d) - 'procedencia' AS "fila" FROM "registro_diario" d
        WHERE d."asesorado_id" = ${titularId}::uuid ORDER BY d."fecha", d."version"`),
+    // DL-210: sus pedidos para ser profesional, con cómo terminó cada uno (sin quién lo resolvió: es de otra persona).
+    pedidosParaSerProfesional: await filas(tx.$queryRaw`
+      SELECT jsonb_build_object(
+               'pedido', to_jsonb(p) - 'procedencia',
+               'resolucion', CASE WHEN r."pedido_id" IS NULL THEN NULL
+                                  ELSE jsonb_build_object('tipo', r."tipo", 'motivo', r."motivo", 'momento', r."momento_de_ocurrencia") END) AS "fila"
+        FROM "pedido_para_ser_profesional" p
+        LEFT JOIN "resolucion_de_pedido_para_ser_profesional" r ON r."pedido_id" = p."id"
+       WHERE p."identidad_id" = ${titularId}::uuid ORDER BY p."momento_de_ocurrencia"`),
     notasDeCoordinacion: await filas(tx.$queryRaw`
       SELECT jsonb_build_object(
                'nota', to_jsonb(n) - 'procedencia',

@@ -24,6 +24,7 @@ import {
   COPY_NAVEGACION_ADMINISTRATIVA as N,
   gruposDeAdministracion,
   ID_DEL_PASO_DEL_ACCESO,
+  irAPedidosProfesionales,
   pedirIncorporar,
   seccionActual,
   seccionesAbiertas,
@@ -202,6 +203,7 @@ function ListaDeSecciones({
                 aria-current={como}
                 onClick={() => {
                   if (s.clave === 'incorporar') pedirIncorporar();
+                  if (s.clave === 'pedidos-profesionales') irAPedidosProfesionales();
                   alIr();
                 }}
               >

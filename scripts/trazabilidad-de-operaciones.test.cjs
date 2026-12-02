@@ -215,6 +215,26 @@ FAMILIAS_DE_BE.CEJ = 'DL-207';
  * un todo), ANT (las tomas) ni NUT. Se declara aparte para que se integre sin pisar a otra familia en paralelo.
  */
 FAMILIAS_DE_BE.DIA = 'DL-209';
+/**
+ * SPR (DL-210, pedido de Dirección del 2026-12-02): el pedido para ser profesional, desde la cuenta, y su resolución por
+ * Administración (incorporar desde el pedido, con la lógica de API-ADM-14, o no habilitarlo). El 09 no la tiene, y no es ADM
+ * (que administra profesionales ya registrados) ni RGT (los derechos del titular). Se declara aparte para que se integre
+ * sin pisar a otra familia en paralelo.
+ */
+FAMILIAS_DE_BE.SPR = 'DL-210';
+
+test('DL-210 · la familia SPR son las cinco operaciones del pedido para ser profesional, cada una cita DL-210 y el 09 no la usa', () => {
+  const spr = OPERACIONES.filter((o) => o.id.startsWith('API-SPR-'));
+  assert.deepEqual(spr.map((o) => [o.id, o.metodo, o.ruta]), [
+    ['API-SPR-01', 'post', '/me/professional-access-requests'],
+    ['API-SPR-02', 'get', '/me/professional-access-request'],
+    ['API-SPR-03', 'post', '/admin/professional-access-requests/query'],
+    ['API-SPR-04', 'post', '/admin/professional-access-requests/{requestId}/incorporation'],
+    ['API-SPR-05', 'post', '/admin/professional-access-requests/{requestId}/rejection'],
+  ]);
+  for (const o of spr) assert.ok(o.fuente.includes('DL-210'), `${o.id} no cita DL-210`);
+  assert.deepEqual([...del09.keys()].filter((id) => id.startsWith('API-SPR-')), []);
+});
 
 test('DL-209 · la familia DIA son las tres operaciones del registro diario, cada una cita DL-209 y el 09 no la usa', () => {
   const dia = OPERACIONES.filter((o) => o.id.startsWith('API-DIA-'));

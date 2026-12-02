@@ -22,6 +22,7 @@
  * - WP-GRAFICOS (GR-27): la familia GRF, los enfoques del profesional y dónde los elige (DL-174).
  * - WP-USO-FINAL (UF-11): la familia MFA, el segundo factor del profesional sobre su sesión común (DL-169); desde DL-177, sin exigencia.
  * - WP-USO-FINAL (UF-04): API-ADM-14 y 15, la entrada de los profesionales reales y su nombre profesional (DL-169).
+ * - DL-210: la familia SPR, el pedido para ser profesional desde la cuenta y su resolución en Administración.
  * - WP-USO-FINAL (UF-03): API-ACC-P1-01 y 02 y API-ADM-18, recuperar el acceso y la recuperación asistida (DL-169).
  * - WP-USO-FINAL (UF-07): API-SOP-01, el canal de ayuda y contacto (DL-169).
  * - WP-USO-FINAL (UF-05): API-ACC-08, aceptar la versión vigente de los términos o de la privacidad (DL-169).
@@ -2319,6 +2320,51 @@ it('TEST-CT (WP-USO-FINAL, UF-04): ADM-14 y ADM-15 — incorporar a un profesion
   await cambiar({ professionalName: 'Lic. Contrato', expectedName: 'Lic. Contrato Incorporada', rationale: 'Pedido.', extra: 1 }).expect(400); // UNKNOWN_FIELD
   await cambiar({ professionalName: 'Lic. Contrato', expectedName: 'X', rationale: 'Pedido.' }, randomUUID()).expect(404); // RESOURCE_NOT_FOUND
   await cambiar({ professionalName: 'Lic. Contrato Renombrada', expectedName: 'Lic. Contrato Incorporada', rationale: 'Pedido por el canal.' }).expect(200);
+});
+
+it('TEST-CT (DL-210): SPR-01 a 05 — el pedido para ser profesional, desde la cuenta y en Administración, con éxitos y errores declarados', async () => {
+  const a = await administradorListo(app, prisma, `ct-spr-${randomUUID().slice(0, 6)}`);
+  const correo = correoSintetico('ct-spr');
+  await registrarOk(app, correo, 'WEB');
+  const token = await tokenDe(app, correo, 'WEB');
+  const yo = conSesion(app, token);
+  const cuerpo = { professionalName: 'Lic. Contrato Pedido', profileType: 'HEALTH_PROFESSIONAL', license: { number: 'MN 000002', jurisdiction: 'Provincia sintética' }, scopes: ['NUTRICION'], comment: null, replacesRequestId: null };
+  // SPR-01 y SPR-02.
+  await request(app.getHttpServer()).post('/api/v1/me/professional-access-requests').set('Authorization', `Bearer ${token}`).send(cuerpo).expect(400); // INVALID_REQUEST: sin Idempotency-Key
+  await yo.post('/api/v1/me/professional-access-requests').send({ ...cuerpo, extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await yo.post('/api/v1/me/professional-access-requests').send({ ...cuerpo, scopes: [] }).expect(422); // VALIDATION_FAILED
+  await request(app.getHttpServer()).post('/api/v1/me/professional-access-requests').set('Idempotency-Key', claveDeIdempotencia()).send(cuerpo).expect(401); // AUTHENTICATION_REQUIRED
+  const primero = (await yo.post('/api/v1/me/professional-access-requests').send(cuerpo).expect(201)).body.data.requestId as string;
+  await yo.post('/api/v1/me/professional-access-requests').send(cuerpo).expect(409); // VERSION_CONFLICT: ya hay uno abierto
+  const pedido = (await yo.post('/api/v1/me/professional-access-requests').send({ ...cuerpo, replacesRequestId: primero }).expect(201)).body.data.requestId as string;
+  await yo.get('/api/v1/me/professional-access-request').expect(200);
+  await yo.get('/api/v1/me/professional-access-request?x=1').expect(400); // INVALID_REQUEST
+  await request(app.getHttpServer()).get('/api/v1/me/professional-access-request').expect(401); // AUTHENTICATION_REQUIRED
+  // SPR-03.
+  await adm(app, a.token).post('/admin/professional-access-requests/query').send({ limit: 5 }).expect(200);
+  await adm(app, a.token).post('/admin/professional-access-requests/query').send({ extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await adm(app, a.token).post('/admin/professional-access-requests/query').send({ cursor: 'no-es-un-cursor' }).expect(400); // INVALID_CURSOR
+  await adm(app, token).post('/admin/professional-access-requests/query').send({}).expect(403); // ACTION_FORBIDDEN: una sesión común
+  const sinSegundoFactor = (await primerFactor(app, a.correo).expect(201)).body.data.session.accessToken as string;
+  await adm(app, sinSegundoFactor).post('/admin/professional-access-requests/query').send({}).expect(403); // MFA_REQUIRED
+  await adm(app).post('/admin/professional-access-requests/query').send({}).expect(401); // AUTHENTICATION_REQUIRED
+  // SPR-05 y SPR-04.
+  const revisado = { professionalName: 'Lic. Contrato Pedido', profileType: 'HEALTH_PROFESSIONAL', license: { number: 'MN 000002', jurisdiction: 'Provincia sintética' }, scopes: ['NUTRICION'], rationale: 'Verificada en el registro sintético.' };
+  const resolver = (id: string, que: 'incorporation' | 'rejection', body: Record<string, unknown>) => adm(app, a.token).post(`/admin/professional-access-requests/${id}/${que}`).set('Idempotency-Key', claveDeIdempotencia()).send(body);
+  await adm(app, a.token).post(`/admin/professional-access-requests/${pedido}/rejection`).send({ reason: 'No.' }).expect(400); // INVALID_REQUEST: sin Idempotency-Key
+  await resolver(pedido, 'rejection', { reason: 'No.', extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await resolver(pedido, 'rejection', { reason: ' ' }).expect(422); // VALIDATION_FAILED
+  await resolver(randomUUID(), 'rejection', { reason: 'No.' }).expect(404); // RESOURCE_NOT_FOUND
+  await resolver(primero, 'rejection', { reason: 'No.' }).expect(409); // VERSION_CONFLICT: el reemplazado
+  await resolver(pedido, 'incorporation', { ...revisado, extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await resolver(pedido, 'incorporation', { ...revisado, rationale: '' }).expect(422); // VALIDATION_FAILED
+  await resolver(randomUUID(), 'incorporation', revisado).expect(404); // RESOURCE_NOT_FOUND
+  await resolver(primero, 'incorporation', revisado).expect(409); // VERSION_CONFLICT
+  await adm(app, sinSegundoFactor).post(`/admin/professional-access-requests/${pedido}/incorporation`).set('Idempotency-Key', claveDeIdempotencia()).send(revisado).expect(403); // MFA_REQUIRED
+  await resolver(pedido, 'rejection', { reason: 'Falta la matrícula.' }).expect(200);
+  const otro = (await yo.post('/api/v1/me/professional-access-requests').send(cuerpo).expect(201)).body.data.requestId as string;
+  await resolver(otro, 'incorporation', revisado).expect(201);
+  await yo.post('/api/v1/me/professional-access-requests').send(cuerpo).expect(409); // INVALID_STATE_TRANSITION: ya es profesional
 });
 
 it('TEST-CT (WP-USO-FINAL, UF-06): RGT-01 a 03, EXP-01, EXP-02 y su descarga, y ADM-16 y 17 — los derechos de la persona, con éxitos y errores declarados (DL-169)', async () => {

@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * Website `/account` (DL-025 A): Estado · Tu nombre · Tu identificador BE · Privacidad · Tus datos · Ayuda y contacto ·
- * Avisar un problema (RF-068) · Cómo entrás (RF-004) · Seguridad · Cerrar mi cuenta.
+ * Website `/account` (DL-025 A): Estado · ¿Sos profesional? (DL-210) · Tu nombre · Tu identificador BE · Privacidad · Tus
+ * datos · Ayuda y contacto · Avisar un problema (RF-068) · Cómo entrás (RF-004) · Seguridad · Cerrar mi cuenta.
  * - Tu nombre (DL-009 y DL-040, 2026-10-15): el que ven los profesionales con un vínculo vigente. Desde DL-169 (UF-D3)
  *   se cambia, pero no se quita. Una cuenta sin nombre no llega acá: lo completa antes, en «Antes de seguir».
  * - Estado: solo el estado operativo (TEST-RF-006: nunca «habilitado»).
@@ -42,6 +42,7 @@ import { fecha } from '../../lib/formato';
 import { TusDatos } from './tus-datos';
 import { AvisarUnProblema } from './avisar-un-problema';
 import { ComoEntras } from './como-entras';
+import { SerProfesional } from './ser-profesional';
 import { CanalDeContacto } from '../../components/canal-de-contacto';
 
 const ESTADO_OPERATIVO: Record<MeResponse['data']['accountOperationalState'], string> = {
@@ -156,6 +157,9 @@ export function Cuenta() {
           </p>
         ) : null}
       </section>
+
+      {/* DL-210: «¿Sos profesional?», el pedido para que Administración la incorpore como profesional, y su estado. */}
+      <SerProfesional token={token} alPerderSesion={sesionPerdida} alHabilitarse={cargarCuenta} />
 
       <TuNombre token={token} alPerderSesion={sesionPerdida} />
 

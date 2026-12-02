@@ -10,6 +10,8 @@ import { AccesoAdministrativoService } from './acceso-administrativo.service';
 import { AdministracionController } from './administracion.controller';
 import { AdministracionService } from './administracion.service';
 import { EjerciciosDeTodosService } from './ejercicios-de-todos.service';
+import { PedidosParaSerProfesionalController } from './pedidos-para-ser-profesional.controller';
+import { PedidosParaSerProfesionalService } from './pedidos-para-ser-profesional.service';
 import { PlantillasDeBeAdminService } from './plantillas-de-be-admin.service';
 import { RecetarioAdministradoController } from './recetario-administrado.controller';
 import { SegundoFactorGuard, SesionAdministrativaGuard } from './sesion-administrativa.guard';
@@ -21,8 +23,10 @@ import { SegundoFactorGuard, SesionAdministrativaGuard } from './sesion-administ
  */
 @Module({
   imports: [SesionModule, ProfesionalModule, DerechosModule, RecuperacionModule, IncidenciasModule, NutricionModule, MediosModule],
-  // El ABM del Recetario de BE (2026-12-01) va en su propio controlador, con el mismo prefijo y los mismos guardias.
-  controllers: [AdministracionController, RecetarioAdministradoController],
-  providers: [AccesoAdministrativoService, AdministracionService, SesionAdministrativaGuard, SegundoFactorGuard, PlantillasDeBeAdminService, EjerciciosDeTodosService],
+  // El ABM del Recetario de BE (2026-12-01) va en su propio controlador, con el mismo prefijo y los mismos guardias. El
+  // pedido para ser profesional (DL-210), también: la cuenta lo pide con su sesión común y Administración lo resuelve con la
+  // misma incorporación de API-ADM-14.
+  controllers: [AdministracionController, RecetarioAdministradoController, PedidosParaSerProfesionalController],
+  providers: [AccesoAdministrativoService, AdministracionService, SesionAdministrativaGuard, SegundoFactorGuard, PlantillasDeBeAdminService, EjerciciosDeTodosService, PedidosParaSerProfesionalService],
 })
 export class AdministracionModule {}
