@@ -1,7 +1,7 @@
 /**
  * C09 (pedido de Elián del 2/12): el objetivo del Resumen de Nutrición con sus macros dibujados, sin React (lo prueba
  * `apps/web/test/resumen-y-revisiones.test.mjs`; el dibujo, `macros-del-objetivo-en-pantalla.tsx`). Un anillo fino con la
- * parte de las kcal de cada macro y, al lado, la leyenda: ícono · Proteínas · 139 g · 26 % de las kcal.
+ * parte de las kcal de cada macro y, al lado, la leyenda: ícono · Proteínas · 139 g · 26 % de las 2.150 kcal.
  * - La parte de un macro en gramos por día sale de sus gramos con 4, 4 y 9 kcal por gramo (`KCAL_POR_GRAMO`), sobre las
  *   kcal indicadas: la misma cuenta que «Los gramos suman…» (NUP-07).
  * - Un macro en proporción de las kcal (objetivos viejos, `energy_share`) usa la proporción que escribió el profesional:
@@ -26,7 +26,7 @@ export interface ParteDelObjetivo {
   /** La parte de las kcal indicadas, de 0 a 1. */
   readonly parte: number;
   readonly enProporcion: boolean;
-  /** «26 % de las kcal»; en proporción, «25 % de las kcal (proporción)». */
+  /** «26 % de las 2.150 kcal»; en proporción, «25 % de las 2.150 kcal (proporción)»: siempre con su base (ED-30). */
   readonly porcentaje: string;
 }
 
@@ -59,7 +59,7 @@ export function repartoDelObjetivo(o: ObjetivoConMacros): RepartoDelObjetivo {
       gramos: enProporcion ? null : `${numero(d.value)} g`,
       parte,
       enProporcion,
-      porcentaje: `${numero(parte * 100, 0)} % de las kcal${enProporcion ? ' (proporción)' : ''}`,
+      porcentaje: `${numero(parte * 100, 0)} % de las ${numero(kcal, 0)} kcal${enProporcion ? ' (proporción)' : ''}`,
     };
   });
   // Si suman más que el total (los gramos pasan las kcal indicadas), la vuelta se reparte en la misma proporción.

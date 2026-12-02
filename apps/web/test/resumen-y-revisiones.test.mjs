@@ -86,9 +86,9 @@ test('TEST-RR-02 y C09: el objetivo de Nutrición, los macros dibujados con su u
   assert.deepEqual(
     r.partes.map((p) => [p.nombre, p.gramos, p.porcentaje]),
     [
-      ['Proteínas', '139 g', '26 % de las kcal'],
-      ['Carbohidratos', '250 g', '47 % de las kcal'],
-      ['Grasas', '66 g', '28 % de las kcal'],
+      ['Proteínas', '139 g', '26 % de las 2.150 kcal'],
+      ['Carbohidratos', '250 g', '47 % de las 2.150 kcal'],
+      ['Grasas', '66 g', '28 % de las 2.150 kcal'],
     ],
   );
   assert.deepEqual(
@@ -104,15 +104,15 @@ test('TEST-RR-02 y C09: el objetivo de Nutrición, los macros dibujados con su u
   assert.deepEqual(
     viejo.partes.map((p) => [p.gramos, p.porcentaje]),
     [
-      [null, '25 % de las kcal (proporción)'],
-      ['240 g', '42 % de las kcal'],
-      [null, '30 % de las kcal (proporción)'],
+      [null, '25 % de las 2.300 kcal (proporción)'],
+      ['240 g', '42 % de las 2.300 kcal'],
+      [null, '30 % de las 2.300 kcal (proporción)'],
     ],
   );
   // Si los gramos pasan las kcal indicadas, la vuelta se reparte: el anillo no se sale de sí.
   const pasado = MACROS.repartoDelObjetivo({ estimatedEnergyRequirement: { value: 2000 }, macronutrientDistribution: { protein: { value: 150, unit: 'g/day' }, carbohydrate: { value: 300, unit: 'g/day' }, fat: { value: 80, unit: 'g/day' } } });
   assert.ok(Math.abs(pasado.arcos.reduce((s, a) => s + a.largo, 0) - 1) < 1e-9);
-  assert.equal(pasado.partes[0].porcentaje, '30 % de las kcal', 'la leyenda dice la parte de las kcal indicadas, sin ajustar');
+  assert.equal(pasado.partes[0].porcentaje, '30 % de las 2.000 kcal', 'la leyenda dice la parte de las kcal indicadas, sin ajustar');
   // El «%» es la parte de las kcal, con su base (decisión del 18/11): nunca un cumplimiento.
   for (const fuente of [PANTALLA, leer('nutrition/macros-del-objetivo.ts')]) assert.doesNotMatch(fuente.replace(/\/\*[\s\S]*?\*\//g, ''), /cumplimiento|adherencia/i);
   // La unidad del texto de la tira de la ficha sigue igual: uno en proporción de las kcal no son gramos.
