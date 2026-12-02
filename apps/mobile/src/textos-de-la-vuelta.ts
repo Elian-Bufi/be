@@ -25,7 +25,7 @@ export const TEXTOS_DE_LA_VUELTA = {
   compartirTuIdentificador: 'Compartir tu identificador BE',
   tuInformacion: 'Tu información',
   misDatos: 'Mis datos',
-  misDatosDetalle: 'Nombre, estado de la cuenta e identificador',
+  misDatosDetalle: 'Nombre, sexo, teléfono, estado e identificador',
   misHabitos: 'Mis hábitos',
   quienVeQue: 'Quién ve qué',
   quienVeQueDetalle: 'Por profesional y por área',

@@ -9916,3 +9916,39 @@ historia es por adición y lo ya citado no cambia (REG-06-112). No se edita el l
 
 **Lo que queda.** Ratificar CEJ-D1 a CEJ-D7; mirarlo en pantalla con Dirección (no se corrieron los recorridos del
 navegador). El comando del operador sigue sirviendo para cargar zonas e imágenes en tanda.
+
+## DL-208 — El sexo para los cálculos y el teléfono celular, en el perfil propio
+
+**Prioridad:** alta (pedido de Dirección del 2026-12-02) · DL-009 y DL-040 (el perfil propio) · DL-169 (el nombre
+obligatorio) · DL-111 (el sexo no es un dato de la toma) · RR-D1 (la figura de «Última toma») · 06 §5.5 y REG-06-20 ·
+08 §4 y §11 (C3, contacto mínimo del vínculo) · **Estado:** PROGRAMADA en `ux/perfil-de-la-persona`, sin integrar ·
+PD-D1 a PD-D6, **a ratificar**. Si al integrar el número choca con otro paquete, se renumera.
+
+**Qué pidió Dirección.** Que la persona cargue su sexo y su teléfono celular desde la app, y que el profesional los use en
+la web: «la persona solo toca la aplicación; esa es su herramienta». Hasta acá BE no conocía el sexo de la persona (la
+calculadora lo pide en cada cálculo y DL-111 decidió que no es un dato de la toma), así que la figura de «Última toma» no
+sabía cuál mostrar; y no había un teléfono para escribirle.
+
+**Qué se hizo.** Dos columnas opcionales en la versión del perfil propio (migración `20261202120000`, con un CHECK del
+teléfono), API-ACC-10 (`PATCH /me/profile/personal-data`) para guardarlos, la capacidad `profile-details-1` para leerlos
+en API-ACC-06-PROPIA, y `adviseeProfile` en API-DSH-03 para el profesional. En la APK, «Datos para tus profesionales» en
+Mis datos y la tarjeta «Completá tus datos (2)» en Inicio; en la web, el teléfono en el encabezado de la ficha y la figura
+que empieza en el sexo declarado.
+
+- **PD-D1 · Los dos son opcionales y van en la versión del perfil:** cada cambio es una versión que copia lo demás
+  (cambiar el nombre no borra el teléfono, y al revés). NULL es «no contestó»; NO_INDICA, «Prefiero no decirlo»: en ese
+  caso el profesional elige el sexo en cada cálculo, como antes. Una vez contestado, el sexo no vuelve a NULL.
+- **PD-D2 · El teléfono se guarda normalizado:** solo dígitos con el código de país, de 8 a 15 (E.164 sin el «+»). En la
+  Argentina la APK agrega el 9 del celular (54 9 11 …), que es como lo marca WhatsApp.
+- **PD-D3 · Lo ve el profesional con un vínculo activo** (algún alcance ACEPTADO), más estricto que el nombre (que se ve
+  también en pausa): una pausa es la persona diciendo que por ahora no. Va en la ficha (API-DSH-03), que ya exige un
+  alcance que el PDP permita.
+- **PD-D4 · Una operación nueva, no un campo más en API-ACC-06,** y la lectura con capacidad: la APK 0.32 valida el perfil
+  con un objeto estricto y, sin la capacidad, recibe lo de siempre.
+- **PD-D5 · El teléfono no va a los logs, ni a los avisos push, ni a los correos;** la auditoría registra la operación, no
+  el valor. El sexo, tampoco.
+- **PD-D6 · El título en la APK es «Datos para tus profesionales»,** no «Tus datos»: así se llama la pantalla de los
+  derechos (descargar, pedir) en Perfil.
+
+**Lo que queda.** Ratificar PD-D1 a PD-D6; usar el sexo declarado en la calculadora de energía y en la de composición
+(hoy solo empieza la figura); mostrarlo en pantalla con Dirección y TalkBack en la sección nueva.

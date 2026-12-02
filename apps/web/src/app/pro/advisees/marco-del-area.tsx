@@ -34,7 +34,8 @@
  *   debajo (CTX-D03). Al cerrarse, el foco vuelve al botón. El marco pone el proveedor de citas: lo que se escribe en la
  *   sección (la evaluación, el objetivo) recibe lo que se cita desde el panel (CTX-D12).
  */
-import { COPY_PISTAS, COPY_VINCULO, COPY, todasLasPaginas, type DashboardResponse, type NombreDeIcono, type Vinculo } from '@be/domain';
+import { COPY_PISTAS, COPY_VINCULO, COPY, todasLasPaginas, type DashboardResponse, type NombreDeIcono, type PerfilDelAsesorado, type Vinculo } from '@be/domain';
+import { ProveedorDelPerfilDeLaPersona } from './datos-de-la-persona';
 import { Enlace } from '../../../components/enlace';
 import { useSearchParams } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -205,6 +206,7 @@ export function MarcoDelArea<C extends string>({
   const yoId = yo.tipo === 'listo' ? yo.id : null;
   const [acceso, setAcceso] = useState<Acceso>({ tipo: 'cargando' });
   const [resumen, setResumen] = useState<LecturaDelResumen>(null);
+  const [perfilDeLaPersona, setPerfilDeLaPersona] = useState<PerfilDelAsesorado | null>(null);
   // Sube con «Ver» en «Hay datos nuevos»: la sección se monta de nuevo y sus lecturas salen otra vez.
   const [version, setVersion] = useState(0);
   const [hayNuevos, setHayNuevos] = useState(false);
@@ -235,8 +237,13 @@ export function MarcoDelArea<C extends string>({
       setAcceso(vinculos ? { tipo: 'listo', vinculos } : { tipo: 'error' });
       // Una falla de red no es una revocación: solo cambia lo que una respuesta dice de forma explícita.
       const dominios = panel?.ok ? panel.datos.data.domains : null;
+      // DL-208: el sexo y el teléfono que la persona cargó, de la misma lectura, para las secciones (la figura de «Última toma»).
+      if (panel?.ok) setPerfilDeLaPersona(panel.datos.data.adviseeProfile);
       if (dominios) setResumen(dominios);
-      else if (panel && !panel.ok && panel.tipo === 'API' && panel.codigo === 'RESOURCE_NOT_FOUND') setResumen('nada');
+      else if (panel && !panel.ok && panel.tipo === 'API' && panel.codigo === 'RESOURCE_NOT_FOUND') {
+        setResumen('nada');
+        setPerfilDeLaPersona(null);
+      }
       // RP-01: la huella, con lo que se leyó (si se leyó todo); una falla no se compara.
       if (!conLaHuella || !vinculos || !dominios) return;
       const sePuede: LecturaPorArea = (d) => dominios[CLAVE_DEL_DOMINIO[d]].available;
@@ -454,11 +461,13 @@ export function MarcoDelArea<C extends string>({
           <Contexto.Provider value={contexto}>
             <ContextoDeLaPersona.Provider value={nombre}>
               <ContextoDelResumenDelMarco.Provider value={resumen}>
+              <ProveedorDelPerfilDeLaPersona value={perfilDeLaPersona}>
               {!token ? <EsperandoSesion /> : null}
               {token && yo.tipo === 'cargando' ? <Cargando /> : null}
               {token && yo.tipo === 'error' ? <ErrorConReintento onReintentar={cargarYo} /> : null}
               {token && yo.tipo === 'sin-espacio' ? <SinEspacioProfesional /> : null}
               {listo ? retirado ? <NoDisponibleEnElArea /> : children : null}
+              </ProveedorDelPerfilDeLaPersona>
               </ContextoDelResumenDelMarco.Provider>
             </ContextoDeLaPersona.Provider>
           </Contexto.Provider>

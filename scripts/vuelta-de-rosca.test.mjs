@@ -176,7 +176,7 @@ test('TEST-AVR-004 · Perfil: quién sos, tu información, tus profesionales, fo
   assert.deepEqual(
     perfil.baldosasDePerfil({ habitos: { cargados: true, losReciben: 2 } }).map((b) => [b.titulo, b.detalle]),
     [
-      ['Mis datos', 'Nombre, estado de la cuenta e identificador'],
+      ['Mis datos', 'Nombre, sexo, teléfono, estado e identificador'],
       ['Mis hábitos', 'Los ven 2 profesionales'],
       ['Quién ve qué', 'Por profesional y por área'],
       ['Notas entre tus profesionales', 'Lo que se escriben sobre vos'],

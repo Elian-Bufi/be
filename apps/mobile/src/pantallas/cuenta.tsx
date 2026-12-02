@@ -32,6 +32,7 @@ import { Aviso, Ayuda, Boton, Dato, Parrafo, Seccion, Titulo, estilos as ui, est
 import { retirarAlSalir } from '../avisos';
 import { dependenciasDeAvisos } from '../avisos-del-telefono';
 import { SeccionDeAvisos, SeccionDeTuNombre } from './cuenta-avisos-y-nombre';
+import { SeccionDeDatosDelPerfil } from './cuenta-datos-del-perfil';
 
 /**
  * Antes de cerrar la sesión: este teléfono deja de recibir los avisos de la cuenta (DL-133). Lo mejor posible y con
@@ -123,6 +124,9 @@ export function PantallaDeCuenta({
       </Seccion>
 
       <SeccionDeTuNombre token={token} sesionPerdida={sesionPerdida} />
+
+      {/* DL-208: el sexo para los cálculos y el teléfono celular, para tus profesionales. Ninguno es obligatorio. */}
+      <SeccionDeDatosDelPerfil token={token} sesionPerdida={sesionPerdida} />
 
       <Seccion titulo={COPY_VINCULO.tuIdentificador}>
         {cuenta.tipo === 'cargando' ? <Cargando /> : null}

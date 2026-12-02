@@ -25,6 +25,7 @@
  * - WP-USO-FINAL (UF-03): API-ACC-P1-01 y 02 y API-ADM-18, recuperar el acceso y la recuperación asistida (DL-169).
  * - WP-USO-FINAL (UF-07): API-SOP-01, el canal de ayuda y contacto (DL-169).
  * - WP-USO-FINAL (UF-05): API-ACC-08, aceptar la versión vigente de los términos o de la privacidad (DL-169).
+ * - DL-208: API-ACC-10, el sexo para los cálculos y el teléfono celular del perfil propio.
  * - RF-068 y RF-004: las familias INC y MET, las incidencias y los métodos de acceso de la cuenta propia (DL-172).
  * - WP-PULIDO-GRANDES (DL-173): API-TRN-25 y sus variantes LISTA y PROPIA (PG-15) y la familia NPP (PG-16).
  * - WP-PLANTILLAS-DE-ENTRENAMIENTO (DL-182): API-TPL-06 a 14, la preparación de una plantilla sin persona.
@@ -220,6 +221,14 @@ it('TEST-CT (WP-02): se ejercitan éxitos y errores de las siete operaciones de 
   await conSesion(app, token).patch('/api/v1/me/profile').send({ expectedVersion: 'v1', changes: { displayName: 'Ana', email: 'ana@example.invalid' } }).expect(400); // UNKNOWN_FIELD
   await conSesion(app, token).patch('/api/v1/me/profile').send({ expectedVersion: 'uno', changes: { displayName: 'Ana' } }).expect(400); // INVALID_REQUEST
   await request(servidor).patch('/api/v1/me/profile').send({ expectedVersion: 'v1', changes: { displayName: 'Ana' } }).expect(401);
+  // ACC-10: el sexo para los cálculos y el teléfono celular (DL-208).
+  const datos = () => conSesion(app, token).patch('/api/v1/me/profile/personal-data');
+  await datos().send({ expectedVersion: 'v2', changes: { sex: 'FEMENINO', phone: '+54 9 11 5555-0000' } }).expect(200);
+  await datos().send({ expectedVersion: 'v2', changes: { sex: 'MASCULINO' } }).expect(409); // VERSION_CONFLICT
+  await datos().send({ expectedVersion: 'v3', changes: { phone: '123' } }).expect(422); // INVALID_PROFILE_DATA (INVALID_PHONE)
+  await datos().send({ expectedVersion: 'v3', changes: { sex: 'OTRO' } }).expect(400); // INVALID_REQUEST
+  await datos().send({ expectedVersion: 'v3', changes: { sex: 'FEMENINO', email: 'ana@example.invalid' } }).expect(400); // UNKNOWN_FIELD
+  await request(servidor).patch('/api/v1/me/profile/personal-data').send({ expectedVersion: 'v3', changes: { sex: 'FEMENINO' } }).expect(401);
   // ACC-07: lo que falta para seguir (DL-169, UF-D4).
   await conSesion(app, token).get('/api/v1/me/pending-steps').expect(200);
   await conSesion(app, token).get('/api/v1/me/pending-steps?x=1').expect(400);

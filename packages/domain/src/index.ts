@@ -7,6 +7,7 @@ export * from './identificador';
 export * from './procedencia';
 export * from './contratos';
 export * from './contratos-perfil-propio';
+export * from './datos-del-perfil';
 export * from './cliente-http';
 export * from './copy';
 export * from './maquina';

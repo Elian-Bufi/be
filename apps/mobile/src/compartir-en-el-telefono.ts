@@ -171,8 +171,11 @@ export interface MarcaDeLaTarjeta {
   suscribir(alCambiar: () => void): () => void;
 }
 
-/** La marca de «ya la vio», una vez por cuenta en este teléfono (como la explicación de los tiempos, AV2-33). */
-export function crearMarcaDeLaTarjeta(almacen: AlmacenDeTexto): MarcaDeLaTarjeta {
+/**
+ * La marca de «ya la vio», una vez por cuenta en este teléfono (como la explicación de los tiempos, AV2-33). `claveDeEsta`:
+ * la de otra tarjeta de una vez (DL-208, «Completá tus datos»); por omisión, la de «Compartir todo».
+ */
+export function crearMarcaDeLaTarjeta(almacen: AlmacenDeTexto, claveDeEsta: (cuenta: string) => string = claveDeLaTarjeta): MarcaDeLaTarjeta {
   const vistas = new Map<string, boolean>();
   const oyentes = new Set<() => void>();
   const fijar = (cuenta: string, vista: boolean) => {
@@ -186,7 +189,7 @@ export function crearMarcaDeLaTarjeta(almacen: AlmacenDeTexto): MarcaDeLaTarjeta
       if (vistas.has(cuenta)) return vistas.get(cuenta) === true;
       let vista = false;
       try {
-        vista = (await almacen.getItem(claveDeLaTarjeta(cuenta))) === '1';
+        vista = (await almacen.getItem(claveDeEsta(cuenta))) === '1';
       } catch {
         vista = false;
       }
@@ -196,7 +199,7 @@ export function crearMarcaDeLaTarjeta(almacen: AlmacenDeTexto): MarcaDeLaTarjeta
     async marcar(cuenta) {
       fijar(cuenta, true);
       try {
-        await almacen.setItem(claveDeLaTarjeta(cuenta), '1');
+        await almacen.setItem(claveDeEsta(cuenta), '1');
         return true;
       } catch {
         return false;

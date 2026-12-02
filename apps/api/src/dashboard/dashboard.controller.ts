@@ -6,7 +6,7 @@ import { errores } from '../http/errores';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProcesoService } from '../proceso/proceso.service';
 import { actorDe, SesionGuard } from '../sesion/sesion.guard';
-import { nombreDeAsesoradoPara } from '../vinculo/lectura';
+import { nombreDeAsesoradoPara, perfilDelAsesoradoPara } from '../vinculo/lectura';
 import { resumenDeAntropometria, resumenDeEntrenamiento, resumenDeNutricion, type Periodo } from './lectura-dashboard';
 
 /**
@@ -56,10 +56,13 @@ export class DashboardController {
       return Object.fromEntries(entradas) as DashboardResponse['data']['domains'];
     });
 
+    const cliente = this.prisma as unknown as Prisma.TransactionClient;
     return {
       data: {
         // Con su nombre si el vínculo está vigente; si no, la referencia neutral (DL-040).
-        advisee: { identityId: titularId, displayName: await nombreDeAsesoradoPara(this.prisma as unknown as Prisma.TransactionClient, profesionalId, titularId) },
+        advisee: { identityId: titularId, displayName: await nombreDeAsesoradoPara(cliente, profesionalId, titularId) },
+        // DL-208: el sexo para los cálculos y el teléfono que la persona cargó, con un vínculo activo; si no, null.
+        adviseeProfile: await perfilDelAsesoradoPara(cliente, profesionalId, titularId),
         period: periodo,
         partialView: decisiones.porAlcance.some((d) => !d.decision.permitida),
         domains: dominios,

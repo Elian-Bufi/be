@@ -222,7 +222,10 @@ test('TEST-RR-32 · cada valor abre su evolución, con el período de la anterio
 });
 
 test('TEST-RR-30 · la figura la elige el profesional, no se guarda ni se deduce; los valores van en HTML', () => {
-  assert.match(PANTALLA, /const \[sexo, setSexo\] = useState<SexoDeLaLamina \| null>\(null\);/, 'empieza sin figura');
+  // DL-208: empieza en la figura del sexo que la persona declaró en la app, si lo declaró; si no, sin figura. Lo que elige
+  // el profesional manda, y nada se guarda.
+  assert.match(PANTALLA, /const \[elegida, setSexo\] = useState<SexoDeLaLamina \| null>\(null\);/, 'nada elegido al entrar');
+  assert.match(PANTALLA, /const sexo = elegida \?\? figuraDelSexo\(perfilDeLaPersona\?\.sex\);/, 'sin elegir, la del sexo declarado o ninguna');
   for (const [nombre, fuente] of [
     ['módulo', MODULO],
     ['pantalla', PANTALLA],

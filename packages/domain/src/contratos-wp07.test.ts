@@ -178,6 +178,8 @@ test('09 §22 · las 8 operaciones FRM están en el documento, sin cancelar/rech
 test('09v11 §15 · un dominio disponible trae el resumen de su dominio, y `null` cuando todavía no hay datos', () => {
   const base = {
     advisee: { identityId: '11111111-1111-4111-8111-111111111111', displayName: 'Asesorado sintético' },
+    // DL-208: lo que la persona cargó para sus profesionales (acá, nada todavía).
+    adviseeProfile: { sex: null, phone: null },
     period: { start: null, end: null },
     partialView: true,
     domains: {
@@ -211,6 +213,7 @@ test('09v11 §15 · un resumen con una clave fuera del contrato se rechaza: el d
   const conScore = {
     data: {
       advisee: { identityId: '11111111-1111-4111-8111-111111111111', displayName: 'Asesorado sintético' },
+      adviseeProfile: { sex: null, phone: null },
       period: { start: null, end: null },
       partialView: false,
       domains: {

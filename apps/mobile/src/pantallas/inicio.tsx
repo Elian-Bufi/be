@@ -38,6 +38,7 @@ import { HoraDeLoQueVes } from '../hora-en-pantalla';
 import { estilosPorTema, Titulo } from '../ui';
 import { CompartirConTusProfesionales } from '../compartir';
 import { AccesoIncompleto } from './inicio-acceso';
+import { CompletaTusDatos } from './inicio-datos-del-perfil';
 import { ActividadDeEntrenamiento, EntrenamientoDeHoy } from './inicio-entrenamiento';
 import { Pendientes } from './inicio-informacion';
 import { Mediciones } from './inicio-mediciones';
@@ -72,6 +73,8 @@ export function PantallaDeInicio({ token, identidadId, salir, ir }: { token: str
       <AccesoIncompleto token={token} sesionPerdida={sesionPerdida} ir={ir} />
       {/* WP-COMPARTIR (DL-176): para quien ya tiene vínculos, la tarjeta única «Compartir todo con tus profesionales», una vez. */}
       <CompartirConTusProfesionales token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} ir={ir} />
+      {/* DL-208: «Completá tus datos (2)», discreta, hasta que estén o la persona la cierre. */}
+      <CompletaTusDatos token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} ir={ir} />
       {conTira ? <TiraDeLaSemana tira={tira} /> : null}
       <EntrenamientoDeHoy token={token} dia={hoy} lectura={entrenamientoDeHoy} registradas={actividad.r ? (actividad.r.ok ? actividad.r.datos.sesiones : null) : undefined} sesionPerdida={sesionPerdida} ir={ir} />
       <NutricionDeHoy token={token} sesionPerdida={sesionPerdida} ir={ir} />

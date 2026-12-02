@@ -1103,6 +1103,32 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "sex": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "FEMENINO",
+                                "MASCULINO",
+                                "NO_INDICA"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "phone": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[1-9]\\d{7,14}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -1185,8 +1211,8 @@
       },
       "get": {
         "operationId": "API-ACC-06-PROPIA",
-        "summary": "El perfil propio con su versión efectiva, para editarlo. Va aparte de /me, cuya respuesta estricta valida la APK instalada.",
-        "description": "Fuente: variante de lectura de API-ACC-06 (09v8:509-554) · ID propio de BE (sufijo PROPIA) · DEUDA_LEGAJO DL-009 y DL-040. AuthN: SESSION.",
+        "summary": "El perfil propio con su versión efectiva, para editarlo. Va aparte de /me, cuya respuesta estricta valida la APK instalada. Desde DL-208, a un cliente que declara la capacidad `profile-details-1` (X-BE-Capabilities) le suma `sex` (el sexo para los cálculos: FEMENINO, MASCULINO o NO_INDICA, «Prefiero no decirlo») y `phone` (el celular, solo dígitos con el código de país), `null` si la persona no los cargó; a quien no la declara, la forma de siempre. Lo mismo vale para la respuesta de API-ACC-06.",
+        "description": "Fuente: variante de lectura de API-ACC-06 (09v8:509-554) · ID propio de BE (sufijo PROPIA) · DEUDA_LEGAJO DL-009 y DL-040 · DL-208 (el sexo y el teléfono, con la capacidad). AuthN: SESSION.",
         "security": [
           {
             "sesion": []
@@ -1250,6 +1276,32 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "sex": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "FEMENINO",
+                                "MASCULINO",
+                                "NO_INDICA"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "phone": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[1-9]\\d{7,14}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -1280,6 +1332,228 @@
           },
           "401": {
             "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/profile/personal-data": {
+      "patch": {
+        "operationId": "API-ACC-10",
+        "summary": "Guardar los datos del perfil propio para tus profesionales (DL-208): el sexo para los cálculos (`sex`: FEMENINO, MASCULINO o NO_INDICA) y el teléfono celular (`phone`: como lo escribió la persona, o `null` para quitarlo), uno o los dos; ninguno es obligatorio. Con la versión esperada, como API-ACC-06: cada cambio es una versión nueva del perfil que copia lo que no cambia (el nombre, y el otro dato), y una versión vieja responde 409 VERSION_CONFLICT. El teléfono se guarda normalizado, solo dígitos con el código de país: si no quedan de 8 a 15, 422 INVALID_PROFILE_DATA con el issue INVALID_PHONE; un sexo fuera de la lista, 400; sin ninguno de los dos, 400 con el issue NO_CHANGES. Una cuenta sin nombre lo completa antes (422 con DISPLAY_NAME_REQUIRED). La respuesta trae siempre `sex` y `phone`. Los ve el profesional con un vínculo activo, en la ficha (API-DSH-03). Auditado sin los valores.",
+        "description": "Fuente: DL-208 (pedido de Dirección del 2026-12-02: el sexo y el celular, desde la APK) · 06 §5.5 y REG-06-20 (historia por adición) · 08 §11 (C3, contacto mínimo del vínculo) · ID nuevo de la familia ACC, que el 09 no usa. AuthN: SESSION.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "expectedVersion": {
+                    "type": "string",
+                    "pattern": "^v\\d+$"
+                  },
+                  "changes": {
+                    "type": "object",
+                    "properties": {
+                      "sex": {
+                        "type": "string",
+                        "enum": [
+                          "FEMENINO",
+                          "MASCULINO",
+                          "NO_INDICA"
+                        ]
+                      },
+                      "phone": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 40
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "expectedVersion",
+                  "changes"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "displayName": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "version": {
+                          "type": "string",
+                          "pattern": "^v\\d+$"
+                        },
+                        "updatedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "sex": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "FEMENINO",
+                                "MASCULINO",
+                                "NO_INDICA"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "phone": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[1-9]\\d{7,14}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "displayName",
+                        "version",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST | UNKNOWN_FIELD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ErrorEnvelope: VERSION_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ErrorEnvelope: INVALID_PROFILE_DATA",
             "content": {
               "application/json": {
                 "schema": {
@@ -7697,8 +7971,8 @@
     "/advisees/{adviseeId}/dashboard": {
       "get": {
         "operationId": "API-DSH-03",
-        "summary": "Dashboard del asesorado para un profesional, evaluado por el PDP en cada alcance. Cada alcance permitido trae el resumen factual de su dominio, o `null` si todavía no tiene datos. Ningún alcance autorizado → 404 idéntico a inexistente.",
-        "description": "Fuente: 09v11:895-950 · 08:581, 09:715 (SESSION con datos sintéticos) · DEUDA_LEGAJO DL-031. AuthN: SESSION.",
+        "summary": "Dashboard del asesorado para un profesional, evaluado por el PDP en cada alcance. Cada alcance permitido trae el resumen factual de su dominio, o `null` si todavía no tiene datos. Ningún alcance autorizado → 404 idéntico a inexistente. Desde DL-208, `adviseeProfile` trae lo que la persona cargó para sus profesionales: el sexo para los cálculos y el teléfono celular (solo dígitos con el código de país), con un vínculo activo; si no, o si no los cargó, `null`.",
+        "description": "Fuente: 09v11:895-950 · 08:581, 09:715 (SESSION con datos sintéticos) · DEUDA_LEGAJO DL-031 · DL-208 (adviseeProfile). AuthN: SESSION.",
         "security": [
           {
             "sesion": []
@@ -7783,6 +8057,42 @@
                           "required": [
                             "identityId",
                             "displayName"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "adviseeProfile": {
+                          "type": "object",
+                          "properties": {
+                            "sex": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "FEMENINO",
+                                    "MASCULINO",
+                                    "NO_INDICA"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "phone": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "pattern": "^[1-9]\\d{7,14}$"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "sex",
+                            "phone"
                           ],
                           "additionalProperties": false
                         },
@@ -8548,6 +8858,7 @@
                       },
                       "required": [
                         "advisee",
+                        "adviseeProfile",
                         "period",
                         "partialView",
                         "domains"

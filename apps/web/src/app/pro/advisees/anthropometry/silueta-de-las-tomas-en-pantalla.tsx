@@ -5,6 +5,8 @@
  * de `silueta-de-las-tomas.ts`, sin React; acá se dibujan.
  * - **La figura la elige el profesional** (Hombre o Mujer), cada vez, y no se guarda (RR-D1; DL-111). Nunca se deduce
  *   del método de cálculo. Hasta elegirla se ven los valores en pares (la última toma y la diferencia), sin el cuerpo.
+ *   Desde DL-208, si la persona dijo en la app su sexo para los cálculos, empieza en esa figura (`figuraDelSexo`): es lo
+ *   que ella declaró, no una deducción, y el profesional la sigue pudiendo cambiar.
  * - **Cada valor es un enlace** a Antropometría › Evolución con esa medida elegida (RR-32, `metrica=`) y el período que va
  *   de la toma anterior a la última. Los enlaces son el camino del teclado y del lector de pantalla; el dibujo va oculto
  *   para él. Pasar por un valor, o llegar con el foco, marca su sitio y su guía.
@@ -16,6 +18,8 @@ import { COPY_ANTROPOMETRIA as C, type EncuadreEnSerie, type FamiliaDeLaLamina, 
 import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Enlace } from '../../../../components/enlace';
 import { Icono } from '../../../../components/icono';
+import { usePerfilDeLaPersona } from '../datos-de-la-persona';
+import { figuraDelSexo } from './figura-del-sexo';
 import {
   cuantasHay,
   diferenciaEnPalabras,
@@ -68,7 +72,11 @@ export function SiluetaDeLasTomas({
 }) {
   const id = useId();
   const inicial = useMemo(() => vistaInicial(ultima.valores), [ultima.valores]);
-  const [sexo, setSexo] = useState<SexoDeLaLamina | null>(null);
+  // DL-208: si la persona dijo en la app su sexo para los cálculos, la figura empieza en la suya; lo que elige el
+  // profesional manda. Si no lo dijo (o prefirió no decirlo), empieza sin figura, como antes.
+  const perfilDeLaPersona = usePerfilDeLaPersona();
+  const [elegida, setSexo] = useState<SexoDeLaLamina | null>(null);
+  const sexo = elegida ?? figuraDelSexo(perfilDeLaPersona?.sex);
   const [encuadre, setEncuadre] = useState<EncuadreEnSerie>(inicial.encuadre);
   const [familia, setFamilia] = useState<FamiliaDeLaLamina>(inicial.familia);
   const [activo, setActivo] = useState<string | null>(null);

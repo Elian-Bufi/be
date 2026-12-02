@@ -40,6 +40,14 @@ enum TipoDeMetodoDeAcceso {
   GOOGLE
 }
 
+/// DL-208 — el sexo para los cálculos, en el perfil propio: lo declara la persona desde la APK. NO_INDICA es una
+/// respuesta («Prefiero no decirlo»), distinta de no haber contestado (NULL en la versión).
+enum SexoParaLosCalculos {
+  FEMENINO
+  MASCULINO
+  NO_INDICA
+}
+
 /// Estado de sesión — infraestructura (06:1839 no la define). Lista blanca: ACTIVA → FINALIZADA | REVOCADA.
 enum EstadoDeSesion {
   ACTIVA
@@ -371,16 +379,24 @@ model PerfilPropio {
   @@map("perfil_propio")
 }
 
-/// Una versión del perfil propio (06 §5.5; REG-06-20): se agrega, nunca se edita ni se borra. Hoy lleva solo el nombre
-/// visible (C3, «contacto mínimo del vínculo», 08 §11): NULL es «sin nombre», y el profesional ve la referencia neutral.
+/// Una versión del perfil propio (06 §5.5; REG-06-20): se agrega, nunca se edita ni se borra. Lleva el nombre visible
+/// (C3, «contacto mínimo del vínculo», 08 §11): NULL es «sin nombre», y el profesional ve la referencia neutral. Desde
+/// DL-208 (pedido de Dirección del 2026-12-02), también el sexo para los cálculos y el teléfono celular, los dos
+/// opcionales. Cada versión copia lo que no cambia: cambiar el nombre no borra el teléfono, y al revés.
 model VersionDePerfilPropio {
-  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  perfilPropioId    String   @map("perfil_propio_id") @db.Uuid
+  id                String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  perfilPropioId    String               @map("perfil_propio_id") @db.Uuid
   /// 1, 2, 3…: el número de la versión dentro del perfil, y el `version` del contrato («v1»).
   numero            Int
-  nombreVisible     String?  @map("nombre_visible")
+  nombreVisible     String?              @map("nombre_visible")
+  /// DL-208: el que usan las fórmulas de energía y de composición corporal. NULL: la persona todavía no lo dijo;
+  /// NO_INDICA: prefirió no decirlo (el profesional lo elige en cada cálculo, como antes).
+  sexo              SexoParaLosCalculos?
+  /// DL-208: el celular, solo dígitos y con el código de país (E.164 sin el «+»: 5491155550000). Dato C3 (08 §4): lo ve
+  /// el profesional con un vínculo activo, para escribirle; nunca va a los logs, a los avisos ni a los correos.
+  telefono          String?
   procedencia       Json
-  momentoDeRegistro DateTime @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+  momentoDeRegistro DateTime             @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
 
   perfilPropio PerfilPropio  @relation("VersionesDelPerfilPropio", fields: [perfilPropioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   efectivaEn   PerfilPropio? @relation("VersionEfectivaDelPerfilPropio")

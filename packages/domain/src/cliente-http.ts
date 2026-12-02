@@ -28,6 +28,7 @@ import {
   LoQueFaltaParaSeguirResponseSchema,
   PerfilPropioResponseSchema,
   type EditarPerfilPropioRequest,
+  type GuardarDatosDelPerfilPropioRequest,
   type LoQueFaltaParaSeguirResponse,
   type PerfilPropioResponse,
 } from './contratos-perfil-propio';
@@ -736,6 +737,13 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
      */
     editarPerfilPropio(token: string, cuerpo: EditarPerfilPropioRequest): Promise<Resultado<PerfilPropioResponse>> {
       return llamar('PATCH', '/me/profile', { token, cuerpo, esquema: PerfilPropioResponseSchema });
+    },
+    /**
+     * API-ACC-10 (DL-208): guarda el sexo para los cálculos o el teléfono celular, uno o los dos, con la versión esperada.
+     * La versión nueva copia lo que no cambia. Un teléfono que no queda en 8 a 15 dígitos, 422 con INVALID_PHONE.
+     */
+    guardarDatosDelPerfilPropio(token: string, cuerpo: GuardarDatosDelPerfilPropioRequest): Promise<Resultado<PerfilPropioResponse>> {
+      return llamar('PATCH', '/me/profile/personal-data', { token, cuerpo, esquema: PerfilPropioResponseSchema });
     },
     /**
      * API-ACC-07 (DL-169, UF-D4): lo que la cuenta tiene que completar antes de usar BE. Vacío, sigue; con pasos, la

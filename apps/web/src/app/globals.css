@@ -4659,6 +4659,31 @@ ul.modos-de-analizar__aviso {
   line-height: 1.2;
 }
 
+/* DL-208: el celular de la persona, al lado del nombre, en voz baja: el número tenue y sus dos accesos discretos. No se
+   parte: si no entra, baja entero al renglón siguiente. «Número copiado» ocupa su lugar siempre, para no mover nada. */
+.marco-de-la-ficha__telefono {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem 0.25rem;
+  margin: 0;
+  font-size: 0.94rem;
+}
+
+.marco-de-la-ficha__numero {
+  margin-inline-end: 0.25rem;
+  color: var(--tenue);
+  white-space: nowrap;
+}
+
+.marco-de-la-ficha__telefono .boton--discreto {
+  white-space: nowrap;
+}
+
+.marco-de-la-ficha__copiado:empty {
+  display: none;
+}
+
 .ficha__acceso {
   display: flex;
   flex-wrap: wrap;

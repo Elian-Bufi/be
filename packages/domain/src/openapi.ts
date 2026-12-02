@@ -28,7 +28,7 @@ import {
   SolicitarCierreRequestSchema,
   SolicitarCierreResponseSchema,
 } from './contratos';
-import { EditarPerfilPropioRequestSchema, LoQueFaltaParaSeguirResponseSchema, PerfilPropioResponseSchema } from './contratos-perfil-propio';
+import { EditarPerfilPropioRequestSchema, GuardarDatosDelPerfilPropioRequestSchema, LoQueFaltaParaSeguirResponseSchema, PerfilPropioResponseSchema } from './contratos-perfil-propio';
 import {
   ConfiguracionDeLaSesionConfirmadaResponseSchema,
   RestablecerSegundoFactorRequestSchema,
@@ -636,12 +636,26 @@ const DEFINIDAS: readonly Operacion[] = [
     id: 'API-ACC-06-PROPIA',
     metodo: 'get',
     ruta: '/me/profile',
-    resumen: 'El perfil propio con su versión efectiva, para editarlo. Va aparte de /me, cuya respuesta estricta valida la APK instalada.',
+    resumen:
+      'El perfil propio con su versión efectiva, para editarlo. Va aparte de /me, cuya respuesta estricta valida la APK instalada. Desde DL-208, a un cliente que declara la capacidad `profile-details-1` (X-BE-Capabilities) le suma `sex` (el sexo para los cálculos: FEMENINO, MASCULINO o NO_INDICA, «Prefiero no decirlo») y `phone` (el celular, solo dígitos con el código de país), `null` si la persona no los cargó; a quien no la declara, la forma de siempre. Lo mismo vale para la respuesta de API-ACC-06.',
     autenticacion: 'SESSION',
     idempotencia: false,
     exitos: [{ status: 200, schema: PerfilPropioResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST'] },
-    fuente: 'variante de lectura de API-ACC-06 (09v8:509-554) · ID propio de BE (sufijo PROPIA) · DEUDA_LEGAJO DL-009 y DL-040',
+    fuente: 'variante de lectura de API-ACC-06 (09v8:509-554) · ID propio de BE (sufijo PROPIA) · DEUDA_LEGAJO DL-009 y DL-040 · DL-208 (el sexo y el teléfono, con la capacidad)',
+  },
+  {
+    id: 'API-ACC-10',
+    metodo: 'patch',
+    ruta: '/me/profile/personal-data',
+    resumen:
+      'Guardar los datos del perfil propio para tus profesionales (DL-208): el sexo para los cálculos (`sex`: FEMENINO, MASCULINO o NO_INDICA) y el teléfono celular (`phone`: como lo escribió la persona, o `null` para quitarlo), uno o los dos; ninguno es obligatorio. Con la versión esperada, como API-ACC-06: cada cambio es una versión nueva del perfil que copia lo que no cambia (el nombre, y el otro dato), y una versión vieja responde 409 VERSION_CONFLICT. El teléfono se guarda normalizado, solo dígitos con el código de país: si no quedan de 8 a 15, 422 INVALID_PROFILE_DATA con el issue INVALID_PHONE; un sexo fuera de la lista, 400; sin ninguno de los dos, 400 con el issue NO_CHANGES. Una cuenta sin nombre lo completa antes (422 con DISPLAY_NAME_REQUIRED). La respuesta trae siempre `sex` y `phone`. Los ve el profesional con un vínculo activo, en la ficha (API-DSH-03). Auditado sin los valores.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    request: GuardarDatosDelPerfilPropioRequestSchema,
+    exitos: [{ status: 200, schema: PerfilPropioResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 409: ['VERSION_CONFLICT'], 422: ['INVALID_PROFILE_DATA'] },
+    fuente: 'DL-208 (pedido de Dirección del 2026-12-02: el sexo y el celular, desde la APK) · 06 §5.5 y REG-06-20 (historia por adición) · 08 §11 (C3, contacto mínimo del vínculo) · ID nuevo de la familia ACC, que el 09 no usa',
   },
   {
     id: 'API-ACC-07',
@@ -1021,7 +1035,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'get',
     ruta: '/advisees/{adviseeId}/dashboard',
     resumen:
-      'Dashboard del asesorado para un profesional, evaluado por el PDP en cada alcance. Cada alcance permitido trae el resumen factual de su dominio, o `null` si todavía no tiene datos. Ningún alcance autorizado → 404 idéntico a inexistente.',
+      'Dashboard del asesorado para un profesional, evaluado por el PDP en cada alcance. Cada alcance permitido trae el resumen factual de su dominio, o `null` si todavía no tiene datos. Ningún alcance autorizado → 404 idéntico a inexistente. Desde DL-208, `adviseeProfile` trae lo que la persona cargó para sus profesionales: el sexo para los cálculos y el teléfono celular (solo dígitos con el código de país), con un vínculo activo; si no, o si no los cargó, `null`.',
     autenticacion: 'SESSION',
     idempotencia: false,
     query: [
@@ -1030,7 +1044,7 @@ const DEFINIDAS: readonly Operacion[] = [
     ],
     exitos: [{ status: 200, schema: DashboardResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
-    fuente: '09v11:895-950 · 08:581, 09:715 (SESSION con datos sintéticos) · DEUDA_LEGAJO DL-031',
+    fuente: '09v11:895-950 · 08:581, 09:715 (SESSION con datos sintéticos) · DEUDA_LEGAJO DL-031 · DL-208 (adviseeProfile)',
   },
   // ─── PF-07 · Cartera del profesional (propuesta del 2026-09-30, pendiente de decisión) ─────────
   {

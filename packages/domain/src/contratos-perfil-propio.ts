@@ -17,6 +17,11 @@
  * - **`expectedVersion`:** «v0» mientras el perfil no tiene versiones; después, la efectiva («v1», «v2»…). Un cambio
  *   con una versión vieja responde 409 VERSION_CONFLICT: se vuelve a leer antes de reintentar.
  * Objetos estrictos: un campo que no es del perfil → 400 UNKNOWN_FIELD (09v8: «campos server-owned → 400»).
+ *
+ * **DL-208** (pedido de Dirección del 2026-12-02, «la persona solo toca la aplicación; esa es su herramienta»): el perfil
+ * suma el sexo para los cálculos y el teléfono celular, los dos opcionales. Se guardan con API-ACC-10, se leen con
+ * API-ACC-06-PROPIA (solo un cliente que declara `CAPACIDAD_DATOS_DEL_PERFIL`) y el profesional con un vínculo activo los
+ * ve en API-DSH-03 (`adviseeProfile`). Ver `datos-del-perfil.ts`.
  */
 import { z } from 'zod';
 import { Instante } from './contratos';
@@ -85,6 +90,32 @@ export const referenciaNeutral = (identityId: string): string => `Persona · ${r
 /** Una versión del contrato: «v0», «v1»… */
 const VersionDelPerfil = z.string().regex(/^v\d+$/);
 
+// ─── DL-208 · El sexo para los cálculos y el teléfono celular (pedido de Dirección del 2026-12-02) ─────────────────
+
+/**
+ * El sexo que usan las fórmulas de energía y de composición corporal. Lo declara la persona en la APK; `NO_INDICA` es una
+ * respuesta («Prefiero no decirlo»): el profesional lo sigue eligiendo en cada cálculo, como antes de DL-208. Que la
+ * persona no haya contestado es `null`, no `NO_INDICA`.
+ */
+export const SEXOS_PARA_LOS_CALCULOS = ['FEMENINO', 'MASCULINO', 'NO_INDICA'] as const;
+export const SexoParaLosCalculosSchema = z.enum(SEXOS_PARA_LOS_CALCULOS);
+export type SexoParaLosCalculos = z.infer<typeof SexoParaLosCalculosSchema>;
+
+/** El teléfono como se guarda: solo dígitos, con el código de país, de 8 a 15 y sin 0 adelante (E.164 sin el «+»). */
+export const PATRON_DEL_TELEFONO = /^[1-9]\d{7,14}$/;
+/** Los códigos de `details.issues` de un teléfono que no se puede guardar (API-ACC-10). */
+export const ISSUE_DEL_TELEFONO = { INVALIDO: 'INVALID_PHONE' } as const;
+
+/**
+ * El teléfono que se puede guardar, desde un texto escrito como sea: sin espacios, guiones, puntos, paréntesis ni el «+»
+ * de adelante. `null` si no queda un número de 8 a 15 dígitos con su código de país (la API responde 422 INVALID_PHONE).
+ * «+54 9 11 5555-0000» → «5491155550000». La misma regla en la API y en la APK (09v7 T21); la base la repite.
+ */
+export function telefonoNormalizado(texto: string): string | null {
+  const limpio = texto.normalize('NFKC').trim().replace(/^\+/, '').replace(/[\s().-]/g, '');
+  return PATRON_DEL_TELEFONO.test(limpio) ? limpio : null;
+}
+
 export const PerfilPropioSchema = z.strictObject({
   /** El nombre visible, o `null` si la cuenta es anterior a DL-169 y todavía no lo completó (o lo había quitado). */
   displayName: z.string().nullable(),
@@ -92,6 +123,14 @@ export const PerfilPropioSchema = z.strictObject({
   version: VersionDelPerfil,
   /** Cuándo se registró la versión efectiva; `null` sin versiones. */
   updatedAt: Instante.nullable(),
+  /**
+   * DL-208: el sexo para los cálculos; `null` si la persona no lo dijo. Llega solo a un cliente que declara
+   * `CAPACIDAD_DATOS_DEL_PERFIL` (y siempre en la respuesta de API-ACC-10): la APK 0.32 valida esta respuesta con un
+   * objeto estricto que no lo conoce, y sin la capacidad recibe lo de antes.
+   */
+  sex: SexoParaLosCalculosSchema.nullable().optional(),
+  /** DL-208: el celular, solo dígitos con el código de país («5491155550000»); `null` sin teléfono. Como `sex`. */
+  phone: z.string().regex(PATRON_DEL_TELEFONO).nullable().optional(),
 });
 export type PerfilPropio = z.infer<typeof PerfilPropioSchema>;
 
@@ -111,6 +150,25 @@ export const EditarPerfilPropioRequestSchema = z.strictObject({
   }),
 });
 export type EditarPerfilPropioRequest = z.infer<typeof EditarPerfilPropioRequestSchema>;
+
+/**
+ * API-ACC-10 (DL-208): la persona guarda su sexo para los cálculos o su teléfono celular, uno o los dos. Una operación
+ * nueva y no un campo más en API-ACC-06, que las APK instaladas mandan con su objeto estricto. Como el nombre:
+ * `expectedVersion` y una versión nueva del perfil que copia lo que no cambia. Ninguno es obligatorio.
+ * - `sex`: uno de `SEXOS_PARA_LOS_CALCULOS`; otro valor es un 400 de forma. No se vuelve a «sin contestar»: para no
+ *   decirlo está `NO_INDICA`.
+ * - `phone`: como lo escribió la persona (la API lo normaliza con `telefonoNormalizado`; si no queda un número de 8 a 15
+ *   dígitos, 422 INVALID_PROFILE_DATA con el issue INVALID_PHONE), o `null` para quitarlo.
+ * Sin ninguno de los dos, 400 INVALID_REQUEST con el issue NO_CHANGES.
+ */
+export const GuardarDatosDelPerfilPropioRequestSchema = z.strictObject({
+  expectedVersion: VersionDelPerfil,
+  changes: z.strictObject({
+    sex: SexoParaLosCalculosSchema.optional(),
+    phone: z.string().max(40).nullable().optional(),
+  }),
+});
+export type GuardarDatosDelPerfilPropioRequest = z.infer<typeof GuardarDatosDelPerfilPropioRequestSchema>;
 
 // ─── API-ACC-07 · Lo que falta para seguir (DL-169, UF-D4) ──────────────────────────────────────────
 

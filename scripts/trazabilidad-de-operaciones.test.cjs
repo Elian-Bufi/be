@@ -101,6 +101,12 @@ const IDS_DEL_09_FUERA_DEL_INVENTARIO = { 'API-RGT-01': 'DL-169', 'API-RGT-02': 
  * que el 09 no tenga ese ID: si lo usara, serían dos operaciones con el mismo nombre.
  */
 const IDS_NUEVOS_EN_FAMILIAS_DEL_09 = { 'API-ACC-07': 'DL-169', 'API-ACC-08': 'DL-169', 'API-ACC-09': 'DL-169', 'API-TRN-25': 'DL-173' };
+/**
+ * DL-208 (pedido de Dirección del 2026-12-02): API-ACC-10, los datos del perfil propio para los profesionales (el sexo
+ * para los cálculos y el teléfono celular). El 09 llega a API-ACC-06 y BE ya usa hasta API-ACC-09. Se declara aparte para
+ * que se integre sin pisar a otro ID que se sume en paralelo.
+ */
+IDS_NUEVOS_EN_FAMILIAS_DEL_09['API-ACC-10'] = 'DL-208';
 
 const normalizar = (ruta) => ruta.replace(/^\/api\/v1/, '').replace(/\?.*$/, '').replace(/\{[^}]+\}/g, '{}').replace(/\/$/, '');
 

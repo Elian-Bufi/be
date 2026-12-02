@@ -43,6 +43,9 @@
  * WP-TABLERO-ALTA-GAMA TB-05 (DL-163 D-2): el monograma de la persona va al lado de su nombre. Con «Ocultar nombres», el
  * título es la referencia neutral y el monograma lleva el ícono; el nombre que reciben las vistas (la exportación de
  * «Analizar», el diálogo de la nota) es el mismo que se ve.
+ *
+ * DL-208: al lado del nombre, el celular que la persona cargó en la app, con «Escribir por WhatsApp» y «Copiar el número»
+ * (sin teléfono, nada); y su sexo para los cálculos, para quien lo use (la figura de «Última toma»), en un contexto.
  */
 import { COPY_HISTORIA_ANTERIOR, COPY_PISTAS, COPY_NOTAS_DE_COORDINACION, COPY_VINCULO, RECORRIDO_DE_LA_FICHA, todasLasPaginas, type DominioDeAnalisis, type NombreDeIcono, type Vinculo } from '@be/domain';
 import { Enlace } from '../../../components/enlace';
@@ -65,6 +68,7 @@ import { AccesoPorArea, CLAVE_DEL_DOMINIO, DOMINIO_DEL_ALCANCE, estadoDelArea, t
 import { accionDeLaFicha, rutaDeLaAccion, type AccionDeLaFicha } from './accion-de-la-ficha';
 import { COPY_DATOS_NUEVOS, hayDatosNuevos, huellaDelArea, VOLVER_A_LEER_AL_VOLVER_MS } from './datos-nuevos';
 import { DialogoDeNota } from './nota-de-coordinacion';
+import { ProveedorDelPerfilDeLaPersona, TelefonoDeLaPersona } from './datos-de-la-persona';
 import { areaParaAbrir, hrefDeLaHistoriaAnterior } from './previous-history/historia-anterior';
 import { PestanasDelSeguimiento, SelectorDePeriodo } from './seguimiento/barra';
 import { motivoDeFalla, ProveedorDelSeguimiento, type PanelDelResumen, type PedidoDeNota } from './seguimiento/contexto';
@@ -262,6 +266,8 @@ export function Workspace() {
   if (yo.tipo === 'sin-espacio') return <div className="ficha__cuerpo"><SinEspacioProfesional /></div>;
 
   const asesorado = panel.tipo === 'listo' ? panel.datos.advisee : encabezado.tipo === 'listo' && encabezado.vinculos[0] ? encabezado.vinculos[0].advisee : null;
+  // DL-208: el sexo para los cálculos y el teléfono que la persona cargó, de la misma lectura del resumen (API-DSH-03).
+  const perfilDeLaPersona = panel.tipo === 'listo' ? panel.datos.adviseeProfile : null;
   const nombre = asesorado ? delAsesorado(asesorado) : null;
   const disponible = panel.tipo !== 'no-disponible';
   const accion = panel.tipo === 'listo' ? accionDeLaFicha(panel.datos.domains, hoyEn()) : null;
@@ -294,6 +300,9 @@ export function Workspace() {
             {/* Pasada final M25: con un nombre visible no se muestra la referencia («Persona · 609c18» se leía como un código).
                 Sin nombre, el título ya es la referencia. */}
           </div>
+          {/* DL-208: el celular que la persona cargó en la app, con «Escribir por WhatsApp» y «Copiar el número». Sin
+              teléfono, nada. */}
+          <TelefonoDeLaPersona telefono={perfilDeLaPersona?.phone ?? null} />
           {/* La acción principal, según el momento de la persona (bloque 5). Con todo al día no hay ninguna. */}
           {disponible && accion ? (
               <Enlace className="boton boton--secundario boton--compacto" href={conRetorno(rutaDeLaAccion(accion, id), retorno)} data-accion-de-la-ficha={accion.tipo}>
@@ -406,6 +415,7 @@ export function Workspace() {
 
   return (
     <div className="ficha">
+      <ProveedorDelPerfilDeLaPersona value={perfilDeLaPersona}>
       <ProveedorDelSeguimiento
         token={token}
         asesoradoId={id}
@@ -441,6 +451,7 @@ export function Workspace() {
         {/* El recorrido guiado de la ficha, sobre todo lo demás (va en un portal). */}
         <RecorridoGuiado definicion={RECORRIDO_DE_LA_FICHA} abierto={recorrido.abierto} alCerrar={recorrido.cerrar} />
       </ProveedorDelSeguimiento>
+      </ProveedorDelPerfilDeLaPersona>
     </div>
   );
 }
