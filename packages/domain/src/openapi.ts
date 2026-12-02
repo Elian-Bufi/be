@@ -349,6 +349,15 @@ import {
   ListaDeParecidosResponseSchema,
   SumarAlCanonRequestSchema,
 } from './contratos-alimentos';
+// DL-210: el catálogo de alimentos de BE en Administración (API-ALI-10 a 14).
+import {
+  AlimentoDeBeAdministradoResponseSchema,
+  CambiarAlimentoDeBeRequestSchema,
+  ConsultarCatalogoDeAlimentosRequestSchema,
+  CrearAlimentoDeBeRequestSchema,
+  DisponibilidadDeAlimentoDeBeRequestSchema,
+  ListaDelCatalogoDeAlimentosResponseSchema,
+} from './contratos-catalogo-de-alimentos';
 import { CompartirLoElegidoRequestSchema, DejarDeCompartirUnaCosaRequestSchema, LoElegidoCompartidoResponseSchema, LoQueSePuedeCompartirResponseSchema, UnaCosaRetiradaResponseSchema } from './contratos-compartir';
 import {
   AsociarImagenDeEjercicioRequestSchema,
@@ -1455,7 +1464,71 @@ const DEFINIDAS: readonly Operacion[] = [
     request: SumarAlCanonRequestSchema,
     exitos: [{ status: 201, schema: AlimentoDelCanonResponseSchema }],
     errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 409: ['IDEMPOTENCY_KEY_REUSED'], 422: ['VALIDATION_FAILED'] },
-    fuente: 'WP-NUTRICION-ALIMENTOS, segundo tramo (NUA-D16; decisión de Dirección del 2026-11-19) · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI) · DEUDA_LEGAJO DL-180',
+    fuente: 'WP-NUTRICION-ALIMENTOS, segundo tramo (NUA-D16; decisión de Dirección del 2026-11-19) · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI) · DEUDA_LEGAJO DL-180 · desde DL-210, el nombre no se repite entre los alimentos de BE disponibles (NAME_ALREADY_IN_CATALOG)',
+  },
+  // ─── DL-210 · el catálogo de alimentos de BE en Administración (pedido de Dirección del 2026-12-02) ──────────────
+  {
+    id: 'API-ALI-10',
+    metodo: 'post',
+    ruta: '/admin/food-catalog/query',
+    resumen: `El catálogo de alimentos de BE para Administración: la tabla oficial (USDA FoodData Central · SR Legacy), el canon, lo importado de Open Food Facts y, solo en test y desarrollo, la demostración; nunca una carga a mano de un profesional. Cada uno con su versión vigente, su token de concurrencia, sus valores, su grupo, sus medidas caseras, sus otros nombres, su origen, su fuente y qué se puede cambiar (editable). q busca en el nombre y en los otros nombres (${COMO_BUSCA_EL_CATALOGO}); state elige los disponibles (por omisión), los dados de baja o todos (ALL); origin y group filtran. La consulta va en el cuerpo y queda auditada.`,
+    autenticacion: 'SESSION_MFA',
+    idempotencia: false,
+    request: ConsultarCatalogoDeAlimentosRequestSchema,
+    exitos: [{ status: 200, schema: ListaDelCatalogoDeAlimentosResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD', 'INVALID_CURSOR'] },
+    fuente: 'Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-210',
+  },
+  {
+    id: 'API-ALI-11',
+    metodo: 'get',
+    ruta: '/admin/food-catalog/{catalogItemId}',
+    resumen:
+      'Un alimento del catálogo de BE, con todo lo que se edita, su token de concurrencia (version), su historia por adición (history: qué cambió, quién y cuándo), cuántas cargas a mano lo tienen como su equivalente verificado (equivalentOf) y las recetas del Recetario de BE que lo citan, con si citan la versión de hoy (recipeBookUses). Una carga a mano de un profesional, o uno que no existe: 404. Queda auditada.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: AlimentoDeBeAdministradoResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-210',
+  },
+  {
+    id: 'API-ALI-12',
+    metodo: 'post',
+    ruta: '/admin/food-catalog',
+    resumen:
+      'Dar de alta un alimento en el canon de BE: el nombre, los valores cada 100 g o cada 100 ml (la base no cambia después), la fuente citada (obligatoria, de 1 a 500), y si se quiere el grupo, las medidas caseras y los otros nombres. Nace de BE, sin profesional que lo cargue, y lo ven todos los profesionales de Nutrición como «Verificado». Otro disponible con el mismo nombre (sin tildes ni mayúsculas): 422 NAME_ALREADY_IN_CATALOG; valores fuera de rango (un macronutriente, la suma, la fibra o la energía): 422 con su ruta; un nombre alternativo repetido: 422. La procedencia dice que lo cargó Administración y quién; queda auditada, sin los textos.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: true,
+    request: CrearAlimentoDeBeRequestSchema,
+    exitos: [{ status: 201, schema: AlimentoDeBeAdministradoResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 409: ['IDEMPOTENCY_KEY_REUSED'], 422: ['VALIDATION_FAILED'] },
+    fuente: 'Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-210',
+  },
+  {
+    id: 'API-ALI-13',
+    metodo: 'post',
+    ruta: '/admin/food-catalog/{catalogItemId}/changes',
+    resumen:
+      'Cambiar un alimento del catálogo de BE contra la versión que se vio (expectedVersion; si cambió, 409 VERSION_CONFLICT). Cada campo presente reemplaza al vigente y el ausente no cambia: el nombre, los valores y la fuente son una versión nueva (las instantáneas de los planes activados, las recetas y los registros conservan la que citaban; la de la tabla oficial y la de Open Food Facts conservan su fuente externa y su correspondencia); el grupo, las medidas caseras y los otros nombres, la siguiente fila de su historia. Lo que el origen no deja cambiar (editable: los valores de la tabla oficial o de Open Food Facts, la base, la demostración): 422 con su ruta (COMPOSITION_LOCKED_TO_SOURCE, NOT_EDITABLE_FOR_ORIGIN, REFERENCE_AMOUNT_FIXED); cambiar los valores del canon sin la fuente de los nuevos: 422 SOURCE_REQUIRED; un nombre de otro disponible: 422 NAME_ALREADY_IN_CATALOG; quitar el grupo no se puede. Lo igual no agrega nada. Dado de baja: 422 INVALID_STATE_TRANSITION. Queda auditada.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: true,
+    request: CambiarAlimentoDeBeRequestSchema,
+    exitos: [{ status: 200, schema: AlimentoDeBeAdministradoResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['VERSION_CONFLICT', 'IDEMPOTENCY_KEY_REUSED'], 422: ['VALIDATION_FAILED', 'INVALID_STATE_TRANSITION'] },
+    fuente: 'Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-210',
+  },
+  {
+    id: 'API-ALI-14',
+    metodo: 'post',
+    ruta: '/admin/food-catalog/{catalogItemId}/availability',
+    resumen:
+      'Dar de baja (RETIRE, con un motivo opcional: una versión RETIRADO con el mismo nombre y los mismos valores; deja de aparecer en el buscador de los profesionales y de sugerirse como equivalente, y un borrador que lo usa hay que cambiarlo antes de activar) o volver a dar de alta (REINSTATE: una versión DISPONIBLE) un alimento del catálogo de BE, contra la versión que se vio. No se borra nada: los planes activados, las recetas y los registros que ya lo usan lo siguen mostrando. El mismo estado que ya tiene: 422 INVALID_STATE_TRANSITION; volver a darlo de alta con el nombre de otro disponible: 422 NAME_ALREADY_IN_CATALOG. Queda auditada.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: true,
+    request: DisponibilidadDeAlimentoDeBeRequestSchema,
+    exitos: [{ status: 200, schema: AlimentoDeBeAdministradoResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['VERSION_CONFLICT', 'IDEMPOTENCY_KEY_REUSED'], 422: ['VALIDATION_FAILED', 'INVALID_STATE_TRANSITION'] },
+    fuente: 'Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-210',
   },
   {
     id: 'API-RCT-04',

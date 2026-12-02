@@ -55,6 +55,14 @@ import {
   type DecidirSobreAlimentoRequest,
 } from './contratos-alimentos';
 import {
+  AlimentoDeBeAdministradoResponseSchema,
+  ListaDelCatalogoDeAlimentosResponseSchema,
+  type CambiarAlimentoDeBeRequest,
+  type ConsultarCatalogoDeAlimentosRequest,
+  type CrearAlimentoDeBeRequest,
+  type DisponibilidadDeAlimentoDeBeRequest,
+} from './contratos-catalogo-de-alimentos';
+import {
   ListaDePropuestasParaRevisarResponseSchema,
   PropuestaParaRevisarResponseSchema,
   type ConsultarPropuestasAlRecetarioRequest,
@@ -255,6 +263,27 @@ export function crearClienteAdministrativo(opciones: { readonly baseUrl: string;
     /** API-ALI-07 — los verificados de la tabla oficial y del canon, para elegir el equivalente. */
     buscarVerificados(token: string, consulta: BuscarVerificadosRequest) {
       return llamar('POST', '/admin/foods/verified/query', { token, cuerpo: consulta, esquema: ListaDeVerificadosResponseSchema });
+    },
+    // ─── DL-210 · el catálogo de alimentos de BE (API-ALI-10 a 14) ─────────────────────────────────────────────
+    /** API-ALI-10 — el catálogo de alimentos de BE, con la búsqueda y los filtros en el cuerpo. */
+    catalogoDeAlimentos(token: string, consulta: ConsultarCatalogoDeAlimentosRequest) {
+      return llamar('POST', '/admin/food-catalog/query', { token, cuerpo: consulta, esquema: ListaDelCatalogoDeAlimentosResponseSchema });
+    },
+    /** API-ALI-11 — un alimento del catálogo de BE, con su historia y lo que lo usa. */
+    alimentoDeBe(token: string, catalogItemId: string) {
+      return llamar('GET', `/admin/food-catalog/${encodeURIComponent(catalogItemId)}`, { token, esquema: AlimentoDeBeAdministradoResponseSchema });
+    },
+    /** API-ALI-12 — dar de alta un alimento en el canon, con su clave de idempotencia. */
+    crearAlimentoDeBe(token: string, pedido: CrearAlimentoDeBeRequest, claveDeIdempotencia: string) {
+      return llamar('POST', '/admin/food-catalog', { token, cuerpo: pedido, claveDeIdempotencia, esquema: AlimentoDeBeAdministradoResponseSchema });
+    },
+    /** API-ALI-13 — cambiar un alimento contra la versión que se vio, con su clave de idempotencia. */
+    cambiarAlimentoDeBe(token: string, catalogItemId: string, pedido: CambiarAlimentoDeBeRequest, claveDeIdempotencia: string) {
+      return llamar('POST', `/admin/food-catalog/${encodeURIComponent(catalogItemId)}/changes`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: AlimentoDeBeAdministradoResponseSchema });
+    },
+    /** API-ALI-14 — dar de baja o volver a dar de alta un alimento, con su clave de idempotencia. */
+    disponibilidadDeAlimentoDeBe(token: string, catalogItemId: string, pedido: DisponibilidadDeAlimentoDeBeRequest, claveDeIdempotencia: string) {
+      return llamar('POST', `/admin/food-catalog/${encodeURIComponent(catalogItemId)}/availability`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: AlimentoDeBeAdministradoResponseSchema });
     },
     /** API-RCT-04 — las propuestas al Recetario de BE, con su autor, la receta y las parecidas (DL-191). */
     propuestasAlRecetario(token: string, consulta: ConsultarPropuestasAlRecetarioRequest) {

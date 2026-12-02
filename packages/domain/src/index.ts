@@ -171,6 +171,8 @@ export * from './plantillas-de-be';
 export * from './contratos-plantillas-de-be';
 // DL-207: el catálogo de ejercicios de todos en Administración (alta, cambios y baja; familia CEJ).
 export * from './contratos-ejercicios-de-administracion';
+// DL-210: el catálogo de alimentos de BE en Administración (alta, cambios y baja; familia ALI, 10 a 14).
+export * from './contratos-catalogo-de-alimentos';
 export * from './carga-de-la-semana';
 export * from './graficos-del-ejercicio';
 export * from './esfuerzo-de-la-sesion';

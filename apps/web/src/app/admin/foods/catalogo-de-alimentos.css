@@ -1,0 +1,39 @@
+/* DL-210 · el catálogo de alimentos de BE en Administración. Reusa las piezas de los ejercicios (la fila, la miniatura, el
+   formulario en la página y el renglón de lo hecho); acá va solo lo propio. No toca `globals.css`. */
+
+/* Los filtros en un renglón que se acomoda: el buscador, «Mostrar», el origen, el grupo y «Nuevo alimento». */
+.catalogo-de-alimentos .filtros-de-administracion {
+  flex-wrap: wrap;
+}
+
+/* La etiqueta del origen, como la de «Dado de baja»: discreta, al lado del nombre. */
+.catalogo-de-alimentos__origen {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--borde-control);
+  border-radius: 999px;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.4;
+  vertical-align: middle;
+}
+
+/* La historia y lo que lo usa, debajo del formulario, en dos columnas si entran. */
+.alimento-de-be__lecturas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 0.5rem 1.5rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.alimento-de-be__lecturas h3 {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+/* El error de la suma de los valores, debajo de los cinco campos. */
+.alimento-de-be [data-error-de-los-valores] {
+  margin-top: 0.25rem;
+}

@@ -3089,6 +3089,49 @@ it('TEST-CT (DL-180): ALI-01 a 09 — los alimentos cargados a mano y su revisi�
   await adm(app, pro.token).post('/admin/foods/canon').set('Idempotency-Key', claveDeIdempotencia()).send(canon).expect(403); // ACTION_FORBIDDEN
 });
 
+it('TEST-CT (pedido de Dirección del 2026-12-02, DL-210): ALI-10 a 14 — el catálogo de alimentos de BE en Administración, con éxitos y errores', async () => {
+  const servidor = app.getHttpServer();
+  const a = await administradorListo(app, prisma, `ct-aba-${randomUUID().slice(0, 6)}`);
+  const admin = adm(app, a.token);
+  const composicion = { referenceAmount: '100g', energyKcal: 379, proteinG: 13.2, carbohydrateG: 67.7, fatG: 6.5 };
+  // ALI-10
+  await admin.post('/admin/food-catalog/query').send({ q: 'avena', state: 'ALL', limit: 5 }).expect(200);
+  await admin.post('/admin/food-catalog/query').send({ extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await admin.post('/admin/food-catalog/query').send({ cursor: 'no-es-un-cursor' }).expect(400); // INVALID_CURSOR
+  await request(servidor).post('/api/v1/admin/food-catalog/query').send({}).expect(401); // AUTHENTICATION_REQUIRED
+  const sinSegundo = (await primerFactor(app, a.correo).expect(201)).body.data.session.accessToken as string;
+  await adm(app, sinSegundo).post('/admin/food-catalog/query').send({}).expect(403); // MFA_REQUIRED
+  // ALI-12
+  const nombre = `Avena instantánea CT ${randomUUID().slice(0, 6)}`;
+  const clave = claveDeIdempotencia();
+  const alta = (await admin.post('/admin/food-catalog').set('Idempotency-Key', clave).send({ name: nombre, composition: composicion, source: 'Rótulo sintético' }).expect(201)).body.data as { catalogItemId: string; version: string };
+  await admin.post('/admin/food-catalog').set('Idempotency-Key', clave).send({ name: `${nombre} bis`, composition: composicion, source: 'Rótulo sintético' }).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await admin.post('/admin/food-catalog').set('Idempotency-Key', claveDeIdempotencia()).send({ name: nombre, composition: composicion, source: 'Otra' }).expect(422); // VALIDATION_FAILED: nombre repetido
+  await admin.post('/admin/food-catalog').set('Idempotency-Key', claveDeIdempotencia()).send({ name: nombre, composition: composicion }).expect(400); // INVALID_REQUEST: sin fuente
+  await admin.post('/admin/food-catalog').set('Idempotency-Key', claveDeIdempotencia()).send({ name: `${nombre} x`, composition: composicion, source: 'R', extra: 1 }).expect(400); // UNKNOWN_FIELD
+  // ALI-11
+  await admin.get(`/admin/food-catalog/${alta.catalogItemId}`).expect(200);
+  await admin.get(`/admin/food-catalog/${randomUUID()}`).expect(404);
+  await admin.get(`/admin/food-catalog/${alta.catalogItemId}?x=1`).expect(400);
+  // ALI-13
+  const cambiar = (cuerpo: Record<string, unknown>, k = claveDeIdempotencia(), id = alta.catalogItemId) => admin.post(`/admin/food-catalog/${id}/changes`).set('Idempotency-Key', k).send(cuerpo);
+  const cambiado = (await cambiar({ expectedVersion: alta.version, name: `${nombre} fortificada`, group: 'GRAINS' }).expect(200)).body.data as { version: string };
+  await cambiar({ expectedVersion: alta.version, name: `${nombre} otra` }).expect(409); // VERSION_CONFLICT
+  await cambiar({ expectedVersion: cambiado.version, composition: { ...composicion, energyKcal: 390 } }).expect(422); // VALIDATION_FAILED: SOURCE_REQUIRED
+  await cambiar({ expectedVersion: cambiado.version, name: 'X' }, claveDeIdempotencia(), randomUUID()).expect(404);
+  await cambiar({ expectedVersion: cambiado.version, extra: 1 }).expect(400);
+  // ALI-14
+  const disponibilidad = (cuerpo: Record<string, unknown>, k = claveDeIdempotencia()) => admin.post(`/admin/food-catalog/${alta.catalogItemId}/availability`).set('Idempotency-Key', k).send(cuerpo);
+  const claveDeLaBaja = claveDeIdempotencia();
+  const baja = (await disponibilidad({ expectedVersion: cambiado.version, decision: 'RETIRE', reason: 'Prueba del contrato' }, claveDeLaBaja).expect(200)).body.data as { version: string };
+  await disponibilidad({ expectedVersion: cambiado.version, decision: 'REINSTATE' }, claveDeLaBaja).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await disponibilidad({ expectedVersion: cambiado.version, decision: 'REINSTATE' }).expect(409); // VERSION_CONFLICT
+  await disponibilidad({ expectedVersion: baja.version, decision: 'RETIRE' }).expect(422); // INVALID_STATE_TRANSITION
+  await cambiar({ expectedVersion: baja.version, name: `${nombre} dada de baja` }).expect(422); // INVALID_STATE_TRANSITION
+  await disponibilidad({ expectedVersion: baja.version, decision: 'DELETE' }).expect(400);
+  await disponibilidad({ expectedVersion: baja.version, decision: 'REINSTATE' }).expect(200);
+});
+
 it('TEST-CT (WP-OBJETIVO-Y-CALCULADOR, DL-186): OBC-01 a 03 — el objetivo con una toma de referencia y el calculador, con éxitos y errores declarados', async () => {
   const servidor = app.getHttpServer();
   const ajeno = randomUUID();

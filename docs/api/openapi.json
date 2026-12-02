@@ -21944,7 +21944,7 @@
       "post": {
         "operationId": "API-ALI-09",
         "summary": "Sumar al canon: un alimento verificado de BE, que ven todos los profesionales de Nutrición («Verificado» en el buscador, con su fuente), con el nombre, la composición cada 100 g, el grupo (opcional) y la fuente citada (source, obligatoria, de 1 a 500). Puede partir de los valores de una carga a mano (fromCatalogItemId) y marcar cargas a mano como sus equivalentes (equivalentCatalogItemIds, hasta 50): el buscador de cada autor le sugiere el verificado justo antes del suyo, y lo suyo no cambia en sus planes ni en sus registros. Una carga que no existe, que no es a mano o que está retirada: 422 VALIDATION_FAILED con su ruta. Queda auditada, sin los textos.",
-        "description": "Fuente: WP-NUTRICION-ALIMENTOS, segundo tramo (NUA-D16; decisión de Dirección del 2026-11-19) · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI) · DEUDA_LEGAJO DL-180. AuthN: SESSION_MFA.",
+        "description": "Fuente: WP-NUTRICION-ALIMENTOS, segundo tramo (NUA-D16; decisión de Dirección del 2026-11-19) · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI) · DEUDA_LEGAJO DL-180 · desde DL-210, el nombre no se repite entre los alimentos de BE disponibles (NAME_ALREADY_IN_CATALOG). AuthN: SESSION_MFA.",
         "security": [
           {
             "sesion": []
@@ -22256,6 +22256,3296 @@
           },
           "422": {
             "description": "ErrorEnvelope: VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: ADMINISTRATION_NOT_AVAILABLE | DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/food-catalog/query": {
+      "post": {
+        "operationId": "API-ALI-10",
+        "summary": "El catálogo de alimentos de BE para Administración: la tabla oficial (USDA FoodData Central · SR Legacy), el canon, lo importado de Open Food Facts y, solo en test y desarrollo, la demostración; nunca una carga a mano de un profesional. Cada uno con su versión vigente, su token de concurrencia, sus valores, su grupo, sus medidas caseras, sus otros nombres, su origen, su fuente y qué se puede cambiar (editable). q busca en el nombre y en los otros nombres (Sin tildes ni mayúsculas, y cada palabra en cualquier orden, en singular o en plural; «de», «con», «y» y los demás conectores cortos no se exigen si hay otras palabras. Si así no aparece nada o casi nada (menos de 3), la primera página se completa con nombres parecidos (errores de tipeo), y esos no tienen página siguiente. Orden: el nombre igual a lo escrito, los que empiezan con la primera palabra, los que tienen todas y los parecidos; dentro de cada grupo, lo más nuevo primero, y los parecidos del más parecido al menos parecido, con el nombre entero más cercano a lo escrito primero cuando se parecen igual (DL-139). Busca también en los nombres alternativos vigentes de cada ítem («aguacate» encuentra «Palta», «bench press», «Press de banca»), con las mismas reglas: todas las palabras tienen que estar en un mismo nombre, y el grupo es el del nombre que mejor coincide (DL-141). En producción no ofrece lo sembrado como demostración (provenance BE_SYNTHETIC_SEED), y un plan, una plantilla, una receta o un habitual nuevos tampoco lo aceptan; en test y en desarrollo, sí (UF-09, DL-169).); state elige los disponibles (por omisión), los dados de baja o todos (ALL); origin y group filtran. La consulta va en el cuerpo y queda auditada.",
+        "description": "Fuente: Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-210. AuthN: SESSION_MFA.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "q": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "AVAILABLE",
+                      "RETIRED",
+                      "ALL"
+                    ]
+                  },
+                  "origin": {
+                    "type": "string",
+                    "enum": [
+                      "OFFICIAL_TABLE",
+                      "CANON",
+                      "OPEN_FOOD_FACTS",
+                      "DEMO"
+                    ]
+                  },
+                  "group": {
+                    "type": "string",
+                    "enum": [
+                      "MEAT",
+                      "FISH",
+                      "EGGS",
+                      "DAIRY",
+                      "GRAINS",
+                      "LEGUMES",
+                      "VEGETABLES",
+                      "FRUITS",
+                      "FATS",
+                      "NUTS",
+                      "SWEETS",
+                      "DRINKS",
+                      "OTHER"
+                    ]
+                  },
+                  "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50
+                  },
+                  "cursor": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "catalogItemId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "versionId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "version": {
+                            "type": "string",
+                            "pattern": "^v[1-9]\\d*$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "composition": {
+                            "type": "object",
+                            "properties": {
+                              "referenceAmount": {
+                                "type": "string",
+                                "enum": [
+                                  "100g",
+                                  "100ml"
+                                ]
+                              },
+                              "energyKcal": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "proteinG": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "carbohydrateG": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "fatG": {
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "fiberG": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "minimum": 0
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "referenceAmount",
+                              "energyKcal",
+                              "proteinG",
+                              "carbohydrateG",
+                              "fatG"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "foodGroup": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "MEAT",
+                                  "FISH",
+                                  "EGGS",
+                                  "DAIRY",
+                                  "GRAINS",
+                                  "LEGUMES",
+                                  "VEGETABLES",
+                                  "FRUITS",
+                                  "FATS",
+                                  "NUTS",
+                                  "SWEETS",
+                                  "DRINKS",
+                                  "OTHER"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "householdMeasures": {
+                            "maxItems": 4,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "UNIT",
+                                    "TABLESPOON",
+                                    "CUP",
+                                    "PORTION"
+                                  ]
+                                },
+                                "amount": {
+                                  "type": "number",
+                                  "exclusiveMinimum": 0,
+                                  "maximum": 5000
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "amount"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "alternativeNames": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "nameId": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "language": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ES",
+                                    "EN"
+                                  ]
+                                },
+                                "region": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "origin": {
+                                  "type": "string",
+                                  "enum": [
+                                    "BE",
+                                    "PROVIDER",
+                                    "PROFESSIONAL"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "nameId",
+                                "name",
+                                "language",
+                                "region",
+                                "origin"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "available": {
+                            "type": "boolean"
+                          },
+                          "origin": {
+                            "type": "string",
+                            "enum": [
+                              "OFFICIAL_TABLE",
+                              "CANON",
+                              "OPEN_FOOD_FACTS",
+                              "DEMO"
+                            ]
+                          },
+                          "source": {
+                            "type": "object",
+                            "properties": {
+                              "citation": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "external": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "provider": {
+                                        "type": "string",
+                                        "enum": [
+                                          "OPEN_FOOD_FACTS",
+                                          "WGER",
+                                          "USDA_FDC_SR_LEGACY"
+                                        ]
+                                      },
+                                      "externalId": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "receivedAt": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                      },
+                                      "license": {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "label": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "url": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          },
+                                          "attribution": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "id",
+                                          "label",
+                                          "url",
+                                          "attribution"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "usdaReference": {
+                                        "type": "object",
+                                        "properties": {
+                                          "dataset": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "ndbNumber": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "originalDescription": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "publishedOn": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "preparationDescription": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "dataset",
+                                          "ndbNumber",
+                                          "originalDescription",
+                                          "publishedOn",
+                                          "preparationDescription"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "provider",
+                                      "externalId",
+                                      "receivedAt",
+                                      "license"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "citation",
+                              "external"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "editable": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": "boolean"
+                              },
+                              "composition": {
+                                "type": "boolean"
+                              },
+                              "source": {
+                                "type": "boolean"
+                              },
+                              "details": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "composition",
+                              "source",
+                              "details"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "history": {
+                            "maxItems": 100,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "ADDED",
+                                    "SEEDED",
+                                    "IMPORTED",
+                                    "NAME",
+                                    "COMPOSITION",
+                                    "SOURCE",
+                                    "RETIRED",
+                                    "REINSTATED",
+                                    "GROUP",
+                                    "MEASURES",
+                                    "ALTERNATIVE_NAME_ADDED",
+                                    "ALTERNATIVE_NAME_REMOVED"
+                                  ]
+                                },
+                                "detail": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "by": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "at": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                },
+                                "reason": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "detail",
+                                "by",
+                                "at",
+                                "reason"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "equivalentOf": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "recipeBookUses": {
+                            "maxItems": 50,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "recipeId": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "available": {
+                                  "type": "boolean"
+                                },
+                                "current": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "recipeId",
+                                "name",
+                                "available",
+                                "current"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "catalogItemId",
+                          "versionId",
+                          "version",
+                          "name",
+                          "composition",
+                          "foodGroup",
+                          "householdMeasures",
+                          "alternativeNames",
+                          "available",
+                          "origin",
+                          "source",
+                          "editable",
+                          "createdAt",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "page": {
+                      "type": "object",
+                      "properties": {
+                        "limit": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "nextCursor": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "hasMore": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "limit",
+                        "nextCursor",
+                        "hasMore"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "page"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST | UNKNOWN_FIELD | INVALID_CURSOR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ErrorEnvelope: ACTION_FORBIDDEN | MFA_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: ADMINISTRATION_NOT_AVAILABLE | DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/food-catalog/{catalogItemId}": {
+      "get": {
+        "operationId": "API-ALI-11",
+        "summary": "Un alimento del catálogo de BE, con todo lo que se edita, su token de concurrencia (version), su historia por adición (history: qué cambió, quién y cuándo), cuántas cargas a mano lo tienen como su equivalente verificado (equivalentOf) y las recetas del Recetario de BE que lo citan, con si citan la versión de hoy (recipeBookUses). Una carga a mano de un profesional, o uno que no existe: 404. Queda auditada.",
+        "description": "Fuente: Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-210. AuthN: SESSION_MFA.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "catalogItemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "catalogItemId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "versionId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "version": {
+                          "type": "string",
+                          "pattern": "^v[1-9]\\d*$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "composition": {
+                          "type": "object",
+                          "properties": {
+                            "referenceAmount": {
+                              "type": "string",
+                              "enum": [
+                                "100g",
+                                "100ml"
+                              ]
+                            },
+                            "energyKcal": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "proteinG": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "carbohydrateG": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "fatG": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "fiberG": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "referenceAmount",
+                            "energyKcal",
+                            "proteinG",
+                            "carbohydrateG",
+                            "fatG"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "foodGroup": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "MEAT",
+                                "FISH",
+                                "EGGS",
+                                "DAIRY",
+                                "GRAINS",
+                                "LEGUMES",
+                                "VEGETABLES",
+                                "FRUITS",
+                                "FATS",
+                                "NUTS",
+                                "SWEETS",
+                                "DRINKS",
+                                "OTHER"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "householdMeasures": {
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "UNIT",
+                                  "TABLESPOON",
+                                  "CUP",
+                                  "PORTION"
+                                ]
+                              },
+                              "amount": {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "maximum": 5000
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "amount"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "alternativeNames": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "nameId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "language": {
+                                "type": "string",
+                                "enum": [
+                                  "ES",
+                                  "EN"
+                                ]
+                              },
+                              "region": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "origin": {
+                                "type": "string",
+                                "enum": [
+                                  "BE",
+                                  "PROVIDER",
+                                  "PROFESSIONAL"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "nameId",
+                              "name",
+                              "language",
+                              "region",
+                              "origin"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "available": {
+                          "type": "boolean"
+                        },
+                        "origin": {
+                          "type": "string",
+                          "enum": [
+                            "OFFICIAL_TABLE",
+                            "CANON",
+                            "OPEN_FOOD_FACTS",
+                            "DEMO"
+                          ]
+                        },
+                        "source": {
+                          "type": "object",
+                          "properties": {
+                            "citation": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "external": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "provider": {
+                                      "type": "string",
+                                      "enum": [
+                                        "OPEN_FOOD_FACTS",
+                                        "WGER",
+                                        "USDA_FDC_SR_LEGACY"
+                                      ]
+                                    },
+                                    "externalId": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "receivedAt": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                    },
+                                    "license": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "url": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "attribution": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "label",
+                                        "url",
+                                        "attribution"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "usdaReference": {
+                                      "type": "object",
+                                      "properties": {
+                                        "dataset": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "ndbNumber": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "originalDescription": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "publishedOn": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "preparationDescription": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "dataset",
+                                        "ndbNumber",
+                                        "originalDescription",
+                                        "publishedOn",
+                                        "preparationDescription"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "provider",
+                                    "externalId",
+                                    "receivedAt",
+                                    "license"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "citation",
+                            "external"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "editable": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "boolean"
+                            },
+                            "composition": {
+                              "type": "boolean"
+                            },
+                            "source": {
+                              "type": "boolean"
+                            },
+                            "details": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "composition",
+                            "source",
+                            "details"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "history": {
+                          "maxItems": 100,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "ADDED",
+                                  "SEEDED",
+                                  "IMPORTED",
+                                  "NAME",
+                                  "COMPOSITION",
+                                  "SOURCE",
+                                  "RETIRED",
+                                  "REINSTATED",
+                                  "GROUP",
+                                  "MEASURES",
+                                  "ALTERNATIVE_NAME_ADDED",
+                                  "ALTERNATIVE_NAME_REMOVED"
+                                ]
+                              },
+                              "detail": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "by": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              "reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "detail",
+                              "by",
+                              "at",
+                              "reason"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "equivalentOf": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "recipeBookUses": {
+                          "maxItems": 50,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "recipeId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "available": {
+                                "type": "boolean"
+                              },
+                              "current": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "recipeId",
+                              "name",
+                              "available",
+                              "current"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "catalogItemId",
+                        "versionId",
+                        "version",
+                        "name",
+                        "composition",
+                        "foodGroup",
+                        "householdMeasures",
+                        "alternativeNames",
+                        "available",
+                        "origin",
+                        "source",
+                        "editable",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ErrorEnvelope: ACTION_FORBIDDEN | MFA_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ErrorEnvelope: RESOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: ADMINISTRATION_NOT_AVAILABLE | DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/food-catalog": {
+      "post": {
+        "operationId": "API-ALI-12",
+        "summary": "Dar de alta un alimento en el canon de BE: el nombre, los valores cada 100 g o cada 100 ml (la base no cambia después), la fuente citada (obligatoria, de 1 a 500), y si se quiere el grupo, las medidas caseras y los otros nombres. Nace de BE, sin profesional que lo cargue, y lo ven todos los profesionales de Nutrición como «Verificado». Otro disponible con el mismo nombre (sin tildes ni mayúsculas): 422 NAME_ALREADY_IN_CATALOG; valores fuera de rango (un macronutriente, la suma, la fibra o la energía): 422 con su ruta; un nombre alternativo repetido: 422. La procedencia dice que lo cargó Administración y quién; queda auditada, sin los textos.",
+        "description": "Fuente: Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-210. AuthN: SESSION_MFA.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            }
+          },
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "composition": {
+                    "type": "object",
+                    "properties": {
+                      "referenceAmount": {
+                        "type": "string",
+                        "enum": [
+                          "100g",
+                          "100ml"
+                        ]
+                      },
+                      "energyKcal": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "proteinG": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "carbohydrateG": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "fatG": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "fiberG": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "referenceAmount",
+                      "energyKcal",
+                      "proteinG",
+                      "carbohydrateG",
+                      "fatG"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "source": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "group": {
+                    "type": "string",
+                    "enum": [
+                      "MEAT",
+                      "FISH",
+                      "EGGS",
+                      "DAIRY",
+                      "GRAINS",
+                      "LEGUMES",
+                      "VEGETABLES",
+                      "FRUITS",
+                      "FATS",
+                      "NUTS",
+                      "SWEETS",
+                      "DRINKS",
+                      "OTHER"
+                    ]
+                  },
+                  "householdMeasures": {
+                    "maxItems": 4,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "UNIT",
+                            "TABLESPOON",
+                            "CUP",
+                            "PORTION"
+                          ]
+                        },
+                        "amount": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 5000
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "alternativeNames": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "language": {
+                          "type": "string",
+                          "enum": [
+                            "ES",
+                            "EN"
+                          ]
+                        },
+                        "region": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Z]{2}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "language"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "name",
+                  "composition",
+                  "source"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "catalogItemId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "versionId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "version": {
+                          "type": "string",
+                          "pattern": "^v[1-9]\\d*$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "composition": {
+                          "type": "object",
+                          "properties": {
+                            "referenceAmount": {
+                              "type": "string",
+                              "enum": [
+                                "100g",
+                                "100ml"
+                              ]
+                            },
+                            "energyKcal": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "proteinG": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "carbohydrateG": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "fatG": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "fiberG": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "referenceAmount",
+                            "energyKcal",
+                            "proteinG",
+                            "carbohydrateG",
+                            "fatG"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "foodGroup": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "MEAT",
+                                "FISH",
+                                "EGGS",
+                                "DAIRY",
+                                "GRAINS",
+                                "LEGUMES",
+                                "VEGETABLES",
+                                "FRUITS",
+                                "FATS",
+                                "NUTS",
+                                "SWEETS",
+                                "DRINKS",
+                                "OTHER"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "householdMeasures": {
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "UNIT",
+                                  "TABLESPOON",
+                                  "CUP",
+                                  "PORTION"
+                                ]
+                              },
+                              "amount": {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "maximum": 5000
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "amount"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "alternativeNames": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "nameId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "language": {
+                                "type": "string",
+                                "enum": [
+                                  "ES",
+                                  "EN"
+                                ]
+                              },
+                              "region": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "origin": {
+                                "type": "string",
+                                "enum": [
+                                  "BE",
+                                  "PROVIDER",
+                                  "PROFESSIONAL"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "nameId",
+                              "name",
+                              "language",
+                              "region",
+                              "origin"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "available": {
+                          "type": "boolean"
+                        },
+                        "origin": {
+                          "type": "string",
+                          "enum": [
+                            "OFFICIAL_TABLE",
+                            "CANON",
+                            "OPEN_FOOD_FACTS",
+                            "DEMO"
+                          ]
+                        },
+                        "source": {
+                          "type": "object",
+                          "properties": {
+                            "citation": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "external": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "provider": {
+                                      "type": "string",
+                                      "enum": [
+                                        "OPEN_FOOD_FACTS",
+                                        "WGER",
+                                        "USDA_FDC_SR_LEGACY"
+                                      ]
+                                    },
+                                    "externalId": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "receivedAt": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                    },
+                                    "license": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "url": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "attribution": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "label",
+                                        "url",
+                                        "attribution"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "usdaReference": {
+                                      "type": "object",
+                                      "properties": {
+                                        "dataset": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "ndbNumber": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "originalDescription": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "publishedOn": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "preparationDescription": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "dataset",
+                                        "ndbNumber",
+                                        "originalDescription",
+                                        "publishedOn",
+                                        "preparationDescription"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "provider",
+                                    "externalId",
+                                    "receivedAt",
+                                    "license"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "citation",
+                            "external"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "editable": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "boolean"
+                            },
+                            "composition": {
+                              "type": "boolean"
+                            },
+                            "source": {
+                              "type": "boolean"
+                            },
+                            "details": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "composition",
+                            "source",
+                            "details"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "history": {
+                          "maxItems": 100,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "ADDED",
+                                  "SEEDED",
+                                  "IMPORTED",
+                                  "NAME",
+                                  "COMPOSITION",
+                                  "SOURCE",
+                                  "RETIRED",
+                                  "REINSTATED",
+                                  "GROUP",
+                                  "MEASURES",
+                                  "ALTERNATIVE_NAME_ADDED",
+                                  "ALTERNATIVE_NAME_REMOVED"
+                                ]
+                              },
+                              "detail": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "by": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              "reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "detail",
+                              "by",
+                              "at",
+                              "reason"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "equivalentOf": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "recipeBookUses": {
+                          "maxItems": 50,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "recipeId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "available": {
+                                "type": "boolean"
+                              },
+                              "current": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "recipeId",
+                              "name",
+                              "available",
+                              "current"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "catalogItemId",
+                        "versionId",
+                        "version",
+                        "name",
+                        "composition",
+                        "foodGroup",
+                        "householdMeasures",
+                        "alternativeNames",
+                        "available",
+                        "origin",
+                        "source",
+                        "editable",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST | UNKNOWN_FIELD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ErrorEnvelope: ACTION_FORBIDDEN | MFA_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ErrorEnvelope: IDEMPOTENCY_KEY_REUSED | RESOURCE_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ErrorEnvelope: VALIDATION_FAILED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: ADMINISTRATION_NOT_AVAILABLE | DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/food-catalog/{catalogItemId}/changes": {
+      "post": {
+        "operationId": "API-ALI-13",
+        "summary": "Cambiar un alimento del catálogo de BE contra la versión que se vio (expectedVersion; si cambió, 409 VERSION_CONFLICT). Cada campo presente reemplaza al vigente y el ausente no cambia: el nombre, los valores y la fuente son una versión nueva (las instantáneas de los planes activados, las recetas y los registros conservan la que citaban; la de la tabla oficial y la de Open Food Facts conservan su fuente externa y su correspondencia); el grupo, las medidas caseras y los otros nombres, la siguiente fila de su historia. Lo que el origen no deja cambiar (editable: los valores de la tabla oficial o de Open Food Facts, la base, la demostración): 422 con su ruta (COMPOSITION_LOCKED_TO_SOURCE, NOT_EDITABLE_FOR_ORIGIN, REFERENCE_AMOUNT_FIXED); cambiar los valores del canon sin la fuente de los nuevos: 422 SOURCE_REQUIRED; un nombre de otro disponible: 422 NAME_ALREADY_IN_CATALOG; quitar el grupo no se puede. Lo igual no agrega nada. Dado de baja: 422 INVALID_STATE_TRANSITION. Queda auditada.",
+        "description": "Fuente: Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-210. AuthN: SESSION_MFA.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "catalogItemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            }
+          },
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "expectedVersion": {
+                    "type": "string",
+                    "pattern": "^v[1-9]\\d*$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "composition": {
+                    "type": "object",
+                    "properties": {
+                      "referenceAmount": {
+                        "type": "string",
+                        "enum": [
+                          "100g",
+                          "100ml"
+                        ]
+                      },
+                      "energyKcal": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "proteinG": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "carbohydrateG": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "fatG": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "fiberG": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "referenceAmount",
+                      "energyKcal",
+                      "proteinG",
+                      "carbohydrateG",
+                      "fatG"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "source": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  "group": {
+                    "type": "string",
+                    "enum": [
+                      "MEAT",
+                      "FISH",
+                      "EGGS",
+                      "DAIRY",
+                      "GRAINS",
+                      "LEGUMES",
+                      "VEGETABLES",
+                      "FRUITS",
+                      "FATS",
+                      "NUTS",
+                      "SWEETS",
+                      "DRINKS",
+                      "OTHER"
+                    ]
+                  },
+                  "householdMeasures": {
+                    "maxItems": 4,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "UNIT",
+                            "TABLESPOON",
+                            "CUP",
+                            "PORTION"
+                          ]
+                        },
+                        "amount": {
+                          "type": "number",
+                          "exclusiveMinimum": 0,
+                          "maximum": 5000
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "amount"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "alternativeNames": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "language": {
+                          "type": "string",
+                          "enum": [
+                            "ES",
+                            "EN"
+                          ]
+                        },
+                        "region": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Z]{2}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "language"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "expectedVersion"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "catalogItemId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "versionId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "version": {
+                          "type": "string",
+                          "pattern": "^v[1-9]\\d*$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "composition": {
+                          "type": "object",
+                          "properties": {
+                            "referenceAmount": {
+                              "type": "string",
+                              "enum": [
+                                "100g",
+                                "100ml"
+                              ]
+                            },
+                            "energyKcal": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "proteinG": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "carbohydrateG": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "fatG": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "fiberG": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "referenceAmount",
+                            "energyKcal",
+                            "proteinG",
+                            "carbohydrateG",
+                            "fatG"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "foodGroup": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "MEAT",
+                                "FISH",
+                                "EGGS",
+                                "DAIRY",
+                                "GRAINS",
+                                "LEGUMES",
+                                "VEGETABLES",
+                                "FRUITS",
+                                "FATS",
+                                "NUTS",
+                                "SWEETS",
+                                "DRINKS",
+                                "OTHER"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "householdMeasures": {
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "UNIT",
+                                  "TABLESPOON",
+                                  "CUP",
+                                  "PORTION"
+                                ]
+                              },
+                              "amount": {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "maximum": 5000
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "amount"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "alternativeNames": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "nameId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "language": {
+                                "type": "string",
+                                "enum": [
+                                  "ES",
+                                  "EN"
+                                ]
+                              },
+                              "region": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "origin": {
+                                "type": "string",
+                                "enum": [
+                                  "BE",
+                                  "PROVIDER",
+                                  "PROFESSIONAL"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "nameId",
+                              "name",
+                              "language",
+                              "region",
+                              "origin"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "available": {
+                          "type": "boolean"
+                        },
+                        "origin": {
+                          "type": "string",
+                          "enum": [
+                            "OFFICIAL_TABLE",
+                            "CANON",
+                            "OPEN_FOOD_FACTS",
+                            "DEMO"
+                          ]
+                        },
+                        "source": {
+                          "type": "object",
+                          "properties": {
+                            "citation": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "external": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "provider": {
+                                      "type": "string",
+                                      "enum": [
+                                        "OPEN_FOOD_FACTS",
+                                        "WGER",
+                                        "USDA_FDC_SR_LEGACY"
+                                      ]
+                                    },
+                                    "externalId": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "receivedAt": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                    },
+                                    "license": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "url": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "attribution": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "label",
+                                        "url",
+                                        "attribution"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "usdaReference": {
+                                      "type": "object",
+                                      "properties": {
+                                        "dataset": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "ndbNumber": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "originalDescription": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "publishedOn": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "preparationDescription": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "dataset",
+                                        "ndbNumber",
+                                        "originalDescription",
+                                        "publishedOn",
+                                        "preparationDescription"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "provider",
+                                    "externalId",
+                                    "receivedAt",
+                                    "license"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "citation",
+                            "external"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "editable": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "boolean"
+                            },
+                            "composition": {
+                              "type": "boolean"
+                            },
+                            "source": {
+                              "type": "boolean"
+                            },
+                            "details": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "composition",
+                            "source",
+                            "details"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "history": {
+                          "maxItems": 100,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "ADDED",
+                                  "SEEDED",
+                                  "IMPORTED",
+                                  "NAME",
+                                  "COMPOSITION",
+                                  "SOURCE",
+                                  "RETIRED",
+                                  "REINSTATED",
+                                  "GROUP",
+                                  "MEASURES",
+                                  "ALTERNATIVE_NAME_ADDED",
+                                  "ALTERNATIVE_NAME_REMOVED"
+                                ]
+                              },
+                              "detail": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "by": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              "reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "detail",
+                              "by",
+                              "at",
+                              "reason"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "equivalentOf": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "recipeBookUses": {
+                          "maxItems": 50,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "recipeId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "available": {
+                                "type": "boolean"
+                              },
+                              "current": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "recipeId",
+                              "name",
+                              "available",
+                              "current"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "catalogItemId",
+                        "versionId",
+                        "version",
+                        "name",
+                        "composition",
+                        "foodGroup",
+                        "householdMeasures",
+                        "alternativeNames",
+                        "available",
+                        "origin",
+                        "source",
+                        "editable",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST | UNKNOWN_FIELD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ErrorEnvelope: ACTION_FORBIDDEN | MFA_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ErrorEnvelope: RESOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ErrorEnvelope: VERSION_CONFLICT | IDEMPOTENCY_KEY_REUSED | RESOURCE_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ErrorEnvelope: VALIDATION_FAILED | INVALID_STATE_TRANSITION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: ADMINISTRATION_NOT_AVAILABLE | DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/food-catalog/{catalogItemId}/availability": {
+      "post": {
+        "operationId": "API-ALI-14",
+        "summary": "Dar de baja (RETIRE, con un motivo opcional: una versión RETIRADO con el mismo nombre y los mismos valores; deja de aparecer en el buscador de los profesionales y de sugerirse como equivalente, y un borrador que lo usa hay que cambiarlo antes de activar) o volver a dar de alta (REINSTATE: una versión DISPONIBLE) un alimento del catálogo de BE, contra la versión que se vio. No se borra nada: los planes activados, las recetas y los registros que ya lo usan lo siguen mostrando. El mismo estado que ya tiene: 422 INVALID_STATE_TRANSITION; volver a darlo de alta con el nombre de otro disponible: 422 NAME_ALREADY_IN_CATALOG. Queda auditada.",
+        "description": "Fuente: Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-210. AuthN: SESSION_MFA.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "catalogItemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            }
+          },
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "expectedVersion": {
+                    "type": "string",
+                    "pattern": "^v[1-9]\\d*$"
+                  },
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "RETIRE",
+                      "REINSTATE"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "expectedVersion",
+                  "decision"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "catalogItemId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "versionId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "version": {
+                          "type": "string",
+                          "pattern": "^v[1-9]\\d*$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "composition": {
+                          "type": "object",
+                          "properties": {
+                            "referenceAmount": {
+                              "type": "string",
+                              "enum": [
+                                "100g",
+                                "100ml"
+                              ]
+                            },
+                            "energyKcal": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "proteinG": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "carbohydrateG": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "fatG": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "fiberG": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "referenceAmount",
+                            "energyKcal",
+                            "proteinG",
+                            "carbohydrateG",
+                            "fatG"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "foodGroup": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "MEAT",
+                                "FISH",
+                                "EGGS",
+                                "DAIRY",
+                                "GRAINS",
+                                "LEGUMES",
+                                "VEGETABLES",
+                                "FRUITS",
+                                "FATS",
+                                "NUTS",
+                                "SWEETS",
+                                "DRINKS",
+                                "OTHER"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "householdMeasures": {
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "UNIT",
+                                  "TABLESPOON",
+                                  "CUP",
+                                  "PORTION"
+                                ]
+                              },
+                              "amount": {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "maximum": 5000
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "amount"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "alternativeNames": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "nameId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "language": {
+                                "type": "string",
+                                "enum": [
+                                  "ES",
+                                  "EN"
+                                ]
+                              },
+                              "region": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "origin": {
+                                "type": "string",
+                                "enum": [
+                                  "BE",
+                                  "PROVIDER",
+                                  "PROFESSIONAL"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "nameId",
+                              "name",
+                              "language",
+                              "region",
+                              "origin"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "available": {
+                          "type": "boolean"
+                        },
+                        "origin": {
+                          "type": "string",
+                          "enum": [
+                            "OFFICIAL_TABLE",
+                            "CANON",
+                            "OPEN_FOOD_FACTS",
+                            "DEMO"
+                          ]
+                        },
+                        "source": {
+                          "type": "object",
+                          "properties": {
+                            "citation": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "external": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "provider": {
+                                      "type": "string",
+                                      "enum": [
+                                        "OPEN_FOOD_FACTS",
+                                        "WGER",
+                                        "USDA_FDC_SR_LEGACY"
+                                      ]
+                                    },
+                                    "externalId": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "receivedAt": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                    },
+                                    "license": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "url": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "attribution": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "label",
+                                        "url",
+                                        "attribution"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "usdaReference": {
+                                      "type": "object",
+                                      "properties": {
+                                        "dataset": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "ndbNumber": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "originalDescription": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "publishedOn": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        },
+                                        "preparationDescription": {
+                                          "type": "string",
+                                          "minLength": 1
+                                        }
+                                      },
+                                      "required": [
+                                        "dataset",
+                                        "ndbNumber",
+                                        "originalDescription",
+                                        "publishedOn",
+                                        "preparationDescription"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "required": [
+                                    "provider",
+                                    "externalId",
+                                    "receivedAt",
+                                    "license"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "citation",
+                            "external"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "editable": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "boolean"
+                            },
+                            "composition": {
+                              "type": "boolean"
+                            },
+                            "source": {
+                              "type": "boolean"
+                            },
+                            "details": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "composition",
+                            "source",
+                            "details"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "history": {
+                          "maxItems": 100,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "ADDED",
+                                  "SEEDED",
+                                  "IMPORTED",
+                                  "NAME",
+                                  "COMPOSITION",
+                                  "SOURCE",
+                                  "RETIRED",
+                                  "REINSTATED",
+                                  "GROUP",
+                                  "MEASURES",
+                                  "ALTERNATIVE_NAME_ADDED",
+                                  "ALTERNATIVE_NAME_REMOVED"
+                                ]
+                              },
+                              "detail": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "by": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "at": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                              },
+                              "reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "detail",
+                              "by",
+                              "at",
+                              "reason"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "equivalentOf": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "recipeBookUses": {
+                          "maxItems": 50,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "recipeId": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "available": {
+                                "type": "boolean"
+                              },
+                              "current": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "recipeId",
+                              "name",
+                              "available",
+                              "current"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "catalogItemId",
+                        "versionId",
+                        "version",
+                        "name",
+                        "composition",
+                        "foodGroup",
+                        "householdMeasures",
+                        "alternativeNames",
+                        "available",
+                        "origin",
+                        "source",
+                        "editable",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST | UNKNOWN_FIELD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ErrorEnvelope: ACTION_FORBIDDEN | MFA_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ErrorEnvelope: RESOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ErrorEnvelope: VERSION_CONFLICT | IDEMPOTENCY_KEY_REUSED | RESOURCE_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ErrorEnvelope: VALIDATION_FAILED | INVALID_STATE_TRANSITION",
             "content": {
               "application/json": {
                 "schema": {

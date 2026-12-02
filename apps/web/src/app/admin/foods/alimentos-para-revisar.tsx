@@ -3,8 +3,10 @@
 /**
  * DL-180 (WP-NUTRICION-ALIMENTOS, NUA-04) · Los alimentos que los profesionales cargaron a mano, para que Administración los
  * revise (API-ALI-05 a 07):
- * - **Dos vistas** (segundo tramo, NUA-D15 y D16): «Parecidos», las cargas agrupadas por nombre parecido con cuántos
- *   profesionales cargaron algo así y «Sumar al canon» (`parecidos.tsx`); y «Uno por uno», la lista de siempre.
+ * - **Tres vistas** desde DL-210 (pedido de Dirección del 2026-12-02), con la vista en la dirección (`?vista=`, como el
+ *   Recetario de BE): «Catálogo de BE», el ABM de los alimentos de BE (`catalogo-de-alimentos.tsx`, por omisión);
+ *   «Parecidos», las cargas agrupadas por nombre parecido con cuántos profesionales cargaron algo así y «Sumar al canon»
+ *   (`parecidos.tsx`, NUA-D15 y D16); y «Cargas a mano», la lista de siempre.
  * - **La lista,** con el filtro de estado (por omisión, todos: los que esperan revisión primero) y el texto. De cada uno, el
  *   nombre, los valores cada 100 g, el grupo, lo decidido y, desde el segundo tramo, quién lo cargó (su nombre de
  *   profesional). Nunca a quién se le indicó.
@@ -15,6 +17,7 @@
 import {
   cantidad as formatearCantidad,
   COPY,
+  COPY_CATALOGO_DE_ALIMENTOS_EN_ADMINISTRACION as CC,
   COPY_REVISION_DE_ALIMENTOS as C,
   iconoDelAlimento,
   NOMBRE_DEL_GRUPO,
@@ -22,12 +25,13 @@ import {
   type AlimentoVerificado,
   type DecidirSobreAlimentoRequest,
 } from '@be/domain';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { Aviso } from '../../../components/formulario';
 import { Icono } from '../../../components/icono';
 import { apiAdministrativa } from '../../../lib/api-administrativa';
 import { dia } from '../../../lib/formato';
 import { nuevaClaveAdministrativa, useAdministracion } from '../../../lib/sesion-administrativa';
+import { CatalogoDeAlimentos } from './catalogo-de-alimentos';
 import { decididoEnPalabras, faltaParaDecidir } from './decision';
 import { Parecidos } from './parecidos';
 
@@ -38,25 +42,56 @@ type Decision = DecidirSobreAlimentoRequest['decision'];
 /** Un valor cada 100 g: lo que no hay es «sin dato», nunca cero. */
 const valor = (v: number | null | undefined, unidad: string): string => (v === null || v === undefined ? 'sin dato' : formatearCantidad(v, unidad));
 
-/** NUA-D15: las dos vistas de la consola. «Parecidos» primero: es la que sirve para decidir qué sumar al canon. */
+/** DL-210: las tres vistas de `/admin/foods`. La vista va en la dirección; sin ella, el catálogo de BE. */
+export type VistaDeAlimentos = 'catalogo' | 'parecidos' | 'cargas';
+export const VISTAS_DE_ALIMENTOS: readonly VistaDeAlimentos[] = ['catalogo', 'parecidos', 'cargas'];
+
+/** La vista que pide la dirección: `?vista=parecidos` o `?vista=cargas`; cualquier otra cosa, el catálogo. */
+export function vistaDeAlimentos(valor: string | null): VistaDeAlimentos {
+  return valor === 'parecidos' || valor === 'cargas' ? valor : 'catalogo';
+}
+
+/**
+ * La consola de los alimentos: el catálogo de BE (DL-210) y la revisión de las cargas a mano (NUA-D15). Lo hecho en
+ * «Parecidos» («Sumar al canon») se dice en el renglón fijo, con «Abrirlo en el catálogo».
+ */
 export function ConsolaDeAlimentos() {
-  const [vista, setVista] = useState<'PARECIDOS' | 'TODOS'>('PARECIDOS');
-  const [aviso, setAviso] = useState<string | null>(null);
+  const parametros = useSearchParams();
+  const ruta = usePathname();
+  const router = useRouter();
+  const vista = vistaDeAlimentos(parametros.get('vista'));
+  const [hecho, setHecho] = useState<{ readonly texto: string; readonly nombre: string } | null>(null);
+  const [buscarEnElCatalogo, setBuscarEnElCatalogo] = useState('');
+  const ir = (v: VistaDeAlimentos) => router.replace(v === 'catalogo' ? ruta : `${ruta}?vista=${v}`);
   return (
     <>
-      <div className="vistas-de-alimentos" role="group" aria-label="Vista">
-        {(['PARECIDOS', 'TODOS'] as const).map((v) => (
-          <button key={v} type="button" className={`boton ${vista === v ? 'boton--primario' : 'boton--secundario'}`} aria-pressed={vista === v} onClick={() => setVista(v)} data-vista={v}>
-            {C.vistas[v]}
+      <div className="selector-de-origen vistas-de-alimentos" role="group" aria-label={CC.vistasRotulo}>
+        {VISTAS_DE_ALIMENTOS.map((v) => (
+          <button key={v} type="button" className={`boton boton--compacto ${vista === v ? 'boton--primario' : 'boton--secundario'}`} aria-pressed={vista === v} onClick={() => (setHecho(null), ir(v))} data-vista={v}>
+            {CC.vistas[v]}
           </button>
         ))}
       </div>
-      {aviso ? (
-        <Aviso tipo="info" enfocar>
-          <p>{aviso}</p>
-        </Aviso>
-      ) : null}
-      {vista === 'PARECIDOS' ? <Parecidos alSumar={setAviso} /> : <AlimentosParaRevisar />}
+      {vista === 'catalogo' ? (
+        <CatalogoDeAlimentos buscarInicial={buscarEnElCatalogo} />
+      ) : (
+        <>
+          <p className="bajada">{C.queVe}</p>
+          {/* El renglón de lo hecho ocupa su lugar: que aparezca no corre la lista (RP-19). */}
+          <p className="nota recetario__lugar-del-aviso" role="status" data-sumado-al-canon>
+            {hecho ? hecho.texto : ''}
+            {hecho ? (
+              <>
+                {' '}
+                <button type="button" className="boton boton--enlace" onClick={() => (setBuscarEnElCatalogo(hecho.nombre), setHecho(null), ir('catalogo'))} data-abrir-en-el-catalogo>
+                  {CC.hecho.abrirEnElCatalogo}
+                </button>
+              </>
+            ) : null}
+          </p>
+          {vista === 'parecidos' ? <Parecidos alSumar={(texto, nombre) => setHecho({ texto, nombre })} /> : <AlimentosParaRevisar />}
+        </>
+      )}
     </>
   );
 }
@@ -120,13 +155,19 @@ export function AlimentosParaRevisar() {
           </select>
         </div>
       </div>
-      {aviso ? (
-        <Aviso tipo="info" enfocar>
-          <p>{aviso}</p>
-        </Aviso>
+      {/* DL-210: lo hecho, en el renglón fijo de las demás secciones del catálogo (no corre la lista, RP-19). */}
+      <p className="nota recetario__lugar-del-aviso" role="status" data-decision-hecha>
+        {aviso ?? ''}
+      </p>
+      {lista === 'falla' ? (
+        <div role="alert">
+          <p>{COPY.noDisponible}</p>
+          <button type="button" className="boton boton--secundario" onClick={() => void leer()} data-reintentar>
+            {CC.reintentar}
+          </button>
+        </div>
       ) : null}
-      {lista === 'falla' ? <p role="alert">{COPY.noDisponible}</p> : null}
-      {lista === null ? <p aria-busy="true">Cargando…</p> : null}
+      {lista === null ? <p aria-busy="true">{CC.cargando}</p> : null}
       {lista && lista !== 'falla' && lista.filas.length === 0 ? <p>{C.sinAlimentos}</p> : null}
       {lista && lista !== 'falla' && lista.filas.length > 0 ? (
         // Cada alimento en su tarjeta, como en «Mis alimentos»: el ícono de su grupo, lo que es y «Revisar».
@@ -135,7 +176,8 @@ export function AlimentosParaRevisar() {
             const c = a.composition;
             return (
               <li key={a.catalogItemId} className="lista__item alimentos-para-revisar__item" data-alimento-para-revisar={a.catalogItemId}>
-                <span className="alimentos-para-revisar__icono" aria-hidden="true">
+                {/* DL-210: la miniatura de los catálogos de Administración, con el ícono de su grupo. */}
+                <span className="miniatura-administrativa" aria-hidden="true">
                   <Icono nombre={iconoDelAlimento(a.foodGroup)} tamano={24} />
                 </span>
                 <div className="alimentos-para-revisar__cuerpo">
@@ -184,7 +226,7 @@ export function AlimentosParaRevisar() {
       {lista && lista !== 'falla' && lista.siguiente ? (
         <div className="acciones">
           <button type="button" className="boton boton--secundario" onClick={() => void leer(lista.siguiente ?? undefined)}>
-            Cargar más
+            {CC.verMas}
           </button>
         </div>
       ) : null}
