@@ -2,13 +2,15 @@
  * WP-RESUMEN-Y-REVISIONES · TEST-RR-01 a 03 · el primer pedido (martes 1/12), leyendo el código, sin React:
  *  - TEST-RR-01 (RR-01): «Última revisión» en el Resumen de Nutrición y de Entrenamiento sale de un solo componente,
  *    dice si está aplicada o sin aplicar y abre esa revisión (`revision=`), no el principio de la lista;
- *  - TEST-RR-02 (RR-02): el objetivo del Resumen de Nutrición escribe cada macro con su unidad: uno en proporción de las
- *    kcal nunca lleva «g»; debajo, la cuenta de los gramos del formulario del objetivo;
+ *  - TEST-RR-02 (RR-02 y C09, 2/12): el objetivo del Resumen de Nutrición dibuja los macros en un anillo con su leyenda
+ *    (gramos y parte de las kcal): uno en proporción de las kcal nunca lleva «g»; la cuenta de los gramos del formulario
+ *    del objetivo, en un renglón que se abre;
  *  - TEST-RR-03 (RR-11): desde la ficha («Desde la revisión del …») y desde la línea de tiempo («Ver en … · Revisiones»),
  *    el enlace lleva el id de esa revisión;
- *  - TEST-RR-04 (RR-03): los registros de los últimos 7 días en el Resumen de Nutrición salen de la misma lectura que la
- *    ficha (API-PRJ-01, `coverage`), con el mismo texto (`textoDeLaCobertura`), el mismo rango que «Últimos 7 días»
- *    (`p=7`) y una falla que no se lee como «Sin registros».
+ *  - TEST-RR-04 (RR-03 y C06, 2/12): los registros de los últimos 7 días en el Resumen de Nutrición son un vistazo de la
+ *    semana (una fila por comida del plan, una columna por día) que sale de la lectura del contexto que el Resumen ya hace
+ *    (API-NUT-17, el mismo rango que «Últimos 7 días», `p=7`), cuenta como la ficha (DL-153) y no lee una falla como «Sin
+ *    registros».
  *
  * Mutaciones verificadas: volver a `cantidad(..., 'g')` en el objetivo (TEST-RR-02), quitar `conElOrigen: 'revision'` de
  * un área (TEST-RR-03) y volver a «Ver revisiones» sin el id (TEST-RR-01) ponen en rojo su prueba.
@@ -17,9 +19,23 @@
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { register } from 'node:module';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+
+// Los módulos del website importan sin extensión (como pide el website): el gancho prueba con `.ts`.
+const gancho = `export async function resolve(especificador, contexto, siguiente) {
+  try {
+    return await siguiente(especificador, contexto);
+  } catch (error) {
+    if (/^\\.\\.?\\//.test(especificador) && !/\\.[cm]?[jt]sx?$/.test(especificador)) return siguiente(especificador + '.ts', contexto);
+    throw error;
+  }
+}`;
+register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
+const VISTAZO = await import('../src/app/pro/advisees/nutrition/vistazo-de-la-semana.ts');
+const MACROS = await import('../src/app/pro/advisees/nutrition/macros-del-objetivo.ts');
 
 const RAIZ = fileURLToPath(new URL('../src/app/pro/advisees/', import.meta.url));
 const leer = (r) => readFileSync(join(RAIZ, r), 'utf8');
@@ -49,13 +65,57 @@ test('TEST-RR-01: «Última revisión», una sola pieza en los dos Resúmenes, q
   assert.doesNotMatch(ULTIMA, /cumplimiento|adherencia/i);
 });
 
-test('TEST-RR-02: el objetivo de Nutrición, cada macro con su unidad y la cuenta del editor', () => {
-  const objetivo = RES_NUT.slice(RES_NUT.indexOf('<dt>Proteínas · carbohidratos · grasas</dt>'), RES_NUT.indexOf('<dt>Fundamento</dt>'));
+test('TEST-RR-02 y C09: el objetivo de Nutrición, los macros dibujados con su unidad y la cuenta de los gramos', () => {
+  const objetivo = RES_NUT.slice(RES_NUT.indexOf('<dt>Macronutrientes por día</dt>'), RES_NUT.indexOf('<dt>Fundamento</dt>'));
   assert.ok(objetivo.length > 0);
-  assert.doesNotMatch(objetivo, /cantidad\([^)]*'g'\)/, 'un macro en proporción de las kcal no son gramos');
-  for (const m of ['protein', 'carbohydrate', 'fat']) assert.match(objetivo, new RegExp(`textoDelMacro\\(efectivo\\.macronutrientDistribution\\.${m}\\)`));
-  assert.match(objetivo, /<KcalDelObjetivo kcal=\{efectivo\.estimatedEnergyRequirement\.value\} gramos=\{gramosDelObjetivo\(efectivo\)\} enProporcion=\{macrosEnProporcion\(efectivo\)\} enLectura \/>/);
-  // La unidad sale de la misma función que la tira de la ficha.
+  assert.match(objetivo, /<MacrosDelObjetivo objetivo=\{efectivo\} \/>/);
+  const PANTALLA = leer('nutrition/macros-del-objetivo-en-pantalla.tsx');
+  // La cuenta, con las funciones del formulario del objetivo (NUP-07): en un renglón que se abre, sin perder nada; si los
+  // gramos no coinciden con las kcal indicadas, el aviso queda a la vista.
+  assert.match(PANTALLA, /const k = kcalDeLosGramos\(gramos, kcal\);/);
+  assert.match(PANTALLA, /<details className="macros-del-objetivo__cuenta" data-kcal-del-objetivo>/);
+  assert.match(PANTALLA, /<p>\{C\.kcalDeLosGramos\(k\)\}<\/p>/);
+  assert.match(PANTALLA, /porcentajeDeLasKcal\(m, gramos\[m\], kcal\)/);
+  assert.match(PANTALLA, /\{noCoinciden && k \? \(\s*<p className="kcal-del-objetivo__aviso/);
+  assert.match(PANTALLA, /sinLasKcalDeLosGramos\(macrosEnProporcion\(objetivo\)\)/);
+  // Los íconos de cada macro, los de la tira «Objetivo del día» de la ficha.
+  assert.match(PANTALLA, /<Icono nombre=\{ICONO_DEL_MACRO\[p\.macro\]\} tamano=\{18\} \/>/);
+  // Con gramos: la parte de las kcal indicadas, con 4, 4 y 9 kcal por gramo.
+  const r = MACROS.repartoDelObjetivo({ estimatedEnergyRequirement: { value: 2150 }, macronutrientDistribution: { protein: { value: 139, unit: 'g/day' }, carbohydrate: { value: 250, unit: 'g/day' }, fat: { value: 66, unit: 'g/day' } } });
+  assert.equal(r.kcal, '2.150');
+  assert.deepEqual(
+    r.partes.map((p) => [p.nombre, p.gramos, p.porcentaje]),
+    [
+      ['Proteínas', '139 g', '26 % de las kcal'],
+      ['Carbohidratos', '250 g', '47 % de las kcal'],
+      ['Grasas', '66 g', '28 % de las kcal'],
+    ],
+  );
+  assert.deepEqual(
+    r.arcos.map((a) => [a.macro, Number(a.desde.toFixed(4)), Number(a.largo.toFixed(4))]),
+    [
+      ['protein', 0, 0.2586],
+      ['carbohydrate', 0.2586, 0.4651],
+      ['fat', 0.7237, 0.2763],
+    ],
+  );
+  // En proporción de las kcal (objetivos viejos; «0,25» y «25» dicen lo mismo): se dibuja, sin gramos y diciéndolo.
+  const viejo = MACROS.repartoDelObjetivo({ estimatedEnergyRequirement: { value: 2300 }, macronutrientDistribution: { protein: { value: 0.25, unit: 'energy_share' }, carbohydrate: { value: 240, unit: 'g/day' }, fat: { value: 30, unit: 'energy_share' } } });
+  assert.deepEqual(
+    viejo.partes.map((p) => [p.gramos, p.porcentaje]),
+    [
+      [null, '25 % de las kcal (proporción)'],
+      ['240 g', '42 % de las kcal'],
+      [null, '30 % de las kcal (proporción)'],
+    ],
+  );
+  // Si los gramos pasan las kcal indicadas, la vuelta se reparte: el anillo no se sale de sí.
+  const pasado = MACROS.repartoDelObjetivo({ estimatedEnergyRequirement: { value: 2000 }, macronutrientDistribution: { protein: { value: 150, unit: 'g/day' }, carbohydrate: { value: 300, unit: 'g/day' }, fat: { value: 80, unit: 'g/day' } } });
+  assert.ok(Math.abs(pasado.arcos.reduce((s, a) => s + a.largo, 0) - 1) < 1e-9);
+  assert.equal(pasado.partes[0].porcentaje, '30 % de las kcal', 'la leyenda dice la parte de las kcal indicadas, sin ajustar');
+  // El «%» es la parte de las kcal, con su base (decisión del 18/11): nunca un cumplimiento.
+  for (const fuente of [PANTALLA, leer('nutrition/macros-del-objetivo.ts')]) assert.doesNotMatch(fuente.replace(/\/\*[\s\S]*?\*\//g, ''), /cumplimiento|adherencia/i);
+  // La unidad del texto de la tira de la ficha sigue igual: uno en proporción de las kcal no son gramos.
   assert.match(TIRA, /export const textoDelMacro = \(m: Macro\): string => \{\s*const v = valorDelMacro\(m\);/);
   assert.match(TIRA, /m\.unit === 'g\/day' \? \{ cifra: numero\(m\.value\), unidad: 'g' \} : \{ cifra: numero\(m\.value\), unidad: 'de las calorías \(proporción\)' \}/);
 });
@@ -66,26 +126,124 @@ test('TEST-RR-03: la ficha y la línea de tiempo abren la revisión justa', () =
   assert.match(RESUMEN_AREA, /<Enlace href=\{`\$\{revisiones\}&revision=\$\{encodeURIComponent\(revision\.reviewId\)\}`\}>/);
 });
 
-test('TEST-RR-04: la cobertura de la semana, la misma lectura y el mismo texto que la ficha', () => {
+test('TEST-RR-04 y C06: los registros de la semana, un vistazo comida por día con la lectura que el Resumen ya hace', () => {
   const SEMANA = leer('nutrition/registros-de-la-semana.tsx');
+  const VISTAZO = leer('nutrition/vistazo-de-la-semana.ts');
   const INFORMACION = leer('seguimiento/informacion.tsx');
-  const PALABRAS = leer('seguimiento/cobertura-en-palabras.ts');
-  assert.match(RES_NUT, /<RegistrosDeLaSemana \/>/);
-  // La misma lectura que la ficha (graficos/lecturas.ts) y el mismo rango que `p=7` (estado.ts: hoy menos 6 a hoy).
-  assert.match(SEMANA, /api\.proyeccion\(token, asesoradoId, 'NUTRITION_PRESCRIBED_VS_RECORDED', \{ periodStart: desde, periodEnd: hasta, metric: 'RECORDS' \}\)/);
-  assert.match(SEMANA, /const hasta = hoyEn\(\);\s*const desde = restarDias\(hasta, DIAS_DE_LA_SEMANA_DEL_RESUMEN - 1\);/);
+  assert.match(RES_NUT, /<RegistrosDeLaSemana contexto=\{contexto\} \/>/);
+  // La lectura del contexto de revisión que el Resumen ya hace (API-NUT-17 sin período: de hoy menos 6 a hoy, como `p=7`),
+  // sin otra operación.
+  assert.match(RES_NUT, /pedido\('contexto'\) \? api\.contextoDeRevision\(token, asesoradoId\) : null/);
+  assert.doesNotMatch(SEMANA, /api\./);
   assert.match(SEMANA, /export const DIAS_DE_LA_SEMANA_DEL_RESUMEN = 7;/);
   assert.match(SEMANA, /&p=\$\{DIAS_DE_LA_SEMANA_DEL_RESUMEN\}/);
-  // El mismo texto en las dos pantallas.
-  assert.match(SEMANA, /textoDeLaCobertura\(cobertura\)/);
+  // Una tabla de verdad, y cada celda dice en palabras su comida, su día y lo que hay.
+  assert.match(SEMANA, /<table className="vistazo-de-la-semana__tabla">/);
+  assert.match(SEMANA, /<th scope="row">\s*<span className="vistazo-de-la-semana__comida">\{f\.comida\}<\/span>\s*<\/th>/);
+  assert.match(SEMANA, /\{`\$\{f\.comida\}, \$\{d\.largo\}\$\{d\.hoy \? ' \(hoy, en curso\)' : ''\}: \$\{c\.estado\}`\}/);
+  // La cuenta de la línea de abajo es la de la ficha y Analizar (DL-153), y la ficha sigue con su texto.
+  assert.match(VISTAZO, /comidasDelPlanSumadas\(terminados\.map\(comidasDelPlanDelDia\)\)/);
   assert.match(INFORMACION, /textoDeLaCobertura\(c\)/);
-  assert.doesNotMatch(INFORMACION, /c\.recordsWithQuantities/, 'la ficha ya no arma su propio texto');
-  // La barra partida es la de la tarjeta «Registros del período» de la ficha: la misma función.
-  assert.match(SEMANA, /const r = losRegistrosDelPeriodo\(cobertura\);/);
-  assert.match(SEMANA, /className="barra-partida" aria-hidden="true"/);
-  // Una falla no es «Sin registros»; una cobertura no lleva porcentaje.
-  assert.match(SEMANA, /estado\.tipo === 'falla' \? \(\s*<>\s*<span className="tenue">No se pudo leer: no quiere decir que no haya\.<\/span>/);
-  for (const fuente of [SEMANA, PALABRAS]) assert.doesNotMatch(fuente.replace(/\/\*\*[\s\S]*?\*\//g, ''), /%|porcentaje|cumplimiento|adherencia/i);
+  // Una falla no es «Sin registros»; sin porcentaje ni palabras que califiquen, y «completo» no se dice.
+  assert.match(SEMANA, /contexto && !contexto\.ok \? <span className="tenue">No se pudo leer: no quiere decir que no haya\./);
+  for (const fuente of [SEMANA, VISTAZO]) assert.doesNotMatch(fuente.replace(/\/\*[\s\S]*?\*\//g, ''), /%|porcentaje|cumplimiento|adherencia|complet/i);
+});
+
+/** La semana de Carolina R. en miniatura: del jueves 26/11 al miércoles 2/12 (hoy), con un plan de cuatro comidas. */
+function semanaDePrueba() {
+  const comidas = [
+    ['m1', 'Desayuno'],
+    ['m2', 'Almuerzo'],
+    ['m3', 'Merienda'],
+    ['m4', 'Cena'],
+  ];
+  const sin = (id, label, diferentes = []) => ({ mealId: id, label, state: 'NO_DATA', registeredOptionId: null, executionId: null, differentMealExecutionIds: diferentes, quantityDifferences: [] });
+  const con = (id, label, ejecucion) => ({ mealId: id, label, state: 'REGISTERED', registeredOptionId: 'o1', executionId: ejecucion, differentMealExecutionIds: [], quantityDifferences: [] });
+  const dia = (date, meals, extra = {}) => ({ date, planId: 'p1', dayTypeId: 'd1', dataState: 'NO_DATA', meals, outsidePrescription: [], ...extra });
+  const vacias = () => comidas.map(([id, l]) => sin(id, l));
+  const ingesta = (executionId, origin, conCantidades, localDate) => ({ executionId, origin, consumedItems: conCantidades ? [{ itemId: 'i1', quantity: { value: 100, unit: 'g' } }] : [], localDate });
+  return {
+    period: { start: '2026-11-26', end: '2026-12-02', timeZone: 'America/Argentina/Buenos_Aires' },
+    descriptiveContrast: {
+      days: [
+        { date: '2026-11-26', planId: null, dayTypeId: null, dataState: 'NO_DATA', meals: [], outsidePrescription: [] },
+        dia('2026-11-27', vacias()),
+        dia('2026-11-28', vacias()),
+        dia('2026-11-29', vacias()),
+        dia('2026-11-30', [con('m1', 'Desayuno', 'e1'), con('m2', 'Almuerzo', 'e2'), sin('m3', 'Merienda', ['x1']), sin('m4', 'Cena')], {
+          dataState: 'HAS_DATA',
+          outsidePrescription: [
+            { executionId: 'x1', description: 'Tostado' },
+            { executionId: 'x2', description: 'Alfajor' },
+          ],
+        }),
+        dia('2026-12-01', [con('m1', 'Desayuno', 'e3'), con('m2', 'Almuerzo', 'e4'), con('m3', 'Merienda', 'e5'), con('m4', 'Cena', 'e6')], { dataState: 'HAS_DATA' }),
+        dia('2026-12-02', [con('m1', 'Desayuno', 'e7'), sin('m2', 'Almuerzo'), sin('m3', 'Merienda'), sin('m4', 'Cena')], { dataState: 'HAS_DATA' }),
+      ],
+    },
+    registeredIntakes: [
+      ingesta('e1', 'PRESCRIBED', true, '2026-11-30'),
+      ingesta('e2', 'PRESCRIBED', false, '2026-11-30'),
+      ingesta('x1', 'OUTSIDE_PRESCRIPTION', false, '2026-11-30'),
+      ingesta('x2', 'OUTSIDE_PRESCRIPTION', false, '2026-11-30'),
+      ...['e3', 'e4', 'e5', 'e6'].map((e) => ingesta(e, 'PRESCRIBED', true, '2026-12-01')),
+      ingesta('e7', 'PRESCRIBED', true, '2026-12-02'),
+    ],
+  };
+}
+
+test('C06: el vistazo de la semana, una fila por comida del plan y una columna por día, con sus marcas', () => {
+  const v = VISTAZO.vistazoDeLaSemana(semanaDePrueba());
+  assert.deepEqual(
+    v.dias.map((d) => `${d.corto} ${d.numero}${d.hoy ? ' (hoy)' : ''}`),
+    ['jue 26', 'vie 27', 'sáb 28', 'dom 29', 'lun 30', 'mar 1', 'mié 2 (hoy)'],
+  );
+  // En el orden del plan, y lo registrado fuera de las comidas del plan en su propia fila.
+  assert.deepEqual(
+    v.filas.map((f) => f.comida),
+    ['Desayuno', 'Almuerzo', 'Merienda', 'Cena', 'Fuera del plan'],
+  );
+  const marcas = Object.fromEntries(v.filas.map((f) => [f.comida, f.celdas.map((c) => c.marca).join(' ')]));
+  assert.equal(marcas.Desayuno, 'SIN_PLAN SIN_REGISTRO SIN_REGISTRO SIN_REGISTRO REGISTRADA REGISTRADA REGISTRADA');
+  assert.equal(marcas.Almuerzo, 'SIN_PLAN SIN_REGISTRO SIN_REGISTRO SIN_REGISTRO SIN_CANTIDADES REGISTRADA SIN_REGISTRO');
+  assert.equal(marcas.Merienda, 'SIN_PLAN SIN_REGISTRO SIN_REGISTRO SIN_REGISTRO COMIDA_DIFERENTE REGISTRADA SIN_REGISTRO');
+  assert.equal(marcas['Fuera del plan'], 'NO_INDICADA NO_INDICADA NO_INDICADA NO_INDICADA COMIDA_DIFERENTE NO_INDICADA NO_INDICADA');
+  // Lo que dice el lector de pantalla en cada celda: «Almuerzo, martes 1: registrado».
+  const enPalabras = (comida, i) => {
+    const f = v.filas.find((x) => x.comida === comida);
+    return `${f.comida}, ${v.dias[i].largo}: ${f.celdas[i].estado}`;
+  };
+  assert.equal(enPalabras('Almuerzo', 5), 'Almuerzo, martes 1: registrado');
+  assert.equal(enPalabras('Almuerzo', 4), 'Almuerzo, lunes 30: registrado sin cantidades');
+  assert.equal(enPalabras('Merienda', 4), 'Merienda, lunes 30: comida diferente, fuera del plan');
+  assert.equal(enPalabras('Cena', 6), 'Cena, miércoles 2: todavía sin registro', 'hoy sigue en curso');
+  assert.equal(enPalabras('Cena', 0), 'Cena, jueves 26: sin plan vigente ese día');
+  // La leyenda, solo con las marcas que aparecen y en una línea.
+  assert.deepEqual(
+    v.leyenda.map((l) => l.texto),
+    ['registrado', 'sin cantidades', 'comida diferente', 'sin registro', 'sin plan vigente'],
+  );
+  // La línea de abajo: las comidas del plan de los días con registros, sin hoy (DL-153); una comida diferente tiene registro.
+  assert.equal(v.resumen, '7 de 8 comidas del plan con registro en los 2 días con registros, sin contar hoy.');
+});
+
+test('C06: el orden del plan con otro día tipo, y las semanas sin registros', () => {
+  const s = semanaDePrueba();
+  // El sábado fue otro día tipo, con una comida más entre el almuerzo y la merienda: se intercala en su lugar.
+  s.descriptiveContrast.days[2] = { ...s.descriptiveContrast.days[2], dayTypeId: 'd2', meals: [...s.descriptiveContrast.days[2].meals.slice(0, 2), { mealId: 'm5', label: 'Antes de entrenar', state: 'NO_DATA', registeredOptionId: null, executionId: null, differentMealExecutionIds: [], quantityDifferences: [] }, ...s.descriptiveContrast.days[2].meals.slice(2)] };
+  const v = VISTAZO.vistazoDeLaSemana(s);
+  assert.deepEqual(
+    v.filas.map((f) => f.comida),
+    ['Desayuno', 'Almuerzo', 'Antes de entrenar', 'Merienda', 'Cena', 'Fuera del plan'],
+  );
+  assert.equal(v.filas[2].celdas.map((c) => c.marca).join(' '), 'SIN_PLAN NO_INDICADA SIN_REGISTRO NO_INDICADA NO_INDICADA NO_INDICADA NO_INDICADA');
+  // Sin registros en los 7 días, o solo hoy: la línea lo dice, nunca «0 de 8».
+  const vacia = semanaDePrueba();
+  vacia.descriptiveContrast.days = vacia.descriptiveContrast.days.map((d) => ({ ...d, dataState: 'NO_DATA', outsidePrescription: [], meals: d.meals.map((m) => ({ ...m, state: 'NO_DATA', executionId: null, differentMealExecutionIds: [] })) }));
+  assert.equal(VISTAZO.vistazoDeLaSemana(vacia).resumen, 'Sin registros en los últimos 7 días.');
+  const soloHoy = semanaDePrueba();
+  soloHoy.descriptiveContrast.days = soloHoy.descriptiveContrast.days.map((d) => (d.date === '2026-12-02' ? d : { ...d, dataState: 'NO_DATA', outsidePrescription: [], meals: d.meals.map((m) => ({ ...m, state: 'NO_DATA', executionId: null, differentMealExecutionIds: [] })) }));
+  assert.equal(VISTAZO.vistazoDeLaSemana(soloHoy).resumen, 'Solo hay registros de hoy, que sigue en curso.');
 });
 
 test('TEST-RR-05 (RR-04 y RR-40): los pendientes del Resumen, con la regla de la ficha y sin «nada pendiente» a ciegas', () => {

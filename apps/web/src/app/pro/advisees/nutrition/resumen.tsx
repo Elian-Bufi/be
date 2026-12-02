@@ -37,9 +37,7 @@ import { RegistrosDeLaSemana } from './registros-de-la-semana';
 import { LaSemanaEnElResumen } from './la-semana-en-el-resumen';
 import { AlLeerLaUltimaToma, UltimaTomaEnElResumen } from '../anthropometry/ultima-toma-en-resumen';
 import { LoRegistradoFrenteAlObjetivo } from './lo-registrado-frente-al-objetivo';
-import { textoDelMacro } from '../seguimiento/tira-del-objetivo';
-import { KcalDelObjetivo } from './suma-de-los-rangos';
-import { gramosDelObjetivo, macrosEnProporcion } from './planificacion';
+import { MacrosDelObjetivo } from './macros-del-objetivo-en-pantalla';
 import { useNombres } from '../../../../lib/nombres-ocultos';
 import { FormulariosDeLaEvaluacion } from '../evaluacion/formularios-de-la-evaluacion';
 import { CorreccionesDespuesDeLaEvaluacion } from '../evaluacion/evaluacion-inicial';
@@ -267,7 +265,7 @@ function Resumen({
               </SegunLectura>
             </dd>
           </div>
-          <RegistrosDeLaSemana />
+          <RegistrosDeLaSemana contexto={contexto} />
           <div>
             <dt>Última revisión</dt>
             <dd>
@@ -310,14 +308,11 @@ function Resumen({
               </div>
               <LoRegistradoFrenteAlObjetivo />
               <div>
-                <dt>Proteínas · carbohidratos · grasas</dt>
-                {/* RR-02: cada macro con su unidad (uno en proporción de las kcal no son gramos), y debajo la cuenta de los
-                    gramos y la parte de cada uno: la pieza del formulario del objetivo, que parte los renglones (la compacta
-                    del editor se salía de la tarjeta). */}
+                <dt>Macronutrientes por día</dt>
+                {/* C09 (2/12): los macros dibujados, un anillo con la parte de las kcal de cada uno y su leyenda; la cuenta
+                    de los gramos, en un renglón que se abre. RR-02 sigue: uno en proporción de las kcal no lleva «g». */}
                 <dd>
-                  {textoDelMacro(efectivo.macronutrientDistribution.protein)} · {textoDelMacro(efectivo.macronutrientDistribution.carbohydrate)} ·{' '}
-                  {textoDelMacro(efectivo.macronutrientDistribution.fat)} por día
-                  <KcalDelObjetivo kcal={efectivo.estimatedEnergyRequirement.value} gramos={gramosDelObjetivo(efectivo)} enProporcion={macrosEnProporcion(efectivo)} enLectura />
+                  <MacrosDelObjetivo objetivo={efectivo} />
                 </dd>
               </div>
               <div>

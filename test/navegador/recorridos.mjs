@@ -1220,7 +1220,7 @@ async function evidencia({ p, d, salida }) {
   const semana = await p.$('[data-registros-de-la-semana]');
   const textoDeLaSemana = await semana.evaluate((e) => e.innerText);
   assert.equal(await semana.evaluate((e) => e.dataset.registrosDeLaSemana), 'lista', `la cobertura de la semana se leyó: ${textoDeLaSemana}`);
-  assert.match(textoDeLaSemana, /registros? en \d+ días? de 7:|Sin registros en los últimos 7 días\./);
+  assert.match(textoDeLaSemana, /\d+ de \d+ comidas del plan con registro|Sin registros en los últimos 7 días\.|Solo hay registros de hoy|no se sabe qué comidas indicaba el plan/);
   assert.doesNotMatch(textoDeLaSemana, /%/);
   assert.match(await semana.$eval('a', (a) => a.getAttribute('href')), /\/pro\/advisees\?id=[^&]+&p=7$/);
   // RR-05: lo registrado al lado del requerimiento, ya leído (la media de los días con valor, o que no hay: nunca un cero).
