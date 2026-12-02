@@ -9916,3 +9916,46 @@ historia es por adición y lo ya citado no cambia (REG-06-112). No se edita el l
 
 **Lo que queda.** Ratificar CEJ-D1 a CEJ-D7; mirarlo en pantalla con Dirección (no se corrieron los recorridos del
 navegador). El comando del operador sigue sirviendo para cargar zonas e imágenes en tanda.
+
+## DL-208 — El registro diario de la persona: pasos, peso y horas de sueño
+
+**Prioridad:** media (pedido de Dirección del 2026-12-02) · DL-165 D-9 (la autorización de los hábitos) · 08 §29 ·
+08:406 · 08 §19.7 · RNF-SEC-006 · **Estado:** PROGRAMADA en `ux/registro-diario`, sin integrar · DIA-D1 a DIA-D8,
+**a ratificar**. Si al integrar el número choca con otro paquete, se renumera.
+
+**Qué pidió Dirección.** «Para la aplicación estaría muy bien que entre: tres datos diarios, si la persona lo quiere
+cargar: pasos diarios, peso y horas de sueño. Si la persona quiere los carga diariamente, y cuando los carga le sirven.»
+
+**Qué dice el legajo.** Nada en contra: es un dato declarado por la persona (SELF_REPORTED), de solo agregar (08 §29), y
+quién lo ve lo decide la API con el PDP. No se edita el legajo.
+
+**Lo programado.**
+- **La tabla `registro_diario`** (migración 20261202120000): fecha civil, pasos, peso en kg y horas de sueño, cada uno
+  optativo; solo se agrega; las versiones de una persona y una fecha van de a una; los rangos, la primera versión que
+  declara algo y la fecha que no es futura (con la hora de la base, `momentoDeLaBase`) los exige la base.
+- **La familia DIA:** API-DIA-01 (la persona lee sus últimos 14 días, con el «hoy» de la API y si comparte sus hábitos),
+  API-DIA-02 (guarda o corrige un día, con la versión que vio) y API-DIA-03 (el profesional lee el período, si recibe sus
+  hábitos). La exportación de la persona (UF-06) suma su registro diario, con todas las versiones.
+- **APK:** la tarjeta «Hoy» en Inicio (después de Comidas) y «Tus últimos 14 días».
+- Pruebas: dominio (TEST-DIA-D01 a D07), APK (`registro-diario-en-el-telefono.test.ts`), integración con PostgreSQL
+  (`registro-diario.int-spec.ts` y el bloque DIA del contrato).
+
+**Las decisiones, a ratificar.**
+- **DIA-D1 · Sin consentimiento nuevo:** lo ven los profesionales que reciben los hábitos (DL-165 D-9), con la misma regla
+  que API-HBT-05; sin la autorización, el 404 de lo inexistente. **Pero el texto aceptado no lo nombra:** la versión
+  `habitos-compartidos-2026-11-propuesta` dice «una sola categoría de datos: tus hábitos» y que el profesional no ve «tus
+  versiones anteriores». Antes de datos reales hace falta una versión sucesora del texto que nombre el registro diario
+  (que, por 09 §31.2.6, no hereda aceptaciones), o que Dirección decida otra cosa.
+- **DIA-D2 · El estado completo del día:** API-DIA-02 recibe los tres datos (cada uno o `null`) con la versión que se vio;
+  la app manda lo que ve con el dato cambiado. Quitar un dato es una versión nueva sin él. Guardar lo mismo no agrega nada.
+- **DIA-D3 · Hasta 30 días atrás, nunca el futuro.** La tabla de la app muestra 14.
+- **DIA-D4 · El sueño de un día es el de la noche anterior** (la que termina esa mañana), en cuartos de hora.
+- **DIA-D5 · El peso con hasta dos decimales**, de 20 a 400 kg; es el «peso declarado», distinto del de la toma: los g/kg
+  de Nutrición siguen con la toma.
+- **DIA-D6 · El profesional ve lo vigente de cada día**, sin la versión ni las correcciones, y todo el período pedido
+  (hasta 366 días), también lo anterior a cuando empezó a recibir los hábitos.
+- **DIA-D7 · La lectura propia pide el A3** (08:406), como «Mis hábitos».
+- **DIA-D8 · La zona horaria es la de la demo** (America/Argentina/Buenos_Aires), como el resto de BE.
+
+**Lo que queda.** Las métricas en «Analizar» y en «Patrones» del website (pasos, peso declarado y sueño como series, con
+su unidad y «Declarado por la persona»): API-DIA-03 ya las sirve. Ratificar DIA-D1 a DIA-D8 y la versión del texto.

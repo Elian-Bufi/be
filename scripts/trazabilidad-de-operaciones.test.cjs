@@ -203,6 +203,23 @@ FAMILIAS_DE_BE.TPB = 'DL-199';
  * paralelo.
  */
 FAMILIAS_DE_BE.CEJ = 'DL-207';
+/**
+ * DIA (DL-208, pedido de Dirección del 2026-12-02): el registro diario de la persona, con pasos, peso y horas de sueño, y
+ * lo que ve el profesional que recibe sus hábitos. El 09 no la tiene, y no es HBT (los hábitos declarados, versionados como
+ * un todo), ANT (las tomas) ni NUT. Se declara aparte para que se integre sin pisar a otra familia en paralelo.
+ */
+FAMILIAS_DE_BE.DIA = 'DL-208';
+
+test('DL-208 · la familia DIA son las tres operaciones del registro diario, cada una cita DL-208 y el 09 no la usa', () => {
+  const dia = OPERACIONES.filter((o) => o.id.startsWith('API-DIA-'));
+  assert.deepEqual(dia.map((o) => [o.id, o.metodo, o.ruta]), [
+    ['API-DIA-01', 'get', '/me/daily-log'],
+    ['API-DIA-02', 'put', '/me/daily-log/{date}'],
+    ['API-DIA-03', 'get', '/advisees/{adviseeId}/daily-log'],
+  ]);
+  for (const o of dia) assert.ok(o.fuente.includes('DL-208'), `${o.id} no cita DL-208`);
+  assert.deepEqual([...del09.keys()].filter((id) => id.startsWith('API-DIA-')), []);
+});
 
 test('el inventario del 09 tiene 122 operaciones y de cada una se lee su ruta', () => {
   assert.equal(inventario.size, 122);

@@ -19,7 +19,8 @@
  * - Desde DL-170 (WP-APP-VUELTA-2 AV2-07, la maqueta de §1.1): el título es la fecha («Lunes 9 de noviembre»), sin
  *   «Hola»; de arriba abajo, el paso que falta para el acceso (si hace falta), la tarjeta única para compartir (DL-176,
  *   una vez, si hay algo para compartir entre tus profesionales), la tira de la semana, Entrenamiento,
- *   Comidas, «Para responder» (si hay algo) y, lado a lado, la medida de la última toma y la actividad (en una columna
+ *   Comidas, «Hoy» (el registro diario de pasos, peso y sueño, DL-208), «Para responder» (si hay algo) y, lado a lado,
+ *   la medida de la última toma y la actividad (en una columna
  *   con letra ×1,3 o si su título no entra). Sin el rótulo «Para mirar». Es la única pantalla con el vidrio prendido
  *   hasta el visto bueno de Dirección (App.tsx).
  */
@@ -42,6 +43,7 @@ import { ActividadDeEntrenamiento, EntrenamientoDeHoy } from './inicio-entrenami
 import { Pendientes } from './inicio-informacion';
 import { Mediciones } from './inicio-mediciones';
 import { NutricionDeHoy } from './inicio-nutricion';
+import { RegistroDiarioDeHoy } from './inicio-registro-diario';
 import { TiraDeLaSemana } from './tira-de-la-semana';
 
 export function PantallaDeInicio({ token, identidadId, salir, ir }: { token: string; identidadId: string; salir: (m: Salida) => void; ir: Ir }) {
@@ -75,6 +77,8 @@ export function PantallaDeInicio({ token, identidadId, salir, ir }: { token: str
       {conTira ? <TiraDeLaSemana tira={tira} /> : null}
       <EntrenamientoDeHoy token={token} dia={hoy} lectura={entrenamientoDeHoy} registradas={actividad.r ? (actividad.r.ok ? actividad.r.datos.sesiones : null) : undefined} sesionPerdida={sesionPerdida} ir={ir} />
       <NutricionDeHoy token={token} sesionPerdida={sesionPerdida} ir={ir} />
+      {/* DL-208: «Hoy», el registro diario de la persona (pasos, peso y sueño), si quiere cargarlo. */}
+      <RegistroDiarioDeHoy token={token} sesionPerdida={sesionPerdida} ir={ir} />
       {/* DL-166 (PV-6): los formularios y los pedidos de hábitos juntos; sin nada para responder, no se dibuja. */}
       <Pendientes token={token} sesionPerdida={sesionPerdida} ir={ir} />
       {/* Al final, lado a lado, lo que se mira: la medida de la última toma y la actividad, como dato y sin calificar. */}

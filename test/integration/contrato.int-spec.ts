@@ -3416,6 +3416,38 @@ it('TEST-CT (pedido de Dirección del 2026-12-01, DL-207): CEJ-01 a 05 — el ca
   await imagen({ expectedVersion: baja2.version, mediaId: null }).expect(422); // INVALID_STATE_TRANSITION
 });
 
+it('TEST-CT (DL-208): las tres operaciones DIA del registro diario, con éxitos y errores declarados', async () => {
+  const servidor = app.getHttpServer();
+  const ase = await prepararAsesorado(app, 'ct-dia', { a3: true });
+  const sinA3 = await prepararAsesorado(app, 'ct-dia-sin-a3');
+  const pro = await prepararProfesional(app, 'ct-dia', ['NUTRICION']);
+  await vinculoCompleto(app, pro, ase, 'NUTRICION');
+  const yo = conSesion(app, ase.token);
+  // DIA-01
+  const hoy = (await yo.get('/api/v1/me/daily-log').expect(200)).body.data.today as string;
+  await yo.get('/api/v1/me/daily-log?days=30').expect(400);
+  await conSesion(app, sinA3.token).get('/api/v1/me/daily-log').expect(403);
+  await request(servidor).get('/api/v1/me/daily-log').expect(401);
+  // DIA-02
+  const dia = `/api/v1/me/daily-log/${hoy}`;
+  const cuerpo = (extra: object) => ({ expectedVersion: null, steps: null, weightKg: null, sleepHours: null, ...extra });
+  const clave = claveDeIdempotencia();
+  await yo.put(dia, clave).send(cuerpo({ steps: 100 })).expect(200);
+  await yo.put(dia, clave).send(cuerpo({ steps: 200 })).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await yo.put(dia).send(cuerpo({ steps: 200 })).expect(409); // VERSION_CONFLICT
+  await yo.put(dia).send(cuerpo({ expectedVersion: 'v1', steps: 200, extra: 1 })).expect(400); // UNKNOWN_FIELD
+  await yo.put(dia).send(cuerpo({ expectedVersion: 'v1', steps: -1 })).expect(400); // INVALID_REQUEST
+  await conSesion(app, sinA3.token).put(dia).send(cuerpo({ steps: 1 })).expect(403);
+  await request(servidor).put(dia).send(cuerpo({ steps: 1 })).expect(401);
+  // DIA-03
+  const deLaPersona = (q: string) => conSesion(app, pro.token).get(`/api/v1/advisees/${ase.id}/daily-log${q}`);
+  await deLaPersona(`?periodStart=${hoy}&periodEnd=${hoy}`).expect(404);
+  await yo.put('/api/v1/me/habits/sharing').send({ expectedVersion: null, textVersionId: VERSION_VIGENTE.HABITOS_COMPARTIDOS.id, professionalIds: [pro.id], declinedProfessionalIds: [] }).expect(200);
+  await deLaPersona(`?periodStart=${hoy}&periodEnd=${hoy}`).expect(200);
+  await deLaPersona('').expect(400);
+  await request(servidor).get(`/api/v1/advisees/${ase.id}/daily-log?periodStart=${hoy}&periodEnd=${hoy}`).expect(401);
+});
+
 it('TEST-CT: todo (status, código) observado está declarado para su operación; los éxitos coinciden con el contrato', () => {
   const noDeclaradas: string[] = [];
   const porOperacion = new Map<string, Set<string>>();

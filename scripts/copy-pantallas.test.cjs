@@ -300,6 +300,21 @@ const DOMINIOS = [
     ],
     minimo: 6,
   },
+  {
+    // DL-208: el registro diario (pasos, peso y sueño) en Inicio, en «Tus últimos 14 días» y en los gráficos del website.
+    // Se muestra el dato, sin metas ni rachas: pasa por todas las listas.
+    nombre: 'el registro diario',
+    archivos: [
+      inicio('inicio-registro-diario.tsx'),
+      inicio('mi-registro-diario.tsx'),
+      movil('registro-diario-en-el-telefono.ts'),
+      join(RAIZ, 'packages/domain/src/registro-diario.ts'),
+    ],
+    prohibidos: (texto) => [
+      ...new Set([...terminosProhibidosDeFormulariosEn(texto), ...terminosProhibidosEn(texto), ...terminosProhibidosDeEntrenamientoEn(texto), ...terminosProhibidosDeAntropometriaEn(texto), ...terminosProhibidosDeCarteraEn(texto)]),
+    ],
+    minimo: 4,
+  },
 ];
 
 /**

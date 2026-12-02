@@ -296,6 +296,8 @@ model Identidad {
   // DL-165, ronda 2.1 (D-17 nueva): los pedidos de acceso a los hábitos, de quien pide y de quien responde.
   pedidosDeAccesoHechos    PedidoDeAccesoAHabitos[] @relation("PedidoDeAccesoDelProfesional")
   pedidosDeAccesoRecibidos PedidoDeAccesoAHabitos[] @relation("PedidoDeAccesoALaPersona")
+  /// DL-208: el registro diario de la persona (pasos, peso y horas de sueño), versionado por día.
+  registroDiario           RegistroDiario[]         @relation("RegistroDiarioDeLaPersona")
   /// DL-163 D-13, ampliada (TB-52 a TB-56): lo que la persona comparte de otras áreas, a quién, y los pedidos de ver un plan.
   autorizacionesDeResumenes  AutorizacionDeResumenes[] @relation("AutorizacionDeResumenesDeLaPersona")
   destinatarioDeResumenes    DestinatarioDeResumenes[] @relation("DestinatarioDeResumenesDelProfesional")
@@ -2941,6 +2943,35 @@ model PedidoDeAccesoAHabitos {
   @@index([profesionalId, asesoradoId])
   @@index([alcanceDeVinculoId])
   @@map("pedido_de_acceso_a_habitos")
+}
+
+/// DL-208 (pedido de Dirección del 2026-12-02): el registro diario de la persona, que es de ella y no de un área: pasos,
+/// peso declarado y horas de sueño de una fecha civil, cada uno optativo y declarado por ella (SELF_REPORTED: el peso es el
+/// de su balanza, no el de una toma). Solo se agrega: corregir un día es una versión nueva, y la vigente es la de `version`
+/// más alta de esa persona y esa fecha. Lo ven los profesionales que reciben sus hábitos (la autorización de DL-165 D-9).
+/// Los límites, la fecha (nunca en el futuro) y la sucesión los exige la base (migración 20261202120000).
+model RegistroDiario {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  asesoradoId         String   @map("asesorado_id") @db.Uuid
+  /// La fecha civil del día, en la zona de la persona.
+  fecha               DateTime @db.Date
+  /// 1, 2, 3… por persona y fecha, sin huecos (el disparador de la migración lo exige).
+  version             Int
+  /// Entero de 0 a 100.000; null: no lo cargó (un hueco, no un cero).
+  pasos               Int?
+  /// En kg, de 20 a 400, con hasta dos decimales.
+  pesoKg              Decimal? @map("peso_kg") @db.Decimal(5, 2)
+  /// La noche anterior a la fecha, de 0 a 24 horas en cuartos de hora.
+  horasDeSueno        Decimal? @map("horas_de_sueno") @db.Decimal(4, 2)
+  procedencia         Json
+  /// La hora de la base al guardarla (`momentoDeLaBase`): la fecha no puede ser posterior a su día local.
+  momentoDeOcurrencia DateTime @map("momento_de_ocurrencia") @db.Timestamptz(3)
+  momentoDeRegistro   DateTime @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  asesorado Identidad @relation("RegistroDiarioDeLaPersona", fields: [asesoradoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([asesoradoId, fecha, version])
+  @@map("registro_diario")
 }
 
 // ─── WP-TABLERO-ALTA-GAMA · lo que la persona comparte de otras áreas (DL-163 D-13, ampliada; TB-52 a TB-56) ───────
