@@ -556,10 +556,11 @@ export function geometriaDelIndicador(entrada: EntradaDelIndicador): GeometriaDe
   for (let v = Math.ceil(sinRuido(lo / paso)) * paso; v <= hi + 1e-9; v = sinRuido(v + paso)) grilla.push({ y: Math.round(yEn(v)) + 0.5, valor: sinRuido(v), texto: numeroConPrecision(sinRuido(v), decimales) });
   const rotulos: { y: number; texto: string }[] = [];
   const rotuloSobre = (linea: { y: number; texto: string }): { y: number; texto: string } => ({ y: linea.y - 4 >= 10 ? linea.y - 4 : linea.y + 13, texto: linea.texto });
-  // M07: con un solo valor (un día, una sesión o varias iguales), lo que se rotula es la línea de ese valor, no el tope:
-  // «61» encima de un 60 se leía como el dato. Si el valor no cae en la grilla, su línea se suma.
+  // M07: con un solo dato (una sola observación, o un período de un día), lo que se rotula es la línea de ese valor, no
+  // el tope: «61» encima de un 60 se leía como el dato. Si el valor no cae en la grilla, su línea se suma. Con varias
+  // observaciones iguales sigue la regla de siempre (TA-72: el tope y la base, en enteros si se cuenta).
   const valoresDistintos = new Set(base.map((v) => sinRuido(v)));
-  const unico = valoresDistintos.size === 1 ? (base[0] as number) : null;
+  const unico = valoresDistintos.size === 1 && (conValor.length === 1 || dias.length === 1) ? (base[0] as number) : null;
   if (unico !== null && !fueraDeEscala(unico)) {
     let linea = grilla.find((m) => Math.abs(m.valor - unico) < 1e-9);
     if (!linea) {
