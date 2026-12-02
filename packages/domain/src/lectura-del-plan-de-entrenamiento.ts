@@ -15,7 +15,7 @@
  */
 import type { PlanConObjetivos, PrescripcionConObjetivos, SesionConObjetivos } from './contratos-entrenamiento-por-serie';
 import { COPY_ENTRENAMIENTO, ETIQUETA_DE_CRITERIO, cantidadDeSeries as cantidadDeSeriesComun } from './copy-entrenamiento';
-import { ETIQUETA_DE_BASE_DE_CARGA, ETIQUETA_DE_BASE_DE_REPETICIONES, textoDeCarga, textoDeRepeticiones, textoDeRir, textoDeSegundos } from './copy-entrenamiento-por-serie';
+import { ETIQUETA_DE_BASE_DE_CARGA, ETIQUETA_DE_BASE_DE_REPETICIONES, textoDeCarga, textoDeRepeticiones, textoDeRir, textoDelDescansoONulo } from './copy-entrenamiento-por-serie';
 import { numero } from './formato-numeros';
 import { COPY_NOTACION_DEL_ESFUERZO, type NotacionDelEsfuerzo } from './notacion-del-esfuerzo';
 import { intensidadPlanificada } from './presentacion-de-prescripcion';
@@ -129,7 +129,7 @@ export function renglonDelEjercicio(
   const repeticiones = efectivas.map((s) => textoDeRepeticiones(s.target.repetitions));
   const cargas = efectivas.map((s) => textoDeCarga(s.target.suggestedLoad));
   const rires = efectivas.map((s) => textoDeRir(s.target.rir, notacion));
-  const descansos = efectivas.map((s) => textoDeSegundos(s.target.restSeconds));
+  const descansos = efectivas.map((s) => textoDelDescansoONulo(s.target.restSeconds));
   const conRir = p.intensity?.criterion === 'RIR';
   const todoIgual = todasIguales(repeticiones) && todasIguales(cargas) && todasIguales(descansos) && (!conRir || todasIguales(rires));
   const partes: string[] = [];
@@ -187,7 +187,7 @@ export function seriesDelEjercicio(
       carga: textoDeCarga(s.target.suggestedLoad),
       repeticiones: textoDeRepeticiones(s.target.repetitions),
       rir: textoDeRir(s.target.rir, notacion),
-      descanso: textoDeSegundos(s.target.restSeconds),
+      descanso: textoDelDescansoONulo(s.target.restSeconds),
       nota: s.note && s.note.trim() !== '' ? s.note : null,
     }));
   return { filas, conRir: p.intensity?.criterion === 'RIR' || filas.some((f) => f.rir !== null), conNota: filas.some((f) => f.nota !== null) };

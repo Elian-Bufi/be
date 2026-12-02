@@ -15,7 +15,7 @@ import {
   textoDeCarga,
   textoDeRepeticiones,
   textoDeRir,
-  textoDeSegundos,
+  textoDelDescansoONulo,
   type BaseDeCarga,
   type BaseDeRepeticiones,
   type ObjetivoEfectivoDeSerie,
@@ -159,7 +159,7 @@ export function TablaDeObjetivos({
                 </td>
               ) : null}
               <td>
-                <Valor texto={textoDeSegundos(f.restSeconds)} origen={f.origin.restSeconds} />
+                <Valor texto={textoDelDescansoONulo(f.restSeconds)} origen={f.origin.restSeconds} />
               </td>
             </tr>
           ))}

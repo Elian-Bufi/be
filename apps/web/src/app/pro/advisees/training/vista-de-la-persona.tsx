@@ -32,7 +32,7 @@ import {
   semanasDeLaFase,
   sesionDeLaSemana,
   textoDelPlanDeLaSerie,
-  textoDeSegundos,
+  textoDelDescanso,
   type NotacionDelEsfuerzo,
   type PlanificacionDelPlan,
   type SemanaDeLaFase,
@@ -66,7 +66,7 @@ export const COPY_VISTA_DE_LA_PERSONA = {
 function lineasDeLaSerie(objetivo: ReturnType<typeof objetivosEfectivos>[number], notacion: NotacionDelEsfuerzo): { readonly plan: string; readonly descanso: string | null } {
   const plan = textoDelPlanDeLaSerie({ repetitions: objetivo.repetitions, rir: objetivo.rir, suggestedLoad: objetivo.suggestedLoad, restSeconds: objetivo.restSeconds }, notacion);
   const segundos = objetivo.restSeconds;
-  return { plan, descanso: segundos === null ? null : `${COPY_ENTRENAMIENTO_POR_SERIE.descansoRecomendado} ${textoDeSegundos(segundos)}` };
+  return { plan, descanso: segundos === null ? null : `${COPY_ENTRENAMIENTO_POR_SERIE.descansoRecomendado} ${textoDelDescanso(segundos)}` };
 }
 
 export function VistaDeLaPersona({

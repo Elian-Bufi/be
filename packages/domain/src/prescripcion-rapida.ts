@@ -17,7 +17,7 @@
  * «Deshacer» es la operación inversa: devolver la prescripción de antes, que el editor guarda como cualquier cambio.
  */
 import type { EstructuraDePlanDeEntrenamientoEntrada } from './contratos-entrenamiento';
-import { ETIQUETA_DE_BASE_DE_CARGA, ETIQUETA_DE_BASE_DE_REPETICIONES } from './copy-entrenamiento-por-serie';
+import { ETIQUETA_DE_BASE_DE_CARGA, ETIQUETA_DE_BASE_DE_REPETICIONES, textoDelDescanso } from './copy-entrenamiento-por-serie';
 import { esMilesConPunto, numero } from './formato-numeros';
 import { seriesDeCalentamiento, seriesEfectivas } from './tipos-de-serie';
 
@@ -45,7 +45,7 @@ export const COPY_PRESCRIPCION_RAPIDA = {
     'Series × repeticiones: 4×8, 4x8-12 o 3×15. Va primero.',
     'RIR: «RIR 2» o «@RIR1», de 0 a 10.',
     'Carga: «60 kg», «2,5 kg» o «135 lb».',
-    'Descanso: «90 s», «3 min» o «1:30».',
+    'Descanso: «90 s», «3 min», «2 min 30 s» o «2:30».',
     'Lo demás se separa con «·» o con espacios. Lo que no se entiende no se aplica.',
   ],
   vacia: 'Escribí la prescripción, por ejemplo 4×8-12 RIR 2.',
@@ -85,13 +85,16 @@ export function leerPrescripcion(texto: string): LecturaDePrescripcion {
     return m;
   };
 
-  // El descanso con dos puntos va antes que la carga: «1:30» no es un número suelto.
+  // El descanso con dos puntos va antes que la carga: «1:30» no es un número suelto. Y «2 min 30 s» (la forma en que el
+  // sitio escribe un descanso, B05), antes que los minutos y los segundos sueltos: es uno solo.
+  const compuesto = tomar(/(?<![\d.,])(\d+)\s*(?:min|minutos)\s+([0-5]?\d)\s*(?:s|seg|segundos)(?![a-z])/);
   const reloj = tomar(/(?<![\d.,])(\d{1,2}):([0-5]\d)(?![\d:])/);
   const carga = tomar(new RegExp(String.raw`(?<![\d.,])(${NUMERO})\s*(kg|lb)(?![a-z])`));
   const rir = tomar(new RegExp(String.raw`@?\s*rir\s*(${NUMERO})(?![\d.,])`));
   const segundos = tomar(new RegExp(String.raw`(?<![\d.,])(\d+)\s*(?:s|seg|segundos)(?![a-z])`));
   const minutos = tomar(new RegExp(String.raw`(?<![\d.,])(${NUMERO})\s*(?:min|minutos|')(?![a-z])`));
   for (const [m, que] of [
+    [compuesto, 'El descanso'],
     [reloj, 'El descanso'],
     [carga, 'La carga'],
     [rir, 'El RIR'],
@@ -100,7 +103,7 @@ export function leerPrescripcion(texto: string): LecturaDePrescripcion {
   ] as const) {
     if (m === 'repetido') return { ok: false, noSeEntiende: C.repetido(que) };
   }
-  const descansos = [reloj, segundos, minutos].filter((m) => m !== null);
+  const descansos = [compuesto, reloj, segundos, minutos].filter((m) => m !== null);
   if (descansos.length > 1) return { ok: false, noSeEntiende: C.repetido('El descanso') };
   const sobra = resto.replace(/[\s·;|/]+/g, ' ').trim();
   if (sobra !== '') return { ok: false, noSeEntiende: C.noSeEntiende(sobra) };
@@ -110,6 +113,7 @@ export function leerPrescripcion(texto: string): LecturaDePrescripcion {
   if (carga && carga !== 'repetido' && esMilesConPunto(carga[1]!)) return { ok: false, noSeEntiende: C.noSeEntiende(carga[0].trim()) };
   const c = carga && carga !== 'repetido' ? { value: aNumero(carga[1]!), unit: carga[2] as 'kg' | 'lb' } : null;
   let d: number | null = null;
+  if (compuesto && compuesto !== 'repetido') d = Number(compuesto[1]) * 60 + Number(compuesto[2]);
   if (reloj && reloj !== 'repetido') d = Number(reloj[1]) * 60 + Number(reloj[2]);
   if (segundos && segundos !== 'repetido') d = Number(segundos[1]);
   if (minutos && minutos !== 'repetido') d = aNumero(minutos[1]!) * 60;
@@ -118,9 +122,11 @@ export function leerPrescripcion(texto: string): LecturaDePrescripcion {
 }
 
 const textoDeReps = (r: Repeticiones): string => ('value' in r ? `${r.value}` : `${r.min}-${r.max}`);
-const textoDelDescanso = (s: number): string => (s % 60 === 0 && s > 0 ? `${s / 60} min` : s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s} s`);
 
-/** La forma escrita, que `leerPrescripcion` vuelve a leer igual: «4×8-12 RIR 2 · 60 kg · 90 s». */
+/**
+ * La forma escrita, que `leerPrescripcion` vuelve a leer igual: «4×8-12 RIR 2 · 60 kg · 90 s». El descanso, con el
+ * formato único del sitio (B05, `textoDelDescanso`): «90 s», «2 min», «2 min 30 s».
+ */
 export function escribirPrescripcion(p: PrescripcionLeida): string {
   return [
     `${p.series}×${textoDeReps(p.repeticiones)}${p.rir !== null ? ` RIR ${numero(p.rir)}` : ''}`,
@@ -129,7 +135,7 @@ export function escribirPrescripcion(p: PrescripcionLeida): string {
   ].join(' · ');
 }
 
-/** La vista previa en palabras: «4 series · 8 a 12 · RIR 2 · 60 kg · 1:30». */
+/** La vista previa en palabras: «4 series · 8 a 12 · RIR 2 · 60 kg · descanso 90 s», como lo dice el plan (B05). */
 export function vistaPreviaDePrescripcion(p: PrescripcionLeida): string {
   const reps = 'value' in p.repeticiones ? `${p.repeticiones.value}` : `${p.repeticiones.min} a ${p.repeticiones.max}`;
   return [
@@ -137,7 +143,7 @@ export function vistaPreviaDePrescripcion(p: PrescripcionLeida): string {
     reps,
     ...(p.rir !== null ? [`RIR ${numero(p.rir)}`] : []),
     ...(p.carga ? [`${numero(p.carga.value)} ${p.carga.unit}`] : []),
-    ...(p.descanso !== null ? [`${Math.floor(p.descanso / 60)}:${String(p.descanso % 60).padStart(2, '0')}`] : []),
+    ...(p.descanso !== null ? [`descanso ${textoDelDescanso(p.descanso)}`] : []),
   ].join(' · ');
 }
 

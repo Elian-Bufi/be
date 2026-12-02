@@ -93,8 +93,8 @@ test('la cabecera de un ejercicio abierto dice cuántas series tiene y con qué 
 });
 
 test('plegado, un ejercicio con todas las series iguales se dice en un renglón, como en la maqueta', () => {
-  assert.equal(renglonDelEjercicio({ sets: iguales(4, { repetitions: OCHO_A_DIEZ, suggestedLoad: kg(47.5), rir: 2, restSeconds: 120 }), intensity: rir(2) }), '4 × 8–10 rep. · 47,5 kg · RIR 2 · descanso 02:00');
-  assert.equal(renglonDelEjercicio({ sets: iguales(4, { repetitions: { value: 6 }, restSeconds: 120 }), intensity: null }), '4 × 6 rep. · sin criterio de intensidad · descanso 02:00');
+  assert.equal(renglonDelEjercicio({ sets: iguales(4, { repetitions: OCHO_A_DIEZ, suggestedLoad: kg(47.5), rir: 2, restSeconds: 120 }), intensity: rir(2) }), '4 × 8–10 rep. · 47,5 kg · RIR 2 · descanso 2 min');
+  assert.equal(renglonDelEjercicio({ sets: iguales(4, { repetitions: { value: 6 }, restSeconds: 120 }), intensity: null }), '4 × 6 rep. · sin criterio de intensidad · descanso 2 min');
   // Con % RM la intensidad es la general; sin descanso recomendado, no se dice ninguno.
   assert.equal(renglonDelEjercicio({ sets: iguales(3, { repetitions: { value: 5 }, suggestedLoad: kg(100) }), intensity: porcentaje(75, '1RM estimado') }), '3 × 5 rep. · 100 kg · 75 % RM');
   // Una carga de cero se muestra: es un dato, no una ausencia.
@@ -109,7 +109,7 @@ test('lo que cambia de una serie a otra se dice «por serie»: ni la primera por
     serie(3, { repetitions: SEIS_A_OCHO, suggestedLoad: kg(62.5), rir: 1, restSeconds: 150 }),
     serie(4, { repetitions: SEIS_A_OCHO, suggestedLoad: kg(60), rir: 1, restSeconds: 150 }),
   ];
-  assert.equal(renglonDelEjercicio({ sets: comoLaMaqueta, intensity: rir(2) }), '4 series · 6–8 rep. · carga y RIR por serie · descanso 02:30');
+  assert.equal(renglonDelEjercicio({ sets: comoLaMaqueta, intensity: rir(2) }), '4 series · 6–8 rep. · carga y RIR por serie · descanso 2 min 30 s');
   // Si la última serie no tiene descanso recomendado, el descanso también cambia de una serie a otra.
   const sinDescansoEnLaUltima = [...comoLaMaqueta.slice(0, 3), serie(4, { repetitions: SEIS_A_OCHO, suggestedLoad: kg(60), rir: 1, restSeconds: null })];
   const renglon = renglonDelEjercicio({ sets: sinDescansoEnLaUltima, intensity: rir(2) });
@@ -118,7 +118,7 @@ test('lo que cambia de una serie a otra se dice «por serie»: ni la primera por
   assert.equal(/62,5|60 kg/.test(renglon), false, 'no dice la carga de una serie como si fuera la de todas');
   // Una pirámide: cambian solo las repeticiones.
   const piramide = [serie(1, { repetitions: { value: 10 }, suggestedLoad: kg(60), rir: 2, restSeconds: 90 }), serie(2, { repetitions: { value: 8 }, suggestedLoad: kg(60), rir: 2, restSeconds: 90 }), serie(3, { repetitions: { value: 6 }, suggestedLoad: kg(60), rir: 2, restSeconds: 90 })];
-  assert.equal(renglonDelEjercicio({ sets: piramide, intensity: rir(2) }), '3 series · 60 kg · RIR 2 · repeticiones por serie · descanso 01:30');
+  assert.equal(renglonDelEjercicio({ sets: piramide, intensity: rir(2) }), '3 series · 60 kg · RIR 2 · repeticiones por serie · descanso 90 s');
 });
 
 test('un ejercicio sin repeticiones fijadas o sin series lo dice; nunca un cero', () => {
@@ -139,7 +139,7 @@ test('las series, con el objetivo que recibe el teléfono: lo que falta es `null
   };
   assert.deepEqual(seriesDelEjercicio(p), {
     filas: [
-      { serie: 1, carga: '62,5 kg', repeticiones: '6–8 rep.', rir: 'RIR 2', descanso: '02:30', nota: null },
+      { serie: 1, carga: '62,5 kg', repeticiones: '6–8 rep.', rir: 'RIR 2', descanso: '2 min 30 s', nota: null },
       { serie: 4, carga: '60 kg', repeticiones: '6–8 rep.', rir: 'RIR 1', descanso: null, nota: 'Si se pierde la técnica, cortar la serie.' },
     ],
     conRir: true,
@@ -150,7 +150,7 @@ test('las series, con el objetivo que recibe el teléfono: lo que falta es `null
 test('la columna del RIR va con el criterio RIR o si alguna serie tiene uno; la de la nota, si alguna la tiene', () => {
   const sinCriterio = seriesDelEjercicio({ intensity: null, sets: iguales(2, { repetitions: { value: 6 }, restSeconds: 120 }) });
   assert.deepEqual([sinCriterio.conRir, sinCriterio.conNota], [false, false]);
-  assert.deepEqual(sinCriterio.filas[0], { serie: 1, carga: null, repeticiones: '6 rep.', rir: null, descanso: '02:00', nota: null });
+  assert.deepEqual(sinCriterio.filas[0], { serie: 1, carga: null, repeticiones: '6 rep.', rir: null, descanso: '2 min', nota: null });
   assert.equal(seriesDelEjercicio({ intensity: rir(2), sets: iguales(2, {}) }).conRir, true);
   assert.equal(seriesDelEjercicio({ intensity: porcentaje(70), sets: [serie(1, { rir: 2 })] }).conRir, true);
   assert.equal(seriesDelEjercicio({ intensity: porcentaje(70), sets: [serie(1)] }).conRir, false);

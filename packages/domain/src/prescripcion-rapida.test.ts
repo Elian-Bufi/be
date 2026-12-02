@@ -15,6 +15,9 @@ import {
   prescripcionDelPreset,
 } from './presets-de-be';
 import { terminosProhibidosDeEntrenamientoEn, terminosProhibidosEn } from './index';
+import { descansoEnPalabras } from './bloques-de-la-sesion';
+import { textoDelDescanso, textoDelDescansoONulo } from './copy-entrenamiento-por-serie';
+import { renglonDelEjercicio, seriesDelEjercicio } from './lectura-del-plan-de-entrenamiento';
 
 const leida = (t: string): PrescripcionLeida => {
   const l = leerPrescripcion(t);
@@ -52,9 +55,41 @@ test('TEST-EDP-023 · lo que escribe se vuelve a leer igual (propiedad, sobre un
     for (const repeticiones of [{ value: 1 }, { value: 12 }, { min: 6, max: 8 }])
       for (const rir of [null, 0, 2.5])
         for (const carga of [null, { value: 0, unit: 'kg' as const }, { value: 122.5, unit: 'kg' as const }, { value: 135, unit: 'lb' as const }])
-          for (const descanso of [null, 0, 45, 90, 180, 3600]) casos.push({ series, repeticiones, rir, carga, descanso });
+          for (const descanso of [null, 0, 45, 90, 150, 180, 3599, 3600]) casos.push({ series, repeticiones, rir, carga, descanso });
   for (const c of casos) assert.deepEqual(leida(escribirPrescripcion(c)), c, escribirPrescripcion(c));
-  assert.equal(vistaPreviaDePrescripcion(leida('4×8-12 RIR 2 · 60 kg · 90 s')), '4 series · 8 a 12 · RIR 2 · 60 kg · 1:30');
+  assert.equal(vistaPreviaDePrescripcion(leida('4×8-12 RIR 2 · 60 kg · 90 s')), '4 series · 8 a 12 · RIR 2 · 60 kg · descanso 90 s');
+});
+
+test('B05 · el descanso se escribe igual en todo el sitio: «45 s», «90 s», «2 min», «2 min 30 s», sin ceros de relleno', () => {
+  const casos: [number, string][] = [
+    [0, '0 s'],
+    [45, '45 s'],
+    [90, '90 s'],
+    [60, '1 min'],
+    [120, '2 min'],
+    [150, '2 min 30 s'],
+    [185, '3 min 5 s'],
+    [3600, '60 min'],
+  ];
+  for (const [s, texto] of casos) {
+    assert.equal(textoDelDescanso(s), texto, `${s} s`);
+    // Lo mismo dice el nombre de siempre de los bloques en vueltas.
+    assert.equal(descansoEnPalabras(s), texto);
+  }
+  assert.equal(textoDelDescansoONulo(null), null);
+  assert.equal(textoDelDescansoONulo(Number.NaN), null);
+  // La línea de prescripción escribe ese formato y lo vuelve a leer; «2:30» sigue sirviendo para escribir.
+  assert.equal(escribirPrescripcion({ series: 4, repeticiones: { value: 8 }, rir: null, carga: null, descanso: 150 }), '4×8 · 2 min 30 s');
+  assert.equal(leida('4×8 · 2 min 30 s').descanso, 150);
+  assert.equal(leida('4×8 · 2 minutos 30 segundos').descanso, 150);
+  assert.equal(leida('4×8 · 2:30').descanso, 150);
+  assert.equal(leerPrescripcion('4×8 · 2 min 30 s · 90 s').ok, false, 'dos descansos no se aplican');
+  assert.equal(leerPrescripcion('4×8 · 2 min 75 s').ok, false, '75 s no es una parte de un minuto');
+  // En el resumen del plan, en la hoja y en las filas de las series, el mismo texto (sin «02:30»).
+  const plan = { sets: [1, 2, 3].map((n) => ({ setIndex: n, target: { repetitions: { value: 8 }, suggestedLoad: null, rir: 2, restSeconds: 150 }, note: null })), intensity: { criterion: 'RIR', target: { value: 2 } } } as unknown as Parameters<typeof renglonDelEjercicio>[0];
+  assert.equal(renglonDelEjercicio(plan), '3 × 8 rep. · RIR 2 · descanso 2 min 30 s');
+  assert.deepEqual(seriesDelEjercicio(plan as unknown as Parameters<typeof seriesDelEjercicio>[0]).filas.map((f) => f.descanso), ['2 min 30 s', '2 min 30 s', '2 min 30 s']);
+  assert.ok(!/\b0\d:\d\d\b/.test(renglonDelEjercicio(plan)));
 });
 
 test('TEST-EDP-023 · aplicada, el ejercicio queda con esos valores generales y 4 series que los heredan', () => {
@@ -119,7 +154,7 @@ test('TEST-EDP-056 · lo que se pierde se nombra antes: series con valores propi
   assert.deepEqual(cambio.sePierde, [
     'Quitar la serie 4: se pierde su RIR (1) y su carga (82,5 kg)',
     'Serie 2: su RIR propio (1) pasa a ser el de la prescripción',
-    'Serie 2: su descanso propio (2:30) pasa a ser el de la prescripción',
+    'Serie 2: su descanso propio (2 min 30 s) pasa a ser el de la prescripción',
   ]);
 });
 

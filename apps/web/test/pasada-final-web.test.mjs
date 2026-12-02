@@ -63,3 +63,14 @@ test('PASADA-B11 · Registros: la cantidad aproximada de la comida diferente va 
   // Con la opción del plan en la misma comida, «Cantidades» es la de la opción: la aproximada sigue junto a la descripción.
   assert.match(fuente, /\{opcion && aproximada\(d\) \? `, \$\{aproximada\(d\)\}` : ''\}/);
 });
+
+test('PASADA-B05 · el descanso indicado se lee igual en todo el sitio («2 min 30 s»); la máscara «mm:ss» queda solo para escribirlo', () => {
+  // Lo que se lee: la tabla «Así lo ve tu asesorado», la vista de la persona y el antes y después de un preset.
+  assert.match(leer('app/pro/advisees/training/objetivos-por-serie.tsx'), /<Valor texto=\{textoDelDescansoONulo\(f\.restSeconds\)\}/);
+  assert.match(leer('app/pro/advisees/training/vista-de-la-persona.tsx'), /descansoRecomendado\} \$\{textoDelDescanso\(segundos\)\}/);
+  assert.match(leer('app/pro/advisees/galeria-de-presets.tsx'), /const segundos = \(s: number \| null\) => \(s === null \? 'Sin dato' : textoDelDescanso\(s\)\);/);
+  // El plan activo y la hoja imprimible leen las filas del dominio (`seriesDelEjercicio`), que ya escriben el formato único.
+  assert.match(leer('app/pro/advisees/training/estructura-del-plan.tsx'), /\{f\.descanso \?\? sinObjetivo\}/);
+  // Lo que se escribe: los campos con máscara siguen en «mm:ss» (la máscara los vuelve a leer).
+  assert.match(leer('app/pro/advisees/training/ejercicio-del-editor.tsx'), /escribir=\{\(v\) => textoDeSegundos\(v\) \?\? ''\}/);
+});

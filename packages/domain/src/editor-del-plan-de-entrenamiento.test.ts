@@ -138,18 +138,18 @@ test('los problemas de un ejercicio son los que están en él o en una de sus se
 // ─── Un ejercicio plegado ───────────────────────────────────────────────────────────────────────────────────────
 
 test('un ejercicio plegado dice lo que piden sus series, con lo escrito: si todas piden lo mismo, entero', () => {
-  assert.deepEqual(ejercicioPlegadoDelEditor(REMO, 0), { resumen: '4 × 8–10 rep. · 47,5 kg · RIR 2 · descanso 02:00', avisos: [] });
+  assert.deepEqual(ejercicioPlegadoDelEditor(REMO, 0), { resumen: '4 × 8–10 rep. · 47,5 kg · RIR 2 · descanso 2 min', avisos: [] });
   assert.deepEqual(ejercicioPlegadoDelEditor(DOMINADAS, 0), { resumen: '2 × 6 rep. · sin criterio de intensidad', avisos: [] });
   // El criterio viaja como texto en la entrada: con espacios o en minúscula es el mismo.
-  assert.equal(ejercicioPlegadoDelEditor({ ...REMO, intensity: { criterion: ' rir ', target: { value: 2 } } }, 0).resumen, '4 × 8–10 rep. · 47,5 kg · RIR 2 · descanso 02:00');
+  assert.equal(ejercicioPlegadoDelEditor({ ...REMO, intensity: { criterion: ' rir ', target: { value: 2 } } }, 0).resumen, '4 × 8–10 rep. · 47,5 kg · RIR 2 · descanso 2 min');
 });
 
 test('lo que una serie cambia se resuelve como al guardar: con un valor propio o sin objetivo, el renglón dice qué va «por serie»', () => {
   const conPropios: EjercicioDelEditor = { ...REMO, sets: [{ repetitions: rango }, { repetitions: rango }, { repetitions: rango, rir: 1 }, { repetitions: rango, suggestedLoad: null }] };
-  assert.equal(ejercicioPlegadoDelEditor(conPropios, 0).resumen, '4 series · 8–10 rep. · carga y RIR por serie · descanso 02:00');
+  assert.equal(ejercicioPlegadoDelEditor(conPropios, 0).resumen, '4 series · 8–10 rep. · carga y RIR por serie · descanso 2 min');
   // Un valor propio igual al general no cambia lo que la serie recibe: el renglón sigue entero.
   const conElMismo: EjercicioDelEditor = { ...REMO, sets: [{ repetitions: rango, rir: 2 }, { repetitions: rango }, { repetitions: rango }, { repetitions: rango, restSeconds: 120 }] };
-  assert.equal(ejercicioPlegadoDelEditor(conElMismo, 0).resumen, '4 × 8–10 rep. · 47,5 kg · RIR 2 · descanso 02:00');
+  assert.equal(ejercicioPlegadoDelEditor(conElMismo, 0).resumen, '4 × 8–10 rep. · 47,5 kg · RIR 2 · descanso 2 min');
   assert.equal(ejercicioPlegadoDelEditor({ ...REMO, sets: [] }, 0).resumen, 'Sin series');
 });
 
@@ -164,7 +164,7 @@ test('plegar no esconde lo que falta: lo que no deja guardar y los problemas de 
   assert.deepEqual(ejercicioPlegadoDelEditor({ ...REMO, intensity: { criterion: 'PERCENT_RM', target: { value: Number.NaN } } }, 0), { resumen: '4 series', avisos: ['Falta el objetivo de intensidad'] });
   // Un parámetro sin completar no cambia lo que piden las series: el resumen sigue, y el aviso lo dice.
   const conParametros: EjercicioDelEditor = { ...REMO, professionalParameters: [{ label: '', value: '' }, { label: 'Tempo', value: 'bajar en 3 segundos' }, { label: 'Agarre', value: ' ' }] };
-  assert.deepEqual(ejercicioPlegadoDelEditor(conParametros, 0), { resumen: '4 × 8–10 rep. · 47,5 kg · RIR 2 · descanso 02:00', avisos: ['2 parámetros sin completar'] });
+  assert.deepEqual(ejercicioPlegadoDelEditor(conParametros, 0), { resumen: '4 × 8–10 rep. · 47,5 kg · RIR 2 · descanso 2 min', avisos: ['2 parámetros sin completar'] });
   assert.deepEqual(ejercicioPlegadoDelEditor({ ...REMO, professionalParameters: [{ label: 'Tempo', value: '' }] }, 0).avisos, ['1 parámetro sin completar']);
 });
 
