@@ -2868,7 +2868,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'post',
     ruta: '/advisees/{adviseeId}/training/observed-sets',
     resumen:
-      'Registrar una serie observada por el profesional en un ejercicio de la lista de Epley v1: la carga con su unidad, las repeticiones, el RIR (obligatorio, de 0 a 2), la fecha civil y su zona, y una nota. Se guarda con su estimación (BE-E1RM v1, EPLEY_V1: banda, entradas y valor) como hecho histórico, con el autor y la fecha. Lo que no se puede estimar no se guarda: 422 STRENGTH_OBSERVATION_NOT_ESTIMABLE con el motivo (SIN_RIR, RIR_MAYOR_QUE_2, MAS_DE_12, FUERA_DE_LA_LISTA, SIN_CARGA o SIN_REPETICIONES). Una fecha futura: 422 VALIDATION_FAILED con OBSERVED_DATE_IN_FUTURE. Los permisos son los de la evaluación de entrenamiento (API-TRN-01): el PDP de Entrenamiento; lo ajeno, el 404 de lo inexistente. La persona no la recibe.',
+      'Registrar una serie observada por el profesional en un ejercicio de la lista de Epley v1: la carga con su unidad, las repeticiones, el RIR (obligatorio, de 0 a 2), la fecha civil y su zona, y una nota. Se guarda con su estimación (BE-E1RM v1, EPLEY_V1: banda, entradas y valor) como hecho histórico, con el autor y la fecha. Lo que no se puede estimar no se guarda: 422 STRENGTH_OBSERVATION_NOT_ESTIMABLE con el motivo (SIN_RIR, RIR_MAYOR_QUE_2, MAS_DE_12, FUERA_DE_LA_LISTA, SIN_CARGA, SIN_REPETICIONES o DATO_DUDOSO: una carga de más de 500 kg o 1100 lb, o 0 repeticiones; el path dice cuál). Una fecha futura: 422 VALIDATION_FAILED con OBSERVED_DATE_IN_FUTURE. Los permisos son los de la evaluación de entrenamiento (API-TRN-01): el PDP de Entrenamiento; lo ajeno, el 404 de lo inexistente. La persona no la recibe.',
     autenticacion: 'SESSION',
     idempotencia: true,
     request: RegistrarSerieObservadaRequestSchema,
@@ -2921,7 +2921,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'post',
     ruta: '/advisees/{adviseeId}/training/one-rep-max',
     resumen:
-      'Sumar un 1RM de referencia: una calibración (CALIBRATION: la carga, las repeticiones de 1 a 12 y el RIR de 0 a 2 de una serie que vio el profesional; BE calcula con Epley, 30 × (1 + (8 + 1) / 30) = 39 kg), uno declarado (DECLARED: el valor escrito a mano) o el último registro en rango (RECORD: cuál, y BE lo vuelve a leer y a calcular; si ya no es el último, 422 RECORD_NOT_CURRENT). Una fecha futura: 422 DATE_IN_FUTURE; una serie fuera de rango, 422 con el motivo (REPETICIONES_FUERA, RIR_MAYOR_QUE_2, SIN_CARGA). De solo agregar: nada se edita ni se borra; el nuevo pasa a ser el más reciente. Responde el valor guardado y el estado del ejercicio. El PDP de Entrenamiento; lo ajeno, el 404 de lo inexistente.',
+      'Sumar un 1RM de referencia: una calibración (CALIBRATION: la carga, las repeticiones de 1 a 12 y el RIR de 0 a 2 de una serie que vio el profesional; BE calcula con Epley, 30 × (1 + (8 + 1) / 30) = 39 kg), uno declarado (DECLARED: el valor escrito a mano) o el último registro en rango (RECORD: cuál, y BE lo vuelve a leer y a calcular; si ya no es el último, 422 RECORD_NOT_CURRENT). Una fecha futura: 422 DATE_IN_FUTURE; una serie fuera de rango, 422 con el motivo (REPETICIONES_FUERA, RIR_MAYOR_QUE_2, SIN_CARGA, o DATO_DUDOSO con una carga de más de 500 kg o 1100 lb). De solo agregar: nada se edita ni se borra; el nuevo pasa a ser el más reciente. Responde el valor guardado y el estado del ejercicio. El PDP de Entrenamiento; lo ajeno, el 404 de lo inexistente.',
     autenticacion: 'SESSION',
     idempotencia: true,
     request: SumarUnoRMRequestSchema,

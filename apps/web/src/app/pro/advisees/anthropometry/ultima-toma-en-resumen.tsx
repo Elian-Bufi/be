@@ -42,8 +42,10 @@ export interface PropsDeLaUltimaToma {
 /**
  * Quien la monta puede saber cuándo terminó la lectura (con lo que sea): el recorrido guiado del Resumen de Nutrición
  * espera a saber si esta parte está antes de calcular sus pasos (la presentación de la primera vez, Dirección 1/12).
+ * Recibe lo leído (`null` sin acceso o con una falla): «Qué cambió esta semana» toma de ahí el peso de los g/kg, sin
+ * pedirlo de nuevo.
  */
-export const AlLeerLaUltimaToma = createContext<(() => void) | null>(null);
+export const AlLeerLaUltimaToma = createContext<((datos: Datos | null) => void) | null>(null);
 
 export function UltimaTomaEnElResumen({ token, asesoradoId, sesionPerdida }: PropsDeLaUltimaToma) {
   const alLeer = useContext(AlLeerLaUltimaToma);
@@ -62,10 +64,9 @@ export function UltimaTomaEnElResumen({ token, asesoradoId, sesionPerdida }: Pro
   useEffect(() => {
     void leer();
   }, [leer]);
-  const leida = lectura.tipo !== 'cargando';
   useEffect(() => {
-    if (leida) alLeer?.();
-  }, [leida, alLeer]);
+    if (lectura.tipo !== 'cargando') alLeer?.(lectura.tipo === 'listo' ? lectura.datos : null);
+  }, [lectura, alLeer]);
 
   // Mientras se lee, y sin acceso, nada: el título no aparece para irse después.
   if (lectura.tipo === 'cargando' || lectura.tipo === 'sin-acceso') return null;

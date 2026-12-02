@@ -242,11 +242,11 @@ test('Los datos dudosos quedan afuera de las cuentas y se dicen', () => {
   assert.equal(t.filas[0].estaSemana.series, 1);
   assert.deepEqual(t.filas[0].estaSemana.mejor.carga, { value: 80, unit: 'kg' });
   assert.equal(t.dudosas, 2);
-  assert.equal(R.textoDeLosDudosos(2), '2 datos dudosos sin contar');
-  assert.equal(R.textoDeLosDudosos(1), '1 dato dudoso sin contar');
-  assert.equal(R.textoDeLosDudosos(0), null);
-  assert.equal(R.esSerieDudosa({ completedRepetitions: 5, load: { value: 1100, unit: 'lb' } }), false, '1100 lb es el tope, todavía creíble');
-  assert.equal(R.esSerieDudosa({ completedRepetitions: 5, load: { value: 501, unit: 'kg' } }), true);
+  assert.equal(dominio.textoDeLosDudosos(2), '2 datos dudosos sin contar');
+  assert.equal(dominio.textoDeLosDudosos(1), '1 dato dudoso sin contar');
+  assert.equal(dominio.textoDeLosDudosos(0), null);
+  assert.equal(dominio.esSerieDudosa({ completedRepetitions: 5, load: { value: 1100, unit: 'lb' } }), false, '1100 lb es el tope, todavía creíble');
+  assert.equal(dominio.esSerieDudosa({ completedRepetitions: 5, load: { value: 501, unit: 'kg' } }), true);
   // Una sesión de más de 4 h no da minutos y se cuenta; un descanso de más de 10 min no entra en la mediana.
   const s = R.sesionesConSuTiempo([x], [{ executionId: x.executionId, rating: 7, durationMinutes: 300, durationSource: 'DECLARED' }]);
   assert.equal(s.dudosas, 1);

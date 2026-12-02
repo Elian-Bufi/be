@@ -24,6 +24,7 @@ import { numero } from './formato-numeros';
 import { registradasEfectivas } from './tipos-de-serie';
 import { diaDeLaEstimacion, epley, valorDeEpleyALaVista, type ProcedenciaDelValor, type UnidadDeLaCarga } from './estimacion-de-fuerza';
 import { implementoDelEjercicio, pasoPorOmision, redondearAlPaso, type Implemento } from './planificacion-del-plan';
+import { esCargaDudosa, LIMITES_CREIBLES } from './lo-dudoso';
 
 /** La identidad del método del 1RM de referencia: la v2 de `BE-E1RM` (la v1 sigue siendo la de «Fuerza estimada»). */
 export const ESPECIFICACION_DEL_UNO_RM = { especificacion: 'BE-E1RM', version: 2, metodo: 'EPLEY_V2' } as const;
@@ -103,8 +104,11 @@ export interface AvisoDelUnoRM {
 
 // ─── La cuenta ──────────────────────────────────────────────────────────────────────────────
 
-/** Por qué una serie no sirve para calibrar o para el registro. */
-export type MotivoFueraDelUnoRM = 'SIN_CARGA' | 'REPETICIONES_FUERA' | 'SIN_RIR' | 'RIR_MAYOR_QUE_2' | 'FUERA_DE_ESCALA';
+/**
+ * Por qué una serie no sirve para calibrar o para el registro. `DATO_DUDOSO`: una carga de más de 500 kg (1100 lb), la
+ * regla de lo dudoso de todo BE (`lo-dudoso.ts`).
+ */
+export type MotivoFueraDelUnoRM = 'SIN_CARGA' | 'REPETICIONES_FUERA' | 'SIN_RIR' | 'RIR_MAYOR_QUE_2' | 'FUERA_DE_ESCALA' | 'DATO_DUDOSO';
 
 /** El 1RM de una serie con Epley, redondeado al medio kilo (o a la libra): 30 × (1 + (8 + 1) / 30) = 39. */
 export function unoRMDeLaSerie(s: SerieDelUnoRM): number {
@@ -124,7 +128,10 @@ export function calibrar(s: SerieDelUnoRM): { readonly ok: true; readonly valor:
   const motivo = fueraDelRango(s, RANGO_DE_LA_CALIBRACION);
   if (motivo) return { ok: false, motivo };
   const valor = unoRMDeLaSerie(s);
-  return enEscala(valor) ? { ok: true, valor: { value: valor, unit: s.carga.unit } } : { ok: false, motivo: 'FUERA_DE_ESCALA' };
+  if (!enEscala(valor)) return { ok: false, motivo: 'FUERA_DE_ESCALA' };
+  // Lo dudoso: la misma regla que el Resumen y «Analizar». Una carga que nadie levanta en una serie no calibra.
+  if (esCargaDudosa(s.carga)) return { ok: false, motivo: 'DATO_DUDOSO' };
+  return { ok: true, valor: { value: valor, unit: s.carga.unit } };
 }
 
 /**
@@ -148,7 +155,8 @@ export function entraEnElRegistro(s: SerieRegistradaParaElUnoRM): s is SerieRegi
   const o = s.fieldOrigins;
   if (!o || o.load !== 'PERSON' || o.completedRepetitions !== 'PERSON' || o.rir !== 'PERSON') return false;
   const serie = { carga: s.load, repeticiones: s.completedRepetitions, rir: s.rir };
-  return fueraDelRango(serie, RANGO_DEL_REGISTRO) === null && enEscala(unoRMDeLaSerie(serie));
+  // Lo dudoso queda afuera también acá: el registro no puede ser una serie que el Resumen y «Analizar» no cuentan.
+  return fueraDelRango(serie, RANGO_DEL_REGISTRO) === null && enEscala(unoRMDeLaSerie(serie)) && !esCargaDudosa(s.load);
 }
 
 /** Una sesión registrada de un ejercicio, con sus series en orden. */
@@ -338,6 +346,7 @@ export const COPY_UNO_RM = {
     SIN_RIR: 'Falta el RIR.',
     RIR_MAYOR_QUE_2: 'Con RIR mayor que 2 no se calibra.',
     FUERA_DE_ESCALA: 'Con esta serie, la cuenta da un 1RM de 0 o de más de 1000: revisá la carga.',
+    DATO_DUDOSO: `Más de ${LIMITES_CREIBLES.cargaMaxima.kg} kg (${LIMITES_CREIBLES.cargaMaxima.lb} lb) en una serie es un dato dudoso: revisá la carga.`,
   } as Readonly<Record<MotivoFueraDelUnoRM, string>>,
   historial: 'Valores anteriores',
   ejemploDelPorcentaje: 'Ejemplo: con un 1RM de 39 kg, 70 % RM son 27,3 kg, que se redondean a 27 kg (de a 1 kg).',

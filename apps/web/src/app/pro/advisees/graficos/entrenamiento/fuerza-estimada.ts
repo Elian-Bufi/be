@@ -17,7 +17,7 @@
  *
  * Es puro: lo prueba `apps/web/test/graficos-entrenamiento.test.mjs`.
  */
-import { estimacionALaVista, lecturaPorVersion, marcaDelPuntoDeFuerza, numero, serieDisponible, type PuntoDeFuerza, type VigenciaDePlan } from '@be/domain';
+import { estimacionALaVista, lecturaPorVersion, marcaDelPuntoDeFuerza, numero, serieDisponible, textoDeLosDudosos, type PuntoDeFuerza, type VigenciaDePlan } from '@be/domain';
 import { COPY_DEL_RUIDO, estimacionDelPunto, laSerie, loQueMueveUnRir, tramosDeLaLinea, type SerieQueNoEntro } from '../../fuerza/fuerza';
 import type { CarrilDePuntos, PuntoDelCarril } from '../carriles';
 import { textoDeLaMarca } from '../eje-de-fechas';
@@ -146,12 +146,14 @@ export function coberturaDeLaFuerza(puntos: readonly PuntoDelCarril[], sinEstima
  * lo que mueve un RIR en las estimaciones del período («Solo series de RIR 0 a 2 y hasta 10 repeticiones equivalentes.
  * Un RIR de diferencia mueve cada estimación ≈ 4,3 a 4,6 kg.»).
  */
-export function validezYRuidoDeLaFuerza(puntos: readonly PuntoDeFuerza[], unidad: 'kg' | 'lb', conOrientativas: boolean): string {
+export function validezYRuidoDeLaFuerza(puntos: readonly PuntoDeFuerza[], unidad: 'kg' | 'lb', conOrientativas: boolean, dudosos: number = 0): string {
   const ruido = loQueMueveUnRir(
     puntos.map((p) => p.estimate.load.value),
     unidad,
   );
-  return ruido ? `${COPY_DEL_RUIDO.validez(conOrientativas)} ${COPY_DEL_RUIDO.ruido(ruido)}` : COPY_DEL_RUIDO.validez(conOrientativas);
+  // Lo dudoso (`lo-dudoso.ts`): la misma regla que el Resumen y «Analizar», y cuántas series dejó afuera.
+  const sinContar = textoDeLosDudosos(dudosos);
+  return [COPY_DEL_RUIDO.validez(conOrientativas), ...(ruido ? [COPY_DEL_RUIDO.ruido(ruido)] : []), ...(sinContar ? [`${sinContar}.`] : [])].join(' ');
 }
 
 /** La lectura de una versión, para la lista de abajo del gráfico: su rótulo y lo que se sabe de sus sesiones. */

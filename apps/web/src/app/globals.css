@@ -26018,6 +26018,13 @@ html:has(.estacion:not([data-en-el-asistente])) {
   margin: 0;
   font-size: 0.8rem;
 }
+/* «Qué cambió esta semana» de Nutrición usa el mismo molde; las cuentas por comida son frases y se parten en 1280. */
+.tablero-de-nutricion__comidas .tablero-por-ejercicio__dato {
+  white-space: normal;
+}
+.tablero-de-nutricion__comidas td {
+  inline-size: 40%;
+}
 .tendencia-del-ejercicio__linea {
   stroke: var(--metrica-1);
   stroke-width: 1.5;

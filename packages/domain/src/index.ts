@@ -247,3 +247,5 @@ export * from './notacion-del-esfuerzo';
 export * from './recorridos-guiados';
 // WP-RESUMEN-Y-REVISIONES (RR-10, RR-12, RR-14 y RR-41): las Revisiones de cada área contadas en el tiempo.
 export * from './revisiones-en-el-tiempo';
+// Lo dudoso (Dirección, 18/11; auditoría de profundidad, propuesta 3): una sola regla para el Resumen, Analizar y el 1RM.
+export * from './lo-dudoso';

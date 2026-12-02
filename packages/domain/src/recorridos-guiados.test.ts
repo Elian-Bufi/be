@@ -187,14 +187,14 @@ test('TEST-GUI-025 · la presentación de la primera vez: del Espacio profesiona
   const ids = (d: typeof EP) => d.pasos.map((p) => p.id);
   assert.deepEqual(ids(EP), ['te-toca', 'esperan', 'personas', 'invitar', 'novedades', 'herramientas']);
   assert.deepEqual(ids(F), ['persona', 'acceso', 'vistas', 'areas', 'indicadores']);
-  assert.deepEqual(ids(RN), ['pendientes', 'estado', 'registros', 'objetivo', 'ultima-toma', 'semana']);
+  assert.deepEqual(ids(RN), ['pendientes', 'estado', 'registros', 'que-cambio', 'objetivo', 'ultima-toma', 'semana']);
   assert.deepEqual(ids(RE), ['pendientes', 'estado', 'lo-que-conto', 'por-ejercicio', 'semanas', 'por-musculo', 'objetivo']);
   assert.deepEqual(ids(T), ['tomas', 'preparar', 'toma', 'silueta', 'secciones', 'contexto']);
   const textoDe = (d: typeof EP) => d.pasos.map((p) => `${p.titulo} ${p.texto}`).join(' ');
   const nombres: readonly [typeof EP, readonly string[]][] = [
     [EP, ['Te toca a vos', 'Esperan respuesta', 'Las personas que acompañás', '«Invitar a alguien nuevo»', 'Novedades', '«Plantillas y habituales»', '«Mis recetas»', '«Mis ejercicios»']],
     [F, ['Acceso actual', '«Resumen»', '«Patrones»', '«Línea de tiempo»', '«Analizar»', '«Pedir información»', '«Más»', 'Indicadores', '«Elegir indicadores»']],
-    [RN, ['Pendientes', 'Estado del seguimiento', 'Registros, últimos 7 días', '«Ver en la ficha»', 'Objetivo', 'Última toma', 'Los últimos 7 días']],
+    [RN, ['Pendientes', 'Estado del seguimiento', 'Registros, últimos 7 días', '«Ver en la ficha»', 'Qué cambió esta semana', 'Lo que contó', 'Objetivo', 'Última toma', 'Los últimos 7 días']],
     [RE, ['Pendientes', 'Estado del seguimiento', 'Lo que contó', 'Qué cambió esta semana, por ejercicio', '«Historial»', 'Las últimas 4 semanas', '«Ver registros»', 'Series efectivas por músculo', 'Objetivo vigente y evaluaciones']],
     [T, ['Tomas', 'Preparar una toma', 'En el cuerpo', '«Evolución»', '«Composición corporal»', '«Lámina»', 'Alt + C']],
   ];
