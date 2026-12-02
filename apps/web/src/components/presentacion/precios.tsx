@@ -1,10 +1,10 @@
 /**
  * «Precios» de la portada (pedido de Dirección del 2026-12-02). Los importes salen del dominio (`precios-publicos.ts`,
- * que cita el documento 24, §2.2, Tabla 2 bis): ninguno se escribe acá. El ahorro de cada pack también se calcula allá.
+ * decisión de Dirección del 2/12): ninguno se escribe acá. El ahorro de cada pack también se calcula allá.
  * - Una tarjeta con las áreas sueltas y una por pack; el que más ahorra va destacado con un borde y una etiqueta, sin
  *   agrandarlo.
- * - Siempre «pesos», con el punto de los miles. La unidad es la del documento: por mes, cada 10 personas.
- * - Lo que el documento no dice (si incluye IVA, las promociones) no se muestra.
+ * - Siempre «pesos», con el punto de los miles, y «+ IVA» al lado de cada importe (decisión del 2/12). Por mes, cada 10
+ *   personas. Las promociones no se muestran.
  */
 import {
   ALCANCES,
@@ -52,7 +52,7 @@ export function Precios() {
                   {ETIQUETA_DE_ALCANCE[a]}
                 </dt>
                 <dd>
-                  <span className="precio__importe precio__importe--chico">{importeEnPesos(PRECIO_POR_AREA[a])}</span> pesos
+                  <span className="precio__importe precio__importe--chico">{importeEnPesos(PRECIO_POR_AREA[a])}</span> pesos + IVA
                 </dd>
               </div>
             ))}
@@ -79,7 +79,7 @@ export function Precios() {
                 )}
               </p>
               <p className="precio__monto">
-                <span className="precio__importe">{importeEnPesos(p.pesosPorMes)}</span> pesos
+                <span className="precio__importe">{importeEnPesos(p.pesosPorMes)}</span> pesos + IVA
               </p>
               <p className="precio__unidad">por mes, cada {PERSONAS_POR_BLOQUE} personas</p>
               <p className="precio__ahorro">
@@ -92,7 +92,7 @@ export function Precios() {
       </ul>
 
       <p className="nota precios__nota">
-        Precios del programa piloto {ANIO_DE_LOS_PRECIOS}, en pesos argentinos. Se cobran por bloques de {PERSONAS_POR_BLOQUE} personas: si acompañás a
+        Precios del programa piloto {ANIO_DE_LOS_PRECIOS}, en pesos argentinos, más IVA. Se cobran por bloques de {PERSONAS_POR_BLOQUE} personas: si acompañás a
         más, se suma otro bloque. Pueden cambiar.
       </p>
       <p className="precios__accion">

@@ -1,6 +1,6 @@
 /**
  * La portada para profesionales (pedido de Dirección del 2026-12-02, para la presentación del 4/12). Sin React ni navegador:
- *  1. los precios del dominio son los del documento 24 (§2.2, Tabla 2 bis), con su unidad, y ninguna pantalla los escribe
+ *  1. los precios del dominio son los decididos por Dirección el 2/12 (más IVA), con su unidad, y ninguna pantalla los escribe
  *     a mano; el ahorro de cada pack sale de los precios y el destacado es el que más ahorra;
  *  2. cada captura existe, es WebP, pesa menos de 250 KB y la página declara su tamaño real; solo la de arriba se pide
  *     enseguida;
@@ -27,19 +27,10 @@ const PORTADA = leer('src/app/page.tsx');
 const PRECIOS = leer('src/components/presentacion/precios.tsx');
 const MUESTRA = leer('src/components/presentacion/muestra-en-el-tiempo.tsx');
 
-test('los precios del dominio son los de la Tabla 2 bis del documento 24, por mes y cada 10 personas', () => {
-  const doc = readFileSync(join(RAIZ, 'docs/entrega/fuentes/24-analisis-de-viabilidad.md'), 'utf8');
-  const tabla = doc.slice(doc.indexOf('**Tabla 2 bis.**'), doc.indexOf('**Tabla 3.**'));
-  const filas = Object.fromEntries([...tabla.matchAll(/^\| ([^|]+?) \| ARS ([\d.]+)/gm)].map((m) => [m[1], Number(m[2].replace(/\./g, ''))]));
-  assert.deepEqual(filas, {
-    Nutrición: P.PRECIO_POR_AREA.NUTRICION,
-    Entrenamiento: P.PRECIO_POR_AREA.ENTRENAMIENTO,
-    Antropometría: P.PRECIO_POR_AREA.ANTROPOMETRIA,
-    'Nutrición y Entrenamiento': P.PRECIOS_DE_LOS_PACKS[0].pesosPorMes,
-    'Nutrición o Entrenamiento, con Antropometría': P.PRECIOS_DE_LOS_PACKS[1].pesosPorMes,
-    'Las tres áreas': P.PRECIOS_DE_LOS_PACKS[2].pesosPorMes,
-  });
-  assert.match(doc, /por mes y por área, cada 10 personas acompañadas/);
+test('los precios del dominio son los decididos por Dirección el 2/12: por mes, cada 10 personas, más IVA', () => {
+  assert.deepEqual(P.PRECIO_POR_AREA, { NUTRICION: 35_000, ENTRENAMIENTO: 35_000, ANTROPOMETRIA: 15_000 });
+  assert.deepEqual(P.PRECIOS_DE_LOS_PACKS.map((p) => [p.pack, p.pesosPorMes]), [['LAS_TRES', 75_000]]);
+  assert.equal(P.PRECIOS_MAS_IVA, true);
   assert.equal(P.PERSONAS_POR_BLOQUE, 10);
   assert.equal(P.ANIO_DE_LOS_PRECIOS, 2027);
 });
@@ -47,19 +38,14 @@ test('los precios del dominio son los de la Tabla 2 bis del documento 24, por me
 test('el ahorro de cada pack sale de los precios, y el destacado es el que más ahorra', () => {
   assert.deepEqual(
     P.PRECIOS_DE_LOS_PACKS.map((p) => [p.pack, P.precioPorSeparado(p), P.ahorroDelPack(p)]),
-    [
-      ['NUTRICION_Y_ENTRENAMIENTO', 90_000, 20_000],
-      ['UNA_CON_ANTROPOMETRIA', 65_000, 5_000],
-      ['LAS_TRES', 110_000, 30_000],
-    ],
+    [['LAS_TRES', 85_000, 10_000]],
   );
   assert.equal(P.packQueMasConviene().pack, 'LAS_TRES');
-  assert.equal(P.importeEnPesos(45_000), '45.000');
+  assert.equal(P.importeEnPesos(35_000), '35.000');
   assert.equal(P.importeEnPesos(5_000), '5.000', 'con el punto también en cuatro cifras');
   assert.equal(P.importeEnPesos(110_000), '110.000');
   assert.equal(P.importeEnPesos(800), '800');
 });
-
 test('ningún precio se escribe a mano en la portada: salen del dominio, siempre en «pesos» y sin el signo', () => {
   for (const [nombre, texto] of [
     ['page.tsx', PORTADA],
@@ -67,12 +53,11 @@ test('ningún precio se escribe a mano en la portada: salen del dominio, siempre
   ]) {
     assert.doesNotMatch(texto, /\b\d{1,3}\.000\b|\b\d{2}_000\b|\$\s?\d|ARS/, nombre);
   }
-  assert.match(PRECIOS, /importeEnPesos\(PRECIO_POR_AREA\[a\]\)\}<\/span> pesos/);
-  assert.match(PRECIOS, /importeEnPesos\(p\.pesosPorMes\)\}<\/span> pesos/);
+  assert.match(PRECIOS, /importeEnPesos\(PRECIO_POR_AREA\[a\]\)\}<\/span> pesos \+ IVA/);
+  assert.match(PRECIOS, /importeEnPesos\(p\.pesosPorMes\)\}<\/span> pesos \+ IVA/);
   assert.match(PRECIOS, /por mes, cada \{PERSONAS_POR_BLOQUE\} personas/);
-  assert.match(PRECIOS, /Precios del programa piloto \{ANIO_DE_LOS_PRECIOS\}, en pesos argentinos\./);
-  // El documento 24 no dice si incluyen IVA: la portada no lo afirma ni lo niega.
-  assert.doesNotMatch(PRECIOS + PORTADA, /IVA/);
+  assert.match(PRECIOS, /Precios del programa piloto \{ANIO_DE_LOS_PRECIOS\}, en pesos argentinos, más IVA\./);
+  // Más IVA (decisión del 2/12): lo dice al lado de cada importe.
 });
 
 /** El ancho y el alto de un WebP, de su cabecera (VP8, VP8L o VP8X). */
