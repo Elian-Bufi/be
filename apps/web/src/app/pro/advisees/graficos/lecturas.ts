@@ -43,6 +43,7 @@ import {
   type VigenciaDePlan,
 } from '@be/domain';
 import { api, type Resultado } from '../../../../lib/api';
+import { diaCivil } from '../../../../lib/formato';
 import { limitarLectura, motivoDeFalla, type MotivoDeFalla } from '../seguimiento/contexto';
 import { hoyEn } from '../seguimiento/estado';
 import { granoPara, leerSerie, type EstadoDeSerie } from '../seguimiento/series';
@@ -94,7 +95,12 @@ export interface Disponibles {
  * pantalla lo dice con una línea neutra); otra falla, con su motivo.
  */
 export type RegistroDiarioDisponible =
-  | { readonly estado: 'COMPARTIDO'; readonly dias: { readonly pasos: number; readonly peso: number; readonly sueno: number } }
+  | {
+      readonly estado: 'COMPARTIDO';
+      readonly dias: { readonly pasos: number; readonly peso: number; readonly sueno: number };
+      /** Desde qué día del período se ve, si no es el primero (`desdeQueSeVeElRegistro`); `null` si se ve entero. */
+      readonly desde: string | null;
+    }
   | { readonly estado: 'NO_COMPARTIDO' }
   | { readonly estado: 'FALLA'; readonly motivo: MotivoDeFalla };
 
@@ -146,7 +152,10 @@ export async function leerDisponibles(p: ParametrosDeLectura): Promise<LecturaDe
       ejercicios: visible(t) && t.ok && t.datos.data.result?.kind === 'TRAINING_PROGRESSION_BY_EXERCISE' ? [...t.datos.data.result.exercises].sort((x, y) => y.sessions - x.sessions) : null,
       antropometria,
       coberturaNutricional: visible(n) && n.ok && n.datos.data.result?.kind === 'NUTRITION_PRESCRIBED_VS_RECORDED' ? n.datos.data.result.coverage : null,
-      registroDiario: rd.tipo === 'lista' ? { estado: 'COMPARTIDO', dias: diasConCadaDato(rd.dias) } : rd.tipo === 'sin-acceso' ? { estado: 'NO_COMPARTIDO' } : { estado: 'FALLA', motivo: rd.motivo },
+      registroDiario:
+        rd.tipo === 'lista'
+          ? { estado: 'COMPARTIDO', dias: diasConCadaDato(rd.dias), desde: desdeQueSeVeElRegistro(rd.visibleDesde, base.periodStart) }
+          : rd.tipo === 'sin-acceso' ? { estado: 'NO_COMPARTIDO' } : { estado: 'FALLA', motivo: rd.motivo },
     },
   };
 }
@@ -157,7 +166,16 @@ export async function leerDisponibles(p: ParametrosDeLectura): Promise<LecturaDe
 export const DIAS_POR_LECTURA_DEL_REGISTRO_DIARIO = 366;
 
 export type LecturaDelRegistroDiario =
-  | { readonly tipo: 'lista'; readonly dias: readonly DiaDelRegistroLeido[]; readonly zona: string }
+  | {
+      readonly tipo: 'lista';
+      readonly dias: readonly DiaDelRegistroLeido[];
+      readonly zona: string;
+      /**
+       * El primer día que este profesional ve (`visibleFrom` de API-DIA-03): desde que la persona le comparte sus hábitos.
+       * Lo anterior no es un día sin dato: no se dibuja como hueco y la pantalla dice «desde el …». `null` si no se leyó.
+       */
+      readonly visibleDesde: string | null;
+    }
   | { readonly tipo: 'sin-acceso' }
   | { readonly tipo: 'error'; readonly motivo: MotivoDeFalla };
 
@@ -174,7 +192,7 @@ export function diasConCadaDato(dias: readonly DiaDelRegistroLeido[]): { readonl
 export function leerElRegistroDiario(p: ParametrosDeLectura): Promise<LecturaDelRegistroDiario | null> {
   const desde = inicioDelEje(p.periodo);
   return compartirLecturaEnCurso(`registro-diario|${p.asesoradoId}|${desde}|${p.periodo.hasta}`, async (): Promise<LecturaDelRegistroDiario | null> => {
-    if (p.periodo.hasta < desde) return { tipo: 'lista', dias: [], zona: ZONA_POR_DEFECTO };
+    if (p.periodo.hasta < desde) return { tipo: 'lista', dias: [], zona: ZONA_POR_DEFECTO, visibleDesde: null };
     const r = await leerEnTramos(p.periodo, DIAS_POR_LECTURA_DEL_REGISTRO_DIARIO, (d, h) => api.registroDiarioDeLaPersona(p.token, p.asesoradoId, { periodStart: d, periodEnd: h }));
     if (r.falla) {
       if (p.sesionPerdida(r.falla)) return null;
@@ -182,18 +200,39 @@ export function leerElRegistroDiario(p: ParametrosDeLectura): Promise<LecturaDel
     }
     const vistos = new Set<string>();
     const dias = r.partes.flatMap((x) => x.data.days).filter((d) => !vistos.has(d.date) && Boolean(vistos.add(d.date)));
-    return { tipo: 'lista', dias, zona: r.partes[0]?.data.period.timeZone ?? ZONA_POR_DEFECTO };
+    // Todos los tramos dicen lo mismo; si un retiro y otro compartir caen en el medio, vale el más tardío.
+    const visibleDesde = r.partes.reduce<string | null>((max, x) => (max === null || x.data.visibleFrom > max ? x.data.visibleFrom : max), null);
+    return { tipo: 'lista', dias, zona: r.partes[0]?.data.period.timeZone ?? ZONA_POR_DEFECTO, visibleDesde };
   });
 }
 
-/** Una serie del registro diario (pasos, peso declarado o sueño), con lo vigente de cada día del período. */
+/**
+ * Desde cuándo se ve el registro diario dentro del período: `visibleDesde` si cae después de su inicio, o `null` si se ve
+ * el período entero. Es la fecha del «desde el …» de la pantalla.
+ */
+export function desdeQueSeVeElRegistro(visibleDesde: string | null, inicioDelPeriodo: string): string | null {
+  return visibleDesde !== null && visibleDesde > inicioDelPeriodo ? visibleDesde : null;
+}
+
+/** Lo que dice la pantalla cuando el período empieza antes de que la persona le compartiera sus hábitos. */
+export const desdeQueLosComparte = (dia: string): string => `Se ve desde el ${dia}: desde ahí te comparte sus hábitos.`;
+
+/**
+ * Una serie del registro diario (pasos, peso declarado o sueño), con lo vigente de cada día del período. Lo anterior a
+ * `visibleDesde` no es un hueco: la serie empieza ese día y lleva `visibleDesde` para que la pantalla diga «desde el …».
+ */
 async function leerSerieDelRegistroDiario(p: ParametrosDeLectura, serie: SerieDisponible): Promise<EstadoDeSerie> {
   const r = await leerElRegistroDiario(p);
   if (r === null) return { tipo: 'cargando' };
   if (r.tipo !== 'lista') return r;
-  const s = serieDelRegistroDiario(serie, r.dias, { desde: inicioDelEje(p.periodo), hasta: p.periodo.hasta, hoy: hoyEn(r.zona) });
-  if (s.points.length === 0) return { tipo: 'sin-datos' };
-  return { tipo: 'lista', serie: s, observaciones: s, bandas: [], objetivo: [], escalones: [], indicado: null, parcial: false, generada: new Date().toISOString(), zona: r.zona };
+  const visibleDesde = desdeQueSeVeElRegistro(r.visibleDesde, inicioDelEje(p.periodo));
+  const conDesde = visibleDesde ? { visibleDesde } : {};
+  if (visibleDesde !== null && visibleDesde > p.periodo.hasta) return { tipo: 'sin-datos', ...conDesde };
+  const leida = serieDelRegistroDiario(serie, r.dias, { desde: visibleDesde ?? inicioDelEje(p.periodo), hasta: p.periodo.hasta, hoy: hoyEn(r.zona) });
+  if (leida.points.length === 0) return { tipo: 'sin-datos', ...conDesde };
+  // La nota viaja con la serie: la leen las vistas que listan las notas (Analizar, Armá tu gráfico).
+  const s = visibleDesde ? { ...leida, notes: [...leida.notes, desdeQueLosComparte(diaCivil(visibleDesde))] } : leida;
+  return { tipo: 'lista', serie: s, observaciones: s, bandas: [], objetivo: [], escalones: [], indicado: null, parcial: false, generada: new Date().toISOString(), zona: r.zona, ...conDesde };
 }
 
 const enVuelo = new Map<string, Promise<unknown>>();

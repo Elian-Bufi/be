@@ -267,7 +267,8 @@ export function Workspace() {
 
   const asesorado = panel.tipo === 'listo' ? panel.datos.advisee : encabezado.tipo === 'listo' && encabezado.vinculos[0] ? encabezado.vinculos[0].advisee : null;
   // DL-208: el sexo para los cálculos y el teléfono que la persona cargó, de la misma lectura del resumen (API-DSH-03).
-  const perfilDeLaPersona = panel.tipo === 'listo' ? panel.datos.adviseeProfile : null;
+  // Una API anterior no lo trae: es lo mismo que no tenerlo, no «no lo cargó».
+  const perfilDeLaPersona = panel.tipo === 'listo' ? (panel.datos.adviseeProfile ?? null) : null;
   const nombre = asesorado ? delAsesorado(asesorado) : null;
   const disponible = panel.tipo !== 'no-disponible';
   const accion = panel.tipo === 'listo' ? accionDeLaFicha(panel.datos.domains, hoyEn()) : null;

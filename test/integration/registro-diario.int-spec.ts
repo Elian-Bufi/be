@@ -4,7 +4,8 @@
  * - API-DIA-01 y 02: lo de la persona, con su A3. Cada cambio es una versión nueva del día, con la vigente que se vio;
  *   guardar lo mismo no agrega nada; cada dato tiene su rango; el futuro y más de 30 días atrás, no.
  * - API-DIA-03: lo ve el profesional que recibe los hábitos de la persona (la autorización de DL-165 D-9), con el PDP. Sin
- *   la autorización, fuera de la lista, en pausa o después de retirarla: el 404 de lo inexistente.
+ *   la autorización, fuera de la lista, en pausa o después de retirarla: el 404 de lo inexistente. Solo desde el día en
+ *   que se los comparte (`visibleFrom`): lo anterior lo decide Dirección.
  * - La base: solo se agrega (también frente a TRUNCATE), las versiones van de a una, los rangos y la fecha que no es futura.
  */
 import type { INestApplication } from '@nestjs/common';
@@ -139,13 +140,25 @@ describe('DL-209 · API-DIA-03 · lo ve quien recibe los hábitos', () => {
       .send({ expectedVersion: null, textVersionId: VERSION_VIGENTE.HABITOS_COMPARTIDOS.id, professionalIds: [nut.id], declinedProfessionalIds: [ent.id] })
       .expect(200);
     expect((await mio(ase)).sharing).toEqual({ status: 'ACTIVE', receivingProfessionals: 1 });
-    const visto = RegistroDiarioDeLaPersonaResponseSchema.parse((await dia(nut.token).deLaPersona(ase.id, hace(13), hoy).expect(200)).body).data;
-    expect(visto.period).toEqual({ start: hace(13), end: hoy, timeZone: 'America/Argentina/Buenos_Aires' });
-    expect(visto.days.map((d) => [d.date, d.steps, d.weightKg, d.sleepHours, d.provenance])).toEqual([
-      [hace(2), 6100, 80.1, 6.75, 'SELF_REPORTED'],
-      [hace(1), 4000, null, null, 'SELF_REPORTED'],
-    ]);
+    const leer = async (desde: string, hasta: string) => RegistroDiarioDeLaPersonaResponseSchema.parse((await dia(nut.token).deLaPersona(ase.id, desde, hasta).expect(200)).body).data;
+    // Revisión de #358 (DL-209 DIA-D6): ve desde que la persona le comparte sus hábitos, no un año para atrás. Hoy los
+    // comparte: lo de hace 2 y hace 1 (cargado antes de compartir) no viene, y hoy la persona lo había vaciado.
+    const recien = await leer(hace(13), hoy);
+    expect(recien.period).toEqual({ start: hace(13), end: hoy, timeZone: 'America/Argentina/Buenos_Aires' });
+    expect(recien.visibleFrom).toBe(hoy);
+    expect(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date(recien.sharedSince))).toBe(hoy);
+    expect(recien.days).toEqual([]);
+    // Después de compartir: hoy, con un dato, sí; un día anterior cargado ahora, tampoco (cuenta la fecha del día).
+    await yo.guardar(hoy, { expectedVersion: 'v2', ...VACIO, steps: 7000, sleepHours: 7 }).expect(200);
+    await yo.guardar(hace(3), { expectedVersion: null, ...VACIO, steps: 3000 }).expect(200);
+    const visto = await leer(hace(13), hoy);
+    expect(visto.days.map((d) => [d.date, d.steps, d.weightKg, d.sleepHours, d.provenance])).toEqual([[hoy, 7000, null, 7, 'SELF_REPORTED']]);
     expect(Object.keys(visto.days[0]!)).not.toContain('version');
+    // Un período entero anterior a compartir: el período pedido y desde cuándo ve, sin días.
+    const antes = await leer(hace(13), hace(1));
+    expect(antes).toMatchObject({ sharedSince: recien.sharedSince, visibleFrom: hoy, period: { start: hace(13), end: hace(1) }, days: [] });
+    // Lo de antes sigue en la base: es la persona la que lo tiene, no se borró nada.
+    expect(await prisma.registroDiario.count({ where: { asesoradoId: ase.id, fecha: { lt: new Date(`${hoy}T00:00:00.000Z`) } } })).toBe(4);
     // Fuera de la lista: el mismo 404.
     await dia(ent.token).deLaPersona(ase.id, hace(13), hoy).expect(404);
     // El período: obligatorio, con fechas que existen y hasta 366 días.

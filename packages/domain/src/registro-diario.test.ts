@@ -118,8 +118,11 @@ test('TEST-DIA-D06 · los contratos son estrictos y el registro va declarado por
   assert.equal(MiRegistroDiarioResponseSchema.safeParse(mio).success, true);
   assert.equal(MiRegistroDiarioResponseSchema.safeParse({ data: { ...mio.data, days: [{ ...dia, provenance: 'MEASURED' }] } }).success, false);
   const { version: _v, ...sinVersion } = dia;
-  const delProfesional = { data: { sharedSince: '2026-12-01T10:00:00.000Z', period: { start: '2026-11-19', end: '2026-12-02', timeZone: 'America/Argentina/Buenos_Aires' }, days: [sinVersion] } };
+  const delProfesional = { data: { sharedSince: '2026-12-01T10:00:00.000Z', visibleFrom: '2026-12-01', period: { start: '2026-11-19', end: '2026-12-02', timeZone: 'America/Argentina/Buenos_Aires' }, days: [sinVersion] } };
   assert.equal(RegistroDiarioDeLaPersonaResponseSchema.safeParse(delProfesional).success, true);
+  // Desde cuándo ve es parte de la respuesta: la pantalla dice «desde el …» y no dibuja lo anterior como un faltante.
+  const { visibleFrom: _d, ...sinDesde } = delProfesional.data;
+  assert.equal(RegistroDiarioDeLaPersonaResponseSchema.safeParse({ data: sinDesde }).success, false);
   // El profesional no recibe la versión: las correcciones son de la persona.
   assert.equal(RegistroDiarioDeLaPersonaResponseSchema.safeParse({ data: { ...delProfesional.data, days: [dia] } }).success, false);
 });

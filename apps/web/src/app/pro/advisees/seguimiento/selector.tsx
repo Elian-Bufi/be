@@ -19,7 +19,9 @@
 import { MAXIMO_DE_METRICAS, SIN_HABITOS_COMPARTIDOS, type AccesoDeLaPersona, type Alcance, type DefinicionDeMetrica, type EjercicioDelPeriodo, type ReferenciaDeMetrica } from '@be/domain';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Icono } from '../../../../components/icono';
+import { diaCivil } from '../../../../lib/formato';
 import { definicionDeLaSerie, NOMBRE_DEL_AREA, pideUnidad, referenciaDeEntrenamiento, seriesDelEjercicio, seriesParaElegir } from '../graficos/arma-tu-grafico/compositor';
+import { desdeQueLosComparte } from '../graficos/lecturas';
 import { textoDeFalla } from './contexto';
 import { claveDeLaReferencia } from './estado';
 import type { Disponibles } from './series';
@@ -282,6 +284,8 @@ export function SelectorDeMetricas({
                       </option>
                     ))}
                   </select>
+                  {/* DL-209: si el período empieza antes de que se los compartiera, los días se cuentan desde ahí, y se dice. */}
+                  {registroDiario.desde ? <p className="nota">{desdeQueLosComparte(diaCivil(registroDiario.desde))}</p> : null}
                 </div>
               ) : null}
               {/* Sin los hábitos compartidos, una línea neutra: dice de qué depende, sin series ni botón. */}

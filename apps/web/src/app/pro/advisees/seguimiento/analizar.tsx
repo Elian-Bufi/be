@@ -117,6 +117,7 @@ import { accesoDeLosDisponibles, nombreDeLaReferencia, SelectorDeMetricas } from
 import { leerSerieDelAnalisis, useDisponibles, useSeriesDelAnalisis, type SerieDelAnalisis } from './series';
 import { COMO_LEER_DOS_EJES, enumerar, esLoIndicadoDe, motivoDeSuperpuestas, NOMBRE_DEL_MODO, rangoMinimoDelCatalogo, serieElegidaDe, superposicionDeLasElegidas, unirLaSerieDe } from '../graficos/arma-tu-grafico/compositor';
 import { ProveedorDelCursor } from '../graficos/cursor-de-fechas';
+import { desdeQueLosComparte } from '../graficos/lecturas';
 import { valorParaMostrar } from './valores';
 import { VistasGuardadas, vistaRecienAbierta } from './vistas-guardadas';
 
@@ -365,7 +366,12 @@ function AnalizarConSusPreguntas() {
       // comparaciones). En el encabezado van las que el gráfico dibuja: cuántos días, sesiones o tomas tienen valor y
       // cuántos días no tienen registros (lo gris). Los subtotales y el día en curso se ven como puntos huecos, con su
       // leyenda; la cobertura entera está en «Resumen en texto» y en las comparaciones.
-      cobertura: partesDeLaCobertura(resumirPeriodo(s.estado.observaciones, s.definicion, desde, hasta, hoy)).filter((parte, i) => i === 0 || /sin registros$/.test(parte)),
+      // DL-209: el registro diario se cuenta desde que la persona le comparte sus hábitos, y se dice desde cuándo: los días
+      // de antes no son días sin dato.
+      cobertura: [
+        ...partesDeLaCobertura(resumirPeriodo(s.estado.observaciones, s.definicion, s.estado.visibleDesde ?? desde, hasta, hoy)).filter((parte, i) => i === 0 || /sin registros$/.test(parte)),
+        ...(s.estado.visibleDesde ? [`se ve desde el ${diaCivil(s.estado.visibleDesde)}`] : []),
+      ],
       // GR-T59: lo indicado en el plan elegido como serie (el RIR indicado) va en rombos huecos sueltos, no como registrado.
       indicada: esLoIndicadoDe(s.ref.metricId),
       // GR-D5: las tomas de Antropometría van en puntos sueltos en todos los modos, también superpuestas (§4.5).
@@ -458,7 +464,9 @@ function AnalizarConSusPreguntas() {
 
   // Lo que una métrica elegida muestra cuando no es un gráfico, en su lugar (pantalla 15 del diseño).
   const bloques = series.flatMap((s, i) => {
-    const sinPuntos = { tipo: 'sin-puntos', area: s.definicion.area, desde, hasta } as const;
+    // DL-209: en el registro diario, lo que no hay se cuenta desde que la persona le comparte sus hábitos.
+    const visibleDesde = s.estado.tipo === 'lista' || s.estado.tipo === 'sin-datos' ? s.estado.visibleDesde : undefined;
+    const sinPuntos = { tipo: 'sin-puntos', area: s.definicion.area, desde, hasta, ...(visibleDesde ? { visibleDesde } : {}) } as const;
     const sinGrafico: EstadoSinGrafico | null = s.estado.tipo === 'sin-datos' ? sinPuntos : s.estado.tipo !== 'lista' ? s.estado : tienePuntos(s as Lista) ? null : sinPuntos;
     return sinGrafico ? [{ indice: i, nodo: <EstadoDeUnaSerie indice={i} nombre={nombres[i] ?? s.definicion.nombre} estado={sinGrafico} area={s.definicion.area} /> }] : [];
   });
@@ -1199,7 +1207,18 @@ function ElegirReferencia({
 }
 
 /** `sin-puntos`: una métrica que se leyó bien y no tiene ningún punto en las fechas a la vista (o no tiene nada en el período). */
-type EstadoSinGrafico = Exclude<SerieDelAnalisis['estado'], { tipo: 'lista' } | { tipo: 'sin-datos' }> | { readonly tipo: 'sin-puntos'; readonly area: DefinicionDeMetrica['area']; readonly desde: string; readonly hasta: string };
+type EstadoSinGrafico =
+  | Exclude<SerieDelAnalisis['estado'], { tipo: 'lista' } | { tipo: 'sin-datos' }>
+  | { readonly tipo: 'sin-puntos'; readonly area: DefinicionDeMetrica['area']; readonly desde: string; readonly hasta: string; readonly visibleDesde?: string };
+
+/** «No es un cero»: lo que no hay, del día a día. En el registro diario (DL-209), desde que se ve; antes no es un faltante. */
+function textoSinPuntos(estado: Extract<EstadoSinGrafico, { tipo: 'sin-puntos' }>): string {
+  const v = estado.visibleDesde;
+  if (v && v > estado.hasta) return `${desdeQueLosComparte(diaCivil(v))} Estas fechas son anteriores: probá con un período más reciente.`;
+  const desde = v ?? estado.desde;
+  const base = `No es un cero: no hay ${SIN_PUNTOS[estado.area].que} del ${diaCivil(desde)} al ${diaCivil(estado.hasta)}.`;
+  return v ? `${base} ${desdeQueLosComparte(diaCivil(v))}` : `${base} Probá con un período más largo.`;
+}
 
 /** Qué es lo que no hay cuando una métrica no tiene puntos, según su área. */
 const SIN_PUNTOS: Readonly<Record<DefinicionDeMetrica['area'], { readonly titulo: string; readonly que: string }>> = {
@@ -1227,7 +1246,7 @@ function EstadoDeUnaSerie({ indice, nombre, estado, area }: { indice: number; no
         : estado.tipo === 'sin-especificacion'
           ? { icono: 'info', titulo: 'Todavía no se calcula', texto: `${nombre}: BE no tiene todavía una especificación para calcularla.` }
           : estado.tipo === 'sin-puntos'
-            ? { icono: 'sin-datos', titulo: SIN_PUNTOS[estado.area].titulo, texto: `No es un cero: no hay ${SIN_PUNTOS[estado.area].que} del ${diaCivil(estado.desde)} al ${diaCivil(estado.hasta)}. Probá con un período más largo.` }
+            ? { icono: 'sin-datos', titulo: SIN_PUNTOS[estado.area].titulo, texto: textoSinPuntos(estado) }
             : { icono: ICONO_DE_FALLA[estado.motivo], titulo: 'No pudimos completar esta parte', texto: `${razonDeFalla(estado.motivo)} Las otras métricas siguen.` };
   return (
     <>

@@ -9990,8 +9990,15 @@ quién lo ve lo decide la API con el PDP. No se edita el legajo.
 - **DIA-D4 · El sueño de un día es el de la noche anterior** (la que termina esa mañana), en cuartos de hora.
 - **DIA-D5 · El peso con hasta dos decimales**, de 20 a 400 kg; es el «peso declarado», distinto del de la toma: los g/kg
   de Nutrición siguen con la toma.
-- **DIA-D6 · El profesional ve lo vigente de cada día**, sin la versión ni las correcciones, y todo el período pedido
-  (hasta 366 días), también lo anterior a cuando empezó a recibir los hábitos.
+- **DIA-D6 · El profesional ve lo vigente de cada día**, sin la versión ni las correcciones, del período pedido (hasta
+  366 días por lectura). **DECISIÓN (revisión de #358, 2026-12-02): el profesional ve el registro diario desde que la
+  persona le comparte sus hábitos; ver lo anterior lo decide Dirección.** Así no amplía DL-165 D-9 (lo actual de los
+  hábitos) ni pasa por encima de la «historia anterior» de las áreas (DL-175). API-DIA-03 corta en la fecha civil de
+  `sharedSince` (en la zona de la demo) o, si es posterior, en la del comienzo del vínculo que hoy lo deja ver (un
+  componente sumado puede heredar el «desde» de otro ya terminado); un período que termina antes no trae días. La
+  respuesta sigue diciendo el período pedido y `sharedSince`, y suma `visibleFrom`, el primer día que ve: la web cuenta y
+  dibuja desde ahí (lo anterior no es un día sin dato) y dice «Se ve desde el …». Prueba: `registro-diario.int-spec.ts`
+  (días cargados antes y después de compartir).
 - **DIA-D7 · La lectura propia pide el A3** (08:406), como «Mis hábitos».
 - **DIA-D8 · La zona horaria es la de la demo** (America/Argentina/Buenos_Aires), como el resto de BE.
 
