@@ -11,24 +11,26 @@
  * Ningún porcentaje, puntaje ni juicio nuevo: son los gráficos de la tarjeta, con sus pies.
  */
 import {
-  GRAFICOS_DE_LA_REVISION_DE_ENTRENAMIENTO,
-  GRAFICOS_DE_LA_REVISION_DE_NUTRICION,
+  esDelResumenDelArea,
+  GRAFICOS_DE_LA_VISTA_GENERAL_DE_ENTRENAMIENTO,
+  GRAFICOS_DE_LA_VISTA_GENERAL_DE_NUTRICION,
   LARGO_DE_LA_NOTA_DEL_GRAFICO,
   MAXIMO_DE_GRAFICOS_ADJUNTOS,
   NOMBRE_DEL_GRAFICO_DE_LA_REVISION,
   type GraficoAdjunto,
   type GraficoDeLaRevision,
 } from '@be/domain';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import type { Resultado } from '../../../../lib/api';
 import { rangoCivil } from '../../../../lib/formato';
 import { AreaDeTexto } from '../revision-en-preparacion';
 import { ProveedorDeUnGrafico } from './contexto';
 import { GraficoDeLaTarjetaEnPantalla } from './resumen-area';
+import { GraficoDelResumenDelArea } from '../resumen-del-area/adjunto';
 
 type Area = 'NUTRICION' | 'ENTRENAMIENTO';
 
-const DE_LA_TARJETA: Readonly<Record<Area, readonly GraficoDeLaRevision[]>> = { NUTRICION: GRAFICOS_DE_LA_REVISION_DE_NUTRICION, ENTRENAMIENTO: GRAFICOS_DE_LA_REVISION_DE_ENTRENAMIENTO };
+const DE_LA_TARJETA: Readonly<Record<Area, readonly GraficoDeLaRevision[]>> = { NUTRICION: GRAFICOS_DE_LA_VISTA_GENERAL_DE_NUTRICION, ENTRENAMIENTO: GRAFICOS_DE_LA_VISTA_GENERAL_DE_ENTRENAMIENTO };
 
 interface Lectura {
   readonly token: string;
@@ -56,7 +58,8 @@ function ElGrafico({ chart, periodo, lectura, area }: { chart: GraficoDeLaRevisi
     <ProveedorDeUnGrafico token={lectura.token} asesoradoId={lectura.asesoradoId} sesionPerdida={lectura.sesionPerdida} desde={periodo.start} hasta={periodo.end}>
       <div className="vista-general vg-adjunto">
         <div className="area" data-area={area}>
-          <GraficoDeLaTarjetaEnPantalla chart={chart} />
+          {/* DL-221: los del Resumen del área se dibujan con su pieza; los de la Vista general, con la tarjeta. */}
+          {esDelResumenDelArea(chart) ? <GraficoDelResumenDelArea chart={chart} /> : <GraficoDeLaTarjetaEnPantalla chart={chart} />}
         </div>
       </div>
     </ProveedorDeUnGrafico>
@@ -83,6 +86,8 @@ export function EleccionDeGraficos({
 }) {
   const ayuda = useId();
   const lleno = valor.length >= MAXIMO_DE_GRAFICOS_ADJUNTOS;
+  // DL-221: los que llegaron de la bandeja del Resumen del área se ofrecen también, después de los de la Vista general.
+  const [delResumen] = useState<readonly GraficoDeLaRevision[]>(() => valor.map((g) => g.chart).filter(esDelResumenDelArea));
   const cambiar = (chart: GraficoDeLaRevision, cambio: ((g: GraficoAdjunto) => GraficoAdjunto) | 'quitar' | 'poner') => {
     if (cambio === 'poner') return onCambiar([...valor, { chart, period: { start: periodo.start, end: periodo.end }, note: '' }]);
     if (cambio === 'quitar') return onCambiar(valor.filter((g) => g.chart !== chart));
@@ -94,10 +99,10 @@ export function EleccionDeGraficos({
         Gráficos que lo muestran <small>opcional · hasta {MAXIMO_DE_GRAFICOS_ADJUNTOS}</small>
       </legend>
       <p className="nota" id={ayuda}>
-        De la Vista general, {rangoCivil(periodo.start, periodo.end)}. Cada uno con una nota corta: qué se ve ahí. Quedan con la revisión y se vuelven a dibujar al abrirla, con el acceso de ese momento.
+        {delResumen.length > 0 ? 'De la Vista general y del Resumen del área' : 'De la Vista general'}, {rangoCivil(periodo.start, periodo.end)}. Cada uno con una nota corta: qué se ve ahí. Quedan con la revisión y se vuelven a dibujar al abrirla, con el acceso de ese momento.
       </p>
       <ul className="graficos-de-la-revision__lista">
-        {DE_LA_TARJETA[area].map((chart) => {
+        {[...DE_LA_TARJETA[area], ...delResumen].map((chart) => {
           const elegido = valor.find((g) => g.chart === chart) ?? null;
           const nombre = NOMBRE_DEL_GRAFICO_DE_LA_REVISION[chart];
           const idNota = `${id}-${chart}`;

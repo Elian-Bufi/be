@@ -868,11 +868,11 @@
    `position: fixed` y un transform lo correría) y aparece la mano. En Azul noche la sombra casi no se ve: suma un filo
    del color del área. Con movimiento reducido, solo la sombra. */
 .vista-general {
-  --vg-elevacion: 0 10px 26px rgb(10 31 68 / 13%), 0 2px 6px rgb(10 31 68 / 8%);
+  --vg-elevacion: 0 10px 26px color-mix(in srgb, var(--sombra-desplazamiento) 45%, transparent), 0 2px 6px color-mix(in srgb, var(--sombra-desplazamiento) 28%, transparent);
 }
 
 [data-tema='azul-noche'] .vista-general {
-  --vg-elevacion: 0 12px 28px rgb(0 0 0 / 50%), 0 0 0 1px color-mix(in srgb, var(--enlace) 30%, transparent);
+  --vg-elevacion: 0 12px 28px color-mix(in srgb, var(--fondo) 80%, transparent), 0 0 0 1px color-mix(in srgb, var(--enlace) 30%, transparent);
 }
 
 .vista-general > .area--tocable {

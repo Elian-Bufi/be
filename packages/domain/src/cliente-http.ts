@@ -187,7 +187,8 @@ export type FiltroDeProyeccion = {
   readonly exerciseId?: string;
   readonly setIndex?: string;
   readonly unit?: 'kg' | 'lb';
-  readonly grain?: 'ORIGINAL' | 'DAY' | 'WEEK';
+  /** DL-221: MEAL, lo registrado por comida (solo NUTRITION_PRESCRIBED_VS_RECORDED con un nutriente). */
+  readonly grain?: 'ORIGINAL' | 'DAY' | 'WEEK' | 'MEAL';
   /** Solo TRAINING_STRENGTH_ESTIMATE_BY_EXERCISE (ED-74): «Incluir las de más de 10 a 12», apagado de entrada. */
   readonly includeOrientative?: 'true' | 'false';
 };

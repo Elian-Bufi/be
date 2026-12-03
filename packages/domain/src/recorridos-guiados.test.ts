@@ -186,15 +186,16 @@ test('TEST-GUI-025 · la presentación de la primera vez: del Espacio profesiona
   const ids = (d: typeof EP) => d.pasos.map((p) => p.id);
   assert.deepEqual(ids(EP), ['te-toca', 'esperan', 'personas', 'invitar', 'novedades', 'herramientas']);
   assert.deepEqual(ids(F), ['persona', 'acceso', 'vistas', 'areas', 'indicadores']);
-  assert.deepEqual(ids(RN), ['pendientes', 'estado', 'registros', 'objetivo', 'ultima-toma', 'semana']);
-  assert.deepEqual(ids(RE), ['pendientes', 'estado', 'semanas', 'objetivo', 'evaluaciones', 'contexto']);
+  // El Resumen de cada área, rediseñado el 2026-12-03 (la maqueta aprobada por Elián).
+  assert.deepEqual(ids(RN), ['pendientes', 'ciclo', 'graficos', 'objetivo', 'bandeja']);
+  assert.deepEqual(ids(RE), ['pendientes', 'ciclo', 'agenda', 'objetivo', 'evaluaciones', 'contexto']);
   assert.deepEqual(ids(T), ['tomas', 'preparar', 'toma', 'silueta', 'secciones', 'contexto']);
   const textoDe = (d: typeof EP) => d.pasos.map((p) => `${p.titulo} ${p.texto}`).join(' ');
   const nombres: readonly [typeof EP, readonly string[]][] = [
     [EP, ['Te toca a vos', 'Esperan respuesta', 'Las personas que acompañás', '«Invitar a alguien nuevo»', 'Novedades', '«Plantillas y habituales»', '«Mis recetas»', '«Mis ejercicios»']],
     [F, ['Acceso actual', '«Vista general»', '«Patrones»', '«Línea de tiempo»', '«Analizar»', '«Pedir información»', '«Más»', 'Indicadores', '«Elegir indicadores»']],
-    [RN, ['Pendientes', 'Estado del seguimiento', 'Registros, últimos 7 días', '«Ver en la Vista general»', 'Objetivo', 'Última toma', 'Los últimos 7 días']],
-    [RE, ['Pendientes', 'Estado del seguimiento', 'Las últimas 4 semanas', '«Ver registros»', 'Objetivo vigente', 'Evaluaciones', 'Alt + C']],
+    [RN, ['Lo pendiente', 'El ciclo', 'Día por día', 'Objetivo y evaluación', 'Para la revisión', '«Usar en la revisión»']],
+    [RE, ['Lo pendiente', 'El ciclo', 'La agenda y lo que viene', 'Objetivo vigente', 'Evaluaciones', 'Alt + C']],
     [T, ['Tomas', 'Preparar una toma', 'En el cuerpo', '«Evolución»', '«Composición corporal»', '«Lámina»', 'Alt + C']],
   ];
   for (const [d, lista] of nombres) for (const n of lista) assert.ok(textoDe(d).includes(n), `${d.id}: ${n}`);

@@ -40,12 +40,16 @@ import { VistaDeEvaluaciones } from './evaluaciones';
 import { VistaDeEvolucion } from './evolucion';
 import { AyudaDeLaComposicion, VistaDeComposicion } from './composicion';
 import { VistaDePreparacion } from './preparacion';
+import { SelectorDelPeriodoDelResumen, usePeriodoDelResumen } from '../resumen-del-area/marco-del-resumen';
+import { VistaDeResumenDeAntropometria } from './resumen-de-antropometria';
 
 // La lámina (DL-111) se carga recién cuando se abre: la pestaña no paga su peso de entrada.
 const VistaDeLamina = dynamic(() => import('./lamina').then((m) => m.VistaDeLamina), { ssr: false, loading: () => <Cargando /> });
 
 /** Las secciones que se ven en el marco. */
 export const SECCIONES = [
+  // El Resumen de cada área (maqueta aprobada por Elián el 2026-12-03): la versión corta, con el período de la ficha.
+  { clave: 'resumen', texto: 'Resumen', icono: 'resumen', pista: COPY_PISTAS.secciones.resumen },
   { clave: 'evaluaciones', texto: COPY_ANTROPOMETRIA.tomas, icono: 'lista', pista: COPY_PISTAS.secciones.tomas },
   { clave: 'evolucion', texto: COPY_ANTROPOMETRIA.evolucion, icono: 'analizar', pista: COPY_PISTAS.secciones.evolucion },
   // TB-24 (DL-163 D-11): el peso de cada toma y de qué está hecho, al lado de «Evolución».
@@ -55,7 +59,7 @@ export const SECCIONES = [
 type Seccion = (typeof SECCIONES)[number]['clave'];
 
 /** Los valores de `vista` que la página admite: las tres secciones y la carga de una toma, que se abre desde «Tomas». */
-export const VISTAS = ['evaluaciones', 'preparacion', 'evolucion', 'composicion', 'lamina'] as const;
+export const VISTAS = ['resumen', 'evaluaciones', 'preparacion', 'evolucion', 'composicion', 'lamina'] as const;
 export type Vista = (typeof VISTAS)[number];
 
 export interface ContextoDeAntropometria {
@@ -104,7 +108,7 @@ export function Antropometria() {
   const parametros = useSearchParams();
   const id = parametros.get('id') ?? '';
   const vistaPedida = parametros.get('vista');
-  const vista: Vista = VISTAS.some((v) => v === vistaPedida) ? (vistaPedida as Vista) : 'evaluaciones';
+  const vista: Vista = VISTAS.some((v) => v === vistaPedida) ? (vistaPedida as Vista) : 'resumen';
   const ruta = usePathname();
   const sesion = useEspacioProfesional(`/pro/advisees/anthropometry?id=${id}`);
   const { token, sesionPerdida, yo } = sesion;
@@ -132,6 +136,12 @@ export function Antropometria() {
   }, []);
   const volverALeer = useCallback(() => setRetirado(false), []);
   const [avisoDeTomas, avisarEnTomas] = useState<string | null>(null);
+  const periodoDelResumen = usePeriodoDelResumen(parametros);
+  const destinoDelResumen = useCallback(
+    (v: string, extra?: Readonly<Record<string, string>>) =>
+      conVolver(`${ruta}?id=${encodeURIComponent(id)}&vista=${v}${Object.entries(extra ?? {}).map(([k, x]) => `&${encodeURIComponent(k)}=${encodeURIComponent(x)}`).join('')}`, retorno.valor),
+    [ruta, id, retorno.valor],
+  );
   const enLaDireccion = parametros.toString();
   const ir = useCallback(
     (cambios: Readonly<Record<string, string | null>>) => cambiarLaDireccion(hrefConCambios(ruta, new URLSearchParams(enLaDireccion), cambios)),
@@ -164,7 +174,9 @@ export function Antropometria() {
       onActualizar={volverALeer}
       ancho
       ayuda={
-        vista === 'evaluaciones' ? (
+        vista === 'resumen' ? (
+          <SelectorDelPeriodoDelResumen periodo={periodoDelResumen} onElegir={(n) => ir({ p: `s${n}` })} />
+        ) : vista === 'evaluaciones' ? (
           <>
             <BotonVerElRecorrido alTocar={recorrido.abrir} />
             <AyudaDeTomas />
@@ -184,6 +196,7 @@ export function Antropometria() {
       <RecorridoGuiado definicion={RECORRIDO_DE_LAS_TOMAS} abierto={recorrido.abierto} alCerrar={recorrido.cerrar} />
       {contexto ? (
         <Contexto.Provider value={contexto}>
+          {vista === 'resumen' ? <VistaDeResumenDeAntropometria periodo={periodoDelResumen} destino={destinoDelResumen} /> : null}
           {vista === 'evaluaciones' ? <VistaDeEvaluaciones alQuedarListo={alQuedarListo} /> : null}
           {vista === 'preparacion' ? (
             <VistaDePreparacion

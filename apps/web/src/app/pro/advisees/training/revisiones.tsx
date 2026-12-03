@@ -51,6 +51,7 @@ import { GraficoDelPeriodo } from '../grafico-del-periodo';
 import { EjemploDeRevisiones } from '../ejemplos-de-la-ficha';
 import { SesionesDelPeriodo } from './las-ultimas-semanas';
 import { OtrasAreas } from '../seguimiento/otras-areas-en-pantalla';
+import { graficosDeLaBandeja, vaciarLaBandeja } from '../resumen-del-area/bandeja';
 import { EleccionDeGraficos, GraficosAdjuntos, loQueFaltaEnLosGraficos, periodoDeLosGraficos } from '../seguimiento/graficos-adjuntos';
 import { useSearchParams } from 'next/navigation';
 import { avisoDeMarcasQuitadas, marcasDelPeriodoNuevo, referenciasMarcadas, versionesDelPlan } from '../evidencia';
@@ -286,8 +287,9 @@ function FormularioDeRevision({
   const proxima = fechaQueResulta(cuando, hoy);
   const [nuevoObjetivo, setNuevoObjetivo] = useState('');
   const [fundamentoDelObjetivo, setFundamentoDelObjetivo] = useState('');
-  // DL-220: hasta tres gráficos de la Vista general, con su nota; el período, el de la tarjeta de la que se vino.
-  const [graficos, setGraficos] = useState<GraficoAdjunto[]>([]);
+  // DL-220: hasta tres gráficos de la Vista general, con su nota; el período, el de la tarjeta de la que se vino. DL-221: la
+  // revisión empieza con lo que quedó en la bandeja «Para la revisión» del Resumen del área.
+  const [graficos, setGraficos] = useState<GraficoAdjunto[]>(() => graficosDeLaBandeja(asesoradoId, 'ENTRENAMIENTO'));
   const parametros = useSearchParams();
   const periodoDeGraficos = periodoDeLosGraficos(new URLSearchParams(parametros.toString()), contexto.period);
   // ED-04: los avisos se muestran al enviar y se actualizan al salir de cada campo.
