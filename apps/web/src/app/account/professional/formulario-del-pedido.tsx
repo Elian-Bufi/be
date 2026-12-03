@@ -261,8 +261,8 @@ export function FormularioDelPedido({
   const descripcionDelCertificado = `spr-certificado-ayuda${errores['spr-certificado'] ? ' spr-certificado-error' : ''}`;
   const ocupado = enviando !== 'no';
   return (
-    <form className="formulario formulario-del-pedido" onSubmit={enviar} noValidate aria-labelledby={`${id}-titulo`}>
-      <h2 id={`${id}-titulo`} ref={titulo} tabIndex={-1} className="formulario-del-pedido__titulo">
+    <form className="formulario formulario-ser-profesional" onSubmit={enviar} noValidate aria-labelledby={`${id}-titulo`}>
+      <h2 id={`${id}-titulo`} ref={titulo} tabIndex={-1} className="formulario-ser-profesional__titulo">
         {corrige ? S.corregir : anterior ? S.volverAPedir : S.abrir}
       </h2>
       <p className="bajada">{S.queEs}</p>
@@ -312,9 +312,6 @@ export function FormularioDelPedido({
                     <span className="casilla-grande__nombre">{ETIQUETA_DE_ALCANCE[a]}</span>
                     <span className="casilla-grande__ayuda">{S.queEsElArea[a]}</span>
                   </span>
-                  <span className="casilla-grande__marca" aria-hidden="true">
-                    {marcada ? <Icono nombre="tilde" tamano={18} /> : null}
-                  </span>
                 </label>
               );
             })}
@@ -351,7 +348,7 @@ export function FormularioDelPedido({
           </div>
         </fieldset>
         {sanitario ? (
-          <div className="formulario-del-pedido__matricula">
+          <div className="formulario-ser-profesional__matricula">
             <CampoDelPedido id="spr-matricula-numero" etiqueta={I.matriculaNumero} ayuda={I.matriculaNumeroAyuda} error={errores['spr-matricula-numero']}>
               {(descripcion) => (
                 <input
@@ -471,7 +468,7 @@ export function FormularioDelPedido({
       <p className="visualmente-oculto" aria-live="polite">
         {anuncio}
       </p>
-      <div className="acciones formulario-del-pedido__pie">
+      <div className="acciones formulario-ser-profesional__pie">
         <button type="submit" className="boton boton--primario" disabled={ocupado} aria-busy={ocupado}>
           {enviando === 'certificado' ? S.subiendoCertificado : enviando === 'pedido' ? S.enviando : corrige ? S.guardarCorreccion : S.enviar}
         </button>

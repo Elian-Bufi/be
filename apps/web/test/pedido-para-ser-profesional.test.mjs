@@ -112,7 +112,7 @@ test('TEST-CTA-WEB-01 · DL-218: entrada, cambio de entorno, Cuenta en tres bloq
   assert.ok(campo.indexOf('<label') < campo.indexOf('{children(descripcion)}') && campo.indexOf('{children(descripcion)}') < campo.indexOf('campo__ayuda'));
   assert.match(FORM, /className=\{`casilla-grande\$\{marcada/);
   assert.match(FORM, /<Icono nombre=\{ICONO_DEL_AREA\[a\]\} tamano=\{24\} \/>/);
-  assert.match(FORM, /className="acciones formulario-del-pedido__pie"/);
+  assert.match(FORM, /className="acciones formulario-ser-profesional__pie"/);
   // 7. El certificado: se sube al enviar (API-SPR-06 y API-MED-02) y viaja en el pedido; quien lo pidió lo ve con API-MED-03;
   //    Administración, con API-SPR-07, en una pestaña nueva (la pestaña se abre en el clic: el navegador no la bloquea).
   assert.match(FORM, /api\.intencionDeCertificado\(token, \{ contentType: tipo, byteSize: certificado\.archivo\.size \}, claveDelCertificado\.current\)/);

@@ -176,7 +176,7 @@
   max-width: 44rem;
 }
 
-.formulario-del-pedido {
+.formulario-ser-profesional {
   gap: 0;
   padding: 1.4rem 1.5rem 0.5rem;
   border: 1px solid var(--borde);
@@ -185,18 +185,18 @@
   box-shadow: var(--sombra-suave);
 }
 
-.formulario-del-pedido__titulo {
+.formulario-ser-profesional__titulo {
   margin: 0 0 0.3rem;
   font-size: 1.35rem;
 }
 
-.formulario-del-pedido > .bajada {
+.formulario-ser-profesional > .bajada {
   margin: 0 0 0.5rem;
   color: var(--tenue);
 }
 
-.formulario-del-pedido > .resumen-de-errores,
-.formulario-del-pedido > .aviso {
+.formulario-ser-profesional > .resumen-de-errores,
+.formulario-ser-profesional > .aviso {
   margin: 0.75rem 0 0;
 }
 
@@ -208,7 +208,7 @@
   border-top: 1px solid var(--borde);
 }
 
-.formulario-del-pedido > .paso-del-pedido-profesional:first-of-type {
+.formulario-ser-profesional > .paso-del-pedido-profesional:first-of-type {
   margin-top: 0.75rem;
 }
 
@@ -226,16 +226,14 @@
   width: 100%;
 }
 
-.formulario-del-pedido__matricula {
+.formulario-ser-profesional__matricula {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.9rem 1rem;
   align-items: start;
 }
 
-.formulario-del-pedido__pie {
-  position: sticky;
-  bottom: 0;
+.formulario-ser-profesional__pie {
   margin: 0 -1.5rem;
   padding: 0.9rem 1.5rem 1rem;
   border-top: 1px solid var(--borde);
@@ -426,20 +424,20 @@
 }
 
 @media (max-width: 40rem) {
-  .formulario-del-pedido {
+  .formulario-ser-profesional {
     padding: 1.1rem 1rem 0.5rem;
   }
 
-  .formulario-del-pedido__pie {
+  .formulario-ser-profesional__pie {
     margin: 0 -1rem;
     padding: 0.8rem 1rem 0.9rem;
   }
 
-  .formulario-del-pedido__matricula {
+  .formulario-ser-profesional__matricula {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .formulario-del-pedido__pie .boton {
+  .formulario-ser-profesional__pie .boton {
     flex: 1 1 100%;
   }
 }
