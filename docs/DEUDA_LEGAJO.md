@@ -10436,6 +10436,10 @@ ser profesional), que la exportación lleve sus datos y no la imagen, los tamañ
 **Cambio del 2026-12-03 (decisión de Dirección, que mantiene DL-166).** En la app, la foto propia va **solo en Perfil**:
 la cabecera vuelve a como estaba antes (sin el avatar). La de tus profesionales sigue en «Tus profesionales».
 
+**Cambio del 2026-12-03 (decisión de Dirección).** «Ocultar nombres» salió del menú «Cuenta» del website y dejó de aplicarse:
+lo que este DL dice de ese modo (la foto que no se muestra con los nombres ocultos) ya no corre. El código que enmascara
+quedó en su lugar, siempre apagado.
+
 ---
 
 ## DL-220 — Los gráficos de la Vista general, adjuntos a la revisión
