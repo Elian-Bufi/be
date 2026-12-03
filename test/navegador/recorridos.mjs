@@ -1295,6 +1295,19 @@ async function decidir(p, alcance, boton, titulo, { fundamento, mensaje = null, 
   await dialogoCerrado(p);
 }
 
+/** La ficha de un profesional, por su título. DL-219: el título lleva su retrato adelante (las iniciales o su foto); se compara el nombre sin él. */
+const fichaDe = (p, nombre) =>
+  p.waitForFunction(
+    (n) => {
+      const h1 = document.querySelector('.ficha-administrativa h1');
+      if (!h1) return false;
+      const copia = h1.cloneNode(true);
+      copia.querySelectorAll('.retrato').forEach((r) => r.remove());
+      return copia.textContent === n;
+    },
+    { timeout: ESPERA, polling: 100 },
+    nombre,
+  );
 const textoDelArea = (p, alcance) => p.$eval(AREA(alcance), (e) => e.innerText);
 const esperarSituacion = (p, alcance, situacion) =>
   p.waitForFunction((s, t) => document.querySelector(s)?.querySelector('.situacion')?.textContent.includes(t), { timeout: ESPERA, polling: 100 }, AREA(alcance), situacion);
@@ -1387,7 +1400,7 @@ async function administracion({ contexto, p, d, salida }) {
   // 4. La ficha del pendiente: tres áreas, con las decisiones que su estado admite.
   await clic(p, '.tabla--profesionales a', `de ${NOMBRE_DEL_PENDIENTE}`);
   await esperarCamino(p, '/admin/professional');
-  await p.waitForFunction((n) => document.querySelector('.ficha-administrativa h1')?.textContent === n, { timeout: ESPERA, polling: 100 }, NOMBRE_DEL_PENDIENTE);
+  await fichaDe(p, NOMBRE_DEL_PENDIENTE);
   assert.equal(await p.$$eval('.area-de-la-ficha', (a) => a.length), 3, 'las tres áreas');
   assert.match(await textoDelArea(p, 'NUTRICION'), /Pendiente de revisión/);
   const botones = await p.$$eval(`${AREA('NUTRICION')} .area-de-la-ficha__acciones button`, (b) => b.map((x) => x.textContent.replace(/\s*Nutrición$/, '').trim()));
@@ -1459,7 +1472,7 @@ async function administracion({ contexto, p, d, salida }) {
   assert.equal(await p.$eval('form[role="search"] input[type="search"]', (i) => i.value), prefijo, 'la lista vuelve con la búsqueda');
   const nombre = nombreDelProfesional('administracion');
   await clic(p, '.tabla--profesionales a', `de ${nombre}`);
-  await p.waitForFunction((n) => document.querySelector('.ficha-administrativa h1')?.textContent === n, { timeout: ESPERA, polling: 100 }, nombre);
+  await fichaDe(p, nombre);
 
   // Suspender Nutrición con la sesión del profesional abierta: su próximo pedido de Nutrición ya no pasa; Entrenamiento sí.
   await pedir('GET', `/advisees/${d.ase.id}/nutrition/evaluations`, { token: tokenDelProfesional });
@@ -1493,7 +1506,7 @@ async function administracion({ contexto, p, d, salida }) {
 
   // 6. Recargar reanuda la sesión: dentro de los 15 minutos, la ficha vuelve sin pedir el código (lo dice la API).
   await p.reload({ waitUntil: 'networkidle2' });
-  await p.waitForFunction((n) => document.querySelector('.ficha-administrativa h1')?.textContent === n, { timeout: ESPERA, polling: 100 }, nombre);
+  await fichaDe(p, nombre);
 
   // La seguridad del acceso: cuántos códigos quedan y cómo reemplazar el autenticador (sin mostrar ningún secreto).
   await clic(p, '.encabezado .navegacion a', 'Seguridad');

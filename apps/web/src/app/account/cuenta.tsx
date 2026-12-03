@@ -32,6 +32,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Cargando, ErrorConReintento } from '../../components/estados';
+import { FotoDePerfil } from '../../components/foto-de-perfil';
 import { Aviso } from '../../components/formulario';
 import { CampoDeNombreYApellido } from '../../components/nombre-y-apellido';
 import { api, nuevaClaveDeIdempotencia, type Resultado } from '../../lib/api';
@@ -132,6 +133,8 @@ export function Cuenta() {
 
   return (
     <div className="secciones">
+      {/* DL-219: «Tu foto», autocontenida. */}
+      <FotoDePerfil />
       <section className="seccion" aria-labelledby="titulo-estado">
         <h2 id="titulo-estado">Estado de la cuenta</h2>
         {cuenta.tipo === 'cargando' ? <Cargando forma="renglones" filas={2} /> : null}

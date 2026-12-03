@@ -720,6 +720,7 @@ function Contenido() {
         volver={volverConCuidado}
         sinLeer={conSesion ? sinLeer : null}
         abrirNovedades={() => irConCuidado({ nombre: 'novedades' })}
+        fotoPropia={sesion ? { token: sesion.token, identidad: sesion.identidadId, abrir: () => irConCuidado({ nombre: 'perfil' }) } : undefined}
         titulo={tituloCompartido}
         cubierta={cubierta}
         altoContraste={altoContraste}

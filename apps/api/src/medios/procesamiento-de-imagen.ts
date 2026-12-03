@@ -63,8 +63,9 @@ export function tipoAdmitido(contentType: string | undefined): TipoDeImagen | nu
  * 7. Toda imagen lleva su miniatura WebP (DL-191; desde el 2026-12-02, no solo la de una receta), sin agrandar: la de una
  *    receta, 400 px en el lado mayor; la de una comida o un ejercicio, 400 px en el lado menor (una foto vertical no se
  *    estira en un marco apaisado). Sale de la imagen original orientada, no de lo guardado: no hereda sus artefactos.
+ * 8. DL-219 (`PERFIL`, la foto de perfil): cuadrada, recortada al centro, de 640 px con su miniatura de 256 px.
  */
-export async function procesarImagen(bytes: Buffer, tipoDeclarado: TipoDeImagen, forma: FormaDeGuardar = 'WEBP'): Promise<ImagenProcesada> {
+export async function procesarImagen(bytes: Buffer, tipoDeclarado: TipoDeImagen, forma: FormaDeGuardar | 'PERFIL' = 'WEBP'): Promise<ImagenProcesada> {
   let metadatos: Metadata;
   try {
     metadatos = await sharp(bytes, { limitInputPixels: false }).metadata();
@@ -87,6 +88,13 @@ export async function procesarImagen(bytes: Buffer, tipoDeclarado: TipoDeImagen,
   };
   try {
     // Una después de la otra: dos decodificaciones a la vez de una imagen de 40 megapíxeles duplicarían la memoria.
+    if (forma === 'PERFIL') {
+      // DL-219: la foto de perfil, cuadrada y recortada al centro (el website ya la manda recortada), sin agrandar.
+      const menor = Math.min(ancho, alto);
+      const procesada = await cuadradoDeLado(base(), LIMITES_DE_MEDIO.ladoDeLaFotoDePerfil, menor, LIMITES_DE_MEDIO.calidadWebpGuardada);
+      const miniatura = await cuadradoDeLado(base(), LIMITES_DE_MEDIO.ladoDeLaMiniaturaDePerfil, menor);
+      return { original, procesada, miniatura };
+    }
     const { lado, calidad } = guardadoSegun(forma);
     const procesada = await webpDeLado(base(), lado, calidad);
     const miniatura = await miniaturaSegun(forma, base(), procesada);
@@ -127,6 +135,19 @@ function guardable<T extends 'image/jpeg' | 'image/webp'>(tipo: T, salida: { dat
 async function webpDeLado(imagen: Sharp, lado: number, calidad: number = LIMITES_DE_MEDIO.calidadWebp): Promise<ImagenGuardable<'image/webp'>> {
   const salida = await imagen
     .resize({ width: lado, height: lado, fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: calidad, effort: LIMITES_DE_MEDIO.esfuerzoWebp })
+    .toBuffer({ resolveWithObject: true });
+  return guardable('image/webp', salida);
+}
+
+/**
+ * DL-219 · un WebP cuadrado de `lado` px (o del lado menor de la imagen, si es más chica: nunca se agranda), recortado al
+ * centro. Es la foto de perfil y su miniatura.
+ */
+async function cuadradoDeLado(imagen: Sharp, lado: number, ladoMenor: number, calidad: number = LIMITES_DE_MEDIO.calidadWebp): Promise<ImagenGuardable<'image/webp'>> {
+  const l = Math.max(1, Math.min(lado, ladoMenor));
+  const salida = await imagen
+    .resize({ width: l, height: l, fit: 'cover', position: 'centre' })
     .webp({ quality: calidad, effort: LIMITES_DE_MEDIO.esfuerzoWebp })
     .toBuffer({ resolveWithObject: true });
   return guardable('image/webp', salida);

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   SolicitarCierreRequestSchema,
   VENTANA_DE_STEP_UP_MS,
@@ -13,6 +13,8 @@ import { retirarHistoriaAnteriorPorCierre } from '../historia-anterior/autorizac
 import { retirarPropuestasPendientesDelTitular } from '../formularios/propuestas-del-titular';
 import { procedenciaDe, type ContextoDeSolicitud } from '../http/contexto';
 import { ErrorDeApi, errores } from '../http/errores';
+import { ALMACEN_DE_MEDIOS, type AlmacenDeMedios } from '../medios/almacen-de-medios';
+import { bloquearFotoDePerfil, suprimirFotoDePerfil } from '../medios/fotos-de-perfil';
 import { validarCuerpo } from '../http/validacion';
 import { momentoDeLaBase } from '../prisma/concurrencia';
 import { PrismaService } from '../prisma/prisma.service';
@@ -41,6 +43,7 @@ export class CierreService {
     private readonly estadoDeCuenta: EstadoDeCuentaService,
     private readonly vinculos: VinculosService,
     private readonly solicitudes: SolicitudesService,
+    @Inject(ALMACEN_DE_MEDIOS) private readonly almacen: AlmacenDeMedios,
   ) {}
 
   async solicitar(
@@ -113,6 +116,14 @@ export class CierreService {
           // retiro es la de la base con el cerrojo tomado, no la de llegada (prisma/concurrencia.ts): una lectura que estaba en
           // curso queda antes del retiro también en el tiempo.
           await retirarHistoriaAnteriorPorCierre(tx, { personaId: actor.identidadId, procedencia });
+          // DL-219: la foto de perfil se suprime con la cuenta (08:451): se borran sus bytes y queda el registro, en el
+          // registro de supresiones. Con su cerrojo: una subida que termina a la vez espera y después ya no reemplaza nada.
+          await bloquearFotoDePerfil(tx, actor.identidadId);
+          await suprimirFotoDePerfil(tx, this.almacen, actor.identidadId, {
+            motivo: 'CIERRE_DE_CUENTA',
+            fundamento: '08:451 · 06 §5.8 · DL-219 · la foto de perfil, suprimida al cerrar la cuenta',
+            ejecutor: OPERACION,
+          });
 
           const registrada = await tx.solicitudDeCierreDeCuenta.create({
             data: {

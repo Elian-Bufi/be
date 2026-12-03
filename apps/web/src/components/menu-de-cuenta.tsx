@@ -32,6 +32,7 @@ import { ponerNombresOcultos, useNombresOcultosElegido } from '../lib/nombres-oc
 import { useSesion } from '../lib/sesion';
 import { Icono } from './icono';
 import { Retrato } from './retrato';
+import { useFotoDePerfil } from '../lib/fotos-de-perfil';
 
 export function MenuDeCuenta() {
   const id = useId();
@@ -48,6 +49,7 @@ export function MenuDeCuenta() {
   const { cerrar: cerrarSesion, cerrando, problema, olvidarProblema } = useCerrarSesion();
   const nombrePropio = useNombrePropio();
   const ocultos = useNombresOcultosElegido();
+  const fotoPropia = useFotoDePerfil(sesion?.identidadId ?? null);
   const [ocultosGuardados, setOcultosGuardados] = useState(true);
 
   useEffect(() => {
@@ -100,7 +102,8 @@ export function MenuDeCuenta() {
         {/* El lugar del retrato: en el espacio profesional, el monograma de la cuenta (TB-05) o, con los nombres ocultos, el
             ícono que lo avisa; fuera de él, un dibujo. La foto del profesional llega en la etapa B (TB-23). */}
         <span className="menu-de-cuenta__retrato">
-          {enElEspacio && ocultos ? <Icono nombre="oculto" /> : enElEspacio && nombrePropio ? <Retrato nombre={nombrePropio} tamano="medio" /> : <Icono nombre={conSesion ? 'persona' : tema} />}
+          {/* DL-219: con foto de perfil, la foto, en cualquier página (salvo con los nombres ocultos en el Espacio). */}
+          {enElEspacio && ocultos ? <Icono nombre="oculto" /> : fotoPropia.tipo === 'lista' ? <Retrato nombre={nombrePropio ?? 'Tu cuenta'} tamano="medio" identidad={sesion?.identidadId} /> : enElEspacio && nombrePropio ? <Retrato nombre={nombrePropio} tamano="medio" /> : <Icono nombre={conSesion ? 'persona' : tema} />}
         </span>
         <span className="menu-de-cuenta__palabra">
           {conSesion ? 'Cuenta' : 'Apariencia'}

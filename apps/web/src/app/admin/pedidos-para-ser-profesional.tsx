@@ -24,6 +24,7 @@ import {
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { BloqueDeEstado } from '../../components/estados';
 import { Aviso } from '../../components/formulario';
+import { Retrato } from '../../components/retrato';
 import { apiAdministrativa } from '../../lib/api-administrativa';
 import { ICONO_DE_FALLA, motivoDeFalla, razonDeFalla, type MotivoDeFalla } from '../../lib/fallas';
 import { diaSinElAnioEnCurso } from '../../lib/formato';
@@ -137,7 +138,9 @@ export function PedidosParaSerProfesional() {
           {pedidos.map((p) => (
             <li key={p.requestId} className="pedido-profesional">
               <article aria-labelledby={`${id}-${p.requestId}`}>
-                <h3 id={`${id}-${p.requestId}`} className="pedido-profesional__nombre">
+                <h3 id={`${id}-${p.requestId}`} className="pedido-profesional__nombre con-retrato">
+                  {/* DL-219: su foto de perfil, si la subió. */}
+                  <Retrato nombre={p.professionalName} tamano="medio" identidad={p.account.identityId} />
                   {p.professionalName}
                 </h3>
                 <dl className="datos pedido-profesional__datos">

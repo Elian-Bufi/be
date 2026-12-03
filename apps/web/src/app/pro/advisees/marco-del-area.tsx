@@ -394,7 +394,7 @@ export function MarcoDelArea<C extends string>({
             <h1 id="titulo-del-area">{titulo}</h1>
             {listo && nombre ? (
               <p className="marco-del-area__persona con-retrato">
-                <Retrato nombre={nombre} />
+                <Retrato nombre={nombre} identidad={id} />
                 <span>{nombre}</span>
               </p>
             ) : null}

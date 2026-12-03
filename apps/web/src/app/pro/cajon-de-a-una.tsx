@@ -239,7 +239,7 @@ export function CajonDeAUna({
             {pregunta}
           </h2>
           <p className="cajon__quien con-retrato">
-            <Retrato nombre={quien} />
+            <Retrato nombre={quien} identidad={actual.advisee.identityId} />
             <span>
               {quien} · {COPY_CARTERA.dominio[actual.domain]}
             </span>
