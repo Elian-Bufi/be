@@ -252,7 +252,10 @@ regla('R-TRN-10', 'Asistencia con forma humana: de 70 a 92 de cada 100 sesiones 
   }
   for (const s of p.trn.sesiones) if (s.condicion !== 'NO_REALIZADA' && s.fecha !== hoy && meses.has(s.fecha.slice(0, 7))) meses.get(s.fecha.slice(0, 7)).hechas++;
   for (const [k, m] of meses) {
-    if (m.dias < 25 || m.indicadas < 6) continue;
+    // Solo los meses enteros: las faltas se reparten sobre el mes completo (historia.mjs, «las cuotas»), así que un mes que la
+    // historia corta antes de su último día puede tener, hasta ahí, todas las sesiones hechas (25 días con 7 de 7, el 3/12).
+    const largo = new Date(Date.UTC(Number(k.slice(0, 4)), Number(k.slice(5, 7)), 0)).getUTCDate();
+    if (m.dias < largo || m.indicadas < 6) continue;
     const a = m.hechas / m.indicadas;
     if (a < 0.7 || a > 0.92) falla(`${k}: ${m.hechas} de ${m.indicadas} sesiones indicadas`);
   }
