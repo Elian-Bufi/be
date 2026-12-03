@@ -90,4 +90,16 @@ export const TEXTOS_DE_LA_SESION = {
   escritasEnElResumen: (n: number) => (n === 1 ? '1 escrita sin registrar' : `${numero(n, 0)} escritas sin registrar`),
   // La barra inferior
   conSesionEnCurso: 'con una sesión en curso',
+  // ─── DL-214 (críticas de la 0.33) ─────────────────────────────────────────────────────────
+  // E06 y E07: el menú «⋯» de la franja.
+  masAcciones: 'Más acciones de la sesión',
+  cerrarMasAcciones: 'Cerrar las acciones de la sesión',
+  // E05: la vez pasada plegada.
+  laVezPasadaPlegada: (encabezado: string) => `${encabezado}. Tocá para ver las series`,
+  // E12: corregir una serie hecha sin destildarla.
+  campoParaCorregir: (que: string, registrado: string) => `${que}, registrada: ${registrado}. Escribí para corregirla`,
+  cambiasteLoRegistrado: 'Cambiaste lo registrado.',
+  guardarCambio: 'Guardar cambio',
+  deshacerCambio: 'Deshacer cambio',
+  serieCorregida: (n: number | null) => (n === null ? 'Calentamiento corregido' : `Serie ${numero(n, 0)} corregida`),
 } as const;

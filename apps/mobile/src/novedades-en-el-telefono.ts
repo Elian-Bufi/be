@@ -41,6 +41,28 @@ export function rutaDeNovedad(n: Pick<Novedad, 'open'>): Ruta | null {
 /** Si la novedad se destaca, y con qué palabra: la insignia la dice y el lector de pantalla la lee primero. */
 export const insigniaDeImportancia = (n: Pick<Novedad, 'kind'>): string | null => (esNovedadImportante(n.kind) ? COPY_NOVEDADES.importante : null);
 
+/**
+ * DL-213 · «Marcar todas como vistas»: el `upTo` de API-NOV-08 es el momento de registro de la más nueva que se ve en la
+ * lista (no la hora del teléfono): una que llegó mientras se miraba no se marca sin verla. Sin ninguna sin leer, `null`.
+ */
+export function hastaDeLaLista(items: readonly Pick<Novedad, 'recordedAt' | 'readAt'>[]): string | null {
+  if (!items.some((n) => !n.readAt)) return null;
+  return items.reduce<string | null>((max, n) => (max === null || Date.parse(n.recordedAt) > Date.parse(max) ? n.recordedAt : max), null);
+}
+
+/**
+ * DL-213 · lo que la pantalla muestra después de marcar: las elegidas (`ids`) o todas hasta `hasta` quedan vistas, con la
+ * hora del teléfono como lectura provisoria (la de BE llega al volver a pedir la lista). Las ya leídas no cambian.
+ */
+export function marcarVistasEnLaLista<N extends Pick<Novedad, 'newsId' | 'recordedAt' | 'readAt'>>(
+  items: readonly N[],
+  cuales: { readonly ids: readonly string[] } | { readonly hasta: string },
+  ahora: string,
+): N[] {
+  const entra = (n: N) => ('ids' in cuales ? cuales.ids.includes(n.newsId) : Date.parse(n.recordedAt) <= Date.parse(cuales.hasta));
+  return items.map((n) => (n.readAt || !entra(n) ? n : { ...n, readAt: ahora }));
+}
+
 /** Lo que lee TalkBack de una novedad: si está sin leer, si es importante, el título, el texto y la fecha. */
 export function etiquetaDeNovedad(n: Pick<Novedad, 'kind' | 'readAt' | 'title' | 'body'>, fecha: string): string {
   const importante = insigniaDeImportancia(n);

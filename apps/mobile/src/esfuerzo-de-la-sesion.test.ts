@@ -13,10 +13,13 @@ import {
   cuerpoDelEsfuerzo,
   etiquetaDelPunto,
   filasDeLaEscala,
+  lineaDeLaDuracion,
+  lineaDeLaElegida,
   MAXIMO_DE_MINUTOS,
   minutosDelCronometro,
   minutosIniciales,
   palabraDebajo,
+  POR_FILA,
   PUNTOS_DE_LA_ESCALA,
   rotuloDeLaSemana,
   sePreguntaElEsfuerzo,
@@ -111,8 +114,19 @@ describe('la escala en pantalla', () => {
     expect(etiquetaDelPunto(0)).toBe('0, Reposo');
     expect(etiquetaDelPunto(7)).toBe('7, Muy duro');
     expect(etiquetaDelPunto(8)).toBe('8, Muy duro');
-    // En la grilla, de cuatro por fila y en el orden de la escala.
-    expect(filasDeLaEscala()).toEqual([[0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10]]);
+    // DL-214 (E13): chips en dos filas, 0 a 5 y 6 a 10, en el orden de la escala.
+    expect(POR_FILA).toBe(6);
+    expect(filasDeLaEscala()).toEqual([[0, 1, 2, 3, 4, 5], [6, 7, 8, 9, 10]]);
+  });
+
+  test('DL-214 · debajo de los chips, una sola línea con la elegida; los minutos, plegados en una línea', () => {
+    expect(lineaDeLaElegida(null)).toBeNull();
+    expect(lineaDeLaElegida(7)).toBe('7 · Muy duro');
+    expect(lineaDeLaDuracion('52', 52)).toEqual({ texto: 'Duración: 52 min, del cronómetro', enlace: 'Cambiar', enlaceParaLeer: 'Cambiar la duración' });
+    expect(lineaDeLaDuracion('50', 52).texto).toBe('Duración: 50 min');
+    expect(lineaDeLaDuracion('', null)).toEqual({ texto: 'Duración: sin dato', enlace: 'Agregar', enlaceParaLeer: 'Agregar la duración' });
+    expect(lineaDeLaDuracion(' ', 40).texto).toBe('Duración: sin dato');
+    expect(TEXTOS_DEL_ESFUERZO.aclaracionCorta).toBe('Opcional. De 0 (reposo) a 10 (máximo), pensando en toda la sesión.');
   });
 
   test('la palabra debajo, solo donde cambia: el 6 y el 8 no repiten la del 5 y la del 7 (CR-10 de Foster)', () => {
@@ -144,7 +158,7 @@ describe('qué pasa con cada respuesta de API-ESF-01', () => {
 describe('las palabras', () => {
   test('lo que se ve no juzga: sin «cumplimiento», «adherencia», «racha», «puntaje» ni «volumen»', () => {
     const T = TEXTOS_DEL_ESFUERZO;
-    const textos = [T.pregunta, T.preguntaAclaracion, T.minutos, T.minutosDelCronometro(60), T.saltear, T.guardar, T.guardado, T.escala, T.guardando, T.reintentar, T.noSeGuardo, T.minutosAyuda, T.minutosInvalidos, T.elegido(7), ...Object.values(TEXTO_DEL_MOTIVO_DEL_ESFUERZO), ...PUNTOS_DE_LA_ESCALA.map(etiquetaDelPunto), rotuloDeLaSemana({ week: { phaseWeek: 4, phaseWeeks: 6, deload: true } }) ?? ''];
+    const textos = [T.pregunta, T.preguntaAclaracion, T.minutos, T.minutosDelCronometro(60), T.saltear, T.guardar, T.guardado, T.escala, T.guardando, T.reintentar, T.noSeGuardo, T.minutosAyuda, T.minutosInvalidos, T.elegido(7), T.aclaracionCorta, T.elegidoCorto(7), T.duracionDelCronometro(52), T.duracionEscrita('50'), T.duracionSinDato, T.cambiarLaDuracion, T.agregarLaDuracion, ...Object.values(TEXTO_DEL_MOTIVO_DEL_ESFUERZO), ...PUNTOS_DE_LA_ESCALA.map(etiquetaDelPunto), rotuloDeLaSemana({ week: { phaseWeek: 4, phaseWeeks: 6, deload: true } }) ?? ''];
     expect(textos.flatMap((t) => terminosProhibidosDeEntrenamientoEn(t))).toEqual([]);
     for (const t of textos) expect(t).not.toMatch(/cumplimiento|adherencia|racha|puntaje|volumen/i);
   });

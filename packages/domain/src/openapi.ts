@@ -94,7 +94,10 @@ import {
 } from './contratos-invitaciones';
 import {
   ListaDeNovedadesResponseSchema,
+  MarcarNovedadesVistasRequestSchema,
+  MarcarTodasLasNovedadesVistasRequestSchema,
   NovedadResponseSchema,
+  NovedadesVistasResponseSchema,
   PreferenciasDeAvisosResponseSchema,
   ReemplazarPreferenciasDeAvisosRequestSchema,
   RegistrarSuscripcionPushRequestSchema,
@@ -4716,6 +4719,33 @@ const DEFINIDAS: readonly Operacion[] = [
     errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'] },
     fuente: '04 RF-062 (derivación: «10 preferencias») · pedido de Dirección del 2026-10-16 · ID propio de BE (familia NOV) · DEUDA_LEGAJO DL-133',
   },
+  // DL-213 (críticas de Dirección a la APK 0.33, 2026-12-02): marcar las novedades como vistas sin abrir cada una.
+  {
+    id: 'API-NOV-07',
+    metodo: 'post',
+    ruta: '/me/news/read',
+    resumen:
+      'Marcar como vistas algunas novedades propias sin abrirlas (de 1 a 50, sin repetir): registra su primera lectura, como abrirlas. Las ajenas, las inexistentes y las ya leídas se ignoran sin decirlo. Repetirlo no cambia nada. Responde cuántas marcó y cuántas quedan sin leer.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    request: MarcarNovedadesVistasRequestSchema,
+    exitos: [{ status: 200, schema: NovedadesVistasResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'] },
+    fuente: 'RF-061 · UC-P30 (paso 6: la primera lectura) · pedido de Dirección del 2026-12-02 · ID propio de BE (familia NOV) · DEUDA_LEGAJO DL-213',
+  },
+  {
+    id: 'API-NOV-08',
+    metodo: 'post',
+    ruta: '/me/news/read-all',
+    resumen:
+      '«Marcar todas como vistas»: registra la primera lectura de todas las novedades propias sin leer registradas hasta `upTo` (la más nueva que se vio en la lista); una que llegó después no se marca sin verla. Repetirlo no cambia nada. Responde cuántas marcó y cuántas quedan sin leer.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    request: MarcarTodasLasNovedadesVistasRequestSchema,
+    exitos: [{ status: 200, schema: NovedadesVistasResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'] },
+    fuente: 'RF-061 · UC-P30 (paso 6: la primera lectura) · pedido de Dirección del 2026-12-02 · ID propio de BE (familia NOV) · DEUDA_LEGAJO DL-213',
+  },
 
   // ─── WP-RECORRIDOS-GUIADOS (DL-195): los recorridos guiados que vio u omitió el usuario de la sesión ─────────────────
   // Una preferencia de la pantalla, sin datos de salud: solo lo propio, sin titular en la ruta. El 09 no la tiene.
@@ -5964,6 +5994,9 @@ const LECTURAS_PROTEGIDAS: ReadonlySet<string> = new Set([
   'API-ING-03',
   'API-NOV-01',
   'API-NOV-02',
+  // DL-213: marcar como vistas comparte el límite por actor de NOV-02 (la APK y el website lo piden al tocar).
+  'API-NOV-07',
+  'API-NOV-08',
   'API-NUT-19-LISTA',
   'API-NUT-19-PROPIA',
   'API-NUT-19-EVIDENCIA',
@@ -5996,7 +6029,7 @@ const LECTURAS_PROTEGIDAS: ReadonlySet<string> = new Set([
 // API-MED-02 escribe sin Idempotency-Key: la ruta firmada identifica la subida, y repetirla responde el mismo medio.
 // API-TIE-01 tampoco: cada evento trae su identificador, y repetirlo responde lo mismo sin sumar.
 // API-GOO-02 y 03 (DL-138) tampoco: vincular y crear con Google son idempotentes por la cuenta de Google.
-const ESCRITURAS_SIN_CLAVE: ReadonlySet<string> = new Set(['API-TIE-01', 'API-PLN-03', 'API-CON-04', 'API-CON-08', 'API-EVI-04', 'API-NUT-10', 'API-NUT-11', 'API-ANT-10', 'API-TRN-10', 'API-TRN-11', 'API-TRN-15', 'API-TRN-17', 'API-TPL-05', 'API-TPL-07', 'API-TPL-10', 'API-TPL-11', 'API-TPN-05', 'API-HAB-02', 'API-HAB-05', 'API-HAB-08', 'API-HAN-02', 'API-HAN-05', 'API-HAN-08', 'API-MED-02', 'API-NOV-03', 'API-NOV-04', 'API-NOV-06', 'API-GOO-02', 'API-GOO-03', 'API-MET-02', 'API-MET-03', 'API-ADM-05', 'API-ADM-06', 'API-ADM-07', 'API-ADM-08', 'API-ADM-09']);
+const ESCRITURAS_SIN_CLAVE: ReadonlySet<string> = new Set(['API-TIE-01', 'API-PLN-03', 'API-CON-04', 'API-CON-08', 'API-EVI-04', 'API-NUT-10', 'API-NUT-11', 'API-ANT-10', 'API-TRN-10', 'API-TRN-11', 'API-TRN-15', 'API-TRN-17', 'API-TPL-05', 'API-TPL-07', 'API-TPL-10', 'API-TPL-11', 'API-TPN-05', 'API-HAB-02', 'API-HAB-05', 'API-HAB-08', 'API-HAN-02', 'API-HAN-05', 'API-HAN-08', 'API-MED-02', 'API-NOV-03', 'API-NOV-04', 'API-NOV-06', 'API-NOV-07', 'API-NOV-08', 'API-GOO-02', 'API-GOO-03', 'API-MET-02', 'API-MET-03', 'API-ADM-05', 'API-ADM-06', 'API-ADM-07', 'API-ADM-08', 'API-ADM-09']);
 
 function conCodigosComunes(op: Operacion): Operacion {
   const errores: { -readonly [S in keyof Errores]: Errores[S] } = { ...op.errores };

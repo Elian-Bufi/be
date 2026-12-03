@@ -260,6 +260,24 @@ test('módulo, pestaña activa y barra son tres cosas: lo de la persona es de Pe
   assert.equal(nav.pestanaActiva(nav.navegar({ nombre: 'hoy' }, { nombre: 'privacidad' })), 'nutricion', 'abierta desde Nutrición, resalta donde empezó el camino');
 });
 
+test('DL-214 (críticas E03 y E04 de la 0.33): con una sesión en curso, Entrenamiento en la barra vuelve a la sesión', () => {
+  const enCurso = { draftId: 'b1', occurrenceId: 'o1', fecha: '2026-12-02', etiqueta: 'Piernas A' };
+  const sesion = { nombre: 'sesion-de-entrenamiento', draftId: 'b1', occurrenceId: 'o1', fecha: '2026-12-02', modo: 'en-vivo', etiqueta: 'Piernas A', desde: { nombre: 'entrenamiento' } };
+  // Desde Inicio (o cualquier otra pantalla): a la sesión, como un reproductor que sigue sonando.
+  assert.deepEqual(nav.destinoDeLaZona('entrenamiento', enCurso, { nombre: 'inicio' }), sesion);
+  assert.deepEqual(nav.destinoDeLaZona('entrenamiento', enCurso, { nombre: 'perfil' }), sesion);
+  // Desde la raíz Entrenamiento (a la que se llega con «Atrás»), el toque de siempre: se puede mirar el Plan o el Historial.
+  assert.deepEqual(nav.destinoDeLaZona('entrenamiento', enCurso, { nombre: 'entrenamiento' }), { nombre: 'entrenamiento' });
+  // Sin sesión en este teléfono (o una que corre en otro, que informa la API), la raíz, que ofrece «Continuar».
+  assert.deepEqual(nav.destinoDeLaZona('entrenamiento', null, { nombre: 'inicio' }), { nombre: 'entrenamiento' });
+  // Las otras zonas no cambian.
+  assert.deepEqual(nav.destinoDeLaZona('nutricion', enCurso, { nombre: 'inicio' }), nav.ZONAS.find((z) => z.zona === 'nutricion').ruta);
+  // La sesión resalta Entrenamiento aunque se haya abierto desde Inicio; «Atrás» sigue volviendo a Inicio.
+  const desdeInicio = nav.navegar({ nombre: 'inicio' }, { ...sesion, desde: undefined });
+  assert.equal(nav.pestanaActiva(desdeInicio), 'entrenamiento');
+  assert.equal(nav.anterior(desdeInicio)?.nombre, 'inicio');
+});
+
 test('«atrás» desde una raíz lleva a Inicio, y desde Inicio o Bienvenida deja actuar al sistema', () => {
   assert.deepEqual(nav.INICIO, { nombre: 'inicio' }, 'con sesión, la APK abre en Inicio');
   for (const nombre of ['hoy', 'entrenamiento', 'mi-evolucion', 'perfil']) assert.deepEqual(nav.anterior({ nombre }), { nombre: 'inicio' }, nombre);
@@ -448,7 +466,10 @@ test('sin pérdidas silenciosas: ir a la pantalla en la que ya se está no pregu
 });
 
 test('sin pérdidas silenciosas: la barra, volver y el botón atrás preguntan; los formularios declaran lo escrito', () => {
-  assert.match(APP, /<BarraDeZonas actual=\{pestanaActiva\(ruta\)\} ir=\{irConCuidado\}/);
+  // DL-214 (E04): la barra pasa por `irDesdeLaBarra`, que también pregunta (irConCuidado) y solo cambia el destino de
+  // Entrenamiento con una sesión en curso en el teléfono.
+  assert.match(APP, /<BarraDeZonas actual=\{pestanaActiva\(ruta\)\} ir=\{irDesdeLaBarra\}/);
+  assert.match(APP, /const irDesdeLaBarra = \(r: Ruta\) => irConCuidado\(r\.nombre === 'entrenamiento' \? destinoDeLaZona\('entrenamiento', sesionQueSuena, rutaActual\.current\) : r\);/);
   assert.match(APP, /abrirNovedades=\{\(\) => irConCuidado\(\{ nombre: 'novedades' \}\)\}/);
   assert.match(APP, /volver=\{volverConCuidado\}/);
   assert.match(APP, /const atras = useCallback\(\(\) => \{\s*if \(!anterior\(rutaActual\.current\)\) return false;\s*volverConCuidado\(\);/);

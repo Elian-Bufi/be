@@ -2,11 +2,13 @@
  * DL-198 (WP-EDITOR-ENTRENAMIENTO-TANDA-2, ET2-07 a ET2-09) · «¿Qué tan duro fue el entrenamiento, en general?», en la
  * pantalla de la sesión ya registrada, arriba de la nota para tu profe. Aparece solo si el plan lo pide (API-SER-02 trae
  * `askSessionEffort`), y solo la primera vez: llega con la ruta que abre «Finalizar», no desde «Tu historial».
- * - **Once opciones, del 0 al 10,** en una grilla de botones grandes (48 dp o más), con la palabra de la escala debajo
- *   donde cambia. Cada una es un `radio`: TalkBack dice el número, la palabra y si está elegida. Sin colores de juicio:
- *   la elegida va con el color de lo que se toca, como cualquier opción de la app.
- * - **Los minutos,** escritos con los del cronómetro de la sesión (sin pausas), editables y opcionales.
- * - **«Guardar» y «Ahora no».** Se manda aparte (API-ESF-01) con su clave de idempotencia: si no hay respuesta,
+ * - **Once opciones, del 0 al 10,** como chips de 48 dp con solo el número, en dos filas (0-5 y 6-10); elegida una,
+ *   debajo una sola línea con su palabra («7 · Muy duro»). DL-214 (crítica E13 de la 0.33): antes eran once botones de
+ *   64 dp en tres filas con la palabra debajo, y abrumaba. Cada una es un `radio`: TalkBack dice el número, la palabra y
+ *   si está elegida. Sin colores de juicio: la elegida va con el color de lo que se toca, como cualquier opción de la app.
+ * - **Los minutos,** con los del cronómetro de la sesión (sin pausas), plegados en una línea («Duración: 52 min, del
+ *   cronómetro · Cambiar»); «Cambiar» o «Agregar» muestran el campo. Editables y opcionales.
+ * - **«Guardar» y «Ahora no»** (enlace). Se manda aparte (API-ESF-01) con su clave de idempotencia: si no hay respuesta,
  *   «Reintentar» usa la misma. Si falla, la sesión sigue registrada. «Ahora no» la saca de la pantalla, sin mandar nada.
  * Las reglas (el cuerpo con los minutos y su origen, qué pasa con cada respuesta) están en `esfuerzo-de-la-sesion.ts`.
  */
@@ -14,7 +16,7 @@ import type { Resultado } from '@be/domain';
 import { useState } from 'react';
 import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 import { api } from '../api';
-import { cuerpoDelEsfuerzo, etiquetaDelPunto, filasDeLaEscala, minutosIniciales, palabraDebajo, POR_FILA, TEXTO_DEL_MOTIVO_DEL_ESFUERZO, TEXTOS_DEL_ESFUERZO as T, trasGuardarElEsfuerzo, type MotivoDelEsfuerzo } from '../esfuerzo-de-la-sesion';
+import { cuerpoDelEsfuerzo, etiquetaDelPunto, filasDeLaEscala, lineaDeLaDuracion, lineaDeLaElegida, minutosIniciales, POR_FILA, TEXTO_DEL_MOTIVO_DEL_ESFUERZO, TEXTOS_DEL_ESFUERZO as T, trasGuardarElEsfuerzo, type MotivoDelEsfuerzo } from '../esfuerzo-de-la-sesion';
 import { useClaveDeIntento } from '../intento';
 import { Aviso, Boton, Campo, estilosPorTema, Parrafo, Seccion } from '../ui';
 import { useSuperficieDeControl } from '../vidrio';
@@ -42,6 +44,8 @@ export function EsfuerzoDeLaSesion({
   const [minutos, setMinutos] = useState(() => minutosIniciales(delCronometro));
   const [estado, setEstado] = useState<Estado>({ tipo: 'preguntando' });
   const [minutosConError, setMinutosConError] = useState(false);
+  // DL-214 (E13): el campo de los minutos, plegado hasta tocar «Cambiar» o «Agregar».
+  const [conCampo, setConCampo] = useState(false);
   const intento = useClaveDeIntento();
 
   // Cambiar algo después de un envío sin respuesta es otro pedido: otra clave (con la misma, la API lo rechazaría).
@@ -86,20 +90,33 @@ export function EsfuerzoDeLaSesion({
 
   const guardando = estado.tipo === 'guardando';
   const sinReintento = estado.tipo === 'no-se-guardo' && !estado.reintentable;
+  const elegida = lineaDeLaElegida(valor);
+  const duracion = lineaDeLaDuracion(minutos, delCronometro);
   return (
     <Seccion titulo={T.pregunta} icono="reportado">
-      <Parrafo tenue>{T.preguntaAclaracion}</Parrafo>
-      <GrillaDeLaEscala valor={valor} alElegir={(v) => cambiar({ valor: v })} deshabilitado={guardando} />
-      <Campo
-        etiqueta={T.minutos}
-        ayuda={delCronometro !== null && minutos.trim() === String(delCronometro) ? T.minutosDelCronometro(delCronometro) : T.minutosAyuda}
-        value={minutos}
-        onChangeText={(v) => cambiar({ minutos: v.replace(/[^\d]/g, '') })}
-        keyboardType="number-pad"
-        maxLength={3}
-        editable={!guardando}
-        error={minutosConError ? T.minutosInvalidos : null}
-      />
+      <Parrafo tenue>{T.aclaracionCorta}</Parrafo>
+      <ChipsDeLaEscala valor={valor} alElegir={(v) => cambiar({ valor: v })} deshabilitado={guardando} />
+      {elegida ? <Text style={estilos.elegida}>{elegida}</Text> : null}
+      {/* DL-214 (E13): los minutos plegados en una línea; «Cambiar» o «Agregar» muestran el campo de siempre. Con un error
+          en los minutos el campo queda a la vista, para que el error se lea junto a lo que hay que corregir. */}
+      {conCampo || minutosConError ? (
+        <Campo
+          etiqueta={T.minutos}
+          ayuda={delCronometro !== null && minutos.trim() === String(delCronometro) ? T.minutosDelCronometro(delCronometro) : T.minutosAyuda}
+          value={minutos}
+          onChangeText={(v) => cambiar({ minutos: v.replace(/[^\d]/g, '') })}
+          keyboardType="number-pad"
+          maxLength={3}
+          editable={!guardando}
+          error={minutosConError ? T.minutosInvalidos : null}
+          autoFocus
+        />
+      ) : (
+        <View style={estilos.duracion}>
+          <Text style={estilos.textoDeLaDuracion}>{duracion.texto}</Text>
+          <Boton texto={duracion.enlace} etiqueta={duracion.enlaceParaLeer} tipo="enlace" onPress={() => setConCampo(true)} deshabilitado={guardando} />
+        </View>
+      )}
       {estado.tipo === 'no-se-guardo' ? (
         <Aviso tipo="error" titulo={T.noSeGuardo}>
           <Parrafo>{TEXTO_DEL_MOTIVO_DEL_ESFUERZO[estado.motivo]}</Parrafo>
@@ -114,14 +131,17 @@ export function EsfuerzoDeLaSesion({
             deshabilitado={valor === null}
           />
         )}
-        <Boton texto={T.saltear} tipo="secundario" deshabilitado={guardando} onPress={() => setEstado({ tipo: 'salteado' })} />
+        <Boton texto={T.saltear} tipo="enlace" deshabilitado={guardando} onPress={() => setEstado({ tipo: 'salteado' })} />
       </View>
     </Seccion>
   );
 }
 
-/** Las once opciones, de cuatro por fila (0-3, 4-7, 8-10): se leen de izquierda a derecha y de arriba abajo. */
-function GrillaDeLaEscala({ valor, alElegir, deshabilitado }: { valor: number | null; alElegir: (v: number) => void; deshabilitado: boolean }) {
+/**
+ * DL-214 (E13): las once opciones como chips de 48 dp con solo el número, de seis por fila (0-5 y 6-10); se leen de
+ * izquierda a derecha y de arriba abajo. TalkBack dice en cada una el número y la palabra («7, Muy duro»).
+ */
+function ChipsDeLaEscala({ valor, alElegir, deshabilitado }: { valor: number | null; alElegir: (v: number) => void; deshabilitado: boolean }) {
   // Con el vidrio, cada opción es un control de su nivel, como los Segmentos; apagado, la superficie de siempre.
   const control = useSuperficieDeControl();
   return (
@@ -130,7 +150,6 @@ function GrillaDeLaEscala({ valor, alElegir, deshabilitado }: { valor: number | 
         <View key={fila[0]} style={estilos.fila}>
           {fila.map((v) => {
             const elegida = v === valor;
-            const palabra = palabraDebajo(v);
             return (
               <Pressable
                 key={v}
@@ -142,11 +161,6 @@ function GrillaDeLaEscala({ valor, alElegir, deshabilitado }: { valor: number | 
                 style={({ pressed }) => [estilos.punto, control, control && estilos.radioDelPunto, elegida && estilos.puntoElegido, deshabilitado && estilos.puntoDeshabilitado, pressed && estilos.presionado]}
               >
                 <Text style={[estilos.numero, elegida && estilos.textoElegido]}>{v}</Text>
-                {palabra ? (
-                  <Text style={[estilos.palabra, elegida && estilos.textoElegido]} numberOfLines={2}>
-                    {palabra}
-                  </Text>
-                ) : null}
               </Pressable>
             );
           })}
@@ -162,15 +176,15 @@ function GrillaDeLaEscala({ valor, alElegir, deshabilitado }: { valor: number | 
 
 const estilos = estilosPorTema((COLOR) => ({
   grilla: { gap: 8, marginVertical: 8 },
-  // Cada fila reparte su ancho entre cuatro opciones iguales (sin porcentajes: `flex`).
-  fila: { flexDirection: 'row', gap: 8 },
+  // Cada fila reparte su ancho entre seis chips iguales (sin porcentajes: `flex`).
+  fila: { flexDirection: 'row', gap: 6 },
   hueco: { flex: 1 },
   punto: {
     flex: 1,
-    minHeight: 64,
-    paddingHorizontal: 4,
-    paddingVertical: 8,
-    borderRadius: 14,
+    minHeight: 48,
+    paddingHorizontal: 2,
+    paddingVertical: 4,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: COLOR.bordeControl,
     backgroundColor: COLOR.superficie,
@@ -179,12 +193,14 @@ const estilos = estilosPorTema((COLOR) => ({
     gap: 2,
   },
   // La receta del vidrio trae su radio: el del punto se repone encima, como en los Segmentos.
-  radioDelPunto: { borderRadius: 14 },
+  radioDelPunto: { borderRadius: 24 },
   puntoElegido: { backgroundColor: COLOR.botonFondo, borderColor: COLOR.botonFondo },
   puntoDeshabilitado: { opacity: 0.6 },
-  numero: { fontSize: 22, fontWeight: '800', color: COLOR.texto, fontVariant: ['tabular-nums'] },
-  palabra: { fontSize: 12, lineHeight: 15, color: COLOR.tenue, textAlign: 'center' },
+  numero: { fontSize: 18, fontWeight: '800', color: COLOR.texto, fontVariant: ['tabular-nums'] },
   textoElegido: { color: COLOR.botonTexto },
   presionado: { opacity: 0.8 },
-  acciones: { gap: 8, marginTop: 4 },
+  elegida: { fontSize: 15, fontWeight: '700', color: COLOR.texto, marginBottom: 4 },
+  duracion: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 },
+  textoDeLaDuracion: { fontSize: 15, color: COLOR.tenue },
+  acciones: { gap: 4, marginTop: 4 },
 }));

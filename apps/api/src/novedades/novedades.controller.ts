@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { contextoDe, type SolicitudConContexto } from '../http/contexto';
 import { sinParametrosDeQuery } from '../http/validacion';
 import { LimitadorService } from '../plataforma/limitador.service';
@@ -10,7 +10,7 @@ type Solicitud = SolicitudAutenticada & SolicitudConContexto;
 /**
  * API-NOV-01 a 06 (WP-NOVEDADES-Y-AVISOS, DL-133): el centro de novedades y los avisos push del propio actor. Todas con
  * sesión; las dos lecturas comparten el límite por actor de las lecturas protegidas (429 RATE_LIMITED), porque la APK
- * las pide al abrir y al recibir un aviso.
+ * las pide al abrir y al recibir un aviso. API-NOV-07 y 08 (DL-213), marcarlas como vistas sin abrirlas, también.
  */
 @Controller()
 @UseGuards(SesionGuard)
@@ -35,6 +35,26 @@ export class NovedadesController {
     const actor = actorDe(req);
     this.limitador.consumir('consultaProtegida', null, actor.identidadId);
     return this.novedades.abrir(actor, newsId, contextoDe(req));
+  }
+
+  /** API-NOV-07 (DL-213). Idempotente por semántica: sin Idempotency-Key. */
+  @Post('me/news/read')
+  @HttpCode(200)
+  marcarVistas(@Body() cuerpo: unknown, @Query() query: Record<string, unknown>, @Req() req: Solicitud): Promise<unknown> {
+    sinParametrosDeQuery(query);
+    const actor = actorDe(req);
+    this.limitador.consumir('consultaProtegida', null, actor.identidadId);
+    return this.novedades.marcarVistas(actor, cuerpo, contextoDe(req));
+  }
+
+  /** API-NOV-08 (DL-213). Idempotente por semántica: sin Idempotency-Key. */
+  @Post('me/news/read-all')
+  @HttpCode(200)
+  marcarTodasVistas(@Body() cuerpo: unknown, @Query() query: Record<string, unknown>, @Req() req: Solicitud): Promise<unknown> {
+    sinParametrosDeQuery(query);
+    const actor = actorDe(req);
+    this.limitador.consumir('consultaProtegida', null, actor.identidadId);
+    return this.novedades.marcarTodasVistas(actor, cuerpo, contextoDe(req));
   }
 
   /** API-NOV-03. Idempotente por semántica: sin Idempotency-Key. */

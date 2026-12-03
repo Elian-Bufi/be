@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
+  MarcarNovedadesVistasRequestSchema,
+  MarcarTodasLasNovedadesVistasRequestSchema,
   RegistrarSuscripcionPushRequestSchema,
   ReemplazarPreferenciasDeAvisosRequestSchema,
   textoDeNovedad,
@@ -8,6 +10,7 @@ import {
   type ListaDeNovedadesResponse,
   type Novedad,
   type NovedadResponse,
+  type NovedadesVistasResponse,
   type PreferenciasDeAvisosResponse,
   type SuscripcionPushResponse,
 } from '@be/domain';
@@ -44,7 +47,8 @@ const SELECCION = {
 type FilaDeNovedad = Prisma.NovedadGetPayload<{ select: typeof SELECCION }>;
 
 /**
- * El centro de novedades (RF-061; UC-P30) y lo propio de los avisos (RF-062; UC-E08): API-NOV-01 a 06 (DL-133).
+ * El centro de novedades (RF-061; UC-P30) y lo propio de los avisos (RF-062; UC-E08): API-NOV-01 a 06 (DL-133), y
+ * marcarlas como vistas sin abrirlas, API-NOV-07 y 08 (DL-213).
  * - **Solo lo propio.** Cada actor lee sus novedades, sus teléfonos y sus preferencias; no hay titular en la ruta y una
  *   novedad ajena es el mismo 404 que una inexistente. No son datos de salud: no decide el PDP (como el perfil propio).
  * - **El texto se arma al leer** (copy de @be/domain) con el nombre que este actor puede ver de quien la originó: el del
@@ -102,6 +106,46 @@ export class NovedadesService {
         const leida = await tx.novedad.findUniqueOrThrow({ where: { id: fila.id }, select: SELECCION });
         const [item] = await componer(tx, actor.identidadId, [leida]);
         return { data: item! };
+      }),
+    );
+  }
+
+  // ─── API-NOV-07 (DL-213) ─────────────────────────────────────────────────────────────────────
+  /**
+   * Marcar como vistas algunas propias sin abrirlas: la misma primera lectura que NOV-02, con su procedencia. Las ajenas,
+   * las inexistentes y las ya leídas se ignoran sin decirlo (como el 404 de NOV-02, no revela de quién es una novedad).
+   */
+  async marcarVistas(actor: ActorAutenticado, cuerpo: unknown, ctx: ContextoDeSolicitud): Promise<NovedadesVistasResponse> {
+    const pedido = validarCuerpo(MarcarNovedadesVistasRequestSchema, cuerpo);
+    const ids = pedido.newsIds.filter(esUuid).map((i) => i.toLowerCase());
+    return this.marcar(actor, ctx, 'API-NOV-07', ids.length > 0 ? { id: { in: ids } } : null);
+  }
+
+  // ─── API-NOV-08 (DL-213) ─────────────────────────────────────────────────────────────────────
+  /** «Marcar todas como vistas»: las propias sin leer registradas hasta `upTo`; una que llegó después no se marca sin verla. */
+  async marcarTodasVistas(actor: ActorAutenticado, cuerpo: unknown, ctx: ContextoDeSolicitud): Promise<NovedadesVistasResponse> {
+    const pedido = validarCuerpo(MarcarTodasLasNovedadesVistasRequestSchema, cuerpo);
+    return this.marcar(actor, ctx, 'API-NOV-08', { momentoDeRegistro: { lte: new Date(pedido.upTo) } });
+  }
+
+  private marcar(actor: ActorAutenticado, ctx: ContextoDeSolicitud, operacion: 'API-NOV-07' | 'API-NOV-08', filtro: Prisma.NovedadWhereInput | null): Promise<NovedadesVistasResponse> {
+    const procedencia = procedenciaDe(ctx, CASO_DE_USO_CENTRO, operacion) as unknown as Prisma.InputJsonValue;
+    return conReintento(() =>
+      this.prisma.$transaction(async (tx) => {
+        // UF-11: sin el segundo factor de la sesión, solo lo que recibe como persona (como NOV-01 y 02).
+        const comoPersona = await soloComoPersona(tx, actor.identidadId);
+        const propias = { destinatarioId: actor.identidadId, ...comoPersona };
+        let marcadas = 0;
+        if (filtro) {
+          const sinLeer = await tx.novedad.findMany({ where: { AND: [propias, filtro, { lectura: { is: null } }] }, select: { id: true } });
+          if (sinLeer.length > 0) {
+            // Dos pedidos simultáneos dejan una sola lectura por novedad (la clave es la novedad).
+            const r = await tx.lecturaDeNovedad.createMany({ data: sinLeer.map((n) => ({ novedadId: n.id, procedencia })), skipDuplicates: true });
+            marcadas = r.count;
+          }
+        }
+        const quedan = await tx.novedad.count({ where: { ...propias, lectura: { is: null } } });
+        return { data: { marked: marcadas, unreadCount: quedan } };
       }),
     );
   }

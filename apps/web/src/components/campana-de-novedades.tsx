@@ -13,6 +13,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { useSesion } from '../lib/sesion';
+import { EVENTO_NOVEDADES_SIN_LEER } from './centro-de-novedades';
 import { Icono } from './icono';
 
 export function CampanaDeNovedades() {
@@ -31,6 +32,16 @@ export function CampanaDeNovedades() {
       vigente = false;
     };
   }, [token, ruta]);
+
+  // DL-213: el centro de novedades avisa cuántas quedan sin leer al marcar, sin esperar a cambiar de página.
+  useEffect(() => {
+    const alCambiar = (e: Event) => {
+      const n = (e as CustomEvent<unknown>).detail;
+      if (typeof n === 'number' && Number.isFinite(n) && n >= 0) setSinLeer(n);
+    };
+    window.addEventListener(EVENTO_NOVEDADES_SIN_LEER, alCambiar);
+    return () => window.removeEventListener(EVENTO_NOVEDADES_SIN_LEER, alCambiar);
+  }, []);
 
   if (!token) return null;
   const destino = ruta.startsWith('/pro') ? '/pro/news' : '/account/news';

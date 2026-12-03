@@ -13,11 +13,12 @@
  * - **PV-10:** los ajustes quedan en el teléfono, como la apariencia. Si no se pueden leer, valen los de fábrica.
  * - **PV-9, AVD-5 y AVD-8:** vibrar al llegar al recomendado, también con el teléfono bloqueado, con un aviso local
  *   común (sin alarma exacta) que no nombra el ejercicio. El permiso se pide en contexto, en el primer descanso.
- * - **PV-11, PV-12 y AVD-4:** la fila fija tiene Pausar o Reanudar, la acción del momento y Siguiente ejercicio.
+ * - **PV-11, PV-12 y AVD-4:** la fila fija tiene Pausar, la acción del momento y Siguiente ejercicio.
  *   «Empezar serie N», con un descanso corriendo, lo termina y arranca la serie en un toque (la acción compuesta de
- *   siempre, `cronometrar-serie`).
+ *   siempre, `cronometrar-serie`). DL-214 (críticas de la 0.33, E07): como un reproductor, ⏸ ▶ ✓ ⏭ y ⚑ al final, con
+ *   el descanso que corre en una línea arriba de los botones.
  */
-import type { EstadoDeLaCorrida } from '@be/domain';
+import { numero, type EstadoDeLaCorrida } from '@be/domain';
 import type { AccionDeTiempo } from './corrida-de-entrenamiento';
 import { disposicionDeLaBarra } from './disposicion-de-la-barra';
 import type { Zona } from './navegacion';
@@ -183,55 +184,116 @@ export const esElAvisoDelDescanso = (datos: unknown): boolean => typeof datos ==
 
 // ─── La fila fija de acciones (AV-13, AV-14; AVD-4) ─────────────────────────────────────────────
 
-export type AccionDelMedio = { readonly tipo: 'empezar-serie' | 'terminar-serie' | 'registrar-serie'; readonly setIndex: number; readonly texto: string };
+/** Una acción del medio sobre una serie: empezarla (▶), terminarla (✓) o registrarla (✓) si «Terminar» no pudo. */
+export type AccionDeSerie = { readonly tipo: 'empezar-serie' | 'terminar-serie' | 'registrar-serie'; readonly setIndex: number; readonly texto: string };
+
+/**
+ * DL-214 (crítica E07 de la 0.33): el centro de la barra, como un reproductor. ▶ empieza la serie y ✓ la termina; en
+ * pausa, ▶ Reanudar; con el ejercicio completo, ⏭ Siguiente ejercicio; con todo registrado, ⚑ Finalizar entrenamiento.
+ */
+export type AccionDelMedio =
+  | AccionDeSerie
+  | { readonly tipo: 'reanudar'; readonly texto: string; readonly paraLeer: string }
+  | { readonly tipo: 'siguiente-ejercicio'; readonly texto: string; readonly paraLeer: string }
+  | { readonly tipo: 'finalizar'; readonly texto: string };
 
 export interface FilaDeAcciones {
-  readonly izquierda: { readonly tipo: 'pausar' | 'reanudar'; readonly texto: string };
-  /** `null`: no hay una serie que empezar (están todas registradas). */
+  /** ⏸ Pausar; `null` en pausa (solo se puede reanudar). */
+  readonly izquierda: { readonly tipo: 'pausar'; readonly texto: string; readonly paraLeer: string } | null;
   readonly medio: AccionDelMedio | null;
-  /** Por qué la del medio no se puede tocar (en pausa), o `null`. */
-  readonly motivo: string | null;
+  /** ⏭ Siguiente (al próximo ejercicio con series sin registrar); `null` si el centro ya lo ofrece, en pausa o sin otro. */
+  readonly derecha: { readonly texto: string; readonly paraLeer: string; readonly habilitado: boolean } | null;
+  /** La línea del descanso que corre, arriba de los botones; `null` sin descanso. `llenado`, de 0 a 1 (o sin barra). */
+  readonly descanso: { readonly texto: string; readonly paraLeer: string; readonly llenado: number | null } | null;
+  /** En pausa: «En pausa: no se mide el tiempo.», arriba de los botones. */
+  readonly pausa: string | null;
   /** Lo que falta para registrar la serie de «Registrar serie N», a la vista junto al botón, o `null`. */
   readonly nota: string | null;
-  readonly siguienteEjercicio: { readonly texto: string; readonly habilitado: boolean } | null;
+}
+
+/** «4 minutos», «1 minuto» o «menos de un minuto»: lo que dice TalkBack de un descanso, por minuto y no por segundo. */
+function minutosParaLeer(ms: number): string {
+  const minutos = Math.floor(ms / 60_000);
+  if (minutos === 0) return 'menos de un minuto';
+  return `${numero(minutos, 0)} ${minutos === 1 ? 'minuto' : 'minutos'}`;
+}
+
+/** «0:42» o «12:05»: el descanso que corre, como se ve en la barra. */
+function relojCorto(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
 /**
- * La fila del momento, según la corrida (AVD-4):
- * - con un descanso corriendo, o sin nada abierto: «Empezar serie N» (la primera sin registrar del ejercicio);
- * - con una serie cronometrada abierta del ejercicio: «Terminar serie N»;
- * - si «Terminar serie N» no pudo registrarla porque falta un dato (AV2-30): «Registrar serie N», con lo que falta;
- * - en pausa: «Reanudar» a la izquierda, y la del medio deshabilitada, con su motivo.
- * «Finalizar entrenamiento» no está en la fila: queda al final de la pantalla y en «Ver rutina».
+ * DL-214 (E07): adónde lleva «Siguiente». Al próximo ejercicio con series sin registrar, en el orden de la rutina y dando
+ * la vuelta; si no queda ninguno, al siguiente en orden (sin dar la vuelta). Sin otro ejercicio, `null`.
+ */
+export function siguienteEjercicioDeLaRutina(ejercicios: readonly { readonly prescriptionId: string; readonly quedaPorRegistrar: boolean }[], actual: string): string | null {
+  const i = ejercicios.findIndex((e) => e.prescriptionId === actual);
+  if (i < 0 || ejercicios.length < 2) return null;
+  for (let paso = 1; paso < ejercicios.length; paso++) {
+    const otro = ejercicios[(i + paso) % ejercicios.length]!;
+    if (otro.quedaPorRegistrar) return otro.prescriptionId;
+  }
+  return ejercicios[i + 1]?.prescriptionId ?? null;
+}
+
+/**
+ * La barra del momento, según la corrida (AVD-4; DL-214, E07):
+ * - con un descanso corriendo, o sin nada abierto: ▶ «Empezar serie N» (la primera sin registrar del ejercicio); con un
+ *   descanso, la acción compuesta de siempre lo cierra en el mismo instante;
+ * - con una serie cronometrada abierta del ejercicio: ✓ «Terminar serie N» (tildarla);
+ * - si «Terminar serie N» no pudo registrarla porque falta un dato (AV2-30): ✓ «Registrar serie N», con lo que falta;
+ * - sin serie que empezar en el ejercicio: ⏭ «Siguiente ejercicio» si queda algo en otro, o ⚑ «Finalizar entrenamiento» si
+ *   no queda nada por registrar en ningún ejercicio;
+ * - en pausa: solo ▶ «Reanudar», en el centro; los costados no se dibujan.
+ * «Finalizar entrenamiento» está siempre en el menú «⋯» y en «Ver rutina»: el centro lo ofrece solo al final, para que no
+ * compita con la serie.
  */
 export function filaDeAcciones(d: {
   readonly pausada: boolean;
   readonly abierta: EstadoDeLaCorrida['medicionAbierta'];
   readonly prescriptionId: string;
   readonly siguienteSinRegistrar: number | null;
-  readonly haySiguienteEjercicio: boolean;
+  /** El ejercicio al que lleva «Siguiente» (`siguienteEjercicioDeLaRutina`), con su nombre; `null` sin otro. */
+  readonly siguiente: { readonly prescriptionId: string; readonly nombre: string } | null;
+  /** Si queda alguna serie sin registrar en algún ejercicio de la sesión (este incluido). */
+  readonly quedaPorRegistrar: boolean;
   /** La serie que «Terminar» no pudo registrar, con lo que falta; sigue sin registrar. */
   readonly porRegistrar?: { readonly setIndex: number; readonly nota: string } | null;
   /** DL-178: el número efectivo de una serie (`null` si es de calentamiento). Sin esto, el `setIndex`. */
   readonly numeroDe?: (setIndex: number) => number | null;
+  /** El descanso que corre: lo transcurrido, el recomendado y el número de la serie que lo originó (`null`: calentamiento). */
+  readonly descanso?: { readonly ms: number; readonly recomendadoS: number | null; readonly numero: number | null } | null;
 }): FilaDeAcciones {
+  if (d.pausada) return { izquierda: null, medio: { tipo: 'reanudar', texto: T.reanudar, paraLeer: T.reanudarLaSesion }, derecha: null, descanso: null, pausa: T.enPausaNoSeMideElTiempo, nota: null };
   const numeroDe = d.numeroDe ?? ((i: number) => i);
   const texto = (setIndex: number, deLaSerie: (n: number) => string, delCalentamiento: string): string => {
     const n = numeroDe(setIndex);
     return n === null ? delCalentamiento : deLaSerie(n);
   };
-  const izquierda = d.pausada ? { tipo: 'reanudar' as const, texto: T.reanudar } : { tipo: 'pausar' as const, texto: T.pausar };
-  let medio: AccionDelMedio | null = null;
+  let medio: AccionDelMedio;
   if (d.abierta?.kind === 'SET' && d.abierta.prescriptionId === d.prescriptionId)
     medio = { tipo: 'terminar-serie', setIndex: d.abierta.setIndex, texto: texto(d.abierta.setIndex, T.terminarSerie, TEXTOS_DEL_CALENTAMIENTO.terminar) };
   else if (d.porRegistrar) medio = { tipo: 'registrar-serie', setIndex: d.porRegistrar.setIndex, texto: texto(d.porRegistrar.setIndex, T.registrarSerie, TEXTOS_DEL_CALENTAMIENTO.registrar) };
   else if (d.siguienteSinRegistrar !== null) medio = { tipo: 'empezar-serie', setIndex: d.siguienteSinRegistrar, texto: texto(d.siguienteSinRegistrar, T.empezarSerie, TEXTOS_DEL_CALENTAMIENTO.empezar) };
+  else if (d.quedaPorRegistrar && d.siguiente) medio = { tipo: 'siguiente-ejercicio', texto: T.siguienteEjercicio, paraLeer: T.siguienteEjercicioDe(d.siguiente.nombre) };
+  else medio = { tipo: 'finalizar', texto: T.finalizarEntrenamiento };
+  const ocupaElCentro = medio.tipo === 'siguiente-ejercicio' || medio.tipo === 'finalizar';
+  const rec = d.descanso?.recomendadoS ?? null;
   return {
-    izquierda,
+    izquierda: { tipo: 'pausar', texto: T.pausar, paraLeer: T.pausarLaSesion },
     medio,
-    motivo: d.pausada && medio ? T.enPausaNoSeMide : null,
-    nota: medio?.tipo === 'registrar-serie' && d.porRegistrar ? d.porRegistrar.nota : null,
-    siguienteEjercicio: d.haySiguienteEjercicio ? { texto: T.siguienteEjercicio, habilitado: !d.pausada } : null,
+    derecha: d.siguiente && !ocupaElCentro ? { texto: T.siguiente, paraLeer: T.siguienteEjercicioDe(d.siguiente.nombre), habilitado: true } : null,
+    descanso: d.descanso
+      ? {
+          texto: T.descansoEnLaFila(relojCorto(d.descanso.ms), rec === null ? null : relojCorto(rec * 1000)),
+          paraLeer: T.descansoEnLaFilaParaLeer(d.descanso.numero, minutosParaLeer(d.descanso.ms), rec === null ? null : minutosParaLeer(rec * 1000)),
+          llenado: llenadoDeLaBarra(d.descanso.ms, rec),
+        }
+      : null,
+    pausa: null,
+    nota: medio.tipo === 'registrar-serie' && d.porRegistrar ? d.porRegistrar.nota : null,
   };
 }
 
@@ -249,7 +311,7 @@ export type ToqueDelMedio = { readonly tipo: 'cronometrar'; readonly setIndex: n
  * Desde la 0.23 (DL-166, AV-13), «Terminar serie N» solo paraba el reloj: la serie quedaba sin registrar, la fila volvía
  * a «Empezar serie N» y el conteo, a cero.
  */
-export function queHaceElMedio(medio: AccionDelMedio, filas: readonly { readonly setIndex: number; readonly estado: string }[]): ToqueDelMedio {
+export function queHaceElMedio(medio: AccionDeSerie, filas: readonly { readonly setIndex: number; readonly estado: string }[]): ToqueDelMedio {
   if (medio.tipo === 'empezar-serie') return { tipo: 'cronometrar', setIndex: medio.setIndex };
   const fila = filas.find((f) => f.setIndex === medio.setIndex);
   if (medio.tipo === 'registrar-serie') return fila?.estado === 'sin-registrar' ? { tipo: 'tildar', setIndex: medio.setIndex } : { tipo: 'cronometrar', setIndex: medio.setIndex };

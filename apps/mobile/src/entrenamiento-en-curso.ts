@@ -20,7 +20,7 @@ import { crearAlmacenCifrado, type CifradorAes } from './almacen-cifrado';
 import { crearAlmacenDeEntrenamiento, type AlmacenDeEntrenamiento } from './almacen-de-entrenamiento';
 import { almacenSeguro } from './almacen-seguro';
 import { api } from './api';
-import { enCursoEnElTelefono } from './sesion-en-curso';
+import { enCursoEnElTelefono, type EnCurso } from './sesion-en-curso';
 import { relojDeLaSesion } from './reloj-del-telefono';
 
 /**
@@ -68,6 +68,17 @@ export function useEntrenamientoLocal(): AlmacenDeEntrenamiento {
  */
 export function useHayEntrenamientoEnCurso(): boolean {
   return useSyncExternalStore(entrenamientoLocal.suscribir, () => enCursoEnElTelefono(entrenamientoLocal.sesiones()) !== null);
+}
+
+/**
+ * DL-214 (E04): el entrenamiento en curso en este teléfono, para que la barra lleve a la sesión. Se suscribe a una cadena
+ * (el `draftId`), que es estable: no vuelve a dibujar con cada cambio del entrenamiento, solo cuando empieza o termina uno.
+ */
+export function useEntrenamientoEnCursoDelTelefono(): EnCurso | null {
+  const draftId = useSyncExternalStore(entrenamientoLocal.suscribir, () => enCursoEnElTelefono(entrenamientoLocal.sesiones())?.draftId ?? null);
+  if (draftId === null) return null;
+  const enCurso = enCursoEnElTelefono(entrenamientoLocal.sesiones());
+  return enCurso?.draftId === draftId ? enCurso : null;
 }
 
 function sincronizarTodo(): void {

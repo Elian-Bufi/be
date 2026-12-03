@@ -33,10 +33,12 @@ export const TEXTOS_DE_LA_SUSTITUCION = {
   /**
    * El alcance va dicho antes de elegir (encargo del 2026-10-23): la sustitución vale para el ejercicio entero en esta
    * sesión, también para las series que faltan, y no hay sustitución de una serie sola (el contrato admite un realizado
-   * por ejercicio).
+   * por ejercicio). DL-214 (crítica E08 de la 0.33): en una frase tenue; la confirmación con series registradas sigue
+   * diciendo que las que vienen cuentan como el elegido.
    */
-  ayuda:
-    'Buscá el ejercicio que hiciste en lugar del planificado. Vale para todas las series de este ejercicio en esta sesión, las que ya registraste y las que faltan: no se puede cambiar una serie sola. Lo planificado no cambia, y el plan de cada serie sigue siendo el suyo.',
+  ayuda: 'Buscá el que hiciste en lugar del planificado. Vale para todas sus series de esta sesión; el plan no cambia.',
+  /** DL-214 (E08): el nombre de cada resultado, que es una fila con su imagen. */
+  sustituirPor: (nombre: string) => `Sustituir por ${nombre}`,
   campo: 'Buscar el ejercicio que hiciste',
   buscar: 'Buscar',
   noSePudoBuscar: 'No pudimos buscar en el catálogo. Probá de nuevo.',
