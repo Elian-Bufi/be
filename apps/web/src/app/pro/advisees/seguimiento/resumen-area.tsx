@@ -1052,9 +1052,14 @@ function AnilloDeLasZonas({ datos }: { datos: DatosDeEntrenamiento }) {
     r.setsWithoutZones > 0 ? `${s(r.setsWithoutZones)} ${r.setsWithoutZones === 1 ? 'serie' : 'series'} de ejercicios sin zonas no suman.` : null,
     r.sessionsWithoutSets > 0 ? `${numero(r.sessionsWithoutSets)} ${r.sessionsWithoutSets === 1 ? 'sesión resumida no tiene' : 'sesiones resumidas no tienen'} series.` : null,
   ].filter(Boolean);
+  const detalle = detalleDeLosGrupos(datos.setsByZone);
   // Ni el plan ni lo registrado tienen series con zona (ejercicios sin zonas cargadas): un renglón que lo dice, no un
-  // anillo gris con una tabla de rayas.
+  // anillo gris con una tabla de rayas. Lo que tiene un grupo general se dice por grupo, sin detalle por músculo.
   if (anillos.length === 0) {
+    const porGrupo = [
+      ...detalle.grupos.flatMap((g) => (g.sinDetalle ? [{ nombre: g.nombre, plan: g.sinDetalle.plan, registradas: g.sinDetalle.registradas }] : [])),
+      ...detalle.fuera,
+    ];
     return (
       <div className="area__fila area__fila--anillo">
         <p className="vg-detalle__titulo">Series por zona</p>
@@ -1062,10 +1067,18 @@ function AnilloDeLasZonas({ datos }: { datos: DatosDeEntrenamiento }) {
           Ni el plan vigente ni lo registrado en el período tienen series de ejercicios con zonas: no hay reparto para mostrar.
           {notas.length ? ` ${notas.join(' ')}` : ''}
         </p>
+        {porGrupo.length > 0 ? (
+          <ul className="vg-sin-detalle">
+            {porGrupo.map((g) => (
+              <li key={g.nombre}>
+                <b>{g.nombre}</b> · sin detalle por músculo: {g.plan === null ? 'sin plan' : `plan ${s(g.plan)} por semana`}, {s(g.registradas)} registradas
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
     );
   }
-  const detalle = detalleDeLosGrupos(datos.setsByZone);
   const conPlan = plan !== null && plan.total > 0;
   const cifra = (valor: number | null, parte: number | null, de: 'plan' | 'registradas') =>
     valor === null || (de === 'plan' ? !conPlan : hecho.total === 0) ? (
@@ -1714,7 +1727,7 @@ function BandaDeAntropometria({ repartidas, eje, geo }: { repartidas: readonly {
     const b = bordes[i];
     if (!b || !conDato[i]!.r) continue;
     const libre = (a: number, z: number) =>
-      a >= MARGEN + 2 && z <= ANCHO && bordes.every((o, k) => k === i || !o || o[1] + 14 < a || o[0] - 14 > z) && ocupados.every(([oa, oz]) => oz + 6 < a || oa - 6 > z);
+      a >= MARGEN + 2 && z <= ANCHO && bordes.every((o, k) => k === i || !o || o[1] + 4 < a || o[0] - 4 > z) && ocupados.every(([oa, oz]) => oz + 6 < a || oa - 6 > z);
     const lado = libre(b[1] + 4, b[1] + 4 + ROTULO) ? 'derecha' : libre(b[0] - 4 - ROTULO, b[0] - 4) ? 'izquierda' : null;
     if (!lado) continue;
     ladoDe.set(i, lado);
@@ -1782,7 +1795,8 @@ function BandaDeAntropometria({ repartidas, eje, geo }: { repartidas: readonly {
                     const centro = (tramos[j]!.y1 + tramos[j]!.y2) / 2;
                     return (
                       <g key={`rotulo-${p.clave}`}>
-                        {r0.corrido ? <polyline points={`${borde},${centro.toFixed(1)} ${(lado === 'derecha' ? borde + 3 : borde - 3).toFixed(1)},${r0.y.toFixed(1)} ${(lado === 'derecha' ? xTexto - 2 : xTexto + 2).toFixed(1)},${r0.y.toFixed(1)}`} className="vg-guia" /> : null}
+                        {/* La guía une cada rótulo con su barra: corta si va a la altura de su parte, quebrada si se corrió. */}
+                        <polyline points={`${borde},${centro.toFixed(1)} ${(lado === 'derecha' ? borde + 3 : borde - 3).toFixed(1)},${r0.y.toFixed(1)} ${(lado === 'derecha' ? xTexto - 2 : xTexto + 2).toFixed(1)},${r0.y.toFixed(1)}`} className={r0.corrido ? 'vg-guia' : 'vg-guia vg-guia--corta'} />
                         <text x={xTexto} y={r0.y + 3.5} textAnchor={lado === 'derecha' ? 'start' : 'end'} className="vg-chico vg-con-halo vg-rotulo-de-parte">
                           {`${numero(p.kg, 1)} kg · ${numero(p.porcentaje, 0)} %`}
                         </text>
@@ -1956,7 +1970,7 @@ const conLosGraficos = (eje: EjeDeLasSemanas) => `&preparar=1&graficos-desde=${e
 function AccionDeTomar({ href }: { href: string }) {
   return (
     <div className="area__accion">
-      <Enlace className="boton boton--secundario" href={href}>
+      <Enlace className="boton boton--secundario area__accion-principal" href={href}>
         <Icono nombre="mas" tamano={20} />
         Preparar una toma
       </Enlace>

@@ -373,6 +373,7 @@
   display: grid;
   grid-template-columns: 104px minmax(0, 1fr);
   gap: 1rem;
+  align-content: start;
   align-items: center;
 }
 
@@ -891,7 +892,7 @@
 }
 
 /* Sobre un control de adentro, la tarjeta no se eleva: se resalta el control, que hace lo suyo y no navega. */
-.vista-general > .area--tocable:has(:is(button, summary, a, .vg-grafico, .vg-semana):hover) {
+.vista-general > .area--tocable:has(:is(button, summary, a:not(.area__titulo-enlace), .vg-grafico, .vg-semana):hover) {
   top: 0;
   border-color: var(--borde);
   box-shadow: var(--sombra-suave);
@@ -924,7 +925,13 @@
   text-decoration: none;
 }
 
-.area--tocable:hover .area__titulo-enlace {
+.area--tocable:hover:not(:has(:is(button, summary, a:not(.area__titulo-enlace), .vg-grafico, .vg-semana):hover)) .area__titulo-enlace {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.area__titulo-enlace:hover {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
@@ -1022,6 +1029,10 @@
   fill: none;
   stroke: var(--tenue);
   stroke-width: 0.8;
+}
+
+.vg-guia--corta {
+  stroke: var(--grafico-hueco);
 }
 
 /* Series por zona: cada grupo, un plegable chico con el detalle por músculo. Los números en dos columnas fijas. */
@@ -1278,4 +1289,19 @@
 
 .vg-adjunto {
   display: block;
+  max-width: 30rem;
+}
+
+/* Series por zona sin anillo: lo que tiene un grupo general, por grupo. */
+.vg-sin-detalle {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  font-size: 0.75rem;
+  list-style: none;
+}
+
+.vg-sin-detalle b {
+  font-weight: 600;
 }

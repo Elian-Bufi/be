@@ -174,7 +174,7 @@ test('8 · segunda pasada (Elián, 2026-12-03): la tarjeta se toca entera, el t�
   assert.match(CSS, /\.vista-general > \.area--tocable:hover \{\s*top: -2px;[\s\S]*?box-shadow: var\(--vg-elevacion\);/);
   assert.match(CSS, /\.vista-general > \.area--tocable \{\s*position: relative;\s*top: 0;\s*cursor: pointer;/);
   assert.match(CSS, /\[data-tema='azul-noche'\] \.vista-general \{\s*--vg-elevacion:/);
-  assert.match(CSS, /\.area--tocable:has\(:is\(button, summary, a, \.vg-grafico, \.vg-semana\):hover\) \{\s*top: 0;/);
+  assert.match(CSS, /\.area--tocable:has\(:is\(button, summary, a:not\(\.area__titulo-enlace\), \.vg-grafico, \.vg-semana\):hover\) \{\s*top: 0;/);
   assert.match(CSS, /@media \(prefers-reduced-motion: reduce\) \{\s*\.vista-general > \.area--tocable \{/);
   assert.doesNotMatch(CSS.slice(CSS.indexOf('.vista-general > .area--tocable {'), CSS.indexOf('/* El título es el enlace del área')), /transform/);
   // Al pie, «Preparar la revisión de <área>» es el botón principal, con el período de los gráficos (DL-220).
@@ -192,7 +192,7 @@ test('9 · Antropometría: las medidas en tabla con el cambio, la toma en el cue
   // «Toma a toma»: cada parte con sus kilos y su %, al costado, corridos sin pisarse y con guía si hace falta.
   assert.match(TARJETAS, /rotulosSinPisarse\(tramos\.map\(\(s\) => \(s\.y1 \+ s\.y2\) \/ 2\), 11, y\(r\.peso\) \+ 4, base - 3\)/);
   assert.match(TARJETAS, /\{`\$\{numero\(p\.kg, 1\)\} kg · \$\{numero\(p\.porcentaje, 0\)\} %`\}/);
-  assert.match(TARJETAS, /r0\.corrido \? <polyline [^>]*className="vg-guia" \/> : null/);
+  assert.match(TARJETAS, /<polyline points=\{[^\n]*className=\{r0\.corrido \? 'vg-guia' : 'vg-guia vg-guia--corta'\} \/>/, 'cada rótulo, unido a su barra');
   assert.match(TARJETAS, /Toma a toma <small>composición en kg y % del peso de cada toma<\/small>/, 'el % con su base');
 });
 

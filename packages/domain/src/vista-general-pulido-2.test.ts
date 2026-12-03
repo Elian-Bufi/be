@@ -106,7 +106,7 @@ test('el detalle por músculo: cada grupo con sus músculos (plan por semana y r
     d.fuera.map((f) => [f.nombre, f.plan, f.registradas]),
     [
       ['Brazos', 2, 2],
-      ['Sin grupo', 0, 1],
+      ['Sin grupo en el catálogo', 0, 1],
     ],
   );
   // Sin la ampliación (un servidor anterior), ningún «sin detalle» inventado.

@@ -245,7 +245,7 @@ export function detalleDeLosGrupos(s: ResultadoDeEntrenamientoIndicadoYRegistrad
   const fueraDe = (m: GrupoMuscular | null) => m === null || GRUPO_DEL_ANILLO_DEL_GRUPO_GENERAL[m] === null;
   const claves = [...new Set([...(plan?.setsWithoutZonesByGroup ?? []), ...(s.recorded.setsWithoutZonesByGroup ?? [])].filter((x) => fueraDe(x.muscleGroup)).map((x) => x.muscleGroup))];
   const fuera = claves.map((m): SinDetalleFueraDeLosGrupos => ({
-    nombre: m === null ? 'Sin grupo' : NOMBRE_DEL_GRUPO_MUSCULAR[m],
+    nombre: m === null ? 'Sin grupo en el catálogo' : NOMBRE_DEL_GRUPO_MUSCULAR[m],
     plan: plan ? (plan.setsWithoutZonesByGroup ?? []).filter((x) => x.muscleGroup === m).reduce((n, x) => n + x.sets, 0) : null,
     registradas: (s.recorded.setsWithoutZonesByGroup ?? []).filter((x) => x.muscleGroup === m).reduce((n, x) => n + x.sets, 0),
   }));
