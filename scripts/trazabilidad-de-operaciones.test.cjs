@@ -210,6 +210,24 @@ FAMILIAS_DE_BE.TPB = 'DL-199';
  */
 FAMILIAS_DE_BE.CEJ = 'DL-207';
 /**
+ * FPF (DL-219, pedido de Dirección del 2026-12-03): la foto de perfil de una cuenta, leerla (la de varias, la de una y la
+ * de Administración) y quitarla. Subirla es MED (API-MED-01 y 02, con su finalidad nueva). El 09 no la tiene. Se declara
+ * aparte para que se integre sin pisar a otra familia en paralelo.
+ */
+FAMILIAS_DE_BE.FPF = 'DL-219';
+
+test('DL-219 · la familia FPF son las cuatro operaciones de la foto de perfil, cada una cita DL-219 y el 09 no la usa', () => {
+  const fpf = OPERACIONES.filter((o) => o.id.startsWith('API-FPF-'));
+  assert.deepEqual(fpf.map((o) => [o.id, o.metodo, o.ruta]), [
+    ['API-FPF-01', 'get', '/profile-photos'],
+    ['API-FPF-02', 'get', '/identities/{identityId}/profile-photo'],
+    ['API-FPF-03', 'delete', '/me/profile-photo'],
+    ['API-FPF-04', 'get', '/admin/profile-photos'],
+  ]);
+  for (const o of fpf) assert.ok(o.fuente.includes('DL-219'), `${o.id} no cita DL-219`);
+  assert.deepEqual([...del09.keys()].filter((id) => id.startsWith('API-FPF-')), []);
+});
+/**
  * DIA (DL-209, pedido de Dirección del 2026-12-02): el registro diario de la persona, con pasos, peso y horas de sueño, y
  * lo que ve el profesional que recibe sus hábitos. El 09 no la tiene, y no es HBT (los hábitos declarados, versionados como
  * un todo), ANT (las tomas) ni NUT. Se declara aparte para que se integre sin pisar a otra familia en paralelo.

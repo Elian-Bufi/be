@@ -35,6 +35,7 @@ import type { ActorAutenticado } from '../sesion/sesion.guard';
 import { ALMACEN_DE_MEDIOS, type AlmacenDeMedios } from './almacen-de-medios';
 import { leerCuerpoCrudo } from './cuerpo-crudo';
 import { EjecutorDeMedios } from './ejecutor';
+import { bloquearFotoDePerfil, fotosVisiblesPara, suprimirFotoDePerfil } from './fotos-de-perfil';
 import { miniaturaDesdeLoGuardado, procesarImagen, sha256, tipoAdmitido, variantesDesdeLoGuardado, type ImagenGuardable } from './procesamiento-de-imagen';
 import { RutasFirmadas } from './rutas-firmadas';
 
@@ -97,6 +98,8 @@ export const FINALIDAD_HACIA_API = {
   EVIDENCIA_DE_INGESTA: 'MEAL_EVIDENCE',
   // DL-123 (WP-ENTRENAMIENTO-SERIES): la imagen de un ejercicio propio de un profesional de Entrenamiento.
   REFERENCIA_DE_EJERCICIO: 'EXERCISE_REFERENCE',
+  // DL-219: la foto de perfil de una cuenta, una por identidad.
+  FOTO_DE_PERFIL: 'PROFILE_PHOTO',
 } as const satisfies Readonly<Record<FinalidadDeMedio, FinalidadApi>>;
 const FINALIDAD_DESDE_API = Object.fromEntries(Object.entries(FINALIDAD_HACIA_API).map(([b, a]) => [a, b])) as Readonly<Record<FinalidadApi, FinalidadDeMedio>>;
 export const PROCEDENCIA_HACIA_API = { GENERADA_POR_IA: 'AI_GENERATED', APORTADA_POR_LA_PERSONA: 'PERSON_PROVIDED' } as const;
@@ -111,6 +114,8 @@ const ALCANCE_DE_FINALIDAD: Readonly<Record<FinalidadDeMedio, Alcance>> = {
   RECETA_REFERENCIA: 'NUTRICION',
   EVIDENCIA_DE_INGESTA: 'NUTRICION',
   REFERENCIA_DE_EJERCICIO: 'ENTRENAMIENTO',
+  // DL-219: la foto de perfil no es de ningún área; su denegación se audita con el Alcance fijo del ejecutor de medios.
+  FOTO_DE_PERFIL: 'NUTRICION',
 };
 
 /** Cómo se audita un acceso: la foto de una comida es evidencia visual (08:395); la imagen de una receta, un medio. */
@@ -222,7 +227,8 @@ export class MediosService {
     return this.ejecutor.escribirIdempotente({
       operacion: 'API-MED-01',
       // La receta es UC-P10, la comida UC-P12 y el ejercicio, que se prescribe en el plan, UC-P15.
-      casoDeUso: declarada === 'MEAL_EVIDENCE' ? 'UC-P12' : declarada === 'EXERCISE_REFERENCE' ? 'UC-P15' : 'UC-P10',
+      // DL-219: la foto de perfil es del perfil propio (UC-P25).
+      casoDeUso: declarada === 'MEAL_EVIDENCE' ? 'UC-P12' : declarada === 'EXERCISE_REFERENCE' ? 'UC-P15' : declarada === 'PROFILE_PHOTO' ? 'UC-P25' : 'UC-P10',
       actor,
       ctx,
       recursoIntentado: null,
@@ -246,6 +252,11 @@ export class MediosService {
           // su autoría declarada: un recurso didáctico sin autoría no se acepta (REG-06-134). La base también lo exige.
           if (!(await esProfesionalDeEntrenamiento(tx, actor.identidadId))) throw errores.accionNoPermitida();
           if (pedido.authorship === null) throw errores.validacionFallida([{ code: 'EXERCISE_REFERENCE_AUTHORSHIP_REQUIRED', path: 'authorship' }]);
+        } else if (finalidad === 'FOTO_DE_PERFIL') {
+          // DL-219: la foto de perfil propia, de cualquier cuenta. La aporta la persona y no lleva autoría (la base también lo
+          // exige). Reemplazar la que hay pasa al subir los bytes (API-MED-02), no acá: crear la intención no es subir.
+          if (pedido.provenance !== 'PERSON_PROVIDED') throw errores.validacionFallida([{ code: 'PROFILE_PHOTO_IS_PERSON_PROVIDED', path: 'provenance' }]);
+          if (pedido.authorship !== null) throw errores.validacionFallida([{ code: 'PROFILE_PHOTO_WITHOUT_AUTHORSHIP', path: 'authorship' }]);
         } else if (!(await esProfesionalDeNutricion(tx, actor.identidadId))) {
           throw errores.accionNoPermitida();
         }
@@ -346,13 +357,27 @@ export class MediosService {
         }
       }
       // Imágenes en WebP (2026-12-02): todo se guarda en WebP con su miniatura; la imagen de una receta, en sus variantes.
-      const imagen = await procesarImagen(cuerpo.bytes, tipo, deReceta ? 'VARIANTES_WEBP' : 'WEBP');
+      // DL-219: la foto de perfil, cuadrada (640 px) con su miniatura de 256 px.
+      const dePerfil = previo.finalidad === 'FOTO_DE_PERFIL';
+      const imagen = await procesarImagen(cuerpo.bytes, tipo, deReceta ? 'VARIANTES_WEBP' : dePerfil ? 'PERFIL' : 'WEBP');
       return await conReintento(() =>
         this.prisma.$transaction(async (tx) => {
           const [medio] = await tx.$queryRaw<{ estado: FilaDeMedio['estado'] }[]>`SELECT "estado"::text AS "estado" FROM "medio" WHERE "id" = ${ruta.medioId}::uuid FOR NO KEY UPDATE`;
           if (!medio || medio.estado === 'SUPRIMIDO') throw errores.recursoNoEncontrado();
           // Dos subidas a la vez: la segunda encuentra lo de la primera y responde como un reintento.
           if (medio.estado === 'DISPONIBLE') return { data: this.mismaSubida(await tx.medio.findUniqueOrThrow({ where: { id: ruta.medioId } }), cuerpo.bytes) };
+          if (dePerfil) {
+            // DL-219: una foto de perfil por identidad. Con el cerrojo de su dueño, la que estaba se suprime en esta misma
+            // transacción: dos subidas que terminan a la vez se ordenan, y la segunda reemplaza a la primera.
+            await bloquearFotoDePerfil(tx, previo.propietarioId);
+            await suprimirFotoDePerfil(
+              tx,
+              this.almacen,
+              previo.propietarioId,
+              { motivo: 'REEMPLAZADA', fundamento: 'DL-219 · la foto de perfil anterior, reemplazada por su titular', ejecutor: 'API-MED-02' },
+              ruta.medioId,
+            );
+          }
           await this.almacen.guardar(tx, ruta.medioId, imagen.procesada.contenido);
           // DL-191: la miniatura (desde el 2026-12-02, de toda imagen); la grande de una receta es lo guardado.
           await this.almacen.guardarVariante(tx, ruta.medioId, 'MINIATURA', imagen.miniatura);
@@ -551,7 +576,21 @@ export class MediosService {
         return this.decidirImagenDeEjercicio(tx, actor, medio.id, medio.propietarioId, ctx);
       case 'EVIDENCIA_DE_INGESTA':
         return this.decidirFotoDeComida(tx, actor, medio, ctx);
+      case 'FOTO_DE_PERFIL':
+        return this.decidirFotoDePerfil(tx, actor, medio.id, medio.propietarioId, ctx);
     }
+  }
+
+  /**
+   * DL-219 · la foto de perfil, por API-MED-03: con la regla de API-FPF-01 (la propia, la de una persona o un profesional
+   * con un vínculo activo). Lo demás, el mismo 404 que lo inexistente. El sujeto es su dueño.
+   */
+  private async decidirFotoDePerfil(tx: Tx, actor: ActorAutenticado, medioId: string, propietarioId: string, ctx: ContextoDeSolicitud): Promise<string> {
+    const visibles = await fotosVisiblesPara(tx, actor.identidadId, [propietarioId]);
+    if (!visibles.some((f) => f.mediaId === medioId)) {
+      throw this.ejecutor.noRevelable({ operacion: 'API-MED-03', actorId: actor.identidadId, recurso: { tipo: RECURSO_DE_MEDIO, id: medioId }, sujetoId: propietarioId }, ctx);
+    }
+    return propietarioId;
   }
 
   /**

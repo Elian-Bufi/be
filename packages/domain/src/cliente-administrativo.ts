@@ -55,6 +55,7 @@ import {
   type IntencionDeImagenDeEjercicioDeTodosRequest,
 } from './contratos-ejercicios-de-administracion';
 import { IntencionDeSubidaResponseSchema } from './contratos-medios';
+import { FotosDePerfilResponseSchema } from './contratos-foto-de-perfil';
 import {
   AlimentoDelCanonResponseSchema,
   AlimentoParaRevisarResponseSchema,
@@ -226,6 +227,10 @@ export function crearClienteAdministrativo(opciones: { readonly baseUrl: string;
     /** API-ADM-15 — cambiar el nombre profesional (UF-D7), contra el que se vio, con su clave de idempotencia. */
     cambiarNombreProfesional(token: string, profesionalId: string, pedido: CambiarNombreProfesionalRequest, claveDeIdempotencia: string) {
       return llamar('POST', `/admin/professionals/${encodeURIComponent(profesionalId)}/name`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: FichaDeProfesionalResponseSchema });
+    },
+    /** API-FPF-04 — las fotos de perfil de profesionales o de quienes pidieron serlo, para la ficha y las listas (DL-219). */
+    fotosDePerfil(token: string, identidades: readonly string[]) {
+      return llamar('GET', `/admin/profile-photos?identityIds=${identidades.map(encodeURIComponent).join(',')}`, { token, esquema: FotosDePerfilResponseSchema });
     },
     /** API-SPR-03 — los pedidos para ser profesional que esperan, del más viejo al más nuevo (DL-210). */
     pedidosParaSerProfesional(token: string, consulta: ConsultarPedidosParaSerProfesionalRequest) {

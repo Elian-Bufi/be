@@ -3818,10 +3818,13 @@ enum MetodoDeCalculoNutricional {
 /// DL-120: para qué es el medio. Una foto de una comida es del titular y nunca se reusa como imagen de receta.
 /// DL-123 (WP-ENTRENAMIENTO-SERIES): REFERENCIA_DE_EJERCICIO, la imagen de un ejercicio propio de un profesional de
 /// Entrenamiento. Entró en su propia migración: PostgreSQL no usa un valor de enum en la transacción que lo crea.
+/// DL-219 (pedido de Dirección del 2026-12-03): FOTO_DE_PERFIL, la foto de perfil de una cuenta. Una DISPONIBLE por
+/// propietario (índice único parcial, en su migración); siempre aportada por la persona y sin autoría (CHECK).
 enum FinalidadDeMedio {
   RECETA_REFERENCIA
   EVIDENCIA_DE_INGESTA
   REFERENCIA_DE_EJERCICIO
+  FOTO_DE_PERFIL
 }
 
 /// DL-120: PENDIENTE (intención sin bytes) → DISPONIBLE (subido y recodificado) → SUPRIMIDO (bytes borrados). Trigger.
