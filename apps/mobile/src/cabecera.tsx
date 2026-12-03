@@ -29,7 +29,6 @@ import { Animated, Image, Pressable, Text, View } from 'react-native';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { AVISOS_DE_PRUEBA_VISIBLES } from './ambiente';
 import { useApariencia } from './apariencia';
-import { TuFotoEnLaCabecera } from './foto-de-perfil';
 import { Icono } from './icono';
 import { LineaDeActualizacion } from './estados';
 import { textoDeVolverA, type Ruta } from './navegacion';
@@ -51,7 +50,6 @@ export function Cabecera({
   titulo,
   cubierta,
   altoContraste = false,
-  fotoPropia,
 }: {
   /** Adónde vuelve el botón de volver. `null`: la pantalla no lo lleva (una raíz, Bienvenida). */
   volverA: Ruta | null;
@@ -69,8 +67,6 @@ export function Cabecera({
   /** De 0 a 1: si hay contenido detrás (AV2-T26). Lo mueve App.tsx al desplazar. */
   cubierta?: Animated.Value;
   altoContraste?: boolean;
-  /** DL-219: con sesión, tu foto de perfil a la derecha (solo si tenés), que lleva a Perfil. */
-  fotoPropia?: { readonly token: string; readonly identidad: string; readonly abrir: () => void };
 }) {
   const { tema } = useApariencia();
   return (
@@ -99,7 +95,6 @@ export function Cabecera({
           ) : null}
         </View>
         <View style={[estilos.lado, estilos.derecha]}>
-          {conSesion && fotoPropia ? <TuFotoEnLaCabecera token={fotoPropia.token} identidad={fotoPropia.identidad} abrirPerfil={fotoPropia.abrir} /> : null}
           {conSesion && abrirNovedades ? (
             <Pressable accessibilityRole="button" accessibilityLabel={sinLeer ? `Novedades, ${sinLeer} sin leer` : 'Novedades'} onPress={abrirNovedades} style={({ pressed }) => [estilos.botonRedondo, pressed && estilos.presionado]}>
               <Icono nombre="novedades" tamano={24} tono="texto" />
