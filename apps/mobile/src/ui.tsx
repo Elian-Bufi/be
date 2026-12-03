@@ -347,18 +347,23 @@ export function Segmentos<T extends string>({
  *   de dos palabras («Mapa corporal») cede ancho y pasa a dos líneas; las de una palabra no se achican. Si no entran, por
  *   ejemplo con letra grande, bajan a otra fila, enteras.
  * - La elegida va en negrita y con la raya: el color no es la única señal. Rol `tablist` con `tab` adentro.
- * - Cada pestaña mide al menos 48 dp de alto.
+ * - Cada pestaña mide al menos 48 dp de alto. Con `fina` (Entrenamiento; crítica de Dirección del 2026-12-03), 36 dp de
+ *   alto con menos relleno y la letra predeterminada del teléfono, sin negrita fuerte; el área que se toca sigue en 48 dp
+ *   (`hitSlop`).
  */
 export function Pestanas<T extends string>({
   etiqueta,
   opciones,
   valor,
   alElegir,
+  fina = false,
 }: {
   etiqueta: string;
   opciones: readonly { readonly valor: T; readonly texto: string; readonly icono?: NombreDeIcono }[];
   valor: T;
   alElegir: (valor: T) => void;
+  /** Más baja y con menos relleno: la fila de pestañas no compite con el contenido. */
+  fina?: boolean;
 }) {
   const { width, fontScale } = useWindowDimensions();
   const unaFila = entranEnUnaFila(opciones, width - 2 * RELLENO_DE_LAS_PESTANAS, Math.max(1, fontScale));
@@ -373,21 +378,22 @@ export function Pestanas<T extends string>({
             accessibilityState={{ selected: elegida }}
             accessibilityLabel={o.texto}
             onPress={() => alElegir(o.valor)}
-            style={({ pressed }) => [estilos.pestana, { flexShrink: o.texto.includes(' ') ? 1 : 0 }, pressed && estilos.presionado]}
+            hitSlop={fina ? { top: 6, bottom: 6 } : undefined}
+            style={({ pressed }) => [estilos.pestana, fina && estilos.pestanaFina, { flexShrink: o.texto.includes(' ') ? 1 : 0 }, pressed && estilos.presionado]}
           >
             {o.icono ? (
               <View style={estilos.contenidoDeOpcion}>
                 <Icono nombre={o.icono} tamano={18} tono={elegida ? 'texto' : 'tenue'} />
-                <Text style={[estilos.textoDePestana, elegida && estilos.textoDePestanaElegida, estilos.textoConIcono]} numberOfLines={2}>
+                <Text style={[estilos.textoDePestana, elegida && estilos.textoDePestanaElegida, fina && estilos.textoDePestanaFina, fina && elegida && estilos.textoDePestanaFinaElegida, estilos.textoConIcono]} numberOfLines={2}>
                   {o.texto}
                 </Text>
               </View>
             ) : (
-              <Text style={[estilos.textoDePestana, elegida && estilos.textoDePestanaElegida]} numberOfLines={2}>
+              <Text style={[estilos.textoDePestana, elegida && estilos.textoDePestanaElegida, fina && estilos.textoDePestanaFina, fina && elegida && estilos.textoDePestanaFinaElegida]} numberOfLines={2}>
                 {o.texto}
               </Text>
             )}
-            <View style={[estilos.rayaDePestana, elegida && estilos.rayaDePestanaElegida]} />
+            <View style={[estilos.rayaDePestana, fina && estilos.rayaDePestanaFina, elegida && estilos.rayaDePestanaElegida]} />
           </Pressable>
         );
       })}
@@ -922,6 +928,11 @@ export const estilos = estilosPorTema((COLOR) => ({
   textoDePestanaElegida: { fontWeight: '800', color: COLOR.texto },
   rayaDePestana: { alignSelf: 'stretch', height: 3, marginTop: 6, borderRadius: 2, backgroundColor: 'transparent' },
   rayaDePestanaElegida: { backgroundColor: COLOR.acento },
+  // La variante fina: 36 dp, menos relleno y la letra del teléfono (14 sp, la predeterminada), sin negrita fuerte.
+  pestanaFina: { minHeight: 36, paddingTop: 4 },
+  textoDePestanaFina: { fontSize: 14, lineHeight: 18, fontWeight: '400' },
+  textoDePestanaFinaElegida: { fontWeight: '700' },
+  rayaDePestanaFina: { height: 2, marginTop: 4 },
   etiqueta: { fontSize: 16, fontWeight: '600', color: COLOR.texto, marginBottom: 4 },
   entrada: { minHeight: 48, borderWidth: 1, borderColor: COLOR.bordeControl, borderRadius: 8, paddingHorizontal: 12, fontSize: 16, color: COLOR.texto, backgroundColor: COLOR.superficie },
   entradaConError: { borderColor: COLOR.error, borderWidth: 2 },

@@ -64,7 +64,6 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Re
 import { AccessibilityInfo, Alert, Text, useWindowDimensions, Vibration, View } from 'react-native';
 import { ajustesDelDescanso, marcaDeLaExplicacion, useAjustesDelDescanso } from '../ajustes-del-descanso';
 import { tocarPorUnError, tocarTrasLaSerie } from '../haptica';
-import { HoraDeLoQueVes } from '../hora-en-pantalla';
 import { usePantallaEncendida } from '../pantalla-encendida-en-la-sesion';
 import { preferenciasDelTelefono, usePreferenciasDelTelefono } from '../preferencias-en-el-telefono';
 import { seMuestraLaExplicacion } from '../explicacion-de-los-tiempos';
@@ -163,6 +162,7 @@ import {
 } from './sesion-enfocada';
 import { RutinaDeLaSesion } from './rutina-de-la-sesion';
 import { TarjetaDelCardio } from './tarjeta-del-cardio';
+import { textoDeLaDuracionEstimada } from '../duracion-de-la-sesion';
 import { cardioDeLaPrescripcion, empezarElCardio, leerLaDuracionDelCardio, pausarElCardio, segundosAlTerminarElCardio, seguirElCardio, serieDelCardio, TEXTOS_DEL_CARDIO } from '../cronometro-del-cardio';
 import { TEXTOS_DE_LA_RUTINA } from '../rutina-en-la-sesion';
 import { SustituirEjercicio } from './sustituir-ejercicio';
@@ -347,8 +347,8 @@ export function PantallaDeEntrenamiento({ token, identidadId, salir, ir }: { tok
   return (
     <View>
       <TituloSoloEnLaCabecera>{COPY_ENTRENAMIENTO.pestana}</TituloSoloEnLaCabecera>
-      <HoraDeLoQueVes />
-      <Pestanas etiqueta="Qué ver de tu entrenamiento" opciones={VISTAS} valor={vista} alElegir={setVista} />
+      {/* Crítica de Dirección del 2026-12-03: el renglón «Al día, 15:44» no va en Entrenamiento (ocupaba lugar sin aportar). */}
+      <Pestanas etiqueta="Qué ver de tu entrenamiento" opciones={VISTAS} valor={vista} alElegir={setVista} fina />
       {contenido}
       {/* REV-A (DL-134): las revisiones de tu profesional, completas; son historia, así que están aunque no haya plan. */}
       {vista !== 'HOY' ? <Boton texto={COPY_REVISIONES_PROPIAS.entrada} tipo="secundario" onPress={() => ir({ nombre: 'revisiones', area: 'ENTRENAMIENTO' })} /> : null}
@@ -952,6 +952,8 @@ function TarjetaDeOcurrencia({
   // PA-03 (DL-160): «Ya la hice» registra la sesión por pasos, sin cronómetros, también hoy. Solo sin borrador.
   const local = useEntrenamientoLocal();
   const yaLaHice = sePuedeOfrecer(o, enCurso, local.sesiones());
+  // Crítica de Dirección del 2026-12-03: la duración estimada (E01, la misma cuenta del website). Sin datos, nada.
+  const estimada = textoDeLaDuracionEstimada(o.plannedSession);
 
   /**
    * Empezar una sesión con otra pendiente: la persona decide si la saltea o la deja pendiente (Dirección, 2026-10-16).
@@ -989,10 +991,11 @@ function TarjetaDeOcurrencia({
         </View>
         <View style={estilos.textosDeSesion}>
           <Subtitulo>{o.plannedSession.label}</Subtitulo>
-          <Parrafo tenue>{`${ejerciciosYSeries(o.plannedSession.prescriptions)}${deHoy ? '' : ` · ${fechaCivil(o.date)}`}`}</Parrafo>
+          <Parrafo tenue>{`${ejerciciosYSeries(o.plannedSession.prescriptions)}${estimada ? ` · ${estimada}` : ''}${deHoy ? '' : ` · ${fechaCivil(o.date)}`}`}</Parrafo>
         </View>
       </View>
-      <Insignia texto={vista.texto} hecha={vista.hecha} etiqueta="Estado" icono={vista.icono} />
+      {/* Crítica de Dirección del 2026-12-03: «No iniciada» repetía el botón («Iniciar entrenamiento»); los otros estados quedan. */}
+      {vista.texto === COPY_ENTRENAMIENTO.noIniciada ? null : <Insignia texto={vista.texto} hecha={vista.hecha} etiqueta="Estado" icono={vista.icono} />}
       {/* La acción va arriba, antes de lo planificado: con una sesión larga, al final de la tarjeta quedaba fuera de la vista. */}
       {fallo ? <Aviso tipo="error" titulo={fallo} /> : null}
       {problema ? <Aviso tipo="error" titulo={problema} /> : null}
@@ -2384,7 +2387,9 @@ export function PantallaDeSesion({
 // ─── La ejecución registrada, con su corrección ─────────────────────────────────────────────
 
 /** «60 kg × 8 reps · RIR 2 · esfuerzo 7». Una carga que no se registró se dice así: no es «sin carga» (06:5675). */
-function textoDeSerie(s: { load: { value: number; unit: string } | null; completedRepetitions: number | null; rir: number | null; perceivedExertion: number | null }): string {
+function textoDeSerie(s: { load: { value: number; unit: string } | null; completedRepetitions: number | null; rir: number | null; perceivedExertion: number | null; durationSeconds?: number | null }): string {
+  // DL-223: la serie de un cardio dice cuánto duró, sin «carga no registrada × — reps».
+  if (s.load === null && s.completedRepetitions === null && typeof s.durationSeconds === 'number') return `${TEXTOS_DEL_CARDIO.medido} ${textoDeTiempo(s.durationSeconds)}`;
   const reps = s.completedRepetitions === null ? '—' : numero(s.completedRepetitions);
   return `${s.load ? cantidad(s.load.value, s.load.unit) : 'carga no registrada'} × ${reps} ${COPY_ENTRENAMIENTO.reps.toLowerCase()}${s.rir !== null ? ` · RIR ${numero(s.rir)}` : ''}${s.perceivedExertion !== null ? ` · esfuerzo ${numero(s.perceivedExertion)}` : ''}`;
 }

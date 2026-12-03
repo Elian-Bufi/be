@@ -101,10 +101,11 @@ describe('TEST-PG-008 · las cuatro pantallas (lectura del código)', () => {
     expect(app).not.toMatch(/setInterval\([^)]*actualizarLoQueSeVe/);
   });
 
-  test('la hora, debajo del título de cada una (en Nutrición y Entrenamiento, arriba: el título va en la cabecera, A32-03)', () => {
+  test('la hora, debajo del título de cada una (en Nutrición, arriba: el título va en la cabecera, A32-03); Entrenamiento ya no la lleva', () => {
     expect(leer('pantallas', 'inicio.tsx')).toMatch(/<Titulo>\{fechaLarga\(hoy\)\}<\/Titulo>\s*(\{\}\s*)?<HoraDeLoQueVes \/>/);
     expect(leer('pantallas', 'nutricion.tsx')).toMatch(/<TituloSoloEnLaCabecera>\{COPY_NUTRICION\.pestana\}<\/TituloSoloEnLaCabecera>\s*<HoraDeLoQueVes \/>/);
-    expect(leer('pantallas', 'entrenamiento.tsx')).toMatch(/<TituloSoloEnLaCabecera>\{COPY_ENTRENAMIENTO\.pestana\}<\/TituloSoloEnLaCabecera>\s*<HoraDeLoQueVes \/>/);
+    // Crítica de Dirección del 2026-12-03: en Entrenamiento, «Al día, 15:44» ocupaba lugar sin aportar.
+    expect(leer('pantallas', 'entrenamiento.tsx')).not.toMatch(/<HoraDeLoQueVes \/>/);
     expect(leer('pantallas', 'novedades.tsx')).toMatch(/<Titulo>\{COPY_NOVEDADES\.titulo\}<\/Titulo>\s*<HoraDeLoQueVes \/>/);
   });
 
