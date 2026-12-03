@@ -8,13 +8,14 @@
  * - **Un solo eje para las tres tarjetas:** el mismo ancho lógico (400), el mismo margen y el mismo paso por semana.
  * - **Tinta de datos neutra** (`--vg-dato`) para las series sueltas; el color, para las partes de un todo; el del área,
  *   para el ciclo y la franja «desde la revisión».
- * - **Cada gráfico se lee sin el globo:** su lectura en texto (`aria-label`) y su gemelo en tabla («Ver los números»).
+ * - **Cada gráfico se lee sin el globo:** su lectura en texto (`aria-label`) y su gemelo en tabla para el lector de
+ *   pantalla (`NumerosParaElLector`, fuera de la vista desde el 2026-12-03).
  *   Los gráficos por semana son un grupo con una marca por semana que se puede consultar con el ratón, el foco o un toque:
  *   una sola es tabulable y las flechas recorren las demás (Escape cierra el globo). Las marcas de un `role="img"` no
  *   reciben el foco (crítica 3).
  * - **Un faltante no es un cero:** la semana sin datos va con contorno y la línea se corta.
  */
-import { numero, numeroConPrecision, type EjeDeLasSemanas } from '@be/domain';
+import { numero, type EjeDeLasSemanas } from '@be/domain';
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { diaYMesCivil } from '../../../../lib/formato';
 
@@ -35,9 +36,6 @@ export function geometriaDelEje(n: number) {
 export type GeometriaDelEje = ReturnType<typeof geometriaDelEje>;
 
 const f1 = (x: number) => Math.round(x * 10) / 10;
-
-/** Los dos valores de una mancuerna con los mismos decimales: «89,0 · 88,1», no «89 · 88,1». */
-const decimalesDelPar = (m: { anterior: number; ultima: number }) => (Math.round(m.anterior * 10) % 10 !== 0 || Math.round(m.ultima * 10) % 10 !== 0 ? 1 : 0);
 
 // ─── El globo ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -348,7 +346,7 @@ export function AnilloDeComposicion({ anillos, centro, lectura }: { anillos: rea
   );
 }
 
-// ─── Barras pareadas, fuerza y mancuernas ─────────────────────────────────────────────────────────
+// ─── Barras pareadas y fuerza ─────────────────────────────────────────────────────────────────────
 
 export interface FilaPareada {
   readonly nombre: string;
@@ -410,135 +408,111 @@ export function BarrasPareadas({ filas, lectura }: { filas: readonly FilaPareada
   );
 }
 
-/** Miniaturas del 1RM estimado: una línea por ejercicio, con la primera y la última estimación. Una semana sin el ejercicio corta la línea. */
-export function LineasDeFuerza({ filas, lectura }: { filas: readonly { nombre: string; porSemana: readonly (number | null)[] }[]; lectura: string }) {
-  const xa = 118;
-  const xb = 300;
+/** Una fila de «1RM estimado o mejor serie»: el ejercicio, qué se dibuja y un valor por semana (`null`: sin el dato). */
+export interface FilaDeFuerza {
+  readonly nombre: string;
+  /** `1RM`: el 1RM estimado de cada semana; `MEJOR_SERIE`: la mejor serie de cada semana (carga × repeticiones). */
+  readonly tipo: '1RM' | 'MEJOR_SERIE';
+  /** La carga de cada semana (el 1RM o la de la mejor serie), en el eje de semanas de la tarjeta. */
+  readonly porSemana: readonly (number | null)[];
+  /** Lo que se escribe de cada semana: «62 kg», «60 kg × 8». */
+  readonly textos: readonly (string | null)[];
+}
+
+/**
+ * Las miniaturas de la fuerza: una fila por ejercicio, con el nombre entero (salta de renglón, sin «…»), qué se mide, la
+ * línea de las semanas y la primera y la última. Una semana sin el ejercicio corta la línea. Se lee en una frase: la fila
+ * entera va oculta para el lector, que tiene la lectura y la tabla.
+ */
+export function LineasDeFuerza({ filas, lectura }: { filas: readonly FilaDeFuerza[]; lectura: string }) {
+  const W = 120;
+  const H = 30;
   return (
-    <GraficoQueSeLee alto={14 + filas.length * 34} lectura={lectura}>
-      <text x={xb + 14} y={9} className="vg-chico">
-        primera
-      </text>
-      <text x={ANCHO} y={9} textAnchor="end" className="vg-chico">
-        última
-      </text>
-      {filas.map((f, k) => {
+    <div className="vg-fuerza" role="img" aria-label={lectura}>
+      <div className="vg-fuerza__fila vg-fuerza__fila--cabecera" aria-hidden="true">
+        <span />
+        <span />
+        <span>primera</span>
+        <span>última</span>
+      </div>
+      {filas.map((f) => {
         const n = f.porSemana.length;
-        const px = (i: number) => xa + ((xb - xa) * (i + 0.5)) / Math.max(1, n);
         const vals = f.porSemana.filter((v): v is number => v !== null);
-        const y0 = 14 + k * 34;
-        const lo = Math.min(...vals) - 1;
-        const hi = Math.max(...vals) + 1;
-        const y = (v: number) => y0 + 27 - ((v - lo) / (hi - lo || 1)) * 25;
+        const lo = Math.min(...vals);
+        const hi = Math.max(...vals);
+        const px = (i: number) => 4 + ((W - 8) * (i + 0.5)) / Math.max(1, n);
+        const py = (v: number) => H - 5 - ((v - lo) / (hi - lo || 1)) * (H - 10);
         const tramos: [number, number][][] = [];
         let tramo: [number, number][] = [];
         f.porSemana.forEach((v, i) => {
           if (v === null) {
             if (tramo.length) tramos.push(tramo);
             tramo = [];
-          } else tramo.push([px(i), y(v)]);
+          } else tramo.push([px(i), py(v)]);
         });
         if (tramo.length) tramos.push(tramo);
-        const pri = vals[0];
-        const ult = vals[vals.length - 1];
+        const textos = f.textos.filter((t): t is string => t !== null);
         return (
-          <g key={f.nombre}>
-            <text x={0} y={y0 + 18} className="vg-fila">
-              {f.nombre.length > 20 ? `${f.nombre.slice(0, 19)}…` : f.nombre}
-            </text>
-            {tramos
-              .filter((t) => t.length > 1)
-              .map((t, i) => (
-                <polyline key={i} points={t.map(([a, b]) => `${f1(a)},${f1(b)}`).join(' ')} className="vg-linea vg-linea--fina" />
-              ))}
-            {f.porSemana.map((v, i) => (v === null ? null : <circle key={i} cx={px(i)} cy={y(v)} r={2.4} className="vg-dato" />))}
-            {pri !== undefined ? (
-              <text x={xb + 14} y={y0 + 18}>
-                {numero(pri, pri % 1 ? 1 : 0)} kg
-              </text>
-            ) : null}
-            {ult !== undefined ? (
-              <text x={ANCHO} y={y0 + 18} textAnchor="end" className="vg-fuerte">
-                {numero(ult, ult % 1 ? 1 : 0)} kg
-              </text>
-            ) : null}
-          </g>
+          <div key={f.nombre} className="vg-fuerza__fila" data-tipo={f.tipo} aria-hidden="true">
+            <span className="vg-fuerza__nombre">
+              {f.nombre}
+              <small>{f.tipo === '1RM' ? '1RM estimado' : 'mejor serie de cada semana'}</small>
+            </span>
+            <svg className="vg-fuerza__linea" viewBox={`0 0 ${W} ${H}`}>
+              {tramos
+                .filter((t) => t.length > 1)
+                .map((t, i) => (
+                  <polyline key={i} points={t.map(([a, b]) => `${f1(a)},${f1(b)}`).join(' ')} className="vg-linea vg-linea--fina" />
+                ))}
+              {f.porSemana.map((v, i) => (v === null ? null : <circle key={i} cx={px(i)} cy={py(v)} r={2.4} className="vg-dato" />))}
+            </svg>
+            <span className="vg-fuerza__valor">{textos[0] ?? '—'}</span>
+            <span className="vg-fuerza__valor vg-fuerza__valor--fuerte">{textos[textos.length - 1] ?? '—'}</span>
+          </div>
         );
       })}
-    </GraficoQueSeLee>
-  );
-}
-
-/** Mancuernas: la toma anterior (aro) y la última (punto), cada medida en su escala mínima. */
-export function Mancuernas({ filas, lectura }: { filas: readonly { nombre: string; unidad: string; anterior: number; ultima: number; escala: { abajo: number; arriba: number } }[]; lectura: string }) {
-  const xa = 130;
-  const xb = 300;
-  return (
-    <GraficoQueSeLee alto={4 + filas.length * 22} lectura={lectura}>
-      {filas.map((m, k) => {
-        const y = 12 + k * 22;
-        const x = (v: number) => xa + ((v - m.escala.abajo) / (m.escala.arriba - m.escala.abajo || 1)) * (xb - xa);
-        return (
-          <g key={m.nombre}>
-            <text x={0} y={y + 3.5} className="vg-fila">
-              {m.nombre}
-            </text>
-            <line x1={xa} x2={xb} y1={y} y2={y} className="vg-pista" />
-            <line x1={x(m.anterior)} x2={x(m.ultima)} y1={y} y2={y} className="vg-linea vg-linea--mancuerna" />
-            <circle cx={x(m.anterior)} cy={y} r={4} className="vg-aro-dato" />
-            <circle cx={x(m.ultima)} cy={y} r={4.5} className="vg-dato" />
-            <text x={ANCHO} y={y + 3.5} textAnchor="end">
-              <tspan>{numeroConPrecision(m.anterior, decimalesDelPar(m))}</tspan> · <tspan className="vg-fuerte">{numeroConPrecision(m.ultima, decimalesDelPar(m))}</tspan> {m.unidad}
-            </text>
-          </g>
-        );
-      })}
-    </GraficoQueSeLee>
+    </div>
   );
 }
 
 // ─── Lo que acompaña a cada gráfico ───────────────────────────────────────────────────────────────
 
-/** El gemelo en tabla de un gráfico, con todo lo que dibuja. */
-export function VerLosNumeros({ titulo, cabecera, filas }: { titulo: string; cabecera: readonly string[]; filas: readonly (readonly (string | number)[])[] }) {
+/**
+ * El gemelo en tabla de un gráfico, con todo lo que dibuja, **para el lector de pantalla**: fuera de la vista (pedido de
+ * Elián del 2026-12-03: «Ver los números» se iba de las tarjetas), pero en el orden de lectura, después del gráfico. El
+ * gráfico lo nombra con `aria-describedby` cuando lo necesita.
+ */
+export function NumerosParaElLector({ titulo, cabecera, filas, id }: { titulo: string; cabecera: readonly string[]; filas: readonly (readonly (string | number)[])[]; id?: string }) {
   return (
-    <details className="vg-numeros">
-      <summary>
-        Ver los números<span className="visualmente-oculto"> · {titulo}</span>
-      </summary>
-      <div className="vg-numeros__tabla">
-        <table>
-          <caption className="visualmente-oculto">{titulo}</caption>
-          <thead>
-            <tr>
-              {cabecera.map((c) => (
-                <th key={c} scope="col">
+    <table className="visualmente-oculto" id={id}>
+      <caption>{titulo}</caption>
+      <thead>
+        <tr>
+          {cabecera.map((c) => (
+            <th key={c} scope="col">
+              {c}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {filas.map((f, i) => (
+          <tr key={i}>
+            {f.map((c, j) =>
+              j === 0 ? (
+                <th key={j} scope="row">
                   {c}
                 </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {filas.map((f, i) => (
-              <tr key={i}>
-                {f.map((c, j) =>
-                  j === 0 ? (
-                    <th key={j} scope="row">
-                      {c}
-                    </th>
-                  ) : (
-                    <td key={j}>{c}</td>
-                  ),
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </details>
+              ) : (
+                <td key={j}>{c}</td>
+              ),
+            )}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
-
 /** Las marcas de la leyenda, las mismas del gráfico. */
 export const MARCA = {
   barra: (color = '--vg-dato') => (

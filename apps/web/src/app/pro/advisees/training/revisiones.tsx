@@ -29,6 +29,7 @@ import {
   type ContextoDeRevisionDeEntrenamientoResponse,
   type EjecucionDeEntrenamiento,
   type EvaluacionDeEntrenamiento,
+  type GraficoAdjunto,
   type OrigenDeDato,
   type PlanConObjetivos,
   type RevisionDeEntrenamiento,
@@ -50,6 +51,8 @@ import { GraficoDelPeriodo } from '../grafico-del-periodo';
 import { EjemploDeRevisiones } from '../ejemplos-de-la-ficha';
 import { SesionesDelPeriodo } from './las-ultimas-semanas';
 import { OtrasAreas } from '../seguimiento/otras-areas-en-pantalla';
+import { EleccionDeGraficos, GraficosAdjuntos, loQueFaltaEnLosGraficos, periodoDeLosGraficos } from '../seguimiento/graficos-adjuntos';
+import { useSearchParams } from 'next/navigation';
 import { avisoDeMarcasQuitadas, marcasDelPeriodoNuevo, referenciasMarcadas, versionesDelPlan } from '../evidencia';
 import { SeleccionDeEvidencia, type CandidataDeEvidencia } from '../evidencia-de-revision';
 import { EvidenciaRegistrada } from '../evidencia-registrada';
@@ -283,10 +286,14 @@ function FormularioDeRevision({
   const proxima = fechaQueResulta(cuando, hoy);
   const [nuevoObjetivo, setNuevoObjetivo] = useState('');
   const [fundamentoDelObjetivo, setFundamentoDelObjetivo] = useState('');
+  // DL-220: hasta tres gráficos de la Vista general, con su nota; el período, el de la tarjeta de la que se vino.
+  const [graficos, setGraficos] = useState<GraficoAdjunto[]>([]);
+  const parametros = useSearchParams();
+  const periodoDeGraficos = periodoDeLosGraficos(new URLSearchParams(parametros.toString()), contexto.period);
   // ED-04: los avisos se muestran al enviar y se actualizan al salir de cada campo.
   const avisos = useAvisosVivos(loQueFaltaParaRegistrar);
   const errores = avisos.errores;
-  useCambiosSinGuardar(evidencia.size > 0 || resultado !== '' || cuando.tipo !== 'NADA' || [interpretacion, fundamento, accion, nuevoObjetivo, fundamentoDelObjetivo].some((t) => t.trim() !== ''), 'la revisión');
+  useCambiosSinGuardar(evidencia.size > 0 || resultado !== '' || cuando.tipo !== 'NADA' || graficos.length > 0 || [interpretacion, fundamento, accion, nuevoObjetivo, fundamentoDelObjetivo].some((t) => t.trim() !== ''), 'la revisión');
   const [enviando, setEnviando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
 
@@ -341,6 +348,7 @@ function FormularioDeRevision({
     const problemas: { id: string; texto: string }[] = [];
     if (evidencia.size === 0) problemas.push({ id: 'trn-revision-evidencia', texto: 'Elegí la evidencia que examinaste.' });
     if (!interpretacion.trim()) problemas.push({ id: 'trn-revision-interpretacion', texto: 'Falta la interpretación.' });
+    problemas.push(...loQueFaltaEnLosGraficos(graficos, 'trn-revision-graficos'));
     if (!resultado) problemas.push({ id: 'trn-revision-resultado', texto: 'Elegí un resultado.' });
     if (!fundamento.trim()) problemas.push({ id: 'trn-revision-fundamento', texto: 'Falta el fundamento.' });
     if (!accion.trim()) problemas.push({ id: 'trn-revision-accion', texto: resultado === 'FINALIZE' ? 'Describí el cierre.' : 'Falta la próxima acción.' });
@@ -385,6 +393,7 @@ function FormularioDeRevision({
               }
             : {}),
         },
+        ...(graficos.length > 0 ? { attachedCharts: graficos.map((g) => ({ ...g, note: g.note.trim() })) } : {}),
       },
       intento.actual(),
     );
@@ -438,6 +447,7 @@ function FormularioDeRevision({
         <div className="revision-nueva__tarjeta">
           <PasoDeLaRevision numero={2} titulo="Lo que observaste">
             <AreaDeTexto id="trn-revision-interpretacion" etiqueta="Interpretación" ayuda={AYUDA_DE_LA_INTERPRETACION} valor={interpretacion} onCambiar={setInterpretacion} maximo={4000} porCampo={porCampo} />
+            <EleccionDeGraficos id="trn-revision-graficos" area="ENTRENAMIENTO" periodo={periodoDeGraficos} valor={graficos} onCambiar={setGraficos} lectura={{ token, asesoradoId, sesionPerdida }} errores={porCampo} />
           </PasoDeLaRevision>
           <PasoDeLaRevision numero={3} titulo="Lo que decidís">
             <ResultadoDeLaRevision
@@ -549,6 +559,8 @@ function ItemDeRevision({
         Fundamento: {revision.rationale} · {revision.result === 'FINALIZE' ? 'Cierre' : 'Próxima acción'}: {revision.nextAction.description}
       </p>
       <GraficoDelPeriodo>{() => <SesionesDelPeriodo desde={revision.period.start} hasta={revision.period.end} />}</GraficoDelPeriodo>
+      {/* DL-220: los gráficos de la Vista general que se adjuntaron, con su nota. */}
+      <GraficosAdjuntos area="ENTRENAMIENTO" graficos={revision.attachedCharts} lectura={{ token, asesoradoId, sesionPerdida }} />
       <EvidenciaRegistrada
         area="TRAINING"
         revision={revision}

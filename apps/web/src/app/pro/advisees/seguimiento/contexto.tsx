@@ -142,6 +142,49 @@ export function ProveedorDelSeguimiento({
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
 
+/**
+ * DL-220: un gráfico de la Vista general fuera de la ficha (adjunto a una revisión, o su vista previa al prepararla), con
+ * el período con que se adjuntó. Las mismas lecturas de la tarjeta, con el acceso de hoy (el PDP decide en cada una); no
+ * hay panel, navegación ni notas: solo lo que un gráfico lee.
+ */
+export function ProveedorDeUnGrafico({
+  token,
+  asesoradoId,
+  sesionPerdida,
+  desde,
+  hasta,
+  children,
+}: {
+  token: string;
+  asesoradoId: string;
+  sesionPerdida: (r: Resultado<unknown>) => boolean;
+  desde: string;
+  hasta: string;
+  children: ReactNode;
+}) {
+  const valor = useMemo(
+    (): ContextoDelSeguimiento => ({
+      token,
+      asesoradoId,
+      sesionPerdida,
+      panel: { tipo: 'cargando' },
+      recargarPanel: () => undefined,
+      versionDeAcceso: 0,
+      avisarSinAcceso: () => undefined,
+      nombreDelAsesorado: null,
+      periodo: { preset: null, desde, hasta },
+      parametros: new URLSearchParams(),
+      href: () => '#',
+      ir: () => undefined,
+      yoId: '',
+      abrirNota: () => undefined,
+      acompanamiento: { inicio: null, porArea: {} },
+    }),
+    [token, asesoradoId, sesionPerdida, desde, hasta],
+  );
+  return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
+}
+
 // ─── Lecturas de a pocas ───────────────────────────────────────────────────────────────────────
 
 const LECTURAS_SIMULTANEAS = 4;

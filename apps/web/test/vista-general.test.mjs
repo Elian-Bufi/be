@@ -3,7 +3,7 @@
  *  1. las tres tarjetas comparten filas (subgrid) y cada una tiene sus siete filas en el mismo orden;
  *  2. los anillos son repartos y lo dicen; ningún «cumplimiento», «adherencia» ni «volumen»; la pastilla de la revisión
  *     no cambia de color por la cercanía;
- *  3. cada gráfico se lee sin el globo: su lectura en texto, su tabla «Ver los números» y, en los gráficos por semana,
+ *  3. cada gráfico se lee sin el globo: su lectura en texto, su tabla para el lector de pantalla y, en los gráficos por semana,
  *     una sola marca tabulable que se recorre con las flechas; las marcas de un `role="img"` no reciben el foco;
  *  4. un faltante no es un cero: la semana sin datos va con contorno, lo posterior a hoy con «—», la sesión en otro día
  *     con su propia marca;
@@ -77,14 +77,17 @@ test('3 · cada gráfico se lee sin el globo: lectura, tabla y una sola marca ta
   assert.doesNotMatch(GRAFICOS.slice(GRAFICOS.indexOf('// ─── Lo común a las bandas')), /tabIndex/);
   // Cada uso lleva su lectura, y las bandas y el 1RM su gemelo en tabla.
   // Cada uso, hasta el cierre de su etiqueta (`/>` o el `>` de las props, en su propio renglón).
-  const usos = [...TARJETAS.matchAll(/<(GraficoPorSemana|AnilloDeComposicion|BarrasPareadas|LineasDeFuerza|Mancuernas|CicloDeRevision|TomasSobreElEje)\b/g)].map((m) => {
+  const usos = [...TARJETAS.matchAll(/<(GraficoPorSemana|AnilloDeComposicion|BarrasPareadas|LineasDeFuerza|CicloDeRevision|TomasSobreElEje)\b/g)].map((m) => {
     const resto = TARJETAS.slice(m.index);
     const cierre = resto.search(/\n\s*\/?>|\s\/>/);
     return resto.slice(0, cierre < 0 ? 3000 : cierre + 3);
   });
-  assert.ok(usos.length >= 10, `${usos.length} gráficos`);
+  assert.ok(usos.length >= 9, `${usos.length} gráficos`);
   for (const u of usos) assert.match(u, /lectura=/, u.slice(0, 60));
-  assert.ok((TARJETAS.match(/<VerLosNumeros/g) ?? []).length >= 4, 'Nutrición, Entrenamiento, el 1RM y la toma a toma');
+  assert.ok((TARJETAS.match(/<NumerosParaElLector/g) ?? []).length >= 4, 'Nutrición, Entrenamiento, el 1RM y la toma a toma');
+  // Las tablas quedan para el lector de pantalla, fuera de la vista: ya no hay «Ver los números» (2026-12-03).
+  assert.match(GRAFICOS, /<table className="visualmente-oculto" id=\{id\}>\s*<caption>\{titulo\}<\/caption>/);
+  assert.doesNotMatch(sinComentarios(TARJETAS + GRAFICOS), /Ver los números|<details className="vg-numeros"/);
   // La letra mínima de los gráficos es de 10 px (crítica 3, punto 7).
   for (const m of CSS.matchAll(/\.vg-grafico[^{]*\{[^}]*font-size: (\d+(?:\.\d+)?)px/g)) assert.ok(Number(m[1]) >= 10, m[0]);
 });
@@ -150,4 +153,80 @@ test('7 · arriba la próxima revisión y abajo la actividad reciente, con lo ya
   const bloques = RESUMEN.slice(RESUMEN.indexOf('function ProximaRevision()'), RESUMEN.indexOf('// ─── Empezar por una pregunta'));
   assert.doesNotMatch(bloques, /api\.|useLectura\(/);
   assert.equal((RESUMEN.match(/\{proxima\}/g) ?? []).length, 3, 'con una, dos o tres áreas');
+});
+
+test('8 · segunda pasada (Elián, 2026-12-03): la tarjeta se toca entera, el título es el enlace y los controles no navegan', () => {
+  const tarjeta = TARJETAS.slice(TARJETAS.indexOf('function Tarjeta('), TARJETAS.indexOf('function AccionDeRevisar('));
+  assert.match(tarjeta, /<section className="area area--tocable" data-area=\{area\} aria-labelledby=\{`\$\{id\}-titulo`\} onClick=\{alTocar\}>/);
+  // Con teclado, el único enlace es el título: no se anidan controles ni queda «Abrir <área>» arriba.
+  assert.match(tarjeta, /<h2 id=\{`\$\{id\}-titulo`\}>\s*<Enlace ref=\{enlace\} className="area__titulo-enlace" href=\{abrir\}>/);
+  assert.doesNotMatch(sinComentarios(TARJETAS), /area__abrir|Abrir \{NOMBRE_DEL_AREA/);
+  // Un clic en un control (los botones, los plegables, las semanas de los gráficos, el panel) hace lo suyo.
+  assert.match(TARJETAS, /const CONTROLES_DE_LA_TARJETA = 'a, button, summary, details, input, select, textarea, label, dialog, \[role="button"\], \[tabindex\]';/);
+  assert.match(tarjeta, /if \(destino\.closest\(CONTROLES_DE_LA_TARJETA\)\) return;/);
+  assert.match(tarjeta, /!e\.currentTarget\.contains\(destino\)/, 'un portal no navega');
+  assert.match(tarjeta, /window\.getSelection\(\)/, 'seleccionar texto no navega');
+  // El resto repite el enlace: la misma guardia de salida y Ctrl o Cmd para una pestaña nueva.
+  assert.match(tarjeta, /enlace\.current\?\.dispatchEvent\(new window\.MouseEvent\('click', \{ bubbles: true, cancelable: true, ctrlKey: e\.ctrlKey, metaKey: e\.metaKey, shiftKey: e\.shiftKey \}\)\);/);
+  // Al pasar: sube 2 px con sombra (sin transform: el globo es fixed), la mano, los dos temas y el movimiento reducido.
+  assert.match(CSS, /\.vista-general > \.area--tocable:hover \{\s*top: -2px;[\s\S]*?box-shadow: var\(--vg-elevacion\);/);
+  assert.match(CSS, /\.vista-general > \.area--tocable \{\s*position: relative;\s*top: 0;\s*cursor: pointer;/);
+  assert.match(CSS, /\[data-tema='azul-noche'\] \.vista-general \{\s*--vg-elevacion:/);
+  assert.match(CSS, /\.area--tocable:has\(:is\(button, summary, a, \.vg-grafico, \.vg-semana\):hover\) \{\s*top: 0;/);
+  assert.match(CSS, /@media \(prefers-reduced-motion: reduce\) \{\s*\.vista-general > \.area--tocable \{/);
+  assert.doesNotMatch(CSS.slice(CSS.indexOf('.vista-general > .area--tocable {'), CSS.indexOf('/* El título es el enlace del área')), /transform/);
+  // Al pie, «Preparar la revisión de <área>» es el botón principal, con el período de los gráficos (DL-220).
+  assert.match(TARJETAS, /<Enlace className="boton boton--primario area__accion-principal" href=\{href\}>/);
+  assert.match(TARJETAS, /const conLosGraficos = \(eje: EjeDeLasSemanas\) => `&preparar=1&graficos-desde=\$\{eje\.desde\}&graficos-hasta=\$\{eje\.hasta\}`;/);
+});
+
+test('9 · Antropometría: las medidas en tabla con el cambio, la toma en el cuerpo y los rótulos de cada parte sin pisarse', () => {
+  const medidas = TARJETAS.slice(TARJETAS.indexOf('<table className="vg-tabla vg-tabla--medidas">'));
+  assert.match(medidas, /<th scope="col">Medida<\/th>\s*<th scope="col">\{fecha\(evolucion\.columnas\[0\]!\.fecha\)\}<\/th>\s*<th scope="col">\{fecha\(evolucion\.columnas\[1\]!\.fecha\)\}<\/th>\s*<th scope="col">Cambio<\/th>/);
+  assert.match(medidas, /<td>\{numeroConPrecision\(m\.anterior, 1\)\}<\/td>\s*<td>\{numeroConPrecision\(m\.ultima, 1\)\}<\/td>\s*<td>\{cambioDeLaMedida\(m\.anterior, m\.ultima, m\.unidad\)\}<\/td>/);
+  assert.doesNotMatch(sinComentarios(TARJETAS + GRAFICOS), /Mancuernas|escalaDeLaMancuerna/);
+  // Sin colores que califiquen: la columna del cambio va con el color del texto, a la derecha como las demás.
+  assert.match(CSS, /\.vg-tabla--medidas tbody td:last-child \{\s*color: var\(--texto\);\s*\}/);
+  // «Toma a toma»: cada parte con sus kilos y su %, al costado, corridos sin pisarse y con guía si hace falta.
+  assert.match(TARJETAS, /rotulosSinPisarse\(tramos\.map\(\(s\) => \(s\.y1 \+ s\.y2\) \/ 2\), 11, y\(r\.peso\) \+ 4, base - 3\)/);
+  assert.match(TARJETAS, /\{`\$\{numero\(p\.kg, 1\)\} kg · \$\{numero\(p\.porcentaje, 0\)\} %`\}/);
+  assert.match(TARJETAS, /r0\.corrido \? <polyline [^>]*className="vg-guia" \/> : null/);
+  assert.match(TARJETAS, /Toma a toma <small>composición en kg y % del peso de cada toma<\/small>/, 'el % con su base');
+});
+
+test('10 · Entrenamiento: cada grupo con su detalle por músculo y la fuerza de los tres ejercicios con más sesiones', () => {
+  const zonas = TARJETAS.slice(TARJETAS.indexOf('function AnilloDeLasZonas('), TARJETAS.indexOf('/** «Semana a semana» de Entrenamiento'));
+  assert.match(zonas, /const detalle = detalleDeLosGrupos\(datos\.setsByZone\);/);
+  assert.match(zonas, /<details className="vg-grupo">\s*<summary className="vg-grupos__fila">\{fila\}<\/summary>/);
+  assert.match(zonas, /<th scope="row">Sin detalle por músculo<\/th>/);
+  assert.match(zonas, /suma 100 %: muestra el reparto, no un avance\./);
+  // Los tres con más sesiones, también los que no tienen 1RM: su mejor serie, con su leyenda, y el nombre entero.
+  assert.match(LECTURAS, /e\.exerciseKey\.startsWith\('e:'\) && e\.sessions > 0 \? \[\{ exerciseId: e\.exerciseKey\.slice\(2\), nombre: e\.name, sesiones: e\.sessions, estimable: entraEnLaEstimacion\(e\.exerciseKey\.slice\(2\)\) \}\]/);
+  const fuerza = TARJETAS.slice(TARJETAS.indexOf('function FuerzaEstimada('), TARJETAS.indexOf('// ─── Antropometría'));
+  assert.match(fuerza, /const mejores = mejorSerieDeCadaSemana\(eje, comparador\.ejecuciones, f\.exerciseId\);/);
+  assert.match(fuerza, /useComparador\(lectura, delGrafico, sinUnoRM\)/, 'el comparador, solo si hace falta');
+  assert.match(GRAFICOS, /\{f\.tipo === '1RM' \? '1RM estimado' : 'mejor serie de cada semana'\}/);
+  assert.doesNotMatch(GRAFICOS, /slice\(0, 19\)\}…/, 'sin «…»: el nombre salta de renglón');
+  assert.match(CSS, /\.vg-fuerza__nombre \{\s*display: grid;\s*font-weight: 500;\s*overflow-wrap: anywhere;/);
+});
+
+test('11 · DL-220: preparar la revisión con hasta tres gráficos de la tarjeta, cada uno con su nota, y verlos después', () => {
+  const ADJUNTOS = leer('app/pro/advisees/seguimiento/graficos-adjuntos.tsx');
+  for (const [area, archivo, id] of [
+    ['NUTRICION', 'app/pro/advisees/nutrition/revisiones.tsx', 'revision-graficos'],
+    ['ENTRENAMIENTO', 'app/pro/advisees/training/revisiones.tsx', 'trn-revision-graficos'],
+  ]) {
+    const r = leer(archivo);
+    assert.match(r, new RegExp(`<EleccionDeGraficos id="${id}" area="${area}" periodo=\\{periodoDeGraficos\\} valor=\\{graficos\\}`), archivo);
+    assert.match(r, /\.\.\.\(graficos\.length > 0 \? \{ attachedCharts: graficos\.map\(\(g\) => \(\{ \.\.\.g, note: g\.note\.trim\(\) \}\)\) \} : \{\}\),/, archivo);
+    assert.match(r, new RegExp(`problemas\\.push\\(\\.\\.\\.loQueFaltaEnLosGraficos\\(graficos, '${id}'\\)\\);`), archivo);
+    assert.match(r, new RegExp(`<GraficosAdjuntos area="${area}" graficos=\\{revision\\.attachedCharts\\}`), archivo);
+  }
+  // Hasta tres; el cuarto no se puede marcar. El período, el de la tarjeta de la que se vino.
+  assert.match(ADJUNTOS, /disabled=\{!elegido && lleno\}/);
+  assert.match(ADJUNTOS, /parametros\.get\('graficos-desde'\)/);
+  // Se dibujan con las mismas piezas de la tarjeta y el acceso de hoy.
+  assert.match(ADJUNTOS, /<ProveedorDeUnGrafico token=\{lectura\.token\}[^>]*desde=\{periodo\.start\} hasta=\{periodo\.end\}>/);
+  assert.match(ADJUNTOS, /<GraficoDeLaTarjetaEnPantalla chart=\{chart\} \/>/);
+  assert.doesNotMatch(sinComentarios(ADJUNTOS), /cumplimiento|adherencia|volumen/i);
 });
