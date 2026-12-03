@@ -253,7 +253,7 @@ export function VistaDeResumen({ alQuedarListo }: { alQuedarListo?: () => void }
                     {(vigente) =>
                       vigente ? (
                         <>
-                          <p className="ra-sobretitulo">{COPY_ENTRENAMIENTO.objetivoVigente} · desde el {fecha(vigente.effectiveFrom)}</p>
+                          <p className="ra-sobretitulo">{COPY_ENTRENAMIENTO.objetivoVigente} · desde el {diaConSemana(fechaCivil(vigente.effectiveFrom, ZONA_DEL_RESUMEN), periodo.hoy)}</p>
                           <p className="ra-objetivo__grande">{vigente.objective.statement}</p>
                           <p>
                             <b>Fundamento:</b> {vigente.rationale}
@@ -287,7 +287,7 @@ export function VistaDeResumen({ alQuedarListo }: { alQuedarListo?: () => void }
                         <li key={e.evaluationId} className="lista__item">
                           {/* La más reciente, a la vista en fichas; las anteriores, plegadas. */}
                           <details open={e.evaluationId === evaluacionMasReciente(evaluaciones.datos)}>
-                            <summary className="ra-sobretitulo">Evaluación del {fecha(e.occurredAt)}</summary>
+                            <summary className="ra-sobretitulo">Evaluación del {diaConSemana(fechaCivil(e.occurredAt, ZONA_DEL_RESUMEN), periodo.hoy)}</summary>
                             <ul className="ra-fichas">
                               {e.assessment.entries.map((d, i) => (
                                 <li key={i}>

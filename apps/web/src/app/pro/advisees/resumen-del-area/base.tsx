@@ -22,7 +22,7 @@ import { Enlace } from '../../../../components/enlace';
 import { BloqueDeEstado, Cargando } from '../../../../components/estados';
 import { Icono } from '../../../../components/icono';
 import type { MotivoDeFalla } from '../../../../lib/fallas';
-import { diaDelAnioEnCurso, nombreDelDiaDeLaSemana } from '../../../../lib/formato';
+import { diaDelAnioEnCurso } from '../../../../lib/formato';
 import { razonDeFalla } from '../seguimiento/contexto';
 import { ICONO_DE_FALLA } from '../seguimiento/iconos-de-metrica';
 import { MAXIMO_DE_GRAFICOS_ADJUNTOS, NOMBRE_DEL_GRAFICO_DE_LA_REVISION } from '@be/domain';
@@ -31,7 +31,8 @@ import { alternarEnLaBandeja, useBandeja } from './bandeja';
 export type AreaDelResumenDelArea = 'NUTRICION' | 'ENTRENAMIENTO' | 'ANTROPOMETRIA';
 
 /** «mié 16 dic»: el día de la semana y la fecha (con el año si no es el de hoy). */
-export const diaConSemana = (fecha: string, hoy: string): string => `${nombreDelDiaDeLaSemana(fecha).replace(/\.$/, '')} ${diaDelAnioEnCurso(fecha, hoy)}`;
+const DIA_CORTO = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'] as const;
+export const diaConSemana = (fecha: string, hoy: string): string => `${DIA_CORTO[new Date(`${fecha}T12:00:00Z`).getUTCDay()]} ${diaDelAnioEnCurso(fecha, hoy)}`;
 
 /** «1 día», «3 días». */
 export const dias = (n: number): string => `${n} ${n === 1 ? 'día' : 'días'}`;

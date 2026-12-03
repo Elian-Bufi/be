@@ -123,7 +123,7 @@ export function CicloDelArea({ datos, eje, hoy, lectura }: { datos: DatosDelCicl
             <rect x={Math.max(x0, x(datos.desdeLaRevision))} y={14} width={Math.max(0, xHoy - Math.max(x0, x(datos.desdeLaRevision)))} height={alto - 36} className="ra-franja" />
             <line x1={Math.max(x0, x(datos.desdeLaRevision))} x2={Math.max(x0, x(datos.desdeLaRevision))} y1={14} y2={alto - 22} className="ra-franja__borde" />
             <text x={Math.max(x0, x(datos.desdeLaRevision)) + 6} y={10} className="ra-fuerte">
-              desde la revisión · {diasEntreFechasCiviles(datos.desdeLaRevision, hoy)} {diasEntreFechasCiviles(datos.desdeLaRevision, hoy) === 1 ? 'día' : 'días'}
+              {diasEntreFechasCiviles(datos.desdeLaRevision, hoy) === 0 ? 'revisión de hoy' : `desde la revisión · ${diasEntreFechasCiviles(datos.desdeLaRevision, hoy)} ${diasEntreFechasCiviles(datos.desdeLaRevision, hoy) === 1 ? 'día' : 'días'}`}
             </text>
           </g>
         ) : null}
@@ -188,7 +188,7 @@ export function CicloDelArea({ datos, eje, hoy, lectura }: { datos: DatosDelCicl
         })}
         {/* El eje: el lunes de cada cuatro semanas, «hoy» y lo que viene. */}
         {eje.semanas
-          .filter((s) => s.indice % 4 === 0)
+          .filter((s) => s.indice % 4 === 0 && Math.abs(x(s.lunes) - xHoy) > 46)
           .map((s) => (
             <text key={s.lunes} x={x(s.lunes)} y={alto - 4} className="ra-tenue">
               {diaYMesCivil(s.lunes)}

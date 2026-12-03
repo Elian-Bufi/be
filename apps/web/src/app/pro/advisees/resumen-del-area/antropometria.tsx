@@ -29,6 +29,17 @@ function useTomas(pedida: boolean) {
   return useLecturaDeLaComposicion(token, asesoradoId, pedida ? periodo.desde : null, periodo.hasta, sesionPerdida, METRICAS);
 }
 
+/**
+ * El método de la grasa y el del músculo, de las palabras del reparto: «la grasa, Durnin y Womersley, con Siri; el músculo,
+ * Lee, con perímetros» → cada uno con su nombre. Con un solo método, el mismo para los dos.
+ */
+function metodosDelReparto(metodo: string | null): { readonly grasa: string; readonly musculo: string } {
+  if (!metodo) return { grasa: '', musculo: '' };
+  const [a, b] = metodo.split('; ');
+  const limpio = (x: string) => x.replace(/^(la grasa|el músculo), /, '').replace(/^./, (c) => c.toUpperCase());
+  return b ? { grasa: limpio(a ?? ''), musculo: limpio(b) } : { grasa: limpio(metodo), musculo: limpio(metodo) };
+}
+
 export function ResumenDeAntropometria({ pedidas, onPreparar }: { pedidas: ReadonlySet<string>; onPreparar: string }) {
   const { lectura, recargar } = useTomas(pedidas.has('tomas'));
   const { hoy, destino } = useResumenDelArea();
@@ -72,6 +83,7 @@ function TomasDelPeriodo({ tomas, hoy }: { tomas: readonly TomaDeLaComposicion[]
   const ultima = tomas[tomas.length - 1]!;
   const familia = composicionDe(tomas).familia;
   const reparto = repartoDe(ultima, familia);
+  const metodos = metodosDelReparto(reparto?.metodo ?? null);
   const grasa = reparto?.partes.find((p) => p.clave === 'grasa') ?? null;
   const musculo = reparto?.partes.find((p) => p.clave === 'musculo' || p.clave === 'libre') ?? null;
   const pliegues = [...new Set(clavesDelEncuadre('PLIEGUES', 'ENTERO').flat())];
@@ -116,8 +128,8 @@ function TomasDelPeriodo({ tomas, hoy }: { tomas: readonly TomaDeLaComposicion[]
       <CincoCifras
         cifras={[
           { rotulo: 'Peso', valor: peso ? numeroConPrecision(peso.valor, 1) : '—', unidad: 'kg', base: peso ? `toma del ${diaYMesCivil(peso.fecha)}` : 'sin peso en el período' },
-          { rotulo: 'Grasa', valor: grasa ? numeroConPrecision(grasa.kg, 1) : '—', unidad: 'kg', base: reparto ? reparto.metodo : 'sin un método que la calcule' },
-          { rotulo: musculo?.clave === 'libre' ? 'Libre de grasa' : 'Músculo', valor: musculo ? numeroConPrecision(musculo.kg, 1) : '—', unidad: 'kg', base: reparto ? (musculo?.clave === 'libre' ? 'por diferencia' : reparto.metodo) : 'sin un método que lo calcule' },
+          { rotulo: 'Grasa', valor: grasa ? numeroConPrecision(grasa.kg, 1) : '—', unidad: 'kg', base: reparto ? metodos.grasa : 'sin un método que la calcule' },
+          { rotulo: musculo?.clave === 'libre' ? 'Libre de grasa' : 'Músculo', valor: musculo ? numeroConPrecision(musculo.kg, 1) : '—', unidad: 'kg', base: reparto ? (musculo?.clave === 'libre' ? 'por diferencia' : metodos.musculo) : 'sin un método que lo calcule' },
           { rotulo: `Suma de ${numero(deLaUltima.length)} pliegues`, valor: suma !== null ? numeroConPrecision(suma, 1) : '—', unidad: 'mm', base: sumaPrimera !== null ? `${numeroConPrecision(sumaPrimera, 1)} en la primera del período` : 'sin otra toma con los mismos sitios' },
           { rotulo: 'Tomas', valor: numero(tomas.length), unidad: 'en el período', base: ritmo !== null ? `una cada ${numero(ritmo)} días` : 'el ritmo aparece con la segunda' },
         ]}
@@ -171,7 +183,9 @@ function ComposicionDeCadaToma({ tomas }: { tomas: readonly TomaDeLaComposicion[
               ))}
               {repartidas.map((x, i) => {
                 let acumulado = 0;
-                const partes = [...x.r!.partes].sort((a, b) => (a.clave === 'grasa' ? -1 : 0) - (b.clave === 'grasa' ? -1 : 0)).reverse();
+                // De abajo hacia arriba: el músculo (o la libre de grasa), el resto y la grasa, como en la maqueta.
+                const ORDEN = { musculo: 0, libre: 0, resto: 1, grasa: 2 } as const;
+                const partes = [...x.r!.partes].sort((a, b) => ORDEN[a.clave] - ORDEN[b.clave]);
                 return (
                   <g key={x.t.evaluacionId}>
                     {partes.map((p) => {
@@ -223,7 +237,8 @@ function PlieguesYPerimetros({ tomas }: { tomas: readonly TomaDeLaComposicion[] 
   const x = (v: number) => x0 + ((v - lo) / (hi - lo || 1)) * (x1 - x0);
   const fila = 22;
   const alto = 18 + filas.length * fila + 22;
-  const marcas = Array.from({ length: 5 }, (_, i) => lo + ((hi - lo) * i) / 4).map((v) => Math.round(v));
+  const paso = hi - lo > 40 ? 10 : 5;
+  const marcas = Array.from({ length: Math.floor((hi - lo) / paso) + 1 }, (_, i) => lo + i * paso);
   return (
     <Pieza
       titulo="Pliegues y perímetros, toma a toma"
@@ -292,7 +307,7 @@ function ComoSeTomo({ tomas, preparar }: { tomas: readonly TomaDeLaComposicion[]
   const fichas: { rotulo: string; valor: string; fuente?: string }[] = [
     ...(pliegues > 0 ? [{ rotulo: 'Pliegues', valor: `${numero(pliegues)} sitios`, fuente: 'medido' }] : []),
     ...(perimetros > 0 ? [{ rotulo: 'Perímetros', valor: `${numero(perimetros)} sitios`, fuente: 'medido' }] : []),
-    ...(reparto ? reparto.partes.filter((p) => p.clave !== 'resto').map((p) => ({ rotulo: p.nombre, valor: p.clave === 'libre' ? 'por diferencia' : reparto.metodo, fuente: 'calculado, estimación' })) : []),
+    ...(reparto ? reparto.partes.filter((p) => p.clave !== 'resto').map((p) => ({ rotulo: p.nombre, valor: p.clave === 'libre' ? 'por diferencia' : p.clave === 'grasa' ? metodosDelReparto(reparto.metodo).grasa : metodosDelReparto(reparto.metodo).musculo, fuente: 'calculado, estimación' })) : []),
     ...(reparto?.resto ? [{ rotulo: 'Resto', valor: reparto.resto, fuente: 'calculado' }] : []),
     ...(peso ? [{ rotulo: 'Peso', valor: `${numeroConPrecision(peso.valor, 1)} ${peso.unidad}`, fuente: peso.clase === 'MEASURED' ? 'medido' : 'informado' }] : []),
     { rotulo: 'Sin revisiones', valor: 'lo nuevo se mira en el período' },

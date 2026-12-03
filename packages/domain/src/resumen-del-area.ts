@@ -112,7 +112,7 @@ export function horasPorComida(registros: readonly HoraDeUnRegistro[], diasConSe
  * - `OPCION`: se registró una opción del plan;
  * - `DIFERENTE`: no hay opción del plan, pero sí una comida diferente registrada en ella;
  * - `SIN_REGISTRO`: el día tiene registros, pero esa comida del plan no (un hueco, no un cero);
- * - `DIA_SIN_REGISTROS`: el día entero sin registros (ya pasado);
+ * - `DIA_SIN_REGISTROS`: el día entero sin registros, con un plan vigente (ya pasado);
  * - `NO_VA`: esa comida no estaba en el plan de ese día, o no se puede saber (sin plan, o sin día tipo);
  * - `DESPUES`: un día que todavía no llegó; `HOY`: el día en curso, sin registros todavía.
  */
@@ -137,7 +137,9 @@ export function matrizDeLasComidas(contraste: ContrasteDescriptivo['days'], desd
     const d = porFecha.get(f);
     const estados = comidas.map((c): EstadoDeLaComidaDelDia => {
       if (f > hoy) return 'DESPUES';
-      if (!d || d.dataState === 'NO_DATA') return f === hoy ? 'HOY' : 'DIA_SIN_REGISTROS';
+      // Un día sin plan vigente no tiene comidas del plan: no es un día «sin registros» (nada que decir).
+      if (!d) return f === hoy ? 'HOY' : 'NO_VA';
+      if (d.dataState === 'NO_DATA') return f === hoy ? 'HOY' : d.planId ? 'DIA_SIN_REGISTROS' : 'NO_VA';
       const m = d.meals.find((x) => x.label === c);
       if (!m) return 'NO_VA';
       if (m.state === 'REGISTERED') return 'OPCION';

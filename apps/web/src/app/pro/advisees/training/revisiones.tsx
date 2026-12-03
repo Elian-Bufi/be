@@ -403,6 +403,8 @@ function FormularioDeRevision({
     setEnviando(false);
     if (sesionPerdida(r) || accesoRetirado(r)) return;
     if (!r.ok) return setFallo(mensajeDeFallo(r));
+    // DL-221: lo de la bandeja ya viajó con la revisión.
+    vaciarLaBandeja(asesoradoId, 'ENTRENAMIENTO');
     onRegistrada(r.datos.data.reviewId);
   }
 

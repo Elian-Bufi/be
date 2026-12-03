@@ -48877,9 +48877,18 @@
                                         "NUTRITION_WEEK_BY_WEEK",
                                         "NUTRITION_MACRO_SHARE",
                                         "NUTRITION_MACROS_PER_DAY",
+                                        "NUTRITION_DAY_BY_DAY",
+                                        "NUTRITION_MEALS_BY_DAY",
+                                        "NUTRITION_MEAL_TIMES",
+                                        "NUTRITION_PROTEIN_BY_MEAL",
+                                        "NUTRITION_WEIGHT",
                                         "TRAINING_WEEK_BY_WEEK",
                                         "TRAINING_SETS_BY_ZONE",
-                                        "TRAINING_STRENGTH"
+                                        "TRAINING_STRENGTH",
+                                        "TRAINING_AGENDA",
+                                        "TRAINING_SETS_BY_MUSCLE",
+                                        "TRAINING_STRENGTH_BY_EXERCISE",
+                                        "TRAINING_DURATION_AND_EFFORT"
                                       ]
                                     },
                                     "period": {
@@ -49383,9 +49392,18 @@
                             "NUTRITION_WEEK_BY_WEEK",
                             "NUTRITION_MACRO_SHARE",
                             "NUTRITION_MACROS_PER_DAY",
+                            "NUTRITION_DAY_BY_DAY",
+                            "NUTRITION_MEALS_BY_DAY",
+                            "NUTRITION_MEAL_TIMES",
+                            "NUTRITION_PROTEIN_BY_MEAL",
+                            "NUTRITION_WEIGHT",
                             "TRAINING_WEEK_BY_WEEK",
                             "TRAINING_SETS_BY_ZONE",
-                            "TRAINING_STRENGTH"
+                            "TRAINING_STRENGTH",
+                            "TRAINING_AGENDA",
+                            "TRAINING_SETS_BY_MUSCLE",
+                            "TRAINING_STRENGTH_BY_EXERCISE",
+                            "TRAINING_DURATION_AND_EFFORT"
                           ]
                         },
                         "period": {
@@ -49816,9 +49834,18 @@
                                   "NUTRITION_WEEK_BY_WEEK",
                                   "NUTRITION_MACRO_SHARE",
                                   "NUTRITION_MACROS_PER_DAY",
+                                  "NUTRITION_DAY_BY_DAY",
+                                  "NUTRITION_MEALS_BY_DAY",
+                                  "NUTRITION_MEAL_TIMES",
+                                  "NUTRITION_PROTEIN_BY_MEAL",
+                                  "NUTRITION_WEIGHT",
                                   "TRAINING_WEEK_BY_WEEK",
                                   "TRAINING_SETS_BY_ZONE",
-                                  "TRAINING_STRENGTH"
+                                  "TRAINING_STRENGTH",
+                                  "TRAINING_AGENDA",
+                                  "TRAINING_SETS_BY_MUSCLE",
+                                  "TRAINING_STRENGTH_BY_EXERCISE",
+                                  "TRAINING_DURATION_AND_EFFORT"
                                 ]
                               },
                               "period": {
@@ -50378,9 +50405,18 @@
                                   "NUTRITION_WEEK_BY_WEEK",
                                   "NUTRITION_MACRO_SHARE",
                                   "NUTRITION_MACROS_PER_DAY",
+                                  "NUTRITION_DAY_BY_DAY",
+                                  "NUTRITION_MEALS_BY_DAY",
+                                  "NUTRITION_MEAL_TIMES",
+                                  "NUTRITION_PROTEIN_BY_MEAL",
+                                  "NUTRITION_WEIGHT",
                                   "TRAINING_WEEK_BY_WEEK",
                                   "TRAINING_SETS_BY_ZONE",
-                                  "TRAINING_STRENGTH"
+                                  "TRAINING_STRENGTH",
+                                  "TRAINING_AGENDA",
+                                  "TRAINING_SETS_BY_MUSCLE",
+                                  "TRAINING_STRENGTH_BY_EXERCISE",
+                                  "TRAINING_DURATION_AND_EFFORT"
                                 ]
                               },
                               "period": {
@@ -121382,9 +121418,18 @@
                                         "NUTRITION_WEEK_BY_WEEK",
                                         "NUTRITION_MACRO_SHARE",
                                         "NUTRITION_MACROS_PER_DAY",
+                                        "NUTRITION_DAY_BY_DAY",
+                                        "NUTRITION_MEALS_BY_DAY",
+                                        "NUTRITION_MEAL_TIMES",
+                                        "NUTRITION_PROTEIN_BY_MEAL",
+                                        "NUTRITION_WEIGHT",
                                         "TRAINING_WEEK_BY_WEEK",
                                         "TRAINING_SETS_BY_ZONE",
-                                        "TRAINING_STRENGTH"
+                                        "TRAINING_STRENGTH",
+                                        "TRAINING_AGENDA",
+                                        "TRAINING_SETS_BY_MUSCLE",
+                                        "TRAINING_STRENGTH_BY_EXERCISE",
+                                        "TRAINING_DURATION_AND_EFFORT"
                                       ]
                                     },
                                     "period": {
@@ -121785,9 +121830,18 @@
                             "NUTRITION_WEEK_BY_WEEK",
                             "NUTRITION_MACRO_SHARE",
                             "NUTRITION_MACROS_PER_DAY",
+                            "NUTRITION_DAY_BY_DAY",
+                            "NUTRITION_MEALS_BY_DAY",
+                            "NUTRITION_MEAL_TIMES",
+                            "NUTRITION_PROTEIN_BY_MEAL",
+                            "NUTRITION_WEIGHT",
                             "TRAINING_WEEK_BY_WEEK",
                             "TRAINING_SETS_BY_ZONE",
-                            "TRAINING_STRENGTH"
+                            "TRAINING_STRENGTH",
+                            "TRAINING_AGENDA",
+                            "TRAINING_SETS_BY_MUSCLE",
+                            "TRAINING_STRENGTH_BY_EXERCISE",
+                            "TRAINING_DURATION_AND_EFFORT"
                           ]
                         },
                         "period": {
@@ -122115,9 +122169,18 @@
                                   "NUTRITION_WEEK_BY_WEEK",
                                   "NUTRITION_MACRO_SHARE",
                                   "NUTRITION_MACROS_PER_DAY",
+                                  "NUTRITION_DAY_BY_DAY",
+                                  "NUTRITION_MEALS_BY_DAY",
+                                  "NUTRITION_MEAL_TIMES",
+                                  "NUTRITION_PROTEIN_BY_MEAL",
+                                  "NUTRITION_WEIGHT",
                                   "TRAINING_WEEK_BY_WEEK",
                                   "TRAINING_SETS_BY_ZONE",
-                                  "TRAINING_STRENGTH"
+                                  "TRAINING_STRENGTH",
+                                  "TRAINING_AGENDA",
+                                  "TRAINING_SETS_BY_MUSCLE",
+                                  "TRAINING_STRENGTH_BY_EXERCISE",
+                                  "TRAINING_DURATION_AND_EFFORT"
                                 ]
                               },
                               "period": {
@@ -122574,9 +122637,18 @@
                                   "NUTRITION_WEEK_BY_WEEK",
                                   "NUTRITION_MACRO_SHARE",
                                   "NUTRITION_MACROS_PER_DAY",
+                                  "NUTRITION_DAY_BY_DAY",
+                                  "NUTRITION_MEALS_BY_DAY",
+                                  "NUTRITION_MEAL_TIMES",
+                                  "NUTRITION_PROTEIN_BY_MEAL",
+                                  "NUTRITION_WEIGHT",
                                   "TRAINING_WEEK_BY_WEEK",
                                   "TRAINING_SETS_BY_ZONE",
-                                  "TRAINING_STRENGTH"
+                                  "TRAINING_STRENGTH",
+                                  "TRAINING_AGENDA",
+                                  "TRAINING_SETS_BY_MUSCLE",
+                                  "TRAINING_STRENGTH_BY_EXERCISE",
+                                  "TRAINING_DURATION_AND_EFFORT"
                                 ]
                               },
                               "period": {
@@ -192452,9 +192524,18 @@
                                     "NUTRITION_WEEK_BY_WEEK",
                                     "NUTRITION_MACRO_SHARE",
                                     "NUTRITION_MACROS_PER_DAY",
+                                    "NUTRITION_DAY_BY_DAY",
+                                    "NUTRITION_MEALS_BY_DAY",
+                                    "NUTRITION_MEAL_TIMES",
+                                    "NUTRITION_PROTEIN_BY_MEAL",
+                                    "NUTRITION_WEIGHT",
                                     "TRAINING_WEEK_BY_WEEK",
                                     "TRAINING_SETS_BY_ZONE",
-                                    "TRAINING_STRENGTH"
+                                    "TRAINING_STRENGTH",
+                                    "TRAINING_AGENDA",
+                                    "TRAINING_SETS_BY_MUSCLE",
+                                    "TRAINING_STRENGTH_BY_EXERCISE",
+                                    "TRAINING_DURATION_AND_EFFORT"
                                   ]
                                 },
                                 "period": {
@@ -193031,9 +193112,18 @@
                                   "NUTRITION_WEEK_BY_WEEK",
                                   "NUTRITION_MACRO_SHARE",
                                   "NUTRITION_MACROS_PER_DAY",
+                                  "NUTRITION_DAY_BY_DAY",
+                                  "NUTRITION_MEALS_BY_DAY",
+                                  "NUTRITION_MEAL_TIMES",
+                                  "NUTRITION_PROTEIN_BY_MEAL",
+                                  "NUTRITION_WEIGHT",
                                   "TRAINING_WEEK_BY_WEEK",
                                   "TRAINING_SETS_BY_ZONE",
-                                  "TRAINING_STRENGTH"
+                                  "TRAINING_STRENGTH",
+                                  "TRAINING_AGENDA",
+                                  "TRAINING_SETS_BY_MUSCLE",
+                                  "TRAINING_STRENGTH_BY_EXERCISE",
+                                  "TRAINING_DURATION_AND_EFFORT"
                                 ]
                               },
                               "period": {
@@ -193932,9 +194022,18 @@
                                     "NUTRITION_WEEK_BY_WEEK",
                                     "NUTRITION_MACRO_SHARE",
                                     "NUTRITION_MACROS_PER_DAY",
+                                    "NUTRITION_DAY_BY_DAY",
+                                    "NUTRITION_MEALS_BY_DAY",
+                                    "NUTRITION_MEAL_TIMES",
+                                    "NUTRITION_PROTEIN_BY_MEAL",
+                                    "NUTRITION_WEIGHT",
                                     "TRAINING_WEEK_BY_WEEK",
                                     "TRAINING_SETS_BY_ZONE",
-                                    "TRAINING_STRENGTH"
+                                    "TRAINING_STRENGTH",
+                                    "TRAINING_AGENDA",
+                                    "TRAINING_SETS_BY_MUSCLE",
+                                    "TRAINING_STRENGTH_BY_EXERCISE",
+                                    "TRAINING_DURATION_AND_EFFORT"
                                   ]
                                 },
                                 "period": {
@@ -194408,9 +194507,18 @@
                                   "NUTRITION_WEEK_BY_WEEK",
                                   "NUTRITION_MACRO_SHARE",
                                   "NUTRITION_MACROS_PER_DAY",
+                                  "NUTRITION_DAY_BY_DAY",
+                                  "NUTRITION_MEALS_BY_DAY",
+                                  "NUTRITION_MEAL_TIMES",
+                                  "NUTRITION_PROTEIN_BY_MEAL",
+                                  "NUTRITION_WEIGHT",
                                   "TRAINING_WEEK_BY_WEEK",
                                   "TRAINING_SETS_BY_ZONE",
-                                  "TRAINING_STRENGTH"
+                                  "TRAINING_STRENGTH",
+                                  "TRAINING_AGENDA",
+                                  "TRAINING_SETS_BY_MUSCLE",
+                                  "TRAINING_STRENGTH_BY_EXERCISE",
+                                  "TRAINING_DURATION_AND_EFFORT"
                                 ]
                               },
                               "period": {

@@ -155,6 +155,8 @@ interface SerieDiaria {
   /** El objetivo vigente hoy, en la unidad de la métrica; `null` si es una parte de las kcal (no se inventan gramos). */
   readonly objetivo: number | null;
   readonly media: { readonly media: number | null; readonly dias: number };
+  /** Si el día tenía un plan vigente: antes del primer plan, un día sin registros no es un hueco (nada que decir). */
+  readonly conPlan: (fecha: string) => boolean;
 }
 
 function serieDiaria(r: ResultadoDeProyeccionNutricional, m: MetricaDiaria, eje: EjeDeLasSemanas, hoy: string): SerieDiaria {
@@ -162,7 +164,8 @@ function serieDiaria(r: ResultadoDeProyeccionNutricional, m: MetricaDiaria, eje:
   const semanas = semanasDeNutricion(r.recorded.points as PuntoAnalitico[], m, eje.desde, eje.hasta, hoy).map((s) => ({ lunes: s.lunes, media: s.conHoy ? null : s.valor, conDato: s.conDato }));
   const escalones = r.prescribed.objectiveSteps.flatMap((x) => (x.amount ? [{ desde: x.from, hasta: x.to, valor: x.amount.value }] : []));
   const vigente = r.prescribed.objectiveSteps.find((x) => x.to === null) ?? r.prescribed.objectiveSteps[r.prescribed.objectiveSteps.length - 1] ?? null;
-  return { dias, semanas, escalones, objetivo: vigente?.amount?.value ?? null, media: mediaDeLosDias(dias, hoy) };
+  const conPlan = (f: string) => r.planVersions.some((v) => v.from <= f && (v.to === null || v.to >= f));
+  return { dias, semanas, escalones, objetivo: vigente?.amount?.value ?? null, media: mediaDeLosDias(dias, hoy), conPlan };
 }
 
 /** El día civil de la última revisión registrada, de las del contexto. */
@@ -181,20 +184,23 @@ export function useCifrasDeNutricion(objetivoKcal: number | null, objetivoDesde:
     if (energia?.tipo === 'error') return { cifras: null, falla: { motivo: energia.motivo, recargar: nut.recargar } };
     if (!energia || energia.tipo !== 'lista') return { cifras: null, falla: null };
     const s = serieDiaria(energia.datos, 'ENERGY', eje, hoy);
-    const cerrados = s.dias.filter((d) => d.fecha < hoy);
+    // Los días del período con un plan vigente (o con registros): antes del primer plan no se esperaba nada.
+    const cerrados = s.dias.filter((d) => d.fecha < hoy && (s.conPlan(d.fecha) || d.estado === 'con' || d.estado === 'hueco'));
     const conRegistros = cerrados.filter((d) => d.estado === 'con' || d.estado === 'hueco').length;
     const conCantidades = cerrados.filter((d) => d.estado === 'con').length;
     const diferentes = (contexto?.registeredIntakes ?? []).filter((i) => i.origin === 'OUTSIDE_PRESCRIPTION' && i.localDate >= eje.desde).length;
     const ultima = ultimaRevisionDelContexto(contexto);
     const corte = ultima ? new Intl.DateTimeFormat('en-CA', { timeZone: ZONA, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ultima.recordedAt)) : null;
-    const desde = corte ? cerrados.filter((d) => d.fecha >= corte) : [];
+    const desde = corte ? s.dias.filter((d) => d.fecha >= corte && d.fecha < hoy) : [];
     const registrosDesde = corte ? (contexto?.registeredIntakes ?? []).filter((i) => i.localDate >= corte && i.localDate < hoy).length : 0;
     const cifras: CifraDelResumen[] = [
       { rotulo: 'Objetivo', marca: 'hueco', valor: objetivoKcal !== null ? numero(Math.round(objetivoKcal)) : '—', unidad: 'kcal/día', base: objetivoDesde ? `desde el ${objetivoDesde}` : 'sin indicar' },
       { rotulo: 'Registrado', marca: 'lleno', valor: s.media.media !== null ? numero(Math.round(s.media.media)) : '—', unidad: 'kcal/día', base: s.media.dias > 0 ? `media de ${enDias(s.media.dias)} con cantidades` : 'sin días con cantidades' },
       { rotulo: 'Días con registros', valor: numero(conRegistros), unidad: `de ${numero(cerrados.length)}`, base: `${numero(conCantidades)} con cantidades · hoy no cuenta` },
       { rotulo: 'Comidas diferentes', valor: numero(diferentes), unidad: 'en el período', base: 'registradas fuera del plan' },
-      corte
+      corte && desde.length === 0
+        ? { rotulo: 'Desde la revisión', valor: '—', base: 'la última revisión es de hoy' }
+        : corte
         ? { rotulo: 'Desde la revisión', valor: numero(desde.filter((d) => d.estado === 'con' || d.estado === 'hueco').length), unidad: `de ${enDias(desde.length)}`, base: `con registros · ${numero(registrosDesde)} comidas registradas` }
         : { rotulo: 'Desde la revisión', valor: '—', base: 'todavía sin revisiones' },
     ];
@@ -221,7 +227,7 @@ function GraficoPorDia({ serie, metrica, eje, hoy, corte, alto, conDias }: { ser
   const margen = Math.max((hi - lo) * 0.15, metrica === 'ENERGY' ? 150 : 10);
   const bajo = Math.max(0, lo - margen);
   const alto2 = hi + margen;
-  const arriba = 16;
+  const arriba = 40;
   const abajo = alto - (conDias ? 30 : 14);
   const y = (v: number) => abajo - ((v - bajo) / (alto2 - bajo || 1)) * (abajo - arriba);
   const paso2 = metrica === 'ENERGY' ? (alto2 - bajo > 1500 ? 1000 : 500) : alto2 - bajo > 150 ? 50 : alto2 - bajo > 60 ? 20 : 10;
@@ -230,10 +236,10 @@ function GraficoPorDia({ serie, metrica, eje, hoy, corte, alto, conDias }: { ser
   return (
     <div className="ra-por-dia" ref={caja}>
       <svg className="ra-grafico" width={W} height={alto} viewBox={`0 0 ${W} ${alto}`} role="img" aria-label={`${NOMBRE[metrica]} por día en el período: ${serie.media.media !== null ? `media de ${valorEn(metrica, serie.media.media)} ${unidad} en ${enDias(serie.media.dias)} con cantidades` : 'sin días con cantidades'}${serie.objetivo !== null ? `; objetivo ${valorEn(metrica, serie.objetivo)} ${unidad}` : ''}. La tabla de los números está debajo.`} {...props}>
-        <text x={0} y={arriba} className="ra-fila">
+        <text x={0} y={14} className="ra-fila">
           {NOMBRE[metrica]}
         </text>
-        <text x={0} y={arriba + 14} className="ra-tenue">
+        <text x={0} y={28} className="ra-tenue">
           {unidad} por día
         </text>
         {marcas.map((v) => (
@@ -247,7 +253,7 @@ function GraficoPorDia({ serie, metrica, eje, hoy, corte, alto, conDias }: { ser
         {corte && corte <= hoy ? <rect x={Math.max(x0, xd(corte) - paso / 2)} y={arriba - 6} width={Math.max(0, xd(hoy) + paso / 2 - Math.max(x0, xd(corte) - paso / 2))} height={abajo - arriba + 10} className="ra-franja" /> : null}
         {/* Los días sin registros se ven (un hueco es información): una columna con contorno. */}
         {serie.dias
-          .filter((d) => d.estado === 'sin' && d.fecha < hoy)
+          .filter((d) => d.estado === 'sin' && d.fecha < hoy && serie.conPlan(d.fecha))
           .map((d) => (
             <rect key={`s${d.fecha}`} x={xd(d.fecha) - Math.max(1.5, paso * 0.3)} y={arriba} width={Math.max(3, paso * 0.6)} height={abajo - arriba} rx={2} className="ra-dia-sin" data-globo={`${diaYMesCivil(d.fecha)}: sin registros`} />
           ))}
@@ -287,6 +293,9 @@ function GraficoPorDia({ serie, metrica, eje, hoy, corte, alto, conDias }: { ser
               if (i === null) return null;
               const centro = x0 + paso * (i * 7 + 3.5);
               const enCurso = eje.semanas[i]?.enCurso ?? false;
+              // Una semana sin plan vigente ni registros no dice «0»: no se esperaba nada.
+              const conAlgo = Array.from({ length: 7 }, (_, k) => sumarDiasCiviles(s.lunes, k)).some((f) => serie.conPlan(f)) || s.conDato > 0;
+              if (!conAlgo) return null;
               return (
                 <text key={`d${s.lunes}`} x={centro} y={alto - 6} textAnchor="middle" className={s.media === null ? 'ra-tenue' : 'ra-fuerte'}>
                   {enCurso ? '…' : numero(s.conDato)}
@@ -346,7 +355,7 @@ export function CaloriasYMacrosPorDia({ corte }: { corte: string | null }) {
       <>
         <GraficoPorDia serie={kcal} metrica="ENERGY" eje={eje} hoy={hoy} corte={corte} alto={176} conDias />
         <Segmentos etiqueta="Qué macro se ve" opciones={MACROS} valor={macro} onElegir={setMacro} />
-        {delMacro ? <GraficoPorDia serie={delMacro} metrica={macro} eje={eje} hoy={hoy} corte={corte} alto={130} conDias={false} /> : <PiezaCargando que={`las ${NOMBRE[macro].toLowerCase()} por día`} />}
+        {delMacro ? <GraficoPorDia serie={delMacro} metrica={macro} eje={eje} hoy={hoy} corte={corte} alto={140} conDias={false} /> : <PiezaCargando que={`las ${NOMBRE[macro].toLowerCase()} por día`} />}
         <dl className="ra-lado-a-lado">
           {(['ENERGY', 'PROTEIN', 'CARBOHYDRATE', 'FAT'] as const).map((m) => {
             const s = series?.[m];
@@ -587,6 +596,17 @@ export function AQueHoraCome() {
           ))}
           {horas.map((h, j) => {
             const cy = y0 + j * fila + 8;
+            // Cada columna de 10 minutos, como una grilla de tres de ancho centrada en su fila: con muchos registros a la misma
+            // hora, las filas de la grilla se aprietan para no invadir la comida de al lado.
+            const enLaColumna = new Map<number, number>();
+            for (const p of h.puntos) enLaColumna.set(p.columna, (enLaColumna.get(p.columna) ?? 0) + 1);
+            const lugar = (p: (typeof h.puntos)[number]) => {
+              const n = enLaColumna.get(p.columna) ?? 1;
+              const filas = Math.ceil(n / 3);
+              const paso = Math.min(4.8, 30 / Math.max(1, filas));
+              const enLaFila = Math.min(3, n - Math.floor(p.pila / 3) * 3);
+              return { cx: x(p.columna + 5) + ((p.pila % 3) - (enLaFila - 1) / 2) * 4.4, cy: cy + (Math.floor(p.pila / 3) - (filas - 1) / 2) * paso };
+            };
             return (
               <g key={h.comida}>
                 <text x={0} y={cy + 4} className="ra-fila">
@@ -595,9 +615,9 @@ export function AQueHoraCome() {
                 {h.puntos.map((p, i) => (
                   <circle
                     key={i}
-                    cx={x(p.columna + 5)}
-                    cy={cy + (p.pila % 2 ? 1 : -1) * Math.ceil(p.pila / 2) * 4.6}
-                    r={2.4}
+                    cx={lugar(p).cx}
+                    cy={lugar(p).cy}
+                    r={2.1}
                     className={conSesion === null || p.conSesion ? 'ra-dato' : 'ra-aro'}
                     data-globo={`${h.comida}, ${diaYMesCivil(p.fecha)} a las ${horaEnTexto(p.minutos)}${conSesion && p.conSesion ? ' · día con sesión registrada' : ''}`}
                   />
@@ -753,11 +773,11 @@ export function ProteinasPorComida({ objetivoGramos }: { objetivoGramos: number 
               <span className="ra-pareadas__nombre">{c.meal}</span>
               <span className="ra-pareadas__barras" aria-hidden="true">
                 <span className="ra-pareadas__fila">
-                  {c.planned.value !== null ? <i className="ra-pareadas__hueca" style={{ width: `${(c.planned.value / maximo) * 78}%` }} /> : null}
+                  {c.planned.value !== null ? <i className="ra-pareadas__hueca" style={{ width: `calc((100% - 6rem) * ${c.planned.value / maximo})` }} /> : null}
                   <small>{c.planned.value !== null ? `${numero(c.planned.value, 1)} g` : 'sin indicado'}</small>
                 </span>
                 <span className="ra-pareadas__fila">
-                  {c.recorded.value !== null ? <i className="ra-pareadas__llena" style={{ width: `${(c.recorded.value / maximo) * 78}%` }} /> : null}
+                  {c.recorded.value !== null ? <i className="ra-pareadas__llena" style={{ width: `calc((100% - 6rem) * ${c.recorded.value / maximo})` }} /> : null}
                   <b>{c.recorded.value !== null ? `${numero(c.recorded.value, 1)} g` : 'sin días con cantidades'}</b>
                 </span>
               </span>

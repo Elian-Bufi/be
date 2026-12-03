@@ -85,7 +85,7 @@ export function LoPendiente({
       <div className="ra-pendiente__renglon">
         <Icono nombre="reloj" tamano={20} />
         <p className="ra-pendiente__texto">
-          <b>{principal}</b> <span className="tenue">{partes.join(' · ')}</span>
+          <b>{principal}</b> <span className="tenue">{detalle ? partes.join(' · ') : `· ${partes.join(' · ')}`}</span>
         </p>
         <div className="ra-pendiente__acciones">
           <Enlace className="boton boton--secundario" href={pedirInformacion}>

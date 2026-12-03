@@ -392,6 +392,8 @@ function FormularioDeRevision({
     // Una escritura denegada retira el contenido de la pestaña entera (B10-06:1145-1148).
     if (sesionPerdida(r) || accesoRetirado(r)) return;
     if (!r.ok) return setFallo(mensajeDeFallo(r));
+    // DL-221: lo de la bandeja ya viajó con la revisión.
+    vaciarLaBandeja(asesoradoId, 'NUTRICION');
     onRegistrada(r.datos.data.reviewId);
   }
 

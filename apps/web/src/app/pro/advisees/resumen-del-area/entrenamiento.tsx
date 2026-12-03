@@ -259,6 +259,9 @@ export function LaAgenda({ corte }: { corte: string | null }) {
   else if (r.plannedDates.length === 0 && r.sessions.length === 0) contenido = <PiezaVacia>Sin fechas previstas ni sesiones en el período: aparecen con un plan con agenda.</PiezaVacia>;
   else {
     const porDia = agendaPorDiaDeLaSemana(r, eje.desde, hoy);
+    // Antes de la primera fecha prevista o la primera sesión, una semana no dice «0»: no se esperaba nada.
+    const primeraFecha = [...r.plannedDates.map((x) => x.date), ...r.sessions.map((x) => x.date)].sort()[0] ?? hoy;
+    const primeraSemana = sumarDiasCiviles(primeraFecha, -diaDeLaSemanaCivil(primeraFecha));
     const x0 = 34;
     const derecha = 78;
     const n = semanas.length;
@@ -335,11 +338,12 @@ export function LaAgenda({ corte }: { corte: string | null }) {
           </text>
           {semanas.map((s, i) => (
             <g key={`c${s.lunes}`}>
+              {/* Antes de la primera fecha prevista o la primera sesión, la semana no dice «0»: no se esperaba nada. */}
               <text x={cx(i)} y={y0 + 7 * fila + 10} textAnchor="middle" className="ra-fuerte" data-globo={s.registradas === 0 ? 'Sin sesiones registradas: no quiere decir que no entrenó.' : undefined}>
-                {s.registradas === null ? '' : numero(s.registradas)}
+                {s.registradas === null || s.lunes < primeraSemana ? '' : numero(s.registradas)}
               </text>
               <text x={cx(i)} y={y0 + 7 * fila + 26} textAnchor="middle" className="ra-tenue">
-                {s.indicadas === null ? '' : numero(s.indicadas)}
+                {s.indicadas === null || s.lunes < primeraSemana ? '' : numero(s.indicadas)}
               </text>
               {i % 2 === 0 ? (
                 <text x={cx(i)} y={alto - 4} textAnchor="middle" className="ra-tenue">
@@ -610,6 +614,12 @@ export function UnoRMEstimado() {
   else
     contenido = (
       <ul className="ra-fuerza">
+        <li className="ra-fuerza__cabecera" aria-hidden="true">
+          <span />
+          <span />
+          <span>primera</span>
+          <span>última</span>
+        </li>
         {filas.map(({ f, mejor, porSemana, tipo, primera, ultima }) => {
           const vals = porSemana.filter((v): v is number => v !== null);
           const lo = Math.min(...vals);
@@ -656,7 +666,6 @@ export function UnoRMEstimado() {
       clip="TRAINING_STRENGTH_BY_EXERCISE"
       bajada="Los cuatro ejercicios con más sesiones. Sin estimación, la mejor serie de cada semana. Una semana sin ese ejercicio corta la línea."
       cuerpo={cuerpo}
-      controles={filas && filas.length > 0 ? <span className="ra-fuerza__cabecera ra-tenue" aria-hidden="true"><span>primera</span><span>última</span></span> : null}
       numeros={
         filas
           ? {
