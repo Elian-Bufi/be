@@ -38,13 +38,16 @@ async function registrar(token: string, sesion: string, cambios: Record<string, 
   return (await apk.post(`/api/v1/training/execution-drafts/${b.draftId}/confirm`, claveDeIdempotencia()).send({ expectedVersion: g.version }).expect(201)).body.data.executionId as string;
 }
 
-/** Un plan con dos sesiones de ejercicios propios con zonas, la agenda (A hoy, B mañana) y dos sesiones registradas hoy. */
-async function caso() {
+/**
+ * Un plan con dos sesiones de ejercicios propios con zonas, la agenda (A hoy, B mañana) y dos sesiones registradas hoy. Con
+ * sinZonas, la sesión B suma un ejercicio propio sin zonas y con el grupo general «Piernas» (DL-217, ampliación).
+ */
+async function caso(sinZonas = false) {
   const c = await circuitoListoParaPlanificarEntrenamiento(app, `piyr-${++contador}-${randomUUID().slice(0, 6)}`);
   const pro = conSesion(app, c.pro.token);
-  const propio = async (nombre: string, muscleZones: { zoneId: string; role: 'PRIMARY' | 'SECONDARY' }[]) =>
+  const propio = async (nombre: string, muscleZones: { zoneId: string; role: 'PRIMARY' | 'SECONDARY' }[], classification?: Record<string, unknown>) =>
     EjercicioDeCatalogoResponseSchema.parse(
-      (await pro.post('/api/v1/training/exercises').send({ name: `${nombre} ${randomUUID().slice(0, 6)}`, muscleZones, didacticResources: [], provenance: { type: 'MANUAL_ENTRY' } }).expect(201)).body,
+      (await pro.post('/api/v1/training/exercises').send({ name: `${nombre} ${randomUUID().slice(0, 6)}`, muscleZones, didacticResources: [], provenance: { type: 'MANUAL_ENTRY' }, ...(classification ? { classification } : {}) }).expect(201)).body,
     ).data;
   const remo = await propio('Remo sintético', [
     { zoneId: 'dorsal', role: 'PRIMARY' },
@@ -54,6 +57,8 @@ async function caso() {
     { zoneId: 'cuadriceps', role: 'PRIMARY' },
     { zoneId: 'gluteos', role: 'PRIMARY' },
   ]);
+  const hip = sinZonas ? await propio('Hip thrust sintético', [], { muscleGroup: 'LEGS', equipment: [], movementPattern: null, joints: null }) : null;
+  const delB = [{ prescriptionId: 'rx-sent', exerciseVersionId: sentadilla.versionId, sets: series(2), intensity: null }, ...(hip ? [{ prescriptionId: 'rx-hip', exerciseVersionId: hip.versionId, sets: series(3), intensity: null }] : [])];
   const estructura = {
     blocks: [
       {
@@ -61,7 +66,7 @@ async function caso() {
         purpose: 'Fuerza',
         sessions: [
           { sessionId: 'ses-a', label: 'Tirón', prescriptions: [{ prescriptionId: 'rx-remo', exerciseVersionId: remo.versionId, sets: series(3), intensity: null }] },
-          { sessionId: 'ses-b', label: 'Piernas', prescriptions: [{ prescriptionId: 'rx-sent', exerciseVersionId: sentadilla.versionId, sets: series(2), intensity: null }] },
+          { sessionId: 'ses-b', label: 'Piernas', prescriptions: delB },
         ],
       },
     ],
@@ -80,7 +85,11 @@ async function caso() {
   await activarPlanDeEntrenamiento(app, c.pro, b.planId, conAgenda.version).expect(200);
   const a = await registrar(c.ase.token, 'ses-a', { granularity: 'SET', sessionCondition: 'COMPLETED', exercises: [{ prescriptionId: 'rx-remo', performedExerciseVersionId: remo.versionId, sets: [serie(1), serie(2), serie(3)] }] });
   // La de mañana, hecha hoy: se registra fuera de lo previsto en el período.
-  const bHoy = await registrar(c.ase.token, 'ses-b', { granularity: 'SET', sessionCondition: 'COMPLETED', exercises: [{ prescriptionId: 'rx-sent', performedExerciseVersionId: sentadilla.versionId, sets: [serie(1), serie(2)] }] });
+  const bHoy = await registrar(c.ase.token, 'ses-b', {
+    granularity: 'SET',
+    sessionCondition: 'COMPLETED',
+    exercises: [{ prescriptionId: 'rx-sent', performedExerciseVersionId: sentadilla.versionId, sets: [serie(1), serie(2)] }, ...(hip ? [{ prescriptionId: 'rx-hip', performedExerciseVersionId: hip.versionId, sets: [serie(1), serie(2), serie(3)] }] : [])],
+  });
   return { c, pro, hoy, planId: b.planId as string, a, bHoy, leer: (q = `?periodStart=${sumar(hoy, -6)}&periodEnd=${hoy}`) => pro.get(`/api/v1/advisees/${c.ase.id}/projections/${CLAVE}${q}`) };
 }
 
@@ -113,6 +122,7 @@ describe('DL-217 · lo indicado y lo registrado de Entrenamiento (API-PRJ-01 TRA
       ],
       sessionsWithoutDays: 0,
       exercisesWithoutZones: 0,
+      setsWithoutZonesByGroup: [],
     });
     // Lo registrado: las series efectivas de las dos sesiones, en las zonas de cada ejercicio.
     expect(r.setsByZone.recorded).toEqual({
@@ -125,6 +135,7 @@ describe('DL-217 · lo indicado y lo registrado de Entrenamiento (API-PRJ-01 TRA
         { zoneId: 'gluteos', sets: 2 },
         { zoneId: 'cuadriceps', sets: 2 },
       ],
+      setsWithoutZonesByGroup: [],
     });
     expect(r.planVersions.map((v) => v.planVersionId)).toEqual([x.planId]);
     // Sin un porcentaje ni un puntaje en la respuesta.
@@ -133,6 +144,18 @@ describe('DL-217 · lo indicado y lo registrado de Entrenamiento (API-PRJ-01 TRA
     expect((await x.leer(`?metric=LOAD`)).status).toBe(400);
   });
 
+  it('DL-217, ampliación: las series de un ejercicio sin zonas van por su grupo general, sin sumar a ninguna zona', async () => {
+    const x = await caso(true);
+    const p = ProyeccionResponseSchema.parse((await x.leer().expect(200)).body).data;
+    const r = p.result;
+    if (r?.kind !== CLAVE) throw new Error('otra forma');
+    // El hip thrust (3 series, un día por semana) no tiene zonas: «Piernas» del catálogo, sin detalle por músculo.
+    expect(r.setsByZone.prescribed?.exercisesWithoutZones).toBe(1);
+    expect(r.setsByZone.prescribed?.setsWithoutZonesByGroup).toEqual([{ muscleGroup: 'LEGS', sets: 3 }]);
+    expect([r.setsByZone.recorded.setsWithoutZones, r.setsByZone.recorded.setsWithoutZonesByGroup]).toEqual([3, [{ muscleGroup: 'LEGS', sets: 3 }]]);
+    // Las zonas no cambian: el hip thrust no suma a los glúteos por su nombre ni por su grupo.
+    expect(r.setsByZone.recorded.zones.find((z) => z.zoneId === 'gluteos')).toEqual({ zoneId: 'gluteos', sets: 2 });
+  });
   it('un período sin sesiones ni fechas previstas no es cero: NO_DATA, con lo indicado del plan vigente', async () => {
     const x = await caso();
     const p = ProyeccionResponseSchema.parse((await x.leer(`?periodStart=${sumar(x.hoy, -40)}&periodEnd=${sumar(x.hoy, -30)}`).expect(200)).body).data;

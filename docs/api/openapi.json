@@ -48864,6 +48864,54 @@
                                     "type": "null"
                                   }
                                 ]
+                              },
+                              "attachedCharts": {
+                                "maxItems": 3,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "chart": {
+                                      "type": "string",
+                                      "enum": [
+                                        "NUTRITION_WEEK_BY_WEEK",
+                                        "NUTRITION_MACRO_SHARE",
+                                        "NUTRITION_MACROS_PER_DAY",
+                                        "TRAINING_WEEK_BY_WEEK",
+                                        "TRAINING_SETS_BY_ZONE",
+                                        "TRAINING_STRENGTH"
+                                      ]
+                                    },
+                                    "period": {
+                                      "type": "object",
+                                      "properties": {
+                                        "start": {
+                                          "type": "string",
+                                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                        },
+                                        "end": {
+                                          "type": "string",
+                                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "start",
+                                        "end"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "note": {
+                                      "type": "string",
+                                      "maxLength": 280
+                                    }
+                                  },
+                                  "required": [
+                                    "chart",
+                                    "period",
+                                    "note"
+                                  ],
+                                  "additionalProperties": false
+                                }
                               }
                             },
                             "required": [
@@ -49322,6 +49370,54 @@
                       "description"
                     ],
                     "additionalProperties": false
+                  },
+                  "attachedCharts": {
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "chart": {
+                          "type": "string",
+                          "enum": [
+                            "NUTRITION_WEEK_BY_WEEK",
+                            "NUTRITION_MACRO_SHARE",
+                            "NUTRITION_MACROS_PER_DAY",
+                            "TRAINING_WEEK_BY_WEEK",
+                            "TRAINING_SETS_BY_ZONE",
+                            "TRAINING_STRENGTH"
+                          ]
+                        },
+                        "period": {
+                          "type": "object",
+                          "properties": {
+                            "start": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                            },
+                            "end": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                            }
+                          },
+                          "required": [
+                            "start",
+                            "end"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "note": {
+                          "type": "string",
+                          "maxLength": 280
+                        }
+                      },
+                      "required": [
+                        "chart",
+                        "period",
+                        "note"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
@@ -49707,6 +49803,54 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "attachedCharts": {
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "chart": {
+                                "type": "string",
+                                "enum": [
+                                  "NUTRITION_WEEK_BY_WEEK",
+                                  "NUTRITION_MACRO_SHARE",
+                                  "NUTRITION_MACROS_PER_DAY",
+                                  "TRAINING_WEEK_BY_WEEK",
+                                  "TRAINING_SETS_BY_ZONE",
+                                  "TRAINING_STRENGTH"
+                                ]
+                              },
+                              "period": {
+                                "type": "object",
+                                "properties": {
+                                  "start": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  },
+                                  "end": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  }
+                                },
+                                "required": [
+                                  "start",
+                                  "end"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "note": {
+                                "type": "string",
+                                "maxLength": 280
+                              }
+                            },
+                            "required": [
+                              "chart",
+                              "period",
+                              "note"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -50221,6 +50365,54 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "attachedCharts": {
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "chart": {
+                                "type": "string",
+                                "enum": [
+                                  "NUTRITION_WEEK_BY_WEEK",
+                                  "NUTRITION_MACRO_SHARE",
+                                  "NUTRITION_MACROS_PER_DAY",
+                                  "TRAINING_WEEK_BY_WEEK",
+                                  "TRAINING_SETS_BY_ZONE",
+                                  "TRAINING_STRENGTH"
+                                ]
+                              },
+                              "period": {
+                                "type": "object",
+                                "properties": {
+                                  "start": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  },
+                                  "end": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  }
+                                },
+                                "required": [
+                                  "start",
+                                  "end"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "note": {
+                                "type": "string",
+                                "maxLength": 280
+                              }
+                            },
+                            "required": [
+                              "chart",
+                              "period",
+                              "note"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -121177,6 +121369,54 @@
                                     "type": "null"
                                   }
                                 ]
+                              },
+                              "attachedCharts": {
+                                "maxItems": 3,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "chart": {
+                                      "type": "string",
+                                      "enum": [
+                                        "NUTRITION_WEEK_BY_WEEK",
+                                        "NUTRITION_MACRO_SHARE",
+                                        "NUTRITION_MACROS_PER_DAY",
+                                        "TRAINING_WEEK_BY_WEEK",
+                                        "TRAINING_SETS_BY_ZONE",
+                                        "TRAINING_STRENGTH"
+                                      ]
+                                    },
+                                    "period": {
+                                      "type": "object",
+                                      "properties": {
+                                        "start": {
+                                          "type": "string",
+                                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                        },
+                                        "end": {
+                                          "type": "string",
+                                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "start",
+                                        "end"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "note": {
+                                      "type": "string",
+                                      "maxLength": 280
+                                    }
+                                  },
+                                  "required": [
+                                    "chart",
+                                    "period",
+                                    "note"
+                                  ],
+                                  "additionalProperties": false
+                                }
                               }
                             },
                             "required": [
@@ -121532,6 +121772,54 @@
                       "description"
                     ],
                     "additionalProperties": false
+                  },
+                  "attachedCharts": {
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "chart": {
+                          "type": "string",
+                          "enum": [
+                            "NUTRITION_WEEK_BY_WEEK",
+                            "NUTRITION_MACRO_SHARE",
+                            "NUTRITION_MACROS_PER_DAY",
+                            "TRAINING_WEEK_BY_WEEK",
+                            "TRAINING_SETS_BY_ZONE",
+                            "TRAINING_STRENGTH"
+                          ]
+                        },
+                        "period": {
+                          "type": "object",
+                          "properties": {
+                            "start": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                            },
+                            "end": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                            }
+                          },
+                          "required": [
+                            "start",
+                            "end"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "note": {
+                          "type": "string",
+                          "maxLength": 280
+                        }
+                      },
+                      "required": [
+                        "chart",
+                        "period",
+                        "note"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
@@ -121814,6 +122102,54 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "attachedCharts": {
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "chart": {
+                                "type": "string",
+                                "enum": [
+                                  "NUTRITION_WEEK_BY_WEEK",
+                                  "NUTRITION_MACRO_SHARE",
+                                  "NUTRITION_MACROS_PER_DAY",
+                                  "TRAINING_WEEK_BY_WEEK",
+                                  "TRAINING_SETS_BY_ZONE",
+                                  "TRAINING_STRENGTH"
+                                ]
+                              },
+                              "period": {
+                                "type": "object",
+                                "properties": {
+                                  "start": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  },
+                                  "end": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  }
+                                },
+                                "required": [
+                                  "start",
+                                  "end"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "note": {
+                                "type": "string",
+                                "maxLength": 280
+                              }
+                            },
+                            "required": [
+                              "chart",
+                              "period",
+                              "note"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -122225,6 +122561,54 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "attachedCharts": {
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "chart": {
+                                "type": "string",
+                                "enum": [
+                                  "NUTRITION_WEEK_BY_WEEK",
+                                  "NUTRITION_MACRO_SHARE",
+                                  "NUTRITION_MACROS_PER_DAY",
+                                  "TRAINING_WEEK_BY_WEEK",
+                                  "TRAINING_SETS_BY_ZONE",
+                                  "TRAINING_STRENGTH"
+                                ]
+                              },
+                              "period": {
+                                "type": "object",
+                                "properties": {
+                                  "start": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  },
+                                  "end": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  }
+                                },
+                                "required": [
+                                  "start",
+                                  "end"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "note": {
+                                "type": "string",
+                                "maxLength": 280
+                              }
+                            },
+                            "required": [
+                              "chart",
+                              "period",
+                              "note"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -181590,6 +181974,43 @@
                                                   "type": "integer",
                                                   "minimum": 0,
                                                   "maximum": 9007199254740991
+                                                },
+                                                "setsWithoutZonesByGroup": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "muscleGroup": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "string",
+                                                            "enum": [
+                                                              "CHEST",
+                                                              "BACK",
+                                                              "LEGS",
+                                                              "SHOULDERS",
+                                                              "ARMS",
+                                                              "ABS",
+                                                              "CALVES",
+                                                              "CARDIO"
+                                                            ]
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ]
+                                                      },
+                                                      "sets": {
+                                                        "type": "number",
+                                                        "minimum": 0
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "muscleGroup",
+                                                      "sets"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  }
                                                 }
                                               },
                                               "required": [
@@ -181641,6 +182062,43 @@
                                                 },
                                                 "required": [
                                                   "zoneId",
+                                                  "sets"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "setsWithoutZonesByGroup": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "muscleGroup": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "CHEST",
+                                                          "BACK",
+                                                          "LEGS",
+                                                          "SHOULDERS",
+                                                          "ARMS",
+                                                          "ABS",
+                                                          "CALVES",
+                                                          "CARDIO"
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "sets": {
+                                                    "type": "number",
+                                                    "minimum": 0
+                                                  }
+                                                },
+                                                "required": [
+                                                  "muscleGroup",
                                                   "sets"
                                                 ],
                                                 "additionalProperties": false
@@ -191889,6 +192347,54 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "attachedCharts": {
+                            "maxItems": 3,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "chart": {
+                                  "type": "string",
+                                  "enum": [
+                                    "NUTRITION_WEEK_BY_WEEK",
+                                    "NUTRITION_MACRO_SHARE",
+                                    "NUTRITION_MACROS_PER_DAY",
+                                    "TRAINING_WEEK_BY_WEEK",
+                                    "TRAINING_SETS_BY_ZONE",
+                                    "TRAINING_STRENGTH"
+                                  ]
+                                },
+                                "period": {
+                                  "type": "object",
+                                  "properties": {
+                                    "start": {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                    },
+                                    "end": {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                    }
+                                  },
+                                  "required": [
+                                    "start",
+                                    "end"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "note": {
+                                  "type": "string",
+                                  "maxLength": 280
+                                }
+                              },
+                              "required": [
+                                "chart",
+                                "period",
+                                "note"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "required": [
@@ -192420,6 +192926,54 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "attachedCharts": {
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "chart": {
+                                "type": "string",
+                                "enum": [
+                                  "NUTRITION_WEEK_BY_WEEK",
+                                  "NUTRITION_MACRO_SHARE",
+                                  "NUTRITION_MACROS_PER_DAY",
+                                  "TRAINING_WEEK_BY_WEEK",
+                                  "TRAINING_SETS_BY_ZONE",
+                                  "TRAINING_STRENGTH"
+                                ]
+                              },
+                              "period": {
+                                "type": "object",
+                                "properties": {
+                                  "start": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  },
+                                  "end": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  }
+                                },
+                                "required": [
+                                  "start",
+                                  "end"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "note": {
+                                "type": "string",
+                                "maxLength": 280
+                              }
+                            },
+                            "required": [
+                              "chart",
+                              "period",
+                              "note"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [
@@ -193273,6 +193827,54 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "attachedCharts": {
+                            "maxItems": 3,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "chart": {
+                                  "type": "string",
+                                  "enum": [
+                                    "NUTRITION_WEEK_BY_WEEK",
+                                    "NUTRITION_MACRO_SHARE",
+                                    "NUTRITION_MACROS_PER_DAY",
+                                    "TRAINING_WEEK_BY_WEEK",
+                                    "TRAINING_SETS_BY_ZONE",
+                                    "TRAINING_STRENGTH"
+                                  ]
+                                },
+                                "period": {
+                                  "type": "object",
+                                  "properties": {
+                                    "start": {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                    },
+                                    "end": {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                    }
+                                  },
+                                  "required": [
+                                    "start",
+                                    "end"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "note": {
+                                  "type": "string",
+                                  "maxLength": 280
+                                }
+                              },
+                              "required": [
+                                "chart",
+                                "period",
+                                "note"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "required": [
@@ -193701,6 +194303,54 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "attachedCharts": {
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "chart": {
+                                "type": "string",
+                                "enum": [
+                                  "NUTRITION_WEEK_BY_WEEK",
+                                  "NUTRITION_MACRO_SHARE",
+                                  "NUTRITION_MACROS_PER_DAY",
+                                  "TRAINING_WEEK_BY_WEEK",
+                                  "TRAINING_SETS_BY_ZONE",
+                                  "TRAINING_STRENGTH"
+                                ]
+                              },
+                              "period": {
+                                "type": "object",
+                                "properties": {
+                                  "start": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  },
+                                  "end": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  }
+                                },
+                                "required": [
+                                  "start",
+                                  "end"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "note": {
+                                "type": "string",
+                                "maxLength": 280
+                              }
+                            },
+                            "required": [
+                              "chart",
+                              "period",
+                              "note"
+                            ],
+                            "additionalProperties": false
+                          }
                         }
                       },
                       "required": [

@@ -9,9 +9,13 @@
  * - **Los anillos son repartos:** cada uno suma 100 % y se dice su base; no miden avance.
  * - Ningún «cumplimiento», «adherencia» ni «volumen».
  */
-import { DIAS_DE_LA_SEMANA, type DiaDeLaSemana } from './contratos-entrenamiento';
-import type { ResultadoDeEntrenamientoIndicadoYRegistrado } from './contratos-analisis';
-import { esZonaMuscular, type IdDeZonaMuscular } from './zonas-musculares';
+import { DIAS_DE_LA_SEMANA, type DiaDeLaSemana, type EjecucionDeEntrenamiento } from './contratos-entrenamiento';
+import type { ResultadoDeEntrenamientoIndicadoYRegistrado, SeriesSinZonasDelGrupo } from './contratos-analisis';
+import { NOMBRE_DEL_GRUPO_MUSCULAR, type GrupoMuscular } from './clasificacion-de-ejercicios';
+import { registroVigente } from './copy-entrenamiento';
+import { numeroConPrecision } from './formato-numeros';
+import { registradasEfectivas } from './tipos-de-serie';
+import { esZonaMuscular, nombreDeZona, ordenDeZona, type IdDeZonaMuscular } from './zonas-musculares';
 
 const DIA = 86_400_000;
 const mediodia = (f: string): number => Date.parse(`${f}T12:00:00Z`);
@@ -162,6 +166,93 @@ export function gruposDeLasZonas(zonas: readonly { readonly zoneId: string; read
 }
 
 /**
+ * El grupo del anillo de un grupo general del catálogo (DL-197), solo cuando no hay dudas: «Brazos» puede ser bíceps
+ * (tirón) o tríceps (empuje), y «Cardio» no es ninguno; esos quedan aparte, sin repartir.
+ */
+export const GRUPO_DEL_ANILLO_DEL_GRUPO_GENERAL: Readonly<Record<GrupoMuscular, ClaveDeGrupo | null>> = {
+  LEGS: 'PIERNAS',
+  CALVES: 'PIERNAS',
+  BACK: 'TIRON',
+  CHEST: 'EMPUJE',
+  SHOULDERS: 'EMPUJE',
+  ABS: 'CORE',
+  ARMS: null,
+  CARDIO: null,
+};
+
+/** Un músculo (una zona) dentro de su grupo: lo indicado por semana y lo registrado en el período. */
+export interface MusculoDelGrupo {
+  readonly zoneId: IdDeZonaMuscular;
+  readonly nombre: string;
+  /** Series por semana del plan vigente; `null` sin plan vigente. */
+  readonly plan: number | null;
+  readonly registradas: number;
+}
+
+export interface DetalleDelGrupo {
+  readonly clave: ClaveDeGrupo;
+  readonly nombre: string;
+  readonly plan: number | null;
+  readonly registradas: number;
+  /** Los músculos del grupo con algo indicado o registrado, de la cabeza a los pies. */
+  readonly musculos: readonly MusculoDelGrupo[];
+  /**
+   * Las series de ejercicios sin zonas cuyo grupo general cae en este grupo: no se reparten por músculo ni suman al
+   * anillo. `null` si la respuesta no trae el grupo general (un servidor anterior a la ampliación).
+   */
+  readonly sinDetalle: { readonly plan: number | null; readonly registradas: number } | null;
+}
+
+/** Lo que no cae en ningún grupo del anillo: los ejercicios sin zonas de «Brazos», «Cardio» o sin grupo general. */
+export interface SinDetalleFueraDeLosGrupos {
+  readonly nombre: string;
+  readonly plan: number | null;
+  readonly registradas: number;
+}
+
+/**
+ * El detalle por músculo de cada grupo del anillo (pedido de Elián del 2026-12-03): cada grupo con sus músculos, lo
+ * indicado por semana y lo registrado en el período, y las series sin detalle por músculo (los ejercicios que solo tienen
+ * un grupo general) contadas aparte, sin inventar a qué músculo van.
+ */
+export function detalleDeLosGrupos(s: ResultadoDeEntrenamientoIndicadoYRegistrado['setsByZone']): { readonly grupos: readonly DetalleDelGrupo[]; readonly fuera: readonly SinDetalleFueraDeLosGrupos[] } {
+  const plan = s.prescribed;
+  const delPlan = new Map((plan?.zones ?? []).filter((z) => esZonaMuscular(z.zoneId)).map((z) => [z.zoneId, z.sets]));
+  const hechas = new Map(s.recorded.zones.filter((z) => esZonaMuscular(z.zoneId)).map((z) => [z.zoneId, z.sets]));
+  const conGrupo = s.recorded.setsWithoutZonesByGroup !== undefined;
+  const sinZonas = (lista: readonly SeriesSinZonasDelGrupo[] | undefined, clave: ClaveDeGrupo) =>
+    (lista ?? []).filter((x) => x.muscleGroup !== null && GRUPO_DEL_ANILLO_DEL_GRUPO_GENERAL[x.muscleGroup] === clave).reduce((n, x) => n + x.sets, 0);
+  const grupos = GRUPOS_DE_ZONAS.map((g): DetalleDelGrupo => {
+    const musculos = [...g.zonas]
+      .sort((a, b) => ordenDeZona(a) - ordenDeZona(b))
+      .flatMap((z): MusculoDelGrupo[] => {
+        const p = delPlan.get(z) ?? 0;
+        const r = hechas.get(z) ?? 0;
+        return p > 0 || r > 0 ? [{ zoneId: z, nombre: nombreDeZona(z) ?? z, plan: plan ? p : null, registradas: r }] : [];
+      });
+    const sinPlan = plan ? sinZonas(plan.setsWithoutZonesByGroup, g.clave) : null;
+    const sinHechas = sinZonas(s.recorded.setsWithoutZonesByGroup, g.clave);
+    return {
+      clave: g.clave,
+      nombre: g.nombre,
+      plan: plan ? g.zonas.reduce((n, z) => n + (delPlan.get(z) ?? 0), 0) : null,
+      registradas: g.zonas.reduce((n, z) => n + (hechas.get(z) ?? 0), 0),
+      musculos,
+      sinDetalle: conGrupo && ((sinPlan ?? 0) > 0 || sinHechas > 0) ? { plan: sinPlan, registradas: sinHechas } : null,
+    };
+  });
+  // Fuera de los grupos: lo que el grupo general no ubica sin dudas, y lo que no tiene grupo general.
+  const fueraDe = (m: GrupoMuscular | null) => m === null || GRUPO_DEL_ANILLO_DEL_GRUPO_GENERAL[m] === null;
+  const claves = [...new Set([...(plan?.setsWithoutZonesByGroup ?? []), ...(s.recorded.setsWithoutZonesByGroup ?? [])].filter((x) => fueraDe(x.muscleGroup)).map((x) => x.muscleGroup))];
+  const fuera = claves.map((m): SinDetalleFueraDeLosGrupos => ({
+    nombre: m === null ? 'Sin grupo' : NOMBRE_DEL_GRUPO_MUSCULAR[m],
+    plan: plan ? (plan.setsWithoutZonesByGroup ?? []).filter((x) => x.muscleGroup === m).reduce((n, x) => n + x.sets, 0) : null,
+    registradas: (s.recorded.setsWithoutZonesByGroup ?? []).filter((x) => x.muscleGroup === m).reduce((n, x) => n + x.sets, 0),
+  }));
+  return { grupos, fuera };
+}
+
+/**
  * El estado de un día en la matriz de Entrenamiento:
  * - `REGISTRADA`: una sesión registrada que resuelve la fecha prevista de ese día (punto lleno);
  * - `OTRO_DIA`: una sesión registrada que no es la prevista para ese día: resuelve otra fecha o ninguna (rombo lleno);
@@ -255,6 +346,56 @@ export function ultimaDeCadaSemana(eje: EjeDeLasSemanas, puntos: readonly { read
   return porSemana;
 }
 
+/** La mejor serie de una semana: la de más carga (a igual carga, la de más repeticiones), con su fecha. */
+export interface MejorSerieDeLaSemana {
+  readonly carga: number;
+  readonly unidad: 'kg' | 'lb';
+  /** Las repeticiones de esa serie; `null` si no se escribieron (no son 0). */
+  readonly repeticiones: number | null;
+  readonly fecha: string;
+}
+
+/**
+ * Pedido de Elián del 2026-12-03 (la Vista general con Carolina R.): cuando un ejercicio no tiene un 1RM estimable (no está
+ * en la lista de la estimación, o sus series pasan de 10 repeticiones), su **mejor serie de cada semana**, en carga ×
+ * repeticiones. Del registro vigente de cada sesión, sin el calentamiento (DL-178), sin las sesiones «no realizadas» y sin
+ * las sustituciones (lo hecho fue otro ejercicio). Una semana sin series con carga queda en `null`: no es 0. La carga va en
+ * la unidad de la primera serie del período (kg y lb nunca se mezclan, RM-29).
+ */
+export function mejorSerieDeCadaSemana(eje: EjeDeLasSemanas, ejecuciones: readonly EjecucionDeEntrenamiento[], exerciseId: string): (MejorSerieDeLaSemana | null)[] {
+  const porSemana: (MejorSerieDeLaSemana | null)[] = eje.semanas.map(() => null);
+  const id = exerciseId.toLowerCase();
+  let unidad: 'kg' | 'lb' | null = null;
+  for (const x of [...ejecuciones].sort((a, b) => a.date.localeCompare(b.date))) {
+    if (x.effectiveView.kind === 'NOT_RESOLVABLE') continue;
+    const i = semanaDelEje(eje, x.date);
+    if (i === null) continue;
+    const r = registroVigente(x);
+    if (r.sessionCondition === 'NOT_COMPLETED') continue;
+    for (const e of r.exercises) {
+      if (e.substituted || !e.sets) continue;
+      const prescripcion = x.plannedSession.prescriptions.find((p) => p.prescriptionId === e.prescriptionId);
+      if (!prescripcion || prescripcion.exerciseId.toLowerCase() !== id) continue;
+      for (const s of registradasEfectivas(e.sets, prescripcion.sets)) {
+        if (!s.load || !(s.load.value > 0)) continue;
+        unidad ??= s.load.unit;
+        if (s.load.unit !== unidad) continue;
+        const actual = porSemana[i];
+        const reps = s.completedRepetitions;
+        const mejor = !actual || s.load.value > actual.carga || (s.load.value === actual.carga && (reps ?? -1) > (actual.repeticiones ?? -1));
+        if (mejor) porSemana[i] = { carga: s.load.value, unidad: s.load.unit, repeticiones: reps, fecha: x.date };
+      }
+    }
+  }
+  return porSemana;
+}
+
+/** «60 kg × 8», «60 kg» si las repeticiones no se escribieron. */
+export function textoDeLaMejorSerie(m: MejorSerieDeLaSemana): string {
+  const carga = `${numeroConPrecision(m.carga, m.carga % 1 ? 1 : 0)} ${m.unidad}`;
+  return m.repeticiones === null ? carga : `${carga} × ${m.repeticiones}`;
+}
+
 // ─── Antropometría ──────────────────────────────────────────────────────────────────────────────
 
 /** Cada cuántos días en promedio entre la primera y la última toma; `null` con menos de dos. */
@@ -272,4 +413,38 @@ export function escalaDeLaMancuerna(anterior: number, ultima: number, rangoMinim
   const centro = (anterior + ultima) / 2;
   const largo = Math.max(rangoMinimo, Math.abs(ultima - anterior) * 1.4);
   return { abajo: centro - largo / 2, arriba: centro + largo / 2 };
+}
+
+/**
+ * El cambio de una medida entre dos tomas, para la tabla de «Medidas» (pedido de Elián del 2026-12-03: las mancuernas no
+ * se entendían): con signo y unidad y un decimal fijo («−0,2 mm», «+1,0 cm»), y «sin cambio» si es 0 con ese decimal.
+ * Sin palabras que califiquen: subir o bajar no es mejor ni peor.
+ */
+export function cambioDeLaMedida(anterior: number, ultima: number, unidad: string): string {
+  const d = Math.round((ultima - anterior) * 10) / 10;
+  if (d === 0) return 'sin cambio';
+  return `${d > 0 ? '+' : '−'}${numeroConPrecision(Math.abs(d), 1)} ${unidad}`;
+}
+
+/**
+ * Dónde va cada rótulo de una pila (la barra de «Toma a toma»), sin que se pisen: cada uno quiere ir a la altura del
+ * centro de su segmento (`centro`), y si el de al lado queda a menos de `separacion`, se corre lo justo (hacia arriba o
+ * hacia abajo, sin salir de `[minimo, maximo]`). Devuelve la altura de cada rótulo y si quedó lejos de su segmento (la
+ * pantalla le dibuja una guía). Las alturas crecen hacia abajo, como en un SVG.
+ */
+export function rotulosSinPisarse(centros: readonly number[], separacion: number, minimo: number, maximo: number): { readonly y: number; readonly corrido: boolean }[] {
+  const orden = centros.map((c, i) => ({ c, i })).sort((a, b) => a.c - b.c);
+  const y = orden.map((o) => Math.min(maximo, Math.max(minimo, o.c)));
+  // De arriba hacia abajo: cada uno, al menos `separacion` debajo del anterior.
+  for (let k = 1; k < y.length; k++) y[k] = Math.max(y[k]!, y[k - 1]! + separacion);
+  // Si el último se pasó del piso, se sube el bloque desde abajo.
+  if (y.length > 0 && y[y.length - 1]! > maximo) {
+    y[y.length - 1] = maximo;
+    for (let k = y.length - 2; k >= 0; k--) y[k] = Math.min(y[k]!, y[k + 1]! - separacion);
+  }
+  const r: { y: number; corrido: boolean }[] = centros.map(() => ({ y: 0, corrido: false }));
+  orden.forEach((o, k) => {
+    r[o.i] = { y: y[k]!, corrido: Math.abs(y[k]! - o.c) > 1.5 };
+  });
+  return r;
 }

@@ -20,6 +20,7 @@ import { FechaLocalSchema, ZonaHorariaSchema } from './contratos-nutricion';
 import { TokenDeVersionSchema } from './contratos-vinculo';
 import { ResultadoDeEstimacionDeFuerzaBaseSchema } from './contratos-fuerza';
 import { CondicionDeSesionApiSchema, DiaDeLaSemanaSchema, IdDeNodoSchema } from './contratos-entrenamiento';
+import { GrupoMuscularSchema } from './clasificacion-de-ejercicios';
 import { MAXIMO_DE_METRICAS } from './metricas-del-analisis';
 
 // ─── Comunes ────────────────────────────────────────────────────────────────────────────────────
@@ -425,6 +426,15 @@ export type ResultadoDeEstimacionDeFuerza = z.infer<typeof ResultadoDeEstimacion
 export const SeriesDeLaZonaSchema = z.strictObject({ zoneId: z.string().min(1), sets: z.number().nonnegative() });
 
 /**
+ * DL-217, ampliación del 2026-12-03 (pedido de Elián: el detalle por músculo de cada grupo): las series de los ejercicios
+ * **sin zonas cargadas**, por el grupo general de su clasificación (DL-197: `LEGS`, `BACK`…; `null` si tampoco lo tiene).
+ * No suman a ninguna zona: la pantalla las dice «sin detalle por músculo», sin inventar a qué músculo van. Campo opcional:
+ * los clientes que no lo conocen siguen leyendo `setsWithoutZones` y `exercisesWithoutZones` como antes.
+ */
+export const SeriesSinZonasDelGrupoSchema = z.strictObject({ muscleGroup: GrupoMuscularSchema.nullable(), sets: z.number().nonnegative() });
+export type SeriesSinZonasDelGrupo = z.infer<typeof SeriesSinZonasDelGrupoSchema>;
+
+/**
  * DL-217 · `TRAINING_PRESCRIBED_VS_RECORDED`: lo indicado y lo registrado de Entrenamiento en el período, lado a lado y
  * sin restar. Ningún porcentaje ni puntaje: cuentas y fechas.
  * - `plannedDates`: las fechas previstas por la agenda de cada versión activada (DL-137), en su vigencia y en el período,
@@ -469,6 +479,8 @@ export const ResultadoDeEntrenamientoIndicadoYRegistradoSchema = z.strictObject(
         zones: z.array(SeriesDeLaZonaSchema),
         sessionsWithoutDays: z.number().int().nonnegative(),
         exercisesWithoutZones: z.number().int().nonnegative(),
+        /** Ampliación opcional: las series por semana de los ejercicios sin zonas, por su grupo general. */
+        setsWithoutZonesByGroup: z.array(SeriesSinZonasDelGrupoSchema).optional(),
       })
       .nullable(),
     recorded: z.strictObject({
@@ -479,6 +491,8 @@ export const ResultadoDeEntrenamientoIndicadoYRegistradoSchema = z.strictObject(
       /** Series efectivas de ejercicios sin zonas cargadas: no suman a ninguna. */
       setsWithoutZones: z.number().int().nonnegative(),
       zones: z.array(SeriesDeLaZonaSchema),
+      /** Ampliación opcional: `setsWithoutZones`, repartidas por el grupo general de cada ejercicio. */
+      setsWithoutZonesByGroup: z.array(SeriesSinZonasDelGrupoSchema).optional(),
     }),
   }),
   planVersions: z.array(VigenciaDePlanSchema),
