@@ -394,7 +394,7 @@ const PORCENTAJES_DE_LA_FICHA = [
   'resumen-area.tsx · %',
   'resumen-area.tsx · %)',
   'resumen-area.tsx · Afuera el objetivo, adentro lo registrado. Base: las kcal de los tres macros (4, 4 y 9 por gramo). Cada anillo suma 100 %: muestra el reparto, no un avance.',
-  'resumen-area.tsx · Afuera el plan vigente; adentro lo registrado en el período (1 por serie si la zona es principal, ½ si es secundaria, sin el calentamiento). Cada anillo suma 100 %: muestra el reparto, no un avance.',
+  'resumen-area.tsx · Afuera el plan vigente, por semana; adentro lo registrado en el período (1 por serie si la zona es principal, ½ si es secundaria, sin el calentamiento). Cada anillo suma 100 %: muestra el reparto, no un avance.',
 ];
 
 test('T13 · el copy de la ficha del asesorado no tiene puntajes, juicios ni huecos completados; sus porcentajes son el cambio relativo y el de la composición (TB-51)', () => {
