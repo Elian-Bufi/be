@@ -13,7 +13,8 @@
  * habituales», y **la APK congelada lo lee sin romperse** y lo muestra en el detalle del ejercicio («Duración: 30 min»): no
  * hace falta capacidad, migración ni operación nueva. Lo que la APK publicada todavía no hace (revisión de DL-199): tildar
  * «como el plan» una serie sin repeticiones ni carga (`serieDelPlan` en `apps/mobile/src/registro-rapido.ts` devuelve
- * `null`); para marcarla hecha hay que escribir un dato. La tarjeta propia del cardio queda para su próxima versión.
+ * `null`); para marcarla hecha hay que escribir un dato. DL-223 (APK 0.36): la sesión en curso tiene la tarjeta propia del
+ * cardio, con lo indicado y un cronómetro; al terminar registra la serie con su duración (`cronometro-del-cardio.ts`).
  *
  * Es puro: lo prueban `editor-de-entrenamiento-tanda-3.test.ts` y las pruebas del website.
  */
@@ -206,9 +207,8 @@ export const COPY_CARDIO = {
   ejemploEnPalabras: 'Por ejemplo, conversacional',
   pasarACardio: 'Cargar como cardio',
   pasarASeries: 'Cargar con series',
-  // Revisión de DL-199: la APK publicada no tilda «como el plan» una serie sin repeticiones ni carga (`serieDelPlan`):
-  // para marcarla hecha, la persona tiene que escribir un dato. Se dice; no se promete lo que la app todavía no hace.
-  enLaApp: 'En la app de hoy no se tilda sin escribir (no tiene repeticiones ni carga): la tarjeta propia del cardio llega con la próxima versión.',
+  // DL-223: desde la APK 0.36, la sesión en curso muestra lo indicado y un cronómetro; al terminar se registra la duración.
+  enLaApp: 'En la app, la persona ve lo indicado y un cronómetro con «Empezar», «Pausa» y «Terminar»: al terminar se registra cuánto duró.',
   problema: {
     DURACION_FUERA_DE_RANGO: `La duración va de ${numero(LIMITES_DE_LA_DURACION.min)} a ${numero(LIMITES_DE_LA_DURACION.max)} min.`,
     DISTANCIA_FUERA_DE_RANGO: 'La distancia tiene que ser mayor que 0 (hasta 1000 km).',

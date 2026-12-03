@@ -93,3 +93,15 @@ describe('las fotos de perfil en la APK', () => {
     expect(cuadradoDelCentro(640, 640)).toEqual({ originX: 0, originY: 0, width: 640, height: 640 });
   });
 });
+
+declare const require: (modulo: string) => { readFileSync(ruta: string, codificacion: string): string; join(...partes: string[]): string };
+declare const __dirname: string;
+const leerFuente = (...partes: string[]) => require('node:fs').readFileSync(require('node:path').join(__dirname, ...partes), 'utf8');
+
+describe('DL-166 · la foto de perfil, solo en Perfil (decisión de Dirección del 2026-12-03)', () => {
+  test('la cabecera no lleva tu foto: ni la importa ni App.tsx se la pasa', () => {
+    expect(leerFuente('cabecera.tsx')).not.toMatch(/foto-de-perfil|fotoPropia|TuFoto/);
+    expect(leerFuente('..', 'App.tsx')).not.toMatch(/fotoPropia/);
+    expect(leerFuente('foto-de-perfil.tsx')).not.toMatch(/export function TuFotoEnLaCabecera/);
+  });
+});

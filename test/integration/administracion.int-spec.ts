@@ -28,7 +28,7 @@ import { adm, administradorListo, codigoQueNoVale, codigoTotp, decidirSobre, otr
 import { LA_ULTIMA_APK, LaApk } from './soporte-lecturas-de-la-apk';
 import { esperarQueEsperen, pidDeLaTransaccion } from './soporte-concurrencia';
 import { circuitoConPlanActivo, registrarComida } from './soporte-nutricion';
-import { finalizar, prepararAsesorado, prepararProfesional, revocarB2, solicitar, versionDeVinculo, vinculoCompleto, type Parte } from './soporte-vinculo';
+import { finalizar, pausar, prepararAsesorado, prepararProfesional, revocarB2, solicitar, versionDeVinculo, vinculoCompleto, type Parte } from './soporte-vinculo';
 
 const prisma = new PrismaClient();
 let app: INestApplication;
@@ -815,5 +815,40 @@ describe('Revisión de seguridad del 2026-10-25 (el segundo factor)', () => {
     const r = await adm(app, t).post('/admin/auth/second-factor/enrollment/confirm').send({ code: codigoTotp(secreto) }).expect(422);
     expect(r.body.error.code).toBe('INVALID_STATE_TRANSITION');
     expect(await prisma.factorTotp.count({ where: { identidadId: id, estado: 'ACTIVO' } })).toBe(0);
+  });
+});
+
+// ─── DL-222 · API-ADM-20: cuántas personas y cuántos profesionales hay en cada área ─────────────────────────────────────
+
+describe('DL-222 · API-ADM-20, las cuentas por área', () => {
+  type Cuentas = { scopes: { scope: string; people: number; professionals: number }[]; distinct: { people: number; professionals: number }; asOf: string };
+  it('persona: con un vínculo activo en el área (en pausa no cuenta); profesional: con la habilitación vigente; sin repetir, una vez', async () => {
+    const a = await administradorListo(app, prisma, etiqueta('cuentas-adm'));
+    const leer = async (): Promise<Cuentas> => (await adm(app, a.token).get('/admin/scope-totals').expect(200)).body.data as Cuentas;
+    const de = (c: Cuentas, alcance: string) => c.scopes.find((s) => s.scope === alcance)!;
+    const antes = await leer();
+    expect(antes.scopes.map((s) => s.scope)).toEqual(['NUTRICION', 'ENTRENAMIENTO', 'ANTROPOMETRIA']);
+    const pro = await prepararProfesional(app, etiqueta('cuentas'), ['NUTRICION', 'ENTRENAMIENTO']);
+    const ase = await prepararAsesorado(app, etiqueta('cuentas'), { a3: true });
+    const otra = await prepararAsesorado(app, etiqueta('cuentas-pausa'), { a3: true });
+    // Una persona con dos áreas activas; otra con Nutrición en pausa.
+    await vinculoCompleto(app, pro, ase, 'NUTRICION');
+    await vinculoCompleto(app, pro, ase, 'ENTRENAMIENTO');
+    const enPausa = await vinculoCompleto(app, pro, otra, 'NUTRICION');
+    await pausar(app, otra.token, enPausa.vinculoId, await versionDeVinculo(app, otra.token, enPausa.vinculoId)).expect(200);
+    const despues = await leer();
+    const cambio = (alcance: string) => ({ personas: de(despues, alcance).people - de(antes, alcance).people, profesionales: de(despues, alcance).professionals - de(antes, alcance).professionals });
+    expect(cambio('NUTRICION')).toEqual({ personas: 1, profesionales: 1 });
+    expect(cambio('ENTRENAMIENTO')).toEqual({ personas: 1, profesionales: 1 });
+    expect(cambio('ANTROPOMETRIA')).toEqual({ personas: 0, profesionales: 0 });
+    // Sin repetir: la persona de dos áreas cuenta una vez, y la del vínculo en pausa no cuenta.
+    expect({ personas: despues.distinct.people - antes.distinct.people, profesionales: despues.distinct.professionals - antes.distinct.professionals }).toEqual({ personas: 1, profesionales: 1 });
+    // Solo cuentas: ni identidades ni correos.
+    const texto = JSON.stringify(despues);
+    for (const x of [pro.id, ase.id, otra.id, pro.correo, ase.correo]) expect(texto).not.toContain(x);
+    // La lectura queda auditada; sin el segundo factor o con una sesión común, nada.
+    expect(await prisma.registroDeAuditoria.count({ where: { operacion: 'API-ADM-20', resultado: 'EXITO', actorId: a.id } })).toBe(2);
+    await adm(app, ase.token).get('/admin/scope-totals').expect(403);
+    await adm(app, a.token).get('/admin/scope-totals?x=1').expect(400);
   });
 });

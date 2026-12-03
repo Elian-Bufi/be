@@ -45,6 +45,8 @@ import { TEXTOS_DE_LA_VUELTA, TEXTOS_DE_LA_VUELTA as T } from '../textos-de-la-v
 import { TEXTOS_DEL_PULIDO as TP } from '../textos-del-pulido';
 import { Aviso, Boton, Cifra, Desplegable, estilosPorTema, Insignia, Parrafo } from '../ui';
 import { AvisoDeEntrenamientoEnCurso, MOTIVO_ANTES_DE_INICIAR, useAbrirOcurrencia, useDejarIncompleto } from './entrenamiento';
+import { ejerciciosDeLaSesion, useFichasDeEjercicios } from '../fichas-de-ejercicios';
+import { GrillaDeLaSesion } from './miniaturas-de-la-sesion';
 import { AlLado, aRegistroRapido } from './registro-rapido';
 import { estilos, faltaElA3, LineaDeInicio, NoSePudo, SinA3, TarjetaDeInicio, Verificando, type AlPerderLaSesion } from './tarjeta-de-inicio';
 import { TiraDeLaSemana } from './tira-de-la-semana';
@@ -256,6 +258,7 @@ function SesionDeHoy({
   accesoRetirado,
   ir,
   encabezado = null,
+  alLadoDelNombre = null,
 }: {
   ocurrencia: Ocurrencia;
   hoy: string;
@@ -265,6 +268,8 @@ function SesionDeHoy({
   ir: Ir;
   /** PG-01: «Sigue en tu plan» sobre el nombre; el lector lo lee junto con él, una sola vez. */
   encabezado?: string | null;
+  /** 0.36 · B: lo que va a la derecha del nombre, chico («Otra sesión ›»). */
+  alLadoDelNombre?: ReactNode;
 }) {
   const { abriendo, fallo, abrir, otraEnCurso } = useAbrirOcurrencia({ ocurrencia: o, token, sesionPerdida, accesoRetirado, ir });
   const vista = vistaDeLaSesion(vistaDeOcurrencia(o, hoy), o.execution, null);
@@ -283,10 +288,14 @@ function SesionDeHoy({
           {encabezado}
         </Text>
       ) : null}
-      <Text style={estilos.nombre} accessibilityLabel={encabezado ? TP.paraLeerLaQueSigue(encabezado, o.plannedSession.label) : undefined}>
-        {o.plannedSession.label}
-      </Text>
-      <Insignia texto={vista.texto} hecha={vista.hecha} etiqueta="Estado" icono={vista.icono} />
+      <View style={estilosDeLaQueSigue.filaDelNombre}>
+        <Text style={[estilos.nombre, estilosDeLaQueSigue.nombreEnLaFila]} accessibilityLabel={encabezado ? TP.paraLeerLaQueSigue(encabezado, o.plannedSession.label) : undefined}>
+          {o.plannedSession.label}
+        </Text>
+        {alLadoDelNombre}
+      </View>
+      {/* 0.36 · B (Dirección, 2026-12-03): sin «No iniciada», que repetía el botón; los otros estados quedan. */}
+      {vista.texto === COPY_ENTRENAMIENTO.noIniciada ? null : <Insignia texto={vista.texto} hecha={vista.hecha} etiqueta="Estado" icono={vista.icono} />}
       {fallo ? <Aviso tipo="error" titulo={fallo} /> : null}
       {/* La red de seguridad: si la lectura estaba vieja y había otra en curso, se ofrece continuarla o dejarla incompleta. */}
       {otraEnCurso ? <AvisoDeEntrenamientoEnCurso enCurso={otraEnCurso} token={token} sesionPerdida={sesionPerdida} ir={ir} alTerminar={() => void abrir()} motivo={MOTIVO_ANTES_DE_INICIAR} /> : null}
@@ -300,15 +309,22 @@ function SesionDeHoy({
       )}
       <Desplegable titulo={ejerciciosYSeries(o.plannedSession.prescriptions)} icono="lista">
         {detalle.bloque ? <Text style={estilos.detalle}>{detalle.bloque}</Text> : null}
-        {detalle.ejercicios.map((e) => (
-          <Text key={e} style={estilos.renglonDeDato}>
-            {e}
-          </Text>
-        ))}
-        {detalle.yMas ? <Text style={estilos.detalle}>{detalle.yMas}</Text> : null}
+        {/* Rediseño (maqueta del 2026-12-03): la grilla de miniaturas con «3×12» y el nombre cortado. Lo plegado se monta
+            al abrir, así las imágenes se piden recién ahí: abrir Inicio no suma lecturas. */}
+        <EjerciciosEnMiniatura ocurrencia={o} token={token} sesionPerdida={sesionPerdida} />
       </Desplegable>
     </View>
   );
+}
+
+/**
+ * Los ejercicios de la sesión en la grilla de miniaturas (rediseño de Entrenamiento, maqueta del 2026-12-03). Se monta
+ * al abrir el desplegable: recién ahí pide la ficha visual de los ejercicios (`fichas-de-ejercicios.ts`, en memoria), y si
+ * Entrenamiento ya la pidió, no pide nada.
+ */
+function EjerciciosEnMiniatura({ ocurrencia: o, token, sesionPerdida }: { ocurrencia: Ocurrencia; token: string; sesionPerdida: AlPerderLaSesion }) {
+  const fichas = useFichasDeEjercicios(token, ejerciciosDeLaSesion(o.plannedSession), sesionPerdida);
+  return <GrillaDeLaSesion sesion={o.plannedSession} fichas={fichas} token={token} sesionPerdida={sesionPerdida} />;
 }
 
 /**
@@ -354,13 +370,13 @@ function LaQueSigue({
         accesoRetirado={accesoRetirado}
         ir={ir}
         encabezado={conEleccion ? TP.elegidaPorVos : encabezadoDeLaQueSigue(sigue.motivo)}
+        alLadoDelNombre={
+          // 0.36 · B: «Otra sesión ›», chico, a la derecha del nombre de la sesión.
+          <Boton texto={TP.otraSesion} etiqueta={TP.otraSesionParaLeer(ocurrencias.length)} tipo="enlace" icono="derecha" iconoAlFinal onPress={() => setHoja(true)} />
+        }
       />
-      {conEleccion ? (
-        <Boton texto={TP.volverALaQueSigue} tipo="enlace" onPress={() => elegir(null)} />
-      ) : sigue.motivo === 'sin-historial' ? null : (
-        <Text style={estilos.detalle}>{TP.deDondeSaleElOrden}</Text>
-      )}
-      <Boton texto={TP.otraSesion} etiqueta={TP.otraSesionParaLeer(ocurrencias.length)} tipo="enlace" icono="derecha" iconoAlFinal onPress={() => setHoja(true)} />
+      {/* 0.36 · B: sin «En el orden que armó tu profesional.»; «Sigue en tu plan» ya lo dice arriba del nombre. */}
+      {conEleccion ? <Boton texto={TP.volverALaQueSigue} tipo="enlace" onPress={() => elegir(null)} /> : null}
       <HojaDeLasSesiones
         visible={hoja}
         ocurrencias={ocurrencias}
@@ -432,6 +448,9 @@ function HojaDeLasSesiones({
 }
 
 const estilosDeLaQueSigue = estilosPorTema((COLOR) => ({
+  // 0.36 · B: el nombre de la sesión y, a la derecha, «Otra sesión ›» chico; si no entran, el botón baja.
+  filaDelNombre: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 },
+  nombreEnLaFila: { flexShrink: 1, flexGrow: 1 },
   encabezado: { fontSize: 13, fontWeight: '700', letterSpacing: 0.4, color: COLOR.tenue, marginBottom: 2 },
   fondo: { flex: 1, justifyContent: 'flex-end', backgroundColor: COLOR.velo },
   afuera: { flex: 1 },

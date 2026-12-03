@@ -39,14 +39,14 @@ export function useTituloGrande(texto: string | null): { readonly alMedir?: (e: 
  * mientras la pantalla está montada. Devuelve si hay cabecera que lo muestre: fuera del proveedor, la pantalla dibuja el
  * título como siempre.
  */
-export function useTituloFijo(texto: string | null): boolean {
+export function useTituloFijo(texto: string | null, liviano = false): boolean {
   const compartido = useContext(ContextoDelTitulo);
   const id = useId();
   useEffect(() => {
     if (!compartido || texto === null) return;
-    compartido.registro.fijar(id, texto);
+    compartido.registro.fijar(id, texto, liviano);
     return () => compartido.registro.quitar(id);
-  }, [compartido, id, texto]);
+  }, [compartido, id, texto, liviano]);
   return compartido !== null && texto !== null;
 }
 

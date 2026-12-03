@@ -54,7 +54,6 @@ import {
   type RegistroDeEjecucion,
   type Resultado,
   type SesionDeOcurrencia,
-  cuentaDeSeries,
   rotuloPorIndice,
   type TipoDeSerie,
   seriesEfectivas,
@@ -64,7 +63,6 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Re
 import { AccessibilityInfo, Alert, Text, useWindowDimensions, Vibration, View } from 'react-native';
 import { ajustesDelDescanso, marcaDeLaExplicacion, useAjustesDelDescanso } from '../ajustes-del-descanso';
 import { tocarPorUnError, tocarTrasLaSerie } from '../haptica';
-import { HoraDeLoQueVes } from '../hora-en-pantalla';
 import { usePantallaEncendida } from '../pantalla-encendida-en-la-sesion';
 import { preferenciasDelTelefono, usePreferenciasDelTelefono } from '../preferencias-en-el-telefono';
 import { seMuestraLaExplicacion } from '../explicacion-de-los-tiempos';
@@ -74,7 +72,6 @@ import { usePublicarFilaFija } from '../fila-fija';
 import { TEXTOS_DEL_DESCANSO } from '../textos-del-descanso';
 import { estadoDeSincronizacion, type SesionLocal } from '../almacen-de-entrenamiento';
 import { api } from '../api';
-import { ejerciciosConSusBloques } from '../bloques-en-pantalla';
 import { useCambiosSinGuardar } from '../cambios-sin-guardar';
 import { corridaAbierta, enVivoDeLaCorrida, estadoLocal, eventosDeLaCorrida, type AccionDeTiempo, type MotivoDeRechazoLocal } from '../corrida-de-entrenamiento';
 import { useDiaDeLaApi } from '../dia-de-la-api';
@@ -86,7 +83,9 @@ import { Ejemplo, useEjemplosVisibles } from '../ejemplo';
 import { seMuestraElEjemplo, vacioDeEntrenamiento } from '../ejemplos-en-el-telefono';
 import { fecha, fechaCivil, fechaLarga, hora as horaDe, ultimosDiasHasta } from '../formato';
 import { Icono } from '../icono';
-import { IconoDeEjercicio } from '../iconos-de-entrenamiento';
+import { ejerciciosDeLaSesion, useFichasDeEjercicios } from '../fichas-de-ejercicios';
+import { zonasDeLaSesion } from '../zonas-de-la-sesion';
+import { CarruselDeLaSesion, SiluetaDeLaSesion } from './miniaturas-de-la-sesion';
 import { DIAS_DE_LA_VEZ_PASADA, lineaDeLaVezPasadaDelEjercicio } from '../la-vez-pasada-en-la-sesion';
 import { notacionDeLaLectura } from '../esfuerzo-en-la-app';
 import { minutosDelCronometro, rotuloDeLaSemana, sePreguntaElEsfuerzo, type LecturaDeLaSemana } from '../esfuerzo-de-la-sesion';
@@ -162,6 +161,9 @@ import {
   type Temporizador,
 } from './sesion-enfocada';
 import { RutinaDeLaSesion } from './rutina-de-la-sesion';
+import { TarjetaDelCardio } from './tarjeta-del-cardio';
+import { textoDeLaDuracionEstimada } from '../duracion-de-la-sesion';
+import { cardioDeLaPrescripcion, empezarElCardio, leerLaDuracionDelCardio, pausarElCardio, segundosAlTerminarElCardio, seguirElCardio, serieDelCardio, TEXTOS_DEL_CARDIO } from '../cronometro-del-cardio';
 import { TEXTOS_DE_LA_RUTINA } from '../rutina-en-la-sesion';
 import { SustituirEjercicio } from './sustituir-ejercicio';
 import { TEXTOS_DE_LA_SESION } from '../textos-de-la-sesion';
@@ -345,8 +347,8 @@ export function PantallaDeEntrenamiento({ token, identidadId, salir, ir }: { tok
   return (
     <View>
       <TituloSoloEnLaCabecera>{COPY_ENTRENAMIENTO.pestana}</TituloSoloEnLaCabecera>
-      <HoraDeLoQueVes />
-      <Pestanas etiqueta="Qué ver de tu entrenamiento" opciones={VISTAS} valor={vista} alElegir={setVista} />
+      {/* Crítica de Dirección del 2026-12-03: el renglón «Al día, 15:44» no va en Entrenamiento (ocupaba lugar sin aportar). */}
+      <Pestanas etiqueta="Qué ver de tu entrenamiento" opciones={VISTAS} valor={vista} alElegir={setVista} fina />
       {contenido}
       {/* REV-A (DL-134): las revisiones de tu profesional, completas; son historia, así que están aunque no haya plan. */}
       {vista !== 'HOY' ? <Boton texto={COPY_REVISIONES_PROPIAS.entrada} tipo="secundario" onPress={() => ir({ nombre: 'revisiones', area: 'ENTRENAMIENTO' })} /> : null}
@@ -950,6 +952,11 @@ function TarjetaDeOcurrencia({
   // PA-03 (DL-160): «Ya la hice» registra la sesión por pasos, sin cronómetros, también hoy. Solo sin borrador.
   const local = useEntrenamientoLocal();
   const yaLaHice = sePuedeOfrecer(o, enCurso, local.sesiones());
+  // Crítica de Dirección del 2026-12-03: la duración estimada (E01, la misma cuenta del website). Sin datos, nada.
+  const estimada = textoDeLaDuracionEstimada(o.plannedSession);
+  // Rediseño (maqueta del 2026-12-03): la ficha visual de cada ejercicio da las zonas de la silueta y las miniaturas.
+  const fichas = useFichasDeEjercicios(token, ejerciciosDeLaSesion(o.plannedSession), sesionPerdida);
+  const zonas = fichas.tipo === 'listas' ? zonasDeLaSesion(o.plannedSession.prescriptions, fichas.fichas) : null;
 
   /**
    * Empezar una sesión con otra pendiente: la persona decide si la saltea o la deja pendiente (Dirección, 2026-10-16).
@@ -981,16 +988,20 @@ function TarjetaDeOcurrencia({
 
   return (
     <Tarjeta>
+      {/* Rediseño (maqueta del 2026-12-03): la silueta con las zonas que trabaja en lugar de la pesa; debajo del nombre, la
+          duración y, en chico, cuántos ejercicios y series. Sin zonas cargadas, la pesa de siempre. */}
       <View style={estilos.cabezaDeSesion}>
-        <View style={estilos.iconoDeSesion}>
-          <IconoDeEjercicio color={COLOR.acento} tamano={30} />
-        </View>
+        <SiluetaDeLaSesion zonas={zonas} cargando={fichas.tipo === 'cargando'} />
         <View style={estilos.textosDeSesion}>
           <Subtitulo>{o.plannedSession.label}</Subtitulo>
-          <Parrafo tenue>{`${ejerciciosYSeries(o.plannedSession.prescriptions)}${deHoy ? '' : ` · ${fechaCivil(o.date)}`}`}</Parrafo>
+          {estimada || !deHoy ? <Text style={estilos.duracionDeLaSesion}>{[estimada, deHoy ? null : fechaCivil(o.date)].filter((t): t is string => t !== null).join(' · ')}</Text> : null}
+          <Text style={estilos.cuentaDeLaSesion}>{ejerciciosYSeries(o.plannedSession.prescriptions)}</Text>
         </View>
       </View>
-      <Insignia texto={vista.texto} hecha={vista.hecha} etiqueta="Estado" icono={vista.icono} />
+      {/* Crítica de Dirección del 2026-12-03: «No iniciada» repetía el botón («Iniciar entrenamiento»); los otros estados quedan. */}
+      {vista.texto === COPY_ENTRENAMIENTO.noIniciada ? null : <Insignia texto={vista.texto} hecha={vista.hecha} etiqueta="Estado" icono={vista.icono} />}
+      {/* El carrusel de los ejercicios, con «4×5» debajo de cada uno, en lugar de la lista en texto. Tocar uno abre la técnica. */}
+      <CarruselDeLaSesion sesion={o.plannedSession} fichas={fichas} token={token} sesionPerdida={sesionPerdida} />
       {/* La acción va arriba, antes de lo planificado: con una sesión larga, al final de la tarjeta quedaba fuera de la vista. */}
       {fallo ? <Aviso tipo="error" titulo={fallo} /> : null}
       {problema ? <Aviso tipo="error" titulo={problema} /> : null}
@@ -1007,12 +1018,6 @@ function TarjetaDeOcurrencia({
           </AlLado>
         </>
       )}
-      {/* DL-181: los ejercicios, bajo su bloque si la sesión tiene; sin bloques, la lista de siempre. */}
-      {ejerciciosConSusBloques(o.plannedSession, (p) => (
-        <Text key={p.prescriptionId} style={estilos.ejercicioDeLaSesion}>
-          {`${p.exerciseName} · ${cuentaDeSeries(p.sets)}`}
-        </Text>
-      ))}
       {o.plannedSession.instructions ? <Parrafo tenue>{o.plannedSession.instructions}</Parrafo> : null}
     </Tarjeta>
   );
@@ -1232,6 +1237,12 @@ export function PantallaDeSesion({
   const abierta = estado?.medicionAbierta ?? null;
   const deOtroProceso = local && modo === 'en-vivo' ? almacen.medicionDeOtroProceso(draftId) : null;
   const envio = local ? estadoDeSincronizacion(local, almacen.enviando(draftId)) : 'sincronizado';
+  /** DL-223: si el ejercicio activo es de cardio, lo indicado y su serie: va la tarjeta del cardio en lugar de la tabla. */
+  const delCardio = p ? cardioDeLaPrescripcion(p) : null;
+  const cronometroDelCardio = p && delCardio ? (local?.cardio?.[p.prescriptionId] ?? null) : null;
+  const filaDelCardio = delCardio ? (filas.find((f) => f.setIndex === delCardio.setIndex) ?? null) : null;
+  const cardioRegistrado = filaDelCardio && filaDelCardio.estado !== 'sin-registrar' && filaDelCardio.registrada ? { segundos: filaDelCardio.registrada.durationSeconds ?? null } : null;
+  const [avisoDelCardio, setAvisoDelCardio] = useState<string | null>(null);
 
   // Lo escrito queda guardado en el teléfono (PA-01): salir ya no pregunta por eso, salvo que el guardado haya fallado o
   // que no se haya podido leer lo guardado. El motivo y la hora del resumen siguen preguntando: viven en la pantalla.
@@ -1382,6 +1393,72 @@ export function PantallaDeSesion({
   function escribirTiempo(setIndex: number) {
     enfocar(setIndex);
     setEscribiendoTiempo(setIndex);
+  }
+
+  // ─── El cardio (DL-223) ───
+  /** «Empezar», «Pausa» y «Seguir»: el cronómetro guarda la hora, no un conteo, en el almacén del teléfono. */
+  function cambiarElCardio(accion: 'empezar' | 'pausa' | 'seguir') {
+    if (!p || !delCardio) return;
+    const ahora = Date.now();
+    const actual = entrenamientoLocal.sesion(draftId)?.cardio?.[p.prescriptionId] ?? null;
+    const nuevo = accion === 'empezar' ? (actual ?? empezarElCardio(ahora)) : actual === null ? null : accion === 'pausa' ? pausarElCardio(actual, ahora) : seguirElCardio(actual, ahora);
+    if (!nuevo) return;
+    setAvisoDelCardio(null);
+    entrenamientoLocal.fijarCronometroDelCardio(draftId, p.prescriptionId, nuevo);
+    AccessibilityInfo.announceForAccessibility(nuevo.estado === 'corriendo' ? TEXTOS_DEL_CARDIO.empezado : TEXTOS_DEL_CARDIO.pausado);
+  }
+
+  /** Registra la serie del cardio con su duración (medida o escrita) y olvida el cronómetro. */
+  function registrarElCardio(segundos: number): boolean {
+    if (!p || !delCardio || enCurso.current) return false;
+    enCurso.current = true;
+    try {
+      const r = entrenamientoLocal.registrarSerie(draftId, { prescriptionId: p.prescriptionId, performedExerciseVersionId: ejercicioRealizadoDe(borrador, p), serie: serieDelCardio(delCardio.setIndex, segundos) });
+      if (r !== 'registrada') return false;
+      entrenamientoLocal.fijarCronometroDelCardio(draftId, p.prescriptionId, null);
+      setAvisoDelCardio(null);
+      tocarTrasLaSerie(r);
+      AccessibilityInfo.announceForAccessibility(TEXTOS_DEL_CARDIO.registradoAnuncio(duracionParaLeer(segundos * 1000)));
+      void sincronizar();
+      return true;
+    } finally {
+      enCurso.current = false;
+    }
+  }
+
+  /** «Terminar»: lo medido sin las pausas. Sin un segundo, o con más de diez horas, no se registra: se dice por qué. */
+  function terminarElCardio() {
+    if (!p || !delCardio) return;
+    const actual = entrenamientoLocal.sesion(draftId)?.cardio?.[p.prescriptionId] ?? null;
+    if (!actual) return;
+    const r = segundosAlTerminarElCardio(actual, Date.now());
+    if (!r.ok) {
+      const texto = r.motivo === 'sin-tiempo' ? TEXTOS_DEL_CARDIO.sinTiempo : TEXTOS_DEL_CARDIO.muyLargo;
+      setAvisoDelCardio(texto);
+      AccessibilityInfo.announceForAccessibility(texto);
+      tocarPorUnError();
+      return;
+    }
+    registrarElCardio(r.segundos);
+  }
+
+  /** «Escribir cuánto duró»: la duración escrita; devuelve el error del campo, o `null` si se registró. */
+  function registrarElCardioEscrito(texto: string): string | null {
+    const leida = leerLaDuracionDelCardio(texto);
+    if (!leida.ok) {
+      tocarPorUnError();
+      return leida.error;
+    }
+    return registrarElCardio(leida.segundos) ? null : TEXTOS_DEL_CARDIO.escribiUnaDuracion;
+  }
+
+  /** «Deshacer»: saca la serie del cardio mientras la sesión no se confirmó. El cronómetro vuelve a empezar de cero. */
+  function deshacerElCardio() {
+    if (!p || !delCardio || enCurso.current) return;
+    if (entrenamientoLocal.quitarSerie(draftId, p.prescriptionId, delCardio.setIndex, null) !== 'quitada') return;
+    tocarTrasLaSerie('quitada');
+    AccessibilityInfo.announceForAccessibility(TEXTOS_DE_LA_SESION.serieDestildada(filaDelCardio?.numero ?? delCardio.setIndex));
+    void sincronizar();
   }
 
   /**
@@ -1814,10 +1891,11 @@ export function PantallaDeSesion({
           pausada: estado.pausada,
           abierta,
           prescriptionId: p.prescriptionId,
-          siguienteSinRegistrar: primeraSinRegistrar(filas)?.setIndex ?? null,
+          // DL-223: el cardio tiene su propio cronómetro en la tarjeta; la barra no ofrece «Empezar serie 1».
+          siguienteSinRegistrar: delCardio ? null : (primeraSinRegistrar(filas)?.setIndex ?? null),
           siguiente: ejercicioSiguiente ? { prescriptionId: ejercicioSiguiente.prescriptionId, nombre: ejercicioSiguiente.exerciseName } : null,
           quedaPorRegistrar: quedaEn.some((x) => x.quedaPorRegistrar),
-          porRegistrar: porRegistrar?.prescriptionId === p.prescriptionId && filas.some((f) => f.setIndex === porRegistrar.setIndex && f.estado === 'sin-registrar') ? porRegistrar : null,
+          porRegistrar: !delCardio && porRegistrar?.prescriptionId === p.prescriptionId && filas.some((f) => f.setIndex === porRegistrar.setIndex && f.estado === 'sin-registrar') ? porRegistrar : null,
           // DL-178: «Terminar calentamiento», y las efectivas con su número efectivo.
           numeroDe: (setIndex) => numeroEnSuEjercicio(p.prescriptionId, setIndex),
           // DL-214 (E07): el descanso que corre, en la línea de la barra.
@@ -2152,6 +2230,26 @@ export function PantallaDeSesion({
         vezPasada={vezPasada}
         onVerTecnica={() => setDialogo({ tipo: 'tecnica', prescriptionId: p.prescriptionId })}
       />
+      {/* DL-223: un ejercicio de cardio no va con la tabla de series: lo indicado y el cronómetro, con su serie. */}
+      {delCardio ? (
+        <TarjetaDelCardio
+          key={p.prescriptionId}
+          indicado={delCardio.indicado}
+          enVivo={modo === 'en-vivo'}
+          cronometro={cronometroDelCardio}
+          registrado={cardioRegistrado}
+          aviso={avisoDelCardio}
+          ocupado={ocupado}
+          onEmpezar={() => cambiarElCardio('empezar')}
+          onPausa={() => cambiarElCardio('pausa')}
+          onSeguir={() => cambiarElCardio('seguir')}
+          onTerminar={terminarElCardio}
+          onRegistrarEscrito={registrarElCardioEscrito}
+          onDeshacer={deshacerElCardio}
+        />
+      ) : null}
+      {delCardio ? null : (
+        <>
       {/* DL-166 (PV-7): el descanso va debajo del ejercicio y arriba de sus series, con el engranaje de sus ajustes. DL-214:
           el que corre se ve en la barra de controles; acá queda «Iniciar descanso» (con «Lo inicio yo») y el permiso. */}
       <BloqueDeDescanso
@@ -2212,6 +2310,8 @@ export function PantallaDeSesion({
           />
         ) : null}
       </View>
+        </>
+      )}
       {mostrarEnvio ? estadoDelEnvio : null}
       {/* Siguiente ejercicio y Pausar están en la barra de controles (PV-11); sin corrida en vivo, Siguiente ejercicio queda acá. */}
       {siguiente && !conCorrida ? <Boton texto={e.siguienteEjercicio} tipo="secundario" onPress={() => pasarA(siguiente.prescriptionId)} /> : null}
@@ -2287,7 +2387,9 @@ export function PantallaDeSesion({
 // ─── La ejecución registrada, con su corrección ─────────────────────────────────────────────
 
 /** «60 kg × 8 reps · RIR 2 · esfuerzo 7». Una carga que no se registró se dice así: no es «sin carga» (06:5675). */
-function textoDeSerie(s: { load: { value: number; unit: string } | null; completedRepetitions: number | null; rir: number | null; perceivedExertion: number | null }): string {
+function textoDeSerie(s: { load: { value: number; unit: string } | null; completedRepetitions: number | null; rir: number | null; perceivedExertion: number | null; durationSeconds?: number | null }): string {
+  // DL-223: la serie de un cardio dice cuánto duró, sin «carga no registrada × — reps».
+  if (s.load === null && s.completedRepetitions === null && typeof s.durationSeconds === 'number') return `${TEXTOS_DEL_CARDIO.medido} ${textoDeTiempo(s.durationSeconds)}`;
   const reps = s.completedRepetitions === null ? '—' : numero(s.completedRepetitions);
   return `${s.load ? cantidad(s.load.value, s.load.unit) : 'carga no registrada'} × ${reps} ${COPY_ENTRENAMIENTO.reps.toLowerCase()}${s.rir !== null ? ` · RIR ${numero(s.rir)}` : ''}${s.perceivedExertion !== null ? ` · esfuerzo ${numero(s.perceivedExertion)}` : ''}`;
 }
@@ -2417,8 +2519,9 @@ const estilos = estilosPorTema((COLOR) => ({
   filaDeLaFecha: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, marginBottom: 4 },
   fechaDeHoy: { flexShrink: 1, fontSize: 19, fontWeight: '800', color: COLOR.texto },
   cabezaDeSesion: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  iconoDeSesion: { width: 52, height: 52, borderRadius: 12, borderWidth: 1, borderColor: COLOR.borde, backgroundColor: COLOR.superficieElevada, alignItems: 'center', justifyContent: 'center' },
   textosDeSesion: { flex: 1 },
+  duracionDeLaSesion: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: COLOR.texto, marginTop: 2 },
+  cuentaDeLaSesion: { fontSize: 13.5, lineHeight: 19, color: COLOR.tenue, marginTop: 1 },
   ejercicioDeLaSesion: { fontSize: 15, lineHeight: 22, color: COLOR.texto },
   tituloDeLaSerie: { fontSize: 19, fontWeight: '800', color: COLOR.texto, marginTop: 8 },
   accionesDeLaTabla: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 },

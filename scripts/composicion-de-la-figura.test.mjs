@@ -257,9 +257,10 @@ test('las filas que eligen un sitio dicen su rol y si están elegidas; la lista 
   const fuente = readFileSync(new URL('../apps/mobile/src/pantallas/figura-de-la-toma.tsx', import.meta.url), 'utf8');
   assert.match(fuente, /accessibilityState={{ selected: elegida }}/);
   assert.match(fuente, /accessibilityState={{ selected: s.clave === elegida }}/);
-  // Las tarjetas del mapa, la lista de números y, desde DL-208, «Figura: Mujer», que pasa a la otra figura.
-  assert.equal((fuente.match(/accessibilityRole="button"/g) ?? []).length, 3);
-  assert.match(fuente, /accessibilityRole="button"\s+accessibilityLabel=\{textos\.paraLeer\}/);
+  // Las tarjetas del mapa y la lista de números. «Figura: Mujer» (DL-208) salió el 2026-12-03: la figura sale del sexo
+  // registrado, no la elige la persona.
+  assert.equal((fuente.match(/accessibilityRole="button"/g) ?? []).length, 2);
+  assert.doesNotMatch(fuente, /accessibilityLabel=\{textos\.paraLeer\}/);
   assert.match(fuente, /gap: 10, minHeight: 48,/);
 });
 

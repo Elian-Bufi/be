@@ -160,6 +160,27 @@ export function masasEnElTiempo(datos: Datos): MedidasEnElMismoTiempo {
 
 // ─── Los textos ──────────────────────────────────────────────────────────────────────────────────────────────────
 
+const normalizado = (s: string): string => s.toLocaleLowerCase('es-AR').replace(/\s+/g, ' ').trim();
+
+/**
+ * Crítica de Dirección del 2026-12-03: el nombre de la fila, una sola vez, y el detalle de la fórmula en una segunda
+ * línea chica que no repita lo que ya dice el título. Antes salía «Suma de 6 pliegues (ISAK) · Suma de 6 pliegues
+ * (ISAK)» y «Grasa corporal (Durnin y Womersley, Siri) · Durnin y Womersley, hombres · Siri».
+ * - Si el método dice lo mismo que el nombre (o el nombre ya lo contiene), no hay detalle.
+ * - Si el nombre lleva entre paréntesis lo que el método dice entero, el paréntesis se va del título: el detalle lo dice.
+ */
+export function rotuloDeLaFila(fila: Pick<FilaDelMismoTiempo, 'nombre' | 'metodo'>): { readonly nombre: string; readonly detalle: string | null } {
+  if (!fila.metodo) return { nombre: fila.nombre, detalle: null };
+  const metodo = normalizado(fila.metodo);
+  if (normalizado(fila.nombre).includes(metodo)) return { nombre: fila.nombre, detalle: null };
+  const parentesis = /^(.*?)\s*\(([^()]*)\)\s*$/.exec(fila.nombre);
+  if (parentesis && parentesis[1]!.trim() !== '') {
+    const partes = parentesis[2]!.split(/,|·/).map(normalizado).filter((p) => p !== '');
+    if (partes.length > 0 && partes.every((p) => metodo.includes(p))) return { nombre: parentesis[1]!.trim(), detalle: fila.metodo };
+  }
+  return { nombre: fila.nombre, detalle: fila.metodo };
+}
+
 const conSigno = (n: number): string => `${n < 0 ? '−' : n > 0 ? '+' : ''}${numero(Math.abs(n))}`;
 
 /** La diferencia con su signo y su unidad: «−3,1 cm»; un % en puntos: «−2,9 puntos», «+1 punto». */
@@ -187,7 +208,8 @@ const enLista = (partes: readonly string[]): string => (partes.length <= 1 ? (pa
  * tomas con la medida; sin ella el 23 may.». El primer valor va escrito: es el que se ve al lado del primer punto.
  */
 export function lecturaDeLaFila(fila: FilaDelMismoTiempo, tomas: readonly TomaDelPeriodo[]): string {
-  const nombre = fila.metodo ? `${fila.nombre}, ${fila.metodo}` : fila.nombre;
+  const rotulo = rotuloDeLaFila(fila);
+  const nombre = rotulo.detalle ? `${rotulo.nombre}, ${rotulo.detalle}` : rotulo.nombre;
   const valor = `${nombre}, ${cantidad(fila.ultima.valor, fila.unidad)} el ${fechaCorta(fila.ultima.fecha)}.`;
   const desde = fila.desdeLaPrimera === null ? 'Una sola toma con esta medida.' : `Desde el ${fechaCorta(fila.primera.fecha)}, cuando era ${cantidad(fila.primera.valor, fila.unidad)}: ${diferenciaConUnidad(fila.desdeLaPrimera, fila.unidad)}.`;
   const con = fila.valores.filter((v) => v !== null).length;
@@ -203,6 +225,46 @@ export function fraseDeLasTomas(tomas: readonly TomaDelPeriodo[]): string | null
   if (!primera || !ultima) return null;
   if (tomas.length === 1) return `Una toma, el ${fechaCorta(primera.fecha)}.`;
   return `${numero(tomas.length)} tomas desde el ${fechaCorta(primera.fecha)}. La última, el ${fechaCorta(ultima.fecha)}.`;
+}
+
+// ─── El recuadro con selector (maqueta del 2026-12-03) ──────────────────────────────────────────────────────────
+
+/**
+ * El nombre de cada fila en el selector del recuadro de Progreso: «Peso · Cintura · Pliegues · % grasa». Reemplaza las
+ * cuatro tarjetas largas de «Varias medidas en el mismo tiempo»: un solo recuadro, y el selector cambia el gráfico.
+ */
+export function nombreEnElSelector(metrica: string): string {
+  if (metrica === 'peso') return 'Peso';
+  if (metrica === 'perimetro-cintura') return 'Cintura';
+  if (metrica.startsWith('suma-')) return 'Pliegues';
+  if (metrica.startsWith('grasa-')) return '% grasa';
+  return nombreDeMetrica(metrica);
+}
+
+/** Un % siempre con su base: el % de grasa es «de la masa corporal». Sin %, nada. */
+export const baseDelPorcentaje = (unidad: string): string | null => (unidad === '%' ? 'de la masa corporal' : null);
+
+/**
+ * Qué tomas llevan su fecha debajo del gráfico: la primera, la última y las del medio que no se pisen con la anterior
+ * escrita ni con la última. `xs` son los lugares de las tomas, en dp; `minimo`, lo que ocupa una fecha con su aire.
+ */
+export function fechasQueEntran(xs: readonly number[], minimo: number): number[] {
+  if (xs.length === 0) return [];
+  const ultima = xs.length - 1;
+  const elegidas = [0];
+  for (let i = 1; i < ultima; i++) {
+    if (xs[i]! - xs[elegidas[elegidas.length - 1]!]! >= minimo && xs[ultima]! - xs[i]! >= minimo) elegidas.push(i);
+  }
+  if (ultima > 0 && xs[ultima]! - xs[elegidas[elegidas.length - 1]!]! >= minimo) elegidas.push(ultima);
+  else if (ultima > 0) elegidas[elegidas.length - 1] = ultima;
+  return elegidas;
+}
+
+/** «El 25 ago no tuvo la medida: la línea se corta.»; `null` si todas las tomas la tienen. */
+export function notaDeLosHuecos(fila: FilaDelMismoTiempo, tomas: readonly TomaDelPeriodo[]): string | null {
+  const sin = tomasSinLaMedida(fila, tomas);
+  if (sin.length === 0) return null;
+  return sin.length === 1 ? `El ${sin[0]} no tuvo esta medida: la línea se corta.` : `El ${enLista(sin)} no tuvieron esta medida: la línea se corta.`;
 }
 
 // ─── La geometría de un gráfico chico ───────────────────────────────────────────────────────────────────────────

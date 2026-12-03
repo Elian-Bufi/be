@@ -554,8 +554,8 @@ test('revisión de la candidata: las respuestas tardías al abrir un borrador', 
 
 test('el saludo es neutro y no hay marcas de progreso', () => {
   const codigo = PANTALLA.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-  // DL-170 (AV2-07): el título es la fecha, sin «Hola» y sin nombre.
-  assert.match(codigo, /<Titulo>\{fechaLarga\(hoy\)\}<\/Titulo>/);
+  // DL-170 (AV2-07): el título es la fecha, sin «Hola» y sin nombre. Desde la 0.36 (B), en la cabecera.
+  assert.match(codigo, /<TituloSoloEnLaCabecera liviano>\{fechaLarga\(hoy\)\}<\/TituloSoloEnLaCabecera>/);
   assert.doesNotMatch(codigo, /<Titulo>Hola/);
   assert.doesNotMatch(codigo, /displayName\}?\s*\}?<\/Titulo>|profile|iniciales/i, 'sin nombre ni iniciales en el saludo (D-2)');
   assert.doesNotMatch(codigo, /`[^`]*\$\{[^}]+\}\s*\/\s*\$\{[^}]+\}[^`]*`/, 'sin «2/4»');

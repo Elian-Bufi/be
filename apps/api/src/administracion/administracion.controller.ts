@@ -6,6 +6,7 @@ import {
   type EjercicioDeAdministracionResponse,
   type ListaDeEjerciciosDeTodosResponse,
   type ConfiguracionConfirmadaResponse,
+  type CuentasPorAreaResponse,
   type ConfiguracionDelAutenticadorResponse,
   type EstadoDeSesionAdministrativaResponse,
   type FichaDeProfesionalResponse,
@@ -158,6 +159,15 @@ export class AdministracionController {
   consultar(@Body() cuerpo: unknown, @Query() query: Record<string, unknown>, @Req() req: Solicitud): Promise<ListaDeProfesionalesResponse> {
     sinParametrosDeQuery(query);
     return this.administracion.consultar(actorAdministrativoDe(req), cuerpo, contextoDe(req));
+  }
+
+  /** API-ADM-20 — SESSION_MFA (DL-222): cuántas personas y cuántos profesionales hay en cada área. */
+  @Get('scope-totals')
+  @OperacionAdministrativa('API-ADM-20')
+  @UseGuards(SesionAdministrativaGuard, SegundoFactorGuard)
+  cuentasPorArea(@Query() query: Record<string, unknown>, @Req() req: Solicitud): Promise<CuentasPorAreaResponse> {
+    sinParametrosDeQuery(query);
+    return this.administracion.cuentasPorArea(actorAdministrativoDe(req), contextoDe(req));
   }
 
   /** API-ADM-11 — SESSION_MFA. */

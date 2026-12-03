@@ -49,6 +49,7 @@ import {
   cuentaDeSeries,
   numerosEfectivos,
   seMuestraElEsfuerzoDeLaSerie,
+  serieConDatos,
   tipoDeSerie,
   type TipoDeSerie,
 } from '@be/domain';
@@ -842,7 +843,8 @@ export function problemaParaConfirmar(b: Pick<BorradorDeEjecucion, 'sessionCondi
   const series = b.exercises.flatMap((e) => e.sets ?? []);
   const resumenes = b.exercises.filter((e) => e.executionSummary).length + (b.sessionSummary ? 1 : 0);
   if (series.length === 0 && resumenes === 0) return 'Registrá al menos una serie antes de finalizar.';
-  if (series.some((s) => s.load === null && s.completedRepetitions === null)) return 'Hay una serie sin carga ni repeticiones.';
+  // DL-223: el cardio se registra con su duración, sin carga ni repeticiones (`serieConDatos`).
+  if (series.some((s) => !serieConDatos(s))) return 'Hay una serie sin carga, repeticiones ni duración.';
   // Un ejercicio por serie sin ninguna serie (SET_REQUIRED). Desde la sesión enfocada solo lo deja una sustitución hecha
   // antes de la primera serie (DL-151): se dice cuál, y cómo se resuelve.
   const vacio = b.exercises.find((e) => e.sets !== null && e.sets.length === 0);

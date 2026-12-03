@@ -111,7 +111,6 @@ describe('DL-181 · las pantallas agrupan la lista con sus bloques', () => {
   const leer = (archivo: string) => readFileSync(join(__dirname, archivo), 'utf8');
   // [archivo, la lista de antes]: cada una pasó a `ejerciciosConSusBloques`, en el mismo lugar.
   const LISTAS: readonly (readonly [string, string])[] = [
-    ['pantallas/entrenamiento.tsx', 'o.plannedSession.prescriptions.map('],
     ['pantallas/plan-por-serie.tsx', 'sesion.prescriptions.map('],
     // DL-214: «Ver rutina» salió de la sesión enfocada a su hoja propia.
     ['pantallas/rutina-de-la-sesion.tsx', 'sesion.prescriptions.map('],
@@ -126,6 +125,16 @@ describe('DL-181 · las pantallas agrupan la lista con sus bloques', () => {
       expect(codigo).not.toContain(antes);
     });
   }
+
+  test('rediseño del 2026-12-03: Hoy y la grilla de Inicio muestran las miniaturas en el orden de los bloques', () => {
+    // La tarjeta de Hoy cambió la lista en texto por el carrusel; las miniaturas siguen el orden de `partesParaMostrar`.
+    const hoy = leer('pantallas/entrenamiento.tsx');
+    expect(hoy).toContain('<CarruselDeLaSesion');
+    expect(hoy).not.toContain('o.plannedSession.prescriptions.map(');
+    const miniaturas = leer('pantallas/miniaturas-de-la-sesion.tsx');
+    expect(miniaturas).toContain('partesParaMostrar(sesion)');
+    expect(miniaturas).not.toContain('sesion.prescriptions.map(');
+  });
 
   test('la sesión enfocada ya no arma la lista de la rutina: tampoco la recorre suelta', () => {
     expect(leer('pantallas/sesion-enfocada.tsx')).not.toContain('sesion.prescriptions.map(');

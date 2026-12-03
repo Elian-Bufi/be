@@ -42,7 +42,8 @@ export const finDelTitulo = (y: number, alto: number): number => RELLENO_DEL_CON
  * Cuánto espacio deja el título de la cabecera a cada lado, para no tocar nunca lo de los costados: con «Volver» (que
  * mide hasta unos 105 dp con su letra a ×1,15), 112; con el logo o nada, 60 (el logo y la campana miden 52 y 54).
  */
-export const margenDelTituloChico = (conVolver: boolean): number => (conVolver ? 112 : 60);
+/** 0.36 · A: con el (?) de la ayuda, a la derecha van dos botones de 48 dp (más el relleno): el título se aleja de los dos. */
+export const margenDelTituloChico = (conVolver: boolean, botonesALaDerecha = 1): number => Math.max(conVolver ? 112 : 60, 12 + 48 * botonesALaDerecha);
 
 export interface TituloRegistrado {
   readonly texto: string;
@@ -50,12 +51,14 @@ export interface TituloRegistrado {
   readonly fin: number | null;
   /** DL-194: el título vive solo en la cabecera, siempre a la vista, y lo lee el lector de pantalla. */
   readonly fijo?: true;
+  /** 0.36 · B: en texto normal, no en negrita (la fecha de Inicio, entre el logo y la campana). */
+  readonly liviano?: true;
 }
 
 export interface RegistroDelTitulo {
   registrar(id: string, texto: string): void;
   /** DL-194: un título sin grande en el contenido, siempre en la cabecera. */
-  fijar(id: string, texto: string): void;
+  fijar(id: string, texto: string, liviano?: boolean): void;
   medir(id: string, fin: number): void;
   quitar(id: string): void;
   /** El primero registrado que sigue en pantalla, o `null`. */
@@ -81,10 +84,10 @@ export function crearRegistroDelTitulo(): RegistroDelTitulo {
       titulos.set(id, { texto, fin: antes?.fin ?? null });
       avisar();
     },
-    fijar(id, texto) {
+    fijar(id, texto, liviano = false) {
       const antes = titulos.get(id);
-      if (antes && antes.fijo && antes.texto === texto) return;
-      titulos.set(id, { texto, fin: FIN_DEL_TITULO_FIJO, fijo: true });
+      if (antes && antes.fijo && antes.texto === texto && !!antes.liviano === liviano) return;
+      titulos.set(id, { texto, fin: FIN_DEL_TITULO_FIJO, fijo: true, ...(liviano ? { liviano: true as const } : {}) });
       avisar();
     },
     medir(id, fin) {

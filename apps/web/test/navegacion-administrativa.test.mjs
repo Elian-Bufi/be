@@ -200,3 +200,17 @@ test('TEST-ADM-NAV-04 · «Incorporar un profesional» desde la barra abre el fo
   assert.match(INCORPORAR, /<h2 id=\{`\$\{id\}-titulo`\} ref=\{titulo\} tabIndex=\{-1\}>/);
   assert.match(INCORPORAR, /titulo\.current\?\.focus\(\{ preventScroll: true \}\);/);
 });
+
+test('DL-222 · «Cuentas por área» en el inicio de Profesionales: la definición a la vista, las tres áreas y solo cuentas', () => {
+  const cuentas = leer('app/admin/cuentas-por-area.tsx');
+  assert.match(leer('app/admin/lista.tsx'), /<CuentasPorArea \/>/);
+  assert.match(cuentas, /apiAdministrativa\.cuentasPorArea\(token\)/);
+  assert.match(cuentas, /<p className="nota">\{C\.definicion\}<\/p>/);
+  // Un área que no vino no es un cero.
+  assert.match(cuentas, /\{fila \? numero\(fila\.people, 0\) : '—'\}/);
+  const C = D.COPY_ADMINISTRACION.cuentasPorArea;
+  assert.match(C.definicion, /vínculo activo/);
+  assert.match(C.definicion, /habilitación vigente/);
+  assert.equal(C.sinRepetir(1, 2), 'Sin repetir, en al menos un área: 1 persona y 2 profesionales.');
+  assert.deepEqual(D.terminosProhibidosDeAdministracionEn(Object.values(C).filter((x) => typeof x === 'string').join(' ')), []);
+});

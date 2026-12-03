@@ -1,77 +1,23 @@
 'use client';
 
 /**
- * «Ocultar nombres» (WP-TABLERO-ALTA-GAMA TB-05; DL-163 D-2): para mostrar la pantalla (una clase, una reunión, el
- * tribunal), cada persona se ve por su referencia neutral y sin iniciales, en todas las rutas /pro/**: el Espacio, la
- * ficha (el marco, las notas, las novedades) y lo que se sume después (el cajón, «Siguiente pendiente»). El título de la
- * pestaña nunca lleva un nombre: queda en el historial del navegador.
+ * «Ocultar nombres» (WP-TABLERO-ALTA-GAMA TB-05; DL-163 D-2) **ya no se ofrece**: decisión de Dirección del 2026-12-03,
+ * que lo sacó del menú de la cuenta. Sin la opción nadie lo podría desactivar, así que una marca que haya quedado guardada
+ * en un navegador (`be.nombres-ocultos`) **deja de aplicarse**: los nombres se ven siempre.
  *
- * - Se elige en el menú de la cuenta y se recuerda en este navegador, sin datos de personas: una sola marca. Si el
- *   navegador no guarda, vale por esta visita, y se dice.
- * - Cambia en el momento, en todas las pestañas abiertas (el evento `storage`), sin volver a leer nada de la API.
- * - Fuera de /pro no rige: la persona, en su cuenta, ve a sus profesionales como siempre.
- * - Los nombres llegan siempre de la API, después de montar: la primera pintura con datos ya sabe si van ocultos.
+ * Lo que sigue es el camino por el que pasa cada nombre de /pro (`useNombres`, y la prueba TEST-TAG-004 que lo cuida):
+ * queda en su lugar, con los nombres a la vista, por si Dirección vuelve a pedir una forma de mostrar la pantalla sin
+ * nombres. Las piezas puras (`nombreQueSeVe`, `textoSinNombres`) siguen probadas.
  */
-import { usePathname } from 'next/navigation';
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo } from 'react';
 import { nombreQueSeVe, rolDe, textoSinNombres, type Actor, type RolDeQuien } from './retrato';
 
-const CLAVE = 'be.nombres-ocultos';
-let ocultos: boolean | null = null;
-const oyentes = new Set<() => void>();
+/** Los nombres van siempre a la vista: «Ocultar nombres» ya no existe (2026-12-03). */
+export const NOMBRES_OCULTOS = false;
 
-function leer(): boolean {
-  if (ocultos === null) {
-    try {
-      ocultos = window.localStorage.getItem(CLAVE) === '1';
-    } catch {
-      ocultos = false;
-    }
-  }
-  return ocultos;
-}
-
-/** Antes de montar (la página exportada) no se sabe: nace sin ocultar, y todavía no hay ningún nombre que mostrar. */
-const enElServidor = (): boolean => false;
-
-function suscribir(avisar: () => void): () => void {
-  oyentes.add(avisar);
-  const deOtraPestana = (e: StorageEvent) => {
-    if (e.key !== CLAVE) return;
-    ocultos = e.newValue === '1';
-    avisar();
-  };
-  window.addEventListener('storage', deOtraPestana);
-  return () => {
-    oyentes.delete(avisar);
-    window.removeEventListener('storage', deOtraPestana);
-  };
-}
-
-/** Prende o apaga «Ocultar nombres». Devuelve si quedó guardado en el navegador (si no, vale por esta visita). */
-export function ponerNombresOcultos(valor: boolean): boolean {
-  ocultos = valor;
-  let guardado = true;
-  try {
-    if (valor) window.localStorage.setItem(CLAVE, '1');
-    else window.localStorage.removeItem(CLAVE);
-  } catch {
-    guardado = false;
-  }
-  for (const avisar of oyentes) avisar();
-  return guardado;
-}
-
-/** Si los nombres van ocultos en esta pantalla: solo en /pro/**. */
+/** Si los nombres van ocultos en esta pantalla: nunca, desde que la opción salió del menú (2026-12-03). */
 export function useNombresOcultos(): boolean {
-  const ruta = usePathname() ?? '';
-  const elegido = useSyncExternalStore(suscribir, leer, enElServidor);
-  return elegido && (ruta === '/pro' || ruta.startsWith('/pro/'));
-}
-
-/** Lo que el elegido sin el filtro de la ruta: para el interruptor del menú. */
-export function useNombresOcultosElegido(): boolean {
-  return useSyncExternalStore(suscribir, leer, enElServidor);
+  return NOMBRES_OCULTOS;
 }
 
 export interface Nombres {
@@ -86,7 +32,7 @@ export interface Nombres {
   readonly enElTexto: (texto: string, conocidos: readonly { readonly actor: Actor; readonly rol: RolDeQuien }[]) => string;
 }
 
-/** Los nombres de la pantalla, según «Ocultar nombres». Toda lectura de `displayName` en /pro pasa por acá. */
+/** Los nombres de la pantalla (hoy, siempre a la vista). Toda lectura de `displayName` en /pro pasa por acá. */
 export function useNombres(): Nombres {
   const ocultos = useNombresOcultos();
   return useMemo(

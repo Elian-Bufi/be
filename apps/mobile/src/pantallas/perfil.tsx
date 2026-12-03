@@ -28,12 +28,14 @@ import { useLecturaRecordada } from '../lecturas';
 import { leerLista } from '../lecturas-de-las-zonas';
 import { marcaEnPerfil } from '../marca-de-perfil';
 import { useSesionPerdida, type Ir, type Salida, type Zona } from '../navegacion';
-import { AJUSTES_DE_PERFIL, baldosasDePerfil, filasDeFormularios, nombreEnPerfil, paraResponder, type Ajuste, type DatosDePerfil } from '../perfil';
+import { AJUSTES_DE_PERFIL, baldosasDePerfil, estadoDeMisHabitos, filasDeFormularios, nombreEnPerfil, paraResponder, type Ajuste, type DatosDePerfil } from '../perfil';
 import { preferenciasDelTelefono, usePreferenciasDelTelefono } from '../preferencias-en-el-telefono';
 import { TEXTOS_DE_LA_VUELTA as T } from '../textos-de-la-vuelta';
 import { TEXTOS_DEL_PULIDO as TP } from '../textos-del-pulido';
 import { COLOR, estilosPorTema, Rotulo, Superficie, SuperficieTocable } from '../ui';
 import { Verificando } from './tarjeta-de-inicio';
+import { GuiaDeLaPrimeraVez } from '../guia-en-la-pantalla';
+import { GUIA_DE_PERFIL } from '../guias-de-nutricion-e-inicio';
 
 /** El ícono del área de un profesional, el mismo de la barra. */
 export const ZONA_DEL_ALCANCE: Readonly<Record<Alcance, Zona>> = { NUTRICION: 'nutricion', ENTRENAMIENTO: 'entrenamiento', ANTROPOMETRIA: 'evolucion' };
@@ -79,6 +81,8 @@ export function PantallaDePerfil({ token, salir, ir }: { token: string; salir: (
 
   return (
     <View>
+      {/* La guía de la primera vez (maqueta del 2026-12-03): un ejemplo y sus pasos, una sola vez. */}
+      <GuiaDeLaPrimeraVez guia={GUIA_DE_PERFIL} />
       {/* Quién sos: el nombre que ven tus profesionales y tu identificador BE, con «Compartir». */}
       <View style={estilos.quienSos}>
         {/* DL-219: tu foto, si tenés; si no, el ícono de siempre. El nombre está al lado: la foto es decorativa. */}
@@ -144,6 +148,23 @@ export function PantallaDePerfil({ token, salir, ir }: { token: string; salir: (
         ))}
       </View>
 
+      {/* 0.36 · D (Dirección, 2026-12-03): los hábitos y los formularios, juntos: se responden juntos, porque es lo que la
+          persona les cuenta a sus profesionales. Antes, «Mis hábitos» era una baldosa y los formularios iban más abajo. */}
+      <Rotulo>{T.habitosYFormularios}</Rotulo>
+      <Superficie style={estilos.grupo}>
+        <Fila icono={<Icono nombre="habitos" tamano={20} tono="acento" />} titulo={T.misHabitos} detalle={estadoDeMisHabitos(datos.habitos)} onPress={() => ir({ nombre: 'mis-habitos' })} />
+        {filasDeFormularios(datos).map((f, i, todas) => (
+          <Fila
+            key={f.que}
+            icono={<Icono nombre={f.que === 'para-responder' ? 'pendientes' : 'informacion'} tamano={20} tono="acento" />}
+            titulo={f.titulo}
+            detalle={f.detalle}
+            cuenta={f.cuenta}
+            onPress={() => ir({ nombre: 'mis-solicitudes' })}
+            ultima={i === todas.length - 1}
+          />
+        ))}
+      </Superficie>
       <Rotulo>{T.tusProfesionales}</Rotulo>
       <Superficie style={estilos.grupo}>
         {datos.profesionales === undefined ? <Verificando /> : null}
@@ -159,21 +180,6 @@ export function PantallaDePerfil({ token, salir, ir }: { token: string; salir: (
         ))}
         <Fila icono={<Icono nombre="seguimiento" tamano={20} tono="acento" />} titulo={T.todosTusVinculos} onPress={() => ir({ nombre: 'vinculos' })} />
         <Fila icono={<Icono nombre="mas" tamano={20} tono="acento" />} titulo={COPY_INVITACION.tengoUnCodigo} onPress={() => ir({ nombre: 'invitacion' })} ultima />
-      </Superficie>
-
-      <Rotulo>{T.formulariosYPedidos}</Rotulo>
-      <Superficie style={estilos.grupo}>
-        {filasDeFormularios(datos).map((f, i, todas) => (
-          <Fila
-            key={f.que}
-            icono={<Icono nombre={f.que === 'para-responder' ? 'pendientes' : 'informacion'} tamano={20} tono="acento" />}
-            titulo={f.titulo}
-            detalle={f.detalle}
-            cuenta={f.cuenta}
-            onPress={() => ir({ nombre: 'mis-solicitudes' })}
-            ultima={i === todas.length - 1}
-          />
-        ))}
       </Superficie>
 
       <Rotulo>{T.ajustes}</Rotulo>

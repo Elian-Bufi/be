@@ -10433,6 +10433,9 @@ del tablero (TB-05, DL-163 D-2) anunciaba la foto «después del piloto».
 **A ratificar.** Quién la ve (en particular, que un vínculo en pausa la oculte y que Administración vea la de quien pidió
 ser profesional), que la exportación lleve sus datos y no la imagen, los tamaños (640 y 256 px) y el recorte al centro.
 
+**Cambio del 2026-12-03 (decisión de Dirección, que mantiene DL-166).** En la app, la foto propia va **solo en Perfil**:
+la cabecera vuelve a como estaba antes (sin el avatar). La de tus profesionales sigue en «Tus profesionales».
+
 ---
 
 ## DL-220 — Los gráficos de la Vista general, adjuntos a la revisión
@@ -10507,3 +10510,65 @@ indicado de la opción de cada registro (`planned.meals`). No había lo registra
 
 **A ratificar.** Que la comida sea la del plan en la que se registró (también la comida diferente registrada en ella);
 que la media sea por día y sin hoy; que el orden de las comidas sea el de su hora mediana.
+
+---
+
+## DL-222 — Administración: cuántas personas y cuántos profesionales hay en cada área
+
+**Prioridad:** media (pedido de Dirección del 2026-12-03: «cuántos usuarios hay en cada área») · DL-155 · D-5 · 09v8
+«Admin verificación reads · Audit REQUIRED» · **Estado:** programada en `ux/tanda-0-36`, sin integrar · a ratificar.
+
+**Qué pidió Dirección.** Ver en Administración, por área (Nutrición, Entrenamiento, Antropometría), cuántas personas y
+cuántos profesionales hay.
+
+**Qué dice el legajo.** Nada de cuentas por área: la lista (API-ADM-10) da las áreas pendientes de revisión de todo BE y
+la ficha (API-ADM-11), las personas vinculadas de un profesional. D-5 limita Administración a la información mínima.
+
+**Lo programado.**
+- **API-ADM-20** (`GET /admin/scope-totals`, SESSION_MFA, auditada como las otras lecturas): por área, `people` y
+  `professionals`; además, sin repetir, quienes están en al menos un área (`distinct`), y la hora de la lectura. Solo
+  cuentas: ni quiénes ni datos de salud.
+- **Las definiciones** (a la vista en la consola, en una línea): **persona en un área**, la que tiene un vínculo activo
+  en ella (el alcance `ACEPTADO`; ni en pausa ni terminado, la regla del teléfono de DL-208 y de la foto de DL-219);
+  **profesional en un área**, el que tiene la habilitación vigente en ese alcance: concedida y verificado, es decir,
+  que puede operarla (`puedeOperar`); uno suspendido o rechazado no cuenta. Una persona con dos
+  áreas cuenta en las dos; «sin repetir», una vez.
+- **En el website**, «Cuentas por área» al principio de Profesionales: una tabla chica con el área, las personas y los
+  profesionales, la línea de «sin repetir» y la hora.
+
+**A ratificar.** Las dos definiciones (en particular, que un vínculo en pausa no cuente y que el profesional cuente por
+«puede operar el área», sin mirar si su cuenta está suspendida), y que las cuentas incluyan las cuentas sintéticas de
+prueba del ambiente.
+
+## DL-223 — El cardio en la sesión en curso: lo indicado y un cronómetro
+
+**Prioridad:** alta (prueba de la APK 0.35 por Dirección, 2026-12-03, con la cuenta de Carolina R.; para el simulacro del
+4/12 y la APK 0.36) · DL-199 (ET3-D13) · DL-161 (I-2) · DL-214 · 09v10:1161 · **Estado:** programada en `ux/tanda-0-36`,
+sin integrar · a ratificar.
+
+**Qué vio Dirección.** En una sesión con un ejercicio de cardio (correr en cinta), la sesión en curso no mostraba la
+duración que indica el plan ni un cronómetro: mostraba la tabla de series, vacía, con «Empezar serie 1».
+
+**Qué dice el legajo.** DL-199 guarda el cardio en los parámetros del profesional («Duración», «Distancia»,
+«Intensidad») con una serie sin repeticiones ni carga, y dejó «la tarjeta propia del cardio» para la próxima versión de la
+app. DL-161 (I-2) decidió que **la duración sola no registra una serie** (`SET_WITHOUT_DATA` al confirmar) y dejó la
+alternativa, «aceptar la duración como dato de la serie», **para cuando el plan tuviera objetivos por tiempo**. El cardio
+de DL-199 es ese caso.
+
+**Lo programado.**
+- **En la app**, un ejercicio de cardio (`cardioDe`) va con su tarjeta en lugar de la tabla: «Indicado: 30 min · 5 km ·
+  zona 2» y un cronómetro con «Empezar», «Pausa» (y «Seguir») y «Terminar». Sin empezar no se dibuja «00:00».
+  «Terminar» registra la serie con la duración real en `durationSeconds` (`TYPED`, sin carga, repeticiones ni RIR).
+  «Escribir cuánto duró» la registra a mano; otro día (el pasado no se cronometra) es la única forma. «Deshacer» la saca
+  mientras la sesión no se confirmó. La barra de controles no ofrece «Empezar serie 1» en un cardio.
+- **El cronómetro se calcula con la hora**, no con un contador: guarda la hora de inicio del tramo que corre y lo
+  acumulado, en el almacén del teléfono. Con la pantalla apagada, la app atrás o cerrada por el sistema, al volver se
+  resta de nuevo. Un reloj que retrocede no resta. Es independiente de la pausa de la sesión.
+- **En el dominio**, `serieConDatos`: una serie escrita registra algo con la carga, las repeticiones **o una duración de
+  más de cero segundos**. «Como el plan» (`AS_PLANNED`) sigue pidiendo la carga o las repeticiones del plan: la duración
+  real no es un valor del plan. Vale para la API al confirmar y para la app antes de finalizar.
+
+**A ratificar.** Que la duración sola registre una serie en cualquier ejercicio (no solo en el cardio: también una
+plancha medida por tiempo), que el cronómetro del cardio no se pause con la pausa de la sesión y que el registro quede
+`TYPED` sin procedencia. Lo que no se hizo: en el website, el profesional ve la serie del cardio con la carga y las
+repeticiones sin registrar y su duración al final; una vista propia del cardio queda para después.

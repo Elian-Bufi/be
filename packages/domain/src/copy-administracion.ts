@@ -150,6 +150,19 @@ export const COPY_ADMINISTRACION = {
     noLeida: 'la lista de profesionales',
   },
 
+  /** DL-222 (API-ADM-20): cuántas cuentas hay en cada área. Solo cuentas, nunca quiénes. */
+  cuentasPorArea: {
+    titulo: 'Cuentas por área',
+    definicion: 'Persona: con un vínculo activo en el área (ni en pausa ni terminado). Profesional: con la habilitación vigente en el área (verificado y habilitado para operarla).',
+    area: 'Área',
+    personas: 'Personas',
+    profesionales: 'Profesionales',
+    sinRepetir: (personas: number, profesionales: number): string =>
+      `Sin repetir, en al menos un área: ${personas === 1 ? '1 persona' : `${personas} personas`} y ${profesionales === 1 ? '1 profesional' : `${profesionales} profesionales`}.`,
+    alMomento: (hora: string): string => `Contado a las ${hora}.`,
+    noLeida: 'las cuentas por área',
+  },
+
   /** El estado de la cuenta del profesional (no lo decide Administración: D-4). Se dice solo si no está en uso. */
   cuentaEnPalabras: { OPERATIVA: 'Cuenta en uso', SUSPENDIDA: 'Cuenta suspendida', CERRADA: 'Cuenta cerrada' } as const,
 

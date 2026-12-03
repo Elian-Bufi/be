@@ -1,8 +1,8 @@
 /**
  * DL-219 (pedido de Dirección del 2026-12-03) · la foto de perfil en la APK.
  * - **El avatar** (`AvatarDePerfil`): la foto redonda si la persona tiene y quien mira la puede ver; si no, lo que la
- *   pantalla ya mostraba (el ícono de la persona o el del área del profesional). Va en Perfil (la tuya y la de tus
- *   profesionales) y en la cabecera, a la derecha, cuando tenés foto.
+ *   pantalla ya mostraba (el ícono de la persona o el del área del profesional). Va solo en Perfil (la tuya y la de tus
+ *   profesionales): la cabecera no la lleva (decisión de Dirección del 2026-12-03, que mantiene DL-166).
  * - **Tu foto** (`TuFotoDePerfil`, en Perfil): «Cámara» o «Galería», con el recorte cuadrado del teléfono (el selector
  *   lo ofrece; si no, se toma el cuadrado del centro), achicada a 640 px en JPEG y subida por API-MED-01 y 02 con
  *   PROFILE_PHOTO: reemplaza la anterior. «Quitar» la suprime (API-FPF-03), después de confirmar.
@@ -12,7 +12,7 @@ import { LIMITES_DE_MEDIO } from '@be/domain';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { AccessibilityInfo, Alert, Image, Pressable, Text, View } from 'react-native';
+import { AccessibilityInfo, Alert, Image, Text, View } from 'react-native';
 import { api, nuevaClaveDeIdempotencia } from './api';
 import { crearFotosDePerfil, cuadradoDelCentro, type EstadoDeLaFoto } from './fotos-de-perfil';
 import { Icono } from './icono';
@@ -208,17 +208,6 @@ export function TuFotoDePerfil({ token, identidad, nombre }: { token: string; id
   );
 }
 
-/** En la cabecera, a la derecha: tu foto, si tenés; lleva a Perfil. Sin foto, nada (el avatar vive en Perfil, DL-166). */
-export function TuFotoEnLaCabecera({ token, identidad, abrirPerfil }: { token: string | null; identidad: string | null; abrirPerfil: () => void }) {
-  const foto = useFotoDePerfil(token, identidad);
-  if (foto.tipo !== 'lista') return null;
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Perfil" onPress={abrirPerfil} hitSlop={6} style={({ pressed }) => [estilos.enLaCabecera, pressed && estilos.presionado]}>
-      <Image source={{ uri: foto.url }} style={estilos.fotoDeLaCabecera} accessible={false} importantForAccessibility="no-hide-descendants" />
-    </Pressable>
-  );
-}
-
 const estilos = estilosPorTema((COLOR) => ({
   tarjeta: { borderRadius: 16, borderWidth: 1, borderColor: COLOR.borde, padding: 14, marginBottom: 12, gap: 12 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 14 },
@@ -229,7 +218,4 @@ const estilos = estilosPorTema((COLOR) => ({
   mal: { color: COLOR.error },
   acciones: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   accion: { flexGrow: 1, flexBasis: 100 },
-  enLaCabecera: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  fotoDeLaCabecera: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: COLOR.borde },
-  presionado: { opacity: 0.7 },
 }));

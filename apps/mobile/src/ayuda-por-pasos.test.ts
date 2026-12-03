@@ -247,12 +247,16 @@ describe('la pieza y las pantallas (lectura del código)', () => {
   });
 
   test('TalkBack: el paso se lee entero y otra vez al cambiar; los puntitos no se recorren; los botones son los de siempre', () => {
-    expect(pieza).toContain('<View accessible accessibilityLabel={etiquetaDelPaso(estado.indice, pasos)} accessibilityLiveRegion="polite">');
+    expect(pieza).toContain('<View accessible accessibilityLabel={etiquetaDelPaso(indice, pasos)} accessibilityLiveRegion="polite">');
     expect(pieza).toContain('importantForAccessibility="no-hide-descendants"');
     expect(pieza).toContain('deshabilitado={!controles.anterior.habilitado}');
     expect(pieza).toContain("onPress={() => despachar({ tipo: 'anterior' })}");
     expect(pieza).toContain('onPress={() => despachar({ tipo: controles.siguiente.accion })}');
-    expect((pieza.match(/<Boton\b/g) ?? []).length).toBe(2);
+    // Los dos de los pasos y, desde el 2026-12-03, «Cerrar» en la hoja de `BotonDeAyuda` y «Ver la guía de nuevo» (la guía
+    // de la primera vez, maqueta del 2026-12-03), que solo aparece si la pantalla tiene guía.
+    expect((pieza.match(/<Boton\b/g) ?? []).length).toBe(4);
+    expect(pieza).toContain('texto={verLaGuia.texto}');
+    expect(pieza).toContain('<Boton texto="Cerrar" tipo="enlace" onPress={cerrar} />');
     // `Boton` da el rol de botón, el estado deshabilitado y los 48 dp de alto.
     const boton = ui.slice(ui.indexOf('export function Boton('), ui.indexOf('function TextoDeError('));
     expect(boton).toContain("accessibilityRole={tipo === 'enlace' ? 'link' : 'button'}");
@@ -266,25 +270,32 @@ describe('la pieza y las pantallas (lectura del código)', () => {
     expect(sinComentarios(leer('pasos-de-las-ayudas.ts'))).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(/i);
   });
 
-  test('cada pantalla monta su ayuda por pasos, plegada, con 2 o 3 pasos', () => {
+  test('cada pantalla registra su ayuda por pasos para el (?) de la cabecera (0.36 · A), con 2 o 3 pasos', () => {
     const montajes: readonly [string, RegExp][] = [
-      ['pantallas/nutricion-hoy.tsx', /<AyudaPorPasos titulo=\{AYUDA_DE_LA_COMIDA_DEL_PLAN\.titulo\} pasos=\{AYUDA_DE_LA_COMIDA_DEL_PLAN\.pasos\} \/>/],
-      ['pantallas/comida-diferente.tsx', /<AyudaPorPasos \{\.\.\.ayudaDeLaComidaDiferente\(comida\)\} \/>/],
-      ['pantallas/sesion-enfocada.tsx', /<AyudaPorPasos titulo=\{t\.ayudaTitulo\} pasos=\{pasosDeLaSesion\(pideElEsfuerzo \? notacion : null\)\}>/],
-      ['pantallas/quien-ve-que.tsx', /<AyudaPorPasos titulo=\{AYUDA_DE_QUIEN_VE_QUE\.titulo\} pasos=\{AYUDA_DE_QUIEN_VE_QUE\.pasos\} \/>/],
-      ['pantallas/antropometria.tsx', /<AyudaPorPasos titulo=\{AYUDA_DE_MI_EVOLUCION\.titulo\} pasos=\{AYUDA_DE_MI_EVOLUCION\.pasos\} \/>/],
+      ['pantallas/nutricion-hoy.tsx', /<AyudaEnLaCabecera titulo=\{AYUDA_DE_LA_COMIDA_DEL_PLAN\.titulo\} pasos=\{AYUDA_DE_LA_COMIDA_DEL_PLAN\.pasos\} \/>/],
+      ['pantallas/comida-diferente.tsx', /<AyudaEnLaCabecera \{\.\.\.ayudaDeLaComidaDiferente\(comida\)\} \/>/],
+      ['pantallas/sesion-enfocada.tsx', /<AyudaEnLaCabecera titulo=\{t\.ayudaTitulo\} pasos=\{pasosDeLaSesion\(pideElEsfuerzo \? notacion : null\)\}>/],
+      ['pantallas/quien-ve-que.tsx', /<AyudaEnLaCabecera titulo=\{AYUDA_DE_QUIEN_VE_QUE\.titulo\} pasos=\{AYUDA_DE_QUIEN_VE_QUE\.pasos\} \/>/],
+      ['pantallas/antropometria.tsx', /<AyudaEnLaCabecera titulo=\{AYUDA_DE_MI_EVOLUCION\.titulo\} pasos=\{AYUDA_DE_MI_EVOLUCION\.pasos\} \/>/],
     ];
     for (const [archivo, montaje] of montajes) {
       const codigo = sinComentarios(leer(...archivo.split('/')));
       expect([archivo, (codigo.match(montaje) ?? []).length]).toEqual([archivo, 1]);
+      // Ninguna queda como desplegable en el cuerpo de la pantalla.
+      expect([archivo, /<AyudaPorPasos\b/.test(codigo)]).toEqual([archivo, false]);
     }
+    // La cabecera muestra el (?) solo si hay ayuda, al lado de la campana, con el nombre «Ayuda de esta pantalla».
+    const cabecera = sinComentarios(leer('cabecera.tsx'));
+    expect(cabecera).toContain("export const TEXTO_DE_LA_AYUDA = 'Ayuda de esta pantalla';");
+    expect(cabecera).toMatch(/\{ayuda \? \(\s*<Pressable accessibilityRole="button" accessibilityLabel=\{TEXTO_DE_LA_AYUDA\}/);
+    expect(cabecera.indexOf('nombre="pregunta"')).toBeLessThan(cabecera.indexOf('nombre="novedades"'));
+    expect(cabecera).toContain('<HojaDeAyuda titulo={ayuda.titulo} pasos={ayuda.pasos} detalle={ayuda.detalle}');
     // Ninguna empieza abierta: la pieza no tiene cómo, y el estado inicial es el plegado.
     expect(pieza).not.toContain('abiertoAlInicio');
   });
-
   test('la sesión no pierde lo que explicaba: sigue entero en «Más detalle»', () => {
     const sesion = sinComentarios(leer('pantallas', 'sesion-enfocada.tsx'));
-    const ayuda = sesion.slice(sesion.indexOf('export function AyudaDeLaTabla('), sesion.indexOf('</AyudaPorPasos>'));
+    const ayuda = sesion.slice(sesion.indexOf('export function AyudaDeLaTabla('), sesion.indexOf('</AyudaEnLaCabecera>'));
     for (const t of ['t.ayudaTildar', 't.ayudaRango', 't.ayudaDestildar', 't.ayudaTiempo', 'e.rirAyuda', 'esfuerzo.ayuda', 't.ayudaGuardado']) expect(ayuda).toContain(t);
     expect(pieza).toContain('<Desplegable titulo={MAS_DETALLE} variante="enlace">');
     expect(ui).toContain("export const MAS_DETALLE = 'Más detalle';");

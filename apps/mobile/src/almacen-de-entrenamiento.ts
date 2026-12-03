@@ -55,6 +55,7 @@ import {
   type Resultado,
   type SesionConObjetivos,
 } from '@be/domain';
+import { esCronometroDelCardio, type CronometroDelCardio } from './cronometro-del-cardio';
 import { aplicarResultadosDelLote, armarAccion, CORRIDA_VACIA, corridaAbierta, estadoLocal, loteSiguiente, type AccionDeTiempo, type Corrida, type ResultadoDeAccion } from './corrida-de-entrenamiento';
 import type { RelojDeSesion } from './reloj-de-sesion';
 import {
@@ -134,6 +135,12 @@ export interface SesionLocal {
   readonly filasDeMas: Readonly<Record<string, number>>;
   /** Las series destildadas que el servidor puede tener: la próxima API-TRN-17 las saca del borrador (PA-02). */
   readonly quitadas: readonly FilaQuitada[];
+  /**
+   * DL-223: el cronómetro de cada ejercicio de cardio que empezó y todavía no se registró, por prescripción. Guarda la
+   * hora de inicio del tramo que corre, no un conteo: con la app atrás o cerrada, al volver se calcula de nuevo.
+   * Opcional: una sesión guardada por una APK anterior no lo tiene.
+   */
+  readonly cardio?: Readonly<Record<string, CronometroDelCardio>>;
 }
 
 /** Lo mínimo que se le pide a un almacenamiento plano (AsyncStorage en el teléfono). */
@@ -303,6 +310,11 @@ function leerSesion(v: unknown): SesionLocal | null {
     unidades: leerPorEjercicio(x.unidades, (v): v is Unidad => v === 'kg' || v === 'lb'),
     filasDeMas: leerPorEjercicio(x.filasDeMas, (v): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= MAXIMO_DE_SERIES),
     quitadas: leerQuitadas(x.quitadas),
+    // DL-223: solo si hay alguno (una sesión sin cardio se lee igual que antes).
+    ...(() => {
+      const cardio = leerPorEjercicio(x.cardio, esCronometroDelCardio);
+      return Object.keys(cardio).length > 0 ? { cardio } : {};
+    })(),
   };
 }
 
@@ -1057,6 +1069,10 @@ export function crearAlmacenDeEntrenamiento(deps: DependenciasDelAlmacen) {
     fijarUnidad(draftId: string, prescriptionId: string, unidad: Unidad): void {
       cambiar(draftId, (x) => ({ ...x, unidades: { ...x.unidades, [prescriptionId]: unidad }, escritas: escritasConUnidad(x.escritas, prescriptionId, unidad) }));
     },
+    /** DL-223: el cronómetro del cardio de un ejercicio; `null` lo olvida (se registró, o se volvió a escribir a mano). */
+    fijarCronometroDelCardio(draftId: string, prescriptionId: string, cronometro: CronometroDelCardio | null): void {
+      cambiar(draftId, (x) => ({ ...x, cardio: cronometro ? { ...(x.cardio ?? {}), [prescriptionId]: cronometro } : sinLaClave(x.cardio ?? {}, prescriptionId) }));
+    },
     /** Las filas de más de un ejercicio («Agregar una serie»). */
     fijarFilasDeMas(draftId: string, prescriptionId: string, cantidad: number): void {
       const n = Math.max(0, Math.min(MAXIMO_DE_SERIES, Math.round(cantidad)));
@@ -1074,7 +1090,7 @@ export function crearAlmacenDeEntrenamiento(deps: DependenciasDelAlmacen) {
     /** «No pude realizarla», confirmado por la persona: las series del teléfono se descartan junto con las del borrador. */
     descartarSeries(draftId: string): void {
       // Lo escrito sin registrar y lo destildado también: el borrador queda sin series (`exercises: []`).
-      cambiar(draftId, (x) => ({ ...x, series: [], escritas: {}, quitadas: [], filasDeMas: {}, problema: x.problema?.tipo === 'conflicto' && x.problema.de === 'borrador' ? null : x.problema }));
+      cambiar(draftId, (x) => ({ ...x, series: [], escritas: {}, quitadas: [], filasDeMas: {}, cardio: undefined, problema: x.problema?.tipo === 'conflicto' && x.problema.de === 'borrador' ? null : x.problema }));
     },
     /** «Reintentar»: se olvida el error (o el conflicto de tiempos, si la persona lo resolvió) y se vuelve a mandar. */
     reintentar(draftId: string): Promise<Resultado<unknown> | null> {
