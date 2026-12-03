@@ -94,7 +94,9 @@ test('3 · cada gráfico se lee sin el globo: lectura, tabla y una sola marca ta
 
 test('4 · un faltante no es un cero: contorno, «—», la línea cortada y la sesión en otro día con su marca', () => {
   assert.match(CSS, /\.vg-semana-sin \{\s*fill: var\(--pista\);\s*stroke: var\(--grafico-hueco\);/);
-  assert.match(TARJETAS, /case 'OTRO_DIA':\s*return <path key=\{d\.fecha\} d=\{`M\$\{cx\} \$\{yy - 3\.8\}/, 'el rombo lleno');
+  assert.match(TARJETAS, /case 'OTRO_DIA':\s*return <path key=\{d\.fecha\} d=\{`M\$\{cx\} \$\{yy - 3\.4\}/, 'el rombo lleno');
+  // Con seis o siete días por semana, los rombos de días seguidos no se tocan: filas de 11 y rombos de 6,8 de alto.
+  assert.equal((TARJETAS.match(/const pasoDia = 11;/g) ?? []).length, 2, 'Nutrición y Entrenamiento, con las mismas filas');
   assert.match(TARJETAS, /case 'DESPUES':\s*return <line[^>]*className="vg-raya"/, 'después de hoy, «—»');
   assert.match(TARJETAS, /if \(f > eje\.hoy\) return <line[^>]*className="vg-raya"/, 'también en Nutrición');
   // La línea de la media se corta en la semana sin media, y la del 1RM en la semana sin el ejercicio.

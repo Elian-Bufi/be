@@ -810,8 +810,9 @@ function BandaDeNutricion({ datos, eje, objetivoKcal, corte }: { datos: DatosDeN
   };
   const conMedia = datos.semanas.filter((s) => s.media !== null);
   const lectura = `Nutrición semana a semana, del ${diaYMes(eje.semanas[0]?.lunes ?? eje.desde)} a hoy. ${conMedia.length ? `Media de kcal por día de cada semana entre ${kcal(Math.min(...conMedia.map((s) => s.media as number)))} y ${kcal(Math.max(...conMedia.map((s) => s.media as number)))}` : 'Ninguna semana con media'}${objetivoKcal ? `; objetivo ${kcal(objetivoKcal)}` : ''}. ${numero(datos.semanas.filter((s) => s.media === null && !s.enCurso && !s.futura).length)} semanas sin media. ${numero(datos.cobertura.con)} días con cantidades, ${numero(datos.cobertura.hueco)} con registros sin cantidades, ${numero(datos.cobertura.sin)} sin registros.`;
+  // Los días, cada 11 (antes 10): con seis o siete días por semana, los rombos de días seguidos no se tocan (Elián, 3/12).
   const y0 = 104;
-  const pasoDia = 10;
+  const pasoDia = 11;
   const total = datos.cobertura.con + datos.cobertura.hueco + datos.cobertura.sin;
   return (
     <figure className="area__fila area__fila--banda vg-banda">
@@ -1165,7 +1166,8 @@ function BandaDeEntrenamiento({ semanas, eje, corte }: { semanas: readonly Seman
   const geo = geometriaDelEje(eje.semanas.length);
   const H = 190;
   const base = 86;
-  const altoDeLasColumnas = 68;
+  // 60 (antes 68): con seis o más sesiones, el número de la columna no se encima con «desde la revisión».
+  const altoDeLasColumnas = 60;
   const max = Math.max(4, ...semanas.map((s) => Math.max(s.registradas ?? 0, s.indicadas ?? 0)));
   const y = (v: number) => base - (v / max) * altoDeLasColumnas;
   const frecuente = moda(semanas.flatMap((s) => (s.indicadas !== null ? [s.indicadas] : [])));
@@ -1185,8 +1187,9 @@ function BandaDeEntrenamiento({ semanas, eje, corte }: { semanas: readonly Seman
     .filter((s) => s.registradas !== null)
     .map((s) => (s.registradas === 0 ? 'ninguna' : numero(s.registradas as number)))
     .join(', ')}. ${numero(total)} en total.`;
+  // Los días, cada 11 (antes 10): con seis o siete días por semana, los rombos de días seguidos no se tocan (Elián, 3/12).
   const y0 = 104;
-  const pasoDia = 10;
+  const pasoDia = 11;
   return (
     <figure className="area__fila area__fila--banda vg-banda">
       <figcaption className="vg-banda__titulo">
@@ -1228,14 +1231,14 @@ function BandaDeEntrenamiento({ semanas, eje, corte }: { semanas: readonly Seman
               case 'REGISTRADA':
                 return <circle key={d.fecha} cx={cx} cy={yy} r={3.2} className="vg-dato" />;
               case 'OTRO_DIA':
-                return <path key={d.fecha} d={`M${cx} ${yy - 3.8}L${cx + 3.8} ${yy}L${cx} ${yy + 3.8}L${cx - 3.8} ${yy}z`} className="vg-dato" />;
+                return <path key={d.fecha} d={`M${cx} ${yy - 3.4}L${cx + 3.4} ${yy}L${cx} ${yy + 3.4}L${cx - 3.4} ${yy}z`} className="vg-dato" />;
               case 'PLAN_SIN_REGISTRO':
                 return <circle key={d.fecha} cx={cx} cy={yy} r={3} className="vg-aro-indicado" />;
               case 'HOY_PLAN':
                 return (
                   <g key={d.fecha}>
                     <circle cx={cx} cy={yy} r={3} className="vg-aro-indicado" />
-                    <circle cx={cx} cy={yy} r={6.2} className="vg-hoy" />
+                    <circle cx={cx} cy={yy} r={5.4} className="vg-hoy" />
                   </g>
                 );
               case 'NO_REALIZADA':
