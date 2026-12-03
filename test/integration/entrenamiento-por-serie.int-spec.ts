@@ -343,7 +343,7 @@ describe('DL-123 · imagen del ejercicio (P03, P04, P05, H02)', () => {
     for (const imagen of IMAGENES_DEL_PAQUETE) {
       const ejercicio = ejercicios.get(imagen.fixtureKey)!;
       const subida = await subirImagenDeEjercicio(app, c.pro, imagen);
-      expect(subida.medio).toMatchObject({ purpose: 'EXERCISE_REFERENCE', status: 'AVAILABLE', contentType: 'image/jpeg', provenance: 'AI_GENERATED', authorship: autoriaDe(imagen) });
+      expect(subida.medio).toMatchObject({ purpose: 'EXERCISE_REFERENCE', status: 'AVAILABLE', contentType: 'image/webp', provenance: 'AI_GENERATED', authorship: autoriaDe(imagen) });
       const r = EjercicioPropioResponseSchema.parse((await asociarImagen(app, c.pro, ejercicio.exerciseId, cuerpoDeImagen(imagen, ejercicio.versionId, subida.mediaId, 0)).expect(200)).body).data;
       expect(r).toMatchObject({ exerciseId: ejercicio.exerciseId, versionId: ejercicio.versionId, name: imagen.name, available: true, imageVersion: 1 });
       expect(r.image).toEqual({
@@ -359,10 +359,10 @@ describe('DL-123 · imagen del ejercicio (P03, P04, P05, H02)', () => {
         associatedAt: expect.any(String),
       });
       expect(imagen.externalLicenseIdentifier).toBeNull();
-      // Su dueño la ve: un JPEG recodificado, sin metadatos.
+      // Su dueño la ve: un WebP recodificado (2026-12-02; antes, JPEG), sin metadatos.
       const bytes = await leerImagen(app, c.pro, subida.mediaId);
       const m = await sharp(bytes).metadata();
-      expect([m.format, m.exif]).toEqual(['jpeg', undefined]);
+      expect([m.format, m.exif]).toEqual(['webp', undefined]);
     }
     const conImagen = await lista();
     expect(conImagen.map((e) => [e.name, e.imageVersion, e.image?.altText])).toEqual(deMasNuevoAMasViejo.map((i) => [i.name, 1, i.alt]));

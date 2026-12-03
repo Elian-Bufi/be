@@ -25,19 +25,23 @@ export const ProcedenciaDeMedioSchema = z.enum(['AI_GENERATED', 'PERSON_PROVIDED
 export type ProcedenciaDeMedio = z.infer<typeof ProcedenciaDeMedioSchema>;
 
 /**
- * Los tipos que se aceptan para subir. Lo guardado es siempre una imagen recodificada: JPEG para la foto de una comida y
- * la imagen de un ejercicio; WebP para la imagen de una receta, en dos variantes (DL-191).
+ * Los tipos que se aceptan para subir. Lo guardado es siempre una imagen recodificada en WebP (desde el 2026-12-02): la de
+ * una receta en dos variantes (DL-191); la foto de una comida y la imagen de un ejercicio, de 1600 px, con su miniatura.
  */
 export const TipoDeImagenSchema = z.enum(['image/jpeg', 'image/png', 'image/webp']);
 export type TipoDeImagen = z.infer<typeof TipoDeImagenSchema>;
 
-/** Lo que guarda BE: JPEG (lo de antes, la foto de una comida y la imagen de un ejercicio) o WebP (DL-191). */
+/**
+ * Lo que guarda BE: WebP (DL-191 y, para todo, desde el 2026-12-02) o JPEG (un medio de antes que todavía no pasó a WebP
+ * con el comando `a-webp`).
+ */
 export const TipoGuardadoSchema = z.enum(['image/jpeg', 'image/webp']);
 export type TipoGuardado = z.infer<typeof TipoGuardadoSchema>;
 
 /**
- * DL-191 (REC-01) · la medida de la imagen de una receta que se pide: la miniatura (400 px en el lado mayor) para listas,
- * tarjetas y el carrusel, y la grande (1200 px) para el detalle. Sin variante, la de siempre: lo guardado.
+ * DL-191 (REC-01) · la medida que se pide: la miniatura (400 px en el lado mayor) para listas, tarjetas y el carrusel, y
+ * la grande para el detalle (en la imagen de una receta, la de 1200 px; en las demás, lo guardado). Sin variante, la de
+ * siempre: lo guardado. Desde el 2026-12-02 la miniatura es de cualquier medio, no solo de la imagen de una receta.
  */
 export const VarianteDeMedioSchema = z.enum(['thumbnail', 'large']);
 export type VarianteDeMedio = z.infer<typeof VarianteDeMedioSchema>;
@@ -59,10 +63,16 @@ export const LIMITES_DE_MEDIO = {
   ladoMaximo: 8000,
   /** El máximo de píxeles de la imagen recibida (40 megapíxeles): una imagen que lo pasa no se decodifica. */
   pixelesMaximos: 40_000_000,
-  /** El lado mayor de lo guardado como JPEG (la foto de una comida y la imagen de un ejercicio), en píxeles. */
+  /** El lado mayor de lo guardado (la foto de una comida y la imagen de un ejercicio), en píxeles. */
   ladoMaximoGuardado: 1600,
-  /** La calidad del JPEG guardado. */
+  /** La calidad del JPEG que se guardaba hasta el 2026-12-02 (los medios de antes). Ya no se guarda nada en JPEG. */
   calidadJpeg: 82,
+  /**
+   * Imágenes en WebP (pedido de Dirección del 2026-12-02) · la calidad del WebP de 1600 px guardado. Medido en PCM a 1600
+   * px: las ilustraciones de ejercicios bajan de 73 a 42 kB (−42 %) y las fotos de comida de 124 a 82 kB (−34 %), sin
+   * diferencia visible. Con el esfuerzo de `esfuerzoWebp`.
+   */
+  calidadWebpGuardada: 80,
   /** DL-191 · el lado mayor de la grande de la imagen de una receta, en píxeles. */
   ladoDeLaGrande: 1200,
   /** DL-191 · el lado mayor de la miniatura, en píxeles. */
@@ -140,8 +150,8 @@ export const MedioSchema = z.strictObject({
   purpose: FinalidadDeMedioSchema,
   status: EstadoDeMedioSchema,
   /**
-   * Lo guardado: JPEG recodificado (la foto de una comida, la imagen de un ejercicio y lo de antes de DL-191) o WebP (la
-   * grande de la imagen de una receta). `null` mientras está pendiente o después de suprimirlo.
+   * Lo guardado: WebP (todo lo subido desde el 2026-12-02 y la grande de la imagen de una receta desde DL-191) o JPEG (un
+   * medio de antes que todavía no pasó a WebP). `null` mientras está pendiente o después de suprimirlo.
    */
   contentType: TipoGuardadoSchema.nullable(),
   byteSize: z.number().int().positive().nullable(),

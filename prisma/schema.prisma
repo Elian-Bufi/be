@@ -3916,7 +3916,8 @@ model Medio {
   anchoOriginal       Int?                @map("ancho_original")
   altoOriginal        Int?                @map("alto_original")
   sha256Original      String?             @map("sha256_original")
-  /// Lo guardado: JPEG recodificado, sin metadatos.
+  /// Lo guardado: la imagen recodificada, sin metadatos. WebP desde el 2026-12-02 (antes, JPEG; un medio de antes pasa a
+  /// WebP una sola vez, con su `RecodificacionDeMedio`).
   tipoProcesado       String?             @map("tipo_procesado")
   bytesProcesados     Int?                @map("bytes_procesados")
   anchoProcesado      Int?                @map("ancho_procesado")
@@ -3935,6 +3936,7 @@ model Medio {
   imagenDeEjercicios AsociacionDeImagenDeEjercicio[]
   variantes          VarianteGuardadaDeMedio[]
   propuestas         PropuestaAlRecetario[]
+  recodificacion     RecodificacionDeMedio?
 
   @@index([propietarioId, finalidad, estado])
   /// DL-191 (REC-D04): una sola copia por huella. La imagen de una receta que se sube de nuevo se busca por su dueño y el
@@ -3955,6 +3957,31 @@ model ContenidoDeMedio {
   @@map("contenido_de_medio")
 }
 
+/// Imágenes en WebP (pedido de Dirección del 2026-12-02) — El rastro de un medio de antes que pasó de JPEG a WebP: lo
+/// que estaba guardado (tipo, bytes, medidas y SHA-256) y lo que quedó, quién corrió la conversión y cuándo. Es lo único
+/// que deja reescribir los bytes de `contenido_de_medio` y los datos de lo guardado de un medio DISPONIBLE, una sola vez
+/// por medio (la clave es el medio) y solo con estos mismos valores (triggers). Solo agregar.
+model RecodificacionDeMedio {
+  medioId           String   @id @map("medio_id") @db.Uuid
+  tipoAnterior      String   @map("tipo_anterior")
+  bytesAnteriores   Int      @map("bytes_anteriores")
+  anchoAnterior     Int      @map("ancho_anterior")
+  altoAnterior      Int      @map("alto_anterior")
+  sha256Anterior    String   @map("sha256_anterior")
+  tipoNuevo         String   @map("tipo_nuevo")
+  bytesNuevos       Int      @map("bytes_nuevos")
+  anchoNuevo        Int      @map("ancho_nuevo")
+  altoNuevo         Int      @map("alto_nuevo")
+  sha256Nuevo       String   @map("sha256_nuevo")
+  operador          String
+  procedencia       Json
+  momentoDeRegistro DateTime @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  medio Medio @relation(fields: [medioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("recodificacion_de_medio")
+}
+
 /// DL-191 (WP-RECETARIO-E-IMAGENES, REC-01): las dos medidas de la imagen de una receta. MINIATURA, 400 px en el lado
 /// mayor, para listas, tarjetas y el carrusel; GRANDE, 1200 px, para el detalle.
 enum VarianteDeMedio {
@@ -3965,6 +3992,8 @@ enum VarianteDeMedio {
 /// DL-191 (REC-01, REC-D01 a D03) — Una variante WebP de la imagen de una receta. En una subida nueva, la grande es lo
 /// guardado (`contenido_de_medio`) y acá va la miniatura; en un medio de antes (JPEG de 1600 px), las dos se generan la
 /// primera vez que se piden, desde lo guardado, y quedan acá. No se reescriben; se borran solo con el medio SUPRIMIDO.
+/// Desde el 2026-12-02 (imágenes en WebP) la miniatura es de cualquier medio: la foto de una comida y la imagen de un
+/// ejercicio también la tienen; la grande sigue siendo solo de la imagen de una receta.
 model VarianteGuardadaDeMedio {
   medioId           String          @map("medio_id") @db.Uuid
   variante          VarianteDeMedio

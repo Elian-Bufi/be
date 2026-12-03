@@ -279,9 +279,10 @@ describe('DL-207 · el catálogo de ejercicios de todos en Administración', () 
     await admin().post(`/admin/exercises/${e.exerciseId}/image`).set('Idempotency-Key', claveDeIdempotencia()).send({ expectedVersion: 'v9', mediaId, ...imagen }).expect(409);
     const asociada = EjercicioDeAdministracionResponseSchema.parse((await admin().post(`/admin/exercises/${e.exerciseId}/image`).set('Idempotency-Key', claveDeIdempotencia()).send({ expectedVersion: e.version, mediaId, ...imagen }).expect(200)).body).data;
     expect(asociada.image).toMatchObject({ mediaId, provenance: 'AI_GENERATED', authorship: 'BE, generada con IA', altText: imagen.altText, license: imagen.license, technicalReview: 'PENDING_PROFESSIONAL_REVIEW', imageVersion: 1 });
-    // La ruta firmada deja ver lo que guardó BE (recodificado en JPEG).
-    const bytes = (await leerContenido(app, asociada.imagePath!).expect(200)).body as Buffer;
-    expect(bytes.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
+    // La ruta firmada deja ver lo que guardó BE (recodificado en WebP desde el 2026-12-02: «RIFF», el tamaño y «WEBP»).
+    const leida = await leerContenido(app, asociada.imagePath!).expect(200);
+    const bytes = leida.body as Buffer;
+    expect([bytes.subarray(0, 4).toString('latin1'), bytes.subarray(8, 12).toString('latin1'), leida.headers['content-type']]).toEqual(['RIFF', 'WEBP', 'image/webp']);
     expect(EjercicioDeAdministracionResponseSchema.parse((await admin().get(`/admin/exercises/${e.exerciseId}`).expect(200)).body).data.imagePath).toMatch(/^\/media\/content\//);
     // El profesional la ve en el buscador, como recurso didáctico con su licencia.
     const c = await circuitoListoParaPlanificarEntrenamiento(app, `cej-img-${randomUUID().slice(0, 6)}`);

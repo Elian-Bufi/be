@@ -26,7 +26,7 @@ import { REVISION_TECNICA_DESDE_API } from './lectura-por-serie';
  * - **Zonas.** Una asignación nueva por ejercicio, para su versión vigente, sin autor (es de BE). Repetir la misma lista
  *   no agrega nada. Nunca se copian ni se infieren de wger ni del nombre: las trae el archivo que revisó Dirección.
  * - **Imagen.** El medio es de una cuenta administradora de BE (la curadora): se procesa como cualquier subida
- *   (`procesarImagen`: sin metadatos, JPEG, 1600 px) y se asocia con su licencia, su texto alternativo, su revisión
+ *   (`procesarImagen`: sin metadatos, WebP de 1600 px con su miniatura) y se asocia con su licencia, su texto alternativo, su revisión
  *   técnica y su procedencia (generada con IA o aportada). Repetir la misma imagen no agrega nada.
  * - **Sin `escribir`**, cada función solo dice lo que haría: lee, compara y responde, sin tocar la base.
  * La base sostiene las mismas reglas aunque el código se equivoque (triggers de la migración 20261102120000).
@@ -240,6 +240,8 @@ export async function curarImagen(
       select: { id: true },
     });
     await almacen.guardar(tx, medio.id, imagen.procesada.contenido);
+    // Imágenes en WebP (2026-12-02): la miniatura de 400 px, para las listas, como toda imagen.
+    await almacen.guardarVariante(tx, medio.id, 'MINIATURA', imagen.miniatura);
     await tx.medio.update({
       where: { id: medio.id },
       data: {
