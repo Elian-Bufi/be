@@ -78,7 +78,7 @@ import type { ArrastreDeLaTarjeta } from './arrastrar-ejercicios';
 import { MenuDeAcciones, type AccionDelMenu } from '../../../../components/menu-de-acciones';
 import { numeroEnCampo } from '../../../../lib/formato';
 import { COPY_DE_LOS_EDITORES as EDICION, sinLaSerie } from '../editar-la-estructura';
-import { ImagenGuardadaDeEjercicio } from '../../exercises/imagen-de-ejercicio';
+import { ImagenGuardadaDeEjercicio, MiniaturaDeEjercicio } from '../../exercises/imagen-de-ejercicio';
 import { useEditorDeEntrenamiento } from './entrenamiento';
 import { LineaDePrescripcion } from './linea-de-prescripcion';
 import { COPY_ESCRITURA_RAPIDA } from './escritura-rapida';
@@ -489,7 +489,8 @@ export function EjercicioDelEditor({
         {arrastre?.asa ?? null}
         <Titulo className="comida-del-plan__titulo">
           <button type="button" id={`abrir-ejercicio-${id}`} className="comida-del-plan__boton" aria-expanded={abierto} aria-controls={`${propio}-cuerpo`} onClick={alTocarElEncabezado}>
-            <Icono nombre="entrenamiento" tamano={20} />
+            {/* La miniatura del ejercicio, a la izquierda del nombre: decorativa para el lector (el nombre está al lado). */}
+            <MiniaturaDeEjercicio token={token} imagen={imagen} nombre={nombre} sesionPerdida={sesionPerdida} clase="miniatura-de-ejercicio ejercicio-del-editor__miniatura" decorativa />
             <span className="comida-del-plan__textos">
               <span className="comida-del-plan__nombre">{nombre}</span>
               {/* Plegado dice lo que piden sus series; abierto, cuántas son: el detalle está abajo. */}
