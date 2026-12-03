@@ -1,6 +1,6 @@
 /**
  * Lo que la pestaña recuerda en memoria de una sesión y tiene que olvidar cuando esa sesión termina (observación de la
- * revisión de código sobre #363 y #367): la bandeja «Para la revisión», con notas que pueden hablar de la salud de una
+ * revisión de código sobre PR 363 y PR 367): la bandeja «Para la revisión», con notas que pueden hablar de la salud de una
  * persona, y las fotos de perfil leídas. Si en la misma pestaña sale un profesional y entra otro, lo del anterior no
  * puede aparecerle al siguiente.
  *

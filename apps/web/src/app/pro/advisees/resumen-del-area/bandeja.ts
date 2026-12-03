@@ -9,7 +9,7 @@
  * - **Cada gráfico, con su período.** El período es el de la ficha en el momento de elegirlo (DL-220 guarda `period` por
  *   gráfico): si se eligió uno con 4 semanas y otro con 12, cada uno viaja con el suyo, y la nota habla del tramo que se
  *   miró.
- * - **Se vacía sola cuando ya no corresponde** (observación de la revisión de código sobre #367): al salir de la sesión de
+ * - **Se vacía sola cuando ya no corresponde** (observación de la revisión de código sobre PR 367): al salir de la sesión de
  *   la pestaña, o al entrar otra cuenta (`al-salir-de-la-sesion.ts`), y cuando el acceso a esa persona, o a esa área, deja
  *   de estar disponible (`vaciarSegunElAcceso`). Así el formulario de otra cuenta nunca empieza con las notas de la
  *   anterior.
