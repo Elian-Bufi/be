@@ -20,7 +20,6 @@ import {
   COPY_ENTRENAMIENTO,
   COPY_FORMULARIOS,
   ETIQUETA_DE_FUENTE,
-  ETIQUETA_DE_RESULTADO,
   etiquetaDeCondicionRegistrada,
   leerNumero,
   numero,
@@ -56,6 +55,11 @@ import {
   type FuenteDeContexto,
 } from './contexto-citable';
 import { useEntrenamiento } from './entrenamiento';
+import { LasUltimasSemanas } from './las-ultimas-semanas';
+import { DIAS_DEL_RESUMEN } from './semanas-del-resumen';
+import { hoyEn, restarDias } from '../seguimiento/estado';
+import { UltimaRevision } from '../ultima-revision';
+import { PendientesDelArea } from '../pendientes-del-area';
 import { pedidoDesde } from '../forms/formulario-de-inicio';
 import { ConceptosFrecuentes, lugarDelConcepto } from '../conceptos-frecuentes';
 import { evaluacionMasReciente } from '../evaluacion-reciente';
@@ -64,7 +68,8 @@ import { claveDeCitaVista, fundamentoConCitas, sumarCitas } from '../contexto/pa
 import { ElegirFormularios, FormulariosDeLaEvaluacion, vincularAlRegistrar, type VinculosElegidos } from '../evaluacion/formularios-de-la-evaluacion';
 import { FechaDeLaEvaluacion } from '../evaluacion/evaluacion-inicial';
 import { momentoDeLaEvaluacion } from '../evaluacion/datos-de-la-evaluacion';
-import { usePersonaDelArea } from '../marco-del-area';
+import { usePersonaDelArea, useResumenDelMarco } from '../marco-del-area';
+import { useListoParaElRecorrido } from '../../../../components/recorrido-guiado';
 
 interface Lecturas {
   readonly evaluaciones: Lectura<readonly EvaluacionDeEntrenamiento[]>;
@@ -89,9 +94,16 @@ const NOMBRE: Readonly<Record<Clave, string>> = {
  * resto sigue a la vista, el aviso de arriba dice qué falta y vuelve a pedir solo eso, y cada dato que dependía de lo
  * que falta dice «No se pudo leer», nunca «no hay» (`lecturas-parciales.tsx`).
  */
-export function VistaDeResumen() {
-  const { token, asesoradoId, sesionPerdida, irA } = useEntrenamiento();
+export function VistaDeResumen({ alQuedarListo }: { alQuedarListo?: () => void } = {}) {
+  const { token, asesoradoId, sesionPerdida, irA, ir } = useEntrenamiento();
   const [lecturas, setLecturas] = useState<Lecturas>({ evaluaciones: null, objetivo: null, historia: null, planes: null, contexto: null });
+  // La presentación de la primera vez (Dirección, 1/12): avisa una vez que leyó lo suyo y los pendientes del marco, para que
+  // el recorrido del Resumen encuentre sus anclas («Las últimas 4 semanas» aparece con la lectura del seguimiento).
+  const delMarco = useResumenDelMarco();
+  const listo = useListoParaElRecorrido(TODAS.every((c) => lecturas[c] !== null), delMarco !== null);
+  useEffect(() => {
+    if (listo) alQuedarListo?.();
+  }, [listo, alQuedarListo]);
   const [formulario, setFormulario] = useState<'evaluacion' | 'objetivo' | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   // Una respuesta que llega después de un pedido más nuevo de la misma lectura no lo pisa.
@@ -121,7 +133,8 @@ export function VistaDeResumen() {
         pedido('objetivo') ? api.objetivoDeEntrenamientoEfectivo(token, asesoradoId) : null,
         pedido('historia') ? api.listarObjetivosDeEntrenamiento(token, asesoradoId) : null,
         pedido('planes') ? api.listarPlanesDeEntrenamiento(token, asesoradoId) : null,
-        pedido('contexto') ? api.contextoDeRevisionDeEntrenamiento(token, asesoradoId) : null,
+        // Cuatro semanas: las dibuja «Las últimas 4 semanas» con esta misma lectura, sin pedir nada más.
+        pedido('contexto') ? api.contextoDeRevisionDeEntrenamiento(token, asesoradoId, { periodStart: restarDias(hoyEn(), DIAS_DEL_RESUMEN - 1) }) : null,
       ]);
       for (const x of [ev, ob, hi, pl, cx]) if (x && sesionPerdida(x)) return;
       const vigente = (c: Clave) => turno[c] === turnos.current[c];
@@ -154,15 +167,25 @@ export function VistaDeResumen() {
 
   return (
     <LecturasParciales lecturas={TODAS.map((c) => ({ nombre: NOMBRE[c], lectura: lecturas[c] }))} onReintentar={() => void leer(TODAS.filter((c) => fallo(lecturas[c])))}>
-      <div className="secciones">
+      <div className="secciones resumen-del-area">
         {aviso ? (
           <AvisoFlotante onCerrar={() => setAviso(null)}>
             <p>{aviso}</p>
           </AvisoFlotante>
         ) : null}
-        <Estado lecturas={lecturas} onIrA={irA} />
+        {/* RR-04 y RR-40: los pendientes del área, con la regla de la ficha. */}
+        <PendientesDelArea
+          area="ENTRENAMIENTO"
+          acciones={{
+            verRevision: (reviewId) => ir({ vista: 'revisiones', revision: reviewId }, { agregarAlHistorial: true }),
+            prepararRevision: () => ir({ vista: 'revisiones', preparar: '1' }, { agregarAlHistorial: true }),
+            abrirPlan: () => irA('plan'),
+          }}
+        />
+        <Estado lecturas={lecturas} onIrA={irA} onVerRevision={(reviewId) => (reviewId ? ir({ vista: 'revisiones', revision: reviewId }, { agregarAlHistorial: true }) : irA('revisiones'))} />
+        {lecturas.contexto?.ok ? <LasUltimasSemanas ejecuciones={lecturas.contexto.datos.registeredExecutions} hoy={lecturas.contexto.datos.period.end} onVerRegistros={() => irA('ejecuciones')} /> : null}
 
-        <section className="seccion" aria-labelledby="titulo-objetivo">
+        <section className="seccion seccion--media" aria-labelledby="titulo-objetivo" data-recorrido="objetivo-del-area">
           <h2 id="titulo-objetivo">{COPY_ENTRENAMIENTO.objetivoVigente}</h2>
           <SegunLectura lectura={objetivo}>
             {(vigente) =>
@@ -210,7 +233,7 @@ export function VistaDeResumen() {
           {porQueNo ? <p className="nota">{porQueNo}</p> : null}
         </section>
 
-        <section className="seccion" aria-labelledby="titulo-evaluacion">
+        <section className="seccion" aria-labelledby="titulo-evaluacion" data-recorrido="evaluaciones-del-area">
           <h2 id="titulo-evaluacion">Evaluaciones</h2>
           {evaluaciones === null ? <Cargando /> : null}
           {evaluaciones && !evaluaciones.ok ? <p className="nota">No se pudieron leer las evaluaciones: el aviso de arriba las vuelve a pedir.</p> : null}
@@ -276,10 +299,10 @@ export function VistaDeResumen() {
 }
 
 /** Estado del seguimiento, plan activo, última sesión registrada, última revisión y próxima acción. Cada dato, según su lectura. */
-function Estado({ lecturas, onIrA }: { lecturas: Lecturas; onIrA: (v: 'plan' | 'ejecuciones' | 'revisiones') => void }) {
+function Estado({ lecturas, onIrA, onVerRevision }: { lecturas: Lecturas; onIrA: (v: 'plan' | 'ejecuciones' | 'revisiones') => void; onVerRevision: (reviewId: string | null) => void }) {
   const { planes, contexto } = lecturas;
   return (
-    <section className="seccion" aria-labelledby="titulo-estado">
+    <section className="seccion seccion--media" aria-labelledby="titulo-estado" data-recorrido="estado-del-seguimiento">
       <h2 id="titulo-estado">Estado del seguimiento</h2>
       <dl className="datos datos--alineados">
         <div>
@@ -333,17 +356,7 @@ function Estado({ lecturas, onIrA }: { lecturas: Lecturas; onIrA: (v: 'plan' | '
           <dt>Última revisión</dt>
           <dd>
             <SegunLectura lectura={contexto}>
-              {(c) => {
-                const revision = c.previousReviews[0] ?? null;
-                return (
-                  <>
-                    {revision ? `${ETIQUETA_DE_RESULTADO[revision.result]} · ${fecha(revision.recordedAt)} · Próxima acción: ${revision.nextAction.description}` : 'Todavía no hay revisiones.'}{' '}
-                    <button type="button" className="boton boton--discreto boton--con-flecha" data-navega onClick={() => onIrA('revisiones')}>
-                      Ver revisiones
-                    </button>
-                  </>
-                );
-              }}
+              {(c) => <UltimaRevision revision={c.previousReviews[0] ?? null} onVer={onVerRevision} />}
             </SegunLectura>
           </dd>
         </div>
@@ -742,6 +755,10 @@ export function FormularioDeObjetivo({ evaluaciones, onEmitido, onCancelar }: { 
   const [fundamento, setFundamento] = useState('');
   // DL-179 (CTX-D12): «Citar» desde el panel suma un renglón con la cita y su fuente al fundamento (el objetivo no tiene
   // citas en su contrato: CTX-P07).
+  // El receptor se anota una vez y lee el fundamento al citar: anotarlo de nuevo con cada letra encadenaba
+  // actualizaciones del proveedor y, tipeando sin pausa, React cortaba con el error #185 (recorrido del simulacro, 1/12).
+  const fundamentoActual = useRef(fundamento);
+  fundamentoActual.current = fundamento;
   const receptorDelObjetivo = useMemo<ReceptorDeCitas>(
     () => ({
       area: 'ENTRENAMIENTO',
@@ -750,12 +767,15 @@ export function FormularioDeObjetivo({ evaluaciones, onEmitido, onCancelar }: { 
       maximo: null,
       // Nunca lo de salud: el objetivo viaja con el plan que la persona comparte (API-RES-06).
       citar: (citas) => {
-        const r = fundamentoConCitas(fundamento, citas, (iso) => dia(iso));
-        if (r.resultado === 'citada') setFundamento(r.texto);
+        const r = fundamentoConCitas(fundamentoActual.current, citas, (iso) => dia(iso));
+        if (r.resultado === 'citada') {
+          fundamentoActual.current = r.texto;
+          setFundamento(r.texto);
+        }
         return r.resultado;
       },
     }),
-    [fundamento],
+    [],
   );
   useReceptorDeCitas(receptorDelObjetivo);
   const [desde, setDesde] = useState(ahoraLocal());

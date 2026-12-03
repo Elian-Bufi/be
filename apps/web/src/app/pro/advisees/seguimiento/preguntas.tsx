@@ -28,7 +28,7 @@ import {
   type ProyeccionResponse,
   type ResolucionDePregunta,
 } from '@be/domain';
-import { useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { Cargando } from '../../../../components/estados';
 import { Aviso } from '../../../../components/formulario';
 import { Icono } from '../../../../components/icono';
@@ -238,6 +238,12 @@ export function ElegirParametros({
   const ejercicio = contexto.ejercicios.find((e) => e.exerciseKey === borrador.exerciseKey) ?? null;
   const [error, setError] = useState<string | null>(null);
   const cambiar = (c: Partial<ParametrosDePregunta>) => setBorrador((b) => conSugerencias(pregunta.id, { ...b, ...c }, contexto));
+  // Los ejercicios del período llegan después de abrir la pregunta: cuando llegan, se sugiere uno si no hay elegido.
+  const hayEjercicios = contexto.ejercicios.length > 0;
+  useEffect(() => {
+    if (hayEjercicios) setBorrador((b) => (b.exerciseKey ? b : conSugerencias(pregunta.id, b, contexto)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hayEjercicios]);
   const enviar = (e: FormEvent) => {
     e.preventDefault();
     const r = resolverPregunta(pregunta.id, borrador, contexto);
@@ -354,14 +360,18 @@ export function ElegirParametros({
           </div>
           {requisitos.includes('UNIDAD') ? (
             <div className="campo">
-              <label htmlFor={`${id}-unidad`}>Unidad de carga (no se mezclan)</label>
-              <select id={`${id}-unidad`} value={borrador.unit ?? ''} onChange={(e) => cambiar({ unit: (e.target.value || undefined) as 'kg' | 'lb' | undefined })}>
+              <label htmlFor={`${id}-unidad`}>Unidad de carga</label>
+              {/* B08: la aclaración, como ayuda y no en el rótulo. */}
+              <select id={`${id}-unidad`} aria-describedby={`${id}-unidad-ayuda`} value={borrador.unit ?? ''} onChange={(e) => cambiar({ unit: (e.target.value || undefined) as 'kg' | 'lb' | undefined })}>
                 {(ejercicio.loadUnits.length > 0 ? ejercicio.loadUnits : (['kg'] as const)).map((u) => (
                   <option key={u} value={u}>
                     {u}
                   </option>
                 ))}
               </select>
+              <p id={`${id}-unidad-ayuda`} className="nota">
+                Las unidades no se mezclan.
+              </p>
             </div>
           ) : null}
         </div>
@@ -375,9 +385,7 @@ export function ElegirParametros({
         <button type="submit" className="boton boton--primario">
           Ver la respuesta
         </button>
-        <button type="button" className="boton boton--discreto boton--con-flecha" data-navega onClick={() => ir(parametrosDePregunta(null), { agregarAlHistorial: true })}>
-          Elegir otra pregunta
-        </button>
+        {/* B08: una sola salida («Cambiar la pregunta», arriba): no dos para lo mismo. */}
       </div>
     </form>
   );
@@ -474,7 +482,13 @@ function Parametro({ nombre, icono, fijo, children }: { nombre: string; icono?: 
 function conSugerencias(pregunta: IdDePregunta, p: ParametrosDePregunta, ctx: ContextoDeLaPregunta): ParametrosDePregunta {
   const areas = [...ctx.areas];
   const area = p.area && ctx.areas.has(p.area) ? p.area : areas.length === 1 ? areas[0] : p.area;
-  const ejercicio = ctx.ejercicios.find((e) => e.exerciseKey === p.exerciseKey);
+  // Sin un ejercicio elegido, el que tiene carga y más sesiones, como en «Analizar» (recorrido del tutor, 30/11): la
+  // pregunta abría con «Elegí un ejercicio». Si ninguno tiene carga, el que tiene más sesiones.
+  const sugerido =
+    p.exerciseKey || !requisitosDe(pregunta, p).includes('EJERCICIO')
+      ? undefined
+      : [...ctx.ejercicios].sort((a, b) => Number(b.loadUnits.length > 0) - Number(a.loadUnits.length > 0) || b.sessions - a.sessions)[0];
+  const ejercicio = ctx.ejercicios.find((e) => e.exerciseKey === (p.exerciseKey ?? sugerido?.exerciseKey));
   const etapas = area ? ctx.etapas[area === 'NUTRICION' ? 'NUTRITION' : 'TRAINING'] : [];
   const conEtapas =
     pregunta === 'comparar-etapas' && etapas.length >= 2 && !p.stageA && !p.stageB
@@ -483,6 +497,7 @@ function conSugerencias(pregunta: IdDePregunta, p: ParametrosDePregunta, ctx: Co
   return {
     ...p,
     ...(area ? { area } : {}),
+    ...(sugerido ? { exerciseKey: sugerido.exerciseKey } : {}),
     ...conEtapas,
     ...(ejercicio && (p.setIndex === undefined || !ejercicio.setNumbers.includes(p.setIndex)) && ejercicio.setNumbers[0] !== undefined ? { setIndex: ejercicio.setNumbers[0] } : {}),
     ...(ejercicio && (p.unit === undefined || (ejercicio.loadUnits.length > 0 && !ejercicio.loadUnits.includes(p.unit))) ? { unit: ejercicio.loadUnits[0] ?? 'kg' } : {}),

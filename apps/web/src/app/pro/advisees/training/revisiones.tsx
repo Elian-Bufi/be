@@ -17,17 +17,22 @@
  * permiso de hoy.
  */
 import {
+  componerLasSesiones,
   COPY_ENTRENAMIENTO,
   EFECTO_VISIBLE_DE_RESULTADO_DE_ENTRENAMIENTO,
   ETIQUETA_DE_RESULTADO,
   etiquetaDeCondicionRegistrada,
   fechaCivil,
   registroVigente,
+  sesionesDelPeriodoEnPalabras,
+  todasLasPaginas,
   type ContextoDeRevisionDeEntrenamientoResponse,
   type EjecucionDeEntrenamiento,
   type EvaluacionDeEntrenamiento,
   type OrigenDeDato,
+  type PlanConObjetivos,
   type RevisionDeEntrenamiento,
+  type VersionDeObjetivoDeEntrenamiento,
 } from '@be/domain';
 import { Enlace } from '../../../../components/enlace';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
@@ -41,6 +46,8 @@ import { dia, diaDelAnioEnCurso, fecha, horaEnZona, rangoCivil } from '../../../
 import { mensajeDeFallo, useClaveDeIntento } from '../../../../lib/intento';
 import { useCambiosSinGuardar } from '../marco-del-area';
 import { EstadoDeLectura, useEntrenamiento } from './entrenamiento';
+import { GraficoDelPeriodo } from '../grafico-del-periodo';
+import { SesionesDelPeriodo } from './las-ultimas-semanas';
 import { OtrasAreas } from '../seguimiento/otras-areas-en-pantalla';
 import { avisoDeMarcasQuitadas, marcasDelPeriodoNuevo, referenciasMarcadas, versionesDelPlan } from '../evidencia';
 import { SeleccionDeEvidencia, type CandidataDeEvidencia } from '../evidencia-de-revision';
@@ -49,13 +56,16 @@ import { Registro } from './ejecuciones';
 import { admiteSinFecha, cicloAcordadoAntes, eleccionAlCambiarElResultado, fechaQueResulta, loQueFalta, NADA_ELEGIDO, sePregunta, type EleccionDeLaProxima } from '../../../../lib/cuando-la-revisas';
 import { CuandoLaRevisas } from '../cuando-la-revisas';
 import { falloPropioDeAplicar, textoDeLaAplicacion } from '../aplicar-la-revision';
-import { useLaRevisionPedida, usePreparar, useRetornoALaFicha } from '../retorno-y-preparacion';
+import { enfocarLaRevision, useLaRevisionPedida, usePreparar, useRetornoALaFicha } from '../retorno-y-preparacion';
+import { HitosDelPeriodo, revisionesParaLosHitos } from '../hitos-del-periodo';
+import { EstrategiaEnElTiempo } from '../estrategia-en-el-tiempo';
 import {
   AreaDeTexto,
   AYUDA_DE_LA_INTERPRETACION,
   BarraDeLaRevision,
   CabeceraDeLaRevision,
   ErrorDelCampo,
+  EvidenciaDelPeriodo,
   LecturaDelPeriodo,
   PasoDeLaRevision,
   ResultadoDeLaRevision,
@@ -63,6 +73,8 @@ import {
   useContextoDeLaRevision,
 } from '../revision-en-preparacion';
 import { useNombres } from '../../../../lib/nombres-ocultos';
+import { LoQueDejoLaRevision, useVersionesDelPlan, type VersionesDelPlan } from '../lo-que-dejo-la-revision';
+import { PlanSoloLectura } from './plan';
 
 type Contexto = ContextoDeRevisionDeEntrenamientoResponse['data'];
 type ResultadoApi = keyof typeof ETIQUETA_DE_RESULTADO;
@@ -100,9 +112,11 @@ export function VistaDeRevisiones() {
       ) : null}
       {preparar ? (
         <RevisionNueva
-          onRegistrada={() => {
+          onRegistrada={(reviewId) => {
             setAviso({ texto: 'Revisión registrada. Todavía no se aplicó: aplicala desde la lista.', volver: retorno.href });
-            ir(SALIR_DE_LA_REVISION);
+            // RR-41 (RR-21): de vuelta en la lista, la revisión recién registrada queda abierta y con el foco, con su
+            // «Aplicar»: aplicar sigue siendo otro acto, el de siempre (no hay un segundo botón que aplique).
+            ir({ ...SALIR_DE_LA_REVISION, revision: reviewId });
           }}
         />
       ) : (
@@ -114,7 +128,10 @@ export function VistaDeRevisiones() {
 
 /** La lista de revisiones registradas, con «Nueva revisión» (DEC-17). Su lectura no depende de un período. */
 function ListaDeRevisiones({ onAplicada }: { onAplicada: (texto: string, alPlan: boolean) => void }) {
-  const { token, asesoradoId, sesionPerdida, ir } = useEntrenamiento();
+  const { token, asesoradoId, sesionPerdida, ir, parametros } = useEntrenamiento();
+  // RR-41 (RR-10): las versiones del plan, una sola lectura para toda la lista (lo que dejó cada revisión aplicada).
+  const leerLasVersiones = useCallback(() => todasLasPaginas((f) => api.listarPlanesDeEntrenamiento(token, asesoradoId, f)), [token, asesoradoId]);
+  const planes = useVersionesDelPlan(leerLasVersiones, sesionPerdida);
   const [r, setR] = useState<Resultado<{ data: Contexto }> | null>(null);
   const cargar = useCallback(async () => {
     setR(null);
@@ -126,6 +143,9 @@ function ListaDeRevisiones({ onAplicada }: { onAplicada: (texto: string, alPlan:
     void cargar();
   }, [cargar]);
   const contexto = r?.ok ? r.datos.data : null;
+  const paraLosHitos = useMemo(() => revisionesParaLosHitos(contexto?.previousReviews ?? []), [contexto]);
+  // RR-12: «Ver la revisión» desde los hitos la abre en la lista; si la dirección ya la pedía, se la vuelve a mostrar.
+  const verRevision = (reviewId: string) => (parametros.get('revision') === reviewId ? enfocarLaRevision(reviewId) : ir({ revision: reviewId }));
 
   return (
     <section className="revisiones" aria-labelledby="titulo-revisiones-trn">
@@ -146,16 +166,23 @@ function ListaDeRevisiones({ onAplicada }: { onAplicada: (texto: string, alPlan:
               </Aviso>
             ) : null}
             {contexto.process?.state !== 'ABIERTO' ? <SinSeguimientoAbierto contexto={contexto} /> : null}
+            {/* RR-41 (RR-12): los hitos del último año, desde la Línea de tiempo del servidor; las «Mantener» seguidas, en un renglón. */}
+            <HitosDelPeriodo area="ENTRENAMIENTO" token={token} asesoradoId={asesoradoId} sesionPerdida={sesionPerdida} revisiones={paraLosHitos} onVerRevision={verRevision} />
+            {/* RR-41 (RR-13): «Patrones» del plan que se revisa, plegado; la carga y el máximo, de a un ejercicio. */}
+            <EstrategiaEnElTiempo area="ENTRENAMIENTO" token={token} asesoradoId={asesoradoId} sesionPerdida={sesionPerdida} planId={planes.versiones.tipo === 'lista' ? (planes.versiones.versiones[0]?.trainingPlanId ?? null) : null} />
+            <h3 className="revisiones__subtitulo">Cada revisión</h3>
             {contexto.previousReviews.length === 0 ? <p>Todavía no hay revisiones registradas.</p> : null}
-            <ul className="lista">
+            <ul className="lista lista--unida">
               {contexto.previousReviews.map((rev, i) => (
                 <ItemDeRevision
                   key={rev.reviewId}
                   revision={rev}
                   primera={i === 0}
+                  versiones={planes.versiones}
                   onAplicada={(texto, alPlan) => {
                     onAplicada(texto, alPlan);
                     void cargar();
+                    planes.recargar();
                   }}
                 />
               ))}
@@ -176,7 +203,7 @@ function SinSeguimientoAbierto({ contexto }: { contexto: Contexto }) {
 }
 
 /** La revisión nueva (maqueta 06): la cabecera con el período, fuera del formulario, y el formulario en tres pasos. */
-function RevisionNueva({ onRegistrada }: { onRegistrada: () => void }) {
+function RevisionNueva({ onRegistrada }: { onRegistrada: (reviewId: string) => void }) {
   const area = useEntrenamiento();
   const { token, asesoradoId, sesionPerdida, ir } = area;
   const leer = useCallback((p: { periodStart?: string; periodEnd?: string }) => api.contextoDeRevisionDeEntrenamiento(token, asesoradoId, p), [token, asesoradoId]);
@@ -234,7 +261,7 @@ function FormularioDeRevision({
   evaluaciones: readonly EvaluacionDeEntrenamiento[];
   hoy: string;
   lectura: { readonly leyendo: boolean; readonly falloDelPeriodo: string | null; readonly bloqueo: string | null; readonly reintentar: () => void };
-  onRegistrada: () => void;
+  onRegistrada: (reviewId: string) => void;
   onCancelar: () => void;
 }) {
   const { token, asesoradoId, sesionPerdida, accesoRetirado } = useEntrenamiento();
@@ -283,6 +310,10 @@ function FormularioDeRevision({
     () => cicloAcordadoAntes(contexto.previousReviews.map((r) => ({ dia: fechaCivil(r.recordedAt, contexto.period.timeZone), acordada: r.nextAction.nextReviewAt ?? null }))),
     [contexto],
   );
+
+  // RR-41 (RR-21): las sesiones del período en renglones, con las filas de Registros (`componerLasSesiones`): las series
+  // se cuentan solo en las sesiones cargadas serie por serie. Sin los objetivos por serie: acá no se compara nada.
+  const sesionesDelPeriodo = useMemo(() => sesionesDelPeriodoEnPalabras(componerLasSesiones(contexto.registeredExecutions, new Map()), 0), [contexto]);
 
   // DEC-20: con otro período, se quita solo lo marcado que quedó afuera, y se dice. Lo escrito no cambia.
   const [avisoDeMarcas, setAvisoDeMarcas] = useState<string | null>(null);
@@ -354,7 +385,7 @@ function FormularioDeRevision({
     setEnviando(false);
     if (sesionPerdida(r) || accesoRetirado(r)) return;
     if (!r.ok) return setFallo(mensajeDeFallo(r));
-    onRegistrada();
+    onRegistrada(r.datos.data.reviewId);
   }
 
   // El mismo error que enumera el resumen se marca en su campo (B10-10:164-165; DL-091 punto 3), como en Nutrición.
@@ -374,6 +405,9 @@ function FormularioDeRevision({
             ayuda="Marcá solo lo que examinaste: nada viene marcado. Marcar un día marca cada una de sus sesiones; dejá marcadas solo las que miraste."
           >
             <LecturaDelPeriodo leyendo={lectura.leyendo} fallo={lectura.falloDelPeriodo} onReintentar={lectura.reintentar} />
+            {/* RR-41 (RR-21): lo registrado en el período, en sesiones y series; no marca nada. Los días sin registro
+                los dice la nota de la grilla, abajo. */}
+            <EvidenciaDelPeriodo renglones={sesionesDelPeriodo} />
             <SeleccionDeEvidencia
               id="trn-revision-evidencia"
               hoy={hoy}
@@ -454,11 +488,21 @@ function FormularioDeRevision({
   );
 }
 
-function ItemDeRevision({ revision, primera, onAplicada }: { revision: RevisionDeEntrenamiento; primera: boolean; onAplicada: (texto: string, alPlan: boolean) => void }) {
+function ItemDeRevision({
+  revision,
+  primera,
+  versiones,
+  onAplicada,
+}: {
+  revision: RevisionDeEntrenamiento;
+  primera: boolean;
+  versiones: VersionesDelPlan;
+  onAplicada: (texto: string, alPlan: boolean) => void;
+}) {
   const { delProfesional } = useNombres();
   // TB-09: «Aplicar la revisión» desde la ficha trae esta revisión a la vista, con su «Aplicar».
   const pedida = useLaRevisionPedida(revision.reviewId);
-  const { token, sesionPerdida, accesoRetirado } = useEntrenamiento();
+  const { token, asesoradoId, sesionPerdida, accesoRetirado, irA } = useEntrenamiento();
   const intento = useClaveDeIntento();
   const [aplicando, setAplicando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
@@ -497,6 +541,7 @@ function ItemDeRevision({ revision, primera, onAplicada }: { revision: RevisionD
       <p className="nota">
         Fundamento: {revision.rationale} · {revision.result === 'FINALIZE' ? 'Cierre' : 'Próxima acción'}: {revision.nextAction.description}
       </p>
+      <GraficoDelPeriodo>{() => <SesionesDelPeriodo desde={revision.period.start} hasta={revision.period.end} />}</GraficoDelPeriodo>
       <EvidenciaRegistrada
         area="TRAINING"
         revision={revision}
@@ -506,9 +551,20 @@ function ItemDeRevision({ revision, primera, onAplicada }: { revision: RevisionD
         contenidoDelOrigen={(o, _item, alNoEstarDisponible) => <SesionDeLaEvidencia origen={o} onNoDisponible={alNoEstarDisponible} />}
       />
       {revision.application ? (
-        <p>
-          <span className="insignia insignia--si">Aplicada</span> {fecha(revision.application.appliedAt)}
-        </p>
+        <>
+          {/* La marca «Aplicada» ya está en el renglón: acá va solo cuándo (pasada de fineza, 30/11). */}
+          <p className="nota">Aplicada el {fecha(revision.application.appliedAt)}.</p>
+          {/* RR-41 (RR-10 y RR-14): lo que dejó, con un destino que no se confunde, y las dos etapas, si las hay. */}
+          <LoQueDejoLaRevision
+            area="ENTRENAMIENTO"
+            asesoradoId={asesoradoId}
+            aplicacion={revision.application}
+            versiones={versiones}
+            onAbrirElBorrador={() => irA('plan')}
+            versionDelPlan={(planId, numero) => <VersionDelPlanQueDejo planId={planId} numero={numero} />}
+            versionDelObjetivo={(versionId) => <ObjetivoQueEmitio versionId={versionId} />}
+          />
+        </>
       ) : (
         <>
           <p className="nota">{EFECTO_VISIBLE_DE_RESULTADO_DE_ENTRENAMIENTO[revision.result]}</p>
@@ -567,6 +623,65 @@ function SesionDeLaEvidencia({ origen, onNoDisponible }: { origen: OrigenDeDato;
         </p>
       ) : null}
       {vigente ? <Registro registro={vigente} /> : <p className="nota">La vista vigente de esta sesión no se puede resolver.</p>}
+    </div>
+  );
+}
+
+/** RR-41 (RR-10): la versión activada que preparó una revisión, por su id, con el lector histórico de la ficha. */
+function VersionDelPlanQueDejo({ planId, numero }: { planId: string; numero: number }) {
+  const { token, sesionPerdida } = useEntrenamiento();
+  const [r, setR] = useState<Resultado<{ data: PlanConObjetivos }> | null>(null);
+  const cargar = useCallback(async () => {
+    setR(null);
+    const res = await api.planConObjetivos(token, planId);
+    if (sesionPerdida(res)) return;
+    setR(res);
+  }, [token, planId, sesionPerdida]);
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+  const sinAcceso = r !== null && !r.ok && r.tipo === 'API' && (r.codigo === 'RESOURCE_NOT_FOUND' || r.status === 403);
+  if (r === null) return <Cargando />;
+  if (sinAcceso) return <p className="nota">Esta versión del plan no está disponible con tu acceso actual.</p>;
+  if (!r.ok) return <ErrorConReintento mensaje={textoDeFalla(motivoDeFalla(r), 'la versión del plan')} onReintentar={() => void cargar()} />;
+  return <PlanSoloLectura version={r.datos.data} numero={numero} acceso={{ token, sesionPerdida }} />;
+}
+
+/**
+ * RR-41 (RR-10): la versión del objetivo que emitió una revisión al aplicarse, por su id: el enunciado y su fundamento,
+ * y si todavía rige. Se lee con la lista de objetivos (API-TRN-04); si ya no está, se dice.
+ */
+function ObjetivoQueEmitio({ versionId }: { versionId: string }) {
+  const { token, asesoradoId, sesionPerdida } = useEntrenamiento();
+  const [r, setR] = useState<Resultado<{ data: VersionDeObjetivoDeEntrenamiento[] }> | null>(null);
+  const cargar = useCallback(async () => {
+    setR(null);
+    const res = await api.listarObjetivosDeEntrenamiento(token, asesoradoId);
+    if (sesionPerdida(res)) return;
+    setR(res);
+  }, [token, asesoradoId, sesionPerdida]);
+  useEffect(() => {
+    void cargar();
+  }, [cargar]);
+  if (r === null) return <Cargando />;
+  if (!r.ok) return <ErrorConReintento mensaje={textoDeFalla(motivoDeFalla(r), 'la versión del objetivo')} onReintentar={() => void cargar()} />;
+  const o = r.datos.data.find((x) => x.versionId === versionId);
+  if (!o) return <p className="nota">Esta versión del objetivo no está disponible con tu acceso actual.</p>;
+  return (
+    <div className="version-del-objetivo" data-version-del-objetivo={versionId}>
+      <p className="nota">
+        Rige desde el {dia(o.effectiveFrom)} · {o.isEffective ? 'es la que rige hoy' : 'ya no rige: la reemplazó otra versión'}
+      </p>
+      <dl className="datos datos--alineados">
+        <div>
+          <dt>Objetivo</dt>
+          <dd>{o.objective.statement}</dd>
+        </div>
+        <div>
+          <dt>Fundamento</dt>
+          <dd>{o.rationale}</dd>
+        </div>
+      </dl>
     </div>
   );
 }

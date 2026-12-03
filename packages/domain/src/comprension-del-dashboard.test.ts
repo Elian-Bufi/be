@@ -39,6 +39,9 @@ import {
   PALABRAS_QUE_CALIFICAN,
   partesDeObservacion,
   primerPlanDelPeriodo,
+  pendientesDelArea,
+  laRevisionAcordadaYaSeRegistro,
+  DIAS_DE_LA_REVISION_DE_LA_FECHA,
   sintesisDelResumen,
   textoDeObservacion,
   textoDelAlcance,
@@ -925,4 +928,35 @@ test('comparar dos etapas arma las métricas del área: en entrenamiento pide el
   assert.deepEqual(nut.destino.metricas.map((m) => m.metricId), ['nutricion.energia', 'nutricion.proteinas', 'antropometria.peso']);
   const trn = resolverPregunta('comparar-etapas', { area: 'ENTRENAMIENTO', stageA: V1, stageB: V3 }, { ...CONTEXTO, etapas: { NUTRITION: [], TRAINING: etapasDelArea(VIGENCIAS.map((v) => ({ ...v, domain: 'TRAINING' as const })), 'TRAINING', HOY, AHORA) } });
   assert.deepEqual(trn, { estado: 'FALTA_ELEGIR', requisitos: ['EJERCICIO'], noAplican: [] });
+});
+
+test('RR-04: los pendientes del Resumen del área son los de la ficha, con la misma regla', () => {
+  const resumen = nutricion({ lastReview: { reviewId: REVISION, recordedAt: CORTE, author: PRO, application: null }, draftPlan: { planVersionId: BORRADOR, recordedAt: '2026-10-07T12:00:00.000Z', fromReviewId: REVISION }, activePlan: { planVersionId: V3, activatedAt: '2026-09-25T13:00:00.000Z', nextReviewAt: HOY } });
+  const d: DatosDeLaSintesis = { ...DATOS, nutricion: { ...DATOS.nutricion!, resumen } };
+  const EXPLICITOS = ['REVISION_SIN_APLICAR', 'PROXIMA_REVISION', 'BORRADOR_SIN_ACTIVAR'];
+  const deLaFicha = sintesisDelResumen(d).filter((o) => o.area === 'NUTRICION' && EXPLICITOS.includes(o.regla));
+  const delResumen = pendientesDelArea('NUTRICION', resumen, d.hoy);
+  assert.deepEqual(delResumen, deLaFicha);
+  assert.deepEqual(delResumen.map((o) => o.regla), EXPLICITOS);
+  // Sin resumen (no se pudo leer o no hay datos), ningún pendiente: quien lo muestra no dice «nada pendiente».
+  assert.deepEqual(pendientesDelArea('NUTRICION', null, d.hoy), []);
+});
+
+test('TA-13 en los pendientes: la revisión de la fecha acordada ya registrada saca «Próxima revisión», en la ficha y en el Resumen', () => {
+  const conRevision = (recordedAt: string) =>
+    nutricion({ lastReview: { reviewId: REVISION, recordedAt, author: PRO, application: { appliedAt: recordedAt, createdPlanId: null, createdObjectiveVersionId: null } }, activePlan: { planVersionId: V3, activatedAt: '2026-09-25T13:00:00.000Z', nextReviewAt: HOY } });
+  const reglas = (resumen: ResumenDeNutricion) => {
+    const d: DatosDeLaSintesis = { ...DATOS, nutricion: { ...DATOS.nutricion!, resumen } };
+    const deLaFicha = sintesisDelResumen(d).filter((o) => o.area === 'NUTRICION' && o.regla === 'PROXIMA_REVISION');
+    const delResumen = pendientesDelArea('NUTRICION', resumen, d.hoy).filter((o) => o.regla === 'PROXIMA_REVISION');
+    assert.deepEqual(delResumen, deLaFicha, 'la ficha y el Resumen dicen lo mismo');
+    return delResumen.length;
+  };
+  // Registrada el mismo día acordado (el caso del simulacro): ya no es un pendiente.
+  assert.equal(reglas(conRevision(AHORA)), 0);
+  // Siete días antes todavía cuenta como la de esa fecha; ocho días antes, no.
+  assert.equal(reglas(conRevision('2026-10-02T15:00:00.000Z')), 0);
+  assert.equal(reglas(conRevision('2026-10-01T15:00:00.000Z')), 1);
+  assert.equal(laRevisionAcordadaYaSeRegistro(null, HOY, 'America/Argentina/Buenos_Aires'), false);
+  assert.equal(DIAS_DE_LA_REVISION_DE_LA_FECHA, 7);
 });

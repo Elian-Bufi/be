@@ -156,7 +156,7 @@ export function TeTocaAVos({
   );
 
   return (
-    <section id="te-toca-a-vos" className="tarjeta-del-espacio pendientes te-toca" aria-labelledby={`${id}-titulo`} tabIndex={-1}>
+    <section id="te-toca-a-vos" className="tarjeta-del-espacio pendientes te-toca" aria-labelledby={`${id}-titulo`} tabIndex={-1} data-recorrido="te-toca-a-vos">
       <div className="tarjeta-del-espacio__cabecera te-toca__cabecera">
         <Icono nombre="pendientes" tamano={24} />
         <h2 id={`${id}-titulo`}>{COPY_MESA.teToca}</h2>
@@ -279,7 +279,6 @@ export function TeTocaAVos({
           ) : null}
           {teTocan.length === 0 ? (
             <p className="pendientes__vacio">
-              <Icono nombre="pendientes" tamano={20} />
               {COPY_MESA.vacioTeToca}
             </p>
           ) : filas.length === 0 ? (

@@ -283,6 +283,22 @@ export function rangoEnUnaCelda(r: Rango, n: NutrienteDelRango): string {
   return min === max ? min : `de ${min} a ${max}`;
 }
 
+/**
+ * Pasada final M13: UNA sola forma de escribir un rango en todo el editor, «0 a 42» (con «a», no con guion) y sin decimales
+ * que no dicen nada («0,0» se escribe «0»). La unidad la pone quien llama. Con el mismo extremo, un solo número.
+ */
+export function rangoEnTexto(min: string, max: string): string {
+  const limpio = (c: string): string => c.replace(/,0+$/, '');
+  const a = limpio(min);
+  const b = limpio(max);
+  return a === b ? a : `${a} a ${b}`;
+}
+
+/** M13/M15: el rango como se escribe en todo el editor, «0 a 42», sin «de» y sin decimales vacíos, o «Sin dato». Sin la unidad. */
+export function rangoCorto(r: Rango, n: NutrienteDelRango): string {
+  return r.tipo === 'sin-dato' ? COPY_RANGOS.sinDato : rangoEnTexto(numeroDe(r.min, n), numeroDe(r.max, n));
+}
+
 /** DJ-4: «El día va de 1.850 a 2.420 kcal según lo que elija», o por qué no hay. */
 export function rangoDelDiaEnPalabras(r: Rango): string {
   if (r.tipo === 'sin-dato') return sinDatoEnPalabras(r.faltan);

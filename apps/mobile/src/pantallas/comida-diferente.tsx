@@ -51,10 +51,11 @@ import { fechaLarga } from '../formato';
 import { IconoDeCamara, IconoDeGaleria } from '../iconos-de-nutricion';
 import { esIncierto, useClaveDeIntento } from '../intento';
 import { useAccesoRetirado, useSesionPerdida, type Ir, type Salida } from '../navegacion';
+import { ayudaDeLaComidaDiferente } from '../pasos-de-las-ayudas';
 import { CajaInformativa } from '../piezas-de-nutricion';
 import { ahoraEnElServidor, registrarComida } from '../registro-de-comidas';
 import { relojDelServidor } from '../reloj-del-servidor';
-import { Aviso, Boton, Campo, COLOR, estilos as ui, estilosPorTema, Parrafo, Superficie, Titulo } from '../ui';
+import { Aviso, AyudaPorPasos, Boton, Campo, COLOR, estilos as ui, estilosPorTema, Parrafo, Superficie, Titulo } from '../ui';
 
 /** Lo escrito mientras la cámara o la galería están abiertas, por si Android cierra la app (ver arriba). */
 const borradoresEnElSelector = new Map<string, { readonly descripcion: string; readonly cantidad: string }>();
@@ -338,6 +339,8 @@ export function PantallaDeComidaDiferente({
       <Titulo>{COPY_REGISTRO_DE_COMIDAS.comiAlgoDiferente}</Titulo>
       <Text style={estilos.contexto}>{`${comida} · ${fechaLarga(fecha)}`}</Text>
       <Parrafo>{COPY_REGISTRO_DE_COMIDAS.podesAgregar}</Parrafo>
+      {/* Cómo se registra, en pasos y plegado debajo del título (Dirección, 2026-12-01). */}
+      <AyudaPorPasos {...ayudaDeLaComidaDiferente(comida)} />
 
       <Superficie style={[estilos.cajaDeFoto, foto ? estilos.cajaConFoto : null]} encima={foto ? null : estilos.bordePunteado}>
         {foto ? (

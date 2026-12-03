@@ -147,21 +147,34 @@ const REGISTRO_DEL_AREA: Readonly<Record<'NUTRICION' | 'ENTRENAMIENTO', { readon
 
 type AreaConPlan = 'NUTRICION' | 'ENTRENAMIENTO';
 
-function delArea(
-  area: AreaConPlan,
+/**
+ * RR-04 (WP-RESUMEN-Y-REVISIONES): los pendientes explícitos de un área, que dicen la ficha y el Resumen del área con
+ * la misma regla: la última revisión sin aplicar, la revisión acordada dentro de los próximos días (o vencida) y el
+ * borrador del plan. Solo eso: los estados de lectura, permiso o carga los dice cada pantalla aparte.
+ */
+/** TA-13: una revisión registrada desde siete días antes de la fecha acordada (o después) es la de esa fecha. */
+export const DIAS_DE_LA_REVISION_DE_LA_FECHA = 7;
+
+/**
+ * TA-13, la misma regla que el reloj del ciclo: la revisión de la fecha acordada ya se registró. Entonces esa fecha deja
+ * de ser un pendiente, aunque el plan vigente la siga guardando (el simulacro del 1/12 mostraba «Próxima revisión: hoy»
+ * junto a «Sin otra revisión acordada»).
+ */
+export function laRevisionAcordadaYaSeRegistro(registradaEl: string | null, acordada: string, zonaHoraria: string): boolean {
+  if (!registradaEl) return false;
+  return diasEntreFechas(fechaCivil(registradaEl, zonaHoraria), acordada.slice(0, 10)) <= DIAS_DE_LA_REVISION_DE_LA_FECHA;
+}
+
+export function pendientesDelArea(
+  area: 'NUTRICION' | 'ENTRENAMIENTO',
   resumen: ResumenDeNutricion | ResumenDeEntrenamiento | null,
-  novedades: LecturaDeLaSintesis<NovedadesDeUnArea>,
-  d: DatosDeLaSintesis,
+  hoy: string,
+  zonaHoraria = 'America/Argentina/Buenos_Aires',
 ): ObservacionDelResumen[] {
   const salida: ObservacionDelResumen[] = [];
   const ultima = resumen?.lastReview ?? null;
-  const corte: CorteDeRevision | null = ultima ? { reviewId: ultima.reviewId, instante: ultima.recordedAt } : null;
-  const desdeElCorte: AlcanceDeObservacion | null = corte ? { tipo: 'DESDE_LA_REVISION', corte } : null;
   const tipoDeRevision = area === 'NUTRICION' ? 'NUTRITION_REVIEW' : 'TRAINING_REVIEW';
   const tipoDeVersion = area === 'NUTRICION' ? 'NUTRITION_PLAN_VERSION' : 'TRAINING_PLAN_VERSION';
-  const tipoDeObjetivo = area === 'NUTRICION' ? 'NUTRITION_OBJECTIVE_VERSION' : 'TRAINING_OBJECTIVE_VERSION';
-
-  // 1 · Pendientes explícitos.
   if (ultima && ultima.application === null) {
     salida.push({
       regla: 'REVISION_SIN_APLICAR',
@@ -174,8 +187,8 @@ function delArea(
     });
   }
   const proxima = resumen?.activePlan?.nextReviewAt ?? null;
-  if (proxima) {
-    const dias = diasEntreFechas(d.hoy, proxima);
+  if (proxima && !laRevisionAcordadaYaSeRegistro(ultima?.recordedAt ?? null, proxima, zonaHoraria)) {
+    const dias = diasEntreFechas(hoy, proxima);
     if (dias <= DIAS_DE_ANTICIPACION_DE_LA_REVISION) {
       salida.push({
         regla: 'PROXIMA_REVISION',
@@ -200,6 +213,25 @@ function delArea(
       args: { planVersionId: borrador.planVersionId, registradoEl: borrador.recordedAt, deLaRevision: borrador.fromReviewId !== null },
     });
   }
+  return salida;
+}
+
+function delArea(
+  area: AreaConPlan,
+  resumen: ResumenDeNutricion | ResumenDeEntrenamiento | null,
+  novedades: LecturaDeLaSintesis<NovedadesDeUnArea>,
+  d: DatosDeLaSintesis,
+): ObservacionDelResumen[] {
+  const salida: ObservacionDelResumen[] = [];
+  const ultima = resumen?.lastReview ?? null;
+  const corte: CorteDeRevision | null = ultima ? { reviewId: ultima.reviewId, instante: ultima.recordedAt } : null;
+  const desdeElCorte: AlcanceDeObservacion | null = corte ? { tipo: 'DESDE_LA_REVISION', corte } : null;
+  const tipoDeRevision = area === 'NUTRICION' ? 'NUTRITION_REVIEW' : 'TRAINING_REVIEW';
+  const tipoDeVersion = area === 'NUTRICION' ? 'NUTRITION_PLAN_VERSION' : 'TRAINING_PLAN_VERSION';
+  const tipoDeObjetivo = area === 'NUTRICION' ? 'NUTRITION_OBJECTIVE_VERSION' : 'TRAINING_OBJECTIVE_VERSION';
+
+  // 1 · Pendientes explícitos: la misma regla que el Resumen de cada área (RR-04).
+  salida.push(...pendientesDelArea(area, resumen, d.hoy, d.zonaHoraria));
 
   // 2 · Cambios de planificación después del corte.
   if (corte && resumen?.activePlan && Date.parse(resumen.activePlan.activatedAt) > Date.parse(corte.instante)) {

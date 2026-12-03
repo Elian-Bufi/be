@@ -17,10 +17,11 @@
  *
  * Usa las clases de siempre (`secciones`, `seccion`, `lista`, `insignia`, `datos`): sin colores propios, los dos temas.
  */
-import { COPY_HISTORIA_ANTERIOR as C, type Alcance, type HistoriaAnteriorResponse, type TramoDeFechas } from '@be/domain';
-import { useSearchParams } from 'next/navigation';
+import { ALCANCES, COPY_HISTORIA_ANTERIOR as C, type Alcance, type HistoriaAnteriorResponse, type TramoDeFechas } from '@be/domain';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Enlace } from '../../../../components/enlace';
+import { useAntesDeSalir } from '../../../../components/salida-segura';
 import { Cargando, ErrorConReintento } from '../../../../components/estados';
 import { Aviso } from '../../../../components/formulario';
 import { Icono } from '../../../../components/icono';
@@ -47,9 +48,15 @@ import {
 
 export function HistoriaAnteriorDeLaPersona() {
   const parametros = useSearchParams();
+  const router = useRouter();
+  const antesDeSalir = useAntesDeSalir();
   const id = parametros.get('id') ?? '';
   const area = leerArea(parametros.get('area'));
   const tramo = leerTramo(parametros);
+  // Desde «Más» de la ficha (`primera=1`): si el área con que abre no tiene historia autorizada, se busca en las otras y
+  // se abre la primera que la tenga (recorrido del tutor, 30/11: la de Valeria es de Entrenamiento y abría en Nutrición,
+  // con «la persona tiene que autorizarte»). Elegida una pestaña, se ve esa área, tenga o no.
+  const buscar = parametros.get('primera') === '1';
   const sesion = useEspacioProfesional(hrefDeLaHistoriaAnterior(id, area, tramo));
   const retorno = useRetornoALaFicha(id);
   return (
@@ -65,7 +72,18 @@ export function HistoriaAnteriorDeLaPersona() {
       href={(a) => hrefDeLaHistoriaAnterior(id, a, null, retorno.valor)}
       ancho
     >
-      {sesion.token ? <LecturaDeLaHistoria token={sesion.token} sesionPerdida={sesion.sesionPerdida} id={id} area={area} tramo={tramo} volver={retorno.valor} /> : null}
+      {sesion.token ? (
+        <LecturaDeLaHistoria
+          token={sesion.token}
+          sesionPerdida={sesion.sesionPerdida}
+          id={id}
+          area={area}
+          tramo={tramo}
+          volver={retorno.valor}
+          buscar={buscar}
+          alEncontrar={(a) => antesDeSalir(() => router.replace(hrefDeLaHistoriaAnterior(id, a, null, retorno.valor)))}
+        />
+      ) : null}
     </MarcoDelArea>
   );
 }
@@ -78,6 +96,8 @@ function LecturaDeLaHistoria({
   area,
   tramo,
   volver,
+  buscar,
+  alEncontrar,
 }: {
   token: string;
   sesionPerdida: (r: Resultado<unknown>) => boolean;
@@ -85,8 +105,12 @@ function LecturaDeLaHistoria({
   area: Alcance;
   tramo: TramoDeFechas | null;
   volver: string | null;
+  /** Si esta área no la tiene, buscar la historia en las otras (la entrada desde la ficha). */
+  buscar: boolean;
+  alEncontrar: (area: Alcance) => void;
 }) {
   const [r, setR] = useState<Resultado<HistoriaAnteriorResponse> | null>(null);
+  const [buscando, setBuscando] = useState(buscar);
   const [intento, setIntento] = useState(0);
   const desde = tramo?.desde ?? null;
   const hasta = tramo?.hasta ?? null;
@@ -103,7 +127,27 @@ function LecturaDeLaHistoria({
   }, [token, id, area, desde, hasta, intento, sesionPerdida]);
 
   const estado = estadoDeLaLectura(r);
-  if (estado.tipo === 'cargando') return <Cargando />;
+  const sinEnEstaArea = estado.tipo === 'sin-autorizacion';
+  useEffect(() => {
+    if (!buscar || r === null) return;
+    if (!sinEnEstaArea) return setBuscando(false);
+    let vigente = true;
+    void (async () => {
+      for (const otra of ALCANCES.filter((a) => a !== area)) {
+        const respuesta = await api.historiaAnterior(token, id, otra, null);
+        if (!vigente || sesionPerdida(respuesta)) return;
+        if (respuesta.ok) return alEncontrar(otra);
+      }
+      if (vigente) setBuscando(false);
+    })();
+    return () => {
+      vigente = false;
+    };
+    // Una búsqueda por respuesta de esta área: `alEncontrar` cambia en cada dibujo y no la repite.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [r, buscar, sinEnEstaArea, area, token, id, sesionPerdida]);
+
+  if (estado.tipo === 'cargando' || (buscar && buscando && sinEnEstaArea)) return <Cargando />;
   if (estado.tipo === 'error') return <ErrorConReintento onReintentar={() => setIntento((n) => n + 1)} />;
   if (estado.tipo === 'sin-autorizacion') return <ComoPedirla area={area} />;
   return <LaHistoria historia={estado.historia} id={id} area={area} volver={volver} />;

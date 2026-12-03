@@ -409,7 +409,9 @@ test('TEST-GRF-046 · GR-14: la diferencia con su signo va solo en los días con
   );
   assert.ok(rombos.every((m) => m.color === null && m.tramo === null));
   const celda = (fecha, i) => g.tabla.filas.find((f) => f.fecha === fecha).celdas[i].texto;
-  assert.match(celda('2026-11-02', 0), /^registrado 2\.150 kcal \(.*\) · indicado 2\.012 kcal · diferencia \+138 kcal$/);
+  // M11: el día con todo va sin aclaración en la celda (la dice una vez el pie, en las aclaraciones).
+  assert.match(celda('2026-11-02', 0), /^registrado 2\.150 kcal · indicado 2\.012 kcal · diferencia \+138 kcal$/);
+  assert.ok(g.aclaraciones.includes(COPY_NUTRICION_EN_GRAFICOS.indicadoYRegistrado.diaSinAclaracion));
   assert.match(celda('2026-11-03', 0), /sin diferencia escrita: lo registrado es un subtotal$/);
   assert.match(celda('2026-11-04', 0), /· sin indicado: comidas con varias opciones$/);
   assert.ok(g.aclaraciones.some((n) => n.startsWith('La diferencia es lo registrado menos lo indicado')));

@@ -174,6 +174,7 @@ export function ComposicionDeLaUltimaToma({
   fecha,
   href,
   plegada = false,
+  compacta = false,
 }: {
   lectura: LecturaDeLaComposicion;
   recargar: () => void;
@@ -182,6 +183,8 @@ export function ComposicionDeLaUltimaToma({
   fecha: (civil: string) => string;
   href: string;
   plegada?: boolean;
+  /** En la tarjeta de la ficha (Dirección, 1/12): a la vista, más chica, con la comparación desde la primera toma. */
+  compacta?: boolean;
 }) {
   if (lectura.tipo === 'cargando' || lectura.tipo === 'no-disponible') return null;
   if (lectura.tipo === 'error') {
@@ -198,6 +201,7 @@ export function ComposicionDeLaUltimaToma({
   if (ultima) {
     const r = ultima.reparto;
     return (
+      <div className={compacta ? 'composicion-en-la-tarjeta' : undefined} data-composicion-a-la-vista={compacta ? '' : undefined}>
       <Pieza titulo="Composición de la última toma" plegada={plegada} aLaVista={<LaBarra reparto={r} />}>
         {/* La barra va en el renglón (plegada) o debajo del título (abierta): `Pieza` la pone con aLaVista. */}
         <BarraDelReparto reparto={r} conLaBarra={false} />
@@ -208,7 +212,12 @@ export function ComposicionDeLaUltimaToma({
           <p className="composicion-de-la-toma__cambio">
             Desde la toma del {fecha(ultima.anterior.fecha)}: <span className="cifra">{textoDeLasDiferenciasDelReparto(ultima.anterior.reparto, r)}</span>
           </p>
-        ) : ultima.cambioDeMetodo ? (
+        ) : null}
+        {ultima.anterior && ultima.primera ? (
+          <p className="composicion-de-la-toma__cambio" data-desde-la-primera>
+            Desde la primera, del {fecha(ultima.primera.fecha)}: <span className="cifra">{textoDeLasDiferenciasDelReparto(ultima.primera.reparto, r)}</span>
+          </p>
+        ) : ultima.anterior ? null : ultima.cambioDeMetodo ? (
           <p className="pieza-del-area__nota">La toma anterior se repartió con otro método o protocolo: no se comparan.</p>
         ) : null}
         {ultima.despues ? (
@@ -220,6 +229,7 @@ export function ComposicionDeLaUltimaToma({
           <Enlace href={href}>Ver la composición corporal</Enlace>
         </p>
       </Pieza>
+      </div>
     );
   }
   // Sin una toma partida: la línea de los pesos de las tomas, como respaldo (R-6).

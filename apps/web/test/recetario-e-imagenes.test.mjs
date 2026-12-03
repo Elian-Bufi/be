@@ -20,6 +20,8 @@ const PROPONER = leer('app/pro/recipes/proponer-al-recetario.tsx');
 const EDITOR_DE_RECETA = leer('app/pro/recipes/editor-de-receta.tsx');
 const EDITOR_DEL_PLAN = leer('app/pro/advisees/nutrition/editor.tsx');
 const ADMIN = leer('app/admin/recipes/propuestas-al-recetario.tsx');
+// Desde el 30/11 las secciones de la consola están en la navegación de la barra (secciones.ts), no en el menú de la cuenta.
+const SECCIONES = leer('app/admin/secciones.ts');
 const MENU = leer('app/admin/menu-administrativo.tsx');
 const ESTILOS = leer('app/globals.css');
 
@@ -30,7 +32,8 @@ test('TEST-REC-020 · antes de subir, el navegador achica la imagen a 1600 px en
   // Se achica al elegirla (`revisarImagen`), no al subir: el reintento con la misma clave sube los mismos bytes.
   assert.match(MEDIOS, /const achicada = await achicarAntesDeSubir\(archivo, medidas\.ancho, medidas\.alto\);/);
   assert.match(MEDIOS, /const contenido = imagen\.paraSubir\?\.contenido \?\? imagen\.archivo;/);
-  assert.match(MEDIOS, /byteSize: contenido\.size/);
+  // ABM del Recetario (2026-12-01): la intención la da quien llama (el profesional o Administración), con lo que se sube.
+  assert.match(MEDIOS, /const intencion = await crearIntencion\(tipo, contenido\.size\);/);
   assert.equal(D.LIMITES_DE_MEDIO.ladoAlAchicarEnElCliente, 1600);
 });
 
@@ -58,8 +61,9 @@ test('TEST-REC-022 · «Recetas» tiene dos pestañas; el recetario se lee, se a
   assert.match(RECETARIO, /api\.recetarioDeBe\(token, \{ limit: '50'/);
   assert.match(RECETARIO, /api\.copiarRecetaDelRecetario\(token, origen\.recipeId, intento\.actual\(origen\.recipeId\)\)/);
   // Una receta del recetario no se edita en el editor de recetas.
-  assert.match(EDITOR_DE_RECETA, /if \(d\.origin === 'BE_RECIPE_BOOK'\) return setLectura\('del-recetario'\);/);
-  assert.match(IMAGEN, /if \(receta\.origin === 'BE_RECIPE_BOOK'\) \{/);
+  // ABM del Recetario (2026-12-01): de solo lectura para el profesional; Administración la edita con su fuente.
+  assert.match(EDITOR_DE_RECETA, /if \(d\.origin === 'BE_RECIPE_BOOK' && !deAdministracion\) return setLectura\('del-recetario'\);/);
+  assert.match(IMAGEN, /if \(receta\.origin === 'BE_RECIPE_BOOK' && !deAdministracion\) \{/);
 });
 
 test('TEST-REC-023 · en el cajón del plan: la miniatura de cada receta, cargar su imagen ahí mismo y el Recetario de BE', () => {
@@ -81,13 +85,15 @@ test('TEST-REC-024 · proponer: la cesión de la foto entera, con su casilla; si
   assert.match(EDITOR_DE_RECETA, /<ProponerAlRecetario/);
 });
 
-test('TEST-REC-025 · Administración ve el autor, las parecidas y la cesión, y suma o no; el menú lleva a la consola', () => {
+test('TEST-REC-025 · Administración ve el autor, las parecidas y la cesión, y suma o no; la navegación lleva a la consola', () => {
   assert.match(ADMIN, /apiAdministrativa\.propuestasAlRecetario\(token, \{ state: estado, limit: 50 \}\)/);
   assert.match(ADMIN, /apiAdministrativa\.decidirPropuesta\(sesion\.token, p\.proposalId/);
   assert.match(ADMIN, /C\.propuestaPor\(p\.proposedBy\.displayName\)/);
   assert.match(ADMIN, /data-parecidas/);
   assert.match(ADMIN, /C\.conCesion\(p\.photoAssignment\.textVersion/);
-  assert.match(MENU, /href="\/admin\/recipes"/);
+  // ABM del Recetario (2026-12-01): la sección es el Recetario de BE, con las propuestas como una de sus vistas.
+  assert.match(SECCIONES, /href: '\/admin\/recipes', texto: COPY_RECETARIO\.recetarioDeBe/);
+  assert.doesNotMatch(MENU, /\/admin\/recipes/, 'una sola entrada: la de la navegación');
 });
 
 test('TEST-REC-026 · RP-19: lo que aparece (un error, lo copiado, lo decidido) va en un renglón que ya ocupa su lugar', () => {

@@ -3260,7 +3260,7 @@ export function EditorDePlan({
           {/* DL-196 (EE-06): «Antes de activar» ya no es una pestaña del panel: va al lado del botón, con cuántas cosas
               impiden activar, y despliega la lista. */}
           {pasoDelAsistente ? null : (
-            <LoQueImpideActivar cuantos={cuantosImpiden} estado={estadoDeLaRevision} delEditor={delEditor.length} abierto={impideAbierto} onAbrir={setImpideAbierto}>
+            <LoQueImpideActivar cuantos={cuantosImpiden} estado={estadoDeLaRevision} delEditor={delEditor.length} sinCompletar={sinCompletarEnVivo.length} abierto={impideAbierto} onAbrir={setImpideAbierto}>
               {loQueImpide}
             </LoQueImpideActivar>
           )}
@@ -3289,8 +3289,7 @@ export function EditorDePlan({
                 },
                 { clave: 'prescripcion-habitual', texto: `${CE.guardarComoPreset}: ${CE.lasSeriesComoPrescripcion}`, alElegir: () => setPrescripcionHabitual(true), noSePuede: antesHayQueCorregir ?? (sesion?.prescriptions.some((x) => x.sets.length > 0) ? null : CE.sinSeriesParaPrescripcion) },
                 // ED-14: retomar no depende de nada guardado aparte: el paso que sigue se deduce del borrador.
-                { clave: 'seguir-asistente', texto: CA.seguirConElAsistente(sugerido), alElegir: () => irAlPaso(sugerido) },
-                { clave: 'asistente', texto: CE.rehacerConElAsistente, alElegir: () => irAlPaso(1) },
+                // Sin asistente (Dirección, 1/12): el editor es la pantalla central; ya no se ofrece seguir ni rehacer con él.
                 {
                   clave: 'descartar',
                   texto: COPY_DESCARTAR_LA_VERSION.accion,

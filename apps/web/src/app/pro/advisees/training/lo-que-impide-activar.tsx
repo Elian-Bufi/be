@@ -16,15 +16,17 @@ export const COPY_LO_QUE_IMPIDE_ACTIVAR = {
   revisando: 'Revisando lo guardado…',
   sinRevisar: 'Sin revisar todavía',
   nada: 'Nada impide activar',
+  /** Nada impide, pero algo queda sin completar: el aviso lo cuenta, así no contradice al «Falta…» de un ejercicio. */
+  nadaConSinCompletar: (n: number) => `Nada impide activar · ${n} sin completar`,
   titulo: 'Antes de activar',
 } as const;
 const T = COPY_LO_QUE_IMPIDE_ACTIVAR;
 
-/** El texto del aviso: cuántas cosas impiden, o si se está revisando, o que nada impide. */
-export function textoDelAviso(cuantos: number, estado: EstadoDeLaRevision, delEditor: number): string {
+/** El texto del aviso: cuántas cosas impiden, o si se está revisando, o que nada impide (y cuánto queda sin completar). */
+export function textoDelAviso(cuantos: number, estado: EstadoDeLaRevision, delEditor: number, sinCompletar = 0): string {
   if (cuantos > 0 && (estado === 'lista' || delEditor > 0)) return T.impiden(cuantos);
   if (estado === 'revisando') return T.revisando;
-  if (estado === 'lista') return T.nada;
+  if (estado === 'lista') return sinCompletar > 0 ? T.nadaConSinCompletar(sinCompletar) : T.nada;
   return T.sinRevisar;
 }
 
@@ -32,6 +34,7 @@ export function LoQueImpideActivar({
   cuantos,
   estado,
   delEditor,
+  sinCompletar = 0,
   abierto,
   onAbrir,
   children,
@@ -40,6 +43,8 @@ export function LoQueImpideActivar({
   estado: EstadoDeLaRevision;
   /** Cuántas cosas ve el editor solo (sin esperar a la API). */
   delEditor: number;
+  /** Cuántas cosas quedan sin completar sin impedir (un objetivo de intensidad que falta, por ejemplo). */
+  sinCompletar?: number;
   abierto: boolean;
   onAbrir: (abierto: boolean) => void;
   /** La lista: lo que impide (con su «Ir a…») y lo que queda sin completar. */
@@ -56,7 +61,7 @@ export function LoQueImpideActivar({
     document.addEventListener('pointerdown', afuera);
     return () => document.removeEventListener('pointerdown', afuera);
   }, [abierto, onAbrir]);
-  const texto = textoDelAviso(cuantos, estado, delEditor);
+  const texto = textoDelAviso(cuantos, estado, delEditor, sinCompletar);
   const impide = cuantos > 0 && (estado === 'lista' || delEditor > 0);
   return (
     <div

@@ -375,12 +375,13 @@ function Comparacion({ id, elegida, candidatas, comparada, zonaHoraria, onElegir
 }
 
 function Tabla({ preparada, grupo, zonaHoraria, elegidaId, onElegir }: { preparada: SeriePreparada; grupo: string | null; zonaHoraria: string; elegidaId: string | null; onElegir: (sourceId: string) => void }) {
-  const diasSinDato = preparada.filas.reduce((n, f) => (f.tipo === 'hueco' ? n + f.hueco.days : n), 0);
+  // M20: las tomas no son diarias; contar los días sin toma como «sin dato» sonaba a falla. Se cuentan las tomas del período.
+  const tomas = preparada.observaciones.length;
   return (
     <>
       <table className="tabla">
         <caption className="nota">
-          {COPY_EVOLUCION.tabla}: {numero(preparada.observaciones.length)} con dato · {numero(diasSinDato)} {COPY_ANTROPOMETRIA.sinDato.toLowerCase()}
+          {COPY_EVOLUCION.tabla}: {numero(tomas)} {tomas === 1 ? 'toma' : 'tomas'} en el período
         </caption>
         <thead>
           <tr>

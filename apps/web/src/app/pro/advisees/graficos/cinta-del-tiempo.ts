@@ -123,13 +123,14 @@ const ALCANCE_DEL_AREA: Readonly<Record<AreaDeMetrica, Alcance>> = { NUTRICION: 
 
 /** Los nombres de las áreas, como en el resto del espacio profesional. */
 export const NOMBRE_DEL_AREA: Readonly<Record<AreaDeMetrica, string>> = { ENTRENAMIENTO: 'Entrenamiento', NUTRICION: 'Nutrición', ANTROPOMETRIA: 'Antropometría' };
-const NOMBRE_DEL_PLAN: Readonly<Record<AreaDeMetrica, string>> = { ENTRENAMIENTO: 'Plan de entrenamiento', NUTRICION: 'Plan nutricional', ANTROPOMETRIA: 'Plan' };
 
 /** Lo que va después de « · » en un título de API-DSH-04 («Sesión registrada · Piernas A» → «Piernas A»). */
 function despuesDelPunto(titulo: string): string | null {
   const corte = titulo.indexOf(' · ');
   return corte < 0 ? null : titulo.slice(corte + 3);
 }
+
+const NOMBRE_DEL_PLAN: Readonly<Record<AreaDeMetrica, string>> = { ENTRENAMIENTO: 'Plan de entrenamiento', NUTRICION: 'Plan nutricional', ANTROPOMETRIA: 'Plan' };
 
 const detalleDe = (e: EntradaDeLineaDeTiempo, etiqueta: string): string | null => e.details.find((d) => d.label === etiqueta)?.value ?? null;
 
@@ -381,7 +382,11 @@ function textoDeLaBarra(e: EventoDeLaCinta, x1: number, x2: number, hechos: read
   const tope = Math.min(x2, ...hechos.filter((h) => h.x >= x1 - 9).map((h) => h.x - 9));
   const lugar = tope - x1 - 6;
   const corto = e.rotulo.split(' ').at(-1) ?? e.rotulo;
-  for (const texto of [e.rotulo, corto]) if (texto.length * ANCHO_DE_UNA_LETRA <= lugar) return texto;
+  // M22: en la barra de una versión se lee «Versión 4» y, si no entra, «V4» (el ícono del carril ya dice el área); nunca «v2»
+  // suelto. El texto accesible del evento conserva el nombre completo del plan.
+  const deLaVersion = corto.replace(/^v/i, '');
+  const candidatos = e.tipo === 'VERSION_DE_PLAN' ? [`Versión ${deLaVersion}`, `V${deLaVersion}`] : [e.rotulo, corto];
+  for (const texto of candidatos) if (texto.length * ANCHO_DE_UNA_LETRA <= lugar) return texto;
   return null;
 }
 

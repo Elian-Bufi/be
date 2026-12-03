@@ -169,6 +169,8 @@ export * from './contratos-repeticion-maxima';
 // DL-199 (WP-EDITOR-ENTRENAMIENTO-TANDA-3): las Plantillas de BE de Entrenamiento.
 export * from './plantillas-de-be';
 export * from './contratos-plantillas-de-be';
+// DL-207: el catálogo de ejercicios de todos en Administración (alta, cambios y baja; familia CEJ).
+export * from './contratos-ejercicios-de-administracion';
 export * from './carga-de-la-semana';
 export * from './graficos-del-ejercicio';
 export * from './esfuerzo-de-la-sesion';
@@ -243,3 +245,5 @@ export * from './notacion-del-esfuerzo';
 
 // WP-RECORRIDOS-GUIADOS (DL-195): los recorridos guiados del espacio profesional (pasos, lógica y API-RGU-01 y 02).
 export * from './recorridos-guiados';
+// WP-RESUMEN-Y-REVISIONES (RR-10, RR-12, RR-14 y RR-41): las Revisiones de cada área contadas en el tiempo.
+export * from './revisiones-en-el-tiempo';

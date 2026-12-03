@@ -21,6 +21,8 @@
 import { CATEGORIAS_DE_METODO, type CategoriaDeMetodo } from './calculo';
 import type { EvaluacionAntropometricaApi } from './contratos-antropometria';
 import type { CorridaDeCalculoApi, MetodoApi } from './contratos-calculo';
+import { COPY_ANTROPOMETRIA } from './copy-antropometria';
+import { textoDeDiferenciaAntropometrica } from './evolucion-antropometrica';
 import {
   altoDeTarjetaEnSerie,
   anilloEnLaLamina,
@@ -763,6 +765,14 @@ export function serieDeValores(valores: readonly (ValorDeLaLamina | null)[]): Se
   const delta = Number((ultimo.valor.valor - primero.valor.valor).toPrecision(12));
   return { valores, primero, ultimo, resta: { delta, unidad: ultimo.valor.unidad, desde: primero.indice, hasta: ultimo.indice }, noComparables: false };
 }
+
+/**
+ * Lo que dice la diferencia de una serie: la resta con su signo y su unidad («−1,5 cm»), «No comparables» si la primera y
+ * la última toma no comparten protocolo, método y unidad, o `null` si hay una sola toma con dato. Un solo color y ninguna
+ * palabra de juicio: la usan la tarjeta de Serie de la lámina y la silueta de los resúmenes (RR-30), con el mismo texto.
+ */
+export const textoDeLaDiferenciaDeLaSerie = (s: Pick<SerieDeValores, 'resta' | 'noComparables'>): string | null =>
+  s.resta ? textoDeDiferenciaAntropometrica(s.resta) : s.noComparables ? COPY_ANTROPOMETRIA.laminaNoComparables : null;
 
 /**
  * Los tramos de línea de un gráfico de Serie: solo entre dos tomas **consecutivas** con dato y del mismo grupo. Una

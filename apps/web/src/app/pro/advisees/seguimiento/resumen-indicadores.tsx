@@ -40,7 +40,8 @@ import { BloqueDeEstado, Cargando, EstadoVacio } from '../../../../components/es
 import { Icono } from '../../../../components/icono';
 import { api, nuevaClaveDeIdempotencia } from '../../../../lib/api';
 import { razonDeFalla, textoDeFalla, useSeguimiento } from './contexto';
-import { claveDeLaReferencia, codificarReferencia, hoyEn } from './estado';
+import { claveDeLaReferencia, codificarReferencia, conRetorno, hoyEn, valorDeRetorno } from './estado';
+import { REGISTROS_DE_CADA_AREA, TEXTO_DE_HOY_EN_CURSO, soloElDiaEnCurso } from './hoy-en-curso';
 import { ICONO_DE_CLASE, ICONO_DE_FALLA, iconoDeLaReferencia } from './iconos-de-metrica';
 import { MinigraficoDelIndicador } from './minigrafico';
 import { nombreDeLaReferencia } from './selector';
@@ -98,7 +99,7 @@ function Indicadores({
   const [editando, setEditando] = useState(false);
   const hoy = hoyEn();
   return (
-    <section className="indicadores-del-resumen" aria-labelledby={`${id}-titulo`}>
+    <section className="indicadores-del-resumen" aria-labelledby={`${id}-titulo`} data-recorrido="indicadores-del-resumen">
       <div className="encabezado-de-bloque">
         <h2 id={`${id}-titulo`}>Indicadores</h2>
         <p className="metadatos">
@@ -251,8 +252,18 @@ function ValorDelIndicador({
   inicioDelPlan: string | null;
   formato: FormatoDeLaSintesis;
 }) {
-  const { acompanamiento } = useSeguimiento();
+  const { acompanamiento, asesoradoId, parametros } = useSeguimiento();
   const r = resumirPeriodo(serie, definicion, desde, hasta, hoy);
+  if (r.valor === null && soloElDiaEnCurso(desde, hasta, hoy)) {
+    // A5: con hoy como único día no hay un día completo que resumir, aunque ya haya registros: se dice y se lleva a verlos.
+    const destino = REGISTROS_DE_CADA_AREA[definicion.area];
+    return (
+      <BloqueDeEstado tipo="sin-puntos" icono="sin-datos">
+        {TEXTO_DE_HOY_EN_CURSO}{' '}
+        <Enlace href={conRetorno(`${destino.ruta}?id=${encodeURIComponent(asesoradoId)}&vista=${destino.vista}`, valorDeRetorno(parametros))}>Registros</Enlace>.
+      </BloqueDeEstado>
+    );
+  }
   if (r.valor === null) {
     return (
       <BloqueDeEstado tipo="sin-puntos" icono="sin-datos">

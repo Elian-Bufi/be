@@ -54,7 +54,7 @@ export function EsperanRespuesta({
   const cargando = cartera.tipo === 'cargando' || solicitudes.tipo === 'cargando' || invitaciones.tipo === 'cargando';
 
   return (
-    <section id="esperan-respuesta" className="tarjeta-del-espacio esperan" aria-labelledby={`${id}-titulo`} tabIndex={-1}>
+    <section id="esperan-respuesta" className="tarjeta-del-espacio esperan" aria-labelledby={`${id}-titulo`} tabIndex={-1} data-recorrido="esperan-respuesta">
       <div className="tarjeta-del-espacio__cabecera">
         <Icono nombre="espera" tamano={24} />
         <h2 id={`${id}-titulo`}>{COPY_MESA.esperan}</h2>
@@ -71,7 +71,7 @@ export function EsperanRespuesta({
           </p>
         ) : fallas.length === 0 ? (
           <p className="pendientes__vacio">
-            <Icono nombre="espera" tamano={20} />
+            {/* B01: sin el ícono del título repetido en el renglón vacío. */}
             {COPY_MESA.vacioEsperan}
           </p>
         ) : null

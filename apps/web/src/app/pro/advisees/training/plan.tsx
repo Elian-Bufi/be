@@ -22,7 +22,6 @@
  */
 import {
   COPY_PLANTILLAS_DE_BE,
-  resumenDeLasCargas,
   COPY_PISTAS,
   COPY_AGENDA_DE_ENTRENAMIENTO,
   COPY_PRIMER_PLAN,
@@ -32,8 +31,10 @@ import {
   COPY_PLANTILLAS,
   COPY_PREPARACION_DE_PLANTILLA,
   conNombresDeFase,
+  ejercicioPlegadoDelEditor,
   estructuraConObjetivosComoEntrada,
   historialDeVersiones,
+  notacionDe,
   lineasDePrescripcion,
   loQueSeMiraDelPlan,
   notacionDeLasVersiones,
@@ -69,6 +70,8 @@ import { FormulariosDeLaEvaluacion } from '../evaluacion/formularios-de-la-evalu
 import { HistorialDelPlan, MenuDePlantillas, SelectorDeVersion, type VersionMostrada } from '../versiones-del-plan';
 import { resumenDeLaAgenda, sesionesParaLaAgenda } from './agenda-del-plan';
 import { EditorDePlan } from './editor';
+import { ComparacionConLaAnterior } from '../comparar-con-la-anterior';
+import { compararEntrenamiento } from '../comparar-versiones';
 import { pasoPedido } from '../asistente/paso-que-sigue';
 import { PuntoDePartida } from '../asistente/punto-de-partida';
 import { ProveedorDeNotasPropias } from '../notas-propias';
@@ -108,6 +111,11 @@ const TODO_LO_ELEGIDO = { version: null, bloque: null, micro: null, sesion: null
 
 export function VistaDePlan() {
   const { token, asesoradoId, sesionPerdida, accesoRetirado, parametros, ir, irA } = useEntrenamiento();
+  // Sin asistente (Dirección, 1/12, como DL-193 en Nutrición): una dirección vieja con `asistente=N` abre esta misma vista;
+  // el parámetro se quita para que no quede colgado ni lo lea el editor.
+  useEffect(() => {
+    if (parametros.get('asistente') !== null) ir({ asistente: null });
+  }, [parametros, ir]);
   const notacionDeArriba = useNotacionDelEsfuerzo();
   const [r, setR] = useState<Resultado<Datos> | null>(null);
   // Qué lectura falló, para decirlo: «No pudimos cargar esta vista» no decía cuál (bloque 5).
@@ -280,8 +288,8 @@ export function VistaDePlan() {
     const { loads, unavailableExercises } = res.datos.beTemplate;
     const sinUnoRM = [...new Set(loads.filter((l) => l.status === 'WITHOUT_ONE_REP_MAX').map((l) => l.exerciseName))];
     const partes = [
-      COPY_PLANTILLAS_DE_BE.aplicada(resumenDeLasCargas(loads.map((l) => ({ estado: l.status === 'RESOLVED' ? ('RESUELTA' as const) : ('SIN_UNO_RM' as const) })))),
-      sinUnoRM.length > 0 ? COPY_PLANTILLAS_DE_BE.paraCompletar(sinUnoRM) : null,
+      COPY_PLANTILLAS_DE_BE.aplicada,
+      sinUnoRM.length > 0 ? COPY_PLANTILLAS_DE_BE.paraCompletarCuenta(sinUnoRM.length) : null,
       unavailableExercises.length > 0 ? COPY_PLANTILLAS_DE_BE.noEntraron(unavailableExercises) : null,
     ].filter((x): x is string => x !== null);
     setDesdePlantilla(false);
@@ -335,7 +343,8 @@ export function VistaDePlan() {
             // Las acciones que crean una versión: solo sin borrador, con un objetivo vigente del que nacer y, si hay una versión
             // activa, habiéndola leído (la nueva nace de ella).
             const sePuedeCrear = !borrador && !!objetivo && !faltan.activa;
-            const conElAsistente = sePuedeCrear && pasoPedido(parametros.get('asistente')) !== null;
+            // Sin asistente (Dirección, 1/12): el parámetro de una dirección vieja se quita arriba y no abre el paso 1.
+            const conElAsistente: boolean = false;
             const desdeUnaPlantilla = (
               <button type="button" className="boton boton--quieto" onClick={abrirDesdePlantilla} disabled={creando} data-empezar-desde-plantilla>
                 <Icono nombre="plantillas" tamano={18} />
@@ -422,7 +431,7 @@ export function VistaDePlan() {
                         }}
                       />
                     </ProveedorDeNotasPropias>
-                    {!activa && historial.length > 0 ? <HistorialDelPlan historial={historial} huella={null} /> : null}
+                    {!activa && historial.length > 0 ? <HistorialDelPlan comparar={compararConLaAnterior} historial={historial}huella={null} /> : null}
                   </div>
                 ) : null}
 
@@ -466,7 +475,7 @@ export function VistaDePlan() {
                 ) : null}
 
                 {/* Si no se pudo leer la versión activa o el objetivo, los pasos de «Empezar el plan» dirían que no hay: va la historia. */}
-                {mostrada === 'activa' && !activa && (faltan.activa || faltan.objetivo) && historial.length > 0 ? <HistorialDelPlan historial={historial} huella={null} /> : null}
+                {mostrada === 'activa' && !activa && (faltan.activa || faltan.objetivo) && historial.length > 0 ? <HistorialDelPlan comparar={compararConLaAnterior} historial={historial}huella={null} /> : null}
 
                 {mostrada === 'activa' && !activa && !faltan.activa && !faltan.objetivo && !conElAsistente ? (
                   <>
@@ -487,7 +496,7 @@ export function VistaDePlan() {
                         void cargar();
                       }}
                     />
-                    {historial.length > 0 ? <HistorialDelPlan historial={historial} huella={null} /> : null}
+                    {historial.length > 0 ? <HistorialDelPlan comparar={compararConLaAnterior} historial={historial}huella={null} /> : null}
                   </>
                 ) : null}
 
@@ -687,11 +696,44 @@ function PlanActivo({ version, numero, historial, acciones, aviso }: { version: 
         alPedir={(cambios) => ir(cambios as Record<string, string | null>)}
         acceso={{ token, sesionPerdida }}
         nivel={3}
-        alCostado={<HistorialDelPlan historial={historial} huella={version.snapshotDigest} />}
+        alCostado={<HistorialDelPlan comparar={compararConLaAnterior} historial={historial}huella={version.snapshotDigest} />}
       />
     </section>
   );
 }
+
+/** Los nombres de los ejercicios de una versión, por versión de ejercicio: para decir qué cambió con su nombre. */
+const nombresDeLosEjercicios = (v: PlanConObjetivos): Record<string, string> =>
+  Object.fromEntries(v.blocks.flatMap((b) => [...b.sessions, ...b.microcycles.flatMap((m) => m.sessions)]).flatMap((s) => s.prescriptions.map((p) => [p.exerciseVersionId, p.exerciseName])));
+
+/**
+ * RR-41 (RR-20): «Comparar con la anterior» en el Historial. Las dos versiones se leen por su id, con sus objetivos por
+ * serie, y se comparan con `compararEntrenamiento`, como «Antes de activar»: los renglones de lo indicado en la notación
+ * de la más nueva, los días de entrenamiento y la notación del esfuerzo, sin el tope de cinco renglones.
+ */
+function ComparacionDeEntrenamiento({ actual, anterior }: { actual: VersionDelHistorial; anterior: VersionDelHistorial }) {
+  const { token, sesionPerdida } = useEntrenamiento();
+  return (
+    <ComparacionConLaAnterior<PlanConObjetivos>
+      numeros={{ actual: actual.numero, anterior: anterior.numero }}
+      leer={() => Promise.all([api.planConObjetivos(token, anterior.planId), api.planConObjetivos(token, actual.planId)] as const)}
+      comparar={(a, b) => {
+        const nombres = { ...nombresDeLosEjercicios(a), ...nombresDeLosEjercicios(b) };
+        const notacion = notacionDe(b.effortNotation);
+        return compararEntrenamiento(estructuraConObjetivosComoEntrada(a), estructuraConObjetivosComoEntrada(b), {
+          nombreDelEjercicio: (id) => nombres[id] ?? 'Ejercicio',
+          renglon: (p) => ejercicioPlegadoDelEditor(p, 0, notacion).resumen,
+          agendas: { vigente: a.agenda, borrador: b.agenda },
+          notaciones: { vigente: notacionDe(a.effortNotation), borrador: notacion },
+        });
+      }}
+      objetivoDe={(v) => v.objectiveVersionId}
+      sesionPerdida={sesionPerdida}
+    />
+  );
+}
+
+const compararConLaAnterior = (actual: VersionDelHistorial, anterior: VersionDelHistorial) => <ComparacionDeEntrenamiento actual={actual} anterior={anterior} />;
 
 /**
  * La versión activada tal como rigió, desde su instantánea y en solo lectura, para el detalle de una etapa en la ficha:

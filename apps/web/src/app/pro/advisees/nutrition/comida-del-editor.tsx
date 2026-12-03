@@ -280,15 +280,19 @@ export function ComidaDelEditor({
         {abierta ? (
           <div className="comida-del-editor__acciones">
             {/* Se apagan con `aria-disabled`: al llegar a la punta, el botón que se tocó conserva el foco (TB-48). */}
-            <button type="button" className="boton boton--quieto boton--compacto" aria-disabled={esLaPrimera || undefined} onClick={() => !esLaPrimera && alSubir()}>
-              <Icono nombre="ordenar" tamano={18} />
-              {E.subir}
-              <span className="visualmente-oculto"> {plegada.titulo}</span>
-            </button>
-            <button type="button" className="boton boton--quieto boton--compacto" aria-disabled={esLaUltima || undefined} onClick={() => !esLaUltima && alBajar()} data-bajar>
-              {E.bajar}
-              <span className="visualmente-oculto"> {plegada.titulo}</span>
-            </button>
+            {/* M12: con una sola comida no hay a dónde subir ni bajar: los dos botones no se muestran; con varias, los dos sin ícono. */}
+            {esLaPrimera && esLaUltima ? null : (
+              <>
+                <button type="button" className="boton boton--quieto boton--compacto" aria-disabled={esLaPrimera || undefined} onClick={() => !esLaPrimera && alSubir()}>
+                  {E.subir}
+                  <span className="visualmente-oculto"> {plegada.titulo}</span>
+                </button>
+                <button type="button" className="boton boton--quieto boton--compacto" aria-disabled={esLaUltima || undefined} onClick={() => !esLaUltima && alBajar()} data-bajar>
+                  {E.bajar}
+                  <span className="visualmente-oculto"> {plegada.titulo}</span>
+                </button>
+              </>
+            )}
             <MenuDeAcciones
               rotulo={`más acciones de ${plegada.titulo}`}
               texto="Más"

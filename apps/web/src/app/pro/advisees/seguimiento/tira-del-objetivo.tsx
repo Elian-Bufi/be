@@ -18,13 +18,20 @@ type Macro = VersionDeObjetivo['macronutrientDistribution']['protein'];
 export type MacrosDelObjetivo = { readonly estado: 'cargando' } | { readonly estado: 'listos'; readonly valor: VersionDeObjetivo['macronutrientDistribution'] } | { readonly estado: 'falla' } | null;
 
 const DE_LOS_MACROS: readonly { readonly clave: 'carbohydrate' | 'fat' | 'protein'; readonly nombre: string; readonly icono: NombreDeIcono }[] = [
+  // Pasada final B06: el mismo orden que las opciones y el panel: Proteínas · Carbohidratos · Grasas.
+  { clave: 'protein', nombre: 'Proteínas', icono: 'proteinas' },
   { clave: 'carbohydrate', nombre: 'Carbohidratos', icono: 'carbohidratos' },
   { clave: 'fat', nombre: 'Grasas', icono: 'grasas' },
-  { clave: 'protein', nombre: 'Proteínas', icono: 'proteinas' },
 ];
 
 /** Un macro en gramos por día lleva «g»; uno declarado como proporción de las calorías no es una cantidad de gramos. */
 const valorDelMacro = (m: Macro): { readonly cifra: string; readonly unidad: string } => (m.unit === 'g/day' ? { cifra: numero(m.value), unidad: 'g' } : { cifra: numero(m.value), unidad: 'de las calorías (proporción)' });
+
+/** RR-02: el mismo macro en una línea de texto, para quien lo escribe fuera de la tira (el Resumen de Nutrición). */
+export const textoDelMacro = (m: Macro): string => {
+  const v = valorDelMacro(m);
+  return `${v.cifra} ${v.unidad}`;
+};
 
 export function TiraDelObjetivo({ calorias, macros, onReintentar }: { calorias: number; macros: MacrosDelObjetivo; onReintentar: () => void }) {
   return (

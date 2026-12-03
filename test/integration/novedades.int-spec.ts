@@ -16,7 +16,7 @@ import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import request from 'supertest';
-import { appDePrueba, claveDeIdempotencia, conSesion, NOMBRE_SINTETICO } from './soporte-api';
+import { appDePrueba, claveDeIdempotencia, conSesion, NOMBRE_SINTETICO, sinIdsNiHoras } from './soporte-api';
 import { circuitoConPlanActivo, cuerpoDeRevision, registrarComida } from './soporte-nutricion';
 import { pausar, revocarB2, versionDeVinculo } from './soporte-vinculo';
 
@@ -54,7 +54,7 @@ describe('RF-061 · el centro de novedades', () => {
       open: { view: 'NUTRITION', referenceId: null },
     });
     // Nada del plan: ni alimentos, ni energía, ni el objetivo.
-    expect(JSON.stringify(lista)).not.toMatch(/Arroz|Pechuga|kcal|2200/);
+    expect(sinIdsNiHoras(lista)).not.toMatch(/Arroz|Pechuga|kcal|2200/);
 
     const abierta = NovedadResponseSchema.parse((await conSesion(app, c.ase.token).get(`/api/v1/me/news/${plan.newsId}`).expect(200)).body).data;
     expect(abierta.readAt).not.toBeNull();

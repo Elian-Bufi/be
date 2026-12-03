@@ -172,6 +172,9 @@ export const COPY_VINCULO = {
   noPudimosAbrir: 'No pudimos abrir este contenido.',
   /** 10-B10:407 (profesional). No distingue inexistente, ajeno, revocado ni finalizado. */
   recursoNoDisponible: 'No encontramos un recurso disponible para esta acción.',
+  /** Pasada final B10: en la ficha de una persona, sin «recurso»; tampoco distingue inexistente, ajena ni retirada. */
+  personaNoEncontrada: 'No encontramos esta persona entre las que acompañás.',
+  volverAlEspacio: 'Volver al Espacio profesional',
   /** 10-B04:1174; 10-B10:386. */
   vistaParcial: 'Vista parcial según tu acceso actual.',
   /** RF-053: los faltantes se muestran como tales (sin dominios en WP-03). */

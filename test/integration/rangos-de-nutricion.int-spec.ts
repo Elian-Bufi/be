@@ -15,7 +15,7 @@ import type { INestApplication } from '@nestjs/common';
 import { RangosDelPlanResponseSchema } from '@be/domain';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../apps/api/src/prisma/prisma.service';
-import { appDePrueba, conSesion } from './soporte-api';
+import { appDePrueba, conSesion, sinIdsNiHoras } from './soporte-api';
 import { sembrarEspecificaciones } from './soporte-antropometria';
 import { activar, circuitoListoParaPlanificar, crearBorrador } from './soporte-nutricion';
 import { prepararProfesional, revocarB2, vinculoCompleto, type Parte } from './soporte-vinculo';
@@ -153,7 +153,7 @@ describe('API-PLN-02 y 03 · los rangos de Nutrición en g/kg, con el último pe
     expect(leido.dayTypes[0]!.day!.protein).toEqual({ unit: 'g_per_kg', perKg: null, grams: { min: 100, max: 120 } });
     const crudo = JSON.stringify(leido);
     expect(crudo).not.toContain(p.id);
-    expect(crudo).not.toMatch(/66\.6|1\.5|1\.8/);
+    expect(sinIdsNiHoras(leido)).not.toMatch(/66\.6|1\.5|1\.8/);
     const rechazo = await escribir(pro, b.planId, { expectedRevision: 1, bodyWeight: { source: 'RECORDED', measurementId: p.id }, dayTypes: proteinas(dayTypeId, 1.5, 1.8) }).expect(422);
     expect(rechazo.body.error.details.issues).toEqual([{ code: 'BODY_WEIGHT_NOT_AVAILABLE', path: 'bodyWeight.measurementId' }]);
     expect(JSON.stringify(rechazo.body)).not.toMatch(/66\.6/);
@@ -164,7 +164,7 @@ describe('API-PLN-02 y 03 · los rangos de Nutrición en g/kg, con el último pe
       dayTypes: [{ dayTypeId, day: { protein: { unit: 'g', min: 100, max: 120 }, fat: { unit: 'g', min: null, max: 70 } }, meals: [] }],
     }).expect(200);
     expect(otro.body.data).toMatchObject({ revision: 2, bodyWeight: null, bodyWeightWithheld: true });
-    expect(JSON.stringify(otro.body)).not.toMatch(/66\.6|1\.5|1\.8/);
+    expect(sinIdsNiHoras(otro.body)).not.toMatch(/66\.6|1\.5|1\.8/);
     const fila = await prisma.rangosDePlanNutricional.findUniqueOrThrow({ where: { versionDePlanId: b.planId } });
     const contenido = fila.contenido as { bodyWeight: { valueKg: number; source: string }; dayTypes: { day: Record<string, unknown> }[] };
     expect([contenido.bodyWeight.source, contenido.bodyWeight.valueKg]).toEqual(['RECORDED', 66.6]);

@@ -332,6 +332,40 @@ export function BarraDeLaRevision({ enviando, bloqueo, textoDelBoton, alCancelar
   );
 }
 
+/**
+ * RR-21 (WP-RESUMEN-Y-REVISIONES): lo que hay registrado en el período de la revisión, arriba de «Lo que miraste», con
+ * las cuentas de siempre de cada área (la cobertura de la ficha en Nutrición; las sesiones y las series en
+ * Entrenamiento). Es un resumen, no una elección: no marca nada, no sugiere un resultado y no cambia los seis.
+ */
+export const COPY_EVIDENCIA_DEL_PERIODO = {
+  titulo: 'En este período',
+  queEs: 'Lo que hay registrado, contado. Lo que examinaste lo marcás abajo: no viene nada marcado.',
+  noSeLeyo: 'No se pudo leer lo registrado en el período: no quiere decir que no haya.',
+} as const;
+
+export function EvidenciaDelPeriodo({ renglones, fallo = false, onReintentar }: { renglones: readonly string[] | null; fallo?: boolean; onReintentar?: () => void }) {
+  return (
+    <div className="evidencia-del-periodo" data-evidencia-del-periodo={fallo ? 'falla' : renglones === null ? 'cargando' : 'lista'}>
+      <p className="evidencia-del-periodo__titulo">{COPY_EVIDENCIA_DEL_PERIODO.titulo}</p>
+      {fallo ? (
+        <p className="tenue">
+          {COPY_EVIDENCIA_DEL_PERIODO.noSeLeyo}{' '}
+          {onReintentar ? (
+            <button type="button" className="boton boton--discreto boton--compacto" onClick={onReintentar}>
+              Reintentar<span className="visualmente-oculto"> la lectura de lo registrado en el período</span>
+            </button>
+          ) : null}
+        </p>
+      ) : renglones === null ? (
+        <p className="tenue">…</p>
+      ) : (
+        renglones.map((t) => <p key={t}>{t}</p>)
+      )}
+      <p className="nota">{COPY_EVIDENCIA_DEL_PERIODO.queEs}</p>
+    </div>
+  );
+}
+
 /** Lo que se dice en el paso 1 mientras se lee otro período, o si esa lectura falló (con «Reintentar»). */
 export function LecturaDelPeriodo({ leyendo, fallo, onReintentar }: { leyendo: boolean; fallo: string | null; onReintentar: () => void }) {
   if (fallo) {

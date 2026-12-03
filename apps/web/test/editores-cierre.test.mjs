@@ -344,7 +344,10 @@ test('SAN-02 · «Empezar el plan» de Nutrición lleva a la vista del plan, sin
   const n = F.accionDeLaFicha(sinPlan('NUTRICION'), '2026-11-22');
   assert.deepEqual(n, { tipo: 'empezar', area: 'NUTRICION', texto: 'Empezar el plan', vista: 'plan', extra: '' });
   assert.equal(F.rutaDeLaAccion(n, 'p1'), '/pro/advisees/nutrition?id=p1&vista=plan');
-  assert.equal(F.accionDeLaFicha(sinPlan('ENTRENAMIENTO'), '2026-11-22').extra, '&asistente=1');
+  // Desde el 1/12, Entrenamiento tampoco: la vista del plan, y una dirección vieja pierde el parámetro.
+  assert.equal(F.accionDeLaFicha(sinPlan('ENTRENAMIENTO'), '2026-11-22').extra, '');
+  assert.match(leer('training/plan.tsx'), /if \(parametros\.get\('asistente'\) !== null\) ir\(\{ asistente: null \}\);/);
+  assert.match(leer('seguimiento/resumen-area.tsx'), /<EmpezarElPlan area="ENTRENAMIENTO" href=\{ruta\('ENTRENAMIENTO', 'plan', ''\)\} \/>/);
   // La tarjeta de Nutrición del Resumen ya llevaba al plan sin el asistente.
   assert.match(leer('seguimiento/resumen-area.tsx'), /<EmpezarElPlan area="NUTRICION" href=\{ruta\('NUTRICION', 'plan'\)\} \/>/);
   // Una dirección vieja (`asistente=N`) abre la vista del plan y se le quita el parámetro.

@@ -213,6 +213,8 @@ function EjercicioDelPlan({ prescripcion: p, abierto, onAlternar, acceso, nivel 
   const notacion = useNotacionDelEsfuerzo();
   const columnaDelEsfuerzo = COPY_NOTACION_DEL_ESFUERZO.etiqueta[notacion];
   const { filas, conRir, conNota } = seriesDelEjercicio(p, notacion);
+  // Una tabla en la que cada dato dice «Sin indicar» no dice nada: se nombra una vez (pasada de fineza, 30/11).
+  const sinIndicaciones = filas.length > 0 && filas.every((f) => f.carga === null && f.repeticiones === null && f.rir === null && f.descanso === null && f.nota === null);
   const general = loGeneralDelEjercicio(p, notacion);
   const sinObjetivo = <span className="tenue">{COPY_ENTRENAMIENTO_POR_SERIE.sinObjetivo}</span>;
   const congelado = useContext(UnoRMDeLaActivacionDelPlan).get(p.prescriptionId) ?? null;
@@ -237,6 +239,13 @@ function EjercicioDelPlan({ prescripcion: p, abierto, onAlternar, acceso, nivel 
             <div className="ejercicio-del-plan__series">
               {filas.length === 0 ? (
                 <p className="nota">{C.sinSeries}</p>
+              ) : sinIndicaciones ? (
+                <>
+                  <p className="ejercicio-del-plan__subtitulo">{C.loQueRecibe}</p>
+                  <p className="nota" data-series-sin-indicaciones>
+                    {C.seriesSinIndicaciones}
+                  </p>
+                </>
               ) : (
                 <div className="desplazable-x">
                   <table className="tabla series-del-plan">
@@ -260,7 +269,7 @@ function EjercicioDelPlan({ prescripcion: p, abierto, onAlternar, acceso, nivel 
                             {/* DL-178: el calentamiento se rotula «C» y no lleva número; las efectivas, 1, 2, 3. */}
                             {f.deCalentamiento ? <abbr title={COPY_TIPOS_DE_SERIE.calentamiento}>{COPY_TIPOS_DE_SERIE.marca}</abbr> : f.serie}
                           </th>
-                          <td data-etiqueta={C.cargaSugerida}>{f.carga ?? sinObjetivo}</td>
+                          <td data-etiqueta={C.cargaSugerida}>{f.carga ?? (p.intensity?.criterion === 'PERCENT_RM' ? `${p.intensity.target.value} % del 1RM (sin 1RM cargado)` : sinObjetivo)}</td>
                           <td data-etiqueta={f.repeticiones === null ? COPY_ENTRENAMIENTO_POR_SERIE.columnaRepeticiones : undefined}>{f.repeticiones ?? sinObjetivo}</td>
                           {conRir ? <td data-etiqueta={f.rir === null ? columnaDelEsfuerzo : undefined}>{f.rir ?? sinObjetivo}</td> : null}
                           <td data-etiqueta={COPY_ENTRENAMIENTO_POR_SERIE.descansoRecomendado}>{f.descanso ?? sinObjetivo}</td>

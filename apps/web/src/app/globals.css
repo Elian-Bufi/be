@@ -638,6 +638,12 @@ code {
    (ir a otra vista, a otra página o al lugar de un problema). Sin borde ni fondo hasta que el puntero o el foco la
    tocan; el color de acento dice que se puede tocar. Mide 2 rem de alto: entra en un renglón de una lista o de una
    cabecera sin agrandarlo, y supera el mínimo de 24 px de un blanco táctil (WCAG 2.5.8). */
+/* Pasada final B02: un enlace con forma de botón que abre un renglón queda alineado con el texto que acompaña, no 8 px a la derecha. */
+.lista__item > .boton--discreto:first-child,
+.invitar__historial .boton--discreto {
+  margin-inline-start: -0.5rem;
+}
+
 .boton--discreto {
   min-height: 2rem;
   padding: 0.15rem 0.5rem;
@@ -1305,16 +1311,93 @@ details summary {
   font-weight: 700;
 }
 
+/* Pasada final M19: en el editor de receta, un campo no mide más de lo que se escribe en él (Porciones medía 1340 px para un 1). */
+.campo:has(> #receta-porciones) {
+  max-width: 8rem;
+}
+
+.campo:has(> #receta-nombre),
+.campo:has(> #receta-descripcion) {
+  max-width: 40rem;
+}
+
+/* Pasada final M18: aire entre el nombre y su insignia («+55 (Activa)» se leía pegado). */
+.lista__titulo .insignia {
+  margin-left: 0.5rem;
+}
+
 /* Las revisiones registradas, una por renglón (Dirección, 30/11): el resultado y la fecha, lo observado en una línea que
    se corta con «…» y si está aplicada; al abrirla, todo lo de antes. Con once revisiones, la página medía tres pantallas. */
 .revision-registrada > summary {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto 1rem;
   align-items: baseline;
   gap: 0.25rem 0.9rem;
   padding-block: 0.15rem;
   cursor: pointer;
   list-style: none;
+  /* El renglón se lee en el color del texto, con su flecha al final, como los registros: trece renglones en azul
+     parecían una lista de enlaces (pasada de fineza, 30/11). */
+  color: var(--texto);
+}
+
+.revision-registrada .lista__titulo {
+  font-weight: 600;
+}
+
+.revision-registrada > summary:hover .lista__titulo {
+  color: var(--enlace);
+}
+
+.revision-registrada > summary::after {
+  content: '';
+  align-self: center;
+  width: 1rem;
+  height: 1rem;
+  background-color: var(--tenue);
+  -webkit-mask: var(--flecha-como-mascara) no-repeat center / contain;
+  mask: var(--flecha-como-mascara) no-repeat center / contain;
+  transform: rotate(-90deg);
+  transition: transform 120ms ease;
+}
+
+.revision-registrada[open] > summary::after {
+  transform: none;
+}
+
+/* Las revisiones, una sola lista con separadores finos (pasada de fineza, 30/11): trece tarjetas sueltas pesaban más que
+   lo que decían. */
+.lista--unida {
+  gap: 0;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+}
+
+.lista--unida > .lista__item {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.lista--unida > .lista__item + .lista__item {
+  border-top: 1px solid var(--borde);
+}
+
+.lista--unida > .lista__item:first-child {
+  border-radius: 10px 10px 0 0;
+}
+
+.lista--unida > .lista__item:last-child {
+  border-radius: 0 0 10px 10px;
+}
+
+.lista--unida > .lista__item:only-child {
+  border-radius: 10px;
+}
+
+.lista--unida > .lista__item--pedida {
+  background: var(--fondo-suave);
 }
 
 .revision-registrada > summary::-webkit-details-marker {
@@ -1342,6 +1425,11 @@ details summary {
   margin: 0.5rem 0;
   padding-top: 0.5rem;
   border-top: 1px solid var(--borde);
+}
+
+/* «Ver la evidencia» alineado con el texto de arriba: el relleno del botón queda hacia afuera (pasada de fineza, 30/11). */
+.evidencia-registrada > .boton--discreto {
+  margin-inline-start: -0.5rem;
 }
 
 .evidencia-registrada__grupo h4 {
@@ -2942,6 +3030,23 @@ html:has(.acciones--fijas) {
     right: auto;
     left: 0;
   }
+}
+
+/* En una columna el botón también queda a la izquierda: «Patrones» en el panel del editor (24 rem en Nutrición, 23 en
+   Entrenamiento) y el historial del ejercicio, en el cajón. Ahí el panel se abre desde ese lado y no pasa del ancho de
+   la columna, con cualquier ventana y cualquier zoom. Alineado a la derecha, con sus 34 rem, se salía por la izquierda
+   y la columna, que se desplaza, lo cortaba sin dejar verlo (Dirección, 30/11). Otro lugar angosto con el período se
+   suma a esta lista. */
+:is(.patrones-del-plan, .historial-del-ejercicio__periodo) .periodo-del-seguimiento__panel {
+  right: auto;
+  left: 0;
+  max-width: 100%;
+}
+
+/* Y en la columna, cada campo en su renglón: el calendario de «Hasta» (19 rem) se abre desde el borde izquierdo, como
+   el de «Desde», y tampoco se sale en el cajón más ancho. */
+:is(.patrones-del-plan, .historial-del-ejercicio__periodo) .periodo-del-seguimiento__rango .campo {
+  flex-basis: 100%;
 }
 
 .periodo-del-seguimiento__titulo,
@@ -4724,6 +4829,11 @@ ul.modos-de-analizar__aviso {
   .areas[data-areas='2'] > .preguntas-del-resumen {
     grid-column: auto;
   }
+
+  /* Pasada final M08: con dos áreas y sin preguntas todavía (aún no hay datos), las tarjetas llenan el ancho en dos columnas. */
+  .areas[data-areas='2']:not(:has(> .preguntas-del-resumen)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* Una sola área: su tarjeta a la izquierda; los indicadores y las preguntas, al costado. */
@@ -4868,6 +4978,23 @@ ul.modos-de-analizar__aviso {
 
 .tira-del-objetivo__falla {
   margin: 0.3rem 0 0;
+}
+
+/* Pasada final M15: en la columna angosta del cuadro de la opción, el objetivo es una lista vertical (nombre a la izquierda,
+   valor a la derecha), como «Esta opción, al instante». */
+.cuadro-de-la-opcion__tarjeta .tira-del-objetivo {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cuadro-de-la-opcion__tarjeta .tira-del-objetivo > div {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+}
+
+.cuadro-de-la-opcion__tarjeta .tira-del-objetivo dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
 }
 
 /* Los hechos del área: lo pendiente, lo nuevo desde su revisión y lo del período. */
@@ -5161,6 +5288,8 @@ a.observacion__fila:focus-visible {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
+  /* Pasada final M06: cada tarjeta con su alto; una vacía no se estira a la altura del gráfico de al lado. */
+  align-items: start;
 }
 
 @media (min-width: 48rem) {
@@ -7752,6 +7881,12 @@ button.comida-del-dia__fila > .icono:last-child {
   margin: 0;
 }
 
+/* «Ver las N personas»: a la izquierda, debajo de la lista. */
+.directorio__todas {
+  align-self: flex-start;
+  margin-top: 0.25rem;
+}
+
 .directorio__pie {
   display: flex;
   flex-wrap: wrap;
@@ -8126,8 +8261,8 @@ button.comida-del-dia__fila > .icono:last-child {
   color: var(--tenue);
   font-size: 0.78rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  /* Pasada final B04: sin mayúsculas sostenidas, como el resto del sitio. */
+  text-transform: none;
 }
 
 .resumen-de-la-toma__elegir {
@@ -8283,9 +8418,8 @@ button.comida-del-dia__fila > .icono:last-child {
   margin: 0.55rem 0 0.1rem;
   color: var(--tenue);
   font-size: 0.78rem;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
+  text-transform: none;
 }
 
 .etapa-de-la-cadena__nota {
@@ -10016,6 +10150,25 @@ input[type='checkbox'].casilla-de-be:disabled {
   word-break: normal;
 }
 
+/* RR-20: «Comparar con la anterior», debajo de cuándo se activó, alineado con el texto (el relleno queda afuera). */
+.historial-del-plan__comparar {
+  margin: 0.1rem 0 0 -0.5rem;
+}
+
+/* La comparación de dos versiones, en el panel: si cambió el objetivo, si cambió el plan y todo lo que cambió. */
+.comparacion-de-versiones {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.comparacion-de-versiones p {
+  margin: 0;
+}
+
+.comparacion-de-versiones__lista {
+  overflow-wrap: anywhere;
+}
+
 /* La planificación de una etapa, en el detalle de la ficha: lo mismo, en su columna. */
 .version-del-plan {
   display: flex;
@@ -11076,8 +11229,9 @@ input[type='checkbox'].casilla-de-be:disabled {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.6rem;
-  /* La tabla no se estira a todo el ancho: son cuatro datos cortos por fila. */
-  max-width: 62rem;
+  /* Pasada final M14: la opción ocupa el ancho de su tarjeta; con un tope de 62 rem, la tabla terminaba antes del borde y las
+     acciones del pie caían a un segundo renglón, a mitad de la tarjeta. */
+  max-width: none;
 }
 
 .opcion-del-editor > .nota {
@@ -12214,6 +12368,192 @@ input[type='checkbox'].casilla-de-be:disabled {
   font-size: 1.3rem;
 }
 
+/* RR-10: lo que dejó una revisión aplicada, debajo de «Aplicada el …»: un renglón por cosa, con su acción al final. */
+.lo-que-dejo {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.15rem 0 0.4rem;
+}
+
+.lo-que-dejo p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * RR-12: «Hitos del período», arriba de cada revisión. Una línea fina a la izquierda con un punto por hito, la fecha en
+ * su columna y lo que pasó en un renglón que se corta con «…». Ningún color dice nada: el punto es el mismo para todos.
+ * En un contenedor angosto, la fecha va arriba de lo que pasó.
+ */
+.hitos {
+  container: hitos / inline-size;
+  margin: 0 0 1.25rem;
+  padding: 0.85rem 1rem 0.75rem;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--superficie);
+}
+
+.hitos__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 1rem;
+}
+
+.hitos__cabecera h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.hitos__rango {
+  margin: 0;
+}
+
+.hitos__lista {
+  list-style: none;
+  margin: 0.6rem 0 0.25rem 0.3rem;
+  padding: 0;
+  border-left: 1px solid var(--borde);
+}
+
+.hitos__lista--adentro {
+  margin: 0.1rem 0 0.35rem 0.5rem;
+}
+
+.hitos__renglon {
+  position: relative;
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.1rem 0.75rem;
+  padding: 0.3rem 0 0.3rem 0.95rem;
+}
+
+.hitos__renglon::before {
+  content: '';
+  position: absolute;
+  left: -4px;
+  top: 0.8rem;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--tenue);
+  border-radius: 50%;
+  background: var(--superficie);
+}
+
+.hitos__cuando {
+  color: var(--tenue);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hitos__que {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hitos__que svg {
+  vertical-align: -2px;
+  color: var(--tenue);
+}
+
+/* El grupo de las «Mantener» seguidas: el mismo renglón, que se abre con su flecha al final, en el color del texto. */
+.hitos__grupo > summary {
+  list-style: none;
+  color: var(--texto);
+  font-weight: 400;
+  grid-template-columns: 6.5rem minmax(0, 1fr) 1rem;
+}
+
+.hitos__grupo > summary::-webkit-details-marker {
+  display: none;
+}
+
+.hitos__grupo > summary::after {
+  content: '';
+  align-self: center;
+  width: 1rem;
+  height: 1rem;
+  background-color: var(--tenue);
+  -webkit-mask: var(--flecha-como-mascara) no-repeat center / contain;
+  mask: var(--flecha-como-mascara) no-repeat center / contain;
+  transform: rotate(-90deg);
+  transition: transform 120ms ease;
+}
+
+.hitos__grupo[open] > summary::after {
+  transform: none;
+}
+
+.hitos__grupo > summary:hover .hitos__que {
+  color: var(--enlace);
+}
+
+.hitos__mas {
+  margin-inline-start: -0.5rem;
+}
+
+@container hitos (max-width: 34rem) {
+  .hitos__renglon,
+  .hitos__grupo > summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .hitos__cuando {
+    grid-column: 1 / -1;
+  }
+}
+
+/* RR-13: «La estrategia en el tiempo», plegada debajo de los hitos; al abrirse, «Patrones» con su densidad compacta. */
+.estrategia {
+  margin: 0 0 1.25rem;
+  padding: 0.7rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--superficie);
+  min-width: 0;
+}
+
+.estrategia > summary {
+  font-size: 1.05rem;
+}
+
+.estrategia__rotulo {
+  margin: 0.4rem 0 0.6rem;
+}
+
+/* «Cada revisión»: el título de la lista, debajo de los hitos. */
+.revisiones__subtitulo {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+/* RR-21: «En este período», arriba de lo que se marca: un recuadro tenue, sin colores que digan algo. */
+.evidencia-del-periodo {
+  margin: 0 0 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--fondo-suave);
+}
+
+.evidencia-del-periodo p {
+  margin: 0.1rem 0;
+  overflow-wrap: anywhere;
+}
+
+.evidencia-del-periodo__titulo {
+  font-weight: 600;
+}
+
+/* La versión del objetivo que emitió una revisión, en el panel. */
+.version-del-objetivo .datos {
+  margin-top: 0.5rem;
+}
+
 /*
  * Una revisión nueva: la cabecera (el título, «En preparación · sin registrar» y, a la derecha, el período con su
  * control y de dónde salió), las dos tarjetas de los pasos y la barra pegada abajo. Los anchos se deciden por el lugar
@@ -13012,9 +13352,8 @@ input[type='checkbox'].casilla-de-be:disabled {
   margin-right: 0.35rem;
   color: var(--tenue);
   font-size: 0.78rem;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
+  text-transform: none;
 }
 
 /* El ícono a la izquierda, el texto al lado y lo que pide debajo del texto: entra en la columna angosta sin partirse. */
@@ -13049,9 +13388,8 @@ input[type='checkbox'].casilla-de-be:disabled {
   margin: 0 0 0.3rem;
   color: var(--tenue);
   font-size: 0.78rem;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 600;
+  text-transform: none;
 }
 
 .eleccion-de-metodos__opciones {
@@ -13865,7 +14203,8 @@ details[open] > summary:not([class])::before {
 /* «Invitar» es el camino principal del encabezado: va primero, dentro de `.espacio-profesional__acciones`. */
 
 .dialogo.invitar {
-  width: min(40rem, calc(100vw - 2rem));
+  /* Pasada final A3: ancho para que los cuatro botones entren en un renglón. */
+  width: min(46rem, calc(100vw - 2rem));
   max-height: calc(100vh - 2rem);
   overflow-y: auto;
 }
@@ -13922,7 +14261,10 @@ details[open] > summary:not([class])::before {
 
 /* El enlace es largo (el token tiene 43 caracteres): se corta donde haga falta en lugar de desbordar el diálogo. */
 .invitar__enlace {
-  overflow-wrap: anywhere;
+  /* Pasada final A3: el enlace en un renglón; para llevarlo está «Copiar enlace». */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 0.875rem;
   color: var(--tenue);
 }
@@ -14255,6 +14597,384 @@ details[open] > summary:not([class])::before {
 .menu-de-cuenta__quien .nota {
   display: block;
   font-weight: 400;
+}
+
+/*
+ * La navegación de la consola (Dirección, 30/11: «recuperar el acceso» estaba tapado en el menú de la cuenta). Va en la
+ * barra, con el lenguaje de la del espacio profesional: los lugares en blanco, la sección actual subrayada en el cian. Los
+ * grupos abren su lista con la forma de las opciones del menú de la cuenta (ícono, nombre y nota), sobre una superficie.
+ * En ancho, los grupos; debajo de 70 rem, un solo botón, «Secciones», que los abre todos.
+ */
+.navegacion-administrativa__grupos {
+  align-items: center;
+}
+
+.encabezado .navegacion-administrativa__grupo {
+  position: relative;
+}
+
+/* El botón de un grupo se ve como un enlace de la barra: el mismo peso, el mismo subrayado al pasar y el cian si la sección
+   actual es de ese grupo (además de `aria-current`). */
+.navegacion-administrativa__disparador {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: var(--alto-control);
+  padding: 0.45rem 0 0.3rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--encabezado-texto);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.navegacion-administrativa__disparador:hover,
+.navegacion-administrativa__disparador[aria-expanded='true'] {
+  border-bottom-color: var(--encabezado-tenue);
+}
+
+.navegacion-administrativa__disparador[aria-current='true'] {
+  border-bottom-color: var(--cian);
+}
+
+.navegacion-administrativa__disparador .icono {
+  opacity: 0.85;
+}
+
+/* Sin el segundo factor: la sección se ve, con un candado, pero no es un enlace. */
+.navegacion-administrativa__cerrada {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: var(--alto-control);
+  padding: 0.45rem 0 0.3rem;
+  border-bottom: 3px solid transparent;
+  color: var(--encabezado-texto);
+  font-weight: 600;
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+/* La lista de un grupo: debajo de su botón, sobre la página, con los colores de una superficie. */
+.encabezado .navegacion-administrativa__panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: -0.6rem;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: min(23rem, calc(100vw - 2rem));
+  padding: 0.6rem;
+  border: 1px solid var(--borde-control);
+  border-radius: 14px;
+  background: var(--superficie);
+  color: var(--texto);
+  box-shadow: var(--sombra);
+}
+
+.encabezado .navegacion-administrativa__panel :focus-visible {
+  outline-color: var(--foco);
+}
+
+/* Las reglas de la barra (`.encabezado .navegacion ul` y `a`) son para sus lugares: adentro del panel, una columna y los
+   colores de la superficie. */
+.encabezado .navegacion .navegacion-administrativa__lista {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 0.15rem;
+}
+
+.encabezado .navegacion .navegacion-administrativa__opcion {
+  display: flex;
+  align-items: flex-start;
+  padding: 0.5rem 0.6rem;
+  border-bottom: 0;
+  color: var(--texto);
+  white-space: normal;
+}
+
+.encabezado .navegacion .navegacion-administrativa__opcion > .icono {
+  margin-top: 0.1rem;
+  color: var(--tenue);
+}
+
+.encabezado .navegacion a.navegacion-administrativa__opcion:hover {
+  background: var(--fondo-suave);
+}
+
+.encabezado .navegacion a.navegacion-administrativa__opcion:hover > .icono {
+  color: var(--texto);
+}
+
+/* La sección actual, en la lista: la barra del acento a la izquierda (la forma, no solo el color) y `aria-current`. */
+.encabezado .navegacion .navegacion-administrativa__opcion[aria-current] {
+  color: var(--texto);
+  background: var(--fondo-suave);
+  box-shadow: inset 3px 0 0 var(--azul);
+}
+
+.encabezado .navegacion .navegacion-administrativa__opcion[aria-disabled='true'] {
+  color: var(--tenue);
+  cursor: not-allowed;
+}
+
+.navegacion-administrativa__nombre .nota {
+  display: block;
+  margin-top: 0.05rem;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+/* Sin el segundo factor, arriba de la lista: por qué no se abre, con el enlace al paso. */
+.navegacion-administrativa__cerradas {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0 0 0.25rem;
+  padding: 0.5rem 0.6rem 0.6rem;
+  border-bottom: 1px solid var(--borde);
+  font-size: 0.92rem;
+}
+
+.navegacion-administrativa__cerradas .icono {
+  margin-top: 0.15rem;
+}
+
+.encabezado .navegacion .navegacion-administrativa__cerradas a {
+  display: inline;
+  padding: 0;
+  border: 0;
+  color: var(--enlace);
+  text-decoration: underline;
+}
+
+/* En angosto, «Secciones» con el lugar en el que se está; adentro, los cuatro grupos con su título. */
+.navegacion-administrativa__plegada {
+  position: relative;
+  display: none;
+}
+
+.navegacion-administrativa__secciones {
+  gap: 0.5rem;
+  max-width: 100%;
+  border-bottom-color: transparent;
+}
+
+.navegacion-administrativa__secciones-texto {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.navegacion-administrativa__donde {
+  overflow: hidden;
+  color: var(--encabezado-tenue);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.navegacion-administrativa__donde::before {
+  content: '·';
+  margin-right: 0.45rem;
+}
+
+.encabezado .navegacion-administrativa__panel--todo {
+  left: 0;
+  gap: 0.6rem;
+  max-height: calc(100dvh - 7rem);
+  overflow-y: auto;
+}
+
+.navegacion-administrativa__bloque + .navegacion-administrativa__bloque {
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--borde);
+}
+
+.navegacion-administrativa__titulo-del-grupo {
+  margin: 0 0 0.15rem;
+  padding: 0 0.6rem;
+  color: var(--tenue);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+@media (max-width: 69.99rem) {
+  .navegacion-administrativa__grupos {
+    display: none !important;
+  }
+
+  .navegacion-administrativa__plegada {
+    display: block;
+  }
+}
+
+/* La línea de la barra, a todo su ancho, mientras falta el segundo factor: qué hacer para abrir las secciones. */
+.encabezado__aviso-administrativo {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.45rem 0 0.15rem;
+  border-top: 1px solid color-mix(in srgb, var(--encabezado-tenue) 40%, transparent);
+  color: var(--encabezado-texto);
+  font-size: 0.92rem;
+}
+
+.encabezado__aviso-administrativo .icono {
+  flex: none;
+}
+
+.encabezado__aviso-administrativo a {
+  color: var(--encabezado-texto);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* En el teléfono, la barra es una grilla (DL-113): «Secciones» ocupa el segundo renglón y la línea del aviso, el tercero. */
+@media (max-width: 40rem) {
+  .encabezado--administracion {
+    grid-template-areas:
+      'marca campana cuenta'
+      'navegacion navegacion navegacion'
+      'aviso aviso aviso';
+  }
+
+  .encabezado__aviso-administrativo {
+    grid-area: aviso;
+    align-items: flex-start;
+  }
+
+  .navegacion-administrativa__secciones {
+    width: 100%;
+  }
+}
+
+/* Lo que espera una acción, arriba de la lista: cinco tarjetas con su cuenta, como las cifras del espacio profesional. */
+.lo-pendiente {
+  margin: 0.25rem 0 1.75rem;
+}
+
+.lo-pendiente__titulo {
+  margin: 0 0 0.6rem;
+  color: var(--tenue);
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.lo-pendiente__tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* La tarjeta entera lleva a su sección: el enlace del nombre la cubre (salvo «Reintentar», que va encima). */
+.tarjeta-pendiente {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.85rem 1rem 0.9rem;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--superficie);
+  box-shadow: var(--sombra-suave);
+}
+
+.tarjeta-pendiente:hover {
+  background: var(--fondo-suave);
+}
+
+.tarjeta-pendiente:has(.tarjeta-pendiente__enlace:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.tarjeta-pendiente > p {
+  margin: 0;
+}
+
+.tarjeta-pendiente__cifra {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mientras se lee, y cuando no espera nada, la cifra va en el tenue: lo que espera una acción es lo que resalta. */
+.tarjeta-pendiente[aria-busy='true'] .tarjeta-pendiente__cifra,
+.tarjeta-pendiente[data-sin-pendientes] .tarjeta-pendiente__cifra {
+  color: var(--tenue);
+}
+
+/* Una lectura que falló no es un número: lo dice en palabras, a la altura de la cifra. */
+.tarjeta-pendiente__falla {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.2rem;
+  font-weight: 600;
+}
+
+.tarjeta-pendiente__nombre {
+  display: flex;
+  /* Pasada final B03: la flecha queda arriba a la derecha, también cuando el título ocupa dos renglones. */
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.tarjeta-pendiente__nombre .icono {
+  flex: none;
+  color: var(--tenue);
+}
+
+.tarjeta-pendiente__enlace {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tarjeta-pendiente__enlace::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.tarjeta-pendiente__enlace:focus-visible {
+  outline: none;
+}
+
+.tarjeta-pendiente__detalle {
+  line-height: 1.35;
+}
+
+.tarjeta-pendiente__reintentar {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  margin-top: 0.45rem;
 }
 
 /* La entrada, el segundo factor, la configuración y los códigos: una columna angosta, como el ingreso común. */
@@ -14600,6 +15320,11 @@ details[open] > summary:not([class])::before {
   padding-top: 0.5rem;
 }
 
+/* Pasada final M04: lo que rechaza o retira va al final, separado del paso que sigue. */
+.area-de-la-ficha__aparte {
+  margin-inline-start: auto;
+}
+
 /* El efecto de una decisión, en el diálogo: tres listas cortas antes de los campos. */
 .efecto-de-la-decision {
   margin-bottom: 1.25rem;
@@ -14662,6 +15387,11 @@ details[open] > summary:not([class])::before {
 .campo--en-linea select {
   width: auto;
   min-width: 12rem;
+}
+
+/* Pasada final M02: la página ocupa el ancho de las demás secciones; el contenido, angosto y a la izquierda, como la ficha. */
+.seguridad-administrativa {
+  max-width: 46rem;
 }
 
 .seguridad-administrativa .seccion + .seccion {
@@ -16345,7 +17075,51 @@ a.cifras-desde-la-revision__celda:focus-visible {
   list-style: none;
 }
 
-.barra-partida__cuentas li {
+/* RR-08: el Resumen de cada área. En una columna, a un ancho de lectura; cuando el lugar que le queda (no la ventana: la
+   navegación y el contexto también ocupan) alcanza para dos, Estado y Objetivo van lado a lado y lo demás (pendientes,
+   la semana, los formularios) ocupa las dos. Un formulario abierto sigue a su ancho de lectura. */
+.seccion-del-area:has(.resumen-del-area) {
+  container-type: inline-size;
+}
+
+.resumen-del-area {
+  max-width: 72rem;
+}
+
+.resumen-del-area > .seccion:has(form) {
+  max-width: 72rem;
+}
+
+@container (min-width: 80rem) {
+  .resumen-del-area {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    max-width: none;
+  }
+
+  .resumen-del-area > * {
+    grid-column: 1 / -1;
+  }
+
+  .resumen-del-area > .seccion--media {
+    grid-column: auto;
+  }
+}
+
+/* RR-03: la misma barra en el Resumen de Nutrición, debajo de la frase de la semana, a un ancho de lectura. */
+.registros-de-la-semana {
+  display: block;
+  max-width: 26rem;
+  margin-top: 0.45rem;
+}
+
+.registros-de-la-semana .barra-partida__cuentas {
+  display: flex;
+}
+
+.barra-partida__cuentas li,
+.registros-de-la-semana .barra-partida__cuentas > [role='listitem'] {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -16923,7 +17697,8 @@ a.cifras-desde-la-revision__celda:focus-visible {
 
 /* La cifra elegida: una barra del acento a la izquierda, no un recuadro negro (se leía como un foco que quedó pegado). La
    barra contrasta 3:1 contra la tarjeta; el estado lo dice además `aria-pressed`. */
-.cifra-del-espacio__principal[aria-pressed='true'] {
+/* Pasada final M05: «Todo» es la vista de entrada y no filtra nada: sin la barra, para que no parezca un foco perdido. */
+.cifra-del-espacio__principal[aria-pressed='true']:not([data-vista-de-entrada]) {
   border-color: transparent;
   background: var(--fondo-suave);
   box-shadow: inset 3px 0 0 var(--azul);
@@ -17369,7 +18144,8 @@ p.cifra-del-espacio__desglose {
 .estacion {
   --estacion-izquierda: 15rem;
   --estacion-derecha: 23rem;
-  max-width: 115rem;
+  /* Pasada final A1: el mismo tope que el cuerpo de la ficha, para que no quede corrido a 1920. */
+  max-width: var(--ancho-del-editor);
 }
 
 /* ED-15: la ficha topa en 100 rem (1600 px); con la estación adentro, su cuerpo llega a 115 rem (1840 px) a 1920. */
@@ -18287,6 +19063,28 @@ p.cifra-del-espacio__desglose {
   width: 100%;
 }
 
+/* El buscador y los filtros con la forma de los campos de BE, también fuera de «Agregar ejercicios»: en «Catálogo de BE»
+   se veían con el estilo del navegador y la lupa tapaba el texto (Dirección, 30/11). `background-color`, para no pisar la
+   flecha de la lista. */
+.catalogo-para-elegir__buscador input,
+.catalogo-para-elegir__filtro select {
+  font: inherit;
+  color: var(--texto);
+  background-color: var(--superficie);
+  min-height: var(--alto-control);
+  border: 1px solid var(--borde-control);
+  border-radius: 8px;
+}
+
+.catalogo-para-elegir__buscador input {
+  padding: 0.3rem 0.9rem 0.3rem 2.6rem;
+}
+
+.catalogo-para-elegir__buscador input::placeholder {
+  color: var(--tenue);
+  opacity: 1;
+}
+
 .catalogo-para-elegir__filtros {
   display: flex;
   flex-wrap: wrap;
@@ -18295,8 +19093,9 @@ p.cifra-del-espacio__desglose {
 }
 
 .catalogo-para-elegir__filtro select {
-  min-height: 2.5rem;
   max-width: 13rem;
+  padding-block: 0.3rem;
+  padding-left: 0.75rem;
 }
 
 .catalogo-para-elegir__favoritos[aria-pressed='true'] {
@@ -18325,6 +19124,30 @@ p.cifra-del-espacio__desglose {
   min-height: 3.5rem;
   padding: 0.4rem 0.25rem;
   border-bottom: 1px solid var(--borde);
+}
+
+/* «Catálogo de BE»: la foto de cada ejercicio al lado del nombre (Dirección, 30/11). Sin imagen, un recuadro quieto con
+   el ícono de entrenamiento, del mismo tamaño, así los nombres quedan alineados. */
+.catalogo-de-be__miniatura {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3.5rem;
+  height: 2.6rem;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--fondo-suave);
+  color: var(--tenue);
+}
+
+.catalogo-de-be__miniatura .imagen-de-receta.imagen-de-ejercicio {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  font-size: 1.1rem;
 }
 
 .catalogo-para-elegir__ejercicio[data-elegido] {
@@ -18394,7 +19217,8 @@ p.cifra-del-espacio__desglose {
   margin: 0;
   overflow: hidden;
   color: var(--tenue);
-  font-size: 0.8rem;
+  /* Pasada final B09: 0,86 rem como mínimo (a 14 px de base, 0,8 rem eran 11 px). */
+  font-size: 0.86rem;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -25057,14 +25881,50 @@ html:has(.estacion:not([data-en-el-asistente])) {
   font-weight: 500;
 }
 
-/* «Hay datos nuevos · Ver»: chico y discreto, al lado del contexto. */
+/* «Hay datos nuevos · Ver»: una píldora en el color de acento, al lado del contexto. Gris y chico se perdía en un
+   proyector (recorrido del simulacro, 1/12): es la única señal de que la persona registró algo mientras se mira. */
 .aviso-de-datos-nuevos {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  color: var(--tenue);
+  padding: 0.15rem 0.35rem 0.15rem 0.7rem;
+  border: 1px solid var(--azul);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--azul) 10%, var(--superficie));
+  color: var(--texto);
   font-size: 0.9rem;
+  font-weight: 500;
   white-space: nowrap;
+}
+
+.aviso-de-datos-nuevos .icono {
+  color: var(--azul);
+}
+
+/* Simulacro 4/12: el gráfico del período de una revisión, a pedido, entre el fundamento y la evidencia. */
+.grafico-del-periodo {
+  margin-block: 0.5rem;
+}
+.grafico-del-periodo__contenido {
+  margin-top: 0.5rem;
+  max-width: 48rem;
+}
+/* «Las últimas 4 semanas» del Resumen de Entrenamiento: el gráfico de semanas, sin estirarse en 1920. */
+/* Dirección (1/12): la composición de la última toma, a la vista en la tarjeta de Antropometría de la ficha, compacta. */
+.composicion-en-la-tarjeta .pieza-del-area {
+  gap: 0.35rem;
+}
+.composicion-en-la-tarjeta .pieza-del-area__titulo {
+  font-size: 0.9rem;
+}
+.composicion-en-la-tarjeta .pieza-del-area__nota,
+.composicion-en-la-tarjeta .composicion-de-la-toma__cambio {
+  font-size: 0.82rem;
+  margin: 0;
+}
+.las-ultimas-semanas .grafico-de-semanas,
+.grafico-del-periodo .grafico-de-semanas {
+  max-width: 30rem;
 }
 
 .aviso-de-datos-nuevos .boton--enlace,
@@ -25188,7 +26048,8 @@ html:has(.estacion:not([data-en-el-asistente])) {
 
 /* RP-10 · «① Evaluación › ② Objetivo › ③ Plan», finita y arriba. Lo que toca, destacado; lo listo, con su tilde. */
 .primer-plan {
-  max-width: 76rem;
+  /* Pasada final M16: al ancho del marco (a 1920 el tope de 76 rem dejaba unos 480 px vacíos a la derecha). */
+  max-width: none;
 }
 .primer-plan__franja {
   list-style: none;
@@ -25304,7 +26165,8 @@ html:has(.estacion:not([data-en-el-asistente])) {
 }
 @media (min-width: 80rem) {
   .evaluacion-inicial__bloques {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.1fr);
+    /* Pasada final M16: la tercera caja, la única con tabla, es la más ancha. */
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 1.4fr);
   }
 }
 .bloque-de-la-evaluacion {
@@ -27031,4 +27893,394 @@ html:has(.estacion:not([data-en-el-asistente])) {
 
 .ejercicio-del-editor[data-soltar='abajo'] {
   box-shadow: 0 3px 0 0 var(--azul);
+}
+
+/* ─── RR-30 a RR-33 (WP-RESUMEN-Y-REVISIONES): la silueta de la última toma en los resúmenes ─────────────────────
+   El cuerpo recortado a su caja sobre la escena plana de la carga, los valores en HTML a los costados, unidos a su sitio
+   por una guía. Un solo color para todos los sitios (el gris, para los de la cara de atrás): ubica, no califica. Todo
+   con los tokens de la figura, que cambian con el tema. */
+.silueta {
+  display: grid;
+  gap: 0.65rem;
+  max-width: 42rem;
+  min-width: 0;
+}
+
+.silueta__tomas {
+  margin: 0;
+  font-size: 0.93rem;
+}
+
+.silueta__controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 1.25rem;
+}
+
+.silueta__grupo {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.silueta__grupo-titulo {
+  margin-right: 0.2rem;
+  font-size: 0.82rem;
+  color: var(--tenue);
+}
+
+.silueta__opcion {
+  min-height: 1.95rem;
+  padding: 0.15rem 0.75rem;
+  border: 1px solid var(--borde-control);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.silueta__opcion:hover:not(:disabled) {
+  border-color: var(--boton-secundario-borde);
+}
+
+.silueta__opcion[aria-pressed='true'] {
+  border-color: var(--boton-fondo);
+  background: var(--boton-fondo);
+  color: var(--boton-texto);
+}
+
+.silueta__opcion:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.silueta__opcion:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.silueta__elegir,
+.silueta__otro-tren {
+  margin: 0;
+}
+
+/* La caja de la escena: el fondo plano de la carga, con aire; la escena se mide por dentro. */
+.silueta__caja {
+  padding: 0.75rem;
+  border-radius: 12px;
+  background: var(--escena);
+}
+
+.silueta__escena {
+  position: relative;
+}
+
+.silueta__ventana {
+  position: absolute;
+  overflow: hidden;
+}
+
+.silueta__figura {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+}
+
+.silueta__trazos {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.silueta__sitio {
+  color: var(--figura-sitio);
+}
+
+.silueta__sitio--posterior {
+  color: var(--figura-posterior);
+}
+
+.silueta__adelante {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.silueta__atras {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+  opacity: 0.6;
+}
+
+.silueta__aro {
+  fill: var(--figura-punto-relleno);
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.silueta__centro {
+  fill: currentColor;
+}
+
+.silueta__halo {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 6;
+  opacity: 0.22;
+}
+
+.silueta__guia path {
+  fill: none;
+  stroke: var(--figura-guia);
+  stroke-width: 1.1;
+}
+
+.silueta__guia circle {
+  fill: var(--figura-guia);
+}
+
+.silueta__guia--posterior path {
+  stroke: var(--figura-posterior);
+  stroke-dasharray: 3 4;
+}
+
+.silueta__guia--activa path {
+  stroke-width: 2;
+}
+
+/* Un valor: el rótulo corto arriba; el valor de la última toma y la diferencia, debajo. Todo el valor es el enlace. */
+.silueta__valor {
+  display: grid;
+  align-content: center;
+  gap: 0.05rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.silueta__escena .silueta__valor {
+  position: absolute;
+}
+
+.silueta__valor--izquierda {
+  left: 0;
+}
+
+.silueta__valor--derecha {
+  right: 0;
+}
+
+.silueta__valor:hover,
+.silueta__valor--activo {
+  border-color: var(--figura-sitio);
+  text-decoration: none;
+}
+
+.silueta__valor:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 1px;
+}
+
+.silueta__rotulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.3rem;
+  font-size: 0.82rem;
+  color: var(--tenue);
+}
+
+.silueta__posterior {
+  padding: 0 0.3rem;
+  border: 1px solid var(--borde);
+  border-radius: 6px;
+  font-size: 0.74rem;
+}
+
+.silueta__cifras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.4rem;
+}
+
+.silueta__cifras strong {
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.silueta__diferencia {
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+.silueta__diferencia--sin-resta {
+  color: var(--tenue);
+  font-weight: 400;
+}
+
+/* Sin la figura, o con poco ancho: los valores en una grilla, uno al lado del otro mientras entren. */
+.silueta__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.silueta__lista .silueta__valor {
+  height: 100%;
+}
+
+.silueta__caja .silueta__lista {
+  margin-top: 0.75rem;
+}
+
+.silueta__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  margin: 0;
+}
+
+/* En «Tomas», entre los resultados y las mediciones, con el mismo corte que separa los bloques de la toma abierta. */
+.silueta-de-la-toma {
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--borde);
+}
+
+/* RR-07: «Última toma» en el Resumen de Nutrición. La silueta y, debajo, el peso y las masas. */
+.ultima-toma__fecha {
+  margin: 0 0 0.4rem;
+}
+
+.ultima-toma__compartida,
+.ultima-toma__sin-sitios {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.ultima-toma__compartida > p,
+.ultima-toma__sin-sitios > p {
+  margin: 0;
+}
+
+.renglon-del-cuerpo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.renglon-del-cuerpo li {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.4rem;
+}
+
+.renglon-del-cuerpo__nombre,
+.renglon-del-cuerpo__clase {
+  font-size: 0.86rem;
+  color: var(--tenue);
+}
+
+/* DL-207 · los ejercicios del catálogo de todos en Administración: cada fila con lo que es a la izquierda y su acción a la
+   derecha; el formulario abierto debajo, con los otros nombres en un renglón cada uno. */
+.ejercicios-de-todos__nuevo {
+  align-self: end;
+  margin: 0;
+}
+
+.ejercicios-de-todos__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.ejercicios-de-todos__cuerpo {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.ejercicios-de-todos__cuerpo .nota {
+  margin: 0.15rem 0 0;
+}
+
+.ejercicios-de-todos__acciones {
+  margin: 0;
+}
+
+.ejercicios-de-todos__baja {
+  margin-left: 0.5rem;
+}
+
+.ejercicio-de-todos {
+  display: grid;
+  gap: 1rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--borde);
+}
+
+.ejercicio-de-todos__titulo {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.ejercicio-de-todos__otros {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ejercicio-de-todos__otros > .boton {
+  justify-self: start;
+}
+
+.ejercicio-de-todos__otro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 9rem) minmax(0, 8rem) auto;
+  gap: 0.5rem 0.75rem;
+  align-items: end;
+}
+
+.ejercicio-de-todos__otro .campo {
+  margin: 0;
+}
+
+.ejercicio-de-todos__region {
+  max-width: 5rem;
+  text-transform: uppercase;
+}
+
+.ejercicio-de-todos__acciones .ejercicio-de-todos__baja {
+  margin-left: auto;
+}
+
+@media (max-width: 40rem) {
+  .ejercicio-de-todos__otro {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
 }

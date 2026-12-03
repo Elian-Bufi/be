@@ -155,6 +155,17 @@ export function conSesion(app: INestApplication, token: string) {
   };
 }
 
+/**
+ * Una respuesta en texto, sin sus identificadores ni sus horas, para buscar en ella un dato que no tiene que estar. Un UUID
+ * («201158c9-…») o los milisegundos de una hora («…:41.512Z») pueden contener los dígitos que se buscan, y la prueba
+ * fallaba al azar (CI del 30/11: «158», la talla retenida, apareció dentro de un calculationId).
+ */
+export function sinIdsNiHoras(valor: unknown): string {
+  return JSON.stringify(valor)
+    .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '<id>')
+    .replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})/g, '<hora>');
+}
+
 export function cuerpoDeCierre(cambios: Record<string, unknown> = {}): Record<string, unknown> {
   return { consequencesAcknowledgement: { versionId: VERSION_VIGENTE.CONSECUENCIAS_DE_CIERRE.id }, confirmed: true, ...cambios };
 }

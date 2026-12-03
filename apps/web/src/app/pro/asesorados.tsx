@@ -27,6 +27,12 @@ import { armarElDirectorio, buscarEnElDirectorio, enOrdenAlfabetico, type Person
 
 export type EstadoDeLosVinculos = EstadoDeListaCompleta<PaginaDeUnaLista<Vinculo>>;
 
+/**
+ * Cuántas personas se ven sin buscar ni pedir más: con quince, la columna medía el doble que «Te toca a vos» (pasada de
+ * fineza, 30/11). Al buscar se ven todas las que coinciden.
+ */
+const PERSONAS_A_LA_VISTA = 8;
+
 export function Asesorados({
   vinculos,
   profesionalId,
@@ -44,6 +50,7 @@ export function Asesorados({
 }) {
   const id = useId();
   const [buscado, setBuscado] = useState('');
+  const [todas, setTodas] = useState(false);
   const listo = vinculos.tipo === 'listo' ? vinculos : null;
   // TB-05: con «Ocultar nombres», cada persona es su referencia, también para buscar.
   const { delAsesorado } = useNombres();
@@ -53,7 +60,7 @@ export function Asesorados({
   const mas = listo && !listo.completa ? '+' : '';
 
   return (
-    <section id="tus-asesorados" className="tarjeta-del-espacio directorio" aria-labelledby={`${id}-titulo`} tabIndex={-1}>
+    <section id="tus-asesorados" className="tarjeta-del-espacio directorio" aria-labelledby={`${id}-titulo`} tabIndex={-1} data-recorrido="personas">
       <div className="tarjeta-del-espacio__cabecera">
         <Icono nombre="asesorados" tamano={24} />
         <h2 id={`${id}-titulo`}>Las personas que acompañás</h2>
@@ -108,11 +115,16 @@ export function Asesorados({
             />
           ) : (
             <ul className="directorio__personas">
-              {coinciden.map((p) => (
+              {(buscando || todas ? coinciden : coinciden.slice(0, PERSONAS_A_LA_VISTA)).map((p) => (
                 <Persona key={p.identityId} persona={p} />
               ))}
             </ul>
           )}
+          {!buscando && coinciden.length > PERSONAS_A_LA_VISTA ? (
+            <button type="button" className="boton boton--discreto directorio__todas" aria-expanded={todas} onClick={() => setTodas((v) => !v)}>
+              {todas ? 'Ver menos' : `Ver las ${numero(coinciden.length)} personas`}
+            </button>
+          ) : null}
 
           {listo.completa ? null : (
             <p className="directorio__incompleta nota">

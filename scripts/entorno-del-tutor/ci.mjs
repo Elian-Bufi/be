@@ -241,6 +241,16 @@ async function capturas() {
   const correo = `tutor-g1.julieta@example.invalid`;
   const clave = `Be-${createHmac('sha256', CLAVE).update(correo).digest('base64url').slice(0, 26)}`;
   const historia = generar({ origen, hoy });
+  // Los recorridos guiados (DL-195 y la presentación de la primera vez, Dirección 1/12) aparecen solos la primera vez y son
+  // modales: las capturas son de las pantallas, sin el recorrido encima. Se dan por omitidos por la API, como hacen los
+  // recorridos del navegador (test/navegador/preparar.mjs). Es la base efímera de la CI: la muestra real no se toca.
+  {
+    const dominio = createRequire(path.join(REPO, 'packages/domain/'))(path.join(REPO, 'packages/domain/dist/index.js'));
+    const token = await entrarComo(correo, clave);
+    for (const t of dominio.RECORRIDOS_GUIADOS) {
+      await fetch(`${API}/api/v1/me/guided-tours/${t}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-BE-Surface': 'WEB', Authorization: `Bearer ${token}` }, body: JSON.stringify({ state: 'SKIPPED' }) });
+    }
+  }
   const navegador = await puppeteer.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox', '--lang=es-AR'] });
   const page = await navegador.newPage();
   await page.setViewport({ width: 1920, height: 1080, deviceScaleFactor: 1 });

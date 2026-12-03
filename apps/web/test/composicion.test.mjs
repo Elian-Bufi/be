@@ -246,6 +246,28 @@ test('la tarjeta del Resumen: la última toma partida y lo que cambió desde la 
   assert.equal(pesosDeLasTomas(sinMetodo).length, 2);
 });
 
+test('la tarjeta de la ficha (Dirección, 1/12): «desde la primera» del mismo método, solo con tres tomas o más', () => {
+  const tres = laUltimaToma(tomasDe([
+    { fecha: '2026-07-07', valores: dw(82.0, 15.5) },
+    { fecha: '2026-08-18', valores: dw(81.2, 14.7) },
+    { fecha: '2026-09-29', valores: dw(80.8, 14.2) },
+  ]));
+  assert.equal(tres.anterior.fecha, '2026-08-18');
+  assert.equal(tres.primera.fecha, '2026-07-07');
+  // Con dos, la primera es la anterior: no se repite.
+  assert.equal(laUltimaToma(tomasDe([{ fecha: '2026-08-18', valores: dw(81.2, 14.7) }, { fecha: '2026-09-29', valores: dw(80.8, 14.2) }])).primera, null);
+  // Una de otro método no es «la primera»: se toma la primera del mismo.
+  const mezcla = laUltimaToma(tomasDe([
+    { fecha: '2026-06-01', valores: faulkner(83.0, 12.9) },
+    { fecha: '2026-07-07', valores: dw(82.0, 15.5) },
+    { fecha: '2026-08-18', valores: dw(81.2, 14.7) },
+    { fecha: '2026-09-29', valores: dw(80.8, 14.2) },
+  ]));
+  assert.equal(mezcla.primera.fecha, '2026-07-07');
+  const tarjeta = readFileSync(new URL('../src/app/pro/advisees/seguimiento/resumen-area.tsx', import.meta.url), 'utf8');
+  assert.match(tarjeta, /<ComposicionDeLaUltimaToma lectura=\{lectura\}.*plegada=\{false\} compacta \/>/);
+});
+
 test('los textos ubican: sin «%», sin «bien» ni «mal», con el signo y la unidad', () => {
   const [a, b] = tomasDe([{ fecha: '2026-08-18', valores: dw(81.2, 14.7) }, { fecha: '2026-09-29', valores: dw(81.2, 14.2) }]).map((t) => particionDe(t, 'DURNIN_WOMERSLEY'));
   const textos = [textoDeLaParticion(a), textoDeLasDiferencias(a, b), C.UNA_SOLA_TOMA, C.NO_SUMA_CON_LAS_OTRAS, ...Object.values(C.TEXTO_SIN_PARTIR), ...Object.values(C.TEXTO_DEL_CAMBIO)];

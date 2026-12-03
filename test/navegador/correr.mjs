@@ -12,12 +12,16 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { arrancarApi, baseDeclarada, REPO, servirWeb } from './entorno.mjs';
-import { cuentas, datos, nuevaCorrida } from './preparar.mjs';
+import { cuentas, datos, esExtra, nuevaCorrida } from './preparar.mjs';
 import { correrRecorridos } from './recorridos.mjs';
 
 const argumentos = process.argv.slice(2);
 const indiceSolo = argumentos.indexOf('--solo');
 const solo = indiceSolo >= 0 ? argumentos[indiceSolo + 1].split(',') : null;
+// Los recorridos fuera de la CI (EXTRAS en preparar.mjs) se cargan solo si `--solo` los nombra: la corrida de siempre ni
+// los importa.
+const extras = solo?.includes('simulacro') ? { simulacro: (await import('./simulacro.mjs')).simulacro } : {};
+if (solo?.some((n) => esExtra(n) && !extras[n])) throw new Error(`Recorrido extra sin cargar: ${solo.filter(esExtra).join(', ')}`);
 const salida = resolve(argumentos.find((a, i) => !a.startsWith('--') && i !== indiceSolo + 1) ?? 'resultados-recorridos');
 const chrome =
   process.env.CHROME ?? (process.platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : '/usr/bin/google-chrome');
@@ -50,7 +54,7 @@ let web = null;
 let resultados = [];
 try {
   console.log(`cuentas de la corrida ${corrida}…`);
-  const { estado, demo } = await cuentas(corrida);
+  const { estado, demo } = await cuentas(corrida, solo);
   await api.parar();
   api = await arrancarApi({ demoProfesionales: demo, salida });
   console.log('datos de cada recorrido…');
@@ -58,7 +62,7 @@ try {
   // El estado tiene correos e identificadores sintéticos de esta corrida; la credencial es la sintética de api.mjs.
   writeFileSync(join(salida, 'estado.json'), JSON.stringify({ corrida, estado }, null, 2));
   web = await servirWeb();
-  resultados = await correrRecorridos({ estado, salida, chrome, solo });
+  resultados = await correrRecorridos({ estado, salida, chrome, solo, extras });
 } finally {
   writeFileSync(join(salida, 'api.log'), api.registro());
   await web?.cerrar();
