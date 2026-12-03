@@ -3,7 +3,7 @@
 /**
  * La portada con la sesión abierta (DL-025; pedido de Dirección del 2026-10-17): quien ya inició sesión y vuelve a «/»
  * (el isotipo del encabezado, «Atrás») no ve «Comenzar» ni «Ya tengo una cuenta», sino que va a su inicio: el
- * profesional, a su espacio, y el resto, a Cuenta. Mientras la API responde, la portada no se muestra.
+ * profesional, a su espacio, y el resto, a su Inicio (DL-211). Mientras la API responde, la portada no se muestra.
  *
  * Sin sesión (la primera visita, o después de recargar: el token vive solo en la memoria de la pestaña, DL-012), la
  * portada se muestra como siempre.

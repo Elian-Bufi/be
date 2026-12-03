@@ -37,8 +37,8 @@ export interface DefinicionDeIcono {
 }
 
 /**
- * Los 129 nombres: los 106 del catálogo, en su orden, los nueve que sumó la APK (PA-06), los dos de DL-166 y los doce
- * grupos de alimentos de DL-180, al final.
+ * Los 132 nombres: los 106 del catálogo, en su orden, los nueve que sumó la APK (PA-06), los dos de DL-166, los doce
+ * grupos de alimentos de DL-180 y los tres del reproductor de la sesión (DL-214), al final.
  */
 export const NOMBRES_DE_ICONO = [
   // Áreas
@@ -79,6 +79,9 @@ export const NOMBRES_DE_ICONO = [
   // WP-NUTRICION-ALIMENTOS (DL-180, NUA-05): un ícono por grupo de alimentos, en el buscador y en las opciones. «Otros» y
   // lo que no tiene grupo usan `alimento`.
   'carnes', 'pescados', 'huevos', 'lacteos', 'cereales', 'legumbres', 'verduras', 'frutas', 'aceites', 'frutos-secos', 'dulces', 'bebidas',
+  // DL-214 (críticas de la 0.33, E07): los controles de la sesión como un reproductor. Terminar la serie es `tilde` y
+  // finalizar el entrenamiento, `hito`: ya estaban en la familia.
+  'empezar', 'pausa', 'siguiente',
 ] as const;
 export type NombreDeIcono = (typeof NOMBRES_DE_ICONO)[number];
 
@@ -246,4 +249,11 @@ export const ICONOS: Readonly<Record<NombreDeIcono, DefinicionDeIcono>> = {
   dulces: { grupo: 'Alimentos', formas: [{ forma: 'circulo', cx: 12, cy: 12, r: 4 }, { forma: 'trazo', d: 'M8.4 10.3L4 7.5v9l4.4-2.8M15.6 10.3L20 7.5v9l-4.4-2.8' }] },
   // Un vaso con sorbete: las bebidas y las infusiones.
   bebidas: { grupo: 'Alimentos', formas: [{ forma: 'trazo', d: 'M6 5.5h12l-1.5 13.6a1.5 1.5 0 0 1-1.5 1.4H9a1.5 1.5 0 0 1-1.5-1.4z' }, { forma: 'trazo', d: 'M6.8 11h10.4' }, { forma: 'trazo', d: 'M13.2 11l1.8-7.5h2.5' }] },
+  // ── DL-214 (críticas de la 0.33, E07): el reproductor de la sesión, solo con trazo, como toda la familia ──
+  // ▶ Empezar la serie (o reanudar la sesión).
+  empezar: { grupo: 'Entrenamiento', formas: [{ forma: 'trazo', d: 'M8 5.5v13l10.5-6.5z' }] },
+  // ⏸ Pausar la sesión: dos barras.
+  pausa: { grupo: 'Entrenamiento', formas: [{ forma: 'trazo', d: 'M9 5.5v13M15 5.5v13' }] },
+  // ⏭ Siguiente ejercicio: el triángulo y la barra.
+  siguiente: { grupo: 'Entrenamiento', formas: [{ forma: 'trazo', d: 'M6 6l8 6-8 6zM17.5 6v12' }] },
 };

@@ -31,6 +31,28 @@ test('las dos letras y sus licencias están en el repo, al lado del módulo que 
   assert.equal((modulo.match(/adjustFontFallback: 'Arial'/g) ?? []).length, 2, 'las dos con el respaldo ajustado');
 });
 
+test('las letras de la portada de alta gama también están en el repo, con su licencia, y solo las carga la portada', () => {
+  for (const archivo of ['poppins-latin-300.woff2', 'poppins-latin-500.woff2', 'instrument-serif-latin-400-italic.woff2', 'ibm-plex-mono-latin-400.woff2', 'ibm-plex-mono-latin-500.woff2']) {
+    const bytes = fs.readFileSync(path.join(RAIZ, LETRA, archivo));
+    assert.equal(bytes.subarray(0, 4).toString('latin1'), 'wOF2', `${archivo} es un woff2`);
+  }
+  for (const licencia of ['LICENCIA-INSTRUMENT-SERIF.txt', 'LICENCIA-IBM-PLEX-MONO.txt']) {
+    assert.match(leer(`${LETRA}/${licencia}`), /SIL Open Font License, Version 1\.1/);
+  }
+  const modulo = leer(`${LETRA}/letra-de-la-portada.ts`);
+  assert.match(modulo, /from 'next\/font\/local'/);
+  const usan = [];
+  const recorrer = (dir) => {
+    for (const e of fs.readdirSync(path.join(RAIZ, dir), { withFileTypes: true })) {
+      const r = `${dir}/${e.name}`;
+      if (e.isDirectory()) recorrer(r);
+      else if (/\.tsx?$/.test(e.name) && /letra-de-la-portada/.test(leer(r)) && !r.endsWith('letra-de-la-portada.ts')) usan.push(r);
+    }
+  };
+  recorrer('apps/web/src');
+  assert.deepEqual(usan, ['apps/web/src/app/page.tsx']);
+});
+
 test('el website no pide letras a terceros y la política de contenido sigue en font-src self', () => {
   const csp = /name: Content-Security-Policy\s+value: "([^"]+)"/.exec(leer('render.yaml'))[1];
   assert.match(csp, /font-src 'self';/);

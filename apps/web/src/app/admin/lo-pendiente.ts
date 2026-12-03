@@ -1,6 +1,7 @@
 /**
  * Lo que espera una acción de Administración, arriba de la lista de profesionales (Dirección, 30/11): cuántos pedidos de
- * derechos, incidencias, profesionales, alimentos y propuestas esperan, cada uno con el enlace a su sección. Sin React, para
+ * derechos, incidencias, profesionales, pedidos para ser profesional (DL-210), alimentos y propuestas esperan, cada uno con
+ * el enlace a su sección. Sin React, para
  * probar la cuenta sin dibujar nada; las tarjetas están en `lo-pendiente-en-pantalla.tsx`.
  *
  * - **Sale de las consultas que ya existen** (`apiAdministrativa.*`), con el mismo filtro que la pantalla a la que lleva
@@ -8,7 +9,7 @@
  * - **Una lectura que falla nunca es 0:** la tarjeta dice «No se pudo leer» y ofrece «Reintentar». Mientras se lee, «—».
  * - **Si hay más de lo que se lee** (cuatro páginas de 50), dice «200+»: lo leído, y que hay más.
  */
-import { numero, type ResultadoAdministrativo } from '@be/domain';
+import { COPY_PEDIDOS_PARA_SER_PROFESIONAL, numero, type ResultadoAdministrativo } from '@be/domain';
 import type { ClaveDeSeccion } from './secciones';
 
 /** De a cuántos se lee, y cuántas páginas como mucho: 200 de cada cosa alcanzan para decir cuántos esperan. */
@@ -52,7 +53,7 @@ export function cifraDeLoPendiente(c: CuentaDeLoPendiente): string {
   return c.completa ? numero(c.n) : `${numero(c.n)}+`;
 }
 
-export type ClaveDePendiente = 'pedidos' | 'incidencias' | 'profesionales' | 'alimentos' | 'recetario';
+export type ClaveDePendiente = 'pedidos' | 'incidencias' | 'profesionales' | 'pedidos-profesionales' | 'alimentos' | 'recetario';
 
 export interface PendienteDelInicio {
   readonly clave: ClaveDePendiente;
@@ -74,11 +75,15 @@ export const COPY_LO_PENDIENTE = {
   sinCuenta: (nombre: string): string => `${nombre}: no se pudo leer cuántos hay`,
 } as const;
 
-/** Las cinco tarjetas, en el orden de la navegación: personas y acceso, profesionales, catálogo. */
+/**
+ * Las seis tarjetas, en el orden de la navegación: personas y acceso, profesionales, catálogo. DL-210 sumó «Pedidos para ser
+ * profesional»: las cuentas que lo pidieron desde su cuenta.
+ */
 export const PENDIENTES_DEL_INICIO: readonly PendienteDelInicio[] = [
   { clave: 'pedidos', seccion: 'pedidos', nombre: 'Pedidos de derechos sin resolver', detalle: 'Acceso, rectificación y supresión, con su plazo' },
   { clave: 'incidencias', seccion: 'incidencias', nombre: 'Incidencias pendientes', detalle: 'Abiertas o en curso' },
   { clave: 'profesionales', seccion: 'profesionales', nombre: 'Profesionales esperando una decisión', detalle: 'Con un área pendiente de revisión' },
+  { clave: 'pedidos-profesionales', seccion: 'pedidos-profesionales', nombre: COPY_PEDIDOS_PARA_SER_PROFESIONAL.titulo, detalle: COPY_PEDIDOS_PARA_SER_PROFESIONAL.tarjeta },
   { clave: 'alimentos', seccion: 'alimentos', nombre: 'Alimentos sin revisar', detalle: 'Cargados a mano por los profesionales' },
   { clave: 'recetario', seccion: 'recetario', nombre: 'Propuestas al Recetario', detalle: 'Esperan que se sumen o no', consulta: '?vista=propuestas' },
 ];

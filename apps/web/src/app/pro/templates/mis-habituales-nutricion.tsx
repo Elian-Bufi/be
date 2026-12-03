@@ -82,7 +82,7 @@ export function MisHabitualesDeNutricion({ token, sesionPerdida = NUNCA_PERDIDA 
       ) : null}
 
       <h3 id="titulo-comidas-habituales">{COPY_HABITUALES.comidasHabituales}</h3>
-      {comidas.estado.tipo === 'cargando' ? <Cargando /> : null}
+      {comidas.estado.tipo === 'cargando' ? <Cargando forma="lista" filas={3} /> : null}
       {comidas.estado.tipo === 'error' ? <ErrorConReintento onReintentar={comidas.recargar} /> : null}
       {comidas.estado.tipo === 'listo' ? (
         comidas.estado.items.length === 0 ? (
@@ -125,7 +125,7 @@ export function MisHabitualesDeNutricion({ token, sesionPerdida = NUNCA_PERDIDA 
           {COPY_MIS_ALIMENTOS.irAMisAlimentos}
         </Enlace>
       </p>
-      {alimentos === null ? <Cargando /> : null}
+      {alimentos === null ? <Cargando forma="lista" filas={3} /> : null}
       {alimentos && !alimentos.ok ? <ErrorConReintento onReintentar={() => setAlimentosGeneracion((g) => g + 1)} /> : null}
       {alimentos && alimentos.ok ? (
         alimentos.datos.data.length === 0 ? (

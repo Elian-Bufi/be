@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Estados de carga compartidos (10-B10:343-378): «Cargando…» sin datos ficticios, error con «Reintentar», y «Ver más»
+ * Estados de carga compartidos (10-B10:343-378): «Cargando…» o un esqueleto, sin datos ficticios; error con «Reintentar», y «Ver más»
  * para listas por cursor. DL-113 suma el estado vacío con su paso siguiente, para que todas las pantallas lo digan
  * igual: qué falta y qué se puede hacer, nunca un cero.
  */
@@ -11,16 +11,55 @@ import type { EstadoDeLista } from '../lib/lista';
 import { Aviso } from './formulario';
 import { Icono } from './icono';
 
-/** Una región de estado: el lector de pantalla anuncia que se está cargando, y la marca respeta «reducir movimiento». */
-export function Cargando() {
+/**
+ * La forma de lo que viene, mientras carga (pedido de Dirección del 2026-12-02: «una app sin contenido hasta que se
+ * cargue»): `lista` (renglones con su monograma), `tarjeta` (tarjetas con título y texto), `tabla` (encabezado y filas),
+ * `grafico` (un lienzo con su eje), `columnas` (los días de una semana) y `renglones` (los datos de una sección).
+ */
+export type FormaDeCarga = 'lista' | 'tarjeta' | 'tabla' | 'grafico' | 'columnas' | 'renglones';
+
+/**
+ * Una región de estado: el lector de pantalla anuncia que se está cargando, y la marca respeta «reducir movimiento».
+ * Sin `forma`, «Cargando…» en texto, como siempre. Con `forma`, un esqueleto: bloques grises del alto de lo que viene,
+ * quietos y sin ningún valor (B10-10 §15, B10-08 §29: nunca un número ni un dato inventado mientras carga), con
+ * «Cargando…» solo para el lector. `que` completa lo que dice el lector: «Cargando los pendientes…».
+ */
+export function Cargando({ forma, filas = 3, que, mudo = false }: { forma?: FormaDeCarga; filas?: number; que?: string; /** Solo la forma, sin anunciar nada: cuando un texto visible al lado ya lo dice. */ mudo?: boolean } = {}) {
+  if (!forma) {
+    return (
+      <p className="cargando" role="status">
+        Cargando…
+      </p>
+    );
+  }
+  const n = Math.max(1, Math.min(filas, 12));
   return (
-    <p className="cargando" role="status">
-      Cargando…
-    </p>
+    <div className={`esqueleto esqueleto--${forma}`} role={mudo ? undefined : 'status'} aria-busy={mudo ? undefined : true} aria-hidden={mudo ? true : undefined} data-esqueleto={forma}>
+      {mudo ? null : <span className="visualmente-oculto">{que ? `Cargando ${que}…` : 'Cargando…'}</span>}
+      <div className="esqueleto__forma" aria-hidden="true">
+        {forma === 'grafico' ? (
+          <span className="esqueleto__lienzo" />
+        ) : (
+          Array.from({ length: n }, (_, i) => (
+            <span key={i} className="esqueleto__pieza">
+              {forma === 'lista' ? <span className="esqueleto__circulo" /> : null}
+              <span className="esqueleto__textos">
+                <span className="esqueleto__barra esqueleto__barra--titulo" />
+                {forma !== 'renglones' && forma !== 'tabla' ? <span className="esqueleto__barra" /> : null}
+                {forma === 'tarjeta' || forma === 'columnas' ? <span className="esqueleto__barra esqueleto__barra--corta" /> : null}
+              </span>
+            </span>
+          ))
+        )}
+      </div>
+    </div>
   );
 }
 
-/** Lo que todavía no hay, dicho como tal, con el paso siguiente si existe (una acción real, nunca un dato inventado). */
+/**
+ * Lo que todavía no hay, dicho como tal, con el paso siguiente si existe (una acción real). Desde DL-211, debajo puede ir
+ * un ejemplo rotulado de cómo se va a ver (`VistaDeEjemplo`), nunca en su lugar.
+ */
 export function EstadoVacio({ titulo, children, accion, icono }: { titulo: string; children?: ReactNode; accion?: ReactNode; icono?: NombreDeIcono }) {
   return (
     <div className={icono ? 'estado-vacio estado-vacio--con-icono' : 'estado-vacio'}>

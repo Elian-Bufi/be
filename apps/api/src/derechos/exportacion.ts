@@ -65,6 +65,19 @@ export async function armarExportacion(tx: Tx, titularId: string, dominios: read
     habitos: await filas(tx.$queryRaw`
       SELECT to_jsonb(h) - 'procedencia' AS "fila" FROM "habitos_de_la_persona" h
        WHERE h."asesorado_id" = ${titularId}::uuid ORDER BY h."momento_de_registro"`),
+    // DL-209: el registro diario (pasos, peso y sueño), con todas sus versiones: es de ella.
+    registroDiario: await filas(tx.$queryRaw`
+      SELECT to_jsonb(d) - 'procedencia' AS "fila" FROM "registro_diario" d
+       WHERE d."asesorado_id" = ${titularId}::uuid ORDER BY d."fecha", d."version"`),
+    // DL-210: sus pedidos para ser profesional, con cómo terminó cada uno (sin quién lo resolvió: es de otra persona).
+    pedidosParaSerProfesional: await filas(tx.$queryRaw`
+      SELECT jsonb_build_object(
+               'pedido', to_jsonb(p) - 'procedencia',
+               'resolucion', CASE WHEN r."pedido_id" IS NULL THEN NULL
+                                  ELSE jsonb_build_object('tipo', r."tipo", 'motivo', r."motivo", 'momento', r."momento_de_ocurrencia") END) AS "fila"
+        FROM "pedido_para_ser_profesional" p
+        LEFT JOIN "resolucion_de_pedido_para_ser_profesional" r ON r."pedido_id" = p."id"
+       WHERE p."identidad_id" = ${titularId}::uuid ORDER BY p."momento_de_ocurrencia"`),
     notasDeCoordinacion: await filas(tx.$queryRaw`
       SELECT jsonb_build_object(
                'nota', to_jsonb(n) - 'procedencia',
@@ -72,8 +85,12 @@ export async function armarExportacion(tx: Tx, titularId: string, dominios: read
         FROM "nota_de_coordinacion" n
         LEFT JOIN "perfil_profesional" pp ON pp."identidad_id" = n."autor_id"
        WHERE n."asesorado_id" = ${titularId}::uuid ORDER BY n."momento_de_registro"`),
+    // Imágenes en WebP (2026-12-02): un medio de antes que pasó de JPEG a WebP va con su recodificación (lo que estaba
+    // guardado y lo que quedó), sin quién la corrió; los demás, con `recodificacion: null`.
     medios: await filas(tx.$queryRaw`
-      SELECT to_jsonb(m) - 'procedencia' AS "fila" FROM "medio" m
+      SELECT (to_jsonb(m) - 'procedencia')
+             || jsonb_build_object('recodificacion', (SELECT to_jsonb(r) - 'procedencia' - 'operador' FROM "recodificacion_de_medio" r WHERE r."medio_id" = m."id")) AS "fila"
+        FROM "medio" m
        WHERE m."propietario_id" = ${titularId}::uuid ORDER BY m."momento_de_registro"`),
     notasPropiasDeSusProfesionales: await filas(tx.$queryRaw`
       SELECT jsonb_build_object(

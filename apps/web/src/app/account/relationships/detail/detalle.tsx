@@ -66,7 +66,7 @@ export function DetalleDeVinculo() {
   }, [cargar]);
 
   if (!token) return <EsperandoSesion />;
-  if (carga.tipo === 'cargando') return <Cargando />;
+  if (carga.tipo === 'cargando') return <Cargando forma="tarjeta" filas={2} />;
   if (carga.tipo === 'error') return <ErrorConReintento onReintentar={cargar} />;
   if (carga.tipo === 'no-revelable') {
     // 10-B04 §40: error neutral con «Volver», sin decir si existe ni por qué no se puede abrir.

@@ -22,9 +22,16 @@ export function avisoDe(valor: string | null): string | null {
   return valor && Object.hasOwn(AVISOS, valor) ? AVISOS[valor as ClaveDeAviso] : null;
 }
 
+/**
+ * El Inicio de la persona en el website (DL-211, decisión de Dirección del 2026-12-02: «el /account no debería ser el
+ * inicio»): adonde va quien no es profesional al entrar, y adonde cae un retorno que no es propio. `/account` sigue siendo
+ * Cuenta, la configuración.
+ */
+export const INICIO_DE_LA_PERSONA = '/account/home';
+
 /** Rutas propias a las que se puede volver después del login. */
 // DL-191: también el Recetario de BE, la otra pestaña de las recetas.
-const RUTAS_DE_RETORNO: ReadonlySet<string> = new Set(['/account', '/account/relationships', '/account/privacy', '/account/news', '/pro', '/pro/templates', '/pro/recipes', '/pro/recipes?vista=recetario', '/pro/foods', '/pro/exercises', '/pro/news']);
+const RUTAS_DE_RETORNO: ReadonlySet<string> = new Set([INICIO_DE_LA_PERSONA, '/account', '/account/relationships', '/account/privacy', '/account/news', '/pro', '/pro/templates', '/pro/recipes', '/pro/recipes?vista=recetario', '/pro/foods', '/pro/exercises', '/pro/news']);
 /** Rutas que llevan un identificador opaco en el query (el export estático no admite segmentos dinámicos, DL-041). */
 const RUTAS_CON_ID: ReadonlySet<string> = new Set([
   '/account/relationships/detail',
@@ -62,31 +69,32 @@ const FECHA = /^\d{4}-\d{2}-\d{2}$/;
  * Retorno seguro después del login (10-B01:1146-1189): solo rutas propias conocidas, con el identificador de la ruta
  * (`id`, o `receta` en «Mis recetas») con forma de UUID. Desde DL-147 también vuelve a la misma vista y al mismo
  * período (`vista` de las de esa ruta; `p`, un atajo de días; o `desde` y `hasta`, dos fechas). Cualquier otra cosa
- * (otro origen, otro parámetro, un valor con otra forma, `//`) vuelve a Cuenta. Lo que se escribe en un buscador o en
+ * (otro origen, otro parámetro, un valor con otra forma, `//`) vuelve al Inicio de la persona (DL-211; antes, a Cuenta).
+ * Un profesional que cae ahí tiene el enlace a su espacio. Lo que se escribe en un buscador o en
  * una nota nunca viaja en la dirección: no hay nada de eso que conservar.
  */
 export function destinoSeguro(valor: string | null): string {
-  if (!valor) return '/account';
+  if (!valor) return INICIO_DE_LA_PERSONA;
   if (RUTAS_DE_RETORNO.has(valor)) return valor;
   const corte = valor.indexOf('?');
-  if (corte < 0) return '/account';
+  if (corte < 0) return INICIO_DE_LA_PERSONA;
   const ruta = valor.slice(0, corte);
-  if (!RUTAS_CON_ID.has(ruta)) return '/account';
+  if (!RUTAS_CON_ID.has(ruta)) return INICIO_DE_LA_PERSONA;
   const parametro = PARAMETRO_DEL_ID[ruta] ?? 'id';
   const pares = valor.slice(corte + 1).split('&').map((p) => p.split('='));
-  if (pares.some((p) => p.length !== 2) || new Set(pares.map(([n]) => n)).size !== pares.length) return '/account';
+  if (pares.some((p) => p.length !== 2) || new Set(pares.map(([n]) => n)).size !== pares.length) return INICIO_DE_LA_PERSONA;
   const de = new Map(pares.map(([n, v]) => [n, v] as const));
   const id = de.get(parametro);
-  if (!id || !UUID.test(id)) return '/account';
+  if (!id || !UUID.test(id)) return INICIO_DE_LA_PERSONA;
   const vista = de.get('vista');
   const p = de.get('p');
   const desde = de.get('desde');
   const hasta = de.get('hasta');
   const conocidos = new Set([parametro, 'vista', 'p', 'desde', 'hasta']);
-  if ([...de.keys()].some((n) => !conocidos.has(n))) return '/account';
-  if (vista !== undefined && !VISTAS_DEL_RETORNO[ruta]?.has(vista)) return '/account';
-  if (p !== undefined && !DIAS_DE_UN_ATAJO.has(p)) return '/account';
-  if ((desde === undefined) !== (hasta === undefined) || (desde !== undefined && (!FECHA.test(desde) || !FECHA.test(hasta ?? '') || p !== undefined))) return '/account';
+  if ([...de.keys()].some((n) => !conocidos.has(n))) return INICIO_DE_LA_PERSONA;
+  if (vista !== undefined && !VISTAS_DEL_RETORNO[ruta]?.has(vista)) return INICIO_DE_LA_PERSONA;
+  if (p !== undefined && !DIAS_DE_UN_ATAJO.has(p)) return INICIO_DE_LA_PERSONA;
+  if ((desde === undefined) !== (hasta === undefined) || (desde !== undefined && (!FECHA.test(desde) || !FECHA.test(hasta ?? '') || p !== undefined))) return INICIO_DE_LA_PERSONA;
   return [`${ruta}?${parametro}=${id}`, vista ? `vista=${vista}` : null, p ? `p=${p}` : null, desde ? `desde=${desde}&hasta=${hasta}` : null].filter(Boolean).join('&');
 }
 
@@ -101,15 +109,16 @@ export function retornoDeLaPagina(ruta: string, busqueda: string, pedido: string
   const p = new URLSearchParams(busqueda);
   const partes = ['id', 'receta', 'vista', 'p', 'desde', 'hasta'].filter((n) => p.has(n)).map((n) => `${n}=${p.get(n)}`);
   const seguro = destinoSeguro(partes.length > 0 ? `${limpia}?${partes.join('&')}` : limpia);
-  return seguro !== '/account' || limpia === '/account' ? seguro : pedido;
+  return seguro !== INICIO_DE_LA_PERSONA || limpia === INICIO_DE_LA_PERSONA ? seguro : pedido;
 }
 
 /**
  * El inicio de quien tiene sesión (DL-025; pedido de Dirección del 2026-10-17): el profesional entra a su espacio, y el
- * resto, a Cuenta. Es adonde lleva el login sin un retorno pedido, y adonde lleva la portada con la sesión abierta.
- * La capacidad la informa la API (ACC-05) y solo elige la página: no autoriza nada, porque `/pro` vuelve a preguntar.
- * Sin la respuesta de la API (`null`), Cuenta.
+ * resto, desde DL-211 (2026-12-02), a su Inicio (`/account/home`), no a Cuenta. Es adonde lleva el login sin un retorno
+ * pedido, el registro con Google y la portada con la sesión abierta. La capacidad la informa la API (ACC-05) y solo elige
+ * la página: no autoriza nada, porque `/pro` vuelve a preguntar. Sin la respuesta de la API (`null`), el Inicio, que
+ * reintenta cada lectura y ofrece el espacio profesional cuando la API lo informa.
  */
-export function inicioPropio(capacidades: readonly string[] | null): '/pro' | '/account' {
-  return capacidades?.includes('PROFESSIONAL_WORKSPACE') ? '/pro' : '/account';
+export function inicioPropio(capacidades: readonly string[] | null): '/pro' | typeof INICIO_DE_LA_PERSONA {
+  return capacidades?.includes('PROFESSIONAL_WORKSPACE') ? '/pro' : INICIO_DE_LA_PERSONA;
 }

@@ -235,10 +235,15 @@ test('4 · volver al planificado con series las devuelve a él, tal cual, y ante
 
 test('3 · el alcance se dice antes de elegir: el ejercicio entero en esta sesión, nunca una serie sola', () => {
   // Sin series registradas no hay confirmación: lo dice la ayuda del diálogo, que se ve antes de buscar.
+  // DL-214 (crítica E08 de la 0.33): en una frase, con lo mismo: el ejercicio entero en esta sesión y el plan intacto.
   const ayuda = sus.TEXTOS_DE_LA_SUSTITUCION.ayuda;
-  assert.match(ayuda, /todas las series de este ejercicio en esta sesión/);
-  assert.match(ayuda, /las que ya registraste y las que faltan/);
-  assert.match(ayuda, /no se puede cambiar una serie sola/);
+  assert.equal(ayuda, 'Buscá el que hiciste en lugar del planificado. Vale para todas sus series de esta sesión; el plan no cambia.');
+  assert.equal(sus.TEXTOS_DE_LA_SUSTITUCION.sustituirPor('Prensa de piernas'), 'Sustituir por Prensa de piernas');
+  // La fila de cada resultado lleva su imagen y su nombre, sin «Importado de» (la procedencia sigue en «Ver técnica»).
+  const PIEZA = readFileSync(new URL('../apps/mobile/src/pantallas/sustituir-ejercicio.tsx', import.meta.url), 'utf8');
+  assert.match(PIEZA, /mediaId=\{e\.didacticResources\[0\]\?\.resourceId \?\? null\}/);
+  assert.match(PIEZA, /accessibilityLabel=\{t\.sustituirPor\(nombreConAlternativo\(e\.name, e\.matchedAlternativeName\)\)\}/);
+  assert.doesNotMatch(PIEZA, /importadoDe|ETIQUETA_DE_PROVEEDOR|externalSource/);
   // Con series registradas, la confirmación también dice que las que vienen se registran como el elegido.
   const conUna = borrador('v2', { granularity: 'SET', exercises: [registrado(BANCA, PLANIFICADO, [serie(1, 60, 10)])] });
   assert.match(sus.textoDeLaConfirmacion(sus.sustitucionDe(BANCA, conUna, []), MANCUERNAS), /y las que registres después también/);
@@ -306,7 +311,8 @@ test('R-5 · sin conexión se dice que sustituir la necesita, y que lo registrad
   assert.match(t.sinRespuestaAlGuardar, /no se pierde/);
   // La pantalla los usa donde corresponden: la búsqueda sin conexión (RED) y el guardado sin respuesta (incierto), que
   // además relee el borrador para que la tarjeta diga lo que quedó guardado.
-  const dialogo = readFileSync(resolve(RAIZ, 'apps/mobile/src/pantallas/sesion-enfocada.tsx'), 'utf8');
+  // DL-214: el diálogo está en su propio archivo, con una imagen por resultado.
+  const dialogo = readFileSync(resolve(RAIZ, 'apps/mobile/src/pantallas/sustituir-ejercicio.tsx'), 'utf8');
   assert.match(dialogo, /r\.tipo === 'RED' \? 'sin-conexion'/);
   assert.match(dialogo, /falloDeBusqueda === 'sin-conexion' \? t\.sinConexionAlBuscar/);
   const pantalla = readFileSync(resolve(RAIZ, 'apps/mobile/src/pantallas/entrenamiento.tsx'), 'utf8');

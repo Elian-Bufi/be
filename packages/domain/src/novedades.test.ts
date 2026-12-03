@@ -5,9 +5,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  COPY_NOVEDADES,
   DatosDelAvisoPushSchema,
   franjaDeLaHora,
   ListaDeNovedadesResponseSchema,
+  MarcarNovedadesVistasRequestSchema,
+  MarcarTodasLasNovedadesVistasRequestSchema,
+  NovedadesVistasResponseSchema,
   RegistrarSuscripcionPushRequestSchema,
   terminosProhibidosDeEntrenamientoEn,
   textoDeNovedad,
@@ -96,4 +100,22 @@ test('el contrato: el token con la forma de Expo, el aviso sin contenido y un ti
     unreadCount: 1,
   };
   assert.ok(ListaDeNovedadesResponseSchema.safeParse(lista).success);
+});
+
+test('DL-213: marcar como vistas pide de 1 a 50 sin repetir, o «todas» hasta un instante; los textos usan «vistas»', () => {
+  const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  assert.ok(MarcarNovedadesVistasRequestSchema.safeParse({ newsIds: [id(1)] }).success);
+  assert.ok(!MarcarNovedadesVistasRequestSchema.safeParse({ newsIds: [] }).success);
+  assert.ok(!MarcarNovedadesVistasRequestSchema.safeParse({ newsIds: [id(1), id(1)] }).success);
+  assert.ok(!MarcarNovedadesVistasRequestSchema.safeParse({ newsIds: [id(1), id(1).toUpperCase()] }).success);
+  assert.ok(!MarcarNovedadesVistasRequestSchema.safeParse({ newsIds: Array.from({ length: 51 }, (_, i) => id(i)) }).success);
+  assert.ok(!MarcarNovedadesVistasRequestSchema.safeParse({ newsIds: [id(1)], extra: 1 }).success);
+  assert.ok(MarcarTodasLasNovedadesVistasRequestSchema.safeParse({ upTo: '2026-12-02T12:00:00.000Z' }).success);
+  assert.ok(!MarcarTodasLasNovedadesVistasRequestSchema.safeParse({ upTo: 'ayer' }).success);
+  assert.ok(!MarcarTodasLasNovedadesVistasRequestSchema.safeParse({}).success);
+  assert.ok(NovedadesVistasResponseSchema.safeParse({ data: { marked: 2, unreadCount: 0 } }).success);
+  assert.equal(COPY_NOVEDADES.marcarTodas, 'Marcar todas como vistas');
+  assert.equal(COPY_NOVEDADES.marcarComoVistaDe('Plan nuevo de Nutrición'), 'Marcar como vista: Plan nuevo de Nutrición');
+  assert.equal(COPY_NOVEDADES.marcadas(1), 'Marcamos una novedad como vista.');
+  assert.equal(COPY_NOVEDADES.marcadas(3), 'Marcamos 3 novedades como vistas.');
 });

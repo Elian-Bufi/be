@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * Website `/account` (DL-025 A): Estado · Tu nombre · Tu identificador BE · Privacidad · Tus datos · Ayuda y contacto ·
- * Avisar un problema (RF-068) · Cómo entrás (RF-004) · Seguridad · Cerrar mi cuenta.
+ * Website `/account` (DL-025 A): Estado · ¿Sos profesional? (DL-210) · Tu nombre · Tu identificador BE · Privacidad · Tus
+ * datos · Ayuda y contacto · Avisar un problema (RF-068) · Cómo entrás (RF-004) · Seguridad · Cerrar mi cuenta.
  * - Tu nombre (DL-009 y DL-040, 2026-10-15): el que ven los profesionales con un vínculo vigente. Desde DL-169 (UF-D3)
  *   se cambia, pero no se quita. Una cuenta sin nombre no llega acá: lo completa antes, en «Antes de seguir».
  * - Estado: solo el estado operativo (TEST-RF-006: nunca «habilitado»).
@@ -31,7 +31,7 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ErrorConReintento } from '../../components/estados';
+import { Cargando, ErrorConReintento } from '../../components/estados';
 import { Aviso } from '../../components/formulario';
 import { CampoDeNombreYApellido } from '../../components/nombre-y-apellido';
 import { api, nuevaClaveDeIdempotencia, type Resultado } from '../../lib/api';
@@ -42,6 +42,7 @@ import { fecha } from '../../lib/formato';
 import { TusDatos } from './tus-datos';
 import { AvisarUnProblema } from './avisar-un-problema';
 import { ComoEntras } from './como-entras';
+import { SerProfesional } from './ser-profesional';
 import { CanalDeContacto } from '../../components/canal-de-contacto';
 
 const ESTADO_OPERATIVO: Record<MeResponse['data']['accountOperationalState'], string> = {
@@ -133,7 +134,7 @@ export function Cuenta() {
     <div className="secciones">
       <section className="seccion" aria-labelledby="titulo-estado">
         <h2 id="titulo-estado">Estado de la cuenta</h2>
-        {cuenta.tipo === 'cargando' ? <p aria-busy="true">Cargando…</p> : null}
+        {cuenta.tipo === 'cargando' ? <Cargando forma="renglones" filas={2} /> : null}
         {cuenta.tipo === 'error' ? <ErrorConReintento onReintentar={cargarCuenta} /> : null}
         {cuenta.tipo === 'listo' ? (
           <dl className="datos">
@@ -157,6 +158,9 @@ export function Cuenta() {
         ) : null}
       </section>
 
+      {/* DL-210: «¿Sos profesional?», el pedido para que Administración la incorpore como profesional, y su estado. */}
+      <SerProfesional token={token} alPerderSesion={sesionPerdida} alHabilitarse={cargarCuenta} />
+
       <TuNombre token={token} alPerderSesion={sesionPerdida} />
 
       {cuenta.tipo === 'listo' ? <TuIdentificador identityId={cuenta.datos.identityId} /> : null}
@@ -164,7 +168,7 @@ export function Cuenta() {
       <section className="seccion" aria-labelledby="titulo-privacidad">
         <h2 id="titulo-privacidad">Privacidad</h2>
         <h3>Tratamiento de datos de salud</h3>
-        {a3.tipo === 'cargando' ? <p aria-busy="true">Cargando…</p> : null}
+        {a3.tipo === 'cargando' ? <Cargando forma="renglones" filas={2} /> : null}
         {a3.tipo === 'error' ? <ErrorConReintento mensaje={COPY.errorA3} onReintentar={cargarA3} /> : null}
         {a3.tipo === 'listo' ? <EstadoA3 datos={a3.datos} /> : null}
         <p>
@@ -288,7 +292,7 @@ function TuNombre({ token, alPerderSesion }: { token: string; alPerderSesion: (r
     <section className="seccion" aria-labelledby="titulo-nombre">
       <h2 id="titulo-nombre">Tu nombre</h2>
       <p className="nota">Es el nombre con que te ven los profesionales con los que tenés un vínculo vigente. Tu correo no lo ven.</p>
-      {perfil.tipo === 'cargando' ? <p aria-busy="true">Cargando…</p> : null}
+      {perfil.tipo === 'cargando' ? <Cargando forma="renglones" filas={2} /> : null}
       {perfil.tipo === 'error' ? <ErrorConReintento onReintentar={cargar} /> : null}
       {perfil.tipo === 'listo' ? (
         <form

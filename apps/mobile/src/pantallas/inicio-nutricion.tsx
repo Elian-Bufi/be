@@ -18,11 +18,13 @@
  * - cada ficha se toca y abre su comida en Nutrición; una registrada abre su registro.
  * El nombre del día va bajo «Comidas» solo si el plan tiene más de un tipo de día.
  */
-import { COPY_NUTRICION, type HoyConOpcionesResponse } from '@be/domain';
+import { COPY_NUTRICION, CUANDO_EN_LA_APP, type HoyConOpcionesResponse } from '@be/domain';
 import type { ReactNode } from 'react';
 import { useCallback } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { api } from '../api';
+import { ANCHO_DEL_BORDE_DEL_EJEMPLO, Ejemplo, useEjemplosVisibles } from '../ejemplo';
+import { comidasDeEjemplo, seMuestraElEjemplo, vacioDeNutricion } from '../ejemplos-en-el-telefono';
 import { SinActualizar } from '../estados';
 import { fechaCivil, hora } from '../formato';
 import { Icono } from '../icono';
@@ -39,11 +41,19 @@ import { Accion, Acciones, estilos, faltaElA3, LineaDeInicio, NoSePudo, SinA3, T
 /** API-ING-01 con el día del plan elegido: la misma lectura, la misma elección y la misma clave que Nutrición (AV2-13). */
 export function NutricionDeHoy({ token, sesionPerdida, ir }: { token: string; sesionPerdida: AlPerderLaSesion; ir: Ir }) {
   const { r, cargar, sinActualizar, setDiaTipo } = useLecturaDeHoyConOpciones(token, sesionPerdida);
+  const visibles = useEjemplosVisibles();
   let contenido: ReactNode;
   if (!r) contenido = <Verificando />;
   else if (faltaElA3(r)) contenido = <SinA3 texto={COPY_NUTRICION.hoyNecesitaA3} ir={ir} />;
   else if (!r.ok) contenido = <NoSePudo falla={r} reintentar={() => void cargar()} />;
-  else if (formaDelArea(r.datos.data.planState) === 'linea') return <LineaDeInicio zona="nutricion" texto={COPY_NUTRICION.sinPlanAsesorado} />;
+  else if (formaDelArea(r.datos.data.planState) === 'linea')
+    // Sin plan, la línea de siempre; DL-211: debajo, cómo se van a ver las comidas de hoy.
+    return (
+      <>
+        <LineaDeInicio zona="nutricion" texto={COPY_NUTRICION.sinPlanAsesorado} />
+        {seMuestraElEjemplo(vacioDeNutricion(r), visibles) ? <EjemploDeComidasEnInicio hoy={r.datos.data.date} /> : null}
+      </>
+    );
   else contenido = <ContenidoDeNutricion hoy={r.datos.data} token={token} sesionPerdida={sesionPerdida} elegirDia={setDiaTipo} ir={ir} />;
   // El nombre del día, solo si el plan tiene más de un tipo: «Día habitual» bajo un plan de un solo día no decía nada.
   const detalle = r?.ok ? nombreDelDiaEnInicio(r.datos.data.dayTypes, r.datos.data.selectedDayTypeId) : undefined;
@@ -115,6 +125,31 @@ function ContenidoDeNutricion({
       {/* Sin registros hoy, el último registro se lee aparte y queda en una línea tenue, para abrirlo. */}
       {pideElUltimoRegistro(hoy) && plan ? <SinRegistrosHoy token={token} sesionPerdida={sesionPerdida} ir={ir} /> : null}
     </>
+  );
+}
+
+/**
+ * DL-211 · el ejemplo de «Comidas» en Inicio, sin plan: las cuatro fichas del plan de ejemplo, con el desayuno y el
+ * almuerzo registrados y la merienda como la que sigue. Las fichas son las de siempre; ninguna abre nada.
+ */
+function EjemploDeComidasEnInicio({ hoy }: { hoy: string }) {
+  const comidas = comidasDeEjemplo(hoy);
+  // El borde de trazos y su relleno le quitan ancho a la tarjeta: las fichas se miden con lo que queda.
+  const ventana = useWindowDimensions();
+  const width = ventana.width - ANCHO_DEL_BORDE_DEL_EJEMPLO;
+  const { fontScale } = ventana;
+  const columnas = columnasDeLasFichas(width, fontScale, comidas.fichas.map((f) => f.nombre));
+  const anchoDeFicha = anchoDeCadaColumna(width, columnas, true);
+  return (
+    <Ejemplo cuando={CUANDO_EN_LA_APP.nutricion}>
+      <TarjetaDeInicio zona="nutricion" titulo={T.comidas}>
+        <View style={estilosDeFichas.fichas}>
+          {comidas.fichas.map((f) => (
+            <FichaDeInicio key={f.mealId} ficha={f} ancho={anchoDeFicha} abrir={() => undefined} />
+          ))}
+        </View>
+      </TarjetaDeInicio>
+    </Ejemplo>
   );
 }
 

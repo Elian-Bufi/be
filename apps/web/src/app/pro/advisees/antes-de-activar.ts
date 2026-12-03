@@ -54,6 +54,12 @@ export const COPY_ANTES_DE_ACTIVAR = {
   corregir: (n: number): string => `corregir ${cosas(n)}`,
   elegirCuando: 'elegir cuándo la revisás',
   revisarDeNuevo: 'volver a revisar el plan',
+  // DL-214 (E02): una rutina sin días de la semana. Se pregunta, no se obliga: activar sigue disponible.
+  sinDiasTitulo: '¿Querés asignarle días?',
+  sinDiasTexto: (persona: string | null): string =>
+    `Esta rutina no tiene días de la semana. Sin días, la app le muestra a ${(typeof persona === 'string' && persona.trim()) || 'la persona'} todas las sesiones para que elija cuál hace, y su agenda no tiene sesiones previstas ni pendientes.`,
+  asignarDias: 'Asignar días',
+  sinDiasNota: 'Podés activarla sin días: no es obligatorio.',
 } as const;
 
 const A = COPY_ANTES_DE_ACTIVAR;

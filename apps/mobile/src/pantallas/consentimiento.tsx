@@ -142,7 +142,7 @@ export function PantallaDeConsentimiento({
       <>
         <Titulo>{titulo}</Titulo>
         {aceptado}
-        {carga.tipo === 'cargando' ? <Cargando /> : null}
+        {carga.tipo === 'cargando' ? <Cargando forma="lista" /> : null}
         {carga.tipo === 'error' ? <ErrorConReintento sinConexion={carga.sinConexion} onReintentar={() => void cargar()} /> : null}
         {carga.tipo === 'no-revelable' ? (
           <Aviso tipo="info" titulo={COPY_VINCULO.noPudimosAbrir}>

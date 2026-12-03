@@ -45,11 +45,13 @@ test('TEST-GRF-001 · cada serie del catálogo tiene su área, su eje X, una fue
   const ids = new Set(OPERACIONES.map((o) => o.id));
   assert.equal(new Set(SERIES_DISPONIBLES.map((s) => s.id)).size, SERIES_DISPONIBLES.length, 'hay un identificador repetido');
   for (const s of SERIES_DISPONIBLES) {
-    assert.match(s.id, /^(nutricion|entrenamiento|antropometria)\.[a-z0-9-]+$/, s.id);
+    assert.match(s.id, /^(nutricion|entrenamiento|antropometria|registro-diario)\.[a-z0-9-]+$/, s.id);
     assert.equal(s.definicion.id, s.id, s.id);
     assert.ok(['FECHA', 'SESION', 'SEMANA'].includes(s.ejeX), s.id);
-    assert.ok(s.acceso.alcances.includes(ALCANCE_DEL_AREA[s.definicion.area]), `${s.id} no pide el alcance de su área`);
-    if (s.fuente.tipo === 'PROYECCION') assert.ok(ids.has(s.fuente.operacion), s.id);
+    // El registro diario (DL-209) no pide un alcance: pide los hábitos compartidos, y nada más.
+    if (s.definicion.area === 'REGISTRO_DIARIO') assert.deepEqual([s.acceso.caso, s.acceso.alcances], ['HABITOS_COMPARTIDOS', []], s.id);
+    else assert.ok(s.acceso.alcances.includes(ALCANCE_DEL_AREA[s.definicion.area]), `${s.id} no pide el alcance de su área`);
+    if (s.fuente.tipo === 'PROYECCION' || s.fuente.tipo === 'REGISTRO_DIARIO') assert.ok(ids.has(s.fuente.operacion), s.id);
     if (s.fuente.tipo === 'CONTEXTO_DE_REVISION') for (const o of s.fuente.operaciones) assert.ok(ids.has(o), `${s.id}: ${o}`);
     if (s.fuente.tipo === 'DERIVADA') {
       assert.ok(s.metodo, `${s.id} es derivada y no dice su método`);

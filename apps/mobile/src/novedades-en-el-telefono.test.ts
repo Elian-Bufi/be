@@ -7,7 +7,7 @@
  */
 import { describe, expect, test } from '@jest/globals';
 import { COPY_NOVEDADES, NovedadSchema, textoDeNovedad, vistaDeNovedad, type Novedad } from '@be/domain';
-import { etiquetaDeNovedad, insigniaDeImportancia, rutaDeNovedad } from './novedades-en-el-telefono';
+import { etiquetaDeNovedad, hastaDeLaLista, insigniaDeImportancia, marcarVistasEnLaLista, rutaDeNovedad } from './novedades-en-el-telefono';
 
 /** Una novedad como la devuelve API-NOV-01, validada contra su esquema. */
 function novedad(kind: string, view: string, extra: Partial<Novedad> = {}): Novedad {
@@ -70,5 +70,31 @@ describe('la novedad importante se destaca con la palabra, también para TalkBac
     expect(body).toMatch(/^Marcos, de Entrenamiento, te pide ver tus hábitos\./);
     expect(body).toMatch(/Es tu decisión/);
     expect(body).not.toMatch(/recomendad|deberías|tenés que/i);
+  });
+});
+
+describe('DL-213 · marcarlas como vistas sin abrir cada una', () => {
+  const a = novedad('PLAN_ACTIVATED', 'NUTRITION', { newsId: 'a', recordedAt: '2026-12-02T10:00:00.000Z' });
+  const b = novedad('REVIEW_RECORDED', 'NUTRITION_REVIEW', { newsId: 'b', recordedAt: '2026-12-02T12:00:00.000Z' });
+  const leida = novedad('PLAN_ACTIVATED', 'TRAINING', { newsId: 'c', recordedAt: '2026-12-01T09:00:00.000Z', readAt: '2026-12-01T10:00:00.000Z' });
+  const ahora = '2026-12-02T13:00:00.000Z';
+
+  test('«Marcar todas» va hasta la más nueva que se ve, no hasta la hora del teléfono; sin ninguna sin leer, no se ofrece', () => {
+    expect(hastaDeLaLista([a, b, leida])).toBe('2026-12-02T12:00:00.000Z');
+    expect(hastaDeLaLista([leida])).toBeNull();
+    expect(hastaDeLaLista([])).toBeNull();
+  });
+
+  test('marcar una deja vista solo esa; marcar todas, las de hasta ese momento; una leída conserva su lectura', () => {
+    const una = marcarVistasEnLaLista([a, b, leida], { ids: ['a'] }, ahora);
+    expect(una.map((n) => n.readAt)).toEqual([ahora, null, leida.readAt]);
+    const todas = marcarVistasEnLaLista([a, b, leida], { hasta: a.recordedAt }, ahora);
+    expect(todas.map((n) => n.readAt)).toEqual([ahora, null, leida.readAt]);
+    expect(marcarVistasEnLaLista([a, b, leida], { hasta: b.recordedAt }, ahora).every((n) => n.readAt !== null)).toBe(true);
+  });
+
+  test('los textos usan «vistas», como lo pidió Dirección', () => {
+    expect(COPY_NOVEDADES.marcarTodas).toBe('Marcar todas como vistas');
+    expect(COPY_NOVEDADES.marcarComoVistaDe('Plan nuevo')).toBe('Marcar como vista: Plan nuevo');
   });
 });

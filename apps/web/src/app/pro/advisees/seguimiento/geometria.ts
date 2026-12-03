@@ -383,7 +383,8 @@ export interface EntradaDelIndicador {
 }
 
 /** La escala mínima de cada unidad (la propuesta, A9): 2 kg, 2 cm o 4 mm, centrada en los valores. */
-export const RANGO_MINIMO_POR_UNIDAD: Readonly<Record<string, number>> = { kg: 2, cm: 2, mm: 4 };
+// DL-209: las horas de sueño abarcan 2 h como mínimo, para que un cuarto de hora no parezca un salto.
+export const RANGO_MINIMO_POR_UNIDAD: Readonly<Record<string, number>> = { kg: 2, cm: 2, mm: 4, h: 2 };
 
 /**
  * TA-72: las unidades de lo que se cuenta entero, con las que salen las series del análisis (`metricas-del-analisis.ts`
@@ -391,7 +392,7 @@ export const RANGO_MINIMO_POR_UNIDAD: Readonly<Record<string, number>> = { kg: 2
  * sesiones todavía no tienen una serie propia en un minigráfico; si la tienen, entran con su unidad. Las calorías no
  * son una cuenta, aunque se escriban sin decimales: su escala sigue siendo la de una medida.
  */
-export const UNIDADES_QUE_SE_CUENTAN: ReadonlySet<string> = new Set(['series', 'rep', 'RIR', 'registros', 'sesiones']);
+export const UNIDADES_QUE_SE_CUENTAN: ReadonlySet<string> = new Set(['series', 'rep', 'RIR', 'registros', 'sesiones', 'pasos']);
 
 /**
  * Lo que la unidad decide de la escala de un minigráfico, en un solo lugar: su rango mínimo (2 kg, 2 cm o 4 mm, TB-04) y

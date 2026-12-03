@@ -276,7 +276,7 @@ const MODOS: Readonly<Record<string, Modo>> = { P: 'PANELS', S: 'OVERLAY', R: 'R
 const LETRA_DE_MODO: Readonly<Record<Modo, string>> = { PANELS: 'P', OVERLAY: 'S', RELATIVE: 'R' };
 const GRANOS: Readonly<Record<string, GranoElegido>> = { O: 'ORIGINAL', D: 'DAY', W: 'WEEK' };
 const LETRA_DE_GRANO: Readonly<Record<GranoElegido, string>> = { ORIGINAL: 'O', DAY: 'D', WEEK: 'W' };
-const METRICA = /^(nutricion|entrenamiento|antropometria)\.[a-z0-9-]+$/;
+const METRICA = /^(nutricion|entrenamiento|antropometria|registro-diario)\.[a-z0-9-]+$/;
 
 /** `metricId~exerciseKey~serie~unidad`, con los vacíos sin escribir: `nutricion.energia`, `entrenamiento.carga~e:…~2~kg`. */
 export function codificarReferencia(r: ReferenciaDeMetrica): string {

@@ -75,7 +75,7 @@ export function MisHabitualesDeEntrenamiento({ token, sesionPerdida = nunca }: {
       ) : null}
 
       <h3 id="titulo-sesiones-habituales">{COPY_HABITUALES.sesionesHabituales}</h3>
-      {lista.estado.tipo === 'cargando' ? <Cargando /> : null}
+      {lista.estado.tipo === 'cargando' ? <Cargando forma="lista" filas={3} /> : null}
       {lista.estado.tipo === 'error' ? <ErrorConReintento onReintentar={lista.recargar} /> : null}
       {lista.estado.tipo === 'listo' ? (
         lista.estado.items.length === 0 ? (

@@ -59,7 +59,7 @@ export function MisAlimentos() {
   );
 
   if (!token) return <EsperandoSesion />;
-  if (yo.tipo === 'cargando') return <Cargando />;
+  if (yo.tipo === 'cargando') return <Cargando forma="tabla" filas={4} />;
   if (yo.tipo === 'error') return <ErrorConReintento onReintentar={cargarYo} />;
   if (yo.tipo === 'sin-espacio') return <SinEspacioProfesional />;
   if (sinArea) {
@@ -108,7 +108,7 @@ export function MisAlimentos() {
         <Ayuda titulo="Corregir y retirar">
           <p>{C.queEs}</p>
         </Ayuda>
-        {lista.estado.tipo === 'cargando' ? <Cargando /> : null}
+        {lista.estado.tipo === 'cargando' ? <Cargando forma="tabla" filas={4} /> : null}
         {lista.estado.tipo === 'error' ? <ErrorConReintento onReintentar={() => void lista.recargar()} /> : null}
         {lista.estado.tipo === 'listo' ? (
           lista.estado.items.length === 0 ? (

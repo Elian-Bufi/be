@@ -1,0 +1,63 @@
+'use client';
+
+/**
+ * «Hacé la cuenta», en el tarifario de la portada: el profesional marca las áreas en que trabaja y cuántas personas
+ * acompaña, y ve lo que paga por mes. Todo sale del dominio (`precios-publicos.ts`): los bloques de 10 personas, el
+ * precio de cada área y el de un pack cuando las áreas elegidas son justo las de un pack con precio (hoy, las tres).
+ * El resultado se anuncia con cortesía. No envía nada: es una cuenta.
+ */
+import { ALCANCES, ETIQUETA_DE_ALCANCE, importeEnPesos, PERSONAS_POR_BLOQUE, PRECIO_POR_AREA, PRECIOS_DE_LOS_PACKS, type Alcance } from '@be/domain';
+import { useId, useState } from 'react';
+
+const PERSONAS_DE_PARTIDA = 18;
+
+/** El pack con precio que lleva exactamente esas áreas, si hay. */
+function packDe(areas: readonly Alcance[]) {
+  return PRECIOS_DE_LOS_PACKS.find((p) => p.areas.length === areas.length && p.areas.every((a) => areas.includes(a))) ?? null;
+}
+
+export function CalculoDePrecios() {
+  const id = useId();
+  const [areas, setAreas] = useState<readonly Alcance[]>(ALCANCES);
+  const [personas, setPersonas] = useState(PERSONAS_DE_PARTIDA);
+
+  const bloques = Math.ceil(personas / PERSONAS_POR_BLOQUE);
+  const pack = packDe(areas);
+  const porBloque = pack ? pack.pesosPorMes : areas.reduce((s, a) => s + PRECIO_POR_AREA[a], 0);
+
+  return (
+    <form className="pt-calculo" aria-labelledby={`${id}-titulo`} onSubmit={(e) => e.preventDefault()}>
+      <p className="pt-calculo__titulo" id={`${id}-titulo`}>
+        Hacé la cuenta
+      </p>
+      <fieldset className="pt-calculo__areas">
+        <legend>Áreas en que trabajás</legend>
+        {ALCANCES.map((a) => (
+          <label key={a} className="pt-opcion">
+            <input
+              type="checkbox"
+              checked={areas.includes(a)}
+              onChange={(e) => setAreas(e.target.checked ? ALCANCES.filter((x) => x === a || areas.includes(x)) : areas.filter((x) => x !== a))}
+            />{' '}
+            {ETIQUETA_DE_ALCANCE[a]}
+          </label>
+        ))}
+      </fieldset>
+      <div className="pt-calculo__personas">
+        <label htmlFor={`${id}-personas`}>Personas</label>
+        <input id={`${id}-personas`} type="range" min={1} max={60} value={personas} onChange={(e) => setPersonas(Number(e.target.value))} />
+        <output htmlFor={`${id}-personas`}>{personas}</output>
+      </div>
+      <p className="pt-calculo__resultado" aria-live="polite">
+        {areas.length === 0 ? (
+          'Elegí al menos un área.'
+        ) : (
+          <>
+            {personas} {personas === 1 ? 'persona' : 'personas'} = {bloques} {bloques === 1 ? 'bloque' : 'bloques'} de {PERSONAS_POR_BLOQUE} ·{' '}
+            <b>{importeEnPesos(porBloque * bloques)}</b> pesos + IVA por mes{pack && pack.areas.length === ALCANCES.length ? ', con las tres áreas' : ''}
+          </>
+        )}
+      </p>
+    </form>
+  );
+}

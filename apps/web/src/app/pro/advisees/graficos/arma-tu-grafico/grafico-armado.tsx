@@ -10,7 +10,7 @@
  * - **«Superpuestas» con las reglas del dominio:** si las series no se pueden superponer (otro eje X, tres unidades),
  *   se dibujan alineadas y se dice por qué. La frase de la coincidencia va con dos áreas o con dos ejes.
  */
-import { entraEnLaEstimacion, estimacionALaVista, fraseDeLaCoincidencia, numero, serieDisponible, type AccesoDeLaPersona, type ReferenciaDeMetrica, type SerieElegida } from '@be/domain';
+import { entraEnLaEstimacion, estimacionALaVista, fraseDeLaCoincidencia, granoDeObservacion, numero, serieDisponible, type AccesoDeLaPersona, type ReferenciaDeMetrica, type SerieElegida } from '@be/domain';
 import { useEffect, useState } from 'react';
 import { carrilDeSerie, puntosDeLaFuerza } from '../adaptadores';
 import type { CarrilDePuntos } from '../carriles';
@@ -107,7 +107,7 @@ async function leerUna(
     };
     return { tipo: 'lista', serie: { ref, carril, nombreCorto: catalogo.definicion.nombreCorto, elegida: { serie: catalogo, unidad } } };
   }
-  const grano = catalogo.definicion.area === 'NUTRICION' ? 'DAY' : 'ORIGINAL';
+  const grano = granoDeObservacion(catalogo.definicion);
   const leida = await leerSerieDelCatalogo(p, ref, grano);
   if (leida.tipo !== 'lista') return leida.tipo === 'error' ? leida : { tipo: leida.tipo === 'sin-especificacion' ? 'sin-datos' : leida.tipo };
   const unidad = leida.serie.unit;

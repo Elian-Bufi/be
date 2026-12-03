@@ -16,6 +16,7 @@ import { definicionAntropometrica, type AreaDeMetrica, type DefinicionDeMetrica 
 import { SERIES_DE_ANTROPOMETRIA, serieDisponibleAntropometrica } from './series-disponibles-antropometria';
 import { SERIES_DE_ENTRENAMIENTO } from './series-disponibles-entrenamiento';
 import { SERIES_DE_NUTRICION } from './series-disponibles-nutricion';
+import { SERIES_DEL_REGISTRO_DIARIO } from './series-disponibles-registro-diario';
 import { FRASE_DE_LA_COINCIDENCIA } from './vocabulario-de-los-graficos';
 
 export const VERSION_DEL_CATALOGO_DE_SERIES = 'BE-SERIES-2026-11-v1';
@@ -37,14 +38,26 @@ export type EjeX =
 export type FuenteDeLaSerieDisponible =
   | { readonly tipo: 'PROYECCION'; readonly operacion: 'API-PRJ-01'; readonly clave: ClaveDeProyeccion; readonly parametro: string | null }
   | { readonly tipo: 'CONTEXTO_DE_REVISION'; readonly operaciones: readonly ['API-TRN-21', 'API-SER-01']; readonly diasPorLectura: 92 }
-  | { readonly tipo: 'DERIVADA'; readonly de: readonly string[]; readonly regla: string };
+  | { readonly tipo: 'DERIVADA'; readonly de: readonly string[]; readonly regla: string }
+  /**
+   * DL-209: el registro diario de la persona, lo vigente de cada día del período (API-DIA-03, hasta 366 días por
+   * lectura). `campo` es el dato de la respuesta: `steps`, `weightKg` o `sleepHours`. Un 404 es que no se lo comparte.
+   */
+  | { readonly tipo: 'REGISTRO_DIARIO'; readonly operacion: 'API-DIA-03'; readonly campo: CampoDelRegistroDiario; readonly diasPorLectura: 366 };
+
+/** Los tres datos del registro diario, con el nombre de API-DIA-03. */
+export type CampoDelRegistroDiario = 'steps' | 'weightKg' | 'sleepHours';
 
 /** Lo que tiene que permitir el PDP para ofrecerla. Si falta un alcance, la serie no se ofrece ni aparece en gris. */
 export interface AccesoDeLaSerie {
-  /** Todos los que necesita: los g/kg piden NUTRICION y ANTROPOMETRIA. */
+  /** Todos los que necesita: los g/kg piden NUTRICION y ANTROPOMETRIA. El registro diario no pide ninguno. */
   readonly alcances: readonly Alcance[];
-  /** Caso 1: los planes y las tomas del profesional que consulta. El caso 2 (otro profesional) llega con API-RES. */
-  readonly caso: 'PLANES_PROPIOS';
+  /**
+   * Caso 1: los planes y las tomas del profesional que consulta. El caso 2 (otro profesional) llega con API-RES.
+   * `HABITOS_COMPARTIDOS` (DL-209): lo que la persona declara día a día, que se ve si ella le comparte sus hábitos a
+   * este profesional (la autorización de DL-165 D-9, sin otra) y el PDP deja el vínculo; lo decide API-DIA-03.
+   */
+  readonly caso: 'PLANES_PROPIOS' | 'HABITOS_COMPARTIDOS';
   /** La persona no la ve en la APK (el 1RM estimado, DL-171). */
   readonly soloProfesional: boolean;
 }
@@ -88,8 +101,8 @@ export interface SerieDisponible {
   readonly graficos: readonly string[];
 }
 
-/** Las tres áreas, en el orden del selector: Nutrición, Entrenamiento y Antropometría. */
-export const SERIES_DISPONIBLES: readonly SerieDisponible[] = [...SERIES_DE_NUTRICION, ...SERIES_DE_ENTRENAMIENTO, ...SERIES_DE_ANTROPOMETRIA];
+/** Las áreas, en el orden del selector: Nutrición, Entrenamiento, Antropometría y el registro diario (DL-209). */
+export const SERIES_DISPONIBLES: readonly SerieDisponible[] = [...SERIES_DE_NUTRICION, ...SERIES_DE_ENTRENAMIENTO, ...SERIES_DE_ANTROPOMETRIA, ...SERIES_DEL_REGISTRO_DIARIO];
 
 const PREFIJO_ANTROPOMETRICO = 'antropometria.';
 
@@ -114,21 +127,32 @@ export function serieDisponible(id: string, unidadDeLosDatos?: string): SerieDis
 export interface AccesoDeLaPersona {
   readonly alcances: readonly Alcance[];
   readonly propios: Readonly<Record<Alcance, boolean>>;
+  /**
+   * DL-209: si la persona le comparte sus hábitos a este profesional, y con ellos su registro diario (API-DIA-03
+   * respondió; un 404 es `false`). Sin leer, `undefined`: el registro diario no se ofrece.
+   */
+  readonly habitosCompartidos?: boolean;
 }
 
 /**
- * Las series que se pueden elegir con esta persona: solo las OFRECIDAS y con todos sus alcances permitidos. Una serie de
- * dos áreas (los g/kg) pide además planes o tomas propios en cada una, porque en el caso 1 se arma con lo del
- * profesional que consulta (GR-T21). Lo demás no aparece: ni en gris ni con candado.
+ * Si una serie se puede pedir con esta persona, sin mirar su estado: todos sus alcances permitidos y, si junta dos áreas
+ * (los g/kg), planes o tomas propios en cada una, porque en el caso 1 se arma con lo del profesional que consulta
+ * (GR-T21). El registro diario pide, en lugar de un alcance, que la persona le comparta sus hábitos (DL-209).
+ */
+export function accesoALaSerie(s: Pick<SerieDisponible, 'acceso'>, acceso: AccesoDeLaPersona): boolean {
+  if (s.acceso.caso === 'HABITOS_COMPARTIDOS') return acceso.habitosCompartidos === true;
+  if (!s.acceso.alcances.every((a) => acceso.alcances.includes(a))) return false;
+  return s.acceso.alcances.length < 2 || s.acceso.alcances.every((a) => acceso.propios[a] === true);
+}
+
+/**
+ * Las series que se pueden elegir con esta persona: solo las OFRECIDAS y con acceso (`accesoALaSerie`). Lo demás no
+ * aparece: ni en gris ni con candado.
  *
  * `catalogo` es el de BE salvo en las pruebas, que así prueban la regla de dos áreas con una serie ya ofrecida.
  */
 export function seriesOfrecidas(acceso: AccesoDeLaPersona, catalogo: readonly SerieDisponible[] = SERIES_DISPONIBLES): SerieDisponible[] {
-  return catalogo.filter((s) => {
-    if (s.estado !== 'OFRECIDA') return false;
-    if (!s.acceso.alcances.every((a) => acceso.alcances.includes(a))) return false;
-    return s.acceso.alcances.length < 2 || s.acceso.alcances.every((a) => acceso.propios[a] === true);
-  });
+  return catalogo.filter((s) => s.estado === 'OFRECIDA' && accesoALaSerie(s, acceso));
 }
 
 /** «Comparten la x» (GR-T03): las de día, sesión o toma entre sí; las semanales, solo con otras semanales. */

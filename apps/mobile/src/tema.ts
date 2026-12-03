@@ -119,6 +119,12 @@ export const AZUL_NOCHE = {
   // El filo de las tarjetas de la lámina (pulido del 2026-10-04): apenas más claro, en lugar de un borde. Su brillo no se
   // dibuja desde el 2026-10-06, y se retiró con su medición (DL-170).
   laminaFilo: '#FFFFFF24',
+  // Los tres datos del día (DL-209, propuesta de datos diarios del 2026-12-02): pasos, sueño y peso, cada uno con el color
+  // de su métrica en el website (`--metrica-1` a `--metrica-3` de tokens.css, en cada tema). El mismo dato, el mismo color
+  // en la app y en la web; el acento queda para lo que se toca. Son marcas, siempre con su nombre y su valor escritos.
+  metrica1: '#7CB8FF',
+  metrica2: '#C9A7FF',
+  metrica3: '#2BB3A3',
   // El fondo de la ilustración de un ejercicio, ajustada entera (precierre del 2026-10-06, §5): el blanco con el que el
   // servidor aplana la transparencia al guardar la imagen. Igual en los dos temas, para que la imagen no deje franjas.
   // No lleva texto encima.
@@ -199,6 +205,9 @@ export const CLARO: Paleta = {
   laminaContorno: '#64748B',
   // Las tarjetas de la lámina en Claro: la tarjeta blanca se separa del fondo por la sombra y un filo apenas oscuro.
   laminaFilo: '#0A1F4414',
+  metrica1: '#0B62A4',
+  metrica2: '#7B3FB5',
+  metrica3: '#00708A',
   fondoDeIlustracion: '#FFFFFF',
   googleAzul: '#4285F4',
   googleVerde: '#34A853',

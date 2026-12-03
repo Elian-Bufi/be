@@ -13,6 +13,7 @@ import {
   COPY_ADMINISTRACION,
   COPY_EJERCICIOS_EN_ADMINISTRACION,
   COPY_INCIDENCIAS,
+  COPY_PEDIDOS_PARA_SER_PROFESIONAL,
   COPY_PLANTILLAS_DE_BE_EN_ADMINISTRACION,
   COPY_RECETARIO,
   COPY_RESTABLECER_SEGUNDO_FACTOR,
@@ -25,10 +26,25 @@ const C = COPY_ADMINISTRACION.consola;
 /** El ancla de «Incorporar un profesional» en el inicio: el formulario se abre al llegar con ella. */
 export const ID_DE_INCORPORAR = 'incorporar';
 
+/** DL-210: el ancla de «Pedidos para ser profesional» en el inicio, encima de la lista de profesionales. */
+export const ID_DE_PEDIDOS_PROFESIONALES = 'pedidos-para-ser-profesional';
+
 /** El ancla del paso del segundo factor que muestra la puerta (el código, la configuración o los códigos por guardar). */
 export const ID_DEL_PASO_DEL_ACCESO = 'paso-del-acceso';
 
-export type ClaveDeSeccion = 'recuperar' | 'segundo-factor' | 'pedidos' | 'incidencias' | 'profesionales' | 'incorporar' | 'alimentos' | 'recetario' | 'plantillas' | 'ejercicios' | 'seguridad';
+export type ClaveDeSeccion =
+  | 'recuperar'
+  | 'segundo-factor'
+  | 'pedidos'
+  | 'incidencias'
+  | 'profesionales'
+  | 'pedidos-profesionales'
+  | 'incorporar'
+  | 'alimentos'
+  | 'recetario'
+  | 'plantillas'
+  | 'ejercicios'
+  | 'seguridad';
 export type ClaveDeGrupo = 'personas' | 'profesionales' | 'catalogo' | 'acceso';
 
 export interface SeccionAdministrativa {
@@ -84,6 +100,8 @@ export function gruposDeAdministracion(conRestablecimiento: boolean): readonly G
       titulo: N.grupos.profesionales,
       secciones: [
         { clave: 'profesionales', href: '/admin', texto: COPY_ADMINISTRACION.lista.titulo, nota: 'La lista, con su situación en cada área', icono: 'asesorados', tambien: ['/admin/professional'] },
+        // DL-210: lo que pidieron las cuentas desde «¿Sos profesional?», para incorporarlas o no habilitarlas.
+        { clave: 'pedidos-profesionales', href: `/admin#${ID_DE_PEDIDOS_PROFESIONALES}`, texto: COPY_PEDIDOS_PARA_SER_PROFESIONAL.titulo, nota: 'Las cuentas que pidieron entrar como profesional', icono: 'solicitud' },
         { clave: 'incorporar', href: `/admin#${ID_DE_INCORPORAR}`, texto: COPY_ADMINISTRACION.incorporacion.abrir, nota: 'Sobre una cuenta que ya existe', icono: 'mas' },
       ],
     },
@@ -127,6 +145,40 @@ export function seccionActual(grupos: readonly GrupoAdministrativo[], ruta: stri
 
 /** Si las secciones se pueden abrir: solo con el segundo factor vigente, como lo dijo la API. */
 export const seccionesAbiertas = (estadoDelSegundoFactor: string | null | undefined): boolean => estadoDelSegundoFactor === 'VERIFIED';
+
+// ─── Los pedidos para ser profesional, desde la navegación o desde su tarjeta (DL-210) ─────────────
+
+const EVENTO_DE_IR_A_PEDIDOS = 'be-admin-pedidos-profesionales';
+
+/**
+ * Ir a «Pedidos para ser profesional» del inicio: desde otra pantalla, la sección lo ve al montarse por la dirección
+ * (`#pedidos-para-ser-profesional`); en el inicio, el aviso la lleva a la vista en el momento (la misma dirección no
+ * vuelve a montar nada).
+ */
+export function irAPedidosProfesionales(): void {
+  window.dispatchEvent(new Event(EVENTO_DE_IR_A_PEDIDOS));
+}
+
+/** Si se llegó con la dirección de la sección. */
+export const llegoAPedidosProfesionales = (): boolean => window.location.hash === `#${ID_DE_PEDIDOS_PROFESIONALES}`;
+
+/** Escucha los pedidos de ir a la sección mientras el inicio está a la vista. Devuelve cómo dejar de escuchar. */
+export function alIrAPedidosProfesionales(hacer: () => void): () => void {
+  window.addEventListener(EVENTO_DE_IR_A_PEDIDOS, hacer);
+  return () => window.removeEventListener(EVENTO_DE_IR_A_PEDIDOS, hacer);
+}
+
+const EVENTO_DE_PEDIDOS_CAMBIADOS = 'be-admin-pedidos-profesionales-cambiados';
+
+/** Un pedido se resolvió en la sección: la tarjeta de «Lo que espera una acción» vuelve a contar. */
+export function avisarQueCambiaronLosPedidos(): void {
+  window.dispatchEvent(new Event(EVENTO_DE_PEDIDOS_CAMBIADOS));
+}
+
+export function alCambiarLosPedidosProfesionales(hacer: () => void): () => void {
+  window.addEventListener(EVENTO_DE_PEDIDOS_CAMBIADOS, hacer);
+  return () => window.removeEventListener(EVENTO_DE_PEDIDOS_CAMBIADOS, hacer);
+}
 
 // ─── Incorporar desde la navegación ───────────────────────────────────────────────────────────────
 

@@ -44,7 +44,7 @@ function DetalleDeLaSesion({ ocurrencia, token, sesionPerdida }: { ocurrencia: O
   const pedir = useCallback(() => api.sesionParaRegistrar(token, ocurrencia.occurrenceId), [token, ocurrencia.occurrenceId]);
   const { r, cargar } = useLecturaRecordada(token, `entrenamiento-sesion:${ocurrencia.occurrenceId}`, pedir, sesionPerdida);
   const [tecnica, setTecnica] = useState<string | null>(null);
-  if (!r) return <Cargando />;
+  if (!r) return <Cargando forma="plan" />;
   const sesion = r.ok ? r.datos.data.session : sesionDesdeLaOcurrencia(ocurrencia.plannedSession);
   // DL-192: el RIR de cada serie, en la notación del plan (API-SER-02); sin leerla, RIR.
   const notacion = notacionDeLaLectura(r.ok ? r.datos.data : null);

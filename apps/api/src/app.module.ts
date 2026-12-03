@@ -39,6 +39,7 @@ import { ProcesoModule } from './proceso/proceso.module';
 import { ResumenesModule } from './resumenes/resumenes.module';
 import { HistoriaAnteriorModule } from './historia-anterior/historia-anterior.module';
 import { CompartirModule } from './compartir/compartir.module';
+import { RegistroDiarioModule } from './registro-diario/registro-diario.module';
 
 export interface OpcionesApp {
   readonly entorno: Entorno;
@@ -125,6 +126,8 @@ export class AppModule {
         IncidenciasModule,
         // WP-RECORRIDOS-GUIADOS (DL-195): los recorridos guiados que vio u omitió cada usuario (familia RGU).
         RecorridosModule,
+        // DL-209: el registro diario de la persona, pasos, peso y horas de sueño (familia DIA).
+        RegistroDiarioModule,
       ],
       // 09v7 T16: todo error sale como ErrorEnvelope, sin detalle interno (DL-005).
       providers: [{ provide: APP_FILTER, useClass: FiltroDeErrores }],

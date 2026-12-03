@@ -16,7 +16,7 @@ import { COPY, COPY_METODOS_DE_ACCESO as C, type MetodosDeAccesoResponse } from 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { ErrorConReintento } from '../../components/estados';
+import { Cargando, ErrorConReintento } from '../../components/estados';
 import { Aviso } from '../../components/formulario';
 import { api } from '../../lib/api';
 import { dia } from '../../lib/formato';
@@ -89,7 +89,7 @@ export function ComoEntras({ token, alReautenticar }: { token: string; alReauten
           ) : null}
         </Aviso>
       ) : null}
-      {metodos === null ? <p aria-busy="true">{C.cargando}</p> : null}
+      {metodos === null ? <Cargando forma="renglones" filas={2} que={C.cargando.replace(/^Cargando\s*/i, '').replace(/…$/, '')} /> : null}
       {metodos === 'falla' ? <ErrorConReintento mensaje={C.sinLeer} onReintentar={() => void leer()} /> : null}
       {metodos && metodos !== 'falla' ? (
         <>

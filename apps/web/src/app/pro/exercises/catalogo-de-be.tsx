@@ -179,7 +179,7 @@ export function CatalogoDeBe({ token, sesionPerdida }: { token: string; sesionPe
             </span>
           ) : null}
         </p>
-        {lectura.tipo === 'cargando' ? <Cargando /> : null}
+        {lectura.tipo === 'cargando' ? <Cargando forma="tarjeta" filas={3} /> : null}
         {lectura.tipo === 'falla' ? (
           <Aviso tipo="error">
             <p>No pudimos leer el catálogo. {lectura.motivo}</p>

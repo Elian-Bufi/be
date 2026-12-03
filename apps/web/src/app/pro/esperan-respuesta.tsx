@@ -10,8 +10,10 @@
  * Va por antigüedad, lo que espera hace más primero (`mesa.ts`), sin colores ni marcas por persona. Cada lista que no se
  * pudo leer lo dice en su lugar: una falla no es «nada espera».
  */
-import { COPY_CARTERA, fechaCivil, numero, type Invitacion, type SolicitudDeVinculo } from '@be/domain';
+import { COPY_CARTERA, CUANDO_DEL_EJEMPLO, fechaCivil, numero, type Invitacion, type SolicitudDeVinculo } from '@be/domain';
 import { Enlace } from '../../components/enlace';
+import { VistaDeEjemplo } from '../../components/ejemplo';
+import { Cargando } from '../../components/estados';
 import { useId } from 'react';
 import { Icono } from '../../components/icono';
 import { Retrato } from '../../components/retrato';
@@ -32,7 +34,10 @@ export function EsperanRespuesta({
   zona,
   onVerSolicitudes,
   onVerInvitaciones,
+  ejemplo = null,
 }: {
+  /** DL-211: la cartera de ejemplo, solo con el escritorio sin nadie (`escritorioSinNadie`). */
+  ejemplo?: EstadoDeLaCartera | null;
   cartera: EstadoDeLaCartera;
   /** Las solicitudes enviadas por esta cuenta como profesional. */
   solicitudes: ListaQueEspera<SolicitudDeVinculo>;
@@ -52,6 +57,7 @@ export function EsperanRespuesta({
     (f): f is string => f !== null,
   );
   const cargando = cartera.tipo === 'cargando' || solicitudes.tipo === 'cargando' || invitaciones.tipo === 'cargando';
+  const deEjemplo = ejemplo?.tipo === 'listo' ? loQueEspera(ejemplo.items, [], [], zona) : [];
 
   return (
     <section id="esperan-respuesta" className="tarjeta-del-espacio esperan" aria-labelledby={`${id}-titulo`} tabIndex={-1} data-recorrido="esperan-respuesta">
@@ -66,18 +72,32 @@ export function EsperanRespuesta({
       ) : null}
       {items.length === 0 ? (
         cargando ? (
-          <p className="cargando" role="status">
-            Cargando lo que espera respuesta…
-          </p>
+          <Cargando forma="lista" filas={2} que="lo que espera respuesta" />
         ) : fallas.length === 0 ? (
-          <p className="pendientes__vacio">
-            {/* B01: sin el ícono del título repetido en el renglón vacío. */}
-            {COPY_MESA.vacioEsperan}
-          </p>
+          <>
+            <p className="pendientes__vacio">
+              {/* B01: sin el ícono del título repetido en el renglón vacío. */}
+              {COPY_MESA.vacioEsperan}
+            </p>
+            {/* DL-211: debajo del aviso, un formulario de ejemplo que espera respuesta, inerte y rotulado. */}
+            {deEjemplo.length > 0 ? (
+              <VistaDeEjemplo cuando={CUANDO_DEL_EJEMPLO.esperan} resumen="Un formulario de ejemplo que espera la respuesta de una persona.">
+                {lista(deEjemplo)}
+              </VistaDeEjemplo>
+            ) : null}
+          </>
         ) : null
       ) : (
+        lista(items)
+      )}
+      {items.length > 0 ? <p className="visualmente-oculto">{numero(items.length)} en total.</p> : null}
+    </section>
+  );
+
+  function lista(estos: typeof items) {
+    return (
         <ul className="esperan__lista">
-          {items.map((e) => {
+          {estos.map((e) => {
             if (e.tipo === 'formulario') {
               const p = e.pendiente;
               const quien = nombres.delAsesorado(p.advisee);
@@ -128,9 +148,7 @@ export function EsperanRespuesta({
             );
           })}
         </ul>
-      )}
-      {items.length > 0 ? <p className="visualmente-oculto">{numero(items.length)} en total.</p> : null}
-    </section>
-  );
+    );
+  }
 }
 

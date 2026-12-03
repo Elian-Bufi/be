@@ -29,7 +29,8 @@ import { Aviso, Campo, ResumenDeErrores } from '../../components/formulario';
 import { CampoDeNombreYApellido } from '../../components/nombre-y-apellido';
 import { AVISOS_DE_PRUEBA_VISIBLES } from '../../lib/ambiente';
 import { api, nuevaClaveDeIdempotencia } from '../../lib/api';
-import { COPY, destinoSeguro } from '../../lib/copy';
+import { COPY } from '../../lib/copy';
+import { buscarInicioPropio } from '../../lib/inicio';
 import { errorDelNombre, mensajeDelNombreEn } from '../../lib/nombre-y-apellido';
 import { useSesion } from '../../lib/sesion';
 
@@ -72,10 +73,13 @@ export function FormularioDeRegistro() {
     clave.current = nuevaClaveDeIdempotencia();
   };
 
-  /** La sesión que abre Google (API-GOO-01 o 03): se guarda como la del login y lleva a Cuenta. */
+  /**
+   * La sesión que abre Google (API-GOO-01 o 03): se guarda como la del login y lleva al mismo inicio (DL-211): el
+   * profesional que ya tenía cuenta, a su espacio, y el resto, a su Inicio.
+   */
   function entrarConGoogle(respuesta: IniciarSesionResponse) {
     guardar(respuesta);
-    router.push(destinoSeguro(null));
+    void buscarInicioPropio(respuesta.data.session.accessToken).then((destino) => router.push(destino));
   }
 
   async function enviar(evento: FormEvent) {

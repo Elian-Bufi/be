@@ -40,7 +40,7 @@ export function TiemposDeLaEjecucion({ token, executionId, nombreDe, sesionPerdi
   if (!r) {
     return (
       <Seccion titulo={e.tiemposDeLaSesion} icono="medido">
-        <Cargando />
+        <Cargando forma="renglones" />
       </Seccion>
     );
   }

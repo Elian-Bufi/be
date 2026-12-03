@@ -221,10 +221,12 @@ test('TEST-RR-32 · cada valor abre su evolución, con el período de la anterio
   assert.match(EVOLUCION, /no tiene observaciones en este período: se muestra/);
 });
 
-test('TEST-RR-30 · la figura la elige el profesional, arranca elegida (la última de su navegador o la de la lámina), no viaja a la API ni se deduce; los valores van en HTML', () => {
-  // Pedido de Elián (2/12): la figura venía sin elegir y no se veía el cuerpo. Ahora arranca con la última de este navegador.
-  assert.match(PANTALLA, /const \[sexo, setSexo\] = useState<SexoDeLaLamina>\(FIGURA_POR_OMISION\);/, 'empieza con una figura');
-  assert.match(PANTALLA, /const antes = figuraElegidaAntes\(\);\s*if \(antes\) setSexo\(antes\);/, 'la última del navegador, después de montar');
+test('TEST-RR-30 · la figura la elige el profesional, arranca elegida (el sexo declarado, la última de su navegador o la de la lámina), no viaja a la API ni se deduce; los valores van en HTML', () => {
+  // Pedido de Elián (2/12): la figura venía sin elegir y no se veía el cuerpo. Manda lo que elige el profesional; si no
+  // eligió, el sexo que la persona declaró en la app (DL-208); si no, la última de este navegador; si no, la de la lámina.
+  assert.match(PANTALLA, /const \[elegida, setElegida\] = useState<SexoDeLaLamina \| null>\(null\);/, 'nada elegido al entrar');
+  assert.match(PANTALLA, /const sexo: SexoDeLaLamina = elegida \?\? figuraDelSexo\(perfilDeLaPersona\?\.sex\) \?\? antes \?\? FIGURA_POR_OMISION;/, 'el orden de lo que manda');
+  assert.match(PANTALLA, /setAntes\(figuraElegidaAntes\(\)\);/, 'la última del navegador, después de montar');
   assert.match(PANTALLA, /recordarLaFigura\(s\);/, 'al elegir, la recuerda');
   const FIGURA = leer('pro/advisees/anthropometry/figura-elegida.ts');
   assert.match(FIGURA, /export const FIGURA_POR_OMISION: SexoDeLaLamina = 'HOMBRE';/);

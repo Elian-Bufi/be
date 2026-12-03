@@ -45,7 +45,7 @@
  */
 import Constants from 'expo-constants';
 import { StatusBar } from 'expo-status-bar';
-import { AVISOS_DE_PRUEBA, type SecretoDeInvitacionRequest } from '@be/domain';
+import { AVISOS_DE_PRUEBA } from '@be/domain';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, AppState, BackHandler, Image, KeyboardAvoidingView, Linking, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -54,16 +54,17 @@ import { api, apiConfigurada, consultarCuentaConSenal, extra, loQueFaltaParaSegu
 import { ProveedorDeApariencia, useApariencia, useAparienciaGuardada } from './src/apariencia';
 import { BarraDeZonas, FundidoSobreLaBarra } from './src/barra-de-zonas';
 import { disposicionDeLaBarra, lugarDelContenido } from './src/disposicion-de-la-barra';
-import { ZONAS } from './src/navegacion';
+import { destinoDeLaZona, ZONAS } from './src/navegacion';
+import { ContextoDeLaRutaVigente } from './src/ruta-vigente';
 import { almacenSeguro } from './src/almacen-seguro';
 import { esAvisoDeBe, renovar } from './src/avisos';
-import { invitacionDelEnlace } from './src/enlace-de-invitacion';
+import { crearPedidoPendiente, enlaceInicialSinAtender } from './src/enlaces-al-abrir';
 import { PantallaDeInvitacion } from './src/pantallas/invitacion';
 import { avisoQueAbrioLaApp, dependenciasDeAvisos, escucharAvisosRecibidos, escucharAvisosTocados } from './src/avisos-del-telefono';
 import { Cabecera, DesvanecidoDeLaCabecera } from './src/cabecera';
 import { ProveedorDeCambios, preguntarAntesDeSalir } from './src/cambios-sin-guardar';
 import { crearRegistroDeCambios, salirConCuidado } from './src/registro-de-cambios';
-import { useCuentaDelEntrenamiento, useHayEntrenamientoEnCurso } from './src/entrenamiento-en-curso';
+import { useCuentaDelEntrenamiento, useEntrenamientoEnCursoDelTelefono, useHayEntrenamientoEnCurso } from './src/entrenamiento-en-curso';
 import { borraLosBorradores } from './src/borrador-de-formulario';
 import { borradoresDeFormularios } from './src/formularios-en-el-telefono';
 import { actualizarLoQueSeVe, exigirVerificacion, horaDeLoQueVesAhora, memoria, useHayActualizaciones } from './src/lecturas';
@@ -98,6 +99,7 @@ import { PantallaDeInicio } from './src/pantallas/inicio';
 import { PantallaDeLogin } from './src/pantallas/login';
 import { PantallaDeRecuperarElAcceso } from './src/pantallas/recuperar-el-acceso';
 import { PantallaDeMisHabitos } from './src/pantallas/mis-habitos';
+import { PantallaDeMiRegistroDiario } from './src/pantallas/mi-registro-diario';
 import { PantallaDeNovedades } from './src/pantallas/novedades';
 import { PantallaDeHoy, PantallaDePlanActual, PantallaDeRegistroNutricional, PantallaDeRegistros } from './src/pantallas/nutricion';
 import { PantallaDeOpcionDeComida } from './src/pantallas/opcion-de-comida';
@@ -230,6 +232,9 @@ function Contenido() {
   // ya se está lleva al principio, como en las apps. Una raíz que trae un pedido (registrar, una medida) abre arriba.
   const rutaActual = useRef(ruta);
   rutaActual.current = ruta;
+  // DL-214 (E03): cuántas veces se navegó; quien espera una respuesta mira si cambió antes de mover a la persona.
+  const navegaciones = useRef(0);
+  const [marcaDeLaRuta] = useState(() => () => navegaciones.current);
   const alturaActual = useRef(0);
   // La cabecera responde al desplazamiento (AV2-T26): un valor de 0 a 1 que mueve solo la opacidad de su capa y del
   // desvanecido, con el controlador nativo. Se anima al cruzar el umbral, no en cada evento: nada de React se vuelve a
@@ -274,8 +279,11 @@ function Contenido() {
   // DL-133: las novedades sin leer, para la campana; `null` mientras no se sabe. Y si un aviso tocado espera la sesión.
   const [sinLeer, setSinLeer] = useState<number | null>(null);
   const avisoPendiente = useRef(esAvisoDeBe(avisoQueAbrioLaApp()));
-  /** DL-136: la invitación de un enlace que llegó sin sesión; se abre al iniciarla. */
-  const invitacionPendiente = useRef<SecretoDeInvitacionRequest | null>(null);
+  /**
+   * DL-136 y el recordatorio del profesional: el enlace que llegó sin sesión (una invitación o `/abrir/…`), por ejemplo en
+   * el arranque en frío mientras se verifica la sesión guardada; se abre al aparecer la sesión (src/enlaces-al-abrir.ts).
+   */
+  const [destinoPendiente] = useState(crearPedidoPendiente);
 
   /** Muestra una pantalla ya resuelta. La usan `ir` (que resuelve el origen con `navegar`) y volver (con `anterior`). */
   const mostrar = useCallback(
@@ -286,6 +294,8 @@ function Contenido() {
       restauracion.pedir(y, performance.now());
       // Dos toques seguidos, antes de que la pantalla se vuelva a dibujar, parten de la pantalla nueva y no de la vieja.
       rutaActual.current = r;
+      // DL-214 (E03): cada navegación cambia la marca de la pantalla vigente (src/ruta-vigente.ts).
+      navegaciones.current++;
       setRuta(r);
       desplazamiento.current?.scrollTo({ y: 0, animated: false });
     },
@@ -495,11 +505,8 @@ function Contenido() {
       avisoPendiente.current = false;
       ir({ nombre: 'novedades' });
     }
-    if (invitacionPendiente.current) {
-      const secreto = invitacionPendiente.current;
-      invitacionPendiente.current = null;
-      ir({ nombre: 'invitacion', secreto });
-    }
+    const pendiente = destinoPendiente.alIniciarSesion();
+    if (pendiente) ir(pendiente);
     const alVolver = AppState.addEventListener('change', (momento) => {
       if (momento === 'active') {
         void actualizarSinLeer();
@@ -511,21 +518,23 @@ function Contenido() {
       alVolver.remove();
       alLlegar();
     };
-  }, [tokenDeLaSesion, actualizarSinLeer, actualizarMarca, ir]);
+  }, [tokenDeLaSesion, actualizarSinLeer, actualizarMarca, ir, destinoPendiente]);
 
-  // DL-136: el enlace de una invitación, con la app cerrada (el enlace que la abrió) o abierta. Con sesión, abre la
-  // invitación; sin sesión, queda pendiente: no se interrumpe la verificación de una credencial guardada.
+  // DL-136 y el recordatorio del profesional (`/abrir`, `/abrir/nutricion`, `/abrir/entrenamiento`): el enlace, con la app
+  // cerrada (el que la abrió) o abierta. Con sesión, abre la invitación, Inicio o la pantalla principal del área; sin
+  // sesión, queda pendiente y se abre al iniciarla: no se interrumpe la verificación de una credencial guardada. El enlace
+  // que abrió la app se atiende una sola vez por proceso: si Android recrea la actividad, no se vuelve a navegar.
   useEffect(() => {
     const abrir = (url: string | null) => {
-      const secreto = invitacionDelEnlace(url);
-      if (!secreto) return;
-      if (sesionActual.current) ir({ nombre: 'invitacion', secreto });
-      else invitacionPendiente.current = secreto;
+      const ruta = destinoPendiente.recibir(url, Boolean(sesionActual.current));
+      if (ruta) ir(ruta);
     };
-    void Linking.getInitialURL().then(abrir).catch(() => undefined);
+    void Linking.getInitialURL()
+      .then((url) => abrir(enlaceInicialSinAtender(url)))
+      .catch(() => undefined);
     const suscripcion = Linking.addEventListener('url', ({ url }) => abrir(url));
     return () => suscripcion.remove();
-  }, [ir]);
+  }, [ir, destinoPendiente]);
 
   // Tocar un aviso de BE abre Novedades; sin sesión, queda pendiente hasta iniciarla (el aviso no muestra nada).
   useEffect(
@@ -660,6 +669,9 @@ function Contenido() {
   // Desde PA-02, también la sesión de entrenamiento lleva la barra: lo escrito queda guardado en el teléfono.
   const conBarra = conSesion && !sinBarraInferior(ruta);
   const entrenamientoEnCurso = useHayEntrenamientoEnCurso();
+  // DL-214 (E04): con un entrenamiento en curso en este teléfono, Entrenamiento en la barra lleva a la sesión.
+  const sesionQueSuena = useEntrenamientoEnCursoDelTelefono();
+  const irDesdeLaBarra = (r: Ruta) => irConCuidado(r.nombre === 'entrenamiento' ? destinoDeLaZona('entrenamiento', sesionQueSuena, rutaActual.current) : r);
   const conMarcaEnPerfil = useMarcaEnPerfil();
   // DL-166 (PV-11): durante la sesión en vivo, la fila de acciones y la barra van fijas, apiladas y opacas; nada flota.
   const filaDeLaSesion = useFilaFija();
@@ -729,6 +741,7 @@ function Contenido() {
       >
         <ProveedorDeCambios registro={registroDeCambios}>
         <ContextoDelTitulo.Provider value={tituloCompartido}>
+        <ContextoDeLaRutaVigente.Provider value={marcaDeLaRuta}>
           {!apiConfigurada ? <Aviso tipo="error" titulo="Este build no tiene una API configurada." /> : null}
 
           {recuperacion && faseDeLaRecuperacion ? (
@@ -884,6 +897,7 @@ function Contenido() {
               {ruta.nombre === 'mis-solicitudes' ? <PantallaDeFormularios token={sesion.token} identidadId={sesion.identidadId} salir={salir} ir={ir} /> : null}
               {ruta.nombre === 'mi-solicitud' ? <PantallaDeMiSolicitud key={ruta.id} token={sesion.token} identidadId={sesion.identidadId} id={ruta.id} salir={salir} volver={volverAFormularios} ir={ir} subir={subir} /> : null}
               {ruta.nombre === 'mis-habitos' ? <PantallaDeMisHabitos token={sesion.token} salir={salir} ir={ir} subir={subir} /> : null}
+              {ruta.nombre === 'mi-registro-diario' ? <PantallaDeMiRegistroDiario token={sesion.token} salir={salir} ir={ir} /> : null}
               {ruta.nombre === 'privacidad' ? <PantallaDePrivacidad token={sesion.token} salir={salir} ir={ir} volver={volver} /> : null}
             </>
           ) : null}
@@ -892,6 +906,7 @@ function Contenido() {
               <Boton texto="Iniciar sesión" onPress={() => ir({ nombre: 'login' })} />
             </Aviso>
           ) : null}
+        </ContextoDeLaRutaVigente.Provider>
         </ContextoDelTitulo.Provider>
         </ProveedorDeCambios>
       </ScrollView>
@@ -903,7 +918,7 @@ function Contenido() {
       {/* La barra flota debajo del final del área que se desplaza (lugar.margenAbajo). Resalta la raíz donde empezó el
           camino hasta esta pantalla; en Novedades, ninguna. */}
       {enLaSesion && filaDeLaSesion ? <FilaFijaDeLaSesion fila={filaDeLaSesion} abajo={altoDeLaBarra ?? 0} alMedir={setAltoDeLaFila} /> : null}
-      {conSesion ? <BarraDeZonas actual={pestanaActiva(ruta)} ir={irConCuidado} alMedir={setAltoDeLaBarra} oculta={!conBarra} entrenamientoEnCurso={entrenamientoEnCurso} marcaEnPerfil={conMarcaEnPerfil} fija={enLaSesion} /> : null}
+      {conSesion ? <BarraDeZonas actual={pestanaActiva(ruta)} ir={irDesdeLaBarra} alMedir={setAltoDeLaBarra} oculta={!conBarra} entrenamientoEnCurso={entrenamientoEnCurso} marcaEnPerfil={conMarcaEnPerfil} fija={enLaSesion} /> : null}
       {/* Los íconos de la barra del sistema: claros sobre Azul noche, oscuros sobre Claro. */}
       <StatusBar style={BARRA_DEL_SISTEMA[tema]} />
     </KeyboardAvoidingView>

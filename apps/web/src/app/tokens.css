@@ -185,6 +185,79 @@
   --destello-1: #1e6bf21a;
   --destello-2: #27d5f914;
   --resplandor: #1e6bf259;
+  /* La portada de alta gama (pedido de Dirección del 2026-12-02; maqueta A aprobada): `app/presentacion.css`. Las bandas
+     blancas son un blanco limpio en Claro y un azul de superficie en Azul noche; las bandas Azul noche, el teléfono
+     dibujado y la esfera son los mismos en los dos temas (los `--presentacion-noche-*`, el cian y los del teléfono solo
+     se escriben acá). Los textos y las marcas se miden en `scripts/contraste.test.cjs` (PARES_PRESENTACION). */
+  --presentacion-papel: #ffffff;
+  --presentacion-papel-2: #f4f7fb;
+  --presentacion-tinta: #0a1f44;
+  --presentacion-tenue: #566881;
+  --presentacion-linea: #e2e9f3;
+  --presentacion-linea-fuerte: #b3c2d6;
+  --presentacion-acento: #1e6bf2;
+  --presentacion-acento-texto: #135ddf;
+  --presentacion-boton: #1e6bf2;
+  --presentacion-boton-activo: #1453c9;
+  --presentacion-boton-texto: #ffffff;
+  --presentacion-foco: #b45309;
+  --presentacion-banda: #1e6bf214;
+  --presentacion-area-n: #00708a;
+  --presentacion-area-e: #0b62a4;
+  --presentacion-area-a: #7b3fb5;
+  --presentacion-libre: #0b62a4;
+  --presentacion-grasa: #0f9488;
+  --presentacion-sombra: 0 1px 2px #0a1f4412, 0 30px 70px -30px #0a1f4455;
+  --presentacion-noche-fondo: #011325;
+  --presentacion-noche-fondo-2: #021a30;
+  --presentacion-noche-sup: #052238;
+  --presentacion-noche-linea: #13314d;
+  --presentacion-noche-linea-2: #25496b;
+  --presentacion-noche-texto: #f2f7fc;
+  --presentacion-noche-tenue: #a3b1c2;
+  --presentacion-noche-foco: #fbbf24;
+  --presentacion-noche-area-n: #2bb3a3;
+  --presentacion-noche-area-e: #7cb8ff;
+  --presentacion-noche-area-a: #c9a7ff;
+  --presentacion-noche-libre: #4f97ea;
+  --presentacion-noche-grasa: #16a085;
+  --presentacion-noche-sombra: 0 40px 90px -40px #000000cc;
+  --presentacion-cian: #27d5f9;
+  --presentacion-cian-texto: #46e2f3;
+  --presentacion-cian-activo: #8ae9fb;
+  --presentacion-cian-velo: #27d5f91f;
+  --presentacion-mascara: #000000;
+  --presentacion-astro-luz: #27d5f938;
+  --presentacion-astro-luz-2: #27d5f914;
+  --presentacion-dial-trazo: #8fb7d6;
+  --presentacion-dial-numero: #8fa3ba;
+  --presentacion-escena-luz: #27d5f91c;
+  --presentacion-escena-luz-centro: #27d5f92b;
+  --presentacion-lupa-arriba: #072a45;
+  --presentacion-lupa-sombra: #011325cc;
+  --presentacion-lupa-brillo: #ffffff12;
+  --presentacion-marco-blanco-fondo: #ffffff;
+  --presentacion-marco-blanco-borde: #dce6f4;
+  --presentacion-marco-blanco-tinta: #566881;
+  --presentacion-globo-sombra: #000000a6;
+  --presentacion-descarga-fondo: #052238b3;
+  --presentacion-tarifa-luz: #27d5f926;
+  --presentacion-tel-canto-luz: #6b7c90;
+  --presentacion-tel-canto-luz-2: #55667a;
+  --presentacion-tel-canto: #1a2430;
+  --presentacion-tel-cuerpo: #0b1118;
+  --presentacion-tel-borde: #2d3a4a;
+  --presentacion-tel-boton: #4b5b6e;
+  --presentacion-tel-sombra: #000000f0;
+  --presentacion-tel-contorno: #00000080;
+  --presentacion-tel-pantalla: #071523;
+  --presentacion-tel-pantalla-2: #03080e;
+  --presentacion-tel-texto: #e8f1fa;
+  --presentacion-tel-camara: #000000;
+  --presentacion-tel-camara-aro: #121a24;
+  --presentacion-tel-camara-borde: #1c2733;
+  --presentacion-tel-velo: #06111c;
+  --presentacion-tel-velo-2: #02070d;
   color-scheme: light;
 }
 
@@ -270,5 +343,25 @@
   --destello-1: #1d98de2e;
   --destello-2: #27d5f91f;
   --resplandor: #27d5f966;
+  /* La portada: las bandas blancas pasan a un azul de superficie y la alternancia con el Azul noche sigue. */
+  --presentacion-papel: #061c31;
+  --presentacion-papel-2: #0a2540;
+  --presentacion-tinta: #f4f8fc;
+  --presentacion-tenue: #a3b1c2;
+  --presentacion-linea: #173a58;
+  --presentacion-linea-fuerte: #2f5a7e;
+  --presentacion-acento: #27d5f9;
+  --presentacion-acento-texto: #46e2f3;
+  --presentacion-boton: #27d5f9;
+  --presentacion-boton-activo: #8ae9fb;
+  --presentacion-boton-texto: #011325;
+  --presentacion-foco: #fbbf24;
+  --presentacion-banda: #27d5f91c;
+  --presentacion-area-n: #2bb3a3;
+  --presentacion-area-e: #7cb8ff;
+  --presentacion-area-a: #c9a7ff;
+  --presentacion-libre: #4f97ea;
+  --presentacion-grasa: #16a085;
+  --presentacion-sombra: 0 30px 70px -30px #000000b3;
   color-scheme: dark;
 }

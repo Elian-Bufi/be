@@ -35,8 +35,11 @@ import type { ActorAutenticado } from '../sesion/sesion.guard';
 import { ALMACEN_DE_MEDIOS, type AlmacenDeMedios } from './almacen-de-medios';
 import { leerCuerpoCrudo } from './cuerpo-crudo';
 import { EjecutorDeMedios } from './ejecutor';
-import { procesarImagen, sha256, tipoAdmitido, variantesDesdeLoGuardado } from './procesamiento-de-imagen';
+import { miniaturaDesdeLoGuardado, procesarImagen, sha256, tipoAdmitido, variantesDesdeLoGuardado, type ImagenGuardable } from './procesamiento-de-imagen';
 import { RutasFirmadas } from './rutas-firmadas';
+
+/** Lo que genera una lectura perezosa: la grande (solo de la imagen de una receta) y la miniatura. */
+type VariantesGeneradas = { readonly grande: ImagenGuardable<'image/webp'> | null; readonly miniatura: ImagenGuardable<'image/webp'> };
 
 /** DL-191: la variante del contrato y la de la base. */
 const VARIANTE_EN_LA_BASE: Readonly<Record<VarianteDeMedio, VarianteEnLaBase>> = { thumbnail: 'MINIATURA', large: 'GRANDE' };
@@ -121,7 +124,8 @@ export function medioApi(m: FilaDeMedio): Medio {
     mediaId: m.id,
     purpose: FINALIDAD_HACIA_API[m.finalidad],
     status: ESTADO_HACIA_API[m.estado],
-    // DL-191: la imagen de una receta subida desde entonces se guarda en WebP; lo de antes y lo demás, en JPEG.
+    // Todo lo subido desde el 2026-12-02 (y la imagen de una receta desde DL-191) está en WebP; un medio de antes que no
+    // pasó a WebP con el comando `a-webp`, en JPEG.
     contentType: disponible ? (m.tipoProcesado === 'image/webp' ? 'image/webp' : 'image/jpeg') : null,
     byteSize: disponible ? m.bytesProcesados : null,
     width: disponible ? m.anchoProcesado : null,
@@ -161,7 +165,8 @@ function rechazarTipoOTamanoNoAdmitido(cuerpo: unknown): void {
 /**
  * DL-120 · medios privados (API-MED-01 a 05; 09v12 §24; 08 §21).
  * - **Subir** es intención (MED-01, con sesión) más bytes (MED-02, con la ruta firmada de 10 minutos). El servidor valida
- *   tipo, tamaño, medidas y decodificación, y guarda un JPEG recodificado sin metadatos.
+ *   tipo, tamaño, medidas y decodificación, y guarda un WebP recodificado sin metadatos, con su miniatura (2026-12-02;
+ *   antes, un JPEG).
  * - **Leer** es acceso (MED-03, con sesión: decide el PDP y se audita cada acceso) más bytes (MED-04, con la ruta firmada
  *   de 15 minutos, sin caché).
  * - **Quién lee qué** (§6): la imagen de una receta, su profesional y el asesorado con un plan (vigente o histórico) que
@@ -193,17 +198,19 @@ export class MediosService {
   ) {}
 
   /** DL-191 · las variantes perezosas que se están generando, por medio: dos lecturas a la vez esperan la misma. */
-  private readonly generando = new Map<string, Promise<Awaited<ReturnType<typeof variantesDesdeLoGuardado>>>>();
+  private readonly generando = new Map<string, Promise<VariantesGeneradas>>();
 
   /**
    * DL-191 (REC-D02) · genera las variantes de un medio de antes, de a {@link GENERACIONES_A_LA_VEZ} por proceso: una lista
    * con muchas fotos viejas que se abre por primera vez no decodifica todas a la vez (memoria y CPU acotadas), y la misma
-   * imagen pedida dos veces se genera una sola.
+   * imagen pedida dos veces se genera una sola. La imagen de una receta, las dos; las demás (2026-12-02), la miniatura.
    */
-  private variantesDe(medioId: string, guardado: Buffer): Promise<Awaited<ReturnType<typeof variantesDesdeLoGuardado>>> {
+  private variantesDe(medioId: string, guardado: Buffer, deReceta: boolean): Promise<VariantesGeneradas> {
     const ya = this.generando.get(medioId);
     if (ya) return ya;
-    const pedido = turnosDeGeneracion.con(() => variantesDesdeLoGuardado(guardado)).finally(() => this.generando.delete(medioId));
+    const generar = (): Promise<VariantesGeneradas> =>
+      deReceta ? variantesDesdeLoGuardado(guardado) : miniaturaDesdeLoGuardado(guardado).then((miniatura) => ({ grande: null, miniatura }));
+    const pedido = turnosDeGeneracion.con(generar).finally(() => this.generando.delete(medioId));
     this.generando.set(medioId, pedido);
     return pedido;
   }
@@ -338,7 +345,8 @@ export class MediosService {
           return { data: medioApi(igual) };
         }
       }
-      const imagen = await procesarImagen(cuerpo.bytes, tipo, deReceta ? 'VARIANTES_WEBP' : 'JPEG');
+      // Imágenes en WebP (2026-12-02): todo se guarda en WebP con su miniatura; la imagen de una receta, en sus variantes.
+      const imagen = await procesarImagen(cuerpo.bytes, tipo, deReceta ? 'VARIANTES_WEBP' : 'WEBP');
       return await conReintento(() =>
         this.prisma.$transaction(async (tx) => {
           const [medio] = await tx.$queryRaw<{ estado: FilaDeMedio['estado'] }[]>`SELECT "estado"::text AS "estado" FROM "medio" WHERE "id" = ${ruta.medioId}::uuid FOR NO KEY UPDATE`;
@@ -346,8 +354,8 @@ export class MediosService {
           // Dos subidas a la vez: la segunda encuentra lo de la primera y responde como un reintento.
           if (medio.estado === 'DISPONIBLE') return { data: this.mismaSubida(await tx.medio.findUniqueOrThrow({ where: { id: ruta.medioId } }), cuerpo.bytes) };
           await this.almacen.guardar(tx, ruta.medioId, imagen.procesada.contenido);
-          // DL-191: la miniatura de la imagen de una receta; la grande es lo guardado.
-          if (imagen.miniatura) await this.almacen.guardarVariante(tx, ruta.medioId, 'MINIATURA', imagen.miniatura);
+          // DL-191: la miniatura (desde el 2026-12-02, de toda imagen); la grande de una receta es lo guardado.
+          await this.almacen.guardarVariante(tx, ruta.medioId, 'MINIATURA', imagen.miniatura);
           const actualizado = await tx.medio.update({
             where: { id: ruta.medioId },
             data: {
@@ -427,8 +435,9 @@ export class MediosService {
           throw this.ejecutor.noRevelable({ operacion: 'API-MED-03', actorId: actor.identidadId, recurso, ...(medio ? { alcance: ALCANCE_DE_FINALIDAD[medio.finalidad] } : {}) }, ctx);
         }
         const sujetoId = await this.decidirSegunFinalidad(tx, actor, medio, ctx);
-        // DL-191: la variante es de la imagen de una receta; en las otras finalidades no cambia nada. La de una receta del
-        // Recetario de BE no es un dato de nadie: vale más y se puede guardar en el navegador (REC-D10).
+        // DL-191: la variante va firmada en la ruta; desde el 2026-12-02, de cualquier finalidad (la miniatura de una foto
+        // de comida o de un ejercicio; su grande es lo guardado). La de una receta del Recetario de BE no es un dato de
+        // nadie: vale más y se puede guardar en el navegador (REC-D10).
         const deReceta = medio.finalidad === 'RECETA_REFERENCIA';
         const guardable = deReceta && (await esImagenDelRecetario(tx, medio.id));
         const vence = guardable ? this.rutas.vencimientoDelRecetario() : this.rutas.vencimiento('LECTURA');
@@ -447,7 +456,7 @@ export class MediosService {
           },
           tx,
         );
-        const token = this.rutas.firmar(medio.id, 'LECTURA', vence, { variante: deReceta ? variante : null, guardable });
+        const token = this.rutas.firmar(medio.id, 'LECTURA', vence, { variante, guardable });
         return { data: { mediaId: medio.id, path: `/media/content/${token}`, expiresAt: vence.toISOString() } };
       },
     });
@@ -673,17 +682,23 @@ export class MediosService {
    * la miniatura, su fila. En un medio de antes (un JPEG de 1600 px) las dos se generan la primera vez que se piden, desde lo
    * guardado, fuera de la transacción, y quedan guardadas: la generación es perezosa e idempotente (dos lecturas a la vez
    * generan lo mismo y la segunda no escribe). Si no se pudiera generar, se sirve lo guardado.
+   * Imágenes en WebP (2026-12-02): la miniatura es de cualquier medio. En la foto de una comida o la imagen de un
+   * ejercicio, `large` es lo guardado (el WebP de 1600 px, o el JPEG de antes) y `thumbnail` su miniatura, que en un medio
+   * de antes se genera igual, perezosa, la primera vez.
    */
   async contenido(token: string, query: Record<string, unknown>): Promise<ContenidoDeMedio> {
     const ruta = this.rutas.verificar(token, 'LECTURA');
     if (!ruta) throw errores.recursoNoEncontrado();
     sinParametrosDeQuery(query);
     const guardableHasta = ruta.guardable ? ruta.vence : null;
+    let deReceta = false;
     const leido = await this.prisma.$transaction(async (tx) => {
       const medio = await tx.medio.findUnique({ where: { id: ruta.medioId }, select: { estado: true, finalidad: true, tipoProcesado: true } });
       if (medio?.estado !== 'DISPONIBLE') return null;
+      deReceta = medio.finalidad === 'RECETA_REFERENCIA';
       const tipoGuardado: ContenidoDeMedio['tipo'] = medio.tipoProcesado === 'image/webp' ? 'image/webp' : 'image/jpeg';
-      if (!ruta.variante || medio.finalidad !== 'RECETA_REFERENCIA' || (ruta.variante === 'large' && tipoGuardado === 'image/webp')) {
+      // Lo guardado: sin variante; la grande de un medio que no es de receta; la grande de una receta ya guardada en WebP.
+      if (!ruta.variante || (ruta.variante === 'large' && (!deReceta || tipoGuardado === 'image/webp'))) {
         const bytes = await this.almacen.leer(tx, ruta.medioId);
         return bytes ? { bytes, tipo: tipoGuardado, generar: false } : null;
       }
@@ -694,9 +709,9 @@ export class MediosService {
     });
     if (!leido) throw errores.recursoNoEncontrado();
     if (!leido.generar || !ruta.variante) return { bytes: leido.bytes, tipo: leido.tipo, guardableHasta };
-    let variantes: Awaited<ReturnType<typeof variantesDesdeLoGuardado>>;
+    let variantes: VariantesGeneradas;
     try {
-      variantes = await this.variantesDe(ruta.medioId, leido.bytes);
+      variantes = await this.variantesDe(ruta.medioId, leido.bytes, deReceta);
     } catch {
       return { bytes: leido.bytes, tipo: leido.tipo, guardableHasta };
     }
@@ -704,10 +719,10 @@ export class MediosService {
       // Se guarda si el medio sigue disponible: la base no deja escribir variantes de un medio suprimido.
       const [medio] = await tx.$queryRaw<{ estado: string }[]>`SELECT "estado"::text AS "estado" FROM "medio" WHERE "id" = ${ruta.medioId}::uuid FOR SHARE`;
       if (medio?.estado !== 'DISPONIBLE') return;
-      await this.almacen.guardarVariante(tx, ruta.medioId, 'GRANDE', variantes.grande);
+      if (variantes.grande) await this.almacen.guardarVariante(tx, ruta.medioId, 'GRANDE', variantes.grande);
       await this.almacen.guardarVariante(tx, ruta.medioId, 'MINIATURA', variantes.miniatura);
     });
-    const servida = ruta.variante === 'large' ? variantes.grande : variantes.miniatura;
+    const servida = ruta.variante === 'large' && variantes.grande ? variantes.grande : variantes.miniatura;
     return { bytes: servida.contenido, tipo: 'image/webp', guardableHasta };
   }
 

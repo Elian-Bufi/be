@@ -40,6 +40,14 @@ enum TipoDeMetodoDeAcceso {
   GOOGLE
 }
 
+/// DL-208 — el sexo para los cálculos, en el perfil propio: lo declara la persona desde la APK. NO_INDICA es una
+/// respuesta («Prefiero no decirlo»), distinta de no haber contestado (NULL en la versión).
+enum SexoParaLosCalculos {
+  FEMENINO
+  MASCULINO
+  NO_INDICA
+}
+
 /// Estado de sesión — infraestructura (06:1839 no la define). Lista blanca: ACTIVA → FINALIZADA | REVOCADA.
 enum EstadoDeSesion {
   ACTIVA
@@ -296,6 +304,8 @@ model Identidad {
   // DL-165, ronda 2.1 (D-17 nueva): los pedidos de acceso a los hábitos, de quien pide y de quien responde.
   pedidosDeAccesoHechos    PedidoDeAccesoAHabitos[] @relation("PedidoDeAccesoDelProfesional")
   pedidosDeAccesoRecibidos PedidoDeAccesoAHabitos[] @relation("PedidoDeAccesoALaPersona")
+  /// DL-209: el registro diario de la persona (pasos, peso y horas de sueño), versionado por día.
+  registroDiario           RegistroDiario[]         @relation("RegistroDiarioDeLaPersona")
   /// DL-163 D-13, ampliada (TB-52 a TB-56): lo que la persona comparte de otras áreas, a quién, y los pedidos de ver un plan.
   autorizacionesDeResumenes  AutorizacionDeResumenes[] @relation("AutorizacionDeResumenesDeLaPersona")
   destinatarioDeResumenes    DestinatarioDeResumenes[] @relation("DestinatarioDeResumenesDelProfesional")
@@ -316,6 +326,9 @@ model Identidad {
   // WP-USO-FINAL, UF-11 (DL-169; UF-T56): los restablecimientos del segundo factor, del profesional y del administrador que los hizo.
   restablecimientosDeSegundoFactor   RestablecimientoDeSegundoFactor[] @relation("RestablecimientoDelProfesional")
   restablecimientosDecididos         RestablecimientoDeSegundoFactor[] @relation("RestablecimientoDelAdministrador")
+  // DL-210: sus pedidos para ser profesional y lo que resolvió sobre pedidos (como administradora, o al corregir el suyo).
+  pedidosParaSerProfesional          PedidoParaSerProfesional[]             @relation("PedidoParaSerProfesionalDeLaIdentidad")
+  resolucionesDePedidosProfesionales ResolucionDePedidoParaSerProfesional[] @relation("ResolucionDePedidoParaSerProfesionalDelActor")
   // RF-068 (DL-172): las incidencias que reportó, las que tiene a cargo como administradora y los cambios que registró.
   incidenciasReportadas  Incidencia[]         @relation("IncidenciaDelReportante")
   incidenciasACargo      Incidencia[]         @relation("IncidenciaDelResponsable")
@@ -374,16 +387,24 @@ model PerfilPropio {
   @@map("perfil_propio")
 }
 
-/// Una versión del perfil propio (06 §5.5; REG-06-20): se agrega, nunca se edita ni se borra. Hoy lleva solo el nombre
-/// visible (C3, «contacto mínimo del vínculo», 08 §11): NULL es «sin nombre», y el profesional ve la referencia neutral.
+/// Una versión del perfil propio (06 §5.5; REG-06-20): se agrega, nunca se edita ni se borra. Lleva el nombre visible
+/// (C3, «contacto mínimo del vínculo», 08 §11): NULL es «sin nombre», y el profesional ve la referencia neutral. Desde
+/// DL-208 (pedido de Dirección del 2026-12-02), también el sexo para los cálculos y el teléfono celular, los dos
+/// opcionales. Cada versión copia lo que no cambia: cambiar el nombre no borra el teléfono, y al revés.
 model VersionDePerfilPropio {
-  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  perfilPropioId    String   @map("perfil_propio_id") @db.Uuid
+  id                String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  perfilPropioId    String               @map("perfil_propio_id") @db.Uuid
   /// 1, 2, 3…: el número de la versión dentro del perfil, y el `version` del contrato («v1»).
   numero            Int
-  nombreVisible     String?  @map("nombre_visible")
+  nombreVisible     String?              @map("nombre_visible")
+  /// DL-208: el que usan las fórmulas de energía y de composición corporal. NULL: la persona todavía no lo dijo;
+  /// NO_INDICA: prefirió no decirlo (el profesional lo elige en cada cálculo, como antes).
+  sexo              SexoParaLosCalculos?
+  /// DL-208: el celular, solo dígitos y con el código de país (E.164 sin el «+»: 5491155550000). Dato C3 (08 §4): lo ve
+  /// el profesional con un vínculo activo, para escribirle; nunca va a los logs, a los avisos ni a los correos.
+  telefono          String?
   procedencia       Json
-  momentoDeRegistro DateTime @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+  momentoDeRegistro DateTime             @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
 
   perfilPropio PerfilPropio  @relation("VersionesDelPerfilPropio", fields: [perfilPropioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   efectivaEn   PerfilPropio? @relation("VersionEfectivaDelPerfilPropio")
@@ -835,6 +856,67 @@ model RestablecimientoDeSegundoFactor {
   @@index([identidadId])
   @@index([administradorId])
   @@map("restablecimiento_de_segundo_factor")
+}
+
+// ─── DL-210 (pedido de Dirección del 2026-12-02): el pedido para ser profesional ──────────────────────────────────────
+// Una cuenta que se registró pide, desde su cuenta, que Administración la incorpore como profesional (API-SPR-01 y 02), y
+// Administración lo incorpora con la misma lógica de API-ADM-14 o no lo habilita, con un motivo (API-SPR-03 a 05). Lo que
+// Prisma no modela (solo agregar, la forma de cada fila, un solo pedido abierto por cuenta, quién resuelve y el orden de
+// los instantes) está en la migración 20261202160000.
+
+/// DL-210: cómo terminó un pedido para ser profesional. HABILITADO y NO_HABILITADO los decide un administrador; REEMPLAZADO,
+/// la cuenta, al corregir su pedido abierto (el nuevo queda abierto en su lugar).
+enum TipoDeResolucionDePedidoParaSerProfesional {
+  HABILITADO
+  NO_HABILITADO
+  REEMPLAZADO
+}
+
+/// DL-210: lo que una cuenta pide para entrar como profesional: el nombre profesional, el tipo, la matrícula de un
+/// sanitario, las áreas y un comentario. Es lo pedido, no lo verificado: el perfil lo crea Administración al incorporarla.
+/// Solo se agrega; cómo terminó es su resolución, otra fila. Abierto = sin resolución, y uno solo por cuenta.
+model PedidoParaSerProfesional {
+  id                    String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  identidadId           String                  @map("identidad_id") @db.Uuid
+  nombreProfesional     String                  @map("nombre_profesional")
+  tipo                  TipoDePerfilProfesional
+  /// Las dos o ninguna: un sanitario las lleva, un no sanitario no (CHECK).
+  matriculaNumero       String?                 @map("matricula_numero")
+  matriculaJurisdiccion String?                 @map("matricula_jurisdiccion")
+  /// De una a tres, sin repetir (trigger).
+  alcances              Alcance[]
+  /// Dónde trabaja, su formación o un teléfono, si quiere. Lo lee solo Administración.
+  comentario            String?
+  procedencia           Json
+  /// La hora de la base al pedirlo (`momentoDeLaBase`): ordena el pedido respecto de sus resoluciones.
+  momentoDeOcurrencia   DateTime                @map("momento_de_ocurrencia") @db.Timestamptz(3)
+  momentoDeRegistro     DateTime                @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  identidad  Identidad                             @relation("PedidoParaSerProfesionalDeLaIdentidad", fields: [identidadId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  resolucion ResolucionDePedidoParaSerProfesional?
+
+  @@index([identidadId, momentoDeOcurrencia(sort: Desc)])
+  @@map("pedido_para_ser_profesional")
+}
+
+/// DL-210: cómo terminó un pedido, una sola vez (la clave primaria es el pedido). HABILITADO: el administrador que lo
+/// incorporó, en la misma transacción que el perfil. NO_HABILITADO: el administrador y el motivo que lee la cuenta.
+/// REEMPLAZADO: la propia cuenta, al corregirlo. Solo se agrega.
+model ResolucionDePedidoParaSerProfesional {
+  pedidoId            String                                     @id @map("pedido_id") @db.Uuid
+  tipo                TipoDeResolucionDePedidoParaSerProfesional
+  actorId             String                                     @map("actor_id") @db.Uuid
+  /// Solo en NO_HABILITADO: lo que lee la cuenta (CHECK).
+  motivo              String?
+  procedencia         Json
+  momentoDeOcurrencia DateTime                                   @map("momento_de_ocurrencia") @db.Timestamptz(3)
+  momentoDeRegistro   DateTime                                   @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  pedido PedidoParaSerProfesional @relation(fields: [pedidoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor  Identidad                @relation("ResolucionDePedidoParaSerProfesionalDelActor", fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([actorId])
+  @@map("resolucion_de_pedido_para_ser_profesional")
 }
 
 // ─── WP-03 · M-03: solicitud, vínculo por alcance y consentimiento (06 §7) ─────────────────────
@@ -2946,6 +3028,35 @@ model PedidoDeAccesoAHabitos {
   @@map("pedido_de_acceso_a_habitos")
 }
 
+/// DL-209 (pedido de Dirección del 2026-12-02): el registro diario de la persona, que es de ella y no de un área: pasos,
+/// peso declarado y horas de sueño de una fecha civil, cada uno optativo y declarado por ella (SELF_REPORTED: el peso es el
+/// de su balanza, no el de una toma). Solo se agrega: corregir un día es una versión nueva, y la vigente es la de `version`
+/// más alta de esa persona y esa fecha. Lo ven los profesionales que reciben sus hábitos (la autorización de DL-165 D-9).
+/// Los límites, la fecha (nunca en el futuro) y la sucesión los exige la base (migración 20261202120000).
+model RegistroDiario {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  asesoradoId         String   @map("asesorado_id") @db.Uuid
+  /// La fecha civil del día, en la zona de la persona.
+  fecha               DateTime @db.Date
+  /// 1, 2, 3… por persona y fecha, sin huecos (el disparador de la migración lo exige).
+  version             Int
+  /// Entero de 0 a 100.000; null: no lo cargó (un hueco, no un cero).
+  pasos               Int?
+  /// En kg, de 20 a 400, con hasta dos decimales.
+  pesoKg              Decimal? @map("peso_kg") @db.Decimal(5, 2)
+  /// La noche anterior a la fecha, de 0 a 24 horas en cuartos de hora.
+  horasDeSueno        Decimal? @map("horas_de_sueno") @db.Decimal(4, 2)
+  procedencia         Json
+  /// La hora de la base al guardarla (`momentoDeLaBase`): la fecha no puede ser posterior a su día local.
+  momentoDeOcurrencia DateTime @map("momento_de_ocurrencia") @db.Timestamptz(3)
+  momentoDeRegistro   DateTime @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  asesorado Identidad @relation("RegistroDiarioDeLaPersona", fields: [asesoradoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([asesoradoId, fecha, version])
+  @@map("registro_diario")
+}
+
 // ─── WP-TABLERO-ALTA-GAMA · lo que la persona comparte de otras áreas (DL-163 D-13, ampliada; TB-52 a TB-56) ───────
 
 /// DL-163 D-13, ampliada: la autorización «Compartir con mis profesionales lo de otras áreas», activa o retirada. Retirarla
@@ -3805,7 +3916,8 @@ model Medio {
   anchoOriginal       Int?                @map("ancho_original")
   altoOriginal        Int?                @map("alto_original")
   sha256Original      String?             @map("sha256_original")
-  /// Lo guardado: JPEG recodificado, sin metadatos.
+  /// Lo guardado: la imagen recodificada, sin metadatos. WebP desde el 2026-12-02 (antes, JPEG; un medio de antes pasa a
+  /// WebP una sola vez, con su `RecodificacionDeMedio`).
   tipoProcesado       String?             @map("tipo_procesado")
   bytesProcesados     Int?                @map("bytes_procesados")
   anchoProcesado      Int?                @map("ancho_procesado")
@@ -3824,6 +3936,7 @@ model Medio {
   imagenDeEjercicios AsociacionDeImagenDeEjercicio[]
   variantes          VarianteGuardadaDeMedio[]
   propuestas         PropuestaAlRecetario[]
+  recodificacion     RecodificacionDeMedio?
 
   @@index([propietarioId, finalidad, estado])
   /// DL-191 (REC-D04): una sola copia por huella. La imagen de una receta que se sube de nuevo se busca por su dueño y el
@@ -3844,6 +3957,31 @@ model ContenidoDeMedio {
   @@map("contenido_de_medio")
 }
 
+/// Imágenes en WebP (pedido de Dirección del 2026-12-02) — El rastro de un medio de antes que pasó de JPEG a WebP: lo
+/// que estaba guardado (tipo, bytes, medidas y SHA-256) y lo que quedó, quién corrió la conversión y cuándo. Es lo único
+/// que deja reescribir los bytes de `contenido_de_medio` y los datos de lo guardado de un medio DISPONIBLE, una sola vez
+/// por medio (la clave es el medio) y solo con estos mismos valores (triggers). Solo agregar.
+model RecodificacionDeMedio {
+  medioId           String   @id @map("medio_id") @db.Uuid
+  tipoAnterior      String   @map("tipo_anterior")
+  bytesAnteriores   Int      @map("bytes_anteriores")
+  anchoAnterior     Int      @map("ancho_anterior")
+  altoAnterior      Int      @map("alto_anterior")
+  sha256Anterior    String   @map("sha256_anterior")
+  tipoNuevo         String   @map("tipo_nuevo")
+  bytesNuevos       Int      @map("bytes_nuevos")
+  anchoNuevo        Int      @map("ancho_nuevo")
+  altoNuevo         Int      @map("alto_nuevo")
+  sha256Nuevo       String   @map("sha256_nuevo")
+  operador          String
+  procedencia       Json
+  momentoDeRegistro DateTime @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  medio Medio @relation(fields: [medioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("recodificacion_de_medio")
+}
+
 /// DL-191 (WP-RECETARIO-E-IMAGENES, REC-01): las dos medidas de la imagen de una receta. MINIATURA, 400 px en el lado
 /// mayor, para listas, tarjetas y el carrusel; GRANDE, 1200 px, para el detalle.
 enum VarianteDeMedio {
@@ -3854,6 +3992,8 @@ enum VarianteDeMedio {
 /// DL-191 (REC-01, REC-D01 a D03) — Una variante WebP de la imagen de una receta. En una subida nueva, la grande es lo
 /// guardado (`contenido_de_medio`) y acá va la miniatura; en un medio de antes (JPEG de 1600 px), las dos se generan la
 /// primera vez que se piden, desde lo guardado, y quedan acá. No se reescriben; se borran solo con el medio SUPRIMIDO.
+/// Desde el 2026-12-02 (imágenes en WebP) la miniatura es de cualquier medio: la foto de una comida y la imagen de un
+/// ejercicio también la tienen; la grande sigue siendo solo de la imagen de una receta.
 model VarianteGuardadaDeMedio {
   medioId           String          @map("medio_id") @db.Uuid
   variante          VarianteDeMedio

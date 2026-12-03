@@ -175,6 +175,12 @@ const PARES_APK = [
   ['laminaValor', 'laminaTarjeta', TEXTO, 'valor de un sitio en la lámina de la toma'],
   ['laminaDetalle', 'laminaTarjeta', TEXTO, 'diferencia con la toma anterior en la lámina'],
   ['laminaContorno', 'laminaFondo', NO_TEXTO, 'contorno de la silueta sobre la lámina de la toma (1.4.11)'],
+  // DL-209 · «Tu día» en Inicio: la marca de cada dato y las barras y los puntos de su tira de siete días, en el color de
+  // su métrica (el del website), dentro de la celda. Son marcas de datos: 3:1 (1.4.11).
+  ...['metrica1', 'metrica2', 'metrica3'].flatMap((m) => [
+    [m, 'superficie', NO_TEXTO, `${m}: la tira de siete días de «Tu día», sobre una tarjeta opaca`],
+    [m, 'superficieElevada', NO_TEXTO, `${m}: la tira de siete días de «Tu día», sobre una ficha`],
+  ]),
 ];
 
 function verificar(tema, pares, nombreDelTema) {
@@ -239,6 +245,48 @@ const PARES_GRAFICO = [
     [`fase-${n}`, 'fondo-suave', NO_TEXTO, `la fase ${n} en la leyenda del almanaque, sobre el fondo suave`],
   ]),
 ];
+
+/**
+ * La portada de alta gama (pedido de Dirección del 2026-12-02; `app/presentacion.css`): en las dos apariencias. Las bandas
+ * blancas (`presentacion-papel`, que en Azul noche es un azul de superficie) y las bandas Azul noche, que son las mismas
+ * en los dos temas. Los gráficos de muestra marcan con el color de cada área sobre la banda que les toca.
+ */
+const PARES_PRESENTACION = [
+  ['presentacion-tinta', 'presentacion-papel', TEXTO, 'texto de las bandas blancas'],
+  ['presentacion-tinta', 'presentacion-papel-2', TEXTO, 'texto sobre el papel hundido'],
+  ['presentacion-tenue', 'presentacion-papel', TEXTO, 'bajadas, rótulos y notas de las bandas blancas'],
+  ['presentacion-tenue', 'presentacion-papel-2', TEXTO, 'rótulos sobre el papel hundido'],
+  ['presentacion-acento-texto', 'presentacion-papel', TEXTO, 'enlaces, números de lámina y antetítulos en las bandas blancas'],
+  ['presentacion-boton-texto', 'presentacion-boton', TEXTO, 'botón primario en las bandas blancas'],
+  ['presentacion-boton-texto', 'presentacion-boton-activo', TEXTO, 'botón primario al pasar el puntero'],
+  ['presentacion-foco', 'presentacion-papel', NO_TEXTO, 'anillo de foco en las bandas blancas'],
+  ['presentacion-area-n', 'presentacion-papel', NO_TEXTO, 'marcas de Nutrición en las láminas'],
+  ['presentacion-area-e', 'presentacion-papel', NO_TEXTO, 'marcas de Entrenamiento en las láminas'],
+  ['presentacion-area-a', 'presentacion-papel', NO_TEXTO, 'marcas de Antropometría en las láminas'],
+  ['presentacion-libre', 'presentacion-papel', NO_TEXTO, 'la masa libre de grasa en la composición'],
+  ['presentacion-grasa', 'presentacion-papel', NO_TEXTO, 'la masa grasa en la composición'],
+  ['presentacion-noche-texto', 'presentacion-noche-fondo', TEXTO, 'texto de las bandas Azul noche'],
+  ['presentacion-noche-texto', 'presentacion-noche-sup', TEXTO, 'texto de la lectura del instrumento y de los marcos azules'],
+  ['presentacion-noche-tenue', 'presentacion-noche-fondo', TEXTO, 'bajadas y rótulos de las bandas Azul noche'],
+  ['presentacion-noche-tenue', 'presentacion-noche-fondo-2', TEXTO, 'rótulos del instrumento y de la lámina del registro diario'],
+  ['presentacion-noche-tenue', 'presentacion-noche-sup', TEXTO, 'rótulos de la lectura del instrumento y de la descarga'],
+  ['presentacion-cian-texto', 'presentacion-noche-fondo', TEXTO, 'enlaces y antetítulos en las bandas Azul noche'],
+  ['presentacion-cian-texto', 'presentacion-noche-sup', TEXTO, 'el título del globo de los gráficos'],
+  ['presentacion-noche-fondo', 'presentacion-cian', TEXTO, 'botón primario en las bandas Azul noche'],
+  ['presentacion-noche-fondo', 'presentacion-cian-activo', TEXTO, 'botón primario al pasar el puntero, en Azul noche'],
+  ['presentacion-noche-foco', 'presentacion-noche-fondo', NO_TEXTO, 'anillo de foco en las bandas Azul noche'],
+  ['presentacion-noche-area-n', 'presentacion-noche-fondo-2', NO_TEXTO, 'Nutrición en el instrumento'],
+  ['presentacion-noche-area-e', 'presentacion-noche-fondo-2', NO_TEXTO, 'Entrenamiento en el instrumento'],
+  ['presentacion-noche-area-a', 'presentacion-noche-fondo-2', NO_TEXTO, 'Antropometría en el instrumento'],
+  ['presentacion-marco-blanco-tinta', 'presentacion-marco-blanco-fondo', TEXTO, 'la barra del marco blanco de una captura'],
+  ['presentacion-tel-texto', 'presentacion-tel-pantalla', TEXTO, 'la hora en la barra del teléfono dibujado'],
+];
+
+test('website · la portada de alta gama, en las dos apariencias', () => {
+  const { claro, oscuro } = temasWeb();
+  verificar(claro, PARES_PRESENTACION, 'claro');
+  verificar(oscuro, PARES_PRESENTACION, 'azul noche');
+});
 
 /** sRGB → CIELAB (D65), para medir cuán distintos se ven dos colores (ΔE 1976). */
 function lab(hex) {
@@ -479,6 +527,8 @@ function medicionesDeLaReceta(nombre) {
     ...['texto', 'tenue', 'acento'].map((f) => medir('la cabecera con contenido detrás', f, sobre(fondo, t.cabeceraFondo), TEXTO)),
     // La caja del ícono de una tarjeta (AV2-T25): el ícono, en `azul`, sobre su tinte, en el vidrio o en lo opaco.
     medir('el ícono sobre su caja', 'azul', { ...sobre(nivel1, t.iconoFondo), ...sobre(opacas, t.iconoFondo) }, NO_TEXTO),
+    // DL-209 · las marcas de los tres datos de «Tu día», en la tarjeta de vidrio de Inicio (nivel 1 y nivel 2).
+    ...['metrica1', 'metrica2', 'metrica3'].map((m) => medir('la tira de un dato de «Tu día», en la tarjeta', m, { ...nivel1, ...nivel2, ...opacas }, NO_TEXTO)),
   ];
 }
 

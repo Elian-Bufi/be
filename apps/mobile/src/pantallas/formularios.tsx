@@ -461,7 +461,7 @@ export function PantallaDeMiSolicitud({
     const intencion = estado.carga.intencion;
     return <ErrorConReintento sinConexion={estado.carga.sinConexion} onReintentar={() => void cargar(intencion)} />;
   }
-  if (estado.carga.tipo === 'cargando' || !datos) return <Cargando />;
+  if (estado.carga.tipo === 'cargando' || !datos) return <Cargando forma="lista" />;
 
   const { request, response, proposal } = datos.detalle;
   const secciones = datos.plantilla.sections;

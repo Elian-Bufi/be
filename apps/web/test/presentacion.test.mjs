@@ -1,9 +1,10 @@
 /**
- * La portada para profesionales (pedido de Dirección del 2026-12-02, para la presentación del 4/12). Sin React ni navegador:
- *  1. los precios del dominio son los decididos por Dirección el 2/12 (más IVA), con su unidad, y ninguna pantalla los escribe
- *     a mano; el ahorro de cada pack sale de los precios y el destacado es el que más ahorra;
- *  2. cada captura existe, es WebP, pesa menos de 250 KB y la página declara su tamaño real; solo la de arriba se pide
- *     enseguida;
+ * La portada para profesionales (pedido de Dirección del 2026-12-02, para la presentación del 4/12; desde la noche del
+ * 2/12, la de alta gama de la maqueta A). Sin React ni navegador:
+ *  1. los precios del dominio son los decididos por Dirección el 2/12 (más IVA), con su unidad, y ninguna pantalla de la
+ *     portada los escribe a mano; el ahorro de cada pack sale de los precios y el destacado es el que más ahorra;
+ *  2. cada imagen existe, es WebP, pesa menos de 250 KB y la página declara su tamaño real; solo la esfera de arriba se
+ *     pide enseguida;
  *  3. lo que ya servía sigue: el acceso, la descarga de la app (con su ancla) y los avisos de prueba;
  *  4. los textos: en presente, sin «en desarrollo» ni foco en la IA, sin el lema retirado, sin vocabulario prohibido en
  *     la muestra del gráfico y con «pesos» escrito.
@@ -26,6 +27,11 @@ const leer = (ruta) => sinComentarios(readFileSync(join(WEB, ruta), 'utf8'));
 const PORTADA = leer('src/app/page.tsx');
 const PRECIOS = leer('src/components/presentacion/precios.tsx');
 const MUESTRA = leer('src/components/presentacion/muestra-en-el-tiempo.tsx');
+/** Todo lo de la portada: la página y sus piezas (`components/presentacion`). */
+const PIEZAS = readdirSync(join(WEB, 'src/components/presentacion'))
+  .filter((n) => /\.tsx?$/.test(n))
+  .map((n) => [n, leer(`src/components/presentacion/${n}`)]);
+const TODA_LA_PORTADA = [['page.tsx', PORTADA], ...PIEZAS];
 
 test('los precios del dominio son los decididos por Dirección el 2/12: por mes, cada 10 personas, más IVA', () => {
   assert.deepEqual(P.PRECIO_POR_AREA, { NUTRICION: 35_000, ENTRENAMIENTO: 35_000, ANTROPOMETRIA: 15_000 });
@@ -47,17 +53,23 @@ test('el ahorro de cada pack sale de los precios, y el destacado es el que más 
   assert.equal(P.importeEnPesos(800), '800');
 });
 test('ningún precio se escribe a mano en la portada: salen del dominio, siempre en «pesos» y sin el signo', () => {
-  for (const [nombre, texto] of [
-    ['page.tsx', PORTADA],
-    ['precios.tsx', PRECIOS],
-  ]) {
+  for (const [nombre, texto] of TODA_LA_PORTADA) {
     assert.doesNotMatch(texto, /\b\d{1,3}\.000\b|\b\d{2}_000\b|\$\s?\d|ARS/, nombre);
   }
-  assert.match(PRECIOS, /importeEnPesos\(PRECIO_POR_AREA\[a\]\)\}<\/span> pesos \+ IVA/);
-  assert.match(PRECIOS, /importeEnPesos\(p\.pesosPorMes\)\}<\/span> pesos \+ IVA/);
+  // Más IVA (decisión del 2/12): lo dice al lado de cada importe.
+  assert.match(PRECIOS, /importeEnPesos\(PRECIO_POR_AREA\[a\]\)\} <small>pesos \+ IVA<\/small>/);
+  assert.match(PRECIOS, /importeEnPesos\(p\.pesosPorMes\)\} <small>pesos \+ IVA<\/small>/);
+  assert.match(PRECIOS, /importeEnPesos\(ahorroDelPack\(p\)\)\} pesos menos que por separado/);
   assert.match(PRECIOS, /por mes, cada \{PERSONAS_POR_BLOQUE\} personas/);
   assert.match(PRECIOS, /Precios del programa piloto \{ANIO_DE_LOS_PRECIOS\}, en pesos argentinos, más IVA\./);
-  // Más IVA (decisión del 2/12): lo dice al lado de cada importe.
+  // El «desde» de la portada es el área más barata, del dominio.
+  assert.match(PORTADA, /importeEnPesos\(Math\.min\(\.\.\.ALCANCES\.map\(\(a\) => PRECIO_POR_AREA\[a\]\)\)\)/);
+  assert.match(PORTADA, /Desde \{desde\} pesos \+ IVA por mes, cada \{PERSONAS_POR_BLOQUE\} personas/);
+  // «Hacé la cuenta»: los precios, los bloques y los packs, del dominio.
+  const cuenta = PIEZAS.find(([n]) => n === 'calculo-de-precios.tsx')[1];
+  assert.match(cuenta, /Math\.ceil\(personas \/ PERSONAS_POR_BLOQUE\)/);
+  assert.match(cuenta, /pack \? pack\.pesosPorMes : areas\.reduce\(\(s, a\) => s \+ PRECIO_POR_AREA\[a\], 0\)/);
+  assert.match(cuenta, /<b>\{importeEnPesos\(porBloque \* bloques\)\}<\/b> pesos \+ IVA por mes/);
 });
 
 /** El ancho y el alto de un WebP, de su cabecera (VP8, VP8L o VP8X). */
@@ -74,21 +86,54 @@ function tamanoDelWebp(b) {
   throw new Error(`WebP desconocido: ${tipo}`);
 }
 
-test('cada captura existe, es WebP, pesa menos de 250 KB y la página declara su tamaño real', () => {
-  const capturas = [...PORTADA.matchAll(/archivo="([^"]+)"\s+ancho=\{(\d+)\}\s+alto=\{(\d+)\}/g)].map((m) => ({ archivo: m[1], ancho: Number(m[2]), alto: Number(m[3]) }));
-  assert.equal(capturas.length, 5);
+test('cada imagen existe, es WebP, pesa menos de 250 KB y la página declara su tamaño real', () => {
+  const imagenes = [];
+  for (const [, texto] of TODA_LA_PORTADA) {
+    for (const m of texto.matchAll(/archivo="([^"]+)"\s+ancho=\{(\d+)\}\s+alto=\{(\d+)\}/g)) imagenes.push({ archivo: m[1], ancho: Number(m[2]), alto: Number(m[3]) });
+    // El recorte para el teléfono de una captura del escritorio (`<picture>`).
+    for (const m of texto.matchAll(/angosta="([^"]+)"\s+anchoAngosta=\{(\d+)\}\s+altoAngosta=\{(\d+)\}/g)) imagenes.push({ archivo: m[1], ancho: Number(m[2]), alto: Number(m[3]) });
+    // La esfera, escrita en su lugar.
+    for (const m of texto.matchAll(/src="\/presentacion\/([^"]+)"\s+width=\{(\d+)\}\s+height=\{(\d+)\}/g)) imagenes.push({ archivo: m[1], ancho: Number(m[2]), alto: Number(m[3]) });
+  }
+  assert.equal(imagenes.length, 17);
   const carpeta = join(WEB, 'public/presentacion');
-  assert.deepEqual(readdirSync(carpeta).sort(), capturas.map((c) => c.archivo).sort(), 'ninguna captura de más ni de menos');
-  for (const c of capturas) {
+  assert.deepEqual(readdirSync(carpeta).sort(), imagenes.map((c) => c.archivo).sort(), 'ninguna imagen de más ni de menos');
+  for (const c of imagenes) {
     const ruta = join(carpeta, c.archivo);
     assert.ok(statSync(ruta).size < 250 * 1024, `${c.archivo} pesa menos de 250 KB`);
     assert.deepEqual(tamanoDelWebp(readFileSync(ruta)), [c.ancho, c.alto], c.archivo);
   }
-  // Solo la de arriba se pide enseguida; las demás, al acercarse.
-  assert.match(PORTADA, /loading=\{arriba \? 'eager' : 'lazy'\}/);
-  assert.equal((PORTADA.match(/^\s+arriba$/gm) ?? []).length, 1, 'una sola captura arriba');
-  // Cada captura con su descripción: nada de «captura» o «imagen» a secas.
-  for (const m of PORTADA.matchAll(/descripcion="([^"]+)"/g)) assert.ok(m[1].length > 60, m[1]);
+  // Nada embebido: ni data URI ni base64.
+  for (const [nombre, texto] of TODA_LA_PORTADA) assert.doesNotMatch(texto, /data:image|base64/, nombre);
+  // Solo la esfera de arriba se pide enseguida; las demás, al acercarse.
+  const astro = PIEZAS.find(([n]) => n === 'astro.tsx')[1];
+  assert.match(astro, /loading=\{arriba \? 'eager' : 'lazy'\}/);
+  assert.match(astro, /fetchPriority=\{arriba \? 'high' : 'auto'\}/);
+  assert.equal((PORTADA.match(/<Astro [^>]*\barriba\b/g) ?? []).length, 1, 'una sola esfera arriba');
+  for (const [nombre, texto] of TODA_LA_PORTADA) {
+    for (const m of texto.matchAll(/<img\b[^>]*>/g)) {
+      if (/src=\{`\/presentacion\/|src=\{ruta\(/.test(m[0])) assert.match(m[0], /loading="lazy"/, `${nombre}: ${m[0].slice(0, 80)}`);
+    }
+  }
+  // Cada imagen con su descripción: nada de «captura» o «imagen» a secas.
+  const descripciones = TODA_LA_PORTADA.flatMap(([, texto]) => [...texto.matchAll(/descripcion="([^"]+)"/g)].map((m) => m[1]));
+  assert.equal(descripciones.length, 11);
+  for (const d of descripciones) assert.ok(d.length > 60, d);
+});
+
+test('las láminas son imágenes con su título y su resumen, y las que tienen tabla la muestran', () => {
+  const lamina = PIEZAS.find(([n]) => n === 'lamina-de-muestra.tsx')[1];
+  assert.match(lamina, /role="img"\s+aria-labelledby=\{`\$\{id\}-titulo \$\{id\}-resumen`\}/);
+  assert.match(lamina, /<title id=\{`\$\{id\}-titulo`\}>\{titulo\}<\/title>/);
+  assert.match(lamina, /<desc id=\{`\$\{id\}-resumen`\}>\{resumen\}<\/desc>/);
+  const resumenes = [...PORTADA.matchAll(/resumen=(?:"([^"]+)"|\{`([^`]+)`\})/g)].map((m) => m[1] ?? m[2]);
+  assert.equal(resumenes.length, 5, 'las cinco láminas con su resumen');
+  for (const r of resumenes) assert.ok(r.length > 60, r);
+  assert.equal((PORTADA.match(/^\s+datos$/gm) ?? []).length, 3, 'tres láminas con su tabla');
+  // El instrumento: sus tres paneles con su título y la semana con el teclado.
+  assert.match(MUESTRA, /role="img"\s+aria-labelledby=\{`pt-panel-\$\{p\.clave\}`\}/);
+  assert.match(MUESTRA, /aria-pressed=\{i === sel\}/);
+  assert.match(MUESTRA, /<div className="pt-lectura" aria-live="polite">/);
 });
 
 test('lo que ya servía sigue: el acceso, la descarga de la app con su ancla y los avisos de prueba', () => {
@@ -104,7 +149,7 @@ test('lo que ya servía sigue: el acceso, la descarga de la app con su ancla y l
 });
 
 test('los textos: presente, sin «en desarrollo» ni la IA, sin el lema retirado, y la muestra sin vocabulario prohibido', () => {
-  const todo = PORTADA + PRECIOS + MUESTRA;
+  const todo = TODA_LA_PORTADA.map(([, texto]) => texto).join('\n');
   assert.doesNotMatch(todo, /en desarrollo|próximamente|versión beta|inteligencia artificial|\bIA\b|ubica, nunca califica|cumplimiento|adherencia|asesorad/i);
   assert.doesNotMatch(todo, /testimonio|miles de profesionales|garantiza/i);
   // La muestra del gráfico: la frase de la coincidencia y nada que un gráfico de las tres áreas no pueda decir.

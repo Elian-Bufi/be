@@ -56,4 +56,14 @@ export const TEXTOS_DEL_DESCANSO = {
   siguienteEjercicio: 'Siguiente ejercicio',
   enPausaNoSeMide: 'En pausa no se mide nada: reanudá para seguir.',
   accionesDeLaSesion: 'Acciones de la sesión',
+  // ─── DL-214 (críticas de la 0.33, E07): los controles como un reproductor ───────────────────
+  pausarLaSesion: 'Pausar la sesión',
+  reanudarLaSesion: 'Reanudar la sesión',
+  siguiente: 'Siguiente',
+  siguienteEjercicioDe: (nombre: string) => `Siguiente ejercicio: ${nombre}`,
+  enPausaNoSeMideElTiempo: 'En pausa: no se mide el tiempo.',
+  descansoEnLaFila: (transcurrido: string, recomendado: string | null) => (recomendado ? `Descanso · ${transcurrido} de ${recomendado}` : `Descanso · ${transcurrido}`),
+  descansoEnLaFilaParaLeer: (n: number | null, transcurrido: string, recomendado: string | null) =>
+    `Descanso ${n === null ? 'tras el calentamiento' : `tras la serie ${numero(n)}`}, ${transcurrido}${recomendado ? ` de ${recomendado} recomendado` : ''}`,
+  finalizarEntrenamiento: 'Finalizar entrenamiento',
 } as const;

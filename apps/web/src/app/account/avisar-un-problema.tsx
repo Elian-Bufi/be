@@ -10,7 +10,7 @@
 import { CATEGORIAS_DE_INCIDENCIA, COPY, COPY_INCIDENCIAS as C, LARGO_MAXIMO_DE_LA_DESCRIPCION_DE_INCIDENCIA, type CategoriaDeIncidencia, type IncidenciaPropia } from '@be/domain';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { ErrorConReintento } from '../../components/estados';
+import { Cargando, ErrorConReintento } from '../../components/estados';
 import { Aviso } from '../../components/formulario';
 import { api, nuevaClaveDeIdempotencia } from '../../lib/api';
 import { dia } from '../../lib/formato';
@@ -122,7 +122,7 @@ export function AvisarUnProblema({ token }: { token: string }) {
       </form>
       <p className="nota">{C.noEs}</p>
       <h3>{C.propias.titulo}</h3>
-      {avisos === null ? <p aria-busy="true">Cargando…</p> : null}
+      {avisos === null ? <Cargando forma="renglones" filas={2} /> : null}
       {avisos === 'falla' ? <ErrorConReintento mensaje={C.propias.sinLeer} onReintentar={() => void leer()} /> : null}
       {Array.isArray(avisos) && avisos.length === 0 ? <p>{C.propias.vacio}</p> : null}
       {Array.isArray(avisos) && avisos.length > 0 ? (

@@ -88,7 +88,7 @@ export function PantallaDeRevision({ token, area, id, salir }: { token: string; 
     void cargar();
   }, [cargar]);
 
-  if (estado.tipo === 'cargando') return <Cargando />;
+  if (estado.tipo === 'cargando') return <Cargando forma="lista" />;
   if (estado.tipo === 'error') return <ErrorConReintento sinConexion={estado.sinConexion} onReintentar={() => void cargar()} />;
   if (estado.tipo === 'sin-a3') return <Aviso tipo="info" titulo={COPY_REVISIONES_PROPIAS.sinA3} />;
   if (estado.tipo === 'no-disponible') return <Aviso tipo="info" titulo={COPY_REVISIONES_PROPIAS.noDisponible} />;

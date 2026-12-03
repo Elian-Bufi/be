@@ -65,7 +65,7 @@ export function Vinculos() {
   }, [pendientes, vinculos, anteriores]);
 
   if (!token) return <EsperandoSesion />;
-  if (yo.tipo === 'cargando') return <Cargando />;
+  if (yo.tipo === 'cargando') return <Cargando forma="lista" filas={3} />;
   if (yo.tipo === 'error') return <ErrorConReintento onReintentar={cargarYo} />;
 
   if (abierta) {
@@ -115,7 +115,7 @@ export function Vinculos() {
 
       <section className="seccion" aria-labelledby="titulo-recibidas">
         <h2 id="titulo-recibidas">Solicitudes recibidas</h2>
-        {pendientes.estado.tipo === 'cargando' ? <Cargando /> : null}
+        {pendientes.estado.tipo === 'cargando' ? <Cargando forma="lista" filas={2} /> : null}
         {pendientes.estado.tipo === 'error' ? <ErrorConReintento onReintentar={pendientes.recargar} /> : null}
         {pendientes.estado.tipo === 'listo' ? (
           <ListaDeSolicitudes
@@ -132,7 +132,7 @@ export function Vinculos() {
 
       <section className="seccion" aria-labelledby="titulo-vinculos">
         <h2 id="titulo-vinculos">Tus vínculos</h2>
-        {vinculos.estado.tipo === 'cargando' ? <Cargando /> : null}
+        {vinculos.estado.tipo === 'cargando' ? <Cargando forma="lista" filas={2} /> : null}
         {vinculos.estado.tipo === 'error' ? <ErrorConReintento onReintentar={vinculos.recargar} /> : null}
         {vinculos.estado.tipo === 'listo'
           ? (() => {
@@ -167,7 +167,7 @@ export function Vinculos() {
 
       <section className="seccion" aria-labelledby="titulo-anteriores">
         <h2 id="titulo-anteriores">Solicitudes anteriores</h2>
-        {anteriores.estado.tipo === 'cargando' ? <Cargando /> : null}
+        {anteriores.estado.tipo === 'cargando' ? <Cargando forma="lista" filas={2} /> : null}
         {anteriores.estado.tipo === 'error' ? <ErrorConReintento onReintentar={anteriores.recargar} /> : null}
         {anteriores.estado.tipo === 'listo' ? (
           <ListaDeSolicitudes items={anteriores.estado.items.filter((s) => soyAsesorado(s) && s.state !== 'PENDIENTE')} vacia={COPY_VINCULO.sinSolicitudes} />

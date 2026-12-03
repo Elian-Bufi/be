@@ -90,6 +90,8 @@ export type Ruta =
   | { readonly nombre: 'mi-solicitud'; readonly id: string; readonly desde?: Ruta }
   // WP-FORMULARIOS-RONDA-2 (FR-10; DL-165 D-9): «Mis hábitos», desde Información y desde la tarjeta de Inicio.
   | { readonly nombre: 'mis-habitos'; readonly desde?: Ruta }
+  // DL-209: «Tus últimos 14 días» del registro diario (pasos, peso y sueño), desde la tarjeta «Hoy» de Inicio.
+  | { readonly nombre: 'mi-registro-diario'; readonly desde?: Ruta }
   // WP-ENTRENAMIENTO-SERIES: la sesión enfocada. `sesion` es la de «Hoy» (API-TRN-14), que se muestra mientras llega
   // API-SER-02; `modo` dice si lleva cronómetros (hoy) o no (otro día: el pasado no se cronometra).
   | {
@@ -187,6 +189,7 @@ export function traePedido(ruta: Ruta): boolean {
 export function moduloDe(ruta: Ruta): Modulo | null {
   switch (ruta.nombre) {
     case 'inicio':
+    case 'mi-registro-diario':
       return 'inicio';
     case 'hoy':
     case 'plan-actual':
@@ -258,13 +261,45 @@ const ZONA_DE_LA_RAIZ: Readonly<Record<string, Zona>> = Object.fromEntries(ZONAS
 
 /**
  * El destino que la barra resalta: la raíz donde empezó el camino hasta esta pantalla, o su módulo si no lo recuerda.
- * Novedades no resalta ninguno: se abre desde la campana y no es un destino.
+ * Novedades no resalta ninguno: se abre desde la campana y no es un destino. DL-214 (E04): la sesión de entrenamiento
+ * resalta siempre Entrenamiento, aunque se haya abierto desde Inicio: es «lo que está sonando» de esa pestaña. «Atrás»
+ * sigue volviendo a donde se abrió.
  */
 export function pestanaActiva(ruta: Ruta): Zona | null {
   const modulo = moduloDe(ruta);
   if (modulo === null || modulo === 'novedades') return null;
+  if (ruta.nombre === 'sesion-de-entrenamiento') return 'entrenamiento';
   const raiz = raizDelOrigen(ruta);
   return raiz ? (ZONA_DE_LA_RAIZ[raiz.nombre] ?? modulo) : modulo;
+}
+
+/** La sesión en curso en este teléfono, en la forma que necesita la barra (`EnCurso` de `sesion-en-curso.ts`). */
+export interface SesionQueSuena {
+  readonly draftId: string;
+  readonly occurrenceId: string;
+  readonly fecha: string;
+  readonly etiqueta: string;
+}
+
+/**
+ * Adónde lleva tocar un destino de la barra (DL-214, crítica E04 de la 0.33). Con un entrenamiento en curso en este
+ * teléfono, Entrenamiento lleva a la sesión, como un reproductor que sigue sonando: ir a Inicio y volver no saca de la
+ * rutina. Desde la raíz Entrenamiento (a la que se llega con «Atrás» desde la sesión), el toque sigue siendo el de
+ * siempre: así se puede mirar el Plan o el Historial con la sesión abierta. Una sesión que corre en otro dispositivo (solo
+ * la informa la API) no cuenta: la raíz ya ofrece «Continuar».
+ */
+export function destinoDeLaZona(zona: Zona, enCurso: SesionQueSuena | null, actual: Ruta): Ruta {
+  const raiz = ZONAS.find((z) => z.zona === zona)?.ruta ?? INICIO;
+  if (zona !== 'entrenamiento' || !enCurso || actual.nombre === 'entrenamiento') return raiz;
+  return {
+    nombre: 'sesion-de-entrenamiento',
+    draftId: enCurso.draftId,
+    occurrenceId: enCurso.occurrenceId,
+    fecha: enCurso.fecha,
+    modo: 'en-vivo',
+    etiqueta: enCurso.etiqueta,
+    desde: { nombre: 'entrenamiento' },
+  };
 }
 
 /** La pantalla madre de siempre, para un detalle que no recuerda de dónde se abrió. */
@@ -284,6 +319,7 @@ function madre(ruta: Ruta): Ruta | null {
     case 'mi-evolucion':
     case 'perfil':
     case 'novedades':
+    case 'mi-registro-diario':
       return INICIO;
     // Lo de la persona vuelve a Perfil (DL-166).
     case 'mis-solicitudes':

@@ -60,7 +60,7 @@ export interface EventoDeLaCinta {
   readonly clave: string;
   readonly tipo: TipoDeEventoDeLaCinta;
   /** El área del hecho; `null` si es de la relación (una nota de coordinación). */
-  readonly area: AreaDeMetrica | null;
+  readonly area: AreaDeLaCinta | null;
   readonly desde: string;
   /** Las barras (una versión de un plan) tienen fin; `null` si sigue o si es un hecho de un día. */
   readonly hasta: string | null;
@@ -115,14 +115,17 @@ export const tramosDeLaCinta = (desde: string, hasta: string): readonly { readon
 /** La zona de BE cuando la lectura no trae la de la persona. */
 export const ZONA_POR_DEFECTO = 'America/Argentina/Buenos_Aires';
 
+/** Las áreas de los hechos de la cinta (API-DSH-04): el registro diario (DL-209) no tiene hechos ni fila. */
+export type AreaDeLaCinta = Exclude<AreaDeMetrica, 'REGISTRO_DIARIO'>;
+
 /** Los estados que se piden: lo anulado no está en la cinta. */
 export const ESTADOS_DE_LA_CINTA: readonly EstadoDeEntrada[] = ['EFFECTIVE', 'RECTIFIED', 'CORRECTED'];
 
-const AREA_DEL_DOMINIO: Readonly<Record<DominioDeAnalisis, AreaDeMetrica>> = { NUTRITION: 'NUTRICION', TRAINING: 'ENTRENAMIENTO', ANTHROPOMETRY: 'ANTROPOMETRIA' };
-const ALCANCE_DEL_AREA: Readonly<Record<AreaDeMetrica, Alcance>> = { NUTRICION: 'NUTRICION', ENTRENAMIENTO: 'ENTRENAMIENTO', ANTROPOMETRIA: 'ANTROPOMETRIA' };
+const AREA_DEL_DOMINIO: Readonly<Record<DominioDeAnalisis, AreaDeLaCinta>> = { NUTRITION: 'NUTRICION', TRAINING: 'ENTRENAMIENTO', ANTHROPOMETRY: 'ANTROPOMETRIA' };
+const ALCANCE_DEL_AREA: Readonly<Record<AreaDeLaCinta, Alcance>> = { NUTRICION: 'NUTRICION', ENTRENAMIENTO: 'ENTRENAMIENTO', ANTROPOMETRIA: 'ANTROPOMETRIA' };
 
 /** Los nombres de las áreas, como en el resto del espacio profesional. */
-export const NOMBRE_DEL_AREA: Readonly<Record<AreaDeMetrica, string>> = { ENTRENAMIENTO: 'Entrenamiento', NUTRICION: 'Nutrición', ANTROPOMETRIA: 'Antropometría' };
+export const NOMBRE_DEL_AREA: Readonly<Record<AreaDeLaCinta, string>> = { ENTRENAMIENTO: 'Entrenamiento', NUTRICION: 'Nutrición', ANTROPOMETRIA: 'Antropometría' };
 
 /** Lo que va después de « · » en un título de API-DSH-04 («Sesión registrada · Piernas A» → «Piernas A»). */
 function despuesDelPunto(titulo: string): string | null {
@@ -130,7 +133,7 @@ function despuesDelPunto(titulo: string): string | null {
   return corte < 0 ? null : titulo.slice(corte + 3);
 }
 
-const NOMBRE_DEL_PLAN: Readonly<Record<AreaDeMetrica, string>> = { ENTRENAMIENTO: 'Plan de entrenamiento', NUTRICION: 'Plan nutricional', ANTROPOMETRIA: 'Plan' };
+const NOMBRE_DEL_PLAN: Readonly<Record<AreaDeLaCinta, string>> = { ENTRENAMIENTO: 'Plan de entrenamiento', NUTRICION: 'Plan nutricional', ANTROPOMETRIA: 'Plan' };
 
 const detalleDe = (e: EntradaDeLineaDeTiempo, etiqueta: string): string | null => e.details.find((d) => d.label === etiqueta)?.value ?? null;
 
@@ -219,7 +222,7 @@ export function eventosDeLasNotasPropias(notas: readonly NotaPropia[], zona: str
   return notas.flatMap((n): EventoDeLaCinta[] => {
     if (n.archivedAt !== null) return [];
     if (exerciseKey !== null && !(n.anchor?.type === 'EXERCISE' && `e:${n.anchor.exerciseId}` === exerciseKey)) return [];
-    const area: AreaDeMetrica | null = n.anchor === null ? null : n.anchor.type === 'EXERCISE' ? 'ENTRENAMIENTO' : 'NUTRICION';
+    const area: AreaDeLaCinta | null = n.anchor === null ? null : n.anchor.type === 'EXERCISE' ? 'ENTRENAMIENTO' : 'NUTRICION';
     const sobre = n.anchor === null ? null : n.anchor.type === 'EXERCISE' ? n.anchor.exerciseName : n.anchor.mealLabel;
     return [{ clave: `nota-propia:${n.noteId}`, tipo: 'NOTA_PROPIA', area, desde: fechaCivil(n.recordedAt, zona), hasta: null, rotulo: sobre ? `Nota propia sobre ${sobre}` : 'Nota propia', detalle: conTexto ? n.text : null, agrupados: 1 }];
   });
@@ -280,7 +283,7 @@ export const carrilDeLaCinta = (eventos: readonly EventoDeLaCinta[], nombre: str
 // ─── La geometría ───────────────────────────────────────────────────────────────────────────────
 
 /** Una fila por área y una para las notas, en este orden (GR-T29). */
-export type FilaDeLaCinta = AreaDeMetrica | 'NOTAS';
+export type FilaDeLaCinta = AreaDeLaCinta | 'NOTAS';
 export const FILAS_DE_LA_CINTA: readonly FilaDeLaCinta[] = ['ENTRENAMIENTO', 'NUTRICION', 'ANTROPOMETRIA', 'NOTAS'];
 export const filaDelEvento = (e: Pick<EventoDeLaCinta, 'area'>): FilaDeLaCinta => e.area ?? 'NOTAS';
 export const NOMBRE_DE_LA_FILA: Readonly<Record<FilaDeLaCinta, string>> = { ...NOMBRE_DEL_AREA, NOTAS: 'Notas' };

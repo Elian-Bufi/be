@@ -111,7 +111,7 @@ export function AntesDeSeguir({ espacio, children }: { espacio: Espacio; childre
   if (paso === null) {
     return (
       <Marco espacio={espacio}>
-        <Cargando />
+        <Cargando forma="tarjeta" filas={3} />
       </Marco>
     );
   }

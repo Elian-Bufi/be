@@ -11,6 +11,8 @@ import './pro/advisees/graficos/estilos/entrenamiento.css';
 import './pro/advisees/graficos/estilos/nutricion-y-cuerpo.css';
 import './pro/advisees/graficos/estilos/cruces.css';
 import './pro/advisees/graficos/estilos/patrones.css';
+// DL-211: los ejemplos de los vacíos y los esqueletos de carga, en su hoja.
+import './ejemplos-y-esqueletos.css';
 
 export const metadata: Metadata = {
   title: 'BE',

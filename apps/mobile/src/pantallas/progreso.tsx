@@ -14,7 +14,7 @@
  *   Tocarla abre su detalle con el gráfico grande (`ProgresoDeUnaMedida`).
  * Todo sale de la misma lectura de la pantalla: cambiar de familia, zona o panel no hace pedidos.
  */
-import { cantidad, COPY_ANTROPOMETRIA, numero, type ClaveDeLaLamina, type EvolucionResponse, type MedidaDeLaToma, type UltimaToma } from '@be/domain';
+import { cantidad, COPY_ANTROPOMETRIA, numero, type ClaveDeLaLamina, type EvolucionResponse, type MedidaDeLaToma, type SexoParaLosCalculos, type UltimaToma } from '@be/domain';
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useApariencia } from '../apariencia';
@@ -38,12 +38,15 @@ const ZONAS: readonly ZonaDelCuerpo[] = ['TORSO', 'PIERNAS'];
 export function Progreso({
   datos,
   token,
+  sexoDelPerfil,
   toma,
   medida,
   alElegir,
 }: {
   datos: Datos;
   token: string;
+  /** DL-208: el sexo del perfil, para la figura; `undefined` mientras se lee. */
+  sexoDelPerfil: SexoParaLosCalculos | null | undefined;
   /** La toma que muestra la vista: tiene perímetros o pliegues. */
   toma: UltimaToma;
   /** La medida elegida, la misma del mapa y de los indicadores. */
@@ -51,7 +54,7 @@ export function Progreso({
   alElegir: (metrica: string | null) => void;
 }) {
   const { tema } = useApariencia();
-  const [sexo, setSexo] = useSexoDeLaFigura();
+  const [sexo, setSexo] = useSexoDeLaFigura(token, sexoDelPerfil);
   const [familiaPedida, setFamilia] = useSeleccionRecordada<FamiliaDeProgreso | null>(token, 'mi-evolucion:familia', null);
   const [panelPedido, setPanel] = useSeleccionRecordada<string | null>(token, 'mi-evolucion:panel', null);
   // Los paneles salen de los sitios con alguna medición en el período, no de la toma: no cambian al pasar de una toma a otra.
@@ -63,12 +66,14 @@ export function Progreso({
   const deLaMedida = medida ? familiaDelSitio(medida) : null;
   const familia = familias.find((f) => f === familiaPedida) ?? familias.find((f) => f === deLaMedida) ?? familias[0];
   if (!familia) return null;
+  // DL-208: hasta que se sabe qué figura va, nada: los números de las tarjetas dependen de la figura.
+  if (!sexo) return <View style={estilos.sinFigura} />;
   const paneles = panelesPorFamilia[familia];
   const panel = panelQueSeVe(paneles, panelPedido, medida)!;
   const zonas = ZONAS.filter((z) => paneles.some((p) => p.zona === z));
   const panelesDeLaZona = paneles.filter((p) => p.zona === panel.zona);
   const encuadre = ENCUADRE_DE_LA_ZONA[panel.zona];
-  const numeros = numerosDeLaZona(sexo, familia, encuadre, panel.sitios);
+  const numeros = numerosDeLaZona(sexo.sexo, familia, encuadre, panel.sitios);
   const sitios = [...panel.sitios].sort((a, b) => (numeros.get(a) ?? 0) - (numeros.get(b) ?? 0));
   const deLaToma = new Map(toma.medidas.map((m) => [m.metrica, m]));
   const paleta = PALETAS[tema];
@@ -107,7 +112,7 @@ export function Progreso({
             <Segmentos compactos etiqueta="Parte del torso" opciones={panelesDeLaZona.map((p) => ({ valor: p.clave, texto: p.nombre }))} valor={panel.clave} alElegir={(p) => setPanel(p)} />
           </View>
         ) : null}
-        <FiguraDeZona familia={familia} encuadre={encuadre} claves={panel.sitios} clavesDeLaZona={panel.sitiosDeLaZona} maximoDeNumeros={Math.max(...panelesDeLaZona.map((p) => p.sitios.length))} sexo={sexo} elegida={medida} alElegir={alElegir} />
+        <FiguraDeZona familia={familia} encuadre={encuadre} claves={panel.sitios} clavesDeLaZona={panel.sitiosDeLaZona} maximoDeNumeros={Math.max(...panelesDeLaZona.map((p) => p.sitios.length))} sexo={sexo.sexo} elegida={medida} alElegir={alElegir} />
       </View>
       {/* Las tarjetas siguen a la figura, sin un título en el medio: la familia, la zona y la parte del torso se leen en
           los controles elegidos (ajuste de Dirección del 2026-10-05). */}
@@ -186,6 +191,8 @@ function TarjetaDeProgreso({
 
 const estilos = estilosPorTema((COLOR) => ({
   lamina: { borderRadius: 18, overflow: 'hidden', marginTop: 8, marginBottom: 8 },
+  // El lugar de los controles y de la figura de la zona mientras se resuelve la figura (DL-208): lo de abajo no salta.
+  sinFigura: { minHeight: 300 },
   panelesDelTorso: { paddingHorizontal: 8, paddingTop: 8 },
   tarjeta: {
     borderRadius: 16,

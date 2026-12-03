@@ -92,6 +92,14 @@ export const CAPACIDAD_ESFUERZO_DE_LA_SESION = 'training-session-effort-1';
  */
 export const CAPACIDAD_ESFUERZO_DE_CADA_SERIE = 'training-set-effort-1';
 
+/**
+ * DL-208 · el cliente sabe leer el sexo para los cálculos y el teléfono celular en el perfil propio: a quien la declara,
+ * API-ACC-06-PROPIA y API-ACC-06 le suman `sex` y `phone`. A quien no (la APK 0.32 valida el perfil con un objeto estricto
+ * que no los conoce), la forma de siempre. Nada se retiene: cambiar el nombre desde cualquier cliente copia los dos en la
+ * versión nueva. La declara la APK nueva, que los carga en Cuenta y con la tarjeta de Inicio.
+ */
+export const CAPACIDAD_DATOS_DEL_PERFIL = 'profile-details-1';
+
 export const CAPACIDADES_CONOCIDAS = [
   CAPACIDAD_OBJETIVOS_POR_SERIE,
   CAPACIDAD_FORMULARIOS_FORMATO_3,
@@ -102,6 +110,7 @@ export const CAPACIDADES_CONOCIDAS = [
   CAPACIDAD_SEMANA_DE_LA_FASE,
   CAPACIDAD_ESFUERZO_DE_LA_SESION,
   CAPACIDAD_ESFUERZO_DE_CADA_SERIE,
+  CAPACIDAD_DATOS_DEL_PERFIL,
 ] as const;
 export type CapacidadDeCliente = (typeof CAPACIDADES_CONOCIDAS)[number];
 

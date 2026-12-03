@@ -1,0 +1,215 @@
+/*
+ * DL-211 (Dirección, 2026-12-02): los ejemplos de los vacíos y los esqueletos de carga. Una hoja propia, para no tocar
+ * globals.css.
+ */
+
+/* ─── Un ejemplo en un vacío (`components/ejemplo.tsx`) ───────────────────────────────────────────── */
+.vista-de-ejemplo {
+  margin-top: 0.75rem;
+  padding: 0.75rem;
+  border: 1px dashed var(--borde-control);
+  border-radius: 12px;
+  background: var(--fondo-suave);
+}
+
+.vista-de-ejemplo__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  margin-bottom: 0.6rem;
+}
+
+/* La marca fija: se lee sin depender del color (es una palabra) y con contraste de texto. */
+.vista-de-ejemplo__marca {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--texto);
+  border-radius: 999px;
+  color: var(--texto);
+  background: var(--superficie);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.vista-de-ejemplo__linea {
+  flex: 1 1 14rem;
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.9rem;
+}
+
+.vista-de-ejemplo__ocultar {
+  margin-left: auto;
+}
+
+/* Atenuado: se ve que no es real, pero se lee. Nada adentro se toca (`inert`); el cursor lo dice. */
+.vista-de-ejemplo__contenido {
+  opacity: 0.62;
+  filter: saturate(0.55);
+  cursor: default;
+  user-select: none;
+}
+
+.vista-de-ejemplo__contenido * {
+  cursor: default !important;
+}
+
+.vista-de-ejemplo__captura {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+}
+
+.vista-de-ejemplo-oculta {
+  margin: 0.5rem 0 0;
+}
+
+@media print {
+  .vista-de-ejemplo,
+  .vista-de-ejemplo-oculta {
+    display: none;
+  }
+}
+
+/* ─── El Inicio de la persona (`/account/home`) ──────────────────────────────────────────────────── */
+/* Una columna en el teléfono; en la compu, lo que va a lo ancho (el saludo, lo que te toca y la app) y debajo, de a dos. */
+.inicio-de-la-persona__saludo {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+@media (min-width: 64rem) {
+  .inicio-de-la-persona {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .inicio-de-la-persona > * {
+    grid-column: 1 / -1;
+  }
+
+  .inicio-de-la-persona > .inicio-de-la-persona__mitad {
+    grid-column: auto;
+  }
+}
+
+/* ─── Esqueletos de carga (`Cargando({ forma })`) ────────────────────────────────────────────────── */
+/* Quietos, como en la app: sin animación, así no hay nada que respetar con «reducir movimiento». */
+.esqueleto {
+  margin: 0.5rem 0;
+}
+
+.esqueleto__forma {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.esqueleto__pieza {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+}
+
+.esqueleto__textos {
+  display: grid;
+  flex: 1;
+  gap: 0.45rem;
+}
+
+.esqueleto__barra,
+.esqueleto__circulo,
+.esqueleto__lienzo {
+  display: block;
+  border-radius: 6px;
+  background: var(--borde);
+}
+
+.esqueleto__barra {
+  width: 78%;
+  height: 0.7rem;
+}
+
+.esqueleto__barra--titulo {
+  width: 46%;
+  height: 0.85rem;
+}
+
+.esqueleto__barra--corta {
+  width: 30%;
+}
+
+.esqueleto__circulo {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+}
+
+/* Tarjetas: una grilla que se acomoda al ancho. */
+.esqueleto--tarjeta .esqueleto__forma {
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 1rem;
+}
+
+.esqueleto--tarjeta .esqueleto__pieza {
+  align-items: stretch;
+  min-height: 8rem;
+  padding: 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--superficie);
+}
+
+/* Tabla: filas del alto de una fila, separadas por su línea. */
+.esqueleto--tabla .esqueleto__forma {
+  gap: 0;
+}
+
+.esqueleto--tabla .esqueleto__pieza {
+  min-height: 2.5rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+/* La semana: siete columnas en la compu; en el teléfono, de a una. */
+.esqueleto--columnas .esqueleto__forma {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.esqueleto--columnas .esqueleto__pieza {
+  align-items: flex-start;
+  min-height: 5.5rem;
+  padding: 0.6rem;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+}
+
+@media (max-width: 47.99rem) {
+  .esqueleto--columnas .esqueleto__forma {
+    grid-template-columns: 1fr;
+  }
+
+  .esqueleto--columnas .esqueleto__pieza {
+    min-height: 2.75rem;
+  }
+}
+
+/* Renglones: los datos de una sección (un `dl` de dos filas). */
+.esqueleto--renglones .esqueleto__pieza {
+  min-height: 1.6rem;
+}
+
+.esqueleto__lienzo {
+  height: 14rem;
+  border-radius: 12px;
+  background: linear-gradient(to top, var(--borde) 2px, transparent 2px), var(--fondo-suave);
+  border: 1px solid var(--borde);
+}

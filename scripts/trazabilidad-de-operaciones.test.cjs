@@ -101,6 +101,12 @@ const IDS_DEL_09_FUERA_DEL_INVENTARIO = { 'API-RGT-01': 'DL-169', 'API-RGT-02': 
  * que el 09 no tenga ese ID: si lo usara, serían dos operaciones con el mismo nombre.
  */
 const IDS_NUEVOS_EN_FAMILIAS_DEL_09 = { 'API-ACC-07': 'DL-169', 'API-ACC-08': 'DL-169', 'API-ACC-09': 'DL-169', 'API-TRN-25': 'DL-173' };
+/**
+ * DL-208 (pedido de Dirección del 2026-12-02): API-ACC-10, los datos del perfil propio para los profesionales (el sexo
+ * para los cálculos y el teléfono celular). El 09 llega a API-ACC-06 y BE ya usa hasta API-ACC-09. Se declara aparte para
+ * que se integre sin pisar a otro ID que se sume en paralelo.
+ */
+IDS_NUEVOS_EN_FAMILIAS_DEL_09['API-ACC-10'] = 'DL-208';
 
 const normalizar = (ruta) => ruta.replace(/^\/api\/v1/, '').replace(/\?.*$/, '').replace(/\{[^}]+\}/g, '{}').replace(/\/$/, '');
 
@@ -203,6 +209,57 @@ FAMILIAS_DE_BE.TPB = 'DL-199';
  * paralelo.
  */
 FAMILIAS_DE_BE.CEJ = 'DL-207';
+/**
+ * DIA (DL-209, pedido de Dirección del 2026-12-02): el registro diario de la persona, con pasos, peso y horas de sueño, y
+ * lo que ve el profesional que recibe sus hábitos. El 09 no la tiene, y no es HBT (los hábitos declarados, versionados como
+ * un todo), ANT (las tomas) ni NUT. Se declara aparte para que se integre sin pisar a otra familia en paralelo.
+ */
+FAMILIAS_DE_BE.DIA = 'DL-209';
+/**
+ * SPR (DL-210, pedido de Dirección del 2026-12-02): el pedido para ser profesional, desde la cuenta, y su resolución por
+ * Administración (incorporar desde el pedido, con la lógica de API-ADM-14, o no habilitarlo). El 09 no la tiene, y no es ADM
+ * (que administra profesionales ya registrados) ni RGT (los derechos del titular). Se declara aparte para que se integre
+ * sin pisar a otra familia en paralelo.
+ */
+FAMILIAS_DE_BE.SPR = 'DL-210';
+
+test('DL-210 · la familia SPR son las cinco operaciones del pedido para ser profesional, cada una cita DL-210 y el 09 no la usa', () => {
+  const spr = OPERACIONES.filter((o) => o.id.startsWith('API-SPR-'));
+  assert.deepEqual(spr.map((o) => [o.id, o.metodo, o.ruta]), [
+    ['API-SPR-01', 'post', '/me/professional-access-requests'],
+    ['API-SPR-02', 'get', '/me/professional-access-request'],
+    ['API-SPR-03', 'post', '/admin/professional-access-requests/query'],
+    ['API-SPR-04', 'post', '/admin/professional-access-requests/{requestId}/incorporation'],
+    ['API-SPR-05', 'post', '/admin/professional-access-requests/{requestId}/rejection'],
+  ]);
+  for (const o of spr) assert.ok(o.fuente.includes('DL-210'), `${o.id} no cita DL-210`);
+  assert.deepEqual([...del09.keys()].filter((id) => id.startsWith('API-SPR-')), []);
+});
+
+test('DL-209 · la familia DIA son las tres operaciones del registro diario, cada una cita DL-209 y el 09 no la usa', () => {
+  const dia = OPERACIONES.filter((o) => o.id.startsWith('API-DIA-'));
+  assert.deepEqual(dia.map((o) => [o.id, o.metodo, o.ruta]), [
+    ['API-DIA-01', 'get', '/me/daily-log'],
+    ['API-DIA-02', 'put', '/me/daily-log/{date}'],
+    ['API-DIA-03', 'get', '/advisees/{adviseeId}/daily-log'],
+  ]);
+  for (const o of dia) assert.ok(o.fuente.includes('DL-209'), `${o.id} no cita DL-209`);
+  assert.deepEqual([...del09.keys()].filter((id) => id.startsWith('API-DIA-')), []);
+});
+
+/**
+ * DL-213 (críticas de Dirección a la APK 0.33, 2026-12-02): API-NOV-07 y 08, marcar las novedades como vistas sin abrirlas,
+ * son de la familia NOV (DL-133) y citan la DL que las suma.
+ */
+test('DL-213 · API-NOV-07 y 08 marcan como vistas, citan DL-213 y el 09 no las usa', () => {
+  const nuevas = OPERACIONES.filter((o) => o.id === 'API-NOV-07' || o.id === 'API-NOV-08');
+  assert.deepEqual(nuevas.map((o) => [o.id, o.metodo, o.ruta]), [
+    ['API-NOV-07', 'post', '/me/news/read'],
+    ['API-NOV-08', 'post', '/me/news/read-all'],
+  ]);
+  for (const o of nuevas) assert.ok(o.fuente.includes('DL-213'), `${o.id} no cita DL-213`);
+  assert.deepEqual([...del09.keys()].filter((id) => id === 'API-NOV-07' || id === 'API-NOV-08'), []);
+});
 
 test('el inventario del 09 tiene 122 operaciones y de cada una se lee su ruta', () => {
   assert.equal(inventario.size, 122);

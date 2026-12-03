@@ -1,8 +1,9 @@
 'use client';
 
 /**
- * Lo que espera una acción, en el inicio de la consola, arriba de la lista de profesionales (Dirección, 30/11). Cinco
- * tarjetas, cada una con su cuenta y el enlace a su sección; la cuenta y sus reglas están en `lo-pendiente.ts`.
+ * Lo que espera una acción, en el inicio de la consola, arriba de la lista de profesionales (Dirección, 30/11). Seis
+ * tarjetas (DL-210 sumó «Pedidos para ser profesional», que lleva a su sección en esta misma pantalla), cada una con su
+ * cuenta y el enlace a su sección; la cuenta y sus reglas están en `lo-pendiente.ts`.
  * - **Cada tarjeta lee por su cuenta** y tiene su propio «Reintentar»: una falla no tapa a las demás.
  * - **Sin el segundo factor vigente, no se pide nada:** la puerta no dibuja el inicio y, por las dudas, las tarjetas
  *   tampoco leen.
@@ -15,7 +16,7 @@ import { Icono } from '../../components/icono';
 import { apiAdministrativa } from '../../lib/api-administrativa';
 import { LISTA_INICIAL, useAdministracion } from '../../lib/sesion-administrativa';
 import { cifraDeLoPendiente, contarDeAPaginas, COPY_LO_PENDIENTE as P, DE_A, PENDIENTES_DEL_INICIO, type ClaveDePendiente, type CuentaDeLoPendiente, type PendienteDelInicio } from './lo-pendiente';
-import { gruposDeAdministracion, seccionesAbiertas } from './secciones';
+import { alCambiarLosPedidosProfesionales, gruposDeAdministracion, irAPedidosProfesionales, seccionesAbiertas } from './secciones';
 
 /** La dirección de cada sección. Restablecer el segundo factor no tiene tarjeta: da lo mismo si se ofrece. */
 const HREF = new Map(gruposDeAdministracion(false).flatMap((g) => g.secciones.map((s) => [s.clave, s.href] as const)));
@@ -45,6 +46,9 @@ function TarjetaDeLoPendiente({ pendiente }: { pendiente: PendienteDelInicio }) 
   const [cuenta, setCuenta] = useState<CuentaDeLoPendiente>({ tipo: 'cargando' });
   const [vuelta, setVuelta] = useState(0);
   const contar = useCuenta(pendiente.clave);
+
+  // DL-210: no habilitar un pedido en la sección de esta misma pantalla cambia la cuenta: se vuelve a leer.
+  useEffect(() => (pendiente.clave === 'pedidos-profesionales' ? alCambiarLosPedidosProfesionales(() => setVuelta((n) => n + 1)) : undefined), [pendiente.clave]);
 
   useEffect(() => {
     if (!token) return;
@@ -76,6 +80,11 @@ function TarjetaDeLoPendiente({ pendiente }: { pendiente: PendienteDelInicio }) 
           lista?.focus({ preventScroll: true });
         }}
       >
+        {pendiente.nombre}
+      </button>
+    ) : pendiente.clave === 'pedidos-profesionales' ? (
+      // DL-210: la sección está en esta misma pantalla, encima de la lista; la tarjeta la lleva a la vista.
+      <button type="button" className="tarjeta-pendiente__enlace" aria-describedby={cifra} onClick={irAPedidosProfesionales}>
         {pendiente.nombre}
       </button>
     ) : (
@@ -133,6 +142,8 @@ function useCuenta(clave: ClaveDePendiente) {
           return contarDeAPaginas((cursor) => apiAdministrativa.alimentosParaRevisar(token, { state: 'PENDING', limit: DE_A, ...(cursor ? { cursor } : {}) }));
         case 'recetario':
           return contarDeAPaginas((cursor) => apiAdministrativa.propuestasAlRecetario(token, { state: 'PENDING', limit: DE_A, ...(cursor ? { cursor } : {}) }));
+        case 'pedidos-profesionales':
+          return contarDeAPaginas((cursor) => apiAdministrativa.pedidosParaSerProfesional(token, { limit: DE_A, ...(cursor ? { cursor } : {}) }));
         case 'profesionales':
           return apiAdministrativa.consultarProfesionales(token, { situation: 'PENDING_REVIEW', limit: 1 }).then((r) =>
             r.ok ? ({ tipo: 'lista', n: r.datos.totals.matching, completa: true } as const) : ({ tipo: 'falla', respuesta: r } as const),

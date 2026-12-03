@@ -5,7 +5,9 @@ import {
   type Alcance,
   type EstadoDeAlcanceDeVinculo,
   type Finalidad,
+  type PerfilDelAsesorado,
   type Procedencia,
+  type SexoParaLosCalculos,
   type SolicitudDeVinculo,
   type Vinculo,
 } from '@be/domain';
@@ -80,6 +82,25 @@ export const nombreDelPar = (nombres: ReadonlyMap<string, string>, p: ParDeVincu
 export async function nombreDeAsesoradoPara(cliente: Prisma.TransactionClient, profesionalId: string, asesoradoId: string): Promise<string> {
   const par = { profesionalId, asesoradoId };
   return nombreDelPar(await nombresDeAsesoradosPorPar(cliente, [par]), par);
+}
+
+/**
+ * DL-208: lo que la persona cargó en su perfil para sus profesionales —el sexo para los cálculos y el teléfono celular—,
+ * como lo ve un profesional. Solo con un **vínculo activo** entre los dos: algún alcance ACEPTADO. Más estricto que el
+ * nombre (que se ve también en pausa): el teléfono es para escribirle a quien acompaña, y una pausa es la persona
+ * diciendo que por ahora no. Sin vínculo activo, o si no los cargó, `null`. Nunca se registra el valor.
+ */
+export async function perfilDelAsesoradoPara(cliente: Prisma.TransactionClient, profesionalId: string, asesoradoId: string): Promise<PerfilDelAsesorado> {
+  const filas = await cliente.$queryRaw<{ sexo: SexoParaLosCalculos | null; telefono: string | null }[]>`
+    SELECT v."sexo"::text AS "sexo", v."telefono" AS "telefono"
+      FROM "perfil_propio" pp
+      JOIN "version_de_perfil_propio" v ON v."id" = pp."version_efectiva_id"
+     WHERE pp."identidad_id" = ${asesoradoId}::uuid
+       AND EXISTS (
+         SELECT 1 FROM "vinculo" vi JOIN "alcance_de_vinculo" a ON a."vinculo_id" = vi."id"
+          WHERE vi."profesional_id" = ${profesionalId}::uuid AND vi."asesorado_id" = ${asesoradoId}::uuid AND a."estado" = 'ACEPTADO')`;
+  const fila = filas[0];
+  return { sex: fila?.sexo ?? null, phone: fila?.telefono ?? null };
 }
 
 export const rolApi = (rol: RolEnVinculo): 'PROFESSIONAL' | 'ADVISEE' => (rol === 'PROFESIONAL' ? 'PROFESSIONAL' : 'ADVISEE');

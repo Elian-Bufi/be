@@ -28,7 +28,7 @@ import {
   SolicitarCierreRequestSchema,
   SolicitarCierreResponseSchema,
 } from './contratos';
-import { EditarPerfilPropioRequestSchema, LoQueFaltaParaSeguirResponseSchema, PerfilPropioResponseSchema } from './contratos-perfil-propio';
+import { EditarPerfilPropioRequestSchema, GuardarDatosDelPerfilPropioRequestSchema, LoQueFaltaParaSeguirResponseSchema, PerfilPropioResponseSchema } from './contratos-perfil-propio';
 import {
   ConfiguracionDeLaSesionConfirmadaResponseSchema,
   RestablecerSegundoFactorRequestSchema,
@@ -38,6 +38,16 @@ import {
   SinCuerpoDelSegundoFactorSchema,
 } from './segundo-factor-del-profesional';
 import { CambiarNombreProfesionalRequestSchema, IncorporarProfesionalRequestSchema } from './incorporacion-de-profesionales';
+import {
+  ConsultarPedidosParaSerProfesionalRequestSchema,
+  IncorporarDesdePedidoRequestSchema,
+  ListaDePedidosParaSerProfesionalResponseSchema,
+  MiPedidoParaSerProfesionalResponseSchema,
+  NoHabilitarPedidoRequestSchema,
+  PedidoParaSerProfesionalAdministrativoResponseSchema,
+  PedidoParaSerProfesionalResponseSchema,
+  PedirSerProfesionalRequestSchema,
+} from './pedido-para-ser-profesional';
 import { ConsultarPedidosDeDerechoRequestSchema, CrearExportacionRequestSchema, CrearPedidoDeDerechoRequestSchema, ExportacionResponseSchema, ListaAdministrativaDePedidosDeDerechoResponseSchema, ListaDePedidosDeDerechoResponseSchema, PedidoDeDerechoAdministrativoResponseSchema, PedidoDeDerechoResponseSchema, ResolverPedidoDeDerechoRequestSchema } from './derechos-del-titular';
 import { CompletarRecuperacionRequestSchema, EmitirRecuperacionAsistidaRequestSchema, PedirRecuperacionRequestSchema, RecuperacionAsistidaResponseSchema, RecuperacionPedidaResponseSchema } from './recuperacion-de-acceso';
 import { CanalDeContactoResponseSchema } from './ayuda-y-contacto';
@@ -84,7 +94,10 @@ import {
 } from './contratos-invitaciones';
 import {
   ListaDeNovedadesResponseSchema,
+  MarcarNovedadesVistasRequestSchema,
+  MarcarTodasLasNovedadesVistasRequestSchema,
   NovedadResponseSchema,
+  NovedadesVistasResponseSchema,
   PreferenciasDeAvisosResponseSchema,
   ReemplazarPreferenciasDeAvisosRequestSchema,
   RegistrarSuscripcionPushRequestSchema,
@@ -417,6 +430,7 @@ import {
 } from './contratos-enfoques';
 import { EvidenciaDeRevisionResponseSchema } from './contratos-evidencia-de-revision';
 import { ObjetivoConReferenciaRequestSchema, ObjetivoConReferenciaResponseSchema, ReferenciaDelObjetivoResponseSchema, TomasDeReferenciaResponseSchema } from './contratos-objetivo-y-calculador';
+import { DiaDelRegistroGuardadoResponseSchema, GuardarDiaDelRegistroRequestSchema, MiRegistroDiarioResponseSchema, RegistroDiarioDeLaPersonaResponseSchema } from './contratos-registro-diario';
 import { CuerpoDelContextoResponseSchema, RespuestasDelContextoResponseSchema } from './contratos-contexto-de-la-persona';
 import { FormulariosVinculadosResponseSchema, FormularioVinculadoConRespuestasResponseSchema, VincularFormulariosRequestSchema } from './contratos-evaluacion-y-formularios';
 import { AccesoAMedioResponseSchema, IntencionDeSubidaRequestSchema, IntencionDeSubidaResponseSchema, LIMITES_DE_MEDIO, MedioResponseSchema, TipoDeImagenSchema, TipoGuardadoSchema, VarianteDeMedioSchema } from './contratos-medios';
@@ -648,12 +662,26 @@ const DEFINIDAS: readonly Operacion[] = [
     id: 'API-ACC-06-PROPIA',
     metodo: 'get',
     ruta: '/me/profile',
-    resumen: 'El perfil propio con su versión efectiva, para editarlo. Va aparte de /me, cuya respuesta estricta valida la APK instalada.',
+    resumen:
+      'El perfil propio con su versión efectiva, para editarlo. Va aparte de /me, cuya respuesta estricta valida la APK instalada. Desde DL-208, a un cliente que declara la capacidad `profile-details-1` (X-BE-Capabilities) le suma `sex` (el sexo para los cálculos: FEMENINO, MASCULINO o NO_INDICA, «Prefiero no decirlo») y `phone` (el celular, solo dígitos con el código de país), `null` si la persona no los cargó; a quien no la declara, la forma de siempre. Lo mismo vale para la respuesta de API-ACC-06.',
     autenticacion: 'SESSION',
     idempotencia: false,
     exitos: [{ status: 200, schema: PerfilPropioResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST'] },
-    fuente: 'variante de lectura de API-ACC-06 (09v8:509-554) · ID propio de BE (sufijo PROPIA) · DEUDA_LEGAJO DL-009 y DL-040',
+    fuente: 'variante de lectura de API-ACC-06 (09v8:509-554) · ID propio de BE (sufijo PROPIA) · DEUDA_LEGAJO DL-009 y DL-040 · DL-208 (el sexo y el teléfono, con la capacidad)',
+  },
+  {
+    id: 'API-ACC-10',
+    metodo: 'patch',
+    ruta: '/me/profile/personal-data',
+    resumen:
+      'Guardar los datos del perfil propio para tus profesionales (DL-208): el sexo para los cálculos (`sex`: FEMENINO, MASCULINO o NO_INDICA) y el teléfono celular (`phone`: como lo escribió la persona, o `null` para quitarlo), uno o los dos; ninguno es obligatorio. Con la versión esperada, como API-ACC-06: cada cambio es una versión nueva del perfil que copia lo que no cambia (el nombre, y el otro dato), y una versión vieja responde 409 VERSION_CONFLICT. El teléfono se guarda normalizado, solo dígitos con el código de país: si no quedan de 8 a 15, 422 INVALID_PROFILE_DATA con el issue INVALID_PHONE; un sexo fuera de la lista, 400; sin ninguno de los dos, 400 con el issue NO_CHANGES. Una cuenta sin nombre lo completa antes (422 con DISPLAY_NAME_REQUIRED). La respuesta trae siempre `sex` y `phone`. Los ve el profesional con un vínculo activo, en la ficha (API-DSH-03). Auditado sin los valores.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    request: GuardarDatosDelPerfilPropioRequestSchema,
+    exitos: [{ status: 200, schema: PerfilPropioResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 409: ['VERSION_CONFLICT'], 422: ['INVALID_PROFILE_DATA'] },
+    fuente: 'DL-208 (pedido de Dirección del 2026-12-02: el sexo y el celular, desde la APK) · 06 §5.5 y REG-06-20 (historia por adición) · 08 §11 (C3, contacto mínimo del vínculo) · ID nuevo de la familia ACC, que el 09 no usa',
   },
   {
     id: 'API-ACC-07',
@@ -1033,7 +1061,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'get',
     ruta: '/advisees/{adviseeId}/dashboard',
     resumen:
-      'Dashboard del asesorado para un profesional, evaluado por el PDP en cada alcance. Cada alcance permitido trae el resumen factual de su dominio, o `null` si todavía no tiene datos. Ningún alcance autorizado → 404 idéntico a inexistente.',
+      'Dashboard del asesorado para un profesional, evaluado por el PDP en cada alcance. Cada alcance permitido trae el resumen factual de su dominio, o `null` si todavía no tiene datos. Ningún alcance autorizado → 404 idéntico a inexistente. Desde DL-208, `adviseeProfile` trae lo que la persona cargó para sus profesionales: el sexo para los cálculos y el teléfono celular (solo dígitos con el código de país), con un vínculo activo; si no, o si no los cargó, `null`.',
     autenticacion: 'SESSION',
     idempotencia: false,
     query: [
@@ -1042,7 +1070,7 @@ const DEFINIDAS: readonly Operacion[] = [
     ],
     exitos: [{ status: 200, schema: DashboardResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
-    fuente: '09v11:895-950 · 08:581, 09:715 (SESSION con datos sintéticos) · DEUDA_LEGAJO DL-031',
+    fuente: '09v11:895-950 · 08:581, 09:715 (SESSION con datos sintéticos) · DEUDA_LEGAJO DL-031 · DL-208 (adviseeProfile)',
   },
   // ─── PF-07 · Cartera del profesional (propuesta del 2026-09-30, pendiente de decisión) ─────────
   {
@@ -1833,7 +1861,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'post',
     ruta: '/admin/exercises/{exerciseId}/image-upload-intents',
     resumen:
-      'La intención de subir la imagen de un ejercicio del catálogo de todos, como API-MED-01: crea el medio, de la cuenta administradora, con finalidad EXERCISE_REFERENCE, su procedencia y su autoría (obligatoria, REG-06-134), y responde la ruta firmada para subir los bytes con API-MED-02 (que los procesa como cualquier subida: sin metadatos, JPEG, hasta 1600 px). El ejercicio tiene que ser de todos (404) y estar disponible (422). Queda auditada.',
+      'La intención de subir la imagen de un ejercicio del catálogo de todos, como API-MED-01: crea el medio, de la cuenta administradora, con finalidad EXERCISE_REFERENCE, su procedencia y su autoría (obligatoria, REG-06-134), y responde la ruta firmada para subir los bytes con API-MED-02 (que los procesa como cualquier subida: sin metadatos, WebP, hasta 1600 px). El ejercicio tiene que ser de todos (404) y estar disponible (422). Queda auditada.',
     autenticacion: 'SESSION_MFA',
     idempotencia: true,
     request: IntencionDeImagenDeEjercicioDeTodosRequestSchema,
@@ -4274,7 +4302,7 @@ const DEFINIDAS: readonly Operacion[] = [
     id: 'API-MED-02',
     metodo: 'put',
     ruta: '/media/uploads/{token}',
-    resumen: `Subir los bytes a la ruta firmada, con el tipo declarado: JPEG, PNG o WebP, hasta ${LIMITES_DE_MEDIO.bytesMaximos / 1024 / 1024} MB, de ${LIMITES_DE_MEDIO.ladoMinimo} a ${LIMITES_DE_MEDIO.ladoMaximo} px por lado. El servidor decodifica, orienta y recodifica sin metadatos (EXIF, GPS, ICC): la foto de una comida y la imagen de un ejercicio, en JPEG de ${LIMITES_DE_MEDIO.ladoMaximoGuardado} px; la imagen de una receta (DL-191), en dos variantes WebP de calidad ${LIMITES_DE_MEDIO.calidadWebp}: la grande de ${LIMITES_DE_MEDIO.ladoDeLaGrande} px, que es lo guardado (contentType image/webp), y la miniatura de ${LIMITES_DE_MEDIO.ladoDeLaMiniatura} px. Una sola copia por huella: si el mismo dueño ya tiene una imagen de receta disponible con el mismo SHA-256 de lo recibido, la misma procedencia y la misma autoría, responde ese medio (otro mediaId que el de la intención) y la intención queda sin usar; nunca entre dueños distintos. La misma subida repetida responde el mismo medio; una ruta vencida, alterada o ajena, 404.`,
+    resumen: `Subir los bytes a la ruta firmada, con el tipo declarado: JPEG, PNG o WebP, hasta ${LIMITES_DE_MEDIO.bytesMaximos / 1024 / 1024} MB, de ${LIMITES_DE_MEDIO.ladoMinimo} a ${LIMITES_DE_MEDIO.ladoMaximo} px por lado. El servidor decodifica, orienta y recodifica sin metadatos (EXIF, GPS, ICC): todo en WebP (contentType image/webp; desde el 2026-12-02): la foto de una comida y la imagen de un ejercicio, de ${LIMITES_DE_MEDIO.ladoMaximoGuardado} px como máximo a calidad ${LIMITES_DE_MEDIO.calidadWebpGuardada}; la imagen de una receta (DL-191), la grande de ${LIMITES_DE_MEDIO.ladoDeLaGrande} px a calidad ${LIMITES_DE_MEDIO.calidadWebp}, que es lo guardado. Toda imagen lleva además su miniatura de ${LIMITES_DE_MEDIO.ladoDeLaMiniatura} px (API-MED-03 con variant=thumbnail). Una sola copia por huella: si el mismo dueño ya tiene una imagen de receta disponible con el mismo SHA-256 de lo recibido, la misma procedencia y la misma autoría, responde ese medio (otro mediaId que el de la intención) y la intención queda sin usar; nunca entre dueños distintos. La misma subida repetida responde el mismo medio; una ruta vencida, alterada o ajena, 404.`,
     autenticacion: 'SIGNED_URL',
     idempotencia: false,
     requestBinario: TipoDeImagenSchema.options,
@@ -4286,7 +4314,7 @@ const DEFINIDAS: readonly Operacion[] = [
     id: 'API-MED-03',
     metodo: 'get',
     ruta: '/media/{mediaId}/access',
-    resumen: `Ruta temporal de lectura de un medio disponible, que vence en ${LIMITES_DE_MEDIO.vigenciaDeLecturaSegundos / 60} minutos como máximo. Decide el PDP: la imagen de una receta, su profesional y el asesorado con un plan que la ofrece; la de un ejercicio, su profesional y el asesorado con un plan activado de ese profesional que lo incluye, con acceso de Entrenamiento vigente; la foto de una comida, su titular y el profesional del plan con vínculo, B2 y A3 vigentes y, con la exigencia de EVIDENCIA_VISUAL activa, el acto de ese vínculo vigente. DL-191: la imagen de una receta del Recetario de BE la lee además cualquier profesional de Nutrición verificado y habilitado, con una ruta que vale de 6 a 7 horas y se puede guardar en el navegador (no es un dato de nadie). variant (opcional) pide la miniatura (thumbnail, ${LIMITES_DE_MEDIO.ladoDeLaMiniatura} px) o la grande (large, ${LIMITES_DE_MEDIO.ladoDeLaGrande} px) de la imagen de una receta, en WebP; en un medio de antes se generan la primera vez. Sin variant, lo guardado, como siempre (la APK publicada no la manda). En las otras finalidades variant no cambia nada. Cada acceso queda auditado. Lo ajeno o inexistente: 404.`,
+    resumen: `Ruta temporal de lectura de un medio disponible, que vence en ${LIMITES_DE_MEDIO.vigenciaDeLecturaSegundos / 60} minutos como máximo. Decide el PDP: la imagen de una receta, su profesional y el asesorado con un plan que la ofrece; la de un ejercicio, su profesional y el asesorado con un plan activado de ese profesional que lo incluye, con acceso de Entrenamiento vigente; la foto de una comida, su titular y el profesional del plan con vínculo, B2 y A3 vigentes y, con la exigencia de EVIDENCIA_VISUAL activa, el acto de ese vínculo vigente. DL-191: la imagen de una receta del Recetario de BE la lee además cualquier profesional de Nutrición verificado y habilitado, con una ruta que vale de 6 a 7 horas y se puede guardar en el navegador (no es un dato de nadie). variant (opcional) pide la miniatura (thumbnail, ${LIMITES_DE_MEDIO.ladoDeLaMiniatura} px) o la grande (large, ${LIMITES_DE_MEDIO.ladoDeLaGrande} px) de la imagen de una receta, en WebP; en un medio de antes se generan la primera vez. Sin variant, lo guardado, como siempre (la APK publicada no la manda). Desde el 2026-12-02 la miniatura es de cualquier finalidad (la foto de una comida, la imagen de un ejercicio); en ellas, large es lo guardado. Cada acceso queda auditado. Lo ajeno o inexistente: 404.`,
     autenticacion: 'SESSION',
     idempotencia: false,
     query: [{ nombre: 'variant', descripcion: 'thumbnail o large (DL-191). Sin variant, lo guardado.', schema: { type: 'string', enum: [...VarianteDeMedioSchema.options] } }],
@@ -4299,7 +4327,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'get',
     ruta: '/media/content/{token}',
     resumen:
-      'Los bytes del medio: JPEG (lo de antes, la foto de una comida y la imagen de un ejercicio) o WebP (la imagen de una receta y sus variantes, DL-191), con su Content-Type. Sin caché (no-store), salvo la imagen de una receta del Recetario de BE: private, max-age hasta que vence la ruta. Una ruta vencida, alterada o de un medio suprimido: 404.',
+      'Los bytes del medio: WebP (todo lo subido desde el 2026-12-02, las variantes y la imagen de una receta desde DL-191) o JPEG (un medio de antes que todavía no pasó a WebP), con su Content-Type. Sin caché (no-store), salvo la imagen de una receta del Recetario de BE: private, max-age hasta que vence la ruta. Una ruta vencida, alterada o de un medio suprimido: 404.',
     autenticacion: 'SIGNED_URL',
     idempotencia: false,
     exitos: [{ status: 200, binario: TipoGuardadoSchema.options }],
@@ -4690,6 +4718,33 @@ const DEFINIDAS: readonly Operacion[] = [
     exitos: [{ status: 200, schema: PreferenciasDeAvisosResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'] },
     fuente: '04 RF-062 (derivación: «10 preferencias») · pedido de Dirección del 2026-10-16 · ID propio de BE (familia NOV) · DEUDA_LEGAJO DL-133',
+  },
+  // DL-213 (críticas de Dirección a la APK 0.33, 2026-12-02): marcar las novedades como vistas sin abrir cada una.
+  {
+    id: 'API-NOV-07',
+    metodo: 'post',
+    ruta: '/me/news/read',
+    resumen:
+      'Marcar como vistas algunas novedades propias sin abrirlas (de 1 a 50, sin repetir): registra su primera lectura, como abrirlas. Las ajenas, las inexistentes y las ya leídas se ignoran sin decirlo. Repetirlo no cambia nada. Responde cuántas marcó y cuántas quedan sin leer.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    request: MarcarNovedadesVistasRequestSchema,
+    exitos: [{ status: 200, schema: NovedadesVistasResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'] },
+    fuente: 'RF-061 · UC-P30 (paso 6: la primera lectura) · pedido de Dirección del 2026-12-02 · ID propio de BE (familia NOV) · DEUDA_LEGAJO DL-213',
+  },
+  {
+    id: 'API-NOV-08',
+    metodo: 'post',
+    ruta: '/me/news/read-all',
+    resumen:
+      '«Marcar todas como vistas»: registra la primera lectura de todas las novedades propias sin leer registradas hasta `upTo` (la más nueva que se vio en la lista); una que llegó después no se marca sin verla. Repetirlo no cambia nada. Responde cuántas marcó y cuántas quedan sin leer.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    request: MarcarTodasLasNovedadesVistasRequestSchema,
+    exitos: [{ status: 200, schema: NovedadesVistasResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'] },
+    fuente: 'RF-061 · UC-P30 (paso 6: la primera lectura) · pedido de Dirección del 2026-12-02 · ID propio de BE (familia NOV) · DEUDA_LEGAJO DL-213',
   },
 
   // ─── WP-RECORRIDOS-GUIADOS (DL-195): los recorridos guiados que vio u omitió el usuario de la sesión ─────────────────
@@ -5751,6 +5806,115 @@ const DEFINIDAS: readonly Operacion[] = [
     errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
     fuente: 'WP-OBJETIVO-Y-CALCULADOR OBC-02 y OBC-06 (pedido de Dirección del 2026-11-19) · ID propio de BE (familia OBC) · DEUDA_LEGAJO DL-186',
   },
+  // ─── DL-209 (pedido de Dirección del 2026-12-02): el registro diario de la persona, pasos, peso y horas de sueño. Familia
+  // propia de BE (DIA): el 09 no la tiene. Quién lo ve sale de la autorización de los hábitos (DL-165 D-9). ───
+  {
+    id: 'API-DIA-01',
+    metodo: 'get',
+    ruta: '/me/daily-log',
+    resumen:
+      'El registro diario de la persona: lo vigente de cada día con una versión entre los últimos 14 (hoy incluido, en la zona de la persona), del más nuevo al más viejo, con sus pasos, su peso declarado y sus horas de sueño (cada uno o null: un día sin el dato es un hueco, no un cero), declarado por ella (SELF_REPORTED) y con el token de la versión; el «hoy» de la API; y si hoy comparte sus hábitos y con cuántos profesionales, porque lo que carga acá lo ven los mismos. Sin el A3 vigente, 403 (08:406), como «Mis hábitos».',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: MiRegistroDiarioResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'] },
+    fuente: 'DL-209 (pedido de Dirección del 2026-12-02) · DL-165 D-9 (la autorización de los hábitos) · 08:406 · ID propio de BE (familia DIA)',
+  },
+  {
+    id: 'API-DIA-02',
+    metodo: 'put',
+    ruta: '/me/daily-log/{date}',
+    resumen:
+      'La persona guarda o corrige un día (fecha local YYYY-MM-DD, de hoy hasta 30 días antes; el futuro u otra fecha: 400 INVALID_REQUEST con el issue DATE_OUT_OF_RANGE o INVALID_DATE): el estado completo de los tres datos, cada uno optativo (pasos enteros de 0 a 100.000; peso en kg de 20 a 400 con hasta dos decimales; horas de sueño de 0 a 24 en cuartos de hora), con la versión vigente que vio de ese día (`expectedVersion`, null si no tenía; si entró otra, 409 VERSION_CONFLICT). Solo se agrega: corregir es una versión nueva y la anterior queda; guardar lo mismo que está no agrega nada. La primera versión de un día declara al menos un dato (si no, 400 con el issue DAILY_LOG_EMPTY). Declarado por la persona (SELF_REPORTED): el peso no es el de una toma y no cambia los g/kg de Nutrición. Sin el A3 vigente, 403.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: GuardarDiaDelRegistroRequestSchema,
+    exitos: [{ status: 200, schema: DiaDelRegistroGuardadoResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'] },
+    fuente: 'DL-209 (pedido de Dirección del 2026-12-02) · 08 §29 (solo agregar) · 08:406 · ID propio de BE (familia DIA)',
+  },
+  {
+    id: 'API-DIA-03',
+    metodo: 'get',
+    ruta: '/advisees/{adviseeId}/daily-log',
+    resumen:
+      'El registro diario de la persona para el profesional que recibe sus hábitos: la autorización «Compartir mis hábitos con mis profesionales» tiene que estar activa y nombrarlo con un componente de vínculo que el PDP permite hoy (aceptado, ni en pausa ni terminado, con su B2, la cuenta y el A3 de la persona). Si no, el 404 de lo inexistente: no se entera de que hay un registro. Devuelve desde cuándo los recibe y lo vigente de cada día del período (obligatorio, hasta 366 días) que tiene algún dato, del más viejo al más nuevo, declarado por la persona (SELF_REPORTED), sin la versión ni las correcciones. No depende del Alcance: cada decisión del PDP queda registrada (08 §19.7).',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    query: [
+      { nombre: 'periodStart', descripcion: 'Fecha local YYYY-MM-DD.', schema: { type: 'string', format: 'date' }, obligatorio: true },
+      { nombre: 'periodEnd', descripcion: 'Fecha local YYYY-MM-DD, hasta 366 días después de periodStart.', schema: { type: 'string', format: 'date' }, obligatorio: true },
+    ],
+    exitos: [{ status: 200, schema: RegistroDiarioDeLaPersonaResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'DL-209 (pedido de Dirección del 2026-12-02) · DL-165 D-9 (la autorización de los hábitos) · RNF-SEC-006 · 08 §11, §19.7 · ID propio de BE (familia DIA)',
+  },
+  // ─── DL-210 (pedido de Dirección del 2026-12-02): el pedido para ser profesional, desde la cuenta. Familia propia de BE
+  // (SPR): el 09 no la tiene. Incorporar desde un pedido es la misma lógica de API-ADM-14 (UF-04, DL-169). ───
+  {
+    id: 'API-SPR-01',
+    metodo: 'post',
+    ruta: '/me/professional-access-requests',
+    resumen:
+      'La cuenta pide entrar como profesional: el nombre profesional (la regla del nombre visible, de 1 a 60 caracteres), el tipo, la matrícula de un sanitario (número y jurisdicción; un no sanitario no lleva), al menos un área sin repetir y un comentario opcional de hasta 1000 caracteres (dónde trabaja, su formación, un teléfono). Las reglas de lo profesional son las de API-ADM-14 (422 VALIDATION_FAILED con sus mismos issues; COMMENT_TOO_LONG para el comentario). Un solo pedido abierto por cuenta: para corregirlo se manda el que se vio en replacesRequestId, que queda REEMPLAZADO y el nuevo, abierto, en la misma transacción; si el abierto no es ese (otra pestaña lo corrigió, o se resolvió), 409 VERSION_CONFLICT. Después de un «No se habilitó», se vuelve a pedir con replacesRequestId en null. Una cuenta que ya es profesional: 409 INVALID_STATE_TRANSITION con el issue ALREADY_PROFESSIONAL; una administrativa, 422 con ACCOUNT_IS_ADMINISTRATIVE. Si la cuenta llega a ser profesional mientras pide (una incorporación al mismo tiempo), también 409 INVALID_STATE_TRANSITION. Solo se agrega. Queda auditado sin el comentario ni la matrícula; cupo por identidad (429).',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: PedirSerProfesionalRequestSchema,
+    exitos: [{ status: 201, schema: PedidoParaSerProfesionalResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT', 'INVALID_STATE_TRANSITION'], 422: ['VALIDATION_FAILED'], 429: ['RATE_LIMITED'] },
+    fuente: 'DL-210 (pedido de Dirección del 2026-12-02) · UF-04 y UF-D6 a UF-D8 de WP-USO-FINAL (las reglas de API-ADM-14) · 08 §29 (solo agregar) · ID propio de BE (familia SPR)',
+  },
+  {
+    id: 'API-SPR-02',
+    metodo: 'get',
+    ruta: '/me/professional-access-request',
+    resumen:
+      'Lo de la cuenta: si ya es profesional (isProfessional) y su último pedido (uno reemplazado al corregir no cuenta), con lo que pidió y su estado: PENDING mientras Administración lo revisa, ENABLED si la incorporó (desde el pedido o directamente con API-ADM-14, que lo da por resuelto) y NOT_ENABLED con el motivo que escribió Administración (reason). Nunca quién lo resolvió. Sin pedidos, request en null.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: MiPedidoParaSerProfesionalResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'] },
+    fuente: 'DL-210 (pedido de Dirección del 2026-12-02) · ID propio de BE (familia SPR)',
+  },
+  {
+    id: 'API-SPR-03',
+    metodo: 'post',
+    ruta: '/admin/professional-access-requests/query',
+    resumen:
+      'Los pedidos para ser profesional que esperan, del más viejo al más nuevo, de a páginas (limit hasta 50 y cursor, en el cuerpo): lo que pidió cada cuenta (el nombre profesional, el tipo, la matrícula, las áreas y el comentario), cuándo, y la cuenta: su identificador, su correo de acceso (lo ve solo Administración) y su estado operativo. Nada de salud. Cada lectura queda auditada.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: false,
+    request: ConsultarPedidosParaSerProfesionalRequestSchema,
+    exitos: [{ status: 200, schema: ListaDePedidosParaSerProfesionalResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD', 'INVALID_CURSOR'] },
+    fuente: 'DL-210 (pedido de Dirección del 2026-12-02) · 09v8 «Admin verificación reads · Audit REQUIRED» · ID propio de BE (familia SPR)',
+  },
+  {
+    id: 'API-SPR-04',
+    metodo: 'post',
+    ruta: '/admin/professional-access-requests/{requestId}/incorporation',
+    resumen:
+      'Incorporar desde un pedido: lo que pidió la cuenta, revisado por Administración (lo puede corregir), y dónde se verificó (rationale), con la misma lógica de API-ADM-14 sobre la cuenta del pedido: el perfil profesional con su nombre, su tipo y su matrícula, y por área la presentación, la verificación y la habilitación con los hechos de M-02 del administrador; la cuenta tiene que estar operativa y no ser administrativa ni profesional (422 VALIDATION_FAILED con sus issues). A diferencia de API-ADM-14 por el correo, en test no se exige una cuenta sintética: la cuenta lo pidió ella misma y Administración verifica antes. En la misma transacción, el pedido queda HABILITADO. Un pedido que ya no está abierto (resuelto o corregido): 409 VERSION_CONFLICT; uno que no existe, 404. Devuelve la ficha del profesional. Desde ahí, la cuenta ve su espacio profesional sin volver a entrar.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: true,
+    request: IncorporarDesdePedidoRequestSchema,
+    exitos: [{ status: 201, schema: FichaDeProfesionalResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'], 422: ['VALIDATION_FAILED'] },
+    fuente: 'DL-210 (pedido de Dirección del 2026-12-02) · UF-04 y UF-D6 a UF-D8 de WP-USO-FINAL (API-ADM-14, DL-169) · ID propio de BE (familia SPR)',
+  },
+  {
+    id: 'API-SPR-05',
+    metodo: 'post',
+    ruta: '/admin/professional-access-requests/{requestId}/rejection',
+    resumen:
+      'No habilitar un pedido, con el motivo que lee la cuenta (reason, de 1 a 500 caracteres; si falta, 422 VALIDATION_FAILED con REASON_REQUIRED). La cuenta lo ve en su pedido y puede volver a pedir. Un pedido que ya no está abierto: 409 VERSION_CONFLICT; uno que no existe, 404. Solo se agrega; queda auditado sin el motivo.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: true,
+    request: NoHabilitarPedidoRequestSchema,
+    exitos: [{ status: 200, schema: PedidoParaSerProfesionalAdministrativoResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'], 422: ['VALIDATION_FAILED'] },
+    fuente: 'DL-210 (pedido de Dirección del 2026-12-02) · ID propio de BE (familia SPR)',
+  },
 ];
 
 /**
@@ -5830,6 +5994,9 @@ const LECTURAS_PROTEGIDAS: ReadonlySet<string> = new Set([
   'API-ING-03',
   'API-NOV-01',
   'API-NOV-02',
+  // DL-213: marcar como vistas comparte el límite por actor de NOV-02 (la APK y el website lo piden al tocar).
+  'API-NOV-07',
+  'API-NOV-08',
   'API-NUT-19-LISTA',
   'API-NUT-19-PROPIA',
   'API-NUT-19-EVIDENCIA',
@@ -5853,11 +6020,16 @@ const LECTURAS_PROTEGIDAS: ReadonlySet<string> = new Set([
   // WP-EVALUACION-Y-FORMULARIOS (DL-185).
   'API-EVF-01',
   'API-EVF-04',
+  // DL-209: el registro diario de la persona.
+  'API-DIA-01',
+  'API-DIA-03',
+  // DL-210: los pedidos para ser profesional, en Administración (como API-ADM-10).
+  'API-SPR-03',
 ]);
 // API-MED-02 escribe sin Idempotency-Key: la ruta firmada identifica la subida, y repetirla responde el mismo medio.
 // API-TIE-01 tampoco: cada evento trae su identificador, y repetirlo responde lo mismo sin sumar.
 // API-GOO-02 y 03 (DL-138) tampoco: vincular y crear con Google son idempotentes por la cuenta de Google.
-const ESCRITURAS_SIN_CLAVE: ReadonlySet<string> = new Set(['API-TIE-01', 'API-PLN-03', 'API-CON-04', 'API-CON-08', 'API-EVI-04', 'API-NUT-10', 'API-NUT-11', 'API-ANT-10', 'API-TRN-10', 'API-TRN-11', 'API-TRN-15', 'API-TRN-17', 'API-TPL-05', 'API-TPL-07', 'API-TPL-10', 'API-TPL-11', 'API-TPN-05', 'API-HAB-02', 'API-HAB-05', 'API-HAB-08', 'API-HAN-02', 'API-HAN-05', 'API-HAN-08', 'API-MED-02', 'API-NOV-03', 'API-NOV-04', 'API-NOV-06', 'API-GOO-02', 'API-GOO-03', 'API-MET-02', 'API-MET-03', 'API-ADM-05', 'API-ADM-06', 'API-ADM-07', 'API-ADM-08', 'API-ADM-09']);
+const ESCRITURAS_SIN_CLAVE: ReadonlySet<string> = new Set(['API-TIE-01', 'API-PLN-03', 'API-CON-04', 'API-CON-08', 'API-EVI-04', 'API-NUT-10', 'API-NUT-11', 'API-ANT-10', 'API-TRN-10', 'API-TRN-11', 'API-TRN-15', 'API-TRN-17', 'API-TPL-05', 'API-TPL-07', 'API-TPL-10', 'API-TPL-11', 'API-TPN-05', 'API-HAB-02', 'API-HAB-05', 'API-HAB-08', 'API-HAN-02', 'API-HAN-05', 'API-HAN-08', 'API-MED-02', 'API-NOV-03', 'API-NOV-04', 'API-NOV-06', 'API-NOV-07', 'API-NOV-08', 'API-GOO-02', 'API-GOO-03', 'API-MET-02', 'API-MET-03', 'API-ADM-05', 'API-ADM-06', 'API-ADM-07', 'API-ADM-08', 'API-ADM-09']);
 
 function conCodigosComunes(op: Operacion): Operacion {
   const errores: { -readonly [S in keyof Errores]: Errores[S] } = { ...op.errores };

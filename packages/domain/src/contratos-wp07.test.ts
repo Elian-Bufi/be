@@ -178,6 +178,8 @@ test('09 §22 · las 8 operaciones FRM están en el documento, sin cancelar/rech
 test('09v11 §15 · un dominio disponible trae el resumen de su dominio, y `null` cuando todavía no hay datos', () => {
   const base = {
     advisee: { identityId: '11111111-1111-4111-8111-111111111111', displayName: 'Asesorado sintético' },
+    // DL-208: lo que la persona cargó para sus profesionales (acá, nada todavía).
+    adviseeProfile: { sex: null, phone: null },
     period: { start: null, end: null },
     partialView: true,
     domains: {
@@ -205,12 +207,16 @@ test('09v11 §15 · un dominio disponible trae el resumen de su dominio, y `null
   const r = DashboardResponseSchema.parse({ data: base });
   assert.equal(r.data.domains.nutrition.available, true);
   assert.equal(r.data.domains.training.available && r.data.domains.training.summary, null, 'sin datos todavía es null, no un objeto de ceros (RF-053)');
+  // DL-208, por una versión: una API anterior no trae `adviseeProfile`, y la ficha no puede caerse por eso.
+  const { adviseeProfile: _p, ...sinPerfil } = base;
+  assert.equal(DashboardResponseSchema.safeParse({ data: sinPerfil }).success, true);
 });
 
 test('09v11 §15 · un resumen con una clave fuera del contrato se rechaza: el dashboard no admite un score inventado', () => {
   const conScore = {
     data: {
       advisee: { identityId: '11111111-1111-4111-8111-111111111111', displayName: 'Asesorado sintético' },
+      adviseeProfile: { sex: null, phone: null },
       period: { start: null, end: null },
       partialView: false,
       domains: {

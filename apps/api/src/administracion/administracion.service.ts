@@ -26,6 +26,7 @@ import {
   type AreaDeLaFicha,
   type AreaDelProfesional,
   type DecidirSobreAreaRequest,
+  type DatosProfesionalesEvaluados,
   type DecisionRegistradaResponse,
   type EntradaDelHistorialAdministrativo,
   type EstadoDeHabilitacion,
@@ -79,6 +80,31 @@ export const normalizarTexto = (t: string): string =>
 
 const PERFIL_API = { SANITARIO: 'HEALTH_PROFESSIONAL', NO_SANITARIO: 'NON_HEALTH_PROFESSIONAL' } as const;
 
+/** Lo que se decide sobre una cuenta tomada: si está operativa, si es administrativa y si ya es profesional. */
+export interface CuentaTomada {
+  readonly estado: string;
+  readonly administrativa: boolean;
+  readonly profesional: boolean;
+}
+
+/**
+ * La identidad en modo exclusivo (FOR NO KEY UPDATE) y, en otra sentencia, lo que se decide sobre ella. Son dos a
+ * propósito: en READ COMMITTED una sentencia ve la base de cuando empezó, así que si el cerrojo esperó a otra transacción
+ * (una incorporación, un pedido), lo que esa confirmó (el perfil, el rol) lo ve recién la sentencia siguiente. Con una
+ * sola, la segunda incorporación leía «no es profesional» y la base la frenaba con un 500 (revisión del 2026-12-02,
+ * DL-210). La usan API-ADM-14, API-SPR-01, 04 y 05. `null` si la identidad no existe.
+ */
+export async function tomarLaIdentidad(tx: Tx, identidadId: string): Promise<CuentaTomada | null> {
+  const tomada = await tx.$queryRaw<{ id: string }[]>`SELECT i."id"::text AS "id" FROM "identidad" i WHERE i."id" = ${identidadId}::uuid FOR NO KEY UPDATE`;
+  if (tomada.length === 0) return null;
+  const [cuenta] = await tx.$queryRaw<CuentaTomada[]>`
+    SELECT i."estado_operativo_de_cuenta"::text AS "estado",
+           EXISTS (SELECT 1 FROM "rol_administrativo" r WHERE r."identidad_id" = i."id" AND r."estado" = 'VIGENTE') AS "administrativa",
+           EXISTS (SELECT 1 FROM "perfil_profesional" p WHERE p."identidad_id" = i."id") AS "profesional"
+      FROM "identidad" i WHERE i."id" = ${identidadId}::uuid`;
+  return cuenta ?? null;
+}
+
 /**
  * UC-P02, UC-P03, UC-ADM-04 y UC-ADM-05 (WP-ADMINISTRACION, DL-155): lo que Administración lee y decide sobre los
  * profesionales registrados. Los guards ya exigieron la sesión administrativa, el rol vigente y el segundo factor.
@@ -91,7 +117,10 @@ const PERFIL_API = { SANITARIO: 'HEALTH_PROFESSIONAL', NO_SANITARIO: 'NON_HEALTH
  */
 @Injectable()
 export class AdministracionService {
-  /** UF-04: en `test` y en desarrollo, API-ADM-14 solo incorpora cuentas sintéticas, como el comando del primer administrador. */
+  /**
+   * UF-04: en `test` y en desarrollo, API-ADM-14 (por el correo) solo incorpora cuentas sintéticas, como el comando del
+   * primer administrador. API-SPR-04 no: ahí la cuenta lo pidió ella misma (DL-210, SPR-D6).
+   */
   private readonly soloCuentasSinteticas: boolean;
 
   constructor(
@@ -298,53 +327,80 @@ export class AdministracionService {
         if (!metodo) throw new ErrorDeApi(404, 'RESOURCE_NOT_FOUND', 'Recurso no encontrado.', undefined, 'CUENTA_NO_ENCONTRADA');
         const identidadId = metodo.identidadId;
         sujetoId = identidadId;
-        // La identidad en modo exclusivo: dos incorporaciones de la misma cuenta quedan una después de la otra, y la
-        // segunda ve el perfil de la primera. Lo mismo un cierre o una suspensión de la cuenta.
-        const [cuenta] = await tx.$queryRaw<{ estado: string; administrativa: boolean; profesional: boolean }[]>`
-          SELECT i."estado_operativo_de_cuenta"::text AS "estado",
-                 EXISTS (SELECT 1 FROM "rol_administrativo" r WHERE r."identidad_id" = i."id" AND r."estado" = 'VIGENTE') AS "administrativa",
-                 EXISTS (SELECT 1 FROM "perfil_profesional" p WHERE p."identidad_id" = i."id") AS "profesional"
-            FROM "identidad" i WHERE i."id" = ${identidadId}::uuid FOR NO KEY UPDATE`;
-        const problema = !cuenta
-          ? null
-          : cuenta.administrativa
-            ? ISSUE_DE_INCORPORACION.CUENTA_ADMINISTRATIVA
-            : cuenta.profesional
-              ? ISSUE_DE_INCORPORACION.YA_ES_PROFESIONAL
-              : cuenta.estado !== 'OPERATIVA'
-                ? ISSUE_DE_INCORPORACION.CUENTA_NO_OPERATIVA
-                : null;
-        if (!cuenta) throw new ErrorDeApi(404, 'RESOURCE_NOT_FOUND', 'Recurso no encontrado.', undefined, 'CUENTA_NO_ENCONTRADA');
-        if (problema) throw new ErrorDeApi(422, 'VALIDATION_FAILED', 'Esta cuenta no se puede incorporar como profesional.', { issues: [{ code: problema, path: 'email' }] }, problema);
-        const momento = await momentoDeLaBase(tx);
-        const autor = { tipo: 'ADMINISTRADOR' as const, administradorId: actor.identidadId, mensaje: null, procedencia };
-        await this.verificacion.crearPerfilIncorporado(tx, identidadId, { tipo: evaluada.tipo, nombreVisible: evaluada.nombre, matricula: evaluada.matricula }, evaluada.fundamento, momento, autor);
-        for (const alcance of evaluada.alcances) {
-          await this.verificacion.transicionarVerificacion(tx, identidadId, alcance, 'PresentarAlcance', evaluada.fundamento, momento, autor);
-          await this.verificacion.transicionarVerificacion(tx, identidadId, alcance, 'VerificarAlcance', evaluada.fundamento, momento, autor);
-          await this.verificacion.transicionarHabilitacion(tx, identidadId, alcance, 'ConcederHabilitacion', evaluada.fundamento, momento, autor);
-        }
-        await this.auditoria.registrar(
-          {
-            operacion: 'API-ADM-14',
-            resultado: 'EXITO',
-            motivo: evaluada.alcances.join(','),
-            actorId: actor.identidadId,
-            sujetoId: identidadId,
-            recursoTipo: 'PerfilProfesional',
-            recursoId: identidadId,
-            superficie: procedencia.superficie,
-            requestId: procedencia.requestId,
-            momentoDeOcurrencia: momento,
-          },
-          tx,
-        );
+        await this.incorporarCuenta(tx, actor, identidadId, evaluada, procedencia);
         return { estadoHttp: 201, cuerpo: (await this.fichaEn(tx, identidadId)) as unknown as Prisma.InputJsonValue };
       });
     } catch (e) {
       if (e instanceof ErrorDeApi) await this.auditarRechazoDe('API-ADM-14', actor, sujetoId, 'PerfilProfesional', sujetoId, e, ctx);
       throw e;
     }
+  }
+
+  /**
+   * La incorporación, dentro de la transacción de quien la pide: API-ADM-14 (por el correo) y, desde DL-210, API-SPR-04
+   * (desde un pedido de la cuenta). Es una sola lógica, sin copias:
+   * - la identidad en modo exclusivo (`tomarLaIdentidad`): dos incorporaciones de la misma cuenta quedan una después de la
+   *   otra, y la segunda ve el perfil de la primera. Lo mismo un cierre o una suspensión de la cuenta, y un pedido o una
+   *   corrección de la cuenta (DL-210: el pedido toma la misma fila);
+   * - la cuenta tiene que estar operativa y no ser administrativa ni profesional (422, con el issue en `email`);
+   * - el perfil con su matrícula y, por área, la presentación, la verificación y la habilitación, cada una con su hecho del
+   *   administrador y el fundamento; la auditoría de `procedencia.operacion`, sin el fundamento ni la matrícula;
+   * - DL-210: si la cuenta tenía un pedido para ser profesional abierto, queda HABILITADO en la misma transacción (también
+   *   cuando se incorpora directamente por el correo: el pedido no queda esperando para siempre).
+   * Devuelve el pedido que quedó resuelto, si había uno.
+   */
+  async incorporarCuenta(tx: Tx, actor: ActorAdministrativo, identidadId: string, datos: DatosProfesionalesEvaluados & { readonly fundamento: string }, procedencia: Procedencia): Promise<{ readonly pedidoResueltoId: string | null }> {
+    const cuenta = await tomarLaIdentidad(tx, identidadId);
+    const problema = !cuenta
+      ? null
+      : cuenta.administrativa
+        ? ISSUE_DE_INCORPORACION.CUENTA_ADMINISTRATIVA
+        : cuenta.profesional
+          ? ISSUE_DE_INCORPORACION.YA_ES_PROFESIONAL
+          : cuenta.estado !== 'OPERATIVA'
+            ? ISSUE_DE_INCORPORACION.CUENTA_NO_OPERATIVA
+            : null;
+    if (!cuenta) throw new ErrorDeApi(404, 'RESOURCE_NOT_FOUND', 'Recurso no encontrado.', undefined, 'CUENTA_NO_ENCONTRADA');
+    if (problema) throw new ErrorDeApi(422, 'VALIDATION_FAILED', 'Esta cuenta no se puede incorporar como profesional.', { issues: [{ code: problema, path: 'email' }] }, problema);
+    const momento = await momentoDeLaBase(tx);
+    const autor = { tipo: 'ADMINISTRADOR' as const, administradorId: actor.identidadId, mensaje: null, procedencia };
+    await this.verificacion.crearPerfilIncorporado(tx, identidadId, { tipo: datos.tipo, nombreVisible: datos.nombre, matricula: datos.matricula }, datos.fundamento, momento, autor);
+    for (const alcance of datos.alcances) {
+      await this.verificacion.transicionarVerificacion(tx, identidadId, alcance, 'PresentarAlcance', datos.fundamento, momento, autor);
+      await this.verificacion.transicionarVerificacion(tx, identidadId, alcance, 'VerificarAlcance', datos.fundamento, momento, autor);
+      await this.verificacion.transicionarHabilitacion(tx, identidadId, alcance, 'ConcederHabilitacion', datos.fundamento, momento, autor);
+    }
+    // DL-210: el pedido abierto de la cuenta, si lo hay, queda resuelto con el perfil ya creado (la base lo exige así).
+    const [abierto] = await tx.$queryRaw<{ id: string }[]>`
+      SELECT p."id"::text AS "id" FROM "pedido_para_ser_profesional" p
+       WHERE p."identidad_id" = ${identidadId}::uuid
+         AND NOT EXISTS (SELECT 1 FROM "resolucion_de_pedido_para_ser_profesional" r WHERE r."pedido_id" = p."id")`;
+    if (abierto) {
+      await tx.resolucionDePedidoParaSerProfesional.create({
+        data: { pedidoId: abierto.id, tipo: 'HABILITADO', actorId: actor.identidadId, motivo: null, procedencia: procedencia as unknown as Prisma.InputJsonValue, momentoDeOcurrencia: momento },
+      });
+    }
+    await this.auditoria.registrar(
+      {
+        operacion: procedencia.operacion,
+        resultado: 'EXITO',
+        motivo: datos.alcances.join(','),
+        actorId: actor.identidadId,
+        sujetoId: identidadId,
+        recursoTipo: 'PerfilProfesional',
+        recursoId: identidadId,
+        superficie: procedencia.superficie,
+        requestId: procedencia.requestId,
+        momentoDeOcurrencia: momento,
+      },
+      tx,
+    );
+    return { pedidoResueltoId: abierto?.id ?? null };
+  }
+
+  /** La ficha de un profesional, dentro de una transacción ya abierta: la respuesta de ADM-14, ADM-15 y SPR-04 (DL-210). */
+  fichaDentroDe(tx: Tx, profesionalId: string): Promise<FichaDeProfesionalResponse> {
+    return this.fichaEn(tx, profesionalId);
   }
 
   // ─── API-ADM-15 ──────────────────────────────────────────────────────────────────────────────

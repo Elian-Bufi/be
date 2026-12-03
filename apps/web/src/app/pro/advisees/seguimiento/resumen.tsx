@@ -83,7 +83,7 @@ export function ResumenDelSeguimiento() {
   const formato = useMemo(() => formatoDelResumen(hoy), [hoy]);
   const observaciones = useSintesis(disponibles, delPeriodo, { NUTRICION: novedadesDeNutricion, ENTRENAMIENTO: novedadesDeEntrenamiento });
 
-  if (panel.tipo === 'cargando') return <Cargando />;
+  if (panel.tipo === 'cargando') return <Cargando forma="tarjeta" filas={3} que="el resumen" />;
   // Con su motivo, como cualquier otra lectura de la ficha: «esperá un minuto» no es lo mismo que «revisá la conexión».
   // Es el único «Reintentar» de esta lectura: el encabezado solo dice que no pudo leer el acceso.
   if (panel.tipo === 'error') {

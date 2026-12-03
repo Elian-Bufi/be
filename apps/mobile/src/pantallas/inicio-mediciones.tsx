@@ -7,10 +7,13 @@
  * «Mi evolución». Se van «16 medidas · 6 resultados de fórmulas», «Ver la toma» y el «Ver su evolución» que no decía de
  * qué; por qué se destaca esa medida pasa al «Cómo se lee» de Evolución (AV2-20).
  */
-import { COPY_ANTROPOMETRIA, ultimaToma, type EvolucionResponse, type UltimaToma } from '@be/domain';
+import { COPY_ANTROPOMETRIA, CUANDO_EN_LA_APP, ultimaToma, type EvolucionResponse, type UltimaToma } from '@be/domain';
 import { useCallback, type ReactNode } from 'react';
 import { Text } from 'react-native';
 import { api } from '../api';
+import { useDiaDeLaApi } from '../dia-de-la-api';
+import { Ejemplo, useEjemplosVisibles } from '../ejemplo';
+import { medidaDeEjemplo, seMuestraElEjemplo, vacioDeLaEvolucion } from '../ejemplos-en-el-telefono';
 import { SinActualizar } from '../estados';
 import { fechaCivil } from '../formato';
 import { medidaDeInicio } from '../inicio-de-hoy';
@@ -37,6 +40,7 @@ function resumenDe(datos: EvolucionResponse['data']): UltimaToma | null {
 export function Mediciones({ token, sesionPerdida, ir, ancho, iconoArriba }: { token: string; sesionPerdida: AlPerderLaSesion; ir: Ir; ancho: number; iconoArriba: boolean }) {
   const pedir = useCallback(() => leerMiEvolucion(api, token), [token]);
   const { r, cargar, sinActualizar } = useLecturaRecordada(token, 'mi-evolucion:ultimos-90', pedir, sesionPerdida);
+  const visibles = useEjemplosVisibles();
   const toma = r?.ok ? resumenDe(r.datos) : null;
   const destacada = toma ? medidaDestacada(toma) : null;
   // Con una medida destacada, la tarjeta es suya y se toca entera: abre su evolución.
@@ -63,11 +67,30 @@ export function Mediciones({ token, sesionPerdida, ir, ancho, iconoArriba }: { t
   if (!r) contenido = <Verificando />;
   else if (faltaElA3(r)) contenido = <SinA3 texto={COPY_ANTROPOMETRIA.evolucionNecesitaA3} ir={ir} />;
   else if (!r.ok) contenido = <NoSePudo falla={r} reintentar={() => void cargar()} />;
-  else contenido = <Parrafo tenue>{COPY_ANTROPOMETRIA.sinMediciones}</Parrafo>;
+  else
+    contenido = (
+      <>
+        <Parrafo tenue>{COPY_ANTROPOMETRIA.sinMediciones}</Parrafo>
+        {/* DL-211: sin ninguna medición, debajo, cómo se va a ver la última toma. */}
+        {seMuestraElEjemplo(vacioDeLaEvolucion(r), visibles) ? <EjemploDeMedicion /> : null}
+      </>
+    );
   return (
     <TarjetaDeInicio zona="evolucion" titulo={T.mediciones} ancho={ancho} iconoArriba={iconoArriba}>
       {contenido}
       <SinActualizar visible={sinActualizar} onReintentar={() => void cargar()} />
     </TarjetaDeInicio>
+  );
+}
+
+/** DL-211 · la medida de ejemplo, en la tarjeta chica: el peso de la última toma y el cambio desde la anterior. */
+function EjemploDeMedicion() {
+  const m = medidaDeEjemplo(useDiaDeLaApi());
+  return (
+    <Ejemplo cuando={CUANDO_EN_LA_APP.mediciones} chico>
+      <Text style={estilos.negrita}>{m.titulo}</Text>
+      <Cifra valor={m.valor} unidad={m.unidad} tamano={26} />
+      <Text style={estilos.detalle}>{m.cambio}</Text>
+    </Ejemplo>
   );
 }

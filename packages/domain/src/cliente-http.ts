@@ -28,6 +28,7 @@ import {
   LoQueFaltaParaSeguirResponseSchema,
   PerfilPropioResponseSchema,
   type EditarPerfilPropioRequest,
+  type GuardarDatosDelPerfilPropioRequest,
   type LoQueFaltaParaSeguirResponse,
   type PerfilPropioResponse,
 } from './contratos-perfil-propio';
@@ -36,6 +37,7 @@ import { declaracionDeMayoriaDeEdad } from './mayoria-de-edad';
 import { CodigosDeRecuperacionResponseSchema, ConfiguracionDelAutenticadorResponseSchema, DetalleDeCodigoInvalidoSchema } from './contratos-administracion';
 import { ConfiguracionDeLaSesionConfirmadaResponseSchema, SegundoFactorDeLaSesionResponseSchema, SegundoFactorDeLaSesionVerificadoResponseSchema } from './segundo-factor-del-profesional';
 import { ExportacionResponseSchema, ListaDePedidosDeDerechoResponseSchema, PedidoDeDerechoResponseSchema, type CrearExportacionRequest, type CrearPedidoDeDerechoRequest } from './derechos-del-titular';
+import { MiPedidoParaSerProfesionalResponseSchema, PedidoParaSerProfesionalResponseSchema, type PedirSerProfesionalRequest } from './pedido-para-ser-profesional';
 import {
   CandidatoDeAlimentoResponseSchema,
   CandidatoDeEjercicioResponseSchema,
@@ -93,6 +95,7 @@ import {
 import {
   ListaDeNovedadesResponseSchema,
   NovedadResponseSchema,
+  NovedadesVistasResponseSchema,
   PreferenciasDeAvisosResponseSchema,
   SuscripcionPushResponseSchema,
   type RegistrarSuscripcionPushRequest,
@@ -414,6 +417,12 @@ import {
   type RegistrarHabitosRequest,
   type ResponderPedidoDeAccesoRequest,
 } from './contratos-habitos-de-la-persona';
+import {
+  DiaDelRegistroGuardadoResponseSchema,
+  MiRegistroDiarioResponseSchema,
+  RegistroDiarioDeLaPersonaResponseSchema,
+  type GuardarDiaDelRegistroRequest,
+} from './contratos-registro-diario';
 import {
   LoQueSeComparteDeMiAreaResponseSchema,
   MisResumenesCompartidosResponseSchema,
@@ -738,6 +747,13 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
       return llamar('PATCH', '/me/profile', { token, cuerpo, esquema: PerfilPropioResponseSchema });
     },
     /**
+     * API-ACC-10 (DL-208): guarda el sexo para los cálculos o el teléfono celular, uno o los dos, con la versión esperada.
+     * La versión nueva copia lo que no cambia. Un teléfono que no queda en 8 a 15 dígitos, 422 con INVALID_PHONE.
+     */
+    guardarDatosDelPerfilPropio(token: string, cuerpo: GuardarDatosDelPerfilPropioRequest): Promise<Resultado<PerfilPropioResponse>> {
+      return llamar('PATCH', '/me/profile/personal-data', { token, cuerpo, esquema: PerfilPropioResponseSchema });
+    },
+    /**
      * API-ACC-07 (DL-169, UF-D4): lo que la cuenta tiene que completar antes de usar BE. Vacío, sigue; con pasos, la
      * pantalla «Antes de seguir» los pide, y uno que este cliente no conoce pide actualizar (`conocePasos`).
      */
@@ -782,6 +798,15 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     /** API-MFA-06: diez códigos de recuperación nuevos. */
     codigosDeRecuperacionNuevosDeLaSesion(token: string) {
       return llamar('POST', '/me/second-factor/recovery-codes', { token, cuerpo: {}, esquema: CodigosDeRecuperacionResponseSchema });
+    },
+    // ─── DL-210: el pedido para ser profesional ──────────────────────────────────────────────────────
+    /** API-SPR-01: pedir entrar como profesional (o corregir el pedido abierto), con su clave de idempotencia. */
+    pedirSerProfesional(token: string, pedido: PedirSerProfesionalRequest, claveDeIdempotencia: string) {
+      return llamar('POST', '/me/professional-access-requests', { token, cuerpo: pedido, claveDeIdempotencia, esquema: PedidoParaSerProfesionalResponseSchema });
+    },
+    /** API-SPR-02: si ya es profesional y su último pedido, con su estado. */
+    miPedidoParaSerProfesional(token: string) {
+      return llamar('GET', '/me/professional-access-request', { token, esquema: MiPedidoParaSerProfesionalResponseSchema });
     },
     // ─── UF-06 (DL-169): los derechos de la persona ───────────────────────────────────────────────────
     /** API-RGT-01: pedir el acceso, la rectificación o la supresión, con su clave de idempotencia. */
@@ -1893,6 +1918,14 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     reemplazarPreferenciasDeAvisos(token: string, cuerpo: ReemplazarPreferenciasDeAvisosRequest) {
       return llamar('PUT', '/me/notification-preferences', { token, esquema: PreferenciasDeAvisosResponseSchema, cuerpo });
     },
+    /** API-NOV-07 (DL-213): marcar como vistas algunas novedades propias sin abrirlas. */
+    marcarNovedadesVistas(token: string, newsIds: readonly string[]) {
+      return llamar('POST', '/me/news/read', { token, esquema: NovedadesVistasResponseSchema, cuerpo: { newsIds: [...newsIds] } });
+    },
+    /** API-NOV-08 (DL-213): marcar como vistas todas las propias registradas hasta `upTo` (la más nueva que se vio). */
+    marcarTodasLasNovedadesVistas(token: string, upTo: string) {
+      return llamar('POST', '/me/news/read-all', { token, esquema: NovedadesVistasResponseSchema, cuerpo: { upTo } });
+    },
 
     // ─── RGU · recorridos guiados (WP-RECORRIDOS-GUIADOS; DL-195) ───────────────────────────────
     /** API-RGU-01: los recorridos guiados que el usuario de la sesión vio u omitió. */
@@ -2150,6 +2183,20 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     /** API-HBT-09: la persona responde un pedido: «Sí, que los vea» o «No, por ahora». */
     responderPedidoDeAcceso(token: string, pedidoId: string, cuerpo: ResponderPedidoDeAccesoRequest, claveDeIdempotencia: string) {
       return llamar('POST', `/me/habits/access-requests/${encodeURIComponent(pedidoId)}/answer`, { token, claveDeIdempotencia, esquema: PedidoDeAccesoRespondidoResponseSchema, cuerpo });
+    },
+    // ─── DIA · el registro diario de la persona: pasos, peso y horas de sueño (DL-209) ─────────────
+    // Familia propia de BE. 01 y 02 son de la persona (la APK); 03, del website. Ninguna APK instalada las llama.
+    /** API-DIA-01: lo vigente de mis últimos 14 días, el «hoy» de la API y si comparto mis hábitos. */
+    miRegistroDiario(token: string) {
+      return llamar('GET', '/me/daily-log', { token, esquema: MiRegistroDiarioResponseSchema });
+    },
+    /** API-DIA-02: guardar o corregir un día, con el estado completo de los tres datos y la versión que se vio. */
+    guardarDiaDelRegistro(token: string, fecha: string, cuerpo: GuardarDiaDelRegistroRequest, claveDeIdempotencia: string) {
+      return llamar('PUT', `/me/daily-log/${encodeURIComponent(fecha)}`, { token, claveDeIdempotencia, esquema: DiaDelRegistroGuardadoResponseSchema, cuerpo });
+    },
+    /** API-DIA-03: el registro diario de la persona en el período, si me comparte sus hábitos. Si no, el 404 de lo inexistente. */
+    registroDiarioDeLaPersona(token: string, asesoradoId: string, periodo: { readonly periodStart: string; readonly periodEnd: string }) {
+      return llamar('GET', `/advisees/${encodeURIComponent(asesoradoId)}/daily-log${query({ periodStart: periodo.periodStart, periodEnd: periodo.periodEnd })}`, { token, esquema: RegistroDiarioDeLaPersonaResponseSchema });
     },
     // ─── RES · lo que la persona comparte de otras áreas (DL-163 D-13, ampliada; WP-TABLERO-ALTA-GAMA TB-52 a TB-56) ──
     // Familia propia de BE. Ninguna APK instalada la llama: lo que leen no cambia (DL-152). 01 a 03, 09 y 10 son de la

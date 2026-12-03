@@ -30,6 +30,15 @@ export type EspacioDeNovedades = 'pro' | 'cuenta';
 
 const POR_PAGINA = '30';
 
+/** DL-213: el evento con el que el centro le avisa a la campana cuántas quedan sin leer (el número va en `detail`). */
+export const EVENTO_NOVEDADES_SIN_LEER = 'be:novedades-sin-leer';
+
+/** `recordedAt` de la más nueva de la lista, si queda alguna sin leer; `null` si no hay nada que marcar. */
+export function hastaDeLaLista(items: readonly Pick<Novedad, 'recordedAt' | 'readAt'>[]): string | null {
+  if (!items.some((n) => !n.readAt)) return null;
+  return items.reduce<string | null>((max, n) => (max === null || Date.parse(n.recordedAt) > Date.parse(max) ? n.recordedAt : max), null);
+}
+
 /**
  * Adónde lleva cada novedad en el website; `null` cuando se ve en la app (un plan, una revisión, un recordatorio). La API
  * ya eligió la vista según quién la lee (la ficha o el espacio profesional para el profesional, los vínculos para la
@@ -53,7 +62,11 @@ export function CentroDeNovedades({ espacio }: { espacio: EspacioDeNovedades }) 
   const [masCargando, setMasCargando] = useState(false);
   const [abriendo, setAbriendo] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [marcando, setMarcando] = useState(false);
+  const [confirmacion, setConfirmacion] = useState<string | null>(null);
   const nombres = useNombres();
+  // La más nueva que se ve en la lista: «Marcar todas» llega hasta ahí, no hasta la hora de este equipo.
+  const hasta = estado.tipo === 'listo' ? hastaDeLaLista(estado.items) : null;
 
   const cargar = useCallback(async () => {
     if (!token) return;
@@ -99,17 +112,65 @@ export function CentroDeNovedades({ espacio }: { espacio: EspacioDeNovedades }) 
         ? { ...e, items: e.items.map((x) => (x.newsId === n.newsId ? r.datos.data : x)), sinLeer: n.readAt ? e.sinLeer : Math.max(0, e.sinLeer - 1) }
         : e,
     );
+    if (estado.tipo === 'listo') {
+      window.dispatchEvent(new CustomEvent(EVENTO_NOVEDADES_SIN_LEER, { detail: n.readAt ? estado.sinLeer : Math.max(0, estado.sinLeer - 1) }));
+    }
   }
 
-  if (estado.tipo === 'cargando') return <Cargando />;
+  /**
+   * DL-213 (E11): marcar como vistas sin abrirlas. Las elegidas (`ids`) o todas las de la lista hasta la más nueva que se
+   * vio (`hasta`, su `recordedAt`: una que llegó mientras se miraba no se marca sin verla). Un fallo no cambia nada.
+   */
+  async function marcar(cuales: { ids: string[] } | { hasta: string }) {
+    if (!token || marcando) return;
+    setMarcando(true);
+    setAviso(null);
+    setConfirmacion(null);
+    const r = 'ids' in cuales ? await api.marcarNovedadesVistas(token, cuales.ids) : await api.marcarTodasLasNovedadesVistas(token, cuales.hasta);
+    setMarcando(false);
+    if (sesionPerdida(r)) return;
+    if (!r.ok) {
+      setAviso(COPY_NOVEDADES.noSePudoMarcar);
+      return;
+    }
+    const ahora = new Date().toISOString();
+    const { marked, unreadCount } = r.datos.data;
+    setEstado((e) =>
+      e.tipo === 'listo'
+        ? {
+            ...e,
+            sinLeer: unreadCount,
+            items: e.items.map((x) => {
+              if (x.readAt) return x;
+              const entra = 'ids' in cuales ? cuales.ids.includes(x.newsId) : Date.parse(x.recordedAt) <= Date.parse(cuales.hasta);
+              return entra ? { ...x, readAt: ahora } : x;
+            }),
+          }
+        : e,
+    );
+    setConfirmacion(COPY_NOVEDADES.marcadas(marked));
+    window.dispatchEvent(new CustomEvent(EVENTO_NOVEDADES_SIN_LEER, { detail: unreadCount }));
+  }
+
+  if (estado.tipo === 'cargando') return <Cargando forma="lista" filas={3} />;
   if (estado.tipo === 'error') return <ErrorConReintento mensaje={COPY_NOVEDADES.errorAlCargar} onReintentar={() => void cargar()} />;
   if (estado.items.length === 0) {
     return <p className="novedades__vacio">{espacio === 'pro' ? COPY_NOVEDADES.vacioProfesional : COPY_NOVEDADES.vacio}</p>;
   }
   return (
     <section className="novedades" aria-labelledby="novedades-titulo">
-      <p id="novedades-titulo" className="nota">
-        {estado.sinLeer === 0 ? 'Leíste todas tus novedades.' : estado.sinLeer === 1 ? 'Tenés una novedad sin leer.' : `Tenés ${estado.sinLeer} novedades sin leer.`}
+      <div className="novedades__encabezado">
+        <p id="novedades-titulo" className="nota">
+          {estado.sinLeer === 0 ? 'Leíste todas tus novedades.' : estado.sinLeer === 1 ? 'Tenés una novedad sin leer.' : `Tenés ${estado.sinLeer} novedades sin leer.`}
+        </p>
+        {estado.sinLeer > 0 && hasta ? (
+          <button type="button" className="boton boton--secundario boton--compacto" data-marcar-todas onClick={() => void marcar({ hasta })} disabled={marcando || abriendo !== null}>
+            {COPY_NOVEDADES.marcarTodas}
+          </button>
+        ) : null}
+      </div>
+      <p className="nota novedades__confirmacion" role="status" aria-live="polite">
+        {confirmacion ?? ''}
       </p>
       <ul className="novedades__lista">
         {estado.items.map((n) => {
@@ -132,9 +193,24 @@ export function CentroDeNovedades({ espacio }: { espacio: EspacioDeNovedades }) 
                   {destino === null && n.open.view !== 'NEWS' ? ' · Se ve en la app de BE.' : ''}
                 </p>
               </div>
-              <button type="button" className="boton boton--secundario novedad__abrir" onClick={() => void abrir(n)} disabled={abriendo !== null}>
-                {abriendo === n.newsId ? 'Abriendo…' : destino ? COPY_NOVEDADES.abrir : n.readAt ? 'Leída' : 'Marcar leída'}
-              </button>
+              <div className="novedad__acciones">
+                {n.readAt ? null : (
+                  <button
+                    type="button"
+                    className="boton boton--quieto boton--compacto novedad__marcar"
+                    aria-label={COPY_NOVEDADES.marcarComoVistaDe(n.title)}
+                    title={COPY_NOVEDADES.marcarComoVista}
+                    data-marcar-vista
+                    onClick={() => void marcar({ ids: [n.newsId] })}
+                    disabled={marcando || abriendo !== null}
+                  >
+                    <Icono nombre="cerrar" tamano={18} />
+                  </button>
+                )}
+                <button type="button" className="boton boton--secundario novedad__abrir" onClick={() => void abrir(n)} disabled={abriendo !== null || marcando}>
+                  {abriendo === n.newsId ? 'Abriendo…' : destino ? COPY_NOVEDADES.abrir : n.readAt ? 'Leída' : COPY_NOVEDADES.marcarComoVista}
+                </button>
+              </div>
             </li>
           );
         })}

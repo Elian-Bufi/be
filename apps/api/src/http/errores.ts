@@ -1,4 +1,4 @@
-import { CodigoDeError, ISSUE_DE_MAYORIA_DE_EDAD, ISSUE_DEL_NOMBRE, type ValidationIssue } from '@be/domain';
+import { CodigoDeError, ISSUE_DE_MAYORIA_DE_EDAD, ISSUE_DEL_NOMBRE, ISSUE_DEL_TELEFONO, type ValidationIssue } from '@be/domain';
 
 /**
  * Error de contrato: se serializa como ErrorEnvelope (09 §3.2, 09v7 T03).
@@ -180,6 +180,11 @@ export const errores = {
       problema === 'FALTA' ? 'Tu nombre se puede cambiar, pero no quitar.' : 'El nombre tiene que tener entre 1 y 60 caracteres, sin símbolos invisibles.',
       { issues: [{ code: problema === 'FALTA' ? ISSUE_DEL_NOMBRE.REQUERIDO : ISSUE_DEL_NOMBRE.INVALIDO, path: 'changes.displayName' }] },
     ),
+  /** API-ACC-10 (DL-208): el teléfono no queda en 8 a 15 dígitos con su código de país. El valor no se repite. */
+  telefonoDelPerfil: () =>
+    new ErrorDeApi(422, CodigoDeError.INVALID_PROFILE_DATA, 'Revisá el teléfono: con el código de país y el de área, sin el 0 ni el 15.', {
+      issues: [{ code: ISSUE_DEL_TELEFONO.INVALIDO, path: 'changes.phone' }],
+    }),
   // ─── WP-ACCESO-GOOGLE (DL-138) ─────────────────────────────────────────────────────────────────────────────────────
   /** UC-E05 E01: Google sin configurar o sin responder. «Se informa la contingencia y se ofrece acceso local». */
   googleNoDisponible: (motivo: 'GOOGLE_NO_CONFIGURADO' | 'CLAVES_NO_DISPONIBLES') =>

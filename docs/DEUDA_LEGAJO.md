@@ -203,6 +203,8 @@
 | DL-202 | Decisión de Dirección · 2026-11-26 («Pedir el esfuerzo de cada serie»; WP-ESFUERZO-POR-SERIE) | DL-192 · DL-196 · DL-198 · DL-178 · DL-161 · DL-171 · REG-06-129 · INV-06-152 | La app preguntaba siempre el esfuerzo de cada serie, también de las aproximaciones y a quien no lo usa; el plan no tenía cómo decir que no; Registros decía «RIR: sin dato» en cada serie de quien no lo escribe | **PROGRAMADA en `entrenamiento/esfuerzo-por-serie` (PR en borrador, sin integrar) · EP-D01 a EP-D09 a ratificar:** la casilla en «Configurar plan», apagada por defecto, con el texto en la notación del plan (`planning.askSetEffort`); los planes de antes, encendidos solo si la persona ya declaró esfuerzos en ese plan (lo resuelve la API en API-SER-01 y API-SER-02); la app sin el campo apagada (la sesión, «Ya la hice», la corrección sin esfuerzos registrados), las aproximaciones nunca, y lo que no se pregunta no se registra; la capacidad `training-set-effort-1`; Registros sin el RIR vacío. Sin migración; la APK no se construyó. Detalle: `docs/paquetes/WP-ESFUERZO-POR-SERIE.md` |
 | DL-203 | Decisiones y pedido de Dirección · 2026-11-26 (sacar los microciclos; arreglar la galería de presets; «reutilizar patrones en cada nivel y adaptarlos después»; WP-PRESETS-POR-NIVEL) | DL-109 · DL-167 (ED-11, ED-13) · DL-192 · DL-196 · DL-198 (ET2-D05, ET2-D18) · DL-199 · ED-D2 · B10-06 · 09v10:281-283 | Los microciclos se armaban desde cero, semana por semana; los presets de BE decían «RIR 2» en un plan en RPE o en % RM; «Elegí un preset» repetido y el «?» sin ejemplo; solo se reutilizaban un plan entero y unas series, no una fase ni una sesión | **PROGRAMADA en `entrenamiento/presets-por-nivel` (PR en borrador sobre #329, sin integrar) · PN-D01 a PN-D17 a ratificar**: sin microciclos nuevos (los viejos se leen y se editan); los presets de BE en la intensidad del plan o del ejercicio, con la carga del 1RM en % RM; los presets de fase y de sesión del profesional, sin cargas ni notas, con una sola galería por niveles (Plan, Fase, Sesión, Series) y un solo «Deshacer». API-HAB-06 a 08 con `kind`, sin migración. Detalle: `docs/paquetes/WP-PRESETS-POR-NIVEL.md` |
 | DL-204 | Pedido de Dirección · 2026-11-26 (la progresión en «La carga por semana», un gráfico «Serie por serie» y lo anterior y lo realizado en los dos; WP-GRAFICOS-DEL-EJERCICIO) | DL-196 parte B (E7, E18) · DL-197 (ET1-D17, ET1-D20) · DL-198 · DL-201 · DL-174 · B10-06 · RNF-ACC-001 | El gráfico del ejercicio no decía qué progresión lo regía ni llevaba a cambiarla; no había forma de ver las series una por una con su carga y su parte del 1RM; lo de antes del plan y lo realizado no se veían junto a lo planificado | **PROGRAMADA en `entrenamiento/graficos-del-ejercicio` (PR en borrador sobre #332, con #330 unida; sin integrar) · GE-D01 a GE-D12 a ratificar:** la regla que rige con su origen y «Cambiar progresión…» (el cuadro ancho de DL-201 con el ejercicio elegido); hasta 12 semanas antes del inicio, lo planificado antes (la instantánea de cada sesión registrada) y lo realizado (lo más alto de cada semana), con el separador y la leyenda fija; «Serie por serie» con A1… y S1…, desde 0, el 1RM punteado, «25 kg · 25 % del 1RM», el selector de semana y lo realizado encima. Sin API nueva ni migración; la APK no cambia. Detalle: `docs/paquetes/WP-GRAFICOS-DEL-EJERCICIO.md` |
+| DL-213 | Pedido de Dirección · 2026-12-02 (críticas a la APK 0.33, E11) | RF-061 · UC-P30 · DL-133 | Una novedad solo se marcaba leída abriéndola | **Propuesta, a ratificar:** API-NOV-07 y API-NOV-08 (marcar algunas o todas como vistas) y sus botones en la app y el website |
+| DL-214 | Pedido de Dirección · 2026-12-02 (críticas a la APK 0.33, E02 a E13) | RF-060 · PA-02 · PV-11 · DL-198 | La sesión en curso, pesada; «Finalizar» al final; la procedencia en cada fila de «Sustituir» | **Propuesta, a ratificar:** controles de reproductor, «Finalizar» fuera del medio (contradice PA-02/PV-11), «Sustituir» sin la procedencia (relaja RF-060 en esa fila), la pregunta de los días al activar |
 
 ---
 
@@ -9917,13 +9919,177 @@ historia es por adición y lo ya citado no cambia (REG-06-112). No se edita el l
 **Lo que queda.** Ratificar CEJ-D1 a CEJ-D7; mirarlo en pantalla con Dirección (no se corrieron los recorridos del
 navegador). El comando del operador sigue sirviendo para cargar zonas e imágenes en tanda.
 
+## DL-208 — El sexo para los cálculos y el teléfono celular, en el perfil propio
+
+**Prioridad:** alta (pedido de Dirección del 2026-12-02) · DL-009 y DL-040 (el perfil propio) · DL-169 (el nombre
+obligatorio) · DL-111 (el sexo no es un dato de la toma) · RR-D1 (la figura de «Última toma») · 06 §5.5 y REG-06-20 ·
+08 §4 y §11 (C3, contacto mínimo del vínculo) · **Estado:** PROGRAMADA en `ux/perfil-de-la-persona`, sin integrar ·
+PD-D1 a PD-D6, **a ratificar**. Si al integrar el número choca con otro paquete, se renumera.
+
+**Qué pidió Dirección.** Que la persona cargue su sexo y su teléfono celular desde la app, y que el profesional los use en
+la web: «la persona solo toca la aplicación; esa es su herramienta». Hasta acá BE no conocía el sexo de la persona (la
+calculadora lo pide en cada cálculo y DL-111 decidió que no es un dato de la toma), así que la figura de «Última toma» no
+sabía cuál mostrar; y no había un teléfono para escribirle.
+
+**Qué se hizo.** Dos columnas opcionales en la versión del perfil propio (migración `20261202120000`, con un CHECK del
+teléfono), API-ACC-10 (`PATCH /me/profile/personal-data`) para guardarlos, la capacidad `profile-details-1` para leerlos
+en API-ACC-06-PROPIA, y `adviseeProfile` en API-DSH-03 para el profesional. En la APK, «Datos para tus profesionales» en
+Mis datos y la tarjeta «Completá tus datos (2)» en Inicio; en la web, el teléfono en el encabezado de la ficha y la figura
+que empieza en el sexo declarado.
+
+- **PD-D1 · Los dos son opcionales y van en la versión del perfil:** cada cambio es una versión que copia lo demás
+  (cambiar el nombre no borra el teléfono, y al revés). NULL es «no contestó»; NO_INDICA, «Prefiero no decirlo»: en ese
+  caso el profesional elige el sexo en cada cálculo, como antes. Una vez contestado, el sexo no vuelve a NULL.
+- **PD-D2 · El teléfono se guarda normalizado:** solo dígitos con el código de país, de 8 a 15 (E.164 sin el «+»). En la
+  Argentina la APK agrega el 9 del celular (54 9 11 …), que es como lo marca WhatsApp.
+- **PD-D3 · Lo ve el profesional con un vínculo activo** (algún alcance ACEPTADO), más estricto que el nombre (que se ve
+  también en pausa): una pausa es la persona diciendo que por ahora no. Va en la ficha (API-DSH-03), que ya exige un
+  alcance que el PDP permita.
+- **PD-D4 · Una operación nueva, no un campo más en API-ACC-06,** y la lectura con capacidad: la APK 0.32 valida el perfil
+  con un objeto estricto y, sin la capacidad, recibe lo de siempre.
+- **PD-D5 · El teléfono no va a los logs, ni a los avisos push, ni a los correos;** la auditoría registra la operación, no
+  el valor. El sexo, tampoco.
+- **PD-D6 · El título en la APK es «Datos para tus profesionales»,** no «Tus datos»: así se llama la pantalla de los
+  derechos (descargar, pedir) en Perfil.
+
+**Lo que queda.** Ratificar PD-D1 a PD-D6; usar el sexo declarado en la calculadora de energía y en la de composición
+(hoy solo empieza la figura); mostrarlo en pantalla con Dirección y TalkBack en la sección nueva.
+
+## DL-209 — El registro diario de la persona: pasos, peso y horas de sueño
+
+**Prioridad:** media (pedido de Dirección del 2026-12-02) · DL-165 D-9 (la autorización de los hábitos) · 08 §29 ·
+08:406 · 08 §19.7 · RNF-SEC-006 · **Estado:** PROGRAMADA en `ux/registro-diario`, sin integrar · DIA-D1 a DIA-D8,
+**a ratificar**. Si al integrar el número choca con otro paquete, se renumera.
+
+**Qué pidió Dirección.** «Para la aplicación estaría muy bien que entre: tres datos diarios, si la persona lo quiere
+cargar: pasos diarios, peso y horas de sueño. Si la persona quiere los carga diariamente, y cuando los carga le sirven.»
+
+**Qué dice el legajo.** Nada en contra: es un dato declarado por la persona (SELF_REPORTED), de solo agregar (08 §29), y
+quién lo ve lo decide la API con el PDP. No se edita el legajo.
+
+**Lo programado.**
+- **La tabla `registro_diario`** (migración 20261202120000): fecha civil, pasos, peso en kg y horas de sueño, cada uno
+  optativo; solo se agrega; las versiones de una persona y una fecha van de a una; los rangos, la primera versión que
+  declara algo y la fecha que no es futura (con la hora de la base, `momentoDeLaBase`) los exige la base.
+- **La familia DIA:** API-DIA-01 (la persona lee sus últimos 14 días, con el «hoy» de la API y si comparte sus hábitos),
+  API-DIA-02 (guarda o corrige un día, con la versión que vio) y API-DIA-03 (el profesional lee el período, si recibe sus
+  hábitos). La exportación de la persona (UF-06) suma su registro diario, con todas las versiones.
+- **APK:** la tarjeta «Hoy» en Inicio (después de Comidas) y «Tus últimos 14 días».
+- Pruebas: dominio (TEST-DIA-D01 a D07), APK (`registro-diario-en-el-telefono.test.ts`), integración con PostgreSQL
+  (`registro-diario.int-spec.ts` y el bloque DIA del contrato).
+
+**Las decisiones, a ratificar.**
+- **DIA-D1 · Sin consentimiento nuevo:** lo ven los profesionales que reciben los hábitos (DL-165 D-9), con la misma regla
+  que API-HBT-05; sin la autorización, el 404 de lo inexistente. **Pero el texto aceptado no lo nombra:** la versión
+  `habitos-compartidos-2026-11-propuesta` dice «una sola categoría de datos: tus hábitos» y que el profesional no ve «tus
+  versiones anteriores». Antes de datos reales hace falta una versión sucesora del texto que nombre el registro diario
+  (que, por 09 §31.2.6, no hereda aceptaciones), o que Dirección decida otra cosa.
+- **DIA-D2 · El estado completo del día:** API-DIA-02 recibe los tres datos (cada uno o `null`) con la versión que se vio;
+  la app manda lo que ve con el dato cambiado. Quitar un dato es una versión nueva sin él. Guardar lo mismo no agrega nada.
+- **DIA-D3 · Hasta 30 días atrás, nunca el futuro.** La tabla de la app muestra 14.
+- **DIA-D4 · El sueño de un día es el de la noche anterior** (la que termina esa mañana), en cuartos de hora.
+- **DIA-D5 · El peso con hasta dos decimales**, de 20 a 400 kg; es el «peso declarado», distinto del de la toma: los g/kg
+  de Nutrición siguen con la toma.
+- **DIA-D6 · El profesional ve lo vigente de cada día**, sin la versión ni las correcciones, del período pedido (hasta
+  366 días por lectura). **DECISIÓN (revisión de #358, 2026-12-02): el profesional ve el registro diario desde que la
+  persona le comparte sus hábitos; ver lo anterior lo decide Dirección.** Así no amplía DL-165 D-9 (lo actual de los
+  hábitos) ni pasa por encima de la «historia anterior» de las áreas (DL-175). API-DIA-03 corta en la fecha civil de
+  `sharedSince` (en la zona de la demo) o, si es posterior, en la del comienzo del vínculo que hoy lo deja ver (un
+  componente sumado puede heredar el «desde» de otro ya terminado); un período que termina antes no trae días. La
+  respuesta sigue diciendo el período pedido y `sharedSince`, y suma `visibleFrom`, el primer día que ve: la web cuenta y
+  dibuja desde ahí (lo anterior no es un día sin dato) y dice «Se ve desde el …». Prueba: `registro-diario.int-spec.ts`
+  (días cargados antes y después de compartir).
+- **DIA-D7 · La lectura propia pide el A3** (08:406), como «Mis hábitos».
+- **DIA-D8 · La zona horaria es la de la demo** (America/Argentina/Buenos_Aires), como el resto de BE.
+
+**Lo del profesional (programado en la misma rama).** Pasos, peso declarado y horas de sueño son series del catálogo de
+los gráficos, en el grupo «Registro diario» de «Analizar» y de «Armá tu gráfico» en «Patrones»
+(`series-disponibles-registro-diario.ts`): leen API-DIA-03 en tramos de 366 días, cada punto dice «Declarado por la
+persona», un día sin dato no se dibuja (ni en cero ni en gris) y corta la línea, entran en el mismo tope de métricas y,
+con otra área, llevan la frase de la coincidencia. Sin los hábitos compartidos, el grupo dice en una línea de qué
+depende. El peso declarado comparte el eje con el de la toma en kg, con su marca de lo reportado. Pruebas: TEST-DIA-G01 a
+G05 (dominio) y TEST-DIA-W01 a W05 (website). `metricId` admite el prefijo `registro-diario.` en las vistas y los
+enfoques (openapi regenerado).
+- **DIA-D9 · Sin metas ni referencias:** ninguna serie trae una cifra a alcanzar; la guardia de vocabulario del grupo
+  prohíbe «meta», «recomendado», «ideal», «suficiente» y parecidas.
+- **DIA-D10 · Por día, sin semanas:** las tres series van solo por día (lo vigente); agrupar por semana queda para
+  después.
+
+**Lo que queda.** Ratificar DIA-D1 a DIA-D10 y la versión del texto; verlo en pantalla (los tres anchos) con una persona
+que comparta sus hábitos y con una que no.
+
+## DL-210 — El pedido para ser profesional, desde la cuenta
+
+**Prioridad:** alta (pedido de Dirección del 2026-12-02: Elián lo encontró en test) · UF-04 y UF-D6 a UF-D8 de
+WP-USO-FINAL (DL-169) · 08 §29 · 08 §33 · **Estado:** PROGRAMADA en `ux/perfil-de-la-persona`, sin integrar · SPR-D1 a
+SPR-D7, **a ratificar**. Si al integrar el número choca con otro paquete, se renumera.
+
+**Qué pasó.** Elián creó una cuenta nueva y no pudo pedir que Administración la acepte como profesional. «Incorporar un
+profesional» (API-ADM-14) trabajaba sobre una cuenta que ya existe y suponía que la persona lo había pedido «por el canal
+de ayuda», pero en la cuenta «Ayuda y contacto» dice que el canal todavía no está publicado: quien se registra (por
+ejemplo, desde «Sumate al piloto») no tenía cómo pedirlo dentro de BE.
+
+**Qué dice el legajo.** Nada en contra: la entrada de un profesional real la decide Administración con su verificación
+(UF-D6 a UF-D8); esto solo le da a la cuenta un lugar para pedirlo. No se edita el legajo.
+
+**Lo programado.**
+- **Las tablas `pedido_para_ser_profesional` y `resolucion_de_pedido_para_ser_profesional`** (migración
+  20261202160000): lo que pide la cuenta (el nombre profesional, el tipo, la matrícula de un sanitario, las áreas y un
+  comentario) y cómo terminó (HABILITADO, NO_HABILITADO con su motivo, o REEMPLAZADO al corregirlo). Solo se agregan;
+  una sola resolución por pedido; un solo pedido abierto por cuenta (con la fila de la identidad tomada, como API-ADM-14);
+  la forma de cada fila; quién resuelve (un administrador con su rol vigente, o la propia cuenta al corregir); HABILITADO
+  solo con el perfil ya creado; y el orden de los instantes, escritos con la hora de la base (`momentoDeLaBase`).
+- **La familia SPR:** API-SPR-01 (la cuenta pide o corrige, contra el pedido abierto que vio), API-SPR-02 (si ya es
+  profesional y su último pedido), API-SPR-03 (Administración, los pendientes del más viejo al más nuevo, con el correo
+  de la cuenta), API-SPR-04 (incorporar desde el pedido) y API-SPR-05 (no habilitarlo, con el motivo). Ya profesional:
+  409. La exportación de la persona (UF-06) suma sus pedidos, sin quién los resolvió.
+- **Una sola incorporación:** `AdministracionService.incorporarCuenta` es lo de API-ADM-14 (la cuenta en modo exclusivo y
+  sus problemas, el perfil con su matrícula y, por área, la presentación, la verificación y la habilitación con los hechos
+  del administrador); la usan API-ADM-14 y API-SPR-04, y deja HABILITADO el pedido abierto en la misma transacción.
+- **Website, la cuenta:** «¿Sos profesional?», con los mismos campos, rótulos y reglas que «Incorporar» (la regla de lo
+  profesional es una sola en el dominio, `evaluarDatosProfesionales`), y el estado en una línea: «Pedido enviado el 2 dic
+  · Administración lo está revisando», «Habilitado» o «No se habilitó: <motivo>». Pendiente, se corrige; no habilitado, se
+  vuelve a pedir con lo anterior cargado.
+- **Website, Administración:** la tarjeta «Pedidos para ser profesional» en «Lo que espera una acción», la sección del
+  mismo nombre en la navegación, y la lista de los pendientes encima de la de profesionales, con «Incorporar» (el mismo
+  formulario, ya completo, con «Dónde se verificó») y «No habilitar» (con el motivo que lee la cuenta).
+- Pruebas: dominio (`pedido-para-ser-profesional.test.ts`), website (TEST-SPR-WEB-01 a 03 y la navegación), integración
+  con PostgreSQL (`pedido-para-ser-profesional.int-spec.ts`, el bloque SPR del contrato y el TRUNCATE de las dos tablas)
+  y la trazabilidad de la familia.
+
+**Las decisiones, a ratificar.**
+- **SPR-D1 · Corregir es reemplazar:** mientras el pedido espera, la cuenta lo corrige y el nuevo reemplaza al que vio
+  (409 si cambió). Después de un «No se habilitó», vuelve a pedir; no hay un límite de veces, solo el cupo por hora de los
+  pedidos de la persona.
+- **SPR-D2 · Administración puede corregir lo pedido al incorporar** (el nombre, el tipo, la matrícula y las áreas): lo
+  que queda es lo verificado, no lo pedido. El pedido guarda lo que pidió la cuenta.
+- **SPR-D3 · Incorporar directamente por el correo (API-ADM-14) también resuelve el pedido abierto** de esa cuenta: no
+  queda esperando para siempre.
+- **SPR-D4 · El motivo de «No habilitar» lo lee la cuenta** (de 1 a 500 caracteres); no hay un fundamento interno aparte.
+  La auditoría no guarda el motivo, el comentario, la matrícula ni dónde se verificó.
+- **SPR-D5 · Sin sesión nueva:** al quedar habilitada, la cuenta ve su espacio profesional con la misma sesión (la
+  capacidad se lee en cada pantalla). La cuenta lo dice: «no hace falta que vuelvas a entrar»; el enlace es uno solo, el
+  de «Estado de la cuenta», y la sección pasa a llamarse «Tu acceso como profesional».
+- **SPR-D6 · En `test`, desde un pedido se incorpora también una cuenta que no es sintética** (revisión del 2026-12-02).
+  API-ADM-14 por el correo sigue con la regla de UF-04 (08 §33: en `test` y en desarrollo, solo `@example.invalid`), pero
+  API-SPR-04 no la aplica: la cuenta lo pidió ella misma y Administración verifica antes de incorporar. Con la regla, la
+  cuenta real que Elián creó en test pedía, Administración completaba el formulario y recién al confirmar recibía «En este
+  ambiente solo se incorporan cuentas sintéticas»: su caso nunca se cerraba. Es la misma clase de excepción que su cuenta
+  Google en test (persona y profesional); a ratificar, y recordar el consentimiento y el borrado de las cuentas reales de
+  test después de la evaluación.
+- **SPR-D7 · Sin aviso por correo ni novedad:** la cuenta ve el estado al entrar a su cuenta («Ver si ya se resolvió»).
+  Avisarle cuando se resuelve queda para cuando haya correo (DL del proveedor) o como novedad.
+
+**Lo que queda.** Ratificar SPR-D1 a SPR-D7; verlo en pantalla (la cuenta y la consola, en los tres anchos); actualizar
+el manual de Administración de la entrega («Incorporar un profesional» ya no depende del canal de ayuda).
+
 ## DL-212 — El ABM completo de Recetario, Ejercicios y Plantillas de BE
 
 **Prioridad:** alta (pedido de Dirección del 2026-12-02) · DL-207 (Ejercicios, CEJ) · ABM del Recetario de BE (2026-12-01,
 RCT-06 a 12) · DL-199 (Plantillas de BE, TPB; **reemplaza en parte ET3-D01**) · DL-155 (WP-ADMINISTRACION) · REG-06-112 ·
 **Estado:** PROGRAMADA en `ux/correcciones-2-12`, sin integrar · ABM-D1 a ABM-D9, **a ratificar**. El número: DL-208 a DL-211
-están tomadas en otras ramas (DL-215 y DL-211: el pedido para ser profesional y los ejemplos). El catálogo de alimentos de
-esta misma rama (el encargo paralelo, commit 50bde6d7) usó DL-215 y se renumera al juntar las ramas.
+están tomadas en otras ramas (DL-210 y DL-211: el pedido para ser profesional y los ejemplos). El catálogo de alimentos de
+esta misma rama (el encargo paralelo, commit 50bde6d7) usó DL-210 y se renumeró a DL-215 (e065c7a9).
 
 **Qué pidió Dirección.** «Cada cosa del Catálogo de BE debería tener un ABM bien hecho.» La auditoría del 2/12
 (`artefactos/abm-catalogo/AUDITORIA.md`) midió las cuatro secciones contra un ABM completo (alta, baja como desactivación,
@@ -9991,3 +10157,76 @@ Administración con el segundo factor. **ET3-D01 (DL-199)** decía que el conten
 **Lo que queda.** Ratificar ABM-D1 a ABM-D9; mirarlo en pantalla con Dirección (no se corrieron los recorridos del
 navegador). Llevar Alimentos al kit común (DL-215). Que el editor de plantillas ofrezca también la progresión ondulante y
 RIR, si Dirección las quiere en las plantillas de BE.
+
+## DL-211 — Ejemplos en los espacios vacíos, el Inicio web de la persona y los esqueletos de carga
+
+**Estado:** PROGRAMADA en `ux/perfil-de-la-persona` (3f93ba17, 48ccbc12, 6aa13ade), sin integrar · decisiones de Dirección del
+2026-12-02.
+- **Pedido de Elián:** «cada espacio vacío, en la app y en la web, cuando entra una persona y no tiene datos, tiene que tener datos
+  y decir que es un ejemplo de lo que aparecería ahí»; «el /account no debería ser el inicio»; «una app sin contenido hasta que
+  se carga» no.
+- **EJ-D1:** el ejemplo aparece solo ante un vacío confirmado (nunca mientras carga, ante un error, sin acceso o sin A3), debajo del
+  aviso que ya existía, atenuado, con la marca «Ejemplo» y «Así se va a ver cuando…»; no se puede tocar ni va a la API; los nombres
+  llevan «(ejemplo)»; desaparece con el primer dato real. Reemplaza en parte la regla de la GUIA-UX («nunca un dato inventado») y
+  acota II.11.
+- **EJ-D2:** «Ocultar ejemplos», guardado en el navegador o en el teléfono (aprobado por Elián).
+- **EJ-D3:** la persona que no es profesional entra a `/account/home` (cambia DL-025 en ese punto); la web de la persona no
+  muestra datos de salud de ejemplo.
+- **EJ-D4:** esqueletos de carga (`Cargando({ forma })` en la web, `EstadoDeCarga` con forma en la app) en lugar de «Cargando…».
+
+## DL-215 — El ABM del catálogo de alimentos de BE (API-ALI-10 a 14)
+
+**Estado:** PROGRAMADA en `ux/correcciones-2-12` (50bde6d7, renumerada en e065c7a9), sin integrar · a ratificar. Pedido de Elián
+del 2026-12-02: «también debería aparecer un ABM de alimentos». Diseño y decisiones en `docs/paquetes/WP-ABM-ALIMENTOS.md` y en
+`C:\elian\artefactos\abm-catalogo\AUDITORIA.md` (§2.1): alta, baja como versión `RETIRADO`, reactivar, modificar y buscar sobre
+el modelo de versiones inmutables que ya existía, sin cambiar `schema.prisma`; lo que ya usa un alimento dado de baja lo sigue
+mostrando.
+
+## DL-213 — Novedades: marcarlas como vistas sin abrirlas
+
+**Prioridad:** media (pedido de Dirección del 2026-12-02, críticas a la APK 0.33, E11) · RF-061 · UC-P30 · DL-133 ·
+**Estado:** propuesta, a ratificar · API-NOV-07 y API-NOV-08, de una familia NOV propia de BE.
+
+**Qué pidió Dirección.** Poder marcar las novedades como vistas sin abrir cada una, en la app y en el website.
+
+**Qué dice el legajo.** La única forma de marcar una como leída es abrirla: API-NOV-02 registra la primera lectura. No
+dice nada en contra de marcarlas de otra manera; la lectura sigue siendo un dato de quien la lee.
+
+**Lo propuesto** (operaciones nuevas; lo existente no cambia).
+- **API-NOV-07** `POST /me/news/read`, con `{ newsIds }` (1 a 50, sin repetir): marca leídas las propias sin leer; las
+  ajenas o inexistentes se ignoran sin decirlo. Responde `{ marked, unreadCount }`.
+- **API-NOV-08** `POST /me/news/read-all`, con `{ upTo }` (el `recordedAt` de la más nueva que se vio): marca leídas las
+  propias sin leer hasta ahí; una que llegó mientras se miraba la lista no se marca sin verla. Misma respuesta.
+- Las dos: con sesión, solo como persona (UF-11), idempotentes, sin Idempotency-Key, con el limitador de NOV-02.
+- **Textos** (`COPY_NOVEDADES`): «Marcar todas como vistas», «Marcar como vista», «Marcar como vista: {título}»,
+  «Marcamos una novedad como vista.» y «No pudimos marcarlas. Probá de nuevo.». La insignia «Sin leer» se queda.
+- **App:** el enlace «Marcar todas como vistas» y una X en cada sin leer, hermana de la tarjeta. **Website:** el botón
+  junto al conteo y la X antes de «Abrir»; la campana actualiza su número al marcar, sin esperar a cambiar de página.
+
+**A ratificar.** El nombre de los IDs (NOV-07 y NOV-08) y el verbo «vistas» junto a la insignia «Sin leer».
+
+## DL-214 — La sesión en curso compacta (críticas de la 0.33, E02 a E13)
+
+**Prioridad:** media (pedido de Dirección del 2026-12-02, críticas a la APK 0.33, E02 a E13) · RF-060 · PA-02 · PV-11 ·
+DL-198 · **Estado:** propuesta, a ratificar.
+
+**Qué pidió Dirección.** Que la sesión se vea y se maneje con menos peso: controles como los de un reproductor, la
+técnica a mano, corregir lo hecho sin vueltas y preguntar por los días al activar una rutina.
+
+**Qué dice el legajo.** Dos puntos chocan: PA-02 y PV-11 dicen «Finalizar queda al final de la pantalla», y RF-060 pide
+la procedencia del ejercicio importado en cada lugar donde se lo nombra. Lo demás no tiene regla escrita.
+
+**Lo propuesto.**
+- **Controles como un reproductor:** ▶ Empezar serie, ✓ Terminar serie, ⏸ Pausar y ⏭ Siguiente; y ⚑ Finalizar en el
+  centro solo cuando no queda nada por registrar.
+- **«Finalizar entrenamiento» fuera del medio:** en el menú ⋯, en «Ver rutina» y en el centro de la barra al final.
+  **Contradice PA-02 y PV-11** («Finalizar queda al final»).
+- «Entrenamiento» en la barra vuelve a la sesión en curso; «La vez pasada», plegada; la imagen del ejercicio, de 64 dp.
+- «Ver rutina» con imágenes y el plan por serie; corregir una serie hecha sin destildarla.
+- «Sustituir» con imágenes y sin «Importado de wger»: **relaja RF-060 en esa fila**; la procedencia sigue en «Ver
+  técnica».
+- El esfuerzo de la sesión en chips; lo sigue pidiendo el profesional (DL-198 no cambia).
+- En el website, al activar una rutina sin días, el cuadro «Antes de activar» pregunta «¿Querés asignarle días?» sin
+  obligar: «Asignar días» lleva a los chips de la primera sesión y activar sigue disponible.
+
+**A ratificar.** Mover «Finalizar», la procedencia fuera de la fila de «Sustituir» y la pregunta de los días.

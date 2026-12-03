@@ -15,7 +15,7 @@
 import { COPY, COPY_DERECHOS, TIPOS_DE_PEDIDO_DE_DERECHO, type PedidoDeDerecho, type TipoDePedidoDeDerecho } from '@be/domain';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { ErrorConReintento } from '../../components/estados';
+import { Cargando, ErrorConReintento } from '../../components/estados';
 import { Aviso } from '../../components/formulario';
 import { api, nuevaClaveDeIdempotencia } from '../../lib/api';
 import { dia } from '../../lib/formato';
@@ -157,7 +157,7 @@ export function TusDatos({ token }: { token: string }) {
       </form>
       <p className="nota">{D.plazos}</p>
       <h3>{D.pedidos.titulo}</h3>
-      {pedidos === null ? <p aria-busy="true">Cargando…</p> : null}
+      {pedidos === null ? <Cargando forma="renglones" filas={2} /> : null}
       {pedidos === 'falla' ? <ErrorConReintento mensaje={D.pedidos.sinLeer} onReintentar={() => void leer()} /> : null}
       {Array.isArray(pedidos) && pedidos.length === 0 ? <p>{D.pedidos.vacio}</p> : null}
       {Array.isArray(pedidos) && pedidos.length > 0 ? (

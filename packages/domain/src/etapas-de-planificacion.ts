@@ -115,6 +115,8 @@ export const LENTE_DEL_AREA: Readonly<Record<AreaDeMetrica, LenteDeEtapa>> = {
   NUTRICION: 'FECHAS_DE_LA_ETAPA',
   ENTRENAMIENTO: 'VERSION_EJECUTADA',
   ANTROPOMETRIA: 'FECHAS_DE_LA_ETAPA',
+  // DL-209: lo que la persona declara día a día no ejecuta un plan: se lee por las fechas de la etapa.
+  REGISTRO_DIARIO: 'FECHAS_DE_LA_ETAPA',
 };
 
 export type MotivoSinResumenDeEtapa = 'SIN_DIA_ENTERO' | 'FUERA_DE_LO_LEIDO';

@@ -539,9 +539,17 @@ test('revisión de la candidata: las respuestas tardías al abrir un borrador', 
   // tocar nada.
   const ENTRENAMIENTO = readFileSync(resolve(RAIZ, 'apps/mobile/src/pantallas/entrenamiento.tsx'), 'utf8');
   const respuesta = ENTRENAMIENTO.indexOf('const r = await api.abrirBorradorDeEjecucion(token, o.occurrenceId);');
-  const descarte = ENTRENAMIENTO.indexOf('if (!montada.current) return;', respuesta);
+  const descarte = ENTRENAMIENTO.indexOf('if (!sigueAhi()) return;', respuesta);
   const primerUso = ENTRENAMIENTO.indexOf('setAbriendo(false);', respuesta);
   assert.ok(respuesta > 0 && descarte > respuesta && descarte < primerUso, 'el descarte va antes de usar la respuesta');
+  // DL-214 (crítica E03 de la 0.33): lo que se mira es la pantalla, no la tarjeta. En Inicio, «Empezar» cambia la tarjeta
+  // de la sesión por la de la sesión en curso y la desmonta, pero la persona sigue ahí y tiene que llegar a la sesión.
+  const abrir = ENTRENAMIENTO.slice(ENTRENAMIENTO.indexOf('export function useAbrirOcurrencia('), ENTRENAMIENTO.indexOf('function OtraSesionQueBloquea('));
+  assert.doesNotMatch(abrir, /montada\.current/, 'no se pregunta si la tarjeta sigue montada');
+  assert.match(abrir, /const desde = rutaVigente\(\);\s*const sigueAhi = \(\) => sigueEnLaMismaPantalla\(desde, rutaVigente\(\)\);/);
+  const APP = readFileSync(resolve(RAIZ, 'apps/mobile/App.tsx'), 'utf8');
+  assert.match(APP, /<ContextoDeLaRutaVigente\.Provider value=\{marcaDeLaRuta\}>/);
+  assert.match(APP, /navegaciones\.current\+\+;\s*setRuta\(r\);/, 'cada navegación cambia la marca');
 });
 
 test('el saludo es neutro y no hay marcas de progreso', () => {

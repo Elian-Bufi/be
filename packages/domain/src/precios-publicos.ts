@@ -1,8 +1,8 @@
 /**
  * Los precios públicos de BE para profesionales: los que muestra la portada del website (pedido de Dirección del
- * 2026-12-02, para la presentación del 4/12). Fuente: DECISIÓN de Dirección del 2/12/2026, que reemplaza la Tabla 2 bis de
- * «24 · Análisis de viabilidad» (docs/entrega/fuentes/24-analisis-de-viabilidad.md, §2.2; el documento queda por
- * actualizar): **por mes y por área, cada 10 personas acompañadas, más IVA**. Nutrición y Entrenamiento 35.000 pesos,
+ * 2026-12-02, para la presentación del 4/12). Fuente: DECISIÓN de Dirección del 2/12/2026, ya volcada en la Tabla 2 bis de
+ * «24 · Análisis de viabilidad» (docs/entrega/fuentes/24-analisis-de-viabilidad.md, §2.2; si cambia una, cambia la otra):
+ * **por mes y por área, cada 10 personas acompañadas, más IVA**. Nutrición y Entrenamiento 35.000 pesos,
  * Antropometría 15.000 y las tres áreas juntas 75.000. Son los del piloto con profesionales que pagan (marzo de 2027).
  *
  * Los precios son más IVA (decisión del 2/12). Las promociones por cantidad de personas y por meses suscriptos se validan en

@@ -1,6 +1,7 @@
 /**
- * Estados de carga compartidos (10-B10:343-378): «Cargando…» sin datos ficticios, error con «Reintentar» (offline en el
- * APK = «Sin conexión», 10-B10:68-82) y «Ver más» para las listas por cursor.
+ * Estados de carga compartidos (10-B10:343-378): la silueta de lo que viene, sin ningún valor (nunca un dato de ejemplo
+ * mientras carga: los ejemplos de DL-211 aparecen solo ante un vacío confirmado, `ejemplo.tsx`), error con «Reintentar»
+ * (offline en el APK = «Sin conexión», 10-B10:68-82) y «Ver más» para las listas por cursor.
  */
 import { COPY } from '@be/domain';
 import { useEffect, useRef, useState } from 'react';
@@ -11,20 +12,44 @@ import { Aviso, Boton, Parrafo, estilosPorTema } from './ui';
 import { useSuperficie } from './vidrio';
 
 /**
- * Lo que se ve mientras una pantalla espera a la API. Con `forma`, la pantalla conserva su estructura (bloques del alto
- * de lo que viene) y no muestra ningún valor hasta que la API confirma el acceso (etapa A, 2026-10-03). El lector de
- * pantalla oye «Cargando». Los bloques no se animan: el movimiento lo da la línea del encabezado, que respeta «reducir
- * movimiento». Con el vidrio (DL-170), los bloques son de nivel 1, como las tarjetas que van a llegar.
+ * La silueta de lo que viene, sin ningún valor (DL-211, decisión de Dirección del 2026-12-02: «una app sin contenido
+ * hasta que se cargue», con formas grises en lugar de «Cargando…» o de una pantalla en blanco):
+ * - `lista`: tres bloques del alto de una fila (la forma por omisión de `EstadoDeCarga`);
+ * - `figura`: el título, la figura de la toma y sus datos (Mi evolución);
+ * - `renglones`: dos renglones finos, para una parte dentro de una sección ya dibujada (Cuenta, Privacidad);
+ * - `plan`: el título y tres ejercicios, para una sesión o un plan.
+ * El primer bloque de `figura` y de `plan` es un renglón: el lugar del título.
  */
-export function Cargando({ forma }: { forma?: 'lista' | 'figura' } = {}) {
+export type FormaDeLaCarga = 'lista' | 'figura' | 'renglones' | 'plan';
+
+const ALTOS_DE_LA_CARGA: Readonly<Record<FormaDeLaCarga, readonly number[]>> = {
+  lista: [72, 72, 72],
+  figura: [22, 56, 306, 56, 72],
+  renglones: [14, 14],
+  plan: [22, 96, 96, 96],
+};
+
+/**
+ * Lo que se ve mientras una pantalla espera a la API. Con `forma`, la pantalla conserva su estructura (bloques del alto
+ * de lo que viene) y no muestra ningún valor hasta que la API confirma el acceso (etapa A, 2026-10-03; 10-B10 §15:
+ * «skeleton sin valores ficticios»). El lector de pantalla oye «Cargando». Los bloques no se animan: el movimiento lo da
+ * la línea del encabezado, que respeta «reducir movimiento». Con el vidrio (DL-170), los bloques son de nivel 1, como las
+ * tarjetas que van a llegar. Sin `forma` queda el texto de siempre, para un botón o un renglón dentro de otra pieza.
+ */
+export function Cargando({ forma }: { forma?: FormaDeLaCarga } = {}) {
   const { estilo } = useSuperficie();
   if (!forma) return <Parrafo tenue>Cargando…</Parrafo>;
-  const altos = forma === 'figura' ? [22, 56, 440, 56, 72] : [72, 72, 72];
+  const altos = ALTOS_DE_LA_CARGA[forma];
+  const conTitulo = forma === 'figura' || forma === 'plan';
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel="Cargando" accessibilityLiveRegion="polite">
-      {altos.map((alto, i) => (
-        <View key={i} style={[estilosDeCarga.bloque, estilo, { height: alto }, i === 0 && forma === 'figura' ? estilosDeCarga.renglon : null]} />
-      ))}
+      {altos.map((alto, i) =>
+        forma === 'renglones' ? (
+          <View key={i} style={[estilosDeCarga.renglonFino, i === 1 ? estilosDeCarga.renglonCorto : null]} />
+        ) : (
+          <View key={i} style={[estilosDeCarga.bloque, estilo, { height: alto }, i === 0 && conTitulo ? estilosDeCarga.renglon : null]} />
+        ),
+      )}
     </View>
   );
 }
@@ -32,6 +57,9 @@ export function Cargando({ forma }: { forma?: 'lista' | 'figura' } = {}) {
 const estilosDeCarga = estilosPorTema((COLOR) => ({
   bloque: { borderRadius: 12, marginVertical: 6, borderWidth: 1, borderColor: COLOR.borde },
   renglon: { width: '60%', borderRadius: 6 },
+  // Como los renglones de las tarjetas de Inicio (`Verificando`): sin porcentajes, con un margen fijo a la derecha.
+  renglonFino: { height: 14, borderRadius: 7, marginVertical: 6, marginRight: 72, backgroundColor: COLOR.superficieElevada },
+  renglonCorto: { marginRight: 160 },
 }));
 
 export function ErrorConReintento({ mensaje = COPY.errorDeVista, sinConexion, onReintentar }: { mensaje?: string; sinConexion: boolean; onReintentar: () => void }) {
@@ -42,9 +70,12 @@ export function ErrorConReintento({ mensaje = COPY.errorDeVista, sinConexion, on
   );
 }
 
-/** Estado de una lista: «Cargando…», el error con «Reintentar», o nada (la pantalla dibuja los ítems). */
-export function EstadoDeCarga<T>({ estado, onReintentar }: { estado: EstadoDeLista<T>; onReintentar: () => void }) {
-  if (estado.tipo === 'cargando') return <Cargando />;
+/**
+ * Estado de una lista: la silueta de la lista (DL-211; `forma`, `lista` por omisión), el error con «Reintentar», o nada
+ * (la pantalla dibuja los ítems).
+ */
+export function EstadoDeCarga<T>({ estado, onReintentar, forma = 'lista' }: { estado: EstadoDeLista<T>; onReintentar: () => void; forma?: FormaDeLaCarga }) {
+  if (estado.tipo === 'cargando') return <Cargando forma={forma} />;
   if (estado.tipo === 'error') return <ErrorConReintento sinConexion={estado.sinConexion} onReintentar={onReintentar} />;
   return null;
 }

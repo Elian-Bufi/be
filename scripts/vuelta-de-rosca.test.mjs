@@ -176,7 +176,7 @@ test('TEST-AVR-004 · Perfil: quién sos, tu información, tus profesionales, fo
   assert.deepEqual(
     perfil.baldosasDePerfil({ habitos: { cargados: true, losReciben: 2 } }).map((b) => [b.titulo, b.detalle]),
     [
-      ['Mis datos', 'Nombre, estado de la cuenta e identificador'],
+      ['Mis datos', 'Nombre, sexo, teléfono, estado e identificador'],
       ['Mis hábitos', 'Los ven 2 profesionales'],
       ['Quién ve qué', 'Por profesional y por área'],
       ['Notas entre tus profesionales', 'Lo que se escriben sobre vos'],
@@ -571,19 +571,42 @@ test('TEST-AVR-022 · la lista de permisos: sin alarma exacta ni arranque del si
   assert.doesNotMatch(TELEFONO, /exerciseName|nombreDelEjercicio/, 'el aviso no lleva el ejercicio');
 });
 
-test('TEST-AVR-023 · la fila fija: Pausar o Reanudar, la acción del momento y Siguiente ejercicio', () => {
-  const fila = (d) => descanso.filaDeAcciones({ pausada: false, abierta: null, prescriptionId: 'pA', siguienteSinRegistrar: 3, haySiguienteEjercicio: true, ...d });
-  const descansando = fila({ abierta: { kind: 'REST', measurementId: 'r', prescriptionId: 'pA', setIndex: 2 } });
-  assert.deepEqual([descansando.izquierda.texto, descansando.medio.texto, descansando.siguienteEjercicio.texto], ['Pausar', 'Empezar serie 3', 'Siguiente ejercicio']);
+test('TEST-AVR-023 · la fila fija (DL-214, E07): ⏸ Pausar, ▶ Empezar o ✓ Terminar en el centro y ⏭ Siguiente', () => {
+  const ZANCADAS = { prescriptionId: 'pB', nombre: 'Zancadas' };
+  const fila = (d) => descanso.filaDeAcciones({ pausada: false, abierta: null, prescriptionId: 'pA', siguienteSinRegistrar: 3, siguiente: ZANCADAS, quedaPorRegistrar: true, ...d });
+  const descansando = fila({ abierta: { kind: 'REST', measurementId: 'r', prescriptionId: 'pA', setIndex: 2 }, descanso: { ms: 42_000, recomendadoS: 90, numero: 2 } });
+  assert.deepEqual([descansando.izquierda.texto, descansando.medio.texto, descansando.derecha.texto], ['Pausar', 'Empezar serie 3', 'Siguiente']);
+  assert.deepEqual([descansando.izquierda.paraLeer, descansando.derecha.paraLeer], ['Pausar la sesión', 'Siguiente ejercicio: Zancadas']);
+  // La línea del descanso: el conteo y el recomendado; TalkBack, por minuto.
+  assert.deepEqual(descansando.descanso, { texto: 'Descanso · 0:42 de 1:30', paraLeer: 'Descanso tras la serie 2, menos de un minuto de 1 minuto recomendado', llenado: 42 / 90 });
+  assert.equal(fila({ descanso: { ms: 125_000, recomendadoS: null, numero: null } }).descanso.texto, 'Descanso · 2:05', 'sin recomendado, sin «de»');
+  assert.equal(fila({ descanso: { ms: 125_000, recomendadoS: null, numero: null } }).descanso.llenado, null, 'y sin barra');
   assert.equal(fila({ abierta: { kind: 'SET', measurementId: 's', prescriptionId: 'pA', setIndex: 3 } }).medio.texto, 'Terminar serie 3');
   assert.equal(fila({}).medio.texto, 'Empezar serie 3', 'sin nada abierto, mide la serie');
-  const enPausa = fila({ pausada: true });
-  assert.equal(enPausa.izquierda.texto, 'Reanudar');
-  assert.equal(enPausa.motivo, 'En pausa no se mide nada: reanudá para seguir.');
-  assert.equal(enPausa.siguienteEjercicio.habilitado, false);
-  assert.equal(fila({ haySiguienteEjercicio: false }).siguienteEjercicio, null, 'en el último ejercicio');
-  assert.equal(fila({ siguienteSinRegistrar: null }).medio, null, 'todas registradas');
-  assert.doesNotMatch(JSON.stringify(fila({})), /Finalizar/, '«Finalizar entrenamiento» no está en la fila');
+  assert.equal(fila({}).descanso, null);
+  // En pausa solo se puede reanudar: el centro es ▶ Reanudar y los costados no se dibujan.
+  const enPausa = fila({ pausada: true, descanso: { ms: 1000, recomendadoS: 90, numero: 2 } });
+  assert.deepEqual([enPausa.izquierda, enPausa.medio.tipo, enPausa.medio.paraLeer, enPausa.derecha, enPausa.descanso], [null, 'reanudar', 'Reanudar la sesión', null, null]);
+  assert.equal(enPausa.pausa, 'En pausa: no se mide el tiempo.');
+  assert.equal(fila({ siguiente: null }).derecha, null, 'sin otro ejercicio');
+  // Sin serie que empezar en este ejercicio: ⏭ Siguiente ejercicio en el centro, o ⚑ Finalizar si no queda nada.
+  const completo = fila({ siguienteSinRegistrar: null });
+  assert.deepEqual([completo.medio.tipo, completo.medio.paraLeer, completo.derecha], ['siguiente-ejercicio', 'Siguiente ejercicio: Zancadas', null]);
+  const nadaMas = fila({ siguienteSinRegistrar: null, quedaPorRegistrar: false });
+  assert.deepEqual([nadaMas.medio.tipo, nadaMas.medio.texto, nadaMas.derecha], ['finalizar', 'Finalizar entrenamiento', null]);
+  assert.equal(fila({ siguienteSinRegistrar: null, siguiente: null }).medio.tipo, 'finalizar', 'un solo ejercicio, completo');
+  // Antes de eso, «Finalizar entrenamiento» no compite con la serie.
+  assert.doesNotMatch(JSON.stringify(fila({})), /Finalizar/);
+});
+
+test('TEST-AVR-023 · DL-214: «Siguiente» va al próximo ejercicio con series sin registrar, dando la vuelta', () => {
+  const rutina = (quedan) => ['pA', 'pB', 'pC'].map((id, i) => ({ prescriptionId: id, quedaPorRegistrar: quedan[i] }));
+  assert.equal(descanso.siguienteEjercicioDeLaRutina(rutina([true, true, true]), 'pA'), 'pB');
+  assert.equal(descanso.siguienteEjercicioDeLaRutina(rutina([true, false, true]), 'pA'), 'pC', 'salta el completo');
+  assert.equal(descanso.siguienteEjercicioDeLaRutina(rutina([true, false, false]), 'pC'), 'pA', 'da la vuelta');
+  assert.equal(descanso.siguienteEjercicioDeLaRutina(rutina([false, false, false]), 'pA'), 'pB', 'sin nada por registrar, el siguiente en orden');
+  assert.equal(descanso.siguienteEjercicioDeLaRutina(rutina([false, false, false]), 'pC'), null, 'y el último no da la vuelta');
+  assert.equal(descanso.siguienteEjercicioDeLaRutina([{ prescriptionId: 'pA', quedaPorRegistrar: true }], 'pA'), null, 'sin otro ejercicio');
 });
 
 test('TEST-AVR-024 · «Empezar serie N» con un descanso corriendo: dos eventos, el mismo instante y una sola acción compuesta', () => {
@@ -972,6 +995,8 @@ const OPACO_POR_DECISION = [
   'nutricion-hoy.tsx · ficha',
   'progreso.tsx · tarjeta',
   'recuperacion.tsx · circuloDeLaNube',
+  // DL-214 (E09): «Ver rutina» es una hoja desde abajo, opaca como la del descanso.
+  'rutina-de-la-sesion.tsx · hoja',
   // DL-194: las opciones del RPE de una serie son un diálogo más, con su opción elegida como la de `dialogo.tsx`.
   'selector-de-rpe.tsx · dialogo',
   'selector-de-rpe.tsx · opcionElegida',
@@ -1016,7 +1041,8 @@ test('TEST-AV2-022 · ningún estilo de tarjeta escribe «COLOR.superficie» a m
 
 test('TEST-AV2-021 · las tarjetas de la sesión son de vidrio; la fila fija, la hoja y el diálogo siguen opacos', () => {
   const sesion = sinComentarios(leer('pantallas/sesion-enfocada.tsx'));
-  assert.equal((sesion.match(/<Superficie style=\{\[estilos\.tarjeta,/g) ?? []).length, 4, 'las cuatro tarjetas de la sesión');
+  // DL-214 (E06): la banda «Plan de la serie N» se quitó; quedan la franja, el ejercicio y el descanso con «Lo inicio yo».
+  assert.equal((sesion.match(/<Superficie style=\{\[estilos\.tarjeta,/g) ?? []).length, 3, 'las tres tarjetas de la sesión');
   assert.equal((sesion.match(/<Superficie style=\{estilos\.tarjetaDeSerie\} encima=/g) ?? []).length, 2, 'las tarjetas de cada serie, con su estado encima');
   // Las celdas son pozos dentro de la tarjeta: `fondo`, que se lee como un hueco.
   assert.match(sesion, /celdaQuieta: \{ borderColor: COLOR\.borde, backgroundColor: COLOR\.fondo \}/);
@@ -1260,7 +1286,10 @@ test('TEST-AV2-008 · la tira ocupa la tarjeta entera: el círculo del día y su
       assert.ok(conAro(inicio.ladoDelDiaDeLaTira(ancho, escala)) <= Math.floor(inicio.anchoUtilDeInicio(ancho, true) / 7), `${ancho} dp ×${escala}: el círculo y su aro no pasan su columna`);
     }
   }
-  assert.match(sinComentarios(leer('pantallas/tira-de-la-semana.tsx')), /const lado = ladoDelDiaDeLaTira\(width, fontScale\);/);
+  // Con todo el ancho de la pantalla; envuelta en un ejemplo (DL-211), se le descuenta solo el borde que agrega el ejemplo.
+  const tiraEnPantalla = sinComentarios(leer('pantallas/tira-de-la-semana.tsx'));
+  assert.match(tiraEnPantalla, /export function TiraDeLaSemana\(\{ tira, anchoQueFalta = 0 \}/);
+  assert.match(tiraEnPantalla, /const lado = ladoDelDiaDeLaTira\(width - anchoQueFalta, fontScale\);/);
 });
 
 test('TEST-AV2-008 · el nombre del día del plan bajo «Comidas», solo con más de un tipo de día', () => {
@@ -1660,9 +1689,13 @@ test('TEST-AV2-020 · Tu historial dice su período, y cada sesión es una fila 
   const pantalla = sinComentarios(leer('pantallas/historial.tsx'));
   assert.match(pantalla, /<Text style=\{estilos\.periodo\}>\{TEXTOS_DEL_HISTORIAL\.periodo\}<\/Text>/);
   assert.match(pantalla, /ultimosDiasEnZona\(DIAS_DEL_HISTORIAL, ZONA_DEL_HISTORIAL\)/);
-  const contenido = pantalla.slice(pantalla.indexOf('export function ContenidoDelHistorial'), pantalla.indexOf('function FilaQueAbreElHistorial'));
+  const contenido = pantalla.slice(pantalla.indexOf('export function ContenidoDelHistorial'), pantalla.indexOf('function EjemploDelHistorial'));
   assert.doesNotMatch(contenido, /verLaSesion|verElPlan|<Tarjeta/, 'una sola acción por fila: la fila entera');
   assert.equal((contenido.match(/<FilaQueAbreElHistorial /g) ?? []).length, 2, 'las sesiones y los planes, con el mismo trato');
+  // DL-211: el ejemplo de un historial vacío usa la misma fila, y tampoco suma botones.
+  const ejemplo = pantalla.slice(pantalla.indexOf('function EjemploDelHistorial'), pantalla.indexOf('function FilaQueAbreElHistorial'));
+  assert.doesNotMatch(ejemplo, /verLaSesion|verElPlan|<Tarjeta/);
+  assert.equal((ejemplo.match(/<FilaQueAbreElHistorial /g) ?? []).length, 1, 'el ejemplo, con las filas de siempre');
 });
 
 // ─── TEST-AV2-018 · Evolución: «Figura» a la vista y las tomas por su fecha (AV2-20) ────────────
@@ -1733,7 +1766,8 @@ function sesionConLaFila(registradas = [1, 2], objetivo = CON_CARGA) {
       abierta: s.estado().medicionAbierta,
       prescriptionId: 'pA',
       siguienteSinRegistrar: filas().find((f) => f.estado === 'sin-registrar')?.setIndex ?? null,
-      haySiguienteEjercicio: true,
+      siguiente: { prescriptionId: 'pB', nombre: 'Zancadas' },
+      quedaPorRegistrar: filas().some((f) => f.estado === 'sin-registrar'),
       porRegistrar: porRegistrar && estados.get(porRegistrar.setIndex) === 'sin-registrar' ? porRegistrar : null,
     });
   const tildar = (i) => {
@@ -1789,7 +1823,7 @@ test('TEST-AV2-028 · «Terminar serie 3» tilda la serie 3, empieza su descanso
   const ultima = s.tocarElMedio();
   assert.deepEqual(ultima.r.eventos.map((e) => e.type), ['SET_TIMING_FINISHED']);
   assert.deepEqual(registradasDe(s), [1, 2, 3, 4]);
-  assert.equal(s.fila().medio, null, 'todas registradas');
+  assert.equal(s.fila().medio.tipo, 'finalizar', 'todas registradas: ⚑ Finalizar entrenamiento en el centro (DL-214)');
   const tiempos = calcularTiempos(s.eventos(), () => 90);
   assert.deepEqual(tiempos.timedSets.map((x) => [x.setIndex, x.duration.ms]), [[3, 40_000], [4, 35_000]], 'cada serie con su tiempo medido, sin volver a cero');
 });
@@ -1851,7 +1885,7 @@ test('TEST-AV2-028 · con la serie ya registrada, «Terminar serie N» solo para
   // La nota va junto al botón, en la fila fija, y el lector de pantalla la lee con el botón.
   const FILA = sinComentarios(leer('fila-fija.tsx'));
   assert.match(FILA, /\{datos\.nota \? \(\s*<Text style=\{estilos\.nota\} accessibilityLiveRegion="polite">/);
-  assert.match(FILA, /accessibilityLabel=\{\[datos\.medio\.texto, datos\.motivo \?\? datos\.nota\]/);
+  assert.match(FILA, /accessibilityLabel=\{\['paraLeer' in medio \? medio\.paraLeer : medio\.texto, datos\.nota\]/);
 });
 
 const cierre = await import('../apps/mobile/src/cierre-de-la-sesion.ts');

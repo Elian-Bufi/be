@@ -33,7 +33,7 @@ function archivos(dir) {
  * (`intent:`, el enlace de /invitacion que abre la APK; WP-INVITACION).
  */
 // `otpauth://` abre la aplicación de códigos del teléfono (el segundo factor del profesional): tampoco recarga la página.
-const NO_RECARGA = /^(#|https?:\/\/|mailto:|tel:|intent:|otpauth:\/\/)/;
+const NO_RECARGA = /^(#|https?:\/\/|mailto:|tel:|intent:|be:\/\/|otpauth:\/\/)/;
 
 /** El comienzo fijo de un texto escrito en el código: una cadena o el arranque de una plantilla. Si no, `null`. */
 function comienzoDe(e) {
@@ -52,6 +52,17 @@ function comienzoDelDestino(atributo, fuente) {
   if (ts.isStringLiteral(valor)) return valor.text;
   if (!ts.isJsxExpression(valor) || !valor.expression) return null;
   const e = valor.expression;
+  // Una llamada a una funcion flecha del mismo archivo (`const enlaceDeLaApp = (a) => `be://abrir...`): vale su cuerpo.
+  if (ts.isCallExpression(e) && ts.isIdentifier(e.expression)) {
+    const f = e.expression.text;
+    for (const sentencia of fuente.statements) {
+      if (!ts.isVariableStatement(sentencia)) continue;
+      for (const d of sentencia.declarationList.declarations) {
+        if (ts.isIdentifier(d.name) && d.name.text === f && d.initializer && ts.isArrowFunction(d.initializer) && !ts.isBlock(d.initializer.body)) return comienzoDe(d.initializer.body);
+      }
+    }
+    return null;
+  }
   if (!ts.isIdentifier(e)) return comienzoDe(e);
   for (const sentencia of fuente.statements) {
     if (!ts.isVariableStatement(sentencia)) continue;
@@ -71,8 +82,10 @@ function anclasQueRecargan(ruta, texto = readFileSync(ruta, 'utf8')) {
       const atributos = nodo.attributes.properties.filter(ts.isJsxAttribute);
       const href = atributos.find((a) => a.name.getText(fuente) === 'href');
       const descarga = atributos.some((a) => a.name.getText(fuente) === 'download');
+      // `target="_blank"` abre otra pestaña (el enlace de WhatsApp de la ficha): esta página y su sesión no se tocan.
+      const otraPestana = atributos.some((a) => a.name.getText(fuente) === 'target' && a.initializer && ts.isStringLiteral(a.initializer) && a.initializer.text === '_blank');
       const comienzo = href ? comienzoDelDestino(href, fuente) : null;
-      if (href && !descarga && !(comienzo !== null && NO_RECARGA.test(comienzo))) {
+      if (href && !descarga && !otraPestana &&!(comienzo !== null && NO_RECARGA.test(comienzo))) {
         const { line } = fuente.getLineAndCharacterOfPosition(nodo.getStart(fuente));
         halladas.push(`${relative(RAIZ, ruta).replace(/\\/g, '/')}:${line + 1} · ${nodo.getText(fuente).replace(/\s+/g, ' ').slice(0, 90)}`);
       }

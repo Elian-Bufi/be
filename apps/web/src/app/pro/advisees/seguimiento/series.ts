@@ -67,11 +67,19 @@ export type EstadoDeSerie =
       readonly zona: string;
       /** El 1RM estimado (GR-26): sus puntos tal como llegan, para la mediana del RIR y las repeticiones de cada etapa. */
       readonly fuerza?: readonly PuntoDeFuerza[];
+      /**
+       * DL-209: en el registro diario, el día desde el que se ve si es posterior al inicio del período (desde que la persona
+       * le comparte sus hábitos). Lo anterior no es un faltante: la serie empieza ahí y la pantalla dice «desde el …».
+       */
+      readonly visibleDesde?: string;
     }
   | { readonly tipo: 'sin-acceso' }
   | { readonly tipo: 'sin-especificacion' }
-  /** La lectura respondió bien y no trae serie: en el período no hay tomas de esa medida ni sesiones de ese ejercicio. */
-  | { readonly tipo: 'sin-datos' }
+  /**
+   * La lectura respondió bien y no trae serie: en el período no hay tomas de esa medida ni sesiones de ese ejercicio. En
+   * el registro diario, `visibleDesde` como en `lista`: puede que el período entero sea anterior a compartir.
+   */
+  | { readonly tipo: 'sin-datos'; readonly visibleDesde?: string }
   | { readonly tipo: 'error'; readonly motivo: MotivoDeFalla };
 
 export interface SerieDelAnalisis {
@@ -98,6 +106,8 @@ export function granoPara(definicion: DefinicionDeMetrica, pedido: GranoElegido)
 
 function pedidoDe(ref: ReferenciaDeMetrica, definicion: DefinicionDeMetrica, grano: GranoElegido, periodo: Periodo): { clave: ProyeccionResponse['data']['projectionKey']; filtro: FiltroDeProyeccion } | null {
   const base = { periodStart: periodo.desde, periodEnd: periodo.hasta };
+  // El registro diario (DL-209) no sale de API-PRJ-01: lo lee `leerSerieDelCatalogo` con API-DIA-03.
+  if (definicion.area === 'REGISTRO_DIARIO') return null;
   if (definicion.area === 'NUTRICION') return { clave: 'NUTRITION_PRESCRIBED_VS_RECORDED', filtro: { ...base, metric: String(definicion.parametro), grain: grano === 'WEEK' ? 'WEEK' : 'DAY' } };
   if (definicion.area === 'ENTRENAMIENTO') {
     if (!ref.exerciseKey) return null;
@@ -242,8 +252,10 @@ export function useSeriesDelAnalisis(
     void leerSerieDelAnalisis(token, asesoradoId, p, periodo, sesionPerdida).then(({ estado, respuestas }) => {
       if (esta !== generacion.current || respuestas.some((r) => sesionPerdida(r))) return;
       setEstados((e) => ({ ...e, [p.clave]: estado }));
-      // §3.A: el encabezado no puede seguir diciendo «Activo» si la serie dice que el área no está disponible.
-      if (estado.tipo === 'sin-acceso') avisarSinAcceso(DOMINIO_DEL_AREA[p.definicion.area]);
+      // §3.A: el encabezado no puede seguir diciendo «Activo» si la serie dice que el área no está disponible. El
+      // registro diario no es un área del vínculo: su 404 es que la persona no le comparte sus hábitos (DL-209).
+      const dominio = DOMINIO_DEL_AREA[p.definicion.area];
+      if (estado.tipo === 'sin-acceso' && dominio !== null) avisarSinAcceso(dominio);
     });
   };
   useEffect(() => {
@@ -269,7 +281,7 @@ export function useSeriesDelAnalisis(
   return { series, recargar: () => setVuelta((v) => v + 1), reintentarFallidas };
 }
 
-const DOMINIO_DEL_AREA: Readonly<Record<DefinicionDeMetrica['area'], DominioDeAnalisis>> = { NUTRICION: 'NUTRITION', ENTRENAMIENTO: 'TRAINING', ANTROPOMETRIA: 'ANTHROPOMETRY' };
+const DOMINIO_DEL_AREA: Readonly<Record<DefinicionDeMetrica['area'], DominioDeAnalisis | null>> = { NUTRICION: 'NUTRITION', ENTRENAMIENTO: 'TRAINING', ANTROPOMETRIA: 'ANTHROPOMETRY', REGISTRO_DIARIO: null };
 
 /** Lo que el selector puede ofrecer con los datos y permisos de esta persona en el período (WP-GRAFICOS: la lectura vive en `graficos/lecturas.ts`). */
 export type { Disponibles } from '../graficos/lecturas';
@@ -284,6 +296,7 @@ const SIN_DISPONIBLES = {
   leidoEl: null,
   falla: null,
   fallas: { nutricion: null, entrenamiento: null, antropometria: null },
+  registroDiario: null,
   cargando: true,
 } as const;
 

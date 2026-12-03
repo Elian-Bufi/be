@@ -4,8 +4,9 @@
  * RR-30 (WP-RESUMEN-Y-REVISIONES): la silueta de la última toma frente a la anterior, para los resúmenes. Las cuentas son
  * de `silueta-de-las-tomas.ts`, sin React; acá se dibujan.
  * - **La figura la elige el profesional** (Hombre o Mujer) y no se guarda en la toma (RR-D1; DL-111). Nunca se deduce
- *   del método de cálculo. Arranca elegida (pedido de Elián, 2/12): la última de este navegador (`figura-elegida.ts`) o,
- *   si no hay, la de la lámina; los dos botones quedan a la vista para cambiarla.
+ *   del método de cálculo. Arranca elegida (pedido de Elián, 2/12): si la persona dijo en la app su sexo para los
+ *   cálculos (DL-208), la suya, que es lo que ella declaró y no una deducción; si no, la última de este navegador
+ *   (igura-elegida.ts) o la de la lámina. Los dos botones quedan a la vista: lo que elige el profesional manda.
  * - **Cada valor es un enlace** a Antropometría › Evolución con esa medida elegida (RR-32, `metrica=`) y el período que va
  *   de la toma anterior a la última. Los enlaces son el camino del teclado y del lector de pantalla; el dibujo va oculto
  *   para él. Pasar por un valor, o llegar con el foco, marca su sitio y su guía.
@@ -17,6 +18,8 @@ import { COPY_ANTROPOMETRIA as C, type EncuadreEnSerie, type FamiliaDeLaLamina, 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Enlace } from '../../../../components/enlace';
 import { Icono } from '../../../../components/icono';
+import { usePerfilDeLaPersona } from '../datos-de-la-persona';
+import { figuraDelSexo } from './figura-del-sexo';
 import { FIGURA_POR_OMISION, figuraElegidaAntes, recordarLaFigura } from './figura-elegida';
 import {
   cuantasHay,
@@ -70,15 +73,18 @@ export function SiluetaDeLasTomas({
 }) {
   const id = useId();
   const inicial = useMemo(() => vistaInicial(ultima.valores), [ultima.valores]);
-  // La figura arranca elegida (pedido de Elián, 2/12): la última de este navegador o, si no hay, la de la lámina. Se lee
-  // después de montar para que el primer dibujo del servidor y el del navegador coincidan.
-  const [sexo, setSexo] = useState<SexoDeLaLamina>(FIGURA_POR_OMISION);
+  // La figura arranca elegida (pedido de Elián, 2/12): lo que elige el profesional manda; si no eligió, el sexo que la
+  // persona declaró en la app (DL-208); si no, la última de este navegador; si no, la de la lámina. La del navegador se
+  // lee después de montar, para que el primer dibujo del servidor y el del navegador coincidan.
+  const perfilDeLaPersona = usePerfilDeLaPersona();
+  const [elegida, setElegida] = useState<SexoDeLaLamina | null>(null);
+  const [antes, setAntes] = useState<SexoDeLaLamina | null>(null);
   useEffect(() => {
-    const antes = figuraElegidaAntes();
-    if (antes) setSexo(antes);
+    setAntes(figuraElegidaAntes());
   }, []);
+  const sexo: SexoDeLaLamina = elegida ?? figuraDelSexo(perfilDeLaPersona?.sex) ?? antes ?? FIGURA_POR_OMISION;
   const elegirLaFigura = (s: SexoDeLaLamina) => {
-    setSexo(s);
+    setElegida(s);
     recordarLaFigura(s);
   };
   const [encuadre, setEncuadre] = useState<EncuadreEnSerie>(inicial.encuadre);

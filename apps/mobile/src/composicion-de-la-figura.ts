@@ -5,31 +5,32 @@
  *
  * Dos modos. En la prueba de la 0.13.1, con la letra al máximo, los rótulos se cortaban y el texto de la figura no crecía
  * con el resto (Dirección, 2026-10-03).
- * - **TARJETAS.** Las tarjetas del compositor a la izquierda, una fila por sitio con su rótulo, su valor y la diferencia,
- *   unida a su sitio por una guía. Se usa cuando todo el texto entra con la letra que eligió la persona. El rótulo puede
- *   ocupar dos líneas, y cada fila mide lo que necesita.
+ * - **TARJETAS** (el mapa; propuesta de Antropometría del 2026-12-02, A1). El cuerpo mide 286 dp de alto (eran unos 432),
+ *   va centrado, y una tarjeta por sitio lo rodea: los miembros a la izquierda (se miden del lado derecho de la persona,
+ *   que de frente queda a la izquierda) y el tronco a la derecha, cada una de 96 × 56 dp con el nombre y el valor, unida a
+ *   su sitio por una guía. Así la figura y sus valores entran en la primera pantalla de un teléfono de 360 × 800. Se usa
+ *   cuando todo el texto entra con la letra que eligió la persona; un nombre largo va en dos líneas y la tarjeta crece.
  * - **NUMEROS.** Si el texto no entra, cada sitio lleva un número en una columna angosta, unido por su guía. Los valores
  *   van debajo de la figura, en una lista con los mismos números que crece con la letra sin tope. El cuerpo queda más
  *   grande, porque las tarjetas ya no ocupan la mitad del ancho.
  *
- * Los sitios no se mueven nunca (DL-113): cambian las tarjetas, las guías y el tamaño del cuerpo. El orden de las
- * tarjetas y de sus filas es el del compositor, y el apilado es por el centro de sus sitios (`apilarTarjetas`).
+ * Los sitios no se mueven nunca (DL-113): cambian las tarjetas, las guías y el tamaño del cuerpo, que se escala entero
+ * con su capa de puntos. En cada columna, las tarjetas se apilan por el centro de sus sitios (`apilarTarjetas`).
  *
  * **Mapa corporal** (DL-118, Dirección 2026-10-05). Las filas llevan el nombre y el valor de la toma: el mapa responde
  * «¿cuáles son mis medidas más recientes?». Los gráficos chicos por orden de toma que llevaban las filas desde el cierre
  * del 2026-10-04 se retiraron: el progreso va en la vista Progreso, con fechas reales y la figura de cada zona
  * (`componerLaFiguraDeZona`, al final de este módulo).
  *
- * **Encuadre** (pulido del 2026-10-04, `ENCUADRE`; entero desde AV2-19). El cuerpo es grande, va a la derecha y se ve
- * entero: el borde derecho de su caja queda a un margen del de la lámina (AV2-D6). Hasta la 0.25 lo recortaba el borde, porque de ese lado no hay
- * sitios (se mide del lado derecho de la persona, que en la figura de frente queda a la izquierda). El tamaño sale del ancho de la
- * lámina y de los sitios posibles de la familia, no de cuántas medidas tiene la toma, y el cuerpo empieza arriba: sumar
- * medidas alarga las tarjetas hacia abajo, pero no achica el cuerpo ni deja un hueco encima. Figura, anillos, puntos,
- * guías y zonas de toque salen del mismo rectángulo de la imagen: la misma escala y el mismo desplazamiento.
+ * **Encuadre.** En el mapa (`MAPA`), el cuerpo mide 286 dp si entra con sus dos columnas; en una lámina más angosta se
+ * achica lo justo, entero. Con números (`ENCUADRE`; entero desde AV2-19), el cuerpo es grande y va a la derecha, con el
+ * borde derecho de su caja a un margen del de la lámina (AV2-D6). En los dos, el tamaño sale del ancho de la lámina y de
+ * los sitios posibles de la familia, no de cuántas medidas tiene la toma, y el cuerpo empieza arriba: sumar medidas
+ * alarga las columnas hacia abajo, pero no achica el cuerpo ni deja un hueco encima. Figura, anillos, puntos, guías y
+ * zonas de toque salen del mismo rectángulo de la imagen: la misma escala y el mismo desplazamiento.
  *
- * **Filas.** Todas tienen la misma forma: el nombre a la izquierda y el valor a la derecha, en la misma línea si entran
- * o, si el nombre es largo, el valor en la línea de abajo, siempre contra el borde derecho; y al final, la diferencia a la
- * izquierda y el gráfico a la derecha. Así los valores forman una columna y la última línea es igual en todas.
+ * **Tarjetas del mapa.** El nombre arriba, a 12 sp, y el valor abajo, a 16 sp en negrita con la unidad más chica; si la
+ * composición pide la diferencia, va en una tercera línea. Cada tarjeta es el objetivo táctil de su sitio.
  *
  * El ancho de un texto se estima por la cantidad de letras, con un ancho medio holgado para Roboto. Si la estimación se
  * pasa, la fila queda más alta o la figura pasa a números, nunca se corta.
@@ -60,8 +61,65 @@ export const LETRA = { rotulo: 13, valor: 15, detalle: 12, ficha: 12 } as const;
 export const INTERLINEA = { rotulo: 17, valor: 20, detalle: 16 } as const;
 
 /**
- * El encuadre del cuerpo en la lámina del teléfono (pulido del 2026-10-04): grande, a la derecha y, desde AV2-19, entero.
- * Ver el comentario del módulo.
+ * El mapa (propuesta de Antropometría del 2026-12-02, A1): el cuerpo a dos tercios, centrado, con una tarjeta por sitio a
+ * cada lado. Ver el comentario del módulo.
+ */
+export const MAPA = {
+  /** El alto del cuerpo, en dp, si entra con sus dos columnas: se fija por el alto de la pantalla, no por el ancho. */
+  altoDelCuerpo: 286,
+  /** La tarjeta de un sitio: su ancho, y su alto con el nombre en una línea. */
+  anchoDeTarjeta: 96,
+  altoDeTarjeta: 56,
+  /** Entre dos tarjetas de la misma columna. */
+  separacion: 6,
+  /**
+   * Lo mínimo entre una tarjeta y el dibujo del cuerpo o de un sitio: ahí dobla la guía. Con 10, en la lámina de un
+   * teléfono de 360 dp (320 de ancho) el cuerpo entra con sus 286 dp, también el anillo de la muñeca del hombre.
+   */
+  calle: 10,
+  /**
+   * Si el cuerpo tiene que bajar de esta fracción de su alto para que entren las columnas, la figura pasa a números: más
+   * chico, los sitios quedan tan juntos que el dibujo ya no orienta.
+   */
+  achiqueMaximo: 0.75,
+  letra: { nombre: 12, valor: 16, unidad: 12, diferencia: 12 },
+  interlinea: { nombre: 16, valor: 22, diferencia: 16 },
+  relleno: { horizontal: 8, vertical: 6 },
+} as const;
+
+/**
+ * Los sitios de los miembros: van en la columna de la izquierda del mapa. Los demás, los del tronco, en la de la derecha.
+ * Es una regla del dibujo, no de la anatomía: ningún sitio se mueve.
+ */
+export const SITIOS_DE_LOS_MIEMBROS: readonly ClaveDeLaLamina[] = [
+  'perimetro-brazo-relajado',
+  'perimetro-brazo-flexionado',
+  'perimetro-antebrazo',
+  'perimetro-muneca',
+  'perimetro-muslo',
+  'perimetro-pantorrilla',
+  'perimetro-tobillo',
+  'pliegue-triceps',
+  'pliegue-biceps',
+  'pliegue-antebrazo',
+  'pliegue-muslo-frontal',
+  'pliegue-pantorrilla',
+];
+
+export type LadoDelMapa = 'IZQUIERDA' | 'DERECHA';
+
+/** En qué columna del mapa va un sitio: los miembros a la izquierda, el tronco a la derecha. */
+export const ladoDelSitio = (clave: ClaveDeLaLamina): LadoDelMapa => (SITIOS_DE_LOS_MIEMBROS.includes(clave) ? 'IZQUIERDA' : 'DERECHA');
+
+/** El número y la unidad de un valor de la figura («78,4 cm» → «78,4» y «cm»), para escribir la unidad más chica. */
+export function partesDelValor(valor: string): { readonly numero: string; readonly unidad: string } {
+  const corte = valor.lastIndexOf(' ');
+  return corte < 0 ? { numero: valor, unidad: '' } : { numero: valor.slice(0, corte), unidad: valor.slice(corte + 1) };
+}
+
+/**
+ * El encuadre del cuerpo con números (pulido del 2026-10-04): grande, a la derecha y, desde AV2-19, entero. Ver el
+ * comentario del módulo.
  */
 export const ENCUADRE = {
   /**
@@ -75,8 +133,6 @@ export const ENCUADRE = {
    * y ≈ 0,214 en la mujer. Antes era un 0,13 fijo, que cortaba el hombro.
    */
   margenDelCuerpo: 0.015,
-  /** El ancho mínimo de una tarjeta: si no entra a la izquierda de los sitios, el cuerpo se achica lo justo. */
-  anchoMinimoDeTarjeta: 132,
 } as const;
 
 /**
@@ -88,31 +144,18 @@ export function aLaDerechaDelEje(cuerpo: { readonly centroX: number; readonly an
 }
 /** El radio del punto de un pliegue con su halo, en dp: su dibujo entero queda a la vista. */
 const RADIO_DEL_PUNTO = 7;
-/** Lo que separa el nombre del valor cuando van en la misma línea. */
-const SEPARACION_EN_LA_FILA = 6;
-/** Cuánto más ancho es el rótulo en peso 500 que la estimación común de `anchoEstimado`. */
-const PESO_DEL_ROTULO = 1.08;
 
-/** Medidas fijas del dibujo, en dp. */
-const RELLENO = 6;
 /**
- * El alto mínimo de una fila de tarjeta: es un objetivo táctil, y la regla de la APK es 48 dp (guía de UX §5). Con la
- * letra normal y un rótulo de una línea, el texto pide 44: la fila crece hasta 48, sin agrandar la letra.
+ * El alto mínimo de una fila de tarjeta: es un objetivo táctil, y la regla de la APK es 48 dp (guía de UX §5). En el
+ * mapa, cada tarjeta es una fila y mide 56 o más.
  */
 export const ALTO_MINIMO_DE_FILA = 48;
 /** Cuánto se aleja un toque del dibujo de un sitio y lo sigue eligiendo: 24 dp alrededor, un objetivo de 48 dp. */
 export const RADIO_DE_TOQUE = 24;
 /** Si otro sitio queda a menos de esta diferencia de distancia, el toque no elige: sería adivinar. Elige la fila. */
 export const MARGEN_DE_AMBIGUEDAD = 8;
-const SEPARACION = 8;
 const MARGEN = 10;
-const PADDING_DE_TARJETA = 8;
-/**
- * Lo que la tarjeta y la fila quitan al ancho del texto: el relleno (8) y el borde (1) de la tarjeta de cada lado, y la
- * fila, que se corre 6 hacia afuera y tiene 5 de relleno y 1 de borde. Es el ancho del gráfico chico de la fila.
- */
-const BORDES_DE_LA_FILA = 2 * (PADDING_DE_TARJETA + 1) - 2 * 6 + 2 * (5 + 1);
-/** Lo que queda entre las tarjetas y el sitio más a la izquierda: ahí doblan las guías, fuera del cuerpo. */
+/** Con números, lo que queda entre la columna y el sitio más a la izquierda: ahí doblan las guías, fuera del cuerpo. */
 const CALLE = 28;
 /** Desde esta escala de letra, las tarjetas laterales ya no entran bien en un teléfono: la figura pasa a números. */
 export const ESCALA_DESDE_LA_QUE_VAN_NUMEROS = 1.3;
@@ -132,6 +175,8 @@ export interface SitioDeLaFigura {
   readonly cy: number;
   /** El borde izquierdo del dibujo del sitio: el anillo o el punto. */
   readonly izquierda: number;
+  /** El borde derecho: ahí llega la guía de una tarjeta de la columna de la derecha. */
+  readonly derecha: number;
   readonly anillo: { readonly rx: number; readonly ry: number } | null;
   readonly posterior: boolean;
 }
@@ -141,12 +186,14 @@ export interface FilaDeLaTarjeta {
   /** El centro vertical de la fila, donde llega la guía. */
   readonly y: number;
   readonly alto: number;
-  readonly lineasDelRotulo: 1 | 2;
+  readonly lineasDelRotulo: 1 | 2 | 3;
   /** Si el nombre y el valor van en la misma línea; si no, el valor va en la de abajo. La diferencia, si la hay, al final. */
   readonly enLinea: boolean;
 }
 
 export interface TarjetaDeLaFigura {
+  /** La columna: en el mapa, los miembros a la izquierda y el tronco a la derecha; con números, siempre la izquierda. */
+  readonly lado: LadoDelMapa;
   readonly x: number;
   readonly y: number;
   readonly ancho: number;
@@ -190,29 +237,26 @@ function diferenciaDe(m: MedidaDeLaToma): string | null {
   return `${d < 0 ? '−' : d > 0 ? '+' : ''}${numero(Math.abs(d))}`;
 }
 
-interface DisposicionDeLaFila {
-  readonly enLinea: boolean;
-  readonly lineasDelRotulo: 1 | 2;
-  readonly alto: number;
-}
+/** El ancho para el texto dentro de una tarjeta del mapa: su ancho menos el relleno de cada lado (el borde es un filo). */
+const UTIL_DE_LA_TARJETA = MAPA.anchoDeTarjeta - 2 * MAPA.relleno.horizontal;
 
 /**
- * Cómo va una fila de tarjeta, o `null` si su texto no entra (la figura pasa a números). `util` es el ancho estimado
- * para el texto y `contenido`, el ancho exacto de la fila.
+ * Cómo va la tarjeta de un sitio en el mapa, o `null` si su texto no entra con la letra de la persona (la figura pasa a
+ * números). El nombre puede ir en dos líneas, o en tres con la marca «· posterior», y entonces la tarjeta crece: nunca se
+ * corta con «…».
  */
-function disponerFila(s: SitioDeLaFigura, util: number, contenido: number, escala: number): DisposicionDeLaFila | null {
-  const rotulo = anchoEstimado(s.rotulo, LETRA.rotulo * escala);
-  const valor = anchoEstimado(s.valor, LETRA.valor * escala, true);
-  const diferencia = s.diferencia ? anchoEstimado(s.diferencia, LETRA.detalle * escala) : 0;
-  if (valor + (diferencia ? SEPARACION_EN_LA_FILA + diferencia : 0) > util || rotulo > 2 * util * 0.92) return null;
-  // En línea solo si entran con holgura en el ancho exacto de la fila: el nombre va en peso 500, más ancho que la
-  // estimación común. Si no, se apilan: el nombre nunca se corta con «…».
-  const enLinea = rotulo * PESO_DEL_ROTULO + SEPARACION_EN_LA_FILA + valor <= contenido - 2;
-  const lineasDelRotulo: 1 | 2 = !enLinea && rotulo > util ? 2 : 1;
-  let lineas = (enLinea ? INTERLINEA.valor : lineasDelRotulo * INTERLINEA.rotulo + INTERLINEA.valor) * escala;
-  // La última línea, si la composición pide la diferencia.
-  if (diferencia) lineas += INTERLINEA.detalle * escala;
-  return { enLinea, lineasDelRotulo, alto: Math.max(ALTO_MINIMO_DE_FILA, Math.ceil(lineas) + 8) };
+export function disponerTarjeta(s: Pick<SitioDeLaFigura, 'rotulo' | 'valor' | 'diferencia'>, escala: number): { readonly lineasDelRotulo: 1 | 2 | 3; readonly alto: number } | null {
+  const { letra, interlinea, relleno } = MAPA;
+  const nombre = anchoEstimado(s.rotulo, letra.nombre * escala);
+  const partes = partesDelValor(s.valor);
+  const valor = anchoEstimado(partes.numero, letra.valor * escala, true) + (partes.unidad ? anchoEstimado(` ${partes.unidad}`, letra.unidad * escala) : 0);
+  const diferencia = s.diferencia ? anchoEstimado(s.diferencia, letra.diferencia * escala) : 0;
+  // Con un renglón de holgura por línea: el nombre corta entre palabras, no donde llega el ancho.
+  const porLinea = UTIL_DE_LA_TARJETA * 0.92;
+  if (valor > UTIL_DE_LA_TARJETA || diferencia > UTIL_DE_LA_TARJETA || nombre > 3 * porLinea) return null;
+  const lineasDelRotulo: 1 | 2 | 3 = nombre <= UTIL_DE_LA_TARJETA ? 1 : nombre <= 2 * porLinea ? 2 : 3;
+  const texto = (lineasDelRotulo * interlinea.nombre + interlinea.valor + (s.diferencia ? interlinea.diferencia : 0)) * escala;
+  return { lineasDelRotulo, alto: Math.max(MAPA.altoDeTarjeta, Math.ceil(texto) + 2 * relleno.vertical) };
 }
 
 export interface EntradaDeLaComposicion {
@@ -244,113 +288,123 @@ export function componerLaFigura(entrada: EntradaDeLaComposicion): ComposicionDe
   const escala = Math.max(1, entrada.escalaDeLetra);
   const figura = FIGURAS_DE_LA_LAMINA[sexo].ENTERO;
   const porClave = new Map(medidas.map((m) => [m.metrica, m]));
-  const lugares = (familia === 'PERIMETROS' ? figura.perimetros : figura.pliegues) as Readonly<Record<string, unknown>>;
-  const claves = (familia === 'PERIMETROS' ? TARJETAS_DE_PERIMETROS.ENTERO : TARJETAS_DE_PLIEGUES.ENTERO)
-    .map((grupo) => grupo.filter((clave) => porClave.has(clave) && lugares[clave] !== undefined))
-    .filter((grupo) => grupo.length > 0);
+  const lugares = (familia === 'PERIMETROS' ? figura.perimetros : figura.pliegues) as Readonly<Record<string, { x: number; ancho?: number } | undefined>>;
+  // Los sitios con valor, en el orden de las tarjetas del compositor.
+  const grupos: readonly (readonly ClaveDeLaLamina[])[] = familia === 'PERIMETROS' ? TARJETAS_DE_PERIMETROS.ENTERO : TARJETAS_DE_PLIEGUES.ENTERO;
+  const claves = grupos.flat().filter((clave) => porClave.has(clave) && lugares[clave] !== undefined);
   if (claves.length === 0) return null;
+  const punto = familia === 'PLIEGUES' ? RADIO_DEL_PUNTO : 0;
+  // Todos los sitios posibles de la familia, con o sin valor: fijan el tamaño del cuerpo, que no cambia con la toma. `x`
+  // es el corrimiento desde el eje de la imagen y `medio`, el medio ancho del anillo, en fracción del ancho de la imagen.
+  const posibles = Object.values(lugares).flatMap((l) => (l ? [{ x: l.x / 100, medio: familia === 'PERIMETROS' ? (l.ancho ?? 0) / 200 : 0 }] : []));
 
-  let ficha = 0;
-  const enTarjetas = escala < ESCALA_DESDE_LA_QUE_VAN_NUMEROS ? componer('TARJETAS') : null;
-  return enTarjetas ?? componer('NUMEROS');
+  const sitiosEn = (imagen: RectanguloEnLaLamina): SitioDeLaFigura[] =>
+    claves.map((clave) => {
+      const medida = porClave.get(clave)!;
+      const base = { medida, clave, numero: 0, rotulo: rotuloDelSitio(clave), valor: medidaConUnDecimal(medida.actual.punto.value, medida.actual.punto.unit), diferencia: entrada.diferencias === false ? null : diferenciaDe(medida) };
+      if (familia === 'PERIMETROS') {
+        const a = anilloEnLaLamina(imagen, figura.perimetros[clave as keyof typeof figura.perimetros]!);
+        return { ...base, cx: a.cx, cy: a.cy, izquierda: a.cx - a.rx, derecha: a.cx + a.rx, anillo: { rx: a.rx, ry: Math.max(a.ry, 3) }, posterior: false };
+      }
+      const p = puntoEnLaLamina(imagen, figura.pliegues[clave as keyof typeof figura.pliegues]!);
+      return { ...base, cx: p.cx, cy: p.cy, izquierda: p.cx - RADIO_DEL_PUNTO, derecha: p.cx + RADIO_DEL_PUNTO, anillo: null, posterior: esPliegueDeLaCaraPosterior(clave) };
+    });
 
-  function componer(modo: ModoDeLaFigura): ComposicionDeLaFigura | null {
-    // El cuerpo, grande, a la derecha y entero (`ENCUADRE`, AV2-19). Su tamaño no depende de cuántas
-    // medidas hay: el borde izquierdo se calcula con todos los sitios posibles de la familia.
-    ficha = modo === 'NUMEROS' ? Math.round(24 * Math.min(escala, ESCALA_MAXIMA_DE_LA_FICHA)) : 0;
-    const columna = modo === 'TARJETAS' ? ENCUADRE.anchoMinimoDeTarjeta : MARGEN / 2 + ficha + 4;
-    const relativos = Object.values(lugares as Readonly<Record<string, { x: number; ancho?: number }>>).map((l) => l.x / 100 - (familia === 'PERIMETROS' ? (l.ancho ?? 0) / 200 : 0));
-    const aLaIzquierda = -Math.min(...relativos);
-    const punto = familia === 'PLIEGUES' ? RADIO_DEL_PUNTO : 0;
-    // Si la columna de la izquierda no entra con el cuerpo al tamaño buscado, el cuerpo se achica lo justo.
+  const mapa = escala < ESCALA_DESDE_LA_QUE_VAN_NUMEROS ? elMapa() : null;
+  return mapa ?? conNumeros();
+
+  /** El mapa: el cuerpo de 286 dp, centrado, con los miembros a la izquierda y el tronco a la derecha (`MAPA`). */
+  function elMapa(): ComposicionDeLaFigura | null {
+    const { cuerpo } = figura;
+    const proporcion = figura.altoPx / figura.anchoPx;
+    // La caja del cuerpo va en el centro de la lámina. Lo que ocupan, a cada lado de ese centro, la caja y los sitios.
+    const corrimiento = (cuerpo.centroX - 50) / 100;
+    const deLaCaja = cuerpo.ancho / 200;
+    const deLosSitios = Math.max(0, ...posibles.map((s) => Math.abs(s.x - corrimiento) + s.medio));
+    // Lo que queda a cada lado del centro, después de la columna de tarjetas y la calle de las guías.
+    const libre = ancho / 2 - (MARGEN / 2 + MAPA.anchoDeTarjeta + MAPA.calle);
+    const porAlto = MAPA.altoDelCuerpo / (cuerpo.alto / 100) / proporcion;
+    const anchoDeImagen = Math.min(porAlto, libre / deLaCaja, deLosSitios > 0 ? (libre - punto) / deLosSitios : Infinity);
+    // En una lámina muy angosta las columnas no dejan lugar al cuerpo: van los números.
+    if (!(anchoDeImagen >= porAlto * MAPA.achiqueMaximo)) return null;
+    const altoDeImagen = anchoDeImagen * proporcion;
+    const altoDelCuerpo = (altoDeImagen * cuerpo.alto) / 100;
+    // El cuerpo empieza arriba, en el margen, sin importar el alto de las columnas.
+    const imagen: RectanguloEnLaLamina = { x: ancho / 2 - (cuerpo.centroX / 100) * anchoDeImagen, y: MARGEN - (cuerpo.arriba / 100) * altoDeImagen, ancho: anchoDeImagen, alto: altoDeImagen };
+    const conTarjeta: { readonly sitio: SitioDeLaFigura; readonly lineasDelRotulo: 1 | 2 | 3; readonly alto: number }[] = [];
+    for (const sitio of sitiosEn(imagen)) {
+      const d = disponerTarjeta(sitio, escala);
+      if (!d) return null;
+      conTarjeta.push({ sitio, ...d });
+    }
+    const columnas = (['IZQUIERDA', 'DERECHA'] as const).map((lado) => ({ lado, deLaColumna: conTarjeta.filter((t) => ladoDelSitio(t.sitio.clave) === lado) }));
+    const necesario = Math.max(...columnas.map(({ deLaColumna }) => deLaColumna.reduce((t, x) => t + x.alto, 0) + Math.max(0, deLaColumna.length - 1) * MAPA.separacion + 2 * MARGEN));
+    const alto = Math.max(altoDelCuerpo + 2 * MARGEN, necesario);
+    const tarjetas: TarjetaDeLaFigura[] = [];
+    const guias: GuiaDeLaFigura[] = [];
+    // Los números: la columna de la izquierda de arriba hacia abajo, después la de la derecha.
+    let n = 0;
+    for (const { lado, deLaColumna } of columnas) {
+      const bordes = apilarTarjetas(
+        deLaColumna.map((t) => ({ alto: t.alto, centroDeseado: t.sitio.cy })),
+        { tope: MARGEN, piso: alto - MARGEN, separacion: MAPA.separacion },
+        'CENTRO',
+      );
+      const x = lado === 'IZQUIERDA' ? MARGEN / 2 : ancho - MARGEN / 2 - MAPA.anchoDeTarjeta;
+      const orden = deLaColumna.map((_, i) => i).sort((a, b) => bordes[a]! - bordes[b]! || a - b);
+      for (const i of orden) {
+        const t = deLaColumna[i]!;
+        const sitio = { ...t.sitio, numero: ++n };
+        const y = bordes[i]!;
+        const centro = y + t.alto / 2;
+        tarjetas.push({ lado, x, y, ancho: MAPA.anchoDeTarjeta, alto: t.alto, filas: [{ sitio, y: centro, alto: t.alto, lineasDelRotulo: t.lineasDelRotulo, enLinea: false }] });
+        // La guía sale del borde de la tarjeta que mira al cuerpo y llega al borde del sitio de ese lado.
+        guias.push(
+          lado === 'IZQUIERDA'
+            ? { clave: sitio.clave, desde: { x: x + MAPA.anchoDeTarjeta + 2, y: centro }, quiebre: x + MAPA.anchoDeTarjeta + 5, hasta: { x: sitio.izquierda - 3, y: sitio.cy }, posterior: sitio.posterior }
+            : { clave: sitio.clave, desde: { x: x - 2, y: centro }, quiebre: x - 5, hasta: { x: sitio.derecha + 3, y: sitio.cy }, posterior: sitio.posterior },
+        );
+      }
+    }
+    return { modo: 'TARJETAS', ancho, alto, imagen, sitios: tarjetas.map((t) => t.filas[0]!.sitio), tarjetas, guias, ficha: 0 };
+  }
+
+  /** Con números: el cuerpo grande, a la derecha y entero (`ENCUADRE`, AV2-19), y una columna angosta de números. */
+  function conNumeros(): ComposicionDeLaFigura {
+    const ficha = Math.round(24 * Math.min(escala, ESCALA_MAXIMA_DE_LA_FICHA));
+    const columna = MARGEN / 2 + ficha + 4;
+    const aLaIzquierda = -Math.min(...posibles.map((s) => s.x - s.medio));
+    // Si la columna no entra con el cuerpo al tamaño buscado, el cuerpo se achica lo justo.
     const tope = (ancho - columna - CALLE - punto) / (aLaDerechaDelEje(figura.cuerpo) + aLaIzquierda);
     const anchoDeImagen = Math.min(ancho * ENCUADRE.anchoDeLaImagen, tope);
     const altoDeImagen = (anchoDeImagen * figura.altoPx) / figura.anchoPx;
     const altoDelCuerpo = (altoDeImagen * figura.cuerpo.alto) / 100;
     const eje = ancho - aLaDerechaDelEje(figura.cuerpo) * anchoDeImagen;
-    // El cuerpo empieza arriba, en el margen, sin importar el alto de las tarjetas.
-    const imagenFija: RectanguloEnLaLamina = { x: eje - anchoDeImagen / 2, y: MARGEN - (figura.cuerpo.arriba / 100) * altoDeImagen, ancho: anchoDeImagen, alto: altoDeImagen };
-    const izquierdaDeLaFamilia = eje - aLaIzquierda * anchoDeImagen - punto;
-    const ubicar = (): RectanguloEnLaLamina => imagenFija;
-
-    let n = 0;
-    const sitiosEn = (imagen: RectanguloEnLaLamina) =>
-      claves.map((grupo) =>
-        grupo.map((clave): SitioDeLaFigura => {
-          const medida = porClave.get(clave)!;
-          const base = { medida, clave, numero: 0, rotulo: rotuloDelSitio(clave), valor: medidaConUnDecimal(medida.actual.punto.value, medida.actual.punto.unit), diferencia: entrada.diferencias === false ? null : diferenciaDe(medida) };
-          if (familia === 'PERIMETROS') {
-            const a = anilloEnLaLamina(imagen, figura.perimetros[clave as keyof typeof figura.perimetros]!);
-            return { ...base, cx: a.cx, cy: a.cy, izquierda: a.cx - a.rx, anillo: { rx: a.rx, ry: Math.max(a.ry, 3) }, posterior: false };
-          }
-          const p = puntoEnLaLamina(imagen, figura.pliegues[clave as keyof typeof figura.pliegues]!);
-          return { ...base, cx: p.cx, cy: p.cy, izquierda: p.cx - 7, anillo: null, posterior: esPliegueDeLaCaraPosterior(clave) };
-        }),
-      );
-    const provisorios = sitiosEn(ubicar());
-
-    // Las filas de cada tarjeta y su alto, según el modo.
-    let anchoDeTarjeta: number;
-    let disposiciones: DisposicionDeLaFila[][];
-    if (modo === 'TARJETAS') {
-      anchoDeTarjeta = Math.min(ancho * 0.56, izquierdaDeLaFamilia - CALLE);
-      const util = anchoDeTarjeta - MARGEN / 2 - 2 * PADDING_DE_TARJETA;
-      const contenido = anchoDeTarjeta - MARGEN / 2 - BORDES_DE_LA_FILA;
-      disposiciones = [];
-      for (const grupo of provisorios) {
-        const filas: DisposicionDeLaFila[] = [];
-        for (const sitio of grupo) {
-          const d = disponerFila(sitio, util, contenido, escala);
-          if (!d) return null;
-          filas.push(d);
-        }
-        disposiciones.push(filas);
-      }
-    } else {
-      anchoDeTarjeta = columna;
-      disposiciones = provisorios.map((g) => g.map(() => ({ enLinea: false, lineasDelRotulo: 1 as const, alto: ficha + 6 })));
-    }
-
-    // Con tarjetas, un grupo del compositor es una tarjeta. Con números, cada sitio es su propia ficha, para que cada
-    // número quede lo más cerca posible de la altura de su sitio.
-    const bloques = modo === 'TARJETAS' ? provisorios.map((g, i) => ({ grupo: g, filas: disposiciones[i]! })) : provisorios.flat().map((s, i) => ({ grupo: [s], filas: [disposiciones.flat()[i]!] }));
-    const altosDeBloque = bloques.map((b) => b.filas.reduce((x, y) => x + y.alto, 0) + (modo === 'TARJETAS' ? 2 * RELLENO : 0));
-    const separacion = modo === 'TARJETAS' ? SEPARACION : 2;
-    const necesario = altosDeBloque.reduce((a, b) => a + b, 0) + (bloques.length - 1) * separacion + 2 * MARGEN;
-    const alto = Math.max(altoDelCuerpo + 2 * MARGEN, necesario);
-    const imagen = ubicar();
-    const enSuLugar = new Map(sitiosEn(imagen).flat().map((s) => [s.clave, s]));
-    const ubicados = bloques.map((b) => b.grupo.map((s) => enSuLugar.get(s.clave)!));
-
+    // El cuerpo empieza arriba, en el margen, sin importar el alto de la columna.
+    const imagen: RectanguloEnLaLamina = { x: eje - anchoDeImagen / 2, y: MARGEN - (figura.cuerpo.arriba / 100) * altoDeImagen, ancho: anchoDeImagen, alto: altoDeImagen };
+    const ubicados = sitiosEn(imagen);
+    // Cada sitio es su propia ficha, para que cada número quede lo más cerca posible de la altura de su sitio.
+    const altoDeFicha = ficha + 6;
+    const separacion = 2;
+    const alto = Math.max(altoDelCuerpo + 2 * MARGEN, ubicados.length * altoDeFicha + (ubicados.length - 1) * separacion + 2 * MARGEN);
     const bordes = apilarTarjetas(
-      ubicados.map((g, i) => ({ alto: altosDeBloque[i]!, centroDeseado: g.reduce((t, s) => t + s.cy, 0) / g.length })),
+      ubicados.map((s) => ({ alto: altoDeFicha, centroDeseado: s.cy })),
       { tope: MARGEN, piso: alto - MARGEN, separacion },
       'CENTRO',
     );
-
-    // Los números: con tarjetas, en el orden de las tarjetas del compositor; con números, en el de la columna, de arriba
-    // hacia abajo, para que la columna y la lista de abajo se lean 1, 2, 3…
-    const orden = modo === 'TARJETAS' ? ubicados.map((_, i) => i) : ubicados.map((_, i) => i).sort((a, b) => bordes[a]! - bordes[b]! || a - b);
-    const numeros = new Map<ClaveDeLaLamina, number>();
-    for (const i of orden) for (const sitio of ubicados[i]!) numeros.set(sitio.clave, ++n);
-    const bloquesFinales = ubicados.map((g) => g.map((sitio) => ({ ...sitio, numero: numeros.get(sitio.clave)! })));
-    const sitios = bloquesFinales.flat().sort((a, b) => a.numero - b.numero);
-
-    const tarjetas: TarjetaDeLaFigura[] = bloquesFinales.map((g, i) => {
-      let y = bordes[i]! + (modo === 'TARJETAS' ? RELLENO : 0);
-      const filas = g.map((sitio, fila): FilaDeLaTarjeta => {
-        const d = bloques[i]!.filas[fila]!;
-        const centro = y + d.alto / 2;
-        y += d.alto;
-        return { sitio, y: centro, alto: d.alto, lineasDelRotulo: d.lineasDelRotulo, enLinea: d.enLinea };
-      });
-      return { x: MARGEN / 2, y: bordes[i]!, ancho: anchoDeTarjeta - MARGEN / 2, alto: altosDeBloque[i]!, filas };
+    // Los números, en el orden de la columna, de arriba hacia abajo: la columna y la lista de abajo se leen 1, 2, 3…
+    const orden = ubicados.map((_, i) => i).sort((a, b) => bordes[a]! - bordes[b]! || a - b);
+    const numeros = new Map<ClaveDeLaLamina, number>(orden.map((i, n) => [ubicados[i]!.clave, n + 1]));
+    const numerados = ubicados.map((s) => ({ ...s, numero: numeros.get(s.clave)! }));
+    const tarjetas: TarjetaDeLaFigura[] = numerados.map((sitio, i) => {
+      const y = bordes[i]!;
+      return { lado: 'IZQUIERDA', x: MARGEN / 2, y, ancho: columna - MARGEN / 2, alto: altoDeFicha, filas: [{ sitio, y: y + altoDeFicha / 2, alto: altoDeFicha, lineasDelRotulo: 1, enLinea: false }] };
     });
-
-    const guias: GuiaDeLaFigura[] = tarjetas.flatMap((t) =>
-      t.filas.map((f) => ({ clave: f.sitio.clave, desde: { x: anchoDeTarjeta + 2, y: f.y }, quiebre: anchoDeTarjeta + 10, hasta: { x: f.sitio.izquierda - 3, y: f.sitio.cy }, posterior: f.sitio.posterior })),
-    );
-    return { modo, ancho, alto, imagen, sitios, tarjetas, guias, ficha };
+    const guias: GuiaDeLaFigura[] = tarjetas.map((t) => {
+      const f = t.filas[0]!;
+      return { clave: f.sitio.clave, desde: { x: columna + 2, y: f.y }, quiebre: columna + 10, hasta: { x: f.sitio.izquierda - 3, y: f.sitio.cy }, posterior: f.sitio.posterior };
+    });
+    return { modo: 'NUMEROS', ancho, alto, imagen, sitios: [...numerados].sort((a, b) => a.numero - b.numero), tarjetas, guias, ficha };
   }
 }
 

@@ -14,6 +14,8 @@
  *   panel de la estación lo use. Suma `propios`: si hay versiones o tomas propias en el período, por área.
  * - `leerLasSesionesEnTramos` y `leerLosObjetivosDeLasVersiones`: lo que lee el comparador, para lo indicado y para las
  *   sustituciones de la cinta. `leerLaCinta`: los hechos de API-DSH-04 que van en la cinta del tiempo (GR-23).
+ * - `leerElRegistroDiario` (DL-209): lo que la persona declara día a día, si le comparte sus hábitos a este profesional
+ *   (API-DIA-03, en tramos de 366 días). Lo leen lo disponible (para ofrecer o explicar el grupo) y las tres series.
  */
 import {
   claveDeReferencia,
@@ -21,8 +23,10 @@ import {
   definicionDeMetrica,
   fechaCivil,
   observacionesDelEjercicio,
+  serieDelRegistroDiario,
   serieDisponible,
   type Alcance,
+  type DiaDelRegistroLeido,
   type DominioDeAnalisis,
   type EjecucionDeEntrenamiento,
   type EjercicioDelPeriodo,
@@ -39,7 +43,9 @@ import {
   type VigenciaDePlan,
 } from '@be/domain';
 import { api, type Resultado } from '../../../../lib/api';
+import { diaCivil } from '../../../../lib/formato';
 import { limitarLectura, motivoDeFalla, type MotivoDeFalla } from '../seguimiento/contexto';
+import { hoyEn } from '../seguimiento/estado';
 import { granoPara, leerSerie, type EstadoDeSerie } from '../seguimiento/series';
 import { ejercicioDeLaEstimacion, objetivosDelPlanLeido, serieDeLaFuerza, serieDeLoIndicado } from './adaptadores';
 import { ESTADOS_DE_LA_CINTA, TIPOS_DE_HITO_DE_LA_CINTA, tramosDeLaCinta, ZONA_POR_DEFECTO, type NotaDeLaSesionDeLaCinta } from './cinta-del-tiempo';
@@ -74,9 +80,29 @@ export interface Disponibles {
   readonly falla: MotivoDeFalla | null;
   /** Qué lectura falló, por área: la síntesis dice qué parte no se pudo completar. */
   readonly fallas: { readonly nutricion: MotivoDeFalla | null; readonly entrenamiento: MotivoDeFalla | null; readonly antropometria: MotivoDeFalla | null };
+  /**
+   * DL-209: el registro diario de la persona en el período (API-DIA-03). `null` mientras no se leyó. No es un área del
+   * vínculo: no entra en `falla` ni en `fallas`, y un 404 no avisa «sin acceso» al encabezado.
+   */
+  readonly registroDiario: RegistroDiarioDisponible | null;
   readonly cargando: boolean;
   readonly recargar: () => void;
 }
+
+/**
+ * Lo que dijo API-DIA-03 del período: si la persona le comparte sus hábitos a este profesional (y con ellos su registro
+ * diario) y cuántos días traen cada dato; un 404 es que no (o que el PDP no deja el vínculo: no se distingue, y la
+ * pantalla lo dice con una línea neutra); otra falla, con su motivo.
+ */
+export type RegistroDiarioDisponible =
+  | {
+      readonly estado: 'COMPARTIDO';
+      readonly dias: { readonly pasos: number; readonly peso: number; readonly sueno: number };
+      /** Desde qué día del período se ve, si no es el primero (`desdeQueSeVeElRegistro`); `null` si se ve entero. */
+      readonly desde: string | null;
+    }
+  | { readonly estado: 'NO_COMPARTIDO' }
+  | { readonly estado: 'FALLA'; readonly motivo: MotivoDeFalla };
 
 export type DisponiblesLeidos = Omit<Disponibles, 'cargando' | 'recargar'>;
 
@@ -86,15 +112,19 @@ export interface LecturaDeDisponibles {
   readonly sinAcceso: readonly DominioDeAnalisis[];
 }
 
-/** Las tres lecturas de lo disponible. `null` si la sesión se perdió (la pantalla ya va al ingreso). */
+/**
+ * Las lecturas de lo disponible: las tres áreas (API-PRJ-01) y el registro diario (API-DIA-03, DL-209). `null` si la
+ * sesión se perdió (la pantalla ya va al ingreso).
+ */
 export async function leerDisponibles(p: ParametrosDeLectura): Promise<LecturaDeDisponibles | null> {
   const base = { periodStart: inicioDelEje(p.periodo), periodEnd: p.periodo.hasta };
-  const [n, t, a] = await Promise.all([
+  const [n, t, a, rd] = await Promise.all([
     limitarLectura(() => api.proyeccion(p.token, p.asesoradoId, 'NUTRITION_PRESCRIBED_VS_RECORDED', { ...base, metric: 'RECORDS' })),
     limitarLectura(() => api.proyeccion(p.token, p.asesoradoId, 'TRAINING_PROGRESSION_BY_EXERCISE', base)),
     limitarLectura(() => api.proyeccion(p.token, p.asesoradoId, 'ANTHROPOMETRY_LONGITUDINAL', base)),
+    leerElRegistroDiario(p),
   ]);
-  if (p.sesionPerdida(n) || p.sesionPerdida(t) || p.sesionPerdida(a)) return null;
+  if (p.sesionPerdida(n) || p.sesionPerdida(t) || p.sesionPerdida(a) || rd === null) return null;
   const visible = (r: typeof n) => r.ok && r.datos.data.dataState !== 'NOT_AVAILABLE_TO_VIEW';
   // Un 404 es «sin acceso» (anti-enumeración); cualquier otra falla se declara.
   const fallo = (r: typeof n): MotivoDeFalla | null => (!r.ok && !(r.tipo === 'API' && r.codigo === 'RESOURCE_NOT_FOUND') ? motivoDeFalla(r) : null);
@@ -122,8 +152,87 @@ export async function leerDisponibles(p: ParametrosDeLectura): Promise<LecturaDe
       ejercicios: visible(t) && t.ok && t.datos.data.result?.kind === 'TRAINING_PROGRESSION_BY_EXERCISE' ? [...t.datos.data.result.exercises].sort((x, y) => y.sessions - x.sessions) : null,
       antropometria,
       coberturaNutricional: visible(n) && n.ok && n.datos.data.result?.kind === 'NUTRITION_PRESCRIBED_VS_RECORDED' ? n.datos.data.result.coverage : null,
+      registroDiario:
+        rd.tipo === 'lista'
+          ? { estado: 'COMPARTIDO', dias: diasConCadaDato(rd.dias), desde: desdeQueSeVeElRegistro(rd.visibleDesde, base.periodStart) }
+          : rd.tipo === 'sin-acceso' ? { estado: 'NO_COMPARTIDO' } : { estado: 'FALLA', motivo: rd.motivo },
     },
   };
+}
+
+// ─── El registro diario de la persona (DL-209) ──────────────────────────────────────────────────
+
+/** API-DIA-03 admite hasta 366 días por lectura (`DIAS_MAXIMOS_DEL_REGISTRO_DIARIO`). */
+export const DIAS_POR_LECTURA_DEL_REGISTRO_DIARIO = 366;
+
+export type LecturaDelRegistroDiario =
+  | {
+      readonly tipo: 'lista';
+      readonly dias: readonly DiaDelRegistroLeido[];
+      readonly zona: string;
+      /**
+       * El primer día que este profesional ve (`visibleFrom` de API-DIA-03): desde que la persona le comparte sus hábitos.
+       * Lo anterior no es un día sin dato: no se dibuja como hueco y la pantalla dice «desde el …». `null` si no se leyó.
+       */
+      readonly visibleDesde: string | null;
+    }
+  | { readonly tipo: 'sin-acceso' }
+  | { readonly tipo: 'error'; readonly motivo: MotivoDeFalla };
+
+/** Cuántos días del período traen cada dato: lo que el selector dice al lado de cada serie. */
+export function diasConCadaDato(dias: readonly DiaDelRegistroLeido[]): { readonly pasos: number; readonly peso: number; readonly sueno: number } {
+  return { pasos: dias.filter((d) => d.steps !== null).length, peso: dias.filter((d) => d.weightKg !== null).length, sueno: dias.filter((d) => d.sleepHours !== null).length };
+}
+
+/**
+ * Lo vigente de cada día del registro diario en el período (API-DIA-03), en tramos de 366 días y sin días repetidos. Un
+ * 404 es que la persona no le comparte sus hábitos a este profesional (o que el PDP no deja el vínculo): «sin acceso».
+ * Lo comparten las tres series y lo disponible mientras está en vuelo. `null` si la sesión se perdió.
+ */
+export function leerElRegistroDiario(p: ParametrosDeLectura): Promise<LecturaDelRegistroDiario | null> {
+  const desde = inicioDelEje(p.periodo);
+  return compartirLecturaEnCurso(`registro-diario|${p.asesoradoId}|${desde}|${p.periodo.hasta}`, async (): Promise<LecturaDelRegistroDiario | null> => {
+    if (p.periodo.hasta < desde) return { tipo: 'lista', dias: [], zona: ZONA_POR_DEFECTO, visibleDesde: null };
+    const r = await leerEnTramos(p.periodo, DIAS_POR_LECTURA_DEL_REGISTRO_DIARIO, (d, h) => api.registroDiarioDeLaPersona(p.token, p.asesoradoId, { periodStart: d, periodEnd: h }));
+    if (r.falla) {
+      if (p.sesionPerdida(r.falla)) return null;
+      return sinAcceso(r.falla) ? { tipo: 'sin-acceso' } : { tipo: 'error', motivo: motivoDeFalla(r.falla) };
+    }
+    const vistos = new Set<string>();
+    const dias = r.partes.flatMap((x) => x.data.days).filter((d) => !vistos.has(d.date) && Boolean(vistos.add(d.date)));
+    // Todos los tramos dicen lo mismo; si un retiro y otro compartir caen en el medio, vale el más tardío.
+    const visibleDesde = r.partes.reduce<string | null>((max, x) => (max === null || x.data.visibleFrom > max ? x.data.visibleFrom : max), null);
+    return { tipo: 'lista', dias, zona: r.partes[0]?.data.period.timeZone ?? ZONA_POR_DEFECTO, visibleDesde };
+  });
+}
+
+/**
+ * Desde cuándo se ve el registro diario dentro del período: `visibleDesde` si cae después de su inicio, o `null` si se ve
+ * el período entero. Es la fecha del «desde el …» de la pantalla.
+ */
+export function desdeQueSeVeElRegistro(visibleDesde: string | null, inicioDelPeriodo: string): string | null {
+  return visibleDesde !== null && visibleDesde > inicioDelPeriodo ? visibleDesde : null;
+}
+
+/** Lo que dice la pantalla cuando el período empieza antes de que la persona le compartiera sus hábitos. */
+export const desdeQueLosComparte = (dia: string): string => `Se ve desde el ${dia}: desde ahí te comparte sus hábitos.`;
+
+/**
+ * Una serie del registro diario (pasos, peso declarado o sueño), con lo vigente de cada día del período. Lo anterior a
+ * `visibleDesde` no es un hueco: la serie empieza ese día y lleva `visibleDesde` para que la pantalla diga «desde el …».
+ */
+async function leerSerieDelRegistroDiario(p: ParametrosDeLectura, serie: SerieDisponible): Promise<EstadoDeSerie> {
+  const r = await leerElRegistroDiario(p);
+  if (r === null) return { tipo: 'cargando' };
+  if (r.tipo !== 'lista') return r;
+  const visibleDesde = desdeQueSeVeElRegistro(r.visibleDesde, inicioDelEje(p.periodo));
+  const conDesde = visibleDesde ? { visibleDesde } : {};
+  if (visibleDesde !== null && visibleDesde > p.periodo.hasta) return { tipo: 'sin-datos', ...conDesde };
+  const leida = serieDelRegistroDiario(serie, r.dias, { desde: visibleDesde ?? inicioDelEje(p.periodo), hasta: p.periodo.hasta, hoy: hoyEn(r.zona) });
+  if (leida.points.length === 0) return { tipo: 'sin-datos', ...conDesde };
+  // La nota viaja con la serie: la leen las vistas que listan las notas (Analizar, Armá tu gráfico).
+  const s = visibleDesde ? { ...leida, notes: [...leida.notes, desdeQueLosComparte(diaCivil(visibleDesde))] } : leida;
+  return { tipo: 'lista', serie: s, observaciones: s, bandas: [], objetivo: [], escalones: [], indicado: null, parcial: false, generada: new Date().toISOString(), zona: r.zona, ...conDesde };
 }
 
 const enVuelo = new Map<string, Promise<unknown>>();
@@ -143,7 +252,8 @@ export function compartirLecturaEnCurso<T>(clave: string, leer: () => Promise<T>
 /** Una lectura larga en tramos de 92 días; si un tramo falla, falla todo (lo que falta no es «sin datos»). */
 export async function leerEnTramos<T>(
   periodo: PeriodoDelGrafico,
-  diasPorLectura: 92,
+  /** 92 en el comparador y las notas; 366 en el registro diario (API-DIA-03). */
+  diasPorLectura: 92 | 366,
   leer: (desde: string, hasta: string) => Promise<Resultado<T>>,
 ): Promise<{ readonly partes: readonly T[]; readonly enTramos: boolean; readonly falla: Resultado<T> | null }> {
   const tramos = tramosDe(inicioDelEje(periodo), periodo.hasta, diasPorLectura);
@@ -357,6 +467,7 @@ export async function leerSerieDelCatalogo(p: ParametrosDeLectura, ref: Referenc
   const periodo = { preset: null, desde: inicioDelEje(p.periodo), hasta: p.periodo.hasta } as const;
   if (serie.fuente.tipo === 'CONTEXTO_DE_REVISION') return leerLoIndicado(p, ref, serie);
   if (serie.fuente.tipo === 'DERIVADA') return leerSeriePorKilo(p, serie);
+  if (serie.fuente.tipo === 'REGISTRO_DIARIO') return leerSerieDelRegistroDiario(p, serie);
   if (serie.fuente.tipo !== 'PROYECCION') return { tipo: 'sin-especificacion' };
   if (serie.fuente.clave === 'TRAINING_STRENGTH_ESTIMATE_BY_EXERCISE') {
     // La serie pide un ejercicio del catálogo (`e:`) de la lista de la estimación (RM-16, DL-171): una versión suelta (`v:`) o

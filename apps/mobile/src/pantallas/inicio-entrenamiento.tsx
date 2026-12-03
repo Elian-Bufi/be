@@ -13,7 +13,9 @@ import {
   COPY_AGENDA_DE_ENTRENAMIENTO as AG,
   COPY_ENTRENAMIENTO,
   COPY_ENTRENAMIENTO_POR_SERIE,
+  CUANDO_EN_LA_APP,
   numero,
+  sesionDeEjemplo,
   vistaDeOcurrencia,
   type HoyDeEntrenamientoResponse,
   type Ocurrencia,
@@ -23,6 +25,9 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { api } from '../api';
 import { corridaAbierta } from '../corrida-de-entrenamiento';
+import { useDiaDeLaApi } from '../dia-de-la-api';
+import { ANCHO_DEL_BORDE_DEL_EJEMPLO, Ejemplo, useEjemplosVisibles } from '../ejemplo';
+import { actividadDeInicioDeEjemplo, seMuestraElEjemplo, tiraDeEjemplo, vacioDeInicioDeEntrenamiento, vacioDeLaActividad } from '../ejemplos-en-el-telefono';
 import { useEntrenamientoLocal } from '../entrenamiento-en-curso';
 import { SinActualizar } from '../estados';
 import { ejerciciosYSeries } from '../series-de-la-sesion';
@@ -42,6 +47,7 @@ import { Aviso, Boton, Cifra, Desplegable, estilosPorTema, Insignia, Parrafo } f
 import { AvisoDeEntrenamientoEnCurso, MOTIVO_ANTES_DE_INICIAR, useAbrirOcurrencia, useDejarIncompleto } from './entrenamiento';
 import { AlLado, aRegistroRapido } from './registro-rapido';
 import { estilos, faltaElA3, LineaDeInicio, NoSePudo, SinA3, TarjetaDeInicio, Verificando, type AlPerderLaSesion } from './tarjeta-de-inicio';
+import { TiraDeLaSemana } from './tira-de-la-semana';
 
 /**
  * API-TRN-14, con la misma clave que Entrenamiento de hoy. Sin el A3, la API responde «no disponible», no un 403. La
@@ -79,6 +85,7 @@ export function EntrenamientoDeHoy({
   const delTelefono = ahora ? (local.sesiones().find((s) => s.draftId === ahora.draftId) ?? null) : null;
   // Abrir un borrador es una escritura: con el 404 no revelador, la tarjeta retira lo que mostraba (B10-06:1145-1148).
   const { retirado, accesoRetirado } = useAccesoRetirado();
+  const visibles = useEjemplosVisibles();
   let contenido: ReactNode;
   if (retirado) contenido = <Parrafo>{COPY_ENTRENAMIENTO.planNoDisponible}</Parrafo>;
   else if (!r) contenido = <Verificando />;
@@ -105,8 +112,15 @@ export function EntrenamientoDeHoy({
     );
   } else {
     const hoy = r.datos.data;
-    // AV-17: sin plan, una línea con el texto de siempre, no una tarjeta.
-    if (hoy.planState === 'NO_ACTIVE_PLAN') return <LineaDeInicio zona="entrenamiento" texto={COPY_ENTRENAMIENTO.sinPlanAsesorado} />;
+    // AV-17: sin plan, una línea con el texto de siempre, no una tarjeta. DL-211: sin plan, sin nada registrado en 30
+    // días y con la API diciendo que no hay ninguna sesión en curso, debajo, el ejemplo de la semana y de la sesión de hoy.
+    if (hoy.planState === 'NO_ACTIVE_PLAN')
+      return (
+        <>
+          <LineaDeInicio zona="entrenamiento" texto={COPY_ENTRENAMIENTO.sinPlanAsesorado} />
+          {enCurso.r?.ok && seMuestraElEjemplo(vacioDeInicioDeEntrenamiento(r, registradas), visibles) ? <EjemploDeEntrenamientoEnInicio hoy={hoy.date} /> : null}
+        </>
+      );
     if (hoy.planState === 'NOT_AVAILABLE')
       contenido = (
         <>
@@ -153,6 +167,31 @@ export function EntrenamientoDeHoy({
       {contenido}
       <SinActualizar visible={sinActualizar} onReintentar={() => void cargar()} />
     </TarjetaDeInicio>
+  );
+}
+
+/**
+ * DL-211 · el ejemplo de Entrenamiento en Inicio, sin plan y sin nada registrado: la tira de la semana con tres sesiones
+ * hechas y la tarjeta con «Piernas A (ejemplo)», como se verían con un plan. No recibe la sesión ni acciones: «Empezar»
+ * está solo para que se vea, y la pieza `Ejemplo` no deja tocarlo.
+ */
+function EjemploDeEntrenamientoEnInicio({ hoy }: { hoy: string }) {
+  const sesion = sesionDeEjemplo();
+  const detalle = detalleDeLaSesion(sesion);
+  return (
+    <Ejemplo cuando={CUANDO_EN_LA_APP.entrenamiento}>
+      <TiraDeLaSemana tira={tiraDeEjemplo(hoy)} anchoQueFalta={ANCHO_DEL_BORDE_DEL_EJEMPLO} />
+      <TarjetaDeInicio zona="entrenamiento" titulo={T.entrenamiento}>
+        <Text style={estilos.nombre}>{sesion.label}</Text>
+        <Text style={estilos.detalle}>{ejerciciosYSeries(sesion.prescriptions)}</Text>
+        {detalle.ejercicios.map((e) => (
+          <Text key={e} style={estilos.renglonDeDato}>
+            {e}
+          </Text>
+        ))}
+        <Boton texto={TEXTOS_DE_LA_VUELTA.empezar} onPress={() => undefined} />
+      </TarjetaDeInicio>
+    </Ejemplo>
   );
 }
 
@@ -415,6 +454,7 @@ const estilosDeLaQueSigue = estilosPorTema((COLOR) => ({
  */
 export function ActividadDeEntrenamiento({ lectura, ir, ancho, iconoArriba }: { lectura: LecturaRecordada<ActividadLeida>; ir: Ir; ancho: number; iconoArriba: boolean }) {
   const { r, cargar, sinActualizar } = lectura;
+  const visibles = useEjemplosVisibles();
   let contenido: ReactNode;
   if (!r) contenido = <Verificando />;
   else if (faltaElA3(r)) contenido = <SinA3 texto={COPY_ENTRENAMIENTO.historialNecesitaA3} ir={ir} />;
@@ -423,7 +463,11 @@ export function ActividadDeEntrenamiento({ lectura, ir, ancho, iconoArriba }: { 
     // DL-170 (AV2-12, con AV2-D2): lo hecho y lo no hecho por separado, de la misma lectura que «Tu historial».
     const a = actividadDeInicio(r.datos);
     contenido = a.vacia ? (
-      <Parrafo tenue>{a.texto}</Parrafo>
+      <>
+        <Parrafo tenue>{a.texto}</Parrafo>
+        {/* DL-211: sin ninguna sesión registrada, debajo, cómo se va a ver. */}
+        {seMuestraElEjemplo(vacioDeLaActividad(r), visibles) ? <EjemploDeActividad /> : null}
+      </>
     ) : (
       <View accessible accessibilityLabel={a.paraLeer}>
         {a.realizadas !== null ? <Cifra valor={numero(a.realizadas)} unidad={a.unidad} tamano={26} /> : null}
@@ -436,5 +480,16 @@ export function ActividadDeEntrenamiento({ lectura, ir, ancho, iconoArriba }: { 
       {contenido}
       <SinActualizar visible={sinActualizar} onReintentar={() => void cargar()} />
     </TarjetaDeInicio>
+  );
+}
+
+/** DL-211 · la actividad de ejemplo, en la tarjeta chica: las sesiones realizadas de los últimos 30 días. */
+function EjemploDeActividad() {
+  const a = actividadDeInicioDeEjemplo(useDiaDeLaApi());
+  return (
+    <Ejemplo cuando={CUANDO_EN_LA_APP.sesiones} chico>
+      {a.realizadas !== null ? <Cifra valor={numero(a.realizadas)} unidad={a.unidad} tamano={26} /> : null}
+      <Text style={estilos.detalle}>{a.detalle}</Text>
+    </Ejemplo>
   );
 }

@@ -197,7 +197,7 @@ export const COPY_ADMINISTRACION = {
     abrir: 'Incorporar un profesional',
     titulo: 'Incorporar un profesional',
     queEs:
-      'Sobre una cuenta que ya existe: la persona la creó con su nombre y pidió entrar como profesional por el canal de ayuda. Antes, verificá su matrícula o su formación en el registro público que corresponda.',
+      'Sobre una cuenta que ya existe: la persona la creó con su nombre y pidió entrar como profesional. Si lo pidió desde su cuenta, incorporala desde «Pedidos para ser profesional». Antes, verificá su matrícula o su formación en el registro público que corresponda.',
     correo: 'Correo de la cuenta',
     correoAyuda: 'El correo con que entra (el de su contraseña o el de Google).',
     nombre: 'Nombre profesional',

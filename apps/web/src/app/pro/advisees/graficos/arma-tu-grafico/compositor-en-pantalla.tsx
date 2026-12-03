@@ -5,13 +5,14 @@
  * catálogo, con el ejercicio, la serie y la unidad cuando hacen falta, el modo y una vista previa, y lo suma a un enfoque
  * («Agregar al enfoque»). Lo abre «Patrones» desde «Agregar un gráfico» (rama E, que guarda el resultado).
  *
- * - Solo ofrece lo que el PDP deja leer con esta persona (`seriesParaElegir`): un área sin acceso no aparece.
+ * - Solo ofrece lo que el PDP deja leer con esta persona (`seriesParaElegir`): un área sin acceso no aparece. El
+ *   registro diario de la persona (DL-209) es un grupo más: si no le comparte sus hábitos, el grupo lo dice en una línea.
  * - «Alineadas» por defecto; «Superpuestas» se apaga y dice por qué si las series no comparten el eje de fechas o
  *   necesitan más de dos ejes.
  * - El nombre del gráfico es del profesional y lleva la pista de no poner datos de salud: el enfoque se usa con varias
  *   personas. Se guardan referencias, nunca valores.
  */
-import { MAXIMO_DE_SERIES_EN_UN_GRAFICO, type AccesoDeLaPersona, type AreaDeMetrica, type EjercicioDelPeriodo, type ReferenciaDeMetrica, type SerieDisponible } from '@be/domain';
+import { MAXIMO_DE_SERIES_EN_UN_GRAFICO, SIN_HABITOS_COMPARTIDOS, type AccesoDeLaPersona, type AreaDeMetrica, type EjercicioDelPeriodo, type ReferenciaDeMetrica, type SerieDisponible } from '@be/domain';
 import { useId, useMemo, useState } from 'react';
 import { CuadroEnfocado } from '../../../../../components/cuadro-enfocado';
 import { Icono } from '../../../../../components/icono';
@@ -20,6 +21,7 @@ import type { ParametrosDeLectura } from '../lecturas';
 import {
   AREAS_DEL_SELECTOR,
   COPY_DE_LA_PAREJA,
+  grupoDelRegistroDiario,
   modoDelCompositor,
   motivoDeSuperpuestas,
   NOMBRE_DEL_AREA,
@@ -63,7 +65,7 @@ interface Elegida {
 }
 
 const claveDe = (r: ReferenciaDeMetrica): string => [r.metricId, r.exerciseKey ?? '', r.setIndex ?? '', r.unit ?? ''].join('|');
-const granoDe = (metricId: string): 'DAY' | 'ORIGINAL' => (metricId.startsWith('nutricion.') ? 'DAY' : 'ORIGINAL');
+const granoDe = (metricId: string): 'DAY' | 'ORIGINAL' => (metricId.startsWith('nutricion.') || metricId.startsWith('registro-diario.') ? 'DAY' : 'ORIGINAL');
 
 export interface PropsDelCompositor {
   readonly abierto: boolean;
@@ -82,7 +84,17 @@ export interface PropsDelCompositor {
 export function CompositorDeGraficos({ abierto, acceso, ejercicios, medidas, lectura, periodo, sobretitulo = null, onAgregar, onCerrar }: PropsDelCompositor) {
   const id = useId();
   const porArea = useMemo(() => seriesParaElegir(acceso), [acceso]);
-  const areas = AREAS_DEL_SELECTOR.filter((a) => (a === 'ANTROPOMETRIA' ? acceso.alcances.includes('ANTROPOMETRIA') && (medidas?.length ?? 0) > 0 : a === 'ENTRENAMIENTO' ? porArea.ENTRENAMIENTO.length > 0 && (ejercicios?.length ?? 0) > 0 : porArea[a].length > 0));
+  // DL-209: el registro diario va como un grupo más si API-DIA-03 respondió; sin los hábitos compartidos, dice por qué.
+  const delRegistroDiario = grupoDelRegistroDiario(acceso);
+  const areas = AREAS_DEL_SELECTOR.filter((a) =>
+    a === 'ANTROPOMETRIA'
+      ? acceso.alcances.includes('ANTROPOMETRIA') && (medidas?.length ?? 0) > 0
+      : a === 'ENTRENAMIENTO'
+        ? porArea.ENTRENAMIENTO.length > 0 && (ejercicios?.length ?? 0) > 0
+        : a === 'REGISTRO_DIARIO'
+          ? delRegistroDiario !== null
+          : porArea[a].length > 0,
+  );
   const [titulo, setTitulo] = useState('');
   const [elegidas, setElegidas] = useState<readonly Elegida[]>([]);
   const [modo, setModo] = useState<ModoArmado>('PANELS');
@@ -266,9 +278,13 @@ export function CompositorDeGraficos({ abierto, acceso, ejercicios, medidas, lec
                 </div>
               ) : null}
               {serie && areaElegida !== 'ANTROPOMETRIA' ? <p className="nota">{serie.definicion.explicacion}</p> : null}
-              <button type="button" className="boton boton--secundario" onClick={agregar} disabled={elegidas.length >= MAXIMO_DE_SERIES_EN_UN_GRAFICO}>
-                {C.agregar}
-              </button>
+              {/* Sin los hábitos compartidos, una línea neutra: de qué depende, sin series ni botón. */}
+              {areaElegida === 'REGISTRO_DIARIO' && delRegistroDiario === 'SIN_HABITOS' ? <p className="nota">{SIN_HABITOS_COMPARTIDOS}</p> : null}
+              {areaElegida !== 'REGISTRO_DIARIO' || delRegistroDiario === 'CON_SERIES' ? (
+                <button type="button" className="boton boton--secundario" onClick={agregar} disabled={elegidas.length >= MAXIMO_DE_SERIES_EN_UN_GRAFICO}>
+                  {C.agregar}
+                </button>
+              ) : null}
               {parOfrecido ? (
                 <>
                   <button type="button" className="boton boton--secundario" data-par-indicado-y-hecho onClick={agregarElPar} disabled={elegidas.length >= MAXIMO_DE_SERIES_EN_UN_GRAFICO} aria-describedby={`${id}-par`}>

@@ -74,6 +74,8 @@ export const MENSAJE_DE_CAMPO: Readonly<Record<string, string>> = {
   /** DL-169 (UF-01): el nombre es obligatorio, con las mismas claves que los issues de la API (`ISSUE_DEL_NOMBRE`). */
   DISPLAY_NAME_REQUIRED: 'Escribí tu nombre y apellido.',
   INVALID_DISPLAY_NAME: 'El nombre puede tener hasta 60 caracteres, sin símbolos invisibles.',
+  /** DL-208 (API-ACC-10): el teléfono no queda en 8 a 15 números con el código de país (`ISSUE_DEL_TELEFONO`). */
+  INVALID_PHONE: 'Revisá el teléfono: con el código de país y el de área, sin el 0 ni el 15.',
 };
 
 /**

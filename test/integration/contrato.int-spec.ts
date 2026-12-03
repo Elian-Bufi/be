@@ -22,9 +22,11 @@
  * - WP-GRAFICOS (GR-27): la familia GRF, los enfoques del profesional y dónde los elige (DL-174).
  * - WP-USO-FINAL (UF-11): la familia MFA, el segundo factor del profesional sobre su sesión común (DL-169); desde DL-177, sin exigencia.
  * - WP-USO-FINAL (UF-04): API-ADM-14 y 15, la entrada de los profesionales reales y su nombre profesional (DL-169).
+ * - DL-210: la familia SPR, el pedido para ser profesional desde la cuenta y su resolución en Administración.
  * - WP-USO-FINAL (UF-03): API-ACC-P1-01 y 02 y API-ADM-18, recuperar el acceso y la recuperación asistida (DL-169).
  * - WP-USO-FINAL (UF-07): API-SOP-01, el canal de ayuda y contacto (DL-169).
  * - WP-USO-FINAL (UF-05): API-ACC-08, aceptar la versión vigente de los términos o de la privacidad (DL-169).
+ * - DL-208: API-ACC-10, el sexo para los cálculos y el teléfono celular del perfil propio.
  * - RF-068 y RF-004: las familias INC y MET, las incidencias y los métodos de acceso de la cuenta propia (DL-172).
  * - WP-PULIDO-GRANDES (DL-173): API-TRN-25 y sus variantes LISTA y PROPIA (PG-15) y la familia NPP (PG-16).
  * - WP-PLANTILLAS-DE-ENTRENAMIENTO (DL-182): API-TPL-06 a 14, la preparación de una plantilla sin persona.
@@ -220,6 +222,14 @@ it('TEST-CT (WP-02): se ejercitan éxitos y errores de las siete operaciones de 
   await conSesion(app, token).patch('/api/v1/me/profile').send({ expectedVersion: 'v1', changes: { displayName: 'Ana', email: 'ana@example.invalid' } }).expect(400); // UNKNOWN_FIELD
   await conSesion(app, token).patch('/api/v1/me/profile').send({ expectedVersion: 'uno', changes: { displayName: 'Ana' } }).expect(400); // INVALID_REQUEST
   await request(servidor).patch('/api/v1/me/profile').send({ expectedVersion: 'v1', changes: { displayName: 'Ana' } }).expect(401);
+  // ACC-10: el sexo para los cálculos y el teléfono celular (DL-208).
+  const datos = () => conSesion(app, token).patch('/api/v1/me/profile/personal-data');
+  await datos().send({ expectedVersion: 'v2', changes: { sex: 'FEMENINO', phone: '+54 9 11 5555-0000' } }).expect(200);
+  await datos().send({ expectedVersion: 'v2', changes: { sex: 'MASCULINO' } }).expect(409); // VERSION_CONFLICT
+  await datos().send({ expectedVersion: 'v3', changes: { phone: '123' } }).expect(422); // INVALID_PROFILE_DATA (INVALID_PHONE)
+  await datos().send({ expectedVersion: 'v3', changes: { sex: 'OTRO' } }).expect(400); // INVALID_REQUEST
+  await datos().send({ expectedVersion: 'v3', changes: { sex: 'FEMENINO', email: 'ana@example.invalid' } }).expect(400); // UNKNOWN_FIELD
+  await request(servidor).patch('/api/v1/me/profile/personal-data').send({ expectedVersion: 'v3', changes: { sex: 'FEMENINO' } }).expect(401);
   // ACC-07: lo que falta para seguir (DL-169, UF-D4).
   await conSesion(app, token).get('/api/v1/me/pending-steps').expect(200);
   await conSesion(app, token).get('/api/v1/me/pending-steps?x=1').expect(400);
@@ -1950,6 +1960,15 @@ it('TEST-CT (WP-NOVEDADES-Y-AVISOS): NOV-01 a 06, con éxitos y errores declarad
   await ase.put(preferencias).send({ mealLogReminder: true, trainingLogReminder: false, otro: true }).expect(400); // UNKNOWN_FIELD
   await ase.put(preferencias).send({ mealLogReminder: 'sí', trainingLogReminder: false }).expect(400); // INVALID_REQUEST
   await request(servidor).put(preferencias).send({ mealLogReminder: true, trainingLogReminder: true }).expect(401);
+  // NOV-07 y 08 (DL-213): marcar como vistas sin abrirlas.
+  await ase.post('/api/v1/me/news/read').send({ newsIds: [id] }).expect(200);
+  await ase.post('/api/v1/me/news/read').send({ newsIds: [] }).expect(400); // INVALID_REQUEST
+  await ase.post('/api/v1/me/news/read').send({ newsIds: [id], otro: 1 }).expect(400); // UNKNOWN_FIELD
+  await request(servidor).post('/api/v1/me/news/read').send({ newsIds: [id] }).expect(401);
+  await ase.post('/api/v1/me/news/read-all').send({ upTo: lista.data[0].recordedAt }).expect(200);
+  await ase.post('/api/v1/me/news/read-all').send({ upTo: 'ayer' }).expect(400); // INVALID_REQUEST
+  await ase.post('/api/v1/me/news/read-all').send({ upTo: lista.data[0].recordedAt, otro: 1 }).expect(400); // UNKNOWN_FIELD
+  await request(servidor).post('/api/v1/me/news/read-all').send({ upTo: lista.data[0].recordedAt }).expect(401);
   // RGU-01 y 02 (DL-195): los recorridos guiados del usuario de la sesión.
   const recorridos = '/api/v1/me/guided-tours';
   await ase.get(recorridos).expect(200);
@@ -2310,6 +2329,51 @@ it('TEST-CT (WP-USO-FINAL, UF-04): ADM-14 y ADM-15 — incorporar a un profesion
   await cambiar({ professionalName: 'Lic. Contrato', expectedName: 'Lic. Contrato Incorporada', rationale: 'Pedido.', extra: 1 }).expect(400); // UNKNOWN_FIELD
   await cambiar({ professionalName: 'Lic. Contrato', expectedName: 'X', rationale: 'Pedido.' }, randomUUID()).expect(404); // RESOURCE_NOT_FOUND
   await cambiar({ professionalName: 'Lic. Contrato Renombrada', expectedName: 'Lic. Contrato Incorporada', rationale: 'Pedido por el canal.' }).expect(200);
+});
+
+it('TEST-CT (DL-210): SPR-01 a 05 — el pedido para ser profesional, desde la cuenta y en Administración, con éxitos y errores declarados', async () => {
+  const a = await administradorListo(app, prisma, `ct-spr-${randomUUID().slice(0, 6)}`);
+  const correo = correoSintetico('ct-spr');
+  await registrarOk(app, correo, 'WEB');
+  const token = await tokenDe(app, correo, 'WEB');
+  const yo = conSesion(app, token);
+  const cuerpo = { professionalName: 'Lic. Contrato Pedido', profileType: 'HEALTH_PROFESSIONAL', license: { number: 'MN 000002', jurisdiction: 'Provincia sintética' }, scopes: ['NUTRICION'], comment: null, replacesRequestId: null };
+  // SPR-01 y SPR-02.
+  await request(app.getHttpServer()).post('/api/v1/me/professional-access-requests').set('Authorization', `Bearer ${token}`).send(cuerpo).expect(400); // INVALID_REQUEST: sin Idempotency-Key
+  await yo.post('/api/v1/me/professional-access-requests').send({ ...cuerpo, extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await yo.post('/api/v1/me/professional-access-requests').send({ ...cuerpo, scopes: [] }).expect(422); // VALIDATION_FAILED
+  await request(app.getHttpServer()).post('/api/v1/me/professional-access-requests').set('Idempotency-Key', claveDeIdempotencia()).send(cuerpo).expect(401); // AUTHENTICATION_REQUIRED
+  const primero = (await yo.post('/api/v1/me/professional-access-requests').send(cuerpo).expect(201)).body.data.requestId as string;
+  await yo.post('/api/v1/me/professional-access-requests').send(cuerpo).expect(409); // VERSION_CONFLICT: ya hay uno abierto
+  const pedido = (await yo.post('/api/v1/me/professional-access-requests').send({ ...cuerpo, replacesRequestId: primero }).expect(201)).body.data.requestId as string;
+  await yo.get('/api/v1/me/professional-access-request').expect(200);
+  await yo.get('/api/v1/me/professional-access-request?x=1').expect(400); // INVALID_REQUEST
+  await request(app.getHttpServer()).get('/api/v1/me/professional-access-request').expect(401); // AUTHENTICATION_REQUIRED
+  // SPR-03.
+  await adm(app, a.token).post('/admin/professional-access-requests/query').send({ limit: 5 }).expect(200);
+  await adm(app, a.token).post('/admin/professional-access-requests/query').send({ extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await adm(app, a.token).post('/admin/professional-access-requests/query').send({ cursor: 'no-es-un-cursor' }).expect(400); // INVALID_CURSOR
+  await adm(app, token).post('/admin/professional-access-requests/query').send({}).expect(403); // ACTION_FORBIDDEN: una sesión común
+  const sinSegundoFactor = (await primerFactor(app, a.correo).expect(201)).body.data.session.accessToken as string;
+  await adm(app, sinSegundoFactor).post('/admin/professional-access-requests/query').send({}).expect(403); // MFA_REQUIRED
+  await adm(app).post('/admin/professional-access-requests/query').send({}).expect(401); // AUTHENTICATION_REQUIRED
+  // SPR-05 y SPR-04.
+  const revisado = { professionalName: 'Lic. Contrato Pedido', profileType: 'HEALTH_PROFESSIONAL', license: { number: 'MN 000002', jurisdiction: 'Provincia sintética' }, scopes: ['NUTRICION'], rationale: 'Verificada en el registro sintético.' };
+  const resolver = (id: string, que: 'incorporation' | 'rejection', body: Record<string, unknown>) => adm(app, a.token).post(`/admin/professional-access-requests/${id}/${que}`).set('Idempotency-Key', claveDeIdempotencia()).send(body);
+  await adm(app, a.token).post(`/admin/professional-access-requests/${pedido}/rejection`).send({ reason: 'No.' }).expect(400); // INVALID_REQUEST: sin Idempotency-Key
+  await resolver(pedido, 'rejection', { reason: 'No.', extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await resolver(pedido, 'rejection', { reason: ' ' }).expect(422); // VALIDATION_FAILED
+  await resolver(randomUUID(), 'rejection', { reason: 'No.' }).expect(404); // RESOURCE_NOT_FOUND
+  await resolver(primero, 'rejection', { reason: 'No.' }).expect(409); // VERSION_CONFLICT: el reemplazado
+  await resolver(pedido, 'incorporation', { ...revisado, extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await resolver(pedido, 'incorporation', { ...revisado, rationale: '' }).expect(422); // VALIDATION_FAILED
+  await resolver(randomUUID(), 'incorporation', revisado).expect(404); // RESOURCE_NOT_FOUND
+  await resolver(primero, 'incorporation', revisado).expect(409); // VERSION_CONFLICT
+  await adm(app, sinSegundoFactor).post(`/admin/professional-access-requests/${pedido}/incorporation`).set('Idempotency-Key', claveDeIdempotencia()).send(revisado).expect(403); // MFA_REQUIRED
+  await resolver(pedido, 'rejection', { reason: 'Falta la matrícula.' }).expect(200);
+  const otro = (await yo.post('/api/v1/me/professional-access-requests').send(cuerpo).expect(201)).body.data.requestId as string;
+  await resolver(otro, 'incorporation', revisado).expect(201);
+  await yo.post('/api/v1/me/professional-access-requests').send(cuerpo).expect(409); // INVALID_STATE_TRANSITION: ya es profesional
 });
 
 it('TEST-CT (WP-USO-FINAL, UF-06): RGT-01 a 03, EXP-01, EXP-02 y su descarga, y ADM-16 y 17 — los derechos de la persona, con éxitos y errores declarados (DL-169)', async () => {
@@ -3498,6 +3562,38 @@ it('TEST-CT (pedido de Dirección del 2026-12-01, DL-207): CEJ-01 a 05 — el ca
   const baja2 = (await disponibilidad({ expectedVersion: conImagen.version, decision: 'RETIRE' }).expect(200)).body.data as { version: string };
   await intencion(pedidoDeSubida).expect(422); // INVALID_STATE_TRANSITION: dado de baja
   await imagen({ expectedVersion: baja2.version, mediaId: null }).expect(422); // INVALID_STATE_TRANSITION
+});
+
+it('TEST-CT (DL-209): las tres operaciones DIA del registro diario, con éxitos y errores declarados', async () => {
+  const servidor = app.getHttpServer();
+  const ase = await prepararAsesorado(app, 'ct-dia', { a3: true });
+  const sinA3 = await prepararAsesorado(app, 'ct-dia-sin-a3');
+  const pro = await prepararProfesional(app, 'ct-dia', ['NUTRICION']);
+  await vinculoCompleto(app, pro, ase, 'NUTRICION');
+  const yo = conSesion(app, ase.token);
+  // DIA-01
+  const hoy = (await yo.get('/api/v1/me/daily-log').expect(200)).body.data.today as string;
+  await yo.get('/api/v1/me/daily-log?days=30').expect(400);
+  await conSesion(app, sinA3.token).get('/api/v1/me/daily-log').expect(403);
+  await request(servidor).get('/api/v1/me/daily-log').expect(401);
+  // DIA-02
+  const dia = `/api/v1/me/daily-log/${hoy}`;
+  const cuerpo = (extra: object) => ({ expectedVersion: null, steps: null, weightKg: null, sleepHours: null, ...extra });
+  const clave = claveDeIdempotencia();
+  await yo.put(dia, clave).send(cuerpo({ steps: 100 })).expect(200);
+  await yo.put(dia, clave).send(cuerpo({ steps: 200 })).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await yo.put(dia).send(cuerpo({ steps: 200 })).expect(409); // VERSION_CONFLICT
+  await yo.put(dia).send(cuerpo({ expectedVersion: 'v1', steps: 200, extra: 1 })).expect(400); // UNKNOWN_FIELD
+  await yo.put(dia).send(cuerpo({ expectedVersion: 'v1', steps: -1 })).expect(400); // INVALID_REQUEST
+  await conSesion(app, sinA3.token).put(dia).send(cuerpo({ steps: 1 })).expect(403);
+  await request(servidor).put(dia).send(cuerpo({ steps: 1 })).expect(401);
+  // DIA-03
+  const deLaPersona = (q: string) => conSesion(app, pro.token).get(`/api/v1/advisees/${ase.id}/daily-log${q}`);
+  await deLaPersona(`?periodStart=${hoy}&periodEnd=${hoy}`).expect(404);
+  await yo.put('/api/v1/me/habits/sharing').send({ expectedVersion: null, textVersionId: VERSION_VIGENTE.HABITOS_COMPARTIDOS.id, professionalIds: [pro.id], declinedProfessionalIds: [] }).expect(200);
+  await deLaPersona(`?periodStart=${hoy}&periodEnd=${hoy}`).expect(200);
+  await deLaPersona('').expect(400);
+  await request(servidor).get(`/api/v1/advisees/${ase.id}/daily-log?periodStart=${hoy}&periodEnd=${hoy}`).expect(401);
 });
 
 it('TEST-CT: todo (status, código) observado está declarado para su operación; los éxitos coinciden con el contrato', () => {

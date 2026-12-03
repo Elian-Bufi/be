@@ -16,6 +16,7 @@
  */
 import { z } from 'zod';
 import { IdOpaco, Instante } from './contratos';
+import { PATRON_DEL_TELEFONO, SexoParaLosCalculosSchema } from './contratos-perfil-propio';
 
 // ─── Tipos comunes ──────────────────────────────────────────────────────────────────────────────
 /** T-06-45 (06:2772-2776). Mismo conjunto que `ALCANCES` de alcance.ts (lo verifica una prueba). */
@@ -352,9 +353,26 @@ export const EntradaDeNutricionSchema = entradaDeDominio(ResumenDeNutricionSchem
 export const EntradaDeEntrenamientoSchema = entradaDeDominio(ResumenDeEntrenamientoSchema);
 export const EntradaDeAntropometriaSchema = entradaDeDominio(ResumenDeAntropometriaSchema);
 
+/**
+ * DL-208: lo que la persona cargó en su perfil para sus profesionales, en el encabezado de la ficha: el sexo para los
+ * cálculos (la figura de «Última toma» empieza en el suyo) y el teléfono celular, solo dígitos con el código de país. Los
+ * ve el profesional con un vínculo activo (algún alcance ACEPTADO), el mismo que lee esta ficha; si no, o si la persona no
+ * los cargó, `null`. Va aparte de `advisee`, el ActorSummary que comparten todas las lecturas.
+ */
+export const PerfilDelAsesoradoSchema = z.strictObject({
+  sex: SexoParaLosCalculosSchema.nullable(),
+  phone: z.string().regex(PATRON_DEL_TELEFONO).nullable(),
+});
+export type PerfilDelAsesorado = z.infer<typeof PerfilDelAsesoradoSchema>;
+
 export const DashboardResponseSchema = z.strictObject({
   data: z.strictObject({
     advisee: ResumenDeActorSchema,
+    /**
+     * Optativo por una versión: la web y la API se publican por separado, y una web nueva frente a una API sin DL-208 no
+     * puede romper la ficha. La web lo tolera ausente (como `null` en los dos campos). Pasa a obligatorio en la próxima.
+     */
+    adviseeProfile: PerfilDelAsesoradoSchema.optional(),
     period: z.strictObject({ start: Instante.nullable(), end: Instante.nullable() }),
     /** Algún dominio no está disponible para este profesional (10-B04:1171-1176). Un aviso único, sin detalle. */
     partialView: z.boolean(),

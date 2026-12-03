@@ -73,30 +73,34 @@ function textoEntre(texto: string, maximo: number): string | null {
   return largo >= 1 && largo <= maximo && !/[\p{Cc}\p{Cf}\p{Co}]/u.test(t) ? t : null;
 }
 
+/**
+ * Lo profesional que se pide o se incorpora, normalizado: el nombre profesional, el tipo, la matrícula y las áreas. Es lo
+ * mismo en API-ADM-14, en el pedido de la cuenta (API-SPR-01, DL-210) y al incorporar desde un pedido (API-SPR-04).
+ */
+export interface DatosProfesionalesEvaluados {
+  readonly nombre: string;
+  readonly tipo: 'SANITARIO' | 'NO_SANITARIO';
+  readonly matricula: { readonly numero: string; readonly jurisdiccion: string } | null;
+  readonly alcances: readonly Alcance[];
+}
+
 /** La incorporación, normalizada, o los problemas de la forma (sin mirar la base). */
 export type IncorporacionEvaluada =
-  | {
-      readonly ok: true;
-      readonly correo: string;
-      readonly nombre: string;
-      readonly tipo: 'SANITARIO' | 'NO_SANITARIO';
-      readonly matricula: { readonly numero: string; readonly jurisdiccion: string } | null;
-      readonly alcances: readonly Alcance[];
-      readonly fundamento: string;
-    }
+  | ({ readonly ok: true; readonly correo: string; readonly fundamento: string } & DatosProfesionalesEvaluados)
   | { readonly ok: false; readonly issues: readonly ValidationIssue[] };
 
+/** Lo profesional de un pedido o de una incorporación, como llega: sin el correo ni el fundamento. */
+export type DatosProfesionales = Pick<IncorporarProfesionalRequest, 'professionalName' | 'profileType' | 'license' | 'scopes'>;
+
 /**
- * La regla de lo que se puede pedir:
- * - el correo de la cuenta y el fundamento, obligatorios (el fundamento, de 1 a 1000 caracteres, como cualquier decisión);
+ * La regla de lo profesional, compartida (DL-210: el pedido de la cuenta y la incorporación usan la misma):
  * - el nombre profesional, con la regla del nombre visible (de 1 a 60 caracteres, sin invisibles): lo ve la persona;
  * - un sanitario lleva su matrícula (número y jurisdicción); un no sanitario, ninguna (UF-D8);
  * - al menos un área, sin repetir.
+ * Deja los problemas en `issues` y devuelve lo normalizado si no hubo ninguno.
  */
-export function evaluarIncorporacion(p: IncorporarProfesionalRequest): IncorporacionEvaluada {
-  const issues: ValidationIssue[] = [];
-  const correo = p.email.trim().toLowerCase();
-  if (!correo) issues.push({ code: I.CORREO, path: 'email' });
+export function evaluarDatosProfesionales(p: DatosProfesionales, issues: ValidationIssue[]): DatosProfesionalesEvaluados | null {
+  const antes = issues.length;
   const nombre = nombreVisibleValido(p.professionalName);
   if (!p.professionalName.trim()) issues.push({ code: I.NOMBRE, path: 'professionalName' });
   else if (!nombre) issues.push({ code: I.NOMBRE_INVALIDO, path: 'professionalName' });
@@ -116,13 +120,35 @@ export function evaluarIncorporacion(p: IncorporarProfesionalRequest): Incorpora
   }
   if (p.scopes.length === 0) issues.push({ code: I.AREAS, path: 'scopes' });
   if (new Set(p.scopes).size !== p.scopes.length) issues.push({ code: I.AREA_REPETIDA, path: 'scopes' });
-  const fundamento = textoEntre(p.rationale, LARGO_MAXIMO_DEL_FUNDAMENTO);
-  if (!fundamento) issues.push({ code: I.FUNDAMENTO, path: 'rationale' });
-  if (issues.length > 0 || !nombre || !fundamento) return { ok: false, issues };
+  if (issues.length > antes || !nombre) return null;
   // Las áreas, en el orden del catálogo.
-  const alcances = ALCANCES.filter((a) => p.scopes.includes(a));
-  return { ok: true, correo, nombre, tipo, matricula, alcances, fundamento };
+  return { nombre, tipo, matricula, alcances: ALCANCES.filter((a) => p.scopes.includes(a)) };
 }
+
+/** El fundamento de una decisión de Administración (dónde se verificó): de 1 a 1000 caracteres, o el problema en `issues`. */
+export function evaluarFundamento(texto: string, issues: ValidationIssue[]): string | null {
+  const fundamento = textoEntre(texto, LARGO_MAXIMO_DEL_FUNDAMENTO);
+  if (!fundamento) issues.push({ code: I.FUNDAMENTO, path: 'rationale' });
+  return fundamento;
+}
+
+/**
+ * La regla de lo que se puede pedir:
+ * - el correo de la cuenta y el fundamento, obligatorios (el fundamento, de 1 a 1000 caracteres, como cualquier decisión);
+ * - lo profesional, con `evaluarDatosProfesionales`.
+ */
+export function evaluarIncorporacion(p: IncorporarProfesionalRequest): IncorporacionEvaluada {
+  const issues: ValidationIssue[] = [];
+  const correo = p.email.trim().toLowerCase();
+  if (!correo) issues.push({ code: I.CORREO, path: 'email' });
+  const datos = evaluarDatosProfesionales(p, issues);
+  const fundamento = evaluarFundamento(p.rationale, issues);
+  if (issues.length > 0 || !datos || !fundamento) return { ok: false, issues };
+  return { ok: true, correo, ...datos, fundamento };
+}
+
+/** Un texto obligatorio y acotado, ya sin espacios de más (para el pedido de la cuenta y su motivo, DL-210). */
+export const textoAcotado = textoEntre;
 
 export type CambioDeNombreEvaluado =
   | { readonly ok: true; readonly nombre: string; readonly fundamento: string }

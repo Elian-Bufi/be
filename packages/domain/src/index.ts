@@ -7,6 +7,7 @@ export * from './identificador';
 export * from './procedencia';
 export * from './contratos';
 export * from './contratos-perfil-propio';
+export * from './datos-del-perfil';
 export * from './cliente-http';
 export * from './copy';
 export * from './maquina';
@@ -122,6 +123,7 @@ export * from './series-disponibles';
 export * from './series-disponibles-nutricion';
 export * from './series-disponibles-entrenamiento';
 export * from './series-disponibles-antropometria';
+export * from './series-disponibles-registro-diario';
 export * from './graficos-sugeridos';
 export * from './vocabulario-de-los-graficos';
 export * from './marcas-de-los-graficos';
@@ -216,6 +218,8 @@ export * from './ambiente-de-prueba';
 export * from './segundo-factor-del-profesional';
 export * from './copy-segundo-factor-del-profesional';
 export * from './incorporacion-de-profesionales';
+// DL-210: el pedido para ser profesional, desde la cuenta (API-SPR-01 a 05).
+export * from './pedido-para-ser-profesional';
 export * from './derechos-del-titular';
 export * from './recuperacion-de-acceso';
 export * from './ayuda-y-contacto';
@@ -247,7 +251,14 @@ export * from './notacion-del-esfuerzo';
 
 // WP-RECORRIDOS-GUIADOS (DL-195): los recorridos guiados del espacio profesional (pasos, lógica y API-RGU-01 y 02).
 export * from './recorridos-guiados';
+// DL-209 (pedido de Dirección del 2026-12-02): el registro diario de la persona (pasos, peso y sueño), familia DIA.
+export * from './registro-diario';
+export * from './contratos-registro-diario';
 // WP-RESUMEN-Y-REVISIONES (RR-10, RR-12, RR-14 y RR-41): las Revisiones de cada área contadas en el tiempo.
 export * from './revisiones-en-el-tiempo';
 // La portada para profesionales (2026-12-02): los precios del documento 24 (§2.2, Tabla 2 bis), una sola fuente.
 export * from './precios-publicos';
+// DL-211 (Dirección, 2026-12-02): los ejemplos de los vacíos, una sola fuente para la web y la app.
+export * from './ejemplos';
+// DL-211: los ejemplos de los vacíos de la app de la persona (Nutrición, Entrenamiento y Mi evolución).
+export * from './ejemplos-de-la-app';

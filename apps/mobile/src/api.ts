@@ -2,7 +2,7 @@
  * Cliente de la API para el APK: base absoluta del perfil de build (API_BASE_URL, eas.json) y superficie APK.
  * La APK va directo a la API por HTTPS, sin CORS (07:645, 790). La definición del cliente es única: @be/domain.
  */
-import { CAPACIDAD_BLOQUES_DE_LA_SESION, CAPACIDAD_ESFUERZO_DE_CADA_SERIE, CAPACIDAD_ESFUERZO_DE_LA_SESION, CAPACIDAD_FORMULARIOS_FORMATO_3, CAPACIDAD_NOTACION_DEL_ESFUERZO, CAPACIDAD_OBJETIVOS_POR_SERIE, CAPACIDAD_SEMANA_DE_LA_FASE, CAPACIDAD_TEXTOS_VIGENTES, CAPACIDAD_TIPOS_DE_SERIE, crearClienteBe } from '@be/domain';
+import { CAPACIDAD_BLOQUES_DE_LA_SESION, CAPACIDAD_DATOS_DEL_PERFIL, CAPACIDAD_ESFUERZO_DE_CADA_SERIE, CAPACIDAD_ESFUERZO_DE_LA_SESION, CAPACIDAD_FORMULARIOS_FORMATO_3, CAPACIDAD_NOTACION_DEL_ESFUERZO, CAPACIDAD_OBJETIVOS_POR_SERIE, CAPACIDAD_SEMANA_DE_LA_FASE, CAPACIDAD_TEXTOS_VIGENTES, CAPACIDAD_TIPOS_DE_SERIE, crearClienteBe } from '@be/domain';
 import Constants from 'expo-constants';
 import { randomUUID } from 'expo-crypto';
 import { memoria } from './lecturas';
@@ -58,7 +58,10 @@ const fetchQueOlvidaAlEscribir: typeof fetch = async (entrada, init) => {
 // pregunta al terminar, que se manda con API-ESF-01). Ver `esfuerzo-de-la-sesion.ts`.
 // DL-202: el esfuerzo de cada serie (`training-set-effort-1`: API-SER-02 manda `askSetEffort`; con `false`, la sesión no
 // muestra el campo del esfuerzo de las series). Ver `esfuerzo-de-cada-serie.ts` del dominio.
+// DL-208: el sexo para los cálculos y el teléfono en el perfil propio (`profile-details-1`: API-ACC-06-PROPIA y API-ACC-06
+// suman `sex` y `phone`), que la persona carga en Mis datos y con la tarjeta de Inicio.
 const CAPACIDADES = [
+  CAPACIDAD_DATOS_DEL_PERFIL,
   CAPACIDAD_OBJETIVOS_POR_SERIE,
   CAPACIDAD_FORMULARIOS_FORMATO_3,
   CAPACIDAD_TEXTOS_VIGENTES,

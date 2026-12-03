@@ -38,7 +38,7 @@ export function FormularioDeLogin() {
 
   /**
    * La sesión de API-ACC-02 o de Google (API-GOO-01 a 03): se guarda igual y lleva al mismo destino. Con un retorno
-   * pedido, vuelve ahí; si no, al inicio de la cuenta: el profesional, a su espacio, y el resto, a Cuenta.
+   * pedido, vuelve ahí; si no, al inicio de la cuenta: el profesional, a su espacio, y el resto, a su Inicio (DL-211).
    */
   function entrar(respuesta: IniciarSesionResponse) {
     const token = respuesta.data.session.accessToken;

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Encabezado } from '../../../../components/encabezado';
+import { Cargando } from '../../../../components/estados';
 import { NavegacionDeCuenta } from '../../../../components/navegacion';
 import { DetalleDeVinculo } from './detalle';
 
@@ -13,7 +14,7 @@ export default function PaginaDeDetalleDeVinculo() {
       <Encabezado navegacion={<NavegacionDeCuenta />} />
       <main id="contenido" className="contenido">
         <h1>Vínculo</h1>
-        <Suspense fallback={null}>
+        <Suspense fallback={<Cargando forma="tarjeta" filas={2} />}>
           <DetalleDeVinculo />
         </Suspense>
       </main>

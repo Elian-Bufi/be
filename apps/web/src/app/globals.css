@@ -4693,6 +4693,31 @@ ul.modos-de-analizar__aviso {
   line-height: 1.2;
 }
 
+/* DL-208: el celular de la persona, al lado del nombre, en voz baja: el número tenue y sus dos accesos discretos. No se
+   parte: si no entra, baja entero al renglón siguiente. «Número copiado» ocupa su lugar siempre, para no mover nada. */
+.marco-de-la-ficha__telefono {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem 0.25rem;
+  margin: 0;
+  font-size: 0.94rem;
+}
+
+.marco-de-la-ficha__numero {
+  margin-inline-end: 0.25rem;
+  color: var(--tenue);
+  white-space: nowrap;
+}
+
+.marco-de-la-ficha__telefono .boton--discreto {
+  white-space: nowrap;
+}
+
+.marco-de-la-ficha__copiado:empty {
+  display: none;
+}
+
 .ficha__acceso {
   display: flex;
   flex-wrap: wrap;
@@ -14222,12 +14247,47 @@ details[open] > summary:not([class])::before {
   vertical-align: middle;
 }
 
+/* DL-213: «Marcar todas como vistas» junto al conteo; la X de cada sin leer, antes de «Abrir». */
+.novedades__encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  max-width: 52rem;
+}
+
+.novedades__encabezado .nota {
+  margin: 0;
+}
+
+.novedades__confirmacion {
+  min-height: 1.25rem;
+  margin: 0.25rem 0 0;
+}
+
+.novedad__acciones {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.novedad__marcar {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  justify-content: center;
+}
+
+.novedad__marcar:focus-visible {
+  outline: 3px solid var(--azul);
+  outline-offset: 2px;
+}
+
 @media (max-width: 520px) {
   .novedad {
     grid-template-columns: auto 1fr;
   }
 
-  .novedad__abrir {
+  .novedad__acciones {
     grid-column: 1 / -1;
     justify-self: start;
   }
@@ -28353,4 +28413,73 @@ html:has(.estacion:not([data-en-el-asistente])) {
   .ejercicio-de-todos__otro {
     grid-template-columns: minmax(0, 1fr) auto;
   }
+}
+/* ─── DL-210: el pedido para ser profesional ──────────────────────────────────────────────────── */
+
+/* Un texto que la persona escribió con renglones (el comentario del pedido): se respetan. */
+.texto-con-renglones {
+  white-space: pre-line;
+}
+
+/* En la cuenta: el estado del pedido en una línea, y lo pedido plegado debajo. */
+.ser-profesional__estado {
+  margin: 0 0 0.5rem;
+}
+
+.ser-profesional__lo-pedido {
+  margin: 0.25rem 0 0.75rem;
+}
+
+.ser-profesional__lo-pedido summary {
+  cursor: pointer;
+  color: var(--tenue);
+}
+
+.ser-profesional__formulario {
+  margin-top: 0.5rem;
+}
+
+/* En Administración, encima de la lista de profesionales: cada pedido, sobrio, con sus dos acciones. */
+.pedidos-profesionales {
+  margin: 0.5rem 0 1.75rem;
+}
+
+.pedidos-profesionales > h2 {
+  margin: 0 0 0.25rem;
+}
+
+.pedidos-profesionales__lista {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pedido-profesional {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--superficie);
+}
+
+.pedido-profesional__nombre {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+}
+
+.pedido-profesional__datos {
+  margin: 0 0 0.35rem;
+}
+
+.pedido-profesional .acciones {
+  margin-top: 0.5rem;
+}
+
+.pedido-profesional .panel {
+  margin-top: 0.75rem;
+}
+
+.pedido-profesional .panel h4 {
+  margin: 0 0 0.35rem;
 }

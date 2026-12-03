@@ -11,8 +11,8 @@ import { PerfilPropioService } from './perfil-propio.service';
 import { RegistroService } from './registro.service';
 
 /**
- * API-ACC-01, ACC-05, ACC-06 (con su lectura, ACC-06-PROPIA), ACC-07 y ACC-08 (DL-169) y ACC-P1-03 (09v8 §4; 09v12). Prefijo
- * global /api/v1.
+ * API-ACC-01, ACC-05, ACC-06 (con su lectura, ACC-06-PROPIA), ACC-07 y ACC-08 (DL-169), ACC-10 (DL-208) y ACC-P1-03 (09v8
+ * §4; 09v12). Prefijo global /api/v1.
  */
 @Controller()
 export class IdentidadController {
@@ -87,6 +87,22 @@ export class IdentidadController {
   ): Promise<unknown> {
     sinParametrosDeQuery(query);
     return responder(res, await this.perfilPropio.editar(actorDe(req), cuerpo, contextoDe(req)));
+  }
+
+  /**
+   * API-ACC-10 — SESSION. Los datos para tus profesionales (DL-208): el sexo para los cálculos y el teléfono celular. Sin
+   * Idempotency-Key: concurrencia por `expectedVersion`, como API-ACC-06.
+   */
+  @Patch('me/profile/personal-data')
+  @UseGuards(SesionGuard)
+  async guardarDatosDelPerfil(
+    @Body() cuerpo: unknown,
+    @Query() query: Record<string, unknown>,
+    @Req() req: SolicitudAutenticada & SolicitudConContexto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<unknown> {
+    sinParametrosDeQuery(query);
+    return responder(res, await this.perfilPropio.guardarDatos(actorDe(req), cuerpo, contextoDe(req)));
   }
 
   /** API-ACC-P1-03 — SESSION_STEP_UP, Idempotency-Key requerida. La autenticación la resuelve el servicio (replay). */

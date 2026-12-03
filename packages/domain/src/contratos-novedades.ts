@@ -141,6 +141,35 @@ export type ListaDeNovedadesResponse = z.infer<typeof ListaDeNovedadesResponseSc
 export const NovedadResponseSchema = z.strictObject({ data: NovedadSchema });
 export type NovedadResponse = z.infer<typeof NovedadResponseSchema>;
 
+// ─── Marcar como vistas sin abrirlas (DL-213) ─────────────────────────────────────────────────
+
+/**
+ * API-NOV-07 (DL-213): marcar como vistas algunas novedades propias sin abrirlas (la X de cada una). Entre 1 y 50, sin
+ * repetir. Las ajenas, las inexistentes y las que ya estaban leídas se ignoran sin decirlo: el mismo trato que el 404 de
+ * NOV-02, que no revela si una novedad es de otro.
+ */
+export const MarcarNovedadesVistasRequestSchema = z.strictObject({
+  newsIds: z
+    .array(IdOpaco)
+    .min(1)
+    .max(50)
+    .refine((ids) => new Set(ids.map((i) => i.toLowerCase())).size === ids.length, { message: 'Sin repetir.' }),
+});
+export type MarcarNovedadesVistasRequest = z.infer<typeof MarcarNovedadesVistasRequestSchema>;
+
+/**
+ * API-NOV-08 (DL-213): «Marcar todas como vistas». `upTo` es el momento de registro (`recordedAt`) de la más nueva que se
+ * vio en la lista: una que llegó mientras se miraba no se marca sin verla.
+ */
+export const MarcarTodasLasNovedadesVistasRequestSchema = z.strictObject({ upTo: Instante });
+export type MarcarTodasLasNovedadesVistasRequest = z.infer<typeof MarcarTodasLasNovedadesVistasRequestSchema>;
+
+/** API-NOV-07 y 08: cuántas se marcaron con este pedido y cuántas quedan sin leer (para el punto de la campana). */
+export const NovedadesVistasResponseSchema = z.strictObject({
+  data: z.strictObject({ marked: z.number().int().nonnegative(), unreadCount: z.number().int().nonnegative() }),
+});
+export type NovedadesVistasResponse = z.infer<typeof NovedadesVistasResponseSchema>;
+
 // ─── Avisos push (RF-062) ─────────────────────────────────────────────────────────────────────
 
 /** El token que entrega Expo para un teléfono (`ExponentPushToken[…]`). Es C3 (08 §52, proveedor Expo): no se registra en logs. */

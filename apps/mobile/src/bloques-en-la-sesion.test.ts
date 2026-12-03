@@ -113,7 +113,8 @@ describe('DL-181 · las pantallas agrupan la lista con sus bloques', () => {
   const LISTAS: readonly (readonly [string, string])[] = [
     ['pantallas/entrenamiento.tsx', 'o.plannedSession.prescriptions.map('],
     ['pantallas/plan-por-serie.tsx', 'sesion.prescriptions.map('],
-    ['pantallas/sesion-enfocada.tsx', 'sesion.prescriptions.map('],
+    // DL-214: «Ver rutina» salió de la sesión enfocada a su hoja propia.
+    ['pantallas/rutina-de-la-sesion.tsx', 'sesion.prescriptions.map('],
     ['pantallas/registro-rapido.tsx', 'ctx.sesion.prescriptions.map('],
     ['pantallas/historial.tsx', 's.prescriptions.map('],
   ];
@@ -126,9 +127,15 @@ describe('DL-181 · las pantallas agrupan la lista con sus bloques', () => {
     });
   }
 
+  test('la sesión enfocada ya no arma la lista de la rutina: tampoco la recorre suelta', () => {
+    expect(leer('pantallas/sesion-enfocada.tsx')).not.toContain('sesion.prescriptions.map(');
+  });
+
   test('«Ya la hice» dice el resumen; «Ver rutina» numera desde la sesión', () => {
     expect(leer('pantallas/registro-rapido.tsx').match(/\}, 'resumen'\)\}/g)).toHaveLength(2);
-    expect(leer('pantallas/sesion-enfocada.tsx')).toMatch(/ejerciciosConSusBloques\(sesion, \(p, i\) => \{[\s\S]{0,600}numero\(i \+ 1, 0\)/);
+    const rutina = leer('pantallas/rutina-de-la-sesion.tsx');
+    expect(rutina).toMatch(/ejerciciosConSusBloques\(sesion, \(p, i\) => \([\s\S]{0,200}posicion=\{i \+ 1\}/);
+    expect(rutina).toContain('const nombre = `${numero(posicion, 0)}. ${p.exerciseName}`;');
   });
 
   test('el encabezado es un encabezado para TalkBack, con su etiqueta, y la línea usa un color del tema', () => {

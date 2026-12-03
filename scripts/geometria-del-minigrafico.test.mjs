@@ -480,11 +480,12 @@ test('TEST-TAG-007 · TA-72 · lo que se cuenta va en enteros y, con todos los v
 });
 
 test('TEST-TAG-007 · TA-72 · la unidad decide la escala en un solo lugar, para los dos minigráficos', () => {
-  for (const unidad of ['series', 'rep', 'RIR', 'registros', 'sesiones']) assert.equal(escalaDeLaUnidad(unidad).enteros, true, unidad);
+  for (const unidad of ['series', 'rep', 'RIR', 'registros', 'sesiones', 'pasos']) assert.equal(escalaDeLaUnidad(unidad).enteros, true, unidad);
   for (const unidad of ['kg', 'cm', 'mm', 'kcal', 'g', '%']) assert.equal(escalaDeLaUnidad(unidad).enteros, false, unidad);
   assert.deepEqual(escalaDeLaUnidad('kg'), { rangoMinimo: 2, enteros: false });
   assert.deepEqual(escalaDeLaUnidad('series'), { rangoMinimo: undefined, enteros: true });
-  assert.equal(UNIDADES_QUE_SE_CUENTAN.size, 5);
+  // Seis: se sumaron los pasos del registro diario, definidos en el mismo lugar (geometria.ts).
+  assert.equal(UNIDADES_QUE_SE_CUENTAN.size, 6);
   // El minigráfico de la comparación de etapas: 4 series iguales, entre 3 y 5 (antes, 3,8 y 4,2).
   assert.deepEqual(extremosDelEje(4, 4, 2, true), { abajo: 3, arriba: 5, decimales: 0 });
   assert.deepEqual(extremosDelEje(1, 1, 2, true), { abajo: 0, arriba: 2, decimales: 0 });

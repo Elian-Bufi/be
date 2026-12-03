@@ -17,13 +17,15 @@ test('DL-147: el retorno de la página conserva la ruta, el id, la vista y el pe
   // Una ruta sin forma conocida, también.
   assert.equal(retornoDeLaPagina('/pro/guia/', '', '/pro'), '/pro');
   assert.equal(retornoDeLaPagina('/account/', '', '/account'), '/account');
+  // DL-211: el Inicio de la persona vuelve a sí mismo, y Cuenta sigue volviendo a Cuenta.
+  assert.equal(retornoDeLaPagina('/account/home/', '', '/account'), '/account/home');
 });
 
 const UUID = '0b6a7f52-3c1d-4e8f-9a2b-5c6d7e8f9a01';
 
 test('las rutas propias conocidas vuelven tal cual, también Plantillas y Mis recetas', () => {
-  for (const ruta of ['/account', '/account/relationships', '/account/privacy', '/pro', '/pro/templates', '/pro/recipes', '/pro/exercises']) assert.equal(destinoSeguro(ruta), ruta);
-  assert.equal(destinoSeguro(null), '/account');
+  for (const ruta of ['/account/home', '/account', '/account/relationships', '/account/privacy', '/pro', '/pro/templates', '/pro/recipes', '/pro/exercises']) assert.equal(destinoSeguro(ruta), ruta);
+  assert.equal(destinoSeguro(null), '/account/home');
 });
 
 test('una receta abierta vuelve con su identificador, y un asesorado con el suyo', () => {
@@ -31,7 +33,7 @@ test('una receta abierta vuelve con su identificador, y un asesorado con el suyo
   // DL-191: el Recetario de BE, la lista y una receta abierta.
   assert.equal(destinoSeguro('/pro/recipes?vista=recetario'), '/pro/recipes?vista=recetario');
   assert.equal(destinoSeguro(`/pro/recipes?vista=recetario&receta=${UUID}`), `/pro/recipes?receta=${UUID}&vista=recetario`);
-  assert.equal(destinoSeguro(`/pro/recipes?receta=${UUID}&vista=otra`), '/account');
+  assert.equal(destinoSeguro(`/pro/recipes?receta=${UUID}&vista=otra`), '/account/home');
   // La pestaña Entrenamiento de un asesorado (WP-ENTRENAMIENTO-SERIES): faltaba, y el login volvía a Cuenta.
   assert.equal(destinoSeguro(`/pro/advisees/training?id=${UUID}`), `/pro/advisees/training?id=${UUID}`);
   assert.equal(destinoSeguro(`/pro/advisees/nutrition?id=${UUID}`), `/pro/advisees/nutrition?id=${UUID}`);
@@ -48,7 +50,7 @@ test('DL-147: vuelve a la misma vista y al mismo período, con valores de forma 
   assert.equal(destinoSeguro(`/pro/advisees/training?vista=ejecuciones&id=${UUID}`), `/pro/advisees/training?id=${UUID}&vista=ejecuciones`);
 });
 
-test('cualquier otra cosa vuelve a Cuenta', () => {
+test('DL-211: cualquier otra cosa vuelve al Inicio de la persona, no a Cuenta', () => {
   for (const valor of [
     `/pro/recipes?id=${UUID}`,
     `/pro/recipes?receta=${UUID}&nueva=1`,
@@ -68,14 +70,14 @@ test('cualquier otra cosa vuelve a Cuenta', () => {
     `/pro/recipes/../account?receta=${UUID}`,
     '/desconocida',
   ]) {
-    assert.equal(destinoSeguro(valor), '/account', valor);
+    assert.equal(destinoSeguro(valor), '/account/home', valor);
   }
 });
 
-test('sin un retorno pedido, el profesional entra a su espacio y el resto a Cuenta (DL-025, 2026-10-17)', () => {
+test('sin un retorno pedido, el profesional entra a su espacio y el resto a su Inicio (DL-025, 2026-10-17; DL-211, 2026-12-02)', () => {
   assert.equal(inicioPropio(['PROFESSIONAL_WORKSPACE']), '/pro');
   assert.equal(inicioPropio(['OTRA', 'PROFESSIONAL_WORKSPACE']), '/pro');
-  assert.equal(inicioPropio([]), '/account');
-  // Si la API no respondió, Cuenta: ahí se reintenta, y el enlace al espacio aparece cuando la API lo informa.
-  assert.equal(inicioPropio(null), '/account');
+  assert.equal(inicioPropio([]), '/account/home');
+  // Si la API no respondió, el Inicio: ahí se reintenta, y el enlace al espacio aparece cuando la API lo informa.
+  assert.equal(inicioPropio(null), '/account/home');
 });

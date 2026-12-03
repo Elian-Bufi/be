@@ -13,10 +13,12 @@ import { usePathname } from 'next/navigation';
 import { useRef } from 'react';
 import { useActualALaVista } from './pestanas';
 
+/** DL-211: «Inicio» primero (`/account/home`, adonde entra la persona) y «Cuenta», la configuración, al final. */
 const DE_CUENTA = [
-  { href: '/account', texto: 'Cuenta' },
+  { href: '/account/home', texto: 'Inicio' },
   { href: '/account/relationships', texto: 'Vínculos' },
   { href: '/account/privacy', texto: 'Privacidad' },
+  { href: '/account', texto: 'Cuenta' },
 ] as const;
 
 /**
