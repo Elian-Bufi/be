@@ -13,7 +13,8 @@
  *
  * Ningún porcentaje, puntaje ni juicio: cuentas, fechas y zonas.
  */
-import type { ResultadoDeEntrenamientoIndicadoYRegistrado, VigenciaDePlan } from './contratos-analisis';
+import type { ResultadoDeEntrenamientoIndicadoYRegistrado, SeriesSinZonasDelGrupo, VigenciaDePlan } from './contratos-analisis';
+import { GRUPOS_MUSCULARES, type GrupoMuscular } from './clasificacion-de-ejercicios';
 import { DIAS_DE_LA_SEMANA, type DiaDeLaSemana, type EjecucionDeEntrenamiento } from './contratos-entrenamiento';
 import { fechasPrevistas, resolverFechasPrevistas, type CondicionParaLaAgenda, type EjecucionParaLaAgenda } from './agenda-de-entrenamiento';
 import { registroVigente } from './copy-entrenamiento';
@@ -46,6 +47,19 @@ export interface EntradaDelCruceDeEntrenamiento {
   readonly zonasDe: (exerciseId: string) => ZonasDeUnEjercicio;
   /** El ejercicio del catálogo de una versión de ejercicio (para el sustituto); `null` si no se sabe. */
   readonly ejercicioDeLaVersion: (exerciseVersionId: string) => string | null;
+  /**
+   * Ampliación del 2026-12-03: el grupo general de un ejercicio (DL-197), para decir de qué grupo son las series de los
+   * ejercicios sin zonas. Sin él, la respuesta no trae `setsWithoutZonesByGroup` (como antes).
+   */
+  readonly grupoDe?: (exerciseId: string) => GrupoMuscular | null;
+}
+
+/** Las series sin zonas por grupo general, en el orden del catálogo y con el «sin grupo» al final. */
+function porGrupo(series: ReadonlyMap<GrupoMuscular | null, number>): SeriesSinZonasDelGrupo[] {
+  return [...GRUPOS_MUSCULARES, null].flatMap((g) => {
+    const sets = series.get(g) ?? 0;
+    return sets > 0 ? [{ muscleGroup: g, sets }] : [];
+  });
 }
 
 /** La versión que rige un día: activada ese día o antes, y sin un corte que ya llegó. */
@@ -78,6 +92,7 @@ export function seriesIndicadasPorZona(
   version: VersionParaElCruce,
   dia: string,
   zonasDe: (exerciseId: string) => ZonasDeUnEjercicio,
+  grupoDe?: (exerciseId: string) => GrupoMuscular | null,
 ): NonNullable<ResultadoDeEntrenamientoIndicadoYRegistrado['setsByZone']['prescribed']> | null {
   const i = version.instantanea;
   if (!i) return null;
@@ -99,6 +114,19 @@ export function seriesIndicadasPorZona(
   }));
   const d = distribucionPorMusculo(sesiones);
   const dias = new Set<DiaDeLaSemana>(sesiones.filter((s) => s.ejercicios.length > 0).flatMap((s) => s.dias));
+  // Las series por semana de los ejercicios sin zonas, por su grupo general: con la misma regla de días que las zonas.
+  const sinZonas = new Map<GrupoMuscular | null, number>();
+  if (grupoDe) {
+    for (const s of rigen) {
+      const veces = Math.max(1, agenda?.sessions.find((x) => x.sessionId === s.sessionId)?.weekdays.length ?? 0);
+      for (const p of s.prescriptions) {
+        const exerciseId = i.ejercicios[p.exerciseVersionId]?.exerciseId ?? null;
+        if (exerciseId && zonasConocidas(zonasDe(exerciseId)).size > 0) continue;
+        const grupo = exerciseId ? grupoDe(exerciseId) : null;
+        sinZonas.set(grupo, (sinZonas.get(grupo) ?? 0) + seriesEfectivasDe(p) * veces);
+      }
+    }
+  }
   return {
     planVersionId: version.id,
     weekdays: DIAS_DE_LA_SEMANA.filter((x) => dias.has(x)),
@@ -106,6 +134,7 @@ export function seriesIndicadasPorZona(
     zones: d.zonas.map((z) => ({ zoneId: z.zoneId, sets: z.series })),
     sessionsWithoutDays: d.sesionesSinDias,
     exercisesWithoutZones: d.ejerciciosSinZonas,
+    ...(grupoDe ? { setsWithoutZonesByGroup: porGrupo(sinZonas) } : {}),
   };
 }
 
@@ -114,8 +143,10 @@ export function seriesRegistradasPorZona(
   ejecuciones: readonly EjecucionDeEntrenamiento[],
   zonasDe: (exerciseId: string) => ZonasDeUnEjercicio,
   ejercicioDeLaVersion: (exerciseVersionId: string) => string | null,
+  grupoDe?: (exerciseId: string) => GrupoMuscular | null,
 ): ResultadoDeEntrenamientoIndicadoYRegistrado['setsByZone']['recorded'] {
   const series = new Map<string, number>();
+  const sinZonasPorGrupo = new Map<GrupoMuscular | null, number>();
   let sesiones = 0;
   let sinSeries = 0;
   let sinZonas = 0;
@@ -139,6 +170,8 @@ export function seriesRegistradasPorZona(
       const roles = exerciseId ? zonasConocidas(zonasDe(exerciseId)) : new Map<string, Rol>();
       if (roles.size === 0) {
         sinZonas += efectivas;
+        const grupo = exerciseId && grupoDe ? grupoDe(exerciseId) : null;
+        sinZonasPorGrupo.set(grupo, (sinZonasPorGrupo.get(grupo) ?? 0) + efectivas);
         continue;
       }
       for (const [zona, rol] of roles) series.set(zona, (series.get(zona) ?? 0) + efectivas * PESO_DEL_ROL[rol]);
@@ -146,7 +179,7 @@ export function seriesRegistradasPorZona(
     if (aporto) sesiones += 1;
     else sinSeries += 1;
   }
-  return { sessions: sesiones, sessionsWithoutSets: sinSeries, setsWithoutZones: sinZonas, zones: enOrden(series) };
+  return { sessions: sesiones, sessionsWithoutSets: sinSeries, setsWithoutZones: sinZonas, zones: enOrden(series), ...(grupoDe ? { setsWithoutZonesByGroup: porGrupo(sinZonasPorGrupo) } : {}) };
 }
 
 /** La derivación completa de la clave. */
@@ -200,8 +233,8 @@ export function entrenamientoIndicadoYRegistrado(d: EntradaDelCruceDeEntrenamien
       plannedDate: resuelve.get(e.x.executionId) ?? null,
     })),
     setsByZone: {
-      prescribed: vigente ? seriesIndicadasPorZona(vigente, d.hasta, d.zonasDe) : null,
-      recorded: seriesRegistradasPorZona(ejecuciones, d.zonasDe, d.ejercicioDeLaVersion),
+      prescribed: vigente ? seriesIndicadasPorZona(vigente, d.hasta, d.zonasDe, d.grupoDe) : null,
+      recorded: seriesRegistradasPorZona(ejecuciones, d.zonasDe, d.ejercicioDeLaVersion, d.grupoDe),
     },
     planVersions: [...d.vigencias],
   };

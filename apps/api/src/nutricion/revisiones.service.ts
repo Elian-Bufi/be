@@ -8,6 +8,8 @@ import {
   construirContraste,
   evaluarRevision,
   fechasDelPeriodo,
+  graficosParaGuardar,
+  problemasDeLosGraficos,
   revisionPendiente,
   type ContenidoDeInstantanea,
   type ContextoDeRevisionResponse,
@@ -216,6 +218,10 @@ export class RevisionesService {
           throw new ErrorDeApi(422, CodigoDeError.REVIEW_NOT_ALLOWED, 'No hay un seguimiento nutricional abierto para revisar.');
         }
         await this.exigirEvidenciaReconstruible(tx, actor.identidadId, asesoradoId, pedido.evidenceReferences);
+        // DL-220: los gráficos adjuntos, de Nutrición, con su período y su nota.
+        const graficos = pedido.attachedCharts ?? [];
+        const problemas = problemasDeLosGraficos(graficos, 'NUTRICION');
+        if (problemas.length > 0) throw errores.validacionFallida(problemas);
         const momento = await momentoDeLaBase(tx);
         const revision = await tx.revisionNutricional.create({
           data: {
@@ -231,6 +237,7 @@ export class RevisionesService {
             autorId: actor.identidadId,
             procedencia: procedencia as unknown as Prisma.InputJsonValue,
             momentoDeOcurrencia: momento,
+            ...(graficos.length > 0 ? { graficosAdjuntos: graficosParaGuardar(graficos) as unknown as Prisma.InputJsonValue } : {}),
           },
           include: { aplicacion: true },
         });

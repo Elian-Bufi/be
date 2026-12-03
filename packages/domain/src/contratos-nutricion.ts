@@ -23,6 +23,7 @@ import { CertificacionDeAlimentoSchema, GrupoDeAlimentoSchema, MedidaElegidaSche
 import { FuenteExternaDeAlimentoSchema, OrigenEnElBuscadorSchema } from './contratos-procedencia-externa';
 import { PaginaSchema, ResumenDeActorSchema, TokenDeVersionSchema } from './contratos-vinculo';
 import { CitaDeRespuestaDeFormularioSchema, RespuestaCitadaSchema } from './contratos-citas-de-respuestas';
+import { GraficosAdjuntosSchema } from './graficos-de-la-revision';
 
 // ─── Tipos comunes ──────────────────────────────────────────────────────────────────────────────
 /** Fecha local del asesorado, sin hora (RNF-DAT-005). */
@@ -578,6 +579,8 @@ export const RegistrarRevisionRequestSchema = z.strictObject({
   result: z.string().max(40),
   rationale: z.string().max(4000),
   nextAction: ProximaAccionSchema,
+  /** DL-220: hasta tres gráficos de la Vista general, con su período y su nota. Opcional: sin él, la revisión de siempre. */
+  attachedCharts: GraficosAdjuntosSchema.optional(),
 });
 export type RegistrarRevisionRequest = z.infer<typeof RegistrarRevisionRequestSchema>;
 
@@ -606,6 +609,8 @@ export const RevisionSchema = z.strictObject({
   author: ResumenDeActorSchema,
   recordedAt: Instante,
   application: AplicacionDeRevisionSchema.nullable(),
+  /** DL-220: los gráficos adjuntos; solo si la revisión adjuntó alguno (las de antes quedan idénticas). */
+  attachedCharts: GraficosAdjuntosSchema.optional(),
 });
 export type Revision = z.infer<typeof RevisionSchema>;
 /** API-NUT-20: la aplicación de la revisión (DL-055). */

@@ -7,8 +7,10 @@
  *   lecturas). Las calorías y las proteínas por día son las mismas que piden los indicadores: en vuelo, una sola
  *   petición (`leerProyeccionCompartida`). El objetivo de los macros es el de API-NUT-06, que la ficha ya lee.
  * - **Entrenamiento:** API-PRJ-01 `TRAINING_PRESCRIBED_VS_RECORDED` (DL-217: lo indicado y lo registrado, por día y por
- *   zona) y, para el 1RM, `TRAINING_STRENGTH_ESTIMATE_BY_EXERCISE` de los tres ejercicios con más sesiones de la lista
- *   de la estimación (tres lecturas). Los ejercicios salen de lo disponible, que ya se leyó: no hay una lectura de índice.
+ *   zona) y, para el 1RM, `TRAINING_STRENGTH_ESTIMATE_BY_EXERCISE` de los tres ejercicios con más sesiones que están en
+ *   la lista de la estimación (hasta tres lecturas). Los ejercicios salen de lo disponible, que ya se leyó: no hay una
+ *   lectura de índice. El que no tiene 1RM muestra su mejor serie de cada semana, del comparador (API-TRN-21), que se lee
+ *   solo si hace falta.
  * - **Antropometría:** API-ANT-06 en la ventana del período de la ficha, la lectura que la tarjeta ya hacía.
  * Una respuesta tardía de otro período no pinta datos (`useLeido`).
  */
@@ -108,10 +110,14 @@ export function useEntrenamientoDeLaVistaGeneral(activa: boolean): { readonly le
   return { lectura: leido ?? { tipo: 'cargando' }, recargar };
 }
 
-/** Los tres ejercicios de la lista de la estimación con más sesiones en el período, de lo disponible (sin otra lectura). */
-export function ejerciciosParaLaFuerza(ejercicios: Disponibles['ejercicios']): { readonly exerciseId: string; readonly nombre: string; readonly sesiones: number }[] {
+/**
+ * Los tres ejercicios con más sesiones en el período, de lo disponible (sin otra lectura). Desde el 2026-12-03 (pedido de
+ * Elián: con Carolina R. aparecía uno solo), también los que no están en la lista de la estimación: esos no tienen 1RM y
+ * muestran su mejor serie de cada semana. Un ejercicio sin identidad de catálogo (`v:`) no se puede seguir: queda afuera.
+ */
+export function ejerciciosParaLaFuerza(ejercicios: Disponibles['ejercicios']): { readonly exerciseId: string; readonly nombre: string; readonly sesiones: number; readonly estimable: boolean }[] {
   return [...(ejercicios ?? [])]
-    .flatMap((e) => (e.exerciseKey.startsWith('e:') && entraEnLaEstimacion(e.exerciseKey.slice(2)) && e.sessions > 0 ? [{ exerciseId: e.exerciseKey.slice(2), nombre: e.name, sesiones: e.sessions }] : []))
+    .flatMap((e) => (e.exerciseKey.startsWith('e:') && e.sessions > 0 ? [{ exerciseId: e.exerciseKey.slice(2), nombre: e.name, sesiones: e.sessions, estimable: entraEnLaEstimacion(e.exerciseKey.slice(2)) }] : []))
     .sort((a, b) => b.sesiones - a.sesiones || a.nombre.localeCompare(b.nombre, 'es'))
     .slice(0, 3);
 }
@@ -120,6 +126,8 @@ export interface FuerzaDeUnEjercicio {
   readonly exerciseId: string;
   readonly nombre: string;
   readonly sesiones: number;
+  /** Si el ejercicio está en la lista de la estimación (si no, no se pide su 1RM: su lectura es la lista vacía). */
+  readonly estimable: boolean;
   readonly lectura: Leido<readonly { readonly date: string; readonly value: number }[]>;
 }
 
@@ -130,13 +138,15 @@ export function useFuerzaDeLaVistaGeneral(ejercicios: Disponibles['ejercicios'],
   const { leido, recargar } = useLeido(
     activa && ejercicios !== null ? `vg-fza|${asesoradoId}|${periodo.desde}|${periodo.hasta}|${elegidos.map((e) => e.exerciseId).join(',')}|${versionDeAcceso}` : null,
     async () => {
+      const estimables = elegidos.filter((e) => e.estimable);
       const respuestas = await Promise.all(
-        elegidos.map((e) => leerProyeccionCompartida(token, asesoradoId, 'TRAINING_STRENGTH_ESTIMATE_BY_EXERCISE', { periodStart: periodo.desde, periodEnd: periodo.hasta, exerciseId: e.exerciseId, unit: 'kg', includeOrientative: 'false' })),
+        estimables.map((e) => leerProyeccionCompartida(token, asesoradoId, 'TRAINING_STRENGTH_ESTIMATE_BY_EXERCISE', { periodStart: periodo.desde, periodEnd: periodo.hasta, exerciseId: e.exerciseId, unit: 'kg', includeOrientative: 'false' })),
       );
       const leidas = respuestas.map((r) => resultadoDe(r, sesionPerdida, 'TRAINING_STRENGTH_ESTIMATE_BY_EXERCISE'));
       if (leidas.some((x) => x === null)) return null;
-      return elegidos.map((e, i): FuerzaDeUnEjercicio => {
-        const x = leidas[i]!;
+      return elegidos.map((e): FuerzaDeUnEjercicio => {
+        if (!e.estimable) return { ...e, lectura: { tipo: 'lista', datos: [] } };
+        const x = leidas[estimables.indexOf(e)]!;
         const lectura: FuerzaDeUnEjercicio['lectura'] = x.tipo === 'lista' ? { tipo: 'lista', datos: (x.datos.estimate?.points ?? []).map((p) => ({ date: p.date, value: p.estimate.value })) } : x;
         return { ...e, lectura };
       });

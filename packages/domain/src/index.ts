@@ -268,3 +268,4 @@ export * from './ejemplos-de-la-app';
 // DL-211, la parte que faltó: los ejemplos de los vacíos de la ficha del profesional.
 export * from './ejemplos-de-la-ficha';
 export * from './vista-general-de-la-ficha';
+export * from './graficos-de-la-revision';

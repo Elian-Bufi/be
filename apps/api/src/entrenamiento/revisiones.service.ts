@@ -8,6 +8,8 @@ import {
   VersionEsperadaRequestSchema,
   evaluarRevision,
   fechasDelPeriodo,
+  graficosParaGuardar,
+  problemasDeLosGraficos,
   revisionPendiente,
   type ContextoDeRevisionDeEntrenamientoResponse,
   type CrearObjetivoDeEntrenamientoRequest,
@@ -73,6 +75,8 @@ function revisionApi(r: FilaDeRevision & { aplicacion: AplicacionDeRevisionDeEnt
           createdObjectiveVersionId: r.aplicacion.versionDeObjetivoCreadaId,
         }
       : null,
+    // DL-220: solo si la revisión adjuntó gráficos; las de antes responden igual que siempre.
+    ...(Array.isArray(r.graficosAdjuntos) && r.graficosAdjuntos.length > 0 ? { attachedCharts: r.graficosAdjuntos as unknown as NonNullable<RevisionDeEntrenamiento['attachedCharts']> } : {}),
   };
 }
 
@@ -232,6 +236,10 @@ export class RevisionesDeEntrenamientoService {
         const proceso = await tx.procesoOperativo.findFirst({ where: { profesionalId: actor.identidadId, asesoradoId, alcance: 'ENTRENAMIENTO', estado: 'ABIERTO' } });
         if (!proceso) throw new ErrorDeApi(422, CodigoDeError.REVIEW_NOT_ALLOWED, 'No hay un seguimiento de entrenamiento abierto para revisar.');
         await this.exigirEvidenciaReconstruible(tx, actor.identidadId, asesoradoId, pedido.evidenceReferences);
+        // DL-220: los gráficos adjuntos, de Entrenamiento, con su período y su nota.
+        const graficos = pedido.attachedCharts ?? [];
+        const problemas = problemasDeLosGraficos(graficos, 'ENTRENAMIENTO');
+        if (problemas.length > 0) throw errores.validacionFallida(problemas);
         const momento = await momentoDeLaBase(tx);
         const revision = await tx.revisionDeEntrenamiento.create({
           data: {
@@ -247,6 +255,7 @@ export class RevisionesDeEntrenamientoService {
             autorId: actor.identidadId,
             procedencia: procedencia as unknown as Prisma.InputJsonValue,
             momentoDeOcurrencia: momento,
+            ...(graficos.length > 0 ? { graficosAdjuntos: graficosParaGuardar(graficos) as unknown as Prisma.InputJsonValue } : {}),
           },
           include: { aplicacion: true },
         });

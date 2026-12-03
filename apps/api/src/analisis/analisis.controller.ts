@@ -51,7 +51,7 @@ import {
   proyeccionNutricional,
   versionesParaLasComidas,
 } from './lectura-proyecciones';
-import { zonasDeEjercicios } from '../entrenamiento/catalogo-visual';
+import { gruposDeEjercicios, zonasDeEjercicios } from '../entrenamiento/catalogo-visual';
 import { vigentesDe } from '../entrenamiento/series-observadas.service';
 import { nombreVisibleDe } from '../entrenamiento/lectura-entrenamiento';
 
@@ -321,6 +321,7 @@ export class AnalisisController {
             instantaneas,
             ejercicioDeLaVersion: new Map(deLasVersiones.map((v) => [v.id.toLowerCase(), v.ejercicioId.toLowerCase()])),
             zonas: await zonasDeEjercicios(tx, ejercicioIds),
+            grupos: await gruposDeEjercicios(tx, ejercicioIds),
             deOtros: await hayRegistrosDeOtros(tx, 'ENTRENAMIENTO', profesionalId, titularId, desde, hasta),
           };
         });
@@ -332,6 +333,7 @@ export class AnalisisController {
           vigencias: vigenciasEnElPeriodo(d.versiones, 'TRAINING', desde, hasta),
           zonasDe: (exerciseId) => d.zonas.get(exerciseId.toLowerCase())?.zonas ?? [],
           ejercicioDeLaVersion: (versionId) => d.ejercicioDeLaVersion.get(versionId.toLowerCase()) ?? null,
+          grupoDe: (exerciseId) => d.grupos.get(exerciseId.toLowerCase()) ?? null,
         });
         const hay = resultado.sessions.length > 0 || resultado.plannedDates.length > 0;
         return respuesta(d.ahora.toISOString(), hay, resultado, d.deOtros);
