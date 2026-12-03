@@ -40,6 +40,7 @@ import {
   type EvolucionResponse,
   type FamiliaDeMedicion,
   type MedidaDeLaToma,
+  type SexoParaLosCalculos,
   type TomaDelPeriodo,
   type UltimaToma,
 } from '@be/domain';
@@ -114,6 +115,11 @@ export function PantallaDeMiEvolucion({
   const pedir = useCallback(() => leerMiEvolucion(api, token), [token]);
   // Al entrar se verifica antes de mostrar (src/ciclo-de-lectura.ts). La clave nombra el período que se pide: los últimos 90 días, o el anterior con mediciones (`leerMiEvolucion`).
   const { r, cargar, sinActualizar } = useLecturaRecordada(token, 'mi-evolucion:ultimos-90', pedir, sesionPerdida);
+  // DL-208: la figura sigue el sexo del perfil (`figura-de-la-persona.ts`). La misma lectura que Mis datos; mientras se
+  // lee es `undefined`, y si no se pudo leer la figura sigue su regla sin él.
+  const pedirElPerfil = useCallback(() => api.consultarPerfilPropio(token), [token]);
+  const perfil = useLecturaRecordada(token, 'perfil-propio', pedirElPerfil, sesionPerdida);
+  const sexoDelPerfil = perfil.r === null ? undefined : perfil.r.ok ? (perfil.r.datos.data.sex ?? null) : null;
   // DL-115 · con el A3 revocado o nunca otorgado, lo propio no se lee (08:406). No es un error ni «sin mediciones»: los
   // datos siguen guardados. Cada visita vuelve a preguntar a la API; si niega el acceso, lo recordado se borra.
   const sinA3 = r !== null && !r.ok && r.tipo === 'API' && r.codigo === 'ACTION_FORBIDDEN';
@@ -129,7 +135,7 @@ export function PantallaDeMiEvolucion({
           <Boton texto={COPY_ANTROPOMETRIA.irAPrivacidad} tipo="secundario" onPress={() => ir({ nombre: 'privacidad' })} />
         </Aviso>
       ) : null}
-      {r?.ok ? <Evolucion datos={r.datos} token={token} /> : null}
+      {r?.ok ? <Evolucion datos={r.datos} token={token} sexoDelPerfil={sexoDelPerfil} /> : null}
     </View>
   );
 }
@@ -161,7 +167,7 @@ function EjemploDeEvolucion() {
  * Dirección del 2026-10-05). La vista, la toma y la medida elegidas se recuerdan mientras dure la sesión, y la medida
  * es la misma en el mapa, en Progreso y en los indicadores. Todo sale de la misma lectura: cambiar de vista no hace pedidos.
  */
-const Evolucion = memo(function Evolucion({ datos, token }: { datos: Datos; token: string }) {
+const Evolucion = memo(function Evolucion({ datos, token, sexoDelPerfil }: { datos: Datos; token: string; sexoDelPerfil: SexoParaLosCalculos | null | undefined }) {
   const [vista, setVista] = useSeleccionRecordada<string>(token, 'mi-evolucion:vista', 'TOMA');
   // DL-117 · el selector de tomas, una por evaluación; desde AV2-20, nombradas por su fecha. Sin elección, la última.
   const [pedida, setPedida] = useSeleccionRecordada<string | null>(token, 'mi-evolucion:toma', null);
@@ -227,10 +233,10 @@ const Evolucion = memo(function Evolucion({ datos, token }: { datos: Datos; toke
       {mostrada !== elegida ? <Text style={estilos.otraToma}>{otraTomaQueLaElegida(visible, elegida, mostrada)}</Text> : null}
       {seVeElSelectorDeTomas(deLaVista.length) ? <SelectorDeToma tomas={deLaVista} elegida={mostrada.evaluacionId} alElegir={setPedida} periodo={periodo} /> : null}
       {otras.length > 0 ? <TomaQuePuedeEstarIncompleta toma={toma} otras={otras} /> : null}
-      {visible === 'MAPA' ? <MapaCorporal toma={toma} medida={medida} alElegir={elegirMedida} verSuProgreso={verSuProgreso} /> : null}
+      {visible === 'MAPA' ? <MapaCorporal token={token} sexoDelPerfil={sexoDelPerfil} toma={toma} medida={medida} alElegir={elegirMedida} verSuProgreso={verSuProgreso} /> : null}
       {visible === 'PROGRESO' ? (
         <>
-          <Progreso datos={datos} token={token} toma={toma} medida={medida} alElegir={elegirMedida} />
+          <Progreso datos={datos} token={token} sexoDelPerfil={sexoDelPerfil} toma={toma} medida={medida} alElegir={elegirMedida} />
           <Ayuda>
             <Parrafo tenue>Progreso muestra cada sitio de una zona con su valor en la toma elegida y el cambio respecto de la anterior comparable. El número de cada tarjeta es el de su sitio en la figura.</Parrafo>
             <Parrafo tenue>Los puntos están sobre las fechas reales del período: dos mediciones cercanas en el tiempo quedan cerca. La de la toma elegida va más grande y llena. Tocá una tarjeta para ver el gráfico grande, con cada medición.</Parrafo>
@@ -345,11 +351,25 @@ function TomaQuePuedeEstarIncompleta({ toma, otras }: { toma: UltimaToma; otras:
  * también en una lista plegada, con el cambio y la clase del dato: es la versión completa para leer, y la que recorre el
  * lector de pantalla, porque la figura no se recorre.
  */
-function MapaCorporal({ toma, medida, alElegir, verSuProgreso }: { toma: UltimaToma; medida: string | null; alElegir: (metrica: string | null) => void; verSuProgreso: (m: MedidaDeLaToma) => void }) {
+function MapaCorporal({
+  token,
+  sexoDelPerfil,
+  toma,
+  medida,
+  alElegir,
+  verSuProgreso,
+}: {
+  token: string;
+  sexoDelPerfil: SexoParaLosCalculos | null | undefined;
+  toma: UltimaToma;
+  medida: string | null;
+  alElegir: (metrica: string | null) => void;
+  verSuProgreso: (m: MedidaDeLaToma) => void;
+}) {
   const enLaFigura = toma.medidas.filter((m) => estaEnLaFigura(m.metrica));
   return (
     <View>
-      <FiguraDeLaToma medidas={toma.medidas} elegida={medida} alElegir={alElegir} verSuProgreso={verSuProgreso} />
+      <FiguraDeLaToma token={token} sexoDelPerfil={sexoDelPerfil} medidas={toma.medidas} elegida={medida} alElegir={alElegir} verSuProgreso={verSuProgreso} />
       {/* Sin la cuenta de medidas (AV2-20): el título dice qué es; el cambio de cada una, adentro. */}
       <Desplegable titulo="La figura, en lista" detalle="Cada medida, con su cambio">
         <ListaPorFamilia medidas={enLaFigura} />

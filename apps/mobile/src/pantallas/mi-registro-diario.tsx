@@ -49,6 +49,7 @@ export function PantallaDeMiRegistroDiario({ token, salir, ir }: { token: string
                   token={token}
                   fecha={f.fecha}
                   dia={dia}
+                  dias={datos.days}
                   dato={esteAbierto}
                   titulo={NOMBRE_DEL_DATO[esteAbierto]}
                   sesionPerdida={sesionPerdida}

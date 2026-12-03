@@ -29,10 +29,17 @@
  * sin agrandar lo que se ve (`sitioTocado`). Donde dos sitios quedan casi juntos, el toque no adivina: lo dice, y la
  * fila elige sin ambigüedad.
  *
- * La figura es de un hombre o de una mujer según elija la persona, y se recuerda en el teléfono: no se deduce de ningún
- * dato. Ubica, nunca califica (RF-048; INV-06-06; DL-073): los colores distinguen capas del dibujo, nunca rangos, y la
- * diferencia es un número con signo. El lector de pantalla no recorre la figura: los mismos datos, completos, están en
- * la lista de la toma, en la pantalla que la contiene.
+ * **El mapa** (propuesta de Antropometría del 2026-12-02, A1). El cuerpo mide 286 dp (eran unos 432), centrado, y una
+ * tarjeta de 96 × 56 dp por sitio lo rodea: los miembros a la izquierda y el tronco a la derecha. Con la toma de siempre,
+ * la figura y sus valores entran en la primera pantalla de un teléfono de 360 × 800. Con la letra grande, la figura pasa
+ * a números, como antes.
+ *
+ * **La figura sigue el sexo declarado** (DL-208, `figura-de-la-persona.ts`): lo elegido en la vista, después el sexo del
+ * perfil, después lo último elegido en el teléfono y, si no hay nada, Hombre con el aviso «elegila». Se resuelve antes
+ * del primer dibujo: no aparece un hombre que después cambia. Es solo el dibujo: no cambia ningún dato. Ubica, nunca
+ * califica (RF-048; INV-06-06; DL-073): los colores distinguen capas del dibujo, nunca rangos, y la diferencia es un
+ * número con signo. El lector de pantalla no recorre la figura: los mismos datos, completos, están en la lista de la
+ * toma, en la pantalla que la contiene.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
@@ -46,14 +53,17 @@ import {
   type ColoresDeLaFigura,
   type MedidaDeLaToma,
   type SexoDeLaLamina,
+  type SexoParaLosCalculos,
 } from '@be/domain';
 import { medidaConUnDecimal } from '../formato';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View, type ImageSourcePropType } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop, Text as TextoSvg } from 'react-native-svg';
 import { useApariencia } from '../apariencia';
-import { componerLaFigura, componerLaFiguraDeZona, familiaQueSeVe, INTERLINEA, LETRA, sitioTocado, type ComposicionDeLaFigura, type FamiliaDeLaFigura, type FiguraDeLaZona, type FilaDeLaTarjeta, type SitioDeLaFigura } from '../composicion-de-la-figura';
+import { componerLaFigura, componerLaFiguraDeZona, familiaQueSeVe, MAPA, partesDelValor, sitioTocado, type ComposicionDeLaFigura, type FamiliaDeLaFigura, type FiguraDeLaZona, type SitioDeLaFigura, type TarjetaDeLaFigura } from '../composicion-de-la-figura';
 import { ANILLO_EN_EL_TELEFONO, arcoDeLaElipse, GUIA_EN_EL_TELEFONO, PLIEGUE_EN_EL_TELEFONO, PLIEGUE_POSTERIOR_EN_EL_TELEFONO, trazoDeLaGuia } from '../dibujo-de-la-figura';
+import { figuraGuardada, figuraQueSeDibuja, textosDeLaFigura, type FiguraDeLaPersona } from '../figura-de-la-persona';
+import { useSeleccionRecordada } from '../lecturas';
 import { PALETAS, type Tema } from '../tema';
 import { esSitioDeLaFigura } from '../disposicion-de-la-toma';
 import { Boton, Segmentos } from '../ui';
@@ -125,11 +135,16 @@ const CORRIMIENTOS_DEL_CONTORNO: readonly (readonly [number, number])[] = [
 ];
 
 export function FiguraDeLaToma({
+  token,
+  sexoDelPerfil,
   medidas,
   elegida,
   alElegir,
   verSuProgreso,
 }: {
+  token: string;
+  /** DL-208: el sexo del perfil; `undefined` mientras se lee, `null` si no lo dijo o no se pudo leer. */
+  sexoDelPerfil: SexoParaLosCalculos | null | undefined;
   medidas: readonly MedidaDeLaToma[];
   /** La medida elegida, la misma de Progreso y de los indicadores; `null` sin elección. */
   elegida: string | null;
@@ -138,7 +153,7 @@ export function FiguraDeLaToma({
 }) {
   const { tema } = useApariencia();
   const { fontScale } = useWindowDimensions();
-  const [sexo, setSexo] = useSexoDeLaFigura();
+  const [sexo, setSexo] = useSexoDeLaFigura(token, sexoDelPerfil);
   const conValor = new Set(medidas.map((m) => m.metrica));
   const hayPerimetros = TARJETAS_DE_PERIMETROS.ENTERO.flat().some((c) => conValor.has(c));
   const hayPliegues = TARJETAS_DE_PLIEGUES.ENTERO.flat().some((c) => conValor.has(c));
@@ -153,8 +168,9 @@ export function FiguraDeLaToma({
 
   if (!hayPerimetros && !hayPliegues) return null;
 
-  // El mapa lleva el nombre y el valor: ni gráfico chico ni diferencia en las filas.
-  const composicion = ancho > 0 ? componerLaFigura({ ancho, sexo, familia: familiaVisible, medidas, escalaDeLetra: fontScale, diferencias: false }) : null;
+  // El mapa lleva el nombre y el valor: ni gráfico chico ni diferencia en las tarjetas. Sin la figura resuelta (DL-208),
+  // todavía no se dibuja: así no aparece una y después la otra.
+  const composicion = ancho > 0 && sexo ? componerLaFigura({ ancho, sexo: sexo.sexo, familia: familiaVisible, medidas, escalaDeLetra: fontScale, diferencias: false }) : null;
   const lamina = laminaDe(tema);
   // La elegida vale solo si está en la familia que se ve.
   const sitioElegido = composicion?.sitios.find((x) => x.clave === elegida) ?? null;
@@ -190,8 +206,9 @@ export function FiguraDeLaToma({
         <ElegirLaFigura sexo={sexo} alElegir={setSexo} />
       </ControlesDeLaFigura>
       <View style={{ backgroundColor: lamina.fondo, borderRadius: 18, overflow: 'hidden', marginTop: 6, marginBottom: 8 }}>
-        <View onLayout={(e) => setAncho(Math.round(e.nativeEvent.layout.width))} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          {composicion ? <Lamina composicion={composicion} sexo={sexo} tema={tema} elegida={sitioElegido?.clave ?? null} alternar={alternar} tocar={tocar} /> : null}
+        {/* Mientras se resuelve la figura, la lámina guarda su lugar: lo de abajo no salta. */}
+        <View onLayout={(e) => setAncho(Math.round(e.nativeEvent.layout.width))} style={composicion ? null : { minHeight: MAPA.altoDelCuerpo + 20 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {composicion && sexo ? <Lamina composicion={composicion} sexo={sexo.sexo} tema={tema} elegida={sitioElegido?.clave ?? null} alternar={alternar} tocar={tocar} /> : null}
         </View>
       </View>
       {/* Con números, los valores van acá abajo y crecen con la letra. El lector de pantalla tiene la lista completa de la
@@ -212,23 +229,39 @@ export function FiguraDeLaToma({
 }
 
 /**
- * Hombre o mujer: es solo cómo se ve el dibujo, no cambia ningún dato. Se recuerda en el teléfono y vale para el mapa y
- * para Progreso.
+ * La figura de la persona, la misma en el mapa y en Progreso (DL-208, `figura-de-la-persona.ts`): lo elegido en la vista
+ * (se recuerda mientras dure la sesión), el sexo del perfil, lo último elegido en este teléfono o, si no hay nada, Hombre
+ * con «elegila». Es `null` hasta que se sabe todo eso: la pantalla no dibuja una figura y después la otra. Elegir una
+ * vale para la vista y queda como «lo último elegido». Es solo el dibujo: no cambia ningún dato.
  */
-export function useSexoDeLaFigura(): readonly [SexoDeLaLamina, (s: SexoDeLaLamina) => void] {
-  const [sexo, setSexo] = useState<SexoDeLaLamina>('HOMBRE');
+export function useSexoDeLaFigura(token: string, sexoDelPerfil: SexoParaLosCalculos | null | undefined): readonly [FiguraDeLaPersona | null, (s: SexoDeLaLamina) => void] {
+  const [enLaVista, setEnLaVista] = useSeleccionRecordada<SexoDeLaLamina | null>(token, 'mi-evolucion:figura', null);
+  // `undefined` mientras se lee lo guardado.
+  const [ultima, setUltima] = useState<SexoDeLaLamina | null | undefined>(undefined);
   useEffect(() => {
+    let vigente = true;
     AsyncStorage.getItem(CLAVE_DE_LA_FIGURA)
       .then((v) => {
-        if (v === 'HOMBRE' || v === 'MUJER') setSexo(v);
+        if (vigente) setUltima(figuraGuardada(v));
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (vigente) setUltima(null);
+      });
+    return () => {
+      vigente = false;
+    };
   }, []);
-  const elegir = (s: SexoDeLaLamina) => {
-    setSexo(s);
-    AsyncStorage.setItem(CLAVE_DE_LA_FIGURA, s).catch(() => undefined);
-  };
-  return [sexo, elegir] as const;
+  const elegir = useCallback(
+    (s: SexoDeLaLamina) => {
+      setEnLaVista(s);
+      setUltima(s);
+      AsyncStorage.setItem(CLAVE_DE_LA_FIGURA, s).catch(() => undefined);
+    },
+    [setEnLaVista],
+  );
+  const resuelta = enLaVista !== null || (sexoDelPerfil !== undefined && ultima !== undefined);
+  const figura = resuelta ? figuraQueSeDibuja({ enLaVista, delPerfil: sexoDelPerfil ?? null, ultima: ultima ?? null }) : null;
+  return [figura, elegir] as const;
 }
 
 /**
@@ -240,27 +273,30 @@ export function ControlesDeLaFigura({ children }: { children: ReactNode }) {
 }
 
 /**
- * El control de la figura, arriba del dibujo y con su rótulo a la vista: «Figura: Hombre | Mujer» (AV2-20). Hasta la
- * 0.25 iba al pie, sin rótulo.
+ * El control de la figura, arriba del dibujo y con su rótulo a la vista (AV2-20): «Figura: Mujer», un solo toque de
+ * 48 dp que pasa a la otra figura (propuesta del 2026-12-02: entra en la misma fila que «Perímetros | Pliegues»). Con la
+ * figura por omisión dice además «· elegila». TalkBack lee de dónde sale («según tu perfil») y que es solo el dibujo.
+ * Mientras la figura se resuelve, guarda su lugar.
  */
-export function ElegirLaFigura({ sexo, alElegir }: { sexo: SexoDeLaLamina; alElegir: (s: SexoDeLaLamina) => void }) {
+export function ElegirLaFigura({ sexo, alElegir }: { sexo: FiguraDeLaPersona | null; alElegir: (s: SexoDeLaLamina) => void }) {
   const { tema } = useApariencia();
+  const paleta = PALETAS[tema];
+  if (!sexo) return <View style={{ minHeight: 48, minWidth: 112 }} />;
+  const textos = textosDeLaFigura(sexo);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-      <Text style={{ fontSize: 14, fontWeight: '700', color: PALETAS[tema].tenue }} accessibilityElementsHidden importantForAccessibility="no">
-        {`${COPY_ANTROPOMETRIA.figura}:`}
+    <Pressable
+      onPress={() => alElegir(textos.otra)}
+      accessibilityRole="button"
+      accessibilityLabel={textos.paraLeer}
+      accessibilityHint={textos.pista}
+      style={({ pressed }) => [{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 4 }, pressed && { opacity: 0.7 }]}
+    >
+      <Text style={{ fontSize: 14, lineHeight: 20, color: paleta.tenue }}>
+        <Text style={{ fontWeight: '700' }}>{`${COPY_ANTROPOMETRIA.figura}:`}</Text>
+        <Text style={{ fontWeight: '800', color: paleta.acento }}>{` ${textos.nombre}`}</Text>
+        {textos.aviso ? <Text>{` · ${textos.aviso}`}</Text> : null}
       </Text>
-      <Segmentos
-        compactos
-        etiqueta={COPY_ANTROPOMETRIA.figura}
-        opciones={[
-          { valor: 'HOMBRE', texto: COPY_ANTROPOMETRIA.figuraHombre },
-          { valor: 'MUJER', texto: COPY_ANTROPOMETRIA.figuraMujer },
-        ]}
-        valor={sexo}
-        alElegir={alElegir}
-      />
-    </View>
+    </Pressable>
   );
 }
 
@@ -348,84 +384,62 @@ function Lamina({
           filas reciben su propio toque. */}
       <Pressable onPress={(e) => tocar(e.nativeEvent.locationX, e.nativeEvent.locationY)} style={{ position: 'absolute', left: 0, top: 0, width: ancho, height: alto }} accessible={false} />
       {modo === 'TARJETAS'
-        ? tarjetas.map((t) => (
-            <View
-              key={`tarjeta-${t.filas[0]!.sitio.clave}`}
-              style={{
-                position: 'absolute',
-                left: t.x,
-                top: t.y,
-                width: t.ancho,
-                height: t.alto,
-                paddingVertical: 6,
-                paddingHorizontal: 8,
-                borderRadius: 14,
-                overflow: 'hidden',
-                borderWidth: StyleSheet.hairlineWidth,
-                borderColor: lamina.filo,
-                backgroundColor: lamina.tarjeta,
-                ...sombraDeVidrio(lamina.sombra),
-              }}
-            >
-              {t.filas.map((f) => (
-                <FilaDeLaLamina key={f.sitio.clave} fila={f} lamina={lamina} elegida={f.sitio.clave === elegida} alternar={alternar} />
-              ))}
-            </View>
-          ))
+        ? tarjetas.map((t) => <TarjetaDelMapa key={`tarjeta-${t.filas[0]!.sitio.clave}`} tarjeta={t} lamina={lamina} elegida={t.filas[0]!.sitio.clave === elegida} alternar={alternar} />)
         : null}
     </View>
   );
 }
 
 /**
- * Una fila de tarjeta: el rótulo del compositor, el valor y la diferencia con la toma anterior comparable y, con más de
- * una toma, el gráfico chico de esa medida. Crece con la letra de la persona; el alto y el ancho del gráfico los calculó
- * la composición, y el rótulo puede ir en dos líneas.
+ * La tarjeta de un sitio en el mapa (A1): 96 × 56 dp o más, el nombre arriba y el valor abajo, con la unidad más chica.
+ * Toda la tarjeta es el objetivo táctil de su sitio. La elegida lleva un borde propio y el nombre en negrita, no solo un
+ * color. La composición fijó su lugar y su alto, y cuántas líneas lleva el nombre: nunca se corta con «…».
  */
-function FilaDeLaLamina({
-  fila,
+function TarjetaDelMapa({
+  tarjeta,
   lamina,
   elegida,
   alternar,
 }: {
-  fila: FilaDeLaTarjeta;
+  tarjeta: TarjetaDeLaFigura;
   lamina: ColoresDeLamina;
   elegida: boolean;
   alternar: (clave: ClaveDeLaLamina) => void;
 }) {
+  const fila = tarjeta.filas[0]!;
   const { sitio } = fila;
-  const rotulo = { fontSize: LETRA.rotulo, lineHeight: INTERLINEA.rotulo, color: lamina.nombre, fontWeight: elegida ? ('800' as const) : ('500' as const) };
-  const valor = { fontSize: LETRA.valor, fontWeight: '700' as const, color: lamina.valor };
-  const detalle = { fontSize: LETRA.detalle, lineHeight: INTERLINEA.detalle, color: lamina.detalle };
+  const { numero: cifra, unidad } = partesDelValor(sitio.valor);
   return (
     <Pressable
       onPress={() => alternar(sitio.clave)}
       accessibilityRole="button"
       accessibilityState={{ selected: elegida }}
-      style={{ height: fila.alto, justifyContent: 'center', marginHorizontal: -6, paddingHorizontal: 5, borderRadius: 8, borderWidth: 1, borderColor: elegida ? lamina.valor : 'transparent' }}
+      style={({ pressed }) => ({
+        position: 'absolute',
+        left: tarjeta.x,
+        top: tarjeta.y,
+        width: tarjeta.ancho,
+        height: tarjeta.alto,
+        justifyContent: 'center',
+        paddingHorizontal: MAPA.relleno.horizontal - (elegida ? 1.5 : 0),
+        paddingVertical: MAPA.relleno.vertical - (elegida ? 1.5 : 0),
+        borderRadius: 12,
+        borderWidth: elegida ? 2 : StyleSheet.hairlineWidth,
+        borderColor: elegida ? lamina.valor : lamina.filo,
+        backgroundColor: lamina.tarjeta,
+        opacity: pressed ? 0.8 : 1,
+        ...sombraDeVidrio(lamina.sombra),
+      })}
     >
-      {fila.enLinea ? (
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 6 }}>
-          <Text style={[rotulo, { flexShrink: 1 }]} numberOfLines={1}>
-            {sitio.rotulo}
-          </Text>
-          <Text style={valor} numberOfLines={1}>
-            {sitio.valor}
-          </Text>
-        </View>
-      ) : (
-        <>
-          <Text style={rotulo} numberOfLines={fila.lineasDelRotulo}>
-            {sitio.rotulo}
-          </Text>
-          {/* El valor, contra el borde derecho como en las filas en línea: los valores forman una columna. */}
-          <Text style={[valor, { lineHeight: INTERLINEA.valor, textAlign: 'right' }]} numberOfLines={1}>
-            {sitio.valor}
-          </Text>
-        </>
-      )}
+      <Text style={{ fontSize: MAPA.letra.nombre, lineHeight: MAPA.interlinea.nombre, color: lamina.nombre, fontWeight: elegida ? '800' : '600' }} numberOfLines={fila.lineasDelRotulo}>
+        {sitio.rotulo}
+      </Text>
+      <Text style={{ fontSize: MAPA.letra.valor, lineHeight: MAPA.interlinea.valor, fontWeight: '800', color: lamina.valor, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
+        {cifra}
+        {unidad ? <Text style={{ fontSize: MAPA.letra.unidad, fontWeight: '600', color: lamina.detalle }}>{` ${unidad}`}</Text> : null}
+      </Text>
       {/* La diferencia, si la composición la pide; el mapa de DL-118 no la pide. */}
-      {sitio.diferencia ? <Text style={[detalle, { marginTop: 2 }]}>{sitio.diferencia}</Text> : null}
+      {sitio.diferencia ? <Text style={{ fontSize: MAPA.letra.diferencia, lineHeight: MAPA.interlinea.diferencia, color: lamina.detalle }}>{sitio.diferencia}</Text> : null}
     </Pressable>
   );
 }

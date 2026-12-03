@@ -175,6 +175,12 @@ const PARES_APK = [
   ['laminaValor', 'laminaTarjeta', TEXTO, 'valor de un sitio en la lámina de la toma'],
   ['laminaDetalle', 'laminaTarjeta', TEXTO, 'diferencia con la toma anterior en la lámina'],
   ['laminaContorno', 'laminaFondo', NO_TEXTO, 'contorno de la silueta sobre la lámina de la toma (1.4.11)'],
+  // DL-209 · «Tu día» en Inicio: la marca de cada dato y las barras y los puntos de su tira de siete días, en el color de
+  // su métrica (el del website), dentro de la celda. Son marcas de datos: 3:1 (1.4.11).
+  ...['metrica1', 'metrica2', 'metrica3'].flatMap((m) => [
+    [m, 'superficie', NO_TEXTO, `${m}: la tira de siete días de «Tu día», sobre una tarjeta opaca`],
+    [m, 'superficieElevada', NO_TEXTO, `${m}: la tira de siete días de «Tu día», sobre una ficha`],
+  ]),
 ];
 
 function verificar(tema, pares, nombreDelTema) {
@@ -521,6 +527,8 @@ function medicionesDeLaReceta(nombre) {
     ...['texto', 'tenue', 'acento'].map((f) => medir('la cabecera con contenido detrás', f, sobre(fondo, t.cabeceraFondo), TEXTO)),
     // La caja del ícono de una tarjeta (AV2-T25): el ícono, en `azul`, sobre su tinte, en el vidrio o en lo opaco.
     medir('el ícono sobre su caja', 'azul', { ...sobre(nivel1, t.iconoFondo), ...sobre(opacas, t.iconoFondo) }, NO_TEXTO),
+    // DL-209 · las marcas de los tres datos de «Tu día», en la tarjeta de vidrio de Inicio (nivel 1 y nivel 2).
+    ...['metrica1', 'metrica2', 'metrica3'].map((m) => medir('la tira de un dato de «Tu día», en la tarjeta', m, { ...nivel1, ...nivel2, ...opacas }, NO_TEXTO)),
   ];
 }
 
