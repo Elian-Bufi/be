@@ -15,6 +15,7 @@
  */
 import {
   COPY_ENTRENAMIENTO,
+  CUANDO_EN_LA_APP,
   type HistorialDeEntrenamientoResponse,
   type Resultado,
   type ResumenDeVersionDePlanDeEntrenamiento,
@@ -26,6 +27,8 @@ import { api } from '../api';
 import { ejerciciosConSusBloques } from '../bloques-en-pantalla';
 import { Cargando, ErrorConReintento } from '../estados';
 import { useDiaDeLaApi } from '../dia-de-la-api';
+import { Ejemplo, useEjemplosVisibles } from '../ejemplo';
+import { filasDelHistorialDeEjemplo, seMuestraElEjemplo, vacioDeLaLista } from '../ejemplos-en-el-telefono';
 import { dia, ultimosDiasEnZona, ultimosDiasHasta } from '../formato';
 import { DIAS_DEL_HISTORIAL, filaDePlan, filaDeSesion, TEXTOS_DEL_HISTORIAL, type FilaDelHistorial } from '../historial-en-filas';
 import { Icono } from '../icono';
@@ -115,6 +118,7 @@ export function ContenidoDelHistorial({
   }, [cargar]);
 
   const sinA3 = sesiones.tipo === 'sinA3' || planes.tipo === 'sinA3';
+  const visibles = useEjemplosVisibles();
 
   return (
     <View>
@@ -129,11 +133,13 @@ export function ContenidoDelHistorial({
       ) : (
         <>
           <Seccion titulo={COPY_ENTRENAMIENTO.sesionesRegistradas}>
-            {sesiones.tipo === 'cargando' ? <Cargando /> : null}
+            {sesiones.tipo === 'cargando' ? <Cargando forma="lista" /> : null}
             {sesiones.tipo === 'error' ? <ErrorConReintento sinConexion={sesiones.sinConexion} onReintentar={cargar} /> : null}
             {sesiones.tipo === 'listo' && sesiones.datos.length === 0 ? <EstadoVacio icono="calendario" {...TEXTOS_DE_LA_VUELTA.vacios.sinSesionesEnElPeriodo} accion={{ texto: TEXTOS_DE_LA_VUELTA.vacios.sinSesionesEnElPeriodo.accion, onPress: () => volverAHoy('entrenamiento', hoy) }} /> : null}
             {/* AV2-22: la lista dice su período, y cada sesión es una fila que se toca entera, sin botón propio. */}
             <Text style={estilos.periodo}>{TEXTOS_DEL_HISTORIAL.periodo}</Text>
+            {/* DL-211: sin ninguna sesión en el período, debajo, cómo se van a ver. */}
+            {seMuestraElEjemplo(vacioDeLaLista(sesiones), visibles) ? <EjemploDelHistorial /> : null}
             {sesiones.tipo === 'listo'
               ? sesiones.datos.map((e, i) => (
                   <FilaQueAbreElHistorial key={e.executionId} fila={filaDeSesion(e)} ultima={i === sesiones.datos.length - 1} onPress={() => ir({ nombre: 'ejecucion-de-entrenamiento', id: e.executionId })} />
@@ -142,7 +148,7 @@ export function ContenidoDelHistorial({
           </Seccion>
 
           <Seccion titulo={COPY_ENTRENAMIENTO.tusPlanes}>
-            {planes.tipo === 'cargando' ? <Cargando /> : null}
+            {planes.tipo === 'cargando' ? <Cargando forma="lista" /> : null}
             {planes.tipo === 'error' ? <ErrorConReintento sinConexion={planes.sinConexion} onReintentar={cargar} /> : null}
             {planes.tipo === 'listo' && planes.datos.length === 0 ? <Parrafo>{COPY_ENTRENAMIENTO.sinPlanesEnHistorial}</Parrafo> : null}
             {planes.tipo === 'listo'
@@ -154,6 +160,18 @@ export function ContenidoDelHistorial({
         </>
       )}
     </View>
+  );
+}
+
+/** DL-211 · tres sesiones realizadas de ejemplo, en las filas de siempre; ninguna abre nada. */
+function EjemploDelHistorial() {
+  const filas = filasDelHistorialDeEjemplo(useDiaDeLaApi());
+  return (
+    <Ejemplo cuando={CUANDO_EN_LA_APP.sesiones}>
+      {filas.map((f, i) => (
+        <FilaQueAbreElHistorial key={f.id} fila={f} ultima={i === filas.length - 1} onPress={() => undefined} />
+      ))}
+    </Ejemplo>
   );
 }
 
@@ -216,7 +234,7 @@ export function PantallaDePlanDeEntrenamiento({ token, id, salir }: { token: str
     void cargar();
   }, [cargar]);
 
-  if (carga.tipo === 'cargando') return <Cargando />;
+  if (carga.tipo === 'cargando') return <Cargando forma="plan" />;
   if (carga.tipo === 'sinA3') return <Aviso tipo="info" titulo={COPY_ENTRENAMIENTO.historialNecesitaA3} />;
   if (carga.tipo === 'error') return <ErrorConReintento sinConexion={carga.sinConexion} onReintentar={cargar} />;
 

@@ -138,7 +138,7 @@ export function PantallaDeTusDatos({ token, salir, ir }: { token: string; salir:
       </Seccion>
       <Seccion titulo={D.pedidos.titulo} icono="lista">
         {lecturaFallida ? <ErrorConReintento sinConexion={lecturaFallida.sinConexion} onReintentar={() => void leer()} /> : null}
-        {!lecturaFallida && pedidos === null ? <Cargando /> : null}
+        {!lecturaFallida && pedidos === null ? <Cargando forma="renglones" /> : null}
         {pedidos && pedidos.length === 0 ? <Parrafo tenue>{D.pedidos.vacio}</Parrafo> : null}
         {pedidos?.map((p) => (
           <Tarjeta key={p.requestId}>

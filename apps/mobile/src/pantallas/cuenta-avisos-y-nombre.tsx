@@ -81,7 +81,7 @@ export function SeccionDeAvisos({ token, identidadId, sesionPerdida }: { token: 
   return (
     <Seccion titulo={COPY_NOVEDADES.avisosTitulo}>
       <Parrafo tenue>{COPY_NOVEDADES.avisosExplicacion}</Parrafo>
-      {estado === null ? <Cargando /> : null}
+      {estado === null ? <Cargando forma="renglones" /> : null}
       {estado?.tipo === 'activos' ? <Parrafo>{COPY_NOVEDADES.avisosActivos}</Parrafo> : null}
       {estado?.tipo === 'apagados' ? <Parrafo>{COPY_NOVEDADES.avisosInactivos}</Parrafo> : null}
       {estado?.tipo === 'sin-permiso' ? <Aviso tipo="info" titulo={COPY_NOVEDADES.avisosSinPermiso} /> : null}
@@ -97,7 +97,7 @@ export function SeccionDeAvisos({ token, identidadId, sesionPerdida }: { token: 
       ) : null}
       {activos ? (
         <>
-          {preferencias.tipo === 'cargando' ? <Cargando /> : null}
+          {preferencias.tipo === 'cargando' ? <Cargando forma="renglones" /> : null}
           {preferencias.tipo === 'error' ? <ErrorConReintento sinConexion={preferencias.sinConexion} onReintentar={cargarPreferencias} /> : null}
           {preferencias.tipo === 'listo' ? (
             <>
@@ -183,7 +183,7 @@ export function SeccionDeTuNombre({
 
   return (
     <Seccion titulo="Tu nombre">
-      {perfil.tipo === 'cargando' ? <Cargando /> : null}
+      {perfil.tipo === 'cargando' ? <Cargando forma="renglones" /> : null}
       {perfil.tipo === 'error' ? <ErrorConReintento sinConexion={perfil.sinConexion} onReintentar={cargar} /> : null}
       {perfil.tipo === 'listo' ? (
         <>

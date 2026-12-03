@@ -108,7 +108,7 @@ export function PantallaDeCorreccion({ token, id, salir, ir }: { token: string; 
 
   // Corregir es una escritura: denegada con el 404 no revelador, el registro se retira de la pantalla.
   if (retirado) return <Aviso tipo="info" titulo={COPY_ENTRENAMIENTO.planNoDisponible} />;
-  if (!lectura) return <Cargando />;
+  if (!lectura) return <Cargando forma="plan" />;
   if (lectura.tipo === 'error') return <ErrorConReintento sinConexion={lectura.sinConexion} onReintentar={cargar} />;
   return (
     <FormularioDeLaCorreccion

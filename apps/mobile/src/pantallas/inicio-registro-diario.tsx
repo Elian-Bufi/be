@@ -9,11 +9,13 @@
  *   estado completo del día y la versión que se vio: un 409 vuelve a leer y lo dice una vez, sin pisar nada.
  * - Se muestra el dato, sin calificarlo: ni metas, ni rachas, ni «poco» o «bien».
  */
-import { COPY_REGISTRO_DIARIO as C, leerDato, textoParaEditar, valorDelDato, type DatoDelRegistroDiario, type DiaDelRegistro, type Resultado } from '@be/domain';
+import { COPY_REGISTRO_DIARIO as C, CUANDO_EN_LA_APP, diaDelRegistroDeEjemplo, leerDato, textoParaEditar, valorDelDato, type DatoDelRegistroDiario, type DiaDelRegistro, type Resultado } from '@be/domain';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { api } from '../api';
 import { accesibilidadDelDesplegable } from '../desplegable';
+import { Ejemplo, useEjemplosVisibles } from '../ejemplo';
+import { seMuestraElEjemplo, vacioDeLaLista } from '../ejemplos-en-el-telefono';
 import { SinActualizar } from '../estados';
 import { fechaCivil } from '../formato';
 import { useClaveDeIntento } from '../intento';
@@ -35,6 +37,7 @@ export function RegistroDiarioDeHoy({ token, sesionPerdida, ir }: { token: strin
   const { r, cargar, sinActualizar } = useMiRegistroDiario(token, sesionPerdida);
   const [abierto, setAbierto] = useState<DatoDelRegistroDiario | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const visibles = useEjemplosVisibles();
 
   if (!r || !r.ok) {
     let contenido;
@@ -53,6 +56,8 @@ export function RegistroDiarioDeHoy({ token, sesionPerdida, ir }: { token: strin
   return (
     <TarjetaDeInicio zona="inicio" icono="hoy" titulo={C.hoy}>
       <FilaDeDatos dia={dia} abierto={abierto} alTocar={(dato) => setAbierto((a) => (a === dato ? null : dato))} />
+      {/* DL-211: sin nada cargado en los últimos 14 días, debajo, cómo se ve un día cargado. Con el primer dato, se va. */}
+      {!abierto && seMuestraElEjemplo(vacioDeLaLista({ tipo: 'listo', datos: datos.days }), visibles) ? <EjemploDelRegistroDiario hoy={datos.today} /> : null}
       {abierto ? (
         <EditorDelDato
           key={`${datos.today}-${abierto}`}
@@ -75,6 +80,15 @@ export function RegistroDiarioDeHoy({ token, sesionPerdida, ir }: { token: strin
       <Boton texto={C.verLosUltimosDias} tipo="enlace" icono="derecha" iconoAlFinal onPress={() => ir({ nombre: 'mi-registro-diario' })} />
       <SinActualizar visible={sinActualizar} onReintentar={() => void cargar()} />
     </TarjetaDeInicio>
+  );
+}
+
+/** DL-211 · un día cargado de ejemplo, en las celdas de siempre; ninguna se toca ni abre el editor. */
+function EjemploDelRegistroDiario({ hoy }: { hoy: string }) {
+  return (
+    <Ejemplo cuando={CUANDO_EN_LA_APP.registroDiario}>
+      <FilaDeDatos dia={diaDelRegistroDeEjemplo(hoy)} abierto={null} alTocar={() => undefined} />
+    </Ejemplo>
   );
 }
 

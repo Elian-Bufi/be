@@ -99,7 +99,7 @@ export function InformacionDeFotos({
             <Text style={ui.tituloDeSeccion} accessibilityRole="header">
               {COPY_EVIDENCIA_VISUAL.antesDeTuPrimeraFoto}
             </Text>
-            {carga.tipo === 'cargando' ? <Cargando /> : null}
+            {carga.tipo === 'cargando' ? <Cargando forma="renglones" /> : null}
             {carga.tipo === 'error' ? <ErrorConReintento mensaje={COPY_EVIDENCIA_VISUAL.noSeCargo} sinConexion={carga.sinConexion} onReintentar={() => void cargar()} /> : null}
             {datos ? (
               <>

@@ -22,11 +22,11 @@ import { ARO_DE_HOY, formaDelDiaDeLaTira, ladoDelDiaDeLaTira, type TiraDeLaSeman
 import { estilosPorTema } from '../ui';
 import { useSuperficie } from '../vidrio';
 
-export function TiraDeLaSemana({ tira }: { tira: Tira }) {
+export function TiraDeLaSemana({ tira, anchoQueFalta = 0 }: { tira: Tira; /** Lo que ocupa lo que la envuelve (el borde de un ejemplo, DL-211). */ anchoQueFalta?: number }) {
   const { estilo } = useSuperficie();
   const { width, fontScale } = useWindowDimensions();
   // Siete columnas dentro de la tarjeta, a todo el ancho: el círculo crece con la letra y, con su aro, no pasa su columna.
-  const lado = ladoDelDiaDeLaTira(width, fontScale);
+  const lado = ladoDelDiaDeLaTira(width - anchoQueFalta, fontScale);
   const forma = formaDelDiaDeLaTira(lado);
   return (
     <View style={[estilos.tarjeta, estilo]} accessible accessibilityLabel={tira.paraLeer}>

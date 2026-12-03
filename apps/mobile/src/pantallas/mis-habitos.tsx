@@ -116,7 +116,7 @@ export function PantallaDeMisHabitos({ token, salir, ir, subir }: { token: strin
   }, [cargar, cargarPedidos]);
 
   let cuerpo;
-  if (r === null) cuerpo = <Cargando />;
+  if (r === null) cuerpo = <Cargando forma="lista" />;
   else if (!r.ok) {
     // DL-115 · sin el A3, lo propio no se lee (08:406): no es un error, y lo contado sigue guardado.
     cuerpo = faltaElA3(r) ? (

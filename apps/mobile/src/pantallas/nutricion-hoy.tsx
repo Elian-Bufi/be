@@ -25,6 +25,8 @@ import {
   COPY_ANTROPOMETRIA,
   COPY_NUTRICION,
   COPY_REGISTRO_DE_COMIDAS,
+  CUANDO_EN_LA_APP,
+  hoyDeNutricionDeEjemplo,
   textoDeComidaRegistrada,
   type HoyConOpcionesResponse,
   type OpcionConMacros,
@@ -39,6 +41,8 @@ import { anuncioDeLaOpcion, controlesDelCarrusel, desplazamientoDe, indiceDeLaOp
 import { intentoDeLaComida } from '../comando-de-registro';
 import { comidaPedidaOElegida, comidaQueSeMuestra, comidaRegistrada, etiquetaDeLaComida, fichasPorFila, LETRA_DE_LA_FICHA, registroDeLaComida, RELLENO_DE_LA_FICHA, SEPARACION_DE_LAS_FICHAS } from '../comidas-de-hoy';
 import { useDiaDeLaApi } from '../dia-de-la-api';
+import { Ejemplo, useEjemplosVisibles } from '../ejemplo';
+import { seMuestraElEjemplo, vacioDelPlan } from '../ejemplos-en-el-telefono';
 import { Cargando, ErrorConReintento, SinActualizar } from '../estados';
 import { fechaLarga } from '../formato';
 import { Icono } from '../icono';
@@ -220,6 +224,7 @@ function DiaDeNutricion({
   };
 
   const plan = hoy.plan;
+  const visibles = useEjemplosVisibles();
   return (
     <View>
       <View style={estilos.filaDeLaFecha}>
@@ -230,6 +235,8 @@ function DiaDeNutricion({
       </View>
       {/* Vacía: qué va a aparecer acá y el siguiente paso (vuelta 2), no solo que no hay plan. */}
       {hoy.planState === 'NO_ACTIVE_PLAN' ? <EstadoVacio icono="nutricion" {...TEXTOS_DE_LA_VUELTA.vacios.nutricionSinPlan} accion={{ texto: TEXTOS_DE_LA_VUELTA.vacios.nutricionSinPlan.accion, onPress: () => ir({ nombre: 'vinculos' }) }} /> : null}
+      {/* DL-211: debajo del vacío, cómo se va a ver el día con un plan. */}
+      {seMuestraElEjemplo(vacioDelPlan(hoy.planState), visibles) ? <EjemploDeNutricionHoy hoy={hoy.date} /> : null}
       {hoy.planState === 'NOT_AVAILABLE' ? (
         <Aviso tipo="info" titulo={COPY_NUTRICION.planNoDisponible}>
           <Boton texto={COPY_REGISTRO_DE_COMIDAS.irAVinculos} tipo="secundario" onPress={() => ir({ nombre: 'vinculos' })} />
@@ -283,6 +290,24 @@ function DiaDeNutricion({
         </View>
       ) : null}
     </View>
+  );
+}
+
+/**
+ * DL-211 · el ejemplo de Nutrición hoy, sin plan: las cuatro comidas del plan de ejemplo en sus fichas de siempre, con el
+ * desayuno y el almuerzo registrados, y debajo las opciones de la merienda, que son recetas del Recetario de BE.
+ */
+function EjemploDeNutricionHoy({ hoy }: { hoy: string }) {
+  const { data } = hoyDeNutricionDeEjemplo(hoy);
+  const merienda = data.meals.find((m) => m.recordId === null)!;
+  return (
+    <Ejemplo cuando={CUANDO_EN_LA_APP.nutricion}>
+      <FichasDeComidas comidas={data.meals} registros={data.records} elegida={merienda.mealId} alElegir={() => undefined} />
+      <Text style={estilos.pregunta}>{merienda.label}</Text>
+      {merienda.options.map((o) => (
+        <Parrafo key={o.optionId}>{`Opción ${o.order}: ${o.label}`}</Parrafo>
+      ))}
+    </Ejemplo>
   );
 }
 

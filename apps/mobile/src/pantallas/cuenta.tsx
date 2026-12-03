@@ -121,7 +121,7 @@ export function PantallaDeCuenta({
       {seccion === 'datos' ? (
         <>
       <Seccion titulo="Estado de la cuenta">
-        {cuenta.tipo === 'cargando' ? <Cargando /> : null}
+        {cuenta.tipo === 'cargando' ? <Cargando forma="renglones" /> : null}
         {cuenta.tipo === 'error' ? <ErrorConReintento sinConexion={cuenta.sinConexion} onReintentar={cargarCuenta} /> : null}
         {cuenta.tipo === 'listo' ? (
           <>
@@ -140,7 +140,7 @@ export function PantallaDeCuenta({
       <SeccionDeDatosDelPerfil token={token} sesionPerdida={sesionPerdida} perfilCompartido={perfilCompartido} />
 
       <Seccion titulo={COPY_VINCULO.tuIdentificador}>
-        {cuenta.tipo === 'cargando' ? <Cargando /> : null}
+        {cuenta.tipo === 'cargando' ? <Cargando forma="renglones" /> : null}
         {cuenta.tipo === 'error' ? <ErrorConReintento sinConexion={cuenta.sinConexion} onReintentar={cargarCuenta} /> : null}
         {cuenta.tipo === 'listo' ? <TuIdentificador id={cuenta.datos.identityId} /> : null}
       </Seccion>

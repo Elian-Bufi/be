@@ -258,3 +258,5 @@ export * from './revisiones-en-el-tiempo';
 export * from './precios-publicos';
 // DL-211 (Dirección, 2026-12-02): los ejemplos de los vacíos, una sola fuente para la web y la app.
 export * from './ejemplos';
+// DL-211: los ejemplos de los vacíos de la app de la persona (Nutrición, Entrenamiento y Mi evolución).
+export * from './ejemplos-de-la-app';

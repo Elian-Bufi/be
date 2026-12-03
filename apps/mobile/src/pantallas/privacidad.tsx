@@ -97,7 +97,7 @@ export function PantallaDePrivacidad({
             <Parrafo>{COPY_VINCULO.a3RevocadaDetalle}</Parrafo>
           </Aviso>
         ) : null}
-        {a3.tipo === 'cargando' ? <Cargando /> : null}
+        {a3.tipo === 'cargando' ? <Cargando forma="renglones" /> : null}
         {a3.tipo === 'error' ? <ErrorConReintento mensaje={COPY.errorA3} sinConexion={a3.sinConexion} onReintentar={() => void cargarA3()} /> : null}
         {a3.tipo === 'listo' ? (
           <TratamientoDeDatosDeSalud

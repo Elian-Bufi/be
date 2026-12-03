@@ -80,6 +80,10 @@ import { corridaAbierta, enVivoDeLaCorrida, estadoLocal, eventosDeLaCorrida, typ
 import { useDiaDeLaApi } from '../dia-de-la-api';
 import { entrenamientoLocal, useEntrenamientoLocal } from '../entrenamiento-en-curso';
 import { Cargando, ErrorConReintento, SinActualizar } from '../estados';
+// DL-211: el ejemplo de una sesión, debajo del vacío sin plan.
+import { CUANDO_EN_LA_APP, sesionDeEjemplo } from '@be/domain';
+import { Ejemplo, useEjemplosVisibles } from '../ejemplo';
+import { seMuestraElEjemplo, vacioDeEntrenamiento } from '../ejemplos-en-el-telefono';
 import { fecha, fechaCivil, fechaLarga, hora as horaDe, ultimosDiasHasta } from '../formato';
 import { Icono } from '../icono';
 import { IconoDeEjercicio } from '../iconos-de-entrenamiento';
@@ -257,6 +261,32 @@ const VISTAS: readonly { readonly valor: VistaDeEntrenamiento; readonly texto: s
   { valor: 'HISTORIAL', texto: COPY_ENTRENAMIENTO_POR_SERIE.historial },
 ];
 
+/**
+ * DL-211 · el ejemplo de Entrenamiento sin plan: «Piernas A (ejemplo)», con sus tres ejercicios del catálogo de BE y lo
+ * planificado de cada uno, escrito como en el plan. «Empezar» está solo para que se vea: la pieza `Ejemplo` no deja
+ * tocarlo, y esta tarjeta no recibe la sesión ni acciones.
+ */
+function EjemploDeSesion() {
+  const sesion = sesionDeEjemplo();
+  return (
+    <Ejemplo cuando={CUANDO_EN_LA_APP.entrenamiento}>
+      <Tarjeta>
+        <Text style={estilosDelEjemplo.nombre}>{sesion.label}</Text>
+        <Text style={estilosDelEjemplo.detalle}>{ejerciciosYSeries(sesion.prescriptions)}</Text>
+        {sesion.prescriptions.map((p) => (
+          <Dato key={p.prescriptionId} etiqueta={p.exerciseName} valor={textoDePrescripcion(p)} apilado />
+        ))}
+        <Boton texto={TEXTOS_DE_LA_VUELTA.empezar} onPress={() => undefined} />
+      </Tarjeta>
+    </Ejemplo>
+  );
+}
+
+const estilosDelEjemplo = estilosPorTema((COLOR) => ({
+  nombre: { fontSize: 19, fontWeight: '800', color: COLOR.texto },
+  detalle: { fontSize: 14, lineHeight: 20, color: COLOR.tenue, marginBottom: 4 },
+}));
+
 export function PantallaDeEntrenamiento({ token, identidadId, salir, ir }: { token: string; identidadId: string; salir: (m: Salida) => void; ir: Ir }) {
   const sesionPerdida = useSesionPerdida(salir);
   const { retirado, accesoRetirado } = useAccesoRetirado();
@@ -267,6 +297,7 @@ export function PantallaDeEntrenamiento({ token, identidadId, salir, ir }: { tok
   // La clave nombra el día civil, en la zona con la que la API resuelve «hoy». A la medianoche cambia, y se vuelve a leer.
   const hoyDeLaApi = useDiaDeLaApi();
   const { r, cargar, sinActualizar } = useLecturaRecordada(token, `entrenamiento-hoy:${hoyDeLaApi}`, pedir, sesionPerdida);
+  const visibles = useEjemplosVisibles();
 
   let contenido: ReactNode;
   // «Tu historial» no depende del plan (DL-096): se ve aunque Hoy y Plan no estén disponibles.
@@ -294,7 +325,15 @@ export function PantallaDeEntrenamiento({ token, identidadId, salir, ir }: { tok
           </Aviso>
         ) : null}
         {vista === 'HOY' ? (
-          <HoyDeEntrenamiento hoy={hoy} token={token} sesionPerdida={sesionPerdida} accesoRetirado={accesoRetirado} ir={ir} recargar={() => void cargar()} />
+          <HoyDeEntrenamiento
+            hoy={hoy}
+            token={token}
+            sesionPerdida={sesionPerdida}
+            accesoRetirado={accesoRetirado}
+            ir={ir}
+            recargar={() => void cargar()}
+            ejemplo={seMuestraElEjemplo(vacioDeEntrenamiento(r), visibles) ? <EjemploDeSesion /> : null}
+          />
         ) : (
           <PlanPorSerie token={token} hoy={hoy} sesionPerdida={sesionPerdida} />
         )}
@@ -321,6 +360,7 @@ function HoyDeEntrenamiento({
   accesoRetirado,
   ir,
   recargar,
+  ejemplo = null,
 }: {
   hoy: HoyDeEntrenamientoResponse['data'];
   token: string;
@@ -328,6 +368,11 @@ function HoyDeEntrenamiento({
   accesoRetirado: (r: Resultado<unknown>) => boolean;
   ir: Ir;
   recargar: () => void;
+  /**
+   * DL-211: el ejemplo de una sesión, sin plan. Se dibuja solo si la API confirmó que no hay ninguna sesión en curso (ni
+   * en el teléfono): una sesión en curso es real y nunca convive con un ejemplo.
+   */
+  ejemplo?: ReactNode;
 }) {
   const local = useEntrenamientoLocal();
   // La sesión en curso de cualquier día, de este o de otro dispositivo. Si la API no la puede dar, vale la del teléfono.
@@ -388,6 +433,8 @@ function HoyDeEntrenamiento({
 
   return (
     <View>
+      {/* DL-211: debajo del vacío sin plan, el ejemplo, solo con la sesión en curso confirmada como ninguna. */}
+      {ejemplo && enCurso.r?.ok && !ahora ? ejemplo : null}
       <View style={estilos.filaDeLaFecha}>
         <Icono nombre="calendario" tamano={20} tono="acento" />
         <Text style={estilos.fechaDeHoy} accessibilityRole="header">
@@ -2180,7 +2227,7 @@ export function PantallaDeEjecucionDeEntrenamiento({
   }, [cargar]);
 
   // Esta pantalla solo lee: la corrección, que escribe, retira el contenido en la suya si el acceso ya no está.
-  if (!r) return <Cargando />;
+  if (!r) return <Cargando forma="plan" />;
   if (!r.ok) return <ErrorConReintento sinConexion={r.tipo === 'RED'} onReintentar={cargar} />;
   const x = r.datos.data;
   const vigente = x.effectiveView.kind === 'CORRECTED' ? x.corrections.find((c) => c.correctionId === (x.effectiveView as { correctionId: string }).correctionId) : null;

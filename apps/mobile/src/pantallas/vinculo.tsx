@@ -88,7 +88,7 @@ export function PantallaDeVinculo({
   const recargar = () => void cargar();
 
   const contenido = () => {
-    if (carga.tipo === 'cargando') return <Cargando />;
+    if (carga.tipo === 'cargando') return <Cargando forma="lista" />;
     if (carga.tipo === 'error') return <ErrorConReintento sinConexion={carga.sinConexion} onReintentar={recargar} />;
     if (carga.tipo === 'no-revelable') {
       return (

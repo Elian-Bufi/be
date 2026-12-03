@@ -31,7 +31,9 @@
  */
 import {
   COPY_ANTROPOMETRIA,
+  CUANDO_EN_LA_APP,
   ETIQUETA_DE_FAMILIA,
+  evolucionDeEjemplo,
   FAMILIA_DE_METRICA,
   numero,
   tomasDelPeriodo,
@@ -57,6 +59,9 @@ import {
   type ContenidoDeLaToma,
   type VistaVisible,
 } from '../disposicion-de-la-toma';
+import { useDiaDeLaApi } from '../dia-de-la-api';
+import { Ejemplo, useEjemplosVisibles } from '../ejemplo';
+import { medidaDeEjemplo, seMuestraElEjemplo, vacioDeLosDatosDeLaEvolucion } from '../ejemplos-en-el-telefono';
 import { Cargando, ErrorConReintento, SinActualizar } from '../estados';
 import { dia, fechaCivil, fechaCorta, medidaConUnDecimal } from '../formato';
 import { conNombresPorFecha } from '../nombres-de-las-tomas';
@@ -64,13 +69,13 @@ import { memoria, useLecturaRecordada, useSeleccionRecordada } from '../lecturas
 import { leerMiEvolucion } from '../lecturas-de-las-zonas';
 import { useSesionPerdida, type Ruta, type Salida, type VistaDeEvolucion } from '../navegacion';
 import { AYUDA_DE_MI_EVOLUCION, VISTAS_DE_MI_EVOLUCION } from '../pasos-de-las-ayudas';
-import { resumenDe } from '../serie-de-la-medida';
+import { resumenDe, serieDeLaMedida } from '../serie-de-la-medida';
 import { enumerar } from '../textos-por-toma';
-import { Aviso, Ayuda, AyudaPorPasos, Boton, Desplegable, estilosPorTema, Parrafo, Pestanas, Rotulo, Titulo } from '../ui';
+import { Aviso, Ayuda, AyudaPorPasos, Boton, Cifra, Desplegable, estilosPorTema, Parrafo, Pestanas, Rotulo, Tarjeta, Titulo } from '../ui';
 import { estaEnLaFigura, FiguraDeLaToma } from './figura-de-la-toma';
 import { Indicadores } from './indicadores';
 import { Progreso } from './progreso';
-import { textoDeLaClase, textoDelCambio } from './progreso-de-una-medida';
+import { GraficoCompacto, textoDeLaClase, textoDelCambio } from './progreso-de-una-medida';
 
 type Datos = EvolucionResponse['data'];
 
@@ -130,6 +135,27 @@ export function PantallaDeMiEvolucion({
 }
 
 /**
+ * DL-211 · el ejemplo de «Mi evolución», sin ninguna medición: el peso de la última toma, el cambio desde la anterior y
+ * el gráfico chico de las tres tomas, con la misma lógica que una tarjeta de Progreso.
+ */
+function EjemploDeEvolucion() {
+  const hoy = useDiaDeLaApi();
+  const { data } = useMemo(() => evolucionDeEjemplo(hoy), [hoy]);
+  const serie = useMemo(() => serieDeLaMedida(data, 'peso', null), [data]);
+  const m = medidaDeEjemplo(hoy);
+  return (
+    <Ejemplo cuando={CUANDO_EN_LA_APP.mediciones}>
+      <Tarjeta>
+        <Text style={estilos.fechaDeLaToma}>{m.titulo}</Text>
+        <Cifra valor={m.valor} unidad={m.unidad} tamano={28} />
+        <Text style={estilos.otraToma}>{m.cambio}</Text>
+        <GraficoCompacto observaciones={serie.observaciones} tomas={serie.tomas} tramos={serie.tramos} periodo={data.period} zonaHoraria={data.period.timeZone} elegida={serie.observaciones.length - 1} />
+      </Tarjeta>
+    </Ejemplo>
+  );
+}
+
+/**
  * «Mi evolución» por tareas. Arriba, las vistas; debajo, la fecha de la toma que muestra la vista y cuál es. La fecha
  * con la que se compara cada medida va en su tarjeta, porque cada una puede tener otra anterior comparable (ajuste de
  * Dirección del 2026-10-05). La vista, la toma y la medida elegidas se recuerdan mientras dure la sesión, y la medida
@@ -140,6 +166,7 @@ const Evolucion = memo(function Evolucion({ datos, token }: { datos: Datos; toke
   // DL-117 · el selector de tomas, una por evaluación; desde AV2-20, nombradas por su fecha. Sin elección, la última.
   const [pedida, setPedida] = useSeleccionRecordada<string | null>(token, 'mi-evolucion:toma', null);
   const [medida, setMedida] = useSeleccionRecordada<string | null>(token, 'mi-evolucion:medida', null);
+  const visibles = useEjemplosVisibles();
   // Las tomas por su fecha, nunca «T1» (AV2-20).
   const tomas = useMemo(() => conNombresPorFecha(tomasDelPeriodo(datos)), [datos]);
   const contenidos = useMemo(() => {
@@ -157,10 +184,14 @@ const Evolucion = memo(function Evolucion({ datos, token }: { datos: Datos; toke
   const periodo = `${COPY_ANTROPOMETRIA.periodo}: ${dia(`${datos.period.start}T12:00:00Z`)} — ${dia(`${datos.period.end}T12:00:00Z`)}`;
   if (sinMediciones(datos) || !visible || !ultima) {
     return (
-      <Aviso tipo="info" titulo={COPY_ANTROPOMETRIA.sinMediciones}>
-        <Parrafo tenue>Las mediciones las registra el profesional con el que tenés un vínculo activo en Antropometría.</Parrafo>
-        <Parrafo tenue>{periodo}</Parrafo>
-      </Aviso>
+      <>
+        <Aviso tipo="info" titulo={COPY_ANTROPOMETRIA.sinMediciones}>
+          <Parrafo tenue>Las mediciones las registra el profesional con el que tenés un vínculo activo en Antropometría.</Parrafo>
+          <Parrafo tenue>{periodo}</Parrafo>
+        </Aviso>
+        {/* DL-211: sin ninguna medición, debajo, cómo se va a ver el peso en el tiempo. */}
+        {seMuestraElEjemplo(vacioDeLosDatosDeLaEvolucion(datos), visibles) ? <EjemploDeEvolucion /> : null}
+      </>
     );
   }
   const tieneDatos = (t: TomaDelPeriodo) => tieneDatosPara(visible, contenidos.get(t.evaluacionId)!);

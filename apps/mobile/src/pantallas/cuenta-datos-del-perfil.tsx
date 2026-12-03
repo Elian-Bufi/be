@@ -83,7 +83,7 @@ export function SeccionDeDatosDelPerfil({
   if (perfil.tipo !== 'listo') {
     return (
       <Seccion titulo={C.titulo}>
-        {perfil.tipo === 'cargando' ? <Cargando /> : <ErrorConReintento sinConexion={perfil.sinConexion} onReintentar={recargar} />}
+        {perfil.tipo === 'cargando' ? <Cargando forma="renglones" /> : <ErrorConReintento sinConexion={perfil.sinConexion} onReintentar={recargar} />}
       </Seccion>
     );
   }
