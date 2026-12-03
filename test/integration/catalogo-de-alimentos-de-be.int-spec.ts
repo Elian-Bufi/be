@@ -1,5 +1,5 @@
 /**
- * DL-210 (pedido de Dirección del 2026-12-02) · el catálogo de alimentos de BE desde Administración, por la API real contra
+ * DL-215 (pedido de Dirección del 2026-12-02) · el catálogo de alimentos de BE desde Administración, por la API real contra
  * PostgreSQL: TEST-ABA-01 a 10.
  *
  * - **El alta** (API-ALI-12): en el canon, con todo (valores, fuente, grupo, medidas, otros nombres); la ven los profesionales
@@ -103,7 +103,7 @@ function recetaCon(pro: Parte, alimentoId: string, versionId: string) {
     .send({ name: unico('Receta de prueba'), description: null, servings: 1, steps: [], ingredients: [{ catalogItemId: alimentoId, catalogItemVersionId: versionId, quantity: { value: 50, unit: 'g' }, preparationState: 'RAW' }] });
 }
 
-describe('DL-210 · el catálogo de alimentos de BE en Administración', () => {
+describe('DL-215 · el catálogo de alimentos de BE en Administración', () => {
   it('TEST-ABA-01: el alta, con todo, en el canon: la ven los profesionales «Verificado» con su fuente y Administración la encuentra por otro nombre', async () => {
     const nombre = unico('Avena instantánea');
     const e = await crear({
@@ -345,7 +345,7 @@ describe('DL-210 · el catálogo de alimentos de BE en Administración', () => {
     expect(versiones.map((v) => v.disponibilidad)).toEqual(['DISPONIBLE', 'RETIRADO']);
     expect(versiones[1]!.procedencia).toMatchObject({ cambio: ['BAJA'], via: 'ADMINISTRACION', operacion: 'API-ALI-14', motivo: 'Duplicado de otro', canon: { fuente: 'Rótulo' } });
 
-    // Volver a darlo de alta: aparece otra vez y se cita de nuevo en una receta (DL-210: «retirado» es la versión vigente).
+    // Volver a darlo de alta: aparece otra vez y se cita de nuevo en una receta (DL-215: «retirado» es la versión vigente).
     const vuelta = ok(await disponibilidad(e.catalogItemId, { expectedVersion: baja.version, decision: 'REINSTATE' }).expect(200));
     expect(vuelta.available).toBe(true);
     expect((await buscador(c.pro, nombre)).map((x) => x.catalogItemId)).toContain(e.catalogItemId);

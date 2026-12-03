@@ -21944,7 +21944,7 @@
       "post": {
         "operationId": "API-ALI-09",
         "summary": "Sumar al canon: un alimento verificado de BE, que ven todos los profesionales de Nutrición («Verificado» en el buscador, con su fuente), con el nombre, la composición cada 100 g, el grupo (opcional) y la fuente citada (source, obligatoria, de 1 a 500). Puede partir de los valores de una carga a mano (fromCatalogItemId) y marcar cargas a mano como sus equivalentes (equivalentCatalogItemIds, hasta 50): el buscador de cada autor le sugiere el verificado justo antes del suyo, y lo suyo no cambia en sus planes ni en sus registros. Una carga que no existe, que no es a mano o que está retirada: 422 VALIDATION_FAILED con su ruta. Queda auditada, sin los textos.",
-        "description": "Fuente: WP-NUTRICION-ALIMENTOS, segundo tramo (NUA-D16; decisión de Dirección del 2026-11-19) · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI) · DEUDA_LEGAJO DL-180 · desde DL-210, el nombre no se repite entre los alimentos de BE disponibles (NAME_ALREADY_IN_CATALOG). AuthN: SESSION_MFA.",
+        "description": "Fuente: WP-NUTRICION-ALIMENTOS, segundo tramo (NUA-D16; decisión de Dirección del 2026-11-19) · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI) · DEUDA_LEGAJO DL-180 · desde DL-215, el nombre no se repite entre los alimentos de BE disponibles (NAME_ALREADY_IN_CATALOG). AuthN: SESSION_MFA.",
         "security": [
           {
             "sesion": []
@@ -22291,7 +22291,7 @@
       "post": {
         "operationId": "API-ALI-10",
         "summary": "El catálogo de alimentos de BE para Administración: la tabla oficial (USDA FoodData Central · SR Legacy), el canon, lo importado de Open Food Facts y, solo en test y desarrollo, la demostración; nunca una carga a mano de un profesional. Cada uno con su versión vigente, su token de concurrencia, sus valores, su grupo, sus medidas caseras, sus otros nombres, su origen, su fuente y qué se puede cambiar (editable). q busca en el nombre y en los otros nombres (Sin tildes ni mayúsculas, y cada palabra en cualquier orden, en singular o en plural; «de», «con», «y» y los demás conectores cortos no se exigen si hay otras palabras. Si así no aparece nada o casi nada (menos de 3), la primera página se completa con nombres parecidos (errores de tipeo), y esos no tienen página siguiente. Orden: el nombre igual a lo escrito, los que empiezan con la primera palabra, los que tienen todas y los parecidos; dentro de cada grupo, lo más nuevo primero, y los parecidos del más parecido al menos parecido, con el nombre entero más cercano a lo escrito primero cuando se parecen igual (DL-139). Busca también en los nombres alternativos vigentes de cada ítem («aguacate» encuentra «Palta», «bench press», «Press de banca»), con las mismas reglas: todas las palabras tienen que estar en un mismo nombre, y el grupo es el del nombre que mejor coincide (DL-141). En producción no ofrece lo sembrado como demostración (provenance BE_SYNTHETIC_SEED), y un plan, una plantilla, una receta o un habitual nuevos tampoco lo aceptan; en test y en desarrollo, sí (UF-09, DL-169).); state elige los disponibles (por omisión), los dados de baja o todos (ALL); origin y group filtran. La consulta va en el cuerpo y queda auditada.",
-        "description": "Fuente: Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-210. AuthN: SESSION_MFA.",
+        "description": "Fuente: Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-215. AuthN: SESSION_MFA.",
         "security": [
           {
             "sesion": []
@@ -22923,7 +22923,7 @@
       "get": {
         "operationId": "API-ALI-11",
         "summary": "Un alimento del catálogo de BE, con todo lo que se edita, su token de concurrencia (version), su historia por adición (history: qué cambió, quién y cuándo), cuántas cargas a mano lo tienen como su equivalente verificado (equivalentOf) y las recetas del Recetario de BE que lo citan, con si citan la versión de hoy (recipeBookUses). Una carga a mano de un profesional, o uno que no existe: 404. Queda auditada.",
-        "description": "Fuente: Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-210. AuthN: SESSION_MFA.",
+        "description": "Fuente: Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-215. AuthN: SESSION_MFA.",
         "security": [
           {
             "sesion": []
@@ -23482,7 +23482,7 @@
       "post": {
         "operationId": "API-ALI-12",
         "summary": "Dar de alta un alimento en el canon de BE: el nombre, los valores cada 100 g o cada 100 ml (la base no cambia después), la fuente citada (obligatoria, de 1 a 500), y si se quiere el grupo, las medidas caseras y los otros nombres. Nace de BE, sin profesional que lo cargue, y lo ven todos los profesionales de Nutrición como «Verificado». Otro disponible con el mismo nombre (sin tildes ni mayúsculas): 422 NAME_ALREADY_IN_CATALOG; valores fuera de rango (un macronutriente, la suma, la fibra o la energía): 422 con su ruta; un nombre alternativo repetido: 422. La procedencia dice que lo cargó Administración y quién; queda auditada, sin los textos.",
-        "description": "Fuente: Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-210. AuthN: SESSION_MFA.",
+        "description": "Fuente: Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-215. AuthN: SESSION_MFA.",
         "security": [
           {
             "sesion": []
@@ -24211,7 +24211,7 @@
       "post": {
         "operationId": "API-ALI-13",
         "summary": "Cambiar un alimento del catálogo de BE contra la versión que se vio (expectedVersion; si cambió, 409 VERSION_CONFLICT). Cada campo presente reemplaza al vigente y el ausente no cambia: el nombre, los valores y la fuente son una versión nueva (las instantáneas de los planes activados, las recetas y los registros conservan la que citaban; la de la tabla oficial y la de Open Food Facts conservan su fuente externa y su correspondencia); el grupo, las medidas caseras y los otros nombres, la siguiente fila de su historia. Lo que el origen no deja cambiar (editable: los valores de la tabla oficial o de Open Food Facts, la base, la demostración): 422 con su ruta (COMPOSITION_LOCKED_TO_SOURCE, NOT_EDITABLE_FOR_ORIGIN, REFERENCE_AMOUNT_FIXED); cambiar los valores del canon sin la fuente de los nuevos: 422 SOURCE_REQUIRED; un nombre de otro disponible: 422 NAME_ALREADY_IN_CATALOG; quitar el grupo no se puede. Lo igual no agrega nada. Dado de baja: 422 INVALID_STATE_TRANSITION. Queda auditada.",
-        "description": "Fuente: Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-210. AuthN: SESSION_MFA.",
+        "description": "Fuente: Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-215. AuthN: SESSION_MFA.",
         "security": [
           {
             "sesion": []
@@ -24960,7 +24960,7 @@
       "post": {
         "operationId": "API-ALI-14",
         "summary": "Dar de baja (RETIRE, con un motivo opcional: una versión RETIRADO con el mismo nombre y los mismos valores; deja de aparecer en el buscador de los profesionales y de sugerirse como equivalente, y un borrador que lo usa hay que cambiarlo antes de activar) o volver a dar de alta (REINSTATE: una versión DISPONIBLE) un alimento del catálogo de BE, contra la versión que se vio. No se borra nada: los planes activados, las recetas y los registros que ya lo usan lo siguen mostrando. El mismo estado que ya tiene: 422 INVALID_STATE_TRANSITION; volver a darlo de alta con el nombre de otro disponible: 422 NAME_ALREADY_IN_CATALOG. Queda auditada.",
-        "description": "Fuente: Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-210. AuthN: SESSION_MFA.",
+        "description": "Fuente: Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-215. AuthN: SESSION_MFA.",
         "security": [
           {
             "sesion": []

@@ -87,7 +87,7 @@ function alimentoParaRevisar(f: FilaDeAlimentoCargado): AlimentoParaRevisar {
  */
 @Injectable()
 export class RevisionDeAlimentosService {
-  /** UF-09: si este ambiente ofrece el catálogo de demostración (DL-210: el nombre repetido se mira contra lo que se ve). */
+  /** UF-09: si este ambiente ofrece el catálogo de demostración (DL-215: el nombre repetido se mira contra lo que se ve). */
   private readonly ofrece: boolean;
 
   constructor(
@@ -259,7 +259,7 @@ export class RevisionDeAlimentosService {
           if (!porId.has(id)) issues.push({ code: 'LOAD_NOT_AVAILABLE', path: `equivalentCatalogItemIds[${i}]` });
         });
         if (issues.length > 0) throw new ErrorDeApi(422, CodigoDeError.VALIDATION_FAILED, 'Hay cargas a mano que no se pueden usar.', { issues });
-        // DL-210: el nombre no se repite entre los alimentos de BE disponibles, con el mismo cerrojo que el alta del catálogo
+        // DL-215: el nombre no se repite entre los alimentos de BE disponibles, con el mismo cerrojo que el alta del catálogo
         // (API-ALI-12): dos a la vez con el mismo nombre no pasan las dos.
         await cerrojoDeNombresDeAlimentosDeBe(tx);
         await exigirNombreLibreEnElCatalogoDeBe(tx, pedido.name, null, this.ofrece);
@@ -271,7 +271,7 @@ export class RevisionDeAlimentosService {
             nombre: pedido.name,
             composicion: pedido.composition as Prisma.InputJsonValue,
             disponibilidad: 'DISPONIBLE',
-            // DL-210: la fuente también en la versión (desde que Administración cambia los valores, cada versión cita la suya).
+            // DL-215: la fuente también en la versión (desde que Administración cambia los valores, cada versión cita la suya).
             procedencia: { ...procedencia, carga: 'CANON', canon: { origenId: pedido.fromCatalogItemId ?? null, fuente: pedido.source } } as unknown as Prisma.InputJsonValue,
             momentoDeRegistro: momento,
           },

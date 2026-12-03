@@ -10,7 +10,7 @@ import { actorAdministrativoDe, OperacionAdministrativa, SegundoFactorGuard, Ses
 type Solicitud = SolicitudAdministrativa & SolicitudConContexto;
 
 /**
- * DL-210 (pedido de Dirección del 2026-12-02): el catálogo de alimentos de BE en Administración, API-ALI-10 a 14, con la
+ * DL-215 (pedido de Dirección del 2026-12-02): el catálogo de alimentos de BE en Administración, API-ALI-10 a 14, con la
  * misma autorización que el resto de la consola (sesión administrativa con el segundo factor vigente, SESSION_MFA). Va en su
  * propio controlador, con el mismo prefijo `/admin`, como el del Recetario de BE. Las rutas van bajo `/admin/food-catalog`
  * para no chocar con la revisión de las cargas a mano (`/admin/foods/...`, API-ALI-05 a 09). Prefijo global /api/v1. El

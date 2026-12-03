@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * DL-210 · el formulario de un alimento del catálogo de BE, en la página (como el de los ejercicios, DL-207):
+ * DL-215 · el formulario de un alimento del catálogo de BE, en la página (como el de los ejercicios, DL-207):
  * - **El alta** pide el nombre, la base (100 g o 100 ml, que no cambia después), los cinco valores con la energía esperada
  *   en vivo, el grupo, las medidas caseras, los otros nombres y la fuente. Nace en el canon.
  * - **Editar** muestra lo que el origen deja cambiar (`editable`, que dice la API): de la tabla oficial y de Open Food Facts,

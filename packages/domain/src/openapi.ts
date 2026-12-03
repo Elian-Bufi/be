@@ -349,7 +349,7 @@ import {
   ListaDeParecidosResponseSchema,
   SumarAlCanonRequestSchema,
 } from './contratos-alimentos';
-// DL-210: el catálogo de alimentos de BE en Administración (API-ALI-10 a 14).
+// DL-215: el catálogo de alimentos de BE en Administración (API-ALI-10 a 14).
 import {
   AlimentoDeBeAdministradoResponseSchema,
   CambiarAlimentoDeBeRequestSchema,
@@ -1467,9 +1467,9 @@ const DEFINIDAS: readonly Operacion[] = [
     request: SumarAlCanonRequestSchema,
     exitos: [{ status: 201, schema: AlimentoDelCanonResponseSchema }],
     errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 409: ['IDEMPOTENCY_KEY_REUSED'], 422: ['VALIDATION_FAILED'] },
-    fuente: 'WP-NUTRICION-ALIMENTOS, segundo tramo (NUA-D16; decisión de Dirección del 2026-11-19) · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI) · DEUDA_LEGAJO DL-180 · desde DL-210, el nombre no se repite entre los alimentos de BE disponibles (NAME_ALREADY_IN_CATALOG)',
+    fuente: 'WP-NUTRICION-ALIMENTOS, segundo tramo (NUA-D16; decisión de Dirección del 2026-11-19) · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI) · DEUDA_LEGAJO DL-180 · desde DL-215, el nombre no se repite entre los alimentos de BE disponibles (NAME_ALREADY_IN_CATALOG)',
   },
-  // ─── DL-210 · el catálogo de alimentos de BE en Administración (pedido de Dirección del 2026-12-02) ──────────────
+  // ─── DL-215 · el catálogo de alimentos de BE en Administración (pedido de Dirección del 2026-12-02) ──────────────
   {
     id: 'API-ALI-10',
     metodo: 'post',
@@ -1480,7 +1480,7 @@ const DEFINIDAS: readonly Operacion[] = [
     request: ConsultarCatalogoDeAlimentosRequestSchema,
     exitos: [{ status: 200, schema: ListaDelCatalogoDeAlimentosResponseSchema }],
     errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD', 'INVALID_CURSOR'] },
-    fuente: 'Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-210',
+    fuente: 'Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-215',
   },
   {
     id: 'API-ALI-11',
@@ -1492,7 +1492,7 @@ const DEFINIDAS: readonly Operacion[] = [
     idempotencia: false,
     exitos: [{ status: 200, schema: AlimentoDeBeAdministradoResponseSchema }],
     errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
-    fuente: 'Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-210',
+    fuente: 'Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-215',
   },
   {
     id: 'API-ALI-12',
@@ -1505,7 +1505,7 @@ const DEFINIDAS: readonly Operacion[] = [
     request: CrearAlimentoDeBeRequestSchema,
     exitos: [{ status: 201, schema: AlimentoDeBeAdministradoResponseSchema }],
     errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 409: ['IDEMPOTENCY_KEY_REUSED'], 422: ['VALIDATION_FAILED'] },
-    fuente: 'Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-210',
+    fuente: 'Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-215',
   },
   {
     id: 'API-ALI-13',
@@ -1518,7 +1518,7 @@ const DEFINIDAS: readonly Operacion[] = [
     request: CambiarAlimentoDeBeRequestSchema,
     exitos: [{ status: 200, schema: AlimentoDeBeAdministradoResponseSchema }],
     errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['VERSION_CONFLICT', 'IDEMPOTENCY_KEY_REUSED'], 422: ['VALIDATION_FAILED', 'INVALID_STATE_TRANSITION'] },
-    fuente: 'Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-210',
+    fuente: 'Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-215',
   },
   {
     id: 'API-ALI-14',
@@ -1531,7 +1531,7 @@ const DEFINIDAS: readonly Operacion[] = [
     request: DisponibilidadDeAlimentoDeBeRequestSchema,
     exitos: [{ status: 200, schema: AlimentoDeBeAdministradoResponseSchema }],
     errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['VERSION_CONFLICT', 'IDEMPOTENCY_KEY_REUSED'], 422: ['VALIDATION_FAILED', 'INVALID_STATE_TRANSITION'] },
-    fuente: 'Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-210',
+    fuente: 'Pedido de Dirección del 2026-12-02 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia ALI, DL-180) · DEUDA_LEGAJO DL-215',
   },
   {
     id: 'API-RCT-04',

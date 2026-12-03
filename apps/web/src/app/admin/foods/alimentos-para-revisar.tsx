@@ -3,7 +3,7 @@
 /**
  * DL-180 (WP-NUTRICION-ALIMENTOS, NUA-04) · Los alimentos que los profesionales cargaron a mano, para que Administración los
  * revise (API-ALI-05 a 07):
- * - **Tres vistas** desde DL-210 (pedido de Dirección del 2026-12-02), con la vista en la dirección (`?vista=`, como el
+ * - **Tres vistas** desde DL-215 (pedido de Dirección del 2026-12-02), con la vista en la dirección (`?vista=`, como el
  *   Recetario de BE): «Catálogo de BE», el ABM de los alimentos de BE (`catalogo-de-alimentos.tsx`, por omisión);
  *   «Parecidos», las cargas agrupadas por nombre parecido con cuántos profesionales cargaron algo así y «Sumar al canon»
  *   (`parecidos.tsx`, NUA-D15 y D16); y «Cargas a mano», la lista de siempre.
@@ -42,7 +42,7 @@ type Decision = DecidirSobreAlimentoRequest['decision'];
 /** Un valor cada 100 g: lo que no hay es «sin dato», nunca cero. */
 const valor = (v: number | null | undefined, unidad: string): string => (v === null || v === undefined ? 'sin dato' : formatearCantidad(v, unidad));
 
-/** DL-210: las tres vistas de `/admin/foods`. La vista va en la dirección; sin ella, el catálogo de BE. */
+/** DL-215: las tres vistas de `/admin/foods`. La vista va en la dirección; sin ella, el catálogo de BE. */
 export type VistaDeAlimentos = 'catalogo' | 'parecidos' | 'cargas';
 export const VISTAS_DE_ALIMENTOS: readonly VistaDeAlimentos[] = ['catalogo', 'parecidos', 'cargas'];
 
@@ -52,7 +52,7 @@ export function vistaDeAlimentos(valor: string | null): VistaDeAlimentos {
 }
 
 /**
- * La consola de los alimentos: el catálogo de BE (DL-210) y la revisión de las cargas a mano (NUA-D15). Lo hecho en
+ * La consola de los alimentos: el catálogo de BE (DL-215) y la revisión de las cargas a mano (NUA-D15). Lo hecho en
  * «Parecidos» («Sumar al canon») se dice en el renglón fijo, con «Abrirlo en el catálogo».
  */
 export function ConsolaDeAlimentos() {
@@ -155,7 +155,7 @@ export function AlimentosParaRevisar() {
           </select>
         </div>
       </div>
-      {/* DL-210: lo hecho, en el renglón fijo de las demás secciones del catálogo (no corre la lista, RP-19). */}
+      {/* DL-215: lo hecho, en el renglón fijo de las demás secciones del catálogo (no corre la lista, RP-19). */}
       <p className="nota recetario__lugar-del-aviso" role="status" data-decision-hecha>
         {aviso ?? ''}
       </p>
@@ -176,7 +176,7 @@ export function AlimentosParaRevisar() {
             const c = a.composition;
             return (
               <li key={a.catalogItemId} className="lista__item alimentos-para-revisar__item" data-alimento-para-revisar={a.catalogItemId}>
-                {/* DL-210: la miniatura de los catálogos de Administración, con el ícono de su grupo. */}
+                {/* DL-215: la miniatura de los catálogos de Administración, con el ícono de su grupo. */}
                 <span className="miniatura-administrativa" aria-hidden="true">
                   <Icono nombre={iconoDelAlimento(a.foodGroup)} tamano={24} />
                 </span>

@@ -1,5 +1,5 @@
 /**
- * DL-210 · el catálogo de alimentos de BE en Administración (familia ALI, 10 a 14), en el dominio: TEST-ABA-D01 a D06.
+ * DL-215 · el catálogo de alimentos de BE en Administración (familia ALI, 10 a 14), en el dominio: TEST-ABA-D01 a D06.
  * Cada prueba dice la mutación que la tiene que hacer fallar. Las de la API, con la base, son TEST-ABA-01 a 09
  * (test/integration/catalogo-de-alimentos-de-be.int-spec.ts) y el bloque ALI-10 a 14 de test/integration/contrato.int-spec.ts.
  */
@@ -27,7 +27,7 @@ import { terminosProhibidosDeAdministracionEn } from './terminos-de-administraci
 
 const AVENA = { referenceAmount: '100g', energyKcal: 379, proteinG: 13.2, carbohydrateG: 67.7, fatG: 6.5, fiberG: 10.1 } as const;
 
-test('TEST-ABA-D01: las cinco operaciones nuevas de la familia ALI, en /admin/food-catalog, con el segundo factor y DL-210 (mutación: sacar una o cambiar su ruta)', () => {
+test('TEST-ABA-D01: las cinco operaciones nuevas de la familia ALI, en /admin/food-catalog, con el segundo factor y DL-215 (mutación: sacar una o cambiar su ruta)', () => {
   const nuevas = OPERACIONES.filter((o) => ['API-ALI-10', 'API-ALI-11', 'API-ALI-12', 'API-ALI-13', 'API-ALI-14'].includes(o.id));
   assert.deepEqual(
     nuevas.map((o) => [o.id, o.metodo, o.ruta, o.autenticacion, o.idempotencia]),
@@ -39,7 +39,7 @@ test('TEST-ABA-D01: las cinco operaciones nuevas de la familia ALI, en /admin/fo
       ['API-ALI-14', 'post', '/admin/food-catalog/{catalogItemId}/availability', 'SESSION_MFA', true],
     ],
   );
-  for (const o of nuevas) assert.ok(o.fuente.includes('DL-210'), `${o.id} no cita DL-210`);
+  for (const o of nuevas) assert.ok(o.fuente.includes('DL-215'), `${o.id} no cita DL-215`);
   // Ninguna choca con la revisión de las cargas a mano (/admin/foods/{catalogItemId}/decisions, API-ALI-06).
   assert.ok(nuevas.every((o) => !o.ruta.startsWith('/admin/foods/')));
 });

@@ -111,9 +111,9 @@ const TABLAS_CON_REVISION = Prisma.sql`"version_de_elemento_nutricional" v
   LEFT JOIN LATERAL (SELECT m."medidas" FROM "medidas_caseras_de_alimento" m WHERE m."elemento_id" = e."id" ORDER BY m."numero" DESC LIMIT 1) med ON TRUE`;
 const CERTIFICADA = Prisma.sql`COALESCE(rev."resultado" = 'CERTIFICADO' AND rev."version_id" = v."id", FALSE)`;
 /**
- * DL-210: la fuente vigente de un alimento del canon. Desde que Administración puede cambiar sus valores (API-ALI-13), la
+ * DL-215: la fuente vigente de un alimento del canon. Desde que Administración puede cambiar sus valores (API-ALI-13), la
  * fuente va en cada versión (`procedencia.canon.fuente`); la fila de `alimento_del_canon` es la del alta y no cambia. Sin
- * fuente en la versión (lo sumado antes de DL-210), la del alta.
+ * fuente en la versión (lo sumado antes de DL-215), la del alta.
  */
 const FUENTE_DEL_CANON = Prisma.sql`CASE WHEN can."elemento_id" IS NOT NULL THEN COALESCE(v."procedencia" -> 'canon' ->> 'fuente', can."fuente") END`;
 const COLUMNAS_DE_REVISION = Prisma.sql`gru."grupo"::text AS "grupoDeAlimento", ${CERTIFICADA} AS "certificado",
@@ -380,7 +380,7 @@ export class CatalogoService {
    * tampoco una vieja disponible: una receta nueva, o una versión nueva de una receta, no lo suma (las versiones de receta
    * que ya lo citaban lo conservan, NUA-D02). Y lo cargado a mano por otro profesional no se ve (NUA-D14): ninguna de sus
    * versiones se cita, tampoco las de antes de que se compartiera en el primer tramo.
-   * DL-210: «retirado» es que su versión vigente lo esté. Una carga a mano retirada no vuelve (es lo mismo que antes); un
+   * DL-215: «retirado» es que su versión vigente lo esté. Una carga a mano retirada no vuelve (es lo mismo que antes); un
    * alimento de BE que Administración volvió a dar de alta (API-ALI-14) se cita de nuevo.
    */
   async versionesCitables(cliente: Cliente, profesionalId: string, ids: readonly string[]): Promise<Map<string, VersionCitable>> {

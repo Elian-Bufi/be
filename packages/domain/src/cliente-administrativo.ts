@@ -271,7 +271,7 @@ export function crearClienteAdministrativo(opciones: { readonly baseUrl: string;
     buscarVerificados(token: string, consulta: BuscarVerificadosRequest) {
       return llamar('POST', '/admin/foods/verified/query', { token, cuerpo: consulta, esquema: ListaDeVerificadosResponseSchema });
     },
-    // ─── DL-210 · el catálogo de alimentos de BE (API-ALI-10 a 14) ─────────────────────────────────────────────
+    // ─── DL-215 · el catálogo de alimentos de BE (API-ALI-10 a 14) ─────────────────────────────────────────────
     /** API-ALI-10 — el catálogo de alimentos de BE, con la búsqueda y los filtros en el cuerpo. */
     catalogoDeAlimentos(token: string, consulta: ConsultarCatalogoDeAlimentosRequest) {
       return llamar('POST', '/admin/food-catalog/query', { token, cuerpo: consulta, esquema: ListaDelCatalogoDeAlimentosResponseSchema });

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * DL-210 (pedido de Dirección del 2026-12-02) · el catálogo de alimentos de BE en la consola de Administración (API-ALI-10 a
+ * DL-215 (pedido de Dirección del 2026-12-02) · el catálogo de alimentos de BE en la consola de Administración (API-ALI-10 a
  * 14), con las piezas de los ejercicios (DL-207) para que las secciones del «Catálogo de BE» se vean y se usen igual:
  * - **La lista,** con el buscador (encuentra también por los otros nombres, sin importar las tildes), «Mostrar»
  *   (Disponibles, Dados de baja o Todos), el origen y el grupo. De cada uno, la miniatura con el ícono de su grupo (los

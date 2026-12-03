@@ -3089,7 +3089,7 @@ it('TEST-CT (DL-180): ALI-01 a 09 — los alimentos cargados a mano y su revisi�
   await adm(app, pro.token).post('/admin/foods/canon').set('Idempotency-Key', claveDeIdempotencia()).send(canon).expect(403); // ACTION_FORBIDDEN
 });
 
-it('TEST-CT (pedido de Dirección del 2026-12-02, DL-210): ALI-10 a 14 — el catálogo de alimentos de BE en Administración, con éxitos y errores', async () => {
+it('TEST-CT (pedido de Dirección del 2026-12-02, DL-215): ALI-10 a 14 — el catálogo de alimentos de BE en Administración, con éxitos y errores', async () => {
   const servidor = app.getHttpServer();
   const a = await administradorListo(app, prisma, `ct-aba-${randomUUID().slice(0, 6)}`);
   const admin = adm(app, a.token);

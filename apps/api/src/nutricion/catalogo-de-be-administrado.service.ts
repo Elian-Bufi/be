@@ -148,7 +148,7 @@ const medidasOrdenadas = (m: readonly MedidaCasera[]): MedidaCasera[] => [...m].
 const mismasMedidas = (a: readonly MedidaCasera[], b: readonly MedidaCasera[]): boolean => JSON.stringify(medidasOrdenadas(a)) === JSON.stringify(medidasOrdenadas(b));
 
 /**
- * DL-210 (pedido de Dirección del 2026-12-02) · el catálogo de alimentos de BE en la consola de Administración (API-ALI-10 a
+ * DL-215 (pedido de Dirección del 2026-12-02) · el catálogo de alimentos de BE en la consola de Administración (API-ALI-10 a
  * 14), con la autorización de WP-ADMINISTRACION (la sesión administrativa con el segundo factor la exige el controlador) y
  * el patrón de los ejercicios de todos (DL-207):
  * - **Qué es «de BE».** Lo que no cargó a mano un profesional: la tabla oficial (USDA, sembrada por migraciones), el canon

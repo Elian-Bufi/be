@@ -1,11 +1,11 @@
-# WP-ABM-ALIMENTOS · el catálogo de alimentos de BE en Administración (DL-210)
+# WP-ABM-ALIMENTOS · el catálogo de alimentos de BE en Administración (DL-215)
 
 **Pedido de Dirección del 2026-12-02:** «Cada cosa del Catálogo de BE debería tener un ABM bien hecho. También debería
 aparecer un ABM de alimentos, por las dudas.» La auditoría del 2/12 (`C:\elian\artefactos\abm-catalogo\AUDITORIA.md`)
 encontró que «Alimentos» solo revisaba las cargas a mano de los profesionales. Este paquete agrega el ABM del catálogo de
 alimentos de BE, con las mismas piezas que el de Ejercicios (DL-207).
 
-**DL nueva: DL-210.** DL-208 y DL-209 están tomadas en otra rama (perfil y registro diario); DL-212 es la del encargo B
+**DL nueva: DL-215.** DL-208 y DL-209 están tomadas en otra rama (perfil y registro diario); DL-212 es la del encargo B
 (Recetario, Ejercicios y Plantillas de BE). El texto de la DL va al final, para que lo sume quien integra a
 `docs/DEUDA_LEGAJO.md`.
 
@@ -62,7 +62,7 @@ rol vigente al escribir en `alimento_del_canon`.
   retiro («Lo quitó Administración») y nombres nuevos. Lo igual no agrega nada. Cambiar los valores del canon pide la fuente
   de los nuevos (`SOURCE_REQUIRED`). El grupo se cambia pero no se quita (no hay «sin grupo» en el pedido).
 - **ABA-R06 · La fuente vigente del canon** es la de su versión vigente (`procedencia.canon.fuente`); la fila de
-  `alimento_del_canon` es la del alta y no cambia. Lo sumado antes de DL-210 usa la del alta. «Sumar al canon» ya la escribe
+  `alimento_del_canon` es la del alta y no cambia. Lo sumado antes de DL-215 usa la del alta. «Sumar al canon» ya la escribe
   también en la versión.
 - **ABA-R07 · La baja** es una versión `RETIRADO` con el mismo nombre, los mismos valores y la misma fuente, con el motivo
   si se escribió; **volver a darlo de alta**, una `DISPONIBLE`. El mismo estado: 422 `INVALID_STATE_TRANSITION`. Dado de
@@ -70,7 +70,7 @@ rol vigente al escribir en `alimento_del_canon`.
 - **ABA-R08 · Lo que ya lo usa**: los planes activados, las recetas y los registros conservan la versión que citaban
   (REG-06-101). Un borrador que lo usa se sigue guardando, pero validar lo señala y no se activa. Deja de aparecer en el
   buscador del profesional, entre los verificados (API-ALI-07) y como equivalente sugerido de las cargas a mano.
-  **Vuelto a dar de alta, se cita de nuevo** en una receta: desde DL-210, `versionesCitables` mira si la versión vigente está
+  **Vuelto a dar de alta, se cita de nuevo** en una receta: desde DL-215, `versionesCitables` mira si la versión vigente está
   retirada (antes, cualquier versión retirada de la historia; para una carga a mano es lo mismo, porque su retiro no vuelve).
 - **ABA-R09 · Concurrencia e idempotencia**: cada escritura toma el alimento con `FOR NO KEY UPDATE`, va contra la versión
   que se vio (`v` y la cantidad de versiones, grupos, medidas, nombres y retiros de nombres: 409 `VERSION_CONFLICT`) y lleva
@@ -119,9 +119,9 @@ rol vigente al escribir en `alimento_del_canon`.
 4. **El kit común del catálogo** (barra, estados, historia) que arma el encargo B: esta pantalla usa las clases existentes;
    pasarla al kit es un paso corto de unificación al integrar.
 
-## Texto de DL-210 para `docs/DEUDA_LEGAJO.md`
+## Texto de DL-215 para `docs/DEUDA_LEGAJO.md`
 
-> ## DL-210 — El catálogo de alimentos de BE en Administración: alta, cambios y baja
+> ## DL-215 — El catálogo de alimentos de BE en Administración: alta, cambios y baja
 >
 > **Origen:** pedido de Dirección del 2026-12-02 («cada cosa del Catálogo de BE debería tener un ABM bien hecho; también
 > debería aparecer un ABM de alimentos»). **Estado:** integrada, a ratificar.

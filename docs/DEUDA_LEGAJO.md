@@ -9922,14 +9922,14 @@ navegador). El comando del operador sigue sirviendo para cargar zonas e imágene
 **Prioridad:** alta (pedido de Dirección del 2026-12-02) · DL-207 (Ejercicios, CEJ) · ABM del Recetario de BE (2026-12-01,
 RCT-06 a 12) · DL-199 (Plantillas de BE, TPB; **reemplaza en parte ET3-D01**) · DL-155 (WP-ADMINISTRACION) · REG-06-112 ·
 **Estado:** PROGRAMADA en `ux/correcciones-2-12`, sin integrar · ABM-D1 a ABM-D9, **a ratificar**. El número: DL-208 a DL-211
-están tomadas en otras ramas (DL-210 y DL-211: el pedido para ser profesional y los ejemplos). El catálogo de alimentos de
-esta misma rama (el encargo paralelo, commit 50bde6d7) usó DL-210 y se renumera al juntar las ramas.
+están tomadas en otras ramas (DL-215 y DL-211: el pedido para ser profesional y los ejemplos). El catálogo de alimentos de
+esta misma rama (el encargo paralelo, commit 50bde6d7) usó DL-215 y se renumera al juntar las ramas.
 
 **Qué pidió Dirección.** «Cada cosa del Catálogo de BE debería tener un ABM bien hecho.» La auditoría del 2/12
 (`artefactos/abm-catalogo/AUDITORIA.md`) midió las cuatro secciones contra un ABM completo (alta, baja como desactivación,
 reactivar, modificar todo, buscar y filtrar, validaciones, nombres repetidos, historia, permisos, estados y consistencia).
 Ejercicios y Recetario estaban casi completos; las Plantillas de BE solo se ofrecían o retiraban (el contenido estaba
-escrito en el código). Esta DL cubre esas tres; Alimentos va en DL-210.
+escrito en el código). Esta DL cubre esas tres; Alimentos va en DL-215.
 
 **Qué dice el legajo.** Nada en contra: historia por adición y lo ya citado no cambia (REG-06-112); la consola es de
 Administración con el segundo factor. **ET3-D01 (DL-199)** decía que el contenido de las plantillas lo curaba Dirección
@@ -9989,5 +9989,5 @@ Administración con el segundo factor. **ET3-D01 (DL-199)** decía que el conten
   sigue pidiendo volver a darlo de alta antes de cambiarlo (DL-207).
 
 **Lo que queda.** Ratificar ABM-D1 a ABM-D9; mirarlo en pantalla con Dirección (no se corrieron los recorridos del
-navegador). Llevar Alimentos al kit común (DL-210). Que el editor de plantillas ofrezca también la progresión ondulante y
+navegador). Llevar Alimentos al kit común (DL-215). Que el editor de plantillas ofrezca también la progresión ondulante y
 RIR, si Dirección las quiere en las plantillas de BE.

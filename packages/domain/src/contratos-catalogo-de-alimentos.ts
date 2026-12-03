@@ -1,5 +1,5 @@
 /**
- * DL-210 (pedido de Dirección del 2026-12-02: «cada cosa del Catálogo de BE debería tener un ABM bien hecho; también uno de
+ * DL-215 (pedido de Dirección del 2026-12-02: «cada cosa del Catálogo de BE debería tener un ABM bien hecho; también uno de
  * alimentos») · el catálogo de alimentos de BE en Administración: darlos de alta, cambiarlos y darlos de baja sin borrar
  * nada. Sigue la familia ALI de DL-180 (API-ALI-10 a 14), con la autorización de WP-ADMINISTRACION (la sesión
  * administrativa con el segundo factor) y el patrón de los ejercicios de todos (DL-207).

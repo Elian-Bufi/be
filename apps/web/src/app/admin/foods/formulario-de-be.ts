@@ -1,5 +1,5 @@
 /**
- * DL-210 · el formulario de un alimento del catálogo de BE en Administración, sin React (para las pruebas): lo que se escribe
+ * DL-215 · el formulario de un alimento del catálogo de BE en Administración, sin React (para las pruebas): lo que se escribe
  * (el borrador), lo que falta o está mal, la energía esperada, y el pedido que sale para la API.
  * - **El alta** (API-ALI-12) manda todo lo cargado, siempre al canon y con la fuente; los otros nombres sin completar no viajan.
  * - **Los cambios** (API-ALI-13) mandan solo lo que cambió y lo que el origen deja cambiar (`editable`, que dice la API),

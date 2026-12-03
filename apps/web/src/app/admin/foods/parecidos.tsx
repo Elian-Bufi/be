@@ -197,7 +197,7 @@ function SumarAlCanon({ token, grupo, alSumar }: { token: string; grupo: GrupoDe
     setEnviando(false);
     if (r.ok) return alSumar(C.sumado(r.datos.data.name, r.datos.data.equivalentsMarked), r.datos.data.name);
     if (revisar(r)) return;
-    // DL-210: el nombre no se repite entre los alimentos de BE disponibles (el mismo control que el alta del catálogo).
+    // DL-215: el nombre no se repite entre los alimentos de BE disponibles (el mismo control que el alta del catálogo).
     if (r.tipo === 'API' && r.codigo === 'VALIDATION_FAILED' && r.issues?.some((i) => i.code === 'NAME_ALREADY_IN_CATALOG')) return setErrores({ nombre: CC.errores.nombreRepetido });
     setFalla(COPY.noDisponible);
   }

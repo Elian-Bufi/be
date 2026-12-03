@@ -56,14 +56,14 @@ import { RevisionesService } from './revisiones.service';
     RecetarioAdministradoService,
     // DL-186 (WP-OBJETIVO-Y-CALCULADOR): el objetivo con una toma de referencia y el calculador de macros.
     ObjetivoYCalculadorService,
-    // DL-210: el catálogo de alimentos de BE en Administración (alta, cambios y baja).
+    // DL-215: el catálogo de alimentos de BE en Administración (alta, cambios y baja).
     CatalogoDeBeAdministradoService,
   ],
   // DL-163 D-13, ampliada (TB-52): el plan compartido (API-RES-06) se lee con la misma lectura que usa la persona.
   // DL-180 (NUA-04): Administración revisa los alimentos cargados a mano desde su controlador, como las incidencias.
   // DL-191 (REC-08): las propuestas al Recetario de BE, también desde el controlador de Administración.
   // ABM del Recetario de BE (2026-12-01): lo mismo para crear, modificar y dar de baja las recetas del recetario.
-  // DL-210: el catálogo de alimentos de BE, desde su controlador de Administración.
+  // DL-215: el catálogo de alimentos de BE, desde su controlador de Administración.
   exports: [PlanesService, EvaluacionesService, RevisionDeAlimentosService, PropuestasAlRecetarioService, RecetarioAdministradoService, CatalogoDeBeAdministradoService],
 })
 export class NutricionModule {}
