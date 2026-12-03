@@ -19346,8 +19346,8 @@ p.cifra-del-espacio__desglose {
   height: 5.2rem;
   padding: 0.2rem;
   border: 1px solid var(--borde);
-  background: #f7f9fc;
-  color: #5b6b7f;
+  background: var(--imagen-recuadro);
+  color: var(--imagen-recuadro-tinta);
 }
 
 .catalogo-de-be__lista .catalogo-de-be__miniatura .imagen-de-receta.imagen-de-ejercicio {
