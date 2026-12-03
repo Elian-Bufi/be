@@ -162,7 +162,7 @@ function Persona({ persona }: { persona: PersonaDelDirectorio }) {
     <li className="persona" data-persona={persona.identityId}>
       <Enlace className="persona__abrir" href={`/pro/advisees?id=${encodeURIComponent(persona.identityId)}`}>
         {/* TB-05: el monograma; sin nombre visible (un vínculo que terminó) o con los nombres ocultos, el ícono. */}
-        <Retrato nombre={persona.nombre} tamano="medio" />
+        <Retrato nombre={persona.nombre} tamano="medio" identidad={persona.identityId} />
         <span className="persona__resumen">
           <span className="persona__quien">
             <span className="persona__nombre">{persona.nombre}</span>

@@ -28,6 +28,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { AvisoFlotante } from '../../../components/ayuda';
 import { BloqueDeEstado, Cargando, EstadoVacio } from '../../../components/estados';
 import { Icono } from '../../../components/icono';
+import { Retrato } from '../../../components/retrato';
 import { apiAdministrativa } from '../../../lib/api-administrativa';
 import { ICONO_DE_FALLA, motivoDeFalla, razonDeFalla, type MotivoDeFalla } from '../../../lib/fallas';
 import { dia, horaDelDia } from '../../../lib/formato';
@@ -215,7 +216,9 @@ export function FichaDelProfesional() {
       {volver}
       <div className="ficha-administrativa__cabecera">
         <div>
-          <h1 ref={titulo} tabIndex={-1}>
+          <h1 ref={titulo} tabIndex={-1} className="con-retrato">
+            {/* DL-219: su foto de perfil, si la subió. */}
+            <Retrato nombre={p.displayName} tamano="grande" identidad={p.professionalId} />
             {p.displayName}
           </h1>
           <p className="metadatos">

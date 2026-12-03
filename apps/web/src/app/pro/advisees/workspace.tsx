@@ -296,7 +296,7 @@ export function Workspace() {
             </Enlace>
           </p>
           <div className="marco-de-la-ficha__nombre">
-            <Retrato nombre={nombre} tamano="grande" />
+            <Retrato nombre={nombre} tamano="grande" identidad={id} />
             <h1 id="titulo-asesorado">{nombre ?? 'Persona'}</h1>
             {/* Pasada final M25: con un nombre visible no se muestra la referencia («Persona · 609c18» se leía como un código).
                 Sin nombre, el título ya es la referencia. */}

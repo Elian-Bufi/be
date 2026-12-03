@@ -168,7 +168,7 @@ export function TeTocaAVos({
         return (
           <li key={persona.identityId} className="mesa-persona">
             <p className="mesa-persona__quien">
-              <Retrato nombre={quien} />
+              <Retrato nombre={quien} identidad={persona.identityId} />
               {/* UX-D05 (pedido de Dirección del 16/11): el nombre lleva a la ficha; cada renglón, adonde va su verbo. */}
               <Enlace className="mesa-persona__nombre" href={fichaDe(persona.identityId)} onClick={() => persona.pendientes[0] && alAbrir?.(persona.pendientes[0])}>
                 {quien}
@@ -371,7 +371,7 @@ export function TeTocaAVos({
                     <tr key={`${p.kind}|${p.domain}|${p.advisee.identityId}`} className="pendiente fila-que-se-toca" data-tipo={p.kind} data-area={p.domain}>
                       <th scope="row">
                         <span className="con-retrato">
-                          <Retrato nombre={r.quien} />
+                          <Retrato nombre={r.quien} identidad={p.advisee.identityId} />
                           <Enlace className="fila-que-se-toca__persona" href={fichaDe(p.advisee.identityId)} onClick={() => alAbrir?.(p)}>
                             {r.quien}
                           </Enlace>

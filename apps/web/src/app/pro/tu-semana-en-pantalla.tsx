@@ -81,7 +81,7 @@ export function TuSemana({
     return (
       <li key={claveDeLaFicha(f)}>
         <Enlace className="ficha-de-la-semana" href={conOrigenEnElEspacio(rutaQueResuelve(f))} data-ficha={claveDelPendiente(f)} onClick={() => alAbrir?.(f)}>
-          <Retrato nombre={quien} />
+          <Retrato nombre={quien} identidad={f.advisee.identityId} />
           {/* TA-71: si no entra, el nombre pasa a dos renglones y después se corta con «…»; entero queda en el texto del
               enlace, que es lo que lee el lector de pantalla, y en el título. */}
           <span className="ficha-de-la-semana__nombre" title={quien}>
