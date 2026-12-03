@@ -209,6 +209,16 @@
   .vista-general:not([data-areas='1']) .vg-banda .vg-grafico {
     max-width: 520px;
   }
+
+  /* Un área vacía no usa las nueve áreas con nombre: sus filas vacías dejaban huecos de aire entre la cabecera y el vacío. */
+  .vista-general:not([data-areas='1']) > .area:has(> .area__fila--vacia) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: none;
+  }
+
+  .vista-general:not([data-areas='1']) > .area:has(> .area__fila--vacia) > * {
+    grid-area: auto;
+  }
 }
 
 /* Una sola área: la tarjeta al costado de los indicadores, un poco más ancha que antes. */
