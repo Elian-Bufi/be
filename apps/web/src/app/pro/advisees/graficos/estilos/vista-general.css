@@ -49,6 +49,13 @@
   font-size: 1.1875rem;
 }
 
+/* La silueta plegada en la tarjeta: su resumen («1 dic frente al 19 nov · 13 medidas») baja de renglón en lugar de
+   cortarse con «…» en las tarjetas angostas. */
+.vista-general .pieza-del-area--plegada > .pieza-del-area__abrir > .evolucion-de-las-tomas__a-la-vista {
+  overflow: visible;
+  white-space: normal;
+}
+
 .area__icono {
   display: inline-grid;
   place-items: center;
@@ -77,6 +84,13 @@
     grid-column: auto;
   }
 
+  /* De 1200 a 1279, globals.css (`.areas`, de antes del rediseño) manda la tercera tarjeta a su propio renglón, de lado a
+     lado, con los gráficos gigantes: acá sigue en su columna. */
+  .areas.vista-general[data-areas='3'] > .area:last-child,
+  .areas.vista-general[data-areas='2'] > .preguntas-del-resumen {
+    grid-column: auto;
+  }
+
   .vista-general[data-areas='2'] > .preguntas-del-resumen {
     grid-row: span 8;
     align-self: start;
@@ -91,9 +105,32 @@
     grid-row: span 4;
   }
 
-  .vista-general > .area > .area__fila--vacia {
-    grid-row: span 6;
+  /* Un área vacía (sin plan, sin tomas o sin tomas en el período) no se estira a la altura de las otras: la tarjeta
+     termina con su contenido, arriba, como «Empezar por una pregunta». Sus filas son las propias, no las compartidas. */
+  .vista-general[data-areas='3'] > .area:has(> .area__fila--vacia),
+  .vista-general[data-areas='2'] > .area:has(> .area__fila--vacia) {
+    grid-template-rows: none;
+    align-self: start;
   }
+}
+
+/* El vacío de un área: una línea honesta, su detalle y la acción, juntos. */
+.vg-vacio {
+  display: grid;
+  gap: 0.375rem;
+  align-content: start;
+}
+
+.vg-vacio__texto {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.vg-vacio .vg-ciclo__nuevo .boton--discreto {
+  min-height: 0;
+  padding: 0;
+  font-size: inherit;
 }
 
 /* Menos de 1200 px: una tarjeta por fila, con su contenido en dos columnas; las semanas a la derecha (la maqueta). */
@@ -171,6 +208,16 @@
 
   .vista-general:not([data-areas='1']) .vg-banda .vg-grafico {
     max-width: 520px;
+  }
+
+  /* Un área vacía no usa las nueve áreas con nombre: sus filas vacías dejaban huecos de aire entre la cabecera y el vacío. */
+  .vista-general:not([data-areas='1']) > .area:has(> .area__fila--vacia) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: none;
+  }
+
+  .vista-general:not([data-areas='1']) > .area:has(> .area__fila--vacia) > * {
+    grid-area: auto;
   }
 }
 
@@ -377,6 +424,7 @@
   font-size: 0.71875rem;
   font-weight: 500;
   text-align: right;
+  white-space: nowrap;
 }
 
 .vg-tabla thead th:first-child {
@@ -396,6 +444,11 @@
 .vg-tabla tbody th {
   padding-left: 0;
   text-align: left;
+}
+
+/* Un número no se parte de su unidad («20,8 %» en un renglón): si falta ancho, baja el nombre de la fila. */
+.vg-tabla tbody td {
+  white-space: nowrap;
 }
 
 .vg-tabla td small {
@@ -472,6 +525,14 @@
 .vg-grafico .vg-fuerte {
   fill: var(--texto);
   font-weight: 600;
+}
+
+/* Un rótulo que puede caer sobre otra marca (el del objetivo): un halo del color de la tarjeta lo despega. */
+.vg-grafico .vg-con-halo {
+  paint-order: stroke;
+  stroke: var(--superficie);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }
 
 /* La letra mínima de los gráficos es de 10 (crítica 3, punto 7). */

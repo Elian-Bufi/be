@@ -14,7 +14,7 @@
  *   reciben el foco (crítica 3).
  * - **Un faltante no es un cero:** la semana sin datos va con contorno y la línea se corta.
  */
-import { numero, type EjeDeLasSemanas } from '@be/domain';
+import { numero, numeroConPrecision, type EjeDeLasSemanas } from '@be/domain';
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { diaYMesCivil } from '../../../../lib/formato';
 
@@ -35,6 +35,9 @@ export function geometriaDelEje(n: number) {
 export type GeometriaDelEje = ReturnType<typeof geometriaDelEje>;
 
 const f1 = (x: number) => Math.round(x * 10) / 10;
+
+/** Los dos valores de una mancuerna con los mismos decimales: «89,0 · 88,1», no «89 · 88,1». */
+const decimalesDelPar = (m: { anterior: number; ultima: number }) => (Math.round(m.anterior * 10) % 10 !== 0 || Math.round(m.ultima * 10) % 10 !== 0 ? 1 : 0);
 
 // ─── El globo ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -238,7 +241,17 @@ export function TomasSobreElEje({ eje, geo, tomas, lectura }: { eje: EjeDeLasSem
   const hoySemana = eje.semanas.findIndex((s) => s.enCurso);
   const xh = geo.dia(hoySemana < 0 ? eje.semanas.length - 1 : hoySemana, (new Date(`${eje.hoy}T12:00:00Z`).getUTCDay() + 6) % 7);
   const xs = tomas.map((t) => geo.dia(t.semana, t.dia));
-  const solo = tomas.length > 6;
+  // Con tomas cercanas (cada pocos días en 12 semanas), los números y las fechas se pisaban: una toma pegada a otra va en
+  // un punto chico sin número (su número queda en el título), y una fecha se escribe solo si hay lugar, desde la última
+  // hacia atrás (la última siempre).
+  const apretada = (i: number) => (i > 0 && xs[i]! - xs[i - 1]! < 17) || (i < xs.length - 1 && xs[i + 1]! - xs[i]! < 17);
+  const conFecha = new Set<number>();
+  for (let i = xs.length - 1, ultima = Infinity; i >= 0; i--) {
+    if (ultima - xs[i]! >= 44) {
+      conFecha.add(i);
+      ultima = xs[i]!;
+    }
+  }
   return (
     <GraficoQueSeLee alto={44} lectura={lectura}>
       <line x1={MARGEN} x2={ANCHO - 2} y1={16} y2={16} className="vg-ciclo__falta" />
@@ -249,13 +262,15 @@ export function TomasSobreElEje({ eje, geo, tomas, lectura }: { eje: EjeDeLasSem
       </text>
       {tomas.map((t, i) => (
         <g key={`${t.fecha}-${i}`}>
-          <circle cx={xs[i]} cy={16} r={7.5} className="vg-ciclo__toma">
+          <circle cx={xs[i]} cy={16} r={apretada(i) ? 4 : 7.5} className="vg-ciclo__toma">
             <title>{`Toma ${i + 1}: ${diaYMesCivil(t.fecha)}`}</title>
           </circle>
-          <text x={xs[i]} y={19.5} textAnchor="middle" className="vg-ciclo__numero">
-            {i + 1}
-          </text>
-          {!solo || i === 0 || i === tomas.length - 1 ? (
+          {apretada(i) ? null : (
+            <text x={xs[i]} y={19.5} textAnchor="middle" className="vg-ciclo__numero">
+              {i + 1}
+            </text>
+          )}
+          {conFecha.has(i) ? (
             <text x={xs[i]} y={38} textAnchor="middle">
               {diaYMesCivil(t.fecha)}
             </text>
@@ -473,7 +488,7 @@ export function Mancuernas({ filas, lectura }: { filas: readonly { nombre: strin
             <circle cx={x(m.anterior)} cy={y} r={4} className="vg-aro-dato" />
             <circle cx={x(m.ultima)} cy={y} r={4.5} className="vg-dato" />
             <text x={ANCHO} y={y + 3.5} textAnchor="end">
-              <tspan>{numero(m.anterior, 1)}</tspan> · <tspan className="vg-fuerte">{numero(m.ultima, 1)}</tspan> {m.unidad}
+              <tspan>{numeroConPrecision(m.anterior, decimalesDelPar(m))}</tspan> · <tspan className="vg-fuerte">{numeroConPrecision(m.ultima, decimalesDelPar(m))}</tspan> {m.unidad}
             </text>
           </g>
         );

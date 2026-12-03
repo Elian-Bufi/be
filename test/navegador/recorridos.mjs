@@ -3328,7 +3328,9 @@ async function auditoriaUx({ p, d, salida }) {
     } else await boton.click();
     await pausa(200);
   }
-  const pies = await p.$$eval('.areas > .area .area__accion', (xs) => xs.map((x) => Math.round(x.getBoundingClientRect().bottom)));
+  // Las tarjetas con datos; la de un área vacía (sin plan o sin tomas en el período) es compacta y termina antes, a
+  // propósito (3/12: no se estira a la altura de las otras).
+  const pies = await p.$$eval('.areas > .area:not(:has(> .area__fila--vacia)) .area__accion', (xs) => xs.map((x) => Math.round(x.getBoundingClientRect().bottom)));
   medido.pies = pies;
   comprobar(pies.length < 2 || Math.max(...pies) - Math.min(...pies) <= 1, `las acciones de la fila quedan a la misma altura (${pies.join(', ')})`);
 
