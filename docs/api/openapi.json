@@ -178403,7 +178403,7 @@
     "/advisees/{adviseeId}/projections/{projectionKey}": {
       "get": {
         "operationId": "API-PRJ-01",
-        "summary": "Proyección profunda de la persona (las ocho claves del 09 y una de BE). Tres del 09 tienen una derivación definida (nutrición prescripto y registrado, progresión por ejercicio y evolución antropométrica); las otras cinco responden INSUFFICIENT_INFORMATION con SPECIFICATION_PENDING. La de BE, TRAINING_STRENGTH_ESTIMATE_BY_EXERCISE (ED-74, DL-171), es la estimación por ejercicio con Epley v1 (BE-E1RM v1), calculada al leer desde el registro vigente de cada sesión (solo los valores que escribió la persona, ED-70) y las series observadas por el profesional (API-FZA-01), con la regla por sesión y el interruptor includeOrientative; nunca desde la prescripción ni en TRAINING_PERSONAL_RECORDS. Puntos reales, sin interpolar, imputar ni arrastrar; lo desconocido es null con su motivo.",
+        "summary": "Proyección profunda de la persona (las ocho claves del 09 y dos de BE). Tres del 09 tienen una derivación definida (nutrición prescripto y registrado, progresión por ejercicio y evolución antropométrica); las otras cinco responden INSUFFICIENT_INFORMATION con SPECIFICATION_PENDING. La de BE, TRAINING_STRENGTH_ESTIMATE_BY_EXERCISE (ED-74, DL-171), es la estimación por ejercicio con Epley v1 (BE-E1RM v1), calculada al leer desde el registro vigente de cada sesión (solo los valores que escribió la persona, ED-70) y las series observadas por el profesional (API-FZA-01), con la regla por sesión y el interruptor includeOrientative; nunca desde la prescripción ni en TRAINING_PERSONAL_RECORDS. La otra de BE, TRAINING_PRESCRIBED_VS_RECORDED (DL-217), es lo indicado y lo registrado de Entrenamiento lado a lado: las fechas previstas por la agenda de cada versión con la sesión que las resolvió, las sesiones registradas con la fecha prevista que resuelven, y las series por zona muscular del plan vigente y de lo registrado (1 principal, ½ secundaria, sin el calentamiento); acepta solo el período. Puntos reales, sin interpolar, imputar ni arrastrar; lo desconocido es null con su motivo.",
         "description": "Fuente: 09v11:1063-1405 · B10-09 §15-§28 · 11A TEST-PRJ-001 a 010 · DEUDA_LEGAJO DL-126 · DL-171 (ED-74). AuthN: SESSION.",
         "security": [
           {
@@ -178563,7 +178563,8 @@
                             "TRAINING_WORK_DISTRIBUTION_BY_MUSCLE_ZONE",
                             "ANTHROPOMETRY_LONGITUDINAL",
                             "NUTRITION_PRESCRIBED_VS_RECORDED",
-                            "TRAINING_STRENGTH_ESTIMATE_BY_EXERCISE"
+                            "TRAINING_STRENGTH_ESTIMATE_BY_EXERCISE",
+                            "TRAINING_PRESCRIBED_VS_RECORDED"
                           ]
                         },
                         "period": {
@@ -181391,6 +181392,364 @@
                                     "exercises",
                                     "estimate",
                                     "otherProfessionalRecords",
+                                    "planVersions"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "kind": {
+                                      "type": "string",
+                                      "const": "TRAINING_PRESCRIBED_VS_RECORDED"
+                                    },
+                                    "plannedDates": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "date": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                          },
+                                          "planVersionId": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "sessionId": {
+                                            "type": "string",
+                                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                          },
+                                          "sessionLabel": {
+                                            "type": "string"
+                                          },
+                                          "resolvedBy": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "executionId": {
+                                                    "type": "string",
+                                                    "minLength": 1
+                                                  },
+                                                  "date": {
+                                                    "type": "string",
+                                                    "format": "date",
+                                                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                                  },
+                                                  "sessionCondition": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "COMPLETED",
+                                                      "COMPLETED_WITH_DEVIATION",
+                                                      "NOT_COMPLETED"
+                                                    ]
+                                                  }
+                                                },
+                                                "required": [
+                                                  "executionId",
+                                                  "date",
+                                                  "sessionCondition"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "date",
+                                          "planVersionId",
+                                          "sessionId",
+                                          "sessionLabel",
+                                          "resolvedBy"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "sessions": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "executionId": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "date": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                          },
+                                          "planVersionId": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "sessionId": {
+                                            "type": "string",
+                                            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                                          },
+                                          "sessionLabel": {
+                                            "type": "string"
+                                          },
+                                          "sessionCondition": {
+                                            "type": "string",
+                                            "enum": [
+                                              "COMPLETED",
+                                              "COMPLETED_WITH_DEVIATION",
+                                              "NOT_COMPLETED"
+                                            ]
+                                          },
+                                          "plannedDate": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "executionId",
+                                          "date",
+                                          "planVersionId",
+                                          "sessionId",
+                                          "sessionLabel",
+                                          "sessionCondition",
+                                          "plannedDate"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "setsByZone": {
+                                      "type": "object",
+                                      "properties": {
+                                        "prescribed": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "planVersionId": {
+                                                  "type": "string",
+                                                  "minLength": 1
+                                                },
+                                                "weekdays": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "MONDAY",
+                                                      "TUESDAY",
+                                                      "WEDNESDAY",
+                                                      "THURSDAY",
+                                                      "FRIDAY",
+                                                      "SATURDAY",
+                                                      "SUNDAY"
+                                                    ]
+                                                  }
+                                                },
+                                                "sessionsPerWeek": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                "zones": {
+                                                  "type": "array",
+                                                  "items": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "zoneId": {
+                                                        "type": "string",
+                                                        "minLength": 1
+                                                      },
+                                                      "sets": {
+                                                        "type": "number",
+                                                        "minimum": 0
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "zoneId",
+                                                      "sets"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  }
+                                                },
+                                                "sessionsWithoutDays": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 9007199254740991
+                                                },
+                                                "exercisesWithoutZones": {
+                                                  "type": "integer",
+                                                  "minimum": 0,
+                                                  "maximum": 9007199254740991
+                                                }
+                                              },
+                                              "required": [
+                                                "planVersionId",
+                                                "weekdays",
+                                                "sessionsPerWeek",
+                                                "zones",
+                                                "sessionsWithoutDays",
+                                                "exercisesWithoutZones"
+                                              ],
+                                              "additionalProperties": false
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "recorded": {
+                                          "type": "object",
+                                          "properties": {
+                                            "sessions": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "sessionsWithoutSets": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "setsWithoutZones": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 9007199254740991
+                                            },
+                                            "zones": {
+                                              "type": "array",
+                                              "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "zoneId": {
+                                                    "type": "string",
+                                                    "minLength": 1
+                                                  },
+                                                  "sets": {
+                                                    "type": "number",
+                                                    "minimum": 0
+                                                  }
+                                                },
+                                                "required": [
+                                                  "zoneId",
+                                                  "sets"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            }
+                                          },
+                                          "required": [
+                                            "sessions",
+                                            "sessionsWithoutSets",
+                                            "setsWithoutZones",
+                                            "zones"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "required": [
+                                        "prescribed",
+                                        "recorded"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "planVersions": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "domain": {
+                                            "type": "string",
+                                            "enum": [
+                                              "NUTRITION",
+                                              "TRAINING",
+                                              "ANTHROPOMETRY"
+                                            ]
+                                          },
+                                          "planVersionId": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "label": {
+                                            "type": "string"
+                                          },
+                                          "activatedAt": {
+                                            "type": "string",
+                                            "format": "date-time",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                          },
+                                          "from": {
+                                            "type": "string",
+                                            "format": "date",
+                                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                          },
+                                          "to": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "format": "date",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "endedAt": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "format": "date-time",
+                                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "endReason": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string",
+                                                "enum": [
+                                                  "SUCCESSOR_ACTIVATED",
+                                                  "FOLLOW_UP_CLOSED"
+                                                ]
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "domain",
+                                          "planVersionId",
+                                          "label",
+                                          "activatedAt",
+                                          "from",
+                                          "to",
+                                          "endedAt",
+                                          "endReason"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "kind",
+                                    "plannedDates",
+                                    "sessions",
+                                    "setsByZone",
                                     "planVersions"
                                   ],
                                   "additionalProperties": false

@@ -220,6 +220,7 @@ export type ConsultaDeProyeccion =
       readonly clave: Exclude<ClaveDeProyeccion, 'NUTRITION_PRESCRIBED_VS_RECORDED' | 'TRAINING_PROGRESSION_BY_EXERCISE' | 'ANTHROPOMETRY_LONGITUDINAL' | 'TRAINING_STRENGTH_ESTIMATE_BY_EXERCISE'>;
       readonly periodo: PeriodoDelAnalisis;
     };
+// DL-217: `TRAINING_PRESCRIBED_VS_RECORDED` acepta solo el período, como las claves sin especificación: cae en el último caso.
 
 /** El ejercicio del catálogo de ED-74, por su identidad. */
 const UUID_DE_EJERCICIO = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;

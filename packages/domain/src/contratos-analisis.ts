@@ -19,6 +19,7 @@ import { Instante, IdOpaco } from './contratos';
 import { FechaLocalSchema, ZonaHorariaSchema } from './contratos-nutricion';
 import { TokenDeVersionSchema } from './contratos-vinculo';
 import { ResultadoDeEstimacionDeFuerzaBaseSchema } from './contratos-fuerza';
+import { CondicionDeSesionApiSchema, DiaDeLaSemanaSchema, IdDeNodoSchema } from './contratos-entrenamiento';
 import { MAXIMO_DE_METRICAS } from './metricas-del-analisis';
 
 // ─── Comunes ────────────────────────────────────────────────────────────────────────────────────
@@ -38,8 +39,14 @@ export const CLAVES_DE_PROYECCION = [
  * Las claves que BE suma a la taxonomía del 09, cada una con su DL: la estimación de fuerza por ejercicio con Epley v1
  * (ED-74 de WP-EDITORES-PROFESIONAL; DL-171). Es otra clave, y no TRAINING_PERSONAL_RECORDS: una estimación no es una
  * marca observada (B10-08). Solo la lee el profesional, como las demás.
+ *
+ * DL-217 (Vista general de la ficha, 2026-12-03): lo indicado y lo registrado de Entrenamiento, el par de
+ * NUTRITION_PRESCRIBED_VS_RECORDED: las fechas previstas por la agenda de cada versión, las sesiones registradas con la
+ * fecha prevista que resuelven, y las series por zona muscular del plan vigente y de lo registrado. Cuenta series y
+ * sesiones; no es TRAINING_VOLUME_BY_MUSCLE_ZONE ni TRAINING_WORK_DISTRIBUTION_BY_MUSCLE_ZONE, que siguen sin
+ * especificación.
  */
-export const CLAVES_DE_PROYECCION_DE_BE = ['TRAINING_STRENGTH_ESTIMATE_BY_EXERCISE'] as const;
+export const CLAVES_DE_PROYECCION_DE_BE = ['TRAINING_STRENGTH_ESTIMATE_BY_EXERCISE', 'TRAINING_PRESCRIBED_VS_RECORDED'] as const;
 export const ClaveDeProyeccionSchema = z.enum([...CLAVES_DE_PROYECCION, ...CLAVES_DE_PROYECCION_DE_BE]);
 export type ClaveDeProyeccion = z.infer<typeof ClaveDeProyeccionSchema>;
 
@@ -414,11 +421,76 @@ export type ResultadoDeProyeccionAntropometrica = z.infer<typeof ResultadoDeProy
 export const ResultadoDeEstimacionDeFuerzaSchema = ResultadoDeEstimacionDeFuerzaBaseSchema.extend({ planVersions: z.array(VigenciaDePlanSchema) });
 export type ResultadoDeEstimacionDeFuerza = z.infer<typeof ResultadoDeEstimacionDeFuerzaSchema>;
 
+/** DL-217: las series de una zona muscular, con la regla de DL-196: 1 si es principal en el ejercicio, ½ si es secundaria. */
+export const SeriesDeLaZonaSchema = z.strictObject({ zoneId: z.string().min(1), sets: z.number().nonnegative() });
+
+/**
+ * DL-217 · `TRAINING_PRESCRIBED_VS_RECORDED`: lo indicado y lo registrado de Entrenamiento en el período, lado a lado y
+ * sin restar. Ningún porcentaje ni puntaje: cuentas y fechas.
+ * - `plannedDates`: las fechas previstas por la agenda de cada versión activada (DL-137), en su vigencia y en el período,
+ *   con la sesión registrada que la resolvió (D-4: otro día también la resuelve) o `null`. Sin agenda no hay fechas.
+ * - `sessions`: las sesiones registradas del período (el borrador no es evidencia), con la condición vigente y la fecha
+ *   prevista que resuelven; `null` si no resuelven ninguna (se hizo fuera de lo previsto).
+ * - `setsByZone.prescribed`: las series por semana del plan vigente al final del período, en las sesiones que rigen ese
+ *   día, por los días de su agenda (DL-196). `null` sin plan vigente.
+ * - `setsByZone.recorded`: las series efectivas registradas en el período (sin el calentamiento, DL-178), en las zonas
+ *   del ejercicio realizado (el sustituto, si hubo sustitución). Una sesión no realizada o resumida no aporta series.
+ */
+export const ResultadoDeEntrenamientoIndicadoYRegistradoSchema = z.strictObject({
+  kind: z.literal('TRAINING_PRESCRIBED_VS_RECORDED'),
+  plannedDates: z.array(
+    z.strictObject({
+      date: FechaLocalSchema,
+      planVersionId: IdOpaco,
+      sessionId: IdDeNodoSchema,
+      sessionLabel: z.string(),
+      resolvedBy: z.strictObject({ executionId: IdOpaco, date: FechaLocalSchema, sessionCondition: CondicionDeSesionApiSchema }).nullable(),
+    }),
+  ),
+  sessions: z.array(
+    z.strictObject({
+      executionId: IdOpaco,
+      date: FechaLocalSchema,
+      planVersionId: IdOpaco,
+      sessionId: IdDeNodoSchema,
+      sessionLabel: z.string(),
+      sessionCondition: CondicionDeSesionApiSchema,
+      plannedDate: FechaLocalSchema.nullable(),
+    }),
+  ),
+  setsByZone: z.strictObject({
+    prescribed: z
+      .strictObject({
+        planVersionId: IdOpaco,
+        /** Los días de la semana con alguna sesión, del lunes al domingo. */
+        weekdays: z.array(DiaDeLaSemanaSchema),
+        /** Cuántas sesiones por semana prevé la agenda (una sesión que va dos días cuenta dos). */
+        sessionsPerWeek: z.number().int().nonnegative(),
+        zones: z.array(SeriesDeLaZonaSchema),
+        sessionsWithoutDays: z.number().int().nonnegative(),
+        exercisesWithoutZones: z.number().int().nonnegative(),
+      })
+      .nullable(),
+    recorded: z.strictObject({
+      /** Sesiones con series registradas, que aportan a las zonas. */
+      sessions: z.number().int().nonnegative(),
+      /** Sesiones registradas sin series (resumidas): no aportan, y se dicen. */
+      sessionsWithoutSets: z.number().int().nonnegative(),
+      /** Series efectivas de ejercicios sin zonas cargadas: no suman a ninguna. */
+      setsWithoutZones: z.number().int().nonnegative(),
+      zones: z.array(SeriesDeLaZonaSchema),
+    }),
+  }),
+  planVersions: z.array(VigenciaDePlanSchema),
+});
+export type ResultadoDeEntrenamientoIndicadoYRegistrado = z.infer<typeof ResultadoDeEntrenamientoIndicadoYRegistradoSchema>;
+
 export const ResultadoDeProyeccionSchema = z.discriminatedUnion('kind', [
   ResultadoDeProyeccionNutricionalSchema,
   ResultadoDeProyeccionDeEntrenamientoSchema,
   ResultadoDeProyeccionAntropometricaSchema,
   ResultadoDeEstimacionDeFuerzaSchema,
+  ResultadoDeEntrenamientoIndicadoYRegistradoSchema,
 ]);
 export type ResultadoDeProyeccion = z.infer<typeof ResultadoDeProyeccionSchema>;
 

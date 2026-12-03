@@ -181,6 +181,7 @@ export * from './esfuerzo-de-la-sesion';
 export * from './esfuerzo-de-cada-serie';
 export * from './planificacion-de-la-plantilla';
 export * from './distribucion-por-musculo';
+export * from './entrenamiento-indicado-y-registrado';
 export * from './copy-agenda-de-entrenamiento';
 export * from './copy-primer-plan';
 export * from './copy-pistas';
