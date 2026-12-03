@@ -221,6 +221,7 @@ export * from './copy-segundo-factor-del-profesional';
 export * from './incorporacion-de-profesionales';
 // DL-210: el pedido para ser profesional, desde la cuenta (API-SPR-01 a 05).
 export * from './pedido-para-ser-profesional';
+export * from './cuenta-y-roles';
 export * from './derechos-del-titular';
 export * from './recuperacion-de-acceso';
 export * from './ayuda-y-contacto';

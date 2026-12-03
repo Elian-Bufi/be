@@ -20,8 +20,9 @@
  */
 import { z } from 'zod';
 import { AccountOperationalStateSchema, IdOpaco, Instante, type ValidationIssue } from './contratos';
-import { TipoDePerfilApiSchema } from './contratos-administracion';
+import { SituacionDeAreaSchema, TipoDePerfilApiSchema } from './contratos-administracion';
 import { AlcanceSchema, PaginaSchema } from './contratos-vinculo';
+import { LIMITES_DE_MEDIO } from './contratos-medios';
 import { evaluarDatosProfesionales, evaluarFundamento, MatriculaSchema, textoAcotado, type DatosProfesionalesEvaluados } from './incorporacion-de-profesionales';
 
 /** El comentario de la cuenta: dónde trabaja, su formación o un teléfono, si quiere. Opcional. */
@@ -52,11 +53,37 @@ export const PedirSerProfesionalRequestSchema = z.strictObject({
   comment: z.string().max(4000).nullable(),
   /** El pedido abierto que se corrige, tal como se vio; `null` si no había ninguno abierto. Si cambió: 409. */
   replacesRequestId: IdOpaco.nullable(),
+  /**
+   * DL-218 · el certificado (opcional): un medio propio de finalidad PROFESSIONAL_CERTIFICATE, ya subido (API-SPR-06 y
+   * API-MED-02). Sin el campo, o `null`, el pedido va sin certificado. Al corregir, el certificado que se deja de usar se
+   * suprime (salvo que un pedido ya resuelto lo cite: queda en su historia).
+   */
+  certificateMediaId: IdOpaco.nullable().optional(),
 });
 export type PedirSerProfesionalRequest = z.infer<typeof PedirSerProfesionalRequestSchema>;
 
 export const ESTADOS_DEL_PEDIDO_PARA_SER_PROFESIONAL = ['PENDING', 'ENABLED', 'NOT_ENABLED'] as const;
 export type EstadoDelPedidoParaSerProfesional = (typeof ESTADOS_DEL_PEDIDO_PARA_SER_PROFESIONAL)[number];
+
+/**
+ * DL-218 · los tipos de un certificado: un PDF (se guarda tal cual, con el tipo real revisado) o una foto (se recodifica en
+ * WebP, sin metadatos, como toda imagen de BE). Hasta 10 MB (`LIMITES_DE_MEDIO.bytesMaximos`).
+ */
+export const TIPOS_DE_CERTIFICADO = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'] as const;
+export const TipoDeCertificadoSchema = z.enum(TIPOS_DE_CERTIFICADO);
+export type TipoDeCertificado = z.infer<typeof TipoDeCertificadoSchema>;
+
+/** DL-218 · el certificado de un pedido, como lo ven la cuenta y Administración: qué es, cuánto pesa y si sigue guardado. */
+export const CertificadoDelPedidoSchema = z.strictObject({
+  mediaId: IdOpaco,
+  /** Lo guardado: `application/pdf` o `image/webp`; `null` si se suprimió (la cuenta lo cambió o se suprimió su cuenta). */
+  contentType: z.enum(['application/pdf', 'image/webp', 'image/jpeg']).nullable(),
+  byteSize: z.number().int().positive().nullable(),
+  uploadedAt: Instante.nullable(),
+  /** Si se suprimió: queda en el historial del pedido, sin el archivo. */
+  deleted: z.boolean(),
+});
+export type CertificadoDelPedido = z.infer<typeof CertificadoDelPedidoSchema>;
 
 /** Un pedido como lo ve la cuenta: lo que pidió, su estado y, si no se habilitó, el motivo. Nunca quién lo resolvió. */
 export const PedidoParaSerProfesionalSchema = z.strictObject({
@@ -71,10 +98,61 @@ export const PedidoParaSerProfesionalSchema = z.strictObject({
   resolvedAt: Instante.nullable(),
   /** Solo NOT_ENABLED: lo que escribió Administración para la cuenta. */
   reason: z.string().nullable(),
+  /** DL-218 · el certificado, si el pedido lo lleva. */
+  certificate: CertificadoDelPedidoSchema.nullable().optional(),
 });
 export type PedidoParaSerProfesional = z.infer<typeof PedidoParaSerProfesionalSchema>;
 export const PedidoParaSerProfesionalResponseSchema = z.strictObject({ data: PedidoParaSerProfesionalSchema });
 export type PedidoParaSerProfesionalResponse = z.infer<typeof PedidoParaSerProfesionalResponseSchema>;
+
+/**
+ * API-SPR-06 (DL-218) · la intención de subida del certificado: el tipo y los bytes declarados. Crea un medio pendiente,
+ * privado, de finalidad PROFESSIONAL_CERTIFICATE, y devuelve la ruta firmada de subida (API-MED-02), que vence a los 10
+ * minutos. Lo pide una cuenta que no es profesional ni administrativa.
+ */
+export const IntencionDeCertificadoRequestSchema = z.strictObject({
+  contentType: TipoDeCertificadoSchema,
+  byteSize: z.number().int().positive().max(LIMITES_DE_MEDIO.bytesMaximos),
+});
+export type IntencionDeCertificadoRequest = z.infer<typeof IntencionDeCertificadoRequestSchema>;
+export const IntencionDeCertificadoResponseSchema = z.strictObject({
+  data: z.strictObject({
+    mediaId: IdOpaco,
+    uploadPath: z.string().regex(/^\/media\/uploads\/[A-Za-z0-9._-]+$/),
+    method: z.literal('PUT'),
+    contentType: TipoDeCertificadoSchema,
+    maxBytes: z.number().int().positive(),
+    expiresAt: Instante,
+  }),
+});
+export type IntencionDeCertificadoResponse = z.infer<typeof IntencionDeCertificadoResponseSchema>;
+
+/** Lo que el cliente revisa antes de subir un certificado (el servidor repite todo y además mira el contenido). */
+export type ProblemaDelCertificado = 'TIPO' | 'TAMANO' | 'VACIO';
+export function problemaDelCertificado(archivo: { readonly type: string; readonly size: number }): ProblemaDelCertificado | null {
+  if (!TipoDeCertificadoSchema.safeParse(archivo.type).success) return 'TIPO';
+  if (archivo.size <= 0) return 'VACIO';
+  if (archivo.size > LIMITES_DE_MEDIO.bytesMaximos) return 'TAMANO';
+  return null;
+}
+
+/**
+ * DL-218 · si los bytes son de verdad un PDF, no solo lo que se declaró: la cabecera `%PDF-1.x` o `%PDF-2.x` en el primer
+ * kilobyte (la norma la admite ahí) y la marca de fin `%%EOF` en el último. Un PDF se guarda tal cual: esto es lo que se
+ * revisa en lugar de decodificarlo.
+ */
+export function pareceUnPdf(bytes: Uint8Array): boolean {
+  if (bytes.length < 16) return false;
+  const texto = (desde: number, hasta: number) => String.fromCharCode(...bytes.subarray(Math.max(0, desde), Math.min(bytes.length, hasta)));
+  const inicio = texto(0, 1024);
+  const corte = inicio.indexOf('%PDF-');
+  if (corte < 0 || !/^%PDF-[12]\.\d/.test(inicio.slice(corte))) return false;
+  return texto(bytes.length - 1024, bytes.length).includes('%%EOF');
+}
+
+/** DL-218 · un área propia del profesional, con su situación: lo que ve en Cuenta, en «Como profesional». */
+export const AreaPropiaDelProfesionalSchema = z.strictObject({ scope: AlcanceSchema, situation: SituacionDeAreaSchema });
+export type AreaPropiaDelProfesional = z.infer<typeof AreaPropiaDelProfesionalSchema>;
 
 export const MiPedidoParaSerProfesionalResponseSchema = z.strictObject({
   data: z.strictObject({
@@ -82,6 +160,8 @@ export const MiPedidoParaSerProfesionalResponseSchema = z.strictObject({
     isProfessional: z.boolean(),
     /** El último pedido (uno reemplazado al corregir no cuenta), o `null` si nunca pidió. */
     request: PedidoParaSerProfesionalSchema.nullable(),
+    /** DL-218 · si es profesional, sus áreas presentadas con su situación; si no, ninguna. */
+    areas: z.array(AreaPropiaDelProfesionalSchema).optional(),
   }),
 });
 export type MiPedidoParaSerProfesionalResponse = z.infer<typeof MiPedidoParaSerProfesionalResponseSchema>;
@@ -198,8 +278,8 @@ export const COPY_SER_PROFESIONAL = {
   pendiente: (fecha: string): string => `Pedido enviado el ${fecha} · Administración lo está revisando`,
   habilitado: 'Habilitado',
   habilitadoDetalle: (fecha: string): string => `Administración habilitó tu acceso como profesional el ${fecha}.`,
-  /** El website lee la capacidad en cada pantalla: no hace falta cerrar la sesión. El enlace está en «Estado de la cuenta». */
-  espacioListo: 'Tu espacio profesional ya está disponible desde «Estado de la cuenta»: no hace falta que vuelvas a entrar.',
+  /** El website relee los roles (DL-218): no hace falta cerrar la sesión. El enlace está en «Como profesional» y en el menú. */
+  espacioListo: 'Tu Espacio profesional ya está disponible, también desde el menú «Cuenta»: no hace falta que vuelvas a entrar.',
   noHabilitado: (motivo: string): string => `No se habilitó: ${motivo}`,
   noHabilitadoEl: (fecha: string): string => `Administración lo revisó el ${fecha}. Podés corregir lo que pediste y volver a pedirlo.`,
   loQuePediste: 'Lo que pediste',
@@ -216,6 +296,53 @@ export const COPY_SER_PROFESIONAL = {
   yaEsProfesional: 'Tu cuenta ya es profesional en BE.',
   cambioMientrasTanto: 'Tu pedido cambió mientras tanto (se resolvió o lo corregiste en otra pestaña). Ya ves cómo está ahora.',
   noLeido: 'tu pedido para ser profesional',
+
+  // ─── DL-218: la tarjeta del pedido, el formulario en su página y el certificado ───────────────
+  /** La tarjeta del pedido pendiente, arriba del Inicio de la persona y en «Como profesional». */
+  tarjeta: 'Tu pedido como profesional',
+  loMandaste: (fecha: string): string => `Lo mandaste el ${fecha}`,
+  enRevision: 'Administración lo está revisando',
+  /** El aviso de «Ver si ya se resolvió» que encuentra el pedido resuelto. */
+  seResolvio: 'Tu pedido ya se resolvió: ya ves cómo quedó.',
+  /** La página del formulario (`/account/professional`). */
+  volverACuenta: 'Volver a Cuenta',
+  pasoNombre: 'Cómo te van a ver',
+  pasoAreas: 'Qué áreas querés operar',
+  areasAyuda: 'Elegí una o más. Administración verifica cada una por separado.',
+  queEsElArea: {
+    NUTRICION: 'Planes de alimentación, registros de comidas y revisiones.',
+    ENTRENAMIENTO: 'Planes de entrenamiento, sesiones y progresión.',
+    ANTROPOMETRIA: 'Tomas de medidas y su evolución.',
+  } as Readonly<Record<string, string>>,
+  pasoVerificacion: 'Con qué te verificamos',
+  conMatricula: 'Con mi matrícula',
+  conMatriculaAyuda: 'Sos profesional de la salud con matrícula (por ejemplo, licenciada en Nutrición o kinesiólogo).',
+  conFormacion: 'Con mi formación',
+  conFormacionAyuda: 'Sin matrícula sanitaria: tu título, tu certificación o tu experiencia (por ejemplo, profesor de educación física o antropometrista).',
+  matriculaParaNutricion: 'Para Nutrición, Administración verifica la matrícula: elegí «Con mi matrícula» si la tenés.',
+  formacionAyuda: 'Contá tu formación en el comentario y, si podés, subí tu título o tu certificación abajo.',
+  pasoCertificado: 'Certificado (opcional)',
+  certificadoAyuda: 'Un PDF o una foto (JPEG, PNG o WebP) de tu título, tu matrícula o tu certificación, de hasta 10 MB. Lo ve solo Administración.',
+  elegirCertificado: 'Elegir el archivo',
+  reemplazarCertificado: 'Reemplazar',
+  quitarCertificado: 'Quitar',
+  verCertificado: 'Ver el certificado',
+  subiendoCertificado: 'Subiendo el certificado…',
+  certificadoListo: (nombre: string): string => `Listo: «${nombre}» se va con el pedido.`,
+  certificadoGuardado: 'Certificado cargado',
+  certificadoQuitado: 'El certificado se quita al enviar el pedido.',
+  sinCertificado: 'Sin certificado',
+  problemaDelCertificado: {
+    TIPO: 'El certificado tiene que ser un PDF o una foto en JPEG, PNG o WebP.',
+    TAMANO: 'El certificado pesa más de 10 MB: probá con una foto o un PDF más liviano.',
+    VACIO: 'El archivo está vacío.',
+    SUBIDA: 'No pudimos subir el certificado. Probá de nuevo.',
+    CONTENIDO: 'No pudimos leer el archivo como PDF o como imagen. Probá con otro.',
+  } as Readonly<Record<string, string>>,
+  noSePudoAbrir: 'No pudimos abrir el certificado. Probá de nuevo.',
+  pasoComentario: 'Algo más (opcional)',
+  /** Lo que dice la página cuando la cuenta ya es profesional. */
+  yaHabilitada: 'Tu cuenta ya es profesional en BE: tus áreas están en Cuenta, en «Como profesional».',
 } as const;
 
 /** Lo que ve Administración: la tarjeta de «Lo que espera una acción» y la lista de Profesionales. */
@@ -243,4 +370,12 @@ export const COPY_PEDIDOS_PARA_SER_PROFESIONAL = {
   cancelar: 'Cancelar',
   noHabilitado: (nombre: string): string => `El pedido de ${nombre} quedó como no habilitado. La persona ve el motivo en su cuenta.`,
   yaResuelto: 'Este pedido ya se resolvió o la persona lo corrigió. La lista ya muestra cómo está ahora.',
+  // DL-218: el certificado, que ve solo Administración.
+  certificado: 'Certificado',
+  sinCertificado: 'Sin certificado',
+  verCertificado: 'Ver el certificado',
+  abreEnOtraPestana: '(se abre en una pestaña nueva; la lectura queda registrada)',
+  abriendo: 'Abriendo…',
+  certificadoNoDisponible: 'No pudimos abrir el certificado: probá de nuevo o actualizá la lista.',
+  tipoDeCertificado: (tipo: string, kb = 0): string => `${tipo === 'application/pdf' ? 'PDF' : 'Imagen'} · ${kb.toLocaleString('es-AR')} kB`,
 } as const;

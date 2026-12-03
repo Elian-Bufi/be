@@ -37,7 +37,13 @@ import { declaracionDeMayoriaDeEdad } from './mayoria-de-edad';
 import { CodigosDeRecuperacionResponseSchema, ConfiguracionDelAutenticadorResponseSchema, DetalleDeCodigoInvalidoSchema } from './contratos-administracion';
 import { ConfiguracionDeLaSesionConfirmadaResponseSchema, SegundoFactorDeLaSesionResponseSchema, SegundoFactorDeLaSesionVerificadoResponseSchema } from './segundo-factor-del-profesional';
 import { ExportacionResponseSchema, ListaDePedidosDeDerechoResponseSchema, PedidoDeDerechoResponseSchema, type CrearExportacionRequest, type CrearPedidoDeDerechoRequest } from './derechos-del-titular';
-import { MiPedidoParaSerProfesionalResponseSchema, PedidoParaSerProfesionalResponseSchema, type PedirSerProfesionalRequest } from './pedido-para-ser-profesional';
+import {
+  IntencionDeCertificadoResponseSchema,
+  MiPedidoParaSerProfesionalResponseSchema,
+  PedidoParaSerProfesionalResponseSchema,
+  type IntencionDeCertificadoRequest,
+  type PedirSerProfesionalRequest,
+} from './pedido-para-ser-profesional';
 import {
   CandidatoDeAlimentoResponseSchema,
   CandidatoDeEjercicioResponseSchema,
@@ -807,6 +813,10 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     /** API-SPR-02: si ya es profesional y su último pedido, con su estado. */
     miPedidoParaSerProfesional(token: string) {
       return llamar('GET', '/me/professional-access-request', { token, esquema: MiPedidoParaSerProfesionalResponseSchema });
+    },
+    /** API-SPR-06 (DL-218): la intención de subida del certificado del pedido, con su ruta firmada (los bytes van por API-MED-02). */
+    intencionDeCertificado(token: string, cuerpo: IntencionDeCertificadoRequest, claveDeIdempotencia: string) {
+      return llamar('POST', '/me/professional-access-request/certificate/upload-intents', { token, cuerpo, claveDeIdempotencia, esquema: IntencionDeCertificadoResponseSchema });
     },
     // ─── UF-06 (DL-169): los derechos de la persona ───────────────────────────────────────────────────
     /** API-RGT-01: pedir el acceso, la rectificación o la supresión, con su clave de idempotencia. */
