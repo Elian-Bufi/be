@@ -46,7 +46,9 @@ test('TEST-CEJ-D02: los pedidos son estrictos y el nombre es obligatorio, con su
   assert.equal(CambiarEjercicioDeTodosRequestSchema.safeParse({ name: 'Remo' }).success, false, 'sin la versión que se vio');
   assert.equal(CambiarEjercicioDeTodosRequestSchema.safeParse({ expectedVersion: 'v3' }).success, true);
   assert.equal(DisponibilidadDeEjercicioDeTodosRequestSchema.safeParse({ expectedVersion: 'v3', decision: 'DELETE' }).success, false, 'no hay borrar');
-  assert.equal(ConsultarEjerciciosDeTodosRequestSchema.safeParse({ state: 'ALL' }).success, false);
+  // DL-212: «Todos» (los disponibles y los dados de baja); otro estado, no.
+  assert.equal(ConsultarEjerciciosDeTodosRequestSchema.safeParse({ state: 'ALL' }).success, true);
+  assert.equal(ConsultarEjerciciosDeTodosRequestSchema.safeParse({ state: 'OTRO' }).success, false);
 });
 
 test('TEST-CEJ-D03: un nombre se compara sin tildes, mayúsculas ni espacios de más (mutación: comparar el texto crudo)', () => {

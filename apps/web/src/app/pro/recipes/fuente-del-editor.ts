@@ -59,6 +59,22 @@ export interface FuenteDelEditor {
   subirImagen(imagen: ImagenElegida, datos: DatosDeLaImagen, clave: string): Promise<Resultado<{ data: Medio }>>;
   /** Asocia el medio a la receta, si sigue en `expectedVersion`. */
   asociarImagen(recetaId: string, mediaId: string, expectedVersion: string, clave: string): Promise<Resultado<{ data: Receta }>>;
+  /**
+   * DL-212 · quita la foto, si sigue en `expectedVersion`. Opcional: solo la trae la fuente de Administración (API-RCT-13);
+   * el profesional retira la suya con API-REC-06, como siempre, y su pantalla no cambia.
+   */
+  retirarImagen?(recetaId: string, expectedVersion: string, clave: string): Promise<Resultado<{ data: Receta }>>;
+}
+
+/**
+ * DL-212 · quién escribió una versión, en palabras, si la fuente lo dice (las versiones del Recetario de BE en Administración
+ * traen `author` y `authorName`; las de «Mis recetas», no): el nombre administrativo, «BE» o «Un profesional».
+ */
+export function autorDeLaVersion(v: object): string | null {
+  const { author, authorName } = v as { author?: 'ADMINISTRATION' | 'BE' | 'PROFESSIONAL'; authorName?: string | null };
+  if (!author) return null;
+  if (author === 'ADMINISTRATION') return authorName ?? 'Administración';
+  return author === 'BE' ? 'BE' : 'Un profesional';
 }
 
 /** La fuente de un alimento donde se lo elige: con USDA, el registro y su estado de preparación (RF-060; DL-119). */
@@ -122,5 +138,6 @@ export function fuenteDeAdministracion(cliente: ClienteAdministrativo, token: st
         comoResultado(cliente.intencionDeFotoDelRecetario(token, { contentType: tipo, byteSize: bytes, provenance: datos.procedencia, authorship: datos.autoria }, clave)),
       ),
     asociarImagen: (id, mediaId, expectedVersion, clave) => comoResultado(cliente.fotoDeRecetaDelRecetario(token, id, { mediaId, expectedVersion }, clave)),
+    retirarImagen: (id, expectedVersion, clave) => comoResultado(cliente.quitarFotoDeRecetaDelRecetario(token, id, { expectedVersion }, clave)),
   };
 }

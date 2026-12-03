@@ -17,6 +17,7 @@
  */
 import {
   COPY_RECETARIO,
+  COPY_RECETARIO_ADMINISTRADO,
   COPY_RECETAS,
   ETIQUETA_DE_PREPARACION,
   leerNumero,
@@ -41,7 +42,7 @@ import { fecha } from '../../../lib/formato';
 import { mensajeDeFallo, useClaveDeIntento } from '../../../lib/intento';
 import { TablaDeCalculo } from './calculo-de-receta';
 import { anotarLaImagenSinCargar, SIN_IMAGEN, type ImagenAlCrear, type ImagenPendiente } from './cargar-la-imagen';
-import { fuenteDelProfesional, type AlimentoParaElegir, type FuenteDelEditor } from './fuente-del-editor';
+import { autorDeLaVersion, fuenteDelProfesional, type AlimentoParaElegir, type FuenteDelEditor } from './fuente-del-editor';
 import { ImagenDeLaRecetaNueva, ImagenDeReceta, useImagenParaCargar } from './imagen-de-receta';
 import { ProponerAlRecetario } from './proponer-al-recetario';
 
@@ -272,6 +273,8 @@ export function EditorDeReceta({
       if (r.tipo === 'API' && r.codigo === 'CATALOG_REFERENCE_INVALID') return setFallo(COPY_RECETAS.ingredienteNoDisponible);
       // ABM del Recetario: lo cargado a mano por un profesional no entra al Recetario de BE.
       if (r.tipo === 'API' && r.codigo === 'VALIDATION_FAILED' && r.issues.some((i) => i.code === 'OWN_FOOD_NOT_PROPOSABLE')) return setFallo(COPY_RECETARIO.conAlimentoAMano);
+      // DL-212: en el Recetario de BE, el nombre no se repite entre las disponibles.
+      if (r.tipo === 'API' && r.codigo === 'VALIDATION_FAILED' && r.issues.some((i) => i.code === 'NAME_ALREADY_IN_RECIPE_BOOK')) return setFallo(COPY_RECETARIO_ADMINISTRADO.nombreRepetido);
       if (r.tipo === 'API' && r.codigo === 'ACTION_FORBIDDEN') return setFallo(COPY_RECETAS.soloNutricion);
       return setFallo(mensajeDeFallo(r));
     }
@@ -548,6 +551,8 @@ export function EditorDeReceta({
             {[...cargada.versions].reverse().map((v) => (
               <li key={v.recipeVersionId}>
                 {COPY_RECETAS.version(v.versionNumber)} · {v.name} · {fecha(v.recordedAt)}
+                {/* DL-212: en el Recetario de BE, quién la escribió (la versión del profesional no lo trae). */}
+                {autorDeLaVersion(v) ? ` · ${autorDeLaVersion(v)}` : ''}
                 {v.recipeVersionId === cargada.recipeVersionId ? <span className="insignia">vigente</span> : null}
               </li>
             ))}

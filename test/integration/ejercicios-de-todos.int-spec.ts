@@ -1,6 +1,6 @@
 /**
  * DL-207 (pedido de Dirección del 2026-12-01) · el catálogo de ejercicios de todos desde Administración, por la API real
- * contra PostgreSQL: TEST-CEJ-01 a 07.
+ * contra PostgreSQL: TEST-CEJ-01 a 08.
  *
  * - **El alta** (API-CEJ-03): con nombres alternativos, clasificación y zonas; la ven los profesionales y las personas en sus
  *   buscadores, como lo de wger, y Administración la encuentra por un nombre alternativo sin tildes.
@@ -10,6 +10,7 @@
  *   búsqueda) y en el buscador de la persona, pero el plan activado que lo usa lo sigue mostrando con el nombre de su
  *   instantánea, también después de renombrarlo (REG-06-112).
  * - **La imagen** (API-CEJ-06 y 07): la sube y la asocia la cuenta administradora, con su licencia; se retira sin borrar el medio.
+ *   La lista y el detalle traen la ruta firmada que la descarga (2/12: la miniatura de cada fila y la imagen al editar).
  * - **La autorización**: solo una sesión administrativa con el segundo factor; lo que cargó a mano un profesional no existe
  *   acá (404). Y la base: nada se reescribe ni se borra.
  */
@@ -84,7 +85,12 @@ describe('DL-207 · el catálogo de ejercicios de todos en Administración', () 
     expect(fila.creadoPorId).toBeNull();
     expect(fila.versiones[0]!.procedencia).toMatchObject({ carga: 'CURADURIA_BE', via: 'ADMINISTRACION', administradorId: a.id, operacion: 'API-CEJ-03' });
     // El detalle es lo mismo, más la ruta para ver la imagen (sin imagen, ninguna).
-    expect(EjercicioDeAdministracionResponseSchema.parse((await admin().get(`/admin/exercises/${e.exerciseId}`).expect(200)).body).data).toEqual({ ...e, imagePath: null });
+    // DL-212: el detalle suma la historia (el alta, la clasificación, las zonas y los nombres, con quién).
+    const detalle = EjercicioDeAdministracionResponseSchema.parse((await admin().get(`/admin/exercises/${e.exerciseId}`).expect(200)).body).data;
+    expect(detalle).toEqual({ ...e, imagePath: null, history: expect.any(Array) });
+    expect(detalle.history!.map((h) => h.change).sort()).toEqual(['ALTERNATIVE_NAME_ADDED', 'ALTERNATIVE_NAME_ADDED', 'CLASSIFIED', 'CREATED', 'ZONES']);
+    const { nombreVisible } = await prisma.rolAdministrativo.findFirstOrThrow({ where: { identidadId: a.id }, orderBy: { momentoDeRegistro: 'desc' } });
+    expect(detalle.history!.every((h) => h.actor === 'ADMINISTRATION' && h.administratorName === nombreVisible)).toBe(true);
     // Administración lo encuentra por un nombre alternativo, sin tildes ni mayúsculas.
     expect((await listar({ q: `remo SENTADO ${contador}` })).map((x) => x.exerciseId)).toContain(e.exerciseId);
     // Un profesional de Entrenamiento y la persona con un plan lo encuentran en sus buscadores, con sus zonas.
@@ -296,6 +302,50 @@ describe('DL-207 · el catálogo de ejercicios de todos en Administración', () 
     expect((await prisma.medio.findUniqueOrThrow({ where: { id: mediaId } })).estado).toBe('DISPONIBLE');
   });
 
+  it('TEST-CEJ-08 (2/12): la cuenta administradora ve la imagen de un ejercicio del catálogo, en la lista y en el detalle, por su ruta firmada', async () => {
+    // El error del 2/12: al editar, la imagen quedaba como un recuadro vacío con el texto alternativo. La API la daba bien;
+    // el website la ponía en un <img> con la URL de la API, que su CSP bloquea. Ahora la descarga (fetch) y la muestra como
+    // data URL, y la lista trae la ruta de cada fila para su miniatura. Esto prueba la parte de la API: la ruta que recibe
+    // la cuenta administradora, en la lista y en el detalle, descarga la imagen, y se puede leer desde otro origen.
+    const nombre = unico('Press de pecho en el piso con mancuernas');
+    const e = await crear({ name: nombre });
+    const sinImagen = await crear({ name: `${nombre} sin imagen` });
+    const foto = FOTOS[1]!;
+    const intencion = await admin()
+      .post(`/admin/exercises/${e.exerciseId}/image-upload-intents`)
+      .set('Idempotency-Key', claveDeIdempotencia())
+      .send({ contentType: 'image/png', byteSize: foto.length, provenance: 'AI_GENERATED', authorship: 'BE, generada con IA' })
+      .expect(201);
+    const mediaId = intencion.body.data.mediaId as string;
+    await subirBytes(app, intencion.body.data.uploadPath as string, foto, 'image/png').expect(200);
+    await admin()
+      .post(`/admin/exercises/${e.exerciseId}/image`)
+      .set('Idempotency-Key', claveDeIdempotencia())
+      .send({ expectedVersion: e.version, mediaId, altText: `Ilustración del ejercicio «${nombre}»`, license: { kind: 'NO_EXTERNAL_LICENSE', usage: 'Uso dentro de BE' }, technicalReview: 'PENDING_PROFESSIONAL_REVIEW' })
+      .expect(200);
+
+    // La lista (API-CEJ-01): cada fila con la ruta de su imagen, o `null` si no tiene.
+    const filas = await listar({ q: nombre, limit: 50 });
+    const conImagen = filas.find((x) => x.exerciseId === e.exerciseId);
+    expect(conImagen?.image?.mediaId).toBe(mediaId);
+    expect(conImagen?.imagePath).toMatch(/^\/media\/content\/[A-Za-z0-9._-]+$/);
+    expect(filas.find((x) => x.exerciseId === sinImagen.exerciseId)?.imagePath).toBeNull();
+    // La descarga funciona: los bytes que guardó BE (JPEG), que el website puede leer desde su origen.
+    const desdeLaLista = await leerContenido(app, conImagen!.imagePath!).expect(200);
+    expect(desdeLaLista.headers['content-type']).toBe('image/jpeg');
+    expect(desdeLaLista.headers['cross-origin-resource-policy']).toBe('cross-origin');
+    const bytes = desdeLaLista.body as Buffer;
+    expect(bytes.length).toBeGreaterThan(0);
+    expect(bytes.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
+
+    // El detalle (API-CEJ-02), el que abre el formulario: otra ruta firmada, los mismos bytes.
+    const detalle = EjercicioDeAdministracionResponseSchema.parse((await admin().get(`/admin/exercises/${e.exerciseId}`).expect(200)).body).data;
+    expect(detalle.imagePath).toMatch(/^\/media\/content\//);
+    expect(((await leerContenido(app, detalle.imagePath!).expect(200)).body as Buffer).equals(bytes)).toBe(true);
+    // Una ruta alterada no descarga nada: la firma es la autorización.
+    await leerContenido(app, `${detalle.imagePath!.slice(0, -2)}xx`).expect(404);
+  });
+
   it('TEST-CEJ-06: cada operación queda auditada con su resultado, sin los textos', async () => {
     const e = await crear({ name: unico('Peso muerto rumano con mancuernas') });
     await cambiar(e.exerciseId, { expectedVersion: 'v99', name: 'X' }).expect(409);
@@ -305,5 +355,54 @@ describe('DL-207 · el catálogo de ejercicios de todos en Administración', () 
       ['API-CEJ-04', 'RECHAZO', 'VERSION_CONFLICT'],
     ]);
     expect(JSON.stringify(registros)).not.toContain('Peso muerto');
+  });
+
+  it('TEST-CEJ-09 (DL-212): volver a dar de alta con el nombre ocupado es 422; dos renombres a la vez al mismo nombre, solo uno', async () => {
+    const nombre = unico('Remo con mancuerna');
+    const e = await crear({ name: nombre });
+    const baja = EjercicioDeAdministracionResponseSchema.parse((await disponibilidad(e.exerciseId, { expectedVersion: e.version, decision: 'RETIRE' }).expect(200)).body).data;
+    // Otro disponible toma el nombre mientras el primero está dado de baja (sin tildes ni mayúsculas, es el mismo).
+    const otro = await crear({ name: nombre.toUpperCase() });
+    const choque = await disponibilidad(e.exerciseId, { expectedVersion: baja.version, decision: 'REINSTATE' }).expect(422);
+    expect(choque.body.error.details.issues).toEqual([{ code: 'NAME_ALREADY_IN_CATALOG', path: 'name' }]);
+    expect((await prisma.versionDeEjercicio.findMany({ where: { ejercicioId: e.exerciseId } })).map((v) => v.disponibilidad).sort()).toEqual(['DISPONIBLE', 'RETIRADO']);
+    // Con el otro renombrado, vuelve.
+    await cambiar(otro.exerciseId, { expectedVersion: otro.version, name: unico('Remo serrucho') }).expect(200);
+    const vuelto = EjercicioDeAdministracionResponseSchema.parse((await disponibilidad(e.exerciseId, { expectedVersion: baja.version, decision: 'REINSTATE' }).expect(200)).body).data;
+    expect(vuelto.available).toBe(true);
+    // La historia, del más nuevo al más viejo: la vuelta, la baja y el alta, con quién.
+    const detalle = EjercicioDeAdministracionResponseSchema.parse((await admin().get(`/admin/exercises/${e.exerciseId}`).expect(200)).body).data;
+    expect(detalle.history!.map((h) => [h.change, h.actor])).toEqual([
+      ['REINSTATED', 'ADMINISTRATION'],
+      ['RETIRED', 'ADMINISTRATION'],
+      ['CREATED', 'ADMINISTRATION'],
+    ]);
+    expect(detalle.history![2]!.detail).toBe(nombre);
+
+    // Dos renombres simultáneos de dos ejercicios distintos al mismo nombre libre: el cerrojo de los nombres deja pasar uno.
+    const [x, y] = [await crear({ name: unico('Fondos en banco') }), await crear({ name: unico('Fondos en máquina') })];
+    const libre = unico('Fondos asistidos');
+    const r = await Promise.all([cambiar(x.exerciseId, { expectedVersion: x.version, name: libre }), cambiar(y.exerciseId, { expectedVersion: y.version, name: libre })]);
+    expect(r.map((z) => z.status).sort()).toEqual([200, 422]);
+    expect((await listar({ q: libre })).filter((z) => z.name === libre)).toHaveLength(1);
+    // Un renombre y un alta a la vez con el mismo nombre: tampoco pasan los dos.
+    const otroLibre = unico('Fondos con lastre');
+    const [renombre, alta] = await Promise.all([
+      cambiar(x.exerciseId, { expectedVersion: r[0]!.status === 200 ? r[0]!.body.data.version : x.version, name: otroLibre }),
+      admin().post('/admin/exercises').set('Idempotency-Key', claveDeIdempotencia()).send({ name: otroLibre }),
+    ]);
+    expect([renombre.status, alta.status].filter((s) => s === 422)).toHaveLength(1);
+  });
+
+  it('TEST-CEJ-10 (DL-212): «Todos» trae los disponibles y los dados de baja', async () => {
+    const marca = unico('Elevación de gemelos sentado');
+    const disponible = await crear({ name: `${marca} A` });
+    const dado = await crear({ name: `${marca} B` });
+    await disponibilidad(dado.exerciseId, { expectedVersion: dado.version, decision: 'RETIRE' }).expect(200);
+    const ids = async (state?: string) => (await listar({ q: marca, ...(state ? { state } : {}) })).map((z) => z.exerciseId).sort();
+    expect(await ids()).toEqual([disponible.exerciseId]);
+    expect(await ids('RETIRED')).toEqual([dado.exerciseId]);
+    expect(await ids('ALL')).toEqual([disponible.exerciseId, dado.exerciseId].sort());
+    await admin().post('/admin/exercises/query').send({ state: 'OTRO' }).expect(400);
   });
 });

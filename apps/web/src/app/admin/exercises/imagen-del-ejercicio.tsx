@@ -24,15 +24,49 @@ import {
 import { useId, useRef, useState } from 'react';
 import { DialogoDeConfirmacion } from '../../../components/dialogo';
 import { Aviso, Campo } from '../../../components/formulario';
+import { Icono } from '../../../components/icono';
 import { api } from '../../../lib/api';
 import { apiAdministrativa } from '../../../lib/api-administrativa';
 import { fecha } from '../../../lib/formato';
-import { revisarImagen, type ImagenElegida } from '../../../lib/medios';
+import { revisarImagen, useALaVista, useImagenDeRutaFirmada, type ImagenElegida } from '../../../lib/medios';
 import { nuevaClaveAdministrativa, useAdministracion } from '../../../lib/sesion-administrativa';
 import { claveDelEnvio } from './formulario';
 
 type TipoDeLicencia = '' | 'NO_EXTERNAL_LICENSE' | 'EXTERNAL';
 const P = COPY_EJERCICIOS_PROPIOS;
+
+/**
+ * La imagen guardada de un ejercicio del catálogo de todos, por la ruta firmada que trajo la API (corrección del 2/12): se
+ * descarga y se muestra como data URL, porque la CSP del website no deja poner la URL de la API en un `<img>` (así quedaba el
+ * recuadro vacío con el texto alternativo). Si no se puede leer, el ícono de entrenamiento y lo que pasó, en palabras.
+ */
+export function ImagenFirmadaDelEjercicio({ medioId, ruta, textoAlternativo }: { medioId: string; ruta: string | null | undefined; textoAlternativo: string }) {
+  const estado = useImagenDeRutaFirmada(medioId, ruta);
+  if (estado.tipo === 'lista') return <img className="imagen-de-receta imagen-de-ejercicio" src={estado.dataUrl} alt={textoAlternativo} decoding="async" data-imagen-guardada />;
+  const texto = estado.tipo === 'cargando' ? 'Cargando la imagen…' : `${P.imagen}: ${COPY.noDisponible}`;
+  return (
+    <span className={`imagen-de-receta imagen-de-ejercicio imagen-de-receta--respaldo${estado.tipo === 'cargando' ? ' imagen-de-receta--cargando' : ''}`} role="img" aria-label={texto}>
+      {estado.tipo === 'cargando' ? null : <Icono nombre="entrenamiento" tamano={24} />}
+    </span>
+  );
+}
+
+/**
+ * La miniatura de una fila de la lista, como en el catálogo del profesional: la imagen chica, entera («contain») sobre blanco,
+ * pedida recién cuando la fila aparece en pantalla (la lista trae de a 25 y «Ver más» suma). Sin imagen, o si no se puede
+ * leer, el ícono de entrenamiento atenuado, del mismo tamaño: los nombres quedan alineados. Es decorativa: el nombre está al
+ * lado y la fila dice «Con imagen».
+ */
+export function MiniaturaDelEjercicio({ ejercicio }: { ejercicio: EjercicioDeAdministracion }) {
+  const imagen = ejercicio.image;
+  const { ref: caja, aLaVista } = useALaVista<HTMLSpanElement>(imagen !== null);
+  const estado = useImagenDeRutaFirmada(imagen?.mediaId ?? null, ejercicio.imagePath, aLaVista);
+  return (
+    <span ref={caja} className="miniatura-administrativa" aria-hidden="true" data-miniatura-del-ejercicio={estado.tipo}>
+      {estado.tipo === 'lista' ? <img src={estado.dataUrl} alt="" loading="lazy" decoding="async" /> : estado.tipo === 'cargando' ? null : <Icono nombre="entrenamiento" tamano={20} />}
+    </span>
+  );
+}
 
 export function ImagenDelEjercicioDeTodos({ token, ejercicio, alCambiar }: { token: string; ejercicio: EjercicioDeAdministracion; alCambiar: (e: EjercicioDeAdministracion, aviso: string) => void }) {
   const id = useId();
@@ -140,13 +174,7 @@ export function ImagenDelEjercicioDeTodos({ token, ejercicio, alCambiar }: { tok
       </p>
       {imagen ? (
         <figure className="figura-de-receta">
-          {ejercicio.imagePath ? (
-            <img className="imagen-de-receta imagen-de-ejercicio" src={api.urlDe(ejercicio.imagePath)} alt={imagen.altText} />
-          ) : (
-            <div className="imagen-de-receta imagen-de-ejercicio imagen-de-receta--respaldo" role="img" aria-label={`${P.imagen}: ${imagen.altText}`}>
-              <span aria-hidden="true">🏋</span>
-            </div>
-          )}
+          <ImagenFirmadaDelEjercicio medioId={imagen.mediaId} ruta={ejercicio.imagePath} textoAlternativo={imagen.altText} />
           <figcaption className="nota">
             {ETIQUETA_DE_PROCEDENCIA_DE_IMAGEN[imagen.provenance]} · {imagen.authorship} · {textoDeLicencia(imagen.license)} · {ETIQUETA_DE_REVISION_TECNICA[imagen.technicalReview]} · {fecha(imagen.associatedAt)}
           </figcaption>

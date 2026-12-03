@@ -17,7 +17,7 @@ import {
   COPY_PLANTILLAS_DE_BE_EN_ADMINISTRACION,
   COPY_RECETARIO,
   COPY_RESTABLECER_SEGUNDO_FACTOR,
-  COPY_REVISION_DE_ALIMENTOS,
+  COPY_CATALOGO_DE_ALIMENTOS_EN_ADMINISTRACION,
   type NombreDeIcono,
 } from '@be/domain';
 
@@ -109,7 +109,7 @@ export function gruposDeAdministracion(conRestablecimiento: boolean): readonly G
       clave: 'catalogo',
       titulo: N.grupos.catalogo,
       secciones: [
-        { clave: 'alimentos', href: '/admin/foods', texto: COPY_REVISION_DE_ALIMENTOS.titulo, nota: 'Verificarlos con una fuente o marcar su equivalente', icono: 'alimento' },
+        { clave: 'alimentos', href: '/admin/foods', texto: COPY_CATALOGO_DE_ALIMENTOS_EN_ADMINISTRACION.menu, nota: COPY_CATALOGO_DE_ALIMENTOS_EN_ADMINISTRACION.menuNota, icono: 'alimento' },
         { clave: 'recetario', href: '/admin/recipes', texto: COPY_RECETARIO.recetarioDeBe, nota: 'Crear, editar y dar de baja las recetas; sumar las propuestas', icono: 'receta' },
         { clave: 'plantillas', href: '/admin/training-templates', texto: COPY_PLANTILLAS_DE_BE_EN_ADMINISTRACION.menu, nota: COPY_PLANTILLAS_DE_BE_EN_ADMINISTRACION.menuNota, icono: 'plantillas' },
         // DL-207: el catálogo de ejercicios de todos (alta, cambios y baja).

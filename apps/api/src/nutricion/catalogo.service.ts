@@ -110,11 +110,17 @@ const TABLAS_CON_REVISION = Prisma.sql`"version_de_elemento_nutricional" v
   LEFT JOIN "alimento_del_canon" can ON can."elemento_id" = e."id"
   LEFT JOIN LATERAL (SELECT m."medidas" FROM "medidas_caseras_de_alimento" m WHERE m."elemento_id" = e."id" ORDER BY m."numero" DESC LIMIT 1) med ON TRUE`;
 const CERTIFICADA = Prisma.sql`COALESCE(rev."resultado" = 'CERTIFICADO' AND rev."version_id" = v."id", FALSE)`;
+/**
+ * DL-215: la fuente vigente de un alimento del canon. Desde que Administración puede cambiar sus valores (API-ALI-13), la
+ * fuente va en cada versión (`procedencia.canon.fuente`); la fila de `alimento_del_canon` es la del alta y no cambia. Sin
+ * fuente en la versión (lo sumado antes de DL-215), la del alta.
+ */
+const FUENTE_DEL_CANON = Prisma.sql`CASE WHEN can."elemento_id" IS NOT NULL THEN COALESCE(v."procedencia" -> 'canon' ->> 'fuente', can."fuente") END`;
 const COLUMNAS_DE_REVISION = Prisma.sql`gru."grupo"::text AS "grupoDeAlimento", ${CERTIFICADA} AS "certificado",
        CASE WHEN ${CERTIFICADA} THEN rev."fuente" END AS "fuenteCertificada",
        CASE WHEN ${CERTIFICADA} THEN rev."momento_de_registro" END AS "momentoDeCertificacion",
        CASE WHEN rev."resultado" = 'EQUIVALENTE' THEN rev."equivalente_id"::text END AS "equivalenteId",
-       can."fuente" AS "fuenteDelCanon", can."momento_de_registro" AS "momentoDelCanon", med."medidas" AS "medidasCaseras"`;
+       ${FUENTE_DEL_CANON} AS "fuenteDelCanon", can."momento_de_registro" AS "momentoDelCanon", med."medidas" AS "medidasCaseras"`;
 
 /** Las del buscador suman lo que necesita el origen de la fila (DL-141 D-6) y, desde DL-180, el grupo y la revisión. */
 const COLUMNAS_DEL_BUSCADOR = Prisma.sql`${COLUMNAS}, e."creado_por_id"::text AS "creadoPorId", ${CORRESPONDENCIA}, ${COLUMNAS_DE_REVISION}`;
@@ -374,6 +380,8 @@ export class CatalogoService {
    * tampoco una vieja disponible: una receta nueva, o una versión nueva de una receta, no lo suma (las versiones de receta
    * que ya lo citaban lo conservan, NUA-D02). Y lo cargado a mano por otro profesional no se ve (NUA-D14): ninguna de sus
    * versiones se cita, tampoco las de antes de que se compartiera en el primer tramo.
+   * DL-215: «retirado» es que su versión vigente lo esté. Una carga a mano retirada no vuelve (es lo mismo que antes); un
+   * alimento de BE que Administración volvió a dar de alta (API-ALI-14) se cita de nuevo.
    */
   async versionesCitables(cliente: Cliente, profesionalId: string, ids: readonly string[]): Promise<Map<string, VersionCitable>> {
     const validos = [...new Set(ids)].filter((id) => /^[0-9a-f-]{36}$/i.test(id));
@@ -385,7 +393,8 @@ export class CatalogoService {
        WHERE v."id" = ANY(${validos}::uuid[])
          AND v."disponibilidad" = 'DISPONIBLE'
          AND ${alimentoVisible(profesionalId, this.ofrece)}
-         AND NOT EXISTS (SELECT 1 FROM "version_de_elemento_nutricional" r WHERE r."elemento_id" = e."id" AND r."disponibilidad" = 'RETIRADO')`;
+         AND NOT EXISTS (SELECT 1 FROM "version_de_elemento_nutricional" r WHERE r."elemento_id" = e."id" AND r."disponibilidad" = 'RETIRADO'
+                           AND NOT EXISTS (SELECT 1 FROM "version_de_elemento_nutricional" s WHERE s."predecesora_id" = r."id"))`;
     return new Map(filas.map((f) => [f.versionId, f]));
   }
 

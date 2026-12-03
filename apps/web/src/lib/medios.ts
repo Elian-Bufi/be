@@ -203,6 +203,67 @@ export function rutaDeLaVariante(rutas: RutasDeLaImagen | null | undefined, vari
 }
 
 /**
+ * Si el elemento ya apareció en pantalla (o está a 200 px de aparecer): una lista pide sus miniaturas recién entonces, no
+ * todas al cargar. Con `hayAlgo` en `false` (la fila no tiene imagen) no observa nada. Sin `IntersectionObserver`, se
+ * considera a la vista.
+ */
+export function useALaVista<T extends Element>(hayAlgo: boolean) {
+  const ref = useRef<T>(null);
+  const [aLaVista, setALaVista] = useState(false);
+  useEffect(() => {
+    if (!hayAlgo || aLaVista || !ref.current) return;
+    if (typeof IntersectionObserver === 'undefined') return setALaVista(true);
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        if (entradas.some((x) => x.isIntersecting)) {
+          setALaVista(true);
+          observador.disconnect();
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    observador.observe(ref.current);
+    return () => observador.disconnect();
+  }, [hayAlgo, aLaVista]);
+  return { ref, aLaVista };
+}
+
+/**
+ * Una imagen cuya ruta firmada ya vino con lo leído, sin un acceso que pedir: la de un ejercicio del catálogo de todos en
+ * Administración (API-CEJ-01, 02 y 07), que no tiene sesión de profesional para API-MED-03. Como toda imagen de la API, se
+ * descarga y se muestra como data URL: un `<img>` con la URL de la API lo bloquea la CSP y queda el recuadro vacío con el
+ * texto alternativo (el error del 2/12). Se recuerda por medio en esta pestaña (es una imagen del catálogo, no un dato de
+ * nadie): la lista y el formulario no la bajan dos veces, y la ruta nueva de cada lectura no la vuelve a pedir.
+ * Con `activa` en `false` (la fila todavía no está a la vista), espera sin pedir nada.
+ */
+export function useImagenDeRutaFirmada(medioId: string | null, ruta: string | null | undefined, activa = true): EstadoDeImagen {
+  const clave = medioId ? `ruta-firmada|${medioId}` : null;
+  const [estado, setEstado] = useState<EstadoDeImagen>(() => {
+    if (!clave) return { tipo: 'sin-imagen' };
+    const ya = recordadas.get(clave);
+    return ya ? { tipo: 'lista', dataUrl: ya } : { tipo: 'cargando' };
+  });
+  useEffect(() => {
+    if (!medioId || !clave) return setEstado({ tipo: 'sin-imagen' });
+    const ya = recordadas.get(clave);
+    if (ya) return setEstado({ tipo: 'lista', dataUrl: ya });
+    if (!ruta) return setEstado({ tipo: 'fallo' });
+    setEstado({ tipo: 'cargando' });
+    if (!activa) return;
+    let vigente = true;
+    void descargaCompartida(clave, '', medioId, null, ruta).then(({ dataUrl }) => {
+      if (!vigente) return;
+      if (dataUrl) recordar(clave, dataUrl);
+      setEstado(dataUrl ? { tipo: 'lista', dataUrl } : { tipo: 'fallo' });
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [medioId, clave, ruta, activa]);
+  return estado;
+}
+
+/**
  * Una imagen guardada, como data URL: el acceso firmado (API-MED-03) y la descarga, cuando se monta o cambia el medio.
  * Con `recordar`, la de esta pestaña si ya se descargó; `recargar` la vuelve a pedir igual. Si la sesión se perdió, no
  * muestra nada: la página ya redirige. Una falla queda como `fallo`, para que la pantalla muestre su respaldo sin ocultar

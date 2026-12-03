@@ -21,6 +21,16 @@ import {
 
 export type RolDeZonaElegido = '' | 'PRIMARY' | 'SECONDARY';
 
+/**
+ * Lo que respondió un cambio, con la ruta firmada de la imagen que ya se tenía (2/12): el alta, los cambios y la baja no la
+ * traen, y sin ella la miniatura de la fila quedaba en el ícono aunque el ejercicio siga con la misma imagen. Si la imagen
+ * cambió o se quitó, vale lo que dice la respuesta.
+ */
+export function conLaRutaDeAntes(nuevo: EjercicioDeAdministracion, antes: EjercicioDeAdministracion | undefined): EjercicioDeAdministracion {
+  if (nuevo.imagePath !== undefined || !nuevo.image || !antes?.image || antes.image.mediaId !== nuevo.image.mediaId || !antes.imagePath) return nuevo;
+  return { ...nuevo, imagePath: antes.imagePath };
+}
+
 export interface OtroNombre {
   /** Solo para la lista de la pantalla (la clave de React y el id de cada campo). */
   readonly clave: string;

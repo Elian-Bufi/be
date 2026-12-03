@@ -10073,3 +10073,102 @@ ejemplo, desde «Sumate al piloto») no tenía cómo pedirlo dentro de BE.
 
 **Lo que queda.** Ratificar SPR-D1 a SPR-D7; verlo en pantalla (la cuenta y la consola, en los tres anchos); actualizar
 el manual de Administración de la entrega («Incorporar un profesional» ya no depende del canal de ayuda).
+
+## DL-212 — El ABM completo de Recetario, Ejercicios y Plantillas de BE
+
+**Prioridad:** alta (pedido de Dirección del 2026-12-02) · DL-207 (Ejercicios, CEJ) · ABM del Recetario de BE (2026-12-01,
+RCT-06 a 12) · DL-199 (Plantillas de BE, TPB; **reemplaza en parte ET3-D01**) · DL-155 (WP-ADMINISTRACION) · REG-06-112 ·
+**Estado:** PROGRAMADA en `ux/correcciones-2-12`, sin integrar · ABM-D1 a ABM-D9, **a ratificar**. El número: DL-208 a DL-211
+están tomadas en otras ramas (DL-210 y DL-211: el pedido para ser profesional y los ejemplos). El catálogo de alimentos de
+esta misma rama (el encargo paralelo, commit 50bde6d7) usó DL-210 y se renumeró a DL-215 (e065c7a9).
+
+**Qué pidió Dirección.** «Cada cosa del Catálogo de BE debería tener un ABM bien hecho.» La auditoría del 2/12
+(`artefactos/abm-catalogo/AUDITORIA.md`) midió las cuatro secciones contra un ABM completo (alta, baja como desactivación,
+reactivar, modificar todo, buscar y filtrar, validaciones, nombres repetidos, historia, permisos, estados y consistencia).
+Ejercicios y Recetario estaban casi completos; las Plantillas de BE solo se ofrecían o retiraban (el contenido estaba
+escrito en el código). Esta DL cubre esas tres; Alimentos va en DL-215.
+
+**Qué dice el legajo.** Nada en contra: historia por adición y lo ya citado no cambia (REG-06-112); la consola es de
+Administración con el segundo factor. **ET3-D01 (DL-199)** decía que el contenido de las plantillas lo curaba Dirección
+«como datos versionados en el código»: esta DL lo pasa a la base, por pedido de Dirección. No se edita el legajo.
+
+**Lo programado.**
+- **Ejercicios (CEJ).** El nombre repetido se controla con un mismo cerrojo (`pg_advisory_xact_lock`) en el alta, al
+  renombrar y **al volver a dar de alta** (lo pendiente de la revisión de #354: CEJ-04 controlaba sin cerrojo y CEJ-05 no
+  controlaba). API-CEJ-01 suma `state: ALL`; API-CEJ-02 suma `history` (qué, quién y cuándo, leída de las historias por
+  adición). En la web: la barra común con «Todos», «Reintentar», el alta que queda abierta en edición para cargar la imagen
+  en el mismo recorrido, la historia en el formulario y el aviso del nombre ocupado al reactivar.
+- **Recetario de BE (RCT).** El nombre no se repite entre las disponibles (alta, renombre de una disponible y vuelta, con el
+  cerrojo `recetario-de-be:nombres`; 422 NAME_ALREADY_IN_RECIPE_BOOK). API-RCT-06 suma `availability: ALL`. Cada versión
+  dice su autor (`author`, `authorName`) y la receta trae la historia de la foto (`imageHistory`). **API-RCT-13**
+  `POST /admin/recipe-book/{recipeId}/image/removal`: quitar la foto (una fila RETIRAR; el medio no se borra y las copias
+  conservan la suya). En la web: la barra común y la fila de Ejercicios, «Todas», la historia común, «Quitar la foto» (solo
+  si la fuente del editor lo ofrece: la pantalla del profesional no cambia), el autor de cada versión y los mensajes del
+  nombre repetido y de la versión vieja (antes decía «ya estaba así»).
+- **Plantillas de BE (TPB).** Migración `20261203120000_plantillas_de_be_en_base`: `plantilla_de_be` (por clave) y
+  `version_de_plantilla_de_be` (número sin saltos, nombre normalizado y el contenido), solo por adición, con la guardia del
+  rol vigente; siembra las cuatro de `PLANTILLAS_DE_BE` sin administrador (una prueba la compara). **API-TPB-05**
+  `POST /admin/training-templates` (el alta; la clave sale del nombre) y **API-TPB-06**
+  `POST /admin/training-templates/{templateKey}/versions` (contra la versión vista). API-TPB-03 suma la búsqueda (`q`), el
+  estado (`state`, con `ALL`), el contenido editable y las versiones con su autor. API-TPB-01 y 02 leen de la base. Un
+  ejercicio de la plantilla se nombra por su número de wger **o por su identidad** en el catálogo de todos (así entra uno que
+  cargó Administración); la versión vigente de cada ejercicio es la terminal de su cadena. En la web: la barra común
+  (ofrecidas, retiradas o todas), «Retirar» con un diálogo y el motivo, la miniatura con el ícono de la división, la
+  historia común y el editor (datos, fases con progresión y descarga, sesiones y ejercicios elegidos del catálogo).
+- **El kit común** (`apps/web/src/app/admin/catalogo/`): la barra, los estados de la lista, el renglón de lo hecho y la
+  historia, con su propio CSS (nadie toca `globals.css`).
+- Pruebas: dominio (TEST-DL212-TPB-01 a 03; CEJ-D02 y PRJ-009 ajustadas), integración con PostgreSQL (TEST-CEJ-09 y 10,
+  TEST-RCT-ABM-07 y 08, TEST-TPB-ABM-01 a 03 y los bloques RCT, TPB y CEJ del contrato) y web (TEST-CEJ-WEB-06,
+  TEST-ADM-RCT-06, TEST-DL212-TPB-WEB-01 a 03).
+
+**Las decisiones, a ratificar.**
+- **ABM-D1 · Las Plantillas de BE pasan a la base** y se editan en Administración (reemplaza la parte de ET3-D01 que las
+  dejaba en el código). `PLANTILLAS_DE_BE` queda como la fuente de la siembra y de las pruebas.
+- **ABM-D2 · El nombre no se repite entre lo disponible** (sin tildes, mayúsculas ni espacios de más), en las tres
+  secciones, también al volver a dar de alta. Lo dado de baja no compite hasta que vuelve. Un mismo cerrojo por sección
+  ordena el alta, el renombre y la vuelta.
+- **ABM-D3 · Una plantilla nueva nace ofrecida** y con la clave que sale de su nombre (`BE-…`, con «-2» si ya existe);
+  la clave no cambia al renombrarla.
+- **ABM-D4 · La de la semilla sigue siendo «propuesta»** (ET3-D02); la que escribió Administración se marca VALIDATED (la
+  pantalla del profesional no muestra la marca).
+- **ABM-D5 · El contenido de una plantilla se valida** con las reglas del dominio (repeticiones, % RM solo con intensidad,
+  aproximaciones solo con % RM, la descarga dentro de su fase, hasta 52 semanas), cada ejercicio disponible en el catálogo
+  de ese entorno (422 EXERCISE_NOT_AVAILABLE) y la estructura armada con la misma normalización que un plan (API-TRN-07).
+  La intensidad es % RM o ninguna (RIR queda para otra tanda).
+- **ABM-D6 · Cambiar o retirar una plantilla no toca los planes que ya salieron de ella**; quien tenía abierta la versión
+  anterior la vuelve a leer al aplicarla (409, como antes).
+- **ABM-D7 · Quitar la foto del Recetario** es una fila RETIRAR de su historia: no se borra el medio y las copias de los
+  profesionales conservan la imagen que tenían.
+- **ABM-D8 · Quién, en la historia:** Administración con su nombre administrativo; BE (la siembra, wger o la curaduría del
+  operador) sin nombre; un profesional, sin su nombre (un nombre alternativo de un ejercicio o la versión de una propuesta).
+- **ABM-D9 · Una plantilla retirada se puede corregir** (una versión nueva) antes de volver a ofrecerla, como una receta
+  dada de baja; su nombre no compite mientras está retirada y se controla al volver. Un ejercicio dado de baja, en cambio,
+  sigue pidiendo volver a darlo de alta antes de cambiarlo (DL-207).
+
+**Lo que queda.** Ratificar ABM-D1 a ABM-D9; mirarlo en pantalla con Dirección (no se corrieron los recorridos del
+navegador). Llevar Alimentos al kit común (DL-215). Que el editor de plantillas ofrezca también la progresión ondulante y
+RIR, si Dirección las quiere en las plantillas de BE.
+
+## DL-211 — Ejemplos en los espacios vacíos, el Inicio web de la persona y los esqueletos de carga
+
+**Estado:** PROGRAMADA en `ux/perfil-de-la-persona` (3f93ba17, 48ccbc12, 6aa13ade), sin integrar · decisiones de Dirección del
+2026-12-02.
+- **Pedido de Elián:** «cada espacio vacío, en la app y en la web, cuando entra una persona y no tiene datos, tiene que tener datos
+  y decir que es un ejemplo de lo que aparecería ahí»; «el /account no debería ser el inicio»; «una app sin contenido hasta que
+  se carga» no.
+- **EJ-D1:** el ejemplo aparece solo ante un vacío confirmado (nunca mientras carga, ante un error, sin acceso o sin A3), debajo del
+  aviso que ya existía, atenuado, con la marca «Ejemplo» y «Así se va a ver cuando…»; no se puede tocar ni va a la API; los nombres
+  llevan «(ejemplo)»; desaparece con el primer dato real. Reemplaza en parte la regla de la GUIA-UX («nunca un dato inventado») y
+  acota II.11.
+- **EJ-D2:** «Ocultar ejemplos», guardado en el navegador o en el teléfono (aprobado por Elián).
+- **EJ-D3:** la persona que no es profesional entra a `/account/home` (cambia DL-025 en ese punto); la web de la persona no
+  muestra datos de salud de ejemplo.
+- **EJ-D4:** esqueletos de carga (`Cargando({ forma })` en la web, `EstadoDeCarga` con forma en la app) en lugar de «Cargando…».
+
+## DL-215 — El ABM del catálogo de alimentos de BE (API-ALI-10 a 14)
+
+**Estado:** PROGRAMADA en `ux/correcciones-2-12` (50bde6d7, renumerada en e065c7a9), sin integrar · a ratificar. Pedido de Elián
+del 2026-12-02: «también debería aparecer un ABM de alimentos». Diseño y decisiones en `docs/paquetes/WP-ABM-ALIMENTOS.md` y en
+`C:\elian\artefactos\abm-catalogo\AUDITORIA.md` (§2.1): alta, baja como versión `RETIRADO`, reactivar, modificar y buscar sobre
+el modelo de versiones inmutables que ya existía, sin cambiar `schema.prisma`; lo que ya usa un alimento dado de baja lo sigue
+mostrando.

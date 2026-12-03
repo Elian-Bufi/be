@@ -9,11 +9,17 @@ import { randomUUID } from 'node:crypto';
 import { normalizarEstructuraDeEntrenamiento } from './plan-de-entrenamiento';
 import { EstructuraDePlanDeEntrenamientoEntradaSchema } from './contratos-entrenamiento';
 import { PlanificacionDeLaPlantillaSchema } from './contratos-plantillas';
-import { ListaDePlantillasDeBeResponseSchema, PlanDesdePlantillaDeBeResponseSchema } from './contratos-plantillas-de-be';
+import { ContenidoDePlantillaDeBeSchema, ListaDePlantillasDeBeResponseSchema, PlanDesdePlantillaDeBeResponseSchema, type ContenidoDePlantillaDeBe } from './contratos-plantillas-de-be';
 import {
   armarPlantillaDeBe,
+  claveParaUnaPlantillaDeBe,
   conLasCargasDeLaPlantillaDeBe,
+  contenidoDeLaPlantillaDeBe,
   ejerciciosDeLaPlantillaDeBe,
+  nombreDePlantillaComparable,
+  plantillaDesdeElContenido,
+  problemasDeLaPlantillaDeBe,
+  referenciaDelEjercicioDeBe,
   PLANTILLAS_DE_BE,
   plantillaDeBe,
   plantillaDeBeParaLaApi,
@@ -27,7 +33,7 @@ import type { UnoRMVigente } from './repeticion-maxima';
 const catalogoCompleto = (): Map<string, EjercicioResuelto> => {
   const m = new Map<string, EjercicioResuelto>();
   for (const p of PLANTILLAS_DE_BE)
-    for (const f of p.fases) for (const s of f.sesiones) for (const e of s.ejercicios) m.set(e.wger, { exerciseId: `ej-${e.wger}`, exerciseVersionId: `v-${e.wger}`, nombre: e.nombre });
+    for (const f of p.fases) for (const s of f.sesiones) for (const e of s.ejercicios) m.set(e.wger!, { exerciseId: `ej-${e.wger}`, exerciseVersionId: `v-${e.wger}`, nombre: e.nombre });
   return m;
 };
 
@@ -54,7 +60,7 @@ test('TEST-ET3-02: cada número de wger existe en el catálogo base, con el mism
   const csv = readFileSync(join(__dirname, '..', '..', '..', 'prisma', 'datos', 'catalogo-base', 'clasificacion-de-ejercicios.csv'), 'utf8');
   const nombres = new Map(csv.split(/\r?\n/).slice(1).filter(Boolean).map((l) => l.split(';')).map((c) => [c[0]!, c[1]!]));
   for (const p of PLANTILLAS_DE_BE)
-    for (const f of p.fases) for (const s of f.sesiones) for (const e of s.ejercicios) assert.equal(nombres.get(e.wger), e.nombre, `${p.clave} · wger ${e.wger}`);
+    for (const f of p.fases) for (const s of f.sesiones) for (const e of s.ejercicios) assert.equal(nombres.get(e.wger!), e.nombre, `${p.clave} · wger ${e.wger}`);
   assert.ok(ejerciciosDeLaPlantillaDeBe(PLANTILLAS_DE_BE[0]!).length >= 10);
 });
 
@@ -177,4 +183,54 @@ test('TEST-ET3-04c: las cuatro, con 1RM en todos los principales, en kg y en lib
       assert.ok(r.ok, `${p.clave} (${unit}): ${JSON.stringify(r.ok ? null : r.issues.slice(0, 3))}`);
       assert.equal(PlanificacionDeLaPlantillaSchema.safeParse(planificacion).success, true, `${p.clave} (${unit})`);
     }
+});
+
+// ─── DL-212 · las plantillas en la base, editadas por Administración ─────────────────────────────
+
+test('TEST-DL212-TPB-01: el contenido de la API ida y vuelta: cada plantilla de la semilla vuelve igual y pasa el esquema y las reglas', () => {
+  for (const p of PLANTILLAS_DE_BE) {
+    const c = contenidoDeLaPlantillaDeBe(p);
+    assert.equal(ContenidoDePlantillaDeBeSchema.safeParse(c).success, true, p.clave);
+    assert.deepEqual(problemasDeLaPlantillaDeBe(c), [], p.clave);
+    assert.deepEqual(plantillaDesdeElContenido(p.clave, p.version, c), JSON.parse(JSON.stringify(p)), p.clave);
+  }
+});
+
+test('TEST-DL212-TPB-02: las reglas que el esquema no dice, cada una con su ruta', () => {
+  const base = contenidoDeLaPlantillaDeBe(PLANTILLAS_DE_BE[0]!);
+  const ej = base.phases[0]!.sessions[0]!.exercises[0]!;
+  const con = (cambio: (c: ContenidoDePlantillaDeBe) => void): ContenidoDePlantillaDeBe => {
+    const c = JSON.parse(JSON.stringify(base)) as ContenidoDePlantillaDeBe;
+    cambio(c);
+    return c;
+  };
+  const codigos = (c: ContenidoDePlantillaDeBe) => problemasDeLaPlantillaDeBe(c).map((x) => `${x.code}@${x.path}`);
+  assert.deepEqual(codigos(con((c) => Object.assign(c.phases[0]!.sessions[0]!.exercises[0]!, { exerciseId: '00000000-0000-4000-8000-000000000001' }))), ['EXERCISE_REFERENCE_REQUIRED@content.phases[0].sessions[0].exercises[0].exerciseId']);
+  assert.deepEqual(codigos(con((c) => (c.phases[0]!.sessions[0]!.exercises[0]! = { ...ej, wger: undefined }))), ['EXERCISE_REFERENCE_REQUIRED@content.phases[0].sessions[0].exercises[0].exerciseId']);
+  assert.deepEqual(codigos(con((c) => (c.phases[0]!.sessions[0]!.exercises[0]!.repetitions = { min: 10, max: 8 }))), ['REPETITION_RANGE_INVALID@content.phases[0].sessions[0].exercises[0].repetitions.max']);
+  assert.ok(codigos(con((c) => (c.intensity = 'NONE'))).includes('ONE_REP_MAX_SHARE_WITHOUT_INTENSITY@content.phases[0].sessions[0].exercises[0].oneRepMaxShare'));
+  assert.deepEqual(codigos(con((c) => (c.phases[0]!.sessions[0]!.exercises[2]!.warmUpSets = 2))), ['WARM_UP_WITHOUT_ONE_REP_MAX_SHARE@content.phases[0].sessions[0].exercises[2].warmUpSets']);
+  assert.deepEqual(codigos(con((c) => (c.phases[1]!.progression!.deload!.week = 9))), ['DELOAD_WEEK_OUT_OF_PHASE@content.phases[1].progression.deload.week']);
+  assert.deepEqual(codigos(con((c) => (c.phases[0]!.progression = { model: 'DOUBLE', loadStep: 2.5, repStep: null, repRange: null, waves: null, deload: null }))), ['DOUBLE_PROGRESSION_WITHOUT_RANGE@content.phases[0].progression.repRange']);
+  assert.deepEqual(codigos(con((c) => c.phases.forEach((f) => (f.weeks = 26)))), [], '52 semanas: el máximo, todavía');
+  assert.deepEqual(codigos(con((c) => (c.phases.push({ ...c.phases[0]!, progression: null }), c.phases.forEach((f) => (f.weeks = 18))))), ['TOO_MANY_WEEKS@content.phases']);
+});
+
+test('TEST-DL212-TPB-03: un ejercicio por su identidad en el catálogo se arma como uno de wger; la clave de una nueva sale del nombre', () => {
+  const id = '00000000-0000-4000-8000-0000000000aa';
+  const c = contenidoDeLaPlantillaDeBe(PLANTILLAS_DE_BE[0]!);
+  c.phases[0]!.sessions[0]!.exercises[0] = { exerciseId: id, name: 'Sentadilla de BE', sets: 3, repetitions: 10, oneRepMaxShare: 65, restSeconds: 150, warmUpSets: 3 };
+  const p = plantillaDesdeElContenido('BE-PRUEBA', 1, c);
+  assert.equal(referenciaDelEjercicioDeBe(p.fases[0]!.sesiones[0]!.ejercicios[0]!), id);
+  const catalogo = catalogoCompleto();
+  catalogo.set(id, { exerciseId: id, exerciseVersionId: 'v-de-be', nombre: 'Sentadilla de BE' });
+  const a = armarPlantillaDeBe(p, catalogo);
+  assert.equal(a.estructura.blocks[0]!.sessions![0]!.prescriptions[0]!.exerciseVersionId, 'v-de-be');
+  assert.deepEqual(a.noDisponibles, []);
+  assert.equal(EstructuraDePlanDeEntrenamientoEntradaSchema.safeParse(a.estructura).success, true);
+  assert.equal(claveParaUnaPlantillaDeBe('Cuerpo completo · 3 días', new Set()), 'BE-CUERPO-COMPLETO-3-DIAS');
+  assert.equal(claveParaUnaPlantillaDeBe('Cuerpo completo · 3 días', new Set(['BE-CUERPO-COMPLETO-3-DIAS'])), 'BE-CUERPO-COMPLETO-3-DIAS-2');
+  assert.match(claveParaUnaPlantillaDeBe('··', new Set()), /^BE-[A-Z0-9-]{2,60}$/);
+  assert.match(claveParaUnaPlantillaDeBe('x'.repeat(120), new Set()), /^BE-[A-Z0-9-]{2,60}$/);
+  assert.equal(nombreDePlantillaComparable('  Torso   y PIERNA · 4 días '), 'torso y pierna · 4 dias');
 });

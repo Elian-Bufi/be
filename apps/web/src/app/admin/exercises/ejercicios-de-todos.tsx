@@ -4,7 +4,10 @@
  * DL-207 (pedido de Dirección del 2026-12-01) · Los ejercicios del catálogo de todos en la consola de Administración
  * (API-CEJ-01 a 05), con el patrón de los alimentos y de las Plantillas de BE:
  * - **La lista,** con el buscador (encuentra también por los nombres alternativos, sin importar las tildes) y el filtro
- *   «Disponibles» o «Dados de baja». De cada uno, el nombre, de dónde viene, su clasificación y sus zonas.
+ *   «Disponibles», «Dados de baja» o «Todos» (DL-212, la barra común del catálogo). De cada uno, el nombre, de dónde viene,
+ *   su clasificación y sus zonas. La falla de la lectura ofrece «Reintentar».
+ * - **DL-212:** el alta deja el formulario abierto, ya en edición, para cargar la imagen en el mismo recorrido; el formulario
+ *   muestra la historia (qué, quién y cuándo); volver a dar de alta uno con el nombre ocupado lo dice.
  * - **«Nuevo ejercicio»** y **«Editar»** abren el mismo formulario en la página: el nombre, los otros nombres (con su idioma
  *   y su país), la clasificación y las zonas, con la figura que cambia mientras se elige. Guardar manda solo lo que cambió,
  *   contra la versión que se vio: si cambió en otra pestaña, lo dice y ofrece volver a leerlo.
@@ -36,13 +39,15 @@ import { FiguraDeZonas } from '../../../components/figura-de-zonas';
 import { Aviso, Campo, erroresPorCampo, ResumenDeErrores } from '../../../components/formulario';
 import { Icono } from '../../../components/icono';
 import { apiAdministrativa } from '../../../lib/api-administrativa';
-import { dia } from '../../../lib/formato';
+import { dia, fecha } from '../../../lib/formato';
 import { nuevaClaveAdministrativa, useAdministracion } from '../../../lib/sesion-administrativa';
-import { ImagenDelEjercicioDeTodos } from './imagen-del-ejercicio';
+import { BarraDelCatalogo, EstadoDeLaLista, HistoriaDelCatalogo, RenglonDeHecho, type CambioEnPalabras } from '../catalogo/barra-del-catalogo';
+import { ImagenDelEjercicioDeTodos, MiniaturaDelEjercicio } from './imagen-del-ejercicio';
 import {
   borradorDe,
   claveDeRenglon,
   claveDelEnvio,
+  conLaRutaDeAntes,
   nombreYaEnLaLista,
   pedidoDeAlta,
   pedidoDeCambio,
@@ -53,8 +58,22 @@ import {
   type RolDeZonaElegido,
 } from './formulario';
 
-type Filtro = 'AVAILABLE' | 'RETIRED';
+type Filtro = 'AVAILABLE' | 'RETIRED' | 'ALL';
 type Lista = { readonly filas: readonly EjercicioDeAdministracion[]; readonly siguiente: string | null };
+
+/** DL-212: «Mostrar» con «Todos», como en las otras secciones del catálogo. */
+const OPCIONES: readonly { readonly valor: Filtro; readonly texto: string }[] = [
+  { valor: 'AVAILABLE', texto: C.disponibles },
+  { valor: 'RETIRED', texto: C.dadosDeBaja },
+  { valor: 'ALL', texto: C.todos },
+];
+
+/** Si un ejercicio, como quedó, sigue en la lista de ese filtro. */
+export const sigueEnElFiltro = (filtro: Filtro, e: Pick<EjercicioDeAdministracion, 'available'>): boolean => filtro === 'ALL' || (filtro === 'AVAILABLE') === e.available;
+
+/** La historia en palabras, para el componente común. */
+const historiaEnPalabras = (e: EjercicioDeAdministracion): CambioEnPalabras[] =>
+  (e.history ?? []).map((h) => ({ que: C.historia.cambio[h.change], detalle: h.detail, quien: h.actor === 'ADMINISTRATION' ? (h.administratorName ?? C.historia.quien.ADMINISTRATION) : C.historia.quien[h.actor], cuando: fecha(h.recordedAt) }));
 
 /** Las zonas en palabras: «Dorsal ancho (principal) · Bíceps». */
 function zonasEnPalabras(e: EjercicioDeAdministracion): string {
@@ -72,6 +91,11 @@ export function EjerciciosDeTodosEnAdministracion() {
   const [lista, setLista] = useState<Lista | 'falla' | null>(null);
   /** El ejercicio con el formulario abierto, o `nuevo` para el alta. */
   const [abierto, setAbierto] = useState<string | null>(null);
+  /**
+   * DL-212 · el que se acaba de dar de alta: el formulario de arriba sigue abierto, ya en edición, con la imagen y la
+   * historia (antes se cerraba y la imagen se cargaba recién al reabrirlo con «Editar»).
+   */
+  const [recienCreado, setRecienCreado] = useState<EjercicioDeAdministracion | null>(null);
   const [hecho, setHecho] = useState('');
   const nuevo = useRef<HTMLButtonElement>(null);
 
@@ -90,75 +114,77 @@ export function EjerciciosDeTodosEnAdministracion() {
   }, [leer]);
 
   /** Lo que respondió la API después de guardar: reemplaza la fila, o la saca si ya no es de este filtro. */
-  const actualizar = (e: EjercicioDeAdministracion, aviso: string) => {
+  const actualizar = (e: EjercicioDeAdministracion, aviso: string, quedaAbierto = false) => {
     setHecho(aviso);
-    setAbierto(null);
+    if (!quedaAbierto) {
+      setAbierto(null);
+      setRecienCreado(null);
+    }
     setLista((l) => {
       if (!l || l === 'falla') return l;
-      const sigue = (filtro === 'AVAILABLE') === e.available;
+      const sigue = sigueEnElFiltro(filtro, e);
       const esta = l.filas.some((x) => x.exerciseId === e.exerciseId);
-      const filas = esta ? l.filas.flatMap((x) => (x.exerciseId === e.exerciseId ? (sigue ? [e] : []) : [x])) : sigue ? [e, ...l.filas] : l.filas;
+      const filas = esta ? l.filas.flatMap((x) => (x.exerciseId === e.exerciseId ? (sigue ? [conLaRutaDeAntes(e, x)] : []) : [x])) : sigue ? [e, ...l.filas] : l.filas;
       return { ...l, filas };
     });
   };
 
   /** Un cambio que no cierra el formulario (la imagen): la fila muestra lo nuevo. */
-  const refrescar = (e: EjercicioDeAdministracion) => setLista((l) => (l && l !== 'falla' ? { ...l, filas: l.filas.map((x) => (x.exerciseId === e.exerciseId ? e : x)) } : l));
+  const refrescar = (e: EjercicioDeAdministracion) => setLista((l) => (l && l !== 'falla' ? { ...l, filas: l.filas.map((x) => (x.exerciseId === e.exerciseId ? conLaRutaDeAntes(e, x) : x)) } : l));
 
   const filas = lista && lista !== 'falla' ? lista.filas : [];
   return (
     <div className="ejercicios-de-todos" data-ejercicios-de-todos>
-      <div className="filtros-de-administracion">
-        <form
-          role="search"
-          className="buscador-administrativo"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setBuscado(texto.trim());
-          }}
-        >
-          <label htmlFor={`${id}-texto`}>{C.buscar}</label>
-          <p id={`${id}-texto-ayuda`} className="campo__ayuda">
-            {C.buscarAyuda}
-          </p>
-          <div className="buscador-administrativo__fila">
-            <input id={`${id}-texto`} type="search" value={texto} maxLength={80} autoComplete="off" aria-describedby={`${id}-texto-ayuda`} onChange={(ev) => setTexto(ev.target.value)} data-buscar-ejercicio />
-            <button type="submit" className="boton boton--secundario">
-              <Icono nombre="buscar" />
-              Buscar
-            </button>
-          </div>
-        </form>
-        <div className="campo">
-          <label htmlFor={`${id}-estado`}>{C.filtro}</label>
-          <select id={`${id}-estado`} value={filtro} onChange={(ev) => (setFiltro(ev.target.value as Filtro), setAbierto(null))} data-filtro-de-ejercicios>
-            <option value="AVAILABLE">{C.disponibles}</option>
-            <option value="RETIRED">{C.dadosDeBaja}</option>
-          </select>
-        </div>
-        <div className="acciones ejercicios-de-todos__nuevo">
-          <button ref={nuevo} type="button" className="boton boton--primario" aria-expanded={abierto === 'nuevo'} onClick={() => (setHecho(''), setAbierto(abierto === 'nuevo' ? null : 'nuevo'))} data-nuevo-ejercicio>
+      <BarraDelCatalogo
+        id={id}
+        dato="ejercicios"
+        rotulo={C.buscar}
+        ayuda={C.buscarAyuda}
+        texto={texto}
+        alCambiarTexto={setTexto}
+        alBuscar={setBuscado}
+        estado={filtro}
+        opciones={OPCIONES}
+        alCambiarEstado={(f) => (setFiltro(f), setAbierto(null), setRecienCreado(null))}
+        nuevo={
+          <button
+            ref={nuevo}
+            type="button"
+            className="boton boton--primario"
+            aria-expanded={abierto === 'nuevo'}
+            onClick={() => (setHecho(''), setRecienCreado(null), setAbierto(abierto === 'nuevo' ? null : 'nuevo'))}
+            data-nuevo-ejercicio
+          >
             <Icono nombre="mas" />
             {C.nuevo}
           </button>
-        </div>
-      </div>
+        }
+      />
       {/* El renglón de lo hecho ocupa su lugar: que aparezca no corre la lista (RP-19). */}
-      <p className="nota recetario__lugar-del-aviso" role="status" data-ejercicio-hecho>
-        {hecho}
-      </p>
+      <RenglonDeHecho texto={hecho} dato="ejercicios" />
       {abierto === 'nuevo' && token ? (
         <FormularioDeEjercicio
+          // Recién dado de alta, el mismo lugar se vuelve a armar como edición: lee el detalle (la imagen y la historia).
+          key={recienCreado?.exerciseId ?? 'nuevo'}
           token={token}
-          ejercicio={null}
+          ejercicio={recienCreado}
           lista={filas}
-          alGuardar={(e) => actualizar(e, C.hecho.creado(e.name))}
-          alCancelar={() => (setAbierto(null), nuevo.current?.focus())}
+          alGuardar={(e, aviso) => {
+            if (recienCreado) return actualizar(e, aviso ?? C.hecho.guardado(e.name));
+            setRecienCreado(e);
+            actualizar(e, C.hecho.creado(e.name), true);
+          }}
+          alRefrescar={refrescar}
+          alCancelar={() => (setAbierto(null), setRecienCreado(null), nuevo.current?.focus())}
         />
       ) : null}
-      {lista === 'falla' ? <p role="alert">{COPY.noDisponible}</p> : null}
-      {lista === null ? <p aria-busy="true">Cargando…</p> : null}
-      {lista && lista !== 'falla' && lista.filas.length === 0 ? <p>{filtro === 'RETIRED' && !buscado ? C.ningunoDadoDeBaja : C.ninguno}</p> : null}
+      <EstadoDeLaLista
+        lista={lista === null || lista === 'falla' ? lista : lista.filas.length}
+        vacio={filtro === 'RETIRED' ? C.ningunoDadoDeBaja : C.ningunoParaMostrar}
+        vacioConBusqueda={C.ninguno}
+        buscando={buscado !== ''}
+        alReintentar={() => void leer()}
+      />
       {lista && lista !== 'falla' && lista.filas.length > 0 ? (
         <ul className="lista ejercicios-de-todos__lista">
           {lista.filas.map((e) => (
@@ -185,6 +211,15 @@ export function EjerciciosDeTodosEnAdministracion() {
       ) : null}
     </div>
   );
+}
+
+/** Lo que dice la fila cuando no se pudo volver a dar de alta: la versión vieja, el estado, el nombre ocupado (DL-212) u otra cosa. */
+export function textoDeLaReactivacion(r: { readonly tipo: string; readonly codigo?: string; readonly issues?: readonly { readonly code: string }[] }): string {
+  if (r.tipo !== 'API') return COPY.noDisponible;
+  if (r.codigo === 'VERSION_CONFLICT') return C.errores.conflicto;
+  if (r.codigo === 'INVALID_STATE_TRANSITION') return C.errores.yaEstaba;
+  if (r.codigo === 'VALIDATION_FAILED' && r.issues?.some((i) => i.code === 'NAME_ALREADY_IN_CATALOG')) return C.errores.nombreRepetidoAlReactivar;
+  return COPY.noDisponible;
 }
 
 function FilaDeEjercicio({
@@ -222,12 +257,13 @@ function FilaDeEjercicio({
     setEnviando(false);
     if (r.ok) return alCambiar(r.datos.data, C.hecho.reactivado(r.datos.data.name));
     if (revisar(r)) return;
-    setFallo(r.tipo === 'API' && r.codigo === 'VERSION_CONFLICT' ? C.errores.conflicto : r.tipo === 'API' && r.codigo === 'INVALID_STATE_TRANSITION' ? C.errores.yaEstaba : COPY.noDisponible);
+    setFallo(textoDeLaReactivacion(r));
   }
 
   return (
     <li className="lista__item ejercicios-de-todos__item" data-ejercicio-de-todos={e.exerciseId} data-disponible={e.available ? 'si' : 'no'}>
       <div className="ejercicios-de-todos__cabecera">
+        <MiniaturaDelEjercicio ejercicio={e} />
         <div className="ejercicios-de-todos__cuerpo">
           <p className="lista__titulo">
             {e.name}
@@ -327,8 +363,8 @@ function FormularioDeEjercicio({
   const titulo = useRef<HTMLHeadingElement>(null);
   // Abrir el formulario lleva el foco a su título: con el teclado, lo que sigue es completarlo.
   useEffect(() => titulo.current?.focus(), []);
-  // Al abrir uno, se lee de nuevo (API-CEJ-02): la versión de ahora y la ruta para ver su imagen. Si todavía no se tocó
-  // nada, el borrador sigue a lo leído.
+  // Al abrir uno, se lee de nuevo (API-CEJ-02): la versión de ahora, la ruta para ver su imagen y la historia (DL-212). Si
+  // todavía no se tocó nada, el borrador sigue a lo leído.
   useEffect(() => {
     if (!ejercicio) return;
     let vigente = true;
@@ -343,6 +379,11 @@ function FormularioDeEjercicio({
     // Solo al abrir.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  /** Después de un cambio que no cierra el formulario (la imagen): la versión y la historia de ahora, sin tocar el borrador. */
+  async function releerLaHistoria(id: string) {
+    const r = await apiAdministrativa.ejercicioDeTodos(token, id);
+    if (r.ok) setVisto(r.datos.data);
+  }
   const porCampo = erroresPorCampo(problemas.map((p) => ({ id: p.campo, texto: p.texto })));
   const zonas = zonasDelBorrador(b);
   const repetido = nombreYaEnLaLista(b.nombre, lista, visto?.exerciseId ?? null);
@@ -578,11 +619,13 @@ function FormularioDeEjercicio({
             token={token}
             ejercicio={visto}
             alCambiar={(e, aviso) => {
-              setVisto(e);
+              setVisto({ ...e, history: visto.history });
               setAvisoDeImagen(aviso);
               alRefrescar?.(e);
+              void releerLaHistoria(e.exerciseId);
             }}
           />
+          <HistoriaDelCatalogo cambios={historiaEnPalabras(visto)} titulo={C.historia.titulo} sinHistoria={C.historia.sinHistoria} />
         </>
       ) : null}
 

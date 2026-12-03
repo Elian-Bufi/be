@@ -362,6 +362,9 @@ model Identidad {
   decisionesSobrePlantillasDeBe DecisionSobrePlantillaDeBe[] @relation("DecisionSobrePlantillaDeBeDelAdministrador")
   // ABM del Recetario de BE (pedido de Dirección del 2026-12-01): las bajas y las vueltas que decidió, como administradora.
   disponibilidadesDelRecetario DisponibilidadDeRecetaDelRecetario[] @relation("DisponibilidadDeRecetaDelAdministrador")
+  // DL-212: las Plantillas de BE que dio de alta y las versiones que escribió, como administradora.
+  plantillasDeBeCreadas   PlantillaDeBeGuardada[]  @relation("PlantillaDeBeDelAdministrador")
+  versionesDePlantillaDeBe VersionDePlantillaDeBe[] @relation("VersionDePlantillaDeBeDelAdministrador")
 
   @@map("identidad")
 }
@@ -3625,6 +3628,46 @@ model DecisionSobrePlantillaDeBe {
 
   @@index([clave, momentoDeRegistro])
   @@map("decision_sobre_plantilla_de_be")
+}
+
+/// DL-212 (pedido de Dirección del 2026-12-02, a ratificar) — Una Plantilla de BE de Entrenamiento, por su clave estable
+/// («BE-CUERPO-COMPLETO»…). Las cuatro de la semilla las sembró la migración 20261203120000 sin administrador; las demás las
+/// da de alta una cuenta administradora con su rol vigente. Su contenido está en las versiones. Se llama «guardada» en Prisma
+/// para no confundirse con el tipo `PlantillaDeBe` del dominio. Historia por adición: ni UPDATE, ni DELETE, ni TRUNCATE.
+model PlantillaDeBeGuardada {
+  clave             String   @id
+  /// NULL: la sembró BE (la migración).
+  administradorId   String?  @map("administrador_id") @db.Uuid
+  procedencia       Json
+  momentoDeRegistro DateTime @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  administrador Identidad?               @relation("PlantillaDeBeDelAdministrador", fields: [administradorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  versiones     VersionDePlantillaDeBe[]
+
+  @@map("plantilla_de_be")
+}
+
+/// DL-212 — Una versión del contenido de una Plantilla de BE: su número (1, 2… sin saltos), su nombre (y el normalizado,
+/// para que dos ofrecidas no se llamen igual) y el contenido (`ContenidoGuardadoDePlantillaDeBe` del dominio: descripción,
+/// división, días, intensidad y fases con sus sesiones y ejercicios). La vigente es la de número más alto. Los planes que
+/// ya salieron de una versión no cambian: son de cada persona. Historia por adición.
+model VersionDePlantillaDeBe {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clave             String
+  numero            Int
+  nombre            String
+  nombreNormalizado String   @map("nombre_normalizado")
+  contenido         Json
+  /// NULL: la sembró BE (la migración).
+  administradorId   String?  @map("administrador_id") @db.Uuid
+  procedencia       Json
+  momentoDeRegistro DateTime @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  plantilla     PlantillaDeBeGuardada @relation(fields: [clave], references: [clave], onDelete: Restrict, onUpdate: Restrict)
+  administrador Identidad?            @relation("VersionDePlantillaDeBeDelAdministrador", fields: [administradorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([clave, numero])
+  @@map("version_de_plantilla_de_be")
 }
 
 /// D-2 en nutrición: si la versión de plantilla conserva las cantidades (nunca un booleano: TEST-RUN-003).

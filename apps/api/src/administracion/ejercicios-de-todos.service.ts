@@ -16,6 +16,7 @@ import {
   PatronDeMovimientoSchema,
   problemasDeNombresAlternativos,
   problemasDeZonas,
+  type CambioDeEjercicioDeTodos,
   type ClasificacionDeEjercicio,
   type EjercicioDeAdministracion,
   type EjercicioDeAdministracionResponse,
@@ -146,13 +147,14 @@ export class EjerciciosDeTodosService {
   async consultar(actor: ActorAdministrativo, cuerpo: unknown, ctx: ContextoDeSolicitud): Promise<ListaDeEjerciciosDeTodosResponse> {
     const pedido = validarCuerpo(ConsultarEjerciciosDeTodosRequestSchema, cuerpo ?? {});
     const cursor = leerCursorDeBusqueda(pedido.cursor);
-    const disponibilidad = pedido.state === 'RETIRED' ? 'RETIRADO' : 'DISPONIBLE';
+    // DL-212: `ALL` trae los disponibles y los dados de baja.
+    const disponibilidad = pedido.state === 'ALL' ? Prisma.empty : Prisma.sql`AND v."disponibilidad" = ${pedido.state === 'RETIRED' ? 'RETIRADO' : 'DISPONIBLE'}::"DisponibilidadDeElemento"`;
     const { filas, page } = await buscarEnCatalogo<{ ejercicioId: string; versionId: string; momentoDeRegistro: Date }>(
       this.prisma,
       {
         columnas: Prisma.sql`e."id"::text AS "ejercicioId", v."id"::text AS "versionId", v."momento_de_registro" AS "momentoDeRegistro"`,
         tablas: Prisma.sql`"version_de_ejercicio" v JOIN "ejercicio_de_catalogo" e ON e."id" = v."ejercicio_id"`,
-        visibles: Prisma.sql`${VIGENTE} AND ${DE_TODOS} AND v."disponibilidad" = ${disponibilidad}::"DisponibilidadDeElemento"`,
+        visibles: Prisma.sql`${VIGENTE} AND ${DE_TODOS} ${disponibilidad}`,
         nombresAlternativos: NOMBRES_ALTERNATIVOS,
       },
       leerBusqueda((pedido.q ?? '').slice(0, 80)),
@@ -161,7 +163,13 @@ export class EjerciciosDeTodosService {
     );
     const leidos = await this.leer(this.prisma, filas.map((f) => f.ejercicioId));
     await this.auditar(this.prisma, 'API-CEJ-01', 'EXITO', null, actor.identidadId, null, ctx);
-    return { data: filas.flatMap((f) => leidos.get(f.ejercicioId) ?? []), page };
+    // Cada uno con la ruta firmada de su imagen (corrección del 2/12): la lista muestra la miniatura de cada fila sin pedir
+    // el detalle de a uno. Es la imagen que BE curó para el catálogo de todos, no un dato de nadie.
+    const data = filas.flatMap((f) => {
+      const e = leidos.get(f.ejercicioId);
+      return e ? [this.conRuta(e)] : [];
+    });
+    return { data, page };
   }
 
   // ─── API-CEJ-02 ──────────────────────────────────────────────────────────────────────────────
@@ -172,8 +180,9 @@ export class EjerciciosDeTodosService {
       await this.auditar(this.prisma, 'API-CEJ-02', 'RECHAZO', 'EJERCICIO_NO_ENCONTRADO', actor.identidadId, null, ctx);
       throw errores.recursoNoEncontrado();
     }
+    const history = await this.historia(this.prisma, leido.exerciseId);
     await this.auditar(this.prisma, 'API-CEJ-02', 'EXITO', null, actor.identidadId, leido.exerciseId, ctx);
-    return { data: this.conRuta(leido) };
+    return { data: { ...this.conRuta(leido), history } };
   }
 
   // ─── API-CEJ-03 ──────────────────────────────────────────────────────────────────────────────
@@ -186,8 +195,7 @@ export class EjerciciosDeTodosService {
       const alternativos = pedido.alternativeNames ?? [];
       const issues: ValidationIssue[] = [...problemasDeZonas(pedido.muscleZones ?? []), ...problemasDeNombresAlternativos(pedido.name, alternativos)];
       if (issues.length > 0) throw errores.validacionFallida(issues);
-      // Las altas se ordenan entre sí: dos con el mismo nombre al mismo tiempo no pasan las dos.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('catalogo-de-ejercicios-de-todos:alta'))`;
+      // Las altas, los renombres y las reactivaciones se ordenan entre sí: dos con el mismo nombre a la vez no pasan las dos.
       await this.nombreLibre(tx, pedido.name, null);
       const momento = await momentoDeLaBase(tx);
       const ejercicio = await tx.ejercicioDeCatalogo.create({ data: { procedencia: 'CONTROLLED_IMPORT', creadoPorId: null, momentoDeRegistro: momento }, select: { id: true } });
@@ -264,6 +272,8 @@ export class EjerciciosDeTodosService {
       if ((queda === 'DISPONIBLE') === vigente.available) {
         throw new ErrorDeApi(422, CodigoDeError.INVALID_STATE_TRANSITION, queda === 'RETIRADO' ? 'Ese ejercicio ya está dado de baja.' : 'Ese ejercicio ya está disponible.', undefined, 'MISMO_ESTADO');
       }
+      // DL-212 (lo pendiente de la revisión de #354): volver a darlo de alta no repite el nombre de otro disponible.
+      if (queda === 'DISPONIBLE') await this.nombreLibre(tx, vigente.name, vigente.exerciseId);
       await tx.versionDeEjercicio.create({
         data: {
           ejercicioId: vigente.exerciseId,
@@ -429,8 +439,13 @@ export class EjerciciosDeTodosService {
     return vigente;
   }
 
-  /** Que no haya otro ejercicio de todos disponible con ese nombre (sin tildes, mayúsculas ni espacios de más). */
+  /**
+   * Que no haya otro ejercicio de todos disponible con ese nombre (sin tildes, mayúsculas ni espacios de más). DL-212: toma
+   * antes el cerrojo de los nombres, el mismo para el alta (CEJ-03), el renombre (CEJ-04) y la reactivación (CEJ-05), hasta
+   * el final de la transacción: dos de esos caminos a la vez con el mismo nombre no pasan los dos.
+   */
   private async nombreLibre(tx: Tx, nombre: string, salvo: string | null): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('catalogo-de-ejercicios-de-todos:nombres'))`;
     const [otro] = await tx.$queryRaw<{ id: string }[]>`
       SELECT e."id"::text AS "id" FROM "version_de_ejercicio" v JOIN "ejercicio_de_catalogo" e ON e."id" = v."ejercicio_id"
        WHERE ${VIGENTE} AND ${DE_TODOS} AND v."disponibilidad" = 'DISPONIBLE'
@@ -481,6 +496,55 @@ export class EjerciciosDeTodosService {
        ORDER BY n."momento_de_registro", n."nombre"`;
   }
 
+  /**
+   * DL-212 · la historia de un ejercicio, leída de sus historias por adición, del cambio más nuevo al más viejo: las versiones
+   * (el alta, el nombre, la baja y la vuelta), la clasificación, las zonas, la imagen y los nombres alternativos. Quién: el
+   * administrador que dice la procedencia (`via: ADMINISTRACION`), un profesional (un nombre que sumó él) o BE (la siembra,
+   * wger y la curaduría del operador).
+   */
+  private async historia(cliente: Cliente, ejercicioId: string): Promise<CambioDeEjercicioDeTodos[]> {
+    type Fila = { tipo: string; detalle: string | null; administrador: string | null; via: string | null; profesional: boolean; momento: Date; orden: number };
+    const filas = await cliente.$queryRaw<Fila[]>`
+      SELECT * FROM (
+        SELECT CASE WHEN v."predecesora_id" IS NULL THEN 'CREATED'
+                    WHEN v."disponibilidad" <> p."disponibilidad" THEN (CASE WHEN v."disponibilidad" = 'RETIRADO' THEN 'RETIRED' ELSE 'REINSTATED' END)
+                    WHEN v."nombre" <> p."nombre" THEN 'RENAMED' ELSE NULL END AS "tipo",
+               CASE WHEN v."predecesora_id" IS NULL OR v."nombre" <> p."nombre" THEN v."nombre" ELSE NULL END AS "detalle",
+               v."procedencia" ->> 'administrador' AS "administrador", v."procedencia" ->> 'via' AS "via", FALSE AS "profesional",
+               v."momento_de_registro" AS "momento", 0 AS "orden"
+          FROM "version_de_ejercicio" v LEFT JOIN "version_de_ejercicio" p ON p."id" = v."predecesora_id"
+         WHERE v."ejercicio_id" = ${ejercicioId}::uuid
+        UNION ALL
+        SELECT 'CLASSIFIED', NULL, c."procedencia" ->> 'administrador', c."procedencia" ->> 'via', FALSE, c."momento_de_registro", 1
+          FROM "clasificacion_de_ejercicio" c WHERE c."ejercicio_id" = ${ejercicioId}::uuid
+        UNION ALL
+        SELECT 'ZONES', NULL, z."procedencia" ->> 'administrador', z."procedencia" ->> 'via', FALSE, z."momento_de_registro", 2
+          FROM "asignacion_de_zonas_de_ejercicio" z WHERE z."ejercicio_id" = ${ejercicioId}::uuid
+        UNION ALL
+        SELECT CASE WHEN i."cambio" = 'RETIRAR' THEN 'IMAGE_REMOVED' ELSE 'IMAGE_ADDED' END, NULL, i."procedencia" ->> 'administrador', i."procedencia" ->> 'via', FALSE, i."momento_de_registro", 3
+          FROM "asociacion_de_imagen_de_ejercicio" i WHERE i."ejercicio_id" = ${ejercicioId}::uuid
+        UNION ALL
+        SELECT 'ALTERNATIVE_NAME_ADDED', n."nombre", n."procedencia" ->> 'administrador', n."procedencia" ->> 'via', n."origen" = 'PROFESIONAL', n."momento_de_registro", 4
+          FROM "nombre_alternativo_de_ejercicio" n WHERE n."ejercicio_id" = ${ejercicioId}::uuid
+        UNION ALL
+        SELECT 'ALTERNATIVE_NAME_REMOVED', n."nombre", r."procedencia" ->> 'administrador', r."procedencia" ->> 'via', r."profesional_id" IS NOT NULL, r."momento_de_registro", 5
+          FROM "retiro_de_nombre_alternativo_de_ejercicio" r JOIN "nombre_alternativo_de_ejercicio" n ON n."id" = r."nombre_id" WHERE n."ejercicio_id" = ${ejercicioId}::uuid
+      ) h
+      WHERE h."tipo" IS NOT NULL
+      ORDER BY h."momento" DESC, h."orden" DESC
+      LIMIT 100`;
+    return filas.map((f) => {
+      const deAdministracion = f.via === VIA_ADMINISTRACION;
+      return {
+        change: f.tipo as CambioDeEjercicioDeTodos['change'],
+        detail: f.detalle,
+        actor: deAdministracion ? 'ADMINISTRATION' : f.profesional ? 'PROFESSIONAL' : 'BE',
+        administratorName: deAdministracion ? f.administrador : null,
+        recordedAt: f.momento.toISOString(),
+      };
+    });
+  }
+
   /** Uno, con la ruta firmada para ver su imagen si conRuta (API-CEJ-02 y 07). */
   private async leerUno(tx: Cliente, ejercicioId: string, conRuta = false): Promise<EjercicioDeAdministracion> {
     const leido = (await this.leer(tx, [ejercicioId])).get(ejercicioId);
@@ -488,7 +552,7 @@ export class EjerciciosDeTodosService {
     return conRuta ? this.conRuta(leido) : leido;
   }
 
-  /** La ruta firmada de lectura de la imagen vigente (API-MED-04), de vida corta: la consola la muestra al editar. */
+  /** La ruta firmada de lectura de la imagen vigente (API-MED-04), de vida corta: la consola la muestra en la lista y al editar. */
   private conRuta(e: EjercicioDeAdministracion): EjercicioDeAdministracion {
     return { ...e, imagePath: e.image ? `/media/content/${this.rutas.firmar(e.image.mediaId, 'LECTURA', this.rutas.vencimiento('LECTURA'))}` : null };
   }

@@ -1,0 +1,63 @@
+/* DL-212 · el kit común del «Catálogo de BE» en Administración. Solo lo que falta: la barra, la fila y la miniatura usan
+   las clases que ya existen (filtros-de-administracion, buscador-administrativo, ejercicios-de-todos__cabecera y
+   miniatura-administrativa). */
+
+.barra-del-catalogo__nuevo {
+  align-self: end;
+  margin: 0;
+}
+
+.historia-del-catalogo .lista-compacta {
+  margin-top: 0.25rem;
+}
+
+/* El formulario de una plantilla de BE: cada fase, sesión y ejercicio con su borde, de lo general a lo particular. */
+.editor-de-plantilla-de-be {
+  display: grid;
+  gap: 1rem;
+}
+
+.editor-de-plantilla-de-be__fase,
+.editor-de-plantilla-de-be__sesion {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+}
+
+.editor-de-plantilla-de-be__sesion {
+  background: var(--fondo-suave);
+}
+
+.editor-de-plantilla-de-be__fila {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: flex-end;
+}
+
+.editor-de-plantilla-de-be__fila .campo {
+  flex: 0 1 11rem;
+  margin: 0;
+}
+
+.editor-de-plantilla-de-be__fila .campo--ancho {
+  flex: 1 1 18rem;
+}
+
+.editor-de-plantilla-de-be__ejercicio {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.5rem 0 0.75rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.editor-de-plantilla-de-be__ejercicio:last-child {
+  border-bottom: 0;
+}
+
+.editor-de-plantilla-de-be__no-disponible {
+  color: var(--error);
+  font-weight: 600;
+}
