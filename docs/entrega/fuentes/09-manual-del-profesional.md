@@ -113,7 +113,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 3. «Esperan respuesta» junta las solicitudes de vínculo y las invitaciones que nadie usó.
 4. En «Las personas que acompañás», «Buscar por nombre o referencia» y tocar un nombre para abrir su ficha.
 
-**Lo que se ve.** Arriba, el menú («Espacio profesional», «Plantillas y habituales», «Mis recetas» y «Mis ejercicios»), las «Novedades» y «Cuenta», con «Apariencia» (Claro o Azul noche) y «Ocultar nombres».
+**Lo que se ve.** Arriba, el menú («Espacio profesional», «Plantillas y habituales», «Mis recetas» y «Mis ejercicios»), las «Novedades» y «Cuenta», con «Apariencia» (Claro o Azul noche).
 
 | Si pasa esto | Qué hacer |
 | --- | --- |
@@ -334,7 +334,6 @@ La versión en preparación se guarda sola y la persona no la ve hasta que se ac
 | Si pasa esto | Qué hacer |
 | --- | --- |
 | No aparece «Descargar el plan en PDF» | El botón está en la versión activa, no en la que está en preparación. |
-| «Ocultar nombres» está prendido | BE pregunta antes: «Descargar sin los nombres» o «Volver». Para dársela con su nombre, apagarlo en el menú «Cuenta». |
 
 ## 2.7 El contexto de la persona mientras planificás
 
@@ -719,7 +718,6 @@ En Entrenamiento, una progresión que conserva la estructura se registra como «
 | Lo que hizo la persona no aparece | Al volver a la pestaña, BE se fija solo si hay algo nuevo: «Hay datos nuevos · Ver». |
 | Sin conexión, BE no pudo guardar | Lo escrito sigue en pantalla. Al volver la conexión, «Reintentar». |
 | No se ven los datos de una persona | Mirar «Acceso actual» en su ficha: con el vínculo en pausa o un permiso retirado, no hay acceso. Lo decide la persona. |
-| Hace falta mostrar la pantalla a otros | «Ocultar nombres», en el menú «Cuenta», reemplaza los nombres por una referencia. |
 | Algo sigue sin andar | «Cerrar sesión», en el menú «Cuenta», y volver a entrar. |
 
 > **Para tener presente.** BE guarda la historia de cada persona en el tiempo: muestra qué se indicó, qué pasó y qué cambió, en las unidades de cada cosa, y la decisión es siempre del profesional, con su fundamento. Los cruces entre áreas muestran coincidencias en el tiempo, nunca causas.

@@ -11,10 +11,14 @@
  *   bajan de la ruta firmada (API-MED-04) y se muestran como data URL. Se recuerdan en la memoria de la pestaña por medio y
  *   tamaño (la foto nueva es otro medio), nunca en disco. Lo que dice la API de cada identidad se recuerda hasta un minuto
  *   antes de que venzan sus rutas.
- * - **Al cambiar la propia,** `olvidarFotoDePerfil` la vuelve a pedir y cada avatar de la pantalla se actualiza.
+ * - **Al cambiar la propia,** `olvidarFotoDePerfil` la vuelve a pedir y cada avatar de la pantalla se actualiza: lo que se
+ *   recordaba de esa identidad (la ruta y los bytes de la foto anterior) se olvida en el momento, sin esperar a que venza.
+ * - **Al terminar la sesión** (la común o la de Administración) o al entrar otra cuenta, `olvidarTodasLasFotos` vacía todo
+ *   lo recordado (`al-salir-de-la-sesion.ts`); lo que estaba en camino de la sesión anterior ya no se anota.
  */
 import type { FotoDePerfil, FotosDePerfilResponse } from '@be/domain';
 import { createContext, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { alSalirDeLaSesion } from './al-salir-de-la-sesion';
 import { api } from './api';
 import { apiAdministrativa } from './api-administrativa';
 import { leerComoDataUrl } from './medios';
@@ -46,6 +50,8 @@ const pendientes = new Map<string, { readonly fuente: FuenteDeFotos; readonly id
 const pidiendo = new Set<string>();
 const oyentes = new Set<() => void>();
 let version = 0;
+/** Sube al olvidar todo: una lectura o una bajada que empezó antes no anota nada después. */
+let generacion = 0;
 
 function avisar() {
   version++;
@@ -85,7 +91,9 @@ function pedirFoto(fuente: FuenteDeFotos, id: string) {
 }
 
 async function leerLote(fuente: FuenteDeFotos, ids: readonly string[]) {
+  const deEsta = generacion;
   const r = await fuente.pedir(ids).catch(() => ({ ok: false }) as const);
+  if (deEsta !== generacion) return;
   const ahora = Date.now();
   const vinieron = new Map<string, FotoDePerfil>();
   if (r.ok) for (const f of r.datos.data) vinieron.set(f.identityId.toLowerCase(), f);
@@ -112,24 +120,49 @@ function recordarImagen(clave: string, dataUrl: string) {
 function bajarImagen(foto: FotoDePerfil, tamano: TamanoDeLaFoto) {
   const clave = `${foto.mediaId}|${tamano}`;
   if (imagenes.has(clave) || bajando.has(clave)) return;
+  const deEsta = generacion;
   const pedido = fetch(api.urlDe(tamano === 'medium' ? foto.medium : foto.thumbnail), { credentials: 'omit', cache: 'no-store' })
     .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`status ${r.status}`))))
     .then(leerComoDataUrl)
-    .then((dataUrl) => recordarImagen(clave, dataUrl))
+    .then((dataUrl) => {
+      if (deEsta === generacion) recordarImagen(clave, dataUrl);
+    })
     .catch(() => undefined)
     .finally(() => {
+      if (deEsta !== generacion) return;
       bajando.delete(clave);
       avisar();
     });
   bajando.set(clave, pedido);
 }
 
-/** La foto propia cambió (se subió otra o se quitó): se vuelve a pedir en cada avatar que la muestra. */
+/**
+ * La foto propia cambió (se subió otra o se quitó): se vuelve a pedir en cada avatar que la muestra. Se olvidan también
+ * los bytes de la anterior: una foto quitada no queda en la memoria de la pestaña hasta que venza su ruta.
+ */
 export function olvidarFotoDePerfil(identidadId: string) {
   const sufijo = `|${identidadId.toLowerCase()}`;
-  for (const clave of [...porIdentidad.keys()]) if (clave.endsWith(sufijo)) porIdentidad.delete(clave);
+  for (const [clave, entrada] of [...porIdentidad]) {
+    if (!clave.endsWith(sufijo)) continue;
+    porIdentidad.delete(clave);
+    if (entrada.foto) for (const tamano of ['thumbnail', 'medium'] as const) imagenes.delete(`${entrada.foto.mediaId}|${tamano}`);
+  }
   avisar();
 }
+
+/** Terminó la sesión (o entró otra cuenta): se olvida todo lo recordado, y lo que estaba en camino ya no se anota. */
+export function olvidarTodasLasFotos() {
+  generacion++;
+  for (const p of pendientes.values()) if (p.temporizador) clearTimeout(p.temporizador);
+  pendientes.clear();
+  pidiendo.clear();
+  porIdentidad.clear();
+  imagenes.clear();
+  bajando.clear();
+  avisar();
+}
+
+alSalirDeLaSesion(olvidarTodasLasFotos, ['comun', 'administracion']);
 
 const ContextoDeFuente = createContext<FuenteDeFotos | null>(null);
 

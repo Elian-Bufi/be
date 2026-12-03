@@ -178,6 +178,9 @@ export class PedidosParaSerProfesionalService {
         // Un solo pedido abierto: el que se corrige tiene que ser el que se vio; si no había, ninguno.
         const abierto = await abiertoDe(tx, actor.identidadId);
         if (abierto !== reemplaza) throw pedidoQueCambio(abierto ? 'PEDIDO_ABIERTO_DISTINTO' : 'SIN_PEDIDO_ABIERTO');
+        // DL-218: primero, los certificados de esta cuenta que ningún pedido cita, pasado su plazo (revisión de código de
+        // #365): así uno vencido que la tarea programada todavía no barrió no se acepta. El que cita el pedido abierto no vence.
+        await this.medios.suprimirCertificadosSinPedido(tx, actor.identidadId, 'API-SPR-01', ctx);
         // DL-218: el certificado, si lo lleva: un medio propio, disponible y de su finalidad (la base también lo exige).
         const certificado = pedido.certificateMediaId ? pedido.certificateMediaId.toLowerCase() : null;
         if (certificado !== null) {
@@ -235,8 +238,6 @@ export class PedidosParaSerProfesionalService {
             );
           }
         }
-        // DL-218: los certificados de esta cuenta que ningún pedido cita, pasado su plazo.
-        await this.medios.suprimirCertificadosSinPedido(tx, actor.identidadId, 'API-SPR-01', ctx);
         await this.auditar(tx, 'API-SPR-01', 'EXITO', abierto ? 'CORRECCION' : evaluado.alcances.join(','), actor.identidadId, actor.identidadId, fila.id, ctx);
         return { estadoHttp: 201, cuerpo: { data: pedidoApi(fila) } as unknown as Prisma.InputJsonValue };
       });

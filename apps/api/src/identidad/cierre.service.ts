@@ -14,6 +14,7 @@ import { retirarPropuestasPendientesDelTitular } from '../formularios/propuestas
 import { procedenciaDe, type ContextoDeSolicitud } from '../http/contexto';
 import { ErrorDeApi, errores } from '../http/errores';
 import { ALMACEN_DE_MEDIOS, type AlmacenDeMedios } from '../medios/almacen-de-medios';
+import { bloquearCertificados } from '../medios/cerrojos-de-la-cuenta';
 import { bloquearFotoDePerfil, suprimirFotoDePerfil } from '../medios/fotos-de-perfil';
 import { MediosService } from '../medios/medios.service';
 import { validarCuerpo } from '../http/validacion';
@@ -127,7 +128,9 @@ export class CierreService {
             ejecutor: OPERACION,
           });
           // DL-218: y los certificados de sus pedidos para ser profesional, citados o no (08:451): se borran los bytes y
-          // queda el registro de cada uno. El pedido sigue citándolo, sin el archivo.
+          // queda el registro de cada uno. El pedido sigue citándolo, sin el archivo. Con su cerrojo (revisión de código de
+          // #365): una subida que termina a la vez espera y después encuentra la cuenta cerrada.
+          await bloquearCertificados(tx, actor.identidadId);
           const certificados = await tx.medio.findMany({
             where: { propietarioId: actor.identidadId, finalidad: 'CERTIFICADO_PROFESIONAL', estado: 'DISPONIBLE' },
             select: { id: true },

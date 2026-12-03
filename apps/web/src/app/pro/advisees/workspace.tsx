@@ -70,6 +70,7 @@ import { COPY_DATOS_NUEVOS, hayDatosNuevos, huellaDelArea, VOLVER_A_LEER_AL_VOLV
 import { DialogoDeNota } from './nota-de-coordinacion';
 import { ProveedorDelPerfilDeLaPersona, TelefonoDeLaPersona } from './datos-de-la-persona';
 import { areaParaAbrir, hrefDeLaHistoriaAnterior } from './previous-history/historia-anterior';
+import { vaciarSegunElAcceso } from './resumen-del-area/bandeja';
 import { PestanasDelSeguimiento, SelectorDePeriodo } from './seguimiento/barra';
 import { motivoDeFalla, ProveedorDelSeguimiento, type PanelDelResumen, type PedidoDeNota } from './seguimiento/contexto';
 import { conRetorno, hoyEn, inicioDelAcompanamiento, leerVista, periodoDeLaFicha, periodoEnInstantes, valorDeRetorno, type Acompanamiento, type Periodo } from './seguimiento/estado';
@@ -188,6 +189,10 @@ export function Workspace() {
           : respuesta.ok
             ? { tipo: 'listo', datos: respuesta.datos.data }
             : { tipo: 'error', motivo: motivoDeFalla(respuesta) };
+      // Revisión de código de #367: lo elegido para la revisión de un área que ya no se puede ver se vacía; con el «no
+      // disponible» de la persona entera, todo lo suyo. Una falla de red no retira nada.
+      if (respuesta?.ok) vaciarSegunElAcceso(id, respuesta.datos.data.domains);
+      else if (respuesta && nuevo.tipo === 'no-disponible') vaciarSegunElAcceso(id, 'nada');
       setPanel((anterior) => {
         // Si cambió lo que se puede leer, se repiten las lecturas de la ficha (sin esperar a que alguien recargue).
         if (silencioso && huellaDeAcceso(anterior) !== huellaDeAcceso(nuevo)) setVersionDeAcceso((v) => v + 1);

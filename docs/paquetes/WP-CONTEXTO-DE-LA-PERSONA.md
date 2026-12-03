@@ -294,3 +294,6 @@ la rama, cada cosa con su prueba; el detalle está en la descripción del PR. Lo
 - **«Citar»:** el renglón entra entero o no entra (tope de 20), y una cita que cambió se vuelve a citar (CTX-D12).
 - **«Lo importante»:** el detalle sale del mismo formulario que la respuesta; «La tomó» respeta «Ocultar nombres».
 - **El foco** vuelve a donde estaba al abrir, y **las pestañas** van en un renglón.
+
+> **Nota del 2026-12-03 (decisión de Dirección):** «Ocultar nombres» salió del menú «Cuenta» del website y dejó de aplicarse.
+> Lo que este paquete dice de ese modo (el botón «Contexto de» con la referencia, «La tomó» con la referencia) ya no corre.

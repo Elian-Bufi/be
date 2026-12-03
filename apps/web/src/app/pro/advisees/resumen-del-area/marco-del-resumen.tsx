@@ -16,8 +16,8 @@ import { rangoCivil } from '../../../../lib/formato';
 import { useAvisarSinAcceso } from '../marco-del-area';
 import { ProveedorDeUnGrafico } from '../seguimiento/contexto';
 import { hoyEn, periodoEnSemanasDeLaFicha, SEMANAS_DE_LA_VISTA_GENERAL, SEMANAS_POR_OMISION, type SemanasDeLaVistaGeneral } from '../seguimiento/estado';
-import { ProveedorDelResumenDelArea, type AreaDelResumenDelArea } from './base';
-import { notaEnLaBandeja, alternarEnLaBandeja, useBandeja, type AreaDeLaBandeja } from './bandeja';
+import { ProveedorDelResumenDelArea, useResumenDelArea, type AreaDelResumenDelArea } from './base';
+import { notaEnLaBandeja, sacarDeLaBandeja, useBandeja, type AreaDeLaBandeja } from './bandeja';
 
 export interface PeriodoDelResumen {
   readonly semanas: SemanasDeLaVistaGeneral;
@@ -93,6 +93,8 @@ export function RaizDelResumenDelArea({
  */
 export function BandejaDeLaRevision({ area, asesoradoId, onUsar }: { area: AreaDeLaBandeja; asesoradoId: string; onUsar: () => void }) {
   const bandeja = useBandeja(asesoradoId, area);
+  const { eje } = useResumenDelArea();
+  const periodoActual = { start: eje.desde, end: eje.hasta };
   const n = bandeja.elegidos.length;
   return (
     <aside className="ra-bandeja" aria-labelledby="titulo-de-la-bandeja" data-bandeja={n} data-recorrido="bandeja-de-la-revision">
@@ -114,7 +116,9 @@ export function BandejaDeLaRevision({ area, asesoradoId, onUsar }: { area: AreaD
               <li key={e.chart} className="ra-bandeja__elegido">
                 <span className="ra-bandeja__nombre">
                   {nombre}
-                  <button type="button" className="ra-bandeja__sacar" onClick={() => bandeja.periodo && alternarEnLaBandeja(asesoradoId, area, e.chart, bandeja.periodo)}>
+                  {/* Cada gráfico viaja con el período con que se eligió: si no es el que se mira ahora, se dice. */}
+                  {e.period.start !== periodoActual.start || e.period.end !== periodoActual.end ? <span className="tenue"> · {rangoCivil(e.period.start, e.period.end)}</span> : null}
+                  <button type="button" className="ra-bandeja__sacar" onClick={() => sacarDeLaBandeja(asesoradoId, area, e.chart)}>
                     <Icono nombre="cerrar" tamano={15} />
                     <span className="visualmente-oculto">Sacar «{nombre}» de la revisión</span>
                   </button>

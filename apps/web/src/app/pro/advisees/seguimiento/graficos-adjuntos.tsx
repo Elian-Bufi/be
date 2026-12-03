@@ -116,6 +116,8 @@ export function EleccionDeGraficos({
               </label>
               {elegido ? (
                 <div className="graficos-de-la-revision__elegido">
+                  {/* Uno que llegó de la bandeja viaja con el período con que se eligió: si no es el de arriba, se dice. */}
+                  {elegido.period.start !== periodo.start || elegido.period.end !== periodo.end ? <p className="nota">Con el período con que lo elegiste: {rangoCivil(elegido.period.start, elegido.period.end)}.</p> : null}
                   <AreaDeTexto id={idNota} etiqueta="Nota" ayuda="Qué se ve en este gráfico: acá vemos tal patrón." valor={elegido.note} onCambiar={(nota) => cambiar(chart, (g) => ({ ...g, note: nota }))} filas={2} maximo={LARGO_DE_LA_NOTA_DEL_GRAFICO} porCampo={errores} />
                   <ElGrafico chart={chart} periodo={elegido.period} lectura={lectura} area={area} />
                 </div>
