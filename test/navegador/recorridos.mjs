@@ -1211,44 +1211,33 @@ async function evidencia({ p, d, salida }) {
   await elemento(p, item);
   assert.match(await p.$eval(item, (e) => e.innerText), /Evidencia seleccionada: 2 comidas · 1 versión del plan/);
 
-  // RR-01 y RR-11 (WP-RESUMEN-Y-REVISIONES): el Resumen dice la última revisión, si está aplicada, y «Ver la revisión»
-  // abre esa, enfocada. Sin `revision=` ninguna fila recibe el foco: el foco en ella prueba que llegó la pedida.
+  // RR-01 y RR-11 (WP-RESUMEN-Y-REVISIONES), con el Resumen de cada área (2026-12-03): el renglón de lo pendiente dice la
+  // última revisión, si está aplicada, y «Ver la revisión» abre esa, enfocada. Sin `revision=` ninguna fila recibe el
+  // foco: el foco en ella prueba que llegó la pedida.
   await p.goto(`${WEB}/pro/advisees/nutrition?id=${encodeURIComponent(d.ase.id)}&vista=resumen`, { waitUntil: 'networkidle2' });
-  const ultima = `[data-ultima-revision="${d.revision.reviewId}"]`;
-  await elemento(p, ultima);
-  assert.match(await p.$eval(ultima, (e) => e.innerText), /· (sin aplicar|aplicada el )/, 'dice si está aplicada');
-  // RR-03: los registros de la semana, con la cuenta de la ficha (días de 7, sin porcentaje) y el camino a la ficha.
-  await p.waitForFunction(() => { const e = document.querySelector('[data-registros-de-la-semana]'); return e && e.dataset.registrosDeLaSemana !== 'cargando'; }, { timeout: ESPERA, polling: 100 });
-  const semana = await p.$('[data-registros-de-la-semana]');
-  const textoDeLaSemana = await semana.evaluate((e) => e.innerText);
-  assert.equal(await semana.evaluate((e) => e.dataset.registrosDeLaSemana), 'lista', `la cobertura de la semana se leyó: ${textoDeLaSemana}`);
-  assert.match(textoDeLaSemana, /\d+ de \d+ comidas del plan con registro|Sin registros en los últimos 7 días\.|Solo hay registros de hoy|no se sabe qué comidas indicaba el plan/);
-  assert.doesNotMatch(textoDeLaSemana, /%/);
-  assert.match(await semana.$eval('a', (a) => a.getAttribute('href')), /\/pro\/advisees\?id=[^&]+&p=7$/);
-  // RR-05: lo registrado al lado del requerimiento, ya leído (la media de los días con valor, o que no hay: nunca un cero).
-  await p.waitForFunction(() => ['lista', 'falla'].includes(document.querySelector('[data-lo-registrado-frente-al-objetivo]')?.dataset.loRegistradoFrenteAlObjetivo ?? ''), { timeout: ESPERA, polling: 100 });
-  assert.equal(await p.$eval('[data-lo-registrado-frente-al-objetivo]', (e) => e.dataset.loRegistradoFrenteAlObjetivo), 'lista');
-  assert.match(await p.$eval('[data-lo-registrado-frente-al-objetivo] dd', (e) => e.innerText), /kcal por día, de media|no es un cero/);
-  // RR-06: la semana día por día (GR-14), con su título.
-  await elemento(p, '[data-la-semana-en-el-resumen] h2', 'Los últimos 7 días');
-  // RR-08: a 1440, Estado y Objetivo lado a lado; a 1024, uno debajo del otro. En los dos, nada desborda.
-  const lado = () => p.$$eval('.resumen-del-area > .seccion--media', (ss) => ss.map((s) => Math.round(s.getBoundingClientRect().top)));
-  const [arriba1440, otro1440] = await lado();
-  assert.equal(arriba1440, otro1440, 'a 1440, Estado y Objetivo empiezan a la misma altura');
+  await elemento(p, '[data-pendientes-del-area="NUTRICION"]');
+  await p.waitForFunction(() => /la última fue el .*(sin aplicar|aplicada)/.test(document.querySelector('[data-pendientes-del-area="NUTRICION"]')?.innerText ?? ''), { timeout: ESPERA, polling: 100 });
+  // Las cifras del ciclo, leídas: el objetivo y lo registrado del mismo tamaño, sin un cero por falta de datos ni un «%».
+  await p.waitForFunction(() => document.querySelectorAll('[data-pieza="ciclo-del-area"] .ra-cifra').length === 5, { timeout: ESPERA, polling: 100 });
+  const cifras = await p.$eval('[data-pieza="ciclo-del-area"] .ra-cifras', (e) => e.innerText);
+  assert.match(cifras, /Objetivo[\s\S]*Registrado[\s\S]*Días con registros/);
+  assert.doesNotMatch(cifras, /%/);
+  // Las piezas leen al entrar en pantalla: al bajar, «Las comidas del plan, día por día» dice sus cuentas, sin «%».
+  for (let y = 0; y < 4000; y += 500) await p.evaluate((y) => window.scrollTo(0, y), y);
+  await elemento(p, '[data-pieza="comidas-del-plan-dia-por-dia"] .ra-leyenda');
+  assert.doesNotMatch(await p.$eval('[data-pieza="comidas-del-plan-dia-por-dia"]', (e) => e.innerText), /%/);
+  await p.evaluate(() => window.scrollTo(0, 0));
+  // A 1024 y a 1440, nada desborda: ni la página ni una pieza.
+  const desbordes = () => p.evaluate(() => ({ pagina: document.documentElement.scrollWidth - document.documentElement.clientWidth, piezas: [...document.querySelectorAll('.ra-pieza')].filter((s) => s.scrollWidth > s.clientWidth + 1).map((s) => s.dataset.pieza) }));
   const anchoAntes = p.viewport();
   await p.setViewport({ ...anchoAntes, width: 1024 });
-  await pausa(400);
-  const [arriba1024, otro1024] = await lado();
-  assert.ok(otro1024 > arriba1024, 'a 1024, en una columna');
-  assert.deepEqual(await p.$$eval('.secciones > .seccion', (ss) => ss.filter((s) => s.scrollWidth > s.clientWidth + 1).length), [].length, 'a 1024 nada desborda');
+  await pausa(600);
+  assert.deepEqual(await desbordes(), { pagina: 0, piezas: [] }, 'a 1024 nada desborda');
   await captura(p, salida, 'resumen-de-nutricion-1024');
   await p.setViewport(anchoAntes);
-  await pausa(400);
-  // Nada se sale de las tarjetas del Resumen (la cuenta de los gramos del objetivo se salía en su versión compacta).
-  const desbordadas = await p.$$eval('.secciones > .seccion', (ss) => ss.filter((s) => s.scrollWidth > s.clientWidth + 1).map((s) => s.querySelector('h2')?.textContent ?? '?'));
-  assert.deepEqual(desbordadas, [], 'ninguna sección del Resumen desborda');
-  await captura(p, salida, 'resumen-de-nutricion-1440');
-  await clic(p, 'button[data-navega]', 'Ver la revisión');
+  await pausa(600);
+  assert.deepEqual(await desbordes(), { pagina: 0, piezas: [] }, 'a 1440 nada desborda');
+  await captura(p, salida, 'resumen-de-nutricion-1440');  await clic(p, 'button[data-navega]', 'Ver la revisión');
   await p.waitForFunction((id) => new URL(location.href).searchParams.get('revision') === id, { timeout: ESPERA, polling: 100 }, d.revision.reviewId);
   assert.equal(ruta(p).parametros.get('vista'), 'revisiones');
   await p.waitForFunction((id) => document.activeElement?.getAttribute('data-revision') === id, { timeout: ESPERA, polling: 100 }, d.revision.reviewId);
