@@ -114,7 +114,7 @@ export async function subirImagen(
   app: INestApplication,
   parte: Parte,
   bytes: Buffer,
-  opciones: { contentType?: string; purpose?: 'RECIPE_REFERENCE' | 'MEAL_EVIDENCE' | 'EXERCISE_REFERENCE'; provenance?: 'AI_GENERATED' | 'PERSON_PROVIDED'; authorship?: string | null } = {},
+  opciones: { contentType?: string; purpose?: 'RECIPE_REFERENCE' | 'MEAL_EVIDENCE' | 'EXERCISE_REFERENCE' | 'PROFILE_PHOTO'; provenance?: 'AI_GENERATED' | 'PERSON_PROVIDED'; authorship?: string | null } = {},
 ): Promise<{ mediaId: string; uploadPath: string; medio: Record<string, unknown> }> {
   const contentType = opciones.contentType ?? 'image/png';
   const purpose = opciones.purpose ?? 'RECIPE_REFERENCE';

@@ -55,10 +55,11 @@ import { GuardadoIlegible, sha256, webpDesdeLoGuardado, type ImagenGuardable } f
 type Tx = Prisma.TransactionClient;
 
 /**
- * Las finalidades que se pueden convertir: todas menos la imagen de una receta (REC-D02) y el certificado de un pedido para
- * ser profesional (DL-218), que nace en WebP o es un PDF que se guarda tal cual: no hay JPEG de antes que convertir.
+ * Las finalidades que se pueden convertir: todas menos la imagen de una receta (REC-D02), el certificado de un pedido para
+ * ser profesional (DL-218), que nace en WebP o es un PDF que se guarda tal cual, y la foto de perfil (DL-219), que nació
+ * después del 2026-12-02 y siempre está en WebP: no hay JPEG de antes que convertir.
  */
-export type FinalidadConvertible = Exclude<FinalidadDeMedio, 'RECETA_REFERENCIA' | 'CERTIFICADO_PROFESIONAL'>;
+export type FinalidadConvertible = Exclude<FinalidadDeMedio, 'RECETA_REFERENCIA' | 'CERTIFICADO_PROFESIONAL' | 'FOTO_DE_PERFIL'>;
 export const FINALIDADES_CONVERTIBLES = ['EVIDENCIA_DE_INGESTA', 'REFERENCIA_DE_EJERCICIO'] as const satisfies readonly FinalidadConvertible[];
 
 /** Cómo se informan: la comida de la persona, el ejercicio (o catálogo) y, si la base tuviera otra, «otras». */

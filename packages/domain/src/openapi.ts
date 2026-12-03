@@ -437,6 +437,7 @@ import { DiaDelRegistroGuardadoResponseSchema, GuardarDiaDelRegistroRequestSchem
 import { CuerpoDelContextoResponseSchema, RespuestasDelContextoResponseSchema } from './contratos-contexto-de-la-persona';
 import { FormulariosVinculadosResponseSchema, FormularioVinculadoConRespuestasResponseSchema, VincularFormulariosRequestSchema } from './contratos-evaluacion-y-formularios';
 import { AccesoAMedioResponseSchema, IntencionDeSubidaRequestSchema, IntencionDeSubidaResponseSchema, LIMITES_DE_MEDIO, MedioResponseSchema, TipoDeImagenSchema, TipoGuardadoSchema, VarianteDeMedioSchema } from './contratos-medios';
+import { FotoDePerfilResponseSchema, FotosDePerfilResponseSchema, QuitarFotoDePerfilResponseSchema } from './contratos-foto-de-perfil';
 import {
   ConsultarPropuestasAlRecetarioRequestSchema,
   DecidirPropuestaRequestSchema,
@@ -4282,7 +4283,7 @@ const DEFINIDAS: readonly Operacion[] = [
     id: 'API-MED-01',
     metodo: 'post',
     ruta: '/me/media/upload-intents',
-    resumen: `Intención de subida: finalidad, tipo y bytes declarados. Crea el medio pendiente y devuelve una ruta firmada de subida que vence a los ${LIMITES_DE_MEDIO.vigenciaDeSubidaSegundos / 60} minutos. RECIPE_REFERENCE: un profesional de Nutrición verificado y habilitado; EXERCISE_REFERENCE: uno de Entrenamiento verificado y habilitado, con autoría declarada; MEAL_EVIDENCE: un asesorado con A3 vigente, siempre PERSON_PROVIDED; con la exigencia de EVIDENCIA_VISUAL activa, además, con un plan de Nutrición vigente y el acto de ese vínculo vigente (si falta, 403 VISUAL_EVIDENCE_ACT_REQUIRED con el vínculo y la versión a mostrar). Crear la intención no es subir.`,
+    resumen: `Intención de subida: finalidad, tipo y bytes declarados. Crea el medio pendiente y devuelve una ruta firmada de subida que vence a los ${LIMITES_DE_MEDIO.vigenciaDeSubidaSegundos / 60} minutos. RECIPE_REFERENCE: un profesional de Nutrición verificado y habilitado; EXERCISE_REFERENCE: uno de Entrenamiento verificado y habilitado, con autoría declarada; MEAL_EVIDENCE: un asesorado con A3 vigente, siempre PERSON_PROVIDED; PROFILE_PHOTO (DL-219): cualquier cuenta, para su propia foto de perfil, siempre PERSON_PROVIDED y sin autoría; con la exigencia de EVIDENCIA_VISUAL activa, además, con un plan de Nutrición vigente y el acto de ese vínculo vigente (si falta, 403 VISUAL_EVIDENCE_ACT_REQUIRED con el vínculo y la versión a mostrar). Crear la intención no es subir.`,
     autenticacion: 'SESSION',
     idempotencia: true,
     request: IntencionDeSubidaRequestSchema,
@@ -4299,19 +4300,19 @@ const DEFINIDAS: readonly Operacion[] = [
       schema: DetalleDeEvidenciaVisualRequeridaSchema,
       descripcion: 'el vínculo de Nutrición del plan vigente y la versión del texto a mostrar antes de registrar el acto (API-EVI-01 y 02). ACTION_FORBIDDEN no trae details.',
     },
-    fuente: '09v12 §24 · 09v8 API-PRO-04 · 08 §21 · 08:395 · DEUDA_LEGAJO DL-120 y DL-125',
+    fuente: '09v12 §24 · 09v8 API-PRO-04 · 08 §21 · 08:395 · DEUDA_LEGAJO DL-120, DL-125 y DL-219',
   },
   {
     id: 'API-MED-02',
     metodo: 'put',
     ruta: '/media/uploads/{token}',
-    resumen: `Subir los bytes a la ruta firmada, con el tipo declarado: JPEG, PNG o WebP, hasta ${LIMITES_DE_MEDIO.bytesMaximos / 1024 / 1024} MB, de ${LIMITES_DE_MEDIO.ladoMinimo} a ${LIMITES_DE_MEDIO.ladoMaximo} px por lado. El servidor decodifica, orienta y recodifica sin metadatos (EXIF, GPS, ICC): todo en WebP (contentType image/webp; desde el 2026-12-02): la foto de una comida y la imagen de un ejercicio, de ${LIMITES_DE_MEDIO.ladoMaximoGuardado} px como máximo a calidad ${LIMITES_DE_MEDIO.calidadWebpGuardada}; la imagen de una receta (DL-191), la grande de ${LIMITES_DE_MEDIO.ladoDeLaGrande} px a calidad ${LIMITES_DE_MEDIO.calidadWebp}, que es lo guardado. Toda imagen lleva además su miniatura de ${LIMITES_DE_MEDIO.ladoDeLaMiniatura} px (API-MED-03 con variant=thumbnail). Una sola copia por huella: si el mismo dueño ya tiene una imagen de receta disponible con el mismo SHA-256 de lo recibido, la misma procedencia y la misma autoría, responde ese medio (otro mediaId que el de la intención) y la intención queda sin usar; nunca entre dueños distintos. DL-218: el certificado de un pedido para ser profesional (PROFESSIONAL_CERTIFICATE) acepta además un PDF (application/pdf), que se guarda tal cual si de verdad lo es (la cabecera %PDF y el %%EOF; si no, 422 FILE_CONTENT_INVALID); su foto se recodifica como las demás. La misma subida repetida responde el mismo medio; una ruta vencida, alterada o ajena, 404.`,
+    resumen: `Subir los bytes a la ruta firmada, con el tipo declarado: JPEG, PNG o WebP, hasta ${LIMITES_DE_MEDIO.bytesMaximos / 1024 / 1024} MB, de ${LIMITES_DE_MEDIO.ladoMinimo} a ${LIMITES_DE_MEDIO.ladoMaximo} px por lado. El servidor decodifica, orienta y recodifica sin metadatos (EXIF, GPS, ICC): todo en WebP (contentType image/webp; desde el 2026-12-02): la foto de una comida y la imagen de un ejercicio, de ${LIMITES_DE_MEDIO.ladoMaximoGuardado} px como máximo a calidad ${LIMITES_DE_MEDIO.calidadWebpGuardada}; la imagen de una receta (DL-191), la grande de ${LIMITES_DE_MEDIO.ladoDeLaGrande} px a calidad ${LIMITES_DE_MEDIO.calidadWebp}, que es lo guardado. Toda imagen lleva además su miniatura de ${LIMITES_DE_MEDIO.ladoDeLaMiniatura} px (API-MED-03 con variant=thumbnail). La foto de perfil (DL-219) se guarda cuadrada, recortada al centro: ${LIMITES_DE_MEDIO.ladoDeLaFotoDePerfil} px, con su miniatura de ${LIMITES_DE_MEDIO.ladoDeLaMiniaturaDePerfil} px; al quedar disponible reemplaza la foto de perfil anterior de su dueño, que se suprime (se borran sus bytes y queda el registro). Una sola copia por huella: si el mismo dueño ya tiene una imagen de receta disponible con el mismo SHA-256 de lo recibido, la misma procedencia y la misma autoría, responde ese medio (otro mediaId que el de la intención) y la intención queda sin usar; nunca entre dueños distintos. DL-218: el certificado de un pedido para ser profesional (PROFESSIONAL_CERTIFICATE) acepta además un PDF (application/pdf), que se guarda tal cual si de verdad lo es (la cabecera %PDF y el %%EOF; si no, 422 FILE_CONTENT_INVALID); su foto se recodifica como las demás. La misma subida repetida responde el mismo medio; una ruta vencida, alterada o ajena, 404.`,
     autenticacion: 'SIGNED_URL',
     idempotencia: false,
     requestBinario: TipoDeCertificadoSchema.options,
     exitos: [{ status: 200, schema: MedioResponseSchema }],
     errores: { 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'], 409: ['INVALID_STATE_TRANSITION'], 422: ['FILE_TYPE_NOT_ALLOWED', 'FILE_SIZE_NOT_ALLOWED', 'FILE_CONTENT_INVALID'] },
-    fuente: '09v12 §24 · 08 §21 · 07 §25 · DEUDA_LEGAJO DL-120',
+    fuente: '09v12 §24 · 08 §21 · 07 §25 · DEUDA_LEGAJO DL-120 y DL-219',
   },
   {
     id: 'API-MED-03',
@@ -4349,6 +4350,53 @@ const DEFINIDAS: readonly Operacion[] = [
     // El cuerpo es vacío y estricto: un campo de más es UNKNOWN_FIELD, como en cualquier escritura.
     errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED'] },
     fuente: '08:451 · 08 §21 · DEUDA_LEGAJO DL-120',
+  },
+  // ─── FPF: la foto de perfil (DL-219, pedido de Dirección del 2026-12-03) ───────────────────────
+  {
+    id: 'API-FPF-01',
+    metodo: 'get',
+    ruta: '/profile-photos',
+    resumen: `Las fotos de perfil de varias identidades, para una lista (la cartera, los vínculos, el menú de la cuenta): identityIds, de 1 a ${LIMITES_DE_MEDIO.fotosDePerfilPorLectura} identificadores separados por comas. Responde solo las que existen y quien lee puede ver: la propia; la de una persona con la que tiene un vínculo activo como profesional (algún área aceptada, ni en pausa ni terminada); la de un profesional con el que tiene un vínculo activo como persona. Una identidad sin foto y una cuya foto no le corresponde ver no se distinguen. Cada foto trae dos rutas firmadas de API-MED-04 (la miniatura de ${LIMITES_DE_MEDIO.ladoDeLaMiniaturaDePerfil} px y el tamaño medio de ${LIMITES_DE_MEDIO.ladoDeLaFotoDePerfil} px) que vencen en ${LIMITES_DE_MEDIO.vigenciaDeLecturaSegundos / 60} minutos; cada foto servida queda en la auditoría.`,
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    query: [{ nombre: 'identityIds', descripcion: `Identificadores separados por comas, de 1 a ${LIMITES_DE_MEDIO.fotosDePerfilPorLectura}.`, schema: { type: 'string' } }],
+    exitos: [{ status: 200, schema: FotosDePerfilResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 429: ['RATE_LIMITED'] },
+    fuente: 'DL-219 (pedido de Dirección del 2026-12-03) · DL-040 · DL-208 · 08 §21 · ID propio de BE (familia FPF)',
+  },
+  {
+    id: 'API-FPF-02',
+    metodo: 'get',
+    ruta: '/identities/{identityId}/profile-photo',
+    resumen: 'La foto de perfil de una identidad, con la misma regla que API-FPF-01. Sin foto, o si quien lee no la puede ver: el mismo 404.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: FotoDePerfilResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'], 429: ['RATE_LIMITED'] },
+    fuente: 'DL-219 (pedido de Dirección del 2026-12-03) · 08 §21 · ID propio de BE (familia FPF)',
+  },
+  {
+    id: 'API-FPF-03',
+    metodo: 'delete',
+    ruta: '/me/profile-photo',
+    resumen: 'Quitar la foto de perfil propia: se suprime (se borran sus bytes y queda el registro, en el registro de supresiones) y vuelven a verse las iniciales. Sin foto, responde lo mismo con removedMediaId null. Subirla o cambiarla es API-MED-01 con PROFILE_PHOTO y API-MED-02.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    exitos: [{ status: 200, schema: QuitarFotoDePerfilResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 409: ['IDEMPOTENCY_KEY_REUSED'] },
+    fuente: 'DL-219 (pedido de Dirección del 2026-12-03) · 08:451 · ID propio de BE (familia FPF)',
+  },
+  {
+    id: 'API-FPF-04',
+    metodo: 'get',
+    ruta: '/admin/profile-photos',
+    resumen: `Administración: las fotos de perfil de varias identidades (identityIds, de 1 a ${LIMITES_DE_MEDIO.fotosDePerfilPorLectura}), solo de quien es profesional o pidió serlo, para la ficha y las listas de la consola. La misma forma que API-FPF-01; cada foto servida queda en la auditoría.`,
+    autenticacion: 'SESSION_MFA',
+    idempotencia: false,
+    query: [{ nombre: 'identityIds', descripcion: `Identificadores separados por comas, de 1 a ${LIMITES_DE_MEDIO.fotosDePerfilPorLectura}.`, schema: { type: 'string' } }],
+    exitos: [{ status: 200, schema: FotosDePerfilResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST'], 429: ['RATE_LIMITED'] },
+    fuente: 'DL-219 (pedido de Dirección del 2026-12-03) · 09v8 «Admin verificación reads · Audit REQUIRED» · ID propio de BE (familia FPF)',
   },
   // ─── ING: registro de comidas v2 (DL-121), para la APK nueva ────────────────────────────────────
   {

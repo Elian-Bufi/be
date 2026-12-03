@@ -342,6 +342,8 @@ export const COPY_SER_PROFESIONAL = {
     SUBIDA: 'No pudimos subir el certificado. Probá de nuevo.',
     CONTENIDO: 'No pudimos leer el archivo como PDF o como imagen. Probá con otro.',
     CERTIFICATE_INVALID: 'El certificado ya no está disponible: elegí el archivo de nuevo.',
+    /** El archivo se subió hace más de 24 horas sin pedido y venció; la web lo vuelve a subir al reenviar. */
+    CERTIFICADO_VENCIDO: 'El archivo que subiste venció porque pasó más de un día sin enviar el pedido. Tocá «Enviar el pedido» otra vez y lo subimos de nuevo.',
   } as Readonly<Record<string, string>>,
   noSePudoAbrir: 'No pudimos abrir el certificado. Probá de nuevo.',
   pasoComentario: 'Algo más (opcional)',

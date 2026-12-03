@@ -167365,8 +167365,8 @@
     "/me/media/upload-intents": {
       "post": {
         "operationId": "API-MED-01",
-        "summary": "Intención de subida: finalidad, tipo y bytes declarados. Crea el medio pendiente y devuelve una ruta firmada de subida que vence a los 10 minutos. RECIPE_REFERENCE: un profesional de Nutrición verificado y habilitado; EXERCISE_REFERENCE: uno de Entrenamiento verificado y habilitado, con autoría declarada; MEAL_EVIDENCE: un asesorado con A3 vigente, siempre PERSON_PROVIDED; con la exigencia de EVIDENCIA_VISUAL activa, además, con un plan de Nutrición vigente y el acto de ese vínculo vigente (si falta, 403 VISUAL_EVIDENCE_ACT_REQUIRED con el vínculo y la versión a mostrar). Crear la intención no es subir.",
-        "description": "Fuente: 09v12 §24 · 09v8 API-PRO-04 · 08 §21 · 08:395 · DEUDA_LEGAJO DL-120 y DL-125. AuthN: SESSION.",
+        "summary": "Intención de subida: finalidad, tipo y bytes declarados. Crea el medio pendiente y devuelve una ruta firmada de subida que vence a los 10 minutos. RECIPE_REFERENCE: un profesional de Nutrición verificado y habilitado; EXERCISE_REFERENCE: uno de Entrenamiento verificado y habilitado, con autoría declarada; MEAL_EVIDENCE: un asesorado con A3 vigente, siempre PERSON_PROVIDED; PROFILE_PHOTO (DL-219): cualquier cuenta, para su propia foto de perfil, siempre PERSON_PROVIDED y sin autoría; con la exigencia de EVIDENCIA_VISUAL activa, además, con un plan de Nutrición vigente y el acto de ese vínculo vigente (si falta, 403 VISUAL_EVIDENCE_ACT_REQUIRED con el vínculo y la versión a mostrar). Crear la intención no es subir.",
+        "description": "Fuente: 09v12 §24 · 09v8 API-PRO-04 · 08 §21 · 08:395 · DEUDA_LEGAJO DL-120, DL-125 y DL-219. AuthN: SESSION.",
         "security": [
           {
             "sesion": []
@@ -167419,7 +167419,8 @@
                     "enum": [
                       "RECIPE_REFERENCE",
                       "MEAL_EVIDENCE",
-                      "EXERCISE_REFERENCE"
+                      "EXERCISE_REFERENCE",
+                      "PROFILE_PHOTO"
                     ]
                   },
                   "contentType": {
@@ -167638,8 +167639,8 @@
     "/media/uploads/{token}": {
       "put": {
         "operationId": "API-MED-02",
-        "summary": "Subir los bytes a la ruta firmada, con el tipo declarado: JPEG, PNG o WebP, hasta 10 MB, de 64 a 8000 px por lado. El servidor decodifica, orienta y recodifica sin metadatos (EXIF, GPS, ICC): todo en WebP (contentType image/webp; desde el 2026-12-02): la foto de una comida y la imagen de un ejercicio, de 1600 px como máximo a calidad 80; la imagen de una receta (DL-191), la grande de 1200 px a calidad 78, que es lo guardado. Toda imagen lleva además su miniatura de 400 px (API-MED-03 con variant=thumbnail). Una sola copia por huella: si el mismo dueño ya tiene una imagen de receta disponible con el mismo SHA-256 de lo recibido, la misma procedencia y la misma autoría, responde ese medio (otro mediaId que el de la intención) y la intención queda sin usar; nunca entre dueños distintos. DL-218: el certificado de un pedido para ser profesional (PROFESSIONAL_CERTIFICATE) acepta además un PDF (application/pdf), que se guarda tal cual si de verdad lo es (la cabecera %PDF y el %%EOF; si no, 422 FILE_CONTENT_INVALID); su foto se recodifica como las demás. La misma subida repetida responde el mismo medio; una ruta vencida, alterada o ajena, 404.",
-        "description": "Fuente: 09v12 §24 · 08 §21 · 07 §25 · DEUDA_LEGAJO DL-120. AuthN: SIGNED_URL.",
+        "summary": "Subir los bytes a la ruta firmada, con el tipo declarado: JPEG, PNG o WebP, hasta 10 MB, de 64 a 8000 px por lado. El servidor decodifica, orienta y recodifica sin metadatos (EXIF, GPS, ICC): todo en WebP (contentType image/webp; desde el 2026-12-02): la foto de una comida y la imagen de un ejercicio, de 1600 px como máximo a calidad 80; la imagen de una receta (DL-191), la grande de 1200 px a calidad 78, que es lo guardado. Toda imagen lleva además su miniatura de 400 px (API-MED-03 con variant=thumbnail). La foto de perfil (DL-219) se guarda cuadrada, recortada al centro: 640 px, con su miniatura de 256 px; al quedar disponible reemplaza la foto de perfil anterior de su dueño, que se suprime (se borran sus bytes y queda el registro). Una sola copia por huella: si el mismo dueño ya tiene una imagen de receta disponible con el mismo SHA-256 de lo recibido, la misma procedencia y la misma autoría, responde ese medio (otro mediaId que el de la intención) y la intención queda sin usar; nunca entre dueños distintos. DL-218: el certificado de un pedido para ser profesional (PROFESSIONAL_CERTIFICATE) acepta además un PDF (application/pdf), que se guarda tal cual si de verdad lo es (la cabecera %PDF y el %%EOF; si no, 422 FILE_CONTENT_INVALID); su foto se recodifica como las demás. La misma subida repetida responde el mismo medio; una ruta vencida, alterada o ajena, 404.",
+        "description": "Fuente: 09v12 §24 · 08 §21 · 07 §25 · DEUDA_LEGAJO DL-120 y DL-219. AuthN: SIGNED_URL.",
         "security": [],
         "parameters": [
           {
@@ -167725,7 +167726,8 @@
                             "RECIPE_REFERENCE",
                             "MEAL_EVIDENCE",
                             "EXERCISE_REFERENCE",
-                            "PROFESSIONAL_CERTIFICATE"
+                            "PROFESSIONAL_CERTIFICATE",
+                            "PROFILE_PHOTO"
                           ]
                         },
                         "status": {
@@ -168233,7 +168235,8 @@
                             "RECIPE_REFERENCE",
                             "MEAL_EVIDENCE",
                             "EXERCISE_REFERENCE",
-                            "PROFESSIONAL_CERTIFICATE"
+                            "PROFESSIONAL_CERTIFICATE",
+                            "PROFILE_PHOTO"
                           ]
                         },
                         "status": {
@@ -168389,6 +168392,631 @@
           },
           "503": {
             "description": "ErrorEnvelope: DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/profile-photos": {
+      "get": {
+        "operationId": "API-FPF-01",
+        "summary": "Las fotos de perfil de varias identidades, para una lista (la cartera, los vínculos, el menú de la cuenta): identityIds, de 1 a 100 identificadores separados por comas. Responde solo las que existen y quien lee puede ver: la propia; la de una persona con la que tiene un vínculo activo como profesional (algún área aceptada, ni en pausa ni terminada); la de un profesional con el que tiene un vínculo activo como persona. Una identidad sin foto y una cuya foto no le corresponde ver no se distinguen. Cada foto trae dos rutas firmadas de API-MED-04 (la miniatura de 256 px y el tamaño medio de 640 px) que vencen en 15 minutos; cada foto servida queda en la auditoría.",
+        "description": "Fuente: DL-219 (pedido de Dirección del 2026-12-03) · DL-040 · DL-208 · 08 §21 · ID propio de BE (familia FPF). AuthN: SESSION.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "identityIds",
+            "in": "query",
+            "required": false,
+            "description": "Identificadores separados por comas, de 1 a 100.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "identityId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "mediaId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "thumbnail": {
+                            "type": "string",
+                            "pattern": "^\\/media\\/content\\/[A-Za-z0-9._-]+$"
+                          },
+                          "medium": {
+                            "type": "string",
+                            "pattern": "^\\/media\\/content\\/[A-Za-z0-9._-]+$"
+                          },
+                          "expiresAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          }
+                        },
+                        "required": [
+                          "identityId",
+                          "mediaId",
+                          "thumbnail",
+                          "medium",
+                          "expiresAt",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "ErrorEnvelope: RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/identities/{identityId}/profile-photo": {
+      "get": {
+        "operationId": "API-FPF-02",
+        "summary": "La foto de perfil de una identidad, con la misma regla que API-FPF-01. Sin foto, o si quien lee no la puede ver: el mismo 404.",
+        "description": "Fuente: DL-219 (pedido de Dirección del 2026-12-03) · 08 §21 · ID propio de BE (familia FPF). AuthN: SESSION.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "identityId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "identityId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "mediaId": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "thumbnail": {
+                          "type": "string",
+                          "pattern": "^\\/media\\/content\\/[A-Za-z0-9._-]+$"
+                        },
+                        "medium": {
+                          "type": "string",
+                          "pattern": "^\\/media\\/content\\/[A-Za-z0-9._-]+$"
+                        },
+                        "expiresAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        }
+                      },
+                      "required": [
+                        "identityId",
+                        "mediaId",
+                        "thumbnail",
+                        "medium",
+                        "expiresAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ErrorEnvelope: RESOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "ErrorEnvelope: RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/profile-photo": {
+      "delete": {
+        "operationId": "API-FPF-03",
+        "summary": "Quitar la foto de perfil propia: se suprime (se borran sus bytes y queda el registro, en el registro de supresiones) y vuelven a verse las iniciales. Sin foto, responde lo mismo con removedMediaId null. Subirla o cambiarla es API-MED-01 con PROFILE_PHOTO y API-MED-02.",
+        "description": "Fuente: DL-219 (pedido de Dirección del 2026-12-03) · 08:451 · ID propio de BE (familia FPF). AuthN: SESSION.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            }
+          },
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "removedMediaId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "removedMediaId"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST | UNKNOWN_FIELD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ErrorEnvelope: IDEMPOTENCY_KEY_REUSED | RESOURCE_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/profile-photos": {
+      "get": {
+        "operationId": "API-FPF-04",
+        "summary": "Administración: las fotos de perfil de varias identidades (identityIds, de 1 a 100), solo de quien es profesional o pidió serlo, para la ficha y las listas de la consola. La misma forma que API-FPF-01; cada foto servida queda en la auditoría.",
+        "description": "Fuente: DL-219 (pedido de Dirección del 2026-12-03) · 09v8 «Admin verificación reads · Audit REQUIRED» · ID propio de BE (familia FPF). AuthN: SESSION_MFA.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "identityIds",
+            "in": "query",
+            "required": false,
+            "description": "Identificadores separados por comas, de 1 a 100.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "identityId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "mediaId": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "thumbnail": {
+                            "type": "string",
+                            "pattern": "^\\/media\\/content\\/[A-Za-z0-9._-]+$"
+                          },
+                          "medium": {
+                            "type": "string",
+                            "pattern": "^\\/media\\/content\\/[A-Za-z0-9._-]+$"
+                          },
+                          "expiresAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          }
+                        },
+                        "required": [
+                          "identityId",
+                          "mediaId",
+                          "thumbnail",
+                          "medium",
+                          "expiresAt",
+                          "updatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ErrorEnvelope: ACTION_FORBIDDEN | MFA_REQUIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "ErrorEnvelope: RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: ADMINISTRATION_NOT_AVAILABLE | DB_UNAVAILABLE",
             "content": {
               "application/json": {
                 "schema": {

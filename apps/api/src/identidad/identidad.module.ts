@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { MediosModule } from '../medios/medios.module';
 import { SesionModule } from '../sesion/sesion.module';
 import { VinculoModule } from '../vinculo/vinculo.module';
 import { CierreService } from './cierre.service';
@@ -16,7 +17,8 @@ import { TextosPublicadosController } from './textos-publicados.controller';
  * (API-ACC-09).
  */
 @Module({
-  imports: [SesionModule, VinculoModule],
+  // DL-219: el cierre suprime la foto de perfil, con el almacenamiento de los medios.
+  imports: [SesionModule, VinculoModule, MediosModule],
   controllers: [IdentidadController, TextosPublicadosController],
   providers: [RegistroService, CuentaPropiaService, CierreService, EstadoDeCuentaService, EjecutorDePerfilPropio, PerfilPropioService],
   exports: [EstadoDeCuentaService, RegistroService],

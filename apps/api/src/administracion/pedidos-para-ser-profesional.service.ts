@@ -235,6 +235,8 @@ export class PedidosParaSerProfesionalService {
             );
           }
         }
+        // DL-218: los certificados de esta cuenta que ningún pedido cita, pasado su plazo.
+        await this.medios.suprimirCertificadosSinPedido(tx, actor.identidadId, 'API-SPR-01', ctx);
         await this.auditar(tx, 'API-SPR-01', 'EXITO', abierto ? 'CORRECCION' : evaluado.alcances.join(','), actor.identidadId, actor.identidadId, fila.id, ctx);
         return { estadoHttp: 201, cuerpo: { data: pedidoApi(fila) } as unknown as Prisma.InputJsonValue };
       });
@@ -302,6 +304,8 @@ export class PedidosParaSerProfesionalService {
         if (cuenta.administrativa) {
           throw new ErrorDeApi(422, 'VALIDATION_FAILED', 'Una cuenta administrativa no pide ser profesional.', { issues: [{ code: ISSUE_DE_INCORPORACION.CUENTA_ADMINISTRATIVA, path: '(account)' }] }, 'CUENTA_ADMINISTRATIVA');
         }
+        // DL-218: antes de una subida nueva, los certificados de esta cuenta que ningún pedido cita, pasado su plazo.
+        await this.medios.suprimirCertificadosSinPedido(tx, actor.identidadId, 'API-SPR-06', ctx);
         const data = await this.medios.intencionDeCertificado(tx, actor.identidadId, pedido, procedencia as unknown as Record<string, unknown>);
         await this.auditar(tx, 'API-SPR-06', 'EXITO', pedido.contentType, actor.identidadId, actor.identidadId, data.mediaId, ctx, RECURSO_DE_CERTIFICADO);
         return { estadoHttp: 201, cuerpo: { data } as unknown as Prisma.InputJsonValue };

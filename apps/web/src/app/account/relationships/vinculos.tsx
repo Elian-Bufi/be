@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AvisoFlotante } from '../../../components/ayuda';
 import { Cargando, ErrorConReintento, VerMas } from '../../../components/estados';
 import { Aviso } from '../../../components/formulario';
+import { Retrato } from '../../../components/retrato';
 import { api } from '../../../lib/api';
 import { dia, fecha } from '../../../lib/formato';
 import { esIncierto, mensajeDeFallo, useClaveDeIntento } from '../../../lib/intento';
@@ -144,7 +145,11 @@ export function Vinculos() {
                     const e = estadoParaMostrar(v, 'ADVISEE');
                     return (
                       <li key={v.relationshipId} className="lista__item">
-                        <p className="lista__titulo">{v.professional.displayName}</p>
+                        {/* DL-219: con su foto de perfil, si la tiene (mientras el vínculo esté activo); si no, sus iniciales. */}
+                        <p className="lista__titulo con-retrato">
+                          <Retrato nombre={v.professional.displayName} tamano="medio" identidad={v.professional.identityId} />
+                          {v.professional.displayName}
+                        </p>
                         <p>
                           {v.scope.label} · {ETIQUETA_DE_FINALIDAD[v.purpose]}
                         </p>

@@ -39,6 +39,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Cargando, ErrorConReintento } from '../../components/estados';
+import { FotoDePerfil } from '../../components/foto-de-perfil';
 import { Aviso } from '../../components/formulario';
 import { CampoDeNombreYApellido } from '../../components/nombre-y-apellido';
 import { api, nuevaClaveDeIdempotencia, type Resultado } from '../../lib/api';
@@ -143,7 +144,8 @@ export function Cuenta() {
   const otorgado = a3.tipo === 'listo' && a3.datos.currentConsent?.state === 'ACTIVE';
   return (
     <div className="secciones cuenta">
-      {/* FotoDePerfil: la tarjeta de la foto de perfil va acá, arriba de «Tu cuenta» (la suma su propio paquete). */}
+      {/* DL-219: «Tu foto», autocontenida, arriba de «Tu cuenta». */}
+      <FotoDePerfil />
 
       <Bloque id="tu-cuenta" titulo={C.tuCuenta} bajada={C.tuCuentaQueEs}>
         <TuNombre token={token} alPerderSesion={sesionPerdida} />

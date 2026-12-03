@@ -38,6 +38,7 @@ import type { ActorAutenticado } from '../sesion/sesion.guard';
 import { ALMACEN_DE_MEDIOS, type AlmacenDeMedios } from './almacen-de-medios';
 import { leerCuerpoCrudo } from './cuerpo-crudo';
 import { EjecutorDeMedios } from './ejecutor';
+import { bloquearFotoDePerfil, fotosVisiblesPara, suprimirFotoDePerfil } from './fotos-de-perfil';
 import { miniaturaDesdeLoGuardado, procesarImagen, sha256, tipoAdmitido, variantesDesdeLoGuardado, type ImagenGuardable } from './procesamiento-de-imagen';
 import { RutasFirmadas } from './rutas-firmadas';
 
@@ -81,6 +82,8 @@ export interface ContenidoDeMedio {
 
 /** DL-218 · el tipo que se guarda tal cual: el PDF de un certificado. */
 const PDF = 'application/pdf';
+/** DL-218: cuánto se guarda un certificado subido que ningún pedido cita (las pruebas lo acortan para no esperar un día). */
+export const PLAZO_DEL_CERTIFICADO_SIN_PEDIDO = { ms: 24 * 60 * 60 * 1000 };
 /** DL-218 · el `Content-Type` de una subida, sin parámetros y en minúsculas. */
 const tipoDeLaSubida = (contentType: string | undefined): string => (contentType ?? '').split(';')[0]!.trim().toLowerCase();
 
@@ -108,6 +111,8 @@ export const FINALIDAD_HACIA_API = {
   REFERENCIA_DE_EJERCICIO: 'EXERCISE_REFERENCE',
   // DL-218: el certificado de un pedido para ser profesional. Su intención es API-SPR-06, no API-MED-01.
   CERTIFICADO_PROFESIONAL: 'PROFESSIONAL_CERTIFICATE',
+  // DL-219: la foto de perfil de una cuenta, una por identidad.
+  FOTO_DE_PERFIL: 'PROFILE_PHOTO',
 } as const satisfies Readonly<Record<FinalidadDeMedio, FinalidadApi>>;
 const FINALIDAD_DESDE_API = Object.fromEntries(Object.entries(FINALIDAD_HACIA_API).map(([b, a]) => [a, b])) as Readonly<Record<FinalidadApi, FinalidadDeMedio>>;
 export const PROCEDENCIA_HACIA_API = { GENERADA_POR_IA: 'AI_GENERATED', APORTADA_POR_LA_PERSONA: 'PERSON_PROVIDED' } as const;
@@ -124,6 +129,8 @@ const ALCANCE_DE_FINALIDAD: Readonly<Record<FinalidadDeMedio, Alcance | null>> =
   REFERENCIA_DE_EJERCICIO: 'ENTRENAMIENTO',
   // DL-218: el certificado de un pedido no es de ningún área.
   CERTIFICADO_PROFESIONAL: null,
+  // DL-219: la foto de perfil no es de ningún área; su denegación se audita con el Alcance fijo del ejecutor de medios.
+  FOTO_DE_PERFIL: 'NUTRICION',
 };
 
 /** Cómo se audita un acceso: la foto de una comida es evidencia visual (08:395); la imagen de una receta, un medio. */
@@ -239,7 +246,8 @@ export class MediosService {
     return this.ejecutor.escribirIdempotente({
       operacion: 'API-MED-01',
       // La receta es UC-P10, la comida UC-P12 y el ejercicio, que se prescribe en el plan, UC-P15.
-      casoDeUso: declarada === 'MEAL_EVIDENCE' ? 'UC-P12' : declarada === 'EXERCISE_REFERENCE' ? 'UC-P15' : 'UC-P10',
+      // DL-219: la foto de perfil es del perfil propio (UC-P25).
+      casoDeUso: declarada === 'MEAL_EVIDENCE' ? 'UC-P12' : declarada === 'EXERCISE_REFERENCE' ? 'UC-P15' : declarada === 'PROFILE_PHOTO' ? 'UC-P25' : 'UC-P10',
       actor,
       ctx,
       recursoIntentado: null,
@@ -263,6 +271,11 @@ export class MediosService {
           // su autoría declarada: un recurso didáctico sin autoría no se acepta (REG-06-134). La base también lo exige.
           if (!(await esProfesionalDeEntrenamiento(tx, actor.identidadId))) throw errores.accionNoPermitida();
           if (pedido.authorship === null) throw errores.validacionFallida([{ code: 'EXERCISE_REFERENCE_AUTHORSHIP_REQUIRED', path: 'authorship' }]);
+        } else if (finalidad === 'FOTO_DE_PERFIL') {
+          // DL-219: la foto de perfil propia, de cualquier cuenta. La aporta la persona y no lleva autoría (la base también lo
+          // exige). Reemplazar la que hay pasa al subir los bytes (API-MED-02), no acá: crear la intención no es subir.
+          if (pedido.provenance !== 'PERSON_PROVIDED') throw errores.validacionFallida([{ code: 'PROFILE_PHOTO_IS_PERSON_PROVIDED', path: 'provenance' }]);
+          if (pedido.authorship !== null) throw errores.validacionFallida([{ code: 'PROFILE_PHOTO_WITHOUT_AUTHORSHIP', path: 'authorship' }]);
         } else if (!(await esProfesionalDeNutricion(tx, actor.identidadId))) {
           throw errores.accionNoPermitida();
         }
@@ -366,13 +379,27 @@ export class MediosService {
         }
       }
       // Imágenes en WebP (2026-12-02): todo se guarda en WebP con su miniatura; la imagen de una receta, en sus variantes.
-      const imagen = await procesarImagen(cuerpo.bytes, tipo, deReceta ? 'VARIANTES_WEBP' : 'WEBP');
+      // DL-219: la foto de perfil, cuadrada (640 px) con su miniatura de 256 px.
+      const dePerfil = previo.finalidad === 'FOTO_DE_PERFIL';
+      const imagen = await procesarImagen(cuerpo.bytes, tipo, deReceta ? 'VARIANTES_WEBP' : dePerfil ? 'PERFIL' : 'WEBP');
       return await conReintento(() =>
         this.prisma.$transaction(async (tx) => {
           const [medio] = await tx.$queryRaw<{ estado: FilaDeMedio['estado'] }[]>`SELECT "estado"::text AS "estado" FROM "medio" WHERE "id" = ${ruta.medioId}::uuid FOR NO KEY UPDATE`;
           if (!medio || medio.estado === 'SUPRIMIDO') throw errores.recursoNoEncontrado();
           // Dos subidas a la vez: la segunda encuentra lo de la primera y responde como un reintento.
           if (medio.estado === 'DISPONIBLE') return { data: this.mismaSubida(await tx.medio.findUniqueOrThrow({ where: { id: ruta.medioId } }), cuerpo.bytes) };
+          if (dePerfil) {
+            // DL-219: una foto de perfil por identidad. Con el cerrojo de su dueño, la que estaba se suprime en esta misma
+            // transacción: dos subidas que terminan a la vez se ordenan, y la segunda reemplaza a la primera.
+            await bloquearFotoDePerfil(tx, previo.propietarioId);
+            await suprimirFotoDePerfil(
+              tx,
+              this.almacen,
+              previo.propietarioId,
+              { motivo: 'REEMPLAZADA', fundamento: 'DL-219 · la foto de perfil anterior, reemplazada por su titular', ejecutor: 'API-MED-02' },
+              ruta.medioId,
+            );
+          }
           await this.almacen.guardar(tx, ruta.medioId, imagen.procesada.contenido);
           // DL-191: la miniatura (desde el 2026-12-02, de toda imagen); la grande de una receta es lo guardado.
           await this.almacen.guardarVariante(tx, ruta.medioId, 'MINIATURA', imagen.miniatura);
@@ -625,6 +652,8 @@ export class MediosService {
         return this.decidirFotoDeComida(tx, actor, medio, ctx);
       case 'CERTIFICADO_PROFESIONAL':
         return this.decidirCertificado(actor, medio, ctx);
+      case 'FOTO_DE_PERFIL':
+        return this.decidirFotoDePerfil(tx, actor, medio.id, medio.propietarioId, ctx);
     }
   }
 
@@ -638,6 +667,18 @@ export class MediosService {
       throw this.ejecutor.noRevelable({ operacion: 'API-MED-03', actorId: actor.identidadId, recurso: { tipo: RECURSO_DE_CERTIFICADO, id: medio.id } }, ctx);
     }
     return actor.identidadId;
+  }
+
+  /**
+   * DL-219 · la foto de perfil, por API-MED-03: con la regla de API-FPF-01 (la propia, la de una persona o un profesional
+   * con un vínculo activo). Lo demás, el mismo 404 que lo inexistente. El sujeto es su dueño.
+   */
+  private async decidirFotoDePerfil(tx: Tx, actor: ActorAutenticado, medioId: string, propietarioId: string, ctx: ContextoDeSolicitud): Promise<string> {
+    const visibles = await fotosVisiblesPara(tx, actor.identidadId, [propietarioId]);
+    if (!visibles.some((f) => f.mediaId === medioId)) {
+      throw this.ejecutor.noRevelable({ operacion: 'API-MED-03', actorId: actor.identidadId, recurso: { tipo: RECURSO_DE_MEDIO, id: medioId }, sujetoId: propietarioId }, ctx);
+    }
+    return propietarioId;
   }
 
   /**
@@ -958,6 +999,44 @@ export class MediosService {
       tx,
     );
     return filas.length;
+  }
+
+  /**
+   * DL-218 · el plazo de un certificado que ningún pedido cita: se subió y la cuenta nunca mandó el pedido (o mandó otro
+   * archivo). Pasadas 24 horas desde su subida se suprime como los demás. Con `propietarioId`, solo los de esa cuenta (al
+   * pedir una subida nueva o al mandar un pedido); sin él, los de todas (la tarea programada de la plataforma). Devuelve
+   * cuántos suprimió.
+   */
+  async suprimirCertificadosSinPedido(tx: Tx, propietarioId: string | null, ejecutor: string, ctx: ContextoDeSolicitud): Promise<number> {
+    const momento = await momentoDeLaBase(tx);
+    const limite = new Date(momento.getTime() - PLAZO_DEL_CERTIFICADO_SIN_PEDIDO.ms);
+    const sueltos = await tx.medio.findMany({
+      where: {
+        finalidad: 'CERTIFICADO_PROFESIONAL',
+        estado: 'DISPONIBLE',
+        momentoDeSubida: { lt: limite },
+        ...(propietarioId ? { propietarioId } : {}),
+        pedidosQueLoCitan: { none: {} },
+      },
+      select: { id: true, propietarioId: true },
+    });
+    const porDueno = new Map<string, string[]>();
+    for (const m of sueltos) porDueno.set(m.propietarioId, [...(porDueno.get(m.propietarioId) ?? []), m.id]);
+    let total = 0;
+    for (const [dueno, ids] of porDueno) {
+      total += await this.suprimirCertificados(
+        tx,
+        ids,
+        { sujetoId: dueno, actorId: null, motivo: 'SIN_PEDIDO_EN_PLAZO', fundamento: 'DL-218 · certificado subido que ningún pedido cita, suprimido a las 24 horas (08 §18)', ejecutor },
+        ctx,
+      );
+    }
+    return total;
+  }
+
+  /** DL-218 · el barrido de la tarea programada: los certificados sin pedido de todas las cuentas, en su transacción. */
+  barrerCertificadosSinPedido(ctx: ContextoDeSolicitud): Promise<number> {
+    return this.prisma.$transaction((tx) => this.suprimirCertificadosSinPedido(tx, null, 'TAREA-RECORDATORIOS', ctx));
   }
 
   /**

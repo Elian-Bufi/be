@@ -34,6 +34,7 @@ import {
 } from './contratos-perfil-propio';
 import { DetalleDeCuentaDeGoogleInexistenteSchema, DetalleDeCuentaDeGoogleSchema, RUTAS_DE_ACCESO_GOOGLE, SesionConGoogleResponseSchema } from './contratos-acceso-google';
 import { declaracionDeMayoriaDeEdad } from './mayoria-de-edad';
+import { FotoDePerfilResponseSchema, FotosDePerfilResponseSchema, QuitarFotoDePerfilResponseSchema } from './contratos-foto-de-perfil';
 import { CodigosDeRecuperacionResponseSchema, ConfiguracionDelAutenticadorResponseSchema, DetalleDeCodigoInvalidoSchema } from './contratos-administracion';
 import { ConfiguracionDeLaSesionConfirmadaResponseSchema, SegundoFactorDeLaSesionResponseSchema, SegundoFactorDeLaSesionVerificadoResponseSchema } from './segundo-factor-del-profesional';
 import { ExportacionResponseSchema, ListaDePedidosDeDerechoResponseSchema, PedidoDeDerechoResponseSchema, type CrearExportacionRequest, type CrearPedidoDeDerechoRequest } from './derechos-del-titular';
@@ -1440,6 +1441,19 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
      */
     accederAMedio(token: string, medioId: string, variante?: VarianteDeMedio) {
       return llamar('GET', `/media/${encodeURIComponent(medioId)}/access${query({ variant: variante })}`, { token, esquema: AccesoAMedioResponseSchema });
+    },
+    // ─── FPF · la foto de perfil (DL-219) ─────────────────────────────────────────────────────
+    /** API-FPF-01: las fotos de perfil de varias identidades que esta cuenta puede ver (las demás no vienen). */
+    fotosDePerfil(token: string, identidades: readonly string[]) {
+      return llamar('GET', `/profile-photos?identityIds=${identidades.map(encodeURIComponent).join(',')}`, { token, esquema: FotosDePerfilResponseSchema });
+    },
+    /** API-FPF-02: la foto de perfil de una identidad (404 sin foto o si no la puede ver). */
+    fotoDePerfil(token: string, identidadId: string) {
+      return llamar('GET', `/identities/${encodeURIComponent(identidadId)}/profile-photo`, { token, esquema: FotoDePerfilResponseSchema });
+    },
+    /** API-FPF-03: quitar la foto de perfil propia. */
+    quitarMiFotoDePerfil(token: string, claveDeIdempotencia: string) {
+      return llamar('DELETE', '/me/profile-photo', { token, claveDeIdempotencia, esquema: QuitarFotoDePerfilResponseSchema });
     },
     /** API-MED-05: supresión a pedido de una foto propia de una comida. */
     suprimirMedio(token: string, medioId: string, claveDeIdempotencia: string) {

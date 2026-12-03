@@ -10372,3 +10372,45 @@ supresión), pensadas para imágenes. Un PDF no se puede «recodificar sin metad
 **Lo que queda para ratificar.** Que el certificado sea opcional; que Administración lo abra en el navegador y no lo
 descargue; que el certificado de un pedido ya resuelto se conserve hasta la supresión de la cuenta; y que «Administración»
 en el menú dependa de una capacidad que hoy la API no informa (una cuenta administrativa entra por su consola).
+
+---
+
+## DL-219 — La foto de perfil de cada cuenta
+
+**Prioridad:** alta (pedido de Dirección del 2026-12-03: «le da mucha identidad a la persona», para el simulacro del
+4/12) · 08 §21 · 08:451 · 06 §5.8 · DL-120 · DL-040 · DL-208 · DL-210 · **Estado:** programada en `ux/foto-de-perfil`,
+sin integrar · a ratificar.
+
+**Qué pidió Dirección.** Que cada cuenta pueda tener una foto de perfil, opcional, y que se vea donde hoy se ven las
+iniciales: el menú de la cuenta, la cartera y las listas del Espacio profesional, la ficha de la persona, los vínculos de
+la persona y Administración.
+
+**Qué dice el legajo.** El 08 §21 y el 09v12 §24 cubren los medios privados (la imagen de una receta, la foto de una
+comida y, desde DL-123, la imagen de un ejercicio). Ninguno tiene una foto de la cuenta ni dice quién la ve. El monograma
+del tablero (TB-05, DL-163 D-2) anunciaba la foto «después del piloto».
+
+**Lo programado** (solo aditivo: una finalidad, un CHECK y un índice; lo existente no cambia).
+- **Una finalidad de medio nueva, `FOTO_DE_PERFIL`** (`PROFILE_PHOTO`), con todo lo de los medios privados: tipo real
+  revisado, 10 MB, recodificada en WebP sin metadatos. Se guarda cuadrada, recortada al centro: 640 px (el tamaño
+  medio) y su miniatura de 256 px. La aporta la persona, sin autoría (CHECK).
+- **Una por identidad.** Se sube con API-MED-01 y API-MED-02; al quedar disponible, la anterior se suprime en la misma
+  transacción, con un cerrojo por identidad (se borran sus bytes y queda el registro, en el registro de supresiones). La
+  base no deja dos disponibles del mismo dueño (índice único parcial).
+- **Quién la ve:** la propia persona; el profesional con un **vínculo activo** con ella (algún área aceptada; ni en
+  pausa ni terminada, la regla del teléfono de DL-208, más estricta que la del nombre); la persona, la de sus
+  profesionales con un vínculo activo; Administración, la de un profesional o la de quien pidió serlo (DL-210). Con la
+  cuenta suspendida no se muestra. Para cualquier otro es como si no tuviera: la lista la omite y la lectura de una
+  responde el mismo 404.
+- **La familia FPF:** API-FPF-01 (las fotos de varias identidades, de a 100, para una lista), API-FPF-02 (la de una),
+  API-FPF-03 (quitar la propia) y API-FPF-04 (las de Administración, con el segundo factor). Cada foto servida queda en
+  la auditoría con su dueño como sujeto; sus rutas son las de API-MED-04 (15 minutos, sin caché). API-MED-03 aplica la
+  misma regla.
+- **La exportación** dice cuál es la foto vigente (`fotoDePerfil`), además de los datos del medio en `medios`; como toda
+  foto, sin los bytes. **El cierre de la cuenta** la suprime.
+- Nada de reconocimiento facial ni de análisis de la imagen.
+- **En el website**, la tarjeta «Tu foto» en la cuenta (con un recorte cuadrado en el navegador antes de subirla) y el
+  avatar en lugar de las iniciales donde ya estaban; sin foto, las iniciales de siempre. Con «Ocultar nombres», tampoco
+  la foto. **En la app**, subirla desde la cámara o la galería y el avatar en la cabecera y en sus profesionales.
+
+**A ratificar.** Quién la ve (en particular, que un vínculo en pausa la oculte y que Administración vea la de quien pidió
+ser profesional), que la exportación lleve sus datos y no la imagen, los tamaños (640 y 256 px) y el recorte al centro.

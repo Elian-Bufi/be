@@ -18,8 +18,9 @@ import { IdOpaco, Instante } from './contratos';
  * `EXERCISE_REFERENCE` (DL-123): la imagen de un ejercicio propio de un profesional de Entrenamiento.
  * `PROFESSIONAL_CERTIFICATE` (DL-218): el certificado de un pedido para ser profesional (un PDF o una foto), privado: lo
  * ven quien lo subió y Administración al revisar el pedido. Su intención de subida es API-SPR-06, no API-MED-01.
+ * `PROFILE_PHOTO` (DL-219, pedido de Dirección del 2026-12-03): la foto de perfil de una cuenta, una por identidad.
  */
-export const FinalidadDeMedioSchema = z.enum(['RECIPE_REFERENCE', 'MEAL_EVIDENCE', 'EXERCISE_REFERENCE', 'PROFESSIONAL_CERTIFICATE']);
+export const FinalidadDeMedioSchema = z.enum(['RECIPE_REFERENCE', 'MEAL_EVIDENCE', 'EXERCISE_REFERENCE', 'PROFESSIONAL_CERTIFICATE', 'PROFILE_PHOTO']);
 export type FinalidadDeMedio = z.infer<typeof FinalidadDeMedioSchema>;
 
 /** De dónde viene la imagen: generada por IA (las tres de la demostración) o aportada por una persona. */
@@ -102,6 +103,15 @@ export const LIMITES_DE_MEDIO = {
   redondeoDeLecturaDelRecetarioSegundos: 3600,
   /** Cuántas fotos puede llevar el registro de una comida diferente. */
   fotosPorRegistro: 3,
+  /**
+   * DL-219 · la foto de perfil se guarda cuadrada (recortada al centro si no lo es): el tamaño medio, de 640 px por lado,
+   * para la tarjeta de la cuenta, y la miniatura, de 256 px, para los avatares de las listas y la cabecera (96 px de CSS
+   * como máximo, nítidos en una pantalla de densidad 2).
+   */
+  ladoDeLaFotoDePerfil: 640,
+  ladoDeLaMiniaturaDePerfil: 256,
+  /** DL-219 · cuántas identidades pide como máximo una lectura de fotos de perfil (una lista del Espacio profesional). */
+  fotosDePerfilPorLectura: 100,
 } as const;
 
 /**

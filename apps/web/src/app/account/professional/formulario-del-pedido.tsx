@@ -252,7 +252,17 @@ export function FormularioDelPedido({
     if (r.codigo === 'VERSION_CONFLICT') return alCambiarMientrasTanto();
     if (r.codigo === 'INVALID_STATE_TRANSITION') return alSerYaProfesional();
     if (r.codigo === 'RATE_LIMITED') return setFalla(COPY.demasiadosIntentos);
-    if (r.codigo === 'VALIDATION_FAILED' && r.issues.length > 0) return mostrar(r.issues);
+    if (r.codigo === 'VALIDATION_FAILED' && r.issues.length > 0) {
+      // DL-218: el archivo ya subido venció (24 horas sin pedido) o se suprimió. Si la persona lo eligió en esta pestaña, el
+      // próximo envío lo sube de nuevo, sin que tenga que buscarlo otra vez.
+      const vencido = r.issues.some((i) => i.code === 'CERTIFICATE_INVALID');
+      if (vencido && certificado.tipo === 'elegido') {
+        claveDelCertificado.current = null;
+        setCertificado({ tipo: 'elegido', archivo: certificado.archivo, subido: null });
+        return mostrar(r.issues.map((i) => (i.code === 'CERTIFICATE_INVALID' ? { ...i, code: 'CERTIFICADO_VENCIDO' } : i)));
+      }
+      return mostrar(r.issues);
+    }
     setFalla(COPY.noDisponible);
   }
 

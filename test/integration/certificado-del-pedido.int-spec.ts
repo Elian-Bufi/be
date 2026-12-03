@@ -7,13 +7,15 @@
  *   profesional u otra persona: 404.
  * - Reemplazarlo o quitarlo mientras el pedido espera lo suprime; el pedido reemplazado lo sigue citando (su historia).
  * - La exportación lo incluye; una supresión resuelta lo borra.
+ * - Uno que ningún pedido cita se suprime a las 24 horas; cerrar la cuenta suprime todos los suyos (TEST-CTA-INT-05).
  */
 import type { INestApplication } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import sharp from 'sharp';
-import { appDePrueba, claveDeIdempotencia, conSesion, correoSintetico, registrarOk, tokenDe } from './soporte-api';
+import { appDePrueba, claveDeIdempotencia, conSesion, correoSintetico, cuerpoDeCierre, registrarOk, tokenDe } from './soporte-api';
+import { PLAZO_DEL_CERTIFICADO_SIN_PEDIDO } from '../../apps/api/src/medios/medios.service';
 import { adm, administradorListo, type Administrador } from './soporte-administracion';
 import { leerContenido, subirBytes } from './soporte-recetas';
 
@@ -205,5 +207,38 @@ describe('DL-218 · el certificado del pedido para ser profesional', () => {
     await accesoAdministrativo(pedidoId).expect(404);
     expect((await miPedido(c.token)).request.certificate).toMatchObject({ mediaId: medio.mediaId, contentType: null, deleted: true });
     expect(await prisma.registroDeAuditoria.count({ where: { operacion: 'SUPRESION', recursoId: medio.mediaId, actorId: a.id } })).toBe(1);
+  });
+
+  it('TEST-CTA-INT-05 · un certificado que ningún pedido cita se suprime a las 24 horas; cerrar la cuenta suprime los suyos', async () => {
+    // El plazo (acortado a nada para no esperar un día): uno nunca citado se suprime al pedir otra subida.
+    const c = await cuentaNueva('plazo');
+    const plazo = PLAZO_DEL_CERTIFICADO_SIN_PEDIDO.ms;
+    const viejo = await subirCertificado(c.token, PDF, 'application/pdf');
+    let nuevo = { mediaId: '' };
+    try {
+      PLAZO_DEL_CERTIFICADO_SIN_PEDIDO.ms = 0;
+      nuevo = await subirCertificado(c.token, OTRO_PDF, 'application/pdf');
+      expect(await prisma.medio.findUniqueOrThrow({ where: { id: viejo.mediaId } })).toMatchObject({ estado: 'SUPRIMIDO', motivoDeSupresion: 'SIN_PEDIDO_EN_PLAZO' });
+      expect(await prisma.contenidoDeMedio.findUnique({ where: { medioId: viejo.mediaId } })).toBeNull();
+      expect((await prisma.medio.findUniqueOrThrow({ where: { id: nuevo.mediaId } })).estado).toBe('DISPONIBLE');
+      // Uno citado por un pedido no vence nunca, por más que pase el plazo.
+      await pedir(c.token, { certificateMediaId: nuevo.mediaId }).expect(201);
+      await subirCertificado(c.token, PDF, 'application/pdf');
+      expect((await prisma.medio.findUniqueOrThrow({ where: { id: nuevo.mediaId } })).estado).toBe('DISPONIBLE');
+    } finally {
+      PLAZO_DEL_CERTIFICADO_SIN_PEDIDO.ms = plazo;
+    }
+    // Con el plazo de verdad, uno de recién no se toca.
+    const reciente = await subirCertificado(c.token, OTRO_PDF, 'application/pdf');
+    await subirCertificado(c.token, PDF, 'application/pdf');
+    expect((await prisma.medio.findUniqueOrThrow({ where: { id: reciente.mediaId } })).estado).toBe('DISPONIBLE');
+
+    // El cierre: el citado y el suelto se suprimen con la cuenta (queda el registro de cada uno).
+    const suelto = await subirCertificado(c.token, OTRO_PDF, 'application/pdf');
+    await conSesion(app, c.token).post('/api/v1/me/account-closure-requests', claveDeIdempotencia()).send(cuerpoDeCierre()).expect(201);
+    for (const id of [nuevo.mediaId, suelto.mediaId]) {
+      expect(await prisma.medio.findUniqueOrThrow({ where: { id } })).toMatchObject({ estado: 'SUPRIMIDO', motivoDeSupresion: 'CIERRE_DE_CUENTA' });
+      expect(await prisma.contenidoDeMedio.findUnique({ where: { medioId: id } })).toBeNull();
+    }
   });
 });

@@ -1,4 +1,5 @@
 import { Global, Module } from '@nestjs/common';
+import { MediosModule } from '../medios/medios.module';
 import { SesionModule } from '../sesion/sesion.module';
 import { CanalExpo } from './canal-expo';
 import { DespachadorDeAvisos } from './despachador';
@@ -14,7 +15,7 @@ import { TareasController } from './tareas.controller';
  */
 @Global()
 @Module({
-  imports: [SesionModule],
+  imports: [SesionModule, MediosModule],
   controllers: [NovedadesController, TareasController],
   providers: [CanalExpo, DespachadorDeAvisos, PublicadorDeNovedades, NovedadesService, RecordatoriosService],
   exports: [PublicadorDeNovedades],
