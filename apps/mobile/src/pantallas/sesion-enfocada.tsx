@@ -2,20 +2,23 @@
  * APK · Las piezas de la sesión enfocada de entrenamiento (WP-ENTRENAMIENTO-SERIES §7.2 a §7.5; referencia
  * `01_series_y_descanso_actualizado.png`). Las dibuja `PantallaDeSesion` (entrenamiento.tsx), que tiene el estado.
  *
- * - **Arriba** (PA-02, Dirección del 2026-11-02): la franja con la sesión y «Ver rutina», el ejercicio, «Ejercicio 2 de 5 ·
- *   Serie 3 de 4», una línea de tramos (uno por ejercicio) y los tiempos de la sesión y del ejercicio.
- * - **El ejercicio activo:** su imagen de 112 dp (o la mancuerna de la app si no tiene), «Ver técnica» y «Sustituir
- *   ejercicio» (DL-151). Sustituido, dice también el ejecutado, con la insignia. Debajo del nombre, «La vez pasada»
- *   (PG-11 · GR-01): una línea tenue con lo que registró la última vez, sin flechas ni colores, que el lector lee entera.
+ * - **Arriba** (PA-02, Dirección del 2026-11-02; DL-214): la franja con la sesión, «Ver rutina» y el menú «⋯», una línea
+ *   de tramos (uno por ejercicio) y los tiempos de la sesión y del ejercicio.
+ * - **El ejercicio activo** (DL-214, críticas E05 y E06 de la 0.33): su imagen de 64 dp (o la mancuerna de la app si no
+ *   tiene), que abre «Ver técnica», el nombre, «Ejercicio 2 de 5 · Serie 3 de 4» y «Ver técnica». Sustituido, dice
+ *   también el ejecutado, con la insignia; «Sustituir ejercicio» está en el menú «⋯». Debajo, «La vez pasada» (PG-11 ·
+ *   GR-01) plegada en un renglón; al tocarla, una serie por renglón, sin flechas ni colores.
  * - **La tabla:** Serie, carga con su unidad, Rep., RIR, Tiempo y una casilla al final de cada fila. Los campos vacíos
  *   muestran el objetivo de esa serie en gris (`placeholdersDeLaSerie`); lo escrito se ve en su fila aunque no esté
  *   activa (PA-01). Tildar registra la fila con lo escrito y, en lo vacío, lo planificado; la fila registrada va en el
  *   azul elevado del tema (Dirección, 2026-11-02: no en verde, la tilde de la casilla ya dice que quedó) y, si se tildó
  *   sin escribir nada, con el rótulo «como el plan»; destildar la deshace. El reloj de la fila mide la serie. La ayuda va plegada junto a la tabla. Con la
  *   letra grande pasa a tarjetas apiladas.
- * - **La banda «Plan de la serie N»**, que sigue a la vista aunque se escriba encima del placeholder.
+ * - **Corregir una serie hecha** (DL-214, E12): la fila registrada y enfocada muestra lo registrado en sus campos; un
+ *   cambio se guarda al salir de la fila o con «Guardar cambio», sin destildarla.
  * - **El descanso** (DL-166, PV-7 a PV-12): arranca solo al tildar la serie, con su barra hasta el recomendado y el
  *   engranaje de sus ajustes al lado; con «Lo inicio yo», «Iniciar descanso». Llegar al recomendado no termina nada.
+ *   DL-214: en vivo, el que corre se ve en la línea de la barra de controles.
  *   La barra reemplazó al aro. Con movimiento reducido, igual: la barra no se anima.
  * - **Lectores de pantalla:** el conteo no se anuncia cada segundo. Lo que cambia cada segundo no se lee; el nombre
  *   accesible del temporizador dice los minutos, y la pantalla anuncia solo el inicio y el fin.
@@ -53,12 +56,13 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View, type KeyboardTypeOptions } from 'react-native';
 import type { EstadoDelGuardado, EstadoDeSincronizacion, ProblemaDeSincronizacion } from '../almacen-de-entrenamiento';
 import { ejerciciosConSusBloques } from '../bloques-en-pantalla';
+import { accesibilidadDelDesplegable } from '../desplegable';
 import { useMovimientoReducido } from '../estados';
-import { BotonDeIcono, Icono } from '../icono';
+import { BotonDeIcono, Icono, type NombreDeIcono } from '../icono';
 import { llenadoDeLaBarra, type AjustesDelDescanso, type PermisoDeAvisos } from '../descanso-automatico';
 import { TEXTOS_DEL_DESCANSO } from '../textos-del-descanso';
 import { TEXTOS_DEL_PULIDO } from '../textos-del-pulido';
-import { IconoDeCronometro, IconoDeEjercicio, IconoDeNube, IconoDePlan, IconoDeRutina } from '../iconos-de-entrenamiento';
+import { IconoDeCronometro, IconoDeEjercicio, IconoDeNube, IconoDeRutina } from '../iconos-de-entrenamiento';
 import { Flecha, IconoDeRegistrado } from '../iconos-de-nutricion';
 import { CasillaSimple } from '../piezas-de-nutricion';
 import { ImagenDeMedio, type RespaldoDeImagen } from '../imagen-de-medio';
@@ -74,7 +78,6 @@ import {
   placeholdersDeLaSerie,
   SEPARACION_DE_CELDAS,
   textoDeTiempo,
-  type bandaDeLaSerie,
   type ErroresDeFila,
   type FilaDeLaTabla,
   type FilaEscrita,
@@ -89,8 +92,11 @@ import { sustitutosPosibles, TEXTOS_DE_LA_SUSTITUCION, type EjercicioNombrado, t
 import { pasosDeLaSesion } from '../pasos-de-las-ayudas';
 import { Aviso, AyudaPorPasos, Boton, Campo, Casilla, CasillaSola, COLOR, Dato, Desplegable, estilosPorTema, Insignia, Parrafo, Segmentos, Superficie } from '../ui';
 
-/** El lado de la imagen del ejercicio activo, en dp (§7.2: de 100 a 140). */
-export const TAMANO_DE_LA_IMAGEN = 112;
+/**
+ * El lado de la imagen del ejercicio activo, en dp. Era 112 (§7.2: de 100 a 140) y ocupaba un tercio de la pantalla:
+ * DL-214 (crítica E05 de la 0.33) la baja a 64; la imagen grande sigue en «Ver técnica», que se abre tocándola.
+ */
+export const TAMANO_DE_LA_IMAGEN = 64;
 
 /** El respaldo de un ejercicio sin imagen, o con una que no se pudo mostrar: la mancuerna de la app. */
 export const RESPALDO_DE_EJERCICIO: RespaldoDeImagen = {
@@ -159,47 +165,40 @@ export function BarraDeLaSesion({ nombre, temporizador, onVerRutina }: { nombre:
 export function FranjaDeLaSesion({
   sesion,
   semana = null,
-  ejercicio,
-  posicion,
   tramos,
   cuenta,
   tiempoDeLaSesion,
   tiempoDelEjercicio,
   onVerRutina,
+  onMasAcciones,
 }: {
   sesion: string;
   semana?: string | null;
-  ejercicio: string;
-  posicion: string;
   tramos: readonly TramoDelRecorrido[];
   cuenta: { readonly registradas: number; readonly planificadas: number };
   tiempoDeLaSesion: Temporizador | null;
   tiempoDelEjercicio: Temporizador | null;
   onVerRutina: () => void;
+  /** DL-214: el menú «⋯» (Sustituir ejercicio, Ajustes del descanso, Finalizar entrenamiento). */
+  onMasAcciones: () => void;
 }) {
   const tiempos = [tiempoDeLaSesion, tiempoDelEjercicio].filter((t): t is Temporizador => t !== null);
   return (
     <Superficie style={[estilos.tarjeta, estilos.franja]}>
       <View style={estilos.cabezaDeLaFranja}>
-        <Text style={[estilos.detalle, estilos.textos]} numberOfLines={2}>
+        <Text style={[estilos.nombreDeLaFranja, estilos.textos]} numberOfLines={2} accessibilityRole="header">
           {semana ? `${sesion} · ${semana}` : sesion}
         </Text>
         <Pressable accessibilityRole="button" onPress={onVerRutina} hitSlop={4} style={({ pressed }) => [estilos.verRutina, pressed && estilos.presionado]}>
           <IconoDeRutina color={COLOR.acento} />
           <Text style={estilos.textoDeEnlace}>{COPY_ENTRENAMIENTO_POR_SERIE.verRutina}</Text>
         </Pressable>
+        <BotonDeIcono nombre="menu" etiqueta={TEXTOS_DE_LA_SESION.masAcciones} onPress={onMasAcciones} />
       </View>
-      <Text style={estilos.nombreDelEjercicio} accessibilityRole="header">
-        {ejercicio}
-      </Text>
-      <Text style={estilos.textoDeBloque}>{posicion}</Text>
+      {/* DL-214 (E10): cada tramo con su ancho medido y el relleno en dp; el actual, más alto y con un punto debajo. */}
       <View style={estilos.tramos} accessible accessibilityLabel={TEXTOS_DE_LA_SESION.tramos(cuenta.registradas, cuenta.planificadas)}>
         {tramos.map((t) => (
-          <View key={t.prescriptionId} style={[estilos.tramo, t.actual && estilos.tramoActual]}>
-            {/* El relleno y el resto se reparten el tramo con flex: sin literales de porcentaje, que T13 lee como puntaje. */}
-            <View style={[estilos.rellenoDelTramo, { flex: t.fraccion }]} />
-            <View style={{ flex: 1 - t.fraccion }} />
-          </View>
+          <TramoDeLaFranja key={t.prescriptionId} tramo={t} />
         ))}
       </View>
       {tiempos.length > 0 ? (
@@ -215,6 +214,24 @@ export function FranjaDeLaSesion({
   );
 }
 
+/**
+ * DL-214 (crítica E10 de la 0.33): un tramo de la franja. Con el atajo `flex` (0 o 1 en uno de los dos lados) y el actual
+ * marcado con un borde sobre una vista recortada con radio, Android a veces no volvía a pintar el relleno al cambiar de
+ * ejercicio. Ahora la pista se mide (`onLayout`), el relleno va con su ancho en dp y el actual no lleva borde: es 2 dp más
+ * alto y tiene un punto de 4 dp debajo, en el acento.
+ */
+function TramoDeLaFranja({ tramo }: { tramo: TramoDelRecorrido }) {
+  const [ancho, setAncho] = useState(0);
+  return (
+    <View style={estilos.lugarDelTramo}>
+      <View style={[estilos.tramo, tramo.actual && estilos.tramoActual]} onLayout={(e) => setAncho(e.nativeEvent.layout.width)}>
+        <View style={[estilos.rellenoDelTramo, { width: Math.round(ancho * tramo.fraccion) }]} />
+      </View>
+      <View style={[estilos.puntoDelTramo, tramo.actual && estilos.puntoDelTramoActual]} />
+    </View>
+  );
+}
+
 // ─── El ejercicio activo ────────────────────────────────────────────────────────────────────────
 
 export function EjercicioActivo({
@@ -222,72 +239,81 @@ export function EjercicioActivo({
   sesionPerdida,
   prescripcion: p,
   posicion,
-  total,
   bases,
   ejecutado = null,
   vezPasada = null,
-  conNombre = true,
   onVerTecnica,
-  onSustituir,
 }: {
   token: string;
   sesionPerdida: AlPerderLaSesion;
   prescripcion: PrescripcionConObjetivos;
-  posicion: number;
-  total: number;
+  /** «Ejercicio 1 de 2 · Serie 2 de 4» (DL-214: pasó de la franja a la tarjeta del ejercicio). */
+  posicion: string;
   bases: { readonly carga: string | null; readonly repeticiones: string | null };
   /** El ejercicio que se registra en lugar del planificado (DL-151); `null` sin sustitución. El nombre grande sigue siendo el planificado. */
   ejecutado?: string | null;
-  /** PG-11 · GR-01: «La vez pasada», lo que se ve y lo que lee el lector; `null`: no se dibuja. */
-  vezPasada?: { readonly texto: string; readonly paraLeer: string } | null;
-  /** Sin el nombre ni «Ejercicio N de M»: en la sesión guiada los dice la franja de arriba (PA-02). */
-  conNombre?: boolean;
+  /** PG-11 · GR-01 y DL-214 (E05): «La vez pasada», plegada en un renglón; `null`: no se dibuja. */
+  vezPasada?: { readonly encabezado: string; readonly encabezadoParaLeer: string; readonly renglones: readonly string[] } | null;
   onVerTecnica: () => void;
-  /** «Sustituir ejercicio» (DL-151). Sin ella, no se ofrece. */
-  onSustituir?: () => void;
 }) {
   const { fontScale } = useWindowDimensions();
+  // DL-214 (E05): plegada por defecto, y otra vez plegada al cambiar de ejercicio.
+  const [desplegada, setDesplegada] = useState(false);
+  useEffect(() => setDesplegada(false), [p.prescriptionId]);
   return (
-    <Superficie style={[estilos.tarjeta, estilos.ejercicio, fontScale >= 1.6 && estilos.ejercicioApilado]}>
-      <ImagenDeMedio
-        token={token}
-        mediaId={p.image?.mediaId ?? null}
-        sesionPerdida={sesionPerdida}
-        rotulo={p.image?.altText || p.exerciseName}
-        tamano={TAMANO_DE_LA_IMAGEN}
-        respaldo={RESPALDO_DE_EJERCICIO}
-        respaldoCompacto={fontScale > 1.3}
-        rotuloVisible={false}
-        ajuste="contener"
-      />
-      <View style={estilos.datosDelEjercicio}>
-        {conNombre ? (
+    <Superficie style={[estilos.tarjeta, estilos.ejercicioConLaVezPasada]}>
+      <View style={[estilos.ejercicio, fontScale >= 1.6 && estilos.ejercicioApilado]}>
+        {/* DL-214 (E05): 64 dp; tocarla abre «Ver técnica», como el enlace. */}
+        <Pressable accessibilityRole="button" accessibilityLabel={`${COPY_ENTRENAMIENTO_POR_SERIE.verTecnica}: ${p.exerciseName}`} onPress={onVerTecnica} style={({ pressed }) => [pressed && estilos.presionado]}>
+          <ImagenDeMedio
+            token={token}
+            mediaId={p.image?.mediaId ?? null}
+            sesionPerdida={sesionPerdida}
+            rotulo={p.image?.altText || p.exerciseName}
+            tamano={TAMANO_DE_LA_IMAGEN}
+            respaldo={RESPALDO_DE_EJERCICIO}
+            respaldoCompacto
+            rotuloVisible={false}
+            ajuste="contener"
+          />
+        </Pressable>
+        <View style={estilos.datosDelEjercicio}>
           <Text style={estilos.nombreDelEjercicio} accessibilityRole="header">
             {p.exerciseName}
           </Text>
-        ) : null}
-        {/* Las dos puntas a la vista: el nombre grande es el planificado, y esto lo que se registra (B10-06:772-778). */}
-        {ejecutado ? <LineaDeLaSustitucion ejecutado={ejecutado} /> : null}
-        {/* PG-11 · GR-01: lo registrado la vez pasada, tenue, sin flechas ni colores; el lector lo lee con la fecha entera. */}
-        {vezPasada ? (
-          <Text style={estilos.detalle} accessibilityLabel={vezPasada.paraLeer} testID="la-vez-pasada">
-            {vezPasada.texto}
-          </Text>
-        ) : null}
-        {conNombre ? <Text style={estilos.detalle}>{COPY_ENTRENAMIENTO_POR_SERIE.ejercicioDe(posicion, total)}</Text> : null}
-        {bases.carga ? <Text style={estilos.detalle}>{`Carga: ${bases.carga}`}</Text> : null}
-        {bases.repeticiones ? <Text style={estilos.detalle}>{`Repeticiones: ${bases.repeticiones}`}</Text> : null}
-        <Pressable accessibilityRole="button" onPress={onVerTecnica} style={({ pressed }) => [estilos.enlaceConFlecha, pressed && estilos.presionado]}>
-          <Text style={estilos.textoDeEnlace}>{COPY_ENTRENAMIENTO_POR_SERIE.verTecnica}</Text>
-          <Flecha color={COLOR.acento} hacia="derecha" tamano={18} />
-        </Pressable>
-        {onSustituir ? (
-          <Pressable accessibilityRole="button" onPress={onSustituir} style={({ pressed }) => [estilos.enlaceConFlecha, pressed && estilos.presionado]}>
-            <Text style={estilos.textoDeEnlace}>{COPY_ENTRENAMIENTO.sustituirEjercicio}</Text>
+          <Text style={estilos.detalle}>{posicion}</Text>
+          {/* Las dos puntas a la vista: el nombre grande es el planificado, y esto lo que se registra (B10-06:772-778). */}
+          {ejecutado ? <LineaDeLaSustitucion ejecutado={ejecutado} /> : null}
+          {bases.carga ? <Text style={estilos.detalle}>{`Carga: ${bases.carga}`}</Text> : null}
+          {bases.repeticiones ? <Text style={estilos.detalle}>{`Repeticiones: ${bases.repeticiones}`}</Text> : null}
+          <Pressable accessibilityRole="button" onPress={onVerTecnica} style={({ pressed }) => [estilos.enlaceConFlecha, pressed && estilos.presionado]}>
+            <Text style={estilos.textoDeEnlace}>{COPY_ENTRENAMIENTO_POR_SERIE.verTecnica}</Text>
             <Flecha color={COLOR.acento} hacia="derecha" tamano={18} />
           </Pressable>
-        ) : null}
+        </View>
       </View>
+      {/* PG-11 · GR-01 y DL-214 (E05): lo registrado la vez pasada, plegado en un renglón; al tocarlo, una serie por renglón.
+          Tenue, sin flechas ni colores. */}
+      {vezPasada ? (
+        <View style={estilos.laVezPasada}>
+          <Pressable
+            {...accesibilidadDelDesplegable(desplegada, desplegada ? vezPasada.encabezadoParaLeer : TEXTOS_DE_LA_SESION.laVezPasadaPlegada(vezPasada.encabezadoParaLeer))}
+            onPress={() => setDesplegada((d) => !d)}
+            testID="la-vez-pasada"
+            style={({ pressed }) => [estilos.cabezaDeLaVezPasada, pressed && estilos.presionado]}
+          >
+            <Text style={[estilos.detalle, estilos.textos]}>{vezPasada.encabezado}</Text>
+            <Icono nombre={desplegada ? 'arriba' : 'abajo'} tamano={18} tono="tenue" />
+          </Pressable>
+          {desplegada
+            ? vezPasada.renglones.map((r) => (
+                <Text key={r} style={estilos.detalle}>
+                  {r}
+                </Text>
+              ))
+            : null}
+        </View>
+      ) : null}
     </Superficie>
   );
 }
@@ -361,6 +387,18 @@ export interface AccionesDeLaTabla {
   readonly onReloj: (setIndex: number) => void;
   /** Mantener apretado el reloj: escribir el tiempo sin medirlo. */
   readonly onEscribirTiempo: (setIndex: number) => void;
+  /** DL-214 (E12): «Guardar cambio» y «Deshacer cambio» de una serie registrada que se corrige. */
+  readonly onGuardarCorreccion?: () => void;
+  readonly onDeshacerCorreccion?: () => void;
+}
+
+/**
+ * DL-214 (crítica E12 de la 0.33): la serie registrada que se está corrigiendo, la enfocada. Lo que se ve en sus campos
+ * llega en `escritas` (lo cambiado, o lo registrado); `cambiada` dice si difiere de lo registrado.
+ */
+export interface CorreccionDeLaTabla {
+  readonly setIndex: number;
+  readonly cambiada: boolean;
 }
 
 /**
@@ -386,7 +424,10 @@ export function TablaDeSeries({
   acciones,
   notacion = 'RIR',
   pideElEsfuerzo = true,
+  correccion = null,
 }: {
+  /** DL-214 (E12): la serie registrada y enfocada que se puede corregir; `null` si la enfocada no lo es. */
+  correccion?: CorreccionDeLaTabla | null;
   filas: readonly FilaDeLaTabla[];
   activa: number;
   unidad: Unidad;
@@ -436,6 +477,7 @@ export function TablaDeSeries({
           acciones,
           notacion,
           pideElEsfuerzo,
+          correccion: correccion !== null && correccion.setIndex === f.setIndex && f.setIndex === activa && f.registrada && f.estado !== 'en-conflicto' ? correccion : null,
         };
         return disposicion === 'tabla' ? <FilaDeTabla key={f.setIndex} {...props} /> : <TarjetaDeSerie key={f.setIndex} {...props} />;
       })}
@@ -458,6 +500,30 @@ interface PropsDeFila {
   notacion: NotacionDelEsfuerzo;
   /** DL-202: si el plan pide el esfuerzo de cada serie (la columna está). */
   pideElEsfuerzo: boolean;
+  /** DL-214 (E12): esta fila es la registrada que se corrige; `null` si no. */
+  correccion: CorreccionDeLaTabla | null;
+}
+
+/** DL-214 (E12): el nombre de un campo de una serie registrada que se corrige: qué es, lo registrado y qué hacer. */
+function etiquetaDeLaCorreccion(campo: 'carga' | 'repeticiones' | 'rir', f: FilaDeLaTabla, unidad: Unidad, notacion: NotacionDelEsfuerzo, error: string | undefined): string {
+  const de = f.numero === null ? 'del calentamiento' : `de la serie ${f.numero}`;
+  const que = campo === 'carga' ? `Carga en ${unidad} ${de}` : campo === 'repeticiones' ? `Repeticiones ${de}` : `${rotuloDelEsfuerzo(notacion)} ${de}`;
+  const registrado = textoRegistrado(f, notacion)[campo];
+  return `${TEXTOS_DE_LA_SESION.campoParaCorregir(que, registrado === '—' ? 'sin dato' : registrado)}${error ? `. Revisá este campo: ${error}` : ''}`;
+}
+
+/** DL-214 (E12): debajo de la serie corregida, «Cambiaste lo registrado.» con «Guardar cambio» y «Deshacer cambio». */
+function PieDeLaCorreccion({ acciones }: { acciones: AccionesDeLaTabla }) {
+  const t = TEXTOS_DE_LA_SESION;
+  return (
+    <View style={estilos.pieDeLaCorreccion} accessibilityLiveRegion="polite">
+      <Text style={estilos.estadoDeFila}>{t.cambiasteLoRegistrado}</Text>
+      <View style={estilos.enlacesDeLaCorreccion}>
+        {acciones.onGuardarCorreccion ? <Boton texto={t.guardarCambio} tipo="enlace" onPress={acciones.onGuardarCorreccion} /> : null}
+        {acciones.onDeshacerCorreccion ? <Boton texto={t.deshacerCambio} tipo="enlace" onPress={acciones.onDeshacerCorreccion} /> : null}
+      </View>
+    </View>
+  );
 }
 
 const CAMPOS: readonly { readonly campo: 'carga' | 'repeticiones' | 'rir'; readonly teclado: KeyboardTypeOptions }[] = [
@@ -488,13 +554,17 @@ function estiloDeLaFila(f: FilaDeLaTabla, activa: boolean) {
   return [activa ? estilos.filaActiva : estilos.filaQuieta, registrada && estilos.filaRegistrada, registrada && activa && estilos.filaRegistradaActiva, f.estado === 'en-conflicto' && estilos.filaEnConflicto];
 }
 
-function FilaDeTabla({ fila: f, activa, unidad, escrita, errores, relojEnCurso, relojDisponible, escribiendoTiempo, ocupado, acciones, notacion, pideElEsfuerzo }: PropsDeFila) {
+function FilaDeTabla({ fila: f, activa, unidad, escrita, errores, relojEnCurso, relojDisponible, escribiendoTiempo, ocupado, acciones, notacion, pideElEsfuerzo, correccion }: PropsDeFila) {
   const p = placeholdersDeLaSerie(f.objetivo, unidad, notacion);
   // DL-202: sin la columna del esfuerzo, la fila tampoco la tiene; en una aproximación, la celda queda sin campo.
   const campos = pideElEsfuerzo ? CAMPOS : CAMPOS.filter((c) => c.campo !== 'rir');
   const conEsfuerzo = seMuestraElEsfuerzoDeLaSerie(pideElEsfuerzo, f.tipo);
   const estado = f.estado === 'guardada' ? null : f.estado === 'sin-registrar' ? (!activa && escrita && hayAlgoEscrito(escrita) ? TEXTOS_DE_LA_SESION.escritaSinRegistrar : null) : textoDeEstadoDeFila(f);
-  const editable = activa && f.estado === 'sin-registrar';
+  // DL-214 (E12): la registrada y enfocada también se escribe, con lo registrado adentro: corregirla no pide destildarla.
+  const corrigiendo = correccion !== null;
+  const editable = activa && (f.estado === 'sin-registrar' || corrigiendo);
+  const etiquetaDe = (campo: 'carga' | 'repeticiones' | 'rir', placeholder: string, error: string | undefined) =>
+    corrigiendo ? etiquetaDeLaCorreccion(campo, f, unidad, notacion, error) : etiquetaDelCampo(campo, f.numero, unidad, placeholder, error, notacion);
   const r = textoRegistrado(f, notacion);
   const comoElPlan = f.registrada?.recordedAs === 'AS_PLANNED';
   return (
@@ -527,11 +597,11 @@ function FilaDeTabla({ fila: f, activa, unidad, escrita, errores, relojEnCurso, 
                 placeholder={p.rir}
                 titulo={tituloDelSelector(f.numero)}
                 error={errores.rir}
-                etiqueta={etiquetaDelCampo('rir', f.numero, unidad, p.rir, errores.rir, notacion)}
+                etiqueta={etiquetaDe('rir', p.rir, errores.rir)}
                 onCambiar={(t) => acciones.onEscribir(f.setIndex, 'rir', t)}
               />
             ) : (
-              <CeldaEditable key={campo} valor={escrita?.[campo] ?? ''} placeholder={p[campo]} teclado={teclado} error={errores[campo]} etiqueta={etiquetaDelCampo(campo, f.numero, unidad, p[campo], errores[campo], notacion)} onCambiar={(t) => acciones.onEscribir(f.setIndex, campo, t)} />
+              <CeldaEditable key={campo} valor={escrita?.[campo] ?? ''} placeholder={p[campo]} teclado={teclado} error={errores[campo]} etiqueta={etiquetaDe(campo, p[campo], errores[campo])} onCambiar={(t) => acciones.onEscribir(f.setIndex, campo, t)} />
             ),
           )
         ) : (
@@ -564,6 +634,7 @@ function FilaDeTabla({ fila: f, activa, unidad, escrita, errores, relojEnCurso, 
           {comoElPlan ? <Text style={estilos.comoElPlan}>{TEXTOS_DE_LA_SESION.comoElPlan}</Text> : null}
         </View>
       ) : null}
+      {correccion?.cambiada ? <PieDeLaCorreccion acciones={acciones} /> : null}
     </View>
   );
 }
@@ -692,7 +763,7 @@ function CeldaEditable({
 }
 
 /** Con la letra grande: cada serie en su tarjeta, con sus cuatro campos, el reloj y la casilla de ui.tsx. */
-function TarjetaDeSerie({ fila: f, activa, unidad, escrita, errores, relojEnCurso, relojDisponible, ocupado, acciones, notacion, pideElEsfuerzo }: PropsDeFila) {
+function TarjetaDeSerie({ fila: f, activa, unidad, escrita, errores, relojEnCurso, relojDisponible, ocupado, acciones, notacion, pideElEsfuerzo, correccion }: PropsDeFila) {
   const t = TEXTOS_DE_LA_SESION;
   // DL-202: el esfuerzo, si el plan lo pide o si ya está registrado; para escribirlo, nunca en una aproximación.
   const conEsfuerzo = seMuestraElEsfuerzoDeLaSerie(pideElEsfuerzo, f.tipo);
@@ -720,12 +791,15 @@ function TarjetaDeSerie({ fila: f, activa, unidad, escrita, errores, relojEnCurs
   ) : relojDisponible && f.estado === 'sin-registrar' && (escrita?.tiempo ?? '') === '' ? (
     <Boton texto={t.medirLaSerie(f.numero)} tipo="secundario" onPress={() => acciones.onReloj(f.setIndex)} deshabilitado={ocupado} />
   ) : null;
-  if (activa && f.estado === 'sin-registrar') {
+  // DL-214 (E12): la registrada y enfocada se corrige en sus campos, con lo registrado adentro; el tiempo no se corrige.
+  const corrigiendo = correccion !== null;
+  if (activa && (f.estado === 'sin-registrar' || corrigiendo)) {
     return (
       <Superficie style={estilos.tarjetaDeSerie} encima={estilos.tarjetaActiva}>
         <Text style={estilos.tituloDeTarjeta}>{titulo}</Text>
         {campos
           .filter((c) => c !== 'rir' || conEsfuerzo)
+          .filter((c) => !corrigiendo || c !== 'tiempo')
           .map((campo) =>
           campo === 'rir' && notacion === 'RPE' ? (
             <SelectorDeRpe
@@ -736,13 +810,14 @@ function TarjetaDeSerie({ fila: f, activa, unidad, escrita, errores, relojEnCurs
               placeholder={p.rir}
               titulo={tituloDelSelector(f.numero)}
               error={errores.rir ?? null}
-              etiqueta={etiquetaDelCampo('rir', f.numero, unidad, p.rir, errores.rir, notacion)}
+              etiqueta={corrigiendo ? etiquetaDeLaCorreccion('rir', f, unidad, notacion, errores.rir) : etiquetaDelCampo('rir', f.numero, unidad, p.rir, errores.rir, notacion)}
               onCambiar={(texto) => acciones.onEscribir(f.setIndex, 'rir', texto)}
             />
           ) : (
             <Campo
               key={campo}
               etiqueta={etiquetaDe(campo)}
+              {...(corrigiendo && campo !== 'tiempo' ? { accessibilityLabel: etiquetaDeLaCorreccion(campo, f, unidad, notacion, errores[campo]) } : {})}
               value={escrita?.[campo] ?? ''}
               placeholder={campo === 'tiempo' ? '' : p[campo]}
               keyboardType={campo === 'repeticiones' ? 'number-pad' : campo === 'tiempo' ? 'numbers-and-punctuation' : 'decimal-pad'}
@@ -753,6 +828,7 @@ function TarjetaDeSerie({ fila: f, activa, unidad, escrita, errores, relojEnCurs
           ),
         )}
         {botonDelReloj}
+        {correccion?.cambiada ? <PieDeLaCorreccion acciones={acciones} /> : null}
         {casilla}
       </Superficie>
     );
@@ -801,20 +877,9 @@ export function ErroresDeLaFila({
   return <Aviso tipo="error" titulo={`${nombreDe ? nombreDe(errores.setIndex) : `${COPY_ENTRENAMIENTO.serie} ${numero(errores.setIndex, 0)}`}. ${lista.join(' ')}`} />;
 }
 
-// ─── La banda y la ayuda de la tabla ────────────────────────────────────────────────────────────
-
-export function BandaDelPlan({ banda }: { banda: ReturnType<typeof bandaDeLaSerie> }) {
-  return (
-    <Superficie style={[estilos.tarjeta, estilos.conIcono]} accessible accessibilityLabel={banda.completa}>
-      <IconoDePlan color={COLOR.acento} />
-      <View style={estilos.textos}>
-        <Text style={estilos.tituloDeBloque}>{banda.titulo}</Text>
-        <Text style={estilos.textoDeBloque}>{banda.plan}</Text>
-        {banda.descanso ? <Text style={estilos.detalle}>{banda.descanso}</Text> : null}
-      </View>
-    </Superficie>
-  );
-}
+// ─── La ayuda de la tabla ───────────────────────────────────────────────────────────────────────
+// DL-214 (crítica E06 de la 0.33): la banda «Plan de la serie N» se quitó: el plan de cada serie está en gris en su fila y
+// entero en «Ver rutina»; el descanso recomendado, en la línea del descanso de la barra de controles.
 
 /**
  * La ayuda de la tabla, plegada junto a su encabezado con el (?) (ui.tsx). Desde el pedido de Dirección del 2026-12-01 es
@@ -897,7 +962,10 @@ export function BloqueDeDescanso({
   onPermitir,
   onAhoraNo,
   deshabilitado,
+  enLaBarra = false,
 }: {
+  /** DL-214: el descanso en curso se ve en la barra de controles; acá, solo el pedido del permiso. */
+  enLaBarra?: boolean;
   estado: EstadoDelDescanso | null;
   onIniciar: () => void;
   onFinalizar: () => void;
@@ -927,6 +995,24 @@ export function BloqueDeDescanso({
         </View>
         <Boton texto={e.iniciarDescanso} tipo="secundario" onPress={onIniciar} deshabilitado={deshabilitado} />
       </Superficie>
+    );
+  }
+  // DL-214 (E07): con la corrida en vivo, el descanso que corre está en la línea de la barra de controles, con su engranaje.
+  // En el contenido queda solo el pedido del permiso de avisos, en contexto (AVD-8), si hace falta.
+  if (enLaBarra) {
+    if (avisoDelPermiso === 'nada') return null;
+    return (
+      <View style={[estilos.tarjeta, estilos.descansoAlPie]}>
+        {avisoDelPermiso === 'explicar' ? (
+          <View style={estilos.pedidoDelPermiso}>
+            <Text style={estilos.detalle}>{T.paraVibrarBloqueado}</Text>
+            <Boton texto={T.permitirAvisos} onPress={onPermitir} />
+            <Boton texto={T.ahoraNo} tipo="enlace" onPress={onAhoraNo} />
+          </View>
+        ) : (
+          <Text style={estilos.detalle}>{T.vibraSoloConLaAppAbierta}</Text>
+        )}
+      </View>
     );
   }
   const ms = estado.duracion?.ms ?? null;
@@ -1039,6 +1125,54 @@ export function HojaDelDescanso({
           <Text style={estilos.detalle}>{TEXTOS_DEL_PULIDO.mantenerLaPantallaDetalle}</Text>
           <Text style={[estilos.detalle, estilos.pieDeLaHoja]}>{T.ajustesEnEsteTelefono}</Text>
         </ScrollView>
+      </View>
+    </Modal>
+  );
+}
+
+/**
+ * DL-214 (críticas E06 y E07 de la 0.33): el menú «⋯» de la franja, una hoja desde abajo con lo que no es de todas las
+ * series: «Sustituir ejercicio» (si se puede), «Ajustes del descanso» (en vivo) y «Finalizar entrenamiento», que ya no
+ * compite al pie de la pantalla. Cada opción es una fila de 48 dp con su ícono.
+ */
+export function HojaDeMasAcciones({
+  visible,
+  onSustituir,
+  onAjustesDelDescanso,
+  onFinalizar,
+  onCerrar,
+}: {
+  visible: boolean;
+  onSustituir?: () => void;
+  onAjustesDelDescanso?: () => void;
+  onFinalizar: () => void;
+  onCerrar: () => void;
+}) {
+  const t = TEXTOS_DE_LA_SESION;
+  const opciones: { readonly texto: string; readonly icono: NombreDeIcono; readonly onPress: () => void }[] = [
+    ...(onSustituir ? [{ texto: COPY_ENTRENAMIENTO.sustituirEjercicio, icono: 'repetir' as NombreDeIcono, onPress: onSustituir }] : []),
+    ...(onAjustesDelDescanso ? [{ texto: TEXTOS_DEL_DESCANSO.ajustesDelDescanso, icono: 'engranaje' as NombreDeIcono, onPress: onAjustesDelDescanso }] : []),
+    { texto: TEXTOS_DEL_DESCANSO.finalizarEntrenamiento, icono: 'hito', onPress: onFinalizar },
+  ];
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onCerrar} statusBarTranslucent>
+      <View style={estilos.fondoDeLaHoja}>
+        {/* Tocar fuera de la hoja la cierra, como en las apps; TalkBack la cierra con la X o con «Atrás». */}
+        <Pressable style={estilos.capaQueCierra} onPress={onCerrar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+        <View style={[estilos.hoja, estilos.contenidoDeLaHoja]} accessibilityViewIsModal>
+          <View style={estilos.cabezaDelDescanso}>
+            <Text style={[estilos.tituloDeBloque, estilos.textos]} accessibilityRole="header">
+              {t.masAcciones}
+            </Text>
+            <BotonDeIcono nombre="cerrar" etiqueta={t.cerrarMasAcciones} onPress={onCerrar} />
+          </View>
+          {opciones.map((o) => (
+            <Pressable key={o.texto} accessibilityRole="button" onPress={o.onPress} style={({ pressed }) => [estilos.opcionDelMenu, pressed && estilos.presionado]}>
+              <Icono nombre={o.icono} tamano={24} tono="acento" />
+              <Text style={[estilos.textoDeLaOpcion, estilos.textos]}>{o.texto}</Text>
+            </Pressable>
+          ))}
+        </View>
       </View>
     </Modal>
   );
@@ -1469,20 +1603,28 @@ const estilos = estilosPorTema((COLOR) => ({
   textoDeEnlace: { fontSize: 16, fontWeight: '700', color: COLOR.acento },
   // La franja de arriba (PA-02): los tramos son una cuenta de series registradas, no un puntaje.
   franja: { gap: 2 },
-  cabezaDeLaFranja: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  tramos: { flexDirection: 'row', gap: 4, marginTop: 8, marginBottom: 4 },
-  tramo: { flex: 1, flexDirection: 'row', height: 8, borderRadius: 4, backgroundColor: COLOR.borde, overflow: 'hidden' },
-  tramoActual: { borderWidth: 1, borderColor: COLOR.acento },
-  // El alto lo da el estiramiento de la fila (alignItems: 'stretch' por omisión).
-  rellenoDelTramo: { backgroundColor: COLOR.acento },
+  cabezaDeLaFranja: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
+  nombreDeLaFranja: { fontSize: 16, fontWeight: '800', color: COLOR.texto },
+  // DL-214 (E10): cada tramo ocupa su lugar con el alto del actual (10) y el punto debajo; la pista va centrada.
+  tramos: { flexDirection: 'row', gap: 4, marginTop: 6, marginBottom: 2 },
+  lugarDelTramo: { flex: 1, height: 18, alignItems: 'stretch', justifyContent: 'flex-start' },
+  tramo: { height: 8, marginTop: 1, borderRadius: 4, backgroundColor: COLOR.borde, overflow: 'hidden', alignItems: 'flex-start' },
+  tramoActual: { height: 10, marginTop: 0, borderRadius: 5 },
+  rellenoDelTramo: { height: 10, backgroundColor: COLOR.acento },
+  puntoDelTramo: { alignSelf: 'center', width: 4, height: 4, borderRadius: 2, marginTop: 3, backgroundColor: 'transparent' },
+  puntoDelTramoActual: { backgroundColor: COLOR.acento },
   tiemposDeLaFranja: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 28 },
   enlaceConFlecha: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48, alignSelf: 'flex-start' },
   // Superficies mates con su borde, sin brillo interno (§7.7).
   // Las tarjetas de la sesión son superficies de la receta (AV2-23): el fondo, el borde de luz y el radio los pone ella.
   tarjeta: { borderRadius: 14, borderWidth: 1, borderColor: COLOR.borde, padding: 12, marginVertical: 6 },
-  ejercicio: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  ejercicioConLaVezPasada: { gap: 6 },
+  ejercicio: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   ejercicioApilado: { flexDirection: 'column', alignItems: 'flex-start' },
   datosDelEjercicio: { flex: 1, minWidth: 140 },
+  // DL-214 (E05): «La vez pasada», un renglón plegado debajo de una línea, de 48 dp de toque.
+  laVezPasada: { borderTopWidth: 1, borderTopColor: COLOR.borde, paddingTop: 2 },
+  cabezaDeLaVezPasada: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
   nombreDelEjercicio: { fontSize: 19, fontWeight: '800', color: COLOR.texto },
   // «Ejecutado: …» y la insignia «Sustituido», en un renglón que se parte si no entra.
   sustitucion: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 },
@@ -1529,6 +1671,9 @@ const estilos = estilosPorTema((COLOR) => ({
   // Debajo de la fila: el estado y «como el plan», desde la columna de los datos.
   pieDeLaFila: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, marginLeft: ANCHO_DE_LA_COLUMNA_SERIE + SEPARACION_DE_CELDAS, marginTop: 2 },
   estadoDeFila: { fontSize: 13, fontWeight: '600', color: COLOR.tenue },
+  // DL-214 (E12): «Cambiaste lo registrado.» y sus dos enlaces, debajo de la fila que se corrige.
+  pieDeLaCorreccion: { marginLeft: ANCHO_DE_LA_COLUMNA_SERIE + SEPARACION_DE_CELDAS, marginTop: 2 },
+  enlacesDeLaCorreccion: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 },
   comoElPlan: { fontSize: 12, fontWeight: '700', color: COLOR.tenue },
   estadoEnConflicto: { color: COLOR.error },
   estadoRegistrada: { color: COLOR.texto },
@@ -1558,6 +1703,10 @@ const estilos = estilosPorTema((COLOR) => ({
   hoja: { backgroundColor: COLOR.superficie, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
   contenidoDeLaHoja: { padding: 20, gap: 8 },
   rotuloDeAjuste: { fontSize: 16, fontWeight: '700', color: COLOR.texto, marginTop: 10 },
+  // DL-214: el menú «⋯».
+  capaQueCierra: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
+  opcionDelMenu: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingVertical: 4 },
+  textoDeLaOpcion: { fontSize: 17, fontWeight: '700', color: COLOR.texto },
   pieDeLaHoja: { marginTop: 12 },
   reloj: { flexDirection: 'row', alignItems: 'center', gap: 14, marginVertical: 8 },
   relojGrande: { fontSize: 40, fontWeight: '800', color: COLOR.texto, fontVariant: ['tabular-nums'] },

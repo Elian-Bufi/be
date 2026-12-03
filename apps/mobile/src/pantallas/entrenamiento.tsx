@@ -69,7 +69,7 @@ import { usePantallaEncendida } from '../pantalla-encendida-en-la-sesion';
 import { preferenciasDelTelefono, usePreferenciasDelTelefono } from '../preferencias-en-el-telefono';
 import { seMuestraLaExplicacion } from '../explicacion-de-los-tiempos';
 import { cancelarAvisoDelDescanso, pedirPermisoDeAvisos, permisoDeAvisos, programarAvisoDelDescanso } from '../avisos-del-telefono';
-import { accionAlDestildar, accionAlTildar, filaDeAcciones, llegoAlRecomendado, pedidoDelPermiso, planDelAviso, queHaceElMedio, type PermisoDeAvisos } from '../descanso-automatico';
+import { accionAlDestildar, accionAlTildar, filaDeAcciones, llegoAlRecomendado, pedidoDelPermiso, planDelAviso, queHaceElMedio, siguienteEjercicioDeLaRutina, type PermisoDeAvisos } from '../descanso-automatico';
 import { usePublicarFilaFija } from '../fila-fija';
 import { TEXTOS_DEL_DESCANSO } from '../textos-del-descanso';
 import { estadoDeSincronizacion, type SesionLocal } from '../almacen-de-entrenamiento';
@@ -92,12 +92,12 @@ import { useLecturaRecordada, useSeleccionRecordada } from '../lecturas';
 import { VISTA_RECORDADA } from '../volver-a-hoy';
 import { useAccesoRetirado, useSesionPerdida, type Ir, type Ruta, type Salida } from '../navegacion';
 import { TEXTOS_DE_LA_VUELTA } from '../textos-de-la-vuelta';
+import { sigueEnLaMismaPantalla, useRutaVigente } from '../ruta-vigente';
 import { enCursoDeLaApi, enCursoEnElTelefono, marchaDeLaSesionEnCurso, otraSesionEnCurso, sePuedeIniciar, sesionEnCursoParaMostrar, vistaDeLaSesion, type EnCurso, type MarchaDeLaCorrida } from '../sesion-en-curso';
 import { NotaParaTuProfe } from './nota-para-tu-profe';
 import { condicionQueCorresponde, horaTomadaAlEmpezar, inicioDeLaCorrida, motivoParaNoFinalizar, motivoQueViaja, renglonesDelResultado, TEXTOS_DEL_CIERRE, tiempoDeLaSesionAbierta, tiemposResumidos } from '../cierre-de-la-sesion';
 import { cuentaDelRecorrido, posicionEnLaSesion, segundosMedidosDeLaFila, tiempoDelEjercicioEnVivo, tramosDelRecorrido } from '../franja-de-la-sesion';
 import {
-  bandaDeLaSerie,
   basesDeLaPrescripcion,
   claveDeFila,
   disposicionDeLaTabla,
@@ -141,7 +141,6 @@ import { AlLado, aRegistroRapido } from './registro-rapido';
 import {
   AvisoDeMedicionAbierta,
   AyudaDeLaTabla,
-  BandaDelPlan,
   BloqueDeDescanso,
   duracionParaLeer,
   EjercicioActivo,
@@ -149,6 +148,7 @@ import {
   EstadoDelEnvio,
   ExplicacionDeLosTiempos,
   FranjaDeLaSesion,
+  HojaDeMasAcciones,
   HojaDelDescanso,
   RutinaDeLaSesion,
   SeriesDelResumen,
@@ -756,16 +756,13 @@ export function useAbrirOcurrencia({
   const hoy = useDiaDeLaApi();
   // Si la persona se fue de la pantalla, o salió de la sesión, mientras se abría el borrador, la respuesta no la mueve:
   // una respuesta tardía no se muestra ni navega (revisión de la candidata). El borrador queda abierto en la API, y
-  // «Continuar entrenamiento» lo retoma.
-  const montada = useRef(true);
-  useEffect(() => {
-    montada.current = true;
-    return () => {
-      montada.current = false;
-    };
-  }, []);
+  // «Continuar entrenamiento» lo retoma. DL-214 (E03): se mira la pantalla, no la tarjeta: en Inicio, empezar la corrida
+  // cambia esta tarjeta por la de la sesión en curso y la desmonta, pero la persona sigue ahí y tiene que llegar a la sesión.
+  const rutaVigente = useRutaVigente();
 
   async function abrir() {
+    const desde = rutaVigente();
+    const sigueAhi = () => sigueEnLaMismaPantalla(desde, rutaVigente());
     const modo = o.date === hoy ? 'en-vivo' : 'otro-dia';
     setFallo(null);
     setOtraEnCurso(null);
@@ -781,7 +778,7 @@ export function useAbrirOcurrencia({
     if (modo === 'en-vivo') {
       setAbriendo(true);
       const enCurso = await api.sesionEnCurso(token);
-      if (!montada.current) return;
+      if (!sigueAhi()) return;
       setAbriendo(false);
       if (sesionPerdida(enCurso)) return;
       const otra = otraSesionEnCurso(o.occurrenceId, enCurso.ok ? enCurso.datos.data.inProgress : undefined, entrenamientoLocal.sesiones());
@@ -789,7 +786,7 @@ export function useAbrirOcurrencia({
     }
     setAbriendo(true);
     const r = await api.abrirBorradorDeEjecucion(token, o.occurrenceId);
-    if (!montada.current) return;
+    if (!sigueAhi()) return;
     setAbriendo(false);
     if (sesionPerdida(r)) return;
     if (!r.ok) {
@@ -816,7 +813,7 @@ export function useAbrirOcurrencia({
       });
       entrenamientoLocal.fijarBorrador(b.draftId, b);
       const motivo = await empezarLaCorrida(token, b.draftId, o.plannedSession.prescriptions[0]?.prescriptionId, sesionPerdida);
-      if (!montada.current) return;
+      if (!sigueAhi()) return;
       setAbriendo(false);
       if (motivo === '') return;
       if (motivo) return setFallo(motivo);
@@ -1028,6 +1025,15 @@ export function PantallaDeSesion({
    * «Registrar serie N» con ese motivo junto al botón; se olvida al registrarla, al cronometrar otra o al cambiar de ejercicio.
    */
   const [porRegistrar, setPorRegistrar] = useState<{ readonly prescriptionId: string; readonly setIndex: number; readonly nota: string } | null>(null);
+  /**
+   * DL-214 (crítica E12 de la 0.33): lo cambiado en una serie registrada, sin destildarla. Vive en la pantalla, no en lo
+   * escrito del teléfono (que es de filas sin registrar y entra en «Antes de finalizar»). Se guarda al enfocar otra fila,
+   * al pasar de ejercicio, al abrir «Antes de finalizar», al salir de la sesión o con «Guardar cambio»; si no es válido,
+   * el foco se queda en la fila con el error en su campo: nada se pierde en silencio.
+   */
+  const [correccion, setCorreccion] = useState<{ readonly prescriptionId: string; readonly setIndex: number; readonly fila: FilaEscritaGuardada } | null>(null);
+  /** DL-214: el menú «⋯» de la franja. */
+  const [masAcciones, setMasAcciones] = useState(false);
   /** La fila en la que se escribe el tiempo sin medirlo (se mantuvo apretado su reloj). */
   const [escribiendoTiempo, setEscribiendoTiempo] = useState<number | null>(null);
   const [dialogo, setDialogo] = useState<Dialogo>(null);
@@ -1109,6 +1115,8 @@ export function PantallaDeSesion({
   // Al salir de la sesión (por la barra, la cabecera o atrás), lo escrito que esperaba su demora se guarda ya (PA-01).
   useEffect(
     () => () => {
+      // DL-214 (E12): una corrección válida de una serie registrada se guarda también al salir.
+      guardarCorreccionAlSalir.current();
       void entrenamientoLocal.guardarYa();
     },
     [],
@@ -1191,6 +1199,11 @@ export function PantallaDeSesion({
   useEffect(() => {
     if (idDelFoco !== null && serieDelFoco !== null) entrenamientoLocal.enfocar(draftId, { prescriptionId: idDelFoco, setIndex: serieDelFoco });
   }, [draftId, idDelFoco, serieDelFoco]);
+  // DL-214 (E12): si el foco se fue de la serie que se corregía por otro camino (el descanso, otro tilde), la corrección se
+  // guarda; si no es válida, el foco vuelve a ella. Nunca queda un cambio escondido en una fila que no se ve.
+  useEffect(() => {
+    if (correccion && (correccion.prescriptionId !== idDelFoco || correccion.setIndex !== serieDelFoco)) guardarCorreccionAlSalir.current();
+  }, [correccion, idDelFoco, serieDelFoco]);
 
   // El motivo de la condición: el guardado, una vez, cuando llega el borrador. Después manda lo que escribe la persona.
   const motivoInicial = useRef(false);
@@ -1216,14 +1229,64 @@ export function PantallaDeSesion({
 
   function enfocar(setIndex: number) {
     if (!p) return;
+    // DL-214 (E12): enfocar otra fila guarda la corrección de la que se deja; si no es válida, el foco no se mueve.
+    if (correccion && !(correccion.prescriptionId === p.prescriptionId && correccion.setIndex === setIndex) && !guardarCorreccion()) return;
     setErrores(null);
     setEscribiendoTiempo((x) => (x === setIndex ? x : null));
     entrenamientoLocal.enfocar(draftId, { prescriptionId: p.prescriptionId, setIndex });
   }
 
+  /**
+   * DL-214 (E12): guarda la corrección pendiente de una serie registrada, si la hay. Se lee como al tildar (lo escrito; en
+   * lo vacío, el plan), con el tiempo que ya tenía, y se reemplaza en una sola escritura del almacén (`corregirSerie`). El
+   * descanso no se toca. `false` si no es válida: el foco vuelve a esa fila y su error queda en el campo.
+   */
+  function guardarCorreccion(): boolean {
+    const c = correccion;
+    if (!c) return true;
+    const enElTelefono = entrenamientoLocal.sesion(draftId);
+    const presc = prescripciones.find((x) => x.prescriptionId === c.prescriptionId);
+    const fila = presc ? filasDe(presc).find((f) => f.setIndex === c.setIndex) : undefined;
+    // La serie ya no está registrada (se destildó, la descartó un conflicto): no hay nada que corregir.
+    if (!enElTelefono || !presc || !fila?.registrada || fila.estado === 'en-conflicto') {
+      setCorreccion(null);
+      return true;
+    }
+    const lectura = serieAlTildar(c.fila, fila.objetivo, fila.setIndex, c.fila.unidad, fila.tipo, notacion, seMuestraElEsfuerzoDeLaSerie(pideElEsfuerzo, fila.tipo));
+    if (!lectura.ok) {
+      const anuncio = anuncioParaRegistrar(c.fila, fila.objetivo, fila.setIndex, lectura.errores, fila.numero);
+      if (local?.foco?.prescriptionId !== c.prescriptionId || local.foco.setIndex !== c.setIndex) entrenamientoLocal.enfocar(draftId, { prescriptionId: c.prescriptionId, setIndex: c.setIndex });
+      setErrores({ setIndex: c.setIndex, errores: lectura.errores });
+      AccessibilityInfo.announceForAccessibility(anuncio);
+      tocarPorUnError();
+      return false;
+    }
+    const serie = { ...lectura.serie, durationSeconds: fila.registrada.durationSeconds ?? null };
+    const r = entrenamientoLocal.corregirSerie(draftId, { prescriptionId: c.prescriptionId, performedExerciseVersionId: ejercicioRealizadoDe(enElTelefono.borrador, presc), serie });
+    setCorreccion(null);
+    setErrores(null);
+    if (r === 'corregida') {
+      AccessibilityInfo.announceForAccessibility(TEXTOS_DE_LA_SESION.serieCorregida(fila.numero));
+      void sincronizar();
+    }
+    return true;
+  }
+  // Al salir de la sesión, una corrección válida se guarda (la de la última fila enfocada no se pierde al cambiar de pestaña).
+  const guardarCorreccionAlSalir = useRef(guardarCorreccion);
+  guardarCorreccionAlSalir.current = guardarCorreccion;
+
   /** Lo escrito en una fila va al almacén del teléfono con la unidad del ejercicio; una fila que queda vacía se olvida. */
   function escribir(setIndex: number, campo: keyof FilaEscrita, texto: string) {
     if (!p) return;
+    // DL-214 (E12): en una serie registrada, lo escrito es una corrección: vive en la pantalla hasta guardarse.
+    const registrada = filas.find((f) => f.setIndex === setIndex && f.registrada && f.estado !== 'sin-registrar');
+    if (registrada?.registrada) {
+      if (registrada.estado === 'en-conflicto') return;
+      const base = correccion && correccion.prescriptionId === p.prescriptionId && correccion.setIndex === setIndex ? correccion.fila : escritaDeLaSerie(registrada.registrada, unidad, notacion);
+      setCorreccion({ prescriptionId: p.prescriptionId, setIndex, fila: { ...base, [campo]: texto } });
+      if (errores?.setIndex === setIndex && (errores.errores[campo] || errores.errores.fila)) setErrores({ setIndex, errores: { ...errores.errores, [campo]: undefined, fila: undefined } });
+      return;
+    }
     const previa = escritasDelActivo.get(setIndex);
     const fila: FilaEscritaGuardada = { ...FILA_VACIA, tiempo: '', ...previa, [campo]: texto, unidad };
     entrenamientoLocal.escribirEnFila(draftId, claveDeFila(p.prescriptionId, setIndex), hayAlgoEscrito(fila) ? fila : null);
@@ -1280,6 +1343,10 @@ export function PantallaDeSesion({
    */
   function tildar(f: FilaDeLaTabla) {
     if (!p || enCurso.current) return;
+    // DL-214 (E12): una corrección de otra fila se guarda antes; la de esta misma, si se destilda, vuelve a la fila.
+    const correccionDeEsta = correccion && correccion.prescriptionId === p.prescriptionId && correccion.setIndex === f.setIndex ? correccion.fila : null;
+    if (correccion && !correccionDeEsta && !guardarCorreccion()) return;
+    if (correccionDeEsta) setCorreccion(null);
     enCurso.current = true;
     try {
       if (f.estado === 'sin-registrar') {
@@ -1350,7 +1417,7 @@ export function PantallaDeSesion({
         return;
       }
       if (f.estado === 'en-conflicto' || !f.registrada) return;
-      const restaurar = escritaDeLaSerie(f.registrada, unidad, notacion);
+      const restaurar = correccionDeEsta ?? escritaDeLaSerie(f.registrada, unidad, notacion);
       const conAlgo = hayAlgoEscrito(restaurar);
       // Una carga registrada en otra unidad vuelve con su unidad: la columna del ejercicio pasa a esa.
       if (conAlgo && restaurar.carga !== '' && restaurar.unidad !== unidad) entrenamientoLocal.fijarUnidad(draftId, p.prescriptionId, restaurar.unidad);
@@ -1372,6 +1439,11 @@ export function PantallaDeSesion({
   function pasarA(prescriptionId: string) {
     const destino = prescripciones.find((x) => x.prescriptionId === prescriptionId);
     if (!destino) return;
+    // DL-214 (E12): pasar de ejercicio guarda la corrección pendiente; si no es válida, se queda en la fila.
+    if (!guardarCorreccion()) {
+      setDialogo(null);
+      return;
+    }
     // Pasar a otro ejercicio es explícito: con la corrida, marca el ejercicio activo. Ver su técnica no.
     if (conCorrida && estado?.ejercicioActivo !== prescriptionId && !hacer({ tipo: 'activar-ejercicio', prescriptionId })) return;
     const filasDestino = filasDe(destino);
@@ -1380,6 +1452,24 @@ export function PantallaDeSesion({
     setPorRegistrar(null);
     setEscribiendoTiempo(null);
     setDialogo(null);
+  }
+
+  /**
+   * DL-214 (E06 y E07): abre «Antes de finalizar», desde el menú «⋯», desde «Ver rutina» o desde el centro de la barra
+   * cuando no queda nada por registrar. Antes guarda una corrección pendiente (si no es válida, no abre) y cierra el
+   * descanso que corría: llegar a finalizar es terminar de descansar.
+   */
+  function abrirAntesDeFinalizar() {
+    setMasAcciones(false);
+    if (!guardarCorreccion()) {
+      setDialogo(null);
+      return;
+    }
+    if (conCorrida && abierta?.kind === 'REST') hacer({ tipo: 'finalizar-descanso' }, 'Descanso finalizado');
+    setDialogo(null);
+    // Un aviso de la sesión (un rechazo de una acción de tiempo) no es del cierre: no se arrastra ni se anuncia ahí.
+    setAviso(null);
+    setFinalizando(true);
   }
 
   function finalizarDescanso() {
@@ -1660,8 +1750,16 @@ export function PantallaDeSesion({
   }
 
   // DL-166 (PV-11, AV-13 y AV-14): la fila fija de acciones, apilada sobre la navegación. Solo con la corrida en vivo.
-  const indiceDelActivo = p ? prescripciones.findIndex((x) => x.prescriptionId === p.prescriptionId) : -1;
-  const ejercicioSiguiente = indiceDelActivo >= 0 ? (prescripciones[indiceDelActivo + 1] ?? null) : null;
+  // DL-214 (E07): «Siguiente» lleva al próximo ejercicio con series sin registrar, dando la vuelta; si no queda ninguno, al
+  // siguiente en orden. Con todo registrado, el centro ofrece «Finalizar entrenamiento».
+  const quedaEn = prescripciones.map((x) => ({ prescriptionId: x.prescriptionId, quedaPorRegistrar: filasDe(x).some((f) => f.estado === 'sin-registrar') }));
+  const idDelSiguiente = p ? siguienteEjercicioDeLaRutina(quedaEn, p.prescriptionId) : null;
+  const ejercicioSiguiente = idDelSiguiente ? (prescripciones.find((x) => x.prescriptionId === idDelSiguiente) ?? null) : null;
+  const numeroEnSuEjercicio = (prescriptionId: string, setIndex: number): number | null => {
+    const x = prescripciones.find((q) => q.prescriptionId === prescriptionId);
+    const fila = x ? filasDe(x).find((f) => f.setIndex === setIndex) : undefined;
+    return fila ? fila.numero : setIndex;
+  };
   const datosDeLaFila =
     conCorrida && p && !finalizando
       ? filaDeAcciones({
@@ -1669,22 +1767,26 @@ export function PantallaDeSesion({
           abierta,
           prescriptionId: p.prescriptionId,
           siguienteSinRegistrar: primeraSinRegistrar(filas)?.setIndex ?? null,
-          haySiguienteEjercicio: ejercicioSiguiente !== null,
+          siguiente: ejercicioSiguiente ? { prescriptionId: ejercicioSiguiente.prescriptionId, nombre: ejercicioSiguiente.exerciseName } : null,
+          quedaPorRegistrar: quedaEn.some((x) => x.quedaPorRegistrar),
           porRegistrar: porRegistrar?.prescriptionId === p.prescriptionId && filas.some((f) => f.setIndex === porRegistrar.setIndex && f.estado === 'sin-registrar') ? porRegistrar : null,
           // DL-178: «Terminar calentamiento», y las efectivas con su número efectivo.
-          numeroDe: (setIndex) => {
-            const fila = filas.find((f) => f.setIndex === setIndex);
-            return fila ? fila.numero : setIndex;
-          },
+          numeroDe: (setIndex) => numeroEnSuEjercicio(p.prescriptionId, setIndex),
+          // DL-214 (E07): el descanso que corre, en la línea de la barra.
+          descanso: descansoAbierto ? { ms: msDelDescanso ?? 0, recomendadoS: recomendadoDelDescanso, numero: numeroEnSuEjercicio(descansoAbierto.prescriptionId, descansoAbierto.setIndex) } : null,
         })
       : null;
   usePublicarFilaFija(datosDeLaFila, ocupado, {
-    izquierda: () => (estado?.pausada ? hacer({ tipo: 'reanudar' }, 'Sesión reanudada') : pausar()),
+    izquierda: () => pausar(),
     // «Empezar serie N» con un descanso corriendo es la acción compuesta de siempre. «Terminar serie N» tilda la serie,
     // como su casilla: la registra, cierra su reloj, empieza el descanso y pasa a la siguiente (AV2-30).
     medio: () => {
-      if (!datosDeLaFila?.medio) return;
-      const toque = queHaceElMedio(datosDeLaFila.medio, filas);
+      const medio = datosDeLaFila?.medio;
+      if (!medio) return;
+      if (medio.tipo === 'reanudar') return void hacer({ tipo: 'reanudar' }, 'Sesión reanudada');
+      if (medio.tipo === 'siguiente-ejercicio') return void (ejercicioSiguiente && pasarA(ejercicioSiguiente.prescriptionId));
+      if (medio.tipo === 'finalizar') return abrirAntesDeFinalizar();
+      const toque = queHaceElMedio(medio, filas);
       const fila = filas.find((f) => f.setIndex === toque.setIndex);
       if (toque.tipo === 'tildar' && fila) tildar(fila);
       else relojDeLaFila(toque.setIndex);
@@ -1692,6 +1794,7 @@ export function PantallaDeSesion({
     siguiente: () => {
       if (ejercicioSiguiente) pasarA(ejercicioSiguiente.prescriptionId);
     },
+    ajustesDelDescanso: () => setHojaDelDescanso(true),
   });
 
   // AV2-33: la explicación de los tiempos, una sola vez por cuenta. Se decide una vez al abrir la sesión y se marca al
@@ -1905,7 +2008,18 @@ export function PantallaDeSesion({
   }
 
   const bases = basesDeLaPrescripcion(p);
-  const banda = filaActiva ? bandaDeLaSerie(filaActiva.setIndex, filaActiva.objetivo, filaActiva.numero, notacion) : null;
+  // DL-214 (E12): la serie registrada y enfocada se corrige en su fila; lo que se ve en sus campos es lo cambiado, o lo
+  // registrado. Una en conflicto no se corrige.
+  const filaQueSeCorrige = filaActiva?.registrada && filaActiva.estado !== 'sin-registrar' && filaActiva.estado !== 'en-conflicto' ? filaActiva : null;
+  const correccionDeLaTabla = filaQueSeCorrige?.registrada
+    ? (() => {
+        const registrado = escritaDeLaSerie(filaQueSeCorrige.registrada, unidad, notacion);
+        const propia = correccion && correccion.prescriptionId === p.prescriptionId && correccion.setIndex === filaQueSeCorrige.setIndex ? correccion.fila : null;
+        const cambiada = propia !== null && (['carga', 'repeticiones', 'rir'] as const).some((c) => propia[c].trim() !== registrado[c].trim());
+        return { setIndex: filaQueSeCorrige.setIndex, cambiada, fila: propia ?? registrado };
+      })()
+    : null;
+  const escritasDeLaTabla = correccionDeLaTabla ? new Map([...escritasDelActivo, [correccionDeLaTabla.setIndex, correccionDeLaTabla.fila]]) : escritasDelActivo;
   // La serie que origina un descanso que se inicia ahora: la que se hizo, no la que viene (al tildar, el foco avanza).
   const serieDelDescanso = filaActiva ? serieQueOriginaElDescanso(filas, filaActiva.setIndex) : null;
   // Al terminar el descanso: la fila que quedará enfocada, si no es la misma del descanso.
@@ -1954,13 +2068,12 @@ export function PantallaDeSesion({
       <FranjaDeLaSesion
         sesion={s.label}
         semana={rotuloDeLaSemana(delPlan)}
-        ejercicio={p.exerciseName}
-        posicion={posicionEnLaSesion(indice + 1, s.prescriptions.length, filaActiva, seriesEfectivas(p.sets).length)}
         tramos={tramosDelRecorrido(resumen, p.prescriptionId)}
         cuenta={cuentaDelRecorrido(resumen)}
         tiempoDeLaSesion={temporizador}
         tiempoDelEjercicio={temporizadorDelEjercicio}
         onVerRutina={() => setDialogo({ tipo: 'rutina' })}
+        onMasAcciones={() => setMasAcciones(true)}
       />
       {aviso ? <Aviso tipo={aviso.tipo} titulo={aviso.texto} /> : null}
       {local.objetivosGenerales ? (
@@ -1980,29 +2093,21 @@ export function PantallaDeSesion({
         </Aviso>
       ) : null}
       {explicacion === 'a-la-vista' ? <ExplicacionDeLosTiempos onEntendido={() => setExplicacion('no')} /> : null}
-      {pausada ? <Aviso tipo="info" titulo={e.sesionEnPausa} /> : null}
+      {/* DL-214: «Sesión en pausa» ya no va en el contenido: lo dice la barra de controles. Sin la barra (otro día), no hay pausa. */}
       <EjercicioActivo
         token={token}
         sesionPerdida={sesionPerdida}
         prescripcion={p}
-        posicion={indice + 1}
-        total={s.prescriptions.length}
+        posicion={posicionEnLaSesion(indice + 1, s.prescriptions.length, filaActiva, seriesEfectivas(p.sets).length)}
         bases={bases}
         ejecutado={sustitucion.ejecutado?.nombre ?? null}
         vezPasada={vezPasada}
-        conNombre={false}
         onVerTecnica={() => setDialogo({ tipo: 'tecnica', prescriptionId: p.prescriptionId })}
-        onSustituir={
-          sePuedeSustituir(borrador)
-            ? () => {
-                setFalloDeSustitucion(null);
-                setDialogo({ tipo: 'sustituir', prescriptionId: p.prescriptionId });
-              }
-            : undefined
-        }
       />
-      {/* DL-166 (PV-7): el descanso va debajo del ejercicio y arriba de sus series, con el engranaje de sus ajustes. */}
+      {/* DL-166 (PV-7): el descanso va debajo del ejercicio y arriba de sus series, con el engranaje de sus ajustes. DL-214:
+          el que corre se ve en la barra de controles; acá queda «Iniciar descanso» (con «Lo inicio yo») y el permiso. */}
       <BloqueDeDescanso
+        enLaBarra={datosDeLaFila !== null}
         estado={descanso}
         onIniciar={() => {
           // Con «Lo inicio yo»: el descanso queda ligado a la serie que lo origina, la última hecha.
@@ -2023,14 +2128,26 @@ export function PantallaDeSesion({
         filas={filas}
         activa={filaActiva?.setIndex ?? 0}
         unidad={unidad}
-        escritas={escritasDelActivo}
+        escritas={escritasDeLaTabla}
         errores={errores}
         // El ancho de la fila: la pantalla menos los 20 dp de relleno de cada lado y los 6 del borde y el relleno de la fila.
         disposicion={disposicionDeLaTabla(width - 52, fontScale)}
         reloj={relojDeLaTabla}
         escribiendoTiempo={escribiendoTiempo}
         ocupado={ocupado}
-        acciones={{ onEnfocar: enfocar, onEscribir: escribir, onTildar: tildar, onReloj: relojDeLaFila, onEscribirTiempo: escribirTiempo }}
+        correccion={correccionDeLaTabla}
+        acciones={{
+          onEnfocar: enfocar,
+          onEscribir: escribir,
+          onTildar: tildar,
+          onReloj: relojDeLaFila,
+          onEscribirTiempo: escribirTiempo,
+          onGuardarCorreccion: () => void guardarCorreccion(),
+          onDeshacerCorreccion: () => {
+            setCorreccion(null);
+            setErrores(null);
+          },
+        }}
       />
       <ErroresDeLaFila errores={errores} notacion={notacion} nombreDe={(setIndex) => nombreDeLaFila({ setIndex, numero: numeroDeLaFila(setIndex) })} />
       <View style={estilos.accionesDeLaTabla}>
@@ -2047,19 +2164,33 @@ export function PantallaDeSesion({
           />
         ) : null}
       </View>
-      {banda ? <BandaDelPlan banda={banda} /> : null}
       {mostrarEnvio ? estadoDelEnvio : null}
-      {/* Siguiente ejercicio y Pausar están en la fila fija (PV-11); sin corrida en vivo, Siguiente ejercicio queda acá. */}
+      {/* Siguiente ejercicio y Pausar están en la barra de controles (PV-11); sin corrida en vivo, Siguiente ejercicio queda acá. */}
       {siguiente && !conCorrida ? <Boton texto={e.siguienteEjercicio} tipo="secundario" onPress={() => pasarA(siguiente.prescriptionId)} /> : null}
-      {/* «Finalizar entrenamiento» queda al final de la pantalla y en «Ver rutina», como antes: no compite en la fila. */}
-      <Boton
-        texto={e.finalizarEntrenamiento}
-        tipo="secundario"
-        onPress={() => {
-          // Un aviso de la sesión (un rechazo de una acción de tiempo) no es del cierre: no se arrastra ni se anuncia ahí.
-          setAviso(null);
-          setFinalizando(true);
-        }}
+      {/* DL-214 (E06): con la corrida, «Finalizar entrenamiento» está en el «⋯», en «Ver rutina» y en el centro de la barra
+          al final. Sin corrida (otro día, o antes de iniciar), no hay barra: queda al pie, el único lugar. */}
+      {conCorrida ? null : <Boton texto={e.finalizarEntrenamiento} tipo="secundario" onPress={abrirAntesDeFinalizar} />}
+      <HojaDeMasAcciones
+        visible={masAcciones}
+        onSustituir={
+          sePuedeSustituir(borrador)
+            ? () => {
+                setMasAcciones(false);
+                setFalloDeSustitucion(null);
+                setDialogo({ tipo: 'sustituir', prescriptionId: p.prescriptionId });
+              }
+            : undefined
+        }
+        onAjustesDelDescanso={
+          modo === 'en-vivo'
+            ? () => {
+                setMasAcciones(false);
+                setHojaDelDescanso(true);
+              }
+            : undefined
+        }
+        onFinalizar={abrirAntesDeFinalizar}
+        onCerrar={() => setMasAcciones(false)}
       />
       <HojaDelDescanso
         visible={hojaDelDescanso}

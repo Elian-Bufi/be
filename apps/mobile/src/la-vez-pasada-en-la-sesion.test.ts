@@ -103,6 +103,9 @@ describe('TEST-PG-010 · «La vez pasada» debajo del ejercicio', () => {
       texto: 'La vez pasada, mar 10 nov: 22 kg × 8 · RIR 2, 20 kg × 10 · RIR 2 (como el plan)',
       paraLeer: 'La vez pasada, martes 10 de noviembre: 22 kg × 8 · RIR 2, 20 kg × 10 · RIR 2 (como el plan)',
       comparable: true,
+      encabezado: 'La vez pasada · mar 10 nov',
+      encabezadoParaLeer: 'La vez pasada, martes 10 de noviembre',
+      renglones: ['Serie 1 · 22 kg × 8 · RIR 2', 'Serie 2 · 20 kg × 10 · RIR 2 (como el plan)'],
     });
   });
 
@@ -117,6 +120,9 @@ describe('TEST-PG-010 · «La vez pasada» debajo del ejercicio', () => {
       texto: 'La vez pasada, mié 11 nov: la hiciste con Prensa de piernas',
       paraLeer: 'La vez pasada, miércoles 11 de noviembre: la hiciste con Prensa de piernas',
       comparable: false,
+      encabezado: 'La vez pasada · mié 11 nov',
+      encabezadoParaLeer: 'La vez pasada, miércoles 11 de noviembre',
+      renglones: ['la hiciste con Prensa de piernas'],
     });
   });
 
@@ -133,6 +139,9 @@ describe('TEST-PG-010 · «La vez pasada» debajo del ejercicio', () => {
     expect(sesion).toMatch(/lineaDeLaVezPasadaDelEjercicio\(historia, \{ exerciseId: p\.exerciseId, fechaDeLaSesion, hoy, sustituido: sustitucion\.ejecutado !== null, notacion \}\)/);
     expect(sesion).toMatch(/vezPasada=\{vezPasada\}/);
     const pieza = readFileSync(join(__dirname, 'pantallas', 'sesion-enfocada.tsx'), 'utf8');
-    expect(pieza).toMatch(/<Text style=\{estilos\.detalle\} accessibilityLabel=\{vezPasada\.paraLeer\} testID="la-vez-pasada">/);
+    // DL-214 (E05): un renglón plegado que se despliega, con el desplegable de la APK (nombre y estado para TalkBack).
+    expect(pieza).toMatch(/accesibilidadDelDesplegable\(desplegada, desplegada \? vezPasada\.encabezadoParaLeer : TEXTOS_DE_LA_SESION\.laVezPasadaPlegada\(vezPasada\.encabezadoParaLeer\)\)/);
+    expect(pieza).toMatch(/testID="la-vez-pasada"/);
+    expect(pieza).toMatch(/useEffect\(\(\) => setDesplegada\(false\), \[p\.prescriptionId\]\)/);
   });
 });

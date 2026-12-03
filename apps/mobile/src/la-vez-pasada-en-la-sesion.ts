@@ -48,7 +48,31 @@ export interface LineaDeLaVezPasada {
   readonly paraLeer: string;
   /** Lo registrado es de este mismo ejercicio, serie por serie: lo único que se va a poder copiar a una fila. */
   readonly comparable: boolean;
+  /**
+   * DL-214 (crítica E05 de la 0.33): el renglón plegado, «La vez pasada · vie 13 nov», y lo mismo con la fecha entera para
+   * el lector. Al desplegarlo, `renglones`: una serie por renglón («Serie 1 · 125 kg × 3 · RIR 2 (como el plan)»), o la
+   * frase de siempre si aquella vez fue con otro ejercicio o resumida.
+   */
+  readonly encabezado: string;
+  readonly encabezadoParaLeer: string;
+  readonly renglones: readonly string[];
 }
+
+/** DL-214 (E05): los renglones de la vez pasada desplegada, uno por serie, con la marca de cómo se cargó cada una. */
+export function renglonesDeLaVezPasada(v: VezPasada, notacion: NotacionDelEsfuerzo): string[] {
+  const c = COPY_LA_VEZ_PASADA;
+  if (v.como.tipo === 'con-otro') return [v.como.identidad === 'otro-ejercicio' ? c.conOtro('persona', v.como.nombre) : c.conOtroSinIdentidad('persona', v.como.nombre)];
+  if (v.como.tipo === 'resumida') return [c.resumida('persona')];
+  const renglones = v.como.series.map((s) => {
+    const marca = marcaDelPlan(s, c.comoElPlan);
+    return `Serie ${numero(s.numero)} · ${textoDeLaSerie(s, notacion)}${marca ? ` (${marca})` : ''}`;
+  });
+  return v.como.enLugarDe ? [...renglones, c.enLugarDe(v.como.enLugarDe)] : renglones;
+}
+
+/** «La vez pasada · vie 13 nov» (o, para el lector, «La vez pasada, viernes 13 de noviembre»). */
+export const encabezadoDeLaVezPasada = (v: Pick<VezPasada, 'fecha'>, hoy: string, paraLeer: boolean): string =>
+  paraLeer ? COPY_LA_VEZ_PASADA.encabezado(fechaEnPocasPalabras(v.fecha, hoy, true)) : `La vez pasada · ${fechaEnPocasPalabras(v.fecha, hoy, false)}`;
 
 /**
  * La línea del ejercicio activo, o `null` si no se dibuja: sin lo leído todavía, sin ejercicio del catálogo, con el
@@ -62,5 +86,12 @@ export function lineaDeLaVezPasadaDelEjercicio(
   const vez = vecesPasadas(ejecuciones, o.exerciseId, { cuantas: 1, hasta: o.fechaDeLaSesion })[0];
   if (!vez) return null;
   const notacion = o.notacion ?? 'RIR';
-  return { texto: lineaEnLaNotacion(vez, o.hoy, false, notacion), paraLeer: lineaEnLaNotacion(vez, o.hoy, true, notacion), comparable: vez.comparable };
+  return {
+    texto: lineaEnLaNotacion(vez, o.hoy, false, notacion),
+    paraLeer: lineaEnLaNotacion(vez, o.hoy, true, notacion),
+    comparable: vez.comparable,
+    encabezado: encabezadoDeLaVezPasada(vez, o.hoy, false),
+    encabezadoParaLeer: encabezadoDeLaVezPasada(vez, o.hoy, true),
+    renglones: renglonesDeLaVezPasada(vez, notacion),
+  };
 }

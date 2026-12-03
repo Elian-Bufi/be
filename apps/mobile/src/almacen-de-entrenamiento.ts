@@ -1013,6 +1013,36 @@ export function crearAlmacenDeEntrenamiento(deps: DependenciasDelAlmacen) {
       return 'quitada';
     },
     /**
+     * DL-214 (crítica E12 de la 0.33): corrige una serie registrada sin destildarla, en **una sola** escritura: sale la del
+     * teléfono, queda la quitada si el servidor puede tenerla (está en el borrador o hay un envío en vuelo, como en
+     * `quitarSerie`) y entra la nueva, pendiente (como en `registrarSerie`). La próxima API-TRN-17 manda primero la quitada
+     * y después la nueva (`ejerciciosParaGuardar`). Lo escrito en la fila no se toca, ni el descanso ni los tiempos.
+     * - Sin serie registrada en esa fila, no hace nada (`sin-serie`); una en conflicto no se corrige (`en-conflicto`).
+     * - Con los mismos datos que ya tiene, no cambia nada (`sin-cambios`).
+     * - Con un envío en vuelo que lleva la vieja, su respuesta la deja en el servidor; la nueva sigue pendiente con su
+     *   quitada, y la vuelta siguiente la reemplaza (la respuesta solo saca las que viajaron con sus mismos datos).
+     */
+    corregirSerie(draftId: string, serie: Omit<SerieLocal, 'enConflicto'>): 'corregida' | 'sin-cambios' | 'sin-serie' | 'en-conflicto' | 'sin-sesion' {
+      const s = sesiones.get(draftId);
+      if (!s) return 'sin-sesion';
+      const { prescriptionId } = serie;
+      const { setIndex } = serie.serie;
+      const local = s.series.find((l) => l.prescriptionId === prescriptionId && l.serie.setIndex === setIndex);
+      if (local?.enConflicto) return 'en-conflicto';
+      const delServidor = guardadasVigentes(s.borrador, prescriptionId, s.quitadas).find((x) => x.setIndex === setIndex);
+      if (!local && !delServidor) return 'sin-serie';
+      const vigente = local?.serie ?? delServidor!;
+      if (mismosDatos(vigente, serie.serie) && local?.performedExerciseVersionId === serie.performedExerciseVersionId) return 'sin-cambios';
+      if (!local && delServidor && mismosDatos(delServidor, serie.serie)) return 'sin-cambios';
+      const hayQueSacarla = delServidor !== undefined || enVuelo.has(draftId);
+      cambiar(draftId, (x) => ({
+        ...x,
+        series: [...x.series.filter((l) => !(l.prescriptionId === prescriptionId && l.serie.setIndex === setIndex)), { ...serie, enConflicto: false }],
+        quitadas: hayQueSacarla && !esQuitada(x.quitadas, prescriptionId, setIndex) ? [...x.quitadas, { prescriptionId, setIndex }] : x.quitadas,
+      }));
+      return 'corregida';
+    },
+    /**
      * Lo escrito en una fila (PA-01): cambia en la app al instante y se guarda en el teléfono con una demora corta.
      * `null` borra lo escrito de esa fila.
      */

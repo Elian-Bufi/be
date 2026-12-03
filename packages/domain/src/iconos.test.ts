@@ -43,6 +43,16 @@ test('lo único lleno de la familia son puntos', () => {
   }
 });
 
+test('DL-214 · el reproductor de la sesión: empezar, pausa y siguiente, de Entrenamiento y solo con trazo', () => {
+  assert.equal(NOMBRES_DE_ICONO.length, 132);
+  for (const nombre of ['empezar', 'pausa', 'siguiente'] as const) {
+    assert.equal(ICONOS[nombre].grupo, 'Entrenamiento', nombre);
+    assert.ok(formasDe(ICONOS[nombre].formas).every((f) => f.forma === 'trazo'), `${nombre}: solo trazos`);
+  }
+  // Terminar la serie y finalizar el entrenamiento usan los que ya estaban.
+  assert.ok(NOMBRES_DE_ICONO.includes('tilde') && NOMBRES_DE_ICONO.includes('hito'));
+});
+
 test('no hay íconos que califiquen ni la gota, que queda para el agua', () => {
   const noSeUsan = ['gota', 'estrella', 'medalla', 'trofeo', 'carita', 'racha', 'corona', 'pulgar'];
   const nombres: readonly string[] = NOMBRES_DE_ICONO;

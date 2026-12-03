@@ -65,6 +65,17 @@ export const TEXTOS_DEL_ESFUERZO = {
   minutosAyuda: 'Opcional. Si no sabés cuánto duró, dejalo vacío.',
   minutosInvalidos: `Escribí los minutos con un número entero, de 1 a ${MAXIMO_DE_MINUTOS}.`,
   elegido: (valor: number) => `Respondiste ${valor}: ${textoDelEsfuerzoDeLaSesion(valor)}.`,
+  // DL-214 (crítica E13 de la 0.33): que pese poco. Una línea de aclaración, chips con el número, la palabra de la elegida
+  // en una sola línea y los minutos plegados.
+  aclaracionCorta: 'Opcional. De 0 (reposo) a 10 (máximo), pensando en toda la sesión.',
+  elegidoCorto: (valor: number) => `${valor} · ${textoDelEsfuerzoDeLaSesion(valor)}`,
+  duracionDelCronometro: (minutos: number) => `Duración: ${minutos} min, del cronómetro`,
+  duracionEscrita: (minutos: string) => `Duración: ${minutos} min`,
+  duracionSinDato: 'Duración: sin dato',
+  cambiarLaDuracion: 'Cambiar',
+  agregarLaDuracion: 'Agregar',
+  cambiarLaDuracionParaLeer: 'Cambiar la duración',
+  agregarLaDuracionParaLeer: 'Agregar la duración',
 } as const;
 
 /** Lo que lee TalkBack en cada opción: «7, Muy duro». */
@@ -83,10 +94,32 @@ export function palabraDebajo(valor: number): string | null {
 /** Los once puntos, del 0 al 10, en el orden de la escala. */
 export const PUNTOS_DE_LA_ESCALA: readonly number[] = ESCALA_DEL_ESFUERZO_DE_LA_SESION.map((e) => e.valor);
 
-/** Cuántas opciones van por fila en la grilla: cuatro de 64 dp o más entran en el teléfono más angosto, con letra grande. */
-export const POR_FILA = 4;
+/**
+ * Cuántas opciones van por fila: seis chips de 48 dp, solo con el número (DL-214, crítica E13 de la 0.33: once botones
+ * de 64 dp en tres filas abrumaban). En el teléfono más angosto (320 dp, menos los márgenes) entran seis de 40 o más.
+ */
+export const POR_FILA = 6;
 
-/** Las filas de la grilla, en el orden de la escala: 0-3, 4-7 y 8-10. */
+/**
+ * Debajo de los chips, la palabra de la elegida: «7 · Muy duro». Sin elegir, nada. Pura, para la prueba.
+ */
+export function lineaDeLaElegida(valor: number | null): string | null {
+  return valor === null ? null : TEXTOS_DEL_ESFUERZO.elegidoCorto(valor);
+}
+
+/**
+ * La línea plegada de los minutos: «Duración: 52 min, del cronómetro» si son los del cronómetro tal cual, «Duración: 50
+ * min» si se escribieron otros, y «Duración: sin dato» vacía. El enlace de al lado dice «Cambiar» o «Agregar».
+ */
+export function lineaDeLaDuracion(minutosEscritos: string, delCronometro: number | null): { readonly texto: string; readonly enlace: string; readonly enlaceParaLeer: string } {
+  const T = TEXTOS_DEL_ESFUERZO;
+  const escrito = minutosEscritos.trim();
+  if (escrito === '') return { texto: T.duracionSinDato, enlace: T.agregarLaDuracion, enlaceParaLeer: T.agregarLaDuracionParaLeer };
+  const texto = delCronometro !== null && escrito === String(delCronometro) ? T.duracionDelCronometro(delCronometro) : T.duracionEscrita(escrito);
+  return { texto, enlace: T.cambiarLaDuracion, enlaceParaLeer: T.cambiarLaDuracionParaLeer };
+}
+
+/** Las filas de los chips, en el orden de la escala: 0-5 y 6-10. */
 export function filasDeLaEscala(porFila: number = POR_FILA): number[][] {
   const filas: number[][] = [];
   for (let i = 0; i < PUNTOS_DE_LA_ESCALA.length; i += porFila) filas.push(PUNTOS_DE_LA_ESCALA.slice(i, i + porFila));

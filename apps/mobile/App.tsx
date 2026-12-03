@@ -54,7 +54,8 @@ import { api, apiConfigurada, consultarCuentaConSenal, extra, loQueFaltaParaSegu
 import { ProveedorDeApariencia, useApariencia, useAparienciaGuardada } from './src/apariencia';
 import { BarraDeZonas, FundidoSobreLaBarra } from './src/barra-de-zonas';
 import { disposicionDeLaBarra, lugarDelContenido } from './src/disposicion-de-la-barra';
-import { ZONAS } from './src/navegacion';
+import { destinoDeLaZona, ZONAS } from './src/navegacion';
+import { ContextoDeLaRutaVigente } from './src/ruta-vigente';
 import { almacenSeguro } from './src/almacen-seguro';
 import { esAvisoDeBe, renovar } from './src/avisos';
 import { crearPedidoPendiente, enlaceInicialSinAtender } from './src/enlaces-al-abrir';
@@ -63,7 +64,7 @@ import { avisoQueAbrioLaApp, dependenciasDeAvisos, escucharAvisosRecibidos, escu
 import { Cabecera, DesvanecidoDeLaCabecera } from './src/cabecera';
 import { ProveedorDeCambios, preguntarAntesDeSalir } from './src/cambios-sin-guardar';
 import { crearRegistroDeCambios, salirConCuidado } from './src/registro-de-cambios';
-import { useCuentaDelEntrenamiento, useHayEntrenamientoEnCurso } from './src/entrenamiento-en-curso';
+import { useCuentaDelEntrenamiento, useEntrenamientoEnCursoDelTelefono, useHayEntrenamientoEnCurso } from './src/entrenamiento-en-curso';
 import { borraLosBorradores } from './src/borrador-de-formulario';
 import { borradoresDeFormularios } from './src/formularios-en-el-telefono';
 import { actualizarLoQueSeVe, exigirVerificacion, horaDeLoQueVesAhora, memoria, useHayActualizaciones } from './src/lecturas';
@@ -231,6 +232,9 @@ function Contenido() {
   // ya se está lleva al principio, como en las apps. Una raíz que trae un pedido (registrar, una medida) abre arriba.
   const rutaActual = useRef(ruta);
   rutaActual.current = ruta;
+  // DL-214 (E03): cuántas veces se navegó; quien espera una respuesta mira si cambió antes de mover a la persona.
+  const navegaciones = useRef(0);
+  const [marcaDeLaRuta] = useState(() => () => navegaciones.current);
   const alturaActual = useRef(0);
   // La cabecera responde al desplazamiento (AV2-T26): un valor de 0 a 1 que mueve solo la opacidad de su capa y del
   // desvanecido, con el controlador nativo. Se anima al cruzar el umbral, no en cada evento: nada de React se vuelve a
@@ -290,6 +294,8 @@ function Contenido() {
       restauracion.pedir(y, performance.now());
       // Dos toques seguidos, antes de que la pantalla se vuelva a dibujar, parten de la pantalla nueva y no de la vieja.
       rutaActual.current = r;
+      // DL-214 (E03): cada navegación cambia la marca de la pantalla vigente (src/ruta-vigente.ts).
+      navegaciones.current++;
       setRuta(r);
       desplazamiento.current?.scrollTo({ y: 0, animated: false });
     },
@@ -663,6 +669,9 @@ function Contenido() {
   // Desde PA-02, también la sesión de entrenamiento lleva la barra: lo escrito queda guardado en el teléfono.
   const conBarra = conSesion && !sinBarraInferior(ruta);
   const entrenamientoEnCurso = useHayEntrenamientoEnCurso();
+  // DL-214 (E04): con un entrenamiento en curso en este teléfono, Entrenamiento en la barra lleva a la sesión.
+  const sesionQueSuena = useEntrenamientoEnCursoDelTelefono();
+  const irDesdeLaBarra = (r: Ruta) => irConCuidado(r.nombre === 'entrenamiento' ? destinoDeLaZona('entrenamiento', sesionQueSuena, rutaActual.current) : r);
   const conMarcaEnPerfil = useMarcaEnPerfil();
   // DL-166 (PV-11): durante la sesión en vivo, la fila de acciones y la barra van fijas, apiladas y opacas; nada flota.
   const filaDeLaSesion = useFilaFija();
@@ -732,6 +741,7 @@ function Contenido() {
       >
         <ProveedorDeCambios registro={registroDeCambios}>
         <ContextoDelTitulo.Provider value={tituloCompartido}>
+        <ContextoDeLaRutaVigente.Provider value={marcaDeLaRuta}>
           {!apiConfigurada ? <Aviso tipo="error" titulo="Este build no tiene una API configurada." /> : null}
 
           {recuperacion && faseDeLaRecuperacion ? (
@@ -896,6 +906,7 @@ function Contenido() {
               <Boton texto="Iniciar sesión" onPress={() => ir({ nombre: 'login' })} />
             </Aviso>
           ) : null}
+        </ContextoDeLaRutaVigente.Provider>
         </ContextoDelTitulo.Provider>
         </ProveedorDeCambios>
       </ScrollView>
@@ -907,7 +918,7 @@ function Contenido() {
       {/* La barra flota debajo del final del área que se desplaza (lugar.margenAbajo). Resalta la raíz donde empezó el
           camino hasta esta pantalla; en Novedades, ninguna. */}
       {enLaSesion && filaDeLaSesion ? <FilaFijaDeLaSesion fila={filaDeLaSesion} abajo={altoDeLaBarra ?? 0} alMedir={setAltoDeLaFila} /> : null}
-      {conSesion ? <BarraDeZonas actual={pestanaActiva(ruta)} ir={irConCuidado} alMedir={setAltoDeLaBarra} oculta={!conBarra} entrenamientoEnCurso={entrenamientoEnCurso} marcaEnPerfil={conMarcaEnPerfil} fija={enLaSesion} /> : null}
+      {conSesion ? <BarraDeZonas actual={pestanaActiva(ruta)} ir={irDesdeLaBarra} alMedir={setAltoDeLaBarra} oculta={!conBarra} entrenamientoEnCurso={entrenamientoEnCurso} marcaEnPerfil={conMarcaEnPerfil} fija={enLaSesion} /> : null}
       {/* Los íconos de la barra del sistema: claros sobre Azul noche, oscuros sobre Claro. */}
       <StatusBar style={BARRA_DEL_SISTEMA[tema]} />
     </KeyboardAvoidingView>

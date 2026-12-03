@@ -19,6 +19,7 @@
  * Uso: node --test scripts/sesion-guiada.test.mjs (después de construir @be/domain).
  */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { register } from 'node:module';
 import test from 'node:test';
 
@@ -445,6 +446,72 @@ test('4 · destildar una serie que el servidor ya tiene: lo escrito vuelve a la 
   assert.equal(api.pedidos.length, 3, 'sin pedido de más');
 });
 
+test('4 · DL-214 (crítica E12 de la 0.33): corregir una serie hecha sin destildarla, en una sola escritura, del teléfono o del servidor', async () => {
+  const api = apiDePrueba();
+  const { almacen } = await almacenListo({ api });
+  const serie = (completedRepetitions, durationSeconds = 41) => ({ setIndex: 1, load: { value: 16, unit: 'kg' }, completedRepetitions, rir: 3, perceivedExertion: null, recordedAs: 'TYPED', durationSeconds });
+  const nueva = (n) => ({ prescriptionId: 'pA', performedExerciseVersionId: 'ev-pA', serie: serie(n) });
+  assert.equal(almacen.corregirSerie('borrador-1', nueva(12)), 'sin-serie', 'sin nada registrado en esa fila, no hace nada');
+  // Del teléfono, todavía sin enviar: se reemplaza ahí mismo, sin quitada, y lo escrito de otras filas no se toca.
+  almacen.escribirEnFila('borrador-1', 'pA:2', { carga: '18', repeticiones: '', rir: '', tiempo: '', unidad: 'kg' });
+  almacen.registrarSerie('borrador-1', nueva(14));
+  let cambios = 0;
+  const dejar = almacen.suscribir(() => cambios++);
+  assert.equal(almacen.corregirSerie('borrador-1', nueva(12)), 'corregida');
+  dejar();
+  assert.equal(cambios, 1, 'una sola escritura: nunca hay un momento sin la serie');
+  assert.deepEqual(almacen.sesion('borrador-1').series.map((l) => l.serie.completedRepetitions), [12]);
+  assert.deepEqual(almacen.sesion('borrador-1').quitadas, []);
+  assert.equal(almacen.sesion('borrador-1').escritas['pA:2'].carga, '18');
+  assert.equal(almacen.corregirSerie('borrador-1', nueva(12)), 'sin-cambios');
+  // Ya en el servidor: queda la quitada y la nueva pendiente; el pedido saca la vieja y manda la nueva, con su tiempo.
+  await almacen.sincronizar('borrador-1');
+  assert.equal(almacen.sesion('borrador-1').series.length, 0);
+  assert.equal(almacen.corregirSerie('borrador-1', nueva(12)), 'sin-cambios', 'igual a la del servidor');
+  assert.equal(almacen.corregirSerie('borrador-1', nueva(11)), 'corregida');
+  assert.deepEqual(almacen.sesion('borrador-1').quitadas, [{ prescriptionId: 'pA', setIndex: 1 }]);
+  const filas = series.filasDelEjercicio(GOBLET, series.guardadasVigentes(almacen.sesion('borrador-1').borrador, 'pA', almacen.sesion('borrador-1').quitadas), almacen.sesion('borrador-1').series);
+  assert.equal(filas[0].estado, 'pendiente-de-enviar', 'la fila sigue registrada mientras viaja la corrección');
+  await almacen.sincronizar('borrador-1');
+  assert.deepEqual(api.borrador.exercises[0].sets, [serie(11)], 'en el servidor, la corregida y con el mismo tiempo');
+  assert.deepEqual([almacen.sesion('borrador-1').series, almacen.sesion('borrador-1').quitadas], [[], []]);
+});
+
+test('4 · DL-214 (E12): una corrección mientras viaja un envío con la vieja no se pierde; una en conflicto no se corrige', async () => {
+  const api = apiDePrueba();
+  let soltar;
+  let salio;
+  const retenida = new Promise((r) => (soltar = r));
+  const enCamino = new Promise((r) => (salio = r));
+  const guardar = api.guardarBorradorDeEjecucion;
+  api.guardarBorradorDeEjecucion = async (...a) => {
+    salio();
+    await retenida;
+    return guardar(...a);
+  };
+  const { almacen } = await almacenListo({ api });
+  const serie = (completedRepetitions) => ({ setIndex: 1, load: null, completedRepetitions, rir: null, perceivedExertion: null, recordedAs: 'TYPED', durationSeconds: null });
+  almacen.registrarSerie('borrador-1', { prescriptionId: 'pA', performedExerciseVersionId: 'ev-pA', serie: serie(14) });
+  const envio = almacen.sincronizar('borrador-1');
+  await enCamino;
+  // Mientras viaja la de 14, se corrige a 12: la respuesta deja la de 14 en el servidor y la de 12 sigue pendiente.
+  assert.equal(almacen.corregirSerie('borrador-1', { prescriptionId: 'pA', performedExerciseVersionId: 'ev-pA', serie: serie(12) }), 'corregida');
+  soltar();
+  await envio;
+  assert.deepEqual(api.borrador.exercises[0].sets.map((x) => x.completedRepetitions), [14]);
+  assert.deepEqual(almacen.sesion('borrador-1').series.map((l) => l.serie.completedRepetitions), [12], 'la corregida sigue pendiente');
+  assert.deepEqual(almacen.sesion('borrador-1').quitadas, [{ prescriptionId: 'pA', setIndex: 1 }], 'con la quitada de la que viajó');
+  await almacen.sincronizar('borrador-1');
+  assert.deepEqual(api.borrador.exercises[0].sets.map((x) => x.completedRepetitions), [12], 'la vuelta siguiente la reemplaza');
+  // En conflicto: no se corrige acá (se resuelve en su aviso).
+  const { almacen: otro } = await almacenListo();
+  otro.registrarSerie('borrador-1', { prescriptionId: 'pB', performedExerciseVersionId: 'ev-pB', serie: { ...serie(10), setIndex: 1 } });
+  const s = otro.sesion('borrador-1');
+  // Se marca en conflicto como lo haría un envío rechazado (SET_ALREADY_REGISTERED).
+  s.series[0] = { ...s.series[0], enConflicto: true };
+  assert.equal(otro.corregirSerie('borrador-1', { prescriptionId: 'pB', performedExerciseVersionId: 'ev-pB', serie: { ...serie(9), setIndex: 1 } }), 'en-conflicto');
+});
+
 test('4 · ED-70 · una serie de la 0.24 que se destilda y se vuelve a tildar sin cambios no se reemplaza: lo que no se sabe quién escribió sobrevive a un proceso nuevo', async () => {
   const api = apiDePrueba();
   const { almacen, plano } = await almacenListo({ api });
@@ -639,6 +706,26 @@ test('6 · la franja: un tramo por ejercicio con lo registrado de cada uno, el a
   assert.equal(franja.posicionEnLaSesion(2, 5, { setIndex: 3, planificada: true }, 4), 'Ejercicio 2 de 5 · Serie 3 de 4');
   assert.equal(franja.posicionEnLaSesion(2, 5, { setIndex: 5, planificada: false }, 4), 'Ejercicio 2 de 5 · Serie 5 · sin planificar');
   assert.equal(franja.posicionEnLaSesion(1, 3, null, 0), 'Ejercicio 1 de 3');
+});
+
+test('6 · DL-214 (crítica E10 de la 0.33): cambiar de ejercicio fuera de orden y volver no vacía los tramos', () => {
+  const s = (setIndex) => ({ setIndex, load: { value: 16, unit: 'kg' }, completedRepetitions: 12, rir: 3, perceivedExertion: null, recordedAs: 'TYPED' });
+  // El primero con todas sus series: dos en el borrador del servidor y la tercera pendiente en el teléfono.
+  const borrador = { exercises: [ejercicioDelServidor('pA', [s(1), s(2)])] };
+  const locales = [{ prescriptionId: 'pA', performedExerciseVersionId: 'ev-pA', serie: s(3), enConflicto: false }];
+  const fracciones = (activo, quitadas = [], enElTelefono = locales) => franja.tramosDelRecorrido(series.resumenDelRegistro(SESION, borrador, enElTelefono, quitadas), activo).map((t) => t.fraccion);
+  // Pasar al tercero (fuera de orden), al segundo y volver: la cuenta sale de lo registrado, no de cuál está activo.
+  for (const activo of ['pA', 'pC', 'pB', 'pA']) assert.deepEqual(fracciones(activo), [1, 0, 0], `con ${activo} activo`);
+  // Una serie del servidor corregida (la quitada y la nueva en el teléfono) sigue contando: el tramo no baja.
+  const corregida = [...locales, { prescriptionId: 'pA', performedExerciseVersionId: 'ev-pA', serie: { ...s(2), completedRepetitions: 10 }, enConflicto: false }];
+  assert.deepEqual(fracciones('pB', [{ prescriptionId: 'pA', setIndex: 2 }], corregida), [1, 0, 0]);
+  // El dibujo: el relleno va en dp sobre la pista medida, sin el atajo `flex` ni porcentajes, y el actual sin borde.
+  const PIEZA = readFileSync(new URL('../apps/mobile/src/pantallas/sesion-enfocada.tsx', import.meta.url), 'utf8');
+  const tramo = PIEZA.slice(PIEZA.indexOf('function TramoDeLaFranja('), PIEZA.indexOf('// ─── El ejercicio activo'));
+  assert.match(tramo, /onLayout=\{\(e\) => setAncho\(e\.nativeEvent\.layout\.width\)\}/);
+  assert.match(tramo, /width: Math\.round\(ancho \* tramo\.fraccion\)/);
+  assert.doesNotMatch(tramo, /flex: (t|tramo)\.fraccion|%/);
+  assert.match(PIEZA, /tramoActual: \{ height: 10, marginTop: 0, borderRadius: 5 \}/, 'el actual, más alto y sin borde');
 });
 
 // ─── 7. El copy ─────────────────────────────────────────────────────────────────────────────────
