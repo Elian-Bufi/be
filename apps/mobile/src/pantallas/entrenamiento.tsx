@@ -54,7 +54,6 @@ import {
   type RegistroDeEjecucion,
   type Resultado,
   type SesionDeOcurrencia,
-  cuentaDeSeries,
   rotuloPorIndice,
   type TipoDeSerie,
   seriesEfectivas,
@@ -73,7 +72,6 @@ import { usePublicarFilaFija } from '../fila-fija';
 import { TEXTOS_DEL_DESCANSO } from '../textos-del-descanso';
 import { estadoDeSincronizacion, type SesionLocal } from '../almacen-de-entrenamiento';
 import { api } from '../api';
-import { ejerciciosConSusBloques } from '../bloques-en-pantalla';
 import { useCambiosSinGuardar } from '../cambios-sin-guardar';
 import { corridaAbierta, enVivoDeLaCorrida, estadoLocal, eventosDeLaCorrida, type AccionDeTiempo, type MotivoDeRechazoLocal } from '../corrida-de-entrenamiento';
 import { useDiaDeLaApi } from '../dia-de-la-api';
@@ -85,7 +83,9 @@ import { Ejemplo, useEjemplosVisibles } from '../ejemplo';
 import { seMuestraElEjemplo, vacioDeEntrenamiento } from '../ejemplos-en-el-telefono';
 import { fecha, fechaCivil, fechaLarga, hora as horaDe, ultimosDiasHasta } from '../formato';
 import { Icono } from '../icono';
-import { IconoDeEjercicio } from '../iconos-de-entrenamiento';
+import { ejerciciosDeLaSesion, useFichasDeEjercicios } from '../fichas-de-ejercicios';
+import { zonasDeLaSesion } from '../zonas-de-la-sesion';
+import { CarruselDeLaSesion, SiluetaDeLaSesion } from './miniaturas-de-la-sesion';
 import { DIAS_DE_LA_VEZ_PASADA, lineaDeLaVezPasadaDelEjercicio } from '../la-vez-pasada-en-la-sesion';
 import { notacionDeLaLectura } from '../esfuerzo-en-la-app';
 import { minutosDelCronometro, rotuloDeLaSemana, sePreguntaElEsfuerzo, type LecturaDeLaSemana } from '../esfuerzo-de-la-sesion';
@@ -954,6 +954,9 @@ function TarjetaDeOcurrencia({
   const yaLaHice = sePuedeOfrecer(o, enCurso, local.sesiones());
   // Crítica de Dirección del 2026-12-03: la duración estimada (E01, la misma cuenta del website). Sin datos, nada.
   const estimada = textoDeLaDuracionEstimada(o.plannedSession);
+  // Rediseño (maqueta del 2026-12-03): la ficha visual de cada ejercicio da las zonas de la silueta y las miniaturas.
+  const fichas = useFichasDeEjercicios(token, ejerciciosDeLaSesion(o.plannedSession), sesionPerdida);
+  const zonas = fichas.tipo === 'listas' ? zonasDeLaSesion(o.plannedSession.prescriptions, fichas.fichas) : null;
 
   /**
    * Empezar una sesión con otra pendiente: la persona decide si la saltea o la deja pendiente (Dirección, 2026-10-16).
@@ -985,17 +988,20 @@ function TarjetaDeOcurrencia({
 
   return (
     <Tarjeta>
+      {/* Rediseño (maqueta del 2026-12-03): la silueta con las zonas que trabaja en lugar de la pesa; debajo del nombre, la
+          duración y, en chico, cuántos ejercicios y series. Sin zonas cargadas, la pesa de siempre. */}
       <View style={estilos.cabezaDeSesion}>
-        <View style={estilos.iconoDeSesion}>
-          <IconoDeEjercicio color={COLOR.acento} tamano={30} />
-        </View>
+        <SiluetaDeLaSesion zonas={zonas} cargando={fichas.tipo === 'cargando'} />
         <View style={estilos.textosDeSesion}>
           <Subtitulo>{o.plannedSession.label}</Subtitulo>
-          <Parrafo tenue>{`${ejerciciosYSeries(o.plannedSession.prescriptions)}${estimada ? ` · ${estimada}` : ''}${deHoy ? '' : ` · ${fechaCivil(o.date)}`}`}</Parrafo>
+          {estimada || !deHoy ? <Text style={estilos.duracionDeLaSesion}>{[estimada, deHoy ? null : fechaCivil(o.date)].filter((t): t is string => t !== null).join(' · ')}</Text> : null}
+          <Text style={estilos.cuentaDeLaSesion}>{ejerciciosYSeries(o.plannedSession.prescriptions)}</Text>
         </View>
       </View>
       {/* Crítica de Dirección del 2026-12-03: «No iniciada» repetía el botón («Iniciar entrenamiento»); los otros estados quedan. */}
       {vista.texto === COPY_ENTRENAMIENTO.noIniciada ? null : <Insignia texto={vista.texto} hecha={vista.hecha} etiqueta="Estado" icono={vista.icono} />}
+      {/* El carrusel de los ejercicios, con «4×5» debajo de cada uno, en lugar de la lista en texto. Tocar uno abre la técnica. */}
+      <CarruselDeLaSesion sesion={o.plannedSession} fichas={fichas} token={token} sesionPerdida={sesionPerdida} />
       {/* La acción va arriba, antes de lo planificado: con una sesión larga, al final de la tarjeta quedaba fuera de la vista. */}
       {fallo ? <Aviso tipo="error" titulo={fallo} /> : null}
       {problema ? <Aviso tipo="error" titulo={problema} /> : null}
@@ -1012,12 +1018,6 @@ function TarjetaDeOcurrencia({
           </AlLado>
         </>
       )}
-      {/* DL-181: los ejercicios, bajo su bloque si la sesión tiene; sin bloques, la lista de siempre. */}
-      {ejerciciosConSusBloques(o.plannedSession, (p) => (
-        <Text key={p.prescriptionId} style={estilos.ejercicioDeLaSesion}>
-          {`${p.exerciseName} · ${cuentaDeSeries(p.sets)}`}
-        </Text>
-      ))}
       {o.plannedSession.instructions ? <Parrafo tenue>{o.plannedSession.instructions}</Parrafo> : null}
     </Tarjeta>
   );
@@ -2519,8 +2519,9 @@ const estilos = estilosPorTema((COLOR) => ({
   filaDeLaFecha: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, marginBottom: 4 },
   fechaDeHoy: { flexShrink: 1, fontSize: 19, fontWeight: '800', color: COLOR.texto },
   cabezaDeSesion: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  iconoDeSesion: { width: 52, height: 52, borderRadius: 12, borderWidth: 1, borderColor: COLOR.borde, backgroundColor: COLOR.superficieElevada, alignItems: 'center', justifyContent: 'center' },
   textosDeSesion: { flex: 1 },
+  duracionDeLaSesion: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: COLOR.texto, marginTop: 2 },
+  cuentaDeLaSesion: { fontSize: 13.5, lineHeight: 19, color: COLOR.tenue, marginTop: 1 },
   ejercicioDeLaSesion: { fontSize: 15, lineHeight: 22, color: COLOR.texto },
   tituloDeLaSerie: { fontSize: 19, fontWeight: '800', color: COLOR.texto, marginTop: 8 },
   accionesDeLaTabla: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 },

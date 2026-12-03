@@ -45,6 +45,8 @@ import { TEXTOS_DE_LA_VUELTA, TEXTOS_DE_LA_VUELTA as T } from '../textos-de-la-v
 import { TEXTOS_DEL_PULIDO as TP } from '../textos-del-pulido';
 import { Aviso, Boton, Cifra, Desplegable, estilosPorTema, Insignia, Parrafo } from '../ui';
 import { AvisoDeEntrenamientoEnCurso, MOTIVO_ANTES_DE_INICIAR, useAbrirOcurrencia, useDejarIncompleto } from './entrenamiento';
+import { ejerciciosDeLaSesion, useFichasDeEjercicios } from '../fichas-de-ejercicios';
+import { GrillaDeLaSesion } from './miniaturas-de-la-sesion';
 import { AlLado, aRegistroRapido } from './registro-rapido';
 import { estilos, faltaElA3, LineaDeInicio, NoSePudo, SinA3, TarjetaDeInicio, Verificando, type AlPerderLaSesion } from './tarjeta-de-inicio';
 import { TiraDeLaSemana } from './tira-de-la-semana';
@@ -307,15 +309,22 @@ function SesionDeHoy({
       )}
       <Desplegable titulo={ejerciciosYSeries(o.plannedSession.prescriptions)} icono="lista">
         {detalle.bloque ? <Text style={estilos.detalle}>{detalle.bloque}</Text> : null}
-        {detalle.ejercicios.map((e) => (
-          <Text key={e} style={estilos.renglonDeDato}>
-            {e}
-          </Text>
-        ))}
-        {detalle.yMas ? <Text style={estilos.detalle}>{detalle.yMas}</Text> : null}
+        {/* Rediseño (maqueta del 2026-12-03): la grilla de miniaturas con «3×12» y el nombre cortado. Lo plegado se monta
+            al abrir, así las imágenes se piden recién ahí: abrir Inicio no suma lecturas. */}
+        <EjerciciosEnMiniatura ocurrencia={o} token={token} sesionPerdida={sesionPerdida} />
       </Desplegable>
     </View>
   );
+}
+
+/**
+ * Los ejercicios de la sesión en la grilla de miniaturas (rediseño de Entrenamiento, maqueta del 2026-12-03). Se monta
+ * al abrir el desplegable: recién ahí pide la ficha visual de los ejercicios (`fichas-de-ejercicios.ts`, en memoria), y si
+ * Entrenamiento ya la pidió, no pide nada.
+ */
+function EjerciciosEnMiniatura({ ocurrencia: o, token, sesionPerdida }: { ocurrencia: Ocurrencia; token: string; sesionPerdida: AlPerderLaSesion }) {
+  const fichas = useFichasDeEjercicios(token, ejerciciosDeLaSesion(o.plannedSession), sesionPerdida);
+  return <GrillaDeLaSesion sesion={o.plannedSession} fichas={fichas} token={token} sesionPerdida={sesionPerdida} />;
 }
 
 /**
