@@ -1,0 +1,1253 @@
+/*
+ * El Resumen de cada área (maqueta aprobada por Elián el 2026-12-03; `area-herramientas/fuente.html`, con sus tres
+ * críticas): un tablero del área sobre las semanas del período de la ficha. Los colores son los tokens del repo, en Claro y
+ * en Azul noche; la tinta de los datos es neutra (`--grafico-dato`) y el color del área queda para el ciclo y la franja.
+ * - Desde 1200 px: la pieza ancha y su columna lado a lado; las tres del medio en una fila.
+ * - De 1024 a 1199 (crítica 3, punto 7): las dos piezas de la columna van lado a lado y el peso ocupa la fila entera.
+ * - Los gráficos se dibujan a su ancho real: la letra es la de la página en cualquier ancho.
+ */
+
+.ra-rejilla,
+.ra-adjunto,
+.ra-bandeja {
+  --vg-prot: var(--composicion-libre);
+  --vg-carb: var(--metrica-4);
+  --vg-gras: var(--composicion-grasa);
+  --vg-musc: var(--composicion-libre);
+  --vg-grasa: var(--composicion-grasa);
+  --vg-resto: var(--composicion-otros);
+  --ra-acento: var(--metrica-3);
+  --ra-elevacion: 0 10px 26px color-mix(in srgb, var(--sombra-desplazamiento) 45%, transparent), 0 2px 6px color-mix(in srgb, var(--sombra-desplazamiento) 28%, transparent);
+}
+
+[data-tema='azul-noche'] :is(.ra-rejilla, .ra-adjunto, .ra-bandeja) {
+  --ra-elevacion: 0 12px 28px color-mix(in srgb, var(--fondo) 80%, transparent), 0 0 0 1px color-mix(in srgb, var(--enlace) 30%, transparent);
+}
+
+.ra-rejilla[data-area='ENTRENAMIENTO'],
+.ra-adjunto:has([data-pieza='la-agenda'], [data-pieza='series-por-musculo'], [data-pieza='uno-rm-estimado'], [data-pieza='duracion-y-esfuerzo']) {
+  --ra-acento: var(--metrica-1);
+}
+
+.ra-rejilla[data-area='ANTROPOMETRIA'] {
+  --ra-acento: var(--metrica-2);
+}
+
+.ra-rejilla {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  padding-bottom: 1rem;
+}
+
+.ra-rejilla > *,
+.ra-fila > *,
+.ra-columna > * {
+  min-width: 0;
+}
+
+.ra-fila,
+.ra-columna {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-content: start;
+}
+
+@media (min-width: 64rem) {
+  .ra-columna {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ra-fila--tres {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ra-fila--tres > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .ra-rejilla[data-area='ANTROPOMETRIA'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ra-rejilla[data-area='ANTROPOMETRIA'] > .ra-pieza--entera {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 75rem) {
+  .ra-fila--principal {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .ra-columna {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ra-fila--tres {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ra-fila--tres > :last-child {
+    grid-column: auto;
+  }
+}
+
+/* ─── La pieza ─── */
+.ra-pieza {
+  position: relative;
+  top: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  align-content: start;
+  min-width: 0;
+  padding: 1.125rem 1.25rem 1.25rem;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--superficie);
+  box-shadow: var(--sombra-suave);
+}
+
+.ra-pieza--tocable {
+  cursor: pointer;
+  transition:
+    top 0.16s ease,
+    box-shadow 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.ra-pieza--tocable:hover {
+  top: -2px;
+  border-color: color-mix(in srgb, var(--ra-acento) 35%, var(--borde));
+  box-shadow: var(--ra-elevacion);
+}
+
+/* Sobre un control de adentro, la pieza no se eleva: se resalta el control, que hace lo suyo y no navega. */
+.ra-pieza--tocable:has(:is(button, summary, input, a:not(.ra-pieza__enlace), .ra-segmentos):hover) {
+  top: 0;
+  border-color: var(--borde);
+  box-shadow: var(--sombra-suave);
+}
+
+.ra-pieza--tocable :is(button, summary, a, input) {
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ra-pieza--tocable {
+    transition: box-shadow 0.16s ease;
+  }
+
+  .ra-pieza--tocable:hover {
+    top: 0;
+  }
+}
+
+.ra-pieza__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.ra-pieza__titulo {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.ra-pieza__enlace {
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.ra-pieza--tocable:hover:not(:has(:is(button, summary, input, a:not(.ra-pieza__enlace), .ra-segmentos):hover)) .ra-pieza__enlace,
+.ra-pieza__enlace:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.ra-pieza__enlace:focus-visible {
+  border-radius: 6px;
+  outline: 2px solid var(--foco);
+  outline-offset: 3px;
+}
+
+.ra-pieza__destino {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.ra-pieza__controles {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ra-pieza__bajada {
+  margin: -0.25rem 0 0;
+  color: var(--tenue);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.ra-pieza__cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.ra-pieza__pie {
+  padding-top: 0.25rem;
+}
+
+/* ─── Los controles internos ─── */
+.ra-clip,
+.ra-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.ra-clip:hover:not(:disabled),
+.ra-control:hover {
+  background: var(--fondo-suave);
+}
+
+.ra-clip[aria-pressed='true'] {
+  border-color: var(--enlace);
+  background: color-mix(in srgb, var(--enlace) 12%, var(--superficie));
+  color: var(--texto);
+}
+
+.ra-clip:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ra-segmentos {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.125rem;
+  padding: 0.125rem;
+  border-radius: 999px;
+  background: var(--fondo-suave);
+}
+
+.ra-segmentos button {
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tenue);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.ra-segmentos button[aria-pressed='true'] {
+  background: var(--superficie);
+  color: var(--texto);
+  box-shadow: var(--sombra-suave);
+}
+
+.ra-segmentos button:hover {
+  color: var(--texto);
+}
+
+.ra-segmentos button:focus-visible,
+.ra-clip:focus-visible,
+.ra-control:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+/* «Ver los números» no está a la vista: aparece con el foco del teclado, como un «saltar al contenido». */
+.ra-numeros__boton:not(:focus-visible):not([aria-expanded='true']) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.ra-numeros__boton {
+  justify-self: start;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--enlace);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.ra-numeros {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ra-numeros__marco {
+  overflow-x: auto;
+}
+
+.ra-numeros__tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ra-numeros__tabla caption {
+  padding-bottom: 0.25rem;
+  color: var(--tenue);
+  text-align: left;
+}
+
+.ra-numeros__tabla :is(th, td) {
+  padding: 0.25rem 0.5rem;
+  border-bottom: 1px solid var(--borde);
+  text-align: left;
+}
+
+/* ─── Los gráficos ─── */
+.ra-grafico {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.ra-grafico text {
+  fill: var(--tenue);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ra-grafico .ra-fuerte {
+  fill: var(--texto);
+  font-weight: 600;
+}
+
+.ra-grafico .ra-tenue {
+  fill: var(--tenue);
+  font-weight: 400;
+}
+
+.ra-grafico .ra-chico {
+  font-size: 12px;
+}
+
+.ra-grafico .ra-fila {
+  fill: var(--texto);
+  font-weight: 500;
+}
+
+.ra-dato {
+  fill: var(--grafico-dato);
+}
+
+.ra-aro {
+  fill: var(--superficie);
+  stroke: var(--grafico-dato);
+  stroke-width: 1.4;
+}
+
+.ra-aro--punteado {
+  stroke-dasharray: 2 1.6;
+}
+
+.ra-hueca {
+  fill: none;
+  stroke: var(--grafico-indicado);
+  stroke-width: 1.4;
+}
+
+.ra-hueco {
+  fill: var(--grafico-hueco);
+}
+
+/* El hueco es información y se ve: pálido con contorno (crítica 3, punto 9). */
+.ra-dia-sin {
+  fill: var(--pista);
+  stroke: var(--grafico-hueco);
+  stroke-width: 1;
+}
+
+.ra-sin-dato {
+  fill: var(--pista);
+  stroke: var(--grafico-hueco);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.ra-media {
+  stroke: var(--grafico-dato);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.ra-objetivo,
+.ra-estimada {
+  stroke: var(--texto);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.ra-mediana {
+  stroke: var(--texto);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.ra-grilla,
+.ra-pista {
+  stroke: var(--borde);
+  stroke-width: 1;
+}
+
+.ra-linea {
+  fill: none;
+  stroke: var(--grafico-dato);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ra-linea--fina {
+  stroke-width: 1.6;
+}
+
+.ra-franja {
+  fill: var(--banda);
+  opacity: 0.75;
+}
+
+.ra-franja__borde {
+  stroke: var(--ra-acento);
+  stroke-width: 1.2;
+}
+
+.ra-lo-que-viene {
+  fill: var(--fondo-suave);
+  opacity: 0.7;
+}
+
+.ra-hoy {
+  stroke: var(--ahora);
+  stroke-width: 1.8;
+}
+
+.ra-grafico .ra-hoy__texto {
+  fill: var(--ahora);
+  font-weight: 700;
+}
+
+.ra-hoy-columna {
+  fill: color-mix(in srgb, var(--ahora) 8%, transparent);
+  stroke: color-mix(in srgb, var(--ahora) 40%, transparent);
+  stroke-width: 1;
+}
+
+.ra-rombo {
+  fill: var(--superficie);
+  stroke: var(--grafico-indicado);
+  stroke-width: 1.4;
+}
+
+.ra-rombo--punteado {
+  stroke-dasharray: 2.4 1.8;
+}
+
+.ra-tachado {
+  stroke: var(--grafico-indicado);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.ra-grafico .ra-numero-en-marca {
+  fill: var(--superficie);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ra-grafico .ra-numero-hueco {
+  fill: var(--grafico-indicado);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* El ciclo: el color del área para las revisiones; las tomas, con el de Antropometría. */
+.ra-ciclo__barra {
+  fill: var(--superficie);
+  stroke: var(--grafico-indicado);
+  stroke-width: 1.2;
+}
+
+.ra-ciclo__barra--fase {
+  fill: color-mix(in srgb, var(--ra-acento) 10%, var(--superficie));
+}
+
+.ra-ciclo__barra--viene {
+  stroke-dasharray: 4 3;
+}
+
+.ra-grafico .ra-ciclo__texto-de-barra {
+  fill: var(--texto);
+}
+
+.ra-ciclo__chevron {
+  fill: none;
+  stroke: var(--texto);
+  stroke-width: 1.4;
+}
+
+.ra-ciclo__revision {
+  fill: var(--ra-acento);
+}
+
+.ra-ciclo__tilde {
+  fill: none;
+  stroke: var(--superficie);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ra-ciclo__acordada {
+  fill: var(--superficie);
+  stroke: var(--ra-acento);
+  stroke-width: 1.8;
+  stroke-dasharray: 2.5 2;
+}
+
+.ra-ciclo__toma {
+  fill: var(--metrica-2);
+}
+
+.ra-ciclo__linea {
+  stroke: var(--metrica-2);
+  stroke-width: 2.5;
+}
+
+.ra-grafico .ra-ciclo__numero {
+  fill: var(--superficie);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* ─── Las cifras ─── */
+.ra-cifras {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.875rem 0;
+  margin: 0;
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--borde);
+}
+
+.ra-cifra {
+  padding: 0 1rem;
+  border-left: 1px solid var(--borde);
+}
+
+.ra-cifra:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.ra-cifra dt {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.ra-cifra dd {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0;
+}
+
+.ra-cifra__marca {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.ra-cifra__marca--hueco {
+  border: 1.5px solid var(--grafico-indicado);
+}
+
+.ra-cifra__marca--lleno {
+  background: var(--grafico-dato);
+}
+
+.ra-cifra__valor {
+  font-size: 1.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.ra-cifra__valor small {
+  color: var(--tenue);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.ra-cifra__base {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 74.99rem) {
+  .ra-cifras {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ra-cifra:nth-child(4) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+/* ─── Lo que acompaña ─── */
+.ra-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  list-style: none;
+}
+
+.ra-leyenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.ra-leyenda svg {
+  width: 14px;
+  height: 10px;
+  overflow: visible;
+}
+
+.ra-muestra {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.ra-marca {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  vertical-align: baseline;
+}
+
+.ra-marca--hueca {
+  border: 1.5px solid var(--grafico-indicado);
+}
+
+.ra-marca--llena {
+  background: var(--grafico-dato);
+}
+
+.ra-vacio {
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.9375rem;
+}
+
+.ra-nota {
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.ra-subtitulo,
+.ra-sobretitulo {
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ─── Nutrición ─── */
+.ra-lado-a-lado {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--borde);
+}
+
+.ra-lado-a-lado dt {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.ra-lado-a-lado dd {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ra-por-dia-de-la-semana {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.ra-por-dia-de-la-semana__titulo {
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.ra-por-dia-de-la-semana ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(4.25rem, 1fr));
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ra-por-dia-de-la-semana li {
+  display: grid;
+  gap: 0.125rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 2px solid var(--grafico-dato);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ra-barras,
+.ra-diferentes,
+.ra-pareadas,
+.ra-citas,
+.ra-lista-con-fecha,
+.ra-fuerza,
+.ra-fichas,
+.ra-objetivo__macros,
+.ra-bandeja__lista,
+.ra-pendiente__otros {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ra-barras {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ra-barras li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.125rem 0.5rem;
+  align-items: center;
+  font-size: 0.875rem;
+}
+
+.ra-barras__nombre {
+  grid-column: 1 / -1;
+}
+
+.ra-barras__barra {
+  height: 8px;
+  border-radius: 2px;
+  background: var(--grafico-dato);
+}
+
+.ra-diferentes {
+  display: grid;
+  gap: 0;
+}
+
+.ra-diferentes li {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--borde);
+  font-size: 0.875rem;
+}
+
+.ra-diferentes__detalle {
+  grid-column: 1 / -1;
+}
+
+.ra-pareadas {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.ra-pareadas li {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.875rem;
+}
+
+.ra-pareadas__barras {
+  display: grid;
+  min-width: 0;
+  gap: 0.25rem;
+}
+
+.ra-pareadas__fila {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ra-pareadas__fila small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.ra-pareadas__hueca,
+.ra-pareadas__llena {
+  display: block;
+  flex: none;
+  height: 9px;
+  border-radius: 2px;
+}
+
+.ra-pareadas__hueca {
+  border: 1.5px solid var(--grafico-indicado);
+}
+
+.ra-pareadas__llena {
+  background: var(--grafico-dato);
+}
+
+/* ─── Entrenamiento ─── */
+.ra-lista-con-fecha {
+  display: grid;
+}
+
+.ra-lista-con-fecha li {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.625rem 0;
+  border-top: 1px solid var(--borde);
+  font-size: 0.875rem;
+}
+
+.ra-lista-con-fecha li:first-child {
+  border-top: 0;
+}
+
+.ra-lista-con-fecha li > span:nth-child(2) {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.ra-lista-con-fecha small,
+.ra-fuerza small {
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.ra-citas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem;
+}
+
+.ra-citas li {
+  padding-left: 0.875rem;
+  border-left: 3px solid var(--borde);
+}
+
+.ra-citas blockquote {
+  margin: 0 0 0.375rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.ra-citas p {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.ra-musculos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+  gap: 0.75rem 1.5rem;
+}
+
+.ra-musculos__titulo,
+.ra-musculos li {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr) 2.25rem 2.25rem;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.ra-musculos__titulo {
+  margin: 0 0 0.25rem;
+  color: var(--tenue);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.ra-musculos__titulo span:first-child {
+  grid-column: 1 / 3;
+}
+
+.ra-musculos__titulo span:not(:first-child),
+.ra-musculos__numero {
+  text-align: right;
+}
+
+.ra-musculos ul {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ra-musculos li {
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--borde);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.ra-musculos__barras {
+  display: grid;
+  gap: 2px;
+}
+
+.ra-fuerza {
+  display: grid;
+}
+
+.ra-fuerza li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(4rem, 7.5rem) 3.75rem 3.75rem;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--borde);
+}
+
+.ra-fuerza__nombre {
+  display: grid;
+  gap: 0.125rem;
+  font-size: 0.875rem;
+}
+
+.ra-fuerza__linea {
+  width: 100%;
+  max-width: 7.5rem;
+  height: 30px;
+  overflow: visible;
+}
+
+.ra-fuerza__valor {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.ra-fuerza .ra-fuerza__cabecera {
+  padding: 0 0 0.125rem;
+  border-top: 0;
+  color: var(--tenue);
+  font-size: 0.75rem;
+  text-align: right;
+}
+
+/* ─── El objetivo y la evaluación ─── */
+.ra-objetivo__columnas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem 2rem;
+}
+
+@media (min-width: 64rem) {
+  .ra-objetivo__columnas {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}
+
+.ra-objetivo__objetivo,
+.ra-objetivo__evaluacion {
+  display: grid;
+  gap: 0.625rem;
+  align-content: start;
+  min-width: 0;
+}
+
+.ra-objetivo__objetivo p,
+.ra-objetivo__evaluacion p {
+  margin: 0;
+}
+
+.ra-objetivo__grande {
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.ra-objetivo__barra {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--pista);
+}
+
+.ra-objetivo__barra i {
+  display: block;
+  height: 100%;
+}
+
+.ra-objetivo__macros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.5rem 1rem;
+}
+
+.ra-objetivo__macros li {
+  display: flex;
+  gap: 0.375rem;
+  align-items: baseline;
+  font-size: 0.875rem;
+}
+
+.ra-objetivo__macros small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.ra-fichas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.ra-fichas li {
+  padding: 0.3125rem 0.625rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--fondo-suave);
+  font-size: 0.8125rem;
+}
+
+.ra-fichas small {
+  color: var(--tenue);
+}
+
+.ra-objetivo .lista__item details > summary {
+  cursor: pointer;
+}
+
+/* ─── Lo pendiente ─── */
+.ra-pendiente {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.875rem 1.25rem;
+  border: 1px solid var(--borde);
+  border-left: 4px solid var(--ra-acento);
+  border-radius: 14px;
+  background: var(--superficie);
+  box-shadow: var(--sombra-suave);
+}
+
+.ra-pendiente__renglon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.875rem;
+}
+
+.ra-pendiente__renglon > svg {
+  flex: none;
+  color: var(--ra-acento);
+}
+
+.ra-pendiente__texto {
+  flex: 1 1 22rem;
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.ra-pendiente__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.ra-pendiente__otros li {
+  font-size: 0.875rem;
+}
+
+/* ─── El período, a la derecha de las secciones ─── */
+.ra-periodo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+}
+
+.ra-periodo__rango {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+/* ─── La bandeja «Para la revisión» ─── */
+.ra-bandeja {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  padding: 0.75rem 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--enlace) 45%, var(--borde));
+  border-radius: 14px;
+  background: var(--superficie);
+  box-shadow: var(--ra-elevacion);
+}
+
+.ra-bandeja[data-bandeja='0'] {
+  position: static;
+  border-color: var(--borde);
+  box-shadow: var(--sombra-suave);
+}
+
+.ra-bandeja__titulo {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+}
+
+.ra-bandeja__titulo p {
+  display: grid;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.ra-bandeja__lista {
+  display: flex;
+  flex: 1 1 24rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ra-bandeja__elegido {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 12rem;
+  flex: 1 1 12rem;
+}
+
+.ra-bandeja__nombre {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.375rem;
+  padding: 0.25rem 0.375rem 0.25rem 0.625rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--fondo-suave);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.ra-bandeja__sacar {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tenue);
+}
+
+.ra-bandeja__sacar:hover {
+  background: var(--superficie);
+  color: var(--texto);
+}
+
+.ra-bandeja__nota {
+  min-height: 2rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.8125rem;
+}
+
+.ra-bandeja__usar {
+  margin-left: auto;
+}
+
+.ra-adjunto > .ra-pieza {
+  box-shadow: none;
+}

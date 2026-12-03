@@ -687,12 +687,12 @@ export async function simulacro({ p, d, salida }) {
       await clic(p, '.marco-de-la-ficha__vistas a', dominio.COPY_ENTRENAMIENTO?.ejecuciones ?? 'Sesiones');
       await medir(b, 'Entrenamiento: la sesión registrada en la lista', () => esperarTexto(p, telefono.sesion.nombre));
       obs.push(`La sesión «${telefono.sesion.nombre}» está en la lista.`);
-      // «Las últimas 4 semanas» en el Resumen: la sesión de hoy cuenta en la última semana.
+      // «La agenda, semana por semana» en el Resumen (2026-12-03): la sesión de hoy cuenta en la semana en curso.
       await clic(p, '.marco-de-la-ficha__vistas a', 'Resumen');
-      await medir(b, 'Resumen de Entrenamiento: las últimas 4 semanas', () => elemento(p, '[data-las-ultimas-semanas] [data-grafico-de-semanas]'));
-      const tabla = await p.$eval('[data-las-ultimas-semanas] .grafico-de-semanas__dibujo', (e) => e.getAttribute('aria-label'));
-      obs.push(`Las últimas 4 semanas: «${tabla}».`);
-      await p.$eval('[data-las-ultimas-semanas]', (e) => e.scrollIntoView({ block: 'center' }));
+      await medir(b, 'Resumen de Entrenamiento: la agenda semana por semana', () => elemento(p, '[data-pieza="la-agenda"] svg.ra-grafico'));
+      const tabla = await p.$eval('[data-pieza="la-agenda"] svg.ra-grafico', (e) => e.getAttribute('aria-label'));
+      obs.push(`La agenda: «${tabla}».`);
+      await p.$eval('[data-pieza="la-agenda"]', (e) => e.scrollIntoView({ block: 'center' }));
       await capturas(p, salida, 'simulacro-09b-resumen-de-entrenamiento', { clave: true });
       return obs;
     }, { clave: true });
@@ -716,14 +716,13 @@ export async function simulacro({ p, d, salida }) {
       if (enlace) await enlace.click();
       else await p.goto(area('nutrition', h.id, 'resumen'), { waitUntil: 'networkidle2' });
       await esperarCamino(p, '/pro/advisees/nutrition');
-      await medir(b, 'Resumen de Nutrición: los bloques leídos', async () => {
-        await elemento(p, `[data-ultima-revision="${h.nutricion.reviewId}"]`);
-        await p.waitForFunction(() => { const e = document.querySelector('[data-registros-de-la-semana]'); return e && e.dataset.registrosDeLaSemana !== 'cargando'; }, { timeout: ESPERA, polling: 100 });
-        await elemento(p, '[data-la-semana-en-el-resumen] h2', 'Los últimos 7 días');
+      await medir(b, 'Resumen de Nutrición: las piezas leídas', async () => {
+        await p.waitForFunction(() => /la última fue el/.test(document.querySelector('[data-pendientes-del-area="NUTRICION"]')?.innerText ?? ''), { timeout: ESPERA, polling: 100 });
+        await p.waitForFunction(() => document.querySelectorAll('[data-pieza="ciclo-del-area"] .ra-cifra').length === 5, { timeout: ESPERA, polling: 100 });
       });
-      const semana = await p.$eval('[data-registros-de-la-semana]', (e) => e.innerText.replace(/\s+/g, ' '));
-      const ultima = await p.$eval(`[data-ultima-revision="${h.nutricion.reviewId}"]`, (e) => e.innerText.replace(/\s+/g, ' '));
-      obs.push(`Registros de 7 días: «${semana.slice(0, 120)}»; última revisión: «${ultima.slice(0, 100)}».`);
+      const cifras = await p.$eval('[data-pieza="ciclo-del-area"] .ra-cifras', (e) => e.innerText.replace(/\s+/g, ' '));
+      const ultima = await p.$eval('[data-pendientes-del-area="NUTRICION"]', (e) => e.innerText.replace(/\s+/g, ' '));
+      obs.push(`Las cifras del ciclo: «${cifras.slice(0, 160)}»; lo pendiente: «${ultima.slice(0, 120)}».`);
       const pendientes = await p.evaluate(() => document.querySelector('.resumen-del-area > :first-child')?.innerText.replace(/\s+/g, ' ').slice(0, 200) ?? '');
       obs.push(`Arriba del Resumen: «${pendientes}».`);
       await capturas(p, salida, 'simulacro-10b-resumen-de-nutricion', { clave: true });

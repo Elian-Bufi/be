@@ -269,3 +269,5 @@ export * from './ejemplos-de-la-app';
 export * from './ejemplos-de-la-ficha';
 export * from './vista-general-de-la-ficha';
 export * from './graficos-de-la-revision';
+export * from './lo-registrado-por-comida';
+export * from './resumen-del-area';

@@ -55,12 +55,18 @@ test('El período de una revisión: las semanas que lo cubren, y la primera empi
   assert.deepEqual(sesionesPorSemana([], '2026-11-30', 4, '2026-11-30').map((s) => [s.desde, s.hasta, s.sesiones]), [['2026-11-30', '2026-11-30', null]]);
 });
 
-test('El Resumen de Entrenamiento dibuja las 4 semanas con la lectura que ya hace', () => {
+test('El Resumen de Entrenamiento dibuja la agenda del período con las lecturas que ya hay', () => {
   const resumen = leer('training/resumen.tsx');
   const semanas = leer('training/las-ultimas-semanas.tsx');
-  assert.match(resumen, /api\.contextoDeRevisionDeEntrenamiento\(token, asesoradoId, \{ periodStart: restarDias\(hoyEn\(\), DIAS_DEL_RESUMEN - 1\) \}\)/);
-  assert.match(resumen, /<LasUltimasSemanas ejecuciones=\{lecturas\.contexto\.datos\.registeredExecutions\}/);
-  // La pieza del Resumen no lee nada: solo la del período de una revisión.
+  // Desde el 2026-12-03 (el Resumen de cada área): el contexto de revisión del período de la ficha, y la agenda semana por
+  // semana con la lectura de la Vista general (DL-217), compartida: la pieza no pide nada por su cuenta.
+  assert.match(resumen, /api\.contextoDeRevisionDeEntrenamiento\(token, asesoradoId, \{ periodStart: periodo\.desde, periodEnd: periodo\.hasta \}\)/);
+  assert.match(resumen, /<LaAgenda corte=\{corte\} \/>/);
+  const piezas = leer('resumen-del-area/entrenamiento.tsx');
+  const agenda = piezas.slice(piezas.indexOf('export function LaAgenda'), piezas.indexOf('// ─── Lo que viene'));
+  assert.doesNotMatch(agenda, /api\./);
+  assert.match(agenda, /semanasDeEntrenamiento\(eje, r\)/);
+  // La pieza de las 4 semanas sigue sin leer nada: la usa el período de una revisión.
   const delResumen = semanas.slice(semanas.indexOf('export function LasUltimasSemanas'), semanas.indexOf('type EstadoDelPeriodo'));
   assert.doesNotMatch(delResumen, /api\./);
   // Una cuenta: eje en enteros (sin «0,5 sesiones») y sin la unidad pisando el eje.

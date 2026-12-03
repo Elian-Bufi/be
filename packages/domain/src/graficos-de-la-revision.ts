@@ -16,8 +16,14 @@
  */
 import { z } from 'zod';
 
-export const GRAFICOS_DE_LA_REVISION_DE_NUTRICION = ['NUTRITION_WEEK_BY_WEEK', 'NUTRITION_MACRO_SHARE', 'NUTRITION_MACROS_PER_DAY'] as const;
-export const GRAFICOS_DE_LA_REVISION_DE_ENTRENAMIENTO = ['TRAINING_WEEK_BY_WEEK', 'TRAINING_SETS_BY_ZONE', 'TRAINING_STRENGTH'] as const;
+/** Los de la tarjeta de cada área en la Vista general (DL-220). */
+export const GRAFICOS_DE_LA_VISTA_GENERAL_DE_NUTRICION = ['NUTRITION_WEEK_BY_WEEK', 'NUTRITION_MACRO_SHARE', 'NUTRITION_MACROS_PER_DAY'] as const;
+export const GRAFICOS_DE_LA_VISTA_GENERAL_DE_ENTRENAMIENTO = ['TRAINING_WEEK_BY_WEEK', 'TRAINING_SETS_BY_ZONE', 'TRAINING_STRENGTH'] as const;
+/** DL-221: los del Resumen de cada área, que la bandeja «Para la revisión» lleva a la revisión con su nota. */
+export const GRAFICOS_DEL_RESUMEN_DE_NUTRICION = ['NUTRITION_DAY_BY_DAY', 'NUTRITION_MEALS_BY_DAY', 'NUTRITION_MEAL_TIMES', 'NUTRITION_PROTEIN_BY_MEAL', 'NUTRITION_WEIGHT'] as const;
+export const GRAFICOS_DEL_RESUMEN_DE_ENTRENAMIENTO = ['TRAINING_AGENDA', 'TRAINING_SETS_BY_MUSCLE', 'TRAINING_STRENGTH_BY_EXERCISE', 'TRAINING_DURATION_AND_EFFORT'] as const;
+export const GRAFICOS_DE_LA_REVISION_DE_NUTRICION = [...GRAFICOS_DE_LA_VISTA_GENERAL_DE_NUTRICION, ...GRAFICOS_DEL_RESUMEN_DE_NUTRICION] as const;
+export const GRAFICOS_DE_LA_REVISION_DE_ENTRENAMIENTO = [...GRAFICOS_DE_LA_VISTA_GENERAL_DE_ENTRENAMIENTO, ...GRAFICOS_DEL_RESUMEN_DE_ENTRENAMIENTO] as const;
 export const GRAFICOS_DE_LA_REVISION = [...GRAFICOS_DE_LA_REVISION_DE_NUTRICION, ...GRAFICOS_DE_LA_REVISION_DE_ENTRENAMIENTO] as const;
 export type GraficoDeLaRevision = (typeof GRAFICOS_DE_LA_REVISION)[number];
 export type AreaDelGraficoAdjunto = 'NUTRICION' | 'ENTRENAMIENTO';
@@ -85,4 +91,16 @@ export const NOMBRE_DEL_GRAFICO_DE_LA_REVISION: Readonly<Record<GraficoDeLaRevis
   TRAINING_WEEK_BY_WEEK: { titulo: 'Semana a semana', detalle: 'sesiones por semana' },
   TRAINING_SETS_BY_ZONE: { titulo: 'Series por zona', detalle: 'plan y registradas, con el detalle por músculo' },
   TRAINING_STRENGTH: { titulo: '1RM estimado o mejor serie', detalle: 'los 3 ejercicios con más sesiones' },
+  NUTRITION_DAY_BY_DAY: { titulo: 'Calorías y macros por día', detalle: 'cada día, la media de su semana y el objetivo' },
+  NUTRITION_MEALS_BY_DAY: { titulo: 'Las comidas del plan, día por día', detalle: 'las últimas cuatro semanas' },
+  NUTRITION_MEAL_TIMES: { titulo: 'A qué hora come', detalle: 'cada registro en su hora, con la mediana' },
+  NUTRITION_PROTEIN_BY_MEAL: { titulo: 'Proteínas por comida', detalle: 'indicado en la opción y registrado, por día' },
+  NUTRITION_WEIGHT: { titulo: 'El peso: balanza y tomas', detalle: 'lo declarado y lo medido' },
+  TRAINING_AGENDA: { titulo: 'La agenda, semana por semana', detalle: 'cada sesión del plan en su día' },
+  TRAINING_SETS_BY_MUSCLE: { titulo: 'Series por semana, por músculo', detalle: 'indicado y registrado' },
+  TRAINING_STRENGTH_BY_EXERCISE: { titulo: '1RM estimado', detalle: 'los ejercicios con más sesiones' },
+  TRAINING_DURATION_AND_EFFORT: { titulo: 'Duración y esfuerzo de cada sesión', detalle: 'minutos, esfuerzo y carga de la semana' },
 };
+
+/** DL-221: si el gráfico es de una pieza del Resumen de un área (y no de la tarjeta de la Vista general). */
+export const esDelResumenDelArea = (g: GraficoDeLaRevision): boolean => (GRAFICOS_DEL_RESUMEN_DE_NUTRICION as readonly string[]).includes(g) || (GRAFICOS_DEL_RESUMEN_DE_ENTRENAMIENTO as readonly string[]).includes(g);

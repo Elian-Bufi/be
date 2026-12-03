@@ -198,7 +198,7 @@ function consultaDeLineaDeTiempo(query: Record<string, unknown>): ConsultaDeLine
 // ─── API-PRJ-01 ─────────────────────────────────────────────────────────────────────────────────
 
 export type ConsultaDeProyeccion =
-  | { readonly clave: 'NUTRITION_PRESCRIBED_VS_RECORDED'; readonly periodo: PeriodoDelAnalisis; readonly metrica: MetricaNutricional; readonly grano: 'DAY' | 'WEEK' }
+  | { readonly clave: 'NUTRITION_PRESCRIBED_VS_RECORDED'; readonly periodo: PeriodoDelAnalisis; readonly metrica: MetricaNutricional; readonly grano: 'DAY' | 'WEEK' | 'MEAL' }
   | {
       readonly clave: 'TRAINING_PROGRESSION_BY_EXERCISE';
       readonly periodo: PeriodoDelAnalisis;
@@ -242,8 +242,10 @@ export function leerConsultaDeProyeccion(query: Record<string, unknown>, paramet
       const metrica = texto(query, 'metric') ?? 'ENERGY';
       if (!MetricaNutricionalSchema.safeParse(metrica).success) invalida('INVALID_FILTER', 'metric');
       const grano = texto(query, 'grain') ?? 'DAY';
-      if (grano !== 'DAY' && grano !== 'WEEK') invalida('INVALID_FILTER', 'grain');
-      return { clave: k, periodo: leerPeriodo(query, DIAS_POR_DEFECTO_DE_PROYECCION), metrica: metrica as MetricaNutricional, grano: grano as 'DAY' | 'WEEK' };
+      if (grano !== 'DAY' && grano !== 'WEEK' && grano !== 'MEAL') invalida('INVALID_FILTER', 'grain');
+      // DL-221: por comida, un nutriente; la cantidad de registros no se reparte así.
+      if (grano === 'MEAL' && metrica === 'RECORDS') invalida('GRAIN_NOT_ALLOWED', 'grain');
+      return { clave: k, periodo: leerPeriodo(query, DIAS_POR_DEFECTO_DE_PROYECCION), metrica: metrica as MetricaNutricional, grano: grano as 'DAY' | 'WEEK' | 'MEAL' };
     }
     case 'TRAINING_PROGRESSION_BY_EXERCISE': {
       sinDesconocidos(query, ['periodStart', 'periodEnd', 'exerciseId', 'metric', 'setIndex', 'unit', 'grain'], 'NOT_APPLICABLE_QUERY_PARAMETER');

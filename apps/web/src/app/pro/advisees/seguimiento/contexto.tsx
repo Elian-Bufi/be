@@ -153,6 +153,7 @@ export function ProveedorDeUnGrafico({
   sesionPerdida,
   desde,
   hasta,
+  avisarSinAcceso = null,
   children,
 }: {
   token: string;
@@ -160,6 +161,8 @@ export function ProveedorDeUnGrafico({
   sesionPerdida: (r: Resultado<unknown>) => boolean;
   desde: string;
   hasta: string;
+  /** El Resumen de un área (DL-221): una lectura sin acceso le avisa al marco del área, que vuelve a preguntar. */
+  avisarSinAcceso?: (() => void) | null;
   children: ReactNode;
 }) {
   const valor = useMemo(
@@ -170,7 +173,7 @@ export function ProveedorDeUnGrafico({
       panel: { tipo: 'cargando' },
       recargarPanel: () => undefined,
       versionDeAcceso: 0,
-      avisarSinAcceso: () => undefined,
+      avisarSinAcceso: () => avisarSinAcceso?.(),
       nombreDelAsesorado: null,
       periodo: { preset: null, desde, hasta },
       parametros: new URLSearchParams(),
@@ -180,7 +183,7 @@ export function ProveedorDeUnGrafico({
       abrirNota: () => undefined,
       acompanamiento: { inicio: null, porArea: {} },
     }),
-    [token, asesoradoId, sesionPerdida, desde, hasta],
+    [token, asesoradoId, sesionPerdida, desde, hasta, avisarSinAcceso],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

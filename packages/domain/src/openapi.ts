@@ -4552,12 +4552,17 @@ const DEFINIDAS: readonly Operacion[] = [
       { nombre: 'exerciseId', descripcion: 'La identidad de un ejercicio (e:<id> o v:<versionId>), para la progresión.', schema: { type: 'string' } },
       { nombre: 'setIndex', descripcion: 'El número de serie comparado entre sesiones, para la progresión.', schema: { type: 'integer', minimum: 1, maximum: 30 } },
       { nombre: 'unit', descripcion: 'La unidad de carga (kg o lb), para la progresión de la carga.', schema: { type: 'string', enum: ['kg', 'lb'] } },
-      { nombre: 'grain', descripcion: 'El grano (ORIGINAL, DAY o WEEK), si la métrica lo admite.', schema: { type: 'string', enum: ['ORIGINAL', 'DAY', 'WEEK'] } },
+      {
+        nombre: 'grain',
+        descripcion:
+          'El grano (ORIGINAL, DAY o WEEK), si la métrica lo admite. DL-221: MEAL solo en NUTRITION_PRESCRIBED_VS_RECORDED con un nutriente (no RECORDS): la serie va por día y el resultado suma recordedByMeal, lo registrado y lo indicado por comida del plan (media por día de los días con valor, sin hoy).',
+        schema: { type: 'string', enum: ['ORIGINAL', 'DAY', 'WEEK', 'MEAL'] },
+      },
       { nombre: 'includeOrientative', descripcion: 'ED-74: incluir las estimaciones de más de 10 a 12 repeticiones equivalentes (false por defecto). En esta clave, exerciseId es el ejercicio del catálogo (uuid).', schema: { type: 'string', enum: ['true', 'false'] } },
     ],
     exitos: [{ status: 200, schema: ProyeccionResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
-    fuente: '09v11:1063-1405 · B10-09 §15-§28 · 11A TEST-PRJ-001 a 010 · DEUDA_LEGAJO DL-126 · DL-171 (ED-74)',
+    fuente: '09v11:1063-1405 · B10-09 §15-§28 · 11A TEST-PRJ-001 a 010 · DEUDA_LEGAJO DL-126 · DL-171 (ED-74) · DL-221',
   },
   {
     id: 'API-VAN-01',

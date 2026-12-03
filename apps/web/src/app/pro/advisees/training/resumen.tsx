@@ -20,17 +20,16 @@ import {
   COPY_ENTRENAMIENTO,
   COPY_FORMULARIOS,
   ETIQUETA_DE_FUENTE,
-  etiquetaDeCondicionRegistrada,
+  ETIQUETA_DE_RESULTADO,
+  fechaCivil,
   leerNumero,
   numero,
-  registroVigente,
   type ContextoDeRevisionDeEntrenamientoResponse,
   type EvaluacionDeEntrenamiento,
   type RespuestaCitada,
   type ResumenDeVersionDePlanDeEntrenamiento,
   type VersionDeObjetivoDeEntrenamiento,
 } from '@be/domain';
-import { AccesoDelRenglon } from '../../../../components/acceso-del-renglon';
 import { Enlace } from '../../../../components/enlace';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Ayuda, AvisoFlotante } from '../../../../components/ayuda';
@@ -56,12 +55,7 @@ import {
   type FuenteDeContexto,
 } from './contexto-citable';
 import { useEntrenamiento } from './entrenamiento';
-import { LasUltimasSemanas } from './las-ultimas-semanas';
-import { DIAS_DEL_RESUMEN } from './semanas-del-resumen';
-import { hoyEn, restarDias } from '../seguimiento/estado';
-import { UltimaRevision } from '../ultima-revision';
 import { EjemploDelResumenDelArea } from '../ejemplos-de-la-ficha';
-import { PendientesDelArea } from '../pendientes-del-area';
 import { RecordatorioPorWhatsApp } from '../recordatorio-por-whatsapp';
 import { pedidoDesde } from '../forms/formulario-de-inicio';
 import { ConceptosFrecuentes, lugarDelConcepto } from '../conceptos-frecuentes';
@@ -73,6 +67,25 @@ import { FechaDeLaEvaluacion } from '../evaluacion/evaluacion-inicial';
 import { momentoDeLaEvaluacion } from '../evaluacion/datos-de-la-evaluacion';
 import { usePersonaDelArea, useResumenDelMarco } from '../marco-del-area';
 import { useListoParaElRecorrido } from '../../../../components/recorrido-guiado';
+import { tramoDelCiclo } from '../../../../lib/reloj';
+import { CincoCifras, diaConSemana, Pieza, PiezaCargando, usePedidas, usePedido, useResumenDelArea } from '../resumen-del-area/base';
+import { CicloDelArea, numerosDelCiclo, type DatosDelCiclo } from '../resumen-del-area/ciclo';
+import { BandejaDeLaRevision, RaizDelResumenDelArea, usePeriodoDelResumen } from '../resumen-del-area/marco-del-resumen';
+import { LoPendiente, type UltimaRevisionDelRenglon } from '../resumen-del-area/pendiente';
+import {
+  calendarioDelPlan,
+  DuracionYEsfuerzo,
+  LaAgenda,
+  LoQueCambio,
+  LoQueEscribio,
+  LoQueViene,
+  ProveedorDeLecturasDeEntrenamiento,
+  SeriesPorMusculo,
+  ultimaRevisionDeEntrenamiento,
+  UnoRMEstimado,
+  useCifrasDeEntrenamiento,
+  useLecturasDeEntrenamiento,
+} from '../resumen-del-area/entrenamiento';
 
 interface Lecturas {
   readonly evaluaciones: Lectura<readonly EvaluacionDeEntrenamiento[]>;
@@ -96,12 +109,18 @@ const NOMBRE: Readonly<Record<Clave, string>> = {
  * Bloque 5 del encargo de consolidación (2026-10-19): las cinco lecturas tienen cada una su estado. Si falla una, el
  * resto sigue a la vista, el aviso de arriba dice qué falta y vuelve a pedir solo eso, y cada dato que dependía de lo
  * que falta dice «No se pudo leer», nunca «no hay» (`lecturas-parciales.tsx`).
+ *
+ * Desde el 2026-12-03 (la maqueta del Resumen de cada área, aprobada por Elián), un tablero del área a fondo con el
+ * período de la ficha: lo pendiente, el ciclo con sus fases y cinco cifras, la agenda semana por semana, lo que viene, lo
+ * que escribió la persona, las series por músculo, el 1RM, la duración y el esfuerzo, lo que cambió en la sesión, el
+ * objetivo y la evaluación, y la bandeja «Para la revisión». Las piezas viven en `resumen-del-area/`.
  */
 export function VistaDeResumen({ alQuedarListo }: { alQuedarListo?: () => void } = {}) {
-  const { token, asesoradoId, sesionPerdida, irA, ir } = useEntrenamiento();
+  const { token, asesoradoId, sesionPerdida, irA, ir, parametros, href } = useEntrenamiento();
+  const periodo = usePeriodoDelResumen(parametros);
   const [lecturas, setLecturas] = useState<Lecturas>({ evaluaciones: null, objetivo: null, historia: null, planes: null, contexto: null });
   // La presentación de la primera vez (Dirección, 1/12): avisa una vez que leyó lo suyo y los pendientes del marco, para que
-  // el recorrido del Resumen encuentre sus anclas («Las últimas 4 semanas» aparece con la lectura del seguimiento).
+  // el recorrido del Resumen encuentre sus anclas.
   const delMarco = useResumenDelMarco();
   const listo = useListoParaElRecorrido(TODAS.every((c) => lecturas[c] !== null), delMarco !== null);
   useEffect(() => {
@@ -136,8 +155,9 @@ export function VistaDeResumen({ alQuedarListo }: { alQuedarListo?: () => void }
         pedido('objetivo') ? api.objetivoDeEntrenamientoEfectivo(token, asesoradoId) : null,
         pedido('historia') ? api.listarObjetivosDeEntrenamiento(token, asesoradoId) : null,
         pedido('planes') ? api.listarPlanesDeEntrenamiento(token, asesoradoId) : null,
-        // Cuatro semanas: las dibuja «Las últimas 4 semanas» con esta misma lectura, sin pedir nada más.
-        pedido('contexto') ? api.contextoDeRevisionDeEntrenamiento(token, asesoradoId, { periodStart: restarDias(hoyEn(), DIAS_DEL_RESUMEN - 1) }) : null,
+        // El período de la ficha (hasta 13 semanas: entra en los 92 días de API-TRN-21): lo usan el ciclo, el 1RM y lo que
+        // cambió en la sesión, sin pedir nada más.
+        pedido('contexto') ? api.contextoDeRevisionDeEntrenamiento(token, asesoradoId, { periodStart: periodo.desde, periodEnd: periodo.hasta }) : null,
       ]);
       for (const x of [ev, ob, hi, pl, cx]) if (x && sesionPerdida(x)) return;
       const vigente = (c: Clave) => turno[c] === turnos.current[c];
@@ -149,14 +169,14 @@ export function VistaDeResumen({ alQuedarListo }: { alQuedarListo?: () => void }
         contexto: cx && vigente('contexto') ? datosDe(cx) : l.contexto,
       }));
     },
-    [token, asesoradoId, sesionPerdida],
+    [token, asesoradoId, sesionPerdida, periodo.desde, periodo.hasta],
   );
 
   useEffect(() => {
     void leer(TODAS);
   }, [leer]);
 
-  const { evaluaciones, objetivo, historia } = lecturas;
+  const { evaluaciones, objetivo, historia, planes, contexto } = lecturas;
   // Una versión nueva del objetivo se funda en una evaluación y reemplaza a la vigente: hacen falta las dos lecturas.
   const sePuedeEmitir = !!evaluaciones?.ok && !!objetivo?.ok && evaluaciones.datos.length > 0;
   const porQueNo =
@@ -167,209 +187,263 @@ export function VistaDeResumen({ alQuedarListo }: { alQuedarListo?: () => void }
         : evaluaciones.datos.length === 0
           ? 'El objetivo se funda en una evaluación: registrá una primero.'
           : null;
+  const { pedidas, pedir } = usePedidas();
+  const marco = delMarco === null || delMarco === 'nada' ? null : delMarco;
+  // La versión vigente, con su número de activación (v1, v2…), de la lista de planes.
+  const vigenteDelPlan = useMemo(() => {
+    if (!planes?.ok) return null;
+    const activadas = planes.datos.filter((p) => p.activatedAt).sort((a, b) => (a.activatedAt as string).localeCompare(b.activatedAt as string));
+    const i = activadas.findIndex((p) => p.isEffective);
+    const p = activadas[i];
+    return p ? { planId: p.planId, numero: i + 1, desde: fechaCivil(p.activatedAt as string, ZONA_DEL_RESUMEN) } : null;
+  }, [planes]);
+  const ultima = ultimaRevisionDeEntrenamiento(contexto?.ok ? contexto.datos : null);
+  const corte = ultima ? fechaCivil(ultima.recordedAt, ZONA_DEL_RESUMEN) : null;
+  const preparar = () => ir({ vista: 'revisiones', preparar: '1', 'graficos-desde': periodo.desde, 'graficos-hasta': periodo.hasta }, { agregarAlHistorial: true });
+  const persona = usePersonaDelArea();
 
   return (
     <LecturasParciales lecturas={TODAS.map((c) => ({ nombre: NOMBRE[c], lectura: lecturas[c] }))} onReintentar={() => void leer(TODAS.filter((c) => fallo(lecturas[c])))}>
-      <div className="secciones resumen-del-area">
-        {aviso ? (
-          <AvisoFlotante onCerrar={() => setAviso(null)}>
-            <p>{aviso}</p>
-          </AvisoFlotante>
-        ) : null}
-        {/* RR-04 y RR-40: los pendientes del área, con la regla de la ficha. */}
-        <PendientesDelArea
-          area="ENTRENAMIENTO"
-          acciones={{
-            verRevision: (reviewId) => ir({ vista: 'revisiones', revision: reviewId }, { agregarAlHistorial: true }),
-            prepararRevision: () => ir({ vista: 'revisiones', preparar: '1' }, { agregarAlHistorial: true }),
-            abrirPlan: () => irA('plan'),
-          }}
-        />
-        <RecordatorioPorWhatsApp area="ENTRENAMIENTO" />
-        <Estado lecturas={lecturas} onIrA={irA} onVerRevision={(reviewId) => (reviewId ? ir({ vista: 'revisiones', revision: reviewId }, { agregarAlHistorial: true }) : irA('revisiones'))} />
-        {lecturas.contexto?.ok ? <LasUltimasSemanas ejecuciones={lecturas.contexto.datos.registeredExecutions} hoy={lecturas.contexto.datos.period.end} onVerRegistros={() => irA('ejecuciones')} /> : null}
-
-        <section className="seccion seccion--media" aria-labelledby="titulo-objetivo" data-recorrido="objetivo-del-area">
-          <h2 id="titulo-objetivo">{COPY_ENTRENAMIENTO.objetivoVigente}</h2>
-          <SegunLectura lectura={objetivo}>
-            {(vigente) =>
-              vigente ? (
-                <>
-                  <p>{vigente.objective.statement}</p>
-                  <p className="nota">
-                    Fundamento: {vigente.rationale} · vigente desde el {fecha(vigente.effectiveFrom)}
-                  </p>
-                </>
-              ) : (
-                <p>{COPY_ENTRENAMIENTO.sinObjetivo}</p>
-              )
-            }
-          </SegunLectura>
-          {historia?.ok && historia.datos.length > 1 ? (
-            <details>
-              <summary>Historial del objetivo ({historia.datos.length} versiones)</summary>
-              <ol className="historial">
-                {historia.datos.map((v) => (
-                  <li key={v.versionId}>
-                    {fecha(v.createdAt)} · {v.objective.statement} {v.isEffective ? <span className="insignia">vigente</span> : null}
-                  </li>
-                ))}
-              </ol>
-            </details>
-          ) : null}
-          {formulario === 'objetivo' && evaluaciones?.ok ? (
-            <FormularioDeObjetivo
-              evaluaciones={evaluaciones.datos}
-              onEmitido={() => {
-                setFormulario(null);
-                setAviso('Nueva versión del objetivo emitida. La anterior se conserva en el historial.');
-                void leer(TODAS);
-              }}
-              onCancelar={() => setFormulario(null)}
+      <RaizDelResumenDelArea area="ENTRENAMIENTO" token={token} asesoradoId={asesoradoId} sesionPerdida={sesionPerdida} periodo={periodo} destino={href} pedir={pedir}>
+        <ProveedorDeLecturasDeEntrenamiento pedidas={pedidas} contexto={contexto?.ok ? contexto.datos : null} vigente={vigenteDelPlan} conAntropometria={marco?.anthropometry.available ?? false}>
+          <div className="ra-rejilla resumen-del-area" data-area="ENTRENAMIENTO">
+            {aviso ? (
+              <AvisoFlotante onCerrar={() => setAviso(null)}>
+                <p>{aviso}</p>
+              </AvisoFlotante>
+            ) : null}
+            <PendienteDeEntrenamiento
+              ultima={ultima ? { fecha: fechaCivil(ultima.recordedAt, ZONA_DEL_RESUMEN), resultado: ETIQUETA_DE_RESULTADO[ultima.result], aplicada: ultima.application !== null } : null}
+              sinLeerLaUltima={contexto !== null && contexto !== undefined && !contexto.ok}
+              vigente={vigenteDelPlan}
+              hoy={periodo.hoy}
+              pedirInformacion={pedidoDesde('entrenamiento', asesoradoId)}
+              onPreparar={preparar}
+              onVerRevision={(reviewId) => ir({ vista: 'revisiones', revision: reviewId }, { agregarAlHistorial: true })}
+              onAbrirPlan={() => irA('plan')}
             />
-          ) : (
-            <div className="acciones">
-              <button type="button" className="boton boton--secundario" onClick={() => setFormulario('objetivo')} disabled={!sePuedeEmitir}>
-                {objetivo?.ok && objetivo.datos ? COPY_ENTRENAMIENTO.nuevaVersionDeObjetivo : COPY_ENTRENAMIENTO.definirObjetivo}
-              </button>
+            <RecordatorioPorWhatsApp area="ENTRENAMIENTO" />
+            {/* DL-211: el seguimiento no empezó y las versiones se leyeron sin ninguna: recién ahí, cómo se ve con el área en marcha. */}
+            {contexto?.ok && !contexto.datos.process && planes?.ok && planes.datos.length === 0 ? <EjemploDelResumenDelArea area="ENTRENAMIENTO" /> : null}
+            <div data-recorrido="ciclo-del-area">
+              <CicloDeEntrenamiento lecturas={lecturas} corte={corte} hoy={periodo.hoy} />
             </div>
-          )}
-          {porQueNo ? <p className="nota">{porQueNo}</p> : null}
-        </section>
+            <div className="ra-fila ra-fila--principal" data-recorrido="agenda-del-area">
+              <LaAgenda corte={corte} />
+              <LoQueViene />
+            </div>
+            <LoQueEscribio nombre={persona} />
+            <div className="ra-fila ra-fila--principal">
+              <SeriesPorMusculo />
+              <UnoRMEstimado />
+            </div>
+            <div className="ra-fila ra-fila--principal">
+              <DuracionYEsfuerzo />
+              <LoQueCambio />
+            </div>
 
-        <section className="seccion" aria-labelledby="titulo-evaluacion" data-recorrido="evaluaciones-del-area">
-          <h2 id="titulo-evaluacion">Evaluaciones</h2>
-          {evaluaciones === null ? <Cargando /> : null}
-          {evaluaciones && !evaluaciones.ok ? <p className="nota">No se pudieron leer las evaluaciones: el aviso de arriba las vuelve a pedir.</p> : null}
-          {evaluaciones?.ok && evaluaciones.datos.length === 0 ? <p>{COPY_ENTRENAMIENTO.sinEvaluacion}</p> : null}
-          {evaluaciones?.ok ? (
-            <ul className="lista">
-              {evaluaciones.datos.map((e) => (
-                <li key={e.evaluationId} className="lista__item">
-                  <p className="lista__titulo">Evaluación del {fecha(e.occurredAt)}</p>
-                  <dl className="datos datos--alineados">
-                    {e.assessment.entries.map((d, i) => (
-                      <div key={i}>
-                        <dt>{d.concept}</dt>
-                        <dd>
-                          {/* Un dato de evaluación puede ser texto o número: el número se muestra con coma (DL-091 punto 4). */}
-                          {typeof d.value === 'number' ? numero(d.value) : String(d.value)}
-                          {d.unit ? ` ${d.unit}` : ''} <span className="nota">· {ETIQUETA_DE_FUENTE[d.source]}{d.methodStatement ? ` · Método: ${d.methodStatement}` : ''}</span>
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                  {e.formResponseReferences.length > 0 ? <ContextoCitado citas={e.formResponseReferences} /> : null}
-                  {/* DL-185 (EVF-05, EVF-D12): los formularios vinculados, en la evaluación más reciente (como «Última evaluación» en
-                      Nutrición): una lectura por pantalla, no una por evaluación. */}
-                  {e.evaluationId === evaluacionMasReciente(evaluaciones.datos) ? (
-                    <FormulariosDeLaEvaluacion key={e.evaluationId} area="training" token={token} asesoradoId={asesoradoId} sesionPerdida={sesionPerdida} evaluationId={e.evaluationId} />
+            <section className="ra-pieza ra-pieza--entera ra-objetivo" aria-labelledby="titulo-objetivo" data-recorrido="objetivo-del-area" data-pieza="objetivo-y-evaluacion">
+              <header className="ra-pieza__cabecera">
+                <h3 id="titulo-objetivo" className="ra-pieza__titulo">
+                  Objetivo y evaluación
+                </h3>
+              </header>
+              <div className="ra-objetivo__columnas">
+                <div className="ra-objetivo__objetivo">
+                  <SegunLectura lectura={objetivo}>
+                    {(vigente) =>
+                      vigente ? (
+                        <>
+                          <p className="ra-sobretitulo">{COPY_ENTRENAMIENTO.objetivoVigente} · desde el {diaConSemana(fechaCivil(vigente.effectiveFrom, ZONA_DEL_RESUMEN), periodo.hoy)}</p>
+                          <p className="ra-objetivo__grande">{vigente.objective.statement}</p>
+                          <p>
+                            <b>Fundamento:</b> {vigente.rationale}
+                          </p>
+                        </>
+                      ) : (
+                        <p>{COPY_ENTRENAMIENTO.sinObjetivo}</p>
+                      )
+                    }
+                  </SegunLectura>
+                  {historia?.ok && historia.datos.length > 1 ? (
+                    <details>
+                      <summary>Historial del objetivo ({historia.datos.length} versiones)</summary>
+                      <ol className="historial">
+                        {historia.datos.map((v) => (
+                          <li key={v.versionId}>
+                            {fecha(v.createdAt)} · {v.objective.statement} {v.isEffective ? <span className="insignia">vigente</span> : null}
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
                   ) : null}
-                  {e.context ? <p className="nota">Contexto: {e.context}</p> : null}
-                  {e.professionalNotes ? <p className="nota">{e.professionalNotes}</p> : null}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {formulario === 'evaluacion' ? (
-            <FormularioDeEvaluacion
-              onRegistrada={() => {
-                setFormulario(null);
-                setAviso('Evaluación registrada.');
-                void leer(TODAS);
-              }}
-              onCancelar={() => setFormulario(null)}
-            />
-          ) : (
-            <>
-              <div className="acciones">
-                <button type="button" className="boton boton--secundario" onClick={() => setFormulario('evaluacion')}>
-                  {COPY_ENTRENAMIENTO.nuevaEvaluacion}
-                </button>
-                {/* PF-02 (CA-FOR-06): pedir contexto desde acá y volver acá al enviarlo. La misma dirección que en Nutrición (DL-165 D-8). */}
-                <Enlace className="boton boton--secundario" href={pedidoDesde('entrenamiento', asesoradoId)}>
-                  {COPY_ENTRENAMIENTO.solicitarContexto}
-                </Enlace>
+                </div>
+                <div className="ra-objetivo__evaluacion" data-recorrido="evaluaciones-del-area">
+                  {evaluaciones === null ? <Cargando /> : null}
+                  {evaluaciones && !evaluaciones.ok ? <p className="nota">No se pudieron leer las evaluaciones: el aviso de arriba las vuelve a pedir.</p> : null}
+                  {evaluaciones?.ok && evaluaciones.datos.length === 0 ? <p>{COPY_ENTRENAMIENTO.sinEvaluacion}</p> : null}
+                  {evaluaciones?.ok ? (
+                    <ul className="lista">
+                      {evaluaciones.datos.map((e) => (
+                        <li key={e.evaluationId} className="lista__item">
+                          {/* La más reciente, a la vista en fichas; las anteriores, plegadas. */}
+                          <details open={e.evaluationId === evaluacionMasReciente(evaluaciones.datos)}>
+                            <summary className="ra-sobretitulo">Evaluación del {diaConSemana(fechaCivil(e.occurredAt, ZONA_DEL_RESUMEN), periodo.hoy)}</summary>
+                            <ul className="ra-fichas">
+                              {e.assessment.entries.map((d, i) => (
+                                <li key={i}>
+                                  {/* Un dato de evaluación puede ser texto o número: el número se muestra con coma (DL-091 punto 4). */}
+                                  <b>{d.concept}</b> {typeof d.value === 'number' ? numero(d.value) : String(d.value)}
+                                  {d.unit ? ` ${d.unit}` : ''} <small>{ETIQUETA_DE_FUENTE[d.source].toLowerCase()}{d.methodStatement ? ` · Método: ${d.methodStatement}` : ''}</small>
+                                </li>
+                              ))}
+                            </ul>
+                            {e.formResponseReferences.length > 0 ? <ContextoCitado citas={e.formResponseReferences} /> : null}
+                            {/* DL-185 (EVF-05, EVF-D12): los formularios vinculados, en la evaluación más reciente (como «Última evaluación» en
+                                Nutrición): una lectura por pantalla, no una por evaluación. */}
+                            {e.evaluationId === evaluacionMasReciente(evaluaciones.datos) ? (
+                              <FormulariosDeLaEvaluacion key={e.evaluationId} area="training" token={token} asesoradoId={asesoradoId} sesionPerdida={sesionPerdida} evaluationId={e.evaluationId} />
+                            ) : null}
+                            {e.context ? <p className="nota">Contexto: {e.context}</p> : null}
+                            {e.professionalNotes ? <p className="nota">{e.professionalNotes}</p> : null}
+                          </details>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {formulario === null ? (
+                    <>
+                      <div className="acciones">
+                        <button type="button" className="boton boton--secundario" onClick={() => setFormulario('objetivo')} disabled={!sePuedeEmitir}>
+                          {objetivo?.ok && objetivo.datos ? COPY_ENTRENAMIENTO.nuevaVersionDeObjetivo : COPY_ENTRENAMIENTO.definirObjetivo}
+                        </button>
+                        <button type="button" className="boton boton--secundario" onClick={() => setFormulario('evaluacion')}>
+                          {COPY_ENTRENAMIENTO.nuevaEvaluacion}
+                        </button>
+                      </div>
+                      {porQueNo ? <p className="nota">{porQueNo}</p> : null}
+                      <Ayuda titulo="Qué se le pide a la persona">
+                        <p>{COPY_ENTRENAMIENTO.ayudaSolicitarContexto}</p>
+                      </Ayuda>
+                    </>
+                  ) : null}
+                </div>
               </div>
-              <Ayuda titulo="Qué se le pide a la persona">
-                <p>{COPY_ENTRENAMIENTO.ayudaSolicitarContexto}</p>
-              </Ayuda>
-            </>
-          )}
-        </section>
-      </div>
+              {formulario === 'objetivo' && evaluaciones?.ok ? (
+                <FormularioDeObjetivo
+                  evaluaciones={evaluaciones.datos}
+                  onEmitido={() => {
+                    setFormulario(null);
+                    setAviso('Nueva versión del objetivo emitida. La anterior se conserva en el historial.');
+                    void leer(TODAS);
+                  }}
+                  onCancelar={() => setFormulario(null)}
+                />
+              ) : null}
+              {formulario === 'evaluacion' ? (
+                <FormularioDeEvaluacion
+                  onRegistrada={() => {
+                    setFormulario(null);
+                    setAviso('Evaluación registrada.');
+                    void leer(TODAS);
+                  }}
+                  onCancelar={() => setFormulario(null)}
+                />
+              ) : null}
+            </section>
+
+            <BandejaDeLaRevision area="ENTRENAMIENTO" asesoradoId={asesoradoId} onUsar={preparar} />
+          </div>
+        </ProveedorDeLecturasDeEntrenamiento>
+      </RaizDelResumenDelArea>
     </LecturasParciales>
   );
 }
 
-/** Estado del seguimiento, plan activo, última sesión registrada, última revisión y próxima acción. Cada dato, según su lectura. */
-function Estado({ lecturas, onIrA, onVerRevision }: { lecturas: Lecturas; onIrA: (v: 'plan' | 'ejecuciones' | 'revisiones') => void; onVerRevision: (reviewId: string | null) => void }) {
-  const { planes, contexto } = lecturas;
+const ZONA_DEL_RESUMEN = 'America/Argentina/Buenos_Aires';
+
+/** «Lo pendiente» de Entrenamiento: suma que la versión vigente termina sin una siguiente (del plan, cuando se lee). */
+function PendienteDeEntrenamiento({
+  ultima,
+  sinLeerLaUltima,
+  vigente,
+  hoy,
+  pedirInformacion,
+  onPreparar,
+  onVerRevision,
+  onAbrirPlan,
+}: {
+  ultima: UltimaRevisionDelRenglon | null;
+  sinLeerLaUltima: boolean;
+  vigente: { readonly planId: string; readonly numero: number } | null;
+  hoy: string;
+  pedirInformacion: string;
+  onPreparar: () => void;
+  onVerRevision: (reviewId: string) => void;
+  onAbrirPlan: () => void;
+}) {
+  const marco = useResumenDelMarco();
+  const borrador = marco && marco !== 'nada' && marco.training.available ? (marco.training.summary?.draftPlan ?? null) : null;
+  // El plan lo pide el ciclo, que está justo debajo: acá solo se lee.
+  const { plan } = useLecturasDeEntrenamiento();
+  const fin = plan.leido?.tipo === 'lista' ? calendarioDelPlan(plan.leido.datos).fin : null;
+  const extra = vigente && fin && fin >= hoy ? `la versión ${vigente.numero} termina el ${diaConSemana(fin, hoy)}${borrador ? '' : ' y no tiene una siguiente'}` : null;
   return (
-    <section className="seccion seccion--media" aria-labelledby="titulo-estado" data-recorrido="estado-del-seguimiento">
-      <h2 id="titulo-estado">Estado del seguimiento</h2>
-      <dl className="datos datos--alineados">
-        <div>
-          <dt>Seguimiento</dt>
-          <dd>
-            <SegunLectura lectura={contexto}>{(c) => (c.process ? (c.process.state === 'ABIERTO' ? 'Abierto' : 'Cerrado') : 'Empieza al activar el primer plan')}</SegunLectura>
-          </dd>
-        </div>
-        <div>
-          <dt>Plan activo</dt>
-          <dd>
-            <SegunLectura lectura={planes}>
-              {(versiones) => {
-                const activo = versiones.find((p) => p.isEffective) ?? null;
-                const valor = activo ? `Activado el ${fecha(activo.activatedAt as string)}` : COPY_ENTRENAMIENTO.sinPlanActivo;
-                // C10: el renglón entero lleva al plan.
-                return (
-                  <>
-                    {valor} <AccesoDelRenglon rotulo="Plan activo" valor={valor} accion={activo ? 'Ver plan' : COPY_PRIMER_PLAN.titulo} onIr={() => onIrA('plan')} />
-                  </>
-                );
-              }}
-            </SegunLectura>
-          </dd>
-        </div>
-        <div>
-          <dt>Última sesión registrada</dt>
-          <dd>
-            <SegunLectura lectura={contexto}>
-              {(c) => {
-                const ultima = [...c.registeredExecutions].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))[0] ?? null;
-                const valor = ultima ? `${ultima.plannedSession.label} · ${dia(`${ultima.date}T12:00:00Z`)} · ${etiquetaDeCondicionRegistrada(registroVigente(ultima))}` : COPY_ENTRENAMIENTO.sinEjecuciones;
-                return (
-                  <>
-                    {valor} <AccesoDelRenglon rotulo="Última sesión registrada" valor={valor} accion="Ver registros" onIr={() => onIrA('ejecuciones')} />
-                    {/* El período es el que devolvió la lectura, no un «últimos 7 días» fijo que podía no ser cierto (DL-091
-                        punto 2). Va debajo del valor y no en el rótulo, que corría la columna (recorrido del tutor, 29/11). */}
-                    <span className="nota datos__periodo">
-                      Período leído: {dia(`${c.period.start}T12:00:00Z`)} a {dia(`${c.period.end}T12:00:00Z`)}
-                    </span>
-                  </>
-                );
-              }}
-            </SegunLectura>
-          </dd>
-        </div>
-        <div>
-          <dt>Última revisión</dt>
-          <dd>
-            <SegunLectura lectura={contexto}>
-              {(c) => <UltimaRevision revision={c.previousReviews[0] ?? null} onVer={onVerRevision} />}
-            </SegunLectura>
-          </dd>
-        </div>
-      </dl>
-      {/* DL-211: el seguimiento no empezó y las versiones se leyeron sin ninguna: recién ahí, cómo se ve con el área en marcha. */}
-      {contexto?.ok && !contexto.datos.process && planes?.ok && planes.datos.length === 0 ? <EjemploDelResumenDelArea area="ENTRENAMIENTO" /> : null}
-      {contexto?.ok && contexto.datos.pendingReview.pending ? (
-        <Aviso tipo="info">
-          <p>Revisión pendiente desde el {dia(`${contexto.datos.pendingReview.since}T12:00:00Z`)}.</p>
-        </Aviso>
-      ) : null}
-    </section>
+    <LoPendiente area="ENTRENAMIENTO" hoy={hoy} ultima={ultima} extra={extra} sinLeerLaUltima={sinLeerLaUltima} pedirInformacion={pedirInformacion} onPreparar={onPreparar} onVerRevision={onVerRevision} onAbrirPlan={onAbrirPlan} />
+  );
+}
+
+/** «El ciclo de Entrenamiento» con sus fases y sus cinco cifras: lleva al Plan. */
+function CicloDeEntrenamiento({ lecturas, corte, hoy }: { lecturas: Lecturas; corte: string | null; hoy: string }) {
+  const cuerpo = useRef<HTMLDivElement>(null);
+  usePedido(['trn', 'plan', 'esfuerzo', 'tomas'], cuerpo);
+  const { href } = useEntrenamiento();
+  const { eje } = useResumenDelArea();
+  const { plan, tomas, vigente } = useLecturasDeEntrenamiento();
+  const cifras = useCifrasDeEntrenamiento(corte, lecturas.contexto !== null && lecturas.contexto !== undefined && !lecturas.contexto.ok);
+  const marco = useResumenDelMarco();
+  const resumen = marco && marco !== 'nada' && marco.training.available ? marco.training.summary : null;
+  const { planes, historia, contexto } = lecturas;
+  // Una lectura que falló no es «nada»: el ciclo se dibuja con lo que llegó y dice lo que falta (el aviso de arriba lo reintenta).
+  const sinContexto = contexto !== null && contexto !== undefined && !contexto.ok;
+  const fallo = (planes !== null && planes !== undefined && !planes.ok) || (historia !== null && historia !== undefined && !historia.ok);
+  const datos: DatosDelCiclo | null = (() => {
+    if (!planes?.ok || !historia?.ok || !(contexto?.ok || sinContexto)) return null;
+    const civil = (i: string) => fechaCivil(i, ZONA_DEL_RESUMEN);
+    const anterior = (f: string) => new Date(Date.parse(`${f}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+    const activadas = planes.datos.filter((p) => p.activatedAt).sort((a, b) => (a.activatedAt as string).localeCompare(b.activatedAt as string));
+    const calendario = plan.leido?.tipo === 'lista' ? calendarioDelPlan(plan.leido.datos) : null;
+    const ordenados = [...historia.datos].sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom));
+    const tramo = tramoDelCiclo(resumen, hoy);
+    return {
+      planes: activadas.map((p, i) => ({
+        desde: civil(p.activatedAt as string),
+        hasta: activadas[i + 1] ? anterior(civil(activadas[i + 1]!.activatedAt as string)) : null,
+        texto: `Versión ${i + 1} · desde el ${diaConSemana(civil(p.activatedAt as string), hoy)}`,
+      })),
+      fases: calendario?.fases ?? [],
+      finDelPlan: calendario?.fin ?? null,
+      objetivos: ordenados.map((o, i) => ({
+        desde: civil(o.effectiveFrom),
+        hasta: o.effectiveUntil ? anterior(civil(o.effectiveUntil)) : ordenados[i + 1] ? anterior(civil(ordenados[i + 1]!.effectiveFrom)) : null,
+        texto: `${o.objective.statement} · desde el ${diaConSemana(civil(o.effectiveFrom), hoy)}`,
+      })),
+      revisiones: (contexto?.ok ? contexto.datos.previousReviews : []).map((r) => ({ fecha: civil(r.recordedAt), resultado: ETIQUETA_DE_RESULTADO[r.result] })),
+      acordada: tramo?.tipo === 'RELOJ' ? { fecha: tramo.acordada, texto: `Revisión acordada para el ${diaConSemana(tramo.acordada, hoy)}` } : null,
+      tomas: tomas.lectura === null || tomas.lectura.tipo === 'no-disponible' ? null : tomas.lectura.tipo === 'lista' ? tomas.lectura.tomas.map((t) => ({ fecha: t.fecha, texto: t.datos.get('peso') ? `${numero(t.datos.get('peso')!.valor, 1)} kg` : 'sin peso' })) : [],
+      desdeLaRevision: corte,
+    };
+  })();
+  return (
+    <Pieza titulo="El ciclo de Entrenamiento" ancla="ciclo-del-area" destino={{ href: href('plan'), texto: 'Plan' }} clase="ra-pieza--entera" cuerpo={cuerpo} numeros={datos ? numerosDelCiclo(datos, 'Entrenamiento') : null}>
+      {sinContexto || fallo ? <p className="nota">No se pudo leer. {sinContexto ? 'Faltan las revisiones del ciclo' : 'Faltan las versiones del plan o del objetivo'}: el aviso de arriba lo vuelve a pedir.</p> : null}
+      {datos ? (
+        <CicloDelArea datos={datos} eje={eje} hoy={hoy} lectura={`El ciclo de Entrenamiento: ${datos.planes.length} ${datos.planes.length === 1 ? 'versión' : 'versiones'} del plan${vigente ? '' : ' (sin versión vigente)'}, ${datos.revisiones.length} ${datos.revisiones.length === 1 ? 'revisión' : 'revisiones'}${datos.acordada ? ` y la próxima acordada para el ${diaConSemana(datos.acordada.fecha, hoy)}` : ''}. La tabla de los números está debajo.`} />
+      ) : fallo ? null : (
+        <PiezaCargando que="el ciclo de Entrenamiento" forma="tarjeta" />
+      )}
+      {cifras ? <CincoCifras cifras={cifras} /> : <PiezaCargando que="las cifras del período" forma="tarjeta" />}
+    </Pieza>
   );
 }
 
