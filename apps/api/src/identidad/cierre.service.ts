@@ -14,6 +14,7 @@ import { retirarPropuestasPendientesDelTitular } from '../formularios/propuestas
 import { procedenciaDe, type ContextoDeSolicitud } from '../http/contexto';
 import { ErrorDeApi, errores } from '../http/errores';
 import { validarCuerpo } from '../http/validacion';
+import { momentoDeLaBase } from '../prisma/concurrencia';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditoriaService } from '../plataforma/auditoria.service';
 import { IdempotenciaService, type ResultadoIdempotente } from '../plataforma/idempotencia.service';
@@ -98,13 +99,16 @@ export class CierreService {
             titularId: actor.identidadId,
             actorId: actor.identidadId,
             procedencia,
-            momento: ctx.momentoDeRecepcion,
+            // Hora de la base, no la de llegada: la propuesta se cargó con la de la base y el CHECK `resuelta_en >= cargada_en`
+            // no admite que un reloj de Node atrasado deje el retiro antes (prisma/concurrencia.ts).
+            momento: await momentoDeLaBase(tx),
           });
           // DL-165 D-9 (FR-10; §4.5): cerrar la cuenta retira la autorización para compartir sus hábitos. Al final, con el
           // cerrojo de la autorización: una lectura de API-HBT-05 que empieza después ya la ve retirada.
-          await retirarAutorizacionDeHabitosPorCierre(tx, { personaId: actor.identidadId, procedencia, momento: ctx.momentoDeRecepcion });
+          // Los pedidos de acceso pendientes se resuelven con la hora de la base: `resuelto_en >= pedido_en` y el pedido nació con ella.
+          await retirarAutorizacionDeHabitosPorCierre(tx, { personaId: actor.identidadId, procedencia, momento: await momentoDeLaBase(tx) });
           // DL-163 D-13, ampliada (TB-55): también la de lo de otras áreas, con su cerrojo, después de la de los hábitos.
-          await retirarAutorizacionDeResumenesPorCierre(tx, { personaId: actor.identidadId, procedencia, momento: ctx.momentoDeRecepcion });
+          await retirarAutorizacionDeResumenesPorCierre(tx, { personaId: actor.identidadId, procedencia, momento: await momentoDeLaBase(tx) });
           // DL-175 (WP-HISTORIA-ANTERIOR): y cada autorización de su historia anterior, con su cerrojo, al final. La hora del
           // retiro es la de la base con el cerrojo tomado, no la de llegada (prisma/concurrencia.ts): una lectura que estaba en
           // curso queda antes del retiro también en el tiempo.
