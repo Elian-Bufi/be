@@ -34,6 +34,8 @@ import { TEXTOS_DE_LA_VUELTA as T } from '../textos-de-la-vuelta';
 import { TEXTOS_DEL_PULIDO as TP } from '../textos-del-pulido';
 import { COLOR, estilosPorTema, Rotulo, Superficie, SuperficieTocable } from '../ui';
 import { Verificando } from './tarjeta-de-inicio';
+import { GuiaDeLaPrimeraVez } from '../guia-en-la-pantalla';
+import { GUIA_DE_PERFIL } from '../guias-de-nutricion-e-inicio';
 
 /** El ícono del área de un profesional, el mismo de la barra. */
 export const ZONA_DEL_ALCANCE: Readonly<Record<Alcance, Zona>> = { NUTRICION: 'nutricion', ENTRENAMIENTO: 'entrenamiento', ANTROPOMETRIA: 'evolucion' };
@@ -79,6 +81,8 @@ export function PantallaDePerfil({ token, salir, ir }: { token: string; salir: (
 
   return (
     <View>
+      {/* La guía de la primera vez (maqueta del 2026-12-03): un ejemplo y sus pasos, una sola vez. */}
+      <GuiaDeLaPrimeraVez guia={GUIA_DE_PERFIL} />
       {/* Quién sos: el nombre que ven tus profesionales y tu identificador BE, con «Compartir». */}
       <View style={estilos.quienSos}>
         {/* DL-219: tu foto, si tenés; si no, el ícono de siempre. El nombre está al lado: la foto es decorativa. */}

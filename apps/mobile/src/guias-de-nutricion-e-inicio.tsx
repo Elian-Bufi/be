@@ -11,10 +11,12 @@ import { StyleSheet, Text, View } from 'react-native';
 import { ObjetivoDeLaGuia, type DefinicionDeGuia } from './guia-en-la-pantalla';
 import { Icono } from './icono';
 import { AYUDA_DE_LA_COMIDA_DEL_PLAN } from './pasos-de-las-ayudas';
+import { TEXTOS_DE_LA_VUELTA } from './textos-de-la-vuelta';
 import { estilosPorTema } from './ui';
 import { sombraDeVidrio } from './vidrio';
 
 const R = COPY_REGISTRO_DE_COMIDAS;
+const T = TEXTOS_DE_LA_VUELTA;
 
 /** Un botón de ejemplo: se ve como el de la pantalla, pero no se toca (el ejemplo entero no recibe toques). */
 function BotonDeEjemplo({ texto, principal = false }: { texto: string; principal?: boolean }) {
@@ -133,6 +135,62 @@ export const GUIA_DE_INICIO: DefinicionDeGuia = {
   ],
 };
 
+function EjemploDePerfil() {
+  return (
+    <View style={estilos.columna}>
+      <ObjetivoDeLaGuia clave="quien">
+        <View style={[estilos.tarjeta, estilos.encabezado]}>
+          <View style={estilos.circulo}>
+            <Icono nombre="persona" tamano={24} tono="acento" />
+          </View>
+          <View style={estilos.mitad}>
+            <Text style={estilos.titulo}>Ana Pérez</Text>
+            <Text style={estilos.tenue}>be-7K2M-9QXA</Text>
+          </View>
+          <Icono nombre="solicitar" tamano={20} tono="acento" />
+        </View>
+      </ObjetivoDeLaGuia>
+      <ObjetivoDeLaGuia clave="informacion">
+        <View style={estilos.par}>
+          {[T.misDatos, T.quienVeQue].map((titulo) => (
+            <View key={titulo} style={[estilos.tarjeta, estilos.mitad]}>
+              <Text style={estilos.titulo}>{titulo}</Text>
+            </View>
+          ))}
+        </View>
+      </ObjetivoDeLaGuia>
+      <ObjetivoDeLaGuia clave="habitos">
+        <View style={estilos.tarjeta}>
+          <Text style={estilos.tenue}>{T.habitosYFormularios}</Text>
+          <Text style={estilos.titulo}>{T.misHabitos}</Text>
+          <Text style={estilos.titulo}>{T.paraResponder}</Text>
+        </View>
+      </ObjetivoDeLaGuia>
+    </View>
+  );
+}
+
+/** Perfil no tiene una ayuda propia: la de la guía hace que exista el (?) que señala su último paso. */
+export const AYUDA_DE_PERFIL = {
+  titulo: 'Cómo se usa Perfil',
+  pasos: [
+    { titulo: 'Quién sos', texto: 'Tu nombre y tu identificador BE. Con el botón de compartir se lo pasás a un profesional.' },
+    { titulo: T.tuInformacion, texto: `En «${T.misDatos}» cambiás tus datos; en «${T.quienVeQue}», decidís qué ve cada profesional.` },
+    { titulo: T.habitosYFormularios, texto: 'Lo que les contás a tus profesionales: tus hábitos y los formularios que te mandan para responder.' },
+  ],
+} as const;
+
+export const GUIA_DE_PERFIL: DefinicionDeGuia = {
+  clave: 'perfil',
+  Ejemplo: () => <EjemploDePerfil />,
+  ayuda: AYUDA_DE_PERFIL,
+  pasos: [
+    { objetivo: 'quien', titulo: AYUDA_DE_PERFIL.pasos[0].titulo, texto: AYUDA_DE_PERFIL.pasos[0].texto },
+    { objetivo: 'informacion', titulo: AYUDA_DE_PERFIL.pasos[1].titulo, texto: AYUDA_DE_PERFIL.pasos[1].texto },
+    { objetivo: 'habitos', titulo: AYUDA_DE_PERFIL.pasos[2].titulo, texto: AYUDA_DE_PERFIL.pasos[2].texto },
+  ],
+};
+
 const estilos = estilosPorTema((COLOR) => ({
   columna: { gap: 10 },
   tarjeta: {
@@ -164,4 +222,5 @@ const estilos = estilosPorTema((COLOR) => ({
   encabezado: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   par: { flexDirection: 'row', gap: 10 },
   mitad: { flex: 1 },
+  circulo: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: COLOR.superficieElevada },
 }));

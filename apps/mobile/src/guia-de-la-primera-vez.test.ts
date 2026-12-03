@@ -135,10 +135,11 @@ describe('lo que dicen las guías', () => {
     }
   });
 
-  test('las pantallas principales montan su guía: Mi evolución (cada pestaña), Nutrición · Hoy e Inicio', () => {
+  test('las pantallas principales montan su guía: Mi evolución (cada pestaña), Nutrición · Hoy, Inicio y Perfil', () => {
     expect(leer('pantallas/antropometria.tsx')).toContain('<GuiaDeLaPrimeraVez key={visible} guia={GUIAS_DE_MI_EVOLUCION[visible]} />');
     expect(leer('pantallas/nutricion.tsx')).toContain("{visible === 'HOY' ? <GuiaDeLaPrimeraVez guia={GUIA_DE_NUTRICION_HOY} /> : null}");
     expect(leer('pantallas/inicio.tsx')).toContain('<GuiaDeLaPrimeraVez guia={GUIA_DE_INICIO} />');
+    expect(leer('pantallas/perfil.tsx')).toContain('<GuiaDeLaPrimeraVez guia={GUIA_DE_PERFIL} />');
     // La hoja del (?) ofrece volver a verla.
     expect(leer('cabecera.tsx')).toContain('verLaGuia={guia}');
   });
