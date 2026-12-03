@@ -110,7 +110,9 @@ export function useAncho(ref: RefObject<Element | null>, inicial = 520): number 
     const o = new ResizeObserver(medir);
     o.observe(el);
     return () => o.disconnect();
-  }, [ref]);
+    // El elemento puede aparecer después (una pieza que termina de leer): se vuelve a mirar cuando cambia.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ref, ref.current]);
   return ancho;
 }
 
@@ -244,7 +246,9 @@ export function LosNumeros({ titulo, cabecera, filas }: NumerosDeLaPieza) {
         {abierta ? 'Ocultar los números' : 'Ver los números'}
         <span className="visualmente-oculto"> de «{titulo}»</span>
       </button>
-      <table id={id} className={abierta ? 'ra-numeros__tabla' : 'visualmente-oculto'}>
+      {/* Oculta, la tabla va adentro de un bloque oculto: una tabla no se achica a 1 px y ensanchaba la página. */}
+      <div className={abierta ? 'ra-numeros__marco' : 'visualmente-oculto'}>
+      <table id={id} className="ra-numeros__tabla">
         <caption>{titulo}</caption>
         <thead>
           <tr>
@@ -271,6 +275,7 @@ export function LosNumeros({ titulo, cabecera, filas }: NumerosDeLaPieza) {
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

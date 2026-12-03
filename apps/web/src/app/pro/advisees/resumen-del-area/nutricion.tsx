@@ -230,8 +230,10 @@ function GraficoPorDia({ serie, metrica, eje, hoy, corte, alto, conDias }: { ser
   const arriba = 40;
   const abajo = alto - (conDias ? 30 : 14);
   const y = (v: number) => abajo - ((v - bajo) / (alto2 - bajo || 1)) * (abajo - arriba);
-  const paso2 = metrica === 'ENERGY' ? (alto2 - bajo > 1500 ? 1000 : 500) : alto2 - bajo > 150 ? 50 : alto2 - bajo > 60 ? 20 : 10;
-  const marcas = Array.from({ length: 8 }, (_, i) => Math.ceil(bajo / paso2) * paso2 + i * paso2).filter((v) => v > bajo && v < alto2).slice(0, 3);
+  // El paso de la grilla: el más chico que deja al menos 24 px entre dos marcas (sin rótulos encimados).
+  const pxPorUnidad = (abajo - arriba) / (alto2 - bajo || 1);
+  const paso2 = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000].find((x) => x * pxPorUnidad >= 24) ?? 5000;
+  const marcas = Array.from({ length: 8 }, (_, i) => Math.ceil(bajo / paso2) * paso2 + i * paso2).filter((v) => v > bajo && v < alto2).slice(0, 4);
   const unidad = UNIDAD[metrica];
   return (
     <div className="ra-por-dia" ref={caja}>

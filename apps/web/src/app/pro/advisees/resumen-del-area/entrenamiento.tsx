@@ -126,7 +126,7 @@ export function ProveedorDeLecturasDeEntrenamiento({
   const plan = useLeido(pedidas.has('plan') && vigente ? `ra-plan|${vigente.planId}` : null, async () =>
     leidoDe(await compartirLecturaEnCurso(`objetivos|${vigente!.planId}`, () => limitarLectura(() => api.planConObjetivos(token, vigente!.planId))), sesionPerdida),
   );
-  const elegidos = useMemo(() => ejerciciosConMasSesiones(contexto?.registeredExecutions ?? [], periodo.desde, hoy, 4), [contexto, periodo.desde, hoy]);
+  const elegidos = useMemo(() => ejerciciosConMasSesiones(contexto?.registeredExecutions ?? [], periodo.desde, hoy, 5), [contexto, periodo.desde, hoy]);
   const fuerza = useLeido(pedidas.has('fuerza') && contexto ? `ra-fuerza|${asesoradoId}|${periodo.desde}|${hoy}|${elegidos.map((e) => e.exerciseId).join(',')}` : null, async () => {
     const lista = elegidos.map((e) => ({ ...e, estimable: entraEnLaEstimacion(e.exerciseId) }));
     const rs = await Promise.all(
@@ -280,8 +280,8 @@ export function LaAgenda({ corte }: { corte: string | null }) {
       const rombo = (clase: string) => <path d={`M${x} ${y - 7.5}l7.5 7.5-7.5 7.5-7.5-7.5z`} className={clase} />;
       return (
         <g key={k} data-globo={globo}>
-          {estado === 'REGISTRADA' ? <circle cx={x} cy={y} r={7.5} className="ra-dato" /> : null}
-          {estado === 'OTRO_DIA' ? rombo('ra-dato') : null}
+          {/* Una sesión registrada es un punto lleno, también la que no cae en una fecha prevista (el globo lo dice). */}
+          {estado === 'REGISTRADA' || estado === 'OTRO_DIA' ? <circle cx={x} cy={y} r={7.5} className="ra-dato" /> : null}
           {estado === 'PLAN_SIN_REGISTRO' ? rombo('ra-rombo') : null}
           {estado === 'HOY_PLAN' || estado === 'DESPUES' ? rombo('ra-rombo ra-rombo--punteado') : null}
           {estado === 'HECHA_OTRO_DIA' ? rombo('ra-rombo ra-rombo--punteado') : null}
@@ -579,7 +579,7 @@ export function SeriesPorMusculo() {
           <LeyendaDeLaPieza
             items={[
               [<svg key="a" viewBox="0 0 14 10" aria-hidden="true"><rect x={1} y={2} width={12} height={6} rx={1.5} className="ra-hueca" /></svg>, 'indicado en el plan'],
-              [<svg key="b" viewBox="0 0 14 10" aria-hidden="true"><rect x={1} y={2} width={12} height={6} rx={1.5} className="ra-dato" /></svg>, `registrado, media de ${enDias(datos.tramo.semanas * 7).replace('días', 'días')} (${numero(datos.tramo.semanas)} ${datos.tramo.semanas === 1 ? 'semana' : 'semanas'})`],
+              [<svg key="b" viewBox="0 0 14 10" aria-hidden="true"><rect x={1} y={2} width={12} height={6} rx={1.5} className="ra-dato" /></svg>, `registrado, media por semana de ${numero(datos.tramo.semanas)} ${datos.tramo.semanas === 1 ? 'semana' : 'semanas'}`],
             ]}
           />
         ) : null
@@ -606,7 +606,10 @@ export function UnoRMEstimado() {
       const porSemana = unoRM ?? mejores.map((m) => (m ? m.carga : null));
       const valores = porSemana.filter((v): v is number => v !== null);
       return { f, mejor, porSemana, tipo: unoRM ? ('1RM' as const) : ('MEJOR_SERIE' as const), primera: valores[0] ?? null, ultima: valores.at(-1) ?? null };
-    });
+    })
+      // Los cuatro con algo que dibujar: uno sin estimación ni series con carga (una caminata) deja su lugar al siguiente.
+      .filter((x) => x.porSemana.some((v) => v !== null) || x.f.puntos.tipo === 'error')
+      .slice(0, 4);
   }, [fuerza.leido, contexto, eje]);
   let contenido: ReactNode;
   if (!contexto || fuerza.leido === null) contenido = <PiezaCargando que="el 1RM estimado" />;

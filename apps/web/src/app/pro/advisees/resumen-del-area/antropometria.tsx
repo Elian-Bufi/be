@@ -308,7 +308,7 @@ function ComoSeTomo({ tomas, preparar }: { tomas: readonly TomaDeLaComposicion[]
     ...(pliegues > 0 ? [{ rotulo: 'Pliegues', valor: `${numero(pliegues)} sitios`, fuente: 'medido' }] : []),
     ...(perimetros > 0 ? [{ rotulo: 'Perímetros', valor: `${numero(perimetros)} sitios`, fuente: 'medido' }] : []),
     ...(reparto ? reparto.partes.filter((p) => p.clave !== 'resto').map((p) => ({ rotulo: p.nombre, valor: p.clave === 'libre' ? 'por diferencia' : p.clave === 'grasa' ? metodosDelReparto(reparto.metodo).grasa : metodosDelReparto(reparto.metodo).musculo, fuente: 'calculado, estimación' })) : []),
-    ...(reparto?.resto ? [{ rotulo: 'Resto', valor: reparto.resto, fuente: 'calculado' }] : []),
+    ...(reparto?.resto ? [{ rotulo: 'Resto', valor: 'por diferencia con el peso', fuente: 'calculado' }] : []),
     ...(peso ? [{ rotulo: 'Peso', valor: `${numeroConPrecision(peso.valor, 1)} ${peso.unidad}`, fuente: peso.clase === 'MEASURED' ? 'medido' : 'informado' }] : []),
     { rotulo: 'Sin revisiones', valor: 'lo nuevo se mira en el período' },
   ];

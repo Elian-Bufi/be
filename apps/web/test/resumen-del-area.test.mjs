@@ -82,7 +82,8 @@ test('RA-W03 · la pieza se toca entera y lleva a su sección; los controles de 
 });
 
 test('RA-W04 · «Ver los números» no está a la vista; la tabla gemela, siempre para el lector de pantalla', () => {
-  assert.match(BASE, /<table id=\{id\} className=\{abierta \? 'ra-numeros__tabla' : 'visualmente-oculto'\}>/);
+  // Oculta en un bloque (una tabla no se achica a 1 px y ensanchaba la página), y a la vista con «Ver los números».
+  assert.match(BASE, /<div className=\{abierta \? 'ra-numeros__marco' : 'visualmente-oculto'\}>\n\s*<table id=\{id\} className="ra-numeros__tabla">/);
   assert.match(CSS, /\.ra-numeros__boton:not\(:focus-visible\):not\(\[aria-expanded='true'\]\) \{\n\s*position: absolute;/);
   // Cada gráfico con su tabla.
   for (const [nombre, f, n] of [

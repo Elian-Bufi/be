@@ -92,6 +92,7 @@ export function CicloDelArea({ datos, eje, hoy, lectura }: { datos: DatosDelCicl
   const yR = yDe(2);
   datos.revisiones
     .filter((r) => r.fecha >= inicio && r.fecha <= hoy)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha))
     .forEach((r, i) => {
       const cx = x(r.fecha) + 2;
       const conRotulo = cx - ultimoRotulo >= 70 && cx < xHoy - 30;
