@@ -10,6 +10,7 @@ import {
   type FichaVisualDeEjercicio,
   clasificacionEnUnRenglon,
   enOrdenAlfabetico,
+  equipamientoPrincipal,
   filtrarElCatalogo,
   NOMBRE_DE_LAS_ARTICULACIONES,
   NOMBRE_DEL_EQUIPAMIENTO,
@@ -196,7 +197,7 @@ export function CatalogoDeBe({ token, sesionPerdida }: { token: string; sesionPe
                 <Miniatura token={token} ficha={fichaDe(e)} nombre={e.name} sesionPerdida={sesionPerdida} />
                 <span className="catalogo-para-elegir__textos">
                   <span className="catalogo-para-elegir__nombre">{e.name}</span>
-                  <span className="nota catalogo-para-elegir__clasificacion">{clasificacionEnUnRenglon(e.classification) ?? 'Sin clasificar'}</span>
+                  <DatosDelEjercicio e={e} />
                 </span>
                 {/* «Otro» no es un dato: parece que falta algo. No se muestra (Elián, 2/12); el filtro por patrón sigue igual. */}
                 {e.classification?.movementPattern && e.classification.movementPattern !== 'OTHER' ? <span className="etiqueta-de-dato">{NOMBRE_DEL_PATRON[e.classification.movementPattern]}</span> : null}
@@ -206,6 +207,33 @@ export function CatalogoDeBe({ token, sesionPerdida }: { token: string; sesionPe
         ) : null}
       </div>
     </section>
+  );
+}
+
+/**
+ * C03 (2/12): el grupo muscular y el equipamiento, a la vista, como fichas finas (el grupo, en su peso); las articulaciones
+ * siguen en la letra de las notas. El lector de pantalla oye qué es cada uno («Grupo muscular: Abdomen»).
+ */
+function DatosDelEjercicio({ e }: { e: EjercicioEncontrado }) {
+  const c = e.classification;
+  const equipo = c ? equipamientoPrincipal(c.equipment) : null;
+  if (!c || (!c.muscleGroup && !equipo && !c.joints)) return <span className="nota catalogo-para-elegir__clasificacion">{clasificacionEnUnRenglon(c) ?? 'Sin clasificar'}</span>;
+  return (
+    <span className="catalogo-para-elegir__clasificacion catalogo-de-be__datos">
+      {c.muscleGroup ? (
+        <span className="catalogo-de-be__dato catalogo-de-be__dato--grupo" data-dato="grupo">
+          <span className="visualmente-oculto">Grupo muscular: </span>
+          {NOMBRE_DEL_GRUPO_MUSCULAR[c.muscleGroup]}
+        </span>
+      ) : null}
+      {equipo ? (
+        <span className="catalogo-de-be__dato" data-dato="equipamiento">
+          <span className="visualmente-oculto">Equipamiento: </span>
+          {NOMBRE_DEL_EQUIPAMIENTO[equipo]}
+        </span>
+      ) : null}
+      {c.joints ? <span className="nota">{NOMBRE_DE_LAS_ARTICULACIONES[c.joints]}</span> : null}
+    </span>
   );
 }
 
@@ -231,7 +259,7 @@ function Miniatura({ token, ficha, nombre, sesionPerdida }: { token: string; fic
   }, [imagen, aLaVista]);
   return (
     <span ref={caja} className="catalogo-de-be__miniatura" data-con-imagen={imagen ? '' : undefined}>
-      {imagen && aLaVista ? <ImagenGuardadaDeEjercicio token={token} medioId={imagen.mediaId} nombre={nombre} textoAlternativo={imagen.altText} sesionPerdida={sesionPerdida} chica /> : <Icono nombre="entrenamiento" tamano={20} />}
+      {imagen && aLaVista ? <ImagenGuardadaDeEjercicio token={token} medioId={imagen.mediaId} nombre={nombre} textoAlternativo={imagen.altText} sesionPerdida={sesionPerdida} chica /> : <Icono nombre="entrenamiento" tamano={24} />}
     </span>
   );
 }

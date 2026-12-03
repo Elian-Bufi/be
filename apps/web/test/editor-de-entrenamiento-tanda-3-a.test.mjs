@@ -207,6 +207,16 @@ test('TEST-ET3-28 · «Catálogo de BE» es lo que no cargó ningún profesional
   assert.match(leer('../../api/src/entrenamiento/catalogo.service.ts'), /\.\.\.\(conClasificacion \? \{ loadedByProfessional: f\.creadoPorId !== null \} : \{\}\),/);
 });
 
+test('C02 y C03 (2/12) · el «Catálogo de BE» con filas más altas, la imagen al doble y entera en un recuadro claro, y el grupo muscular y el equipamiento a la vista (mutaciones: volver a la miniatura de 3,5 rem, recortar la imagen, esconder el grupo en la línea gris)', () => {
+  const fila = CSS.slice(CSS.indexOf('.catalogo-de-be__lista .catalogo-de-be__miniatura {'));
+  assert.match(fila, /^\.catalogo-de-be__lista \.catalogo-de-be__miniatura \{\s*width: 7rem;\s*height: 5\.2rem;/);
+  assert.match(CSS, /\.catalogo-de-be__lista \.catalogo-de-be__miniatura \.imagen-de-receta\.imagen-de-ejercicio \{\s*object-fit: contain;/);
+  assert.match(CSS, /@media \(min-width: 75rem\) \{\s*\.catalogo-de-be__lista \{\s*display: grid;\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/);
+  assert.match(DE_BE, /<span className="visualmente-oculto">Grupo muscular: <\/span>\s*\{NOMBRE_DEL_GRUPO_MUSCULAR\[c\.muscleGroup\]\}/);
+  assert.match(DE_BE, /<span className="visualmente-oculto">Equipamiento: <\/span>\s*\{NOMBRE_DEL_EQUIPAMIENTO\[equipo\]\}/);
+  assert.match(DE_BE, /<DatosDelEjercicio e=\{e\} \/>/);
+});
+
 test('TEST-ET3-29 · accesibilidad: una parada de Tab por fila en «Días de la semana» y un solo nombre en la barra de fases', () => {
   assert.match(CUADROS, /const paradaDe = \(n: number, c: number\) => \(\(activa\[n\] \?\? 0\) === c \? 0 : -1\);/);
   assert.match(CUADROS, /tabIndex=\{paradaDe\(n, 0\)\}\n\s*onFocus=\{\(\) => enfocada\(n, 0\)\}/);

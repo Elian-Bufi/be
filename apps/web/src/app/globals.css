@@ -19330,6 +19330,68 @@ p.cifra-del-espacio__desglose {
   font-size: 1.1rem;
 }
 
+/*
+ * C02 y C03 (Elián, 2/12): en el «Catálogo de BE», filas más altas con la imagen al doble, entera («contain») en un
+ * recuadro claro en los dos temas (las fotos son de fondo blanco); el grupo muscular y el equipamiento, en fichas finas a la
+ * vista. En pantallas anchas, dos columnas: siguen entrando muchos ejercicios y la etiqueta del patrón no queda lejos.
+ */
+.catalogo-de-be__lista .catalogo-para-elegir__ejercicio {
+  gap: 0.85rem;
+  min-height: 6rem;
+  padding: 0.5rem 0.35rem;
+}
+
+.catalogo-de-be__lista .catalogo-de-be__miniatura {
+  width: 7rem;
+  height: 5.2rem;
+  padding: 0.2rem;
+  border: 1px solid var(--borde);
+  background: #f7f9fc;
+  color: #5b6b7f;
+}
+
+.catalogo-de-be__lista .catalogo-de-be__miniatura .imagen-de-receta.imagen-de-ejercicio {
+  object-fit: contain;
+  background: transparent;
+}
+
+.catalogo-de-be__lista .catalogo-para-elegir__textos {
+  gap: 0.3rem;
+}
+
+.catalogo-de-be__datos {
+  gap: 0.3rem 0.4rem;
+}
+
+.catalogo-de-be__dato {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.05rem 0.55rem;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--fondo-suave);
+  color: var(--texto);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.catalogo-de-be__dato--grupo {
+  font-weight: 600;
+}
+
+.catalogo-de-be__datos > .nota {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+@media (min-width: 75rem) {
+  .catalogo-de-be__lista {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.5rem;
+  }
+}
+
 .catalogo-para-elegir__ejercicio[data-elegido] {
   background: var(--fondo-suave);
 }
