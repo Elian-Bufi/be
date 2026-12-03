@@ -19,8 +19,20 @@ export interface AlmacenDeMedios {
   guardar(tx: Tx, medioId: string, bytes: Buffer): Promise<void>;
   /** Los bytes de un medio, o `null` si no hay (pendiente o suprimido). */
   leer(tx: Tx, medioId: string): Promise<Buffer | null>;
-  /** Borra los bytes. El medio ya tiene que estar SUPRIMIDO (la base lo exige). */
+  /** Borra los bytes, sus variantes y el original que pudo quedar de una recodificación. El medio ya tiene que estar SUPRIMIDO (la base lo exige). */
   suprimir(tx: Tx, medioId: string): Promise<void>;
+  /**
+   * Imágenes en WebP, con cuidado · dónde queda el original de un medio que se recodifica: «original/<medio>». En
+   * `postgres` es la fila de `original_de_medio`; en un almacenamiento de objetos sería el objeto con esa clave.
+   */
+  claveDelOriginal(medioId: string): string;
+  /** Guarda al lado lo que estaba guardado antes de recodificar. La recodificación, con su clave, ya tiene que existir (la base lo exige). */
+  guardarOriginal(tx: Tx, medioId: string, original: { readonly tipo: string; readonly sha256: string; readonly contenido: Buffer }): Promise<void>;
+  /**
+   * Deshacer: vuelve a poner el original como lo guardado y lo borra de al lado, sin que los bytes salgan del
+   * almacenamiento. La reversión ya tiene que existir (la base lo exige). Devuelve si había original.
+   */
+  restaurarOriginal(tx: Tx, medioId: string): Promise<boolean>;
   /**
    * DL-191 · guarda una variante WebP de la imagen de una receta. Si ya está (dos lecturas que la generaron a la vez), no
    * hace nada: las dos son la misma recodificación de lo mismo.
@@ -48,7 +60,27 @@ export class AlmacenDeMediosEnPostgres implements AlmacenDeMedios {
 
   async suprimir(tx: Tx, medioId: string): Promise<void> {
     await tx.varianteGuardadaDeMedio.deleteMany({ where: { medioId } });
+    // Imágenes en WebP: el JPEG que quedó al lado de una recodificación también es un byte del medio (08:451).
+    await tx.originalDeMedio.deleteMany({ where: { medioId } });
     await tx.contenidoDeMedio.deleteMany({ where: { medioId } });
+  }
+
+  claveDelOriginal(medioId: string): string {
+    return `original/${medioId}`;
+  }
+
+  async guardarOriginal(tx: Tx, medioId: string, original: { readonly tipo: string; readonly sha256: string; readonly contenido: Buffer }): Promise<void> {
+    // Prisma pide un Uint8Array sobre un ArrayBuffer propio, como en `guardar`.
+    await tx.originalDeMedio.create({ data: { medioId, tipo: original.tipo, bytes: original.contenido.length, sha256: original.sha256, contenido: new Uint8Array(original.contenido) } });
+  }
+
+  async restaurarOriginal(tx: Tx, medioId: string): Promise<boolean> {
+    // Dentro de la base: los bytes no viajan a quien corre el comando.
+    const restaurados = await tx.$executeRaw`
+      UPDATE "contenido_de_medio" c SET "bytes" = o."contenido" FROM "original_de_medio" o WHERE o."medio_id" = c."medio_id" AND c."medio_id" = ${medioId}::uuid`;
+    if (restaurados === 0) return false;
+    await tx.originalDeMedio.delete({ where: { medioId } });
+    return true;
   }
 
   async guardarVariante(tx: Tx, medioId: string, variante: VarianteDeMedio, imagen: ImagenGuardable<'image/webp'>): Promise<void> {

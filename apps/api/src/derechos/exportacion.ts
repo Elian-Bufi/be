@@ -86,10 +86,12 @@ export async function armarExportacion(tx: Tx, titularId: string, dominios: read
         LEFT JOIN "perfil_profesional" pp ON pp."identidad_id" = n."autor_id"
        WHERE n."asesorado_id" = ${titularId}::uuid ORDER BY n."momento_de_registro"`),
     // Imágenes en WebP (2026-12-02): un medio de antes que pasó de JPEG a WebP va con su recodificación (lo que estaba
-    // guardado y lo que quedó), sin quién la corrió; los demás, con `recodificacion: null`.
+    // guardado, lo que quedó y dónde quedó el original), sin quién la corrió; los demás, con `recodificacion: null`. Si se
+    // deshizo, `reversion` dice cuándo (sin quién); si no, null.
     medios: await filas(tx.$queryRaw`
       SELECT (to_jsonb(m) - 'procedencia')
-             || jsonb_build_object('recodificacion', (SELECT to_jsonb(r) - 'procedencia' - 'operador' FROM "recodificacion_de_medio" r WHERE r."medio_id" = m."id")) AS "fila"
+             || jsonb_build_object('recodificacion', (SELECT to_jsonb(r) - 'procedencia' - 'operador' FROM "recodificacion_de_medio" r WHERE r."medio_id" = m."id"),
+                                   'reversion', (SELECT to_jsonb(v) - 'procedencia' - 'operador' FROM "reversion_de_recodificacion" v WHERE v."medio_id" = m."id")) AS "fila"
         FROM "medio" m
        WHERE m."propietario_id" = ${titularId}::uuid ORDER BY m."momento_de_registro"`),
     notasPropiasDeSusProfesionales: await filas(tx.$queryRaw`

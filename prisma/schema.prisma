@@ -3976,10 +3976,47 @@ model RecodificacionDeMedio {
   operador          String
   procedencia       Json
   momentoDeRegistro DateTime @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+  /// Dónde quedó el original (lo de antes): «original/<medio>», la fila de `original_de_medio` en el almacenamiento
+  /// `postgres`. Desde la migración `20261203140000_originales_de_medios_en_webp` una recodificación no se confirma sin
+  /// él; las de antes (sin original) quedan con null.
+  claveDelOriginal  String?  @map("clave_del_original")
 
-  medio Medio @relation(fields: [medioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  medio     Medio                      @relation(fields: [medioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  original  OriginalDeMedio?
+  reversion ReversionDeRecodificacion?
 
   @@map("recodificacion_de_medio")
+}
+
+/// Imágenes en WebP, con cuidado (revisión del 2026-12-02) — Los bytes que estaban guardados antes de recodificar un
+/// medio, al lado, con la clave «original/<medio>»: así la conversión tiene vuelta atrás (`a-webp-deshacer`). Entra solo
+/// si es exactamente lo de antes (el SHA-256 lo calcula la base); no se reescribe; se borra al suprimir el medio o al
+/// deshacer, cuando sus bytes ya volvieron a su lugar (triggers).
+model OriginalDeMedio {
+  medioId           String   @id @map("medio_id") @db.Uuid
+  tipo              String
+  bytes             Int
+  sha256            String
+  contenido         Bytes
+  momentoDeRegistro DateTime @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  recodificacion RecodificacionDeMedio @relation(fields: [medioId], references: [medioId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("original_de_medio")
+}
+
+/// Imágenes en WebP, con cuidado — Deshacer una recodificación: lo guardado vuelve de WebP a lo de antes, con el original
+/// que quedó al lado. Una vez por medio, de solo agregar; la base deja la vuelta solo con esta fila y comprueba al
+/// confirmar que el medio y sus bytes volvieron los dos. Un medio deshecho no se vuelve a convertir.
+model ReversionDeRecodificacion {
+  medioId           String   @id @map("medio_id") @db.Uuid
+  operador          String
+  procedencia       Json
+  momentoDeRegistro DateTime @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  recodificacion RecodificacionDeMedio @relation(fields: [medioId], references: [medioId], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("reversion_de_recodificacion")
 }
 
 /// DL-191 (WP-RECETARIO-E-IMAGENES, REC-01): las dos medidas de la imagen de una receta. MINIATURA, 400 px en el lado
