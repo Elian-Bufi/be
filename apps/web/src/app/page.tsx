@@ -1,17 +1,25 @@
-import { AVISOS_DE_PRUEBA } from '@be/domain';
+import { ALCANCES, AVISOS_DE_PRUEBA, importeEnPesos, PERSONAS_POR_BLOQUE, PRECIO_POR_AREA } from '@be/domain';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
 import { AvisoDeLlegada } from '../components/aviso-de-llegada';
 import { DescargaDeLaApp } from '../components/descarga-de-la-app';
-import { Encabezado } from '../components/encabezado';
-import { Icono } from '../components/icono';
+import { MenuDeCuenta } from '../components/menu-de-cuenta';
 import { Pie } from '../components/pie';
 import { PortadaConSesion } from '../components/portada-con-sesion';
+import { Astro } from '../components/presentacion/astro';
+import { Lupa, Marco, Telefono } from '../components/presentacion/capturas';
+import { CarruselDeTelefonos } from '../components/presentacion/carrusel-de-telefonos';
+import { Carriles } from '../components/presentacion/carriles';
+import { DatosDeLaLamina } from '../components/presentacion/datos-de-la-lamina';
+import { LaminaDeMuestra } from '../components/presentacion/lamina-de-muestra';
+import { epley, numero, RANGO_DEL_PLAN, SERIES_DE_NOVIEMBRE } from '../components/presentacion/muestra';
 import { MuestraEnElTiempo } from '../components/presentacion/muestra-en-el-tiempo';
 import { Precios } from '../components/presentacion/precios';
 import { AVISOS_DE_PRUEBA_VISIBLES } from '../lib/ambiente';
 import { COPY_DESCARGA } from '../lib/descarga-de-la-app';
+import { LETRAS_DE_LA_PORTADA } from '../letra/letra-de-la-portada';
+import isotipo from '../marca/isotipo-96.png';
 import './presentacion.css';
 
 export const metadata: Metadata = {
@@ -21,345 +29,861 @@ export const metadata: Metadata = {
 };
 
 /**
- * La portada pública: la página oficial de BE para profesionales (pedido de Dirección del 2026-12-02, para la
- * presentación del 4/12), sin dejar de servir a la persona ni el acceso (el estado `PUBLIC` de B10-02 §3).
- * El orden es el de una página que presenta un servicio: la promesa (el seguimiento en el tiempo, con las tres áreas en
- * un mismo lugar), el problema en el idioma del profesional, cada área con lo que tiene de verdad, cómo se complementan
- * (el diferencial, con una muestra que se puede tocar), la app de la persona, cómo se empieza, los precios, las
- * preguntas frecuentes y el cierre. Al final, «La app para Android» (PG-06, `DescargaDeLaApp`), donde lleva
- * «Soy una persona: descargá la app».
+ * La portada pública: la página oficial de BE para profesionales, en alta gama (pedido de Dirección del 2026-12-02;
+ * maqueta A aprobada, «el instrumento»), sin dejar de servir a la persona ni el acceso (el estado `PUBLIC` de B10-02 §3).
+ * Bandas a todo el ancho que alternan el Azul noche de la tapa y un blanco limpio (`presentacion.css`):
+ * - la portada: la esfera dentro de un cuadrante de 12 semanas (`Astro`), la promesa y los carriles de una persona de
+ *   muestra (`Carriles`); debajo, la ficha de la persona cruzando el borde;
+ * - 01 el día a día, 02 cómo se complementan (el instrumento de 12 semanas que se puede tocar, `MuestraEnElTiempo`, y
+ *   «Patrones» de verdad), 03 las tres áreas con sus láminas (`LaminaDeMuestra`) y sus capturas, 04 la app de la persona
+ *   (tres teléfonos con pantallas reales, `CarruselDeTelefonos`, y el registro diario), 05 cómo funciona, 06 los precios
+ *   (`Precios`, del dominio) y 07 las preguntas frecuentes;
+ * - el cierre: el llamado a sumarse, «La app para Android» (PG-06, `DescargaDeLaApp`, con su ancla `#la-app`) y la regla
+ *   de 12 semanas: la página abre y cierra con el mismo instrumento.
  * Reglas de la página: en presente y como sistema terminado; ni testimonios, ni cifras de clientes, ni promesas de
- * resultados de salud; los nombres reales de las funciones y de los métodos, verificados en el código. Lo que BE no hace
- * (02 §14; RNF-ACC-002) sigue a la vista, en las preguntas frecuentes. Las capturas son de personas de muestra, sin
- * correos ni nombres de profesionales (`public/presentacion`). Los avisos de prueba (08 §33) salen del ambiente (UF-08).
+ * resultados de salud; los nombres reales de las funciones y de los métodos. Lo que BE no hace (02 §14; RNF-ACC-002) sigue
+ * a la vista, en las preguntas frecuentes. Las capturas y los gráficos son de personas de muestra, y lo dicen. Los avisos
+ * de prueba (08 §33) salen del ambiente (UF-08).
  * Con la sesión abierta no se muestra: `PortadaConSesion` lleva a la persona a su inicio (DL-025, 2026-10-17).
  */
 export default function Inicio() {
+  const desde = importeEnPesos(Math.min(...ALCANCES.map((a) => PRECIO_POR_AREA[a])));
   return (
-    <div className="cara-publica">
-      <Encabezado />
+    <div className={`pt ${LETRAS_DE_LA_PORTADA}`}>
       <PortadaConSesion>
-        <main id="contenido" className="landing presentacion">
-          <section className="presentacion__portada" aria-labelledby="titulo-portada">
-            <div className="presentacion__promesa">
-              <p className="presentacion__antetitulo">Para nutricionistas, entrenadores y antropometristas</p>
-              <h1 id="titulo-portada">El seguimiento de tus personas, en el tiempo</h1>
-              <p className="presentacion__lema">
-                Nutrición, Entrenamiento y Antropometría en un mismo lugar. Planificás, la persona registra desde su app y ves cómo evoluciona semana a
-                semana: cada revisión parte de lo que pasó.
-              </p>
-              <Suspense fallback={null}>
-                <AvisoDeLlegada />
-              </Suspense>
-              <nav className="acciones presentacion__acciones" aria-label="Acceso">
-                <Link className="boton boton--primario" href="/register">
-                  Sumate al piloto
-                </Link>
-                <Link className="boton boton--secundario" href="/login">
-                  Ya tengo cuenta
-                </Link>
-              </nav>
-              <a className="boton boton--discreto boton--con-flecha presentacion__persona" href="#la-app">
-                Soy una persona: descargá la app
-              </a>
+        <header className="pt-encabezado pt-noche">
+          <a className="saltar" href="#contenido">
+            Saltar al contenido
+          </a>
+          <div className="pt-envase pt-barra">
+            <Link className="pt-marca" href="/" aria-label="BE, inicio">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={isotipo.src} width={32} height={32} alt="" />
+              <span aria-hidden="true">BE</span>
+            </Link>
+            <nav aria-label="Secciones">
+              <a href="#tiempo">En el tiempo</a>
+              <a href="#areas">Las áreas</a>
+              <a href="#app">La app</a>
+              <a href="#precios">Precios</a>
+              <a href="#preguntas">Preguntas</a>
+            </nav>
+            <div className="pt-acciones">
+              <Link className="pt-boton pt-boton--secundario" href="/login">
+                Ya tengo cuenta
+              </Link>
+              <Link className="pt-boton pt-boton--primario" href="/register">
+                Sumate al piloto
+              </Link>
             </div>
-            <Captura
-              archivo="ficha-de-la-persona.webp"
-              ancho={1600}
-              alto={642}
-              arriba
-              descripcion="La ficha de una persona de muestra en el escritorio de BE: Nutrición, Entrenamiento y Antropometría lado a lado, cada una con su objetivo, su plan vigente, la próxima revisión y lo registrado en el período."
-            />
-            <ul className="presentacion__datos" role="list">
-              <Dato icono="inicio">Desde el navegador de tu compu, sin instalar nada.</Dato>
-              <Dato icono="persona">La app para Android de la persona, sin costo para ella.</Dato>
-              <Dato icono="candado">La persona decide qué ve cada profesional.</Dato>
-            </ul>
+            <div className="pt-ajeno pt-barra__cuenta">
+              <MenuDeCuenta />
+            </div>
+          </div>
+        </header>
+
+        <main id="contenido">
+          <section className="pt-portada pt-banda pt-noche" aria-labelledby="titulo-portada">
+            <div className="pt-envase">
+              <div className="pt-portada__escena">
+                <Astro clase="pt-astro" arriba />
+                <div className="pt-portada__cuerpo">
+                  <p className="pt-antetitulo">Para nutricionistas, entrenadores y antropometristas</p>
+                  <h1 id="titulo-portada">
+                    El seguimiento de tus personas, <span className="pt-serif">en el tiempo.</span>
+                  </h1>
+                  <p className="pt-portada__lema">
+                    <strong>Nutrición, Entrenamiento y Antropometría sobre las mismas fechas.</strong> Planificás, la persona registra desde su app y ves
+                    cómo evoluciona semana a semana: cada revisión parte de lo que pasó.
+                  </p>
+                  <Suspense fallback={null}>
+                    <div className="pt-ajeno">
+                      <AvisoDeLlegada />
+                    </div>
+                  </Suspense>
+                  <div className="pt-acciones">
+                    <Link className="pt-boton pt-boton--primario" href="/register">
+                      Sumate al piloto{' '}
+                      <span className="pt-flechita" aria-hidden="true">
+                        →
+                      </span>
+                    </Link>
+                    <Link className="pt-boton pt-boton--secundario" href="/login">
+                      Ya tengo cuenta
+                    </Link>
+                  </div>
+                  <p className="pt-portada__datos">
+                    <span>
+                      Desde {desde} pesos + IVA por mes, cada {PERSONAS_POR_BLOQUE} personas
+                    </span>
+                    <span>Desde el navegador de tu compu</span>
+                    <span>App para Android, sin costo para la persona</span>
+                  </p>
+                  <p className="pt-portada__persona">
+                    ¿Te acompaña un profesional? <a href="#la-app">Descargá la app para Android</a>
+                  </p>
+                </div>
+              </div>
+              <Carriles />
+            </div>
           </section>
 
-          <section className="presentacion__seccion" aria-labelledby="titulo-problema">
-            <Cabeza antetitulo="El día a día" id="titulo-problema" titulo="Menos tiempo juntando datos, más tiempo para decidir">
-              Lo que hoy está repartido entre mensajes, planillas y archivos, en BE queda en la historia de cada persona.
-            </Cabeza>
-            <ul className="presentacion__problemas" role="list">
-              <Problema hoy="Las fotos de las comidas llegan por WhatsApp, entre audios y mensajes sueltos.">
-                La persona registra desde su app, con foto, y queda en su historia con su fecha.
-              </Problema>
-              <Problema hoy="El plan en un PDF, las medidas en una planilla y el entrenamiento en otra aplicación.">
-                Nutrición, Entrenamiento y Antropometría en un mismo lugar, sobre las mismas fechas.
-              </Problema>
-              <Problema hoy="Cada revisión se arma a mano, buscando qué pasó desde la anterior.">
-                Preparás la revisión con el período ya ordenado y sus gráficos.
-              </Problema>
-            </ul>
+          <div className="pt-cruce">
+            <div className="pt-envase">
+              <Marco
+                tono="blanco"
+                ruta="BE · Ficha de la persona · Resumen · 4 sep a 2 dic"
+                detalle="Persona de muestra · 90 días"
+                archivo="ficha-de-la-persona.webp"
+                ancho={1440}
+                alto={1044}
+                angosta="ficha-de-la-persona-angosta.webp"
+                anchoAngosta={470}
+                altoAngosta={864}
+                descripcion="La ficha de Carolina R., una persona de muestra, con el período del 4 sep al 2 dic: Nutrición, Entrenamiento y Antropometría lado a lado, cada una con su objetivo, su plan vigente, su próxima revisión y lo registrado; la composición de la última toma; y debajo los indicadores de los 90 días: calorías y proteínas registradas, la carga de un ejercicio y la masa grasa en cada toma."
+                pie={
+                  <>
+                    <b>La ficha de la persona.</b> Las tres áreas con su objetivo, su plan vigente y su próxima revisión; debajo, cómo vino cada indicador en
+                    los últimos 90 días.
+                  </>
+                }
+              />
+            </div>
+          </div>
+
+          {/* ============ 01 · El día a día (blanco) ============ */}
+          <section className="pt-banda pt-seccion" aria-labelledby="titulo-dia">
+            <div className="pt-envase pt-dia">
+              <Cabeza numero="01" antetitulo="El día a día" id="titulo-dia" titulo="Menos tiempo juntando datos, más tiempo para decidir">
+                Lo que hoy está repartido entre mensajes, planillas y archivos, en BE queda en la historia de cada persona, con su fecha.
+              </Cabeza>
+              <ul className="pt-comparacion">
+                <Comparacion que="Las comidas" hoy="Las fotos llegan por WhatsApp, entre audios y mensajes sueltos.">
+                  La persona registra desde su app, con foto, y queda en su historia con su fecha.
+                </Comparacion>
+                <Comparacion que="Los planes y las medidas" hoy="El plan en un PDF, las medidas en una planilla y el entrenamiento en otra aplicación.">
+                  Nutrición, Entrenamiento y Antropometría en un mismo lugar, sobre las mismas fechas.
+                </Comparacion>
+                <Comparacion que="Las revisiones" hoy="Cada revisión se arma a mano, buscando qué pasó desde la anterior.">
+                  Preparás la revisión con el período ya ordenado y sus gráficos.
+                </Comparacion>
+              </ul>
+            </div>
           </section>
 
-          <section className="presentacion__seccion" aria-labelledby="titulo-areas">
-            <Cabeza antetitulo="Las tres áreas" id="titulo-areas" titulo="Cada especialidad, con sus herramientas">
-              Cada profesional trabaja en su área, sobre la misma historia de la persona.
-            </Cabeza>
-            <Area
-              icono="nutricion"
-              titulo="Nutrición"
-              lema="Planes con opciones, como come la persona de verdad."
-              captura={
-                <Captura
-                  archivo="nutricion-plan-por-comida.webp"
-                  ancho={1547}
-                  alto={985}
-                  descripcion="El editor del plan de Nutrición: el almuerzo con tres opciones (arroz, pollo y lentejas), los gramos de cada alimento y, al costado, los rangos y totales del día."
+          {/* ============ 02 · En el tiempo (Azul noche) ============ */}
+          <section id="tiempo" className="pt-banda pt-noche pt-seccion" aria-labelledby="titulo-tiempo">
+            <div className="pt-envase">
+              <Cabeza
+                numero="02"
+                antetitulo="Cómo se complementan"
+                id="titulo-tiempo"
+                titulo={
+                  <>
+                    Las tres áreas, sobre <span className="pt-serif">las mismas fechas</span>
+                  </>
+                }
+                partida
+              >
+                En «Patrones», los planes, las revisiones, las tomas y lo que la persona registra van sobre un mismo eje. Elegís un momento y se marca en todos
+                los gráficos: ves qué cambió junto a qué.
+              </Cabeza>
+
+              <MuestraEnElTiempo />
+
+              <div className="pt-real">
+                <figure className="pt-figura">
+                  <div className="pt-marco pt-marco--blanco pt-real__apilado">
+                    <div className="pt-marco__barra">
+                      <span className="pt-puntos" aria-hidden="true">
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                      <span className="pt-ruta">BE · Patrones · Sentadilla trasera con barra</span>
+                      <span>16 nov elegido</span>
+                    </div>
+                    <Imagen
+                      archivo="patrones-lo-que-paso.webp"
+                      ancho={1314}
+                      alto={98}
+                      angosta="patrones-lo-que-paso-angosta.webp"
+                      anchoAngosta={560}
+                      altoAngosta={98}
+                      descripcion="Lo que pasó en el período: la barra del plan de Entrenamiento (V2) y la del plan de Nutrición (su cuarta versión), con sus revisiones, una nota de la persona y las tomas, de 7 sept a 30 nov."
+                    />
+                    <Imagen
+                      archivo="patrones-sentadilla.webp"
+                      ancho={1314}
+                      alto={562}
+                      angosta="patrones-sentadilla-angosta.webp"
+                      anchoAngosta={560}
+                      altoAngosta={562}
+                      descripcion="Tres gráficos alineados sobre las mismas fechas: la carga, las repeticiones y el RIR registrados en la última serie de la sentadilla, con la línea del 16 nov marcada en los tres."
+                    />
+                  </div>
+                  <figcaption>
+                    <b>Así se ve en BE.</b> Patrones de una persona de muestra: arriba, las versiones de los planes, las revisiones y las tomas; abajo, la carga,
+                    las repeticiones y el RIR de la sentadilla, con el 16 nov marcado en todos.
+                  </figcaption>
+                </figure>
+                <ul className="pt-claves">
+                  <Clave titulo="Lo que pasó en el período">Planes, revisiones, notas y tomas, en una sola línea.</Clave>
+                  <Clave titulo="Los gráficos, alineados día por día">Las tres áreas sobre el mismo eje, con la primera o la última serie de cada sesión.</Clave>
+                  <Clave titulo="Dos áreas en el mismo tiempo">Con una ventana fijada antes de mirar.</Clave>
+                  <Clave titulo="La lectura es tuya">BE muestra qué coincidió y no afirma causas.</Clave>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          {/* ============ 03 · Las tres áreas (blanco) ============ */}
+          <section id="areas" className="pt-banda pt-seccion" aria-labelledby="titulo-areas">
+            <div className="pt-envase">
+              <Cabeza numero="03" antetitulo="Las tres áreas" id="titulo-areas" titulo="Cada especialidad, con sus herramientas" partida>
+                Cada profesional trabaja en su área, sobre la misma historia de la persona. Los gráficos de esta sección están dibujados con datos de muestra,
+                como los muestra BE.
+              </Cabeza>
+
+              <Capitulo
+                clase="pt-de-nutricion"
+                area="Nutrición"
+                id="titulo-nutricion"
+                titulo="Planes con opciones, como come la persona de verdad"
+                funciones={[
+                  ['Planes por comida', 'Cada comida con sus opciones: la persona elige una, y los rangos y totales del día se ven al costado.'],
+                  ['El Recetario de BE', 'Recetas con foto, para sumar una como opción de una comida.'],
+                  [
+                    'El requerimiento',
+                    <>
+                      La calculadora con su método a la vista:{' '}
+                      <span className="pt-metodo">Mifflin-St Jeor, Harris-Benedict, FAO/OMS/UNU, Katch-McArdle y Cunningham</span>.
+                    </>,
+                  ],
+                  ['El registro con foto', 'Lo que la persona registra desde la app, junto a lo que indica el plan.'],
+                  ['La semana de un vistazo', 'Cada comida del plan, día por día.'],
+                ]}
+              >
+                <Lamina
+                  numero="01"
+                  titulo="Cuatro semanas de comidas"
+                  detalle="Cada comida del plan, día por día, y las calorías de las opciones del plan que registró"
+                  leyenda={
+                    <>
+                      <span>
+                        <svg width="10" height="10">
+                          <circle cx="5" cy="5" r="4.5" fill="var(--pt-area-n)" />
+                        </svg>
+                        registrada
+                      </span>
+                      <span>
+                        <svg width="10" height="10">
+                          <circle cx="5" cy="5" r="4" fill="none" stroke="var(--pt-area-n)" strokeWidth="1.5" />
+                          <line x1="1.5" y1="8.5" x2="8.5" y2="1.5" stroke="var(--pt-area-n)" strokeWidth="1.5" />
+                        </svg>
+                        comió algo diferente
+                      </span>
+                      <span>
+                        <svg width="10" height="10">
+                          <circle cx="5" cy="5" r="1.6" fill="var(--pt-linea-fuerte)" />
+                        </svg>
+                        sin registro
+                      </span>
+                      <span>
+                        <svg width="16" height="10">
+                          <rect x="0" y="1" width="16" height="8" fill="var(--pt-banda)" />
+                          <line x1="0" y1="1" x2="16" y2="1" stroke="var(--pt-acento)" strokeDasharray="2 3" />
+                        </svg>
+                        rango del plan
+                      </span>
+                    </>
+                  }
+                  grafico="nutricion"
+                  resumen={`Del 2 al 29 de noviembre: cada comida del plan por día y las calorías de las opciones del plan registradas, frente al rango del plan, de ${numero(RANGO_DEL_PLAN[0])} a ${numero(RANGO_DEL_PLAN[1])} kcal.`}
+                  pie="Si comió algo diferente, también lo registra, con foto: queda marcado en su día."
+                  datos
                 />
-              }
-            >
-              <li>Planes por comida con opciones: la persona elige una, y los rangos del día se ven al costado.</li>
-              <li>El Recetario de BE, con fotos, para sumar una receta como opción de una comida.</li>
-              <li>La calculadora del requerimiento con su método a la vista: Mifflin-St Jeor, Harris-Benedict, FAO/OMS/UNU, Katch-McArdle y Cunningham.</li>
-              <li>Lo que la persona registra desde la app, con foto, junto a lo que indica el plan.</li>
-              <li>Las revisiones, con los gráficos del período.</li>
-            </Area>
-            <Area
-              icono="entrenamiento"
-              titulo="Entrenamiento"
-              lema="Cada serie planificada y cada serie hecha."
-              captura={
-                <Captura
+                <Marco
+                  tono="azul"
+                  ruta="BE · Nutrición · Plan · versión 1"
+                  detalle="Persona de muestra"
+                  archivo="nutricion-plan-por-comida.webp"
+                  ancho={1156}
+                  alto={632}
+                  angosta="nutricion-plan-por-comida-angosta.webp"
+                  anchoAngosta={700}
+                  altoAngosta={470}
+                  descripcion="El editor del plan de Nutrición: el almuerzo con tres opciones (arroz, pollo y lentejas), cada una con sus calorías y macros, y la opción de lentejas abierta con 200 g de lentejas cocidas y su estimación."
+                  pie={
+                    <>
+                      <b>El plan, comida por comida.</b> El almuerzo con tres opciones, cada una con sus calorías y macros, y los gramos de cada alimento.
+                    </>
+                  }
+                />
+              </Capitulo>
+
+              <Capitulo
+                clase="pt-de-entrenamiento"
+                area="Entrenamiento"
+                id="titulo-entrenamiento"
+                titulo="Cada serie planificada y cada serie hecha"
+                funciones={[
+                  ['Planes por serie', 'Carga, repeticiones y RIR, semana por semana.'],
+                  ['El catálogo de BE', 'Ejercicios con imágenes y filtro por grupo muscular.'],
+                  ['La sesión en curso', 'En la app, la persona registra cada serie mientras entrena.'],
+                  [
+                    'El tablero por ejercicio',
+                    <>
+                      Lo indicado, lo hecho, el 1RM estimado con <span className="pt-metodo">Epley</span> y las últimas cuatro semanas.
+                    </>,
+                  ],
+                  ['Primera y última serie', 'Elegís qué serie de cada sesión ver en el gráfico.'],
+                ]}
+              >
+                <Lamina
+                  numero="02"
+                  titulo="Sentadilla trasera con barra, serie por serie"
+                  detalle="Ocho sesiones de noviembre: la carga indicada y la registrada en cada una de las cuatro series"
+                  leyenda={
+                    <>
+                      <span>
+                        <svg width="10" height="10">
+                          <circle cx="5" cy="5" r="4" fill="none" stroke="var(--pt-tenue)" strokeWidth="1.5" />
+                        </svg>
+                        indicada
+                      </span>
+                      <span>
+                        <svg width="10" height="10">
+                          <circle cx="5" cy="5" r="3.5" fill="var(--pt-area-e)" />
+                        </svg>
+                        registrada
+                      </span>
+                      <span>
+                        <svg width="22" height="10">
+                          <line x1="0" y1="5" x2="22" y2="5" stroke="var(--pt-tenue)" strokeWidth="1" strokeDasharray="3 3" />
+                        </svg>
+                        nueva semana del plan
+                      </span>
+                    </>
+                  }
+                  grafico="series"
+                  resumen="Sentadilla trasera con barra, del 2 al 26 de noviembre: la carga indicada sube de 50 a 55 kg y la registrada la acompaña; en tres series la registrada quedó 2,5 kg debajo."
+                  pie={<span className="pt-num">{ultimaSesion()}</span>}
+                  datos
+                />
+                <div className="pt-lupas">
+                  <p className="pt-lupas__titulo">
+                    <span>En la app de la persona</span>Mientras entrena
+                  </p>
+                  <Lupa
+                    archivo="app-la-vez-pasada.webp"
+                    ancho={340}
+                    alto={232}
+                    descripcion="La tarjeta del ejercicio en la sesión: «La vez pasada, vie 13 nov: 125 kg × 3 · RIR 2 (como el plan)» en cada serie, y los enlaces Ver técnica y Sustituir ejercicio."
+                  >
+                    <b>La vez pasada, serie por serie.</b> Antes de cada serie ve qué hizo la última vez y si fue como el plan.
+                  </Lupa>
+                  <Lupa
+                    archivo="app-sesion-en-curso.webp"
+                    ancho={380}
+                    alto={156}
+                    barra
+                    descripcion="La parte de abajo de la sesión en curso: el botón Finalizar entrenamiento y la barra con Pausar, Empezar serie 1 y Siguiente ejercicio."
+                  >
+                    <b>La sesión en curso.</b> Empezar la serie, pausar o pasar al siguiente ejercicio, con un toque.
+                  </Lupa>
+                </div>
+                <Marco
+                  tono="azul"
+                  ruta="BE · Entrenamiento · Resumen"
+                  detalle="26 nov — 2 dic"
                   archivo="entrenamiento-por-ejercicio.webp"
                   ancho={1544}
                   alto={653}
-                  descripcion="«Qué cambió esta semana, por ejercicio»: para cada ejercicio, lo indicado, los últimos 7 días frente a los 7 anteriores, el 1RM estimado y las últimas cuatro semanas."
+                  angosta="entrenamiento-por-ejercicio-angosta.webp"
+                  anchoAngosta={700}
+                  altoAngosta={470}
+                  descripcion="«Qué cambió esta semana, por ejercicio»: para el press de hombros, el curl de bíceps, el face pull, el jalón al pecho y el peso muerto, lo indicado, los últimos 7 días frente a los 7 anteriores, el 1RM estimado, el cambio y una línea de las últimas 4 semanas."
+                  pie={
+                    <>
+                      <b>Qué cambió esta semana, por ejercicio.</b> Lo indicado, los últimos 7 días frente a los 7 anteriores, el 1RM estimado y las últimas cuatro
+                      semanas.
+                    </>
+                  }
                 />
-              }
-            >
-              <li>Planes por serie: carga, repeticiones y RIR, semana por semana.</li>
-              <li>El catálogo de ejercicios de BE, con imágenes y filtro por grupo muscular.</li>
-              <li>La sesión en curso en la app: la persona registra cada serie mientras entrena.</li>
-              <li>El tablero por ejercicio: lo indicado, lo hecho, el 1RM estimado (Epley) y las últimas cuatro semanas.</li>
-            </Area>
-            <Area
-              icono="antropometria"
-              titulo="Antropometría"
-              lema="Cada toma con su protocolo, cada resultado con su método."
-              captura={
-                <Captura
-                  archivo="antropometria-por-metodo.webp"
-                  ancho={990}
-                  alto={675}
-                  descripcion="Los resultados de una toma, método por método: la suma de 8 pliegues de ISAK, la grasa corporal según Durnin y Womersley, Faulkner, Jackson y Pollock y Yuhasz-Carter, y la masa muscular esquelética de Lee."
-                />
-              }
-            >
-              <li>La toma sobre la silueta: cada sitio de medición, marcado en el cuerpo.</li>
-              <li>La composición corporal por método: Durnin y Womersley, Jackson y Pollock, Yuhasz-Carter, la masa muscular de Lee y más.</li>
-              <li>La lámina de cada toma, para descargar como imagen.</li>
-              <li>La evolución de cada medida, desde el inicio y desde la toma anterior.</li>
-            </Area>
-          </section>
+              </Capitulo>
 
-          <section className="presentacion__seccion presentacion__complemento" aria-labelledby="titulo-complemento">
-            <Cabeza antetitulo="Cómo se complementan" id="titulo-complemento" titulo="Las tres áreas, sobre las mismas fechas">
-              En «Patrones», las versiones de cada plan, las revisiones, las tomas y lo que la persona registra van sobre un mismo eje de fechas. Elegís
-              un día en un gráfico y se marca en todos: ves qué cambió junto a qué.
-            </Cabeza>
-            <div className="presentacion__complemento-cuerpo">
-              <ul className="presentacion__claves" role="list">
-                <Dato icono="linea-de-tiempo">Lo que pasó en el período: planes, revisiones, notas y tomas, en una sola línea.</Dato>
-                <Dato icono="seguimiento">Los gráficos de las tres áreas, alineados día por día.</Dato>
-                <Dato icono="comparar">Dos áreas en el mismo tiempo, con una ventana fijada antes de mirar.</Dato>
-                <Dato icono="informacion">BE muestra qué coincidió, sin afirmar causas: la lectura es tuya.</Dato>
-              </ul>
-              <Captura
-                archivo="patrones-en-el-tiempo.webp"
-                ancho={1315}
-                alto={935}
-                descripcion="La vista Patrones de una persona de muestra: arriba, lo que pasó en el período (las versiones de los planes de Entrenamiento y de Nutrición, las revisiones, una nota y las tomas) y debajo, el 1RM estimado de la sentadilla sobre las mismas fechas."
-              />
+              <Capitulo
+                clase="pt-de-antropometria"
+                area="Antropometría"
+                id="titulo-antropometria"
+                titulo="Cada toma con su protocolo, cada resultado con su método"
+                funciones={[
+                  ['La toma sobre la silueta', 'Cada sitio de medición, marcado en el cuerpo.'],
+                  [
+                    'La composición corporal',
+                    <>
+                      Por método: <span className="pt-metodo">Durnin y Womersley, Jackson y Pollock, Yuhasz-Carter</span> y la masa muscular de{' '}
+                      <span className="pt-metodo">Lee</span>.
+                    </>,
+                  ],
+                  ['La lámina', 'Circunferencias, pliegues y conclusiones de cada toma, para descargar como imagen.'],
+                  ['La evolución', 'Cada medida, desde la primera toma y desde la anterior.'],
+                ]}
+              >
+                <div className="pt-par">
+                  <Lamina
+                    numero="03"
+                    titulo="La composición en cada toma"
+                    detalle="Masa libre de grasa y masa grasa, en kg · Durnin y Womersley"
+                    leyenda={
+                      <>
+                        <span>
+                          <svg width="10" height="10">
+                            <rect width="10" height="10" rx="2" fill="var(--pt-libre)" />
+                          </svg>
+                          masa libre de grasa
+                        </span>
+                        <span>
+                          <svg width="10" height="10">
+                            <rect width="10" height="10" rx="2" fill="var(--pt-grasa)" />
+                          </svg>
+                          masa grasa
+                        </span>
+                      </>
+                    }
+                    grafico="composicion"
+                    resumen="Cuatro tomas, del 7 de septiembre al 23 de noviembre: el peso pasa de 74,2 a 72,8 kg; la masa grasa, de 14,0 a 11,8 kg, y la masa libre de grasa, de 60,2 a 61,0 kg."
+                    pie="Cada resultado dice con qué método se calculó."
+                    datos
+                  />
+                  <Marco
+                    tono="blanco"
+                    clase="pt-marco--lamina"
+                    ruta="BE · Lámina · Circunferencias"
+                    archivo="antropometria-lamina.webp"
+                    ancho={490}
+                    alto={872}
+                    descripcion="La lámina de circunferencias de una toma de muestra: la figura del cuerpo entero con brazo relajado 27,7 cm, brazo contraído 29 cm, cintura 74,7 cm, cadera 98,1 cm, muslo 54,5 cm y pantorrilla 35,6 cm, y debajo los diámetros óseos."
+                    pie={
+                      <>
+                        <b>La lámina de cada toma</b>, lista para descargar como imagen y compartir con la persona.
+                      </>
+                    }
+                  />
+                </div>
+                <Lamina
+                  numero="04"
+                  titulo="La evolución de cada medida"
+                  detalle="Cuatro tomas · desde la primera y desde la anterior"
+                  grafico="medidas"
+                  resumen="Perímetro de cintura: de 78,4 a 76,5 cm. Suma de 8 pliegues: de 96,0 a 87,0 mm. Cuatro tomas, del 7 de septiembre al 23 de noviembre."
+                />
+              </Capitulo>
             </div>
-            <MuestraEnElTiempo />
           </section>
 
-          <section className="presentacion__seccion presentacion__app" aria-labelledby="titulo-app">
-            <Cabeza antetitulo="La app de la persona" id="titulo-app" titulo="Para la persona, registrar le lleva un toque">
-              La persona baja la app para Android, acepta tu invitación y registra desde el teléfono. Para ella, BE no tiene costo.
-            </Cabeza>
-            <ul className="presentacion__claves presentacion__claves--dos" role="list">
-              <Dato icono="camara">Ve el plan del día y registra lo que comió, con una foto si quiere.</Dato>
-              <Dato icono="series">Registra cada serie mientras entrena, con la sesión en curso.</Dato>
-              <Dato icono="seguimiento">Ve su evolución y tiene a sus profesionales en un mismo lugar, uno por área.</Dato>
-              <Dato icono="candado">Decide qué ve cada profesional, y lo puede cambiar cuando quiera.</Dato>
-            </ul>
-            <a className="boton boton--discreto boton--con-flecha" href="#la-app">
-              Cómo bajar la app
-            </a>
+          {/* ============ 04 · La app (Azul noche) ============ */}
+          <section id="app" className="pt-banda pt-noche pt-seccion" aria-labelledby="titulo-app">
+            <div className="pt-envase">
+              <Cabeza
+                numero="04"
+                antetitulo="La app de la persona"
+                id="titulo-app"
+                titulo={
+                  <>
+                    Para la persona, registrar le lleva <span className="pt-serif">un toque</span>
+                  </>
+                }
+                partida
+              >
+                Baja la app para Android, acepta tu invitación y registra desde el teléfono. Para ella, BE no tiene costo.
+              </Cabeza>
+
+              <p className="pt-flujo__ejemplo">
+                <span>Un ejemplo, paso a paso</span>Si hizo otro ejercicio que el planificado
+              </p>
+              <CarruselDeTelefonos etiqueta="Si hizo otro ejercicio: tres pantallas de la app" pasos={['Ver la rutina', 'Sustituir un ejercicio', 'Elegir del catálogo']}>
+                <PasoDeLaApp numero="01" titulo="Ver la rutina" texto="Los ejercicios de la sesión, cuántas series lleva de cada uno y su técnica, sin salir de la sesión.">
+                  <Telefono
+                    archivo="app-ver-la-rutina.webp"
+                    ancho={364}
+                    alto={430}
+                    descripcion="La app durante una sesión: «Piernas A», con la sentadilla como ejercicio activo, 0 de 4 series registradas, y las zancadas, 0 de 3; enlaces Ver técnica y botones Pasar a este ejercicio y Volver a la sesión."
+                  />
+                </PasoDeLaApp>
+                <PasoDeLaApp numero="02" titulo="Sustituir un ejercicio" texto="Si hizo otro, lo busca y lo registra en su lugar. Lo planificado no cambia." centro>
+                  <Telefono
+                    archivo="app-sustituir-ejercicio.webp"
+                    ancho={353}
+                    alto={398}
+                    descripcion="«Sustituir ejercicio»: planificado, sentadilla. Buscá el ejercicio que hiciste en lugar del planificado; vale para todas las series de este ejercicio en esta sesión. Lo planificado no cambia, y el plan de cada serie sigue siendo el suyo. Un campo de búsqueda y los botones Buscar y Volver a la sesión."
+                  />
+                </PasoDeLaApp>
+                <PasoDeLaApp numero="03" titulo="Elegir del catálogo" texto="Busca por nombre y confirma el que hizo, entre los ejercicios del catálogo de BE.">
+                  <Telefono
+                    archivo="app-elegir-del-catalogo.webp"
+                    ancho={332}
+                    alto={538}
+                    llena
+                    descripcion="La búsqueda «Abdominal» con sus resultados del catálogo: abdominales completos, giro ruso, abdominales crunch, en banco inclinado, en bicicleta, crunch en polea y rueda abdominal, cada uno con su botón para confirmar la sustitución."
+                  />
+                </PasoDeLaApp>
+              </CarruselDeTelefonos>
+              <p className="pt-flujo__nota">Pantallas reales de la app para Android, en una sesión de muestra.</p>
+
+              <div className="pt-diario">
+                <div className="pt-diario__texto">
+                  <p className="pt-area-nombre pt-del-acento">Su registro diario</p>
+                  <h3>
+                    Pasos, horas de sueño y peso, <span className="pt-serif">sobre las mismas fechas</span> que todo lo demás
+                  </h3>
+                  <p>Lo que la persona anota en su día queda junto a sus comidas, sus sesiones y sus tomas.</p>
+                </div>
+                <Lamina
+                  noche
+                  numero="05"
+                  titulo="Cuatro semanas de registro diario"
+                  detalle="Del 2 al 29 de noviembre · un día por columna"
+                  grafico="diario"
+                  resumen="Cuatro semanas de registro diario: pasos entre 4.800 y 11.900 por día, sueño entre 5,9 y 8,2 horas y el peso en 9 días, de 73,4 a 72,8 kg."
+                />
+              </div>
+
+              <dl className="pt-registros">
+                <div>
+                  <dt>Sus comidas, con foto</dt>
+                  <dd>Ve el plan del día y registra lo que comió; si comió algo diferente, también.</dd>
+                </div>
+                <div>
+                  <dt>Sus sesiones, serie por serie</dt>
+                  <dd>Con la sesión en curso, mientras entrena.</dd>
+                </div>
+                <div>
+                  <dt>Sus pasos, su peso y su sueño</dt>
+                  <dd>En su registro diario, sobre las mismas fechas que todo lo demás.</dd>
+                </div>
+                <div>
+                  <dt>Quién ve qué</dt>
+                  <dd>Decide qué ve cada profesional y lo puede cambiar cuando quiera.</dd>
+                </div>
+              </dl>
+              <div className="pt-recordatorio">
+                <p>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L4 20.5l1.2-4.2A8.5 8.5 0 1 1 21 12Z" />
+                    <path d="M9 10.5c.4 1.6 1.9 3.2 3.6 3.8" />
+                  </svg>
+                  <span>
+                    <b>Si pasan unos días sin registros</b>, se lo recordás por WhatsApp con un enlace que abre la app.
+                  </span>
+                </p>
+                <a className="pt-boton pt-boton--secundario" href="#la-app">
+                  Descargá la app para Android
+                </a>
+              </div>
+            </div>
           </section>
 
-          <section className="presentacion__seccion" aria-labelledby="titulo-pasos">
-            <Cabeza antetitulo="Cómo funciona" id="titulo-pasos" titulo="En tres pasos">
-              Sin instalar nada de tu lado: tu espacio está en el navegador.
-            </Cabeza>
-            <ol className="presentacion__pasos" role="list">
-              <Paso numero={1} titulo="Invitás a la persona">
-                Con un link, un QR o un código, desde tu espacio.
-              </Paso>
-              <Paso numero={2} titulo="La persona registra desde su app">
-                Lo que come, cada sesión de entrenamiento y lo que te quiere contar.
-              </Paso>
-              <Paso numero={3} titulo="Ves su evolución y preparás las revisiones">
-                Con la historia a la vista, área por área y en gráficos.
-              </Paso>
-            </ol>
+          {/* ============ 05 · En tres pasos (blanco) ============ */}
+          <section className="pt-banda pt-seccion" aria-labelledby="titulo-pasos">
+            <div className="pt-envase">
+              <Cabeza numero="05" antetitulo="Cómo funciona" id="titulo-pasos" titulo="En tres pasos" partida>
+                Sin instalar nada de tu lado: tu espacio está en el navegador.
+              </Cabeza>
+              <ol className="pt-pasos">
+                <Paso numero={1} titulo="Invitás a la persona">
+                  Con un enlace, un QR o un código, desde tu espacio.
+                </Paso>
+                <Paso numero={2} titulo="La persona registra desde su app">
+                  Lo que come, cada sesión de entrenamiento, sus pasos, su peso y su sueño.
+                </Paso>
+                <Paso numero={3} titulo="Ves su evolución y preparás las revisiones">
+                  Con la historia a la vista, área por área y en gráficos.
+                </Paso>
+              </ol>
+            </div>
           </section>
 
+          {/* ============ 06 · Precios (blanco) ============ */}
           <Precios />
 
-          <section className="presentacion__seccion" aria-labelledby="titulo-preguntas">
-            <Cabeza antetitulo="Preguntas frecuentes" id="titulo-preguntas" titulo="Lo que más nos preguntan" />
-            <div className="preguntas">
-              <Pregunta titulo="¿Qué necesito instalar?">Nada: usás BE desde el navegador de tu compu. La persona baja la app para Android desde esta página.</Pregunta>
-              <Pregunta titulo="¿Quién ve los datos de la persona?">
-                Cada profesional ve lo que la persona le autorizó: su área y, si ella quiere, el contexto de las otras. La persona decide quién ve qué y lo
-                puede cambiar desde su app.
-              </Pregunta>
-              <Pregunta titulo="¿Cómo invito a mis personas?">
-                Desde tu espacio, con un link, un QR o un código de invitación. La persona lo abre en su app, acepta y empieza a registrar.
-              </Pregunta>
-              <Pregunta titulo="¿Qué pasa si acompaño a más de 10 personas?">
-                El precio es por bloques de 10 personas: si acompañás a más, se suma otro bloque. Por ejemplo, de 11 a 20 personas son dos bloques.
-              </Pregunta>
-              <Pregunta titulo="¿BE arma los planes o diagnostica?">
-                No. BE no diagnostica ni prescribe, y no arma planes por su cuenta: cada plan lo arma un profesional. BE ordena la historia para que decidas
-                con todo a la vista.
-              </Pregunta>
-              <Pregunta titulo="¿Cómo me sumo como profesional?">
-                Creá tu cuenta y escribinos desde <Link href="/help">Ayuda y contacto</Link> con tu matrícula (número y jurisdicción) si sos profesional de
-                la salud, o tu formación si no, y las áreas en que trabajás.
-              </Pregunta>
+          {/* ============ 07 · Preguntas (blanco) ============ */}
+          <section id="preguntas" className="pt-banda pt-seccion pt-borde-arriba" aria-labelledby="titulo-preguntas">
+            <div className="pt-envase pt-preguntas">
+              <Cabeza numero="07" antetitulo="Preguntas frecuentes" id="titulo-preguntas" titulo="Lo que más nos preguntan" />
+              <div>
+                <Pregunta titulo="¿Qué necesito instalar?" abierta>
+                  Nada: usás BE desde el navegador de tu compu. La persona baja la app para Android desde esta página.
+                </Pregunta>
+                <Pregunta titulo="¿Quién ve los datos de la persona?">
+                  Cada profesional ve lo que la persona le autorizó: su área y, si ella quiere, el contexto de las otras. La persona decide quién ve qué y lo puede
+                  cambiar desde su app.
+                </Pregunta>
+                <Pregunta titulo="¿Cómo invito a mis personas?">
+                  Desde tu espacio, con un enlace, un QR o un código de invitación. La persona lo abre en su app, acepta y empieza a registrar.
+                </Pregunta>
+                <Pregunta titulo="¿Qué pasa si acompaño a más de 10 personas?">
+                  El precio es por bloques de {PERSONAS_POR_BLOQUE} personas: si acompañás a más, se suma otro bloque. Por ejemplo, de 11 a 20 personas son dos
+                  bloques.
+                </Pregunta>
+                <Pregunta titulo="¿BE arma los planes o diagnostica?">
+                  No. BE no diagnostica ni prescribe, y no arma planes por su cuenta: cada plan lo arma un profesional. BE ordena la historia para que decidas con
+                  todo a la vista.
+                </Pregunta>
+                <Pregunta titulo="¿Cómo me sumo como profesional?">
+                  Creá tu cuenta y escribinos desde <Link href="/help">Ayuda y contacto</Link> con tu matrícula (número y jurisdicción) si sos profesional de la
+                  salud, o tu formación si no, y las áreas en que trabajás.
+                </Pregunta>
+              </div>
             </div>
           </section>
+        </main>
 
-          <section className="presentacion__seccion presentacion__cierre" aria-labelledby="titulo-cierre">
-            <div className="presentacion__cierre-profesional">
-              <h2 id="titulo-cierre">Empezá a seguir a tus personas en el tiempo</h2>
+        {/* ============ Cierre (Azul noche) ============ */}
+        <footer className="pt-banda pt-noche">
+          <div className="pt-envase pt-cierre">
+            <div className="pt-cierre__luz" aria-hidden="true" />
+            <Astro clase="pt-cierre__astro" />
+            <div className="pt-cierre__centro">
+              <p className="pt-antetitulo pt-antetitulo--centro">Programa piloto 2027</p>
+              <h2>
+                Empezá a seguir a tus personas <span className="pt-serif">en el tiempo</span>
+              </h2>
               <p>Sumate al piloto: creá tu cuenta, contanos en qué áreas trabajás y empezá a invitar a tus personas.</p>
-              <div className="acciones">
-                <Link className="boton boton--primario" href="/register">
-                  Sumate al piloto
+              <div className="pt-acciones">
+                <Link className="pt-boton pt-boton--primario" href="/register">
+                  Sumate al piloto{' '}
+                  <span className="pt-flechita" aria-hidden="true">
+                    →
+                  </span>
                 </Link>
-                <Link className="boton boton--secundario" href="/login">
+                <Link className="pt-boton pt-boton--secundario" href="/login">
                   Ya tengo cuenta
                 </Link>
               </div>
             </div>
-            <div className="presentacion__cierre-persona">
-              <h3>¿Te acompaña un profesional?</h3>
-              <p>Bajá la app para Android y registrá desde tu teléfono.</p>
-              <a className="boton boton--discreto boton--con-flecha" href="#la-app">
-                Ir a la descarga
-              </a>
+            <div className="pt-descarga">
+              <p className="pt-descarga__antes">
+                <b>¿Te acompaña un profesional?</b> Bajá la app para Android y registrá desde tu teléfono lo que comés, cada sesión, tus pasos, tu peso y tu
+                sueño.
+              </p>
+              <div className="pt-ajeno pt-descarga__real">
+                <div id="la-app" className="presentacion__descarga">
+                  <DescargaDeLaApp textoDelBoton={AVISOS_DE_PRUEBA_VISIBLES ? AVISOS_DE_PRUEBA.descargarLaApk : COPY_DESCARGA.bajar} />
+                </div>
+              </div>
             </div>
-          </section>
-
-          <div id="la-app" className="presentacion__descarga">
-            <DescargaDeLaApp textoDelBoton={AVISOS_DE_PRUEBA_VISIBLES ? AVISOS_DE_PRUEBA.descargarLaApk : COPY_DESCARGA.bajar} />
+            <div className="pt-cierre__eje" aria-hidden="true">
+              <div className="pt-cierre__eje-cabeza">
+                <span>Una persona · 12 semanas · 84 días</span>
+                <span>Datos de muestra</span>
+              </div>
+              <div className="pt-semanas-eje">
+                {Array.from({ length: 12 }, (_, i) => (
+                  <span key={i}>{String(i + 1).padStart(2, '0')}</span>
+                ))}
+              </div>
+              <div className="pt-marcas">
+                <span>7 sep</span>
+                <span>5 oct</span>
+                <span>2 nov</span>
+                <span className="pt-hoy">30 nov</span>
+              </div>
+            </div>
+            <div className="pt-pie">
+              <span className="pt-pie__marca">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={isotipo.src} width={22} height={22} alt="" loading="lazy" decoding="async" />
+                BE · Nutrición, Entrenamiento y Antropometría
+              </span>
+              <span>Capturas y gráficos con personas de muestra</span>
+            </div>
           </div>
-        </main>
+        </footer>
       </PortadaConSesion>
-      <Pie />
+      <div className="pt-ajeno pt-pie-del-sitio">
+        <Pie />
+      </div>
     </div>
   );
 }
 
-/** El encabezado de una sección: el antetítulo, el título y, si hay, la bajada. */
-function Cabeza({ antetitulo, id, titulo, children }: { antetitulo: string; id: string; titulo: string; children?: ReactNode }) {
+/** La última sesión de la Lámina 02, con su 1RM estimado. */
+function ultimaSesion() {
+  const [carga, repeticiones] = SERIES_DE_NOVIEMBRE[SERIES_DE_NOVIEMBRE.length - 1]!.plan;
+  return `Última sesión: 4 × ${repeticiones} con ${numero(carga)} kg · 1RM estimado (Epley) ≈ ${numero(epley(carga, repeticiones), 1)} kg`;
+}
+
+/** El encabezado de una sección: la regla con su número, el título y, si hay, la bajada. `partida`: la bajada al costado. */
+function Cabeza({ numero, antetitulo, id, titulo, partida = false, children }: { numero: string; antetitulo: string; id: string; titulo: ReactNode; partida?: boolean; children?: ReactNode }) {
   return (
-    <header className="presentacion__cabeza">
-      <p className="presentacion__antetitulo">{antetitulo}</p>
+    <div className={`pt-cabeza${partida ? ' pt-cabeza--partida' : ''}`}>
+      <p className="pt-regla">
+        <b>{numero}</b>
+        {antetitulo}
+      </p>
       <h2 id={id}>{titulo}</h2>
-      {children ? <p className="presentacion__bajada">{children}</p> : null}
-    </header>
+      {children ? <p className="pt-bajada">{children}</p> : null}
+    </div>
   );
 }
 
-/**
- * Una captura real del escritorio, con personas de muestra. La de arriba se pide enseguida; las demás, recién cuando se
- * acercan a la pantalla.
- */
-function Captura({ archivo, ancho, alto, descripcion, arriba = false }: { archivo: string; ancho: number; alto: number; descripcion: string; arriba?: boolean }) {
+/** Una columna de «El día a día»: cómo se hace hoy y cómo se hace con BE, del lado del trabajo del profesional. */
+function Comparacion({ que, hoy, children }: { que: string; hoy: string; children: ReactNode }) {
   return (
-    <figure className="presentacion__captura">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={`/presentacion/${archivo}`}
-        width={ancho}
-        height={alto}
-        alt={descripcion}
-        loading={arriba ? 'eager' : 'lazy'}
-        fetchPriority={arriba ? 'high' : 'auto'}
-        decoding="async"
-      />
-    </figure>
+    <li>
+      <span className="pt-comparacion__n">{que}</span>
+      <p className="pt-comparacion__hoy">{hoy}</p>
+      <p className="pt-comparacion__be">{children}</p>
+    </li>
   );
 }
 
-/** Un dato corto con su ícono de la familia de BE. El ícono es decorativo: el texto dice lo mismo. */
-function Dato({ icono, children }: { icono: Parameters<typeof Icono>[0]['nombre']; children: ReactNode }) {
+function Clave({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <li className="presentacion__dato">
-      <span className="presentacion__dato-icono" aria-hidden="true">
-        <Icono nombre={icono} tamano={18} />
-      </span>
+    <li>
+      <b>{titulo}</b>
       <span>{children}</span>
     </li>
   );
 }
 
-/** Una tarjeta del problema: cómo se hace hoy y cómo se hace con BE, del lado del trabajo del profesional. */
-function Problema({ hoy, children }: { hoy: string; children: ReactNode }) {
-  return (
-    <li className="problema">
-      <p className="problema__rotulo">Hoy</p>
-      <p className="problema__hoy">{hoy}</p>
-      <p className="problema__rotulo problema__rotulo--be">Con BE</p>
-      <p className="problema__be">{children}</p>
-    </li>
-  );
-}
-
-/** Un área de BE: su ícono, su título, su lema, lo que tiene y una captura. Las áreas alternan el lado de la captura. */
-function Area({
-  icono,
+/** Un área de BE: su nombre, su título y sus funciones a la izquierda (fijos al bajar), y sus láminas y capturas. */
+function Capitulo({
+  clase,
+  area,
+  id,
   titulo,
-  lema,
-  captura,
+  funciones,
   children,
 }: {
-  icono: Parameters<typeof Icono>[0]['nombre'];
+  clase: string;
+  area: string;
+  id: string;
   titulo: string;
-  lema: string;
-  captura: ReactNode;
+  funciones: readonly (readonly [string, ReactNode])[];
   children: ReactNode;
 }) {
   return (
-    <article className="area-de-be">
-      <div className="area-de-be__texto">
-        <h3>
-          <span className="area-de-be__icono" aria-hidden="true">
-            <Icono nombre={icono} tamano={24} />
-          </span>
-          {titulo}
-        </h3>
-        <p className="area-de-be__lema">{lema}</p>
-        <ul className="area-de-be__lista">{children}</ul>
+    <article className={`pt-capitulo ${clase}`} aria-labelledby={id}>
+      <div className="pt-capitulo__texto">
+        <p className="pt-area-nombre">{area}</p>
+        <h3 id={id}>{titulo}</h3>
+        <dl className="pt-funciones">
+          {funciones.map(([nombre, que]) => (
+            <div key={nombre}>
+              <dt>{nombre}</dt>
+              <dd>{que}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
-      {captura}
+      <div className="pt-capitulo__medios">{children}</div>
     </article>
+  );
+}
+
+/**
+ * Una lámina: un gráfico propio con datos de muestra, numerado como en una revista, con su leyenda y, si tiene, su pie y
+ * sus datos en una tabla. En una banda Azul noche (`noche`), va en una caja; en el blanco, con un filete arriba.
+ */
+function Lamina({
+  numero,
+  titulo,
+  detalle,
+  leyenda,
+  grafico,
+  resumen,
+  pie,
+  datos = false,
+  noche = false,
+}: {
+  numero: string;
+  titulo: string;
+  detalle: string;
+  leyenda?: ReactNode;
+  grafico: 'nutricion' | 'series' | 'composicion' | 'medidas' | 'diario';
+  resumen: string;
+  pie?: ReactNode;
+  datos?: boolean;
+  noche?: boolean;
+}) {
+  const lamina = (
+    <div className={`pt-lamina${noche ? ' pt-lamina--noche' : ''}`}>
+      <div className="pt-lamina__cabeza">
+        <p className="pt-lamina__titulo">
+          <span className="pt-lamina__n">Lámina {numero}</span>
+          {titulo}
+          <span>{detalle}</span>
+        </p>
+        <span className="pt-chip">Datos de muestra</span>
+      </div>
+      {leyenda ? (
+        <div className="pt-leyenda" aria-hidden="true">
+          {leyenda}
+        </div>
+      ) : null}
+      <LaminaDeMuestra grafico={grafico} titulo={`Lámina ${numero}: ${titulo}, con datos de muestra`} resumen={resumen} />
+      {pie || datos ? (
+        <div className="pt-lamina__pie">
+          {pie ? <span>{pie}</span> : null}
+          {datos && grafico !== 'medidas' && grafico !== 'diario' ? <DatosDeLaLamina grafico={grafico} /> : null}
+        </div>
+      ) : null}
+    </div>
+  );
+  return noche ? lamina : <figure className="pt-figura">{lamina}</figure>;
+}
+
+/** Una imagen apilada dentro de un marco, con su recorte para el teléfono. */
+function Imagen({
+  archivo,
+  ancho,
+  alto,
+  angosta,
+  anchoAngosta,
+  altoAngosta,
+  descripcion,
+}: {
+  archivo: string;
+  ancho: number;
+  alto: number;
+  angosta: string;
+  anchoAngosta: number;
+  altoAngosta: number;
+  descripcion: string;
+}) {
+  return (
+    <picture>
+      <source media="(max-width: 640px)" srcSet={`/presentacion/${angosta}`} width={anchoAngosta} height={altoAngosta} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/presentacion/${archivo}`} width={ancho} height={alto} alt={descripcion} loading="lazy" decoding="async" />
+    </picture>
+  );
+}
+
+/** Un paso del ejemplo de la app: el teléfono y, debajo, su número, su título y qué hace. */
+function PasoDeLaApp({ numero, titulo, texto, centro = false, children }: { numero: string; titulo: string; texto: string; centro?: boolean; children: ReactNode }) {
+  return (
+    <li className={`pt-flujo__paso${centro ? ' pt-flujo__paso--centro' : ''}`}>
+      {children}
+      <div className="pt-flujo__texto">
+        <span className="pt-flujo__n" aria-hidden="true">
+          {numero}
+        </span>
+        <h3>{titulo}</h3>
+        <p>{texto}</p>
+      </div>
+    </li>
   );
 }
 
 /** Un paso de «Cómo funciona», con su número. */
 function Paso({ numero, titulo, children }: { numero: number; titulo: string; children: ReactNode }) {
   return (
-    <li className="presentacion__paso">
-      <span className="presentacion__paso-numero" aria-hidden="true">
+    <li className="pt-paso">
+      <span className="pt-paso__n" aria-hidden="true">
         {numero}
       </span>
       <h3>{titulo}</h3>
@@ -369,10 +893,10 @@ function Paso({ numero, titulo, children }: { numero: number; titulo: string; ch
 }
 
 /** Una pregunta frecuente que se abre y se cierra sin JavaScript. */
-function Pregunta({ titulo, children }: { titulo: string; children: ReactNode }) {
+function Pregunta({ titulo, abierta = false, children }: { titulo: string; abierta?: boolean; children: ReactNode }) {
   return (
-    <details className="pregunta">
-      <summary>{titulo}</summary>
+    <details className="pt-pregunta" open={abierta}>
+      <summary className="pt-pregunta__titulo">{titulo}</summary>
       <p>{children}</p>
     </details>
   );
