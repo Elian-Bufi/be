@@ -5,7 +5,7 @@ aparecer un ABM de alimentos, por las dudas.» La auditoría del 2/12 (`C:\elian
 encontró que «Alimentos» solo revisaba las cargas a mano de los profesionales. Este paquete agrega el ABM del catálogo de
 alimentos de BE, con las mismas piezas que el de Ejercicios (DL-207).
 
-**DL nueva: DL-210.** DL-208 y DL-209 están tomadas en otra rama (perfil y registro diario); DL-211 es la del encargo B
+**DL nueva: DL-210.** DL-208 y DL-209 están tomadas en otra rama (perfil y registro diario); DL-212 es la del encargo B
 (Recetario, Ejercicios y Plantillas de BE). El texto de la DL va al final, para que lo sume quien integra a
 `docs/DEUDA_LEGAJO.md`.
 

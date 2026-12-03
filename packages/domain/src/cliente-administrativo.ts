@@ -30,7 +30,13 @@ import { RecuperacionAsistidaResponseSchema, type EmitirRecuperacionAsistidaRequ
 import { DetalleDeIncidenciaResponseSchema, ListaAdministrativaDeIncidenciasResponseSchema, type CambiarEstadoDeIncidenciaRequest, type ConsultarIncidenciasRequest } from './incidencias';
 import { SegundoFactorRestablecidoResponseSchema, type RestablecerSegundoFactorRequest } from './segundo-factor-del-profesional';
 import type { Alcance } from './alcance';
-import { ListaDePlantillasDeBeParaAdministrarResponseSchema, PlantillaDeBeParaAdministrarResponseSchema } from './contratos-plantillas-de-be';
+import {
+  ListaDePlantillasDeBeParaAdministrarResponseSchema,
+  PlantillaDeBeParaAdministrarResponseSchema,
+  type ConsultarPlantillasDeBeRequest,
+  type CrearPlantillaDeBeRequest,
+  type VersionarPlantillaDeBeRequest,
+} from './contratos-plantillas-de-be';
 import {
   EjercicioDeAdministracionResponseSchema,
   ListaDeEjerciciosDeTodosResponseSchema,
@@ -74,6 +80,7 @@ import {
   type DisponibilidadDeRecetaRequest,
   type FotoDeRecetaDelRecetarioRequest,
   type IntencionDeFotoDelRecetarioRequest,
+  type QuitarFotoDeRecetaDelRecetarioRequest,
   type VersionarRecetaDelRecetarioRequest,
 } from './contratos-recetario';
 import { CalculoDeRecetaResponseSchema, type CalcularRecetaRequest } from './contratos-recetas';
@@ -294,12 +301,20 @@ export function crearClienteAdministrativo(opciones: { readonly baseUrl: string;
       return llamar('POST', `/admin/recipe-proposals/${encodeURIComponent(propuestaId)}/decisions`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: PropuestaParaRevisarResponseSchema });
     },
     /** API-TPB-03 — las Plantillas de BE de Entrenamiento, con su estado y su historia (DL-199). */
-    plantillasDeBe(token: string) {
-      return llamar('POST', '/admin/training-templates/query', { token, cuerpo: {}, esquema: ListaDePlantillasDeBeParaAdministrarResponseSchema });
+    plantillasDeBe(token: string, consulta: ConsultarPlantillasDeBeRequest = {}) {
+      return llamar('POST', '/admin/training-templates/query', { token, cuerpo: consulta, esquema: ListaDePlantillasDeBeParaAdministrarResponseSchema });
     },
     /** API-TPB-04 — ofrecer o retirar una Plantilla de BE, con su clave de idempotencia (DL-199). */
     decidirSobrePlantillaDeBe(token: string, clave: string, pedido: { decision: 'PUBLISH' | 'WITHDRAW'; reason?: string | null }, claveDeIdempotencia: string) {
       return llamar('POST', `/admin/training-templates/${encodeURIComponent(clave)}/decisions`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: PlantillaDeBeParaAdministrarResponseSchema });
+    },
+    /** API-TPB-05 — dar de alta una Plantilla de BE, con su clave de idempotencia (DL-212). */
+    crearPlantillaDeBe(token: string, pedido: CrearPlantillaDeBeRequest, claveDeIdempotencia: string) {
+      return llamar('POST', '/admin/training-templates', { token, cuerpo: pedido, claveDeIdempotencia, esquema: PlantillaDeBeParaAdministrarResponseSchema });
+    },
+    /** API-TPB-06 — una versión nueva del contenido, contra la versión vista (DL-212). */
+    versionarPlantillaDeBe(token: string, clave: string, pedido: VersionarPlantillaDeBeRequest, claveDeIdempotencia: string) {
+      return llamar('POST', `/admin/training-templates/${encodeURIComponent(clave)}/versions`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: PlantillaDeBeParaAdministrarResponseSchema });
     },
     /** API-CEJ-01 — el catálogo de ejercicios de todos, con la búsqueda y el filtro en el cuerpo (DL-207). */
     ejerciciosDeTodos(token: string, pedido: ConsultarEjerciciosDeTodosRequest) {
@@ -357,6 +372,10 @@ export function crearClienteAdministrativo(opciones: { readonly baseUrl: string;
     /** API-RCT-12 — el cálculo sin guardar, mientras se edita. */
     calcularRecetaDelRecetario(token: string, pedido: CalcularRecetaRequest) {
       return llamar('POST', '/admin/recipe-book/calculations', { token, cuerpo: pedido, esquema: CalculoDeRecetaResponseSchema });
+    },
+    /** API-RCT-13 — quitar la foto, contra la versión vista, con su clave de idempotencia (DL-212). */
+    quitarFotoDeRecetaDelRecetario(token: string, recetaId: string, pedido: QuitarFotoDeRecetaDelRecetarioRequest, claveDeIdempotencia: string) {
+      return llamar('POST', `/admin/recipe-book/${encodeURIComponent(recetaId)}/image/removal`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: RecetaDelRecetarioAdministradaResponseSchema });
     },
   };
 }

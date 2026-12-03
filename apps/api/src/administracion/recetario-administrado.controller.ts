@@ -10,7 +10,7 @@ import { actorAdministrativoDe, OperacionAdministrativa, SegundoFactorGuard, Ses
 type Solicitud = SolicitudAdministrativa & SolicitudConContexto;
 
 /**
- * El ABM del Recetario de BE en Administración (pedido de Dirección del 2026-12-01): API-RCT-06 a 12, con la misma
+ * El ABM del Recetario de BE en Administración (pedido de Dirección del 2026-12-01): API-RCT-06 a 13 (13: DL-212), con la misma
  * autorización que el resto de la consola (sesión administrativa con el segundo factor vigente, SESSION_MFA). Va en su
  * propio controlador, con el mismo prefijo `/admin`, para que el de Administración no crezca más. Prefijo global /api/v1.
  * El cliente no aporta nada a la autorización.
@@ -94,6 +94,21 @@ export class RecetarioAdministradoController {
   ): Promise<unknown> {
     sinParametrosDeQuery(query);
     return responder(res, await this.recetario.asociarFoto(actorAdministrativoDe(req), recipeId, cuerpo, clave, contextoDe(req)));
+  }
+
+  /** API-RCT-13 (DL-212) — SESSION_MFA, Idempotency-Key requerida. Quitar la foto. */
+  @Post('recipe-book/:recipeId/image/removal')
+  @OperacionAdministrativa('API-RCT-13')
+  async quitarFoto(
+    @Param('recipeId') recipeId: string,
+    @Body() cuerpo: unknown,
+    @Headers(HEADER_IDEMPOTENCY_KEY) clave: string | undefined,
+    @Query() query: Record<string, unknown>,
+    @Req() req: Solicitud,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<unknown> {
+    sinParametrosDeQuery(query);
+    return responder(res, await this.recetario.quitarFoto(actorAdministrativoDe(req), recipeId, cuerpo, clave, contextoDe(req)));
   }
 
   /** API-RCT-10 — SESSION_MFA, Idempotency-Key requerida. Dar de baja o volver a dar de alta. */

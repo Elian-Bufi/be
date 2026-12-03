@@ -85,7 +85,12 @@ describe('DL-207 · el catálogo de ejercicios de todos en Administración', () 
     expect(fila.creadoPorId).toBeNull();
     expect(fila.versiones[0]!.procedencia).toMatchObject({ carga: 'CURADURIA_BE', via: 'ADMINISTRACION', administradorId: a.id, operacion: 'API-CEJ-03' });
     // El detalle es lo mismo, más la ruta para ver la imagen (sin imagen, ninguna).
-    expect(EjercicioDeAdministracionResponseSchema.parse((await admin().get(`/admin/exercises/${e.exerciseId}`).expect(200)).body).data).toEqual({ ...e, imagePath: null });
+    // DL-212: el detalle suma la historia (el alta, la clasificación, las zonas y los nombres, con quién).
+    const detalle = EjercicioDeAdministracionResponseSchema.parse((await admin().get(`/admin/exercises/${e.exerciseId}`).expect(200)).body).data;
+    expect(detalle).toEqual({ ...e, imagePath: null, history: expect.any(Array) });
+    expect(detalle.history!.map((h) => h.change).sort()).toEqual(['ALTERNATIVE_NAME_ADDED', 'ALTERNATIVE_NAME_ADDED', 'CLASSIFIED', 'CREATED', 'ZONES']);
+    const { nombreVisible } = await prisma.rolAdministrativo.findFirstOrThrow({ where: { identidadId: a.id }, orderBy: { momentoDeRegistro: 'desc' } });
+    expect(detalle.history!.every((h) => h.actor === 'ADMINISTRATION' && h.administratorName === nombreVisible)).toBe(true);
     // Administración lo encuentra por un nombre alternativo, sin tildes ni mayúsculas.
     expect((await listar({ q: `remo SENTADO ${contador}` })).map((x) => x.exerciseId)).toContain(e.exerciseId);
     // Un profesional de Entrenamiento y la persona con un plan lo encuentran en sus buscadores, con sus zonas.
@@ -350,5 +355,54 @@ describe('DL-207 · el catálogo de ejercicios de todos en Administración', () 
       ['API-CEJ-04', 'RECHAZO', 'VERSION_CONFLICT'],
     ]);
     expect(JSON.stringify(registros)).not.toContain('Peso muerto');
+  });
+
+  it('TEST-CEJ-09 (DL-212): volver a dar de alta con el nombre ocupado es 422; dos renombres a la vez al mismo nombre, solo uno', async () => {
+    const nombre = unico('Remo con mancuerna');
+    const e = await crear({ name: nombre });
+    const baja = EjercicioDeAdministracionResponseSchema.parse((await disponibilidad(e.exerciseId, { expectedVersion: e.version, decision: 'RETIRE' }).expect(200)).body).data;
+    // Otro disponible toma el nombre mientras el primero está dado de baja (sin tildes ni mayúsculas, es el mismo).
+    const otro = await crear({ name: nombre.toUpperCase() });
+    const choque = await disponibilidad(e.exerciseId, { expectedVersion: baja.version, decision: 'REINSTATE' }).expect(422);
+    expect(choque.body.error.details.issues).toEqual([{ code: 'NAME_ALREADY_IN_CATALOG', path: 'name' }]);
+    expect((await prisma.versionDeEjercicio.findMany({ where: { ejercicioId: e.exerciseId } })).map((v) => v.disponibilidad).sort()).toEqual(['DISPONIBLE', 'RETIRADO']);
+    // Con el otro renombrado, vuelve.
+    await cambiar(otro.exerciseId, { expectedVersion: otro.version, name: unico('Remo serrucho') }).expect(200);
+    const vuelto = EjercicioDeAdministracionResponseSchema.parse((await disponibilidad(e.exerciseId, { expectedVersion: baja.version, decision: 'REINSTATE' }).expect(200)).body).data;
+    expect(vuelto.available).toBe(true);
+    // La historia, del más nuevo al más viejo: la vuelta, la baja y el alta, con quién.
+    const detalle = EjercicioDeAdministracionResponseSchema.parse((await admin().get(`/admin/exercises/${e.exerciseId}`).expect(200)).body).data;
+    expect(detalle.history!.map((h) => [h.change, h.actor])).toEqual([
+      ['REINSTATED', 'ADMINISTRATION'],
+      ['RETIRED', 'ADMINISTRATION'],
+      ['CREATED', 'ADMINISTRATION'],
+    ]);
+    expect(detalle.history![2]!.detail).toBe(nombre);
+
+    // Dos renombres simultáneos de dos ejercicios distintos al mismo nombre libre: el cerrojo de los nombres deja pasar uno.
+    const [x, y] = [await crear({ name: unico('Fondos en banco') }), await crear({ name: unico('Fondos en máquina') })];
+    const libre = unico('Fondos asistidos');
+    const r = await Promise.all([cambiar(x.exerciseId, { expectedVersion: x.version, name: libre }), cambiar(y.exerciseId, { expectedVersion: y.version, name: libre })]);
+    expect(r.map((z) => z.status).sort()).toEqual([200, 422]);
+    expect((await listar({ q: libre })).filter((z) => z.name === libre)).toHaveLength(1);
+    // Un renombre y un alta a la vez con el mismo nombre: tampoco pasan los dos.
+    const otroLibre = unico('Fondos con lastre');
+    const [renombre, alta] = await Promise.all([
+      cambiar(x.exerciseId, { expectedVersion: r[0]!.status === 200 ? r[0]!.body.data.version : x.version, name: otroLibre }),
+      admin().post('/admin/exercises').set('Idempotency-Key', claveDeIdempotencia()).send({ name: otroLibre }),
+    ]);
+    expect([renombre.status, alta.status].filter((s) => s === 422)).toHaveLength(1);
+  });
+
+  it('TEST-CEJ-10 (DL-212): «Todos» trae los disponibles y los dados de baja', async () => {
+    const marca = unico('Elevación de gemelos sentado');
+    const disponible = await crear({ name: `${marca} A` });
+    const dado = await crear({ name: `${marca} B` });
+    await disponibilidad(dado.exerciseId, { expectedVersion: dado.version, decision: 'RETIRE' }).expect(200);
+    const ids = async (state?: string) => (await listar({ q: marca, ...(state ? { state } : {}) })).map((z) => z.exerciseId).sort();
+    expect(await ids()).toEqual([disponible.exerciseId]);
+    expect(await ids('RETIRED')).toEqual([dado.exerciseId]);
+    expect(await ids('ALL')).toEqual([disponible.exerciseId, dado.exerciseId].sort());
+    await admin().post('/admin/exercises/query').send({ state: 'OTRO' }).expect(400);
   });
 });

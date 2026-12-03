@@ -376,11 +376,13 @@ import { SumarUnoRMRequestSchema, UnoRMDeLaPersonaResponseSchema, UnoRMGuardadoR
 import {
   ConsultarPlantillasDeBeRequestSchema,
   CrearPlanDesdePlantillaDeBeRequestSchema,
+  CrearPlantillaDeBeRequestSchema,
   DecidirSobrePlantillaDeBeRequestSchema,
   ListaDePlantillasDeBeParaAdministrarResponseSchema,
   ListaDePlantillasDeBeResponseSchema,
   PlanDesdePlantillaDeBeResponseSchema,
   PlantillaDeBeParaAdministrarResponseSchema,
+  VersionarPlantillaDeBeRequestSchema,
 } from './contratos-plantillas-de-be';
 import {
   CambiarEjercicioDeTodosRequestSchema,
@@ -431,6 +433,7 @@ import {
   FotoDeRecetaDelRecetarioRequestSchema,
   IntencionDeFotoDelRecetarioRequestSchema,
   ListaDelRecetarioAdministradoResponseSchema,
+  QuitarFotoDeRecetaDelRecetarioRequestSchema,
   RecetaDelRecetarioAdministradaResponseSchema,
   VersionarRecetaDelRecetarioRequestSchema,
 } from './contratos-recetario';
@@ -1568,7 +1571,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'post',
     ruta: '/admin/recipe-book/query',
     resumen:
-      'Las recetas del Recetario de BE para Administración, en orden alfabético por el nombre de su versión vigente: las disponibles (availability AVAILABLE, por omisión) o las dadas de baja (WITHDRAWN), filtradas por q (sin tildes ni mayúsculas). Cada una entera, como la lee un profesional (ingredientes, pasos, cálculo e imagen con sus rutas de lectura firmadas de 15 minutos), con sus versiones, de dónde salió (la semilla con su código, una propuesta o el alta de Administración) y la historia de sus bajas y vueltas. La consulta va en el cuerpo y queda auditada.',
+      'Las recetas del Recetario de BE para Administración, en orden alfabético por el nombre de su versión vigente: las disponibles (availability AVAILABLE, por omisión), las dadas de baja (WITHDRAWN) o todas (ALL, DL-212), filtradas por q (sin tildes ni mayúsculas). Cada una entera, como la lee un profesional (ingredientes, pasos, cálculo e imagen con sus rutas de lectura firmadas de 15 minutos), con sus versiones, de dónde salió (la semilla con su código, una propuesta o el alta de Administración) y la historia de sus bajas y vueltas. La consulta va en el cuerpo y queda auditada.',
     autenticacion: 'SESSION_MFA',
     idempotencia: false,
     request: ConsultarRecetarioAdministradoRequestSchema,
@@ -1581,7 +1584,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'post',
     ruta: '/admin/recipe-book',
     resumen:
-      'Una receta nueva del Recetario de BE, creada por Administración: nombre, descripción, porciones, pasos e ingredientes del catálogo por identidad y versión (cantidad en g o ml del estado de preparación indicado). El cálculo lo hace la API (SUM_SOURCE_PER_100G_V1), con la misma validación que una receta propia: una versión que no está disponible es 422 CATALOG_REFERENCE_INVALID con su ruta, y un alimento cargado a mano por un profesional, 422 VALIDATION_FAILED (OWN_FOOD_NOT_PROPOSABLE). Nace disponible y sin foto (la foto va con API-RCT-11, API-MED-02 y API-RCT-09). Queda auditada, sin los textos.',
+      'Una receta nueva del Recetario de BE, creada por Administración: nombre, descripción, porciones, pasos e ingredientes del catálogo por identidad y versión (cantidad en g o ml del estado de preparación indicado). El cálculo lo hace la API (SUM_SOURCE_PER_100G_V1), con la misma validación que una receta propia: una versión que no está disponible es 422 CATALOG_REFERENCE_INVALID con su ruta, y un alimento cargado a mano por un profesional, 422 VALIDATION_FAILED (OWN_FOOD_NOT_PROPOSABLE). Nace disponible y sin foto (la foto va con API-RCT-11, API-MED-02 y API-RCT-09). El nombre no se repite entre las disponibles: 422 VALIDATION_FAILED (NAME_ALREADY_IN_RECIPE_BOOK, DL-212; también al renombrar una disponible y al volver a dar de alta). Queda auditada, sin los textos.',
     autenticacion: 'SESSION_MFA',
     idempotencia: true,
     request: CrearRecetaDelRecetarioRequestSchema,
@@ -1686,11 +1689,29 @@ const DEFINIDAS: readonly Operacion[] = [
     fuente: 'Pedido de Dirección del 2026-12-01 (ABM del Recetario de BE) · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia RCT) · DEUDA_LEGAJO DL-191',
   },
   {
+    id: 'API-RCT-13',
+    metodo: 'post',
+    ruta: '/admin/recipe-book/{recipeId}/image/removal',
+    resumen:
+      'Quitar la foto de una receta del Recetario de BE, contra la versión del recurso que se vio (409 VERSION_CONFLICT si cambió): una fila más en la historia de la imagen; el medio no se borra y las copias conservan la imagen que tenían. Sin foto vigente, 200 sin cambios. Queda auditada.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: true,
+    request: QuitarFotoDeRecetaDelRecetarioRequestSchema,
+    exitos: [{ status: 200, schema: RecetaDelRecetarioAdministradaResponseSchema }],
+    errores: {
+      ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] },
+      400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'],
+      404: ['RESOURCE_NOT_FOUND'],
+      409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'],
+    },
+    fuente: 'Pedido de Dirección del 2026-12-02 (ABM completo del Catálogo de BE) · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia RCT) · DEUDA_LEGAJO DL-212',
+  },
+  {
     id: 'API-TPB-03',
     metodo: 'post',
     ruta: '/admin/training-templates/query',
     resumen:
-      'Todas las Plantillas de BE de Entrenamiento, con su estado (PUBLISHED: se ofrece; WITHDRAWN: retirada) y su historia: cada decisión de Administración con quién (su nombre administrativo), cuándo y por qué. El contenido es el que lee el profesional (API-TPB-01). La consulta va en el cuerpo (vacío) y queda auditada.',
+      'Todas las Plantillas de BE de Entrenamiento, con su estado (PUBLISHED: se ofrece; WITHDRAWN: retirada) y su historia: cada decisión de Administración con quién (su nombre administrativo), cuándo y por qué. El contenido es el que lee el profesional (API-TPB-01); desde DL-212, también el contenido en la forma en que se edita (content) y sus versiones (quién y cuándo). La consulta va en el cuerpo: el texto del nombre (q, sin tildes) y el estado (state: PUBLISHED, WITHDRAWN o ALL; vacío, todas). Queda auditada.',
     autenticacion: 'SESSION_MFA',
     idempotencia: false,
     request: ConsultarPlantillasDeBeRequestSchema,
@@ -1712,11 +1733,43 @@ const DEFINIDAS: readonly Operacion[] = [
     fuente: 'WP-EDITOR-ENTRENAMIENTO-TANDA-3 ET3-05 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia TPB) · DEUDA_LEGAJO DL-199',
   },
   {
+    id: 'API-TPB-05',
+    metodo: 'post',
+    ruta: '/admin/training-templates',
+    resumen:
+      'Dar de alta una Plantilla de BE de Entrenamiento (DL-212): el contenido completo (nombre, descripción, división, días, intensidad y fases con su progresión, sesiones y ejercicios del catálogo de todos, por su identidad o su número de wger). La clave sale del nombre y la plantilla nace ofrecida. El nombre no se repite entre las ofrecidas (422 VALIDATION_FAILED, NAME_ALREADY_IN_CATALOG); cada ejercicio tiene que estar disponible en el catálogo (EXERCISE_NOT_AVAILABLE) y la estructura armada pasa la misma normalización que un plan. Queda auditada, sin los textos.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: true,
+    request: CrearPlantillaDeBeRequestSchema,
+    exitos: [{ status: 201, schema: PlantillaDeBeParaAdministrarResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 409: ['IDEMPOTENCY_KEY_REUSED'], 422: ['VALIDATION_FAILED'] },
+    fuente: 'Pedido de Dirección del 2026-12-02 (ABM completo del Catálogo de BE) · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia TPB) · DEUDA_LEGAJO DL-212',
+  },
+  {
+    id: 'API-TPB-06',
+    metodo: 'post',
+    ruta: '/admin/training-templates/{templateKey}/versions',
+    resumen:
+      'Una versión nueva del contenido de una Plantilla de BE (DL-212), contra la versión que se vio (expectedVersion; 409 VERSION_CONFLICT si cambió). Lo igual no agrega nada. Las mismas reglas que el alta; renombrar una ofrecida no repite el nombre de otra ofrecida. Los planes que ya salieron de la plantilla no cambian; un profesional que tenía abierta la versión anterior la vuelve a leer al aplicarla (API-TPB-02: 409). Clave inexistente: 404. Historia por adición; queda auditada, sin los textos.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: true,
+    request: VersionarPlantillaDeBeRequestSchema,
+    exitos: [{ status: 200, schema: PlantillaDeBeParaAdministrarResponseSchema }],
+    errores: {
+      ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] },
+      400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'],
+      404: ['RESOURCE_NOT_FOUND'],
+      409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'],
+      422: ['VALIDATION_FAILED'],
+    },
+    fuente: 'Pedido de Dirección del 2026-12-02 (ABM completo del Catálogo de BE) · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia TPB) · DEUDA_LEGAJO DL-212',
+  },
+  {
     id: 'API-CEJ-01',
     metodo: 'post',
     ruta: '/admin/exercises/query',
     resumen:
-      'El catálogo de ejercicios de todos (lo de wger, lo que cargó Administración y lo de demostración; nunca lo que cargó a mano un profesional), con su versión vigente, su token de concurrencia, sus nombres alternativos, su clasificación, sus zonas y su imagen. q busca en el nombre y en los nombres alternativos, sin tildes ni mayúsculas y tolerando errores de tipeo; state elige los disponibles (por omisión) o los dados de baja. La consulta va en el cuerpo y queda auditada.',
+      'El catálogo de ejercicios de todos (lo de wger, lo que cargó Administración y lo de demostración; nunca lo que cargó a mano un profesional), con su versión vigente, su token de concurrencia, sus nombres alternativos, su clasificación, sus zonas y su imagen. q busca en el nombre y en los nombres alternativos, sin tildes ni mayúsculas y tolerando errores de tipeo; state elige los disponibles (por omisión), los dados de baja o todos (ALL, DL-212). La consulta va en el cuerpo y queda auditada.',
     autenticacion: 'SESSION_MFA',
     idempotencia: false,
     request: ConsultarEjerciciosDeTodosRequestSchema,
@@ -1728,7 +1781,8 @@ const DEFINIDAS: readonly Operacion[] = [
     id: 'API-CEJ-02',
     metodo: 'get',
     ruta: '/admin/exercises/{exerciseId}',
-    resumen: 'Un ejercicio del catálogo de todos, con todo lo que se edita y su token de concurrencia (version). Uno que cargó a mano un profesional, o que no existe: 404. Queda auditada.',
+    resumen:
+      'Un ejercicio del catálogo de todos, con todo lo que se edita, su token de concurrencia (version) y, desde DL-212, su historia (history: qué cambió, quién y cuándo, del cambio más nuevo al más viejo). Uno que cargó a mano un profesional, o que no existe: 404. Queda auditada.',
     autenticacion: 'SESSION_MFA',
     idempotencia: false,
     exitos: [{ status: 200, schema: EjercicioDeAdministracionResponseSchema }],
@@ -1753,7 +1807,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'post',
     ruta: '/admin/exercises/{exerciseId}/changes',
     resumen:
-      'Cambiar un ejercicio del catálogo de todos contra la versión que se vio (expectedVersion; si cambió, 409 VERSION_CONFLICT). Cada campo presente reemplaza al vigente y el ausente no cambia: el nombre es una versión nueva (las instantáneas de los planes activados conservan el que citaban), la clasificación la siguiente de su historia, las zonas una asignación nueva y los nombres alternativos que faltan se retiran. Lo igual no agrega nada. Dado de baja: 422 INVALID_STATE_TRANSITION. Historia por adición; queda auditada.',
+      'Cambiar un ejercicio del catálogo de todos contra la versión que se vio (expectedVersion; si cambió, 409 VERSION_CONFLICT). Cada campo presente reemplaza al vigente y el ausente no cambia: el nombre es una versión nueva (las instantáneas de los planes activados conservan el que citaban), la clasificación la siguiente de su historia, las zonas una asignación nueva y los nombres alternativos que faltan se retiran. Lo igual no agrega nada. Dado de baja: 422 INVALID_STATE_TRANSITION. Renombrarlo con el nombre de otro disponible: 422 VALIDATION_FAILED (NAME_ALREADY_IN_CATALOG), con el mismo cerrojo que el alta (DL-212). Historia por adición; queda auditada.',
     autenticacion: 'SESSION_MFA',
     idempotencia: true,
     request: CambiarEjercicioDeTodosRequestSchema,
@@ -1766,12 +1820,12 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'post',
     ruta: '/admin/exercises/{exerciseId}/availability',
     resumen:
-      'Dar de baja (RETIRE: una versión RETIRADO con el mismo nombre; deja de aparecer en los buscadores de los profesionales y de las personas) o volver a dar de alta (REINSTATE: una versión DISPONIBLE) un ejercicio del catálogo de todos, contra la versión que se vio. No se borra nada: los planes y las sesiones que ya lo usan lo siguen mostrando. El mismo estado que ya tiene: 422 INVALID_STATE_TRANSITION. Queda auditada.',
+      'Dar de baja (RETIRE: una versión RETIRADO con el mismo nombre; deja de aparecer en los buscadores de los profesionales y de las personas) o volver a dar de alta (REINSTATE: una versión DISPONIBLE) un ejercicio del catálogo de todos, contra la versión que se vio. No se borra nada: los planes y las sesiones que ya lo usan lo siguen mostrando. El mismo estado que ya tiene: 422 INVALID_STATE_TRANSITION. Volver a darlo de alta con el nombre de otro disponible: 422 VALIDATION_FAILED (NAME_ALREADY_IN_CATALOG, DL-212). Queda auditada.',
     autenticacion: 'SESSION_MFA',
     idempotencia: true,
     request: DisponibilidadDeEjercicioDeTodosRequestSchema,
     exitos: [{ status: 200, schema: EjercicioDeAdministracionResponseSchema }],
-    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['VERSION_CONFLICT', 'IDEMPOTENCY_KEY_REUSED'], 422: ['INVALID_STATE_TRANSITION'] },
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['VERSION_CONFLICT', 'IDEMPOTENCY_KEY_REUSED'], 422: ['VALIDATION_FAILED', 'INVALID_STATE_TRANSITION'] },
     fuente: 'Pedido de Dirección del 2026-12-01 · WP-ADMINISTRACION (DL-155) · ID propio de BE (familia CEJ) · DEUDA_LEGAJO DL-207',
   },
   {

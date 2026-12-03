@@ -184,7 +184,7 @@ test('TEST-CEJ-WEB-05 · la imagen se ve: se descarga por su ruta firmada (la CS
   assert.match(leer('app/tokens.css'), /--imagen-fondo: #ffffff;/);
   // El Recetario de BE en Administración: la misma miniatura, con la variante chica de sus rutas firmadas.
   const RECETARIO = leer('app/admin/recipes/recetario-administrado.tsx');
-  assert.match(RECETARIO, /<div className="propuesta-al-recetario__cabecera">\s*<MiniaturaDeReceta receta=\{receta\} \/>/);
+  assert.match(RECETARIO, /<div className="ejercicios-de-todos__cabecera">\s*<MiniaturaDeReceta receta=\{receta\} \/>/);
   assert.match(RECETARIO, /useImagenDeMedio\('', medioId, sinSesionQuePerder, \{ recordar: true, variante: 'thumbnail', rutas \}\)/);
   assert.match(RECETARIO, /className="miniatura-administrativa miniatura-administrativa--foto"/);
 
@@ -205,4 +205,31 @@ test('TEST-CEJ-WEB-04 · la clave de cada envío: la misma para lo mismo, otra p
   assert.equal(F.claveDelEnvio(base, { ...pedido }), una);
   assert.notEqual(F.claveDelEnvio(base, { ...pedido, name: 'Remo Yates' }), una);
   assert.match(una, /^[A-Za-z0-9._:-]{8,128}$/, 'el formato que acepta la API');
+});
+
+test('TEST-CEJ-WEB-06 (DL-212) · la barra común con «Todos», el alta que sigue abierta para la imagen, la historia y el nombre ocupado al reactivar', () => {
+  const C = D.COPY_EJERCICIOS_EN_ADMINISTRACION;
+  // La barra común del catálogo: el buscador, «Mostrar» con los tres estados y el alta.
+  assert.match(PANTALLA, /type Filtro = 'AVAILABLE' \| 'RETIRED' \| 'ALL';/);
+  assert.match(PANTALLA, /\{ valor: 'ALL', texto: C\.todos \}/);
+  assert.equal(C.todos, 'Todos');
+  assert.match(PANTALLA, /<BarraDelCatalogo[\s\S]*?opciones=\{OPCIONES\}/);
+  assert.match(PANTALLA, /export const sigueEnElFiltro = \(filtro: Filtro, e: Pick<EjercicioDeAdministracion, 'available'>\): boolean => filtro === 'ALL' \|\| \(filtro === 'AVAILABLE'\) === e\.available;/);
+  // La falla de la lista ofrece «Reintentar», y los dos vacíos se distinguen.
+  assert.match(PANTALLA, /<EstadoDeLaLista[\s\S]*?vacioConBusqueda=\{C\.ninguno\}[\s\S]*?alReintentar=\{\(\) => void leer\(\)\}/);
+  const KIT = leer('app/admin/catalogo/barra-del-catalogo.tsx');
+  assert.match(KIT, /<ErrorConReintento mensaje=\{COPY_DEL_CATALOGO\.noSeLeyo\} onReintentar=\{alReintentar\} \/>/);
+  assert.match(KIT, /aria-busy="true"/);
+  assert.match(KIT, /import '\.\/catalogo\.css';/, 'su propio CSS: nadie toca globals.css');
+  // El alta deja el formulario abierto, ya en edición (se vuelve a armar con el creado: lee la imagen y la historia).
+  assert.match(PANTALLA, /key=\{recienCreado\?\.exerciseId \?\? 'nuevo'\}/);
+  assert.match(PANTALLA, /setRecienCreado\(e\);\s*actualizar\(e, C\.hecho\.creado\(e\.name\), true\);/);
+  // La historia: qué, quién y cuándo, con el componente común.
+  assert.match(PANTALLA, /<HistoriaDelCatalogo cambios=\{historiaEnPalabras\(visto\)\}/);
+  for (const k of ['CREATED', 'RENAMED', 'RETIRED', 'REINSTATED', 'CLASSIFIED', 'ZONES', 'IMAGE_ADDED', 'IMAGE_REMOVED', 'ALTERNATIVE_NAME_ADDED', 'ALTERNATIVE_NAME_REMOVED']) assert.ok(C.historia.cambio[k], k);
+  assert.ok(D.EjercicioDeAdministracionSchema.safeParse({ ...EJERCICIO, history: [{ change: 'RENAMED', detail: 'Remo', actor: 'ADMINISTRATION', administratorName: 'Ana', recordedAt: '2026-12-02T10:00:00.000Z' }] }).success);
+  // Volver a dar de alta con el nombre de otro disponible lo dice (lo pendiente de la revisión de #354).
+  assert.match(PANTALLA, /r\.issues\?\.some\(\(i\) => i\.code === 'NAME_ALREADY_IN_CATALOG'\)\) return C\.errores\.nombreRepetidoAlReactivar;/);
+  assert.match(C.errores.nombreRepetidoAlReactivar, /cambiale el nombre/);
+  assert.ok(D.ConsultarEjerciciosDeTodosRequestSchema.safeParse({ state: 'ALL' }).success);
 });

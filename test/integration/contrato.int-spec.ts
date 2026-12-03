@@ -3275,9 +3275,17 @@ it('TEST-CT (ABM del Recetario de BE, 2026-12-01): RCT-06 a 12, con éxitos y er
   await escribir(`/admin/recipe-book/${creada.recipeId}/image`, { mediaId: ajeno, expectedVersion: conFoto.version }).expect(422); // MEDIA_REFERENCE_INVALID
   await escribir(`/admin/recipe-book/${ajeno}/image`, { mediaId: subida.mediaId, expectedVersion: 'v1' }).expect(404);
   await escribir(`/admin/recipe-book/${creada.recipeId}/image`, { mediaId: subida.mediaId }).expect(400); // INVALID_REQUEST
+  // RCT-13 (DL-212): quitar la foto.
+  const quitar = (datos: Record<string, unknown>, clave = claveDeIdempotencia(), id = creada.recipeId) => escribir(`/admin/recipe-book/${id}/image/removal`, datos, clave);
+  const claveDeQuitar = claveDeIdempotencia();
+  const sinFoto = (await quitar({ expectedVersion: conFoto.version }, claveDeQuitar).expect(200)).body.data;
+  await quitar({ expectedVersion: 'v1' }, claveDeQuitar).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await quitar({ expectedVersion: conFoto.version }).expect(409); // VERSION_CONFLICT
+  await quitar({ expectedVersion: 'v1' }, claveDeIdempotencia(), ajeno).expect(404);
+  await quitar({}).expect(400); // INVALID_REQUEST
   // RCT-10.
   const claveDeBaja = claveDeIdempotencia();
-  const baja = (await escribir(`/admin/recipe-book/${creada.recipeId}/availability`, { decision: 'WITHDRAW', reason: 'Del contrato', expectedVersion: conFoto.version }, claveDeBaja).expect(200)).body.data;
+  const baja = (await escribir(`/admin/recipe-book/${creada.recipeId}/availability`, { decision: 'WITHDRAW', reason: 'Del contrato', expectedVersion: sinFoto.version }, claveDeBaja).expect(200)).body.data;
   await escribir(`/admin/recipe-book/${creada.recipeId}/availability`, { decision: 'RESTORE', expectedVersion: baja.version }, claveDeBaja).expect(409); // IDEMPOTENCY_KEY_REUSED
   await escribir(`/admin/recipe-book/${creada.recipeId}/availability`, { decision: 'WITHDRAW', expectedVersion: conFoto.version }).expect(409); // VERSION_CONFLICT
   await escribir(`/admin/recipe-book/${creada.recipeId}/availability`, { decision: 'WITHDRAW', expectedVersion: baja.version }).expect(422); // INVALID_STATE_TRANSITION
@@ -3395,6 +3403,34 @@ it('TEST-CT (WP-EDITOR-ENTRENAMIENTO-TANDA-3, DL-199): TPB-01 a 04 — las Plant
   } finally {
     await decidir({ decision: 'PUBLISH' }).expect(200);
   }
+  // TPB-05 y 06 (DL-212): el alta y una versión nueva, con sus errores. Al final se retira: no se ofrece a nadie.
+  const contenido = (nombre: string) => ({
+    name: nombre,
+    description: 'Del contrato',
+    split: 'FULL_BODY',
+    daysPerWeek: 2,
+    suggestedDays: 'lun · jue',
+    intensity: 'PERCENT_RM',
+    phases: [{ name: 'Base', purpose: 'Contrato', weeks: 3, progression: null, sessions: [{ label: 'A', exercises: [{ wger: '615', name: 'Sentadilla trasera con barra', sets: 3, repetitions: 8, oneRepMaxShare: 70, restSeconds: 120, warmUpSets: 2 }] }] }],
+  });
+  const nombreDelContrato = `Plantilla del contrato ${randomUUID().slice(0, 6)}`;
+  const claveDelAlta = claveDeIdempotencia();
+  const nueva = (await admin.post('/admin/training-templates').set('Idempotency-Key', claveDelAlta).send({ content: contenido(nombreDelContrato) }).expect(201)).body.data as { key: string; version: number };
+  try {
+    await admin.post('/admin/training-templates').set('Idempotency-Key', claveDelAlta).send({ content: contenido(`${nombreDelContrato} bis`) }).expect(409); // IDEMPOTENCY_KEY_REUSED
+    await admin.post('/admin/training-templates').set('Idempotency-Key', claveDeIdempotencia()).send({ content: contenido(nombreDelContrato.toUpperCase()) }).expect(422); // VALIDATION_FAILED: nombre repetido
+    await admin.post('/admin/training-templates').set('Idempotency-Key', claveDeIdempotencia()).send({ content: contenido('Otra'), extra: 1 }).expect(400);
+    const versionar = (cuerpo: Record<string, unknown>, k = claveDeIdempotencia(), cual = nueva.key) => admin.post(`/admin/training-templates/${cual}/versions`).set('Idempotency-Key', k).send(cuerpo);
+    const claveDeLaVersion = claveDeIdempotencia();
+    const v2 = (await versionar({ expectedVersion: nueva.version, content: { ...contenido(nombreDelContrato), daysPerWeek: 3 } }, claveDeLaVersion).expect(200)).body.data as { version: number };
+    await versionar({ expectedVersion: nueva.version, content: { ...contenido(nombreDelContrato), daysPerWeek: 4 } }, claveDeLaVersion).expect(409); // IDEMPOTENCY_KEY_REUSED
+    await versionar({ expectedVersion: nueva.version, content: contenido(nombreDelContrato) }).expect(409); // VERSION_CONFLICT
+    await versionar({ expectedVersion: v2.version, content: { ...contenido(nombreDelContrato), intensity: 'NONE' } }).expect(422); // VALIDATION_FAILED
+    await versionar({ expectedVersion: 1, content: contenido(nombreDelContrato) }, claveDeIdempotencia(), 'BE-NO-EXISTE').expect(404);
+    await versionar({ content: contenido(nombreDelContrato) }).expect(400);
+  } finally {
+    await decidir({ decision: 'WITHDRAW' }, claveDeIdempotencia(), nueva.key).expect(200);
+  }
   // TPB-02: el borrador, y un segundo es 409 (un solo borrador por plan).
   const claveDelBorrador = claveDeIdempotencia();
   await pro.post(ruta, claveDelBorrador).send(pedido).expect(201);
@@ -3437,6 +3473,11 @@ it('TEST-CT (pedido de Dirección del 2026-12-01, DL-207): CEJ-01 a 05 — el ca
   await disponibilidad({ expectedVersion: cambiado.version, decision: 'REINSTATE' }).expect(409); // VERSION_CONFLICT
   await disponibilidad({ expectedVersion: baja.version, decision: 'RETIRE' }).expect(422); // INVALID_STATE_TRANSITION
   await cambiar({ expectedVersion: baja.version, name: `${nombre} dada de baja` }).expect(422); // INVALID_STATE_TRANSITION
+  // DL-212: con el nombre tomado por otro disponible, volver a darlo de alta es 422 VALIDATION_FAILED (NAME_ALREADY_IN_CATALOG).
+  const tocayo = (await admin.post('/admin/exercises').set('Idempotency-Key', claveDeIdempotencia()).send({ name: `${nombre} con barra` }).expect(201)).body.data as { exerciseId: string; version: string };
+  await disponibilidad({ expectedVersion: baja.version, decision: 'REINSTATE' }).expect(422); // VALIDATION_FAILED
+  await admin.post(`/admin/exercises/${tocayo.exerciseId}/availability`).set('Idempotency-Key', claveDeIdempotencia()).send({ expectedVersion: tocayo.version, decision: 'RETIRE' }).expect(200);
+  await admin.post('/admin/exercises/query').send({ q: nombre, state: 'ALL' }).expect(200);
   const alta2 = (await disponibilidad({ expectedVersion: baja.version, decision: 'REINSTATE' }).expect(200)).body.data as { version: string };
   // CEJ-06 y 07: la imagen, subida por API-MED-02.
   const intencion = (cuerpo: Record<string, unknown>, k = claveDeIdempotencia(), id = alta.exerciseId) => admin.post(`/admin/exercises/${id}/image-upload-intents`).set('Idempotency-Key', k).send(cuerpo);

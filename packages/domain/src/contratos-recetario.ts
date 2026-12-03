@@ -10,6 +10,7 @@
  * - API-RCT-05 · `POST /admin/recipe-proposals/{proposalId}/decisions` — Administración la suma o la rechaza.
  * - API-RCT-06 a 12 · el ABM del Recetario de BE en Administración (pedido de Dirección del 2026-12-01): listar, crear,
  *   versionar, cargar la foto, dar de baja y volver a dar de alta, la intención de subida de la foto y el cálculo.
+ * - API-RCT-13 · `POST /admin/recipe-book/{recipeId}/image/removal` — quitar la foto (DL-212).
  * Una receta del recetario se lee también con API-REC-03 y se ofrece como opción del plan tal cual (API-NUT-07 y 10).
  */
 import { z } from 'zod';
@@ -138,9 +139,9 @@ export type DisponibilidadEnElRecetario = z.infer<typeof DisponibilidadEnElRecet
 export const OrigenEnElRecetarioSchema = z.enum(['SEED', 'PROPOSAL', 'ADMINISTRATION']);
 export type OrigenEnElRecetario = z.infer<typeof OrigenEnElRecetarioSchema>;
 
-/** API-RCT-06: la búsqueda va en el cuerpo. Sin `availability`, las disponibles. */
+/** API-RCT-06: la búsqueda va en el cuerpo. Sin `availability`, las disponibles; `ALL` (DL-212), las dos. */
 export const ConsultarRecetarioAdministradoRequestSchema = z.strictObject({
-  availability: DisponibilidadEnElRecetarioSchema.optional(),
+  availability: z.enum(['AVAILABLE', 'WITHDRAWN', 'ALL']).optional(),
   q: z.string().max(80).optional(),
   limit: z.number().int().min(1).max(50).optional(),
   cursor: z.string().max(40).optional(),
@@ -160,13 +161,32 @@ export type CambioDeDisponibilidad = z.infer<typeof CambioDeDisponibilidadSchema
  * Lo que ve Administración de una receta del recetario: la receta como la leen los profesionales (con las rutas de su
  * imagen ya firmadas, de 15 minutos), sus versiones, si se ofrece, de dónde salió y la historia de sus bajas.
  */
+/**
+ * DL-212 · quién escribió una versión o cambió la foto: Administración (con su nombre administrativo), BE (la semilla, sin
+ * persona) o un profesional (la versión de una propuesta: su nombre no se repite acá).
+ */
+export const AutorEnElRecetarioSchema = z.enum(['ADMINISTRATION', 'BE', 'PROFESSIONAL']);
+export type AutorEnElRecetario = z.infer<typeof AutorEnElRecetarioSchema>;
+
 export const RecetaDelRecetarioAdministradaSchema = RecetaSchema.extend({
-  versions: z.array(z.strictObject({ recipeVersionId: IdOpaco, versionNumber: z.number().int().positive(), name: z.string(), recordedAt: Instante })),
+  versions: z.array(
+    z.strictObject({
+      recipeVersionId: IdOpaco,
+      versionNumber: z.number().int().positive(),
+      name: z.string(),
+      recordedAt: Instante,
+      /** DL-212: quién la escribió. */
+      author: AutorEnElRecetarioSchema,
+      authorName: z.string().nullable(),
+    }),
+  ),
   availability: DisponibilidadEnElRecetarioSchema,
   source: OrigenEnElRecetarioSchema,
   /** El código editorial de la semilla (R001…), si la sembró BE. */
   seedKey: z.string().nullable(),
   availabilityHistory: z.array(CambioDeDisponibilidadSchema),
+  /** DL-212 · la historia de la foto: cada vez que se cargó o se quitó, quién y cuándo (de la más vieja a la más nueva). */
+  imageHistory: z.array(z.strictObject({ change: z.enum(['ADDED', 'REMOVED']), recordedAt: Instante, author: AutorEnElRecetarioSchema, authorName: z.string().nullable() })),
 });
 export type RecetaDelRecetarioAdministrada = z.infer<typeof RecetaDelRecetarioAdministradaSchema>;
 export const RecetaDelRecetarioAdministradaResponseSchema = z.strictObject({ data: RecetaDelRecetarioAdministradaSchema });
@@ -201,3 +221,11 @@ export { IntencionDeSubidaResponseSchema as IntencionDeFotoDelRecetarioResponseS
 
 /** API-RCT-12: el cálculo sin guardar, mientras Administración edita (como API-REC-07). */
 export const CalcularRecetaDelRecetarioRequestSchema = CalcularRecetaRequestSchema;
+
+/**
+ * DL-212 · API-RCT-13: quitar la foto de una receta del recetario, contra la versión del recurso que se vio. Una fila
+ * `RETIRAR` más en la historia de la imagen: el medio no se borra, y lo que ya la mostraba (las copias, que tienen la suya)
+ * no cambia. Sin foto, 200 sin cambios.
+ */
+export const QuitarFotoDeRecetaDelRecetarioRequestSchema = z.strictObject({ expectedVersion: TokenDeVersionSchema });
+export type QuitarFotoDeRecetaDelRecetarioRequest = z.infer<typeof QuitarFotoDeRecetaDelRecetarioRequestSchema>;
