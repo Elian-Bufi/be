@@ -794,43 +794,43 @@ function PasosDeLaAyuda({ pasos, indice, despachar }: { pasos: readonly PasoDeAy
 }
 
 /**
- * La misma ayuda por pasos detrás de un botón redondo con el (?) (crítica de Dirección del 2026-12-03, «Mi evolución»: el
- * desplegable ocupaba mucho). Se reconoce como tocable: el (?) en el acento, con borde y 48 dp de toque; TalkBack lo lee
- * como botón con el título de la ayuda. Abre una hoja con los pasos; «Listo» en el último paso o «Cerrar» la cierran.
+ * La ayuda de una pantalla en una hoja (crítica de Dirección del 2026-12-03, 0.36 · A): la abre el (?) de la cabecera
+ * (`ayuda-en-la-cabecera.ts`). Los mismos pasos de `AyudaPorPasos` y, si los hay, «Más detalle» plegado. «Listo» en el
+ * último paso o «Cerrar» la cierran; al volver a abrirla, empieza en el paso 1.
  */
-export function BotonDeAyuda({ titulo, pasos }: { titulo: string; pasos: readonly PasoDeAyuda[] }) {
+export function HojaDeAyuda({ titulo, pasos, detalle, visible, alCerrar }: { titulo: string; pasos: readonly PasoDeAyuda[]; detalle?: ReactNode; visible: boolean; alCerrar: () => void }) {
   const total = pasos.length;
-  const [estado, despachar] = useReducer((e: EstadoDeLaAyuda, a: AccionDeLaAyuda) => ayudaTras(e, a, total), AYUDA_PLEGADA);
+  // Abierta: el paso a la vista (la misma regla de `ayudaTras`). Al cerrar, vuelve al paso 1.
+  const [estado, setEstado] = useState<EstadoDeLaAyuda>({ abierta: true, indice: 0 });
   const cerrar = () => {
-    if (estado.abierta) despachar({ tipo: 'alternar' });
+    setEstado({ abierta: true, indice: 0 });
+    alCerrar();
+  };
+  const accion = (a: AccionDeLaAyuda) => {
+    const tras = ayudaTras(estado, a, total);
+    // «Listo» en el último paso pliega la ayuda: en la hoja, la cierra.
+    if (!tras.abierta) return cerrar();
+    setEstado(tras);
   };
   return (
-    <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={titulo}
-        accessibilityHint="Abre la ayuda, en pasos"
-        onPress={() => despachar({ tipo: 'alternar' })}
-        hitSlop={4}
-        style={({ pressed }) => [estilos.botonDeAyuda, pressed && estilos.presionado]}
-      >
-        <Icono nombre="pregunta" tamano={24} tono="acento" />
-      </Pressable>
-      <Modal visible={estado.abierta} transparent animationType="fade" onRequestClose={cerrar}>
-        <View style={estilos.fondoDeLaHojaDeAyuda}>
-          <View style={estilos.hojaDeAyuda} accessibilityViewIsModal>
-            <Text style={estilos.tituloDeLaHojaDeAyuda} accessibilityRole="header">
-              {titulo}
-            </Text>
-            <PasosDeLaAyuda pasos={pasos} indice={estado.indice} despachar={despachar} />
-            <Boton texto="Cerrar" tipo="enlace" onPress={cerrar} />
-          </View>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={cerrar}>
+      <View style={estilos.fondoDeLaHojaDeAyuda}>
+        <View style={estilos.hojaDeAyuda} accessibilityViewIsModal>
+          <Text style={estilos.tituloDeLaHojaDeAyuda} accessibilityRole="header">
+            {titulo}
+          </Text>
+          <PasosDeLaAyuda pasos={pasos} indice={estado.indice} despachar={accion} />
+          {detalle ? (
+            <Desplegable titulo={MAS_DETALLE} variante="enlace">
+              {detalle}
+            </Desplegable>
+          ) : null}
+          <Boton texto="Cerrar" tipo="enlace" onPress={cerrar} />
         </View>
-      </Modal>
-    </>
+      </View>
+    </Modal>
   );
 }
-
 /**
  * El desplegable común de la APK (PV-4 y AV-01, DL-166; GUIA-UX-UI III.7): contenido plegado detrás de un encabezado
  * tocable con su título y, si hace falta, un detalle («22 medidas»). Se pliega lo que explica, nunca lo que hace falta
@@ -1044,8 +1044,6 @@ export const estilos = estilosPorTema((COLOR) => ({
   puntoDelPasoActual: { backgroundColor: COLOR.acento },
   // Los dos botones lado a lado; con letra grande, cada uno baja a su línea entero.
   botonesDelPaso: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10 },
-  // El (?) de «Mi evolución»: redondo, con borde en el acento y 48 dp de toque (40 a la vista + hitSlop).
-  botonDeAyuda: { width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: COLOR.acento, alignItems: 'center', justifyContent: 'center' },
   fondoDeLaHojaDeAyuda: { flex: 1, justifyContent: 'flex-end', backgroundColor: COLOR.velo, padding: 12 },
   hojaDeAyuda: { borderRadius: 18, padding: 16, gap: 10, borderWidth: 1, borderColor: COLOR.borde, backgroundColor: COLOR.superficieElevada },
   tituloDeLaHojaDeAyuda: { fontSize: 18, lineHeight: 24, fontWeight: '800', color: COLOR.texto },

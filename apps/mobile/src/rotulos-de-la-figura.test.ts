@@ -42,11 +42,11 @@ describe('los nombres de los sitios en las tarjetas del mapa', () => {
 });
 
 describe('«Mi evolución», la pantalla', () => {
-  test('el título en la cabecera, la ayuda detrás del (?), sin elegir la figura y la toma en texto chico', () => {
+  test('el título en la cabecera, la ayuda en el (?) de la cabecera, sin elegir la figura y la toma en texto chico', () => {
     const pantalla = leer('pantallas', 'antropometria.tsx');
     expect(pantalla).toContain('<TituloSoloEnLaCabecera>{COPY_ANTROPOMETRIA.miEvolucion}</TituloSoloEnLaCabecera>');
     expect(pantalla).not.toMatch(/<AyudaPorPasos /);
-    expect(pantalla).toContain('const ayuda = <BotonDeAyuda titulo={AYUDA_DE_MI_EVOLUCION.titulo} pasos={AYUDA_DE_MI_EVOLUCION.pasos} />;');
+    expect(pantalla).toContain('<AyudaEnLaCabecera titulo={AYUDA_DE_MI_EVOLUCION.titulo} pasos={AYUDA_DE_MI_EVOLUCION.pasos} />');
     expect(pantalla).toContain("fechaDeLaToma: { fontSize: 13, lineHeight: 18, color: COLOR.tenue },");
     const figura = leer('pantallas', 'figura-de-la-toma.tsx');
     // Sin elección de la persona: el perfil y, si no lo dice, el sexo de las fórmulas de las tomas (nada guardado en el teléfono).

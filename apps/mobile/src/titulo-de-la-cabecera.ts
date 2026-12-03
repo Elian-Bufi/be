@@ -42,7 +42,8 @@ export const finDelTitulo = (y: number, alto: number): number => RELLENO_DEL_CON
  * Cuánto espacio deja el título de la cabecera a cada lado, para no tocar nunca lo de los costados: con «Volver» (que
  * mide hasta unos 105 dp con su letra a ×1,15), 112; con el logo o nada, 60 (el logo y la campana miden 52 y 54).
  */
-export const margenDelTituloChico = (conVolver: boolean): number => (conVolver ? 112 : 60);
+/** 0.36 · A: con el (?) de la ayuda, a la derecha van dos botones de 48 dp (más el relleno): el título se aleja de los dos. */
+export const margenDelTituloChico = (conVolver: boolean, botonesALaDerecha = 1): number => Math.max(conVolver ? 112 : 60, 12 + 48 * botonesALaDerecha);
 
 export interface TituloRegistrado {
   readonly texto: string;

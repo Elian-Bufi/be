@@ -29,6 +29,7 @@
  * La pantalla es de solo lectura: el asesorado no corrige ni anula mediciones (eso es del profesional, REG-06-219).
  * Cada valor se escribe con `cantidad`/`numero` de `@be/domain`, con la coma decimal del país.
  */
+import { AyudaEnLaCabecera } from '../ayuda-en-la-cabecera';
 import {
   COPY_ANTROPOMETRIA,
   CUANDO_EN_LA_APP,
@@ -74,7 +75,7 @@ import { useSesionPerdida, type Ruta, type Salida, type VistaDeEvolucion } from 
 import { AYUDA_DE_MI_EVOLUCION, VISTAS_DE_MI_EVOLUCION } from '../pasos-de-las-ayudas';
 import { resumenDe, serieDeLaMedida } from '../serie-de-la-medida';
 import { enumerar } from '../textos-por-toma';
-import { Aviso, Ayuda, Boton, BotonDeAyuda, Cifra, Desplegable, estilosPorTema, Parrafo, Pestanas, Rotulo, Tarjeta, TituloSoloEnLaCabecera } from '../ui';
+import { Aviso, Ayuda, Boton, Cifra, Desplegable, estilosPorTema, Parrafo, Pestanas, Rotulo, Tarjeta, TituloSoloEnLaCabecera } from '../ui';
 import { estaEnLaFigura, FiguraDeLaToma } from './figura-de-la-toma';
 import { Indicadores } from './indicadores';
 import { Progreso } from './progreso';
@@ -219,14 +220,13 @@ const Evolucion = memo(function Evolucion({ datos, token, sexoDelPerfil }: { dat
     setVista('PROGRESO');
   };
   const nombreDeLaToma = mostrada === ultima ? 'Última toma' : 'Toma anterior';
-  // Cómo se recorre, en pasos (Dirección, 2026-12-01). Desde el 2026-12-03, detrás del (?) de la fila de controles (el
-  // desplegable ocupaba mucho); en Indicadores, que no tiene esa fila, al lado de la fecha de la toma.
   // 2026-12-03: la figura, por el sexo del perfil y, si no lo dice, por el de las fórmulas: primero la toma que se ve,
   // después las demás, de la más nueva a la más vieja.
   const sexoDeLaToma = sexoDeLasFormulas([toma, ...[...tomas].reverse().flatMap((t) => resumenDe(datos, t.evaluacionId) ?? [])]);
-  const ayuda = <BotonDeAyuda titulo={AYUDA_DE_MI_EVOLUCION.titulo} pasos={AYUDA_DE_MI_EVOLUCION.pasos} />;
   return (
     <>
+      {/* Cómo se recorre, en pasos (Dirección, 2026-12-01): desde el 2026-12-03 (0.36 · A), en el (?) de la cabecera. */}
+      <AyudaEnLaCabecera titulo={AYUDA_DE_MI_EVOLUCION.titulo} pasos={AYUDA_DE_MI_EVOLUCION.pasos} />
       {/* Las vistas, en pestañas: son la navegación de la pantalla. Con una sola vista, no hay pestañas. */}
       {disponibles.length > 1 ? (
         <Pestanas etiqueta={COPY_ANTROPOMETRIA.queVer} opciones={disponibles.map((v) => ({ valor: v, texto: NOMBRE_DE_LA_VISTA[v] }))} valor={visible} alElegir={setVista} />
@@ -238,15 +238,14 @@ const Evolucion = memo(function Evolucion({ datos, token, sexoDelPerfil }: { dat
         <View accessible accessibilityLabel={`${nombreDeLaToma}, ${fechaCivil(toma.fecha)}`} style={estilos.textoDeLaToma}>
           <Text style={estilos.fechaDeLaToma}>{`${nombreDeLaToma} · ${fechaCivil(toma.fecha)}`}</Text>
         </View>
-        {visible === 'INDICADORES' ? ayuda : null}
       </View>
       {mostrada !== elegida ? <Text style={estilos.otraToma}>{otraTomaQueLaElegida(visible, elegida, mostrada)}</Text> : null}
       {seVeElSelectorDeTomas(deLaVista.length) ? <SelectorDeToma tomas={deLaVista} elegida={mostrada.evaluacionId} alElegir={setPedida} periodo={periodo} /> : null}
       {otras.length > 0 ? <TomaQuePuedeEstarIncompleta toma={toma} otras={otras} /> : null}
-      {visible === 'MAPA' ? <MapaCorporal token={token} sexoDelPerfil={sexoDelPerfil} sexoDeLaToma={sexoDeLaToma} toma={toma} medida={medida} alElegir={elegirMedida} verSuProgreso={verSuProgreso} ayuda={ayuda} /> : null}
+      {visible === 'MAPA' ? <MapaCorporal token={token} sexoDelPerfil={sexoDelPerfil} sexoDeLaToma={sexoDeLaToma} toma={toma} medida={medida} alElegir={elegirMedida} verSuProgreso={verSuProgreso} /> : null}
       {visible === 'PROGRESO' ? (
         <>
-          <Progreso datos={datos} token={token} sexoDelPerfil={sexoDelPerfil} sexoDeLaToma={sexoDeLaToma} toma={toma} medida={medida} alElegir={elegirMedida} ayuda={ayuda} />
+          <Progreso datos={datos} token={token} sexoDelPerfil={sexoDelPerfil} sexoDeLaToma={sexoDeLaToma} toma={toma} medida={medida} alElegir={elegirMedida} />
           <Ayuda>
             <Parrafo tenue>Arriba, el peso, la cintura, los pliegues y el % de grasa sobre el mismo tiempo: desde la primera toma del período hasta la última. Cada uno tiene su escala y escribe su primer valor al lado del primer punto.</Parrafo>
             <Parrafo tenue>Progreso muestra cada sitio de una zona con su valor en la toma elegida y el cambio respecto de la anterior comparable. El número de cada tarjeta es el de su sitio en la figura.</Parrafo>
@@ -371,7 +370,6 @@ function MapaCorporal({
   medida,
   alElegir,
   verSuProgreso,
-  ayuda,
 }: {
   token: string;
   sexoDelPerfil: SexoParaLosCalculos | null | undefined;
@@ -380,13 +378,11 @@ function MapaCorporal({
   medida: string | null;
   alElegir: (metrica: string | null) => void;
   verSuProgreso: (m: MedidaDeLaToma) => void;
-  /** El (?) de la ayuda de «Mi evolución», a la derecha de la fila de controles. */
-  ayuda: ReactNode;
 }) {
   const enLaFigura = toma.medidas.filter((m) => estaEnLaFigura(m.metrica));
   return (
     <View>
-      <FiguraDeLaToma token={token} sexoDelPerfil={sexoDelPerfil} sexoDeLaToma={sexoDeLaToma} medidas={toma.medidas} elegida={medida} alElegir={alElegir} verSuProgreso={verSuProgreso} alLado={ayuda} />
+      <FiguraDeLaToma token={token} sexoDelPerfil={sexoDelPerfil} sexoDeLaToma={sexoDeLaToma} medidas={toma.medidas} elegida={medida} alElegir={alElegir} verSuProgreso={verSuProgreso} />
       {/* Sin la cuenta de medidas (AV2-20): el título dice qué es; el cambio de cada una, adentro. */}
       <Desplegable titulo="La figura, en lista" detalle="Cada medida, con su cambio">
         <ListaPorFamilia medidas={enLaFigura} />

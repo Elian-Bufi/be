@@ -1702,18 +1702,16 @@ test('TEST-AV2-020 · Tu historial dice su período, y cada sesión es una fila 
 
 const nombresDeLasTomas = await import('../apps/mobile/src/nombres-de-las-tomas.ts');
 
-test('TEST-AV2-018 · la fila de controles arriba de la lámina, en el mapa y en Progreso; desde el 2026-12-03, sin «Figura:» y con el (?) a la derecha', () => {
+test('TEST-AV2-018 · la fila de controles arriba de la lámina, en el mapa y en Progreso; desde el 2026-12-03, sin «Figura:» (la ayuda pasó al (?) de la cabecera)', () => {
   const figura = sinComentarios(leer('pantallas/figura-de-la-toma.tsx'));
   const controles = figura.indexOf('<ControlesDeLaFigura>');
   const lamina = figura.indexOf('backgroundColor: lamina.fondo');
   assert.ok(controles > 0 && controles < lamina, 'los controles van arriba de la lámina');
   // Crítica de Dirección del 2026-12-03: la figura sale del sexo registrado; la persona no la elige.
   assert.doesNotMatch(figura, /ElegirLaFigura|COPY_ANTROPOMETRIA\.figura\}:/);
-  const filaDelMapa = figura.slice(controles, figura.indexOf('</ControlesDeLaFigura>'));
-  assert.match(filaDelMapa, /<AlFinalDeLaFila>\{alLado\}<\/AlFinalDeLaFila>/);
   const progreso = sinComentarios(leer('pantallas/progreso.tsx'));
   const fila = progreso.slice(progreso.indexOf('<ControlesDeLaFigura>'), progreso.indexOf('</ControlesDeLaFigura>'));
-  assert.match(fila, /<AlFinalDeLaFila>\{ayuda\}<\/AlFinalDeLaFila>/);
+  assert.ok(fila.length > 0);
   assert.doesNotMatch(progreso, /ElegirLaFigura/);
 });
 // ═══ WP-APP-VUELTA-2, etapa B: la sesión de entrenamiento, con lo que encontró Dirección en la 0.25 (AV2-30 a AV2-38) ═══
