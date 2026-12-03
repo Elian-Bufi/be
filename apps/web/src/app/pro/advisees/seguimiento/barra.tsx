@@ -18,7 +18,8 @@ import { ControlDePeriodo } from '../control-de-periodo';
 import { SIN_ETAPAS, useEtapasDeLaPersona } from '../graficos/etapas-de-la-persona';
 import { COPY_DEL_PERIODO as P, etapasElegibles, problemaDelRango } from '../graficos/periodo-de-los-graficos';
 import { useSeguimiento } from './contexto';
-import { hoyEn, parametrosDePeriodo, PRESETS_DE_LOS_GRAFICOS, PRESETS_DE_PERIODO, VISTAS_CON_GRAFICOS, VISTAS_DEL_SEGUIMIENTO, type VistaDelSeguimiento } from './estado';
+import { rangoCivil } from '../../../../lib/formato';
+import { hoyEn, parametrosDePeriodo, PRESETS_DE_LOS_GRAFICOS, PRESETS_DE_PERIODO, SEMANAS_DE_LA_VISTA_GENERAL, VISTAS_CON_GRAFICOS, VISTAS_DEL_SEGUIMIENTO, type VistaDelSeguimiento } from './estado';
 
 export function PestanasDelSeguimiento({ actual }: { actual: VistaDelSeguimiento }) {
   const { href } = useSeguimiento();
@@ -28,7 +29,26 @@ export function PestanasDelSeguimiento({ actual }: { actual: VistaDelSeguimiento
 export function SelectorDePeriodo({ vista }: { vista: VistaDelSeguimiento }) {
   const { periodo, ir } = useSeguimiento();
   if (VISTAS_CON_GRAFICOS.includes(vista)) return <SelectorDePeriodoDeLosGraficos />;
-  return <ControlDePeriodo periodo={periodo} atajos={PRESETS_DE_PERIODO} maximoDeDias={366} onElegir={(p) => ir(parametrosDePeriodo(p))} />;
+  const control = <ControlDePeriodo periodo={periodo} atajos={PRESETS_DE_PERIODO} maximoDeDias={366} onElegir={(p) => ir(parametrosDePeriodo(p))} />;
+  if (vista !== 'resumen') return control;
+  // La Vista general (2026-12-03): el mismo período de la ficha, con los atajos en semanas cerradas más la en curso, que
+  // gobiernan el eje común de las tres tarjetas. El control de siempre queda al lado, con el rango escrito y los demás.
+  const aplicado = periodo.semanas ? `${periodo.semanas} semanas y la actual, ${rangoCivil(periodo.desde, periodo.hasta)}` : rangoCivil(periodo.desde, periodo.hasta);
+  return (
+    <div className="periodo-en-semanas" data-selector-de-periodo>
+      <div className="periodo-en-semanas__atajos" role="group" aria-label="Período en semanas cerradas y la actual">
+        {SEMANAS_DE_LA_VISTA_GENERAL.map((n) => (
+          <button key={n} type="button" className="chip" aria-pressed={periodo.semanas === n} onClick={() => ir(parametrosDePeriodo({ preset: null, desde: '', hasta: '', semanas: n }))}>
+            {n} sem.
+          </button>
+        ))}
+      </div>
+      {control}
+      <p className="visualmente-oculto" aria-live="polite">
+        Período aplicado: {aplicado}
+      </p>
+    </div>
+  );
 }
 
 function SelectorDePeriodoDeLosGraficos() {

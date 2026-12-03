@@ -124,6 +124,13 @@
      óseo y lo residual, o lo que no es grasa ni músculo). El músculo va en el azul de la libre de grasa, de la que es
      parte; el resto, en un violeta grisáceo que se distingue de los dos y del gris de los huecos, sin matiz de juicio. */
   --composicion-resto: #6e5f8f;
+  /* La Vista general de la ficha (rediseño del 2026-12-03, crítica 1 y 3 de la maqueta): la tinta de datos neutra de las
+     series sueltas (la línea, las columnas, los puntos), para que el color quede para las partes de un todo; y el gris
+     «otros» de los anillos (el resto del peso, «core y otros»), más claro que el gris de los huecos para no leerse como un
+     faltante. Pasa la separación con visión normal y con daltonismo; a 1,9:1 contra la tarjeta, su valor va siempre
+     escrito en la tabla del anillo y en «Ver los números» (WCAG 1.4.11 con alternativa). */
+  --grafico-dato: #1f3f73;
+  --composicion-otros: #b4bcc8;
   /* RP-23 (WP-RECORRIDO-PLAN-PULIDO, DL-188; RP-D81): el punto de cada opción en las franjas de una comida, por su lugar
      (la 1, la 2…). Una paleta categórica sin juicio: azul, violeta, verde azulado, magenta y gris pizarra; ni rojo, ni el
      verde de «bien», ni el ámbar del foco. 3:1 o más contra la tarjeta y el fondo suave, y ΔE 20 o más entre sí y contra
@@ -318,6 +325,8 @@
   --composicion-libre: #4f97ea;
   --composicion-grasa: #16a085;
   --composicion-resto: #b9a3dc;
+  --grafico-dato: #d6e4f5;
+  --composicion-otros: #b4bfcc;
   /* RP-23: las cinco opciones sobre navy, las mismas familias, más claras. */
   --opcion-1: #a3c9ff;
   --opcion-2: #c9a7ff;

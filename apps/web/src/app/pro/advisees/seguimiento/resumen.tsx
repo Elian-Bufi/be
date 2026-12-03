@@ -22,7 +22,9 @@
  */
 import {
   fechaCivil,
+  NOMBRE_DEL_AREA,
   numero,
+  partesDeObservacion,
   PREGUNTAS_PROFESIONALES,
   sintesisDelResumen,
   type CalidadDeEntrada,
@@ -37,14 +39,19 @@ import {
   type TipoDeEvento,
 } from '@be/domain';
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
+import { AccesoDelRenglon } from '../../../../components/acceso-del-renglon';
+import { useAntesDeSalir } from '../../../../components/salida-segura';
 import { Enlace } from '../../../../components/enlace';
+import { nombreDelDiaDeLaSemana } from '../../../../lib/formato';
+import { textosDelTramo, tramoDelCiclo } from '../../../../lib/reloj';
 import { useId, useMemo, useState } from 'react';
 import { BloqueDeEstado, Cargando, EstadoVacio } from '../../../../components/estados';
 import { Icono } from '../../../../components/icono';
 import { api } from '../../../../lib/api';
 import { diaDelAnioEnCurso } from '../../../../lib/formato';
 import { razonDeFalla, useLectura, useSeguimiento, type Lectura, type MotivoDeFalla } from './contexto';
-import { hoyEn, parametrosDePregunta, restarDias } from './estado';
+import { conRetorno, hoyEn, parametrosDePregunta, restarDias, valorDeRetorno } from './estado';
 import { enumerar } from './etapas-en-pantalla';
 import { ICONO_DE_FALLA } from './iconos-de-metrica';
 import { RegistroDiarioEnLaFicha } from '../graficos/registro-diario/registro-diario-en-la-ficha';
@@ -120,6 +127,7 @@ export function ResumenDelSeguimiento() {
       No pudimos leer {enumerar(faltan.map((f) => f.que))}. {razonDeFalla(primeraFalta.motivo)} Lo demás se leyó: cada parte que falta lo dice en su lugar.
     </BloqueDeEstado>
   ) : null;
+  const abrirToma = (evaluationId: string) => setOrigen({ origen: { type: 'ANTHROPOMETRIC_EVALUATION', id: evaluationId }, titulo: 'Última toma' });
   const tarjetas = (
     <TarjetasDeArea
       disponibles={disponibles}
@@ -127,9 +135,12 @@ export function ResumenDelSeguimiento() {
       formato={formato}
       macros={macros}
       onReintentarMacros={recargarMacros}
-      onAbrirToma={(evaluationId) => setOrigen({ origen: { type: 'ANTHROPOMETRIC_EVALUATION', id: evaluationId }, titulo: 'Última toma' })}
+      onAbrirToma={abrirToma}
     />
   );
+  // GPT, ideas 3 y 4 (2026-12-03): la próxima revisión arriba de las tarjetas y lo último que pasó debajo, de lo ya leído.
+  const proxima = <ProximaRevision />;
+  const actividad = <ActividadReciente observaciones={observaciones} formato={formato} onAbrirToma={abrirToma} />;
   // Sin nada registrado en ningún área (DL-145), los indicadores y las preguntas no tienen sobre qué hablar: la tarjeta
   // de cada área ofrece empezar el plan, y eso es lo único que hay que hacer.
   const conAlgoRegistrado = (d.nutrition.available && !!d.nutrition.summary) || (d.training.available && !!d.training.summary) || (d.anthropometry.available && !!d.anthropometry.summary);
@@ -153,10 +164,12 @@ export function ResumenDelSeguimiento() {
         // Una sola área: su tarjeta a la izquierda y, al costado, los indicadores, las notas del equipo y las preguntas. En
         // el documento van en ese mismo orden.
         <div className="resumen resumen--una-area">
-          <div className="areas" data-areas={areas} data-recorrido="areas-de-la-ficha">
+          {proxima}
+          <div className="areas vista-general" data-areas={areas} data-recorrido="areas-de-la-ficha">
             {tarjetas}
           </div>
           <div className="resumen__costado">
+            {actividad}
             {indicadores}
             {notas}
             {tusNotas}
@@ -169,10 +182,12 @@ export function ResumenDelSeguimiento() {
       {areas === 2 ? (
         // Dos áreas: las preguntas ocupan el lugar que queda al lado de las tarjetas, sin correr los indicadores.
         <div className="resumen">
-          <div className="areas" data-areas={areas} data-recorrido="areas-de-la-ficha">
+          {proxima}
+          <div className="areas vista-general" data-areas={areas} data-recorrido="areas-de-la-ficha">
             {tarjetas}
             {preguntas}
           </div>
+          {actividad}
           {registroDiario}
           {indicadores}
           {notas}
@@ -184,9 +199,11 @@ export function ResumenDelSeguimiento() {
         // Tres áreas: primero lo de esta persona (las áreas y sus indicadores); las preguntas, que son caminos para
         // analizar y también están en «Analizar», van después. Así los indicadores entran en la primera pantalla.
         <div className="resumen">
-          <div className="areas" data-areas={areas} data-recorrido="areas-de-la-ficha">
+          {proxima}
+          <div className="areas vista-general" data-areas={areas} data-recorrido="areas-de-la-ficha">
             {tarjetas}
           </div>
+          {actividad}
           {registroDiario}
           {indicadores}
           {notas}
@@ -322,6 +339,106 @@ function useSintesis(disponibles: Disponibles, delPeriodo: Lectura<LineaDeTiempo
     };
     return sintesisDelResumen(datos);
   }, [panel, cargando, delPeriodo, disponibles, novedades.NUTRICION, novedades.ENTRENAMIENTO, periodo]);
+}
+
+// ─── La próxima revisión y la actividad reciente (ideas de GPT tomadas el 2026-12-03) ─────────────
+
+/**
+ * La próxima revisión acordada, la más cercana de las áreas con plan: su área, el día, cuánto falta y el botón para
+ * prepararla. Sin color de urgencia: la fecha la fijó el profesional y BE no decide qué es urgente. Sale de API-DSH-03.
+ */
+function ProximaRevision() {
+  const { panel, asesoradoId, parametros } = useSeguimiento();
+  if (panel.tipo !== 'listo') return null;
+  const hoy = hoyEn();
+  const d = panel.datos.domains;
+  const candidatas = (
+    [
+      ['NUTRICION', d.nutrition.available ? d.nutrition.summary : null],
+      ['ENTRENAMIENTO', d.training.available ? d.training.summary : null],
+    ] as const
+  ).flatMap(([area, resumen]) => {
+    const t = resumen ? tramoDelCiclo(resumen, hoy) : null;
+    return t?.tipo === 'RELOJ' ? [{ area, t }] : [];
+  });
+  const primera = [...candidatas].sort((a, b) => a.t.acordada.localeCompare(b.t.acordada))[0];
+  if (!primera) return null;
+  const textos = textosDelTramo(primera.t, { fecha: (c) => diaDelAnioEnCurso(c, hoy), diaDeLaSemana: (c) => nombreDelDiaDeLaSemana(c).replace(/\.$/, '') }, hoy);
+  const dia = `${nombreDelDiaDeLaSemana(primera.t.acordada).replace(/\.$/, '')} ${diaDelAnioEnCurso(primera.t.acordada, hoy)}`;
+  const ruta = conRetorno(`/pro/advisees/${primera.area === 'NUTRICION' ? 'nutrition' : 'training'}?id=${encodeURIComponent(asesoradoId)}&vista=revisiones&preparar=1`, valorDeRetorno(parametros));
+  return (
+    <section className="vg-proxima" aria-label="Próxima revisión">
+      <p>
+        <Icono nombre="reloj" tamano={18} />
+        <span>
+          {primera.t.avance.tipo === 'EN_CURSO' ? 'Próxima revisión' : 'Revisión acordada'}: <b>{NOMBRE_DEL_AREA[primera.area]}</b> · {dia} · {textos.detalle}
+        </span>
+      </p>
+      <Enlace className="boton boton--secundario boton--compacto" href={ruta}>
+        <Icono nombre="revision" tamano={18} />
+        Preparar revisión<span className="visualmente-oculto"> de {NOMBRE_DEL_AREA[primera.area]}</span>
+      </Enlace>
+    </section>
+  );
+}
+
+/**
+ * Lo último que pasó en las áreas, de tres a cinco renglones que se tocan enteros (C10): la última comida, la última
+ * sesión, la última toma y la última revisión de cada área, cada uno con su fecha y un dato. Todo sale de lo que la
+ * ficha ya leyó (API-DSH-03 y lo nuevo desde la revisión): si falta una lectura, ese renglón no va.
+ */
+function ActividadReciente({ observaciones, formato, onAbrirToma }: { observaciones: readonly ObservacionDelResumen[] | null; formato: FormatoDeLaSintesis; onAbrirToma: (evaluationId: string) => void }) {
+  const { panel, asesoradoId, parametros } = useSeguimiento();
+  const router = useRouter();
+  const antesDeSalir = useAntesDeSalir();
+  if (panel.tipo !== 'listo') return null;
+  const d = panel.datos.domains;
+  const volver = valorDeRetorno(parametros);
+  const ruta = (area: 'nutrition' | 'training', vista: string) => conRetorno(`/pro/advisees/${area}?id=${encodeURIComponent(asesoradoId)}&vista=${vista}`, volver);
+  const nuevo = (area: 'NUTRICION' | 'ENTRENAMIENTO') => {
+    const o = observaciones?.find((x) => x.area === area && x.regla === 'NOVEDADES_DESDE_EL_CORTE');
+    const partes = o ? partesDeObservacion(o, formato).filter((p) => p.cifra !== null) : [];
+    return partes.length ? `${partes.map((p) => `${p.cifra} ${p.texto}`).join(' · ')} desde entonces` : null;
+  };
+  const cuenta = (n: number, uno: string, varios: string) => `${numero(n)} ${n === 1 ? uno : varios} en el período`;
+  const renglones: { instante: string; rotulo: string; valor: string; accion: string; onIr: () => void }[] = [];
+  const n = d.nutrition.available ? d.nutrition.summary : null;
+  const e = d.training.available ? d.training.summary : null;
+  const a = d.anthropometry.available ? d.anthropometry.summary : null;
+  if (n?.lastIntakeAt) renglones.push({ instante: n.lastIntakeAt, rotulo: `Comida registrada · ${formato.dia(n.lastIntakeAt)}`, valor: cuenta(n.registeredIntakes, 'registro', 'registros'), accion: 'Ver los registros', onIr: () => antesDeSalir(() => router.push(ruta('nutrition', 'registros'))) });
+  if (e?.lastExecutionAt) renglones.push({ instante: e.lastExecutionAt, rotulo: `Sesión de entrenamiento · ${formato.dia(e.lastExecutionAt)}`, valor: cuenta(e.registeredExecutions, 'sesión', 'sesiones'), accion: 'Ver las sesiones', onIr: () => antesDeSalir(() => router.push(ruta('training', 'ejecuciones'))) });
+  if (a?.lastEvaluation) {
+    const id = a.lastEvaluation.evaluationId;
+    renglones.push({ instante: a.lastEvaluation.occurredAt, rotulo: `Toma antropométrica · ${formato.dia(a.lastEvaluation.occurredAt)}`, valor: cuenta(a.registeredEvaluations, 'toma', 'tomas'), accion: 'Ver la toma', onIr: () => onAbrirToma(id) });
+  }
+  for (const [area, resumen, ruta2, nombre] of [
+    ['NUTRICION', n, 'nutrition', 'Nutrición'],
+    ['ENTRENAMIENTO', e, 'training', 'Entrenamiento'],
+  ] as const) {
+    const r = resumen?.lastReview;
+    const dato = nuevo(area);
+    if (r && dato) {
+      const destino = `${ruta(ruta2, 'revisiones')}&revision=${encodeURIComponent(r.reviewId)}`;
+      renglones.push({ instante: r.recordedAt, rotulo: `Revisión de ${nombre} · ${formato.dia(r.recordedAt)}`, valor: dato, accion: 'Ver la revisión', onIr: () => antesDeSalir(() => router.push(destino)) });
+    }
+  }
+  const ultimos = renglones.sort((x, y) => y.instante.localeCompare(x.instante)).slice(0, 5);
+  if (ultimos.length === 0) return null;
+  return (
+    <section className="vg-actividad" aria-labelledby="vg-actividad-titulo">
+      <h2 id="vg-actividad-titulo">Actividad reciente</h2>
+      <dl className="datos vg-actividad__lista">
+        {ultimos.map((r) => (
+          <div key={`${r.rotulo}`}>
+            <dt>{r.rotulo}</dt>
+            <dd>
+              {r.valor} <AccesoDelRenglon rotulo={r.rotulo} valor={r.valor} accion={r.accion} onIr={r.onIr} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
 }
 
 // ─── Empezar por una pregunta ───────────────────────────────────────────────────────────────────

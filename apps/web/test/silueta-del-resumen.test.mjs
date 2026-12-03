@@ -254,9 +254,9 @@ test('TEST-RR-30 · la figura la elige el profesional, arranca elegida (el sexo 
 
 test('TEST-RR-31 · la ficha: la silueta de la misma lectura, arriba de los pares de TB-50, que siguen a la vista', () => {
   assert.match(TARJETAS, /const METRICAS_DE_LA_TARJETA: readonly string\[\] = \[\.\.\.new Set\(\[\.\.\.METRICAS_DE_LA_COMPOSICION, \.\.\.METRICAS_DE_LA_EVOLUCION, \.\.\.CLAVES_CON_SITIO\]\)\];/);
-  const silueta = TARJETAS.indexOf('<SiluetaEnLaTarjeta tomas={lectura.tomas}');
-  const pares = TARJETAS.indexOf('<EvolucionDeLasTomasEnLaTarjeta tomas={lectura.tomas}');
-  const composicion = TARJETAS.indexOf('<ComposicionDeLaUltimaToma lectura={lectura}');
+  const silueta = TARJETAS.indexOf('<SiluetaEnLaTarjeta tomas={enOrden}');
+  const pares = TARJETAS.indexOf('<Mancuernas');
+  const composicion = TARJETAS.search(/<AnilloDeComposicion\s+anillos=\{\[\{ radio: 40/);
   assert.ok(composicion > 0 && silueta > composicion && pares > silueta, 'composición, silueta y los pares, en ese orden');
   assert.match(TARJETAS, /<Pieza\s+titulo="La última toma en el cuerpo"\s+plegada=\{plegada\}/, 'plegada como sus vecinas, se abre en el panel');
 });

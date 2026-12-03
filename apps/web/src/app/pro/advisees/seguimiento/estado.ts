@@ -73,6 +73,23 @@ export interface Periodo {
   readonly recortado?: true;
   /** GPF-03: la versión del plan elegida (`etapa=TRAINING:<id>`), con su vigencia en `desde` y `hasta`. */
   readonly etapa?: { readonly dominio: 'TRAINING' | 'NUTRITION'; readonly planVersionId: string };
+  /**
+   * La Vista general (2026-12-03): «4 sem. · 8 sem. · 12 sem.», semanas cerradas más la en curso (`p=s4|s8|s12`): desde el
+   * lunes de hace N semanas hasta hoy. Es el mismo período de la ficha, con otros atajos.
+   */
+  readonly semanas?: SemanasDeLaVistaGeneral;
+}
+
+/** Los atajos de la Vista general, en semanas cerradas más la en curso. Por omisión, 12. */
+export const SEMANAS_DE_LA_VISTA_GENERAL = [4, 8, 12] as const;
+export type SemanasDeLaVistaGeneral = (typeof SEMANAS_DE_LA_VISTA_GENERAL)[number];
+export const SEMANAS_POR_OMISION: SemanasDeLaVistaGeneral = 12;
+
+/** El período en semanas: el lunes de hace `n` semanas hasta hoy. */
+export function periodoEnSemanasDeLaFicha(n: SemanasDeLaVistaGeneral, hoy: string): Periodo {
+  const d = new Date(`${hoy}T12:00:00Z`);
+  const lunes = restarDias(hoy, (d.getUTCDay() + 6) % 7);
+  return { preset: null, desde: restarDias(lunes, 7 * n), hasta: hoy, semanas: n };
 }
 
 /** Las áreas de BE, como las nombra el alcance de un vínculo. */
@@ -140,6 +157,8 @@ export function leerPeriodo(params: URLSearchParams, hoy: string = hoyEn()): Per
   const desde = params.get('desde');
   const hasta = params.get('hasta');
   if (fechaValida(desde) && fechaValida(hasta) && desde <= hasta && diasEntre(desde, hasta) <= 366) return { preset: null, desde, hasta };
+  const semanas = SEMANAS_DE_LA_VISTA_GENERAL.find((n) => params.get('p') === `s${n}`);
+  if (semanas) return periodoEnSemanasDeLaFicha(semanas, hoy);
   const p = Number(params.get('p'));
   const preset = ([...PRESETS_DE_PERIODO, ...PRESETS_DE_LOS_GRAFICOS].find((x) => x.dias === p)?.dias ?? PRESET_POR_DEFECTO) as DiasDePreset;
   return { preset, desde: restarDias(hoy, preset - 1), hasta: hoy };
@@ -149,6 +168,7 @@ export function parametrosDePeriodo(p: Periodo): Record<string, string | null> {
   // El período desde el vínculo es el por omisión: no se escribe en la URL (TB-16).
   if (p.desdeElVinculo) return { p: null, desde: null, hasta: null };
   if (p.vinculo) return { p: 'vinculo', desde: null, hasta: null, etapa: null };
+  if (p.semanas) return { p: `s${p.semanas}`, desde: null, hasta: null, etapa: null };
   if (p.etapa && !p.preset) return { p: null, desde: p.desde, hasta: p.hasta, etapa: `${p.etapa.dominio}:${p.etapa.planVersionId}` };
   return p.preset ? { p: String(p.preset), desde: null, hasta: null, etapa: null } : { p: null, desde: p.desde, hasta: p.hasta, etapa: null };
 }
@@ -180,7 +200,13 @@ const ETAPA = /^(TRAINING|NUTRITION):([0-9a-f-]{8,64})$/i;
  * (`etapa`, con su vigencia en `desde` y `hasta`). Sin nada en la dirección, el por omisión acortado al vínculo (TB-16).
  * Lo usan el marco (`workspace.tsx`) y el contexto de la ficha, así los dos leen el mismo período.
  */
-export function periodoDeLaFicha(params: URLSearchParams, inicio: string | null, hoy: string = hoyEn()): Periodo {
+export function periodoDeLaFicha(params: URLSearchParams, inicio: string | null, hoy: string = hoyEn(), vistaGeneral = false): Periodo {
+  // La Vista general (2026-12-03): sin nada en la dirección, doce semanas cerradas y la actual, con el recorte al vínculo
+  // de TB-16 si el acompañamiento empezó después. Las demás vistas siguen con su período por omisión.
+  if (vistaGeneral && sinPeriodoEnLaUrl(params)) {
+    const p = periodoEnSemanasDeLaFicha(SEMANAS_POR_OMISION, hoy);
+    return inicio !== null && inicio > p.desde ? { ...p, desde: inicio > hoy ? hoy : inicio, desdeElVinculo: true } : p;
+  }
   if (params.get('p') === 'vinculo') {
     const tope = restarDias(hoy, 364);
     const dentro = inicio !== null && inicio >= tope;

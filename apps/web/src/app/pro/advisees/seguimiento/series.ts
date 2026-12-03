@@ -39,7 +39,7 @@ import { claveDeLaReferencia, hoyEn, type GranoElegido, type Periodo } from './e
 import { metricaConMediaDeLaSemana, serieSemanalDeNutricion } from '../graficos/cruces/semanas-de-nutricion';
 import { caminoDeLaLectura, definicionDeLaSerie, ejercicioDeLaClave } from '../graficos/arma-tu-grafico/compositor';
 import { leerLaFuerza } from '../graficos/cruces/lecturas-de-los-cruces';
-import { leerDisponibles, leerSerieDelCatalogo, type Disponibles } from '../graficos/lecturas';
+import { leerDisponibles, leerProyeccionCompartida, leerSerieDelCatalogo, type Disponibles } from '../graficos/lecturas';
 
 export type EstadoDeSerie =
   | { readonly tipo: 'cargando' }
@@ -182,7 +182,7 @@ export async function leerSerie(token: string, asesoradoId: string, p: SeriePedi
   if (conMediaDeLaSemana !== null) {
     const deLosDias = pedidoDe(p.ref, p.definicion, 'DAY', periodo);
     if (!deLosDias) return { estado: { tipo: 'error', motivo: 'OTRO' }, respuestas: [] };
-    const r = await limitarLectura(() => api.proyeccion(token, asesoradoId, deLosDias.clave, deLosDias.filtro));
+    const r = await leerProyeccionCompartida(token, asesoradoId, deLosDias.clave, deLosDias.filtro);
     const estado = estadoDe(r, null);
     if (estado.tipo !== 'lista') return { estado, respuestas: [r] };
     return { estado: { ...estado, serie: serieSemanalDeNutricion(estado.observaciones, conMediaDeLaSemana, periodo.desde, periodo.hasta, hoyEn(estado.zona)) }, respuestas: [r] };
@@ -192,7 +192,8 @@ export async function leerSerie(token: string, asesoradoId: string, p: SeriePedi
   const grano = granoDeObservacion(p.definicion);
   const deObservaciones = p.grano !== grano ? pedidoDe(p.ref, p.definicion, grano, periodo) : null;
   const [r, o] = await Promise.all([
-    limitarLectura(() => api.proyeccion(token, asesoradoId, pedido.clave, pedido.filtro)),
+    // La Vista general pide las mismas calorías y proteínas por día: en vuelo, una sola petición.
+    leerProyeccionCompartida(token, asesoradoId, pedido.clave, pedido.filtro),
     deObservaciones ? limitarLectura(() => api.proyeccion(token, asesoradoId, deObservaciones.clave, deObservaciones.filtro)) : Promise.resolve(null),
   ]);
   return { estado: estadoDe(r, o), respuestas: o ? [r, o] : [r] };

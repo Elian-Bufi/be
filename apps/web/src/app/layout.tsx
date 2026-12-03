@@ -13,6 +13,7 @@ import './pro/advisees/graficos/estilos/cruces.css';
 import './pro/advisees/graficos/estilos/patrones.css';
 // Propuestas del 2026-12-02: «Todas las medidas», la balanza frente a la toma y el registro diario en la ficha.
 import './pro/advisees/graficos/estilos/evolucion-y-registro-diario.css';
+import './pro/advisees/graficos/estilos/vista-general.css';
 // DL-211: los ejemplos de los vacíos y los esqueletos de carga, en su hoja.
 import './ejemplos-y-esqueletos.css';
 
