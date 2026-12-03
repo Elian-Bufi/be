@@ -80,7 +80,10 @@ describe('0.36 · C: las palabras no se parten sin guion, en toda la app', () =>
   test('Indicadores: una palabra que no entra en media pantalla lleva la tarjeta a todo el ancho; con el gráfico, sin el motivo', () => {
     const indicadores = leer('pantallas', 'indicadores.tsx');
     expect(indicadores).toContain('noEntraEnLaMitad(m, marca(m)) ? ancho : anchoDeTarjeta');
-    expect(indicadores).toContain('sinMotivo={!elegida && serie.observaciones.length >= 2}');
+    // Maqueta del 2026-12-03: la tarjeta dice su cambio desde la primera toma o «Una sola toma · fecha»; el motivo
+    // «Sin una toma anterior comparable en el período» ya no va en la tarjeta.
+    expect(indicadores).toContain('Una sola toma · ${fechaCorta(medida.actual.fecha)}');
+    expect(indicadores).not.toContain('<ValorYCambio');
     expect(leer('pantallas', 'progreso-de-una-medida.tsx')).toMatch(/\) : sinMotivo \? null : \(/);
   });
 });

@@ -267,10 +267,10 @@ const Evolucion = memo(function Evolucion({ datos, token, sexoDelPerfil }: { dat
       ) : null}
       {visible === 'INDICADORES' ? (
         <>
-          <Indicadores datos={datos} toma={toma} elegida={medida} alElegir={elegirMedida} sexoDelPerfil={sexoDelPerfil} />
+          <Indicadores datos={datos} toma={toma} primera={primera} elegida={medida} alElegir={elegirMedida} sexoDelPerfil={sexoDelPerfil} />
           <Ayuda>
             <Parrafo tenue>La composición suma las cinco masas de Kerr de la toma (adiposa, muscular, ósea, residual y piel): es una estimación, y su total no es el peso medido. Debajo, la adiposa y la muscular en el tiempo, cada una con su escala.</Parrafo>
-            <Parrafo tenue>{COPY_ANTROPOMETRIA.explicacionDeDiferencia}</Parrafo>
+            <Parrafo tenue>Cada tarjeta dice su cambio desde la primera toma del período, con su fecha. Si esa toma no tiene la medida, lo dice: un dato que falta no es un cero. Un porcentaje cambia en puntos.</Parrafo>
             <Parrafo tenue>{COPY_ANTROPOMETRIA.explicacionDeResultados}</Parrafo>
             <Parrafo tenue>Los puntos de cada tarjeta están sobre las fechas reales del período. Con una sola medición comparable, la tarjeta muestra solo el valor.</Parrafo>
             <Parrafo tenue>{COPY_ANTROPOMETRIA.explicacionDelGrafico}</Parrafo>
