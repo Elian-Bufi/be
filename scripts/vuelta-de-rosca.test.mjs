@@ -752,7 +752,9 @@ test('TEST-AV2-003 · el vidrio no agrega vistas hijas: la receta y el contexto 
   const usan = archivosDeLaApk()
     .filter((a) => !a.endsWith('vidrio.tsx') && /sombraDeVidrio\(/.test(readFileSync(a, 'utf8')))
     .map((a) => a.replace(/\\/g, '/').split('/').pop());
-  assert.deepEqual(usan.sort(), ['figura-de-la-toma.tsx', 'indicadores.tsx', 'progreso.tsx']);
+  // Maqueta del 2026-12-03: la lámina del mapa en carrusel (mapa-en-carrusel.tsx) tiene sus tarjetas opacas, con el color
+  // de la lámina, como las de igura-de-la-toma.tsx.
+  assert.deepEqual(usan.sort(), ['figura-de-la-toma.tsx', 'indicadores.tsx', 'mapa-en-carrusel.tsx', 'progreso.tsx']);
 });
 
 // ─── TEST-AV2-004 · el fondo de la app (AV2-03) ─────────────────────────────────────────────────
@@ -1655,7 +1657,9 @@ test('TEST-AV2-023 · «39» se lee «39,0 cm», y «58,8» y «58,75» quedan i
   assert.match(sinComentarios(leer('pantallas/inicio-mediciones.tsx')), /medidaDeInicio\(destacada, toma!\.medidas\.includes\(destacada\)\)/);
   // La figura, la lista de la toma y el detalle del sitio escriben la medida con el mismo formateador.
   assert.match(sinComentarios(leer('composicion-de-la-figura.ts')), /valor: medidaConUnDecimal\(medida\.actual\.punto\.value, medida\.actual\.punto\.unit\)/);
-  assert.match(sinComentarios(leer('pantallas/antropometria.tsx')), /const valor = medidaConUnDecimal\(medida\.actual\.punto\.value, medida\.actual\.punto\.unit\);/);
+  // Maqueta del 2026-12-03: la lista de la figura (solo para TalkBack) y las tarjetas del carrusel viven en el mapa en carrusel.
+  assert.match(sinComentarios(leer('pantallas/mapa-en-carrusel.tsx')), /lecturaDeLaMedida\(ROTULO_EN_LA_LAMINA\[clave\], medidaConUnDecimal\(m\.actual\.punto\.value, m\.actual\.punto\.unit\)/);
+  assert.match(sinComentarios(leer('mapa-en-carrusel.ts')), /const valor = partes\(medidaConUnDecimal\(medida\.actual\.punto\.value, medida\.actual\.punto\.unit\)\);/);
   assert.match(sinComentarios(leer('pantallas/figura-de-la-toma.tsx')), /\$\{rotulo\}: \$\{medidaConUnDecimal\(medida\.actual\.punto\.value, medida\.actual\.punto\.unit\)\}/);
 });
 

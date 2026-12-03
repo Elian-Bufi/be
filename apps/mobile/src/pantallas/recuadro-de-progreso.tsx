@@ -13,7 +13,7 @@
  */
 import { numero, UNIDAD_ADIMENSIONAL, type EvolucionResponse } from '@be/domain';
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Text as TextoSvg } from 'react-native-svg';
 import { anchoEstimado } from '../composicion-de-la-figura';
 import { fechaCorta, valorConUnDecimal } from '../formato';
@@ -33,8 +33,7 @@ import {
   type FilaDelMismoTiempo,
   type MedidasEnElMismoTiempo,
 } from '../medidas-en-el-mismo-tiempo';
-import { COLOR, estilosPorTema, Segmentos } from '../ui';
-import { sombraDeVidrio } from '../vidrio';
+import { COLOR, estilosPorTema, Segmentos, Superficie } from '../ui';
 
 type Datos = EvolucionResponse['data'];
 
@@ -53,7 +52,7 @@ export function RecuadroDeProgreso({ datos, token }: { datos: Datos; token: stri
   const flecha = fila.desdeLaPrimera === null || fila.desdeLaPrimera === 0 ? null : fila.desdeLaPrimera > 0 ? 'sube' : 'baja';
   const nota = notaDeLosHuecos(fila, m.tomas);
   return (
-    <View style={estilos.recuadro}>
+    <Superficie style={estilos.recuadro}>
       {m.filas.length > 1 ? (
         <Segmentos compactos etiqueta="Qué medida ver en el gráfico" opciones={m.filas.map((f) => ({ valor: f.metrica, texto: nombreEnElSelector(f.metrica) }))} valor={fila.metrica} alElegir={setPedida} />
       ) : null}
@@ -74,7 +73,7 @@ export function RecuadroDeProgreso({ datos, token }: { datos: Datos; token: stri
         {rotulo.detalle ? <Text style={estilos.nota}>{rotulo.detalle}</Text> : null}
         {nota ? <Text style={estilos.nota}>{nota}</Text> : null}
       </View>
-    </View>
+    </Superficie>
   );
 }
 
@@ -131,17 +130,8 @@ function GraficoDelRecuadro({ fila, m }: { fila: FilaDelMismoTiempo; m: MedidasE
 }
 
 const estilos = estilosPorTema((COLOR) => ({
-  recuadro: {
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: COLOR.vidrioFilo,
-    backgroundColor: COLOR.superficie,
-    padding: 12,
-    gap: 8,
-    marginTop: 10,
-    marginBottom: 10,
-    ...sombraDeVidrio(COLOR.sombra),
-  },
+  // El recuadro es una superficie de la receta (Superficie, AV2-24): el fondo, el filo y la sombra los pone ella.
+  recuadro: { borderRadius: 16, padding: 12, gap: 8, marginTop: 10, marginBottom: 10 },
   contenido: { gap: 2 },
   nombre: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: COLOR.texto },
   cifra: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 10 },

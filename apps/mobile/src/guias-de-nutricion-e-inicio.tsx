@@ -7,13 +7,12 @@
  * cumplimiento, ni rachas, ni puntajes; lo indicado y lo registrado se nombran por separado.
  */
 import { COPY_REGISTRO_DE_COMIDAS } from '@be/domain';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { ObjetivoDeLaGuia, type DefinicionDeGuia } from './guia-en-la-pantalla';
 import { Icono } from './icono';
 import { AYUDA_DE_LA_COMIDA_DEL_PLAN } from './pasos-de-las-ayudas';
 import { TEXTOS_DE_LA_VUELTA } from './textos-de-la-vuelta';
-import { estilosPorTema } from './ui';
-import { sombraDeVidrio } from './vidrio';
+import { estilosPorTema, Superficie } from './ui';
 
 const R = COPY_REGISTRO_DE_COMIDAS;
 const T = TEXTOS_DE_LA_VUELTA;
@@ -40,12 +39,12 @@ function EjemploDeNutricionHoy() {
         </View>
       </ObjetivoDeLaGuia>
       <ObjetivoDeLaGuia clave="opcion">
-        <View style={estilos.tarjeta}>
+        <Superficie style={estilos.tarjeta}>
           <Text style={estilos.tenue}>Almuerzo · opción 1 de 2</Text>
           <Text style={estilos.titulo}>Arroz con pollo y ensalada</Text>
           <Text style={estilos.tenue}>Pechuga 150 g · arroz 80 g · ensalada mixta</Text>
           <BotonDeEjemplo texto={R.comiEstaOpcion} principal />
-        </View>
+        </Superficie>
       </ObjetivoDeLaGuia>
       <ObjetivoDeLaGuia clave="diferente">
         <BotonDeEjemplo texto={R.comiAlgoDiferente} />
@@ -59,42 +58,42 @@ function EjemploDeInicio() {
   return (
     <View style={estilos.columna}>
       <ObjetivoDeLaGuia clave="semana">
-        <View style={[estilos.tarjeta, estilos.semana]}>
+        <Superficie style={[estilos.tarjeta, estilos.semana]}>
           {dias.map((d, i) => (
             <View key={i} style={estilos.dia}>
               <Text style={estilos.tenue}>{d}</Text>
               <View style={[estilos.puntoDelDia, (i === 0 || i === 2) && estilos.puntoHecho]} />
             </View>
           ))}
-        </View>
+        </Superficie>
       </ObjetivoDeLaGuia>
       <ObjetivoDeLaGuia clave="hoy">
-        <View style={estilos.tarjeta}>
+        <Superficie style={estilos.tarjeta}>
           <View style={estilos.encabezado}>
             <Icono nombre="entrenamiento" tamano={20} tono="acento" />
             <Text style={estilos.titulo}>Piernas A</Text>
           </View>
           <Text style={estilos.tenue}>4 ejercicios · unos 45 min</Text>
           <BotonDeEjemplo texto="Iniciar" principal />
-        </View>
-        <View style={[estilos.tarjeta, estilos.separada]}>
+        </Superficie>
+        <Superficie style={[estilos.tarjeta, estilos.separada]}>
           <View style={estilos.encabezado}>
             <Icono nombre="nutricion" tamano={20} tono="acento" />
             <Text style={estilos.titulo}>Almuerzo</Text>
           </View>
           <Text style={estilos.tenue}>La comida que sigue en tu plan</Text>
-        </View>
+        </Superficie>
       </ObjetivoDeLaGuia>
       <ObjetivoDeLaGuia clave="ultimas">
         <View style={estilos.par}>
-          <View style={[estilos.tarjeta, estilos.mitad]}>
+          <Superficie style={[estilos.tarjeta, estilos.mitad]}>
             <Text style={estilos.tenue}>Mediciones</Text>
             <Text style={estilos.titulo}>70,6 kg</Text>
-          </View>
-          <View style={[estilos.tarjeta, estilos.mitad]}>
+          </Superficie>
+          <Superficie style={[estilos.tarjeta, estilos.mitad]}>
             <Text style={estilos.tenue}>Actividad</Text>
             <Text style={estilos.titulo}>9 sesiones</Text>
-          </View>
+          </Superficie>
         </View>
       </ObjetivoDeLaGuia>
     </View>
@@ -139,7 +138,7 @@ function EjemploDePerfil() {
   return (
     <View style={estilos.columna}>
       <ObjetivoDeLaGuia clave="quien">
-        <View style={[estilos.tarjeta, estilos.encabezado]}>
+        <Superficie style={[estilos.tarjeta, estilos.encabezado]}>
           <View style={estilos.circulo}>
             <Icono nombre="persona" tamano={24} tono="acento" />
           </View>
@@ -148,23 +147,23 @@ function EjemploDePerfil() {
             <Text style={estilos.tenue}>be-7K2M-9QXA</Text>
           </View>
           <Icono nombre="solicitar" tamano={20} tono="acento" />
-        </View>
+        </Superficie>
       </ObjetivoDeLaGuia>
       <ObjetivoDeLaGuia clave="informacion">
         <View style={estilos.par}>
           {[T.misDatos, T.quienVeQue].map((titulo) => (
-            <View key={titulo} style={[estilos.tarjeta, estilos.mitad]}>
+            <Superficie key={titulo} style={[estilos.tarjeta, estilos.mitad]}>
               <Text style={estilos.titulo}>{titulo}</Text>
-            </View>
+            </Superficie>
           ))}
         </View>
       </ObjetivoDeLaGuia>
       <ObjetivoDeLaGuia clave="habitos">
-        <View style={estilos.tarjeta}>
+        <Superficie style={estilos.tarjeta}>
           <Text style={estilos.tenue}>{T.habitosYFormularios}</Text>
           <Text style={estilos.titulo}>{T.misHabitos}</Text>
           <Text style={estilos.titulo}>{T.paraResponder}</Text>
-        </View>
+        </Superficie>
       </ObjetivoDeLaGuia>
     </View>
   );
@@ -193,15 +192,8 @@ export const GUIA_DE_PERFIL: DefinicionDeGuia = {
 
 const estilos = estilosPorTema((COLOR) => ({
   columna: { gap: 10 },
-  tarjeta: {
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: COLOR.vidrioFilo,
-    backgroundColor: COLOR.superficie,
-    padding: 12,
-    gap: 4,
-    ...sombraDeVidrio(COLOR.sombra),
-  },
+  // Las tarjetas del ejemplo son superficies de la receta (Superficie, AV2-24): el fondo, el filo y la sombra los pone ella.
+  tarjeta: { borderRadius: 16, padding: 12, gap: 4 },
   separada: { marginTop: 8 },
   titulo: { fontSize: 16, lineHeight: 22, fontWeight: '800', color: COLOR.texto },
   tenue: { fontSize: 13, lineHeight: 18, color: COLOR.tenue },

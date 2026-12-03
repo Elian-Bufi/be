@@ -8,14 +8,13 @@
  * color para subir y para bajar.
  */
 import { COPY_ANTROPOMETRIA } from '@be/domain';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import type { VistaVisible } from './disposicion-de-la-toma';
 import { ObjetivoDeLaGuia, type DefinicionDeGuia } from './guia-en-la-pantalla';
 import { Icono } from './icono';
 import { VISTAS_DE_MI_EVOLUCION } from './pasos-de-las-ayudas';
-import { COLOR, estilosPorTema, Segmentos } from './ui';
-import { sombraDeVidrio } from './vidrio';
+import { COLOR, estilosPorTema, Segmentos, Superficie } from './ui';
 
 const nada = () => undefined;
 
@@ -49,7 +48,7 @@ function Cambio({ flecha, texto }: { flecha: 'sube' | 'baja'; texto: string }) {
 function EjemploDeProgreso() {
   return (
     <View style={estilos.columna}>
-      <View style={estilos.tarjeta}>
+      <Superficie style={estilos.tarjeta}>
         <ObjetivoDeLaGuia clave="selector">
           <Segmentos
             compactos
@@ -73,14 +72,14 @@ function EjemploDeProgreso() {
           </View>
         </ObjetivoDeLaGuia>
         <GraficoDeEjemplo valores={[72.4, 72.0, 71.6, 71.5, 71.0, 70.6]} />
-      </View>
+      </Superficie>
       <ObjetivoDeLaGuia clave="zonas">
         <Text style={estilos.titulo}>Por zona, en el tiempo</Text>
         {[
           ['1', 'Cintura', '78,2 cm', 'baja', '−2,1 cm'],
           ['2', 'Cadera', '96,0 cm', 'sube', '+0,4 cm'],
         ].map(([n, nombre, valor, flecha, cambio]) => (
-          <View key={n} style={estilos.zona}>
+          <Superficie key={n} style={estilos.zona}>
             <View style={estilos.numero}>
               <Text style={estilos.textoDelNumero}>{n}</Text>
             </View>
@@ -89,7 +88,7 @@ function EjemploDeProgreso() {
               <Text style={estilos.valorChico}>{valor}</Text>
               <Cambio flecha={flecha as 'sube' | 'baja'} texto={cambio!} />
             </View>
-          </View>
+          </Superficie>
         ))}
       </ObjetivoDeLaGuia>
     </View>
@@ -121,14 +120,14 @@ function EjemploDelMapa() {
               ['Muslo medio', '55,6', 'sube', '+1,4 cm'],
               ['Pantorrilla', '35,6', 'sube', '+0,6 cm'],
             ].map(([nombre, valor, flecha, cambio]) => (
-              <View key={nombre} style={estilos.tarjetaDelMapa}>
+              <Superficie key={nombre} style={estilos.tarjetaDelMapa}>
                 <Text style={estilos.textoTenue}>{nombre}</Text>
                 <Text style={estilos.valorChico}>
                   {valor}
                   <Text style={estilos.unidad}> cm</Text>
                 </Text>
                 <Cambio flecha={flecha as 'sube' | 'baja'} texto={cambio!} />
-              </View>
+              </Superficie>
             ))}
           </View>
         </ObjetivoDeLaGuia>
@@ -153,17 +152,17 @@ function EjemploDeIndicadores() {
     <View style={estilos.columna}>
       <ObjetivoDeLaGuia clave="mediciones">
         <Text style={estilos.rotulo}>MEDICIONES</Text>
-        <View style={estilos.tarjeta}>
+        <Superficie style={estilos.tarjeta}>
           <Text style={estilos.nombre}>Peso</Text>
           <Text style={estilos.valorGrande}>
             70,6<Text style={estilos.unidad}> kg</Text>
           </Text>
           <Cambio flecha="baja" texto="−1,8 kg desde la primera toma" />
-        </View>
+        </Superficie>
       </ObjetivoDeLaGuia>
       <ObjetivoDeLaGuia clave="resultados">
         <Text style={estilos.rotulo}>RESULTADOS DE LAS FÓRMULAS</Text>
-        <View style={estilos.tarjeta}>
+        <Superficie style={estilos.tarjeta}>
           <Text style={estilos.nombre}>Índice de masa corporal</Text>
           <Text style={estilos.valorGrande}>
             23,1<Text style={estilos.unidad}> kg/m²</Text>
@@ -172,7 +171,7 @@ function EjemploDeIndicadores() {
           <View style={estilos.estimacion}>
             <Text style={estilos.textoTenue}>Estimación</Text>
           </View>
-        </View>
+        </Superficie>
       </ObjetivoDeLaGuia>
     </View>
   );
@@ -214,15 +213,8 @@ export const GUIAS_DE_MI_EVOLUCION: Readonly<Record<VistaVisible, DefinicionDeGu
 
 const estilos = estilosPorTema((COLOR) => ({
   columna: { gap: 10 },
-  tarjeta: {
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: COLOR.vidrioFilo,
-    backgroundColor: COLOR.superficie,
-    padding: 12,
-    gap: 6,
-    ...sombraDeVidrio(COLOR.sombra),
-  },
+  // Las tarjetas del ejemplo son superficies de la receta (Superficie, AV2-24): el fondo, el filo y la sombra los pone ella.
+  tarjeta: { borderRadius: 16, padding: 12, gap: 6 },
   titulo: { fontSize: 16, lineHeight: 22, fontWeight: '800', color: COLOR.texto, marginBottom: 4 },
   rotulo: { fontSize: 12, lineHeight: 16, fontWeight: '800', letterSpacing: 1, color: COLOR.tenue, marginBottom: 4 },
   nombre: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: COLOR.texto },
@@ -232,14 +224,14 @@ const estilos = estilosPorTema((COLOR) => ({
   unidad: { fontSize: 13, fontWeight: '600', color: COLOR.tenue },
   cambio: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   textoTenue: { fontSize: 12.5, lineHeight: 17, color: COLOR.tenue },
-  zona: { flexDirection: 'row', alignItems: 'center', columnGap: 10, minHeight: 48, paddingHorizontal: 12, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: COLOR.vidrioFilo, backgroundColor: COLOR.superficie, marginBottom: 6 },
+  zona: { flexDirection: 'row', alignItems: 'center', columnGap: 10, minHeight: 48, paddingHorizontal: 12, borderRadius: 12, marginBottom: 6 },
   numero: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: COLOR.acento, alignItems: 'center', justifyContent: 'center' },
   textoDelNumero: { fontSize: 12, fontWeight: '800', color: COLOR.acento },
   nombreDeLaZona: { flex: 1, fontSize: 14.5, fontWeight: '600', color: COLOR.texto },
   alFinal: { alignItems: 'flex-end' },
   laminaDeEjemplo: { flexDirection: 'row', alignItems: 'center', borderRadius: 20, backgroundColor: COLOR.superficieElevada, padding: 10, gap: 8 },
   columnaDeTarjetas: { gap: 8, width: 140 },
-  tarjetaDelMapa: { borderRadius: 12, backgroundColor: COLOR.superficie, paddingVertical: 6, paddingHorizontal: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: COLOR.vidrioFilo },
+  tarjetaDelMapa: { borderRadius: 12, paddingVertical: 6, paddingHorizontal: 10 },
   figura: { flex: 1, height: 230 },
   paginador: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
   pagina: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 20 },
