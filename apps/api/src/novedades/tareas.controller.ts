@@ -1,4 +1,4 @@
-import { Body, Controller, Headers, HttpCode, Inject, Post, Req } from '@nestjs/common';
+import { Body, Controller, Headers, HttpCode, Inject, Logger, Post, Req } from '@nestjs/common';
 import { CorridaDeRecordatoriosRequestSchema } from '@be/domain';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { Entorno } from '../config/entorno';
@@ -16,6 +16,11 @@ export function mismoSecreto(recibido: string, esperado: string): boolean {
   return timingSafeEqual(a, b);
 }
 
+/** El nombre del error, nunca su mensaje: el de Prisma puede citar valores de la consulta. */
+export function nombreDelError(e: unknown): string {
+  return e instanceof Error ? e.name : 'desconocido';
+}
+
 /**
  * La ruta interna que llama la tarea programada de la plataforma (07 §24: «un cron administrado de la plataforma llamando
  * un endpoint interno idempotente»; DL-133). Fuera de `/api/v1`, como las señales de salud: no es parte del contrato de
@@ -26,6 +31,8 @@ export function mismoSecreto(recibido: string, esperado: string): boolean {
  */
 @Controller('internal')
 export class TareasController {
+  private readonly registro = new Logger('Tareas');
+
   constructor(
     @Inject(ENTORNO) private readonly entorno: Entorno,
     private readonly recordatorios: RecordatoriosService,
@@ -39,8 +46,13 @@ export class TareasController {
     if (!secreto || !autorizacion || !mismoSecreto(autorizacion, `Bearer ${secreto}`)) throw errores.recursoNoEncontrado();
     const pedido = validarCuerpo(CorridaDeRecordatoriosRequestSchema, cuerpo);
     // DL-218: de paso, el plazo de los certificados que ningún pedido cita (24 horas). Antes de los recordatorios, que
-    // fuera de su franja responden 409; un error del barrido no frena los recordatorios.
-    await this.medios.barrerCertificadosSinPedido(contextoDe(req)).catch(() => 0);
-    return this.recordatorios.correr(pedido.slot ?? null, contextoDe(req));
+    // fuera de su franja responden 409; un error del barrido no frena los recordatorios, pero queda en el registro de la
+    // API (revisión de código de #365): solo el tipo de error y el requestId, sin el detalle de Prisma ni datos de nadie.
+    const ctx = contextoDe(req);
+    await this.medios.barrerCertificadosSinPedido(ctx).catch((e: unknown) => {
+      this.registro.error(`barrido de certificados sin pedido fallido: ${nombreDelError(e)} (requestId ${ctx.requestId ?? '-'})`);
+      return 0;
+    });
+    return this.recordatorios.correr(pedido.slot ?? null, ctx);
   }
 }

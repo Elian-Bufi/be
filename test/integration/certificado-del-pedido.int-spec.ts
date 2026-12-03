@@ -8,6 +8,8 @@
  * - Reemplazarlo o quitarlo mientras el pedido espera lo suprime; el pedido reemplazado lo sigue citando (su historia).
  * - La exportación lo incluye; una supresión resuelta lo borra.
  * - Uno que ningún pedido cita se suprime a las 24 horas; cerrar la cuenta suprime todos los suyos (TEST-CTA-INT-05).
+ * - Revisión de código de #365: el pedido barre los vencidos antes de validar el suyo (TEST-CTA-INT-06), y después del
+ *   cierre, o con el cierre en curso, ninguna subida deja un certificado disponible (TEST-CTA-INT-07 y 08).
  */
 import type { INestApplication } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
@@ -15,8 +17,11 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import sharp from 'sharp';
 import { appDePrueba, claveDeIdempotencia, conSesion, correoSintetico, cuerpoDeCierre, registrarOk, tokenDe } from './soporte-api';
+import { ISSUE_DEL_CERTIFICADO } from '@be/domain';
+import { bloquearCertificados } from '../../apps/api/src/medios/cerrojos-de-la-cuenta';
 import { PLAZO_DEL_CERTIFICADO_SIN_PEDIDO } from '../../apps/api/src/medios/medios.service';
 import { adm, administradorListo, type Administrador } from './soporte-administracion';
+import { esperarQueEsperen, pidDeLaTransaccion } from './soporte-concurrencia';
 import { leerContenido, subirBytes } from './soporte-recetas';
 
 const prisma = new PrismaClient();
@@ -221,8 +226,14 @@ describe('DL-218 · el certificado del pedido para ser profesional', () => {
       expect(await prisma.medio.findUniqueOrThrow({ where: { id: viejo.mediaId } })).toMatchObject({ estado: 'SUPRIMIDO', motivoDeSupresion: 'SIN_PEDIDO_EN_PLAZO' });
       expect(await prisma.contenidoDeMedio.findUnique({ where: { medioId: viejo.mediaId } })).toBeNull();
       expect((await prisma.medio.findUniqueOrThrow({ where: { id: nuevo.mediaId } })).estado).toBe('DISPONIBLE');
-      // Uno citado por un pedido no vence nunca, por más que pase el plazo.
-      await pedir(c.token, { certificateMediaId: nuevo.mediaId }).expect(201);
+    } finally {
+      PLAZO_DEL_CERTIFICADO_SIN_PEDIDO.ms = plazo;
+    }
+    // Uno citado por un pedido no vence nunca, por más que pase el plazo. Se cita dentro del plazo: el pedido barre antes
+    // de validar, y uno ya vencido no se acepta (TEST-CTA-INT-06).
+    await pedir(c.token, { certificateMediaId: nuevo.mediaId }).expect(201);
+    try {
+      PLAZO_DEL_CERTIFICADO_SIN_PEDIDO.ms = 0;
       await subirCertificado(c.token, PDF, 'application/pdf');
       expect((await prisma.medio.findUniqueOrThrow({ where: { id: nuevo.mediaId } })).estado).toBe('DISPONIBLE');
     } finally {
@@ -240,5 +251,68 @@ describe('DL-218 · el certificado del pedido para ser profesional', () => {
       expect(await prisma.medio.findUniqueOrThrow({ where: { id } })).toMatchObject({ estado: 'SUPRIMIDO', motivoDeSupresion: 'CIERRE_DE_CUENTA' });
       expect(await prisma.contenidoDeMedio.findUnique({ where: { medioId: id } })).toBeNull();
     }
+  });
+
+  it('TEST-CTA-INT-06 · el pedido barre antes de validar: un certificado vencido que nadie barrió todavía no se acepta', async () => {
+    // Revisión de código de #365: antes, API-SPR-01 validaba el certificado y recién después barría los vencidos.
+    const c = await cuentaNueva('vencido');
+    const medio = await subirCertificado(c.token, PDF, 'application/pdf');
+    const plazo = PLAZO_DEL_CERTIFICADO_SIN_PEDIDO.ms;
+    try {
+      // Pasó el plazo (acortado a nada para no esperar un día) y la tarea programada todavía no corrió.
+      PLAZO_DEL_CERTIFICADO_SIN_PEDIDO.ms = 0;
+      const r = await pedir(c.token, { certificateMediaId: medio.mediaId }).expect(422);
+      expect(r.body.error.details.issues).toEqual([{ code: ISSUE_DEL_CERTIFICADO.INVALIDO, path: 'certificateMediaId' }]);
+    } finally {
+      PLAZO_DEL_CERTIFICADO_SIN_PEDIDO.ms = plazo;
+    }
+    // Sin pedido creado: la cuenta sigue sin pedido y puede mandarlo con otro certificado.
+    expect((await miPedido(c.token)).request).toBeNull();
+    const otro = await subirCertificado(c.token, OTRO_PDF, 'application/pdf');
+    await pedir(c.token, { certificateMediaId: otro.mediaId }).expect(201);
+  });
+
+  it('TEST-CTA-INT-07 · después del cierre, la subida de un certificado es 404 y el medio no queda disponible', async () => {
+    // Revisión de código de #365: la ruta firmada sigue vigente después del cierre; la subida mira la cuenta con el cerrojo
+    // de los certificados tomado y la rechaza, como la foto de perfil.
+    const c = await cuentaNueva('cerrada');
+    const i = await intencion(c.token, { contentType: 'application/pdf', byteSize: PDF.length }).expect(201);
+    await conSesion(app, c.token).post('/api/v1/me/account-closure-requests', claveDeIdempotencia()).send(cuerpoDeCierre()).expect(201);
+    await subirBytes(app, i.body.data.uploadPath as string, PDF, 'application/pdf').expect(404);
+    expect((await prisma.medio.findUniqueOrThrow({ where: { id: i.body.data.mediaId as string } })).estado).toBe('PENDIENTE');
+    expect(await prisma.contenidoDeMedio.findUnique({ where: { medioId: i.body.data.mediaId as string } })).toBeNull();
+    expect(await prisma.registroDeAuditoria.count({ where: { operacion: 'API-MED-02', resultado: 'RECHAZO', motivo: 'CUENTA_CERRADA', recursoId: i.body.data.mediaId as string } })).toBe(1);
+  });
+
+  it('TEST-CTA-INT-08 · una subida que llega con el cierre en curso espera al cierre y se rechaza: nunca queda disponible', async () => {
+    // El orden lo pone la base, sin pausas: la prueba retiene el cerrojo de los certificados de la cuenta; el cierre queda
+    // esperándolo (ya pasó a CERRADA, sin confirmar) y después la subida, detrás. Al soltarlo, el cierre termina primero y
+    // la subida encuentra la cuenta cerrada. Sin el cerrojo en la subida, guardaba el certificado mientras el cierre esperaba.
+    const c = await cuentaNueva('en-cierre');
+    const i = await intencion(c.token, { contentType: 'application/pdf', byteSize: PDF.length }).expect(201);
+    const mediaId = i.body.data.mediaId as string;
+    let cierre: request.Response | undefined;
+    let subida: request.Response | undefined;
+    let enCurso: Promise<unknown>[] = [];
+    await prisma.$transaction(
+      async (tx) => {
+        await bloquearCertificados(tx, c.id);
+        const pid = await pidDeLaTransaccion(tx);
+        const pCierre = conSesion(app, c.token)
+          .post('/api/v1/me/account-closure-requests', claveDeIdempotencia())
+          .send(cuerpoDeCierre())
+          .then((r) => (cierre = r));
+        await esperarQueEsperen(prisma, 1, { bloqueadoPor: pid, yaPaso: () => cierre !== undefined, que: 'el cierre, esperando el cerrojo de los certificados' });
+        const pSubida = subirBytes(app, i.body.data.uploadPath as string, PDF, 'application/pdf').then((r) => (subida = r));
+        await esperarQueEsperen(prisma, 2, { bloqueadoPor: pid, yaPaso: () => subida !== undefined, que: 'el cierre y la subida, esperando el cerrojo' });
+        enCurso = [pCierre, pSubida];
+      },
+      { timeout: 40_000, maxWait: 10_000 },
+    );
+    await Promise.all(enCurso);
+    expect(cierre?.status).toBe(201);
+    expect(subida?.status).toBe(404);
+    expect((await prisma.medio.findUniqueOrThrow({ where: { id: mediaId } })).estado).toBe('PENDIENTE');
+    expect(await prisma.contenidoDeMedio.findUnique({ where: { medioId: mediaId } })).toBeNull();
   });
 });

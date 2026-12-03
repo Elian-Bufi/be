@@ -37,6 +37,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { ActorAutenticado } from '../sesion/sesion.guard';
 import { ALMACEN_DE_MEDIOS, type AlmacenDeMedios } from './almacen-de-medios';
 import { leerCuerpoCrudo } from './cuerpo-crudo';
+import { bloquearCertificados, cuentaCerrada, subidaDeUnaCuentaCerrada } from './cerrojos-de-la-cuenta';
 import { EjecutorDeMedios } from './ejecutor';
 import { bloquearFotoDePerfil, fotosVisiblesPara, suprimirFotoDePerfil } from './fotos-de-perfil';
 import { miniaturaDesdeLoGuardado, procesarImagen, sha256, tipoAdmitido, variantesDesdeLoGuardado, type ImagenGuardable } from './procesamiento-de-imagen';
@@ -129,8 +130,9 @@ const ALCANCE_DE_FINALIDAD: Readonly<Record<FinalidadDeMedio, Alcance | null>> =
   REFERENCIA_DE_EJERCICIO: 'ENTRENAMIENTO',
   // DL-218: el certificado de un pedido no es de ningún área.
   CERTIFICADO_PROFESIONAL: null,
-  // DL-219: la foto de perfil no es de ningún área; su denegación se audita con el Alcance fijo del ejecutor de medios.
-  FOTO_DE_PERFIL: 'NUTRICION',
+  // DL-219: la foto de perfil tampoco es de ningún área (revisión de código de #363). La decisión denegada lleva siempre un
+  // Alcance (la columna no admite NULL): sin el suyo, el ejecutor de medios pone su Alcance fijo, como con el certificado.
+  FOTO_DE_PERFIL: null,
 };
 
 /** Cómo se audita un acceso: la foto de una comida es evidencia visual (08:395); la imagen de una receta, un medio. */
@@ -392,6 +394,9 @@ export class MediosService {
             // DL-219: una foto de perfil por identidad. Con el cerrojo de su dueño, la que estaba se suprime en esta misma
             // transacción: dos subidas que terminan a la vez se ordenan, y la segunda reemplaza a la primera.
             await bloquearFotoDePerfil(tx, previo.propietarioId);
+            // Revisión de código de #363: con el cerrojo tomado, una cuenta cerrada (o que terminó de cerrarse mientras se
+            // esperaba) no sube una foto: el cierre ya suprimió lo suyo y esta quedaría disponible.
+            if (await cuentaCerrada(tx, previo.propietarioId)) throw subidaDeUnaCuentaCerrada();
             await suprimirFotoDePerfil(
               tx,
               this.almacen,
@@ -400,6 +405,8 @@ export class MediosService {
               ruta.medioId,
             );
           }
+          // Revisión de código de #365: un certificado en foto, como el PDF (guardarPdf).
+          if (previo.finalidad === 'CERTIFICADO_PROFESIONAL') await this.exigirCuentaAbiertaParaElCertificado(tx, previo.propietarioId);
           await this.almacen.guardar(tx, ruta.medioId, imagen.procesada.contenido);
           // DL-191: la miniatura (desde el 2026-12-02, de toda imagen); la grande de una receta es lo guardado.
           await this.almacen.guardarVariante(tx, ruta.medioId, 'MINIATURA', imagen.miniatura);
@@ -443,7 +450,7 @@ export class MediosService {
         await this.auditoria.registrar({
           operacion: 'API-MED-02',
           resultado: 'RECHAZO',
-          motivo: e.code,
+          motivo: e.motivoDeAuditoria ?? e.code,
           recursoTipo: RECURSO_DE_MEDIO,
           recursoId: ruta.medioId,
           superficie: ctx.superficie,
@@ -475,6 +482,7 @@ export class MediosService {
         const [medio] = await tx.$queryRaw<{ estado: FilaDeMedio['estado'] }[]>`SELECT "estado"::text AS "estado" FROM "medio" WHERE "id" = ${previo.id}::uuid FOR NO KEY UPDATE`;
         if (!medio || medio.estado === 'SUPRIMIDO') throw errores.recursoNoEncontrado();
         if (medio.estado === 'DISPONIBLE') return { data: this.mismaSubida(await tx.medio.findUniqueOrThrow({ where: { id: previo.id } }), bytes) };
+        await this.exigirCuentaAbiertaParaElCertificado(tx, previo.propietarioId);
         await this.almacen.guardar(tx, previo.id, bytes);
         const actualizado = await tx.medio.update({
           where: { id: previo.id },
@@ -510,6 +518,16 @@ export class MediosService {
         return { data: medioApi(actualizado) };
       }),
     );
+  }
+
+  /**
+   * Revisión de código de #365 · el certificado de una cuenta cerrada no se guarda: con el cerrojo de sus certificados, el
+   * mismo que toma el cierre antes de suprimirlos, se mira el estado de la cuenta. Un cierre que terminó antes deja la
+   * subida en el 404 de un medio suprimido; uno que llega después encuentra el certificado disponible y lo suprime.
+   */
+  private async exigirCuentaAbiertaParaElCertificado(tx: Tx, propietarioId: string): Promise<void> {
+    await bloquearCertificados(tx, propietarioId);
+    if (await cuentaCerrada(tx, propietarioId)) throw subidaDeUnaCuentaCerrada();
   }
 
   // ─── API-MED-03 ────────────────────────────────────────────────────────────────────────────

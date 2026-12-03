@@ -4,7 +4,8 @@
  * - **Quién la ve:** la persona; el profesional con un vínculo activo (no en pausa ni terminado); la persona, la de su
  *   profesional. Un profesional sin vínculo y un tercero: no viene en la lista y la lectura de una es 404.
  * - **Reemplazar** suprime la anterior (bytes borrados, registro de supresiones); **quitar** también.
- * - **La exportación** dice cuál es la vigente; **el cierre de la cuenta** la suprime.
+ * - **La exportación** dice cuál es la vigente; **el cierre de la cuenta** la suprime, y después del cierre no se sube
+ *   ninguna.
  */
 import type { INestApplication } from '@nestjs/common';
 import { FotoDePerfilResponseSchema, FotosDePerfilResponseSchema, QuitarFotoDePerfilResponseSchema } from '@be/domain';
@@ -14,7 +15,7 @@ import sharp from 'sharp';
 import request from 'supertest';
 import { adm, administradorListo } from './soporte-administracion';
 import { appDePrueba, claveDeIdempotencia, conSesion, cuerpoDeCierre } from './soporte-api';
-import { leerContenido, subirImagen } from './soporte-recetas';
+import { leerContenido, subirBytes, subirImagen } from './soporte-recetas';
 import { pausar, prepararAsesorado, prepararProfesional, versionDeVinculo, vinculoCompleto, type Parte } from './soporte-vinculo';
 
 const prisma = new PrismaClient();
@@ -171,5 +172,23 @@ describe('API-FPF · la foto de perfil', () => {
     const medio = await prisma.medio.findUniqueOrThrow({ where: { id: mediaId } });
     expect([medio.estado, medio.motivoDeSupresion]).toEqual(['SUPRIMIDO', 'CIERRE_DE_CUENTA']);
     expect(await prisma.contenidoDeMedio.count({ where: { medioId: mediaId } })).toBe(0);
+  });
+
+  it('una cuenta cerrada no sube una foto: la subida que llega después del cierre es 404 y el medio no queda disponible', async () => {
+    // Revisión de código de #363: la ruta firmada sigue vigente después del cierre, pero la subida mira la cuenta con el
+    // cerrojo de la foto tomado (el mismo que toma el cierre) y la rechaza.
+    const ase = await prepararAsesorado(app, 'fpf-cerrada');
+    const bytes = await foto({ r: 60, g: 60, b: 160 });
+    const intencion = await conSesion(app, ase.token)
+      .post('/api/v1/me/media/upload-intents')
+      .send({ purpose: 'PROFILE_PHOTO', contentType: 'image/jpeg', byteSize: bytes.length, provenance: 'PERSON_PROVIDED', authorship: null })
+      .expect(201);
+    await conSesion(app, ase.token).post('/api/v1/me/account-closure-requests').set('Idempotency-Key', claveDeIdempotencia()).send(cuerpoDeCierre()).expect(201);
+    const mediaId = intencion.body.data.mediaId as string;
+    expect((await subirBytes(app, intencion.body.data.uploadPath as string, bytes, 'image/jpeg').expect(404)).body.error.code).toBe('RESOURCE_NOT_FOUND');
+    expect((await prisma.medio.findUniqueOrThrow({ where: { id: mediaId } })).estado).toBe('PENDIENTE');
+    expect(await prisma.contenidoDeMedio.count({ where: { medioId: mediaId } })).toBe(0);
+    // El rechazo queda en la auditoría con su motivo.
+    expect(await prisma.registroDeAuditoria.count({ where: { operacion: 'API-MED-02', resultado: 'RECHAZO', motivo: 'CUENTA_CERRADA', recursoId: mediaId } })).toBe(1);
   });
 });
