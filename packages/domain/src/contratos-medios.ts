@@ -16,9 +16,11 @@ import { IdOpaco, Instante } from './contratos';
 /**
  * Para qué es el medio. Una foto de una comida es del titular y nunca se reusa como imagen de receta.
  * `EXERCISE_REFERENCE` (DL-123): la imagen de un ejercicio propio de un profesional de Entrenamiento.
+ * `PROFESSIONAL_CERTIFICATE` (DL-218): el certificado de un pedido para ser profesional (un PDF o una foto), privado: lo
+ * ven quien lo subió y Administración al revisar el pedido. Su intención de subida es API-SPR-06, no API-MED-01.
  * `PROFILE_PHOTO` (DL-219, pedido de Dirección del 2026-12-03): la foto de perfil de una cuenta, una por identidad.
  */
-export const FinalidadDeMedioSchema = z.enum(['RECIPE_REFERENCE', 'MEAL_EVIDENCE', 'EXERCISE_REFERENCE', 'PROFILE_PHOTO']);
+export const FinalidadDeMedioSchema = z.enum(['RECIPE_REFERENCE', 'MEAL_EVIDENCE', 'EXERCISE_REFERENCE', 'PROFESSIONAL_CERTIFICATE', 'PROFILE_PHOTO']);
 export type FinalidadDeMedio = z.infer<typeof FinalidadDeMedioSchema>;
 
 /** De dónde viene la imagen: generada por IA (las tres de la demostración) o aportada por una persona. */
@@ -34,9 +36,9 @@ export type TipoDeImagen = z.infer<typeof TipoDeImagenSchema>;
 
 /**
  * Lo que guarda BE: WebP (DL-191 y, para todo, desde el 2026-12-02) o JPEG (un medio de antes que todavía no pasó a WebP
- * con el comando `a-webp`).
+ * con el comando `a-webp`). DL-218: el PDF de un certificado se guarda tal cual (`application/pdf`).
  */
-export const TipoGuardadoSchema = z.enum(['image/jpeg', 'image/webp']);
+export const TipoGuardadoSchema = z.enum(['image/jpeg', 'image/webp', 'application/pdf']);
 export type TipoGuardado = z.infer<typeof TipoGuardadoSchema>;
 
 /**
@@ -133,7 +135,8 @@ const Autoria = z.string().trim().min(1).max(120);
  * para un ejercicio y el asesorado para su comida.
  */
 export const IntencionDeSubidaRequestSchema = z.strictObject({
-  purpose: FinalidadDeMedioSchema,
+  /** DL-218: el certificado de un pedido para ser profesional tiene su propia intención (API-SPR-06). */
+  purpose: FinalidadDeMedioSchema.exclude(['PROFESSIONAL_CERTIFICATE']),
   contentType: TipoDeImagenSchema,
   byteSize: z.number().int().positive().max(LIMITES_DE_MEDIO.bytesMaximos),
   /** `MEAL_EVIDENCE` es siempre `PERSON_PROVIDED`: lo controla el servidor. */
@@ -165,6 +168,7 @@ export const MedioSchema = z.strictObject({
    */
   contentType: TipoGuardadoSchema.nullable(),
   byteSize: z.number().int().positive().nullable(),
+  /** `null` mientras está pendiente, después de suprimirlo o si es un PDF (DL-218). */
   width: z.number().int().positive().nullable(),
   height: z.number().int().positive().nullable(),
   provenance: ProcedenciaDeMedioSchema,

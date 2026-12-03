@@ -222,6 +222,7 @@ export * from './copy-segundo-factor-del-profesional';
 export * from './incorporacion-de-profesionales';
 // DL-210: el pedido para ser profesional, desde la cuenta (API-SPR-01 a 05).
 export * from './pedido-para-ser-profesional';
+export * from './cuenta-y-roles';
 export * from './derechos-del-titular';
 export * from './recuperacion-de-acceso';
 export * from './ayuda-y-contacto';
@@ -267,3 +268,4 @@ export * from './ejemplos-de-la-app';
 // DL-211, la parte que faltó: los ejemplos de los vacíos de la ficha del profesional.
 export * from './ejemplos-de-la-ficha';
 export * from './vista-general-de-la-ficha';
+export * from './graficos-de-la-revision';

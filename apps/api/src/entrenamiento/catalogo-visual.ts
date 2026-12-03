@@ -1,4 +1,4 @@
-import { ordenarZonasDeEjercicio, type EjercicioDeCatalogo, type FichaVisualDeEjercicio } from '@be/domain';
+import { GrupoMuscularSchema, ordenarZonasDeEjercicio, type EjercicioDeCatalogo, type FichaVisualDeEjercicio, type GrupoMuscular } from '@be/domain';
 import type { Prisma, RolDeZonaMuscular } from '@prisma/client';
 import { esUuid } from '../plataforma/ejecutor';
 import type { FilaDeEjercicio } from './lectura-entrenamiento';
@@ -48,6 +48,26 @@ export async function zonasDeEjercicios(tx: Tx, ejercicioIds: readonly string[])
   for (const a of asignaciones) {
     const propias = zonas.filter((z) => z.asignacionId === a.asignacionId).map((z) => ({ zoneId: z.zonaId, role: ROL_HACIA_API[z.rol] }));
     r.set(a.ejercicioId, { numero: a.numero, versionDeEjercicioId: a.versionDeEjercicioId, zonas: ordenarZonasDeEjercicio(propias) });
+  }
+  return r;
+}
+
+/**
+ * DL-217, ampliación del 2026-12-03: el grupo general vigente de cada ejercicio (DL-197, la clasificación de número más
+ * alto), por identidad. Un ejercicio sin clasificación, o con un grupo que el contrato no conoce, no figura.
+ */
+export async function gruposDeEjercicios(tx: Tx, ejercicioIds: readonly string[]): Promise<Map<string, GrupoMuscular>> {
+  const ids = [...new Set(ejercicioIds)].filter(esUuid).map((id) => id.toLowerCase());
+  const r = new Map<string, GrupoMuscular>();
+  if (ids.length === 0) return r;
+  const filas = await tx.$queryRaw<{ ejercicioId: string; grupo: string | null }[]>`
+    SELECT DISTINCT ON (c."ejercicio_id") c."ejercicio_id"::text AS "ejercicioId", c."grupo_muscular"::text AS "grupo"
+      FROM "clasificacion_de_ejercicio" c
+     WHERE c."ejercicio_id" = ANY(${ids}::uuid[])
+     ORDER BY c."ejercicio_id", c."numero" DESC`;
+  for (const f of filas) {
+    const g = GrupoMuscularSchema.safeParse(f.grupo);
+    if (g.success) r.set(f.ejercicioId, g.data);
   }
   return r;
 }

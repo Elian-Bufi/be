@@ -61,7 +61,7 @@ test('arrastrar hacia la derecha muestra más de la izquierda; en el eje sin mar
 
 test('la cuenta monta «Tu foto» arriba de todo, con una sola línea, y la tarjeta dice quién la ve', () => {
   const cuenta = leer('src/app/account/cuenta.tsx');
-  assert.match(cuenta, /<div className="secciones">\s*\{\/\*[^]*?\*\/\}\s*<FotoDePerfil \/>/);
+  assert.match(cuenta, /<div className="secciones[^"]*">\s*\{\/\*[^]*?\*\/\}\s*<FotoDePerfil \/>/);
   const tarjeta = leer('src/components/foto-de-perfil.tsx');
   assert.match(tarjeta, /Subir una foto/);
   assert.match(tarjeta, /quienLaVe:/);

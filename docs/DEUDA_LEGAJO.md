@@ -207,6 +207,8 @@
 | DL-214 | Pedido de Dirección · 2026-12-02 (críticas a la APK 0.33, E02 a E13) | RF-060 · PA-02 · PV-11 · DL-198 | La sesión en curso, pesada; «Finalizar» al final; la procedencia en cada fila de «Sustituir» | **Propuesta, a ratificar:** controles de reproductor, «Finalizar» fuera del medio (contradice PA-02/PV-11), «Sustituir» sin la procedencia (relaja RF-060 en esa fila), la pregunta de los días al activar |
 | DL-216 | Pedido de Dirección · 2026-12-02 («todas las imágenes de BE en WebP») y revisión de PCE del mismo día (dos MEDIAS y dos BAJAS sobre `a-webp`) | DL-120 · DL-191 · REC-D02 · 08:451 · 07 §26 | Las fotos de antes seguían en JPEG; el comando que las convierte bajaba cada foto a la PC de quien opera aun en seco, convertía todo junto, reemplazaba el JPEG sin vuelta atrás y no miraba `APP_ENV` | **PROGRAMADA en `ux/a-webp-con-cuidado` (sin integrar) · a ratificar:** seco sin descargas (metadatos y −42 % declarado, por finalidad); `--finalidad` obligatoria con escritura; el original al lado y `a-webp-deshacer`; `APP_ENV` validado. **La conversión de las fotos de comida de las personas la decide Elián.** Detalle abajo |
 | DL-217 | Pedido de Dirección · 2026-12-03 (rediseño del Resumen de la ficha, «Vista general»: «me gusta, son gráficos que aportan»; las series registradas por zona, sumadas a las tareas de la noche) | API-PRJ-01 · 09 v0.11 §18 · DL-196 · DL-137 · DL-171 | La taxonomía de API-PRJ-01 no tiene una clave que ponga lo indicado y lo registrado de Entrenamiento lado a lado, ni las series registradas por zona muscular | **Programada, a ratificar:** clave de BE `TRAINING_PRESCRIBED_VS_RECORDED`: fechas previstas por la agenda con la sesión que las resolvió, sesiones con la fecha que resuelven y series por zona (plan vigente y registradas) |
+| DL-218 | Decisión de Dirección · 2026-12-03 (prueba de una cuenta nueva en test, para el simulacro) | DL-210 · DL-120 · 08 §21 · 08 §18 y §19 · DL-025 · DL-211 | El certificado del pedido para ser profesional no estaba previsto; una cuenta sin rol profesional caía en `/pro` | **Programada en `ux/cuenta-y-roles` (sin integrar) · a ratificar:** el certificado es **opcional** (PDF o foto, hasta 10 MB, privado: quien lo sube y Administración), API-SPR-06 y 07; entrada y cambio de entorno por roles; Cuenta en tres bloques; «¿Para qué venís a BE?» en el alta |
+| DL-220 | Pedido de Elián · 2026-12-03 (la Vista general probada con Carolina R.: «adjuntar hasta 3 gráficos de la tarjeta, cada uno con una nota corta») | RF-034 · UC-P13 · UC-P18 · REG-06-141 · DL-128 · DL-154 · DL-217 | La revisión no tenía dónde decir «acá vemos tal patrón» con el gráfico al lado | **Programada en `ux/vista-general-pulido-2`, sin integrar · a ratificar:** `attachedCharts` (opcional) en API-NUT-18/19 y API-TRN-22/23: hasta tres gráficos de la Vista general, con su período y su nota; configuración, no datos de salud. Detalle abajo |
 
 ---
 
@@ -10323,6 +10325,73 @@ API-TRN-21 en tramos, el plan de cada versión (API-SER-01) y las fichas visuale
 registrado use la regla de DL-196 (pensada para el plan) también para lo registrado. En la pantalla, agrupar las 17
 zonas en cuatro grupos es una definición nueva de presentación, también a ratificar.
 
+**Ampliación del 2026-12-03 (pedido de Elián, con la Vista general probada con Carolina R.): el detalle por músculo.**
+Cada grupo del anillo es un plegable chico con sus músculos (las zonas de DL-081: cuádriceps, isquiotibiales, glúteos,
+pectoral, tríceps, deltoides…), con el plan por semana y lo registrado en el período. El catálogo ya tenía el detalle: las
+zonas de cada ejercicio, principal o secundaria; lo que faltaba eran los ejercicios que **solo tienen el grupo general**
+de su clasificación (DL-197: «Piernas», «Espalda»…, sin zonas cargadas). Para ellos, la clave suma un campo
+**opcional**, `setsWithoutZonesByGroup`, en lo indicado y en lo registrado: sus series, por grupo general. No suman a
+ninguna zona ni al anillo: la pantalla las dice «sin detalle por músculo» dentro de su grupo, sin inventar a qué músculo
+van. «Brazos» (puede ser bíceps o tríceps), «Cardio» y lo que no tiene grupo quedan aparte, en el pie. El contrato no se
+rompe: un cliente que no conoce el campo sigue leyendo `setsWithoutZones` y `exercisesWithoutZones`. Pruebas del dominio
+(`vista-general-pulido-2.test.ts`) y de integración (el hip thrust sin zonas, en «Piernas»).
+
+**Deuda futura, a pedido de Elián del 2026-12-03:** cada ejercicio con su músculo exacto (y, más adelante, cada
+cabeza: la larga y la corta del bíceps, las tres del deltoides, las del tríceps). Hoy el catálogo tiene 17 zonas (DL-081)
+y algunos ejercicios propios o del catálogo base solo tienen su grupo general; completar las zonas de todos y abrir las
+cabezas es trabajo de catálogo (las máscaras del set de capas y la curaduría), no de esta pantalla.
+
+---
+
+## DL-218 — La cuenta y sus roles, y el certificado opcional del pedido para ser profesional
+
+**Prioridad:** alta (decisión de Dirección del 2026-12-03, para el simulacro del 2026-12-04) · DL-210 · DL-120 · 08 §21 ·
+08 §18 y §19 · DL-025 · DL-211 · **Estado:** programada en `ux/cuenta-y-roles`, sin integrar · a ratificar.
+
+**Qué pasó.** Elián probó en test con una cuenta nueva. Desde una sesión nueva en la compu cayó en «Espacio profesional»,
+con la barra del profesional y «No encontramos un recurso disponible para esta acción». La causa: el retorno del inicio de
+sesión (`volver=/pro`) había quedado de la sesión de otra cuenta y se seguía sin mirar la cuenta que entraba. Después,
+cuando Administración aprobó su pedido, tuvo que refrescar la página para ver el Espacio profesional.
+
+**Qué decidió Dirección.**
+- **El certificado es opcional.** Quien pide ser profesional puede sumar un PDF o una foto (JPEG, PNG o WebP) de su título,
+  su matrícula o su certificación, de hasta 10 MB. Lo ve solo Administración al revisar el pedido; nunca otro profesional
+  ni otra persona. Quien lo pide lo ve, lo reemplaza y lo borra mientras el pedido no se resuelve, y queda en el historial
+  del pedido. **A ratificar:** que sea opcional (y no obligatorio para los sanitarios) y quién más puede verlo.
+- Una cuenta sin rol profesional nunca entra a `/pro`; el entorno se cambia desde el menú «Cuenta»; la Cuenta, en tres
+  bloques según los roles; el registro pregunta para qué viene la persona.
+
+**Qué dice el legajo.** El 09 no tiene el pedido para ser profesional (DL-210 lo declaró como la familia SPR) ni un
+certificado: 08 §21 fija las garantías de los medios privados (rutas firmadas, sin metadatos, acceso decidido y auditado,
+supresión), pensadas para imágenes. Un PDF no se puede «recodificar sin metadatos»: se guarda tal cual.
+
+**Lo programado.**
+- **API-SPR-06** `POST /me/professional-access-request/certificate/upload-intents`: la intención de subida (el medio
+  pendiente, de finalidad `CERTIFICADO_PROFESIONAL`, y su ruta firmada de API-MED-02). La foto pasa a WebP sin metadatos;
+  el PDF se guarda tal cual si de verdad lo es (la cabecera `%PDF` en el primer kilobyte y `%%EOF` en el último; si no, 422
+  `FILE_CONTENT_INVALID`).
+- **API-SPR-01** suma `certificateMediaId` (opcional). Al corregir el pedido, el certificado que se deja de usar se suprime
+  (bytes borrados, registro de supresiones y auditoría), salvo que lo cite un pedido ya resuelto. El pedido reemplazado lo
+  sigue citando: queda en su historia, sin el archivo.
+- **API-SPR-07** `POST /admin/professional-access-requests/{requestId}/certificate/access`: Administración lo abre (ruta
+  firmada de 15 minutos, sin caché, en una pestaña nueva); cada lectura queda en la auditoría con la cuenta y el medio.
+  API-MED-03 se lo da solo a quien lo subió.
+- **API-SPR-02** suma las áreas propias del profesional con su situación (las muestra «Como profesional»).
+- La exportación lo incluye (los datos, como los de las fotos) y una supresión resuelta (API-ADM-17) lo borra.
+- Migración solo aditiva: el valor de la finalidad (en su propia migración), la columna del pedido, una restricción sobre
+  el medio (un PDF solo puede ser un certificado, guardado tal cual y sin medidas) y un trigger (el certificado es de la
+  cuenta, de su finalidad y está disponible al pedir).
+- En el website: la entrada por roles (`destinoAlEntrar` y la compuerta de `/pro`), los roles que se releen solos (al
+  volver a la pestaña, con «Ver si ya se resolvió» y cada dos minutos mientras el pedido espera), el cambio de entorno en
+  el menú «Cuenta», la Cuenta en tres bloques, la tarjeta «Tu pedido como profesional» arriba del Inicio, el formulario
+  del pedido en su página y «¿Para qué venís a BE?» en el alta.
+
+**Lo que queda para ratificar.** Que el certificado sea opcional; que Administración lo abra en el navegador y no lo
+descargue; que el certificado de un pedido ya resuelto se conserve hasta la supresión de la cuenta; y que «Administración»
+en el menú dependa de una capacidad que hoy la API no informa (una cuenta administrativa entra por su consola).
+
+---
+
 ## DL-219 — La foto de perfil de cada cuenta
 
 **Prioridad:** alta (pedido de Dirección del 2026-12-03: «le da mucha identidad a la persona», para el simulacro del
@@ -10365,6 +10434,47 @@ ser profesional), que la exportación lleve sus datos y no la imagen, los tamañ
 
 **Cambio del 2026-12-03 (decisión de Dirección, que mantiene DL-166).** En la app, la foto propia va **solo en Perfil**:
 la cabecera vuelve a como estaba antes (sin el avatar). La de tus profesionales sigue en «Tus profesionales».
+
+---
+
+## DL-220 — Los gráficos de la Vista general, adjuntos a la revisión
+
+**Prioridad:** media (pedido de Elián del 2026-12-03, con la Vista general probada con Carolina R.) · RF-034 · UC-P13 ·
+UC-P18 · REG-06-141 · DL-128 · DL-154 · DL-217 · **Estado:** programada en `ux/vista-general-pulido-2`, sin integrar · a
+ratificar. El número: DL-218 y DL-219 están tomadas en otras ramas (la cuenta y sus roles; la foto de perfil).
+
+**Qué pidió Elián.** Que al preparar la revisión de un área, desde el botón principal de su tarjeta, el profesional pueda
+adjuntar hasta tres gráficos de esa tarjeta, cada uno con una nota corta («acá vemos tal patrón»), para apoyar la
+decisión de mantener, ajustar o sustituir; y que la revisión muestre después esos gráficos con su nota.
+
+**Qué había.** Se buscó antes de programar: «Analizar» y «Armá tu gráfico» arman gráficos, las vistas guardadas
+(DL-128) guardan su configuración, y la evidencia de la revisión (DL-154) guarda referencias a registros, versiones y
+objetivos. Nada adjuntaba un gráfico a una revisión. Se reutiliza el principio de la vista guardada: **un gráfico
+adjunto es configuración, nunca datos de salud**.
+
+**Lo programado (lo mínimo).**
+- `attachedCharts`, opcional, en el pedido de API-NUT-18 y API-TRN-22 y en la revisión que responden API-NUT-19 y
+  API-TRN-23 (también la de la persona: REV-A, sin notas ocultas). Hasta tres; cada uno con `chart` (uno de los gráficos
+  de la tarjeta del área: Nutrición, «Semana a semana», «Reparto de las kcal» y «Macros por día»; Entrenamiento,
+  «Semana a semana», «Series por zona» y «1RM estimado o mejor serie»), `period` (las fechas del gráfico cuando se
+  adjuntó, el período de la ficha) y `note` (hasta 280 caracteres, no vacía).
+- Lo que no pasa es un 422 con la ruta de cada problema: un gráfico de otra área, una fecha que no existe, un período al
+  revés o de más de un año, el mismo gráfico dos veces y una nota vacía. Más de tres o un gráfico desconocido, el 400 del
+  esquema. La respuesta trae el campo solo si la revisión adjuntó alguno: las revisiones de antes quedan idénticas.
+- Migración aditiva: una columna JSON opcional (`graficos_adjuntos`) en `revision_nutricional` y en
+  `revision_de_entrenamiento`. Las operaciones son las de siempre: el contrato (openapi) suma el campo.
+- En el website: «Gráficos que lo muestran» en el paso «Lo que observaste» de la revisión nueva, con la vista previa de
+  cada elegido; y en la revisión registrada, cada gráfico con su nota y su período, dibujado otra vez con las piezas y
+  las lecturas de la tarjeta, con el acceso de hoy (el PDP decide en cada lectura, como la evidencia de DL-154).
+- Pruebas: dominio (`graficos-de-la-revision.test.ts`), integración (`graficos-de-la-revision.int-spec.ts`) y la
+  lectura del website (`vista-general.test.mjs`, prueba 11).
+
+**A ratificar.** Que el gráfico se vuelva a dibujar con los datos de hoy del período guardado (no es una foto: lo que se
+corrigió después se ve corregido, igual que la evidencia); el tope de tres y de 280 caracteres; que la persona reciba las
+notas con la revisión (REV-A) aunque su app no dibuje esos gráficos. Antropometría no tiene revisiones en BE: su tarjeta
+sigue con «Preparar una toma».
+
+---
 
 ## DL-222 — Administración: cuántas personas y cuántos profesionales hay en cada área
 

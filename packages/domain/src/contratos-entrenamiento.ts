@@ -44,6 +44,7 @@ import {
 import { FuenteExternaSchema, OrigenEnElBuscadorSchema } from './contratos-procedencia-externa';
 import { PaginaSchema, ResumenDeActorSchema, TokenDeVersionSchema } from './contratos-vinculo';
 import { CitaDeRespuestaDeFormularioSchema, RespuestaCitadaSchema } from './contratos-citas-de-respuestas';
+import { GraficosAdjuntosSchema } from './graficos-de-la-revision';
 
 const Texto = (max: number) => z.string().trim().min(1).max(max);
 const TextoOpcional = (max: number) => z.string().trim().max(max).nullable();
@@ -1096,6 +1097,8 @@ export const RegistrarRevisionDeEntrenamientoRequestSchema = z.strictObject({
   result: z.string().max(40),
   rationale: z.string().max(4000),
   nextAction: ProximaAccionDeEntrenamientoSchema,
+  /** DL-220: hasta tres gráficos de la Vista general, con su período y su nota. Opcional. */
+  attachedCharts: GraficosAdjuntosSchema.optional(),
 });
 export type RegistrarRevisionDeEntrenamientoRequest = z.infer<typeof RegistrarRevisionDeEntrenamientoRequestSchema>;
 
@@ -1113,6 +1116,8 @@ export const RevisionDeEntrenamientoSchema = z.strictObject({
   author: ResumenDeActorSchema,
   recordedAt: Instante,
   application: AplicacionDeRevisionSchema.nullable(),
+  /** DL-220: los gráficos adjuntos; solo si la revisión adjuntó alguno. */
+  attachedCharts: GraficosAdjuntosSchema.optional(),
 });
 export type RevisionDeEntrenamiento = z.infer<typeof RevisionDeEntrenamientoSchema>;
 export const RevisionDeEntrenamientoResponseSchema = z.strictObject({ data: RevisionDeEntrenamientoSchema });

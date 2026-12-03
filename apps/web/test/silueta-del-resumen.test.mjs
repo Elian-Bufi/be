@@ -252,13 +252,20 @@ test('TEST-RR-30 · la figura la elige el profesional, arranca elegida (el sexo 
   assert.match(TOMAS, /<SiluetaDeLaToma toma=\{toma\} anterior=\{anterior\} \/>/);
 });
 
-test('TEST-RR-31 · la ficha: la silueta de la misma lectura, arriba de los pares de TB-50, que siguen a la vista', () => {
+test('TEST-RR-31 · la ficha: la silueta de la misma lectura, en un botón-tarjeta antes del anillo; los pares de TB-50, en tabla', () => {
   assert.match(TARJETAS, /const METRICAS_DE_LA_TARJETA: readonly string\[\] = \[\.\.\.new Set\(\[\.\.\.METRICAS_DE_LA_COMPOSICION, \.\.\.METRICAS_DE_LA_EVOLUCION, \.\.\.CLAVES_CON_SITIO\]\)\];/);
-  const silueta = TARJETAS.indexOf('<SiluetaEnLaTarjeta tomas={enOrden}');
-  const pares = TARJETAS.indexOf('<Mancuernas');
+  // Pedido de Elián del 2026-12-03: debajo de Peso y Tomas y antes del anillo, «Ver la toma en el cuerpo» abre el panel.
+  const cifras = TARJETAS.search(/rotulo: 'Peso', marca: null/);
+  const silueta = TARJETAS.indexOf('<LaTomaEnElCuerpo tomas={enOrden}');
   const composicion = TARJETAS.search(/<AnilloDeComposicion\s+anillos=\{\[\{ radio: 40/);
-  assert.ok(composicion > 0 && silueta > composicion && pares > silueta, 'composición, silueta y los pares, en ese orden');
-  assert.match(TARJETAS, /<Pieza\s+titulo="La última toma en el cuerpo"\s+plegada=\{plegada\}/, 'plegada como sus vecinas, se abre en el panel');
+  const medidas = TARJETAS.indexOf('<table className="vg-tabla vg-tabla--medidas">');
+  assert.ok(cifras > 0 && silueta > cifras && composicion > silueta && medidas > composicion, 'Peso y Tomas, la toma en el cuerpo, el anillo y las medidas, en ese orden');
+  const boton = TARJETAS.slice(TARJETAS.indexOf('function LaTomaEnElCuerpo('), TARJETAS.indexOf('// ─── Un área sin nada registrado'));
+  assert.match(boton, /<button type="button" className="vg-boton-tarjeta" aria-haspopup="dialog" onClick=\{\(\) => setAbierto\(true\)\}>/);
+  assert.match(boton, /<Icono nombre="antropometria"/);
+  assert.match(boton, /<strong>Ver la toma en el cuerpo<\/strong>/);
+  assert.match(boton, /<Panel abierto=\{abierto\} titulo="La última toma en el cuerpo"/);
+  assert.match(boton, /<SiluetaDeLasTomas ultima=\{dos\.ultima\} anterior=\{dos\.anterior\} href=\{href\} \/>/);
 });
 
 test('TEST-RR-33 · «Última toma» en Nutrición: una lectura, el permiso lo decide el servidor, y con el resumen compartido ningún detalle', () => {

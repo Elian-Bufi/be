@@ -174,10 +174,11 @@ test('las 18 operaciones nuevas están declaradas, cada una con su DL', () => {
   const doc = documentoOpenApi() as { paths: Record<string, Record<string, { security: unknown[]; requestBody?: { content: Record<string, unknown> }; responses: Record<string, { content?: Record<string, unknown> }> }>> };
   const subida = doc.paths['/media/uploads/{token}']!.put!;
   assert.deepEqual(subida.security, []);
-  assert.deepEqual(Object.keys(subida.requestBody!.content).sort(), ['image/jpeg', 'image/png', 'image/webp']);
+  // DL-218: además, el PDF del certificado de un pedido para ser profesional.
+  assert.deepEqual(Object.keys(subida.requestBody!.content).sort(), ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
   const lectura = doc.paths['/media/content/{token}']!.get!;
-  // DL-191: lo de antes en JPEG y la imagen de una receta en WebP.
-  assert.deepEqual(Object.keys(lectura.responses['200']!.content!), ['image/jpeg', 'image/webp']);
+  // DL-191: lo de antes en JPEG y la imagen de una receta en WebP. DL-218: el PDF de un certificado, tal cual.
+  assert.deepEqual(Object.keys(lectura.responses['200']!.content!), ['image/jpeg', 'image/webp', 'application/pdf']);
   assert.deepEqual(doc.paths['/media/{mediaId}/access']!.get!.security, [{ sesion: [] }]);
 });
 

@@ -77,7 +77,7 @@ export function ComoEntras({ token, alReautenticar }: { token: string; alReauten
 
   return (
     <section className="seccion" aria-labelledby={`${id}-titulo`}>
-      <h2 id={`${id}-titulo`}>{C.titulo}</h2>
+      <h3 id={`${id}-titulo`}>{C.titulo}</h3>
       <p>{C.queEs}</p>
       {aviso ? (
         <Aviso tipo={aviso.tipo} enfocar>
@@ -136,7 +136,7 @@ export function ComoEntras({ token, alReautenticar }: { token: string; alReauten
           {metodos.methods.length === 1 && metodos.methods[0]?.type === 'GOOGLE' ? <p className="nota">{C.soloConGoogle}</p> : null}
           {metodos.canLinkGoogle && CLIENT_ID_WEB_DE_GOOGLE ? (
             <>
-              <h3>{C.vincularTitulo}</h3>
+              <h4>{C.vincularTitulo}</h4>
               {paso.tipo === 'lista' || paso.tipo === 'desvincular' ? (
                 <>
                   <p>{C.vincularTexto}</p>
@@ -247,9 +247,9 @@ function Vincular({
   if (paso.tipo === 'correo-distinto') {
     return (
       <div className="formulario">
-        <h4 ref={titulo} tabIndex={-1}>
+        <h5 ref={titulo} tabIndex={-1}>
           {C.correoDistintoTitulo}
-        </h4>
+        </h5>
         <p>{C.correoDistintoTexto(paso.correoDeGoogle, correoDeAcceso)}</p>
         {error ? (
           <Aviso tipo="error" enfocar>
@@ -277,9 +277,9 @@ function Vincular({
         void enviar(false);
       }}
     >
-      <h4 ref={titulo} tabIndex={-1}>
+      <h5 ref={titulo} tabIndex={-1}>
         {C.vincularTitulo}
-      </h4>
+      </h5>
       <div className={`campo${error ? ' campo--error' : ''}`}>
         <label htmlFor={`${id}-contrasena`}>{C.contrasena}</label>
         <input

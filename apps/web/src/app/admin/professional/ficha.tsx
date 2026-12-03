@@ -59,6 +59,28 @@ function ordenarDecisiones(decisiones: readonly DecisionAdministrativa[]): Decis
   return [...decisiones].sort((a, b) => peso(a) - peso(b));
 }
 
+/**
+ * DL-218 (Dirección, 2026-12-03) · qué hace cada una de las dos decisiones que cortan: suspender pone en pausa la
+ * verificación; retirar la habilitación deja la credencial verificada pero BE deja de habilitarlo. Las dos cortan al
+ * instante y conservan la historia y los vínculos.
+ */
+function DiferenciaDeLasDecisiones({ decisiones }: { decisiones: readonly DecisionAdministrativa[] }) {
+  const D = COPY_ADMINISTRACION.diferenciaDeLasDecisiones;
+  const cuales = (['SUSPEND', 'WITHDRAW_ENABLEMENT'] as const).filter((d) => decisiones.includes(d));
+  return (
+    <div className="area-de-la-ficha__diferencia">
+      <ul>
+        {cuales.map((d) => (
+          <li key={d}>
+            <strong>{COPY_ADMINISTRACION.nombreDeLaDecision[d]}:</strong> {D[d]}
+          </li>
+        ))}
+      </ul>
+      <p className="nota">{D.lasDos}</p>
+    </div>
+  );
+}
+
 function TarjetaDelArea({ area, onDecidir }: { area: AreaDeLaFicha; onDecidir: (d: DecisionAdministrativa) => void }) {
   const id = useId();
   const estado = { verificacion: area.verification.state, habilitacion: area.enablement.state };
@@ -116,6 +138,8 @@ function TarjetaDelArea({ area, onDecidir }: { area: AreaDeLaFicha; onDecidir: (
           ))
         )}
       </div>
+      {/* DL-218: debajo de «Suspender» y «Retirar habilitación», la diferencia entre las dos (los textos de la confirmación). */}
+      {area.availableDecisions.some((d) => d === 'SUSPEND' || d === 'WITHDRAW_ENABLEMENT') ? <DiferenciaDeLasDecisiones decisiones={area.availableDecisions} /> : null}
     </article>
   );
 }

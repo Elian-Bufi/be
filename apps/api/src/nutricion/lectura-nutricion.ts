@@ -298,5 +298,7 @@ export function revisionApi(
           createdObjectiveVersionId: r.aplicacion.versionDeObjetivoCreadaId,
         }
       : null,
+    // DL-220: solo si la revisión adjuntó gráficos; las de antes responden igual que siempre.
+    ...(Array.isArray(r.graficosAdjuntos) && r.graficosAdjuntos.length > 0 ? { attachedCharts: r.graficosAdjuntos as unknown as NonNullable<Revision['attachedCharts']> } : {}),
   };
 }

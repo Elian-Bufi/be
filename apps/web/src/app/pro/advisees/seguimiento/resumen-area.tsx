@@ -13,11 +13,17 @@
  * - **Cifras:** lo indicado (cuadro hueco) y lo registrado (lleno), del mismo tamaño y sin restar.
  * - **Anillo:** un reparto (macros, series por zona, el peso), con su tabla al lado y el pie que dice que no es un avance.
  * - **Semanas:** el eje común de las tres tarjetas, con la franja «desde la revisión» y la matriz de los días.
- * - **Detalle:** los macros en gramos, el 1RM de los tres ejercicios con más sesiones o las medidas en mancuernas.
- * - **Acción:** preparar la revisión o una toma. El botón lleno es uno solo (`areaDelBotonLleno`, UX-F03).
+ * - **Detalle:** los macros en gramos, el 1RM (o la mejor serie) de los tres ejercicios con más sesiones o la tabla de
+ *   las medidas.
+ * - **Acción:** preparar la revisión (el botón principal, con los gráficos para adjuntar, DL-220) o una toma.
  *
- * Cada gráfico tiene su lectura en texto y su tabla («Ver los números»). Un área sin acceso no tiene tarjeta. Las
- * cuentas salen de `vista-general-de-la-ficha.ts` (dominio); las lecturas, de `lecturas-de-la-vista-general.ts`.
+ * Segunda pasada (pedido de Elián del 2026-12-03, probada con Carolina R.): la tarjeta se toca entera y lleva al área (el
+ * título es el enlace; los controles de adentro hacen lo suyo), «Ver los números» se fue de la vista (las tablas quedan
+ * para el lector de pantalla), las medidas en tabla, la toma en el cuerpo como botón-tarjeta, los rótulos de cada parte en
+ * «Toma a toma», el detalle por músculo de cada grupo y la mejor serie del ejercicio sin 1RM.
+ *
+ * Cada gráfico tiene su lectura en texto y su tabla para el lector. Un área sin acceso no tiene tarjeta. Las cuentas salen
+ * de `vista-general-de-la-ficha.ts` (dominio); las lecturas, de `lecturas-de-la-vista-general.ts`.
  */
 import {
   claveDeObservacion,
@@ -28,10 +34,12 @@ import {
   diasConRegistrosDesde,
   diasDeLaAgendaEnPalabras,
   diasEntreFechasCiviles,
+  cambioDeLaMedida,
+  detalleDeLosGrupos,
   ejeDeLasSemanas,
-  escalaDeLaMancuerna,
   fechaCivil,
   gruposDeLasZonas,
+  mejorSerieDeCadaSemana,
   MACROS_EN_ORDEN,
   mediaDeLosDias,
   NOMBRE_DEL_AREA,
@@ -40,15 +48,18 @@ import {
   partesDeObservacion,
   rangoDeLosDias,
   ritmoDeLasTomas,
+  rotulosSinPisarse,
   semanaDelEje,
   semanasDeEntrenamiento,
   textoDelAlcance,
+  textoDeLaMejorSerie,
   ultimaDeCadaSemana,
   type AccionDelResumen,
   type AreaDelResumen,
   type ClaveDeMacro,
   type EjeDeLasSemanas,
   type FormatoDeLaSintesis,
+  type GraficoDeLaRevision,
   type NombreDeIcono,
   type ObservacionDelResumen,
   type ParteDeObservacion,
@@ -59,7 +70,7 @@ import {
   type SemanaDeEntrenamiento,
   type VigenciaDePlan,
 } from '@be/domain';
-import { useMemo, useId, type ReactNode } from 'react';
+import { useMemo, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Enlace } from '../../../../components/enlace';
 import { BloqueDeEstado, Cargando } from '../../../../components/estados';
 import { Icono } from '../../../../components/icono';
@@ -76,9 +87,9 @@ import { repartoDelObjetivo, proporcionDeclarada } from '../nutrition/macros-del
 import { composicionDe, laUltimaToma, METRICAS_DE_LA_COMPOSICION, pesosDeLasTomas, repartoDe, type TomaDeLaComposicion } from './composicion';
 import { useLecturaDeLaComposicion } from './composicion-en-pantalla';
 import { razonDeFalla, useLectura, useSeguimiento } from './contexto';
+import { useDisponibles, type Disponibles } from './series';
 import { conRetorno, hoyEn, valorDeRetorno } from './estado';
 import { evolucionDeLasTomas, METRICAS_DE_LA_EVOLUCION } from './evolucion-de-las-tomas';
-import { RANGO_MINIMO_POR_UNIDAD } from './geometria';
 import {
   AnilloDeComposicion,
   BarrasPareadas,
@@ -90,17 +101,18 @@ import {
   GraficoPorSemana,
   Leyenda,
   LineasDeFuerza,
-  Mancuernas,
   MARCA,
   MARGEN,
   ANCHO,
   RotulosDeLosDias,
+  NumerosParaElLector,
   TomasSobreElEje,
-  VerLosNumeros,
+  type FilaDeFuerza,
   type GeometriaDelEje,
   type ParteDelAnillo,
 } from './graficos-de-la-vista-general';
 import { ICONO_DE_FALLA, ICONO_DEL_AREA } from './iconos-de-metrica';
+import { useComparador } from '../graficos/entrenamiento/lecturas-del-ejercicio';
 import {
   diasDeLaSerie,
   useEntrenamientoDeLaVistaGeneral,
@@ -109,8 +121,8 @@ import {
   type FuerzaDeUnEjercicio,
   type LecturaDeNutricion,
 } from './lecturas-de-la-vista-general';
-import { Pieza, PrimerPlanEnMiniatura } from './pieza-del-area';
-import type { Disponibles } from './series';
+import { PrimerPlanEnMiniatura } from './pieza-del-area';
+import { Panel } from '../../../../components/panel';
 import type { MacrosDelObjetivo } from './tira-del-objetivo';
 
 type AreaConPlan = 'NUTRICION' | 'ENTRENAMIENTO';
@@ -564,7 +576,7 @@ function TarjetaDeNutricion({
       ) : (
         <ContenidoDeNutricion datos={datos} objetivoKcal={objetivo?.estimatedEnergyRequirement.value ?? null} objetivoDesde={objetivo ? formato.dia(objetivo.effectiveFrom) : null} macros={macros} onReintentarMacros={onReintentarMacros} corte={corte} {...comun} />
       )}
-      <AccionDeRevisar area="NUTRICION" resumen={resumen} href={ruta('revisiones', '&preparar=1')} llena={llena} />
+      <AccionDeRevisar area="NUTRICION" resumen={resumen} href={ruta('revisiones', conLosGraficos(eje))} />
     </>
   );
 }
@@ -615,23 +627,8 @@ function datosDeNutricion(l: LecturaDeNutricion, eje: EjeDeLasSemanas, hoy: stri
   };
 }
 
-function ContenidoDeNutricion({
-  datos,
-  objetivoKcal,
-  objetivoDesde,
-  macros,
-  onReintentarMacros,
-  corte,
-  eje,
-}: Comunes & {
-  datos: DatosDeNutricion;
-  objetivoKcal: number | null;
-  objetivoDesde: string | null;
-  macros: MacrosDelObjetivo;
-  onReintentarMacros: () => void;
-  corte: string | null;
-}) {
-  // El objetivo de los macros (API-NUT-06): en gramos, su reparto de las kcal; en proporción, el que declara (sin gramos).
+/** El objetivo de los macros (API-NUT-06): en gramos, su reparto de las kcal; en proporción, el que declara (sin gramos). */
+function objetivoDeLosMacros(macros: MacrosDelObjetivo, objetivoKcal: number | null) {
   const objetivo = macros?.estado === 'listos' ? macros.valor : null;
   const gramosDelObjetivo = Object.fromEntries(
     MACROS_EN_ORDEN.map((m) => {
@@ -652,13 +649,28 @@ function ContenidoDeNutricion({
           )
         : null))
     : null;
-  const registrado = composicionDeLosMacros(datos.gramos);
   const enProporcion = objetivo !== null && MACROS_EN_ORDEN.some((m) => gramosDelObjetivo[m] === null);
-  const anillos = [
-    ...(repartoDelPlan ? [{ radio: 43, grosor: 9, partes: MACROS_EN_ORDEN.map((m): ParteDelAnillo => ({ valor: repartoDelPlan[m] ?? 0, color: COLOR_DEL_MACRO[m], titulo: `Objetivo · ${NOMBRE_DEL_MACRO[m]} ${porcentaje(repartoDelPlan[m] ?? null)}` })) }] : []),
-    ...(registrado ? [{ radio: 30, grosor: 9, partes: MACROS_EN_ORDEN.map((m): ParteDelAnillo => ({ valor: registrado.partes[m], color: COLOR_DEL_MACRO[m], titulo: `Registrado · ${NOMBRE_DEL_MACRO[m]} ${porcentaje(registrado.partes[m])}` })) }] : []),
-  ];
-  const g = (x: number | null) => (x === null ? null : `${numero(x, x < 100 ? 1 : 0)} g`);
+  return { gramosDelObjetivo, repartoDelPlan, enProporcion };
+}
+
+const gramos = (x: number | null) => (x === null ? null : `${numero(x, x < 100 ? 1 : 0)} g`);
+
+function ContenidoDeNutricion({
+  datos,
+  objetivoKcal,
+  objetivoDesde,
+  macros,
+  onReintentarMacros,
+  corte,
+  eje,
+}: Comunes & {
+  datos: DatosDeNutricion;
+  objetivoKcal: number | null;
+  objetivoDesde: string | null;
+  macros: MacrosDelObjetivo;
+  onReintentarMacros: () => void;
+  corte: string | null;
+}) {
   return (
     <>
       <div className="area__fila area__fila--cifras">
@@ -673,76 +685,98 @@ function ContenidoDeNutricion({
           }}
         />
       </div>
-      <div className="area__fila area__fila--anillo vg-anillo-con-tabla">
-        {anillos.length > 0 ? (
-          <AnilloDeComposicion
-            anillos={anillos}
-            lectura={`Reparto de las kcal de los macros. ${repartoDelPlan ? `Objetivo: ${MACROS_EN_ORDEN.map((m) => `${NOMBRE_DEL_MACRO[m].toLowerCase()} ${porcentaje(repartoDelPlan[m] ?? null)}`).join(', ')}.` : ''} ${registrado ? `Registrado: ${MACROS_EN_ORDEN.map((m) => `${NOMBRE_DEL_MACRO[m].toLowerCase()} ${porcentaje(registrado.partes[m])}`).join(', ')}.` : 'Sin días con cantidades para el registrado.'}`}
-          />
-        ) : (
-          <span className="vg-anillo vg-anillo--vacio" aria-hidden="true" />
-        )}
-        <table className="vg-tabla">
-          <thead>
-            <tr>
-              <th scope="col">Parte de las kcal</th>
-              <th scope="col">Objetivo</th>
-              <th scope="col">Registrado</th>
-            </tr>
-          </thead>
-          <tbody>
-            {MACROS_EN_ORDEN.map((m) => (
-              <tr key={m}>
-                <th scope="row">
-                  <span>
-                    <i className="vg-muestra" style={{ background: `var(${COLOR_DEL_MACRO[m]})` }} aria-hidden="true" />
-                    {NOMBRE_DEL_MACRO[m]}
-                  </span>
-                </th>
-                <td>
-                  {repartoDelPlan ? porcentaje(repartoDelPlan[m] ?? null) : '—'}
-                  {g(gramosDelObjetivo[m]) ? <small>{g(gramosDelObjetivo[m])}</small> : null}
-                </td>
-                <td>
-                  {registrado ? porcentaje(registrado.partes[m]) : '—'}
-                  {g(datos.gramos[m]) ? <small>{g(datos.gramos[m])}</small> : null}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-          <caption>
-            Afuera el objetivo, adentro lo registrado. Base: las kcal de los tres macros (4, 4 y 9 por gramo). Cada anillo suma 100 %: muestra el reparto, no un avance.
-            {macros?.estado === 'falla' ? (
-              <>
-                {' '}
-                No pudimos leer los macros del objetivo.{' '}
-                <button type="button" className="boton boton--discreto boton--compacto" onClick={onReintentarMacros}>
-                  Reintentar
-                </button>
-              </>
-            ) : null}
-          </caption>
-        </table>
-      </div>
+      <RepartoDeLasKcal datos={datos} macros={macros} objetivoKcal={objetivoKcal} onReintentarMacros={onReintentarMacros} />
       <BandaDeNutricion datos={datos} eje={eje} objetivoKcal={objetivoKcal} corte={corte} />
-      <div className="area__fila area__fila--detalle vg-detalle">
-        <p className="vg-detalle__titulo">
-          Macros por día <small>gramos · objetivo y registrado</small>
-        </p>
-        <BarrasPareadas
-          filas={MACROS_EN_ORDEN.map((m) => ({ nombre: NOMBRE_DEL_MACRO[m], color: COLOR_DEL_MACRO[m], indicado: gramosDelObjetivo[m], registrado: datos.gramos[m], unidad: 'g' }))}
-          lectura={`Macros por día. ${MACROS_EN_ORDEN.map((m) => `${NOMBRE_DEL_MACRO[m]}: objetivo ${g(gramosDelObjetivo[m]) ?? 'como parte de las kcal'}, registrado ${g(datos.gramos[m]) ?? 'sin días con cantidades'}`).join('. ')}.`}
-        />
-        <p className="vg-nota">
-          {/* Un faltante no es un cero: sin días con cantidades no hay media «de 0 días». */}
-          {datos.media.dias === 0 ? 'Registrado: todavía ningún día con cantidades en el período.' : datos.media.dias === 1 ? 'Registrado: el único día con cantidades.' : `Registrado: media de los ${numero(datos.media.dias)} días con cantidades.`}
-          {enProporcion ? ' Un macro del objetivo es una parte de las kcal: no se inventan sus gramos.' : ''}
-        </p>
-      </div>
+      <MacrosPorDia datos={datos} macros={macros} objetivoKcal={objetivoKcal} />
     </>
   );
 }
 
+/** El anillo del reparto de las kcal: afuera el objetivo, adentro lo registrado, con su tabla al lado. */
+function RepartoDeLasKcal({ datos, macros, objetivoKcal, onReintentarMacros }: { datos: DatosDeNutricion; macros: MacrosDelObjetivo; objetivoKcal: number | null; onReintentarMacros: (() => void) | null }) {
+  const { gramosDelObjetivo, repartoDelPlan } = objetivoDeLosMacros(macros, objetivoKcal);
+  const registrado = composicionDeLosMacros(datos.gramos);
+  const anillos = [
+    ...(repartoDelPlan ? [{ radio: 43, grosor: 9, partes: MACROS_EN_ORDEN.map((m): ParteDelAnillo => ({ valor: repartoDelPlan[m] ?? 0, color: COLOR_DEL_MACRO[m], titulo: `Objetivo · ${NOMBRE_DEL_MACRO[m]} ${porcentaje(repartoDelPlan[m] ?? null)}` })) }] : []),
+    ...(registrado ? [{ radio: 30, grosor: 9, partes: MACROS_EN_ORDEN.map((m): ParteDelAnillo => ({ valor: registrado.partes[m], color: COLOR_DEL_MACRO[m], titulo: `Registrado · ${NOMBRE_DEL_MACRO[m]} ${porcentaje(registrado.partes[m])}` })) }] : []),
+  ];
+  const g = gramos;
+  return (
+    <div className="area__fila area__fila--anillo vg-anillo-con-tabla">
+      {anillos.length > 0 ? (
+        <AnilloDeComposicion
+          anillos={anillos}
+          lectura={`Reparto de las kcal de los macros. ${repartoDelPlan ? `Objetivo: ${MACROS_EN_ORDEN.map((m) => `${NOMBRE_DEL_MACRO[m].toLowerCase()} ${porcentaje(repartoDelPlan[m] ?? null)}`).join(', ')}.` : ''} ${registrado ? `Registrado: ${MACROS_EN_ORDEN.map((m) => `${NOMBRE_DEL_MACRO[m].toLowerCase()} ${porcentaje(registrado.partes[m])}`).join(', ')}.` : 'Sin días con cantidades para el registrado.'}`}
+        />
+      ) : (
+        <span className="vg-anillo vg-anillo--vacio" aria-hidden="true" />
+      )}
+      <table className="vg-tabla">
+        <thead>
+          <tr>
+            <th scope="col">Parte de las kcal</th>
+            <th scope="col">Objetivo</th>
+            <th scope="col">Registrado</th>
+          </tr>
+        </thead>
+        <tbody>
+          {MACROS_EN_ORDEN.map((m) => (
+            <tr key={m}>
+              <th scope="row">
+                <span>
+                  <i className="vg-muestra" style={{ background: `var(${COLOR_DEL_MACRO[m]})` }} aria-hidden="true" />
+                  {NOMBRE_DEL_MACRO[m]}
+                </span>
+              </th>
+              <td>
+                {repartoDelPlan ? porcentaje(repartoDelPlan[m] ?? null) : '—'}
+                {g(gramosDelObjetivo[m]) ? <small>{g(gramosDelObjetivo[m])}</small> : null}
+              </td>
+              <td>
+                {registrado ? porcentaje(registrado.partes[m]) : '—'}
+                {g(datos.gramos[m]) ? <small>{g(datos.gramos[m])}</small> : null}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+        <caption>
+          Afuera el objetivo, adentro lo registrado. Base: las kcal de los tres macros (4, 4 y 9 por gramo). Cada anillo suma 100 %: muestra el reparto, no un avance.
+          {macros?.estado === 'falla' && onReintentarMacros ? (
+            <>
+              {' '}
+              No pudimos leer los macros del objetivo.{' '}
+              <button type="button" className="boton boton--discreto boton--compacto" onClick={onReintentarMacros}>
+                Reintentar
+              </button>
+            </>
+          ) : null}
+        </caption>
+      </table>
+    </div>
+  );
+}
+
+/** Los macros por día, en gramos: hueco el objetivo, lleno lo registrado. */
+function MacrosPorDia({ datos, macros, objetivoKcal }: { datos: DatosDeNutricion; macros: MacrosDelObjetivo; objetivoKcal: number | null }) {
+  const { gramosDelObjetivo, enProporcion } = objetivoDeLosMacros(macros, objetivoKcal);
+  const g = gramos;
+  return (
+    <div className="area__fila area__fila--detalle vg-detalle">
+      <p className="vg-detalle__titulo">
+        Macros por día <small>gramos · objetivo y registrado</small>
+      </p>
+      <BarrasPareadas
+        filas={MACROS_EN_ORDEN.map((m) => ({ nombre: NOMBRE_DEL_MACRO[m], color: COLOR_DEL_MACRO[m], indicado: gramosDelObjetivo[m], registrado: datos.gramos[m], unidad: 'g' }))}
+        lectura={`Macros por día. ${MACROS_EN_ORDEN.map((m) => `${NOMBRE_DEL_MACRO[m]}: objetivo ${g(gramosDelObjetivo[m]) ?? 'como parte de las kcal'}, registrado ${g(datos.gramos[m]) ?? 'sin días con cantidades'}`).join('. ')}.`}
+      />
+      <p className="vg-nota">
+        {/* Un faltante no es un cero: sin días con cantidades no hay media «de 0 días». */}
+        {datos.media.dias === 0 ? 'Registrado: todavía ningún día con cantidades en el período.' : datos.media.dias === 1 ? 'Registrado: el único día con cantidades.' : `Registrado: media de los ${numero(datos.media.dias)} días con cantidades.`}
+        {enProporcion ? ' Un macro del objetivo es una parte de las kcal: no se inventan sus gramos.' : ''}
+      </p>
+    </div>
+  );
+}
 /** «Semana a semana» de Nutrición: la media de cada semana como línea, el rango de sus días como banda y el objetivo como escalón; la matriz de los días debajo. */
 function BandaDeNutricion({ datos, eje, objetivoKcal, corte }: { datos: DatosDeNutricion; eje: EjeDeLasSemanas; objetivoKcal: number | null; corte: string | null }) {
   const geo = geometriaDelEje(eje.semanas.length);
@@ -776,8 +810,9 @@ function BandaDeNutricion({ datos, eje, objetivoKcal, corte }: { datos: DatosDeN
   };
   const conMedia = datos.semanas.filter((s) => s.media !== null);
   const lectura = `Nutrición semana a semana, del ${diaYMes(eje.semanas[0]?.lunes ?? eje.desde)} a hoy. ${conMedia.length ? `Media de kcal por día de cada semana entre ${kcal(Math.min(...conMedia.map((s) => s.media as number)))} y ${kcal(Math.max(...conMedia.map((s) => s.media as number)))}` : 'Ninguna semana con media'}${objetivoKcal ? `; objetivo ${kcal(objetivoKcal)}` : ''}. ${numero(datos.semanas.filter((s) => s.media === null && !s.enCurso && !s.futura).length)} semanas sin media. ${numero(datos.cobertura.con)} días con cantidades, ${numero(datos.cobertura.hueco)} con registros sin cantidades, ${numero(datos.cobertura.sin)} sin registros.`;
+  // Los días, cada 11 (antes 10): con seis o siete días por semana, los rombos de días seguidos no se tocan (Elián, 3/12).
   const y0 = 104;
-  const pasoDia = 10;
+  const pasoDia = 11;
   const total = datos.cobertura.con + datos.cobertura.hueco + datos.cobertura.sin;
   return (
     <figure className="area__fila area__fila--banda vg-banda">
@@ -889,7 +924,7 @@ function BandaDeNutricion({ datos, eje, objetivoKcal, corte }: { datos: DatosDeN
           [MARCA.raya, 'todavía no llegó'],
         ]}
       />
-      <VerLosNumeros
+      <NumerosParaElLector
         titulo="Nutrición semana a semana"
         cabecera={['Semana del', 'Media kcal', 'Rango de los días', 'Con cantidades', 'Sin cantidades', 'Sin registros']}
         filas={datos.semanas.map((s, i) => [
@@ -977,7 +1012,7 @@ function TarjetaDeEntrenamiento({
           <FuerzaEstimada fuerza={fuerza} eje={eje} onReintentar={recargarFuerza} />
         </>
       )}
-      <AccionDeRevisar area="ENTRENAMIENTO" resumen={resumen} href={ruta('revisiones', '&preparar=1')} llena={llena} />
+      <AccionDeRevisar area="ENTRENAMIENTO" resumen={resumen} href={ruta('revisiones', conLosGraficos(eje))} />
     </>
   );
 }
@@ -1017,9 +1052,14 @@ function AnilloDeLasZonas({ datos }: { datos: DatosDeEntrenamiento }) {
     r.setsWithoutZones > 0 ? `${s(r.setsWithoutZones)} ${r.setsWithoutZones === 1 ? 'serie' : 'series'} de ejercicios sin zonas no suman.` : null,
     r.sessionsWithoutSets > 0 ? `${numero(r.sessionsWithoutSets)} ${r.sessionsWithoutSets === 1 ? 'sesión resumida no tiene' : 'sesiones resumidas no tienen'} series.` : null,
   ].filter(Boolean);
+  const detalle = detalleDeLosGrupos(datos.setsByZone);
   // Ni el plan ni lo registrado tienen series con zona (ejercicios sin zonas cargadas): un renglón que lo dice, no un
-  // anillo gris con una tabla de rayas.
+  // anillo gris con una tabla de rayas. Lo que tiene un grupo general se dice por grupo, sin detalle por músculo.
   if (anillos.length === 0) {
+    const porGrupo = [
+      ...detalle.grupos.flatMap((g) => (g.sinDetalle ? [{ nombre: g.nombre, plan: g.sinDetalle.plan, registradas: g.sinDetalle.registradas }] : [])),
+      ...detalle.fuera,
+    ];
     return (
       <div className="area__fila area__fila--anillo">
         <p className="vg-detalle__titulo">Series por zona</p>
@@ -1027,61 +1067,120 @@ function AnilloDeLasZonas({ datos }: { datos: DatosDeEntrenamiento }) {
           Ni el plan vigente ni lo registrado en el período tienen series de ejercicios con zonas: no hay reparto para mostrar.
           {notas.length ? ` ${notas.join(' ')}` : ''}
         </p>
+        {porGrupo.length > 0 ? (
+          <ul className="vg-sin-detalle">
+            {porGrupo.map((g) => (
+              <li key={g.nombre}>
+                <b>{g.nombre}</b> · sin detalle por músculo: {g.plan === null ? 'sin plan' : `plan ${s(g.plan)} por semana`}, {s(g.registradas)} registradas
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
     );
   }
+  const conPlan = plan !== null && plan.total > 0;
+  const cifra = (valor: number | null, parte: number | null, de: 'plan' | 'registradas') =>
+    valor === null || (de === 'plan' ? !conPlan : hecho.total === 0) ? (
+      '—'
+    ) : (
+      <>
+        {s(valor)}
+        {parte !== null ? <small>{numero(parte)} %</small> : null}
+      </>
+    );
   return (
     <div className="area__fila area__fila--anillo vg-anillo-con-tabla">
       <AnilloDeComposicion
         anillos={anillos}
         lectura={`Series por zona. ${plan && plan.total > 0 ? `Plan vigente, por semana: ${plan.grupos.map((g) => `${g.nombre.toLowerCase()} ${s(g.series)}`).join(', ')}; ${s(plan.total)} en total.` : 'Sin series indicadas por zona.'} ${hecho.total > 0 ? `Registradas en el período: ${hecho.grupos.map((g) => `${g.nombre.toLowerCase()} ${s(g.series)}`).join(', ')}; ${s(hecho.total)} en total.` : 'Sin series registradas por zona en el período.'}`}
       />
-      <table className="vg-tabla">
-        <thead>
-          <tr>
-            <th scope="col">Series por zona</th>
-            <th scope="col">Plan</th>
-            <th scope="col">Registradas</th>
-          </tr>
-        </thead>
-        <tbody>
+      {/* Pedido de Elián del 2026-12-03: cada grupo es un plegable chico con el detalle por músculo, su plan y lo
+          registrado. Lo que solo tiene un grupo general va en «sin detalle por músculo», sin inventar a qué músculo va. */}
+      <div className="vg-grupos">
+        <p className="vg-grupos__fila vg-grupos__fila--cabecera" aria-hidden="true">
+          <span>Series por zona</span>
+          <span>Plan</span>
+          <span>Registradas</span>
+        </p>
+        <ul className="vg-grupos__lista">
           {hecho.grupos.map((g, i) => {
             const p = plan?.grupos[i] ?? null;
+            const d = detalle.grupos[i]!;
+            const fila = (
+              <>
+                <span className="vg-grupos__nombre">
+                  <i className="vg-muestra" style={{ background: `var(${COLOR_DEL_GRUPO[g.clave]})` }} aria-hidden="true" />
+                  {g.nombre}
+                </span>
+                <span className="vg-grupos__cifra">
+                  <span className="visualmente-oculto">Plan, por semana: </span>
+                  {cifra(p?.series ?? null, p?.parte ?? null, 'plan')}
+                </span>
+                <span className="vg-grupos__cifra">
+                  <span className="visualmente-oculto">Registradas en el período: </span>
+                  {cifra(g.series, g.parte, 'registradas')}
+                </span>
+              </>
+            );
+            if (d.musculos.length === 0 && !d.sinDetalle)
+              return (
+                <li key={g.clave}>
+                  <div className="vg-grupos__fila">{fila}</div>
+                </li>
+              );
             return (
-              <tr key={g.clave}>
-                <th scope="row">
-                  <span>
-                    <i className="vg-muestra" style={{ background: `var(${COLOR_DEL_GRUPO[g.clave]})` }} aria-hidden="true" />
-                    {g.nombre}
-                  </span>
-                </th>
-                <td>
-                  {p && plan && plan.total > 0 ? s(p.series) : '—'}
-                  {p?.parte !== null && p?.parte !== undefined && plan && plan.total > 0 ? <small>{numero(p.parte)} %</small> : null}
-                </td>
-                <td>
-                  {hecho.total > 0 ? s(g.series) : '—'}
-                  {g.parte !== null ? <small>{numero(g.parte)} %</small> : null}
-                </td>
-              </tr>
+              <li key={g.clave}>
+                <details className="vg-grupo">
+                  <summary className="vg-grupos__fila">{fila}</summary>
+                  <table className="vg-tabla vg-tabla--musculos">
+                    <caption className="visualmente-oculto">{`${g.nombre}: series por músculo, del plan por semana y registradas en el período`}</caption>
+                    <thead className="visualmente-oculto">
+                      <tr>
+                        <th scope="col">Músculo</th>
+                        <th scope="col">Plan, por semana</th>
+                        <th scope="col">Registradas</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {d.musculos.map((m) => (
+                        <tr key={m.zoneId}>
+                          <th scope="row">{m.nombre}</th>
+                          <td>{m.plan === null || !conPlan ? '—' : s(m.plan)}</td>
+                          <td>{s(m.registradas)}</td>
+                        </tr>
+                      ))}
+                      {d.sinDetalle ? (
+                        <tr className="vg-tabla__aparte">
+                          <th scope="row">Sin detalle por músculo</th>
+                          <td>{d.sinDetalle.plan === null ? '—' : s(d.sinDetalle.plan)}</td>
+                          <td>{s(d.sinDetalle.registradas)}</td>
+                        </tr>
+                      ) : null}
+                    </tbody>
+                  </table>
+                  {d.sinDetalle ? <p className="vg-nota">«Sin detalle por músculo»: ejercicios que en el catálogo solo tienen su grupo general. No suman al anillo.</p> : null}
+                </details>
+              </li>
             );
           })}
-        </tbody>
-        <caption>
+        </ul>
+        <p className="vg-nota vg-grupos__pie">
           Afuera el plan vigente, por semana; adentro lo registrado en el período (1 por serie si la zona es principal, ½ si es secundaria, sin el calentamiento). Cada anillo suma 100 %: muestra el reparto, no un avance.
           {notas.length ? ` ${notas.join(' ')}` : ''}
-        </caption>
-      </table>
+          {detalle.fuera.length > 0 ? ` Sin detalle por músculo ni grupo del anillo: ${detalle.fuera.map((x) => `${x.nombre.toLowerCase()}, ${x.plan === null || !conPlan ? 'sin plan' : `${s(x.plan)} de plan por semana`} y ${s(x.registradas)} registradas`).join('; ')}.` : ''}
+        </p>
+      </div>
     </div>
   );
 }
-
 /** «Semana a semana» de Entrenamiento: sesiones registradas por semana con la marca de lo indicado, y los días debajo. */
 function BandaDeEntrenamiento({ semanas, eje, corte }: { semanas: readonly SemanaDeEntrenamiento[]; eje: EjeDeLasSemanas; corte: string | null }) {
   const geo = geometriaDelEje(eje.semanas.length);
   const H = 190;
   const base = 86;
-  const altoDeLasColumnas = 68;
+  // 60 (antes 68): con seis o más sesiones, el número de la columna no se encima con «desde la revisión».
+  const altoDeLasColumnas = 60;
   const max = Math.max(4, ...semanas.map((s) => Math.max(s.registradas ?? 0, s.indicadas ?? 0)));
   const y = (v: number) => base - (v / max) * altoDeLasColumnas;
   const frecuente = moda(semanas.flatMap((s) => (s.indicadas !== null ? [s.indicadas] : [])));
@@ -1101,8 +1200,9 @@ function BandaDeEntrenamiento({ semanas, eje, corte }: { semanas: readonly Seman
     .filter((s) => s.registradas !== null)
     .map((s) => (s.registradas === 0 ? 'ninguna' : numero(s.registradas as number)))
     .join(', ')}. ${numero(total)} en total.`;
+  // Los días, cada 11 (antes 10): con seis o siete días por semana, los rombos de días seguidos no se tocan (Elián, 3/12).
   const y0 = 104;
-  const pasoDia = 10;
+  const pasoDia = 11;
   return (
     <figure className="area__fila area__fila--banda vg-banda">
       <figcaption className="vg-banda__titulo">
@@ -1144,14 +1244,14 @@ function BandaDeEntrenamiento({ semanas, eje, corte }: { semanas: readonly Seman
               case 'REGISTRADA':
                 return <circle key={d.fecha} cx={cx} cy={yy} r={3.2} className="vg-dato" />;
               case 'OTRO_DIA':
-                return <path key={d.fecha} d={`M${cx} ${yy - 3.8}L${cx + 3.8} ${yy}L${cx} ${yy + 3.8}L${cx - 3.8} ${yy}z`} className="vg-dato" />;
+                return <path key={d.fecha} d={`M${cx} ${yy - 3.4}L${cx + 3.4} ${yy}L${cx} ${yy + 3.4}L${cx - 3.4} ${yy}z`} className="vg-dato" />;
               case 'PLAN_SIN_REGISTRO':
                 return <circle key={d.fecha} cx={cx} cy={yy} r={3} className="vg-aro-indicado" />;
               case 'HOY_PLAN':
                 return (
                   <g key={d.fecha}>
                     <circle cx={cx} cy={yy} r={3} className="vg-aro-indicado" />
-                    <circle cx={cx} cy={yy} r={6.2} className="vg-hoy" />
+                    <circle cx={cx} cy={yy} r={5.4} className="vg-hoy" />
                   </g>
                 );
               case 'NO_REALIZADA':
@@ -1185,7 +1285,7 @@ function BandaDeEntrenamiento({ semanas, eje, corte }: { semanas: readonly Seman
           [MARCA.raya, 'todavía no llegó'],
         ]}
       />
-      <VerLosNumeros
+      <NumerosParaElLector
         titulo="Entrenamiento semana a semana"
         cabecera={['Semana del', 'Registradas', 'Indicadas', 'Del plan, sin registro', 'En otro día', '«No realizada»']}
         filas={semanas.map((s) => [
@@ -1208,57 +1308,82 @@ function moda(xs: readonly number[]): number | null {
   return [...n.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0]?.[0] ?? null;
 }
 
+/**
+ * «1RM estimado o mejor serie» (pedido de Elián del 2026-12-03): los tres ejercicios con más sesiones. El que tiene 1RM
+ * estimable, su 1RM de cada semana; el que no (fuera de la lista de la estimación, o con series de más de 10
+ * repeticiones), su mejor serie de cada semana en carga × repeticiones, del comparador (que se lee solo entonces). Cada fila
+ * dice cuál de las dos muestra.
+ */
 function FuerzaEstimada({ fuerza, eje, onReintentar }: { fuerza: readonly FuerzaDeUnEjercicio[] | null; eje: EjeDeLasSemanas; onReintentar: () => void }) {
+  const { token, asesoradoId, sesionPerdida } = useSeguimiento();
+  const conUnoRM = useMemo(() => (fuerza ?? []).map((f) => (f.lectura.tipo === 'lista' ? ultimaDeCadaSemana(eje, f.lectura.datos) : null)), [fuerza, eje]);
+  const sinUnoRM = (fuerza ?? []).some((f, i) => f.lectura.tipo === 'lista' && !(conUnoRM[i] ?? []).some((v) => v !== null));
+  const lectura = useMemo(() => ({ token, asesoradoId, sesionPerdida }), [token, asesoradoId, sesionPerdida]);
+  const delGrafico = useMemo(() => ({ desde: eje.desde, hasta: eje.hasta, hoy: eje.hoy, desdeElVinculo: null }), [eje.desde, eje.hasta, eje.hoy]);
+  const { comparador, recargar: recargarComparador } = useComparador(lectura, delGrafico, sinUnoRM);
   const titulo = (
     <p className="vg-detalle__titulo">
-      1RM estimado <small>los 3 ejercicios con más sesiones</small>
+      1RM estimado o mejor serie <small>los 3 ejercicios con más sesiones</small>
     </p>
   );
-  if (fuerza === null)
+  if (fuerza === null || (sinUnoRM && comparador.tipo === 'cargando'))
     return (
       <div className="area__fila area__fila--detalle vg-detalle">
         {titulo}
-        <Cargando forma="tarjeta" filas={3} que="el 1RM estimado" />
+        <Cargando forma="tarjeta" filas={3} que="la fuerza de los ejercicios" />
       </div>
     );
   const fallida = fuerza.find((f) => f.lectura.tipo === 'error');
-  if (fallida && fallida.lectura.tipo === 'error')
+  const motivo = fallida && fallida.lectura.tipo === 'error' ? fallida.lectura.motivo : sinUnoRM && comparador.tipo === 'error' ? comparador.motivo : null;
+  if (motivo)
     return (
       <div className="area__fila area__fila--detalle vg-detalle">
         {titulo}
-        <BloqueDeEstado tipo="error" icono={ICONO_DE_FALLA[fallida.lectura.motivo]} onReintentar={onReintentar} deQue="el 1RM estimado">
-          {razonDeFalla(fallida.lectura.motivo)}
+        <BloqueDeEstado
+          tipo="error"
+          icono={ICONO_DE_FALLA[motivo]}
+          onReintentar={() => {
+            onReintentar();
+            recargarComparador();
+          }}
+          deQue="la fuerza de los ejercicios"
+        >
+          {razonDeFalla(motivo)}
         </BloqueDeEstado>
       </div>
     );
-  const filas = fuerza.flatMap((f) => (f.lectura.tipo === 'lista' && f.lectura.datos.length > 0 ? [{ nombre: f.nombre, porSemana: ultimaDeCadaSemana(eje, f.lectura.datos) }] : [])).filter((f) => f.porSemana.some((v) => v !== null));
+  const kg = (v: number) => `${numero(v, v % 1 ? 1 : 0)} kg`;
+  const filas: FilaDeFuerza[] = fuerza.flatMap((f, i): FilaDeFuerza[] => {
+    const uno = conUnoRM[i];
+    if (uno && uno.some((v) => v !== null)) return [{ nombre: f.nombre, tipo: '1RM', porSemana: uno, textos: uno.map((v) => (v === null ? null : kg(v))) }];
+    if (comparador.tipo !== 'lista') return [];
+    const mejores = mejorSerieDeCadaSemana(eje, comparador.ejecuciones, f.exerciseId);
+    if (!mejores.some((m) => m !== null)) return [];
+    return [{ nombre: f.nombre, tipo: 'MEJOR_SERIE', porSemana: mejores.map((m) => m?.carga ?? null), textos: mejores.map((m) => (m ? textoDeLaMejorSerie(m) : null)) }];
+  });
+  const enPalabras = (f: FilaDeFuerza) => {
+    const t = f.textos.filter((x): x is string => x !== null);
+    return f.tipo === '1RM' ? `${f.nombre}, 1RM estimado: primera ${t[0]}, última ${t[t.length - 1]}` : `${f.nombre}, mejor serie de cada semana: primera ${t[0]}, última ${t[t.length - 1]}`;
+  };
   return (
     <div className="area__fila area__fila--detalle vg-detalle">
       {titulo}
       {filas.length === 0 ? (
-        <p className="vg-nota">Sin estimaciones en el período: el 1RM sale de las series de hasta 10 repeticiones equivalentes de los ejercicios de la lista.</p>
+        <p className="vg-nota">Sin series con carga en el período: el 1RM sale de las series de hasta 10 repeticiones equivalentes de los ejercicios de la lista, y la mejor serie, de las que tienen carga.</p>
       ) : (
         <>
-          <LineasDeFuerza
-            filas={filas}
-            lectura={`1RM estimado. ${filas
-              .map((f) => {
-                const v = f.porSemana.filter((x): x is number => x !== null);
-                return `${f.nombre}: primera ${numero(v[0]!, v[0]! % 1 ? 1 : 0)} kg, última ${numero(v[v.length - 1]!, v[v.length - 1]! % 1 ? 1 : 0)} kg`;
-              })
-              .join('. ')}. Las semanas sin sesión de ese ejercicio cortan la línea.`}
-          />
-          <VerLosNumeros
-            titulo="1RM estimado por semana"
-            cabecera={['Semana del', ...filas.map((f) => f.nombre)]}
-            filas={eje.semanas.map((s, i) => [diaYMes(s.lunes), ...filas.map((f) => (f.porSemana[i] === null ? 'sin sesión' : `${numero(f.porSemana[i] as number, (f.porSemana[i] as number) % 1 ? 1 : 0)} kg`))])}
+          <LineasDeFuerza filas={filas} lectura={`Fuerza de los ejercicios con más sesiones. ${filas.map(enPalabras).join('. ')}. Las semanas sin sesión de ese ejercicio cortan la línea.`} />
+          {filas.some((f) => f.tipo === 'MEJOR_SERIE') ? <p className="vg-nota">La mejor serie es la de más carga de la semana (a igual carga, la de más repeticiones), sin el calentamiento: se muestra cuando el ejercicio no tiene un 1RM estimable.</p> : null}
+          <NumerosParaElLector
+            titulo="Fuerza por semana: 1RM estimado o mejor serie"
+            cabecera={['Semana del', ...filas.map((f) => `${f.nombre} (${f.tipo === '1RM' ? '1RM estimado' : 'mejor serie'})`)]}
+            filas={eje.semanas.map((s, i) => [diaYMes(s.lunes), ...filas.map((f) => f.textos[i] ?? 'sin sesión')])}
           />
         </>
       )}
     </div>
   );
 }
-
 // ─── Antropometría ────────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -1413,8 +1538,8 @@ function ContenidoDeAntropometria({
   const medidas = silueta ? silueta.ultima.valores.size : 0;
   const ultimaFecha = enOrden[enOrden.length - 1]?.fecha ?? null;
   const hace = ultimaFecha ? diasEntreFechasCiviles(ultimaFecha, hoy) : null;
-  const plegada = true;
-  // Las mancuernas: la toma anterior y la última con medidas (TB-50), cada medida en su escala mínima (sin el peso).
+  // «Medidas»: la toma anterior y la última con medidas (TB-50), en una tabla (pedido de Elián del 2026-12-03: las
+  // mancuernas no se entendían). Sin el peso, que va arriba.
   const evolucion = evolucionDeLasTomas(enOrden, 2);
   const filas =
     evolucion.columnas.length === 2
@@ -1422,7 +1547,7 @@ function ContenidoDeAntropometria({
           p.filas.flatMap((f) => {
             const [a, b] = f.valores;
             if (f.metrica === 'peso' || !a || !b || a.comparable !== b.comparable) return [];
-            return [{ nombre: f.nombre, unidad: b.unidad, anterior: a.valor, ultima: b.valor, escala: escalaDeLaMancuerna(a.valor, b.valor, RANGO_MINIMO_POR_UNIDAD[b.unidad] ?? 1) }];
+            return [{ nombre: f.nombre, unidad: b.unidad, anterior: a.valor, ultima: b.valor }];
           }),
         )
       : [];
@@ -1463,6 +1588,9 @@ function ContenidoDeAntropometria({
         />
       </div>
       <div className="area__fila area__fila--anillo vg-anillo-con-tabla">
+        {/* RR-31: la silueta de la última toma frente a la anterior, de la misma lectura, en el panel del costado. Desde el
+            2026-12-03, un botón-tarjeta debajo de Peso y Tomas, antes del anillo. */}
+        <LaTomaEnElCuerpo tomas={enOrden} hoy={hoy} href={(vista, extra) => ruta(vista, enLaDireccion(extra))} />
         {laUltima ? (
           <>
             <AnilloDeComposicion
@@ -1511,18 +1639,33 @@ function ContenidoDeAntropometria({
       </div>
       <BandaDeAntropometria repartidas={repartidas} eje={eje} geo={geo} />
       <div className="area__fila area__fila--detalle vg-detalle">
-        {/* RR-31: la silueta de la última toma frente a la anterior, de la misma lectura, arriba de los pares (ahora en
-            mancuernas), plegada: se abre en el panel. */}
-        <SiluetaEnLaTarjeta tomas={enOrden} plegada={plegada} hoy={hoy} href={(vista, extra) => ruta(vista, enLaDireccion(extra))} />
         <p className="vg-detalle__titulo">
-          Medidas{' '}
-          <small>{evolucion.columnas.length === 2 ? `toma del ${fecha(evolucion.columnas[0]!.fecha)} y del ${fecha(evolucion.columnas[1]!.fecha)}` : 'las dos últimas tomas'}</small>
+          Medidas <small>las dos últimas tomas con medidas</small>
         </p>
         {filas.length > 0 ? (
-          <Mancuernas
-            filas={filas}
-            lectura={`Medidas de la toma del ${fecha(evolucion.columnas[0]!.fecha)} y del ${fecha(evolucion.columnas[1]!.fecha)}. ${filas.map((m) => `${m.nombre} ${numero(m.anterior, 1)} y ${numero(m.ultima, 1)} ${m.unidad}`).join('; ')}.`}
-          />
+          <table className="vg-tabla vg-tabla--medidas">
+            <caption className="visualmente-oculto">{`Medidas de la toma del ${fecha(evolucion.columnas[0]!.fecha)} y de la del ${fecha(evolucion.columnas[1]!.fecha)}, con el cambio entre las dos`}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Medida</th>
+                <th scope="col">{fecha(evolucion.columnas[0]!.fecha)}</th>
+                <th scope="col">{fecha(evolucion.columnas[1]!.fecha)}</th>
+                <th scope="col">Cambio</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filas.map((m) => (
+                <tr key={m.nombre}>
+                  <th scope="row">
+                    {m.nombre} <small>{m.unidad}</small>
+                  </th>
+                  <td>{numeroConPrecision(m.anterior, 1)}</td>
+                  <td>{numeroConPrecision(m.ultima, 1)}</td>
+                  <td>{cambioDeLaMedida(m.anterior, m.ultima, m.unidad)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         ) : (
           <p className="vg-nota">{evolucion.columnas.length < 2 ? 'Con una sola toma con medidas, la comparación aparece con la segunda.' : 'Las dos últimas tomas no comparten medidas comparables.'}</p>
         )}
@@ -1555,7 +1698,7 @@ function BandaDeAntropometria({ repartidas, eje, geo }: { repartidas: readonly {
   };
   const claves = [...new Set(conDato.flatMap((x) => x.r?.partes.map((p) => p.clave) ?? []))];
   // Tomas cercanas (cada pocos días): las barras se angostan para no encimarse, y el peso se escribe solo si hay lugar,
-  // desde la última hacia atrás (la última siempre). El número de cada toma sigue en «Ver los números».
+  // desde la última hacia atrás (la última siempre). El número de cada toma sigue en el globo y en la tabla del lector.
   const xs = conDato.map(({ t }) => posicion(t));
   const ancho = (i: number) => {
     const x = xs[i];
@@ -1572,10 +1715,28 @@ function BandaDeAntropometria({ repartidas, eje, geo }: { repartidas: readonly {
       ultima = x;
     }
   }
+  // Pedido de Elián del 2026-12-03: cada parte con sus kilos y su % escritos («18,8 kg · 30 %»), no solo en el globo. Van
+  // al costado de la barra (a la derecha, o a la izquierda si no hay lugar), a la altura de su parte; si la parte es fina,
+  // el rótulo se corre lo justo y una guía lo une a su parte. Con tomas juntas, se escriben las que tienen lugar, desde la
+  // última hacia atrás, sin pisar otra barra ni otro rótulo: las demás siguen en el globo de su semana.
+  const ROTULO = 78;
+  const bordes = xs.map((x, i) => (x === null || x === undefined ? null : ([x - ancho(i) / 2, x + ancho(i) / 2] as const)));
+  const ocupados: (readonly [number, number])[] = [];
+  const ladoDe = new Map<number, 'derecha' | 'izquierda'>();
+  for (let i = conDato.length - 1; i >= 0; i--) {
+    const b = bordes[i];
+    if (!b || !conDato[i]!.r) continue;
+    const libre = (a: number, z: number) =>
+      a >= MARGEN + 2 && z <= ANCHO && bordes.every((o, k) => k === i || !o || o[1] + 4 < a || o[0] - 4 > z) && ocupados.every(([oa, oz]) => oz + 6 < a || oa - 6 > z);
+    const lado = libre(b[1] + 4, b[1] + 4 + ROTULO) ? 'derecha' : libre(b[0] - 4 - ROTULO, b[0] - 4) ? 'izquierda' : null;
+    if (!lado) continue;
+    ladoDe.set(i, lado);
+    ocupados.push(lado === 'derecha' ? [b[1] + 4, b[1] + 4 + ROTULO] : [b[0] - 4 - ROTULO, b[0] - 4]);
+  }
   return (
     <figure className="area__fila area__fila--banda vg-banda">
       <figcaption className="vg-banda__titulo">
-        Toma a toma <small>composición en kg</small>
+        Toma a toma <small>composición en kg y % del peso de cada toma</small>
       </figcaption>
       <GraficoPorSemana
         alto={H}
@@ -1614,15 +1775,35 @@ function BandaDeAntropometria({ repartidas, eje, geo }: { repartidas: readonly {
           }
           // De abajo hacia arriba: el músculo (o la libre de grasa), el resto y la grasa arriba, como la maqueta.
           const orden = [...r.partes].sort((a, b) => ORDEN_DE_LA_PILA[a.clave] - ORDEN_DE_LA_PILA[b.clave]);
-          let acumulado = 0;
+          const tramos = orden.reduce<{ y1: number; y2: number }[]>((acc, p, j) => {
+            const desde = j === 0 ? 0 : orden.slice(0, j).reduce((n, q) => n + q.kg, 0);
+            return [...acc, { y1: y(desde + p.kg), y2: y(desde) }];
+          }, []);
+          const lado = ladoDe.get(i) ?? null;
+          const rotulos = lado ? rotulosSinPisarse(tramos.map((s) => (s.y1 + s.y2) / 2), 11, y(r.peso) + 4, base - 3) : [];
+          const borde = lado === 'derecha' ? x + w / 2 : x - w / 2;
+          const xTexto = lado === 'derecha' ? borde + 7 : borde - 7;
           return (
             <g key={t.evaluacionId}>
               {orden.map((p, j) => {
-                const y1 = y(acumulado + p.kg);
-                const y2 = y(acumulado);
-                acumulado += p.kg;
+                const { y1, y2 } = tramos[j]!;
                 return <rect key={p.clave} x={x - w / 2} y={y1} width={w} height={Math.max(0, y2 - y1 - (j > 0 ? 2 : 0))} rx={j === orden.length - 1 ? Math.min(3, w / 3) : 0} style={{ fill: `var(${COLOR_DE_LA_PARTE[p.clave]})` }} />;
               })}
+              {lado
+                ? orden.map((p, j) => {
+                    const r0 = rotulos[j]!;
+                    const centro = (tramos[j]!.y1 + tramos[j]!.y2) / 2;
+                    return (
+                      <g key={`rotulo-${p.clave}`}>
+                        {/* La guía une cada rótulo con su barra: corta si va a la altura de su parte, quebrada si se corrió. */}
+                        <polyline points={`${borde},${centro.toFixed(1)} ${(lado === 'derecha' ? borde + 3 : borde - 3).toFixed(1)},${r0.y.toFixed(1)} ${(lado === 'derecha' ? xTexto - 2 : xTexto + 2).toFixed(1)},${r0.y.toFixed(1)}`} className={r0.corrido ? 'vg-guia' : 'vg-guia vg-guia--corta'} />
+                        <text x={xTexto} y={r0.y + 3.5} textAnchor={lado === 'derecha' ? 'start' : 'end'} className="vg-chico vg-con-halo vg-rotulo-de-parte">
+                          {`${numero(p.kg, 1)} kg · ${numero(p.porcentaje, 0)} %`}
+                        </text>
+                      </g>
+                    );
+                  })
+                : null}
               {conPeso.has(i) ? (
                 <text x={x} y={y(r.peso) - 5} textAnchor="middle" className="vg-fuerte">
                   {numero(r.peso, 1)}
@@ -1637,7 +1818,7 @@ function BandaDeAntropometria({ repartidas, eje, geo }: { repartidas: readonly {
         <FechasDelEje eje={eje} geo={geo} y={H - 4} />
       </GraficoPorSemana>
       {claves.length > 0 ? <Leyenda items={claves.map((c) => [MARCA.barra(COLOR_DE_LA_PARTE[c]), NOMBRE_DE_LA_PARTE[c]] as const)} /> : null}
-      <VerLosNumeros
+      <NumerosParaElLector
         titulo="Composición de cada toma"
         cabecera={['Toma', 'Peso', ...claves.map((c) => NOMBRE_DE_LA_PARTE[c])]}
         filas={conDato.map(({ t, r }, i) => [
@@ -1656,22 +1837,37 @@ function BandaDeAntropometria({ repartidas, eje, geo }: { repartidas: readonly {
 const ORDEN_DE_LA_PILA = { musculo: 0, libre: 0, resto: 1, grasa: 2 } as const;
 const NOMBRE_DE_LA_PARTE = { grasa: 'grasa', musculo: 'músculo', libre: 'libre de grasa', resto: 'resto' } as const;
 
-/** RR-31: la silueta en la tarjeta, plegada como sus vecinas: se abre en el panel. */
-function SiluetaEnLaTarjeta({ tomas, plegada, hoy, href }: { tomas: Parameters<typeof tomasDeLaComposicion>[0]; plegada: boolean; hoy: string; href: HrefDeAntropometria }) {
+/**
+ * RR-31 en la tarjeta (pedido de Elián del 2026-12-03: «un plegable chico» pasa a ser un botón-tarjeta con entidad): el
+ * cuerpo, «Ver la toma en el cuerpo» y lo que se va a ver (la última frente a la anterior y cuántas medidas). Abre el panel
+ * del costado con la silueta y de dónde sale cada medida; abrirlo no lee nada (lo de adentro ya está leído).
+ */
+function LaTomaEnElCuerpo({ tomas, hoy, href }: { tomas: Parameters<typeof tomasDeLaComposicion>[0]; hoy: string; href: HrefDeAntropometria }) {
+  const [abierto, setAbierto] = useState(false);
   const dos = tomasDeLaComposicion(tomas, (c) => diaDelAnioEnCurso(c, hoy));
   if (!dos) return null;
   const cuantas = dos.ultima.valores.size;
+  const detalle = `${dos.ultima.texto}${dos.anterior ? ` frente al ${dos.anterior.texto}` : ''} · ${cuantas === 1 ? 'una medida' : `${numero(cuantas, 0)} medidas`}`;
   return (
-    <Pieza
-      titulo="La última toma en el cuerpo"
-      plegada={plegada}
-      aLaVista={plegada ? <span className="tenue evolucion-de-las-tomas__a-la-vista">{`${dos.ultima.texto}${dos.anterior ? ` frente al ${dos.anterior.texto}` : ''} · ${cuantas === 1 ? 'una medida' : `${numero(cuantas, 0)} medidas`}`}</span> : null}
-    >
-      <SiluetaDeLasTomas ultima={dos.ultima} anterior={dos.anterior} href={href} />
-    </Pieza>
+    <div className="vg-toma-en-el-cuerpo">
+      <button type="button" className="vg-boton-tarjeta" aria-haspopup="dialog" onClick={() => setAbierto(true)}>
+        <span className="vg-boton-tarjeta__icono" aria-hidden="true">
+          <Icono nombre="antropometria" tamano={24} />
+        </span>
+        <span className="vg-boton-tarjeta__texto">
+          <strong>Ver la toma en el cuerpo</strong>
+          <span className="tenue">{detalle}</span>
+        </span>
+        <Icono nombre="derecha" tamano={18} />
+      </button>
+      <Panel abierto={abierto} titulo="La última toma en el cuerpo" onCerrar={() => setAbierto(false)}>
+        <div className="pieza-del-area__cuerpo pieza-del-area__cuerpo--en-el-panel">
+          <SiluetaDeLasTomas ultima={dos.ultima} anterior={dos.anterior} href={href} />
+        </div>
+      </Panel>
+    </div>
   );
 }
-
 // ─── Un área sin nada registrado, la tarjeta y las acciones ───────────────────────────────────────
 
 /**
@@ -1706,21 +1902,40 @@ function EmpezarElPlan({ area, href }: { area: 'NUTRICION' | 'ENTRENAMIENTO'; hr
   );
 }
 
+/**
+ * Lo que dentro de una tarjeta es un control propio: tocarlo hace lo suyo en la pantalla y no lleva al área. Las semanas de
+ * los gráficos tienen `tabindex`; un plegable abierto (su resumen y su contenido) y el panel lateral, también cuentan.
+ */
+const CONTROLES_DE_LA_TARJETA = 'a, button, summary, details, input, select, textarea, label, dialog, [role="button"], [tabindex]';
+
+/**
+ * Una tarjeta que se toca entera (pedido de Elián del 2026-12-03): un clic en cualquier parte que no sea un control lleva
+ * al área. Con teclado y con lector de pantalla, el enlace es el título (el patrón del «clic redundante» de la tarjeta:
+ * un solo enlace real, sin anidar controles); el clic en el resto de la tarjeta repite ese enlace, así pasa por la misma
+ * guardia de salida y respeta Ctrl o Cmd (pestaña nueva). Si el clic terminó de seleccionar texto, no navega.
+ */
 function Tarjeta({ area, abrir, children }: { area: AreaDelResumen; abrir: string; children: ReactNode }) {
   const id = useId();
+  const enlace = useRef<HTMLAnchorElement>(null);
+  const alTocar = (e: MouseEvent<HTMLElement>) => {
+    const destino = e.target as Element;
+    if (e.defaultPrevented || e.button !== 0 || !e.currentTarget.contains(destino)) return;
+    if (destino.closest(CONTROLES_DE_LA_TARJETA)) return;
+    if ((window.getSelection()?.toString() ?? '').trim().length > 0) return;
+    enlace.current?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: e.ctrlKey, metaKey: e.metaKey, shiftKey: e.shiftKey }));
+  };
   return (
-    <section className="area" data-area={area} aria-labelledby={`${id}-titulo`}>
+    <section className="area area--tocable" data-area={area} aria-labelledby={`${id}-titulo`} onClick={alTocar}>
       <header className="area__cabecera">
         <h2 id={`${id}-titulo`}>
-          <span className="area__icono">
-            <Icono nombre={ICONO_DEL_AREA[area]} tamano={20} />
-          </span>
-          {NOMBRE_DEL_AREA[area]}
+          <Enlace ref={enlace} className="area__titulo-enlace" href={abrir}>
+            <span className="area__icono">
+              <Icono nombre={ICONO_DEL_AREA[area]} tamano={20} />
+            </span>
+            {NOMBRE_DEL_AREA[area]}
+            <span className="visualmente-oculto"> · abrir el área</span>
+          </Enlace>
         </h2>
-        <Enlace className="area__abrir" href={abrir}>
-          Abrir {NOMBRE_DEL_AREA[area]}
-          <Icono nombre="abrir" tamano={18} />
-        </Enlace>
       </header>
       {children}
     </section>
@@ -1732,12 +1947,14 @@ function Tarjeta({ area, abrir, children }: { area: AreaDelResumen; abrir: strin
  * uno solo en todo el Resumen, y solo cuando lo que toca es preparar la revisión de esa área, con la misma regla que la
  * cabecera de la ficha (`areaDelBotonLleno`, UX-F03). La fecha la fijó el profesional; BE no decide qué es urgente.
  */
-function AccionDeRevisar({ area, resumen, href, llena }: { area: AreaConPlan; resumen: ResumenDeNutricion | ResumenDeEntrenamiento; href: string; llena: boolean }) {
+function AccionDeRevisar({ area, resumen, href }: { area: AreaConPlan; resumen: ResumenDeNutricion | ResumenDeEntrenamiento; href: string }) {
   if (!resumen.activePlan) return <div className="area__accion" />;
+  // Pedido de Elián del 2026-12-03: al pie de cada tarjeta, el botón principal. Lleva el período de los gráficos de la
+  // tarjeta, para adjuntarlos a la revisión con su nota (DL-220).
   return (
     <div className="area__accion">
       <Pista texto={COPY_PISTAS.revision.preparar}>
-        <Enlace className={llena ? 'boton boton--primario' : 'boton boton--secundario'} href={href}>
+        <Enlace className="boton boton--primario area__accion-principal" href={href}>
           <Icono nombre="revision" tamano={20} />
           Preparar la revisión de {NOMBRE_DEL_AREA[area]}
         </Enlace>
@@ -1746,14 +1963,62 @@ function AccionDeRevisar({ area, resumen, href, llena }: { area: AreaConPlan; re
   );
 }
 
+/** El pedido de «Preparar la revisión»: el período de los gráficos de la tarjeta viaja con él (DL-220). */
+const conLosGraficos = (eje: EjeDeLasSemanas) => `&preparar=1&graficos-desde=${eje.desde}&graficos-hasta=${eje.hasta}`;
+
 /** Abre la toma en preparación: no guarda ni registra nada hasta que se confirme allá. */
 function AccionDeTomar({ href }: { href: string }) {
   return (
     <div className="area__accion">
-      <Enlace className="boton boton--secundario" href={href}>
+      <Enlace className="boton boton--secundario area__accion-principal" href={href}>
         <Icono nombre="mas" tamano={20} />
         Preparar una toma
       </Enlace>
     </div>
   );
+}
+
+// ─── DL-220: un gráfico de la tarjeta fuera de la ficha (adjunto a una revisión) ───────────────────────────────────────
+
+type ObjetivoEfectivoDelAdjunto = Extract<Awaited<ReturnType<typeof api.objetivoEfectivo>>, { ok: true }>['datos'];
+
+/**
+ * Un gráfico de la Vista general dentro de `ProveedorDeUnGrafico` (el período con que se adjuntó): las mismas piezas y las
+ * mismas lecturas de la tarjeta, con el acceso de hoy. Sin la franja «desde la revisión» (la revisión es esta).
+ */
+export function GraficoDeLaTarjetaEnPantalla({ chart }: { chart: GraficoDeLaRevision }) {
+  const { periodo } = useSeguimiento();
+  const hoy = hoyEn();
+  const eje = useMemo(() => ejeDeLasSemanas(periodo.desde, periodo.hasta, hoy), [periodo.desde, periodo.hasta, hoy]);
+  return chart.startsWith('NUTRITION') ? <AdjuntoDeNutricion chart={chart} eje={eje} hoy={hoy} /> : <AdjuntoDeEntrenamiento chart={chart} eje={eje} />;
+}
+
+function AdjuntoDeNutricion({ chart, eje, hoy }: { chart: GraficoDeLaRevision; eje: EjeDeLasSemanas; hoy: string }) {
+  const { token, asesoradoId } = useSeguimiento();
+  const { lectura, recargar } = useNutricionDeLaVistaGeneral(true);
+  const objetivo = useLectura<ObjetivoEfectivoDelAdjunto>(`adjunto-objetivo|${asesoradoId}`, () => api.objetivoEfectivo(token, asesoradoId), 'NUTRITION');
+  const energia = lectura?.ENERGY;
+  const datos = useMemo(() => (lectura && energia?.tipo === 'lista' ? datosDeNutricion(lectura, eje, hoy) : null), [lectura, energia, eje, hoy]);
+  if (!lectura || !energia || energia.tipo === 'cargando' || objetivo.lectura.tipo === 'cargando') return <Cargando forma="grafico" que="el gráfico adjunto" />;
+  if (energia.tipo === 'error') return <FilasConFalla que="los registros de Nutrición de ese período" motivo={energia.motivo} onReintentar={recargar} />;
+  if (energia.tipo === 'sin-acceso' || !datos) return <p className="tenue">Nutrición no está disponible con tu acceso actual.</p>;
+  const efectivo = objetivo.lectura.tipo === 'listo' ? objetivo.lectura.datos.data.objective : null;
+  const macros: MacrosDelObjetivo = efectivo ? { estado: 'listos', valor: efectivo.macronutrientDistribution } : null;
+  const objetivoKcal = efectivo?.estimatedEnergyRequirement?.value ?? null;
+  if (chart === 'NUTRITION_MACRO_SHARE') return <RepartoDeLasKcal datos={datos} macros={macros} objetivoKcal={objetivoKcal} onReintentarMacros={null} />;
+  if (chart === 'NUTRITION_MACROS_PER_DAY') return <MacrosPorDia datos={datos} macros={macros} objetivoKcal={objetivoKcal} />;
+  return <BandaDeNutricion datos={datos} eje={eje} objetivoKcal={objetivoKcal} corte={null} />;
+}
+
+function AdjuntoDeEntrenamiento({ chart, eje }: { chart: GraficoDeLaRevision; eje: EjeDeLasSemanas }) {
+  const { lectura, recargar } = useEntrenamientoDeLaVistaGeneral(chart !== 'TRAINING_STRENGTH');
+  const disponibles = useDisponibles();
+  const { fuerza, recargar: recargarFuerza } = useFuerzaDeLaVistaGeneral(disponibles.cargando ? null : disponibles.ejercicios, chart === 'TRAINING_STRENGTH');
+  const semanas = useMemo(() => (lectura.tipo === 'lista' ? semanasDeEntrenamiento(eje, lectura.datos) : null), [lectura, eje]);
+  if (chart === 'TRAINING_STRENGTH') return <FuerzaEstimada fuerza={disponibles.cargando ? null : fuerza} eje={eje} onReintentar={recargarFuerza} />;
+  if (lectura.tipo === 'cargando') return <Cargando forma="grafico" que="el gráfico adjunto" />;
+  if (lectura.tipo === 'error') return <FilasConFalla que="las sesiones de ese período" motivo={lectura.motivo} onReintentar={recargar} />;
+  if (lectura.tipo === 'sin-acceso' || !semanas) return <p className="tenue">Entrenamiento no está disponible con tu acceso actual.</p>;
+  if (chart === 'TRAINING_SETS_BY_ZONE') return <AnilloDeLasZonas datos={lectura.datos} />;
+  return <BandaDeEntrenamiento semanas={semanas} eje={eje} corte={null} />;
 }

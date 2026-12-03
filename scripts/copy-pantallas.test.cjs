@@ -395,6 +395,10 @@ const PORCENTAJES_DE_LA_FICHA = [
   'resumen-area.tsx · %)',
   'resumen-area.tsx · Afuera el objetivo, adentro lo registrado. Base: las kcal de los tres macros (4, 4 y 9 por gramo). Cada anillo suma 100 %: muestra el reparto, no un avance.',
   'resumen-area.tsx · Afuera el plan vigente, por semana; adentro lo registrado en el período (1 por serie si la zona es principal, ½ si es secundaria, sin el calentamiento). Cada anillo suma 100 %: muestra el reparto, no un avance.',
+  // Pedido de Elián del 2026-12-03 («Toma a toma»: cada parte de la barra con sus kilos y su %, «18,8 kg · 30 %»): el
+  // título dice la base de ese %, el peso de cada toma, como TB-51. Es una parte de un todo, nunca un avance; el rótulo
+  // de cada parte sale de la plantilla de siempre (« %»).
+  'resumen-area.tsx · composición en kg y % del peso de cada toma',
 ];
 
 test('T13 · el copy de la ficha del asesorado no tiene puntajes, juicios ni huecos completados; sus porcentajes son el cambio relativo y el de la composición (TB-51)', () => {

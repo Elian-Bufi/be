@@ -138,6 +138,7 @@ const NAVEGAN_SIN_LA_GUARDIA = {
   'components/portada-con-sesion.tsx': 'la portada pública, fuera de /pro: lleva a su espacio a quien ya tiene sesión',
   'app/pro/advisees/forms/pedir.tsx': 'después de enviar el pedido: lo escrito ya se guardó, y el editor todavía no dibujó que no le queda nada',
   'components/antes-de-seguir.tsx': 'cierra la sesión y sale de la compuerta de UF-05: mientras pide los textos, la página de /pro no está montada y no hay nada sin guardar',
+  'components/solo-con-espacio-profesional.tsx': 'DL-218: la compuerta de /pro lleva a su Inicio a una cuenta sin el espacio profesional; la página de /pro no se montó y no hay nada sin guardar',
 };
 
 test('TEST-EDP-003 · ningún enlace interno de /pro ni de los componentes se salta la guardia (tampoco un router.push)', () => {
@@ -165,7 +166,8 @@ test('TEST-EDP-003 · cada enlace interno pasa por la guardia: la barra, las pes
   // segundo factor del profesional (UF-11, TEST-UF-014).
   assert.match(
     leer('app/pro/layout.tsx'),
-    /<SalidaSegura>\n\s*<AntesDeSeguir espacio="pro">\n\s*<SegundoFactorDelProfesional>\{children\}<\/SegundoFactorDelProfesional>\n\s*<\/AntesDeSeguir>\n\s*<\/SalidaSegura>/,
+    // DL-218: adentro de la guardia, primero la compuerta del espacio profesional (una cuenta sin él va a su Inicio).
+    /<SalidaSegura>\n\s*<SoloConEspacioProfesional>\n\s*<AntesDeSeguir espacio="pro">\n\s*<SegundoFactorDelProfesional>\{children\}<\/SegundoFactorDelProfesional>\n\s*<\/AntesDeSeguir>\n\s*<\/SoloConEspacioProfesional>\n\s*<\/SalidaSegura>/,
   );
   assert.match(leer('components/navegacion.tsx'), /<Enlace href=\{e\.href\} /);
   // Las pestañas de un área reemplazan la entrada del historial, también después de guardar.

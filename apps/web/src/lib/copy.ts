@@ -29,9 +29,12 @@ export function avisoDe(valor: string | null): string | null {
  */
 export const INICIO_DE_LA_PERSONA = '/account/home';
 
+/** DL-218: la página del pedido para ser profesional (adonde sigue el alta de quien viene a acompañar como profesional). */
+export const PAGINA_DEL_PEDIDO = '/account/professional';
+
 /** Rutas propias a las que se puede volver después del login. */
-// DL-191: también el Recetario de BE, la otra pestaña de las recetas.
-const RUTAS_DE_RETORNO: ReadonlySet<string> = new Set([INICIO_DE_LA_PERSONA, '/account', '/account/relationships', '/account/privacy', '/account/news', '/pro', '/pro/templates', '/pro/recipes', '/pro/recipes?vista=recetario', '/pro/foods', '/pro/exercises', '/pro/news']);
+// DL-191: también el Recetario de BE, la otra pestaña de las recetas. DL-218: también la página del pedido.
+const RUTAS_DE_RETORNO: ReadonlySet<string> = new Set([INICIO_DE_LA_PERSONA, PAGINA_DEL_PEDIDO, '/account','/account/relationships', '/account/privacy', '/account/news', '/pro', '/pro/templates', '/pro/recipes', '/pro/recipes?vista=recetario', '/pro/foods', '/pro/exercises', '/pro/news']);
 /** Rutas que llevan un identificador opaco en el query (el export estático no admite segmentos dinámicos, DL-041). */
 const RUTAS_CON_ID: ReadonlySet<string> = new Set([
   '/account/relationships/detail',
@@ -122,3 +125,23 @@ export function retornoDeLaPagina(ruta: string, busqueda: string, pedido: string
 export function inicioPropio(capacidades: readonly string[] | null): '/pro' | typeof INICIO_DE_LA_PERSONA {
   return capacidades?.includes('PROFESSIONAL_WORKSPACE') ? '/pro' : INICIO_DE_LA_PERSONA;
 }
+
+/**
+ * DL-218 (Elián, 2026-12-03): adónde va quien acaba de entrar. Una cuenta nueva, desde una sesión nueva en la compu, cayó
+ * en `/pro` con «No encontramos un recurso disponible»: el retorno (`volver=/pro`) había quedado de la sesión anterior, de
+ * otra cuenta, y se seguía sin mirar la cuenta que entró. Ahora:
+ * - **sin retorno,** el inicio propio (`inicioPropio`);
+ * - **con un retorno del espacio profesional** (`/pro…`), solo si la API le informa el espacio a esta cuenta; si no, su
+ *   Inicio de persona, que muestra arriba su pedido para ser profesional si lo tiene;
+ * - **con otro retorno propio,** ese (`destinoSeguro`).
+ * Sin la respuesta de la API (`null`), un retorno de `/pro` tampoco se sigue: el Inicio reintenta.
+ */
+export function destinoAlEntrar(volver: string | null, capacidades: readonly string[] | null): string {
+  if (!volver) return inicioPropio(capacidades);
+  const destino = destinoSeguro(volver);
+  if (esDelEspacioProfesional(destino) && !capacidades?.includes('PROFESSIONAL_WORKSPACE')) return INICIO_DE_LA_PERSONA;
+  return destino;
+}
+
+/** Si una ruta (con o sin parámetros) es del espacio profesional. */
+export const esDelEspacioProfesional = (ruta: string): boolean => ruta === '/pro' || ruta.startsWith('/pro/') || ruta.startsWith('/pro?');
