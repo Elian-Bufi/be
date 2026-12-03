@@ -1,0 +1,208 @@
+/* Propuestas de Antropometría y de datos diarios del 2026-12-02: «Todas las medidas» en la Evolución, la balanza frente a la
+ * toma y el registro diario en el Resumen de la ficha. Solo tokens de los dos temas (Claro y Azul noche): ningún color
+ * escrito acá. Sin colores de juicio: una resta es un número con su signo, en el color del texto.
+ */
+
+/* ─── «Todas las medidas» ─────────────────────────────────────────────────────────────────── */
+
+.todas-las-medidas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.todas-las-medidas__tabla {
+  font-variant-numeric: tabular-nums;
+}
+
+.todas-las-medidas__tabla th,
+.todas-las-medidas__tabla td {
+  white-space: nowrap;
+}
+
+.todas-las-medidas__toma,
+.todas-las-medidas__valor,
+.todas-las-medidas__resta {
+  text-align: right;
+}
+
+.todas-las-medidas__grupo {
+  text-align: left;
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tenue);
+  background: var(--fondo-suave);
+}
+
+.todas-las-medidas__fila {
+  cursor: pointer;
+}
+
+.todas-las-medidas__fila:hover > * {
+  background: var(--fondo-suave);
+}
+
+/* La fila abierta: un filo de acento a la izquierda, además del peso del nombre (no solo color). */
+.todas-las-medidas__fila--abierta > th {
+  box-shadow: inset 3px 0 0 var(--enlace);
+}
+
+.todas-las-medidas__fila--abierta .todas-las-medidas__boton {
+  font-weight: 800;
+}
+
+.todas-las-medidas__boton {
+  min-height: 2.75rem;
+  padding: 0.25rem 0.375rem 0.25rem 0;
+  border: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.todas-las-medidas__boton:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.todas-las-medidas__unidad {
+  margin-left: 0.375rem;
+}
+
+.todas-las-medidas__desde {
+  display: block;
+  font-size: 0.8125rem;
+}
+
+.todas-las-medidas__detalle > td {
+  padding: 0.75rem 1rem 1rem;
+  background: var(--fondo-suave);
+  white-space: normal;
+}
+
+.todas-las-medidas__resumen {
+  margin: 0 0 0.5rem;
+}
+
+.todas-las-medidas__resumen:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+}
+
+/* ─── El peso de dos fuentes ───────────────────────────────────────────────────────────────── */
+
+.peso-de-dos-fuentes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.375rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--superficie);
+  min-width: 0;
+}
+
+.peso-de-dos-fuentes--compacto {
+  margin-top: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.peso-de-dos-fuentes__titulo {
+  margin: 0;
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tenue);
+}
+
+.peso-de-dos-fuentes__cabecera .nota {
+  margin: 0.125rem 0 0;
+}
+
+.peso-de-dos-fuentes__leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.peso-de-dos-fuentes__leyenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.peso-de-dos-fuentes__area {
+  min-width: 0;
+}
+
+.peso-de-dos-fuentes__tabla summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  color: var(--enlace);
+  cursor: pointer;
+}
+
+/* ─── El registro diario en el Resumen de la ficha ─────────────────────────────────────────── */
+
+.registro-en-la-ficha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.375rem;
+  /* En la ficha de una sola área (dos columnas), la banda ocupa todo el ancho debajo. */
+  grid-column: 1 / -1;
+  padding: 0.875rem 1rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--superficie);
+  min-width: 0;
+}
+
+.registro-en-la-ficha--vacia p {
+  margin: 0;
+}
+
+.registro-en-la-ficha__titulo {
+  margin: 0;
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tenue);
+}
+
+.registro-en-la-ficha__cabecera .nota {
+  margin: 0.125rem 0 0;
+}
+
+.registro-en-la-ficha__area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.registro-en-la-ficha__rotulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin: 0.375rem 0 0;
+  font-size: 0.875rem;
+}
+
+.registro-en-la-ficha__promedio {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}

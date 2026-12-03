@@ -157,7 +157,13 @@ export async function leerDisponibles(p: ParametrosDeLectura): Promise<LecturaDe
 export const DIAS_POR_LECTURA_DEL_REGISTRO_DIARIO = 366;
 
 export type LecturaDelRegistroDiario =
-  | { readonly tipo: 'lista'; readonly dias: readonly DiaDelRegistroLeido[]; readonly zona: string }
+  | {
+      readonly tipo: 'lista';
+      readonly dias: readonly DiaDelRegistroLeido[];
+      readonly zona: string;
+      /** Desde qué día (civil, en la zona) este profesional recibe los hábitos (`sharedSince`); `null` si no se leyó. */
+      readonly compartidoDesde: string | null;
+    }
   | { readonly tipo: 'sin-acceso' }
   | { readonly tipo: 'error'; readonly motivo: MotivoDeFalla };
 
@@ -174,7 +180,7 @@ export function diasConCadaDato(dias: readonly DiaDelRegistroLeido[]): { readonl
 export function leerElRegistroDiario(p: ParametrosDeLectura): Promise<LecturaDelRegistroDiario | null> {
   const desde = inicioDelEje(p.periodo);
   return compartirLecturaEnCurso(`registro-diario|${p.asesoradoId}|${desde}|${p.periodo.hasta}`, async (): Promise<LecturaDelRegistroDiario | null> => {
-    if (p.periodo.hasta < desde) return { tipo: 'lista', dias: [], zona: ZONA_POR_DEFECTO };
+    if (p.periodo.hasta < desde) return { tipo: 'lista', dias: [], zona: ZONA_POR_DEFECTO, compartidoDesde: null };
     const r = await leerEnTramos(p.periodo, DIAS_POR_LECTURA_DEL_REGISTRO_DIARIO, (d, h) => api.registroDiarioDeLaPersona(p.token, p.asesoradoId, { periodStart: d, periodEnd: h }));
     if (r.falla) {
       if (p.sesionPerdida(r.falla)) return null;
@@ -182,7 +188,9 @@ export function leerElRegistroDiario(p: ParametrosDeLectura): Promise<LecturaDel
     }
     const vistos = new Set<string>();
     const dias = r.partes.flatMap((x) => x.data.days).filter((d) => !vistos.has(d.date) && Boolean(vistos.add(d.date)));
-    return { tipo: 'lista', dias, zona: r.partes[0]?.data.period.timeZone ?? ZONA_POR_DEFECTO };
+    const zona = r.partes[0]?.data.period.timeZone ?? ZONA_POR_DEFECTO;
+    const compartido = r.partes[0]?.data.sharedSince ?? null;
+    return { tipo: 'lista', dias, zona, compartidoDesde: compartido ? fechaCivil(compartido, zona) : null };
   });
 }
 

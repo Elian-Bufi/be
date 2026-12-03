@@ -47,6 +47,7 @@ import { razonDeFalla, useLectura, useSeguimiento, type Lectura, type MotivoDeFa
 import { hoyEn, parametrosDePregunta, restarDias } from './estado';
 import { enumerar } from './etapas-en-pantalla';
 import { ICONO_DE_FALLA } from './iconos-de-metrica';
+import { RegistroDiarioEnLaFicha } from '../graficos/registro-diario/registro-diario-en-la-ficha';
 import { LoQueContoAlEmpezar } from './lo-que-conto-en-pantalla';
 import { NotasRecientesDelEquipo } from './notas-del-equipo';
 import { TarjetasDeArea } from './resumen-area';
@@ -141,6 +142,9 @@ export function ResumenDelSeguimiento() {
   const tusNotas = <TusNotas />;
   // TB-49 (DL-165 D-8): lo que la persona contó en los formularios que pidió este profesional, después de las notas.
   const loQueConto = <LoQueContoAlEmpezar />;
+  // Propuesta de datos diarios del 2026-12-02: el registro diario, en una banda debajo de las áreas, sobre el mismo tiempo
+  // que el plan y las tomas (API-DIA-03). Sin los hábitos compartidos, una línea que lo dice.
+  const registroDiario = <RegistroDiarioEnLaFicha disponibles={disponibles} />;
   return (
     <>
       {loQueFalto}
@@ -159,6 +163,7 @@ export function ResumenDelSeguimiento() {
             {loQueConto}
             {preguntas}
           </div>
+          {registroDiario}
         </div>
       ) : null}
       {areas === 2 ? (
@@ -168,6 +173,7 @@ export function ResumenDelSeguimiento() {
             {tarjetas}
             {preguntas}
           </div>
+          {registroDiario}
           {indicadores}
           {notas}
           {tusNotas}
@@ -181,6 +187,7 @@ export function ResumenDelSeguimiento() {
           <div className="areas" data-areas={areas} data-recorrido="areas-de-la-ficha">
             {tarjetas}
           </div>
+          {registroDiario}
           {indicadores}
           {notas}
           {tusNotas}
