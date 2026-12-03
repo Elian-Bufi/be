@@ -22,6 +22,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { anchoDelValorEstimado, bloquesDeIndicadores, columnasDeIndicadores, RELLENO_DE_INDICADOR, SEPARACION_DE_INDICADORES } from '../disposicion-de-la-toma';
 import { indiceDeLaToma, serieDeLaMedida } from '../serie-de-la-medida';
+import { letraDelRotulo } from '../composicion-de-la-figura';
 import { COLOR, Desplegable, estilosPorTema, Rotulo } from '../ui';
 import { accesibilidadDelDesplegable } from '../desplegable';
 import { sombraDeVidrio } from '../vidrio';
@@ -57,6 +58,10 @@ export function Indicadores({
   const anchoDelValorMasLargo = Math.max(0, ...conTarjeta.map((m) => anchoDelValorEstimado(cantidad(m.actual.punto.value, m.actual.punto.unit), LETRA_DEL_VALOR * escala)));
   const columnas = ancho > 0 ? columnasDeIndicadores({ ancho, escalaDeLetra: fontScale, anchoDelValorMasLargo }) : 1;
   const anchoDeTarjeta = columnas === 2 ? Math.floor((ancho - SEPARACION_DE_INDICADORES) / 2) : ancho;
+  // 0.36 · C (Dirección, 2026-12-03): una palabra de la tarjeta que no entra entera en media pantalla no se parte: la
+  // tarjeta usa todo el ancho (la misma cuenta que los nombres del mapa, `letraDelRotulo`).
+  const noEntraEnLaMitad = (m: MedidaDeLaToma, marca: string | null): boolean =>
+    columnas === 2 && [m.nombre, marca ?? ''].some((texto) => letraDelRotulo(texto, anchoDeTarjeta - 2 * RELLENO_DE_INDICADOR, fontScale, 14) < 14);
   const grilla = (lista: readonly MedidaDeLaToma[], marca: (m: MedidaDeLaToma) => string | null, enUnaColumna = false) => (
     <View style={estilos.grilla}>
       {lista.map((m) => (
@@ -65,7 +70,7 @@ export function Indicadores({
           datos={datos}
           medida={m}
           evaluacionId={toma.evaluacionId}
-          ancho={m.metrica === elegida || enUnaColumna ? ancho : anchoDeTarjeta}
+          ancho={m.metrica === elegida || enUnaColumna || noEntraEnLaMitad(m, marca(m)) ? ancho : anchoDeTarjeta}
           elegida={m.metrica === elegida}
           alTocar={() => alElegir(m.metrica === elegida ? null : m.metrica)}
           marca={marca(m)}
@@ -146,9 +151,16 @@ function Indicador({
   return (
     <View style={[estilos.tarjeta, elegida && estilos.tarjetaElegida, { width: ancho }]}>
       <Pressable onPress={alTocar} {...accesibilidadDelDesplegable(elegida, frase, elegida)} style={({ pressed }) => [estilos.toque, pressed && estilos.presionado]}>
-        <Text style={[estilos.nombre, elegida && estilos.nombreElegido]}>{medida.nombre}</Text>
-        <ValorYCambio medida={medida} tamano={LETRA_DEL_VALOR} angosta={ancho < ANCHO_DE_LA_CABECERA_AL_COSTADO} />
-        {marca ? <Text style={estilos.marca}>{marca}</Text> : null}
+        <Text style={[estilos.nombre, elegida && estilos.nombreElegido]} android_hyphenationFrequency="normal">
+          {medida.nombre}
+        </Text>
+        {/* 0.36 · C: con el gráfico a la vista, sin «Sin una toma anterior comparable…»: el gráfico ya lo dice. */}
+        <ValorYCambio medida={medida} tamano={LETRA_DEL_VALOR} angosta={ancho < ANCHO_DE_LA_CABECERA_AL_COSTADO} sinMotivo={!elegida && serie.observaciones.length >= 2} />
+        {marca ? (
+          <Text style={estilos.marca} android_hyphenationFrequency="normal">
+            {marca}
+          </Text>
+        ) : null}
         {elegida ? null : <GraficoCompacto observaciones={serie.observaciones} tomas={serie.tomas} tramos={serie.tramos} periodo={datos.period} zonaHoraria={datos.period.timeZone} elegida={indice} />}
       </Pressable>
       {elegida ? <ProgresoDeUnaMedida datos={datos} metrica={medida.metrica} grupoInicial={grupo} evaluacionId={evaluacionId} nombre={medida.nombre} /> : null}

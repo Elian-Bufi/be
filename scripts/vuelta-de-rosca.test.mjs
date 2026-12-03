@@ -177,7 +177,7 @@ test('TEST-AVR-004 · Perfil: quién sos, tu información, tus profesionales, fo
     perfil.baldosasDePerfil({ habitos: { cargados: true, losReciben: 2 } }).map((b) => [b.titulo, b.detalle]),
     [
       ['Mis datos', 'Nombre, sexo, teléfono, estado e identificador'],
-      ['Mis hábitos', 'Los ven 2 profesionales'],
+      // 0.36 · D (Dirección, 2026-12-03): «Mis hábitos» pasó a «Mis hábitos y formularios», con los formularios.
       ['Quién ve qué', 'Por profesional y por área'],
       ['Notas entre tus profesionales', 'Lo que se escriben sobre vos'],
     ],
@@ -187,6 +187,11 @@ test('TEST-AVR-004 · Perfil: quién sos, tu información, tus profesionales, fo
     { que: 'para-responder', titulo: 'Para responder', detalle: '1 formulario y 1 pedido de hábitos', cuenta: 2 },
     { que: 'respondidos', titulo: 'Respondidos', detalle: null, cuenta: 4 },
   ]);
+  assert.equal(perfil.estadoDeMisHabitos({ cargados: true, losReciben: 2 }), 'Los ven 2 profesionales');
+  const pantallaDePerfil = leer('pantallas/perfil.tsx');
+  const seccion = pantallaDePerfil.slice(pantallaDePerfil.indexOf('<Rotulo>{T.habitosYFormularios}</Rotulo>'), pantallaDePerfil.indexOf('<Rotulo>{T.tusProfesionales}</Rotulo>'));
+  assert.match(seccion, /titulo=\{T\.misHabitos\}/);
+  assert.match(seccion, /filasDeFormularios\(datos\)/);
   // La vuelta después de reautenticarse va al ajuste que se estaba usando.
   assert.deepEqual(nav.alIniciarSesion({ nombre: 'login', alEntrar: 'cuenta' }), { nombre: 'cuenta', seccion: 'cierre' });
   // «Podés no responder» se dice una vez, adentro: no en Perfil.
@@ -404,7 +409,8 @@ test('TEST-AVR-013 · las realizadas de Inicio son las realizadas más las con d
 const { ICONOS } = await import('../packages/domain/dist/index.js');
 test('TEST-AVR-015 · el de «Mis hábitos» y el engranaje son de la familia, y van siempre con su palabra', () => {
   for (const nombre of ['habitos', 'engranaje']) assert.ok(ICONOS[nombre]?.formas.length > 0, nombre);
-  assert.match(leer('perfil.ts'), /icono: 'habitos'/, 'en Perfil');
+  // 0.36 · D: en Perfil, la fila de «Mis hábitos y formularios» (antes era una baldosa).
+  assert.match(leer('pantallas/perfil.tsx'), /<Icono nombre="habitos"/, 'en Perfil');
   assert.match(leer('pantallas/inicio-informacion.tsx'), /'habitos'/, 'en Inicio');
   assert.match(leer('pantallas/quien-ve-que.tsx'), /nombre="habitos"/, 'en «Quién ve qué»');
 });

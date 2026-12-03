@@ -70,3 +70,17 @@ describe('«Varias medidas en el mismo tiempo»: el nombre una vez y la fórmula
     expect(rotuloDeLaFila({ nombre: 'Peso', metodo: null })).toEqual({ nombre: 'Peso', detalle: null });
   });
 });
+
+describe('0.36 · C: las palabras no se parten sin guion, en toda la app', () => {
+  test('cada texto de las piezas comunes lleva el guion de Android', () => {
+    const ui = leer('ui.tsx');
+    expect(ui.match(/<Text\b(?! android_hyphenationFrequency="normal")/g) ?? []).toEqual([]);
+  });
+
+  test('Indicadores: una palabra que no entra en media pantalla lleva la tarjeta a todo el ancho; con el gráfico, sin el motivo', () => {
+    const indicadores = leer('pantallas', 'indicadores.tsx');
+    expect(indicadores).toContain('noEntraEnLaMitad(m, marca(m)) ? ancho : anchoDeTarjeta');
+    expect(indicadores).toContain('sinMotivo={!elegida && serie.observaciones.length >= 2}');
+    expect(leer('pantallas', 'progreso-de-una-medida.tsx')).toMatch(/\) : sinMotivo \? null : \(/);
+  });
+});

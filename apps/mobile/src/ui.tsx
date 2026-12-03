@@ -14,6 +14,9 @@
  *   la etiqueta de estado es neutra, rellena y sin borde (no parece un botón), y la tilde en `exito` va solo con lo que
  *   la persona hizo (`hecha`); el enlace con flecha no lleva subrayado.
  */
+// 0.36 · C (Dirección, 2026-12-03): Android partía una palabra que no entraba sin guion («compa rable», «Subesca pular»).
+// Cada texto de las piezas comunes lleva `android_hyphenationFrequency="normal"`: si una palabra no entra, se corta con
+// guion. React 19 no deja poner un valor por omisión a `Text`, así que va en cada uno (y en las tarjetas que lo necesitan).
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Modal, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View, type PressableProps, type StyleProp, type TextInputProps, type ViewProps, type ViewStyle } from 'react-native';
 import { BotonDeIcono, CajaDelIcono, Icono, type NombreDeIcono, type TonoDeIcono } from './icono';
@@ -58,7 +61,7 @@ export function TituloSoloEnLaCabecera({ children }: { children: string }) {
  */
 export function Rotulo({ children }: { children: ReactNode }) {
   return (
-    <Text style={estilos.rotulo} accessibilityRole="header">
+    <Text android_hyphenationFrequency="normal" style={estilos.rotulo} accessibilityRole="header">
       {typeof children === 'string' ? children.toLocaleUpperCase('es-AR') : children}
     </Text>
   );
@@ -70,9 +73,9 @@ export function Rotulo({ children }: { children: ReactNode }) {
  */
 export function Cifra({ valor, unidad, tamano = 18 }: { valor: string; unidad?: string | null; tamano?: number }) {
   return (
-    <Text style={estilos.cifra} accessibilityLabel={unidad ? `${valor} ${unidad}` : valor}>
-      <Text style={[estilos.valorDeCifra, { fontSize: tamano }]}>{valor}</Text>
-      {unidad ? <Text style={[estilos.unidadDeCifra, { fontSize: Math.round(tamano * 0.72) }]}>{` ${unidad}`}</Text> : null}
+    <Text android_hyphenationFrequency="normal" style={estilos.cifra} accessibilityLabel={unidad ? `${valor} ${unidad}` : valor}>
+      <Text android_hyphenationFrequency="normal" style={[estilos.valorDeCifra, { fontSize: tamano }]}>{valor}</Text>
+      {unidad ? <Text android_hyphenationFrequency="normal" style={[estilos.unidadDeCifra, { fontSize: Math.round(tamano * 0.72) }]}>{` ${unidad}`}</Text> : null}
     </Text>
   );
 }
@@ -83,7 +86,7 @@ export function Cifra({ valor, unidad, tamano = 18 }: { valor: string; unidad?: 
  * el texto, no el ícono.
  */
 export function Parrafo({ children, tenue = false, icono }: { children: ReactNode; tenue?: boolean; icono?: NombreDeIcono }) {
-  const texto = <Text style={[estilos.parrafo, tenue && estilos.tenue, icono ? estilos.textoConIconoAlLado : null]}>{children}</Text>;
+  const texto = <Text android_hyphenationFrequency="normal" style={[estilos.parrafo, tenue && estilos.tenue, icono ? estilos.textoConIconoAlLado : null]}>{children}</Text>;
   if (!icono) return texto;
   return (
     <View style={estilos.parrafoConIcono}>
@@ -143,7 +146,7 @@ export function Boton({
   // Con el vidrio apagado, los dos son `null` y el botón es el de siempre.
   const principal = useBotonPrincipal(habilitado);
   const control = useSuperficieDeControl();
-  const textoDelBoton = <Text style={[estilos.textoBoton, estilos[`textoBoton_${tipo}`], subrayado && estilos.subrayado, icono ? estilos.textoConIcono : null]}>{texto}</Text>;
+  const textoDelBoton = <Text android_hyphenationFrequency="normal" style={[estilos.textoBoton, estilos[`textoBoton_${tipo}`], subrayado && estilos.subrayado, icono ? estilos.textoConIcono : null]}>{texto}</Text>;
   const dibujo = icono ? <Icono nombre={icono} tamano={conFlecha ? 18 : 20} tono={TONO_DEL_BOTON[tipo]} /> : null;
   return (
     <Pressable
@@ -181,7 +184,7 @@ function TextoDeError({ texto, paraElLector = true }: { texto: string; paraElLec
       <View style={estilos.iconoDeError}>
         <Icono nombre="aviso" tamano={18} tono="error" />
       </View>
-      <Text style={[estilos.error, estilos.textoDeError]}>{texto}</Text>
+      <Text android_hyphenationFrequency="normal" style={[estilos.error, estilos.textoDeError]}>{texto}</Text>
     </View>
   );
 }
@@ -209,8 +212,8 @@ export function Campo({ etiqueta, ayuda, error, icono, ...resto }: TextInputProp
   );
   return (
     <View style={estilos.campo}>
-      <Text style={estilos.etiqueta}>{etiqueta}</Text>
-      {ayuda ? <Text style={estilos.tenue}>{ayuda}</Text> : null}
+      <Text android_hyphenationFrequency="normal" style={estilos.etiqueta}>{etiqueta}</Text>
+      {ayuda ? <Text android_hyphenationFrequency="normal" style={estilos.tenue}>{ayuda}</Text> : null}
       {compuesto ? (
         // El borde pasa al contenedor: el ícono y el ojo quedan dentro del campo, y el texto ocupa el resto.
         <View style={[estilos.entrada, estilos.entradaCompuesta, error ? estilos.entradaConError : null]}>
@@ -257,8 +260,8 @@ export function CampoSiONo({
 }) {
   return (
     <View style={estilos.campo}>
-      <Text style={estilos.etiqueta}>{etiqueta}</Text>
-      {ayuda ? <Text style={estilos.tenue}>{ayuda}</Text> : null}
+      <Text android_hyphenationFrequency="normal" style={estilos.etiqueta}>{etiqueta}</Text>
+      {ayuda ? <Text android_hyphenationFrequency="normal" style={estilos.tenue}>{ayuda}</Text> : null}
       <View style={estilos.grupoDeOpciones} accessibilityRole="radiogroup" accessibilityLabel={etiqueta}>
         {opciones.map((o) => {
           const elegida = valor === o.valor;
@@ -272,12 +275,12 @@ export function CampoSiONo({
               onPress={() => onCambio(elegida ? '' : o.valor)}
               style={({ pressed }) => [estilos.boton, estilos.opcion, elegida ? estilos.boton_primario : estilos.boton_secundario, pressed && estilos.presionado]}
             >
-              <Text style={[estilos.textoBoton, elegida ? estilos.textoBoton_primario : estilos.textoBoton_secundario]}>{o.texto}</Text>
+              <Text android_hyphenationFrequency="normal" style={[estilos.textoBoton, elegida ? estilos.textoBoton_primario : estilos.textoBoton_secundario]}>{o.texto}</Text>
             </Pressable>
           );
         })}
       </View>
-      {pista && valor !== '' ? <Text style={estilos.tenue}>{pista}</Text> : null}
+      {pista && valor !== '' ? <Text android_hyphenationFrequency="normal" style={estilos.tenue}>{pista}</Text> : null}
     </View>
   );
 }
@@ -328,10 +331,10 @@ export function Segmentos<T extends string>({
             {o.icono ? (
               <View style={estilos.contenidoDeOpcion}>
                 <Icono nombre={o.icono} tamano={18} tono={elegida ? 'botonTexto' : 'texto'} />
-                <Text style={[estilos.textoDeSegmento, compactos && estilos.textoDeSegmentoCompacto, elegida && estilos.textoDeSegmentoElegido, estilos.textoConIcono]}>{o.texto}</Text>
+                <Text android_hyphenationFrequency="normal" style={[estilos.textoDeSegmento, compactos && estilos.textoDeSegmentoCompacto, elegida && estilos.textoDeSegmentoElegido, estilos.textoConIcono]}>{o.texto}</Text>
               </View>
             ) : (
-              <Text style={[estilos.textoDeSegmento, compactos && estilos.textoDeSegmentoCompacto, elegida && estilos.textoDeSegmentoElegido]}>{o.texto}</Text>
+              <Text android_hyphenationFrequency="normal" style={[estilos.textoDeSegmento, compactos && estilos.textoDeSegmentoCompacto, elegida && estilos.textoDeSegmentoElegido]}>{o.texto}</Text>
             )}
           </Pressable>
         );
@@ -384,12 +387,12 @@ export function Pestanas<T extends string>({
             {o.icono ? (
               <View style={estilos.contenidoDeOpcion}>
                 <Icono nombre={o.icono} tamano={18} tono={elegida ? 'texto' : 'tenue'} />
-                <Text style={[estilos.textoDePestana, elegida && estilos.textoDePestanaElegida, fina && estilos.textoDePestanaFina, fina && elegida && estilos.textoDePestanaFinaElegida, estilos.textoConIcono]} numberOfLines={2}>
+                <Text android_hyphenationFrequency="normal" style={[estilos.textoDePestana, elegida && estilos.textoDePestanaElegida, fina && estilos.textoDePestanaFina, fina && elegida && estilos.textoDePestanaFinaElegida, estilos.textoConIcono]} numberOfLines={2}>
                   {o.texto}
                 </Text>
               </View>
             ) : (
-              <Text style={[estilos.textoDePestana, elegida && estilos.textoDePestanaElegida, fina && estilos.textoDePestanaFina, fina && elegida && estilos.textoDePestanaFinaElegida]} numberOfLines={2}>
+              <Text android_hyphenationFrequency="normal" style={[estilos.textoDePestana, elegida && estilos.textoDePestanaElegida, fina && estilos.textoDePestanaFina, fina && elegida && estilos.textoDePestanaFinaElegida]} numberOfLines={2}>
                 {o.texto}
               </Text>
             )}
@@ -527,8 +530,8 @@ export function Casilla({
             <View style={estilos.lugarDeLaCaja}>
               <CajaDeCasilla marcada={marcada} presionada={pressed} deshabilitada={deshabilitada} />
             </View>
-            <Text style={estilos.textoDeCasilla}>
-              <Text style={estilos.negrita}>{titulo}</Text> — {texto}
+            <Text android_hyphenationFrequency="normal" style={estilos.textoDeCasilla}>
+              <Text android_hyphenationFrequency="normal" style={estilos.negrita}>{titulo}</Text> — {texto}
             </Text>
           </>
         )}
@@ -561,7 +564,7 @@ export function Aviso({ tipo, titulo, icono, children }: { tipo: TipoDeAviso; ti
   const dibujo = icono === undefined ? ICONO_DEL_AVISO[tipo] : icono;
   const cuerpo = (
     <>
-      {titulo ? <Text style={estilos.negrita}>{titulo}</Text> : null}
+      {titulo ? <Text android_hyphenationFrequency="normal" style={estilos.negrita}>{titulo}</Text> : null}
       {children}
     </>
   );
@@ -581,7 +584,7 @@ export function Seccion({ titulo, children, peligro = false, icono }: { titulo: 
   // DL-170: de vidrio, del nivel que le toca; lo de adentro baja un nivel. Con el vidrio apagado, la superficie de siempre.
   const { estilo, nivel } = useSuperficie();
   const encabezado = (
-    <Text style={[estilos.tituloDeSeccion, icono ? estilos.tituloConIcono : null]} accessibilityRole="header">
+    <Text android_hyphenationFrequency="normal" style={[estilos.tituloDeSeccion, icono ? estilos.tituloConIcono : null]} accessibilityRole="header">
       {titulo}
     </Text>
   );
@@ -603,7 +606,7 @@ export function Seccion({ titulo, children, peligro = false, icono }: { titulo: 
 /** Encabezado de una parte dentro de una sección. */
 export function Subtitulo({ children }: { children: ReactNode }) {
   return (
-    <Text style={estilos.subtitulo} accessibilityRole="header">
+    <Text android_hyphenationFrequency="normal" style={estilos.subtitulo} accessibilityRole="header">
       {children}
     </Text>
   );
@@ -650,12 +653,12 @@ export function EstadoVacio({
         <CajaDelIcono>
           <Icono nombre={icono} tamano={20} tono="azul" />
         </CajaDelIcono>
-        <Text style={estilos.tituloDelVacio} accessibilityRole="header">
+        <Text android_hyphenationFrequency="normal" style={estilos.tituloDelVacio} accessibilityRole="header">
           {titulo}
         </Text>
       </View>
-      <Text style={estilos.parrafo}>{queAparece}</Text>
-      <Text style={[estilos.parrafo, estilos.textoTenue]}>{siguientePaso}</Text>
+      <Text android_hyphenationFrequency="normal" style={estilos.parrafo}>{queAparece}</Text>
+      <Text android_hyphenationFrequency="normal" style={[estilos.parrafo, estilos.textoTenue]}>{siguientePaso}</Text>
       {accion ? <Boton texto={accion.texto} tipo="secundario" icono="derecha" iconoAlFinal onPress={accion.onPress} /> : null}
     </Superficie>
   );
@@ -707,8 +710,8 @@ export function Tarjeta({ children }: { children: ReactNode }) {
 export function Dato({ etiqueta, valor, apilado = false }: { etiqueta: string; valor: string; apilado?: boolean }) {
   return (
     <View style={apilado ? estilos.datoApilado : estilos.dato} accessible accessibilityLabel={valor ? `${etiqueta}: ${valor}` : etiqueta}>
-      <Text style={[estilos.etiquetaDeDato, !apilado && estilos.etiquetaEnFila]}>{etiqueta}</Text>
-      {valor ? <Text style={[estilos.valorDeDato, !apilado && estilos.valorEnFila]}>{valor}</Text> : null}
+      <Text android_hyphenationFrequency="normal" style={[estilos.etiquetaDeDato, !apilado && estilos.etiquetaEnFila]}>{etiqueta}</Text>
+      {valor ? <Text android_hyphenationFrequency="normal" style={[estilos.valorDeDato, !apilado && estilos.valorEnFila]}>{valor}</Text> : null}
     </View>
   );
 }
@@ -765,9 +768,9 @@ function PasosDeLaAyuda({ pasos, indice, despachar }: { pasos: readonly PasoDeAy
   return (
     <>
       <View accessible accessibilityLabel={etiquetaDelPaso(indice, pasos)} accessibilityLiveRegion="polite">
-        <Text style={estilos.contadorDelPaso}>{controles.contador}</Text>
-        <Text style={estilos.tituloDelPaso}>{paso.titulo}</Text>
-        <Text style={estilos.parrafo}>{paso.texto}</Text>
+        <Text android_hyphenationFrequency="normal" style={estilos.contadorDelPaso}>{controles.contador}</Text>
+        <Text android_hyphenationFrequency="normal" style={estilos.tituloDelPaso}>{paso.titulo}</Text>
+        <Text android_hyphenationFrequency="normal" style={estilos.parrafo}>{paso.texto}</Text>
       </View>
       {/* Los puntitos solo acompañan: «Paso 1 de 3» ya lo dice, y el lector no los recorre. */}
       <View style={estilos.puntosDelPaso} accessible={false} importantForAccessibility="no-hide-descendants">
@@ -816,7 +819,7 @@ export function HojaDeAyuda({ titulo, pasos, detalle, visible, alCerrar }: { tit
     <Modal visible={visible} transparent animationType="fade" onRequestClose={cerrar}>
       <View style={estilos.fondoDeLaHojaDeAyuda}>
         <View style={estilos.hojaDeAyuda} accessibilityViewIsModal>
-          <Text style={estilos.tituloDeLaHojaDeAyuda} accessibilityRole="header">
+          <Text android_hyphenationFrequency="normal" style={estilos.tituloDeLaHojaDeAyuda} accessibilityRole="header">
             {titulo}
           </Text>
           <PasosDeLaAyuda pasos={pasos} indice={estado.indice} despachar={accion} />
@@ -874,8 +877,8 @@ export function Desplegable({
       >
         {icono ? <Icono nombre={icono} tamano={20} tono="tenue" /> : null}
         <View style={estilos.textoDeDesplegable}>
-          <Text style={seccion ? estilos.tituloDeDesplegable : estilos.tituloDeAyuda}>{titulo}</Text>
-          {detalle ? <Text style={estilos.tenue}>{detalle}</Text> : null}
+          <Text android_hyphenationFrequency="normal" style={seccion ? estilos.tituloDeDesplegable : estilos.tituloDeAyuda}>{titulo}</Text>
+          {detalle ? <Text android_hyphenationFrequency="normal" style={estilos.tenue}>{detalle}</Text> : null}
         </View>
         <Chevron abierto={abierto} />
       </Pressable>
@@ -903,7 +906,7 @@ export function Insignia({ texto, hecha = false, etiqueta, icono }: { texto: str
   return (
     <View style={[estilos.insignia, estiloDeLaEtiqueta(PALETAS[tema], nivel, prendido), dibujo ? estilos.insigniaConIcono : null]} accessible accessibilityLabel={etiqueta ? `${etiqueta}: ${texto}` : texto}>
       {dibujo ? <Icono nombre={dibujo} tamano={15} tono={hecha ? 'exito' : 'tenue'} /> : null}
-      <Text style={estilos.textoInsignia}>{texto}</Text>
+      <Text android_hyphenationFrequency="normal" style={estilos.textoInsignia}>{texto}</Text>
     </View>
   );
 }

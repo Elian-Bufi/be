@@ -39,6 +39,8 @@ export const TEXTOS_DE_LA_VUELTA = {
   desde: (fecha: string) => `desde el ${fecha}`,
   todosTusVinculos: 'Vínculos y solicitudes',
   formulariosYPedidos: 'Formularios y pedidos',
+  // 0.36 · D (Dirección, 2026-12-03): los hábitos y los formularios, juntos: es lo que la persona les cuenta a sus profesionales.
+  habitosYFormularios: 'Mis hábitos y formularios',
   paraResponder: 'Para responder',
   respondidos: 'Respondidos',
   nadaParaResponder: 'Nada para responder',
