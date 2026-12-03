@@ -2374,6 +2374,31 @@ it('TEST-CT (DL-210): SPR-01 a 05 — el pedido para ser profesional, desde la c
   const otro = (await yo.post('/api/v1/me/professional-access-requests').send(cuerpo).expect(201)).body.data.requestId as string;
   await resolver(otro, 'incorporation', revisado).expect(201);
   await yo.post('/api/v1/me/professional-access-requests').send(cuerpo).expect(409); // INVALID_STATE_TRANSITION: ya es profesional
+
+  // SPR-06 (DL-218): la intención de subida del certificado, con otra cuenta que todavía no es profesional.
+  const intencion = '/api/v1/me/professional-access-request/certificate/upload-intents';
+  await yo.post(intencion).send({ contentType: 'application/pdf', byteSize: 100 }).expect(409); // INVALID_STATE_TRANSITION: ya es profesional
+  const correoC = correoSintetico('ct-spr-cert');
+  await registrarOk(app, correoC, 'WEB');
+  const tokenC = await tokenDe(app, correoC, 'WEB');
+  const ella = conSesion(app, tokenC);
+  await request(app.getHttpServer()).post(intencion).set('Authorization', `Bearer ${tokenC}`).send({ contentType: 'application/pdf', byteSize: 100 }).expect(400); // INVALID_REQUEST: sin Idempotency-Key
+  await ella.post(intencion).send({ contentType: 'application/pdf', byteSize: 100, extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await ella.post(intencion).send({ contentType: 'image/gif', byteSize: 100 }).expect(422); // FILE_TYPE_NOT_ALLOWED
+  await ella.post(intencion).send({ contentType: 'application/pdf', byteSize: 11 * 1024 * 1024 }).expect(422); // FILE_SIZE_NOT_ALLOWED
+  await request(app.getHttpServer()).post(intencion).set('Idempotency-Key', claveDeIdempotencia()).send({ contentType: 'application/pdf', byteSize: 100 }).expect(401); // AUTHENTICATION_REQUIRED
+  const pdf = Buffer.from('%PDF-1.7\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n', 'latin1');
+  const subida = (await ella.post(intencion).send({ contentType: 'application/pdf', byteSize: pdf.length }).expect(201)).body.data;
+  await subirBytes(app, subida.uploadPath as string, pdf, 'application/pdf').expect(200);
+  const conCertificado = (await ella.post('/api/v1/me/professional-access-requests').send({ ...cuerpo, certificateMediaId: subida.mediaId }).expect(201)).body.data.requestId as string;
+  // SPR-07: Administración abre el certificado.
+  const acceso = (id: string, t?: string) => adm(app, t).post(`/admin/professional-access-requests/${id}/certificate/access`);
+  await acceso(conCertificado, a.token).send({}).expect(200);
+  await acceso(conCertificado, a.token).send({ extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await acceso(otro, a.token).send({}).expect(404); // RESOURCE_NOT_FOUND: sin certificado
+  await acceso(conCertificado, tokenC).send({}).expect(403); // ACTION_FORBIDDEN: una sesión común
+  await acceso(conCertificado, sinSegundoFactor).send({}).expect(403); // MFA_REQUIRED
+  await acceso(conCertificado).send({}).expect(401); // AUTHENTICATION_REQUIRED
 });
 
 it('TEST-CT (WP-USO-FINAL, UF-06): RGT-01 a 03, EXP-01, EXP-02 y su descarga, y ADM-16 y 17 — los derechos de la persona, con éxitos y errores declarados (DL-169)', async () => {
@@ -3594,6 +3619,45 @@ it('TEST-CT (DL-209): las tres operaciones DIA del registro diario, con éxitos 
   await deLaPersona(`?periodStart=${hoy}&periodEnd=${hoy}`).expect(200);
   await deLaPersona('').expect(400);
   await request(servidor).get(`/api/v1/advisees/${ase.id}/daily-log?periodStart=${hoy}&periodEnd=${hoy}`).expect(401);
+});
+
+it('TEST-CT (DL-219): FPF-01 a 04 — la foto de perfil, la de varias, la de una, quitarla y la de Administración, con éxitos y errores declarados', async () => {
+  const servidor = app.getHttpServer();
+  const a = await administradorListo(app, prisma, `ct-fpf-${randomUUID().slice(0, 6)}`);
+  const pro = await prepararProfesional(app, 'ct-fpf', ['NUTRICION']);
+  const ase = await prepararAsesorado(app, 'ct-fpf');
+  const yo = conSesion(app, ase.token);
+  const subirFoto = async (parte: typeof ase) =>
+    (await subirImagen(app, parte, FOTOS[0]!, { contentType: 'image/png', purpose: 'PROFILE_PHOTO', provenance: 'PERSON_PROVIDED' })).mediaId;
+  await subirFoto(ase);
+  await subirFoto(pro);
+  // FPF-01
+  await yo.get(`/api/v1/profile-photos?identityIds=${ase.id},${pro.id}`).expect(200);
+  await yo.get('/api/v1/profile-photos').expect(400); // INVALID_REQUEST: sin identidades
+  await yo.get('/api/v1/profile-photos?identityIds=no-es-un-id').expect(400); // INVALID_REQUEST
+  await request(servidor).get(`/api/v1/profile-photos?identityIds=${ase.id}`).expect(401); // AUTHENTICATION_REQUIRED
+  // FPF-02
+  await yo.get(`/api/v1/identities/${ase.id}/profile-photo`).expect(200);
+  await yo.get(`/api/v1/identities/${pro.id}/profile-photo`).expect(404); // RESOURCE_NOT_FOUND: sin vínculo, como sin foto
+  await yo.get('/api/v1/identities/no-es-un-id/profile-photo').expect(404); // RESOURCE_NOT_FOUND: un identificador que no es, como sin foto
+  await yo.get(`/api/v1/identities/${ase.id}/profile-photo?x=1`).expect(400); // INVALID_REQUEST
+  await request(servidor).get(`/api/v1/identities/${ase.id}/profile-photo`).expect(401); // AUTHENTICATION_REQUIRED
+  // FPF-04
+  await adm(app, a.token).get(`/admin/profile-photos?identityIds=${pro.id},${ase.id}`).expect(200);
+  await adm(app, a.token).get('/admin/profile-photos?identityIds=no-es-un-id').expect(400); // INVALID_REQUEST
+  await adm(app, ase.token).get(`/admin/profile-photos?identityIds=${pro.id}`).expect(403); // ACTION_FORBIDDEN: una sesión común
+  const sinSegundoFactor = (await primerFactor(app, a.correo).expect(201)).body.data.session.accessToken as string;
+  await adm(app, sinSegundoFactor).get(`/admin/profile-photos?identityIds=${pro.id}`).expect(403); // MFA_REQUIRED
+  await adm(app).get(`/admin/profile-photos?identityIds=${pro.id}`).expect(401); // AUTHENTICATION_REQUIRED
+  // FPF-03
+  const quitar = (k = claveDeIdempotencia(), cuerpo: Record<string, unknown> = {}) => yo.delete('/api/v1/me/profile-photo').set('Idempotency-Key', k).send(cuerpo);
+  await quitar(claveDeIdempotencia(), { extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await request(servidor).delete('/api/v1/me/profile-photo').set('Authorization', `Bearer ${ase.token}`).send({}).expect(400); // INVALID_REQUEST: sin Idempotency-Key
+  const clave = claveDeIdempotencia();
+  await quitar(clave).expect(200);
+  await quitar(clave).expect(200); // la misma clave: la misma respuesta
+  await quitar().expect(200); // sin foto: removedMediaId null
+  await request(servidor).delete('/api/v1/me/profile-photo').set('Idempotency-Key', claveDeIdempotencia()).send({}).expect(401); // AUTHENTICATION_REQUIRED
 });
 
 it('TEST-CT: todo (status, código) observado está declarado para su operación; los éxitos coinciden con el contrato', () => {

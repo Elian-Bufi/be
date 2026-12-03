@@ -143,14 +143,15 @@ test('TEST-TAG-004 · ninguna pantalla de /pro escribe un nombre sin pasar por �
 
 // ─── D-2 · Dónde no va el monograma, y el título de la pestaña ─────────────────────────────────────────────────────
 
-test('D-2 · el monograma no va en solicitudes, invitaciones, avisos ni Administración', () => {
+// DL-219 (pedido de Dirección del 2026-12-03): Administración sí lleva el avatar, con la foto de perfil del profesional o de
+// quien pidió serlo (API-FPF-04): ya no está entre los prohibidos, y cada uso ahí lleva la identidad.
+test('D-2 · el monograma no va en solicitudes, invitaciones ni avisos', () => {
   const prohibidos = [
     'src/app/pro/solicitudes-enviadas.tsx',
     'src/app/pro/solicitar-vinculo.tsx',
     'src/app/pro/invitar-persona.tsx',
     'src/components/ayuda.tsx',
     'src/components/aviso-de-llegada.tsx',
-    ...archivos(join(WEB, 'src/app/admin')).map((r) => relative(WEB, r)),
     ...archivos(join(WEB, 'src/app/invitacion')).map((r) => relative(WEB, r)),
   ];
   const conRetrato = prohibidos.filter((r) => {
@@ -171,4 +172,20 @@ test('TEST-TAG-004 · el título de ninguna pestaña lleva un nombre', () => {
     const titulo = /export const metadata[^=]*=\s*\{\s*title:\s*([^,}]+)/.exec(readFileSync(ruta, 'utf8'))?.[1];
     if (titulo) assert.match(titulo.trim(), /^'[^'$]+'$/, `${relative(WEB, ruta)}: el título es un texto fijo`);
   }
+});
+
+test('DL-219 · en Administración, el avatar va solo con la identidad (la foto de perfil) y debajo de su fuente de fotos', () => {
+  const usos = archivos(join(WEB, 'src/app/admin'))
+    .map((r) => readFileSync(r, 'utf8'))
+    .flatMap((texto) => [...texto.matchAll(/<Retrato\b[^>]*\/>/g)].map((m) => m[0]));
+  assert.ok(usos.length >= 3, 'la lista, la ficha y los pedidos');
+  for (const uso of usos) assert.match(uso, /identidad=\{/);
+  assert.match(readFileSync(join(WEB, 'src/app/admin/layout.tsx'), 'utf8'), /<FotosDeAdministracion>/);
+});
+
+test('DL-219 · el avatar con foto no muestra la foto con «Ocultar nombres» y lleva el nombre como texto alternativo', () => {
+  const retrato = readFileSync(join(WEB, 'src/components/retrato.tsx'), 'utf8');
+  assert.match(retrato, /const conFoto = !!identidad && !ocultos;/);
+  assert.match(retrato, /<img src=\{foto\.dataUrl\} alt=\{nombre \?\? ''\} loading="lazy"/);
+  assert.match(retrato, /useFotoDePerfil\(conFoto \? identidad : null, 'thumbnail', aLaVista\)/);
 });

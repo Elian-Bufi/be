@@ -30,6 +30,7 @@ import { AuditoriaService } from '../plataforma/auditoria.service';
 import { esUuid } from '../plataforma/ejecutor';
 import { IdempotenciaService, type ResultadoIdempotente } from '../plataforma/idempotencia.service';
 import { LimitadorService } from '../plataforma/limitador.service';
+import { MediosService } from '../medios/medios.service';
 import { momentoDeLaBase } from '../prisma/concurrencia';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorAutenticado } from '../sesion/sesion.guard';
@@ -96,6 +97,7 @@ export class DerechosService {
     private readonly auditoria: AuditoriaService,
     private readonly rutas: RutaDeExportacion,
     private readonly limitador: LimitadorService,
+    private readonly medios: MediosService,
   ) {}
 
   // ─── API-RGT-01 ──────────────────────────────────────────────────────────────────────────────
@@ -262,6 +264,17 @@ export class DerechosService {
           select: { ...SELECCION, titular: { select: { metodosDeAcceso: { select: { tipo: true, referencia: true, correo: true } } } } },
         });
         await this.auditar(tx, 'API-ADM-17', 'EXITO', pedido.outcome, actor.identidadId, fila.titularId, 'PedidoDeDerecho', fila.id, ctx, procedencia.requestId);
+        // DL-218: una supresión resuelta borra los certificados de sus pedidos para ser profesional (los bytes; queda el
+        // registro de cada uno en el registro de supresiones y en la auditoría).
+        if (fila.tipo === 'SUPRESION' && pedido.outcome === 'RESOLVED') {
+          const certificados = await tx.medio.findMany({ where: { propietarioId: fila.titularId, finalidad: 'CERTIFICADO_PROFESIONAL', estado: { not: 'SUPRIMIDO' } }, select: { id: true } });
+          await this.medios.suprimirCertificados(
+            tx,
+            certificados.map((c) => c.id),
+            { sujetoId: fila.titularId, actorId: actor.identidadId, motivo: 'SUPRESION_DEL_TITULAR', fundamento: '08 §18 y §19 · supresión resuelta a pedido del titular (API-ADM-17; DL-218)', ejecutor: 'API-ADM-17' },
+            ctx,
+          );
+        }
         const cuerpoDeRespuesta = {
           data: {
             ...pedidoApi(fila),

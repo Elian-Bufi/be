@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { BloqueDeEstado, Cargando, EstadoVacio } from '../../components/estados';
 import { Icono } from '../../components/icono';
+import { Retrato } from '../../components/retrato';
 import { apiAdministrativa } from '../../lib/api-administrativa';
 import { ICONO_DE_FALLA, motivoDeFalla, razonDeFalla, type MotivoDeFalla } from '../../lib/fallas';
 import { LISTA_INICIAL, useAdministracion } from '../../lib/sesion-administrativa';
@@ -245,7 +246,10 @@ export function ListaDeProfesionales() {
                   {datos.data.map((p) => (
                     <tr key={p.professionalId}>
                       <th scope="row" className="profesional-de-la-lista">
-                        <span className="profesional-de-la-lista__nombre">{p.displayName}</span>
+                        <span className="profesional-de-la-lista__nombre con-retrato">
+                          <Retrato nombre={p.displayName} identidad={p.professionalId} />
+                          {p.displayName}
+                        </span>
                         <span className="nota">{p.email ?? L.sinCorreo}</span>
                         <span className="nota">
                           {COPY_ADMINISTRACION.ficha.tipoDePerfil[p.profileType]}

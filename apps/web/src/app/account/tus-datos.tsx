@@ -91,21 +91,21 @@ export function TusDatos({ token }: { token: string }) {
 
   return (
     <section className="seccion" aria-labelledby={`${id}-titulo`}>
-      <h2 id={`${id}-titulo`}>{D.titulo}</h2>
+      <h3 id={`${id}-titulo`}>{D.titulo}</h3>
       <p>{D.queEs}</p>
       {aviso ? (
         <Aviso tipo={aviso.tipo} enfocar>
           <p>{aviso.texto}</p>
         </Aviso>
       ) : null}
-      <h3>{D.descargar.titulo}</h3>
+      <h4>{D.descargar.titulo}</h4>
       <p>{D.descargar.texto}</p>
       <div className="acciones">
         <button type="button" className="boton boton--secundario" onClick={() => void descargar()} disabled={descargando} aria-busy={descargando}>
           {descargando ? D.descargar.preparando : D.descargar.boton}
         </button>
       </div>
-      <h3>{D.pedir.titulo}</h3>
+      <h4>{D.pedir.titulo}</h4>
       <form className="formulario" onSubmit={pedir} noValidate>
         <fieldset className="campo">
           <legend>{D.pedir.tipo}</legend>
@@ -156,7 +156,7 @@ export function TusDatos({ token }: { token: string }) {
         </div>
       </form>
       <p className="nota">{D.plazos}</p>
-      <h3>{D.pedidos.titulo}</h3>
+      <h4>{D.pedidos.titulo}</h4>
       {pedidos === null ? <Cargando forma="renglones" filas={2} /> : null}
       {pedidos === 'falla' ? <ErrorConReintento mensaje={D.pedidos.sinLeer} onReintentar={() => void leer()} /> : null}
       {Array.isArray(pedidos) && pedidos.length === 0 ? <p>{D.pedidos.vacio}</p> : null}

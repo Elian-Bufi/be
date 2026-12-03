@@ -56,7 +56,7 @@ test('TEST-UX-02 · UX-D01, UX-D05 y UX-F01: el marcado de las filas y de la vue
   // UX-D01: en la fila del formulario, el nombre con su monograma es UN hijo de la grilla, con la clase que ocupa el renglón.
   const esperan = leer('app/pro/esperan-respuesta.tsx');
   const formulario = esperan.slice(esperan.indexOf('data-tipo="formulario"'), esperan.indexOf("e.tipo === 'solicitud'"));
-  assert.match(formulario, /<span className="con-retrato esperan__quien">\s*<Retrato nombre=\{quien\} \/>\s*<span>\{quien\}<\/span>\s*<\/span>/);
+  assert.match(formulario, /<span className="con-retrato esperan__quien">\s*<Retrato nombre=\{quien\}(?: identidad=\{[^}]+\})? \/>\s*<span>\{quien\}<\/span>\s*<\/span>/);
   assert.match(leer('app/globals.css'), /\.esperan__quien \{\s*grid-column: 1 \/ -1;/);
   // UX-D05: los renglones de «Te toca a vos» se tocan enteros; el verbo sigue siendo el único enlace de la fila (con el
   // nombre, que lleva a la ficha con la vuelta al Espacio).

@@ -16786,6 +16786,167 @@ details[open] > summary:not([class])::before {
   min-width: 0;
 }
 
+/* ─── DL-219 · la foto de perfil ─────────────────────────────────────────────────────────────────────────── */
+/* El avatar con foto: el mismo círculo y los mismos tamaños que el monograma, con la foto que lo cubre. */
+.retrato--foto {
+  overflow: hidden;
+  background: var(--retrato-fondo);
+}
+
+.retrato--foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+/* «Tu foto», en la cuenta: la foto grande y redonda a la izquierda; quién la ve y las acciones al lado. */
+.foto-de-perfil__cuerpo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.foto-de-perfil__circulo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 7.5rem;
+  height: 7.5rem;
+  overflow: hidden;
+  border: 1px solid var(--borde);
+  border-radius: 50%;
+  background: var(--retrato-fondo);
+  color: var(--retrato-tinta);
+}
+
+.foto-de-perfil__circulo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.foto-de-perfil__lado {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.foto-de-perfil__quien {
+  margin: 0 0 0.75rem;
+  max-width: 34rem;
+}
+
+.foto-de-perfil__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.foto-de-perfil__pregunta {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.foto-de-perfil__tipos {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.foto-de-perfil__aviso {
+  min-height: 1.4em;
+  margin: 0.75rem 0 0;
+}
+
+.foto-de-perfil__aviso:empty {
+  min-height: 0;
+  margin: 0;
+}
+
+.foto-de-perfil__aviso--mal {
+  color: var(--error);
+}
+
+/* El encuadre: el lienzo cuadrado con el círculo encima (lo de afuera, velado), y los controles debajo. */
+.recorte-de-foto {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--borde);
+}
+
+.recorte-de-foto h3 {
+  margin: 0 0 0.25rem;
+}
+
+.recorte-de-foto__cuerpo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1.5rem;
+}
+
+.recorte-de-foto__marco {
+  position: relative;
+  width: 280px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  margin: 0.75rem 0;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  background: var(--fondo-suave);
+}
+
+.recorte-de-foto__lienzo {
+  display: block;
+  max-width: 100%;
+  height: auto !important;
+  aspect-ratio: 1;
+  cursor: grab;
+  touch-action: none;
+}
+
+.recorte-de-foto__lienzo:active {
+  cursor: grabbing;
+}
+
+.recorte-de-foto__circulo {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 999px var(--velo);
+  outline: 2px solid var(--superficie);
+  pointer-events: none;
+}
+
+.recorte-de-foto__controles {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: 0.75rem;
+  max-width: 320px;
+  margin-bottom: 0.75rem;
+}
+
+.recorte-de-foto__control {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.recorte-de-foto__control input[type='range'] {
+  width: 100%;
+  accent-color: var(--enlace);
+}
+
+.recorte-de-foto__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
 .marco-de-la-ficha__nombre .retrato {
   align-self: center;
 }

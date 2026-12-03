@@ -16,6 +16,7 @@ import './pro/advisees/graficos/estilos/evolucion-y-registro-diario.css';
 import './pro/advisees/graficos/estilos/vista-general.css';
 // DL-211: los ejemplos de los vacíos y los esqueletos de carga, en su hoja.
 import './ejemplos-y-esqueletos.css';
+import './cuenta-y-roles.css';
 
 export const metadata: Metadata = {
   title: 'BE',

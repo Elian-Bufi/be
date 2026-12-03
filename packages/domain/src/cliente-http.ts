@@ -34,10 +34,17 @@ import {
 } from './contratos-perfil-propio';
 import { DetalleDeCuentaDeGoogleInexistenteSchema, DetalleDeCuentaDeGoogleSchema, RUTAS_DE_ACCESO_GOOGLE, SesionConGoogleResponseSchema } from './contratos-acceso-google';
 import { declaracionDeMayoriaDeEdad } from './mayoria-de-edad';
+import { FotoDePerfilResponseSchema, FotosDePerfilResponseSchema, QuitarFotoDePerfilResponseSchema } from './contratos-foto-de-perfil';
 import { CodigosDeRecuperacionResponseSchema, ConfiguracionDelAutenticadorResponseSchema, DetalleDeCodigoInvalidoSchema } from './contratos-administracion';
 import { ConfiguracionDeLaSesionConfirmadaResponseSchema, SegundoFactorDeLaSesionResponseSchema, SegundoFactorDeLaSesionVerificadoResponseSchema } from './segundo-factor-del-profesional';
 import { ExportacionResponseSchema, ListaDePedidosDeDerechoResponseSchema, PedidoDeDerechoResponseSchema, type CrearExportacionRequest, type CrearPedidoDeDerechoRequest } from './derechos-del-titular';
-import { MiPedidoParaSerProfesionalResponseSchema, PedidoParaSerProfesionalResponseSchema, type PedirSerProfesionalRequest } from './pedido-para-ser-profesional';
+import {
+  IntencionDeCertificadoResponseSchema,
+  MiPedidoParaSerProfesionalResponseSchema,
+  PedidoParaSerProfesionalResponseSchema,
+  type IntencionDeCertificadoRequest,
+  type PedirSerProfesionalRequest,
+} from './pedido-para-ser-profesional';
 import {
   CandidatoDeAlimentoResponseSchema,
   CandidatoDeEjercicioResponseSchema,
@@ -808,6 +815,10 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     miPedidoParaSerProfesional(token: string) {
       return llamar('GET', '/me/professional-access-request', { token, esquema: MiPedidoParaSerProfesionalResponseSchema });
     },
+    /** API-SPR-06 (DL-218): la intención de subida del certificado del pedido, con su ruta firmada (los bytes van por API-MED-02). */
+    intencionDeCertificado(token: string, cuerpo: IntencionDeCertificadoRequest, claveDeIdempotencia: string) {
+      return llamar('POST', '/me/professional-access-request/certificate/upload-intents', { token, cuerpo, claveDeIdempotencia, esquema: IntencionDeCertificadoResponseSchema });
+    },
     // ─── UF-06 (DL-169): los derechos de la persona ───────────────────────────────────────────────────
     /** API-RGT-01: pedir el acceso, la rectificación o la supresión, con su clave de idempotencia. */
     pedirUnDerecho(token: string, pedido: CrearPedidoDeDerechoRequest, claveDeIdempotencia: string) {
@@ -1430,6 +1441,19 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
      */
     accederAMedio(token: string, medioId: string, variante?: VarianteDeMedio) {
       return llamar('GET', `/media/${encodeURIComponent(medioId)}/access${query({ variant: variante })}`, { token, esquema: AccesoAMedioResponseSchema });
+    },
+    // ─── FPF · la foto de perfil (DL-219) ─────────────────────────────────────────────────────
+    /** API-FPF-01: las fotos de perfil de varias identidades que esta cuenta puede ver (las demás no vienen). */
+    fotosDePerfil(token: string, identidades: readonly string[]) {
+      return llamar('GET', `/profile-photos?identityIds=${identidades.map(encodeURIComponent).join(',')}`, { token, esquema: FotosDePerfilResponseSchema });
+    },
+    /** API-FPF-02: la foto de perfil de una identidad (404 sin foto o si no la puede ver). */
+    fotoDePerfil(token: string, identidadId: string) {
+      return llamar('GET', `/identities/${encodeURIComponent(identidadId)}/profile-photo`, { token, esquema: FotoDePerfilResponseSchema });
+    },
+    /** API-FPF-03: quitar la foto de perfil propia. */
+    quitarMiFotoDePerfil(token: string, claveDeIdempotencia: string) {
+      return llamar('DELETE', '/me/profile-photo', { token, claveDeIdempotencia, esquema: QuitarFotoDePerfilResponseSchema });
     },
     /** API-MED-05: supresión a pedido de una foto propia de una comida. */
     suprimirMedio(token: string, medioId: string, claveDeIdempotencia: string) {

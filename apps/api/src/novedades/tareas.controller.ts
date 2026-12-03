@@ -6,6 +6,7 @@ import { ENTORNO } from '../config/tokens';
 import { contextoDe, type SolicitudConContexto } from '../http/contexto';
 import { errores } from '../http/errores';
 import { validarCuerpo } from '../http/validacion';
+import { MediosService } from '../medios/medios.service';
 import { RecordatoriosService } from './recordatorios.service';
 
 /** Compara sin revelar por el tiempo cuánto del secreto coincide: las dos huellas tienen siempre el mismo largo. */
@@ -28,14 +29,18 @@ export class TareasController {
   constructor(
     @Inject(ENTORNO) private readonly entorno: Entorno,
     private readonly recordatorios: RecordatoriosService,
+    private readonly medios: MediosService,
   ) {}
 
   @Post('reminder-runs')
   @HttpCode(200)
-  correr(@Headers('authorization') autorizacion: string | undefined, @Body() cuerpo: unknown, @Req() req: SolicitudConContexto): Promise<unknown> {
+  async correr(@Headers('authorization') autorizacion: string | undefined, @Body() cuerpo: unknown, @Req() req: SolicitudConContexto): Promise<unknown> {
     const secreto = this.entorno.secretoDeTareas;
     if (!secreto || !autorizacion || !mismoSecreto(autorizacion, `Bearer ${secreto}`)) throw errores.recursoNoEncontrado();
     const pedido = validarCuerpo(CorridaDeRecordatoriosRequestSchema, cuerpo);
+    // DL-218: de paso, el plazo de los certificados que ningún pedido cita (24 horas). Antes de los recordatorios, que
+    // fuera de su franja responden 409; un error del barrido no frena los recordatorios.
+    await this.medios.barrerCertificadosSinPedido(contextoDe(req)).catch(() => 0);
     return this.recordatorios.correr(pedido.slot ?? null, contextoDe(req));
   }
 }

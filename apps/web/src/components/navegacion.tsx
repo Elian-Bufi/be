@@ -12,6 +12,7 @@ import { Enlace } from './enlace';
 import { usePathname } from 'next/navigation';
 import { useRef } from 'react';
 import { useActualALaVista } from './pestanas';
+import { useRoles } from '../lib/roles';
 
 /** DL-211: «Inicio» primero (`/account/home`, adonde entra la persona) y «Cuenta», la configuración, al final. */
 const DE_CUENTA = [
@@ -34,8 +35,13 @@ const PROFESIONAL = [
 
 type EnlaceDeLaBarra = { readonly href: string; readonly texto: string; readonly tambien?: readonly string[] };
 
+/** DL-218: con el espacio profesional, la barra de la persona lo ofrece al final; aparece solo cuando la API lo informa. */
+const AL_ESPACIO_PROFESIONAL = { href: '/pro', texto: 'Espacio profesional' } as const;
+
 export function NavegacionDeCuenta() {
-  return <Navegacion etiqueta="Tu cuenta" enlaces={DE_CUENTA} />;
+  const { lectura } = useRoles();
+  const conEspacio = lectura.tipo === 'listo' && lectura.roles.esProfesional;
+  return <Navegacion etiqueta="Tu cuenta" enlaces={conEspacio ? [...DE_CUENTA, AL_ESPACIO_PROFESIONAL] : DE_CUENTA} />;
 }
 
 export function NavegacionProfesional() {
