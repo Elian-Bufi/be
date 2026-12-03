@@ -113,6 +113,16 @@ test('TEST-CTA-WEB-01 · DL-218: entrada, cambio de entorno, Cuenta en tres bloq
   assert.match(FORM, /className=\{`casilla-grande\$\{marcada/);
   assert.match(FORM, /<Icono nombre=\{ICONO_DEL_AREA\[a\]\} tamano=\{24\} \/>/);
   assert.match(FORM, /className="acciones formulario-del-pedido__pie"/);
+  // 7. El certificado: se sube al enviar (API-SPR-06 y API-MED-02) y viaja en el pedido; quien lo pidió lo ve con API-MED-03;
+  //    Administración, con API-SPR-07, en una pestaña nueva (la pestaña se abre en el clic: el navegador no la bloquea).
+  assert.match(FORM, /api\.intencionDeCertificado\(token, \{ contentType: tipo, byteSize: certificado\.archivo\.size \}, claveDelCertificado\.current\)/);
+  assert.match(FORM, /api\.subirMedio\(intencion\.datos\.data\.uploadPath, certificado\.archivo, tipo\)/);
+  assert.match(FORM, /certificateMediaId,\n/);
+  assert.match(FORM, /accept="application\/pdf,\.pdf,image\/jpeg,image\/png,image\/webp"/);
+  assert.match(PEDIDOS, /apiAdministrativa\.accesoAlCertificadoDelPedido\(token, pedido\.requestId\)/);
+  assert.match(PEDIDOS, /abrirEnOtraPestana\(/);
+  assert.match(leer('lib/abrir-en-otra-pestana.ts'), /const ventana = typeof window === 'undefined' \? null : window\.open\('', '_blank'\);/);
+  assert.match(leer('lib/abrir-en-otra-pestana.ts'), /ventana\.opener = null;/);
   // 8. Administración: debajo de «Suspender» y «Retirar habilitación», la diferencia, con los textos del dominio.
   assert.match(FICHA, /<DiferenciaDeLasDecisiones decisiones=\{area\.availableDecisions\} \/>/);
   assert.match(FICHA, /const D = COPY_ADMINISTRACION\.diferenciaDeLasDecisiones;/);

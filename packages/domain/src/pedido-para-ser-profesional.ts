@@ -127,6 +127,9 @@ export const IntencionDeCertificadoResponseSchema = z.strictObject({
 });
 export type IntencionDeCertificadoResponse = z.infer<typeof IntencionDeCertificadoResponseSchema>;
 
+/** DL-218 · el código de `details.issues` de un certificado que no se puede citar (ajeno, pendiente, suprimido o de otra finalidad). */
+export const ISSUE_DEL_CERTIFICADO = { INVALIDO: 'CERTIFICATE_INVALID' } as const;
+
 /** Lo que el cliente revisa antes de subir un certificado (el servidor repite todo y además mira el contenido). */
 export type ProblemaDelCertificado = 'TIPO' | 'TAMANO' | 'VACIO';
 export function problemaDelCertificado(archivo: { readonly type: string; readonly size: number }): ProblemaDelCertificado | null {
@@ -338,6 +341,7 @@ export const COPY_SER_PROFESIONAL = {
     VACIO: 'El archivo está vacío.',
     SUBIDA: 'No pudimos subir el certificado. Probá de nuevo.',
     CONTENIDO: 'No pudimos leer el archivo como PDF o como imagen. Probá con otro.',
+    CERTIFICATE_INVALID: 'El certificado ya no está disponible: elegí el archivo de nuevo.',
   } as Readonly<Record<string, string>>,
   noSePudoAbrir: 'No pudimos abrir el certificado. Probá de nuevo.',
   pasoComentario: 'Algo más (opcional)',

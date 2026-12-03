@@ -70,13 +70,19 @@ export async function armarExportacion(tx: Tx, titularId: string, dominios: read
       SELECT to_jsonb(d) - 'procedencia' AS "fila" FROM "registro_diario" d
        WHERE d."asesorado_id" = ${titularId}::uuid ORDER BY d."fecha", d."version"`),
     // DL-210: sus pedidos para ser profesional, con cómo terminó cada uno (sin quién lo resolvió: es de otra persona).
+    // DL-218: con su certificado, si lo lleva: qué es, cuánto pesa, cuándo se subió y si se suprimió (los datos, como los de
+    // sus fotos; el archivo lo ve en su cuenta mientras está guardado).
     pedidosParaSerProfesional: await filas(tx.$queryRaw`
       SELECT jsonb_build_object(
                'pedido', to_jsonb(p) - 'procedencia',
                'resolucion', CASE WHEN r."pedido_id" IS NULL THEN NULL
-                                  ELSE jsonb_build_object('tipo', r."tipo", 'motivo', r."motivo", 'momento', r."momento_de_ocurrencia") END) AS "fila"
+                                  ELSE jsonb_build_object('tipo', r."tipo", 'motivo', r."motivo", 'momento', r."momento_de_ocurrencia") END,
+               'certificado', CASE WHEN m."id" IS NULL THEN NULL
+                                   ELSE jsonb_build_object('medio', m."id", 'tipo', m."tipo_procesado", 'bytes', m."bytes_procesados", 'estado', m."estado",
+                                                           'subido', m."momento_de_subida", 'suprimido', m."momento_de_supresion") END) AS "fila"
         FROM "pedido_para_ser_profesional" p
         LEFT JOIN "resolucion_de_pedido_para_ser_profesional" r ON r."pedido_id" = p."id"
+        LEFT JOIN "medio" m ON m."id" = p."certificado_medio_id"
        WHERE p."identidad_id" = ${titularId}::uuid ORDER BY p."momento_de_ocurrencia"`),
     notasDeCoordinacion: await filas(tx.$queryRaw`
       SELECT jsonb_build_object(

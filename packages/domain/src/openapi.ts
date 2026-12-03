@@ -5934,7 +5934,7 @@ const DEFINIDAS: readonly Operacion[] = [
       422: ['VALIDATION_FAILED', 'FILE_TYPE_NOT_ALLOWED', 'FILE_SIZE_NOT_ALLOWED'],
       429: ['RATE_LIMITED'],
     },
-    fuente: 'DL-218 (decisión de Dirección del 2026-12-03: el certificado es opcional, a ratificar) · DL-120 (medios privados) · 08 §21 · ID propio de BE (familia SPR)',
+    fuente: 'DL-218 (decisión de Dirección del 2026-12-03: el certificado es opcional, a ratificar), sobre el pedido de DL-210 · DL-120 (medios privados) · 08 §21 · ID propio de BE (familia SPR)',
   },
   {
     id: 'API-SPR-07',
@@ -5946,7 +5946,7 @@ const DEFINIDAS: readonly Operacion[] = [
     request: CuerpoVacioSchema,
     exitos: [{ status: 200, schema: AccesoAMedioResponseSchema }],
     errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'] },
-    fuente: 'DL-218 (decisión de Dirección del 2026-12-03) · 09v8 «Admin verificación reads · Audit REQUIRED» · 08 §21 · ID propio de BE (familia SPR)',
+    fuente: 'DL-218 (decisión de Dirección del 2026-12-03), sobre el pedido de DL-210 · 09v8 «Admin verificación reads · Audit REQUIRED» · 08 §21 · ID propio de BE (familia SPR)',
   },
 ];
 

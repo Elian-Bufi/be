@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Headers, HttpCode, Param, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
-import { HEADER_IDEMPOTENCY_KEY, type ListaDePedidosParaSerProfesionalResponse, type MiPedidoParaSerProfesionalResponse } from '@be/domain';
+import { HEADER_IDEMPOTENCY_KEY, type AccesoAMedioResponse, type ListaDePedidosParaSerProfesionalResponse, type MiPedidoParaSerProfesionalResponse } from '@be/domain';
 import type { Response } from 'express';
 import { contextoDe, type SolicitudConContexto } from '../http/contexto';
 import { sinParametrosDeQuery } from '../http/validacion';
@@ -42,6 +42,32 @@ export class PedidosParaSerProfesionalController {
   miPedido(@Query() query: Record<string, unknown>, @Req() req: Solicitud): Promise<MiPedidoParaSerProfesionalResponse> {
     sinParametrosDeQuery(query);
     return this.pedidos.miPedido(actorDe(req));
+  }
+
+  /** API-SPR-06 (DL-218) — SESSION, Idempotency-Key requerida: la intención de subida del certificado. */
+  @Post('me/professional-access-request/certificate/upload-intents')
+  @UseGuards(SesionGuard)
+  async intencionDeCertificado(
+    @Body() cuerpo: unknown,
+    @Headers(HEADER_IDEMPOTENCY_KEY) clave: string | undefined,
+    @Query() query: Record<string, unknown>,
+    @Req() req: Solicitud,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<unknown> {
+    sinParametrosDeQuery(query);
+    const r = await this.pedidos.intencionDeCertificado(actorDe(req), cuerpo, clave, contextoDe(req));
+    res.status(r.estadoHttp);
+    return r.cuerpo;
+  }
+
+  /** API-SPR-07 (DL-218) — SESSION_MFA: la ruta de lectura del certificado de un pedido; la lectura queda registrada. */
+  @Post('admin/professional-access-requests/:requestId/certificate/access')
+  @HttpCode(200)
+  @OperacionAdministrativa('API-SPR-07')
+  @UseGuards(SesionAdministrativaGuard, SegundoFactorGuard)
+  accesoAlCertificado(@Param('requestId') pedidoId: string, @Body() cuerpo: unknown, @Query() query: Record<string, unknown>, @Req() req: SolicitudDeAdministracion): Promise<AccesoAMedioResponse> {
+    sinParametrosDeQuery(query);
+    return this.pedidos.accesoAlCertificado(actorAdministrativoDe(req), pedidoId, cuerpo, contextoDe(req));
   }
 
   /** API-SPR-03 — SESSION_MFA. La página va en el cuerpo. */

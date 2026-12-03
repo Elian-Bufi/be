@@ -62,7 +62,7 @@ describe('DL-210 · el pedido para ser profesional', () => {
   it('pedir, verlo pendiente, incorporar desde el pedido y quedar profesional con la misma sesión', async () => {
     const c = await cuentaNueva('feliz');
     // Antes de pedir: no es profesional y no tiene pedido; tampoco el espacio profesional.
-    expect(await miPedido(c.token)).toEqual({ isProfessional: false, request: null });
+    expect(await miPedido(c.token)).toEqual({ isProfessional: false, request: null, areas: [] });
     expect((await conSesion(app, c.token).get('/api/v1/me').expect(200)).body.data.actorCapabilities).toEqual([]);
 
     const r = await pedir(c.token, { ...PEDIDO, professionalName: '  Lic.  Pedido   Sintético ' }).expect(201);

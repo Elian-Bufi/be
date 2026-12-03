@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { MediosModule } from '../medios/medios.module';
 import { SesionModule } from '../sesion/sesion.module';
 import { DerechosController } from './derechos.controller';
 import { DerechosService } from './derechos.service';
@@ -9,7 +10,8 @@ import { RutaDeExportacion } from './ruta-de-exportacion';
  * Exporta el servicio para Administración, que resuelve los pedidos (API-ADM-16 y 17) desde su propio controlador.
  */
 @Module({
-  imports: [SesionModule],
+  // DL-218: resolver una supresión suprime los certificados de los pedidos para ser profesional (MediosService).
+  imports: [SesionModule, MediosModule],
   controllers: [DerechosController],
   providers: [DerechosService, RutaDeExportacion],
   exports: [DerechosService],
