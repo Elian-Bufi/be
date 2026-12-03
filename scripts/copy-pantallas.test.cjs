@@ -136,6 +136,10 @@ const DOMINIOS = [
       // DL-198: el esfuerzo de la sesión al terminar y el rótulo de la semana de la fase.
       inicio('esfuerzo-de-la-sesion.tsx'),
       movil('esfuerzo-de-la-sesion.ts'),
+      // Rediseño de Entrenamiento (maqueta aprobada el 2026-12-03): las miniaturas, la silueta, el Plan, el gráfico por
+      // semana de Historial y sus textos. Hechas sobre previstas no es «cumplimiento»; una semana sin registro no es cero.
+      ...['miniaturas-de-la-sesion.tsx', 'plan-por-serie.tsx', 'grafico-de-semanas.tsx', 'historial.tsx'].map(inicio),
+      ...['esquema-de-la-sesion.ts', 'zonas-de-la-sesion.ts', 'semanas-de-entrenamiento.ts', 'historial-en-filas.ts'].map(movil),
       // WP-APP-VUELTA-DE-ROSCA (DL-166): la sesión con el descanso automático y el desglose de «Tu historial».
       ...SESION_DE_LA_VUELTA,
       ...INICIO_Y_NOVEDADES,

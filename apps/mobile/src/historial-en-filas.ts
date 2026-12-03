@@ -19,7 +19,7 @@ import {
   type HistorialDeEntrenamientoResponse,
   type ResumenDeVersionDePlanDeEntrenamiento,
 } from '@be/domain';
-import { dia, diaYMes, fechaCivil } from './formato';
+import { dia, diaDeLaSemana, diaYMes, fechaCivil } from './formato';
 
 type Ejecucion = HistorialDeEntrenamientoResponse['data']['executions'][number];
 
@@ -42,6 +42,11 @@ export interface FilaDelHistorial {
   readonly detalle: string | null;
   /** Lo que dice TalkBack: «Piernas A, 9 de noviembre, realizada. Ver la sesión». */
   readonly paraLeer: string;
+  /**
+   * Rediseño (maqueta del 2026-12-03): el día de la semana en corto («lun»), para la fila compacta de una sesión, con la
+   * fecha debajo. Los planes no lo llevan.
+   */
+  readonly diaCorto?: string;
 }
 
 const enMinuscula = (texto: string): string => texto.charAt(0).toLocaleLowerCase('es-AR') + texto.slice(1);
@@ -63,6 +68,7 @@ export function filaDeSesion(e: Ejecucion): FilaDelHistorial {
     hecha,
     detalle,
     paraLeer: `${titulo}, ${diaYMes(e.date)}, ${enMinuscula(estado)}.${detalle ? ` ${detalle}.` : ''} ${COPY_ENTRENAMIENTO.verLaSesion}`,
+    diaCorto: diaDeLaSemana(e.date).slice(0, 3),
   };
 }
 

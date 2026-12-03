@@ -31,6 +31,8 @@ import { Ejemplo, useEjemplosVisibles } from '../ejemplo';
 import { filasDelHistorialDeEjemplo, seMuestraElEjemplo, vacioDeLaLista } from '../ejemplos-en-el-telefono';
 import { dia, ultimosDiasEnZona, ultimosDiasHasta } from '../formato';
 import { DIAS_DEL_HISTORIAL, filaDePlan, filaDeSesion, TEXTOS_DEL_HISTORIAL, type FilaDelHistorial } from '../historial-en-filas';
+import { agendaDeLasSemanas, semanasDelHistorial, TEXTOS_DE_LAS_SEMANAS } from '../semanas-de-entrenamiento';
+import { GraficoDeSemanas } from './grafico-de-semanas';
 import { Icono } from '../icono';
 import { desgloseDeActividad } from '../inicio-de-hoy';
 import { memoria, useLecturaRecordada } from '../lecturas';
@@ -85,6 +87,26 @@ function DesgloseDe30Dias({ token, sesionPerdida }: { token: string; sesionPerdi
   return <Parrafo>{desgloseDeActividad(r.datos).texto}</Parrafo>;
 }
 
+/**
+ * Rediseño (maqueta del 2026-12-03) · el gráfico de las últimas 8 semanas: las sesiones hechas (de la lista de 90 días que
+ * ya se leyó) y, si el plan vigente tiene agenda (API-AGE-01, la misma lectura y la misma clave que Hoy), las previstas.
+ * Mientras la agenda se lee, no se dibuja (sin agenda las previstas no existen: no se muestran de más ni de menos). Si la
+ * agenda no se pudo leer, van solo las hechas.
+ */
+function SemanasDelHistorial({ token, ejecuciones, sesionPerdida }: { token: string; ejecuciones: readonly Ejecucion[]; sesionPerdida: (r: Resultado<unknown>) => boolean }) {
+  const hoy = useDiaDeLaApi();
+  const pedirAgenda = useCallback(() => api.agendaDeEntrenamiento(token), [token]);
+  const { r } = useLecturaRecordada(token, `entrenamiento-agenda:${hoy}`, pedirAgenda, sesionPerdida);
+  if (!r) return null;
+  const a = r.ok && r.datos.data.planState === 'AVAILABLE' ? agendaDeLasSemanas(r.datos.data) : null;
+  const semanas = semanasDelHistorial({ hoy, ejecuciones: ejecuciones.map((e) => ({ date: e.date, hecha: filaDeSesion(e).hecha })), agenda: a });
+  return (
+    <Seccion titulo={TEXTOS_DE_LAS_SEMANAS.porSemana}>
+      <GraficoDeSemanas semanas={semanas} />
+    </Seccion>
+  );
+}
+
 export function ContenidoDelHistorial({
   token,
   identidadId,
@@ -122,7 +144,8 @@ export function ContenidoDelHistorial({
 
   return (
     <View>
-      <Parrafo tenue>{COPY_ENTRENAMIENTO.historialIntro}</Parrafo>
+      {/* Rediseño (maqueta del 2026-12-03): arriba, el gráfico por semana en lugar del párrafo de explicación. */}
+      {sinA3 || sesiones.tipo !== 'listo' ? null : <SemanasDelHistorial token={token} ejecuciones={sesiones.datos} sesionPerdida={sesionPerdida} />}
       {/* DL-166 (AV-07, AVD-2): el desglose de los últimos 30 días, con la misma lectura que el número de Inicio. */}
       {sinA3 ? null : <DesgloseDe30Dias token={token} sesionPerdida={sesionPerdida} />}
 
@@ -181,21 +204,37 @@ function EjemploDelHistorial() {
  * suma una superficie, solo la línea que la separa de la siguiente. Se toca entera y TalkBack la lee como un botón.
  */
 function FilaQueAbreElHistorial({ fila, ultima, onPress }: { fila: FilaDelHistorial; ultima: boolean; onPress: () => void }) {
+  const compacta = fila.diaCorto !== undefined;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={fila.paraLeer} onPress={onPress} style={({ pressed }) => [estilos.fila, !ultima && estilos.conLinea, pressed && estilos.presionada]}>
-      <View style={estilos.textos} accessible={false} importantForAccessibility="no-hide-descendants">
-        <Text style={estilos.titulo}>{fila.titulo}</Text>
-        <View style={estilos.lineaDeEstado}>
-          {fila.fecha ? <Text style={estilos.fecha}>{fila.fecha}</Text> : null}
-          {fila.estado ? <Insignia texto={fila.estado} hecha={fila.hecha} /> : null}
+    <Pressable accessibilityRole="button" accessibilityLabel={fila.paraLeer} onPress={onPress} style={({ pressed }) => [estilos.fila, compacta && estilos.compacta, !ultima && estilos.conLinea, pressed && estilos.presionada]}>
+      {/* Rediseño (maqueta del 2026-12-03): la sesión en una fila más baja, con el día a la izquierda y el estado a la derecha. */}
+      {compacta ? (
+        <View style={estilos.dia} importantForAccessibility="no-hide-descendants">
+          <Text style={estilos.diaCorto}>{fila.diaCorto}</Text>
+          <Text style={estilos.diaFecha}>{fila.fecha}</Text>
         </View>
+      ) : null}
+      <View style={estilos.textos} accessible={false} importantForAccessibility="no-hide-descendants">
+        <Text style={estilos.titulo} numberOfLines={compacta ? 1 : undefined}>
+          {fila.titulo}
+        </Text>
+        {compacta ? null : (
+          <View style={estilos.lineaDeEstado}>
+            {fila.fecha ? <Text style={estilos.fecha}>{fila.fecha}</Text> : null}
+            {fila.estado ? <Insignia texto={fila.estado} hecha={fila.hecha} /> : null}
+          </View>
+        )}
         {fila.detalle ? (
           <Text style={estilos.detalle} numberOfLines={1}>
             {fila.detalle}
           </Text>
         ) : null}
       </View>
-      <Icono nombre="derecha" tamano={20} tono="tenue" />
+      {compacta ? (
+        <View importantForAccessibility="no-hide-descendants">{fila.estado ? <Insignia texto={fila.estado} hecha={fila.hecha} /> : null}</View>
+      ) : (
+        <Icono nombre="derecha" tamano={20} tono="tenue" />
+      )}
     </Pressable>
   );
 }
@@ -203,6 +242,11 @@ function FilaQueAbreElHistorial({ fila, ultima, onPress }: { fila: FilaDelHistor
 const estilos = estilosPorTema((COLOR) => ({
   periodo: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: COLOR.tenue, marginTop: -2, marginBottom: 4 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 10 },
+  // La fila de una sesión, más baja: sigue en 48 dp, el mínimo que se toca.
+  compacta: { minHeight: 48, paddingVertical: 8, gap: 10 },
+  dia: { width: 48 },
+  diaCorto: { fontSize: 12, lineHeight: 15, color: COLOR.tenue },
+  diaFecha: { fontSize: 15, lineHeight: 19, fontWeight: '700', color: COLOR.texto, fontVariant: ['tabular-nums'] },
   conLinea: { borderBottomWidth: 1, borderBottomColor: COLOR.borde },
   presionada: { opacity: 0.6 },
   textos: { flex: 1, gap: 2 },

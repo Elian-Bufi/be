@@ -242,7 +242,7 @@ export const TEXTOS_DE_LAS_MINIATURAS = {
 const estilos = estilosPorTema((COLOR) => ({
   caja: { borderRadius: 14, backgroundColor: COLOR.iconoFondo, alignItems: 'center', justifyContent: 'center' },
   dosVistas: { flexDirection: 'row', gap: 3 },
-  capa: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  capa: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   carrusel: { gap: 10, paddingVertical: 2, paddingRight: 24 },
   grilla: { flexDirection: 'row', flexWrap: 'wrap', columnGap: ESPACIO_DE_LA_GRILLA, rowGap: 12 },
   celda: { flex: 1 },
