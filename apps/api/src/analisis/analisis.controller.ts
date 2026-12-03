@@ -10,6 +10,7 @@ import {
   paginarEntradas,
   PROYECCIONES_DERIVADAS,
   estimacionDeFuerzaDelPeriodo,
+  entrenamientoIndicadoYRegistrado,
   type EstimacionDeFuerzaApi,
   type Alcance,
   type DominioDeAnalisis,
@@ -40,7 +41,17 @@ import {
   entradasDeVersiones,
   NombresDeAutores,
 } from './lectura-linea-de-tiempo';
-import { basesDeLasVersiones, DERIVACION, objetivosDeLasVersiones, proyeccionAntropometrica, proyeccionDeEntrenamiento, proyeccionNutricional, versionesParaLasComidas } from './lectura-proyecciones';
+import {
+  basesDeLasVersiones,
+  DERIVACION,
+  instantaneasDeEntrenamiento,
+  objetivosDeLasVersiones,
+  proyeccionAntropometrica,
+  proyeccionDeEntrenamiento,
+  proyeccionNutricional,
+  versionesParaLasComidas,
+} from './lectura-proyecciones';
+import { zonasDeEjercicios } from '../entrenamiento/catalogo-visual';
 import { vigentesDe } from '../entrenamiento/series-observadas.service';
 import { nombreVisibleDe } from '../entrenamiento/lectura-entrenamiento';
 
@@ -55,7 +66,11 @@ const ALCANCE_DE_LA_CLAVE: Readonly<Record<ConsultaDeProyeccion['clave'], Alcanc
   TRAINING_PERSONAL_RECORDS: 'ENTRENAMIENTO',
   TRAINING_WORK_DISTRIBUTION_BY_MUSCLE_ZONE: 'ENTRENAMIENTO',
   TRAINING_STRENGTH_ESTIMATE_BY_EXERCISE: 'ENTRENAMIENTO',
+  TRAINING_PRESCRIBED_VS_RECORDED: 'ENTRENAMIENTO',
 };
+
+/** Las claves que BE deriva además de las tres del 09 con derivación (DL-171 y DL-217). */
+const DERIVADAS_DE_BE: readonly string[] = ['TRAINING_STRENGTH_ESTIMATE_BY_EXERCISE', 'TRAINING_PRESCRIBED_VS_RECORDED'];
 
 const DOMINIO: Readonly<Record<Alcance, DominioDeAnalisis>> = { NUTRICION: 'NUTRITION', ENTRENAMIENTO: 'TRAINING', ANTROPOMETRIA: 'ANTHROPOMETRY' };
 
@@ -192,7 +207,7 @@ export class AnalisisController {
       return { data: { ...base, partialView: true, generatedAt: new Date().toISOString(), dataState: 'NOT_AVAILABLE_TO_VIEW', reason: null, derivation: null, sourceDomains: [], result: null } };
     }
     // Las cinco claves sin especificación: el 09 exige una que BE no tiene. No se inventan datos ni una pantalla operativa.
-    if (!(PROYECCIONES_DERIVADAS as readonly string[]).includes(consulta.clave) && consulta.clave !== 'TRAINING_STRENGTH_ESTIMATE_BY_EXERCISE') {
+    if (!(PROYECCIONES_DERIVADAS as readonly string[]).includes(consulta.clave) && !DERIVADAS_DE_BE.includes(consulta.clave)) {
       return {
         data: { ...base, partialView: false, generatedAt: new Date().toISOString(), dataState: 'INSUFFICIENT_INFORMATION', reason: 'SPECIFICATION_PENDING', derivation: null, sourceDomains: [DOMINIO[alcance]], result: null },
       };
@@ -284,6 +299,41 @@ export class AnalisisController {
           vigencias: vigenciasEnElPeriodo(d.versiones, 'TRAINING', desde, hasta),
         });
         const hay = resultado.estimate ? resultado.estimate.points.length > 0 : resultado.exercises.length > 0;
+        return respuesta(d.ahora.toISOString(), hay, resultado, d.deOtros);
+      }
+      case 'TRAINING_PRESCRIBED_VS_RECORDED': {
+        // DL-217: lo indicado (la agenda y el plan de cada versión) y lo registrado (las sesiones y sus series), en una
+        // foto. Las zonas son las vigentes del catálogo para cada ejercicio, el de la prescripción o el sustituto.
+        const d = await leer(async (tx) => {
+          const ejecuciones = await ejecucionesDelPeriodo(tx, this.ejecuciones, profesionalId, titularId, desde, hasta);
+          const versiones = await versionesActivadas(tx, 'ENTRENAMIENTO', profesionalId, titularId);
+          const tocan = versiones.filter((v) => v.desde <= hasta && (v.hasta === null || v.hasta > desde));
+          const instantaneas = await instantaneasDeEntrenamiento(tx, tocan);
+          const realizadas = [...new Set(ejecuciones.flatMap((x) => [...x.original.exercises, ...x.corrections.flatMap((c) => c.correction.exercises)].map((e) => e.performedExerciseVersionId)))];
+          const deLasVersiones = realizadas.length > 0 ? await tx.versionDeEjercicio.findMany({ where: { id: { in: realizadas } }, select: { id: true, ejercicioId: true } }) : [];
+          const delPlan = [...instantaneas.values()].flatMap((i) => (i ? Object.values(i.ejercicios).map((e) => e.exerciseId) : []));
+          const ejercicioIds = [...new Set([...ejecuciones.flatMap((x) => x.plannedSession.prescriptions.map((p) => p.exerciseId)), ...deLasVersiones.map((v) => v.ejercicioId), ...delPlan])];
+          return {
+            ahora: await momentoDeLaBase(tx),
+            ejecuciones,
+            versiones,
+            tocan,
+            instantaneas,
+            ejercicioDeLaVersion: new Map(deLasVersiones.map((v) => [v.id.toLowerCase(), v.ejercicioId.toLowerCase()])),
+            zonas: await zonasDeEjercicios(tx, ejercicioIds),
+            deOtros: await hayRegistrosDeOtros(tx, 'ENTRENAMIENTO', profesionalId, titularId, desde, hasta),
+          };
+        });
+        const resultado = entrenamientoIndicadoYRegistrado({
+          desde,
+          hasta,
+          ejecuciones: d.ejecuciones,
+          versiones: d.tocan.map((v) => ({ id: v.id, desde: v.desde, hasta: v.hasta, instantanea: d.instantaneas.get(v.id) ?? null })),
+          vigencias: vigenciasEnElPeriodo(d.versiones, 'TRAINING', desde, hasta),
+          zonasDe: (exerciseId) => d.zonas.get(exerciseId.toLowerCase())?.zonas ?? [],
+          ejercicioDeLaVersion: (versionId) => d.ejercicioDeLaVersion.get(versionId.toLowerCase()) ?? null,
+        });
+        const hay = resultado.sessions.length > 0 || resultado.plannedDates.length > 0;
         return respuesta(d.ahora.toISOString(), hay, resultado, d.deOtros);
       }
       case 'ANTHROPOMETRY_LONGITUDINAL': {

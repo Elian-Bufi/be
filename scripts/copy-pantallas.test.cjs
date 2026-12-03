@@ -386,6 +386,15 @@ const PORCENTAJES_DE_LA_FICHA = [
   // la barra de la última toma, junto a sus kilos. El 100 % es el peso de esa toma: dice de qué está hecho, no cuánto se
   // cumplió. Se escribe en un solo lugar, `porcentajeEnPalabras`.
   'composicion.ts · %',
+  // La Vista general de la ficha (maqueta aprobada por Elián el 2026-12-03, sobre su decisión del 18/11: «% permitido con su
+  // base y su número real al lado; nunca cumplimiento»). Cada «%» es una PARTE de un todo con su base escrita: los macros
+  // como parte de las kcal, las series por zona como parte de las series, y la composición de la toma (TB-51). Los anillos
+  // suman 100 % y su pie lo dice: muestran el reparto, no un avance. La unidad sale de `porcentaje` y de las celdas de las
+  // tablas «Ver los números».
+  'resumen-area.tsx · %',
+  'resumen-area.tsx · %)',
+  'resumen-area.tsx · Afuera el objetivo, adentro lo registrado. Base: las kcal de los tres macros (4, 4 y 9 por gramo). Cada anillo suma 100 %: muestra el reparto, no un avance.',
+  'resumen-area.tsx · Afuera el plan vigente; adentro lo registrado en el período (1 por serie si la zona es principal, ½ si es secundaria, sin el calentamiento). Cada anillo suma 100 %: muestra el reparto, no un avance.',
 ];
 
 test('T13 · el copy de la ficha del asesorado no tiene puntajes, juicios ni huecos completados; sus porcentajes son el cambio relativo y el de la composición (TB-51)', () => {

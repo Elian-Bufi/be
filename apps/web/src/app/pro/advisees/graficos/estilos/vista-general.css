@@ -1,0 +1,859 @@
+/*
+ * La Vista general de la ficha (rediseño del 2026-12-03; maqueta `res-herramientas/fuente.html`, con las tres críticas):
+ * las tres tarjetas comparten filas (`subgrid`) desde 1200 px; más angosto, una tarjeta por fila con su contenido en dos
+ * columnas, y en el teléfono una sola. Los colores son los tokens del repo, en Claro y en Azul noche.
+ */
+
+.vista-general {
+  --vg-dato: var(--grafico-dato);
+  --vg-prot: var(--composicion-libre);
+  --vg-carb: var(--metrica-4);
+  --vg-gras: var(--composicion-grasa);
+  --vg-musc: var(--composicion-libre);
+  --vg-grasa: var(--composicion-grasa);
+  --vg-resto: var(--composicion-otros);
+}
+
+.vista-general .area[data-area='NUTRICION'] {
+  --vg-acento: var(--metrica-3);
+}
+
+.vista-general .area[data-area='ENTRENAMIENTO'] {
+  --vg-acento: var(--metrica-1);
+}
+
+.vista-general .area[data-area='ANTROPOMETRIA'] {
+  --vg-acento: var(--metrica-2);
+}
+
+/* La tarjeta: una rejilla propia (sin subgrid, en una columna) con aire entre las filas. */
+.vista-general > .area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  row-gap: 1.25rem;
+  padding: 1.25rem 1.375rem 1.375rem;
+  border-radius: 16px;
+}
+
+.vista-general > .area > * {
+  min-width: 0;
+}
+
+.vista-general .area__cabecera {
+  margin-bottom: 0;
+}
+
+.vista-general .area__cabecera h2 {
+  gap: 0.65rem;
+  font-size: 1.1875rem;
+}
+
+.area__icono {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--fondo-suave);
+  color: var(--vg-acento);
+}
+
+/* Desde 1200 px: las tarjetas comparten ocho filas (la cabecera y las siete de la maqueta). Si el anillo de una mide más,
+   la fila crece en las tres a la vez: los títulos de «Semana a semana» y los botones quedan a la misma altura. */
+@media (min-width: 75rem) {
+  .vista-general[data-areas='3'],
+  .vista-general[data-areas='2'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(8, auto);
+    column-gap: 1.25rem;
+    row-gap: 0;
+  }
+
+  .vista-general[data-areas='3'] > .area,
+  .vista-general[data-areas='2'] > .area {
+    grid-row: span 8;
+    grid-template-rows: subgrid;
+    grid-column: auto;
+  }
+
+  .vista-general[data-areas='2'] > .preguntas-del-resumen {
+    grid-row: span 8;
+    align-self: start;
+    grid-column: auto;
+  }
+
+  .vista-general[data-areas='2']:not(:has(> .preguntas-del-resumen)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vista-general > .area > .area__fila--falla {
+    grid-row: span 4;
+  }
+
+  .vista-general > .area > .area__fila--vacia {
+    grid-row: span 6;
+  }
+}
+
+/* Menos de 1200 px: una tarjeta por fila, con su contenido en dos columnas; las semanas a la derecha (la maqueta). */
+@media (min-width: 48rem) and (max-width: 74.99rem) {
+  .vista-general,
+  .vista-general:not([data-areas='1']) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .vista-general[data-areas='3'] > .area:last-child,
+  .vista-general[data-areas='2'] > .preguntas-del-resumen {
+    grid-column: auto;
+  }
+
+  .vista-general:not([data-areas='1']) > .area {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-template-areas:
+      'cabecera cabecera'
+      'plan plan'
+      'ciclo ciclo'
+      'cifras banda'
+      'anillo banda'
+      'detalle banda'
+      'falla falla'
+      'vacia vacia'
+      'accion accion';
+    column-gap: 2.5rem;
+  }
+
+  .vista-general:not([data-areas='1']) > .area > .area__cabecera {
+    grid-area: cabecera;
+  }
+
+  .vista-general:not([data-areas='1']) > .area > .area__fila--cabecera {
+    grid-area: plan;
+  }
+
+  .vista-general:not([data-areas='1']) > .area > .area__fila--ciclo {
+    grid-area: ciclo;
+  }
+
+  .vista-general:not([data-areas='1']) > .area > .area__fila--cifras {
+    grid-area: cifras;
+  }
+
+  .vista-general:not([data-areas='1']) > .area > .area__fila--anillo {
+    grid-area: anillo;
+  }
+
+  .vista-general:not([data-areas='1']) > .area > .area__fila--banda {
+    grid-area: banda;
+  }
+
+  .vista-general:not([data-areas='1']) > .area > .area__fila--detalle {
+    grid-area: detalle;
+  }
+
+  .vista-general:not([data-areas='1']) > .area > .area__fila--falla {
+    grid-area: falla;
+  }
+
+  .vista-general:not([data-areas='1']) > .area > .area__fila--vacia {
+    grid-area: vacia;
+  }
+
+  .vista-general:not([data-areas='1']) > .area > .area__accion {
+    grid-area: accion;
+  }
+
+  /* Un tope de ancho para los gráficos apilados: la línea del ciclo no ocupa 900 px (crítica 3, punto 8). */
+  .vista-general:not([data-areas='1']) .vg-ciclo .vg-grafico,
+  .vista-general:not([data-areas='1']) .vg-detalle .vg-grafico {
+    max-width: 440px;
+  }
+
+  .vista-general:not([data-areas='1']) .vg-banda .vg-grafico {
+    max-width: 520px;
+  }
+}
+
+/* Una sola área: la tarjeta al costado de los indicadores, un poco más ancha que antes. */
+@media (min-width: 64rem) {
+  .resumen--una-area:has(> .vista-general) {
+    grid-template-columns: minmax(0, 30rem) minmax(0, 1fr);
+  }
+
+  /* La próxima revisión va arriba, de lado a lado: no ocupa el lugar de la tarjeta. */
+  .resumen--una-area > .vg-proxima {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ─── La cabecera ─── */
+.vg-plan {
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.vg-plan b {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.vg-plan__accion {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.vg-pastilla {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: max-content;
+  max-width: 100%;
+  margin: 0.5rem 0 0;
+  padding: 0.2rem 0.65rem 0.2rem 0.45rem;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--fondo-suave);
+  color: var(--texto);
+  font-size: 0.78125rem;
+  font-weight: 600;
+}
+
+/* La pastilla no cambia de color por la cercanía de la fecha: la fijó el profesional (crítica 3, punto 9). */
+.vg-pastilla--tenue {
+  color: var(--tenue);
+  font-weight: 500;
+}
+
+.area__fila--cabecera .observaciones--pendientes {
+  margin: 0.5rem 0 0;
+}
+
+/* ─── El ciclo ─── */
+.vg-ciclo {
+  display: grid;
+  gap: 0.375rem;
+  align-content: start;
+}
+
+.vg-ciclo__nuevo {
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
+.vg-ciclo__nuevo b {
+  color: var(--texto);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.vg-ciclo__nuevo .boton--discreto {
+  min-height: 0;
+  padding: 0;
+  font-size: inherit;
+}
+
+.vg-ciclo__sin-fecha {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+/* ─── Las cifras ─── */
+.vg-cifras {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+  margin: 0;
+}
+
+.vg-cifra {
+  display: grid;
+  gap: 0.125rem;
+  align-content: end;
+}
+
+.vg-cifra dd {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0;
+}
+
+.vg-cifra__rotulo {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--tenue);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.vg-cifra__marca {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.vg-cifra__marca--hueco {
+  border: 1.5px solid var(--vg-acento);
+}
+
+.vg-cifra__marca--lleno {
+  background: var(--vg-acento);
+}
+
+.vg-cifra__valor {
+  font-size: 2.125rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.vg-cifra__valor small {
+  margin-left: 0.25rem;
+  color: var(--tenue);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.vg-cifra__regla {
+  color: var(--tenue);
+  font-size: 0.75rem;
+}
+
+/* ─── El anillo y su tabla ─── */
+.vg-anillo-con-tabla {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+}
+
+.vg-anillo-con-tabla > .vg-nota {
+  grid-column: 1 / -1;
+}
+
+.vg-anillo {
+  width: 104px;
+  height: 104px;
+}
+
+.vg-anillo--vacio {
+  display: block;
+  border: 9px solid var(--pista);
+  border-radius: 50%;
+}
+
+.vg-grafico .vg-anillo__grande {
+  font-size: 17px;
+}
+
+.vg-grafico .vg-anillo__chico {
+  font-size: 10px;
+}
+
+.vg-aro__vacio {
+  fill: none;
+  stroke: var(--pista);
+}
+
+.vg-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.vg-tabla thead th {
+  padding: 0 0 0.25rem 0.5rem;
+  color: var(--tenue);
+  font-size: 0.71875rem;
+  font-weight: 500;
+  text-align: right;
+}
+
+.vg-tabla thead th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.vg-tabla tbody th,
+.vg-tabla tbody td {
+  padding: 0.2rem 0 0.2rem 0.5rem;
+  border-top: 1px solid var(--borde);
+  font-weight: 400;
+  text-align: right;
+  vertical-align: top;
+}
+
+.vg-tabla tbody th {
+  padding-left: 0;
+  text-align: left;
+}
+
+.vg-tabla td small {
+  display: block;
+  color: var(--tenue);
+  font-size: 0.6875rem;
+}
+
+.vg-tabla caption {
+  padding-top: 0.375rem;
+  color: var(--tenue);
+  font-size: 0.71875rem;
+  text-align: left;
+  caption-side: bottom;
+}
+
+.vg-muestra {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 0.45rem;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+/* ─── Las semanas, el detalle y lo que acompaña a cada gráfico ─── */
+.vg-banda,
+.vg-detalle {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  margin: 0;
+}
+
+.vg-banda__titulo,
+.vg-detalle__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+  font-size: 0.78125rem;
+  font-weight: 600;
+}
+
+.vg-banda__titulo small,
+.vg-detalle__titulo small {
+  color: var(--tenue);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.vg-nota {
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.71875rem;
+}
+
+.vg-grafico {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.vg-grafico text {
+  fill: var(--tenue);
+  font-family: inherit;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.vg-grafico .vg-fuerte {
+  fill: var(--texto);
+  font-weight: 600;
+}
+
+/* La letra mínima de los gráficos es de 10 (crítica 3, punto 7). */
+.vg-grafico .vg-chico {
+  font-size: 10px;
+}
+
+.vg-grafico .vg-fila {
+  fill: var(--texto);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.vg-dato {
+  fill: var(--grafico-dato);
+}
+
+.vg-dato--con-borde {
+  stroke: var(--superficie);
+  stroke-width: 1.5;
+}
+
+.vg-aro-dato {
+  fill: var(--superficie);
+  stroke: var(--grafico-dato);
+  stroke-width: 1.4;
+}
+
+.vg-aro-indicado {
+  fill: var(--superficie);
+  stroke: var(--grafico-indicado);
+  stroke-width: 1.3;
+}
+
+.vg-aro-indicado--punteado {
+  stroke-dasharray: 2 1.6;
+}
+
+.vg-tachado {
+  stroke: var(--grafico-indicado);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+
+/* «Sin registros» sin transparencia: el tamaño ya lo distingue (crítica 3, punto 4). */
+.vg-hueco {
+  fill: var(--grafico-hueco);
+}
+
+.vg-raya {
+  stroke: var(--grafico-hueco);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+.vg-hoy {
+  fill: none;
+  stroke: var(--ahora);
+  stroke-width: 1.6;
+}
+
+.vg-linea {
+  fill: none;
+  stroke: var(--grafico-dato);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.vg-linea--fina {
+  stroke-width: 1.8;
+}
+
+.vg-linea--mancuerna {
+  stroke-width: 2.2;
+}
+
+/* La banda del rango de los días, al 20 % con un borde fino (crítica 2, punto 2). */
+.vg-velo {
+  fill: color-mix(in srgb, var(--grafico-dato) 20%, transparent);
+  stroke: color-mix(in srgb, var(--grafico-dato) 35%, transparent);
+  stroke-width: 0.6;
+}
+
+.vg-objetivo {
+  stroke: var(--texto);
+  stroke-width: 1.6;
+}
+
+.vg-marca-del-plan {
+  stroke: var(--texto);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.vg-grilla,
+.vg-base,
+.vg-pista {
+  stroke: var(--borde);
+  stroke-width: 1;
+}
+
+/* La semana sin datos se ve: pálida con contorno (crítica 3, punto 3); la en curso, punteada. */
+.vg-semana-sin {
+  fill: var(--pista);
+  stroke: var(--grafico-hueco);
+  stroke-width: 1;
+}
+
+.vg-semana-en-curso {
+  fill: none;
+  stroke: var(--grafico-hueco);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.vg-franja {
+  fill: var(--banda);
+  opacity: 0.75;
+}
+
+.vg-franja__borde {
+  stroke: var(--vg-acento);
+  stroke-width: 1.2;
+}
+
+/* El ciclo: el color del área para lo que pasó; hoy, con la luz del tablero. */
+.vg-ciclo__hecho {
+  stroke: var(--vg-acento);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.vg-ciclo__falta {
+  stroke: var(--pista);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.vg-ciclo__inicio,
+.vg-ciclo__toma {
+  fill: var(--vg-acento);
+}
+
+.vg-ciclo__proxima {
+  fill: var(--superficie);
+  stroke: var(--grafico-indicado);
+  stroke-width: 1.8;
+}
+
+.vg-ciclo__hoy {
+  fill: var(--superficie);
+  stroke: var(--ahora);
+  stroke-width: 2.5;
+}
+
+.vg-ciclo__hoy-raya {
+  stroke: var(--ahora);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.vg-grafico .vg-ciclo__numero {
+  fill: var(--superficie);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+/* Cada semana se consulta con el ratón, el foco o un toque. */
+.vg-semana {
+  fill: transparent;
+  cursor: default;
+}
+
+.vg-semana:hover {
+  fill: color-mix(in srgb, var(--grafico-dato) 5%, transparent);
+}
+
+.vg-semana:focus {
+  outline: none;
+}
+
+.vg-semana:focus-visible {
+  fill: color-mix(in srgb, var(--foco) 8%, transparent);
+  stroke: var(--foco);
+  stroke-width: 2;
+}
+
+.vg-globo {
+  position: fixed;
+  z-index: 40;
+  max-width: 15rem;
+  padding: 0.375rem 0.55rem;
+  border-radius: 8px;
+  background: var(--encabezado-fondo);
+  box-shadow: var(--sombra);
+  color: var(--encabezado-texto);
+  font-size: 0.75rem;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+.vg-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.875rem;
+  margin: 0;
+  padding: 0;
+  color: var(--tenue);
+  font-size: 0.71875rem;
+  list-style: none;
+}
+
+.vg-leyenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.vg-leyenda svg {
+  width: 14px;
+  height: 10px;
+  overflow: visible;
+}
+
+.vg-numeros {
+  font-size: 0.75rem;
+}
+
+.vg-numeros summary {
+  width: max-content;
+  color: var(--enlace);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vg-numeros__tabla {
+  max-height: 280px;
+  margin-top: 0.375rem;
+  overflow: auto;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+}
+
+.vg-numeros table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.vg-numeros th,
+.vg-numeros td {
+  padding: 0.25rem 0.5rem;
+  border-top: 1px solid var(--borde);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.vg-numeros th:first-child,
+.vg-numeros td:first-child {
+  text-align: left;
+}
+
+.vg-numeros thead th {
+  position: sticky;
+  top: 0;
+  border-top: 0;
+  background: var(--superficie);
+  color: var(--tenue);
+  font-weight: 600;
+}
+
+/* La cobertura del registro (idea 5 de GPT): los días cerrados en tres partes, con su número; las marcas de la matriz. */
+.vg-cobertura {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.vg-cobertura__titulo,
+.vg-cobertura__numeros {
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.71875rem;
+}
+
+.vg-cobertura__numeros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.75rem;
+}
+
+.vg-cobertura__numeros b {
+  color: var(--texto);
+}
+
+.vg-cobertura__barra {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+}
+
+.vg-cobertura__barra > span {
+  min-width: 3px;
+  border-radius: 2px;
+}
+
+.vg-cobertura__con {
+  background: var(--grafico-dato);
+}
+
+.vg-cobertura__hueco {
+  background: var(--superficie);
+  box-shadow: inset 0 0 0 1.4px var(--grafico-dato);
+}
+
+.vg-cobertura__sin {
+  background: var(--grafico-hueco);
+}
+
+/* ─── Arriba y abajo de las tarjetas ─── */
+.vg-proxima {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--superficie);
+}
+
+.vg-proxima p {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.vg-actividad {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--superficie);
+}
+
+.vg-actividad h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.vg-actividad__lista {
+  margin: 0;
+}
+
+.periodo-en-semanas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.periodo-en-semanas__atajos {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+/* En el teléfono, el anillo un poco más chico (la maqueta, 390): el profesional trabaja en escritorio. */
+@media (max-width: 47.99rem) {
+  .vg-anillo-con-tabla {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+
+  .vg-anillo {
+    width: 88px;
+    height: 88px;
+  }
+
+  .vg-cifra__valor {
+    font-size: 1.75rem;
+  }
+}

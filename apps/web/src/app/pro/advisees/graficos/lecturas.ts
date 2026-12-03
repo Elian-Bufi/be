@@ -249,6 +249,20 @@ export function compartirLecturaEnCurso<T>(clave: string, leer: () => Promise<T>
   return nueva;
 }
 
+/**
+ * Una lectura de API-PRJ-01 que se comparte mientras está en vuelo (la Vista general, 2026-12-03): las calorías y las
+ * proteínas por día las piden a la vez las tarjetas y los indicadores, y salen en una sola petición. Pasa por
+ * `limitarLectura` una vez. No guarda nada.
+ */
+export function leerProyeccionCompartida(token: string, asesoradoId: string, clave: Parameters<typeof api.proyeccion>[2], filtro: Parameters<typeof api.proyeccion>[3]): ReturnType<typeof api.proyeccion> {
+  const orden = Object.entries(filtro)
+    .filter(([, v]) => v !== undefined)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${k}=${String(v)}`)
+    .join('&');
+  return compartirLecturaEnCurso(`proyeccion|${asesoradoId}|${clave}|${orden}`, () => limitarLectura(() => api.proyeccion(token, asesoradoId, clave, filtro)));
+}
+
 /** Una lectura larga en tramos de 92 días; si un tramo falla, falla todo (lo que falta no es «sin datos»). */
 export async function leerEnTramos<T>(
   periodo: PeriodoDelGrafico,

@@ -116,7 +116,7 @@ export function Workspace() {
   const acompanamiento: Acompanamiento = acompanamientoLeido?.id === id ? acompanamientoLeido.valor : SIN_ACOMPANAMIENTO;
   const periodoEfectivo = (inicio: string | null): Periodo => {
     const url = new URLSearchParams(parametros.toString());
-    return periodoDeLaFicha(url, inicio);
+    return periodoDeLaFicha(url, inicio, undefined, vista === 'resumen');
   };
   const enPalabras = (p: Periodo) => `${p.preset ?? ''}|${p.desde}|${p.hasta}`;
   const claveDelEfectivo = enPalabras(periodoEfectivo(acompanamiento.inicio));

@@ -265,7 +265,8 @@ test('la tarjeta de la ficha (Dirección, 1/12): «desde la primera» del mismo 
   ]));
   assert.equal(mezcla.primera.fecha, '2026-07-07');
   const tarjeta = readFileSync(new URL('../src/app/pro/advisees/seguimiento/resumen-area.tsx', import.meta.url), 'utf8');
-  assert.match(tarjeta, /<ComposicionDeLaUltimaToma lectura=\{lectura\}.*plegada=\{false\} compacta \/>/);
+  // Vista general (2026-12-03): la composición de la última toma, a la vista como anillo con su tabla (no plegada).
+  assert.match(tarjeta, /<AnilloDeComposicion\s+anillos=\{\[\{ radio: 40, grosor: 14, partes: laUltima\.reparto\.partes/);
 });
 
 test('los textos ubican: sin «%», sin «bien» ni «mal», con el signo y la unidad', () => {

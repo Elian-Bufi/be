@@ -181,6 +181,7 @@ export * from './esfuerzo-de-la-sesion';
 export * from './esfuerzo-de-cada-serie';
 export * from './planificacion-de-la-plantilla';
 export * from './distribucion-por-musculo';
+export * from './entrenamiento-indicado-y-registrado';
 export * from './copy-agenda-de-entrenamiento';
 export * from './copy-primer-plan';
 export * from './copy-pistas';
@@ -264,3 +265,4 @@ export * from './ejemplos';
 export * from './ejemplos-de-la-app';
 // DL-211, la parte que faltó: los ejemplos de los vacíos de la ficha del profesional.
 export * from './ejemplos-de-la-ficha';
+export * from './vista-general-de-la-ficha';

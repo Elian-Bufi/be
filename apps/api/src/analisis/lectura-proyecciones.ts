@@ -52,9 +52,13 @@ type Tx = Prisma.TransactionClient;
 
 type Derivacion = NonNullable<ProyeccionResponse['data']['derivation']>;
 
-export const DERIVACION: Readonly<Record<'NUTRITION_PRESCRIBED_VS_RECORDED' | 'TRAINING_PROGRESSION_BY_EXERCISE' | 'ANTHROPOMETRY_LONGITUDINAL' | 'TRAINING_STRENGTH_ESTIMATE_BY_EXERCISE', Derivacion>> = {
+export const DERIVACION: Readonly<
+  Record<'NUTRITION_PRESCRIBED_VS_RECORDED' | 'TRAINING_PROGRESSION_BY_EXERCISE' | 'ANTHROPOMETRY_LONGITUDINAL' | 'TRAINING_STRENGTH_ESTIMATE_BY_EXERCISE' | 'TRAINING_PRESCRIBED_VS_RECORDED', Derivacion>
+> = {
   // ED-74 (DL-171): la especificación BE-E1RM, versión 1, método EPLEY_V1 (REG-06-203).
   TRAINING_STRENGTH_ESTIMATE_BY_EXERCISE: { specificationId: 'BE-E1RM', version: '1', method: 'EPLEY_V1' },
+  // DL-217: la agenda de cada versión (DL-137) y la regla de series por zona de DL-196, también para lo registrado.
+  TRAINING_PRESCRIBED_VS_RECORDED: { specificationId: 'BE-PRJ-ENTRENAMIENTO-INDICADO-Y-REGISTRADO', version: '1', method: 'AGENDA_Y_SERIES_POR_ZONA_DL196' },
   NUTRITION_PRESCRIBED_VS_RECORDED: { specificationId: 'BE-PRJ-NUTRICION-REGISTRADA', version: VERSION_DEL_DICCIONARIO, method: 'SUM_SOURCE_PER_100G_V1' },
   TRAINING_PROGRESSION_BY_EXERCISE: { specificationId: 'BE-PRJ-PROGRESION-POR-SERIE', version: VERSION_DEL_DICCIONARIO, method: 'MISMA_SERIE_ENTRE_SESIONES' },
   ANTHROPOMETRY_LONGITUDINAL: { specificationId: 'API-ANT-06', version: VERSION_DEL_DICCIONARIO, method: 'GRUPOS_DE_COMPARABILIDAD' },
@@ -161,6 +165,22 @@ export async function basesDeLasVersiones(tx: Tx, ejecuciones: readonly Ejecucio
     versiones.flatMap((v) => {
       const instantanea = v.instantanea?.contenido as unknown as InstantaneaDeEntrenamiento | undefined;
       return instantanea?.contenido ? [[v.id, basesDelPlan(instantanea.contenido)] as const] : [];
+    }),
+  );
+}
+
+/**
+ * DL-217: las instantáneas de las versiones activadas que tocan el período, por versión (una sola consulta). Una versión
+ * sin instantánea legible queda en `null`: no aporta fechas previstas ni series indicadas.
+ */
+export async function instantaneasDeEntrenamiento(tx: Tx, versiones: readonly VersionActivada[]): Promise<Map<string, InstantaneaDeEntrenamiento | null>> {
+  const ids = versiones.map((v) => v.id);
+  if (ids.length === 0) return new Map();
+  const filas = await tx.versionDePlanDeEntrenamiento.findMany({ where: { id: { in: ids } }, select: { id: true, instantanea: { select: { contenido: true } } } });
+  return new Map(
+    filas.map((v) => {
+      const i = v.instantanea?.contenido as unknown as InstantaneaDeEntrenamiento | undefined;
+      return [v.id, i?.contenido ? i : null] as const;
     }),
   );
 }

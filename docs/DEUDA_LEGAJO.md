@@ -206,6 +206,7 @@
 | DL-213 | Pedido de Dirección · 2026-12-02 (críticas a la APK 0.33, E11) | RF-061 · UC-P30 · DL-133 | Una novedad solo se marcaba leída abriéndola | **Propuesta, a ratificar:** API-NOV-07 y API-NOV-08 (marcar algunas o todas como vistas) y sus botones en la app y el website |
 | DL-214 | Pedido de Dirección · 2026-12-02 (críticas a la APK 0.33, E02 a E13) | RF-060 · PA-02 · PV-11 · DL-198 | La sesión en curso, pesada; «Finalizar» al final; la procedencia en cada fila de «Sustituir» | **Propuesta, a ratificar:** controles de reproductor, «Finalizar» fuera del medio (contradice PA-02/PV-11), «Sustituir» sin la procedencia (relaja RF-060 en esa fila), la pregunta de los días al activar |
 | DL-216 | Pedido de Dirección · 2026-12-02 («todas las imágenes de BE en WebP») y revisión de PCE del mismo día (dos MEDIAS y dos BAJAS sobre `a-webp`) | DL-120 · DL-191 · REC-D02 · 08:451 · 07 §26 | Las fotos de antes seguían en JPEG; el comando que las convierte bajaba cada foto a la PC de quien opera aun en seco, convertía todo junto, reemplazaba el JPEG sin vuelta atrás y no miraba `APP_ENV` | **PROGRAMADA en `ux/a-webp-con-cuidado` (sin integrar) · a ratificar:** seco sin descargas (metadatos y −42 % declarado, por finalidad); `--finalidad` obligatoria con escritura; el original al lado y `a-webp-deshacer`; `APP_ENV` validado. **La conversión de las fotos de comida de las personas la decide Elián.** Detalle abajo |
+| DL-217 | Pedido de Dirección · 2026-12-03 (rediseño del Resumen de la ficha, «Vista general»: «me gusta, son gráficos que aportan»; las series registradas por zona, sumadas a las tareas de la noche) | API-PRJ-01 · 09 v0.11 §18 · DL-196 · DL-137 · DL-171 | La taxonomía de API-PRJ-01 no tiene una clave que ponga lo indicado y lo registrado de Entrenamiento lado a lado, ni las series registradas por zona muscular | **Programada, a ratificar:** clave de BE `TRAINING_PRESCRIBED_VS_RECORDED`: fechas previstas por la agenda con la sesión que las resolvió, sesiones con la fecha que resuelven y series por zona (plan vigente y registradas) |
 
 ---
 
@@ -10285,3 +10286,39 @@ suma `reversion` a cada medio (sin quién la corrió).
 subió cada persona, y convertirlas con escritura las baja, una por una, a la PC de quien opera. Lo recomendado: primero
 `--finalidad ejercicio` en test, mirar el informe y, recién después, decidir la comida. También a ratificar: el factor del
 42 % como estimación declarada y el nombre `catalogo` como sinónimo de `ejercicio`.
+
+## DL-217 — Lo indicado y lo registrado de Entrenamiento en API-PRJ-01, con las series registradas por zona
+
+**Prioridad:** media (pedido de Dirección del 2026-12-03, rediseño de la Vista general de la ficha; «me gusta, son
+gráficos que aportan») · API-PRJ-01 · 09 v0.11 §18 · DL-196 · DL-137 · DL-171 · **Estado:** programada en
+`ux/resumen-de-la-ficha`, sin integrar · a ratificar.
+
+**Qué pidió Dirección.** Que la tarjeta de Entrenamiento de la Vista general muestre, sobre las mismas semanas que
+Nutrición y Antropometría, las sesiones indicadas y las registradas, qué días del plan quedaron sin registro y, en el
+anillo de series por zona, lo indicado afuera y **lo registrado adentro**, como los macros.
+
+**Qué dice el legajo.** El 09 (v0.11 §18) cierra la taxonomía de API-PRJ-01 en ocho claves; dos hablan de zonas
+(`TRAINING_VOLUME_BY_MUSCLE_ZONE` y `TRAINING_WORK_DISTRIBUTION_BY_MUSCLE_ZONE`) y siguen sin especificación
+(`SPECIFICATION_PENDING`). REG-06-139 y B10-06 §59 dicen que no se cuenta por zona; Dirección lo autorizó para el plan en
+DL-196. Ninguna operación daba las series **registradas** por zona: armarlas en el navegador pedía las sesiones de
+API-TRN-21 en tramos, el plan de cada versión (API-SER-01) y las fichas visuales, muchas lecturas para abrir la ficha.
+
+**Lo programado** (una clave nueva de BE, como DL-171; lo existente no cambia).
+- **`TRAINING_PRESCRIBED_VS_RECORDED`**, en `CLAVES_DE_PROYECCION_DE_BE`, con la derivación
+  `BE-PRJ-ENTRENAMIENTO-INDICADO-Y-REGISTRADO` v1. Acepta solo el período. El dominio de la clave es Entrenamiento: el PDP
+  decide igual que en las claves vecinas (otra área recibe `NOT_AVAILABLE_TO_VIEW`; la persona y un profesional ajeno,
+  404) y lee solo los planes de quien consulta.
+- `plannedDates`: las fechas previstas por la agenda de cada versión activada, en su vigencia y con las semanas de su
+  fase (DL-137, DL-196), con la sesión que la resolvió por la regla de la agenda (otro día también la resuelve; la
+  ausencia de registro, nunca).
+- `sessions`: las sesiones registradas, con su condición vigente y la fecha prevista que resuelven, o `null`.
+- `setsByZone.prescribed`: las series por semana del plan vigente al final del período (1 principal, ½ secundaria, sin
+  el calentamiento, por los días de su agenda), con los días y las sesiones por semana. `setsByZone.recorded`: las series
+  efectivas registradas, en las zonas del ejercicio que se hizo (el sustituto, si hubo sustitución); una sesión no
+  realizada no aporta y una resumida se cuenta aparte, igual que las series de ejercicios sin zonas.
+- Cuenta series y sesiones: ningún porcentaje, puntaje ni «volumen». La lógica es pura
+  (`entrenamiento-indicado-y-registrado.ts`), con sus pruebas del dominio y la de integración.
+
+**A ratificar.** La clave de BE en lugar de especificar una de las dos del 09 con zonas, el nombre de la clave y que lo
+registrado use la regla de DL-196 (pensada para el plan) también para lo registrado. En la pantalla, agrupar las 17
+zonas en cuatro grupos es una definición nueva de presentación, también a ratificar.
