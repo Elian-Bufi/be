@@ -24,6 +24,11 @@
  * antes era un formulario con dos fechas vacías aunque ya hubiera un período aplicado. El encabezado es el de las demás
  * secciones: el título, una frase y el período a la derecha. Si la lectura falla, el control sigue ahí para cambiarlo
  * (B10-10:376).
+ *
+ * Propuesta de Antropometría del 2026-12-02: la vista principal es «Todas las medidas» (`todas-las-medidas-en-pantalla.tsx`),
+ * una tabla con cada medida en cada toma del período, contra la anterior y contra la primera. La fila elegida vive en
+ * `metrica=` y abre su gráfico (el de «Por medida»); la del peso suma la balanza frente a la toma (`peso-en-la-evolucion.tsx`).
+ * Sin «se mantiene»: decirlo necesita el error de medición, que es una decisión abierta de Dirección.
  */
 import { COPY_ANTROPOMETRIA, COPY_EVOLUCION, compararPorCatalogo, metricaVigente, nombreDeMetrica, type EvolucionResponse } from '@be/domain';
 import dynamic from 'next/dynamic';
@@ -43,15 +48,23 @@ const EvolucionDeMetrica = dynamic(() => import('./grafico-de-evolucion').then((
 // WP-GRAFICOS (DL-174), GR-18 y GR-20: «Por sitio» y «Por método», con la misma lectura; su código se carga al elegirlas.
 const PorSitio = dynamic(() => import('../graficos/antropometria/vistas-de-evolucion').then((m) => m.PorSitioEnEvolucion), { ssr: false, loading: () => <Cargando /> });
 const PorMetodo = dynamic(() => import('../graficos/antropometria/vistas-de-evolucion').then((m) => m.PorMetodoEnEvolucion), { ssr: false, loading: () => <Cargando /> });
+// Propuesta del 2026-12-02: «Todas las medidas», la vista principal, y la balanza frente a la toma debajo del peso.
+const TodasLasMedidas = dynamic(() => import('../graficos/antropometria/todas-las-medidas-en-pantalla').then((m) => m.TodasLasMedidas), { ssr: false, loading: () => <Cargando /> });
+const PesoEnLaEvolucion = dynamic(() => import('../graficos/registro-diario/peso-en-la-evolucion').then((m) => m.PesoEnLaEvolucion), { ssr: false, loading: () => <Cargando /> });
 
-/** Cómo se mira la evolución (`como=` en la dirección): de a una medida (la de siempre), por sitio o por método. */
+/**
+ * Cómo se mira la evolución (`como=` en la dirección). Desde la propuesta del 2026-12-02, la vista principal es «Todas las
+ * medidas» (sin `como=`): la tabla con cada medida en cada toma, y el gráfico de la fila elegida. Siguen de a una medida,
+ * por sitio y por método.
+ */
 const MANERAS = [
+  { clave: 'tabla', texto: 'Todas las medidas', bajada: 'Cada medida en cada toma del período, contra la anterior y contra la primera. Elegí una fila para ver su gráfico.' },
   { clave: 'medida', texto: 'Por medida', bajada: 'Cada medición en el tiempo, de a una métrica.' },
   { clave: 'sitio', texto: 'Por sitio', bajada: 'Cada sitio en dos tomas, con la diferencia escrita.' },
   { clave: 'metodo', texto: 'Por método', bajada: 'Las masas según cada método, con un eje común por masa.' },
 ] as const;
 type Manera = (typeof MANERAS)[number]['clave'];
-const maneraPedida = (valor: string | null): Manera => (valor === 'sitio' || valor === 'metodo' ? valor : 'medida');
+const maneraPedida = (valor: string | null): Manera => (valor === 'medida' || valor === 'sitio' || valor === 'metodo' ? valor : 'tabla');
 
 /** Con qué métrica abre «Por medida» si no se eligió ninguna: la primera de estas que tenga la persona. */
 const METRICAS_PARA_EMPEZAR = ['peso', 'perimetro-cintura'] as const;
@@ -100,13 +113,36 @@ export function VistaDeEvolucion() {
       </div>
       <div className="vistas-de-evolucion" role="group" aria-label="Cómo mirar la evolución">
         {MANERAS.map((m) => (
-          <button key={m.clave} type="button" className="chip" aria-pressed={manera === m.clave} onClick={() => ir({ como: m.clave === 'medida' ? null : m.clave })}>
+          <button key={m.clave} type="button" className="chip" aria-pressed={manera === m.clave} onClick={() => ir({ como: m.clave === 'tabla' ? null : m.clave })}>
             {m.texto}
           </button>
         ))}
       </div>
       <EstadoDeLectura r={r} onReintentar={cargar}>
-        {datos ? <Evolucion datos={datos} manera={manera} hoy={hoy} metricaPedida={metricaPedida} onMetrica={(m) => ir({ metrica: m })} onAbrirEvaluacion={(evaluationId) => irA('evaluaciones', evaluationId)} /> : null}
+        {datos ? (
+          manera === 'tabla' ? (
+            <>
+              {datos.partialView ? (
+                <Aviso tipo="info">
+                  <p>{COPY_ANTROPOMETRIA.vistaParcial}</p>
+                </Aviso>
+              ) : null}
+              <TodasLasMedidas
+                datos={datos}
+                hoy={hoy}
+                abierta={metricaPedida !== null && datos.metrics.some((m) => m.metricCode === metricaPedida) ? metricaPedida : null}
+                onAbrir={(m) => ir({ metrica: m })}
+                grafico={(metrica) => {
+                  const serie = datos.metrics.find((m) => m.metricCode === metrica);
+                  return serie ? <EvolucionDeMetrica key={`${metrica}|${datos.period.start}|${datos.period.end}`} serie={serie} zonaHoraria={datos.period.timeZone} periodo={datos.period} onAbrirEvaluacion={(evaluationId) => irA('evaluaciones', evaluationId)} /> : null;
+                }}
+                extra={(metrica) => (metrica === 'peso' ? <PesoEnLaEvolucion datos={datos} hoy={hoy} token={token} asesoradoId={asesoradoId} sesionPerdida={sesionPerdida} /> : null)}
+              />
+            </>
+          ) : (
+            <Evolucion datos={datos} manera={manera} hoy={hoy} metricaPedida={metricaPedida} onMetrica={(m) => ir({ metrica: m })} onAbrirEvaluacion={(evaluationId) => irA('evaluaciones', evaluationId)} />
+          )
+        ) : null}
       </EstadoDeLectura>
     </section>
   );
