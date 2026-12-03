@@ -65,7 +65,7 @@ export function AvisarUnProblema({ token }: { token: string }) {
 
   return (
     <section className="seccion" aria-labelledby={`${id}-titulo`}>
-      <h2 id={`${id}-titulo`}>{C.titulo}</h2>
+      <h3 id={`${id}-titulo`}>{C.titulo}</h3>
       <p>{C.queEs}</p>
       {aviso ? (
         <Aviso tipo={aviso.tipo} enfocar>
@@ -121,7 +121,7 @@ export function AvisarUnProblema({ token }: { token: string }) {
         </div>
       </form>
       <p className="nota">{C.noEs}</p>
-      <h3>{C.propias.titulo}</h3>
+      <h4>{C.propias.titulo}</h4>
       {avisos === null ? <Cargando forma="renglones" filas={2} /> : null}
       {avisos === 'falla' ? <ErrorConReintento mensaje={C.propias.sinLeer} onReintentar={() => void leer()} /> : null}
       {Array.isArray(avisos) && avisos.length === 0 ? <p>{C.propias.vacio}</p> : null}
