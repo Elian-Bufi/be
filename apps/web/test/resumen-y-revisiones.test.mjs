@@ -59,7 +59,7 @@ test('TEST-RR-01: «Última revisión», una sola pieza en los dos Resúmenes, q
   assert.doesNotMatch(RES_ENT, /ETIQUETA_DE_RESULTADO\[revision\.result\]/);
   assert.match(ULTIMA, /if \(!r\.application\) return 'sin aplicar';/);
   assert.match(ULTIMA, /cerró el seguimiento/);
-  assert.match(ULTIMA, /onClick=\{\(\) => onVer\(revision\.reviewId\)\}>\s*Ver la revisión/);
+  assert.match(ULTIMA, /accion="Ver la revisión" onIr=\{\(\) => onVer\(revision\.reviewId\)\}/);
   assert.match(ULTIMA, /Próxima acción: \{revision\.nextAction\.description\}/);
   // Ubicar, no calificar: ni «cumplimiento» ni «adherencia», tampoco en negación (B05).
   assert.doesNotMatch(ULTIMA, /cumplimiento|adherencia/i);
@@ -296,4 +296,21 @@ test('TEST-RR-06 (RR-05 y RR-06): lo registrado al lado del objetivo, sin restar
   assert.match(SEMANA, /<IndicadoYRegistradoPorDia lectura=\{lectura\} periodo=\{periodo\} densidad="COMPLETA"/);
   assert.match(SEMANA, /restarDias\(hoy, DIAS_DE_LA_SEMANA_DEL_RESUMEN - 1\)/);
   assert.match(RES_NUT, /<LaSemanaEnElResumen \/>/);
+});
+
+test('C10 (2/12): en «Estado del seguimiento», el renglón título-valor-acceso se toca entero, se resalta al pasar y muestra el foco; para el lector es un solo control con el renglón completo (mutaciones: volver al botón suelto, sacar el rótulo del nombre accesible, tapar la flecha con lo que cubre el renglón)', () => {
+  const ACCESO = readFileSync(join(RAIZ, '../../../components/acceso-del-renglon.tsx'), 'utf8');
+  assert.match(ACCESO, /aria-label=\{`\$\{rotulo\}: \$\{valor\}\. \$\{accion\}`\}/);
+  for (const [nombre, fuente, cuantos] of [
+    ['Nutrición', RES_NUT, 3],
+    ['Entrenamiento', RES_ENT, 2],
+  ]) {
+    assert.equal((fuente.match(/<AccesoDelRenglon /g) ?? []).length, cuantos, `${nombre}: cada renglón con acceso`);
+    assert.doesNotMatch(fuente, /boton--con-flecha/, `${nombre}: sin botones sueltos`);
+  }
+  assert.match(ULTIMA, /<AccesoDelRenglon rotulo=\{rotulo\}/);
+  const CSS = readFileSync(join(RAIZ, '../../globals.css'), 'utf8');
+  assert.match(CSS, /\.acceso-del-renglon::before \{\s*content: '';\s*position: absolute;\s*inset: 0;/);
+  assert.match(CSS, /\.datos > div:has\(> dd \.acceso-del-renglon\):hover \{/);
+  assert.match(CSS, /\.datos > div:has\(> dd \.acceso-del-renglon:focus-visible\) \{\s*outline: 2px solid var\(--foco\);/);
 });

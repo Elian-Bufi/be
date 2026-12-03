@@ -1097,6 +1097,64 @@ input[type='radio'] {
   .datos--alineados dt {
     min-width: 0;
   }
+
+  /* C10: un renglón que se toca entero no puede ser `contents` (no tendría fondo): toma las dos columnas como subgrilla. */
+  .datos--alineados > div:has(> dd .acceso-del-renglon) {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+  }
+}
+
+/*
+ * C10 (pedido de Elián, 2/12): el renglón título-valor-acceso se toca entero. El botón del acceso cubre el renglón con su
+ * `::after`; el renglón se resalta al pasar el ratón y muestra el foco del teclado (el botón no dibuja el suyo). Fino: un
+ * fondo suave y redondeado, sin bordes.
+ */
+.datos > div:has(> dd .acceso-del-renglon) {
+  position: relative;
+  margin-inline: -0.5rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 8px;
+  transition: background-color 120ms ease;
+}
+
+.datos > div:has(> dd .acceso-del-renglon):hover {
+  background: var(--fondo-suave);
+}
+
+.datos > div:has(> dd .acceso-del-renglon:focus-visible) {
+  outline: 2px solid var(--foco);
+  outline-offset: 1px;
+}
+
+/* El `::after` es la flecha de `boton--con-flecha`: lo que cubre el renglón va en el `::before`. */
+.acceso-del-renglon::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+}
+
+/* El renglón ya se resalta: el botón no suma su propia caja al pasar ni con el foco. */
+.boton--discreto.acceso-del-renglon:hover:not(:disabled),
+.boton--discreto.acceso-del-renglon:focus-visible {
+  background: transparent;
+  border-color: transparent;
+  outline: none;
+  box-shadow: none;
+}
+
+.datos > div:has(> dd .acceso-del-renglon):hover .acceso-del-renglon {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .datos > div:has(> dd .acceso-del-renglon) {
+    transition: none;
+  }
 }
 
 /* El período de una lectura, debajo de su valor (no en el rótulo, que corría la columna). */
