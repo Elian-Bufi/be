@@ -3300,7 +3300,14 @@ async function auditoriaUx({ p, d, salida }) {
   await captura(p, salida, 'ux-f04-ficha-1536');
   const titulos = await p.$$eval('.areas .pieza-del-area__abrir', (bs) => bs.map((b) => b.querySelector('.pieza-del-area__titulo')?.textContent ?? b.textContent));
   medido.piezas = [];
-  comprobar(titulos.length >= 2, `la ficha tiene al menos dos piezas plegadas para abrir (vio ${titulos.length})`);
+  // Desde la Vista general del 3/12 (maqueta aprobada por Elián), los gráficos de cada área van a la vista en la tarjeta,
+  // no plegados: lo que se comprueba es que estén. Las piezas que sigan plegadas (la silueta, RR-31) se abren en el panel
+  // sin mover el alto de las tarjetas, como pedía UX-F04.
+  const graficos = await p.$$eval('.areas > .area', (ts) => ts.map((t) => t.querySelectorAll('svg[role="img"], [role="img"] svg, [role="group"] svg').length));
+  medido.graficos = graficos;
+  // Esta persona recién empieza: Nutrición tiene plan, Entrenamiento y Antropometría todavía no (su tarjeta muestra el
+  // vacío). Basta con que la tarjeta con datos dibuje sus gráficos.
+  comprobar(graficos.length >= 2 && graficos.some((n) => n >= 1), `la tarjeta con datos de la ficha muestra sus gráficos a la vista (${graficos.join(', ')})`);
   for (const [i, titulo] of titulos.entries()) {
     const antes = await altos();
     const boton = (await p.$$('.areas .pieza-del-area__abrir'))[i];
