@@ -51,12 +51,14 @@ export interface TituloRegistrado {
   readonly fin: number | null;
   /** DL-194: el título vive solo en la cabecera, siempre a la vista, y lo lee el lector de pantalla. */
   readonly fijo?: true;
+  /** 0.36 · B: en texto normal, no en negrita (la fecha de Inicio, entre el logo y la campana). */
+  readonly liviano?: true;
 }
 
 export interface RegistroDelTitulo {
   registrar(id: string, texto: string): void;
   /** DL-194: un título sin grande en el contenido, siempre en la cabecera. */
-  fijar(id: string, texto: string): void;
+  fijar(id: string, texto: string, liviano?: boolean): void;
   medir(id: string, fin: number): void;
   quitar(id: string): void;
   /** El primero registrado que sigue en pantalla, o `null`. */
@@ -82,10 +84,10 @@ export function crearRegistroDelTitulo(): RegistroDelTitulo {
       titulos.set(id, { texto, fin: antes?.fin ?? null });
       avisar();
     },
-    fijar(id, texto) {
+    fijar(id, texto, liviano = false) {
       const antes = titulos.get(id);
-      if (antes && antes.fijo && antes.texto === texto) return;
-      titulos.set(id, { texto, fin: FIN_DEL_TITULO_FIJO, fijo: true });
+      if (antes && antes.fijo && antes.texto === texto && !!antes.liviano === liviano) return;
+      titulos.set(id, { texto, fin: FIN_DEL_TITULO_FIJO, fijo: true, ...(liviano ? { liviano: true as const } : {}) });
       avisar();
     },
     medir(id, fin) {

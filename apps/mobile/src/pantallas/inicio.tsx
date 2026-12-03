@@ -35,8 +35,7 @@ import { useLecturaRecordada } from '../lecturas';
 import { DIAS_DE_ACTIVIDAD, leerActividadDeEntrenamiento } from '../lecturas-de-inicio';
 import { useSesionPerdida, type Ir, type Salida } from '../navegacion';
 import { TEXTOS_DE_LA_VUELTA as T } from '../textos-de-la-vuelta';
-import { HoraDeLoQueVes } from '../hora-en-pantalla';
-import { estilosPorTema, Titulo } from '../ui';
+import { estilosPorTema, TituloSoloEnLaCabecera } from '../ui';
 import { CompartirConTusProfesionales } from '../compartir';
 import { AccesoIncompleto } from './inicio-acceso';
 import { CompletaTusDatos } from './inicio-datos-del-perfil';
@@ -69,9 +68,9 @@ export function PantallaDeInicio({ token, identidadId, salir, ir }: { token: str
   const chicas = disposicionDeLasTarjetasChicas(width, fontScale, [T.mediciones, T.actividad]);
   return (
     <View>
-      <Titulo>{fechaLarga(hoy)}</Titulo>
-      {/* PG-09 (WP-PULIDO-GRANDES): de cuándo es lo que se ve; tirar hacia abajo lo vuelve a leer (App.tsx). */}
-      <HoraDeLoQueVes />
+      {/* 0.36 · B (Dirección, 2026-12-03): la fecha va en la cabecera, entre el logo y la campana, en texto normal; sin «Al
+          día, 16:10» (tirar hacia abajo sigue volviendo a leer, App.tsx). */}
+      <TituloSoloEnLaCabecera liviano>{fechaLarga(hoy)}</TituloSoloEnLaCabecera>
       <AccesoIncompleto token={token} sesionPerdida={sesionPerdida} ir={ir} />
       {/* WP-COMPARTIR (DL-176): para quien ya tiene vínculos, la tarjeta única «Compartir todo con tus profesionales», una vez. */}
       <CompartirConTusProfesionales token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} ir={ir} />

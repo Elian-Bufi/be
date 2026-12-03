@@ -162,7 +162,7 @@ function TituloChico({ titulo, conVolver, botonesALaDerecha }: { titulo: TituloC
   if (actual.fijo) {
     return (
       <View pointerEvents="none" style={[estilos.centro, { left: margen, right: margen }]}>
-        <Text style={estilos.tituloChico} numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={1.15} accessibilityRole="header">
+        <Text style={[estilos.tituloChico, actual.liviano && estilos.tituloLiviano]} numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={1.15} accessibilityRole="header">
           {texto}
         </Text>
       </View>
@@ -228,5 +228,7 @@ const estilos = estilosPorTema((COLOR) => ({
   // PG-04: el título chico, al centro de la fila y sin tocar los costados.
   centro: { position: 'absolute', top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   tituloChico: { fontSize: 17, fontWeight: '700', color: COLOR.texto },
+  // 0.36 · B: la fecha de Inicio, en la cabecera, en texto normal.
+  tituloLiviano: { fontSize: 15, fontWeight: '400' },
   ambiente: { fontSize: 12, lineHeight: 15, color: COLOR.tenue, textAlign: 'center', paddingHorizontal: 16, paddingBottom: 6 },
 }));

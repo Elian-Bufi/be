@@ -35,4 +35,13 @@ describe('la duración estimada de la sesión, en su tarjeta de Hoy', () => {
     expect(ui).toContain("pestanaFina: { minHeight: 36, paddingTop: 4 },");
     expect(ui).toContain('hitSlop={fina ? { top: 6, bottom: 6 } : undefined}');
   });
+
+  test('0.36 · B: la tarjeta de Inicio, sin «No iniciada» ni «En el orden que armó tu profesional.», y «Otra sesión» al lado del nombre', () => {
+    const inicio = leer('pantallas', 'inicio-entrenamiento.tsx');
+    expect(inicio).toContain('{vista.texto === COPY_ENTRENAMIENTO.noIniciada ? null : <Insignia texto={vista.texto}');
+    expect(inicio).not.toContain('TP.deDondeSaleElOrden');
+    const sesion = inicio.slice(inicio.indexOf('function SesionDeHoy('), inicio.indexOf('function LaQueSigue('));
+    expect(sesion.indexOf('{alLadoDelNombre}')).toBeLessThan(sesion.indexOf('<Insignia'));
+    expect(inicio).toMatch(/alLadoDelNombre=\{[\s\S]*?<Boton texto=\{TP\.otraSesion\}/);
+  });
 });

@@ -1148,8 +1148,9 @@ const ARCHIVOS_DE_INICIO = ['inicio.tsx', 'inicio-entrenamiento.tsx', 'inicio-nu
 
 test('TEST-AV2-008 · el título es la fecha y, de arriba abajo: el paso que falta, la tira, Entrenamiento, Comidas, «Para responder», la medida y la actividad', () => {
   const pantalla = sinComentarios(leer('pantallas/inicio.tsx'));
-  assert.match(pantalla, /<Titulo>\{fechaLarga\(hoy\)\}<\/Titulo>/);
-  const orden = ['<Titulo>', '<AccesoIncompleto', '<TiraDeLaSemana', '<EntrenamientoDeHoy', '<NutricionDeHoy', '<Pendientes', '<Mediciones', '<ActividadDeEntrenamiento'].map((t) => pantalla.indexOf(t));
+  // 0.36 · B: la fecha, en la cabecera (entre el logo y la campana).
+  assert.match(pantalla, /<TituloSoloEnLaCabecera liviano>\{fechaLarga\(hoy\)\}<\/TituloSoloEnLaCabecera>/);
+  const orden = ['<TituloSoloEnLaCabecera', '<AccesoIncompleto', '<TiraDeLaSemana', '<EntrenamientoDeHoy', '<NutricionDeHoy', '<Pendientes', '<Mediciones', '<ActividadDeEntrenamiento'].map((t) => pantalla.indexOf(t));
   assert.ok(orden.every((p, i) => p > 0 && (i === 0 || p > orden[i - 1])), `el orden en inicio.tsx: ${orden.join(', ')}`);
   assert.deepEqual([...inicio.ORDEN_DE_INICIO], ['paso-que-falta', 'semana', 'sesion', 'comidas', 'para-responder', 'medida', 'actividad']);
   assert.doesNotMatch(pantalla, /Rotulo|paraMirar|Hola/, 'sin «Para mirar» ni «Hola»');

@@ -50,8 +50,8 @@ export function Titulo({ children }: { children: ReactNode }) {
  * como aparece al desplazar. Va en Nutrición y en Entrenamiento: sin el título grande, lo primero del contenido entra sin
  * desplazar. El lector lo lee una vez, en la cabecera, como encabezado. Fuera de la app (una prueba), el título grande.
  */
-export function TituloSoloEnLaCabecera({ children }: { children: string }) {
-  const enLaCabecera = useTituloFijo(children);
+export function TituloSoloEnLaCabecera({ children, liviano = false }: { children: string; /** 0.36 · B: en texto normal (la fecha de Inicio). */ liviano?: boolean }) {
+  const enLaCabecera = useTituloFijo(children, liviano);
   return enLaCabecera ? null : <Titulo>{children}</Titulo>;
 }
 
