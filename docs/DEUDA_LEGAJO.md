@@ -205,6 +205,7 @@
 | DL-204 | Pedido de Dirección · 2026-11-26 (la progresión en «La carga por semana», un gráfico «Serie por serie» y lo anterior y lo realizado en los dos; WP-GRAFICOS-DEL-EJERCICIO) | DL-196 parte B (E7, E18) · DL-197 (ET1-D17, ET1-D20) · DL-198 · DL-201 · DL-174 · B10-06 · RNF-ACC-001 | El gráfico del ejercicio no decía qué progresión lo regía ni llevaba a cambiarla; no había forma de ver las series una por una con su carga y su parte del 1RM; lo de antes del plan y lo realizado no se veían junto a lo planificado | **PROGRAMADA en `entrenamiento/graficos-del-ejercicio` (PR en borrador sobre #332, con #330 unida; sin integrar) · GE-D01 a GE-D12 a ratificar:** la regla que rige con su origen y «Cambiar progresión…» (el cuadro ancho de DL-201 con el ejercicio elegido); hasta 12 semanas antes del inicio, lo planificado antes (la instantánea de cada sesión registrada) y lo realizado (lo más alto de cada semana), con el separador y la leyenda fija; «Serie por serie» con A1… y S1…, desde 0, el 1RM punteado, «25 kg · 25 % del 1RM», el selector de semana y lo realizado encima. Sin API nueva ni migración; la APK no cambia. Detalle: `docs/paquetes/WP-GRAFICOS-DEL-EJERCICIO.md` |
 | DL-213 | Pedido de Dirección · 2026-12-02 (críticas a la APK 0.33, E11) | RF-061 · UC-P30 · DL-133 | Una novedad solo se marcaba leída abriéndola | **Propuesta, a ratificar:** API-NOV-07 y API-NOV-08 (marcar algunas o todas como vistas) y sus botones en la app y el website |
 | DL-214 | Pedido de Dirección · 2026-12-02 (críticas a la APK 0.33, E02 a E13) | RF-060 · PA-02 · PV-11 · DL-198 | La sesión en curso, pesada; «Finalizar» al final; la procedencia en cada fila de «Sustituir» | **Propuesta, a ratificar:** controles de reproductor, «Finalizar» fuera del medio (contradice PA-02/PV-11), «Sustituir» sin la procedencia (relaja RF-060 en esa fila), la pregunta de los días al activar |
+| DL-216 | Pedido de Dirección · 2026-12-02 («todas las imágenes de BE en WebP») y revisión de PCE del mismo día (dos MEDIAS y dos BAJAS sobre `a-webp`) | DL-120 · DL-191 · REC-D02 · 08:451 · 07 §26 | Las fotos de antes seguían en JPEG; el comando que las convierte bajaba cada foto a la PC de quien opera aun en seco, convertía todo junto, reemplazaba el JPEG sin vuelta atrás y no miraba `APP_ENV` | **PROGRAMADA en `ux/a-webp-con-cuidado` (sin integrar) · a ratificar:** seco sin descargas (metadatos y −42 % declarado, por finalidad); `--finalidad` obligatoria con escritura; el original al lado y `a-webp-deshacer`; `APP_ENV` validado. **La conversión de las fotos de comida de las personas la decide Elián.** Detalle abajo |
 | DL-217 | Pedido de Dirección · 2026-12-03 (rediseño del Resumen de la ficha, «Vista general»: «me gusta, son gráficos que aportan»; las series registradas por zona, sumadas a las tareas de la noche) | API-PRJ-01 · 09 v0.11 §18 · DL-196 · DL-137 · DL-171 | La taxonomía de API-PRJ-01 no tiene una clave que ponga lo indicado y lo registrado de Entrenamiento lado a lado, ni las series registradas por zona muscular | **Programada, a ratificar:** clave de BE `TRAINING_PRESCRIBED_VS_RECORDED`: fechas previstas por la agenda con la sesión que las resolvió, sesiones con la fecha que resuelven y series por zona (plan vigente y registradas) |
 
 ---
@@ -10231,6 +10232,60 @@ la procedencia del ejercicio importado en cada lugar donde se lo nombra. Lo dem�
   obligar: «Asignar días» lleva a los chips de la primera sesión y activar sigue disponible.
 
 **A ratificar.** Mover «Finalizar», la procedencia fuera de la fila de «Sustituir» y la pregunta de los días.
+
+## DL-216 — Las imágenes de antes, a WebP con cuidado (`a-webp` y `a-webp-deshacer`)
+
+**Prioridad:** media (pedido de Dirección del 2026-12-02: «todas las imágenes de BE en WebP, para que pesen menos, sin que
+se vean peor»; revisión de PCE del mismo día) · DL-120 · DL-191 · REC-D02 · 08:451 · 07 §26 · **Estado:** PROGRAMADA en
+`ux/a-webp-con-cuidado`, sin integrar · a ratificar. **No se corrió contra test ni contra ninguna base remota.**
+
+**Qué pidió Dirección.** Que lo que se sube desde ahora se guarde en WebP (hecho en `ux/fotos-webp`) y que lo ya guardado
+pase a WebP con un comando que corre a mano quien opera la base: `node apps/api/dist/medios/comando-de-medios.js a-webp`.
+El mismo medio (el mismo `mediaId`) con sus bytes reemplazados y una fila de `recodificacion_de_medio` como rastro, para
+que ninguna referencia (comidas, historias de ejercicios, instantáneas de planes) cambie. La imagen de una receta no se toca
+(REC-D02).
+
+**Qué marcó la revisión y cómo quedó.**
+- **(MEDIA) El seco descargaba cada foto** a la PC de quien opera para decodificarla y estimar. Ahora **en seco no se
+  descarga ninguna foto**: una consulta de agregados sobre `medio` (cantidad, bytes y tipo) y el ahorro con un factor fijo y
+  declarado, `AHORRO_ESTIMADO` = 42 % (lo medido al pasar el JPEG de calidad 82 de antes a WebP). Informa por finalidad:
+  **comida de la persona** (`EVIDENCIA_DE_INGESTA`), **ejercicio o catálogo** (`REFERENCIA_DE_EJERCICIO`) y **otras**; las
+  imágenes de receta, aparte, sin tocar. La única descarga es con escritura, para recodificar (en el despliegue no hay sharp).
+- **(MEDIA) Convertía todo junto.** Ahora **`--finalidad <lista>`** elige qué se convierte, con los valores del enum de la
+  finalidad del medio: `comida`, `ejercicio` (o su sinónimo `catalogo`), o las dos separadas por coma; también los nombres
+  del enum. La receta se rechaza (REC-D02). **Con `--confirmo-escritura` y sin `--finalidad`, el comando se niega** y pide
+  elegir; en seco, sin la bandera, informa todas. Ojo: `catalogo` son todas las imágenes de ejercicio, las del catálogo de
+  BE y las de los ejercicios propios de los profesionales (la base no las distingue por finalidad); los alimentos no tienen
+  imagen propia.
+- **(BAJA) El JPEG se perdía.** Ahora **el original queda al lado**: `original_de_medio`, con la clave
+  «original/<medio>», y `recodificacion_de_medio.clave_del_original` anota dónde quedó. La base comprueba que es exactamente
+  lo de antes (el SHA-256 lo calcula ella) y no confirma una recodificación sin él; no se reescribe; se borra al suprimir el
+  medio (suprimir borra todos sus bytes, 08:451) o al deshacer. **`a-webp-deshacer`** (con su seco) vuelve a poner el
+  original de las recodificaciones elegidas (`--finalidad` o `--medio <id>[,<id>…]`, una de las dos obligatoria con
+  escritura): una fila de `reversion_de_recodificacion` (de solo agregar), los bytes de vuelta **dentro de la base** (no
+  viajan), los datos de lo guardado como antes y el original borrado de al lado; la base comprueba al confirmar que el medio
+  y sus bytes volvieron los dos. Un medio deshecho no se vuelve a convertir. La miniatura WebP que dejó la conversión se
+  queda (es la misma imagen). **Consecuencia:** mientras los originales sigan al lado, la conversión no achica la base; la
+  achica borrarlos, con otro subcomando explícito (`a-webp-borrar-originales`) que **no se programó** y queda para más
+  adelante. El almacenamiento es `postgres` (DL-120): guardar el original al lado es una tabla más; uno de objetos (S3)
+  usaría la misma clave como nombre del objeto.
+- **(BAJA) No miraba `APP_ENV`.** Ahora lo valida como los otros comandos que escriben (administración, curaduría):
+  development, test o production, también en seco; con development, solo una base local. Contra una base que no es local
+  sigue pidiendo `--base-remota-autorizada` y `--operador`, también en seco.
+
+**Banderas finales.** `a-webp [--finalidad <lista>] [--confirmo-escritura] [--operador "<quién>"] [--lote <n>] [--salida
+json] [--base-remota-autorizada]` y `a-webp-deshacer [--finalidad <lista>] [--medio <id>[,<id>…]] [--confirmo-escritura]
+[--operador "<quién>"] [--lote <n>] [--salida json] [--base-remota-autorizada]`.
+
+**Migración** `20261203140000_originales_de_medios_en_webp`, aditiva: la columna `clave_del_original`, las tablas
+`original_de_medio` y `reversion_de_recodificacion` con sus triggers, y las funciones de `medio` y `contenido_de_medio`
+con la vuelta (con su reversión) además de la ida (mientras no se deshizo). La exportación de los datos de la persona
+suma `reversion` a cada medio (sin quién la corrió).
+
+**Lo que decide Elián.** **La conversión de las fotos de comida de las personas** (`--finalidad comida`): son fotos que
+subió cada persona, y convertirlas con escritura las baja, una por una, a la PC de quien opera. Lo recomendado: primero
+`--finalidad ejercicio` en test, mirar el informe y, recién después, decidir la comida. También a ratificar: el factor del
+42 % como estimación declarada y el nombre `catalogo` como sinónimo de `ejercicio`.
 
 ## DL-217 — Lo indicado y lo registrado de Entrenamiento en API-PRJ-01, con las series registradas por zona
 
