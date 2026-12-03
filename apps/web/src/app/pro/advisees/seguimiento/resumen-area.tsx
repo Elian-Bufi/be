@@ -36,6 +36,7 @@ import {
   mediaDeLosDias,
   NOMBRE_DEL_AREA,
   numero,
+  numeroConPrecision,
   partesDeObservacion,
   rangoDeLosDias,
   ritmoDeLasTomas,
@@ -217,9 +218,7 @@ export function TarjetasDeArea(p: PropsDeLasAreas) {
             />
           ) : (
             <>
-              <div className="area__fila area__fila--vacia">
-                <p className="tenue area__sin-datos">{COPY_VINCULO.sinDatosTodavia}</p>
-              </div>
+              <TodaviaSinTomas />
               <AccionDeTomar href={ruta('ANTROPOMETRIA', 'preparacion')} />
             </>
           )}
@@ -439,6 +438,8 @@ function Ciclo({
             </Enlace>
             :{antes}
             {cuentas}
+            {/* Sin días cerrados ni novedades desde la revisión (hecha hoy, por ejemplo), el renglón no termina en «:». */}
+            {!antes && cuentas.length === 0 ? ' nada nuevo registrado todavía' : null}
           </>
         ) : (
           <>
@@ -733,7 +734,8 @@ function ContenidoDeNutricion({
           lectura={`Macros por día. ${MACROS_EN_ORDEN.map((m) => `${NOMBRE_DEL_MACRO[m]}: objetivo ${g(gramosDelObjetivo[m]) ?? 'como parte de las kcal'}, registrado ${g(datos.gramos[m]) ?? 'sin días con cantidades'}`).join('. ')}.`}
         />
         <p className="vg-nota">
-          Registrado: media de los {numero(datos.media.dias)} {datos.media.dias === 1 ? 'día' : 'días'} con cantidades.
+          {/* Un faltante no es un cero: sin días con cantidades no hay media «de 0 días». */}
+          {datos.media.dias === 0 ? 'Registrado: todavía ningún día con cantidades en el período.' : datos.media.dias === 1 ? 'Registrado: el único día con cantidades.' : `Registrado: media de los ${numero(datos.media.dias)} días con cantidades.`}
           {enProporcion ? ' Un macro del objetivo es una parte de las kcal: no se inventan sus gramos.' : ''}
         </p>
       </div>
@@ -840,7 +842,8 @@ function BandaDeNutricion({ datos, eje, objetivoKcal, corte }: { datos: DatosDeN
             <g key={k}>
               <line x1={x1} x2={Math.max(x1 + 4, x2)} y1={y(e.valor)} y2={y(e.valor)} className="vg-objetivo" />
               {k === 0 ? (
-                <text x={x1 + 2} y={y(e.valor) - 5} className="vg-fuerte vg-chico">
+                // Con halo: puede caer sobre el contorno de una semana sin media; cerca del borde, alineado a la derecha.
+                <text x={x1 > ANCHO - 50 ? ANCHO - 2 : x1 + 2} y={y(e.valor) - 5} textAnchor={x1 > ANCHO - 50 ? 'end' : 'start'} className="vg-fuerte vg-chico vg-con-halo">
                   objetivo
                 </text>
               ) : null}
@@ -1014,21 +1017,30 @@ function AnilloDeLasZonas({ datos }: { datos: DatosDeEntrenamiento }) {
     r.setsWithoutZones > 0 ? `${s(r.setsWithoutZones)} ${r.setsWithoutZones === 1 ? 'serie' : 'series'} de ejercicios sin zonas no suman.` : null,
     r.sessionsWithoutSets > 0 ? `${numero(r.sessionsWithoutSets)} ${r.sessionsWithoutSets === 1 ? 'sesión resumida no tiene' : 'sesiones resumidas no tienen'} series.` : null,
   ].filter(Boolean);
+  // Ni el plan ni lo registrado tienen series con zona (ejercicios sin zonas cargadas): un renglón que lo dice, no un
+  // anillo gris con una tabla de rayas.
+  if (anillos.length === 0) {
+    return (
+      <div className="area__fila area__fila--anillo">
+        <p className="vg-detalle__titulo">Series por zona</p>
+        <p className="vg-nota">
+          Ni el plan vigente ni lo registrado en el período tienen series de ejercicios con zonas: no hay reparto para mostrar.
+          {notas.length ? ` ${notas.join(' ')}` : ''}
+        </p>
+      </div>
+    );
+  }
   return (
     <div className="area__fila area__fila--anillo vg-anillo-con-tabla">
-      {anillos.length > 0 ? (
-        <AnilloDeComposicion
-          anillos={anillos}
-          lectura={`Series por zona. ${plan && plan.total > 0 ? `Plan vigente, por semana: ${plan.grupos.map((g) => `${g.nombre.toLowerCase()} ${s(g.series)}`).join(', ')}; ${s(plan.total)} en total.` : 'Sin series indicadas por zona.'} ${hecho.total > 0 ? `Registradas en el período: ${hecho.grupos.map((g) => `${g.nombre.toLowerCase()} ${s(g.series)}`).join(', ')}; ${s(hecho.total)} en total.` : 'Sin series registradas por zona en el período.'}`}
-        />
-      ) : (
-        <span className="vg-anillo vg-anillo--vacio" aria-hidden="true" />
-      )}
+      <AnilloDeComposicion
+        anillos={anillos}
+        lectura={`Series por zona. ${plan && plan.total > 0 ? `Plan vigente, por semana: ${plan.grupos.map((g) => `${g.nombre.toLowerCase()} ${s(g.series)}`).join(', ')}; ${s(plan.total)} en total.` : 'Sin series indicadas por zona.'} ${hecho.total > 0 ? `Registradas en el período: ${hecho.grupos.map((g) => `${g.nombre.toLowerCase()} ${s(g.series)}`).join(', ')}; ${s(hecho.total)} en total.` : 'Sin series registradas por zona en el período.'}`}
+      />
       <table className="vg-tabla">
         <thead>
           <tr>
             <th scope="col">Series por zona</th>
-            <th scope="col">Plan, por semana</th>
+            <th scope="col">Plan</th>
             <th scope="col">Registradas</th>
           </tr>
         </thead>
@@ -1056,7 +1068,7 @@ function AnilloDeLasZonas({ datos }: { datos: DatosDeEntrenamiento }) {
           })}
         </tbody>
         <caption>
-          Afuera el plan vigente; adentro lo registrado en el período (1 por serie si la zona es principal, ½ si es secundaria, sin el calentamiento). Cada anillo suma 100 %: muestra el reparto, no un avance.
+          Afuera el plan vigente, por semana; adentro lo registrado en el período (1 por serie si la zona es principal, ½ si es secundaria, sin el calentamiento). Cada anillo suma 100 %: muestra el reparto, no un avance.
           {notas.length ? ` ${notas.join(' ')}` : ''}
         </caption>
       </table>
@@ -1311,11 +1323,59 @@ function TarjetaDeAntropometria({
         <div className="area__fila area__fila--falla">
           <p className="tenue">Antropometría no está disponible con tu acceso actual.</p>
         </div>
+      ) : lectura.tomas.length === 0 ? (
+        <SinTomasEnElPeriodo ultima={ultima} onAbrirToma={onAbrirToma} hoy={hoy} formato={formato} />
       ) : (
         <ContenidoDeAntropometria tomas={lectura.tomas} ultima={ultima} onAbrirToma={onAbrirToma} eje={eje} hoy={hoy} ruta={ruta} formato={formato} />
       )}
       <AccionDeTomar href={ruta('preparacion')} />
     </>
+  );
+}
+
+/**
+ * Hay tomas, pero ninguna en el período: un renglón honesto con la última (que se abre) en lugar de los gráficos vacíos.
+ * Sin «0 tomas · ninguna todavía» (había una antes) y sin el marco de «Toma a toma» sin barras.
+ */
+function SinTomasEnElPeriodo({
+  ultima,
+  onAbrirToma,
+  hoy,
+  formato,
+}: {
+  ultima: { evaluationId: string; occurredAt: string } | null;
+  onAbrirToma: (evaluationId: string) => void;
+  hoy: string;
+  formato: FormatoDeLaSintesis;
+}) {
+  const fecha = ultima ? fechaCivil(ultima.occurredAt, ZONA_DE_LA_FICHA) : null;
+  const hace = fecha ? diasEntreFechasCiviles(fecha, hoy) : null;
+  return (
+    <div className="area__fila area__fila--vacia vg-vacio">
+      <p className="vg-vacio__texto">Ninguna toma en el período.</p>
+      {ultima && fecha ? (
+        <p className="vg-ciclo__nuevo">
+          <button type="button" className="boton boton--discreto" onClick={() => onAbrirToma(ultima.evaluationId)}>
+            <span className="visualmente-oculto">Ver la toma: </span>La última, el {conSemana(formato, fecha)}
+          </button>
+          {hace !== null && hace > 0 ? (
+            <span>
+              {' · '}hace <b>{numero(hace)}</b> {hace === 1 ? 'día' : 'días'}
+            </span>
+          ) : null}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Antropometría sin ninguna toma registrada: lo dice en una línea y qué aparece con la primera. */
+function TodaviaSinTomas() {
+  return (
+    <div className="area__fila area__fila--vacia vg-vacio">
+      <p className="vg-vacio__texto">Todavía no hay tomas.</p>
+      <p className="vg-nota">Con la primera aparecen acá el peso, la composición y las medidas, toma a toma.</p>
+    </div>
   );
 }
 
@@ -1431,8 +1491,8 @@ function ContenidoDeAntropometria({
                           {x.nombre}
                         </span>
                       </th>
-                      <td>{numero(x.kg, 1)}</td>
-                      <td>{numero(x.porcentaje, 1)} %</td>
+                      <td>{numeroConPrecision(x.kg, 1)}</td>
+                      <td>{numeroConPrecision(x.porcentaje, 1)} %</td>
                       {laUltima.anterior ? <td>{dif === null ? '—' : `${dif > 0 ? '+' : dif < 0 ? '−' : ''}${numero(Math.abs(dif), 1)} kg`}</td> : null}
                     </tr>
                   );
@@ -1494,6 +1554,24 @@ function BandaDeAntropometria({ repartidas, eje, geo }: { repartidas: readonly {
       .join('; ')}`;
   };
   const claves = [...new Set(conDato.flatMap((x) => x.r?.partes.map((p) => p.clave) ?? []))];
+  // Tomas cercanas (cada pocos días): las barras se angostan para no encimarse, y el peso se escribe solo si hay lugar,
+  // desde la última hacia atrás (la última siempre). El número de cada toma sigue en «Ver los números».
+  const xs = conDato.map(({ t }) => posicion(t));
+  const ancho = (i: number) => {
+    const x = xs[i];
+    if (x === null || x === undefined) return 20;
+    const vecinos = [xs[i - 1], xs[i + 1]].filter((v): v is number => v !== null && v !== undefined).map((v) => Math.abs(v - x));
+    return Math.max(5, Math.min(20, ...vecinos.map((d) => d - 3)));
+  };
+  const conPeso = new Set<number>();
+  for (let i = xs.length - 1, ultima = Infinity; i >= 0; i--) {
+    const x = xs[i];
+    if (x === null || x === undefined) continue;
+    if (ultima - x >= 30) {
+      conPeso.add(i);
+      ultima = x;
+    }
+  }
   return (
     <figure className="area__fila area__fila--banda vg-banda">
       <figcaption className="vg-banda__titulo">
@@ -1516,18 +1594,21 @@ function BandaDeAntropometria({ repartidas, eje, geo }: { repartidas: readonly {
             </text>
           </g>
         ))}
-        {conDato.map(({ t, r }) => {
-          const x = posicion(t);
-          if (x === null) return null;
+        {conDato.map(({ t, r }, i) => {
+          const x = xs[i];
+          if (x === null || x === undefined) return null;
+          const w = ancho(i);
           if (!r) {
             const p = pesoDe(t);
             if (p === null) return null;
             return (
               <g key={t.evaluacionId}>
-                <rect x={x - 10} y={y(p)} width={20} height={base - y(p)} rx={3} className="vg-dato" />
-                <text x={x} y={y(p) - 5} textAnchor="middle" className="vg-fuerte">
-                  {numero(p, 1)}
-                </text>
+                <rect x={x - w / 2} y={y(p)} width={w} height={base - y(p)} rx={Math.min(3, w / 3)} className="vg-dato" />
+                {conPeso.has(i) ? (
+                  <text x={x} y={y(p) - 5} textAnchor="middle" className="vg-fuerte">
+                    {numero(p, 1)}
+                  </text>
+                ) : null}
               </g>
             );
           }
@@ -1540,11 +1621,13 @@ function BandaDeAntropometria({ repartidas, eje, geo }: { repartidas: readonly {
                 const y1 = y(acumulado + p.kg);
                 const y2 = y(acumulado);
                 acumulado += p.kg;
-                return <rect key={p.clave} x={x - 10} y={y1} width={20} height={Math.max(0, y2 - y1 - (j > 0 ? 2 : 0))} rx={j === orden.length - 1 ? 3 : 0} style={{ fill: `var(${COLOR_DE_LA_PARTE[p.clave]})` }} />;
+                return <rect key={p.clave} x={x - w / 2} y={y1} width={w} height={Math.max(0, y2 - y1 - (j > 0 ? 2 : 0))} rx={j === orden.length - 1 ? Math.min(3, w / 3) : 0} style={{ fill: `var(${COLOR_DE_LA_PARTE[p.clave]})` }} />;
               })}
-              <text x={x} y={y(r.peso) - 5} textAnchor="middle" className="vg-fuerte">
-                {numero(r.peso, 1)}
-              </text>
+              {conPeso.has(i) ? (
+                <text x={x} y={y(r.peso) - 5} textAnchor="middle" className="vg-fuerte">
+                  {numero(r.peso, 1)}
+                </text>
+              ) : null}
             </g>
           );
         })}

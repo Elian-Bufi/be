@@ -50,7 +50,8 @@ test('2 · los anillos son repartos y lo dicen; sin palabras que califiquen; la 
   assert.match(TARJETAS, /Base: las kcal de los tres macros \(4, 4 y 9 por gramo\)/);
   // Cada «%» de las tablas va con su número real al lado (ED-30): los gramos, las series o los kilos.
   assert.match(TARJETAS, /\{g\(gramosDelObjetivo\[m\]\) \? <small>/);
-  assert.match(TARJETAS, /<td>\{numero\(x\.kg, 1\)\}<\/td>\s*<td>\{numero\(x\.porcentaje, 1\)\} %<\/td>/);
+  // Con un decimal fijo, como la maqueta: «29,0», no «29», al lado de «16,4».
+  assert.match(TARJETAS, /<td>\{numeroConPrecision\(x\.kg, 1\)\}<\/td>\s*<td>\{numeroConPrecision\(x\.porcentaje, 1\)\} %<\/td>/);
   for (const [nombre, fuente] of [
     ['tarjetas', TARJETAS],
     ['gráficos', GRAFICOS],
