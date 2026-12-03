@@ -11,6 +11,7 @@ import {
   indicadoDeLasComidas,
   indicadoDeLosDias,
   indicadoDelDiaApi,
+  loRegistradoPorComida,
   METRICAS_DEL_DICCIONARIO,
   nombreDeMetrica,
   NOTA_DE_LO_PREVISTO,
@@ -114,10 +115,23 @@ export function proyeccionNutricional(
     requerimientoKcal: o.requerimientoKcal,
     macros: o.macros,
   }));
+  // DL-221: con `grain=MEAL`, la serie va por día y se suma lo de cada comida del plan (la consulta ya rechazó RECORDS).
+  const porComida =
+    c.grano === 'MEAL' && c.metrica !== 'RECORDS'
+      ? loRegistradoPorComida({
+          registros: efectivos,
+          indicado: indicadoDeLasComidas({ registros: efectivos, instantaneas: datos.instantaneas, metrica: c.metrica }),
+          metrica: c.metrica,
+          desde,
+          hasta,
+          hoy: datos.hoy,
+          zona: ZONA,
+        })
+      : null;
   return {
     kind: 'NUTRITION_PRESCRIBED_VS_RECORDED',
     metric: c.metrica,
-    recorded: serieNutricional(dias, definicion, c.metrica, c.grano, { desde, hasta, hoy: datos.hoy, comidasDelPlan }),
+    recorded: serieNutricional(dias, definicion, c.metrica, c.grano === 'MEAL' ? 'DAY' : c.grano, { desde, hasta, hoy: datos.hoy, comidasDelPlan }),
     prescribed: {
       // El requerimiento energético del objetivo, como escalón por vigencia: solo para la energía.
       energyRequirement:
@@ -137,6 +151,18 @@ export function proyeccionNutricional(
     },
     coverage: coberturaNutricional(dias, desde, hasta, { comidasDelPlan, hoy: datos.hoy }),
     planVersions: vigenciasEnElPeriodo(datos.versiones, 'NUTRITION', desde, hasta),
+    ...(porComida
+      ? {
+          recordedByMeal: {
+            meals: porComida.comidas.map((x) => ({
+              meal: x.comida,
+              recorded: { value: x.registrado, days: x.diasRegistrados, daysWithoutValue: x.diasSinValor },
+              planned: { value: x.indicado, days: x.diasIndicados },
+            })),
+            outsideMeals: porComida.fueraDeLasComidas,
+          },
+        }
+      : {}),
   };
 }
 

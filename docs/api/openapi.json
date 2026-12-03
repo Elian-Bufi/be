@@ -178788,7 +178788,7 @@
       "get": {
         "operationId": "API-PRJ-01",
         "summary": "Proyección profunda de la persona (las ocho claves del 09 y dos de BE). Tres del 09 tienen una derivación definida (nutrición prescripto y registrado, progresión por ejercicio y evolución antropométrica); las otras cinco responden INSUFFICIENT_INFORMATION con SPECIFICATION_PENDING. La de BE, TRAINING_STRENGTH_ESTIMATE_BY_EXERCISE (ED-74, DL-171), es la estimación por ejercicio con Epley v1 (BE-E1RM v1), calculada al leer desde el registro vigente de cada sesión (solo los valores que escribió la persona, ED-70) y las series observadas por el profesional (API-FZA-01), con la regla por sesión y el interruptor includeOrientative; nunca desde la prescripción ni en TRAINING_PERSONAL_RECORDS. La otra de BE, TRAINING_PRESCRIBED_VS_RECORDED (DL-217), es lo indicado y lo registrado de Entrenamiento lado a lado: las fechas previstas por la agenda de cada versión con la sesión que las resolvió, las sesiones registradas con la fecha prevista que resuelven, y las series por zona muscular del plan vigente y de lo registrado (1 principal, ½ secundaria, sin el calentamiento); acepta solo el período. Puntos reales, sin interpolar, imputar ni arrastrar; lo desconocido es null con su motivo.",
-        "description": "Fuente: 09v11:1063-1405 · B10-09 §15-§28 · 11A TEST-PRJ-001 a 010 · DEUDA_LEGAJO DL-126 · DL-171 (ED-74). AuthN: SESSION.",
+        "description": "Fuente: 09v11:1063-1405 · B10-09 §15-§28 · 11A TEST-PRJ-001 a 010 · DEUDA_LEGAJO DL-126 · DL-171 (ED-74) · DL-221. AuthN: SESSION.",
         "security": [
           {
             "sesion": []
@@ -178877,13 +178877,14 @@
             "name": "grain",
             "in": "query",
             "required": false,
-            "description": "El grano (ORIGINAL, DAY o WEEK), si la métrica lo admite.",
+            "description": "El grano (ORIGINAL, DAY o WEEK), si la métrica lo admite. DL-221: MEAL solo en NUTRITION_PRESCRIBED_VS_RECORDED con un nutriente (no RECORDS): la serie va por día y el resultado suma recordedByMeal, lo registrado y lo indicado por comida del plan (media por día de los días con valor, sin hoy).",
             "schema": {
               "type": "string",
               "enum": [
                 "ORIGINAL",
                 "DAY",
-                "WEEK"
+                "WEEK",
+                "MEAL"
               ]
             }
           },
@@ -180075,6 +180076,97 @@
                                         ],
                                         "additionalProperties": false
                                       }
+                                    },
+                                    "recordedByMeal": {
+                                      "type": "object",
+                                      "properties": {
+                                        "meals": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "meal": {
+                                                "type": "string",
+                                                "minLength": 1
+                                              },
+                                              "recorded": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "value": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "number",
+                                                        "minimum": 0
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "days": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  "daysWithoutValue": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 9007199254740991
+                                                  }
+                                                },
+                                                "required": [
+                                                  "value",
+                                                  "days",
+                                                  "daysWithoutValue"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              "planned": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "value": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "number",
+                                                        "minimum": 0
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "days": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 9007199254740991
+                                                  }
+                                                },
+                                                "required": [
+                                                  "value",
+                                                  "days"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "required": [
+                                              "meal",
+                                              "recorded",
+                                              "planned"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "outsideMeals": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
+                                        }
+                                      },
+                                      "required": [
+                                        "meals",
+                                        "outsideMeals"
+                                      ],
+                                      "additionalProperties": false
                                     }
                                   },
                                   "required": [
