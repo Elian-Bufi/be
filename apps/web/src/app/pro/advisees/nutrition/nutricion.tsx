@@ -32,6 +32,7 @@ import { VistaDePlan } from './plan';
 import { VistaDeRegistros } from './registros';
 import { VistaDeResumen } from './resumen';
 import { VistaDeRevisiones } from './revisiones';
+import { SelectorDelPeriodoDelResumen, usePeriodoDelResumen } from '../resumen-del-area/marco-del-resumen';
 
 export const VISTAS = [
   { clave: 'resumen', texto: COPY_NUTRICION.resumen, icono: 'resumen', pista: COPY_PISTAS.secciones.resumen },
@@ -56,6 +57,8 @@ export interface ContextoDeNutricion {
    * historial; con `agregarAlHistorial`, volver atrás recupera el estado anterior.
    */
   readonly ir: (cambios: Readonly<Record<string, string | null>>, opciones?: { readonly agregarAlHistorial?: boolean }) => void;
+  /** La dirección de una sección (con el camino de vuelta a la ficha): las piezas del Resumen llevan a su sección. */
+  readonly href: (vista: string, extra?: Readonly<Record<string, string>>) => string;
 }
 
 const Contexto = createContext<ContextoDeNutricion | null>(null);
@@ -99,10 +102,23 @@ export function Nutricion() {
     },
     [ruta, enLaDireccion],
   );
-  const contexto = useMemo(
-    () => (token ? { token, asesoradoId: id, sesionPerdida, accesoRetirado, irA, parametros, ir } : null),
-    [token, id, sesionPerdida, accesoRetirado, irA, parametros, ir],
+  const href = useCallback(
+    (v: string, extra?: Readonly<Record<string, string>>) => {
+      const masParametros = Object.entries(extra ?? {})
+        .map(([k, x]) => `&${encodeURIComponent(k)}=${encodeURIComponent(x)}`)
+        .join('');
+      // El peso del Resumen lleva a la Evolución de Antropometría, con el mismo camino de vuelta a la ficha.
+      if (v === 'evolucion-antropometria') return conVolver(`/pro/advisees/anthropometry?id=${encodeURIComponent(id)}&vista=evolucion`, retorno.valor);
+      return conVolver(`${ruta}?id=${encodeURIComponent(id)}&vista=${v}${masParametros}`, retorno.valor);
+    },
+    [ruta, id, retorno.valor],
   );
+  const contexto = useMemo(
+    () => (token ? { token, asesoradoId: id, sesionPerdida, accesoRetirado, irA, parametros, ir, href } : null),
+    [token, id, sesionPerdida, accesoRetirado, irA, parametros, ir, href],
+  );
+  // El período del Resumen (DL-221, decisión 1): el de la ficha, a la derecha de las secciones.
+  const periodoDelResumen = usePeriodoDelResumen(parametros);
   // La presentación de la primera vez (Dirección, 1/12): el recorrido del Resumen aparece solo la primera vez que se abre
   // el Resumen de Nutrición, cuando terminó de leer (`alQuedarListo`). «Ver el recorrido» va en el lugar de la ayuda.
   const [resumenListo, setResumenListo] = useState(false);
@@ -124,7 +140,20 @@ export function Nutricion() {
       onActualizar={volverALeer}
       // Plan, Registros y Revisiones ya están recompuestas: usan todo el ancho y tienen su ayuda. Resumen conserva el suyo.
       ancho={vista === 'registros' || vista === 'plan' || vista === 'revisiones' || vista === 'resumen'}
-      ayuda={vista === 'registros' ? <AyudaDeRegistros /> : vista === 'plan' ? <AyudaDelPlan /> : vista === 'revisiones' ? <AyudaDeRevisiones area="NUTRICION" /> : <BotonVerElRecorrido alTocar={recorrido.abrir} />}
+      ayuda={
+        vista === 'registros' ? (
+          <AyudaDeRegistros />
+        ) : vista === 'plan' ? (
+          <AyudaDelPlan />
+        ) : vista === 'revisiones' ? (
+          <AyudaDeRevisiones area="NUTRICION" />
+        ) : (
+          <>
+            <SelectorDelPeriodoDelResumen periodo={periodoDelResumen} onElegir={(n) => ir({ p: `s${n}` })} />
+            <BotonVerElRecorrido alTocar={recorrido.abrir} />
+          </>
+        )
+      }
     >
       {contexto ? (
         <Contexto.Provider value={contexto}>

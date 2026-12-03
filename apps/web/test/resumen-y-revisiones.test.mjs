@@ -51,8 +51,10 @@ test('TEST-RR-01: «Última revisión», una sola pieza en los dos Resúmenes, q
     ['Nutrición', RES_NUT],
     ['Entrenamiento', RES_ENT],
   ]) {
-    assert.match(fuente, /<dt>Última revisión<\/dt>/, `${nombre}: la fila`);
-    assert.match(fuente, /<UltimaRevision revision=\{c\.previousReviews\[0\] \?\? null\} onVer=\{onVerRevision\} \/>/, `${nombre}: sale de previousReviews, dentro de SegunLectura`);
+    // Desde el 2026-12-03 (el Resumen de cada área), la última revisión va en el renglón de lo pendiente, con su resultado,
+    // de las revisiones del contexto (previousReviews).
+    assert.match(fuente, /<LoPendiente/, `${nombre}: el renglón`);
+    assert.match(fuente, /resultado: ETIQUETA_DE_RESULTADO\[ultima\.result\], aplicada: ultima\.application !== null/, `${nombre}: sale de previousReviews, con su resultado`);
     assert.match(fuente, /ir\(\{ vista: 'revisiones', revision: reviewId \}, \{ agregarAlHistorial: true \}\)/, `${nombre}: abre esa revisión`);
   }
   // Entrenamiento ya no arma su propio texto: el mismo de Nutrición.
@@ -63,12 +65,20 @@ test('TEST-RR-01: «Última revisión», una sola pieza en los dos Resúmenes, q
   assert.match(ULTIMA, /Próxima acción: \{revision\.nextAction\.description\}/);
   // Ubicar, no calificar: ni «cumplimiento» ni «adherencia», tampoco en negación (B05).
   assert.doesNotMatch(ULTIMA, /cumplimiento|adherencia/i);
+  const PENDIENTE = leer('resumen-del-area/pendiente.tsx');
+  assert.match(PENDIENTE, /ultima\.aplicada \? ', aplicada' : ', sin aplicar'/);
+  assert.doesNotMatch(PENDIENTE, /cumplimiento|adherencia/i);
 });
 
 test('TEST-RR-02 y C09: el objetivo de Nutrición, los macros dibujados con su unidad y la cuenta de los gramos', () => {
-  const objetivo = RES_NUT.slice(RES_NUT.indexOf('<dt>Macronutrientes por día</dt>'), RES_NUT.indexOf('<dt>Fundamento</dt>'));
+  // Desde el 2026-12-03 (el Resumen de cada área): los macros en una barra, con la misma cuenta (`repartoDelObjetivo`): cada
+  // uno con sus gramos y su parte de las kcal con la base a la vista (ED-30), nunca un cumplimiento.
+  const objetivo = RES_NUT.slice(RES_NUT.indexOf('<p className="ra-objetivo__grande">'), RES_NUT.indexOf('<b>Fundamento:</b>'));
   assert.ok(objetivo.length > 0);
-  assert.match(objetivo, /<MacrosDelObjetivo objetivo=\{efectivo\} \/>/);
+  assert.match(RES_NUT, /const reparto = efectivo \? repartoDelObjetivo\(efectivo\) : null;/);
+  assert.match(objetivo, /<b>\{p\.nombre\}<\/b> \{p\.gramos \?\? ''\}/);
+  assert.match(objetivo, /<small>\{p\.porcentaje\}<\/small>/);
+  assert.doesNotMatch(objetivo, /cumplimiento|adherencia/i);
   const PANTALLA = leer('nutrition/macros-del-objetivo-en-pantalla.tsx');
   // La cuenta, con las funciones del formulario del objetivo (NUP-07): en un renglón que se abre, sin perder nada; si los
   // gramos no coinciden con las kcal indicadas, el aviso queda a la vista.
@@ -130,10 +140,14 @@ test('TEST-RR-04 y C06: los registros de la semana, un vistazo comida por día c
   const SEMANA = leer('nutrition/registros-de-la-semana.tsx');
   const VISTAZO = leer('nutrition/vistazo-de-la-semana.ts');
   const INFORMACION = leer('seguimiento/informacion.tsx');
-  assert.match(RES_NUT, /<RegistrosDeLaSemana contexto=\{contexto\} \/>/);
-  // La lectura del contexto de revisión que el Resumen ya hace (API-NUT-17 sin período: de hoy menos 6 a hoy, como `p=7`),
-  // sin otra operación.
-  assert.match(RES_NUT, /pedido\('contexto'\) \? api\.contextoDeRevision\(token, asesoradoId\) : null/);
+  // Desde el 2026-12-03, «Las comidas del plan, día por día» (las últimas cuatro semanas) reemplaza al vistazo de 7 días, con
+  // la lectura del contexto de revisión que el Resumen ya hace, ahora del período de la ficha, sin otra operación.
+  assert.match(RES_NUT, /<ComidasDelPlanDiaPorDia \/>/);
+  assert.match(RES_NUT, /pedido\('contexto'\) \? api\.contextoDeRevision\(token, asesoradoId, \{ periodStart: periodo\.desde, periodEnd: periodo\.hasta \}\) : null/);
+  const MATRIZ = leer('resumen-del-area/nutricion.tsx');
+  const comidas = MATRIZ.slice(MATRIZ.indexOf('export function ComidasDelPlanDiaPorDia'), MATRIZ.indexOf('// ─── A qué hora come'));
+  assert.doesNotMatch(comidas, /api\./);
+  assert.match(comidas, /matrizDeLasComidas\(contexto\.descriptiveContrast\.days, desde, hasta, hoy\)/);
   assert.doesNotMatch(SEMANA, /api\./);
   assert.match(SEMANA, /export const DIAS_DE_LA_SEMANA_DEL_RESUMEN = 7;/);
   assert.match(SEMANA, /&p=\$\{DIAS_DE_LA_SEMANA_DEL_RESUMEN\}/);
@@ -275,8 +289,14 @@ test('TEST-RR-05 (RR-04 y RR-40): los pendientes del Resumen, con la regla de la
   assert.doesNotMatch(PENDIENTES, /api\./);
   assert.doesNotMatch(PENDIENTES.replace(/\/\*\*[\s\S]*?\*\//g, ''), /[Nn]ada pendiente/);
   assert.match(MARCO, /<ContextoDelResumenDelMarco\.Provider value=\{resumen\}>/);
-  assert.match(RES_NUT, /<PendientesDelArea area="NUTRICION" acciones=\{acciones\} \/>/);
-  assert.match(RES_ENT, /<PendientesDelArea\s+area="ENTRENAMIENTO"/);
+  // Desde el 2026-12-03, en el renglón de lo pendiente, con la misma regla y la misma lectura del marco.
+  const PENDIENTE = leer('resumen-del-area/pendiente.tsx');
+  assert.match(PENDIENTE, /pendientesDelArea\(area, resumen, hoy\)/);
+  assert.match(PENDIENTE, /textoDeObservacion\(o, formato\)/);
+  assert.doesNotMatch(PENDIENTE, /api\./);
+  assert.doesNotMatch(PENDIENTE.replace(/\/\*\*[\s\S]*?\*\//g, ''), /[Nn]ada pendiente/);
+  assert.match(RES_NUT, /<LoPendiente\s+area="NUTRICION"/);
+  assert.match(RES_ENT, /<LoPendiente area="ENTRENAMIENTO"/);
 });
 
 test('TEST-RR-06 (RR-05 y RR-06): lo registrado al lado del objetivo, sin restar, y la semana día por día', () => {
@@ -291,23 +311,35 @@ test('TEST-RR-06 (RR-05 y RR-06): lo registrado al lado del objetivo, sin restar
   const codigo = FRENTE.replace(/\/\*\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(codigo, /estimatedEnergyRequirement|−|diferencia/);
   assert.match(codigo, /no es un cero/);
-  assert.match(RES_NUT, /<LoRegistradoFrenteAlObjetivo \/>/);
+  // Desde el 2026-12-03: el objetivo y lo registrado, del mismo tamaño en las cifras del ciclo, sin restar y sin un cero.
+  const PIEZAS = leer('resumen-del-area/nutricion.tsx');
+  const cifras = PIEZAS.slice(PIEZAS.indexOf('export function useCifrasDeNutricion'), PIEZAS.indexOf('// ─── Calorías y macros por día'));
+  assert.match(cifras, /rotulo: 'Objetivo', marca: 'hueco'/);
+  assert.match(cifras, /rotulo: 'Registrado', marca: 'lleno'/);
+  assert.doesNotMatch(cifras, /−|diferencia/);
+  assert.match(PIEZAS, /registros sin cantidades \(no es un cero\)/);
   // GR-14, el gráfico de «Patrones», con la tira por comida: el mismo componente, el mismo período de 7 días.
   assert.match(SEMANA, /<IndicadoYRegistradoPorDia lectura=\{lectura\} periodo=\{periodo\} densidad="COMPLETA"/);
   assert.match(SEMANA, /restarDias\(hoy, DIAS_DE_LA_SEMANA_DEL_RESUMEN - 1\)/);
-  assert.match(RES_NUT, /<LaSemanaEnElResumen \/>/);
+  // Y día por día, las calorías y un macro, con la media de la semana y el objetivo (la pieza que reemplaza a la semana).
+  assert.match(RES_NUT, /<CaloriasYMacrosPorDia corte=/);
 });
 
 test('C10 (2/12): en «Estado del seguimiento», el renglón título-valor-acceso se toca entero, se resalta al pasar y muestra el foco; para el lector es un solo control con el renglón completo (mutaciones: volver al botón suelto, sacar el rótulo del nombre accesible, tapar la flecha con lo que cubre el renglón)', () => {
   const ACCESO = readFileSync(join(RAIZ, '../../../components/acceso-del-renglon.tsx'), 'utf8');
   assert.match(ACCESO, /aria-label=\{`\$\{rotulo\}: \$\{valor\}\. \$\{accion\}`\}/);
-  for (const [nombre, fuente, cuantos] of [
-    ['Nutrición', RES_NUT, 3],
-    ['Entrenamiento', RES_ENT, 2],
+  // Desde el 2026-12-03, «Estado del seguimiento» se fue: cada pieza del Resumen se toca entera (`Pieza` con su destino: un
+  // solo enlace, el título, y el clic redundante en el resto), sin botones sueltos.
+  for (const [nombre, fuente] of [
+    ['Nutrición', RES_NUT],
+    ['Entrenamiento', RES_ENT],
   ]) {
-    assert.equal((fuente.match(/<AccesoDelRenglon /g) ?? []).length, cuantos, `${nombre}: cada renglón con acceso`);
+    assert.match(fuente, /<Pieza titulo="El ciclo de [^"]+" ancla="ciclo-del-area" destino=\{\{ href: href\('/, `${nombre}: el ciclo lleva a su sección`);
     assert.doesNotMatch(fuente, /boton--con-flecha/, `${nombre}: sin botones sueltos`);
   }
+  const BASE = leer('resumen-del-area/base.tsx');
+  assert.match(BASE, /<Enlace ref=\{enlace\} className="ra-pieza__enlace" href=\{destino\.href\}>/);
+  assert.match(BASE, /if \(destinoDelClic\.closest\(CONTROLES_DE_LA_PIEZA\)\) return;/);
   assert.match(ULTIMA, /<AccesoDelRenglon rotulo=\{rotulo\}/);
   const CSS = readFileSync(join(RAIZ, '../../globals.css'), 'utf8');
   assert.match(CSS, /\.acceso-del-renglon::before \{\s*content: '';\s*position: absolute;\s*inset: 0;/);

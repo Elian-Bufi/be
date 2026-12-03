@@ -25,6 +25,7 @@ import { useEspacioProfesional } from '../../espacio-profesional';
 import { EstadoDeLecturaDelArea, MarcoDelArea, NoDisponibleEnElArea } from '../marco-del-area';
 import { ConLaNotacionDeLaPersona } from '../notacion-del-esfuerzo';
 import { conVolver, useRetornoALaFicha } from '../retorno-y-preparacion';
+import { SelectorDelPeriodoDelResumen, usePeriodoDelResumen } from '../resumen-del-area/marco-del-resumen';
 import { hrefConCambios } from '../seguimiento/estado';
 import { AyudaDeRevisiones } from '../ayuda-de-revisiones';
 import { AyudaDeRegistrosDeEntrenamiento } from './ayuda-de-registros';
@@ -53,6 +54,8 @@ export interface ContextoDeEntrenamiento {
   readonly parametros: { get(clave: string): string | null };
   /** Cambia parámetros de la dirección sin salir de la sección: `null` quita el parámetro; lo demás se conserva. */
   readonly ir: (cambios: Readonly<Record<string, string | null>>, opciones?: { readonly agregarAlHistorial?: boolean }) => void;
+  /** La dirección de una sección (con el camino de vuelta a la ficha): las piezas del Resumen llevan a su sección. */
+  readonly href: (vista: string, extra?: Readonly<Record<string, string>>) => string;
 }
 
 const Contexto = createContext<ContextoDeEntrenamiento | null>(null);
@@ -126,10 +129,22 @@ export function Entrenamiento() {
     },
     [ruta, enLaDireccion],
   );
-  const contexto = useMemo(
-    () => (token ? { token, asesoradoId: id, sesionPerdida, accesoRetirado, irA, parametros, ir } : null),
-    [token, id, sesionPerdida, accesoRetirado, irA, parametros, ir],
+  const href = useCallback(
+    (v: string, extra?: Readonly<Record<string, string>>) =>
+      conVolver(
+        `${ruta}?id=${encodeURIComponent(id)}&vista=${v}${Object.entries(extra ?? {})
+          .map(([k, x]) => `&${encodeURIComponent(k)}=${encodeURIComponent(x)}`)
+          .join('')}`,
+        retorno.valor,
+      ),
+    [ruta, id, retorno.valor],
   );
+  const contexto = useMemo(
+    () => (token ? { token, asesoradoId: id, sesionPerdida, accesoRetirado, irA, parametros, ir, href } : null),
+    [token, id, sesionPerdida, accesoRetirado, irA, parametros, ir, href],
+  );
+  // El período del Resumen (DL-221, decisión 1): el de la ficha, a la derecha de las secciones.
+  const periodoDelResumen = usePeriodoDelResumen(parametros);
   // La presentación de la primera vez (Dirección, 1/12): el recorrido del Resumen aparece solo la primera vez que se abre
   // el Resumen de Entrenamiento, cuando terminó de leer (`alQuedarListo`). «Ver el recorrido» va en el lugar de la ayuda.
   // En el plan no se pide: ahí está el del editor (`training-plan-editor`).
@@ -152,7 +167,20 @@ export function Entrenamiento() {
       onActualizar={volverALeer}
       // Registros (parte 2), Plan (parte 8) y Revisiones (parte 10) ya están recompuestas: usan todo el ancho y tienen su ayuda.
       ancho={vista === 'ejecuciones' || vista === 'plan' || vista === 'revisiones' || vista === 'resumen'}
-      ayuda={vista === 'ejecuciones' ? <AyudaDeRegistrosDeEntrenamiento /> : vista === 'plan' ? <AyudaDelPlanDeEntrenamiento /> : vista === 'revisiones' ? <AyudaDeRevisiones area="ENTRENAMIENTO" /> : <BotonVerElRecorrido alTocar={recorrido.abrir} />}
+      ayuda={
+        vista === 'ejecuciones' ? (
+          <AyudaDeRegistrosDeEntrenamiento />
+        ) : vista === 'plan' ? (
+          <AyudaDelPlanDeEntrenamiento />
+        ) : vista === 'revisiones' ? (
+          <AyudaDeRevisiones area="ENTRENAMIENTO" />
+        ) : (
+          <>
+            <SelectorDelPeriodoDelResumen periodo={periodoDelResumen} onElegir={(n) => ir({ p: `s${n}` })} />
+            <BotonVerElRecorrido alTocar={recorrido.abrir} />
+          </>
+        )
+      }
     >
       {/* El recorrido guiado del Resumen, sobre todo lo demás (va en un portal). */}
       <RecorridoGuiado definicion={RECORRIDO_DEL_RESUMEN_DE_ENTRENAMIENTO} abierto={recorrido.abierto} alCerrar={recorrido.cerrar} />

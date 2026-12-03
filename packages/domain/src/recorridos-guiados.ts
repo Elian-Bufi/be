@@ -270,72 +270,69 @@ export const RECORRIDO_DE_LA_FICHA: DefinicionDelRecorrido = {
   ],
 };
 
-/** El Resumen de Nutrición: pendientes, estado, registros de la semana, objetivo, última toma y «Los últimos 7 días». */
+/**
+ * El Resumen de Nutrición (rediseñado el 2026-12-03 con la maqueta del Resumen de cada área): lo pendiente, el ciclo con sus
+ * cifras, los gráficos del período, el objetivo y la evaluación, y la bandeja «Para la revisión».
+ */
 export const RECORRIDO_DEL_RESUMEN_DE_NUTRICION: DefinicionDelRecorrido = {
   id: 'nutrition-summary',
   nombre: 'Recorrido del Resumen de Nutrición',
   pasos: [
     {
       id: 'pendientes',
-      anclas: ['pendientes-del-area'],
-      titulo: 'Pendientes',
-      texto: 'Lo que toca en Nutrición: una revisión sin aplicar, la próxima revisión acordada o un borrador sin activar, cada uno con su acción.',
+      anclas: ['pendiente-del-area'],
+      titulo: 'Lo pendiente',
+      texto: 'La próxima revisión con su fecha y la última con su resultado, en un renglón. Desde acá pedís información o preparás la revisión.',
     },
     {
-      id: 'estado',
-      anclas: ['estado-del-seguimiento'],
-      titulo: 'Estado del seguimiento',
-      texto: 'Si el seguimiento está abierto, el plan activo, la última evaluación, la última revisión y si hay una pendiente. Cada renglón lleva a su sección.',
+      id: 'ciclo',
+      anclas: ['ciclo-del-area'],
+      titulo: 'El ciclo',
+      texto: 'Las versiones del plan, el objetivo, las revisiones y las tomas sobre las semanas del período. Debajo, lo indicado y lo registrado del mismo tamaño, cada número con su base.',
     },
     {
-      id: 'registros',
-      anclas: ['registros-de-la-semana'],
-      titulo: 'Registros, últimos 7 días',
-      texto: 'Lo que la persona registró en la última semana, con las comidas del plan como referencia. «Ver en la Vista general» abre la Vista general de la ficha con esos mismos días.',
+      id: 'graficos',
+      anclas: ['graficos-del-area'],
+      titulo: 'Día por día',
+      texto: 'Las calorías y un macro por día, las comidas del plan de las últimas cuatro semanas y a qué hora come; cada tarjeta lleva a su sección. Un hueco es un dato que falta, no un cero.',
     },
     {
       id: 'objetivo',
       anclas: ['objetivo-del-area'],
-      titulo: 'Objetivo',
-      texto: 'El requerimiento energético y los macros que declaraste, con su fundamento y desde cuándo rige. Al lado, lo registrado en los últimos 7 días, sin restarlo.',
+      titulo: 'Objetivo y evaluación',
+      texto: 'El objetivo que declaraste, con sus macros y su fundamento, y la última evaluación con la fuente de cada dato.',
     },
     {
-      id: 'ultima-toma',
-      anclas: ['ultima-toma'],
-      titulo: 'Última toma',
-      texto: 'La toma de Antropometría más reciente, según lo que la persona comparte con vos: sobre la figura frente a la anterior, o solo el peso y las masas.',
-    },
-    {
-      id: 'semana',
-      anclas: ['los-ultimos-7-dias'],
-      titulo: 'Los últimos 7 días',
-      texto: 'Día por día, lo indicado por el plan y lo registrado, lado a lado y sin restarse; debajo, cada comida de cada día.',
+      id: 'bandeja',
+      anclas: ['bandeja-de-la-revision'],
+      titulo: 'Para la revisión',
+      texto: 'Hasta tres gráficos, cada uno con su nota, que viajan a la revisión con «Usar en la revisión». La persona también los lee.',
     },
   ],
 };
 
-/** El Resumen de Entrenamiento: pendientes, estado, «Las últimas 4 semanas», objetivo vigente, evaluaciones y el contexto. */
+/** El Resumen de Entrenamiento (rediseñado el 2026-12-03): lo pendiente, el ciclo, la agenda, el objetivo, las evaluaciones y el contexto. */
 export const RECORRIDO_DEL_RESUMEN_DE_ENTRENAMIENTO: DefinicionDelRecorrido = {
   id: 'training-summary',
   nombre: 'Recorrido del Resumen de Entrenamiento',
   pasos: [
     {
       id: 'pendientes',
-      anclas: ['pendientes-del-area'],
-      titulo: 'Pendientes',
-      texto: 'Lo que toca en Entrenamiento: una revisión sin aplicar, la próxima revisión acordada o un borrador sin activar, cada uno con su acción.',
+      anclas: ['pendiente-del-area'],
+      titulo: 'Lo pendiente',
+      texto: 'La próxima revisión, la última con su resultado y si la versión termina sin una siguiente. Desde acá pedís información o preparás la revisión.',
     },
     {
-      id: 'estado',
-      anclas: ['estado-del-seguimiento'],
-      titulo: 'Estado del seguimiento',
-      texto: 'Si el seguimiento está abierto, el plan activo, la última sesión registrada y la última revisión, cada uno con el camino a su sección.',
+      id: 'ciclo',
+      anclas: ['ciclo-del-area'],
+      titulo: 'El ciclo',
+      texto: 'Las versiones del plan con sus fases, el objetivo, las revisiones y las tomas sobre las semanas del período, con cinco cifras debajo.',
     },
     {
-      id: 'semanas',
-      anclas: ['las-ultimas-semanas'],
-      titulo: 'Las últimas 4 semanas',
-      texto: 'Cuántas sesiones registró la persona en cada semana; una semana sin registros es una semana sin datos, no sin entrenar. «Ver registros» abre el detalle.',
+      id: 'agenda',
+      anclas: ['agenda-del-area'],
+      titulo: 'La agenda y lo que viene',
+      texto: 'Cada sesión del plan en su día, semana por semana; una semana sin registros es una semana sin datos, no sin entrenar. Al lado, las próximas fechas.',
     },
     {
       id: 'objetivo',
@@ -347,7 +344,7 @@ export const RECORRIDO_DEL_RESUMEN_DE_ENTRENAMIENTO: DefinicionDelRecorrido = {
       id: 'evaluaciones',
       anclas: ['evaluaciones-del-area'],
       titulo: 'Evaluaciones',
-      texto: 'Cada evaluación con sus datos y de dónde sale cada uno. Desde acá registrás una nueva o le pedís información a la persona.',
+      texto: 'Cada evaluación con sus datos y de dónde sale cada uno. Desde acá registrás una nueva.',
     },
     {
       id: 'contexto',

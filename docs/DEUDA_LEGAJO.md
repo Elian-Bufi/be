@@ -209,6 +209,7 @@
 | DL-217 | Pedido de Dirección · 2026-12-03 (rediseño del Resumen de la ficha, «Vista general»: «me gusta, son gráficos que aportan»; las series registradas por zona, sumadas a las tareas de la noche) | API-PRJ-01 · 09 v0.11 §18 · DL-196 · DL-137 · DL-171 | La taxonomía de API-PRJ-01 no tiene una clave que ponga lo indicado y lo registrado de Entrenamiento lado a lado, ni las series registradas por zona muscular | **Programada, a ratificar:** clave de BE `TRAINING_PRESCRIBED_VS_RECORDED`: fechas previstas por la agenda con la sesión que las resolvió, sesiones con la fecha que resuelven y series por zona (plan vigente y registradas) |
 | DL-218 | Decisión de Dirección · 2026-12-03 (prueba de una cuenta nueva en test, para el simulacro) | DL-210 · DL-120 · 08 §21 · 08 §18 y §19 · DL-025 · DL-211 | El certificado del pedido para ser profesional no estaba previsto; una cuenta sin rol profesional caía en `/pro` | **Programada en `ux/cuenta-y-roles` (sin integrar) · a ratificar:** el certificado es **opcional** (PDF o foto, hasta 10 MB, privado: quien lo sube y Administración), API-SPR-06 y 07; entrada y cambio de entorno por roles; Cuenta en tres bloques; «¿Para qué venís a BE?» en el alta |
 | DL-220 | Pedido de Elián · 2026-12-03 (la Vista general probada con Carolina R.: «adjuntar hasta 3 gráficos de la tarjeta, cada uno con una nota corta») | RF-034 · UC-P13 · UC-P18 · REG-06-141 · DL-128 · DL-154 · DL-217 | La revisión no tenía dónde decir «acá vemos tal patrón» con el gráfico al lado | **Programada en `ux/vista-general-pulido-2`, sin integrar · a ratificar:** `attachedCharts` (opcional) en API-NUT-18/19 y API-TRN-22/23: hasta tres gráficos de la Vista general, con su período y su nota; configuración, no datos de salud. Detalle abajo |
+| DL-221 | Maqueta del Resumen de cada área aprobada por Elián · 2026-12-03 («Está aprobada. Veamos cómo se pasa a la realidad»; decisión 4: sumar lo registrado por comida si entra con calidad) | API-PRJ-01 · DL-153 · DL-158 · DL-220 · RF-034 | API-PRJ-01 traía lo indicado de la opción de cada registro (`planned.meals`), pero no lo registrado por comida: «Proteínas por comida» no tenía de dónde salir | **Programada en `ux/resumen-de-area`, sin integrar · a ratificar:** `grain=MEAL` en `NUTRITION_PRESCRIBED_VS_RECORDED` (un nutriente, no RECORDS): la serie sigue por día y el resultado suma `recordedByMeal`, lo registrado y lo indicado por comida del plan con sus días; y los gráficos del Resumen de cada área se suman a los de DL-220. Detalle abajo |
 
 ---
 
@@ -10473,6 +10474,42 @@ adjunto es configuración, nunca datos de salud**.
 corrigió después se ve corregido, igual que la evidencia); el tope de tres y de 280 caracteres; que la persona reciba las
 notas con la revisión (REV-A) aunque su app no dibuje esos gráficos. Antropometría no tiene revisiones en BE: su tarjeta
 sigue con «Preparar una toma».
+
+---
+
+## DL-221 — Lo registrado por comida, y los gráficos del Resumen de cada área en la revisión
+
+**Prioridad:** media (la maqueta del Resumen de cada área, aprobada por Elián el 2026-12-03: «Está aprobada. Veamos cómo
+se pasa a la realidad») · API-PRJ-01 · DL-153 · DL-158 · DL-220 · RF-034 · **Estado:** programada en
+`ux/resumen-de-area`, sin integrar · a ratificar.
+
+**Qué se decidió.** De las cinco decisiones de la maqueta: el Resumen de cada área usa el período de la ficha; cada pieza
+lee al entrar en pantalla; «Para la revisión» reutiliza DL-220; «Proteínas por comida» se suma si se puede hacer con
+calidad (si no, la pieza queda afuera); y los datos de Entrenamiento en Nutrición se muestran solo con acceso a las dos
+áreas, diciendo de dónde salen.
+
+**Qué había.** API-PRJ-01 `NUTRITION_PRESCRIBED_VS_RECORDED` trae lo registrado por día o por semana y, desde DL-158, lo
+indicado de la opción de cada registro (`planned.meals`). No había lo registrado de cada comida: sin eso, las barras de
+«Proteínas por comida» dibujaban lo indicado sin su par.
+
+**Lo programado.**
+- `grain=MEAL` (solo con un nutriente: con RECORDS es un 400 `GRAIN_NOT_ALLOWED`): la serie `recorded` sigue por día y
+  el resultado suma `recordedByMeal`, opcional. Por cada comida del plan (la del registro), la media por día de lo
+  registrado y de lo indicado, cada una con sus días. Lo registrado de un día de una comida entra solo si todos sus
+  registros tienen el dato (un faltante no es un cero; esos días se cuentan en `daysWithoutValue`); lo indicado es el de
+  la opción registrada, con la misma cuenta de DL-158. Hoy no entra. Una comida diferente fuera de toda comida del plan
+  se cuenta en `outsideMeals`. Nunca se restan. Sin `grain=MEAL`, la respuesta queda idéntica.
+- Sin migración ni operación nueva: el contrato (openapi) suma el valor del grano y el campo.
+- Los gráficos que adjunta una revisión (DL-220) suman los del Resumen de cada área: en Nutrición, «Calorías y macros
+  por día», «Las comidas del plan, día por día», «A qué hora come», «Proteínas por comida» y «El peso: balanza y tomas»;
+  en Entrenamiento, «La agenda, semana por semana», «Series por semana, por músculo», «1RM estimado» y «Duración y
+  esfuerzo de cada sesión». La bandeja del pie del Resumen elige hasta tres con su nota, y «Usar en la revisión» los
+  lleva al formulario. Siguen siendo configuración, nunca datos de salud.
+- Pruebas: dominio (`resumen-del-area.test.ts`, DL-221), integración (`lo-registrado-por-comida.int-spec.ts`) y la
+  lectura del website (`resumen-del-area.test.mjs`).
+
+**A ratificar.** Que la comida sea la del plan en la que se registró (también la comida diferente registrada en ella);
+que la media sea por día y sin hoy; que el orden de las comidas sea el de su hora mediana.
 
 ---
 

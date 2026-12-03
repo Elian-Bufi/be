@@ -350,6 +350,25 @@ export const ResultadoDeProyeccionNutricionalSchema = z.strictObject({
     planMeals: ComidasDelPlanSchema,
   }),
   planVersions: z.array(VigenciaDePlanSchema),
+  /**
+   * DL-221 (extensión aditiva): solo con `grain=MEAL`, lo registrado y lo indicado **por comida del plan** (la del
+   * registro), como media por día de los días con valor y con cuántos días la sostienen, sin el día de hoy. Lo registrado
+   * de un día de una comida entra solo si todos sus registros tienen el dato; lo indicado es el de la opción registrada.
+   * Nunca se restan. Con `grain=MEAL`, `recorded` es la serie por día.
+   */
+  recordedByMeal: z
+    .strictObject({
+      meals: z.array(
+        z.strictObject({
+          meal: z.string().min(1),
+          recorded: z.strictObject({ value: z.number().nonnegative().finite().nullable(), days: z.number().int().nonnegative(), daysWithoutValue: z.number().int().nonnegative() }),
+          planned: z.strictObject({ value: z.number().nonnegative().finite().nullable(), days: z.number().int().nonnegative() }),
+        }),
+      ),
+      /** Registros fuera de toda comida del plan (una comida diferente suelta): no se reparten. */
+      outsideMeals: z.number().int().nonnegative(),
+    })
+    .optional(),
 });
 export type ResultadoDeProyeccionNutricional = z.infer<typeof ResultadoDeProyeccionNutricionalSchema>;
 
