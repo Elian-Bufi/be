@@ -249,7 +249,7 @@ function DeLinea() {
           <div data-vista="LO_NUEVO">
             <dt>Lo nuevo desde la revisión</dt>
             <dd>
-              Desde la última revisión registrada de un área: lo que ocurrió después, lo que se cargó después sobre días anteriores y lo que se corrigió después. Mira hasta un año hacia atrás, como la cuenta del Resumen.
+              Desde la última revisión registrada de un área: lo que ocurrió después, lo que se cargó después sobre días anteriores y lo que se corrigió después. Mira hasta un año hacia atrás, como la cuenta de la Vista general.
               Sin una revisión registrada, no está.
             </dd>
           </div>
@@ -262,7 +262,7 @@ function DeLinea() {
 
 /** El título y el contenido de la ayuda de cada vista. Sin entrada, la vista todavía no tiene la suya. */
 const AYUDA: Readonly<Partial<Record<VistaDelSeguimiento, { readonly titulo: string; readonly contenido: () => ReactNode }>>> = {
-  resumen: { titulo: 'Cómo se lee el Resumen', contenido: DeResumen },
+  resumen: { titulo: 'Cómo se lee la Vista general', contenido: DeResumen },
   patrones: { titulo: 'Cómo se lee Patrones', contenido: DePatrones },
   linea: { titulo: 'Cómo se lee la Línea de tiempo', contenido: DeLinea },
   analizar: { titulo: 'Cómo se lee Analizar', contenido: DeAnalizar },

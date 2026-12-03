@@ -192,8 +192,8 @@ test('TEST-GUI-025 · la presentación de la primera vez: del Espacio profesiona
   const textoDe = (d: typeof EP) => d.pasos.map((p) => `${p.titulo} ${p.texto}`).join(' ');
   const nombres: readonly [typeof EP, readonly string[]][] = [
     [EP, ['Te toca a vos', 'Esperan respuesta', 'Las personas que acompañás', '«Invitar a alguien nuevo»', 'Novedades', '«Plantillas y habituales»', '«Mis recetas»', '«Mis ejercicios»']],
-    [F, ['Acceso actual', '«Resumen»', '«Patrones»', '«Línea de tiempo»', '«Analizar»', '«Pedir información»', '«Más»', 'Indicadores', '«Elegir indicadores»']],
-    [RN, ['Pendientes', 'Estado del seguimiento', 'Registros, últimos 7 días', '«Ver en la ficha»', 'Objetivo', 'Última toma', 'Los últimos 7 días']],
+    [F, ['Acceso actual', '«Vista general»', '«Patrones»', '«Línea de tiempo»', '«Analizar»', '«Pedir información»', '«Más»', 'Indicadores', '«Elegir indicadores»']],
+    [RN, ['Pendientes', 'Estado del seguimiento', 'Registros, últimos 7 días', '«Ver en la Vista general»', 'Objetivo', 'Última toma', 'Los últimos 7 días']],
     [RE, ['Pendientes', 'Estado del seguimiento', 'Las últimas 4 semanas', '«Ver registros»', 'Objetivo vigente', 'Evaluaciones', 'Alt + C']],
     [T, ['Tomas', 'Preparar una toma', 'En el cuerpo', '«Evolución»', '«Composición corporal»', '«Lámina»', 'Alt + C']],
   ];

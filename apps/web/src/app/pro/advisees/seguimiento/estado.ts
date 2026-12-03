@@ -23,7 +23,8 @@ import {
 } from '@be/domain';
 
 export const VISTAS_DEL_SEGUIMIENTO = [
-  { clave: 'resumen', texto: 'Resumen', icono: 'resumen', pista: COPY_PISTAS.vistas.resumen },
+  // C07 (2/12): «Vista general» y no «Resumen», que es el nombre de la primera sección de cada área: los dos confundían.
+  { clave: 'resumen', texto: 'Vista general', icono: 'resumen', pista: COPY_PISTAS.vistas.resumen },
   // WP-GRAFICOS rama E (GR-T12): «Patrones» es la segunda vista, entre «Resumen» y «Línea de tiempo».
   { clave: 'patrones', texto: 'Patrones', icono: 'separadas', pista: COPY_PISTAS.vistas.patrones },
   { clave: 'linea', texto: 'Línea de tiempo', icono: 'linea-de-tiempo', pista: COPY_PISTAS.vistas.linea },

@@ -8,7 +8,7 @@
  *   círculo lleno si esa comida se registró ese día y uno vacío si no; marcas finas para lo registrado sin cantidades, una
  *   comida diferente y un día sin plan vigente (las reglas, en `vistazo-de-la-semana.ts`). Hoy va marcado «en curso».
  * - Es una tabla de verdad: cada celda dice en palabras su comida, su día y lo que hay («Almuerzo, martes 1: registrado»).
- * - Debajo, la leyenda en una línea, una sola línea de resumen y «Ver en la ficha», que la abre con los mismos días
+ * - Debajo, la leyenda en una línea, una sola línea de resumen y «Ver en la Vista general» (C07), que abre la ficha con los mismos días
  *   (`p=7`: de hoy menos 6 a hoy, en la zona de BE).
  * - Sale de la lectura del contexto de revisión que el Resumen ya hace (API-NUT-17 sin período: los últimos 7 días). Si
  *   falla, lo dice y el aviso de arriba la vuelve a pedir: nunca «Sin registros». Sin porcentajes (GUIA-UX-UI).
@@ -105,7 +105,7 @@ function Vistazo({ v, enLaFicha }: { v: VistazoDeLaSemana; enLaFicha: string }) 
       <p className="vistazo-de-la-semana__resumen">
         {v.resumen}{' '}
         <Enlace className="boton boton--discreto boton--con-flecha" href={enLaFicha}>
-          Ver en la ficha<span className="visualmente-oculto">, con los últimos 7 días</span>
+          Ver en la Vista general<span className="visualmente-oculto"> de la ficha, con los últimos 7 días</span>
         </Enlace>
       </p>
     </div>
