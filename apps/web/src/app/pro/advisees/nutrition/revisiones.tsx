@@ -44,6 +44,7 @@ import { mensajeDeFallo, useClaveDeIntento } from '../../../../lib/intento';
 import { avisoDeMarcasQuitadas, diasDelPeriodo, marcasDelPeriodoNuevo, referenciasMarcadas, versionesDelPlan } from '../evidencia';
 import { SeleccionDeEvidencia, type CandidataDeEvidencia } from '../evidencia-de-revision';
 import { EvidenciaRegistrada } from '../evidencia-registrada';
+import { EjemploDeRevisiones } from '../ejemplos-de-la-ficha';
 import { useCambiosSinGuardar } from '../marco-del-area';
 import { admiteSinFecha, cicloAcordadoAntes, eleccionAlCambiarElResultado, fechaQueResulta, loQueFalta, NADA_ELEGIDO, sePregunta, type EleccionDeLaProxima } from '../../../../lib/cuando-la-revisas';
 import { CuandoLaRevisas } from '../cuando-la-revisas';
@@ -175,7 +176,13 @@ function ListaDeRevisiones({ onAplicada }: { onAplicada: (texto: string, alPlan:
             {/* RR-13: «Patrones» del plan que se revisa, plegado; se lee al abrirlo. */}
             <EstrategiaEnElTiempo area="NUTRICION" token={token} asesoradoId={asesoradoId} sesionPerdida={sesionPerdida} planId={planes.versiones.tipo === 'lista' ? (planes.versiones.versiones[0]?.nutritionPlanId ?? null) : null} />
             <h3 className="revisiones__subtitulo">Cada revisión</h3>
-            {contexto.previousReviews.length === 0 ? <p>Todavía no hay revisiones registradas.</p> : null}
+            {contexto.previousReviews.length === 0 ? (
+              <>
+                <p>Todavía no hay revisiones registradas.</p>
+                {/* DL-211: el contexto se leyó bien y no trae ninguna; recién ahí, el ejemplo. */}
+                <EjemploDeRevisiones area="NUTRICION" />
+              </>
+            ) : null}
             <ul className="lista lista--unida">
               {contexto.previousReviews.map((rev, i) => (
                 <ItemDeRevision

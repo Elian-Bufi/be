@@ -44,6 +44,7 @@ import { diaSinElAnioEnCurso, fecha } from '../../../../lib/formato';
 import { mensajeDeFallo, useClaveDeIntento } from '../../../../lib/intento';
 import { numeroDelBorrador } from '../descartar-el-borrador';
 import { DescargarElPlan } from '../descargar-el-plan';
+import { EjemploDelPlan } from '../ejemplos-de-la-ficha';
 import { COPY_RESULTADO_DE_ACTIVAR } from '../resultado-de-activar';
 import { DialogoEmpezarDesdePlantilla, type PlantillaParaEmpezar } from '../empezar-desde-plantilla';
 import { AvisoDeLoQueFalta, seRetiro } from '../lecturas-parciales';
@@ -386,6 +387,8 @@ export function VistaDePlan() {
                       }}
                     />
                     {historial.length > 0 ? <HistorialDelPlan comparar={compararConLaAnterior} historial={historial}huella={null} /> : null}
+                    {/* DL-211: las versiones se leyeron y no hay ninguna (ni un borrador): recién ahí, un plan de ejemplo. */}
+                    {versiones.length === 0 && !borrador ? <EjemploDelPlan area="NUTRICION" /> : null}
                   </>
                 ) : null}
 

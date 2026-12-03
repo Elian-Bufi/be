@@ -253,7 +253,7 @@ export const RECORRIDO_DE_LA_FICHA: DefinicionDelRecorrido = {
       id: 'vistas',
       anclas: ['vistas-de-la-ficha'],
       titulo: 'Las vistas y el período',
-      texto: '«Resumen», lo pendiente; «Patrones», los gráficos en el mismo tiempo; «Línea de tiempo», qué pasó y cuándo; «Analizar», hasta cuatro métricas juntas. El período vale para todas.',
+      texto: '«Vista general», lo pendiente; «Patrones», los gráficos en el mismo tiempo; «Línea de tiempo», qué pasó y cuándo; «Analizar», hasta cuatro métricas juntas. El período vale para todas.',
     },
     {
       id: 'areas',
@@ -291,7 +291,7 @@ export const RECORRIDO_DEL_RESUMEN_DE_NUTRICION: DefinicionDelRecorrido = {
       id: 'registros',
       anclas: ['registros-de-la-semana'],
       titulo: 'Registros, últimos 7 días',
-      texto: 'Lo que la persona registró en la última semana, con las comidas del plan como referencia. «Ver en la ficha» abre la ficha con esos mismos días.',
+      texto: 'Lo que la persona registró en la última semana, con las comidas del plan como referencia. «Ver en la Vista general» abre la Vista general de la ficha con esos mismos días.',
     },
     {
       id: 'objetivo',

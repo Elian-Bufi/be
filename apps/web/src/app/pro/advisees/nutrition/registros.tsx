@@ -70,6 +70,7 @@ import { ICONO_DE_FALLA, motivoDeFalla, razonDeFalla, type MotivoDeFalla } from 
 import { diaDelAnioEnCurso, fecha, nombreDelDiaDeLaSemana } from '../../../../lib/formato';
 import { mensajeDeFallo, useClaveDeIntento } from '../../../../lib/intento';
 import { ControlDePeriodo } from '../control-de-periodo';
+import { EjemploDeRegistros } from '../ejemplos-de-la-ficha';
 import { useCambiosSinGuardar } from '../marco-del-area';
 import { ATAJOS_DE_UN_AREA, cambiosDePeriodo, MAXIMO_DE_DIAS_DE_UN_AREA, periodoALaVista, periodoPedidoEnUnArea, periodoPorOmisionDeUnArea, type PeriodoDeUnArea } from '../periodo-de-un-area';
 import { useDetalleAlCostado } from '../seguimiento/al-costado';
@@ -316,6 +317,8 @@ function Contraste({ contexto, linea, hoy, onReintentarLaLinea, onCambio }: { co
           }
         >
           {vista === 'TODAS' ? null : <p className="nota">{total === 1 ? 'Hay una comida' : `Hay ${numero(total)} comidas`} en el período elegido.</p>}
+          {/* DL-211: el período se leyó y no trae ningún día, sin otra vista elegida: recién ahí, el ejemplo. */}
+          {vista === 'TODAS' ? <EjemploDeRegistros /> : null}
         </EstadoVacio>
       ) : (
         <div ref={raiz} className="linea__cuerpo" data-con-detalle={conDetalleAlCostado ? 'si' : undefined}>

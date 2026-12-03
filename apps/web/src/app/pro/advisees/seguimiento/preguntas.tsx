@@ -399,13 +399,15 @@ export function ElegirParametros({
  *   las tiene registradas; si no, se piden con el formulario de siempre, que las sugiere a la vista para confirmar.
  * - **Un control aparece solo si hay algo para elegir:** con una sola serie o una sola unidad, el dato se escribe.
  */
-export function ParametrosDelEjercicio({ pregunta, contexto }: { pregunta: PreguntaElegida; contexto: ContextoDeLaPregunta }) {
+export function ParametrosDelEjercicio({ pregunta, contexto, ultima = false }: { pregunta: PreguntaElegida; contexto: ContextoDeLaPregunta; ultima?: boolean }) {
   const { ir } = useSeguimiento();
   const p = pregunta.params;
   const ejercicio = contexto.ejercicios.find((e) => e.exerciseKey === p.exerciseKey) ?? null;
   if (!ejercicio) return null;
   const unidadesDe = (e: (typeof contexto.ejercicios)[number]): readonly ('kg' | 'lb')[] => (e.loadUnits.length > 0 ? e.loadUnits : ['kg']);
-  const cambiar = (c: Partial<ParametrosDePregunta>) => ir(parametrosDePregunta({ id: pregunta.id, params: { ...p, ...c } }), { agregarAlHistorial: true });
+  // C16: «Última» sigue elegida al cambiar el ejercicio o la unidad; elegir un número la deja.
+  const cambiar = (c: Partial<ParametrosDePregunta>, conUltima = ultima) => ir(parametrosDePregunta({ id: pregunta.id, params: { ...p, ...c } }, conUltima), { agregarAlHistorial: true });
+  const elegirSerie = (v: string) => (v === 'ultima' ? cambiar({ setIndex: undefined }, true) : cambiar({ setIndex: Number(v) }, false));
   const elegirEjercicio = (clave: string) => {
     const otro = contexto.ejercicios.find((e) => e.exerciseKey === clave);
     if (!otro) return;
@@ -428,13 +430,14 @@ export function ParametrosDelEjercicio({ pregunta, contexto }: { pregunta: Pregu
           ))}
         </select>
       </Parametro>
-      <Parametro nombre="Serie" fijo={ejercicio.setNumbers.length <= 1 ? String(p.setIndex ?? '') : null}>
-        <select value={p.setIndex ?? ''} onChange={(e) => cambiar({ setIndex: Number(e.target.value) })}>
+      <Parametro nombre="Serie" fijo={ejercicio.setNumbers.length <= 1 ? (ultima ? 'última de cada sesión' : String(p.setIndex ?? '')) : null}>
+        <select value={ultima ? 'ultima' : (p.setIndex ?? '')} onChange={(e) => elegirSerie(e.target.value)} data-serie-en-analizar>
           {ejercicio.setNumbers.map((n) => (
             <option key={n} value={n}>
-              {n}
+              {n === 1 ? '1 (primera)' : n}
             </option>
           ))}
+          <option value="ultima">Última de cada sesión</option>
         </select>
       </Parametro>
       <Parametro nombre="Unidad" fijo={unidades.length <= 1 ? (p.unit ?? '') : null}>
@@ -446,7 +449,7 @@ export function ParametrosDelEjercicio({ pregunta, contexto }: { pregunta: Pregu
           ))}
         </select>
       </Parametro>
-      <p className="parametros-en-el-lugar__nota">Cada punto es esa serie en una sesión.</p>
+      <p className="parametros-en-el-lugar__nota">{ultima ? 'Cada punto es la última serie hecha en una sesión, aunque cambie de número.' : 'Cada punto es esa serie en una sesión.'}</p>
     </div>
   );
 }

@@ -12,6 +12,7 @@ import type { BandaDeVersion } from './carriles';
 import type { PeriodoDelGrafico } from './eje-de-fechas';
 import type { ParametrosDeLectura } from './lecturas';
 import type { DensidadDelGrafico } from './paneles-alineados';
+import type { SerieQueSeMira } from './entrenamiento/carga-repeticiones-y-rir';
 
 /** Lo que el registro mira para ofrecer un gráfico: el acceso de hoy y lo que hay en el período. */
 export interface ContextoDelRegistro {
@@ -51,6 +52,11 @@ export interface PropsDelGrafico {
    * un cambio que solo agrega).
    */
   readonly acceso?: AccesoDeLaPersona;
+  /**
+   * C16 (2/12): qué serie de cada sesión se mira, si la guarda quien contiene al gráfico (la tarjeta de «Patrones»), para
+   * que «Abrir en Analizar» abra con la misma. Sin esto, el gráfico la guarda solo.
+   */
+  readonly serieQueSeMira?: { readonly valor: SerieQueSeMira; readonly elegir: (v: SerieQueSeMira) => void };
 }
 
 export interface GraficoRegistrado {

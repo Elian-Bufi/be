@@ -28,6 +28,7 @@ import { COLOR, estilosPorTema, Segmentos } from '../ui';
 import { accesibilidadDelDesplegable } from '../desplegable';
 import { sombraDeVidrio } from '../vidrio';
 import { ControlesDeLaFigura, ElegirLaFigura, FiguraDeZona, useSexoDeLaFigura } from './figura-de-la-toma';
+import { MedidasEnElMismoTiempo } from './medidas-en-el-mismo-tiempo';
 import { fraseDeLaSerie, GraficoCompacto, ProgresoDeUnaMedida, textoDeLaClase, textoDelCambio, ValorYCambio } from './progreso-de-una-medida';
 
 type Datos = EvolucionResponse['data'];
@@ -81,6 +82,8 @@ export function Progreso({
 
   return (
     <View>
+      {/* Propuesta del 2026-12-02 (A3): primero, las medidas que más se miran sobre el mismo tiempo; debajo, cada zona. */}
+      <MedidasEnElMismoTiempo datos={datos} />
       {/* Las elecciones de Progreso, compactas y juntas, arriba (AV2-20): la familia, la zona y la figura. */}
       <ControlesDeLaFigura>
         {familias.length > 1 ? (

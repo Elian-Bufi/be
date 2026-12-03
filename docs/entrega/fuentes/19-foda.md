@@ -52,7 +52,7 @@ Este FODA mira a BE como producto. Adentro (fortalezas y debilidades) va lo que 
 
 *Qué es BE y qué parte del análisis es un hecho del sistema y qué parte sale de fuentes públicas.*
 
-BE es software para profesionales de nutrición, entrenamiento y antropometría que acompañan a una misma persona a lo largo del tiempo. Cada uno trabaja en su área, todos sobre la misma historia, y la persona decide qué ve cada uno. El principio de producto es ubicar, nunca calificar: BE muestra dónde está la persona respecto de su plan y de sus tomas anteriores, sin juicios.
+BE es software para profesionales de nutrición, entrenamiento y antropometría que acompañan a una misma persona a lo largo del tiempo. Cada uno trabaja en su área, todos sobre la misma historia, y la persona decide qué ve cada uno. El principio de producto es la historia en el tiempo: BE muestra dónde está la persona respecto de su plan y de sus tomas anteriores, sin juicios.
 
 ## 1.1 El circuito que se analiza
 
@@ -96,7 +96,7 @@ El FODA no mira una lista de pantallas sino un circuito. Lo que BE hace bien o m
 > - La persona decide quién ve cada área y, si cambia de profesional, puede autorizar al nuevo a ver su historia anterior.
 > - 13 RF Mobile · 10 Casos de uso
 > - F5
-> - Ubica, no califica
+> - Sin juicios sobre la persona
 > - Ni calificaciones ni colores que juzguen. La evolución se muestra con valores y diferencias escritas, y la persona registra sin miedo a quedar en falta.
 > - 09 Manual de la persona
 > - F6
@@ -116,7 +116,7 @@ Quedó afuera lo que cualquier producto del rubro tiene (una app para la persona
 | F2 | Cada cambio, unido a lo que pasó | Planificar y ajustar: el plan activado no se toca; ajustar crea una versión nueva y la anterior queda con lo que se registró. |
 | F3 | Comparativas | Revisar: el profesional compara períodos y áreas antes de decidir. |
 | F4 | La historia sigue a la persona | Medir y revisar: el profesional nuevo empieza con contexto, si la persona lo autoriza. |
-| F5 | Ubica, no califica | Ejecutar: la persona registra sin miedo a quedar en falta. |
+| F5 | Sin juicios sobre la persona | Ejecutar: la persona registra sin miedo a quedar en falta. |
 | F6 | Calidad y costo | Fuera del circuito: cada cambio se verifica antes de entrar, y se puede arrancar chico. |
 
 # 3. Debilidades
@@ -141,7 +141,7 @@ Quedó afuera lo que cualquier producto del rubro tiene (una app para la persona
 
 ## 3.2 Cuáles van primero
 
-Para ordenarlas, cada una se ubica en dos ejes: cuánto frena a BE como producto y cuánto tarda resolverla. Es una lectura, no una medición, y está escrita para que se pueda discutir.
+Para ordenarlas, cada una se coloca en dos ejes: cuánto frena a BE como producto y cuánto tarda resolverla. Es una lectura, no una medición, y está escrita para que se pueda discutir.
 
 ![Figura 4: Las debilidades según cuánto frenan hoy y cuánto tarda resolverlas. Arriba a la izquierda, lo que conviene atacar primero](pendiente)
 
@@ -234,7 +234,7 @@ D1 se resuelve en semanas con el piloto y ordena todo lo demás: es el primer pa
 
 *El FODA sirve si termina en decisiones: cada cuadrante, cruzado con los demás, y un orden.*
 
-> **La idea clave.** BE no compite por cantidad de funciones. Compite por **la historia de la persona entre áreas**: cada cambio con su porqué, las comparativas en el tiempo y la continuidad, ubicando sin calificar.
+> **La idea clave.** BE no compite por cantidad de funciones. Compite por **la historia de la persona entre áreas**: cada cambio con su porqué, las comparativas en el tiempo y la continuidad, sin calificar.
 
 ## 6.1 Las cuatro estrategias cruzadas
 
@@ -255,7 +255,7 @@ D1 se resuelve en semanas con el piloto y ordena todo lo demás: es el primer pa
 > - Ante las amenazas
 > - Defender · FA
 > - No competir por cantidad de funciones
-> - Competir por lo que los demás no hacen: la historia entre áreas, el porqué de cada cambio y ubicar sin calificar.
+> - Competir por lo que los demás no hacen: la historia entre áreas, el porqué de cada cambio, sin calificar.
 > - F1F2F5A1A6
 > - Cuidarse · DA
 > - Crecer con datos reales con sus condiciones

@@ -115,25 +115,35 @@ export const FICHAS_DE_ENTRENAMIENTO = {
 export const FICHA_DE_LA_TIRA = { fuerza: FICHAS_DE_ENTRENAMIENTO.tiraDeLaFuerza, serie: FICHAS_DE_ENTRENAMIENTO.tiraDeLaSerie } as const;
 
 /** La serie de un gráfico en palabras: «la serie 2» o, con «Última serie» (C16), «la última serie». */
-const laSerie = (serie: number | 'ULTIMA'): string => (serie === 'ULTIMA' ? 'la última serie' : `la serie ${serie}`);
+const laSerie = (serie: number | 'ULTIMA' | 'TODAS'): string => (serie === 'ULTIMA' ? 'la última serie' : serie === 'TODAS' ? 'todas las series' : `la serie ${serie}`);
+type SerieDelTexto = number | 'ULTIMA' | 'TODAS';
 
 /** GR-03: carga, repeticiones y RIR de la misma serie, en tres paneles alineados. */
 export const COPY_CARGA_REPETICIONES_Y_RIR = {
   /** GPF-05: un % RM no se convierte a kg (09v10:356). */
   porcentajeRmSinFranja: 'La carga se indica respecto del RM: BE no la convierte a kg ni a lb, así que no va como franja en el panel de la carga.',
-  titulo: (serie: number | 'ULTIMA') => `Carga, repeticiones y RIR de ${laSerie(serie)}`,
+  titulo: (serie: SerieDelTexto) => `Carga, repeticiones y RIR de ${laSerie(serie)}`,
   /** La línea tenue: cada panel tiene su unidad, así que dice qué es cada punto y el período. */
   detalle: (periodo: string) => `un punto por sesión, sin promediar · ${periodo}`,
   /** Con «Última serie», la línea tenue dice además que el número puede cambiar entre sesiones. */
   detalleDeLaUltima: (periodo: string) => `la última hecha en cada sesión, aunque cambie de número · un punto por sesión, sin promediar · ${periodo}`,
-  carga: (serie: number | 'ULTIMA') => `Carga registrada en ${laSerie(serie)}`,
-  repeticiones: (serie: number | 'ULTIMA') => `Repeticiones registradas en ${laSerie(serie)}`,
-  rir: (serie: number | 'ULTIMA') => `RIR registrado en ${laSerie(serie)}`,
+  carga: (serie: SerieDelTexto) => `Carga registrada en ${laSerie(serie)}`,
+  repeticiones: (serie: SerieDelTexto) => `Repeticiones registradas en ${laSerie(serie)}`,
+  rir: (serie: SerieDelTexto) => `RIR registrado en ${laSerie(serie)}`,
   // C16 (pedido de entrenador, 2/12): qué serie de cada sesión se mira.
   queSerie: 'Serie de cada sesión',
   primeraSerie: 'Primera serie',
   ultimaSerie: 'Última serie',
-  serieN: (n: number) => `Serie ${n}`,
+  todasLasSeries: 'Todas las series',
+  // «Todas las series»: una columna por sesión, con sus series en orden.
+  todasDetalle: (periodo: string) => `cada columna es una sesión, con sus series en orden y sin promediar · ${periodo}`,
+  todasRegion: 'Las sesiones del período, con todas sus series. Se desplaza a los costados.',
+  todasComoSeLee: 'Los números de abajo son las series de cada sesión, en orden: la línea muestra cómo sube o baja cada valor dentro de la misma sesión. Una serie sin dato corta la línea (no es 0); hueca y gris, tildada sin escribir (los valores del plan).',
+  panelCarga: (unidad: string) => `Carga (${unidad})`,
+  panelRepeticiones: 'Repeticiones',
+  panelRir: 'RIR',
+  rangoDelPanel: (desde: string, hasta: string) => `de ${desde} a ${hasta}`,
+  sesionEnPalabras: (fecha: string, delDia: string | null, texto: string) => `${fecha}${delDia ? ` (sesión ${delDia} del día)` : ''}: ${texto}`,  serieN: (n: number) => `Serie ${n}`,
   queSerieNota: 'La última muestra cómo terminó cada sesión, después de las demás series; la primera, cómo empezó.',
   deLaSerie: (n: string) => `serie ${n}`,
   seriesDelDia: (fecha: string) => `Las series del ${fecha}, en orden`,
@@ -146,14 +156,14 @@ export const COPY_CARGA_REPETICIONES_Y_RIR = {
   cargaRapida: 'carga rápida (tildada sin escribir: los valores del plan)',
   corregida: 'corregida',
   delDia: (orden: string) => `sesión ${orden} del día`,
-  descripcion: (n: number, serie: number | 'ULTIMA') => (n === 1 ? `Una sesión con ${laSerie(serie)} registrada.` : `${n} sesiones con ${laSerie(serie)} registrada.`),
+  descripcion: (n: number, serie: SerieDelTexto) => (n === 1 ? `Una sesión con ${laSerie(serie)} registrada.` : `${n} sesiones con ${laSerie(serie)} registrada.`),
   sinRirEscrito: 'Un RIR sin escribir no es 0: no se dibuja y la tabla dice «sin dato».',
   rirDelPlan: 'Lo tildado sin escribir son los valores del plan, no de la persona: va hueco y gris, y no se compara con lo indicado.',
   indicadoHueco: 'El RIR que indicaba la versión de cada sesión va hueco, en el mismo panel que el registrado.',
   sinIndicado: 'No pudimos leer lo que indicaba el plan en cada sesión: el RIR indicado no está.',
   queSeReintenta: 'la carga, las repeticiones y el RIR',
   noSeLeyo: 'No pudimos leer la carga, las repeticiones y el RIR de esta serie.',
-  sinDatos: (serie: number | 'ULTIMA') => `En este período no hay sesiones con ${laSerie(serie)} registrada.`,
+  sinDatos: (serie: SerieDelTexto) => (serie === 'TODAS' ? 'En este período no hay sesiones con series escritas de este ejercicio.' : `En este período no hay sesiones con ${laSerie(serie)} registrada.`),
 } as const;
 
 /** GR-05: el RIR indicado de cada versión, en escalón, y el registrado, en puntos, con «a igual carga». */

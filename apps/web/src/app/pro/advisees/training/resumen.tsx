@@ -30,6 +30,7 @@ import {
   type ResumenDeVersionDePlanDeEntrenamiento,
   type VersionDeObjetivoDeEntrenamiento,
 } from '@be/domain';
+import { AccesoDelRenglon } from '../../../../components/acceso-del-renglon';
 import { Enlace } from '../../../../components/enlace';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Ayuda, AvisoFlotante } from '../../../../components/ayuda';
@@ -59,6 +60,7 @@ import { LasUltimasSemanas } from './las-ultimas-semanas';
 import { DIAS_DEL_RESUMEN } from './semanas-del-resumen';
 import { hoyEn, restarDias } from '../seguimiento/estado';
 import { UltimaRevision } from '../ultima-revision';
+import { EjemploDelResumenDelArea } from '../ejemplos-de-la-ficha';
 import { PendientesDelArea } from '../pendientes-del-area';
 import { RecordatorioPorWhatsApp } from '../recordatorio-por-whatsapp';
 import { pedidoDesde } from '../forms/formulario-de-inicio';
@@ -319,12 +321,11 @@ function Estado({ lecturas, onIrA, onVerRevision }: { lecturas: Lecturas; onIrA:
             <SegunLectura lectura={planes}>
               {(versiones) => {
                 const activo = versiones.find((p) => p.isEffective) ?? null;
+                const valor = activo ? `Activado el ${fecha(activo.activatedAt as string)}` : COPY_ENTRENAMIENTO.sinPlanActivo;
+                // C10: el renglón entero lleva al plan.
                 return (
                   <>
-                    {activo ? `Activado el ${fecha(activo.activatedAt as string)}` : COPY_ENTRENAMIENTO.sinPlanActivo}{' '}
-                    <button type="button" className="boton boton--discreto boton--con-flecha" data-navega onClick={() => onIrA('plan')}>
-                      {activo ? 'Ver plan' : COPY_PRIMER_PLAN.titulo}
-                    </button>
+                    {valor} <AccesoDelRenglon rotulo="Plan activo" valor={valor} accion={activo ? 'Ver plan' : COPY_PRIMER_PLAN.titulo} onIr={() => onIrA('plan')} />
                   </>
                 );
               }}
@@ -337,12 +338,10 @@ function Estado({ lecturas, onIrA, onVerRevision }: { lecturas: Lecturas; onIrA:
             <SegunLectura lectura={contexto}>
               {(c) => {
                 const ultima = [...c.registeredExecutions].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))[0] ?? null;
+                const valor = ultima ? `${ultima.plannedSession.label} · ${dia(`${ultima.date}T12:00:00Z`)} · ${etiquetaDeCondicionRegistrada(registroVigente(ultima))}` : COPY_ENTRENAMIENTO.sinEjecuciones;
                 return (
                   <>
-                    {ultima ? `${ultima.plannedSession.label} · ${dia(`${ultima.date}T12:00:00Z`)} · ${etiquetaDeCondicionRegistrada(registroVigente(ultima))}` : COPY_ENTRENAMIENTO.sinEjecuciones}{' '}
-                    <button type="button" className="boton boton--discreto boton--con-flecha" data-navega onClick={() => onIrA('ejecuciones')}>
-                      Ver registros
-                    </button>
+                    {valor} <AccesoDelRenglon rotulo="Última sesión registrada" valor={valor} accion="Ver registros" onIr={() => onIrA('ejecuciones')} />
                     {/* El período es el que devolvió la lectura, no un «últimos 7 días» fijo que podía no ser cierto (DL-091
                         punto 2). Va debajo del valor y no en el rótulo, que corría la columna (recorrido del tutor, 29/11). */}
                     <span className="nota datos__periodo">
@@ -363,6 +362,8 @@ function Estado({ lecturas, onIrA, onVerRevision }: { lecturas: Lecturas; onIrA:
           </dd>
         </div>
       </dl>
+      {/* DL-211: el seguimiento no empezó y las versiones se leyeron sin ninguna: recién ahí, cómo se ve con el área en marcha. */}
+      {contexto?.ok && !contexto.datos.process && planes?.ok && planes.datos.length === 0 ? <EjemploDelResumenDelArea area="ENTRENAMIENTO" /> : null}
       {contexto?.ok && contexto.datos.pendingReview.pending ? (
         <Aviso tipo="info">
           <p>Revisión pendiente desde el {dia(`${contexto.datos.pendingReview.since}T12:00:00Z`)}.</p>

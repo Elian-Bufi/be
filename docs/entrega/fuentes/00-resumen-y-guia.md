@@ -2,7 +2,7 @@
 
 *Qué es BE, qué le aporta a quien acompaña la salud de una persona y cómo recorrer esta entrega, de lo general a lo técnico.*
 
-> BE ubica, no califica: muestra qué se indicó, qué pasó y qué cambió, y la decisión queda en manos del profesional.
+> El seguimiento de cada persona, en el tiempo: qué se indicó, qué pasó y qué cambió, para que el profesional decida con contexto.
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  

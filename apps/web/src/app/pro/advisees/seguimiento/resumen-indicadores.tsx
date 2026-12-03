@@ -122,7 +122,7 @@ function Indicadores({
       {/* Es la misma lectura que la de las tarjetas: se reintenta arriba del Resumen, con «Reintentar lo que faltó». */}
       {disponibles.falla ? (
         <BloqueDeEstado tipo="error" icono={ICONO_DE_FALLA[disponibles.falla]} titulo="No pudimos leer los datos del período de cada área">
-          {razonDeFalla(disponibles.falla)} Los indicadores pueden estar incompletos: se reintenta arriba del Resumen, con «Reintentar lo que faltó».
+          {razonDeFalla(disponibles.falla)} Los indicadores pueden estar incompletos: se reintenta arriba de la Vista general, con «Reintentar lo que faltó».
         </BloqueDeEstado>
       ) : null}
       {sinLeerLaEleccion ? <p className="nota">No pudimos leer los indicadores que elegiste: se muestran los de por defecto. Tu elección sigue guardada.</p> : null}

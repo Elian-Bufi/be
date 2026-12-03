@@ -874,7 +874,9 @@ async function retorno({ p, d }) {
 /** El gráfico de evolución dibuja los tres pesos donde corresponde, la tabla dice lo mismo y el teclado los recorre. */
 async function grafico({ p, d }) {
   await entrar(p, d.pro.correo);
-  await p.goto(`${WEB}/pro/advisees/anthropometry?id=${encodeURIComponent(d.ase.id)}&vista=evolucion`, { waitUntil: 'networkidle2' });
+  // Desde la propuesta del 2026-12-02, la Evolución abre en «Todas las medidas» (la tabla); el gráfico de una medida, con
+  // el peso por omisión, es «Por medida» (`como=medida`).
+  await p.goto(`${WEB}/pro/advisees/anthropometry?id=${encodeURIComponent(d.ase.id)}&vista=evolucion&como=medida`, { waitUntil: 'networkidle2' });
   await elemento(p, '.grafico__lienzo');
   // Cada toma es una marca con su estado (WP-TABLERO-ALTA-GAMA, TB-02): se busca por lo que dice, no por su radio, que
   // sale del lugar por toma. Lo comprobado sigue igual: la altura de cada toma, el tiempo a escala, ningún rombo y el teclado.

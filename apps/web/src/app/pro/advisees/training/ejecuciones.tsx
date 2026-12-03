@@ -79,6 +79,7 @@ import { BotonDeVista } from '../../../../components/vista-con-nombre';
 import { api, type Resultado } from '../../../../lib/api';
 import { dia, diaDelAnioEnCurso, fecha, horaEnZona, nombreDelDiaDeLaSemana } from '../../../../lib/formato';
 import { ControlDePeriodo } from '../control-de-periodo';
+import { EjemploDeSesiones } from '../ejemplos-de-la-ficha';
 import { ATAJOS_DE_UN_AREA, cambiosDePeriodo, MAXIMO_DE_DIAS_DE_UN_AREA, periodoALaVista, periodoPedidoEnUnArea, periodoPorOmisionDeUnArea, type PeriodoDeUnArea } from '../periodo-de-un-area';
 import { useDetalleAlCostado } from '../seguimiento/al-costado';
 import { hoyEn } from '../seguimiento/estado';
@@ -422,6 +423,8 @@ function Sesiones({
           }
         >
           {todas.length > 0 ? <p className="nota">{todas.length === 1 ? 'Hay una sesión registrada' : `Hay ${numero(todas.length)} sesiones registradas`} en el período elegido.</p> : null}
+          {/* DL-211: el período se leyó y no trae ninguna sesión (no es un filtro que las deja afuera): recién ahí, el ejemplo. */}
+          {todas.length === 0 ? <EjemploDeSesiones /> : null}
         </EstadoVacio>
       ) : (
         <div ref={raiz} className="linea__cuerpo sesiones__cuerpo" data-con-detalle={conDetalleAlCostado ? 'si' : undefined}>

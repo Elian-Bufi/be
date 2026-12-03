@@ -103,7 +103,8 @@ import { api } from '../../../../lib/api';
 import { diaCivil, rangoCivil } from '../../../../lib/formato';
 import { useDetalleAlCostado } from './al-costado';
 import { razonDeFalla, useLectura, useSeguimiento } from './contexto';
-import { codificarReferencia, hoyEn, leerAnalisis, leerPregunta, parametrosDeAnalisis, parametrosDePeriodo, parametrosDePregunta, type EstadoDeAnalisis, type GranoElegido, type Modo } from './estado';
+import { nombreConLaUltima, useConLaUltimaSerie } from './ultima-serie-en-analizar';
+import { codificarReferencia, conLaUltimaSerie, hoyEn, leerAnalisis, leerPregunta, parametrosDeAnalisis, parametrosDePeriodo, parametrosDePregunta, type EstadoDeAnalisis, type GranoElegido, type Modo } from './estado';
 import { diasSinRegistros, mediodia, xDe } from './geometria';
 import { ICONO_DE_CLASE, ICONO_DE_FALLA } from './iconos-de-metrica';
 import type { BandaDePlan, SerieParaDibujar } from './lienzo';
@@ -199,6 +200,8 @@ function AnalizarConSusPreguntas() {
 
   // La pregunta (eje 2): se resuelve con el dominio y con lo que hay de este asesorado.
   const pregunta = useMemo(() => leerPregunta(parametros), [parametros]);
+  // C16: «¿Cómo viene progresando este ejercicio?» con la última serie de cada sesión.
+  const ultima = conLaUltimaSerie(parametros);
   const necesitaEtapas = pregunta?.id === 'cambio-desde-el-plan' || pregunta?.id === 'comparar-etapas' || estado.bandas;
   const etapasDelAno = useEtapasDelAno(necesitaEtapas);
   const areasConPlan = useMemo(() => {
@@ -207,7 +210,13 @@ function AnalizarConSusPreguntas() {
     return new Set([...(d.nutrition.available ? (['NUTRICION'] as const) : []), ...(d.training.available ? (['ENTRENAMIENTO'] as const) : [])]);
   }, [panel]);
   const contexto = useMemo(() => contextoDeLaPregunta(disponibles, etapasDelAno.etapas, areasConPlan), [disponibles, etapasDelAno.etapas, areasConPlan]);
-  const resolucion = pregunta && !disponibles.cargando && !etapasDelAno.cargando && panel.tipo === 'listo' ? resolverPregunta(pregunta.id, pregunta.params, contexto) : null;
+  // Con «Última», la pregunta se resuelve con la primera serie registrada del ejercicio: esa lectura trae el acceso y las
+  // versiones de fondo; lo que se dibuja lo cambia `useConLaUltimaSerie`.
+  const serieParaResolver = ultima ? contexto.ejercicios.find((e) => e.exerciseKey === pregunta?.params.exerciseKey)?.setNumbers[0] : undefined;
+  const resolucion =
+    pregunta && !disponibles.cargando && !etapasDelAno.cargando && panel.tipo === 'listo'
+      ? resolverPregunta(pregunta.id, serieParaResolver !== undefined ? { ...pregunta.params, setIndex: serieParaResolver } : pregunta.params, contexto)
+      : null;
   const destino = resolucion?.estado === 'LISTA' ? resolucion.destino : null;
   const [cambiandoPregunta, setCambiandoPregunta] = useState(false);
   useEffect(() => setCambiandoPregunta(false), [pregunta?.id]);
@@ -236,7 +245,8 @@ function AnalizarConSusPreguntas() {
       : false;
   // La entrada de Analizar: sin pregunta ni métricas. Quitar la última métrica de una comparación libre vuelve acá.
   const sinEntrada = pregunta === null && estado.metricas.length === 0;
-  const { series, recargar, reintentarFallidas } = useSeriesDelAnalisis(estado.metricas, estado.grano);
+  const { series: leidas, recargar, reintentarFallidas } = useSeriesDelAnalisis(estado.metricas, estado.grano);
+  const series = useConLaUltimaSerie(leidas, ultima && pregunta?.id === 'progreso-de-un-ejercicio' && destino?.tipo === 'ANALIZAR');
   const [intervalo, setIntervalo] = useState<{ desde: string; hasta: string } | null>(null);
   const desde = intervalo && intervalo.desde >= periodo.desde ? intervalo.desde : periodo.desde;
   const hasta = intervalo && intervalo.hasta <= periodo.hasta ? intervalo.hasta : periodo.hasta;
@@ -292,7 +302,10 @@ function AnalizarConSusPreguntas() {
   }, [idDelPuntoAbierto, alCostado]);
 
   const listas = series.filter((s): s is SerieDelAnalisis & { estado: Extract<SerieDelAnalisis['estado'], { tipo: 'lista' }> } => s.estado.tipo === 'lista');
-  const nombres = series.map((s) => nombreDeLaReferencia(s.ref, s.definicion, disponibles.ejercicios));
+  const nombres = series.map((s) => {
+    const nombre = nombreDeLaReferencia(s.ref, s.definicion, disponibles.ejercicios);
+    return ultima && pregunta?.id === 'progreso-de-un-ejercicio' ? nombreConLaUltima(nombre) : nombre;
+  });
   // Con la pregunta del ejercicio (C-21), el ejercicio, la serie y la unidad se eligen y se leen arriba, una sola vez: el
   // título de cada gráfico y la lectura dicen solo la métrica. La tabla de datos, el resumen en texto y la descarga
   // siguen con el nombre entero, porque se leen sueltos.
@@ -591,7 +604,7 @@ function AnalizarConSusPreguntas() {
           {cuerpoALaVista ? (
           <div className="barra-de-analizar">
             {/* Con la pregunta del ejercicio, las métricas son siempre las tres de la serie: en su lugar va qué serie es. */}
-            {delEjercicio && pregunta ? <ParametrosDelEjercicio pregunta={pregunta} contexto={contexto} /> : <SelectorDeMetricas elegidas={estado.metricas} disponibles={disponibles} onCambiar={cambiarMetricas} marcas={marcas} />}
+            {delEjercicio && pregunta ? <ParametrosDelEjercicio pregunta={pregunta} contexto={contexto} ultima={ultima} /> : <SelectorDeMetricas elegidas={estado.metricas} disponibles={disponibles} onCambiar={cambiarMetricas} marcas={marcas} />}
             {hayOtroModo || hayOtraAgrupacion || hayAvisoDeModo ? (
             <div className="modos-de-analizar">
               {hayOtroModo ? (

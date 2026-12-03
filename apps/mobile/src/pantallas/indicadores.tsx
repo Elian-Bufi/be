@@ -17,7 +17,7 @@
  * Nada califica (TEST-PRJ-009) y nada se inventa: no hay umbrales, diagnósticos ni totales, y no se recalcula nada en el
  * teléfono.
  */
-import { cantidad, COPY_ANTROPOMETRIA, type EvolucionResponse, type MedidaDeLaToma, type UltimaToma } from '@be/domain';
+import { cantidad, COPY_ANTROPOMETRIA, type EvolucionResponse, type MedidaDeLaToma, type SexoParaLosCalculos, type UltimaToma } from '@be/domain';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { anchoDelValorEstimado, bloquesDeIndicadores, columnasDeIndicadores, RELLENO_DE_INDICADOR, SEPARACION_DE_INDICADORES } from '../disposicion-de-la-toma';
@@ -25,6 +25,7 @@ import { indiceDeLaToma, serieDeLaMedida } from '../serie-de-la-medida';
 import { COLOR, Desplegable, estilosPorTema, Rotulo } from '../ui';
 import { accesibilidadDelDesplegable } from '../desplegable';
 import { sombraDeVidrio } from '../vidrio';
+import { ComposicionEnElTiempo } from './medidas-en-el-mismo-tiempo';
 import { fraseDeLaSerie, GraficoCompacto, ProgresoDeUnaMedida, textoDeLaClase, textoDelCambio, ValorYCambio } from './progreso-de-una-medida';
 
 type Datos = EvolucionResponse['data'];
@@ -34,7 +35,20 @@ const LETRA_DEL_VALOR = 22;
 /** Desde este ancho de tarjeta, el cambio va al costado del valor; en una tarjeta más angosta, debajo. */
 const ANCHO_DE_LA_CABECERA_AL_COSTADO = 260;
 
-export function Indicadores({ datos, toma, elegida, alElegir }: { datos: Datos; toma: UltimaToma; elegida: string | null; alElegir: (metrica: string | null) => void }) {
+export function Indicadores({
+  datos,
+  toma,
+  elegida,
+  alElegir,
+  sexoDelPerfil,
+}: {
+  datos: Datos;
+  toma: UltimaToma;
+  elegida: string | null;
+  alElegir: (metrica: string | null) => void;
+  /** DL-208: el sexo del perfil, para decir si las ecuaciones de la composición son «por tu perfil». */
+  sexoDelPerfil: SexoParaLosCalculos | null | undefined;
+}) {
   const { fontScale } = useWindowDimensions();
   const [ancho, setAncho] = useState(0);
   const bloques = bloquesDeIndicadores(toma);
@@ -63,6 +77,8 @@ export function Indicadores({ datos, toma, elegida, alElegir }: { datos: Datos; 
     <View onLayout={(e) => setAncho(Math.floor(e.nativeEvent.layout.width))}>
       {ancho > 0 ? (
         <>
+          {/* Propuesta del 2026-12-02 (A4): la composición de la toma y sus masas en el tiempo, arriba de las tarjetas. */}
+          <ComposicionEnElTiempo datos={datos} toma={toma} sexoDelPerfil={sexoDelPerfil} />
           {bloques.mediciones.length > 0 ? (
             <>
               <Rotulo>Mediciones</Rotulo>

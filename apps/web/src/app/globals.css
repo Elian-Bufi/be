@@ -1097,6 +1097,64 @@ input[type='radio'] {
   .datos--alineados dt {
     min-width: 0;
   }
+
+  /* C10: un renglón que se toca entero no puede ser `contents` (no tendría fondo): toma las dos columnas como subgrilla. */
+  .datos--alineados > div:has(> dd .acceso-del-renglon) {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+  }
+}
+
+/*
+ * C10 (pedido de Elián, 2/12): el renglón título-valor-acceso se toca entero. El botón del acceso cubre el renglón con su
+ * `::after`; el renglón se resalta al pasar el ratón y muestra el foco del teclado (el botón no dibuja el suyo). Fino: un
+ * fondo suave y redondeado, sin bordes.
+ */
+.datos > div:has(> dd .acceso-del-renglon) {
+  position: relative;
+  margin-inline: -0.5rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: 8px;
+  transition: background-color 120ms ease;
+}
+
+.datos > div:has(> dd .acceso-del-renglon):hover {
+  background: var(--fondo-suave);
+}
+
+.datos > div:has(> dd .acceso-del-renglon:focus-visible) {
+  outline: 2px solid var(--foco);
+  outline-offset: 1px;
+}
+
+/* El `::after` es la flecha de `boton--con-flecha`: lo que cubre el renglón va en el `::before`. */
+.acceso-del-renglon::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+}
+
+/* El renglón ya se resalta: el botón no suma su propia caja al pasar ni con el foco. */
+.boton--discreto.acceso-del-renglon:hover:not(:disabled),
+.boton--discreto.acceso-del-renglon:focus-visible {
+  background: transparent;
+  border-color: transparent;
+  outline: none;
+  box-shadow: none;
+}
+
+.datos > div:has(> dd .acceso-del-renglon):hover .acceso-del-renglon {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .datos > div:has(> dd .acceso-del-renglon) {
+    transition: none;
+  }
 }
 
 /* El período de una lectura, debajo de su valor (no en el rótulo, que corría la columna). */
@@ -11730,6 +11788,34 @@ input[type='checkbox'].casilla-de-be:disabled {
   white-space: nowrap;
 }
 
+/* E01: la duración estimada de la sesión, con su cuenta, fina y en la letra de las notas; en el editor, en su renglón. */
+.duracion-estimada {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.duracion-estimada > svg {
+  flex: none;
+  color: var(--tenue);
+}
+
+.nivel-del-plan .duracion-estimada {
+  flex-basis: 100%;
+}
+
+.comidas-del-plan__cuentas {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.comidas-del-plan__cuentas > .nota {
+  margin: 0;
+}
+
 /* Un texto que se cambia a pedido (el propósito, las indicaciones): se lee con su rótulo y «Cambiar» al lado. */
 .texto-a-pedido {
   min-width: 0;
@@ -19242,6 +19328,68 @@ p.cifra-del-espacio__desglose {
   border: 0;
   border-radius: 0;
   font-size: 1.1rem;
+}
+
+/*
+ * C02 y C03 (Elián, 2/12): en el «Catálogo de BE», filas más altas con la imagen al doble, entera («contain») en un
+ * recuadro claro en los dos temas (las fotos son de fondo blanco); el grupo muscular y el equipamiento, en fichas finas a la
+ * vista. En pantallas anchas, dos columnas: siguen entrando muchos ejercicios y la etiqueta del patrón no queda lejos.
+ */
+.catalogo-de-be__lista .catalogo-para-elegir__ejercicio {
+  gap: 0.85rem;
+  min-height: 6rem;
+  padding: 0.5rem 0.35rem;
+}
+
+.catalogo-de-be__lista .catalogo-de-be__miniatura {
+  width: 7rem;
+  height: 5.2rem;
+  padding: 0.2rem;
+  border: 1px solid var(--borde);
+  background: var(--imagen-recuadro);
+  color: var(--imagen-recuadro-tinta);
+}
+
+.catalogo-de-be__lista .catalogo-de-be__miniatura .imagen-de-receta.imagen-de-ejercicio {
+  object-fit: contain;
+  background: transparent;
+}
+
+.catalogo-de-be__lista .catalogo-para-elegir__textos {
+  gap: 0.3rem;
+}
+
+.catalogo-de-be__datos {
+  gap: 0.3rem 0.4rem;
+}
+
+.catalogo-de-be__dato {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.05rem 0.55rem;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  background: var(--fondo-suave);
+  color: var(--texto);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.catalogo-de-be__dato--grupo {
+  font-weight: 600;
+}
+
+.catalogo-de-be__datos > .nota {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+@media (min-width: 75rem) {
+  .catalogo-de-be__lista {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.5rem;
+  }
 }
 
 .catalogo-para-elegir__ejercicio[data-elegido] {

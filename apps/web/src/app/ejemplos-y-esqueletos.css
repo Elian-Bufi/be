@@ -70,6 +70,24 @@
   margin: 0.5rem 0 0;
 }
 
+/* DL-211 en la ficha del profesional: el contenido de cada ejemplo, con las clases de su pantalla; un título y sus datos. */
+.ejemplo-de-la-ficha .datos {
+  margin: 0.25rem 0 0;
+}
+
+.ejemplo-de-la-ficha__bloque + .ejemplo-de-la-ficha__bloque {
+  margin-top: 0.75rem;
+}
+
+.ejemplo-de-la-ficha__titulo {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ejemplo-de-la-ficha__nota {
+  margin: 0.25rem 0 0;
+}
+
 @media print {
   .vista-de-ejemplo,
   .vista-de-ejemplo-oculta {

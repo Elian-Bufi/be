@@ -22,7 +22,18 @@ import { diaYMes, inicioDelEje } from '../eje-de-fechas';
 import { EstadoDelGraficoEnPantalla } from '../estado-del-grafico';
 import { PanelesAlineados } from '../paneles-alineados';
 import type { PropsDelGrafico } from '../registro-de-graficos';
-import { carrilesDeCargaRepeticionesYRir, conLoIndicadoDeFondo, indicadoDeLaUltima, indicadoDeLasSesionesHechas, numerosRegistrados, seriesDeLaUltima, seriesDelDia, type SerieQueSeMira } from './carga-repeticiones-y-rir';
+import {
+  carrilesDeCargaRepeticionesYRir,
+  conLoIndicadoDeFondo,
+  indicadoDeLaUltima,
+  indicadoDeLasSesionesHechas,
+  numerosRegistrados,
+  seriesDeLaUltima,
+  seriesDelDia,
+  sesionesConTodasLasSeries,
+  type SerieQueSeMira,
+} from './carga-repeticiones-y-rir';
+import { TodasLasSeries } from './todas-las-series-en-pantalla';
 import { cargadasDespues, ejecucionesConElEjercicio, fechasCargadasDespues, fechasConElEjercicio, observacionesDelPeriodo } from './comparador';
 import { COPY_CARGA_REPETICIONES_Y_RIR as C, FICHA_DE_LA_TIRA, FICHAS_DE_ENTRENAMIENTO } from './copy';
 import { indicaPorcentajeRm } from './franja-de-lo-indicado';
@@ -42,6 +53,7 @@ function ElegirLaSerie({ valor, numeros, onElegir }: { valor: SerieQueSeMira; nu
   const opciones: { readonly valor: SerieQueSeMira; readonly texto: string }[] = [
     { valor: 1, texto: C.primeraSerie },
     { valor: 'ULTIMA', texto: C.ultimaSerie },
+    { valor: 'TODAS', texto: C.todasLasSeries },
     ...numeros.filter((n) => n > 1).map((n) => ({ valor: n, texto: C.serieN(n) })),
   ];
   return (
@@ -61,16 +73,21 @@ function ElegirLaSerie({ valor, numeros, onElegir }: { valor: SerieQueSeMira; nu
   );
 }
 
-export function CargaRepeticionesYRir({ lectura, periodo, densidad, ejercicio, bandas, vigencias = [] }: PropsDelGrafico) {
+export function CargaRepeticionesYRir({ lectura, periodo, densidad, ejercicio, bandas, vigencias = [], serieQueSeMira }: PropsDelGrafico) {
   const exerciseKey = ejercicio?.exerciseKey ?? null;
-  // C16: sin una serie fija, se elige acá; por omisión, la última de cada sesión (la que más dice).
+  // C16: sin una serie fija, se elige acá; por omisión, la última de cada sesión (la que más dice). Si la tarjeta la guarda
+  // (`serieQueSeMira`, en «Patrones»), «Abrir en Analizar» abre con la misma.
   const conEleccion = ejercicio !== null && ejercicio.serie === null && densidad === 'COMPLETA';
-  const [mirada, setMirada] = useState<SerieQueSeMira>('ULTIMA');
+  const [miradaPropia, setMiradaPropia] = useState<SerieQueSeMira>('ULTIMA');
+  const mirada = serieQueSeMira?.valor ?? miradaPropia;
+  const setMirada = serieQueSeMira?.elegir ?? setMiradaPropia;
   const queSerie: SerieQueSeMira = conEleccion ? mirada : (ejercicio?.serie ?? 1);
+  const todas = queSerie === 'TODAS';
   const ultima = queSerie === 'ULTIMA';
-  const numero = queSerie === 'ULTIMA' ? 1 : queSerie;
-  // La última de cada sesión sale del comparador (ya trae todas las series): la serie del catálogo no se pide.
-  const { serie: leidaDelCatalogo, recargar } = useLecturaDeLaSerie(lectura, periodo, ultima ? null : exerciseKey, numero, ejercicio?.unidad ?? null);
+  // «Última» y «Todas» salen del comparador (ya trae todas las series): la serie del catálogo no se pide.
+  const delComparador = ultima || todas;
+  const numero = typeof queSerie === 'number' ? queSerie : 1;
+  const { serie: leidaDelCatalogo, recargar } = useLecturaDeLaSerie(lectura, periodo, delComparador ? null : exerciseKey, numero, ejercicio?.unidad ?? null);
   const { comparador, recargar: recargarElComparador } = useComparador(lectura, periodo, exerciseKey !== null);
   const cursor = useCursorDeFechas();
   const observacionesDelEjercicio = useMemo(
@@ -79,7 +96,8 @@ export function CargaRepeticionesYRir({ lectura, periodo, densidad, ejercicio, b
   );
   const ultimas = useMemo(() => (ultima ? seriesDeLaUltima(observacionesDelEjercicio, ejercicio?.unidad ?? null) : null), [ultima, observacionesDelEjercicio, ejercicio?.unidad]);
   const numeros = useMemo(() => numerosRegistrados(observacionesDelEjercicio), [observacionesDelEjercicio]);
-  const leida = ultima ? null : leidaDelCatalogo;
+  const sesionesConSusSeries = useMemo(() => (todas ? sesionesConTodasLasSeries(observacionesDelEjercicio, ejercicio?.unidad ?? null) : []), [todas, observacionesDelEjercicio, ejercicio?.unidad]);
+  const leida = delComparador ? null : leidaDelCatalogo;
 
   const carriles = useMemo(() => {
     if (!exerciseKey) return [];
@@ -112,10 +130,10 @@ export function CargaRepeticionesYRir({ lectura, periodo, densidad, ejercicio, b
     return conLoIndicadoDeFondo(base, observaciones, { serie: numero, unidad: ejercicio?.unidad ?? null, vigencias, desde, hasta: periodo.hasta });
   }, [leida, ultimas, exerciseKey, comparador, periodo, numero, ejercicio?.unidad, vigencias]);
   const conPorcentajeRm = useMemo(() => {
-    if (ultima || comparador.tipo !== 'lista' || !exerciseKey || !ejercicio?.unidad) return false;
+    if (delComparador || comparador.tipo !== 'lista' || !exerciseKey || !ejercicio?.unidad) return false;
     const observaciones = observacionesDelPeriodo(comparador.ejecuciones, exerciseKey, comparador.objetivosPorVersion, inicioDelEje(periodo), periodo.hasta);
     return indicaPorcentajeRm(observaciones, numero, { variable: 'carga', unidad: ejercicio.unidad });
-  }, [ultima, comparador, exerciseKey, ejercicio?.unidad, periodo, numero]);
+  }, [delComparador, comparador, exerciseKey, ejercicio?.unidad, periodo, numero]);
 
   if (!exerciseKey) return null;
   const eleccion = conEleccion ? <ElegirLaSerie valor={queSerie} numeros={numeros} onElegir={setMirada} /> : null;
@@ -125,8 +143,9 @@ export function CargaRepeticionesYRir({ lectura, periodo, densidad, ejercicio, b
       {estado}
     </section>
   );
-  if (ultima) {
-    // «Última serie» depende solo del comparador: sin él no hay de dónde sacarla (una falla se dice, no es un vacío).
+  if (delComparador) {
+    // «Última serie» y «Todas las series» dependen solo del comparador: sin él no hay de dónde sacarlas (una falla se dice,
+    // no es un vacío).
     if (comparador.tipo === 'sin-acceso') return enSuLugar(<EstadoDelGraficoEnPantalla estado={{ tipo: 'SIN_ACCESO' }} />);
     if (comparador.tipo === 'error') return enSuLugar(<EstadoDelGraficoEnPantalla estado={{ tipo: 'ERROR', motivo: comparador.motivo }} onReintentar={recargarElComparador} />);
     if (comparador.tipo === 'cargando') return enSuLugar(<EstadoDelGraficoEnPantalla estado={{ tipo: 'CARGANDO' }} />);
@@ -138,6 +157,21 @@ export function CargaRepeticionesYRir({ lectura, periodo, densidad, ejercicio, b
     const falla = estados.find((e): e is Extract<EstadoDeSerie, { tipo: 'error' }> => e.tipo === 'error');
     if (falla) return enSuLugar(<EstadoDelGraficoEnPantalla estado={{ tipo: 'ERROR', motivo: falla.motivo }} onReintentar={recargar} />);
     if (estados.some((e) => e.tipo === 'cargando')) return enSuLugar(<EstadoDelGraficoEnPantalla estado={{ tipo: 'CARGANDO' }} />);
+  }
+  if (todas) {
+    // C16 · «Todas las series»: una columna por sesión, con sus series en orden; nada se promedia.
+    if (sesionesConSusSeries.length === 0) return enSuLugar(<EstadoDelGraficoEnPantalla estado={{ tipo: 'SIN_DATOS', texto: C.sinDatos('TODAS') }} />);
+    const enElPeriodo = G.periodo(diaYMes(inicioDelEje(periodo), periodo.hoy), periodo.hasta >= periodo.hoy ? null : diaYMes(periodo.hasta, periodo.hoy));
+    return enSuLugar(
+      <div className="grafico-de-entrenamiento__todas" data-grafico-todas>
+        <p className="grafico-de-entrenamiento__subtitulo">
+          {C.titulo('TODAS')} <span className="nota">· {C.todasDetalle(enElPeriodo)}</span>
+        </p>
+        <TodasLasSeries sesiones={sesionesConSusSeries} unidad={ejercicio?.unidad ?? null} hoy={periodo.hoy} />
+        <p className="nota">{C.todasComoSeLee}</p>
+        {comparador.tipo === 'lista' && comparador.enTramos ? <p className="nota">{G.leidoEnTramos}</p> : null}
+      </div>,
+    );
   }
   if (carriles.every((c) => c.puntos.every((p) => p.valor === null))) return enSuLugar(<EstadoDelGraficoEnPantalla estado={{ tipo: 'SIN_DATOS', texto: C.sinDatos(queSerie) }} />);
   // A la vista, solo lo que falta (el RIR indicado, si el comparador no se leyó); lo que aclara cada marca, en «Cómo leerlo».

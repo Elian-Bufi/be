@@ -98,6 +98,29 @@ test('4 · ninguna pieza del website usa los ejemplos con datos de salud de la a
   assert.doesNotMatch(inicio, /carteraDeEjemplo|vinculosDeEjemplo\(/);
 });
 
+test('6 · la ficha del profesional (la parte que faltó): Resumen del área, Plan sin plan, Registros, Sesiones y Revisiones, solo ante un vacío confirmado; «Analizar» y «Patrones», sin ejemplo (mutaciones: mostrarlo con un borrador, con una vista elegida, con un filtro que deja todo afuera, o en Analizar)', () => {
+  const pieza = leer('app/pro/advisees/ejemplos-de-la-ficha.tsx');
+  assert.doesNotMatch(pieza, /token|lib\/api|useSesion/);
+  assert.equal((pieza.match(/<VistaDeEjemplo /g) ?? []).length, 6);
+  const usos = [
+    ['app/pro/advisees/nutrition/resumen.tsx', /\{contexto\?\.ok && !contexto\.datos\.process && planes\?\.ok && planes\.datos\.length === 0 \? <EjemploDelResumenDelArea area="NUTRICION" \/> : null\}/],
+    ['app/pro/advisees/training/resumen.tsx', /\{contexto\?\.ok && !contexto\.datos\.process && planes\?\.ok && planes\.datos\.length === 0 \? <EjemploDelResumenDelArea area="ENTRENAMIENTO" \/> : null\}/],
+    ['app/pro/advisees/nutrition/plan.tsx', /\{versiones\.length === 0 && !borrador \? <EjemploDelPlan area="NUTRICION" \/> : null\}/],
+    ['app/pro/advisees/training/plan.tsx', /\{versiones\.length === 0 && !borrador \? <EjemploDelPlan area="ENTRENAMIENTO" \/> : null\}/],
+    ['app/pro/advisees/nutrition/registros.tsx', /\{vista === 'TODAS' \? <EjemploDeRegistros \/> : null\}/],
+    ['app/pro/advisees/training/ejecuciones.tsx', /\{todas\.length === 0 \? <EjemploDeSesiones \/> : null\}/],
+    ['app/pro/advisees/nutrition/revisiones.tsx', /<p>Todavía no hay revisiones registradas\.<\/p>[\s\S]{0,140}<EjemploDeRevisiones area="NUTRICION" \/>/],
+    ['app/pro/advisees/training/revisiones.tsx', /<p>Todavía no hay revisiones registradas\.<\/p>[\s\S]{0,140}<EjemploDeRevisiones area="ENTRENAMIENTO" \/>/],
+  ];
+  for (const [ruta, patron] of usos) assert.match(leer(ruta), patron, ruta);
+  // Las revisiones, dentro de la lectura lista (`EstadoDeLectura`): nunca mientras carga ni con una falla.
+  const rev = leer('app/pro/advisees/nutrition/revisiones.tsx');
+  assert.ok(rev.indexOf('<EstadoDeLectura r={r}') < rev.indexOf('<EjemploDeRevisiones'));
+  for (const ruta of ['app/pro/advisees/seguimiento/analizar.tsx', 'app/pro/advisees/graficos/patrones/patrones-de-la-ficha-en-pantalla.tsx', 'app/pro/advisees/graficos/patrones/cuerpo-de-patrones-en-pantalla.tsx']) {
+    assert.doesNotMatch(leer(ruta), /VistaDeEjemplo|ejemplos-de-la-ficha/, ruta);
+  }
+});
+
 test('5 · los esqueletos no muestran valores y el lector oye «Cargando…»', () => {
   const estados = leer('components/estados.tsx');
   const cuerpo = estados.slice(estados.indexOf('export function Cargando'), estados.indexOf('export function EstadoVacio'));

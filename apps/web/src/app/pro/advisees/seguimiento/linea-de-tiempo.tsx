@@ -400,7 +400,7 @@ export function LineaDeTiempo() {
           <p>
             <strong>Lo nuevo desde la revisión del {fechaEnZona(corte, ZONA)}</strong>
             {filtros.dominios.length === 1 ? ` (${NOMBRE_DE_DOMINIO[filtros.dominios[0] as DominioDeAnalisis]})` : ''}: lo que ocurrió después, lo que se cargó después sobre días anteriores y lo que se corrigió
-            después. Se lee del {diaCivil(periodoDeLaConsulta.desde)} a hoy, como la cuenta del Resumen.
+            después. Se lee del {diaCivil(periodoDeLaConsulta.desde)} a hoy, como la cuenta de la Vista general.
           </p>
           <button type="button" className="boton boton--discreto" onClick={() => ir({ novedades: null })}>
             Ver todo el período elegido

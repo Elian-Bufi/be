@@ -10,6 +10,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PrescripcionConObjetivos, SerieConObjetivo } from './contratos-entrenamiento-por-serie';
 import { terminosProhibidosDeEntrenamientoEn } from './copy-entrenamiento';
+import {
+  COMO_SE_ESTIMA_LA_DURACION,
+  duracionEstimadaDeLaSesion,
+  duracionEstimadaEnPalabras,
+  SEGUNDOS_POR_REPETICION,
+} from './lectura-del-plan-de-entrenamiento';
 import { COPY_DEL_PLAN_DE_ENTRENAMIENTO, cuentaDeLaSesion, encabezadoDelEjercicio, loGeneralDelEjercicio, loQueSeMiraDelPlan, renglonDelEjercicio, seriesDelEjercicio, sesionesDelBloque } from './lectura-del-plan-de-entrenamiento';
 
 const kg = (value: number) => ({ value, unit: 'kg' as const });
@@ -202,4 +208,29 @@ test('los textos del plan de entrenamiento: ninguno usa un término prohibido, t
   assert.ok(textos.length > 30);
   assert.deepEqual(textos.flatMap((t) => terminosProhibidosDeEntrenamientoEn(t).map((p) => `${p} en «${t}»`)), []);
   assert.equal(COPY_DEL_PLAN_DE_ENTRENAMIENTO.deCuantas(7), 'de 7');
+});
+
+// ─── E01: la duración estimada ──────────────────────────────────────────────────────────────────
+
+test('E01 · la duración estimada de una sesión: descansos programados + 5 s por repetición, con la cuenta a la vista, en la lectura y en el borrador (mutaciones: no heredar el descanso de la prescripción, contar un rango por su máximo, sumar una serie sin repeticiones como cero sin decirlo)', () => {
+  // La lectura: 4 × 10 con 2:00 de descanso (8 min + 200 s) y 3 × 8–10 con 3:00 (9 min + 135 s).
+  const leida = {
+    prescriptions: [{ sets: iguales(4, { repetitions: { value: 10 }, restSeconds: 120 }) }, { sets: iguales(3, { repetitions: OCHO_A_DIEZ, restSeconds: 180 }) }],
+  };
+  const d = duracionEstimadaDeLaSesion(leida)!;
+  assert.deepEqual(d, { descansosMinutos: 17, seriesMinutos: 6, cardioMinutos: 0, totalMinutos: 23, seriesSinRepeticiones: 0 });
+  assert.equal(duracionEstimadaEnPalabras(d), '≈ 23 min · descansos 17 min + series 6 min');
+  // El borrador del editor: la serie sin descanso propio hereda el de la prescripción; `null` lo quita.
+  const borrador = {
+    prescriptions: [
+      { restSeconds: 90, sets: [{ repetitions: { value: 12 } }, { repetitions: { value: 12 }, restSeconds: null }, { repetitions: null }] },
+      { professionalParameters: [{ label: 'Duración', value: 20, unit: 'min' }], sets: [{ repetitions: null }] },
+    ],
+  };
+  const b = duracionEstimadaDeLaSesion(borrador)!;
+  assert.deepEqual(b, { descansosMinutos: 3, seriesMinutos: 2, cardioMinutos: 20, totalMinutos: 25, seriesSinRepeticiones: 1 });
+  assert.equal(duracionEstimadaEnPalabras(b), '≈ 25 min · descansos 3 min + series 2 min + cardio 20 min · 1 serie sin repeticiones no suma tiempo');
+  assert.equal(duracionEstimadaDeLaSesion({ prescriptions: [{ sets: [{ repetitions: null }] }] }), null);
+  assert.equal(SEGUNDOS_POR_REPETICION, 5);
+  assert.deepEqual(terminosProhibidosDeEntrenamientoEn(COMO_SE_ESTIMA_LA_DURACION), []);
 });

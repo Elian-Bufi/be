@@ -2,7 +2,7 @@
 
 *Qué hace cada actor con BE, de punta a punta: los casos de uso, sus diagramas y cómo se relacionan.*
 
-> BE ubica, no califica: muestra qué se indicó, qué pasó y qué cambió, y la decisión queda en manos del profesional.
+> El seguimiento de cada persona, en el tiempo: qué se indicó, qué pasó y qué cambió, para que el profesional decida con contexto.
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
@@ -1064,7 +1064,7 @@ Tomas con protocolo y cálculos que se pueden repetir, correcciones que no borra
 
 ## 5.7 Seguimiento y análisis
 
-Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha con su línea de tiempo, «Analizar» y «Patrones», los gráficos que ponen las áreas que el profesional puede ver sobre un mismo eje del tiempo, y lo que la persona ve de su propia evolución. Los gráficos ubican, no califican: cada cruce entre áreas dice «Coinciden en el tiempo; esto no prueba que una cosa cause la otra».
+Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha con su línea de tiempo, «Analizar» y «Patrones», los gráficos que ponen las áreas que el profesional puede ver sobre un mismo eje del tiempo, y lo que la persona ve de su propia evolución. Los gráficos no califican: cada cruce entre áreas dice «Coinciden en el tiempo; esto no prueba que una cosa cause la otra».
 
 ![Figura 15: Casos de uso de Seguimiento y análisis](pendiente)
 

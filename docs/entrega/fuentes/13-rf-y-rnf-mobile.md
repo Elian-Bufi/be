@@ -2,7 +2,7 @@
 
 *Los requisitos funcionales y no funcionales de la app Android, donde la persona sigue su plan, registra lo que hace, ve su evolución y decide quién ve qué.*
 
-> BE ubica, no califica. Muestra dónde está la persona respecto de su plan y de sus tomas anteriores, y la decisión queda en manos de su profesional.
+> El seguimiento de cada persona, en el tiempo. Muestra dónde está la persona respecto de su plan y de sus tomas anteriores, y la decisión queda en manos de su profesional.
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  

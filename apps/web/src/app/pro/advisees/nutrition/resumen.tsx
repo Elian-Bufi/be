@@ -15,6 +15,7 @@
  * «Solicitud enviada.».
  */
 import { COPY_PRIMER_PLAN, cantidad, COPY_NUTRICION, type ContextoDeRevisionResponse, type EvaluacionNutricional, type VersionDeObjetivo, type VersionDePlan } from '@be/domain';
+import { AccesoDelRenglon } from '../../../../components/acceso-del-renglon';
 import { Enlace } from '../../../../components/enlace';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Ayuda, AvisoFlotante } from '../../../../components/ayuda';
@@ -30,6 +31,7 @@ import { FormularioDeEvaluacion, FormularioDeObjetivo } from './formularios';
 import { ReferenciaDelObjetivo } from './referencia-del-objetivo';
 import { ContextoCitado } from '../training/resumen';
 import { UltimaRevision } from '../ultima-revision';
+import { EjemploDelResumenDelArea } from '../ejemplos-de-la-ficha';
 import { PendientesDelArea, type AccionesDeLosPendientes } from '../pendientes-del-area';
 import { RecordatorioPorWhatsApp } from '../recordatorio-por-whatsapp';
 import { useResumenDelMarco } from '../marco-del-area';
@@ -216,19 +218,11 @@ function Resumen({
               <SegunLectura lectura={planes}>
                 {(versiones) => {
                   const activo = versiones.find((p) => p.isEffective) ?? null;
-                  return activo ? (
+                  // C10: el renglón entero lleva al plan.
+                  const valor = activo ? `Versión ${numerosDeVersion(versiones).get(activo.planId)} · activada el ${fecha(activo.activatedAt as string)}` : COPY_NUTRICION.sinPlanActivo;
+                  return (
                     <>
-                      Versión {numerosDeVersion(versiones).get(activo.planId)} · activada el {fecha(activo.activatedAt as string)}{' '}
-                      <button type="button" className="boton boton--discreto boton--con-flecha" data-navega onClick={onIrAlPlan}>
-                        Ver plan
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      {COPY_NUTRICION.sinPlanActivo}{' '}
-                      <button type="button" className="boton boton--discreto boton--con-flecha" data-navega onClick={onIrAlPlan}>
-                        {COPY_PRIMER_PLAN.titulo}
-                      </button>
+                      {valor} <AccesoDelRenglon rotulo={COPY_NUTRICION.planActivo} valor={valor} accion={activo ? 'Ver plan' : COPY_PRIMER_PLAN.titulo} onIr={onIrAlPlan} />
                     </>
                   );
                 }}
@@ -240,9 +234,7 @@ function Resumen({
               <dt>{COPY_NUTRICION.borrador}</dt>
               <dd>
                 Hay un borrador en preparación. La persona no lo ve.{' '}
-                <button type="button" className="boton boton--discreto boton--con-flecha" data-navega onClick={onIrAlPlan}>
-                  Abrir borrador
-                </button>
+                <AccesoDelRenglon rotulo={COPY_NUTRICION.borrador} valor="Hay un borrador en preparación. La persona no lo ve" accion="Abrir borrador" onIr={onIrAlPlan} />
               </dd>
             </div>
           ) : null}
@@ -282,9 +274,7 @@ function Resumen({
                   c.pendingReview.pending ? (
                     <>
                       Pendiente desde el {dia(`${c.pendingReview.since}T12:00:00Z`)}{' '}
-                      <button type="button" className="boton boton--discreto boton--con-flecha" data-navega onClick={onIrARevisiones}>
-                        Ir a Revisiones
-                      </button>
+                      <AccesoDelRenglon rotulo={COPY_NUTRICION.revisionPendiente} valor={`Pendiente desde el ${dia(`${c.pendingReview.since}T12:00:00Z`)}`} accion="Ir a Revisiones" onIr={onIrARevisiones} />
                     </>
                   ) : (
                     'No hay una revisión pendiente.'
@@ -294,6 +284,8 @@ function Resumen({
             </dd>
           </div>
         </dl>
+        {/* DL-211: el seguimiento no empezó y las versiones se leyeron sin ninguna: recién ahí, cómo se ve con el área en marcha. */}
+        {contexto?.ok && !contexto.datos.process && planes?.ok && planes.datos.length === 0 ? <EjemploDelResumenDelArea area="NUTRICION" /> : null}
       </section>
 
       <section className="seccion seccion--media" aria-labelledby="titulo-objetivo" data-recorrido="objetivo-del-area">

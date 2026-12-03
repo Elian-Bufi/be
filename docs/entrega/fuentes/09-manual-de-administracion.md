@@ -2,7 +2,7 @@
 
 *Cómo trabaja Administración en BE, tarea por tarea: de entrar con el segundo factor a habilitar profesionales, cuidar el catálogo y responder a las personas.*
 
-> BE ubica, no califica: Administración habilita para operar en BE y cuida lo común; no certifica matrículas ni mira lo que se le indicó a nadie.
+> Administración habilita para operar en BE y cuida lo común; no certifica matrículas ni mira lo que se le indicó a nadie.
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
@@ -425,4 +425,4 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 | Un aviso dice que algo cambió desde que abriste la pantalla | BE no pisa lo del otro. Leer cómo está ahora y repetir la decisión. |
 | Pasaron 15 minutos sin actividad | Escribir un código nuevo del autenticador: lo escrito sigue en pantalla. |
 
-> **Para tener presente.** BE **ubica, no califica**, y Administración **no certifica**: habilita para operar, cuida lo común y responde a las personas, sin ver lo que no le corresponde. Cada decisión deja su historia, con su fundamento, que ve solo Administración.
+> **Para tener presente.** Administración **no certifica**: habilita para operar, cuida lo común y responde a las personas, sin ver lo que no le corresponde. Cada decisión deja su historia, con su fundamento, que ve solo Administración.
