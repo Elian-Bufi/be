@@ -9,6 +9,7 @@ import { SesionModule } from '../sesion/sesion.module';
 import { AccesoAdministrativoService } from './acceso-administrativo.service';
 import { AdministracionController } from './administracion.controller';
 import { AdministracionService } from './administracion.service';
+import { CatalogoDeAlimentosController } from './catalogo-de-alimentos.controller';
 import { EjerciciosDeTodosService } from './ejercicios-de-todos.service';
 import { PlantillasDeBeAdminService } from './plantillas-de-be-admin.service';
 import { RecetarioAdministradoController } from './recetario-administrado.controller';
@@ -22,7 +23,8 @@ import { SegundoFactorGuard, SesionAdministrativaGuard } from './sesion-administ
 @Module({
   imports: [SesionModule, ProfesionalModule, DerechosModule, RecuperacionModule, IncidenciasModule, NutricionModule, MediosModule],
   // El ABM del Recetario de BE (2026-12-01) va en su propio controlador, con el mismo prefijo y los mismos guardias.
-  controllers: [AdministracionController, RecetarioAdministradoController],
+  // DL-215: el catálogo de alimentos de BE (API-ALI-10 a 14), también en su propio controlador.
+  controllers: [AdministracionController, RecetarioAdministradoController, CatalogoDeAlimentosController],
   providers: [AccesoAdministrativoService, AdministracionService, SesionAdministrativaGuard, SegundoFactorGuard, PlantillasDeBeAdminService, EjerciciosDeTodosService],
 })
 export class AdministracionModule {}

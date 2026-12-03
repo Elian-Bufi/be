@@ -9,6 +9,12 @@ import { imagenesVigentes } from './lectura-recetas';
 import { asociarImagen } from './piezas-del-recetario';
 
 /**
+ * Comandos que corren desde una PC contra la base de Render (2/12: unos 470 ms de ida y vuelta): con el tope de 5 s de Prisma
+ * la transacción interactiva vencía (P2028) mientras guardaba la foto y su miniatura. Más tiempo, no más trabajo.
+ */
+const TRANSACCION_DE_CARGA = { timeout: 60_000, maxWait: 10_000 } as const;
+
+/**
  * ABM del Recetario de BE (pedido de Dirección del 2026-12-01) · las fotos de las recetas sembradas, en lote, por su código
  * editorial: `R001-avena-cocida.jpg` va a la receta con clave de semilla R001 (las 16 originales también como
  * `01-avena-cocida.jpg`, como en la herramienta de fotos de la entrega). Lo corre a mano quien opera la base
@@ -187,7 +193,7 @@ export async function cargarFotosDelRecetario(prisma: PrismaClient, o: OpcionesD
         }
         await asociarImagen(tx, fila.recetaId, medioId, administradorId, deLaCorrida);
         await tx.receta.update({ where: { id: fila.recetaId }, data: { version: r.version + 1, momentoDeActualizacion: new Date() } });
-      });
+      }, TRANSACCION_DE_CARGA);
       informe.cargadas.push(codigo);
     } catch (e) {
       // Sin el detalle de la base: un mensaje de Prisma puede nombrar la URL o el host.

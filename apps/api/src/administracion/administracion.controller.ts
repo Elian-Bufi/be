@@ -403,6 +403,35 @@ export class AdministracionController {
     return r.cuerpo;
   }
 
+  /** API-TPB-05 (DL-212) — SESSION_MFA, Idempotency-Key requerida. Dar de alta una plantilla. */
+  @Post('training-templates')
+  @OperacionAdministrativa('API-TPB-05')
+  @UseGuards(SesionAdministrativaGuard, SegundoFactorGuard)
+  async crearPlantillaDeBe(@Body() cuerpo: unknown, @Headers(HEADER_IDEMPOTENCY_KEY) clave: string | undefined, @Query() query: Record<string, unknown>, @Req() req: Solicitud, @Res({ passthrough: true }) res: Response): Promise<unknown> {
+    sinParametrosDeQuery(query);
+    const r = await this.plantillasDeBe.crear(actorAdministrativoDe(req), cuerpo, clave, contextoDe(req));
+    res.status(r.estadoHttp);
+    return r.cuerpo;
+  }
+
+  /** API-TPB-06 (DL-212) — SESSION_MFA, Idempotency-Key requerida. Una versión nueva del contenido, contra la vista. */
+  @Post('training-templates/:templateKey/versions')
+  @OperacionAdministrativa('API-TPB-06')
+  @UseGuards(SesionAdministrativaGuard, SegundoFactorGuard)
+  async versionarPlantillaDeBe(
+    @Param('templateKey') templateKey: string,
+    @Body() cuerpo: unknown,
+    @Headers(HEADER_IDEMPOTENCY_KEY) clave: string | undefined,
+    @Query() query: Record<string, unknown>,
+    @Req() req: Solicitud,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<unknown> {
+    sinParametrosDeQuery(query);
+    const r = await this.plantillasDeBe.versionar(actorAdministrativoDe(req), templateKey, cuerpo, clave, contextoDe(req));
+    res.status(r.estadoHttp);
+    return r.cuerpo;
+  }
+
   // ─── DL-207 (pedido de Dirección del 2026-12-01): el catálogo de ejercicios de todos ─────────────────────────────
 
   /** API-CEJ-01 — SESSION_MFA. El texto, el estado y la página van en el cuerpo. */

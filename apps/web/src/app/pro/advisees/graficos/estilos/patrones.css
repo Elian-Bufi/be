@@ -161,6 +161,28 @@
   margin: 0;
 }
 
+/* C14 (2/12): el ejercicio, adelante en el título de su gráfico, para que no pierda de qué ejercicio es. */
+.patrones__ejercicio-del-titulo {
+  font-weight: 700;
+}
+
+.patrones__separador-del-titulo {
+  color: var(--tenue);
+}
+
+/* «Ejercicio ▾», justo arriba de los gráficos de ese ejercicio: el encabezado del grupo, fino y con su nota al lado. */
+.patrones__ejercicio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin: 0.25rem 0 -0.25rem;
+}
+
+.patrones__ejercicio .nota {
+  margin: 0;
+}
+
 .patrones__acciones,
 .patrones__edicion {
   display: flex;
@@ -308,8 +330,21 @@
   margin-bottom: -1px;
 }
 
+/* C01 (2/12): pegada, la cinta guarda en la página el alto que tenía entera (lo mide al pegarse): lo de abajo no sube, el
+   navegador no corrige el desplazamiento y la rueda no se traba. Lo que sobra queda transparente y deja pasar el ratón;
+   el fondo, el borde y el aire van en lo que se ve. */
 .patrones__cinta[data-pegada] {
+  min-height: var(--alto-de-la-cinta, auto);
+  padding-block: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.patrones__cinta[data-pegada] > * {
+  padding-block: 0.25rem;
+  background: var(--superficie);
   box-shadow: 0 1px 0 var(--borde);
+  pointer-events: auto;
 }
 
 .patrones__cinta[data-pegada] .grafico-base__titulo,

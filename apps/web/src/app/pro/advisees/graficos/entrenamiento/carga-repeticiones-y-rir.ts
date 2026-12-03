@@ -14,11 +14,30 @@
  *
  * Es puro: lo prueba `apps/web/test/graficos-entrenamiento.test.mjs`.
  */
-import { DETALLE_DE_SERIE, esPuntoDeCargaRapida, numero, serieDisponible, type Medida, type ObservacionDeEvolucion, type PuntoAnalitico, type SerieAnalitica, type VigenciaDePlan } from '@be/domain';
+import {
+  DETALLE_DE_CARGA_RAPIDA,
+  DETALLE_DE_SERIE,
+  esPuntoDeCargaRapida,
+  numero,
+  serieDisponible,
+  type FilaDeSerie,
+  type Medida,
+  type ObservacionDeEvolucion,
+  type PuntoAnalitico,
+  type SerieAnalitica,
+  type VigenciaDePlan,
+} from '@be/domain';
 import { carrilDeSerie } from '../adaptadores';
 import type { CarrilDePuntos, EscalaDelCarril, PuntoDelCarril } from '../carriles';
+import { seHizoElEjercicio } from './comparador';
 import { COPY_CARGA_REPETICIONES_Y_RIR as C } from './copy';
 import { conLaUbicacion, franjasDeLoIndicado } from './franja-de-lo-indicado';
+
+/**
+ * C16 (pedido de entrenador, 2/12): qué serie de cada sesión se mira. Un número es esa serie en todas las sesiones (la 1 es
+ * «Primera serie»); `ULTIMA`, la última hecha en cada sesión, aunque cambie de número: es la que muestra la fatiga acumulada.
+ */
+export type SerieQueSeMira = 'ULTIMA' | number;
 
 export const ESCALA_DE_LA_CARGA: EscalaDelCarril = { enteros: false };
 export const ESCALA_DE_LAS_REPETICIONES: EscalaDelCarril = { enteros: true, desdeCero: true };
@@ -27,10 +46,17 @@ export const ESCALA_DEL_RIR: EscalaDelCarril = { enteros: true, desdeCero: true,
 
 const SIN_DATO = 'sin dato';
 
-/** Lo que se dice además del valor: la carga rápida, la corrección y, con dos sesiones el mismo día, cuál es. */
+/** El detalle con que un punto de «Última serie» dice qué número de serie fue en su sesión. */
+const DETALLE_DEL_NUMERO = 'Número de la serie en la sesión';
+
+/**
+ * Lo que se dice además del valor: qué serie fue (en «Última serie»), la carga rápida, la corrección y, con dos sesiones el
+ * mismo día, cuál es.
+ */
 function conLoQueSeSabe(texto: string, p: PuntoAnalitico): string {
   const delDia = p.detail.find((d) => d.label === DETALLE_DE_SERIE.SESION_DEL_DIA)?.value ?? null;
-  return [texto, ...(esPuntoDeCargaRapida(p) ? [C.cargaRapida] : []), ...(p.corrected ? [C.corregida] : []), ...(delDia ? [C.delDia(delDia)] : [])].join(' · ');
+  const cual = p.detail.find((d) => d.label === DETALLE_DEL_NUMERO)?.value ?? null;
+  return [texto, ...(cual ? [C.deLaSerie(cual)] : []), ...(esPuntoDeCargaRapida(p) ? [C.cargaRapida] : []), ...(p.corrected ? [C.corregida] : []), ...(delDia ? [C.delDia(delDia)] : [])].join(' · ');
 }
 
 /** «80 kg», con lo que se sabe del punto. */
@@ -83,7 +109,7 @@ export function indicadoDeLasSesionesHechas(indicado: readonly PuntoDelCarril[],
  */
 export function carrilesDeCargaRepeticionesYRir(
   s: SeriesDeLaSerie,
-  o: { readonly serie: number; readonly indicado: readonly PuntoDelCarril[]; readonly cargadoTarde: ReadonlySet<string>; readonly sesiones?: readonly string[] },
+  o: { readonly serie: SerieQueSeMira; readonly indicado: readonly PuntoDelCarril[]; readonly cargadoTarde: ReadonlySet<string>; readonly sesiones?: readonly string[] },
 ): CarrilDePuntos[] {
   const carriles: CarrilDePuntos[] = [];
   const sesiones = o.sesiones ?? [];
@@ -152,5 +178,117 @@ export function conLoIndicadoDeFondo(
     if (!medida) return c;
     const franjas = franjasDeLoIndicado(observaciones, { serie: o.serie, medida, vigencias: o.vigencias, desde: o.desde, hasta: o.hasta });
     return franjas.length === 0 ? c : { ...c, franjas, puntos: conLaUbicacion(c.puntos, observaciones, o.serie, medida) };
+  });
+}
+
+// ─── C16: la última serie de cada sesión y todas las series del día ─────────────────────────────────────
+
+/** Las series que la persona registró en una sesión (las efectivas, sin el calentamiento), en orden. */
+const registradas = (o: Pick<ObservacionDeEvolucion, 'comparacion'>): FilaDeSerie[] =>
+  o.comparacion.filas.filter((f) => f.registrada.tipo === 'registrada').sort((a, b) => a.numero - b.numero);
+
+/** Los números de serie con algo registrado en el período, de menor a mayor: las series puntuales que se pueden elegir. */
+export function numerosRegistrados(observaciones: readonly ObservacionDeEvolucion[]): number[] {
+  return [...new Set(observaciones.filter(seHizoElEjercicio).flatMap((o) => registradas(o).map((f) => f.numero)))].sort((a, b) => a - b);
+}
+
+/** La clave de una sesión con el ejercicio, la misma que usa lo indicado (`indicado:<ejecución>:<prescripción>:<serie>`). */
+const claveDeLaSesion = (o: Pick<ObservacionDeEvolucion, 'comparacion'>): string => `${o.comparacion.executionId}:${o.comparacion.prescriptionId}`;
+
+export interface SeriesDeLaUltima {
+  readonly series: SeriesDeLaSerie;
+  /** El número de la última serie de cada sesión, por `claveDeLaSesion`: con él se toma lo indicado de esa serie. */
+  readonly numeros: ReadonlyMap<string, number>;
+}
+
+/**
+ * «Última serie»: de cada sesión en que se hizo el ejercicio, la última serie registrada (la de número mayor), aunque cambie
+ * de número entre sesiones. Sale del comparador, que ya trae todas las series (API-TRN-21): no se pide nada nuevo. Un punto
+ * por sesión, sin promediar; un valor sin escribir no es 0 (va «sin dato») y lo tildado sin escribir va como carga rápida.
+ * La carga, solo en la unidad del gráfico.
+ */
+export function seriesDeLaUltima(observaciones: readonly ObservacionDeEvolucion[], unidad: 'kg' | 'lb' | null): SeriesDeLaUltima {
+  const numeros = new Map<string, number>();
+  const carga: PuntoAnalitico[] = [];
+  const repeticiones: PuntoAnalitico[] = [];
+  const rir: PuntoAnalitico[] = [];
+  for (const o of observaciones.filter(seHizoElEjercicio)) {
+    const todas = registradas(o);
+    const ultima = todas[todas.length - 1];
+    if (!ultima || ultima.registrada.tipo !== 'registrada') continue;
+    const s = ultima.registrada.serie;
+    numeros.set(claveDeLaSesion(o), ultima.numero);
+    const detalle = [
+      { label: DETALLE_DEL_NUMERO, value: String(ultima.numero) },
+      ...(s.recordedAs === 'AS_PLANNED' ? [{ label: DETALLE_DE_CARGA_RAPIDA.label, value: DETALLE_DE_CARGA_RAPIDA.value }] : []),
+      ...(o.delDia.total > 1 ? [{ label: DETALLE_DE_SERIE.SESION_DEL_DIA, value: String(o.delDia.orden) }] : []),
+    ];
+    const punto = (que: string, value: number | null): PuntoAnalitico => ({
+      pointId: `ultima:${que}:${claveDeLaSesion(o)}`,
+      date: o.comparacion.fecha,
+      dateEnd: null,
+      at: o.comparacion.ocurrio,
+      value,
+      quality: 'COMPLETE',
+      n: 1,
+      segment: 'ultima',
+      corrected: ultima.corregida,
+      partialBucket: false,
+      dataClass: null,
+      method: null,
+      planVersionIds: [],
+      coverage: null,
+      missing: [],
+      detail: detalle,
+      sources: [],
+      sourcesTruncated: false,
+    });
+    carga.push(punto('carga', s.load && unidad !== null && s.load.unit === unidad ? s.load.value : null));
+    repeticiones.push(punto('repeticiones', s.completedRepetitions));
+    rir.push(punto('rir', s.rir));
+  }
+  const serie = (metricId: string, unit: string, points: PuntoAnalitico[]): SerieAnalitica => ({
+    metricId,
+    label: metricId,
+    unit,
+    scale: 'RATIO',
+    grain: 'ORIGINAL',
+    aggregation: 'NONE',
+    points,
+    gaps: [],
+    segments: [{ segment: 'ultima', label: C.ultimaSerie, breakReason: null }],
+    notes: [],
+  });
+  return {
+    series: { carga: unidad === null ? null : serie('entrenamiento.carga', unidad, carga), repeticiones: serie('entrenamiento.repeticiones', 'repeticiones', repeticiones), rir: serie('entrenamiento.rir', 'RIR', rir) },
+    numeros,
+  };
+}
+
+/** Lo indicado para «Última serie»: de cada sesión, el RIR que indicaba su versión para el número de su última serie. */
+export function indicadoDeLaUltima(delNumero: (n: number) => readonly PuntoDelCarril[], numeros: ReadonlyMap<string, number>): PuntoDelCarril[] {
+  return [...new Set(numeros.values())].flatMap((n) => delNumero(n).filter((p) => numeros.get(p.clave.split(':').slice(1, 3).join(':')) === n));
+}
+
+/** Una serie registrada en palabras: «S1 50 kg × 7 · RIR 2». Lo que no se escribió dice «sin dato»: no es un cero. */
+export function textoDeLaSerieEnLaSesion(f: FilaDeSerie, unidad: 'kg' | 'lb' | null): string | null {
+  if (f.registrada.tipo !== 'registrada') return null;
+  const s = f.registrada.serie;
+  const carga = s.load ? `${numero(s.load.value)} ${s.load.unit}` : unidad === null ? null : C.sinDatoCorto;
+  const repeticiones = s.completedRepetitions === null ? C.sinDatoCorto : numero(s.completedRepetitions);
+  const rir = s.rir === null ? C.sinDatoCorto : numero(s.rir);
+  return `S${f.numero} ${carga === null ? `× ${repeticiones}` : `${carga} × ${repeticiones}`} · RIR ${rir}${s.recordedAs === 'AS_PLANNED' ? ` (${C.cargaRapidaCorta})` : ''}`;
+}
+
+/**
+ * La lectura del día elegido con todas sus series, en orden y sin promediar: «S1 50 kg × 7 · RIR 2 · S2 52,5 kg × 6 · RIR 1».
+ * Con dos sesiones el mismo día, una línea por sesión. Así se lee cómo subió o bajó la carga dentro de la misma sesión.
+ */
+export function seriesDelDia(observaciones: readonly ObservacionDeEvolucion[], fecha: string, unidad: 'kg' | 'lb' | null): string[] {
+  const delDia = observaciones.filter((o) => seHizoElEjercicio(o) && o.comparacion.fecha === fecha);
+  return delDia.flatMap((o) => {
+    const textos = registradas(o).flatMap((f) => textoDeLaSerieEnLaSesion(f, unidad) ?? []);
+    if (textos.length === 0) return [];
+    return [`${delDia.length > 1 ? `${C.delDia(String(o.delDia.orden))}: ` : ''}${textos.join(' · ')}`];
   });
 }

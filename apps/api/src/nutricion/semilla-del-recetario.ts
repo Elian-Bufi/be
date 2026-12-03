@@ -5,6 +5,12 @@ import { join } from 'node:path';
 import { calcularReceta } from './lectura-recetas';
 
 /**
+ * Comandos que corren desde una PC contra la base de Render (2/12: unos 470 ms de ida y vuelta): con el tope de 5 s de Prisma
+ * la transacción interactiva vencía (P2028) mientras guardaba la foto y su miniatura. Más tiempo, no más trabajo.
+ */
+const TRANSACCION_DE_CARGA = { timeout: 60_000, maxWait: 10_000 } as const;
+
+/**
  * DL-191 (REC-09, REC-D11) · **la semilla del Recetario de BE**: las 150 recetas de cocina familiar (las 16 originales,
  * las 50 de la ampliación del 2026-10-28 y las 84 del 2026-11-26), del repertorio de `EVIDENCIA/DASHBOARD-PROFESIONAL/herramientas/datos/recetas/`.
  * - Idempotente: cada receta se reconoce por su código editorial (R001 a R151, sin R150), guardado en `clave_de_semilla`; otra corrida
@@ -117,7 +123,7 @@ export async function sembrarRecetario(prisma: PrismaClient, recetas: readonly R
       });
       await tx.recetaDelRecetario.create({ data: { recetaId: nueva.id, propuestaId: null, administradorId: null, claveDeSemilla: receta.codigo, procedencia: deLaSemilla } });
       return 'CREADA' as const;
-    });
+    }, TRANSACCION_DE_CARGA);
     if (resultado === 'YA_ESTABA') yaEstaban.push(receta.codigo);
     else if (resultado === 'CREADA') creadas.push(receta.codigo);
     else conProblemas.push({ codigo: receta.codigo, ingredientes: resultado.faltan });

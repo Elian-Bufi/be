@@ -107,7 +107,7 @@ test('TEST-GRF-080 · un enfoque guarda solo referencias: ningún objeto admite 
   assert.doesNotMatch(nombres, /adherence|compliance|score|grade|percent|streak|ranking/i);
 });
 
-test('TEST-GRF-081 · los topes y las referencias: de 1 a 6 gráficos, de 1 a 3 series, nombre hasta 80 y título hasta 60, y los gráficos por expresión, no por lista (mutación: dejar siete gráficos o cuatro series)', () => {
+test('TEST-GRF-081 · los topes y las referencias: de 1 a 6 gráficos, de 1 a 4 series, nombre hasta 80 y título hasta 60, y los gráficos por expresión, no por lista (mutación: dejar siete gráficos o cinco series)', () => {
   assert.equal(MAXIMO_DE_GRAFICOS_POR_ENFOQUE, 6);
   assert.equal(MAXIMO_DE_ENFOQUES, 50);
   assert.ok(valido(ContenidoDelEnfoqueSchema, contenido(Array.from({ length: 6 }, () => fuerza))));
@@ -115,8 +115,8 @@ test('TEST-GRF-081 · los topes y las referencias: de 1 a 6 gráficos, de 1 a 3 
   assert.equal(valido(ContenidoDelEnfoqueSchema, contenido([])), false);
   assert.equal(valido(ContenidoDelEnfoqueSchema, { schemaVersion: 2, charts: [fuerza] }), false);
   const serie = armado.series[0];
-  assert.ok(valido(GraficoDelEnfoqueSchema, { ...armado, series: [serie, serie, serie] }));
-  assert.equal(valido(GraficoDelEnfoqueSchema, { ...armado, series: [serie, serie, serie, serie] }), false);
+  assert.ok(valido(GraficoDelEnfoqueSchema, { ...armado, series: [serie, serie, serie, serie] }));
+  assert.equal(valido(GraficoDelEnfoqueSchema, { ...armado, series: [serie, serie, serie, serie, serie] }), false);
   assert.equal(valido(GraficoDelEnfoqueSchema, { ...armado, series: [] }), false);
   assert.equal(valido(GraficoDelEnfoqueSchema, { ...armado, mode: 'RELATIVE' }), false);
   // Los nombres, sin los espacios de los bordes.

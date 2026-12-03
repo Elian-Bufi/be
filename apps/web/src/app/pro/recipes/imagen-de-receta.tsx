@@ -15,6 +15,7 @@
  */
 import {
   COPY_RECETARIO,
+  COPY_RECETARIO_ADMINISTRADO,
   COPY_RECETAS,
   COPY_REGISTRO_DE_COMIDAS,
   ETIQUETA_DE_PROCEDENCIA_DE_IMAGEN,
@@ -439,7 +440,10 @@ export function ImagenDeReceta({
   async function retirar() {
     setRetirando(true);
     setFalloDeRetiro(null);
-    const r = await api.retirarImagenDeReceta(token, receta.recipeId, receta.version, intentoDeRetiro.actual());
+    // DL-212: Administración la quita con su fuente (API-RCT-13); el profesional, con la suya de siempre (API-REC-06).
+    const r = fuente?.retirarImagen
+      ? await fuente.retirarImagen(receta.recipeId, receta.version, intentoDeRetiro.actual())
+      : await api.retirarImagenDeReceta(token, receta.recipeId, receta.version, intentoDeRetiro.actual());
     intentoDeRetiro.registrar(r);
     setRetirando(false);
     if (sesionPerdida(r)) return;
@@ -480,10 +484,11 @@ export function ImagenDeReceta({
           </button>
         </div>
       </EleccionDeImagen>
-      {guardada && !deAdministracion ? (
+      {/* DL-212: en Administración, «Quitar la foto» solo si la fuente lo ofrece (la del Recetario de BE, API-RCT-13). */}
+      {guardada && (!deAdministracion || fuente?.retirarImagen) ? (
         <div className="acciones">
-          <button type="button" className="boton boton--discreto" onClick={() => setConfirmarRetiro(true)} disabled={ocupado}>
-            {COPY_RECETAS.retirarImagen}
+          <button type="button" className="boton boton--discreto" onClick={() => setConfirmarRetiro(true)} disabled={ocupado} data-quitar-la-foto>
+            {deAdministracion ? COPY_RECETARIO_ADMINISTRADO.quitarFoto : COPY_RECETAS.retirarImagen}
           </button>
         </div>
       ) : null}
@@ -502,7 +507,7 @@ export function ImagenDeReceta({
         }}
         onConfirmar={() => void retirar()}
       >
-        <p>{COPY_RECETAS.confirmarRetiro}</p>
+        <p>{deAdministracion ? COPY_RECETARIO_ADMINISTRADO.quitarFotoExplica : COPY_RECETAS.confirmarRetiro}</p>
       </DialogoDeConfirmacion>
     </MarcoDeLaImagen>
   );

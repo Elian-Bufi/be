@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   BuscarVerificadosRequestSchema,
   claveDeNombreParecido,
@@ -20,7 +20,11 @@ import {
 } from '@be/domain';
 import { Prisma, type ResultadoDeRevisionDeAlimento } from '@prisma/client';
 import type { ActorAdministrativo } from '../administracion/sesion-administrativa.guard';
+import type { Entorno } from '../config/entorno';
+import { ENTORNO } from '../config/tokens';
 import { CON_MARCA, SIN_MARCA, sinMarcas } from '../http/busqueda';
+import { ofreceDemostracion } from '../plataforma/catalogo-de-demostracion';
+import { cerrojoDeNombresDeAlimentosDeBe, exigirNombreLibreEnElCatalogoDeBe } from './catalogo-de-be-administrado.service';
 import { procedenciaDe, type ContextoDeSolicitud } from '../http/contexto';
 import { ErrorDeApi, errores } from '../http/errores';
 import { validarCuerpo } from '../http/validacion';
@@ -83,12 +87,18 @@ function alimentoParaRevisar(f: FilaDeAlimentoCargado): AlimentoParaRevisar {
  */
 @Injectable()
 export class RevisionDeAlimentosService {
+  /** UF-09: si este ambiente ofrece el catálogo de demostración (DL-215: el nombre repetido se mira contra lo que se ve). */
+  private readonly ofrece: boolean;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly idempotencia: IdempotenciaService,
     private readonly auditoria: AuditoriaService,
     private readonly catalogo: CatalogoService,
-  ) {}
+    @Inject(ENTORNO) entorno: Entorno,
+  ) {
+    this.ofrece = ofreceDemostracion(entorno);
+  }
 
   // ─── API-ALI-05 ──────────────────────────────────────────────────────────────────────────────
   /** Sin estado: los que esperan revisión primero (lo más nuevo arriba) y después lo decidido. Los retirados no se ofrecen. */
@@ -249,6 +259,10 @@ export class RevisionDeAlimentosService {
           if (!porId.has(id)) issues.push({ code: 'LOAD_NOT_AVAILABLE', path: `equivalentCatalogItemIds[${i}]` });
         });
         if (issues.length > 0) throw new ErrorDeApi(422, CodigoDeError.VALIDATION_FAILED, 'Hay cargas a mano que no se pueden usar.', { issues });
+        // DL-215: el nombre no se repite entre los alimentos de BE disponibles, con el mismo cerrojo que el alta del catálogo
+        // (API-ALI-12): dos a la vez con el mismo nombre no pasan las dos.
+        await cerrojoDeNombresDeAlimentosDeBe(tx);
+        await exigirNombreLibreEnElCatalogoDeBe(tx, pedido.name, null, this.ofrece);
         const momento = await momentoDeLaBase(tx);
         const elemento = await tx.elementoDeCatalogoNutricional.create({ data: { procedencia: 'CONTROLLED_IMPORT', creadoPorId: null, momentoDeRegistro: momento } });
         const version = await tx.versionDeElementoNutricional.create({
@@ -257,7 +271,8 @@ export class RevisionDeAlimentosService {
             nombre: pedido.name,
             composicion: pedido.composition as Prisma.InputJsonValue,
             disponibilidad: 'DISPONIBLE',
-            procedencia: { ...procedencia, carga: 'CANON', canon: { origenId: pedido.fromCatalogItemId ?? null } } as unknown as Prisma.InputJsonValue,
+            // DL-215: la fuente también en la versión (desde que Administración cambia los valores, cada versión cita la suya).
+            procedencia: { ...procedencia, carga: 'CANON', canon: { origenId: pedido.fromCatalogItemId ?? null, fuente: pedido.source } } as unknown as Prisma.InputJsonValue,
             momentoDeRegistro: momento,
           },
         });

@@ -71,7 +71,7 @@ import { diaDelAnioEnCurso, fecha, nombreDelDiaDeLaSemana } from '../../../../li
 import { mensajeDeFallo, useClaveDeIntento } from '../../../../lib/intento';
 import { ControlDePeriodo } from '../control-de-periodo';
 import { useCambiosSinGuardar } from '../marco-del-area';
-import { ATAJOS_DE_UN_AREA, cambiosDePeriodo, MAXIMO_DE_DIAS_DE_UN_AREA, periodoALaVista, periodoPedidoEnUnArea, type PeriodoDeUnArea } from '../periodo-de-un-area';
+import { ATAJOS_DE_UN_AREA, cambiosDePeriodo, MAXIMO_DE_DIAS_DE_UN_AREA, periodoALaVista, periodoPedidoEnUnArea, periodoPorOmisionDeUnArea, type PeriodoDeUnArea } from '../periodo-de-un-area';
 import { useDetalleAlCostado } from '../seguimiento/al-costado';
 import { hoyEn } from '../seguimiento/estado';
 import { ICONO_DEL_RASGO } from '../seguimiento/hecho-en-un-renglon';
@@ -101,7 +101,8 @@ export function VistaDeRegistros() {
   const hoy = hoyEn();
   const claveDelPeriodo = `${parametros.get('p') ?? ''}|${parametros.get('desde') ?? ''}|${parametros.get('hasta') ?? ''}`;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const pedido = useMemo(() => periodoPedidoEnUnArea(parametros, hoy), [claveDelPeriodo, hoy]);
+  // Sin período en la dirección, las últimas 4 semanas (pedido de Elián, 2/12): antes eran los siete días de la API.
+  const pedido = useMemo(() => periodoPedidoEnUnArea(parametros, hoy) ?? periodoPorOmisionDeUnArea(hoy), [claveDelPeriodo, hoy]);
   const [r, setR] = useState<Resultado<{ data: Contexto }> | null>(null);
   const [linea, setLinea] = useState<Linea>({ tipo: 'cargando' });
   const generacion = useRef(0);

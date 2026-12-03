@@ -414,8 +414,11 @@ export function granoDeObservacion(definicion: Pick<DefinicionDeMetrica, 'area'>
   return definicion.area === 'NUTRICION' ? 'DAY' : 'ORIGINAL';
 }
 
-/** Hasta tres métricas. Este número no es negociable: un preset no puede esconder una cuarta (encargo §8). */
-export const MAXIMO_DE_METRICAS = 3;
+/**
+ * Hasta cuatro métricas: un preset no puede esconder una más (encargo §8). Eran tres; Elián pidió cuatro el 2/12 («no sé si
+ * se podrían poner 4 gráficos al mismo tiempo»), y la paleta tiene su cuarto color (`--metrica-4`).
+ */
+export const MAXIMO_DE_METRICAS = 4;
 
 /** Una clave legible y estable de una referencia elegida (para colores, URL y comparar selecciones). */
 export const claveDeReferencia = (r: ReferenciaDeMetrica): string => [r.metricId, r.exerciseKey ?? '', r.setIndex ?? '', r.unit ?? ''].join('|');

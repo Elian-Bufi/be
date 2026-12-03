@@ -4,7 +4,7 @@ import type { ContextoDeSolicitud } from '../http/contexto';
 import { sinParametrosDeQuery } from '../http/validacion';
 import type { ActorAutenticado } from '../sesion/sesion.guard';
 import { EjecutorDeEntrenamiento } from './ejecutor';
-import { catalogoDeLasPlantillasDeBe, decisionesSobreLasPlantillasDeBe, estadoVigente, plantillasDeBeVigentes } from './plantillas-de-be';
+import { catalogoDeLasPlantillasDeBe, decisionesSobreLasPlantillasDeBe, estadoVigente, plantillasDeBeLeidas } from './plantillas-de-be';
 import { exigirProfesionalDeEntrenamiento } from './profesional-de-entrenamiento';
 
 /**
@@ -27,9 +27,15 @@ export class PlantillasDeBeService {
       recursoIntentado: null,
       lectura: async (tx) => {
         await exigirProfesionalDeEntrenamiento(tx, actor.identidadId);
-        const vigentes = plantillasDeBeVigentes();
-        const [catalogo, decisiones] = await Promise.all([catalogoDeLasPlantillasDeBe(tx, vigentes), decisionesSobreLasPlantillasDeBe(tx)]);
-        return { data: vigentes.filter((p) => estadoVigente(decisiones, p.clave) === 'PUBLISHED').map((p) => plantillaDeBeParaLaApi(p, catalogo, 'PUBLISHED')) };
+        // DL-212: desde la base. En serie: las consultas van por la conexión de la transacción.
+        const leidas = await plantillasDeBeLeidas(tx);
+        const decisiones = await decisionesSobreLasPlantillasDeBe(tx);
+        const ofrecidas = leidas.filter((l) => estadoVigente(decisiones, l.plantilla.clave) === 'PUBLISHED');
+        const catalogo = await catalogoDeLasPlantillasDeBe(
+          tx,
+          ofrecidas.map((l) => l.plantilla),
+        );
+        return { data: ofrecidas.map((l) => plantillaDeBeParaLaApi(l.plantilla, catalogo, 'PUBLISHED', l.versiones[0]?.administradorId ? 'VALIDATED' : 'PROPOSAL')) };
       },
     });
   }

@@ -315,7 +315,8 @@ export const COPY_REVISION_DE_ALIMENTOS = {
   titulo: 'Alimentos cargados a mano',
   queVe:
     'Lo que los profesionales de Nutrición cargaron a mano: el nombre, los valores cada 100 g, el grupo y quién lo cargó, por su nombre de profesional. Nunca a quién se lo indicó ni sus planes. Cada carga es solo de quien la hizo; lo que conviene a todos se suma al canon.',
-  vistas: { PARECIDOS: 'Parecidos', TODOS: 'Uno por uno' },
+  /** DL-215: las dos vistas de la revisión, junto a «Catálogo de BE» (`COPY_CATALOGO_DE_ALIMENTOS_EN_ADMINISTRACION.vistas`). */
+  vistas: { PARECIDOS: 'Parecidos', TODOS: 'Cargas a mano' },
   filtros: { TODOS: 'Todos', PENDING: 'Sin revisar', CERTIFIED: 'Verificados', EQUIVALENT: 'Equivalentes' },
   buscar: 'Buscar por nombre',
   sinAlimentos: 'No hay alimentos cargados a mano con ese filtro.',

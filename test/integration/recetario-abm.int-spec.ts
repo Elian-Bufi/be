@@ -304,4 +304,64 @@ describe('El ABM del Recetario de BE en Administración', () => {
       rmSync(carpeta, { recursive: true, force: true });
     }
   });
+
+  it('TEST-RCT-ABM-07 (DL-212) · el nombre no se repite entre las disponibles: al dar de alta, al renombrar y al volver; «Todas»', async () => {
+    const nombre = nombreUnico('Guiso de lentejas de la casa');
+    const primera = await crearDelRecetario(nombre);
+    const cuerpo = cuerpoDeReceta(RECETAS[0]!, alimentos);
+    // El alta con el mismo nombre (otras mayúsculas, tildes y espacios): 422 con la ruta.
+    const repetida = await escribir('/admin/recipe-book', { ...cuerpo, name: `  ${nombre.toUpperCase().replace('E', 'É')}  ` }).expect(422);
+    expect(repetida.body.error.details.issues).toEqual([{ code: 'NAME_ALREADY_IN_RECIPE_BOOK', path: 'name' }]);
+    // Renombrar otra a ese nombre: 422; con su propio nombre, una versión más (no compite consigo misma).
+    const segunda = await crearDelRecetario(nombreUnico('Guiso de garbanzos'));
+    expect((await escribir(`/admin/recipe-book/${segunda.recipeId}/versions`, { ...cuerpo, name: nombre.toLowerCase(), expectedVersion: segunda.version }).expect(422)).body.error.details.issues).toEqual([{ code: 'NAME_ALREADY_IN_RECIPE_BOOK', path: 'name' }]);
+    await escribir(`/admin/recipe-book/${primera.recipeId}/versions`, { ...cuerpo, name: nombre, description: 'Con más comino', expectedVersion: primera.version }).expect(200);
+    // Dada de baja, el nombre queda libre; volver con el nombre tomado por otra: 422, y con el nombre libre, vuelve.
+    const actual = (await adm(app, administradora.token).post('/admin/recipe-book/query').send({ q: nombre }).expect(200)).body.data[0];
+    const baja = (await escribir(`/admin/recipe-book/${primera.recipeId}/availability`, { decision: 'WITHDRAW', expectedVersion: actual.version }).expect(200)).body.data;
+    const tocaya = await crearDelRecetario(nombre);
+    expect((await escribir(`/admin/recipe-book/${primera.recipeId}/availability`, { decision: 'RESTORE', expectedVersion: baja.version }).expect(422)).body.error.details.issues).toEqual([{ code: 'NAME_ALREADY_IN_RECIPE_BOOK', path: 'name' }]);
+    // «Todas»: las dos, la disponible y la dada de baja.
+    const todas = ListaDelRecetarioAdministradoResponseSchema.parse((await adm(app, administradora.token).post('/admin/recipe-book/query').send({ q: nombre, availability: 'ALL' }).expect(200)).body).data;
+    expect(todas.map((r) => [r.recipeId, r.availability]).sort()).toEqual([[primera.recipeId, 'WITHDRAWN'], [tocaya.recipeId, 'AVAILABLE']].sort());
+    const deLaTocaya = todas.find((r) => r.recipeId === tocaya.recipeId)!;
+    await escribir(`/admin/recipe-book/${tocaya.recipeId}/availability`, { decision: 'WITHDRAW', expectedVersion: deLaTocaya.version }).expect(200);
+    expect((await escribir(`/admin/recipe-book/${primera.recipeId}/availability`, { decision: 'RESTORE', expectedVersion: baja.version }).expect(200)).body.data.availability).toBe('AVAILABLE');
+    // Dos altas a la vez con el mismo nombre: el cerrojo de los nombres deja pasar una.
+    const simultanea = nombreUnico('Tarta de acelga');
+    const r = await Promise.all([0, 1].map(() => escribir('/admin/recipe-book', { ...cuerpo, name: simultanea })));
+    expect(r.map((x) => x.status).sort()).toEqual([201, 422]);
+  });
+
+  it('TEST-RCT-ABM-08 (DL-212) · quitar la foto (API-RCT-13): una fila más en su historia, el medio sigue; quién escribió cada versión', async () => {
+    const creada = await crearDelRecetario(nombreUnico('Ensalada con foto'));
+    const { mediaId, receta } = await cargarFoto(creada.recipeId, creada.version, await sintetica(800, 600, { r: 30, g: 160, b: 60 }));
+    expect(receta.image.mediaId).toBe(mediaId);
+    // Una copia de un profesional conserva la foto que tenía.
+    const copia = (await conSesion(app, pro.token).post(`/api/v1/nutrition/recipe-book/${creada.recipeId}/copies`).send({}).expect(201)).body.data;
+    // Con la versión vieja: 409. Con la vista: sin foto, una fila RETIRAR y una versión más del recurso.
+    expect((await escribir(`/admin/recipe-book/${creada.recipeId}/image/removal`, { expectedVersion: creada.version }).expect(409)).body.error.code).toBe('VERSION_CONFLICT');
+    const sinFoto = RecetaDelRecetarioAdministradaResponseSchema.parse((await escribir(`/admin/recipe-book/${creada.recipeId}/image/removal`, { expectedVersion: receta.version }).expect(200)).body).data;
+    expect(sinFoto.image).toBeNull();
+    expect(sinFoto.version).not.toBe(receta.version);
+    expect(sinFoto.imageHistory.map((h) => [h.change, h.author, h.authorName])).toEqual([
+      ['ADDED', 'ADMINISTRATION', 'Administración del recetario'],
+      ['REMOVED', 'ADMINISTRATION', 'Administración del recetario'],
+    ]);
+    // Sin foto, quitarla otra vez no agrega nada.
+    const igual = (await escribir(`/admin/recipe-book/${creada.recipeId}/image/removal`, { expectedVersion: sinFoto.version }).expect(200)).body.data;
+    expect(igual.version).toBe(sinFoto.version);
+    expect(await prisma.asociacionDeImagenDeReceta.count({ where: { recetaId: creada.recipeId } })).toBe(2);
+    // El medio no se borró, y la copia sigue con la foto.
+    expect((await prisma.medio.findUniqueOrThrow({ where: { id: mediaId } })).estado).toBe('DISPONIBLE');
+    expect((await conSesion(app, pro.token).get(`/api/v1/nutrition/recipes/${copia.recipeId}`).expect(200)).body.data.image?.mediaId).toBe(mediaId);
+    // Cada versión dice quién la escribió: Administración con su nombre.
+    expect(sinFoto.versions.map((v) => [v.versionNumber, v.author, v.authorName])).toEqual([[1, 'ADMINISTRATION', 'Administración del recetario']]);
+    // Las de la semilla, BE.
+    const semilla = (await adm(app, administradora.token).post('/admin/recipe-book/query').send({ limit: 50 }).expect(200)).body.data as { source: string; versions: { author: string; authorName: string | null }[] }[];
+    const deLaSemilla = semilla.find((r) => r.source === 'SEED');
+    if (deLaSemilla) expect(deLaSemilla.versions[0]).toMatchObject({ author: 'BE', authorName: null });
+    // Un profesional no la quita: 403.
+    await escribir(`/admin/recipe-book/${creada.recipeId}/image/removal`, { expectedVersion: sinFoto.version }, claveDeIdempotencia(), pro.token).expect(403);
+  });
 });

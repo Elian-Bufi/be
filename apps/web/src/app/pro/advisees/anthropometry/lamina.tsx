@@ -505,18 +505,20 @@ function Lamina({ evaluaciones, nombre, pedida }: { evaluaciones: readonly Resum
             </div>
           </div>
         )}
-        {espera ? null : (
-          <div className="lamina__ampliar">
-            <button type="button" className="boton boton--secundario" aria-pressed={ampliada} onClick={() => setAmpliada((a) => !a)}>
+        {/* Los dos botones, uno al lado del otro (pedido de Elián, 2/12): el secundario y el principal, del mismo tamaño. En
+            angosto se apilan, cada uno a todo el ancho. */}
+        <div className="lamina__ampliar lamina__acciones">
+          {espera ? null : (
+            <button type="button" className="boton boton--secundario boton--compacto" aria-pressed={ampliada} onClick={() => setAmpliada((a) => !a)}>
               {ampliada ? C.laminaVerEntera : C.laminaAmpliar}
             </button>
-            {ampliada ? <p className="nota">{C.laminaAmpliadaAyuda}</p> : null}
-          </div>
-        )}
-        <div className="acciones lamina__acciones">
-          <button type="button" className="boton boton--primario" onClick={() => void descargar()} disabled={!sePuedeDescargar} aria-busy={descarga === 'preparando'}>
+          )}
+          <button type="button" className="boton boton--primario boton--compacto" onClick={() => void descargar()} disabled={!sePuedeDescargar} aria-busy={descarga === 'preparando'}>
             {descarga === 'preparando' ? C.preparandoImagen : C.descargarImagen}
           </button>
+        </div>
+        <div className="lamina__avisos">
+          {!espera && ampliada ? <p className="nota">{C.laminaAmpliadaAyuda}</p> : null}
           <p className="nota" role="status">
             {descarga === 'hecha' ? C.imagenDescargada : descarga === 'error' ? C.imagenNoSePudo : ''}
           </p>

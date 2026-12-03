@@ -67,7 +67,11 @@ test('TEST-ADM-RCT-03 · la fuente de Administración usa sus operaciones; en Ad
   assert.match(administracion, /quien: 'ADMINISTRACION'/);
   assert.match(EDITOR, /if \(d\.origin === 'BE_RECIPE_BOOK' && !deAdministracion\) return setLectura\('del-recetario'\);/);
   assert.match(EDITOR, /\{cargada && !enElPlan && !deAdministracion \? \(\n\s*<ProponerAlRecetario/);
-  assert.match(IMAGEN, /\{guardada && !deAdministracion \? \(/, 'Administración cambia la foto; no la retira');
+  // DL-212: Administración también la quita, con su fuente (API-RCT-13); sin retirarImagen, la fuente no la ofrece.
+  assert.match(IMAGEN, /\{guardada && \(!deAdministracion \|\| fuente\?\.retirarImagen\) \? \(/);
+  assert.match(IMAGEN, /fuente\?\.retirarImagen\s*\? await fuente\.retirarImagen\(receta\.recipeId, receta\.version, intentoDeRetiro\.actual\(\)\)\s*: await api\.retirarImagenDeReceta\(/);
+  assert.ok(administracion.includes('cliente.quitarFotoDeRecetaDelRecetario('), 'quitar la foto con API-RCT-13');
+  assert.doesNotMatch(FUENTE.slice(FUENTE.indexOf('export function fuenteDelProfesional'), FUENTE.indexOf('export function fuenteDeAdministracion')), /retirarImagen/, 'la del profesional no cambia');
   assert.match(IMAGEN, /if \(receta\.origin === 'BE_RECIPE_BOOK' && !deAdministracion\) \{/);
   // La foto de la receta nueva o guardada sube por la intención de Administración (API-RCT-11) y se asocia con API-RCT-09.
   assert.match(IMAGEN, /subir: \(clave\) => fuente\.subirImagen\(elegida, \{ procedencia, autoria: declarada \}, clave\)/);
@@ -83,10 +87,14 @@ test('TEST-ADM-RCT-04 · «Dar de baja» con confirmación en la página y motiv
   assert.match(RECETARIO, /onClick=\{\(\) => void cambiar\('RESTORE'\)\} data-volver-a-dar-de-alta/);
   assert.match(RECETARIO, /disabled=\{enviando \|\| bloqueada\}/, 'con cambios sin guardar en el editor, no se cambia la disponibilidad');
   assert.match(RECETARIO, /bloqueada=\{sucio\}/);
-  assert.match(RECETARIO, /receta\.availabilityHistory\.map/);
-  // El filtro «Disponibles» / «Dadas de baja» y el buscador.
-  assert.deepEqual(C.filtro, { AVAILABLE: 'Disponibles', WITHDRAWN: 'Dadas de baja' });
-  assert.match(RECETARIO, /role="search"/);
+  // DL-212: la historia común del catálogo, con las bajas y las vueltas y la foto.
+  assert.match(RECETARIO, /<HistoriaDelCatalogo cambios=\{historiaDeLaReceta\(receta\)\}/);
+  assert.match(RECETARIO, /r\.availabilityHistory\.map/);
+  assert.match(RECETARIO, /r\.imageHistory \?\? \[\]\)\.map/);
+  // El filtro «Disponibles» / «Dadas de baja» / «Todas» (DL-212) y el buscador, en la barra común del catálogo.
+  assert.deepEqual(C.filtro, { AVAILABLE: 'Disponibles', WITHDRAWN: 'Dadas de baja', ALL: 'Todas' });
+  assert.match(RECETARIO, /<BarraDelCatalogo[\s\S]*?opciones=\{OPCIONES\}/);
+  assert.match(leer('app/admin/catalogo/barra-del-catalogo.tsx'), /role="search"/);
   assert.match(RECETARIO, /apiAdministrativa\.recetario\(token, \{ availability: filtro/);
 });
 
@@ -115,10 +123,27 @@ test('TEST-ADM-RCT-05 · textos en rioplatense, sin códigos a la vista; el clie
     cliente.disponibilidadDeRecetaDelRecetario('tk', 'r1', {}, 'k4'),
     cliente.intencionDeFotoDelRecetario('tk', {}, 'k5'),
     cliente.calcularRecetaDelRecetario('tk', {}),
+    cliente.quitarFotoDeRecetaDelRecetario('tk', 'r1', {}, 'k6'),
   ]).then(() => {
     const { OPERACIONES } = createRequire(import.meta.url)('../../../packages/domain/dist/openapi.js');
-    const rutas = OPERACIONES.filter((o) => /^API-RCT-(0[6-9]|1[0-2])$/.test(o.id)).map((o) => `POST /api/v1${o.ruta.replace('{recipeId}', 'r1')} ${o.idempotencia ? 'con-clave' : 'sin-clave'}`);
-    assert.equal(rutas.length, 7);
+    const rutas = OPERACIONES.filter((o) => /^API-RCT-(0[6-9]|1[0-3])$/.test(o.id)).map((o) => `POST /api/v1${o.ruta.replace('{recipeId}', 'r1')} ${o.idempotencia ? 'con-clave' : 'sin-clave'}`);
+    assert.equal(rutas.length, 8);
     assert.deepEqual([...pedidos].sort(), [...rutas].sort());
   });
+});
+
+test('TEST-ADM-RCT-06 (DL-212) · el nombre repetido, la versión vieja y el autor de cada versión, dichos en palabras', () => {
+  // Volver a dar de alta con el nombre ocupado y la versión vieja no son «ya estaba así».
+  assert.match(RECETARIO, /if \(res\.codigo === 'VERSION_CONFLICT'\) return C\.cambioEnOtraPestana;/);
+  assert.match(RECETARIO, /i\.code === 'NAME_ALREADY_IN_RECIPE_BOOK'\)\) return C\.nombreRepetidoAlReactivar;/);
+  assert.match(EDITOR, /i\.code === 'NAME_ALREADY_IN_RECIPE_BOOK'\)\) return setFallo\(COPY_RECETARIO_ADMINISTRADO\.nombreRepetido\)/);
+  assert.notEqual(C.cambioEnOtraPestana, C.yaEstaba);
+  for (const texto of [C.nombreRepetido, C.nombreRepetidoAlReactivar, C.cambioEnOtraPestana, C.quitarFotoExplica]) assert.doesNotMatch(texto, /\b(usted|puede|tiene)\b/i, `en voseo: ${texto}`);
+  // Cada versión dice quién la escribió (solo en Administración: la del profesional no trae `author`).
+  assert.match(EDITOR, /autorDeLaVersion\(v\) \? ` · \$\{autorDeLaVersion\(v\)\}` : ''/);
+  assert.match(FUENTE, /if \(!author\) return null;/);
+  // La lista: la fila común del catálogo, los dos vacíos y la falla con «Reintentar».
+  assert.match(RECETARIO, /<div className="ejercicios-de-todos__cabecera">\s*<MiniaturaDeReceta receta=\{receta\} \/>/);
+  assert.match(RECETARIO, /<EstadoDeLaLista[\s\S]*?vacio=\{C\.ningunaSinBuscar\[filtro\]\}[\s\S]*?vacioConBusqueda=\{C\.sinRecetas\[filtro\]\}[\s\S]*?alReintentar=/);
+  assert.equal(C.sinRecetas.ALL, 'No hay recetas con ese nombre.');
 });

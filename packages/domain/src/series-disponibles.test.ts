@@ -106,7 +106,8 @@ test('TEST-GRF-003 · composicionPermitida: tres unidades, semana con sesión y 
   assert.equal(ejesCompatibles('FECHA', 'SESION'), true);
   assert.equal(ejesCompatibles('SEMANA', 'SEMANA'), true);
   assert.equal(ejesCompatibles('SEMANA', 'FECHA'), false);
-  assert.equal(composicionPermitida([kg, rir, energia, carbohidratos], 'PANELS').motivo, 'MAS_DE_TRES');
+  assert.equal(composicionPermitida([kg, rir, energia, carbohidratos], 'PANELS').permitida, true);
+  assert.equal(composicionPermitida([kg, rir, energia, carbohidratos, kg], 'PANELS').motivo, 'MAS_DEL_MAXIMO');
   assert.equal(composicionPermitida([], 'PANELS').motivo, 'NINGUNA');
   const dos = composicionPermitida([carbohidratos, kg], 'OVERLAY');
   assert.equal(dos.permitida, true);
@@ -121,7 +122,7 @@ test('TEST-GRF-003 · composicionPermitida: tres unidades, semana con sesión y 
   const mismoEje = composicionPermitida([carbohidratos, elegida('nutricion.proteinas')], 'OVERLAY');
   assert.equal(mismoEje.ejesY.length, 1);
   assert.deepEqual(mismoEje.ejesY[0].series, ['nutricion.carbohidratos', 'nutricion.proteinas']);
-  // Alineadas admite cualquier mezcla de hasta tres, un eje por serie.
+  // Alineadas admite cualquier mezcla de hasta cuatro, un eje por serie.
   assert.equal(composicionPermitida([kg, carbohidratos, rir], 'PANELS').ejesY.length, 3);
 });
 

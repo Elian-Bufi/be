@@ -22,6 +22,7 @@ import {
   type Receta,
   type RecetaDelRecetarioAdministrada,
   type ResultadoAdministrativo,
+  type RutasDeLaImagen,
 } from '@be/domain';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { DialogoDeConfirmacion } from '../../../components/dialogo';
@@ -30,10 +31,11 @@ import { Icono } from '../../../components/icono';
 import { type Resultado } from '../../../lib/api';
 import { apiAdministrativa } from '../../../lib/api-administrativa';
 import { fecha } from '../../../lib/formato';
+import { useALaVista, useImagenDeMedio } from '../../../lib/medios';
 import { nuevaClaveAdministrativa, useAdministracion } from '../../../lib/sesion-administrativa';
 import { EditorDeReceta } from '../../pro/recipes/editor-de-receta';
+import { BarraDelCatalogo, EstadoDeLaLista, HistoriaDelCatalogo, RenglonDeHecho, type CambioEnPalabras } from '../catalogo/barra-del-catalogo';
 import { fuenteDeAdministracion } from '../../pro/recipes/fuente-del-editor';
-import { ImagenGuardada } from '../../pro/recipes/imagen-de-receta';
 
 type Administrada = RecetaDelRecetarioAdministrada;
 type Abierta = { readonly tipo: 'nueva' } | { readonly tipo: 'receta'; readonly receta: Administrada };
@@ -41,11 +43,29 @@ type Abierta = { readonly tipo: 'nueva' } | { readonly tipo: 'receta'; readonly 
 /** Una lectura de una imagen por la sesión del profesional no dice nada de la sesión administrativa. */
 const sinSesionQuePerder = (): boolean => false;
 
-/** Lo que dice la consola cuando la API no hizo el cambio de la disponibilidad. */
-export function textoDeLaDisponibilidad(res: { readonly ok: false; readonly tipo: string; readonly codigo?: string }): string {
+/**
+ * Lo que dice la consola cuando la API no hizo el cambio de la disponibilidad. DL-212: la versión vieja no es «ya estaba
+ * así» (cambió en otra pestaña), y volver a darla de alta con el nombre de otra disponible lo dice.
+ */
+export function textoDeLaDisponibilidad(res: { readonly ok: false; readonly tipo: string; readonly codigo?: string; readonly issues?: readonly { readonly code: string }[] }): string {
   if (res.tipo !== 'API') return COPY.noDisponible;
-  if (res.codigo === 'INVALID_STATE_TRANSITION' || res.codigo === 'VERSION_CONFLICT') return C.yaEstaba;
+  if (res.codigo === 'INVALID_STATE_TRANSITION') return C.yaEstaba;
+  if (res.codigo === 'VERSION_CONFLICT') return C.cambioEnOtraPestana;
+  if (res.codigo === 'VALIDATION_FAILED' && res.issues?.some((i) => i.code === 'NAME_ALREADY_IN_RECIPE_BOOK')) return C.nombreRepetidoAlReactivar;
   return COPY.noDisponible;
+}
+
+type Filtro = DisponibilidadEnElRecetario | 'ALL';
+const OPCIONES: readonly { readonly valor: Filtro; readonly texto: string }[] = (['AVAILABLE', 'WITHDRAWN', 'ALL'] as const).map((valor) => ({ valor, texto: C.filtro[valor] }));
+
+/** Si una receta, como quedó, sigue en la lista de ese filtro. */
+export const sigueEnElFiltro = (filtro: Filtro, r: Pick<Administrada, 'availability'>): boolean => filtro === 'ALL' || r.availability === filtro;
+
+/** La historia de la receta para el componente común: las bajas y las vueltas (con su motivo) y la foto, de lo más nuevo a lo más viejo. */
+export function historiaDeLaReceta(r: Pick<Administrada, 'availabilityHistory' | 'imageHistory'>): CambioEnPalabras[] {
+  const disponibilidad = r.availabilityHistory.map((h) => ({ que: C.estado[h.availability], quien: h.administratorName ?? C.autor.ADMINISTRATION, cuando: h.decidedAt, motivo: h.reason }));
+  const fotos = (r.imageHistory ?? []).map((h) => ({ que: C.cambioDeFoto[h.change], quien: h.author === 'ADMINISTRATION' ? (h.authorName ?? C.autor.ADMINISTRATION) : C.autor[h.author], cuando: h.recordedAt, motivo: null }));
+  return [...disponibilidad, ...fotos].sort((a, b) => b.cuando.localeCompare(a.cuando)).map((c) => ({ ...c, cuando: fecha(c.cuando) }));
 }
 
 /** La disponibilidad de la receta abierta: su estado, su historia, «Dar de baja» con confirmación y «Volver a dar de alta». */
@@ -102,18 +122,8 @@ function Disponibilidad({ receta, bloqueada, alCambiar }: { receta: Administrada
       <p className="nota nota--error recetario__lugar-del-aviso" role="alert">
         {!confirmar && fallo ? fallo : ''}
       </p>
-      <div className="plantilla-de-be-admin__historia" data-historia>
-        <p className="lista__titulo">{C.historia}</p>
-        {receta.availabilityHistory.length === 0 ? (
-          <p className="nota">{C.sinHistoria}</p>
-        ) : (
-          <ul className="lista-compacta">
-            {receta.availabilityHistory.map((h, n) => (
-              <li key={n}>{C.cambio(C.estado[h.availability], fecha(h.decidedAt), h.administratorName, h.reason)}</li>
-            ))}
-          </ul>
-        )}
-      </div>
+      {/* DL-212: la historia común del catálogo: las bajas y las vueltas, y cada carga o retiro de la foto, con quién y cuándo. */}
+      <HistoriaDelCatalogo cambios={historiaDeLaReceta(receta)} sinHistoria={C.sinHistoria} />
       <DialogoDeConfirmacion
         abierto={confirmar}
         titulo={C.darDeBajaPregunta(receta.name)}
@@ -137,36 +147,62 @@ function Disponibilidad({ receta, bloqueada, alCambiar }: { receta: Administrada
   );
 }
 
+/** La foto chica, ya a la vista: la miniatura de las rutas firmadas que trajo la lista (API-RCT-06), sin un acceso que pedir. */
+function FotoChica({ medioId, rutas }: { medioId: string; rutas: RutasDeLaImagen | null }) {
+  const { estado } = useImagenDeMedio('', medioId, sinSesionQuePerder, { recordar: true, variante: 'thumbnail', rutas });
+  if (estado.tipo === 'lista') return <img src={estado.dataUrl} alt="" decoding="async" />;
+  return estado.tipo === 'cargando' ? null : <Icono nombre="comida" tamano={20} />;
+}
+
+/**
+ * La miniatura de una fila (corrección del 2/12), del mismo tamaño que la de los ejercicios: la foto, pedida recién cuando la
+ * fila aparece en pantalla; sin foto, o si no se puede leer, el ícono del plato atenuado. Es decorativa: el nombre está al
+ * lado y la fila dice «Con foto».
+ */
+function MiniaturaDeReceta({ receta }: { receta: Administrada }) {
+  const imagen = receta.image;
+  const { ref, aLaVista } = useALaVista<HTMLSpanElement>(imagen !== null);
+  return (
+    <span ref={ref} className="miniatura-administrativa miniatura-administrativa--foto" aria-hidden="true" data-miniatura-de-la-receta>
+      {imagen && aLaVista ? <FotoChica medioId={imagen.mediaId} rutas={imagen.paths ?? null} /> : imagen ? null : <Icono nombre="comida" tamano={20} />}
+    </span>
+  );
+}
+
 /** Una fila de la lista: la miniatura, el nombre, las porciones, de dónde salió y «Editar». */
 function Fila({ receta, alAbrir }: { receta: Administrada; alAbrir: () => void }) {
+  // DL-212: la misma fila que los ejercicios (la miniatura, el cuerpo y la acción a la derecha) y la misma marca de la baja.
   return (
-    <li className="lista__item propuesta-al-recetario" data-receta-del-recetario={receta.recipeId} data-estado={receta.availability}>
-      <div className="propuesta-al-recetario__cabecera">
-        <ImagenGuardada token="" medioId={receta.image?.mediaId ?? null} nombre={receta.name} sesionPerdida={sinSesionQuePerder} chica rutas={receta.image?.paths ?? null} />
-        <div>
-          <p className="lista__titulo">{receta.name}</p>
+    <li className="lista__item ejercicios-de-todos__item" data-receta-del-recetario={receta.recipeId} data-estado={receta.availability}>
+      <div className="ejercicios-de-todos__cabecera">
+        <MiniaturaDeReceta receta={receta} />
+        <div className="ejercicios-de-todos__cuerpo">
+          <p className="lista__titulo">
+            {receta.name}
+            {receta.availability === 'WITHDRAWN' ? <span className="plantilla-de-be__propuesta ejercicios-de-todos__baja">{C.estado.WITHDRAWN}</span> : null}
+          </p>
           <p className="nota">
             {COPY_RECETAS.porcionesYEnergia(receta.servings, nutrienteParaMostrar(receta.calculation.perServing.energyKcal, 'energyKcal'))} · {COPY_RECETAS.version(receta.versionNumber)}
           </p>
           <p className="nota">
             {C.origen[receta.source](receta.seedKey)} · {receta.image ? 'Con foto' : 'Sin foto'}
-            {receta.availability === 'WITHDRAWN' ? ` · ${C.estado.WITHDRAWN}` : ''}
           </p>
         </div>
-      </div>
-      <div className="acciones">
-        <button type="button" className="boton boton--secundario" onClick={alAbrir} data-editar-receta>
-          {C.abrir(receta.name)}
-        </button>
+        <div className="acciones ejercicios-de-todos__acciones">
+          <button type="button" className="boton boton--secundario" onClick={alAbrir} data-editar-receta>
+            {C.abrir(receta.name)}
+          </button>
+        </div>
       </div>
     </li>
   );
 }
 
 export function RecetarioAdministrado() {
+  const idDeLaBarra = useId();
   const { sesion, revisar } = useAdministracion();
   const token = sesion?.token ?? null;
-  const [filtro, setFiltro] = useState<DisponibilidadEnElRecetario>('AVAILABLE');
+  const [filtro, setFiltro] = useState<Filtro>('AVAILABLE');
   const [texto, setTexto] = useState('');
   const [buscado, setBuscado] = useState('');
   const [lista, setLista] = useState<readonly Administrada[] | 'falla' | null>(null);
@@ -205,7 +241,7 @@ export function RecetarioAdministrado() {
   const actualizar = (r: Administrada) => {
     setLista((l) => {
       if (!l || l === 'falla') return l;
-      const sigue = r.availability === filtro;
+      const sigue = sigueEnElFiltro(filtro, r);
       const esta = l.some((x) => x.recipeId === r.recipeId);
       if (esta) return sigue ? l.map((x) => (x.recipeId === r.recipeId ? r : x)) : l.filter((x) => x.recipeId !== r.recipeId);
       return sigue ? [r, ...l] : l;
@@ -266,53 +302,41 @@ export function RecetarioAdministrado() {
   return (
     <div className="secciones" data-recetario-administrado>
       <p className="bajada">{C.queEs}</p>
-      <div className="acciones">
-        <button
-          type="button"
-          className="boton boton--primario"
-          onClick={() => {
-            setHecho('');
-            setAbierta({ tipo: 'nueva' });
-          }}
-          data-nueva-receta
-        >
-          <Icono nombre="mas" tamano={18} />
-          {C.nueva}
-        </button>
-      </div>
-      <form
-        className="fila-de-dato"
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setBuscado(texto.trim());
-        }}
-      >
-        <Campo id="recetario-buscar" etiqueta={C.buscar} value={texto} maxLength={80} onChange={(e) => setTexto(e.target.value)} />
-        <button type="submit" className="boton boton--secundario">
-          Buscar
-        </button>
-      </form>
-      <div className="selector-de-origen" role="group" aria-label="Qué recetas ver">
-        {(['AVAILABLE', 'WITHDRAWN'] as const).map((f) => (
-          <button key={f} type="button" className={`boton boton--compacto ${filtro === f ? 'boton--primario' : 'boton--secundario'}`} aria-pressed={filtro === f} onClick={() => setFiltro(f)}>
-            {C.filtro[f]}
+      {/* DL-212: la barra común del catálogo (el buscador, «Mostrar» con «Todas» y el alta), como en Ejercicios. */}
+      <BarraDelCatalogo
+        id={idDeLaBarra}
+        dato="recetario"
+        rotulo={C.buscar}
+        ayuda={C.buscarAyuda}
+        texto={texto}
+        alCambiarTexto={setTexto}
+        alBuscar={setBuscado}
+        estado={filtro}
+        opciones={OPCIONES}
+        alCambiarEstado={setFiltro}
+        nuevo={
+          <button
+            type="button"
+            className="boton boton--primario"
+            onClick={() => {
+              setHecho('');
+              setAbierta({ tipo: 'nueva' });
+            }}
+            data-nueva-receta
+          >
+            <Icono nombre="mas" tamano={18} />
+            {C.nueva}
           </button>
-        ))}
-      </div>
-      <p className="nota recetario__lugar-del-aviso" role="status" data-hecho>
-        {hecho}
-      </p>
-      {lista === 'falla' ? (
-        <p role="alert">
-          {COPY.noDisponible}{' '}
-          <button type="button" className="boton boton--discreto" onClick={() => void leer()}>
-            Reintentar
-          </button>
-        </p>
-      ) : null}
-      {lista === null ? <p aria-busy="true">Cargando…</p> : null}
-      {lista && lista !== 'falla' && lista.length === 0 ? <p>{C.sinRecetas[filtro]}</p> : null}
+        }
+      />
+      <RenglonDeHecho texto={hecho} dato="recetario" />
+      <EstadoDeLaLista
+        lista={lista === null || lista === 'falla' ? lista : lista.length}
+        vacio={C.ningunaSinBuscar[filtro]}
+        vacioConBusqueda={C.sinRecetas[filtro]}
+        buscando={buscado !== ''}
+        alReintentar={() => void leer()}
+      />
       {lista && lista !== 'falla' && lista.length > 0 ? (
         <ul className="lista propuestas-al-recetario" aria-label={C.filtro[filtro]}>
           {lista.map((r) => (

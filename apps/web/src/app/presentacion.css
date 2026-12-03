@@ -1,0 +1,792 @@
+/*
+ * La portada para profesionales (pedido de Dirección del 2026-12-02): la página oficial de BE. Solo la importa
+ * `app/page.tsx`. Ningún color se escribe acá: todo sale de tokens.css, así funciona igual en Claro y en Azul noche.
+ * Fina y sobria (Dirección, 29/11: «se ve muy burdo, tan grande»): letra contenida, bordes de 1 px, sombras suaves y un
+ * solo acento. Se mira en 1920, 1440, 1280, 1024 y 390 de ancho.
+ */
+
+/* ─── El marco ─────────────────────────────────────────────────────────── */
+.landing.presentacion {
+  max-width: 76rem;
+  padding-top: clamp(2rem, 4vw, 3.5rem);
+}
+
+.presentacion__seccion {
+  margin: 0 0 clamp(3.5rem, 7vw, 6rem);
+  scroll-margin-top: 1.5rem;
+}
+
+.presentacion__cabeza {
+  max-width: 46rem;
+  margin: 0 0 clamp(1.5rem, 3vw, 2.25rem);
+}
+
+.presentacion__antetitulo {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--enlace);
+}
+
+.presentacion__cabeza h2 {
+  margin: 0;
+  font-size: clamp(1.45rem, 1.15rem + 1.1vw, 2rem);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.presentacion__bajada {
+  margin: 0.75rem 0 0;
+  font-size: 1.05rem;
+  color: var(--tenue);
+}
+
+/* ─── La portada ───────────────────────────────────────────────────────── */
+.presentacion__portada {
+  margin: 0 0 clamp(3.5rem, 7vw, 6rem);
+}
+
+.presentacion__promesa {
+  max-width: 48rem;
+}
+
+.presentacion__portada h1 {
+  margin: 0.25rem 0 1rem;
+  font-size: clamp(2rem, 1.45rem + 2.2vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.presentacion__lema {
+  margin: 0 0 1.5rem;
+  max-width: 42rem;
+  font-size: clamp(1.05rem, 1rem + 0.3vw, 1.2rem);
+  color: var(--tenue);
+}
+
+.presentacion__acciones {
+  margin: 0 0 0.5rem;
+}
+
+.presentacion__persona {
+  margin-inline-start: -0.5rem;
+}
+
+.presentacion__captura {
+  margin: 0;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: var(--superficie);
+  overflow: hidden;
+  box-shadow: var(--sombra-suave), 0 18px 40px -24px color-mix(in srgb, var(--navy) 45%, transparent);
+}
+
+.presentacion__captura img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Al lado del texto de un área, la captura no pasa de un alto razonable: se ve desde arriba. */
+.area-de-be .presentacion__captura img,
+.presentacion__complemento-cuerpo .presentacion__captura img {
+  max-height: 34rem;
+  object-fit: cover;
+  object-position: top left;
+}
+
+.presentacion__portada .presentacion__captura {
+  margin-top: clamp(2rem, 4vw, 3rem);
+}
+
+.presentacion__datos {
+  list-style: none;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 0.75rem 1.5rem;
+}
+
+/* Un dato con su ícono: la portada, «Cómo se complementan» y la app. */
+.presentacion__dato {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  color: var(--texto);
+}
+
+.presentacion__dato-icono {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9px;
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  color: var(--enlace);
+}
+
+.presentacion__dato > span:last-child {
+  padding-top: 0.25rem;
+}
+
+/* ─── El problema: hoy y con BE ────────────────────────────────────────── */
+.presentacion__problemas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: 1rem;
+}
+
+.problema {
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 1.35rem;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: var(--superficie);
+}
+
+.problema p {
+  margin: 0;
+}
+
+.problema__rotulo {
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tenue);
+}
+
+.problema__hoy {
+  margin: 0.35rem 0 1rem !important;
+  color: var(--tenue);
+}
+
+.problema__rotulo--be {
+  padding-top: 1rem;
+  border-top: 1px solid var(--borde);
+  color: var(--enlace);
+}
+
+.problema__be {
+  margin-top: 0.35rem !important;
+  font-weight: 600;
+}
+
+/* ─── Cada área ────────────────────────────────────────────────────────── */
+.area-de-be {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  align-items: center;
+  padding: clamp(1.5rem, 3vw, 2.5rem) 0;
+}
+
+.area-de-be + .area-de-be {
+  border-top: 1px solid var(--borde);
+}
+
+/* Las áreas alternan el lado de la captura. */
+.area-de-be:nth-of-type(even) .area-de-be__texto {
+  order: 2;
+}
+
+.area-de-be h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 0.4rem;
+  font-size: 1.35rem;
+}
+
+.area-de-be__icono {
+  display: inline-grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 11px;
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  color: var(--enlace);
+}
+
+.area-de-be__lema {
+  margin: 0 0 1rem;
+  font-size: 1.05rem;
+  color: var(--tenue);
+}
+
+.area-de-be__lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+/* Una tilde fina como viñeta, dibujada con la máscara del tilde de la casilla de BE en el color del acento. */
+.area-de-be__lista li {
+  position: relative;
+  padding-inline-start: 1.6rem;
+}
+
+.area-de-be__lista li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.3em;
+  width: 1rem;
+  height: 1rem;
+  background: var(--enlace);
+  -webkit-mask: var(--tilde-de-casilla) center / contain no-repeat;
+  mask: var(--tilde-de-casilla) center / contain no-repeat;
+}
+
+/* ─── Cómo se complementan ─────────────────────────────────────────────── */
+.presentacion__complemento {
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border: 1px solid var(--borde);
+  border-radius: 18px;
+  background:
+    radial-gradient(50rem 22rem at 100% 0%, color-mix(in srgb, var(--azul) 9%, transparent), transparent 70%),
+    var(--superficie);
+}
+
+.presentacion__complemento-cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: clamp(1.5rem, 4vw, 3rem);
+  align-items: start;
+  margin-bottom: clamp(2rem, 4vw, 3rem);
+}
+
+.presentacion__claves {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.presentacion__claves--dos {
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+  margin-bottom: 1rem;
+}
+
+/* ─── La muestra que se puede tocar ────────────────────────────────────── */
+.muestra {
+  margin: 0;
+  padding: clamp(1rem, 2.5vw, 1.5rem);
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: var(--fondo);
+}
+
+.muestra__cabeza h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1.1rem;
+}
+
+.muestra__cabeza .nota {
+  margin: 0 0 1rem;
+}
+
+.muestra__lienzo {
+  position: relative;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+/* La semana elegida: una línea fina que cruza los tres paneles. */
+.muestra__cursor {
+  position: absolute;
+  top: 0;
+  bottom: 1.75rem;
+  width: 0;
+  border-left: 1px dashed var(--grafico-cursor);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.muestra__panel {
+  padding: 0.35rem 0 0.5rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.muestra__rotulo {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.5rem;
+  margin: 0 0 0.25rem;
+  font-size: 0.85rem;
+}
+
+.muestra__area {
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tenue);
+}
+
+.muestra__valor {
+  margin-inline-start: auto;
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+}
+
+.muestra__trazo {
+  position: relative;
+  height: 3.75rem;
+}
+
+.muestra__trazo svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.muestra__panel--1 {
+  --color-de-la-serie: var(--metrica-1);
+}
+
+.muestra__panel--2 {
+  --color-de-la-serie: var(--metrica-2);
+}
+
+.muestra__panel--3 {
+  --color-de-la-serie: var(--metrica-3);
+}
+
+.muestra__trazo polyline {
+  stroke: var(--color-de-la-serie);
+}
+
+.muestra__punto {
+  position: absolute;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--color-de-la-serie);
+  box-shadow: 0 0 0 2px var(--fondo);
+  transform: translate(-50%, 50%);
+}
+
+.muestra__punto--elegido {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.muestra__fechas {
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem 0 0;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  font-size: 0.72rem;
+  color: var(--tenue);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.muestra__fecha--elegida {
+  color: var(--texto);
+  font-weight: 650;
+}
+
+.muestra__control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 1rem 0 0;
+}
+
+.muestra__control label {
+  font-weight: 600;
+}
+
+.muestra__control input[type='range'] {
+  flex: 1 1 14rem;
+  accent-color: var(--azul);
+  min-height: 2rem;
+}
+
+.muestra__semana {
+  font-variant-numeric: tabular-nums;
+  color: var(--tenue);
+}
+
+.muestra__aviso {
+  margin: 0.75rem 0 0;
+}
+
+.muestra__datos {
+  margin-top: 0.75rem;
+}
+
+.muestra__datos summary {
+  cursor: pointer;
+  color: var(--enlace);
+  font-weight: 600;
+  width: fit-content;
+}
+
+.muestra__datos .tabla {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+}
+
+/* ─── La app de la persona ─────────────────────────────────────────────── */
+.presentacion__app .presentacion__dato {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--superficie);
+}
+
+/* ─── Cómo funciona ────────────────────────────────────────────────────── */
+.presentacion__pasos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 1rem;
+  counter-reset: none;
+}
+
+.presentacion__paso {
+  padding: 1.25rem 1.35rem;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: var(--superficie);
+}
+
+.presentacion__paso-numero {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-bottom: 0.75rem;
+  border-radius: 50%;
+  border: 1px solid var(--boton-secundario-borde);
+  color: var(--enlace);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.presentacion__paso h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+}
+
+.presentacion__paso p {
+  margin: 0;
+  color: var(--tenue);
+}
+
+/* ─── Precios ──────────────────────────────────────────────────────────── */
+.precios {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.precio {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 1.4rem 1.35rem 1.25rem;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  background: var(--superficie);
+}
+
+.precio p,
+.precio dl,
+.precio dd {
+  margin: 0;
+}
+
+.precio__nombre {
+  margin: 0 0 0.35rem;
+  font-size: 1.02rem;
+  line-height: 1.3;
+}
+
+.precio__para {
+  color: var(--tenue);
+  font-size: 0.9rem;
+  margin-bottom: 0.85rem !important;
+}
+
+.precio__iconos {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 1rem !important;
+  color: var(--enlace);
+}
+
+.precio__o {
+  font-size: 0.85rem;
+  color: var(--tenue);
+}
+
+.precio__monto {
+  margin-top: auto !important;
+  color: var(--tenue);
+}
+
+.precio__importe {
+  font-size: 2rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto);
+}
+
+.precio__importe--chico {
+  font-size: 1.15rem;
+}
+
+.precio__unidad {
+  margin-top: 0.15rem !important;
+  font-size: 0.85rem;
+  color: var(--tenue);
+}
+
+.precio__ahorro {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 1rem !important;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--borde);
+  font-size: 0.88rem;
+  color: var(--texto);
+}
+
+.precio__ahorro .icono {
+  color: var(--enlace);
+}
+
+.precio__areas {
+  display: grid;
+  gap: 0.55rem;
+  margin-bottom: 0.5rem !important;
+}
+
+.precio__area {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.55rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.precio__area dt {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.precio__area dt .icono {
+  color: var(--enlace);
+}
+
+.precio__area dd {
+  color: var(--tenue);
+  white-space: nowrap;
+}
+
+.precio__area + .precio__area {
+  margin-top: 0;
+}
+
+/* El que más conviene: un borde del acento y una etiqueta, sin agrandarlo. */
+.precio--destacado {
+  border-color: var(--boton-secundario-borde);
+  box-shadow: 0 0 0 1px var(--boton-secundario-borde);
+}
+
+.precio__insignia {
+  align-self: flex-start;
+  margin-bottom: 0.75rem !important;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--boton-secundario-borde);
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--enlace);
+}
+
+.precios__nota {
+  margin: 1rem 0 0;
+  max-width: 48rem;
+}
+
+.precios__accion {
+  margin: 1.25rem 0 0;
+}
+
+/* ─── Preguntas frecuentes ─────────────────────────────────────────────── */
+.preguntas {
+  max-width: 52rem;
+  border-top: 1px solid var(--borde);
+}
+
+.pregunta {
+  border-bottom: 1px solid var(--borde);
+}
+
+.pregunta summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: var(--alto-control);
+  padding: 0.75rem 0.25rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.pregunta summary::-webkit-details-marker {
+  display: none;
+}
+
+/* La flecha de las listas de BE, que gira al abrir. */
+.pregunta summary::after {
+  content: '';
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  background: var(--tenue);
+  -webkit-mask: var(--flecha-como-mascara) center / contain no-repeat;
+  mask: var(--flecha-como-mascara) center / contain no-repeat;
+  transition: transform 150ms ease;
+}
+
+.pregunta[open] summary::after {
+  transform: rotate(180deg);
+}
+
+.pregunta p {
+  margin: 0 0 1rem;
+  padding: 0 0.25rem;
+  max-width: 46rem;
+  color: var(--tenue);
+}
+
+/* ─── El cierre ────────────────────────────────────────────────────────── */
+.presentacion__cierre {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.presentacion__cierre-profesional,
+.presentacion__cierre-persona {
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--superficie);
+}
+
+.presentacion__cierre-profesional {
+  background:
+    radial-gradient(40rem 18rem at 0% 100%, color-mix(in srgb, var(--azul) 10%, transparent), transparent 70%),
+    var(--superficie);
+}
+
+.presentacion__cierre h2 {
+  margin: 0 0 0.5rem;
+  font-size: clamp(1.35rem, 1.1rem + 0.9vw, 1.75rem);
+  line-height: 1.2;
+}
+
+.presentacion__cierre h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.presentacion__cierre p {
+  margin: 0;
+  color: var(--tenue);
+}
+
+.presentacion__cierre-persona .boton {
+  margin: 0.75rem 0 0 -0.5rem;
+}
+
+.presentacion__descarga {
+  scroll-margin-top: 1.5rem;
+}
+
+/* ─── Anchos ───────────────────────────────────────────────────────────── */
+@media (max-width: 75rem) {
+  .precios {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 64rem) {
+  .presentacion__complemento-cuerpo {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 52rem) {
+  .area-de-be {
+    grid-template-columns: 1fr;
+  }
+
+  .area-de-be:nth-of-type(even) .area-de-be__texto {
+    order: 0;
+  }
+
+  .presentacion__cierre {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 40rem) {
+  .precios {
+    grid-template-columns: 1fr;
+  }
+
+  /* Con el ancho de un teléfono, una fecha de cada cuatro: la semana elegida siempre se lee en el control. */
+  .muestra__fechas li:not(:nth-child(4n + 1)) {
+    visibility: hidden;
+  }
+
+  .presentacion__acciones .boton {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pregunta summary::after {
+    transition: none;
+  }
+}

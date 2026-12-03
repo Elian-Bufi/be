@@ -63,6 +63,22 @@ export const NombreAlternativoVigenteSchema = z.strictObject({
 });
 export type NombreAlternativoVigente = z.infer<typeof NombreAlternativoVigenteSchema>;
 
+/**
+ * DL-212 · un cambio de la historia de un ejercicio del catálogo de todos: qué cambió, quién (Administración con su nombre,
+ * BE con la siembra o la curaduría del operador, o un profesional con un nombre alternativo) y cuándo. Se lee de las
+ * historias por adición (versiones, clasificaciones, zonas, imagen y nombres): nada se escribe aparte.
+ */
+export const CambioDeEjercicioDeTodosSchema = z.strictObject({
+  change: z.enum(['CREATED', 'RENAMED', 'RETIRED', 'REINSTATED', 'CLASSIFIED', 'ZONES', 'IMAGE_ADDED', 'IMAGE_REMOVED', 'ALTERNATIVE_NAME_ADDED', 'ALTERNATIVE_NAME_REMOVED']),
+  /** El nombre nuevo, o el nombre alternativo que entró o salió; `null` si el cambio no lleva un texto. */
+  detail: z.string().nullable(),
+  actor: z.enum(['ADMINISTRATION', 'BE', 'PROFESSIONAL']),
+  /** El nombre administrativo de quien lo hizo, si fue Administración. */
+  administratorName: z.string().nullable(),
+  recordedAt: Instante,
+});
+export type CambioDeEjercicioDeTodos = z.infer<typeof CambioDeEjercicioDeTodosSchema>;
+
 export const EjercicioDeAdministracionSchema = z.strictObject({
   exerciseId: IdOpaco,
   /** La versión vigente (la terminal de la cadena). */
@@ -79,8 +95,9 @@ export const EjercicioDeAdministracionSchema = z.strictObject({
   /** La imagen vigente, con su procedencia, su licencia y su texto alternativo; `null` si no tiene. */
   image: ImagenDeEjercicioSchema.nullable(),
   /**
-   * Solo en API-CEJ-02 y 07: la ruta firmada para ver la imagen vigente (API-MED-04,
-   * relativa a la base de la API, de vida corta), o `null` si no tiene. La lista no la trae.
+   * En API-CEJ-01, 02 y 07: la ruta firmada para ver la imagen vigente (API-MED-04, relativa a la base de la API, de vida
+   * corta), o `null` si no tiene. La lista la trae desde el 2/12, para la miniatura de cada fila. El website la descarga
+   * (su CSP no admite imágenes de la API en un `<img>`) y la muestra como data URL.
    */
   imagePath: z
     .string()
@@ -89,17 +106,22 @@ export const EjercicioDeAdministracionSchema = z.strictObject({
     .optional(),
   createdAt: Instante,
   updatedAt: Instante,
+  /** DL-212 · solo en API-CEJ-02 (el detalle): la historia, del cambio más nuevo al más viejo (hasta 100). */
+  history: z.array(CambioDeEjercicioDeTodosSchema).max(100).optional(),
 });
-export type EjercicioDeAdministracion = z.infer<typeof EjercicioDeAdministracionSchema>;
+export type EjercicioDeAdministracion =z.infer<typeof EjercicioDeAdministracionSchema>;
 export const EjercicioDeAdministracionResponseSchema = z.strictObject({ data: EjercicioDeAdministracionSchema });
 export type EjercicioDeAdministracionResponse = z.infer<typeof EjercicioDeAdministracionResponseSchema>;
 
 // ─── API-CEJ-01 ──────────────────────────────────────────────────────────────────────────────
 
-/** Sin `state`, los disponibles. `q` busca en el nombre y en los nombres alternativos, sin tildes ni mayúsculas. */
+/**
+ * Sin `state`, los disponibles; `ALL` (DL-212), los disponibles y los dados de baja. `q` busca en el nombre y en los nombres
+ * alternativos, sin tildes ni mayúsculas.
+ */
 export const ConsultarEjerciciosDeTodosRequestSchema = z.strictObject({
   q: z.string().trim().max(80).optional(),
-  state: z.enum(['AVAILABLE', 'RETIRED']).optional(),
+  state: z.enum(['AVAILABLE', 'RETIRED', 'ALL']).optional(),
   limit: z.number().int().min(1).max(50).optional(),
   cursor: z.string().max(200).optional(),
 });
@@ -135,7 +157,11 @@ export type CambiarEjercicioDeTodosRequest = z.infer<typeof CambiarEjercicioDeTo
 
 // ─── API-CEJ-05 ──────────────────────────────────────────────────────────────────────────────
 
-/** RETIRE: darlo de baja; REINSTATE: volver a darlo de alta. El mismo estado que ya tiene: 422 INVALID_STATE_TRANSITION. */
+/**
+ * RETIRE: darlo de baja; REINSTATE: volver a darlo de alta. El mismo estado que ya tiene: 422 INVALID_STATE_TRANSITION.
+ * DL-212: volver a darlo de alta exige el nombre libre, como el alta y el renombre (422 NAME_ALREADY_IN_CATALOG si ya hay
+ * otro disponible con ese nombre).
+ */
 export const DisponibilidadDeEjercicioDeTodosRequestSchema = z.strictObject({
   expectedVersion: TokenDeVersionSchema,
   decision: z.enum(['RETIRE', 'REINSTATE']),
@@ -233,9 +259,11 @@ export const COPY_EJERCICIOS_EN_ADMINISTRACION = {
   filtro: 'Mostrar',
   disponibles: 'Disponibles',
   dadosDeBaja: 'Dados de baja',
+  todos: 'Todos',
   nuevo: 'Nuevo ejercicio',
   ninguno: 'No hay ejercicios con esa búsqueda.',
   ningunoDadoDeBaja: 'No hay ejercicios dados de baja.',
+  ningunoParaMostrar: 'Todavía no hay ejercicios para mostrar.',
   verMas: 'Ver más',
   editar: 'Editar',
   dadoDeBaja: 'Dado de baja',
@@ -278,6 +306,23 @@ export const COPY_EJERCICIOS_EN_ADMINISTRACION = {
     reactivar: 'Volver a dar de alta',
     retiradoNoSeEdita: 'Está dado de baja: para cambiarlo, primero volvé a darlo de alta.',
   },
+  historia: {
+    titulo: 'Historia',
+    sinHistoria: 'Sin cambios registrados.',
+    cambio: {
+      CREATED: 'Se dio de alta',
+      RENAMED: 'Cambió el nombre',
+      RETIRED: 'Se dio de baja',
+      REINSTATED: 'Se volvió a dar de alta',
+      CLASSIFIED: 'Cambió la clasificación',
+      ZONES: 'Cambiaron las zonas',
+      IMAGE_ADDED: 'Se cargó la imagen',
+      IMAGE_REMOVED: 'Se quitó la imagen',
+      ALTERNATIVE_NAME_ADDED: 'Se sumó otro nombre',
+      ALTERNATIVE_NAME_REMOVED: 'Se quitó otro nombre',
+    } as const satisfies Record<CambioDeEjercicioDeTodos['change'], string>,
+    quien: { ADMINISTRATION: 'Administración', BE: 'BE', PROFESSIONAL: 'Un profesional' } as const satisfies Record<CambioDeEjercicioDeTodos['actor'], string>,
+  },
   hecho: {
     creado: (nombre: string): string => `Se dio de alta «${nombre}».`,
     guardado: (nombre: string): string => `Se guardaron los cambios de «${nombre}».`,
@@ -287,6 +332,7 @@ export const COPY_EJERCICIOS_EN_ADMINISTRACION = {
   errores: {
     conflicto: 'Este ejercicio cambió en otra pestaña o lo cambió otra persona de Administración. Volvé a abrirlo para ver cómo está ahora.',
     nombreRepetido: 'Ya hay un ejercicio disponible con ese nombre en el catálogo.',
+    nombreRepetidoAlReactivar: 'Ya hay otro ejercicio disponible con este nombre: cambiale el nombre a ese antes de volver a dar de alta este.',
     alternativoRepetido: 'Hay un nombre alternativo repetido o igual al nombre del ejercicio.',
     yaEstaba: 'El ejercicio ya estaba así: se volvió a leer.',
     noEncontrado: 'Ese ejercicio no está en el catálogo de todos.',

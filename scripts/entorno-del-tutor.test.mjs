@@ -33,7 +33,7 @@ import { verificarMatriz } from './entorno-del-tutor/matriz.mjs';
 import { SEIS_CON_BARRA } from './entorno-del-tutor/catalogo.mjs';
 import { NOMBRES_QUE_NO_VAN, PERSONAS, DOMINIO_DE_CORREO } from './entorno-del-tutor/personas.mjs';
 import { hechosDeEntrenamiento } from './entorno-del-tutor/periodo.mjs';
-import { pedidoPorOmision, respuestasV2 } from './entorno-del-tutor/formularios.mjs';
+import { pedidoPorOmision, respuestasV2, textosDe } from './entorno-del-tutor/formularios.mjs';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const dominio = createRequire(import.meta.url)(path.join(AQUI, '../packages/domain/dist/index.js'));
@@ -279,6 +279,51 @@ test('TEST-TUT-13 · las livianas también tienen sus formularios de inicio; Joa
   assert.deepEqual([joaquin.formularios, hugo.formularios, hugo.pedidoPendiente], [[], [], null]);
   assert.deepEqual([joaquin.pedidoPendiente.area, joaquin.pedidoPendiente.plantilla.clave], ['ENTRENAMIENTO', 'FRM-ENTRENAMIENTO']);
   assert.ok(fechaDe(joaquin.pedidoPendiente.pedido) >= joaquin.inicio, 'el pedido de Joaquín es posterior al inicio del plan');
+});
+/** Las preguntas que ve la persona con sus respuestas: las pedidas por omisión y, si dependen de otra, solo si esa respuesta las activa. */
+function preguntasVisibles(secciones, cortas) {
+  const campos = secciones.flatMap((s) => s.fields);
+  const activa = (c) => {
+    const cond = c.showIf ?? c.visibleIf;
+    if (!cond) return true;
+    const v = cortas[cond.fieldCode];
+    const dadas = Array.isArray(v) ? v : v && typeof v === 'object' && 'opcion' in v ? [v.opcion] : [v];
+    return dadas.some((x) => cond.anyOf.includes(x));
+  };
+  return campos.filter((c) => c.requestedByDefault !== false && activa(c));
+}
+
+test('TEST-TUT-14 · ninguna respuesta de formulario se repite textual en dos preguntas de la misma persona, y Carolina contesta todas las preguntas que ve (30/11, prueba del tutor)', () => {
+  // El mecanismo anterior (un mapeo por palabras del enunciado, extras.mjs hasta b20c92a0) ponía el mismo texto en preguntas que
+  // no tenían nada que ver, p. ej. «lo que no come» en «qué preferís evitar» o el objetivo en cualquier primer texto.
+  for (const p of h.personas.filter((x) => x.formularios.length)) {
+    const vistos = new Map();
+    for (const f of p.formularios) {
+      const pl = dominio.PLANTILLAS_DE_AREA_VIGENTES.find((x) => x.clave === f.plantilla.clave && x.version === f.plantilla.version);
+      for (const [codigo, texto] of textosDe(pl.sections, f.respuestas)) {
+        const clave = texto.trim().toLowerCase().replace(/[.\s]+$/g, '');
+        const otro = vistos.get(clave);
+        // Una misma pregunta en varios renglones de una lista (la bebida de cada comida) puede repetirse: es la misma pregunta.
+        assert.ok(!otro || otro === codigo, `${p.nombre}: «${texto}» está en ${otro} y en ${codigo}`);
+        vistos.set(clave, codigo);
+      }
+    }
+  }
+  const carolina = h.personas.find((x) => x.clave === 'carolina');
+  assert.deepEqual(carolina.formularios.map((f) => f.area).sort(), ['ENTRENAMIENTO', 'NUTRICION']);
+  for (const f of carolina.formularios) {
+    const pl = dominio.PLANTILLAS_DE_AREA_VIGENTES.find((x) => x.clave === f.plantilla.clave && x.version === f.plantilla.version);
+    const sinResponder = preguntasVisibles(pl.sections, f.respuestas).filter((c) => !(c.fieldCode in f.respuestas)).map((c) => c.fieldCode);
+    assert.deepEqual(sinResponder, [], `Carolina ${f.area}: preguntas sin responder`);
+    // Y no responde preguntas que no ve: cada respuesta tiene su pregunta activa.
+    const vistas = new Set(preguntasVisibles(pl.sections, f.respuestas).map((c) => c.fieldCode));
+    assert.deepEqual(Object.keys(f.respuestas).filter((k) => !vistas.has(k)), [], `Carolina ${f.area}: respuestas a preguntas que no ve`);
+  }
+  // Carolina es ovolactovegetariana en todo: estilo, lo que no come y lo que come (ni carne ni pescado en lo que cuenta).
+  const nut = carolina.formularios.find((f) => f.area === 'NUTRICION').respuestas;
+  assert.equal(nut.nut_estilo, 'vegetariano');
+  const come = JSON.stringify([nut.nut_comidas_habituales, nut.nut_alimentos_si, nut.nut_afuera_que_elegis, nut.nut_picoteo_que]).toLowerCase();
+  assert.ok(!/carne|pollo|pescado|milanesa|jam[oó]n|at[uú]n|salm[oó]n/.test(come), 'lo que come no tiene carne ni pescado');
 });
 const fechaDe = (instante) => new Date(Date.parse(instante) - 3 * 3_600_000).toISOString().slice(0, 10);
 

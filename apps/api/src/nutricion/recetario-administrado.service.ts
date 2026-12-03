@@ -9,8 +9,10 @@ import {
   IntencionDeFotoDelRecetarioRequestSchema,
   LIMITES_DE_MEDIO,
   METODO_DE_CALCULO_NUTRICIONAL,
+  QuitarFotoDeRecetaDelRecetarioRequestSchema,
   TipoDeImagenSchema,
   VersionarRecetaDelRecetarioRequestSchema,
+  type AutorEnElRecetario,
   type CalculoDeRecetaResponse,
   type CambioDeDisponibilidad,
   type IngredienteDeRecetaEntrada,
@@ -59,6 +61,9 @@ function rechazarTipoOTamanoNoAdmitido(cuerpo: unknown): void {
   if (typeof byteSize === 'number' && Number.isFinite(byteSize) && byteSize > LIMITES_DE_MEDIO.bytesMaximos) throw errores.tamanoDeArchivoNoAdmitido();
 }
 
+/** Un nombre como se compara: sin marcas, en minúsculas y con un espacio entre palabras (como el buscador). */
+const comparable = (nombre: string): string => sinMarcas(nombre).toLowerCase().replace(/\s+/g, ' ').trim();
+
 const noEncontrada = () => new ErrorDeApi(404, CodigoDeError.RESOURCE_NOT_FOUND, 'Recurso no encontrado.', undefined, 'RECETA_DEL_RECETARIO_NO_ENCONTRADA');
 
 /**
@@ -75,6 +80,8 @@ const noEncontrada = () => new ErrorDeApi(404, CodigoDeError.RESOURCE_NOT_FOUND,
  *   API-MED-02), asociado con una fila más de la historia de la imagen.
  * - **Dar de baja** no borra nada: una fila más en `disponibilidad_de_receta_del_recetario`. Dada de baja, no se ofrece a
  *   los profesionales (API-RCT-01 y 02), y lo que ya la usa la sigue mostrando.
+ * - **DL-212:** el nombre no se repite entre las disponibles (el alta, el renombre y la vuelta, con un mismo cerrojo); la
+ *   foto se puede quitar (API-RCT-13); cada versión y cada cambio de la foto dicen quién; la lista filtra también «Todas».
  * - Toda escritura va contra la versión del recurso que se vio (`expectedVersion`, 409) y con su clave de idempotencia; la
  *   receta se bloquea antes de escribir, así dos cambios a la vez se ordenan. La auditoría registra cada operación sin los
  *   textos.
@@ -96,14 +103,16 @@ export class RecetarioAdministradoService {
     const desde = leerDesde(pedido.cursor);
     const texto = pedido.q ? sinMarcas(pedido.q).toLowerCase().replace(/\s+/g, ' ').trim() : '';
     const conTexto = texto ? Prisma.sql`lower(translate(v."nombre", ${CON_MARCA}, ${SIN_MARCA})) LIKE ${`%${texto.replace(/[\\%_]/g, (c) => `\\${c}`)}%`}` : Prisma.sql`TRUE`;
-    const buscado = pedido.availability === 'WITHDRAWN' ? 'DADA_DE_BAJA' : 'DISPONIBLE';
+    // DL-212: `ALL` trae las disponibles y las dadas de baja.
+    const conEstado =
+      pedido.availability === 'ALL' ? Prisma.sql`TRUE` : Prisma.sql`${ESTADO_VIGENTE_EN_EL_RECETARIO(Prisma.raw('r."id"'))} = ${pedido.availability === 'WITHDRAWN' ? 'DADA_DE_BAJA' : 'DISPONIBLE'}`;
     const filas = await this.prisma.$queryRaw<{ id: string }[]>`
       SELECT r."id"::text AS "id"
         FROM "receta" r
         JOIN "receta_del_recetario" rr ON rr."receta_id" = r."id"
         JOIN "version_de_receta" v ON v."receta_id" = r."id"
        WHERE NOT EXISTS (SELECT 1 FROM "version_de_receta" s WHERE s."predecesora_id" = v."id")
-         AND ${ESTADO_VIGENTE_EN_EL_RECETARIO(Prisma.raw('r."id"'))} = ${buscado}
+         AND ${conEstado}
          AND ${conTexto}
        ORDER BY lower(translate(v."nombre", ${CON_MARCA}, ${SIN_MARCA})), r."id"
        OFFSET ${desde} LIMIT ${limite + 1}`;
@@ -118,6 +127,8 @@ export class RecetarioAdministradoService {
     const pedido = validarCuerpo(CrearRecetaDelRecetarioRequestSchema, cuerpo);
     return this.escribir('API-RCT-07', actor, null, clave, { pedido }, ctx, async (tx, procedencia) => {
       const { guardados, calculo } = await this.ingredientesDelRecetario(tx, actor, pedido.servings, pedido.ingredients);
+      // DL-212: después de lo que dice la receta, el nombre libre entre las disponibles.
+      await this.nombreLibre(tx, pedido.name, null);
       const momento = await momentoDeLaBase(tx);
       const delRecetario = { ...procedencia, recetario: { alta: 'ADMINISTRACION' } };
       const receta = await tx.receta.create({ data: { profesionalId: null, momentoDeActualizacion: momento } });
@@ -152,6 +163,8 @@ export class RecetarioAdministradoService {
       const anterior = (await versionesVigentes(tx, [r.id])).get(r.id);
       if (!anterior) throw errores.interno();
       const { guardados, calculo } = await this.ingredientesDelRecetario(tx, actor, pedido.servings, pedido.ingredients);
+      // DL-212: renombrar una disponible no repite el nombre de otra disponible (una dada de baja no compite: al volver, sí).
+      if (comparable(pedido.name) !== comparable(anterior.nombre) && (await this.disponible(tx, r.id))) await this.nombreLibre(tx, pedido.name, r.id);
       const momento = await momentoDeLaBase(tx);
       await tx.versionDeReceta.create({
         data: {
@@ -190,6 +203,27 @@ export class RecetarioAdministradoService {
     });
   }
 
+  // ─── API-RCT-13 ──────────────────────────────────────────────────────────────────────────────
+  /**
+   * DL-212 · quitar la foto: una fila RETIRAR más en la historia de la imagen (el medio no se borra; las copias tienen la
+   * suya). Sin foto vigente, 200 sin cambios y sin tocar la versión del recurso.
+   */
+  quitarFoto(actor: ActorAdministrativo, recipeId: string, cuerpo: unknown, clave: string | undefined, ctx: ContextoDeSolicitud): Promise<ResultadoIdempotente> {
+    const pedido = validarCuerpo(QuitarFotoDeRecetaDelRecetarioRequestSchema, cuerpo);
+    return this.escribir('API-RCT-13', actor, recipeId, clave, { recipeId, pedido }, ctx, async (tx, procedencia) => {
+      const r = await this.bloquear(tx, recipeId);
+      if (!esToken(pedido.expectedVersion, r.version)) throw errores.conflictoDeVersion();
+      const ultima = await tx.asociacionDeImagenDeReceta.findFirst({ where: { recetaId: r.id }, orderBy: { numero: 'desc' }, select: { numero: true, cambio: true } });
+      if (!ultima || ultima.cambio === 'RETIRAR') return { estadoHttp: 200, recetaId: r.id, motivo: 'SIN_CAMBIOS' };
+      const momento = await momentoDeLaBase(tx);
+      await tx.asociacionDeImagenDeReceta.create({
+        data: { recetaId: r.id, numero: ultima.numero + 1, cambio: 'RETIRAR', medioId: null, autorId: actor.identidadId, procedencia: procedencia as unknown as Prisma.InputJsonValue },
+      });
+      await tx.receta.update({ where: { id: r.id }, data: { version: r.version + 1, momentoDeActualizacion: momento } });
+      return { estadoHttp: 200, recetaId: r.id, motivo: 'FOTO_QUITADA' };
+    });
+  }
+
   // ─── API-RCT-10 ──────────────────────────────────────────────────────────────────────────────
   cambiarDisponibilidad(actor: ActorAdministrativo, recipeId: string, cuerpo: unknown, clave: string | undefined, ctx: ContextoDeSolicitud): Promise<ResultadoIdempotente> {
     const pedido = validarCuerpo(DisponibilidadDeRecetaRequestSchema, cuerpo);
@@ -207,6 +241,11 @@ export class RecetarioAdministradoService {
       const pedida = pedido.decision === 'WITHDRAW' ? 'DADA_DE_BAJA' : 'DISPONIBLE';
       if (vigente === pedida) {
         throw new ErrorDeApi(422, CodigoDeError.INVALID_STATE_TRANSITION, pedida === 'DISPONIBLE' ? 'Esa receta ya está disponible.' : 'Esa receta ya está dada de baja.', undefined, 'MISMO_ESTADO');
+      }
+      // DL-212: volver a darla de alta no repite el nombre de otra disponible.
+      if (pedida === 'DISPONIBLE') {
+        const nombre = (await versionesVigentes(tx, [r.id])).get(r.id)?.nombre;
+        if (nombre) await this.nombreLibre(tx, nombre, r.id);
       }
       const momento = await momentoDeLaBase(tx);
       await tx.disponibilidadDeRecetaDelRecetario.create({
@@ -296,6 +335,34 @@ export class RecetarioAdministradoService {
     return r;
   }
 
+  /** Si la receta del recetario se ofrece hoy (la última fila de su disponibilidad). */
+  private async disponible(tx: Tx, recetaId: string): Promise<boolean> {
+    const ultima = await tx.disponibilidadDeRecetaDelRecetario.findFirst({ where: { recetaId }, orderBy: { numero: 'desc' }, select: { estado: true } });
+    return (ultima?.estado ?? 'DISPONIBLE') === 'DISPONIBLE';
+  }
+
+  /**
+   * DL-212 · que no haya otra receta del recetario **disponible** con ese nombre (sin tildes, mayúsculas ni espacios de más).
+   * Toma antes el cerrojo de los nombres del recetario, el mismo para el alta (RCT-07), el renombre (RCT-08) y la vuelta
+   * (RCT-10): dos de esos caminos a la vez con el mismo nombre no pasan los dos. 422 NAME_ALREADY_IN_RECIPE_BOOK.
+   */
+  private async nombreLibre(tx: Tx, nombre: string, salvo: string | null): Promise<void> {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('recetario-de-be:nombres'))`;
+    const [otra] = await tx.$queryRaw<{ id: string }[]>`
+      SELECT r."id"::text AS "id"
+        FROM "receta" r
+        JOIN "receta_del_recetario" rr ON rr."receta_id" = r."id"
+        JOIN "version_de_receta" v ON v."receta_id" = r."id"
+       WHERE NOT EXISTS (SELECT 1 FROM "version_de_receta" s WHERE s."predecesora_id" = v."id")
+         AND ${ESTADO_VIGENTE_EN_EL_RECETARIO(Prisma.raw('r."id"'))} = 'DISPONIBLE'
+         AND btrim(regexp_replace(lower(translate(v."nombre", ${CON_MARCA}, ${SIN_MARCA})), '[[:space:]]+', ' ', 'g')) = ${comparable(nombre)}
+         ${salvo ? Prisma.sql`AND r."id" <> ${salvo}::uuid` : Prisma.empty}
+       LIMIT 1`;
+    if (otra) {
+      throw new ErrorDeApi(422, CodigoDeError.VALIDATION_FAILED, 'Ya hay una receta disponible con ese nombre en el Recetario de BE.', { issues: [{ code: 'NAME_ALREADY_IN_RECIPE_BOOK', path: 'name' }] }, 'NOMBRE_REPETIDO');
+    }
+  }
+
   /**
    * Los ingredientes y el cálculo, con la validación de una receta propia (por identidad y versión del catálogo, cada
    * referencia inválida con su ruta) y la del recetario: lo cargado a mano por un profesional no entra (REC-D09).
@@ -321,13 +388,22 @@ export class RecetarioAdministradoService {
     const porId = new Map(filas.map((r) => [r.id, r]));
     const ordenadas = ids.flatMap((id) => (porId.has(id) ? [porId.get(id)!] : []));
     const recetas = await leerRecetas(c, ordenadas, (medioId) => this.medios.rutasParaRevisar(medioId));
-    const versiones = await c.versionDeReceta.findMany({ where: { recetaId: { in: [...ids] } }, orderBy: { numero: 'asc' }, select: { id: true, recetaId: true, numero: true, nombre: true, momentoDeRegistro: true } });
+    const versiones = await c.versionDeReceta.findMany({
+      where: { recetaId: { in: [...ids] } },
+      orderBy: { numero: 'asc' },
+      select: { id: true, recetaId: true, numero: true, nombre: true, momentoDeRegistro: true, autorId: true },
+    });
     const delRecetario = await c.recetaDelRecetario.findMany({ where: { recetaId: { in: [...ids] } }, select: { recetaId: true, propuestaId: true, claveDeSemilla: true } });
     const cambios = await c.disponibilidadDeRecetaDelRecetario.findMany({ where: { recetaId: { in: [...ids] } }, orderBy: { numero: 'asc' } });
-    const administradores = [...new Set(cambios.map((x) => x.administradorId))];
-    const roles = administradores.length ? await c.rolAdministrativo.findMany({ where: { identidadId: { in: administradores } }, orderBy: { momentoDeRegistro: 'desc' }, select: { identidadId: true, nombreVisible: true } }) : [];
+    // DL-212: la historia de la foto (cada carga y cada retiro) y quién escribió cada versión.
+    const fotos = await c.asociacionDeImagenDeReceta.findMany({ where: { recetaId: { in: [...ids] } }, orderBy: { numero: 'asc' }, select: { recetaId: true, cambio: true, autorId: true, momentoDeRegistro: true } });
+    const personas = [...new Set([...cambios.map((x) => x.administradorId), ...versiones.flatMap((v) => (v.autorId ? [v.autorId] : [])), ...fotos.map((f) => f.autorId)])];
+    const roles = personas.length ? await c.rolAdministrativo.findMany({ where: { identidadId: { in: personas } }, orderBy: { momentoDeRegistro: 'desc' }, select: { identidadId: true, nombreVisible: true } }) : [];
     const nombres = new Map<string, string>();
     for (const r of roles) if (!nombres.has(r.identidadId)) nombres.set(r.identidadId, r.nombreVisible);
+    /** Quién: una cuenta administradora, con su nombre; sin persona, BE (la semilla); otra persona, un profesional (sin su nombre). */
+    const autor = (id: string | null): { author: AutorEnElRecetario; authorName: string | null } =>
+      id === null ? { author: 'BE', authorName: null } : nombres.has(id) ? { author: 'ADMINISTRATION', authorName: nombres.get(id)! } : { author: 'PROFESSIONAL', authorName: null };
     const origen = new Map(delRecetario.map((d) => [d.recetaId, d]));
     return recetas.map((r) => {
       const historia: CambioDeDisponibilidad[] = cambios
@@ -336,11 +412,16 @@ export class RecetarioAdministradoService {
       const o = origen.get(r.recipeId);
       return {
         ...r,
-        versions: versiones.filter((v) => v.recetaId === r.recipeId).map((v) => ({ recipeVersionId: v.id, versionNumber: v.numero, name: v.nombre, recordedAt: v.momentoDeRegistro.toISOString() })),
+        versions: versiones
+          .filter((v) => v.recetaId === r.recipeId)
+          .map((v) => ({ recipeVersionId: v.id, versionNumber: v.numero, name: v.nombre, recordedAt: v.momentoDeRegistro.toISOString(), ...autor(v.autorId) })),
         availability: historia[historia.length - 1]?.availability ?? 'AVAILABLE',
         source: o?.claveDeSemilla ? 'SEED' : o?.propuestaId ? 'PROPOSAL' : 'ADMINISTRATION',
         seedKey: o?.claveDeSemilla ?? null,
         availabilityHistory: historia,
+        imageHistory: fotos
+          .filter((f) => f.recetaId === r.recipeId)
+          .map((f) => ({ change: f.cambio === 'RETIRAR' ? ('REMOVED' as const) : ('ADDED' as const), recordedAt: f.momentoDeRegistro.toISOString(), ...autor(f.autorId) })),
       };
     });
   }

@@ -4,17 +4,29 @@
  * de período de la ficha (`ControlDePeriodo`).
  *
  * El tope es el del contexto de una revisión, que es la lectura de las dos secciones: 92 días, contando los dos
- * extremos. Sin nada en la dirección, el período lo propone la API (los últimos siete días) y la pantalla dice cuál es.
+ * extremos. Sin nada en la dirección, el período por omisión son las últimas 4 semanas (28 días, contando hoy): antes lo
+ * proponía la API con los últimos siete días, y Elián pidió empezar más ancho (2/12). La pantalla dice cuál es.
  */
 import type { PeriodoDelControl } from './control-de-periodo';
-import { diasEntre, PRESETS_DE_PERIODO, restarDias } from './seguimiento/estado';
+import { diasEntre, PRESETS_DE_LOS_GRAFICOS, PRESETS_DE_PERIODO, restarDias } from './seguimiento/estado';
 
 export const MAXIMO_DE_DIAS_DE_UN_AREA = 92;
-export const ATAJOS_DE_UN_AREA = PRESETS_DE_PERIODO.filter((p): p is (typeof PRESETS_DE_PERIODO)[number] & { dias: 7 | 30 | 90 } => p.dias <= MAXIMO_DE_DIAS_DE_UN_AREA);
+/** El período por omisión de un área: 4 semanas, que es también uno de los atajos. */
+export const DIAS_POR_OMISION_DE_UN_AREA = 28;
+/** Los atajos de la ficha que entran en el tope del área (7, 30 y 90 días) y «4 semanas», la de los gráficos, en su lugar. */
+export const ATAJOS_DE_UN_AREA = [
+  PRESETS_DE_PERIODO[0],
+  PRESETS_DE_LOS_GRAFICOS[0],
+  PRESETS_DE_PERIODO[1],
+  PRESETS_DE_PERIODO[2],
+] as const satisfies readonly { readonly dias: number; readonly texto: string }[];
 export type DiasDeAtajoDeUnArea = (typeof ATAJOS_DE_UN_AREA)[number]['dias'];
 export type PeriodoDeUnArea = PeriodoDelControl<DiasDeAtajoDeUnArea>;
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+
+/** El período por omisión de un área: las últimas 4 semanas, hasta hoy. */
+export const periodoPorOmisionDeUnArea = (hoy: string): PeriodoDeUnArea => ({ preset: DIAS_POR_OMISION_DE_UN_AREA, desde: restarDias(hoy, DIAS_POR_OMISION_DE_UN_AREA - 1), hasta: hoy });
 
 /** El período pedido en la dirección, o `null` si no hay ninguno (o no es válido: se descarta entero). */
 export function periodoPedidoEnUnArea(parametros: { get(clave: string): string | null }, hoy: string): PeriodoDeUnArea | null {

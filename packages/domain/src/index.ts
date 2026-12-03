@@ -171,6 +171,8 @@ export * from './plantillas-de-be';
 export * from './contratos-plantillas-de-be';
 // DL-207: el catálogo de ejercicios de todos en Administración (alta, cambios y baja; familia CEJ).
 export * from './contratos-ejercicios-de-administracion';
+// DL-215: el catálogo de alimentos de BE en Administración (alta, cambios y baja; familia ALI, 10 a 14).
+export * from './contratos-catalogo-de-alimentos';
 export * from './carga-de-la-semana';
 export * from './graficos-del-ejercicio';
 export * from './esfuerzo-de-la-sesion';
@@ -247,3 +249,5 @@ export * from './notacion-del-esfuerzo';
 export * from './recorridos-guiados';
 // WP-RESUMEN-Y-REVISIONES (RR-10, RR-12, RR-14 y RR-41): las Revisiones de cada área contadas en el tiempo.
 export * from './revisiones-en-el-tiempo';
+// La portada para profesionales (2026-12-02): los precios del documento 24 (§2.2, Tabla 2 bis), una sola fuente.
+export * from './precios-publicos';

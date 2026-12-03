@@ -13,6 +13,7 @@
 import {
   cantidad as formatearCantidad,
   COPY,
+  COPY_CATALOGO_DE_ALIMENTOS_EN_ADMINISTRACION as CC,
   COPY_REVISION_DE_ALIMENTOS as C,
   iconoDelAlimento,
   type AlimentoParaRevisar,
@@ -41,7 +42,7 @@ export function otrosNombres(g: Pick<GrupoDeParecidos, 'names'>): string | null 
   return g.names.length > 1 ? C.tambienComo(g.names.slice(1).map((n) => `«${n}»`).join(', ')) : null;
 }
 
-export function Parecidos({ alSumar }: { alSumar: (texto: string) => void }) {
+export function Parecidos({ alSumar }: { alSumar: (texto: string, nombre: string) => void }) {
   const id = useId();
   const { sesion, revisar } = useAdministracion();
   const token = sesion?.token ?? null;
@@ -82,8 +83,15 @@ export function Parecidos({ alSumar }: { alSumar: (texto: string) => void }) {
           </div>
         </form>
       </div>
-      {grupos === 'falla' ? <p role="alert">{COPY.noDisponible}</p> : null}
-      {grupos === null ? <p aria-busy="true">Cargando…</p> : null}
+      {grupos === 'falla' ? (
+        <div role="alert">
+          <p>{COPY.noDisponible}</p>
+          <button type="button" className="boton boton--secundario" onClick={() => void leer()} data-reintentar>
+            {CC.reintentar}
+          </button>
+        </div>
+      ) : null}
+      {grupos === null ? <p aria-busy="true">{CC.cargando}</p> : null}
       {grupos && grupos !== 'falla' && grupos.length === 0 ? <p>{C.sinParecidos}</p> : null}
       {grupos && grupos !== 'falla' && grupos.length > 0 ? (
         <ul className="lista parecidos">
@@ -125,9 +133,9 @@ export function Parecidos({ alSumar }: { alSumar: (texto: string) => void }) {
                   <SumarAlCanon
                     token={token}
                     grupo={g}
-                    alSumar={(t) => {
+                    alSumar={(t, nombre) => {
                       setSumando(null);
-                      alSumar(t);
+                      alSumar(t, nombre);
                       void leer();
                     }}
                   />
@@ -146,7 +154,7 @@ export function faltaParaSumar(fuente: string): string | null {
   return fuente.trim() === '' ? C.faltaLaFuente : null;
 }
 
-function SumarAlCanon({ token, grupo, alSumar }: { token: string; grupo: GrupoDeParecidos; alSumar: (texto: string) => void }) {
+function SumarAlCanon({ token, grupo, alSumar }: { token: string; grupo: GrupoDeParecidos; alSumar: (texto: string, nombre: string) => void }) {
   const id = useId();
   const { revisar } = useAdministracion();
   const [origen, setOrigen] = useState(grupo.loads[0]?.catalogItemId ?? '');
@@ -187,8 +195,10 @@ function SumarAlCanon({ token, grupo, alSumar }: { token: string; grupo: GrupoDe
       clave,
     );
     setEnviando(false);
-    if (r.ok) return alSumar(C.sumado(r.datos.data.name, r.datos.data.equivalentsMarked));
+    if (r.ok) return alSumar(C.sumado(r.datos.data.name, r.datos.data.equivalentsMarked), r.datos.data.name);
     if (revisar(r)) return;
+    // DL-215: el nombre no se repite entre los alimentos de BE disponibles (el mismo control que el alta del catálogo).
+    if (r.tipo === 'API' && r.codigo === 'VALIDATION_FAILED' && r.issues?.some((i) => i.code === 'NAME_ALREADY_IN_CATALOG')) return setErrores({ nombre: CC.errores.nombreRepetido });
     setFalla(COPY.noDisponible);
   }
 

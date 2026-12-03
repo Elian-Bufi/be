@@ -2,9 +2,12 @@
  * DL-199 (WP-EDITOR-ENTRENAMIENTO-TANDA-3, ET3-01 a ET3-06) · **las Plantillas de BE** de Entrenamiento: planes completos,
  * con su planificación (fases por semanas, aproximaciones, progresión e intensidad), que BE ofrece a todos los profesionales
  * de Entrenamiento, como el Recetario de BE en Nutrición (DL-191).
- * - **Son datos versionados de BE** (ET3-D01): cada una tiene su clave y su número de versión; corregirla es una versión nueva
- *   en este archivo, nunca reescribir una versión ya publicada. Administración decide si cada una se ofrece o se retira
- *   (API-TPB-03 y 04); el contenido lo cura Dirección.
+ * - **Son datos versionados de BE** (ET3-D01): cada una tiene su clave y su número de versión; corregirla es una versión nueva,
+ *   nunca reescribir una versión ya publicada. Administración decide si cada una se ofrece o se retira (API-TPB-03 y 04).
+ *   **DL-212 (pedido de Dirección del 2026-12-02, a ratificar; reemplaza la parte de ET3-D01 que dejaba el contenido en el
+ *   código):** las plantillas viven en la base (`plantilla_de_be` y `version_de_plantilla_de_be`) y Administración las da
+ *   de alta y emite versiones nuevas (API-TPB-05 y 06). `PLANTILLAS_DE_BE` queda como la fuente de la siembra (migración
+ *   20261203120000) y de las pruebas.
  * - **Son una propuesta, a validar por Dirección** (ET3-D02): el estado `PROPOSAL` queda en los datos, pero la pantalla
  *   no lo muestra (pasada final A2): el profesional ve «Plantilla de BE», sin insignia ni nombres propios.
  * - **Nombran los ejercicios por su número de wger** (el catálogo base de DL-141): al aplicarlas, BE busca la versión vigente
@@ -15,7 +18,7 @@
  */
 import type { EstructuraDePlanDeEntrenamientoEntrada, IntensidadDelPlan, PasoDeRedondeo, ProgresionDeLaFase } from './contratos-entrenamiento';
 import type { PlanificacionDeLaPlantilla } from './contratos-plantillas';
-import type { EstadoDePlantillaDeBe, PlantillaDeBeApi } from './contratos-plantillas-de-be';
+import type { ContenidoDePlantillaDeBe, EstadoDePlantillaDeBe, PlantillaDeBeApi } from './contratos-plantillas-de-be';
 import { numero } from './formato-numeros';
 import { progresionEnPalabras } from './progresiones';
 import { implementoDelEjercicio, pasoPorOmision, porcentajesPara, seriesDeAproximacion } from './planificacion-del-plan';
@@ -31,9 +34,14 @@ export const NOMBRE_DE_LA_DIVISION: Readonly<Record<DivisionDeLaPlantillaDeBe, s
   BODY_PART_SPLIT: 'Por grupo muscular',
 };
 
-/** Un ejercicio de la plantilla: su número de wger, el nombre con el que se lo escribió y lo que se pide. */
+/**
+ * Un ejercicio de la plantilla: su número de wger (las de la semilla) o, desde DL-212, su identidad en el catálogo de todos
+ * (`exerciseId`, lo que elige Administración: así entra también un ejercicio que cargó Administración); uno de los dos. Más
+ * el nombre con el que se lo escribió y lo que se pide.
+ */
 export interface EjercicioDeLaPlantillaDeBe {
-  readonly wger: string;
+  readonly wger?: string;
+  readonly exerciseId?: string;
   /** El nombre del catálogo base, para leer la plantilla sin la base (la pantalla muestra el del catálogo vigente). */
   readonly nombre: string;
   readonly series: number;
@@ -273,8 +281,15 @@ export const plantillaDeBe = (clave: string, version: number): PlantillaDeBe | n
 /** Las semanas del plan: la suma de sus fases. */
 export const semanasDeLaPlantillaDeBe = (p: PlantillaDeBe): number => p.fases.reduce((n, f) => n + f.semanas, 0);
 
-/** Los números de wger que usa, sin repetir. */
-export const ejerciciosDeLaPlantillaDeBe = (p: PlantillaDeBe): string[] => [...new Set(p.fases.flatMap((f) => f.sesiones.flatMap((s) => s.ejercicios.map((e) => e.wger))))];
+/**
+ * DL-212 · cómo se busca un ejercicio de la plantilla en el catálogo de este entorno: por su identidad, si la tiene, o por
+ * su número de wger. Es la clave del mapa del catálogo (`EjercicioResuelto`): una identidad (UUID) y un número de wger no
+ * se confunden.
+ */
+export const referenciaDelEjercicioDeBe = (e: Pick<EjercicioDeLaPlantillaDeBe, 'wger' | 'exerciseId'>): string => e.exerciseId ?? e.wger ?? '';
+
+/** Las referencias que usa (números de wger o identidades), sin repetir. */
+export const ejerciciosDeLaPlantillaDeBe = (p: PlantillaDeBe): string[] => [...new Set(p.fases.flatMap((f) => f.sesiones.flatMap((s) => s.ejercicios.map(referenciaDelEjercicioDeBe))))];
 
 /** «3 × 10 · 65 % RM» o «3 × 8–10» (el renglón de cada ejercicio en la vista previa). */
 export function renglonDelEjercicioDeBe(e: EjercicioDeLaPlantillaDeBe): string {
@@ -316,7 +331,7 @@ export function armarPlantillaDeBe(p: PlantillaDeBe, catalogo: ReadonlyMap<strin
       sessionId: idDe(i + 1, j + 1),
       label: s.nombre,
       prescriptions: s.ejercicios.flatMap((e, k) => {
-        const delCatalogo = catalogo.get(e.wger);
+        const delCatalogo = catalogo.get(referenciaDelEjercicioDeBe(e));
         if (!delCatalogo) {
           noDisponibles.add(e.nombre);
           return [];
@@ -426,7 +441,13 @@ export function resumenDeLasCargas(cargas: readonly Pick<CargaResuelta, 'estado'
  * La plantilla como la lee el profesional (API-TPB-01) y Administración (API-TPB-03): sus fases, sesiones y ejercicios con
  * el nombre del catálogo de este entorno (o el de la plantilla, y `exerciseId: null`, si no está).
  */
-export function plantillaDeBeParaLaApi(p: PlantillaDeBe, catalogo: ReadonlyMap<string, EjercicioResuelto>, estado: EstadoDePlantillaDeBe): PlantillaDeBeApi {
+export function plantillaDeBeParaLaApi(
+  p: PlantillaDeBe,
+  catalogo: ReadonlyMap<string, EjercicioResuelto>,
+  estado: EstadoDePlantillaDeBe,
+  /** DL-212: la de la semilla es una propuesta (ET3-D02); la que escribió Administración, no. */
+  validacion: 'PROPOSAL' | 'VALIDATED' = 'PROPOSAL',
+): PlantillaDeBeApi {
   return {
     key: p.clave,
     version: p.version,
@@ -437,7 +458,7 @@ export function plantillaDeBeParaLaApi(p: PlantillaDeBe, catalogo: ReadonlyMap<s
     suggestedDays: p.diasSugeridos,
     weeks: semanasDeLaPlantillaDeBe(p),
     intensity: p.intensidad,
-    validation: 'PROPOSAL',
+    validation: validacion,
     state: estado,
     phases: p.fases.map((f) => ({
       name: f.nombre,
@@ -447,12 +468,140 @@ export function plantillaDeBeParaLaApi(p: PlantillaDeBe, catalogo: ReadonlyMap<s
       sessions: f.sesiones.map((s) => ({
         label: s.nombre,
         exercises: s.ejercicios.map((e) => {
-          const c = catalogo.get(e.wger);
+          const c = catalogo.get(referenciaDelEjercicioDeBe(e));
           return { exerciseId: c?.exerciseId ?? null, name: c?.nombre ?? e.nombre, prescription: renglonDelEjercicioDeBe(e), oneRepMaxShare: e.porcentaje };
         }),
       })),
     })),
   };
+}
+
+// ─── DL-212 · las plantillas en la base, editadas por Administración ─────────────────────────────
+
+/** El contenido de una plantilla en la forma de la API (la que edita Administración, API-TPB-05 y 06). */
+export function contenidoDeLaPlantillaDeBe(p: PlantillaDeBe): ContenidoDePlantillaDeBe {
+  return {
+    name: p.nombre,
+    description: p.descripcion,
+    split: p.division,
+    daysPerWeek: p.diasPorSemana,
+    suggestedDays: p.diasSugeridos,
+    intensity: p.intensidad === 'PERCENT_RM' ? 'PERCENT_RM' : 'NONE',
+    phases: p.fases.map((f) => ({
+      name: f.nombre,
+      purpose: f.proposito,
+      weeks: f.semanas,
+      progression: f.progresion ? { ...f.progresion } : null,
+      sessions: f.sesiones.map((s) => ({
+        label: s.nombre,
+        exercises: s.ejercicios.map((e) => ({
+          ...(e.exerciseId ? { exerciseId: e.exerciseId } : {}),
+          ...(e.wger && !e.exerciseId ? { wger: e.wger } : {}),
+          name: e.nombre,
+          sets: e.series,
+          repetitions: typeof e.repeticiones === 'number' ? e.repeticiones : { min: e.repeticiones.min, max: e.repeticiones.max },
+          oneRepMaxShare: e.porcentaje,
+          restSeconds: e.descanso,
+          ...(e.aproximaciones !== undefined ? { warmUpSets: e.aproximaciones } : {}),
+        })),
+      })),
+    })),
+  };
+}
+
+/** La plantilla de esa clave y versión, desde el contenido que escribió Administración (lo que guarda la base). */
+export function plantillaDesdeElContenido(clave: string, version: number, c: ContenidoDePlantillaDeBe): PlantillaDeBe {
+  return {
+    clave,
+    version,
+    nombre: c.name.trim(),
+    descripcion: c.description.trim(),
+    division: c.split,
+    diasPorSemana: c.daysPerWeek,
+    diasSugeridos: c.suggestedDays.trim(),
+    intensidad: c.intensity,
+    fases: c.phases.map((f) => ({
+      nombre: f.name.trim(),
+      proposito: f.purpose.trim(),
+      semanas: f.weeks,
+      progresion: f.progression ? { model: f.progression.model, loadStep: f.progression.loadStep, repStep: f.progression.repStep, repRange: f.progression.repRange, waves: f.progression.waves, deload: f.progression.deload } : null,
+      sesiones: f.sessions.map((s) => ({
+        nombre: s.label.trim(),
+        ejercicios: s.exercises.map((e) => ({
+          ...(e.exerciseId ? { exerciseId: e.exerciseId.toLowerCase() } : { wger: e.wger }),
+          nombre: e.name.trim(),
+          series: e.sets,
+          repeticiones: typeof e.repetitions === 'number' ? e.repetitions : { min: e.repetitions.min, max: e.repetitions.max },
+          porcentaje: e.oneRepMaxShare,
+          descanso: e.restSeconds,
+          ...(e.oneRepMaxShare !== null && e.warmUpSets ? { aproximaciones: e.warmUpSets } : {}),
+        })),
+      })),
+    })),
+  };
+}
+
+/** Lo que la base guarda de una versión, aparte de la clave, el número y el nombre (sus columnas). */
+export type ContenidoGuardadoDePlantillaDeBe = Omit<PlantillaDeBe, 'clave' | 'version' | 'nombre'>;
+export const contenidoGuardado = ({ clave: _c, version: _v, nombre: _n, ...resto }: PlantillaDeBe): ContenidoGuardadoDePlantillaDeBe => resto;
+
+/** El máximo de semanas de una plantilla (la suma de sus fases): el de un plan. */
+export const SEMANAS_MAXIMAS_DE_LA_PLANTILLA_DE_BE = 52;
+
+/**
+ * DL-212 · lo que el esquema no dice de una plantilla, con su ruta (un 422 del contrato; la web los muestra igual):
+ * - cada ejercicio, del catálogo por su identidad o por su número de wger, uno de los dos (`EXERCISE_REFERENCE_REQUIRED`);
+ * - las repeticiones en rango, con el máximo arriba del mínimo (`REPETITION_RANGE_INVALID`);
+ * - sin intensidad, ningún % RM (`ONE_REP_MAX_SHARE_WITHOUT_INTENSITY`); las aproximaciones, solo en los de % RM
+ *   (`WARM_UP_WITHOUT_ONE_REP_MAX_SHARE`);
+ * - la descarga, dentro de las semanas de su fase (`DELOAD_WEEK_OUT_OF_PHASE`), y la doble progresión con su rango
+ *   (`DOUBLE_PROGRESSION_WITHOUT_RANGE`);
+ * - hasta 52 semanas en total (`TOO_MANY_WEEKS`).
+ * El armado de la estructura y la disponibilidad de cada ejercicio los controla la API con el catálogo de su entorno.
+ */
+export function problemasDeLaPlantillaDeBe(c: ContenidoDePlantillaDeBe, prefijo = 'content'): { code: string; path: string }[] {
+  const problemas: { code: string; path: string }[] = [];
+  const total = c.phases.reduce((n, f) => n + f.weeks, 0);
+  if (total > SEMANAS_MAXIMAS_DE_LA_PLANTILLA_DE_BE) problemas.push({ code: 'TOO_MANY_WEEKS', path: `${prefijo}.phases` });
+  c.phases.forEach((f, i) => {
+    const fase = `${prefijo}.phases[${i}]`;
+    const p = f.progression;
+    if (p?.deload && p.deload.week > f.weeks) problemas.push({ code: 'DELOAD_WEEK_OUT_OF_PHASE', path: `${fase}.progression.deload.week` });
+    if (p?.model === 'DOUBLE' && !p.repRange) problemas.push({ code: 'DOUBLE_PROGRESSION_WITHOUT_RANGE', path: `${fase}.progression.repRange` });
+    f.sessions.forEach((s, j) =>
+      s.exercises.forEach((e, k) => {
+        const ruta = `${fase}.sessions[${j}].exercises[${k}]`;
+        if (Boolean(e.exerciseId) === Boolean(e.wger)) problemas.push({ code: 'EXERCISE_REFERENCE_REQUIRED', path: `${ruta}.exerciseId` });
+        if (typeof e.repetitions !== 'number' && e.repetitions.max <= e.repetitions.min) problemas.push({ code: 'REPETITION_RANGE_INVALID', path: `${ruta}.repetitions.max` });
+        if (c.intensity === 'NONE' && e.oneRepMaxShare !== null) problemas.push({ code: 'ONE_REP_MAX_SHARE_WITHOUT_INTENSITY', path: `${ruta}.oneRepMaxShare` });
+        if (e.oneRepMaxShare === null && (e.warmUpSets ?? 0) > 0) problemas.push({ code: 'WARM_UP_WITHOUT_ONE_REP_MAX_SHARE', path: `${ruta}.warmUpSets` });
+      }),
+    );
+  });
+  return problemas;
+}
+
+/** Un nombre de plantilla como se compara: sin tildes, en minúsculas y con un espacio entre palabras. */
+export function nombreDePlantillaComparable(nombre: string): string {
+  return nombre
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** La clave de una plantilla nueva, con su nombre: «Cuerpo completo · 3 días» → «BE-CUERPO-COMPLETO-3-DIAS» (con «-2»… si ya está). */
+export function claveParaUnaPlantillaDeBe(nombre: string, tomadas: ReadonlySet<string>): string {
+  const base = `BE-${nombreDePlantillaComparable(nombre)
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 50)
+    .replace(/-+$/g, '')}`;
+  const raiz = base.length >= 5 ? base : `${base}-PLANTILLA`.replace(/^BE--/, 'BE-');
+  if (!tomadas.has(raiz)) return raiz;
+  for (let n = 2; ; n++) if (!tomadas.has(`${raiz}-${n}`)) return `${raiz}-${n}`;
 }
 
 /** Los textos de las Plantillas de BE en el website (ET3-02 y ET3-03). */
@@ -478,9 +627,104 @@ export const COPY_PLANTILLAS_DE_BE = {
 /** Los textos de las Plantillas de BE en la consola de Administración (ET3-05). */
 export const COPY_PLANTILLAS_DE_BE_EN_ADMINISTRACION = {
   titulo: 'Plantillas de BE',
-  bajada: 'Los planes completos de Entrenamiento que BE ofrece a todos los profesionales. Retirar una la saca del diálogo «Empezar desde una plantilla»; los planes que ya salieron de ella no cambian.',
+  bajada:
+    'Los planes completos de Entrenamiento que BE ofrece a todos los profesionales. Acá los creás, los corregís y los retirás. Cambiar o retirar una no toca los planes que ya salieron de ella: son de cada persona.',
   menu: 'Plantillas de BE',
-  menuNota: 'Ofrecer o retirar los planes de Entrenamiento de BE',
+  menuNota: 'Crearlas, cambiarlas, ofrecerlas o retirarlas',
+  // DL-212: la barra, la fila y el editor.
+  buscar: 'Buscar por nombre',
+  buscarAyuda: 'Sin importar las tildes ni las mayúsculas.',
+  filtro: { PUBLISHED: 'Ofrecidas', WITHDRAWN: 'Retiradas', ALL: 'Todas' } as const,
+  ningunaSinBuscar: { PUBLISHED: 'Todavía no hay Plantillas de BE ofrecidas.', WITHDRAWN: 'No hay plantillas retiradas.', ALL: 'Todavía no hay Plantillas de BE.' } as const,
+  ningunaConBusqueda: 'No hay plantillas con esa búsqueda.',
+  nueva: 'Nueva plantilla',
+  editar: 'Editar',
+  editarLa: (nombre: string): string => `Editar «${nombre}»`,
+  tituloNueva: 'Nueva Plantilla de BE',
+  creada: (nombre: string): string => `«${nombre}» ya es una Plantilla de BE y se ofrece a los profesionales.`,
+  guardada: (nombre: string, version: number): string => `Se guardó la versión ${version} de «${nombre}». Los planes que ya salieron de ella no cambian.`,
+  sinCambios: 'No cambiaste nada todavía.',
+  historiaDeVersiones: 'Versiones',
+  autorDeLaVersion: { ADMINISTRATION: 'Administración', BE: 'BE' } as const,
+  retirarPregunta: (nombre: string): string => `¿Retirar «${nombre}»?`,
+  retirarExplica: 'Deja de aparecer en «Empezar desde una plantilla» y ya no se aplica. No se borra nada: los planes que ya salieron de ella no cambian, y la podés volver a ofrecer cuando quieras.',
+  noSeRetira: 'No, dejarla como está',
+  retirando: 'Retirando…',
+  nombreRepetido: 'Ya hay una Plantilla de BE ofrecida con ese nombre.',
+  nombreRepetidoAlOfrecer: 'Ya hay otra plantilla ofrecida con este nombre: cambiale el nombre a esa antes de volver a ofrecer esta.',
+  cambioEnOtraPestana: 'Esta plantilla cambió en otra pestaña o la cambió otra persona de Administración. Volvé a abrirla para ver cómo está ahora.',
+  ejercicioNoDisponible: 'Este ejercicio está dado de baja en el catálogo o no está en este entorno: elegí otro.',
+  editor: {
+    datos: 'Datos de la plantilla',
+    nombre: 'Nombre',
+    nombreAyuda: 'Como lo ve el profesional en «Empezar desde una plantilla».',
+    descripcion: 'Descripción',
+    descripcionAyuda: 'Para quién es y cómo reparte el entrenamiento, en una o dos oraciones.',
+    division: 'Cómo reparte el entrenamiento',
+    dias: 'Días por semana',
+    diasSugeridos: 'Días sugeridos',
+    diasSugeridosAyuda: 'En palabras, como «lun · mié · vie». El profesional los elige en «Días de la semana».',
+    intensidad: 'Intensidad',
+    intensidades: { PERCENT_RM: '% RM (las cargas salen del 1RM de la persona)', NONE: 'Sin intensidad' } as const,
+    fases: 'Fases',
+    fase: (n: number): string => `Fase ${n}`,
+    nombreDeLaFase: 'Nombre de la fase',
+    proposito: 'Propósito',
+    semanas: 'Semanas',
+    progresion: 'Progresión de los ejercicios en % RM',
+    progresiones: { NINGUNA: 'Sin progresión', LINEAR: 'Lineal', DOUBLE: 'Doble' } as const,
+    pasoDeCarga: 'Carga por semana (kg)',
+    rangoDesde: 'Repeticiones desde',
+    rangoHasta: 'hasta',
+    descarga: 'Semana de descarga (opcional)',
+    descargaAyuda: 'Esa semana la carga baja al 85 % de la anterior.',
+    agregarFase: 'Agregar una fase',
+    quitarFase: (n: number): string => `Quitar la fase ${n}`,
+    sesiones: 'Sesiones',
+    sesion: (n: number): string => `Sesión ${n}`,
+    nombreDeLaSesion: 'Nombre de la sesión',
+    agregarSesion: 'Agregar una sesión',
+    quitarSesion: (nombre: string): string => `Quitar la sesión «${nombre || 'sin nombre'}»`,
+    ejercicios: 'Ejercicios',
+    agregarEjercicio: 'Agregar un ejercicio',
+    buscarEjercicio: 'Buscar en el catálogo de ejercicios',
+    buscarEjercicioAyuda: 'Los disponibles del catálogo de BE, también por sus otros nombres.',
+    sinResultados: 'No hay ejercicios disponibles con ese nombre.',
+    elegir: (nombre: string): string => `Elegir «${nombre}»`,
+    quitarEjercicio: (nombre: string): string => `Quitar «${nombre}»`,
+    subir: (nombre: string): string => `Subir «${nombre}»`,
+    bajar: (nombre: string): string => `Bajar «${nombre}»`,
+    series: 'Series',
+    repeticiones: 'Repeticiones',
+    repeticionesAyuda: 'Un número (10) o un rango (8-10).',
+    porcentaje: '% RM',
+    porcentajeAyuda: 'Vacío: un accesorio, sin intensidad.',
+    descanso: 'Descanso (s)',
+    aproximaciones: 'Aproximaciones',
+    crear: 'Crear la plantilla',
+    guardar: 'Guardar una versión nueva',
+    guardando: 'Guardando…',
+    cancelar: 'Cancelar',
+  },
+  problemas: {
+    faltaElNombre: 'Escribí el nombre de la plantilla.',
+    faltaElNombreDeLaFase: 'Escribí el nombre de la fase.',
+    faltaElNombreDeLaSesion: 'Escribí el nombre de la sesión.',
+    sinFases: 'La plantilla necesita al menos una fase.',
+    sinSesiones: 'Cada fase necesita al menos una sesión.',
+    sinEjercicios: 'Cada sesión necesita al menos un ejercicio.',
+    semanas: 'Las semanas van de 1 a 26 por fase, y hasta 52 en total.',
+    dias: 'Los días por semana van de 1 a 7.',
+    series: 'Las series van de 1 a 20.',
+    repeticiones: 'Escribí un número de 1 a 100, o un rango como 8-10 con el segundo más alto.',
+    porcentaje: 'El % RM va de 1 a 100, o vacío para un accesorio.',
+    porcentajeSinIntensidad: 'Sin intensidad, los ejercicios no llevan % RM: dejalo vacío o elegí «% RM».',
+    descanso: 'El descanso va de 0 a 900 segundos.',
+    aproximaciones: 'Las aproximaciones van de 0 a 5, y solo en los ejercicios con % RM.',
+    pasoDeCarga: 'La carga por semana va de 0 a 50 kg.',
+    rango: 'El rango va de 1 a 50 repeticiones, con el segundo más alto.',
+    descarga: 'La semana de descarga tiene que estar dentro de las semanas de la fase.',
+  },
   estado: { PUBLISHED: 'Se ofrece', WITHDRAWN: 'Retirada' } as const,
   version: (n: number): string => `Versión ${n}`,
   verContenido: 'Las fases, las sesiones y los ejercicios',

@@ -1071,7 +1071,7 @@ test('TEST-GRV-013 · GR-24 por semana: cada media dice a la vista con qué día
   for (const selector of [':root {', "[data-tema='azul-noche'] {"]) {
     const b = bloque(selector);
     const superficie = valor(b, '--superficie');
-    for (const token of ['--metrica-1', '--metrica-2', '--metrica-3']) {
+    for (const token of ['--metrica-1', '--metrica-2', '--metrica-3', '--metrica-4']) {
       const llena = mezcla(valor(b, token), S2.RELLENO_ENTERA, superficie);
       const hueca = mezcla(valor(b, token), S2.RELLENO_HUECA, superficie);
       assert.ok(contraste(llena, superficie) >= 3, `${token} lleno en ${selector}: ${contraste(llena, superficie).toFixed(2)}:1`);

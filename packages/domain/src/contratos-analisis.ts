@@ -19,6 +19,7 @@ import { Instante, IdOpaco } from './contratos';
 import { FechaLocalSchema, ZonaHorariaSchema } from './contratos-nutricion';
 import { TokenDeVersionSchema } from './contratos-vinculo';
 import { ResultadoDeEstimacionDeFuerzaBaseSchema } from './contratos-fuerza';
+import { MAXIMO_DE_METRICAS } from './metricas-del-analisis';
 
 // ─── Comunes ────────────────────────────────────────────────────────────────────────────────────
 
@@ -703,7 +704,8 @@ export const ConfiguracionDeAnalisisSchema = z.strictObject({
    * pregunta es un «Análisis personalizado».
    */
   question: PreguntaElegidaSchema.optional(),
-  metrics: z.array(ReferenciaDeMetricaSchema).min(1).max(3),
+  /** Las mismas que «Analizar» deja elegir y lee de la URL: un solo tope (`MAXIMO_DE_METRICAS`). */
+  metrics: z.array(ReferenciaDeMetricaSchema).min(1).max(MAXIMO_DE_METRICAS),
   mode: z.enum(['PANELS', 'OVERLAY', 'RELATIVE']),
   grain: GranoSchema,
   period: PeriodoDeLaVistaSchema,

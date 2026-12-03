@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * «Armá tu gráfico» (GR-26; WP-GRAFICOS fase 2, DL-174): el cuadro donde el profesional elige hasta tres series del
+ * «Armá tu gráfico» (GR-26; WP-GRAFICOS fase 2, DL-174): el cuadro donde el profesional elige hasta cuatro series del
  * catálogo, con el ejercicio, la serie y la unidad cuando hacen falta, el modo y una vista previa, y lo suma a un enfoque
  * («Agregar al enfoque»). Lo abre «Patrones» desde «Agregar un gráfico» (rama E, que guarda el resultado).
  *

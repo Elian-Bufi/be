@@ -7,11 +7,14 @@
  *   una (con `Idempotency-Key`); BE resuelve las cargas en % RM con el 1RM de esa persona y dice cuáles quedan para completar.
  * - **API-TPB-03** `POST /admin/training-templates/query` y **API-TPB-04** `POST /admin/training-templates/{key}/decisions`:
  *   Administración ve todas, con su historia, y decide si cada una se ofrece o se retira (SESSION_MFA).
+ * - **DL-212 · API-TPB-05** `POST /admin/training-templates` y **API-TPB-06** `POST /admin/training-templates/{key}/versions`:
+ *   Administración da de alta una plantilla y emite versiones nuevas de su contenido (las plantillas pasan a la base; los
+ *   planes que ya salieron de una no cambian: son de cada persona).
  * Nada viaja a la APK: es del profesional y de Administración.
  */
 import { z } from 'zod';
 import { IdOpaco, Instante } from './contratos';
-import { CargaSchema, IntensidadDelPlanSchema, NotacionDelEsfuerzoSchema, VersionDePlanDeEntrenamientoSchema } from './contratos-entrenamiento';
+import { CargaSchema, IntensidadDelPlanSchema, NotacionDelEsfuerzoSchema, ProgresionDeLaFaseSchema, VersionDePlanDeEntrenamientoSchema } from './contratos-entrenamiento';
 
 export const ClaveDePlantillaDeBeSchema = z.string().regex(/^BE-[A-Z0-9-]{2,60}$/);
 export const DivisionDeLaPlantillaDeBeSchema = z.enum(['FULL_BODY', 'UPPER_LOWER', 'PUSH_PULL_LEGS', 'BODY_PART_SPLIT']);
@@ -84,15 +87,91 @@ export const PlanDesdePlantillaDeBeResponseSchema = z.strictObject({
 });
 export type PlanDesdePlantillaDeBeResponse = z.infer<typeof PlanDesdePlantillaDeBeResponseSchema>;
 
+// ─── DL-212 · el contenido de una plantilla, como lo escribe Administración ───────────────────
+
+const Texto = (max: number) => z.string().trim().min(1).max(max);
+
+/** Repeticiones fijas (`10`) o en rango (`{ min: 8, max: 10 }`, con el máximo arriba del mínimo). */
+export const RepeticionesDeLaPlantillaDeBeSchema = z.union([z.number().int().min(1).max(100), z.strictObject({ min: z.number().int().min(1).max(100), max: z.number().int().min(1).max(100) })]);
+
+/**
+ * Un ejercicio de la plantilla: del catálogo de todos, por su identidad (`exerciseId`, el que eligió Administración) o por
+ * su número de wger (`wger`, las de la semilla); uno de los dos. El nombre es el que se vio al elegirlo (la pantalla del
+ * profesional muestra el del catálogo vigente). `oneRepMaxShare`: el % RM de las series efectivas, o `null` en un accesorio.
+ */
+export const EjercicioDeLaPlantillaDeBeEntradaSchema = z.strictObject({
+  exerciseId: IdOpaco.optional(),
+  wger: z
+    .string()
+    .regex(/^\d{1,8}$/)
+    .optional(),
+  name: Texto(120),
+  sets: z.number().int().min(1).max(20),
+  repetitions: RepeticionesDeLaPlantillaDeBeSchema,
+  oneRepMaxShare: z.number().min(1).max(100).nullable(),
+  restSeconds: z.number().int().min(0).max(900),
+  /** Cuántas aproximaciones «Por %» lleva (solo los de % RM). */
+  warmUpSets: z.number().int().min(0).max(5).optional(),
+});
+export type EjercicioDeLaPlantillaDeBeEntrada = z.infer<typeof EjercicioDeLaPlantillaDeBeEntradaSchema>;
+
+/** La progresión de una fase (EE-D30), la del editor del plan sin el bloque ni los ejercicios: vale para los de % RM. */
+export const ProgresionDeLaPlantillaDeBeSchema = ProgresionDeLaFaseSchema.omit({ blockId: true, prescriptionIds: true });
+
+export const ContenidoDePlantillaDeBeSchema = z.strictObject({
+  name: Texto(120),
+  description: z.string().trim().max(600),
+  split: DivisionDeLaPlantillaDeBeSchema,
+  daysPerWeek: z.number().int().min(1).max(7),
+  suggestedDays: z.string().trim().max(120),
+  /** % RM (los principales con su porcentaje) o sin intensidad (todos accesorios). */
+  intensity: z.enum(['PERCENT_RM', 'NONE']),
+  phases: z
+    .array(
+      z.strictObject({
+        name: Texto(60),
+        purpose: z.string().trim().max(300),
+        weeks: z.number().int().min(1).max(26),
+        progression: ProgresionDeLaPlantillaDeBeSchema.nullable(),
+        sessions: z.array(z.strictObject({ label: Texto(60), exercises: z.array(EjercicioDeLaPlantillaDeBeEntradaSchema).min(1).max(15) })).min(1).max(7),
+      }),
+    )
+    .min(1)
+    .max(6),
+});
+export type ContenidoDePlantillaDeBe = z.infer<typeof ContenidoDePlantillaDeBeSchema>;
+
 // ─── API-TPB-03 y 04 (Administración) ────────────────────────────────────────────────────────
-export const ConsultarPlantillasDeBeRequestSchema = z.strictObject({});
+/**
+ * DL-212: la búsqueda (por el nombre, sin tildes) y el estado (`ALL`, las dos) van en el cuerpo. Vacío: todas, como antes.
+ */
+export const ConsultarPlantillasDeBeRequestSchema = z.strictObject({
+  q: z.string().trim().max(80).optional(),
+  state: z.enum(['PUBLISHED', 'WITHDRAWN', 'ALL']).optional(),
+});
+export type ConsultarPlantillasDeBeRequest = z.infer<typeof ConsultarPlantillasDeBeRequestSchema>;
 export const DecisionSobrePlantillaDeBeSchema = z.strictObject({
   state: EstadoDePlantillaDeBeSchema,
   reason: z.string().nullable(),
   decidedAt: Instante,
   administratorName: z.string().nullable(),
 });
-export const PlantillaDeBeParaAdministrarSchema = PlantillaDeBeSchema.extend({ history: z.array(DecisionSobrePlantillaDeBeSchema) });
+/** DL-212 · cada versión del contenido: su número, su nombre, cuándo y quién (BE, la semilla; o Administración, con su nombre). */
+export const VersionDePlantillaDeBeSchema = z.strictObject({
+  version: z.number().int().positive(),
+  name: z.string(),
+  recordedAt: Instante,
+  author: z.enum(['ADMINISTRATION', 'BE']),
+  administratorName: z.string().nullable(),
+});
+export const PlantillaDeBeParaAdministrarSchema = PlantillaDeBeSchema.extend({
+  history: z.array(DecisionSobrePlantillaDeBeSchema),
+  /** DL-212: el contenido vigente, en la forma en que se edita (API-TPB-06). */
+  content: ContenidoDePlantillaDeBeSchema,
+  /** DL-212: las versiones del contenido, de la más nueva a la más vieja. */
+  versions: z.array(VersionDePlantillaDeBeSchema),
+});
+export type PlantillaDeBeParaAdministrar = z.infer<typeof PlantillaDeBeParaAdministrarSchema>;
 export const ListaDePlantillasDeBeParaAdministrarResponseSchema = z.strictObject({ data: z.array(PlantillaDeBeParaAdministrarSchema) });
 export type ListaDePlantillasDeBeParaAdministrarResponse = z.infer<typeof ListaDePlantillasDeBeParaAdministrarResponseSchema>;
 export const DecidirSobrePlantillaDeBeRequestSchema = z.strictObject({
@@ -101,3 +180,12 @@ export const DecidirSobrePlantillaDeBeRequestSchema = z.strictObject({
   reason: z.string().trim().max(500).nullable().optional(),
 });
 export const PlantillaDeBeParaAdministrarResponseSchema = z.strictObject({ data: PlantillaDeBeParaAdministrarSchema });
+export type PlantillaDeBeParaAdministrarResponse = z.infer<typeof PlantillaDeBeParaAdministrarResponseSchema>;
+
+// ─── API-TPB-05 y 06 (DL-212) ────────────────────────────────────────────────────────────────
+/** API-TPB-05: una Plantilla de BE nueva; la clave la arma la API con el nombre. Nace ofrecida. */
+export const CrearPlantillaDeBeRequestSchema = z.strictObject({ content: ContenidoDePlantillaDeBeSchema });
+export type CrearPlantillaDeBeRequest = z.infer<typeof CrearPlantillaDeBeRequestSchema>;
+/** API-TPB-06: la versión nueva del contenido, contra la versión que se vio (409 VERSION_CONFLICT si cambió). */
+export const VersionarPlantillaDeBeRequestSchema = z.strictObject({ expectedVersion: z.number().int().positive(), content: ContenidoDePlantillaDeBeSchema });
+export type VersionarPlantillaDeBeRequest = z.infer<typeof VersionarPlantillaDeBeRequestSchema>;

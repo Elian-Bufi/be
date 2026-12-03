@@ -3,12 +3,12 @@
 /**
  * La entrada de «Analizar» (WP-ESCRITORIO-AMABLE, C-19): «¿Qué querés mirar?». Dos caminos para lo mismo, los dos a la
  * vista: una pregunta, que ya trae los gráficos armados (`preguntas.tsx`), o las métricas que se marquen acá, hasta
- * tres y de cualquier área.
+ * cuatro (`MAXIMO_DE_METRICAS`) y de cualquier área.
  * - **Se ofrece lo que hay** con este asesorado en el período (`useDisponibles`): un área sin datos o sin acceso no
  *   aparece, y cada medida corporal dice cuántas tomas tiene.
  * - **Marcar no arma nada todavía:** «Ver los gráficos» escribe las métricas en la URL. Hasta ahí, nada se pide.
- * - **Con tres marcadas,** las demás quedan apagadas y se dice por qué («Para sumar otra, sacá una»). Adentro de un
- *   análisis, pedir una cuarta sigue abriendo «Elegí cuál reemplazar»: nada se reemplaza en silencio (PRO-06).
+ * - **Con cuatro marcadas,** las demás quedan apagadas y se dice por qué («Para sumar otra, sacá una»). Adentro de un
+ *   análisis, pedir una quinta sigue abriendo «Elegí cuál reemplazar»: nada se reemplaza en silencio (PRO-06).
  * - **Las de Entrenamiento** son de un ejercicio, una serie y una unidad, que se eligen arriba de sus casillas (kg y lb
  *   nunca se mezclan). Lo que se va a ver se dice entero al pie, antes de confirmar.
  */
@@ -101,7 +101,7 @@ export function ElegirMetricasDeEntrada({ disponibles, onVer }: { disponibles: D
       <h3 id={`${id}-titulo`}>
         <Icono nombre="analizar" tamano={20} /> Comparar métricas, sin pregunta
       </h3>
-      <p className="tarjeta-de-entrada__bajada">Hasta tres, de cualquier área. Cada una va en su gráfico, con las mismas fechas.</p>
+      <p className="tarjeta-de-entrada__bajada">Hasta cuatro, de cualquier área. Cada una va en su gráfico, con las mismas fechas.</p>
       {disponibles.cargando ? <p className="nota">Buscando qué hay en el período…</p> : null}
       {disponibles.falla ? (
         <p className="campo__error">
