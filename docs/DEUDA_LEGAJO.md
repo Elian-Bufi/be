@@ -10366,6 +10366,33 @@ ser profesional), que la exportación lleve sus datos y no la imagen, los tamañ
 **Cambio del 2026-12-03 (decisión de Dirección, que mantiene DL-166).** En la app, la foto propia va **solo en Perfil**:
 la cabecera vuelve a como estaba antes (sin el avatar). La de tus profesionales sigue en «Tus profesionales».
 
+## DL-222 — Administración: cuántas personas y cuántos profesionales hay en cada área
+
+**Prioridad:** media (pedido de Dirección del 2026-12-03: «cuántos usuarios hay en cada área») · DL-155 · D-5 · 09v8
+«Admin verificación reads · Audit REQUIRED» · **Estado:** programada en `ux/tanda-0-36`, sin integrar · a ratificar.
+
+**Qué pidió Dirección.** Ver en Administración, por área (Nutrición, Entrenamiento, Antropometría), cuántas personas y
+cuántos profesionales hay.
+
+**Qué dice el legajo.** Nada de cuentas por área: la lista (API-ADM-10) da las áreas pendientes de revisión de todo BE y
+la ficha (API-ADM-11), las personas vinculadas de un profesional. D-5 limita Administración a la información mínima.
+
+**Lo programado.**
+- **API-ADM-20** (`GET /admin/scope-totals`, SESSION_MFA, auditada como las otras lecturas): por área, `people` y
+  `professionals`; además, sin repetir, quienes están en al menos un área (`distinct`), y la hora de la lectura. Solo
+  cuentas: ni quiénes ni datos de salud.
+- **Las definiciones** (a la vista en la consola, en una línea): **persona en un área**, la que tiene un vínculo activo
+  en ella (el alcance `ACEPTADO`; ni en pausa ni terminado, la regla del teléfono de DL-208 y de la foto de DL-219);
+  **profesional en un área**, el que tiene la habilitación vigente en ese alcance: concedida y verificado, es decir,
+  que puede operarla (`puedeOperar`); uno suspendido o rechazado no cuenta. Una persona con dos
+  áreas cuenta en las dos; «sin repetir», una vez.
+- **En el website**, «Cuentas por área» al principio de Profesionales: una tabla chica con el área, las personas y los
+  profesionales, la línea de «sin repetir» y la hora.
+
+**A ratificar.** Las dos definiciones (en particular, que un vínculo en pausa no cuente y que el profesional cuente por
+«puede operar el área», sin mirar si su cuenta está suspendida), y que las cuentas incluyan las cuentas sintéticas de
+prueba del ambiente.
+
 ## DL-223 — El cardio en la sesión en curso: lo indicado y un cronómetro
 
 **Prioridad:** alta (prueba de la APK 0.35 por Dirección, 2026-12-03, con la cuenta de Carolina R.; para el simulacro del

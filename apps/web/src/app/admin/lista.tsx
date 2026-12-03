@@ -19,6 +19,7 @@ import { Retrato } from '../../components/retrato';
 import { apiAdministrativa } from '../../lib/api-administrativa';
 import { ICONO_DE_FALLA, motivoDeFalla, razonDeFalla, type MotivoDeFalla } from '../../lib/fallas';
 import { LISTA_INICIAL, useAdministracion } from '../../lib/sesion-administrativa';
+import { CuentasPorArea } from './cuentas-por-area';
 import { IncorporarProfesional } from './incorporar';
 import { PedidosParaSerProfesional } from './pedidos-para-ser-profesional';
 import { Situacion } from './situacion';
@@ -114,6 +115,9 @@ export function ListaDeProfesionales() {
         <Icono nombre="info" tamano={18} />
         {COPY_ADMINISTRACION.noCertifica}
       </p>
+
+      {/* DL-222: cuántas personas y cuántos profesionales hay en cada área, con su definición a la vista. */}
+      <CuentasPorArea />
 
       {/* DL-210: lo que pidieron las cuentas desde «¿Sos profesional?», para incorporarlas o no habilitarlas. */}
       <PedidosParaSerProfesional />

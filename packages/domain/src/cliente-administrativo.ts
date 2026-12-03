@@ -27,6 +27,7 @@ import {
   FichaDeProfesionalResponseSchema,
   HistorialAdministrativoResponseSchema,
   ListaDeProfesionalesResponseSchema,
+  CuentasPorAreaResponseSchema,
   SegundoFactorVerificadoResponseSchema,
   SesionAdministrativaResponseSchema,
   type ConsultarProfesionalesRequest,
@@ -197,6 +198,10 @@ export function crearClienteAdministrativo(opciones: { readonly baseUrl: string;
     /** API-ADM-10 — la lista de profesionales; la búsqueda viaja en el cuerpo. */
     consultarProfesionales(token: string, consulta: ConsultarProfesionalesRequest) {
       return llamar('POST', '/admin/professionals/query', { token, cuerpo: consulta, esquema: ListaDeProfesionalesResponseSchema });
+    },
+    /** API-ADM-20 — cuántas personas y cuántos profesionales hay en cada área (DL-222). */
+    cuentasPorArea(token: string) {
+      return llamar('GET', '/admin/scope-totals', { token, esquema: CuentasPorAreaResponseSchema });
     },
     /** API-ADM-11 — la ficha de un profesional. */
     fichaDeProfesional(token: string, profesionalId: string) {

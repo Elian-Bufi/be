@@ -15394,6 +15394,24 @@ details[open] > summary:not([class])::before {
   white-space: nowrap;
 }
 
+/* DL-222: «Cuentas por área», encima de los pedidos. Una tabla chica: el área y dos números alineados a la derecha. */
+.cuentas-por-area {
+  margin: 0.5rem 0 1.75rem;
+}
+
+.cuentas-por-area > h2 {
+  margin: 0 0 0.25rem;
+}
+
+.cuentas-por-area__tabla {
+  max-width: 32rem;
+}
+
+.cuentas-por-area__tabla td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 /* La celda del nombre sigue siendo una celda de tabla (con flex dejaba de alinear su borde): cada dato, en su renglón. */
 .profesional-de-la-lista {
   font-weight: 400;

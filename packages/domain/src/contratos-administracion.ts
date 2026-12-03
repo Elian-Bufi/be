@@ -175,6 +175,32 @@ export const ListaDeProfesionalesResponseSchema = z.strictObject({
 });
 export type ListaDeProfesionalesResponse = z.infer<typeof ListaDeProfesionalesResponseSchema>;
 
+// ─── API-ADM-20 — Cuántas cuentas hay en cada área (DL-222) ─────────────────────────────────────
+
+/**
+ * DL-222 (pedido de Dirección del 2026-12-03): cuántas personas y cuántos profesionales hay en cada área. Solo cuentas,
+ * nunca quiénes ni datos de salud (D-5).
+ * - `people`: las personas con un vínculo **activo** en el área (el alcance aceptado; ni en pausa ni terminado). Una
+ *   persona con dos áreas cuenta en las dos.
+ * - `professionals`: los profesionales con la habilitación **vigente** en el área: concedida y verificados (pueden operarla).
+ * - `distinct`: sin repetir, quienes están en al menos un área.
+ */
+export const CuentasDelAreaSchema = z.strictObject({
+  scope: AlcanceSchema,
+  people: z.number().int().nonnegative(),
+  professionals: z.number().int().nonnegative(),
+});
+export type CuentasDelArea = z.infer<typeof CuentasDelAreaSchema>;
+export const CuentasPorAreaResponseSchema = z.strictObject({
+  data: z.strictObject({
+    scopes: z.array(CuentasDelAreaSchema),
+    distinct: z.strictObject({ people: z.number().int().nonnegative(), professionals: z.number().int().nonnegative() }),
+    /** El momento de la lectura: las cuentas cambian con cada vínculo y cada decisión. */
+    asOf: Instante,
+  }),
+});
+export type CuentasPorAreaResponse = z.infer<typeof CuentasPorAreaResponseSchema>;
+
 /** Un área en la ficha: lo de la lista más su versión, lo que admite hoy y cuántas personas recibirían un aviso. */
 export const AreaDeLaFichaSchema = AreaDelProfesionalSchema.extend({
   /** La versión del área para `expectedVersion` (`a<verificación>-<habilitación>`). */
