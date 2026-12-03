@@ -218,6 +218,7 @@ function Resumen({
         area="NUTRICION"
         hoy={hoy}
         ultima={ultima ? { fecha: fechaCivil(ultima.recordedAt, ZONA), resultado: ETIQUETA_DE_RESULTADO[ultima.result], aplicada: ultima.application !== null } : null}
+        sinLeerLaUltima={contexto !== null && contexto !== undefined && !contexto.ok}
         pedirInformacion={pedirInformacion}
         onPreparar={onPreparar}
         onVerRevision={(id) => onVerRevision(id)}
@@ -262,10 +263,14 @@ function CicloDeNutricion({ lecturas, efectivo, hoy }: { lecturas: Lecturas; efe
   const { tomas } = useLecturasDeNutricion();
   const marco = useResumenDelMarco();
   const resumen = marco && marco !== 'nada' && marco.nutrition.available ? marco.nutrition.summary : null;
-  const { cifras, falla } = useCifrasDeNutricion(efectivo?.estimatedEnergyRequirement.value ?? null, efectivo ? diaYMesCivil(fechaCivil(efectivo.effectiveFrom, ZONA)) : null);
   const { planes, objetivos, contexto } = lecturas;
+  // Una lectura que falló no es «nada»: el ciclo se dibuja con lo que llegó y dice lo que falta (el aviso de arriba lo reintenta).
+  const sinContexto = contexto !== null && contexto !== undefined && !contexto.ok;
+  const fallo = (planes !== null && planes !== undefined && !planes.ok) || (objetivos !== null && objetivos !== undefined && !objetivos.ok);
+  const { cifras, falla } = useCifrasDeNutricion(efectivo?.estimatedEnergyRequirement.value ?? null, efectivo ? diaYMesCivil(fechaCivil(efectivo.effectiveFrom, ZONA)) : null, sinContexto);
   const datos: DatosDelCiclo | null = (() => {
-    if (!planes?.ok || !objetivos?.ok || !contexto?.ok) return null;
+    if (!planes?.ok || !objetivos?.ok || !(contexto?.ok || sinContexto)) return null;
+    const delContexto = contexto?.ok ? contexto.datos : null;
     const numeros = numerosDeVersion(planes.datos);
     const activadas = planes.datos.filter((p) => p.activatedAt).sort((a, b) => (a.activatedAt as string).localeCompare(b.activatedAt as string));
     const civil = (i: string) => fechaCivil(i, ZONA);
@@ -285,11 +290,11 @@ function CicloDeNutricion({ lecturas, efectivo, hoy }: { lecturas: Lecturas; efe
       };
     });
     const tramo = tramoDelCiclo(resumen, hoy);
-    const ultima = ultimaRevisionDelContexto(contexto.datos);
+    const ultima = ultimaRevisionDelContexto(delContexto);
     return {
       planes: planesDelCiclo,
       objetivos: objetivosDelCiclo,
-      revisiones: contexto.datos.previousReviews.map((r) => ({ fecha: civil(r.recordedAt), resultado: ETIQUETA_DE_RESULTADO[r.result] })),
+      revisiones: (delContexto?.previousReviews ?? []).map((r) => ({ fecha: civil(r.recordedAt), resultado: ETIQUETA_DE_RESULTADO[r.result] })),
       acordada: tramo?.tipo === 'RELOJ' ? { fecha: tramo.acordada, texto: `Revisión acordada para el ${diaConSemana(tramo.acordada, hoy)}` } : null,
       tomas: tomas.lectura === null || tomas.lectura.tipo === 'no-disponible' ? null : tomas.lectura.tipo === 'lista' ? tomas.lectura.tomas.map((t) => ({ fecha: t.fecha, texto: t.datos.get('peso') ? `${numero(t.datos.get('peso')!.valor, 1)} kg` : 'sin peso' })) : [],
       desdeLaRevision: ultima ? civil(ultima.recordedAt) : null,
@@ -297,7 +302,8 @@ function CicloDeNutricion({ lecturas, efectivo, hoy }: { lecturas: Lecturas; efe
   })();
   return (
     <Pieza titulo="El ciclo de Nutrición" ancla="ciclo-del-area" destino={{ href: href('revisiones'), texto: 'Revisiones' }} clase="ra-pieza--entera" cuerpo={cuerpo} numeros={datos ? numerosDelCiclo(datos, 'Nutrición') : null}>
-      {datos ? <CicloDeNutricionDibujado datos={datos} hoy={hoy} /> : <PiezaCargando que="el ciclo de Nutrición" forma="tarjeta" />}
+      {sinContexto || fallo ? <p className="nota">No se pudo leer. {sinContexto ? 'Faltan las revisiones del ciclo' : 'Faltan las versiones del plan o del objetivo'}: el aviso de arriba lo vuelve a pedir.</p> : null}
+      {datos ? <CicloDeNutricionDibujado datos={datos} hoy={hoy} /> : fallo ? null : <PiezaCargando que="el ciclo de Nutrición" forma="tarjeta" />}
       {falla ? <PiezaConFalla que="las calorías del período" motivo={falla.motivo} onReintentar={falla.recargar} /> : cifras ? <CincoCifras cifras={cifras} /> : <PiezaCargando que="las cifras del período" forma="tarjeta" />}
     </Pieza>
   );

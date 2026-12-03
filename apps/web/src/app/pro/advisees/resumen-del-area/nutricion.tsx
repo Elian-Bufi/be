@@ -176,7 +176,7 @@ export function ultimaRevisionDelContexto(c: Contexto | null): Contexto['previou
 // ─── Las cinco cifras (debajo del ciclo) ────────────────────────────────────────────────────────
 
 /** Las cifras del ciclo: objetivo y registrado del mismo tamaño, los días con registros, las comidas diferentes y lo nuevo. */
-export function useCifrasDeNutricion(objetivoKcal: number | null, objetivoDesde: string | null): { readonly cifras: readonly CifraDelResumen[] | null; readonly falla: { motivo: MotivoDeFalla; recargar: () => void } | null } {
+export function useCifrasDeNutricion(objetivoKcal: number | null, objetivoDesde: string | null, sinContexto = false): { readonly cifras: readonly CifraDelResumen[] | null; readonly falla: { motivo: MotivoDeFalla; recargar: () => void } | null } {
   const { nut, contexto } = useLecturas();
   const { eje, hoy } = useResumenDelArea();
   const energia = nut.lectura?.ENERGY;
@@ -197,15 +197,20 @@ export function useCifrasDeNutricion(objetivoKcal: number | null, objetivoDesde:
       { rotulo: 'Objetivo', marca: 'hueco', valor: objetivoKcal !== null ? numero(Math.round(objetivoKcal)) : '—', unidad: 'kcal/día', base: objetivoDesde ? `desde el ${objetivoDesde}` : 'sin indicar' },
       { rotulo: 'Registrado', marca: 'lleno', valor: s.media.media !== null ? numero(Math.round(s.media.media)) : '—', unidad: 'kcal/día', base: s.media.dias > 0 ? `media de ${enDias(s.media.dias)} con cantidades` : 'sin días con cantidades' },
       { rotulo: 'Días con registros', valor: numero(conRegistros), unidad: `de ${numero(cerrados.length)}`, base: `${numero(conCantidades)} con cantidades · hoy no cuenta` },
-      { rotulo: 'Comidas diferentes', valor: numero(diferentes), unidad: 'en el período', base: 'registradas fuera del plan' },
-      corte && desde.length === 0
+      // Sin el contexto de revisión no se sabe cuántas hubo: «—» y por qué, nunca un 0.
+      sinContexto
+        ? { rotulo: 'Comidas diferentes', valor: '—', base: 'no se pudo leer' }
+        : { rotulo: 'Comidas diferentes', valor: numero(diferentes), unidad: 'en el período', base: 'registradas fuera del plan' },
+      sinContexto
+        ? { rotulo: 'Desde la revisión', valor: '—', base: 'no se pudo leer' }
+        : corte && desde.length === 0
         ? { rotulo: 'Desde la revisión', valor: '—', base: 'la última revisión es de hoy' }
         : corte
         ? { rotulo: 'Desde la revisión', valor: numero(desde.filter((d) => d.estado === 'con' || d.estado === 'hueco').length), unidad: `de ${enDias(desde.length)}`, base: `con registros · ${numero(registrosDesde)} comidas registradas` }
         : { rotulo: 'Desde la revisión', valor: '—', base: 'todavía sin revisiones' },
     ];
     return { cifras, falla: null };
-  }, [energia, nut.recargar, contexto, eje, hoy, objetivoKcal, objetivoDesde]);
+  }, [energia, nut.recargar, contexto, eje, hoy, objetivoKcal, objetivoDesde, sinContexto]);
 }
 
 // ─── Calorías y macros por día ──────────────────────────────────────────────────────────────────

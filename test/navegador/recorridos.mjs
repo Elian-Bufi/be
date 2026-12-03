@@ -1052,19 +1052,22 @@ async function faltaUnaParte({ p, d, salida }) {
   await p.waitForFunction(() => !document.body.innerText.includes('Falta una parte de esta vista'), { timeout: ESPERA });
   await elemento(p, '[data-crear-version]');
 
-  // El Resumen: falla el estado del seguimiento; la última evaluación y el plan activo siguen a la vista.
+  // El Resumen (el del área, desde el 2026-12-03): falla el estado del seguimiento. El ciclo se dibuja con el plan activo y
+  // dice lo que falta; ni «todavía sin revisiones» ni un 0 en las cifras que dependen de lo que falló.
   await p.goto(`${WEB}/pro/advisees/nutrition?id=${encodeURIComponent(d.ase.id)}&vista=resumen`, { waitUntil: 'networkidle2' });
   await esperarTexto(p, 'el estado del seguimiento');
   await esperarTexto(p, 'No se pudo leer.');
-  assert.ok(!(await p.evaluate(() => document.body.innerText.includes('No hay una revisión pendiente.'))), 'una falla no se dice como «no hay revisión pendiente»');
-  assert.ok(await p.evaluate(() => /Versión \d+ · activada el/.test(document.body.innerText)), 'el plan activo sigue a la vista');
+  await esperarTexto(p, 'no se pudo leer la última revisión');
+  assert.ok(!(await p.evaluate(() => document.body.innerText.includes('todavía sin revisiones'))), 'una falla no se dice como «todavía sin revisiones»');
+  await p.waitForFunction(() => /Versión \d+ · desde el/.test(document.body.innerText), { timeout: ESPERA, polling: 100 });
+  assert.ok(!(await p.evaluate(() => document.body.innerText.includes('Cargando el ciclo de Nutrición'))), 'el ciclo no queda cargando para siempre');
   await captura(p, salida, 'resumen-falta-el-seguimiento-1440');
   await fallas.dejarDeFallar(`${base}/review-context`);
   await clic(p, 'button', 'Reintentar lo que faltó');
   await p.waitForFunction(() => !document.body.innerText.includes('No se pudo leer.'), { timeout: ESPERA });
-  // Leído el estado del seguimiento: el plan activo lo abrió, y la revisión acordada (en 3 días) todavía no está pendiente.
-  await esperarTexto(p, 'Abierto');
-  await esperarTexto(p, 'No hay una revisión pendiente.');
+  // Leído el estado del seguimiento: la revisión acordada (en 3 días) y, ahora sí, que todavía no hay revisiones.
+  await esperarTexto(p, 'Revisión acordada para el');
+  await esperarTexto(p, 'todavía sin revisiones registradas');
   assert.ok(!(await p.evaluate(() => document.body.innerText.includes('Falta una parte de esta vista'))), 'después de reintentar, no queda el aviso');
 }
 

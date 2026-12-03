@@ -35,6 +35,7 @@ export function LoPendiente({
   hoy,
   ultima,
   extra = null,
+  sinLeerLaUltima = false,
   pedirInformacion,
   onPreparar,
   onVerRevision,
@@ -46,6 +47,8 @@ export function LoPendiente({
   ultima: UltimaRevisionDelRenglon | null;
   /** Lo que el área suma al renglón: en Entrenamiento, el fin de la versión. */
   extra?: string | null;
+  /** El contexto de revisión falló: no se sabe cuál fue la última revisión (el aviso de arriba lo reintenta). */
+  sinLeerLaUltima?: boolean;
   pedirInformacion: string;
   onPreparar: () => void;
   onVerRevision: (reviewId: string) => void;
@@ -70,7 +73,13 @@ export function LoPendiente({
   } else if (tramo?.tipo === 'REVISADA') {
     principal = 'La revisión acordada ya se registró';
   }
-  const partes = [detalle, extra, ultima ? `la última fue el ${diaConSemana(ultima.fecha, hoy)}: ${ultima.resultado}${ultima.aplicada ? ', aplicada' : ', sin aplicar'}` : 'todavía sin revisiones registradas'].filter(Boolean);
+  // Si el contexto de revisión no se pudo leer, no se sabe si hubo revisiones: se dice eso, nunca «todavía sin revisiones».
+  const deLaUltima = sinLeerLaUltima
+    ? 'no se pudo leer la última revisión'
+    : ultima
+      ? `la última fue el ${diaConSemana(ultima.fecha, hoy)}: ${ultima.resultado}${ultima.aplicada ? ', aplicada' : ', sin aplicar'}`
+      : 'todavía sin revisiones registradas';
+  const partes = [detalle, extra, deLaUltima].filter(Boolean);
   const otros = resumen ? pendientesDelArea(area, resumen, hoy).filter((o) => o.regla !== 'PROXIMA_REVISION') : [];
   const hacer = (o: ObservacionDelResumen) => {
     const accion = o.accion;

@@ -214,6 +214,7 @@ export function VistaDeResumen({ alQuedarListo }: { alQuedarListo?: () => void }
             ) : null}
             <PendienteDeEntrenamiento
               ultima={ultima ? { fecha: fechaCivil(ultima.recordedAt, ZONA_DEL_RESUMEN), resultado: ETIQUETA_DE_RESULTADO[ultima.result], aplicada: ultima.application !== null } : null}
+              sinLeerLaUltima={contexto !== null && contexto !== undefined && !contexto.ok}
               vigente={vigenteDelPlan}
               hoy={periodo.hoy}
               pedirInformacion={pedidoDesde('entrenamiento', asesoradoId)}
@@ -364,6 +365,7 @@ const ZONA_DEL_RESUMEN = 'America/Argentina/Buenos_Aires';
 /** «Lo pendiente» de Entrenamiento: suma que la versión vigente termina sin una siguiente (del plan, cuando se lee). */
 function PendienteDeEntrenamiento({
   ultima,
+  sinLeerLaUltima,
   vigente,
   hoy,
   pedirInformacion,
@@ -372,6 +374,7 @@ function PendienteDeEntrenamiento({
   onAbrirPlan,
 }: {
   ultima: UltimaRevisionDelRenglon | null;
+  sinLeerLaUltima: boolean;
   vigente: { readonly planId: string; readonly numero: number } | null;
   hoy: string;
   pedirInformacion: string;
@@ -386,7 +389,7 @@ function PendienteDeEntrenamiento({
   const fin = plan.leido?.tipo === 'lista' ? calendarioDelPlan(plan.leido.datos).fin : null;
   const extra = vigente && fin && fin >= hoy ? `la versión ${vigente.numero} termina el ${diaConSemana(fin, hoy)}${borrador ? '' : ' y no tiene una siguiente'}` : null;
   return (
-    <LoPendiente area="ENTRENAMIENTO" hoy={hoy} ultima={ultima} extra={extra} pedirInformacion={pedirInformacion} onPreparar={onPreparar} onVerRevision={onVerRevision} onAbrirPlan={onAbrirPlan} />
+    <LoPendiente area="ENTRENAMIENTO" hoy={hoy} ultima={ultima} extra={extra} sinLeerLaUltima={sinLeerLaUltima} pedirInformacion={pedirInformacion} onPreparar={onPreparar} onVerRevision={onVerRevision} onAbrirPlan={onAbrirPlan} />
   );
 }
 
@@ -397,12 +400,15 @@ function CicloDeEntrenamiento({ lecturas, corte, hoy }: { lecturas: Lecturas; co
   const { href } = useEntrenamiento();
   const { eje } = useResumenDelArea();
   const { plan, tomas, vigente } = useLecturasDeEntrenamiento();
-  const cifras = useCifrasDeEntrenamiento(corte);
+  const cifras = useCifrasDeEntrenamiento(corte, lecturas.contexto !== null && lecturas.contexto !== undefined && !lecturas.contexto.ok);
   const marco = useResumenDelMarco();
   const resumen = marco && marco !== 'nada' && marco.training.available ? marco.training.summary : null;
   const { planes, historia, contexto } = lecturas;
+  // Una lectura que falló no es «nada»: el ciclo se dibuja con lo que llegó y dice lo que falta (el aviso de arriba lo reintenta).
+  const sinContexto = contexto !== null && contexto !== undefined && !contexto.ok;
+  const fallo = (planes !== null && planes !== undefined && !planes.ok) || (historia !== null && historia !== undefined && !historia.ok);
   const datos: DatosDelCiclo | null = (() => {
-    if (!planes?.ok || !historia?.ok || !contexto?.ok) return null;
+    if (!planes?.ok || !historia?.ok || !(contexto?.ok || sinContexto)) return null;
     const civil = (i: string) => fechaCivil(i, ZONA_DEL_RESUMEN);
     const anterior = (f: string) => new Date(Date.parse(`${f}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
     const activadas = planes.datos.filter((p) => p.activatedAt).sort((a, b) => (a.activatedAt as string).localeCompare(b.activatedAt as string));
@@ -422,7 +428,7 @@ function CicloDeEntrenamiento({ lecturas, corte, hoy }: { lecturas: Lecturas; co
         hasta: o.effectiveUntil ? anterior(civil(o.effectiveUntil)) : ordenados[i + 1] ? anterior(civil(ordenados[i + 1]!.effectiveFrom)) : null,
         texto: `${o.objective.statement} · desde el ${diaConSemana(civil(o.effectiveFrom), hoy)}`,
       })),
-      revisiones: contexto.datos.previousReviews.map((r) => ({ fecha: civil(r.recordedAt), resultado: ETIQUETA_DE_RESULTADO[r.result] })),
+      revisiones: (contexto?.ok ? contexto.datos.previousReviews : []).map((r) => ({ fecha: civil(r.recordedAt), resultado: ETIQUETA_DE_RESULTADO[r.result] })),
       acordada: tramo?.tipo === 'RELOJ' ? { fecha: tramo.acordada, texto: `Revisión acordada para el ${diaConSemana(tramo.acordada, hoy)}` } : null,
       tomas: tomas.lectura === null || tomas.lectura.tipo === 'no-disponible' ? null : tomas.lectura.tipo === 'lista' ? tomas.lectura.tomas.map((t) => ({ fecha: t.fecha, texto: t.datos.get('peso') ? `${numero(t.datos.get('peso')!.valor, 1)} kg` : 'sin peso' })) : [],
       desdeLaRevision: corte,
@@ -430,9 +436,10 @@ function CicloDeEntrenamiento({ lecturas, corte, hoy }: { lecturas: Lecturas; co
   })();
   return (
     <Pieza titulo="El ciclo de Entrenamiento" ancla="ciclo-del-area" destino={{ href: href('plan'), texto: 'Plan' }} clase="ra-pieza--entera" cuerpo={cuerpo} numeros={datos ? numerosDelCiclo(datos, 'Entrenamiento') : null}>
+      {sinContexto || fallo ? <p className="nota">No se pudo leer. {sinContexto ? 'Faltan las revisiones del ciclo' : 'Faltan las versiones del plan o del objetivo'}: el aviso de arriba lo vuelve a pedir.</p> : null}
       {datos ? (
         <CicloDelArea datos={datos} eje={eje} hoy={hoy} lectura={`El ciclo de Entrenamiento: ${datos.planes.length} ${datos.planes.length === 1 ? 'versión' : 'versiones'} del plan${vigente ? '' : ' (sin versión vigente)'}, ${datos.revisiones.length} ${datos.revisiones.length === 1 ? 'revisión' : 'revisiones'}${datos.acordada ? ` y la próxima acordada para el ${diaConSemana(datos.acordada.fecha, hoy)}` : ''}. La tabla de los números está debajo.`} />
-      ) : (
+      ) : fallo ? null : (
         <PiezaCargando que="el ciclo de Entrenamiento" forma="tarjeta" />
       )}
       {cifras ? <CincoCifras cifras={cifras} /> : <PiezaCargando que="las cifras del período" forma="tarjeta" />}

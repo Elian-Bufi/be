@@ -189,7 +189,7 @@ function numerosDeLasSesiones(plan: PlanConObjetivos | null, r: ResultadoDeEntre
 
 // ─── Las cinco cifras ───────────────────────────────────────────────────────────────────────────
 
-export function useCifrasDeEntrenamiento(corte: string | null): readonly CifraDelResumen[] | null {
+export function useCifrasDeEntrenamiento(corte: string | null, sinContexto = false): readonly CifraDelResumen[] | null {
   const { trn, esfuerzo, plan } = useLecturasDeEntrenamiento();
   const { hoy } = useResumenDelArea();
   return useMemo(() => {
@@ -214,9 +214,9 @@ export function useCifrasDeEntrenamiento(corte: string | null): readonly CifraDe
         base: minutos.length ? `mediana${estimadas.length ? ` · el plan estima de ${numero(Math.min(...estimadas))} a ${numero(Math.max(...estimadas))}` : ''}` : esfuerzo.leido === null ? 'leyendo…' : 'sin minutos registrados',
       },
       { rotulo: 'Esfuerzo de la sesión', valor: efforts.length ? numero(Math.round(medianaDe(efforts.map((e) => e.rating)) ?? 0)) : '—', unidad: 'de 10', base: efforts.length ? `mediana de ${numero(efforts.length)} ${efforts.length === 1 ? 'sesión' : 'sesiones'} con dato` : esfuerzo.leido === null ? 'leyendo…' : 'sin dato en el período' },
-      desde !== null ? { rotulo: 'Desde la revisión', valor: numero(desde), unidad: desde === 1 ? 'sesión' : 'sesiones', base: `registradas desde el ${diaYMesCivil(corte!)}` } : { rotulo: 'Desde la revisión', valor: '—', base: 'todavía sin revisiones' },
+      sinContexto ? { rotulo: 'Desde la revisión', valor: '—', base: 'no se pudo leer' } : desde !== null ? { rotulo: 'Desde la revisión', valor: numero(desde), unidad: desde === 1 ? 'sesión' : 'sesiones', base: `registradas desde el ${diaYMesCivil(corte!)}` } : { rotulo: 'Desde la revisión', valor: '—', base: 'todavía sin revisiones' },
     ];
-  }, [trn.lectura, esfuerzo.leido, plan.leido, corte, hoy]);
+  }, [trn.lectura, esfuerzo.leido, plan.leido, corte, hoy, sinContexto]);
 }
 
 // ─── La agenda, semana por semana ───────────────────────────────────────────────────────────────
