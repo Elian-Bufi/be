@@ -29,7 +29,13 @@ import { Animated, Image, Pressable, Text, View } from 'react-native';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { AVISOS_DE_PRUEBA_VISIBLES } from './ambiente';
 import { useApariencia } from './apariencia';
-import { TuFotoEnLaCabecera } from './foto-de-perfil';
+import { registrarElBotonDeAyuda, useAyudaVigente } from './ayuda-en-la-cabecera';
+import { useGuiaVigente } from './guia-en-la-pantalla';
+import { HojaDeAyuda } from './ui';
+import { useState } from 'react';
+
+/** 0.36 · A: el nombre del (?) de la cabecera para el lector de pantalla. */
+export const TEXTO_DE_LA_AYUDA = 'Ayuda de esta pantalla';
 import { Icono } from './icono';
 import { LineaDeActualizacion } from './estados';
 import { textoDeVolverA, type Ruta } from './navegacion';
@@ -51,7 +57,6 @@ export function Cabecera({
   titulo,
   cubierta,
   altoContraste = false,
-  fotoPropia,
 }: {
   /** Adónde vuelve el botón de volver. `null`: la pantalla no lo lleva (una raíz, Bienvenida). */
   volverA: Ruta | null;
@@ -69,17 +74,20 @@ export function Cabecera({
   /** De 0 a 1: si hay contenido detrás (AV2-T26). Lo mueve App.tsx al desplazar. */
   cubierta?: Animated.Value;
   altoContraste?: boolean;
-  /** DL-219: con sesión, tu foto de perfil a la derecha (solo si tenés), que lleva a Perfil. */
-  fotoPropia?: { readonly token: string; readonly identidad: string; readonly abrir: () => void };
 }) {
   const { tema } = useApariencia();
+  const ayuda = useAyudaVigente();
+  const [ayudaAbierta, setAyudaAbierta] = useState(false);
+  // La guía de la primera vez de la pantalla, si la tiene: «Ver la guía de nuevo» en la hoja (maqueta del 2026-12-03).
+  const guia = useGuiaVigente();
+  const botonesALaDerecha = (ayuda ? 1 : 0) + (conSesion && abrirNovedades ? 1 : 0);
   return (
     <View style={estilos.cabecera}>
       {cubierta ? (
         <Animated.View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={[estilos.capa, capaDeLaCabecera(PALETAS[tema], altoContraste), { opacity: cubierta }]} />
       ) : null}
       <View style={estilos.fila}>
-        {titulo ? <TituloChico titulo={titulo} conVolver={volverA !== null} /> : null}
+        {titulo ? <TituloChico titulo={titulo} conVolver={volverA !== null} botonesALaDerecha={botonesALaDerecha} /> : null}
         <View style={[estilos.lado, estilos.izquierda]}>
           {volverA ? (
             <Pressable
@@ -99,7 +107,12 @@ export function Cabecera({
           ) : null}
         </View>
         <View style={[estilos.lado, estilos.derecha]}>
-          {conSesion && fotoPropia ? <TuFotoEnLaCabecera token={fotoPropia.token} identidad={fotoPropia.identidad} abrirPerfil={fotoPropia.abrir} /> : null}
+          {/* 0.36 · A (Dirección, 2026-12-03): la ayuda de la pantalla, al lado de la campana y con su estilo. Sin ayuda, nada. */}
+          {ayuda ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={TEXTO_DE_LA_AYUDA} ref={registrarElBotonDeAyuda} accessibilityHint={ayuda.titulo} onPress={() => setAyudaAbierta(true)} style={({ pressed }) => [estilos.botonRedondo, pressed && estilos.presionado]}>
+              <Icono nombre="pregunta" tamano={24} tono="texto" />
+            </Pressable>
+          ) : null}
           {conSesion && abrirNovedades ? (
             <Pressable accessibilityRole="button" accessibilityLabel={sinLeer ? `Novedades, ${sinLeer} sin leer` : 'Novedades'} onPress={abrirNovedades} style={({ pressed }) => [estilos.botonRedondo, pressed && estilos.presionado]}>
               <Icono nombre="novedades" tamano={24} tono="texto" />
@@ -114,6 +127,7 @@ export function Cabecera({
         </Text>
       ) : null}
       <LineaDeActualizacion activa={actualizando} />
+      {ayuda ? <HojaDeAyuda titulo={ayuda.titulo} pasos={ayuda.pasos} detalle={ayuda.detalle} visible={ayudaAbierta} alCerrar={() => setAyudaAbierta(false)} verLaGuia={guia} /> : null}
     </View>
   );
 }
@@ -141,17 +155,17 @@ export function DesvanecidoDeLaCabecera({ cubierta, altoContraste }: { cubierta:
  * PG-04: el título de la pantalla, chico y al centro, cuando el grande ya subió. Va por debajo de lo de los costados y no
  * los empuja nunca: con letra grande se corta con «…». No se recorre con el lector: el título se lee una vez, el grande.
  */
-function TituloChico({ titulo, conVolver }: { titulo: TituloCompartido; conVolver: boolean }) {
+function TituloChico({ titulo, conVolver, botonesALaDerecha }: { titulo: TituloCompartido; conVolver: boolean; botonesALaDerecha: number }) {
   const actual = useTituloDeLaCabecera(titulo.registro);
   if (!actual) return null;
   const texto = actual.texto;
-  const margen = margenDelTituloChico(conVolver);
+  const margen = margenDelTituloChico(conVolver, botonesALaDerecha);
   // DL-194 (A32-03): un título fijo (Nutrición, Entrenamiento) no tiene grande en el contenido. Está siempre, igual que
   // el que sube al desplazar, y es el único de la pantalla: el lector lo lee como encabezado.
   if (actual.fijo) {
     return (
       <View pointerEvents="none" style={[estilos.centro, { left: margen, right: margen }]}>
-        <Text style={estilos.tituloChico} numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={1.15} accessibilityRole="header">
+        <Text style={[estilos.tituloChico, actual.liviano && estilos.tituloLiviano]} numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={1.15} accessibilityRole="header">
           {texto}
         </Text>
       </View>
@@ -217,5 +231,7 @@ const estilos = estilosPorTema((COLOR) => ({
   // PG-04: el título chico, al centro de la fila y sin tocar los costados.
   centro: { position: 'absolute', top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
   tituloChico: { fontSize: 17, fontWeight: '700', color: COLOR.texto },
+  // 0.36 · B: la fecha de Inicio, en la cabecera, en texto normal.
+  tituloLiviano: { fontSize: 15, fontWeight: '400' },
   ambiente: { fontSize: 12, lineHeight: 15, color: COLOR.tenue, textAlign: 'center', paddingHorizontal: 16, paddingBottom: 6 },
 }));

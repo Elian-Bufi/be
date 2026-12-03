@@ -72,6 +72,7 @@ import {
   IniciarConfiguracionRequestSchema,
   IniciarSesionAdministrativaRequestSchema,
   ListaDeProfesionalesResponseSchema,
+  CuentasPorAreaResponseSchema,
   RegenerarCodigosDeRecuperacionRequestSchema,
   SegundoFactorVerificadoResponseSchema,
   SesionAdministrativaResponseSchema,
@@ -5237,6 +5238,18 @@ const DEFINIDAS: readonly Operacion[] = [
     exitos: [{ status: 200, schema: FichaDeProfesionalResponseSchema }],
     errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
     fuente: 'adapta API-PRO-10 (09v8:954-976) · B10-03 §15 · D-5 · ID propio de BE (familia ADM) · DL-155',
+  },
+  {
+    id: 'API-ADM-20',
+    metodo: 'get',
+    ruta: '/admin/scope-totals',
+    resumen:
+      'Cuántas personas y cuántos profesionales hay en cada área (Nutrición, Entrenamiento, Antropometría), para Administración. Persona en un área: con un vínculo activo en ella (el alcance aceptado; ni en pausa ni terminado). Profesional en un área: con la habilitación vigente en ese alcance (concedida y con la verificación al día: puede operarla; uno suspendido no cuenta). Además, sin repetir, quienes están en al menos un área. Solo cuentas: nunca quiénes ni datos de salud. Lectura auditada.',
+    autenticacion: 'SESSION_MFA',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: CuentasPorAreaResponseSchema }],
+    errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST'], 429: ['RATE_LIMITED'] },
+    fuente: 'DL-222 (pedido de Dirección del 2026-12-03: «cuántos usuarios hay en cada área») · D-5 · 09v8 «Admin verificación reads · Audit REQUIRED» · ID propio de BE (familia ADM) · DL-155',
   },
   {
     id: 'API-ADM-12',

@@ -176,6 +176,13 @@ test('la línea de los gráficos de Mi evolución une solo tomas seguidas, sin �
   for (const archivo of ['progreso-de-una-medida.tsx', 'progreso.tsx', 'indicadores.tsx']) {
     const fuente = readFileSync(new URL(`../apps/mobile/src/pantallas/${archivo}`, import.meta.url), 'utf8');
     assert.doesNotMatch(fuente, /Polyline|Polygon|<Path\b/, `${archivo} dibuja un área o un trazo que une todos los puntos`);
-    if (archivo !== 'progreso-de-una-medida.tsx') assert.match(fuente, /<GraficoCompacto observaciones=\{serie\.observaciones\} tomas=\{serie\.tomas\} tramos=\{serie\.tramos\}/, `${archivo} no le pasa los tramos al gráfico`);
+    if (archivo === 'progreso.tsx') assert.match(fuente, /<GraficoCompacto observaciones=\{serie\.observaciones\} tomas=\{serie\.tomas\} tramos=\{serie\.tramos\}/, `${archivo} no le pasa los tramos al gráfico`);
   }
+  // Maqueta aprobada el 2026-12-03 (sección 7): en Indicadores, una línea chica (Chispa) reemplazó al gráfico compacto.
+  // Sigue la misma regla: recibe los tramos de la serie y dibuja la línea solo con ellos, un segmento por tramo.
+  const indicadores = readFileSync(new URL('../apps/mobile/src/pantallas/indicadores.tsx', import.meta.url), 'utf8');
+  assert.match(indicadores, /<Chispa observaciones=\{serie\.observaciones\} tramos=\{serie\.tramos\}/, 'indicadores.tsx no le pasa los tramos a la línea chica');
+  const chispa = indicadores.slice(indicadores.indexOf('function Chispa('));
+  assert.match(chispa, /\{tramos\.map\(\(\[a, b\]\) => \(\s*<Line key=\{`l-\$\{a\}`\} x1=\{x\(observaciones\[a\]!\)\} y1=\{y\(valores\[a\]!\)\} x2=\{x\(observaciones\[b\]!\)\} y2=\{y\(valores\[b\]!\)\}/, 'la línea chica une solo los pares de los tramos');
+  assert.equal((chispa.match(/<Line\b/g) ?? []).length, 1, 'la línea chica no traza otra línea que la de los tramos');
 });

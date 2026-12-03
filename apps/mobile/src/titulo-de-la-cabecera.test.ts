@@ -99,8 +99,13 @@ describe('TEST-PG-003 · la conexión (lectura del código)', () => {
     expect(app).toContain('titulo={tituloCompartido}');
   });
 
-  test('Inicio conserva la fecha como título', () => {
-    expect(leer('pantallas', 'inicio.tsx')).toContain('<Titulo>{fechaLarga(hoy)}</Titulo>');
+  test('0.36 · B: la fecha de Inicio va en la cabecera, entre el logo y la campana, en texto normal', () => {
+    expect(leer('pantallas', 'inicio.tsx')).toContain('<TituloSoloEnLaCabecera liviano>{fechaLarga(hoy)}</TituloSoloEnLaCabecera>');
+    expect(leer('pantallas', 'inicio.tsx')).not.toContain('<Titulo>{fechaLarga(hoy)}</Titulo>');
+    expect(leer('cabecera.tsx')).toContain('actual.liviano && estilos.tituloLiviano');
+    const r = crearRegistroDelTitulo();
+    r.fijar('inicio', 'jueves 3 de diciembre', true);
+    expect(r.actual()).toEqual({ texto: 'jueves 3 de diciembre', fin: FIN_DEL_TITULO_FIJO, fijo: true, liviano: true });
   });
 
   test('DL-194 (A32-03) · Nutrición y Entrenamiento, con el título solo en la cabecera, que se lee como encabezado', () => {

@@ -26,8 +26,16 @@ export const apiConfigurada = typeof extra.apiBaseUrl === 'string' && extra.apiB
  * comida, una respuesta, el A3, un consentimiento o un vínculo pueden cambiar lo que se ve o lo que se puede ver. Vale
  * también para una escritura que falla: no se sabe qué cambió. Ver src/lecturas.ts.
  */
+/**
+ * Las lecturas que van por POST porque llevan una lista en el cuerpo: no escriben nada, y no olvidan lo recordado.
+ * API-EJE-05, la ficha visual de los ejercicios del plan (rediseño de Entrenamiento, `fichas-de-ejercicios.ts`).
+ */
+const LECTURAS_POR_POST = ['/training/exercises/visual-sheets'] as const;
+const rutaDe = (entrada: unknown): string => (typeof entrada === 'string' ? entrada : entrada !== null && typeof entrada === 'object' && 'url' in entrada ? String(entrada.url) : String(entrada)).split('?')[0] ?? '';
+const esLecturaPorPost = (entrada: unknown): boolean => LECTURAS_POR_POST.some((r) => rutaDe(entrada).endsWith(r));
+
 const fetchQueOlvidaAlEscribir: typeof fetch = async (entrada, init) => {
-  const escribe = (init?.method ?? 'GET').toUpperCase() !== 'GET';
+  const escribe = (init?.method ?? 'GET').toUpperCase() !== 'GET' && !esLecturaPorPost(entrada);
   if (escribe) memoria.olvidarLecturas();
   try {
     const respuesta = await fetch(entrada, init);

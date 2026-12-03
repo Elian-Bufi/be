@@ -275,6 +275,9 @@ export const COPY_REVISIONES_PROPIAS = {
   laPersonaLaLee: 'La persona lee la revisión completa en su app: lo que observaste, lo que decidís y por qué.',
   explicacion: 'Las revisiones que registraron tus profesionales, completas: qué observaron, qué decidieron, por qué y qué sigue.',
   vacio: 'Todavía no hay revisiones registradas.',
+  /** DL-220 (REV-A): los gráficos que el profesional adjuntó a la revisión, con su nota. */
+  graficosAdjuntos: 'Los gráficos que miró tu profesional',
+  graficoSinNombre: 'Un gráfico de tu seguimiento',
   sinA3: 'Para ver tu historia, BE necesita tu autorización de datos de salud vigente. Podés darla en Cuenta, en Privacidad.',
   noDisponible: 'Esta revisión no está disponible.',
   sinAplicar: 'Todavía no se aplicó.',

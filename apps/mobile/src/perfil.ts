@@ -107,11 +107,10 @@ export function estadoDeMisHabitos(h: DatosDePerfil['habitos']): string | null {
   return h.losReciben === 0 ? T.habitosSinCompartir : T.habitosLosVen(h.losReciben);
 }
 
-/** Las cuatro baldosas de «Tu información», con su destino. */
-export function baldosasDePerfil(d: Pick<DatosDePerfil, 'habitos'>): readonly { readonly titulo: string; readonly detalle: string | null; readonly icono: 'persona' | 'habitos' | 'ver' | 'reportado'; readonly ruta: Ruta }[] {
+/** Las tres baldosas de «Tu información», con su destino. «Mis hábitos» pasó a «Mis hábitos y formularios» (0.36 · D). */
+export function baldosasDePerfil(_d: Pick<DatosDePerfil, 'habitos'>): readonly { readonly titulo: string; readonly detalle: string | null; readonly icono: 'persona' | 'habitos' | 'ver' | 'reportado'; readonly ruta: Ruta }[] {
   return [
     { titulo: T.misDatos, detalle: T.misDatosDetalle, icono: 'persona', ruta: { nombre: 'cuenta', seccion: 'datos' } },
-    { titulo: T.misHabitos, detalle: estadoDeMisHabitos(d.habitos), icono: 'habitos', ruta: { nombre: 'mis-habitos' } },
     { titulo: T.quienVeQue, detalle: T.quienVeQueDetalle, icono: 'ver', ruta: { nombre: 'quien-ve-que' } },
     { titulo: T.notasEntreEllos, detalle: T.notasEntreEllosDetalle, icono: 'reportado', ruta: { nombre: 'notas-de-coordinacion' } },
   ];
@@ -161,6 +160,6 @@ export const DONDE_QUEDO_CADA_COSA: readonly Mudanza[] = [
   { que: 'Avisos en este teléfono', antes: 'cuenta', ahora: 'Perfil · Ajustes · Avisos', archivo: 'pantallas/perfil.tsx', abre: "ir({ nombre: 'cuenta', seccion: 'avisos' })" },
   { que: 'Seguridad (cerrar sesión)', antes: 'cuenta', ahora: 'Perfil · Ajustes · Sesión y este teléfono', archivo: 'pantallas/perfil.tsx', abre: "ir({ nombre: 'cuenta', seccion: 'sesion' })" },
   { que: 'Cerrar mi cuenta', antes: 'cuenta', ahora: 'Perfil · Ajustes, al final', archivo: 'pantallas/perfil.tsx', abre: "ir({ nombre: 'cuenta', seccion: 'cierre' })" },
-  { que: 'Información que me pidieron (la bandeja)', antes: 'informacion', ahora: 'Perfil · Formularios y pedidos', archivo: 'pantallas/perfil.tsx', abre: "ir({ nombre: 'mis-solicitudes' })" },
-  { que: 'Mis hábitos', antes: 'informacion', ahora: 'Perfil · Tu información', archivo: 'perfil.ts', abre: "ruta: { nombre: 'mis-habitos' }" },
+  { que: 'Información que me pidieron (la bandeja)', antes: 'informacion', ahora: 'Perfil · Mis hábitos y formularios', archivo: 'pantallas/perfil.tsx', abre: "ir({ nombre: 'mis-solicitudes' })" },
+  { que: 'Mis hábitos', antes: 'informacion', ahora: 'Perfil · Mis hábitos y formularios', archivo: 'perfil.ts', abre: "ruta: { nombre: 'mis-habitos' }" },
 ];

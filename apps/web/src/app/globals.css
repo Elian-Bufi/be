@@ -15394,6 +15394,24 @@ details[open] > summary:not([class])::before {
   white-space: nowrap;
 }
 
+/* DL-222: «Cuentas por área», encima de los pedidos. Una tabla chica: el área y dos números alineados a la derecha. */
+.cuentas-por-area {
+  margin: 0.5rem 0 1.75rem;
+}
+
+.cuentas-por-area > h2 {
+  margin: 0 0 0.25rem;
+}
+
+.cuentas-por-area__tabla {
+  max-width: 32rem;
+}
+
+.cuentas-por-area__tabla td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 /* La celda del nombre sigue siendo una celda de tabla (con flex dejaba de alinear su borde): cada dato, en su renglón. */
 .profesional-de-la-lista {
   font-weight: 400;
@@ -16960,28 +16978,6 @@ details[open] > summary:not([class])::before {
   width: 2rem;
   height: 2rem;
   font-size: 0.8rem;
-}
-
-/* «Ocultar nombres» va después de la apariencia, que ya trae la línea de abajo: lleva la suya hacia «Cerrar sesión». */
-.menu-de-cuenta__ocultar {
-  display: grid;
-  gap: 0.2rem;
-  margin: 0 0 0.25rem;
-  padding: 0 0.6rem 0.55rem;
-  border-bottom: 1px solid var(--borde);
-}
-
-.menu-de-cuenta__ocultar label {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.menu-de-cuenta__ocultar .nota {
-  margin: 0;
 }
 
 .novedad__icono .retrato {

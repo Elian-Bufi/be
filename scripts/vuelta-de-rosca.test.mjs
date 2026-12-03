@@ -177,7 +177,7 @@ test('TEST-AVR-004 · Perfil: quién sos, tu información, tus profesionales, fo
     perfil.baldosasDePerfil({ habitos: { cargados: true, losReciben: 2 } }).map((b) => [b.titulo, b.detalle]),
     [
       ['Mis datos', 'Nombre, sexo, teléfono, estado e identificador'],
-      ['Mis hábitos', 'Los ven 2 profesionales'],
+      // 0.36 · D (Dirección, 2026-12-03): «Mis hábitos» pasó a «Mis hábitos y formularios», con los formularios.
       ['Quién ve qué', 'Por profesional y por área'],
       ['Notas entre tus profesionales', 'Lo que se escriben sobre vos'],
     ],
@@ -187,6 +187,11 @@ test('TEST-AVR-004 · Perfil: quién sos, tu información, tus profesionales, fo
     { que: 'para-responder', titulo: 'Para responder', detalle: '1 formulario y 1 pedido de hábitos', cuenta: 2 },
     { que: 'respondidos', titulo: 'Respondidos', detalle: null, cuenta: 4 },
   ]);
+  assert.equal(perfil.estadoDeMisHabitos({ cargados: true, losReciben: 2 }), 'Los ven 2 profesionales');
+  const pantallaDePerfil = leer('pantallas/perfil.tsx');
+  const seccion = pantallaDePerfil.slice(pantallaDePerfil.indexOf('<Rotulo>{T.habitosYFormularios}</Rotulo>'), pantallaDePerfil.indexOf('<Rotulo>{T.tusProfesionales}</Rotulo>'));
+  assert.match(seccion, /titulo=\{T\.misHabitos\}/);
+  assert.match(seccion, /filasDeFormularios\(datos\)/);
   // La vuelta después de reautenticarse va al ajuste que se estaba usando.
   assert.deepEqual(nav.alIniciarSesion({ nombre: 'login', alEntrar: 'cuenta' }), { nombre: 'cuenta', seccion: 'cierre' });
   // «Podés no responder» se dice una vez, adentro: no en Perfil.
@@ -404,7 +409,8 @@ test('TEST-AVR-013 · las realizadas de Inicio son las realizadas más las con d
 const { ICONOS } = await import('../packages/domain/dist/index.js');
 test('TEST-AVR-015 · el de «Mis hábitos» y el engranaje son de la familia, y van siempre con su palabra', () => {
   for (const nombre of ['habitos', 'engranaje']) assert.ok(ICONOS[nombre]?.formas.length > 0, nombre);
-  assert.match(leer('perfil.ts'), /icono: 'habitos'/, 'en Perfil');
+  // 0.36 · D: en Perfil, la fila de «Mis hábitos y formularios» (antes era una baldosa).
+  assert.match(leer('pantallas/perfil.tsx'), /<Icono nombre="habitos"/, 'en Perfil');
   assert.match(leer('pantallas/inicio-informacion.tsx'), /'habitos'/, 'en Inicio');
   assert.match(leer('pantallas/quien-ve-que.tsx'), /nombre="habitos"/, 'en «Quién ve qué»');
 });
@@ -746,7 +752,9 @@ test('TEST-AV2-003 · el vidrio no agrega vistas hijas: la receta y el contexto 
   const usan = archivosDeLaApk()
     .filter((a) => !a.endsWith('vidrio.tsx') && /sombraDeVidrio\(/.test(readFileSync(a, 'utf8')))
     .map((a) => a.replace(/\\/g, '/').split('/').pop());
-  assert.deepEqual(usan.sort(), ['figura-de-la-toma.tsx', 'indicadores.tsx', 'progreso.tsx']);
+  // Maqueta del 2026-12-03: la lámina del mapa en carrusel (mapa-en-carrusel.tsx) tiene sus tarjetas opacas, con el color
+  // de la lámina, como las de igura-de-la-toma.tsx.
+  assert.deepEqual(usan.sort(), ['figura-de-la-toma.tsx', 'indicadores.tsx', 'mapa-en-carrusel.tsx', 'progreso.tsx']);
 });
 
 // ─── TEST-AV2-004 · el fondo de la app (AV2-03) ─────────────────────────────────────────────────
@@ -1142,8 +1150,9 @@ const ARCHIVOS_DE_INICIO = ['inicio.tsx', 'inicio-entrenamiento.tsx', 'inicio-nu
 
 test('TEST-AV2-008 · el título es la fecha y, de arriba abajo: el paso que falta, la tira, Entrenamiento, Comidas, «Para responder», la medida y la actividad', () => {
   const pantalla = sinComentarios(leer('pantallas/inicio.tsx'));
-  assert.match(pantalla, /<Titulo>\{fechaLarga\(hoy\)\}<\/Titulo>/);
-  const orden = ['<Titulo>', '<AccesoIncompleto', '<TiraDeLaSemana', '<EntrenamientoDeHoy', '<NutricionDeHoy', '<Pendientes', '<Mediciones', '<ActividadDeEntrenamiento'].map((t) => pantalla.indexOf(t));
+  // 0.36 · B: la fecha, en la cabecera (entre el logo y la campana).
+  assert.match(pantalla, /<TituloSoloEnLaCabecera liviano>\{fechaLarga\(hoy\)\}<\/TituloSoloEnLaCabecera>/);
+  const orden = ['<TituloSoloEnLaCabecera', '<AccesoIncompleto', '<TiraDeLaSemana', '<EntrenamientoDeHoy', '<NutricionDeHoy', '<Pendientes', '<Mediciones', '<ActividadDeEntrenamiento'].map((t) => pantalla.indexOf(t));
   assert.ok(orden.every((p, i) => p > 0 && (i === 0 || p > orden[i - 1])), `el orden en inicio.tsx: ${orden.join(', ')}`);
   assert.deepEqual([...inicio.ORDEN_DE_INICIO], ['paso-que-falta', 'semana', 'sesion', 'comidas', 'para-responder', 'medida', 'actividad']);
   assert.doesNotMatch(pantalla, /Rotulo|paraMirar|Hola/, 'sin «Para mirar» ni «Hola»');
@@ -1648,7 +1657,9 @@ test('TEST-AV2-023 · «39» se lee «39,0 cm», y «58,8» y «58,75» quedan i
   assert.match(sinComentarios(leer('pantallas/inicio-mediciones.tsx')), /medidaDeInicio\(destacada, toma!\.medidas\.includes\(destacada\)\)/);
   // La figura, la lista de la toma y el detalle del sitio escriben la medida con el mismo formateador.
   assert.match(sinComentarios(leer('composicion-de-la-figura.ts')), /valor: medidaConUnDecimal\(medida\.actual\.punto\.value, medida\.actual\.punto\.unit\)/);
-  assert.match(sinComentarios(leer('pantallas/antropometria.tsx')), /const valor = medidaConUnDecimal\(medida\.actual\.punto\.value, medida\.actual\.punto\.unit\);/);
+  // Maqueta del 2026-12-03: la lista de la figura (solo para TalkBack) y las tarjetas del carrusel viven en el mapa en carrusel.
+  assert.match(sinComentarios(leer('pantallas/mapa-en-carrusel.tsx')), /lecturaDeLaMedida\(ROTULO_EN_LA_LAMINA\[clave\], medidaConUnDecimal\(m\.actual\.punto\.value, m\.actual\.punto\.unit\)/);
+  assert.match(sinComentarios(leer('mapa-en-carrusel.ts')), /const valor = partes\(medidaConUnDecimal\(medida\.actual\.punto\.value, medida\.actual\.punto\.unit\)\);/);
   assert.match(sinComentarios(leer('pantallas/figura-de-la-toma.tsx')), /\$\{rotulo\}: \$\{medidaConUnDecimal\(medida\.actual\.punto\.value, medida\.actual\.punto\.unit\)\}/);
 });
 
@@ -1702,43 +1713,18 @@ test('TEST-AV2-020 · Tu historial dice su período, y cada sesión es una fila 
 
 const nombresDeLasTomas = await import('../apps/mobile/src/nombres-de-las-tomas.ts');
 
-test('TEST-AV2-018 · las tomas se nombran por su fecha, nunca «T1»; dos del mismo día, por su orden', () => {
-  const tomas = [
-    { evaluacionId: 'a', etiqueta: 'T1', fecha: '2026-09-02' },
-    { evaluacionId: 'b', etiqueta: 'T2', fecha: '2026-11-09' },
-    { evaluacionId: 'c', etiqueta: 'T3', fecha: '2026-11-09' },
-  ];
-  assert.deepEqual(
-    nombresDeLasTomas.conNombresPorFecha(tomas).map((t) => [t.evaluacionId, t.etiqueta]),
-    [
-      ['a', '2 sept'],
-      ['b', '9 nov (1)'],
-      ['c', '9 nov (2)'],
-    ],
-  );
-  assert.deepEqual(nombresDeLasTomas.conNombresPorFecha(tomas.slice(0, 2)).map((t) => t.etiqueta), ['2 sept', '9 nov']);
-  // Ninguna pantalla de Evolución muestra «T1»: las tomas salen de `conNombresPorFecha`, en la pantalla y en la serie.
-  const antropometria = sinComentarios(leer('pantallas/antropometria.tsx'));
-  assert.match(antropometria, /useMemo\(\(\) => conNombresPorFecha\(tomasDelPeriodo\(datos\)\), \[datos\]\)/);
-  assert.match(sinComentarios(leer('serie-de-la-medida.ts')), /conNombresPorFecha\(tomasDelPeriodo\(datos\)\)/);
-  assert.doesNotMatch(antropometria, /\bT\d\b|`Toma \$\{/);
-  assert.doesNotMatch(antropometria, /\$\{numero\(enLaFigura\.length\)\} medidas/, 'sin «16 medidas» en «La figura, en lista»');
-});
-
-test('TEST-AV2-018 · «Figura: Hombre | Mujer» arriba, en la fila de controles, con el rótulo a la vista, en el mapa y en Progreso', () => {
+test('TEST-AV2-018 · la fila de controles arriba de la lámina, en el mapa y en Progreso; desde el 2026-12-03, sin «Figura:» (la ayuda pasó al (?) de la cabecera)', () => {
   const figura = sinComentarios(leer('pantallas/figura-de-la-toma.tsx'));
   const controles = figura.indexOf('<ControlesDeLaFigura>');
   const lamina = figura.indexOf('backgroundColor: lamina.fondo');
   assert.ok(controles > 0 && controles < lamina, 'los controles van arriba de la lámina');
-  assert.ok(figura.indexOf('<ElegirLaFigura sexo={sexo} alElegir={setSexo} />') > controles && figura.indexOf('<ElegirLaFigura sexo={sexo} alElegir={setSexo} />') < lamina, 'la figura, en la fila');
-  assert.equal((figura.match(/<ElegirLaFigura /g) ?? []).length, 1, 'y no al pie');
-  assert.match(figura, /\{`\$\{COPY_ANTROPOMETRIA\.figura\}:`\}/, 'el rótulo «Figura:» a la vista');
+  // Crítica de Dirección del 2026-12-03: la figura sale del sexo registrado; la persona no la elige.
+  assert.doesNotMatch(figura, /ElegirLaFigura|COPY_ANTROPOMETRIA\.figura\}:/);
   const progreso = sinComentarios(leer('pantallas/progreso.tsx'));
   const fila = progreso.slice(progreso.indexOf('<ControlesDeLaFigura>'), progreso.indexOf('</ControlesDeLaFigura>'));
-  assert.match(fila, /<ElegirLaFigura sexo=\{sexo\} alElegir=\{setSexo\} \/>/);
-  assert.equal((progreso.match(/<ElegirLaFigura /g) ?? []).length, 1);
+  assert.ok(fila.length > 0);
+  assert.doesNotMatch(progreso, /ElegirLaFigura/);
 });
-
 // ═══ WP-APP-VUELTA-2, etapa B: la sesión de entrenamiento, con lo que encontró Dirección en la 0.25 (AV2-30 a AV2-38) ═══
 
 const seriesDeLaSesion = await import('../apps/mobile/src/series-de-la-sesion.ts');

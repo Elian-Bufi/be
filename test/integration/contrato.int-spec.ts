@@ -3660,6 +3660,17 @@ it('TEST-CT (DL-219): FPF-01 a 04 — la foto de perfil, la de varias, la de una
   await request(servidor).delete('/api/v1/me/profile-photo').set('Idempotency-Key', claveDeIdempotencia()).send({}).expect(401); // AUTHENTICATION_REQUIRED
 });
 
+it('TEST-CT (DL-222): ADM-20 — las cuentas por área, con éxitos y errores declarados', async () => {
+  const a = await administradorListo(app, prisma, `ct-adm20-${randomUUID().slice(0, 6)}`);
+  const ase = await prepararAsesorado(app, 'ct-adm20');
+  await adm(app, a.token).get('/admin/scope-totals').expect(200);
+  await adm(app, a.token).get('/admin/scope-totals?x=1').expect(400); // INVALID_REQUEST
+  await adm(app, ase.token).get('/admin/scope-totals').expect(403); // ACTION_FORBIDDEN: una sesión común
+  const sinSegundoFactor = (await primerFactor(app, a.correo).expect(201)).body.data.session.accessToken as string;
+  await adm(app, sinSegundoFactor).get('/admin/scope-totals').expect(403); // MFA_REQUIRED
+  await adm(app).get('/admin/scope-totals').expect(401); // AUTHENTICATION_REQUIRED
+});
+
 it('TEST-CT: todo (status, código) observado está declarado para su operación; los éxitos coinciden con el contrato', () => {
   const noDeclaradas: string[] = [];
   const porOperacion = new Map<string, Set<string>>();

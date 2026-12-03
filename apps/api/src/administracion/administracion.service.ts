@@ -25,6 +25,7 @@ import {
   type Alcance,
   type AreaDeLaFicha,
   type AreaDelProfesional,
+  type CuentasPorAreaResponse,
   type DecidirSobreAreaRequest,
   type DatosProfesionalesEvaluados,
   type DecisionRegistradaResponse,
@@ -164,6 +165,47 @@ export class AdministracionService {
           data: pagina.map(({ p: { profileSince: _desde, license: _matricula, ...p } }) => p),
           page: { limit: limite, nextCursor: hayMas && ultima ? escribirCursorDeLista(ultima.clave) : null, hasMore: hayMas },
           totals: { matching: coinciden.length, pendingReview: pendientes },
+        };
+      }),
+    );
+  }
+
+  // ─── API-ADM-20 (DL-222) ─────────────────────────────────────────────────────────────────────
+  /**
+   * Cuántas personas y cuántos profesionales hay en cada área. Solo cuentas (D-5): ni quiénes ni datos de salud.
+   * - Persona en un área: la que tiene un vínculo **activo** en ella (el alcance `ACEPTADO`; ni en pausa ni terminado).
+   * - Profesional en un área: el que tiene la habilitación **vigente** en ese alcance: concedida y con la verificación al
+   *   día (`puedeOperar`: `CONCEDIDA` y `VERIFICADO`). Uno suspendido o rechazado no cuenta.
+   * - Sin repetir: quienes están en al menos un área (una persona con dos áreas cuenta una vez).
+   */
+  async cuentasPorArea(actor: ActorAdministrativo, ctx: ContextoDeSolicitud): Promise<CuentasPorAreaResponse> {
+    this.limitador.consumir('consultaProtegida', null, actor.identidadId);
+    return conReintento(() =>
+      this.prisma.$transaction(async (tx) => {
+        const [personas, profesionales, distintas, ahora] = await Promise.all([
+          tx.$queryRaw<{ alcance: string; n: number }[]>`
+            SELECT av."alcance"::text AS "alcance", count(DISTINCT vi."asesorado_id")::int AS "n"
+              FROM "alcance_de_vinculo" av JOIN "vinculo" vi ON vi."id" = av."vinculo_id"
+             WHERE av."estado" = 'ACEPTADO'
+             GROUP BY 1`,
+          tx.$queryRaw<{ alcance: string; n: number }[]>`
+            SELECT h."alcance"::text AS "alcance", count(DISTINCT h."identidad_id")::int AS "n"
+              FROM "habilitacion" h JOIN "verificacion_profesional" v ON v."identidad_id" = h."identidad_id" AND v."alcance" = h."alcance"
+             WHERE h."estado" = 'CONCEDIDA' AND v."estado" = 'VERIFICADO'
+             GROUP BY 1`,
+          tx.$queryRaw<{ personas: number; profesionales: number }[]>`
+            SELECT (SELECT count(DISTINCT vi."asesorado_id")::int FROM "alcance_de_vinculo" av JOIN "vinculo" vi ON vi."id" = av."vinculo_id" WHERE av."estado" = 'ACEPTADO') AS "personas",
+                   (SELECT count(DISTINCT h."identidad_id")::int FROM "habilitacion" h JOIN "verificacion_profesional" v ON v."identidad_id" = h."identidad_id" AND v."alcance" = h."alcance" WHERE h."estado" = 'CONCEDIDA' AND v."estado" = 'VERIFICADO') AS "profesionales"`,
+          momentoDeLaBase(tx),
+        ]);
+        await this.auditarLectura(tx, 'API-ADM-20', actor, null, 'CuentasPorArea', null, ctx);
+        const de = (filas: readonly { alcance: string; n: number }[], alcance: Alcance): number => filas.find((f) => f.alcance === alcance)?.n ?? 0;
+        return {
+          data: {
+            scopes: ALCANCES.map((alcance) => ({ scope: alcance, people: de(personas, alcance), professionals: de(profesionales, alcance) })),
+            distinct: { people: distintas[0]?.personas ?? 0, professionals: distintas[0]?.profesionales ?? 0 },
+            asOf: ahora.toISOString(),
+          },
         };
       }),
     );

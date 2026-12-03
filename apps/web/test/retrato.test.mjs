@@ -189,3 +189,13 @@ test('DL-219 · el avatar con foto no muestra la foto con «Ocultar nombres» y 
   assert.match(retrato, /<img src=\{foto\.dataUrl\} alt=\{nombre \?\? ''\} loading="lazy"/);
   assert.match(retrato, /useFotoDePerfil\(conFoto \? identidad : null, 'thumbnail', aLaVista\)/);
 });
+
+test('2026-12-03 · «Ocultar nombres» salió del menú de la cuenta y una marca guardada ya no esconde nada', () => {
+  const menu = readFileSync(join(WEB, 'src/components/menu-de-cuenta.tsx'), 'utf8');
+  assert.doesNotMatch(menu, /Ocultar nombres<|ponerNombresOcultos|useNombresOcultosElegido|menu-de-cuenta__ocultar/);
+  const lib = readFileSync(join(WEB, 'src/lib/nombres-ocultos.ts'), 'utf8');
+  // Sin la opción nadie lo podría apagar: no se lee el navegador y los nombres van siempre a la vista.
+  assert.doesNotMatch(lib, /localStorage|be\.nombres-ocultos'/);
+  assert.match(lib, /export const NOMBRES_OCULTOS = false;/);
+  assert.match(lib, /export function useNombresOcultos\(\): boolean \{\n\s*return NOMBRES_OCULTOS;\n\}/);
+});

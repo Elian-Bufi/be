@@ -96,8 +96,13 @@ test('una serie «como el plan» sin carga ni repeticiones se rechaza ya al guar
   assert.deepEqual(problemasParaConfirmar(enBorrador([escrita(1), { ...soloRir, setIndex: 2 }])), [{ code: 'SET_WITHOUT_DATA', path: 'exercises[0].sets[1]' }]);
   // Con la carga o con las repeticiones del plan, se puede.
   assert.deepEqual(problemasParaConfirmar(enBorrador([comoElPlan(1), { ...comoElPlan(2), load: null }, { ...comoElPlan(3), completedRepetitions: null }])), []);
-  // La duración sola no es un dato de la serie: lo que registra es la carga o las repeticiones.
-  assert.deepEqual(problemasParaConfirmar(enBorrador([{ ...escrita(1, null, null), durationSeconds: 50 }])), [{ code: 'SET_WITHOUT_DATA', path: 'exercises[0].sets[0]' }]);
+  // DL-223 (la alternativa que DL-161 I-2 dejó para cuando el plan tuviera objetivos por tiempo; el cardio de DL-199 los
+  // trae): una serie escrita con solo su duración registra algo, el tiempo del cardio. Sin duración, o con cero, no.
+  assert.deepEqual(problemasParaConfirmar(enBorrador([{ ...escrita(1, null, null), recordedAs: 'TYPED', durationSeconds: 50 }])), []);
+  assert.deepEqual(problemasParaConfirmar(enBorrador([{ ...escrita(1, null, null), durationSeconds: 0 }])), [{ code: 'SET_WITHOUT_DATA', path: 'exercises[0].sets[0]' }]);
+  assert.deepEqual(problemasParaConfirmar(enBorrador([{ ...escrita(1, null, null), durationSeconds: null }])), [{ code: 'SET_WITHOUT_DATA', path: 'exercises[0].sets[0]' }]);
+  // «Como el plan» sigue pidiendo la carga o las repeticiones del plan: la duración real no es un valor del plan.
+  assert.deepEqual(problemasDeCoherencia(enBorrador([{ ...soloRir, durationSeconds: 50 }])).valores, [{ code: 'SET_WITHOUT_DATA', path: 'exercises[0].sets[0]' }]);
 });
 
 // ─── El nivel de detalle ────────────────────────────────────────────────────────────────────────────────────

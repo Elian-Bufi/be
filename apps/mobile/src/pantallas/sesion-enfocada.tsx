@@ -25,6 +25,7 @@
  *
  * Las superficies son mates, con su borde: sin brillos internos (§7.7). Nada califica: no hay puntajes ni juicios.
  */
+import { AyudaEnLaCabecera } from '../ayuda-en-la-cabecera';
 import {
   COPY_ENTRENAMIENTO,
   COPY_ENTRENAMIENTO_POR_SERIE,
@@ -83,7 +84,7 @@ import {
   TEXTOS_DEL_CALENTAMIENTO,
 } from '../series-de-la-sesion';
 import { pasosDeLaSesion } from '../pasos-de-las-ayudas';
-import { Aviso, AyudaPorPasos, Boton, Campo, Casilla, CasillaSola, COLOR, Dato, Desplegable, estilosPorTema, Insignia, Parrafo, Segmentos, Superficie } from '../ui';
+import { Aviso, Boton, Campo, Casilla, CasillaSola, COLOR, Dato, Desplegable, estilosPorTema, Insignia, Parrafo, Segmentos, Superficie } from '../ui';
 
 /**
  * El lado de la imagen del ejercicio activo, en dp. Era 112 (§7.2: de 100 a 140) y ocupaba un tercio de la pantalla:
@@ -886,7 +887,7 @@ export function AyudaDeLaTabla({ notacion = 'RIR', pideElEsfuerzo = true }: { no
   const t = TEXTOS_DE_LA_SESION;
   const faltaUnDato = `${e.faltaUnDato.charAt(0).toLowerCase()}${e.faltaUnDato.slice(1)}`;
   return (
-    <AyudaPorPasos titulo={t.ayudaTitulo} pasos={pasosDeLaSesion(pideElEsfuerzo ? notacion : null)}>
+    <AyudaEnLaCabecera titulo={t.ayudaTitulo} pasos={pasosDeLaSesion(pideElEsfuerzo ? notacion : null)}>
       <Parrafo>{t.ayudaTildar}</Parrafo>
       <Parrafo>{`${t.ayudaRango} Si la serie no tiene nada planificado en la carga ni en las repeticiones, ${faltaUnDato}`}</Parrafo>
       <Parrafo>{t.ayudaDestildar}</Parrafo>
@@ -894,7 +895,7 @@ export function AyudaDeLaTabla({ notacion = 'RIR', pideElEsfuerzo = true }: { no
       {/* En RIR, la ayuda y el ejemplo literales de Dirección; en RPE (DL-192), los mismos dichos en esa notación. */}
       {pideElEsfuerzo ? <Parrafo>{notacion === 'RIR' ? `${e.rirTitulo}: ${e.rirAyuda}. ${e.rirEjemplo}.` : `${esfuerzo.titulo}: ${esfuerzo.ayuda}. ${esfuerzo.ejemplo}.`}</Parrafo> : null}
       <Parrafo tenue>{t.ayudaGuardado}</Parrafo>
-    </AyudaPorPasos>
+    </AyudaEnLaCabecera>
   );
 }
 

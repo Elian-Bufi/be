@@ -14,8 +14,11 @@
  *   la etiqueta de estado es neutra, rellena y sin borde (no parece un botón), y la tilde en `exito` va solo con lo que
  *   la persona hizo (`hecha`); el enlace con flecha no lleva subrayado.
  */
+// 0.36 · C (Dirección, 2026-12-03): Android partía una palabra que no entraba sin guion («compa rable», «Subesca pular»).
+// Cada texto de las piezas comunes lleva `android_hyphenationFrequency="normal"`: si una palabra no entra, se corta con
+// guion. React 19 no deja poner un valor por omisión a `Text`, así que va en cada uno (y en las tarjetas que lo necesitan).
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View, type PressableProps, type StyleProp, type TextInputProps, type ViewProps, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Animated, Modal, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View, type PressableProps, type StyleProp, type TextInputProps, type ViewProps, type ViewStyle } from 'react-native';
 import { BotonDeIcono, CajaDelIcono, Icono, type NombreDeIcono, type TonoDeIcono } from './icono';
 import { AYUDA_PLEGADA, ayudaTras, controlesDelPaso, etiquetaDelPaso, indiceDelPaso, type AccionDeLaAyuda, type EstadoDeLaAyuda, type PasoDeAyuda } from './ayuda-por-pasos';
 import { accesibilidadDelDesplegable } from './desplegable';
@@ -47,8 +50,8 @@ export function Titulo({ children }: { children: ReactNode }) {
  * como aparece al desplazar. Va en Nutrición y en Entrenamiento: sin el título grande, lo primero del contenido entra sin
  * desplazar. El lector lo lee una vez, en la cabecera, como encabezado. Fuera de la app (una prueba), el título grande.
  */
-export function TituloSoloEnLaCabecera({ children }: { children: string }) {
-  const enLaCabecera = useTituloFijo(children);
+export function TituloSoloEnLaCabecera({ children, liviano = false }: { children: string; /** 0.36 · B: en texto normal (la fecha de Inicio). */ liviano?: boolean }) {
+  const enLaCabecera = useTituloFijo(children, liviano);
   return enLaCabecera ? null : <Titulo>{children}</Titulo>;
 }
 
@@ -58,7 +61,7 @@ export function TituloSoloEnLaCabecera({ children }: { children: string }) {
  */
 export function Rotulo({ children }: { children: ReactNode }) {
   return (
-    <Text style={estilos.rotulo} accessibilityRole="header">
+    <Text android_hyphenationFrequency="normal" style={estilos.rotulo} accessibilityRole="header">
       {typeof children === 'string' ? children.toLocaleUpperCase('es-AR') : children}
     </Text>
   );
@@ -70,9 +73,9 @@ export function Rotulo({ children }: { children: ReactNode }) {
  */
 export function Cifra({ valor, unidad, tamano = 18 }: { valor: string; unidad?: string | null; tamano?: number }) {
   return (
-    <Text style={estilos.cifra} accessibilityLabel={unidad ? `${valor} ${unidad}` : valor}>
-      <Text style={[estilos.valorDeCifra, { fontSize: tamano }]}>{valor}</Text>
-      {unidad ? <Text style={[estilos.unidadDeCifra, { fontSize: Math.round(tamano * 0.72) }]}>{` ${unidad}`}</Text> : null}
+    <Text android_hyphenationFrequency="normal" style={estilos.cifra} accessibilityLabel={unidad ? `${valor} ${unidad}` : valor}>
+      <Text android_hyphenationFrequency="normal" style={[estilos.valorDeCifra, { fontSize: tamano }]}>{valor}</Text>
+      {unidad ? <Text android_hyphenationFrequency="normal" style={[estilos.unidadDeCifra, { fontSize: Math.round(tamano * 0.72) }]}>{` ${unidad}`}</Text> : null}
     </Text>
   );
 }
@@ -83,7 +86,7 @@ export function Cifra({ valor, unidad, tamano = 18 }: { valor: string; unidad?: 
  * el texto, no el ícono.
  */
 export function Parrafo({ children, tenue = false, icono }: { children: ReactNode; tenue?: boolean; icono?: NombreDeIcono }) {
-  const texto = <Text style={[estilos.parrafo, tenue && estilos.tenue, icono ? estilos.textoConIconoAlLado : null]}>{children}</Text>;
+  const texto = <Text android_hyphenationFrequency="normal" style={[estilos.parrafo, tenue && estilos.tenue, icono ? estilos.textoConIconoAlLado : null]}>{children}</Text>;
   if (!icono) return texto;
   return (
     <View style={estilos.parrafoConIcono}>
@@ -143,7 +146,7 @@ export function Boton({
   // Con el vidrio apagado, los dos son `null` y el botón es el de siempre.
   const principal = useBotonPrincipal(habilitado);
   const control = useSuperficieDeControl();
-  const textoDelBoton = <Text style={[estilos.textoBoton, estilos[`textoBoton_${tipo}`], subrayado && estilos.subrayado, icono ? estilos.textoConIcono : null]}>{texto}</Text>;
+  const textoDelBoton = <Text android_hyphenationFrequency="normal" style={[estilos.textoBoton, estilos[`textoBoton_${tipo}`], subrayado && estilos.subrayado, icono ? estilos.textoConIcono : null]}>{texto}</Text>;
   const dibujo = icono ? <Icono nombre={icono} tamano={conFlecha ? 18 : 20} tono={TONO_DEL_BOTON[tipo]} /> : null;
   return (
     <Pressable
@@ -181,7 +184,7 @@ function TextoDeError({ texto, paraElLector = true }: { texto: string; paraElLec
       <View style={estilos.iconoDeError}>
         <Icono nombre="aviso" tamano={18} tono="error" />
       </View>
-      <Text style={[estilos.error, estilos.textoDeError]}>{texto}</Text>
+      <Text android_hyphenationFrequency="normal" style={[estilos.error, estilos.textoDeError]}>{texto}</Text>
     </View>
   );
 }
@@ -209,8 +212,8 @@ export function Campo({ etiqueta, ayuda, error, icono, ...resto }: TextInputProp
   );
   return (
     <View style={estilos.campo}>
-      <Text style={estilos.etiqueta}>{etiqueta}</Text>
-      {ayuda ? <Text style={estilos.tenue}>{ayuda}</Text> : null}
+      <Text android_hyphenationFrequency="normal" style={estilos.etiqueta}>{etiqueta}</Text>
+      {ayuda ? <Text android_hyphenationFrequency="normal" style={estilos.tenue}>{ayuda}</Text> : null}
       {compuesto ? (
         // El borde pasa al contenedor: el ícono y el ojo quedan dentro del campo, y el texto ocupa el resto.
         <View style={[estilos.entrada, estilos.entradaCompuesta, error ? estilos.entradaConError : null]}>
@@ -257,8 +260,8 @@ export function CampoSiONo({
 }) {
   return (
     <View style={estilos.campo}>
-      <Text style={estilos.etiqueta}>{etiqueta}</Text>
-      {ayuda ? <Text style={estilos.tenue}>{ayuda}</Text> : null}
+      <Text android_hyphenationFrequency="normal" style={estilos.etiqueta}>{etiqueta}</Text>
+      {ayuda ? <Text android_hyphenationFrequency="normal" style={estilos.tenue}>{ayuda}</Text> : null}
       <View style={estilos.grupoDeOpciones} accessibilityRole="radiogroup" accessibilityLabel={etiqueta}>
         {opciones.map((o) => {
           const elegida = valor === o.valor;
@@ -272,12 +275,12 @@ export function CampoSiONo({
               onPress={() => onCambio(elegida ? '' : o.valor)}
               style={({ pressed }) => [estilos.boton, estilos.opcion, elegida ? estilos.boton_primario : estilos.boton_secundario, pressed && estilos.presionado]}
             >
-              <Text style={[estilos.textoBoton, elegida ? estilos.textoBoton_primario : estilos.textoBoton_secundario]}>{o.texto}</Text>
+              <Text android_hyphenationFrequency="normal" style={[estilos.textoBoton, elegida ? estilos.textoBoton_primario : estilos.textoBoton_secundario]}>{o.texto}</Text>
             </Pressable>
           );
         })}
       </View>
-      {pista && valor !== '' ? <Text style={estilos.tenue}>{pista}</Text> : null}
+      {pista && valor !== '' ? <Text android_hyphenationFrequency="normal" style={estilos.tenue}>{pista}</Text> : null}
     </View>
   );
 }
@@ -328,10 +331,10 @@ export function Segmentos<T extends string>({
             {o.icono ? (
               <View style={estilos.contenidoDeOpcion}>
                 <Icono nombre={o.icono} tamano={18} tono={elegida ? 'botonTexto' : 'texto'} />
-                <Text style={[estilos.textoDeSegmento, compactos && estilos.textoDeSegmentoCompacto, elegida && estilos.textoDeSegmentoElegido, estilos.textoConIcono]}>{o.texto}</Text>
+                <Text android_hyphenationFrequency="normal" style={[estilos.textoDeSegmento, compactos && estilos.textoDeSegmentoCompacto, elegida && estilos.textoDeSegmentoElegido, estilos.textoConIcono]}>{o.texto}</Text>
               </View>
             ) : (
-              <Text style={[estilos.textoDeSegmento, compactos && estilos.textoDeSegmentoCompacto, elegida && estilos.textoDeSegmentoElegido]}>{o.texto}</Text>
+              <Text android_hyphenationFrequency="normal" style={[estilos.textoDeSegmento, compactos && estilos.textoDeSegmentoCompacto, elegida && estilos.textoDeSegmentoElegido]}>{o.texto}</Text>
             )}
           </Pressable>
         );
@@ -347,18 +350,23 @@ export function Segmentos<T extends string>({
  *   de dos palabras («Mapa corporal») cede ancho y pasa a dos líneas; las de una palabra no se achican. Si no entran, por
  *   ejemplo con letra grande, bajan a otra fila, enteras.
  * - La elegida va en negrita y con la raya: el color no es la única señal. Rol `tablist` con `tab` adentro.
- * - Cada pestaña mide al menos 48 dp de alto.
+ * - Cada pestaña mide al menos 48 dp de alto. Con `fina` (Entrenamiento; crítica de Dirección del 2026-12-03), 36 dp de
+ *   alto con menos relleno y la letra predeterminada del teléfono, sin negrita fuerte; el área que se toca sigue en 48 dp
+ *   (`hitSlop`).
  */
 export function Pestanas<T extends string>({
   etiqueta,
   opciones,
   valor,
   alElegir,
+  fina = false,
 }: {
   etiqueta: string;
   opciones: readonly { readonly valor: T; readonly texto: string; readonly icono?: NombreDeIcono }[];
   valor: T;
   alElegir: (valor: T) => void;
+  /** Más baja y con menos relleno: la fila de pestañas no compite con el contenido. */
+  fina?: boolean;
 }) {
   const { width, fontScale } = useWindowDimensions();
   const unaFila = entranEnUnaFila(opciones, width - 2 * RELLENO_DE_LAS_PESTANAS, Math.max(1, fontScale));
@@ -373,21 +381,22 @@ export function Pestanas<T extends string>({
             accessibilityState={{ selected: elegida }}
             accessibilityLabel={o.texto}
             onPress={() => alElegir(o.valor)}
-            style={({ pressed }) => [estilos.pestana, { flexShrink: o.texto.includes(' ') ? 1 : 0 }, pressed && estilos.presionado]}
+            hitSlop={fina ? { top: 6, bottom: 6 } : undefined}
+            style={({ pressed }) => [estilos.pestana, fina && estilos.pestanaFina, { flexShrink: o.texto.includes(' ') ? 1 : 0 }, pressed && estilos.presionado]}
           >
             {o.icono ? (
               <View style={estilos.contenidoDeOpcion}>
                 <Icono nombre={o.icono} tamano={18} tono={elegida ? 'texto' : 'tenue'} />
-                <Text style={[estilos.textoDePestana, elegida && estilos.textoDePestanaElegida, estilos.textoConIcono]} numberOfLines={2}>
+                <Text android_hyphenationFrequency="normal" style={[estilos.textoDePestana, elegida && estilos.textoDePestanaElegida, fina && estilos.textoDePestanaFina, fina && elegida && estilos.textoDePestanaFinaElegida, estilos.textoConIcono]} numberOfLines={2}>
                   {o.texto}
                 </Text>
               </View>
             ) : (
-              <Text style={[estilos.textoDePestana, elegida && estilos.textoDePestanaElegida]} numberOfLines={2}>
+              <Text android_hyphenationFrequency="normal" style={[estilos.textoDePestana, elegida && estilos.textoDePestanaElegida, fina && estilos.textoDePestanaFina, fina && elegida && estilos.textoDePestanaFinaElegida]} numberOfLines={2}>
                 {o.texto}
               </Text>
             )}
-            <View style={[estilos.rayaDePestana, elegida && estilos.rayaDePestanaElegida]} />
+            <View style={[estilos.rayaDePestana, fina && estilos.rayaDePestanaFina, elegida && estilos.rayaDePestanaElegida]} />
           </Pressable>
         );
       })}
@@ -521,8 +530,8 @@ export function Casilla({
             <View style={estilos.lugarDeLaCaja}>
               <CajaDeCasilla marcada={marcada} presionada={pressed} deshabilitada={deshabilitada} />
             </View>
-            <Text style={estilos.textoDeCasilla}>
-              <Text style={estilos.negrita}>{titulo}</Text> — {texto}
+            <Text android_hyphenationFrequency="normal" style={estilos.textoDeCasilla}>
+              <Text android_hyphenationFrequency="normal" style={estilos.negrita}>{titulo}</Text> — {texto}
             </Text>
           </>
         )}
@@ -555,7 +564,7 @@ export function Aviso({ tipo, titulo, icono, children }: { tipo: TipoDeAviso; ti
   const dibujo = icono === undefined ? ICONO_DEL_AVISO[tipo] : icono;
   const cuerpo = (
     <>
-      {titulo ? <Text style={estilos.negrita}>{titulo}</Text> : null}
+      {titulo ? <Text android_hyphenationFrequency="normal" style={estilos.negrita}>{titulo}</Text> : null}
       {children}
     </>
   );
@@ -575,7 +584,7 @@ export function Seccion({ titulo, children, peligro = false, icono }: { titulo: 
   // DL-170: de vidrio, del nivel que le toca; lo de adentro baja un nivel. Con el vidrio apagado, la superficie de siempre.
   const { estilo, nivel } = useSuperficie();
   const encabezado = (
-    <Text style={[estilos.tituloDeSeccion, icono ? estilos.tituloConIcono : null]} accessibilityRole="header">
+    <Text android_hyphenationFrequency="normal" style={[estilos.tituloDeSeccion, icono ? estilos.tituloConIcono : null]} accessibilityRole="header">
       {titulo}
     </Text>
   );
@@ -597,7 +606,7 @@ export function Seccion({ titulo, children, peligro = false, icono }: { titulo: 
 /** Encabezado de una parte dentro de una sección. */
 export function Subtitulo({ children }: { children: ReactNode }) {
   return (
-    <Text style={estilos.subtitulo} accessibilityRole="header">
+    <Text android_hyphenationFrequency="normal" style={estilos.subtitulo} accessibilityRole="header">
       {children}
     </Text>
   );
@@ -644,12 +653,12 @@ export function EstadoVacio({
         <CajaDelIcono>
           <Icono nombre={icono} tamano={20} tono="azul" />
         </CajaDelIcono>
-        <Text style={estilos.tituloDelVacio} accessibilityRole="header">
+        <Text android_hyphenationFrequency="normal" style={estilos.tituloDelVacio} accessibilityRole="header">
           {titulo}
         </Text>
       </View>
-      <Text style={estilos.parrafo}>{queAparece}</Text>
-      <Text style={[estilos.parrafo, estilos.textoTenue]}>{siguientePaso}</Text>
+      <Text android_hyphenationFrequency="normal" style={estilos.parrafo}>{queAparece}</Text>
+      <Text android_hyphenationFrequency="normal" style={[estilos.parrafo, estilos.textoTenue]}>{siguientePaso}</Text>
       {accion ? <Boton texto={accion.texto} tipo="secundario" icono="derecha" iconoAlFinal onPress={accion.onPress} /> : null}
     </Superficie>
   );
@@ -701,8 +710,8 @@ export function Tarjeta({ children }: { children: ReactNode }) {
 export function Dato({ etiqueta, valor, apilado = false }: { etiqueta: string; valor: string; apilado?: boolean }) {
   return (
     <View style={apilado ? estilos.datoApilado : estilos.dato} accessible accessibilityLabel={valor ? `${etiqueta}: ${valor}` : etiqueta}>
-      <Text style={[estilos.etiquetaDeDato, !apilado && estilos.etiquetaEnFila]}>{etiqueta}</Text>
-      {valor ? <Text style={[estilos.valorDeDato, !apilado && estilos.valorEnFila]}>{valor}</Text> : null}
+      <Text android_hyphenationFrequency="normal" style={[estilos.etiquetaDeDato, !apilado && estilos.etiquetaEnFila]}>{etiqueta}</Text>
+      {valor ? <Text android_hyphenationFrequency="normal" style={[estilos.valorDeDato, !apilado && estilos.valorEnFila]}>{valor}</Text> : null}
     </View>
   );
 }
@@ -737,15 +746,31 @@ export const MAS_DETALLE = 'Más detalle';
 export function AyudaPorPasos({ titulo, pasos, children }: { titulo: string; pasos: readonly PasoDeAyuda[]; children?: ReactNode }) {
   const total = pasos.length;
   const [estado, despachar] = useReducer((e: EstadoDeLaAyuda, a: AccionDeLaAyuda) => ayudaTras(e, a, total), AYUDA_PLEGADA);
-  const controles = controlesDelPaso(estado.indice, total);
-  const paso = pasos[indiceDelPaso(estado.indice, total)];
-  if (!paso) return null;
+  if (!pasos[indiceDelPaso(estado.indice, total)]) return null;
   return (
     <Desplegable titulo={titulo} variante="ayuda" icono="pregunta" control={{ abierto: estado.abierta, alternar: () => despachar({ tipo: 'alternar' }) }}>
-      <View accessible accessibilityLabel={etiquetaDelPaso(estado.indice, pasos)} accessibilityLiveRegion="polite">
-        <Text style={estilos.contadorDelPaso}>{controles.contador}</Text>
-        <Text style={estilos.tituloDelPaso}>{paso.titulo}</Text>
-        <Text style={estilos.parrafo}>{paso.texto}</Text>
+      <PasosDeLaAyuda pasos={pasos} indice={estado.indice} despachar={despachar} />
+      {children ? (
+        <Desplegable titulo={MAS_DETALLE} variante="enlace">
+          {children}
+        </Desplegable>
+      ) : null}
+    </Desplegable>
+  );
+}
+
+/** El paso a la vista, los puntitos y «Anterior» / «Siguiente» (o «Listo»): lo mismo en el desplegable y en la hoja. */
+function PasosDeLaAyuda({ pasos, indice, despachar }: { pasos: readonly PasoDeAyuda[]; indice: number; despachar: (a: AccionDeLaAyuda) => void }) {
+  const total = pasos.length;
+  const controles = controlesDelPaso(indice, total);
+  const paso = pasos[indiceDelPaso(indice, total)];
+  if (!paso) return null;
+  return (
+    <>
+      <View accessible accessibilityLabel={etiquetaDelPaso(indice, pasos)} accessibilityLiveRegion="polite">
+        <Text android_hyphenationFrequency="normal" style={estilos.contadorDelPaso}>{controles.contador}</Text>
+        <Text android_hyphenationFrequency="normal" style={estilos.tituloDelPaso}>{paso.titulo}</Text>
+        <Text android_hyphenationFrequency="normal" style={estilos.parrafo}>{paso.texto}</Text>
       </View>
       {/* Los puntitos solo acompañan: «Paso 1 de 3» ya lo dice, y el lector no los recorre. */}
       <View style={estilos.puntosDelPaso} accessible={false} importantForAccessibility="no-hide-descendants">
@@ -767,15 +792,73 @@ export function AyudaPorPasos({ titulo, pasos, children }: { titulo: string; pas
           />
         </View>
       </View>
-      {children ? (
-        <Desplegable titulo={MAS_DETALLE} variante="enlace">
-          {children}
-        </Desplegable>
-      ) : null}
-    </Desplegable>
+    </>
   );
 }
 
+/**
+ * La ayuda de una pantalla en una hoja (crítica de Dirección del 2026-12-03, 0.36 · A): la abre el (?) de la cabecera
+ * (`ayuda-en-la-cabecera.ts`). Los mismos pasos de `AyudaPorPasos` y, si los hay, «Más detalle» plegado. «Listo» en el
+ * último paso o «Cerrar» la cierran; al volver a abrirla, empieza en el paso 1.
+ */
+export function HojaDeAyuda({
+  titulo,
+  pasos,
+  detalle,
+  visible,
+  alCerrar,
+  verLaGuia,
+}: {
+  titulo: string;
+  pasos: readonly PasoDeAyuda[];
+  detalle?: ReactNode;
+  visible: boolean;
+  alCerrar: () => void;
+  /** La guía de la primera vez de la pantalla, si la tiene (maqueta del 2026-12-03): «Ver la guía de nuevo» cierra la hoja y la vuelve a mostrar. */
+  verLaGuia?: { readonly texto: string; readonly alTocar: () => void };
+}) {
+  const total = pasos.length;
+  // Abierta: el paso a la vista (la misma regla de `ayudaTras`). Al cerrar, vuelve al paso 1.
+  const [estado, setEstado] = useState<EstadoDeLaAyuda>({ abierta: true, indice: 0 });
+  const cerrar = () => {
+    setEstado({ abierta: true, indice: 0 });
+    alCerrar();
+  };
+  const accion = (a: AccionDeLaAyuda) => {
+    const tras = ayudaTras(estado, a, total);
+    // «Listo» en el último paso pliega la ayuda: en la hoja, la cierra.
+    if (!tras.abierta) return cerrar();
+    setEstado(tras);
+  };
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={cerrar}>
+      <View style={estilos.fondoDeLaHojaDeAyuda}>
+        <View style={estilos.hojaDeAyuda} accessibilityViewIsModal>
+          <Text android_hyphenationFrequency="normal" style={estilos.tituloDeLaHojaDeAyuda} accessibilityRole="header">
+            {titulo}
+          </Text>
+          <PasosDeLaAyuda pasos={pasos} indice={estado.indice} despachar={accion} />
+          {detalle ? (
+            <Desplegable titulo={MAS_DETALLE} variante="enlace">
+              {detalle}
+            </Desplegable>
+          ) : null}
+          {verLaGuia ? (
+            <Boton
+              texto={verLaGuia.texto}
+              tipo="secundario"
+              onPress={() => {
+                cerrar();
+                verLaGuia.alTocar();
+              }}
+            />
+          ) : null}
+          <Boton texto="Cerrar" tipo="enlace" onPress={cerrar} />
+        </View>
+      </View>
+    </Modal>
+  );
+}
 /**
  * El desplegable común de la APK (PV-4 y AV-01, DL-166; GUIA-UX-UI III.7): contenido plegado detrás de un encabezado
  * tocable con su título y, si hace falta, un detalle («22 medidas»). Se pliega lo que explica, nunca lo que hace falta
@@ -819,8 +902,8 @@ export function Desplegable({
       >
         {icono ? <Icono nombre={icono} tamano={20} tono="tenue" /> : null}
         <View style={estilos.textoDeDesplegable}>
-          <Text style={seccion ? estilos.tituloDeDesplegable : estilos.tituloDeAyuda}>{titulo}</Text>
-          {detalle ? <Text style={estilos.tenue}>{detalle}</Text> : null}
+          <Text android_hyphenationFrequency="normal" style={seccion ? estilos.tituloDeDesplegable : estilos.tituloDeAyuda}>{titulo}</Text>
+          {detalle ? <Text android_hyphenationFrequency="normal" style={estilos.tenue}>{detalle}</Text> : null}
         </View>
         <Chevron abierto={abierto} />
       </Pressable>
@@ -848,7 +931,7 @@ export function Insignia({ texto, hecha = false, etiqueta, icono }: { texto: str
   return (
     <View style={[estilos.insignia, estiloDeLaEtiqueta(PALETAS[tema], nivel, prendido), dibujo ? estilos.insigniaConIcono : null]} accessible accessibilityLabel={etiqueta ? `${etiqueta}: ${texto}` : texto}>
       {dibujo ? <Icono nombre={dibujo} tamano={15} tono={hecha ? 'exito' : 'tenue'} /> : null}
-      <Text style={estilos.textoInsignia}>{texto}</Text>
+      <Text android_hyphenationFrequency="normal" style={estilos.textoInsignia}>{texto}</Text>
     </View>
   );
 }
@@ -922,6 +1005,11 @@ export const estilos = estilosPorTema((COLOR) => ({
   textoDePestanaElegida: { fontWeight: '800', color: COLOR.texto },
   rayaDePestana: { alignSelf: 'stretch', height: 3, marginTop: 6, borderRadius: 2, backgroundColor: 'transparent' },
   rayaDePestanaElegida: { backgroundColor: COLOR.acento },
+  // La variante fina: 36 dp, menos relleno y la letra del teléfono (14 sp, la predeterminada), sin negrita fuerte.
+  pestanaFina: { minHeight: 36, paddingTop: 4 },
+  textoDePestanaFina: { fontSize: 14, lineHeight: 18, fontWeight: '400' },
+  textoDePestanaFinaElegida: { fontWeight: '700' },
+  rayaDePestanaFina: { height: 2, marginTop: 4 },
   etiqueta: { fontSize: 16, fontWeight: '600', color: COLOR.texto, marginBottom: 4 },
   entrada: { minHeight: 48, borderWidth: 1, borderColor: COLOR.bordeControl, borderRadius: 8, paddingHorizontal: 12, fontSize: 16, color: COLOR.texto, backgroundColor: COLOR.superficie },
   entradaConError: { borderColor: COLOR.error, borderWidth: 2 },
@@ -984,6 +1072,9 @@ export const estilos = estilosPorTema((COLOR) => ({
   puntoDelPasoActual: { backgroundColor: COLOR.acento },
   // Los dos botones lado a lado; con letra grande, cada uno baja a su línea entero.
   botonesDelPaso: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10 },
+  fondoDeLaHojaDeAyuda: { flex: 1, justifyContent: 'flex-end', backgroundColor: COLOR.velo, padding: 12 },
+  hojaDeAyuda: { borderRadius: 18, padding: 16, gap: 10, borderWidth: 1, borderColor: COLOR.borde, backgroundColor: COLOR.superficieElevada },
+  tituloDeLaHojaDeAyuda: { fontSize: 18, lineHeight: 24, fontWeight: '800', color: COLOR.texto },
   botonDelPaso: { flexGrow: 1, flexBasis: 130 },
   desplegable: { borderTopWidth: 1, borderTopColor: COLOR.borde, marginTop: 8 },
   desplegableConVidrio: { borderTopColor: COLOR.vidrioFilo },

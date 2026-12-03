@@ -81,7 +81,11 @@ export function partesDelValor(punto: { readonly value: number; readonly unit: s
  * **Apilada** en una tarjeta angosta o con letra grande: el cambio va debajo del valor, alineado con él, en una línea
  * que se parte si hace falta. Al costado se apretaba, y alineado a la derecha debajo del valor se leía mal.
  */
-export function ValorYCambio({ medida, tamano, angosta = false }: { medida: MedidaDeLaToma; tamano: number; angosta?: boolean }) {
+/**
+ * El valor grande y el cambio. `sinMotivo` (0.36 · C, Dirección 2026-12-03): con el gráfico a la vista, el motivo de que no
+ * haya cambio («Sin una toma anterior comparable en el período») no se escribe: el gráfico ya lo dice.
+ */
+export function ValorYCambio({ medida, tamano, angosta = false, sinMotivo = false }: { medida: MedidaDeLaToma; tamano: number; angosta?: boolean; sinMotivo?: boolean }) {
   const { fontScale } = useWindowDimensions();
   const valor = partesDelValor(medida.actual.punto);
   const cambio = partesDelCambio(medida);
@@ -98,13 +102,15 @@ export function ValorYCambio({ medida, tamano, angosta = false }: { medida: Medi
         {cambio.tipo === 'diferencia' ? (
           <View style={estilos.cambioEnLinea}>
             {cambio.flecha ? <Icono nombre={cambio.flecha} tamano={18} tono="acento" /> : null}
-            <Text style={[estilos.respectoEnLinea, estilos.textoDelCambioEnLinea]}>
+            <Text style={[estilos.respectoEnLinea, estilos.textoDelCambioEnLinea]} android_hyphenationFrequency="normal">
               <Text style={estilos.diferencia}>{cambio.diferencia}</Text>
               {` ${cambio.respecto}`}
             </Text>
           </View>
-        ) : (
-          <Text style={estilos.motivo}>{cambio.motivo}</Text>
+        ) : sinMotivo ? null : (
+          <Text style={estilos.motivo} android_hyphenationFrequency="normal">
+            {cambio.motivo}
+          </Text>
         )}
       </View>
     );
@@ -118,10 +124,14 @@ export function ValorYCambio({ medida, tamano, angosta = false }: { medida: Medi
             {cambio.flecha ? <Icono nombre={cambio.flecha} tamano={18} tono="acento" /> : null}
             <Text style={estilos.diferencia}>{cambio.diferencia}</Text>
           </View>
-          <Text style={estilos.respecto}>{cambio.respecto}</Text>
+          <Text style={estilos.respecto} android_hyphenationFrequency="normal">
+            {cambio.respecto}
+          </Text>
         </View>
-      ) : (
-        <Text style={estilos.motivo}>{cambio.motivo}</Text>
+      ) : sinMotivo ? null : (
+        <Text style={estilos.motivo} android_hyphenationFrequency="normal">
+          {cambio.motivo}
+        </Text>
       )}
     </View>
   );

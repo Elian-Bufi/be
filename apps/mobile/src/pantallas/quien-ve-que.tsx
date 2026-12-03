@@ -22,6 +22,7 @@
  * propia lectura (API-CMP-01, y los pedidos de API-RES-09 y API-HBT-08): si falla, no se dibujan y lo demás sigue igual.
  * Tu área (el B2) y el tratamiento de tus datos de salud (el A3) se siguen cambiando en el vínculo y en Privacidad.
  */
+import { AyudaEnLaCabecera } from '../ayuda-en-la-cabecera';
 import { useCallback, useState } from 'react';
 import type { HistoriaAnteriorDeUnArea } from '@be/domain';
 import { Text, View } from 'react-native';
@@ -37,7 +38,7 @@ import { AYUDA_DE_QUIEN_VE_QUE } from '../pasos-de-las-ayudas';
 import { lineaDe, quienMiro } from '../quien-miro';
 import { habitosParaLeer, quienVeQue } from '../quien-ve-que';
 import { TEXTOS_DE_LA_VUELTA as T } from '../textos-de-la-vuelta';
-import { AyudaPorPasos, Boton, Desplegable, estilosPorTema, Parrafo, Superficie, Titulo } from '../ui';
+import { Boton, Desplegable, estilosPorTema, Parrafo, Superficie, Titulo } from '../ui';
 import { NoSePudo, Verificando } from './tarjeta-de-inicio';
 
 export function PantallaDeQuienVeQue({ token, salir, ir }: { token: string; salir: (m: Salida) => void; ir: Ir }) {
@@ -93,7 +94,7 @@ export function PantallaDeQuienVeQue({ token, salir, ir }: { token: string; sali
       {vista ? (
         <>
           {/* Cómo se usa, en pasos y plegado debajo del título (Dirección, 2026-12-01). */}
-          <AyudaPorPasos titulo={AYUDA_DE_QUIEN_VE_QUE.titulo} pasos={AYUDA_DE_QUIEN_VE_QUE.pasos} />
+          <AyudaEnLaCabecera titulo={AYUDA_DE_QUIEN_VE_QUE.titulo} pasos={AYUDA_DE_QUIEN_VE_QUE.pasos} />
           <Superficie style={estilos.tarjeta}>
             <View style={estilos.cabeza}>
               <Icono nombre="candado" tamano={20} tono="acento" />
