@@ -37,10 +37,26 @@ export const ANCHO_DEL_BORDE_DEL_EJEMPLO = 2 * (RELLENO + 1);
  * Un ejemplo, si la persona no los ocultó. `cuando` completa «Así se va a ver cuando…» (`CUANDO_EN_LA_APP`). `chico`, para
  * una tarjeta angosta de Inicio: la marca sola arriba y «Ocultar ejemplos» al pie, para que nada se apriete.
  */
-export function Ejemplo({ cuando, chico = false, children }: { cuando: string; chico?: boolean; children: ReactNode }) {
-  const visibles = useEjemplosVisibles();
+export function Ejemplo({
+  cuando,
+  chico = false,
+  aviso,
+  children,
+}: {
+  cuando: string;
+  chico?: boolean;
+  /**
+   * La guía de la primera vez (maqueta del 2026-12-03): el aviso en lugar de «Así se va a ver cuando…» («Estos no son tus
+   * datos: así se trabaja en esta pantalla»). Con aviso, el ejemplo se ve aunque se hayan ocultado los ejemplos, y sin
+   * «Ocultar ejemplos»: es parte de la guía, que se cierra con «Saltear».
+   */
+  aviso?: string;
+  children: ReactNode;
+}) {
+  const guardados = useEjemplosVisibles();
+  const visibles = aviso ? true : guardados;
   if (visibles === null) return null;
-  const ocultar = <Boton texto={COPY_EJEMPLOS.ocultar} tipo="enlace" onPress={() => void preferenciaDeEjemplos.cambiar(false)} />;
+  const ocultar = aviso ? null : <Boton texto={COPY_EJEMPLOS.ocultar} tipo="enlace" onPress={() => void preferenciaDeEjemplos.cambiar(false)} />;
   if (!visibles) {
     return (
       <View style={estilos.oculto}>
@@ -51,13 +67,13 @@ export function Ejemplo({ cuando, chico = false, children }: { cuando: string; c
   return (
     <View style={[estilos.ejemplo, chico && estilos.chico]}>
       <View style={[estilos.cabeza, chico && estilos.cabezaChica]}>
-        <View accessible accessibilityLabel={COPY_EJEMPLOS.rotulo(cuando)} style={estilos.marca}>
+        <View accessible accessibilityLabel={aviso ? `${COPY_EJEMPLOS.marca}: ${aviso}` : COPY_EJEMPLOS.rotulo(cuando)} style={estilos.marca}>
           <Text style={estilos.textoDeLaMarca}>{COPY_EJEMPLOS.marca}</Text>
         </View>
         {chico ? null : ocultar}
       </View>
       <Text style={estilos.linea} importantForAccessibility="no" accessibilityElementsHidden>
-        {COPY_EJEMPLOS.asiSeVa(cuando)}
+        {aviso ?? COPY_EJEMPLOS.asiSeVa(cuando)}
       </Text>
       <View style={estilos.contenido} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         {children}

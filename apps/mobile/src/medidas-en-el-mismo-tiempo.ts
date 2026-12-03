@@ -227,6 +227,46 @@ export function fraseDeLasTomas(tomas: readonly TomaDelPeriodo[]): string | null
   return `${numero(tomas.length)} tomas desde el ${fechaCorta(primera.fecha)}. La última, el ${fechaCorta(ultima.fecha)}.`;
 }
 
+// ─── El recuadro con selector (maqueta del 2026-12-03) ──────────────────────────────────────────────────────────
+
+/**
+ * El nombre de cada fila en el selector del recuadro de Progreso: «Peso · Cintura · Pliegues · % grasa». Reemplaza las
+ * cuatro tarjetas largas de «Varias medidas en el mismo tiempo»: un solo recuadro, y el selector cambia el gráfico.
+ */
+export function nombreEnElSelector(metrica: string): string {
+  if (metrica === 'peso') return 'Peso';
+  if (metrica === 'perimetro-cintura') return 'Cintura';
+  if (metrica.startsWith('suma-')) return 'Pliegues';
+  if (metrica.startsWith('grasa-')) return '% grasa';
+  return nombreDeMetrica(metrica);
+}
+
+/** Un % siempre con su base: el % de grasa es «de la masa corporal». Sin %, nada. */
+export const baseDelPorcentaje = (unidad: string): string | null => (unidad === '%' ? 'de la masa corporal' : null);
+
+/**
+ * Qué tomas llevan su fecha debajo del gráfico: la primera, la última y las del medio que no se pisen con la anterior
+ * escrita ni con la última. `xs` son los lugares de las tomas, en dp; `minimo`, lo que ocupa una fecha con su aire.
+ */
+export function fechasQueEntran(xs: readonly number[], minimo: number): number[] {
+  if (xs.length === 0) return [];
+  const ultima = xs.length - 1;
+  const elegidas = [0];
+  for (let i = 1; i < ultima; i++) {
+    if (xs[i]! - xs[elegidas[elegidas.length - 1]!]! >= minimo && xs[ultima]! - xs[i]! >= minimo) elegidas.push(i);
+  }
+  if (ultima > 0 && xs[ultima]! - xs[elegidas[elegidas.length - 1]!]! >= minimo) elegidas.push(ultima);
+  else if (ultima > 0) elegidas[elegidas.length - 1] = ultima;
+  return elegidas;
+}
+
+/** «El 25 ago no tuvo la medida: la línea se corta.»; `null` si todas las tomas la tienen. */
+export function notaDeLosHuecos(fila: FilaDelMismoTiempo, tomas: readonly TomaDelPeriodo[]): string | null {
+  const sin = tomasSinLaMedida(fila, tomas);
+  if (sin.length === 0) return null;
+  return sin.length === 1 ? `El ${sin[0]} no tuvo esta medida: la línea se corta.` : `El ${enLista(sin)} no tuvieron esta medida: la línea se corta.`;
+}
+
 // ─── La geometría de un gráfico chico ───────────────────────────────────────────────────────────────────────────
 
 export interface TiraDibujada {

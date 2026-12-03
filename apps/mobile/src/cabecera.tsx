@@ -29,7 +29,8 @@ import { Animated, Image, Pressable, Text, View } from 'react-native';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { AVISOS_DE_PRUEBA_VISIBLES } from './ambiente';
 import { useApariencia } from './apariencia';
-import { useAyudaVigente } from './ayuda-en-la-cabecera';
+import { registrarElBotonDeAyuda, useAyudaVigente } from './ayuda-en-la-cabecera';
+import { useGuiaVigente } from './guia-en-la-pantalla';
 import { HojaDeAyuda } from './ui';
 import { useState } from 'react';
 
@@ -77,6 +78,8 @@ export function Cabecera({
   const { tema } = useApariencia();
   const ayuda = useAyudaVigente();
   const [ayudaAbierta, setAyudaAbierta] = useState(false);
+  // La guía de la primera vez de la pantalla, si la tiene: «Ver la guía de nuevo» en la hoja (maqueta del 2026-12-03).
+  const guia = useGuiaVigente();
   const botonesALaDerecha = (ayuda ? 1 : 0) + (conSesion && abrirNovedades ? 1 : 0);
   return (
     <View style={estilos.cabecera}>
@@ -106,7 +109,7 @@ export function Cabecera({
         <View style={[estilos.lado, estilos.derecha]}>
           {/* 0.36 · A (Dirección, 2026-12-03): la ayuda de la pantalla, al lado de la campana y con su estilo. Sin ayuda, nada. */}
           {ayuda ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={TEXTO_DE_LA_AYUDA} accessibilityHint={ayuda.titulo} onPress={() => setAyudaAbierta(true)} style={({ pressed }) => [estilos.botonRedondo, pressed && estilos.presionado]}>
+            <Pressable accessibilityRole="button" accessibilityLabel={TEXTO_DE_LA_AYUDA} ref={registrarElBotonDeAyuda} accessibilityHint={ayuda.titulo} onPress={() => setAyudaAbierta(true)} style={({ pressed }) => [estilos.botonRedondo, pressed && estilos.presionado]}>
               <Icono nombre="pregunta" tamano={24} tono="texto" />
             </Pressable>
           ) : null}
@@ -124,7 +127,7 @@ export function Cabecera({
         </Text>
       ) : null}
       <LineaDeActualizacion activa={actualizando} />
-      {ayuda ? <HojaDeAyuda titulo={ayuda.titulo} pasos={ayuda.pasos} detalle={ayuda.detalle} visible={ayudaAbierta} alCerrar={() => setAyudaAbierta(false)} /> : null}
+      {ayuda ? <HojaDeAyuda titulo={ayuda.titulo} pasos={ayuda.pasos} detalle={ayuda.detalle} visible={ayudaAbierta} alCerrar={() => setAyudaAbierta(false)} verLaGuia={guia} /> : null}
     </View>
   );
 }

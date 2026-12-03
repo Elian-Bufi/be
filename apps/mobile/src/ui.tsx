@@ -801,7 +801,22 @@ function PasosDeLaAyuda({ pasos, indice, despachar }: { pasos: readonly PasoDeAy
  * (`ayuda-en-la-cabecera.ts`). Los mismos pasos de `AyudaPorPasos` y, si los hay, «Más detalle» plegado. «Listo» en el
  * último paso o «Cerrar» la cierran; al volver a abrirla, empieza en el paso 1.
  */
-export function HojaDeAyuda({ titulo, pasos, detalle, visible, alCerrar }: { titulo: string; pasos: readonly PasoDeAyuda[]; detalle?: ReactNode; visible: boolean; alCerrar: () => void }) {
+export function HojaDeAyuda({
+  titulo,
+  pasos,
+  detalle,
+  visible,
+  alCerrar,
+  verLaGuia,
+}: {
+  titulo: string;
+  pasos: readonly PasoDeAyuda[];
+  detalle?: ReactNode;
+  visible: boolean;
+  alCerrar: () => void;
+  /** La guía de la primera vez de la pantalla, si la tiene (maqueta del 2026-12-03): «Ver la guía de nuevo» cierra la hoja y la vuelve a mostrar. */
+  verLaGuia?: { readonly texto: string; readonly alTocar: () => void };
+}) {
   const total = pasos.length;
   // Abierta: el paso a la vista (la misma regla de `ayudaTras`). Al cerrar, vuelve al paso 1.
   const [estado, setEstado] = useState<EstadoDeLaAyuda>({ abierta: true, indice: 0 });
@@ -827,6 +842,16 @@ export function HojaDeAyuda({ titulo, pasos, detalle, visible, alCerrar }: { tit
             <Desplegable titulo={MAS_DETALLE} variante="enlace">
               {detalle}
             </Desplegable>
+          ) : null}
+          {verLaGuia ? (
+            <Boton
+              texto={verLaGuia.texto}
+              tipo="secundario"
+              onPress={() => {
+                cerrar();
+                verLaGuia.alTocar();
+              }}
+            />
           ) : null}
           <Boton texto="Cerrar" tipo="enlace" onPress={cerrar} />
         </View>

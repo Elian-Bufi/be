@@ -68,7 +68,7 @@ import { Boton, Segmentos } from '../ui';
 import { sombraDeVidrio } from '../vidrio';
 import { textoDeLaClase, textoDelCambio } from './progreso-de-una-medida';
 
-const IMAGEN: Readonly<Record<SexoDeLaLamina, ImageSourcePropType>> = {
+export const IMAGEN: Readonly<Record<SexoDeLaLamina, ImageSourcePropType>> = {
   HOMBRE: require('../../assets/figura/hombre-entero.png') as ImageSourcePropType,
   MUJER: require('../../assets/figura/mujer-entero.png') as ImageSourcePropType,
 };
@@ -88,7 +88,7 @@ const IMAGEN_DE_LA_ZONA: Readonly<Record<SexoDeLaLamina, Readonly<Record<'TREN_S
  * Cuánto se ve el cuerpo (DL-118): en Azul noche, el blanco del cuerpo competía con los valores y el cian; atenuado, los
  * sitios conservan su contraste y la figura sigue siendo la de la marca. En Claro, el contorno ya lo separa del fondo.
  */
-const OPACIDAD_DEL_CUERPO: Readonly<Record<Tema, number>> = { 'azul-noche': 0.8, claro: 1 };
+export const OPACIDAD_DEL_CUERPO: Readonly<Record<Tema, number>> = { 'azul-noche': 0.8, claro: 1 };
 /** Lo que mide el desvanecido donde la franja de una zona corta el cuerpo, en dp. */
 const ALTO_DEL_DESVANECIDO = 28;
 
@@ -97,10 +97,10 @@ const ALTO_DEL_DESVANECIDO = 28;
 export const estaEnLaFigura = esSitioDeLaFigura;
 
 /** El tema de la lámina que corresponde a cada apariencia de la APK (compositor: `light` y `blue`). */
-const TEMA_DE_LA_LAMINA = { claro: 'CLARO', 'azul-noche': 'AZUL' } as const satisfies Readonly<Record<Tema, 'CLARO' | 'AZUL'>>;
+export const TEMA_DE_LA_LAMINA = { claro: 'CLARO', 'azul-noche': 'AZUL' } as const satisfies Readonly<Record<Tema, 'CLARO' | 'AZUL'>>;
 
 /** Los colores de la lámina fuera del dibujo: tokens de cada tema (tema.ts), medidos por la prueba de contraste. */
-const laminaDe = (tema: Tema) => {
+export const laminaDe = (tema: Tema) => {
   const p = PALETAS[tema];
   return {
     fondo: p.laminaFondo,
@@ -120,7 +120,7 @@ type ColoresDeLamina = ReturnType<typeof laminaDe>;
  * El contorno de la silueta: la misma imagen, teñida y corrida 1,25 dp en ocho direcciones, debajo del cuerpo. En Claro
  * separa el cuerpo blanco del fondo (medido: de 1,01:1 a 1,19:1 sin contorno; el contorno llega a 4:1).
  */
-const CORRIMIENTOS_DEL_CONTORNO: readonly (readonly [number, number])[] = [
+export const CORRIMIENTOS_DEL_CONTORNO: readonly (readonly [number, number])[] = [
   [-1.25, 0],
   [1.25, 0],
   [0, -1.25],
@@ -469,7 +469,7 @@ function ListaDeNumeros({
  * Las capas de un sitio (`dibujo-de-la-figura.ts`), de abajo hacia arriba: un anillo es una elipse partida en su mitad
  * trasera y su mitad delantera; un punto, círculos concéntricos. Una capa sin color en el tema no se dibuja.
  */
-function CapasDelSitio({ sitio, colores }: { sitio: Pick<SitioDeLaFigura, 'cx' | 'cy' | 'anillo' | 'posterior'>; colores: ColoresDeLaFigura }) {
+export function CapasDelSitio({ sitio, colores }: { sitio: Pick<SitioDeLaFigura, 'cx' | 'cy' | 'anillo' | 'posterior'>; colores: ColoresDeLaFigura }) {
   const capas = sitio.anillo ? ANILLO_EN_EL_TELEFONO : sitio.posterior ? PLIEGUE_POSTERIOR_EN_EL_TELEFONO : PLIEGUE_EN_EL_TELEFONO;
   return (
     <G>

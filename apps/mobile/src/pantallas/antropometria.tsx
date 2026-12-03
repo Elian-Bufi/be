@@ -75,11 +75,14 @@ import { useSesionPerdida, type Ruta, type Salida, type VistaDeEvolucion } from 
 import { AYUDA_DE_MI_EVOLUCION, VISTAS_DE_MI_EVOLUCION } from '../pasos-de-las-ayudas';
 import { resumenDe, serieDeLaMedida } from '../serie-de-la-medida';
 import { enumerar } from '../textos-por-toma';
-import { Aviso, Ayuda, Boton, Cifra, Desplegable, estilosPorTema, Parrafo, Pestanas, Rotulo, Tarjeta, TituloSoloEnLaCabecera } from '../ui';
-import { estaEnLaFigura, FiguraDeLaToma } from './figura-de-la-toma';
+import { Aviso, Ayuda, Boton, Cifra, estilosPorTema, Parrafo, Pestanas, Tarjeta, TituloSoloEnLaCabecera } from '../ui';
+import type { PrimeraToma } from '../mapa-en-carrusel';
+import { GuiaDeLaPrimeraVez } from '../guia-en-la-pantalla';
+import { GUIAS_DE_MI_EVOLUCION } from '../guias-de-mi-evolucion';
+import { MapaEnCarrusel } from './mapa-en-carrusel';
 import { Indicadores } from './indicadores';
 import { Progreso } from './progreso';
-import { GraficoCompacto, textoDeLaClase, textoDelCambio } from './progreso-de-una-medida';
+import { GraficoCompacto } from './progreso-de-una-medida';
 
 type Datos = EvolucionResponse['data'];
 
@@ -211,6 +214,8 @@ const Evolucion = memo(function Evolucion({ datos, token, sexoDelPerfil }: { dat
   const toma = resumenDe(datos, mostrada.evaluacionId);
   if (!toma) return null;
   const otras = otrasTomasDelDia(tomas, mostrada.evaluacionId);
+  // Maqueta del 2026-12-03: el cambio del mapa y de Progreso es contra la primera toma del período, siempre.
+  const primera = resumenDe(datos, tomas[0]!.evaluacionId) ?? toma;
   const elegirMedida = (m: string | null) => setMedida(m);
   // «Ver su progreso» (desde el mapa): la misma medida, en Progreso, con su familia y el panel que la tiene.
   const verSuProgreso = (m: MedidaDeLaToma) => {
@@ -231,6 +236,8 @@ const Evolucion = memo(function Evolucion({ datos, token, sexoDelPerfil }: { dat
       {disponibles.length > 1 ? (
         <Pestanas etiqueta={COPY_ANTROPOMETRIA.queVer} opciones={disponibles.map((v) => ({ valor: v, texto: NOMBRE_DE_LA_VISTA[v] }))} valor={visible} alElegir={setVista} />
       ) : null}
+      {/* La guía de la primera vez de cada vista (maqueta del 2026-12-03): un ejemplo y sus pasos, una sola vez. */}
+      <GuiaDeLaPrimeraVez key={visible} guia={GUIAS_DE_MI_EVOLUCION[visible]} />
       {/* La toma: su fecha y cuál es, y las tomas que tienen datos para esta vista. Con qué fecha se compara lo dice cada
           tarjeta: cada medida puede tener otra anterior comparable (ajuste de Dirección del 2026-10-05). */}
       {/* «Última toma · 9 nov» (AV2-20): cuál es y su fecha, en una línea. Desde el 2026-12-03, texto chico y tenue, no un título. */}
@@ -242,14 +249,14 @@ const Evolucion = memo(function Evolucion({ datos, token, sexoDelPerfil }: { dat
       {mostrada !== elegida ? <Text style={estilos.otraToma}>{otraTomaQueLaElegida(visible, elegida, mostrada)}</Text> : null}
       {seVeElSelectorDeTomas(deLaVista.length) ? <SelectorDeToma tomas={deLaVista} elegida={mostrada.evaluacionId} alElegir={setPedida} periodo={periodo} /> : null}
       {otras.length > 0 ? <TomaQuePuedeEstarIncompleta toma={toma} otras={otras} /> : null}
-      {visible === 'MAPA' ? <MapaCorporal token={token} sexoDelPerfil={sexoDelPerfil} sexoDeLaToma={sexoDeLaToma} toma={toma} medida={medida} alElegir={elegirMedida} verSuProgreso={verSuProgreso} /> : null}
+      {visible === 'MAPA' ? <MapaCorporal token={token} sexoDelPerfil={sexoDelPerfil} sexoDeLaToma={sexoDeLaToma} toma={toma} primera={primera} medida={medida} alElegir={elegirMedida} verSuProgreso={verSuProgreso} /> : null}
       {visible === 'PROGRESO' ? (
         <>
-          <Progreso datos={datos} token={token} sexoDelPerfil={sexoDelPerfil} sexoDeLaToma={sexoDeLaToma} toma={toma} medida={medida} alElegir={elegirMedida} />
+          <Progreso datos={datos} token={token} sexoDelPerfil={sexoDelPerfil} sexoDeLaToma={sexoDeLaToma} toma={toma} primera={primera} medida={medida} alElegir={elegirMedida} />
           <Ayuda>
-            <Parrafo tenue>Arriba, el peso, la cintura, los pliegues y el % de grasa sobre el mismo tiempo: desde la primera toma del período hasta la última. Cada uno tiene su escala y escribe su primer valor al lado del primer punto.</Parrafo>
-            <Parrafo tenue>Progreso muestra cada sitio de una zona con su valor en la toma elegida y el cambio respecto de la anterior comparable. El número de cada tarjeta es el de su sitio en la figura.</Parrafo>
-            <Parrafo tenue>Los puntos están sobre las fechas reales del período: dos mediciones cercanas en el tiempo quedan cerca. La de la toma elegida va más grande y llena. Tocá una tarjeta para ver el gráfico grande, con cada medición.</Parrafo>
+            <Parrafo tenue>Arriba, un recuadro con un selector: el peso, la cintura, los pliegues o el porcentaje de grasa de la masa corporal. El gráfico muestra cada toma sobre su fecha, con la última escrita, y su cambio desde la primera toma del período.</Parrafo>
+            <Parrafo tenue>Debajo, cada sitio de una zona en un renglón, con su valor en la toma elegida y su cambio contra la primera toma. El número de cada renglón es el de su sitio en la figura.</Parrafo>
+            <Parrafo tenue>Los puntos están sobre las fechas reales del período: dos mediciones cercanas en el tiempo quedan cerca. Tocá un renglón para ver su gráfico y, en «Ver cada medición», el detalle de cada una.</Parrafo>
             <Parrafo tenue>{COPY_ANTROPOMETRIA.explicacionDelGrafico}</Parrafo>
             <Parrafo tenue>Si el torso tiene muchas medidas, se reparte en dos partes. Es la misma toma: cambiar de parte no cambia la fecha ni los valores.</Parrafo>
             <Parrafo tenue>{COPY_ANTROPOMETRIA.explicacionDeComparabilidad}</Parrafo>
@@ -358,15 +365,16 @@ function TomaQuePuedeEstarIncompleta({ toma, otras }: { toma: UltimaToma; otras:
 }
 
 /**
- * El mapa corporal: la figura con los valores de la toma, sin gráficos chicos (DL-118). Lo que la figura muestra queda
- * también en una lista plegada, con el cambio y la clase del dato: es la versión completa para leer, y la que recorre el
- * lector de pantalla, porque la figura no se recorre.
+ * El mapa corporal, en carrusel (maqueta aprobada el 2026-12-03): la figura grande, con las páginas Miembros y Tronco, y
+ * cada medida con su cambio contra la primera toma (`mapa-en-carrusel.tsx`). «La figura, en lista» ya no se ve: la
+ * figura dice dónde sale cada medida y cuánto mide. La lista queda para el lector de pantalla, que no recorre la figura.
  */
 function MapaCorporal({
   token,
   sexoDelPerfil,
   sexoDeLaToma,
   toma,
+  primera,
   medida,
   alElegir,
   verSuProgreso,
@@ -375,65 +383,20 @@ function MapaCorporal({
   sexoDelPerfil: SexoParaLosCalculos | null | undefined;
   sexoDeLaToma: SexoDeLaLamina | null;
   toma: UltimaToma;
+  primera: PrimeraToma;
   medida: string | null;
   alElegir: (metrica: string | null) => void;
   verSuProgreso: (m: MedidaDeLaToma) => void;
 }) {
-  const enLaFigura = toma.medidas.filter((m) => estaEnLaFigura(m.metrica));
   return (
     <View>
-      <FiguraDeLaToma token={token} sexoDelPerfil={sexoDelPerfil} sexoDeLaToma={sexoDeLaToma} medidas={toma.medidas} elegida={medida} alElegir={alElegir} verSuProgreso={verSuProgreso} />
-      {/* Sin la cuenta de medidas (AV2-20): el título dice qué es; el cambio de cada una, adentro. */}
-      <Desplegable titulo="La figura, en lista" detalle="Cada medida, con su cambio">
-        <ListaPorFamilia medidas={enLaFigura} />
-      </Desplegable>
+      <MapaEnCarrusel token={token} sexoDelPerfil={sexoDelPerfil} sexoDeLaToma={sexoDeLaToma} toma={toma} primera={primera} elegida={medida} alElegir={alElegir} verSuProgreso={verSuProgreso} />
       <Ayuda>
-        <Parrafo tenue>El mapa muestra los valores de una toma, con su fecha. Tocá un sitio o su fila para ver el cambio y su progreso.</Parrafo>
+        <Parrafo tenue>El mapa muestra los valores de una toma, con su fecha. Deslizá la figura o tocá «Miembros» y «Tronco» para pasar de un lado al otro. Tocá una medida para ver su progreso.</Parrafo>
         <Parrafo tenue>{COPY_ANTROPOMETRIA.explicacionDeFigura}</Parrafo>
-        <Parrafo tenue>{COPY_ANTROPOMETRIA.explicacionDeDiferencia}</Parrafo>
+        <Parrafo tenue>Cada medida dice su cambio contra la primera toma del período. Si esa toma no tiene la medida, lo dice con su fecha: un dato que falta no es un cero.</Parrafo>
         <Parrafo tenue>{QUE_PUEDE_FALTAR}</Parrafo>
       </Ayuda>
-    </View>
-  );
-}
-
-/** El orden de las familias en la lista: el de la lámina (perímetros, después pliegues). */
-const FAMILIAS: readonly FamiliaDeMedicion[] = ['MASA_Y_ESTATURA', 'PERIMETROS', 'PLIEGUES', 'DIAMETROS', 'OTRAS'];
-
-/** Las medidas de la toma agrupadas por familia, en el orden de la lámina, con un subtítulo por familia. */
-function ListaPorFamilia({ medidas }: { medidas: readonly MedidaDeLaToma[] }) {
-  return (
-    <>
-      {FAMILIAS.map((familia) => {
-        const deLaFamilia = medidas.filter((m) => (FAMILIA_DE_METRICA[m.metrica] ?? 'OTRAS') === familia);
-        if (deLaFamilia.length === 0) return null;
-        return (
-          <View key={familia}>
-            <Rotulo>{ETIQUETA_DE_FAMILIA[familia]}</Rotulo>
-            {deLaFamilia.map((m) => (
-              <FilaDeLaToma key={m.metrica} medida={m} />
-            ))}
-          </View>
-        );
-      })}
-    </>
-  );
-}
-
-/** Una medida de la lista: nombre y valor, el cambio respecto de la anterior comparable y la clase del dato. */
-function FilaDeLaToma({ medida }: { medida: MedidaDeLaToma }) {
-  // Una medida medida, con un decimal (AV2-25).
-  const valor = medidaConUnDecimal(medida.actual.punto.value, medida.actual.punto.unit);
-  const cambio = textoDelCambio(medida);
-  const clase = textoDeLaClase(medida);
-  return (
-    <View style={estilos.fila} accessible accessibilityLabel={[medida.nombre, valor, cambio, clase].filter(Boolean).join('. ')}>
-      <View style={estilos.cabezaDeFila}>
-        <Text style={estilos.nombre}>{medida.nombre}</Text>
-        <Text style={estilos.valor}>{valor}</Text>
-      </View>
-      <Text style={estilos.detalle}>{cambio}</Text>
-      {clase ? <Text style={estilos.detalle}>{clase}</Text> : null}
     </View>
   );
 }

@@ -80,6 +80,24 @@ export function useAyudaVigente(): AyudaDeLaPantalla | null {
 }
 
 /**
+ * El (?) de la cabecera, para que la guía de la primera vez (`guia-de-la-primera-vez.tsx`) lo señale en su último paso.
+ * La cabecera lo registra al dibujarlo y lo suelta al quitarlo.
+ */
+interface Medible {
+  measureInWindow(alMedir: (x: number, y: number, ancho: number, alto: number) => void): void;
+}
+let botonDeAyuda: Medible | null = null;
+export function registrarElBotonDeAyuda(boton: Medible | null): void {
+  botonDeAyuda = boton;
+}
+/** Dónde está el (?) en la ventana; `null` si la pantalla no tiene ayuda. */
+export function medirElBotonDeAyuda(): Promise<{ x: number; y: number; ancho: number; alto: number } | null> {
+  const boton = botonDeAyuda;
+  if (!boton) return Promise.resolve(null);
+  return new Promise((resolver) => boton.measureInWindow((x, y, ancho, alto) => resolver(ancho > 0 ? { x, y, ancho, alto } : null)));
+}
+
+/**
  * Lo mismo, como pieza: reemplaza a `<AyudaPorPasos>` donde estaba, sin dibujar nada. Los hijos son «Más detalle».
  */
 export function AyudaEnLaCabecera({ titulo, pasos, children }: { titulo: string; pasos: readonly PasoDeAyuda[]; children?: ReactNode }): null {
