@@ -9,8 +9,8 @@
  * - **Sin sesión** (portada, ingreso, registro, legales): el botón dice «Apariencia» y abre solo la apariencia.
  *
  * WP-TABLERO-ALTA-GAMA TB-05 (DL-163 D-2): en el espacio profesional, el círculo del botón lleva el monograma de la
- * cuenta, con el nombre con que la ven las personas, y el panel suma «Ocultar nombres», para mostrar la pantalla. Con
- * los nombres ocultos, el círculo lleva el ícono que lo avisa, en todas las páginas de /pro.
+ * cuenta, con el nombre con que la ven las personas. «Ocultar nombres» salió del panel (decisión de Dirección del
+ * 2026-12-03): ya no se ofrece ni se aplica (`nombres-ocultos.ts`).
  *
  * La apariencia es «Azul noche» (predeterminada) o «Claro». La preferencia se guarda en este navegador, no en la cuenta;
  * si no se puede guardar, vale solo por esta visita, y se dice. Elegir un tema no cambia nada más que la apariencia.
@@ -28,7 +28,6 @@ import { SEGUNDO_FACTOR_DEL_PROFESIONAL_EXIGIDO } from '@be/domain';
 import { COPY } from '../lib/copy';
 import { CERRANDO_SESION, useCerrarSesion } from '../lib/cerrar-sesion';
 import { useNombrePropio } from '../lib/nombre-propio';
-import { ponerNombresOcultos, useNombresOcultosElegido } from '../lib/nombres-ocultos';
 import { useSesion } from '../lib/sesion';
 import { Icono } from './icono';
 import { Retrato } from './retrato';
@@ -48,9 +47,7 @@ export function MenuDeCuenta() {
   // Cerrar la sesión es lo mismo acá y en «Antes de seguir» (`useCerrarSesion`).
   const { cerrar: cerrarSesion, cerrando, problema, olvidarProblema } = useCerrarSesion();
   const nombrePropio = useNombrePropio();
-  const ocultos = useNombresOcultosElegido();
   const fotoPropia = useFotoDePerfil(sesion?.identidadId ?? null);
-  const [ocultosGuardados, setOcultosGuardados] = useState(true);
 
   useEffect(() => {
     // Al montar, el atributo de la página, la opción marcada y la apariencia efectiva quedan iguales: la preferencia
@@ -99,16 +96,12 @@ export function MenuDeCuenta() {
       }}
     >
       <button ref={boton} type="button" className="menu-de-cuenta__boton" aria-expanded={abierto} aria-controls={`${id}-panel`} onClick={() => setAbierto(!abierto)}>
-        {/* El lugar del retrato: en el espacio profesional, el monograma de la cuenta (TB-05) o, con los nombres ocultos, el
-            ícono que lo avisa; fuera de él, un dibujo. La foto del profesional llega en la etapa B (TB-23). */}
+        {/* El lugar del retrato: en el espacio profesional, el monograma de la cuenta (TB-05); fuera de él, un dibujo. */}
         <span className="menu-de-cuenta__retrato">
-          {/* DL-219: con foto de perfil, la foto, en cualquier página (salvo con los nombres ocultos en el Espacio). */}
-          {enElEspacio && ocultos ? <Icono nombre="oculto" /> : fotoPropia.tipo === 'lista' ? <Retrato nombre={nombrePropio ?? 'Tu cuenta'} tamano="medio" identidad={sesion?.identidadId} /> : enElEspacio && nombrePropio ? <Retrato nombre={nombrePropio} tamano="medio" /> : <Icono nombre={conSesion ? 'persona' : tema} />}
+          {/* DL-219: con foto de perfil, la foto, en cualquier página. */}
+          {fotoPropia.tipo === 'lista' ? <Retrato nombre={nombrePropio ?? 'Tu cuenta'} tamano="medio" identidad={sesion?.identidadId} /> : enElEspacio && nombrePropio ? <Retrato nombre={nombrePropio} tamano="medio" /> : <Icono nombre={conSesion ? 'persona' : tema} />}
         </span>
-        <span className="menu-de-cuenta__palabra">
-          {conSesion ? 'Cuenta' : 'Apariencia'}
-          {enElEspacio && ocultos ? <span className="visualmente-oculto">, con los nombres ocultos</span> : null}
-        </span>
+        <span className="menu-de-cuenta__palabra">{conSesion ? 'Cuenta' : 'Apariencia'}</span>
         <Icono nombre={abierto ? 'arriba' : 'abajo'} tamano={18} />
       </button>
       {abierto ? (
@@ -164,19 +157,6 @@ export function MenuDeCuenta() {
             ))}
             <p className="nota">{guardable ? 'Se guarda en este navegador, no en tu cuenta.' : 'Este navegador no guarda preferencias: vale por esta visita.'}</p>
           </fieldset>
-          {/* TB-05: para mostrar la pantalla. Rige en todo el espacio profesional y cambia en el momento. */}
-          {enElEspacio ? (
-            <div className="menu-de-cuenta__ocultar">
-              <label>
-                <input type="checkbox" checked={ocultos} onChange={(e) => setOcultosGuardados(ponerNombresOcultos(e.target.checked))} aria-describedby={`${id}-ocultar`} />
-                <Icono nombre="oculto" />
-                Ocultar nombres
-              </label>
-              <p id={`${id}-ocultar`} className="nota">
-                Para mostrar la pantalla: cada persona se ve por su referencia, sin iniciales. {guardable && ocultosGuardados ? 'Se guarda en este navegador.' : 'Vale por esta visita.'}
-              </p>
-            </div>
-          ) : null}
           {conSesion ? (
             <button type="button" className="menu-de-cuenta__opcion" onClick={() => void cerrarSesion()} disabled={cerrando}>
               <Icono nombre="salir" />

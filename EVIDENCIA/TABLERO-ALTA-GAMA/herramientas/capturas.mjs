@@ -400,7 +400,9 @@ async function capturarTodo() {
         mediciones.paginas.push(fila);
         console.log(`${NOMBRES[prefijo]} · ${nombre}: ${fila.peticionesAlAbrir} peticiones al abrir · ${JSON.stringify(fila.alto)}`);
       }
-      await recorrerConNombresOcultos(page, prefijo, diego, mediciones);
+      // 2026-12-03: «Ocultar nombres» salió del menú de la cuenta (decisión de Dirección) y ya no se aplica: no hay qué
+      // recorrer con los nombres ocultos. `recorrerConNombresOcultos` queda por si la opción vuelve.
+      void recorrerConNombresOcultos;
       await contexto.close();
     }
   } finally {

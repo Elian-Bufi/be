@@ -16962,28 +16962,6 @@ details[open] > summary:not([class])::before {
   font-size: 0.8rem;
 }
 
-/* «Ocultar nombres» va después de la apariencia, que ya trae la línea de abajo: lleva la suya hacia «Cerrar sesión». */
-.menu-de-cuenta__ocultar {
-  display: grid;
-  gap: 0.2rem;
-  margin: 0 0 0.25rem;
-  padding: 0 0.6rem 0.55rem;
-  border-bottom: 1px solid var(--borde);
-}
-
-.menu-de-cuenta__ocultar label {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.menu-de-cuenta__ocultar .nota {
-  margin: 0;
-}
-
 .novedad__icono .retrato {
   margin-top: -0.15rem;
 }
