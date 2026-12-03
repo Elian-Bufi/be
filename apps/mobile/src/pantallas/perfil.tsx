@@ -22,6 +22,7 @@ import { api } from '../api';
 import { SelectorDeApariencia } from '../apariencia';
 import { IconoDeZona } from '../barra-de-zonas';
 import { dia } from '../formato';
+import { AvatarDePerfil, TuFotoDePerfil } from '../foto-de-perfil';
 import { Icono, type NombreDeIcono } from '../icono';
 import { useLecturaRecordada } from '../lecturas';
 import { leerLista } from '../lecturas-de-las-zonas';
@@ -60,7 +61,7 @@ export function PantallaDePerfil({ token, salir, ir }: { token: string; salir: (
     profesionales: vinculos.r?.ok
       ? vinculos.r.datos.data
           .filter((v) => v.relationshipState !== 'FINALIZADO')
-          .map((v) => ({ id: v.relationshipId, nombre: v.professional.displayName, area: v.scope.code, desde: v.acceptedAt, enPausa: v.relationshipState === 'PAUSADO' }))
+          .map((v) => ({ id: v.relationshipId, profesionalId: v.professional.identityId, nombre: v.professional.displayName, area: v.scope.code, desde: v.acceptedAt, enPausa: v.relationshipState === 'PAUSADO' }))
       : undefined,
     paraResponder: filas,
     respondidos: bandeja.r?.ok ? bandeja.r.datos.solicitudes.filter((s) => s.status === 'RESPONDED').length : undefined,
@@ -80,9 +81,19 @@ export function PantallaDePerfil({ token, salir, ir }: { token: string; salir: (
     <View>
       {/* Quién sos: el nombre que ven tus profesionales y tu identificador BE, con «Compartir». */}
       <View style={estilos.quienSos}>
-        <View style={estilos.circulo}>
-          <Icono nombre="persona" tamano={24} tono="acento" />
-        </View>
+        {/* DL-219: tu foto, si tenés; si no, el ícono de siempre. El nombre está al lado: la foto es decorativa. */}
+        <AvatarDePerfil
+          token={token}
+          identidad={datos.identificador}
+          nombre={quien ?? ''}
+          tamano={56}
+          decorativo
+          respaldo={
+            <View style={estilos.circulo}>
+              <Icono nombre="persona" tamano={24} tono="acento" />
+            </View>
+          }
+        />
         <View style={estilos.textosDeQuien}>
           {quien === null ? (
             <Verificando />
@@ -112,6 +123,9 @@ export function PantallaDePerfil({ token, salir, ir }: { token: string; salir: (
         ) : null}
       </View>
 
+      {/* DL-219: «Tu foto», con la cámara o la galería y su recorte cuadrado. */}
+      <TuFotoDePerfil token={token} identidad={datos.identificador} nombre={quien} />
+
       <Rotulo>{T.tuInformacion}</Rotulo>
       <View style={estilos.baldosas}>
         {baldosasDePerfil(datos).map((b) => (
@@ -137,7 +151,7 @@ export function PantallaDePerfil({ token, salir, ir }: { token: string; salir: (
         {datos.profesionales?.map((p) => (
           <Fila
             key={p.id}
-            icono={<IconoDeZona zona={ZONA_DEL_ALCANCE[p.area as Alcance] ?? 'perfil'} color={COLOR.acento} />}
+            icono={<AvatarDePerfil token={token} identidad={p.profesionalId} nombre={p.nombre} tamano={32} decorativo respaldo={<IconoDeZona zona={ZONA_DEL_ALCANCE[p.area as Alcance] ?? 'perfil'} color={COLOR.acento} />} />}
             titulo={p.nombre}
             detalle={`${ETIQUETA_DE_ALCANCE[p.area as Alcance] ?? p.area} · ${T.desde(dia(p.desde))}${p.enPausa ? ' · en pausa' : ''}`}
             onPress={() => ir({ nombre: 'vinculo', id: p.id })}
