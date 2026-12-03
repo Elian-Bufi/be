@@ -4,12 +4,20 @@
  * - qué se ve de cada dato (su valor, o «Cargar» si falta: un faltante no es un cero);
  * - la línea de quién lo ve, con lo que dice la API de la autorización de los hábitos;
  * - qué decir después de guardar: sin calificar, sin avisos insistentes. Un 409 vuelve a leer y lo dice una vez.
+ *
+ * **«Tu día»** (propuesta de datos diarios del 2026-12-02, sin cambiar la API): con los 14 días que ya lee la app, cada
+ * dato muestra el de hoy y, debajo, una tira de los últimos 7 días (`tiraDelDato`). Un día sin el dato es un hueco,
+ * nunca un cero, y la tira no cuenta nada seguido: no es una racha. El sueño se carga con − y + de a 15 minutos, desde
+ * lo último que se cargó, y la hoja nombra la noche («del martes 1 al miércoles 2»).
  */
 import {
   COPY_REGISTRO_DIARIO as C,
   cuerpoParaGuardarElDato,
   DATOS_DEL_REGISTRO_DIARIO,
+  LIMITES_DEL_REGISTRO_DIARIO,
   textoDelDato,
+  textoDeSueno,
+  ultimosDiasCiviles,
   valorDelDato,
   type DatoDelRegistroDiario,
   type DiaDelRegistro,
@@ -17,9 +25,135 @@ import {
   type MiRegistroDiarioResponse,
   type Resultado,
 } from '@be/domain';
+import { diaDeLaSemana, diaYMes } from './formato';
 
 export const NOMBRE_DEL_DATO: Readonly<Record<DatoDelRegistroDiario, string>> = { pasos: C.pasos, peso: C.peso, sueno: C.sueno };
-export const PISTA_DEL_DATO: Readonly<Record<DatoDelRegistroDiario, string>> = { pasos: C.pistaPasos, peso: C.pistaPeso, sueno: C.pistaSueno };
+export const PISTA_DEL_DATO: Readonly<Record<DatoDelRegistroDiario, string>> = { pasos: C.pistaPasos, peso: `${C.pistaPeso} Con coma o punto, como quieras.`, sueno: C.pistaSueno };
+
+/** Los textos de «Tu día» que no están en el dominio: solo los usa la APK. */
+export const COPY_DE_TU_DIA = {
+  titulo: 'Tu día',
+  /** Va con la tilde de la familia de íconos delante (PA-06: ningún glifo hace de ícono). */
+  guardado: 'Guardado',
+  /** Para el lector de pantalla, al guardar. */
+  guardadoParaLeer: (nombre: string): string => `${nombre}: guardado.`,
+  sinDato: 'sin dato',
+  menos: 'Quince minutos menos',
+  mas: 'Quince minutos más',
+  escribirlo: 'Escribirlo',
+  usarMasYMenos: 'Usar − y +',
+  laNoche: (noche: string): string => `La noche ${noche}. Las horas que dormiste, no las que estuviste en la cama.`,
+  empiezaEnEseDia: 'Lo que cargaste para esa noche. De a 15 minutos.',
+  empiezaEnLaUltima: (texto: string): string => `Empieza en tu última noche cargada (${texto}). De a 15 minutos.`,
+} as const;
+
+/** El color de cada dato: el de su métrica en el website, en los dos temas (tokens de `tema.ts`). */
+export const COLOR_DEL_DATO = { pasos: 'metrica1', sueno: 'metrica2', peso: 'metrica3' } as const satisfies Readonly<Record<DatoDelRegistroDiario, string>>;
+
+// ─── La tira de 7 días ──────────────────────────────────────────────────────────────────────────────
+
+/** Cuántos días muestra la tira de cada dato en «Tu día». */
+export const DIAS_DE_LA_TIRA = 7;
+
+export interface DiaDeLaTira {
+  readonly fecha: string;
+  /** El dato de ese día, o `null`: un hueco, nunca un cero. */
+  readonly valor: number | null;
+  /**
+   * Dónde va su marca, de 0 a 1: el alto de la barra (pasos y sueño, desde cero) o la altura del punto (el peso, entre el
+   * menor y el mayor de la semana). `null` sin dato.
+   */
+  readonly altura: number | null;
+  /** «Pasos, martes 1: sin dato». */
+  readonly paraLeer: string;
+}
+
+export interface TiraDelDato {
+  readonly dato: DatoDelRegistroDiario;
+  /** Barras para lo que se suma en el día (pasos, sueño); puntos huecos para el peso de la balanza. */
+  readonly forma: 'barra' | 'punto';
+  /** Del más viejo a hoy. */
+  readonly dias: readonly DiaDeLaTira[];
+  /** Lo que lee TalkBack de la tira entera: cada día, con su texto. */
+  readonly paraLeer: string;
+}
+
+/** «martes 1»: el día de la semana y el número, para leer. */
+const diaParaLeer = (fecha: string): string => `${diaDeLaSemana(fecha)} ${Number(fecha.slice(8, 10))}`;
+
+/** La tira de un dato: los últimos 7 días hasta `hoy`, con lo que la app ya leyó (API-DIA-01 trae 14). */
+export function tiraDelDato(hoy: string, dias: readonly DiaDelRegistro[], dato: DatoDelRegistroDiario): TiraDelDato {
+  const porFecha = new Map(dias.map((d) => [d.date, d] as const));
+  const fechas = ultimosDiasCiviles(hoy, DIAS_DE_LA_TIRA).reverse();
+  const valores = fechas.map((f) => valorDelDato(porFecha.get(f) ?? null, dato));
+  const conDato = valores.filter((v): v is number => v !== null);
+  const forma = dato === 'peso' ? 'punto' : 'barra';
+  const mayor = conDato.length > 0 ? Math.max(...conDato) : 0;
+  const menor = conDato.length > 0 ? Math.min(...conDato) : 0;
+  const altura = (v: number): number => (forma === 'barra' ? (mayor > 0 ? v / mayor : 0) : mayor > menor ? (v - menor) / (mayor - menor) : 0.5);
+  const nombre = NOMBRE_DEL_DATO[dato];
+  const diasDeLaTira = fechas.map((fecha, i): DiaDeLaTira => {
+    const valor = valores[i]!;
+    return { fecha, valor, altura: valor === null ? null : altura(valor), paraLeer: `${nombre}, ${diaParaLeer(fecha)}: ${valor === null ? COPY_DE_TU_DIA.sinDato : textoDelDato(dato, valor)}` };
+  });
+  return { dato, forma, dias: diasDeLaTira, paraLeer: diasDeLaTira.map((d) => d.paraLeer).join('. ') };
+}
+
+// ─── El sueño, de a 15 minutos ──────────────────────────────────────────────────────────────────────
+
+/** Cuánto suma o resta cada toque de − y +: un cuarto de hora, el paso del dato (`LIMITES_DEL_REGISTRO_DIARIO`). */
+export const PASO_DEL_SUENO = LIMITES_DEL_REGISTRO_DIARIO.horasDeSueno.paso;
+
+/** Un toque de − (`-1`) o de + (`1`): de a 15 minutos, entre 0 y 24 horas, siempre en cuartos de hora. */
+export function sumarAlSueno(horas: number, sentido: 1 | -1): number {
+  const { minimo, maximo } = LIMITES_DEL_REGISTRO_DIARIO.horasDeSueno;
+  const enCuartos = Math.round(horas / PASO_DEL_SUENO) + sentido;
+  return Math.min(maximo, Math.max(minimo, enCuartos * PASO_DEL_SUENO));
+}
+
+/**
+ * Las horas de sueño de un día son las de la noche anterior (DL-209): la que va del día de antes a ese día. «del martes 1
+ * al miércoles 2», o con los meses si cambian: «del lunes 30 de noviembre al martes 1 de diciembre».
+ */
+export function nocheDelDia(fecha: string): string {
+  const anterior = ultimosDiasCiviles(fecha, 2)[1]!;
+  if (anterior.slice(0, 7) === fecha.slice(0, 7)) return `del ${diaParaLeer(anterior)} al ${diaParaLeer(fecha)}`;
+  return `del ${diaDeLaSemana(anterior)} ${diaYMes(anterior)} al ${diaDeLaSemana(fecha)} ${diaYMes(fecha)}`;
+}
+
+export type InicioDelSueno =
+  | { readonly origen: 'ESE_DIA' | 'ULTIMA'; readonly horas: number }
+  /** Nunca cargó el sueño: se escribe con el teclado; ningún número se propone. */
+  | { readonly origen: 'NINGUNO'; readonly horas: null };
+
+/**
+ * Desde dónde arrancan − y +: lo cargado para esa noche; si no, la última noche cargada en lo que la app ya leyó. Sin
+ * ninguna, no se propone un número: cualquiera sonaría a lo que «habría que» dormir.
+ */
+export function suenoParaEmpezar(fecha: string, dias: readonly DiaDelRegistro[]): InicioDelSueno {
+  const propio = valorDelDato(dias.find((d) => d.date === fecha) ?? null, 'sueno');
+  if (propio !== null) return { origen: 'ESE_DIA', horas: propio };
+  const ultima = [...dias].filter((d) => d.sleepHours !== null).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))[0];
+  return ultima ? { origen: 'ULTIMA', horas: ultima.sleepHours! } : { origen: 'NINGUNO', horas: null };
+}
+
+/** La línea debajo de las horas: desde dónde arrancó. */
+export function pistaDelInicioDelSueno(inicio: InicioDelSueno): string | null {
+  if (inicio.origen === 'ESE_DIA') return COPY_DE_TU_DIA.empiezaEnEseDia;
+  if (inicio.origen === 'ULTIMA') return COPY_DE_TU_DIA.empiezaEnLaUltima(textoDeSueno(inicio.horas));
+  return null;
+}
+
+/** Las horas para el lector de pantalla: «7 horas 15 minutos», «1 hora», «45 minutos». */
+export function suenoParaLeer(horas: number): string {
+  const minutosTotales = Math.round(horas * 60);
+  const h = Math.floor(minutosTotales / 60);
+  const m = minutosTotales % 60;
+  const textoDeHoras = `${h} ${h === 1 ? 'hora' : 'horas'}`;
+  const textoDeMinutos = `${m} ${m === 1 ? 'minuto' : 'minutos'}`;
+  if (h === 0) return textoDeMinutos;
+  return m === 0 ? textoDeHoras : `${textoDeHoras} ${textoDeMinutos}`;
+}
 /** El teclado de cada dato: los pasos sin coma; el peso y el sueño con ella. */
 export const TECLADO_DEL_DATO: Readonly<Record<DatoDelRegistroDiario, 'number-pad' | 'decimal-pad'>> = { pasos: 'number-pad', peso: 'decimal-pad', sueno: 'decimal-pad' };
 

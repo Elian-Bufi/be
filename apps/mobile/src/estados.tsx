@@ -24,7 +24,7 @@ export type FormaDeLaCarga = 'lista' | 'figura' | 'renglones' | 'plan';
 
 const ALTOS_DE_LA_CARGA: Readonly<Record<FormaDeLaCarga, readonly number[]>> = {
   lista: [72, 72, 72],
-  figura: [22, 56, 440, 56, 72],
+  figura: [22, 56, 306, 56, 72],
   renglones: [14, 14],
   plan: [22, 96, 96, 96],
 };

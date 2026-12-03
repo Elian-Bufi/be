@@ -6,8 +6,22 @@
  * Uso: cd apps/mobile && npx jest src/registro-diario-en-el-telefono.test.ts --runInBand (después de construir @be/domain).
  */
 import { describe, expect, test } from '@jest/globals';
-import { COPY_REGISTRO_DIARIO as C, MiRegistroDiarioResponseSchema } from '@be/domain';
-import { celdasDelDia, cuerpoDelDato, despuesDeGuardar, diaDe, lineaDeQuienLoVe } from './registro-diario-en-el-telefono';
+import { COPY_REGISTRO_DIARIO as C, leerDato, MiRegistroDiarioResponseSchema } from '@be/domain';
+import {
+  celdasDelDia,
+  COLOR_DEL_DATO,
+  cuerpoDelDato,
+  despuesDeGuardar,
+  diaDe,
+  lineaDeQuienLoVe,
+  nocheDelDia,
+  PISTA_DEL_DATO,
+  pistaDelInicioDelSueno,
+  sumarAlSueno,
+  suenoParaEmpezar,
+  suenoParaLeer,
+  tiraDelDato,
+} from './registro-diario-en-el-telefono';
 
 const lectura = MiRegistroDiarioResponseSchema.parse({
   data: {
@@ -46,5 +60,110 @@ describe('DL-209 · la tarjeta «Hoy» y «Tus últimos 14 días»', () => {
     expect(despuesDeGuardar({ ok: false, tipo: 'API', status: 409, codigo: 'VERSION_CONFLICT', issues: [] })).toEqual({ tipo: 'releer', texto: C.cambioEnOtroLado });
     expect(despuesDeGuardar({ ok: false, tipo: 'API', status: 403, codigo: 'ACTION_FORBIDDEN', issues: [] })).toEqual({ tipo: 'sin-a3', texto: C.necesitaA3 });
     expect(despuesDeGuardar({ ok: false, tipo: 'RED' })).toEqual({ tipo: 'error', texto: C.noSeGuardo });
+  });
+});
+
+/** Una semana con huecos, del jueves 26 de noviembre al miércoles 2 de diciembre, y un día viejo con sueño. */
+const semana = MiRegistroDiarioResponseSchema.parse({
+  data: {
+    today: '2026-12-02',
+    days: [
+      { date: '2026-11-20', version: 'v1', steps: null, weightKg: null, sleepHours: 6.5, provenance: 'SELF_REPORTED', recordedAt: '2026-11-20T11:00:00.000Z' },
+      { date: '2026-11-26', version: 'v1', steps: 6570, weightKg: 64.6, sleepHours: 7.25, provenance: 'SELF_REPORTED', recordedAt: '2026-11-26T11:00:00.000Z' },
+      { date: '2026-11-27', version: 'v1', steps: 9450, weightKg: null, sleepHours: 7, provenance: 'SELF_REPORTED', recordedAt: '2026-11-27T11:00:00.000Z' },
+      { date: '2026-11-28', version: 'v1', steps: 0, weightKg: 64.9, sleepHours: 7.5, provenance: 'SELF_REPORTED', recordedAt: '2026-11-28T11:00:00.000Z' },
+      { date: '2026-11-30', version: 'v1', steps: 7980, weightKg: null, sleepHours: null, provenance: 'SELF_REPORTED', recordedAt: '2026-11-30T11:00:00.000Z' },
+      { date: '2026-12-01', version: 'v1', steps: null, weightKg: 64.7, sleepHours: 7.5, provenance: 'SELF_REPORTED', recordedAt: '2026-12-01T11:00:00.000Z' },
+      { date: '2026-12-02', version: 'v1', steps: 6240, weightKg: null, sleepHours: 7.25, provenance: 'SELF_REPORTED', recordedAt: '2026-12-02T11:00:00.000Z' },
+    ],
+    sharing: { status: 'NOT_GIVEN', receivingProfessionals: 0 },
+  },
+}).data;
+
+describe('«Tu día» · la tira de 7 días, con huecos', () => {
+  test('siete días, del jueves 26 a hoy; el día sin dato es un hueco (null), nunca un cero, y un cero cargado es un cero', () => {
+    const pasos = tiraDelDato(semana.today, semana.days, 'pasos');
+    expect(pasos.dias.map((d) => d.fecha)).toEqual(['2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02']);
+    expect(pasos.dias.map((d) => d.valor)).toEqual([6570, 9450, 0, null, 7980, null, 6240]);
+    // El domingo 29 no tiene ninguna versión y el martes 1 no tiene pasos: dos huecos, sin alto.
+    expect(pasos.dias[3]!.altura).toBeNull();
+    expect(pasos.dias[5]!.altura).toBeNull();
+    // El sábado 28 tiene 0 pasos cargados: es un dato, con alto 0.
+    expect(pasos.dias[2]!.altura).toBe(0);
+    // Las barras, desde cero: la más alta, la del viernes 27.
+    expect(pasos.forma).toBe('barra');
+    expect(pasos.dias[1]!.altura).toBe(1);
+    expect(pasos.dias[0]!.altura).toBeCloseTo(6570 / 9450, 10);
+  });
+
+  test('TalkBack: cada día con su texto («Pasos, martes 1: sin dato»), y la tira entera los dice en orden', () => {
+    const pasos = tiraDelDato(semana.today, semana.days, 'pasos');
+    expect(pasos.dias[5]!.paraLeer).toBe('Pasos, martes 1: sin dato');
+    expect(pasos.dias[2]!.paraLeer).toBe('Pasos, sábado 28: 0');
+    expect(pasos.dias[6]!.paraLeer).toBe('Pasos, miércoles 2: 6.240');
+    expect(pasos.paraLeer.split('. ')).toEqual(pasos.dias.map((d) => d.paraLeer));
+    expect(tiraDelDato(semana.today, semana.days, 'sueno').dias[4]!.paraLeer).toBe('Sueño, lunes 30: sin dato');
+    expect(tiraDelDato(semana.today, semana.days, 'peso').dias[0]!.paraLeer).toBe('Peso, jueves 26: 64,6 kg');
+  });
+
+  test('el peso va en puntos entre el menor y el mayor de la semana; sin ningún dato, siete huecos', () => {
+    const peso = tiraDelDato(semana.today, semana.days, 'peso');
+    expect(peso.forma).toBe('punto');
+    expect(peso.dias.map((d) => d.valor)).toEqual([64.6, null, 64.9, null, null, 64.7, null]);
+    expect(peso.dias[0]!.altura).toBe(0);
+    expect(peso.dias[2]!.altura).toBe(1);
+    const vacia = tiraDelDato('2026-12-02', [], 'pasos');
+    expect(vacia.dias).toHaveLength(7);
+    expect(vacia.dias.every((d) => d.valor === null && d.altura === null)).toBe(true);
+  });
+
+  test('cada dato con el color de su métrica en el website: pasos, sueño y peso', () => {
+    expect(COLOR_DEL_DATO).toEqual({ pasos: 'metrica1', sueno: 'metrica2', peso: 'metrica3' });
+  });
+});
+
+describe('«Tu día» · el sueño de a 15 minutos y el nombre de la noche', () => {
+  test('− y + suman o restan un cuarto de hora, entre 0 y 24 horas', () => {
+    expect(sumarAlSueno(7.25, 1)).toBe(7.5);
+    expect(sumarAlSueno(7.25, -1)).toBe(7);
+    expect(sumarAlSueno(0, -1)).toBe(0);
+    expect(sumarAlSueno(24, 1)).toBe(24);
+    expect(sumarAlSueno(23.75, 1)).toBe(24);
+    // Cuatro toques son una hora, sin errores de coma flotante.
+    let horas = 6.75;
+    for (let i = 0; i < 4; i++) horas = sumarAlSueno(horas, 1);
+    expect(horas).toBe(7.75);
+  });
+
+  test('la noche de un día es la anterior: «del martes 1 al miércoles 2»; si cambia el mes, con los meses', () => {
+    expect(nocheDelDia('2026-12-02')).toBe('del martes 1 al miércoles 2');
+    expect(nocheDelDia('2026-12-01')).toBe('del lunes 30 de noviembre al martes 1 de diciembre');
+    expect(nocheDelDia('2027-01-01')).toBe('del jueves 31 de diciembre al viernes 1 de enero');
+  });
+
+  test('empieza en lo cargado para esa noche; si no, en la última noche cargada; si nunca cargó, no propone ningún número', () => {
+    expect(suenoParaEmpezar('2026-12-02', semana.days)).toEqual({ origen: 'ESE_DIA', horas: 7.25 });
+    // El domingo 29 no tiene nada: arranca en la última cargada, la del miércoles 2.
+    expect(suenoParaEmpezar('2026-11-29', semana.days)).toEqual({ origen: 'ULTIMA', horas: 7.25 });
+    expect(suenoParaEmpezar('2026-12-02', [])).toEqual({ origen: 'NINGUNO', horas: null });
+    expect(pistaDelInicioDelSueno({ origen: 'ULTIMA', horas: 7.5 })).toBe('Empieza en tu última noche cargada (7 h 30 min). De a 15 minutos.');
+    expect(pistaDelInicioDelSueno({ origen: 'NINGUNO', horas: null })).toBeNull();
+  });
+
+  test('el lector dice las horas con palabras', () => {
+    expect(suenoParaLeer(7.25)).toBe('7 horas 15 minutos');
+    expect(suenoParaLeer(1)).toBe('1 hora');
+    expect(suenoParaLeer(0.75)).toBe('45 minutos');
+    expect(suenoParaLeer(8)).toBe('8 horas');
+  });
+});
+
+describe('«Tu día» · el peso con coma o punto', () => {
+  test('64,8 y 64.8 son el mismo peso; la pista lo dice', () => {
+    expect(leerDato('peso', '64,8')).toEqual({ ok: true, valor: 64.8 });
+    expect(leerDato('peso', '64.8')).toEqual({ ok: true, valor: 64.8 });
+    expect(leerDato('peso', ' 72,45 ')).toEqual({ ok: true, valor: 72.45 });
+    expect(leerDato('peso', '64,8,1').ok).toBe(false);
+    expect(PISTA_DEL_DATO.peso).toContain('Con coma o punto');
   });
 });
