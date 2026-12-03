@@ -8,7 +8,7 @@
  * - Sin juicios ni puntajes: el resultado se dice con su nombre y con lo que significa para tu plan (REG-06-117 y 125).
  * Se abren desde «Plan» de Nutrición o de Entrenamiento, o desde la novedad de una revisión.
  */
-import { COPY_REVISIONES_PROPIAS, ETIQUETA_DE_RESULTADO, type Resultado, type Revision, type RevisionDeEntrenamiento } from '@be/domain';
+import { COPY_REVISIONES_PROPIAS, ETIQUETA_DE_RESULTADO, NOMBRE_DEL_GRAFICO_DE_LA_REVISION, type Resultado, type Revision, type RevisionDeEntrenamiento } from '@be/domain';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { api } from '../api';
@@ -109,6 +109,19 @@ export function PantallaDeRevision({ token, area, id, salir }: { token: string; 
       <Seccion titulo="Por qué">
         <Parrafo>{r.rationale}</Parrafo>
       </Seccion>
+      {/* DL-220 (REV-A): los gráficos que tu profesional adjuntó, con su nombre, su período y su nota. La app no los
+          dibuja: la nota dice qué vio en cada uno. Las revisiones de antes no traen ninguno y no muestran nada. */}
+      {r.attachedCharts && r.attachedCharts.length > 0 ? (
+        <Seccion titulo={COPY_REVISIONES_PROPIAS.graficosAdjuntos}>
+          {r.attachedCharts.map((g, i) => (
+            <View key={`${g.chart}-${i}`} style={estilos.grafico}>
+              <Text style={estilos.titulo}>{NOMBRE_DEL_GRAFICO_DE_LA_REVISION[g.chart]?.titulo ?? COPY_REVISIONES_PROPIAS.graficoSinNombre}</Text>
+              <Text style={estilos.tenue}>{`${dia(`${g.period.start}T12:00:00Z`)} al ${dia(`${g.period.end}T12:00:00Z`)}`}</Text>
+              {g.note.trim() ? <Parrafo>{g.note}</Parrafo> : null}
+            </View>
+          ))}
+        </Seccion>
+      ) : null}
       <Seccion titulo="Lo que sigue">
         <Parrafo>{r.nextAction.description}</Parrafo>
         {r.nextAction.nextReviewAt ? <Dato etiqueta="Próxima revisión" valor={dia(`${r.nextAction.nextReviewAt}T12:00:00Z`)} /> : null}
@@ -128,4 +141,5 @@ const estilos = estilosPorTema((COLOR) => ({
   tenue: { fontSize: 13, color: COLOR.tenue, marginTop: 4 },
   resultado: { fontSize: 18, fontWeight: '700', color: COLOR.texto, marginBottom: 4 },
   pie: { marginTop: 8 },
+  grafico: { borderWidth: 1, borderColor: COLOR.borde, borderRadius: 12, padding: 12, marginBottom: 8 },
 }));
