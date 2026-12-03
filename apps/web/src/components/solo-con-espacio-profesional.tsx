@@ -1,0 +1,48 @@
+'use client';
+
+/**
+ * DL-218 (Elián, 2026-12-03) · la compuerta de `/pro`: una cuenta sin el espacio profesional nunca entra. Una cuenta nueva
+ * cayó en «Espacio profesional», con la barra del profesional y «No encontramos un recurso disponible para esta acción».
+ * - **Con el espacio profesional** (la API lo informa, `useRoles`): va la página, como siempre.
+ * - **Sin él:** a su Inicio de persona (`/account/home`), que muestra arriba su pedido para ser profesional si lo tiene. Se
+ *   dice en una línea mientras va, sin la barra del profesional.
+ * - **Mientras se lee,** el encabezado sin barra: ninguna de las dos barras es todavía la que corresponde.
+ * - **Sin sesión, o sin respuesta de la API,** cada página hace lo de siempre (mandar a entrar, o «Reintentar»).
+ * Lo que se muestra no autoriza nada: cada lectura del espacio la decide la API.
+ */
+import { useRouter } from 'next/navigation';
+import { useEffect, type ReactNode } from 'react';
+import { INICIO_DE_LA_PERSONA } from '../lib/copy';
+import { useRoles } from '../lib/roles';
+import { useSesion } from '../lib/sesion';
+import { Encabezado } from './encabezado';
+import { Cargando } from './estados';
+
+export const TE_LLEVAMOS_A_TU_INICIO = 'Tu cuenta todavía no tiene el Espacio profesional: te llevamos a tu Inicio…';
+
+export function SoloConEspacioProfesional({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const { sesion } = useSesion();
+  const { lectura } = useRoles();
+  const sinEspacio = lectura.tipo === 'listo' && !lectura.roles.esProfesional;
+
+  useEffect(() => {
+    if (sinEspacio) router.replace(INICIO_DE_LA_PERSONA);
+  }, [sinEspacio, router]);
+
+  if (!sesion || lectura.tipo === 'error' || (lectura.tipo === 'listo' && lectura.roles.esProfesional)) return <>{children}</>;
+  return (
+    <>
+      <Encabezado campana={false} />
+      <main id="contenido" className="contenido">
+        {sinEspacio ? (
+          <p className="nota" role="status">
+            {TE_LLEVAMOS_A_TU_INICIO}
+          </p>
+        ) : (
+          <Cargando forma="tarjeta" filas={3} />
+        )}
+      </main>
+    </>
+  );
+}

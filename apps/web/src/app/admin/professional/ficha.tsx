@@ -28,6 +28,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { AvisoFlotante } from '../../../components/ayuda';
 import { BloqueDeEstado, Cargando, EstadoVacio } from '../../../components/estados';
 import { Icono } from '../../../components/icono';
+import { Retrato } from '../../../components/retrato';
 import { apiAdministrativa } from '../../../lib/api-administrativa';
 import { ICONO_DE_FALLA, motivoDeFalla, razonDeFalla, type MotivoDeFalla } from '../../../lib/fallas';
 import { dia, horaDelDia } from '../../../lib/formato';
@@ -56,6 +57,28 @@ function ordenarDecisiones(decisiones: readonly DecisionAdministrativa[]): Decis
   const sigue = PASO_QUE_SIGUE(decisiones);
   const peso = (d: DecisionAdministrativa): number => (d === sigue ? 0 : DECISIONES_DE_PELIGRO.has(d) ? 3 : d === 'OBSERVE' ? 2 : 1);
   return [...decisiones].sort((a, b) => peso(a) - peso(b));
+}
+
+/**
+ * DL-218 (Dirección, 2026-12-03) · qué hace cada una de las dos decisiones que cortan: suspender pone en pausa la
+ * verificación; retirar la habilitación deja la credencial verificada pero BE deja de habilitarlo. Las dos cortan al
+ * instante y conservan la historia y los vínculos.
+ */
+function DiferenciaDeLasDecisiones({ decisiones }: { decisiones: readonly DecisionAdministrativa[] }) {
+  const D = COPY_ADMINISTRACION.diferenciaDeLasDecisiones;
+  const cuales = (['SUSPEND', 'WITHDRAW_ENABLEMENT'] as const).filter((d) => decisiones.includes(d));
+  return (
+    <div className="area-de-la-ficha__diferencia">
+      <ul>
+        {cuales.map((d) => (
+          <li key={d}>
+            <strong>{COPY_ADMINISTRACION.nombreDeLaDecision[d]}:</strong> {D[d]}
+          </li>
+        ))}
+      </ul>
+      <p className="nota">{D.lasDos}</p>
+    </div>
+  );
 }
 
 function TarjetaDelArea({ area, onDecidir }: { area: AreaDeLaFicha; onDecidir: (d: DecisionAdministrativa) => void }) {
@@ -115,6 +138,8 @@ function TarjetaDelArea({ area, onDecidir }: { area: AreaDeLaFicha; onDecidir: (
           ))
         )}
       </div>
+      {/* DL-218: debajo de «Suspender» y «Retirar habilitación», la diferencia entre las dos (los textos de la confirmación). */}
+      {area.availableDecisions.some((d) => d === 'SUSPEND' || d === 'WITHDRAW_ENABLEMENT') ? <DiferenciaDeLasDecisiones decisiones={area.availableDecisions} /> : null}
     </article>
   );
 }
@@ -215,7 +240,9 @@ export function FichaDelProfesional() {
       {volver}
       <div className="ficha-administrativa__cabecera">
         <div>
-          <h1 ref={titulo} tabIndex={-1}>
+          <h1 ref={titulo} tabIndex={-1} className="con-retrato">
+            {/* DL-219: su foto de perfil, si la subió. */}
+            <Retrato nombre={p.displayName} tamano="grande" identidad={p.professionalId} />
             {p.displayName}
           </h1>
           <p className="metadatos">

@@ -207,6 +207,7 @@
 | DL-214 | Pedido de Dirección · 2026-12-02 (críticas a la APK 0.33, E02 a E13) | RF-060 · PA-02 · PV-11 · DL-198 | La sesión en curso, pesada; «Finalizar» al final; la procedencia en cada fila de «Sustituir» | **Propuesta, a ratificar:** controles de reproductor, «Finalizar» fuera del medio (contradice PA-02/PV-11), «Sustituir» sin la procedencia (relaja RF-060 en esa fila), la pregunta de los días al activar |
 | DL-216 | Pedido de Dirección · 2026-12-02 («todas las imágenes de BE en WebP») y revisión de PCE del mismo día (dos MEDIAS y dos BAJAS sobre `a-webp`) | DL-120 · DL-191 · REC-D02 · 08:451 · 07 §26 | Las fotos de antes seguían en JPEG; el comando que las convierte bajaba cada foto a la PC de quien opera aun en seco, convertía todo junto, reemplazaba el JPEG sin vuelta atrás y no miraba `APP_ENV` | **PROGRAMADA en `ux/a-webp-con-cuidado` (sin integrar) · a ratificar:** seco sin descargas (metadatos y −42 % declarado, por finalidad); `--finalidad` obligatoria con escritura; el original al lado y `a-webp-deshacer`; `APP_ENV` validado. **La conversión de las fotos de comida de las personas la decide Elián.** Detalle abajo |
 | DL-217 | Pedido de Dirección · 2026-12-03 (rediseño del Resumen de la ficha, «Vista general»: «me gusta, son gráficos que aportan»; las series registradas por zona, sumadas a las tareas de la noche) | API-PRJ-01 · 09 v0.11 §18 · DL-196 · DL-137 · DL-171 | La taxonomía de API-PRJ-01 no tiene una clave que ponga lo indicado y lo registrado de Entrenamiento lado a lado, ni las series registradas por zona muscular | **Programada, a ratificar:** clave de BE `TRAINING_PRESCRIBED_VS_RECORDED`: fechas previstas por la agenda con la sesión que las resolvió, sesiones con la fecha que resuelven y series por zona (plan vigente y registradas) |
+| DL-218 | Decisión de Dirección · 2026-12-03 (prueba de una cuenta nueva en test, para el simulacro) | DL-210 · DL-120 · 08 §21 · 08 §18 y §19 · DL-025 · DL-211 | El certificado del pedido para ser profesional no estaba previsto; una cuenta sin rol profesional caía en `/pro` | **Programada en `ux/cuenta-y-roles` (sin integrar) · a ratificar:** el certificado es **opcional** (PDF o foto, hasta 10 MB, privado: quien lo sube y Administración), API-SPR-06 y 07; entrada y cambio de entorno por roles; Cuenta en tres bloques; «¿Para qué venís a BE?» en el alta |
 | DL-220 | Pedido de Elián · 2026-12-03 (la Vista general probada con Carolina R.: «adjuntar hasta 3 gráficos de la tarjeta, cada uno con una nota corta») | RF-034 · UC-P13 · UC-P18 · REG-06-141 · DL-128 · DL-154 · DL-217 | La revisión no tenía dónde decir «acá vemos tal patrón» con el gráfico al lado | **Programada en `ux/vista-general-pulido-2`, sin integrar · a ratificar:** `attachedCharts` (opcional) en API-NUT-18/19 y API-TRN-22/23: hasta tres gráficos de la Vista general, con su período y su nota; configuración, no datos de salud. Detalle abajo |
 | DL-221 | Maqueta del Resumen de cada área aprobada por Elián · 2026-12-03 («Está aprobada. Veamos cómo se pasa a la realidad»; decisión 4: sumar lo registrado por comida si entra con calidad) | API-PRJ-01 · DL-153 · DL-158 · DL-220 · RF-034 | API-PRJ-01 traía lo indicado de la opción de cada registro (`planned.meals`), pero no lo registrado por comida: «Proteínas por comida» no tenía de dónde salir | **Programada en `ux/resumen-de-area`, sin integrar · a ratificar:** `grain=MEAL` en `NUTRITION_PRESCRIBED_VS_RECORDED` (un nutriente, no RECORDS): la serie sigue por día y el resultado suma `recordedByMeal`, lo registrado y lo indicado por comida del plan con sus días; y los gráficos del Resumen de cada área se suman a los de DL-220. Detalle abajo |
 
@@ -10341,6 +10342,99 @@ cabeza: la larga y la corta del bíceps, las tres del deltoides, las del trícep
 y algunos ejercicios propios o del catálogo base solo tienen su grupo general; completar las zonas de todos y abrir las
 cabezas es trabajo de catálogo (las máscaras del set de capas y la curaduría), no de esta pantalla.
 
+---
+
+## DL-218 — La cuenta y sus roles, y el certificado opcional del pedido para ser profesional
+
+**Prioridad:** alta (decisión de Dirección del 2026-12-03, para el simulacro del 2026-12-04) · DL-210 · DL-120 · 08 §21 ·
+08 §18 y §19 · DL-025 · DL-211 · **Estado:** programada en `ux/cuenta-y-roles`, sin integrar · a ratificar.
+
+**Qué pasó.** Elián probó en test con una cuenta nueva. Desde una sesión nueva en la compu cayó en «Espacio profesional»,
+con la barra del profesional y «No encontramos un recurso disponible para esta acción». La causa: el retorno del inicio de
+sesión (`volver=/pro`) había quedado de la sesión de otra cuenta y se seguía sin mirar la cuenta que entraba. Después,
+cuando Administración aprobó su pedido, tuvo que refrescar la página para ver el Espacio profesional.
+
+**Qué decidió Dirección.**
+- **El certificado es opcional.** Quien pide ser profesional puede sumar un PDF o una foto (JPEG, PNG o WebP) de su título,
+  su matrícula o su certificación, de hasta 10 MB. Lo ve solo Administración al revisar el pedido; nunca otro profesional
+  ni otra persona. Quien lo pide lo ve, lo reemplaza y lo borra mientras el pedido no se resuelve, y queda en el historial
+  del pedido. **A ratificar:** que sea opcional (y no obligatorio para los sanitarios) y quién más puede verlo.
+- Una cuenta sin rol profesional nunca entra a `/pro`; el entorno se cambia desde el menú «Cuenta»; la Cuenta, en tres
+  bloques según los roles; el registro pregunta para qué viene la persona.
+
+**Qué dice el legajo.** El 09 no tiene el pedido para ser profesional (DL-210 lo declaró como la familia SPR) ni un
+certificado: 08 §21 fija las garantías de los medios privados (rutas firmadas, sin metadatos, acceso decidido y auditado,
+supresión), pensadas para imágenes. Un PDF no se puede «recodificar sin metadatos»: se guarda tal cual.
+
+**Lo programado.**
+- **API-SPR-06** `POST /me/professional-access-request/certificate/upload-intents`: la intención de subida (el medio
+  pendiente, de finalidad `CERTIFICADO_PROFESIONAL`, y su ruta firmada de API-MED-02). La foto pasa a WebP sin metadatos;
+  el PDF se guarda tal cual si de verdad lo es (la cabecera `%PDF` en el primer kilobyte y `%%EOF` en el último; si no, 422
+  `FILE_CONTENT_INVALID`).
+- **API-SPR-01** suma `certificateMediaId` (opcional). Al corregir el pedido, el certificado que se deja de usar se suprime
+  (bytes borrados, registro de supresiones y auditoría), salvo que lo cite un pedido ya resuelto. El pedido reemplazado lo
+  sigue citando: queda en su historia, sin el archivo.
+- **API-SPR-07** `POST /admin/professional-access-requests/{requestId}/certificate/access`: Administración lo abre (ruta
+  firmada de 15 minutos, sin caché, en una pestaña nueva); cada lectura queda en la auditoría con la cuenta y el medio.
+  API-MED-03 se lo da solo a quien lo subió.
+- **API-SPR-02** suma las áreas propias del profesional con su situación (las muestra «Como profesional»).
+- La exportación lo incluye (los datos, como los de las fotos) y una supresión resuelta (API-ADM-17) lo borra.
+- Migración solo aditiva: el valor de la finalidad (en su propia migración), la columna del pedido, una restricción sobre
+  el medio (un PDF solo puede ser un certificado, guardado tal cual y sin medidas) y un trigger (el certificado es de la
+  cuenta, de su finalidad y está disponible al pedir).
+- En el website: la entrada por roles (`destinoAlEntrar` y la compuerta de `/pro`), los roles que se releen solos (al
+  volver a la pestaña, con «Ver si ya se resolvió» y cada dos minutos mientras el pedido espera), el cambio de entorno en
+  el menú «Cuenta», la Cuenta en tres bloques, la tarjeta «Tu pedido como profesional» arriba del Inicio, el formulario
+  del pedido en su página y «¿Para qué venís a BE?» en el alta.
+
+**Lo que queda para ratificar.** Que el certificado sea opcional; que Administración lo abra en el navegador y no lo
+descargue; que el certificado de un pedido ya resuelto se conserve hasta la supresión de la cuenta; y que «Administración»
+en el menú dependa de una capacidad que hoy la API no informa (una cuenta administrativa entra por su consola).
+
+---
+
+## DL-219 — La foto de perfil de cada cuenta
+
+**Prioridad:** alta (pedido de Dirección del 2026-12-03: «le da mucha identidad a la persona», para el simulacro del
+4/12) · 08 §21 · 08:451 · 06 §5.8 · DL-120 · DL-040 · DL-208 · DL-210 · **Estado:** programada en `ux/foto-de-perfil`,
+sin integrar · a ratificar.
+
+**Qué pidió Dirección.** Que cada cuenta pueda tener una foto de perfil, opcional, y que se vea donde hoy se ven las
+iniciales: el menú de la cuenta, la cartera y las listas del Espacio profesional, la ficha de la persona, los vínculos de
+la persona y Administración.
+
+**Qué dice el legajo.** El 08 §21 y el 09v12 §24 cubren los medios privados (la imagen de una receta, la foto de una
+comida y, desde DL-123, la imagen de un ejercicio). Ninguno tiene una foto de la cuenta ni dice quién la ve. El monograma
+del tablero (TB-05, DL-163 D-2) anunciaba la foto «después del piloto».
+
+**Lo programado** (solo aditivo: una finalidad, un CHECK y un índice; lo existente no cambia).
+- **Una finalidad de medio nueva, `FOTO_DE_PERFIL`** (`PROFILE_PHOTO`), con todo lo de los medios privados: tipo real
+  revisado, 10 MB, recodificada en WebP sin metadatos. Se guarda cuadrada, recortada al centro: 640 px (el tamaño
+  medio) y su miniatura de 256 px. La aporta la persona, sin autoría (CHECK).
+- **Una por identidad.** Se sube con API-MED-01 y API-MED-02; al quedar disponible, la anterior se suprime en la misma
+  transacción, con un cerrojo por identidad (se borran sus bytes y queda el registro, en el registro de supresiones). La
+  base no deja dos disponibles del mismo dueño (índice único parcial).
+- **Quién la ve:** la propia persona; el profesional con un **vínculo activo** con ella (algún área aceptada; ni en
+  pausa ni terminada, la regla del teléfono de DL-208, más estricta que la del nombre); la persona, la de sus
+  profesionales con un vínculo activo; Administración, la de un profesional o la de quien pidió serlo (DL-210). Con la
+  cuenta suspendida no se muestra. Para cualquier otro es como si no tuviera: la lista la omite y la lectura de una
+  responde el mismo 404.
+- **La familia FPF:** API-FPF-01 (las fotos de varias identidades, de a 100, para una lista), API-FPF-02 (la de una),
+  API-FPF-03 (quitar la propia) y API-FPF-04 (las de Administración, con el segundo factor). Cada foto servida queda en
+  la auditoría con su dueño como sujeto; sus rutas son las de API-MED-04 (15 minutos, sin caché). API-MED-03 aplica la
+  misma regla.
+- **La exportación** dice cuál es la foto vigente (`fotoDePerfil`), además de los datos del medio en `medios`; como toda
+  foto, sin los bytes. **El cierre de la cuenta** la suprime.
+- Nada de reconocimiento facial ni de análisis de la imagen.
+- **En el website**, la tarjeta «Tu foto» en la cuenta (con un recorte cuadrado en el navegador antes de subirla) y el
+  avatar en lugar de las iniciales donde ya estaban; sin foto, las iniciales de siempre. Con «Ocultar nombres», tampoco
+  la foto. **En la app**, subirla desde la cámara o la galería y el avatar en la cabecera y en sus profesionales.
+
+**A ratificar.** Quién la ve (en particular, que un vínculo en pausa la oculte y que Administración vea la de quien pidió
+ser profesional), que la exportación lleve sus datos y no la imagen, los tamaños (640 y 256 px) y el recorte al centro.
+
+---
+
 ## DL-220 — Los gráficos de la Vista general, adjuntos a la revisión
 
 **Prioridad:** media (pedido de Elián del 2026-12-03, con la Vista general probada con Carolina R.) · RF-034 · UC-P13 ·
@@ -10377,6 +10471,8 @@ adjunto es configuración, nunca datos de salud**.
 corrigió después se ve corregido, igual que la evidencia); el tope de tres y de 280 caracteres; que la persona reciba las
 notas con la revisión (REV-A) aunque su app no dibuje esos gráficos. Antropometría no tiene revisiones en BE: su tarjeta
 sigue con «Preparar una toma».
+
+---
 
 ## DL-221 — Lo registrado por comida, y los gráficos del Resumen de cada área en la revisión
 

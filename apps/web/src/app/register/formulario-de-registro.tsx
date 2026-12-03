@@ -13,6 +13,9 @@
  */
 import {
   AVISOS_DE_PRUEBA,
+  COPY_PARA_QUE_VENIS,
+  PARA_QUE_VENIS,
+  type ParaQueVenis as ParaQueVenisABe,
   ISSUE_DE_MAYORIA_DE_EDAD,
   MENSAJE_DE_CAMPO,
   identificadorLocalValido,
@@ -30,7 +33,9 @@ import { CampoDeNombreYApellido } from '../../components/nombre-y-apellido';
 import { AVISOS_DE_PRUEBA_VISIBLES } from '../../lib/ambiente';
 import { api, nuevaClaveDeIdempotencia } from '../../lib/api';
 import { COPY } from '../../lib/copy';
-import { buscarInicioPropio } from '../../lib/inicio';
+import { buscarDestinoAlEntrar } from '../../lib/inicio';
+import { Icono } from '../../components/icono';
+import { PAGINA_DEL_PEDIDO } from '../../lib/copy';
 import { errorDelNombre, mensajeDelNombreEn } from '../../lib/nombre-y-apellido';
 import { useSesion } from '../../lib/sesion';
 
@@ -57,9 +62,38 @@ function validar(nombre: string, correo: string, contrasena: string, actos: Acto
   return { ...errores, ...erroresDeLosActos(actos) };
 }
 
+/**
+ * DL-218 (Dirección, 2026-12-03) · «¿Para qué venís a BE?», arriba de todo (también de «Continuar con Google»): llevar su
+ * seguimiento o acompañar a personas como profesional. Nace marcada la primera, que es la de casi todos, así el alta de
+ * siempre no cambia. La cuenta que se crea es la misma (una persona, DL-024): con la segunda, después del alta se sigue al
+ * pedido para ser profesional (`/account/professional`), directo con Google y al iniciar sesión con correo.
+ */
+function ParaQueVenis({ valor, alCambiar }: { valor: ParaQueVenisABe; alCambiar: (v: ParaQueVenisABe) => void }) {
+  return (
+    <fieldset className="casillas-grandes casillas-grandes--dos para-que-venis">
+      <legend>{COPY_PARA_QUE_VENIS.pregunta}</legend>
+      <div className="casillas-grandes__lista">
+        {PARA_QUE_VENIS.map((opcion) => (
+          <label key={opcion} className={`casilla-grande casilla-grande--opcion${valor === opcion ? ' casilla-grande--marcada' : ''}`}>
+            <input type="radio" name="para-que-venis" value={opcion} checked={valor === opcion} onChange={() => alCambiar(opcion)} />
+            <span className="casilla-grande__icono" aria-hidden="true">
+              <Icono nombre={opcion === 'SEGUIMIENTO' ? 'seguimiento' : 'asesorados'} tamano={24} />
+            </span>
+            <span className="casilla-grande__texto">
+              <span className="casilla-grande__nombre">{COPY_PARA_QUE_VENIS[opcion]}</span>
+              <span className="casilla-grande__ayuda">{COPY_PARA_QUE_VENIS[`${opcion}_AYUDA`]}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export function FormularioDeRegistro() {
   const router = useRouter();
   const { guardar } = useSesion();
+  const [paraQue, setParaQue] = useState<ParaQueVenisABe>('SEGUIMIENTO');
   const [nombre, setNombre] = useState('');
   const [correo, setCorreo] = useState('');
   const [contrasena, setContrasena] = useState('');
@@ -79,7 +113,8 @@ export function FormularioDeRegistro() {
    */
   function entrarConGoogle(respuesta: IniciarSesionResponse) {
     guardar(respuesta);
-    void buscarInicioPropio(respuesta.data.session.accessToken).then((destino) => router.push(destino));
+    // DL-218: si viene a acompañar como profesional, directo al pedido (una cuenta que ya era profesional, a su espacio).
+    void buscarDestinoAlEntrar(respuesta.data.session.accessToken, paraQue === 'PROFESIONAL' ? PAGINA_DEL_PEDIDO : null).then((destino) => router.push(destino));
   }
 
   async function enviar(evento: FormEvent) {
@@ -143,8 +178,9 @@ export function FormularioDeRegistro() {
     return (
       <Aviso tipo="exito" enfocar>
         <p className="aviso__titulo">{COPY.cuentaCreada}</p>
+        {paraQue === 'PROFESIONAL' ? <p>{COPY_PARA_QUE_VENIS.creadaProfesional}</p> : null}
         <p>
-          <Link className="boton boton--primario" href="/login">
+          <Link className="boton boton--primario" href={paraQue === 'PROFESIONAL' ? `/login?volver=${PAGINA_DEL_PEDIDO}` : '/login'}>
             {COPY.iniciarSesion}
           </Link>
         </p>
@@ -161,6 +197,8 @@ export function FormularioDeRegistro() {
   };
 
   return (
+    <>
+    <ParaQueVenis valor={paraQue} alCambiar={setParaQue} />
     <AccesoConGoogle alEntrar={entrarConGoogle}>
       {/* Sin el aviso de prueba, el formulario no lo nombra: un aria-describedby no apunta a nada que no esté. */}
       <form className="formulario" onSubmit={enviar} noValidate aria-describedby={AVISOS_DE_PRUEBA_VISIBLES ? 'registro-aviso' : undefined}>
@@ -225,5 +263,6 @@ export function FormularioDeRegistro() {
         </p>
       </form>
     </AccesoConGoogle>
+    </>
   );
 }

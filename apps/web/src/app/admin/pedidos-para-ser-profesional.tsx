@@ -24,6 +24,10 @@ import {
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { BloqueDeEstado } from '../../components/estados';
 import { Aviso } from '../../components/formulario';
+import { Icono } from '../../components/icono';
+import { abrirEnOtraPestana } from '../../lib/abrir-en-otra-pestana';
+import { api } from '../../lib/api';
+import { Retrato } from '../../components/retrato';
 import { apiAdministrativa } from '../../lib/api-administrativa';
 import { ICONO_DE_FALLA, motivoDeFalla, razonDeFalla, type MotivoDeFalla } from '../../lib/fallas';
 import { diaSinElAnioEnCurso } from '../../lib/formato';
@@ -137,7 +141,9 @@ export function PedidosParaSerProfesional() {
           {pedidos.map((p) => (
             <li key={p.requestId} className="pedido-profesional">
               <article aria-labelledby={`${id}-${p.requestId}`}>
-                <h3 id={`${id}-${p.requestId}`} className="pedido-profesional__nombre">
+                <h3 id={`${id}-${p.requestId}`} className="pedido-profesional__nombre con-retrato">
+                  {/* DL-219: su foto de perfil, si la subió. */}
+                  <Retrato nombre={p.professionalName} tamano="medio" identidad={p.account.identityId} />
                   {p.professionalName}
                 </h3>
                 <dl className="datos pedido-profesional__datos">
@@ -165,6 +171,11 @@ export function PedidosParaSerProfesional() {
                       <dd className="texto-con-renglones">{p.comment}</dd>
                     </div>
                   ) : null}
+                  {/* DL-218: el certificado, opcional; lo ve solo Administración, en una pestaña nueva, y la lectura queda registrada. */}
+                  <div>
+                    <dt>{P.certificado}</dt>
+                    <dd>{token ? <CertificadoDelPedido token={token} pedido={p} /> : null}</dd>
+                  </div>
                 </dl>
                 <p className="nota">
                   {P.pedidoEl(diaSinElAnioEnCurso(p.createdAt))}
@@ -207,6 +218,47 @@ export function PedidosParaSerProfesional() {
       ) : null}
       {estado.tipo === 'listo' && estado.hayMas ? <p className="nota">{P.hayMas(DE_A)}</p> : null}
     </section>
+  );
+}
+
+/**
+ * DL-218 · el certificado del pedido: qué es y cuánto pesa, y «Ver el certificado», que lo abre en una pestaña nueva con la
+ * ruta firmada de API-SPR-07 (la lectura queda registrada). Sin certificado, o suprimido, se dice.
+ */
+function CertificadoDelPedido({ token, pedido }: { token: string; pedido: PedidoParaSerProfesionalAdministrativo }) {
+  const { revisar } = useAdministracion();
+  const [abriendo, setAbriendo] = useState(false);
+  const [falla, setFalla] = useState(false);
+  const c = pedido.certificate;
+  if (!c || c.deleted) return <>{P.sinCertificado}</>;
+  async function ver() {
+    setAbriendo(true);
+    setFalla(false);
+    const ok = await abrirEnOtraPestana(async () => {
+      const r = await apiAdministrativa.accesoAlCertificadoDelPedido(token, pedido.requestId);
+      if (revisar(r)) return null;
+      return r.ok ? api.urlDe(r.datos.data.path) : null;
+    });
+    setAbriendo(false);
+    setFalla(!ok);
+  }
+  return (
+    <span className="pedido-profesional__certificado">
+      <span>{P.tipoDeCertificado(c.contentType ?? '', Math.max(1, Math.round((c.byteSize ?? 0) / 1024)))}</span>
+      <button type="button" className="boton boton--secundario boton--compacto" onClick={() => void ver()} disabled={abriendo} aria-busy={abriendo} aria-describedby={`certificado-${pedido.requestId}-nota`}>
+        <Icono nombre="abrir" tamano={18} />
+        {abriendo ? P.abriendo : P.verCertificado}
+        <span className="visualmente-oculto"> de {pedido.professionalName}</span>
+      </button>
+      <span id={`certificado-${pedido.requestId}-nota`} className="nota">
+        {P.abreEnOtraPestana}
+      </span>
+      {falla ? (
+        <span className="campo__error" role="alert">
+          {P.certificadoNoDisponible}
+        </span>
+      ) : null}
+    </span>
   );
 }
 

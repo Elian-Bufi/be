@@ -114,7 +114,7 @@ export async function revisarImagen(archivo: File): Promise<{ ok: true; imagen: 
 export async function subirImagen(
   token: string,
   imagen: ImagenElegida,
-  datos: { readonly finalidad: FinalidadDeMedio; readonly procedencia: ProcedenciaDeMedio; readonly autoria: string | null },
+  datos: { readonly finalidad: Exclude<FinalidadDeMedio, 'PROFESSIONAL_CERTIFICATE'>; readonly procedencia: ProcedenciaDeMedio; readonly autoria: string | null },
   claveDeIdempotencia: string,
 ): Promise<Resultado<{ data: Medio }>> {
   return subirConIntencion(imagen, (tipo, bytes) =>

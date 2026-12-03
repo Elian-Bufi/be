@@ -108,7 +108,7 @@ export function EsperanRespuesta({
                       como en la solicitud y la invitación. Envuelto sin la clase, la grilla recibía tres hijos y el texto
                       quedaba en la columna del verbo, encimado con el nombre (al 90 % de zoom, 16/11). */}
                   <span className="con-retrato esperan__quien">
-                    <Retrato nombre={quien} />
+                    <Retrato nombre={quien} identidad={p.advisee.identityId} />
                     <span>{quien}</span>
                   </span>
                   <span className="esperan__que">

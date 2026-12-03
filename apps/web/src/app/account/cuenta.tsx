@@ -1,24 +1,31 @@
 'use client';
 
 /**
- * Website `/account` (DL-025 A): Estado · ¿Sos profesional? (DL-210) · Tu nombre · Tu identificador BE · Privacidad · Tus
- * datos · Ayuda y contacto · Avisar un problema (RF-068) · Cómo entrás (RF-004) · Seguridad · Cerrar mi cuenta.
- * - Tu nombre (DL-009 y DL-040, 2026-10-15): el que ven los profesionales con un vínculo vigente. Desde DL-169 (UF-D3)
- *   se cambia, pero no se quita. Una cuenta sin nombre no llega acá: lo completa antes, en «Antes de seguir».
+ * Website `/account` (DL-025 A) · Cuenta, la configuración. Desde DL-218 (pedido de Dirección del 2026-12-03), en tres
+ * bloques, cada uno visible solo si la persona tiene ese rol:
+ * 1. **«Tu cuenta»** (para todos): tu nombre, cómo entrás (contraseña y método de acceso), tu sesión («Tu sesión se cierra
+ *    sola hoy a las 21:57; después volvés a entrar»), tus datos (descargar y pedir) y el estado de la cuenta, con «Cerrar
+ *    mi cuenta».
+ * 2. **«Como persona»:** el identificador BE para vincularse, el enlace a Vínculos y el tratamiento de datos de salud en un
+ *    renglón, con el enlace a Privacidad (la sección «Privacidad» repetida se fue: está en la barra).
+ * 3. **«Como profesional»** (`ComoProfesional`): «¿Sos profesional?» con el botón; el pedido que espera, con su estado; o,
+ *    habilitada, sus áreas con su situación e «Ir al Espacio profesional».
+ * Al final, la ayuda: el canal de contacto y «Avisar un problema».
+ * - Tu nombre (DL-009 y DL-040): el que ven los profesionales con un vínculo vigente. Se cambia, pero no se quita.
  * - Estado: solo el estado operativo (TEST-RF-006: nunca «habilitado»).
- * - Tu identificador BE (DL-035): lo que el asesorado comparte con el profesional para recibir una solicitud. Por sí
- *   solo no da acceso a nada: el acceso exige vínculo aceptado y consentimiento (RF-021).
- * - Privacidad: resumen de A3 desde CON-05 (`currentConsent: null` = no otorgado). La gestión de A3 y de los
- *   consentimientos a profesionales vive en /account/privacy (WP-03; PROTO-10-ACC-03/04 cierran la mitad A3 de DL-024).
- * - Espacio profesional: el enlace aparece solo si la API informa la capacidad, y no autoriza nada (09v8 ACC-05).
+ * - Tu identificador BE (DL-035): por sí solo no da acceso a nada: el acceso exige vínculo aceptado y consentimiento.
  * - Seguridad: cerrar sesión / cerrar todas, separado de «Cerrar mi cuenta» (10-B02:436-458; 10-B10:297-339).
  * - Cierre (PROTO-10-ACC-06, 10-ADD): explicación → diálogo con consecuencias versionadas → confirmación explícita.
- * Carga con estructura real y sin datos ficticios; error con «Reintentar» (10-B10:343-378).
+ * Los roles (la cuenta y el pedido) se leen una vez para todo el website y se releen solos (`useRoles`). Carga con
+ * estructura real y sin datos ficticios; error con «Reintentar» (10-B10:343-378).
  */
 import {
+  cierreDeLaSesion,
   CODIGOS_DE_SESION_NO_VALIDA,
   COPY_AYUDA,
+  COPY_CUENTA as C,
   COPY_DEL_NOMBRE,
+  COPY_METODOS_DE_ACCESO,
   COPY_VINCULO,
   ISSUE_DEL_NOMBRE,
   MENSAJE_DE_CAMPO,
@@ -30,19 +37,20 @@ import {
 } from '@be/domain';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Cargando, ErrorConReintento } from '../../components/estados';
+import { FotoDePerfil } from '../../components/foto-de-perfil';
 import { Aviso } from '../../components/formulario';
 import { CampoDeNombreYApellido } from '../../components/nombre-y-apellido';
 import { api, nuevaClaveDeIdempotencia, type Resultado } from '../../lib/api';
 import { COPY } from '../../lib/copy';
 import { errorDelNombre, mensajeDelNombreEn } from '../../lib/nombre-y-apellido';
+import { useRoles } from '../../lib/roles';
 import { useSesion, EsperandoSesion } from '../../lib/sesion';
-import { fecha } from '../../lib/formato';
 import { TusDatos } from './tus-datos';
 import { AvisarUnProblema } from './avisar-un-problema';
 import { ComoEntras } from './como-entras';
-import { SerProfesional } from './ser-profesional';
+import { ComoProfesional } from './ser-profesional';
 import { CanalDeContacto } from '../../components/canal-de-contacto';
 
 const ESTADO_OPERATIVO: Record<MeResponse['data']['accountOperationalState'], string> = {
@@ -53,11 +61,22 @@ const ESTADO_OPERATIVO: Record<MeResponse['data']['accountOperationalState'], st
 
 type Carga<T> = { tipo: 'cargando' } | { tipo: 'listo'; datos: T } | { tipo: 'error' };
 
+/** Un bloque de la Cuenta: su título, una línea que dice qué tiene y sus partes. */
+function Bloque({ id, titulo, bajada, children }: { id: string; titulo: string; bajada?: string; children: ReactNode }) {
+  return (
+    <section id={id} className="seccion cuenta-bloque" aria-labelledby={`${id}-titulo`}>
+      <h2 id={`${id}-titulo`}>{titulo}</h2>
+      {bajada ? <p className="nota cuenta-bloque__bajada">{bajada}</p> : null}
+      {children}
+    </section>
+  );
+}
+
 export function Cuenta() {
   const router = useRouter();
   const { sesion, olvidar, cerrada, restaurando, vencida, sinConexion } = useSesion();
   const saliendo = useRef(false);
-  const [cuenta, setCuenta] = useState<Carga<MeResponse['data']>>({ tipo: 'cargando' });
+  const { lectura: roles, releer } = useRoles();
   const [a3, setA3] = useState<Carga<RequisitoDeConsentimientoDeSaludResponse['data']>>({ tipo: 'cargando' });
   const [accion, setAccion] = useState<{ tipo: 'libre' } | { tipo: 'ocupado'; que: 'una' | 'todas' } | { tipo: 'error'; mensaje: string }>({
     tipo: 'libre',
@@ -86,14 +105,6 @@ export function Cuenta() {
 
   const token = sesion?.token ?? null;
 
-  const cargarCuenta = useCallback(async () => {
-    if (!token) return;
-    setCuenta({ tipo: 'cargando' });
-    const r = await api.consultarCuenta(token);
-    if (sesionPerdida(r)) return;
-    setCuenta(r.ok ? { tipo: 'listo', datos: r.datos.data } : { tipo: 'error' });
-  }, [token, sesionPerdida]);
-
   const cargarA3 = useCallback(async () => {
     if (!token) return;
     setA3({ tipo: 'cargando' });
@@ -111,9 +122,8 @@ export function Cuenta() {
       if (!saliendo.current) router.replace(`/login?volver=/account${vencida ? '&aviso=sesion-vencida' : sinConexion ? '&aviso=sin-conexion' : ''}`);
       return;
     }
-    void cargarCuenta();
     void cargarA3();
-  }, [token, restaurando, cargarCuenta, cargarA3, router, vencida, sinConexion]);
+  }, [token, restaurando, cargarA3, router, vencida, sinConexion]);
 
   async function cerrarSesion(que: 'una' | 'todas') {
     if (!token || accion.tipo === 'ocupado') return;
@@ -130,108 +140,98 @@ export function Cuenta() {
 
   if (!token) return <EsperandoSesion />;
 
+  const cuenta = roles.tipo === 'listo' ? roles.roles.cuenta : null;
+  const otorgado = a3.tipo === 'listo' && a3.datos.currentConsent?.state === 'ACTIVE';
   return (
-    <div className="secciones">
-      <section className="seccion" aria-labelledby="titulo-estado">
-        <h2 id="titulo-estado">Estado de la cuenta</h2>
-        {cuenta.tipo === 'cargando' ? <Cargando forma="renglones" filas={2} /> : null}
-        {cuenta.tipo === 'error' ? <ErrorConReintento onReintentar={cargarCuenta} /> : null}
-        {cuenta.tipo === 'listo' ? (
-          <dl className="datos">
-            <div>
-              <dt>Estado operativo</dt>
-              <dd>{ESTADO_OPERATIVO[cuenta.datos.accountOperationalState]}</dd>
-            </div>
-            <div>
-              <dt>Esta sesión vence</dt>
-              <dd>{fecha(cuenta.datos.session.expiresAt)}</dd>
-            </div>
-          </dl>
-        ) : null}
-        <p className="nota">El estado operativo indica si podés usar tu cuenta. No es una habilitación profesional ni una autorización sobre datos.</p>
-        {cuenta.tipo === 'listo' && cuenta.datos.actorCapabilities.includes('PROFESSIONAL_WORKSPACE') ? (
-          <p>
-            <Link className="boton boton--secundario" href="/pro">
-              Ir al espacio profesional
-            </Link>
-          </p>
-        ) : null}
-      </section>
+    <div className="secciones cuenta">
+      {/* DL-219: «Tu foto», autocontenida, arriba de «Tu cuenta». */}
+      <FotoDePerfil />
 
-      {/* DL-210: «¿Sos profesional?», el pedido para que Administración la incorpore como profesional, y su estado. */}
-      <SerProfesional token={token} alPerderSesion={sesionPerdida} alHabilitarse={cargarCuenta} />
+      <Bloque id="tu-cuenta" titulo={C.tuCuenta} bajada={C.tuCuentaQueEs}>
+        <TuNombre token={token} alPerderSesion={sesionPerdida} />
 
-      <TuNombre token={token} alPerderSesion={sesionPerdida} />
-
-      {cuenta.tipo === 'listo' ? <TuIdentificador identityId={cuenta.datos.identityId} /> : null}
-
-      <section className="seccion" aria-labelledby="titulo-privacidad">
-        <h2 id="titulo-privacidad">Privacidad</h2>
-        <h3>Tratamiento de datos de salud</h3>
-        {a3.tipo === 'cargando' ? <Cargando forma="renglones" filas={2} /> : null}
-        {a3.tipo === 'error' ? <ErrorConReintento mensaje={COPY.errorA3} onReintentar={cargarA3} /> : null}
-        {a3.tipo === 'listo' ? <EstadoA3 datos={a3.datos} /> : null}
-        <p>
-          <Link href="/account/privacy">Gestionar privacidad y consentimientos</Link>
+        {/* RF-004 (DL-172): con qué se entra; vincular y desvincular Google. La contraseña se cambia con un código. */}
+        <ComoEntras token={token} alReautenticar={() => salir('/login?volver=/account&aviso=reautenticar')} />
+        <p className="cuenta-bloque__renglon">
+          <Link href="/recover">{COPY_METODOS_DE_ACCESO.cambiarContrasena}</Link>
         </p>
+
+        <section className="seccion" aria-labelledby="titulo-sesion">
+          <h3 id="titulo-sesion">{C.tuSesion}</h3>
+          {roles.tipo === 'cargando' ? <Cargando forma="renglones" filas={1} que="tu sesión" /> : null}
+          {roles.tipo === 'error' ? <ErrorConReintento onReintentar={() => void releer()} /> : null}
+          {cuenta ? <p className="cuenta__sesion">{cierreDeLaSesion(cuenta.session.expiresAt)}</p> : null}
+          <p className="nota">{C.cerrarSesionNoCierraLaCuenta}</p>
+          {accion.tipo === 'error' ? (
+            <Aviso tipo="error" enfocar>
+              <p>{accion.mensaje}</p>
+            </Aviso>
+          ) : null}
+          <div className="acciones">
+            <button type="button" className="boton boton--secundario" onClick={() => cerrarSesion('una')} disabled={accion.tipo === 'ocupado'}>
+              {accion.tipo === 'ocupado' && accion.que === 'una' ? 'Cerrando sesión…' : COPY.cerrarSesion}
+            </button>
+            <button type="button" className="boton boton--secundario" onClick={() => cerrarSesion('todas')} disabled={accion.tipo === 'ocupado'}>
+              {accion.tipo === 'ocupado' && accion.que === 'todas' ? 'Cerrando sesiones…' : COPY.cerrarTodas}
+            </button>
+          </div>
+        </section>
+
+        {/* UF-06 (DL-169): descargar lo propio y pedir el acceso, la rectificación o la supresión. */}
+        <TusDatos token={token} />
+
+        <section className="seccion" aria-labelledby="titulo-estado">
+          <h3 id="titulo-estado">{C.estadoDeLaCuenta}</h3>
+          {cuenta ? (
+            <dl className="datos">
+              <div>
+                <dt>{C.estadoOperativo}</dt>
+                <dd>{ESTADO_OPERATIVO[cuenta.accountOperationalState]}</dd>
+              </div>
+            </dl>
+          ) : null}
+          <p className="nota">{C.estadoQueEs}</p>
+          <CierreDeCuenta
+            nivel={4}
+            token={token}
+            alTerminar={() => salir('/?aviso=cierre-registrado')}
+            alPerderSesion={sesionPerdida}
+            alReautenticar={() => salir('/login?volver=/account&aviso=reautenticar')}
+          />
+        </section>
+      </Bloque>
+
+      <Bloque id="como-persona" titulo={C.comoPersona} bajada={C.comoPersonaQueEs}>
+        {cuenta ? <TuIdentificador identityId={cuenta.identityId} /> : null}
+        <p className="cuenta-bloque__renglon cuenta__privacidad">
+          {C.tratamiento}:{' '}
+          {a3.tipo === 'cargando' ? <span className="nota">…</span> : null}
+          {a3.tipo === 'error' ? (
+            <button type="button" className="boton boton--enlace" onClick={() => void cargarA3()}>
+              {COPY.reintentar}
+            </button>
+          ) : null}
+          {a3.tipo === 'listo' ? <span className={`insignia ${otorgado ? 'insignia--si' : 'insignia--no'}`}>{otorgado ? 'Otorgado' : 'No otorgado'}</span> : null}{' '}
+          · <Link href="/account/privacy">{C.verPrivacidad}</Link>
+        </p>
+      </Bloque>
+
+      <Bloque id="como-profesional" titulo={C.comoProfesional}>
+        <ComoProfesional token={token} lectura={roles} alReintentar={() => void releer()} />
+      </Bloque>
+
+      <section className="seccion cuenta-bloque" aria-labelledby="titulo-ayuda">
+        <h2 id="titulo-ayuda">{C.ayuda}</h2>
+        {/* UF-07 (DL-169): el canal de ayuda y contacto, leído de la API. */}
+        <section className="seccion" aria-labelledby="titulo-contacto">
+          <h3 id="titulo-contacto">{COPY_AYUDA.titulo}</h3>
+          <p>{COPY_AYUDA.queEs}</p>
+          <CanalDeContacto />
+        </section>
+        {/* RF-068 (DL-172): avisar un problema y ver lo avisado, con la respuesta de Administración. */}
+        <AvisarUnProblema token={token} />
       </section>
-
-      {/* UF-06 (DL-169): descargar lo propio y pedir el acceso, la rectificación o la supresión. */}
-      {token ? <TusDatos token={token} /> : null}
-
-      {/* UF-07 (DL-169): el canal de ayuda y contacto, leído de la API. */}
-      <section className="seccion" aria-labelledby="titulo-ayuda">
-        <h2 id="titulo-ayuda">{COPY_AYUDA.titulo}</h2>
-        <p>{COPY_AYUDA.queEs}</p>
-        <CanalDeContacto />
-      </section>
-
-      {/* RF-068 (DL-172): avisar un problema y ver lo avisado, con la respuesta de Administración. */}
-      <AvisarUnProblema token={token} />
-
-      {/* RF-004 (DL-172): con qué se entra; vincular y desvincular Google. */}
-      <ComoEntras token={token} alReautenticar={() => salir('/login?volver=/account&aviso=reautenticar')} />
-
-      <section className="seccion" aria-labelledby="titulo-seguridad">
-        <h2 id="titulo-seguridad">Seguridad</h2>
-        <p>Cerrar sesión no cierra tu cuenta.</p>
-        {accion.tipo === 'error' ? (
-          <Aviso tipo="error" enfocar>
-            <p>{accion.mensaje}</p>
-          </Aviso>
-        ) : null}
-        <div className="acciones">
-          <button type="button" className="boton boton--secundario" onClick={() => cerrarSesion('una')} disabled={accion.tipo === 'ocupado'}>
-            {accion.tipo === 'ocupado' && accion.que === 'una' ? 'Cerrando sesión…' : COPY.cerrarSesion}
-          </button>
-          <button type="button" className="boton boton--secundario" onClick={() => cerrarSesion('todas')} disabled={accion.tipo === 'ocupado'}>
-            {accion.tipo === 'ocupado' && accion.que === 'todas' ? 'Cerrando sesiones…' : COPY.cerrarTodas}
-          </button>
-        </div>
-      </section>
-
-      <CierreDeCuenta token={token} alTerminar={() => salir('/?aviso=cierre-registrado')} alPerderSesion={sesionPerdida} alReautenticar={() => salir('/login?volver=/account&aviso=reautenticar')} />
     </div>
-  );
-}
-
-function EstadoA3({ datos }: { datos: RequisitoDeConsentimientoDeSaludResponse['data'] }) {
-  const otorgado = datos.currentConsent?.state === 'ACTIVE';
-  return (
-    <>
-      <p className="estado-a3">
-        <span className={`insignia ${otorgado ? 'insignia--si' : 'insignia--no'}`}>{otorgado ? 'Otorgado' : 'No otorgado'}</span>
-      </p>
-      {!otorgado ? <p>{COPY.cuentaSinA3}</p> : null}
-      <details>
-        <summary>Ver el texto del tratamiento de datos de salud (versión {datos.consentVersion.id})</summary>
-        <div className="texto-legal">
-          {datos.consentVersion.text.split('\n\n').map((parrafo, i) => (
-            <p key={i}>{parrafo}</p>
-          ))}
-        </div>
-      </details>
-    </>
   );
 }
 
@@ -290,7 +290,7 @@ function TuNombre({ token, alPerderSesion }: { token: string; alPerderSesion: (r
   const sinCambios = normalizarNombreVisible(escrito) === (actual ?? '');
   return (
     <section className="seccion" aria-labelledby="titulo-nombre">
-      <h2 id="titulo-nombre">Tu nombre</h2>
+      <h3 id="titulo-nombre">Tu nombre</h3>
       <p className="nota">Es el nombre con que te ven los profesionales con los que tenés un vínculo vigente. Tu correo no lo ven.</p>
       {perfil.tipo === 'cargando' ? <Cargando forma="renglones" filas={2} /> : null}
       {perfil.tipo === 'error' ? <ErrorConReintento onReintentar={cargar} /> : null}
@@ -343,7 +343,7 @@ function TuIdentificador({ identityId }: { identityId: string }) {
   }
   return (
     <section className="seccion" aria-labelledby="titulo-identificador">
-      <h2 id="titulo-identificador">{COPY_VINCULO.tuIdentificador}</h2>
+      <h3 id="titulo-identificador">{COPY_VINCULO.tuIdentificador}</h3>
       <p>
         <code className="identificador">{identityId}</code>
       </p>
@@ -353,7 +353,7 @@ function TuIdentificador({ identityId }: { identityId: string }) {
           Copiar identificador
         </button>
         <Link className="boton boton--secundario" href="/account/relationships">
-          Ver vínculos
+          {C.vinculos}
         </Link>
       </div>
       <p role="status" className="nota">
@@ -363,24 +363,26 @@ function TuIdentificador({ identityId }: { identityId: string }) {
   );
 }
 
-
 /**
  * Cierre síncrono (DL-016). El diálogo muestra el texto de consecuencias de la versión que se envía; «Confirmar cierre»
  * es la confirmación explícita. Cancelar ANTES de confirmar no crea solicitud ni cambia el estado (10-ADD:55-73).
  * Resultado incierto (sin respuesta o respuesta no reconocible): la Idempotency-Key se conserva, «Cancelar» deja de
  * ofrecerse y el aviso queda visible aunque se cierre el diálogo; «Reintentar» usa la MISMA key (10-B10:430-438), así
  * el servidor devuelve el resultado original aunque la sesión ya se haya revocado por el cierre.
+ * `nivel`: el de su título (DL-218: en Cuenta va dentro de «Estado de la cuenta»; en «Antes de seguir», suelto).
  */
 export function CierreDeCuenta({
   token,
   alTerminar,
   alPerderSesion,
   alReautenticar,
+  nivel = 2,
 }: {
   token: string;
   alTerminar: () => void;
   alPerderSesion: (r: Resultado<unknown>) => boolean;
   alReautenticar: () => void;
+  nivel?: 2 | 4;
 }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const clave = useRef<string | null>(null);
@@ -390,6 +392,7 @@ export function CierreDeCuenta({
   const consecuencias = VERSION_VIGENTE.CONSECUENCIAS_DE_CIERRE;
   const parrafos = consecuencias.texto.split('\n\n').slice(1); // el primero es el título
   const incierto = estado.tipo === 'incierto';
+  const Titulo = nivel === 2 ? 'h2' : 'h4';
 
   function abrir() {
     // Una key nueva solo si no hay un intento anterior sin confirmar.
@@ -424,7 +427,7 @@ export function CierreDeCuenta({
 
   return (
     <section className="seccion seccion--cierre" aria-labelledby="titulo-cierre">
-      <h2 id="titulo-cierre">{COPY.cerrarMiCuenta}</h2>
+      <Titulo id="titulo-cierre">{COPY.cerrarMiCuenta}</Titulo>
       <p>Si cerrás tu cuenta, no vas a poder volver a iniciar sesión con ella. Antes de confirmar vas a ver las consecuencias.</p>
       {incierto ? (
         <Aviso tipo="error">

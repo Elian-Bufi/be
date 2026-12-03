@@ -54,7 +54,8 @@ import {
   type ImagenDeEjercicioDeTodosRequest,
   type IntencionDeImagenDeEjercicioDeTodosRequest,
 } from './contratos-ejercicios-de-administracion';
-import { IntencionDeSubidaResponseSchema } from './contratos-medios';
+import { AccesoAMedioResponseSchema, IntencionDeSubidaResponseSchema } from './contratos-medios';
+import { FotosDePerfilResponseSchema } from './contratos-foto-de-perfil';
 import {
   AlimentoDelCanonResponseSchema,
   AlimentoParaRevisarResponseSchema,
@@ -227,6 +228,10 @@ export function crearClienteAdministrativo(opciones: { readonly baseUrl: string;
     cambiarNombreProfesional(token: string, profesionalId: string, pedido: CambiarNombreProfesionalRequest, claveDeIdempotencia: string) {
       return llamar('POST', `/admin/professionals/${encodeURIComponent(profesionalId)}/name`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: FichaDeProfesionalResponseSchema });
     },
+    /** API-FPF-04 — las fotos de perfil de profesionales o de quienes pidieron serlo, para la ficha y las listas (DL-219). */
+    fotosDePerfil(token: string, identidades: readonly string[]) {
+      return llamar('GET', `/admin/profile-photos?identityIds=${identidades.map(encodeURIComponent).join(',')}`, { token, esquema: FotosDePerfilResponseSchema });
+    },
     /** API-SPR-03 — los pedidos para ser profesional que esperan, del más viejo al más nuevo (DL-210). */
     pedidosParaSerProfesional(token: string, consulta: ConsultarPedidosParaSerProfesionalRequest) {
       return llamar('POST', '/admin/professional-access-requests/query', { token, cuerpo: consulta, esquema: ListaDePedidosParaSerProfesionalResponseSchema });
@@ -238,6 +243,10 @@ export function crearClienteAdministrativo(opciones: { readonly baseUrl: string;
     /** API-SPR-05 — no habilitar un pedido, con el motivo que lee la cuenta; con su clave de idempotencia (DL-210). */
     noHabilitarPedido(token: string, pedidoId: string, pedido: NoHabilitarPedidoRequest, claveDeIdempotencia: string) {
       return llamar('POST', `/admin/professional-access-requests/${encodeURIComponent(pedidoId)}/rejection`, { token, cuerpo: pedido, claveDeIdempotencia, esquema: PedidoParaSerProfesionalAdministrativoResponseSchema });
+    },
+    /** API-SPR-07 — la ruta de lectura firmada del certificado de un pedido (DL-218); la lectura queda registrada. */
+    accesoAlCertificadoDelPedido(token: string, pedidoId: string) {
+      return llamar('POST', `/admin/professional-access-requests/${encodeURIComponent(pedidoId)}/certificate/access`, { token, cuerpo: {}, esquema: AccesoAMedioResponseSchema });
     },
     /** API-ADM-16 — los pedidos de derechos de las personas (UF-06, DL-169). */
     pedidosDeDerechos(token: string, consulta: ConsultarPedidosDeDerechoRequest) {

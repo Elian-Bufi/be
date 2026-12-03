@@ -10,7 +10,10 @@
  * 4. **Tus profesionales:** los vínculos vigentes. Sin ninguno, el aviso y, debajo, un ejemplo rotulado (DL-211).
  * 5. **Novedades:** las tres últimas y «Ver todas». Sin ninguna, el aviso y un ejemplo.
  * 6. **Privacidad,** en una línea: el estado del tratamiento de datos de salud (A3) y «Gestionar».
- * 7. **¿Sos profesional?** (DL-210): lleva a la sección de Cuenta donde se pide.
+ * 7. **¿Sos profesional?** (DL-210): lleva a la página del pedido (DL-218, /account/professional).
+ * DL-218: con un pedido para ser profesional, **arriba, su tarjeta** («Tu pedido como profesional»): cuándo lo mandó, en qué
+ * estado está, «Lo que pediste», «Ver si ya se resolvió» y «Corregir el pedido». Se relee sola (useRoles): cuando
+ * Administración lo resuelve, cambia sin refrescar la página.
  * Ningún dato de salud (DL-025: la superficie de datos de la persona es la app), tampoco en los ejemplos. Cada lectura es
  * independiente: si una falla, lo dice en su lugar con «Reintentar» y las demás siguen.
  */
@@ -41,6 +44,8 @@ import { hoyEnBuenosAires } from '../../../lib/fecha-en-palabras';
 import { dia, fecha } from '../../../lib/formato';
 import { EsperandoSesion } from '../../../lib/sesion';
 import { useSesionRequerida } from '../../../lib/sesion-requerida';
+import { useRoles } from '../../../lib/roles';
+import { PAGINA_DEL_PEDIDO, TarjetaDelPedido, tarjetaEnElInicio } from '../ser-profesional';
 
 type Lectura<T> = { readonly tipo: 'cargando' } | { readonly tipo: 'error' } | { readonly tipo: 'listo'; readonly datos: T };
 
@@ -73,11 +78,14 @@ export function InicioDeLaPersona() {
   const [vinculos, leerVinculos] = useLectura(token, (t) => api.consultarVinculos(t, {}), sesionPerdida);
   const [novedades, leerNovedades] = useLectura(token, (t) => api.consultarNovedades(t, { limit: String(NOVEDADES_EN_EL_INICIO) }), sesionPerdida);
   const [a3, leerA3] = useLectura(token, (t) => api.consultarRequisitoA3(t), sesionPerdida);
+  const { lectura: roles } = useRoles();
 
   if (!token) return <EsperandoSesion />;
 
   const yo = cuenta.tipo === 'listo' ? cuenta.datos.data : null;
-  const esProfesional = yo?.actorCapabilities.includes('PROFESSIONAL_WORKSPACE') ?? false;
+  // DL-218: los roles se releen solos; mientras tanto, lo que dijo la cuenta.
+  const esProfesional = roles.tipo === 'listo' ? roles.roles.esProfesional : (yo?.actorCapabilities.includes('PROFESSIONAL_WORKSPACE') ?? false);
+  const pedido = roles.tipo === 'listo' ? (roles.roles.pedido?.request ?? null) : null;
   const nombre = perfil.tipo === 'listo' ? (perfil.datos.data.displayName ?? '').trim().split(/\s+/)[0] : '';
   // Solo lo propio como persona: la lista trae también lo que la cuenta hace como profesional.
   const porResponder = yo && pendientes.tipo === 'listo' ? pendientes.datos.data.filter((s) => s.advisee.identityId === yo.identityId && s.initiatedBy === 'PROFESSIONAL') : null;
@@ -92,7 +100,9 @@ export function InicioDeLaPersona() {
       <p className="inicio-de-la-persona__saludo">
         {nombre ? `Hola, ${nombre}. ` : ''}BE se usa en el teléfono: acá ves tus vínculos, tus novedades y tu privacidad.
       </p>
-      {esProfesional ? (
+      {/* DL-218: el pedido para ser profesional, arriba, mientras espera (y una semana después de habilitado). */}
+      {pedido && tarjetaEnElInicio(pedido) ? <TarjetaDelPedido token={token} pedido={pedido} /> : null}
+      {esProfesional && !(pedido && tarjetaEnElInicio(pedido)) ? (
         <p>
           <Link className="boton boton--secundario" href="/pro">
             Ir al espacio profesional
@@ -176,12 +186,12 @@ export function InicioDeLaPersona() {
       </section>
 
       {/* DL-210: el pedido para ser profesional vive en Cuenta; acá, la entrada. */}
-      {yo && !esProfesional ? (
+      {yo && !esProfesional && roles.tipo === 'listo' && !pedido ? (
         <section className="seccion inicio-de-la-persona__mitad inicio-de-la-persona__profesional" aria-labelledby="inicio-sos-profesional">
           <h2 id="inicio-sos-profesional">{COPY_SER_PROFESIONAL.titulo}</h2>
           <p>{COPY_SER_PROFESIONAL.queEs}</p>
           <p>
-            <Link className="boton boton--secundario" href="/account#ser-profesional">
+            <Link className="boton boton--secundario" href={PAGINA_DEL_PEDIDO}>
               {COPY_SER_PROFESIONAL.abrir}
             </Link>
           </p>

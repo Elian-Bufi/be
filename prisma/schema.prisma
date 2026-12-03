@@ -891,11 +891,17 @@ model PedidoParaSerProfesional {
   /// La hora de la base al pedirlo (`momentoDeLaBase`): ordena el pedido respecto de sus resoluciones.
   momentoDeOcurrencia   DateTime                @map("momento_de_ocurrencia") @db.Timestamptz(3)
   momentoDeRegistro     DateTime                @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+  /// DL-218 (Dirección, 2026-12-03; a ratificar): el certificado opcional, un medio propio de finalidad
+  /// CERTIFICADO_PROFESIONAL, disponible al pedir (trigger). Al corregir el pedido, el que se deja de usar se suprime; el
+  /// pedido viejo lo sigue citando (queda en su historia, sin el archivo).
+  certificadoMedioId    String?                 @map("certificado_medio_id") @db.Uuid
 
-  identidad  Identidad                             @relation("PedidoParaSerProfesionalDeLaIdentidad", fields: [identidadId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  resolucion ResolucionDePedidoParaSerProfesional?
+  identidad   Identidad                             @relation("PedidoParaSerProfesionalDeLaIdentidad", fields: [identidadId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  resolucion  ResolucionDePedidoParaSerProfesional?
+  certificado Medio?                                @relation("CertificadoDelPedido", fields: [certificadoMedioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@index([identidadId, momentoDeOcurrencia(sort: Desc)])
+  @@index([certificadoMedioId])
   @@map("pedido_para_ser_profesional")
 }
 
@@ -3822,10 +3828,16 @@ enum MetodoDeCalculoNutricional {
 /// DL-120: para qué es el medio. Una foto de una comida es del titular y nunca se reusa como imagen de receta.
 /// DL-123 (WP-ENTRENAMIENTO-SERIES): REFERENCIA_DE_EJERCICIO, la imagen de un ejercicio propio de un profesional de
 /// Entrenamiento. Entró en su propia migración: PostgreSQL no usa un valor de enum en la transacción que lo crea.
+/// DL-219 (pedido de Dirección del 2026-12-03): FOTO_DE_PERFIL, la foto de perfil de una cuenta. Una DISPONIBLE por
+/// propietario (índice único parcial, en su migración); siempre aportada por la persona y sin autoría (CHECK).
 enum FinalidadDeMedio {
   RECETA_REFERENCIA
   EVIDENCIA_DE_INGESTA
   REFERENCIA_DE_EJERCICIO
+  /// DL-218: el certificado de un pedido para ser profesional (un PDF tal cual o una foto en WebP). Privado: lo ven quien
+  /// lo subió y Administración al revisar el pedido. Entró en su propia migración, como REFERENCIA_DE_EJERCICIO.
+  CERTIFICADO_PROFESIONAL
+  FOTO_DE_PERFIL
 }
 
 /// DL-120: PENDIENTE (intención sin bytes) → DISPONIBLE (subido y recodificado) → SUPRIMIDO (bytes borrados). Trigger.
@@ -3941,6 +3953,8 @@ model Medio {
   variantes          VarianteGuardadaDeMedio[]
   propuestas         PropuestaAlRecetario[]
   recodificacion     RecodificacionDeMedio?
+  /// DL-218: los pedidos para ser profesional que lo llevan como certificado.
+  pedidosQueLoCitan  PedidoParaSerProfesional[]      @relation("CertificadoDelPedido")
 
   @@index([propietarioId, finalidad, estado])
   /// DL-191 (REC-D04): una sola copia por huella. La imagen de una receta que se sube de nuevo se busca por su dueño y el

@@ -70,7 +70,7 @@ export interface DatosDePerfil {
   readonly nombre: string | null | undefined;
   readonly identificador: string | undefined;
   /** Los profesionales con un vínculo sin terminar: su nombre, su área y desde cuándo. */
-  readonly profesionales: readonly { readonly id: string; readonly nombre: string; readonly area: string; readonly desde: string; readonly enPausa: boolean }[] | undefined;
+  readonly profesionales: readonly { readonly id: string; /** DL-219: su identidad, para su foto de perfil. */ readonly profesionalId?: string; readonly nombre: string; readonly area: string; readonly desde: string; readonly enPausa: boolean }[] | undefined;
   readonly paraResponder: readonly FilaParaResponder[] | undefined;
   readonly respondidos: number | undefined;
   /** Cuántos profesionales reciben tus hábitos, y si los contaste. */

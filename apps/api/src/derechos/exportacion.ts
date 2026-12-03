@@ -15,7 +15,8 @@ type Tx = Prisma.TransactionClient;
  *   o una medida corregida salían como válidas, con el valor original.
  * - **Siempre** el perfil, los métodos de acceso, los actos aceptados, los vínculos con sus consentimientos, los
  *   formularios, los hábitos, las notas de coordinación sobre la persona (08 §9.15: no hay notas secretas; la persona las
- *   lee con API-CRD-01-PROPIA) y los datos de sus fotos (los metadatos de sus medios, no los bytes); **por dominio**, lo de
+ *   lee con API-CRD-01-PROPIA) y los datos de sus fotos (los metadatos de sus medios, no los bytes; desde DL-219, también
+ *   cuál es su foto de perfil vigente); **por dominio**, lo de
  *   Nutrición, Entrenamiento y Antropometría que se pidió, con las revisiones que recibió (REV-A, completas).
  * - **Las notas propias de sus profesionales** (PG-16 de WP-PULIDO-GRANDES; PG-D11, aprobada por Dirección el 2026-11-14):
  *   la persona no las ve en la app, pero son datos sobre ella (derecho de acceso). Van siempre, con su autor (la referencia
@@ -70,13 +71,19 @@ export async function armarExportacion(tx: Tx, titularId: string, dominios: read
       SELECT to_jsonb(d) - 'procedencia' AS "fila" FROM "registro_diario" d
        WHERE d."asesorado_id" = ${titularId}::uuid ORDER BY d."fecha", d."version"`),
     // DL-210: sus pedidos para ser profesional, con cómo terminó cada uno (sin quién lo resolvió: es de otra persona).
+    // DL-218: con su certificado, si lo lleva: qué es, cuánto pesa, cuándo se subió y si se suprimió (los datos, como los de
+    // sus fotos; el archivo lo ve en su cuenta mientras está guardado).
     pedidosParaSerProfesional: await filas(tx.$queryRaw`
       SELECT jsonb_build_object(
                'pedido', to_jsonb(p) - 'procedencia',
                'resolucion', CASE WHEN r."pedido_id" IS NULL THEN NULL
-                                  ELSE jsonb_build_object('tipo', r."tipo", 'motivo', r."motivo", 'momento', r."momento_de_ocurrencia") END) AS "fila"
+                                  ELSE jsonb_build_object('tipo', r."tipo", 'motivo', r."motivo", 'momento', r."momento_de_ocurrencia") END,
+               'certificado', CASE WHEN m."id" IS NULL THEN NULL
+                                   ELSE jsonb_build_object('medio', m."id", 'tipo', m."tipo_procesado", 'bytes', m."bytes_procesados", 'estado', m."estado",
+                                                           'subido', m."momento_de_subida", 'suprimido', m."momento_de_supresion") END) AS "fila"
         FROM "pedido_para_ser_profesional" p
         LEFT JOIN "resolucion_de_pedido_para_ser_profesional" r ON r."pedido_id" = p."id"
+        LEFT JOIN "medio" m ON m."id" = p."certificado_medio_id"
        WHERE p."identidad_id" = ${titularId}::uuid ORDER BY p."momento_de_ocurrencia"`),
     notasDeCoordinacion: await filas(tx.$queryRaw`
       SELECT jsonb_build_object(
@@ -94,6 +101,16 @@ export async function armarExportacion(tx: Tx, titularId: string, dominios: read
                                    'reversion', (SELECT to_jsonb(v) - 'procedencia' - 'operador' FROM "reversion_de_recodificacion" v WHERE v."medio_id" = m."id")) AS "fila"
         FROM "medio" m
        WHERE m."propietario_id" = ${titularId}::uuid ORDER BY m."momento_de_registro"`),
+    // DL-219: la foto de perfil vigente (su medio, que también está en `medios` con sus datos; los de las anteriores,
+    // suprimidas, quedan ahí) o `null`. Como toda foto, sin los bytes.
+    fotoDePerfil:
+      (
+        await filas(tx.$queryRaw`
+          SELECT jsonb_build_object('medio', m."id", 'tipo', m."tipo_procesado", 'ancho', m."ancho_procesado", 'alto', m."alto_procesado",
+                                    'bytes', m."bytes_procesados", 'desde', m."momento_de_subida") AS "fila"
+            FROM "medio" m
+           WHERE m."propietario_id" = ${titularId}::uuid AND m."finalidad" = 'FOTO_DE_PERFIL' AND m."estado" = 'DISPONIBLE'`)
+      )[0] ?? null,
     notasPropiasDeSusProfesionales: await filas(tx.$queryRaw`
       SELECT jsonb_build_object(
                'nota', to_jsonb(n) - 'procedencia',
