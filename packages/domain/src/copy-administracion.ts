@@ -298,6 +298,17 @@ export const COPY_ADMINISTRACION = {
     REJECTED: 'Rechazada',
   } as const satisfies Record<SituacionDeArea, string>,
 
+  /**
+   * DL-218 (Dirección, 2026-12-03): debajo de «Suspender» y «Retirar habilitación», en la ficha, la diferencia entre las dos.
+   * Dice lo mismo que la confirmación de cada una (`efectoDeLaDecision`): cortan desde la próxima acción y conservan la
+   * historia y los vínculos.
+   */
+  diferenciaDeLasDecisiones: {
+    SUSPEND: 'Pone en pausa la verificación: por una duda sobre la matrícula o la formación. Se revierte con Rehabilitar.',
+    WITHDRAW_ENABLEMENT: 'La credencial sigue verificada, pero BE deja de habilitarlo a operar: se revierte con Conceder.',
+    lasDos: 'Las dos cortan al instante y conservan la historia y los vínculos.',
+  } as const,
+
   nombreDeLaDecision: {
     OBSERVE: 'Registrar observación',
     VERIFY: 'Verificar',

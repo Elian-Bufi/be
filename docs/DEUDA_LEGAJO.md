@@ -207,6 +207,7 @@
 | DL-214 | Pedido de Dirección · 2026-12-02 (críticas a la APK 0.33, E02 a E13) | RF-060 · PA-02 · PV-11 · DL-198 | La sesión en curso, pesada; «Finalizar» al final; la procedencia en cada fila de «Sustituir» | **Propuesta, a ratificar:** controles de reproductor, «Finalizar» fuera del medio (contradice PA-02/PV-11), «Sustituir» sin la procedencia (relaja RF-060 en esa fila), la pregunta de los días al activar |
 | DL-216 | Pedido de Dirección · 2026-12-02 («todas las imágenes de BE en WebP») y revisión de PCE del mismo día (dos MEDIAS y dos BAJAS sobre `a-webp`) | DL-120 · DL-191 · REC-D02 · 08:451 · 07 §26 | Las fotos de antes seguían en JPEG; el comando que las convierte bajaba cada foto a la PC de quien opera aun en seco, convertía todo junto, reemplazaba el JPEG sin vuelta atrás y no miraba `APP_ENV` | **PROGRAMADA en `ux/a-webp-con-cuidado` (sin integrar) · a ratificar:** seco sin descargas (metadatos y −42 % declarado, por finalidad); `--finalidad` obligatoria con escritura; el original al lado y `a-webp-deshacer`; `APP_ENV` validado. **La conversión de las fotos de comida de las personas la decide Elián.** Detalle abajo |
 | DL-217 | Pedido de Dirección · 2026-12-03 (rediseño del Resumen de la ficha, «Vista general»: «me gusta, son gráficos que aportan»; las series registradas por zona, sumadas a las tareas de la noche) | API-PRJ-01 · 09 v0.11 §18 · DL-196 · DL-137 · DL-171 | La taxonomía de API-PRJ-01 no tiene una clave que ponga lo indicado y lo registrado de Entrenamiento lado a lado, ni las series registradas por zona muscular | **Programada, a ratificar:** clave de BE `TRAINING_PRESCRIBED_VS_RECORDED`: fechas previstas por la agenda con la sesión que las resolvió, sesiones con la fecha que resuelven y series por zona (plan vigente y registradas) |
+| DL-218 | Decisión de Dirección · 2026-12-03 (prueba de una cuenta nueva en test, para el simulacro) | DL-210 · DL-120 · 08 §21 · 08 §18 y §19 · DL-025 · DL-211 | El certificado del pedido para ser profesional no estaba previsto; una cuenta sin rol profesional caía en `/pro` | **Programada en `ux/cuenta-y-roles` (sin integrar) · a ratificar:** el certificado es **opcional** (PDF o foto, hasta 10 MB, privado: quien lo sube y Administración), API-SPR-06 y 07; entrada y cambio de entorno por roles; Cuenta en tres bloques; «¿Para qué venís a BE?» en el alta |
 
 ---
 
@@ -10322,6 +10323,57 @@ API-TRN-21 en tramos, el plan de cada versión (API-SER-01) y las fichas visuale
 **A ratificar.** La clave de BE en lugar de especificar una de las dos del 09 con zonas, el nombre de la clave y que lo
 registrado use la regla de DL-196 (pensada para el plan) también para lo registrado. En la pantalla, agrupar las 17
 zonas en cuatro grupos es una definición nueva de presentación, también a ratificar.
+
+---
+
+## DL-218 — La cuenta y sus roles, y el certificado opcional del pedido para ser profesional
+
+**Prioridad:** alta (decisión de Dirección del 2026-12-03, para el simulacro del 2026-12-04) · DL-210 · DL-120 · 08 §21 ·
+08 §18 y §19 · DL-025 · DL-211 · **Estado:** programada en `ux/cuenta-y-roles`, sin integrar · a ratificar.
+
+**Qué pasó.** Elián probó en test con una cuenta nueva. Desde una sesión nueva en la compu cayó en «Espacio profesional»,
+con la barra del profesional y «No encontramos un recurso disponible para esta acción». La causa: el retorno del inicio de
+sesión (`volver=/pro`) había quedado de la sesión de otra cuenta y se seguía sin mirar la cuenta que entraba. Después,
+cuando Administración aprobó su pedido, tuvo que refrescar la página para ver el Espacio profesional.
+
+**Qué decidió Dirección.**
+- **El certificado es opcional.** Quien pide ser profesional puede sumar un PDF o una foto (JPEG, PNG o WebP) de su título,
+  su matrícula o su certificación, de hasta 10 MB. Lo ve solo Administración al revisar el pedido; nunca otro profesional
+  ni otra persona. Quien lo pide lo ve, lo reemplaza y lo borra mientras el pedido no se resuelve, y queda en el historial
+  del pedido. **A ratificar:** que sea opcional (y no obligatorio para los sanitarios) y quién más puede verlo.
+- Una cuenta sin rol profesional nunca entra a `/pro`; el entorno se cambia desde el menú «Cuenta»; la Cuenta, en tres
+  bloques según los roles; el registro pregunta para qué viene la persona.
+
+**Qué dice el legajo.** El 09 no tiene el pedido para ser profesional (DL-210 lo declaró como la familia SPR) ni un
+certificado: 08 §21 fija las garantías de los medios privados (rutas firmadas, sin metadatos, acceso decidido y auditado,
+supresión), pensadas para imágenes. Un PDF no se puede «recodificar sin metadatos»: se guarda tal cual.
+
+**Lo programado.**
+- **API-SPR-06** `POST /me/professional-access-request/certificate/upload-intents`: la intención de subida (el medio
+  pendiente, de finalidad `CERTIFICADO_PROFESIONAL`, y su ruta firmada de API-MED-02). La foto pasa a WebP sin metadatos;
+  el PDF se guarda tal cual si de verdad lo es (la cabecera `%PDF` en el primer kilobyte y `%%EOF` en el último; si no, 422
+  `FILE_CONTENT_INVALID`).
+- **API-SPR-01** suma `certificateMediaId` (opcional). Al corregir el pedido, el certificado que se deja de usar se suprime
+  (bytes borrados, registro de supresiones y auditoría), salvo que lo cite un pedido ya resuelto. El pedido reemplazado lo
+  sigue citando: queda en su historia, sin el archivo.
+- **API-SPR-07** `POST /admin/professional-access-requests/{requestId}/certificate/access`: Administración lo abre (ruta
+  firmada de 15 minutos, sin caché, en una pestaña nueva); cada lectura queda en la auditoría con la cuenta y el medio.
+  API-MED-03 se lo da solo a quien lo subió.
+- **API-SPR-02** suma las áreas propias del profesional con su situación (las muestra «Como profesional»).
+- La exportación lo incluye (los datos, como los de las fotos) y una supresión resuelta (API-ADM-17) lo borra.
+- Migración solo aditiva: el valor de la finalidad (en su propia migración), la columna del pedido, una restricción sobre
+  el medio (un PDF solo puede ser un certificado, guardado tal cual y sin medidas) y un trigger (el certificado es de la
+  cuenta, de su finalidad y está disponible al pedir).
+- En el website: la entrada por roles (`destinoAlEntrar` y la compuerta de `/pro`), los roles que se releen solos (al
+  volver a la pestaña, con «Ver si ya se resolvió» y cada dos minutos mientras el pedido espera), el cambio de entorno en
+  el menú «Cuenta», la Cuenta en tres bloques, la tarjeta «Tu pedido como profesional» arriba del Inicio, el formulario
+  del pedido en su página y «¿Para qué venís a BE?» en el alta.
+
+**Lo que queda para ratificar.** Que el certificado sea opcional; que Administración lo abra en el navegador y no lo
+descargue; que el certificado de un pedido ya resuelto se conserve hasta la supresión de la cuenta; y que «Administración»
+en el menú dependa de una capacidad que hoy la API no informa (una cuenta administrativa entra por su consola).
+
+---
 
 ## DL-219 — La foto de perfil de cada cuenta
 

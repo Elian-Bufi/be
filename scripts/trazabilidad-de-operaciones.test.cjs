@@ -241,7 +241,7 @@ FAMILIAS_DE_BE.DIA = 'DL-209';
  */
 FAMILIAS_DE_BE.SPR = 'DL-210';
 
-test('DL-210 · la familia SPR son las cinco operaciones del pedido para ser profesional, cada una cita DL-210 y el 09 no la usa', () => {
+test('DL-210 · la familia SPR son las siete operaciones del pedido para ser profesional, cada una cita DL-210 y el 09 no la usa', () => {
   const spr = OPERACIONES.filter((o) => o.id.startsWith('API-SPR-'));
   assert.deepEqual(spr.map((o) => [o.id, o.metodo, o.ruta]), [
     ['API-SPR-01', 'post', '/me/professional-access-requests'],
@@ -249,8 +249,12 @@ test('DL-210 · la familia SPR son las cinco operaciones del pedido para ser pro
     ['API-SPR-03', 'post', '/admin/professional-access-requests/query'],
     ['API-SPR-04', 'post', '/admin/professional-access-requests/{requestId}/incorporation'],
     ['API-SPR-05', 'post', '/admin/professional-access-requests/{requestId}/rejection'],
+    // DL-218 (Dirección, 2026-12-03): el certificado opcional del pedido, que sube la cuenta y abre Administración.
+    ['API-SPR-06', 'post', '/me/professional-access-request/certificate/upload-intents'],
+    ['API-SPR-07', 'post', '/admin/professional-access-requests/{requestId}/certificate/access'],
   ]);
   for (const o of spr) assert.ok(o.fuente.includes('DL-210'), `${o.id} no cita DL-210`);
+  for (const o of spr.slice(5)) assert.ok(o.fuente.includes('DL-218'), `${o.id} no cita DL-218`);
   assert.deepEqual([...del09.keys()].filter((id) => id.startsWith('API-SPR-')), []);
 });
 

@@ -73,6 +73,13 @@ export class RutasFirmadasController {
     res.setHeader('Content-Type', tipo);
     res.setHeader('Content-Length', String(bytes.length));
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    if (tipo === 'application/pdf') {
+      // DL-218: el PDF de un certificado se abre en una pestaña nueva, en el visor del navegador, que la política de
+      // siempre (object-src 'none') bloquea. Esta respuesta solo deja el visor; nada de scripts, ni que se incruste en otra
+      // página.
+      res.setHeader('Content-Disposition', 'inline; filename="certificado.pdf"');
+      res.setHeader('Content-Security-Policy', "default-src 'none'; object-src 'self'; plugin-types application/pdf; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+    }
     const segundos = guardableHasta ? Math.floor((guardableHasta.getTime() - Date.now()) / 1000) : 0;
     if (segundos > 0) {
       res.setHeader('Cache-Control', `private, max-age=${segundos}, immutable`);

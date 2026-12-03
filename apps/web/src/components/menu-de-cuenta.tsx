@@ -15,6 +15,11 @@
  * La apariencia es «Azul noche» (predeterminada) o «Claro». La preferencia se guarda en este navegador, no en la cuenta;
  * si no se puede guardar, vale solo por esta visita, y se dice. Elegir un tema no cambia nada más que la apariencia.
  *
+ * DL-218 (Dirección, 2026-12-03): arriba del panel, **el cambio de entorno** según los roles de la cuenta: «Mi seguimiento»
+ * (el Inicio de la persona), «Espacio profesional» y «Administración», con el actual marcado («estás acá» y
+ * `aria-current`). Igual en las dos barras. Los roles se releen solos (`useRoles`): cuando Administración aprueba el pedido,
+ * el Espacio profesional aparece sin refrescar la página.
+ *
  * Es un botón que despliega un panel (`aria-expanded`), no un menú de aplicación: adentro hay un enlace, dos opciones y
  * un botón, que se recorren con Tab como cualquier otro control. Escape lo cierra y devuelve el foco al botón; tocar
  * fuera también lo cierra, y también salir de él con el teclado: abierto, tapa lo que tiene debajo, y el foco no puede
@@ -24,7 +29,8 @@ import { Enlace } from './enlace';
 import { usePathname } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
 import { aplicarTema, leerTema, NOMBRE_DEL_TEMA, sePuedeGuardar, TEMA_PREDETERMINADO, TEMAS, temaValido, type Tema } from '../lib/apariencia';
-import { SEGUNDO_FACTOR_DEL_PROFESIONAL_EXIGIDO } from '@be/domain';
+import { COPY_MENU_DE_ENTORNOS, ENTORNO, entornoDeLaRuta, entornosDeLaCuenta, SEGUNDO_FACTOR_DEL_PROFESIONAL_EXIGIDO } from '@be/domain';
+import { useRoles } from '../lib/roles';
 import { COPY } from '../lib/copy';
 import { CERRANDO_SESION, useCerrarSesion } from '../lib/cerrar-sesion';
 import { useNombrePropio } from '../lib/nombre-propio';
@@ -89,6 +95,10 @@ export function MenuDeCuenta() {
   const token = sesion?.token ?? null;
   const conSesion = token !== null;
   const enElEspacio = conSesion && (ruta === '/pro' || ruta.startsWith('/pro/'));
+  // DL-218: los entornos de la cuenta (se releen solos, `useRoles`) y en cuál está la página.
+  const { lectura: roles } = useRoles();
+  const entornos = roles.tipo === 'listo' ? entornosDeLaCuenta(roles.roles.capacidades) : [];
+  const entornoActual = entornoDeLaRuta(ruta);
   return (
     <div
       ref={raiz}
@@ -113,6 +123,28 @@ export function MenuDeCuenta() {
       </button>
       {abierto ? (
         <div id={`${id}-panel`} className="menu-de-cuenta__panel">
+          {/* DL-218: el cambio de entorno, arriba, según los roles de la cuenta; el actual, marcado. Con un solo entorno, nada. */}
+          {conSesion && entornos.length > 1 ? (
+            <nav className="menu-de-cuenta__entornos" aria-labelledby={`${id}-entornos`}>
+              <p id={`${id}-entornos`} className="menu-de-cuenta__grupo">
+                {COPY_MENU_DE_ENTORNOS.titulo}
+              </p>
+              <ul>
+                {entornos.map((e) => (
+                  <li key={e}>
+                    <Enlace href={ENTORNO[e].href} className={`menu-de-cuenta__opcion menu-de-cuenta__entorno${e === entornoActual ? ' menu-de-cuenta__entorno--actual' : ''}`} aria-current={e === entornoActual ? 'true' : undefined}>
+                      <Icono nombre={ENTORNO[e].icono} />
+                      <span>
+                        {ENTORNO[e].nombre}
+                        <span className="nota">{e === entornoActual ? COPY_MENU_DE_ENTORNOS.actual : ENTORNO[e].ayuda}</span>
+                      </span>
+                      {e === entornoActual ? <Icono nombre="tilde" tamano={18} /> : null}
+                    </Enlace>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ) : null}
           {conSesion && !ruta.startsWith('/account') ? (
             <Enlace href="/account" className="menu-de-cuenta__opcion">
               <Icono nombre="persona" />

@@ -1,0 +1,443 @@
+/* ─── DL-218 · la cuenta y sus roles (Dirección, 2026-12-03) ─────────────────────────────────────────────────────── */
+
+/* El menú «Cuenta»: el cambio de entorno, arriba, con el actual marcado (no solo por color: «estás acá» y el tilde). */
+.menu-de-cuenta__entornos {
+  margin: 0 0 0.25rem;
+  padding: 0 0 0.45rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.menu-de-cuenta__entornos ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu-de-cuenta__grupo {
+  margin: 0.1rem 0.6rem 0.3rem;
+  color: var(--tenue);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.menu-de-cuenta__entorno > span {
+  flex: 1;
+}
+
+.menu-de-cuenta__entorno--actual {
+  background: var(--fondo-suave);
+  box-shadow: inset 3px 0 0 var(--boton-fondo);
+}
+
+/* La Cuenta en tres bloques: cada bloque es una tarjeta; sus partes, separadas por una línea, sin otra tarjeta adentro. */
+.cuenta-bloque > .seccion,
+.cuenta-bloque .tarjeta-del-pedido {
+  margin: 1rem 0 0;
+  padding: 1rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--borde);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.cuenta-bloque > .seccion--cierre {
+  border-top-color: var(--borde);
+}
+
+.cuenta-bloque > h2 {
+  margin-bottom: 0.15rem;
+  font-size: 1.35rem;
+}
+
+.cuenta-bloque__bajada {
+  margin: 0 0 0.25rem;
+}
+
+.cuenta-bloque .seccion h3 {
+  margin-top: 0;
+}
+
+.cuenta-bloque .seccion h4 {
+  margin: 1rem 0 0.4rem;
+  font-size: 1rem;
+}
+
+.cuenta-bloque__renglon {
+  margin: 0.6rem 0 0;
+}
+
+.cuenta__sesion {
+  margin: 0 0 0.35rem;
+  font-weight: 600;
+}
+
+.cuenta__privacidad {
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--borde);
+}
+
+/* «Tus áreas», del profesional, con su situación en una píldora. */
+.areas-propias {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.areas-propias__area {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+}
+
+.areas-propias__nombre {
+  font-weight: 600;
+}
+
+/* «Tu pedido como profesional»: que se lea en dos segundos. El estado, en una línea grande; lo demás, debajo. */
+.tarjeta-del-pedido__cabecera {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.tarjeta-del-pedido__icono {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--fondo-suave);
+  color: var(--boton-fondo);
+}
+
+.tarjeta-del-pedido--enabled .tarjeta-del-pedido__icono {
+  color: var(--exito);
+}
+
+.tarjeta-del-pedido--not_enabled .tarjeta-del-pedido__icono {
+  color: var(--error);
+}
+
+.tarjeta-del-pedido__titulos {
+  min-width: 0;
+}
+
+.seccion .tarjeta-del-pedido__titulos h2,
+.seccion .tarjeta-del-pedido__titulos h3 {
+  margin: 0 0 0.3rem;
+}
+
+.tarjeta-del-pedido__estado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.insignia--espera {
+  color: var(--boton-fondo);
+}
+
+.tarjeta-del-pedido__aviso:empty {
+  display: none;
+}
+
+.tarjeta-del-pedido__aviso {
+  margin: 0.75rem 0 0;
+  font-weight: 600;
+}
+
+.tarjeta-del-pedido .ser-profesional__lo-pedido {
+  margin-top: 0.85rem;
+}
+
+.tarjeta-del-pedido .acciones {
+  margin-bottom: 0;
+}
+
+/* El formulario del pedido, en su página: ancho de lectura, un paso por bloque y los botones al pie. */
+.pedido-como-profesional {
+  max-width: 44rem;
+}
+
+.formulario-ser-profesional {
+  gap: 0;
+  padding: 1.4rem 1.5rem 0.5rem;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--superficie);
+  box-shadow: var(--sombra-suave);
+}
+
+.formulario-ser-profesional__titulo {
+  margin: 0 0 0.3rem;
+  font-size: 1.35rem;
+}
+
+.formulario-ser-profesional > .bajada {
+  margin: 0 0 0.5rem;
+  color: var(--tenue);
+}
+
+.formulario-ser-profesional > .resumen-de-errores,
+.formulario-ser-profesional > .aviso {
+  margin: 0.75rem 0 0;
+}
+
+.paso-del-pedido-profesional {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.15rem 0;
+  border-top: 1px solid var(--borde);
+}
+
+.formulario-ser-profesional > .paso-del-pedido-profesional:first-of-type {
+  margin-top: 0.75rem;
+}
+
+.paso-del-pedido-profesional h3 {
+  margin: 0;
+  font-size: 1.08rem;
+}
+
+.campo-del-pedido {
+  margin: 0;
+}
+
+.campo-del-pedido input,
+.campo-del-pedido textarea {
+  width: 100%;
+}
+
+.formulario-ser-profesional__matricula {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.9rem 1rem;
+  align-items: start;
+}
+
+.formulario-ser-profesional__pie {
+  margin: 0 -1.5rem;
+  padding: 0.9rem 1.5rem 1rem;
+  border-top: 1px solid var(--borde);
+  border-radius: 0 0 16px 16px;
+  background: var(--superficie);
+}
+
+/* Casillas grandes, con su ícono: las áreas, matrícula o formación y «¿Para qué venís a BE?». */
+.casillas-grandes {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.casillas-grandes legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 0.35rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+.casillas-grandes legend h3 {
+  margin: 0;
+}
+
+.casillas-grandes > .campo__ayuda {
+  clear: both;
+  margin: 0 0 0.6rem;
+}
+
+.casillas-grandes__lista {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.65rem;
+}
+
+.casillas-grandes--dos .casillas-grandes__lista {
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+
+.casilla-grande {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  min-height: 3.25rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--borde-control);
+  border-radius: 12px;
+  background: var(--superficie);
+  cursor: pointer;
+}
+
+.casilla-grande:hover {
+  background: var(--fondo-suave);
+}
+
+.casilla-grande--marcada {
+  border-color: var(--boton-fondo);
+  box-shadow: inset 0 0 0 1px var(--boton-fondo);
+  background: var(--fondo-suave);
+}
+
+/* El control nativo, chico y a la vista (lo usa el teclado y el lector); el recuadro entero es lo que se toca. */
+.casilla-grande input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0.15rem 0 0;
+}
+
+.casilla-grande:has(input:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.casilla-grande__icono {
+  flex: none;
+  display: inline-flex;
+  color: var(--boton-fondo);
+}
+
+.casilla-grande__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.casilla-grande__nombre {
+  font-weight: 700;
+}
+
+.casilla-grande__ayuda {
+  color: var(--tenue);
+  font-size: 0.9rem;
+}
+
+.casilla-grande__marca {
+  margin-left: auto;
+  color: var(--boton-fondo);
+}
+
+.casillas-grandes.campo--error .casilla-grande {
+  border-color: var(--error);
+}
+
+/* El certificado: el archivo elegido o guardado, con «Ver», «Reemplazar» y «Quitar». */
+.certificado-del-pedido__elegir {
+  align-self: flex-start;
+}
+
+.certificado-del-pedido__elegido {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--borde-control);
+  border-radius: 12px;
+}
+
+.certificado-del-pedido__elegido > .icono {
+  color: var(--boton-fondo);
+}
+
+.certificado-del-pedido__datos {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.certificado-del-pedido__datos p {
+  margin: 0;
+}
+
+.certificado-del-pedido__nombre {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.certificado-del-pedido__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+}
+
+/* «¿Para qué venís a BE?», arriba del alta. */
+.para-que-venis {
+  margin: 0 0 1.25rem;
+}
+
+.para-que-venis legend {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+/* Administración: la diferencia entre «Suspender» y «Retirar habilitación», debajo de los botones. */
+.area-de-la-ficha__diferencia {
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  background: var(--fondo-suave);
+  font-size: 0.92rem;
+}
+
+.area-de-la-ficha__diferencia ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.area-de-la-ficha__diferencia li + li {
+  margin-top: 0.3rem;
+}
+
+.area-de-la-ficha__diferencia .nota {
+  margin: 0.4rem 0 0;
+}
+
+/* El certificado del pedido, en Administración. */
+.pedido-profesional__certificado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+}
+
+@media (max-width: 40rem) {
+  .formulario-ser-profesional {
+    padding: 1.1rem 1rem 0.5rem;
+  }
+
+  .formulario-ser-profesional__pie {
+    margin: 0 -1rem;
+    padding: 0.8rem 1rem 0.9rem;
+  }
+
+  .formulario-ser-profesional__matricula {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .formulario-ser-profesional__pie .boton {
+    flex: 1 1 100%;
+  }
+}

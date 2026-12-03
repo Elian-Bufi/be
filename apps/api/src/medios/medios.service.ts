@@ -4,10 +4,13 @@ import {
   FINALIDAD_DE_ALCANCE,
   IntencionDeSubidaRequestSchema,
   LIMITES_DE_MEDIO,
+  pareceUnPdf,
   TipoDeImagenSchema,
   VarianteDeMedioSchema,
   type AccesoAMedioResponse,
   type Alcance,
+  type IntencionDeCertificadoResponse,
+  type TipoDeCertificado,
   type FinalidadDeMedio as FinalidadApi,
   type IntencionDeSubidaResponse,
   type Medio,
@@ -72,9 +75,17 @@ const turnosDeGeneracion = new Turnos(GENERACIONES_A_LA_VEZ);
 /** Lo que sirve API-MED-04: los bytes, su tipo y, si se pueden guardar en el navegador, hasta cuándo. */
 export interface ContenidoDeMedio {
   readonly bytes: Buffer;
-  readonly tipo: 'image/jpeg' | 'image/webp';
+  /** DL-218: el PDF de un certificado se sirve tal cual. */
+  readonly tipo: 'image/jpeg' | 'image/webp' | 'application/pdf';
   readonly guardableHasta: Date | null;
 }
+
+/** DL-218 · el tipo que se guarda tal cual: el PDF de un certificado. */
+const PDF = 'application/pdf';
+/** DL-218: cuánto se guarda un certificado subido que ningún pedido cita (las pruebas lo acortan para no esperar un día). */
+export const PLAZO_DEL_CERTIFICADO_SIN_PEDIDO = { ms: 24 * 60 * 60 * 1000 };
+/** DL-218 · el `Content-Type` de una subida, sin parámetros y en minúsculas. */
+const tipoDeLaSubida = (contentType: string | undefined): string => (contentType ?? '').split(';')[0]!.trim().toLowerCase();
 
 /**
  * DL-191 (REC-05, REC-D10) · si el medio es la imagen de una receta del Recetario de BE (vigente o de antes): lo lee
@@ -98,6 +109,8 @@ export const FINALIDAD_HACIA_API = {
   EVIDENCIA_DE_INGESTA: 'MEAL_EVIDENCE',
   // DL-123 (WP-ENTRENAMIENTO-SERIES): la imagen de un ejercicio propio de un profesional de Entrenamiento.
   REFERENCIA_DE_EJERCICIO: 'EXERCISE_REFERENCE',
+  // DL-218: el certificado de un pedido para ser profesional. Su intención es API-SPR-06, no API-MED-01.
+  CERTIFICADO_PROFESIONAL: 'PROFESSIONAL_CERTIFICATE',
   // DL-219: la foto de perfil de una cuenta, una por identidad.
   FOTO_DE_PERFIL: 'PROFILE_PHOTO',
 } as const satisfies Readonly<Record<FinalidadDeMedio, FinalidadApi>>;
@@ -110,10 +123,12 @@ const ESTADO_HACIA_API = { PENDIENTE: 'PENDING', DISPONIBLE: 'AVAILABLE', SUPRIM
  * Entrenamiento; las otras dos, de Nutrición (el Alcance fijo del ejecutor de medios). Cada regla de acceso decide con el
  * PDP en el suyo.
  */
-const ALCANCE_DE_FINALIDAD: Readonly<Record<FinalidadDeMedio, Alcance>> = {
+const ALCANCE_DE_FINALIDAD: Readonly<Record<FinalidadDeMedio, Alcance | null>> = {
   RECETA_REFERENCIA: 'NUTRICION',
   EVIDENCIA_DE_INGESTA: 'NUTRICION',
   REFERENCIA_DE_EJERCICIO: 'ENTRENAMIENTO',
+  // DL-218: el certificado de un pedido no es de ningún área.
+  CERTIFICADO_PROFESIONAL: null,
   // DL-219: la foto de perfil no es de ningún área; su denegación se audita con el Alcance fijo del ejecutor de medios.
   FOTO_DE_PERFIL: 'NUTRICION',
 };
@@ -121,20 +136,24 @@ const ALCANCE_DE_FINALIDAD: Readonly<Record<FinalidadDeMedio, Alcance>> = {
 /** Cómo se audita un acceso: la foto de una comida es evidencia visual (08:395); la imagen de una receta, un medio. */
 const RECURSO_DE_FOTO = 'EVIDENCIA_VISUAL';
 const RECURSO_DE_MEDIO = 'Medio';
+/** DL-218: el certificado de un pedido para ser profesional se audita como tal. */
+export const RECURSO_DE_CERTIFICADO = 'CertificadoProfesional';
 
 /** El medio en la forma del contrato. Lo guardado solo se informa mientras está disponible. */
 export function medioApi(m: FilaDeMedio): Medio {
   const disponible = m.estado === 'DISPONIBLE';
+  // DL-218: el PDF de un certificado se guarda tal cual y no tiene medidas.
+  const pdf = m.tipoProcesado === PDF;
   return {
     mediaId: m.id,
     purpose: FINALIDAD_HACIA_API[m.finalidad],
     status: ESTADO_HACIA_API[m.estado],
     // Todo lo subido desde el 2026-12-02 (y la imagen de una receta desde DL-191) está en WebP; un medio de antes que no
     // pasó a WebP con el comando `a-webp` (o que volvió a su original con `a-webp-deshacer`), en JPEG.
-    contentType: disponible ? (m.tipoProcesado === 'image/webp' ? 'image/webp' : 'image/jpeg') : null,
+    contentType: disponible ? (pdf ? PDF : m.tipoProcesado === 'image/webp' ? 'image/webp' : 'image/jpeg') : null,
     byteSize: disponible ? m.bytesProcesados : null,
-    width: disponible ? m.anchoProcesado : null,
-    height: disponible ? m.altoProcesado : null,
+    width: disponible && !pdf ? m.anchoProcesado : null,
+    height: disponible && !pdf ? m.altoProcesado : null,
     provenance: PROCEDENCIA_HACIA_API[m.procedenciaDeImagen],
     authorship: m.autoria,
     createdAt: m.momentoDeRegistro.toISOString(),
@@ -315,14 +334,17 @@ export class MediosService {
     if (!ruta) throw errores.recursoNoEncontrado();
     try {
       sinParametrosDeQuery(query);
-      const tipo = tipoAdmitido(contentType);
-      if (!tipo) throw errores.tipoDeArchivoNoAdmitido([{ code: 'FILE_TYPE_NOT_ALLOWED', path: 'Content-Type' }]);
+      // DL-218: el certificado de un pedido para ser profesional también puede ser un PDF (solo él: la base lo exige).
+      const esPdf = tipoDeLaSubida(contentType) === PDF;
+      const tipo = esPdf ? null : tipoAdmitido(contentType);
+      if (!tipo && !esPdf) throw errores.tipoDeArchivoNoAdmitido([{ code: 'FILE_TYPE_NOT_ALLOWED', path: 'Content-Type' }]);
       if ('excedido' in cuerpo) throw errores.tamanoDeArchivoNoAdmitido();
       if (cuerpo.bytes.length === 0) throw errores.contenidoDeArchivoInvalido([{ code: 'EMPTY_BODY', path: '(body)' }]);
       const previo = await this.prisma.medio.findUnique({ where: { id: ruta.medioId } });
       if (!previo || previo.estado === 'SUPRIMIDO') throw errores.recursoNoEncontrado();
       if (previo.estado === 'DISPONIBLE') return { data: this.mismaSubida(previo, cuerpo.bytes) };
-      if (tipo !== previo.tipoDeclarado) throw errores.tipoDeArchivoNoAdmitido([{ code: 'CONTENT_TYPE_DIFFERS_FROM_INTENT', path: 'Content-Type' }]);
+      if ((esPdf ? PDF : tipo) !== previo.tipoDeclarado) throw errores.tipoDeArchivoNoAdmitido([{ code: 'CONTENT_TYPE_DIFFERS_FROM_INTENT', path: 'Content-Type' }]);
+      if (esPdf || !tipo) return await this.guardarPdf(previo, cuerpo.bytes, ctx);
       const deReceta = previo.finalidad === 'RECETA_REFERENCIA';
       if (deReceta) {
         // DL-191 (REC-04, REC-D04) · una sola copia por huella: si el mismo dueño ya tiene esta imagen de receta (el mismo
@@ -403,8 +425,8 @@ export class MediosService {
               operacion: 'API-MED-02',
               resultado: 'EXITO',
               actorId: actualizado.propietarioId,
-              sujetoId: actualizado.finalidad === 'EVIDENCIA_DE_INGESTA' ? actualizado.propietarioId : null,
-              recursoTipo: actualizado.finalidad === 'EVIDENCIA_DE_INGESTA' ? RECURSO_DE_FOTO : RECURSO_DE_MEDIO,
+              sujetoId: actualizado.finalidad === 'EVIDENCIA_DE_INGESTA' || actualizado.finalidad === 'CERTIFICADO_PROFESIONAL' ? actualizado.propietarioId : null,
+              recursoTipo: actualizado.finalidad === 'EVIDENCIA_DE_INGESTA' ? RECURSO_DE_FOTO : actualizado.finalidad === 'CERTIFICADO_PROFESIONAL' ? RECURSO_DE_CERTIFICADO : RECURSO_DE_MEDIO,
               recursoId: actualizado.id,
               superficie: ctx.superficie,
               requestId: ctx.requestId,
@@ -439,6 +461,57 @@ export class MediosService {
     return medioApi(medio);
   }
 
+  /**
+   * DL-218 · el PDF de un certificado: se guarda tal cual, sin recodificar, si de verdad es un PDF (`pareceUnPdf`: la
+   * cabecera y el final; un archivo con el tipo cambiado es FILE_CONTENT_INVALID). No tiene medidas (0 × 0) ni miniatura.
+   * Guardar, cambiar el estado y auditar van en la misma transacción, como una imagen.
+   */
+  private async guardarPdf(previo: FilaDeMedio, bytes: Buffer, ctx: ContextoDeSolicitud): Promise<{ data: Medio }> {
+    if (previo.finalidad !== 'CERTIFICADO_PROFESIONAL') throw errores.tipoDeArchivoNoAdmitido([{ code: 'FILE_TYPE_NOT_ALLOWED', path: 'Content-Type' }]);
+    if (!pareceUnPdf(bytes)) throw errores.contenidoDeArchivoInvalido([{ code: 'NOT_A_PDF', path: '(body)' }]);
+    const huella = sha256(bytes);
+    return conReintento(() =>
+      this.prisma.$transaction(async (tx) => {
+        const [medio] = await tx.$queryRaw<{ estado: FilaDeMedio['estado'] }[]>`SELECT "estado"::text AS "estado" FROM "medio" WHERE "id" = ${previo.id}::uuid FOR NO KEY UPDATE`;
+        if (!medio || medio.estado === 'SUPRIMIDO') throw errores.recursoNoEncontrado();
+        if (medio.estado === 'DISPONIBLE') return { data: this.mismaSubida(await tx.medio.findUniqueOrThrow({ where: { id: previo.id } }), bytes) };
+        await this.almacen.guardar(tx, previo.id, bytes);
+        const actualizado = await tx.medio.update({
+          where: { id: previo.id },
+          data: {
+            estado: 'DISPONIBLE',
+            tipoOriginal: PDF,
+            bytesOriginales: bytes.length,
+            anchoOriginal: 0,
+            altoOriginal: 0,
+            sha256Original: huella,
+            tipoProcesado: PDF,
+            bytesProcesados: bytes.length,
+            anchoProcesado: 0,
+            altoProcesado: 0,
+            sha256Procesado: huella,
+            momentoDeSubida: await momentoDeLaBase(tx),
+          },
+        });
+        await this.auditoria.registrar(
+          {
+            operacion: 'API-MED-02',
+            resultado: 'EXITO',
+            actorId: actualizado.propietarioId,
+            sujetoId: actualizado.propietarioId,
+            recursoTipo: RECURSO_DE_CERTIFICADO,
+            recursoId: actualizado.id,
+            superficie: ctx.superficie,
+            requestId: ctx.requestId,
+            momentoDeOcurrencia: ctx.momentoDeRecepcion,
+          },
+          tx,
+        );
+        return { data: medioApi(actualizado) };
+      }),
+    );
+  }
+
   // ─── API-MED-03 ────────────────────────────────────────────────────────────────────────────
   acceso(actor: ActorAutenticado, mediaId: string, query: Record<string, unknown>, ctx: ContextoDeSolicitud): Promise<AccesoAMedioResponse> {
     const variante = leerVariante(query);
@@ -456,8 +529,9 @@ export class MediosService {
               include: { evidenciaVisual: { include: { ingesta: { select: { asesoradoId: true, versionDePlan: { select: { plan: { select: { profesionalId: true } } } } } } } } },
             })
           : null;
+        const alcanceDelMedio = medio ? ALCANCE_DE_FINALIDAD[medio.finalidad] : null;
         if (!medio || medio.estado !== 'DISPONIBLE') {
-          throw this.ejecutor.noRevelable({ operacion: 'API-MED-03', actorId: actor.identidadId, recurso, ...(medio ? { alcance: ALCANCE_DE_FINALIDAD[medio.finalidad] } : {}) }, ctx);
+          throw this.ejecutor.noRevelable({ operacion: 'API-MED-03', actorId: actor.identidadId, recurso, ...(alcanceDelMedio ? { alcance: alcanceDelMedio } : {}) }, ctx);
         }
         const sujetoId = await this.decidirSegunFinalidad(tx, actor, medio, ctx);
         // DL-191: la variante va firmada en la ruta; desde el 2026-12-02, de cualquier finalidad (la miniatura de una foto
@@ -473,7 +547,7 @@ export class MediosService {
             resultado: 'EXITO',
             actorId: actor.identidadId,
             sujetoId,
-            recursoTipo: medio.finalidad === 'EVIDENCIA_DE_INGESTA' ? RECURSO_DE_FOTO : RECURSO_DE_MEDIO,
+            recursoTipo: medio.finalidad === 'EVIDENCIA_DE_INGESTA' ? RECURSO_DE_FOTO : medio.finalidad === 'CERTIFICADO_PROFESIONAL' ? RECURSO_DE_CERTIFICADO : RECURSO_DE_MEDIO,
             recursoId: medio.id,
             superficie: ctx.superficie,
             requestId: ctx.requestId,
@@ -576,9 +650,23 @@ export class MediosService {
         return this.decidirImagenDeEjercicio(tx, actor, medio.id, medio.propietarioId, ctx);
       case 'EVIDENCIA_DE_INGESTA':
         return this.decidirFotoDeComida(tx, actor, medio, ctx);
+      case 'CERTIFICADO_PROFESIONAL':
+        return this.decidirCertificado(actor, medio, ctx);
       case 'FOTO_DE_PERFIL':
         return this.decidirFotoDePerfil(tx, actor, medio.id, medio.propietarioId, ctx);
     }
+  }
+
+  /**
+   * DL-218 · el certificado de un pedido para ser profesional: por esta ruta, solo quien lo subió. Administración lo abre
+   * desde el pedido (API-SPR-07, con su sesión y su segundo factor). Cualquier otra persona, o un profesional, el mismo 404
+   * que lo inexistente.
+   */
+  private async decidirCertificado(actor: ActorAutenticado, medio: FilaDeMedio, ctx: ContextoDeSolicitud): Promise<string> {
+    if (medio.propietarioId !== actor.identidadId) {
+      throw this.ejecutor.noRevelable({ operacion: 'API-MED-03', actorId: actor.identidadId, recurso: { tipo: RECURSO_DE_CERTIFICADO, id: medio.id } }, ctx);
+    }
+    return actor.identidadId;
   }
 
   /**
@@ -735,6 +823,11 @@ export class MediosService {
       const medio = await tx.medio.findUnique({ where: { id: ruta.medioId }, select: { estado: true, finalidad: true, tipoProcesado: true } });
       if (medio?.estado !== 'DISPONIBLE') return null;
       deReceta = medio.finalidad === 'RECETA_REFERENCIA';
+      // DL-218: el PDF de un certificado, tal cual, con o sin variante (no tiene miniatura).
+      if (medio.tipoProcesado === PDF) {
+        const bytes = await this.almacen.leer(tx, ruta.medioId);
+        return bytes ? { bytes, tipo: PDF as ContenidoDeMedio['tipo'], generar: false } : null;
+      }
       const tipoGuardado: ContenidoDeMedio['tipo'] = medio.tipoProcesado === 'image/webp' ? 'image/webp' : 'image/jpeg';
       // Lo guardado: sin variante; la grande de un medio que no es de receta; la grande de una receta ya guardada en WebP.
       if (!ruta.variante || (ruta.variante === 'large' && (!deReceta || tipoGuardado === 'image/webp'))) {
@@ -824,6 +917,126 @@ export class MediosService {
       vistos.add(id);
     });
     return problemas;
+  }
+
+  // ─── DL-218: el certificado de un pedido para ser profesional ─────────────────────────────────
+
+  /**
+   * API-SPR-06 · el medio pendiente del certificado, de quien lo pide, y su ruta firmada de subida (API-MED-02). Quien llama
+   * ya decidió que la cuenta puede pedir ser profesional y escribe en su transacción idempotente.
+   */
+  async intencionDeCertificado(
+    tx: Tx,
+    identidadId: string,
+    pedido: { readonly contentType: TipoDeCertificado; readonly byteSize: number },
+    procedencia: Record<string, unknown>,
+  ): Promise<IntencionDeCertificadoResponse['data']> {
+    const medio = await tx.medio.create({
+      data: {
+        propietarioId: identidadId,
+        finalidad: 'CERTIFICADO_PROFESIONAL',
+        procedenciaDeImagen: 'APORTADA_POR_LA_PERSONA',
+        autoria: null,
+        tipoDeclarado: pedido.contentType,
+        bytesDeclarados: pedido.byteSize,
+        procedencia: procedencia as unknown as Prisma.InputJsonValue,
+      },
+    });
+    const vence = this.rutas.vencimiento('SUBIDA');
+    return {
+      mediaId: medio.id,
+      uploadPath: `/media/uploads/${this.rutas.firmar(medio.id, 'SUBIDA', vence)}`,
+      method: 'PUT',
+      contentType: pedido.contentType,
+      maxBytes: LIMITES_DE_MEDIO.bytesMaximos,
+      expiresAt: vence.toISOString(),
+    };
+  }
+
+  /** API-SPR-07 · la ruta de lectura del certificado para Administración: 15 minutos y sin caché. */
+  rutaDelCertificado(medioId: string): { readonly path: string; readonly expiresAt: string } {
+    const vence = this.rutas.vencimiento('LECTURA');
+    return { path: `/media/content/${this.rutas.firmar(medioId, 'LECTURA', vence, { variante: null, guardable: false })}`, expiresAt: vence.toISOString() };
+  }
+
+  /**
+   * DL-218 · suprime certificados (se borran los bytes y queda el registro, con su momento y su motivo), en la transacción
+   * de quien llama: el que se deja de usar al corregir un pedido, o los de una cuenta cuya supresión se resolvió. Cada uno
+   * queda en el registro de supresiones (08 §18) y en la auditoría. Los ya suprimidos no se tocan.
+   */
+  async suprimirCertificados(
+    tx: Tx,
+    medioIds: readonly string[],
+    quien: { readonly sujetoId: string; readonly actorId: string | null; readonly motivo: string; readonly fundamento: string; readonly ejecutor: string },
+    ctx: ContextoDeSolicitud,
+  ): Promise<number> {
+    const ids = [...new Set(medioIds)].filter(esUuid);
+    if (ids.length === 0) return 0;
+    const filas = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id"::text AS "id" FROM "medio"
+       WHERE "id" = ANY(${ids}::uuid[]) AND "finalidad" = 'CERTIFICADO_PROFESIONAL' AND "estado" <> 'SUPRIMIDO'
+       ORDER BY "id" FOR NO KEY UPDATE`;
+    if (filas.length === 0) return 0;
+    const momento = await momentoDeLaBase(tx);
+    for (const { id } of filas) {
+      await tx.registroDeSupresion.create({ data: { categoria: RECURSO_DE_CERTIFICADO, sujetoId: quien.sujetoId, fundamento: quien.fundamento, ejecutor: quien.ejecutor, momentoDeOcurrencia: momento } });
+      await tx.medio.update({ where: { id }, data: { estado: 'SUPRIMIDO', momentoDeSupresion: momento, motivoDeSupresion: quien.motivo } });
+      await this.almacen.suprimir(tx, id);
+    }
+    await this.auditoria.registrarVarias(
+      filas.map(({ id }) => ({
+        operacion: 'SUPRESION',
+        resultado: 'EXITO' as const,
+        motivo: `${RECURSO_DE_CERTIFICADO} · ${quien.motivo}`,
+        actorId: quien.actorId,
+        sujetoId: quien.sujetoId,
+        recursoTipo: RECURSO_DE_CERTIFICADO,
+        recursoId: id,
+        superficie: ctx.superficie,
+        requestId: ctx.requestId,
+        momentoDeOcurrencia: ctx.momentoDeRecepcion,
+      })),
+      tx,
+    );
+    return filas.length;
+  }
+
+  /**
+   * DL-218 · el plazo de un certificado que ningún pedido cita: se subió y la cuenta nunca mandó el pedido (o mandó otro
+   * archivo). Pasadas 24 horas desde su subida se suprime como los demás. Con `propietarioId`, solo los de esa cuenta (al
+   * pedir una subida nueva o al mandar un pedido); sin él, los de todas (la tarea programada de la plataforma). Devuelve
+   * cuántos suprimió.
+   */
+  async suprimirCertificadosSinPedido(tx: Tx, propietarioId: string | null, ejecutor: string, ctx: ContextoDeSolicitud): Promise<number> {
+    const momento = await momentoDeLaBase(tx);
+    const limite = new Date(momento.getTime() - PLAZO_DEL_CERTIFICADO_SIN_PEDIDO.ms);
+    const sueltos = await tx.medio.findMany({
+      where: {
+        finalidad: 'CERTIFICADO_PROFESIONAL',
+        estado: 'DISPONIBLE',
+        momentoDeSubida: { lt: limite },
+        ...(propietarioId ? { propietarioId } : {}),
+        pedidosQueLoCitan: { none: {} },
+      },
+      select: { id: true, propietarioId: true },
+    });
+    const porDueno = new Map<string, string[]>();
+    for (const m of sueltos) porDueno.set(m.propietarioId, [...(porDueno.get(m.propietarioId) ?? []), m.id]);
+    let total = 0;
+    for (const [dueno, ids] of porDueno) {
+      total += await this.suprimirCertificados(
+        tx,
+        ids,
+        { sujetoId: dueno, actorId: null, motivo: 'SIN_PEDIDO_EN_PLAZO', fundamento: 'DL-218 · certificado subido que ningún pedido cita, suprimido a las 24 horas (08 §18)', ejecutor },
+        ctx,
+      );
+    }
+    return total;
+  }
+
+  /** DL-218 · el barrido de la tarea programada: los certificados sin pedido de todas las cuentas, en su transacción. */
+  barrerCertificadosSinPedido(ctx: ContextoDeSolicitud): Promise<number> {
+    return this.prisma.$transaction((tx) => this.suprimirCertificadosSinPedido(tx, null, 'TAREA-RECORDATORIOS', ctx));
   }
 
   /**

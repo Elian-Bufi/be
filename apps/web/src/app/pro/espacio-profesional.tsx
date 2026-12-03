@@ -124,7 +124,8 @@ export function SinEspacioProfesional() {
     <Aviso tipo="info">
       <p>{COPY_VINCULO.recursoNoDisponible}</p>
       <p>
-        <Enlace href="/account">Ir a tu cuenta</Enlace>
+        {/* DL-218: la cuenta sin el espacio no llega acá (la compuerta de /pro la lleva a su Inicio); si lo pierde estando. */}
+        <Enlace href="/account/home">Ir a tu Inicio</Enlace>
       </p>
     </Aviso>
   );

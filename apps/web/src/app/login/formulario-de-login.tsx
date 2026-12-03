@@ -9,6 +9,8 @@
  * igual que la del login y lleva al mismo destino.
  * DL-147: si al abrir la entrada se reanuda una sesión (una recarga, otra pestaña), sigue directo al destino pedido o al
  * inicio, sin pedir la contraseña. Mientras se pregunta, el formulario dice «Recuperando tu sesión…».
+ * DL-218: un retorno del espacio profesional (`volver=/pro…`, que pudo quedar de la sesión de otra cuenta en esta compu) se
+ * sigue solo si la API le informa el espacio a la cuenta que entró; si no, va a su Inicio (`buscarDestinoAlEntrar`).
  */
 import { COPY_RECUPERACION, type IniciarSesionResponse } from '@be/domain';
 import Link from 'next/link';
@@ -17,8 +19,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AccesoConGoogle } from '../../components/acceso-con-google';
 import { Aviso, Campo, ResumenDeErrores } from '../../components/formulario';
 import { api } from '../../lib/api';
-import { avisoDe, COPY, destinoSeguro } from '../../lib/copy';
-import { buscarInicioPropio } from '../../lib/inicio';
+import { avisoDe, COPY } from '../../lib/copy';
+import { buscarDestinoAlEntrar } from '../../lib/inicio';
 import { useSesion } from '../../lib/sesion';
 
 type Estado = { tipo: 'editando' } | { tipo: 'enviando' } | { tipo: 'error'; mensaje: string };
@@ -44,20 +46,14 @@ export function FormularioDeLogin() {
     const token = respuesta.data.session.accessToken;
     entroAca.current = true;
     guardar(respuesta);
-    const volver = parametros.get('volver');
-    if (volver) {
-      router.push(destinoSeguro(volver));
-      return;
-    }
-    void buscarInicioPropio(token).then((destino) => router.push(destino));
+    // DL-218: el retorno pedido se sigue si es de esta cuenta; uno del espacio profesional, solo si la API se lo informa.
+    void buscarDestinoAlEntrar(token, parametros.get('volver')).then((destino) => router.push(destino));
   }
 
   const tokenReanudado = sesion?.token ?? null;
   useEffect(() => {
     if (restaurando || !tokenReanudado || entroAca.current) return;
-    const volver = parametros.get('volver');
-    if (volver) router.replace(destinoSeguro(volver));
-    else void buscarInicioPropio(tokenReanudado).then((destino) => router.replace(destino));
+    void buscarDestinoAlEntrar(tokenReanudado, parametros.get('volver')).then((destino) => router.replace(destino));
   }, [restaurando, tokenReanudado, parametros, router]);
 
   async function enviar(evento: FormEvent) {

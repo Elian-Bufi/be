@@ -15,6 +15,7 @@ import { procedenciaDe, type ContextoDeSolicitud } from '../http/contexto';
 import { ErrorDeApi, errores } from '../http/errores';
 import { ALMACEN_DE_MEDIOS, type AlmacenDeMedios } from '../medios/almacen-de-medios';
 import { bloquearFotoDePerfil, suprimirFotoDePerfil } from '../medios/fotos-de-perfil';
+import { MediosService } from '../medios/medios.service';
 import { validarCuerpo } from '../http/validacion';
 import { momentoDeLaBase } from '../prisma/concurrencia';
 import { PrismaService } from '../prisma/prisma.service';
@@ -44,6 +45,7 @@ export class CierreService {
     private readonly vinculos: VinculosService,
     private readonly solicitudes: SolicitudesService,
     @Inject(ALMACEN_DE_MEDIOS) private readonly almacen: AlmacenDeMedios,
+    private readonly medios: MediosService,
   ) {}
 
   async solicitar(
@@ -124,6 +126,18 @@ export class CierreService {
             fundamento: '08:451 · 06 §5.8 · DL-219 · la foto de perfil, suprimida al cerrar la cuenta',
             ejecutor: OPERACION,
           });
+          // DL-218: y los certificados de sus pedidos para ser profesional, citados o no (08:451): se borran los bytes y
+          // queda el registro de cada uno. El pedido sigue citándolo, sin el archivo.
+          const certificados = await tx.medio.findMany({
+            where: { propietarioId: actor.identidadId, finalidad: 'CERTIFICADO_PROFESIONAL', estado: 'DISPONIBLE' },
+            select: { id: true },
+          });
+          await this.medios.suprimirCertificados(
+            tx,
+            certificados.map((c) => c.id),
+            { sujetoId: actor.identidadId, actorId: actor.identidadId, motivo: 'CIERRE_DE_CUENTA', fundamento: '08:451 · 06 §5.8 · DL-218 · el certificado, suprimido al cerrar la cuenta', ejecutor: OPERACION },
+            ctx,
+          );
 
           const registrada = await tx.solicitudDeCierreDeCuenta.create({
             data: {
