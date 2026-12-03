@@ -10512,6 +10512,34 @@ input[type='checkbox'].casilla-de-be:disabled {
   overflow-wrap: anywhere;
 }
 
+/* La miniatura de un ejercicio (cabecera de la tarjeta del editor y renglones de «Agregar ejercicios»): 3,5 rem fijos, la
+   imagen entera sobre el recuadro claro de los dos temas; sin imagen, el ícono. Del mismo tamaño siempre: nada salta al cargar. */
+.miniatura-de-ejercicio {
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  width: 3.5rem;
+  height: 3.5rem;
+  padding: 0.15rem;
+  overflow: hidden;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--imagen-recuadro);
+  color: var(--imagen-recuadro-tinta);
+}
+
+.miniatura-de-ejercicio .imagen-de-receta.imagen-de-ejercicio {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  object-fit: contain;
+}
+
 /* Un ejercicio abierto: la tabla de sus series y, al lado, lo general. Si no entran los dos, lo general va debajo. */
 .ejercicio-del-plan__cuerpo:not([hidden]) {
   display: flex;
@@ -10521,8 +10549,31 @@ input[type='checkbox'].casilla-de-be:disabled {
 }
 
 .ejercicio-del-plan__series {
-  flex: 3 1 30rem;
+  flex: 3 1 26rem;
   min-width: 0;
+}
+
+/* La imagen del ejercicio en la vista del plan: de 12 a 14 rem, entera, en un recuadro claro en los dos temas (como en el
+   catálogo), alineada arriba con la tabla. Si no entra al lado, pasa arriba de la tabla. */
+.ejercicio-del-plan__imagen {
+  flex: 0 0 13rem;
+  width: 13rem;
+  max-width: 100%;
+  padding: 0.35rem;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--imagen-recuadro);
+  color: var(--imagen-recuadro-tinta);
+}
+
+.ejercicio-del-plan__imagen .imagen-de-receta.imagen-de-ejercicio {
+  display: block;
+  width: 100%;
+  max-width: none;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  object-fit: contain;
 }
 
 .ejercicio-del-plan__general {
