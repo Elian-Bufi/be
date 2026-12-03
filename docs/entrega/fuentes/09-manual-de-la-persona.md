@@ -2,7 +2,7 @@
 
 *Cómo usa BE la persona, tarea por tarea: de instalar la app a registrar lo que comió y lo que entrenó, y decidir quién ve qué.*
 
-> BE ubica, no califica: muestra qué se indicó, qué pasó y qué cambió, y la decisión sobre tus datos es siempre tuya.
+> Tu historia, en el tiempo: qué se indicó, qué pasó y qué cambió, para que tus profesionales te acompañen con contexto.
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
@@ -212,7 +212,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 
 ![Figura 5: «Inicio» de Diego Sosa: la sesión del día, las comidas y la última medición. Captura de la app](pendiente)
 
-**Lo que se ve.** Una tira con la semana («1 sesión realizada esta semana») que celebra lo hecho, sin rachas ni ceros. Lo que no registraste dice «Sin registrar», sin calificar. Los números no son un juicio: ubican.
+**Lo que se ve.** Una tira con la semana («1 sesión realizada esta semana») que celebra lo hecho, sin rachas ni ceros. Lo que no registraste dice «Sin registrar», sin calificar. Los números no son un juicio.
 
 | Si pasa esto | Qué hacer |
 | --- | --- |
@@ -636,4 +636,4 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 | Un profesional dice que no ve tus datos | Mirar «Quién ve qué»: con el vínculo en pausa o un permiso retirado, no ve nada. Lo decidís vos. |
 | Algo sigue sin andar | «Perfil» → «Ajustes» → «Sesión y este teléfono» → «Cerrar sesión», y volver a entrar. |
 
-> **Para tener presente.** BE **ubica, no califica**: muestra qué se indicó, qué pasó y qué cambió, en las unidades de cada cosa. Lo que no registraste queda «Sin registrar», nunca en cero. Los datos son tuyos: cada profesional ve solo lo que autorizás, y lo podés retirar cuando quieras.
+> **Para tener presente.** BE guarda tu historia en el tiempo: muestra qué se indicó, qué pasó y qué cambió, en las unidades de cada cosa. Lo que no registraste queda «Sin registrar», nunca en cero. Los datos son tuyos: cada profesional ve solo lo que autorizás, y lo podés retirar cuando quieras.

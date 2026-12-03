@@ -101,7 +101,7 @@ BE es software para profesionales, así que la comparación central es con plata
 > - No, por decisión
 > - Sí, según la fuenteSí, con alcance limitadoNo se encontróNo: la fuente lo niega
 
-ABC Trainerize lo niega en su propio centro de ayuda: «As of now, the platform does not support this feature». En la última columna, el círculo lleno significa que la fuente menciona generación automática, IA o calificaciones; varios aclaran que el profesional revisa lo generado. Para BE, el «no» es una decisión: ubica, no califica.
+ABC Trainerize lo niega en su propio centro de ayuda: «As of now, the platform does not support this feature». En la última columna, el círculo lleno significa que la fuente menciona generación automática, IA o calificaciones; varios aclaran que el profesional revisa lo generado. Para BE, el «no» es una decisión: muestra la historia y no decide por el profesional.
 
 ## 2.1 Lo que muestra la matriz
 
@@ -155,7 +155,7 @@ Dos lecturas. La primera: en dólares, el piso de mercado para una cartera chica
 > - **1**La persona decide quién ve cada áreay puede retirar el permiso. En ninguno de los nueve se encontró.
 > - **2**Cada versión del plan, unida a lo que pasóSe ve cómo cada cambio afectó a la persona; lo cuida la base de datos.
 > - **3**Tres áreas sobre la misma persona y el mismo eje del tiempocon comparativas entre áreas y antropometría con protocolo y método.
-> - **4**Ubica, no calificaSin calificaciones ni IA que decida por el profesional.
+> - **4**Sin juicios sobre la personaSin calificaciones ni IA que decida por el profesional.
 > - **5**Puede tener un precio en pesosFrente a plataformas que cobran en dólares.
 > - Donde BE queda atrás
 > - **1**Solo AndroidLos demás ofrecen app o portal web para la persona.

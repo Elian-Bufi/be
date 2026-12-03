@@ -209,7 +209,7 @@ Para la profesional, esto no es un detalle de tono. Si Diego sigue registrando l
 | Sofía | Coordinar con otro profesional | Con el permiso de la persona, cada profesional ve el resumen de otra área y, si ella lo autoriza, su plan vigente en solo lectura. Notas entre profesionales. |
 | Sofía | Comparar tomas | Protocolos y métodos con versión; cada toma frente a la primera y a la anterior, con su diferencia escrita. |
 | Diego | A la persona le cuesta registrar | Inicio con lo de hoy; «Ya la hice» en un toque; registro por niveles, desde un toque hasta el detalle de cada serie; el descanso entre series se cuenta solo. |
-| Diego | La persona teme que la juzguen | Ni calificaciones ni colores que juzguen: BE ubica, no califica. |
+| Diego | La persona teme que la juzguen | Ni calificaciones ni colores que juzguen: BE muestra valores y diferencias. |
 | Diego | La persona no sabe quién ve sus datos | Acepta cada vínculo, autoriza cada área y puede retirar el permiso. «Quién ve qué» muestra qué ve cada profesional, desde cuándo y cuándo lo miró. |
 | Diego | La persona repite lo mismo a cada profesional | Formularios de inicio y «Tus hábitos», que completa una vez y comparte con quien autoriza. |
 

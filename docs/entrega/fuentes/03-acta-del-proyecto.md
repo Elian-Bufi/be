@@ -1,8 +1,8 @@
 # 03 · Acta del proyecto
 
-*Qué es BE, para quién es, qué hace y qué no, con qué está construido, cómo se ubica en su mercado y quién lo lleva adelante.*
+*Qué es BE, para quién es, qué hace y qué no, con qué está construido, cómo se posiciona en su mercado y quién lo lleva adelante.*
 
-> BE ubica, no califica: muestra qué se indicó, qué pasó y qué cambió, y la decisión queda en manos del profesional.
+> El seguimiento de cada persona, en el tiempo: qué se indicó, qué pasó y qué cambió, para que el profesional decida con contexto.
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
@@ -226,7 +226,7 @@ BE tiene tres roles y dos canales. La persona usa la app para Android. El profes
 
 | BE no… | Por qué |
 | --- | --- |
-| Diagnostica ni califica | Ubica: muestra qué se indicó, qué pasó y la diferencia, en las unidades de cada cosa, sin calificaciones ni juicios |
+| Diagnostica ni califica | Muestra qué se indicó, qué pasó y la diferencia, en las unidades de cada cosa, sin calificaciones ni juicios |
 | Decide por el profesional | Los métodos de cálculo los elige el profesional, y una revisión siempre es una decisión suya, con fundamento |
 | Afirma causas | Los cruces entre áreas muestran coincidencias en el tiempo, con la frase que lo dice y lo que también cambió |
 | Reemplaza la historia clínica | No trata diagnósticos, análisis clínicos ni medicación |

@@ -146,7 +146,7 @@ flowchart LR
 
 | Idea | Qué quedó en BE | Dónde quedó |
 | --- | --- | --- |
-| Calificaciones y colores que juzgan. | BE ubica, no califica: muestra valores y diferencias, nunca un juicio. | En BE |
+| Calificaciones y colores que juzgan. | BE muestra valores y diferencias, nunca un juicio. | En BE |
 | El chat como canal de trabajo. | BE no tiene chat general: lo que se intercambia queda como formulario, nota entre profesionales o registro, con su historia. | En BE |
 | Publicidad y venta de datos. | Excluidas del modelo de negocio desde la especificación. | Descartada |
 
@@ -209,7 +209,7 @@ flowchart LR
 
 Las ideas que más cambiaron el producto no fueron las que agregan funciones, sino las que sacan o invierten algo: eliminar las calificaciones, eliminar el chat y darle a la persona la decisión sobre el acceso. Son también las que más lo diferencian de la competencia: en ninguno de los nueve productos relevados en el benchmarking (entregable 22) la persona decide quién ve cada área.
 
-Las dos descartadas también dicen algo. Que una IA arme el plan y vender datos son caminos que el mercado recorre; BE no los toma porque contradicen su principio: ubicar, nunca calificar, y no decidir por el profesional.
+Las dos descartadas también dicen algo. Que una IA arme el plan y vender datos son caminos que el mercado recorre; BE no los toma porque contradicen su principio: mostrar la historia sin juzgarla y no decidir por el profesional.
 
 > **La proyección.** Turnos y cobros, registrar otro deporte con el RPE de la sesión y, como «Combinar», el carrito de compras familiar (los planes de varias personas en una sola compra), entran en el orden que marque el piloto con profesionales (FODA, 19, y buyer persona, 21).
 
