@@ -12,14 +12,13 @@
  */
 import { cantidad, numero, UNIDAD_ADIMENSIONAL, type EvolucionResponse, type SexoParaLosCalculos, type UltimaToma } from '@be/domain';
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Line, Rect, Text as TextoSvg } from 'react-native-svg';
 import { anchoEstimado } from '../composicion-de-la-figura';
 import { composicionDeLaToma, fraseDelTotal, lecturaDeLaComposicion, lineaDeOrigen, type ParteDeLaComposicion } from '../composicion-en-el-telefono';
 import { fechaCorta, valorConUnDecimal } from '../formato';
 import { dibujarLaFila, fraseDeLasTomas, lecturaDeLaFila, masasEnElTiempo, medidasEnElMismoTiempo, textoDesdeLaPrimera, tomasSinLaMedida, type FilaDelMismoTiempo, type MedidasEnElMismoTiempo } from '../medidas-en-el-mismo-tiempo';
-import { COLOR, estilosPorTema } from '../ui';
-import { sombraDeVidrio } from '../vidrio';
+import { COLOR, estilosPorTema, Superficie } from '../ui';
 
 type Datos = EvolucionResponse['data'];
 
@@ -87,7 +86,7 @@ function FilaDeLaMedida({ fila, m, color }: { fila: FilaDelMismoTiempo; m: Medid
   const unidad = fila.unidad === UNIDAD_ADIMENSIONAL ? '' : fila.unidad;
   const sin = tomasSinLaMedida(fila, m.tomas);
   return (
-    <View style={estilos.fila} accessible accessibilityRole="image" accessibilityLabel={lecturaDeLaFila(fila, m.tomas)}>
+    <Superficie style={estilos.fila} accessible accessibilityRole="image" accessibilityLabel={lecturaDeLaFila(fila, m.tomas)}>
       <View style={estilos.columnaDelValor}>
         <Text style={estilos.nombre}>
           {fila.nombre}
@@ -101,7 +100,7 @@ function FilaDeLaMedida({ fila, m, color }: { fila: FilaDelMismoTiempo; m: Medid
         {sin.length > 0 ? <Text style={estilos.desde}>{`Sin la medida: ${sin.join(', ')}`}</Text> : null}
       </View>
       <GraficoDeLaFila fila={fila} posiciones={m.posiciones} color={color} />
-    </View>
+    </Superficie>
   );
 }
 
@@ -163,7 +162,7 @@ export function ComposicionEnElTiempo({ datos, toma, sexoDelPerfil }: { datos: D
   const sinComposicion = enElTiempo.filas[0] ? tomasSinLaMedida(enElTiempo.filas[0], enElTiempo.tomas) : [];
   return (
     <>
-      <View style={estilos.tarjeta}>
+      <Superficie style={estilos.tarjeta}>
         <View accessible accessibilityLabel={lecturaDeLaComposicion(c, fecha, origen)}>
           <Text style={estilos.rotulo}>{`Composición · ${fecha}`}</Text>
           <Text style={estilos.total}>
@@ -183,9 +182,9 @@ export function ComposicionEnElTiempo({ datos, toma, sexoDelPerfil }: { datos: D
             </View>
           ))}
         </View>
-      </View>
+      </Superficie>
       {enElTiempo.filas.length > 0 && enElTiempo.tomas.length > 1 ? (
-        <View style={estilos.tarjeta}>
+        <Superficie style={estilos.tarjeta}>
           <Text style={estilos.rotulo} accessibilityRole="header">
             En el tiempo · kg
           </Text>
@@ -198,7 +197,7 @@ export function ComposicionEnElTiempo({ datos, toma, sexoDelPerfil }: { datos: D
               ? `Cada línea tiene su escala. ${sinComposicion.length === 1 ? `La toma del ${sinComposicion[0]} no tiene` : `Las tomas del ${sinComposicion.join(', ')} no tienen`} composición: la línea se corta ahí.`
               : 'Cada línea tiene su escala: un cambio de pocos kilos se ve.'}
           </Text>
-        </View>
+        </Superficie>
       ) : null}
     </>
   );
@@ -218,13 +217,9 @@ const estilos = estilosPorTema((COLOR) => ({
     columnGap: 8,
     rowGap: 4,
     borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: COLOR.vidrioFilo,
-    backgroundColor: COLOR.superficie,
     paddingVertical: 10,
     paddingHorizontal: 12,
     marginBottom: 8,
-    ...sombraDeVidrio(COLOR.sombra),
   },
   columnaDelValor: { flexGrow: 1, flexShrink: 1, flexBasis: 120 },
   nombre: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: COLOR.tenue },
@@ -235,12 +230,8 @@ const estilos = estilosPorTema((COLOR) => ({
   nota: { fontSize: 13, lineHeight: 18, color: COLOR.tenue, marginTop: 4 },
   tarjeta: {
     borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: COLOR.vidrioFilo,
-    backgroundColor: COLOR.superficie,
     padding: 12,
     marginBottom: 10,
-    ...sombraDeVidrio(COLOR.sombra),
   },
   rotulo: { fontSize: 12, lineHeight: 16, fontWeight: '800', letterSpacing: 1, textTransform: 'uppercase', color: COLOR.tenue, marginBottom: 4 },
   total: { fontSize: 14, lineHeight: 20, color: COLOR.texto, marginBottom: 8 },
