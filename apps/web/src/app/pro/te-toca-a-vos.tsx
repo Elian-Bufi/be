@@ -16,6 +16,7 @@
  */
 import {
   COPY_CARTERA,
+  CUANDO_DEL_EJEMPLO,
   filtrarPendientes,
   filtroDeLaVistaDePendientes,
   numero,
@@ -29,7 +30,8 @@ import {
 } from '@be/domain';
 import { Enlace } from '../../components/enlace';
 import { useId, useState } from 'react';
-import { BloqueDeEstado, EstadoVacio } from '../../components/estados';
+import { BloqueDeEstado, Cargando, EstadoVacio } from '../../components/estados';
+import { VistaDeEjemplo } from '../../components/ejemplo';
 import { Icono } from '../../components/icono';
 import { Retrato } from '../../components/retrato';
 import { ICONO_DE_FALLA, razonDeFalla } from '../../lib/fallas';
@@ -74,7 +76,10 @@ export function TeTocaAVos({
   onVerMas,
   alComienzo,
   alAbrir,
+  ejemplo = null,
 }: {
+  /** DL-211: la cartera de ejemplo, solo con el escritorio sin nadie (`escritorioSinNadie`). */
+  ejemplo?: EstadoDeLaCartera | null;
   cartera: EstadoDeLaCartera;
   /** El período del último registro que se le pidió a la API (vacío = toda la historia). */
   periodo: Periodo;
@@ -154,6 +159,49 @@ export function TeTocaAVos({
       <Icono nombre="derecha" tamano={18} />
     </Enlace>
   );
+
+  /** D-4: un bloque por persona, con su pendiente más urgente primero. Ningún color ni marca por persona. */
+  const mesaPorPersona = (estas: readonly PendienteDeCartera[], actualizando: boolean) => (
+    <ol className="mesa-por-persona" aria-busy={actualizando} aria-label={`${COPY_MESA.teToca}, ${COPY_MESA.porPersona.toLowerCase()}`}>
+      {porPersona(estas).map((persona) => {
+        const quien = nombres.delAsesorado(persona.advisee);
+        return (
+          <li key={persona.identityId} className="mesa-persona">
+            <p className="mesa-persona__quien">
+              <Retrato nombre={quien} />
+              {/* UX-D05 (pedido de Dirección del 16/11): el nombre lleva a la ficha; cada renglón, adonde va su verbo. */}
+              <Enlace className="mesa-persona__nombre" href={fichaDe(persona.identityId)} onClick={() => persona.pendientes[0] && alAbrir?.(persona.pendientes[0])}>
+                {quien}
+              </Enlace>
+              <span className="nota">{COPY_MESA.pendientesDe(persona.pendientes.length)}</span>
+            </p>
+            <ul className="mesa-persona__renglones">
+              {persona.pendientes.map((p) => {
+                const r = renglon(p);
+                return (
+                  <li key={`${p.kind}|${p.domain}`} className="pendiente mesa-renglon fila-que-se-toca" data-tipo={p.kind} data-area={p.domain}>
+                    <span className="pendiente__area">
+                      <Icono nombre={ICONO_DEL_AREA_DE_CARTERA[p.domain]} tamano={20} />
+                      {r.area}
+                    </span>
+                    <span className="pendiente__que">
+                      <Icono nombre={ICONO_DEL_PENDIENTE[p.kind]} tamano={20} />
+                      <span>
+                        <span className="pendiente__texto">{r.texto}</span>
+                        <span className="pendiente__ultimo">{r.ultimo}</span>
+                      </span>
+                    </span>
+                    <span className="pendiente__abrir">{verbo(p, r.etiqueta)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </li>
+        );
+      })}
+    </ol>
+  );
+  const deEjemplo = ejemplo?.tipo === 'listo' ? delCarril(ejemplo.items, TIPOS_QUE_TE_TOCAN) : [];
 
   return (
     <section id="te-toca-a-vos" className="tarjeta-del-espacio pendientes te-toca" aria-labelledby={`${id}-titulo`} tabIndex={-1} data-recorrido="te-toca-a-vos">
@@ -259,11 +307,7 @@ export function TeTocaAVos({
         </div>
       ) : null}
 
-      {cartera.tipo === 'cargando' ? (
-        <p className="cargando" role="status">
-          Cargando los pendientes…
-        </p>
-      ) : null}
+      {cartera.tipo === 'cargando' ? <Cargando forma="lista" filas={3} que="los pendientes" /> : null}
       {cartera.tipo === 'error' ? (
         <BloqueDeEstado tipo="error" icono={ICONO_DE_FALLA[cartera.motivo]} titulo="No pudimos cargar los pendientes" onReintentar={onReintentar} deQue="los pendientes">
           {razonDeFalla(cartera.motivo)}
@@ -278,9 +322,15 @@ export function TeTocaAVos({
             </BloqueDeEstado>
           ) : null}
           {teTocan.length === 0 ? (
-            <p className="pendientes__vacio">
-              {COPY_MESA.vacioTeToca}
-            </p>
+            <>
+              <p className="pendientes__vacio">{COPY_MESA.vacioTeToca}</p>
+              {/* DL-211: debajo del aviso, lo que te tocaría con tres personas de ejemplo, inerte y rotulado. */}
+              {deEjemplo.length > 0 ? (
+                <VistaDeEjemplo cuando={CUANDO_DEL_EJEMPLO.teToca} resumen={`${numero(deEjemplo.length)} pendientes de ejemplo de tres personas: revisiones, una vencida, y una toma por registrar.`}>
+                  {mesaPorPersona(deEjemplo, false)}
+                </VistaDeEjemplo>
+              ) : null}
+            </>
           ) : filas.length === 0 ? (
             <EstadoVacio
               titulo={COPY_CARTERA.sinCoincidencias}
@@ -298,45 +348,7 @@ export function TeTocaAVos({
               </p>
             </EstadoVacio>
           ) : modo === 'persona' ? (
-            // D-4: un bloque por persona, con su pendiente más urgente primero. Ningún color ni marca por persona.
-            <ol className="mesa-por-persona" aria-busy={listo.actualizando} aria-label={`${COPY_MESA.teToca}, ${COPY_MESA.porPersona.toLowerCase()}`}>
-              {porPersona(filas).map((persona) => {
-                const quien = nombres.delAsesorado(persona.advisee);
-                return (
-                  <li key={persona.identityId} className="mesa-persona">
-                    <p className="mesa-persona__quien">
-                      <Retrato nombre={quien} />
-                      {/* UX-D05 (pedido de Dirección del 16/11): el nombre lleva a la ficha; cada renglón, adonde va su verbo. */}
-                      <Enlace className="mesa-persona__nombre" href={fichaDe(persona.identityId)} onClick={() => persona.pendientes[0] && alAbrir?.(persona.pendientes[0])}>
-                        {quien}
-                      </Enlace>
-                      <span className="nota">{COPY_MESA.pendientesDe(persona.pendientes.length)}</span>
-                    </p>
-                    <ul className="mesa-persona__renglones">
-                      {persona.pendientes.map((p) => {
-                        const r = renglon(p);
-                        return (
-                          <li key={`${p.kind}|${p.domain}`} className="pendiente mesa-renglon fila-que-se-toca" data-tipo={p.kind} data-area={p.domain}>
-                            <span className="pendiente__area">
-                              <Icono nombre={ICONO_DEL_AREA_DE_CARTERA[p.domain]} tamano={20} />
-                              {r.area}
-                            </span>
-                            <span className="pendiente__que">
-                              <Icono nombre={ICONO_DEL_PENDIENTE[p.kind]} tamano={20} />
-                              <span>
-                                <span className="pendiente__texto">{r.texto}</span>
-                                <span className="pendiente__ultimo">{r.ultimo}</span>
-                              </span>
-                            </span>
-                            <span className="pendiente__abrir">{verbo(p, r.etiqueta)}</span>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </li>
-                );
-              })}
-            </ol>
+            mesaPorPersona(filas, listo.actualizando)
           ) : (
             <table className="tabla tabla-de-pendientes" aria-busy={listo.actualizando}>
               <caption className="visualmente-oculto">

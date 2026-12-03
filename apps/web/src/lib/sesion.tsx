@@ -22,6 +22,7 @@
 import type { IniciarSesionResponse } from '@be/domain';
 import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Cargando } from '../components/estados';
 import { api } from './api';
 
 /** Si la ruta es de la consola de Administración, que no usa esta sesión. */
@@ -206,8 +207,12 @@ export function useSesion(): ContextoDeSesion {
 export function EsperandoSesion({ className = 'nota' }: { className?: string }) {
   const { restaurando } = useSesion();
   return (
-    <p className={className} aria-live="polite">
-      {restaurando ? 'Recuperando tu sesión…' : 'Redirigiendo a Iniciar sesión…'}
-    </p>
+    <>
+      <p className={className} aria-live="polite">
+        {restaurando ? 'Recuperando tu sesión…' : 'Redirigiendo a Iniciar sesión…'}
+      </p>
+      {/* DL-211: mientras se recupera, la forma de lo que viene en gris, sin ningún valor; el texto de arriba lo dice. */}
+      {restaurando ? <Cargando forma="tarjeta" filas={3} mudo /> : null}
+    </>
   );
 }

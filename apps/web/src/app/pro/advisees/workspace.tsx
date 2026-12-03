@@ -80,8 +80,8 @@ import { ComoSeLeeEstaVista } from './seguimiento/como-se-lee';
 import { EsperandoSesion } from '../../../lib/sesion';
 
 // WP-GRAFICOS rama E (GR-T12): «Patrones», con sus gráficos cargados a pedido, como «Analizar».
-const Patrones = dynamic(() => import('./graficos/patrones/patrones-de-la-ficha-en-pantalla').then((m) => m.PatronesDeLaFicha), { ssr: false, loading: () => <Cargando /> });
-const Analizar = dynamic(() => import('./seguimiento/analizar').then((m) => m.Analizar), { ssr: false, loading: () => <Cargando /> });
+const Patrones = dynamic(() => import('./graficos/patrones/patrones-de-la-ficha-en-pantalla').then((m) => m.PatronesDeLaFicha), { ssr: false, loading: () => <Cargando forma="grafico" que="los patrones" /> });
+const Analizar = dynamic(() => import('./seguimiento/analizar').then((m) => m.Analizar), { ssr: false, loading: () => <Cargando forma="grafico" que="Analizar" /> });
 
 /** El ícono de cada eslabón de la acción del momento (TB-09). */
 const ICONO_DE_LA_ACCION: Readonly<Record<AccionDeLaFicha['tipo'], NombreDeIcono>> = { aplicar: 'aplicar', revisar: 'revision', borrador: 'borrador', empezar: 'plan' };
@@ -261,7 +261,7 @@ export function Workspace() {
   const recorrido = useRecorridoGuiado('advisee-record', vista === 'resumen' && panel.tipo === 'listo' && encabezado.tipo === 'listo');
 
   if (!token) return <EsperandoSesion className="nota ficha__cuerpo" />;
-  if (yo.tipo === 'cargando') return <div className="ficha__cuerpo"><Cargando /></div>;
+  if (yo.tipo === 'cargando') return <div className="ficha__cuerpo"><Cargando forma="tarjeta" filas={3} /></div>;
   if (yo.tipo === 'error') return <div className="ficha__cuerpo"><ErrorConReintento onReintentar={cargarYo} /></div>;
   if (yo.tipo === 'sin-espacio') return <div className="ficha__cuerpo"><SinEspacioProfesional /></div>;
 
@@ -365,7 +365,7 @@ export function Workspace() {
               <Icono nombre="acceso" tamano={18} />
               <strong>Acceso actual</strong>
             </p>
-            {encabezado.tipo === 'cargando' ? <Cargando /> : null}
+            {encabezado.tipo === 'cargando' ? <Cargando forma="renglones" filas={2} /> : null}
             {/* RP-01: sin «Actualizar», el «Reintentar» vuelve a pedir el acceso con el resumen. */}
             {encabezado.tipo === 'error' ? (
               <Aviso tipo="error">

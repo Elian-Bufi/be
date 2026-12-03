@@ -31,7 +31,7 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ErrorConReintento } from '../../components/estados';
+import { Cargando, ErrorConReintento } from '../../components/estados';
 import { Aviso } from '../../components/formulario';
 import { CampoDeNombreYApellido } from '../../components/nombre-y-apellido';
 import { api, nuevaClaveDeIdempotencia, type Resultado } from '../../lib/api';
@@ -134,7 +134,7 @@ export function Cuenta() {
     <div className="secciones">
       <section className="seccion" aria-labelledby="titulo-estado">
         <h2 id="titulo-estado">Estado de la cuenta</h2>
-        {cuenta.tipo === 'cargando' ? <p aria-busy="true">Cargando…</p> : null}
+        {cuenta.tipo === 'cargando' ? <Cargando forma="renglones" filas={2} /> : null}
         {cuenta.tipo === 'error' ? <ErrorConReintento onReintentar={cargarCuenta} /> : null}
         {cuenta.tipo === 'listo' ? (
           <dl className="datos">
@@ -168,7 +168,7 @@ export function Cuenta() {
       <section className="seccion" aria-labelledby="titulo-privacidad">
         <h2 id="titulo-privacidad">Privacidad</h2>
         <h3>Tratamiento de datos de salud</h3>
-        {a3.tipo === 'cargando' ? <p aria-busy="true">Cargando…</p> : null}
+        {a3.tipo === 'cargando' ? <Cargando forma="renglones" filas={2} /> : null}
         {a3.tipo === 'error' ? <ErrorConReintento mensaje={COPY.errorA3} onReintentar={cargarA3} /> : null}
         {a3.tipo === 'listo' ? <EstadoA3 datos={a3.datos} /> : null}
         <p>
@@ -292,7 +292,7 @@ function TuNombre({ token, alPerderSesion }: { token: string; alPerderSesion: (r
     <section className="seccion" aria-labelledby="titulo-nombre">
       <h2 id="titulo-nombre">Tu nombre</h2>
       <p className="nota">Es el nombre con que te ven los profesionales con los que tenés un vínculo vigente. Tu correo no lo ven.</p>
-      {perfil.tipo === 'cargando' ? <p aria-busy="true">Cargando…</p> : null}
+      {perfil.tipo === 'cargando' ? <Cargando forma="renglones" filas={2} /> : null}
       {perfil.tipo === 'error' ? <ErrorConReintento onReintentar={cargar} /> : null}
       {perfil.tipo === 'listo' ? (
         <form

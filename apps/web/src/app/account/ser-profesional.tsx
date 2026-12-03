@@ -132,7 +132,7 @@ export function SerProfesional({ token, alPerderSesion, alHabilitarse }: { token
   }
 
   return (
-    <section className="seccion ser-profesional" aria-labelledby={`${id}-titulo`}>
+    <section id="ser-profesional" className="seccion ser-profesional" aria-labelledby={`${id}-titulo`}>
       <h2 id={`${id}-titulo`}>{isProfessional ? S.tituloHabilitado : S.titulo}</h2>
       {aviso ? (
         <Aviso tipo={aviso.tipo} enfocar>

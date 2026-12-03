@@ -97,7 +97,7 @@ export function RecetarioDeBe({ token, sesionPerdida, onAbrir, onCopiada }: Sesi
   const { estado, recargar } = useRecetarioDeBe({ token, sesionPerdida });
   const { copiar, copiando, fallo } = useCopiarDelRecetario({ token, sesionPerdida }, onCopiada);
   const [texto, setTexto] = useState('');
-  if (estado.tipo === 'cargando') return <Cargando />;
+  if (estado.tipo === 'cargando') return <Cargando forma="tarjeta" filas={3} />;
   if (estado.tipo === 'error') return <ErrorConReintento onReintentar={() => void recargar()} />;
   if (estado.recetas.length === 0) return <p>{COPY_RECETARIO.sinRecetas}</p>;
   const visibles = recetasQueCoinciden(estado.recetas, texto);
@@ -157,7 +157,7 @@ export function DetalleDelRecetario({ token, sesionPerdida, recetaId, onVolver, 
       </button>
     </p>
   );
-  if (estado.tipo === 'cargando') return <Cargando />;
+  if (estado.tipo === 'cargando') return <Cargando forma="tarjeta" filas={3} />;
   if (estado.tipo === 'error') return <ErrorConReintento onReintentar={() => void cargar()} />;
   if (estado.tipo === 'no-disponible') return <>{volver}<p>No pudimos abrir esta receta.</p></>;
   const r = estado.receta;

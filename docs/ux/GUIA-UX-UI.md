@@ -125,13 +125,23 @@ abrió. Pasó con «Registrar evaluación» (hoy, «Registrar toma») en la prue
 
 Toda vista que lee datos contempla estos estados, con las piezas de `estados.tsx` (website y APK):
 - **cargando:** `Cargando`. En el website es una región de estado (`role="status"`), con una marca que se detiene con
-  «reducir movimiento»;
+  «reducir movimiento». Desde DL-211 (Dirección, 2026-12-02), las pantallas principales muestran en su lugar un
+  **esqueleto** (`Cargando({ forma })` en el website, `EstadoDeCarga` con `forma="lista"` por omisión en la APK): bloques
+  grises del alto de lo que viene, quietos y sin ningún valor, con «Cargando…» solo para el lector (B10-10 §15);
 - **error con reintento:** `ErrorConReintento`, sin perder lo que la persona escribió. Dice el motivo (sin conexión,
   muchas consultas seguidas, BE no disponible) y nunca se presenta como ausencia de datos;
 - **error parcial:** si falla una parte, las demás siguen, y la que falta dice «No pudimos completar esta parte» con
   su reintento;
 - **vacío:** `EstadoVacio` en el website. Lleva un título que dice qué falta, una línea con qué significa y, si existe,
-  la acción real que corresponde, nunca un dato inventado. Ejemplo: sin tomas, «Preparar una toma»;
+  la acción real que corresponde. Ejemplo: sin tomas, «Preparar una toma». **Reemplazado en parte por DL-211
+  (Dirección, 2026-12-02):** «nunca un dato inventado» ya no rige debajo del aviso. Ante un vacío confirmado (la lectura
+  llegó y no trajo nada; nunca mientras carga, ante un error, sin acceso, sin A3 ni con filtros), debajo del aviso y de su
+  acción puede ir un **ejemplo rotulado** (`VistaDeEjemplo` en el website, `Ejemplo` en la APK): atenuado, con la marca
+  «Ejemplo» y la línea «Así se va a ver cuando…», inerte, con nombres que llevan «(ejemplo)», sin viajar nunca a la API y
+  con «Ocultar ejemplos» (guardado con try/catch, se puede volver a mostrar). Desaparece con el primer dato real, las
+  cifras nunca son de ejemplo y la web de la persona no muestra datos de salud de ejemplo (DL-025). Los datos salen de
+  un solo lugar (`packages/domain/src/ejemplos.ts` y `ejemplos-de-la-app.ts`) y, si BE tiene contenido real (el
+  Recetario, el catálogo, las plantillas), se muestra el real;
 - **sin acceso / acceso retirado** (B10-06): se retira entero lo del alcance afectado, no a medias. Lo de otros
   alcances sigue, con el aviso único de vista parcial. Un 404 y un «no disponible» dicen lo mismo para lo revocado y lo
   inexistente, sin decir quién retiró el acceso ni por qué;
@@ -1042,7 +1052,9 @@ Lo que salió del análisis de los flujos del profesional (`docs/ux/ANALISIS-ESP
   poder leer, en la Guía (DL-146). Siguen a la vista el consentimiento y los efectos antes de actuar, y el contexto del
   dato (I.2).
 - **Lo que no aplica no se muestra.** Una ficha sin nada registrado no muestra indicadores ni preguntas sobre un plan
-  que no existe; una tarjeta vacía sin acción (las notas del equipo sin notas) no aparece.
+  que no existe; una tarjeta vacía sin acción (las notas del equipo sin notas) no aparece. **Acotado por DL-211
+  (Dirección, 2026-12-02):** un vacío confirmado puede mostrar, debajo de su aviso y de su acción, un ejemplo rotulado de
+  cómo se va a ver (I.4, «vacío»); sigue sin mostrarse lo que no aplica, y nunca un área sin acceso.
 - **Lo mismo se llama igual.** «Pedir información» (no «Solicitar contexto»), «Área» (no «Alcance») en lo que ve el
   profesional.
 

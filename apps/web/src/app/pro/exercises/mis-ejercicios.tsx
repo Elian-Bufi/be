@@ -162,7 +162,7 @@ export function MisEjercicios() {
   };
 
   if (!token) return <EsperandoSesion />;
-  if (yo.tipo === 'cargando') return <Cargando />;
+  if (yo.tipo === 'cargando') return <Cargando forma="tarjeta" filas={3} />;
   if (yo.tipo === 'error') return <ErrorConReintento onReintentar={cargarYo} />;
   if (yo.tipo === 'sin-espacio') return <SinEspacioProfesional />;
   if (estado.tipo === 'sin-area') {
@@ -251,7 +251,7 @@ export function MisEjercicios() {
           </div>
         </fieldset>
         ) : null}
-        {estado.tipo === 'cargando' ? <Cargando /> : null}
+        {estado.tipo === 'cargando' ? <Cargando forma="tarjeta" filas={3} /> : null}
         {estado.tipo === 'error' ? <ErrorConReintento onReintentar={() => void cargar()} /> : null}
         {estado.tipo === 'listo' ? (
           estado.ejercicios.length === 0 ? (

@@ -66,6 +66,7 @@ import { CAJON_DE_A_UNA, COPY_CAJON, dondeSigue, guardarLugar, leerLugar } from 
 import { CajonDeAUna } from './cajon-de-a-una';
 import { COPY_LUGAR, dondeVolver, guardarLugarDelEspacio, leerLugarDelEspacio, lugarDelEspacioParaGuardar, siguientesDe, type LugarDelEspacio, type OrigenEnElEspacio } from './lugar-del-espacio';
 import { filtrarPendientes } from '@be/domain';
+import { carteraLeidaDeEjemplo, escritorioSinNadie, vinculosLeidosDeEjemplo } from '../../lib/ejemplos-en-los-vacios';
 import { claveDelPendiente, colaDeLaVista, delCarril, personasPorArea, saludo as saludoDelEspacio, TIPOS_QUE_ESPERAN, TIPOS_QUE_TE_TOCAN, type ModoDeLaMesa } from './mesa';
 
 /** Por persona o por pendiente: una preferencia del navegador, sin datos de personas. Puede no haber dónde guardarla. */
@@ -316,7 +317,7 @@ export function EspacioProfesional() {
   if (yo.tipo !== 'listo') {
     return (
       <Pagina>
-        {yo.tipo === 'cargando' ? <Cargando /> : null}
+        {yo.tipo === 'cargando' ? <Cargando forma="tarjeta" filas={3} que="tu espacio" /> : null}
         {yo.tipo === 'error' ? <ErrorConReintento onReintentar={cargarYo} /> : null}
         {yo.tipo === 'sin-espacio' ? <SinEspacioProfesional /> : null}
       </Pagina>
@@ -342,6 +343,12 @@ export function EspacioProfesional() {
       ? { n: cuentaDeFormularios.n + cuentaDeSolicitudes.n + cuentaDeInvitaciones.n, completa: cuentaDeFormularios.completa && cuentaDeSolicitudes.completa && cuentaDeInvitaciones.completa }
       : null;
   const directorio = vinculos.estado.tipo === 'listo' ? armarElDirectorio(vinculos.estado.items, yo.id, nombres.delAsesorado) : null;
+  // DL-211: un profesional que todavía no acompaña a nadie ve, debajo de cada vacío, cómo se va a ver. Solo con las dos
+  // lecturas listas y sin nadie; las cifras del encabezado siguen siendo las reales.
+  const ejemplos =
+    hoy && escritorioSinNadie({ cartera: cartera.estado, vinculos: vinculos.estado, personas: directorio?.length ?? null })
+      ? { cartera: carteraLeidaDeEjemplo(hoy), vinculos: vinculosLeidosDeEjemplo({ identityId: yo.id, displayName: '' }, hoy) }
+      : null;
   const elSaludo = saludoDelEspacio(new Date().getHours(), nombrePropio, nombres.ocultos);
   /** TB-07: al abrir algo desde el Espacio, el lugar para volver, con lo que seguía en la vista: solo identificadores. */
   const guardarDondeEstabas = (origen: OrigenEnElEspacio, p: Pick<PendienteDeCartera, 'kind' | 'domain' | 'advisee'>) => {
@@ -384,7 +391,7 @@ export function EspacioProfesional() {
         personas={{ total: directorio && vinculos.estado.tipo === 'listo' ? { n: directorio.length, completa: vinculos.estado.completa } : null, porArea: directorio ? personasPorArea(directorio) : [] }}
       />
       {/* TB-07: las revisiones que acordaste, de hoy a siete días. Sale de la cartera ya leída: ninguna lectura nueva. */}
-      <TuSemana cartera={cartera.estado} alAbrir={(f) => guardarDondeEstabas('semana', f)} />
+      <TuSemana cartera={cartera.estado} alAbrir={(f) => guardarDondeEstabas('semana', f)} ejemplo={ejemplos?.cartera ?? null} />
       {/* TB-11: lo que te toca, por persona; al lado, lo que espera a la persona y a quién abrir. */}
       <div className="espacio-profesional__cuerpo">
         {/* Cada lista con su «Reintentar», que vuelve a leer solo esa; «Actualizar» lee todas. */}
@@ -399,6 +406,7 @@ export function EspacioProfesional() {
           onReintentar={() => void cartera.recargar()}
           onVerMas={() => void cartera.verMas()}
           alAbrir={(p) => guardarDondeEstabas('mesa', p)}
+          ejemplo={ejemplos?.cartera ?? null}
           alComienzo={
             conCajon ? (
               <button type="button" className="boton boton--primario cajon__empezar" aria-haspopup="dialog" onClick={() => setCajon({ abierto: true, inicio: 0 })}>
@@ -417,8 +425,9 @@ export function EspacioProfesional() {
           zona={zona}
           onVerSolicitudes={() => irASolicitudes({ estado: 'PENDIENTE', persona: null }, null)}
           onVerInvitaciones={() => setInvitar(true)}
+          ejemplo={ejemplos?.cartera ?? null}
         />
-        <Asesorados vinculos={vinculos.estado} profesionalId={yo.id} onReintentar={() => void vinculos.recargar()} onVerMas={() => void vinculos.verMas()}>
+        <Asesorados vinculos={vinculos.estado} profesionalId={yo.id} onReintentar={() => void vinculos.recargar()} onVerMas={() => void vinculos.verMas()} ejemplo={ejemplos?.vinculos ?? null}>
           <button type="button" className="boton boton--discreto boton--con-flecha directorio__solicitudes" data-navega onClick={() => irASolicitudes(null, null)}>
             <Icono nombre="solicitar" tamano={18} />
             Solicitudes enviadas{propias ? ` (${numero(propias.length)}${enviadas.estado.tipo === 'listo' && !enviadas.estado.completa ? '+' : ''})` : ''}

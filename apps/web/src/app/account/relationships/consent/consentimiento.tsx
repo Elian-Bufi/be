@@ -55,7 +55,7 @@ export function Consentimiento() {
   }, [cargar]);
 
   if (!token) return <EsperandoSesion />;
-  if (carga.tipo === 'cargando') return <Cargando />;
+  if (carga.tipo === 'cargando') return <Cargando forma="tarjeta" filas={2} />;
   if (carga.tipo === 'error') return <ErrorConReintento onReintentar={cargar} />;
   if (carga.tipo === 'no-revelable') {
     return (

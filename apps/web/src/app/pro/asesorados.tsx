@@ -13,10 +13,11 @@
  * - La cantidad del título cuenta personas, no vínculos. Con una búsqueda dice cuántas coinciden y de cuántas.
  * - Una falla de esta lectura no esconde los pendientes, y dice su motivo.
  */
-import { COPY_VINCULO, numero, type PaginaDeUnaLista, type Vinculo } from '@be/domain';
+import { COPY_VINCULO, CUANDO_DEL_EJEMPLO, numero, type PaginaDeUnaLista, type Vinculo } from '@be/domain';
 import { Enlace } from '../../components/enlace';
 import { useId, useMemo, useState, type ReactNode } from 'react';
-import { BloqueDeEstado, EstadoVacio } from '../../components/estados';
+import { VistaDeEjemplo } from '../../components/ejemplo';
+import { BloqueDeEstado, Cargando, EstadoVacio } from '../../components/estados';
 import { Icono } from '../../components/icono';
 import { Retrato } from '../../components/retrato';
 import { ICONO_DE_FALLA, razonDeFalla } from '../../lib/fallas';
@@ -39,7 +40,10 @@ export function Asesorados({
   onReintentar,
   onVerMas,
   children,
+  ejemplo = null,
 }: {
+  /** DL-211: las personas de ejemplo, solo con el escritorio sin nadie (`escritorioSinNadie`). */
+  ejemplo?: EstadoDeLosVinculos | null;
   vinculos: EstadoDeLosVinculos;
   /** La cuenta que mira: la lista trae también los vínculos donde es la asesorada. */
   profesionalId: string;
@@ -56,6 +60,7 @@ export function Asesorados({
   const { delAsesorado } = useNombres();
   const personas = useMemo(() => (listo ? enOrdenAlfabetico(armarElDirectorio(listo.items, profesionalId, delAsesorado)) : []), [listo, profesionalId, delAsesorado]);
   const coinciden = useMemo(() => buscarEnElDirectorio(personas, buscado), [personas, buscado]);
+  const deEjemplo = useMemo(() => (ejemplo?.tipo === 'listo' ? enOrdenAlfabetico(armarElDirectorio(ejemplo.items, profesionalId, delAsesorado)) : []), [ejemplo, profesionalId, delAsesorado]);
   const buscando = buscado.trim() !== '';
   const mas = listo && !listo.completa ? '+' : '';
 
@@ -74,11 +79,7 @@ export function Asesorados({
         ) : null}
       </div>
 
-      {vinculos.tipo === 'cargando' ? (
-        <p className="cargando" role="status">
-          Cargando las personas que acompañás…
-        </p>
-      ) : null}
+      {vinculos.tipo === 'cargando' ? <Cargando forma="lista" filas={3} que="las personas que acompañás" /> : null}
       {vinculos.tipo === 'error' ? (
         <BloqueDeEstado tipo="error" icono={ICONO_DE_FALLA[vinculos.motivo]} titulo="No pudimos cargar las personas que acompañás" onReintentar={onReintentar} deQue="las personas que acompañás">
           {razonDeFalla(vinculos.motivo)}
@@ -92,6 +93,16 @@ export function Asesorados({
       ) : null}
 
       {listo && personas.length === 0 ? <p className="directorio__vacio">{COPY_VINCULO.sinAsesorados}</p> : null}
+      {/* DL-211: debajo del aviso, tres personas de ejemplo, inertes y rotuladas. */}
+      {listo && personas.length === 0 && deEjemplo.length > 0 ? (
+        <VistaDeEjemplo cuando={CUANDO_DEL_EJEMPLO.personas} resumen={`${numero(deEjemplo.length)} personas de ejemplo, cada una con sus áreas y desde cuándo te acompañan.`}>
+          <ul className="directorio__personas">
+            {deEjemplo.map((p) => (
+              <Persona key={p.identityId} persona={p} />
+            ))}
+          </ul>
+        </VistaDeEjemplo>
+      ) : null}
 
       {listo && personas.length > 0 ? (
         <>

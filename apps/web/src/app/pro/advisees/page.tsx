@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Encabezado } from '../../../components/encabezado';
+import { Cargando } from '../../../components/estados';
 import { NavegacionProfesional } from '../../../components/navegacion';
 import { Workspace } from './workspace';
 import { PorAsesorado } from './por-asesorado';
@@ -19,7 +20,7 @@ export default function PaginaDelAsesorado() {
     <>
       <Encabezado navegacion={<NavegacionProfesional />} />
       <main id="contenido" className="contenido contenido--ficha">
-        <Suspense fallback={null}>
+        <Suspense fallback={<Cargando forma="tarjeta" filas={3} />}>
           <PorAsesorado>
             <Workspace />
           </PorAsesorado>

@@ -12,11 +12,14 @@
  *   sin su ícono. Lo mide la corrida de las capturas, que falla si algo se pasa.
  * - Hasta tres por día; «y N más» muestra el resto de ese día. «Ver como lista» las pone en un renglón cada una.
  * - El teclado recorre las columnas en orden: cada una es una lista con su día como título.
- * - Sin revisiones en la semana, el vacío lo dice, con de dónde salen las fechas. Mientras la cartera carga o si falló,
- *   no se muestra: «Pendientes», debajo, ya lo dice.
+ * - Sin revisiones en la semana, el vacío lo dice, con de dónde salen las fechas; con el escritorio sin nadie, debajo va
+ *   la semana de ejemplo (DL-211). Mientras la cartera carga, la forma de los siete días en gris (sin valores); si falló,
+ *   no se muestra: «Te toca a vos», debajo, ya lo dice.
  */
-import { COPY_CARTERA, numero } from '@be/domain';
+import { COPY_CARTERA, CUANDO_DEL_EJEMPLO, numero } from '@be/domain';
 import { Enlace } from '../../components/enlace';
+import { VistaDeEjemplo } from '../../components/ejemplo';
+import { Cargando } from '../../components/estados';
 import { useId, useMemo, useState } from 'react';
 import { Icono } from '../../components/icono';
 import { Retrato } from '../../components/retrato';
@@ -37,7 +40,17 @@ function tituloDelDia(fecha: string, indice: number): string {
   return `${SEMANA_CORTA.format(new Date(`${fecha}T12:00:00Z`)).replace(/\.$/, '')} ${Number(fecha.slice(8, 10))}`;
 }
 
-export function TuSemana({ cartera, alAbrir }: { cartera: EstadoDeLaCartera; /** TB-07: al abrir una ficha se guarda el lugar del Espacio. */ alAbrir?: (f: FichaDeLaSemana) => void }) {
+export function TuSemana({
+  cartera,
+  alAbrir,
+  ejemplo = null,
+}: {
+  cartera: EstadoDeLaCartera;
+  /** TB-07: al abrir una ficha se guarda el lugar del Espacio. */
+  alAbrir?: (f: FichaDeLaSemana) => void;
+  /** DL-211: la cartera de ejemplo, solo con el escritorio sin nadie (`escritorioSinNadie`). */
+  ejemplo?: EstadoDeLaCartera | null;
+}) {
   const id = useId();
   const { delAsesorado } = useNombres();
   const [comoLista, setComoLista] = useState(false);
@@ -45,6 +58,20 @@ export function TuSemana({ cartera, alAbrir }: { cartera: EstadoDeLaCartera; /**
   const listo = cartera.tipo === 'listo' ? cartera : null;
   const hoy = listo?.primera.meta.today ?? '';
   const semana = useMemo(() => (listo ? semanaDeRevisiones(listo.items, hoy, Infinity) : null), [listo, hoy]);
+  const semanaDeEjemplo = useMemo(() => (ejemplo?.tipo === 'listo' ? semanaDeRevisiones(ejemplo.items, ejemplo.primera.meta.today, Infinity) : null), [ejemplo]);
+  // Mientras la cartera carga, la forma de la semana (siete días) en gris: sin esto, la tarjeta aparecía después y corría
+  // todo hacia abajo. Sin valores (B10-10 §15). Con una falla no se muestra: «Te toca a vos», debajo, ya lo dice.
+  if (cartera.tipo === 'cargando') {
+    return (
+      <section className="tarjeta-del-espacio tu-semana" aria-labelledby={`${id}-titulo`}>
+        <div className="tarjeta-del-espacio__cabecera">
+          <Icono nombre="calendario" tamano={24} />
+          <h2 id={`${id}-titulo`}>Tu semana</h2>
+        </div>
+        <Cargando forma="columnas" filas={7} que="tu semana" />
+      </section>
+    );
+  }
   if (!listo || !semana) return null;
 
   const hasta = semana.dias[semana.dias.length - 1]?.clave ?? hoy;
@@ -116,12 +143,23 @@ export function TuSemana({ cartera, alAbrir }: { cartera: EstadoDeLaCartera; /**
         ) : null}
       </div>
       {semana.total === 0 ? (
-        <p className="tu-semana__vacio">
-          <span>
-            Ninguna revisión acordada de hoy al {diaDelAnioEnCurso(hasta, hoy)}, ni vencida.{' '}
-            <span className="tenue">Cada fecha la fijás al registrar una revisión o al activar un plan.</span>
-          </span>
-        </p>
+        <>
+          <p className="tu-semana__vacio">
+            <span>
+              Ninguna revisión acordada de hoy al {diaDelAnioEnCurso(hasta, hoy)}, ni vencida.{' '}
+              <span className="tenue">Cada fecha la fijás al registrar una revisión o al activar un plan.</span>
+            </span>
+          </p>
+          {/* DL-211: debajo del aviso, la semana de ejemplo, inerte y rotulada. */}
+          {semanaDeEjemplo && semanaDeEjemplo.total > 0 ? (
+            <VistaDeEjemplo cuando={CUANDO_DEL_EJEMPLO.semana} resumen={`${numero(semanaDeEjemplo.total)} revisiones de ejemplo en la semana, una de ellas vencida.`}>
+              <div className="tu-semana__dias">
+                {semanaDeEjemplo.vencidas.fichas.length > 0 ? columna(semanaDeEjemplo.vencidas, 'Vencidas', -1) : null}
+                {semanaDeEjemplo.dias.map((c, i) => columna(c, tituloDelDia(c.clave, i), i))}
+              </div>
+            </VistaDeEjemplo>
+          ) : null}
+        </>
       ) : comoLista ? (
         <ul className="tu-semana__lista">
           {[semana.vencidas, ...semana.dias].flatMap((c) => c.fichas).map((f) => ficha(f, true))}

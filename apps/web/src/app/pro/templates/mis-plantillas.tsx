@@ -94,7 +94,7 @@ export function MisPlantillas() {
   const conDetalle = lista.estado.tipo === 'listo' && lista.estado.items.some((p) => p.templateId === abiertaId);
 
   if (!token) return <EsperandoSesion />;
-  if (yo.tipo === 'cargando') return <Cargando />;
+  if (yo.tipo === 'cargando') return <Cargando forma="lista" filas={3} />;
   if (yo.tipo === 'error') return <ErrorConReintento onReintentar={cargarYo} />;
   if (yo.tipo === 'sin-espacio') return <SinEspacioProfesional />;
 
@@ -148,7 +148,7 @@ export function MisPlantillas() {
           </select>
         </div>
         )}
-        {lista.estado.tipo === 'cargando' ? <Cargando /> : null}
+        {lista.estado.tipo === 'cargando' ? <Cargando forma="lista" filas={3} /> : null}
         {lista.estado.tipo === 'error' ? <ErrorConReintento mensaje={COPY_PLANTILLAS.noSeLeyeronLasDeEntrenamiento} onReintentar={lista.recargar} /> : null}
         {lista.estado.tipo === 'listo' ? (
           lista.estado.items.length === 0 ? (

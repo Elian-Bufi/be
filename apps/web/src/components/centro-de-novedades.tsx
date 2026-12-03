@@ -101,7 +101,7 @@ export function CentroDeNovedades({ espacio }: { espacio: EspacioDeNovedades }) 
     );
   }
 
-  if (estado.tipo === 'cargando') return <Cargando />;
+  if (estado.tipo === 'cargando') return <Cargando forma="lista" filas={3} />;
   if (estado.tipo === 'error') return <ErrorConReintento mensaje={COPY_NOVEDADES.errorAlCargar} onReintentar={() => void cargar()} />;
   if (estado.items.length === 0) {
     return <p className="novedades__vacio">{espacio === 'pro' ? COPY_NOVEDADES.vacioProfesional : COPY_NOVEDADES.vacio}</p>;

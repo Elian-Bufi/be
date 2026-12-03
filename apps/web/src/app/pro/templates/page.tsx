@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Encabezado } from '../../../components/encabezado';
+import { Cargando } from '../../../components/estados';
 import { Migas } from '../../../components/migas';
 import { NavegacionProfesional } from '../../../components/navegacion';
 import { MisPlantillas } from './mis-plantillas';
@@ -15,7 +16,7 @@ export default function PaginaDePlantillas() {
       <main id="contenido" className="contenido contenido--ancho">
         <Migas pasos={[{ texto: 'Espacio profesional', href: '/pro' }, { texto: 'Plantillas y habituales' }]} />
         <h1>Plantillas y habituales</h1>
-        <Suspense fallback={null}>
+        <Suspense fallback={<Cargando forma="lista" filas={3} />}>
           <MisPlantillas />
         </Suspense>
       </main>
