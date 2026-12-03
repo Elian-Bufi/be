@@ -12,7 +12,7 @@
 
 *Cómo usa BE la persona, tarea por tarea: de instalar la app a registrar lo que comió y lo que entrenó, y decidir quién ve qué.*
 
-> BE ubica, no califica: muestra qué se indicó, qué pasó y qué cambió, y la decisión sobre tus datos es siempre tuya.
+> Tu historia, en el tiempo: qué se indicó, qué pasó y qué cambió, para que tus profesionales te acompañen con contexto.
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
@@ -222,7 +222,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 
 ![Figura 5: «Inicio» de Diego Sosa: la sesión del día, las comidas y la última medición. Captura de la app](pendiente)
 
-**Lo que se ve.** Una tira con la semana («1 sesión realizada esta semana») que celebra lo hecho, sin rachas ni ceros. Lo que no registraste dice «Sin registrar», sin calificar. Los números no son un juicio: ubican.
+**Lo que se ve.** Una tira con la semana («1 sesión realizada esta semana») que celebra lo hecho, sin rachas ni ceros. Lo que no registraste dice «Sin registrar», sin calificar. Los números no son un juicio.
 
 | Si pasa esto | Qué hacer |
 | --- | --- |
@@ -646,7 +646,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 | Un profesional dice que no ve tus datos | Mirar «Quién ve qué»: con el vínculo en pausa o un permiso retirado, no ve nada. Lo decidís vos. |
 | Algo sigue sin andar | «Perfil» → «Ajustes» → «Sesión y este teléfono» → «Cerrar sesión», y volver a entrar. |
 
-> **Para tener presente.** BE **ubica, no califica**: muestra qué se indicó, qué pasó y qué cambió, en las unidades de cada cosa. Lo que no registraste queda «Sin registrar», nunca en cero. Los datos son tuyos: cada profesional ve solo lo que autorizás, y lo podés retirar cuando quieras.
+> **Para tener presente.** BE guarda tu historia en el tiempo: muestra qué se indicó, qué pasó y qué cambió, en las unidades de cada cosa. Lo que no registraste queda «Sin registrar», nunca en cero. Los datos son tuyos: cada profesional ve solo lo que autorizás, y lo podés retirar cuando quieras.
 
 
 ---
@@ -655,7 +655,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 
 *Cómo trabaja el profesional en BE, tarea por tarea: de entrar a leer la historia de una persona en el tiempo y decidir con su contexto.*
 
-> BE ubica, no califica: muestra qué se indicó, qué pasó y qué cambió, y la decisión queda en manos del profesional.
+> El seguimiento de cada persona, en el tiempo: qué se indicó, qué pasó y qué cambió, para que el profesional decida con contexto.
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
@@ -827,7 +827,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 5. **«Analizar»:** las métricas en el tiempo («Analizar la historia de la persona»).
 6. **Tus notas propias:** en «Tus notas», escribir en «Nota para vos» y tocar «Guardar la nota». Desde los editores, «Anotar sobre este ejercicio» o «Anotar sobre esta comida».
 
-**Lo que se ve.** Sin semáforos: BE ubica, no califica. Las notas propias quedan con su fecha («Nota guardada.»); solo las ve el profesional y no se mandan a nadie, aunque, si la persona pide sus datos, las recibe. «Archivar» las saca de la vista sin borrarlas.
+**Lo que se ve.** Sin semáforos: BE muestra valores y diferencias, sin juicios. Las notas propias quedan con su fecha («Nota guardada.»); solo las ve el profesional y no se mandan a nadie, aunque, si la persona pide sus datos, las recibe. «Archivar» las saca de la vista sin borrarlas.
 
 | Si pasa esto | Qué hacer |
 | --- | --- |
@@ -887,7 +887,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 2. En «Día tipo», armar cada día tipo con sus comidas; «Agregar comida» suma «Una comida vacía» o «Una comida habitual». En la comida vacía, «Empezá con:» propone por dónde arrancar.
 3. En cada comida, sumar opciones: «Opción de alimentos» u «Opción de receta». En la opción, «Buscar un alimento»: los habituales van primero, y cada uno dice si es «Verificado» o «Tuyo», con el ícono de su grupo; si no está, «Crearlo a mano» o «Importarlo de Open Food Facts». La cantidad va en gramos o en una medida casera (la unidad, la cucharada, la taza o la porción), y la persona recibe los gramos. Mientras se escriben los gramos, cada alimento muestra lo que aporta. «Guardar la opción».
 4. En cada día tipo, el «Reparto por comida»: la «Parte del día» de cada comida (en % de las kcal del día, que suman 100) y el rango que resulta en kcal, proteínas, carbohidratos y grasas; solo llena lo vacío o pide confirmar.
-5. Cada comida muestra, aunque esté plegada, una franja por macro: la banda es el rango indicado y la raya, el promedio de sus opciones. Al abrir la comida, cada opción tiene una casilla y un punto de color: tildada, su punto aparece en las cuatro franjas, lleno si queda adentro del rango y hueco si queda afuera. Todo se mueve al cambiar una cantidad. La franja ubica y no califica.
+5. Cada comida muestra, aunque esté plegada, una franja por macro: la banda es el rango indicado y la raya, el promedio de sus opciones. Al abrir la comida, cada opción tiene una casilla y un punto de color: tildada, su punto aparece en las cuatro franjas, lleno si queda adentro del rango y hueco si queda afuera. Todo se mueve al cambiar una cantidad. La franja muestra dónde cae cada opción, sin juicios.
 6. Una opción que es una receta muestra su miniatura y, abierta, «Cargar la imagen» o «Cambiar la imagen»: la imagen es de la receta y cambia en todos los lugares que la usan.
 7. Al costado, «Rangos y totales»: el día arriba y cada comida debajo, con sus íconos. El objetivo del día dice su versión y desde cuándo rige; si hay uno más nuevo, «Usarla ahora».
 8. Cuando está listo, «Revisar y activar…» («Revisar y activar el plan»).
@@ -1375,7 +1375,7 @@ En Entrenamiento, una progresión que conserva la estructura se registra como «
 | Hace falta mostrar la pantalla a otros | «Ocultar nombres», en el menú «Cuenta», reemplaza los nombres por una referencia. |
 | Algo sigue sin andar | «Cerrar sesión», en el menú «Cuenta», y volver a entrar. |
 
-> **Para tener presente.** BE **ubica, no califica**: muestra qué se indicó, qué pasó y qué cambió, en las unidades de cada cosa, y la decisión es siempre del profesional, con su fundamento. Los cruces entre áreas muestran coincidencias en el tiempo, nunca causas.
+> **Para tener presente.** BE guarda la historia de cada persona en el tiempo: muestra qué se indicó, qué pasó y qué cambió, en las unidades de cada cosa, y la decisión es siempre del profesional, con su fundamento. Los cruces entre áreas muestran coincidencias en el tiempo, nunca causas.
 
 
 ---
@@ -1384,7 +1384,7 @@ En Entrenamiento, una progresión que conserva la estructura se registra como «
 
 *Cómo trabaja Administración en BE, tarea por tarea: de entrar con el segundo factor a habilitar profesionales, cuidar el catálogo y responder a las personas.*
 
-> BE ubica, no califica: Administración habilita para operar en BE y cuida lo común; no certifica matrículas ni mira lo que se le indicó a nadie.
+> Administración habilita para operar en BE y cuida lo común; no certifica matrículas ni mira lo que se le indicó a nadie.
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
@@ -1807,4 +1807,4 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 | Un aviso dice que algo cambió desde que abriste la pantalla | BE no pisa lo del otro. Leer cómo está ahora y repetir la decisión. |
 | Pasaron 15 minutos sin actividad | Escribir un código nuevo del autenticador: lo escrito sigue en pantalla. |
 
-> **Para tener presente.** BE **ubica, no califica**, y Administración **no certifica**: habilita para operar, cuida lo común y responde a las personas, sin ver lo que no le corresponde. Cada decisión deja su historia, con su fundamento, que ve solo Administración.
+> **Para tener presente.** Administración **no certifica**: habilita para operar, cuida lo común y responde a las personas, sin ver lo que no le corresponde. Cada decisión deja su historia, con su fundamento, que ve solo Administración.

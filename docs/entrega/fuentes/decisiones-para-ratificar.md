@@ -2,7 +2,7 @@
 
 *Las decisiones que tomé como continuador en los paquetes de la planificación, cada una en una línea y con lo que te recomiendo.*
 
-> BE ubica, no califica: cada recomendación cuida que la pantalla diga solo lo que es cierto.
+> Cada recomendación cuida que la pantalla diga solo lo que es cierto.
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
@@ -84,7 +84,7 @@ Lo que se llamaba «Bloque» (la etapa de varias semanas) pasa a «Fase», y apa
 
 ## Editor de Nutrición
 
-El profesional arma el plan viendo lo que aporta lo que escribe: cada alimento, cada comida, cada opción frente a su rango y la suma de los rangos frente al objetivo del día. Nada bloquea ni califica: ubica.
+El profesional arma el plan viendo lo que aporta lo que escribe: cada alimento, cada comida, cada opción frente a su rango y la suma de los rangos frente al objetivo del día. Nada bloquea ni califica.
 
 | ID | La decisión | Mi recomendación |
 |---|---|---|
