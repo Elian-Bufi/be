@@ -24,6 +24,7 @@ import {
   type SituacionDeArea,
 } from '@be/domain';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { vaciarLoDeLaSesion } from './al-salir-de-la-sesion';
 import { apiAdministrativa } from './api-administrativa';
 
 export interface SesionAdministrativa {
@@ -141,6 +142,16 @@ export function ProveedorDeSesionAdministrativa({ children }: { children: ReactN
       canal.current = null;
     };
   }, []);
+
+  // Revisión de código de #363: cuando la sesión de Administración termina o la reemplaza otra cuenta, se olvida lo que la
+  // pestaña recordaba de ella (las fotos de perfil leídas con API-FPF-04).
+  const identidadActual = estado.tipo === 'con-sesion' ? estado.administrador.identidadId : null;
+  const identidadAnterior = useRef<string | null>(null);
+  useEffect(() => {
+    const antes = identidadAnterior.current;
+    identidadAnterior.current = identidadActual;
+    if (antes !== null && antes !== identidadActual) vaciarLoDeLaSesion('administracion');
+  }, [identidadActual]);
 
   // Al vencer la sesión (8 h), se olvida aunque nadie la use: la API la rechazaría igual.
   const expiraEn = estado.tipo === 'con-sesion' ? estado.expiraEn : null;

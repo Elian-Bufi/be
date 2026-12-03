@@ -14,6 +14,8 @@
  *   la olvidan; al entrar en una con otra cuenta, las que mostraban otra cuenta se recargan, para no enseñar sus datos.
  * - **Al vencer** (12 h desde el inicio, sin renovación: DL-012), el token se descarta y la página lo dice al pedir que
  *   se entre de nuevo.
+ * - **Al terminar o al cambiar de cuenta,** la pestaña olvida lo que recordaba de esa sesión en memoria (la bandeja «Para
+ *   la revisión», las fotos de perfil): `al-salir-de-la-sesion.ts`.
  * - **En la consola de Administración** (`/admin`, WP-ADMINISTRACION) esta sesión no se reanuda ni escucha a las otras
  *   pestañas: la consola tiene su propia sesión (`sesion-administrativa.tsx`). Así una pestaña de Administración no carga
  *   la sesión de un profesional ni se recarga cuando alguien entra con otra cuenta en otra pestaña. Al salir de `/admin`,
@@ -23,6 +25,7 @@ import type { IniciarSesionResponse } from '@be/domain';
 import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Cargando } from '../components/estados';
+import { vaciarLoDeLaSesion } from './al-salir-de-la-sesion';
 import { api } from './api';
 
 /** Si la ruta es de la consola de Administración, que no usa esta sesión. */
@@ -165,6 +168,16 @@ export function ProveedorDeSesion({ children }: { children: ReactNode }) {
     setEstado({ tipo: 'sin-sesion', vencida: false });
     avisar({ tipo: 'cerrada' });
   }, [avisar]);
+
+  // Revisión de código de #363 y #367: cuando la sesión de la pestaña termina (se cierra, vence, se pierde) o la reemplaza
+  // otra cuenta, se olvida lo que la pestaña recordaba de ella: la bandeja «Para la revisión» y las fotos de perfil.
+  const identidadActual = estado.tipo === 'con-sesion' ? estado.identidadId : null;
+  const identidadAnterior = useRef<string | null>(null);
+  useEffect(() => {
+    const antes = identidadAnterior.current;
+    identidadAnterior.current = identidadActual;
+    if (antes !== null && antes !== identidadActual) vaciarLoDeLaSesion('comun');
+  }, [identidadActual]);
 
   // Al vencer, el token se descarta aunque nadie lo use (la API lo rechazaría igual), y la entrada lo explica.
   const expiraEn = estado.tipo === 'con-sesion' ? estado.expiraEn : null;

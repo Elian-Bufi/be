@@ -57,6 +57,7 @@ import { Pista } from '../../../components/pista';
 import { EsperandoSesion } from '../../../lib/sesion';
 import { COPY_CONTEXTO } from '@be/domain';
 import { ProveedorDeCitas } from './contexto/citas';
+import { vaciarLaBandeja, vaciarSegunElAcceso } from './resumen-del-area/bandeja';
 import { PanelDeContexto } from './contexto/panel';
 import { esAtajoDelPanel, guardarPreferencia, leerPreferencia, modoDelPanelEnElArea, type ModoDelPanel, type Pestana } from './contexto/panel-de-contexto';
 
@@ -244,6 +245,10 @@ export function MarcoDelArea<C extends string>({
         setResumen('nada');
         setPerfilDeLaPersona(null);
       }
+      // Revisión de código de #367: lo elegido para la revisión de un área que ya no se puede ver se vacía (la nota puede
+      // hablar de la salud de la persona). Solo con una respuesta explícita: una falla de red no retira nada.
+      if (dominios) vaciarSegunElAcceso(id, dominios);
+      else if (panel && !panel.ok && panel.tipo === 'API' && panel.codigo === 'RESOURCE_NOT_FOUND') vaciarSegunElAcceso(id, 'nada');
       // RP-01: la huella, con lo que se leyó (si se leyó todo); una falla no se compara.
       if (!conLaHuella || !vinculos || !dominios) return;
       const sePuede: LecturaPorArea = (d) => dominios[CLAVE_DEL_DOMINIO[d]].available;
@@ -258,6 +263,11 @@ export function MarcoDelArea<C extends string>({
   useEffect(() => {
     void leer(false, 'base');
   }, [leer]);
+
+  // Una escritura del área recibió el «no disponible» y el contenido se retira: lo elegido para su revisión, también.
+  useEffect(() => {
+    if (retirado && (alcance === 'NUTRICION' || alcance === 'ENTRENAMIENTO')) vaciarLaBandeja(id, alcance);
+  }, [retirado, alcance, id]);
 
   // RP-01: al volver a la pestaña del navegador, se vuelve a leer en silencio: un evento, no un sondeo.
   useEffect(() => {
