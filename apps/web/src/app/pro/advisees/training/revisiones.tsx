@@ -47,6 +47,7 @@ import { mensajeDeFallo, useClaveDeIntento } from '../../../../lib/intento';
 import { useCambiosSinGuardar } from '../marco-del-area';
 import { EstadoDeLectura, useEntrenamiento } from './entrenamiento';
 import { GraficoDelPeriodo } from '../grafico-del-periodo';
+import { EjemploDeRevisiones } from '../ejemplos-de-la-ficha';
 import { SesionesDelPeriodo } from './las-ultimas-semanas';
 import { OtrasAreas } from '../seguimiento/otras-areas-en-pantalla';
 import { avisoDeMarcasQuitadas, marcasDelPeriodoNuevo, referenciasMarcadas, versionesDelPlan } from '../evidencia';
@@ -171,7 +172,13 @@ function ListaDeRevisiones({ onAplicada }: { onAplicada: (texto: string, alPlan:
             {/* RR-41 (RR-13): «Patrones» del plan que se revisa, plegado; la carga y el máximo, de a un ejercicio. */}
             <EstrategiaEnElTiempo area="ENTRENAMIENTO" token={token} asesoradoId={asesoradoId} sesionPerdida={sesionPerdida} planId={planes.versiones.tipo === 'lista' ? (planes.versiones.versiones[0]?.trainingPlanId ?? null) : null} />
             <h3 className="revisiones__subtitulo">Cada revisión</h3>
-            {contexto.previousReviews.length === 0 ? <p>Todavía no hay revisiones registradas.</p> : null}
+            {contexto.previousReviews.length === 0 ? (
+              <>
+                <p>Todavía no hay revisiones registradas.</p>
+                {/* DL-211: el contexto se leyó bien y no trae ninguna; recién ahí, el ejemplo. */}
+                <EjemploDeRevisiones area="ENTRENAMIENTO" />
+              </>
+            ) : null}
             <ul className="lista lista--unida">
               {contexto.previousReviews.map((rev, i) => (
                 <ItemDeRevision

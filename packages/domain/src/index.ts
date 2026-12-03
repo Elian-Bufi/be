@@ -262,3 +262,5 @@ export * from './precios-publicos';
 export * from './ejemplos';
 // DL-211: los ejemplos de los vacíos de la app de la persona (Nutrición, Entrenamiento y Mi evolución).
 export * from './ejemplos-de-la-app';
+// DL-211, la parte que faltó: los ejemplos de los vacíos de la ficha del profesional.
+export * from './ejemplos-de-la-ficha';

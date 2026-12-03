@@ -60,6 +60,7 @@ import { LasUltimasSemanas } from './las-ultimas-semanas';
 import { DIAS_DEL_RESUMEN } from './semanas-del-resumen';
 import { hoyEn, restarDias } from '../seguimiento/estado';
 import { UltimaRevision } from '../ultima-revision';
+import { EjemploDelResumenDelArea } from '../ejemplos-de-la-ficha';
 import { PendientesDelArea } from '../pendientes-del-area';
 import { RecordatorioPorWhatsApp } from '../recordatorio-por-whatsapp';
 import { pedidoDesde } from '../forms/formulario-de-inicio';
@@ -361,6 +362,8 @@ function Estado({ lecturas, onIrA, onVerRevision }: { lecturas: Lecturas; onIrA:
           </dd>
         </div>
       </dl>
+      {/* DL-211: el seguimiento no empezó y las versiones se leyeron sin ninguna: recién ahí, cómo se ve con el área en marcha. */}
+      {contexto?.ok && !contexto.datos.process && planes?.ok && planes.datos.length === 0 ? <EjemploDelResumenDelArea area="ENTRENAMIENTO" /> : null}
       {contexto?.ok && contexto.datos.pendingReview.pending ? (
         <Aviso tipo="info">
           <p>Revisión pendiente desde el {dia(`${contexto.datos.pendingReview.since}T12:00:00Z`)}.</p>

@@ -31,6 +31,7 @@ import { FormularioDeEvaluacion, FormularioDeObjetivo } from './formularios';
 import { ReferenciaDelObjetivo } from './referencia-del-objetivo';
 import { ContextoCitado } from '../training/resumen';
 import { UltimaRevision } from '../ultima-revision';
+import { EjemploDelResumenDelArea } from '../ejemplos-de-la-ficha';
 import { PendientesDelArea, type AccionesDeLosPendientes } from '../pendientes-del-area';
 import { RecordatorioPorWhatsApp } from '../recordatorio-por-whatsapp';
 import { useResumenDelMarco } from '../marco-del-area';
@@ -283,6 +284,8 @@ function Resumen({
             </dd>
           </div>
         </dl>
+        {/* DL-211: el seguimiento no empezó y las versiones se leyeron sin ninguna: recién ahí, cómo se ve con el área en marcha. */}
+        {contexto?.ok && !contexto.datos.process && planes?.ok && planes.datos.length === 0 ? <EjemploDelResumenDelArea area="NUTRICION" /> : null}
       </section>
 
       <section className="seccion seccion--media" aria-labelledby="titulo-objetivo" data-recorrido="objetivo-del-area">
