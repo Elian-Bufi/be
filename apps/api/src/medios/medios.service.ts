@@ -125,7 +125,7 @@ export function medioApi(m: FilaDeMedio): Medio {
     purpose: FINALIDAD_HACIA_API[m.finalidad],
     status: ESTADO_HACIA_API[m.estado],
     // Todo lo subido desde el 2026-12-02 (y la imagen de una receta desde DL-191) está en WebP; un medio de antes que no
-    // pasó a WebP con el comando `a-webp`, en JPEG.
+    // pasó a WebP con el comando `a-webp` (o que volvió a su original con `a-webp-deshacer`), en JPEG.
     contentType: disponible ? (m.tipoProcesado === 'image/webp' ? 'image/webp' : 'image/jpeg') : null,
     byteSize: disponible ? m.bytesProcesados : null,
     width: disponible ? m.anchoProcesado : null,
