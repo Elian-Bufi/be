@@ -265,17 +265,20 @@ describe('DL-215 · el catálogo de alimentos de BE en Administración', () => {
     // Un alimento de la tabla oficial que ninguna receta de ejemplo ni otra prueba cita: renombrarlo deja versiones nuevas
     // (la historia es por adición), y las herramientas de recetas avisan, con razón, cuando su manifiesto cita una versión
     // que ya no es la última. Con «Lentejas hervidas sin sal», la ampliación de las recetas fallaba en la misma base.
-    const NOMBRE = 'Salvado de trigo';
+    // Y tampoco uno de la siembra del catálogo base: la prueba de sus cadenas de versiones (catalogo-base) cuenta
+    // los sembrados con más de una versión, y en una misma base esa cuenta daba 1. Va uno de los alimentos del recetario
+    // (migración 20261126130000, otra siembra, misma fuente USDA y misma forma) que ninguna prueba de integración cita.
+    const NOMBRE = 'Albahaca fresca';
     const [usda] = (await listar({ q: NOMBRE, origin: 'OFFICIAL_TABLE' })).data.filter((x) => x.name === NOMBRE);
-    expect(usda).toMatchObject({ origin: 'OFFICIAL_TABLE', editable: { name: true, composition: false, source: false, details: true }, source: { citation: null, external: { provider: 'USDA_FDC_SR_LEGACY', externalId: '169722' } } });
+    expect(usda).toMatchObject({ origin: 'OFFICIAL_TABLE', editable: { name: true, composition: false, source: false, details: true }, source: { citation: null, external: { provider: 'USDA_FDC_SR_LEGACY', externalId: '172232' } } });
     // Los valores y la fuente: 422 con su ruta.
     expect((await cambiar(usda!.catalogItemId, { expectedVersion: usda!.version, composition: { ...usda!.composition, energyKcal: 1 } }).expect(422)).body.error.details.issues).toEqual([{ code: 'COMPOSITION_LOCKED_TO_SOURCE', path: 'composition' }]);
     expect((await cambiar(usda!.catalogItemId, { expectedVersion: usda!.version, source: 'Otra' }).expect(422)).body.error.details.issues).toEqual([{ code: 'NOT_EDITABLE_FOR_ORIGIN', path: 'source' }]);
     // Renombrarla: una versión nueva que copia la fuente externa y la correspondencia.
     const antes = await prisma.versionDeElementoNutricional.findUniqueOrThrow({ where: { id: usda!.versionId } });
-    const nuevo = unico('Salvado de trigo, crudo');
+    const nuevo = unico('Albahaca fresca, hoja');
     const renombrada = ok(await cambiar(usda!.catalogItemId, { expectedVersion: usda!.version, name: nuevo, group: 'GRAINS' }).expect(200));
-    expect(renombrada).toMatchObject({ name: nuevo, origin: 'OFFICIAL_TABLE', source: { external: { provider: 'USDA_FDC_SR_LEGACY', externalId: '169722' } } });
+    expect(renombrada).toMatchObject({ name: nuevo, origin: 'OFFICIAL_TABLE', source: { external: { provider: 'USDA_FDC_SR_LEGACY', externalId: '172232' } } });
     const despues = await prisma.versionDeElementoNutricional.findUniqueOrThrow({ where: { id: renombrada.versionId } });
     const p0 = antes.procedencia as Record<string, unknown>;
     const p1 = despues.procedencia as Record<string, unknown>;
@@ -284,7 +287,7 @@ describe('DL-215 · el catálogo de alimentos de BE en Administración', () => {
     expect(despues.composicion).toEqual(antes.composicion);
     // El profesional la sigue viendo «Verificado», con su fuente externa, por el nombre nuevo.
     const pro = await nutricionista();
-    expect((await buscador(pro, nuevo)).find((x) => x.catalogItemId === usda!.catalogItemId)).toMatchObject({ originLevel: 'VERIFIED', externalSource: { provider: 'USDA_FDC_SR_LEGACY', externalId: '169722' } });
+    expect((await buscador(pro, nuevo)).find((x) => x.catalogItemId === usda!.catalogItemId)).toMatchObject({ originLevel: 'VERIFIED', externalSource: { provider: 'USDA_FDC_SR_LEGACY', externalId: '172232' } });
     // Y se vuelve a llamar como antes (el nombre, para las búsquedas de las demás pruebas; la versión ya es otra).
     ok(await cambiar(usda!.catalogItemId, { expectedVersion: renombrada.version, name: NOMBRE }).expect(200));
   });

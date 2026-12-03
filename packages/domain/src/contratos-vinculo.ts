@@ -368,7 +368,11 @@ export type PerfilDelAsesorado = z.infer<typeof PerfilDelAsesoradoSchema>;
 export const DashboardResponseSchema = z.strictObject({
   data: z.strictObject({
     advisee: ResumenDeActorSchema,
-    adviseeProfile: PerfilDelAsesoradoSchema,
+    /**
+     * Optativo por una versión: la web y la API se publican por separado, y una web nueva frente a una API sin DL-208 no
+     * puede romper la ficha. La web lo tolera ausente (como `null` en los dos campos). Pasa a obligatorio en la próxima.
+     */
+    adviseeProfile: PerfilDelAsesoradoSchema.optional(),
     period: z.strictObject({ start: Instante.nullable(), end: Instante.nullable() }),
     /** Algún dominio no está disponible para este profesional (10-B04:1171-1176). Un aviso único, sin detalle. */
     partialView: z.boolean(),

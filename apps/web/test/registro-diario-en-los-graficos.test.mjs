@@ -91,6 +91,32 @@ test('TEST-DIA-W04 · el dibujo: un día sin dato no se pinta ni gris ni en cero
   assert.equal(PROCEDENCIA_DEL_REGISTRO_DIARIO, 'Declarado por la persona');
 });
 
+test('TEST-DIA-W06 · lo anterior a compartir no es un faltante: la serie empieza en `visibleFrom` y la pantalla dice «desde el …» (mutación: dibujar el período entero como sin dato)', () => {
+  // Sin la fecha de compartir, la serie del período entero dice «sin dato» desde el primer día: eso es lo que no va.
+  const pasos = serieDisponible('registro-diario.pasos');
+  const dias = [{ date: '2026-11-28', steps: 8000, weightKg: null, sleepHours: null }];
+  assert.deepEqual(serieDelRegistroDiario(pasos, dias, { desde: '2026-11-20', hasta: '2026-11-30' }).gaps[0], { from: '2026-11-20', to: '2026-11-27', days: 8, state: 'NO_DATA' });
+  assert.deepEqual(serieDelRegistroDiario(pasos, dias, { desde: '2026-11-27', hasta: '2026-11-30' }).gaps[0], { from: '2026-11-27', to: '2026-11-27', days: 1, state: 'NO_DATA' });
+  const lecturas = leer('graficos/lecturas.ts');
+  assert.match(lecturas, /const visibleDesde = desdeQueSeVeElRegistro\(r\.visibleDesde, inicioDelEje\(p\.periodo\)\);/);
+  assert.match(lecturas, /serieDelRegistroDiario\(serie, r\.dias, \{ desde: visibleDesde \?\? inicioDelEje\(p\.periodo\),/);
+  assert.match(lecturas, /if \(visibleDesde !== null && visibleDesde > p\.periodo\.hasta\) return \{ tipo: 'sin-datos', \.\.\.conDesde \};/);
+  assert.match(lecturas, /desde: desdeQueSeVeElRegistro\(rd\.visibleDesde, base\.periodStart\)/);
+  // Lo dicen el selector, Analizar (la cobertura y el bloque sin puntos) y el indicador de la ficha.
+  assert.match(leer('seguimiento/selector.tsx'), /registroDiario\.desde \? <p className="nota">\{desdeQueLosComparte\(diaCivil\(registroDiario\.desde\)\)\}<\/p> : null/);
+  const analizar = leer('seguimiento/analizar.tsx');
+  assert.match(analizar, /resumirPeriodo\(s\.estado\.observaciones, s\.definicion, s\.estado\.visibleDesde \?\? desde, hasta, hoy\)/);
+  assert.match(analizar, /s\.estado\.visibleDesde \? \[`se ve desde el \$\{diaCivil\(s\.estado\.visibleDesde\)\}`\] : \[\]/);
+  assert.match(analizar, /function textoSinPuntos\(/);
+  const ficha = leer('seguimiento/resumen-indicadores.tsx');
+  assert.match(ficha, /desdeElVinculo=\{definicion\.area === 'REGISTRO_DIARIO' \? visibleDesde :/);
+  assert.match(ficha, /const desde = visibleDesde \?\? inicioDelPeriodo;/);
+  // El texto no califica ni acusa: dice desde cuándo.
+  const texto = 'Se ve desde el 27 de noviembre: desde ahí te comparte sus hábitos.';
+  assert.match(lecturas, /`Se ve desde el \$\{dia\}: desde ahí te comparte sus hábitos\.`/);
+  assert.deepEqual(terminosProhibidosEnUnGrafico(texto, ['REGISTRO_DIARIO']), []);
+});
+
 test('TEST-DIA-W05 · una vista y la dirección guardan los identificadores del registro diario (mutación: la expresión vieja)', async () => {
   const { decodificarReferencia, codificarReferencia } = await import('../src/app/pro/advisees/seguimiento/estado.ts');
   for (const id of DEL_REGISTRO) {

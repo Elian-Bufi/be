@@ -34,7 +34,7 @@ import type { DiaDelRegistroLeido } from '@be/domain';
 
 type Estado =
   | { readonly tipo: 'cargando' }
-  | { readonly tipo: 'lista'; readonly dias: readonly DiaDelRegistroLeido[]; readonly compartidoDesde: string | null; readonly tomas: readonly PesoDelDia[] }
+  | { readonly tipo: 'lista'; readonly dias: readonly DiaDelRegistroLeido[]; readonly visibleDesde: string | null; readonly tomas: readonly PesoDelDia[] }
   | { readonly tipo: 'falla'; readonly motivo: MotivoDeFalla };
 
 const ALTO_DE_LA_TIRA = 30;
@@ -133,10 +133,10 @@ export function RegistroDiarioEnLaFicha({ disponibles }: { disponibles: Disponib
     void Promise.all([leerElRegistroDiario(p), leerSerieDelCatalogo(p, { metricId: 'antropometria.peso', exerciseKey: null, setIndex: null, unit: 'kg' }, 'DAY')]).then(([r, peso]) => {
       if (!vigente || r === null) return;
       if (r.tipo === 'error') return setEstado({ tipo: 'falla', motivo: r.motivo });
-      if (r.tipo === 'sin-acceso') return setEstado({ tipo: 'lista', dias: [], compartidoDesde: null, tomas: [] });
+      if (r.tipo === 'sin-acceso') return setEstado({ tipo: 'lista', dias: [], visibleDesde: null, tomas: [] });
       // El peso de las tomas: si Antropometría no está con este profesional, o falla, la balanza se ve sola.
       const tomas = peso.tipo === 'lista' ? peso.serie.points.flatMap((x) => (x.value === null ? [] : [{ fecha: x.date, valor: x.value }])) : [];
-      setEstado({ tipo: 'lista', dias: r.dias, compartidoDesde: r.compartidoDesde, tomas });
+      setEstado({ tipo: 'lista', dias: r.dias, visibleDesde: r.visibleDesde, tomas });
     });
     return () => {
       vigente = false;
@@ -180,7 +180,7 @@ export function RegistroDiarioEnLaFicha({ disponibles }: { disponibles: Disponib
       </section>
     );
   }
-  return <BandaDelRegistro titulo={titulo} id={id} deQuien={deQuien} dias={estado.dias} compartidoDesde={estado.compartidoDesde} tomas={estado.tomas} periodo={periodoDelGrafico} disponibles={disponibles} />;
+  return <BandaDelRegistro titulo={titulo} id={id} deQuien={deQuien} dias={estado.dias} visibleDesde={estado.visibleDesde} tomas={estado.tomas} periodo={periodoDelGrafico} disponibles={disponibles} />;
 }
 
 function BandaDelRegistro({
@@ -188,7 +188,7 @@ function BandaDelRegistro({
   id,
   deQuien,
   dias,
-  compartidoDesde,
+  visibleDesde,
   tomas,
   periodo,
   disponibles,
@@ -197,7 +197,7 @@ function BandaDelRegistro({
   id: string;
   deQuien: string;
   dias: readonly DiaDelRegistroLeido[];
-  compartidoDesde: string | null;
+  visibleDesde: string | null;
   tomas: readonly PesoDelDia[];
   periodo: PeriodoDelGrafico;
   disponibles: Disponibles;
@@ -211,7 +211,7 @@ function BandaDelRegistro({
   const fechasDeLasTomas = useMemo(() => [...new Set(tomas.map((t) => t.fecha))].filter((f) => f >= escala.desde && f <= escala.hasta), [tomas, escala.desde, escala.hasta]);
   const conPeso = dias.some((d) => d.weightKg !== null && d.date >= escala.desde && d.date <= escala.hasta);
   const ninguno = pasos.conDato === 0 && sueno.conDato === 0 && !conPeso;
-  const desde = compartidoDesde && compartidoDesde > escala.desde ? diaDelAnioEnCurso(compartidoDesde, periodo.hoy) : null;
+  const desde = visibleDesde && visibleDesde > escala.desde ? diaDelAnioEnCurso(visibleDesde, periodo.hoy) : null;
   if (ninguno) {
     return (
       <section className="registro-en-la-ficha registro-en-la-ficha--vacia" aria-labelledby={`${id}-titulo`} data-registro-diario="sin-dias">

@@ -238,7 +238,7 @@ export function MarcoDelArea<C extends string>({
       // Una falla de red no es una revocación: solo cambia lo que una respuesta dice de forma explícita.
       const dominios = panel?.ok ? panel.datos.data.domains : null;
       // DL-208: el sexo y el teléfono que la persona cargó, de la misma lectura, para las secciones (la figura de «Última toma»).
-      if (panel?.ok) setPerfilDeLaPersona(panel.datos.data.adviseeProfile);
+      if (panel?.ok) setPerfilDeLaPersona(panel.datos.data.adviseeProfile ?? null);
       if (dominios) setResumen(dominios);
       else if (panel && !panel.ok && panel.tipo === 'API' && panel.codigo === 'RESOURCE_NOT_FOUND') {
         setResumen('nada');

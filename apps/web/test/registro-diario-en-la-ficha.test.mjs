@@ -117,7 +117,7 @@ test('TEST-DIA-W13 · la banda en la ficha: debajo de las áreas, con las etapas
   assert.match(banda, /role="img" aria-label=\{lecturaDeLaTira\(tira\)\}/, 'cada tira se lee en texto');
   assert.doesNotMatch(banda, /pedile|pedirle que|meta|racha|cumplimiento|causa|porque (subió|bajó)/i);
   const lecturas = leer('src/app/pro/advisees/graficos/lecturas.ts');
-  assert.match(lecturas, /compartidoDesde: compartido \? fechaCivil\(compartido, zona\) : null/);
+  assert.match(lecturas, /readonly visibleDesde: string \| null;/);
 });
 
 test('TEST-DIA-W14 · los dos temas: la hoja nueva usa solo tokens y está en el layout (mutación: un color escrito)', () => {

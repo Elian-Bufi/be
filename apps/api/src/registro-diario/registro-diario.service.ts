@@ -13,12 +13,14 @@ import {
   type DiaDelRegistroParaElProfesional,
   type MiRegistroDiarioResponse,
   type RegistroDiarioDeLaPersonaResponse,
+  type RenglonDeLaAutorizacion,
   type ValoresDelDia,
 } from '@be/domain';
 import { Prisma, type RegistroDiario as FilaDelRegistro } from '@prisma/client';
 import { PdpService } from '../autorizacion/pdp.service';
 import { exigirA3Vigente } from '../consentimiento/a3-del-titular';
 import { autorizacionVigente, profesionalesApi, profesionalesDeLaPersona, tomarLaAutorizacion } from '../formularios/habitos-de-la-persona';
+import { inicioDe } from '../historia-anterior/autorizaciones';
 import type { ContextoDeSolicitud } from '../http/contexto';
 import { ErrorDeApi, errores } from '../http/errores';
 import { sinParametrosDeQuery } from '../http/validacion';
@@ -81,6 +83,22 @@ async function vigentesDelPeriodo(tx: Tx, personaId: string, desde: string, hast
     vistas.add(clave);
     return true;
   });
+}
+
+/**
+ * El primer día civil (en `ZONA_POR_DEFECTO`) que el profesional ve del registro diario: el de `sharedSince`, o el del
+ * comienzo del vínculo que hoy lo deja ver si es posterior (el componente más antiguo de los que el PDP permite y la
+ * autorización lo nombra incluido). Un componente se crea al aceptarse, así que su comienzo es el de `inicioDe`.
+ */
+async function primerDiaQueVe(tx: Tx, profesionalId: string, permitidos: readonly string[], renglones: readonly RenglonDeLaAutorizacion[], sharedSince: string): Promise<string> {
+  const ids = new Set(permitidos);
+  const nombrados = [...new Set(renglones.filter((r) => r.profesionalId === profesionalId && r.incluido && ids.has(r.alcanceDeVinculoId)).map((r) => r.alcanceDeVinculoId))];
+  const componentes = await tx.alcanceDeVinculo.findMany({ where: { id: { in: nombrados } }, select: { momentoDeOcurrencia: true, momentoDeRegistro: true } });
+  const delCompartir = fechaLocalEn(new Date(sharedSince), ZONA_POR_DEFECTO);
+  const inicios = componentes.map((c) => inicioDe(c).getTime());
+  if (inicios.length === 0) return delCompartir;
+  const delVinculo = fechaLocalEn(new Date(Math.min(...inicios)), ZONA_POR_DEFECTO);
+  return delVinculo > delCompartir ? delVinculo : delCompartir;
 }
 
 /**
@@ -203,9 +221,16 @@ export class RegistroDiarioService {
         const vigente = await autorizacionVigente(tx, personaId);
         const desde = desdeCuandoLosRecibe(actor.identidadId, permitidos.map((p) => p.alcanceDeVinculoId), vigente?.renglones ?? null);
         if (desde === null) throw noLoComparte();
-        const filas = await vigentesDelPeriodo(tx, personaId, periodStart, periodEnd);
+        // DL-209 (revisión de #358): ve el registro desde que la persona le comparte sus hábitos, no un año para atrás
+        // (DL-165 D-9: lo actual). Si el vínculo que hoy lo deja ver empezó después (un componente sumado que heredó el
+        // «desde» de otro ya terminado), corta en la más tardía de las dos. Lo anterior lo decide Dirección.
+        const visibleDesde = await primerDiaQueVe(tx, actor.identidadId, permitidos.map((p) => p.alcanceDeVinculoId), vigente?.renglones ?? [], desde);
+        const inicio = periodStart < visibleDesde ? visibleDesde : periodStart;
+        const filas = inicio > periodEnd ? [] : await vigentesDelPeriodo(tx, personaId, inicio, periodEnd);
         const conDatos = filas.filter((f) => !diaVacio(valoresDe(f))).reverse();
-        return { data: { sharedSince: desde, period: { start: periodStart, end: periodEnd, timeZone: ZONA_POR_DEFECTO }, days: conDatos.map(diaParaElProfesional) } };
+        return {
+          data: { sharedSince: desde, visibleFrom: visibleDesde, period: { start: periodStart, end: periodEnd, timeZone: ZONA_POR_DEFECTO }, days: conDatos.map(diaParaElProfesional) },
+        };
       },
     });
   }

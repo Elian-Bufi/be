@@ -63,9 +63,10 @@ test('TB-05 · con «Ocultar nombres» no se ve nada del teléfono: ni el númer
 });
 
 test('DL-208 · el perfil de la persona sale de la lectura que ya se hace (API-DSH-03), en la ficha y en el marco del área', () => {
-  assert.match(FICHA, /const perfilDeLaPersona = panel\.tipo === 'listo' \? panel\.datos\.adviseeProfile : null;/);
+  // Optativo por una versión (la web y la API se publican por separado): sin él, la ficha sigue, como sin perfil.
+  assert.match(FICHA, /const perfilDeLaPersona = panel\.tipo === 'listo' \? \(panel\.datos\.adviseeProfile \?\? null\) : null;/);
   assert.match(FICHA, /<ProveedorDelPerfilDeLaPersona value=\{perfilDeLaPersona\}>/);
-  assert.match(MARCO, /if \(panel\?\.ok\) setPerfilDeLaPersona\(panel\.datos\.data\.adviseeProfile\);/);
+  assert.match(MARCO, /if \(panel\?\.ok\) setPerfilDeLaPersona\(panel\.datos\.data\.adviseeProfile \?\? null\);/);
   assert.match(MARCO, /<ProveedorDelPerfilDeLaPersona value=\{perfilDeLaPersona\}>/);
   assert.doesNotMatch(DATOS, /api\./, 'no pide nada: lee lo que ya se leyó');
 });

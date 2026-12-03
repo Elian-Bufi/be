@@ -10,7 +10,7 @@
  *   la versión que vio. Solo se agrega: corregir es una versión nueva, y la vigente es la última.
  * - API-DIA-03 · `GET /advisees/{adviseeId}/daily-log` — el profesional: lo vigente de cada día del período, si la persona
  *   le comparte sus hábitos (la autorización de DL-165 D-9, que no se duplica) y el PDP lo deja. Si no, el 404 de lo
- *   inexistente.
+ *   inexistente. Solo desde que se los comparte (`visibleFrom`): lo anterior lo decide Dirección.
  *
  * Cada dato es **declarado por la persona** (SELF_REPORTED): el peso es el de su balanza, no el de una toma. Objetos
  * estrictos, como el resto de los contratos (09v7 T12).
@@ -91,8 +91,15 @@ export const RegistroDiarioDeLaPersonaResponseSchema = z.strictObject({
   data: z.strictObject({
     /** Desde cuándo este profesional recibe los hábitos de la persona (y con ellos, su registro diario). */
     sharedSince: Instante,
+    /**
+     * El primer día que ve (en `period.timeZone`): el de `sharedSince`, o el del comienzo del vínculo que hoy lo deja ver
+     * si es posterior. Lo anterior no viene, aunque el período lo pida: no es un día sin dato, es antes de compartir
+     * (DL-209, sobre DL-165 D-9). La pantalla lo dice: «desde el …».
+     */
+    visibleFrom: FechaLocalSchema,
+    /** El período pedido, tal cual. */
     period: z.strictObject({ start: FechaLocalSchema, end: FechaLocalSchema, timeZone: z.string() }),
-    /** Los días del período con algún dato, del más viejo al más nuevo: lo vigente de cada uno. */
+    /** Los días del período con algún dato desde `visibleFrom`, del más viejo al más nuevo: lo vigente de cada uno. */
     days: z.array(DiaDelRegistroParaElProfesionalSchema),
   }),
 });

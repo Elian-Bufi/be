@@ -67,11 +67,19 @@ export type EstadoDeSerie =
       readonly zona: string;
       /** El 1RM estimado (GR-26): sus puntos tal como llegan, para la mediana del RIR y las repeticiones de cada etapa. */
       readonly fuerza?: readonly PuntoDeFuerza[];
+      /**
+       * DL-209: en el registro diario, el día desde el que se ve si es posterior al inicio del período (desde que la persona
+       * le comparte sus hábitos). Lo anterior no es un faltante: la serie empieza ahí y la pantalla dice «desde el …».
+       */
+      readonly visibleDesde?: string;
     }
   | { readonly tipo: 'sin-acceso' }
   | { readonly tipo: 'sin-especificacion' }
-  /** La lectura respondió bien y no trae serie: en el período no hay tomas de esa medida ni sesiones de ese ejercicio. */
-  | { readonly tipo: 'sin-datos' }
+  /**
+   * La lectura respondió bien y no trae serie: en el período no hay tomas de esa medida ni sesiones de ese ejercicio. En
+   * el registro diario, `visibleDesde` como en `lista`: puede que el período entero sea anterior a compartir.
+   */
+  | { readonly tipo: 'sin-datos'; readonly visibleDesde?: string }
   | { readonly tipo: 'error'; readonly motivo: MotivoDeFalla };
 
 export interface SerieDelAnalisis {

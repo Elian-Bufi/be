@@ -39,6 +39,7 @@ import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { BloqueDeEstado, Cargando, EstadoVacio } from '../../../../components/estados';
 import { Icono } from '../../../../components/icono';
 import { api, nuevaClaveDeIdempotencia } from '../../../../lib/api';
+import { desdeQueLosComparte } from '../graficos/lecturas';
 import { razonDeFalla, textoDeFalla, useSeguimiento } from './contexto';
 import { claveDeLaReferencia, codificarReferencia, conRetorno, hoyEn, valorDeRetorno } from './estado';
 import { REGISTROS_DE_CADA_AREA, TEXTO_DE_HOY_EN_CURSO, soloElDiaEnCurso } from './hoy-en-curso';
@@ -160,7 +161,12 @@ function Indicadores({
                 ) : null}
                 {s.estado.tipo === 'sin-datos' ? (
                   <BloqueDeEstado tipo="sin-puntos" icono="sin-datos">
-                    Sin registros en este período: no es un cero.
+                    {/* DL-209: en el registro diario, lo de antes de compartir no es un faltante: se dice desde cuándo se ve. */}
+                    {s.estado.visibleDesde
+                      ? s.estado.visibleDesde > periodo.hasta
+                        ? `${desdeQueLosComparte(formato.fecha(s.estado.visibleDesde))} Este período es anterior.`
+                        : `Sin registros desde el ${formato.fecha(s.estado.visibleDesde)}: no es un cero. ${desdeQueLosComparte(formato.fecha(s.estado.visibleDesde))}`
+                      : 'Sin registros en este período: no es un cero.'}
                   </BloqueDeEstado>
                 ) : null}
                 {s.estado.tipo === 'error' ? (
@@ -174,6 +180,7 @@ function Indicadores({
                     serie={s.estado.observaciones}
                     definicion={s.definicion}
                     desde={periodo.desde}
+                    visibleDesde={s.estado.visibleDesde ?? null}
                     hasta={periodo.hasta}
                     hoy={hoy}
                     // Desde cuándo hubo un plan en el que registrar: vale para lo que se registra contra un plan.
@@ -237,7 +244,8 @@ function ValorDelIndicador({
   nombre,
   serie,
   definicion,
-  desde,
+  desde: inicioDelPeriodo,
+  visibleDesde = null,
   hasta,
   hoy,
   inicioDelPlan,
@@ -247,12 +255,16 @@ function ValorDelIndicador({
   serie: SerieAnalitica;
   definicion: DefinicionDeMetrica;
   desde: string;
+  /** DL-209: en el registro diario, el día desde el que se ve, si es posterior al inicio del período. */
+  visibleDesde?: string | null;
   hasta: string;
   hoy: string;
   inicioDelPlan: string | null;
   formato: FormatoDeLaSintesis;
 }) {
   const { acompanamiento, asesoradoId, parametros } = useSeguimiento();
+  // El resumen y la cobertura, desde que se ve; la escala del minigráfico sigue siendo la del período (TB-16).
+  const desde = visibleDesde ?? inicioDelPeriodo;
   const r = resumirPeriodo(serie, definicion, desde, hasta, hoy);
   if (r.valor === null && soloElDiaEnCurso(desde, hasta, hoy)) {
     // A5: con hoy como único día no hay un día completo que resumir, aunque ya haya registros: se dice y se lleva a verlos.
@@ -315,7 +327,8 @@ function ValorDelIndicador({
         {deTomas ? `${REGLA[definicion.resumenDePeriodo]}: ${ultimo ? formato.fecha(ultimo.date) : '—'}` : REGLA[definicion.resumenDePeriodo]}
       </p>
       {/* TB-04 (DL-163 D-5): más alto, con la tira que lleva el estado de cada día; la descripción no cambia. */}
-      <MinigraficoDelIndicador serie={serie} desde={desde} hasta={hasta} hoy={hoy} inicioDelPlan={inicioDelPlan} desdeElVinculo={definicion.area === 'REGISTRO_DIARIO' ? null : (acompanamiento.porArea[definicion.area] ?? null)} descripcion={`Gráfico de ${nombre}. ${resumenTextual(serie, definicion, desde, hasta)}`} />
+      {/* DL-209: en el registro diario, lo anterior a compartir no se dibuja (como lo anterior al vínculo de un área). */}
+      <MinigraficoDelIndicador serie={serie} desde={inicioDelPeriodo} hasta={hasta} hoy={hoy} inicioDelPlan={inicioDelPlan} desdeElVinculo={definicion.area === 'REGISTRO_DIARIO' ? visibleDesde : (acompanamiento.porArea[definicion.area] ?? null)} descripcion={`Gráfico de ${nombre}. ${resumenTextual(serie, definicion, desde, hasta)}`} />
       <p className="indicador__cobertura">
         {cobertura.map((parte, i) => (
           <span key={parte}>
@@ -341,6 +354,7 @@ function ValorDelIndicador({
           {inicioDelPrimerPlan(inicioDelPlan, formato)}
         </p>
       ) : null}
+      {visibleDesde ? <p className="indicador__nota">{desdeQueLosComparte(formato.fecha(visibleDesde))}</p> : null}
       {deTomas ? (
         <p className="indicador__nota">
           {primero && ultimo && primero.pointId !== ultimo.pointId && primero.value !== null

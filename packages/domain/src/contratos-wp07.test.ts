@@ -207,6 +207,9 @@ test('09v11 §15 · un dominio disponible trae el resumen de su dominio, y `null
   const r = DashboardResponseSchema.parse({ data: base });
   assert.equal(r.data.domains.nutrition.available, true);
   assert.equal(r.data.domains.training.available && r.data.domains.training.summary, null, 'sin datos todavía es null, no un objeto de ceros (RF-053)');
+  // DL-208, por una versión: una API anterior no trae `adviseeProfile`, y la ficha no puede caerse por eso.
+  const { adviseeProfile: _p, ...sinPerfil } = base;
+  assert.equal(DashboardResponseSchema.safeParse({ data: sinPerfil }).success, true);
 });
 
 test('09v11 §15 · un resumen con una clave fuera del contrato se rechaza: el dashboard no admite un score inventado', () => {
