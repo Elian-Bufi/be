@@ -21,7 +21,7 @@ import { despuesDelCursor, escribirCursor, leerConsultaDeLista } from '../http/p
 import { validarCuerpo } from '../http/validacion';
 import { AuditoriaService } from '../plataforma/auditoria.service';
 import { esUuid } from '../plataforma/ejecutor';
-import { conReintento } from '../prisma/concurrencia';
+import { conReintento, momentoDeLaBase } from '../prisma/concurrencia';
 import { PrismaService } from '../prisma/prisma.service';
 import { puedeActuarComoProfesional } from '../sesion/sesion-de-la-solicitud';
 import type { ActorAutenticado } from '../sesion/sesion.guard';
@@ -165,15 +165,18 @@ export class NovedadesService {
         if (vigente && vigente.identidadId === actor.identidadId && vigente.token === pedido.expoPushToken) {
           return { data: { deviceId: dispositivoId, platform: 'ANDROID' as const, registeredAt: vigente.momentoDeAlta.toISOString() } };
         }
+        // La baja se escribe con la hora de la base, tomada con el bloqueo ya hecho: `momento_de_alta` tiene el DEFAULT de la
+        // base y el CHECK `momento_de_baja >= momento_de_alta` no admite que un reloj de Node atrasado la deje antes.
+        const ahora = await momentoDeLaBase(tx);
         if (vigente) {
           const motivo = vigente.identidadId === actor.identidadId ? 'REEMPLAZADA' : 'OTRA_CUENTA';
-          await tx.suscripcionPush.update({ where: { id: vigente.id }, data: { momentoDeBaja: new Date(), motivoDeBaja: motivo } });
+          await tx.suscripcionPush.update({ where: { id: vigente.id }, data: { momentoDeBaja: ahora, motivoDeBaja: motivo } });
         }
         // El mismo token vigente en otro registro (la app se reinstaló con otro identificador): ese queda reemplazado,
         // así un teléfono no recibe dos veces el mismo aviso ni los de una cuenta que ya no usa.
         await tx.suscripcionPush.updateMany({
           where: { token: pedido.expoPushToken, momentoDeBaja: null },
-          data: { momentoDeBaja: new Date(), motivoDeBaja: 'REEMPLAZADA' },
+          data: { momentoDeBaja: ahora, motivoDeBaja: 'REEMPLAZADA' },
         });
         const nueva = await tx.suscripcionPush.create({
           data: { identidadId: actor.identidadId, dispositivoId, token: pedido.expoPushToken, plataforma: 'ANDROID', procedencia },
@@ -194,8 +197,9 @@ export class NovedadesService {
           select: { id: true },
         });
         // Idempotente por semántica: sin una vigente de esta cuenta en ese teléfono, no hay nada que retirar.
+        // Hora de la base: ver el comentario de API-NOV-03 (`momento_de_baja >= momento_de_alta`).
         for (const s of vigentes) {
-          await tx.suscripcionPush.update({ where: { id: s.id }, data: { momentoDeBaja: new Date(), motivoDeBaja: 'RETIRADA' } });
+          await tx.suscripcionPush.update({ where: { id: s.id }, data: { momentoDeBaja: await momentoDeLaBase(tx), motivoDeBaja: 'RETIRADA' } });
           await this.auditar(tx, 'API-NOV-04', actor, ctx, 'SuscripcionPush', s.id);
         }
       }),
