@@ -115,6 +115,19 @@ describe('Registro por niveles (DL-161) · la serie dice cómo se cargó y cuán
     expect(lista.body.data.executions.find((e: { executionId: string }) => e.executionId === x.executionId).original.exercises[0].sets).toEqual(sets);
   });
 
+  it('DL-223 · una serie con solo su duración (el cardio) se confirma; sin duración, sigue sin datos', async () => {
+    const soloDuracion = { setIndex: 1, load: null, completedRepetitions: null, rir: null, perceivedExertion: null, durationSeconds: 1930 };
+    const x = await registrada([soloDuracion]);
+    const leida = await x.apk.get(`/api/v1/training/executions/${x.executionId}`).expect(200);
+    expect(leida.body.data.original.exercises[0].sets).toEqual([soloDuracion]);
+    // Sin la duración no hay nada que confirmar.
+    const b = await borrador();
+    const v = (await b.guardar(b.version, { ...conSeries([{ ...soloDuracion, durationSeconds: null }]), sessionCondition: 'COMPLETED' }).expect(200)).body.data;
+    const r = await b.apk.post(`/api/v1/training/execution-drafts/${b.draftId}/confirm`).send({ expectedVersion: v.version });
+    expect(r.status).toBe(422);
+    expect(JSON.stringify(r.body.error.details)).toContain('SET_WITHOUT_DATA');
+  });
+
   it('una corrección que solo cambia la marca no corrige nada; una que cambia la duración, sí, y lo demás queda como estaba', async () => {
     const x = await registrada([comoElPlan(1, { durationSeconds: 40 }), escrita(2)]);
     // Sin la marca, o con «TYPED» explícito: los datos son los mismos.

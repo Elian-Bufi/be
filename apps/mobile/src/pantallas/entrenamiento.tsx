@@ -162,6 +162,8 @@ import {
   type Temporizador,
 } from './sesion-enfocada';
 import { RutinaDeLaSesion } from './rutina-de-la-sesion';
+import { TarjetaDelCardio } from './tarjeta-del-cardio';
+import { cardioDeLaPrescripcion, empezarElCardio, leerLaDuracionDelCardio, pausarElCardio, segundosAlTerminarElCardio, seguirElCardio, serieDelCardio, TEXTOS_DEL_CARDIO } from '../cronometro-del-cardio';
 import { TEXTOS_DE_LA_RUTINA } from '../rutina-en-la-sesion';
 import { SustituirEjercicio } from './sustituir-ejercicio';
 import { TEXTOS_DE_LA_SESION } from '../textos-de-la-sesion';
@@ -1232,6 +1234,12 @@ export function PantallaDeSesion({
   const abierta = estado?.medicionAbierta ?? null;
   const deOtroProceso = local && modo === 'en-vivo' ? almacen.medicionDeOtroProceso(draftId) : null;
   const envio = local ? estadoDeSincronizacion(local, almacen.enviando(draftId)) : 'sincronizado';
+  /** DL-223: si el ejercicio activo es de cardio, lo indicado y su serie: va la tarjeta del cardio en lugar de la tabla. */
+  const delCardio = p ? cardioDeLaPrescripcion(p) : null;
+  const cronometroDelCardio = p && delCardio ? (local?.cardio?.[p.prescriptionId] ?? null) : null;
+  const filaDelCardio = delCardio ? (filas.find((f) => f.setIndex === delCardio.setIndex) ?? null) : null;
+  const cardioRegistrado = filaDelCardio && filaDelCardio.estado !== 'sin-registrar' && filaDelCardio.registrada ? { segundos: filaDelCardio.registrada.durationSeconds ?? null } : null;
+  const [avisoDelCardio, setAvisoDelCardio] = useState<string | null>(null);
 
   // Lo escrito queda guardado en el teléfono (PA-01): salir ya no pregunta por eso, salvo que el guardado haya fallado o
   // que no se haya podido leer lo guardado. El motivo y la hora del resumen siguen preguntando: viven en la pantalla.
@@ -1382,6 +1390,72 @@ export function PantallaDeSesion({
   function escribirTiempo(setIndex: number) {
     enfocar(setIndex);
     setEscribiendoTiempo(setIndex);
+  }
+
+  // ─── El cardio (DL-223) ───
+  /** «Empezar», «Pausa» y «Seguir»: el cronómetro guarda la hora, no un conteo, en el almacén del teléfono. */
+  function cambiarElCardio(accion: 'empezar' | 'pausa' | 'seguir') {
+    if (!p || !delCardio) return;
+    const ahora = Date.now();
+    const actual = entrenamientoLocal.sesion(draftId)?.cardio?.[p.prescriptionId] ?? null;
+    const nuevo = accion === 'empezar' ? (actual ?? empezarElCardio(ahora)) : actual === null ? null : accion === 'pausa' ? pausarElCardio(actual, ahora) : seguirElCardio(actual, ahora);
+    if (!nuevo) return;
+    setAvisoDelCardio(null);
+    entrenamientoLocal.fijarCronometroDelCardio(draftId, p.prescriptionId, nuevo);
+    AccessibilityInfo.announceForAccessibility(nuevo.estado === 'corriendo' ? TEXTOS_DEL_CARDIO.empezado : TEXTOS_DEL_CARDIO.pausado);
+  }
+
+  /** Registra la serie del cardio con su duración (medida o escrita) y olvida el cronómetro. */
+  function registrarElCardio(segundos: number): boolean {
+    if (!p || !delCardio || enCurso.current) return false;
+    enCurso.current = true;
+    try {
+      const r = entrenamientoLocal.registrarSerie(draftId, { prescriptionId: p.prescriptionId, performedExerciseVersionId: ejercicioRealizadoDe(borrador, p), serie: serieDelCardio(delCardio.setIndex, segundos) });
+      if (r !== 'registrada') return false;
+      entrenamientoLocal.fijarCronometroDelCardio(draftId, p.prescriptionId, null);
+      setAvisoDelCardio(null);
+      tocarTrasLaSerie(r);
+      AccessibilityInfo.announceForAccessibility(TEXTOS_DEL_CARDIO.registradoAnuncio(duracionParaLeer(segundos * 1000)));
+      void sincronizar();
+      return true;
+    } finally {
+      enCurso.current = false;
+    }
+  }
+
+  /** «Terminar»: lo medido sin las pausas. Sin un segundo, o con más de diez horas, no se registra: se dice por qué. */
+  function terminarElCardio() {
+    if (!p || !delCardio) return;
+    const actual = entrenamientoLocal.sesion(draftId)?.cardio?.[p.prescriptionId] ?? null;
+    if (!actual) return;
+    const r = segundosAlTerminarElCardio(actual, Date.now());
+    if (!r.ok) {
+      const texto = r.motivo === 'sin-tiempo' ? TEXTOS_DEL_CARDIO.sinTiempo : TEXTOS_DEL_CARDIO.muyLargo;
+      setAvisoDelCardio(texto);
+      AccessibilityInfo.announceForAccessibility(texto);
+      tocarPorUnError();
+      return;
+    }
+    registrarElCardio(r.segundos);
+  }
+
+  /** «Escribir cuánto duró»: la duración escrita; devuelve el error del campo, o `null` si se registró. */
+  function registrarElCardioEscrito(texto: string): string | null {
+    const leida = leerLaDuracionDelCardio(texto);
+    if (!leida.ok) {
+      tocarPorUnError();
+      return leida.error;
+    }
+    return registrarElCardio(leida.segundos) ? null : TEXTOS_DEL_CARDIO.escribiUnaDuracion;
+  }
+
+  /** «Deshacer»: saca la serie del cardio mientras la sesión no se confirmó. El cronómetro vuelve a empezar de cero. */
+  function deshacerElCardio() {
+    if (!p || !delCardio || enCurso.current) return;
+    if (entrenamientoLocal.quitarSerie(draftId, p.prescriptionId, delCardio.setIndex, null) !== 'quitada') return;
+    tocarTrasLaSerie('quitada');
+    AccessibilityInfo.announceForAccessibility(TEXTOS_DE_LA_SESION.serieDestildada(filaDelCardio?.numero ?? delCardio.setIndex));
+    void sincronizar();
   }
 
   /**
@@ -1814,10 +1888,11 @@ export function PantallaDeSesion({
           pausada: estado.pausada,
           abierta,
           prescriptionId: p.prescriptionId,
-          siguienteSinRegistrar: primeraSinRegistrar(filas)?.setIndex ?? null,
+          // DL-223: el cardio tiene su propio cronómetro en la tarjeta; la barra no ofrece «Empezar serie 1».
+          siguienteSinRegistrar: delCardio ? null : (primeraSinRegistrar(filas)?.setIndex ?? null),
           siguiente: ejercicioSiguiente ? { prescriptionId: ejercicioSiguiente.prescriptionId, nombre: ejercicioSiguiente.exerciseName } : null,
           quedaPorRegistrar: quedaEn.some((x) => x.quedaPorRegistrar),
-          porRegistrar: porRegistrar?.prescriptionId === p.prescriptionId && filas.some((f) => f.setIndex === porRegistrar.setIndex && f.estado === 'sin-registrar') ? porRegistrar : null,
+          porRegistrar: !delCardio && porRegistrar?.prescriptionId === p.prescriptionId && filas.some((f) => f.setIndex === porRegistrar.setIndex && f.estado === 'sin-registrar') ? porRegistrar : null,
           // DL-178: «Terminar calentamiento», y las efectivas con su número efectivo.
           numeroDe: (setIndex) => numeroEnSuEjercicio(p.prescriptionId, setIndex),
           // DL-214 (E07): el descanso que corre, en la línea de la barra.
@@ -2152,6 +2227,26 @@ export function PantallaDeSesion({
         vezPasada={vezPasada}
         onVerTecnica={() => setDialogo({ tipo: 'tecnica', prescriptionId: p.prescriptionId })}
       />
+      {/* DL-223: un ejercicio de cardio no va con la tabla de series: lo indicado y el cronómetro, con su serie. */}
+      {delCardio ? (
+        <TarjetaDelCardio
+          key={p.prescriptionId}
+          indicado={delCardio.indicado}
+          enVivo={modo === 'en-vivo'}
+          cronometro={cronometroDelCardio}
+          registrado={cardioRegistrado}
+          aviso={avisoDelCardio}
+          ocupado={ocupado}
+          onEmpezar={() => cambiarElCardio('empezar')}
+          onPausa={() => cambiarElCardio('pausa')}
+          onSeguir={() => cambiarElCardio('seguir')}
+          onTerminar={terminarElCardio}
+          onRegistrarEscrito={registrarElCardioEscrito}
+          onDeshacer={deshacerElCardio}
+        />
+      ) : null}
+      {delCardio ? null : (
+        <>
       {/* DL-166 (PV-7): el descanso va debajo del ejercicio y arriba de sus series, con el engranaje de sus ajustes. DL-214:
           el que corre se ve en la barra de controles; acá queda «Iniciar descanso» (con «Lo inicio yo») y el permiso. */}
       <BloqueDeDescanso
@@ -2212,6 +2307,8 @@ export function PantallaDeSesion({
           />
         ) : null}
       </View>
+        </>
+      )}
       {mostrarEnvio ? estadoDelEnvio : null}
       {/* Siguiente ejercicio y Pausar están en la barra de controles (PV-11); sin corrida en vivo, Siguiente ejercicio queda acá. */}
       {siguiente && !conCorrida ? <Boton texto={e.siguienteEjercicio} tipo="secundario" onPress={() => pasarA(siguiente.prescriptionId)} /> : null}

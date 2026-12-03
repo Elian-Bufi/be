@@ -470,9 +470,18 @@ export function problemasDeCoherencia(r: RegistroEnBorrador): { readonly granula
 
 /**
  * Contenido mínimo para confirmar (09v10:1161). La condición es obligatoria; `NO_REALIZADA` va sin granularidad ni
- * datos de entrenamiento; las otras dos exigen la granularidad y algo registrado. Una serie sin carga ni repeticiones
- * no registra nada. Nada de esto infiere lo faltante: solo exige que lo que se confirma diga algo.
+ * datos de entrenamiento; las otras dos exigen la granularidad y algo registrado. Una serie sin carga, repeticiones ni
+ * duración no registra nada (`serieConDatos`). Nada de esto infiere lo faltante: solo exige que lo que se confirma diga algo.
  */
+/**
+ * Si una serie registrada dice algo: la carga, las repeticiones o, desde DL-223, la duración (más de cero segundos). Un
+ * cardio (DL-199) se planifica con su duración y sin series × repeticiones × carga: lo que registra es cuánto duró. Lo
+ * mismo vale para cualquier serie medida por tiempo. Nada de esto infiere lo faltante: la duración la midió el
+ * cronómetro o la escribió la persona (DL-161).
+ */
+export const serieConDatos = (s: { readonly load: unknown; readonly completedRepetitions: number | null; readonly durationSeconds?: number | null }): boolean =>
+  s.load !== null || s.completedRepetitions !== null || (typeof s.durationSeconds === 'number' && s.durationSeconds > 0);
+
 export function problemasParaConfirmar(r: RegistroEnBorrador): ValidationIssue[] {
   const coherencia = problemasDeCoherencia(r);
   const issues: ValidationIssue[] = [...coherencia.granularidad, ...coherencia.valores];
@@ -489,7 +498,8 @@ export function problemasParaConfirmar(r: RegistroEnBorrador): ValidationIssue[]
       if (e.sets.length === 0) issues.push({ code: R.SET_REQUIRED, path: `exercises[${i}].sets` });
       e.sets.forEach((s, j) => {
         // La de «como el plan» ya la dijo la coherencia (DL-161): no se repite.
-        if (s.load === null && s.completedRepetitions === null && s.recordedAs !== 'AS_PLANNED') issues.push({ code: R.SET_WITHOUT_DATA, path: `exercises[${i}].sets[${j}]` });
+        // DL-223: una serie con solo su duración (el cardio) dice algo.
+        if (!serieConDatos(s) && s.recordedAs !== 'AS_PLANNED') issues.push({ code: R.SET_WITHOUT_DATA, path: `exercises[${i}].sets[${j}]` });
       });
     });
   } else if (r.ejercicios.length === 0 && r.resumenDeSesion === null) {
