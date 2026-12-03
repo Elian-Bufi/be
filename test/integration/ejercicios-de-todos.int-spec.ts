@@ -331,13 +331,14 @@ describe('DL-207 · el catálogo de ejercicios de todos en Administración', () 
     expect(conImagen?.image?.mediaId).toBe(mediaId);
     expect(conImagen?.imagePath).toMatch(/^\/media\/content\/[A-Za-z0-9._-]+$/);
     expect(filas.find((x) => x.exerciseId === sinImagen.exerciseId)?.imagePath).toBeNull();
-    // La descarga funciona: los bytes que guardó BE (JPEG), que el website puede leer desde su origen.
+    // La descarga funciona: los bytes que guardó BE (WebP desde el 2026-12-02: «RIFF», el tamaño y «WEBP»), que el
+    // website puede leer desde su origen.
     const desdeLaLista = await leerContenido(app, conImagen!.imagePath!).expect(200);
-    expect(desdeLaLista.headers['content-type']).toBe('image/jpeg');
+    expect(desdeLaLista.headers['content-type']).toBe('image/webp');
     expect(desdeLaLista.headers['cross-origin-resource-policy']).toBe('cross-origin');
     const bytes = desdeLaLista.body as Buffer;
     expect(bytes.length).toBeGreaterThan(0);
-    expect(bytes.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
+    expect([bytes.subarray(0, 4).toString('latin1'), bytes.subarray(8, 12).toString('latin1')]).toEqual(['RIFF', 'WEBP']);
 
     // El detalle (API-CEJ-02), el que abre el formulario: otra ruta firmada, los mismos bytes.
     const detalle = EjercicioDeAdministracionResponseSchema.parse((await admin().get(`/admin/exercises/${e.exerciseId}`).expect(200)).body).data;

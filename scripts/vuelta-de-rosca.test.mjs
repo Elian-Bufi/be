@@ -1286,7 +1286,10 @@ test('TEST-AV2-008 · la tira ocupa la tarjeta entera: el círculo del día y su
       assert.ok(conAro(inicio.ladoDelDiaDeLaTira(ancho, escala)) <= Math.floor(inicio.anchoUtilDeInicio(ancho, true) / 7), `${ancho} dp ×${escala}: el círculo y su aro no pasan su columna`);
     }
   }
-  assert.match(sinComentarios(leer('pantallas/tira-de-la-semana.tsx')), /const lado = ladoDelDiaDeLaTira\(width, fontScale\);/);
+  // Con todo el ancho de la pantalla; envuelta en un ejemplo (DL-211), se le descuenta solo el borde que agrega el ejemplo.
+  const tiraEnPantalla = sinComentarios(leer('pantallas/tira-de-la-semana.tsx'));
+  assert.match(tiraEnPantalla, /export function TiraDeLaSemana\(\{ tira, anchoQueFalta = 0 \}/);
+  assert.match(tiraEnPantalla, /const lado = ladoDelDiaDeLaTira\(width - anchoQueFalta, fontScale\);/);
 });
 
 test('TEST-AV2-008 · el nombre del día del plan bajo «Comidas», solo con más de un tipo de día', () => {
@@ -1686,9 +1689,13 @@ test('TEST-AV2-020 · Tu historial dice su período, y cada sesión es una fila 
   const pantalla = sinComentarios(leer('pantallas/historial.tsx'));
   assert.match(pantalla, /<Text style=\{estilos\.periodo\}>\{TEXTOS_DEL_HISTORIAL\.periodo\}<\/Text>/);
   assert.match(pantalla, /ultimosDiasEnZona\(DIAS_DEL_HISTORIAL, ZONA_DEL_HISTORIAL\)/);
-  const contenido = pantalla.slice(pantalla.indexOf('export function ContenidoDelHistorial'), pantalla.indexOf('function FilaQueAbreElHistorial'));
+  const contenido = pantalla.slice(pantalla.indexOf('export function ContenidoDelHistorial'), pantalla.indexOf('function EjemploDelHistorial'));
   assert.doesNotMatch(contenido, /verLaSesion|verElPlan|<Tarjeta/, 'una sola acción por fila: la fila entera');
   assert.equal((contenido.match(/<FilaQueAbreElHistorial /g) ?? []).length, 2, 'las sesiones y los planes, con el mismo trato');
+  // DL-211: el ejemplo de un historial vacío usa la misma fila, y tampoco suma botones.
+  const ejemplo = pantalla.slice(pantalla.indexOf('function EjemploDelHistorial'), pantalla.indexOf('function FilaQueAbreElHistorial'));
+  assert.doesNotMatch(ejemplo, /verLaSesion|verElPlan|<Tarjeta/);
+  assert.equal((ejemplo.match(/<FilaQueAbreElHistorial /g) ?? []).length, 1, 'el ejemplo, con las filas de siempre');
 });
 
 // ─── TEST-AV2-018 · Evolución: «Figura» a la vista y las tomas por su fecha (AV2-20) ────────────
