@@ -29,6 +29,7 @@ import { serieConAcceso, type ModoArmado } from '../arma-tu-grafico/compositor';
 import { ejerciciosDeLaListaV1 } from '../cruces/preguntas-con-graficos';
 import { inicioDelEje, type PeriodoDelGrafico } from '../eje-de-fechas';
 import { haciaAnalizar, haciaElProgresoEnAnalizar, haciaLaFuerzaEnAnalizar, haciaLoIndicadoEnAnalizar } from '../entrenamiento/periodo-del-historial';
+import type { SerieQueSeMira } from '../entrenamiento/carga-repeticiones-y-rir';
 import type { ContextoDelRegistro, EjercicioDelGraficoElegido, GraficoRegistrado, RegistroDeGraficos } from '../registro-de-graficos';
 import { codificarReferencia } from '../../seguimiento/estado';
 
@@ -49,6 +50,8 @@ export const COPY_DE_PATRONES = {
   armaTuGrafico: 'Armá tu gráfico',
   armaTuGraficoDetalle: 'Hasta cuatro series de tus áreas, alineadas o superpuestas.',
   abrirEnAnalizar: 'Abrir en Analizar',
+  /** C16: lo que abre «Abrir en Analizar» desde GR-03, para el lector de pantalla. */
+  conLaSerie: (serie: number | 'ULTIMA') => (serie === 'ULTIMA' ? ', con la última serie de cada sesión' : `, con la serie ${serie} de cada sesión`),
   subir: 'Subir',
   bajar: 'Bajar',
   quitar: 'Quitar',
@@ -358,10 +361,19 @@ export const tituloDeLaTarjeta = (t: Tarjeta): string => (t.tipo === 'SUGERIDO' 
 // ─── «Abrir en Analizar» ─────────────────────────────────────────────────────────────────────────────────────
 
 /**
+ * C16: la serie con que «Abrir en Analizar» abre GR-03, según la que se mira en la tarjeta: la fija del enfoque si la hay;
+ * si no, la elegida (la primera, la última o una puntual). «Todas las series» no es una pregunta de «Analizar», que dibuja
+ * cada serie por separado: abre en la primera, y el enlace lo dice.
+ */
+export const serieParaAnalizar = (fija: number | null, mirada: SerieQueSeMira | undefined): number | 'ULTIMA' =>
+  fija ?? (mirada === undefined || mirada === 'TODAS' ? 1 : mirada);
+
+/**
  * A dónde lleva «Abrir en Analizar», con el ejercicio, la serie y el período ya elegidos; `null` si «Analizar» no tiene
  * una pregunta para ese gráfico (las medidas por método y por sitio, y «Dos etapas», que ya vive ahí con sus etapas).
+ * `mirada`: la serie de cada sesión que se mira en GR-03 (C16); sin ella, la de siempre (la fija o la 1).
  */
-export function enlaceEnAnalizar(t: Tarjeta, asesoradoId: string, periodo: PeriodoDelGrafico): string | null {
+export function enlaceEnAnalizar(t: Tarjeta, asesoradoId: string, periodo: PeriodoDelGrafico, mirada?: SerieQueSeMira): string | null {
   if (t.tipo === 'ARMADO') {
     const p = new URLSearchParams({ id: asesoradoId, vista: 'analizar', m: t.armado.series.map(codificarReferencia).join(','), desde: inicioDelEje(periodo), hasta: periodo.hasta });
     if (t.armado.mode === 'OVERLAY') p.set('modo', 'S');
@@ -372,6 +384,7 @@ export function enlaceEnAnalizar(t: Tarjeta, asesoradoId: string, periodo: Perio
     case 'entrenamiento.fuerza-estimada':
       return e && e.exerciseKey.startsWith('e:') ? haciaLaFuerzaEnAnalizar(asesoradoId, e.exerciseKey.slice(2), e.unidad ?? 'kg', false, periodo) : null;
     case 'entrenamiento.carga-repeticiones-y-rir':
+      return e ? haciaElProgresoEnAnalizar(asesoradoId, e.exerciseKey, serieParaAnalizar(e.serie, mirada), e.unidad, periodo) : null;
     case 'entrenamiento.perfil-carga-repeticiones':
       return e ? haciaElProgresoEnAnalizar(asesoradoId, e.exerciseKey, e.serie ?? 1, e.unidad, periodo) : null;
     case 'entrenamiento.rir-indicado-y-registrado':

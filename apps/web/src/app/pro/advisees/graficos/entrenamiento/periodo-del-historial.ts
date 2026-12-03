@@ -39,9 +39,12 @@ export function haciaAnalizar(asesoradoId: string, parametros: Readonly<Record<s
 export const haciaLaFuerzaEnAnalizar = (asesoradoId: string, exerciseId: string, unidad: 'kg' | 'lb', orientativas: boolean, periodo: PeriodoDelGrafico): string =>
   haciaAnalizar(asesoradoId, { pregunta: 'fuerza-estimada', ejercicio: exerciseId, unidad, ...(orientativas ? { orientativas: '1' } : {}) }, periodo);
 
-/** GR-03 en «Analizar»: la pregunta por un ejercicio (carga, repeticiones y RIR de una serie), con la serie y la unidad. */
-export const haciaElProgresoEnAnalizar = (asesoradoId: string, exerciseKey: string, serie: number, unidad: 'kg' | 'lb' | null, periodo: PeriodoDelGrafico): string =>
-  haciaAnalizar(asesoradoId, { pregunta: 'progreso-de-un-ejercicio', ejercicio: exerciseKey, serie: String(serie), ...(unidad ? { unidad } : {}) }, periodo);
+/**
+ * GR-03 en «Analizar»: la pregunta por un ejercicio (carga, repeticiones y RIR de una serie), con la serie y la unidad. C16:
+ * `ULTIMA` abre con la última serie de cada sesión (`serie=ultima`).
+ */
+export const haciaElProgresoEnAnalizar = (asesoradoId: string, exerciseKey: string, serie: number | 'ULTIMA', unidad: 'kg' | 'lb' | null, periodo: PeriodoDelGrafico): string =>
+  haciaAnalizar(asesoradoId, { pregunta: 'progreso-de-un-ejercicio', ejercicio: exerciseKey, serie: serie === 'ULTIMA' ? 'ultima' : String(serie), ...(unidad ? { unidad } : {}) }, periodo);
 
 /** GR-05 en «Analizar»: «¿Lo registrado coincide con lo indicado?», en Entrenamiento y con el ejercicio. */
 export const haciaLoIndicadoEnAnalizar = (asesoradoId: string, exerciseKey: string, periodo: PeriodoDelGrafico): string =>

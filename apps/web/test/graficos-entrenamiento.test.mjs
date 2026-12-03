@@ -1087,3 +1087,59 @@ test('TEST-GRVB-010 · C16 (pedido de entrenador, 2/12): «Última serie» es la
   assert.match(pantalla, /const conEleccion = ejercicio !== null && ejercicio\.serie === null && densidad === 'COMPLETA';/);
   assert.match(pantalla, /aria-pressed=\{o\.valor === valor\}/);
 });
+
+test('TEST-GRVB-011 · C16 (2/12): «Todas las series» dibuja cada sesión con sus series en orden, sin promediar, y un valor sin escribir corta la línea; «Abrir en Analizar» abre con la serie elegida y «Analizar» suma «Última» (mutaciones: promediar las series de una sesión, unir a través de una serie sin dato, abrir siempre la serie 1, perder `serie=ultima` al volver)', async () => {
+  const obs = [
+    observacion(ex(31), '2026-10-02', 'pv2', [fila(1, hecha(1, kg(50), 7, 2)), fila(2, hecha(2, kg(52.5), 6, 1)), fila(3, hecha(3, kg(50), 6, null))]),
+    observacion(ex(32), '2026-10-06', 'pv2', [fila(1, hecha(1, kg(50), 8, 2)), fila(2, null), fila(3, hecha(3, null, 7, 1)), fila(4, hecha(4, kg(45), 9, 1, { recordedAs: 'AS_PLANNED' }))]),
+    observacion(ex(33), '2026-10-09', 'pv2', [fila(1, hecha(1, kg(60), 3, 0))], { rol: 'sustituido' }),
+  ];
+  const sesiones = CR.sesionesConTodasLasSeries(obs, 'kg');
+  // Una columna por sesión en que se hizo el ejercicio; cada serie con su número y sus valores tal como se escribieron.
+  assert.deepEqual(
+    sesiones.map((s) => [s.fecha, s.series.map((x) => [x.numero, x.carga, x.repeticiones, x.rir])]),
+    [
+      ['2026-10-02', [[1, 50, 7, 2], [2, 52.5, 6, 1], [3, 50, 6, null]]],
+      ['2026-10-06', [[1, 50, 8, 2], [3, null, 7, 1], [4, 45, 9, 1]]],
+    ],
+  );
+  assert.equal(sesiones[1].series[2].cargaRapida, true);
+  assert.equal(sesiones[0].texto, 'S1 50 kg × 7 · RIR 2 · S2 52,5 kg × 6 · RIR 1 · S3 50 kg × 6 · RIR sin dato');
+  // La línea une series seguidas con valor: la carga sin escribir de la serie 3 corta (no es 0) y el RIR vacío también.
+  assert.deepEqual(CR.tramosDeLaSesion(sesiones[1].series, 'carga'), []);
+  assert.deepEqual(CR.tramosDeLaSesion(sesiones[1].series, 'repeticiones'), [[0, 1, 2]]);
+  assert.deepEqual(CR.tramosDeLaSesion(sesiones[0].series, 'rir'), [[0, 1]]);
+  assert.equal(TX.COPY_CARGA_REPETICIONES_Y_RIR.titulo('TODAS'), 'Carga, repeticiones y RIR de todas las series');
+  assert.deepEqual(terminosProhibidosEnUnGrafico(TX.COPY_CARGA_REPETICIONES_Y_RIR.todasComoSeLee, ['ENTRENAMIENTO']), []);
+  const pantalla = leer('graficos/entrenamiento/carga-repeticiones-y-rir-en-pantalla.tsx');
+  assert.match(pantalla, /\{ valor: 'TODAS', texto: C\.todasLasSeries \}/);
+  assert.match(pantalla, /<TodasLasSeries sesiones=\{sesionesConSusSeries\}/);
+  const todas = leer('graficos/entrenamiento/todas-las-series-en-pantalla.tsx');
+  assert.match(todas, /overflow|role="region"/);
+  assert.match(todas, /<span className="visualmente-oculto">\{C\.sesionEnPalabras\(fecha, s\.delDia, s\.texto\)\}<\/span>/);
+  // «Abrir en Analizar» con la serie elegida: la última, una puntual; «Todas» abre en la primera; la fija del enfoque manda.
+  const PA = await import('../src/app/pro/advisees/graficos/patrones/patrones.ts');
+  assert.equal(PA.serieParaAnalizar(null, 'ULTIMA'), 'ULTIMA');
+  assert.equal(PA.serieParaAnalizar(null, 3), 3);
+  assert.equal(PA.serieParaAnalizar(null, 'TODAS'), 1);
+  assert.equal(PA.serieParaAnalizar(2, 'ULTIMA'), 2);
+  const p = { desde: '2026-09-01', hasta: '2026-11-30', hoy: '2026-11-30', desdeElVinculo: null };
+  const url = new URL(PH.haciaElProgresoEnAnalizar('a1', `e:${SENTADILLA}`, 'ULTIMA', 'kg', p), 'http://x');
+  assert.equal(url.searchParams.get('serie'), 'ultima');
+  const tarjeta = leer('graficos/patrones/cuerpo-de-patrones-en-pantalla.tsx');
+  assert.match(tarjeta, /enlaceEnAnalizar\(t, asesoradoId, periodo, conSerieElegida \? mirada : undefined\)/);
+  // «Analizar»: `serie=ultima` se lee aparte (la pregunta va sin número) y vuelve igual a la URL.
+  const ES = await import('../src/app/pro/advisees/seguimiento/estado.ts');
+  const q = new URLSearchParams({ pregunta: 'progreso-de-un-ejercicio', ejercicio: `e:${SENTADILLA}`, serie: 'ultima', unidad: 'kg' });
+  assert.equal(ES.conLaUltimaSerie(q), true);
+  assert.equal(ES.leerPregunta(q)?.params.setIndex, undefined);
+  assert.equal(ES.parametrosDePregunta(ES.leerPregunta(q), true).serie, 'ultima');
+  assert.equal(ES.conLaUltimaSerie(new URLSearchParams({ pregunta: 'comparar-etapas', serie: 'ultima' })), false);
+  assert.equal(CR.nombreConLaUltima('Carga · Sentadilla · serie 1 (kg)'), 'Carga · Sentadilla · última serie (kg)');
+  const u = CR.seriesDeLaUltima(obs, 'kg').series.carga;
+  const leida = { ...u, label: 'Carga', points: [{ ...u.points[0], value: 50, sources: [{ type: 'TRAINING_EXECUTION', id: ex(31) }] }] };
+  assert.deepEqual(CR.conLosPuntosDeLaUltima(leida, u).points[0].sources, [{ type: 'TRAINING_EXECUTION', id: ex(31) }]);
+  const analizar = leer('seguimiento/analizar.tsx');
+  assert.match(analizar, /const series = useConLaUltimaSerie\(leidas, ultima && pregunta\?\.id === 'progreso-de-un-ejercicio'/);
+  assert.match(leer('seguimiento/preguntas.tsx'), /<option value="ultima">Última de cada sesión<\/option>/);
+});

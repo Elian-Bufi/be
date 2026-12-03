@@ -361,7 +361,8 @@ export const claveDeLaReferencia = (r: ReferenciaDeMetrica): string => codificar
 export function leerPregunta(params: URLSearchParams): PreguntaElegida | null {
   const id = params.get('pregunta');
   if (!id) return null;
-  const serie = params.get('serie');
+  // C16: `serie=ultima` no es un número de serie; lo lee `conLaUltimaSerie` y la pregunta va sin número.
+  const serie = conLaUltimaSerie(params) ? null : params.get('serie');
   const candidato = {
     id,
     params: Object.fromEntries(
@@ -381,7 +382,13 @@ export function leerPregunta(params: URLSearchParams): PreguntaElegida | null {
   return r.success ? r.data : null;
 }
 
-export function parametrosDePregunta(p: PreguntaElegida | null): Record<string, string | null> {
+/**
+ * C16 (2/12): «¿Cómo viene progresando este ejercicio?» con la última serie de cada sesión (`serie=ultima`), aunque cambie
+ * de número entre sesiones. Solo en esa pregunta: en las demás, una serie es siempre un número.
+ */
+export const conLaUltimaSerie = (params: URLSearchParams): boolean => params.get('pregunta') === 'progreso-de-un-ejercicio' && params.get('serie') === 'ultima';
+
+export function parametrosDePregunta(p: PreguntaElegida | null, ultima = false): Record<string, string | null> {
   const x = p?.params ?? {};
   return {
     pregunta: p?.id ?? null,
@@ -391,7 +398,7 @@ export function parametrosDePregunta(p: PreguntaElegida | null): Record<string, 
     etapaB: x.stageB ?? null,
     medida: x.bodyMetric ?? null,
     ejercicio: x.exerciseKey ?? null,
-    serie: x.setIndex === undefined ? null : String(x.setIndex),
+    serie: ultima && p?.id === 'progreso-de-un-ejercicio' ? 'ultima' : x.setIndex === undefined ? null : String(x.setIndex),
     unidad: x.unit ?? null,
   };
 }
@@ -441,7 +448,7 @@ export function retornoALaFicha(valor: string | null, id: string): string | null
     vista: vista === 'resumen' ? null : vista,
     ...periodo,
     ...(vista === 'linea' ? { ...parametrosDeFiltros(leerFiltrosDeLaLinea(p)), novedades: corte } : {}),
-    ...(vista === 'analizar' ? { ...parametrosDeAnalisis(leerAnalisis(p)), ...parametrosDePregunta(leerPregunta(p)), vista: 'analizar' } : {}),
+    ...(vista === 'analizar' ? { ...parametrosDeAnalisis(leerAnalisis(p)), ...parametrosDePregunta(leerPregunta(p), conLaUltimaSerie(p)), vista: 'analizar' } : {}),
   };
   return hrefConCambios('/pro/advisees', new URLSearchParams({ id }), cambios);
 }

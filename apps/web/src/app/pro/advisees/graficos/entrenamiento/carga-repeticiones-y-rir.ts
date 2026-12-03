@@ -35,9 +35,10 @@ import { conLaUbicacion, franjasDeLoIndicado } from './franja-de-lo-indicado';
 
 /**
  * C16 (pedido de entrenador, 2/12): qué serie de cada sesión se mira. Un número es esa serie en todas las sesiones (la 1 es
- * «Primera serie»); `ULTIMA`, la última hecha en cada sesión, aunque cambie de número: es la que muestra la fatiga acumulada.
+ * «Primera serie»); `ULTIMA`, la última hecha en cada sesión, aunque cambie de número: es la que muestra la fatiga acumulada;
+ * `TODAS`, cada sesión con sus series en orden, una al lado de la otra y nunca promediadas.
  */
-export type SerieQueSeMira = 'ULTIMA' | number;
+export type SerieQueSeMira = 'ULTIMA' | 'TODAS' | number;
 
 export const ESCALA_DE_LA_CARGA: EscalaDelCarril = { enteros: false };
 export const ESCALA_DE_LAS_REPETICIONES: EscalaDelCarril = { enteros: true, desdeCero: true };
@@ -265,6 +266,25 @@ export function seriesDeLaUltima(observaciones: readonly ObservacionDeEvolucion[
   };
 }
 
+/** C16 en «Analizar»: el nombre de una métrica con la última serie («Carga · Sentadilla · serie 1 (kg)» → «· última serie»). */
+export const nombreConLaUltima = (nombre: string): string => nombre.replace(/ · serie \d+/, ' · última serie');
+
+/**
+ * C16 en «Analizar»: la serie que se dibuja con la última de cada sesión, a partir de la leída de API-PRJ-01 (`leida`, la
+ * del número con que se resolvió la pregunta): conserva su nombre y su unidad, y cada punto se queda con el origen del punto
+ * leído de la misma sesión (la misma hora), así «De dónde sale» sigue llevando al registro.
+ */
+export function conLosPuntosDeLaUltima(leida: SerieAnalitica, ultima: SerieAnalitica): SerieAnalitica {
+  const instante = (p: PuntoAnalitico): number => (p.at ? Date.parse(p.at) : Number.NaN);
+  const points = ultima.points.map((p): PuntoAnalitico => {
+    // La misma sesión: el mismo instante; si no se sabe, la única del mismo día (con dos sesiones ese día, ninguna).
+    const delDia = leida.points.filter((q) => q.date === p.date);
+    const mismo = leida.points.find((q) => instante(q) === instante(p)) ?? (delDia.length === 1 ? delDia[0] : undefined);
+    return mismo ? { ...p, sources: mismo.sources, sourcesTruncated: mismo.sourcesTruncated, planVersionIds: mismo.planVersionIds } : p;
+  });
+  return { ...ultima, label: leida.label, unit: leida.unit, points };
+}
+
 /** Lo indicado para «Última serie»: de cada sesión, el RIR que indicaba su versión para el número de su última serie. */
 export function indicadoDeLaUltima(delNumero: (n: number) => readonly PuntoDelCarril[], numeros: ReadonlyMap<string, number>): PuntoDelCarril[] {
   return [...new Set(numeros.values())].flatMap((n) => delNumero(n).filter((p) => numeros.get(p.clave.split(':').slice(1, 3).join(':')) === n));
@@ -278,6 +298,62 @@ export function textoDeLaSerieEnLaSesion(f: FilaDeSerie, unidad: 'kg' | 'lb' | n
   const repeticiones = s.completedRepetitions === null ? C.sinDatoCorto : numero(s.completedRepetitions);
   const rir = s.rir === null ? C.sinDatoCorto : numero(s.rir);
   return `S${f.numero} ${carga === null ? `× ${repeticiones}` : `${carga} × ${repeticiones}`} · RIR ${rir}${s.recordedAs === 'AS_PLANNED' ? ` (${C.cargaRapidaCorta})` : ''}`;
+}
+
+/** Una serie registrada en «Todas las series»: sus tres valores tal como se escribieron (sin dato es `null`, no 0). */
+export interface SerieDeLaSesion {
+  readonly numero: number;
+  readonly carga: number | null;
+  readonly repeticiones: number | null;
+  readonly rir: number | null;
+  /** Tildada sin escribir: son los valores del plan, va hueca y gris. */
+  readonly cargaRapida: boolean;
+}
+
+/** Una sesión con todas sus series, en orden: la columna de «Todas las series». */
+export interface SesionConSusSeries {
+  readonly clave: string;
+  readonly fecha: string;
+  /** Con dos sesiones el mismo día, cuál es («2»); si no, `null`. */
+  readonly delDia: string | null;
+  readonly series: readonly SerieDeLaSesion[];
+  /** Lo mismo en palabras, para el lector de pantalla: «S1 50 kg × 7 · RIR 2 · S2 …». */
+  readonly texto: string;
+}
+
+/**
+ * C16 · «Todas las series»: cada sesión en que se hizo el ejercicio, con sus series registradas en orden (las efectivas, sin
+ * el calentamiento), cada una con su número. Nada se promedia ni se elige: lo que la persona escribió, serie por serie. La
+ * carga, solo en la unidad del gráfico; las sesiones sin ninguna serie escrita no ocupan una columna.
+ */
+export function sesionesConTodasLasSeries(observaciones: readonly ObservacionDeEvolucion[], unidad: 'kg' | 'lb' | null): SesionConSusSeries[] {
+  return observaciones.filter(seHizoElEjercicio).flatMap((o) => {
+    const filas = registradas(o);
+    const series = filas.flatMap((f): SerieDeLaSesion[] => {
+      if (f.registrada.tipo !== 'registrada') return [];
+      const s = f.registrada.serie;
+      return [{ numero: f.numero, carga: s.load && unidad !== null && s.load.unit === unidad ? s.load.value : null, repeticiones: s.completedRepetitions, rir: s.rir, cargaRapida: s.recordedAs === 'AS_PLANNED' }];
+    });
+    if (series.length === 0) return [];
+    const texto = filas.flatMap((f) => textoDeLaSerieEnLaSesion(f, unidad) ?? []).join(' · ');
+    return [{ clave: claveDeLaSesion(o), fecha: o.comparacion.fecha, delDia: o.delDia.total > 1 ? String(o.delDia.orden) : null, series, texto }];
+  });
+}
+
+/** Los tramos de la línea de una sesión en un panel: une series seguidas con valor; una sin dato corta (no es 0). */
+export function tramosDeLaSesion(series: readonly SerieDeLaSesion[], que: 'carga' | 'repeticiones' | 'rir'): number[][] {
+  const tramos: number[][] = [];
+  let actual: number[] = [];
+  series.forEach((s, i) => {
+    if (s[que] === null) {
+      if (actual.length > 1) tramos.push(actual);
+      actual = [];
+      return;
+    }
+    actual.push(i);
+  });
+  if (actual.length > 1) tramos.push(actual);
+  return tramos;
 }
 
 /**

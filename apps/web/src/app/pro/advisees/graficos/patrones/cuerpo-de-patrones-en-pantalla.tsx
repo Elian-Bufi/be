@@ -28,7 +28,9 @@ import { empiezaAntesDelVinculo, type PeriodoDelGrafico } from '../eje-de-fechas
 import { useBandasDelHistorial } from '../entrenamiento/historial-del-ejercicio';
 import { ProveedorDelComparador } from '../entrenamiento/lecturas-del-ejercicio';
 import type { DisponiblesLeidos, ParametrosDeLectura } from '../lecturas';
+import type { SerieQueSeMira } from '../entrenamiento/carga-repeticiones-y-rir';
 import type { DensidadDelGrafico } from '../paneles-alineados';
+import type { PropsDelGrafico } from '../registro-de-graficos';
 import { REGISTRO_DE_GRAFICOS } from '../registros';
 import {
   altoQueGuardaLaCinta,
@@ -40,6 +42,7 @@ import {
   ejerciciosParaElegir,
   enlaceEnAnalizar,
   loQueFalta,
+  serieParaAnalizar,
   sugeridosQueFaltan,
   tarjetasDelEnfoque,
   tituloDeLaTarjeta,
@@ -276,7 +279,12 @@ function TituloDeLaTarjeta({ t }: { t: Tarjeta }) {
 export function TarjetaDePatrones(p: PropsDeLaTarjeta) {
   const { t, periodo, asesoradoId, edicion, vecinas = null } = p;
   const id = useId();
-  const href = enlaceEnAnalizar(t, asesoradoId, periodo);
+  // C16: la serie de cada sesión que se mira en GR-03 vive en la tarjeta, así «Abrir en Analizar» abre con la misma.
+  const [mirada, setMirada] = useState<SerieQueSeMira>('ULTIMA');
+  const conSerieElegida = t.tipo === 'SUGERIDO' && t.grafico.id === 'entrenamiento.carga-repeticiones-y-rir' && t.ejercicio !== null;
+  const href = enlaceEnAnalizar(t, asesoradoId, periodo, conSerieElegida ? mirada : undefined);
+  const queAbre = conSerieElegida && t.tipo === 'SUGERIDO' && t.ejercicio ? C.conLaSerie(serieParaAnalizar(t.ejercicio.serie, mirada)) : '';
+  const serieQueSeMira = useMemo(() => ({ valor: mirada, elegir: setMirada }), [mirada]);
   const detalle = detalleDelEjercicio(t);
   return (
     <article className="tarjeta patrones__tarjeta" aria-labelledby={id} data-tarjeta={t.clave} data-grafico={t.tipo === 'SUGERIDO' ? t.grafico.id : 'armado'}>
@@ -292,13 +300,18 @@ export function TarjetaDePatrones(p: PropsDeLaTarjeta) {
             <Enlace href={href} className="boton boton--enlace" data-abrir-en-analizar>
               <Icono nombre="analizar" tamano={18} />
               {C.abrirEnAnalizar}
-              <span className="visualmente-oculto">: {tituloDeLaTarjeta(t)}</span>
+              <span className="visualmente-oculto">
+                : {tituloDeLaTarjeta(t)}
+                {queAbre}
+              </span>
             </Enlace>
           ) : null}
           {edicion ? <ControlesDeEdicion t={t} edicion={edicion} vecinas={vecinas} /> : null}
         </div>
       </header>
-      <div className="patrones__grafico">{t.tipo === 'ARMADO' ? <GraficoArmadoEnPantalla grafico={t.armado} lectura={p.lectura} periodo={periodo} densidad={p.densidad} ejercicios={p.nombres} acceso={p.acceso} /> : <GraficoSugerido {...p} t={t} />}</div>
+      <div className="patrones__grafico">
+        {t.tipo === 'ARMADO' ? <GraficoArmadoEnPantalla grafico={t.armado} lectura={p.lectura} periodo={periodo} densidad={p.densidad} ejercicios={p.nombres} acceso={p.acceso} /> : <GraficoSugerido {...p} t={t} serieQueSeMira={serieQueSeMira} />}
+      </div>
     </article>
   );
 }
@@ -326,19 +339,21 @@ function ControlesDeEdicion({ t, edicion, vecinas }: { t: Tarjeta; edicion: Edic
   );
 }
 
+type PropsDelSugerido = PropsDeLaTarjeta & { t: TarjetaSugerida; serieQueSeMira?: PropsDelGrafico['serieQueSeMira'] };
+
 /** Un gráfico del registro con sus versiones de fondo: las de su área, si van de fondo en esta pantalla. */
-function GraficoSugerido(p: PropsDeLaTarjeta & { t: TarjetaSugerida }) {
+function GraficoSugerido(p: PropsDelSugerido) {
   if (p.t.grafico.area === 'ENTRENAMIENTO' && p.t.ejercicio && p.vigencias.entrenamiento.length > 0) return <GraficoDeEntrenamiento {...p} />;
   const bandas = p.t.grafico.area === 'NUTRICION' ? bandasDeVersion(p.vigencias.nutricion, 'NUTRICION') : p.t.grafico.area === 'ENTRENAMIENTO' ? bandasDeVersion(p.vigencias.entrenamiento, 'ENTRENAMIENTO') : [];
   const G = p.t.grafico.Grafico;
-  return <G lectura={p.lectura} periodo={p.periodo} densidad={p.densidad} ejercicio={p.t.ejercicio} medida={p.t.medida} bandas={bandas} acceso={p.acceso} />;
+  return <G lectura={p.lectura} periodo={p.periodo} densidad={p.densidad} ejercicio={p.t.ejercicio} medida={p.t.medida} bandas={bandas} acceso={p.acceso} serieQueSeMira={p.serieQueSeMira} />;
 }
 
 /**
  * Los de Entrenamiento llevan las versiones con el cambio de lo indicado, como en el historial del ejercicio (GR-VB01):
  * GR-02, de todas las series; GR-03, GR-05 y GR-06, de la serie del gráfico. Del comparador que ya se leyó para todos.
  */
-function GraficoDeEntrenamiento(p: PropsDeLaTarjeta & { t: TarjetaSugerida }) {
+function GraficoDeEntrenamiento(p: PropsDelSugerido) {
   const ejercicio = p.t.ejercicio!;
   const bandas = useBandasDelHistorial(p.lectura, p.periodo, p.vigencias.entrenamiento, ejercicio.exerciseKey, ejercicio.serie ?? 1);
   const G = p.t.grafico.Grafico;
@@ -354,6 +369,7 @@ function GraficoDeEntrenamiento(p: PropsDeLaTarjeta & { t: TarjetaSugerida }) {
       // GPF-05: con las vigencias que ya leyó «Patrones», la franja dura lo que rigió cada versión (no del primer al
       // último día con sesiones, que dejaba huecos entre versiones).
       vigencias={p.vigencias.entrenamiento}
+      serieQueSeMira={p.serieQueSeMira}
     />
   );
 }
