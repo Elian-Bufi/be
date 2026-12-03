@@ -205,7 +205,7 @@ export function useCifrasDeEntrenamiento(corte: string | null): readonly CifraDe
     const DIAS: Record<string, string> = { MONDAY: 'lunes', TUESDAY: 'martes', WEDNESDAY: 'miércoles', THURSDAY: 'jueves', FRIDAY: 'viernes', SATURDAY: 'sábado', SUNDAY: 'domingo' };
     const diasDelPlan = (indicado?.weekdays ?? []).map((d) => DIAS[d] ?? d);
     return [
-      { rotulo: 'Indicado en el plan', marca: 'hueco', valor: indicado ? numero(indicado.sessionsPerWeek) : '—', unidad: 'por semana', base: indicado ? (diasDelPlan.length > 1 ? `${diasDelPlan.slice(0, -1).join(', ')} y ${diasDelPlan.at(-1)}` : (diasDelPlan[0] ?? 'sin días en la agenda')) : 'sin plan vigente' },
+      { rotulo: 'Indicado en el plan', marca: 'hueco', valor: indicado && indicado.sessionsPerWeek > 0 ? numero(indicado.sessionsPerWeek) : '—', unidad: 'por semana', base: indicado ? (diasDelPlan.length > 1 ? `${diasDelPlan.slice(0, -1).join(', ')} y ${diasDelPlan.at(-1)}` : (diasDelPlan[0] ?? 'sin días en la agenda')) : 'sin plan vigente' },
       { rotulo: 'Registradas', marca: 'lleno', valor: numero(hechas.length), unidad: hechas.length === 1 ? 'sesión' : 'sesiones', base: `en el período${noRealizadas > 0 ? ` · ${numero(noRealizadas)} más como no realizada${noRealizadas === 1 ? '' : 's'}` : ''}` },
       {
         rotulo: 'Duración',
