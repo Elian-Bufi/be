@@ -32,6 +32,10 @@ import {
   COPY_NOTACION_DEL_ESFUERZO,
   unoRMDeLaActivacionEnUnRenglon,
   type UnoRMDeLaActivacion,
+  COMO_SE_ESTIMA_LA_DURACION,
+  duracionEstimadaDeLaSesion,
+  duracionEstimadaEnPalabras,
+  type PrescripcionParaEstimar,
 } from '@be/domain';
 import { createContext, useContext, useId, type ReactNode } from 'react';
 
@@ -157,9 +161,12 @@ export function EjerciciosDeLaSesion({
       ) : (
         <>
           <div className="comidas-del-plan__barra">
-            <p className="nota" data-cuenta-de-la-sesion>
-              <EnPartes texto={cuentaDeLaSesion(sesion)} />
-            </p>
+            <div className="comidas-del-plan__cuentas">
+              <p className="nota" data-cuenta-de-la-sesion>
+                <EnPartes texto={cuentaDeLaSesion(sesion)} />
+              </p>
+              <DuracionEstimada sesion={sesion} />
+            </div>
             {ejercicios.length > 1 ? (
               <button type="button" className="boton boton--discreto" data-todos-los-ejercicios onClick={() => onPedir(pedidoDeAbiertos(ejercicios, todos ? new Set() : new Set(ejercicios.map((e) => e.order)), NINGUN_EJERCICIO))}>
                 {todos ? C.plegarTodos : C.abrirTodos}
@@ -181,6 +188,23 @@ export function EjerciciosDeLaSesion({
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * E01 (2/12): cuánto dura la sesión, estimado con lo indicado, con la cuenta a la vista: «≈ 52 min · descansos 30 min +
+ * series 22 min». La usan la lectura del plan y el editor; sin nada para sumar, no está.
+ */
+export function DuracionEstimada({ sesion, className = 'nota' }: { sesion: { readonly prescriptions: readonly PrescripcionParaEstimar[] }; className?: string }) {
+  const d = duracionEstimadaDeLaSesion(sesion);
+  if (!d) return null;
+  return (
+    <p className={`${className} duracion-estimada`} data-duracion-estimada title={COMO_SE_ESTIMA_LA_DURACION}>
+      <Icono nombre="reloj" tamano={15} />
+      <span className="visualmente-oculto">Duración estimada: </span>
+      {duracionEstimadaEnPalabras(d)}
+      <span className="visualmente-oculto">. {COMO_SE_ESTIMA_LA_DURACION}</span>
+    </p>
   );
 }
 

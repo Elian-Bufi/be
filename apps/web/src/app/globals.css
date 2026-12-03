@@ -11730,6 +11730,34 @@ input[type='checkbox'].casilla-de-be:disabled {
   white-space: nowrap;
 }
 
+/* E01: la duración estimada de la sesión, con su cuenta, fina y en la letra de las notas; en el editor, en su renglón. */
+.duracion-estimada {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.duracion-estimada > svg {
+  flex: none;
+  color: var(--tenue);
+}
+
+.nivel-del-plan .duracion-estimada {
+  flex-basis: 100%;
+}
+
+.comidas-del-plan__cuentas {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.comidas-del-plan__cuentas > .nota {
+  margin: 0;
+}
+
 /* Un texto que se cambia a pedido (el propósito, las indicaciones): se lee con su rótulo y «Cambiar» al lado. */
 .texto-a-pedido {
   min-width: 0;

@@ -72,6 +72,84 @@ export function cuentaDeLaSesion(sesion: { readonly prescriptions: readonly { re
   return `${ejercicios === 1 ? '1 ejercicio' : `${numero(ejercicios)} ejercicios`} · ${cuentaDeSeries(sesion.prescriptions.flatMap((p) => p.sets))}`;
 }
 
+// ─── E01: cuánto dura una sesión, estimado ──────────────────────────────────────────────────────
+
+/** E01 (2/12): los segundos que se cuentan por cada repetición indicada, para estimar cuánto dura una sesión. */
+export const SEGUNDOS_POR_REPETICION = 5;
+
+type RepeticionesParaEstimar = { readonly value: number } | { readonly min: number; readonly max: number } | null;
+
+/**
+ * Una prescripción tal como la tienen el borrador del editor (`repetitions` y `restSeconds` en la serie, que si falta
+ * hereda el de la prescripción) y la lectura de una versión (`target`, ya resuelto por la API).
+ */
+export interface PrescripcionParaEstimar {
+  readonly sets: readonly {
+    readonly repetitions?: RepeticionesParaEstimar;
+    readonly restSeconds?: number | null;
+    readonly target?: { readonly repetitions: RepeticionesParaEstimar; readonly restSeconds: number | null };
+  }[];
+  readonly restSeconds?: number | null;
+  readonly suggestedLoad?: unknown;
+  readonly professionalParameters?: readonly ParametroDelCardio[] | null;
+}
+
+export interface DuracionEstimadaDeLaSesion {
+  /** La suma de las partes, en minutos: lo que se lee coincide con la cuenta a la vista. */
+  readonly totalMinutos: number;
+  readonly descansosMinutos: number;
+  readonly seriesMinutos: number;
+  readonly cardioMinutos: number;
+  /** Las series sin repeticiones indicadas (ni cardio): no suman tiempo de series, y se dice. */
+  readonly seriesSinRepeticiones: number;
+}
+
+const repeticionesParaEstimar = (r: RepeticionesParaEstimar | undefined): number | null => (!r ? null : 'value' in r ? r.value : (r.min + r.max) / 2);
+const enMinutos = (segundos: number): number => (segundos <= 0 ? 0 : Math.max(1, Math.round(segundos / 60)));
+
+/**
+ * E01 (pedido de Elián, 2/12): cuánto dura una sesión, estimado con lo que indica el plan: los descansos programados de
+ * cada serie más unos 5 segundos por repetición (un rango cuenta su punto medio) y, en el cardio, su duración. No mide
+ * nada de la persona: es una cuenta sobre lo indicado, y se muestra con la cuenta. `null` si no hay nada para sumar.
+ */
+export function duracionEstimadaDeLaSesion(sesion: { readonly prescriptions: readonly PrescripcionParaEstimar[] }): DuracionEstimadaDeLaSesion | null {
+  let descansos = 0;
+  let series = 0;
+  let cardio = 0;
+  let sinRepeticiones = 0;
+  for (const p of sesion.prescriptions) {
+    const delCardio = cardioDe(p);
+    if (delCardio) {
+      cardio += (delCardio.duracionMinutos ?? 0) * 60;
+      continue;
+    }
+    for (const s of p.sets) {
+      const reps = repeticionesParaEstimar(s.target ? s.target.repetitions : s.repetitions);
+      const descanso = s.target ? s.target.restSeconds : s.restSeconds === undefined ? (p.restSeconds ?? null) : s.restSeconds;
+      if (reps === null) sinRepeticiones += 1;
+      else series += reps * SEGUNDOS_POR_REPETICION;
+      descansos += descanso ?? 0;
+    }
+  }
+  if (descansos + series + cardio === 0) return null;
+  const d = { descansosMinutos: enMinutos(descansos), seriesMinutos: enMinutos(series), cardioMinutos: enMinutos(cardio) };
+  return { ...d, totalMinutos: d.descansosMinutos + d.seriesMinutos + d.cardioMinutos, seriesSinRepeticiones: sinRepeticiones };
+}
+
+/** «≈ 52 min · descansos 30 min + series 22 min», con el cardio si lo hay y las series que no suman, dichas. */
+export function duracionEstimadaEnPalabras(d: DuracionEstimadaDeLaSesion): string {
+  const partes = [
+    ...(d.descansosMinutos > 0 ? [`descansos ${numero(d.descansosMinutos)} min`] : []),
+    ...(d.seriesMinutos > 0 ? [`series ${numero(d.seriesMinutos)} min`] : []),
+    ...(d.cardioMinutos > 0 ? [`cardio ${numero(d.cardioMinutos)} min`] : []),
+  ];
+  const sin = d.seriesSinRepeticiones === 0 ? '' : d.seriesSinRepeticiones === 1 ? ' · 1 serie sin repeticiones no suma tiempo' : ` · ${numero(d.seriesSinRepeticiones)} series sin repeticiones no suman tiempo`;
+  return `≈ ${numero(d.totalMinutos)} min · ${partes.join(' + ')}${sin}`;
+}
+
+/** La aclaración de la cuenta, para el lector de pantalla y el título: qué se suma y que es una estimación. */
+export const COMO_SE_ESTIMA_LA_DURACION = `Duración estimada: los descansos programados más unos ${SEGUNDOS_POR_REPETICION} segundos por repetición indicada (un rango cuenta su punto medio) y, en el cardio, su duración.`;
+
 // ─── Un ejercicio ───────────────────────────────────────────────────────────────────────────────
 
 const SIN_CRITERIO = COPY_ENTRENAMIENTO.sinCriterio.toLowerCase();

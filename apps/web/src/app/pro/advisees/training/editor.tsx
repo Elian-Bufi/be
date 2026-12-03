@@ -305,7 +305,7 @@ import { campoParaEnfocar, camposDelProblema, SIN_APLICAR } from './ir-al-campo'
 import { cantidadesDeSesionesVacias, COPY_SESIONES_VACIAS as SV, sesionesVacias } from './sesiones-vacias';
 import { claveDeLaLinea, conLaLinea, COPY_ESCRITURA_RAPIDA, lineasConLosIdentificadores, lineasPendientes, lineasTrasReordenar, ordenTrasDuplicar, ordenTrasQuitar, type LineasSinAplicar } from './escritura-rapida';
 import { NoDisponible, useEditorDeEntrenamiento } from './entrenamiento';
-import { SelectorDeNivel } from './estructura-del-plan';
+import { DuracionEstimada, SelectorDeNivel } from './estructura-del-plan';
 import { DialogoGuardarSesionHabitual, InsertarSesionHabitual, nombresDeHabitual, useEjerciciosHabituales, useSesionesHabituales } from './habituales';
 import { DialogoGuardarPlantilla, NotaDeOrigen } from './plantillas';
 import type { PlantillaParaEmpezar } from '../empezar-desde-plantilla';
@@ -3742,6 +3742,8 @@ export function EditorDePlan({
                                 <span className="nota nivel-del-plan__cuenta" data-cuenta-de-la-sesion>
                                   <EnPartes texto={cuentaDeLaSesion(sesion)} />
                                 </span>
+                                {/* E01: la duración estimada, con la cuenta a la vista; se rehace al cambiar series o descansos. */}
+                                <DuracionEstimada sesion={sesion} />
                               </div>
                               </>
                             ) : (
