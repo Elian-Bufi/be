@@ -48,6 +48,8 @@ import { useDeshacer } from '../registro-de-comidas';
 import { TEXTOS_DE_LA_VUELTA } from '../textos-de-la-vuelta';
 import { HoraDeLoQueVes } from '../hora-en-pantalla';
 import { Aviso, Boton, COLOR, Dato, EstadoVacio, estilosPorTema, Insignia, Parrafo, Pestanas, Seccion, Subtitulo, Titulo, TituloSoloEnLaCabecera } from '../ui';
+import { GuiaDeLaPrimeraVez } from '../guia-en-la-pantalla';
+import { GUIA_DE_NUTRICION_HOY } from '../guias-de-nutricion-e-inicio';
 import { HoyDeNutricion } from './nutricion-hoy';
 
 /** Lo que acompaña al nombre de un ítem del plan: « · 150 g · cocido». La cantidad, con la coma del país. */
@@ -110,6 +112,8 @@ export function PantallaDeHoy({
           setVista(v);
         }}
       />
+      {/* La guía de la primera vez de Hoy (maqueta del 2026-12-03): un ejemplo y sus pasos, una sola vez. */}
+      {visible === 'HOY' ? <GuiaDeLaPrimeraVez guia={GUIA_DE_NUTRICION_HOY} /> : null}
       <View onLayout={(e) => (yDeLaVista.current = e.nativeEvent.layout.y)}>
         {visible === 'HOY' ? (
           <HoyDeNutricion token={token} salir={salir} ir={ir} subir={subir} accion={pedido.current} comida={comidaPedida.current} llevarA={(y) => llevarA?.(yDeLaPantalla.current + yDeLaVista.current + y)} />

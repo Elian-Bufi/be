@@ -102,6 +102,8 @@ const DOMINIOS = [
     archivos: [
       ...['nutricion.tsx', 'nutricion-hoy.tsx', 'opcion-de-comida.tsx', 'comida-diferente.tsx'].map(inicio),
       ...['piezas-de-nutricion.tsx', 'imagen-de-medio.tsx', 'registro-de-comidas.tsx', 'franja-de-macros.ts', 'consumo-de-la-opcion.ts', 'borrador-de-comida-diferente.ts'].map(movil),
+      // La guía de la primera vez (maqueta del 2026-12-03): su lógica, su pieza y los ejemplos de Inicio y de Nutrición.
+      ...['guia-de-la-primera-vez.ts', 'guia-en-la-pantalla.tsx', 'guias-de-nutricion-e-inicio.tsx'].map(movil),
       inicio('inicio-nutricion.tsx'),
       movil('lecturas-de-inicio.ts'),
       ...INICIO_Y_NOVEDADES,
@@ -114,6 +116,9 @@ const DOMINIOS = [
     archivos: [
       ...tsx(join(RAIZ, 'apps/web/src/app/pro/advisees/anthropometry')),
       ...['antropometria.tsx', 'figura-de-la-toma.tsx', 'indicadores.tsx', 'progreso.tsx', 'progreso-de-una-medida.tsx'].map((archivo) => join(RAIZ, 'apps/mobile/src/pantallas', archivo)),
+      // El mapa en carrusel, el recuadro de Progreso y las guías de «Mi evolución» (maqueta del 2026-12-03).
+      ...['mapa-en-carrusel.tsx', 'recuadro-de-progreso.tsx'].map((archivo) => join(RAIZ, 'apps/mobile/src/pantallas', archivo)),
+      ...['mapa-en-carrusel.ts', 'guias-de-mi-evolucion.tsx', 'guia-de-la-primera-vez.ts'].map(movil),
       movil('textos-por-toma.ts'),
       inicio('inicio-mediciones.tsx'),
       ...INICIO_Y_NOVEDADES,

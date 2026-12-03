@@ -36,6 +36,8 @@ import { DIAS_DE_ACTIVIDAD, leerActividadDeEntrenamiento } from '../lecturas-de-
 import { useSesionPerdida, type Ir, type Salida } from '../navegacion';
 import { TEXTOS_DE_LA_VUELTA as T } from '../textos-de-la-vuelta';
 import { estilosPorTema, TituloSoloEnLaCabecera } from '../ui';
+import { GuiaDeLaPrimeraVez } from '../guia-en-la-pantalla';
+import { GUIA_DE_INICIO } from '../guias-de-nutricion-e-inicio';
 import { CompartirConTusProfesionales } from '../compartir';
 import { AccesoIncompleto } from './inicio-acceso';
 import { CompletaTusDatos } from './inicio-datos-del-perfil';
@@ -71,6 +73,7 @@ export function PantallaDeInicio({ token, identidadId, salir, ir }: { token: str
       {/* 0.36 · B (Dirección, 2026-12-03): la fecha va en la cabecera, entre el logo y la campana, en texto normal; sin «Al
           día, 16:10» (tirar hacia abajo sigue volviendo a leer, App.tsx). */}
       <TituloSoloEnLaCabecera liviano>{fechaLarga(hoy)}</TituloSoloEnLaCabecera>
+      <GuiaDeLaPrimeraVez guia={GUIA_DE_INICIO} />
       <AccesoIncompleto token={token} sesionPerdida={sesionPerdida} ir={ir} />
       {/* WP-COMPARTIR (DL-176): para quien ya tiene vínculos, la tarjeta única «Compartir todo con tus profesionales», una vez. */}
       <CompartirConTusProfesionales token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} ir={ir} />

@@ -17,7 +17,7 @@ import Svg, { Circle, Line, Rect, Text as TextoSvg } from 'react-native-svg';
 import { anchoEstimado } from '../composicion-de-la-figura';
 import { composicionDeLaToma, fraseDelTotal, lecturaDeLaComposicion, lineaDeOrigen, type ParteDeLaComposicion } from '../composicion-en-el-telefono';
 import { fechaCorta, valorConUnDecimal } from '../formato';
-import { dibujarLaFila, fraseDeLasTomas, lecturaDeLaFila, masasEnElTiempo, medidasEnElMismoTiempo, rotuloDeLaFila, textoDesdeLaPrimera, tomasSinLaMedida, type FilaDelMismoTiempo, type MedidasEnElMismoTiempo } from '../medidas-en-el-mismo-tiempo';
+import { dibujarLaFila, lecturaDeLaFila, masasEnElTiempo, rotuloDeLaFila, textoDesdeLaPrimera, tomasSinLaMedida, type FilaDelMismoTiempo, type MedidasEnElMismoTiempo } from '../medidas-en-el-mismo-tiempo';
 import { COLOR, estilosPorTema, Superficie } from '../ui';
 
 type Datos = EvolucionResponse['data'];
@@ -104,28 +104,8 @@ function FilaDeLaMedida({ fila, m, color }: { fila: FilaDelMismoTiempo; m: Medid
   );
 }
 
-/**
- * Progreso, arriba: las medidas que más se miran, sobre el mismo tiempo. Sin al menos una fila, nada (la vista ya tiene
- * sus tarjetas por zona debajo).
- */
-export function MedidasEnElMismoTiempo({ datos }: { datos: Datos }) {
-  const m = useMemo(() => medidasEnElMismoTiempo(datos), [datos]);
-  if (m.filas.length === 0) return null;
-  const frase = fraseDeLasTomas(m.tomas);
-  return (
-    <View style={estilos.bloque}>
-      <Text style={estilos.titulo} accessibilityRole="header">
-        Varias medidas en el mismo tiempo
-      </Text>
-      {frase ? <Text style={estilos.frase}>{frase}</Text> : null}
-      <EjeDeLasTomas m={m} />
-      {m.filas.map((fila) => (
-        <FilaDeLaMedida key={fila.metrica} fila={fila} m={m} color={COLOR.acento} />
-      ))}
-      <Text style={estilos.nota}>La línea une solo tomas comparables seguidas, y se corta donde una toma no tiene la medida. El agua, la hora y el ciclo mueven una medida de una toma a otra: mirá el recorrido, no una diferencia sola.</Text>
-    </View>
-  );
-}
+// Progreso, arriba: desde la maqueta del 2026-12-03, un solo recuadro con selector (`recuadro-de-progreso.tsx`) en lugar
+// de las cuatro filas de «Varias medidas en el mismo tiempo». Las filas siguen para la composición de Indicadores.
 
 /** La barra de la composición de la toma: las tres partes a escala, separadas por 2 dp de aire además del color. */
 function BarraDeLaComposicion({ masas, total }: { masas: readonly { readonly parte: ParteDeLaComposicion; readonly kg: number }[]; total: number }) {

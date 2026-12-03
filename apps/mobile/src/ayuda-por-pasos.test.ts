@@ -252,8 +252,10 @@ describe('la pieza y las pantallas (lectura del código)', () => {
     expect(pieza).toContain('deshabilitado={!controles.anterior.habilitado}');
     expect(pieza).toContain("onPress={() => despachar({ tipo: 'anterior' })}");
     expect(pieza).toContain('onPress={() => despachar({ tipo: controles.siguiente.accion })}');
-    // Los dos de los pasos y, desde el 2026-12-03, «Cerrar» en la hoja de `BotonDeAyuda`.
-    expect((pieza.match(/<Boton\b/g) ?? []).length).toBe(3);
+    // Los dos de los pasos y, desde el 2026-12-03, «Cerrar» en la hoja de `BotonDeAyuda` y «Ver la guía de nuevo» (la guía
+    // de la primera vez, maqueta del 2026-12-03), que solo aparece si la pantalla tiene guía.
+    expect((pieza.match(/<Boton\b/g) ?? []).length).toBe(4);
+    expect(pieza).toContain('texto={verLaGuia.texto}');
     expect(pieza).toContain('<Boton texto="Cerrar" tipo="enlace" onPress={cerrar} />');
     // `Boton` da el rol de botón, el estado deshabilitado y los 48 dp de alto.
     const boton = ui.slice(ui.indexOf('export function Boton('), ui.indexOf('function TextoDeError('));
