@@ -20,9 +20,10 @@ import {
   type LicenciaDeImagen,
   type ProcedenciaDeMedio,
 } from '@be/domain';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { DialogoDeConfirmacion } from '../../../components/dialogo';
 import { Aviso, Campo } from '../../../components/formulario';
+import { Icono } from '../../../components/icono';
 import { api, type Resultado } from '../../../lib/api';
 import { fecha } from '../../../lib/formato';
 import { mensajeDeFallo, useClaveDeIntento } from '../../../lib/intento';
@@ -46,11 +47,56 @@ export function ImagenGuardadaDeEjercicio({
 }) {
   const { estado } = useImagenDeMedio(token, medioId, sesionPerdida);
   const clase = `imagen-de-receta imagen-de-ejercicio${chica ? ' imagen-de-receta--chica' : ''}`;
-  if (estado.tipo === 'lista') return <img className={clase} src={estado.dataUrl} alt={textoAlternativo || `${COPY_EJERCICIOS_PROPIOS.imagen}: ${nombre}`} />;
+  if (estado.tipo === 'lista') return <img className={clase} src={estado.dataUrl} alt={textoAlternativo || `${COPY_EJERCICIOS_PROPIOS.imagen}: ${nombre}`} loading="lazy" decoding="async" />;
   return (
     <div className={`${clase} imagen-de-receta--respaldo`} role="img" aria-label={estado.tipo === 'cargando' ? 'Cargando la imagen…' : `${nombre}: ${COPY_EJERCICIOS_PROPIOS.sinImagen.toLowerCase()}`}>
       <span aria-hidden="true">🏋</span>
     </div>
+  );
+}
+
+/**
+ * La miniatura de un ejercicio en un renglón o en la cabecera de una tarjeta: la imagen de su ficha visual, pedida recién cuando
+ * el recuadro aparece en pantalla, en un recuadro de tamaño fijo (la lista no salta al cargar). Sin imagen, o mientras no
+ * llega, el ícono de entrenamiento: no es una falta del ejercicio. `decorativa` la oculta a los lectores (el nombre está al lado).
+ */
+export function MiniaturaDeEjercicio({
+  token,
+  imagen,
+  nombre,
+  sesionPerdida,
+  clase = 'catalogo-de-be__miniatura',
+  decorativa = false,
+}: {
+  token: string;
+  imagen: { readonly mediaId: string; readonly altText: string } | null;
+  nombre: string;
+  sesionPerdida: (r: Resultado<unknown>) => boolean;
+  clase?: string;
+  decorativa?: boolean;
+}) {
+  const caja = useRef<HTMLSpanElement>(null);
+  const [aLaVista, setALaVista] = useState(false);
+  const hay = imagen !== null;
+  useEffect(() => {
+    if (!hay || aLaVista || !caja.current) return;
+    if (typeof IntersectionObserver === 'undefined') return setALaVista(true);
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        if (entradas.some((x) => x.isIntersecting)) {
+          setALaVista(true);
+          observador.disconnect();
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    observador.observe(caja.current);
+    return () => observador.disconnect();
+  }, [hay, aLaVista]);
+  return (
+    <span ref={caja} className={clase} data-con-imagen={hay ? '' : undefined} aria-hidden={decorativa || undefined}>
+      {imagen && aLaVista ? <ImagenGuardadaDeEjercicio token={token} medioId={imagen.mediaId} nombre={nombre} textoAlternativo={imagen.altText} sesionPerdida={sesionPerdida} chica /> : <Icono nombre="entrenamiento" tamano={24} />}
+    </span>
   );
 }
 

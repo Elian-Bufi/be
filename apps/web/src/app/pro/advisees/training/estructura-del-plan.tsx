@@ -260,6 +260,12 @@ function EjercicioDelPlan({ prescripcion: p, abierto, onAlternar, acceso, nivel 
       <div id={`${id}-series`} className="comida-del-plan__cuerpo ejercicio-del-plan__cuerpo" hidden={!abierto}>
         {abierto ? (
           <>
+            {/* La imagen del ejercicio, grande y entera, alineada arriba con la tabla; angosto, va arriba de la tabla. */}
+            {p.image ? (
+              <div className="ejercicio-del-plan__imagen" data-imagen-del-ejercicio-en-el-plan>
+                <ImagenGuardadaDeEjercicio token={acceso.token} medioId={p.image.mediaId} nombre={p.exerciseName} textoAlternativo={p.image.altText} sesionPerdida={acceso.sesionPerdida} />
+              </div>
+            ) : null}
             <div className="ejercicio-del-plan__series">
               {filas.length === 0 ? (
                 <p className="nota">{C.sinSeries}</p>
@@ -316,7 +322,6 @@ function EjercicioDelPlan({ prescripcion: p, abierto, onAlternar, acceso, nivel 
                   {unoRMDeLaActivacionEnUnRenglon(congelado)}
                 </p>
               ) : null}
-              {p.image ? <ImagenGuardadaDeEjercicio token={acceso.token} medioId={p.image.mediaId} nombre={p.exerciseName} textoAlternativo={p.image.altText} sesionPerdida={acceso.sesionPerdida} chica /> : null}
               <dl className="lo-general-del-ejercicio">
                 {general.map((g, i) => (
                   <div key={`${i}-${g.rotulo}`}>

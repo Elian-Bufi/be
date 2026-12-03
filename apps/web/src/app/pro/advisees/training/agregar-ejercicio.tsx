@@ -76,6 +76,8 @@ import { diaYMes } from '../graficos/eje-de-fechas';
 import { unAnioAntes } from '../fuerza/lectura-de-fuerza';
 import { COPY_CATALOGO_EN_LA_SESION, invalidarElCatalogo } from './catalogo-en-la-sesion';
 import { leerElCatalogoDeLaSesion } from '../../exercises/catalogo-de-be';
+import { MiniaturaDeEjercicio } from '../../exercises/imagen-de-ejercicio';
+import { useFichasVisuales } from '../../../../lib/fichas-visuales';
 import { hoyEn } from '../seguimiento/estado';
 import { mensajeDeFallo, useClaveDeIntento } from '../../../../lib/intento';
 import { useEditorDeEntrenamiento } from './entrenamiento';
@@ -364,6 +366,9 @@ function ContenidoDeAgregarEjercicio({
   // C6: «No encuentro el ejercicio», plegado; sin resultados, abierto.
   const [noEncuentro, setNoEncuentro] = useState(false);
   const pedido = useRef(0);
+  // La miniatura de cada resultado, de su ficha visual (las fichas se piden de a 50; cada imagen, al aparecer su renglón).
+  const { lectura: fichas } = useFichasVisuales(catalogo.tipo === 'lista' ? token : null, catalogo.tipo === 'lista' ? catalogo.ejercicios.map((e) => e.exerciseId) : [], sesionPerdida);
+  const fichaDe = (e: { exerciseId: string }) => (fichas.tipo === 'lista' ? (fichas.fichas.get(e.exerciseId.toLowerCase()) ?? null) : null);
 
   // Al volver de crear o de importar, el foco vuelve al campo. Al abrirse, lo pone el cajón (`focoInicial`).
   useEffect(() => {
@@ -566,6 +571,8 @@ function ContenidoDeAgregarEjercicio({
             const conHistorial = marcaDe(ej.exerciseId);
             return (
               <li key={ej.versionId} className="catalogo-para-elegir__ejercicio" data-ejercicio-del-catalogo={ej.versionId} data-elegido={elegido ? '' : undefined}>
+                {/* La miniatura a la izquierda del nombre: tamaño fijo, pedida recién cuando el renglón aparece en pantalla. */}
+                <MiniaturaDeEjercicio token={token} imagen={fichaDe(ej)?.image ?? null} nombre={ej.name} sesionPerdida={sesionPerdida} clase="miniatura-de-ejercicio" decorativa />
                 <span className="catalogo-para-elegir__textos">
                   <span className="catalogo-para-elegir__nombre">{ej.name}</span>
                   <span className="nota catalogo-para-elegir__clasificacion" data-clasificacion>
