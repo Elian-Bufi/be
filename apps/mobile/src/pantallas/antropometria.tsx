@@ -238,6 +238,7 @@ const Evolucion = memo(function Evolucion({ datos, token, sexoDelPerfil }: { dat
         <>
           <Progreso datos={datos} token={token} sexoDelPerfil={sexoDelPerfil} toma={toma} medida={medida} alElegir={elegirMedida} />
           <Ayuda>
+            <Parrafo tenue>Arriba, el peso, la cintura, los pliegues y el % de grasa sobre el mismo tiempo: desde la primera toma del período hasta la última. Cada uno tiene su escala y escribe su primer valor al lado del primer punto.</Parrafo>
             <Parrafo tenue>Progreso muestra cada sitio de una zona con su valor en la toma elegida y el cambio respecto de la anterior comparable. El número de cada tarjeta es el de su sitio en la figura.</Parrafo>
             <Parrafo tenue>Los puntos están sobre las fechas reales del período: dos mediciones cercanas en el tiempo quedan cerca. La de la toma elegida va más grande y llena. Tocá una tarjeta para ver el gráfico grande, con cada medición.</Parrafo>
             <Parrafo tenue>{COPY_ANTROPOMETRIA.explicacionDelGrafico}</Parrafo>
@@ -250,8 +251,9 @@ const Evolucion = memo(function Evolucion({ datos, token, sexoDelPerfil }: { dat
       ) : null}
       {visible === 'INDICADORES' ? (
         <>
-          <Indicadores datos={datos} toma={toma} elegida={medida} alElegir={elegirMedida} />
+          <Indicadores datos={datos} toma={toma} elegida={medida} alElegir={elegirMedida} sexoDelPerfil={sexoDelPerfil} />
           <Ayuda>
+            <Parrafo tenue>La composición suma las cinco masas de Kerr de la toma (adiposa, muscular, ósea, residual y piel): es una estimación, y su total no es el peso medido. Debajo, la adiposa y la muscular en el tiempo, cada una con su escala.</Parrafo>
             <Parrafo tenue>{COPY_ANTROPOMETRIA.explicacionDeDiferencia}</Parrafo>
             <Parrafo tenue>{COPY_ANTROPOMETRIA.explicacionDeResultados}</Parrafo>
             <Parrafo tenue>Los puntos de cada tarjeta están sobre las fechas reales del período. Con una sola medición comparable, la tarjeta muestra solo el valor.</Parrafo>
