@@ -218,3 +218,35 @@ test('TEST-EDP-008 · los cuadros dicen el nombre de la persona (DL-169), como l
     assert.match(fuente, /<CuadroDelDescarte\n[^<]*?\n\s+persona=\{persona\}\n/, ruta);
   }
 });
+
+test('DL-214 (E02) · una rutina sin días pregunta al activar, sin obligar; Nutrición no cambia', () => {
+  const C = A.COPY_ANTES_DE_ACTIVAR;
+  assert.equal(C.sinDiasTitulo, '¿Querés asignarle días?');
+  assert.equal(C.asignarDias, 'Asignar días');
+  assert.equal(C.sinDiasNota, 'Podés activarla sin días: no es obligatorio.');
+  assert.match(C.sinDiasTexto('Diego'), /le muestra a Diego todas las sesiones/);
+  assert.match(C.sinDiasTexto(null), /le muestra a la persona todas las sesiones/);
+  // El principal no se apaga por esto: el motivo no depende de los días.
+  assert.equal(A.motivoDelPrincipal(listo), null);
+  const cuadro = leer('app/pro/advisees/cuadro-antes-de-activar.tsx');
+  assert.match(cuadro, /sinDias = null/);
+  assert.match(cuadro, /nombre="calendario"/);
+  const entrenamiento = leer('app/pro/advisees/training/editor.tsx');
+  assert.match(entrenamiento, /sinDias=\{!plantilla && !agendaVisible\?\.sessions\.some\(\(s\) => s\.weekdays\.length > 0\)/);
+  assert.match(entrenamiento, /data-chips-de-dias/);
+  assert.doesNotMatch(leer('app/pro/advisees/nutrition/editor.tsx'), /sinDias=/);
+});
+
+test('DL-213 (E11) · el centro de novedades marca como vistas y la campana escucha', async () => {
+  const centro = leer('components/centro-de-novedades.tsx');
+  assert.match(centro, /COPY_NOVEDADES\.marcarTodas/);
+  assert.match(centro, /aria-label=\{COPY_NOVEDADES\.marcarComoVistaDe\(n\.title\)\}/);
+  assert.match(centro, /COPY_NOVEDADES\.noSePudoMarcar/);
+  assert.match(centro, /api\.marcarNovedadesVistas\(token, cuales\.ids\)/);
+  assert.match(centro, /api\.marcarTodasLasNovedadesVistas\(token, cuales\.hasta\)/);
+  assert.match(centro, /EVENTO_NOVEDADES_SIN_LEER = 'be:novedades-sin-leer'/);
+  assert.doesNotMatch(centro, /Marcar leída/);
+  const campana = leer('components/campana-de-novedades.tsx');
+  assert.match(campana, /addEventListener\(EVENTO_NOVEDADES_SIN_LEER/);
+  assert.match(campana, /removeEventListener\(EVENTO_NOVEDADES_SIN_LEER/);
+});

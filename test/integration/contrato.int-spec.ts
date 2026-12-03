@@ -1959,6 +1959,15 @@ it('TEST-CT (WP-NOVEDADES-Y-AVISOS): NOV-01 a 06, con éxitos y errores declarad
   await ase.put(preferencias).send({ mealLogReminder: true, trainingLogReminder: false, otro: true }).expect(400); // UNKNOWN_FIELD
   await ase.put(preferencias).send({ mealLogReminder: 'sí', trainingLogReminder: false }).expect(400); // INVALID_REQUEST
   await request(servidor).put(preferencias).send({ mealLogReminder: true, trainingLogReminder: true }).expect(401);
+  // NOV-07 y 08 (DL-213): marcar como vistas sin abrirlas.
+  await ase.post('/api/v1/me/news/read').send({ newsIds: [id] }).expect(200);
+  await ase.post('/api/v1/me/news/read').send({ newsIds: [] }).expect(400); // INVALID_REQUEST
+  await ase.post('/api/v1/me/news/read').send({ newsIds: [id], otro: 1 }).expect(400); // UNKNOWN_FIELD
+  await request(servidor).post('/api/v1/me/news/read').send({ newsIds: [id] }).expect(401);
+  await ase.post('/api/v1/me/news/read-all').send({ upTo: lista.data[0].recordedAt }).expect(200);
+  await ase.post('/api/v1/me/news/read-all').send({ upTo: 'ayer' }).expect(400); // INVALID_REQUEST
+  await ase.post('/api/v1/me/news/read-all').send({ upTo: lista.data[0].recordedAt, otro: 1 }).expect(400); // UNKNOWN_FIELD
+  await request(servidor).post('/api/v1/me/news/read-all').send({ upTo: lista.data[0].recordedAt }).expect(401);
   // RGU-01 y 02 (DL-195): los recorridos guiados del usuario de la sesión.
   const recorridos = '/api/v1/me/guided-tours';
   await ase.get(recorridos).expect(200);

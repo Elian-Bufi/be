@@ -14247,12 +14247,47 @@ details[open] > summary:not([class])::before {
   vertical-align: middle;
 }
 
+/* DL-213: «Marcar todas como vistas» junto al conteo; la X de cada sin leer, antes de «Abrir». */
+.novedades__encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  max-width: 52rem;
+}
+
+.novedades__encabezado .nota {
+  margin: 0;
+}
+
+.novedades__confirmacion {
+  min-height: 1.25rem;
+  margin: 0.25rem 0 0;
+}
+
+.novedad__acciones {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.novedad__marcar {
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  justify-content: center;
+}
+
+.novedad__marcar:focus-visible {
+  outline: 3px solid var(--azul);
+  outline-offset: 2px;
+}
+
 @media (max-width: 520px) {
   .novedad {
     grid-template-columns: auto 1fr;
   }
 
-  .novedad__abrir {
+  .novedad__acciones {
     grid-column: 1 / -1;
     justify-self: start;
   }

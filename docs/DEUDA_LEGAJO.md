@@ -203,6 +203,8 @@
 | DL-202 | Decisión de Dirección · 2026-11-26 («Pedir el esfuerzo de cada serie»; WP-ESFUERZO-POR-SERIE) | DL-192 · DL-196 · DL-198 · DL-178 · DL-161 · DL-171 · REG-06-129 · INV-06-152 | La app preguntaba siempre el esfuerzo de cada serie, también de las aproximaciones y a quien no lo usa; el plan no tenía cómo decir que no; Registros decía «RIR: sin dato» en cada serie de quien no lo escribe | **PROGRAMADA en `entrenamiento/esfuerzo-por-serie` (PR en borrador, sin integrar) · EP-D01 a EP-D09 a ratificar:** la casilla en «Configurar plan», apagada por defecto, con el texto en la notación del plan (`planning.askSetEffort`); los planes de antes, encendidos solo si la persona ya declaró esfuerzos en ese plan (lo resuelve la API en API-SER-01 y API-SER-02); la app sin el campo apagada (la sesión, «Ya la hice», la corrección sin esfuerzos registrados), las aproximaciones nunca, y lo que no se pregunta no se registra; la capacidad `training-set-effort-1`; Registros sin el RIR vacío. Sin migración; la APK no se construyó. Detalle: `docs/paquetes/WP-ESFUERZO-POR-SERIE.md` |
 | DL-203 | Decisiones y pedido de Dirección · 2026-11-26 (sacar los microciclos; arreglar la galería de presets; «reutilizar patrones en cada nivel y adaptarlos después»; WP-PRESETS-POR-NIVEL) | DL-109 · DL-167 (ED-11, ED-13) · DL-192 · DL-196 · DL-198 (ET2-D05, ET2-D18) · DL-199 · ED-D2 · B10-06 · 09v10:281-283 | Los microciclos se armaban desde cero, semana por semana; los presets de BE decían «RIR 2» en un plan en RPE o en % RM; «Elegí un preset» repetido y el «?» sin ejemplo; solo se reutilizaban un plan entero y unas series, no una fase ni una sesión | **PROGRAMADA en `entrenamiento/presets-por-nivel` (PR en borrador sobre #329, sin integrar) · PN-D01 a PN-D17 a ratificar**: sin microciclos nuevos (los viejos se leen y se editan); los presets de BE en la intensidad del plan o del ejercicio, con la carga del 1RM en % RM; los presets de fase y de sesión del profesional, sin cargas ni notas, con una sola galería por niveles (Plan, Fase, Sesión, Series) y un solo «Deshacer». API-HAB-06 a 08 con `kind`, sin migración. Detalle: `docs/paquetes/WP-PRESETS-POR-NIVEL.md` |
 | DL-204 | Pedido de Dirección · 2026-11-26 (la progresión en «La carga por semana», un gráfico «Serie por serie» y lo anterior y lo realizado en los dos; WP-GRAFICOS-DEL-EJERCICIO) | DL-196 parte B (E7, E18) · DL-197 (ET1-D17, ET1-D20) · DL-198 · DL-201 · DL-174 · B10-06 · RNF-ACC-001 | El gráfico del ejercicio no decía qué progresión lo regía ni llevaba a cambiarla; no había forma de ver las series una por una con su carga y su parte del 1RM; lo de antes del plan y lo realizado no se veían junto a lo planificado | **PROGRAMADA en `entrenamiento/graficos-del-ejercicio` (PR en borrador sobre #332, con #330 unida; sin integrar) · GE-D01 a GE-D12 a ratificar:** la regla que rige con su origen y «Cambiar progresión…» (el cuadro ancho de DL-201 con el ejercicio elegido); hasta 12 semanas antes del inicio, lo planificado antes (la instantánea de cada sesión registrada) y lo realizado (lo más alto de cada semana), con el separador y la leyenda fija; «Serie por serie» con A1… y S1…, desde 0, el 1RM punteado, «25 kg · 25 % del 1RM», el selector de semana y lo realizado encima. Sin API nueva ni migración; la APK no cambia. Detalle: `docs/paquetes/WP-GRAFICOS-DEL-EJERCICIO.md` |
+| DL-213 | Pedido de Dirección · 2026-12-02 (críticas a la APK 0.33, E11) | RF-061 · UC-P30 · DL-133 | Una novedad solo se marcaba leída abriéndola | **Propuesta, a ratificar:** API-NOV-07 y API-NOV-08 (marcar algunas o todas como vistas) y sus botones en la app y el website |
+| DL-214 | Pedido de Dirección · 2026-12-02 (críticas a la APK 0.33, E02 a E13) | RF-060 · PA-02 · PV-11 · DL-198 | La sesión en curso, pesada; «Finalizar» al final; la procedencia en cada fila de «Sustituir» | **Propuesta, a ratificar:** controles de reproductor, «Finalizar» fuera del medio (contradice PA-02/PV-11), «Sustituir» sin la procedencia (relaja RF-060 en esa fila), la pregunta de los días al activar |
 
 ---
 
@@ -10008,3 +10010,52 @@ enfoques (openapi regenerado).
 
 **Lo que queda.** Ratificar DIA-D1 a DIA-D10 y la versión del texto; verlo en pantalla (los tres anchos) con una persona
 que comparta sus hábitos y con una que no.
+
+## DL-213 — Novedades: marcarlas como vistas sin abrirlas
+
+**Prioridad:** media (pedido de Dirección del 2026-12-02, críticas a la APK 0.33, E11) · RF-061 · UC-P30 · DL-133 ·
+**Estado:** propuesta, a ratificar · API-NOV-07 y API-NOV-08, de una familia NOV propia de BE.
+
+**Qué pidió Dirección.** Poder marcar las novedades como vistas sin abrir cada una, en la app y en el website.
+
+**Qué dice el legajo.** La única forma de marcar una como leída es abrirla: API-NOV-02 registra la primera lectura. No
+dice nada en contra de marcarlas de otra manera; la lectura sigue siendo un dato de quien la lee.
+
+**Lo propuesto** (operaciones nuevas; lo existente no cambia).
+- **API-NOV-07** `POST /me/news/read`, con `{ newsIds }` (1 a 50, sin repetir): marca leídas las propias sin leer; las
+  ajenas o inexistentes se ignoran sin decirlo. Responde `{ marked, unreadCount }`.
+- **API-NOV-08** `POST /me/news/read-all`, con `{ upTo }` (el `recordedAt` de la más nueva que se vio): marca leídas las
+  propias sin leer hasta ahí; una que llegó mientras se miraba la lista no se marca sin verla. Misma respuesta.
+- Las dos: con sesión, solo como persona (UF-11), idempotentes, sin Idempotency-Key, con el limitador de NOV-02.
+- **Textos** (`COPY_NOVEDADES`): «Marcar todas como vistas», «Marcar como vista», «Marcar como vista: {título}»,
+  «Marcamos una novedad como vista.» y «No pudimos marcarlas. Probá de nuevo.». La insignia «Sin leer» se queda.
+- **App:** el enlace «Marcar todas como vistas» y una X en cada sin leer, hermana de la tarjeta. **Website:** el botón
+  junto al conteo y la X antes de «Abrir»; la campana actualiza su número al marcar, sin esperar a cambiar de página.
+
+**A ratificar.** El nombre de los IDs (NOV-07 y NOV-08) y el verbo «vistas» junto a la insignia «Sin leer».
+
+## DL-214 — La sesión en curso compacta (críticas de la 0.33, E02 a E13)
+
+**Prioridad:** media (pedido de Dirección del 2026-12-02, críticas a la APK 0.33, E02 a E13) · RF-060 · PA-02 · PV-11 ·
+DL-198 · **Estado:** propuesta, a ratificar.
+
+**Qué pidió Dirección.** Que la sesión se vea y se maneje con menos peso: controles como los de un reproductor, la
+técnica a mano, corregir lo hecho sin vueltas y preguntar por los días al activar una rutina.
+
+**Qué dice el legajo.** Dos puntos chocan: PA-02 y PV-11 dicen «Finalizar queda al final de la pantalla», y RF-060 pide
+la procedencia del ejercicio importado en cada lugar donde se lo nombra. Lo demás no tiene regla escrita.
+
+**Lo propuesto.**
+- **Controles como un reproductor:** ▶ Empezar serie, ✓ Terminar serie, ⏸ Pausar y ⏭ Siguiente; y ⚑ Finalizar en el
+  centro solo cuando no queda nada por registrar.
+- **«Finalizar entrenamiento» fuera del medio:** en el menú ⋯, en «Ver rutina» y en el centro de la barra al final.
+  **Contradice PA-02 y PV-11** («Finalizar queda al final»).
+- «Entrenamiento» en la barra vuelve a la sesión en curso; «La vez pasada», plegada; la imagen del ejercicio, de 64 dp.
+- «Ver rutina» con imágenes y el plan por serie; corregir una serie hecha sin destildarla.
+- «Sustituir» con imágenes y sin «Importado de wger»: **relaja RF-060 en esa fila**; la procedencia sigue en «Ver
+  técnica».
+- El esfuerzo de la sesión en chips; lo sigue pidiendo el profesional (DL-198 no cambia).
+- En el website, al activar una rutina sin días, el cuadro «Antes de activar» pregunta «¿Querés asignarle días?» sin
+  obligar: «Asignar días» lleva a los chips de la primera sesión y activar sigue disponible.
+
+**A ratificar.** Mover «Finalizar», la procedencia fuera de la fila de «Sustituir» y la pregunta de los días.

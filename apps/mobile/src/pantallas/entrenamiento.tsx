@@ -150,15 +150,16 @@ import {
   FranjaDeLaSesion,
   HojaDeMasAcciones,
   HojaDelDescanso,
-  RutinaDeLaSesion,
   SeriesDelResumen,
-  SustituirEjercicio,
   TablaDeSeries,
   TecnicaDelEjercicio,
   type EstadoDelDescanso,
   type RelojDeLaTabla,
   type Temporizador,
 } from './sesion-enfocada';
+import { RutinaDeLaSesion } from './rutina-de-la-sesion';
+import { TEXTOS_DE_LA_RUTINA } from '../rutina-en-la-sesion';
+import { SustituirEjercicio } from './sustituir-ejercicio';
 import { TEXTOS_DE_LA_SESION } from '../textos-de-la-sesion';
 import { TiemposDeLaEjecucion } from './tiempos-de-la-sesion';
 
@@ -2207,10 +2208,15 @@ export function PantallaDeSesion({
         sesion={s}
         activo={p.prescriptionId}
         resumen={resumen}
+        filasDe={filasDe}
+        notacion={notacion}
+        token={token}
+        sesionPerdida={sesionPerdida}
         puedeCambiar={!pausada}
-        motivoParaNoCambiar={pausada ? 'Reanudá la sesión para cambiar de ejercicio.' : null}
+        motivoParaNoCambiar={pausada ? TEXTOS_DE_LA_RUTINA.reanudaParaCambiar : null}
         onVerTecnica={(id) => setDialogo({ tipo: 'tecnica', prescriptionId: id })}
         onPasarA={pasarA}
+        onFinalizar={abrirAntesDeFinalizar}
         onCerrar={() => setDialogo(null)}
       />
       <TecnicaDelEjercicio visible={elegidaEnTecnica !== null} prescripcion={elegidaEnTecnica} token={token} sesionPerdida={sesionPerdida} onCerrar={() => setDialogo(null)} />
@@ -2218,6 +2224,7 @@ export function PantallaDeSesion({
         visible={aSustituir !== null}
         sustitucion={aSustituir ? sustitucionDe(aSustituir, borrador, local.series) : null}
         buscar={(texto) => api.buscarEjercicios(token, texto)}
+        token={token}
         sesionPerdida={sesionPerdida}
         ocupado={ocupado}
         fallo={falloDeSustitucion}

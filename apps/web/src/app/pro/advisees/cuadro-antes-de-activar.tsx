@@ -47,7 +47,13 @@ export function AntesDeActivar({
   error,
   onActivar,
   onVolver,
+  sinDias = null,
 }: {
+  /**
+   * DL-214 (E02): el plan de Entrenamiento no tiene días en ninguna sesión. Con esto, el cuadro pregunta primero si quiere
+   * asignarlos (sin obligar). Nutrición no lo pasa y su cuadro no cambia.
+   */
+  sinDias?: { readonly onAsignar: () => void } | null;
   abierto: boolean;
   area: AreaQueSeActiva;
   /** El nombre de la persona o su referencia neutral (DL-169): «Lo que va a ver Diego». `null` mientras no se leyó. */
@@ -101,6 +107,19 @@ export function AntesDeActivar({
       <p className="nota antes-de-activar__bajada">{A.bajada(vigente, primera)}</p>
       <div className="antes-de-activar" data-antes-de-activar>
         <div className="antes-de-activar__columna">
+          {sinDias ? (
+            <section className="antes-de-activar__parte antes-de-activar__sin-dias" data-sin-dias aria-labelledby="antes-de-activar-sin-dias">
+              <h3 id="antes-de-activar-sin-dias">
+                <Icono nombre="calendario" tamano={18} />
+                {A.sinDiasTitulo}
+              </h3>
+              <p>{A.sinDiasTexto(persona)}</p>
+              <button type="button" className="boton boton--secundario" data-asignar-dias onClick={sinDias.onAsignar}>
+                {A.asignarDias}
+              </button>
+              <p className="nota">{A.sinDiasNota}</p>
+            </section>
+          ) : null}
           {sinGuardar ? (
             <section className="antes-de-activar__parte antes-de-activar__sin-guardar" data-sin-guardar>
               <p>

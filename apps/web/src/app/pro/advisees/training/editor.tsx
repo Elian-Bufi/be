@@ -1590,6 +1590,18 @@ export function EditorDePlan({
     setVolverALaRevision({ desde: 'cuadro', cuando });
   };
   /**
+   * DL-214 (E02): «Asignar días» del cuadro. Lo cierra y lleva el foco a los chips de días de la primera sesión (los de la
+   * estación o los del asistente: el primer grupo que esté dibujado). No es obligatorio: el principal no se apaga.
+   */
+  const asignarDias = () => {
+    cerrarAntesDeActivar();
+    window.setTimeout(() => {
+      const primero = document.querySelector<HTMLElement>('[data-chips-de-dias] button');
+      primero?.scrollIntoView({ block: 'center' });
+      primero?.focus();
+    }, 0);
+  };
+  /**
    * C9: desde el panel, «Ir a…» lo cierra si está encima de la sesión (por debajo de 1440) —tapaba el campo— y deja
    * «Volver a la revisión».
    */
@@ -2441,7 +2453,7 @@ export function EditorDePlan({
     if (!id) return <p className="nota">{CE.primeroGuardar}</p>;
     const dias = agendaVisible?.sessions.find((x) => x.sessionId === id)?.weekdays ?? [];
     return (
-      <div className="estacion__chips" role="group" aria-label={CE.diasDe(nombreDeLaSesion(s, n))}>
+      <div className="estacion__chips" role="group" aria-label={CE.diasDe(nombreDeLaSesion(s, n))} data-chips-de-dias>
         {DIAS_DE_LA_SEMANA.map((d) => (
           <button key={d} type="button" className="estacion__chip" aria-pressed={dias.includes(d)} aria-label={nombreDelChip(d)} data-dia={d}                   onClick={() => cambiarAgenda(agendaDelPlan(alternarDia(agendaVisible, id, d, inicioDeLaAgenda)))}>
             {DIA_CORTO[d]}
@@ -4357,6 +4369,7 @@ export function EditorDePlan({
         error={falloDeActivacion}
         onActivar={() => void activar()}
         onVolver={cerrarAntesDeActivar}
+        sinDias={!plantilla && !agendaVisible?.sessions.some((s) => s.weekdays.length > 0) ? { onAsignar: asignarDias } : null}
         cuando={
           <CuandoLaRevisas
             id="trn-proxima-revision"

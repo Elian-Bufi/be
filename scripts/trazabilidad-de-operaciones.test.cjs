@@ -227,6 +227,20 @@ test('DL-209 · la familia DIA son las tres operaciones del registro diario, cad
   assert.deepEqual([...del09.keys()].filter((id) => id.startsWith('API-DIA-')), []);
 });
 
+/**
+ * DL-213 (críticas de Dirección a la APK 0.33, 2026-12-02): API-NOV-07 y 08, marcar las novedades como vistas sin abrirlas,
+ * son de la familia NOV (DL-133) y citan la DL que las suma.
+ */
+test('DL-213 · API-NOV-07 y 08 marcan como vistas, citan DL-213 y el 09 no las usa', () => {
+  const nuevas = OPERACIONES.filter((o) => o.id === 'API-NOV-07' || o.id === 'API-NOV-08');
+  assert.deepEqual(nuevas.map((o) => [o.id, o.metodo, o.ruta]), [
+    ['API-NOV-07', 'post', '/me/news/read'],
+    ['API-NOV-08', 'post', '/me/news/read-all'],
+  ]);
+  for (const o of nuevas) assert.ok(o.fuente.includes('DL-213'), `${o.id} no cita DL-213`);
+  assert.deepEqual([...del09.keys()].filter((id) => id === 'API-NOV-07' || id === 'API-NOV-08'), []);
+});
+
 test('el inventario del 09 tiene 122 operaciones y de cada una se lee su ruta', () => {
   assert.equal(inventario.size, 122);
   const sinRuta = [...inventario].filter((id) => !del09.has(id));

@@ -94,6 +94,7 @@ import {
 import {
   ListaDeNovedadesResponseSchema,
   NovedadResponseSchema,
+  NovedadesVistasResponseSchema,
   PreferenciasDeAvisosResponseSchema,
   SuscripcionPushResponseSchema,
   type RegistrarSuscripcionPushRequest,
@@ -1906,6 +1907,14 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     /** API-NOV-06: reemplazarlas. */
     reemplazarPreferenciasDeAvisos(token: string, cuerpo: ReemplazarPreferenciasDeAvisosRequest) {
       return llamar('PUT', '/me/notification-preferences', { token, esquema: PreferenciasDeAvisosResponseSchema, cuerpo });
+    },
+    /** API-NOV-07 (DL-213): marcar como vistas algunas novedades propias sin abrirlas. */
+    marcarNovedadesVistas(token: string, newsIds: readonly string[]) {
+      return llamar('POST', '/me/news/read', { token, esquema: NovedadesVistasResponseSchema, cuerpo: { newsIds: [...newsIds] } });
+    },
+    /** API-NOV-08 (DL-213): marcar como vistas todas las propias registradas hasta `upTo` (la más nueva que se vio). */
+    marcarTodasLasNovedadesVistas(token: string, upTo: string) {
+      return llamar('POST', '/me/news/read-all', { token, esquema: NovedadesVistasResponseSchema, cuerpo: { upTo } });
     },
 
     // ─── RGU · recorridos guiados (WP-RECORRIDOS-GUIADOS; DL-195) ───────────────────────────────

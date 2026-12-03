@@ -10,7 +10,7 @@
  *   repetir la corrida no crea otro; la ruta interna exige su secreto y si no, responde 404.
  */
 import type { INestApplication } from '@nestjs/common';
-import { ListaDeNovedadesResponseSchema, NovedadResponseSchema, PreferenciasDeAvisosResponseSchema } from '@be/domain';
+import { ListaDeNovedadesResponseSchema, NovedadesVistasResponseSchema, NovedadResponseSchema, PreferenciasDeAvisosResponseSchema } from '@be/domain';
 import { PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { createServer, type IncomingHttpHeaders, type Server } from 'node:http';
@@ -101,6 +101,62 @@ describe('RF-061 · el centro de novedades', () => {
 
     await revocarB2(app, c.ase, c.consentId).expect(200);
     expect((await novedades(app, c.pro.token)).data[0]).toMatchObject({ kind: 'CONSENT_REVOKED', scope: 'NUTRICION', open: { view: 'ADVISEE', referenceId: c.ase.id } });
+  });
+});
+
+describe('DL-213 · marcar las novedades como vistas sin abrirlas', () => {
+  const vistas = NovedadesVistasResponseSchema;
+
+  it('NOV-07 marca las propias elegidas (una sola lectura cada una) e ignora sin decirlo las ajenas, las inexistentes y las ya leídas', async () => {
+    const c = await circuitoConPlanActivo(app, 'nov-vista');
+    const lista = await novedades(app, c.ase.token);
+    expect(lista.unreadCount).toBe(2);
+    const [plan, solicitud] = lista.data;
+    // Del profesional: la aceptación de la solicitud, que la persona no puede marcar.
+    const ajena = (await novedades(app, c.pro.token)).data[0]!;
+    const r = vistas.parse(
+      (await conSesion(app, c.ase.token).post('/api/v1/me/news/read').send({ newsIds: [plan!.newsId, ajena.newsId, '00000000-0000-4000-8000-000000000000', 'no-es-un-id'] }).expect(200)).body,
+    ).data;
+    expect(r).toEqual({ marked: 1, unreadCount: 1 });
+    // Repetirlo no cambia nada: una sola lectura por novedad.
+    expect(vistas.parse((await conSesion(app, c.ase.token).post('/api/v1/me/news/read').send({ newsIds: [plan!.newsId] }).expect(200)).body).data).toEqual({ marked: 0, unreadCount: 1 });
+    expect(await prisma.lecturaDeNovedad.count({ where: { novedadId: plan!.newsId } })).toBe(1);
+    // La del profesional sigue sin leer para él.
+    expect((await novedades(app, c.pro.token)).data.find((n) => n.newsId === ajena.newsId)!.readAt).toBeNull();
+    const despues = await novedades(app, c.ase.token);
+    expect(despues.data.find((n) => n.newsId === plan!.newsId)!.readAt).not.toBeNull();
+    expect(despues.data.find((n) => n.newsId === solicitud!.newsId)!.readAt).toBeNull();
+    // La procedencia dice qué operación la marcó.
+    const lectura = await prisma.lecturaDeNovedad.findUniqueOrThrow({ where: { novedadId: plan!.newsId } });
+    expect(JSON.stringify(lectura.procedencia)).toContain('API-NOV-07');
+
+    await conSesion(app, c.ase.token).post('/api/v1/me/news/read').send({ newsIds: [] }).expect(400);
+    await conSesion(app, c.ase.token).post('/api/v1/me/news/read').send({ newsIds: [plan!.newsId, plan!.newsId] }).expect(400);
+    await request(app.getHttpServer()).post('/api/v1/me/news/read').send({ newsIds: [plan!.newsId] }).expect(401);
+  });
+
+  it('NOV-08 marca todas las propias registradas hasta la más nueva que se vio; una que llegó después queda sin leer', async () => {
+    const c = await circuitoConPlanActivo(app, 'nov-todas');
+    const vista = await novedades(app, c.ase.token);
+    expect(vista.unreadCount).toBe(2);
+    const hasta = vista.data[0]!.recordedAt;
+    // Llega otra mientras se miraba la lista: una revisión.
+    const reg = await registrarComida(app, c.ase, c.planId, c.dia).expect(201);
+    await conSesion(app, c.pro.token)
+      .post(`/api/v1/advisees/${c.ase.id}/nutrition/reviews`, claveDeIdempotencia())
+      .send(cuerpoDeRevision([{ type: 'EXECUTION', id: reg.body.data.executionId as string }], 'MAINTAIN'))
+      .expect(201);
+    const r = vistas.parse((await conSesion(app, c.ase.token).post('/api/v1/me/news/read-all').send({ upTo: hasta }).expect(200)).body).data;
+    expect(r).toEqual({ marked: 2, unreadCount: 1 });
+    const despues = await novedades(app, c.ase.token);
+    expect(despues.data.filter((n) => !n.readAt).map((n) => n.kind)).toEqual(['REVIEW_RECORDED']);
+    // Repetirlo no marca nada más; las del profesional no se tocan.
+    expect(vistas.parse((await conSesion(app, c.ase.token).post('/api/v1/me/news/read-all').send({ upTo: hasta }).expect(200)).body).data).toEqual({ marked: 0, unreadCount: 1 });
+    expect((await novedades(app, c.pro.token)).unreadCount).toBeGreaterThan(0);
+
+    await conSesion(app, c.ase.token).post('/api/v1/me/news/read-all').send({ upTo: 'ayer' }).expect(400);
+    await conSesion(app, c.ase.token).post('/api/v1/me/news/read-all').send({ upTo: hasta, otro: 1 }).expect(400);
+    await request(app.getHttpServer()).post('/api/v1/me/news/read-all').send({ upTo: hasta }).expect(401);
   });
 });
 

@@ -256,6 +256,12 @@ export const COPY_NOVEDADES = {
   recordatorioEntrenamiento: 'Recordarme mis sesiones de entrenamiento (10:00 el día que toca o si quedó una pendiente, y 22:00 si no la registré)',
   recordatoriosExplicacion: 'Los recordatorios llegan como avisos y quedan en Novedades. Podés apagarlos cuando quieras.',
   guardado: 'Guardado.',
+  // DL-213: marcarlas como vistas sin abrir cada una (con las palabras de Dirección: «vistas»; la insignia «Sin leer» se queda).
+  marcarTodas: 'Marcar todas como vistas',
+  marcarComoVista: 'Marcar como vista',
+  marcarComoVistaDe: (titulo: string) => `Marcar como vista: ${titulo}`,
+  marcadas: (n: number) => (n === 1 ? 'Marcamos una novedad como vista.' : `Marcamos ${n} novedades como vistas.`),
+  noSePudoMarcar: 'No pudimos marcarlas. Probá de nuevo.',
 } as const;
 
 /**

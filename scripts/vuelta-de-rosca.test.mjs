@@ -995,6 +995,8 @@ const OPACO_POR_DECISION = [
   'nutricion-hoy.tsx · ficha',
   'progreso.tsx · tarjeta',
   'recuperacion.tsx · circuloDeLaNube',
+  // DL-214 (E09): «Ver rutina» es una hoja desde abajo, opaca como la del descanso.
+  'rutina-de-la-sesion.tsx · hoja',
   // DL-194: las opciones del RPE de una serie son un diálogo más, con su opción elegida como la de `dialogo.tsx`.
   'selector-de-rpe.tsx · dialogo',
   'selector-de-rpe.tsx · opcionElegida',

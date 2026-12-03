@@ -28,16 +28,13 @@
 import {
   COPY_ENTRENAMIENTO,
   COPY_ENTRENAMIENTO_POR_SERIE,
-  COPY_INTEGRACIONES,
   seMuestraElEsfuerzoDeLaSerie,
   COPY_REGISTRO_DE_COMIDAS,
   duracionParaMostrar,
   ETIQUETA_DE_CALIDAD_DE_TIEMPO,
   ETIQUETA_DE_PROCEDENCIA_DE_IMAGEN,
-  ETIQUETA_DE_PROVEEDOR,
   ETIQUETA_DE_REVISION_TECNICA,
   etiquetaDeCondicionRegistrada,
-  nombreConAlternativo,
   numero,
   ROL_DE_LA_IMAGEN,
   textoDeDescanso,
@@ -46,16 +43,13 @@ import {
   textoDeSegundos,
   type CalculoDeTiempos,
   type DuracionApi,
-  type EjercicioEncontrado,
   type PrescripcionConObjetivos,
   type Resultado,
-  type SesionConObjetivos,
   rotulosDeLasSeries,
 } from '@be/domain';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View, type KeyboardTypeOptions } from 'react-native';
 import type { EstadoDelGuardado, EstadoDeSincronizacion, ProblemaDeSincronizacion } from '../almacen-de-entrenamiento';
-import { ejerciciosConSusBloques } from '../bloques-en-pantalla';
 import { accesibilidadDelDesplegable } from '../desplegable';
 import { useMovimientoReducido } from '../estados';
 import { BotonDeIcono, Icono, type NombreDeIcono } from '../icono';
@@ -88,7 +82,6 @@ import {
   nombreDeLaFila,
   TEXTOS_DEL_CALENTAMIENTO,
 } from '../series-de-la-sesion';
-import { sustitutosPosibles, TEXTOS_DE_LA_SUSTITUCION, type EjercicioNombrado, type SustitucionDelEjercicio } from '../sustitucion-de-ejercicio';
 import { pasosDeLaSesion } from '../pasos-de-las-ayudas';
 import { Aviso, AyudaPorPasos, Boton, Campo, Casilla, CasillaSola, COLOR, Dato, Desplegable, estilosPorTema, Insignia, Parrafo, Segmentos, Superficie } from '../ui';
 
@@ -319,7 +312,7 @@ export function EjercicioActivo({
 }
 
 /** «Ejecutado: Press con mancuernas» con la insignia «Sustituido», leído como una sola frase. */
-function LineaDeLaSustitucion({ ejecutado }: { ejecutado: string }) {
+export function LineaDeLaSustitucion({ ejecutado }: { ejecutado: string }) {
   const texto = `${COPY_ENTRENAMIENTO.ejecutado}: ${ejecutado}`;
   return (
     <View style={estilos.sustitucion} accessible accessibilityLabel={`${texto}. ${COPY_ENTRENAMIENTO.sustituido}`}>
@@ -1337,7 +1330,7 @@ export function EstadoDelEnvio({
 // ─── La rutina y la técnica ─────────────────────────────────────────────────────────────────────
 
 /** `ocupado`: mientras se guarda algo del diálogo, no se cierra, para que su resultado no quede sin decirse. */
-function Dialogo({ visible, titulo, onCerrar, ocupado = false, children }: { visible: boolean; titulo: string; onCerrar: () => void; ocupado?: boolean; children: ReactNode }) {
+export function Dialogo({ visible, titulo, onCerrar, ocupado = false, children }: { visible: boolean; titulo: string; onCerrar: () => void; ocupado?: boolean; children: ReactNode }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={ocupado ? () => undefined : onCerrar}>
       <View style={estilos.velo}>
@@ -1356,53 +1349,7 @@ function Dialogo({ visible, titulo, onCerrar, ocupado = false, children }: { vis
   );
 }
 
-/**
- * «Ver rutina»: los ejercicios de la sesión, bajo su bloque si tiene (DL-181). Ver la técnica de otro no cambia el activo;
- * «Pasar a este ejercicio», sí.
- */
-export function RutinaDeLaSesion({
-  visible,
-  sesion,
-  activo,
-  resumen,
-  puedeCambiar,
-  motivoParaNoCambiar,
-  onVerTecnica,
-  onPasarA,
-  onCerrar,
-}: {
-  visible: boolean;
-  sesion: SesionConObjetivos;
-  activo: string;
-  resumen: readonly ResumenDelEjercicio[];
-  puedeCambiar: boolean;
-  motivoParaNoCambiar: string | null;
-  onVerTecnica: (prescriptionId: string) => void;
-  onPasarA: (prescriptionId: string) => void;
-  onCerrar: () => void;
-}) {
-  const e = COPY_ENTRENAMIENTO_POR_SERIE;
-  return (
-    <Dialogo visible={visible} titulo={sesion.label} onCerrar={onCerrar}>
-      {/* DL-181: los ejercicios, bajo su bloque si la sesión tiene, con el número de siempre (su lugar en la sesión). */}
-      {ejerciciosConSusBloques(sesion, (p, i) => {
-        const r = resumen.find((x) => x.prescriptionId === p.prescriptionId);
-        const esActivo = p.prescriptionId === activo;
-        return (
-          <View key={p.prescriptionId} style={[estilos.itemDeRutina, esActivo && estilos.itemActivo]}>
-            <Text style={estilos.tituloDeBloque}>{`${numero(i + 1, 0)}. ${p.exerciseName}`}</Text>
-            {r?.ejecutado ? <LineaDeLaSustitucion ejecutado={r.ejecutado} /> : null}
-            {r ? <Text style={estilos.detalle}>{seriesYEscritas(r)}</Text> : null}
-            {esActivo ? <Insignia texto={e.ejercicioActivo} /> : null}
-            <Boton texto={e.verTecnica} tipo="enlace" onPress={() => onVerTecnica(p.prescriptionId)} />
-            {esActivo ? null : <Boton texto={e.pasarAEsteEjercicio} tipo="secundario" onPress={() => onPasarA(p.prescriptionId)} deshabilitado={!puedeCambiar} />}
-          </View>
-        );
-      })}
-      {!puedeCambiar && motivoParaNoCambiar ? <Parrafo tenue>{motivoParaNoCambiar}</Parrafo> : null}
-    </Dialogo>
-  );
-}
+// DL-214: «Ver rutina» está en pantallas/rutina-de-la-sesion.tsx, una hoja con imágenes y el plan por serie.
 
 /**
  * «Ver técnica»: la imagen grande con su texto alternativo y su rol, la procedencia, la autoría, la licencia y la
@@ -1442,91 +1389,7 @@ export function TecnicaDelEjercicio({ visible, prescripcion: p, token, sesionPer
   );
 }
 
-// ─── Sustituir el ejercicio (DL-151) ────────────────────────────────────────────────────────────
-
-/**
- * «Sustituir ejercicio», como en la 0.13.2: se busca en el catálogo el ejercicio que la persona hizo en lugar del
- * planificado y se confirma con «Confirmar sustitución: …». Es un diálogo, así que detrás la sesión sigue como estaba:
- * el temporizador, el descanso o la serie cronometrada, y la fila enfocada. Lo que se guarda lo decide la pantalla
- * (`onElegir`), con las reglas de `sustitucion-de-ejercicio.ts`.
- * - Los resultados no repiten el ejercicio que ya figura ni el planificado, en ninguna versión (`sustitutosPosibles`):
- *   volver al planificado tiene su propio botón.
- * - Un ejercicio importado dice de dónde vino también acá, donde se lo elige (RF-060; WP-08), y uno encontrado por un
- *   nombre alternativo lo muestra entre paréntesis (DL-141).
- * - Un error al buscar no es un catálogo vacío (B10-10:41).
- */
-export function SustituirEjercicio({
-  visible,
-  sustitucion,
-  buscar,
-  sesionPerdida,
-  ocupado,
-  fallo,
-  onElegir,
-  onCerrar,
-}: {
-  visible: boolean;
-  sustitucion: SustitucionDelEjercicio | null;
-  /** API-TRN-13-BUSQUEDA: el texto va en el cuerpo, nunca en una URL (DL-130). */
-  buscar: (texto: string) => Promise<Resultado<{ readonly data: readonly EjercicioEncontrado[] }>>;
-  sesionPerdida: AlPerderLaSesion;
-  ocupado: boolean;
-  /** Por qué no se pudo guardar la sustitución, dicho adentro del diálogo, al lado de lo que se tocó. */
-  fallo: string | null;
-  onElegir: (elegido: EjercicioNombrado) => void;
-  onCerrar: () => void;
-}) {
-  const t = TEXTOS_DE_LA_SUSTITUCION;
-  const [texto, setTexto] = useState('');
-  const [resultados, setResultados] = useState<readonly EjercicioEncontrado[] | null>(null);
-  // Sin conexión se dice que sustituir la necesita (R-5); otro fallo, que no se pudo buscar. Ninguno es un catálogo vacío.
-  const [falloDeBusqueda, setFalloDeBusqueda] = useState<'sin-conexion' | 'otro' | null>(null);
-  const [buscando, setBuscando] = useState(false);
-  // Cada vez que se abre, la búsqueda empieza de cero. Mientras está abierto, un fallo no borra lo escrito.
-  useEffect(() => {
-    if (visible) return;
-    setTexto('');
-    setResultados(null);
-    setFalloDeBusqueda(null);
-  }, [visible]);
-  if (!sustitucion) return null;
-  const { planificado, ejecutado } = sustitucion;
-
-  async function hacerLaBusqueda() {
-    if (buscando) return;
-    setBuscando(true);
-    const r = await buscar(texto.trim());
-    setBuscando(false);
-    if (sesionPerdida(r)) return;
-    setFalloDeBusqueda(r.ok ? null : r.tipo === 'RED' ? 'sin-conexion' : 'otro');
-    setResultados(r.ok ? r.datos.data : null);
-  }
-
-  const opciones = sustitutosPosibles(sustitucion, resultados ?? []);
-  return (
-    <Dialogo visible={visible} titulo={COPY_ENTRENAMIENTO.sustituirEjercicio} onCerrar={onCerrar} ocupado={ocupado}>
-      <Dato etiqueta={COPY_ENTRENAMIENTO.planificado} valor={planificado.nombre} />
-      {ejecutado ? <LineaDeLaSustitucion ejecutado={ejecutado.nombre} /> : null}
-      <Parrafo tenue>{t.ayuda}</Parrafo>
-      {sustitucion.registradas > 0 ? <Parrafo tenue>{t.yaRegistradas(sustitucion.registradas)}</Parrafo> : null}
-      <Campo etiqueta={t.campo} value={texto} onChangeText={setTexto} autoCorrect={false} returnKeyType="search" onSubmitEditing={() => void hacerLaBusqueda()} />
-      <Boton texto={t.buscar} tipo="secundario" onPress={() => void hacerLaBusqueda()} ocupado={buscando} deshabilitado={ocupado} />
-      {falloDeBusqueda ? <Aviso tipo="error" titulo={falloDeBusqueda === 'sin-conexion' ? t.sinConexionAlBuscar : t.noSePudoBuscar} /> : null}
-      {resultados && opciones.length === 0 ? <Parrafo tenue>{t.sinResultados}</Parrafo> : null}
-      {opciones.map((e) => (
-        <Boton
-          key={e.versionId}
-          texto={`${COPY_ENTRENAMIENTO.confirmarSustitucion}: ${nombreConAlternativo(e.name, e.matchedAlternativeName)}${e.externalSource ? ` · ${COPY_INTEGRACIONES.importadoDe} ${ETIQUETA_DE_PROVEEDOR[e.externalSource.provider]}` : ''}`}
-          tipo="secundario"
-          onPress={() => onElegir({ versionId: e.versionId, nombre: e.name })}
-          deshabilitado={ocupado}
-        />
-      ))}
-      {ejecutado ? <Boton texto={t.volverAlPlanificado(planificado.nombre)} tipo="secundario" onPress={() => onElegir(planificado)} deshabilitado={ocupado} /> : null}
-      {fallo ? <Aviso tipo="error" titulo={fallo} /> : null}
-    </Dialogo>
-  );
-}
+// DL-214: «Sustituir ejercicio» está en pantallas/sustituir-ejercicio.tsx, con una imagen por resultado.
 
 // ─── Antes de finalizar ─────────────────────────────────────────────────────────────────────────
 
@@ -1718,6 +1581,5 @@ const estilos = estilosPorTema((COLOR) => ({
   dialogo: { backgroundColor: COLOR.superficie, borderRadius: 14, padding: 18, borderWidth: 1, borderColor: COLOR.borde },
   tituloDeDialogo: { fontSize: 19, fontWeight: '800', color: COLOR.texto, marginBottom: 8 },
   itemDeRutina: { borderTopWidth: 1, borderTopColor: COLOR.borde, paddingVertical: 8 },
-  itemActivo: { borderLeftWidth: 3, borderLeftColor: COLOR.acento, paddingLeft: 8 },
   notas: { marginTop: 8 },
 }));
