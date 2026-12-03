@@ -17,7 +17,7 @@ import Svg, { Circle, Line, Rect, Text as TextoSvg } from 'react-native-svg';
 import { anchoEstimado } from '../composicion-de-la-figura';
 import { composicionDeLaToma, fraseDelTotal, lecturaDeLaComposicion, lineaDeOrigen, type ParteDeLaComposicion } from '../composicion-en-el-telefono';
 import { fechaCorta, valorConUnDecimal } from '../formato';
-import { dibujarLaFila, fraseDeLasTomas, lecturaDeLaFila, masasEnElTiempo, medidasEnElMismoTiempo, textoDesdeLaPrimera, tomasSinLaMedida, type FilaDelMismoTiempo, type MedidasEnElMismoTiempo } from '../medidas-en-el-mismo-tiempo';
+import { dibujarLaFila, fraseDeLasTomas, lecturaDeLaFila, masasEnElTiempo, medidasEnElMismoTiempo, rotuloDeLaFila, textoDesdeLaPrimera, tomasSinLaMedida, type FilaDelMismoTiempo, type MedidasEnElMismoTiempo } from '../medidas-en-el-mismo-tiempo';
 import { COLOR, estilosPorTema, Superficie } from '../ui';
 
 type Datos = EvolucionResponse['data'];
@@ -85,13 +85,13 @@ function EjeDeLasTomas({ m }: { m: MedidasEnElMismoTiempo }) {
 function FilaDeLaMedida({ fila, m, color }: { fila: FilaDelMismoTiempo; m: MedidasEnElMismoTiempo; color: string }) {
   const unidad = fila.unidad === UNIDAD_ADIMENSIONAL ? '' : fila.unidad;
   const sin = tomasSinLaMedida(fila, m.tomas);
+  const rotulo = rotuloDeLaFila(fila);
   return (
     <Superficie style={estilos.fila} accessible accessibilityRole="image" accessibilityLabel={lecturaDeLaFila(fila, m.tomas)}>
       <View style={estilos.columnaDelValor}>
-        <Text style={estilos.nombre}>
-          {fila.nombre}
-          {fila.metodo ? <Text style={estilos.metodo}>{` · ${fila.metodo}`}</Text> : null}
-        </Text>
+        {/* 2026-12-03: el nombre una sola vez; la fórmula, abajo y chica, sin repetir lo que dice el título. */}
+        <Text style={estilos.nombre}>{rotulo.nombre}</Text>
+        {rotulo.detalle ? <Text style={estilos.metodo}>{rotulo.detalle}</Text> : null}
         <Text style={estilos.valor}>
           {fila.medida ? valorConUnDecimal(fila.ultima.valor) : numero(fila.ultima.valor)}
           {unidad ? <Text style={estilos.unidad}>{` ${unidad}`}</Text> : null}
@@ -223,7 +223,7 @@ const estilos = estilosPorTema((COLOR) => ({
   },
   columnaDelValor: { flexGrow: 1, flexShrink: 1, flexBasis: 120 },
   nombre: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: COLOR.tenue },
-  metodo: { fontWeight: '500' },
+  metodo: { fontSize: 12, lineHeight: 16, color: COLOR.tenue },
   valor: { fontSize: 22, lineHeight: 28, fontWeight: '800', color: COLOR.texto },
   unidad: { fontSize: 14, fontWeight: '700', color: COLOR.tenue },
   desde: { fontSize: 13, lineHeight: 18, color: COLOR.tenue },

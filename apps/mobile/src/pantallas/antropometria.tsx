@@ -40,11 +40,12 @@ import {
   type EvolucionResponse,
   type FamiliaDeMedicion,
   type MedidaDeLaToma,
+  type SexoDeLaLamina,
   type SexoParaLosCalculos,
   type TomaDelPeriodo,
   type UltimaToma,
 } from '@be/domain';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { api } from '../api';
 import {
@@ -66,13 +67,14 @@ import { medidaDeEjemplo, seMuestraElEjemplo, vacioDeLosDatosDeLaEvolucion } fro
 import { Cargando, ErrorConReintento, SinActualizar } from '../estados';
 import { dia, fechaCivil, fechaCorta, medidaConUnDecimal } from '../formato';
 import { conNombresPorFecha } from '../nombres-de-las-tomas';
+import { sexoDeLasFormulas } from '../figura-de-la-persona';
 import { memoria, useLecturaRecordada, useSeleccionRecordada } from '../lecturas';
 import { leerMiEvolucion } from '../lecturas-de-las-zonas';
 import { useSesionPerdida, type Ruta, type Salida, type VistaDeEvolucion } from '../navegacion';
 import { AYUDA_DE_MI_EVOLUCION, VISTAS_DE_MI_EVOLUCION } from '../pasos-de-las-ayudas';
 import { resumenDe, serieDeLaMedida } from '../serie-de-la-medida';
 import { enumerar } from '../textos-por-toma';
-import { Aviso, Ayuda, AyudaPorPasos, Boton, Cifra, Desplegable, estilosPorTema, Parrafo, Pestanas, Rotulo, Tarjeta, Titulo } from '../ui';
+import { Aviso, Ayuda, Boton, BotonDeAyuda, Cifra, Desplegable, estilosPorTema, Parrafo, Pestanas, Rotulo, Tarjeta, TituloSoloEnLaCabecera } from '../ui';
 import { estaEnLaFigura, FiguraDeLaToma } from './figura-de-la-toma';
 import { Indicadores } from './indicadores';
 import { Progreso } from './progreso';
@@ -126,7 +128,8 @@ export function PantallaDeMiEvolucion({
 
   return (
     <View>
-      <Titulo>{COPY_ANTROPOMETRIA.miEvolucion}</Titulo>
+      {/* Crítica de Dirección del 2026-12-03: el título va directo en la cabecera, como en Nutrición y Entrenamiento. */}
+      <TituloSoloEnLaCabecera>{COPY_ANTROPOMETRIA.miEvolucion}</TituloSoloEnLaCabecera>
       <SinActualizar visible={sinActualizar} onReintentar={cargar} />
       {r === null ? <Cargando forma="figura" /> : null}
       {r && !r.ok && !sinA3 ? <ErrorConReintento sinConexion={r.tipo === 'RED'} onReintentar={cargar} /> : null}
@@ -152,7 +155,7 @@ function EjemploDeEvolucion() {
   return (
     <Ejemplo cuando={CUANDO_EN_LA_APP.mediciones}>
       <Tarjeta>
-        <Text style={estilos.fechaDeLaToma}>{m.titulo}</Text>
+        <Text style={estilos.tituloDelEjemplo}>{m.titulo}</Text>
         <Cifra valor={m.valor} unidad={m.unidad} tamano={28} />
         <Text style={estilos.otraToma}>{m.cambio}</Text>
         <GraficoCompacto observaciones={serie.observaciones} tomas={serie.tomas} tramos={serie.tramos} periodo={data.period} zonaHoraria={data.period.timeZone} elegida={serie.observaciones.length - 1} />
@@ -216,27 +219,34 @@ const Evolucion = memo(function Evolucion({ datos, token, sexoDelPerfil }: { dat
     setVista('PROGRESO');
   };
   const nombreDeLaToma = mostrada === ultima ? 'Última toma' : 'Toma anterior';
+  // Cómo se recorre, en pasos (Dirección, 2026-12-01). Desde el 2026-12-03, detrás del (?) de la fila de controles (el
+  // desplegable ocupaba mucho); en Indicadores, que no tiene esa fila, al lado de la fecha de la toma.
+  // 2026-12-03: la figura, por el sexo del perfil y, si no lo dice, por el de las fórmulas: primero la toma que se ve,
+  // después las demás, de la más nueva a la más vieja.
+  const sexoDeLaToma = sexoDeLasFormulas([toma, ...[...tomas].reverse().flatMap((t) => resumenDe(datos, t.evaluacionId) ?? [])]);
+  const ayuda = <BotonDeAyuda titulo={AYUDA_DE_MI_EVOLUCION.titulo} pasos={AYUDA_DE_MI_EVOLUCION.pasos} />;
   return (
     <>
-      {/* Cómo se recorre, en pasos y plegado debajo del título (Dirección, 2026-12-01). Lo de cada vista, en su «Cómo se lee». */}
-      <AyudaPorPasos titulo={AYUDA_DE_MI_EVOLUCION.titulo} pasos={AYUDA_DE_MI_EVOLUCION.pasos} />
       {/* Las vistas, en pestañas: son la navegación de la pantalla. Con una sola vista, no hay pestañas. */}
       {disponibles.length > 1 ? (
         <Pestanas etiqueta={COPY_ANTROPOMETRIA.queVer} opciones={disponibles.map((v) => ({ valor: v, texto: NOMBRE_DE_LA_VISTA[v] }))} valor={visible} alElegir={setVista} />
       ) : null}
       {/* La toma: su fecha y cuál es, y las tomas que tienen datos para esta vista. Con qué fecha se compara lo dice cada
           tarjeta: cada medida puede tener otra anterior comparable (ajuste de Dirección del 2026-10-05). */}
-      {/* «Última toma · 9 nov» (AV2-20): cuál es y su fecha, en una línea. */}
-      <View style={estilos.encabezadoDeLaToma} accessible accessibilityLabel={`${nombreDeLaToma}, ${fechaCivil(toma.fecha)}`}>
-        <Text style={estilos.fechaDeLaToma}>{`${nombreDeLaToma} · ${fechaCivil(toma.fecha)}`}</Text>
+      {/* «Última toma · 9 nov» (AV2-20): cuál es y su fecha, en una línea. Desde el 2026-12-03, texto chico y tenue, no un título. */}
+      <View style={estilos.encabezadoDeLaToma}>
+        <View accessible accessibilityLabel={`${nombreDeLaToma}, ${fechaCivil(toma.fecha)}`} style={estilos.textoDeLaToma}>
+          <Text style={estilos.fechaDeLaToma}>{`${nombreDeLaToma} · ${fechaCivil(toma.fecha)}`}</Text>
+        </View>
+        {visible === 'INDICADORES' ? ayuda : null}
       </View>
       {mostrada !== elegida ? <Text style={estilos.otraToma}>{otraTomaQueLaElegida(visible, elegida, mostrada)}</Text> : null}
       {seVeElSelectorDeTomas(deLaVista.length) ? <SelectorDeToma tomas={deLaVista} elegida={mostrada.evaluacionId} alElegir={setPedida} periodo={periodo} /> : null}
       {otras.length > 0 ? <TomaQuePuedeEstarIncompleta toma={toma} otras={otras} /> : null}
-      {visible === 'MAPA' ? <MapaCorporal token={token} sexoDelPerfil={sexoDelPerfil} toma={toma} medida={medida} alElegir={elegirMedida} verSuProgreso={verSuProgreso} /> : null}
+      {visible === 'MAPA' ? <MapaCorporal token={token} sexoDelPerfil={sexoDelPerfil} sexoDeLaToma={sexoDeLaToma} toma={toma} medida={medida} alElegir={elegirMedida} verSuProgreso={verSuProgreso} ayuda={ayuda} /> : null}
       {visible === 'PROGRESO' ? (
         <>
-          <Progreso datos={datos} token={token} sexoDelPerfil={sexoDelPerfil} toma={toma} medida={medida} alElegir={elegirMedida} />
+          <Progreso datos={datos} token={token} sexoDelPerfil={sexoDelPerfil} sexoDeLaToma={sexoDeLaToma} toma={toma} medida={medida} alElegir={elegirMedida} ayuda={ayuda} />
           <Ayuda>
             <Parrafo tenue>Arriba, el peso, la cintura, los pliegues y el % de grasa sobre el mismo tiempo: desde la primera toma del período hasta la última. Cada uno tiene su escala y escribe su primer valor al lado del primer punto.</Parrafo>
             <Parrafo tenue>Progreso muestra cada sitio de una zona con su valor en la toma elegida y el cambio respecto de la anterior comparable. El número de cada tarjeta es el de su sitio en la figura.</Parrafo>
@@ -356,22 +366,27 @@ function TomaQuePuedeEstarIncompleta({ toma, otras }: { toma: UltimaToma; otras:
 function MapaCorporal({
   token,
   sexoDelPerfil,
+  sexoDeLaToma,
   toma,
   medida,
   alElegir,
   verSuProgreso,
+  ayuda,
 }: {
   token: string;
   sexoDelPerfil: SexoParaLosCalculos | null | undefined;
+  sexoDeLaToma: SexoDeLaLamina | null;
   toma: UltimaToma;
   medida: string | null;
   alElegir: (metrica: string | null) => void;
   verSuProgreso: (m: MedidaDeLaToma) => void;
+  /** El (?) de la ayuda de «Mi evolución», a la derecha de la fila de controles. */
+  ayuda: ReactNode;
 }) {
   const enLaFigura = toma.medidas.filter((m) => estaEnLaFigura(m.metrica));
   return (
     <View>
-      <FiguraDeLaToma token={token} sexoDelPerfil={sexoDelPerfil} medidas={toma.medidas} elegida={medida} alElegir={alElegir} verSuProgreso={verSuProgreso} />
+      <FiguraDeLaToma token={token} sexoDelPerfil={sexoDelPerfil} sexoDeLaToma={sexoDeLaToma} medidas={toma.medidas} elegida={medida} alElegir={alElegir} verSuProgreso={verSuProgreso} alLado={ayuda} />
       {/* Sin la cuenta de medidas (AV2-20): el título dice qué es; el cambio de cada una, adentro. */}
       <Desplegable titulo="La figura, en lista" detalle="Cada medida, con su cambio">
         <ListaPorFamilia medidas={enLaFigura} />
@@ -428,8 +443,10 @@ function FilaDeLaToma({ medida }: { medida: MedidaDeLaToma }) {
 }
 
 const estilos = estilosPorTema((COLOR) => ({
-  encabezadoDeLaToma: { marginTop: 10 },
-  fechaDeLaToma: { fontSize: 20, lineHeight: 26, fontWeight: '800', color: COLOR.texto },
+  encabezadoDeLaToma: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  textoDeLaToma: { flex: 1 },
+  fechaDeLaToma: { fontSize: 13, lineHeight: 18, color: COLOR.tenue },
+  tituloDelEjemplo: { fontSize: 20, lineHeight: 26, fontWeight: '800', color: COLOR.texto },
   otraToma: { fontSize: 13, lineHeight: 18, color: COLOR.texto, marginTop: 4 },
   tomas: { marginTop: 8, marginHorizontal: -20, flexGrow: 0 },
   filaDeTomas: { gap: 6, paddingHorizontal: 20, paddingVertical: 4 },

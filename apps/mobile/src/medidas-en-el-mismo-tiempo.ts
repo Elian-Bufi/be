@@ -160,6 +160,27 @@ export function masasEnElTiempo(datos: Datos): MedidasEnElMismoTiempo {
 
 // ─── Los textos ──────────────────────────────────────────────────────────────────────────────────────────────────
 
+const normalizado = (s: string): string => s.toLocaleLowerCase('es-AR').replace(/\s+/g, ' ').trim();
+
+/**
+ * Crítica de Dirección del 2026-12-03: el nombre de la fila, una sola vez, y el detalle de la fórmula en una segunda
+ * línea chica que no repita lo que ya dice el título. Antes salía «Suma de 6 pliegues (ISAK) · Suma de 6 pliegues
+ * (ISAK)» y «Grasa corporal (Durnin y Womersley, Siri) · Durnin y Womersley, hombres · Siri».
+ * - Si el método dice lo mismo que el nombre (o el nombre ya lo contiene), no hay detalle.
+ * - Si el nombre lleva entre paréntesis lo que el método dice entero, el paréntesis se va del título: el detalle lo dice.
+ */
+export function rotuloDeLaFila(fila: Pick<FilaDelMismoTiempo, 'nombre' | 'metodo'>): { readonly nombre: string; readonly detalle: string | null } {
+  if (!fila.metodo) return { nombre: fila.nombre, detalle: null };
+  const metodo = normalizado(fila.metodo);
+  if (normalizado(fila.nombre).includes(metodo)) return { nombre: fila.nombre, detalle: null };
+  const parentesis = /^(.*?)\s*\(([^()]*)\)\s*$/.exec(fila.nombre);
+  if (parentesis && parentesis[1]!.trim() !== '') {
+    const partes = parentesis[2]!.split(/,|·/).map(normalizado).filter((p) => p !== '');
+    if (partes.length > 0 && partes.every((p) => metodo.includes(p))) return { nombre: parentesis[1]!.trim(), detalle: fila.metodo };
+  }
+  return { nombre: fila.nombre, detalle: fila.metodo };
+}
+
 const conSigno = (n: number): string => `${n < 0 ? '−' : n > 0 ? '+' : ''}${numero(Math.abs(n))}`;
 
 /** La diferencia con su signo y su unidad: «−3,1 cm»; un % en puntos: «−2,9 puntos», «+1 punto». */
@@ -187,7 +208,8 @@ const enLista = (partes: readonly string[]): string => (partes.length <= 1 ? (pa
  * tomas con la medida; sin ella el 23 may.». El primer valor va escrito: es el que se ve al lado del primer punto.
  */
 export function lecturaDeLaFila(fila: FilaDelMismoTiempo, tomas: readonly TomaDelPeriodo[]): string {
-  const nombre = fila.metodo ? `${fila.nombre}, ${fila.metodo}` : fila.nombre;
+  const rotulo = rotuloDeLaFila(fila);
+  const nombre = rotulo.detalle ? `${rotulo.nombre}, ${rotulo.detalle}` : rotulo.nombre;
   const valor = `${nombre}, ${cantidad(fila.ultima.valor, fila.unidad)} el ${fechaCorta(fila.ultima.fecha)}.`;
   const desde = fila.desdeLaPrimera === null ? 'Una sola toma con esta medida.' : `Desde el ${fechaCorta(fila.primera.fecha)}, cuando era ${cantidad(fila.primera.valor, fila.unidad)}: ${diferenciaConUnidad(fila.desdeLaPrimera, fila.unidad)}.`;
   const con = fila.valores.filter((v) => v !== null).length;

@@ -14,8 +14,8 @@
  *   Tocarla abre su detalle con el gráfico grande (`ProgresoDeUnaMedida`).
  * Todo sale de la misma lectura de la pantalla: cambiar de familia, zona o panel no hace pedidos.
  */
-import { cantidad, COPY_ANTROPOMETRIA, numero, type ClaveDeLaLamina, type EvolucionResponse, type MedidaDeLaToma, type SexoParaLosCalculos, type UltimaToma } from '@be/domain';
-import { useMemo } from 'react';
+import { cantidad, COPY_ANTROPOMETRIA, numero, type ClaveDeLaLamina, type EvolucionResponse, type MedidaDeLaToma, type SexoDeLaLamina, type SexoParaLosCalculos, type UltimaToma } from '@be/domain';
+import { useMemo, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useApariencia } from '../apariencia';
 import { numerosDeLaZona, rotuloDelSitio } from '../composicion-de-la-figura';
@@ -27,7 +27,7 @@ import { PALETAS } from '../tema';
 import { COLOR, estilosPorTema, Segmentos } from '../ui';
 import { accesibilidadDelDesplegable } from '../desplegable';
 import { sombraDeVidrio } from '../vidrio';
-import { ControlesDeLaFigura, ElegirLaFigura, FiguraDeZona, useSexoDeLaFigura } from './figura-de-la-toma';
+import { AlFinalDeLaFila, ControlesDeLaFigura, FiguraDeZona, useSexoDeLaFigura } from './figura-de-la-toma';
 import { MedidasEnElMismoTiempo } from './medidas-en-el-mismo-tiempo';
 import { fraseDeLaSerie, GraficoCompacto, ProgresoDeUnaMedida, textoDeLaClase, textoDelCambio, ValorYCambio } from './progreso-de-una-medida';
 
@@ -43,6 +43,8 @@ export function Progreso({
   toma,
   medida,
   alElegir,
+  ayuda,
+  sexoDeLaToma,
 }: {
   datos: Datos;
   token: string;
@@ -53,9 +55,13 @@ export function Progreso({
   /** La medida elegida, la misma del mapa y de los indicadores. */
   medida: string | null;
   alElegir: (metrica: string | null) => void;
+  /** El (?) de la ayuda de «Mi evolución», a la derecha de la fila de controles (2026-12-03). */
+  ayuda?: ReactNode;
+  /** 2026-12-03: el sexo de las fórmulas de las tomas, para la figura si el perfil no lo dice. */
+  sexoDeLaToma: SexoDeLaLamina | null;
 }) {
   const { tema } = useApariencia();
-  const [sexo, setSexo] = useSexoDeLaFigura(token, sexoDelPerfil);
+  const sexo = useSexoDeLaFigura(sexoDelPerfil, sexoDeLaToma);
   const [familiaPedida, setFamilia] = useSeleccionRecordada<FamiliaDeProgreso | null>(token, 'mi-evolucion:familia', null);
   const [panelPedido, setPanel] = useSeleccionRecordada<string | null>(token, 'mi-evolucion:panel', null);
   // Los paneles salen de los sitios con alguna medición en el período, no de la toma: no cambian al pasar de una toma a otra.
@@ -107,7 +113,8 @@ export function Progreso({
             alElegir={(z) => setPanel(paneles.find((p) => p.zona === z)?.clave ?? null)}
           />
         ) : null}
-        <ElegirLaFigura sexo={sexo} alElegir={setSexo} />
+        {/* 2026-12-03: sin «Figura: Mujer» (sale del sexo registrado); a la derecha, el (?) de la ayuda. */}
+        <AlFinalDeLaFila>{ayuda}</AlFinalDeLaFila>
       </ControlesDeLaFigura>
       <View style={[estilos.lamina, { backgroundColor: paleta.laminaFondo }]}>
         {panelesDeLaZona.length > 1 ? (
@@ -178,7 +185,10 @@ function TarjetaDeProgreso({
               {String(n)}
             </Text>
           </View>
-          <Text style={[estilos.nombre, elegida && estilos.nombreElegido]}>{rotulo}</Text>
+          {/* 2026-12-03: el nombre corta entre palabras y, si una no entra, con guion; nunca la parte sin él. */}
+          <Text style={[estilos.nombre, elegida && estilos.nombreElegido]} textBreakStrategy="balanced" android_hyphenationFrequency="normal">
+            {rotulo}
+          </Text>
         </View>
         {medida ? <ValorYCambio medida={medida} tamano={28} /> : <Text style={estilos.sinDato}>{cambio}</Text>}
         {clase ? <Text style={estilos.nota}>{clase}</Text> : null}

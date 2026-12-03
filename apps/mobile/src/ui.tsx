@@ -15,7 +15,7 @@
  *   la persona hizo (`hecha`); el enlace con flecha no lleva subrayado.
  */
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View, type PressableProps, type StyleProp, type TextInputProps, type ViewProps, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Animated, Modal, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View, type PressableProps, type StyleProp, type TextInputProps, type ViewProps, type ViewStyle } from 'react-native';
 import { BotonDeIcono, CajaDelIcono, Icono, type NombreDeIcono, type TonoDeIcono } from './icono';
 import { AYUDA_PLEGADA, ayudaTras, controlesDelPaso, etiquetaDelPaso, indiceDelPaso, type AccionDeLaAyuda, type EstadoDeLaAyuda, type PasoDeAyuda } from './ayuda-por-pasos';
 import { accesibilidadDelDesplegable } from './desplegable';
@@ -743,12 +743,28 @@ export const MAS_DETALLE = 'Más detalle';
 export function AyudaPorPasos({ titulo, pasos, children }: { titulo: string; pasos: readonly PasoDeAyuda[]; children?: ReactNode }) {
   const total = pasos.length;
   const [estado, despachar] = useReducer((e: EstadoDeLaAyuda, a: AccionDeLaAyuda) => ayudaTras(e, a, total), AYUDA_PLEGADA);
-  const controles = controlesDelPaso(estado.indice, total);
-  const paso = pasos[indiceDelPaso(estado.indice, total)];
-  if (!paso) return null;
+  if (!pasos[indiceDelPaso(estado.indice, total)]) return null;
   return (
     <Desplegable titulo={titulo} variante="ayuda" icono="pregunta" control={{ abierto: estado.abierta, alternar: () => despachar({ tipo: 'alternar' }) }}>
-      <View accessible accessibilityLabel={etiquetaDelPaso(estado.indice, pasos)} accessibilityLiveRegion="polite">
+      <PasosDeLaAyuda pasos={pasos} indice={estado.indice} despachar={despachar} />
+      {children ? (
+        <Desplegable titulo={MAS_DETALLE} variante="enlace">
+          {children}
+        </Desplegable>
+      ) : null}
+    </Desplegable>
+  );
+}
+
+/** El paso a la vista, los puntitos y «Anterior» / «Siguiente» (o «Listo»): lo mismo en el desplegable y en la hoja. */
+function PasosDeLaAyuda({ pasos, indice, despachar }: { pasos: readonly PasoDeAyuda[]; indice: number; despachar: (a: AccionDeLaAyuda) => void }) {
+  const total = pasos.length;
+  const controles = controlesDelPaso(indice, total);
+  const paso = pasos[indiceDelPaso(indice, total)];
+  if (!paso) return null;
+  return (
+    <>
+      <View accessible accessibilityLabel={etiquetaDelPaso(indice, pasos)} accessibilityLiveRegion="polite">
         <Text style={estilos.contadorDelPaso}>{controles.contador}</Text>
         <Text style={estilos.tituloDelPaso}>{paso.titulo}</Text>
         <Text style={estilos.parrafo}>{paso.texto}</Text>
@@ -773,12 +789,45 @@ export function AyudaPorPasos({ titulo, pasos, children }: { titulo: string; pas
           />
         </View>
       </View>
-      {children ? (
-        <Desplegable titulo={MAS_DETALLE} variante="enlace">
-          {children}
-        </Desplegable>
-      ) : null}
-    </Desplegable>
+    </>
+  );
+}
+
+/**
+ * La misma ayuda por pasos detrás de un botón redondo con el (?) (crítica de Dirección del 2026-12-03, «Mi evolución»: el
+ * desplegable ocupaba mucho). Se reconoce como tocable: el (?) en el acento, con borde y 48 dp de toque; TalkBack lo lee
+ * como botón con el título de la ayuda. Abre una hoja con los pasos; «Listo» en el último paso o «Cerrar» la cierran.
+ */
+export function BotonDeAyuda({ titulo, pasos }: { titulo: string; pasos: readonly PasoDeAyuda[] }) {
+  const total = pasos.length;
+  const [estado, despachar] = useReducer((e: EstadoDeLaAyuda, a: AccionDeLaAyuda) => ayudaTras(e, a, total), AYUDA_PLEGADA);
+  const cerrar = () => {
+    if (estado.abierta) despachar({ tipo: 'alternar' });
+  };
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={titulo}
+        accessibilityHint="Abre la ayuda, en pasos"
+        onPress={() => despachar({ tipo: 'alternar' })}
+        hitSlop={4}
+        style={({ pressed }) => [estilos.botonDeAyuda, pressed && estilos.presionado]}
+      >
+        <Icono nombre="pregunta" tamano={24} tono="acento" />
+      </Pressable>
+      <Modal visible={estado.abierta} transparent animationType="fade" onRequestClose={cerrar}>
+        <View style={estilos.fondoDeLaHojaDeAyuda}>
+          <View style={estilos.hojaDeAyuda} accessibilityViewIsModal>
+            <Text style={estilos.tituloDeLaHojaDeAyuda} accessibilityRole="header">
+              {titulo}
+            </Text>
+            <PasosDeLaAyuda pasos={pasos} indice={estado.indice} despachar={despachar} />
+            <Boton texto="Cerrar" tipo="enlace" onPress={cerrar} />
+          </View>
+        </View>
+      </Modal>
+    </>
   );
 }
 
@@ -995,6 +1044,11 @@ export const estilos = estilosPorTema((COLOR) => ({
   puntoDelPasoActual: { backgroundColor: COLOR.acento },
   // Los dos botones lado a lado; con letra grande, cada uno baja a su línea entero.
   botonesDelPaso: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10 },
+  // El (?) de «Mi evolución»: redondo, con borde en el acento y 48 dp de toque (40 a la vista + hitSlop).
+  botonDeAyuda: { width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: COLOR.acento, alignItems: 'center', justifyContent: 'center' },
+  fondoDeLaHojaDeAyuda: { flex: 1, justifyContent: 'flex-end', backgroundColor: COLOR.velo, padding: 12 },
+  hojaDeAyuda: { borderRadius: 18, padding: 16, gap: 10, borderWidth: 1, borderColor: COLOR.borde, backgroundColor: COLOR.superficieElevada },
+  tituloDeLaHojaDeAyuda: { fontSize: 18, lineHeight: 24, fontWeight: '800', color: COLOR.texto },
   botonDelPaso: { flexGrow: 1, flexBasis: 130 },
   desplegable: { borderTopWidth: 1, borderTopColor: COLOR.borde, marginTop: 8 },
   desplegableConVidrio: { borderTopColor: COLOR.vidrioFilo },

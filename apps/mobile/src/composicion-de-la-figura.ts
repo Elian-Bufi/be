@@ -87,6 +87,25 @@ export const MAPA = {
   relleno: { horizontal: 8, vertical: 6 },
 } as const;
 
+/** El ancho promedio de una letra del rótulo (en semibold), como fracción de su tamaño: una estimación conservadora. */
+export const ANCHO_DE_LA_LETRA = 0.6;
+/** Lo mínimo a que se achica el nombre de un sitio para que su palabra más larga entre entera, en sp. */
+export const LETRA_MINIMA_DEL_ROTULO = 9;
+
+/**
+ * Crítica de Dirección del 2026-12-03 (prueba de la 0.35): los nombres de los sitios partían una palabra por la mitad
+ * («Subesca pular», «Supraespina l»). El rótulo corta entre palabras; si su palabra más larga no entra a lo ancho de la
+ * tarjeta con la letra de la persona, se achica la letra (de a medio punto, hasta 9 sp) en vez de partirla. Si ni así
+ * entra, la pantalla parte con guion (`android_hyphenationFrequency`), nunca sin él.
+ */
+export function letraDelRotulo(rotulo: string, anchoUtil: number, escalaDeLetra = 1, letra: number = MAPA.letra.nombre): number {
+  const larga = Math.max(0, ...rotulo.split(/\s+/).map((p) => p.length));
+  if (larga === 0 || anchoUtil <= 0) return letra;
+  const porPunto = larga * ANCHO_DE_LA_LETRA * Math.max(1, escalaDeLetra);
+  if (porPunto * letra <= anchoUtil) return letra;
+  return Math.max(LETRA_MINIMA_DEL_ROTULO, Math.floor((anchoUtil / porPunto) * 2) / 2);
+}
+
 /**
  * Los sitios de los miembros: van en la columna de la izquierda del mapa. Los demás, los del tronco, en la de la derecha.
  * Es una regla del dibujo, no de la anatomía: ningún sitio se mueve.

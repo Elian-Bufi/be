@@ -41,7 +41,6 @@
  * número con signo. El lector de pantalla no recorre la figura: los mismos datos, completos, están en la lista de la
  * toma, en la pantalla que la contiene.
  */
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   colorDeLaCapa,
   COLORES_DE_LA_FIGURA,
@@ -56,14 +55,13 @@ import {
   type SexoParaLosCalculos,
 } from '@be/domain';
 import { medidaConUnDecimal } from '../formato';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View, type ImageSourcePropType } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop, Text as TextoSvg } from 'react-native-svg';
 import { useApariencia } from '../apariencia';
-import { componerLaFigura, componerLaFiguraDeZona, familiaQueSeVe, MAPA, partesDelValor, sitioTocado, type ComposicionDeLaFigura, type FamiliaDeLaFigura, type FiguraDeLaZona, type SitioDeLaFigura, type TarjetaDeLaFigura } from '../composicion-de-la-figura';
+import { componerLaFigura, componerLaFiguraDeZona, familiaQueSeVe, letraDelRotulo, MAPA, partesDelValor, sitioTocado, type ComposicionDeLaFigura, type FamiliaDeLaFigura, type FiguraDeLaZona, type SitioDeLaFigura, type TarjetaDeLaFigura } from '../composicion-de-la-figura';
 import { ANILLO_EN_EL_TELEFONO, arcoDeLaElipse, GUIA_EN_EL_TELEFONO, PLIEGUE_EN_EL_TELEFONO, PLIEGUE_POSTERIOR_EN_EL_TELEFONO, trazoDeLaGuia } from '../dibujo-de-la-figura';
-import { figuraGuardada, figuraQueSeDibuja, textosDeLaFigura, type FiguraDeLaPersona } from '../figura-de-la-persona';
-import { useSeleccionRecordada } from '../lecturas';
+import { figuraQueSeDibuja, type FiguraDeLaPersona } from '../figura-de-la-persona';
 import { PALETAS, type Tema } from '../tema';
 import { esSitioDeLaFigura } from '../disposicion-de-la-toma';
 import { Boton, Segmentos } from '../ui';
@@ -85,7 +83,6 @@ const IMAGEN_DE_LA_ZONA: Readonly<Record<SexoDeLaLamina, Readonly<Record<'TREN_S
     TREN_INFERIOR: require('../../assets/figura/mujer-tren-inferior.png') as ImageSourcePropType,
   },
 };
-const CLAVE_DE_LA_FIGURA = 'be-figura-de-la-toma';
 
 /**
  * Cuánto se ve el cuerpo (DL-118): en Azul noche, el blanco del cuerpo competía con los valores y el cian; atenuado, los
@@ -137,23 +134,29 @@ const CORRIMIENTOS_DEL_CONTORNO: readonly (readonly [number, number])[] = [
 export function FiguraDeLaToma({
   token,
   sexoDelPerfil,
+  sexoDeLaToma,
   medidas,
   elegida,
   alElegir,
   verSuProgreso,
+  alLado,
 }: {
   token: string;
   /** DL-208: el sexo del perfil; `undefined` mientras se lee, `null` si no lo dijo o no se pudo leer. */
   sexoDelPerfil: SexoParaLosCalculos | null | undefined;
+  /** 2026-12-03: el sexo de las fórmulas de las tomas, si el perfil no lo dice (`sexoDeLasFormulas`). */
+  sexoDeLaToma: SexoDeLaLamina | null;
   medidas: readonly MedidaDeLaToma[];
   /** La medida elegida, la misma de Progreso y de los indicadores; `null` sin elección. */
   elegida: string | null;
   alElegir: (metrica: string | null) => void;
   verSuProgreso: (m: MedidaDeLaToma) => void;
+  /** Lo que va a la derecha de la fila de controles: el (?) de la ayuda de la pantalla (2026-12-03). */
+  alLado?: ReactNode;
 }) {
   const { tema } = useApariencia();
   const { fontScale } = useWindowDimensions();
-  const [sexo, setSexo] = useSexoDeLaFigura(token, sexoDelPerfil);
+  const sexo = useSexoDeLaFigura(sexoDelPerfil, sexoDeLaToma);
   const conValor = new Set(medidas.map((m) => m.metrica));
   const hayPerimetros = TARJETAS_DE_PERIMETROS.ENTERO.flat().some((c) => conValor.has(c));
   const hayPliegues = TARJETAS_DE_PLIEGUES.ENTERO.flat().some((c) => conValor.has(c));
@@ -188,8 +191,7 @@ export function FiguraDeLaToma({
 
   return (
     <View>
-      {/* Una sola fila de controles arriba de la figura (AV2-20): la familia y, al lado, «Figura: Hombre | Mujer», con el
-          rótulo a la vista. Debajo, la lámina, con la figura entera desde AV2-19 (ENCUADRE, en composicion-de-la-figura.ts). */}
+      {/* Una sola fila de controles arriba de la figura (AV2-20): la familia y, a la derecha, el (?) de la ayuda. Debajo, la lámina, con la figura entera desde AV2-19 (ENCUADRE, en composicion-de-la-figura.ts). */}
       <ControlesDeLaFigura>
         {hayPerimetros && hayPliegues ? (
           <Segmentos
@@ -203,7 +205,8 @@ export function FiguraDeLaToma({
             alElegir={setFamilia}
           />
         ) : null}
-        <ElegirLaFigura sexo={sexo} alElegir={setSexo} />
+        {/* 2026-12-03: sin «Figura: Mujer»; la figura sale del sexo registrado. A la derecha, el (?) de la ayuda. */}
+        <AlFinalDeLaFila>{alLado}</AlFinalDeLaFila>
       </ControlesDeLaFigura>
       <View style={{ backgroundColor: lamina.fondo, borderRadius: 18, overflow: 'hidden', marginTop: 6, marginBottom: 8 }}>
         {/* Mientras se resuelve la figura, la lámina guarda su lugar: lo de abajo no salta. */}
@@ -229,41 +232,14 @@ export function FiguraDeLaToma({
 }
 
 /**
- * La figura de la persona, la misma en el mapa y en Progreso (DL-208, `figura-de-la-persona.ts`): lo elegido en la vista
- * (se recuerda mientras dure la sesión), el sexo del perfil, lo último elegido en este teléfono o, si no hay nada, Hombre
- * con «elegila». Es `null` hasta que se sabe todo eso: la pantalla no dibuja una figura y después la otra. Elegir una
- * vale para la vista y queda como «lo último elegido». Es solo el dibujo: no cambia ningún dato.
+ * La figura de la persona, la misma en el mapa y en Progreso (DL-208, `figura-de-la-persona.ts`). Desde el 2026-12-03 la
+ * persona no la elige: el sexo registrado en el perfil y, si no lo dijo, el de las fórmulas de sus tomas; si no hay
+ * ninguno, Hombre. Ya no se usa lo elegido antes en el teléfono (no era de la cuenta). Es `null` mientras se lee el
+ * perfil: la pantalla no dibuja una figura y después la otra. Es solo el dibujo: no cambia ningún dato.
  */
-export function useSexoDeLaFigura(token: string, sexoDelPerfil: SexoParaLosCalculos | null | undefined): readonly [FiguraDeLaPersona | null, (s: SexoDeLaLamina) => void] {
-  const [enLaVista, setEnLaVista] = useSeleccionRecordada<SexoDeLaLamina | null>(token, 'mi-evolucion:figura', null);
-  // `undefined` mientras se lee lo guardado.
-  const [ultima, setUltima] = useState<SexoDeLaLamina | null | undefined>(undefined);
-  useEffect(() => {
-    let vigente = true;
-    AsyncStorage.getItem(CLAVE_DE_LA_FIGURA)
-      .then((v) => {
-        if (vigente) setUltima(figuraGuardada(v));
-      })
-      .catch(() => {
-        if (vigente) setUltima(null);
-      });
-    return () => {
-      vigente = false;
-    };
-  }, []);
-  const elegir = useCallback(
-    (s: SexoDeLaLamina) => {
-      setEnLaVista(s);
-      setUltima(s);
-      AsyncStorage.setItem(CLAVE_DE_LA_FIGURA, s).catch(() => undefined);
-    },
-    [setEnLaVista],
-  );
-  const resuelta = enLaVista !== null || (sexoDelPerfil !== undefined && ultima !== undefined);
-  const figura = resuelta ? figuraQueSeDibuja({ enLaVista, delPerfil: sexoDelPerfil ?? null, ultima: ultima ?? null }) : null;
-  return [figura, elegir] as const;
+export function useSexoDeLaFigura(sexoDelPerfil: SexoParaLosCalculos | null | undefined, sexoDeLaToma: SexoDeLaLamina | null): FiguraDeLaPersona | null {
+  return useMemo(() => (sexoDelPerfil === undefined ? null : figuraQueSeDibuja({ delPerfil: sexoDelPerfil, deLaToma: sexoDeLaToma })), [sexoDelPerfil, sexoDeLaToma]);
 }
-
 /**
  * La fila de controles de la figura (AV2-20), en el mapa y en Progreso: los controles juntos, arriba, y si no entran en
  * una línea (letra grande, 360 dp), el segundo baja.
@@ -272,34 +248,11 @@ export function ControlesDeLaFigura({ children }: { children: ReactNode }) {
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 6, marginTop: 6 }}>{children}</View>;
 }
 
-/**
- * El control de la figura, arriba del dibujo y con su rótulo a la vista (AV2-20): «Figura: Mujer», un solo toque de
- * 48 dp que pasa a la otra figura (propuesta del 2026-12-02: entra en la misma fila que «Perímetros | Pliegues»). Con la
- * figura por omisión dice además «· elegila». TalkBack lee de dónde sale («según tu perfil») y que es solo el dibujo.
- * Mientras la figura se resuelve, guarda su lugar.
- */
-export function ElegirLaFigura({ sexo, alElegir }: { sexo: FiguraDeLaPersona | null; alElegir: (s: SexoDeLaLamina) => void }) {
-  const { tema } = useApariencia();
-  const paleta = PALETAS[tema];
-  if (!sexo) return <View style={{ minHeight: 48, minWidth: 112 }} />;
-  const textos = textosDeLaFigura(sexo);
-  return (
-    <Pressable
-      onPress={() => alElegir(textos.otra)}
-      accessibilityRole="button"
-      accessibilityLabel={textos.paraLeer}
-      accessibilityHint={textos.pista}
-      style={({ pressed }) => [{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 4 }, pressed && { opacity: 0.7 }]}
-    >
-      <Text style={{ fontSize: 14, lineHeight: 20, color: paleta.tenue }}>
-        <Text style={{ fontWeight: '700' }}>{`${COPY_ANTROPOMETRIA.figura}:`}</Text>
-        <Text style={{ fontWeight: '800', color: paleta.acento }}>{` ${textos.nombre}`}</Text>
-        {textos.aviso ? <Text>{` · ${textos.aviso}`}</Text> : null}
-      </Text>
-    </Pressable>
-  );
+/** Lo que va al final de la fila de controles, pegado a la derecha (el (?) de la ayuda). */
+export function AlFinalDeLaFila({ children }: { children?: ReactNode }) {
+  if (!children) return null;
+  return <View style={{ marginLeft: 'auto' }}>{children}</View>;
 }
-
 /**
  * El detalle de un sitio del mapa, al tocarlo: el valor, el cambio respecto de la anterior comparable con su fecha, la
  * clase del dato si no es medido, y «Ver su progreso», que abre la vista Progreso en su zona.
@@ -409,6 +362,9 @@ function TarjetaDelMapa({
   const fila = tarjeta.filas[0]!;
   const { sitio } = fila;
   const { numero: cifra, unidad } = partesDelValor(sitio.valor);
+  // 2026-12-03: el nombre corta entre palabras; si su palabra más larga no entra, se achica la letra (`letraDelRotulo`).
+  const { fontScale } = useWindowDimensions();
+  const letra = letraDelRotulo(sitio.rotulo, tarjeta.ancho - 2 * MAPA.relleno.horizontal, fontScale);
   return (
     <Pressable
       onPress={() => alternar(sitio.clave)}
@@ -431,7 +387,12 @@ function TarjetaDelMapa({
         ...sombraDeVidrio(lamina.sombra),
       })}
     >
-      <Text style={{ fontSize: MAPA.letra.nombre, lineHeight: MAPA.interlinea.nombre, color: lamina.nombre, fontWeight: elegida ? '800' : '600' }} numberOfLines={fila.lineasDelRotulo}>
+      <Text
+        style={{ fontSize: letra, lineHeight: letra === MAPA.letra.nombre ? MAPA.interlinea.nombre : Math.round(letra * 1.34), color: lamina.nombre, fontWeight: elegida ? '800' : '600' }}
+        numberOfLines={fila.lineasDelRotulo}
+        textBreakStrategy="balanced"
+        android_hyphenationFrequency="normal"
+      >
         {sitio.rotulo}
       </Text>
       <Text style={{ fontSize: MAPA.letra.valor, lineHeight: MAPA.interlinea.valor, fontWeight: '800', color: lamina.valor, fontVariant: ['tabular-nums'] }} numberOfLines={1}>

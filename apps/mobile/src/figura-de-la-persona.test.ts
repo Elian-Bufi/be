@@ -1,47 +1,46 @@
 /**
- * DL-208 · la figura de «Mi evolución» sigue el sexo declarado (propuesta de Antropometría del 2026-12-02, A2): lo
- * elegido en la vista, después el perfil, después lo último elegido y, por último, Hombre con «elegila». «Prefiero no
- * decirlo» no elige un dibujo.
+ * DL-208 · la figura de «Mi evolución» sigue el sexo registrado (propuesta de Antropometría del 2026-12-02, A2). Desde el
+ * 2026-12-03 (críticas de Dirección a la 0.35) la persona no la elige: el perfil y, si no lo dice, el sexo de las fórmulas
+ * de sus tomas; si no hay ninguno, Hombre. «Prefiero no decirlo» no elige un dibujo. Lo elegido antes en el teléfono ya no
+ * cuenta (no era de la cuenta: así la de Diego, un hombre, salía «Mujer»).
  *
  * Uso: cd apps/mobile && npx jest src/figura-de-la-persona.test.ts --runInBand (después de construir @be/domain).
  */
 import { describe, expect, test } from '@jest/globals';
-import { figuraGuardada, figuraQueSeDibuja, textosDeLaFigura } from './figura-de-la-persona';
+import { nombreDeMetodo } from '@be/domain';
+import { figuraQueSeDibuja, sexoDeLasFormulas } from './figura-de-la-persona';
 
-describe('DL-208 · qué figura se dibuja', () => {
-  test('lo elegido en la vista manda sobre el perfil y sobre lo guardado', () => {
-    expect(figuraQueSeDibuja({ enLaVista: 'HOMBRE', delPerfil: 'FEMENINO', ultima: 'MUJER' })).toEqual({ sexo: 'HOMBRE', origen: 'VISTA' });
-    expect(figuraQueSeDibuja({ enLaVista: 'MUJER', delPerfil: null, ultima: null })).toEqual({ sexo: 'MUJER', origen: 'VISTA' });
+describe('qué figura se dibuja', () => {
+  test('el perfil manda: Femenino es Mujer y Masculino es Hombre, digan lo que digan las fórmulas', () => {
+    expect(figuraQueSeDibuja({ delPerfil: 'FEMENINO', deLaToma: 'HOMBRE' })).toEqual({ sexo: 'MUJER', origen: 'PERFIL' });
+    expect(figuraQueSeDibuja({ delPerfil: 'MASCULINO', deLaToma: null })).toEqual({ sexo: 'HOMBRE', origen: 'PERFIL' });
   });
 
-  test('sin elección en la vista, el perfil: Femenino es Mujer y Masculino es Hombre, aunque se haya elegido otra antes', () => {
-    expect(figuraQueSeDibuja({ enLaVista: null, delPerfil: 'FEMENINO', ultima: 'HOMBRE' })).toEqual({ sexo: 'MUJER', origen: 'PERFIL' });
-    expect(figuraQueSeDibuja({ enLaVista: null, delPerfil: 'MASCULINO', ultima: 'MUJER' })).toEqual({ sexo: 'HOMBRE', origen: 'PERFIL' });
+  test('sin perfil o con «Prefiero no decirlo», el sexo de las fórmulas de la toma; si no hay, Hombre', () => {
+    expect(figuraQueSeDibuja({ delPerfil: null, deLaToma: 'HOMBRE' })).toEqual({ sexo: 'HOMBRE', origen: 'TOMA' });
+    expect(figuraQueSeDibuja({ delPerfil: 'NO_INDICA', deLaToma: 'MUJER' })).toEqual({ sexo: 'MUJER', origen: 'TOMA' });
+    expect(figuraQueSeDibuja({ delPerfil: 'NO_INDICA', deLaToma: null })).toEqual({ sexo: 'HOMBRE', origen: 'OMISION' });
+    expect(figuraQueSeDibuja({ delPerfil: null, deLaToma: null })).toEqual({ sexo: 'HOMBRE', origen: 'OMISION' });
+  });
+});
+
+describe('el sexo de las fórmulas de las tomas', () => {
+  // Métodos del catálogo de BE que dependen del sexo (`nombres-de-metricas.ts`): Yuhasz-Carter, hombres y mujeres.
+  const HOMBRES = '3e0b1b56-6e0a-4d1a-8f1a-6a6d2b6a4f15';
+  const MUJERES = '3e0b1b56-6e0a-4d1a-8f1a-6a6d2b6a4f16';
+  const toma = (...ids: (string | null)[]) => ({ derivadas: ids.map((methodVersionId) => ({ actual: { grupo: { methodVersionId } } })) });
+
+  test('sin fórmulas que dependan del sexo, nada', () => {
+    expect(sexoDeLasFormulas([])).toBeNull();
+    expect(sexoDeLasFormulas([toma(null), { derivadas: [] }])).toBeNull();
   });
 
-  test('sin perfil o con «Prefiero no decirlo», lo último elegido; si no hay, Hombre por omisión', () => {
-    expect(figuraQueSeDibuja({ enLaVista: null, delPerfil: null, ultima: 'MUJER' })).toEqual({ sexo: 'MUJER', origen: 'ULTIMA' });
-    expect(figuraQueSeDibuja({ enLaVista: null, delPerfil: 'NO_INDICA', ultima: 'MUJER' })).toEqual({ sexo: 'MUJER', origen: 'ULTIMA' });
-    expect(figuraQueSeDibuja({ enLaVista: null, delPerfil: 'NO_INDICA', ultima: null })).toEqual({ sexo: 'HOMBRE', origen: 'OMISION' });
-    expect(figuraQueSeDibuja({ enLaVista: null, delPerfil: null, ultima: null })).toEqual({ sexo: 'HOMBRE', origen: 'OMISION' });
-  });
-
-  test('lo guardado vale solo si es una de las dos figuras', () => {
-    expect(figuraGuardada('MUJER')).toBe('MUJER');
-    expect(figuraGuardada('HOMBRE')).toBe('HOMBRE');
-    expect(figuraGuardada(null)).toBeNull();
-    expect(figuraGuardada('mujer')).toBeNull();
-    expect(figuraGuardada('NO_INDICA')).toBeNull();
-  });
-
-  test('los textos: «elegila» solo con la figura por omisión; el lector dice de dónde sale y que es solo el dibujo', () => {
-    const porOmision = textosDeLaFigura({ sexo: 'HOMBRE', origen: 'OMISION' });
-    expect(porOmision).toMatchObject({ nombre: 'Hombre', aviso: 'elegila', otra: 'MUJER' });
-    expect(porOmision.paraLeer).toBe('Figura: Hombre, la de la lámina; podés elegir la tuya');
-    const delPerfil = textosDeLaFigura({ sexo: 'MUJER', origen: 'PERFIL' });
-    expect(delPerfil).toMatchObject({ nombre: 'Mujer', aviso: null, otra: 'HOMBRE' });
-    expect(delPerfil.paraLeer).toBe('Figura: Mujer, según tu perfil');
-    expect(delPerfil.pista).toBe('Pasa a la figura de hombre. Es solo el dibujo: no cambia ningún dato.');
-    for (const origen of ['VISTA', 'PERFIL', 'ULTIMA'] as const) expect(textosDeLaFigura({ sexo: 'MUJER', origen }).aviso).toBeNull();
+  test('una toma con fórmulas de hombres da Hombre; de mujeres, Mujer; vale la primera que lo diga', () => {
+    expect(nombreDeMetodo(HOMBRES)).toBe('Yuhasz-Carter, hombres');
+    expect(sexoDeLasFormulas([toma(HOMBRES)])).toBe('HOMBRE');
+    expect(sexoDeLasFormulas([toma(MUJERES)])).toBe('MUJER');
+    expect(sexoDeLasFormulas([toma(null), toma(MUJERES), toma(HOMBRES)])).toBe('MUJER');
+    // Una toma que se contradice no decide: sigue con la siguiente.
+    expect(sexoDeLasFormulas([toma(HOMBRES, MUJERES), toma(HOMBRES)])).toBe('HOMBRE');
   });
 });
