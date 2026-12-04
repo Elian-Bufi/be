@@ -35,16 +35,17 @@ import {
   type RegistroDeComida,
   type Resultado,
 } from '@be/domain';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Pressable, ScrollView, Text, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, Pressable, ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { api } from '../api';
-import { anuncioDeLaOpcion, controlesDelCarrusel, desplazamientoDe, indiceDeLaOpcion, indiceDesdeDesplazamiento, indiceValido, medidasDelCarrusel, opcionesVistas, SEPARACION_ENTRE_TARJETAS } from '../carrusel-de-opciones';
+import { anuncioDeLaOpcion, controlesDelCarrusel, desplazamientoDe, indiceDeLaOpcion, indiceDesdeDesplazamiento, indiceValido, medidasDelCarrusel, opcionesVistas, posicionDeLaOpcion, SEPARACION_ENTRE_TARJETAS } from '../carrusel-de-opciones';
 import { intentoDeLaComida } from '../comando-de-registro';
 import { anchoDeLaFichaDeComida, comidaPedidaOElegida, comidaQueSeMuestra, comidaRegistrada, desplazamientoDelRenglon, etiquetaDeLaComida, LETRA_DE_LA_FICHA, registroDeLaComida, RELLENO_DE_LA_FICHA, SEPARACION_DE_LAS_FICHAS } from '../comidas-de-hoy';
 import { useDiaDeLaApi } from '../dia-de-la-api';
 import { Ejemplo, useEjemplosVisibles } from '../ejemplo';
 import { seMuestraElEjemplo, vacioDelPlan } from '../ejemplos-en-el-telefono';
 import { Cargando, ErrorConReintento, SinActualizar } from '../estados';
+import { hora } from '../formato';
 import { Flecha, IconoDeCamara, IconoDePlato, IconoDeRegistrado, IconoSinRegistro } from '../iconos-de-nutricion';
 import { ImagenDeMedio } from '../imagen-de-medio';
 import { esIncierto, falloDe } from '../intento';
@@ -53,7 +54,7 @@ import { useMovimientoReducido } from '../movimiento-reducido';
 import { useAccesoRetirado, useSesionPerdida, type Ir, type Salida } from '../navegacion';
 import { CajaInformativa, FilaQueAbre, FranjaDeMacros } from '../piezas-de-nutricion';
 import { BarritasDelDia } from './barritas-del-dia';
-import { ahoraEnElServidor, registrarComida, useDeshacer } from '../registro-de-comidas';
+import { ahoraEnElServidor, rectificarCantidades, registrarComida, useDeshacer } from '../registro-de-comidas';
 import { AYUDA_DE_LA_COMIDA_DEL_PLAN } from '../pasos-de-las-ayudas';
 import { TEXTOS_DE_LA_VUELTA } from '../textos-de-la-vuelta';
 import { Aviso, Boton, COLOR, EstadoVacio, estilosPorTema, Insignia, Parrafo, Superficie } from '../ui';
@@ -217,6 +218,11 @@ function DiaDeNutricion({
     AccessibilityInfo.announceForAccessibility(textoDeComidaRegistrada(nombre));
     actualizar(false);
   };
+  // Las porciones del plan confirmadas desde Hoy: el registro nuevo suma enseguida en las barritas, y se vuelve a leer.
+  const alConfirmar = (mealId: string, registro: RegistroDeComida) => {
+    setRecientes((r) => ({ ...r, [mealId]: registro }));
+    actualizar(false);
+  };
   const alDeshacer = (mealId: string) => {
     setRecientes((r) => Object.fromEntries(Object.entries(r).filter(([id]) => id !== mealId)));
     avisar({ tipo: 'exito', texto: COPY_REGISTRO_DE_COMIDAS.deshecho });
@@ -281,6 +287,7 @@ function DiaDeNutricion({
               sesionPerdida={sesionPerdida}
               accesoRetirado={accesoRetirado}
               alRegistrar={(registro) => alRegistrar(comida.mealId, registro, comida.label)}
+              alConfirmar={(registro) => alConfirmar(comida.mealId, registro)}
               alDeshacer={() => alDeshacer(comida.mealId)}
               alPlanCambio={() => {
                 avisar({ tipo: 'info', texto: COPY_NUTRICION.planCambio });
@@ -373,6 +380,7 @@ function ComidaDeHoy({
   sesionPerdida,
   accesoRetirado,
   alRegistrar,
+  alConfirmar,
   alDeshacer,
   alPlanCambio,
   alActualizar,
@@ -388,13 +396,26 @@ function ComidaDeHoy({
   sesionPerdida: AlPerderLaSesion;
   accesoRetirado: AlPerderLaSesion;
   alRegistrar: (registro: RegistroDeComida) => void;
+  alConfirmar: (registro: RegistroDeComida) => void;
   alDeshacer: () => void;
   alPlanCambio: () => void;
   alActualizar: () => void;
   alMirar?: (opcion: OpcionConMacros | null) => void;
 }) {
   if (registro || comida.recordId) {
-    return <ComidaRegistrada token={token} comida={comida} registro={registro} sesionPerdida={sesionPerdida} ir={ir} alDeshacer={alDeshacer} alActualizar={alActualizar} />;
+    return (
+      <ComidaRegistrada
+        token={token}
+        comida={comida}
+        registro={registro}
+        sesionPerdida={sesionPerdida}
+        accesoRetirado={accesoRetirado}
+        ir={ir}
+        alDeshacer={alDeshacer}
+        alActualizar={alActualizar}
+        alConfirmar={alConfirmar}
+      />
+    );
   }
   return (
     <OpcionesDeLaComida
@@ -564,7 +585,6 @@ function CarruselDeOpciones({
   const [ancho, setAncho] = useState(0);
   const lista = useRef<ScrollView>(null);
   const medidas = medidasDelCarrusel(ancho, total);
-  const controles = controlesDelCarrusel(indice, total);
   // Solo la opción a la vista pide su imagen; la que ya estuvo a la vista la conserva (cada acceso queda en la API).
   const vistas = useRef<ReadonlySet<string>>(new Set());
   vistas.current = opcionesVistas(vistas.current, opciones[indice]?.optionId);
@@ -614,20 +634,6 @@ function CarruselDeOpciones({
   if (total === 0) return null;
   return (
     <View>
-      {controles.contador && controles.anterior && controles.siguiente ? (
-        <View style={estilos.controles}>
-          <BotonDeFlecha hacia="izquierda" texto={controles.anterior.etiqueta} habilitado={controles.anterior.habilitada} onPress={() => elegir(indice - 1, true)} />
-          <View style={estilos.centroDeLosControles}>
-            <Text style={estilos.contador}>{controles.contador}</Text>
-            <View style={estilos.puntos} accessible={false} importantForAccessibility="no-hide-descendants">
-              {controles.puntos.map((lleno, k) => (
-                <View key={opciones[k]?.optionId ?? k} style={[estilos.punto, lleno && estilos.puntoElegido]} />
-              ))}
-            </View>
-          </View>
-          <BotonDeFlecha hacia="derecha" texto={controles.siguiente.etiqueta} habilitado={controles.siguiente.habilitada} onPress={() => elegir(indice + 1, true)} />
-        </View>
-      ) : null}
       <View onLayout={(e) => setAncho(Math.floor(e.nativeEvent.layout.width))}>
         {ancho > 0 ? (
           <ScrollView
@@ -644,26 +650,47 @@ function CarruselDeOpciones({
             contentOffset={{ x: inicio.current ?? 0, y: 0 }}
             onMomentumScrollEnd={alDetenerse}
           >
-            {opciones.map((o, i) => (
-              <View
-                key={o.optionId}
-                style={[estilos.lugarDeTarjeta, { width: medidas.anchoDeTarjeta, marginRight: i < total - 1 ? SEPARACION_ENTRE_TARJETAS : 0 }]}
-                // Solo la tarjeta a la vista la recorre el lector: las otras se alcanzan con las flechas.
-                importantForAccessibility={i === indice ? 'auto' : 'no-hide-descendants'}
-                accessibilityElementsHidden={i !== indice}
-              >
-                <TarjetaDeOpcion
-                  token={token}
-                  opcion={o}
-                  cargarImagen={vistas.current.has(o.optionId)}
-                  sesionPerdida={sesionPerdida}
-                  registrando={registrando === o.optionId}
-                  otraRegistrando={registrando !== null && registrando !== o.optionId}
-                  alVerDetalle={() => alVerDetalle(o)}
-                  alComer={() => alComer(o)}
-                />
-              </View>
-            ))}
+            {opciones.map((o, i) => {
+              // Maqueta aprobada (2026-12-04): las flechas y los puntitos van sobre la foto de cada tarjeta, y «1 de 3» al
+              // lado del nombre. Cada tarjeta lleva los de su lugar: en la primera, «Opción anterior» deshabilitada.
+              const controles = controlesDelCarrusel(i, total);
+              return (
+                <View
+                  key={o.optionId}
+                  style={[estilos.lugarDeTarjeta, { width: medidas.anchoDeTarjeta, marginRight: i < total - 1 ? SEPARACION_ENTRE_TARJETAS : 0 }]}
+                  // Solo la tarjeta a la vista la recorre el lector: las otras se alcanzan con las flechas.
+                  importantForAccessibility={i === indice ? 'auto' : 'no-hide-descendants'}
+                  accessibilityElementsHidden={i !== indice}
+                >
+                  <TarjetaDeOpcion
+                    token={token}
+                    opcion={o}
+                    posicion={posicionDeLaOpcion(i, total)}
+                    contador={controles.contador}
+                    cargarImagen={vistas.current.has(o.optionId)}
+                    sesionPerdida={sesionPerdida}
+                    registrando={registrando === o.optionId}
+                    otraRegistrando={registrando !== null && registrando !== o.optionId}
+                    alVerDetalle={() => alVerDetalle(o)}
+                    alComer={() => alComer(o)}
+                  >
+                    {controles.contador && controles.anterior && controles.siguiente ? (
+                      <>
+                        <View style={estilos.capaDeFlechas} pointerEvents="box-none">
+                          <BotonDeFlecha hacia="izquierda" texto={controles.anterior.etiqueta} habilitado={controles.anterior.habilitada} onPress={() => elegir(i - 1, true)} />
+                          <BotonDeFlecha hacia="derecha" texto={controles.siguiente.etiqueta} habilitado={controles.siguiente.habilitada} onPress={() => elegir(i + 1, true)} />
+                        </View>
+                        <View style={estilos.puntos} accessible={false} importantForAccessibility="no-hide-descendants">
+                          {controles.puntos.map((lleno, k) => (
+                            <View key={opciones[k]?.optionId ?? k} style={[estilos.punto, lleno && estilos.puntoElegido]} />
+                          ))}
+                        </View>
+                      </>
+                    ) : null}
+                  </TarjetaDeOpcion>
+                </View>
+              );
+            })}
           </ScrollView>
         ) : null}
       </View>
@@ -680,31 +707,48 @@ function CarruselDeOpciones({
 function TarjetaDeOpcion({
   token,
   opcion,
+  posicion,
+  contador,
   cargarImagen,
   sesionPerdida,
   registrando,
   otraRegistrando,
   alVerDetalle,
   alComer,
+  children,
 }: {
   token: string;
   opcion: OpcionConMacros;
+  /** «1 de 3» al lado del nombre, o `null` con una sola opción. */
+  posicion: string | null;
+  /** «Opción 1 de 3», lo que lee TalkBack en lugar de «1 de 3». */
+  contador: string | null;
   cargarImagen: boolean;
   sesionPerdida: AlPerderLaSesion;
   registrando: boolean;
   otraRegistrando: boolean;
   alVerDetalle: () => void;
   alComer: () => void;
+  /** Las flechas y los puntitos, que van sobre la foto. */
+  children?: ReactNode;
 }) {
   const mediaId = opcion.image?.mediaId ?? null;
   // Crítica de Dirección a la 0.36 (2026-12-04): el nombre arriba y la foto a todo el ancho de la tarjeta; «Ver detalle»
   // pasa a un botoncito sobre la foto, en la esquina de abajo a la derecha (antes se comía un tercio del renglón). Sin
-  // foto, una caja del mismo tamaño con el plato: la tarjeta no cambia de forma.
+  // foto, una caja del mismo tamaño con el plato: la tarjeta no cambia de forma. Con la maqueta aprobada, «1 de 3» va a la
+  // derecha del nombre y las flechas y los puntitos, sobre la foto.
   return (
     <View style={estilos.opcion}>
-      <Text style={estilos.nombreDeOpcion} numberOfLines={2}>
-        {opcion.label}
-      </Text>
+      <View style={estilos.cabezaDeOpcion}>
+        <Text style={estilos.nombreDeOpcion} numberOfLines={2}>
+          {opcion.label}
+        </Text>
+        {posicion ? (
+          <Text style={estilos.posicion} accessibilityLabel={contador ?? posicion}>
+            {posicion}
+          </Text>
+        ) : null}
+      </View>
       <View style={estilos.marcoDeLaFoto}>
         {mediaId ? (
           <ImagenDeMedio token={token} mediaId={mediaId} cargar={cargarImagen} sesionPerdida={sesionPerdida} rotulo={COPY_REGISTRO_DE_COMIDAS.imagenDeReferencia} proporcion={PROPORCION_DE_LA_FOTO} rotuloVisible={false} liviana />
@@ -713,6 +757,7 @@ function TarjetaDeOpcion({
             <IconoDePlato color={COLOR.azul} tamano={48} />
           </View>
         )}
+        {children}
         <Pressable accessibilityRole="button" accessibilityLabel={`${COPY_REGISTRO_DE_COMIDAS.verDetalle}: ${opcion.label}`} onPress={alVerDetalle} hitSlop={6} style={({ pressed }) => [estilos.verDetalle, pressed && estilos.presionada]}>
           <Text style={estilos.textoVerDetalle}>{COPY_REGISTRO_DE_COMIDAS.verDetalle}</Text>
           <Flecha color={COLOR.acento} hacia="derecha" tamano={16} />
@@ -727,7 +772,10 @@ function TarjetaDeOpcion({
   );
 }
 
-/** Una flecha del carrusel: 48 dp de toque, con su nombre para el lector, y deshabilitada en el extremo. */
+/**
+ * Una flecha del carrusel, sobre la foto (maqueta aprobada, 2026-12-04): 48 dp de toque, centrada a un costado, con un
+ * círculo de 34 dp opaco que se lee sobre cualquier foto; con su nombre para el lector y deshabilitada en el extremo.
+ */
 function BotonDeFlecha({ hacia, texto, habilitado, onPress }: { hacia: 'izquierda' | 'derecha'; texto: string; habilitado: boolean; onPress: () => void }) {
   return (
     <Pressable
@@ -738,7 +786,9 @@ function BotonDeFlecha({ hacia, texto, habilitado, onPress }: { hacia: 'izquierd
       onPress={onPress}
       style={({ pressed }) => [estilos.flecha, !habilitado && estilos.flechaDeshabilitada, pressed && estilos.presionada]}
     >
-      <Flecha color={habilitado ? COLOR.acento : COLOR.tenue} hacia={hacia} />
+      <View style={estilos.circuloDeFlecha}>
+        <Flecha color={habilitado ? COLOR.texto : COLOR.tenue} hacia={hacia} tamano={18} />
+      </View>
     </Pressable>
   );
 }
@@ -762,77 +812,127 @@ function MiniaturaSinFoto() {
 // ─── Con registro ────────────────────────────────────────────────────────────────────────────────
 
 /**
- * La comida registrada: lo que se eligió, con su foto, y qué se sabe de las cantidades. Los macros previstos no se
- * muestran como consumidos. Una comida diferente dice «Macros sin calcular».
+ * La comida registrada (maqueta aprobada, 2026-12-04): una tarjeta con «Merienda registrada · 16:08», el nombre y la foto
+ * a todo el ancho. Los macros previstos no se muestran como consumidos.
+ * - **Sin confirmar** (lo que deja «Comí esta opción»): «Cantidades sin confirmar. Así no suma a lo de hoy», y justo
+ *   después «Comí las porciones del plan» con un toque (API-ING-05 con `PLAN_PORTIONS`, la rectificación que ya existe;
+ *   respuesta 1 de la maqueta) e «Informar otra cantidad», que lleva a completar las cantidades por ingrediente.
+ * - **Con lo consumido calculado**, sus macros, con el rótulo de que es lo que comió (una estimación).
+ * - **Una comida diferente** dice «Macros sin calcular».
  */
 function ComidaRegistrada({
   token,
   comida,
   registro,
   sesionPerdida,
+  accesoRetirado,
   ir,
   alDeshacer,
   alActualizar,
+  alConfirmar,
 }: {
   token: string;
   comida: Comida;
   registro: RegistroDeComida | null;
   sesionPerdida: AlPerderLaSesion;
+  accesoRetirado: AlPerderLaSesion;
   ir: Ir;
   alDeshacer: () => void;
   alActualizar: () => void;
+  /** Las porciones del plan quedaron confirmadas: el registro nuevo, para que sume enseguida. */
+  alConfirmar: (registro: RegistroDeComida) => void;
 }) {
-  const { width, fontScale } = useWindowDimensions();
   const deshacer = useDeshacer({ token, registro, sesionPerdida, alDeshacer, alActualizar });
+  const [confirmando, setConfirmando] = useState(false);
+  const [fallo, setFallo] = useState<{ readonly texto: string; readonly reintentar: boolean } | null>(null);
+  const montada = useRef(true);
+  useEffect(
+    () => () => {
+      montada.current = false;
+    },
+    [],
+  );
   const deUnaOpcion = registro?.kind === 'PLAN_OPTION';
   const opcion = registro?.option ?? null;
-  const posicion = opcion ? comida.options.findIndex((o) => o.optionId === opcion.optionId) : -1;
   const fotoId = deUnaOpcion ? (opcion?.image?.mediaId ?? null) : (registro?.evidence[0]?.mediaId ?? null);
   // La opción muestra su imagen o el respaldo; una comida diferente sin foto no muestra un marco vacío.
   const conImagen = deUnaOpcion || fotoId !== null;
-  // Con letra grande o en un teléfono angosto, la imagen va debajo del texto.
-  const apilada = fontScale >= 1.3 || width < 380;
   const estado = registro?.consumption?.status ?? null;
   const registroId = registro?.recordId ?? comida.recordId;
-  const titular = textoDeComidaRegistrada(comida.label);
+  const titular = registro ? COPY_REGISTRO_DE_COMIDAS.registradaALas(comida.label, hora(registro.occurredAt)) : textoDeComidaRegistrada(comida.label);
+
+  // «Comí las porciones del plan», con un toque: la misma rectificación que «Completar cantidades», con su propio intento.
+  async function confirmarLasPorciones() {
+    if (!registro) return;
+    setConfirmando(true);
+    setFallo(null);
+    const r = await rectificarCantidades(token, registro, { consumption: { status: 'PLAN_PORTIONS' }, expectedVersion: registro.version });
+    if (!montada.current) return;
+    setConfirmando(false);
+    if (sesionPerdida(r)) return;
+    if (r.ok) {
+      AccessibilityInfo.announceForAccessibility(COPY_REGISTRO_DE_COMIDAS.estadoDeCantidades.PLAN_PORTIONS);
+      return alConfirmar(r.datos.data);
+    }
+    if (accesoRetirado(r)) return;
+    if (esIncierto(r)) return setFallo({ texto: COPY_NUTRICION.noPudimosConfirmar, reintentar: true });
+    const f = falloDe(r);
+    setFallo({ texto: f.mensaje, reintentar: false });
+    if (f.tipo === 'actualizar') alActualizar();
+  }
+
   return (
     <View>
-      <View style={estilos.titular} accessible accessibilityRole="header" accessibilityLabel={titular}>
-        <IconoDeRegistrado color={COLOR.botonTexto} fondo={COLOR.acento} tamano={34} />
-        <Text style={estilos.textoDelTitular}>{titular}</Text>
-      </View>
-      {registro ? (
-        <Superficie style={[estilos.tarjetaRegistrada, apilada && estilos.tarjetaApilada]}>
-          <View style={estilos.textosRegistrados}>
+      <Superficie style={estilos.tarjetaRegistrada}>
+        <View style={estilos.titular} accessible accessibilityRole="header" accessibilityLabel={titular}>
+          <IconoDeRegistrado color={COLOR.botonTexto} fondo={COLOR.acento} tamano={22} />
+          <Text style={estilos.textoDelTitular}>{titular}</Text>
+        </View>
+        {registro ? (
+          <>
             <Text style={estilos.nombreRegistrado}>{deUnaOpcion ? (opcion?.label ?? comida.label) : COPY_REGISTRO_DE_COMIDAS.comisteAlgoDiferente}</Text>
-            {deUnaOpcion && posicion >= 0 && comida.options.length > 1 ? <Text style={estilos.posicion}>{COPY_REGISTRO_DE_COMIDAS.opcionDe(posicion + 1, comida.options.length)}</Text> : null}
             {!deUnaOpcion && registro.description ? <Text style={estilos.descripcion}>{registro.description}</Text> : null}
             {!deUnaOpcion && registro.approximateQuantity ? (
-              <Text style={estilos.posicion}>{`${COPY_REGISTRO_DE_COMIDAS.cantidadAproximadaInformada}: ${registro.approximateQuantity}`}</Text>
+              <Text style={estilos.cantidadInformada}>{`${COPY_REGISTRO_DE_COMIDAS.cantidadAproximadaInformada}: ${registro.approximateQuantity}`}</Text>
             ) : null}
-            <Insignia texto={COPY_REGISTRO_DE_COMIDAS.registrado} hecha etiqueta={comida.label} />
-          </View>
-          {conImagen ? (
-            <View style={apilada ? estilos.imagenApilada : estilos.imagenAlLado}>
+            {conImagen ? (
               <ImagenDeMedio
                 token={token}
                 mediaId={fotoId}
                 sesionPerdida={sesionPerdida}
                 rotulo={deUnaOpcion ? COPY_REGISTRO_DE_COMIDAS.imagenDeReferencia : COPY_REGISTRO_DE_COMIDAS.tuFoto}
-                proporcion={apilada ? 16 / 10 : 4 / 3}
-                respaldoCompacto={!apilada}
+                proporcion={2}
+                rotuloVisible={false}
                 liviana
               />
-            </View>
-          ) : null}
-        </Superficie>
-      ) : null}
-      {deUnaOpcion && estado === 'UNCONFIRMED' ? <CajaInformativa titulo={COPY_REGISTRO_DE_COMIDAS.cantidadesSinConfirmar} texto={COPY_REGISTRO_DE_COMIDAS.cantidadesSinConfirmarDetalle} /> : null}
-      {deUnaOpcion && estado !== null && estado !== 'UNCONFIRMED' ? <CajaInformativa titulo={COPY_REGISTRO_DE_COMIDAS.estadoDeCantidades[estado]} /> : null}
-      {registro && !deUnaOpcion ? <CajaInformativa titulo={COPY_REGISTRO_DE_COMIDAS.macrosSinCalcular} /> : null}
-      {registro && deUnaOpcion && estado === 'UNCONFIRMED' && opcion ? (
-        <Boton texto={COPY_REGISTRO_DE_COMIDAS.completarCantidades} onPress={() => ir({ nombre: 'opcion-de-comida', id: opcion.optionId, comidaId: comida.mealId, registroId: registro.recordId })} />
-      ) : null}
+            ) : null}
+            {deUnaOpcion && estado === 'UNCONFIRMED' && opcion ? (
+              <>
+                <CajaInformativa titulo={COPY_REGISTRO_DE_COMIDAS.cantidadesSinConfirmar} texto={COPY_REGISTRO_DE_COMIDAS.asiNoSuma} />
+                <Boton
+                  texto={confirmando ? COPY_REGISTRO_DE_COMIDAS.guardando : fallo?.reintentar ? COPY.reintentar : COPY_REGISTRO_DE_COMIDAS.comiLasPorcionesDelPlan}
+                  onPress={() => void confirmarLasPorciones()}
+                  ocupado={confirmando}
+                />
+                <Boton
+                  texto={COPY_REGISTRO_DE_COMIDAS.informarOtraCantidad}
+                  tipo="secundario"
+                  deshabilitado={confirmando}
+                  onPress={() => ir({ nombre: 'opcion-de-comida', id: opcion.optionId, comidaId: comida.mealId, registroId: registro.recordId })}
+                />
+                {fallo ? <Aviso tipo="error" titulo={fallo.texto} /> : null}
+              </>
+            ) : null}
+            {registro.consumed ? (
+              <>
+                <Text style={estilos.estimacion}>{COPY_REGISTRO_DE_COMIDAS.estimacionDeLoQueComiste}</Text>
+                <FranjaDeMacros nutrientes={registro.consumed} />
+              </>
+            ) : null}
+            {!registro.consumed && (!deUnaOpcion || estado !== 'UNCONFIRMED') ? <CajaInformativa titulo={COPY_REGISTRO_DE_COMIDAS.macrosSinCalcular} /> : null}
+          </>
+        ) : null}
+      </Superficie>
       {registroId ? <FilaQueAbre texto={COPY_REGISTRO_DE_COMIDAS.verOCorregir} onPress={() => ir({ nombre: 'registro-nutricional', id: registroId })} /> : null}
       {registro ? <Boton texto={COPY_REGISTRO_DE_COMIDAS.deshacer} tipo="enlace" icono="deshacer" onPress={deshacer.abrir} /> : null}
       <View style={estilos.separador} />
@@ -872,15 +972,17 @@ const estilos = estilosPorTema((COLOR) => ({
   nombreDeComida: { fontSize: 19, lineHeight: 25, fontWeight: '800', color: COLOR.texto },
   estadoDeComida: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   textoDeEstado: { fontSize: 14, lineHeight: 19, color: COLOR.tenue },
-  // Las flechas, «Opción n de m» y los puntitos, en una sola fila arriba de la tarjeta (A32-01).
-  controles: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4, marginBottom: 6 },
-  centroDeLosControles: { flexShrink: 1, alignItems: 'center', gap: 4 },
-  contador: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: COLOR.texto, textAlign: 'center' },
+  // Maqueta aprobada (2026-12-04): las flechas, sobre la foto, a los costados y a media altura (48 dp de toque, con un
+  // círculo opaco de 34 que se lee sobre cualquier foto); los puntitos, en una pastilla abajo a la izquierda.
+  capaDeFlechas: { position: 'absolute', left: 2, right: 2, top: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   flecha: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  circuloDeFlecha: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: COLOR.superficie, borderWidth: 1, borderColor: COLOR.borde },
   flechaDeshabilitada: { opacity: 0.45 },
-  puntos: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
-  punto: { width: 7, height: 7, borderRadius: 4, backgroundColor: COLOR.borde },
-  puntoElegido: { backgroundColor: COLOR.acento },
+  puntos: { position: 'absolute', left: 12, bottom: 14, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 6, borderRadius: 999, backgroundColor: COLOR.superficie },
+  punto: { width: 6, height: 6, borderRadius: 3, backgroundColor: COLOR.bordeControl },
+  puntoElegido: { width: 16, backgroundColor: COLOR.acento },
+  cabezaDeOpcion: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 4, marginBottom: 8 },
+  posicion: { fontSize: 13, lineHeight: 24, color: COLOR.tenue, fontVariant: ['tabular-nums'] },
   // Cada tarjeta, a todo el ancho y del alto de la más alta: lo que sobra va antes de los macros (`empuje`).
   lugarDeTarjeta: { alignSelf: 'stretch' },
   // La opción va directo en la tarjeta de la comida (AV2-21): sin otra tarjeta adentro.
@@ -888,7 +990,7 @@ const estilos = estilosPorTema((COLOR) => ({
   empuje: { flexGrow: 1 },
   // Del radio del marco de la foto (`imagen-de-medio.tsx`), con el tinte de la caja del ícono.
   miniaturaSinFoto: { width: TAMANO_DE_LA_MINIATURA, height: TAMANO_DE_LA_MINIATURA, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: COLOR.iconoFondo },
-  nombreDeOpcion: { fontSize: 18, lineHeight: 24, fontWeight: '800', color: COLOR.texto, marginTop: 4, marginBottom: 8 },
+  nombreDeOpcion: { flex: 1, fontSize: 18, lineHeight: 24, fontWeight: '800', color: COLOR.texto },
   // La foto (o su caja del mismo tamaño) a todo el ancho, con «Ver detalle» encima, abajo a la derecha.
   marcoDeLaFoto: { alignSelf: 'stretch' },
   fotoVacia: { alignSelf: 'stretch', aspectRatio: PROPORCION_DE_LA_FOTO, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: COLOR.iconoFondo },
@@ -897,15 +999,12 @@ const estilos = estilosPorTema((COLOR) => ({
   // «Ver detalle», una pastilla chica sobre la foto: el área táctil llega a 48 dp con `hitSlop`.
   verDetalle: { position: 'absolute', right: 8, bottom: 8, flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 36, paddingLeft: 12, paddingRight: 8, borderRadius: 18, backgroundColor: COLOR.superficie, borderWidth: 1, borderColor: COLOR.borde },
   textoVerDetalle: { fontSize: 13.5, lineHeight: 18, fontWeight: '700', color: COLOR.acento },
-  titular: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8, marginBottom: 8 },
-  textoDelTitular: { flex: 1, fontSize: 23, lineHeight: 29, fontWeight: '800', color: COLOR.texto },
-  tarjetaRegistrada: { flexDirection: 'row', gap: 12, borderWidth: 1, borderColor: COLOR.borde, borderRadius: 16, padding: 12 },
-  tarjetaApilada: { flexDirection: 'column-reverse' },
-  textosRegistrados: { flex: 1, justifyContent: 'center' },
-  nombreRegistrado: { fontSize: 19, lineHeight: 25, fontWeight: '800', color: COLOR.texto },
-  posicion: { fontSize: 15, lineHeight: 21, color: COLOR.tenue, marginTop: 2 },
-  descripcion: { fontSize: 16, lineHeight: 22, color: COLOR.texto, marginTop: 4 },
-  imagenAlLado: { flex: 1, justifyContent: 'center' },
-  imagenApilada: { alignSelf: 'stretch' },
+  // La comida registrada, en una tarjeta (maqueta aprobada): el renglón «Merienda registrada · 16:08», el nombre y la foto.
+  titular: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  textoDelTitular: { flex: 1, fontSize: 15, lineHeight: 21, fontWeight: '700', color: COLOR.texto },
+  tarjetaRegistrada: { gap: 10, borderWidth: 1, borderColor: COLOR.borde, borderRadius: 16, padding: 14, marginTop: 6 },
+  nombreRegistrado: { fontSize: 18, lineHeight: 24, fontWeight: '800', color: COLOR.texto },
+  cantidadInformada: { fontSize: 15, lineHeight: 21, color: COLOR.tenue },
+  descripcion: { fontSize: 16, lineHeight: 22, color: COLOR.texto },
   separador: { height: 1, backgroundColor: COLOR.borde, marginVertical: 6 },
 }));

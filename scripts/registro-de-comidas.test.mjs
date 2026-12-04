@@ -183,6 +183,44 @@ test('1 · TEST-A32-006 · el nombre arriba, la foto a todo el ancho y, sin foto
   assert.match(HOY, /estimacion: \{[^}]*color: COLOR\.tenue/);
 });
 
+test('1 · maqueta aprobada de Nutrición (2026-12-04): «1 de 3» al lado del nombre; las flechas y los puntitos, sobre la foto', () => {
+  assert.equal(carrusel.posicionDeLaOpcion(0, 3), '1 de 3');
+  assert.equal(carrusel.posicionDeLaOpcion(7, 3), '3 de 3', 'un índice que se pasa va al extremo');
+  assert.equal(carrusel.posicionDeLaOpcion(0, 1), null, 'con una sola opción, nada');
+  const HOY = readFileSync(resolve(RAIZ, 'apps/mobile/src/pantallas/nutricion-hoy.tsx'), 'utf8');
+  const carruselEnPantalla = HOY.slice(HOY.indexOf('function CarruselDeOpciones('), HOY.indexOf('function TarjetaDeOpcion('));
+  const tarjeta = HOY.slice(HOY.indexOf('function TarjetaDeOpcion('), HOY.indexOf('function BotonDeFlecha('));
+  // Cada tarjeta lleva los controles de su lugar, y la flecha mueve desde esa tarjeta.
+  assert.match(carruselEnPantalla, /const controles = controlesDelCarrusel\(i, total\);/);
+  assert.match(carruselEnPantalla, /onPress=\{\(\) => elegir\(i - 1, true\)\}/);
+  assert.match(carruselEnPantalla, /onPress=\{\(\) => elegir\(i \+ 1, true\)\}/);
+  assert.match(carruselEnPantalla, /posicion=\{posicionDeLaOpcion\(i, total\)\}/);
+  // «1 de 3» se ve corto y el lector lee «Opción 1 de 3».
+  assert.match(tarjeta, /<Text style=\{estilos\.posicion\} accessibilityLabel=\{contador \?\? posicion\}>/);
+  // Los controles van adentro del marco de la foto, antes de «Ver detalle».
+  const marco = tarjeta.slice(tarjeta.indexOf('estilos.marcoDeLaFoto'));
+  assert.ok(marco.indexOf('{children}') > 0 && marco.indexOf('{children}') < marco.indexOf('estilos.verDetalle'));
+  assert.match(HOY, /<View style=\{estilos\.capaDeFlechas\} pointerEvents="box-none">/);
+  assert.match(HOY, /capaDeFlechas: \{ position: 'absolute', left: 2, right: 2, top: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' \}/, 'a media altura de la foto');
+  assert.match(HOY, /flecha: \{ width: 48, height: 48,/, '48 dp de toque');
+  assert.match(HOY, /puntos: \{ position: 'absolute', left: 12,/);
+});
+
+test('1 · maqueta aprobada: la comida recién registrada sin confirmar ofrece «Comí las porciones del plan» (API-ING-05) e «Informar otra cantidad»', () => {
+  const HOY = readFileSync(resolve(RAIZ, 'apps/mobile/src/pantallas/nutricion-hoy.tsx'), 'utf8');
+  const registrada = HOY.slice(HOY.indexOf('function ComidaRegistrada('), HOY.indexOf('const estilos = estilosPorTema'));
+  // La rectificación que ya existe, con PLAN_PORTIONS y la versión que se vio.
+  assert.match(registrada, /rectificarCantidades\(token, registro, \{ consumption: \{ status: 'PLAN_PORTIONS' \}, expectedVersion: registro\.version \}\)/);
+  assert.match(registrada, /COPY_REGISTRO_DE_COMIDAS\.comiLasPorcionesDelPlan/);
+  assert.match(registrada, /texto=\{COPY_REGISTRO_DE_COMIDAS\.informarOtraCantidad\}[\s\S]*?registroId: registro\.recordId/);
+  assert.match(registrada, /texto=\{COPY_REGISTRO_DE_COMIDAS\.asiNoSuma\}/);
+  // «Comí esta opción» sigue registrando sin cantidades (respuesta 1 de la maqueta).
+  assert.match(HOY, /consumption: \{ status: 'UNCONFIRMED' \},/);
+  // Lo consumido se muestra solo si la API lo calculó; lo previsto nunca como consumido.
+  assert.match(registrada, /\{registro\.consumed \? \(/);
+  assert.doesNotMatch(registrada, /nutrientes=\{opcion\??\.planned\}/);
+});
+
 // ─── 2. La franja de macros ─────────────────────────────────────────────────────────────────────
 
 test('2 · la franja de las tres recetas del paquete: el orden del website, las abreviaturas y el redondeo del dominio, con coma', () => {

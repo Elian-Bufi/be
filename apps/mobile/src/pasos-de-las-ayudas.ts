@@ -28,7 +28,7 @@ export const AYUDA_DE_LA_COMIDA_DEL_PLAN: { readonly titulo: string; readonly pa
   pasos: [
     { titulo: 'Elegí la comida', texto: 'Tocá la comida en las fichas de arriba. Si tiene varias opciones, pasalas con las flechas o deslizando: mirar una opción no la registra.' },
     { titulo: 'Registrá lo que comiste', texto: `Tocá «${R.comiEstaOpcion}» y listo: tu profesional ve que comiste esa opción. Si comiste más o menos, contalo en el paso siguiente.` },
-    { titulo: 'Completá si querés', texto: `Con «${R.completarCantidades}» contás cuánto comiste, y con «${R.deshacer}» lo volvés atrás. Si comiste otra cosa, usá «${R.comiAlgoDiferente}».` },
+    { titulo: 'Completá si querés', texto: `Con «${R.comiLasPorcionesDelPlan}» o «${R.informarOtraCantidad}» contás cuánto comiste, y con «${R.deshacer}» lo volvés atrás. Si comiste otra cosa, usá «${R.comiAlgoDiferente}».` },
   ],
 };
 
