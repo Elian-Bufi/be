@@ -10576,3 +10576,47 @@ de DL-199 es ese caso.
 plancha medida por tiempo), que el cronómetro del cardio no se pause con la pausa de la sesión y que el registro quede
 `TYPED` sin procedencia. Lo que no se hizo: en el website, el profesional ve la serie del cardio con la carga y las
 repeticiones sin registrar y su duración al final; una vista propia del cardio queda para después.
+
+---
+
+## DL-224 — La foto de referencia de una opción sin receta, por su nombre en el Recetario de BE
+
+**Prioridad:** media (pedido de Dirección del 2026-12-04, mirando Nutrición → Hoy en la APK con la muestra del tutor) ·
+DL-119 · DL-121 · DL-191 (REC-05, REC-06, REC-D10) · DL-212 · **Estado:** programada en
+`ux/foto-de-la-opcion-por-nombre`, sin integrar · a ratificar por Dirección.
+
+**Qué vio Dirección.** En «Hoy», la opción de cada comida muestra su foto solo si nació de una receta (DL-119): `image`
+sale de la foto vigente de esa receta. Las opciones armadas como una lista de alimentos con un nombre («Avena con leche y
+banana», «Lentejas guisadas con arroz») nunca muestran foto, aunque el Recetario de BE tenga una receta con ese nombre y
+su foto.
+
+**Qué dice el legajo.** Nada de una foto para una opción sin receta: la imagen de la opción es la de su receta congelada,
+y la de una receta del recetario la lee la persona solo si su plan activado ofrece esa receta (DL-191, REC-06).
+
+**Lo programado.**
+- **La foto de referencia.** En las lecturas que arman la opción para la APK —«Hoy» con opciones (API-ING-01) y cada
+  registro (API-ING-02 a 06, la lista y el de un día; el detalle de la opción en la APK sale de esas dos)—, una opción
+  **sin receta** lleva en `image` la foto vigente de la receta **disponible** del Recetario de BE cuyo nombre vigente
+  coincide con el rótulo de la opción, sin distinguir mayúsculas, tildes ni espacios de más (la misma comparación de
+  DL-212, que no deja dos recetas disponibles con el mismo nombre). Nunca la de una receta de un profesional ni la de una
+  dada de baja. Una opción con receta sigue con la de su receta, aunque no tenga foto. Sin coincidencia, `null`, como
+  hasta ahora. El contrato no cambia: `image` sigue siendo `{ mediaId }` o `null`.
+- **Una consulta por lectura** para todos los rótulos de las opciones sin receta (además de la de las fotos de las
+  recetas), nunca una por opción; sin opciones sin receta, ninguna.
+- **La lectura del medio (API-MED-03).** La persona lee esa foto si tiene un plan nutricional activado (vigente o
+  histórico, como para la foto de una receta del plan) con una opción sin receta que se llama como esa receta del
+  recetario, con el PDP del profesional de ese plan (alcance NUTRICION). Cualquier otra persona sigue recibiendo el mismo
+  404 que lo inexistente. Para la regla del profesional de Nutrición no cambia nada (ya lee las fotos del recetario).
+- **Pruebas.** TEST-FOP-001 a 003 (unitarias: la comparación, la foto de cada opción y una sola consulta para todos los
+  rótulos) y TEST-FOP-004 (integración: «Hoy» muestra la foto en la opción con el mismo nombre escrito de otra forma, no
+  en otra, y la persona la lee; otra persona, 404).
+
+**A tener en cuenta.** En la muestra del tutor (`scripts/entorno-del-tutor/personas.mjs`) ninguno de los 25 rótulos de las
+opciones del plan coincide hoy con un nombre del recetario («Avena con leche y banana» no es «Avena cocida con banana y
+canela»): para que la muestra se vea con fotos hay que cambiar esos rótulos por los nombres del recetario (o armar esas
+opciones desde la receta, DL-119), y volver a cargarla.
+
+**A ratificar.** Que la coincidencia sea por el nombre exacto (sin tildes, mayúsculas ni espacios de más) y no por
+parecido; que la APK no distinga una foto «de referencia» de la de la receta de la opción (si hiciera falta, sería un
+campo nuevo en el contrato); que la persona pueda leer la foto de una receta del recetario por el nombre de una opción de
+su plan; y que una receta dada de baja deje de prestar su foto a las opciones que se llaman como ella.
