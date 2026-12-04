@@ -206,3 +206,59 @@
   margin-left: auto;
   font-variant-numeric: tabular-nums;
 }
+
+/* DL-225 · «Notas del día»: lo que la persona escribió para sus profesionales, con su fecha. Solo tokens del tema. */
+.registro-en-la-ficha__notas {
+  display: grid;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--borde);
+  min-width: 0;
+}
+
+.registro-en-la-ficha__notas .nota {
+  margin: 0;
+}
+
+.registro-en-la-ficha__subtitulo {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--texto);
+}
+
+.registro-en-la-ficha__lista-de-notas {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.registro-en-la-ficha__nota-del-dia {
+  display: grid;
+  grid-template-columns: minmax(9rem, max-content) minmax(0, 1fr);
+  gap: 0.25rem 1rem;
+  align-items: baseline;
+}
+
+.registro-en-la-ficha__fecha-de-la-nota {
+  font-size: 0.8125rem;
+  color: var(--tenue);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tal cual la escribió: respeta sus renglones y corta las palabras largas sin desbordar. */
+.registro-en-la-ficha__texto-de-la-nota {
+  margin: 0;
+  max-width: 70ch;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  color: var(--texto);
+}
+
+@media (max-width: 40rem) {
+  .registro-en-la-ficha__nota-del-dia {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

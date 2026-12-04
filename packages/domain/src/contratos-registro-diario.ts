@@ -14,13 +14,17 @@
  *
  * Cada dato es **declarado por la persona** (SELF_REPORTED): el peso es el de su balanza, no el de una toma. Objetos
  * estrictos, como el resto de los contratos (09v7 T12).
+ *
+ * DL-225 (pedido de Dirección del 2026-12-04) suma, de forma aditiva, **la nota del día para sus profesionales** (`note`):
+ * en API-DIA-02 es optativa y ausente no la toca; API-DIA-01 y 02 la devuelven solo a quien declara
+ * `CAPACIDAD_NOTA_DEL_DIA`; API-DIA-03 la devuelve siempre (la lee el website).
  */
 import { z } from 'zod';
 import { Instante } from './contratos';
 import { EstadoDeCompartirHabitosSchema } from './contratos-habitos-de-la-persona';
 import { FechaLocalSchema } from './contratos-nutricion';
 import { TokenDeVersionSchema } from './contratos-vinculo';
-import { LIMITES_DEL_REGISTRO_DIARIO as L } from './registro-diario';
+import { LARGO_MAXIMO_DE_LA_NOTA_DEL_DIA, LIMITES_DEL_REGISTRO_DIARIO as L, normalizarNotaDelDia } from './registro-diario';
 
 /** Los pasos del día: un entero de 0 a 100.000. */
 export const PasosDelDiaSchema = z.number().int().min(L.pasos.minimo).max(L.pasos.maximo);
@@ -36,21 +40,38 @@ const DATOS_DEL_DIA = {
   sleepHours: HorasDeSuenoSchema.nullable(),
 };
 
+/**
+ * DL-225 · la nota del día para sus profesionales, como la guardó la API (`normalizarNotaDelDia`): con algo escrito y
+ * hasta 500. Nunca `""`: sin nota es `null`.
+ */
+export const NotaDelDiaSchema = z.string().min(1).max(LARGO_MAXIMO_DE_LA_NOTA_DEL_DIA);
+
 /** Lo vigente de un día, como lo ve la persona: con el token de la versión (`expectedVersion` de API-DIA-02). */
 export const DiaDelRegistroSchema = z.strictObject({
   date: FechaLocalSchema,
   version: TokenDeVersionSchema,
   ...DATOS_DEL_DIA,
+  /**
+   * DL-225: la nota para sus profesionales, o `null` sin nota. Llega solo a un cliente que declara `CAPACIDAD_NOTA_DEL_DIA`
+   * (la APK que la muestra): la APK anterior valida esta respuesta con un objeto estricto que no la conoce, y sin la
+   * capacidad recibe lo de antes.
+   */
+  note: NotaDelDiaSchema.nullable().optional(),
   provenance: z.literal('SELF_REPORTED'),
   /** Cuándo se guardó la versión vigente. */
   recordedAt: Instante,
 });
 export type DiaDelRegistro = z.infer<typeof DiaDelRegistroSchema>;
 
-/** Lo vigente de un día, como lo ve el profesional: sin la versión, porque las correcciones son de la persona. */
+/**
+ * Lo vigente de un día, como lo ve el profesional: sin la versión, porque las correcciones son de la persona. Con la nota
+ * del día (DL-225), siempre: la lee el website, que se despliega con la API.
+ */
 export const DiaDelRegistroParaElProfesionalSchema = z.strictObject({
   date: FechaLocalSchema,
   ...DATOS_DEL_DIA,
+  /** DL-225: lo que la persona le escribió ese día a sus profesionales, tal cual; `null` sin nota. */
+  note: NotaDelDiaSchema.nullable(),
   provenance: z.literal('SELF_REPORTED'),
   recordedAt: Instante,
 });
@@ -75,12 +96,24 @@ export type MiRegistroDiarioResponse = z.infer<typeof MiRegistroDiarioResponseSc
 // ─── API-DIA-02 — Guardar o corregir un día ─────────────────────────────────────────────────────
 /**
  * El estado completo del día: los tres datos, cada uno o `null` (no lo cargó, o lo quita). La app manda lo que se ve con
- * el dato cambiado (`cuerpoParaGuardarElDato`). La primera versión de un día declara al menos uno.
+ * el dato cambiado (`cuerpoParaGuardarElDato`). La primera versión de un día declara al menos uno (o la nota).
  */
 export const GuardarDiaDelRegistroRequestSchema = z.strictObject({
   /** La versión vigente que se vio de ese día (`null` si no tenía ninguna): una que entró en el medio no se pisa. */
   expectedVersion: TokenDeVersionSchema.nullable(),
   ...DATOS_DEL_DIA,
+  /**
+   * DL-225 · la nota para sus profesionales. **Ausente: no se toca** (la nota vigente pasa a la versión nueva; así una APK
+   * que no la conoce no la borra). `null`, vacía o solo blancos: se borra. Un texto: la reemplaza, limpio
+   * (`normalizarNotaDelDia`). Hasta 500 **ya limpia** (auditoría del 4/12: los blancos de los bordes o los `\r\n` no
+   * cuentan, como en `notaDelDiaValida`); el texto crudo, hasta el doble, para no aceptar cualquier cosa.
+   */
+  note: z
+    .string()
+    .max(LARGO_MAXIMO_DE_LA_NOTA_DEL_DIA * 2)
+    .refine((t) => (normalizarNotaDelDia(t)?.length ?? 0) <= LARGO_MAXIMO_DE_LA_NOTA_DEL_DIA, { message: `La nota llega hasta ${LARGO_MAXIMO_DE_LA_NOTA_DEL_DIA} caracteres` })
+    .nullable()
+    .optional(),
 });
 export type GuardarDiaDelRegistroRequest = z.infer<typeof GuardarDiaDelRegistroRequestSchema>;
 export const DiaDelRegistroGuardadoResponseSchema = z.strictObject({ data: DiaDelRegistroSchema });

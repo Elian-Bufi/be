@@ -9,12 +9,19 @@
  * dato muestra el de hoy y, debajo, una tira de los últimos 7 días (`tiraDelDato`). Un día sin el dato es un hueco,
  * nunca un cero, y la tira no cuenta nada seguido: no es una racha. El sueño se carga con − y + de a 15 minutos, desde
  * lo último que se cargó, y la hoja nombra la noche («del martes 1 al miércoles 2»).
+ *
+ * **La nota para tu profesional** (DL-225, pedido de Dirección del 2026-12-04): un mensaje del día, fuera de todo
+ * contexto, debajo de los tres datos. Lo puro: qué se manda al guardar (nada si no cambió; nunca `""`), el contador y la
+ * línea de quién la ve, con la misma regla que los otros datos.
  */
 import {
   COPY_REGISTRO_DIARIO as C,
   cuerpoParaGuardarElDato,
+  cuerpoParaGuardarLaNota,
   DATOS_DEL_REGISTRO_DIARIO,
+  LARGO_MAXIMO_DE_LA_NOTA_DEL_DIA,
   LIMITES_DEL_REGISTRO_DIARIO,
+  normalizarNotaDelDia,
   textoDelDato,
   textoDeSueno,
   ultimosDiasCiviles,
@@ -188,6 +195,44 @@ export function lineaDeQuienLoVe(sharing: MiRegistroDiarioResponse['data']['shar
 /** El cuerpo de API-DIA-02 para cambiar (o quitar, con `null`) un dato del día sin tocar los otros. */
 export function cuerpoDelDato(dia: DiaDelRegistro | null, dato: DatoDelRegistroDiario, valor: number | null): GuardarDiaDelRegistroRequest {
   return cuerpoParaGuardarElDato(dia, dato, valor);
+}
+
+// ─── La nota para tu profesional (DL-225) ───────────────────────────────────────────────────────────
+
+/** El largo máximo del campo (`maxLength`): el mismo que cuenta el contrato. */
+export const LARGO_DE_LA_NOTA = LARGO_MAXIMO_DE_LA_NOTA_DEL_DIA;
+
+/** La nota de un día, o `null`: sin nota, o una API que todavía no la manda. */
+export const notaDelDia = (dia: DiaDelRegistro | null): string | null => dia?.note ?? null;
+
+/** La línea de quién la ve: la misma regla que los otros datos del día, dicha para un mensaje. */
+export function lineaDeQuienLaVe(sharing: MiRegistroDiarioResponse['data']['sharing']): string {
+  return sharing.status === 'ACTIVE' && sharing.receivingProfessionals > 0 ? C.notaQuienLaVeCompartido : C.notaQuienLaVe;
+}
+
+/** «12 de 500», debajo del campo: lo que se escribió, sin calificarlo. */
+export const contadorDeLaNota = (texto: string): string => C.notaContador(texto.length);
+
+export type CambioDeLaNota =
+  /** Lo escrito dice lo mismo que la nota guardada (o los dos están vacíos): no hay nada que mandar. */
+  | { readonly tipo: 'igual' }
+  | { readonly tipo: 'guardar'; readonly cuerpo: GuardarDiaDelRegistroRequest };
+
+/**
+ * Qué hacer con lo escrito al tocar Guardar: si limpio dice lo mismo que lo guardado, nada; si no, el cuerpo de API-DIA-02
+ * con los tres datos de siempre y la nota nueva (vacía la borra). Nunca manda `""`.
+ */
+export function cambioDeLaNota(dia: DiaDelRegistro | null, texto: string): CambioDeLaNota {
+  if (normalizarNotaDelDia(texto) === notaDelDia(dia)) return { tipo: 'igual' };
+  return { tipo: 'guardar', cuerpo: cuerpoParaGuardarLaNota(dia, texto) };
+}
+
+/** El cuerpo de API-DIA-02 para borrar la nota de un día sin tocar los tres datos. */
+export const cuerpoParaBorrarLaNota = (dia: DiaDelRegistro | null): GuardarDiaDelRegistroRequest => cuerpoParaGuardarLaNota(dia, '');
+
+/** Las fechas de los días con nota, en lo que la app ya leyó: «Tus últimos 14 días» las marca. */
+export function diasConNota(dias: readonly DiaDelRegistro[]): ReadonlySet<string> {
+  return new Set(dias.filter((d) => notaDelDia(d) !== null).map((d) => d.date));
 }
 
 export type DespuesDeGuardar =

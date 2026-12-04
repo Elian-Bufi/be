@@ -10620,3 +10620,57 @@ opciones desde la receta, DL-119), y volver a cargarla.
 parecido; que la APK no distinga una foto «de referencia» de la de la receta de la opción (si hiciera falta, sería un
 campo nuevo en el contrato); que la persona pueda leer la foto de una receta del recetario por el nombre de una opción de
 su plan; y que una receta dada de baja deje de prestar su foto a las opciones que se llaman como ella.
+
+---
+
+## DL-225 — La nota del día para sus profesionales, en el registro diario
+
+**Prioridad:** media (pedido de Dirección del 2026-12-04) · DL-209 (el registro diario) · DL-165 D-9 (la autorización de
+los hábitos) · DL-208 (el moldeo por capacidad) · 08 §29 · **Estado:** programada en `ux/nota-del-dia`, sin integrar · a
+ratificar por Dirección.
+
+**Qué pidió Dirección.** «En la parte de pasos diarios, horas que descansó y cuánto pesa hoy, que agreguemos una opción
+que sea notas para el profesional. Algo que le quiera decir, algún mensajito del día que pueda estar ahí y que se le
+registre directamente al profesional. Sé que hay notas, pero creo que son contextuales. No hay ninguna así que se pueda
+hacer fuera de todo contexto.»
+
+**Qué dice el legajo.** Las notas que existen son contextuales: la observación de una comida, la nota de una sesión y las
+notas propias del profesional (NPP), que la persona no ve. Ninguna es un mensaje del día fuera de contexto. El registro
+diario de DL-209 es de la persona, por día civil, con versiones de solo agregar, y lo ve el profesional que recibe sus
+hábitos.
+
+**Lo programado.**
+- **Modelo.** Se extiende el registro diario, sin una familia nueva: la columna `nota` en `registro_diario` (migración
+  aditiva `20261204120000_nota_del_dia`). Un día, una nota. Corregirla es una versión nueva del día, como corregir los
+  pasos, y la anterior queda; borrarla deja `NULL` en la versión nueva. La base exige que no sea vacía ni solo blancos y
+  que tenga hasta 500 caracteres, y la primera versión de un día puede declarar solo la nota.
+- **La nota limpia** (`normalizarNotaDelDia`): los saltos de línea de cualquier teléfono, sin caracteres de control ni
+  espacios al final de los renglones, a lo sumo un renglón en blanco seguido y sin blancos en los bordes. Vacía o en
+  blanco es «sin nota» (`null`, nunca `""`). BE no la califica, no la resume ni la analiza.
+- **Contrato (familia DIA, aditivo).** API-DIA-02 suma `note`, optativa: **ausente no la toca** (la vigente pasa a la
+  versión nueva, así una APK que no la conoce no la borra), `null` o en blanco la borra y un texto la reemplaza. Hasta 500,
+  contados como los cuenta el campo de la app. API-DIA-01 y 02 la devuelven solo al cliente que declara
+  `daily-log-note-1` (la APK anterior valida el día con un objeto estricto que no la conoce); API-DIA-03, la del
+  profesional, la devuelve siempre (el website se despliega con la API).
+- **Quién la ve.** La persona y los profesionales que ven su registro diario, con la misma regla (la autorización de los
+  hábitos y el PDP), sin un permiso nuevo. El profesional ve la vigente de cada día, sin las correcciones. No genera
+  novedades, avisos push ni correos. Entra en la exportación de los datos de la persona con todas sus versiones.
+- **En la app.** En «Tu día» de Inicio, una cuarta fila debajo de pasos, peso y sueño: «Nota para tu profesional», con
+  la nota de hoy (o «Escribir una nota»); un toque abre un campo de varias líneas con su contador («12 de 500»), Guardar,
+  Cancelar y, si hay nota, «Borrar la nota». Debajo, quién la ve: «La ven los profesionales con los que compartís tus
+  hábitos» o «Hoy no la ve ningún profesional: la ven los que reciben tus hábitos, si los compartís». En «Tus últimos 14
+  días», cada día con nota lo dice en su fecha («· Con nota») y la muestra debajo de sus datos, con el mismo campo.
+- **En el website.** En la banda del registro diario del Resumen de la ficha, debajo de las tiras, «Notas del día»: una
+  por día, del más nuevo al más viejo, con su fecha, el texto tal cual (respeta los renglones, sin formato). Un período con
+  notas y sin pasos, sueño ni peso muestra solo las notas.
+
+**A ratificar por Dirección.**
+1. Que la nota viva en el registro diario (una por día, versionada como los datos) y no como una mensajería: el
+   profesional la lee, pero no responde desde BE.
+2. Que una nota nueva **no** aparezca en la campana de novedades ni en «Te toca a vos» del profesional. Propuesta para
+   después: una señal «escribió una nota» en «Te toca a vos», sin el texto y con la autorización revisada al leer (una
+   novedad publicada al escribir quedaría aunque la persona deje de compartir, y el despachador la mandaría por push).
+3. El largo de 500, contado como el campo de la app (un emoji puede contar dos).
+4. Que se pueda escribir o corregir la nota de un día pasado dentro de la misma ventana de 30 días que los datos.
+5. Que el profesional vea solo la vigente y no las correcciones, y que la vea solo desde que la persona le comparte sus
+   hábitos (lo de DL-209).

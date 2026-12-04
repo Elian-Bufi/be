@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  CAPACIDAD_NOTA_DEL_DIA,
   CodigoDeError,
   DIAS_DEL_REGISTRO_DIARIO,
   DIAS_MAXIMOS_DEL_REGISTRO_DIARIO,
@@ -8,6 +9,7 @@ import {
   desdeCuandoLosRecibe,
   GuardarDiaDelRegistroRequestSchema,
   mismosValores,
+  normalizarNotaDelDia,
   sumarDias,
   type DiaDelRegistro,
   type DiaDelRegistroParaElProfesional,
@@ -53,13 +55,22 @@ function valoresDe(f: FilaDelRegistro): ValoresDelDia {
   return { steps: f.pasos, weightKg: numero(f.pesoKg), sleepHours: numero(f.horasDeSueno) };
 }
 
-function diaApi(f: FilaDelRegistro): DiaDelRegistro {
-  return { date: fechaDe(f.fecha), version: token(f.version), ...valoresDe(f), provenance: 'SELF_REPORTED', recordedAt: f.momentoDeRegistro.toISOString() };
+/**
+ * Un día como lo ve la persona. DL-225: con la nota solo si su cliente declara `CAPACIDAD_NOTA_DEL_DIA`; la APK anterior
+ * valida el día con un objeto estricto que no la conoce, y recibe la forma de siempre.
+ */
+function diaApi(f: FilaDelRegistro, ctx: ContextoDeSolicitud): DiaDelRegistro {
+  const nota = ctx.capacidades.has(CAPACIDAD_NOTA_DEL_DIA) ? { note: f.nota } : {};
+  return { date: fechaDe(f.fecha), version: token(f.version), ...valoresDe(f), ...nota, provenance: 'SELF_REPORTED', recordedAt: f.momentoDeRegistro.toISOString() };
 }
 
+/** Un día como lo ve el profesional, con la nota del día (DL-225) siempre: la lee el website, que se despliega con la API. */
 function diaParaElProfesional(f: FilaDelRegistro): DiaDelRegistroParaElProfesional {
-  return { date: fechaDe(f.fecha), ...valoresDe(f), provenance: 'SELF_REPORTED', recordedAt: f.momentoDeRegistro.toISOString() };
+  return { date: fechaDe(f.fecha), ...valoresDe(f), note: f.nota, provenance: 'SELF_REPORTED', recordedAt: f.momentoDeRegistro.toISOString() };
 }
+
+/** Si un día guardado no tiene nada: ni los tres datos ni la nota (DL-225). */
+const filaVacia = (f: FilaDelRegistro): boolean => diaVacio({ ...valoresDe(f), note: f.nota });
 
 /** El cerrojo de un día de una persona: ordena dos escrituras del mismo día (la segunda lee la versión que dejó la primera). */
 async function tomarElDia(tx: Tx, personaId: string, fecha: string): Promise<void> {
@@ -113,6 +124,9 @@ async function primerDiaQueVe(tx: Tx, profesionalId: string, permitidos: readonl
  *   API-HBT-05, sin un consentimiento nuevo) y el PDP lo permite hoy. Si no, el mismo 404 que lo inexistente. Retirar la
  *   autorización corta en el momento: el cerrojo compartido la ordena con la lectura. Ve lo vigente de cada día, sin las
  *   correcciones.
+ * - **la nota del día para sus profesionales** (DL-225, migración 20261204120000) viaja con el día y sigue las mismas
+ *   reglas: cada cambio es una versión nueva, la anterior queda, y la ve quien ve los otros datos. Un guardado sin `note`
+ *   no la toca. No genera novedades, avisos push ni correos.
  */
 @Injectable()
 export class RegistroDiarioService {
@@ -140,7 +154,7 @@ export class RegistroDiarioService {
         ]);
         const reciben = profesionalesApi(profesionales, vigente).filter((p) => p.sharing === 'RECEIVES' && p.link === 'ACTIVE').length;
         const status = !vigente ? 'NOT_GIVEN' : vigente.fila.estado === 'ACTIVA' ? 'ACTIVE' : 'WITHDRAWN';
-        return { data: { today: hoy, days: filas.map(diaApi), sharing: { status, receivingProfessionals: reciben } } };
+        return { data: { today: hoy, days: filas.map((f) => diaApi(f, ctx)), sharing: { status, receivingProfessionals: reciben } } };
       },
     });
   }
@@ -169,10 +183,13 @@ export class RegistroDiarioService {
         // Lo que se vio tiene que ser lo vigente: si entró otra versión (otro teléfono), no se pisa en silencio.
         if ((vigente ? token(vigente.version) : null) !== pedido.expectedVersion) throw errores.conflictoDeVersion();
         const valores: ValoresDelDia = { steps: pedido.steps, weightKg: pedido.weightKg, sleepHours: pedido.sleepHours };
-        if (vigente && mismosValores(valoresDe(vigente), valores)) {
-          return { estadoHttp: 200, cuerpo: { data: diaApi(vigente) }, sujetoId: personaId, recurso: { tipo: RECURSO, id: vigente.id } };
+        // DL-225: la nota ausente no se toca (pasa la vigente a la versión nueva: una APK que no la conoce no la borra);
+        // null, vacía o en blanco la borra; un texto la reemplaza, limpio.
+        const nota = pedido.note === undefined ? (vigente?.nota ?? null) : normalizarNotaDelDia(pedido.note);
+        if (vigente && mismosValores(valoresDe(vigente), valores) && vigente.nota === nota) {
+          return { estadoHttp: 200, cuerpo: { data: diaApi(vigente, ctx) }, sujetoId: personaId, recurso: { tipo: RECURSO, id: vigente.id } };
         }
-        if (!vigente && diaVacio(valores)) throw errores.solicitudInvalida([{ code: 'DAILY_LOG_EMPTY', path: '' }]);
+        if (!vigente && diaVacio({ ...valores, note: nota })) throw errores.solicitudInvalida([{ code: 'DAILY_LOG_EMPTY', path: '' }]);
         const fila = await tx.registroDiario.create({
           data: {
             asesoradoId: personaId,
@@ -181,11 +198,12 @@ export class RegistroDiarioService {
             pasos: valores.steps,
             pesoKg: decimal(valores.weightKg),
             horasDeSueno: decimal(valores.sleepHours),
+            nota,
             procedencia: procedencia as unknown as Prisma.InputJsonValue,
             momentoDeOcurrencia: momento,
           },
         });
-        return { estadoHttp: 200, cuerpo: { data: diaApi(fila) }, sujetoId: personaId, recurso: { tipo: RECURSO, id: fila.id } };
+        return { estadoHttp: 200, cuerpo: { data: diaApi(fila, ctx) }, sujetoId: personaId, recurso: { tipo: RECURSO, id: fila.id } };
       },
     });
   }
@@ -227,7 +245,7 @@ export class RegistroDiarioService {
         const visibleDesde = await primerDiaQueVe(tx, actor.identidadId, permitidos.map((p) => p.alcanceDeVinculoId), vigente?.renglones ?? [], desde);
         const inicio = periodStart < visibleDesde ? visibleDesde : periodStart;
         const filas = inicio > periodEnd ? [] : await vigentesDelPeriodo(tx, personaId, inicio, periodEnd);
-        const conDatos = filas.filter((f) => !diaVacio(valoresDe(f))).reverse();
+        const conDatos = filas.filter((f) => !filaVacia(f)).reverse();
         return {
           data: { sharedSince: desde, visibleFrom: visibleDesde, period: { start: periodStart, end: periodEnd, timeZone: ZONA_POR_DEFECTO }, days: conDatos.map(diaParaElProfesional) },
         };

@@ -8,13 +8,20 @@
 import { describe, expect, test } from '@jest/globals';
 import { COPY_REGISTRO_DIARIO as C, leerDato, MiRegistroDiarioResponseSchema } from '@be/domain';
 import {
+  cambioDeLaNota,
   celdasDelDia,
   COLOR_DEL_DATO,
+  contadorDeLaNota,
   cuerpoDelDato,
+  cuerpoParaBorrarLaNota,
   despuesDeGuardar,
   diaDe,
+  diasConNota,
+  LARGO_DE_LA_NOTA,
+  lineaDeQuienLaVe,
   lineaDeQuienLoVe,
   nocheDelDia,
+  notaDelDia,
   PISTA_DEL_DATO,
   pistaDelInicioDelSueno,
   sumarAlSueno,
@@ -155,6 +162,52 @@ describe('«Tu día» · el sueño de a 15 minutos y el nombre de la noche', () 
     expect(suenoParaLeer(1)).toBe('1 hora');
     expect(suenoParaLeer(0.75)).toBe('45 minutos');
     expect(suenoParaLeer(8)).toBe('8 horas');
+  });
+});
+
+describe('DL-225 · la nota para tu profesional', () => {
+  const conNota = MiRegistroDiarioResponseSchema.parse({
+    data: {
+      today: '2026-12-04',
+      days: [
+        { date: '2026-12-04', version: 'v3', steps: 8000, weightKg: null, sleepHours: 7, note: 'Hoy me dolió la rodilla.', provenance: 'SELF_REPORTED', recordedAt: '2026-12-04T11:00:00.000Z' },
+        { date: '2026-12-03', version: 'v1', steps: 5000, weightKg: null, sleepHours: null, note: null, provenance: 'SELF_REPORTED', recordedAt: '2026-12-03T11:00:00.000Z' },
+        // Una API que todavía no la manda: sin la clave.
+        { date: '2026-12-02', version: 'v1', steps: 4000, weightKg: null, sleepHours: null, provenance: 'SELF_REPORTED', recordedAt: '2026-12-02T11:00:00.000Z' },
+        { date: '2026-12-01', version: 'v1', steps: null, weightKg: null, sleepHours: null, note: 'Viajo el finde.', provenance: 'SELF_REPORTED', recordedAt: '2026-12-01T11:00:00.000Z' },
+      ],
+      sharing: { status: 'ACTIVE', receivingProfessionals: 1 },
+    },
+  }).data;
+  const hoy = diaDe(conNota, '2026-12-04');
+
+  test('la nota del día, o null (sin nota, o sin la clave); los días con nota se marcan', () => {
+    expect(notaDelDia(hoy)).toBe('Hoy me dolió la rodilla.');
+    expect(notaDelDia(diaDe(conNota, '2026-12-03'))).toBeNull();
+    expect(notaDelDia(diaDe(conNota, '2026-12-02'))).toBeNull();
+    expect(notaDelDia(null)).toBeNull();
+    expect([...diasConNota(conNota.days)].sort()).toEqual(['2026-12-01', '2026-12-04']);
+  });
+
+  test('guardar manda los tres datos que se vieron, la versión y la nota limpia; lo mismo no manda nada; vaciarla la borra con null (mutación: mandar "" o perder los pasos)', () => {
+    expect(cambioDeLaNota(hoy, '  Hoy me dolió la rodilla.\n')).toEqual({ tipo: 'igual' });
+    expect(cambioDeLaNota(null, '   ')).toEqual({ tipo: 'igual' });
+    expect(cambioDeLaNota(hoy, 'Mejor hoy.')).toEqual({ tipo: 'guardar', cuerpo: { expectedVersion: 'v3', steps: 8000, weightKg: null, sleepHours: 7, note: 'Mejor hoy.' } });
+    expect(cambioDeLaNota(hoy, '')).toEqual({ tipo: 'guardar', cuerpo: { expectedVersion: 'v3', steps: 8000, weightKg: null, sleepHours: 7, note: null } });
+    expect(cambioDeLaNota(null, 'Primera')).toEqual({ tipo: 'guardar', cuerpo: { expectedVersion: null, steps: null, weightKg: null, sleepHours: null, note: 'Primera' } });
+    expect(cuerpoParaBorrarLaNota(hoy)).toEqual({ expectedVersion: 'v3', steps: 8000, weightKg: null, sleepHours: 7, note: null });
+    // Guardar un dato no manda la nota: la API no la toca.
+    expect(cuerpoDelDato(hoy, 'pasos', 9000)).not.toHaveProperty('note');
+  });
+
+  test('el contador, el largo del campo y quién la ve, con la misma regla que los otros datos', () => {
+    expect(LARGO_DE_LA_NOTA).toBe(500);
+    expect(contadorDeLaNota('')).toBe('0 de 500');
+    expect(contadorDeLaNota('Hola')).toBe('4 de 500');
+    expect(lineaDeQuienLaVe(conNota.sharing)).toBe(C.notaQuienLaVeCompartido);
+    expect(lineaDeQuienLaVe({ status: 'ACTIVE', receivingProfessionals: 0 })).toBe(C.notaQuienLaVe);
+    expect(lineaDeQuienLaVe({ status: 'NOT_GIVEN', receivingProfessionals: 0 })).toBe(C.notaQuienLaVe);
+    expect(C.notaParaLeer(null)).toBe('Nota para tu profesional: sin nota. Tocá para escribirla.');
   });
 });
 

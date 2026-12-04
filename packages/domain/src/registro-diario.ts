@@ -11,6 +11,7 @@
  *   Antropometría, que sigue siendo el que usa Nutrición para los g/kg.
  * - **Un faltante no es un cero**: un día sin pasos es un hueco, no «0 pasos». Cero pasos es un dato si lo escribe.
  * - **Las horas de sueño de un día** son las de la noche anterior a ese día (la que termina esa mañana).
+ * - **La nota para el profesional** (DL-225): un texto libre y optativo del día, que BE guarda y muestra sin calificarlo.
  */
 import { sumarDias as fechaMasDias } from './planificacion-del-plan';
 
@@ -62,8 +63,11 @@ export function suenoValido(h: number): boolean {
   return Number.isFinite(h) && h >= l.minimo && h <= l.maximo && enPasos(h, l.paso);
 }
 
-/** Si un día no tiene ningún dato: no se dibuja ni se cuenta (lo vigente puede quedar vacío si la persona lo quitó todo). */
-export const diaVacio = (d: ValoresDelDia): boolean => d.steps === null && d.weightKg === null && d.sleepHours === null;
+/**
+ * Si un día no tiene ningún dato: no se dibuja ni se cuenta (lo vigente puede quedar vacío si la persona lo quitó todo).
+ * DL-225: la nota para el profesional también es algo del día; un día con solo la nota no está vacío.
+ */
+export const diaVacio = (d: ValoresDelDia & { readonly note?: string | null }): boolean => d.steps === null && d.weightKg === null && d.sleepHours === null && (d.note ?? null) === null;
 
 /** Si dos estados del día dicen lo mismo: guardar lo mismo no agrega una versión. */
 export const mismosValores = (a: ValoresDelDia, b: ValoresDelDia): boolean => a.steps === b.steps && a.weightKg === b.weightKg && a.sleepHours === b.sleepHours;
@@ -195,6 +199,58 @@ export function cuerpoParaGuardarElDato(
   return { expectedVersion: vigente?.version ?? null, ...base, [CAMPO[dato]]: valor };
 }
 
+// ─── La nota para el profesional (DL-225) ───────────────────────────────────────────────────────────
+
+/**
+ * DL-225 (pedido de Dirección del 2026-12-04): «algún mensajito del día» para sus profesionales, fuera de todo contexto
+ * (no es la observación de una comida ni la nota de una sesión). Texto libre, optativo, uno por día: corregirlo reemplaza
+ * el del día (una versión nueva, como los otros datos) y borrarlo lo deja en `null`. BE no lo califica ni lo analiza: lo
+ * guarda y lo muestra tal cual, limpio de lo que no se ve (`normalizarNotaDelDia`).
+ *
+ * El largo se cuenta como lo cuentan el campo de la app (`maxLength`) y el contrato (zod `max`): en unidades de texto de
+ * JavaScript. Un emoji puede contar dos; la base, que cuenta caracteres, nunca ve más de 500.
+ */
+export const LARGO_MAXIMO_DE_LA_NOTA_DEL_DIA = 500;
+
+/**
+ * La nota como se guarda: los saltos de línea de cualquier teléfono como `\n`, el tabulador como espacio, sin caracteres
+ * de control, sin espacios al final de cada renglón, a lo sumo un renglón en blanco seguido y sin blancos al principio ni
+ * al final. Vacía o solo blancos es «sin nota»: `null`, nunca `""`.
+ */
+export function normalizarNotaDelDia(texto: string | null | undefined): string | null {
+  if (texto === null || texto === undefined) return null;
+  const limpio = texto
+    .replace(/\r\n?/g, '\n')
+    .replace(/\t/g, ' ')
+    .replace(/[^\P{Cc}\n]/gu, '')
+    // Auditoría del 4/12: tampoco los invisibles que esconden o dan vuelta el texto (el espacio de ancho cero, la marca de
+    // orden de bytes, la unión de palabras y los controles de dirección). La unión de ancho cero queda: arma emojis.
+    .replace(/[​⁠﻿‪-‮⁦-⁩]/g, '')
+    .replace(/[^\S\n]+$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  // Lo que no tiene ningún carácter que se vea no es una nota.
+  return limpio === '' || !/[^\s\p{Cf}]/u.test(limpio) ? null : limpio;
+}
+
+/** Si una nota entra: con algo escrito y hasta `LARGO_MAXIMO_DE_LA_NOTA_DEL_DIA`, ya limpia. */
+export function notaDelDiaValida(texto: string): boolean {
+  const nota = normalizarNotaDelDia(texto);
+  return nota !== null && nota.length <= LARGO_MAXIMO_DE_LA_NOTA_DEL_DIA;
+}
+
+/**
+ * El cuerpo para guardar (o borrar, con un texto vacío) la nota de un día sin tocar los tres datos: lo vigente que se vio,
+ * con la nota nueva. La versión que se vio va como `expectedVersion`, como en `cuerpoParaGuardarElDato`.
+ */
+export function cuerpoParaGuardarLaNota(
+  vigente: (ValoresDelDia & { readonly version: string }) | null,
+  texto: string,
+): ValoresDelDia & { readonly expectedVersion: string | null; readonly note: string | null } {
+  const base: ValoresDelDia = vigente ? { steps: vigente.steps, weightKg: vigente.weightKg, sleepHours: vigente.sleepHours } : { steps: null, weightKg: null, sleepHours: null };
+  return { expectedVersion: vigente?.version ?? null, ...base, note: normalizarNotaDelDia(texto) };
+}
+
 // ─── Los textos (voseo, sin calificar) ──────────────────────────────────────────────────────────────
 
 export const COPY_REGISTRO_DIARIO = {
@@ -232,4 +288,20 @@ export const COPY_REGISTRO_DIARIO = {
   // El website
   declaradoPorLaPersona: 'Declarado por la persona',
   pesoDeclarado: 'Peso declarado',
+  // DL-225 · la nota para el profesional
+  nota: 'Nota para tu profesional',
+  notaPista: 'Algo que le quieras contar de tu día. La lee tal cual: BE no la califica ni la analiza.',
+  notaEscribir: 'Escribir una nota',
+  notaSinNota: 'Sin nota',
+  notaBorrar: 'Borrar la nota',
+  /** Quién la ve: la misma regla que los otros datos del día, dicha para un mensaje. */
+  notaQuienLaVe: 'Hoy no la ve ningún profesional: la ven los que reciben tus hábitos, si los compartís.',
+  notaQuienLaVeCompartido: 'La ven los profesionales con los que compartís tus hábitos.',
+  notaContador: (largo: number): string => `${largo} de ${LARGO_MAXIMO_DE_LA_NOTA_DEL_DIA}`,
+  notaParaLeer: (texto: string | null): string => (texto === null ? 'Nota para tu profesional: sin nota. Tocá para escribirla.' : `Nota para tu profesional: ${texto}. Tocá para corregirla.`),
+  /** En «Tus últimos 14 días», el día que tiene nota. */
+  conNota: 'Con nota',
+  // El website
+  notasDelDia: 'Notas del día',
+  notasDelDiaPista: 'Lo que escribió para sus profesionales, tal cual. Una por día; si la corrigió, la última.',
 } as const;

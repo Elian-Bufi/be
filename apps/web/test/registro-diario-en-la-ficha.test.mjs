@@ -120,6 +120,31 @@ test('TEST-DIA-W13 · la banda en la ficha: debajo de las áreas, con las etapas
   assert.match(lecturas, /readonly visibleDesde: string \| null;/);
 });
 
+test('TEST-DIA-W15 · DL-225 · «Notas del día»: una por día con su fecha, del más nuevo al más viejo, solo del período y tal cual (mutación: listar una nota vacía o fuera del período)', () => {
+  const dias = [
+    { date: '2026-11-02', steps: 1, weightKg: null, sleepHours: null, note: 'Arranqué a caminar.' },
+    { date: '2026-11-10', steps: null, weightKg: null, sleepHours: null, note: 'Viajo el finde:\ncomo afuera.' },
+    { date: '2026-11-11', steps: 5, weightKg: null, sleepHours: null, note: null },
+    { date: '2026-11-12', steps: 5, weightKg: null, sleepHours: null },
+    { date: '2026-11-13', steps: 5, weightKg: null, sleepHours: null, note: '   ' },
+    { date: '2026-12-15', steps: 5, weightKg: null, sleepHours: null, note: 'Fuera del período.' },
+  ];
+  assert.deepEqual(R.notasDelPeriodo(dias, { desde: '2026-11-01', hasta: '2026-11-29' }), [
+    { fecha: '2026-11-10', texto: 'Viajo el finde:\ncomo afuera.' },
+    { fecha: '2026-11-02', texto: 'Arranqué a caminar.' },
+  ]);
+  assert.deepEqual(R.notasDelPeriodo([], { desde: '2026-11-01', hasta: '2026-11-29' }), []);
+  const banda = sinComentarios(leer('src/app/pro/advisees/graficos/registro-diario/registro-diario-en-la-ficha.tsx'));
+  assert.match(banda, /notasDelPeriodo\(dias, \{ desde: escala\.desde, hasta: escala\.hasta \}\)/, 'las del período de la ficha');
+  assert.match(banda, /<time dateTime=\{n\.fecha\}/, 'cada nota con su fecha');
+  assert.match(banda, /<p className="registro-en-la-ficha__texto-de-la-nota">\{n\.texto\}<\/p>/, 'el texto tal cual, sin HTML');
+  assert.doesNotMatch(banda, /dangerouslySetInnerHTML/);
+  assert.equal((banda.match(/<NotasDelDia notas=\{notas\} id=\{id\} \/>/g) ?? []).length, 2, 'con las tiras y en un período con solo notas');
+  const hoja = readFileSync(join(GRAFICOS, 'estilos/evolucion-y-registro-diario.css'), 'utf8');
+  assert.match(hoja, /\.registro-en-la-ficha__texto-de-la-nota \{[^}]*white-space: pre-line;/, 'respeta sus renglones');
+  assert.equal(D.COPY_REGISTRO_DIARIO.notasDelDia, 'Notas del día');
+});
+
 test('TEST-DIA-W14 · los dos temas: la hoja nueva usa solo tokens y está en el layout (mutación: un color escrito)', () => {
   const hoja = readFileSync(join(GRAFICOS, 'estilos/evolucion-y-registro-diario.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.doesNotMatch(hoja, /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
