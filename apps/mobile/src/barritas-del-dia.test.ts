@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import type { Nutrientes, RegistroDeComida } from '@be/domain';
-import { barritasDelDia, type ObjetivoDelDia } from './barritas-del-dia';
+import { barritasDelDia, objetivoDelDia, type ObjetivoDelDia } from './barritas-del-dia';
 import { anchoDeLaFichaDeComida, desplazamientoDelRenglon, SEPARACION_DE_LAS_FICHAS } from './comidas-de-hoy';
 
 /** Crítica de Dirección a la 0.36 (2026-12-04) · las barritas del día y las fichas de las comidas en un renglón. */
@@ -16,49 +16,75 @@ const OBJETIVO: ObjetivoDelDia = {
   macronutrientDistribution: { protein: { value: 120, unit: 'g/day' }, carbohydrate: { value: 0.5, unit: 'energy_share' }, fat: { value: 60, unit: 'g/day' } },
 };
 
-describe('las barritas del día', () => {
-  test('suman la estimación del plan de lo elegido, o lo consumido si se confirmó', () => {
-    const d = barritasDelDia([deOpcion(nutrientes(400, 20, 60, 10)), deOpcion(nutrientes(600, 30, 70, 20), nutrientes(500, 25, 65, 15))], null, OBJETIVO);
-    const energia = d.barritas.find((b) => b.nutriente === 'energyKcal')!;
-    expect(energia.elegido).toBe(900);
+const de = (d: ReturnType<typeof barritasDelDia>, k: string) => d.barritas.find((b) => b.nutriente === k)!;
+
+describe('las barritas del día (maqueta aprobada de Nutrición, 2026-12-04)', () => {
+  test('lo registrado suma solo lo consumido: la estimación del plan de un registro sin confirmar no suma', () => {
+    const d = barritasDelDia([deOpcion(nutrientes(400, 20, 60, 10)), registro({ recordId: 'r2', option: { planned: nutrientes(600, 30, 70, 20) } as RegistroDeComida['option'], consumed: nutrientes(500, 25, 65, 15) })], null, OBJETIVO);
+    const energia = de(d, 'energyKcal');
+    expect(energia.registrado).toBe(500);
     expect(energia.objetivo).toBe(2000);
-    expect(energia.lleno).toBeCloseTo(0.45);
-    expect(d.elegidas).toBe(2);
-    expect(d.sinCalcular).toBe(0);
+    expect(energia.lleno).toBeCloseTo(0.25);
+    expect(d.registros).toBe(2);
+    expect(d.suman).toBe(1);
+    expect(d.noSuman).toEqual([{ comida: null, motivo: 'sin-confirmar' }]);
   });
 
-  test('sin nada elegido, «—» (null), nunca cero; la barra vacía', () => {
-    const d = barritasDelDia([], null, OBJETIVO);
-    expect(d.barritas.every((b) => b.elegido === null)).toBe(true);
-    expect(d.barritas.find((b) => b.nutriente === 'energyKcal')!.lleno).toBe(0);
+  test('sin nada que sume, «—» (null), nunca cero; la pista vacía', () => {
+    const d = barritasDelDia([deOpcion(nutrientes(400, 20, 60, 10))], null, OBJETIVO);
+    expect(d.barritas.every((b) => b.registrado === null)).toBe(true);
+    expect(de(d, 'energyKcal').lleno).toBe(0);
+    expect(d.suman).toBe(0);
   });
 
-  test('una comida diferente no suma y se cuenta como sin calcular', () => {
-    const d = barritasDelDia([registro({ kind: 'DIFFERENT' }), deOpcion(nutrientes(400, 20, 60, 10))], null, OBJETIVO);
-    expect(d.sinCalcular).toBe(1);
-    expect(d.barritas.find((b) => b.nutriente === 'proteinG')!.elegido).toBe(20);
+  test('una comida diferente no suma y se cuenta, con su comida', () => {
+    const d = barritasDelDia([registro({ kind: 'DIFFERENT', meal: { mealId: 'm', label: 'Merienda' } }), registro({ recordId: 'r2', consumed: nutrientes(400, 20, 60, 10) })], null, OBJETIVO);
+    expect(d.noSuman).toEqual([{ comida: 'Merienda', motivo: 'diferente' }]);
+    expect(de(d, 'proteinG').registrado).toBe(20);
+  });
+
+  test('si a un registro que suma le falta un macro, ese total queda sin dato y sin barra (no se cuenta como cero)', () => {
+    const d = barritasDelDia([registro({ consumed: nutrientes(400, null, 60, 10) }), registro({ recordId: 'r2', consumed: nutrientes(300, 15, 40, 8) })], nutrientes(200, 10, 20, 5), OBJETIVO);
+    const proteinas = de(d, 'proteinG');
+    expect(proteinas.registrado).toBeNull();
+    expect(proteinas.faltaDato).toBe(true);
+    expect(proteinas.lleno).toBeNull();
+    expect(proteinas.vistaPrevia).toBeNull();
+    expect(de(d, 'energyKcal').registrado).toBe(700);
   });
 
   test('un objetivo como parte de la energía no se convierte: número sin barra', () => {
-    const c = barritasDelDia([deOpcion(nutrientes(400, 20, 60, 10))], null, OBJETIVO).barritas.find((b) => b.nutriente === 'carbohydrateG')!;
-    expect(c.elegido).toBe(60);
+    const c = de(barritasDelDia([registro({ consumed: nutrientes(400, 20, 60, 10) })], null, OBJETIVO), 'carbohydrateG');
+    expect(c.registrado).toBe(60);
     expect(c.objetivo).toBeNull();
     expect(c.lleno).toBeNull();
   });
 
   test('pasar lo indicado llena la barra y el número dice la cifra real; la vista previa suma aparte', () => {
-    const d = barritasDelDia([deOpcion(nutrientes(1800, 100, 200, 50))], nutrientes(500, 30, 40, 20), OBJETIVO);
-    const energia = d.barritas.find((b) => b.nutriente === 'energyKcal')!;
+    const d = barritasDelDia([registro({ consumed: nutrientes(1800, 100, 200, 50) })], nutrientes(500, 30, 40, 20), OBJETIVO);
+    const energia = de(d, 'energyKcal');
     expect(energia.lleno).toBeCloseTo(0.9);
     expect(energia.llenoConVistaPrevia).toBe(1);
     expect(energia.vistaPrevia).toBe(500);
-    const grasas = d.barritas.find((b) => b.nutriente === 'fatG')!;
-    expect(grasas.elegido).toBe(50);
+    expect(de(d, 'fatG').registrado).toBe(50);
   });
 
-  test('un registro anulado no suma', () => {
-    const anulado = registro({ option: { planned: nutrientes(400, 20, 60, 10) } as RegistroDeComida['option'], annulment: { annulledAt: '2026-12-04T10:00:00.000Z', reason: null } });
-    expect(barritasDelDia([anulado], null, OBJETIVO).barritas[0]!.elegido).toBeNull();
+  test('un registro deshecho no suma ni se cuenta; uno repetido cuenta una vez', () => {
+    const anulado = registro({ consumed: nutrientes(400, 20, 60, 10), annulment: { annulledAt: '2026-12-04T10:00:00.000Z', reason: null } });
+    expect(barritasDelDia([anulado], null, OBJETIVO).barritas[0]!.registrado).toBeNull();
+    expect(barritasDelDia([anulado], null, OBJETIVO).registros).toBe(0);
+    const uno = registro({ consumed: nutrientes(400, 20, 60, 10) });
+    expect(barritasDelDia([uno, uno], null, OBJETIVO).barritas[0]!.registrado).toBe(400);
+  });
+
+  test('el objetivo rige desde el día en que se activó el plan vigente, y con registros de ese plan', () => {
+    const plan = { planId: 'p1', diaDeActivacion: '2026-07-28', objetivo: OBJETIVO };
+    const delPlan = { planId: 'p1', annulment: null };
+    expect(objetivoDelDia('2026-12-03', [delPlan], plan)).toBe(OBJETIVO);
+    expect(objetivoDelDia('2026-07-28', [delPlan], plan)).toBe(OBJETIVO);
+    expect(objetivoDelDia('2026-07-27', [delPlan], plan)).toBeNull();
+    expect(objetivoDelDia('2026-12-03', [delPlan, { planId: 'p0', annulment: null }], plan)).toBeNull();
+    expect(objetivoDelDia('2026-12-03', [delPlan], null)).toBeNull();
   });
 });
 
