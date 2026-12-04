@@ -46,7 +46,6 @@ import { useSesionPerdida, type Ir, type Salida } from '../navegacion';
 import { CajaInformativa, FranjaDeMacros, LineaDeFibra } from '../piezas-de-nutricion';
 import { useDeshacer } from '../registro-de-comidas';
 import { TEXTOS_DE_LA_VUELTA } from '../textos-de-la-vuelta';
-import { HoraDeLoQueVes } from '../hora-en-pantalla';
 import { Aviso, Boton, COLOR, Dato, EstadoVacio, estilosPorTema, Insignia, Parrafo, Pestanas, Seccion, Subtitulo, Titulo, TituloSoloEnLaCabecera } from '../ui';
 import { GuiaDeLaPrimeraVez } from '../guia-en-la-pantalla';
 import { GUIA_DE_NUTRICION_HOY } from '../guias-de-nutricion-e-inicio';
@@ -101,11 +100,13 @@ export function PantallaDeHoy({
     <View onLayout={(e) => (yDeLaPantalla.current = e.nativeEvent.layout.y)}>
       {/* DL-194 (A32-03): el título, solo en la cabecera; sin desplazar se ven la opción, sus macros y la comida diferente. */}
       <TituloSoloEnLaCabecera>{COPY_NUTRICION.pestana}</TituloSoloEnLaCabecera>
-      <HoraDeLoQueVes />
+      {/* Crítica de Dirección a la 0.36 (2026-12-04): sin el renglón «Al día, 12:25» y con las pestañas finas, como en
+          Entrenamiento. */}
       <Pestanas
         etiqueta={COPY_REGISTRO_DE_COMIDAS.queVer}
         opciones={VISTAS}
         valor={visible}
+        fina
         alElegir={(v) => {
           pedido.current = undefined;
           comidaPedida.current = undefined;
