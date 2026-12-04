@@ -81,7 +81,7 @@ import { Cargando, ErrorConReintento, SinActualizar } from '../estados';
 import { CUANDO_EN_LA_APP, sesionDeEjemplo } from '@be/domain';
 import { Ejemplo, useEjemplosVisibles } from '../ejemplo';
 import { seMuestraElEjemplo, vacioDeEntrenamiento } from '../ejemplos-en-el-telefono';
-import { fecha, fechaCivil, fechaLarga, hora as horaDe, ultimosDiasHasta } from '../formato';
+import { fecha, fechaCivil, hora as horaDe, ultimosDiasHasta } from '../formato';
 import { Icono } from '../icono';
 import { ejerciciosDeLaSesion, useFichasDeEjercicios } from '../fichas-de-ejercicios';
 import { zonasDeLaSesion } from '../zonas-de-la-sesion';
@@ -162,7 +162,7 @@ import {
 } from './sesion-enfocada';
 import { RutinaDeLaSesion } from './rutina-de-la-sesion';
 import { TarjetaDelCardio } from './tarjeta-del-cardio';
-import { textoDeLaDuracionEstimada } from '../duracion-de-la-sesion';
+import { useDuracionEstimada } from '../duracion-estimada';
 import { cardioDeLaPrescripcion, empezarElCardio, leerLaDuracionDelCardio, pausarElCardio, segundosAlTerminarElCardio, seguirElCardio, serieDelCardio, TEXTOS_DEL_CARDIO } from '../cronometro-del-cardio';
 import { TEXTOS_DE_LA_RUTINA } from '../rutina-en-la-sesion';
 import { SustituirEjercicio } from './sustituir-ejercicio';
@@ -438,12 +438,8 @@ function HoyDeEntrenamiento({
     <View>
       {/* DL-211: debajo del vacío sin plan, el ejemplo, solo con la sesión en curso confirmada como ninguna. */}
       {ejemplo && enCurso.r?.ok && !ahora ? ejemplo : null}
-      <View style={estilos.filaDeLaFecha}>
-        <Icono nombre="calendario" tamano={20} tono="acento" />
-        <Text style={estilos.fechaDeHoy} accessibilityRole="header">
-          {fechaLarga(hoy.date)}
-        </Text>
-      </View>
+      {/* Crítica de Dirección a la 0.36 (2026-12-04): sin la fecha («Viernes 4 de diciembre»): se entiende en Inicio y
+          acá robaba lugar. */}
       {deOtroDia ? (
         <AvisoDeEntrenamientoEnCurso
           enCurso={deOtroDia}
@@ -953,7 +949,8 @@ function TarjetaDeOcurrencia({
   const local = useEntrenamientoLocal();
   const yaLaHice = sePuedeOfrecer(o, enCurso, local.sesiones());
   // Crítica de Dirección del 2026-12-03: la duración estimada (E01, la misma cuenta del website). Sin datos, nada.
-  const estimada = textoDeLaDuracionEstimada(o.plannedSession);
+  // Con los descansos de cada serie (API-SER-02): la de «Hoy» no los trae y la cuenta daba la mitad (crítica del 4/12).
+  const estimada = useDuracionEstimada(token, o, sesionPerdida);
   // Rediseño (maqueta del 2026-12-03): la ficha visual de cada ejercicio da las zonas de la silueta y las miniaturas.
   const fichas = useFichasDeEjercicios(token, ejerciciosDeLaSesion(o.plannedSession), sesionPerdida);
   const zonas = fichas.tipo === 'listas' ? zonasDeLaSesion(o.plannedSession.prescriptions, fichas.fichas) : null;
@@ -2515,9 +2512,6 @@ export function PantallaDeEjecucionDeEntrenamiento({
 }
 
 const estilos = estilosPorTema((COLOR) => ({
-  // La fecha con el calendario al lado (PA-06): el margen va en la fila.
-  filaDeLaFecha: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, marginBottom: 4 },
-  fechaDeHoy: { flexShrink: 1, fontSize: 19, fontWeight: '800', color: COLOR.texto },
   cabezaDeSesion: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   textosDeSesion: { flex: 1 },
   duracionDeLaSesion: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: COLOR.texto, marginTop: 2 },

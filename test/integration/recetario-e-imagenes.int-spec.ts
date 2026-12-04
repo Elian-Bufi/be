@@ -367,6 +367,42 @@ describe('DL-191 · el Recetario de BE', () => {
     expect((await leerContenido(app, comoLaApk.body.data.path as string).expect(200)).headers['content-type']).toBe('image/webp');
   });
 
+  it('TEST-FOP-004 · DL-224: una opción sin receta que se llama como una receta del recetario muestra su foto en «Hoy», y la persona la lee', async () => {
+    const c = await circuitoListoParaPlanificar(app, 'rec-foto-por-nombre', b);
+    const conImagen = (await conSesion(app, b.token).get(`/api/v1/nutrition/recipe-book?q=${encodeURIComponent('de la autora')}`).expect(200)).body.data.find(
+      (r: { image: unknown }) => r.image !== null,
+    ) as { name: string; image: { mediaId: string } } | undefined;
+    if (!conImagen) throw new Error('La prueba necesita una receta del recetario con foto («de la autora»).');
+    const pollo = { catalogItemId: c.pollo, quantity: { value: 150, unit: 'g' }, preparationState: 'COOKED' };
+    // El mismo nombre con otras mayúsculas, una tilde de más (en la primera vocal sin tilde), todos los espacios dobles y
+    // espacios en los bordes: coincide. «Pollo solo» no es del recetario.
+    const conTilde = conImagen.name.replace(/[aeiou]/, (v) => ({ a: 'á', e: 'é', i: 'í', o: 'ó', u: 'ú' })[v as 'a' | 'e' | 'i' | 'o' | 'u']);
+    const parecido = `  ${conTilde.toUpperCase().replace(/ /g, '  ')} `;
+    expect(parecido).not.toBe(conImagen.name);
+    expect(parecido).toMatch(/[ÁÉÍÓÚ]/);
+    const estructura = {
+      dayTypes: [{ label: 'Día habitual', meals: [{ label: 'Desayuno', prescriptionMode: 'DISH_OPTIONS', options: [{ label: parecido, items: [pollo] }, { label: 'Pollo solo', items: [pollo] }] }] }],
+    };
+    const borrador = await crearBorrador(app, c);
+    await conSesion(app, c.ase.token).get(`/api/v1/media/${conImagen.image.mediaId}/access`).expect(404);
+    const guardado = await patchConSesion(app, b.token, `/api/v1/nutrition/plans/${borrador.planId}`).send({ expectedVersion: borrador.version, changes: estructura }).expect(200);
+    await activar(app, b, borrador.planId, guardado.body.data.version).expect(200);
+    const hoy = (await conSesion(app, c.ase.token).get('/api/v1/me/nutrition/today/options').expect(200)).body.data;
+    const opciones = hoy.meals[0].options as { label: string; recipe: unknown; image: { mediaId: string } | null }[];
+    // El rótulo puede llegar normalizado por la API (los espacios de los bordes): lo que importa es la foto.
+    expect(opciones.map((o) => [o.recipe, o.image])).toEqual([
+      [null, { mediaId: conImagen.image.mediaId }],
+      [null, null],
+    ]);
+    expect(opciones[1]?.label).toBe('Pollo solo');
+    // La APK la pide con API-MED-03, como la de una receta del plan.
+    const comoLaApk = await conSesion(app, c.ase.token).get(`/api/v1/media/${conImagen.image.mediaId}/access`).expect(200);
+    AccesoAMedioResponseSchema.parse(comoLaApk.body);
+    expect((await leerContenido(app, comoLaApk.body.data.path as string).expect(200)).headers['content-type']).toBe('image/webp');
+    // Otra persona, sin un plan que la nombre, sigue sin leerla.
+    await conSesion(app, persona.token).get(`/api/v1/media/${conImagen.image.mediaId}/access`).expect(404);
+  });
+
   it('TEST-REC-019 · la base sostiene las reglas aunque el código se equivoque', async () => {
     const rechazada = (sql: string, motivo: RegExp) => expect(admin.$executeRawUnsafe(sql)).rejects.toThrow(motivo);
     // Una receta sin profesional que no es del recetario no se confirma.

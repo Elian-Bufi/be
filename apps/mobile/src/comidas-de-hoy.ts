@@ -120,5 +120,19 @@ export function fichasPorFila(anchoDisponible: number, nombres: readonly string[
   return Math.ceil(nombres.length / filas);
 }
 
+/**
+ * Crítica de Dirección a la 0.36 (2026-12-04) · las fichas de las comidas van en UN renglón, todas del mismo ancho. Con
+ * hasta tres comidas, se reparten el renglón; con más, entran tres y la cuarta asoma un poco (un 30 % de ficha), así se ve
+ * que el renglón se desliza. El renglón descuenta los 8 dp que deja a la derecha para el tilde de la última.
+ */
+export function anchoDeLaFichaDeComida(anchoDelRenglon: number, comidas: number): number {
+  const util = Math.max(0, anchoDelRenglon - 8);
+  if (comidas <= 3) return Math.floor((util - SEPARACION_DE_LAS_FICHAS * (Math.max(1, comidas) - 1)) / Math.max(1, comidas));
+  return Math.floor((util - SEPARACION_DE_LAS_FICHAS * 3) / 3.3);
+}
+
+/** Cuánto se corre el renglón para dejar a la vista la ficha `indice` y la siguiente: la anterior queda fuera (la primera, en 0). */
+export const desplazamientoDelRenglon = (indice: number, anchoDeFicha: number): number => Math.max(0, (indice - 1) * (anchoDeFicha + SEPARACION_DE_LAS_FICHAS));
+
 /** Cómo lee el lector de pantalla la ficha de una comida: «Almuerzo registrado» o «Merienda, sin registro». */
 export const etiquetaDeLaComida = (nombre: string, registrada: boolean): string => (registrada ? textoDeComidaRegistrada(nombre) : COPY_REGISTRO_DE_COMIDAS.comidaSinRegistro(nombre));

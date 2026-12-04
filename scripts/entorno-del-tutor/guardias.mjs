@@ -8,7 +8,7 @@
 /** La API del ambiente test (render.yaml, be-api). La de cada otro destino se rechaza. */
 export const API_DE_TEST = 'https://be-api-hndp.onrender.com';
 const LOCALES = ['localhost', '127.0.0.1'];
-const OPCIONES = ['origen', 'hasta', 'generacion'];
+const OPCIONES = ['origen', 'hasta', 'generacion', 'carpeta'];
 
 function url(texto, variable) {
   try {

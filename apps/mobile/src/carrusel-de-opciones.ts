@@ -71,6 +71,14 @@ export function controlesDelCarrusel(indice: number, total: number): ControlesDe
   };
 }
 
+/**
+ * Maqueta aprobada de Nutrición (2026-12-04): «1 de 3» al lado del nombre de la opción, corto porque el nombre ya dice qué
+ * es. El lector lee el contador entero («Opción 1 de 3»). `null` con una sola opción.
+ */
+export function posicionDeLaOpcion(indice: number, total: number): string | null {
+  return total <= 1 ? null : `${indiceValido(indice, total) + 1} de ${total}`;
+}
+
 /** «Opción 2 de 3», lo que se anuncia al cambiar; `null` con una sola opción. */
 export function anuncioDeLaOpcion(indice: number, total: number): string | null {
   return total <= 1 ? null : COPY_REGISTRO_DE_COMIDAS.opcionDe(indiceValido(indice, total) + 1, total);

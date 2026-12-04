@@ -163,27 +163,83 @@ test('1 · TEST-A32-005 · el carrusel en la pantalla: imán, flechas, puntitos,
   assert.match(carruselEnPantalla, /animated: !movimientoReducido/);
 });
 
-test('1 · TEST-A32-006 · la foto grande a todo el ancho y, sin foto, la miniatura de reemplazo (no un marco vacío)', () => {
+test('1 · TEST-A32-006 · el nombre arriba, la foto a todo el ancho y, sin foto, una caja del mismo tamaño (crítica del 2026-12-04)', () => {
   const HOY = readFileSync(resolve(RAIZ, 'apps/mobile/src/pantallas/nutricion-hoy.tsx'), 'utf8');
   const tarjeta = HOY.slice(HOY.indexOf('function TarjetaDeOpcion('), HOY.indexOf('function BotonDeFlecha('));
   assert.match(HOY, /const PROPORCION_DE_LA_FOTO = 16 \/ 10;/);
+  assert.ok(tarjeta.indexOf('estilos.nombreDeOpcion') < tarjeta.indexOf('<ImagenDeMedio'), 'el nombre va arriba de la foto');
   assert.match(
     tarjeta,
-    /\{mediaId \? \(\s*<ImagenDeMedio token=\{token\} mediaId=\{mediaId\} cargar=\{cargarImagen\} sesionPerdida=\{sesionPerdida\} rotulo=\{COPY_REGISTRO_DE_COMIDAS\.imagenDeReferencia\} proporcion=\{PROPORCION_DE_LA_FOTO\} rotuloVisible=\{false\} liviana \/>\s*\) : null\}/,
+    /\{mediaId \? \(\s*<ImagenDeMedio token=\{token\} mediaId=\{mediaId\} cargar=\{cargarImagen\} sesionPerdida=\{sesionPerdida\} rotulo=\{COPY_REGISTRO_DE_COMIDAS\.imagenDeReferencia\} proporcion=\{PROPORCION_DE_LA_FOTO\} rotuloVisible=\{false\} liviana \/>\s*\) : \(\s*<View style=\{estilos\.fotoVacia\} accessible=\{false\} importantForAccessibility="no-hide-descendants">\s*<IconoDePlato color=\{COLOR\.azul\} tamano=\{48\} \/>/,
+    'sin foto, una caja del mismo tamaño con el plato: la tarjeta no cambia de forma',
   );
-  assert.doesNotMatch(tarjeta, /tamano=\{TAMANO_DE_LA_MINIATURA\}/, 'la foto ya no es una miniatura de 72 dp');
-  assert.match(tarjeta, /\{mediaId \? null : <MiniaturaSinFoto \/>\}/, 'sin foto, la miniatura de reemplazo al lado del nombre');
-  assert.match(HOY, /const TAMANO_DE_LA_MINIATURA = 72;/);
-  assert.match(HOY, /miniaturaSinFoto: \{ width: TAMANO_DE_LA_MINIATURA, height: TAMANO_DE_LA_MINIATURA, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: COLOR\.iconoFondo \}/);
+  assert.match(HOY, /fotoVacia: \{[^}]*aspectRatio: PROPORCION_DE_LA_FOTO[^}]*backgroundColor: COLOR\.iconoFondo/);
   assert.match(readFileSync(resolve(RAIZ, 'apps/mobile/src/imagen-de-medio.tsx'), 'utf8'), /marco: \{[^}]*borderRadius: 12,/, 'el mismo radio que el marco de la foto');
-  const sinFoto = HOY.slice(HOY.indexOf('function MiniaturaSinFoto('), HOY.indexOf('// ─── Con registro'));
-  assert.match(sinFoto, /<View style=\{estilos\.miniaturaSinFoto\} accessible=\{false\} importantForAccessibility="no-hide-descendants">\s*<IconoDePlato color=\{COLOR\.azul\} tamano=\{36\} \/>/);
-  // «Ver detalle» al lado del nombre, con 48 dp de toque, y los macros y «Comí esta opción» alineados abajo.
-  assert.match(tarjeta, /accessibilityLabel=\{`\$\{COPY_REGISTRO_DE_COMIDAS\.verDetalle\}: \$\{opcion\.label\}`\} onPress=\{alVerDetalle\}/);
-  assert.match(HOY, /verDetalle: \{[^}]*minHeight: 48/);
+  // «Ver detalle», una pastilla sobre la foto, abajo a la derecha: 36 dp con `hitSlop` de 6 (48 de toque).
+  assert.match(tarjeta, /accessibilityLabel=\{`\$\{COPY_REGISTRO_DE_COMIDAS\.verDetalle\}: \$\{opcion\.label\}`\} onPress=\{alVerDetalle\} hitSlop=\{6\}/);
+  assert.match(HOY, /verDetalle: \{ position: 'absolute', right: 8, bottom: 8,[^}]*minHeight: 36/);
   assert.ok(tarjeta.indexOf('estilos.empuje') < tarjeta.indexOf('<FranjaDeMacros') && tarjeta.indexOf('<FranjaDeMacros') < tarjeta.indexOf('comiEstaOpcion'));
   // «Estimación del plan» no se toca: en `tenue`.
   assert.match(HOY, /estimacion: \{[^}]*color: COLOR\.tenue/);
+});
+
+test('1 · maqueta aprobada de Nutrición (2026-12-04): «1 de 3» al lado del nombre; las flechas y los puntitos, sobre la foto', () => {
+  assert.equal(carrusel.posicionDeLaOpcion(0, 3), '1 de 3');
+  assert.equal(carrusel.posicionDeLaOpcion(7, 3), '3 de 3', 'un índice que se pasa va al extremo');
+  assert.equal(carrusel.posicionDeLaOpcion(0, 1), null, 'con una sola opción, nada');
+  const HOY = readFileSync(resolve(RAIZ, 'apps/mobile/src/pantallas/nutricion-hoy.tsx'), 'utf8');
+  const carruselEnPantalla = HOY.slice(HOY.indexOf('function CarruselDeOpciones('), HOY.indexOf('function TarjetaDeOpcion('));
+  const tarjeta = HOY.slice(HOY.indexOf('function TarjetaDeOpcion('), HOY.indexOf('function BotonDeFlecha('));
+  // Cada tarjeta lleva los controles de su lugar, y la flecha mueve desde esa tarjeta.
+  assert.match(carruselEnPantalla, /const controles = controlesDelCarrusel\(i, total\);/);
+  assert.match(carruselEnPantalla, /onPress=\{\(\) => elegir\(i - 1, true\)\}/);
+  assert.match(carruselEnPantalla, /onPress=\{\(\) => elegir\(i \+ 1, true\)\}/);
+  assert.match(carruselEnPantalla, /posicion=\{posicionDeLaOpcion\(i, total\)\}/);
+  // «1 de 3» se ve corto y el lector lee «Opción 1 de 3».
+  assert.match(tarjeta, /<Text style=\{estilos\.posicion\} accessibilityLabel=\{contador \?\? posicion\}>/);
+  // Los controles van adentro del marco de la foto, antes de «Ver detalle».
+  const marco = tarjeta.slice(tarjeta.indexOf('estilos.marcoDeLaFoto'));
+  assert.ok(marco.indexOf('{children}') > 0 && marco.indexOf('{children}') < marco.indexOf('estilos.verDetalle'));
+  assert.match(HOY, /<View style=\{estilos\.capaDeFlechas\} pointerEvents="box-none">/);
+  assert.match(HOY, /capaDeFlechas: \{ position: 'absolute', left: 2, right: 2, top: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' \}/, 'a media altura de la foto');
+  assert.match(HOY, /flecha: \{ width: 48, height: 48,/, '48 dp de toque');
+  assert.match(HOY, /puntos: \{ position: 'absolute', left: 12,/);
+});
+
+test('1 · maqueta aprobada: la comida recién registrada sin confirmar ofrece «Comí las porciones del plan» (API-ING-05) e «Informar otra cantidad»', () => {
+  const HOY = readFileSync(resolve(RAIZ, 'apps/mobile/src/pantallas/nutricion-hoy.tsx'), 'utf8');
+  const registrada = HOY.slice(HOY.indexOf('function ComidaRegistrada('), HOY.indexOf('const estilos = estilosPorTema'));
+  // La rectificación que ya existe, con PLAN_PORTIONS y la versión que se vio.
+  assert.match(registrada, /rectificarCantidades\(token, registro, \{ consumption: \{ status: 'PLAN_PORTIONS' \}, expectedVersion: registro\.version \}\)/);
+  assert.match(registrada, /COPY_REGISTRO_DE_COMIDAS\.comiLasPorcionesDelPlan/);
+  assert.match(registrada, /texto=\{COPY_REGISTRO_DE_COMIDAS\.informarOtraCantidad\}[\s\S]*?registroId: registro\.recordId/);
+  assert.match(registrada, /texto=\{COPY_REGISTRO_DE_COMIDAS\.asiNoSuma\}/);
+  // «Comí esta opción» sigue registrando sin cantidades (respuesta 1 de la maqueta).
+  assert.match(HOY, /consumption: \{ status: 'UNCONFIRMED' \},/);
+  // Lo consumido se muestra solo si la API lo calculó; lo previsto nunca como consumido.
+  assert.match(registrada, /\{registro\.consumed \? \(/);
+  assert.doesNotMatch(registrada, /nutrientes=\{opcion\??\.planned\}/);
+});
+
+test('1 · maqueta aprobada: Plan suma la foto y los macros de API-ING-01 por tipo de día, y Registros conserva la lista paginada', () => {
+  const NUT = readFileSync(resolve(RAIZ, 'apps/mobile/src/pantallas/nutricion.tsx'), 'utf8');
+  const plan = NUT.slice(NUT.indexOf('function PlanVigente('), NUT.indexOf('const MACROS_DEL_OBJETIVO'));
+  // La estructura sigue siendo la del plan vigente (NUT-14); ING-01 se pide para el tipo de día que se mira, con la clave de Hoy.
+  assert.match(plan, /api\.hoyConOpciones\(token, diaTipoId\)/);
+  assert.match(plan, /useLecturaRecordada\(token, `hoy-con-opciones:\$\{hoyDeLaApi\}:\$\{diaTipoId \?\? ''\}`, pedirOpciones, sesionPerdida\)/);
+  assert.match(plan, /opcionesDelPlan\(m, plan, ing01\)/);
+  assert.match(plan, /useLecturaRecordada\(token, 'perfil-vinculos',/, 'de quién es el plan: la misma lectura que Perfil');
+  // El selector de tipos de día, solo con más de uno; elegir acá no cambia el día de Hoy.
+  assert.match(plan, /\{tipos\.length > 1 && visto \? \(\s*<Segmentos/);
+  assert.match(plan, /useSeleccionRecordada<string \| null>\(token, 'nutricion:plan:dia', null\)/);
+  // La foto chica de 56 (respuesta 5).
+  assert.match(NUT, /<Miniatura token=\{token\} mediaId=\{opcion\.imagen \?\? null\} tamano=\{56\}/);
+  // Registros: la misma lista paginada de API-ING-04, con «Ver más», ahora en tarjetas por día.
+  const lista = NUT.slice(NUT.indexOf('function ListaDeRegistros('), NUT.indexOf('function nombreDelDia('));
+  assert.match(lista, /api\.listarMisRegistrosDeComida\(token, \{ cursor \}\)/);
+  assert.match(lista, /<VerMas estado=\{lista\.estado\} onVerMas=\{\(\) => void lista\.verMas\(\)\} \/>/);
+  assert.match(lista, /tramosDeLaLista\(lista\.estado\.items, hoy\)/);
+  assert.match(lista, /objetivo=\{objetivoDelDia\(t\.fecha, t\.registros, planQueRige\)\}/, 'el objetivo, solo si regía ese día');
 });
 
 // ─── 2. La franja de macros ─────────────────────────────────────────────────────────────────────

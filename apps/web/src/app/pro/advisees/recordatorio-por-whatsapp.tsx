@@ -15,10 +15,31 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icono } from '../../../components/icono';
 import { useNombresOcultos } from '../../../lib/nombres-ocultos';
-import { enlaceDeRecordatorio, enlaceParaAbrirLaApp, mensajeDeRecordatorio, type AreaDelRecordatorio } from '../../../lib/recordatorio-por-whatsapp';
+import { enlaceDeRecordatorio, enlaceParaAbrirLaApp, mensajeDePlanNuevo, mensajeDeRecordatorio, type AreaDelRecordatorio } from '../../../lib/recordatorio-por-whatsapp';
 import { telefonoALaVista } from '../../../lib/telefono-a-la-vista';
 import { usePerfilDeLaPersona } from './datos-de-la-persona';
 import { usePersonaDelArea, useResumenDelMarco } from './marco-del-area';
+
+/**
+ * Crítica de Dirección del 2026-12-04: en el aviso de «Versión N vigente desde hoy», «Avisale por WhatsApp», con el
+ * mensaje ya escrito y el enlace que abre esa área de la app. Al número que la persona cargó, o a elegir el contacto.
+ */
+export function AvisarPlanNuevoPorWhatsApp({ area }: { area: AreaDelRecordatorio }) {
+  const perfil = usePerfilDeLaPersona();
+  const nombre = usePersonaDelArea();
+  const nombresOcultos = useNombresOcultos();
+  const [origen, setOrigen] = useState<string | null>(null);
+  useEffect(() => setOrigen(window.location.origin), []);
+  if (origen === null) return null;
+  const href = enlaceDeRecordatorio(telefonoALaVista(perfil?.phone, nombresOcultos), mensajeDePlanNuevo(area, nombre, enlaceParaAbrirLaApp(origen, area)));
+  return (
+    <a className="boton boton--discreto" href={href} target="_blank" rel="noopener noreferrer" data-avisar-plan-nuevo={area}>
+      <Icono nombre="texto" tamano={15} />
+      Avisale por WhatsApp
+      <span className="visualmente-oculto"> (se abre en otra pestaña)</span>
+    </a>
+  );
+}
 
 /** Cuánto queda a la vista «Enlace copiado». */
 const COPIADO_MS = 2_500;

@@ -93,10 +93,48 @@ export const ICONOS: Readonly<Record<NombreDeIcono, DefinicionDeIcono>> = {
   resumen: { grupo: 'Vistas', formas: [{ forma: 'rectangulo', x: 3.5, y: 3.5, ancho: 7.5, alto: 9.5, radio: 2 }, { forma: 'rectangulo', x: 13, y: 3.5, ancho: 7.5, alto: 5.5, radio: 2 }, { forma: 'rectangulo', x: 13, y: 11.5, ancho: 7.5, alto: 9, radio: 2 }, { forma: 'rectangulo', x: 3.5, y: 15.5, ancho: 7.5, alto: 5, radio: 2 }] },
   'linea-de-tiempo': { grupo: 'Vistas', formas: [{ forma: 'circulo', cx: 6.5, cy: 7, r: 2.25 }, { forma: 'circulo', cx: 6.5, cy: 16, r: 2.25 }, { forma: 'trazo', d: 'M6.5 9.25v4.5M6.5 18.25v2.25M6.5 3.5v1.25M12 7h8.5M12 16h5.5' }] },
   analizar: { grupo: 'Vistas', formas: [{ forma: 'trazo', d: 'M4 4v16h16' }, { forma: 'trazo', d: 'M7.5 15.5l4-5 3.5 3 4.5-6.5' }] },
-  calorias: { grupo: 'Nutrición', formas: [{ forma: 'trazo', d: 'M13.5 3L5 13.5h6L10.5 21 19 10.5h-6z' }] },
-  carbohidratos: { grupo: 'Nutrición', formas: [{ forma: 'grupo', giro: 'rotate(35 12 12)', formas: [{ forma: 'trazo', d: 'M12 21.5V4.5' }, { forma: 'trazo', d: 'M12 17.5q-2.9-.5-3.1-3.6M12 17.5q2.9-.5 3.1-3.6M12 13.3q-2.9-.5-3.1-3.6M12 13.3q2.9-.5 3.1-3.6M12 9.1q-2.9-.5-3.1-3.6M12 9.1q2.9-.5 3.1-3.6' }] }] },
-  grasas: { grupo: 'Nutrición', formas: [{ forma: 'trazo', d: 'M12 3c-2 0-3.2 1.7-3.6 3.9-.3 1.7-1.6 2.9-2.3 4.6A6.4 6.4 0 0 0 12 20.5a6.4 6.4 0 0 0 5.9-9c-.7-1.7-2-2.9-2.3-4.6C15.2 4.7 14 3 12 3z' }, { forma: 'circulo', cx: 12, cy: 14, r: 2.6 }] },
-  proteinas: { grupo: 'Nutrición', formas: [{ forma: 'grupo', giro: 'rotate(45 12 12)', formas: [{ forma: 'trazo', d: 'M10.7 15.1c0-1.2-.6-2.1-1.6-3-1.3-1.2-1.9-2.2-1.9-3.7A4.8 4.8 0 0 1 12 4.3a4.8 4.8 0 0 1 4.8 4.1c0 1.5-.6 2.5-1.9 3.7-1 .9-1.6 1.8-1.6 3' }, { forma: 'trazo', d: 'M10.7 15.1v1.9a1.9 1.9 0 1 0 1.3 2.6 1.9 1.9 0 1 0 1.3-2.6v-1.9' }] }] },
+  // Los cuatro de los macros, redibujados el 2026-12-04 con la maqueta aprobada de Nutrición de la APK: menos detalle,
+  // para que se lean a 14 dp, el tamaño de las barritas del día. El rayo, más redondeado en las puntas; el muslo, con la
+  // carne alargada y el hueso con sus dos nudos (el anterior, a 14 dp, parecía una llave); la espiga, con granos cerrados
+  // en lugar de rayitas; y las grasas, una palta cortada al medio con su carozo (corrección de Dirección: la gota se
+  // confundía con el agua).
+  calorias: { grupo: 'Nutrición', formas: [{ forma: 'trazo', d: 'M13.4 2.9L5.6 13.2c-.3.4 0 .9.5.9h5.1l-1.1 7 7.8-10.3c.3-.4 0-.9-.5-.9h-5.1z' }] },
+  carbohidratos: {
+    grupo: 'Nutrición',
+    formas: [
+      {
+        forma: 'grupo',
+        giro: 'rotate(28 12 12)',
+        formas: [
+          { forma: 'trazo', d: 'M12 21.5V7' },
+          { forma: 'trazo', d: 'M12 6.4c-1.2-1-1.2-2.9 0-3.9 1.2 1 1.2 2.9 0 3.9z' },
+          { forma: 'trazo', d: 'M11.3 11.2c-2.2.1-3.6-1.2-3.8-3.2 2.1-.1 3.6 1.1 3.8 3.2zM12.7 11.2c2.2.1 3.6-1.2 3.8-3.2-2.1-.1-3.6 1.1-3.8 3.2zM11.3 15.8c-2.2.1-3.6-1.2-3.8-3.2 2.1-.1 3.6 1.1 3.8 3.2zM12.7 15.8c2.2.1 3.6-1.2 3.8-3.2-2.1-.1-3.6 1.1-3.8 3.2z' },
+        ],
+      },
+    ],
+  },
+  grasas: {
+    grupo: 'Nutrición',
+    formas: [
+      {
+        forma: 'grupo',
+        giro: 'rotate(28 12 12)',
+        formas: [
+          { forma: 'trazo', d: 'M9.9 5A2.9 2.9 0 0 1 15.7 5C15.9 7.4 19.4 9.4 19.4 14A6.6 6.6 0 0 1 6.2 14C6.2 9.4 9.7 7.4 9.9 5z' },
+          { forma: 'circulo', cx: 12.8, cy: 14.2, r: 3.2 },
+        ],
+      },
+    ],
+  },
+  proteinas: {
+    grupo: 'Nutrición',
+    formas: [
+      { forma: 'elipse', cx: 14.4, cy: 9.6, rx: 6.4, ry: 4.6, giro: 'rotate(-45 14.4 9.6)' },
+      { forma: 'trazo', d: 'M9.9 14.1L7.5 16.5' },
+      { forma: 'circulo', cx: 7.7, cy: 18, r: 1.5 },
+      { forma: 'circulo', cx: 6, cy: 16.3, r: 1.5 },
+    ],
+  },
   fibra: { grupo: 'Nutrición', formas: [{ forma: 'trazo', d: 'M19.5 4.5C10 5 5.2 10.5 6 18c7.5.8 13-4 13.5-13.5z' }, { forma: 'trazo', d: 'M4 20l9-9' }] },
   comida: { grupo: 'Nutrición', formas: [{ forma: 'trazo', d: 'M7 3.5v17M4.5 3.5V8a2.5 2.5 0 0 0 5 0V3.5' }, { forma: 'trazo', d: 'M17 20.5v-17c-2.4 1.6-3.5 4.6-3.5 8.5H17' }] },
   alimento: { grupo: 'Nutrición', formas: [{ forma: 'trazo', d: 'M3.5 10.8h17c0 3.9-2.6 7-6.2 7.8H9.7C6.1 17.8 3.5 14.7 3.5 10.8z' }, { forma: 'trazo', d: 'M5.4 10.8c.2-1.9 1.5-3.2 3.3-3.2.7 0 1.3.2 1.8.5.7-1.4 2-2.3 3.6-2.3 1.8 0 3.3 1.2 3.8 2.9.5 0 .9.8.9 2.1' }] },

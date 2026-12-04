@@ -28,7 +28,13 @@ describe('la duración estimada de la sesión, en su tarjeta de Hoy', () => {
   test('la tarjeta: sin «No iniciada» (el botón ya lo dice), con la duración; Entrenamiento sin la hora y con las pestañas finas', () => {
     const pantalla = leer('pantallas', 'entrenamiento.tsx');
     expect(pantalla).toContain('{vista.texto === COPY_ENTRENAMIENTO.noIniciada ? null : <Insignia texto={vista.texto}');
-    expect(pantalla).toContain('const estimada = textoDeLaDuracionEstimada(o.plannedSession);');
+    // Crítica del 4/12: con los descansos de cada serie (API-SER-02), no con la sesión de «Hoy», que no los trae.
+    expect(pantalla).toContain('const estimada = useDuracionEstimada(token, o, sesionPerdida);');
+    expect(pantalla).not.toContain('textoDeLaDuracionEstimada(o.plannedSession)');
+    expect(leer('pantallas', 'plan-por-serie.tsx')).toContain('const estimada = useDuracionEstimada(token, o, sesionPerdida);');
+    const gancho = leer('duracion-estimada.ts');
+    expect(gancho).toContain('`entrenamiento-sesion:${ocurrencia.occurrenceId}`');
+    expect(gancho).toContain('r?.ok ? textoDeLaDuracionEstimada(r.datos.data.session) : null');
     expect(pantalla).toMatch(/<Pestanas etiqueta="Qué ver de tu entrenamiento" opciones=\{VISTAS\} valor=\{vista\} alElegir=\{setVista\} fina \/>/);
     const ui = leer('ui.tsx');
     // Finas, pero el área que se toca sigue en 48 dp.

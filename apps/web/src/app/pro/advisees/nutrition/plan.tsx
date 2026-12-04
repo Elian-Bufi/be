@@ -46,6 +46,7 @@ import { numeroDelBorrador } from '../descartar-el-borrador';
 import { DescargarElPlan } from '../descargar-el-plan';
 import { EjemploDelPlan } from '../ejemplos-de-la-ficha';
 import { COPY_RESULTADO_DE_ACTIVAR } from '../resultado-de-activar';
+import { AvisarPlanNuevoPorWhatsApp } from '../recordatorio-por-whatsapp';
 import { DialogoEmpezarDesdePlantilla, type PlantillaParaEmpezar } from '../empezar-desde-plantilla';
 import { AvisoDeLoQueFalta, seRetiro } from '../lecturas-parciales';
 import { PrimerPlan } from '../primer-plan';
@@ -304,7 +305,8 @@ export function VistaDePlan() {
                       <p>
                         <button type="button" className="boton boton--discreto" onClick={verLoQueRecibe}>
                           {COPY_RESULTADO_DE_ACTIVAR.verLoQueRecibe}
-                        </button>
+                        </button>{' '}
+                        <AvisarPlanNuevoPorWhatsApp area="NUTRICION" />
                       </p>
                     ) : null}
                   </AvisoFlotante>
