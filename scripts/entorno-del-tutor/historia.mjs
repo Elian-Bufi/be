@@ -542,7 +542,9 @@ function comidasDelDia(p, m, ahora, hoy) {
   }
   for (const [mes, lista] of porMes) {
     const r = azar(`${SEMILLA}|${p.clave}|tardias|${mes}`);
-    const k = Math.round(lista.length * r.entre(0.065, 0.085));
+    // Con un piso: el redondeo y una comida que se descarta después dejaban a Inés con 4 de 81 en agosto, debajo del 5 %
+    // que pide la regla (la CI del 4/12, con el origen fijo de la prueba).
+    const k = Math.max(Math.ceil(lista.length * 0.065), Math.round(lista.length * r.entre(0.065, 0.085)));
     const elegibles = [...lista];
     for (let i = 0; i < k && elegibles.length; i++) {
       const c = elegibles.splice(r.entero(0, elegibles.length - 1), 1)[0];
