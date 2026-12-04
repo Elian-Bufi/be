@@ -12,6 +12,8 @@
 //             por la API con la cuenta de la profesional.
 //   resumen   cuenta lo cargado de cada persona.
 //   credenciales  muestra en la terminal el correo y la contraseña de la profesional y de Carolina (solo BE_TUTOR_CLAVE).
+//   fotos-de-perfil --carpeta <dir>  sube la foto de perfil de cada persona con su cuenta (`tomas.jpg`, …); Hugo queda
+//             sin foto a propósito. La carpeta, sin espacios en la ruta.
 // Opciones: --generacion N (por omisión, 1). Una generación nueva son cuentas nuevas: es la forma de «correr las fechas a
 // hoy» sin borrar nada, porque la base de BE es de historia por adición (TUT-D05).
 //
@@ -955,6 +957,53 @@ async function contar() {
   return r;
 }
 
+/**
+ * Pedido de Dirección del 4/12 · la foto de perfil (DL-219) de las personas de la muestra, para que el tutor vea
+ * la ficha y la app con fotos. Cada foto se sube como la sube la persona desde la app: con su cuenta, API-MED-01 con
+ * PROFILE_PHOTO y API-MED-02 con los bytes (la API los procesa: sin metadatos, WebP). La carpeta tiene un archivo por
+ * persona con su clave (`tomas.jpg`, `valeria.png`…); la persona sin archivo queda sin foto, a propósito: Hugo, para que el
+ * tutor vea cómo se ve alguien que no cargó la suya. Carolina ya tiene la suya y no se toca si no hay archivo.
+ * Volver a correrlo con los mismos bytes manda la misma clave de idempotencia: no duplica.
+ */
+const SIN_FOTO_A_PROPOSITO = ['hugo'];
+async function fotosDePerfil(carpeta) {
+  if (!carpeta) throw new Error('Falta --carpeta <dir> con un archivo por persona: tomas.jpg, valeria.png…');
+  const fs = await import('node:fs');
+  const TIPOS = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
+  const archivos = fs.readdirSync(carpeta);
+  let subidas = 0;
+  for (const p of PERSONAS) {
+    if (SIN_FOTO_A_PROPOSITO.includes(p.clave)) {
+      log(`${p.nombre}: sin foto, a propósito.`);
+      continue;
+    }
+    const archivo = archivos.find((a) => path.parse(a).name.toLowerCase() === p.clave && TIPOS[path.extname(a).toLowerCase()]);
+    if (!archivo) {
+      log(`${p.nombre}: no hay ${p.clave}.jpg|png|webp en la carpeta; queda como está.`);
+      continue;
+    }
+    const bytes = fs.readFileSync(path.join(carpeta, archivo));
+    const tipo = TIPOS[path.extname(archivo).toLowerCase()];
+    const huella = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+    const token = await sesion(p.clave, 'APK');
+    const intencion = await pedir('POST', '/me/media/upload-intents', {
+      token,
+      superficie: 'APK',
+      cuerpo: { purpose: 'PROFILE_PHOTO', contentType: tipo, byteSize: bytes.byteLength, provenance: 'PERSON_PROVIDED', authorship: null },
+      clave: idCliente(`foto-de-perfil|${p.clave}|${huella}`),
+    });
+    const r = await fetch(`${D.api}/api/v1${intencion.data.uploadPath}`, { method: 'PUT', headers: { 'Content-Type': tipo, 'X-BE-Surface': 'APK' }, body: bytes });
+    // Un reintento con los mismos bytes responde como el primero; otra respuesta se dice y se sigue con la próxima.
+    if (!r.ok) {
+      console.error(`${p.nombre}: la subida respondió ${r.status} ${(await r.text()).slice(0, 300)}`);
+      continue;
+    }
+    subidas++;
+    log(`${p.nombre}: foto subida (${archivo}, ${Math.round(bytes.byteLength / 1024)} KB).`);
+  }
+  log(`Fotos de perfil: ${subidas} subidas.`);
+}
+
 /** Si la historia llega hasta hoy, se corta en este momento: nada ocurre después de la carga (REQ-TUT-63). */
 const ahoraSiEsHoy = (hoy) => (hoy === hoyEnBuenosAires() ? { ahora: new Date(Math.min(Date.now(), instante(hoy, '20:00').getTime())) } : {});
 
@@ -968,6 +1017,10 @@ async function main() {
     return;
   }
   D = destino();
+  if (comando === 'fotos-de-perfil') {
+    await fotosDePerfil(opciones.carpeta);
+    return;
+  }
   if (comando === 'armar') {
     const yaHay = await origenDeLaBase();
     const origen = opciones.origen ?? yaHay ?? hoyEnBuenosAires();
