@@ -40,13 +40,11 @@ import { AccessibilityInfo, Pressable, ScrollView, Text, useWindowDimensions, Vi
 import { api } from '../api';
 import { anuncioDeLaOpcion, controlesDelCarrusel, desplazamientoDe, indiceDeLaOpcion, indiceDesdeDesplazamiento, indiceValido, medidasDelCarrusel, opcionesVistas, SEPARACION_ENTRE_TARJETAS } from '../carrusel-de-opciones';
 import { intentoDeLaComida } from '../comando-de-registro';
-import { comidaPedidaOElegida, comidaQueSeMuestra, comidaRegistrada, etiquetaDeLaComida, fichasPorFila, LETRA_DE_LA_FICHA, registroDeLaComida, RELLENO_DE_LA_FICHA, SEPARACION_DE_LAS_FICHAS } from '../comidas-de-hoy';
+import { anchoDeLaFichaDeComida, comidaPedidaOElegida, comidaQueSeMuestra, comidaRegistrada, desplazamientoDelRenglon, etiquetaDeLaComida, LETRA_DE_LA_FICHA, registroDeLaComida, RELLENO_DE_LA_FICHA, SEPARACION_DE_LAS_FICHAS } from '../comidas-de-hoy';
 import { useDiaDeLaApi } from '../dia-de-la-api';
 import { Ejemplo, useEjemplosVisibles } from '../ejemplo';
 import { seMuestraElEjemplo, vacioDelPlan } from '../ejemplos-en-el-telefono';
 import { Cargando, ErrorConReintento, SinActualizar } from '../estados';
-import { fechaLarga } from '../formato';
-import { Icono } from '../icono';
 import { Flecha, IconoDeCamara, IconoDePlato, IconoDeRegistrado, IconoSinRegistro } from '../iconos-de-nutricion';
 import { ImagenDeMedio } from '../imagen-de-medio';
 import { esIncierto, falloDe } from '../intento';
@@ -54,6 +52,7 @@ import { useLecturaRecordada, useSeleccionRecordada } from '../lecturas';
 import { useMovimientoReducido } from '../movimiento-reducido';
 import { useAccesoRetirado, useSesionPerdida, type Ir, type Salida } from '../navegacion';
 import { CajaInformativa, FilaQueAbre, FranjaDeMacros } from '../piezas-de-nutricion';
+import { BarritasDelDia } from './barritas-del-dia';
 import { ahoraEnElServidor, registrarComida, useDeshacer } from '../registro-de-comidas';
 import { AYUDA_DE_LA_COMIDA_DEL_PLAN } from '../pasos-de-las-ayudas';
 import { TEXTOS_DE_LA_VUELTA } from '../textos-de-la-vuelta';
@@ -226,14 +225,16 @@ function DiaDeNutricion({
 
   const plan = hoy.plan;
   const visibles = useEjemplosVisibles();
+  // La opción que se está mirando de la comida sin registrar: suma en claro en las barritas (vista previa).
+  const [mirada, setMirada] = useState<OpcionConMacros | null>(null);
+  const alMirar = useCallback((o: OpcionConMacros | null) => setMirada(o), []);
+  const sinRegistro = comida !== null && !registroDeLaComida(comida, registros) && !comida.recordId;
+  const vistaPrevia = sinRegistro && mirada && comida.options.some((o) => o.optionId === mirada.optionId) ? mirada.planned : null;
   return (
     <View>
-      <View style={estilos.filaDeLaFecha}>
-        <Icono nombre="calendario" tamano={20} tono="acento" />
-        <Text style={estilos.fecha} accessibilityRole="header">
-          {fechaLarga(hoy.date)}
-        </Text>
-      </View>
+      {/* Crítica de Dirección a la 0.36 (2026-12-04): sin la fecha («Viernes 4 de diciembre»): se entiende en Inicio y
+          acá robaba lugar. La fecha civil sigue siendo la de la API. Arriba, las barritas del día. */}
+      {plan && hoy.selectedDayTypeId ? <BarritasDelDia token={token} sesionPerdida={sesionPerdida} registros={registros} vistaPrevia={vistaPrevia} /> : null}
       {/* Vacía: qué va a aparecer acá y el siguiente paso (vuelta 2), no solo que no hay plan. */}
       {hoy.planState === 'NO_ACTIVE_PLAN' ? <EstadoVacio icono="nutricion" {...TEXTOS_DE_LA_VUELTA.vacios.nutricionSinPlan} accion={{ texto: TEXTOS_DE_LA_VUELTA.vacios.nutricionSinPlan.accion, onPress: () => ir({ nombre: 'vinculos' }) }} /> : null}
       {/* DL-211: debajo del vacío, cómo se va a ver el día con un plan. */}
@@ -286,6 +287,7 @@ function DiaDeNutricion({
                 actualizar(false);
               }}
               alActualizar={() => actualizar(true)}
+              alMirar={alMirar}
             />
           ) : null}
         </View>
@@ -313,14 +315,24 @@ function EjemploDeNutricionHoy({ hoy }: { hoy: string }) {
 }
 
 /** Las comidas del día, en fichas: la elegida, llena; la registrada, con su tilde. El lector dice cuál y si tiene registro. */
+/**
+ * Crítica de Dirección a la 0.36 (2026-12-04): las comidas en UN renglón, con fichas del mismo tamaño. Entran tres; si hay
+ * más, la cuarta asoma y el renglón se desliza. Al elegir una (o al registrarla), el renglón se corre para dejar a la vista
+ * la elegida y la siguiente. Antes iban en dos filas de dos, y con cinco comidas eran tres filas.
+ */
 function FichasDeComidas({ comidas, registros, elegida, alElegir }: { comidas: readonly Comida[]; registros: readonly RegistroDeComida[]; elegida: string | null; alElegir: (mealId: string) => void }) {
-  const { fontScale } = useWindowDimensions();
   const [ancho, setAncho] = useState(0);
-  // Todas en una fila si entran; si no, filas parejas (comidas-de-hoy.ts). El ancho de cada una sale de la fila medida.
-  const porFila = fichasPorFila(ancho, comidas.map((c) => c.label), fontScale);
-  const anchoDeFicha = ancho > 0 ? Math.floor((ancho - SEPARACION_DE_LAS_FICHAS * (porFila - 1)) / porFila) : undefined;
+  const movimientoReducido = useMovimientoReducido();
+  const renglon = useRef<ScrollView>(null);
+  const anchoDeFicha = ancho > 0 ? anchoDeLaFichaDeComida(ancho, comidas.length) : undefined;
+  const indice = comidas.findIndex((c) => c.mealId === elegida);
+  useEffect(() => {
+    if (!anchoDeFicha || indice < 0) return;
+    renglon.current?.scrollTo({ x: desplazamientoDelRenglon(indice, anchoDeFicha), animated: !movimientoReducido });
+  }, [indice, anchoDeFicha, movimientoReducido]);
   return (
-    <View style={estilos.fichas} onLayout={(e) => setAncho(e.nativeEvent.layout.width)} accessibilityRole="tablist" accessibilityLabel={COPY_REGISTRO_DE_COMIDAS.comidasDelDia}>
+    <View onLayout={(e) => setAncho(e.nativeEvent.layout.width)} accessibilityRole="tablist" accessibilityLabel={COPY_REGISTRO_DE_COMIDAS.comidasDelDia}>
+      <ScrollView ref={renglon} horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled contentContainerStyle={estilos.fichas}>
       {comidas.map((c) => {
         const registrada = comidaRegistrada(c, registros);
         const laElegida = c.mealId === elegida;
@@ -333,7 +345,9 @@ function FichasDeComidas({ comidas, registros, elegida, alElegir }: { comidas: r
             onPress={() => alElegir(c.mealId)}
             style={({ pressed }) => [estilos.ficha, { width: anchoDeFicha }, laElegida && estilos.fichaElegida, pressed && estilos.presionada]}
           >
-            <Text style={[estilos.textoDeFicha, laElegida && estilos.textoDeFichaElegida]}>{c.label}</Text>
+            <Text style={[estilos.textoDeFicha, laElegida && estilos.textoDeFichaElegida]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              {c.label}
+            </Text>
             {/* Lo registrado, con un tilde en la esquina: no le quita lugar al nombre. El lector lo dice en la etiqueta. */}
             {registrada ? (
               <View style={estilos.marcaDeFicha}>
@@ -343,6 +357,7 @@ function FichasDeComidas({ comidas, registros, elegida, alElegir }: { comidas: r
           </Pressable>
         );
       })}
+      </ScrollView>
     </View>
   );
 }
@@ -361,6 +376,7 @@ function ComidaDeHoy({
   alDeshacer,
   alPlanCambio,
   alActualizar,
+  alMirar,
 }: {
   hoy: HoyConOpciones;
   planId: string;
@@ -375,6 +391,7 @@ function ComidaDeHoy({
   alDeshacer: () => void;
   alPlanCambio: () => void;
   alActualizar: () => void;
+  alMirar?: (opcion: OpcionConMacros | null) => void;
 }) {
   if (registro || comida.recordId) {
     return <ComidaRegistrada token={token} comida={comida} registro={registro} sesionPerdida={sesionPerdida} ir={ir} alDeshacer={alDeshacer} alActualizar={alActualizar} />;
@@ -392,6 +409,7 @@ function ComidaDeHoy({
       alRegistrar={alRegistrar}
       alPlanCambio={alPlanCambio}
       alActualizar={alActualizar}
+      alMirar={alMirar}
     />
   );
 }
@@ -410,6 +428,7 @@ function OpcionesDeLaComida({
   alRegistrar,
   alPlanCambio,
   alActualizar,
+  alMirar,
 }: {
   fecha: string;
   planId: string;
@@ -422,6 +441,7 @@ function OpcionesDeLaComida({
   alRegistrar: (registro: RegistroDeComida) => void;
   alPlanCambio: () => void;
   alActualizar: () => void;
+  alMirar?: (opcion: OpcionConMacros | null) => void;
 }) {
   const [registrando, setRegistrando] = useState<string | null>(null);
   const [fallo, setFallo] = useState<{ readonly texto: string; readonly opcion: OpcionConMacros | null } | null>(null);
@@ -487,6 +507,7 @@ function OpcionesDeLaComida({
             sesionPerdida={sesionPerdida}
             alVerDetalle={(o) => ir({ nombre: 'opcion-de-comida', id: o.optionId, comidaId: comida.mealId })}
             alComer={(o) => void comi(o)}
+            alMirar={alMirar}
           />
         )}
         {fallo ? (
@@ -524,6 +545,7 @@ function CarruselDeOpciones({
   sesionPerdida,
   alVerDetalle,
   alComer,
+  alMirar,
 }: {
   token: string;
   fecha: string;
@@ -532,6 +554,7 @@ function CarruselDeOpciones({
   sesionPerdida: AlPerderLaSesion;
   alVerDetalle: (opcion: OpcionConMacros) => void;
   alComer: (opcion: OpcionConMacros) => void;
+  alMirar?: (opcion: OpcionConMacros | null) => void;
 }) {
   const opciones = comida.options;
   const total = opciones.length;
@@ -554,6 +577,11 @@ function CarruselDeOpciones({
   // plan se reordenó o sacó una opción), el carrusel se alinea con ella: el contador, la tarjeta que recorre el lector y la
   // imagen que se pide son siempre los de la tarjeta a la vista.
   const destino = useRef(indice);
+
+  // La opción a la vista, para la vista previa de las barritas del día (crítica del 4/12).
+  useEffect(() => {
+    alMirar?.(opciones[indice] ?? null);
+  }, [alMirar, opciones, indice]);
 
   const elegir = (i: number, desplazar: boolean) => {
     const j = indiceValido(i, total);
@@ -669,24 +697,30 @@ function TarjetaDeOpcion({
   alComer: () => void;
 }) {
   const mediaId = opcion.image?.mediaId ?? null;
+  // Crítica de Dirección a la 0.36 (2026-12-04): el nombre arriba y la foto a todo el ancho de la tarjeta; «Ver detalle»
+  // pasa a un botoncito sobre la foto, en la esquina de abajo a la derecha (antes se comía un tercio del renglón). Sin
+  // foto, una caja del mismo tamaño con el plato: la tarjeta no cambia de forma.
   return (
     <View style={estilos.opcion}>
-      {mediaId ? (
-        <ImagenDeMedio token={token} mediaId={mediaId} cargar={cargarImagen} sesionPerdida={sesionPerdida} rotulo={COPY_REGISTRO_DE_COMIDAS.imagenDeReferencia} proporcion={PROPORCION_DE_LA_FOTO} rotuloVisible={false} liviana />
-      ) : null}
-      <View style={estilos.cabezaDeOpcion}>
-        {mediaId ? null : <MiniaturaSinFoto />}
-        <View style={estilos.textosDeOpcion}>
-          <Text style={estilos.nombreDeOpcion}>{opcion.label}</Text>
-          <Text style={estilos.estimacion}>{COPY_REGISTRO_DE_COMIDAS.estimacionDelPlan}</Text>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${COPY_REGISTRO_DE_COMIDAS.verDetalle}: ${opcion.label}`} onPress={alVerDetalle} hitSlop={4} style={({ pressed }) => [estilos.verDetalle, pressed && estilos.presionada]}>
+      <Text style={estilos.nombreDeOpcion} numberOfLines={2}>
+        {opcion.label}
+      </Text>
+      <View style={estilos.marcoDeLaFoto}>
+        {mediaId ? (
+          <ImagenDeMedio token={token} mediaId={mediaId} cargar={cargarImagen} sesionPerdida={sesionPerdida} rotulo={COPY_REGISTRO_DE_COMIDAS.imagenDeReferencia} proporcion={PROPORCION_DE_LA_FOTO} rotuloVisible={false} liviana />
+        ) : (
+          <View style={estilos.fotoVacia} accessible={false} importantForAccessibility="no-hide-descendants">
+            <IconoDePlato color={COLOR.azul} tamano={48} />
+          </View>
+        )}
+        <Pressable accessibilityRole="button" accessibilityLabel={`${COPY_REGISTRO_DE_COMIDAS.verDetalle}: ${opcion.label}`} onPress={alVerDetalle} hitSlop={6} style={({ pressed }) => [estilos.verDetalle, pressed && estilos.presionada]}>
           <Text style={estilos.textoVerDetalle}>{COPY_REGISTRO_DE_COMIDAS.verDetalle}</Text>
-          <Flecha color={COLOR.acento} hacia="derecha" tamano={18} />
+          <Flecha color={COLOR.acento} hacia="derecha" tamano={16} />
         </Pressable>
       </View>
       {/* Las tarjetas miden lo mismo: lo que sobra va antes de los macros, que quedan alineados abajo con el botón. */}
       <View style={estilos.empuje} />
+      <Text style={estilos.estimacion}>{COPY_REGISTRO_DE_COMIDAS.estimacionDelPlan}</Text>
       <FranjaDeMacros nutrientes={opcion.planned} />
       <Boton texto={registrando ? COPY_REGISTRO_DE_COMIDAS.guardando : COPY_REGISTRO_DE_COMIDAS.comiEstaOpcion} onPress={alComer} ocupado={registrando} deshabilitado={otraRegistrando} />
     </View>
@@ -810,13 +844,12 @@ function ComidaRegistrada({
 
 const estilos = estilosPorTema((COLOR) => ({
   // La fecha con el calendario al lado (PA-06): el margen va en la fila.
-  filaDeLaFecha: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, marginBottom: 6 },
-  fecha: { flexShrink: 1, fontSize: 19, lineHeight: 25, fontWeight: '800', color: COLOR.texto },
   pregunta: { fontSize: 16, fontWeight: '700', color: COLOR.texto, marginTop: 4 },
   diaDelPlan: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 },
   textoDelDia: { fontSize: 15, lineHeight: 21, color: COLOR.tenue },
   // El margen de arriba deja lugar al tilde de la esquina.
-  fichas: { flexDirection: 'row', flexWrap: 'wrap', gap: SEPARACION_DE_LAS_FICHAS, marginTop: 12, marginBottom: 8 },
+  // El tilde de una ficha registrada sale 7 dp por arriba y por la derecha: el renglón deja ese lugar para no recortarlo.
+  fichas: { flexDirection: 'row', gap: SEPARACION_DE_LAS_FICHAS, paddingTop: 8, paddingRight: 8, marginBottom: 8 },
   ficha: {
     minHeight: 48,
     alignItems: 'center',
@@ -855,14 +888,15 @@ const estilos = estilosPorTema((COLOR) => ({
   empuje: { flexGrow: 1 },
   // Del radio del marco de la foto (`imagen-de-medio.tsx`), con el tinte de la caja del ícono.
   miniaturaSinFoto: { width: TAMANO_DE_LA_MINIATURA, height: TAMANO_DE_LA_MINIATURA, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: COLOR.iconoFondo },
-  cabezaDeOpcion: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8, marginBottom: 2 },
-  textosDeOpcion: { flex: 1 },
-  nombreDeOpcion: { fontSize: 18, lineHeight: 24, fontWeight: '800', color: COLOR.texto },
+  nombreDeOpcion: { fontSize: 18, lineHeight: 24, fontWeight: '800', color: COLOR.texto, marginTop: 4, marginBottom: 8 },
+  // La foto (o su caja del mismo tamaño) a todo el ancho, con «Ver detalle» encima, abajo a la derecha.
+  marcoDeLaFoto: { alignSelf: 'stretch' },
+  fotoVacia: { alignSelf: 'stretch', aspectRatio: PROPORCION_DE_LA_FOTO, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: COLOR.iconoFondo },
   // «Estimación del plan» no se toca: en `tenue`, no en el cian de lo que se toca (AV2-21).
-  estimacion: { fontSize: 13, lineHeight: 18, fontWeight: '600', color: COLOR.tenue, marginTop: 2 },
-  // «Ver detalle», al lado del nombre: 48 dp de toque sin otra fila (A32-D05).
-  verDetalle: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 48, paddingLeft: 4 },
-  textoVerDetalle: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: COLOR.acento },
+  estimacion: { fontSize: 12.5, lineHeight: 17, fontWeight: '600', color: COLOR.tenue, marginTop: 8 },
+  // «Ver detalle», una pastilla chica sobre la foto: el área táctil llega a 48 dp con `hitSlop`.
+  verDetalle: { position: 'absolute', right: 8, bottom: 8, flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 36, paddingLeft: 12, paddingRight: 8, borderRadius: 18, backgroundColor: COLOR.superficie, borderWidth: 1, borderColor: COLOR.borde },
+  textoVerDetalle: { fontSize: 13.5, lineHeight: 18, fontWeight: '700', color: COLOR.acento },
   titular: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8, marginBottom: 8 },
   textoDelTitular: { flex: 1, fontSize: 23, lineHeight: 29, fontWeight: '800', color: COLOR.texto },
   tarjetaRegistrada: { flexDirection: 'row', gap: 12, borderWidth: 1, borderColor: COLOR.borde, borderRadius: 16, padding: 12 },
