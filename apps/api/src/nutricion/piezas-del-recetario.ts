@@ -27,10 +27,15 @@ export async function estaDadaDeBaja(tx: Tx, recetaId: string): Promise<boolean>
  * espacios al principio ni al final. Es la misma comparación que DL-212 usa para que dos recetas disponibles del recetario
  * no se llamen igual, así que un rótulo coincide a lo sumo con una.
  */
-export const rotuloComparable = (texto: string): string => sinMarcas(texto).replace(/\s+/g, ' ').trim();
+// Solo los espacios ASCII (auditoría del 4/12): `\s` y `trim()` de JS también toman el espacio duro y otros de Unicode,
+// que `[[:space:]]` y `btrim` de la base no; con conjuntos distintos, «Hoy» mostraba una foto que API-MED-03 negaba.
+export const rotuloComparable = (texto: string): string => sinMarcas(texto).replace(/[ \t\n\r\f\v]+/g, ' ').replace(/^ +| +$/g, '');
 
-/** La misma comparación en la base, sobre una columna o una expresión de texto. */
-export const COMPARABLE_EN_LA_BASE = (texto: Prisma.Sql): Prisma.Sql => Prisma.sql`btrim(regexp_replace(lower(translate(${texto}, ${CON_MARCA}, ${SIN_MARCA})), '[[:space:]]+', ' ', 'g'))`;
+/**
+ * La misma comparación en la base, sobre una columna o una expresión de texto: los mismos espacios ASCII que
+ * `rotuloComparable` (no `[[:space:]]`, que depende de la configuración regional), y `btrim` quita los del borde.
+ */
+export const COMPARABLE_EN_LA_BASE = (texto: Prisma.Sql): Prisma.Sql => Prisma.sql`btrim(regexp_replace(lower(translate(${texto}, ${CON_MARCA}, ${SIN_MARCA})), '[ \\t\\n\\r\\f\\v]+', ' ', 'g'))`;
 
 /**
  * DL-224 · de cada receta **disponible** del Recetario de BE que tiene una foto vigente: su nombre vigente ya comparable,
@@ -64,24 +69,37 @@ export async function fotosDelRecetarioPorRotulo(tx: Tx, rotulos: Iterable<strin
 }
 
 /**
- * DL-224 · para API-MED-03: el profesional de un plan nutricional activado (vigente o histórico) del asesorado con una
- * opción sin receta cuyo rótulo coincide con el nombre de una receta disponible del Recetario de BE cuya foto vigente es
- * este medio. Es lo mismo que «Hoy» y el registro le muestran (`fotosDelRecetarioPorRotulo`), dicho desde el medio. Sin
- * ninguno, `null`.
+ * DL-224 · para API-MED-03: los profesionales de los planes nutricionales activados (vigentes o históricos) del asesorado
+ * con una opción sin receta cuyo rótulo coincide con el nombre de una receta disponible del Recetario de BE cuya foto
+ * vigente es este medio, del plan activado más reciente al más viejo. Es lo mismo que «Hoy» y el registro le muestran
+ * (`fotosDelRecetarioPorRotulo`), dicho desde el medio. Quien decide prueba cada uno con el PDP (auditoría del 4/12: con
+ * un solo plan al azar, uno viejo de un profesional sin acceso negaba la foto que el plan vigente sí permite).
+ *
+ * Primero se filtra por el medio (las recetas cuya última asociación es este medio) y después se calculan sus nombres;
+ * las instantáneas se limitan a los planes del asesorado antes de recorrer el JSON.
  */
-export async function planQueNombraLaFotoDelRecetario(tx: Tx, asesoradoId: string, medioId: string): Promise<{ readonly profesionalId: string } | null> {
-  const [plan] = await tx.$queryRaw<{ profesionalId: string }[]>`
-    WITH "nombres" AS (SELECT c."rotulo" FROM (${FOTOS_DEL_RECETARIO_POR_NOMBRE}) c WHERE c."medioId" = ${medioId})
-    SELECT p."profesional_id"::text AS "profesionalId"
-      FROM "plan_nutricional" p
-      JOIN "version_de_plan_nutricional" v ON v."plan_id" = p."id" AND v."estado" = 'ACTIVADA'
-      JOIN "instantanea_de_plan_nutricional" i ON i."version_de_plan_id" = v."id"
-      CROSS JOIN LATERAL jsonb_path_query(i."contenido", '$.dayTypes[*].meals[*].options[*] ? (!(exists(@.recipe)) || @.recipe == null).label') AS o("rotulo")
-     WHERE p."asesorado_id" = ${asesoradoId}::uuid
-       AND EXISTS (SELECT 1 FROM "nombres")
-       AND ${COMPARABLE_EN_LA_BASE(Prisma.raw(`(o."rotulo" #>> '{}')`))} IN (SELECT "rotulo" FROM "nombres")
-     LIMIT 1`;
-  return plan ?? null;
+export async function planesQueNombranLaFotoDelRecetario(tx: Tx, asesoradoId: string, medioId: string): Promise<readonly string[]> {
+  const filas = await tx.$queryRaw<{ profesionalId: string }[]>`
+    WITH "recetas" AS (
+      SELECT a."receta_id" FROM "asociacion_de_imagen_de_receta" a
+       WHERE a."medio_id" = ${medioId}::uuid
+         AND a."numero" = (SELECT max(x."numero") FROM "asociacion_de_imagen_de_receta" x WHERE x."receta_id" = a."receta_id")
+    ),
+    "nombres" AS (SELECT c."rotulo" FROM (${FOTOS_DEL_RECETARIO_POR_NOMBRE}) c WHERE c."medioId" = ${medioId} AND c."recetaId"::uuid IN (SELECT "receta_id" FROM "recetas")),
+    "planes" AS (
+      SELECT p."profesional_id", v."momento_de_activacion", i."contenido"
+        FROM "plan_nutricional" p
+        JOIN "version_de_plan_nutricional" v ON v."plan_id" = p."id" AND v."estado" = 'ACTIVADA'
+        JOIN "instantanea_de_plan_nutricional" i ON i."version_de_plan_id" = v."id"
+       WHERE p."asesorado_id" = ${asesoradoId}::uuid AND EXISTS (SELECT 1 FROM "nombres")
+    )
+    SELECT q."profesional_id"::text AS "profesionalId"
+      FROM "planes" q
+      CROSS JOIN LATERAL jsonb_path_query(q."contenido", '$.dayTypes[*].meals[*].options[*] ? (!(exists(@.recipe)) || @.recipe == null).label') AS o("rotulo")
+     WHERE ${COMPARABLE_EN_LA_BASE(Prisma.raw(`(o."rotulo" #>> '{}')`))} IN (SELECT "rotulo" FROM "nombres")
+     GROUP BY q."profesional_id"
+     ORDER BY max(q."momento_de_activacion") DESC NULLS LAST, q."profesional_id"`;
+  return filas.map((f) => f.profesionalId);
 }
 
 /**

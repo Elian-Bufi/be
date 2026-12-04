@@ -28,7 +28,7 @@ import { esProfesionalDeEntrenamiento } from '../entrenamiento/profesional-de-en
 import type { ContextoDeSolicitud } from '../http/contexto';
 import { ErrorDeApi, errores } from '../http/errores';
 import { sinParametrosDeQuery } from '../http/validacion';
-import { planQueNombraLaFotoDelRecetario } from '../nutricion/piezas-del-recetario';
+import { planesQueNombranLaFotoDelRecetario } from '../nutricion/piezas-del-recetario';
 import { esProfesionalDeNutricion } from '../nutricion/profesional-de-nutricion';
 import { AuditoriaService } from '../plataforma/auditoria.service';
 import { esUuid } from '../plataforma/ejecutor';
@@ -753,7 +753,9 @@ export class MediosService {
   private async decidirImagenDeReceta(tx: Tx, actor: ActorAutenticado, medioId: string, propietarioId: string, ctx: ContextoDeSolicitud): Promise<string | null> {
     if (propietarioId === actor.identidadId) return null;
     if ((await esImagenDelRecetario(tx, medioId)) && (await esProfesionalDeNutricion(tx, actor.identidadId))) return null;
-    const [plan] = await tx.$queryRaw<{ profesionalId: string }[]>`
+    // Los profesionales de los planes activados que ofrecen esta imagen, del más reciente al más viejo: primero por la
+    // receta de la opción y, DL-224, por el nombre de una opción sin receta.
+    const porReceta = await tx.$queryRaw<{ profesionalId: string }[]>`
       SELECT p."profesional_id"::text AS "profesionalId"
         FROM "asociacion_de_imagen_de_receta" a
         JOIN "receta" r ON r."id" = a."receta_id"
@@ -762,15 +764,23 @@ export class MediosService {
         JOIN "instantanea_de_plan_nutricional" i ON i."version_de_plan_id" = v."id"
        WHERE a."medio_id" = ${medioId}::uuid
          AND jsonb_path_exists(i."contenido", '$.dayTypes[*].meals[*].options[*].recipe ? (@.recipeId == $receta)', jsonb_build_object('receta', r."id"::text))
-       LIMIT 1`;
+       GROUP BY p."profesional_id"
+       ORDER BY max(v."momento_de_activacion") DESC NULLS LAST, p."profesional_id"`;
     const recurso = { tipo: RECURSO_DE_MEDIO, id: medioId };
-    // DL-224: la foto de referencia que «Hoy» y el registro le muestran en una opción sin receta que se llama como una
-    // receta del recetario, con el PDP del profesional de ese plan.
-    const elPlan = plan ?? (await planQueNombraLaFotoDelRecetario(tx, actor.identidadId, medioId));
-    if (!elPlan) throw this.ejecutor.noRevelable({ operacion: 'API-MED-03', actorId: actor.identidadId, recurso }, ctx);
+    const candidatos = [...new Set([...porReceta.map((f) => f.profesionalId), ...(await planesQueNombranLaFotoDelRecetario(tx, actor.identidadId, medioId))])];
+    if (candidatos.length === 0) throw this.ejecutor.noRevelable({ operacion: 'API-MED-03', actorId: actor.identidadId, recurso }, ctx);
+    // Auditoría del 4/12: el primero que el PDP permite (sin registrar al probar). Si ninguno, se decide con el más reciente,
+    // que registra la denegación y responde el 404 de siempre.
+    let elegido = candidatos[0]!;
+    for (const profesionalId of candidatos) {
+      if ((await this.pdp.evaluarSinRegistrar(tx, profesionalId, actor.identidadId, 'NUTRICION')).permitida) {
+        elegido = profesionalId;
+        break;
+      }
+    }
     await this.pdp.decidirEnTransaccion(
       tx,
-      { operacion: 'API-MED-03', actorDeLaDecision: actor.identidadId, profesionalId: elPlan.profesionalId, titularId: actor.identidadId, alcance: 'NUTRICION', recurso },
+      { operacion: 'API-MED-03', actorDeLaDecision: actor.identidadId, profesionalId: elegido, titularId: actor.identidadId, alcance: 'NUTRICION', recurso },
       ctx,
     );
     return actor.identidadId;
