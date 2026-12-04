@@ -22,7 +22,7 @@ import { api } from '../api';
 import { SelectorDeApariencia } from '../apariencia';
 import { IconoDeZona } from '../barra-de-zonas';
 import { dia } from '../formato';
-import { AvatarDePerfil, TuFotoDePerfil } from '../foto-de-perfil';
+import { AvatarDePerfil, FotoDePerfilEditable } from '../foto-de-perfil';
 import { Icono, type NombreDeIcono } from '../icono';
 import { useLecturaRecordada } from '../lecturas';
 import { leerLista } from '../lecturas-de-las-zonas';
@@ -85,19 +85,9 @@ export function PantallaDePerfil({ token, salir, ir }: { token: string; salir: (
       <GuiaDeLaPrimeraVez guia={GUIA_DE_PERFIL} />
       {/* Quién sos: el nombre que ven tus profesionales y tu identificador BE, con «Compartir». */}
       <View style={estilos.quienSos}>
-        {/* DL-219: tu foto, si tenés; si no, el ícono de siempre. El nombre está al lado: la foto es decorativa. */}
-        <AvatarDePerfil
-          token={token}
-          identidad={datos.identificador}
-          nombre={quien ?? ''}
-          tamano={56}
-          decorativo
-          respaldo={
-            <View style={estilos.circulo}>
-              <Icono nombre="persona" tamano={24} tono="acento" />
-            </View>
-          }
-        />
+        {/* DL-219: tu foto, si tenés; si no, el ícono de siempre. Crítica de Dirección a la 0.36 (2026-12-04): se cambia
+            tocándola (la camarita lo dice), sin la tarjeta «Tu foto» que ocupaba media pantalla. */}
+        <FotoDePerfilEditable token={token} identidad={datos.identificador} nombre={quien} tamano={60} />
         <View style={estilos.textosDeQuien}>
           {quien === null ? (
             <Verificando />
@@ -109,7 +99,8 @@ export function PantallaDePerfil({ token, salir, ir }: { token: string; salir: (
           {datos.identificador ? (
             <View style={estilos.filaDelId}>
               <Icono nombre="pendientes" tamano={18} tono="tenue" />
-              <Text selectable style={estilos.identificador} accessibilityLabel={`Tu identificador BE: ${datos.identificador}`}>
+              {/* Crítica del 4/12: en un renglón, cortado al medio («65ca0a5f…4dda3»); «Compartir» lo manda entero. */}
+              <Text selectable numberOfLines={1} ellipsizeMode="middle" style={estilos.identificador} accessibilityLabel={`Tu identificador BE: ${datos.identificador}`}>
                 {datos.identificador}
               </Text>
             </View>
@@ -126,9 +117,6 @@ export function PantallaDePerfil({ token, salir, ir }: { token: string; salir: (
           </Pressable>
         ) : null}
       </View>
-
-      {/* DL-219: «Tu foto», con la cámara o la galería y su recorte cuadrado. */}
-      <TuFotoDePerfil token={token} identidad={datos.identificador} nombre={quien} />
 
       <Rotulo>{T.tuInformacion}</Rotulo>
       <View style={estilos.baldosas}>

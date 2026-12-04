@@ -998,9 +998,16 @@ const OPACO_POR_DECISION = [
   'esfuerzo-de-la-sesion.tsx · punto',
   'evidencia-visual.tsx · dialogo',
   'fila-fija.tsx · fila',
+  // Crítica del 2026-12-04: la foto de Perfil se cambia en una hoja desde abajo, opaca como la de «Ver rutina».
+  'foto-de-perfil.tsx · hoja',
   'historia-anterior.tsx · dialogo',
   'indicadores.tsx · tarjeta',
+  // Maqueta aprobada de Nutrición (2026-12-04): las flechas y los puntitos van sobre la foto, opacos como «Ver detalle».
+  'nutricion-hoy.tsx · circuloDeFlecha',
   'nutricion-hoy.tsx · ficha',
+  'nutricion-hoy.tsx · puntos',
+  // Crítica del 2026-12-04: «Ver detalle» es una pastilla sobre la foto de la opción: opaca, para leerse sobre cualquier foto.
+  'nutricion-hoy.tsx · verDetalle',
   'progreso.tsx · tarjeta',
   'recuperacion.tsx · circuloDeLaNube',
   // DL-214 (E09): «Ver rutina» es una hoja desde abajo, opaca como la del descanso.

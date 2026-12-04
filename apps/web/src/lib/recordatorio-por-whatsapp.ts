@@ -37,6 +37,26 @@ export function mensajeDeRecordatorio(area: AreaDelRecordatorio, nombre: string 
     : `${saludo} vi que estos días no hay entrenamientos registrados en BE. ¿Todo bien? Cuando puedas, entrá a la app: ${enlace}`;
 }
 
+/**
+ * Crítica de Dirección del 2026-12-04: al activar una versión nueva del plan, avisarle a la persona por WhatsApp que
+ * tiene una planificación nueva para ver. Sin datos de salud: ni calorías, ni ejercicios, ni cambios; solo que está.
+ */
+export function mensajeDePlanNuevo(area: AreaDelRecordatorio, nombre: string | null, enlace: string): string {
+  const propio = nombre && !nombre.startsWith(PREFIJO_NEUTRAL) ? nombre.trim() : '';
+  const saludo = propio ? `Hola, ${propio}:` : 'Hola:';
+  const cual = area === 'NUTRICION' ? 'de Nutrición' : 'de Entrenamiento';
+  return `${saludo} ya tenés tu plan nuevo ${cual} en BE. Entrá a verlo cuando puedas: ${enlace}`;
+}
+
+/**
+ * Crítica del 2026-12-04 · «Escribir por WhatsApp» en la ficha sin el celular de la persona: el saludo escrito y sin
+ * número, para que el profesional elija el contacto. Una referencia neutral no se saluda.
+ */
+export function enlaceParaElegirElContacto(nombre: string | null): string {
+  const propio = nombre && !nombre.startsWith(PREFIJO_NEUTRAL) ? nombre.trim() : '';
+  return enlaceDeRecordatorio(null, propio ? `Hola, ${propio}:` : 'Hola:');
+}
+
 /** El enlace de WhatsApp con el texto ya escrito: al número de la persona si BE lo tiene, o a elegir el contacto. */
 export function enlaceDeRecordatorio(telefono: string | null, texto: string): string {
   const base = telefono ? enlaceDeWhatsApp(telefono) : 'https://wa.me/';

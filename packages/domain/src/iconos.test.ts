@@ -53,6 +53,16 @@ test('DL-214 · el reproductor de la sesión: empezar, pausa y siguiente, de Ent
   assert.ok(NOMBRES_DE_ICONO.includes('tilde') && NOMBRES_DE_ICONO.includes('hito'));
 });
 
+test('los cuatro de los macros (maqueta de Nutrición, 2026-12-04): las grasas son una palta con su carozo, no una gota', () => {
+  for (const nombre of ['calorias', 'proteinas', 'carbohidratos', 'grasas'] as const) assert.equal(ICONOS[nombre].grupo, 'Nutrición', nombre);
+  const palta = formasDe(ICONOS.grasas.formas);
+  // La palta va inclinada y el carozo es un aro, no un punto lleno.
+  assert.ok(ICONOS.grasas.formas[0]?.forma === 'grupo');
+  assert.ok(palta.some((f) => f.forma === 'circulo' && !f.lleno && f.r >= 3), 'el carozo');
+  // El muslo: la carne es una elipse y el hueso tiene sus dos nudos.
+  assert.equal(formasDe(ICONOS.proteinas.formas).filter((f) => f.forma === 'circulo').length, 2);
+});
+
 test('no hay íconos que califiquen ni la gota, que queda para el agua', () => {
   const noSeUsan = ['gota', 'estrella', 'medalla', 'trofeo', 'carita', 'racha', 'corona', 'pulgar'];
   const nombres: readonly string[] = NOMBRES_DE_ICONO;

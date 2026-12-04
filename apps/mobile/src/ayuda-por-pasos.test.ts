@@ -173,7 +173,8 @@ describe('los pasos de las cinco funciones más usadas', () => {
     const nombrados = new Set(AYUDAS.flatMap((a) => a.pasos.flatMap((p) => [...p.texto.matchAll(/«([^»]+)»/g)].map((m) => m[1]!))));
     const reales = new Set<string>([
       R.comiEstaOpcion,
-      R.completarCantidades,
+      R.comiLasPorcionesDelPlan,
+      R.informarOtraCantidad,
       R.deshacer,
       R.comiAlgoDiferente,
       R.camara,
@@ -205,7 +206,7 @@ describe('los pasos de las cinco funciones más usadas', () => {
 
   test('y las pantallas los dibujan con esas mismas constantes', () => {
     const hoy = leer('pantallas', 'nutricion-hoy.tsx');
-    for (const c of ['comiEstaOpcion', 'completarCantidades', 'deshacer', 'comiAlgoDiferente']) expect(hoy).toContain(`COPY_REGISTRO_DE_COMIDAS.${c}`);
+    for (const c of ['comiEstaOpcion', 'comiLasPorcionesDelPlan', 'informarOtraCantidad', 'deshacer', 'comiAlgoDiferente']) expect(hoy).toContain(`COPY_REGISTRO_DE_COMIDAS.${c}`);
     const diferente = leer('pantallas', 'comida-diferente.tsx');
     for (const c of ['camara', 'galeria', 'queComiste']) expect(diferente).toContain(`COPY_REGISTRO_DE_COMIDAS.${c}`);
     expect(diferente).toContain('textoDelBotonDeGuardar(estado, comida)');

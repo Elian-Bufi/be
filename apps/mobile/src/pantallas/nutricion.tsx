@@ -24,37 +24,42 @@ import {
   COPY_REVISIONES_PROPIAS,
   ETIQUETA_DE_PREPARACION,
   ETIQUETA_DE_UNIDAD,
+  numero,
+  type HoyConOpcionesResponse,
   type HoyResponse,
   type Ingesta,
+  type Nutrientes,
   type RegistroDeComida,
   type Resultado,
 } from '@be/domain';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { api } from '../api';
+import { barritasDelDia, objetivoDelDia, type ObjetivoDelDia } from '../barritas-del-dia';
+import { accesibilidadDelDesplegable } from '../desplegable';
 import { useDiaDeLaApi } from '../dia-de-la-api';
 import { Cargando, ErrorConReintento, EstadoDeCarga, VerMas } from '../estados';
 import { useBorrarFoto } from '../evidencia-visual';
-import { fecha, fechaCivil, hora } from '../formato';
-import { Flecha } from '../iconos-de-nutricion';
+import { dia, diaDeLaSemana, fecha, fechaCivil, fechaCivilDeUnInstante, hora } from '../formato';
+import { celdasDeLaFranja, ICONO_DEL_NUTRIENTE } from '../franja-de-macros';
+import { CajaDelIcono, Icono } from '../icono';
+import { Flecha, IconoDeCamara, IconoDePlato, IconoSinRegistro } from '../iconos-de-nutricion';
 import { ImagenDeMedio } from '../imagen-de-medio';
 import { falloDe } from '../intento';
 import { memoria, useLecturaRecordada, useSeleccionRecordada } from '../lecturas';
 import { VISTA_RECORDADA, volverAHoy, type DondeSeVe } from '../volver-a-hoy';
 import { useListaPaginada } from '../lista';
 import { useSesionPerdida, type Ir, type Salida } from '../navegacion';
-import { CajaInformativa, FranjaDeMacros, LineaDeFibra } from '../piezas-de-nutricion';
+import { CajaInformativa, FilaQueAbre, FranjaDeMacros, LineaDeFibra } from '../piezas-de-nutricion';
+import { autorDelPlan, opcionesDelPlan, type OpcionDelPlan } from '../plan-de-nutricion';
 import { useDeshacer } from '../registro-de-comidas';
+import { comidasQueFaltan, correrDias, etiquetaDelRegistro, kcalDelRegistro, miniaturaDelRegistro, tramosDeLaLista } from '../registros-por-dia';
 import { TEXTOS_DE_LA_VUELTA } from '../textos-de-la-vuelta';
-import { HoraDeLoQueVes } from '../hora-en-pantalla';
-import { Aviso, Boton, COLOR, Dato, EstadoVacio, estilosPorTema, Insignia, Parrafo, Pestanas, Seccion, Subtitulo, Titulo, TituloSoloEnLaCabecera } from '../ui';
+import { Aviso, Boton, COLOR, Dato, EstadoVacio, estilosPorTema, Insignia, Parrafo, Pestanas, Seccion, Segmentos, Superficie, Titulo, TituloSoloEnLaCabecera } from '../ui';
 import { GuiaDeLaPrimeraVez } from '../guia-en-la-pantalla';
 import { GUIA_DE_NUTRICION_HOY } from '../guias-de-nutricion-e-inicio';
-import { HoyDeNutricion } from './nutricion-hoy';
-
-/** Lo que acompaña al nombre de un ítem del plan: « · 150 g · cocido». La cantidad, con la coma del país. */
-const detalleDeItem = (i: { quantity: { value: number; unit: 'g' | 'ml' | 'unit' } | null; preparationState: keyof typeof ETIQUETA_DE_PREPARACION | null }) =>
-  `${i.quantity ? ` · ${cantidad(i.quantity.value, ETIQUETA_DE_UNIDAD[i.quantity.unit])}` : ''}${i.preparationState ? ` · ${ETIQUETA_DE_PREPARACION[i.preparationState].toLowerCase()}` : ''}`;
+import { TEXTOS_DE_LAS_BARRITAS, VistaDeLasBarritas } from './barritas-del-dia';
+import { HoyDeNutricion, useLecturaDeHoyConOpciones } from './nutricion-hoy';
 
 type AlPerderLaSesion = (r: Resultado<unknown>) => boolean;
 
@@ -101,11 +106,13 @@ export function PantallaDeHoy({
     <View onLayout={(e) => (yDeLaPantalla.current = e.nativeEvent.layout.y)}>
       {/* DL-194 (A32-03): el título, solo en la cabecera; sin desplazar se ven la opción, sus macros y la comida diferente. */}
       <TituloSoloEnLaCabecera>{COPY_NUTRICION.pestana}</TituloSoloEnLaCabecera>
-      <HoraDeLoQueVes />
+      {/* Crítica de Dirección a la 0.36 (2026-12-04): sin el renglón «Al día, 12:25» y con las pestañas finas, como en
+          Entrenamiento. */}
       <Pestanas
         etiqueta={COPY_REGISTRO_DE_COMIDAS.queVer}
         opciones={VISTAS}
         valor={visible}
+        fina
         alElegir={(v) => {
           pedido.current = undefined;
           comidaPedida.current = undefined;
@@ -118,7 +125,7 @@ export function PantallaDeHoy({
         {visible === 'HOY' ? (
           <HoyDeNutricion token={token} salir={salir} ir={ir} subir={subir} accion={pedido.current} comida={comidaPedida.current} llevarA={(y) => llevarA?.(yDeLaPantalla.current + yDeLaVista.current + y)} />
         ) : null}
-        {visible === 'PLAN' ? <ContenidoDelPlan token={token} salir={salir} /> : null}
+        {visible === 'PLAN' ? <ContenidoDelPlan token={token} salir={salir} ir={ir} /> : null}
         {visible === 'REGISTROS' ? <ListaDeRegistros token={token} salir={salir} ir={ir} hoy={{ en: 'pestana', elegir: setVista }} /> : null}
       </View>
     </View>
@@ -144,50 +151,257 @@ export function PantallaDePlanActual({ token, salir, ir }: { token: string; sali
   return (
     <View>
       <Titulo>{COPY_NUTRICION.planActual}</Titulo>
-      <ContenidoDelPlan token={token} salir={salir} />
+      <ContenidoDelPlan token={token} salir={salir} ir={ir} />
       {/* REV-A (DL-134): las revisiones de tu profesional, completas. */}
       <Boton texto={COPY_REVISIONES_PROPIAS.entrada} tipo="secundario" onPress={() => ir({ nombre: 'revisiones', area: 'NUTRICION' })} />
     </View>
   );
 }
 
-function ContenidoDelPlan({ token, salir }: { token: string; salir: (m: Salida) => void }) {
-  const { r, cargar } = useHoy(token, salir);
+/**
+ * El plan vigente (API-NUT-14), con la maqueta aprobada de Nutrición (2026-12-04): un renglón chico con de quién es, desde
+ * cuándo y cuántas comidas; «Lo indicado por día» en cuatro casillas con su ícono; con más de un tipo de día, el selector;
+ * y una tarjeta por comida, con un renglón por opción (`plan-de-nutricion.ts`).
+ */
+function ContenidoDelPlan({ token, salir, ir }: { token: string; salir: (m: Salida) => void; ir: Ir }) {
+  const { r, cargar, sesionPerdida } = useHoy(token, salir);
   if (!r) return <Cargando forma="lista" />;
   if (!r.ok) return <ErrorConReintento sinConexion={r.tipo === 'RED'} onReintentar={() => void cargar()} />;
-  const plan = r.datos.data.activePlan;
-  if (!plan) return <Aviso tipo="info" titulo={r.datos.data.planState === 'NOT_AVAILABLE' ? COPY_NUTRICION.planNoDisponible : COPY_NUTRICION.sinPlanAsesorado} />;
+  const datos = r.datos.data;
+  const plan = datos.activePlan;
+  if (!plan) return <Aviso tipo="info" titulo={datos.planState === 'NOT_AVAILABLE' ? COPY_NUTRICION.planNoDisponible : COPY_NUTRICION.sinPlanAsesorado} />;
+  return <PlanVigente token={token} plan={plan} zona={datos.timeZone} diaDeHoy={datos.selectedDayTypeId} sesionPerdida={sesionPerdida} ir={ir} />;
+}
+
+type PlanDeNut14 = NonNullable<HoyResponse['data']['activePlan']>;
+
+function PlanVigente({ token, plan, zona, diaDeHoy, sesionPerdida, ir }: { token: string; plan: PlanDeNut14; zona: string; diaDeHoy: string | null; sesionPerdida: AlPerderLaSesion; ir: Ir }) {
+  const tipos = [...plan.dayTypes].sort((a, b) => a.order - b.order);
+  // El tipo de día que se mira: se elige acá y no cambia el de Hoy. Al abrir, el de hoy si ya se eligió.
+  const [elegido, setElegido] = useSeleccionRecordada<string | null>(token, 'nutricion:plan:dia', null);
+  const visto = tipos.find((d) => d.dayTypeId === elegido) ?? tipos.find((d) => d.dayTypeId === diaDeHoy) ?? tipos[0] ?? null;
+  // De quién es el plan: la misma lectura de los vínculos que Perfil (la misma clave).
+  const vinculos = useLecturaRecordada(token, 'perfil-vinculos', useCallback(() => api.consultarVinculos(token), [token]), sesionPerdida);
+  const autor = autorDelPlan(vinculos.r?.ok ? vinculos.r.datos.data : null);
+  // La foto, los macros y la receta de cada opción: «Hoy con opciones» (API-ING-01) para el tipo de día que se mira.
+  const hoyDeLaApi = useDiaDeLaApi();
+  const diaTipoId = visto?.dayTypeId;
+  const pedirOpciones = useCallback((): Promise<Resultado<HoyConOpcionesResponse>> => api.hoyConOpciones(token, diaTipoId), [token, diaTipoId]);
+  const conOpciones = useLecturaRecordada(token, `hoy-con-opciones:${hoyDeLaApi}:${diaTipoId ?? ''}`, pedirOpciones, sesionPerdida);
+  const ing01 = conOpciones.r?.ok ? conOpciones.r.datos.data : null;
+  const [abierta, setAbierta] = useState<string | null>(null);
+  const renglon = COPY_REGISTRO_DE_COMIDAS.renglonDelPlan({ autor, desde: dia(plan.activatedAt, zona), comidas: visto?.meals.length ?? null, dias: tipos.length });
   return (
     <View>
-      <Parrafo tenue>Vigente desde el {fecha(plan.activatedAt)}.</Parrafo>
-      <Seccion titulo="Objetivo">
-        <Parrafo tenue>{COPY_NUTRICION.objetivoDeclarado}</Parrafo>
-        <Dato etiqueta="Energía" valor={`${cantidad(plan.objective.estimatedEnergyRequirement.value, 'kcal')} por día`} />
-        <Dato etiqueta="Proteínas" valor={`${cantidad(plan.objective.macronutrientDistribution.protein.value, 'g')} por día`} />
-        <Dato etiqueta="Carbohidratos" valor={`${cantidad(plan.objective.macronutrientDistribution.carbohydrate.value, 'g')} por día`} />
-        <Dato etiqueta="Grasas" valor={`${cantidad(plan.objective.macronutrientDistribution.fat.value, 'g')} por día`} />
-        {plan.objective.mealDistribution ? <Parrafo>{plan.objective.mealDistribution}</Parrafo> : null}
-      </Seccion>
-      {plan.dayTypes.map((d) => (
-        <Seccion key={d.dayTypeId} titulo={d.label}>
-          {d.meals.map((m) => (
-            <View key={m.mealId}>
-              <Subtitulo>{m.label}</Subtitulo>
-              {m.options.map((o) => (
-                <View key={o.optionId} style={s.opcion}>
-                  <Text style={s.negrita}>{m.options.length > 1 ? `Opción ${o.order}: ${o.label}` : o.label}</Text>
-                  {o.items.map((i) => (
-                    <Text key={i.itemId} style={s.item}>
-                      • {i.name}
-                      {detalleDeItem(i)}
-                    </Text>
-                  ))}
+      <Text style={s.renglonDelPlan}>{renglon}</Text>
+      {tipos.length > 1 && visto ? (
+        <Segmentos etiqueta={COPY_REGISTRO_DE_COMIDAS.tiposDeDia} opciones={tipos.map((d) => ({ valor: d.dayTypeId, texto: d.label }))} valor={visto.dayTypeId} alElegir={setElegido} compactos />
+      ) : null}
+      <LoIndicadoPorDia objetivo={plan.objective} />
+      {visto?.meals.length === 0 ? <Parrafo tenue>{COPY_REGISTRO_DE_COMIDAS.sinComidas}</Parrafo> : null}
+      {visto
+        ? [...visto.meals]
+            .sort((a, b) => a.order - b.order)
+            .map((m) => (
+              <ComidaDelPlan
+                key={m.mealId}
+                token={token}
+                comida={m}
+                opciones={opcionesDelPlan(m, plan, ing01)}
+                abierta={abierta}
+                alAbrir={(id) => setAbierta((a) => (a === id ? null : id))}
+                // El detalle de una opción lee el día de Hoy: el enlace va solo si se mira ese mismo tipo de día.
+                verReceta={visto.dayTypeId === diaDeHoy ? (optionId) => ir({ nombre: 'opcion-de-comida', id: optionId, comidaId: m.mealId }) : null}
+                sesionPerdida={sesionPerdida}
+              />
+            ))
+        : null}
+    </View>
+  );
+}
+
+const MACROS_DEL_OBJETIVO = [
+  { nutriente: 'energyKcal', macro: null, nombre: 'Energía' },
+  { nutriente: 'proteinG', macro: 'protein', nombre: 'Proteínas' },
+  { nutriente: 'carbohydrateG', macro: 'carbohydrate', nombre: 'Carbohidratos' },
+  { nutriente: 'fatG', macro: 'fat', nombre: 'Grasas' },
+] as const;
+
+/**
+ * «Lo indicado por día» en cuatro casillas de 2 × 2, cada una con su ícono, su número y su nombre entero. Un macro que el
+ * profesional indicó como parte de la energía no se convierte a gramos: la casilla lo dice, sin número.
+ */
+function LoIndicadoPorDia({ objetivo }: { objetivo: PlanDeNut14['objective'] }) {
+  return (
+    <Superficie style={s.tarjeta}>
+      <Text style={s.tituloDeTarjeta} accessibilityRole="header">
+        {COPY_REGISTRO_DE_COMIDAS.loIndicadoPorDia}
+      </Text>
+      <View style={s.casillas}>
+        {[MACROS_DEL_OBJETIVO.slice(0, 2), MACROS_DEL_OBJETIVO.slice(2)].map((par, fila) => (
+          <View key={fila} style={s.filaDeCasillas}>
+            {par.map((m) => {
+              const valor = m.macro === null ? { value: objetivo.estimatedEnergyRequirement.value, unit: 'g/day' as const } : objetivo.macronutrientDistribution[m.macro];
+              const unidad = m.macro === null ? 'kcal' : 'g';
+              const enGramos = valor.unit === 'g/day';
+              const paraLeer = enGramos ? `${m.nombre}: ${cantidad(valor.value, unidad)} por día` : `${m.nombre}: ${PARTE_DE_LA_ENERGIA}`;
+              return (
+                <View key={m.nutriente} style={s.casilla} accessible accessibilityLabel={paraLeer}>
+                  <CajaDelIcono>
+                    <Icono nombre={ICONO_DEL_NUTRIENTE[m.nutriente]} tamano={18} tono="azul" />
+                  </CajaDelIcono>
+                  <View style={s.textosDeCasilla}>
+                    {enGramos ? (
+                      <Text style={s.valorDeCasilla}>
+                        {numero(Math.round(valor.value), 0)}
+                        <Text style={s.unidadDeCasilla}>{` ${unidad}`}</Text>
+                      </Text>
+                    ) : (
+                      <Text style={s.parteDeLaEnergia}>{PARTE_DE_LA_ENERGIA}</Text>
+                    )}
+                    <Text style={s.nombreDeCasilla}>{m.nombre}</Text>
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        ))}
+      </View>
+      {objetivo.mealDistribution ? <Parrafo tenue>{objetivo.mealDistribution}</Parrafo> : null}
+    </Superficie>
+  );
+}
+
+const PARTE_DE_LA_ENERGIA = 'Parte de la energía';
+
+/** Una comida del plan: su nombre, cuántas opciones tiene y un renglón por opción. */
+function ComidaDelPlan({
+  token,
+  comida,
+  opciones,
+  abierta,
+  alAbrir,
+  verReceta,
+  sesionPerdida,
+}: {
+  token: string;
+  comida: { readonly mealId: string; readonly label: string };
+  opciones: readonly OpcionDelPlan<Nutrientes>[];
+  abierta: string | null;
+  alAbrir: (optionId: string) => void;
+  verReceta: ((optionId: string) => void) | null;
+  sesionPerdida: AlPerderLaSesion;
+}) {
+  return (
+    <Superficie style={[s.tarjeta, s.tarjetaDeComida]}>
+      <View style={s.cabezaDeComida}>
+        <Text style={s.nombreDeComida} accessibilityRole="header">
+          {comida.label}
+        </Text>
+        <Text style={s.cuantas}>{COPY_REGISTRO_DE_COMIDAS.opciones(opciones.length)}</Text>
+      </View>
+      {opciones.map((o) => (
+        <OpcionDelPlanEnRenglon key={o.optionId} token={token} opcion={o} abierta={abierta === o.optionId} alAbrir={() => alAbrir(o.optionId)} verReceta={verReceta} sesionPerdida={sesionPerdida} />
+      ))}
+    </Superficie>
+  );
+}
+
+/**
+ * Un renglón por opción: la foto de 56 (respuesta 5 de la maqueta), el nombre y los macros en chico, con la flecha del
+ * desplegable. Adentro, los alimentos con la cantidad a la derecha y el estado de preparación debajo («crudo», «cocido»;
+ * «tal como se adquiere» no se muestra: no aporta). Si la opción nació de una receta, «Ver la receta y cómo se prepara».
+ */
+function OpcionDelPlanEnRenglon({
+  token,
+  opcion,
+  abierta,
+  alAbrir,
+  verReceta,
+  sesionPerdida,
+}: {
+  token: string;
+  opcion: OpcionDelPlan<Nutrientes>;
+  abierta: boolean;
+  alAbrir: () => void;
+  verReceta: ((optionId: string) => void) | null;
+  sesionPerdida: AlPerderLaSesion;
+}) {
+  const celdas = opcion.macros ? celdasDeLaFranja(opcion.macros) : null;
+  const paraLeer = [opcion.label, celdas ? celdas.map((c) => c.paraLeer).join(', ') : null].filter((t): t is string => t !== null).join('. ');
+  return (
+    <View style={s.renglonDeOpcion}>
+      <Pressable {...accesibilidadDelDesplegable(abierta, paraLeer)} onPress={alAbrir} style={({ pressed }) => [s.cabezaDeOpcion, pressed && s.presionada]}>
+        <Miniatura token={token} mediaId={opcion.imagen ?? null} tamano={56} sesionPerdida={sesionPerdida} />
+        <View style={s.textosDeOpcion}>
+          <Text style={s.nombreDeOpcion}>{opcion.label}</Text>
+          {celdas ? (
+            <View style={s.miniMacros}>
+              {celdas.map((c) => (
+                <View key={c.nutriente} style={s.miniMacro}>
+                  {c.icono ? <Icono nombre={c.icono} tamano={15} tono="tenue" /> : null}
+                  <Text style={s.textoMiniMacro}>
+                    <Text style={s.valorMiniMacro}>{c.valor ?? '—'}</Text>
+                    {c.valor !== null ? ` ${c.unidad}` : ''}
+                  </Text>
                 </View>
               ))}
             </View>
-          ))}
-        </Seccion>
-      ))}
+          ) : null}
+        </View>
+        <View style={{ transform: [{ rotate: abierta ? '-90deg' : '90deg' }] }}>
+          <Flecha color={COLOR.tenue} hacia="derecha" tamano={18} />
+        </View>
+      </Pressable>
+      {abierta ? (
+        <View style={s.alimentos} accessibilityLabel={COPY_REGISTRO_DE_COMIDAS.alimentosDe(opcion.label)}>
+          {opcion.items.map((i, k) => {
+            const preparacion = i.preparationState && i.preparationState !== 'AS_PURCHASED' ? ETIQUETA_DE_PREPARACION[i.preparationState].toLocaleLowerCase('es-AR') : null;
+            const cuanto = i.quantity ? cantidad(i.quantity.value, ETIQUETA_DE_UNIDAD[i.quantity.unit]) : null;
+            return (
+              <View key={i.itemId} style={[s.alimento, k > 0 && s.lineaArriba]} accessible accessibilityLabel={[i.name, cuanto, preparacion, i.note].filter((t): t is string => !!t).join(', ')}>
+                <View style={s.filaDeAlimento}>
+                  <Text style={s.nombreDeAlimento}>{i.name}</Text>
+                  {cuanto ? <Text style={s.cantidadDeAlimento}>{cuanto}</Text> : null}
+                </View>
+                {preparacion || i.note ? <Text style={s.detalleDeAlimento}>{[preparacion, i.note].filter(Boolean).join(' · ')}</Text> : null}
+              </View>
+            );
+          })}
+          {opcion.pasos !== null && verReceta ? <FilaQueAbre texto={COPY_REGISTRO_DE_COMIDAS.verLaReceta} acento onPress={() => verReceta(opcion.optionId)} /> : null}
+          {opcion.pasos !== null && opcion.pasos.length > 0 && !verReceta ? (
+            <View style={s.pasos}>
+              <Text style={s.tituloDePasos}>{COPY_REGISTRO_DE_COMIDAS.preparacion}</Text>
+              {opcion.pasos.map((p, k) => (
+                <Text key={k} style={s.paso}>{`${k + 1}. ${p}`}</Text>
+              ))}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * La miniatura de una opción o de un registro: la foto (liviana: la variante chica) o, sin foto, el plato en una caja con el
+ * tinte del tema. Con `propia`, la camarita en la esquina: es la foto de la persona, no la de la receta.
+ */
+function Miniatura({ token, mediaId, tamano, sesionPerdida, propia = false, cargar = true }: { token: string; mediaId: string | null; tamano: number; sesionPerdida: AlPerderLaSesion; propia?: boolean; cargar?: boolean }) {
+  return (
+    <View style={{ width: tamano, height: tamano }}>
+      {mediaId ? (
+        <ImagenDeMedio token={token} mediaId={mediaId} cargar={cargar} sesionPerdida={sesionPerdida} rotulo={propia ? COPY_REGISTRO_DE_COMIDAS.tuFoto : COPY_REGISTRO_DE_COMIDAS.imagenDeReferencia} tamano={tamano} respaldoCompacto rotuloVisible={false} liviana />
+      ) : (
+        <View style={[s.sinFoto, { width: tamano, height: tamano }]} accessible={false} importantForAccessibility="no-hide-descendants">
+          <IconoDePlato color={COLOR.azul} tamano={Math.round(tamano * 0.55)} />
+        </View>
+      )}
+      {propia ? (
+        <View style={s.camarita} accessible={false} importantForAccessibility="no-hide-descendants">
+          <IconoDeCamara color={COLOR.acento} tamano={13} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -203,14 +417,14 @@ export function PantallaDeRegistros({ token, salir, ir }: { token: string; salir
   );
 }
 
-/** El día anterior a una fecha civil (`AAAA-MM-DD`). */
-function diaAnterior(fechaLocal: string): string {
-  const d = new Date(`${fechaLocal.slice(0, 10)}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - 1);
-  return d.toISOString().slice(0, 10);
-}
 
-/** B10-05 NUT-11: agrupados en Hoy / Ayer / fecha, con etiquetas que no dependen del color (B05:968-983). */
+/**
+ * B10-05 NUT-11, con la maqueta aprobada de Nutrición (2026-12-04): cada día es una tarjeta con las barritas de ese día
+ * («Suma N de M registros») y un renglón por registro (`registros-por-dia.ts`). Hoy va abierto y dice qué comidas faltan;
+ * los días anteriores van cerrados, con la tira de miniaturas, y se abren al tocarlos. Un día sin registros dice «Sin
+ * registros», sin barras. La lista es la de API-ING-04, con su paginación y su «Ver más». Las etiquetas no dependen del
+ * color (B05:968-983).
+ */
 function ListaDeRegistros({ token, salir, ir, hoy: dondeSeVe }: { token: string; salir: (m: Salida) => void; ir: Ir; hoy: DondeSeVe }) {
   const sesionPerdida = useSesionPerdida(salir);
   const lista = useListaPaginada(
@@ -219,57 +433,195 @@ function ListaDeRegistros({ token, salir, ir, hoy: dondeSeVe }: { token: string;
   );
   // «Hoy» es el día de la API, no el del teléfono.
   const hoy = useDiaDeLaApi();
-  const ayer = diaAnterior(hoy);
-  const grupo = (f: string) => (f === hoy ? COPY_REGISTRO_DE_COMIDAS.hoy : f === ayer ? COPY_REGISTRO_DE_COMIDAS.ayer : fechaCivil(f));
+  // Lo indicado (API-NUT-14, la misma lectura de Plan) y las comidas de hoy que faltan (API-ING-01, la misma de Hoy).
+  const objetivo = useHoy(token, salir).r;
+  const deHoy = useLecturaDeHoyConOpciones(token, sesionPerdida).r;
+  const plan = objetivo?.ok && objetivo.datos.data.activePlan ? objetivo.datos.data.activePlan : null;
+  const planQueRige = plan && objetivo?.ok ? { planId: plan.planId, diaDeActivacion: fechaCivilDeUnInstante(plan.activatedAt, objetivo.datos.data.timeZone), objetivo: plan.objective } : null;
+  const faltan = deHoy?.ok && deHoy.datos.data.selectedDayTypeId ? comidasQueFaltan(deHoy.datos.data.meals, deHoy.datos.data.records) : [];
+  // Lo que la persona abrió o cerró; lo demás, como viene: hoy abierto. Se decide con el «hoy» de cada momento, así que
+  // si el día de la API cambia (la medianoche, o el reloj del servidor que llega después), el día nuevo aparece abierto.
+  const [eleccion, setEleccion] = useState<Readonly<Record<string, boolean>>>({});
+  const estaAbierto = (f: string) => eleccion[f] ?? f === hoy;
+  const alternar = (f: string) => setEleccion((e) => ({ ...e, [f]: !(e[f] ?? f === hoy) }));
+  const tramos = lista.estado.tipo === 'listo' ? tramosDeLaLista(lista.estado.items, hoy) : [];
+  // Con más páginas por leer, el día más viejo a la vista puede tener registros en la página siguiente: sus totales
+  // serían parciales (auditoría del 4/12), así que va sin barritas y lo dice, hasta «Ver más».
+  const hayMas = lista.estado.tipo === 'listo' && lista.estado.siguiente !== null;
+  const ultimoDia = [...tramos].reverse().find((t) => t.tipo === 'dia');
+  const diaParcial = hayMas && ultimoDia?.tipo === 'dia' ? ultimoDia.fecha : null;
   return (
     <View>
       <EstadoDeCarga estado={lista.estado} onReintentar={() => void lista.recargar()} />
       {lista.estado.tipo === 'listo' && lista.estado.items.length === 0 ? <EstadoVacio icono="comida" {...TEXTOS_DE_LA_VUELTA.vacios.sinComidasRegistradas} accion={{ texto: TEXTOS_DE_LA_VUELTA.vacios.sinComidasRegistradas.accion, onPress: () => volverAHoy('nutricion', dondeSeVe) }} /> : null}
-      {lista.estado.tipo === 'listo'
-        ? lista.estado.items.map((registro, k, todos) => (
-            <View key={registro.recordId}>
-              {k === 0 || todos[k - 1]?.localDate !== registro.localDate ? <Subtitulo>{grupo(registro.localDate)}</Subtitulo> : null}
-              <FilaDeRegistro registro={registro} onAbrir={() => ir({ nombre: 'registro-nutricional', id: registro.recordId })} />
-            </View>
-          ))
-        : null}
+      {tramos.map((t) =>
+        t.tipo === 'dia' ? (
+          <DiaDeRegistros
+            key={t.fecha}
+            token={token}
+            fecha={t.fecha}
+            hoy={hoy}
+            registros={t.registros}
+            objetivo={objetivoDelDia(t.fecha, t.registros, planQueRige)}
+            faltan={t.fecha === hoy ? faltan : []}
+            abierto={estaAbierto(t.fecha)}
+            parcial={t.fecha === diaParcial}
+            alAlternar={() => alternar(t.fecha)}
+            sesionPerdida={sesionPerdida}
+            ir={ir}
+          />
+        ) : (
+          <SinRegistros key={`sin-${t.desde}`} desde={t.desde} hasta={t.hasta} hoy={hoy} faltan={t.desde === hoy ? faltan : []} />
+        ),
+      )}
       <VerMas estado={lista.estado} onVerMas={() => void lista.verMas()} />
     </View>
   );
 }
 
-/** Lo que se lee de un registro en la lista, que ya está agrupada por día: la hora, la comida, qué fue y qué se sabe. */
-function resumenDeRegistro(r: RegistroDeComida): { readonly titulo: string; readonly detalle: string | null } {
-  const queFue = r.kind === 'PLAN_OPTION' ? (r.option?.label ?? null) : r.description ? `«${r.description}»` : COPY_REGISTRO_DE_COMIDAS.comisteAlgoDiferente;
-  const titulo = [hora(r.occurredAt), r.meal?.label ?? null, queFue].filter((t): t is string => t !== null).join(' · ');
-  const detalle =
-    r.kind === 'PLAN_OPTION'
-      ? r.consumption
-        ? COPY_REGISTRO_DE_COMIDAS.estadoDeCantidades[r.consumption.status]
-        : null
-      : r.evidence.length > 0
-        ? COPY_REGISTRO_DE_COMIDAS.fotos(r.evidence.length)
-        : null;
-  return { titulo, detalle };
+/** El nombre de un día en la lista: «Hoy», «Ayer» o el día de la semana; y su fecha corta: «vie 4 dic», «2 dic». */
+function nombreDelDia(f: string, hoy: string): { readonly titulo: string; readonly fecha: string } {
+  const semana = diaDeLaSemana(f);
+  if (f === hoy) return { titulo: COPY_REGISTRO_DE_COMIDAS.hoy, fecha: `${semana.slice(0, 3)} ${fechaCivil(f)}` };
+  if (f === correrDias(hoy, -1)) return { titulo: COPY_REGISTRO_DE_COMIDAS.ayer, fecha: `${semana.slice(0, 3)} ${fechaCivil(f)}` };
+  return { titulo: `${semana.charAt(0).toLocaleUpperCase('es-AR')}${semana.slice(1)}`, fecha: fechaCivil(f) };
 }
 
-function FilaDeRegistro({ registro, onAbrir }: { registro: RegistroDeComida; onAbrir: () => void }) {
-  const { titulo, detalle } = resumenDeRegistro(registro);
-  const tipo = registro.kind === 'PLAN_OPTION' ? COPY_NUTRICION.delPlan : COPY_REGISTRO_DE_COMIDAS.algoDiferente;
-  const deshecho = registro.annulment !== null;
-  const paraLeer = [tipo, deshecho ? COPY_REGISTRO_DE_COMIDAS.deshechoInsignia : null, titulo, detalle].filter((t): t is string => t !== null).join('. ');
+/** Días sin registros: «Martes · 1 dic · Sin registros», o «Del 2 al 20 nov · Sin registros». Sin barras. */
+function SinRegistros({ desde, hasta, hoy, faltan }: { desde: string; hasta: string; hoy: string; faltan: readonly string[] }) {
+  const unDia = nombreDelDia(desde, hoy);
+  const texto = desde === hasta ? `${unDia.titulo} · ${unDia.fecha}` : `Del ${fechaCivil(desde)} al ${fechaCivil(hasta)}`;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={paraLeer} onPress={onAbrir} style={({ pressed }) => [s.fila, pressed && s.presionada]}>
-      <View style={s.textosDeFila}>
-        <View style={s.insignias}>
-          <Insignia texto={tipo} />
-          {deshecho ? <Insignia texto={COPY_REGISTRO_DE_COMIDAS.deshechoInsignia} /> : null}
+    <View style={s.sinRegistros} accessible accessibilityLabel={[`${texto}: ${COPY_REGISTRO_DE_COMIDAS.sinRegistrosEseDia}`, faltan.length > 0 ? COPY_REGISTRO_DE_COMIDAS.faltanRegistrar(TEXTOS_DE_LAS_BARRITAS.lista(faltan)) : null].filter(Boolean).join('. ')}>
+      <IconoSinRegistro color={COLOR.tenue} tamano={18} />
+      <Text style={s.textoSinRegistros}>
+        <Text style={s.negrita}>{texto}</Text>
+        {` · ${COPY_REGISTRO_DE_COMIDAS.sinRegistrosEseDia}`}
+        {faltan.length > 0 ? `\n${COPY_REGISTRO_DE_COMIDAS.faltanRegistrar(TEXTOS_DE_LAS_BARRITAS.lista(faltan))}` : ''}
+      </Text>
+    </View>
+  );
+}
+
+/** Un día con registros: la cabecera que abre y cierra, las barritas, cuántos suman y los registros (o su tira). */
+function DiaDeRegistros({
+  token,
+  fecha: f,
+  hoy,
+  registros,
+  objetivo,
+  faltan,
+  abierto,
+  parcial = false,
+  alAlternar,
+  sesionPerdida,
+  ir,
+}: {
+  token: string;
+  fecha: string;
+  hoy: string;
+  registros: readonly RegistroDeComida[];
+  objetivo: ObjetivoDelDia | null;
+  faltan: readonly string[];
+  abierto: boolean;
+  /** Puede tener más registros en la página siguiente: sin barritas ni «Suma N de M», hasta «Ver más». */
+  parcial?: boolean;
+  alAlternar: () => void;
+  sesionPerdida: AlPerderLaSesion;
+  ir: Ir;
+}) {
+  const { titulo, fecha: corta } = nombreDelDia(f, hoy);
+  const d = barritasDelDia(registros, null, objetivo);
+  const suma = parcial ? COPY_REGISTRO_DE_COMIDAS.puedeHaberMas : d.registros > 0 ? COPY_REGISTRO_DE_COMIDAS.sumaDe(d.suman, d.registros) : COPY_REGISTRO_DE_COMIDAS.sinRegistrosEseDia;
+  return (
+    <Superficie style={[s.tarjeta, s.tarjetaDelDia]}>
+      <Pressable
+        {...accesibilidadDelDesplegable(abierto, `${titulo}, ${corta}. ${suma}`)}
+        onPress={alAlternar}
+        style={({ pressed }) => [s.cabezaDelDia, pressed && s.presionada]}
+      >
+        <Text style={s.tituloDelDia}>{titulo}</Text>
+        <Text style={s.fechaDelDia}>{corta}</Text>
+        <View style={{ transform: [{ rotate: abierto ? '-90deg' : '90deg' }] }}>
+          <Flecha color={COLOR.tenue} hacia="derecha" tamano={18} />
         </View>
-        <Text style={[s.item, deshecho && s.deshecho]}>{titulo}</Text>
-        {detalle ? <Text style={s.detalle}>{detalle}</Text> : null}
-      </View>
-      <Flecha color={COLOR.acento} hacia="derecha" />
-    </Pressable>
+      </Pressable>
+      {d.registros > 0 && !parcial ? <VistaDeLasBarritas d={d} cuando={f === hoy ? 'hoy' : 'ese día'} /> : null}
+      {abierto ? (
+        <>
+          <Text style={s.suma}>{d.registros > 0 && !parcial ? `${suma} · kcal y g` : suma}</Text>
+          {registros.map((r) => (
+            <RenglonDeRegistro key={r.recordId} token={token} registro={r} sesionPerdida={sesionPerdida} ir={ir} />
+          ))}
+          {faltan.length > 0 ? (
+            <View style={s.faltan}>
+              <IconoSinRegistro color={COLOR.tenue} tamano={18} />
+              <Text style={s.textoFaltan}>{COPY_REGISTRO_DE_COMIDAS.faltanRegistrar(TEXTOS_DE_LAS_BARRITAS.lista(faltan))}</Text>
+            </View>
+          ) : null}
+        </>
+      ) : (
+        <View style={s.tiraYSuma}>
+          <View style={s.tira} accessible={false} importantForAccessibility="no-hide-descendants">
+            {registros.slice(0, MINIATURAS_EN_LA_TIRA).map((r) => (
+              <Miniatura key={r.recordId} token={token} mediaId={miniaturaDelRegistro(r)?.mediaId ?? null} tamano={40} sesionPerdida={sesionPerdida} />
+            ))}
+          </View>
+          <Text style={s.sumaCerrada}>{d.registros > 0 && !parcial ? `${suma}\nkcal y g` : suma}</Text>
+        </View>
+      )}
+    </Superficie>
+  );
+}
+
+/** Cuántas miniaturas lleva la tira de un día cerrado: las que entran en un teléfono de 360 dp al lado del total. */
+const MINIATURAS_EN_LA_TIRA = 5;
+
+/**
+ * Un registro: la miniatura (la foto de la opción, o la propia con la camarita), «13:20 · Almuerzo», el nombre y las kcal a
+ * la derecha, o «—» con «sin calcular». La etiqueta corta va solo si hay algo que saber; «Sin confirmar · Completar» lleva a
+ * completar las cantidades. Un registro deshecho va tachado y no suma. Se toca entero para ver el detalle.
+ */
+function RenglonDeRegistro({ token, registro: r, sesionPerdida, ir }: { token: string; registro: RegistroDeComida; sesionPerdida: AlPerderLaSesion; ir: Ir }) {
+  const etiqueta = etiquetaDelRegistro(r);
+  const kcal = kcalDelRegistro(r);
+  const miniatura = miniaturaDelRegistro(r);
+  const cuando = [hora(r.occurredAt), r.meal?.label ?? null].filter((t): t is string => t !== null).join(' · ');
+  const nombre = r.kind === 'PLAN_OPTION' ? (r.option?.label ?? COPY_NUTRICION.delPlan) : r.description ? `«${r.description}»` : COPY_REGISTRO_DE_COMIDAS.comisteAlgoDiferente;
+  const textoDeEtiqueta = etiqueta === 'deshecho' ? COPY_REGISTRO_DE_COMIDAS.deshechoInsignia : etiqueta === 'diferente' ? COPY_REGISTRO_DE_COMIDAS.algoDiferente : etiqueta === 'sin-confirmar' ? COPY_REGISTRO_DE_COMIDAS.sinConfirmarCompletar : null;
+  const sinKcal = etiqueta === 'deshecho' ? COPY_REGISTRO_DE_COMIDAS.noSuma : COPY_REGISTRO_DE_COMIDAS.sinCalcular;
+  const paraLeer = [cuando, nombre, etiqueta === 'sin-confirmar' ? COPY_REGISTRO_DE_COMIDAS.cantidadesSinConfirmar : textoDeEtiqueta, kcal ? `${kcal} kcal` : sinKcal, miniatura?.propia ? COPY_REGISTRO_DE_COMIDAS.tuFotoDeLaComida : null]
+    .filter((t): t is string => !!t)
+    .join('. ');
+  const completar = etiqueta === 'sin-confirmar' && r.option ? () => ir({ nombre: 'opcion-de-comida', id: r.option!.optionId, comidaId: r.meal?.mealId, registroId: r.recordId }) : null;
+  return (
+    <View style={s.renglonDeRegistro}>
+      <Pressable accessibilityRole="button" accessibilityLabel={paraLeer} onPress={() => ir({ nombre: 'registro-nutricional', id: r.recordId })} style={({ pressed }) => [s.filaDeRegistro, pressed && s.presionada]}>
+        <View style={etiqueta === 'deshecho' ? s.atenuada : null}>
+          <Miniatura token={token} mediaId={miniatura?.mediaId ?? null} tamano={52} sesionPerdida={sesionPerdida} propia={miniatura?.propia ?? false} />
+        </View>
+        <View style={s.textosDeRegistro}>
+          <Text style={s.cuando}>{cuando}</Text>
+          <Text style={[s.nombreDeRegistro, etiqueta === 'deshecho' && s.deshecho]}>{nombre}</Text>
+          {textoDeEtiqueta && etiqueta !== 'sin-confirmar' ? (
+            <View style={s.etiqueta}>
+              {etiqueta === 'deshecho' ? <Icono nombre="deshacer" tamano={15} tono="tenue" /> : null}
+              <Text style={s.textoDeEtiqueta}>{textoDeEtiqueta}</Text>
+            </View>
+          ) : null}
+        </View>
+        <View style={s.kcal}>
+          <Text style={s.valorKcal}>{kcal ?? '—'}</Text>
+          <Text style={s.unidadKcal}>{kcal ? 'kcal' : sinKcal}</Text>
+        </View>
+      </Pressable>
+      {/* «Sin confirmar · Completar»: una acción aparte, con su propio toque de 48 dp, debajo del nombre. */}
+      {completar ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`${COPY_REGISTRO_DE_COMIDAS.completarCantidades}: ${nombre}`} onPress={completar} hitSlop={{ top: 14, bottom: 14, left: 4, right: 4 }} style={({ pressed }) => [s.etiqueta, s.etiquetaAccion, pressed && s.presionada]}>
+          <Text style={[s.textoDeEtiqueta, s.textoDeEtiquetaAccion]}>{COPY_REGISTRO_DE_COMIDAS.sinConfirmarCompletar}</Text>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -473,14 +825,72 @@ function EstimacionDelProfesional({ token, id, sesionPerdida }: { token: string;
 }
 
 const s = estilosPorTema((COLOR) => ({
-  opcion: { marginVertical: 6 },
-  negrita: { fontWeight: '700', color: COLOR.texto, fontSize: 16 },
+  negrita: { fontWeight: '700', color: COLOR.texto },
   item: { fontSize: 16, color: COLOR.texto, lineHeight: 23 },
   insignias: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 },
   foto: { marginVertical: 6 },
-  fila: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, borderBottomWidth: 1, borderBottomColor: COLOR.borde, paddingVertical: 8 },
   presionada: { opacity: 0.8 },
-  textosDeFila: { flex: 1 },
   deshecho: { color: COLOR.tenue, textDecorationLine: 'line-through' },
-  detalle: { fontSize: 14, lineHeight: 19, color: COLOR.tenue },
+  lineaArriba: { borderTopWidth: 1, borderTopColor: COLOR.borde },
+  // ─── Plan (maqueta aprobada, 2026-12-04) ───
+  renglonDelPlan: { fontSize: 13.5, lineHeight: 19, color: COLOR.tenue, marginBottom: 8 },
+  tarjeta: { borderWidth: 1, borderColor: COLOR.borde, borderRadius: 20, padding: 14, marginTop: 10, gap: 10 },
+  tituloDeTarjeta: { fontSize: 17, lineHeight: 23, fontWeight: '700', color: COLOR.texto },
+  casillas: { gap: 8 },
+  filaDeCasillas: { flexDirection: 'row', gap: 8 },
+  casilla: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderColor: COLOR.borde, backgroundColor: COLOR.superficieElevada, borderRadius: 12, paddingVertical: 9, paddingHorizontal: 10 },
+  textosDeCasilla: { flexShrink: 1 },
+  valorDeCasilla: { fontSize: 17, lineHeight: 21, fontWeight: '800', color: COLOR.texto, fontVariant: ['tabular-nums'] },
+  unidadDeCasilla: { fontSize: 12.5, fontWeight: '600', color: COLOR.tenue },
+  parteDeLaEnergia: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: COLOR.texto },
+  nombreDeCasilla: { fontSize: 12.5, lineHeight: 17, color: COLOR.tenue },
+  tarjetaDeComida: { gap: 0, paddingBottom: 6 },
+  cabezaDeComida: { flexDirection: 'row', alignItems: 'baseline', gap: 8, paddingBottom: 10 },
+  nombreDeComida: { flex: 1, fontSize: 17, lineHeight: 23, fontWeight: '700', color: COLOR.texto },
+  cuantas: { fontSize: 13, lineHeight: 18, color: COLOR.tenue },
+  renglonDeOpcion: { borderTopWidth: 1, borderTopColor: COLOR.borde },
+  cabezaDeOpcion: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingVertical: 10 },
+  textosDeOpcion: { flex: 1, gap: 3 },
+  nombreDeOpcion: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: COLOR.texto },
+  miniMacros: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 2 },
+  miniMacro: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  textoMiniMacro: { fontSize: 12.5, lineHeight: 17, color: COLOR.tenue, fontVariant: ['tabular-nums'] },
+  valorMiniMacro: { fontWeight: '600', color: COLOR.texto },
+  alimentos: { marginBottom: 10, borderRadius: 12, backgroundColor: COLOR.superficieElevada, borderWidth: 1, borderColor: COLOR.borde, paddingHorizontal: 12, paddingVertical: 4 },
+  alimento: { paddingVertical: 8 },
+  filaDeAlimento: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  nombreDeAlimento: { flex: 1, fontSize: 14, lineHeight: 19, color: COLOR.texto },
+  cantidadDeAlimento: { fontSize: 14, lineHeight: 19, fontWeight: '600', color: COLOR.texto, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  detalleDeAlimento: { fontSize: 12, lineHeight: 16, color: COLOR.tenue },
+  pasos: { paddingVertical: 8, gap: 4, borderTopWidth: 1, borderTopColor: COLOR.borde },
+  tituloDePasos: { fontSize: 14, lineHeight: 19, fontWeight: '700', color: COLOR.texto },
+  paso: { fontSize: 14, lineHeight: 20, color: COLOR.texto },
+  sinFoto: { borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: COLOR.iconoFondo, borderWidth: 1, borderColor: COLOR.borde },
+  camarita: { position: 'absolute', right: -4, bottom: -4, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: COLOR.superficieElevada, borderWidth: 1, borderColor: COLOR.borde },
+  // ─── Registros (maqueta aprobada, 2026-12-04) ───
+  tarjetaDelDia: { gap: 8 },
+  cabezaDelDia: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, marginVertical: -6 },
+  tituloDelDia: { fontSize: 17, lineHeight: 23, fontWeight: '700', color: COLOR.texto },
+  fechaDelDia: { flex: 1, fontSize: 13, lineHeight: 18, color: COLOR.tenue },
+  suma: { fontSize: 12.5, lineHeight: 17, color: COLOR.tenue },
+  tiraYSuma: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  tira: { flexDirection: 'row', gap: 6 },
+  sumaCerrada: { flex: 1, fontSize: 12.5, lineHeight: 17, color: COLOR.tenue, textAlign: 'right' },
+  renglonDeRegistro: { borderTopWidth: 1, borderTopColor: COLOR.borde, paddingVertical: 10 },
+  filaDeRegistro: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
+  atenuada: { opacity: 0.5 },
+  textosDeRegistro: { flex: 1, gap: 1 },
+  cuando: { fontSize: 12.5, lineHeight: 17, color: COLOR.tenue, fontVariant: ['tabular-nums'] },
+  nombreDeRegistro: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: COLOR.texto },
+  kcal: { alignItems: 'flex-end' },
+  valorKcal: { fontSize: 14, lineHeight: 19, fontWeight: '700', color: COLOR.texto, fontVariant: ['tabular-nums'] },
+  unidadKcal: { fontSize: 11.5, lineHeight: 15, color: COLOR.tenue },
+  etiqueta: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 2, marginTop: 2, backgroundColor: COLOR.etiquetaFondo },
+  etiquetaAccion: { marginLeft: 64, marginTop: 4, backgroundColor: COLOR.destacadaFondo },
+  textoDeEtiqueta: { fontSize: 12, lineHeight: 17, fontWeight: '600', color: COLOR.tenue },
+  textoDeEtiquetaAccion: { color: COLOR.acento },
+  faltan: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: COLOR.borde },
+  textoFaltan: { flex: 1, fontSize: 13.5, lineHeight: 19, color: COLOR.tenue },
+  sinRegistros: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingHorizontal: 4, paddingVertical: 12 },
+  textoSinRegistros: { flex: 1, fontSize: 14, lineHeight: 20, color: COLOR.tenue },
 }));

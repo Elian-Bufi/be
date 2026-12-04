@@ -6,7 +6,8 @@
  *   contexto: lo ponen la ficha (`workspace.tsx`) y el marco de cada área (`marco-del-area.tsx`), que ya leen API-DSH-03, y
  *   lo lee quien lo necesita sin pedirlo otra vez (la figura de «Última toma» empieza en su sexo).
  * - **El teléfono en el encabezado de la ficha:** legible («+54 9 11 5555-0000»), con «Escribir por WhatsApp», que abre
- *   `https://wa.me/<dígitos>` en otra pestaña, y «Copiar el número». Sin teléfono, nada: no un «sin dato» ruidoso. Lo ve
+ *   `https://wa.me/<dígitos>` en otra pestaña, y «Copiar el número». Sin teléfono, solo «Escribir por WhatsApp» con el
+ *   saludo escrito, para elegir el contacto (crítica del 2026-12-04); nunca un «sin dato» ruidoso. Lo ve
  *   el profesional con un vínculo activo; la API ya lo decide. Con «Ocultar nombres» (TB-05) no se ve nada del teléfono.
  * El teléfono es un dato personal (C3): no se guarda en el navegador ni se manda a ningún otro lado.
  */
@@ -14,6 +15,7 @@ import { COPY_DATOS_DEL_PERFIL, enlaceDeWhatsApp, telefonoLegible, type PerfilDe
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Icono } from '../../../components/icono';
 import { useNombresOcultos } from '../../../lib/nombres-ocultos';
+import { enlaceParaElegirElContacto } from '../../../lib/recordatorio-por-whatsapp';
 import { telefonoALaVista } from '../../../lib/telefono-a-la-vista';
 
 const C = COPY_DATOS_DEL_PERFIL.ficha;
@@ -35,7 +37,7 @@ const COPIADO_MS = 2_500;
  * El teléfono de la persona en el encabezado de la ficha, con sus dos accesos. Sin teléfono no dibuja nada; con «Ocultar
  * nombres» tampoco: el número identifica a la persona como su nombre (`lib/telefono-a-la-vista.ts`).
  */
-export function TelefonoDeLaPersona({ telefono: guardado }: { telefono: string | null }) {
+export function TelefonoDeLaPersona({ telefono: guardado, nombre = null, leido = true }: { telefono: string | null; nombre?: string | null; leido?: boolean }) {
   const nombresOcultos = useNombresOcultos();
   const telefono = telefonoALaVista(guardado, nombresOcultos);
   const [copia, setCopia] = useState<'copiado' | 'fallo' | null>(null);
@@ -46,7 +48,23 @@ export function TelefonoDeLaPersona({ telefono: guardado }: { telefono: string |
     },
     [],
   );
-  if (!telefono) return null;
+  // Crítica de Dirección del 2026-12-04: «Escribir por WhatsApp» siempre a mano en la ficha, para avisarle algo rápido.
+  // Sin el celular de la persona, abre WhatsApp con el saludo ya escrito y el profesional elige el contacto: BE nunca le
+  // escribe a un número que la persona no cargó.
+  // Con «Ocultar nombres» no se ve nada del teléfono, ni «Escribir por WhatsApp» (`telefono-a-la-vista.ts`).
+  if (nombresOcultos) return null;
+  if (!telefono) {
+    if (!leido || guardado) return null;
+    return (
+      <p className="marco-de-la-ficha__telefono" data-telefono-de-la-persona="sin-telefono">
+        <a className="boton boton--discreto boton--compacto" href={enlaceParaElegirElContacto(nombre)} target="_blank" rel="noopener noreferrer" data-escribir-por-whatsapp="elegir-contacto">
+          <Icono nombre="texto" tamano={15} />
+          {C.escribirPorWhatsApp}
+          <span className="visualmente-oculto"> (se abre en otra pestaña; la persona no cargó su celular: elegís el contacto)</span>
+        </a>
+      </p>
+    );
+  }
   const legible = telefonoLegible(telefono);
 
   async function copiar() {

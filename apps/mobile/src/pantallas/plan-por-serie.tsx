@@ -34,7 +34,7 @@ import { api } from '../api';
 import { ejerciciosConSusBloques } from '../bloques-en-pantalla';
 import { accesibilidadDelDesplegable } from '../desplegable';
 import { useDiaDeLaApi } from '../dia-de-la-api';
-import { textoDeLaDuracionEstimada } from '../duracion-de-la-sesion';
+import { useDuracionEstimada } from '../duracion-estimada';
 import { seriesEnRenglones } from '../esquema-de-la-sesion';
 import { Cargando } from '../estados';
 import { ejerciciosDeLaSesion, useFichasDeEjercicios, type EstadoDeLasFichas } from '../fichas-de-ejercicios';
@@ -76,15 +76,19 @@ function SesionDelPlan({ ocurrencia: o, token, sesionPerdida }: { ocurrencia: Oc
   const [abierta, setAbierta] = useState(false);
   const fichas = useFichasDeEjercicios(token, ejerciciosDeLaSesion(o.plannedSession), sesionPerdida);
   const zonas = fichas.tipo === 'listas' ? zonasDeLaSesion(o.plannedSession.prescriptions, fichas.fichas) : null;
-  const estimada = textoDeLaDuracionEstimada(o.plannedSession);
-  const detalle = [ejerciciosYSeries(o.plannedSession.prescriptions), estimada].filter((t): t is string => t !== null).join(' · ');
-  const paraLeer = [o.plannedSession.label, detalle, zonas?.paraLeer ?? null].filter((t): t is string => t !== null).join('. ');
+  // Con los descansos de cada serie (API-SER-02): la de «Hoy» no los trae y la cuenta daba la mitad (crítica del 4/12).
+  const estimada = useDuracionEstimada(token, o, sesionPerdida);
+  // Como en «Hoy»: la duración en su renglón, en negrita, y debajo los ejercicios y las series (crítica del 4/12: colgada
+  // al final de tres renglones, «· ≈ 22 min» quedaba sola).
+  const detalle = ejerciciosYSeries(o.plannedSession.prescriptions);
+  const paraLeer = [o.plannedSession.label, estimada, detalle, zonas?.paraLeer ?? null].filter((t): t is string => t !== null).join('. ');
   return (
     <Tarjeta>
       <Pressable {...accesibilidadDelDesplegable(abierta, paraLeer)} onPress={() => setAbierta((a) => !a)} style={({ pressed }) => [estilos.cabezaDeLaSesion, pressed && estilos.presionado]}>
         <SiluetaDeLaSesion zonas={zonas} cargando={fichas.tipo === 'cargando'} alto={52} />
         <View style={estilos.textosDeLaSesion} importantForAccessibility="no-hide-descendants">
           <Text style={estilos.nombreDeLaSesion}>{o.plannedSession.label}</Text>
+          {estimada ? <Text style={estilos.duracion}>{estimada}</Text> : null}
           <Text style={estilos.detalle}>{detalle}</Text>
         </View>
         <Icono nombre={abierta ? 'arriba' : 'abajo'} tamano={24} tono="tenue" />
@@ -253,6 +257,7 @@ const estilos = estilosPorTema((COLOR) => ({
   cabezaDeLaSesion: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
   textosDeLaSesion: { flex: 1 },
   nombreDeLaSesion: { fontSize: 18, lineHeight: 24, fontWeight: '800', color: COLOR.texto },
+  duracion: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: COLOR.texto, marginTop: 2 },
   presionado: { opacity: 0.6 },
   prescripcion: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, borderTopWidth: 1, borderTopColor: COLOR.borde, paddingVertical: 12 },
   miniatura: { width: 52, minHeight: 52 },

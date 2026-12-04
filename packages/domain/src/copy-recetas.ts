@@ -274,4 +274,34 @@ export const COPY_REGISTRO_DE_COMIDAS = {
   cuando: 'Cuándo',
   observacion: 'Observación',
   estimacionDelProfesionalDe: (autor: string, fecha: string) => `${autor} · ${fecha}. Es una estimación: tu descripción original se conserva.`,
+  // ─── APK, maqueta aprobada de Nutrición (2026-12-04): Hoy, Plan y Registros ───
+  /** Después de «Comí esta opción»: el registro no suma hasta confirmar cuánto se comió. */
+  asiNoSuma: 'Así no suma a lo de hoy. ¿Comiste lo que dice el plan?',
+  informarOtraCantidad: 'Informar otra cantidad',
+  registradaALas: (comida: string, hora: string) => `${comida} registrada · ${hora}`,
+  loIndicadoPorDia: 'Lo indicado por día',
+  /** «De Paula Sosa · desde el 28 jul · 4 comidas por día». */
+  renglonDelPlan: (partes: { readonly autor: string | null; readonly desde: string; readonly comidas: number | null; readonly dias: number }) =>
+    [
+      partes.autor ? `De ${partes.autor}` : null,
+      `desde el ${partes.desde}`,
+      partes.dias > 1 ? `${partes.dias} tipos de día` : partes.comidas !== null ? (partes.comidas === 1 ? '1 comida por día' : `${partes.comidas} comidas por día`) : null,
+    ]
+      .filter((t): t is string => t !== null)
+      .join(' · '),
+  tiposDeDia: 'Tipos de día del plan',
+  opciones: (n: number) => (n === 1 ? '1 opción' : `${n} opciones`),
+  verLaReceta: 'Ver la receta y cómo se prepara',
+  alimentosDe: (opcion: string) => `Alimentos de ${opcion}`,
+  sumaDe: (suman: number, total: number) => `Suma ${suman} de ${total} ${total === 1 ? 'registro' : 'registros'}`,
+  sinRegistrosEseDia: 'Sin registros',
+  /** El día más viejo de la lista, con más páginas por leer: sus totales serían parciales (auditoría del 4/12). */
+  puedeHaberMas: 'Puede haber más registros de este día: tocá «Ver más» para sumarlos',
+  sinCalcular: 'sin calcular',
+  noSuma: 'no suma',
+  sinConfirmarCompletar: 'Sin confirmar · Completar',
+  faltanRegistrar: (comidas: string) => `${comidas}, sin registro todavía`,
+  abrirElDia: (dia: string) => `${dia}: ver los registros`,
+  cerrarElDia: (dia: string) => `${dia}: ocultar los registros`,
+  tuFotoDeLaComida: 'Con tu foto',
 } as const;
