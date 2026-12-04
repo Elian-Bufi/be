@@ -52,7 +52,12 @@ export interface BarritaDelDia {
 /** Un registro que no suma: su comida (si la tiene) y por qué. */
 export interface RegistroQueNoSuma {
   readonly comida: string | null;
-  readonly motivo: 'sin-confirmar' | 'diferente';
+  /**
+   * `sin-confirmar`: una opción del plan registrada sin cantidades (confirmarlas la hace sumar). `sin-calcular`: las
+   * cantidades están confirmadas o informadas, pero sus alimentos no tienen el dato (confirmar otra vez no cambia nada).
+   * `diferente`: algo fuera del plan, sin macros.
+   */
+  readonly motivo: 'sin-confirmar' | 'sin-calcular' | 'diferente';
 }
 
 export interface BarritasDelDia {
@@ -83,6 +88,13 @@ function objetivoDe(objetivo: ObjetivoDelDia | null, k: NutrienteDeLaFranja): nu
 function consumidoDe(r: RegistroDeComida): Nutrientes | null {
   if (!r.consumed) return null;
   return NUTRIENTES_DE_LA_FRANJA.some((k) => valor(r.consumed, k) !== null) ? r.consumed : null;
+}
+
+/** Por qué no suma un registro (auditoría del 4/12: uno confirmado sin datos no se manda a «confirmar» otra vez). */
+function motivoDeQueNoSuma(r: RegistroDeComida): RegistroQueNoSuma['motivo'] {
+  if (r.kind !== 'PLAN_OPTION') return 'diferente';
+  const estado = r.consumption?.status;
+  return estado === 'PLAN_PORTIONS' || estado === 'REPORTED' ? 'sin-calcular' : 'sin-confirmar';
 }
 
 /** Los registros vigentes, sin repetir (Hoy junta lo recién registrado con lo que trajo la API). */
@@ -118,7 +130,7 @@ export function barritasDelDia(registros: readonly RegistroDeComida[], vistaPrev
   });
   const noSuman = vigentes
     .filter((r) => consumidoDe(r) === null)
-    .map((r): RegistroQueNoSuma => ({ comida: r.meal?.label ?? null, motivo: r.kind === 'PLAN_OPTION' ? 'sin-confirmar' : 'diferente' }));
+    .map((r): RegistroQueNoSuma => ({ comida: r.meal?.label ?? null, motivo: motivoDeQueNoSuma(r) }));
   return { barritas, registros: vigentes.length, suman: consumidos.length, noSuman };
 }
 

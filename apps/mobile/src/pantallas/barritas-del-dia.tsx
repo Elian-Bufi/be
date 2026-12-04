@@ -29,13 +29,19 @@ export const TEXTOS_DE_LAS_BARRITAS = {
   lista: (nombres: readonly string[]) => (nombres.length <= 1 ? (nombres[0] ?? '') : `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`),
   sinConfirmar: (comidas: string | null, n: number) =>
     comidas ? `${comidas}: ${n === 1 ? 'suma' : 'suman'} cuando confirmes cuánto comiste.` : `${n === 1 ? '1 registro suma' : `${n} registros suman`} cuando confirmes cuánto comiste.`,
+  sinCalcular: (comidas: string | null, n: number) =>
+    comidas ? `${comidas}: ${n === 1 ? 'no suma' : 'no suman'}, a sus alimentos les falta el dato.` : `${n === 1 ? '1 registro no suma' : `${n} registros no suman`}: a sus alimentos les falta el dato.`,
   diferente: (comidas: string | null, n: number) =>
     comidas ? `${comidas}, algo diferente: ${n === 1 ? 'no suma' : 'no suman'}, sus macros quedan sin calcular.` : `${n === 1 ? '1 comida diferente no suma' : `${n} comidas diferentes no suman`}: sus macros quedan sin calcular.`,
   paraLeer: (b: BarritaDelDia, cuando: string): string => {
     const nombre = NOMBRE[b.nutriente];
     const kcal = b.nutriente === 'energyKcal';
     if (b.faltaDato) return `${nombre}: sin dato`;
-    if (b.registrado === null) return `${nombre}: sin registro que sume ${cuando}${b.objetivo !== null ? `, de ${cifra(b.objetivo)} ${kcal ? 'kcal' : 'g'} indicados` : ''}`;
+    if (b.registrado === null) {
+      // Sin nada que sume todavía, la vista previa también se dice: se ve en la barra (auditoría del 4/12).
+      const previa = b.vistaPrevia !== null ? `; con esta opción, ${cifra(b.vistaPrevia)}` : '';
+      return `${nombre}: sin registro que sume ${cuando}${b.objetivo !== null ? `, de ${cifra(b.objetivo)} ${kcal ? 'kcal' : 'g'} indicados` : ''}${previa}`;
+    }
     const base = `${nombre}: ${cifra(b.registrado)}${b.objetivo !== null ? ` de ${cifra(b.objetivo)}` : ''} ${kcal ? `kcal registradas ${cuando}` : `g registrados ${cuando}`}`;
     return b.vistaPrevia !== null ? `${base}; con esta opción, ${cifra(b.registrado + b.vistaPrevia)}` : base;
   },
@@ -46,11 +52,12 @@ const cifra = (v: number | null) => (v === null ? '—' : numero(Math.round(v), 
 /** Lo que no suma, en frases: una por motivo, con las comidas nombradas si se saben. */
 export function textosDeLoQueNoSuma(noSuman: readonly RegistroQueNoSuma[]): string[] {
   const frases: string[] = [];
-  for (const motivo of ['sin-confirmar', 'diferente'] as const) {
+  const TEXTO = { 'sin-confirmar': TEXTOS_DE_LAS_BARRITAS.sinConfirmar, 'sin-calcular': TEXTOS_DE_LAS_BARRITAS.sinCalcular, diferente: TEXTOS_DE_LAS_BARRITAS.diferente } as const;
+  for (const motivo of ['sin-confirmar', 'sin-calcular', 'diferente'] as const) {
     const estos = noSuman.filter((r) => r.motivo === motivo);
     if (estos.length === 0) continue;
     const nombres = estos.every((r) => r.comida !== null) ? TEXTOS_DE_LAS_BARRITAS.lista([...new Set(estos.map((r) => r.comida!))]) : null;
-    frases.push(motivo === 'sin-confirmar' ? TEXTOS_DE_LAS_BARRITAS.sinConfirmar(nombres, estos.length) : TEXTOS_DE_LAS_BARRITAS.diferente(nombres, estos.length));
+    frases.push(TEXTO[motivo](nombres, estos.length));
   }
   return frases;
 }

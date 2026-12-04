@@ -295,6 +295,8 @@ export const COPY_REGISTRO_DE_COMIDAS = {
   alimentosDe: (opcion: string) => `Alimentos de ${opcion}`,
   sumaDe: (suman: number, total: number) => `Suma ${suman} de ${total} ${total === 1 ? 'registro' : 'registros'}`,
   sinRegistrosEseDia: 'Sin registros',
+  /** El día más viejo de la lista, con más páginas por leer: sus totales serían parciales (auditoría del 4/12). */
+  puedeHaberMas: 'Puede haber más registros de este día: tocá «Ver más» para sumarlos',
   sinCalcular: 'sin calcular',
   noSuma: 'no suma',
   sinConfirmarCompletar: 'Sin confirmar · Completar',

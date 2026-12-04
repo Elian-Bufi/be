@@ -985,13 +985,20 @@ async function fotosDePerfil(carpeta) {
     const bytes = fs.readFileSync(path.join(carpeta, archivo));
     const tipo = TIPOS[path.extname(archivo).toLowerCase()];
     const huella = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
-    const token = await sesion(p.clave, 'APK');
-    const intencion = await pedir('POST', '/me/media/upload-intents', {
-      token,
-      superficie: 'APK',
-      cuerpo: { purpose: 'PROFILE_PHOTO', contentType: tipo, byteSize: bytes.byteLength, provenance: 'PERSON_PROVIDED', authorship: null },
-      clave: idCliente(`foto-de-perfil|${p.clave}|${huella}`),
-    });
+    // Un rechazo de una persona (un archivo muy grande, una cuenta que no entra) se dice y se sigue con la próxima.
+    let intencion;
+    try {
+      const token = await sesion(p.clave, 'APK');
+      intencion = await pedir('POST', '/me/media/upload-intents', {
+        token,
+        superficie: 'APK',
+        cuerpo: { purpose: 'PROFILE_PHOTO', contentType: tipo, byteSize: bytes.byteLength, provenance: 'PERSON_PROVIDED', authorship: null },
+        clave: idCliente(`foto-de-perfil|${p.clave}|${huella}`),
+      });
+    } catch (e) {
+      console.error(`${p.nombre}: no se pudo pedir la subida: ${String(e?.message ?? e).slice(0, 300)}`);
+      continue;
+    }
     const r = await fetch(`${D.api}/api/v1${intencion.data.uploadPath}`, { method: 'PUT', headers: { 'Content-Type': tipo, 'X-BE-Surface': 'APK' }, body: bytes });
     // Un reintento con los mismos bytes responde como el primero; otra respuesta se dice y se sigue con la próxima.
     if (!r.ok) {

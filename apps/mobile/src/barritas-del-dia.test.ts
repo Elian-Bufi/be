@@ -37,6 +37,15 @@ describe('las barritas del día (maqueta aprobada de Nutrición, 2026-12-04)', (
     expect(d.suman).toBe(0);
   });
 
+  test('una opción ya confirmada sin datos no suma, pero no se manda a «confirmar» otra vez (auditoría del 4/12)', () => {
+    const confirmada = registro({
+      meal: { mealId: 'm', label: 'Cena' },
+      consumption: { status: 'PLAN_PORTIONS', items: [], source: 'ORIGINAL', rectifiedAt: null },
+      consumed: nutrientes(null, null, null, null),
+    });
+    expect(barritasDelDia([confirmada], null, OBJETIVO).noSuman).toEqual([{ comida: 'Cena', motivo: 'sin-calcular' }]);
+  });
+
   test('una comida diferente no suma y se cuenta, con su comida', () => {
     const d = barritasDelDia([registro({ kind: 'DIFFERENT', meal: { mealId: 'm', label: 'Merienda' } }), registro({ recordId: 'r2', consumed: nutrientes(400, 20, 60, 10) })], null, OBJETIVO);
     expect(d.noSuman).toEqual([{ comida: 'Merienda', motivo: 'diferente' }]);

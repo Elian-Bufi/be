@@ -114,6 +114,12 @@ type Estado = { readonly tipo: 'quieto' } | { readonly tipo: 'eligiendo' } | { r
  */
 export function FotoDePerfilEditable({ token, identidad, nombre, tamano }: { token: string; identidad: string | undefined; nombre: string | null; tamano: number }) {
   const [abierta, setAbierta] = useState(false);
+  // Mientras se elige, se guarda o se quita, la hoja no se cierra: si se cerrara, un fallo no se diría y al reabrirla se
+  // podría subir otra foto a la vez (auditoría del 4/12). Al terminar bien, la cierra `alTerminar`.
+  const [ocupada, setOcupada] = useState(false);
+  const cerrar = () => {
+    if (!ocupada) setAbierta(false);
+  };
   const insignia = 26;
   return (
     <>
@@ -142,13 +148,18 @@ export function FotoDePerfilEditable({ token, identidad, nombre, tamano }: { tok
           <Icono nombre="camara" tamano={15} tono="acento" />
         </View>
       </Pressable>
-      <Modal visible={abierta} transparent animationType="slide" onRequestClose={() => setAbierta(false)} statusBarTranslucent>
+      <Modal visible={abierta} transparent animationType="slide" onRequestClose={cerrar} statusBarTranslucent>
         <View style={estilos.fondo}>
-          <Pressable style={estilos.capaQueCierra} onPress={() => setAbierta(false)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+          <Pressable style={estilos.capaQueCierra} onPress={cerrar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
           <View style={estilos.hoja} accessibilityViewIsModal>
             <View style={estilos.asa} />
-            <TuFotoDePerfil token={token} identidad={identidad} nombre={nombre} alTerminar={() => setAbierta(false)} />
-            <Boton texto={TEXTOS_DE_LA_FOTO.cerrar} tipo="enlace" onPress={() => setAbierta(false)} />
+            <TuFotoDePerfil token={token} identidad={identidad} nombre={nombre} alTerminar={() => {
+                setOcupada(false);
+                setAbierta(false);
+              }}
+              alCambiarOcupado={setOcupada}
+            />
+            <Boton texto={TEXTOS_DE_LA_FOTO.cerrar} tipo="enlace" onPress={cerrar} deshabilitado={ocupada} />
           </View>
         </View>
       </Modal>
@@ -157,9 +168,24 @@ export function FotoDePerfilEditable({ token, identidad, nombre, tamano }: { tok
 }
 
 /** «Tu foto», en la hoja de la foto de Perfil: el avatar grande, «Cámara», «Galería» y, con foto, «Quitar». */
-export function TuFotoDePerfil({ token, identidad, nombre, alTerminar }: { token: string; identidad: string | undefined; nombre: string | null; alTerminar?: () => void }) {
+export function TuFotoDePerfil({
+  token,
+  identidad,
+  nombre,
+  alTerminar,
+  alCambiarOcupado,
+}: {
+  token: string;
+  identidad: string | undefined;
+  nombre: string | null;
+  alTerminar?: () => void;
+  alCambiarOcupado?: (ocupado: boolean) => void;
+}) {
   const foto = useFotoDePerfil(token, identidad);
   const [estado, setEstado] = useState<Estado>({ tipo: 'quieto' });
+  useEffect(() => {
+    alCambiarOcupado?.(estado.tipo !== 'quieto');
+  }, [estado.tipo, alCambiarOcupado]);
   const [aviso, setAviso] = useState<{ readonly tono: 'bien' | 'mal'; readonly texto: string } | null>(null);
   const montada = useRef(true);
   useEffect(

@@ -439,15 +439,17 @@ function ListaDeRegistros({ token, salir, ir, hoy: dondeSeVe }: { token: string;
   const plan = objetivo?.ok && objetivo.datos.data.activePlan ? objetivo.datos.data.activePlan : null;
   const planQueRige = plan && objetivo?.ok ? { planId: plan.planId, diaDeActivacion: fechaCivilDeUnInstante(plan.activatedAt, objetivo.datos.data.timeZone), objetivo: plan.objective } : null;
   const faltan = deHoy?.ok && deHoy.datos.data.selectedDayTypeId ? comidasQueFaltan(deHoy.datos.data.meals, deHoy.datos.data.records) : [];
-  const [abiertos, setAbiertos] = useState<ReadonlySet<string>>(() => new Set([hoy]));
-  const alternar = (f: string) =>
-    setAbiertos((a) => {
-      const nuevo = new Set(a);
-      if (nuevo.has(f)) nuevo.delete(f);
-      else nuevo.add(f);
-      return nuevo;
-    });
+  // Lo que la persona abrió o cerró; lo demás, como viene: hoy abierto. Se decide con el «hoy» de cada momento, así que
+  // si el día de la API cambia (la medianoche, o el reloj del servidor que llega después), el día nuevo aparece abierto.
+  const [eleccion, setEleccion] = useState<Readonly<Record<string, boolean>>>({});
+  const estaAbierto = (f: string) => eleccion[f] ?? f === hoy;
+  const alternar = (f: string) => setEleccion((e) => ({ ...e, [f]: !(e[f] ?? f === hoy) }));
   const tramos = lista.estado.tipo === 'listo' ? tramosDeLaLista(lista.estado.items, hoy) : [];
+  // Con más páginas por leer, el día más viejo a la vista puede tener registros en la página siguiente: sus totales
+  // serían parciales (auditoría del 4/12), así que va sin barritas y lo dice, hasta «Ver más».
+  const hayMas = lista.estado.tipo === 'listo' && lista.estado.siguiente !== null;
+  const ultimoDia = [...tramos].reverse().find((t) => t.tipo === 'dia');
+  const diaParcial = hayMas && ultimoDia?.tipo === 'dia' ? ultimoDia.fecha : null;
   return (
     <View>
       <EstadoDeCarga estado={lista.estado} onReintentar={() => void lista.recargar()} />
@@ -462,7 +464,8 @@ function ListaDeRegistros({ token, salir, ir, hoy: dondeSeVe }: { token: string;
             registros={t.registros}
             objetivo={objetivoDelDia(t.fecha, t.registros, planQueRige)}
             faltan={t.fecha === hoy ? faltan : []}
-            abierto={abiertos.has(t.fecha)}
+            abierto={estaAbierto(t.fecha)}
+            parcial={t.fecha === diaParcial}
             alAlternar={() => alternar(t.fecha)}
             sesionPerdida={sesionPerdida}
             ir={ir}
@@ -509,6 +512,7 @@ function DiaDeRegistros({
   objetivo,
   faltan,
   abierto,
+  parcial = false,
   alAlternar,
   sesionPerdida,
   ir,
@@ -520,13 +524,15 @@ function DiaDeRegistros({
   objetivo: ObjetivoDelDia | null;
   faltan: readonly string[];
   abierto: boolean;
+  /** Puede tener más registros en la página siguiente: sin barritas ni «Suma N de M», hasta «Ver más». */
+  parcial?: boolean;
   alAlternar: () => void;
   sesionPerdida: AlPerderLaSesion;
   ir: Ir;
 }) {
   const { titulo, fecha: corta } = nombreDelDia(f, hoy);
   const d = barritasDelDia(registros, null, objetivo);
-  const suma = d.registros > 0 ? COPY_REGISTRO_DE_COMIDAS.sumaDe(d.suman, d.registros) : COPY_REGISTRO_DE_COMIDAS.sinRegistrosEseDia;
+  const suma = parcial ? COPY_REGISTRO_DE_COMIDAS.puedeHaberMas : d.registros > 0 ? COPY_REGISTRO_DE_COMIDAS.sumaDe(d.suman, d.registros) : COPY_REGISTRO_DE_COMIDAS.sinRegistrosEseDia;
   return (
     <Superficie style={[s.tarjeta, s.tarjetaDelDia]}>
       <Pressable
@@ -540,10 +546,10 @@ function DiaDeRegistros({
           <Flecha color={COLOR.tenue} hacia="derecha" tamano={18} />
         </View>
       </Pressable>
-      {d.registros > 0 ? <VistaDeLasBarritas d={d} cuando={f === hoy ? 'hoy' : 'ese día'} /> : null}
+      {d.registros > 0 && !parcial ? <VistaDeLasBarritas d={d} cuando={f === hoy ? 'hoy' : 'ese día'} /> : null}
       {abierto ? (
         <>
-          <Text style={s.suma}>{d.registros > 0 ? `${suma} · kcal y g` : suma}</Text>
+          <Text style={s.suma}>{d.registros > 0 && !parcial ? `${suma} · kcal y g` : suma}</Text>
           {registros.map((r) => (
             <RenglonDeRegistro key={r.recordId} token={token} registro={r} sesionPerdida={sesionPerdida} ir={ir} />
           ))}
@@ -561,7 +567,7 @@ function DiaDeRegistros({
               <Miniatura key={r.recordId} token={token} mediaId={miniaturaDelRegistro(r)?.mediaId ?? null} tamano={40} sesionPerdida={sesionPerdida} />
             ))}
           </View>
-          <Text style={s.sumaCerrada}>{d.registros > 0 ? `${suma}\nkcal y g` : suma}</Text>
+          <Text style={s.sumaCerrada}>{d.registros > 0 && !parcial ? `${suma}\nkcal y g` : suma}</Text>
         </View>
       )}
     </Superficie>

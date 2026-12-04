@@ -56,8 +56,10 @@ export function TelefonoDeLaPersona({ telefono: guardado, nombre = null, leido =
   // Crítica de Dirección del 2026-12-04: «Escribir por WhatsApp» siempre a mano en la ficha, para avisarle algo rápido.
   // Sin el celular de la persona, abre WhatsApp con el saludo ya escrito y el profesional elige el contacto: BE nunca le
   // escribe a un número que la persona no cargó.
+  // Con «Ocultar nombres» no se ve nada del teléfono, ni «Escribir por WhatsApp» (`telefono-a-la-vista.ts`).
+  if (nombresOcultos) return null;
   if (!telefono) {
-    if (!leido) return null;
+    if (!leido || guardado) return null;
     return (
       <p className="marco-de-la-ficha__telefono" data-telefono-de-la-persona="sin-telefono">
         <a className="boton boton--discreto boton--compacto" href={enlaceParaElegirElContacto(nombre)} target="_blank" rel="noopener noreferrer" data-escribir-por-whatsapp="elegir-contacto">

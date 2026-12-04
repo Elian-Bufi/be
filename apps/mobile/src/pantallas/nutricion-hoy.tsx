@@ -1,20 +1,20 @@
 /**
  * Nutrición · Hoy (WP-NUTRICION-RECETAS §9; DL-121; encargo de Dirección del 2026-10-05, §3 y §4), sobre API-ING-01.
  *
- * - **La fecha civil es la de la API**, y las comidas son las del plan, en fichas, con lo registrado marcado
- *   (`comidas-de-hoy.ts`). Si el plan tiene varios días, la persona elige cuál es hoy: BE no elige en silencio (DL-049).
- *   La elección es la misma de Inicio y de «Plan».
- * - **Por comida, el carrusel de sus opciones** (`carrusel-de-opciones.ts`; DL-194, A32-01, que vuelve sobre los
- *   segmentos de AV2-21): se desliza con imán y también con flechas, con «Opción n de m» y los puntitos; cada tarjeta, a
- *   todo el ancho, sin la vecina asomando. Con una sola opción, sin controles.
- * - **La opción** (A32-02): la foto grande a todo el ancho (sin foto, la miniatura de reemplazo de 72 dp al lado del
- *   nombre: el plato en una caja con el tinte del tema), el nombre con «Ver detalle», la franja de macros con sus íconos
- *   (A32-04; de las porciones del plan, una estimación, no lo consumido) y «Comí esta opción». Elegir no registra.
+ * Con la maqueta aprobada de Nutrición (2026-12-04):
+ * - **Arriba, las barritas del día** (`barritas-del-dia.ts`): lo que suma (lo consumido) frente a lo indicado, con la
+ *   opción a la vista en un tono claro; lo que no suma se dice. Sin la fecha ni «Al día»: la fecha civil es la de la API.
+ * - **Las comidas del plan en un renglón** que se desliza, con lo registrado marcado (`comidas-de-hoy.ts`). Si el plan
+ *   tiene varios días, la persona elige cuál es hoy: BE no elige en silencio (DL-049). La elección es la de Inicio y «Plan».
+ * - **Por comida, el carrusel de sus opciones** (`carrusel-de-opciones.ts`; DL-194, A32-01): se desliza con imán y con
+ *   las flechas sobre la foto, con «1 de 3» al lado del nombre y los puntitos. Con una sola opción, sin controles.
+ * - **La opción:** el nombre arriba, la foto a todo el ancho (sin foto, una caja del mismo tamaño con el plato) con «Ver
+ *   detalle» sobre la foto, la franja de macros con sus íconos (una estimación del plan, no lo consumido) y «Comí esta
+ *   opción». Elegir no registra.
  * - **«Comí esta opción»** registra con el comando único (`registro-de-comidas.tsx`), con las cantidades sin confirmar:
  *   lo previsto nunca se convierte en consumido. Un doble toque o un reintento no duplican.
- * - **Con la comida registrada**, en lugar del carrusel: «Almuerzo registrado», la opción con su foto, «Cantidades sin
- *   confirmar» cuando corresponde, «Completar cantidades», «Ver o corregir registro», «Deshacer registro» y «Seguir con mi
- *   día».
+ * - **Con la comida registrada**, en lugar del carrusel: la opción con su foto y, sin confirmar, «Comí las porciones del
+ *   plan» (API-ING-05) e «Informar otra cantidad»; además «Ver o corregir registro» y «Deshacer registro».
  * - **«Comí algo diferente»** va debajo del carrusel, con la fecha y la comida.
  * - La opción a la vista, la comida y la altura se recuerdan al ir al detalle y volver (`useSeleccionRecordada`; la altura
  *   de las raíces, en App.tsx).
@@ -57,7 +57,7 @@ import { BarritasDelDia } from './barritas-del-dia';
 import { ahoraEnElServidor, rectificarCantidades, registrarComida, useDeshacer } from '../registro-de-comidas';
 import { AYUDA_DE_LA_COMIDA_DEL_PLAN } from '../pasos-de-las-ayudas';
 import { TEXTOS_DE_LA_VUELTA } from '../textos-de-la-vuelta';
-import { Aviso, Boton, COLOR, EstadoVacio, estilosPorTema, Insignia, Parrafo, Superficie } from '../ui';
+import { Aviso, Boton, COLOR, EstadoVacio, estilosPorTema, Parrafo, Superficie } from '../ui';
 
 export type HoyConOpciones = HoyConOpcionesResponse['data'];
 type Comida = HoyConOpciones['meals'][number];
@@ -321,8 +321,8 @@ function EjemploDeNutricionHoy({ hoy }: { hoy: string }) {
   );
 }
 
-/** Las comidas del día, en fichas: la elegida, llena; la registrada, con su tilde. El lector dice cuál y si tiene registro. */
 /**
+ * Las comidas del día, en fichas: la elegida, llena; la registrada, con su tilde. El lector dice cuál y si tiene registro.
  * Crítica de Dirección a la 0.36 (2026-12-04): las comidas en UN renglón, con fichas del mismo tamaño. Entran tres; si hay
  * más, la cuarta asoma y el renglón se desliza. Al elegir una (o al registrarla), el renglón se corre para dejar a la vista
  * la elegida y la siguiente. Antes iban en dos filas de dos, y con cinco comidas eran tres filas.
@@ -793,21 +793,6 @@ function BotonDeFlecha({ hacia, texto, habilitado, onPress }: { hacia: 'izquierd
   );
 }
 
-/** El lado de la miniatura de reemplazo de una opción sin foto, en dp (AV2-21). */
-const TAMANO_DE_LA_MINIATURA = 72;
-
-/**
- * La miniatura de una opción sin foto (hallazgo 13 de la 0.26): el plato en `azul` dentro de una caja con el tinte
- * `iconoFondo` del tema, como la caja del ícono de las tarjetas (AV2-T25), con el radio del marco de la foto. Es
- * decoración: el lector de pantalla no la recorre, y no dice «sin imagen» (el nombre de la opción alcanza).
- */
-function MiniaturaSinFoto() {
-  return (
-    <View style={estilos.miniaturaSinFoto} accessible={false} importantForAccessibility="no-hide-descendants">
-      <IconoDePlato color={COLOR.azul} tamano={36} />
-    </View>
-  );
-}
 
 // ─── Con registro ────────────────────────────────────────────────────────────────────────────────
 
@@ -988,8 +973,6 @@ const estilos = estilosPorTema((COLOR) => ({
   // La opción va directo en la tarjeta de la comida (AV2-21): sin otra tarjeta adentro.
   opcion: { flex: 1, paddingHorizontal: 4 },
   empuje: { flexGrow: 1 },
-  // Del radio del marco de la foto (`imagen-de-medio.tsx`), con el tinte de la caja del ícono.
-  miniaturaSinFoto: { width: TAMANO_DE_LA_MINIATURA, height: TAMANO_DE_LA_MINIATURA, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: COLOR.iconoFondo },
   nombreDeOpcion: { flex: 1, fontSize: 18, lineHeight: 24, fontWeight: '800', color: COLOR.texto },
   // La foto (o su caja del mismo tamaño) a todo el ancho, con «Ver detalle» encima, abajo a la derecha.
   marcoDeLaFoto: { alignSelf: 'stretch' },
