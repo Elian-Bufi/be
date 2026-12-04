@@ -100,6 +100,14 @@ export const CAPACIDAD_ESFUERZO_DE_CADA_SERIE = 'training-set-effort-1';
  */
 export const CAPACIDAD_DATOS_DEL_PERFIL = 'profile-details-1';
 
+/**
+ * DL-225 · el cliente sabe mostrar la nota del día para sus profesionales en el registro diario: a quien la declara,
+ * API-DIA-01 y API-DIA-02 le suman `note` en cada día. A quien no (la APK anterior valida el registro diario con un objeto
+ * estricto que no la conoce), la forma de siempre. Nada se pierde: un guardado sin `note` no la toca. La declara la APK
+ * nueva; API-DIA-03, la del profesional, la devuelve siempre.
+ */
+export const CAPACIDAD_NOTA_DEL_DIA = 'daily-log-note-1';
+
 export const CAPACIDADES_CONOCIDAS = [
   CAPACIDAD_OBJETIVOS_POR_SERIE,
   CAPACIDAD_FORMULARIOS_FORMATO_3,
@@ -111,6 +119,7 @@ export const CAPACIDADES_CONOCIDAS = [
   CAPACIDAD_ESFUERZO_DE_LA_SESION,
   CAPACIDAD_ESFUERZO_DE_CADA_SERIE,
   CAPACIDAD_DATOS_DEL_PERFIL,
+  CAPACIDAD_NOTA_DEL_DIA,
 ] as const;
 export type CapacidadDeCliente = (typeof CAPACIDADES_CONOCIDAS)[number];
 

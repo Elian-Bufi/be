@@ -16,8 +16,23 @@
  * - La lectura es API-DIA-01, recordada con su clave (la misma que «Tus últimos 14 días»). Guardar es API-DIA-02 con el
  *   estado completo del día y la versión que se vio: un 409 vuelve a leer y lo dice una vez, sin pisar nada.
  * - Se muestra el dato, sin calificarlo: ni metas, ni rachas, ni porcentajes, ni «poco» o «bien».
+ * - **La nota para tu profesional** (DL-225, pedido de Dirección del 2026-12-04): una cuarta fila debajo de los tres datos,
+ *   con un campo de varias líneas (hasta 500, con su contador), Guardar y la línea de quién la ve. La nota de hoy se ve y
+ *   se corrige con el mismo toque; «Borrar la nota» la saca (una versión nueva sin ella).
  */
-import { COPY_REGISTRO_DIARIO as C, CUANDO_EN_LA_APP, diaDelRegistroDeEjemplo, leerDato, textoDeSueno, textoParaEditar, valorDelDato, type DatoDelRegistroDiario, type DiaDelRegistro, type Resultado } from '@be/domain';
+import {
+  COPY_REGISTRO_DIARIO as C,
+  CUANDO_EN_LA_APP,
+  diaDelRegistroDeEjemplo,
+  leerDato,
+  textoDeSueno,
+  textoParaEditar,
+  valorDelDato,
+  type DatoDelRegistroDiario,
+  type DiaDelRegistro,
+  type GuardarDiaDelRegistroRequest,
+  type Resultado,
+} from '@be/domain';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { api } from '../api';
@@ -31,14 +46,20 @@ import { useClaveDeIntento } from '../intento';
 import { useLecturaRecordada } from '../lecturas';
 import type { Ir } from '../navegacion';
 import {
+  cambioDeLaNota,
   celdasDelDia,
   COLOR_DEL_DATO,
+  contadorDeLaNota,
   COPY_DE_TU_DIA as T,
   cuerpoDelDato,
+  cuerpoParaBorrarLaNota,
   despuesDeGuardar,
   diaDe,
+  LARGO_DE_LA_NOTA,
+  lineaDeQuienLaVe,
   lineaDeQuienLoVe,
   nocheDelDia,
+  notaDelDia,
   NOMBRE_DEL_DATO,
   PISTA_DEL_DATO,
   pistaDelInicioDelSueno,
@@ -49,7 +70,7 @@ import {
   tiraDelDato,
   type TiraDelDato,
 } from '../registro-diario-en-el-telefono';
-import { Boton, Campo, COLOR, estilosPorTema, Parrafo } from '../ui';
+import { Boton, Campo, COLOR, estilos as ui, estilosPorTema, Parrafo } from '../ui';
 import { faltaElA3, NoSePudo, SinA3, TarjetaDeInicio, Verificando, type AlPerderLaSesion } from './tarjeta-de-inicio';
 
 /** La clave de la lectura de API-DIA-01: la comparten la tarjeta y «Tus últimos 14 días». */
@@ -69,10 +90,11 @@ export function useMiRegistroDiario(token: string, sesionPerdida: AlPerderLaSesi
 
 export function RegistroDiarioDeHoy({ token, sesionPerdida, ir }: { token: string; sesionPerdida: AlPerderLaSesion; ir: Ir }) {
   const { r, cargar, sinActualizar } = useMiRegistroDiario(token, sesionPerdida);
-  const [abierto, setAbierto] = useState<DatoDelRegistroDiario | null>(null);
+  // Lo que está abierto: un dato o, con DL-225, la nota para el profesional (de a uno).
+  const [abierto, setAbierto] = useState<DatoDelRegistroDiario | 'nota' | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   // El dato recién guardado: su celda dice «Guardado», con la tilde, unos segundos.
-  const [guardado, setGuardado] = useState<DatoDelRegistroDiario | null>(null);
+  const [guardado, setGuardado] = useState<DatoDelRegistroDiario | 'nota' | null>(null);
   const visibles = useEjemplosVisibles();
   useEffect(() => {
     if (!guardado) return;
@@ -99,9 +121,9 @@ export function RegistroDiarioDeHoy({ token, sesionPerdida, ir }: { token: strin
     <TarjetaDeInicio zona="inicio" icono="hoy" titulo={T.titulo}>
       <FilaDeDatos
         dia={dia}
-        abierto={abierto}
+        abierto={abierto === 'nota' ? null : abierto}
         tiras={tiras}
-        guardado={guardado}
+        guardado={guardado === 'nota' ? null : guardado}
         alTocar={(dato) => {
           setGuardado(null);
           setAbierto((a) => (a === dato ? null : dato));
@@ -109,7 +131,7 @@ export function RegistroDiarioDeHoy({ token, sesionPerdida, ir }: { token: strin
       />
       {/* DL-211: sin nada cargado en los últimos 14 días, debajo, cómo se ve un día cargado. Con el primer dato, se va. */}
       {!abierto && seMuestraElEjemplo(vacioDeLaLista({ tipo: 'listo', datos: datos.days }), visibles) ? <EjemploDelRegistroDiario hoy={datos.today} /> : null}
-      {abierto ? (
+      {abierto && abierto !== 'nota' ? (
         <EditorDelDato
           key={`${datos.today}-${abierto}`}
           token={token}
@@ -124,6 +146,33 @@ export function RegistroDiarioDeHoy({ token, sesionPerdida, ir }: { token: strin
             setAbierto(null);
             setAviso(texto);
             if (texto === null) setGuardado(dato);
+            void cargar();
+          }}
+          alCancelar={() => setAbierto(null)}
+        />
+      ) : null}
+      {/* DL-225: la cuarta fila, la nota para tu profesional, con la línea de quién la ve. */}
+      <FilaDeLaNota
+        dia={dia}
+        abierta={abierto === 'nota'}
+        guardada={guardado === 'nota'}
+        quienLaVe={lineaDeQuienLaVe(datos.sharing)}
+        alTocar={() => {
+          setGuardado(null);
+          setAbierto((a) => (a === 'nota' ? null : 'nota'));
+        }}
+      />
+      {abierto === 'nota' ? (
+        <EditorDeLaNota
+          key={`${datos.today}-nota`}
+          token={token}
+          fecha={datos.today}
+          dia={dia}
+          sesionPerdida={sesionPerdida}
+          alTerminar={(texto) => {
+            setAbierto(null);
+            setAviso(texto);
+            if (texto === null) setGuardado('nota');
             void cargar();
           }}
           alCancelar={() => setAbierto(null)}
@@ -378,6 +427,136 @@ export function EditorDelDato({
   );
 }
 
+/**
+ * DL-225 · la fila de la nota para tu profesional de un día: el nombre, la nota (hasta tres renglones, entera al abrirla) o
+ * «Escribir una nota», y debajo, si va, la línea de quién la ve. Un toque abre el campo. Recién guardada, «Guardado».
+ */
+export function FilaDeLaNota({
+  dia,
+  abierta,
+  alTocar,
+  quienLaVe = null,
+  guardada = false,
+}: {
+  dia: DiaDelRegistro | null;
+  abierta: boolean;
+  alTocar: () => void;
+  quienLaVe?: string | null;
+  guardada?: boolean;
+}) {
+  const nota = notaDelDia(dia);
+  return (
+    <View style={[estilos.filaDeLaNota, abierta && estilos.celdaAbierta]}>
+      <Pressable {...accesibilidadDelDesplegable(abierta, C.notaParaLeer(nota))} onPress={alTocar} style={({ pressed }) => [estilos.tocableDeLaNota, pressed && estilos.presionada]}>
+        <View style={estilos.cabeza}>
+          <Icono nombre="texto" tamano={15} tono="tenue" />
+          <Text style={estilos.nombre}>{C.nota}</Text>
+        </View>
+        {nota === null ? (
+          <Text style={estilos.cargar}>{C.notaEscribir}</Text>
+        ) : (
+          <Text style={estilos.textoDeLaNota} numberOfLines={abierta ? undefined : 3}>
+            {nota}
+          </Text>
+        )}
+      </Pressable>
+      {guardada ? (
+        <View style={estilos.guardado} accessible accessibilityLiveRegion="polite" accessibilityLabel={T.guardadoParaLeer(C.nota)}>
+          <Icono nombre="tilde" tamano={15} tono="acento" />
+          <Text style={estilos.textoGuardado}>{T.guardado}</Text>
+        </View>
+      ) : null}
+      {quienLaVe ? <Text style={estilos.quienLaVe}>{quienLaVe}</Text> : null}
+    </View>
+  );
+}
+
+/**
+ * DL-225 · el campo de la nota de un día: varias líneas, hasta 500 con su contador, Guardar y Cancelar; con una nota
+ * guardada, también «Borrar la nota». Guardar lo mismo que está no manda nada; vaciarla la borra. Guardar es API-DIA-02
+ * con los tres datos que se vieron y la versión: un 409 vuelve a leer y lo dice una vez, sin pisar nada.
+ */
+export function EditorDeLaNota({
+  token,
+  fecha,
+  dia,
+  sesionPerdida,
+  alTerminar,
+  alCancelar,
+}: {
+  token: string;
+  fecha: string;
+  dia: DiaDelRegistro | null;
+  sesionPerdida: (r: Resultado<unknown>) => boolean;
+  /** Después de guardar (o de un 409, que vuelve a leer): con el texto que se dice una vez, o `null`. */
+  alTerminar: (texto: string | null) => void;
+  alCancelar: () => void;
+}) {
+  const actual = notaDelDia(dia);
+  const [texto, setTexto] = useState(actual ?? '');
+  const [error, setError] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const clave = useClaveDeIntento();
+  const enCurso = useRef(false);
+
+  const mandar = async (cuerpo: GuardarDiaDelRegistroRequest) => {
+    if (enCurso.current) return;
+    enCurso.current = true;
+    setEnviando(true);
+    setError(null);
+    const r = await api.guardarDiaDelRegistro(token, fecha, cuerpo, clave.actual());
+    clave.registrar(r);
+    enCurso.current = false;
+    setEnviando(false);
+    if (sesionPerdida(r)) return;
+    const despues = despuesDeGuardar(r);
+    if (despues.tipo === 'guardado') alTerminar(null);
+    else if (despues.tipo === 'releer' || despues.tipo === 'sin-a3') alTerminar(despues.texto);
+    else setError(despues.texto);
+  };
+
+  const alGuardar = () => {
+    const cambio = cambioDeLaNota(dia, texto);
+    if (cambio.tipo === 'igual') {
+      alCancelar();
+      return;
+    }
+    void mandar(cambio.cuerpo);
+  };
+
+  return (
+    <View style={estilos.editor}>
+      <Campo
+        etiqueta={C.tituloDelCampo(C.nota, fechaCivil(fecha))}
+        ayuda={C.notaPista}
+        value={texto}
+        onChangeText={(t) => {
+          setTexto(t);
+          if (error) setError(null);
+          clave.descartar();
+        }}
+        multiline
+        maxLength={LARGO_DE_LA_NOTA}
+        autoFocus
+        editable={!enviando}
+        error={error}
+        // Un cuadro de varias líneas, con el texto arriba: el estilo del campo, más alto.
+        style={[ui.entrada, estilos.campoDeLaNota, error ? ui.entradaConError : null]}
+      />
+      <Text style={estilos.contador}>{contadorDeLaNota(texto)}</Text>
+      <View style={estilos.acciones}>
+        <View style={estilos.accion}>
+          <Boton texto={enviando ? C.guardando : C.guardar} onPress={alGuardar} ocupado={enviando} />
+        </View>
+        <View style={estilos.accion}>
+          <Boton texto={C.cancelar} tipo="secundario" onPress={alCancelar} deshabilitado={enviando} />
+        </View>
+      </View>
+      {actual !== null ? <Boton texto={C.notaBorrar} tipo="enlace" onPress={() => void mandar(cuerpoParaBorrarLaNota(dia))} deshabilitado={enviando} /> : null}
+    </View>
+  );
+}
+
 const estilos = estilosPorTema((COLOR) => ({
   fila: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
   // Sin porcentajes: cada celda crece desde un piso que entra de a tres en un teléfono angosto.
@@ -412,4 +591,11 @@ const estilos = estilosPorTema((COLOR) => ({
   error: { fontSize: 14, lineHeight: 20, color: COLOR.error, marginTop: 6 },
   acciones: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 },
   accion: { flexGrow: 1, flexBasis: 140 },
+  // DL-225 · la fila de la nota: el mismo borde que las celdas, a todo el ancho.
+  filaDeLaNota: { marginTop: 8, borderWidth: 1, borderColor: COLOR.borde, borderRadius: 12, overflow: 'hidden' },
+  tocableDeLaNota: { minHeight: 56, paddingVertical: 8, paddingHorizontal: 10, justifyContent: 'center', gap: 2 },
+  textoDeLaNota: { fontSize: 15, lineHeight: 21, color: COLOR.texto },
+  quienLaVe: { fontSize: 13, lineHeight: 18, color: COLOR.tenue, marginHorizontal: 10, marginBottom: 8 },
+  campoDeLaNota: { minHeight: 112, paddingTop: 12, paddingBottom: 12, textAlignVertical: 'top' },
+  contador: { fontSize: 13, lineHeight: 18, color: COLOR.tenue, textAlign: 'right', marginTop: -4, marginBottom: 4, fontVariant: ['tabular-nums'] },
 }));

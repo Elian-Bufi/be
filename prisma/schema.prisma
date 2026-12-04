@@ -3056,6 +3056,8 @@ model RegistroDiario {
   pesoKg              Decimal? @map("peso_kg") @db.Decimal(5, 2)
   /// La noche anterior a la fecha, de 0 a 24 horas en cuartos de hora.
   horasDeSueno        Decimal? @map("horas_de_sueno") @db.Decimal(4, 2)
+  /// DL-225: la nota del día para sus profesionales, limpia y hasta 500; null sin nota (nunca vacía).
+  nota                String?
   procedencia         Json
   /// La hora de la base al guardarla (`momentoDeLaBase`): la fecha no puede ser posterior a su día local.
   momentoDeOcurrencia DateTime @map("momento_de_ocurrencia") @db.Timestamptz(3)

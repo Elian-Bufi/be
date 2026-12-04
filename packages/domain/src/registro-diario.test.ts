@@ -15,13 +15,19 @@ import assert from 'node:assert/strict';
 import {
   COPY_REGISTRO_DIARIO,
   cuerpoParaGuardarElDato,
+  cuerpoParaGuardarLaNota,
   diaCargable,
+  diaVacio,
   filasDelRegistroDiario,
   GuardarDiaDelRegistroRequestSchema,
+  LARGO_MAXIMO_DE_LA_NOTA_DEL_DIA,
   leerHorasDeSueno,
   leerPasos,
   leerPeso,
   MiRegistroDiarioResponseSchema,
+  normalizarNotaDelDia,
+  NotaDelDiaSchema,
+  notaDelDiaValida,
   pesoValido,
   puntosDelDato,
   RegistroDiarioDeLaPersonaResponseSchema,
@@ -118,13 +124,52 @@ test('TEST-DIA-D06 · los contratos son estrictos y el registro va declarado por
   assert.equal(MiRegistroDiarioResponseSchema.safeParse(mio).success, true);
   assert.equal(MiRegistroDiarioResponseSchema.safeParse({ data: { ...mio.data, days: [{ ...dia, provenance: 'MEASURED' }] } }).success, false);
   const { version: _v, ...sinVersion } = dia;
-  const delProfesional = { data: { sharedSince: '2026-12-01T10:00:00.000Z', visibleFrom: '2026-12-01', period: { start: '2026-11-19', end: '2026-12-02', timeZone: 'America/Argentina/Buenos_Aires' }, days: [sinVersion] } };
+  const delProfesional = { data: { sharedSince: '2026-12-01T10:00:00.000Z', visibleFrom: '2026-12-01', period: { start: '2026-11-19', end: '2026-12-02', timeZone: 'America/Argentina/Buenos_Aires' }, days: [{ ...sinVersion, note: null }] } };
   assert.equal(RegistroDiarioDeLaPersonaResponseSchema.safeParse(delProfesional).success, true);
+  // DL-225: al profesional, la nota viene siempre (o null); a la persona, solo si su app la declara (puede faltar).
+  assert.equal(RegistroDiarioDeLaPersonaResponseSchema.safeParse({ data: { ...delProfesional.data, days: [sinVersion] } }).success, false);
+  assert.equal(MiRegistroDiarioResponseSchema.safeParse({ data: { ...mio.data, days: [{ ...dia, note: 'Hola' }] } }).success, true);
+  assert.equal(MiRegistroDiarioResponseSchema.safeParse({ data: { ...mio.data, days: [{ ...dia, note: '' }] } }).success, false);
   // Desde cuándo ve es parte de la respuesta: la pantalla dice «desde el …» y no dibuja lo anterior como un faltante.
   const { visibleFrom: _d, ...sinDesde } = delProfesional.data;
   assert.equal(RegistroDiarioDeLaPersonaResponseSchema.safeParse({ data: sinDesde }).success, false);
   // El profesional no recibe la versión: las correcciones son de la persona.
   assert.equal(RegistroDiarioDeLaPersonaResponseSchema.safeParse({ data: { ...delProfesional.data, days: [dia] } }).success, false);
+});
+
+test('TEST-DIA-D08 · DL-225 · la nota: limpia, vacía o en blanco es null (nunca ""), hasta 500, y guardarla no toca los tres datos (mutación: guardar "" o perder los pasos)', () => {
+  assert.equal(normalizarNotaDelDia(''), null);
+  assert.equal(normalizarNotaDelDia('   \n\t  \r\n '), null);
+  assert.equal(normalizarNotaDelDia(null), null);
+  assert.equal(normalizarNotaDelDia(undefined), null);
+  assert.equal(normalizarNotaDelDia('  Hoy dormí mal.  '), 'Hoy dormí mal.');
+  // Los saltos de cualquier teléfono, un renglón en blanco como mucho, sin espacios colgando ni caracteres de control.
+  assert.equal(normalizarNotaDelDia('Uno  \r\nDos\r\rTres\n\n\n\nCuatro\u0007'), 'Uno\nDos\n\nTres\n\nCuatro');
+  assert.equal(normalizarNotaDelDia('a\tb'), 'a b');
+  assert.equal(LARGO_MAXIMO_DE_LA_NOTA_DEL_DIA, 500);
+  assert.equal(notaDelDiaValida('x'.repeat(500)), true);
+  assert.equal(notaDelDiaValida(`  ${'x'.repeat(500)}  `), true, 'los blancos de los bordes no cuentan');
+  assert.equal(notaDelDiaValida('x'.repeat(501)), false);
+  assert.equal(notaDelDiaValida('   '), false);
+  // El contrato: la petición acepta ausente (no tocar), null (borrar) y hasta 500; la respuesta nunca trae "".
+  const base = { expectedVersion: null, steps: null, weightKg: null, sleepHours: null };
+  assert.equal(GuardarDiaDelRegistroRequestSchema.safeParse(base).success, true);
+  assert.equal(GuardarDiaDelRegistroRequestSchema.safeParse({ ...base, note: null }).success, true);
+  assert.equal(GuardarDiaDelRegistroRequestSchema.safeParse({ ...base, note: 'x'.repeat(500) }).success, true);
+  assert.equal(GuardarDiaDelRegistroRequestSchema.safeParse({ ...base, note: 'x'.repeat(501) }).success, false);
+  assert.equal(GuardarDiaDelRegistroRequestSchema.safeParse({ ...base, note: 3 }).success, false);
+  assert.equal(NotaDelDiaSchema.safeParse('').success, false);
+  // Un día con solo la nota no está vacío: aparece en la tabla.
+  assert.equal(diaVacio({ steps: null, weightKg: null, sleepHours: null, note: 'Hola' }), false);
+  assert.equal(diaVacio({ steps: null, weightKg: null, sleepHours: null, note: null }), true);
+  assert.equal(filasDelRegistroDiario('2026-12-02', [{ date: '2026-12-02', steps: null, weightKg: null, sleepHours: null, note: 'Hola' }])[0]!.dia?.note, 'Hola');
+  // Guardar la nota lleva lo vigente de los tres datos y la versión vista; borrarla manda null.
+  const vigente = { version: 'v2', steps: 8432, weightKg: 72.4, sleepHours: 7.5 };
+  assert.deepEqual(cuerpoParaGuardarLaNota(vigente, ' Hoy, rodilla. '), { expectedVersion: 'v2', steps: 8432, weightKg: 72.4, sleepHours: 7.5, note: 'Hoy, rodilla.' });
+  assert.deepEqual(cuerpoParaGuardarLaNota(vigente, '  '), { expectedVersion: 'v2', steps: 8432, weightKg: 72.4, sleepHours: 7.5, note: null });
+  assert.deepEqual(cuerpoParaGuardarLaNota(null, 'Hola'), { expectedVersion: null, steps: null, weightKg: null, sleepHours: null, note: 'Hola' });
+  // Guardar un dato no manda la nota: ausente, la API no la toca.
+  assert.equal('note' in cuerpoParaGuardarElDato(vigente, 'pasos', 1), false);
 });
 
 test('TEST-DIA-D07 · los textos no califican: sin metas, rachas ni porcentajes', () => {

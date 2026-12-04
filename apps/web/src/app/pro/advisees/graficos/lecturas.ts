@@ -162,13 +162,17 @@ export async function leerDisponibles(p: ParametrosDeLectura): Promise<LecturaDe
 
 // ─── El registro diario de la persona (DL-209) ──────────────────────────────────────────────────
 
+/** Un día del registro como lo lee la ficha: los tres datos y la nota del día para sus profesionales (DL-225). */
+export type DiaDelRegistroConNota = DiaDelRegistroLeido & { readonly note: string | null };
+
 /** API-DIA-03 admite hasta 366 días por lectura (`DIAS_MAXIMOS_DEL_REGISTRO_DIARIO`). */
 export const DIAS_POR_LECTURA_DEL_REGISTRO_DIARIO = 366;
 
 export type LecturaDelRegistroDiario =
   | {
       readonly tipo: 'lista';
-      readonly dias: readonly DiaDelRegistroLeido[];
+      /** Con la nota del día para sus profesionales (DL-225), que la banda de la ficha lista en «Notas del día». */
+      readonly dias: readonly DiaDelRegistroConNota[];
       readonly zona: string;
       /**
        * El primer día que este profesional ve (`visibleFrom` de API-DIA-03): desde que la persona le comparte sus hábitos.

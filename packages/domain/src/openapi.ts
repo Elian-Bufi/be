@@ -5882,7 +5882,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'get',
     ruta: '/me/daily-log',
     resumen:
-      'El registro diario de la persona: lo vigente de cada día con una versión entre los últimos 14 (hoy incluido, en la zona de la persona), del más nuevo al más viejo, con sus pasos, su peso declarado y sus horas de sueño (cada uno o null: un día sin el dato es un hueco, no un cero), declarado por ella (SELF_REPORTED) y con el token de la versión; el «hoy» de la API; y si hoy comparte sus hábitos y con cuántos profesionales, porque lo que carga acá lo ven los mismos. Sin el A3 vigente, 403 (08:406), como «Mis hábitos».',
+      'El registro diario de la persona: lo vigente de cada día con una versión entre los últimos 14 (hoy incluido, en la zona de la persona), del más nuevo al más viejo, con sus pasos, su peso declarado y sus horas de sueño (cada uno o null: un día sin el dato es un hueco, no un cero), declarado por ella (SELF_REPORTED) y con el token de la versión; el «hoy» de la API; y si hoy comparte sus hábitos y con cuántos profesionales, porque lo que carga acá lo ven los mismos. DL-225: a un cliente que declara la capacidad daily-log-note-1, cada día suma su nota para los profesionales (note, o null). Sin el A3 vigente, 403 (08:406), como «Mis hábitos».',
     autenticacion: 'SESSION',
     idempotencia: false,
     exitos: [{ status: 200, schema: MiRegistroDiarioResponseSchema }],
@@ -5894,20 +5894,20 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'put',
     ruta: '/me/daily-log/{date}',
     resumen:
-      'La persona guarda o corrige un día (fecha local YYYY-MM-DD, de hoy hasta 30 días antes; el futuro u otra fecha: 400 INVALID_REQUEST con el issue DATE_OUT_OF_RANGE o INVALID_DATE): el estado completo de los tres datos, cada uno optativo (pasos enteros de 0 a 100.000; peso en kg de 20 a 400 con hasta dos decimales; horas de sueño de 0 a 24 en cuartos de hora), con la versión vigente que vio de ese día (`expectedVersion`, null si no tenía; si entró otra, 409 VERSION_CONFLICT). Solo se agrega: corregir es una versión nueva y la anterior queda; guardar lo mismo que está no agrega nada. La primera versión de un día declara al menos un dato (si no, 400 con el issue DAILY_LOG_EMPTY). Declarado por la persona (SELF_REPORTED): el peso no es el de una toma y no cambia los g/kg de Nutrición. Sin el A3 vigente, 403.',
+      'La persona guarda o corrige un día (fecha local YYYY-MM-DD, de hoy hasta 30 días antes; el futuro u otra fecha: 400 INVALID_REQUEST con el issue DATE_OUT_OF_RANGE o INVALID_DATE): el estado completo de los tres datos, cada uno optativo (pasos enteros de 0 a 100.000; peso en kg de 20 a 400 con hasta dos decimales; horas de sueño de 0 a 24 en cuartos de hora), con la versión vigente que vio de ese día (`expectedVersion`, null si no tenía; si entró otra, 409 VERSION_CONFLICT). Solo se agrega: corregir es una versión nueva y la anterior queda; guardar lo mismo que está no agrega nada. DL-225: la nota del día para sus profesionales (note, hasta 500) es optativa: ausente no se toca (la vigente pasa a la versión nueva); null, vacía o en blanco la borra; un texto la reemplaza, limpio. La primera versión de un día declara al menos un dato o la nota (si no, 400 con el issue DAILY_LOG_EMPTY). Declarado por la persona (SELF_REPORTED): el peso no es el de una toma y no cambia los g/kg de Nutrición. Sin el A3 vigente, 403.',
     autenticacion: 'SESSION',
     idempotencia: true,
     request: GuardarDiaDelRegistroRequestSchema,
     exitos: [{ status: 200, schema: DiaDelRegistroGuardadoResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'] },
-    fuente: 'DL-209 (pedido de Dirección del 2026-12-02) · 08 §29 (solo agregar) · 08:406 · ID propio de BE (familia DIA)',
+    fuente: 'DL-209 (pedido de Dirección del 2026-12-02) · DL-225 (la nota del día, 2026-12-04) · 08 §29 (solo agregar) · 08:406 · ID propio de BE (familia DIA)',
   },
   {
     id: 'API-DIA-03',
     metodo: 'get',
     ruta: '/advisees/{adviseeId}/daily-log',
     resumen:
-      'El registro diario de la persona para el profesional que recibe sus hábitos: la autorización «Compartir mis hábitos con mis profesionales» tiene que estar activa y nombrarlo con un componente de vínculo que el PDP permite hoy (aceptado, ni en pausa ni terminado, con su B2, la cuenta y el A3 de la persona). Si no, el 404 de lo inexistente: no se entera de que hay un registro. Devuelve desde cuándo los recibe y lo vigente de cada día del período (obligatorio, hasta 366 días) que tiene algún dato, del más viejo al más nuevo, declarado por la persona (SELF_REPORTED), sin la versión ni las correcciones. No depende del Alcance: cada decisión del PDP queda registrada (08 §19.7).',
+      'El registro diario de la persona para el profesional que recibe sus hábitos: la autorización «Compartir mis hábitos con mis profesionales» tiene que estar activa y nombrarlo con un componente de vínculo que el PDP permite hoy (aceptado, ni en pausa ni terminado, con su B2, la cuenta y el A3 de la persona). Si no, el 404 de lo inexistente: no se entera de que hay un registro. Devuelve desde cuándo los recibe y lo vigente de cada día del período (obligatorio, hasta 366 días) que tiene algún dato o la nota, del más viejo al más nuevo, declarado por la persona (SELF_REPORTED), sin la versión ni las correcciones. DL-225: cada día trae la nota que la persona le escribió a sus profesionales (note, tal cual, o null). No depende del Alcance: cada decisión del PDP queda registrada (08 §19.7).',
     autenticacion: 'SESSION',
     idempotencia: false,
     query: [

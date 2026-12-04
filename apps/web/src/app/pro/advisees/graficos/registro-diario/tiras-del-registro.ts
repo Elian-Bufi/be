@@ -106,3 +106,21 @@ export function lecturaDeLaTira(t: TiraDelRegistro): string {
 
 /** Cuántos días tiene el período: para la línea de arriba de la banda. */
 export const diasDelTramo = (desde: string, hasta: string): number => (hasta < desde ? 0 : diasEntreFechas(desde, hasta) + 1);
+
+// ─── Las notas del día (DL-225) ─────────────────────────────────────────────────────────────────────
+
+export interface NotaDelDiaEnLaFicha {
+  readonly fecha: string;
+  /** Tal cual la escribió la persona (ya limpia por la API): BE no la califica ni la resume. */
+  readonly texto: string;
+}
+
+/**
+ * Las notas que la persona escribió para sus profesionales en el período, del día más nuevo al más viejo: una por día (la
+ * vigente). Un día sin nota no aparece; un texto vacío no es una nota.
+ */
+export function notasDelPeriodo(dias: readonly { readonly date: string; readonly note?: string | null }[], periodo: { readonly desde: string; readonly hasta: string }): NotaDelDiaEnLaFicha[] {
+  return dias
+    .flatMap((d) => (d.note && d.note.trim() !== '' && d.date >= periodo.desde && d.date <= periodo.hasta ? [{ fecha: d.date, texto: d.note }] : []))
+    .sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0));
+}
