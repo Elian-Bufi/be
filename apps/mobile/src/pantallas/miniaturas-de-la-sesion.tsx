@@ -75,6 +75,10 @@ const VISTAS: readonly VistaAnatomica[] = ['ANTERIOR', 'POSTERIOR'];
 export function SiluetaDeLaSesion({ zonas, cargando, alto = 64 }: { zonas: ZonasDeLaSesion | null; cargando: boolean; alto?: number }) {
   const ancho = Math.round(alto * PROPORCION_DEL_CUERPO);
   const caja = { width: ancho * 2 + 3 + 12, height: alto + 10 };
+  // Cada capa lleva su tamaño explícito: una imagen local de `require` toma como ancho y alto los del archivo
+  // (320 × 944) y en Yoga esos ganan sobre `top/left/right/bottom`, así que sin esto la silueta se dibujaba enorme,
+  // por detrás de las tarjetas (crítica a la 0.36 del 4/12). El recorte de la caja es la segunda red.
+  const capa = [estilos.capa, { width: ancho, height: alto }];
   if (!zonas)
     return (
       <View style={[estilos.caja, caja]} accessible={false} importantForAccessibility="no-hide-descendants">
@@ -85,10 +89,10 @@ export function SiluetaDeLaSesion({ zonas, cargando, alto = 64 }: { zonas: Zonas
     <View style={[estilos.caja, caja, estilos.dosVistas]} accessible accessibilityRole="image" accessibilityLabel={zonas.paraLeer}>
       {VISTAS.map((v) => (
         <View key={v} style={{ width: ancho, height: alto }} importantForAccessibility="no-hide-descendants">
-          <Image source={CUERPO[v]} style={estilos.capa} resizeMode="stretch" />
+          <Image source={CUERPO[v]} style={capa} resizeMode="stretch" />
           {zonas.porVista[v].map((z) => {
             const mascara = MASCARAS[v][z];
-            return mascara ? <Image key={z} source={mascara} style={[estilos.capa, { tintColor: COLOR.acento }]} resizeMode="stretch" /> : null;
+            return mascara ? <Image key={z} source={mascara} style={[...capa, { tintColor: COLOR.acento }]} resizeMode="stretch" /> : null;
           })}
         </View>
       ))}
@@ -240,7 +244,7 @@ export const TEXTOS_DE_LAS_MINIATURAS = {
 } as const;
 
 const estilos = estilosPorTema((COLOR) => ({
-  caja: { borderRadius: 14, backgroundColor: COLOR.iconoFondo, alignItems: 'center', justifyContent: 'center' },
+  caja: { borderRadius: 14, backgroundColor: COLOR.iconoFondo, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   dosVistas: { flexDirection: 'row', gap: 3 },
   capa: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   carrusel: { gap: 10, paddingVertical: 2, paddingRight: 24 },

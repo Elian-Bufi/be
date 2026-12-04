@@ -162,7 +162,7 @@ import {
 } from './sesion-enfocada';
 import { RutinaDeLaSesion } from './rutina-de-la-sesion';
 import { TarjetaDelCardio } from './tarjeta-del-cardio';
-import { textoDeLaDuracionEstimada } from '../duracion-de-la-sesion';
+import { useDuracionEstimada } from '../duracion-estimada';
 import { cardioDeLaPrescripcion, empezarElCardio, leerLaDuracionDelCardio, pausarElCardio, segundosAlTerminarElCardio, seguirElCardio, serieDelCardio, TEXTOS_DEL_CARDIO } from '../cronometro-del-cardio';
 import { TEXTOS_DE_LA_RUTINA } from '../rutina-en-la-sesion';
 import { SustituirEjercicio } from './sustituir-ejercicio';
@@ -953,7 +953,8 @@ function TarjetaDeOcurrencia({
   const local = useEntrenamientoLocal();
   const yaLaHice = sePuedeOfrecer(o, enCurso, local.sesiones());
   // Crítica de Dirección del 2026-12-03: la duración estimada (E01, la misma cuenta del website). Sin datos, nada.
-  const estimada = textoDeLaDuracionEstimada(o.plannedSession);
+  // Con los descansos de cada serie (API-SER-02): la de «Hoy» no los trae y la cuenta daba la mitad (crítica del 4/12).
+  const estimada = useDuracionEstimada(token, o, sesionPerdida);
   // Rediseño (maqueta del 2026-12-03): la ficha visual de cada ejercicio da las zonas de la silueta y las miniaturas.
   const fichas = useFichasDeEjercicios(token, ejerciciosDeLaSesion(o.plannedSession), sesionPerdida);
   const zonas = fichas.tipo === 'listas' ? zonasDeLaSesion(o.plannedSession.prescriptions, fichas.fichas) : null;
