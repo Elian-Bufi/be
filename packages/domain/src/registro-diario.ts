@@ -223,10 +223,14 @@ export function normalizarNotaDelDia(texto: string | null | undefined): string |
     .replace(/\r\n?/g, '\n')
     .replace(/\t/g, ' ')
     .replace(/[^\P{Cc}\n]/gu, '')
+    // Auditoría del 4/12: tampoco los invisibles que esconden o dan vuelta el texto (el espacio de ancho cero, la marca de
+    // orden de bytes, la unión de palabras y los controles de dirección). La unión de ancho cero queda: arma emojis.
+    .replace(/[​⁠﻿‪-‮⁦-⁩]/g, '')
     .replace(/[^\S\n]+$/gm, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-  return limpio === '' ? null : limpio;
+  // Lo que no tiene ningún carácter que se vea no es una nota.
+  return limpio === '' || !/[^\s\p{Cf}]/u.test(limpio) ? null : limpio;
 }
 
 /** Si una nota entra: con algo escrito y hasta `LARGO_MAXIMO_DE_LA_NOTA_DEL_DIA`, ya limpia. */

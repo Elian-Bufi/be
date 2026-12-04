@@ -215,6 +215,8 @@ function BandaDelRegistro({
   const ninguno = pasos.conDato === 0 && sueno.conDato === 0 && !conPeso;
   // DL-225: las notas del día que la persona escribió para sus profesionales, en el mismo período.
   const notas = useMemo(() => notasDelPeriodo(dias, { desde: escala.desde, hasta: escala.hasta }), [dias, escala.desde, escala.hasta]);
+  // Auditoría del 4/12: un día con solo la nota no es un día «con algún dato» de las tiras (pasos, sueño o peso).
+  const conDatos = dias.filter((d) => d.steps !== null || d.sleepHours !== null || d.weightKg !== null).length;
   const desde = visibleDesde && visibleDesde > escala.desde ? diaDelAnioEnCurso(visibleDesde, periodo.hoy) : null;
   if (ninguno) {
     return (
@@ -266,7 +268,7 @@ function BandaDelRegistro({
       </div>
       {pasos.sinHoyEnElPromedio ? <p className="nota">Los pasos de hoy pueden estar a medio cargar: no entran en el promedio.</p> : null}
       <p className="nota">
-        Es lo que declaró {deQuien}: BE no lo mide ni lo compara con una cifra de referencia. {numero(dias.length)} {dias.length === 1 ? 'día leído' : 'días leídos'} con algún dato.
+        Es lo que declaró {deQuien}: BE no lo mide ni lo compara con una cifra de referencia. {numero(conDatos)} {conDatos === 1 ? 'día leído' : 'días leídos'} con algún dato.
       </p>
       <NotasDelDia notas={notas} id={id} />
     </section>

@@ -24,7 +24,7 @@ import { Instante } from './contratos';
 import { EstadoDeCompartirHabitosSchema } from './contratos-habitos-de-la-persona';
 import { FechaLocalSchema } from './contratos-nutricion';
 import { TokenDeVersionSchema } from './contratos-vinculo';
-import { LARGO_MAXIMO_DE_LA_NOTA_DEL_DIA, LIMITES_DEL_REGISTRO_DIARIO as L } from './registro-diario';
+import { LARGO_MAXIMO_DE_LA_NOTA_DEL_DIA, LIMITES_DEL_REGISTRO_DIARIO as L, normalizarNotaDelDia } from './registro-diario';
 
 /** Los pasos del día: un entero de 0 a 100.000. */
 export const PasosDelDiaSchema = z.number().int().min(L.pasos.minimo).max(L.pasos.maximo);
@@ -105,9 +105,15 @@ export const GuardarDiaDelRegistroRequestSchema = z.strictObject({
   /**
    * DL-225 · la nota para sus profesionales. **Ausente: no se toca** (la nota vigente pasa a la versión nueva; así una APK
    * que no la conoce no la borra). `null`, vacía o solo blancos: se borra. Un texto: la reemplaza, limpio
-   * (`normalizarNotaDelDia`). Hasta 500.
+   * (`normalizarNotaDelDia`). Hasta 500 **ya limpia** (auditoría del 4/12: los blancos de los bordes o los `\r\n` no
+   * cuentan, como en `notaDelDiaValida`); el texto crudo, hasta el doble, para no aceptar cualquier cosa.
    */
-  note: z.string().max(LARGO_MAXIMO_DE_LA_NOTA_DEL_DIA).nullable().optional(),
+  note: z
+    .string()
+    .max(LARGO_MAXIMO_DE_LA_NOTA_DEL_DIA * 2)
+    .refine((t) => (normalizarNotaDelDia(t)?.length ?? 0) <= LARGO_MAXIMO_DE_LA_NOTA_DEL_DIA, { message: `La nota llega hasta ${LARGO_MAXIMO_DE_LA_NOTA_DEL_DIA} caracteres` })
+    .nullable()
+    .optional(),
 });
 export type GuardarDiaDelRegistroRequest = z.infer<typeof GuardarDiaDelRegistroRequestSchema>;
 export const DiaDelRegistroGuardadoResponseSchema = z.strictObject({ data: DiaDelRegistroSchema });
