@@ -221,6 +221,27 @@ test('1 · maqueta aprobada: la comida recién registrada sin confirmar ofrece �
   assert.doesNotMatch(registrada, /nutrientes=\{opcion\??\.planned\}/);
 });
 
+test('1 · maqueta aprobada: Plan suma la foto y los macros de API-ING-01 por tipo de día, y Registros conserva la lista paginada', () => {
+  const NUT = readFileSync(resolve(RAIZ, 'apps/mobile/src/pantallas/nutricion.tsx'), 'utf8');
+  const plan = NUT.slice(NUT.indexOf('function PlanVigente('), NUT.indexOf('const MACROS_DEL_OBJETIVO'));
+  // La estructura sigue siendo la del plan vigente (NUT-14); ING-01 se pide para el tipo de día que se mira, con la clave de Hoy.
+  assert.match(plan, /api\.hoyConOpciones\(token, diaTipoId\)/);
+  assert.match(plan, /useLecturaRecordada\(token, `hoy-con-opciones:\$\{hoyDeLaApi\}:\$\{diaTipoId \?\? ''\}`, pedirOpciones, sesionPerdida\)/);
+  assert.match(plan, /opcionesDelPlan\(m, plan, ing01\)/);
+  assert.match(plan, /useLecturaRecordada\(token, 'perfil-vinculos',/, 'de quién es el plan: la misma lectura que Perfil');
+  // El selector de tipos de día, solo con más de uno; elegir acá no cambia el día de Hoy.
+  assert.match(plan, /\{tipos\.length > 1 && visto \? \(\s*<Segmentos/);
+  assert.match(plan, /useSeleccionRecordada<string \| null>\(token, 'nutricion:plan:dia', null\)/);
+  // La foto chica de 56 (respuesta 5).
+  assert.match(NUT, /<Miniatura token=\{token\} mediaId=\{opcion\.imagen \?\? null\} tamano=\{56\}/);
+  // Registros: la misma lista paginada de API-ING-04, con «Ver más», ahora en tarjetas por día.
+  const lista = NUT.slice(NUT.indexOf('function ListaDeRegistros('), NUT.indexOf('function nombreDelDia('));
+  assert.match(lista, /api\.listarMisRegistrosDeComida\(token, \{ cursor \}\)/);
+  assert.match(lista, /<VerMas estado=\{lista\.estado\} onVerMas=\{\(\) => void lista\.verMas\(\)\} \/>/);
+  assert.match(lista, /tramosDeLaLista\(lista\.estado\.items, hoy\)/);
+  assert.match(lista, /objetivo=\{objetivoDelDia\(t\.fecha, t\.registros, planQueRige\)\}/, 'el objetivo, solo si regía ese día');
+});
+
 // ─── 2. La franja de macros ─────────────────────────────────────────────────────────────────────
 
 test('2 · la franja de las tres recetas del paquete: el orden del website, las abreviaturas y el redondeo del dominio, con coma', () => {
