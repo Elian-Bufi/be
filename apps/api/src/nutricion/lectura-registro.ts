@@ -19,6 +19,7 @@ import { token } from '../vinculo/lectura';
 import { cantidadesEfectivas, type CantidadesConsumidas } from './cantidades-consumidas';
 import { imagenesVigentes } from './lectura-recetas';
 import { recetaCongelada } from './opciones-de-receta';
+import { fotosDelRecetarioPorRotulo, rotuloComparable } from './piezas-del-recetario';
 
 type Tx = Prisma.TransactionClient;
 
@@ -95,7 +96,7 @@ function macros(opcion: OpcionDeInstantanea, cantidades?: CantidadesConsumidas):
  * Una opción con sus macros previstos: los de las cantidades de una porción del plan, calculados con las composiciones
  * de la instantánea («Estimación para las porciones del plan»), no lo consumido.
  */
-export function opcionConMacros(opcion: OpcionDeInstantanea, orden: number, imagenes: ReadonlyMap<string, { mediaId: string } | null>): OpcionConMacros {
+export function opcionConMacros(opcion: OpcionDeInstantanea, orden: number, imagenes: ImagenesDeLasOpciones): OpcionConMacros {
   const receta = recetaCongelada(opcion);
   return {
     optionId: opcion.optionId,
@@ -104,7 +105,7 @@ export function opcionConMacros(opcion: OpcionDeInstantanea, orden: number, imag
     recipe: receta
       ? { recipeId: receta.recipeId, recipeVersionId: receta.recipeVersionId, versionNumber: receta.versionNumber, name: receta.name, servings: receta.servings, description: receta.description, steps: [...receta.steps] }
       : null,
-    image: receta ? (imagenes.get(receta.recipeId) ?? null) : null,
+    image: imagenDeLaOpcion(opcion, imagenes),
     items: opcion.items.map((it) => ({
       itemId: it.itemId,
       catalogItemVersionId: it.catalogItemVersionId,
@@ -117,11 +118,41 @@ export function opcionConMacros(opcion: OpcionDeInstantanea, orden: number, imag
   };
 }
 
-/** Las imágenes vigentes de las recetas de las opciones de varias instantáneas: solo el medio (se pide con API-MED-03). */
-export async function imagenesDeLasOpciones(tx: Tx, instantaneas: Iterable<ContenidoDeInstantanea>): Promise<Map<string, { mediaId: string } | null>> {
-  const ids = [...instantaneas].flatMap((i) => i.dayTypes.flatMap((d) => d.meals.flatMap((m) => m.options.flatMap((o) => recetaCongelada(o)?.recipeId ?? []))));
+/**
+ * Las fotos de las opciones de una lectura, solo el medio (se pide con API-MED-03): la vigente de cada receta de una
+ * opción, por receta, y (DL-224) la de referencia del Recetario de BE, por rótulo comparable, para las opciones sin receta.
+ */
+export interface ImagenesDeLasOpciones {
+  readonly porReceta: ReadonlyMap<string, { readonly mediaId: string } | null>;
+  readonly porRotulo: ReadonlyMap<string, { readonly mediaId: string }>;
+}
+
+/**
+ * La foto de una opción: la de su receta, si nació de una (aunque no tenga foto: no se completa con otra); si no, DL-224,
+ * la de la receta disponible del Recetario de BE que se llama como la opción (sin distinguir mayúsculas, tildes ni
+ * espacios de más). Sin coincidencia, `null`, como siempre.
+ */
+export function imagenDeLaOpcion(opcion: OpcionDeInstantanea, imagenes: ImagenesDeLasOpciones): { mediaId: string } | null {
+  const receta = recetaCongelada(opcion);
+  const imagen = receta ? imagenes.porReceta.get(receta.recipeId) : imagenes.porRotulo.get(rotuloComparable(opcion.label));
+  return imagen ? { mediaId: imagen.mediaId } : null;
+}
+
+/**
+ * Las fotos de las opciones de varias instantáneas: una consulta para las de las recetas y, si hay opciones sin receta,
+ * otra para todos sus rótulos juntos (nunca una por opción).
+ */
+export async function imagenesDeLasOpciones(tx: Tx, instantaneas: Iterable<ContenidoDeInstantanea>): Promise<ImagenesDeLasOpciones> {
+  const opciones = [...instantaneas].flatMap((i) => i.dayTypes.flatMap((d) => d.meals.flatMap((m) => m.options)));
+  const ids = opciones.flatMap((o) => recetaCongelada(o)?.recipeId ?? []);
+  const rotulos = opciones.flatMap((o) => (recetaCongelada(o) ? [] : [o.label]));
+  // Una después de la otra: van por la conexión de la transacción.
   const imagenes = await imagenesVigentes(tx, ids);
-  return new Map([...imagenes].map(([id, img]) => [id, img ? { mediaId: img.mediaId } : null]));
+  const deReferencia = await fotosDelRecetarioPorRotulo(tx, rotulos);
+  return {
+    porReceta: new Map([...imagenes].map(([id, img]) => [id, img ? { mediaId: img.mediaId } : null])),
+    porRotulo: new Map([...deReferencia].map(([rotulo, f]) => [rotulo, { mediaId: f.mediaId }])),
+  };
 }
 
 /** Las instantáneas de las versiones que referencian unos registros, una vez por versión. */
@@ -137,7 +168,7 @@ export async function instantaneasDe(tx: Tx, versionIds: readonly string[]): Pro
  * suprimida a pedido no figura (08:451). Lo consumido se calcula solo con cantidades confirmadas o informadas: sin
  * confirmar, o una comida diferente, no tiene macros («Macros sin calcular»).
  */
-export function registroApi(i: IngestaConTodo, instantanea: ContenidoDeInstantanea | undefined, imagenes: ReadonlyMap<string, { mediaId: string } | null>): RegistroDeComida {
+export function registroApi(i: IngestaConTodo, instantanea: ContenidoDeInstantanea | undefined, imagenes: ImagenesDeLasOpciones): RegistroDeComida {
   const prescripta = i.origen === 'PRESCRIPTA';
   const mealId = prescripta ? i.comidaId : i.comidaDeContextoId;
   const dayTypeId = prescripta ? i.diaTipoId : i.diaTipoDeContextoId;

@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { CON_MARCA, SIN_MARCA, sinMarcas } from '../http/busqueda';
 
 type Tx = Prisma.TransactionClient;
 
@@ -19,6 +20,68 @@ export const ESTADO_VIGENTE_EN_EL_RECETARIO = (recetaId: Prisma.Sql): Prisma.Sql
 export async function estaDadaDeBaja(tx: Tx, recetaId: string): Promise<boolean> {
   const ultima = await tx.disponibilidadDeRecetaDelRecetario.findFirst({ where: { recetaId }, orderBy: { numero: 'desc' }, select: { estado: true } });
   return ultima?.estado === 'DADA_DE_BAJA';
+}
+
+/**
+ * DL-224 · un rótulo o un nombre como se comparan: sin tildes, en minúsculas y con un solo espacio entre palabras, sin
+ * espacios al principio ni al final. Es la misma comparación que DL-212 usa para que dos recetas disponibles del recetario
+ * no se llamen igual, así que un rótulo coincide a lo sumo con una.
+ */
+export const rotuloComparable = (texto: string): string => sinMarcas(texto).replace(/\s+/g, ' ').trim();
+
+/** La misma comparación en la base, sobre una columna o una expresión de texto. */
+export const COMPARABLE_EN_LA_BASE = (texto: Prisma.Sql): Prisma.Sql => Prisma.sql`btrim(regexp_replace(lower(translate(${texto}, ${CON_MARCA}, ${SIN_MARCA})), '[[:space:]]+', ' ', 'g'))`;
+
+/**
+ * DL-224 · de cada receta **disponible** del Recetario de BE que tiene una foto vigente: su nombre vigente ya comparable,
+ * la receta y el medio de esa foto. La foto vigente es la última asociación, si asocia un medio disponible y procesado
+ * (como `imagenesVigentes`). `recetaId` es la columna de la receta en la consulta que lo usa. Las recetas de un
+ * profesional nunca entran: solo las del recetario, cuya foto no es un dato de nadie (REC-D10).
+ */
+const FOTOS_DEL_RECETARIO_POR_NOMBRE = Prisma.sql`
+  SELECT ${COMPARABLE_EN_LA_BASE(Prisma.raw('v."nombre"'))} AS "rotulo", rr."receta_id"::text AS "recetaId", a."medio_id"::text AS "medioId", rr."clave_de_semilla" AS "clave"
+    FROM "receta_del_recetario" rr
+    JOIN "version_de_receta" v ON v."receta_id" = rr."receta_id" AND NOT EXISTS (SELECT 1 FROM "version_de_receta" s WHERE s."predecesora_id" = v."id")
+    JOIN LATERAL (SELECT x."cambio"::text AS "cambio", x."medio_id" FROM "asociacion_de_imagen_de_receta" x WHERE x."receta_id" = rr."receta_id" ORDER BY x."numero" DESC LIMIT 1) a ON a."cambio" = 'ASOCIAR'
+    JOIN "medio" m ON m."id" = a."medio_id" AND m."estado" = 'DISPONIBLE' AND m."procedencia_de_imagen" IS NOT NULL AND m."ancho_procesado" IS NOT NULL AND m."alto_procesado" IS NOT NULL
+   WHERE ${ESTADO_VIGENTE_EN_EL_RECETARIO(Prisma.raw('rr."receta_id"'))} = 'DISPONIBLE'`;
+
+/**
+ * DL-224 · la foto de referencia de las opciones del plan que no nacieron de una receta: la de la receta disponible del
+ * Recetario de BE que se llama como la opción (con `rotuloComparable`). Una sola consulta para todos los rótulos; la
+ * respuesta va por rótulo comparable. Si dos recetas llegaran a coincidir (DL-212 no lo deja entre disponibles), gana la
+ * de la semilla de código menor, y después la de identidad menor: siempre la misma.
+ */
+export async function fotosDelRecetarioPorRotulo(tx: Tx, rotulos: Iterable<string>): Promise<Map<string, { readonly recetaId: string; readonly mediaId: string }>> {
+  const comparables = [...new Set([...rotulos].map(rotuloComparable).filter((r) => r.length > 0))];
+  if (comparables.length === 0) return new Map();
+  const filas = await tx.$queryRaw<{ rotulo: string; recetaId: string; medioId: string }[]>`
+    SELECT DISTINCT ON (c."rotulo") c."rotulo", c."recetaId", c."medioId"
+      FROM (${FOTOS_DEL_RECETARIO_POR_NOMBRE}) c
+     WHERE c."rotulo" = ANY(${comparables}::text[])
+     ORDER BY c."rotulo", c."clave" NULLS LAST, c."recetaId"`;
+  return new Map(filas.map((f) => [f.rotulo, { recetaId: f.recetaId, mediaId: f.medioId }]));
+}
+
+/**
+ * DL-224 · para API-MED-03: el profesional de un plan nutricional activado (vigente o histórico) del asesorado con una
+ * opción sin receta cuyo rótulo coincide con el nombre de una receta disponible del Recetario de BE cuya foto vigente es
+ * este medio. Es lo mismo que «Hoy» y el registro le muestran (`fotosDelRecetarioPorRotulo`), dicho desde el medio. Sin
+ * ninguno, `null`.
+ */
+export async function planQueNombraLaFotoDelRecetario(tx: Tx, asesoradoId: string, medioId: string): Promise<{ readonly profesionalId: string } | null> {
+  const [plan] = await tx.$queryRaw<{ profesionalId: string }[]>`
+    WITH "nombres" AS (SELECT c."rotulo" FROM (${FOTOS_DEL_RECETARIO_POR_NOMBRE}) c WHERE c."medioId" = ${medioId})
+    SELECT p."profesional_id"::text AS "profesionalId"
+      FROM "plan_nutricional" p
+      JOIN "version_de_plan_nutricional" v ON v."plan_id" = p."id" AND v."estado" = 'ACTIVADA'
+      JOIN "instantanea_de_plan_nutricional" i ON i."version_de_plan_id" = v."id"
+      CROSS JOIN LATERAL jsonb_path_query(i."contenido", '$.dayTypes[*].meals[*].options[*] ? (!(exists(@.recipe)) || @.recipe == null).label') AS o("rotulo")
+     WHERE p."asesorado_id" = ${asesoradoId}::uuid
+       AND EXISTS (SELECT 1 FROM "nombres")
+       AND ${COMPARABLE_EN_LA_BASE(Prisma.raw(`(o."rotulo" #>> '{}')`))} IN (SELECT "rotulo" FROM "nombres")
+     LIMIT 1`;
+  return plan ?? null;
 }
 
 /**

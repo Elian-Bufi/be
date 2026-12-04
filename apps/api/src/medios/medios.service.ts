@@ -28,6 +28,7 @@ import { esProfesionalDeEntrenamiento } from '../entrenamiento/profesional-de-en
 import type { ContextoDeSolicitud } from '../http/contexto';
 import { ErrorDeApi, errores } from '../http/errores';
 import { sinParametrosDeQuery } from '../http/validacion';
+import { planQueNombraLaFotoDelRecetario } from '../nutricion/piezas-del-recetario';
 import { esProfesionalDeNutricion } from '../nutricion/profesional-de-nutricion';
 import { AuditoriaService } from '../plataforma/auditoria.service';
 import { esUuid } from '../plataforma/ejecutor';
@@ -745,6 +746,9 @@ export class MediosService {
    * verificado y habilitado (la cesión de la foto lo permite); una receta del recetario en un plan, o la copia de una, la
    * lee el asesorado de ese plan, con el PDP del profesional del plan. La imagen de la propuesta de otro profesional que
    * todavía no se sumó sigue siendo suya: el mismo 404.
+   *
+   * DL-224: la foto vigente de una receta disponible del recetario la lee también el asesorado con un plan activado que
+   * tiene una opción sin receta con ese mismo nombre (la foto de referencia de la opción), con el PDP de ese plan.
    */
   private async decidirImagenDeReceta(tx: Tx, actor: ActorAutenticado, medioId: string, propietarioId: string, ctx: ContextoDeSolicitud): Promise<string | null> {
     if (propietarioId === actor.identidadId) return null;
@@ -760,10 +764,13 @@ export class MediosService {
          AND jsonb_path_exists(i."contenido", '$.dayTypes[*].meals[*].options[*].recipe ? (@.recipeId == $receta)', jsonb_build_object('receta', r."id"::text))
        LIMIT 1`;
     const recurso = { tipo: RECURSO_DE_MEDIO, id: medioId };
-    if (!plan) throw this.ejecutor.noRevelable({ operacion: 'API-MED-03', actorId: actor.identidadId, recurso }, ctx);
+    // DL-224: la foto de referencia que «Hoy» y el registro le muestran en una opción sin receta que se llama como una
+    // receta del recetario, con el PDP del profesional de ese plan.
+    const elPlan = plan ?? (await planQueNombraLaFotoDelRecetario(tx, actor.identidadId, medioId));
+    if (!elPlan) throw this.ejecutor.noRevelable({ operacion: 'API-MED-03', actorId: actor.identidadId, recurso }, ctx);
     await this.pdp.decidirEnTransaccion(
       tx,
-      { operacion: 'API-MED-03', actorDeLaDecision: actor.identidadId, profesionalId: plan.profesionalId, titularId: actor.identidadId, alcance: 'NUTRICION', recurso },
+      { operacion: 'API-MED-03', actorDeLaDecision: actor.identidadId, profesionalId: elPlan.profesionalId, titularId: actor.identidadId, alcance: 'NUTRICION', recurso },
       ctx,
     );
     return actor.identidadId;
