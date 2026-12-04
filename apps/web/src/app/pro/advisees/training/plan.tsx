@@ -63,6 +63,7 @@ import { numeroDelBorrador } from '../descartar-el-borrador';
 import { DescargarElPlan } from '../descargar-el-plan';
 import { EjemploDelPlan } from '../ejemplos-de-la-ficha';
 import { COPY_RESULTADO_DE_ACTIVAR } from '../resultado-de-activar';
+import { AvisarPlanNuevoPorWhatsApp } from '../recordatorio-por-whatsapp';
 import { DialogoEmpezarDesdePlantilla, type PlantillaParaEmpezar } from '../empezar-desde-plantilla';
 import { COPY_PLANTILLAS_EN_LA_GALERIA } from '../galeria-de-presets';
 import { AvisoDeLoQueFalta, seRetiro } from '../lecturas-parciales';
@@ -375,7 +376,8 @@ export function VistaDePlan() {
                       <p>
                         <button type="button" className="boton boton--discreto" onClick={verLoQueRecibe}>
                           {COPY_RESULTADO_DE_ACTIVAR.verLoQueRecibe}
-                        </button>
+                        </button>{' '}
+                        <AvisarPlanNuevoPorWhatsApp area="ENTRENAMIENTO" />
                       </p>
                     ) : null}
                   </AvisoFlotante>

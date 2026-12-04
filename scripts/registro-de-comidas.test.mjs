@@ -163,24 +163,21 @@ test('1 · TEST-A32-005 · el carrusel en la pantalla: imán, flechas, puntitos,
   assert.match(carruselEnPantalla, /animated: !movimientoReducido/);
 });
 
-test('1 · TEST-A32-006 · la foto grande a todo el ancho y, sin foto, la miniatura de reemplazo (no un marco vacío)', () => {
+test('1 · TEST-A32-006 · el nombre arriba, la foto a todo el ancho y, sin foto, una caja del mismo tamaño (crítica del 2026-12-04)', () => {
   const HOY = readFileSync(resolve(RAIZ, 'apps/mobile/src/pantallas/nutricion-hoy.tsx'), 'utf8');
   const tarjeta = HOY.slice(HOY.indexOf('function TarjetaDeOpcion('), HOY.indexOf('function BotonDeFlecha('));
   assert.match(HOY, /const PROPORCION_DE_LA_FOTO = 16 \/ 10;/);
+  assert.ok(tarjeta.indexOf('estilos.nombreDeOpcion') < tarjeta.indexOf('<ImagenDeMedio'), 'el nombre va arriba de la foto');
   assert.match(
     tarjeta,
-    /\{mediaId \? \(\s*<ImagenDeMedio token=\{token\} mediaId=\{mediaId\} cargar=\{cargarImagen\} sesionPerdida=\{sesionPerdida\} rotulo=\{COPY_REGISTRO_DE_COMIDAS\.imagenDeReferencia\} proporcion=\{PROPORCION_DE_LA_FOTO\} rotuloVisible=\{false\} liviana \/>\s*\) : null\}/,
+    /\{mediaId \? \(\s*<ImagenDeMedio token=\{token\} mediaId=\{mediaId\} cargar=\{cargarImagen\} sesionPerdida=\{sesionPerdida\} rotulo=\{COPY_REGISTRO_DE_COMIDAS\.imagenDeReferencia\} proporcion=\{PROPORCION_DE_LA_FOTO\} rotuloVisible=\{false\} liviana \/>\s*\) : \(\s*<View style=\{estilos\.fotoVacia\} accessible=\{false\} importantForAccessibility="no-hide-descendants">\s*<IconoDePlato color=\{COLOR\.azul\} tamano=\{48\} \/>/,
+    'sin foto, una caja del mismo tamaño con el plato: la tarjeta no cambia de forma',
   );
-  assert.doesNotMatch(tarjeta, /tamano=\{TAMANO_DE_LA_MINIATURA\}/, 'la foto ya no es una miniatura de 72 dp');
-  assert.match(tarjeta, /\{mediaId \? null : <MiniaturaSinFoto \/>\}/, 'sin foto, la miniatura de reemplazo al lado del nombre');
-  assert.match(HOY, /const TAMANO_DE_LA_MINIATURA = 72;/);
-  assert.match(HOY, /miniaturaSinFoto: \{ width: TAMANO_DE_LA_MINIATURA, height: TAMANO_DE_LA_MINIATURA, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: COLOR\.iconoFondo \}/);
+  assert.match(HOY, /fotoVacia: \{[^}]*aspectRatio: PROPORCION_DE_LA_FOTO[^}]*backgroundColor: COLOR\.iconoFondo/);
   assert.match(readFileSync(resolve(RAIZ, 'apps/mobile/src/imagen-de-medio.tsx'), 'utf8'), /marco: \{[^}]*borderRadius: 12,/, 'el mismo radio que el marco de la foto');
-  const sinFoto = HOY.slice(HOY.indexOf('function MiniaturaSinFoto('), HOY.indexOf('// ─── Con registro'));
-  assert.match(sinFoto, /<View style=\{estilos\.miniaturaSinFoto\} accessible=\{false\} importantForAccessibility="no-hide-descendants">\s*<IconoDePlato color=\{COLOR\.azul\} tamano=\{36\} \/>/);
-  // «Ver detalle» al lado del nombre, con 48 dp de toque, y los macros y «Comí esta opción» alineados abajo.
-  assert.match(tarjeta, /accessibilityLabel=\{`\$\{COPY_REGISTRO_DE_COMIDAS\.verDetalle\}: \$\{opcion\.label\}`\} onPress=\{alVerDetalle\}/);
-  assert.match(HOY, /verDetalle: \{[^}]*minHeight: 48/);
+  // «Ver detalle», una pastilla sobre la foto, abajo a la derecha: 36 dp con `hitSlop` de 6 (48 de toque).
+  assert.match(tarjeta, /accessibilityLabel=\{`\$\{COPY_REGISTRO_DE_COMIDAS\.verDetalle\}: \$\{opcion\.label\}`\} onPress=\{alVerDetalle\} hitSlop=\{6\}/);
+  assert.match(HOY, /verDetalle: \{ position: 'absolute', right: 8, bottom: 8,[^}]*minHeight: 36/);
   assert.ok(tarjeta.indexOf('estilos.empuje') < tarjeta.indexOf('<FranjaDeMacros') && tarjeta.indexOf('<FranjaDeMacros') < tarjeta.indexOf('comiEstaOpcion'));
   // «Estimación del plan» no se toca: en `tenue`.
   assert.match(HOY, /estimacion: \{[^}]*color: COLOR\.tenue/);

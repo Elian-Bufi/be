@@ -307,8 +307,8 @@ export function Workspace() {
                 Sin nombre, el título ya es la referencia. */}
           </div>
           {/* DL-208: el celular que la persona cargó en la app, con «Escribir por WhatsApp» y «Copiar el número». Sin
-              teléfono, nada. */}
-          <TelefonoDeLaPersona telefono={perfilDeLaPersona?.phone ?? null} />
+              teléfono (crítica del 2026-12-04), «Escribir por WhatsApp» igual, eligiendo el contacto. */}
+          <TelefonoDeLaPersona telefono={perfilDeLaPersona?.phone ?? null} nombre={nombre} leido={perfilDeLaPersona !== null} />
           {/* La acción principal, según el momento de la persona (bloque 5). Con todo al día no hay ninguna. */}
           {disponible && accion ? (
               <Enlace className="boton boton--secundario boton--compacto" href={conRetorno(rutaDeLaAccion(accion, id), retorno)} data-accion-de-la-ficha={accion.tipo}>
