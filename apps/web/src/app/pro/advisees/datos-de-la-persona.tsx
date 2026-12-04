@@ -15,6 +15,7 @@ import { COPY_DATOS_DEL_PERFIL, enlaceDeWhatsApp, telefonoLegible, type PerfilDe
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Icono } from '../../../components/icono';
 import { useNombresOcultos } from '../../../lib/nombres-ocultos';
+import { enlaceParaElegirElContacto } from '../../../lib/recordatorio-por-whatsapp';
 import { telefonoALaVista } from '../../../lib/telefono-a-la-vista';
 
 const C = COPY_DATOS_DEL_PERFIL.ficha;
@@ -27,12 +28,6 @@ export const ProveedorDelPerfilDeLaPersona = ContextoDelPerfilDeLaPersona.Provid
 /** El sexo para los cálculos y el teléfono que la persona cargó, o `null` si todavía no se leyó la ficha. */
 export function usePerfilDeLaPersona(): PerfilDelAsesorado | null {
   return useContext(ContextoDelPerfilDeLaPersona);
-}
-
-/** WhatsApp con el saludo escrito y sin número: el profesional elige el contacto. Una referencia neutral no se saluda. */
-export function enlaceParaElegirElContacto(nombre: string | null): string {
-  const propio = nombre && !nombre.startsWith('Persona ·') ? nombre.trim() : '';
-  return `https://wa.me/?text=${encodeURIComponent(propio ? `Hola, ${propio}:` : 'Hola:')}`;
 }
 
 /** Cuánto queda a la vista «Número copiado». */
