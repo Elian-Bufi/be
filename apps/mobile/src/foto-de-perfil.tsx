@@ -12,7 +12,7 @@ import { LIMITES_DE_MEDIO } from '@be/domain';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { AccessibilityInfo, Alert, Image, Text, View } from 'react-native';
+import { AccessibilityInfo, Alert, Image, Modal, Pressable, Text, View } from 'react-native';
 import { api, nuevaClaveDeIdempotencia } from './api';
 import { crearFotosDePerfil, cuadradoDelCentro, type EstadoDeLaFoto } from './fotos-de-perfil';
 import { Icono } from './icono';
@@ -38,6 +38,9 @@ export const TEXTOS_DE_LA_FOTO = {
   siQuitar: 'Sí, quitarla',
   noQuitar: 'No',
   fotoDe: (nombre: string) => `Foto de ${nombre}`,
+  cambiarTuFoto: 'Tu foto. Cambiarla',
+  abreLasOpciones: 'Abre Cámara, Galería y Quitar',
+  cerrar: 'Cerrar',
 } as const;
 
 /** Las fotos de este proceso: una lectura para los avatares del mismo momento (`fotos-de-perfil.ts`). */
@@ -103,8 +106,58 @@ async function cuadradoParaSubir(asset: ImagePicker.ImagePickerAsset): Promise<s
 
 type Estado = { readonly tipo: 'quieto' } | { readonly tipo: 'eligiendo' } | { readonly tipo: 'guardando' } | { readonly tipo: 'quitando' };
 
-/** «Tu foto», en Perfil: el avatar grande, «Cámara», «Galería» y, con foto, «Quitar». */
-export function TuFotoDePerfil({ token, identidad, nombre }: { token: string; identidad: string | undefined; nombre: string | null }) {
+/**
+ * Crítica de Dirección a la 0.36 (2026-12-04): la tarjeta «Tu foto» ocupaba media pantalla de Perfil para algo que se
+ * hace una o dos veces. La foto de la cabecera de Perfil es la que se toca para cambiarla: lleva una camarita en la
+ * esquina y abre una hoja desde abajo con «Cámara», «Galería», «Quitar» (con foto) y quién la ve. Al guardarse o
+ * quitarse, la hoja se cierra y el lector lo anuncia; si algo falla, queda abierta con el motivo.
+ */
+export function FotoDePerfilEditable({ token, identidad, nombre, tamano }: { token: string; identidad: string | undefined; nombre: string | null; tamano: number }) {
+  const [abierta, setAbierta] = useState(false);
+  const insignia = 26;
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={TEXTOS_DE_LA_FOTO.cambiarTuFoto}
+        accessibilityHint={TEXTOS_DE_LA_FOTO.abreLasOpciones}
+        disabled={!identidad}
+        onPress={() => setAbierta(true)}
+        hitSlop={8}
+        style={({ pressed }) => [{ width: tamano, height: tamano }, pressed && estilos.presionada]}
+      >
+        <AvatarDePerfil
+          token={token}
+          identidad={identidad}
+          nombre={nombre ?? TEXTOS_DE_LA_FOTO.tuFoto}
+          tamano={tamano}
+          decorativo
+          respaldo={
+            <View style={[estilos.sinFoto, { width: tamano, height: tamano, borderRadius: tamano / 2 }]}>
+              <Icono nombre="persona" tamano={24} tono="acento" />
+            </View>
+          }
+        />
+        <View style={[estilos.insignia, { width: insignia, height: insignia, borderRadius: insignia / 2 }]} importantForAccessibility="no-hide-descendants">
+          <Icono nombre="camara" tamano={15} tono="acento" />
+        </View>
+      </Pressable>
+      <Modal visible={abierta} transparent animationType="slide" onRequestClose={() => setAbierta(false)} statusBarTranslucent>
+        <View style={estilos.fondo}>
+          <Pressable style={estilos.capaQueCierra} onPress={() => setAbierta(false)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
+          <View style={estilos.hoja} accessibilityViewIsModal>
+            <View style={estilos.asa} />
+            <TuFotoDePerfil token={token} identidad={identidad} nombre={nombre} alTerminar={() => setAbierta(false)} />
+            <Boton texto={TEXTOS_DE_LA_FOTO.cerrar} tipo="enlace" onPress={() => setAbierta(false)} />
+          </View>
+        </View>
+      </Modal>
+    </>
+  );
+}
+
+/** «Tu foto», en la hoja de la foto de Perfil: el avatar grande, «Cámara», «Galería» y, con foto, «Quitar». */
+export function TuFotoDePerfil({ token, identidad, nombre, alTerminar }: { token: string; identidad: string | undefined; nombre: string | null; alTerminar?: () => void }) {
   const foto = useFotoDePerfil(token, identidad);
   const [estado, setEstado] = useState<Estado>({ tipo: 'quieto' });
   const [aviso, setAviso] = useState<{ readonly tono: 'bien' | 'mal'; readonly texto: string } | null>(null);
@@ -140,6 +193,7 @@ export function TuFotoDePerfil({ token, identidad, nombre }: { token: string; id
       if (!subida.ok) return avisar({ tono: 'mal', texto: TEXTOS_DE_LA_FOTO.noSeGuardo });
       fotos.olvidar(identidad);
       avisar({ tono: 'bien', texto: TEXTOS_DE_LA_FOTO.guardada });
+      alTerminar?.();
     } catch {
       avisar({ tono: 'mal', texto: TEXTOS_DE_LA_FOTO.noSeAbrio });
     } finally {
@@ -162,6 +216,7 @@ export function TuFotoDePerfil({ token, identidad, nombre }: { token: string; id
     if (!r.ok) return avisar({ tono: 'mal', texto: TEXTOS_DE_LA_FOTO.noSeQuito });
     fotos.olvidar(identidad);
     avisar({ tono: 'bien', texto: TEXTOS_DE_LA_FOTO.quitada });
+    alTerminar?.();
   }
 
   return (
@@ -209,7 +264,13 @@ export function TuFotoDePerfil({ token, identidad, nombre }: { token: string; id
 }
 
 const estilos = estilosPorTema((COLOR) => ({
-  tarjeta: { borderRadius: 16, borderWidth: 1, borderColor: COLOR.borde, padding: 14, marginBottom: 12, gap: 12 },
+  tarjeta: { gap: 12 },
+  presionada: { opacity: 0.7 },
+  insignia: { position: 'absolute', right: -2, bottom: -2, alignItems: 'center', justifyContent: 'center', backgroundColor: COLOR.superficieElevada, borderWidth: 1.5, borderColor: COLOR.borde },
+  fondo: { flex: 1, justifyContent: 'flex-end', backgroundColor: COLOR.velo },
+  capaQueCierra: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  hoja: { backgroundColor: COLOR.superficie, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 24, gap: 8 },
+  asa: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: COLOR.borde, marginBottom: 6 },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   sinFoto: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: COLOR.acento, backgroundColor: COLOR.superficieElevada },
   lado: { flex: 1, gap: 4 },
