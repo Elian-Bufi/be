@@ -15,7 +15,7 @@
  * los gráficos: una revisión que no lo abre no lo baja. Lee lo disponible del período una vez, para la lista y la vista
  * previa; los enfoques, recién al abrirlo.
  */
-import { NOMBRE_DEL_AREA, type GraficoDelEnfoque } from '@be/domain';
+import { claveDelGraficoAdjunto, NOMBRE_DEL_AREA, type GraficoDelEnfoque } from '@be/domain';
 import { useId, useMemo, useState, type SyntheticEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { CuadroEnfocado } from '../../../../components/cuadro-enfocado';
@@ -115,11 +115,13 @@ function CuadroDeAgregar({ abierto, area, periodo, lectura, elegidos, lugar, onA
   const opcion = opciones.find((o) => o.clave === elegida) ?? null;
 
   const delArmado = armar.armado.series.length > 0 ? graficoDelArmado(armar.armado) : null;
+  // Lo armado, como una opción más: con eso se sabe si ya está en la revisión (las mismas series y el mismo modo).
+  const armadoComoOpcion = delArmado ? { clave: claveDelGraficoAdjunto({ chart: 'ANALYSIS', graph: delArmado }) } : null;
   const principal =
     camino === 'ARMAR'
       ? {
           texto: C.agregar,
-          apagado: lugar <= 0 ? motivoParaNoSumar(null, elegidos, lugar) : (armar.apagado ?? (delArmado ? motivoDelArmado(delArmado, area) : null)),
+          apagado: lugar <= 0 || (armadoComoOpcion && elegidos.has(armadoComoOpcion.clave)) ? motivoParaNoSumar(armadoComoOpcion, elegidos, lugar) : (armar.apagado ?? (delArmado ? motivoDelArmado(delArmado, area) : null)),
           alTocar: () => {
             if (!delArmado) return;
             onAgregar(delArmado, delArmado.kind === 'CUSTOM' ? delArmado.title : C.titulo);
@@ -130,7 +132,9 @@ function CuadroDeAgregar({ abierto, area, periodo, lectura, elegidos, lugar, onA
           texto: C.agregar,
           apagado: motivoParaNoSumar(opcion, elegidos, lugar),
           alTocar: () => {
-            if (opcion) onAgregar(opcion.graph, opcion.titulo);
+            if (!opcion) return;
+            onAgregar(opcion.graph, opcion.titulo);
+            setElegida(null);
           },
         };
 
