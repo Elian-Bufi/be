@@ -13,6 +13,7 @@ import { DIAS_DE_LA_SEMANA, type DiaDeLaSemana, type EjecucionDeEntrenamiento } 
 import type { ResultadoDeEntrenamientoIndicadoYRegistrado, SeriesSinZonasDelGrupo } from './contratos-analisis';
 import { NOMBRE_DEL_GRUPO_MUSCULAR, type GrupoMuscular } from './clasificacion-de-ejercicios';
 import { registroVigente } from './copy-entrenamiento';
+import { PLIEGUES_ISAK_6, PLIEGUES_ISAK_8 } from './formulas-antropometricas';
 import { numeroConPrecision } from './formato-numeros';
 import { registradasEfectivas } from './tipos-de-serie';
 import { esZonaMuscular, nombreDeZona, ordenDeZona, type IdDeZonaMuscular } from './zonas-musculares';
@@ -102,6 +103,31 @@ export function mediaDeLosDias(dias: readonly DiaDeNutricion[], hoy: string): { 
   const con = dias.filter((d) => d.estado === 'con' && d.valor !== null && d.fecha < hoy);
   if (con.length === 0) return { media: null, dias: 0 };
   return { media: con.reduce((s, d) => s + (d.valor as number), 0) / con.length, dias: con.length };
+}
+
+const enDias = (n: number): string => `${numeroConPrecision(n, 0)} ${n === 1 ? 'día' : 'días'}`;
+const enSubtotales = (n: number): string => `${numeroConPrecision(n, 0)} ${n === 1 ? 'subtotal' : 'subtotales'}`;
+
+/**
+ * La base de la media de lo registrado en la tarjeta de Nutrición, a la vista (crítica externa del 2026-12-07: la tarjeta
+ * decía 2.906 kcal/día y el indicador 2.614 en la misma pantalla). La tarjeta promedia los días con cantidades en todos
+ * sus registros, sin hoy: un día a medio cargar es un subtotal, no lo que se comió ese día, y un faltante no es un cero.
+ * Los subtotales que deja afuera se cuentan acá, para que se vea de dónde sale la diferencia con el indicador.
+ * «media de 41 días con cantidades; no cuenta 5 subtotales».
+ */
+export function baseDeLaMediaDeLaTarjeta(conCantidades: number, deSubtotales: number): string {
+  if (conCantidades === 0) return deSubtotales > 0 ? `sin días con cantidades en el período; ${enSubtotales(deSubtotales)}, fuera de la media` : 'sin días con cantidades en el período';
+  return `media de ${enDias(conCantidades)} con cantidades${deSubtotales > 0 ? `; no cuenta ${enSubtotales(deSubtotales)}` : ''}`;
+}
+
+/**
+ * La base de la media de un indicador de Nutrición, al lado del número (la misma crítica): la regla de la métrica
+ * (`resumirPeriodo`, la de «Comparar dos períodos» y de las etapas) promedia los días con valor, también los subtotales, y
+ * lo dice con sus cuentas: «Media de 46 días con valor, 5 de ellos subtotales». Antes solo lo decía «Cómo se cuenta».
+ */
+export function baseDeLaMediaDelIndicador(conValor: number, deSubtotales: number): string {
+  if (deSubtotales === 0) return `Media de ${enDias(conValor)} con valor`;
+  return `Media de ${enDias(conValor)} con valor, ${deSubtotales === conValor ? (conValor === 1 ? 'que es un subtotal' : 'todos subtotales') : `${numeroConPrecision(deSubtotales, 0)} de ellos ${deSubtotales === 1 ? 'subtotal' : 'subtotales'}`}`;
 }
 
 /** El rango de una semana: el día más bajo y el más alto con cantidades (sin hoy). `null` sin días. */
@@ -323,6 +349,25 @@ export function semanasDeEntrenamiento(eje: EjeDeLasSemanas, r: Pick<ResultadoDe
   });
 }
 
+/**
+ * Las sesiones registradas del período, en dos cuentas (crítica externa del 2026-12-07: la tarjeta decía 32 y «Actividad
+ * reciente», 33, en la misma pantalla): las realizadas y las registradas como «no realizada», que también son un
+ * registro. La tarjeta y «Actividad reciente» las sacan de las mismas sesiones y las dicen igual.
+ */
+export function cuentaDeLasSesiones(sesiones: readonly { readonly sessionCondition: string }[]): { readonly realizadas: number; readonly noRealizadas: number } {
+  const noRealizadas = sesiones.filter((s) => s.sessionCondition === 'NOT_COMPLETED').length;
+  return { realizadas: sesiones.length - noRealizadas, noRealizadas };
+}
+
+/** «1 no realizada», «2 no realizadas». */
+export const noRealizadasEnPalabras = (n: number): string => `${numeroConPrecision(n, 0)} ${n === 1 ? 'no realizada' : 'no realizadas'}`;
+
+/** «32 realizadas · 1 no realizada»; sin «no realizadas», «32 realizadas». */
+export function sesionesRealizadasEnPalabras(s: { readonly realizadas: number; readonly noRealizadas: number }): string {
+  const realizadas = `${numeroConPrecision(s.realizadas, 0)} ${s.realizadas === 1 ? 'realizada' : 'realizadas'}`;
+  return s.noRealizadas > 0 ? `${realizadas} · ${noRealizadasEnPalabras(s.noRealizadas)}` : realizadas;
+}
+
 /** «lunes, miércoles y viernes». */
 export function diasDeLaAgendaEnPalabras(dias: readonly DiaDeLaSemana[]): string {
   const NOMBRE: Readonly<Record<DiaDeLaSemana, string>> = { MONDAY: 'lunes', TUESDAY: 'martes', WEDNESDAY: 'miércoles', THURSDAY: 'jueves', FRIDAY: 'viernes', SATURDAY: 'sábado', SUNDAY: 'domingo' };
@@ -397,6 +442,20 @@ export function textoDeLaMejorSerie(m: MejorSerieDeLaSemana): string {
 }
 
 // ─── Antropometría ──────────────────────────────────────────────────────────────────────────────
+
+/**
+ * El nombre de la suma de los pliegues de una toma, que dice cuál es (crítica externa del 2026-12-07: la tarjeta de la
+ * Vista general dice «Suma de 6 pliegues (ISAK)», la que guarda su método, y el Resumen de Antropometría decía «Suma de 8
+ * pliegues» por los que midió la última toma: dos números distintos con casi el mismo nombre). Si son exactamente los de
+ * ISAK, con su nombre; si no, cuántos se midieron.
+ */
+export function nombreDeLaSumaDePliegues(claves: readonly string[]): string {
+  const medidos = new Set(claves);
+  const son = (lista: readonly string[]) => lista.length === medidos.size && lista.every((c) => medidos.has(c));
+  if (son(PLIEGUES_ISAK_8)) return 'Suma de 8 pliegues (ISAK)';
+  if (son(PLIEGUES_ISAK_6)) return 'Suma de 6 pliegues (ISAK)';
+  return medidos.size === 1 ? 'El único pliegue medido' : `Suma de los ${numeroConPrecision(medidos.size, 0)} pliegues medidos`;
+}
 
 /** Cada cuántos días en promedio entre la primera y la última toma; `null` con menos de dos. */
 export function ritmoDeLasTomas(fechas: readonly string[]): number | null {

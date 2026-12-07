@@ -31,6 +31,7 @@ register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
 
 const B = await import('../src/app/pro/advisees/resumen-del-area/bandeja.ts');
 const R = await import('../src/app/pro/advisees/seguimiento/para-la-revision-reglas.ts');
+const N = await import('../src/app/pro/advisees/seguimiento/lo-nuevo-de-la-bandeja.ts');
 const d = await import('@be/domain');
 
 const leer = (ruta) => readFileSync(new URL(`../src/${ruta}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -150,6 +151,46 @@ test('RMG-04 · en la revisión registrada, el primero abierto y el resto plegad
   assert.match(deAnalizar, /tarjetasDelEnfoque\(\[graph\], contexto, REGISTRO_DE_GRAFICOS\)/);
   assert.match(deAnalizar, /edicion=\{null\}/);
   assert.doesNotMatch(deAnalizar, /paraLaRevision/, 'dibujado en la revisión, sin «Para la revisión»');
+});
+
+test('RMG-06 · pedido del 2026-12-07: lo que la bandeja gana con el formulario abierto se suma al final, hasta ocho, sin tocar lo elegido', () => {
+  const g = (chart, note = '') => ({ chart, period: P, note });
+  const analisis = (graph, note = '') => ({ chart: 'ANALYSIS', graph, period: P, note });
+  const clave = (x) => d.claveDelGraficoAdjunto(x);
+  // Al abrir: el formulario tiene dos (una con nota); el tercero estaba en la bandeja y el profesional lo sacó.
+  const elegidos = [g('NUTRITION_WEEK_BY_WEEK', 'Bajan los fines de semana'), analisis(CRUCE)];
+  const vistos = new Set([...elegidos, g('NUTRITION_MEAL_TIMES')].map(clave));
+  // La bandeja, después: lo de antes (con el que se sacó) y dos nuevos.
+  const bandeja = [g('NUTRITION_WEEK_BY_WEEK'), analisis(CRUCE), g('NUTRITION_MEAL_TIMES'), analisis(ARMADO, 'del Resumen'), g('NUTRITION_WEIGHT')];
+  const nuevos = N.loNuevoDeLaBandeja(vistos, bandeja);
+  assert.deepEqual(nuevos.map(clave), [clave(analisis(ARMADO)), clave(g('NUTRITION_WEIGHT'))], 'solo lo que no se vio nunca: el que se sacó no vuelve');
+  const despues = N.sumarAlFinal(elegidos, nuevos);
+  assert.deepEqual(despues.slice(0, 2), elegidos, 'lo elegido queda en su lugar, con su nota');
+  assert.equal(despues[0].note, 'Bajan los fines de semana');
+  assert.deepEqual(despues.map((x) => x.chart), ['NUTRITION_WEEK_BY_WEEK', 'ANALYSIS', 'ANALYSIS', 'NUTRITION_WEIGHT'], 'los nuevos, al final y en su orden');
+  assert.equal(despues[2].note, 'del Resumen', 'el nuevo viaja con la nota que tenía en la bandeja');
+  // El tope: con siete elegidos entra uno solo de los dos nuevos; el otro queda sin elegir.
+  const siete = ['NUTRITION_DAY_BY_DAY', 'NUTRITION_MEALS_BY_DAY', 'NUTRITION_MEAL_TIMES', 'NUTRITION_PROTEIN_BY_MEAL', 'NUTRITION_WEEK_BY_WEEK', 'NUTRITION_MACRO_SHARE', 'NUTRITION_MACROS_PER_DAY'].map((c) => g(c));
+  const conTope = N.sumarAlFinal(siete, nuevos);
+  assert.equal(conTope.length, d.MAXIMO_DE_GRAFICOS_ADJUNTOS);
+  assert.deepEqual(conTope.slice(0, 7), siete);
+  assert.equal(clave(conTope[7]), clave(analisis(ARMADO)));
+  // Uno que ya estaba elegido no se duplica.
+  assert.equal(N.sumarAlFinal(elegidos, [analisis(CRUCE, 'otra nota')]).length, 2);
+  assert.equal(N.sumarAlFinal(elegidos, [analisis(CRUCE, 'otra nota')])[1].note, '', 'y su nota no se pisa');
+  // La pantalla: se suscribe a la bandeja, la vuelve a leer al volver el foco o la visibilidad, y suma con una función
+  // (sobre lo último elegido, sin pisar una nota que se esté escribiendo).
+  const adjuntos = leer('app/pro/advisees/seguimiento/graficos-adjuntos.tsx');
+  assert.match(adjuntos, /const bandeja = useBandeja\(lectura\.asesoradoId, area\);/);
+  assert.match(adjuntos, /window\.addEventListener\('focus', releerLaBandeja\);/);
+  assert.match(adjuntos, /document\.addEventListener\('visibilitychange', alVolver\);/);
+  assert.match(adjuntos, /onCambiar\(\(antes\) => sumarAlFinal\(antes, nuevos\)\);/);
+  // El camino a Analizar, dicho en el formulario, con un enlace interno (pasa por la guardia de la salida).
+  assert.match(adjuntos, /Para sumar gráficos de Analizar, tocá «Para la revisión» en cada uno antes de empezar la revisión\./);
+  assert.match(adjuntos, /<Enlace href=\{hrefDeAnalizar\(lectura\.asesoradoId, periodo\)\}>Ir a Analizar<\/Enlace>/);
+  assert.equal(N.hrefDeAnalizar('ana/1', P), '/pro/advisees?id=ana%2F1&vista=analizar&desde=2026-09-07&hasta=2026-12-03');
+  // Las dos revisiones le pasan su `setGraficos`, que acepta una función.
+  for (const f of ['app/pro/advisees/nutrition/revisiones.tsx', 'app/pro/advisees/training/revisiones.tsx']) assert.match(leer(f), /valor=\{graficos\} onCambiar=\{setGraficos\}/, f);
 });
 
 test('RMG · los textos nuevos no califican: sin «cumplimiento», «adherencia» ni «volumen»', () => {

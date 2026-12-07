@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import type { ResumenDeAntropometria, ResumenDeEntrenamiento, ResumenDeNutricion } from '@be/domain';
 import { resolverVersionTerminal } from '@be/domain';
+import { esCopiaSinTocar } from '../cartera/borrador-sin-tocar';
 import { nombreVisibleDe } from '../entrenamiento/lectura-entrenamiento';
 import type { ProcesoService } from '../proceso/proceso.service';
 
@@ -218,6 +219,10 @@ const SELECCION_DE_REVISION = {
  * El borrador del plan, si lo hay: la versión BORRADOR más reciente del Plan de ese profesional con ese asesorado. No
  * rige nada ni inicia una etapa; se informa para poder ir a editarlo o activarlo (WP-DASHBOARD-COMPRENSION). Sin su
  * `version`: es el token de concurrencia del recurso, no un número para mostrar.
+ *
+ * DL-232 D-2 (a ratificar): una copia sin tocar de la versión vigente no se informa (`borrador-sin-tocar.ts`), como en la
+ * cartera: la ficha no ofrece «Seguir el borrador» ni lo cuenta como pendiente. Sigue existiendo: «Ajustar el plan» lo
+ * abre en lugar de crear otro.
  */
 async function borradorDelPlan(tx: Tx, profesionalId: string, asesoradoId: string, alcance: 'NUTRICION' | 'ENTRENAMIENTO'): Promise<ResumenDeNutricion['draftPlan']> {
   const donde = { estado: 'BORRADOR' as const, plan: { profesionalId, asesoradoId } };
@@ -226,7 +231,8 @@ async function borradorDelPlan(tx: Tx, profesionalId: string, asesoradoId: strin
     alcance === 'NUTRICION'
       ? await tx.versionDePlanNutricional.findFirst({ where: donde, orderBy: [{ momentoDeRegistro: 'desc' }, { id: 'desc' }], select: seleccion })
       : await tx.versionDePlanDeEntrenamiento.findFirst({ where: donde, orderBy: [{ momentoDeRegistro: 'desc' }, { id: 'desc' }], select: seleccion });
-  return fila ? { planVersionId: fila.id, recordedAt: fila.momentoDeRegistro.toISOString(), fromReviewId: fila.revisionDeOrigenId } : null;
+  if (!fila || (await esCopiaSinTocar(tx, alcance, fila.id))) return null;
+  return { planVersionId: fila.id, recordedAt: fila.momentoDeRegistro.toISOString(), fromReviewId: fila.revisionDeOrigenId };
 }
 
 /** El enunciado del objetivo de entrenamiento, que el 09 deja libre: se cita lo que hay, sin inventar. */

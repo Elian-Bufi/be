@@ -102,7 +102,9 @@ export function areaDelBotonLleno(dominios: Dominios, hoy: string): AreaDeLaAcci
  * ED-16 (WP-EDITORES-PROFESIONAL) · La acción del plan en la tarjeta de Entrenamiento, según el estado del área
  * (TEST-EDP-019):
  * - sin plan vigente ni borrador, «Empezar el plan» abre el asistente (el mismo verbo que la acción de la ficha);
- * - con plan vigente, «Ajustar el plan» crea la versión nueva desde la vigente y abre la estación, en un clic;
+ * - con plan vigente, «Ajustar el plan» crea la versión nueva desde la vigente y abre la estación, en un clic; si ya hay
+ *   una copia sin tocar de la vigente (DL-232 D-2: la API no la informa como borrador, porque no es un pendiente), la
+ *   vista del plan la abre en lugar de crear otra (un plan tiene un solo borrador);
  * - con borrador, «Seguir el borrador» lo abre donde quedó.
  * Usa la cadena de TB-09; no la reemplaza: la acción principal de la ficha sigue siendo una. Es solo de Entrenamiento:
  * la tarjeta de Nutrición lleva a la vista del plan (DL-193: sin asistente).

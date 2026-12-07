@@ -21,9 +21,11 @@
  * tarjetas, que vuelve a pedir solo lo que faltó; cada tarjeta y los indicadores dicen en su lugar qué parte les falta.
  */
 import {
+  cuentaDeLasSesiones,
   fechaCivil,
   NOMBRE_DEL_AREA,
   numero,
+  sesionesRealizadasEnPalabras,
   partesDeObservacion,
   PREGUNTAS_PROFESIONALES,
   sintesisDelResumen,
@@ -58,6 +60,7 @@ import { RegistroDiarioEnLaFicha } from '../graficos/registro-diario/registro-di
 import { LoQueContoAlEmpezar } from './lo-que-conto-en-pantalla';
 import { NotasRecientesDelEquipo } from './notas-del-equipo';
 import { TarjetasDeArea } from './resumen-area';
+import { useEntrenamientoDeLaVistaGeneral } from './lecturas-de-la-vista-general';
 import { TusNotas } from './tus-notas';
 import { IndicadoresDelResumen } from './resumen-indicadores';
 import { useDisponibles, type Disponibles } from './series';
@@ -391,6 +394,11 @@ function ActividadReciente({ observaciones, formato, onAbrirToma }: { observacio
   const { panel, asesoradoId, parametros } = useSeguimiento();
   const router = useRouter();
   const antesDeSalir = useAntesDeSalir();
+  // Crítica externa del 2026-12-07: la tarjeta de Entrenamiento decía 32 sesiones y este renglón 33 (contaba también las
+  // «no realizadas»). Ahora los dos cuentan de las mismas sesiones (API-PRJ-01, la lectura de la tarjeta, que se comparte
+  // en vuelo: no es otra petición) y lo dicen igual: «32 realizadas · 1 no realizada».
+  const conSesiones = panel.tipo === 'listo' && panel.datos.domains.training.available && !!panel.datos.domains.training.summary?.lastExecutionAt;
+  const { lectura: deEntrenamiento } = useEntrenamientoDeLaVistaGeneral(conSesiones);
   if (panel.tipo !== 'listo') return null;
   const d = panel.datos.domains;
   const volver = valorDeRetorno(parametros);
@@ -406,7 +414,13 @@ function ActividadReciente({ observaciones, formato, onAbrirToma }: { observacio
   const e = d.training.available ? d.training.summary : null;
   const a = d.anthropometry.available ? d.anthropometry.summary : null;
   if (n?.lastIntakeAt) renglones.push({ instante: n.lastIntakeAt, rotulo: `Comida registrada · ${formato.dia(n.lastIntakeAt)}`, valor: cuenta(n.registeredIntakes, 'registro', 'registros'), accion: 'Ver los registros', onIr: () => antesDeSalir(() => router.push(ruta('nutrition', 'registros'))) });
-  if (e?.lastExecutionAt) renglones.push({ instante: e.lastExecutionAt, rotulo: `Sesión de entrenamiento · ${formato.dia(e.lastExecutionAt)}`, valor: cuenta(e.registeredExecutions, 'sesión', 'sesiones'), accion: 'Ver las sesiones', onIr: () => antesDeSalir(() => router.push(ruta('training', 'ejecuciones'))) });
+  if (e?.lastExecutionAt) {
+    // Mientras la lectura de la tarjeta no llega (o si falla), la cuenta del resumen de la ficha, que incluye las «no
+    // realizadas»: por eso dice «registradas», no «sesiones».
+    const sesiones = deEntrenamiento.tipo === 'lista' ? cuentaDeLasSesiones(deEntrenamiento.datos.sessions) : null;
+    const valor = sesiones ? `${sesionesRealizadasEnPalabras(sesiones)} en el período` : cuenta(e.registeredExecutions, 'registrada', 'registradas');
+    renglones.push({ instante: e.lastExecutionAt, rotulo: `Sesión de entrenamiento · ${formato.dia(e.lastExecutionAt)}`, valor, accion: 'Ver las sesiones', onIr: () => antesDeSalir(() => router.push(ruta('training', 'ejecuciones'))) });
+  }
   if (a?.lastEvaluation) {
     const id = a.lastEvaluation.evaluationId;
     renglones.push({ instante: a.lastEvaluation.occurredAt, rotulo: `Toma antropométrica · ${formato.dia(a.lastEvaluation.occurredAt)}`, valor: cuenta(a.registeredEvaluations, 'toma', 'tomas'), accion: 'Ver la toma', onIr: () => onAbrirToma(id) });

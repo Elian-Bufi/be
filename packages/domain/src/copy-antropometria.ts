@@ -45,6 +45,12 @@ export const COPY_ANTROPOMETRIA = {
   explicacionDeRegistro:
     'Al registrarla pasa a formar parte de la historia de la persona y de su evolución. Después no se edita: si hace falta cambiar un valor, se corrige o se anula la medición, y queda constancia.',
   sinContenidoRegistrable: 'Una toma sin mediciones no se puede registrar.',
+  /** Crítica externa del 2026-12-07: una toma vacía no se guarda (quedaba como «Toma en preparación» sin nada adentro). */
+  sinMedicionesParaGuardar: 'Para guardar la toma, escribí al menos una medición.',
+  /** La edad propuesta: la de la toma anterior más los años completos desde entonces, para confirmar. */
+  edadPropuesta: (edad: number, anterior: number, fecha: string, anios: number) =>
+    `Propuesta: ${edad} años, la edad de la toma del ${fecha} (${anterior})${anios > 0 ? ` más ${anios === 1 ? '1 año completo' : `${anios} años completos`} desde entonces` : ''}. BE no guarda la fecha de nacimiento: confirmala antes de usarla.`,
+  usarLaEdadPropuesta: (edad: number) => `Usar ${edad} años`,
   registroHecho: 'Toma registrada. Ya forma parte de la evolución.',
   yaRegistrada: 'Esta toma ya está registrada. Para cambiar un valor, corregí o anulá la medición.',
 
@@ -181,6 +187,8 @@ export const COPY_ANTROPOMETRIA = {
   perimetrosEnLaFigura: 'Perímetros',
   plieguesEnLaFigura: 'Pliegues',
   medidasDeLaFigura: 'Medidas en la figura',
+  /** Con la pantalla angosta, los campos van en lista y sin la figura (crítica externa del 2026-12-07). */
+  medidasPorSitio: 'Medidas por sitio',
   // ─── «Mi evolución» por tareas (tanda del 2026-10-03) ───────────────────────────────────────
   queVer: 'Qué ver',
   vistaUltimaToma: 'Última toma',

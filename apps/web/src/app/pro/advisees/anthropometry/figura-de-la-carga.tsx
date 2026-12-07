@@ -153,6 +153,7 @@ export function FiguraDeLaCarga({
   activa,
   onActiva,
   onEscribir,
+  onEnLista,
 }: {
   sexo: SexoDeLaLamina;
   familia: FamiliaDeLaCarga;
@@ -162,12 +163,18 @@ export function FiguraDeLaCarga({
   activa: string | null;
   onActiva: (clave: string | null) => void;
   onEscribir: (clave: string, cambio: { valor?: string; unidad?: string }) => void;
+  /** Avisa si los campos quedaron en lista, sin la figura: el título de quien la contiene no la promete. */
+  onEnLista?: (enLista: boolean) => void;
 }) {
   const escena = useRef<HTMLDivElement>(null);
   const [ancho, setAncho] = useState(0);
   const [altos, setAltos] = useState<Readonly<Record<string, number>>>({});
   const [pie, setPie] = useState(0);
   const enLista = ancho < ESCENA_DE_LA_CARGA.anchoMinimo;
+  // Antes de pintar, como la medida: el título no llega a mostrar «en la figura» con la figura afuera, ni al revés.
+  useLayoutEffect(() => {
+    onEnLista?.(enLista);
+  }, [enLista, onEnLista]);
   // En lista, la composición da solo las tarjetas y su orden: se calcula al ancho de la maqueta.
   const comp = componerLaCarga({ sexo, familia, claves, ancho: enLista ? 880 : ancho, altosDeFilas: altos, pie });
 

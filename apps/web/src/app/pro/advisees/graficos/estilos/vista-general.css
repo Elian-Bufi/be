@@ -294,6 +294,14 @@
   font-size: inherit;
 }
 
+/* Mientras se lee lo nuevo desde la revisión: una barra quieta del alto del texto, en lugar de «nada nuevo» (DL-211). */
+.vg-ciclo__nuevo .vg-ciclo__esqueleto {
+  display: inline-block;
+  width: 9rem;
+  height: 0.7rem;
+  vertical-align: middle;
+}
+
 .vg-ciclo__sin-fecha {
   display: flex;
   align-items: center;

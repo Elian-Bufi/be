@@ -25,6 +25,9 @@ export type ModoDeLaMesa = 'persona' | 'pendiente';
 
 export const COPY_MESA = {
   teToca: 'Te toca a vos',
+  /** Los dos grupos de «Te toca a vos» (crítica externa del 2026-12-07; Dirección, 7/12). */
+  vencidas: 'Vencidas',
+  proximosDias: 'Próximos días',
   esperan: 'Esperan respuesta',
   personas: 'Personas',
   porPersona: 'Por persona',
@@ -73,6 +76,22 @@ export function porPersona<T extends Ordenable>(items: readonly T[]): PersonaDeL
     return { identityId, advisee: (pendientes[0] as T).advisee, pendientes };
   });
   return personas.sort((a, b) => compararFilas(a.pendientes[0] as T, b.pendientes[0] as T));
+}
+
+// ─── Vencidas y próximos días (crítica externa del 2026-12-07; Dirección, 7/12) ────────────────────────────────────
+
+/** Una revisión vencida: lo único de «Te toca a vos» que tiene un atraso en días. */
+export const estaVencido = (p: Pick<PendienteDeCartera, 'kind'>): boolean => p.kind === 'REVIEW_OVERDUE';
+
+/**
+ * Lo que va después de «Vencidas»: cuántas y la más atrasada, en días («2 revisiones, la más atrasada hace 9 días»). Los
+ * días son los que dice la API (`daysOverdue`), los mismos de cada fila.
+ */
+export function encabezadoDeVencidas(vencidas: readonly Pick<PendienteDeCartera, 'daysOverdue'>[]): string {
+  const n = vencidas.length;
+  const mas = Math.max(0, ...vencidas.map((p) => p.daysOverdue ?? 0));
+  const cuantas = n === 1 ? '1 revisión' : `${n} revisiones`;
+  return `${cuantas}, ${n === 1 ? 'hace' : 'la más atrasada hace'} ${mas} ${mas === 1 ? 'día' : 'días'}`;
 }
 
 /** Un pendiente, por sus identificadores: el tipo, el área y la persona. Sin nombres (el lugar del cajón, TB-12). */

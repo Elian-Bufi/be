@@ -222,14 +222,18 @@ export function aplicarPresetDeBe(x: PrescripcionEntrada, p: PresetDePrescripcio
   };
 }
 
+/**
+ * «Plantillas», el nombre de la navegación («Plantillas y habituales»), en todo el editor (crítica externa del
+ * 2026-12-07; el 30/11 Dirección había cambiado «Presets» por «Modelos» para no usar anglicismos: sigue sin ellos).
+ */
 export const COPY_PRESETS = {
-  galeria: 'Modelos',
+  galeria: 'Plantillas',
   deBe: 'De BE · punto de partida',
-  tuyos: 'Tuyos',
+  tuyos: 'Tuyas',
   rotuloDeBe: 'De BE',
   noEsRecomendacion: 'punto de partida, no una recomendación',
   usar: 'Usar',
-  nadaElegido: 'Elegí un modelo para ver qué trae.',
+  nadaElegido: 'Elegí una plantilla para ver qué trae.',
   aplicarA: (nombre: string, donde: string) => `Aplicar «${nombre}» a ${donde}`,
   alcance: 'A qué se aplica',
   esteEjercicio: 'Este ejercicio',
@@ -251,8 +255,8 @@ export const COPY_PRESETS = {
   estructuraReemplaza: 'Se reemplazan solo las sesiones sin nada escrito (sin ejercicios, indicaciones ni días). Las demás quedan.',
   tuyosPlantillas: 'Tus plantillas',
   tuyosSesiones: 'Tus sesiones habituales',
-  sinTuyos: 'Todavía no guardaste ninguno. Con «Guardar como modelo», en el «⋯» de la barra, quedan acá.',
-  tuyosNoSeLeyeron: 'No pudimos leer tus modelos. Los de BE se pueden usar igual.',
+  sinTuyos: 'Todavía no guardaste ninguna. Con «Guardar como plantilla», en el «⋯» de la barra, quedan acá.',
+  tuyosNoSeLeyeron: 'No pudimos leer tus plantillas. Las de BE se pueden usar igual.',
   prescripcionesPropiasMasAdelante: 'Tus prescripciones propias llegan con la próxima actualización del servidor.',
   // DL-203: el preset en la intensidad del plan.
   sinEsfuerzo: 'sin esfuerzo',

@@ -7,6 +7,7 @@ import { ZONA_POR_DEFECTO } from '../nutricion/zona';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ProcesoService } from '../proceso/proceso.service';
 import { nombreDelPar, nombresDeAsesoradosPorPar } from '../vinculo/lectura';
+import { copiaSinTocar } from './borrador-sin-tocar';
 import { asesoradosCerradosConFinalizar, procesosConAplicacionPosterior } from './hechos-de-revision';
 
 type Tx = Prisma.TransactionClient;
@@ -31,6 +32,9 @@ type Tx = Prisma.TransactionClient;
  *   lugar de varias consultas por persona y área. Los dos hechos de TB-13 se leen igual (TA-62). El resultado por par es
  *   el mismo; lo fija `test/integration/cartera-por-conjuntos.int-spec.ts` contra la copia congelada de la lectura
  *   persona por persona de `main`, con TB-13.
+ * - DL-232 D-2 (a ratificar): un borrador que sigue siendo la copia exacta de la versión vigente no es un pendiente
+ *   (`borrador-sin-tocar.ts`). La copia congelada no conoce la regla y no se toca: esa prueba siembra borradores con un
+ *   cambio, y la regla se prueba aparte (`test/integration/borrador-sin-tocar.int-spec.ts`).
  */
 /** Período de actividad en fechas civiles (inclusive), `null` = sin cota de ese lado. Se recorta en la zona por defecto. */
 export interface PeriodoCivil {
@@ -194,6 +198,8 @@ async function leerHechosPorConjuntos(tx: Tx, procesos: ProcesoService, profesio
   const planificacion = conPares(PLANIFICACION);
 
   // a) El borrador pendiente de cada plan: el más antiguo posterior a la activación vigente (o cualquiera, sin activación).
+  //    DL-232 D-2: una copia sin tocar de la vigente (la que crean «Ajustar el plan» o «Nueva versión» al abrirse) no es
+  //    un pendiente; en la misma sentencia, sin una consulta más.
   const borradores = new Map<string, Date>();
   for (const alcance of planificacion) {
     const t = TABLAS_DE_PLAN[alcance];
@@ -206,6 +212,7 @@ async function leerHechosPorConjuntos(tx: Tx, procesos: ProcesoService, profesio
          AND p."asesorado_id" = ANY(${ids[alcance]}::uuid[])
          AND v."estado" = 'BORRADOR'
          AND (e."momento_de_activacion" IS NULL OR v."momento_de_registro" > e."momento_de_activacion")
+         AND NOT ${copiaSinTocar(alcance)}
        ORDER BY p."asesorado_id", v."momento_de_registro" ASC, v."id" ASC`;
     for (const f of filas) borradores.set(clavePar(f.asesoradoId, alcance), f.momentoDeRegistro);
   }
