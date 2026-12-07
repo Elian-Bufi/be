@@ -337,7 +337,10 @@ test('las migraciones y el documento de fuentes son exactamente lo que produce e
   assert.equal(leer('prisma', 'migrations', CARPETA_DE_EJERCICIOS, 'migration.sql'), sqlDeEjercicios(ejercicios));
   assert.equal(leer('prisma', 'migrations', CARPETA_DE_ALIMENTOS, 'migration.sql'), sqlDeAlimentos(alimentos));
   assert.equal(leer('prisma', 'migrations', CARPETA_DE_CORRECCIONES, 'migration.sql'), sqlDeCorrecciones(correcciones, alimentos));
-  assert.equal(leer('docs', 'catalogo', 'FUENTES.md'), fuentesEnMarkdown(ejercicios, alimentos, correcciones));
+  // Con las atribuciones de las ampliaciones de ejercicios (DL-234), que tienen su propia migración.
+  const ampliaciones = [JSON.parse(leer('prisma', 'datos', 'catalogo-base', 'ejercicios-ampliacion-1.json'))];
+  assert.equal(leer('docs', 'catalogo', 'FUENTES.md'), fuentesEnMarkdown(ejercicios, alimentos, correcciones, ampliaciones));
+  assert.ok(fuentesEnMarkdown(ejercicios, alimentos, correcciones, ampliaciones).startsWith(fuentesEnMarkdown(ejercicios, alimentos, correcciones)), 'las ampliaciones solo se suman al final');
   // Y producirlo dos veces da el mismo texto.
   assert.equal(sqlDeEjercicios(ejercicios), sqlDeEjercicios(JSON.parse(JSON.stringify(ejercicios))));
   assert.equal(sqlDeAlimentos(alimentos), sqlDeAlimentos(JSON.parse(JSON.stringify(alimentos))));

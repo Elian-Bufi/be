@@ -54,6 +54,12 @@ const RECURSO = 'EjercicioDeCatalogo';
  * el comando del operador sino la consola, con quién (su identidad y su nombre administrativo).
  */
 export const VIA_ADMINISTRACION = 'ADMINISTRACION';
+/**
+ * DL-234: la fuente de la primera versión de un ejercicio propio del catálogo de BE, sembrado por una migración porque wger
+ * no tiene uno equivalente (`scripts/catalogo-base/generar-ejercicios-ampliacion.mjs`). Es CONTROLLED_IMPORT sin
+ * profesional, como lo de Administración, pero no lo cargó nadie desde la consola: su origen es «BE».
+ */
+export const FUENTE_PROPIA_DE_BE = 'catalogo-propio-de-be';
 
 /** El ejercicio `e` es del catálogo de todos: cualquiera que no cargó a mano un profesional. */
 const DE_TODOS = Prisma.sql`e."procedencia" <> 'PROFESSIONAL_MANUAL'`;
@@ -75,6 +81,8 @@ interface FilaBase {
   readonly disponible: boolean;
   readonly procedencia: string;
   readonly deAdministracion: boolean;
+  /** DL-234: un ejercicio propio del catálogo de BE, sembrado por una migración porque wger no tiene uno equivalente. */
+  readonly propioDeBe: boolean;
   readonly cambios: number;
   readonly creado: Date;
   readonly actualizado: Date;
@@ -566,6 +574,7 @@ export class EjerciciosDeTodosService {
       SELECT e."id"::text AS "ejercicioId", v."id"::text AS "versionId", v."nombre", (v."disponibilidad" = 'DISPONIBLE') AS "disponible",
              e."procedencia"::text AS "procedencia", e."momento_de_registro" AS "creado",
              COALESCE((SELECT r."procedencia" ->> 'via' FROM "version_de_ejercicio" r WHERE r."ejercicio_id" = e."id" AND r."predecesora_id" IS NULL) = ${VIA_ADMINISTRACION}, FALSE) AS "deAdministracion",
+             COALESCE((SELECT r."procedencia" ->> 'fuente' FROM "version_de_ejercicio" r WHERE r."ejercicio_id" = e."id" AND r."predecesora_id" IS NULL) = ${FUENTE_PROPIA_DE_BE}, FALSE) AS "propioDeBe",
              ((SELECT count(*) FROM "version_de_ejercicio" x WHERE x."ejercicio_id" = e."id")
               + (SELECT count(*) FROM "clasificacion_de_ejercicio" x WHERE x."ejercicio_id" = e."id")
               + (SELECT count(*) FROM "asignacion_de_zonas_de_ejercicio" x WHERE x."ejercicio_id" = e."id")
@@ -599,7 +608,7 @@ export class EjerciciosDeTodosService {
           version: `v${f.cambios}`,
           name: f.nombre,
           available: f.disponible,
-          origin: f.procedencia === 'BE_SYNTHETIC_SEED' ? 'DEMO' : f.deAdministracion ? 'ADMINISTRATION' : 'WGER',
+          origin: f.procedencia === 'BE_SYNTHETIC_SEED' ? 'DEMO' : f.deAdministracion ? 'ADMINISTRATION' : f.propioDeBe ? 'BE' : 'WGER',
           alternativeNames: nombres
             .filter((n) => n.ejercicioId === f.ejercicioId)
             .map((n) => ({ nameId: n.id, name: n.nombre, language: n.idioma, region: n.region, origin: ORIGEN_DEL_NOMBRE[n.origen] })),

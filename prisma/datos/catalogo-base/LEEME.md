@@ -9,6 +9,8 @@ WP-CATALOGO-BASE, DEUDA_LEGAJO **DL-141**, tramos 2 (ejercicios, D-3) y 3 (alime
 | `ejercicios.json` | 186 ejercicios de **wger** (https://wger.de/), con la licencia y la autoría de cada texto |
 | `alimentos.json` | 385 alimentos de **USDA FoodData Central · SR Legacy** (dominio público), y los nombres que se suman a los 8 de DL-119 |
 | `correcciones.json` | La correspondencia con la fuente (encargo de Dirección del 2026-10-19, bloque 4): los cortes vacunos revisados contra dos fuentes de cortes, con su nombre fiel y su condición (directa o aproximada), y los nombres alternativos retirados o sumados con el mismo criterio |
+| `ejercicios-ampliacion-1.json` | DL-234 (2026-12-07): 41 ejercicios nuevos, 33 de **wger** con el mismo formato que `ejercicios.json` y 8 **propios de BE** (`propiosDeBe`), cada uno con su clasificación y su propuesta de zonas. Su migración la escribe `scripts/catalogo-base/generar-ejercicios-ampliacion.mjs` |
+| `alimentos-del-recetario.json` | Los alimentos que el Recetario de BE necesitaba (2026-11-26), con su migración propia (`generar-alimentos-del-recetario.mjs`) |
 
 ## De dónde salió cada cosa
 
@@ -79,6 +81,20 @@ WP-CATALOGO-BASE, DEUDA_LEGAJO **DL-141**, tramos 2 (ejercicios, D-3) y 3 (alime
 migración nueva (y, para un ítem ya sembrado, una versión nueva: REG-06-99 a 101). Así se hizo la primera:
 `correcciones.json` → `20261019210000_catalogo_base_correspondencia_de_cortes`. Un cambio más es otro archivo de
 correcciones y otra carpeta, nunca esta migración regenerada.
+
+**Una ampliación del catálogo de ejercicios** (DL-234) también es otro archivo y otra migración:
+1. Bajar wger a una carpeta nueva (`descargar-wger.mjs`) y curar el archivo nuevo: los de wger como en `ejercicios.json`,
+   con su `clasificacion` (en castellano, con los valores de `clasificacion-de-ejercicios.csv`) y sus `zonasPropuestas`;
+   los que wger no tiene, en `propiosDeBe`, con una `clave` que no cambia y por qué no son de wger (`sinWger`).
+2. Completar: `node scripts/catalogo-base/completar-con-las-fuentes.mjs --wger <carpeta-wger> --ejercicios ejercicios-ampliacion-1.json`.
+3. Generar: `node scripts/catalogo-base/generar-ejercicios-ampliacion.mjs` (la migración) y `generar-migracion.mjs` (las
+   atribuciones en `FUENTES.md`). Con `--zonas <carpeta>`, el primero escribe además el archivo de zonas para el comando
+   de curaduría y la tabla para que Dirección las revise. Las zonas y las imágenes nunca van en la migración.
+4. Probar: `node --test scripts/ejercicios-ampliacion.test.mjs scripts/catalogo-base.test.mjs`.
+
+Los propios de BE son CONTROLLED_IMPORT sin profesional y sin ítem externo, como lo que carga Administración (DL-207), con
+la fuente `catalogo-propio-de-be` y un UUID v5 en el espacio «be.catalogo-propio-de-be». No son BE_SYNTHETIC_SEED: eso es
+la demostración, que producción no ofrece.
 
 ## Qué hace la migración
 

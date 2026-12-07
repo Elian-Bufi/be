@@ -10850,3 +10850,73 @@ origen (`origenDePlantilla` queda en `null`). Guardarlo pide decidir cómo va en
 3. Que el orden de los ítems y la medida casera no cuenten como adaptación, y una nota sí.
 4. Que quitar todos los ítems de una opción de receta la devuelva a la porción al guardar (es lo mismo que «Volver a la
    receta»).
+
+## DL-234 — Ampliación 1 del catálogo de ejercicios: 41 nuevos, 33 de wger y 8 propios de BE
+
+**Prioridad:** media (aprobada por Dirección el 2026-12-07) · DL-141 (catálogo base: D-1, D-2 y D-6) · DL-197 (la
+clasificación) · DL-207 (los ejercicios de todos en Administración) · UF-09 (la demostración no se ofrece en producción) ·
+REG-06-112 · INV-06-143 · **Estado:** programada en `catalogo/ejercicios-nuevos`, sin integrar · a ratificar por Dirección.
+
+**Qué pidió Dirección.** Sumar los ejercicios de uso diario que faltaban según la auditoría del catálogo del 2026-12-01:
+34 de la tabla de su §3 (todas las filas menos la 3, la 13, la 20, la 22, la 37 y la 40, que todavía no tienen imagen),
+5 de la «segunda fila» (sentadilla péndulo, máquina de esquí, muscle-up en anillas, muscle-up en barra y L-sit) y 2 de
+Hyrox (arrastre de trineo con soga y zancada con bolsa de arena).
+
+**Lo programado.**
+- **Datos y migración.** `prisma/datos/catalogo-base/ejercicios-ampliacion-1.json` → `scripts/catalogo-base/generar-ejercicios-ampliacion.mjs`
+  → `20261207120000_catalogo_de_ejercicios_ampliacion_1`. Es otro archivo y otra migración, como los alimentos del
+  Recetario: la del catálogo base ya está aplicada y no se regenera. Solo agrega filas, y cada inserción saltea lo que ya
+  está.
+- **Los 33 de wger.** La misma siembra y la misma procedencia que el tramo 2 (ítem externo, D-1: si un profesional ya
+  importó alguno, se usa ese y no se crea otro), con la marca «WP-CATALOGO-BASE · DL-234 · ampliación 1». Salen de la
+  descarga de wger del 2026-12-01, la misma de la auditoría; `completar-con-las-fuentes.mjs` ahora acepta `--ejercicios`
+  para completar otro archivo. Los identificadores son los de `idDeEjercicio` (UUID v5, «be.dl-141.catalogo-base»).
+- **Los 8 propios de BE** (wger no tiene un equivalente limpio): abducción de cadera en polea, estocada lateral, buenos
+  días con barra, press de banca en máquina Smith, lanzamiento rotacional de balón medicinal contra la pared, muscle-up en
+  anillas, arrastre de trineo con soga y zancada con bolsa de arena. Son CONTROLLED_IMPORT sin profesional y sin ítem
+  externo, como lo que carga Administración (DL-207), y no BE_SYNTHETIC_SEED, que producción no ofrece (UF-09). Su
+  procedencia dice `fuente: catalogo-propio-de-be`, su clave y por qué no es de wger; el identificador es UUID v5 en el
+  espacio «be.catalogo-propio-de-be», a partir de la clave. Si la base ya tiene un ejercicio de todos con el mismo nombre
+  (comparado sin tildes ni mayúsculas, como lo compara Administración), ese no se crea.
+- **La clasificación** de los 41 va en la misma migración, como la primera de cada uno: propuesta de BE, a validar (como
+  ET1-D12). Uno que ya tenía una no se toca.
+- **Las zonas y las imágenes no van en la migración.** La propuesta de zonas está en los datos, con su fuente
+  («auditoría» o «propuesta»); `generar-ejercicios-ampliacion.mjs --zonas <carpeta>` escribe el archivo del comando de
+  curaduría y la tabla para revisarlo. Las imágenes (41, generadas por IA, revisión técnica pendiente) tienen su
+  manifiesto aparte, para el mismo comando.
+- **Administración** muestra «Propio de BE» (origen `BE`) en la consola de ejercicios de todos: sin eso, los propios
+  decían «De wger».
+- **Fuentes.** `docs/catalogo/FUENTES.md` suma la atribución de los 33 de wger (D-6) en una sección de la ampliación.
+- **Pruebas.** `scripts/ejercicios-ampliacion.test.mjs` (contenido, nombres que no repiten ninguno del catálogo,
+  clasificación con los valores del dominio, zonas válidas para la curaduría y la migración tal cual sale del generador),
+  `scripts/catalogo-base.test.mjs` (el documento de fuentes con la ampliación), `catalogo-ampliacion.int-spec.ts` (la
+  siembra entera e idempotente y el buscador) y `ejercicios-de-todos.int-spec.ts` (TEST-CEJ-05: el origen).
+
+**Decisiones tomadas acá.**
+1. El 423 de wger es el muscle-up **en barra** (su material es «Pull-up bar» y la descripción habla de la barra): va en
+   «Muscle-up en barra», y el de anillas queda como propio de BE. El pedido los tenía al revés.
+2. Fila 6: el 1723 «Glute Kickback (Machine)» y no el 1132, cuya descripción en wger es la extensión de cadera en GHD.
+3. Fila 19: el 2633, el curl en máquina con atril, que es la máquina de la imagen, y no el 1424.
+4. Donde la auditoría dejaba elegir: el 139 (fila 4), el 1548 (fila 18), el 683 (fila 23) y el 1447 (fila 27).
+5. El grupo es la categoría de wger, salvo en los tres levantamientos olímpicos (cargada de potencia, arranque y envión),
+   que wger pone en Pecho, Espalda y Hombros: van en Piernas.
+6. La escaladora y la máquina de esquí quedan sin zonas, por el criterio del cardio por tiempo del 2026-12-01 (la
+   auditoría le proponía a la escaladora tres secundarias).
+7. Los 7 que no estaban en la tabla de §3 (la segunda fila y Hyrox): nombres, alternativos, equipamiento, patrón y zonas
+   son una propuesta de Claude.
+
+**Lo que queda anotado.**
+- Las zonas y las imágenes se cargan con el comando de curaduría en cada ambiente, con la autorización de Dirección (en
+  test, con la IP de la base abierta mientras dura).
+- Si en un ambiente un profesional ya había importado alguno de los 33, su identificador no es el de `idDeEjercicio`: el
+  comando lo dice en seco («No hay un ejercicio…») y esa fila se carga aparte. Lo mismo con un propio que no se creó porque
+  ya había uno con su nombre.
+- 21 de las 41 imágenes son horizontales (1374 × 1145): la curaduría las acepta con un aviso.
+- Siguen pendientes las filas 3, 13, 20, 22, 37 y 40 de §3, el resto de la segunda fila y los nombres alternativos que
+  faltan en ejercicios que ya están (el final de §3 de la auditoría).
+
+**A ratificar por Dirección.**
+1. Los nombres, los alternativos y la clasificación de los 41, sobre todo los de los 7 propuestos.
+2. El muscle-up: el 423 en barra y el de anillas como propio.
+3. Que los propios de BE sean CONTROLLED_IMPORT con la fuente «catalogo-propio-de-be», y que la consola diga «Propio de BE».
+4. Las zonas propuestas, antes de cargarlas.

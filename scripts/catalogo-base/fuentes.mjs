@@ -57,7 +57,40 @@ function correspondenciaEnMarkdown(alimentos, correcciones) {
   ];
 }
 
-export function fuentesEnMarkdown(ejercicios, alimentos, correcciones) {
+/** La fila de un ejercicio de wger en la tabla de atribuciones. */
+function filaDeEjercicio(fe, e) {
+  // La traducción de wger al castellano se cita si BE la usa: como nombre o como nombre alternativo.
+  const comoAlternativo = nombresAlternativosDeEjercicio(e).some((n) => n.origen === 'PROVEEDOR' && n.idioma === 'ES');
+  const castellano = baseDelNombre(e).idioma === 'es' ? texto(fe, e.traducciones.es) : `propio de BE, del inglés${comoAlternativo ? `; alternativo: ${texto(fe, e.traducciones.es)}` : ''}`;
+  const datos = `${licencia(fe, e.wger.licencia.wger)} · ${e.wger.licencia.autoria ? celda(e.wger.licencia.autoria) : 'sin autoría declarada en wger'}`;
+  return `| ${celda(e.nombre)} | [${e.wgerId}](${fe.api}${e.wgerId}/) | ${castellano} | ${texto(fe, e.traducciones.en)} | ${datos} |`;
+}
+
+/**
+ * Una ampliación del catálogo de ejercicios (DL-234): sus ejercicios de wger, con la misma atribución que los del catálogo
+ * base, y sus ejercicios propios de BE, que no vienen de ninguna fuente externa.
+ */
+function ampliacionEnMarkdown(a, numero) {
+  const fe = a.fuente;
+  const cuantosDeWger = a.ejercicios.filter((e) => e.origenDelNombre === 'WGER').length;
+  return [
+    `### Ejercicios · ampliación ${numero}`,
+    '',
+    `- **Siembra:** «${celda(a.siembra)}», en una migración propia: la del catálogo base no se regenera.`,
+    `- **Qué se tomó de wger:** de ${a.ejercicios.length} ejercicios, lo mismo que en el catálogo base. ${cuantosDeWger} nombres en castellano son la traducción de`,
+    `  wger revisada; los otros ${a.ejercicios.length - cuantosDeWger} son traducciones propias de BE del nombre en inglés, y se comparten con su misma licencia.`,
+    `- **Consulta:** ${fe.api} (cada ejercicio, por su número), el ${fe.descargadoEl}.`,
+    `- **Propios de BE (${a.propiosDeBe.length}):** ${a.propiosDeBe.map((p) => celda(p.nombre)).join(', ')}. wger no tiene un equivalente limpio: no`,
+    '  vienen de ninguna fuente externa.',
+    '',
+    '| Ejercicio en BE | wger | Nombre en castellano | Nombre en inglés | Datos del ejercicio |',
+    '|---|---|---|---|---|',
+    ...a.ejercicios.map((e) => filaDeEjercicio(fe, e)),
+    '',
+  ];
+}
+
+export function fuentesEnMarkdown(ejercicios, alimentos, correcciones, ampliaciones = []) {
   const fe = ejercicios.fuente;
   const fa = alimentos.fuente;
   const cuantosDeWger = ejercicios.ejercicios.filter((e) => e.origenDelNombre === 'WGER').length;
@@ -104,14 +137,9 @@ export function fuentesEnMarkdown(ejercicios, alimentos, correcciones) {
     '',
     '| Ejercicio en BE | wger | Nombre en castellano | Nombre en inglés | Datos del ejercicio |',
     '|---|---|---|---|---|',
-    ...ejercicios.ejercicios.map((e) => {
-      // La traducción de wger al castellano se cita si BE la usa: como nombre o como nombre alternativo.
-      const comoAlternativo = nombresAlternativosDeEjercicio(e).some((n) => n.origen === 'PROVEEDOR' && n.idioma === 'ES');
-      const castellano = baseDelNombre(e).idioma === 'es' ? texto(fe, e.traducciones.es) : `propio de BE, del inglés${comoAlternativo ? `; alternativo: ${texto(fe, e.traducciones.es)}` : ''}`;
-      const datos = `${licencia(fe, e.wger.licencia.wger)} · ${e.wger.licencia.autoria ? celda(e.wger.licencia.autoria) : 'sin autoría declarada en wger'}`;
-      return `| ${celda(e.nombre)} | [${e.wgerId}](${fe.api}${e.wgerId}/) | ${castellano} | ${texto(fe, e.traducciones.en)} | ${datos} |`;
-    }),
+    ...ejercicios.ejercicios.map((e) => filaDeEjercicio(fe, e)),
     '',
+    ...ampliaciones.flatMap((a, i) => ampliacionEnMarkdown(a, i + 1)),
   ];
   return `${lineas.join('\n')}`;
 }

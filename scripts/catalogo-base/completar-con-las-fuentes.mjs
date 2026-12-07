@@ -11,6 +11,8 @@
  *   node scripts/catalogo-base/completar-con-las-fuentes.mjs --usda <carpeta con los CSV de SR Legacy> --wger <carpeta con lo bajado de wger>
  *   node scripts/catalogo-base/completar-con-las-fuentes.mjs ... --verificar   (no escribe: falla si algo no coincide)
  * Se puede pasar solo una de las dos fuentes. Ver prisma/datos/catalogo-base/LEEME.md.
+ * Con `--ejercicios <archivo>` completa otro archivo de ejercicios de la misma carpeta, con la misma forma (por ejemplo
+ * `ejercicios-ampliacion-1.json`, DL-234): una ampliación es otro archivo y otra migración, nunca ejercicios.json cambiado.
  *
  * Solo módulos nativos de Node 22. `food_nutrient.csv` (unos 36 MB) se lee línea a línea y solo se guardan los
  * nutrientes de los alimentos curados: nunca se carga entero en memoria.
@@ -32,8 +34,9 @@ const valorDe = (nombre) => {
 const carpetaUsda = valorDe('--usda');
 const carpetaWger = valorDe('--wger');
 const verificar = argumentos.includes('--verificar');
-if (!carpetaUsda && !carpetaWger) {
-  console.error('Uso: node scripts/catalogo-base/completar-con-las-fuentes.mjs [--usda <carpeta>] [--wger <carpeta>] [--verificar]');
+const archivoDeEjercicios = valorDe('--ejercicios') ?? 'ejercicios.json';
+if ((!carpetaUsda && !carpetaWger) || !/^[\w.-]+\.json$/.test(archivoDeEjercicios)) {
+  console.error('Uso: node scripts/catalogo-base/completar-con-las-fuentes.mjs [--usda <carpeta>] [--wger <carpeta>] [--ejercicios <archivo.json>] [--verificar]');
   process.exit(2);
 }
 
@@ -144,7 +147,7 @@ const IDIOMA_INGLES = 2;
 const IDIOMA_CASTELLANO = 4;
 
 function completarWger(carpeta) {
-  const archivo = join(DATOS, 'ejercicios.json');
+  const archivo = join(DATOS, archivoDeEjercicios);
   const datos = JSON.parse(readFileSync(archivo, 'utf8'));
   const deWger = new Map();
   for (const f of readdirSync(carpeta).filter((x) => /^exerciseinfo-\d+\.json$/.test(x))) {

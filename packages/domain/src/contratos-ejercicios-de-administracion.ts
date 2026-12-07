@@ -36,9 +36,10 @@ export const LARGO_DEL_NOMBRE_DE_EJERCICIO = 120;
 
 /**
  * De dónde viene un ejercicio del catálogo de todos: lo cargó Administración, vino de wger (el catálogo base o lo importó un
- * profesional, que es de todos por DL-141 D-1) o es de demostración (solo `test` y desarrollo lo ofrecen, UF-09).
+ * profesional, que es de todos por DL-141 D-1), es de demostración (solo `test` y desarrollo lo ofrecen, UF-09) o es un
+ * ejercicio propio del catálogo de BE que sembró una migración porque wger no tiene uno equivalente (DL-234).
  */
-export const OrigenDeEjercicioDeTodosSchema = z.enum(['ADMINISTRATION', 'WGER', 'DEMO']);
+export const OrigenDeEjercicioDeTodosSchema = z.enum(['ADMINISTRATION', 'WGER', 'DEMO', 'BE']);
 export type OrigenDeEjercicioDeTodos = z.infer<typeof OrigenDeEjercicioDeTodosSchema>;
 
 /** Un nombre alternativo como se pide: el nombre, el idioma y, si es de un país, su código ISO 3166-1 alfa-2. */
@@ -267,7 +268,7 @@ export const COPY_EJERCICIOS_EN_ADMINISTRACION = {
   verMas: 'Ver más',
   editar: 'Editar',
   dadoDeBaja: 'Dado de baja',
-  origen: { ADMINISTRATION: 'Cargado por Administración', WGER: 'De wger', DEMO: 'De demostración' } as const satisfies Record<OrigenDeEjercicioDeTodos, string>,
+  origen: { ADMINISTRATION: 'Cargado por Administración', WGER: 'De wger', DEMO: 'De demostración', BE: 'Propio de BE' } as const satisfies Record<OrigenDeEjercicioDeTodos, string>,
   sinZonas: 'Sin zonas',
   sinClasificar: 'Sin clasificar',
   conImagen: 'Con imagen',
