@@ -15,6 +15,7 @@
  */
 import {
   COPY_ANTROPOMETRIA as C,
+  loQueFaltaParaCalcular,
   loQuePideEnPalabras,
   loQueVaADar,
   medicionesDelPrograma,
@@ -44,6 +45,7 @@ export function EleccionDeMetodos({
   sexo,
   deLaUltimaToma,
   leidos,
+  conDato,
   onCambiar,
 }: {
   programas: readonly ProgramaDeResultado[];
@@ -55,6 +57,8 @@ export function EleccionDeMetodos({
   deLaUltimaToma: boolean;
   /** `false` si los métodos no se pudieron leer: la toma muestra el protocolo entero. */
   leidos: boolean;
+  /** Las mediciones con un valor escrito: con ellas, cada método dice qué le falta o que está listo. */
+  conDato: ReadonlySet<string>;
   onCambiar: (elegidos: readonly string[], conFraccionamiento: boolean) => void;
 }) {
   const id = useId();
@@ -90,6 +94,8 @@ export function EleccionDeMetodos({
             {enOrden.map((p) => {
               const pide = medicionesDelPrograma(p.clave, sexo, conFraccionamiento);
               const da = loQueVaADar(p.clave, conFraccionamiento);
+              // Crítica externa del 2026-12-07: además de qué pide, qué le falta con lo escrito (o que ya está listo).
+              const falta = loQueFaltaParaCalcular(pide, conDato);
               return (
                 <li key={p.clave} className="metodo-elegido" data-metodo-elegido={p.clave}>
                   <div className="metodo-elegido__cabecera">
@@ -100,6 +106,10 @@ export function EleccionDeMetodos({
                   </div>
                   <p className="metodo-elegido__pide">
                     <span className="metodo-elegido__rotulo">Pide</span> {loQuePideEnPalabras(pide)}
+                  </p>
+                  <p className={`metodo-elegido__falta${falta.listo ? ' metodo-elegido__falta--listo' : ''}`} data-lo-que-falta={falta.listo ? 'nada' : String(falta.faltan.length)}>
+                    <Icono nombre={falta.listo ? 'tilde' : 'info'} tamano={15} />
+                    <span>{conNumerosPegados(falta.texto)}</span>
                   </p>
                   <p className="metodo-elegido__da">
                     <span className="metodo-elegido__rotulo">Vas a obtener</span> {da.join(' · ')}

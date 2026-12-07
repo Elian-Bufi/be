@@ -20,6 +20,7 @@
 import {
   COPY_ANTROPOMETRIA,
   COPY_GUARDADO,
+  edadPropuesta,
   ETIQUETA_DE_FAMILIA,
   ETIQUETA_DE_ORIGEN,
   FAMILIA_DE_METRICA,
@@ -45,7 +46,7 @@ import {
   type MetricaDelProtocolo,
   type SexoDeLaLamina,
 } from '@be/domain';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AvisoFlotante } from '../../../../components/ayuda';
 import { DialogoDeConfirmacion } from '../../../../components/dialogo';
 import { EnPartes, conNumerosPegados } from '../../../../components/en-partes';
@@ -53,7 +54,7 @@ import { Aviso, Campo } from '../../../../components/formulario';
 import { Icono } from '../../../../components/icono';
 import { api, nuevaClaveDeIdempotencia, type Resultado } from '../../../../lib/api';
 import { ClavesPorPedido } from '../../../../lib/clave-de-intento';
-import { fecha, numeroEnCampo } from '../../../../lib/formato';
+import { diaDelAnioEnCurso, fecha, numeroEnCampo } from '../../../../lib/formato';
 import { mensajeDeFallo, useClaveDeIntento } from '../../../../lib/intento';
 import { useCambiosSinGuardar } from '../marco-del-area';
 import { EstadoDeLectura, useAntropometria } from './antropometria';
@@ -162,6 +163,35 @@ interface MetodosDeLaCarga {
   readonly habituales: readonly string[];
 }
 
+/**
+ * La edad de la última toma registrada y su fecha civil, para proponer la de esta (crítica externa del 2026-12-07). BE no
+ * guarda la fecha de nacimiento: sin una edad en la toma anterior, no se propone nada. Se lee una sola vez, recién cuando
+ * la toma pide la edad y todavía no la tiene; si la lectura falla, tampoco se propone (no es un error de la pantalla).
+ */
+function useEdadDeLaTomaAnterior(hacePropuesta: boolean): { readonly edad: number; readonly fecha: string } | null {
+  const { token, asesoradoId, sesionPerdida } = useAntropometria();
+  const [anterior, setAnterior] = useState<{ readonly edad: number; readonly fecha: string } | null>(null);
+  const pedida = useRef(false);
+  useEffect(() => {
+    if (!hacePropuesta || pedida.current) return;
+    pedida.current = true;
+    void (async () => {
+      const tomas = await todasLasPaginas((f) => api.listarEvaluacionesAntropometricas(token, asesoradoId, f));
+      if (sesionPerdida(tomas) || !tomas.ok) return;
+      // La anterior es la última registrada; si no midió la edad, no se busca más atrás ni se propone nada.
+      const ultima = tomas.datos.data.filter((t) => t.state === 'REGISTERED').sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))[0];
+      if (!ultima || !ultima.summary.metrics.includes('edad')) return;
+      const detalle = await api.consultarEvaluacionAntropometrica(token, ultima.evaluationId);
+      if (sesionPerdida(detalle) || !detalle.ok) return;
+      // La vigente (una corregida vale con su corrección; una anulada no vale), en años. Su día, en la misma hora local que
+      // el momento de esta toma (el campo datetime-local): así los años completos se cuentan entre dos fechas comparables.
+      const edad = valoresParaLaCadena(detalle.datos.data.measurements).valores.edad;
+      if (typeof edad === 'number') setAnterior({ edad, fecha: paraElCampo(detalle.datos.data.occurredAt).slice(0, 10) });
+    })();
+  }, [hacePropuesta, token, asesoradoId, sesionPerdida]);
+  return anterior;
+}
+
 /** @param vuelta el enlace a «Tomas»: mientras se lee va arriba; con la toma a la vista, en su cabecera (maqueta 23). */
 export function VistaDePreparacion({ vuelta }: { vuelta: ReactNode }) {
   const { token, asesoradoId, sesionPerdida, irA, avisarEnTomas } = useAntropometria();
@@ -264,6 +294,8 @@ function Preparacion({
   const [falloAlGuardar, setFalloAlGuardar] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
   const [activa, setActiva] = useState<string | null>(null);
+  // Si la figura quedó en lista (con menos de 832 px no entra): lo dice `FiguraDeLaCarga`, que es la que mide.
+  const [figuraEnLista, setFiguraEnLista] = useState(false);
   const [errores, setErrores] = useState<Record<string, string>>({});
   /** Lo que dice el borrador leído, en la forma de lo escrito: con eso se sabe si hay cambios sin guardar. */
   const [guardadoComo, setGuardadoComo] = useState<string | null>(null);
@@ -340,13 +372,19 @@ function Preparacion({
     return metricasDeLaToma(universo, claves);
   }, [elegidas, sexo, conFraccionamiento, sueltas, delProtocolo, universo, claveDeConDato]);
   const otras = otrasMediciones(delProtocolo, metricas.map((m) => m.clave));
+  // La edad, propuesta desde la toma anterior mientras el campo esté vacío; se confirma con un toque (nunca se escribe sola).
+  const edadAnterior = useEdadDeLaTomaAnterior(metricas.some((m) => m.clave === 'edad') && !conDato.has('edad'));
+  const propuestaDeEdad = edadAnterior && !conDato.has('edad') ? edadPropuesta(edadAnterior, momento.slice(0, 10)) : null;
   const elegirMetodos = (lista: readonly string[], fraccionamiento: boolean) =>
     ir({ metodos: lista.length > 0 ? [...lista, ...(fraccionamiento ? [CLAVE_DEL_FRACCIONAMIENTO] : [])].join(',') : 'ninguno' });
   const sumarSuelta = (clave: string) => ir({ sueltas: [...new Set([...sueltas, clave])].join(',') });
   const libresConValor = libres.filter((f) => f.metric.trim() && leerNumero(f.value) !== null).length;
   const algoEscrito = Object.values(escritos).some((e) => e.valor.trim() !== '') || libres.length > 0 || contexto.trim() !== '';
   const hayCambios = borrador ? guardadoComo !== null && firma({ momento, protocolo, origen, contexto, escritos, libres }) !== guardadoComo : algoEscrito;
-  useCambiosSinGuardar(hayCambios, 'la toma en preparación');
+  // Revisión del PR 377: sin ninguna medición escrita, lo cambiado no se puede guardar (D-3), así que salir no pregunta por
+  // eso: lo guardado antes sigue como estaba.
+  const sinMedicionesEscritas = !Object.values(escritos).some((e) => e.valor.trim() !== '') && libres.length === 0;
+  useCambiosSinGuardar(hayCambios && !sinMedicionesEscritas, 'la toma en preparación');
 
   // ── La figura: qué familia y qué figura se miran (en la dirección; no son un dato y no se guardan) ─────────────────
   const claves = useMemo(() => metricas.map((m) => m.clave), [metricas]);
@@ -452,6 +490,11 @@ function Preparacion({
    * siempre del primero.
    */
   async function guardarContenido(): Promise<Borrador | null> {
+    // Una toma sin ninguna medición no se guarda, tampoco al registrar (lo escrito se borró después de leerla).
+    if (sinNadaParaGuardar) {
+      avisar({ tipo: 'error', texto: COPY_ANTROPOMETRIA.sinMedicionesParaGuardar });
+      return null;
+    }
     const problemas = revisar();
     if (Object.keys(problemas).length > 0) {
       avisar({ tipo: 'error', texto: COPY_ANTROPOMETRIA.revisarAntesDeGuardar, campos: camposDelAviso(problemas) });
@@ -588,6 +631,14 @@ function Preparacion({
       ? `${cargadas} de ${metricas.length} ${metricas.length === 1 ? 'medición cargada' : 'mediciones cargadas'}${libresConValor > 0 ? `, y ${libresConValor} fuera del protocolo` : ''}.`
       : `${libresConValor} ${libresConValor === 1 ? 'medición cargada' : 'mediciones cargadas'}.`;
   const sePuedeRegistrar = !!borrador && (borrador.measurements.length > 0 || cargadas + libresConValor > 0);
+  // Crítica externa del 2026-12-07: una toma sin ninguna medición no se guarda (quedaba en el tablero como «Toma en
+  // preparación» sin nada adentro). Una fila fuera del protocolo, aunque esté a medias, sí: «Guardar» dice qué le falta.
+  // El motivo se ve en la línea de estado, al lado del botón, que conserva el foco (`aria-disabled`).
+  // Revisión del PR 377: cuenta lo escrito, no lo que se pudo leer como número. Un campo con «7,,5» no es una toma vacía:
+  // «Guardar» sigue y `revisar()` marca ese campo con su motivo.
+  const algoEscritoEnLosCampos = universo.some((m) => escritoDe(m).valor.trim() !== '');
+  const sinNadaParaGuardar = !algoEscritoEnLosCampos && libres.length === 0;
+  const estadoAlLado = !enviando && !falloAlGuardar && sinNadaParaGuardar ? COPY_ANTROPOMETRIA.sinMedicionesParaGuardar : estado;
 
   return (
     <div className="carga-de-la-toma">
@@ -609,8 +660,13 @@ function Preparacion({
         ) : null}
         <p className="carga-de-la-toma__cuenta">{conNumerosPegados(`${cuenta} No es historia hasta que la registres.`)}</p>
         <div className="carga-de-la-toma__acciones">
-          <p className={`carga-de-la-toma__estado${hayCambios ? ' carga-de-la-toma__estado--cambios' : ''}${falloAlGuardar && !enviando ? ' carga-de-la-toma__estado--fallo' : ''}`} aria-live="polite">
-            {estado}
+          <p
+            id="estado-de-la-toma"
+            className={`carga-de-la-toma__estado${hayCambios && !sinNadaParaGuardar ? ' carga-de-la-toma__estado--cambios' : ''}${falloAlGuardar && !enviando ? ' carga-de-la-toma__estado--fallo' : ''}`}
+            aria-live="polite"
+            data-sin-nada-para-guardar={sinNadaParaGuardar ? 'si' : undefined}
+          >
+            {estadoAlLado}
           </p>
           {borrador ? (
             <button
@@ -623,7 +679,17 @@ function Preparacion({
             </button>
           ) : null}
           {/* Un solo botón lleno: «Guardar» si hay algo sin guardar (o todavía no hay borrador); si no, «Registrar toma». */}
-          <button type="button" className={`boton ${!borrador || hayCambios ? 'boton--primario' : 'boton--secundario'}`} onClick={() => void guardar()} disabled={enviando}>
+          <button
+            type="button"
+            className={`boton ${!borrador || hayCambios ? 'boton--primario' : 'boton--secundario'}`}
+            onClick={() => {
+              if (!sinNadaParaGuardar) void guardar();
+            }}
+            disabled={enviando}
+            aria-disabled={sinNadaParaGuardar ? true : undefined}
+            aria-describedby={sinNadaParaGuardar ? 'estado-de-la-toma' : undefined}
+            data-guardar-la-toma
+          >
             {COPY_ANTROPOMETRIA.guardarBorrador}
           </button>
         </div>
@@ -658,7 +724,8 @@ function Preparacion({
           <section className="tarjeta taller-de-la-carga" aria-labelledby="titulo-de-la-figura">
             <div className="taller-de-la-carga__cabecera">
               <h3 id="titulo-de-la-figura" className="taller-de-la-carga__titulo">
-                {COPY_ANTROPOMETRIA.medidasDeLaFigura}
+                {/* Con menos de 832 px los campos van en lista, sin la figura: el título no la promete. */}
+                {figuraEnLista ? COPY_ANTROPOMETRIA.medidasPorSitio : COPY_ANTROPOMETRIA.medidasDeLaFigura}
               </h3>
               {familias.length > 1 ? (
                 <fieldset className="segmentos">
@@ -700,7 +767,7 @@ function Preparacion({
                 </div>
               </fieldset>
             </div>
-            <FiguraDeLaCarga sexo={sexo} familia={familia} claves={claves} campos={campos} activa={activa} onActiva={setActiva} onEscribir={escribir} />
+            <FiguraDeLaCarga sexo={sexo} familia={familia} claves={claves} campos={campos} activa={activa} onActiva={setActiva} onEscribir={escribir} onEnLista={setFiguraEnLista} />
           </section>
         ) : null}
 
@@ -713,6 +780,7 @@ function Preparacion({
             sexo={sexo}
             deLaUltimaToma={enLaDireccion === null && elegidas.length > 0}
             leidos={metodos !== null}
+            conDato={conDato}
             onCambiar={elegirMetodos}
           />
           {/* El momento, el protocolo y el origen son de la toma entera: una evaluación es una toma (09v11 §6). */}
@@ -761,7 +829,19 @@ function Preparacion({
                     <EnPartes texto={[ETIQUETA_DE_FAMILIA[g.familia], unidad, `${cargadasDelGrupo} de ${g.metricas.length}`].filter(Boolean).join(' · ')} />
                   </legend>
                   {g.metricas.map((m) => (
-                    <CampoDeMedicion key={m.clave} campo={campos.get(m.clave)!} activa={activa === m.clave} onActiva={setActiva} onEscribir={escribir} />
+                    <Fragment key={m.clave}>
+                      <CampoDeMedicion campo={campos.get(m.clave)!} activa={activa === m.clave} onActiva={setActiva} onEscribir={escribir} />
+                      {m.clave === 'edad' && propuestaDeEdad ? (
+                        <div className="propuesta-de-edad" data-edad-propuesta={propuestaDeEdad.edad}>
+                          <p className="nota" id="propuesta-de-edad">
+                            {COPY_ANTROPOMETRIA.edadPropuesta(propuestaDeEdad.edad, propuestaDeEdad.anterior.edad, diaDelAnioEnCurso(propuestaDeEdad.anterior.fecha, momento.slice(0, 10)), propuestaDeEdad.anios)}
+                          </p>
+                          <button type="button" className="boton boton--secundario boton--compacto" aria-describedby="propuesta-de-edad" onClick={() => escribir('edad', { valor: String(propuestaDeEdad.edad) })}>
+                            {COPY_ANTROPOMETRIA.usarLaEdadPropuesta(propuestaDeEdad.edad)}
+                          </button>
+                        </div>
+                      ) : null}
+                    </Fragment>
                   ))}
                 </fieldset>
               );

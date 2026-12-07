@@ -333,6 +333,8 @@ export function EditorDeBorrador({
   // ED-03: el detalle técnico del último fallo (se ve plegado mientras dura el fallo).
   const [detalle, setDetalle] = useState<DetalleDelFallo | null>(null);
   const [conflicto, setConflicto] = useState(false);
+  // Revisión del PR 377: el borrador ya no está (otra pestaña lo reemplazó o lo descartó): no se reintenta.
+  const [reemplazado, setReemplazado] = useState(false);
   const [guardadoA, setGuardadoA] = useState<string | null>(null);
   // Cuántas ediciones hubo: lo que se escribe mientras viaja un guardado no se pisa con la respuesta.
   const ediciones = useRef(0);
@@ -637,6 +639,15 @@ export function EditorDeBorrador({
       return null;
     }
     if (!r.ok) {
+      // Revisión del PR 377 (DL-232 D-2): un 404 al guardar es un borrador que ya no está. Si era una copia sin tocar, otra
+      // pestaña la reemplazó al pedir una versión nueva, una plantilla o aplicar una revisión. Lo escrito queda en pantalla y
+      // se ofrece abrir el actual (la sección vuelve a leer el plan).
+      if (r.tipo === 'API' && r.codigo === 'RESOURCE_NOT_FOUND') {
+        setGuardando(false);
+        setReemplazado(true);
+        autoguardado.informar('OTRO');
+        return null;
+      }
       if (r.tipo === 'API' && r.codigo === 'VERSION_CONFLICT') {
         // ED-61: si un guardado de esta pantalla se quedó sin respuesta, lo guardado puede ser lo que mandó. Se relee y
         // se compara con cada cuerpo sin respuesta, sin los identificadores que puso el servidor.
@@ -731,7 +742,7 @@ export function EditorDeBorrador({
   // El objetivo nuevo, recién leído, también cuenta como un cambio: el autoguardado lo manda en la primera pausa.
   const cambiosParaGuardar = useMemo(() => [estructura, proximaRevision, objetivoPorGuardar], [estructura, proximaRevision, objetivoPorGuardar]);
   const autoguardado = useAutoguardado({
-    habilitado: !!version && sucio && puedeGuardar && !guardando && !conflicto && !confirmar && !activando && !descartar,
+    habilitado: !!version && sucio && puedeGuardar && !guardando && !conflicto && !reemplazado && !confirmar && !activando && !descartar,
     cambios: cambiosParaGuardar,
     guardar: () => void guardar(true),
   });
@@ -1223,6 +1234,21 @@ export function EditorDeBorrador({
       <p className="nota editor-del-plan__que-es">
         La persona no ve esta versión, y guardar no la activa{version.predecessorPlanId ? ': la versión activa no cambia hasta que actives esta' : ''}.
       </p>
+      {reemplazado ? (
+        <Aviso tipo="error" enfocar>
+          <p data-borrador-reemplazado>{COPY_GUARDADO.reemplazado}</p>
+          <button
+            type="button"
+            className="boton boton--secundario"
+            onClick={() => {
+              setSucio(false);
+              onDescartado();
+            }}
+          >
+            {COPY_GUARDADO.abrirElActual}
+          </button>
+        </Aviso>
+      ) : null}
       {conflicto ? (
         <Aviso tipo="error" enfocar>
           <p>{COPY_GUARDADO.conflicto}</p>

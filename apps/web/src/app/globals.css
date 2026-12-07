@@ -13553,6 +13553,45 @@ input[type='checkbox'].casilla-de-be:disabled {
   text-transform: none;
 }
 
+/* Lo que le falta al método con lo escrito, o «Listo para calcular»: el ícono dice cuál, el texto lo dice entero. */
+.metodo-elegido__falta {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.metodo-elegido__falta svg {
+  flex: none;
+  margin-top: 0.15rem;
+}
+
+.metodo-elegido__falta--listo {
+  color: var(--exito);
+}
+
+/* La edad propuesta desde la toma anterior: debajo de su campo, con el botón para usarla. */
+.propuesta-de-edad {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: start;
+  margin: 0.15rem 0 0.6rem;
+}
+
+.propuesta-de-edad .nota {
+  margin: 0;
+}
+
+/* Sin ninguna medición, la línea de estado dice por qué «Guardar» no guarda: puede partirse en dos renglones. */
+.carga-de-la-toma__estado[data-sin-nada-para-guardar] {
+  white-space: normal;
+  font-weight: 400;
+  color: var(--tenue);
+}
+
 /* El ícono a la izquierda, el texto al lado y lo que pide debajo del texto: entra en la columna angosta sin partirse. */
 .eleccion-de-metodos__fraccionamiento {
   display: grid;
@@ -18201,6 +18240,53 @@ p.cifra-del-espacio__desglose {
 .mesa-persona:first-child {
   border-top: 0;
   padding-top: 0.25rem;
+}
+
+/*
+ * «Vencidas» y «El resto» (crítica externa del 2026-12-07; Dirección, 7/12): cada grupo con su título; las vencidas,
+ * con una marca discreta (un punto en el color del texto) y su texto. Nada rojo ni de alarma: lo dice la palabra.
+ */
+.mesa-grupo + .mesa-grupo {
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--borde);
+}
+
+.mesa-grupo__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 0.25rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: left;
+}
+
+.mesa-grupo__detalle {
+  color: var(--tenue);
+  font-weight: 400;
+}
+
+.mesa-grupo__marca,
+.pendiente[data-tipo='REVIEW_OVERDUE'] .pendiente__texto::before {
+  display: inline-block;
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pendiente[data-tipo='REVIEW_OVERDUE'] .pendiente__texto::before {
+  content: '';
+  margin-right: 0.4rem;
+  vertical-align: 0.1em;
+}
+
+.tabla-de-pendientes__grupo th {
+  padding-top: 0.75rem;
+  background: transparent;
 }
 
 .mesa-persona__quien {

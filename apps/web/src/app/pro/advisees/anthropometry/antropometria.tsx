@@ -49,7 +49,8 @@ const VistaDeLamina = dynamic(() => import('./lamina').then((m) => m.VistaDeLami
 /** Las secciones que se ven en el marco. */
 export const SECCIONES = [
   // El Resumen de cada área (maqueta aprobada por Elián el 2026-12-03): la versión corta, con el período de la ficha.
-  { clave: 'resumen', texto: 'Resumen', icono: 'resumen', pista: COPY_PISTAS.secciones.resumen },
+  // Antropometría no tiene objetivo, plan ni revisiones en BE: su pista dice lo que hay (crítica externa del 2026-12-07).
+  { clave: 'resumen', texto: 'Resumen', icono: 'resumen', pista: COPY_PISTAS.secciones.resumenDeAntropometria },
   { clave: 'evaluaciones', texto: COPY_ANTROPOMETRIA.tomas, icono: 'lista', pista: COPY_PISTAS.secciones.tomas },
   { clave: 'evolucion', texto: COPY_ANTROPOMETRIA.evolucion, icono: 'analizar', pista: COPY_PISTAS.secciones.evolucion },
   // TB-24 (DL-163 D-11): el peso de cada toma y de qué está hecho, al lado de «Evolución».
