@@ -274,3 +274,8 @@ export * from './lo-registrado-por-comida';
 export * from './resumen-del-area';
 // DL-228 (Dirección, 2026-12-06): la opción de receta se edita para la persona sin tocar la receta.
 export * from './receta-adaptada';
+// DL-236: el informe de revisión.
+export * from './informe-de-revision';
+export * from './contratos-informe-de-revision';
+export * from './acceso-del-informe';
+export * from './progreso-del-informe';

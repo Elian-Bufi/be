@@ -16,6 +16,7 @@
  *   cantidades, cargas ni medidas: esas se ven al abrir el origen, que vuelve a decidir con el PDP.
  */
 import { z } from 'zod';
+import { EvidenciaExaminadaSchema } from './informe-de-revision';
 import { IdOpaco, Instante } from './contratos';
 import { OrigenDeDatoSchema } from './contratos-analisis';
 import { FechaLocalSchema, PeriodoSchema, ReferenciaDeEvidenciaSchema } from './contratos-nutricion';
@@ -72,6 +73,11 @@ export const EvidenciaDeRevisionResponseSchema = z.strictObject({
     recordedAt: Instante,
     /** En el orden en que la revisión los guardó; vacía si la revisión no guardó evidencia. */
     items: z.array(EvidenciaResueltaSchema),
+    /**
+     * DL-236 (RF-INF-14): si la revisión tiene informe, la evidencia examinada de su versión vigente (lo adjuntado y lo
+     * señalado), con el número de la versión. Reemplaza las casillas de `items`, que entonces pueden venir vacías.
+     */
+    report: z.strictObject({ version: z.number().int().min(1), examined: z.array(EvidenciaExaminadaSchema) }).optional(),
   }),
 });
 export type EvidenciaDeRevisionResponse = z.infer<typeof EvidenciaDeRevisionResponseSchema>;

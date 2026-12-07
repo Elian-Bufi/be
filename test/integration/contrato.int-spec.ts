@@ -33,6 +33,7 @@
  * - WP-EVALUACION-Y-FORMULARIOS (DL-185): API-EVF-01 a 04, los formularios vinculados a la evaluación inicial.
  * - WP-OBJETIVO-Y-CALCULADOR (DL-186): la familia OBC, el objetivo con una toma de referencia y el calculador de macros.
  * - WP-RECETARIO-E-IMAGENES (DL-191): la familia RCT, el Recetario de BE, y MED-03 con la variante.
+ * - WP-INFORME-REVISION (DL-236): la familia INF, en una segunda app con el interruptor prendido y el mismo observador.
  * Un observador registra cada respuesta real (método, ruta, status, código). Después se exige que todo par
  * (status, código) esté declarado para esa operación en `OPERACIONES`, la misma fuente que genera
  * `docs/api/openapi.json` (09v7 T21).
@@ -3671,6 +3672,72 @@ it('TEST-CT (DL-222): ADM-20 — las cuentas por área, con éxitos y errores de
   const sinSegundoFactor = (await primerFactor(app, a.correo).expect(201)).body.data.session.accessToken as string;
   await adm(app, sinSegundoFactor).get('/admin/scope-totals').expect(403); // MFA_REQUIRED
   await adm(app).get('/admin/scope-totals').expect(401); // AUTHENTICATION_REQUIRED
+});
+
+it('TEST-CT (WP-INFORME-REVISION): la familia INF y la revisión con informe, con el interruptor prendido (DL-236)', async () => {
+  const prendida = await appDePrueba({ informeDeRevision: { modo: 'TODOS', profesionales: [] } }, observar);
+  try {
+    const c = await circuitoConPlanActivo(prendida, 'ct-inf');
+    const pro = conSesion(prendida, c.pro.token);
+    const ase = conSesion(prendida, c.ase.token);
+    const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
+    const hace = (n: number) => {
+      const d = new Date(`${hoy}T12:00:00Z`);
+      d.setUTCDate(d.getUTCDate() - n);
+      return d.toISOString().slice(0, 10);
+    };
+    const periodo = { start: hace(10), end: hoy };
+    const hallazgo = {
+      title: 'Del 1 al 4, los registros se cortaron',
+      explanation: 'En el tramo A registraste solo 2 de los 4 días.',
+      evidence: { kind: 'CHARTS', charts: [{ kind: 'SUGGESTED', chartId: 'nutricion.energia-por-dia', exercise: null, bodyMetric: null }], period: periodo },
+      signals: [{ kind: 'RANGE', start: hace(6), end: hace(3), label: null }],
+    };
+    const borrador = `/api/v1/advisees/${c.ase.id}/review-report-drafts/nutrition`;
+
+    // INF-01
+    await pro.get('/api/v1/review-reports/availability').expect(200);
+    await pro.get('/api/v1/review-reports/availability?x=1').expect(400); // INVALID_REQUEST
+    // INF-02
+    await pro.get(borrador).expect(200);
+    await pro.get(`/api/v1/advisees/${c.ase.id}/review-report-drafts/anthropometry`).expect(404);
+    // INF-03
+    const cuerpo = { expectedVersion: 0, period: periodo, report: { findings: [hallazgo] }, decision: null };
+    await pro.put(borrador).send(cuerpo).expect(200);
+    await pro.put(borrador).send(cuerpo).expect(409); // VERSION_CONFLICT
+    await pro.put(borrador).send({ ...cuerpo, expectedVersion: 1, extra: 1 }).expect(400); // UNKNOWN_FIELD
+    await pro.put(borrador).send({ ...cuerpo, expectedVersion: 1, report: { findings: [{ ...hallazgo, signals: [{ kind: 'RANGE', start: hace(40), end: hace(30), label: null }] }] } }).expect(422); // VALIDATION_FAILED
+    // INF-04
+    await pro.post(`${borrador}/discard`).send({ expectedVersion: 9 }).expect(409); // VERSION_CONFLICT
+    await pro.post(`${borrador}/discard`).send({ expectedVersion: 1 }).expect(200);
+
+    // API-NUT-18 con el informe: incompleto, 422; completo, 201.
+    const revision = (informe: unknown) => ({ ...cuerpoDeRevision([], 'ADJUST'), period: { ...periodo, timeZone: 'America/Argentina/Buenos_Aires' }, interpretation: '', report: informe });
+    const registrar = (informe: unknown) => pro.post(`/api/v1/advisees/${c.ase.id}/nutrition/reviews`, claveDeIdempotencia()).send(revision(informe));
+    await registrar({ findings: [{ ...hallazgo, explanation: ' ' }] }).expect(422); // VALIDATION_FAILED
+    const reviewId = (await registrar({ findings: [hallazgo] }).expect(201)).body.data.reviewId as string;
+
+    // INF-05
+    const versiones = `/api/v1/reviews/${reviewId}/report/versions`;
+    const clave = claveDeIdempotencia();
+    await pro.post(versiones, clave).send({ expectedVersion: 1, reason: 'Corrijo el título.', report: { findings: [{ ...hallazgo, title: 'Los registros se cortaron' }] } }).expect(201);
+    await pro.post(versiones, clave).send({ expectedVersion: 1, reason: 'Otra.', report: { findings: [hallazgo] } }).expect(409); // IDEMPOTENCY_KEY_REUSED
+    await pro.post(versiones).send({ expectedVersion: 1, reason: 'Vieja.', report: { findings: [hallazgo] } }).expect(409); // VERSION_CONFLICT
+    await pro.post(versiones).send({ expectedVersion: 2, reason: 'Sin hallazgos.', report: { findings: [] } }).expect(422); // VALIDATION_FAILED
+    await pro.post(versiones).send({ expectedVersion: 2, reason: 'x', report: { findings: [hallazgo] }, extra: 1 }).expect(400); // UNKNOWN_FIELD
+    await pro.post(`/api/v1/reviews/${c.ase.id}/report/versions`).send({ expectedVersion: 1, reason: 'x', report: { findings: [hallazgo] } }).expect(404);
+    // INF-06
+    await pro.get(`/api/v1/reviews/${reviewId}/report`).expect(200);
+    await pro.get(`/api/v1/reviews/${reviewId}/report?x=1`).expect(400); // INVALID_REQUEST
+    await pro.get(`/api/v1/reviews/${c.ase.id}/report`).expect(404);
+    // INF-07
+    await ase.get(`/api/v1/me/reviews/${reviewId}/report`).expect(200);
+    await ase.get(`/api/v1/me/reviews/${reviewId}/report?x=1`).expect(400); // INVALID_REQUEST
+    await ase.get(`/api/v1/me/reviews/${c.ase.id}/report`).expect(404);
+    await pro.get(`/api/v1/me/reviews/${reviewId}/report`); // el profesional no es la persona: lo que responda, declarado
+  } finally {
+    await prendida.close();
+  }
 });
 
 it('TEST-CT: todo (status, código) observado está declarado para su operación; los éxitos coinciden con el contrato', () => {

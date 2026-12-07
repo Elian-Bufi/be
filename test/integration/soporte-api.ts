@@ -65,6 +65,8 @@ export function entornoDePrueba(cambios: Partial<Entorno> = {}): Entorno {
     correo: null,
     // UF-07 (DL-169): sin el canal de contacto, como hoy en test; la prueba del canal levanta su app con direcciones sintéticas.
     contacto: { soporte: null, privacidad: null },
+    // DL-236: el informe de revisión apagado, como hoy; su prueba levanta su app con el interruptor prendido.
+    informeDeRevision: { modo: 'APAGADO', profesionales: [] },
     ...cambios,
   };
 }
