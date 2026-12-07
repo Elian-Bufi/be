@@ -153,12 +153,12 @@ export function sqlDeLaAmpliacion(datos) {
   const sqlAviso = [
     `-- 0. Lo que no se siembra por el nombre: un ejercicio nuevo cuyo nombre ya es el de un ejercicio de todos disponible, o uno`,
     `--    de sus nombres alternativos vigentes. Se avisa con un NOTICE por cada uno, y los pasos 1 y 5 no lo crean.`,
-    `DO $$ DECLARE r record; BEGIN`,
-    `  FOR r IN SELECT n."nombre" FROM (VALUES`,
+    `DO $$ DECLARE omitido record; BEGIN`,
+    `  FOR omitido IN SELECT n."nombre"::text AS "nombre" FROM (VALUES`,
     candidatos.map((c, i) => `      (${[texto(c.id), texto(c.idExterno), texto(c.nombre), texto(comparable(c.nombre))].join(', ')})${i < candidatos.length - 1 ? ',' : ''}`).join('\n'),
     `    ) AS n("id", "id_externo", "nombre", "comparable")`,
     `   WHERE ${nombreTomado('   ', true).trimStart()}`,
-    `  LOOP RAISE NOTICE 'DL-234: no se siembra «%»: ya hay un ejercicio de todos disponible con ese nombre.', r."nombre"; END LOOP; END $$;`,
+    `  LOOP RAISE NOTICE 'DL-234: no se siembra «%»: ya hay un ejercicio de todos disponible con ese nombre.', omitido."nombre"; END LOOP; END $$;`,
   ].join('\n');
 
   const sqlEjerciciosDeWger = [

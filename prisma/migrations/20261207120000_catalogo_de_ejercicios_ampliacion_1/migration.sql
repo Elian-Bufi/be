@@ -21,8 +21,8 @@
 
 -- 0. Lo que no se siembra por el nombre: un ejercicio nuevo cuyo nombre ya es el de un ejercicio de todos disponible, o uno
 --    de sus nombres alternativos vigentes. Se avisa con un NOTICE por cada uno, y los pasos 1 y 5 no lo crean.
-DO $$ DECLARE r record; BEGIN
-  FOR r IN SELECT n."nombre" FROM (VALUES
+DO $$ DECLARE omitido record; BEGIN
+  FOR omitido IN SELECT n."nombre"::text AS "nombre" FROM (VALUES
       ('ec8b17e2-34ce-56c1-9f70-95414dfeafb5', '1366', 'Estocada fija con mancuernas', 'estocada fija con mancuernas'),
       ('b73c60d4-c1a7-538f-930b-7e87428601d6', '1725', 'Remo en máquina', 'remo en maquina'),
       ('0bd89954-0243-510c-8667-0d9c830f14b0', '139', 'Vuelos posteriores en máquina', 'vuelos posteriores en maquina'),
@@ -72,7 +72,7 @@ DO $$ DECLARE r record; BEGIN
               AND (btrim(regexp_replace(lower(translate(v."nombre", 'ÁÀÄÂÃÉÈËÊÍÌÏÎÓÒÖÔÕÚÙÜÛÑÇáàäâãéèëêíìïîóòöôõúùüûñç', 'AAAAAEEEEIIIIOOOOOUUUUNCaaaaaeeeeiiiiooooouuuunc')), '[[:space:]]+', ' ', 'g')) = n."comparable"
                    OR EXISTS (SELECT 1 FROM "nombre_alternativo_de_ejercicio" a WHERE a."ejercicio_id" = e."id" AND btrim(regexp_replace(lower(translate(a."nombre", 'ÁÀÄÂÃÉÈËÊÍÌÏÎÓÒÖÔÕÚÙÜÛÑÇáàäâãéèëêíìïîóòöôõúùüûñç', 'AAAAAEEEEIIIIOOOOOUUUUNCaaaaaeeeeiiiiooooouuuunc')), '[[:space:]]+', ' ', 'g')) = n."comparable"
                                 AND NOT EXISTS (SELECT 1 FROM "retiro_de_nombre_alternativo_de_ejercicio" r WHERE r."nombre_id" = a."id"))))
-  LOOP RAISE NOTICE 'DL-234: no se siembra «%»: ya hay un ejercicio de todos disponible con ese nombre.', r."nombre"; END LOOP; END $$;
+  LOOP RAISE NOTICE 'DL-234: no se siembra «%»: ya hay un ejercicio de todos disponible con ese nombre.', omitido."nombre"; END LOOP; END $$;
 
 -- 1. Los ejercicios de wger: uno por ejercicio de wger que todavía no tiene su ítem externo y cuyo nombre está libre.
 INSERT INTO "ejercicio_de_catalogo" ("id", "procedencia", "momento_de_registro")

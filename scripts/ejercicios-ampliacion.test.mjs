@@ -215,8 +215,8 @@ test('DL-234 · ninguno se crea si su nombre ya es el de uno de todos disponible
   assert.match(paso('-- 1. Los ejercicios de wger'), /x\."id_externo" = n\."id_externo"\)\n\s+AND NOT EXISTS/);
   // Lo omitido se avisa, con la misma condición, antes de sembrar: un NOTICE por cada uno, para los 41.
   const aviso = paso('-- 0. Lo que no se siembra por el nombre');
-  assert.match(aviso, /^DO \$\$ DECLARE r record; BEGIN$/m);
-  assert.match(aviso, /RAISE NOTICE 'DL-234: no se siembra «%»: ya hay un ejercicio de todos disponible con ese nombre\.', r\."nombre"; END LOOP; END \$\$$/);
+  assert.match(aviso, /^DO \$\$ DECLARE omitido record; BEGIN$/m);
+  assert.match(aviso, /RAISE NOTICE 'DL-234: no se siembra «%»: ya hay un ejercicio de todos disponible con ese nombre\.', omitido\."nombre"; END LOOP; END \$\$$/);
   assert.equal((aviso.match(/^ {6}\('[0-9a-f-]{36}', /gm) ?? []).length, 41);
   assert.ok(!aviso.includes('INSERT INTO'));
 });
