@@ -490,7 +490,7 @@ function AnalizarConSusPreguntas() {
   // Pedido del 2026-12-04 (DL-227): lo que se mira, como un gráfico armado (GR-26), para la revisión: las mismas series en
   // el mismo modo. La revisión lo vuelve a dibujar con «Armá tu gráfico», que dibuja las series como se registran, sin
   // capas: lo que cambia el significado no se ofrece, y el botón dice por qué; las capas encima de los mismos datos se
-  // dejan afuera y se dice, también en la revisión (revisión de #376: la nota y el dibujo tienen que coincidir). Mientras una serie se lee, no se sabe si lleva capas: el botón espera.
+  // dejan afuera y se dice, también en la revisión (revisión del PR 376: la nota y el dibujo tienen que coincidir). Mientras una serie se lee, no se sabe si lleva capas: el botón espera.
   const tituloParaLaRevision = tituloDelArmado(laPregunta ? laPregunta.pregunta : tituloConjunto(nombres));
   const seriesLeyendose = series.some((s) => s.estado.tipo === 'cargando');
   const vistaParaLaRevision = {

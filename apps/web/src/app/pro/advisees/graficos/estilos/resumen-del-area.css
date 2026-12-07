@@ -1293,7 +1293,7 @@
   gap: 0.375rem;
 }
 
-/* Revisión de #376: el botón que no puede sumar queda enfocable (aria-disabled) y con su motivo escrito al lado. */
+/* Revisión del PR 376: el botón que no puede sumar queda enfocable (aria-disabled) y con su motivo escrito al lado. */
 .para-la-revision .ra-clip[aria-disabled='true'] {
   opacity: 0.55;
   cursor: not-allowed;

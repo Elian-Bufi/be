@@ -211,7 +211,8 @@ test('3 · apagada, un ejercicio con un esfuerzo registrado lo sigue mostrando y
 // ─── 4. Lo que se ve en el código ───────────────────────────────────────────────────────────────
 
 test('4 · la APK declara la capacidad y lee `askSetEffort` de API-SER-02 en la sesión, «Ya la hice» y la corrección', () => {
-  assert.match(fuente('apps/mobile/src/api.ts'), /CAPACIDAD_ESFUERZO_DE_CADA_SERIE,\r?\n\] as const;/);
+  // En la lista de capacidades de la APK, en cualquier lugar (después se sumaron otras, como DL-227).
+  assert.match(fuente('apps/mobile/src/api.ts'), /const CAPACIDADES = \[[^\]]*\bCAPACIDAD_ESFUERZO_DE_CADA_SERIE,[^\]]*\] as const;/);
   assert.match(fuente('apps/mobile/src/pantallas/entrenamiento.tsx'), /fijarSesionDelPlan\(draftId, s\.datos\.data\.session, false, notacionDeLaLectura\(s\.datos\.data\), s\.datos\.data\.askSetEffort\)/);
   assert.match(fuente('apps/mobile/src/pantallas/registro-rapido.tsx'), /askSetEffort === false \? \{ pideElEsfuerzo: false \}/);
   assert.match(fuente('apps/mobile/src/pantallas/correccion-de-entrenamiento.tsx'), /askSetEffort === false/);

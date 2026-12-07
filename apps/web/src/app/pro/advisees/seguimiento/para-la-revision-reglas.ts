@@ -28,7 +28,7 @@ export interface EjercicioQueSeVe {
  * (una clave de ejercicio de otra forma), la referencia de la que salió; sin ninguna, `null` y el botón no se ofrece.
  */
 export function sugeridoParaLaRevision(chartId: string, ejercicio: EjercicioQueSeVe | null, medida: string | null, referencia: GraficoDelEnfoque | null = null): GraficoDelEnfoque | null {
-  // Revisión de #376: solo lo que el servidor acepta (el registro, sin los que no se eligen sueltos).
+  // Revisión del PR 376: solo lo que el servidor acepta (el registro, sin los que no se eligen sueltos).
   if (!esGraficoQueSeAdjunta(chartId)) return null;
   const fijo = GraficoDelEnfoqueSchema.safeParse({
     kind: 'SUGGESTED',
@@ -73,7 +73,7 @@ export interface VistaDeAnalizar {
 }
 
 /**
- * Revisión de #376 (DL-227): la revisión vuelve a dibujar lo de Analizar como un gráfico armado (las series y el modo, como
+ * Revisión del PR 376 (DL-227): la revisión vuelve a dibujar lo de Analizar como un gráfico armado (las series y el modo, como
  * las dibuja «Armá tu gráfico»). Lo que cambia el significado del gráfico (el cambio relativo, las etapas, dos períodos,
  * «la última serie», otra agrupación) no se ofrece, y se dice por qué y qué cambiar. Las capas encima de los mismos datos
  * (las bandas, los eventos, el objetivo y lo indicado) no lo bloquean: se suma sin ellas, y se dice (`capasQueNoSeAdjuntan`).

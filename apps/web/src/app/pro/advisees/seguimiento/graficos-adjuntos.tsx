@@ -58,7 +58,7 @@ interface Lectura {
 /** Un gráfico que se puede elegir: de la tarjeta, del Resumen o de Analizar (con lo que lo define). */
 type Candidato = Pick<GraficoAdjunto, 'chart' | 'graph' | 'omittedLayers'>;
 
-/** Revisión de #376: lo que el gráfico adjunto no dibuja de lo que se veía en Analizar, para que nadie busque una banda que no está. */
+/** Revisión del PR 376: lo que el gráfico adjunto no dibuja de lo que se veía en Analizar, para que nadie busque una banda que no está. */
 function SinLasCapas({ g }: { g: Pick<GraficoAdjunto, 'omittedLayers'> }) {
   if (!g.omittedLayers || g.omittedLayers.length === 0) return null;
   return (

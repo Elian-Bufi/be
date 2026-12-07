@@ -83,7 +83,7 @@ function BotonDeLaBandeja({
   const lleno = !elegido && bandeja.elegidos.length >= MAXIMO_DE_GRAFICOS_ADJUNTOS;
   const deArea = conElArea ? ` de ${NOMBRE_DEL_AREA[area]}` : '';
   const idDelMotivo = useId();
-  // Revisión de #376: con la bandeja llena o una vista que no se adjunta, el botón no se apaga (`disabled` lo saca del
+  // Revisión del PR 376: con la bandeja llena o una vista que no se adjunta, el botón no se apaga (`disabled` lo saca del
   // orden del teclado y el motivo quedaba solo en `title`): queda enfocable con `aria-disabled` y el motivo, escrito al
   // lado, es su descripción. Uno ya elegido siempre se puede sacar.
   // Las capas encima de los datos (bandas, eventos, objetivo e indicado) no bloquean: se dice que se suma sin ellas.
