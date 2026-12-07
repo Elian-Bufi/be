@@ -1550,6 +1550,29 @@ async function enLosDosTemas(p, salida, nombre) {
   }, original);
 }
 
+/**
+ * La figura de antropometría (los PNG de `/figura/`) a 1440 de ancho, en Claro y en Azul noche: la escena entera, sola, y
+ * la pantalla con la figura al centro. Pedido del 2026-12-07: en Claro la silueta clara se perdía sobre la escena clara.
+ */
+async function laFiguraEnLosDosTemas(p, salida, selector, nombre) {
+  if (!salida || !(await p.$(selector))) return;
+  const ventana = p.viewport();
+  await p.setViewport({ width: 1440, height: 900 });
+  const original = await p.evaluate(() => document.documentElement.dataset.tema);
+  for (const tema of ['claro', 'azul-noche']) {
+    await p.evaluate((t) => {
+      document.documentElement.dataset.tema = t;
+    }, tema);
+    await p.$eval(selector, (e) => e.scrollIntoView({ block: 'center' }));
+    await capturaDe(p, salida, selector, `${nombre}-${tema}-1440`);
+    await captura(p, salida, `${nombre}-${tema}-1440-pantalla`);
+  }
+  await p.evaluate((t) => {
+    document.documentElement.dataset.tema = t;
+  }, original);
+  if (ventana) await p.setViewport(ventana);
+}
+
 /** «Analizar» de la persona, en el período de la comparación, con la fecha elegida. */
 const analizarLaComparacion = (d, metricas, fecha) =>
   `${WEB}/pro/advisees?id=${encodeURIComponent(d.ase.id)}&vista=analizar&m=${metricas}&desde=${d.comparacion.desde}&hasta=${d.comparacion.hoy}&f=${fecha}`;
@@ -2929,6 +2952,7 @@ async function resultadosAntropometricos({ p, d, salida }) {
   await p.waitForFunction(() => ['diametro-biestiloideo', 'diametro-femur'].every((c) => document.getElementById(`ant-valor-${c}`)), { timeout: ESPERA });
   assert.match(await p.$eval('[data-metodo-elegido="jackson-pollock-7"]', (e) => e.innerText), /2 diámetros/);
   await enLosDosTemas(p, salida, 'ar-que-vas-a-calcular');
+  await laFiguraEnLosDosTemas(p, salida, '.escena-de-la-carga', 'figura-de-la-carga');
 
   // ── La toma registrada ──
   await p.goto(`${base}&vista=evaluaciones&evaluacion=${encodeURIComponent(d.tomasJp7.actual)}`, { waitUntil: 'networkidle2' });
@@ -2949,6 +2973,7 @@ async function resultadosAntropometricos({ p, d, salida }) {
   assert.match(await paso('masa-osea'), /12,3 kg/);
   assert.match(await paso('masa-muscular'), /36,9 kg/);
   await enLosDosTemas(p, salida, 'ar-resultados-jp7');
+  await laFiguraEnLosDosTemas(p, salida, '.silueta__caja', 'figura-de-la-toma');
 
   // ── Brožek con un toque: nada se corre ──
   const lugar = () => p.$eval(`${metodo} [data-paso="masa-muscular"]`, (e) => Math.round(e.getBoundingClientRect().top + window.scrollY));
