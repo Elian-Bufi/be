@@ -17,15 +17,19 @@ import { Icono } from '../../../components/icono';
 import { useNombresOcultos } from '../../../lib/nombres-ocultos';
 import { enlaceDeRecordatorio, enlaceParaAbrirLaApp, mensajeDePlanNuevo, mensajeDeRecordatorio, type AreaDelRecordatorio } from '../../../lib/recordatorio-por-whatsapp';
 import { telefonoALaVista } from '../../../lib/telefono-a-la-vista';
-import { usePerfilDeLaPersona } from './datos-de-la-persona';
+import { usePerfilDeLaPersona, useReleerElPerfil } from './datos-de-la-persona';
 import { usePersonaDelArea, useResumenDelMarco } from './marco-del-area';
 
 /**
  * Crítica de Dirección del 2026-12-04: en el aviso de «Versión N vigente desde hoy», «Avisale por WhatsApp», con el
  * mensaje ya escrito y el enlace que abre esa área de la app. Al número que la persona cargó, o a elegir el contacto.
+ * Crítica del 2026-12-04: el perfil se vuelve a leer al aparecer el aviso (recién se activó el plan) y al acercarse al
+ * botón: si la persona cargó su celular desde la app mientras la web estaba abierta, el enlace sale con el número.
  */
 export function AvisarPlanNuevoPorWhatsApp({ area }: { area: AreaDelRecordatorio }) {
   const perfil = usePerfilDeLaPersona();
+  const releer = useReleerElPerfil();
+  useEffect(() => releer(), [releer]);
   const nombre = usePersonaDelArea();
   const nombresOcultos = useNombresOcultos();
   const [origen, setOrigen] = useState<string | null>(null);
@@ -33,7 +37,7 @@ export function AvisarPlanNuevoPorWhatsApp({ area }: { area: AreaDelRecordatorio
   if (origen === null) return null;
   const href = enlaceDeRecordatorio(telefonoALaVista(perfil?.phone, nombresOcultos), mensajeDePlanNuevo(area, nombre, enlaceParaAbrirLaApp(origen, area)));
   return (
-    <a className="boton boton--discreto" href={href} target="_blank" rel="noopener noreferrer" data-avisar-plan-nuevo={area}>
+    <a className="boton boton--discreto" href={href} target="_blank" rel="noopener noreferrer" data-avisar-plan-nuevo={area} onPointerEnter={releer} onFocus={releer}>
       <Icono nombre="texto" tamano={15} />
       Avisale por WhatsApp
       <span className="visualmente-oculto"> (se abre en otra pestaña)</span>
@@ -47,6 +51,7 @@ const COPIADO_MS = 2_500;
 export function RecordatorioPorWhatsApp({ area }: { area: AreaDelRecordatorio }) {
   const resumen = useResumenDelMarco();
   const perfil = usePerfilDeLaPersona();
+  const releer = useReleerElPerfil();
   const nombre = usePersonaDelArea();
   const nombresOcultos = useNombresOcultos();
   // El origen del website se lee en el navegador, después de montar (el servidor no lo sabe).
@@ -94,7 +99,7 @@ export function RecordatorioPorWhatsApp({ area }: { area: AreaDelRecordatorio })
       {href ? (
         <>
           No hay registros en los últimos días.{' '}
-          <a className="boton boton--discreto boton--compacto" href={href} target="_blank" rel="noopener noreferrer" data-recordar-por-whatsapp>
+          <a className="boton boton--discreto boton--compacto" href={href} target="_blank" rel="noopener noreferrer" data-recordar-por-whatsapp onPointerEnter={releer} onFocus={releer}>
             <Icono nombre="texto" tamano={15} />
             Recordáselo por WhatsApp
             <span className="visualmente-oculto"> (se abre en otra pestaña)</span>

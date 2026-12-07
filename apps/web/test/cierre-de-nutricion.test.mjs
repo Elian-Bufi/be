@@ -170,3 +170,19 @@ test('RP-24 · los textos nuevos no usan palabras prohibidas y el «%» lleva su
   for (const t of ["cambiarCorto: 'Cambiar'", "escribirCorto: 'Indicar'"]) assert.ok(R.includes(t), t);
   for (const t of [d.COPY_RECETARIO.yaDecidida, d.COPY_RECETARIO.conAlimentosAMano]) assert.doesNotMatch(t, /cumplimiento|adherencia|racha|puntaje|asesorad|estaci[oó]n|%/i);
 });
+
+test('Crítica del 2026-12-04 · la foto en el editor del plan: la de una receta del Recetario de BE, la que se acaba de cargar y más grande', () => {
+  const editor = leer('app/pro/advisees/nutrition/editor.tsx');
+  // Una receta del Recetario agregada tal cual no está en la lista propia: su foto sale de la lectura de API-REC-03 que el
+  // editor ya hace (con las rutas firmadas), sin pedir nada más.
+  assert.match(editor, /const leidaHoy = citada \? recetasVigentes\.get\(citada\.recipeId\) : undefined;/);
+  assert.match(editor, /imagenes\.de\(citada\.recipeId\) \?\? \(typeof leidaHoy === 'object' && leidaHoy\.origin === 'BE_RECIPE_BOOK' \? leidaHoy : null\)/);
+  // La receta elegida en el cajón, la creada desde el plan y la foto cargada en su paso se ven enseguida en la opción.
+  assert.match(editor, /servings: receta\.servings \},\n\s*\}\)\);\n\s*\/\/ La foto, enseguida[^\n]*\n\s*imagenes\.actualizar\(receta\);/);
+  assert.match(editor, /const alGuardarLaRecetaNueva = [^\n]*\n[^\n]*\n(?:\s*\/\/[^\n]*\n)+\s*imagenes\.actualizar\(r\);/);
+  assert.match(editor, /setFotoDeLaReceta\(\(f\) => \(f \? \{ \.\.\.f, receta: \{ \.\.\.f\.receta, \.\.\.r \}, aviso \} : f\)\);\n(?:\s*\/\/[^\n]*\n)+\s*imagenes\.actualizar\(r\);/);
+  // Más grande: en el cajón «Opción de receta», 8 rem; en el cuerpo de la opción, hasta 16 rem. La cabecera, igual (RP-19).
+  assert.match(ESTILOS, /\.receta-en-el-cajon__imagen \.imagen-de-receta--chica \{\n\s*width: 8rem;/);
+  assert.match(ESTILOS, /\.opcion-del-editor__imagen \.imagen-de-receta--chica \{\n\s*width: min\(100%, 16rem\);/);
+  assert.ok(ESTILOS.indexOf('.opcion-del-editor__imagen .imagen-de-receta--chica {') > ESTILOS.indexOf('.receta-en-el-cajon__imagen .imagen-de-receta--chica {'), 'la del cuerpo va después: gana sobre la del cajón');
+});

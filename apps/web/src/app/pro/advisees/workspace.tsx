@@ -47,7 +47,7 @@
  * DL-208: al lado del nombre, el celular que la persona cargó en la app, con «Escribir por WhatsApp» y «Copiar el número»
  * (sin teléfono, nada); y su sexo para los cálculos, para quien lo use (la figura de «Última toma»), en un contexto.
  */
-import { COPY_HISTORIA_ANTERIOR, COPY_PISTAS, COPY_NOTAS_DE_COORDINACION, COPY_VINCULO, RECORRIDO_DE_LA_FICHA, todasLasPaginas, type DominioDeAnalisis, type NombreDeIcono, type Vinculo } from '@be/domain';
+import { COPY_HISTORIA_ANTERIOR, COPY_PISTAS, COPY_NOTAS_DE_COORDINACION, COPY_VINCULO, RECORRIDO_DE_LA_FICHA, todasLasPaginas, type DominioDeAnalisis, type NombreDeIcono, type PerfilDelAsesorado, type Vinculo } from '@be/domain';
 import { Enlace } from '../../../components/enlace';
 import { BotonVerElRecorrido, RecorridoGuiado, useRecorridoGuiado } from '../../../components/recorrido-guiado';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -68,7 +68,8 @@ import { AccesoPorArea, CLAVE_DEL_DOMINIO, DOMINIO_DEL_ALCANCE, estadoDelArea, t
 import { accionDeLaFicha, rutaDeLaAccion, type AccionDeLaFicha } from './accion-de-la-ficha';
 import { COPY_DATOS_NUEVOS, hayDatosNuevos, huellaDelArea, VOLVER_A_LEER_AL_VOLVER_MS } from './datos-nuevos';
 import { DialogoDeNota } from './nota-de-coordinacion';
-import { ProveedorDelPerfilDeLaPersona, TelefonoDeLaPersona } from './datos-de-la-persona';
+import { ProveedorDelPerfilDeLaPersona, ProveedorDeLaRelecturaDelPerfil, TelefonoDeLaPersona } from './datos-de-la-persona';
+import { useRelecturaDelPerfil } from './relectura-del-perfil';
 import { areaParaAbrir, hrefDeLaHistoriaAnterior } from './previous-history/historia-anterior';
 import { vaciarSegunElAcceso } from './resumen-del-area/bandeja';
 import { PestanasDelSeguimiento, SelectorDePeriodo } from './seguimiento/barra';
@@ -147,6 +148,11 @@ export function Workspace() {
   const cerrarNota = useCallback(() => setNota(null), []);
   // Una nota enviada aparece en la línea de tiempo y en el Resumen: se repiten las lecturas de la vista abierta.
   const notaEnviada = useCallback(() => setVersionDeAcceso((v) => v + 1), []);
+  // Crítica del 2026-12-04: el celular se vuelve a leer al acercarse a «Escribir por WhatsApp» (`relectura-del-perfil.ts`).
+  // Lo que trae pisa al perfil del resumen hasta la próxima lectura entera, que lo vuelve a traer.
+  const [perfilReleido, setPerfilReleido] = useState<{ readonly id: string; readonly perfil: PerfilDelAsesorado | null } | null>(null);
+  const relectura = useRelecturaDelPerfil({ token, id, sesionPerdida, alLeer: (perfil) => setPerfilReleido({ id, perfil }) });
+  const anotarElPerfil = relectura.anotar;
   const { delAsesorado } = useNombres();
   // TB-05: los vínculos de la ficha son de la cuenta como profesional: traen el nombre con que la ven, para el menú.
   useEffect(() => {
@@ -193,6 +199,11 @@ export function Workspace() {
       // disponible» de la persona entera, todo lo suyo. Una falla de red no retira nada.
       if (respuesta?.ok) vaciarSegunElAcceso(id, respuesta.datos.data.domains);
       else if (respuesta && nuevo.tipo === 'no-disponible') vaciarSegunElAcceso(id, 'nada');
+      // El perfil llega con el resumen: lo releído antes ya no hace falta, y cuenta como recién leído.
+      if (respuesta?.ok) {
+        setPerfilReleido(null);
+        anotarElPerfil();
+      }
       setPanel((anterior) => {
         // Si cambió lo que se puede leer, se repiten las lecturas de la ficha (sin esperar a que alguien recargue).
         if (silencioso && huellaDeAcceso(anterior) !== huellaDeAcceso(nuevo)) setVersionDeAcceso((v) => v + 1);
@@ -209,7 +220,7 @@ export function Workspace() {
         if (enEspera.some((d) => d === null || activasAhora.has(d))) revalidar.current();
       }
     },
-    [token, yoId, id, sesionPerdida, periodo],
+    [token, yoId, id, sesionPerdida, periodo, anotarElPerfil],
   );
   const consultar = useCallback(() => void leer(false, 'base'), [leer]);
   // RP-01: «Ver» en «Hay datos nuevos» repite todo lo que la ficha muestra: el acceso y el resumen por área y, subiendo la
@@ -273,7 +284,8 @@ export function Workspace() {
   const asesorado = panel.tipo === 'listo' ? panel.datos.advisee : encabezado.tipo === 'listo' && encabezado.vinculos[0] ? encabezado.vinculos[0].advisee : null;
   // DL-208: el sexo para los cálculos y el teléfono que la persona cargó, de la misma lectura del resumen (API-DSH-03).
   // Una API anterior no lo trae: es lo mismo que no tenerlo, no «no lo cargó».
-  const perfilDeLaPersona = panel.tipo === 'listo' ? (panel.datos.adviseeProfile ?? null) : null;
+  const perfilDelResumen = panel.tipo === 'listo' ? (panel.datos.adviseeProfile ?? null) : null;
+  const perfilDeLaPersona = panel.tipo === 'listo' && perfilReleido?.id === id ? perfilReleido.perfil : perfilDelResumen;
   const nombre = asesorado ? delAsesorado(asesorado) : null;
   const disponible = panel.tipo !== 'no-disponible';
   const accion = panel.tipo === 'listo' ? accionDeLaFicha(panel.datos.domains, hoyEn()) : null;
@@ -422,6 +434,7 @@ export function Workspace() {
   return (
     <div className="ficha">
       <ProveedorDelPerfilDeLaPersona value={perfilDeLaPersona}>
+      <ProveedorDeLaRelecturaDelPerfil value={relectura.releer}>
       <ProveedorDelSeguimiento
         token={token}
         asesoradoId={id}
@@ -457,6 +470,7 @@ export function Workspace() {
         {/* El recorrido guiado de la ficha, sobre todo lo demás (va en un portal). */}
         <RecorridoGuiado definicion={RECORRIDO_DE_LA_FICHA} abierto={recorrido.abierto} alCerrar={recorrido.cerrar} />
       </ProveedorDelSeguimiento>
+      </ProveedorDeLaRelecturaDelPerfil>
       </ProveedorDelPerfilDeLaPersona>
     </div>
   );
