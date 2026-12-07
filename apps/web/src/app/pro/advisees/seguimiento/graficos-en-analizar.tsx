@@ -8,6 +8,8 @@
  *
  * El período es el de la ficha, que la API recorta al inicio del acompañamiento. Cada gráfico pide sus lecturas con el
  * acceso de este momento: si un permiso cambió, el gráfico no se dibuja y no deja rastro.
+ *
+ * Pedido del 2026-12-04: cada gráfico, con «Para la revisión» (`para-la-revision.tsx`), con el ejercicio que se ve.
  */
 import { useState } from 'react';
 import { BloqueDeEstado, Cargando } from '../../../../components/estados';
@@ -25,6 +27,7 @@ import { textoDeFalla, useSeguimiento } from './contexto';
 import { hoyEn, parametrosDePregunta } from './estado';
 import { accesoDeLosDisponibles } from './selector';
 import { useDisponibles } from './series';
+import { ParaLaRevisionDesdeAnalizar, sugeridoParaLaRevision } from './para-la-revision';
 
 export function GraficosEnAnalizar({ tituloId, pregunta }: { tituloId: string; pregunta: PreguntaConGraficos }) {
   const { token, asesoradoId, periodo, sesionPerdida, ir } = useSeguimiento();
@@ -82,6 +85,13 @@ export function GraficosEnAnalizar({ tituloId, pregunta }: { tituloId: string; p
                   </select>
                 </label>
               ) : null}
+              {/* Pedido del 2026-12-04: «Para la revisión», con el ejercicio que se ve. */}
+              <p className="graficos-en-analizar__revision">
+                <ParaLaRevisionDesdeAnalizar
+                  graph={sugeridoParaLaRevision(g.id, (g.requiere.listaV1 || g.requiere.ejercicio) && ejercicio ? { exerciseKey: ejercicio.exerciseKey, unidad: ejercicio.unidad, serie: ejercicio.serie } : null, null)}
+                  titulo={(g.requiere.listaV1 || g.requiere.ejercicio) && ejercicio ? `${ejercicio.nombre} · ${g.titulo}` : g.titulo}
+                />
+              </p>
               <g.Grafico lectura={{ token, asesoradoId, sesionPerdida }} periodo={periodoDelGrafico} densidad="COMPLETA" ejercicio={g.requiere.listaV1 || g.requiere.ejercicio ? ejercicio : null} medida={null} bandas={[]} acceso={acceso} />
             </article>
           ))}

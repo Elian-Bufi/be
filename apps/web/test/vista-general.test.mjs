@@ -212,7 +212,7 @@ test('10 · Entrenamiento: cada grupo con su detalle por músculo y la fuerza de
   assert.match(CSS, /\.vg-fuerza__nombre \{\s*display: grid;\s*font-weight: 500;\s*overflow-wrap: anywhere;/);
 });
 
-test('11 · DL-220: preparar la revisión con hasta tres gráficos de la tarjeta, cada uno con su nota, y verlos después', () => {
+test('11 · DL-220: preparar la revisión con gráficos de la tarjeta (hasta ocho desde el 2026-12-04), cada uno con su nota, y verlos después', () => {
   const ADJUNTOS = leer('app/pro/advisees/seguimiento/graficos-adjuntos.tsx');
   for (const [area, archivo, id] of [
     ['NUTRICION', 'app/pro/advisees/nutrition/revisiones.tsx', 'revision-graficos'],
@@ -221,10 +221,10 @@ test('11 · DL-220: preparar la revisión con hasta tres gráficos de la tarjeta
     const r = leer(archivo);
     assert.match(r, new RegExp(`<EleccionDeGraficos id="${id}" area="${area}" periodo=\\{periodoDeGraficos\\} valor=\\{graficos\\}`), archivo);
     assert.match(r, /\.\.\.\(graficos\.length > 0 \? \{ attachedCharts: graficos\.map\(\(g\) => \(\{ \.\.\.g, note: g\.note\.trim\(\) \}\)\) \} : \{\}\),/, archivo);
-    assert.match(r, new RegExp(`problemas\\.push\\(\\.\\.\\.loQueFaltaEnLosGraficos\\(graficos, '${id}'\\)\\);`), archivo);
+    assert.match(r, new RegExp(`problemas\\.push\\(\\.\\.\\.loQueFaltaEnLosGraficos\\(graficos, '${id}', \\{ asesoradoId, area: '${area}' \\}\\)\\);`), archivo);
     assert.match(r, new RegExp(`<GraficosAdjuntos area="${area}" graficos=\\{revision\\.attachedCharts\\}`), archivo);
   }
-  // Hasta tres; el cuarto no se puede marcar. El período, el de la tarjeta de la que se vino.
+  // Hasta el tope; uno más no se puede marcar. El período, el de la tarjeta de la que se vino.
   assert.match(ADJUNTOS, /disabled=\{!elegido && lleno\}/);
   assert.match(ADJUNTOS, /parametros\.get\('graficos-desde'\)/);
   // Se dibujan con las mismas piezas de la tarjeta y el acceso de hoy.

@@ -22,59 +22,31 @@
 import { z } from 'zod';
 import type { Alcance } from './alcance';
 import { Instante, IdOpaco } from './contratos';
-import { ReferenciaDeMetricaSchema } from './contratos-analisis';
 import { TokenDeVersionSchema } from './contratos-vinculo';
-import { IdDeGraficoSchema } from './graficos-sugeridos';
-import { MAXIMO_DE_METRICAS } from './metricas-del-analisis';
+import { GraficoDelEnfoqueSchema } from './grafico-guardado';
 
 /** Hasta seis gráficos por enfoque: el tope que la propuesta pone al panel (GR-T07). */
 export const MAXIMO_DE_GRAFICOS_POR_ENFOQUE = 6;
 /** Hasta 50 enfoques por profesional, como las vistas guardadas de «Analizar» (API-VAN). Lo controla la API. */
 export const MAXIMO_DE_ENFOQUES = 50;
 export const LARGO_MAXIMO_DEL_NOMBRE_DEL_ENFOQUE = 80;
-export const LARGO_MAXIMO_DEL_TITULO_DE_UN_GRAFICO = 60;
 
 const UUID = z.string().regex(/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/);
 
 /** El nombre lo escribe el profesional: el website le pide que no ponga datos de salud, porque el enfoque se usa con varias personas. */
 export const NombreDelEnfoqueSchema = z.string().trim().min(1).max(LARGO_MAXIMO_DEL_NOMBRE_DEL_ENFOQUE);
 
-/** El ejercicio de un gráfico guardado: uno del catálogo (`e:` o `v:`, como en «Analizar»), o «el más registrado» del período. */
-export const EjercicioDelGraficoSchema = z.discriminatedUnion('kind', [
-  z.strictObject({
-    kind: z.literal('FIXED'),
-    exerciseKey: z.string().regex(/^[ev]:[0-9a-fA-F-]{36}$/),
-    unit: z.enum(['kg', 'lb']).nullable(),
-    setIndex: z.number().int().min(1).max(30).nullable(),
-  }),
-  z.strictObject({ kind: z.literal('MOST_RECORDED'), rank: z.union([z.literal(1), z.literal(2), z.literal(3)]) }),
-]);
-export type EjercicioDelGrafico = z.infer<typeof EjercicioDelGraficoSchema>;
-
 /**
- * Un gráfico del enfoque: un sugerido (`graficos-sugeridos.ts`), con su ejercicio o su medida cuando los pide, o uno armado
- * con «Armá tu gráfico» (GR-26): un título, de una a cuatro series del catálogo y el modo. La API guarda el modo pedido; si
- * con una persona sus series no se pueden superponer, el website lo dibuja alineado (`composicionPermitida`).
+ * El ejercicio de un gráfico guardado y el gráfico del enfoque (uno sugerido o uno armado con «Armá tu gráfico», GR-26) viven
+ * en `grafico-guardado.ts`: los usan también los gráficos adjuntos a una revisión (pedido del 2026-12-04).
  */
-export const GraficoDelEnfoqueSchema = z.discriminatedUnion('kind', [
-  z.strictObject({
-    kind: z.literal('SUGGESTED'),
-    chartId: IdDeGraficoSchema,
-    exercise: EjercicioDelGraficoSchema.nullable(),
-    bodyMetric: z
-      .string()
-      .max(80)
-      .regex(/^antropometria\.[a-z0-9-]+$/)
-      .nullable(),
-  }),
-  z.strictObject({
-    kind: z.literal('CUSTOM'),
-    title: z.string().trim().min(1).max(LARGO_MAXIMO_DEL_TITULO_DE_UN_GRAFICO),
-    series: z.array(ReferenciaDeMetricaSchema).min(1).max(MAXIMO_DE_METRICAS),
-    mode: z.enum(['PANELS', 'OVERLAY']),
-  }),
-]);
-export type GraficoDelEnfoque = z.infer<typeof GraficoDelEnfoqueSchema>;
+export {
+  EjercicioDelGraficoSchema,
+  GraficoDelEnfoqueSchema,
+  LARGO_MAXIMO_DEL_TITULO_DE_UN_GRAFICO,
+  type EjercicioDelGrafico,
+  type GraficoDelEnfoque,
+} from './grafico-guardado';
 
 export const ContenidoDelEnfoqueSchema = z.strictObject({
   schemaVersion: z.literal(1),

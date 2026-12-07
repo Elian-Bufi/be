@@ -10729,6 +10729,76 @@ una vez dejaba su tarjeta con el ícono de la pesa hasta volver a montar la pant
 
 ---
 
+## DL-227 — «Para la revisión», con más gráficos: hasta ocho, también desde Analizar, en el orden que se elige
+
+**Prioridad:** media (crítica de Elián del 2026-12-04, después del simulacro: «teniendo tantos gráficos… es una lástima»)
+· cambia **DL-220** y **DL-221** · DL-128 · DL-174 (GR-26, GR-27) · RF-034 · UC-P13 · **Estado:** programada en
+`web/revision-con-mas-graficos`, sin integrar · a ratificar por Dirección. El número: DL-226 está tomada en otra rama (la
+red de errores de la APK).
+
+**Qué criticó Elián.** La bandeja «Para la revisión» aceptaba hasta tres gráficos, y solo del Resumen de cada área, cuando
+la ficha tiene muchos más en Analizar.
+
+**Qué cambia de DL-220 y DL-221.**
+- **El tope pasa de tres a ocho** (`MAXIMO_DE_GRAFICOS_ADJUNTOS`), en el dominio, en el esquema del pedido y de la
+  respuesta (API-NUT-18/19, API-TRN-22/23 y la de la persona) y en la web.
+- **También los de Analizar:** `chart: 'ANALYSIS'` con `graph`, el mismo gráfico que guarda un enfoque
+  (`GraficoDelEnfoqueSchema`): uno de los sugeridos del registro (los 25 GR, también los de un enfoque, GR-27) con su
+  ejercicio o su medida, o uno armado con «Armá tu gráfico» (GR-26: de una a cuatro series y el modo). Sigue siendo
+  configuración, nunca datos. El servidor valida el sugerido contra el registro (`GRAFICOS_SUGERIDOS`, sin los que no se
+  eligen sueltos), no solo con la forma del identificador, y cada serie de un armado contra el catálogo de series: lo que
+  no está es `REVIEW_CHART_UNKNOWN` con su ruta. Un sugerido de la otra área no va (422 `REVIEW_CHART_OF_ANOTHER_AREA` en
+  `attachedCharts[i].graph.chartId`), ni un armado con series solo de la otra área (en `graph.series`); los de
+  Antropometría, los cruces y los armados con series de las dos áreas van en las dos (la regla de
+  `areaDelGraficoDeAnalizar`, la misma de la web). `ANALYSIS` sin `graph`
+  es `REVIEW_CHART_GRAPH_REQUIRED`, y `graph` con un gráfico de la tarjeta, `REVIEW_CHART_GRAPH_NOT_ALLOWED`. El mismo de
+  Analizar dos veces (el mismo gráfico con el mismo ejercicio, o las mismas series y el mismo modo) es
+  `REVIEW_CHART_DUPLICATED`. Sin migración: la columna JSON de DL-220 guarda el campo nuevo; las revisiones de antes quedan
+  idénticas. El contrato (openapi) suma el valor y el campo.
+- **«Para la revisión» en Analizar**, el mismo botón que el clip del Resumen: en cada tarjeta de «Patrones» de la ficha,
+  en los gráficos de las preguntas que responden con gráficos del registro y en lo que se mira con métricas elegidas (como
+  un armado: las series y el modo). La revisión vuelve a dibujar eso con «Armá tu gráfico», que dibuja las series como se
+  registran y sin capas; para que la nota y el dibujo coincidan (revisión de código de #376), **lo que cambia el
+  significado del gráfico no se ofrece**: «Cambio relativo», la comparación de etapas o de dos períodos, «la última serie»
+  u otra agrupación. El botón queda a la vista y enfocable (`aria-disabled`) y dice por qué y qué cambiar; lo mismo con
+  la bandeja llena. **Las capas encima de los mismos datos** (las versiones de los planes, los eventos, el objetivo y lo
+  indicado) no lo bloquean: se suma sin ellas, el botón lo dice debajo («Se suma sin las bandas ni los eventos») y el
+  gráfico lo guarda en `omittedLayers` (`PLAN_BANDS`, `EVENTS`, `TARGETS`; solo en un armado), para que la revisión
+  registrada lo diga junto al gráfico y nadie busque una banda que no está. Un gráfico de una sola área va a
+  la bandeja de esa área; uno de las dos ofrece las dos. Solo se ofrecen las áreas que el resumen de la ficha deja leer. El
+  ejercicio que se ve viaja fijo: la revisión vuelve a dibujar ese mismo.
+- **El orden lo elige el profesional:** «Subir» y «Bajar» en la bandeja y en el formulario de la revisión, con el teclado
+  (el foco sigue al gráfico y la región de estado dice su lugar nuevo).
+- **En la revisión registrada, el primero abierto y el resto plegados**, cada uno con su período y su nota a la vista;
+  plegado no lee nada. Los de Analizar se dibujan con su tarjeta de «Patrones», con el acceso de hoy.
+- **La APK anterior no se rompe:** valida la revisión con un esquema estricto de hasta tres gráficos de la tarjeta. Como
+  con DL-225, la forma nueva va solo al cliente que declara la capacidad `review-charts-2` (la APK nueva la declara y
+  muestra el título de un armado; uno del registro, como «gráfico sin nombre», con su nota). A la anterior, API-NUT-19 y
+  API-TRN-23 de la persona le mandan solo los que entiende: sin los de Analizar y hasta tres. El profesional (el website)
+  los recibe siempre todos.
+- **Lo que la APK anterior no ve, y por qué se acepta frente a REV-A.** Con la APK anterior, la persona no ve las notas de
+  los gráficos de Analizar ni las de los gráficos que pasan del tercero (la revisión, el resultado, el fundamento y la
+  próxima acción sí, enteros). REV-A pide que la persona lea sus revisiones completas y sin notas ocultas; acá no se oculta
+  nada a propósito: la APK anterior no puede leer esa forma (su esquema estricto rechazaría la revisión entera y la
+  persona no vería nada, ni la revisión). Entre perder la revisión entera y perder esas notas en una versión vieja, se
+  elige lo segundo, y alcanza con actualizar la app para verlas todas: la APK nueva declara `review-charts-2`. Va con la
+  regla de Dirección del 11/11 y del 19/11 (sin compatibilidad garantizada con APK viejas: se publica siempre la última).
+- Para no importar los contratos de Analizar desde los de Nutrición y Entrenamiento (un ciclo de módulos), la métrica
+  elegida, el ejercicio de un gráfico y el gráfico del enfoque pasan a `grafico-guardado.ts`; los archivos de antes los
+  vuelven a exportar con el mismo nombre.
+- Pruebas: dominio (`graficos-de-la-revision.test.ts`), integración (`graficos-de-la-revision.int-spec.ts`: ocho, de
+  Analizar, en su orden, en Nutrición y en Entrenamiento, en la lectura y en las listas de la persona con y sin la
+  capacidad; y `lecturas-de-las-apk.int-spec.ts`: la revisión con ocho, leída con el esquema congelado de la APK 0.37) y
+  la web (`revision-con-mas-graficos.test.mjs`).
+
+**A ratificar.** El tope de ocho; que la bandeja de un área acepte gráficos de Antropometría, cruces y armados con series
+de las dos áreas; que lo que cambia el significado no se ofrezca y las capas se dejen afuera diciéndolo (en vez de guardar
+todo lo que define la vista, que pediría dibujar Analizar entero en la revisión); que la persona reciba con la
+revisión las notas de los gráficos de Analizar aunque su app no los dibuje (REV-A, como en DL-220), y que con la APK
+anterior no las reciba (no las puede leer); y que la revisión abra solo el primero.
+
+---
+
 ## DL-228 — La receta en el plan se adapta para la persona, sin tocar la receta
 
 **Prioridad:** media (pedido de Dirección del 2026-12-06) · DL-119 (reemplaza, en este punto, «para cambiarlos se edita

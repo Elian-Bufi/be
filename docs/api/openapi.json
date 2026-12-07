@@ -48902,30 +48902,261 @@
                                 ]
                               },
                               "attachedCharts": {
-                                "maxItems": 3,
+                                "maxItems": 8,
                                 "type": "array",
                                 "items": {
                                   "type": "object",
                                   "properties": {
                                     "chart": {
-                                      "type": "string",
-                                      "enum": [
-                                        "NUTRITION_WEEK_BY_WEEK",
-                                        "NUTRITION_MACRO_SHARE",
-                                        "NUTRITION_MACROS_PER_DAY",
-                                        "NUTRITION_DAY_BY_DAY",
-                                        "NUTRITION_MEALS_BY_DAY",
-                                        "NUTRITION_MEAL_TIMES",
-                                        "NUTRITION_PROTEIN_BY_MEAL",
-                                        "NUTRITION_WEIGHT",
-                                        "TRAINING_WEEK_BY_WEEK",
-                                        "TRAINING_SETS_BY_ZONE",
-                                        "TRAINING_STRENGTH",
-                                        "TRAINING_AGENDA",
-                                        "TRAINING_SETS_BY_MUSCLE",
-                                        "TRAINING_STRENGTH_BY_EXERCISE",
-                                        "TRAINING_DURATION_AND_EFFORT"
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "NUTRITION_WEEK_BY_WEEK",
+                                            "NUTRITION_MACRO_SHARE",
+                                            "NUTRITION_MACROS_PER_DAY",
+                                            "NUTRITION_DAY_BY_DAY",
+                                            "NUTRITION_MEALS_BY_DAY",
+                                            "NUTRITION_MEAL_TIMES",
+                                            "NUTRITION_PROTEIN_BY_MEAL",
+                                            "NUTRITION_WEIGHT",
+                                            "TRAINING_WEEK_BY_WEEK",
+                                            "TRAINING_SETS_BY_ZONE",
+                                            "TRAINING_STRENGTH",
+                                            "TRAINING_AGENDA",
+                                            "TRAINING_SETS_BY_MUSCLE",
+                                            "TRAINING_STRENGTH_BY_EXERCISE",
+                                            "TRAINING_DURATION_AND_EFFORT"
+                                          ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "const": "ANALYSIS"
+                                        }
                                       ]
+                                    },
+                                    "graph": {
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": {
+                                              "type": "string",
+                                              "const": "SUGGESTED"
+                                            },
+                                            "chartId": {
+                                              "type": "string",
+                                              "maxLength": 80,
+                                              "pattern": "^(entrenamiento|nutricion|antropometria|cruce)\\.[a-z0-9-]+$"
+                                            },
+                                            "exercise": {
+                                              "anyOf": [
+                                                {
+                                                  "oneOf": [
+                                                    {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "kind": {
+                                                          "type": "string",
+                                                          "const": "FIXED"
+                                                        },
+                                                        "exerciseKey": {
+                                                          "type": "string",
+                                                          "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                        },
+                                                        "unit": {
+                                                          "anyOf": [
+                                                            {
+                                                              "type": "string",
+                                                              "enum": [
+                                                                "kg",
+                                                                "lb"
+                                                              ]
+                                                            },
+                                                            {
+                                                              "type": "null"
+                                                            }
+                                                          ]
+                                                        },
+                                                        "setIndex": {
+                                                          "anyOf": [
+                                                            {
+                                                              "type": "integer",
+                                                              "minimum": 1,
+                                                              "maximum": 30
+                                                            },
+                                                            {
+                                                              "type": "null"
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "kind",
+                                                        "exerciseKey",
+                                                        "unit",
+                                                        "setIndex"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    },
+                                                    {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "kind": {
+                                                          "type": "string",
+                                                          "const": "MOST_RECORDED"
+                                                        },
+                                                        "rank": {
+                                                          "anyOf": [
+                                                            {
+                                                              "type": "number",
+                                                              "const": 1
+                                                            },
+                                                            {
+                                                              "type": "number",
+                                                              "const": 2
+                                                            },
+                                                            {
+                                                              "type": "number",
+                                                              "const": 3
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "kind",
+                                                        "rank"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "bodyMetric": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "maxLength": 80,
+                                                  "pattern": "^antropometria\\.[a-z0-9-]+$"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "kind",
+                                            "chartId",
+                                            "exercise",
+                                            "bodyMetric"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": {
+                                              "type": "string",
+                                              "const": "CUSTOM"
+                                            },
+                                            "title": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 60
+                                            },
+                                            "series": {
+                                              "minItems": 1,
+                                              "maxItems": 4,
+                                              "type": "array",
+                                              "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "metricId": {
+                                                    "type": "string",
+                                                    "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
+                                                  },
+                                                  "exerciseKey": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "setIndex": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "integer",
+                                                        "minimum": 1,
+                                                        "maximum": 30
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "unit": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "kg",
+                                                          "lb"
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  }
+                                                },
+                                                "required": [
+                                                  "metricId",
+                                                  "exerciseKey",
+                                                  "setIndex",
+                                                  "unit"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "mode": {
+                                              "type": "string",
+                                              "enum": [
+                                                "PANELS",
+                                                "OVERLAY"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "kind",
+                                            "title",
+                                            "series",
+                                            "mode"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      ]
+                                    },
+                                    "omittedLayers": {
+                                      "minItems": 1,
+                                      "maxItems": 3,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "PLAN_BANDS",
+                                          "EVENTS",
+                                          "TARGETS"
+                                        ]
+                                      }
                                     },
                                     "period": {
                                       "type": "object",
@@ -49417,30 +49648,261 @@
                     "additionalProperties": false
                   },
                   "attachedCharts": {
-                    "maxItems": 3,
+                    "maxItems": 8,
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
                         "chart": {
-                          "type": "string",
-                          "enum": [
-                            "NUTRITION_WEEK_BY_WEEK",
-                            "NUTRITION_MACRO_SHARE",
-                            "NUTRITION_MACROS_PER_DAY",
-                            "NUTRITION_DAY_BY_DAY",
-                            "NUTRITION_MEALS_BY_DAY",
-                            "NUTRITION_MEAL_TIMES",
-                            "NUTRITION_PROTEIN_BY_MEAL",
-                            "NUTRITION_WEIGHT",
-                            "TRAINING_WEEK_BY_WEEK",
-                            "TRAINING_SETS_BY_ZONE",
-                            "TRAINING_STRENGTH",
-                            "TRAINING_AGENDA",
-                            "TRAINING_SETS_BY_MUSCLE",
-                            "TRAINING_STRENGTH_BY_EXERCISE",
-                            "TRAINING_DURATION_AND_EFFORT"
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "NUTRITION_WEEK_BY_WEEK",
+                                "NUTRITION_MACRO_SHARE",
+                                "NUTRITION_MACROS_PER_DAY",
+                                "NUTRITION_DAY_BY_DAY",
+                                "NUTRITION_MEALS_BY_DAY",
+                                "NUTRITION_MEAL_TIMES",
+                                "NUTRITION_PROTEIN_BY_MEAL",
+                                "NUTRITION_WEIGHT",
+                                "TRAINING_WEEK_BY_WEEK",
+                                "TRAINING_SETS_BY_ZONE",
+                                "TRAINING_STRENGTH",
+                                "TRAINING_AGENDA",
+                                "TRAINING_SETS_BY_MUSCLE",
+                                "TRAINING_STRENGTH_BY_EXERCISE",
+                                "TRAINING_DURATION_AND_EFFORT"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "const": "ANALYSIS"
+                            }
                           ]
+                        },
+                        "graph": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "SUGGESTED"
+                                },
+                                "chartId": {
+                                  "type": "string",
+                                  "maxLength": 80,
+                                  "pattern": "^(entrenamiento|nutricion|antropometria|cruce)\\.[a-z0-9-]+$"
+                                },
+                                "exercise": {
+                                  "anyOf": [
+                                    {
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": {
+                                              "type": "string",
+                                              "const": "FIXED"
+                                            },
+                                            "exerciseKey": {
+                                              "type": "string",
+                                              "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                            },
+                                            "unit": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "kg",
+                                                    "lb"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "setIndex": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 30
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "kind",
+                                            "exerciseKey",
+                                            "unit",
+                                            "setIndex"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": {
+                                              "type": "string",
+                                              "const": "MOST_RECORDED"
+                                            },
+                                            "rank": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "number",
+                                                  "const": 1
+                                                },
+                                                {
+                                                  "type": "number",
+                                                  "const": 2
+                                                },
+                                                {
+                                                  "type": "number",
+                                                  "const": 3
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "kind",
+                                            "rank"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "bodyMetric": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "maxLength": 80,
+                                      "pattern": "^antropometria\\.[a-z0-9-]+$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "chartId",
+                                "exercise",
+                                "bodyMetric"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "CUSTOM"
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 60
+                                },
+                                "series": {
+                                  "minItems": 1,
+                                  "maxItems": 4,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "metricId": {
+                                        "type": "string",
+                                        "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
+                                      },
+                                      "exerciseKey": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "setIndex": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 30
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "unit": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "kg",
+                                              "lb"
+                                            ]
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "metricId",
+                                      "exerciseKey",
+                                      "setIndex",
+                                      "unit"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "mode": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PANELS",
+                                    "OVERLAY"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "title",
+                                "series",
+                                "mode"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
+                        "omittedLayers": {
+                          "minItems": 1,
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "PLAN_BANDS",
+                              "EVENTS",
+                              "TARGETS"
+                            ]
+                          }
                         },
                         "period": {
                           "type": "object",
@@ -49859,30 +50321,261 @@
                           ]
                         },
                         "attachedCharts": {
-                          "maxItems": 3,
+                          "maxItems": 8,
                           "type": "array",
                           "items": {
                             "type": "object",
                             "properties": {
                               "chart": {
-                                "type": "string",
-                                "enum": [
-                                  "NUTRITION_WEEK_BY_WEEK",
-                                  "NUTRITION_MACRO_SHARE",
-                                  "NUTRITION_MACROS_PER_DAY",
-                                  "NUTRITION_DAY_BY_DAY",
-                                  "NUTRITION_MEALS_BY_DAY",
-                                  "NUTRITION_MEAL_TIMES",
-                                  "NUTRITION_PROTEIN_BY_MEAL",
-                                  "NUTRITION_WEIGHT",
-                                  "TRAINING_WEEK_BY_WEEK",
-                                  "TRAINING_SETS_BY_ZONE",
-                                  "TRAINING_STRENGTH",
-                                  "TRAINING_AGENDA",
-                                  "TRAINING_SETS_BY_MUSCLE",
-                                  "TRAINING_STRENGTH_BY_EXERCISE",
-                                  "TRAINING_DURATION_AND_EFFORT"
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "NUTRITION_WEEK_BY_WEEK",
+                                      "NUTRITION_MACRO_SHARE",
+                                      "NUTRITION_MACROS_PER_DAY",
+                                      "NUTRITION_DAY_BY_DAY",
+                                      "NUTRITION_MEALS_BY_DAY",
+                                      "NUTRITION_MEAL_TIMES",
+                                      "NUTRITION_PROTEIN_BY_MEAL",
+                                      "NUTRITION_WEIGHT",
+                                      "TRAINING_WEEK_BY_WEEK",
+                                      "TRAINING_SETS_BY_ZONE",
+                                      "TRAINING_STRENGTH",
+                                      "TRAINING_AGENDA",
+                                      "TRAINING_SETS_BY_MUSCLE",
+                                      "TRAINING_STRENGTH_BY_EXERCISE",
+                                      "TRAINING_DURATION_AND_EFFORT"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "ANALYSIS"
+                                  }
                                 ]
+                              },
+                              "graph": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "SUGGESTED"
+                                      },
+                                      "chartId": {
+                                        "type": "string",
+                                        "maxLength": 80,
+                                        "pattern": "^(entrenamiento|nutricion|antropometria|cruce)\\.[a-z0-9-]+$"
+                                      },
+                                      "exercise": {
+                                        "anyOf": [
+                                          {
+                                            "oneOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "kind": {
+                                                    "type": "string",
+                                                    "const": "FIXED"
+                                                  },
+                                                  "exerciseKey": {
+                                                    "type": "string",
+                                                    "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                  },
+                                                  "unit": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "kg",
+                                                          "lb"
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "setIndex": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "integer",
+                                                        "minimum": 1,
+                                                        "maximum": 30
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "exerciseKey",
+                                                  "unit",
+                                                  "setIndex"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "kind": {
+                                                    "type": "string",
+                                                    "const": "MOST_RECORDED"
+                                                  },
+                                                  "rank": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "number",
+                                                        "const": 1
+                                                      },
+                                                      {
+                                                        "type": "number",
+                                                        "const": 2
+                                                      },
+                                                      {
+                                                        "type": "number",
+                                                        "const": 3
+                                                      }
+                                                    ]
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "rank"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "bodyMetric": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "maxLength": 80,
+                                            "pattern": "^antropometria\\.[a-z0-9-]+$"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "chartId",
+                                      "exercise",
+                                      "bodyMetric"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "CUSTOM"
+                                      },
+                                      "title": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 60
+                                      },
+                                      "series": {
+                                        "minItems": 1,
+                                        "maxItems": 4,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "metricId": {
+                                              "type": "string",
+                                              "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
+                                            },
+                                            "exerciseKey": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "setIndex": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 30
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "unit": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "kg",
+                                                    "lb"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "metricId",
+                                            "exerciseKey",
+                                            "setIndex",
+                                            "unit"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "mode": {
+                                        "type": "string",
+                                        "enum": [
+                                          "PANELS",
+                                          "OVERLAY"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "title",
+                                      "series",
+                                      "mode"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              },
+                              "omittedLayers": {
+                                "minItems": 1,
+                                "maxItems": 3,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PLAN_BANDS",
+                                    "EVENTS",
+                                    "TARGETS"
+                                  ]
+                                }
                               },
                               "period": {
                                 "type": "object",
@@ -50430,30 +51123,261 @@
                           ]
                         },
                         "attachedCharts": {
-                          "maxItems": 3,
+                          "maxItems": 8,
                           "type": "array",
                           "items": {
                             "type": "object",
                             "properties": {
                               "chart": {
-                                "type": "string",
-                                "enum": [
-                                  "NUTRITION_WEEK_BY_WEEK",
-                                  "NUTRITION_MACRO_SHARE",
-                                  "NUTRITION_MACROS_PER_DAY",
-                                  "NUTRITION_DAY_BY_DAY",
-                                  "NUTRITION_MEALS_BY_DAY",
-                                  "NUTRITION_MEAL_TIMES",
-                                  "NUTRITION_PROTEIN_BY_MEAL",
-                                  "NUTRITION_WEIGHT",
-                                  "TRAINING_WEEK_BY_WEEK",
-                                  "TRAINING_SETS_BY_ZONE",
-                                  "TRAINING_STRENGTH",
-                                  "TRAINING_AGENDA",
-                                  "TRAINING_SETS_BY_MUSCLE",
-                                  "TRAINING_STRENGTH_BY_EXERCISE",
-                                  "TRAINING_DURATION_AND_EFFORT"
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "NUTRITION_WEEK_BY_WEEK",
+                                      "NUTRITION_MACRO_SHARE",
+                                      "NUTRITION_MACROS_PER_DAY",
+                                      "NUTRITION_DAY_BY_DAY",
+                                      "NUTRITION_MEALS_BY_DAY",
+                                      "NUTRITION_MEAL_TIMES",
+                                      "NUTRITION_PROTEIN_BY_MEAL",
+                                      "NUTRITION_WEIGHT",
+                                      "TRAINING_WEEK_BY_WEEK",
+                                      "TRAINING_SETS_BY_ZONE",
+                                      "TRAINING_STRENGTH",
+                                      "TRAINING_AGENDA",
+                                      "TRAINING_SETS_BY_MUSCLE",
+                                      "TRAINING_STRENGTH_BY_EXERCISE",
+                                      "TRAINING_DURATION_AND_EFFORT"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "ANALYSIS"
+                                  }
                                 ]
+                              },
+                              "graph": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "SUGGESTED"
+                                      },
+                                      "chartId": {
+                                        "type": "string",
+                                        "maxLength": 80,
+                                        "pattern": "^(entrenamiento|nutricion|antropometria|cruce)\\.[a-z0-9-]+$"
+                                      },
+                                      "exercise": {
+                                        "anyOf": [
+                                          {
+                                            "oneOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "kind": {
+                                                    "type": "string",
+                                                    "const": "FIXED"
+                                                  },
+                                                  "exerciseKey": {
+                                                    "type": "string",
+                                                    "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                  },
+                                                  "unit": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "kg",
+                                                          "lb"
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "setIndex": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "integer",
+                                                        "minimum": 1,
+                                                        "maximum": 30
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "exerciseKey",
+                                                  "unit",
+                                                  "setIndex"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "kind": {
+                                                    "type": "string",
+                                                    "const": "MOST_RECORDED"
+                                                  },
+                                                  "rank": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "number",
+                                                        "const": 1
+                                                      },
+                                                      {
+                                                        "type": "number",
+                                                        "const": 2
+                                                      },
+                                                      {
+                                                        "type": "number",
+                                                        "const": 3
+                                                      }
+                                                    ]
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "rank"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "bodyMetric": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "maxLength": 80,
+                                            "pattern": "^antropometria\\.[a-z0-9-]+$"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "chartId",
+                                      "exercise",
+                                      "bodyMetric"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "CUSTOM"
+                                      },
+                                      "title": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 60
+                                      },
+                                      "series": {
+                                        "minItems": 1,
+                                        "maxItems": 4,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "metricId": {
+                                              "type": "string",
+                                              "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
+                                            },
+                                            "exerciseKey": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "setIndex": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 30
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "unit": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "kg",
+                                                    "lb"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "metricId",
+                                            "exerciseKey",
+                                            "setIndex",
+                                            "unit"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "mode": {
+                                        "type": "string",
+                                        "enum": [
+                                          "PANELS",
+                                          "OVERLAY"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "title",
+                                      "series",
+                                      "mode"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              },
+                              "omittedLayers": {
+                                "minItems": 1,
+                                "maxItems": 3,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PLAN_BANDS",
+                                    "EVENTS",
+                                    "TARGETS"
+                                  ]
+                                }
                               },
                               "period": {
                                 "type": "object",
@@ -121443,30 +122367,261 @@
                                 ]
                               },
                               "attachedCharts": {
-                                "maxItems": 3,
+                                "maxItems": 8,
                                 "type": "array",
                                 "items": {
                                   "type": "object",
                                   "properties": {
                                     "chart": {
-                                      "type": "string",
-                                      "enum": [
-                                        "NUTRITION_WEEK_BY_WEEK",
-                                        "NUTRITION_MACRO_SHARE",
-                                        "NUTRITION_MACROS_PER_DAY",
-                                        "NUTRITION_DAY_BY_DAY",
-                                        "NUTRITION_MEALS_BY_DAY",
-                                        "NUTRITION_MEAL_TIMES",
-                                        "NUTRITION_PROTEIN_BY_MEAL",
-                                        "NUTRITION_WEIGHT",
-                                        "TRAINING_WEEK_BY_WEEK",
-                                        "TRAINING_SETS_BY_ZONE",
-                                        "TRAINING_STRENGTH",
-                                        "TRAINING_AGENDA",
-                                        "TRAINING_SETS_BY_MUSCLE",
-                                        "TRAINING_STRENGTH_BY_EXERCISE",
-                                        "TRAINING_DURATION_AND_EFFORT"
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "enum": [
+                                            "NUTRITION_WEEK_BY_WEEK",
+                                            "NUTRITION_MACRO_SHARE",
+                                            "NUTRITION_MACROS_PER_DAY",
+                                            "NUTRITION_DAY_BY_DAY",
+                                            "NUTRITION_MEALS_BY_DAY",
+                                            "NUTRITION_MEAL_TIMES",
+                                            "NUTRITION_PROTEIN_BY_MEAL",
+                                            "NUTRITION_WEIGHT",
+                                            "TRAINING_WEEK_BY_WEEK",
+                                            "TRAINING_SETS_BY_ZONE",
+                                            "TRAINING_STRENGTH",
+                                            "TRAINING_AGENDA",
+                                            "TRAINING_SETS_BY_MUSCLE",
+                                            "TRAINING_STRENGTH_BY_EXERCISE",
+                                            "TRAINING_DURATION_AND_EFFORT"
+                                          ]
+                                        },
+                                        {
+                                          "type": "string",
+                                          "const": "ANALYSIS"
+                                        }
                                       ]
+                                    },
+                                    "graph": {
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": {
+                                              "type": "string",
+                                              "const": "SUGGESTED"
+                                            },
+                                            "chartId": {
+                                              "type": "string",
+                                              "maxLength": 80,
+                                              "pattern": "^(entrenamiento|nutricion|antropometria|cruce)\\.[a-z0-9-]+$"
+                                            },
+                                            "exercise": {
+                                              "anyOf": [
+                                                {
+                                                  "oneOf": [
+                                                    {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "kind": {
+                                                          "type": "string",
+                                                          "const": "FIXED"
+                                                        },
+                                                        "exerciseKey": {
+                                                          "type": "string",
+                                                          "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                        },
+                                                        "unit": {
+                                                          "anyOf": [
+                                                            {
+                                                              "type": "string",
+                                                              "enum": [
+                                                                "kg",
+                                                                "lb"
+                                                              ]
+                                                            },
+                                                            {
+                                                              "type": "null"
+                                                            }
+                                                          ]
+                                                        },
+                                                        "setIndex": {
+                                                          "anyOf": [
+                                                            {
+                                                              "type": "integer",
+                                                              "minimum": 1,
+                                                              "maximum": 30
+                                                            },
+                                                            {
+                                                              "type": "null"
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "kind",
+                                                        "exerciseKey",
+                                                        "unit",
+                                                        "setIndex"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    },
+                                                    {
+                                                      "type": "object",
+                                                      "properties": {
+                                                        "kind": {
+                                                          "type": "string",
+                                                          "const": "MOST_RECORDED"
+                                                        },
+                                                        "rank": {
+                                                          "anyOf": [
+                                                            {
+                                                              "type": "number",
+                                                              "const": 1
+                                                            },
+                                                            {
+                                                              "type": "number",
+                                                              "const": 2
+                                                            },
+                                                            {
+                                                              "type": "number",
+                                                              "const": 3
+                                                            }
+                                                          ]
+                                                        }
+                                                      },
+                                                      "required": [
+                                                        "kind",
+                                                        "rank"
+                                                      ],
+                                                      "additionalProperties": false
+                                                    }
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "bodyMetric": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "maxLength": 80,
+                                                  "pattern": "^antropometria\\.[a-z0-9-]+$"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "kind",
+                                            "chartId",
+                                            "exercise",
+                                            "bodyMetric"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": {
+                                              "type": "string",
+                                              "const": "CUSTOM"
+                                            },
+                                            "title": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 60
+                                            },
+                                            "series": {
+                                              "minItems": 1,
+                                              "maxItems": 4,
+                                              "type": "array",
+                                              "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                  "metricId": {
+                                                    "type": "string",
+                                                    "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
+                                                  },
+                                                  "exerciseKey": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "setIndex": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "integer",
+                                                        "minimum": 1,
+                                                        "maximum": 30
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "unit": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "kg",
+                                                          "lb"
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  }
+                                                },
+                                                "required": [
+                                                  "metricId",
+                                                  "exerciseKey",
+                                                  "setIndex",
+                                                  "unit"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            },
+                                            "mode": {
+                                              "type": "string",
+                                              "enum": [
+                                                "PANELS",
+                                                "OVERLAY"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "kind",
+                                            "title",
+                                            "series",
+                                            "mode"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      ]
+                                    },
+                                    "omittedLayers": {
+                                      "minItems": 1,
+                                      "maxItems": 3,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "PLAN_BANDS",
+                                          "EVENTS",
+                                          "TARGETS"
+                                        ]
+                                      }
                                     },
                                     "period": {
                                       "type": "object",
@@ -121855,30 +123010,261 @@
                     "additionalProperties": false
                   },
                   "attachedCharts": {
-                    "maxItems": 3,
+                    "maxItems": 8,
                     "type": "array",
                     "items": {
                       "type": "object",
                       "properties": {
                         "chart": {
-                          "type": "string",
-                          "enum": [
-                            "NUTRITION_WEEK_BY_WEEK",
-                            "NUTRITION_MACRO_SHARE",
-                            "NUTRITION_MACROS_PER_DAY",
-                            "NUTRITION_DAY_BY_DAY",
-                            "NUTRITION_MEALS_BY_DAY",
-                            "NUTRITION_MEAL_TIMES",
-                            "NUTRITION_PROTEIN_BY_MEAL",
-                            "NUTRITION_WEIGHT",
-                            "TRAINING_WEEK_BY_WEEK",
-                            "TRAINING_SETS_BY_ZONE",
-                            "TRAINING_STRENGTH",
-                            "TRAINING_AGENDA",
-                            "TRAINING_SETS_BY_MUSCLE",
-                            "TRAINING_STRENGTH_BY_EXERCISE",
-                            "TRAINING_DURATION_AND_EFFORT"
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "NUTRITION_WEEK_BY_WEEK",
+                                "NUTRITION_MACRO_SHARE",
+                                "NUTRITION_MACROS_PER_DAY",
+                                "NUTRITION_DAY_BY_DAY",
+                                "NUTRITION_MEALS_BY_DAY",
+                                "NUTRITION_MEAL_TIMES",
+                                "NUTRITION_PROTEIN_BY_MEAL",
+                                "NUTRITION_WEIGHT",
+                                "TRAINING_WEEK_BY_WEEK",
+                                "TRAINING_SETS_BY_ZONE",
+                                "TRAINING_STRENGTH",
+                                "TRAINING_AGENDA",
+                                "TRAINING_SETS_BY_MUSCLE",
+                                "TRAINING_STRENGTH_BY_EXERCISE",
+                                "TRAINING_DURATION_AND_EFFORT"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "const": "ANALYSIS"
+                            }
                           ]
+                        },
+                        "graph": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "SUGGESTED"
+                                },
+                                "chartId": {
+                                  "type": "string",
+                                  "maxLength": 80,
+                                  "pattern": "^(entrenamiento|nutricion|antropometria|cruce)\\.[a-z0-9-]+$"
+                                },
+                                "exercise": {
+                                  "anyOf": [
+                                    {
+                                      "oneOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": {
+                                              "type": "string",
+                                              "const": "FIXED"
+                                            },
+                                            "exerciseKey": {
+                                              "type": "string",
+                                              "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                            },
+                                            "unit": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "kg",
+                                                    "lb"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "setIndex": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 30
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "kind",
+                                            "exerciseKey",
+                                            "unit",
+                                            "setIndex"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "kind": {
+                                              "type": "string",
+                                              "const": "MOST_RECORDED"
+                                            },
+                                            "rank": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "number",
+                                                  "const": 1
+                                                },
+                                                {
+                                                  "type": "number",
+                                                  "const": 2
+                                                },
+                                                {
+                                                  "type": "number",
+                                                  "const": 3
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "kind",
+                                            "rank"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "bodyMetric": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "maxLength": 80,
+                                      "pattern": "^antropometria\\.[a-z0-9-]+$"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "chartId",
+                                "exercise",
+                                "bodyMetric"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "const": "CUSTOM"
+                                },
+                                "title": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 60
+                                },
+                                "series": {
+                                  "minItems": 1,
+                                  "maxItems": 4,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "metricId": {
+                                        "type": "string",
+                                        "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
+                                      },
+                                      "exerciseKey": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "setIndex": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 30
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "unit": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": [
+                                              "kg",
+                                              "lb"
+                                            ]
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "metricId",
+                                      "exerciseKey",
+                                      "setIndex",
+                                      "unit"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "mode": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PANELS",
+                                    "OVERLAY"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "title",
+                                "series",
+                                "mode"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
+                        "omittedLayers": {
+                          "minItems": 1,
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "PLAN_BANDS",
+                              "EVENTS",
+                              "TARGETS"
+                            ]
+                          }
                         },
                         "period": {
                           "type": "object",
@@ -122194,30 +123580,261 @@
                           ]
                         },
                         "attachedCharts": {
-                          "maxItems": 3,
+                          "maxItems": 8,
                           "type": "array",
                           "items": {
                             "type": "object",
                             "properties": {
                               "chart": {
-                                "type": "string",
-                                "enum": [
-                                  "NUTRITION_WEEK_BY_WEEK",
-                                  "NUTRITION_MACRO_SHARE",
-                                  "NUTRITION_MACROS_PER_DAY",
-                                  "NUTRITION_DAY_BY_DAY",
-                                  "NUTRITION_MEALS_BY_DAY",
-                                  "NUTRITION_MEAL_TIMES",
-                                  "NUTRITION_PROTEIN_BY_MEAL",
-                                  "NUTRITION_WEIGHT",
-                                  "TRAINING_WEEK_BY_WEEK",
-                                  "TRAINING_SETS_BY_ZONE",
-                                  "TRAINING_STRENGTH",
-                                  "TRAINING_AGENDA",
-                                  "TRAINING_SETS_BY_MUSCLE",
-                                  "TRAINING_STRENGTH_BY_EXERCISE",
-                                  "TRAINING_DURATION_AND_EFFORT"
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "NUTRITION_WEEK_BY_WEEK",
+                                      "NUTRITION_MACRO_SHARE",
+                                      "NUTRITION_MACROS_PER_DAY",
+                                      "NUTRITION_DAY_BY_DAY",
+                                      "NUTRITION_MEALS_BY_DAY",
+                                      "NUTRITION_MEAL_TIMES",
+                                      "NUTRITION_PROTEIN_BY_MEAL",
+                                      "NUTRITION_WEIGHT",
+                                      "TRAINING_WEEK_BY_WEEK",
+                                      "TRAINING_SETS_BY_ZONE",
+                                      "TRAINING_STRENGTH",
+                                      "TRAINING_AGENDA",
+                                      "TRAINING_SETS_BY_MUSCLE",
+                                      "TRAINING_STRENGTH_BY_EXERCISE",
+                                      "TRAINING_DURATION_AND_EFFORT"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "ANALYSIS"
+                                  }
                                 ]
+                              },
+                              "graph": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "SUGGESTED"
+                                      },
+                                      "chartId": {
+                                        "type": "string",
+                                        "maxLength": 80,
+                                        "pattern": "^(entrenamiento|nutricion|antropometria|cruce)\\.[a-z0-9-]+$"
+                                      },
+                                      "exercise": {
+                                        "anyOf": [
+                                          {
+                                            "oneOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "kind": {
+                                                    "type": "string",
+                                                    "const": "FIXED"
+                                                  },
+                                                  "exerciseKey": {
+                                                    "type": "string",
+                                                    "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                  },
+                                                  "unit": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "kg",
+                                                          "lb"
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "setIndex": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "integer",
+                                                        "minimum": 1,
+                                                        "maximum": 30
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "exerciseKey",
+                                                  "unit",
+                                                  "setIndex"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "kind": {
+                                                    "type": "string",
+                                                    "const": "MOST_RECORDED"
+                                                  },
+                                                  "rank": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "number",
+                                                        "const": 1
+                                                      },
+                                                      {
+                                                        "type": "number",
+                                                        "const": 2
+                                                      },
+                                                      {
+                                                        "type": "number",
+                                                        "const": 3
+                                                      }
+                                                    ]
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "rank"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "bodyMetric": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "maxLength": 80,
+                                            "pattern": "^antropometria\\.[a-z0-9-]+$"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "chartId",
+                                      "exercise",
+                                      "bodyMetric"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "CUSTOM"
+                                      },
+                                      "title": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 60
+                                      },
+                                      "series": {
+                                        "minItems": 1,
+                                        "maxItems": 4,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "metricId": {
+                                              "type": "string",
+                                              "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
+                                            },
+                                            "exerciseKey": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "setIndex": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 30
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "unit": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "kg",
+                                                    "lb"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "metricId",
+                                            "exerciseKey",
+                                            "setIndex",
+                                            "unit"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "mode": {
+                                        "type": "string",
+                                        "enum": [
+                                          "PANELS",
+                                          "OVERLAY"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "title",
+                                      "series",
+                                      "mode"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              },
+                              "omittedLayers": {
+                                "minItems": 1,
+                                "maxItems": 3,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PLAN_BANDS",
+                                    "EVENTS",
+                                    "TARGETS"
+                                  ]
+                                }
                               },
                               "period": {
                                 "type": "object",
@@ -122662,30 +124279,261 @@
                           ]
                         },
                         "attachedCharts": {
-                          "maxItems": 3,
+                          "maxItems": 8,
                           "type": "array",
                           "items": {
                             "type": "object",
                             "properties": {
                               "chart": {
-                                "type": "string",
-                                "enum": [
-                                  "NUTRITION_WEEK_BY_WEEK",
-                                  "NUTRITION_MACRO_SHARE",
-                                  "NUTRITION_MACROS_PER_DAY",
-                                  "NUTRITION_DAY_BY_DAY",
-                                  "NUTRITION_MEALS_BY_DAY",
-                                  "NUTRITION_MEAL_TIMES",
-                                  "NUTRITION_PROTEIN_BY_MEAL",
-                                  "NUTRITION_WEIGHT",
-                                  "TRAINING_WEEK_BY_WEEK",
-                                  "TRAINING_SETS_BY_ZONE",
-                                  "TRAINING_STRENGTH",
-                                  "TRAINING_AGENDA",
-                                  "TRAINING_SETS_BY_MUSCLE",
-                                  "TRAINING_STRENGTH_BY_EXERCISE",
-                                  "TRAINING_DURATION_AND_EFFORT"
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "NUTRITION_WEEK_BY_WEEK",
+                                      "NUTRITION_MACRO_SHARE",
+                                      "NUTRITION_MACROS_PER_DAY",
+                                      "NUTRITION_DAY_BY_DAY",
+                                      "NUTRITION_MEALS_BY_DAY",
+                                      "NUTRITION_MEAL_TIMES",
+                                      "NUTRITION_PROTEIN_BY_MEAL",
+                                      "NUTRITION_WEIGHT",
+                                      "TRAINING_WEEK_BY_WEEK",
+                                      "TRAINING_SETS_BY_ZONE",
+                                      "TRAINING_STRENGTH",
+                                      "TRAINING_AGENDA",
+                                      "TRAINING_SETS_BY_MUSCLE",
+                                      "TRAINING_STRENGTH_BY_EXERCISE",
+                                      "TRAINING_DURATION_AND_EFFORT"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "ANALYSIS"
+                                  }
                                 ]
+                              },
+                              "graph": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "SUGGESTED"
+                                      },
+                                      "chartId": {
+                                        "type": "string",
+                                        "maxLength": 80,
+                                        "pattern": "^(entrenamiento|nutricion|antropometria|cruce)\\.[a-z0-9-]+$"
+                                      },
+                                      "exercise": {
+                                        "anyOf": [
+                                          {
+                                            "oneOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "kind": {
+                                                    "type": "string",
+                                                    "const": "FIXED"
+                                                  },
+                                                  "exerciseKey": {
+                                                    "type": "string",
+                                                    "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                  },
+                                                  "unit": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "kg",
+                                                          "lb"
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "setIndex": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "integer",
+                                                        "minimum": 1,
+                                                        "maximum": 30
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "exerciseKey",
+                                                  "unit",
+                                                  "setIndex"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "kind": {
+                                                    "type": "string",
+                                                    "const": "MOST_RECORDED"
+                                                  },
+                                                  "rank": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "number",
+                                                        "const": 1
+                                                      },
+                                                      {
+                                                        "type": "number",
+                                                        "const": 2
+                                                      },
+                                                      {
+                                                        "type": "number",
+                                                        "const": 3
+                                                      }
+                                                    ]
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "rank"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "bodyMetric": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "maxLength": 80,
+                                            "pattern": "^antropometria\\.[a-z0-9-]+$"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "chartId",
+                                      "exercise",
+                                      "bodyMetric"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "CUSTOM"
+                                      },
+                                      "title": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 60
+                                      },
+                                      "series": {
+                                        "minItems": 1,
+                                        "maxItems": 4,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "metricId": {
+                                              "type": "string",
+                                              "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
+                                            },
+                                            "exerciseKey": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "setIndex": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 30
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "unit": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "kg",
+                                                    "lb"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "metricId",
+                                            "exerciseKey",
+                                            "setIndex",
+                                            "unit"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "mode": {
+                                        "type": "string",
+                                        "enum": [
+                                          "PANELS",
+                                          "OVERLAY"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "title",
+                                      "series",
+                                      "mode"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              },
+                              "omittedLayers": {
+                                "minItems": 1,
+                                "maxItems": 3,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PLAN_BANDS",
+                                    "EVENTS",
+                                    "TARGETS"
+                                  ]
+                                }
                               },
                               "period": {
                                 "type": "object",
@@ -192779,7 +194627,7 @@
     "/me/nutrition/reviews": {
       "get": {
         "operationId": "API-NUT-19-LISTA",
-        "summary": "Las revisiones de Nutrición que los profesionales registraron sobre la persona, completas y sin notas ocultas (08 §6.2), de la más nueva a la más vieja. Siguen visibles con el vínculo en pausa o terminado; sin el A3 vigente, 403 (08:406).",
+        "summary": "Las revisiones de Nutrición que los profesionales registraron sobre la persona, completas y sin notas ocultas (08 §6.2), de la más nueva a la más vieja. Siguen visibles con el vínculo en pausa o terminado; sin el A3 vigente, 403 (08:406). DL-227: a un cliente que no declara la capacidad review-charts-2 (la APK anterior), los gráficos adjuntos van sin los de Analizar y hasta tres.",
         "description": "Fuente: variante del titular de API-NUT-19 (09v9:904) · ID propio de BE (sufijo LISTA) · docs/propuestas/REV-A · DEUDA_LEGAJO DL-134. AuthN: SESSION.",
         "security": [
           {
@@ -193205,30 +195053,261 @@
                             ]
                           },
                           "attachedCharts": {
-                            "maxItems": 3,
+                            "maxItems": 8,
                             "type": "array",
                             "items": {
                               "type": "object",
                               "properties": {
                                 "chart": {
-                                  "type": "string",
-                                  "enum": [
-                                    "NUTRITION_WEEK_BY_WEEK",
-                                    "NUTRITION_MACRO_SHARE",
-                                    "NUTRITION_MACROS_PER_DAY",
-                                    "NUTRITION_DAY_BY_DAY",
-                                    "NUTRITION_MEALS_BY_DAY",
-                                    "NUTRITION_MEAL_TIMES",
-                                    "NUTRITION_PROTEIN_BY_MEAL",
-                                    "NUTRITION_WEIGHT",
-                                    "TRAINING_WEEK_BY_WEEK",
-                                    "TRAINING_SETS_BY_ZONE",
-                                    "TRAINING_STRENGTH",
-                                    "TRAINING_AGENDA",
-                                    "TRAINING_SETS_BY_MUSCLE",
-                                    "TRAINING_STRENGTH_BY_EXERCISE",
-                                    "TRAINING_DURATION_AND_EFFORT"
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "NUTRITION_WEEK_BY_WEEK",
+                                        "NUTRITION_MACRO_SHARE",
+                                        "NUTRITION_MACROS_PER_DAY",
+                                        "NUTRITION_DAY_BY_DAY",
+                                        "NUTRITION_MEALS_BY_DAY",
+                                        "NUTRITION_MEAL_TIMES",
+                                        "NUTRITION_PROTEIN_BY_MEAL",
+                                        "NUTRITION_WEIGHT",
+                                        "TRAINING_WEEK_BY_WEEK",
+                                        "TRAINING_SETS_BY_ZONE",
+                                        "TRAINING_STRENGTH",
+                                        "TRAINING_AGENDA",
+                                        "TRAINING_SETS_BY_MUSCLE",
+                                        "TRAINING_STRENGTH_BY_EXERCISE",
+                                        "TRAINING_DURATION_AND_EFFORT"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "const": "ANALYSIS"
+                                    }
                                   ]
+                                },
+                                "graph": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "SUGGESTED"
+                                        },
+                                        "chartId": {
+                                          "type": "string",
+                                          "maxLength": 80,
+                                          "pattern": "^(entrenamiento|nutricion|antropometria|cruce)\\.[a-z0-9-]+$"
+                                        },
+                                        "exercise": {
+                                          "anyOf": [
+                                            {
+                                              "oneOf": [
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "kind": {
+                                                      "type": "string",
+                                                      "const": "FIXED"
+                                                    },
+                                                    "exerciseKey": {
+                                                      "type": "string",
+                                                      "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                    },
+                                                    "unit": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "string",
+                                                          "enum": [
+                                                            "kg",
+                                                            "lb"
+                                                          ]
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    },
+                                                    "setIndex": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "integer",
+                                                          "minimum": 1,
+                                                          "maximum": 30
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "kind",
+                                                    "exerciseKey",
+                                                    "unit",
+                                                    "setIndex"
+                                                  ],
+                                                  "additionalProperties": false
+                                                },
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "kind": {
+                                                      "type": "string",
+                                                      "const": "MOST_RECORDED"
+                                                    },
+                                                    "rank": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "number",
+                                                          "const": 1
+                                                        },
+                                                        {
+                                                          "type": "number",
+                                                          "const": 2
+                                                        },
+                                                        {
+                                                          "type": "number",
+                                                          "const": 3
+                                                        }
+                                                      ]
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "kind",
+                                                    "rank"
+                                                  ],
+                                                  "additionalProperties": false
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "bodyMetric": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "maxLength": 80,
+                                              "pattern": "^antropometria\\.[a-z0-9-]+$"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "chartId",
+                                        "exercise",
+                                        "bodyMetric"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "CUSTOM"
+                                        },
+                                        "title": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 60
+                                        },
+                                        "series": {
+                                          "minItems": 1,
+                                          "maxItems": 4,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "metricId": {
+                                                "type": "string",
+                                                "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
+                                              },
+                                              "exerciseKey": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "setIndex": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 30
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "unit": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "kg",
+                                                      "lb"
+                                                    ]
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            "required": [
+                                              "metricId",
+                                              "exerciseKey",
+                                              "setIndex",
+                                              "unit"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "mode": {
+                                          "type": "string",
+                                          "enum": [
+                                            "PANELS",
+                                            "OVERLAY"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "title",
+                                        "series",
+                                        "mode"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "omittedLayers": {
+                                  "minItems": 1,
+                                  "maxItems": 3,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "PLAN_BANDS",
+                                      "EVENTS",
+                                      "TARGETS"
+                                    ]
+                                  }
                                 },
                                 "period": {
                                   "type": "object",
@@ -193381,7 +195460,7 @@
     "/me/nutrition/reviews/{reviewId}": {
       "get": {
         "operationId": "API-NUT-19-PROPIA",
-        "summary": "Una revisión de Nutrición propia, completa. Una ajena o inexistente: el mismo 404. Sin el A3 vigente, 403.",
+        "summary": "Una revisión de Nutrición propia, completa. Una ajena o inexistente: el mismo 404. Sin el A3 vigente, 403. DL-227: a un cliente que no declara la capacidad review-charts-2 (la APK anterior), los gráficos adjuntos van sin los de Analizar y hasta tres.",
         "description": "Fuente: variante del titular de API-NUT-19 (09v9:904) · ID propio de BE (sufijo PROPIA) · docs/propuestas/REV-A · DEUDA_LEGAJO DL-134. AuthN: SESSION.",
         "security": [
           {
@@ -193793,30 +195872,261 @@
                           ]
                         },
                         "attachedCharts": {
-                          "maxItems": 3,
+                          "maxItems": 8,
                           "type": "array",
                           "items": {
                             "type": "object",
                             "properties": {
                               "chart": {
-                                "type": "string",
-                                "enum": [
-                                  "NUTRITION_WEEK_BY_WEEK",
-                                  "NUTRITION_MACRO_SHARE",
-                                  "NUTRITION_MACROS_PER_DAY",
-                                  "NUTRITION_DAY_BY_DAY",
-                                  "NUTRITION_MEALS_BY_DAY",
-                                  "NUTRITION_MEAL_TIMES",
-                                  "NUTRITION_PROTEIN_BY_MEAL",
-                                  "NUTRITION_WEIGHT",
-                                  "TRAINING_WEEK_BY_WEEK",
-                                  "TRAINING_SETS_BY_ZONE",
-                                  "TRAINING_STRENGTH",
-                                  "TRAINING_AGENDA",
-                                  "TRAINING_SETS_BY_MUSCLE",
-                                  "TRAINING_STRENGTH_BY_EXERCISE",
-                                  "TRAINING_DURATION_AND_EFFORT"
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "NUTRITION_WEEK_BY_WEEK",
+                                      "NUTRITION_MACRO_SHARE",
+                                      "NUTRITION_MACROS_PER_DAY",
+                                      "NUTRITION_DAY_BY_DAY",
+                                      "NUTRITION_MEALS_BY_DAY",
+                                      "NUTRITION_MEAL_TIMES",
+                                      "NUTRITION_PROTEIN_BY_MEAL",
+                                      "NUTRITION_WEIGHT",
+                                      "TRAINING_WEEK_BY_WEEK",
+                                      "TRAINING_SETS_BY_ZONE",
+                                      "TRAINING_STRENGTH",
+                                      "TRAINING_AGENDA",
+                                      "TRAINING_SETS_BY_MUSCLE",
+                                      "TRAINING_STRENGTH_BY_EXERCISE",
+                                      "TRAINING_DURATION_AND_EFFORT"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "ANALYSIS"
+                                  }
                                 ]
+                              },
+                              "graph": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "SUGGESTED"
+                                      },
+                                      "chartId": {
+                                        "type": "string",
+                                        "maxLength": 80,
+                                        "pattern": "^(entrenamiento|nutricion|antropometria|cruce)\\.[a-z0-9-]+$"
+                                      },
+                                      "exercise": {
+                                        "anyOf": [
+                                          {
+                                            "oneOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "kind": {
+                                                    "type": "string",
+                                                    "const": "FIXED"
+                                                  },
+                                                  "exerciseKey": {
+                                                    "type": "string",
+                                                    "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                  },
+                                                  "unit": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "kg",
+                                                          "lb"
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "setIndex": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "integer",
+                                                        "minimum": 1,
+                                                        "maximum": 30
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "exerciseKey",
+                                                  "unit",
+                                                  "setIndex"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "kind": {
+                                                    "type": "string",
+                                                    "const": "MOST_RECORDED"
+                                                  },
+                                                  "rank": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "number",
+                                                        "const": 1
+                                                      },
+                                                      {
+                                                        "type": "number",
+                                                        "const": 2
+                                                      },
+                                                      {
+                                                        "type": "number",
+                                                        "const": 3
+                                                      }
+                                                    ]
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "rank"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "bodyMetric": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "maxLength": 80,
+                                            "pattern": "^antropometria\\.[a-z0-9-]+$"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "chartId",
+                                      "exercise",
+                                      "bodyMetric"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "CUSTOM"
+                                      },
+                                      "title": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 60
+                                      },
+                                      "series": {
+                                        "minItems": 1,
+                                        "maxItems": 4,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "metricId": {
+                                              "type": "string",
+                                              "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
+                                            },
+                                            "exerciseKey": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "setIndex": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 30
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "unit": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "kg",
+                                                    "lb"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "metricId",
+                                            "exerciseKey",
+                                            "setIndex",
+                                            "unit"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "mode": {
+                                        "type": "string",
+                                        "enum": [
+                                          "PANELS",
+                                          "OVERLAY"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "title",
+                                      "series",
+                                      "mode"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              },
+                              "omittedLayers": {
+                                "minItems": 1,
+                                "maxItems": 3,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PLAN_BANDS",
+                                    "EVENTS",
+                                    "TARGETS"
+                                  ]
+                                }
                               },
                               "period": {
                                 "type": "object",
@@ -194380,7 +196690,7 @@
     "/me/training/reviews": {
       "get": {
         "operationId": "API-TRN-23-LISTA",
-        "summary": "Las revisiones de Entrenamiento que los profesionales registraron sobre la persona, completas y sin notas ocultas (08 §6.2), de la más nueva a la más vieja. Siguen visibles con el vínculo en pausa o terminado; sin el A3 vigente, 403 (08:406).",
+        "summary": "Las revisiones de Entrenamiento que los profesionales registraron sobre la persona, completas y sin notas ocultas (08 §6.2), de la más nueva a la más vieja. Siguen visibles con el vínculo en pausa o terminado; sin el A3 vigente, 403 (08:406). DL-227: a un cliente que no declara la capacidad review-charts-2 (la APK anterior), los gráficos adjuntos van sin los de Analizar y hasta tres.",
         "description": "Fuente: variante del titular de API-TRN-23 (09v10:1375) · ID propio de BE (sufijo LISTA) · docs/propuestas/REV-A · DEUDA_LEGAJO DL-134. AuthN: SESSION.",
         "security": [
           {
@@ -194703,30 +197013,261 @@
                             ]
                           },
                           "attachedCharts": {
-                            "maxItems": 3,
+                            "maxItems": 8,
                             "type": "array",
                             "items": {
                               "type": "object",
                               "properties": {
                                 "chart": {
-                                  "type": "string",
-                                  "enum": [
-                                    "NUTRITION_WEEK_BY_WEEK",
-                                    "NUTRITION_MACRO_SHARE",
-                                    "NUTRITION_MACROS_PER_DAY",
-                                    "NUTRITION_DAY_BY_DAY",
-                                    "NUTRITION_MEALS_BY_DAY",
-                                    "NUTRITION_MEAL_TIMES",
-                                    "NUTRITION_PROTEIN_BY_MEAL",
-                                    "NUTRITION_WEIGHT",
-                                    "TRAINING_WEEK_BY_WEEK",
-                                    "TRAINING_SETS_BY_ZONE",
-                                    "TRAINING_STRENGTH",
-                                    "TRAINING_AGENDA",
-                                    "TRAINING_SETS_BY_MUSCLE",
-                                    "TRAINING_STRENGTH_BY_EXERCISE",
-                                    "TRAINING_DURATION_AND_EFFORT"
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "NUTRITION_WEEK_BY_WEEK",
+                                        "NUTRITION_MACRO_SHARE",
+                                        "NUTRITION_MACROS_PER_DAY",
+                                        "NUTRITION_DAY_BY_DAY",
+                                        "NUTRITION_MEALS_BY_DAY",
+                                        "NUTRITION_MEAL_TIMES",
+                                        "NUTRITION_PROTEIN_BY_MEAL",
+                                        "NUTRITION_WEIGHT",
+                                        "TRAINING_WEEK_BY_WEEK",
+                                        "TRAINING_SETS_BY_ZONE",
+                                        "TRAINING_STRENGTH",
+                                        "TRAINING_AGENDA",
+                                        "TRAINING_SETS_BY_MUSCLE",
+                                        "TRAINING_STRENGTH_BY_EXERCISE",
+                                        "TRAINING_DURATION_AND_EFFORT"
+                                      ]
+                                    },
+                                    {
+                                      "type": "string",
+                                      "const": "ANALYSIS"
+                                    }
                                   ]
+                                },
+                                "graph": {
+                                  "oneOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "SUGGESTED"
+                                        },
+                                        "chartId": {
+                                          "type": "string",
+                                          "maxLength": 80,
+                                          "pattern": "^(entrenamiento|nutricion|antropometria|cruce)\\.[a-z0-9-]+$"
+                                        },
+                                        "exercise": {
+                                          "anyOf": [
+                                            {
+                                              "oneOf": [
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "kind": {
+                                                      "type": "string",
+                                                      "const": "FIXED"
+                                                    },
+                                                    "exerciseKey": {
+                                                      "type": "string",
+                                                      "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                    },
+                                                    "unit": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "string",
+                                                          "enum": [
+                                                            "kg",
+                                                            "lb"
+                                                          ]
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    },
+                                                    "setIndex": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "integer",
+                                                          "minimum": 1,
+                                                          "maximum": 30
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "kind",
+                                                    "exerciseKey",
+                                                    "unit",
+                                                    "setIndex"
+                                                  ],
+                                                  "additionalProperties": false
+                                                },
+                                                {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "kind": {
+                                                      "type": "string",
+                                                      "const": "MOST_RECORDED"
+                                                    },
+                                                    "rank": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "number",
+                                                          "const": 1
+                                                        },
+                                                        {
+                                                          "type": "number",
+                                                          "const": 2
+                                                        },
+                                                        {
+                                                          "type": "number",
+                                                          "const": 3
+                                                        }
+                                                      ]
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "kind",
+                                                    "rank"
+                                                  ],
+                                                  "additionalProperties": false
+                                                }
+                                              ]
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "bodyMetric": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "maxLength": 80,
+                                              "pattern": "^antropometria\\.[a-z0-9-]+$"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "chartId",
+                                        "exercise",
+                                        "bodyMetric"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "kind": {
+                                          "type": "string",
+                                          "const": "CUSTOM"
+                                        },
+                                        "title": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 60
+                                        },
+                                        "series": {
+                                          "minItems": 1,
+                                          "maxItems": 4,
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "metricId": {
+                                                "type": "string",
+                                                "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
+                                              },
+                                              "exerciseKey": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "setIndex": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 30
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "unit": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "kg",
+                                                      "lb"
+                                                    ]
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            "required": [
+                                              "metricId",
+                                              "exerciseKey",
+                                              "setIndex",
+                                              "unit"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "mode": {
+                                          "type": "string",
+                                          "enum": [
+                                            "PANELS",
+                                            "OVERLAY"
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "kind",
+                                        "title",
+                                        "series",
+                                        "mode"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "omittedLayers": {
+                                  "minItems": 1,
+                                  "maxItems": 3,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "PLAN_BANDS",
+                                      "EVENTS",
+                                      "TARGETS"
+                                    ]
+                                  }
                                 },
                                 "period": {
                                   "type": "object",
@@ -194879,7 +197420,7 @@
     "/me/training/reviews/{reviewId}": {
       "get": {
         "operationId": "API-TRN-23-PROPIA",
-        "summary": "Una revisión de Entrenamiento propia, completa. Una ajena o inexistente: el mismo 404. Sin el A3 vigente, 403.",
+        "summary": "Una revisión de Entrenamiento propia, completa. Una ajena o inexistente: el mismo 404. Sin el A3 vigente, 403. DL-227: a un cliente que no declara la capacidad review-charts-2 (la APK anterior), los gráficos adjuntos van sin los de Analizar y hasta tres.",
         "description": "Fuente: variante del titular de API-TRN-23 (09v10:1375) · ID propio de BE (sufijo PROPIA) · docs/propuestas/REV-A · DEUDA_LEGAJO DL-134. AuthN: SESSION.",
         "security": [
           {
@@ -195188,30 +197729,261 @@
                           ]
                         },
                         "attachedCharts": {
-                          "maxItems": 3,
+                          "maxItems": 8,
                           "type": "array",
                           "items": {
                             "type": "object",
                             "properties": {
                               "chart": {
-                                "type": "string",
-                                "enum": [
-                                  "NUTRITION_WEEK_BY_WEEK",
-                                  "NUTRITION_MACRO_SHARE",
-                                  "NUTRITION_MACROS_PER_DAY",
-                                  "NUTRITION_DAY_BY_DAY",
-                                  "NUTRITION_MEALS_BY_DAY",
-                                  "NUTRITION_MEAL_TIMES",
-                                  "NUTRITION_PROTEIN_BY_MEAL",
-                                  "NUTRITION_WEIGHT",
-                                  "TRAINING_WEEK_BY_WEEK",
-                                  "TRAINING_SETS_BY_ZONE",
-                                  "TRAINING_STRENGTH",
-                                  "TRAINING_AGENDA",
-                                  "TRAINING_SETS_BY_MUSCLE",
-                                  "TRAINING_STRENGTH_BY_EXERCISE",
-                                  "TRAINING_DURATION_AND_EFFORT"
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "NUTRITION_WEEK_BY_WEEK",
+                                      "NUTRITION_MACRO_SHARE",
+                                      "NUTRITION_MACROS_PER_DAY",
+                                      "NUTRITION_DAY_BY_DAY",
+                                      "NUTRITION_MEALS_BY_DAY",
+                                      "NUTRITION_MEAL_TIMES",
+                                      "NUTRITION_PROTEIN_BY_MEAL",
+                                      "NUTRITION_WEIGHT",
+                                      "TRAINING_WEEK_BY_WEEK",
+                                      "TRAINING_SETS_BY_ZONE",
+                                      "TRAINING_STRENGTH",
+                                      "TRAINING_AGENDA",
+                                      "TRAINING_SETS_BY_MUSCLE",
+                                      "TRAINING_STRENGTH_BY_EXERCISE",
+                                      "TRAINING_DURATION_AND_EFFORT"
+                                    ]
+                                  },
+                                  {
+                                    "type": "string",
+                                    "const": "ANALYSIS"
+                                  }
                                 ]
+                              },
+                              "graph": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "SUGGESTED"
+                                      },
+                                      "chartId": {
+                                        "type": "string",
+                                        "maxLength": 80,
+                                        "pattern": "^(entrenamiento|nutricion|antropometria|cruce)\\.[a-z0-9-]+$"
+                                      },
+                                      "exercise": {
+                                        "anyOf": [
+                                          {
+                                            "oneOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "kind": {
+                                                    "type": "string",
+                                                    "const": "FIXED"
+                                                  },
+                                                  "exerciseKey": {
+                                                    "type": "string",
+                                                    "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                  },
+                                                  "unit": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "kg",
+                                                          "lb"
+                                                        ]
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  },
+                                                  "setIndex": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "integer",
+                                                        "minimum": 1,
+                                                        "maximum": 30
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ]
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "exerciseKey",
+                                                  "unit",
+                                                  "setIndex"
+                                                ],
+                                                "additionalProperties": false
+                                              },
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "kind": {
+                                                    "type": "string",
+                                                    "const": "MOST_RECORDED"
+                                                  },
+                                                  "rank": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "number",
+                                                        "const": 1
+                                                      },
+                                                      {
+                                                        "type": "number",
+                                                        "const": 2
+                                                      },
+                                                      {
+                                                        "type": "number",
+                                                        "const": 3
+                                                      }
+                                                    ]
+                                                  }
+                                                },
+                                                "required": [
+                                                  "kind",
+                                                  "rank"
+                                                ],
+                                                "additionalProperties": false
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "bodyMetric": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "maxLength": 80,
+                                            "pattern": "^antropometria\\.[a-z0-9-]+$"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "chartId",
+                                      "exercise",
+                                      "bodyMetric"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "CUSTOM"
+                                      },
+                                      "title": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 60
+                                      },
+                                      "series": {
+                                        "minItems": 1,
+                                        "maxItems": 4,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "metricId": {
+                                              "type": "string",
+                                              "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
+                                            },
+                                            "exerciseKey": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "setIndex": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "integer",
+                                                  "minimum": 1,
+                                                  "maximum": 30
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            },
+                                            "unit": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "kg",
+                                                    "lb"
+                                                  ]
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "metricId",
+                                            "exerciseKey",
+                                            "setIndex",
+                                            "unit"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      },
+                                      "mode": {
+                                        "type": "string",
+                                        "enum": [
+                                          "PANELS",
+                                          "OVERLAY"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "title",
+                                      "series",
+                                      "mode"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              },
+                              "omittedLayers": {
+                                "minItems": 1,
+                                "maxItems": 3,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PLAN_BANDS",
+                                    "EVENTS",
+                                    "TARGETS"
+                                  ]
+                                }
                               },
                               "period": {
                                 "type": "object",

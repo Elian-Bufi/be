@@ -349,7 +349,7 @@ function FormularioDeRevision({
     const problemas: { id: string; texto: string }[] = [];
     if (evidencia.size === 0) problemas.push({ id: 'revision-evidencia', texto: 'Elegí la evidencia que examinaste.' });
     if (!interpretacion.trim()) problemas.push({ id: 'revision-interpretacion', texto: 'Falta la interpretación.' });
-    problemas.push(...loQueFaltaEnLosGraficos(graficos, 'revision-graficos'));
+    problemas.push(...loQueFaltaEnLosGraficos(graficos, 'revision-graficos', { asesoradoId, area: 'NUTRICION' }));
     if (!resultado) problemas.push({ id: 'revision-resultado', texto: 'Elegí un resultado.' });
     if (!fundamento.trim()) problemas.push({ id: 'revision-fundamento', texto: 'Falta el fundamento.' });
     if (!accion.trim()) problemas.push({ id: 'revision-accion', texto: resultado === 'FINALIZE' ? 'Describí el cierre.' : 'Falta la próxima acción.' });

@@ -6,7 +6,8 @@
  *   8 y 12 semanas que la Vista general. Vive en la dirección (`p=s4|s8|s12`): «Actualizar» y volver atrás lo conservan.
  * - **La raíz:** el contexto del Resumen y, adentro, el de la ficha con ese período (`ProveedorDeUnGrafico`), para
  *   reutilizar las lecturas de la Vista general.
- * - **La bandeja «Para la revisión»** (DL-220 y DL-221): al pie, lo elegido con su nota y «Usar en la revisión».
+ * - **La bandeja «Para la revisión»** (DL-220 y DL-221): al pie, lo elegido con su nota y «Usar en la revisión». Desde el
+ *   pedido del 2026-12-04, hasta ocho (también los de Analizar), con «Subir» y «Bajar».
  */
 import { ejeDeLasSemanas, LARGO_DE_LA_NOTA_DEL_GRAFICO, MAXIMO_DE_GRAFICOS_ADJUNTOS, NOMBRE_DEL_AREA, NOMBRE_DEL_GRAFICO_DE_LA_REVISION, type EjeDeLasSemanas } from '@be/domain';
 import { useMemo, type ReactNode } from 'react';
@@ -17,7 +18,11 @@ import { useAvisarSinAcceso } from '../marco-del-area';
 import { ProveedorDeUnGrafico } from '../seguimiento/contexto';
 import { hoyEn, periodoEnSemanasDeLaFicha, SEMANAS_DE_LA_VISTA_GENERAL, SEMANAS_POR_OMISION, type SemanasDeLaVistaGeneral } from '../seguimiento/estado';
 import { ProveedorDelResumenDelArea, useResumenDelArea, type AreaDelResumenDelArea } from './base';
-import { notaEnLaBandeja, sacarDeLaBandeja, useBandeja, type AreaDeLaBandeja } from './bandeja';
+import { claveDelElegido, moverEnLaBandeja, notaEnLaBandeja, sacarDeLaBandeja, useBandeja, type AreaDeLaBandeja, type ElegidoDeLaBandeja } from './bandeja';
+import { BotonesDeOrden, idDeLaClave, useAnuncioDelOrden } from './orden-de-los-graficos';
+
+/** El nombre de un elegido en la bandeja: el de su tarjeta, o el título con que se vio en Analizar. */
+export const nombreEnLaBandeja = (e: Pick<ElegidoDeLaBandeja, 'chart' | 'titulo'>): string => (e.chart === 'ANALYSIS' ? (e.titulo ?? 'Gráfico de Analizar') : NOMBRE_DEL_GRAFICO_DE_LA_REVISION[e.chart].titulo);
 
 export interface PeriodoDelResumen {
   readonly semanas: SemanasDeLaVistaGeneral;
@@ -88,14 +93,16 @@ export function RaizDelResumenDelArea({
 }
 
 /**
- * La bandeja del pie: lo elegido para la revisión (hasta tres), cada uno con su nota y su «Sacar», y «Usar en la
- * revisión», que abre el formulario con todo eso. Sin nada elegido, dice cómo se elige.
+ * La bandeja del pie: lo elegido para la revisión (hasta ocho, también desde Analizar), en su orden, cada uno con su nota,
+ * «Subir», «Bajar» y «Sacar», y «Usar en la revisión», que abre el formulario con todo eso. Sin nada elegido, dice cómo se
+ * elige.
  */
 export function BandejaDeLaRevision({ area, asesoradoId, onUsar }: { area: AreaDeLaBandeja; asesoradoId: string; onUsar: () => void }) {
   const bandeja = useBandeja(asesoradoId, area);
   const { eje } = useResumenDelArea();
   const periodoActual = { start: eje.desde, end: eje.hasta };
   const n = bandeja.elegidos.length;
+  const { anuncio, anunciar } = useAnuncioDelOrden();
   return (
     <aside className="ra-bandeja" aria-labelledby="titulo-de-la-bandeja" data-bandeja={n} data-recorrido="bandeja-de-la-revision">
       <div className="ra-bandeja__titulo">
@@ -103,22 +110,26 @@ export function BandejaDeLaRevision({ area, asesoradoId, onUsar }: { area: AreaD
         <p>
           <b id="titulo-de-la-bandeja">Para la revisión de {NOMBRE_DEL_AREA[area]}</b>
           <span className="tenue">
-            {n === 0 ? `Tocá «Para la revisión» en un gráfico: hasta ${MAXIMO_DE_GRAFICOS_ADJUNTOS}, cada uno con su nota.` : `${n} de ${MAXIMO_DE_GRAFICOS_ADJUNTOS} gráficos · quedan hasta que registres la revisión`}
+            {n === 0
+              ? `Tocá «Para la revisión» en un gráfico, acá o en Analizar: hasta ${MAXIMO_DE_GRAFICOS_ADJUNTOS}, cada uno con su nota.`
+              : `${n} de ${MAXIMO_DE_GRAFICOS_ADJUNTOS} gráficos · el primero se ve abierto en la revisión · quedan hasta que la registres`}
           </span>
         </p>
       </div>
       {n > 0 ? (
         <ul className="ra-bandeja__lista">
-          {bandeja.elegidos.map((e) => {
-            const nombre = NOMBRE_DEL_GRAFICO_DE_LA_REVISION[e.chart].titulo;
-            const id = `bandeja-${e.chart}`;
+          {bandeja.elegidos.map((e, i) => {
+            const clave = claveDelElegido(e);
+            const nombre = nombreEnLaBandeja(e);
+            const id = `bandeja-${idDeLaClave(clave)}`;
             return (
-              <li key={e.chart} className="ra-bandeja__elegido">
+              <li key={clave} className="ra-bandeja__elegido">
                 <span className="ra-bandeja__nombre">
+                  <BotonesDeOrden idBase={id} nombre={nombre} indice={i} total={n} onMover={(paso) => moverEnLaBandeja(asesoradoId, area, clave, paso)} anunciar={anunciar} />
                   {nombre}
                   {/* Cada gráfico viaja con el período con que se eligió: si no es el que se mira ahora, se dice. */}
                   {e.period.start !== periodoActual.start || e.period.end !== periodoActual.end ? <span className="tenue"> · {rangoCivil(e.period.start, e.period.end)}</span> : null}
-                  <button type="button" className="ra-bandeja__sacar" onClick={() => sacarDeLaBandeja(asesoradoId, area, e.chart)}>
+                  <button type="button" className="ra-bandeja__sacar" onClick={() => sacarDeLaBandeja(asesoradoId, area, clave)}>
                     <Icono nombre="cerrar" tamano={15} />
                     <span className="visualmente-oculto">Sacar «{nombre}» de la revisión</span>
                   </button>
@@ -126,12 +137,15 @@ export function BandejaDeLaRevision({ area, asesoradoId, onUsar }: { area: AreaD
                 <label className="visualmente-oculto" htmlFor={id}>
                   Nota de «{nombre}»
                 </label>
-                <input id={id} className="ra-bandeja__nota" type="text" maxLength={LARGO_DE_LA_NOTA_DEL_GRAFICO} placeholder="Qué se ve acá" value={e.note} onChange={(ev) => notaEnLaBandeja(asesoradoId, area, e.chart, ev.target.value)} />
+                <input id={id} className="ra-bandeja__nota" type="text" maxLength={LARGO_DE_LA_NOTA_DEL_GRAFICO} placeholder="Qué se ve acá" value={e.note} onChange={(ev) => notaEnLaBandeja(asesoradoId, area, clave, ev.target.value)} />
               </li>
             );
           })}
         </ul>
       ) : null}
+      <span className="visualmente-oculto" role="status">
+        {anuncio}
+      </span>
       <button type="button" className="boton boton--secundario ra-bandeja__usar" disabled={n === 0} onClick={onUsar}>
         Usar en la revisión
       </button>

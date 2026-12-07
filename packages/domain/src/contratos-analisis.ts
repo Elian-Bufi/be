@@ -22,6 +22,7 @@ import { ResultadoDeEstimacionDeFuerzaBaseSchema } from './contratos-fuerza';
 import { CondicionDeSesionApiSchema, DiaDeLaSemanaSchema, IdDeNodoSchema } from './contratos-entrenamiento';
 import { GrupoMuscularSchema } from './clasificacion-de-ejercicios';
 import { MAXIMO_DE_METRICAS } from './metricas-del-analisis';
+import { ReferenciaDeMetricaSchema } from './grafico-guardado';
 
 // ─── Comunes ────────────────────────────────────────────────────────────────────────────────────
 
@@ -731,19 +732,10 @@ export type BusquedaEnLineaDeTiempoRequest = z.infer<typeof BusquedaEnLineaDeTie
 // ─── API-VAN-01 a 04 · vistas de análisis guardadas ─────────────────────────────────────────────
 
 /**
- * Una métrica elegida: identificadores opacos y parámetros de la proyección. Ningún dato de salud. DL-209 suma el prefijo
- * `registro-diario.` (pasos, peso declarado y sueño): una vista o un enfoque los guardan como a los demás.
+ * Una métrica elegida (`ReferenciaDeMetricaSchema`): vive en `grafico-guardado.ts`, que también usan los gráficos adjuntos
+ * a una revisión sin importar este archivo (el ciclo con los contratos de Nutrición y de Entrenamiento).
  */
-export const ReferenciaDeMetricaSchema = z.strictObject({
-  metricId: z.string().regex(/^(nutricion|entrenamiento|antropometria|registro-diario)\.[a-z0-9-]+$/),
-  exerciseKey: z
-    .string()
-    .regex(/^[ev]:[0-9a-fA-F-]{36}$/)
-    .nullable(),
-  setIndex: z.number().int().min(1).max(30).nullable(),
-  unit: z.enum(['kg', 'lb']).nullable(),
-});
-export type ReferenciaDeMetrica = z.infer<typeof ReferenciaDeMetricaSchema>;
+export { ReferenciaDeMetricaSchema, type ReferenciaDeMetrica } from './grafico-guardado';
 
 const RangoCivilSchema = z.strictObject({ start: FechaLocalSchema, end: FechaLocalSchema });
 

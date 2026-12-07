@@ -14,6 +14,9 @@
  * Cada tarjeta tiene la pregunta como título, el ejercicio si lo lleva, «Abrir en Analizar» y, al editar, «Subir», «Bajar»
  * y «Quitar». El método, la cobertura y «Ver la tabla» los pone cada gráfico (el nivel «Datos»: GR-VE06). Un área sin
  * acceso no aparece (`tarjetasDelEnfoque`), y nada de acá escribe en un plan.
+ *
+ * En la ficha, cada tarjeta suma «Para la revisión» (pedido del 2026-12-04, `paraLaRevision`): la pone quien contiene al
+ * cuerpo, que sabe qué revisiones hay que preparar. En el editor del plan no está.
  */
 import type { AccesoDeLaPersona, GraficoDelEnfoque, VigenciaDePlan } from '@be/domain';
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -72,9 +75,11 @@ export interface PropsDelCuerpo {
   readonly edicion: EdicionDeLasTarjetas | null;
   /** «Agregar un gráfico»: un sugerido que falta, o abrir «Armá tu gráfico». Sin esto, la sección no está. */
   readonly agregar: { readonly sugerido: (g: GraficoDelEnfoque) => void; readonly armar: () => void } | null;
+  /** Pedido del 2026-12-04: «Para la revisión» en cada tarjeta, si quien contiene al cuerpo lo ofrece. */
+  readonly paraLaRevision?: ((t: Tarjeta) => ReactNode) | null;
 }
 
-export function CuerpoDePatrones({ lectura, periodo, disponibles, acceso, charts, densidad, fondo, edicion, agregar }: PropsDelCuerpo) {
+export function CuerpoDePatrones({ lectura, periodo, disponibles, acceso, charts, densidad, fondo, edicion, agregar, paraLaRevision = null }: PropsDelCuerpo) {
   const contexto = useMemo(() => contextoDelRegistro(acceso, disponibles), [acceso, disponibles]);
   // GPF-08: el ejercicio de los gráficos lo elige el profesional; abre en el básico con más sesiones (GPF-D08).
   const idDelEjercicio = useId();
@@ -97,7 +102,7 @@ export function CuerpoDePatrones({ lectura, periodo, disponibles, acceso, charts
   const sinNada = tarjetas.enElTiempo.length === 0 && tarjetas.comparaciones.length === 0 && relacion.length === 0;
   // «Subir» y «Bajar» mueven entre las tarjetas que se ven en la misma sección (no con un gráfico oculto ni de otra sección).
   const vecinas = useMemo(() => new Map([...vecinasEnLaSeccion(tarjetas.enElTiempo), ...vecinasEnLaSeccion(tarjetas.comparaciones)]), [tarjetas]);
-  const props = { lectura, periodo, densidad, acceso, nombres, vigencias, asesoradoId: lectura.asesoradoId, edicion };
+  const props = { lectura, periodo, densidad, acceso, nombres, vigencias, asesoradoId: lectura.asesoradoId, edicion, paraLaRevision };
   // C14 (2/12): «Ejercicio ▾» va justo arriba de los gráficos de ese ejercicio, no arriba de la cinta.
   const junto = useMemo(() => claveDelSelectorDeEjercicio([...tarjetas.enElTiempo, ...tarjetas.comparaciones]), [tarjetas]);
 
@@ -255,6 +260,8 @@ interface PropsDeLaTarjeta {
   readonly edicion: EdicionDeLasTarjetas | null;
   /** Con qué gráfico se intercambia al subir o bajar (las vecinas que se ven en su sección). */
   readonly vecinas?: VecinasDeLaTarjeta | null;
+  /** «Para la revisión», si la pantalla lo ofrece (la ficha). */
+  readonly paraLaRevision?: ((t: Tarjeta) => ReactNode) | null;
 }
 
 /**
@@ -306,6 +313,7 @@ export function TarjetaDePatrones(p: PropsDeLaTarjeta) {
               </span>
             </Enlace>
           ) : null}
+          {p.paraLaRevision ? p.paraLaRevision(t) : null}
           {edicion ? <ControlesDeEdicion t={t} edicion={edicion} vecinas={vecinas} /> : null}
         </div>
       </header>
