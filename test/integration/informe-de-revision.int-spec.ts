@@ -100,7 +100,7 @@ describe('DL-236 · registrar, inmutable y corregir', () => {
     const pro = conSesion(app, c.pro.token);
     const borrador = `/api/v1/advisees/${c.ase.id}/review-report-drafts/nutrition`;
     await pro.put(borrador).send({ expectedVersion: 0, period: PERIODO, report: { findings: [alineados()] }, decision: null }).expect(200);
-    const registrar = (cuerpo: unknown) => pro.post(`/api/v1/advisees/${c.ase.id}/nutrition/reviews`).set('Idempotency-Key', claveDeIdempotencia()).send(cuerpo);
+    const registrar = (cuerpo: object) => pro.post(`/api/v1/advisees/${c.ase.id}/nutrition/reviews`).set('Idempotency-Key', claveDeIdempotencia()).send(cuerpo);
 
     // CA-03: sin explicación no se registra, y lo dice con la ruta del campo.
     const sinExplicacion = await registrar(conInforme({ findings: [alineados(), { ...alineados([PROTEINA]), explanation: ' ' }], recap: RECAP })).expect(422);
@@ -242,15 +242,20 @@ describe('DL-236 · el interruptor y la APK anterior', () => {
     const ase = conSesion(app, c.ase.token);
     const APK_037 = JSON.parse(readFileSync(join(RAIZ, 'test', 'integration', 'fixtures', 'revisiones-de-la-apk-0.37.json'), 'utf8')) as { readonly cabeceras: Readonly<Record<string, string>>; readonly lecturas: Readonly<Record<string, { readonly respuesta: unknown }>> };
     const { fromJSONSchema } = require(require.resolve('zod', { paths: [join(RAIZ, 'packages', 'domain')] })) as { fromJSONSchema: (esquema: unknown) => { safeParse: (x: unknown) => { success: boolean } } };
-    // La APK 0.37 (review-charts-2, sin review-report-1): sin `report`, los gráficos de los hallazgos con su número y título, y el aviso.
+    // Una APK con review-charts-2 y sin review-report-1: sin `report`, los gráficos de los hallazgos con su número y título, y el aviso.
+    const intermedia = (await ase.get(`/api/v1/me/nutrition/reviews/${r.reviewId}`).set('X-BE-Surface', 'APK').set('X-BE-Capabilities', 'review-charts-2').expect(200)).body;
+    expect('report' in intermedia.data).toBe(false);
+    expect(intermedia.data.attachedCharts).toEqual([
+      { chart: 'ANALYSIS', graph: ENERGIA, period: PERIODO, note: 'Hallazgo 1: Del 1 al 4, los registros se cortaron' },
+      { chart: 'ANALYSIS', graph: PROTEINA, period: PERIODO, note: 'Hallazgo 1: Del 1 al 4, los registros se cortaron' },
+    ]);
+    expect(intermedia.data.interpretation).toMatch(/Actualizá la app para verlo completo\.$/);
+    // La APK 0.37 (sin review-charts-2) no sabe dibujar gráficos de Analizar (DL-227): le llega el informe como texto y el aviso.
     let vieja = ase.get(`/api/v1/me/nutrition/reviews/${r.reviewId}`);
     for (const [k, v] of Object.entries(APK_037.cabeceras)) vieja = vieja.set(k, v);
     const leida = (await vieja.expect(200)).body;
     expect('report' in leida.data).toBe(false);
-    expect(leida.data.attachedCharts).toEqual([
-      { chart: 'ANALYSIS', graph: ENERGIA, period: PERIODO, note: 'Hallazgo 1: Del 1 al 4, los registros se cortaron' },
-      { chart: 'ANALYSIS', graph: PROTEINA, period: PERIODO, note: 'Hallazgo 1: Del 1 al 4, los registros se cortaron' },
-    ]);
+    expect(leida.data.attachedCharts).toBeUndefined();
     expect(JSON.stringify(leida)).not.toContain('Semana de exámenes');
     expect(leida.data.interpretation).toMatch(/Actualizá la app para verlo completo\.$/);
     expect(fromJSONSchema(APK_037.lecturas['API-NUT-19-PROPIA']!.respuesta).safeParse(leida).success).toBe(true);

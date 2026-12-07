@@ -10850,3 +10850,93 @@ origen (`origenDePlantilla` queda en `null`). Guardarlo pide decidir cómo va en
 3. Que el orden de los ítems y la medida casera no cuenten como adaptación, y una nota sí.
 4. Que quitar todos los ítems de una opción de receta la devuelva a la porción al guardar (es lo mismo que «Volver a la
    receta»).
+
+## DL-236 — El informe de revisión: hallazgos con evidencia y señales, el borrador, las salidas y el interruptor
+
+**Prioridad:** alta (pedido de Dirección del 2026-12-07, WP-INFORME-REVISION) · NUT-15 y TRN-15 (la evidencia examinada) ·
+DL-154 · DL-220, DL-221 y DL-227 (los gráficos adjuntos) · DL-173 (las notas propias) · DL-176 (el consentimiento) · DL-225 ·
+REV-A · RF-INF-01 a 19, RN-INF-01 a 08, RNF-INF-01 a 07 y RD-01 a 05 de los requerimientos del informe · **Estado:**
+programada en `informe/modelo-y-api`, sin integrar · a ratificar por Dirección. El número: DL-235 es la de las fotos de
+chequeo (otra rama).
+
+**Qué pidió Dirección.** Que la revisión deje de armarse como un formulario y se arme como un informe: hallazgos con su
+evidencia (gráficos alineados, la figura de la toma o fotos de chequeo), señales que dicen dónde mirar y una explicación
+para la persona; la decisión de siempre; y tres salidas (la app, la presentación y el PDF) más un recap para compartir,
+con pantallas de progreso que el profesional elige.
+
+**Qué dice el legajo.** NUT-15 y TRN-15 piden que la revisión diga la evidencia examinada: hoy son casillas de registros,
+versiones y objetivos (DL-154). Los gráficos adjuntos de DL-220 y DL-227 son configuración, nunca datos de salud, y se
+vuelven a dibujar con el acceso de cada momento. La revisión es inmutable y la persona la lee completa (REV-A).
+
+**Lo programado (el modelo y la API; las pantallas son de otras ramas).**
+- **El informe extiende la revisión.** Se registra con ella, en API-NUT-18 y API-TRN-22 (`report`), con la decisión de
+  siempre. De 1 a 6 hallazgos, cada uno con título (hasta 90), explicación (hasta 1.200) y su evidencia: `CHARTS` (de 1 a 3
+  gráficos de Analizar, `GraficoDelEnfoque`, alineados en el mismo período), `FIGURE` (la toma actual, la comparada y las
+  medidas) o `PHOTOS` (la pose, dos chequeos y el modo, lado a lado o cortina). Hasta 3 señales por hallazgo: un tramo
+  (fechas civiles; en los gráficos alineados es un solo recuadro sobre todos) o un punto (un día, una sesión o una toma; en
+  la figura, con la clave del sitio). La letra la pone BE, en orden en todo el informe; el nombre es optativo (hasta 40).
+- **El recap** guarda el formato (historia 9:16 o carrusel 4:5, RD-05), qué hallazgos resume con su frase corta, si lleva
+  fotos y medidas (de entrada, no) y las pantallas de progreso (de entrada, ninguna): lo físico (la toma frente a la anterior
+  o la primera, con las medidas y hacia dónde va bien cada una), la fuerza (de 1 a 3 ejercicios, la carga o el 1RM
+  estimado; solo en Entrenamiento) y la constancia (días con registro o sesiones de la agenda, siempre con su base).
+- **Registrar** valida que esté completo (RF-INF-10; cada falta con su ruta, CA-03) y que todo se pueda ver hoy (RN-INF-04:
+  los alcances de cada gráfico y los hábitos si dibuja el registro diario; tomas propias registradas con Antropometría;
+  chequeos que la persona le compartió). Con informe, la bandeja de gráficos adjuntos no va y la interpretación va vacía:
+  BE la escribe con los hallazgos numerados. **La evidencia examinada se deriva de lo adjuntado y lo señalado**
+  (RF-INF-14) y reemplaza las casillas: con informe, `evidenceReferences` puede ir vacía. Sin informe, todo como hoy.
+- **El borrador** (API-INF-02 a 04): uno por profesional, persona y área, guardado entero con la versión que se vio (409 si
+  otro guardado ganó), con las letras de BE. Acepta lo incompleto. Registrar lo descarta.
+- **De solo agregar** (`version_de_informe_de_revision`, con triggers): la 1 nace al registrar; corregir (API-INF-05) suma
+  la siguiente, que remite a la anterior con su motivo. La decisión de la revisión no cambia: está registrada y pudo
+  aplicarse.
+- **Las salidas** (API-INF-06 del profesional y API-INF-07 de la persona) devuelven el informe listo para dibujar: los
+  hallazgos con sus señales y letras, la evidencia resuelta con el acceso de hoy (lo que ya no se ve, «no disponible»,
+  nunca otro dato en su lugar), las medidas de cada toma (sin las anuladas, con la última corrección), las fotos con una
+  ruta firmada o «foto retirada», la decisión, la firma (nombre y matrícula si está cargada), la fecha de los datos, el
+  recap elegido y sus pantallas de progreso calculadas, cada dato con su dirección contra el objetivo y si se ofrece como
+  logro. Nunca las notas propias.
+- **El interruptor** (RF-INF-19, `BE_INFORME_DE_REVISION`): `apagado` (por omisión), `todos` o una lista de identidades de
+  profesionales. Apagado para un profesional, `report` es el campo desconocido de hoy (400 UNKNOWN_FIELD) y la familia INF
+  responde como si no existiera: la revisión de hoy queda idéntica (CA-07). API-INF-01 le dice al website cuál usar.
+- **La APK** declara `review-report-1`: la revisión le dice dónde leer el informe (`report`). A la anterior, la revisión le
+  llega con el informe como texto (los hallazgos numerados) y el aviso para actualizar al final de la interpretación (CA-08),
+  en la forma que valida la APK 0.37. Los gráficos de los hallazgos van como gráficos adjuntos (sin las señales, con el
+  número y el título de su hallazgo de nota) solo a la APK que ya dibuja los de Analizar (`review-charts-2`, DL-227): la
+  0.37 no los entiende y no le llegan.
+- **La cabecera de capacidades** pasa de 256 a 512 caracteres: con `review-report-1`, la lista entera de la APK nueva
+  ocupa 269.
+- **Las fotos de chequeo** (DL-235, otra rama) se conectan por una interfaz chica (`FotosDeChequeoParaElInforme`:
+  `paraElProfesional` y `paraLaPersona`, con la fecha y el estado de cada pose y una ruta firmada). Hasta conectarla, no hay
+  chequeos: un informe con fotos no se puede registrar.
+- **Administración y la consola** no cambian. La familia INF es propia de BE: el 09 no la tiene.
+- **Pruebas:** dominio (`informe-de-revision.test.ts`), integración (`informe-de-revision.int-spec.ts`, y la familia INF en
+  `contrato.int-spec.ts`) y el contrato (openapi).
+
+**Decisiones tomadas acá (a ratificar).**
+1. El informe va dentro de la revisión (API-NUT-18 y API-TRN-22) y no como un registro aparte; corregir corrige el informe,
+   no la decisión.
+2. Con informe, la interpretación la escribe BE con los hallazgos y la bandeja de gráficos adjuntos no va: hay una sola
+   forma de adjuntar gráficos por revisión.
+3. Las letras cambian si se reordenan los hallazgos (las pone BE en orden); la explicación que las nombra la ajusta el
+   profesional.
+4. Hacia dónde va bien cada medida del progreso físico lo declara el profesional (los objetivos de BE no lo dicen de forma
+   estructurada); «mantener» admite hasta el 1 % de variación. La fuerza se busca que suba (de la primera a la última
+   sesión del período). La constancia va a favor si creció frente al período anterior del mismo largo, o si está completa.
+5. La figura y el progreso físico usan las tomas propias del profesional (el caso 1 de Analizar); las de otro profesional,
+   por el resumen compartido, quedan para después.
+6. Apagado el interruptor, la persona sigue leyendo los informes ya registrados (REV-A).
+
+**Lo que queda anotado.**
+- La valoración contra el objetivo vigente (RN-INF-03) en el texto la escribe el profesional; la salida no copia el
+  objetivo (lo lee el website con las operaciones de siempre).
+- El resumen rápido (RF-INF-11) y los gráficos candidatos del enfoque (RF-INF-02) los arma el website con las lecturas que
+  ya existen: no necesitan una operación nueva.
+- El Recap y el PDF se arman en el cliente con esta lectura (RD-02, RD-05); el PDF de 5 s y el informe de 2 s (RNF-INF-02)
+  se miden con las salidas.
+
+**A ratificar por Dirección.**
+1. El informe dentro de la revisión, la interpretación escrita por BE y el reemplazo de las casillas de NUT-15 y TRN-15.
+2. Las reglas de dirección del progreso (punto 4) y que lo que no va a favor no se ofrezca como logro.
+3. El interruptor por variable de entorno, con una lista de profesionales.
+4. Lo que ve la APK anterior: el informe como texto y el aviso; los gráficos sin señales, solo si ya dibuja los de
+   Analizar.
