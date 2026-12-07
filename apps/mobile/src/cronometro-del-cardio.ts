@@ -13,6 +13,8 @@
  * - Una hora que retrocede (se cambió el reloj del teléfono) no resta: el tramo cuenta cero, nunca negativo.
  * - Lo que falta no es un cero: sin empezar no hay cronómetro (no se dibuja «00:00»), y terminar sin un segundo medido
  *   no registra nada.
+ * - **La pausa de la sesión pausa el cardio** (DL-226, revisa DL-223, que los dejaba independientes): el tiempo en pausa
+ *   no se suma a la duración registrada.
  *
  * Es puro: lo prueba `cronometro-del-cardio.test.ts`.
  */
@@ -51,6 +53,17 @@ export function seguirElCardio(c: CronometroDelCardio, ahora: number): Cronometr
   return c.estado === 'en-pausa' ? { estado: 'corriendo', desde: ahora, acumuladoMs: c.acumuladoMs } : c;
 }
 
+/**
+ * DL-226 (revisa DL-223): «Pausar» en la barra de la sesión pausa también el cronómetro del cardio que corre, de
+ * cualquier ejercicio: lo que pasa con la sesión en pausa no se suma a la duración. Al reanudar la sesión, el cardio
+ * sigue en pausa hasta que la persona toque «Seguir». Devuelve los cronómetros con los que corrían en pausa, o `null` si
+ * ninguno corría (no hay nada que cambiar).
+ */
+export function cardiosEnPausa(cardio: Readonly<Record<string, CronometroDelCardio>> | undefined, ahora: number): Record<string, CronometroDelCardio> | null {
+  if (!cardio || !Object.values(cardio).some((c) => c.estado === 'corriendo')) return null;
+  return Object.fromEntries(Object.entries(cardio).map(([id, c]) => [id, pausarElCardio(c, ahora)]));
+}
+
 /** Lo medido hasta ahora, en ms, sin las pausas. */
 export const transcurridoDelCardio = (c: CronometroDelCardio, ahora: number): number => c.acumuladoMs + delTramo(c, ahora);
 
@@ -84,6 +97,32 @@ export function leerLaDuracionDelCardio(texto: string): { readonly ok: true; rea
   return { ok: true, segundos: leida.segundos };
 }
 
+/**
+ * Cómo terminó el intento de registrar la serie del cardio: lo que devuelve el almacén del teléfono (`registrarSerie`) u
+ * `ocupado`, si había otra acción de la sesión en curso.
+ */
+export type RegistroDelCardio = 'registrada' | 'repetida' | 'sin-sesion' | 'ocupado';
+
+/**
+ * DL-226 · qué se hace después de intentar registrar el cardio (con «Terminar» o con la duración escrita). Ningún camino
+ * se queda callado, y ninguno dice «Escribí cuánto duró» si lo escrito estaba bien:
+ * - registrada: se olvida el cronómetro, sin aviso;
+ * - repetida (la serie ya estaba registrada): se avisa y se limpia el cronómetro, que ya no tiene nada que medir;
+ * - ocupado o sin la sesión en el teléfono: se avisa y el cronómetro queda como estaba, para volver a probar.
+ */
+export function trasRegistrarElCardio(r: RegistroDelCardio): { readonly registrado: boolean; readonly olvidarElCronometro: boolean; readonly aviso: string | null } {
+  switch (r) {
+    case 'registrada':
+      return { registrado: true, olvidarElCronometro: true, aviso: null };
+    case 'repetida':
+      return { registrado: false, olvidarElCronometro: true, aviso: TEXTOS_DEL_CARDIO.yaRegistrado };
+    case 'ocupado':
+      return { registrado: false, olvidarElCronometro: false, aviso: TEXTOS_DEL_CARDIO.ocupado };
+    case 'sin-sesion':
+      return { registrado: false, olvidarElCronometro: false, aviso: TEXTOS_DEL_CARDIO.noSePudoRegistrar };
+  }
+}
+
 /** El cardio de la prescripción y su primera serie, o `null` si no es de cardio: entonces va la tabla de siempre. */
 export function cardioDeLaPrescripcion(p: PrescripcionConObjetivos): { readonly indicado: string; readonly setIndex: number } | null {
   const c = cardioDe(p);
@@ -113,6 +152,9 @@ export const TEXTOS_DEL_CARDIO = {
   sinTiempo: 'El cronómetro todavía no midió un segundo: no hay qué registrar.',
   muyLargo: 'Pasaron más de diez horas: escribí cuánto duró.',
   otroDia: 'Otro día no se cronometra: escribí cuánto duró.',
+  yaRegistrado: 'El cardio ya estaba registrado: se limpió el cronómetro.',
+  ocupado: 'Todavía se está guardando lo anterior: probá de nuevo en un momento.',
+  noSePudoRegistrar: 'No se pudo registrar en este momento: probá de nuevo.',
   empezado: 'Cronómetro del cardio en marcha',
   pausado: 'Cronómetro del cardio en pausa',
   registradoAnuncio: (tiempo: string) => `Cardio registrado: ${tiempo}`,

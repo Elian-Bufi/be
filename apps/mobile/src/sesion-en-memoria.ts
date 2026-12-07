@@ -93,3 +93,14 @@ export function recordarSesion(sesion: Sesion, ruta: Ruta): void {
 export function olvidarSesion(): void {
   recordada = null;
 }
+
+/** DL-226: si hay una sesión en el proceso (la pantalla «Algo salió mal» ofrece volver a Inicio o al principio). */
+export const hayUnaSesionRecordada = (): boolean => recordada !== null;
+
+/**
+ * DL-226: «Volver a Inicio» desde «Algo salió mal». La raíz se vuelve a montar con la sesión del proceso, pero en Inicio
+ * y no en la pantalla que falló al dibujarse. Sin sesión, no hay nada que cambiar.
+ */
+export function volverAlInicioAlMontar(): void {
+  if (recordada) recordada = { sesion: recordada.sesion, ruta: { nombre: 'inicio' } };
+}
