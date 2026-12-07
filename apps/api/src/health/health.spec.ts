@@ -44,6 +44,7 @@ const ENTORNO = {
   claveDelSegundoFactor: null,
   correo: null,
   contacto: { soporte: null, privacidad: null },
+  informeDeRevision: { modo: 'APAGADO' as const, profesionales: [] },
 };
 
 function directorioCon(migraciones: string[]): string {
