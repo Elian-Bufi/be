@@ -36,9 +36,11 @@ import {
   type VersionDeObjetivoDeEntrenamiento,
 } from '@be/domain';
 import { Enlace } from '../../../../components/enlace';
+import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { AvisoFlotante } from '../../../../components/ayuda';
 import { Cargando, ErrorConReintento } from '../../../../components/estados';
+import { useInformePrendido } from '../informe/interruptor';
 import { AnuncioDeLosAvisos, Aviso, erroresPorCampo, ResumenDeErrores, useAvisosVivos } from '../../../../components/formulario';
 import { COPY_AVISOS_VIVOS } from '../../../../components/validacion-viva';
 import { api, type Resultado } from '../../../../lib/api';
@@ -214,11 +216,17 @@ function SinSeguimientoAbierto({ contexto }: { contexto: Contexto }) {
 }
 
 /** La revisión nueva (maqueta 06): la cabecera con el período, fuera del formulario, y el formulario en tres pasos. */
+// DL-236: el armado del informe trae el registro de los gráficos: se carga solo con el interruptor prendido.
+const ArmadoDelInforme = dynamic(() => import('../informe/armado-del-informe').then((m) => m.ArmadoDelInforme), { ssr: false, loading: () => <Cargando forma="tarjeta" que="el informe de la revisión" /> });
+
 function RevisionNueva({ onRegistrada }: { onRegistrada: (reviewId: string) => void }) {
   const area = useEntrenamiento();
   const { token, asesoradoId, sesionPerdida, ir } = area;
   const leer = useCallback((p: { periodStart?: string; periodEnd?: string }) => api.contextoDeRevisionDeEntrenamiento(token, asesoradoId, p), [token, asesoradoId]);
   const lectura = useContextoDeLaRevision<Contexto>(leer, area);
+  // DL-236: el informe de revisión, si el interruptor está prendido para este profesional (API-INF-01).
+  const informe = useInformePrendido(token);
+  const [sinInforme, setSinInforme] = useState(false);
   // Las evaluaciones no dependen del período: se leen una vez (las pide «Cambiar objetivo»).
   const [evaluaciones, setEvaluaciones] = useState<Resultado<{ data: EvaluacionDeEntrenamiento[] }> | null>(null);
   const leerEvaluaciones = useCallback(async () => {
@@ -243,7 +251,22 @@ function RevisionNueva({ onRegistrada }: { onRegistrada: (reviewId: string) => v
       >
         {lectura.contexto && evaluaciones?.ok ? (
           lectura.contexto.process?.state === 'ABIERTO' ? (
-            <FormularioDeRevision contexto={lectura.contexto} evaluaciones={evaluaciones.datos.data} hoy={lectura.hoy} lectura={lectura} onRegistrada={onRegistrada} onCancelar={() => ir(SALIR_DE_LA_REVISION)} />
+            // DL-236 (RF-INF-19): con el interruptor prendido, el informe de revisión; apagado, el formulario de siempre (CA-07).
+            informe === null ? (
+              <Cargando forma="tarjeta" que="la revisión" />
+            ) : informe && !sinInforme ? (
+              <ArmadoDelInforme
+                area="ENTRENAMIENTO"
+                persona={{ token, asesoradoId, sesionPerdida }}
+                periodo={lectura.contexto.period}
+                nombreDeLaPersona="la persona"
+                registrar={(c, k) => api.registrarRevisionDeEntrenamiento(token, asesoradoId, c as never, k)}
+                onRegistrada={onRegistrada}
+                onSinInforme={() => setSinInforme(true)}
+              />
+            ) : (
+              <FormularioDeRevision contexto={lectura.contexto} evaluaciones={evaluaciones.datos.data} hoy={lectura.hoy} lectura={lectura} onRegistrada={onRegistrada} onCancelar={() => ir(SALIR_DE_LA_REVISION)} />
+            )
           ) : (
             <div className="secciones">
               <SinSeguimientoAbierto contexto={lectura.contexto} />
