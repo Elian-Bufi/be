@@ -44,7 +44,7 @@ import { EjecutorNutricional, esUuid } from './ejecutor';
 import { EvaluacionesService } from './evaluaciones.service';
 import { registrarEventoDeNutricion } from './eventos';
 import { INCLUIR_PLAN, nombreVisibleDe, nombresDeCatalogo, versionDePlanApi, type VersionConPlan } from './lectura-nutricion';
-import { conOpcionesDeReceta, instantaneaConRecetas, recetasDelBorrador } from './opciones-de-receta';
+import { conOpcionesDeReceta, instantaneaConRecetas, recetaCongelada, recetasDelBorrador, recetasDelRecetario } from './opciones-de-receta';
 import { conGruposYRetiros, estimacionDeLaInstantanea, estimacionDelBorrador } from './totales-del-plan';
 
 type Tx = Prisma.TransactionClient;
@@ -198,7 +198,7 @@ export class PlanesService {
       const estructurales = problemasDeBorrador(contenido, new Set(idsDeCatalogo(contenido))).filter((i) => i.code !== 'CATALOG_REFERENCE_INVALID');
       if (estructurales.length > 0) throw errorDeBorrador(estructurales);
     } else {
-      // DL-119: una opción puede nacer de una versión de receta propia; sus ítems salen de una porción de esa versión.
+      // DL-119: una opción puede nacer de una versión de receta; sin ítems, salen de una porción de esa versión (DL-228).
       contenido = await conOpcionesDeReceta(tx, p.profesionalId, p.estructura ?? { dayTypes: [] }, normalizarEstructura(p.estructura ?? { dayTypes: [] }, randomUUID));
       const disponibles = await this.catalogo.disponibles(tx, p.profesionalId, idsDeCatalogo(contenido));
       const problemas = problemasDeBorrador(contenido, new Set(disponibles.keys()));
@@ -363,7 +363,8 @@ export class PlanesService {
         if (!esToken(pedido.expectedVersion, v.version)) throw errores.conflictoDeVersion();
         const objetivo = pedido.objectiveVersionId ?? v.versionDeObjetivoId;
         if (pedido.objectiveVersionId) await this.exigirObjetivoEfectivo(tx, v.profesionalId, v.asesoradoId, objetivo);
-        // DL-119: las opciones de receta se arman en el servidor, con una porción de la versión citada.
+        // DL-119 y DL-228: una opción de receta sin ítems se arma en el servidor, con una porción de la versión citada; con
+        // ítems (adaptada para la persona), se guardan tal cual.
         const contenido = await conOpcionesDeReceta(tx, v.profesionalId, pedido.changes, normalizarEstructura(pedido.changes, randomUUID));
         const ids = idsDeCatalogo(contenido);
         const disponibles = await this.catalogo.disponibles(tx, v.profesionalId, ids);
@@ -598,9 +599,12 @@ export class PlanesService {
     const catalogo = v.estado === 'BORRADOR' ? await nombresDeCatalogo(tx, v.contenido as unknown as ContenidoDePlan, v.plan.profesionalId) : new Map();
     // La receta de cada opción y el origen de plantilla solo los ve el profesional: la APK instalada valida con esquemas
     // estrictos que no los conocen (DL-108, DL-119).
-    const recetas = incluirOrigen
-      ? { conReceta: true, delBorrador: v.estado === 'BORRADOR' ? await recetasDelBorrador(tx, v.contenido as unknown as ContenidoDePlan) : undefined }
-      : { conReceta: false };
+    const delBorrador = incluirOrigen && v.estado === 'BORRADOR' ? await recetasDelBorrador(tx, v.contenido as unknown as ContenidoDePlan) : undefined;
+    // DL-228: de qué recetas citadas son del Recetario de BE, para decirlo en el editor.
+    const citadas = delBorrador
+      ? [...delBorrador.values()].map((r) => r.recipeId)
+      : ((v.instantanea?.contenido as unknown as ContenidoDeInstantanea | undefined)?.dayTypes ?? []).flatMap((d) => d.meals.flatMap((m) => m.options.flatMap((o) => recetaCongelada(o)?.recipeId ?? [])));
+    const recetas = incluirOrigen ? { conReceta: true, delBorrador, delRecetario: await recetasDelRecetario(tx, citadas) } : { conReceta: false };
     const api = versionDePlanApi(v, await nombreVisibleDe(tx, profesionalId), catalogo, true, recetas);
     return incluirOrigen ? { ...api, templateOrigin: (v.origenDePlantilla as OrigenDePlanEnPlantilla | null) ?? null } : api;
   }

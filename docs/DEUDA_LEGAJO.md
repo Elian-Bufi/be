@@ -10677,6 +10677,58 @@ hábitos.
 
 ---
 
+## DL-226 — La red de errores de la APK, y el cardio con la pausa de la sesión
+
+**Prioridad:** alta (crítica de Dirección del 2026-12-06, usando Entrenamiento en la APK 0.37) · DL-223 (el cardio) ·
+DL-162 (las imágenes de los ejercicios) · UF-07 de DL-169 (Ayuda y contacto) · **Estado:** programada en
+`app/red-de-errores`, sin integrar · a ratificar por Dirección.
+
+**Qué vio Dirección.** «Se me cerró toda la app sin ningún aviso», usando Entrenamiento. Todavía no se sabe la causa: se
+va a leer con adb.
+
+**Qué encontró la revisión del código.** La APK no tenía ninguna barrera de errores (ni `ErrorBoundary` ni
+`ErrorUtils.setGlobalHandler`): en el build de release, cualquier excepción al dibujar una pantalla o en un toque cierra
+la app sin rastro. Además, en el cardio de DL-223: la pausa de la sesión no pausaba el cronómetro (el tiempo en pausa se
+sumaba a la duración registrada); con la serie ya registrada, «Terminar» no hacía nada; y con la duración bien escrita a
+mano, un registro que no se podía hacer por otro motivo decía «Escribí cuánto duró». Y una ficha de ejercicio que fallaba
+una vez dejaba su tarjeta con el ícono de la pesa hasta volver a montar la pantalla.
+
+**Qué dice el legajo.** Nada de cómo se comporta la app ante un error propio. DL-223 dejó el cronómetro del cardio
+«independiente de la pausa de la sesión», a ratificar.
+
+**Lo programado.**
+- **La barrera, en la raíz.** Si una pantalla falla al dibujarse, en lugar de cerrarse la app muestra «Algo salió mal»,
+  un texto corto que no culpa a nadie y «Volver a Inicio» (sin sesión, «Volver al principio»). Volver monta la raíz de
+  nuevo con la sesión del proceso, en Inicio. Con un entrenamiento en curso, dice que lo anotado sigue guardado: vive en
+  el almacén del teléfono, fuera de React, y al atajar el problema lo escrito que esperaba su demora se guarda ya. El
+  motivo y la hora del resumen de la sesión, que viven en la pantalla, sí se pierden.
+- **El manejador global.** Un error fatal de JavaScript (por ejemplo, en un toque, que la barrera no ve) se guarda, con lo
+  escrito del entrenamiento, y recién después pasa al manejador anterior, que en release cierra la app; como mucho espera
+  1,5 s. Un error que no es fatal pasa directo, sin guardar nada.
+- **El último problema, sin datos de la persona.** En AsyncStorage, una sola clave (`be-ultimo-problema`): el mensaje, las
+  primeras líneas de la pila y de los componentes, el nombre de la pantalla (sin sus parámetros), la versión, el commit y
+  el momento. Nunca tokens, datos de salud, nombres ni textos escritos: lo que va entre comillas, los correos, los
+  identificadores, las credenciales, las consultas de las URL y los números largos se tapan antes de guardar, y se vuelven
+  a tapar al leer. Con tope de largo por campo y de 4000 caracteres en total.
+- **Dónde se ve.** Perfil → Ayuda y contacto, «El último problema de la app» (solo si hay uno): cuándo fue, el mensaje
+  (seleccionable), «Copiar» y «Borrar». «Copiar» abre el menú del teléfono, que tiene «Copiar» y las apps para mandarlo:
+  la APK no tiene un módulo de portapapeles y sumarlo es una dependencia nativa nueva.
+- **El cardio.** «Pausar» en la barra de la sesión pausa también el cronómetro del cardio que corre; al reanudar, el
+  cardio sigue en pausa hasta «Seguir» (nunca se suma tiempo que la persona no midió). Si la serie ya estaba registrada,
+  «Terminar» (o «Registrar» con la duración escrita) lo dice y limpia el cronómetro. Ningún intento que no registra queda
+  callado, y «Escribí cuánto duró» aparece solo cuando lo escrito no se pudo leer como una duración.
+- **Las fichas de los ejercicios.** Una tarjeta cuyas fichas fallaron vuelve a pedirlas al volver la app al primer plano y
+  al tirar para actualizar, con al menos 15 s entre intentos: sin ráfagas ni bucles. Lo leído se sigue pidiendo una sola
+  vez por proceso.
+
+**A ratificar por Dirección.**
+1. Que el error se guarde solo en el teléfono y que mandarlo dependa de la persona («Copiar»), sin un servicio de
+   reportes automático (que sería un tercero que recibe datos de uso).
+2. Que la pausa de la sesión pause el cardio y que reanudarla no lo siga solo (revisa lo de DL-223).
+3. Que «Copiar» abra el menú de compartir del teléfono hasta que la APK sume un portapapeles propio.
+
+---
+
 ## DL-227 — «Para la revisión», con más gráficos: hasta ocho, también desde Analizar, en el orden que se elige
 
 **Prioridad:** media (crítica de Elián del 2026-12-04, después del simulacro: «teniendo tantos gráficos… es una lástima»)
@@ -10744,3 +10796,57 @@ de las dos áreas; que lo que cambia el significado no se ofrezca y las capas se
 todo lo que define la vista, que pediría dibujar Analizar entero en la revisión); que la persona reciba con la
 revisión las notas de los gráficos de Analizar aunque su app no los dibuje (REV-A, como en DL-220), y que con la APK
 anterior no las reciba (no las puede leer); y que la revisión abra solo el primero.
+
+---
+
+## DL-228 — La receta en el plan se adapta para la persona, sin tocar la receta
+
+**Prioridad:** media (pedido de Dirección del 2026-12-06) · DL-119 (reemplaza, en este punto, «para cambiarlos se edita
+la receta y se vuelve a agregar») · DL-121 · DL-191 (el Recetario de BE y RP-24) · DL-108 · REG-06-105 · **Estado:**
+programada en `nutricion/recetas-editables-en-el-plan`, sin integrar · a ratificar por Dirección.
+
+**Qué pidió Dirección.** «Todo lo que está pre hecho no pasa como una lista cuando lo utilizamos… la idea es usarlo de
+preset… pero una vez lo ponemos en la planificación… que podamos editarlo, ya sea cantidades de alimentos o… todo en
+general… los presets tienen sentido cuando se pueden modificar para adaptarlos para la persona… obvio sin modificar el
+preset original.»
+
+**Qué dice el legajo.** DL-119: la opción que nace de una receta lleva los ingredientes de una porción, que arma el
+servidor; si la entrada trae ítems, se rechaza (`RECIPE_OPTION_ITEMS_FROM_RECIPE`), y en el editor se ven en lectura:
+para cambiarlos se edita la receta. Las plantillas de plan y los presets de Entrenamiento ya se copian editables; la
+opción de receta era el único caso cerrado.
+
+**Lo programado.**
+- **Contrato (aditivo).** Una opción con `recipeVersionId` puede traer sus ítems: se guardan tal cual, normalizados y
+  validados como los de cualquier opción (catálogo disponible, medida casera, topes). Sin ítems, el servidor arma la
+  porción como siempre: un cliente anterior sigue andando, y así el editor la restablece. `RECIPE_OPTION_ITEMS_FROM_RECIPE`
+  deja de emitirse. La lectura del profesional (API-NUT-07, 09, 10 y 12) suma, en una extensión
+  (`RecetaDeOpcionDelProfesionalSchema`), `origin` (`OWN` o `BE_RECIPE_BOOK`) y `adapted`. `RecetaDeOpcionSchema` y lo
+  que lee la APK no cambian (DL-121; `lecturas-de-las-apk.int-spec.ts` sigue en verde).
+- **Adaptada.** El servidor anota en el contenido de la opción (`recipeAdapted`, JSON, sin migración) si sus ítems
+  difieren de la porción de su versión: otro alimento, otra cantidad o unidad, otro estado, una nota, uno más o uno menos.
+  El orden y la medida casera no cuentan. La misma cuenta (`opcionAdaptada`, en el dominio) la hace el editor en vivo.
+- **La receta no cambia.** `VersionDeReceta` es de solo agregar y la adaptación vive solo en el plan. Un alimento que está
+  en la receta conserva la versión del catálogo que ella cita (aunque cambie su cantidad o su lugar); uno sumado toma la
+  vigente al activar, como en cualquier opción. La instantánea cruza cada ítem por su identidad, no por su lugar, y sigue
+  congelando la receta (nombre, versión, descripción y pasos): la persona ve los ítems adaptados con la foto y los pasos de
+  la receta, y sus macros previstos salen de esos ítems.
+- **En el editor del plan.** La opción de receta muestra sus ítems en la misma tabla editable que las demás (cantidad,
+  unidad, estado, nota, quitar y «Agregar ítem»); arriba, «De la receta «X» (vN) · Mis recetas» o «· Recetario de BE» y,
+  si cambió, «Adaptada para esta persona» con «Volver a la receta», que la deja sin ítems para que el guardado arme la
+  porción de nuevo. «Usar la versión N» avisa, sin un cuadro de confirmación, que deja de lado la adaptación. Los totales
+  salen de los ítems. La foto sigue siendo la de la receta: cargarla desde el plan la cambia en Mis recetas, y se dice.
+- **Pruebas.** Dominio (`receta-adaptada.test.ts`), website (`receta-en-el-plan`, `rangos-de-nutricion`, `editores`,
+  `editores-cierre`, `es-lo-que-mande`) e integración (`registro-de-comidas.int-spec.ts`: un cliente sin ítems, la
+  opción adaptada, la instantánea con un ítem sumado y otro movido, «Volver a la receta» y la receta sin cambios).
+
+**Lo que queda anotado.** La plantilla de BE de Entrenamiento aplicada a un plan (API-TPB-02, DL-199) no guarda su
+origen (`origenDePlantilla` queda en `null`). Guardarlo pide decidir cómo va en `templateOrigin`, que hoy es
+`{ templateId, templateVersionId }` de una plantilla propia y lo lee la nota de origen del editor: no se hizo acá.
+
+**A ratificar por Dirección.**
+1. Que una opción de receta se pueda editar en el plan y que la receta (y su versión) nunca cambie por eso.
+2. Que «adaptada» la vea solo el profesional: la persona ve los ítems de su plan, con la foto y los pasos de la receta,
+   sin una marca (los pasos pueden nombrar cantidades de la receta original).
+3. Que el orden de los ítems y la medida casera no cuenten como adaptación, y una nota sí.
+4. Que quitar todos los ítems de una opción de receta la devuelva a la porción al guardar (es lo mismo que «Volver a la
+   receta»).

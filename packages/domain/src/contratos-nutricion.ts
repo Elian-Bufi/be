@@ -167,8 +167,9 @@ export const OpcionDeComidaEntradaSchema = z.strictObject({
   label: Texto(120),
   items: z.array(ItemPrescriptoEntradaSchema).max(40),
   /**
-   * DL-119: la opción nace de una versión de receta propia. Sus ítems los arma el servidor con los ingredientes de una
-   * porción, así que `items` va vacío.
+   * DL-119: la opción nace de una versión de receta propia o, desde DL-191, del Recetario de BE. Con `items` vacío, el
+   * servidor los arma con los ingredientes de una porción. DL-228: con ítems, se guardan tal cual (la opción adaptada para
+   * la persona), validados como los de cualquier opción; la receta no cambia.
    */
   recipeVersionId: IdOpaco.optional(),
 });
@@ -224,7 +225,15 @@ export type DiaTipo = z.infer<typeof DiaTipoSchema>;
  */
 /** NUA-08 (DL-180, segundo tramo): el ítem como lo lee el profesional, con la medida casera elegida si la tiene. */
 export const ItemPrescriptoDelProfesionalSchema = ItemPrescriptoSchema.extend({ householdMeasure: MedidaElegidaSchema.optional() });
-export const OpcionDeComidaDelProfesionalSchema = OpcionDeComidaSchema.extend({ recipe: RecetaDeOpcionSchema.optional(), items: z.array(ItemPrescriptoDelProfesionalSchema) });
+/**
+ * DL-228: la receta de una opción como la lee el profesional: de dónde es (`OWN`, Mis recetas, o `BE_RECIPE_BOOK`, el
+ * Recetario de BE; DL-191) y si la opción se adaptó para esta persona (`adapted`: sus ítems ya no son la porción de la
+ * versión). Es una extensión: `RecetaDeOpcionSchema` no cambia, porque lo que lee la APK instalada lo extiende con un
+ * esquema estricto (DL-121).
+ */
+export const RecetaDeOpcionDelProfesionalSchema = RecetaDeOpcionSchema.extend({ origin: z.enum(['OWN', 'BE_RECIPE_BOOK']), adapted: z.boolean() });
+export type RecetaDeOpcionDelProfesional = z.infer<typeof RecetaDeOpcionDelProfesionalSchema>;
+export const OpcionDeComidaDelProfesionalSchema = OpcionDeComidaSchema.extend({ recipe: RecetaDeOpcionDelProfesionalSchema.optional(), items: z.array(ItemPrescriptoDelProfesionalSchema) });
 export const ComidaDelProfesionalSchema = ComidaSchema.extend({ options: z.array(OpcionDeComidaDelProfesionalSchema) });
 export const DiaTipoDelProfesionalSchema = DiaTipoSchema.extend({ meals: z.array(ComidaDelProfesionalSchema) });
 export type DiaTipoDelProfesional = z.infer<typeof DiaTipoDelProfesionalSchema>;

@@ -6,8 +6,9 @@
  * opción abierta en una tabla. Es otra composición de lo que el editor ya hacía: no agrega ni quita ninguna operación.
  * - **Plegar no esconde lo que falta:** una comida sin nombre, una cantidad que no se entiende o un problema de «Validar»
  *   se dicen en el renglón plegado.
- * - **Las opciones no son equivalencias** (B05): todas pesan lo mismo. Una opción que nació de una receta va en lectura
- *   (DL-119).
+ * - **Las opciones no son equivalencias** (B05): todas pesan lo mismo. Una opción que nació de una receta (DL-119) dice de
+ *   qué receta y versión es, y desde DL-228 sus ítems van en la misma tabla editable que los de las demás: se adapta para
+ *   la persona sin tocar la receta, y «Volver a la receta» restablece la porción.
  * - **Cada campo de la tabla dice de qué alimento es** en su nombre accesible; el título de la columna lo dice a la vista.
  * - **El nombre se cambia a pedido** («Cambiar el nombre»): el campo aparece en el lugar, con el foco adentro, y Enter o
  *   salir de él lo cierra (`components/campo-de-nombre.tsx`). Lo que se acaba de agregar nace con el campo abierto.
@@ -49,7 +50,6 @@ import {
   pestanaDeLaOpcion,
   type EstructuraDePlanEntrada,
   type RecetaDeOpcion,
-  type VersionDePlan,
   COPY_NOTAS_PROPIAS,
   COPY_ALIMENTOS,
   equivalenciaEnPalabras,
@@ -66,6 +66,7 @@ import { conNumero, conUnidad, iconoDeLaFila, numeroDelCampo, opcionesDeUnidad, 
 import { COPY_DE_LOS_EDITORES as E } from '../editar-la-estructura';
 import { COPY_DE_OTRA_COMIDA, MAXIMO_DE_OPCIONES } from './opcion-de-otra-comida';
 import { COPY_VERSION_NUEVA } from './version-nueva-de-la-receta';
+import { COPY_RECETA_EN_EL_PLAN } from './receta-en-el-plan';
 import { aporteDelItem, aporteEnPalabras, aporteEnUnaLinea, cifrasDeLoQueAporta, comidaVacia, composicionEnLaPista, COPY_PLANIFICACION as CP, loQueAportaLaComida, loQueAportaLaComidaEnPalabras, numerosDeLaOpcion, type LineaFrenteAlRango } from './planificacion';
 import { colorDeLaOpcion, COPY_FRANJAS, enLasBarrasEnPalabras, franjasDeLaComida, NOMBRE_DEL_COLOR } from './franjas-por-comida';
 import { FranjasDeLaComida, FranjasQueSeLeen } from './franjas-de-la-comida';
@@ -80,7 +81,8 @@ export type Estructura = EstructuraDePlanEntrada['dayTypes'];
 export type ComidaEnEdicion = Estructura[number]['meals'][number];
 export type OpcionEnEdicion = ComidaEnEdicion['options'][number];
 export type ItemEnEdicion = OpcionEnEdicion['items'][number];
-type ItemsGuardados = VersionDePlan['dayTypes'][number]['meals'][number]['options'][number]['items'];
+/** La receta que cita una opción, como la conoce el editor; `origin` (DL-228), una vez que la dijo la API al guardar. */
+export type RecetaDelEditor = RecetaDeOpcion & { readonly origin?: 'OWN' | 'BE_RECIPE_BOOK' };
 type Preparacion = 'RAW' | 'COOKED' | 'AS_PURCHASED';
 type Unidad = 'g' | 'ml' | 'unit';
 
@@ -111,9 +113,10 @@ export function ComidaDelEditor({
   origenes,
   rangoDeOpciones,
   rango,
-  itemsDeLaReceta,
   versionNueva,
   alUsarLaVersionNueva,
+  adaptada,
+  alVolverALaReceta,
   alAlternar,
   alElegirOpcion,
   alEditarNombre,
@@ -149,7 +152,7 @@ export function ComidaDelEditor({
   opcionElegida: number;
   nombreEnEdicion: NombreEnEdicion;
   nombres: Readonly<Record<string, string>>;
-  recetas: Readonly<Record<string, RecetaDeOpcion>>;
+  recetas: Readonly<Record<string, RecetaDelEditor>>;
   /** RP-24 (RP-D92): la miniatura de una opción de receta, en su cabecera, y en el cuerpo cargar o cambiar la imagen. */
   imagenDeLaOpcion?: (recipeVersionId: string, donde: 'cabecera' | 'cuerpo') => ReactNode;
   /**
@@ -164,13 +167,23 @@ export function ComidaDelEditor({
   rangoDeOpciones: RangoPorNutriente | null;
   /** NUP-05: el rango indicado de esta comida y cómo indicarlo. */
   rango: RangoDeLaComida;
-  /** Con la versión que cita la opción: la porción guardada de otra versión no vale (después de «Usar la versión N»). */
-  itemsDeLaReceta: (optionId: string | undefined, recipeVersionId: string) => ItemsGuardados | null;
   /** ED-32: si la receta de la opción `k` tiene una versión más nueva, su número y lo que cambia en una porción. */
   versionNueva: (
     k: number,
-  ) => { readonly numero: number; readonly cambios: readonly string[]; readonly conLaPorcionDeAhora: boolean; readonly nutrientes: readonly string[]; readonly conLaEstimacion: boolean } | null;
+  ) => {
+    readonly numero: number;
+    readonly cambios: readonly string[];
+    readonly conLaPorcionDeAhora: boolean;
+    readonly nutrientes: readonly string[];
+    readonly conLaEstimacion: boolean;
+    /** DL-228: la opción está adaptada; usar la versión nueva deja de lado esos cambios, y se dice antes. */
+    readonly adaptada: boolean;
+  } | null;
   alUsarLaVersionNueva: (k: number) => void;
+  /** DL-228: si la opción de receta `k` está adaptada para la persona (sus ítems ya no son la porción). */
+  adaptada: (k: number) => boolean;
+  /** DL-228: «Volver a la receta» en la opción `k`: la porción de su versión, al guardar. */
+  alVolverALaReceta: (k: number) => void;
   alAlternar: () => void;
   /** Abre la opción `k`; `-1` las pliega a todas. */
   alElegirOpcion: (k: number) => void;
@@ -424,9 +437,15 @@ export function ComidaDelEditor({
                               ) : null}
                               {opcion.recipeVersionId ? (
                                 <>
-                                  <OpcionDeReceta receta={recetas[opcion.recipeVersionId] ?? null} items={itemsDeLaReceta(opcion.optionId, opcion.recipeVersionId)} nombres={nombres} />
+                                  <OpcionDeReceta receta={recetas[opcion.recipeVersionId] ?? null} sinItems={opcion.items.length === 0} adaptada={adaptada(k)} alVolver={() => alVolverALaReceta(k)} />
                                   {/* RP-24 (RP-D92): la imagen de la receta, acá mismo: cargarla o cambiarla la cambia en Mis recetas. */}
                                   {imagenDeLaOpcion ? <div className="opcion-del-editor__imagen" data-imagen-de-la-opcion>{imagenDeLaOpcion(opcion.recipeVersionId, 'cuerpo')}</div> : null}
+                                  {/* DL-228: la opción se adapta para la persona, pero la foto sigue siendo de la receta. */}
+                                  {imagenDeLaOpcion && recetas[opcion.recipeVersionId]?.origin === 'OWN' ? (
+                                    <p className="nota" data-la-foto-es-de-la-receta>
+                                      {COPY_RECETA_EN_EL_PLAN.laFotoEsDeLaReceta}
+                                    </p>
+                                  ) : null}
                                   {/* ED-32: «Hay una versión 3 de esta receta», con lo que cambia, y pasarla solo a pedido. */}
                                   {nueva ? (
                                     <div className="version-nueva-de-la-receta" data-version-nueva={nueva.numero}>
@@ -452,6 +471,12 @@ export function ComidaDelEditor({
                                           </ul>
                                         </>
                                       ) : null}
+                                      {/* DL-228: sin un cuadro de confirmación, lo dice antes del botón. */}
+                                      {nueva.adaptada ? (
+                                        <p className="nota" data-usarla-descarta-la-adaptacion>
+                                          {COPY_RECETA_EN_EL_PLAN.usarLaNuevaDescarta(nueva.numero)}
+                                        </p>
+                                      ) : null}
                                       <button type="button" className="boton boton--secundario boton--compacto" onClick={() => alUsarLaVersionNueva(k)}>
                                         {COPY_VERSION_NUEVA.usarla(nueva.numero)}
                                       </button>
@@ -459,8 +484,9 @@ export function ComidaDelEditor({
                                     </div>
                                   ) : null}
                                 </>
-                              ) : opcion.items.length === 0 ? (
-                                <p className="nota">Esta opción todavía no tiene ítems.</p>
+                              ) : null}
+                              {opcion.items.length === 0 ? (
+                                opcion.recipeVersionId ? null : <p className="nota">Esta opción todavía no tiene ítems.</p>
                               ) : (
                                 <div className="desplazable-x">
                                   <table className="tabla items-del-editor">
@@ -522,7 +548,9 @@ export function ComidaDelEditor({
                                 </div>
                               ) : null}
                               <div className="opcion-del-editor__pie">
-                                {opcion.recipeVersionId ? null : (
+                                {/* DL-228: también en una opción de receta, para adaptarla a la persona. Sin ítems todavía (la porción
+                                    se arma al guardar), se espera a tenerlos: sumar uno ahora reemplazaría la porción. */}
+                                {opcion.recipeVersionId && opcion.items.length === 0 ? null : (
                                   <>
                                     <button type="button" className="boton boton--secundario" data-agregar-item aria-haspopup="dialog" onClick={() => alAgregarItem(k)}>
                                       <Icono nombre="mas" tamano={18} />
@@ -840,28 +868,36 @@ export const COPY_OPCIONES = {
 export const COPY_NOTA_DEL_ITEM = { rotulo: 'Nota para la persona', queEs: (nombre: string): string => `una nota sobre ${nombre}`, maximo: 300 } as const;
 
 /**
- * Una opción que nació de una receta (DL-119): la receta y su versión, y los ítems de una porción que armó la API, en
- * lectura. Antes de guardar, todavía no hay ítems: se dice.
+ * El encabezado de una opción que nació de una receta (DL-119): de qué receta y versión es, y de dónde (Mis recetas o el
+ * Recetario de BE). DL-228: sus ítems van debajo, en la tabla editable de siempre; si ya no son la porción, «Adaptada para
+ * esta persona» y «Volver a la receta». Sin ítems (todavía no se guardó, o se volvió a la receta), se dice que la porción
+ * se carga al guardar.
  */
-function OpcionDeReceta({ receta, items, nombres }: { receta: RecetaDeOpcion | null; items: ItemsGuardados | null; nombres: Readonly<Record<string, string>> }) {
+function OpcionDeReceta({ receta, sinItems, adaptada, alVolver }: { receta: RecetaDelEditor | null; sinItems: boolean; adaptada: boolean; alVolver: () => void }) {
   return (
-    <div className="opcion-de-receta">
+    <div className="opcion-de-receta" data-adaptada={adaptada ? '' : undefined}>
       <p>
-        <span className="insignia">{receta ? COPY_RECETAS.opcionDeReceta(receta.name, receta.versionNumber) : 'Receta'}</span>
+        <span className="insignia">{receta ? COPY_RECETA_EN_EL_PLAN.deLaReceta(receta.name, receta.versionNumber, receta.origin ?? null) : 'Receta'}</span>
+        {adaptada ? (
+          <>
+            {' '}
+            <span className="insignia" data-insignia-adaptada>
+              {COPY_RECETA_EN_EL_PLAN.adaptada}
+            </span>
+          </>
+        ) : null}
       </p>
-      <p className="nota">{COPY_RECETAS.porcionDeLaOpcion}</p>
-      {items ? (
-        <ul className="lista-compacta">
-          {items.map((it) => (
-            <li key={it.itemId}>
-              <strong>{it.name || nombres[it.catalogItemId] || 'Elemento'}</strong>
-              {it.quantity ? ` · ${formatearCantidad(it.quantity.value, ETIQUETA_DE_UNIDAD[it.quantity.unit])}` : ''}
-              {it.preparationState ? ` · ${ETIQUETA_DE_PREPARACION[it.preparationState].toLowerCase()}` : ''}
-            </li>
-          ))}
-        </ul>
-      ) : (
+      {sinItems ? (
         <p className="nota">{COPY_RECETAS.ingredientesAlGuardar}</p>
+      ) : adaptada ? (
+        <p className="nota">
+          {COPY_RECETA_EN_EL_PLAN.conAdaptacion}{' '}
+          <button type="button" className="boton boton--discreto boton--compacto" data-volver-a-la-receta title={receta ? COPY_RECETA_EN_EL_PLAN.queHaceVolver(receta.versionNumber) : undefined} onClick={alVolver}>
+            {COPY_RECETA_EN_EL_PLAN.volverALaReceta}
+          </button>
+        </p>
+      ) : (
+        <p className="nota">{COPY_RECETA_EN_EL_PLAN.sinAdaptar}</p>
       )}
     </div>
   );

@@ -35,7 +35,8 @@
  *   sección (la evaluación, el objetivo) recibe lo que se cita desde el panel (CTX-D12).
  */
 import { COPY_PISTAS, COPY_VINCULO, COPY, todasLasPaginas, type DashboardResponse, type NombreDeIcono, type PerfilDelAsesorado, type Vinculo } from '@be/domain';
-import { ProveedorDelPerfilDeLaPersona } from './datos-de-la-persona';
+import { ProveedorDelPerfilDeLaPersona, ProveedorDeLaRelecturaDelPerfil } from './datos-de-la-persona';
+import { useRelecturaDelPerfil } from './relectura-del-perfil';
 import { Enlace } from '../../../components/enlace';
 import { useSearchParams } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -217,6 +218,9 @@ export function MarcoDelArea<C extends string>({
   // La huella de lo que se ve (RP-01): la de la primera lectura o la del último «Ver».
   const huellaVista = useRef<string | null>(null);
   const antesDeSalir = useAntesDeSalir();
+  // Crítica del 2026-12-04: el perfil (el celular) se vuelve a leer solo, antes de armar un enlace de WhatsApp.
+  const relectura = useRelecturaDelPerfil({ token, id, sesionPerdida, alLeer: setPerfilDeLaPersona });
+  const anotarElPerfil = relectura.anotar;
 
   const leer = useCallback(
     async (silencioso: boolean, conLaHuella: ConLaHuella) => {
@@ -239,7 +243,10 @@ export function MarcoDelArea<C extends string>({
       // Una falla de red no es una revocación: solo cambia lo que una respuesta dice de forma explícita.
       const dominios = panel?.ok ? panel.datos.data.domains : null;
       // DL-208: el sexo y el teléfono que la persona cargó, de la misma lectura, para las secciones (la figura de «Última toma»).
-      if (panel?.ok) setPerfilDeLaPersona(panel.datos.data.adviseeProfile ?? null);
+      if (panel?.ok) {
+        setPerfilDeLaPersona(panel.datos.data.adviseeProfile ?? null);
+        anotarElPerfil();
+      }
       if (dominios) setResumen(dominios);
       else if (panel && !panel.ok && panel.tipo === 'API' && panel.codigo === 'RESOURCE_NOT_FOUND') {
         setResumen('nada');
@@ -257,7 +264,7 @@ export function MarcoDelArea<C extends string>({
       if (conLaHuella === 'base' || huellaVista.current === null) huellaVista.current = huella;
       else if (hayDatosNuevos(huellaVista.current, huella)) setHayNuevos(true);
     },
-    [token, yoId, id, alcance, sesionPerdida],
+    [token, yoId, id, alcance, sesionPerdida, anotarElPerfil],
   );
 
   useEffect(() => {
@@ -472,11 +479,13 @@ export function MarcoDelArea<C extends string>({
             <ContextoDeLaPersona.Provider value={nombre}>
               <ContextoDelResumenDelMarco.Provider value={resumen}>
               <ProveedorDelPerfilDeLaPersona value={perfilDeLaPersona}>
+              <ProveedorDeLaRelecturaDelPerfil value={relectura.releer}>
               {!token ? <EsperandoSesion /> : null}
               {token && yo.tipo === 'cargando' ? <Cargando /> : null}
               {token && yo.tipo === 'error' ? <ErrorConReintento onReintentar={cargarYo} /> : null}
               {token && yo.tipo === 'sin-espacio' ? <SinEspacioProfesional /> : null}
               {listo ? retirado ? <NoDisponibleEnElArea /> : children : null}
+              </ProveedorDeLaRelecturaDelPerfil>
               </ProveedorDelPerfilDeLaPersona>
               </ContextoDelResumenDelMarco.Provider>
             </ContextoDeLaPersona.Provider>

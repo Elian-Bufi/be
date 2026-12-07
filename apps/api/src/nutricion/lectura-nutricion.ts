@@ -8,6 +8,7 @@ import {
   type EvaluacionNutricional,
   type Ingesta,
   type RecetaDeOpcion,
+  type RecetaDeOpcionDelProfesional,
   type Revision,
   type VersionDeObjetivo,
   type VersionDePlan,
@@ -28,7 +29,7 @@ import type {
 import { nombreDeProfesional, token } from '../vinculo/lectura';
 import { itemsConsumidosV1 } from './cantidades-consumidas';
 import { referenciaDeReceta } from './lectura-recetas';
-import { recetaCongelada, recetaDeLaOpcion, versionCitadaDelItem } from './opciones-de-receta';
+import { recetaAdaptada, recetaCongelada, recetaDeLaOpcion, versionCitadaDelItem } from './opciones-de-receta';
 
 /**
  * Modelos de lectura de NUT (09v9; contratos-nutricion.ts). Un plan ACTIVADO se lee de su instantánea, nunca del catálogo
@@ -103,6 +104,13 @@ export interface RecetasEnLaLectura {
   readonly conReceta: boolean;
   /** La referencia de cada versión de receta que cita un borrador (en una activada sale de la instantánea). */
   readonly delBorrador?: ReadonlyMap<string, RecetaDeOpcion>;
+  /** DL-228: las recetas citadas que son del Recetario de BE, por `recipeId` (las demás son de Mis recetas). */
+  readonly delRecetario?: ReadonlySet<string>;
+}
+
+/** DL-228: la receta de una opción para el profesional, con de dónde es y si la opción se adaptó para la persona. */
+function recetaParaElProfesional(r: RecetaDeOpcion, recetas: RecetasEnLaLectura, adaptada: boolean): RecetaDeOpcionDelProfesional {
+  return { ...referenciaDeReceta(r), origin: recetas.delRecetario?.has(r.recipeId) ? 'BE_RECIPE_BOOK' : 'OWN', adapted: adaptada };
 }
 
 /** Jerarquía de salida desde la instantánea (activada) o desde el contenido y el catálogo actual (borrador). */
@@ -113,6 +121,9 @@ export function diasTipoApi(contenido: ContenidoDePlan, instantanea: ContenidoDe
     recetas.conReceta ? contenido.dayTypes.flatMap((d) => d.meals.flatMap((m) => m.options.flatMap((o) => o.items.flatMap((it) => (it.householdMeasure ? [[it.itemId, it.householdMeasure] as const] : []))))) : [],
   );
   const conMedida = (itemId: string) => (medidas.has(itemId) ? { householdMeasure: medidas.get(itemId)! } : {});
+  // DL-228: si cada opción de receta se adaptó para la persona. La instantánea no lo guarda (lo que lee la persona no
+  // cambia); en una versión activada sale de su contenido, por opción.
+  const adaptadas = new Set(recetas.conReceta ? contenido.dayTypes.flatMap((d) => d.meals.flatMap((m) => m.options.flatMap((o) => (recetaAdaptada(o) ? [o.optionId] : [])))) : []);
   if (instantanea) {
     return instantanea.dayTypes.map((d, i) => ({
       dayTypeId: d.dayTypeId,
@@ -127,7 +138,7 @@ export function diasTipoApi(contenido: ContenidoDePlan, instantanea: ContenidoDe
           optionId: o.optionId,
           label: o.label,
           order: k + 1,
-          ...(recetas.conReceta && recetaCongelada(o) ? { recipe: referenciaDeReceta(recetaCongelada(o)!) } : {}),
+          ...(recetas.conReceta && recetaCongelada(o) ? { recipe: recetaParaElProfesional(recetaCongelada(o)!, recetas, adaptadas.has(o.optionId)) } : {}),
           items: o.items.map((it) => ({
             itemId: it.itemId,
             catalogItemId: it.catalogItemId,
@@ -157,7 +168,7 @@ export function diasTipoApi(contenido: ContenidoDePlan, instantanea: ContenidoDe
           optionId: o.optionId,
           label: o.label,
           order: k + 1,
-          ...(receta ? { recipe: receta } : {}),
+          ...(receta ? { recipe: recetaParaElProfesional(receta, recetas, adaptadas.has(o.optionId)) } : {}),
           items: o.items.map((it) => ({
             itemId: it.itemId,
             catalogItemId: it.catalogItemId,

@@ -186,7 +186,8 @@ test('TEST-EDP-048 · los dos editores guardan lo mandado sin respuesta y lo com
     assert.match(fuente, /if \(motivo === 'SIN_RESPUESTA'\) sinRespuesta\.current = \[\.\.\.sinRespuesta\.current, cuerpo\];/, archivo);
     // Ante un 409, se relee solo si hubo algo sin respuesta, y se compara con cada cuerpo.
     assert.match(fuente, /const actual = mandados\.length > 0 && !reenvio \? await api\./, archivo);
-    assert.match(fuente, /cualMande\(cuerpoGuardado\(actual\.datos\.data\), mandados\)/, archivo);
+    // DL-228: en Nutrición, una opción de receta que viajó sin ítems se compara con la porción que armó la API.
+    assert.match(fuente, archivo === 'training/editor.tsx' ? /cualMande\(cuerpoGuardado\(actual\.datos\.data\), mandados\)/ : /const guardadoAhora = actual\?\.ok \? cuerpoGuardado\(actual\.datos\.data\) : null;\n\s+const cual = guardadoAhora \? cualMande\(guardadoAhora, mandados\.map\(\(m\) => \(\{ \.\.\.m, estructura: conLaPorcionArmada\(/, archivo);
     // Lo escrito después se manda sobre la versión adoptada, con los identificadores nuevos.
     assert.match(fuente, /return guardar\(automatico, \{ base: guardada, (bloques|estructura): conLosIdentificadoresNuevos\(/, archivo);
     // Con una respuesta, o al leer el borrador, la lista se vacía.

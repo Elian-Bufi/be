@@ -287,7 +287,17 @@ const leerDelDominio = (archivo) => readFileSync(new URL(`../../../packages/doma
 test('TB-48 · «Revisar el plan» lista lo que queda sin completar, cada cosa con su lugar', () => {
   const e = conIds();
   e.dayTypes[0].meals[1].options.push({ label: 'Tarta', items: [{ catalogItemId: ALIMENTO, quantity: null, preparationState: null }], recipeVersionId: ID(902) });
-  assert.deepEqual(R.loQueQuedaSinCompletarEnNutricion(e.dayTypes), [{ code: R.INCOMPLETO.sinCantidad, path: 'dayTypes[0].meals[1].options[0].items[0].quantity' }], 'solo el ítem sin cantidad; la opción de receta no cuenta');
+  e.dayTypes[0].meals[1].options.push({ label: 'Budín', items: [], recipeVersionId: ID(903) });
+  // DL-228: los ítems de una opción de receta se editan para la persona, así que también cuentan; una sin ítems, no (la
+  // porción la arma la API al guardar).
+  assert.deepEqual(
+    R.loQueQuedaSinCompletarEnNutricion(e.dayTypes),
+    [
+      { code: R.INCOMPLETO.sinCantidad, path: 'dayTypes[0].meals[1].options[0].items[0].quantity' },
+      { code: R.INCOMPLETO.sinCantidad, path: 'dayTypes[0].meals[1].options[1].items[0].quantity' },
+    ],
+    'cada ítem sin cantidad, también el de la opción de receta',
+  );
   assert.deepEqual(d.lugarDelProblema('dayTypes[0].meals[1].options[0].items[0].quantity'), { dia: 0, comida: 1, opcion: 0, item: 0 }, 'el editor lo ubica y lleva a su campo');
   const sesion = sesionConIds();
   sesion.prescriptions.push({ exerciseVersionId: ID(903), sets: [], intensity: null }, { exerciseVersionId: ID(904), sets: [{ repetitions: { value: 5 } }, { repetitions: null }], intensity: null });

@@ -4,7 +4,8 @@
  *    con «Prefiero no decirlo», como antes: sin figura, y la elige el profesional;
  *  - el teléfono en el encabezado de la ficha: legible, «Escribir por WhatsApp» en otra pestaña (wa.me con los dígitos) y
  *    «Copiar el número»; sin teléfono, solo «Escribir por WhatsApp» eligiendo el contacto (2026-12-04);
- *  - el perfil de la persona sale de la lectura que la ficha y el marco del área ya hacen (API-DSH-03), sin pedir otra.
+ *  - el perfil de la persona sale de la lectura que la ficha y el marco del área ya hacen (API-DSH-03), y se vuelve a leer,
+ *    sin pedidos de más, antes de armar un enlace de WhatsApp (crítica del 2026-12-04: el teléfono viejo).
  *
  * Uso: npm run test -w @be/web (después de construir @be/domain).
  */
@@ -24,6 +25,8 @@ const leer = (r) => readFileSync(join(RAIZ, r), 'utf8');
 const DATOS = leer('pro/advisees/datos-de-la-persona.tsx');
 const FICHA = leer('pro/advisees/workspace.tsx');
 const MARCO = leer('pro/advisees/marco-del-area.tsx');
+const RELECTURA = leer('pro/advisees/relectura-del-perfil.ts');
+const WHATSAPP = leer('pro/advisees/recordatorio-por-whatsapp.tsx');
 const SILUETA = leer('pro/advisees/anthropometry/silueta-de-las-tomas-en-pantalla.tsx');
 const CSS = leer('globals.css');
 
@@ -73,9 +76,32 @@ test('TB-05 · con «Ocultar nombres» no se ve nada del teléfono: ni el númer
 
 test('DL-208 · el perfil de la persona sale de la lectura que ya se hace (API-DSH-03), en la ficha y en el marco del área', () => {
   // Optativo por una versión (la web y la API se publican por separado): sin él, la ficha sigue, como sin perfil.
-  assert.match(FICHA, /const perfilDeLaPersona = panel\.tipo === 'listo' \? \(panel\.datos\.adviseeProfile \?\? null\) : null;/);
+  assert.match(FICHA, /const perfilDelResumen = panel\.tipo === 'listo' \? \(panel\.datos\.adviseeProfile \?\? null\) : null;/);
   assert.match(FICHA, /<ProveedorDelPerfilDeLaPersona value=\{perfilDeLaPersona\}>/);
-  assert.match(MARCO, /if \(panel\?\.ok\) setPerfilDeLaPersona\(panel\.datos\.data\.adviseeProfile \?\? null\);/);
+  assert.match(MARCO, /if \(panel\?\.ok\) \{\s*setPerfilDeLaPersona\(panel\.datos\.data\.adviseeProfile \?\? null\);\s*anotarElPerfil\(\);\s*\}/);
   assert.match(MARCO, /<ProveedorDelPerfilDeLaPersona value=\{perfilDeLaPersona\}>/);
   assert.doesNotMatch(DATOS, /api\./, 'no pide nada: lee lo que ya se leyó');
+});
+
+test('Crítica del 2026-12-04 · «Avisale por WhatsApp» con el teléfono de ahora: el perfil se vuelve a leer antes de armar el enlace, sin pedidos de más', () => {
+  // La relectura: una sola a la vez, nada si se leyó hace menos de PERFIL_FRESCO_MS, y con el período más corto.
+  assert.match(RELECTURA, /export const PERFIL_FRESCO_MS = 5_000;/);
+  assert.match(RELECTURA, /if \(!token \|\| !id \|\| enCamino\.current \|\| Date\.now\(\) - ultima\.current < PERFIL_FRESCO_MS\) return;/);
+  assert.match(RELECTURA, /periodoEnInstantes\(\{ preset: null, desde: hoy, hasta: hoy \}\)/);
+  // Lo que llega de otra persona se descarta; una falla de red no borra el teléfono que ya se tenía.
+  assert.match(RELECTURA, /deQuien\.current !== id/);
+  assert.match(RELECTURA, /else if \(r\.tipo === 'API' && r\.codigo === 'RESOURCE_NOT_FOUND'\) alLeerRef\.current\(null\);/);
+  // La lectura entera del marco y de la ficha cuenta como fresca: al entrar al área no sale una relectura de más.
+  assert.match(FICHA, /setPerfilReleido\(null\);\s*anotarElPerfil\(\);/);
+  // El marco y la ficha ponen la relectura junto al perfil.
+  assert.match(MARCO, /<ProveedorDeLaRelecturaDelPerfil value=\{relectura\.releer\}>/);
+  assert.match(FICHA, /<ProveedorDeLaRelecturaDelPerfil value=\{relectura\.releer\}>/);
+  // Al aparecer «Avisale por WhatsApp» (recién se activó el plan) y al acercarse a cualquier enlace de WhatsApp.
+  assert.match(WHATSAPP, /useEffect\(\(\) => releer\(\), \[releer\]\);/);
+  assert.match(WHATSAPP, /data-avisar-plan-nuevo=\{area\} onPointerEnter=\{releer\} onFocus=\{releer\}/);
+  assert.match(WHATSAPP, /data-recordar-por-whatsapp onPointerEnter=\{releer\} onFocus=\{releer\}/);
+  assert.match(DATOS, /data-escribir-por-whatsapp onPointerEnter=\{releer\} onFocus=\{releer\}/);
+  assert.match(DATOS, /data-escribir-por-whatsapp="elegir-contacto" onPointerEnter=\{releer\} onFocus=\{releer\}/);
+  // Al volver a la pestaña, la lectura en silencio del marco trae el perfil con todo lo demás.
+  assert.match(MARCO, /document\.addEventListener\('visibilitychange', alVolver\)/);
 });

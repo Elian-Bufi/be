@@ -66,7 +66,8 @@ export function estimacionDeLaInstantanea(instantanea: ContenidoDeInstantanea): 
 
 /**
  * Un borrador: la composición que usaría la instantánea si se activara hoy (API-NUT-12). Un alimento de una opción de
- * receta, la versión que cita la receta; los demás, la versión vigente disponible para el profesional. Uno que ya no está
+ * receta, la versión que cita la receta; los demás (también uno sumado al adaptarla, DL-228), la versión vigente
+ * disponible para el profesional. Los totales salen siempre de los ítems de la opción, no de la receta. Uno que ya no está
  * disponible queda sin composición, y la opción dice «sin dato» por él: no se inventa un cero.
  */
 export async function estimacionDelBorrador(tx: Tx, catalogo: CatalogoService, profesionalId: string, contenido: ContenidoDePlan): Promise<DiaDeLaEstimacion[]> {

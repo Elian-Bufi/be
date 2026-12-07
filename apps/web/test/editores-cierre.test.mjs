@@ -194,7 +194,8 @@ test('ED-31 · el cuadro calcula con las opciones de su propio día tipo, y lo q
 
 test('ED-32 · después de «Usar la versión N», la porción guardada de la versión anterior ya no cuenta', () => {
   const editor = leer('nutrition/editor.tsx');
-  assert.match(editor, /return recipeVersionId === undefined \|\| o\.recipe\?\.recipeVersionId === recipeVersionId \? o\.items : null;/);
+  // DL-228: tampoco cuenta lo guardado adaptado: después de «Volver a la receta», no es la porción que viene.
+  assert.match(editor, /return recipeVersionId === undefined \|\| \(o\.recipe\?\.recipeVersionId === recipeVersionId && !o\.recipe\.adapted\) \? o\.items : null;/);
   assert.doesNotMatch(editor, /\(id\) => itemsGuardados\(version, id\)/);
 });
 
@@ -266,6 +267,10 @@ test('ED-32 · usarla cambia solo la versión citada, y el nombre si era el de l
     recipeVersionId: 'rv3',
   });
   assert.equal(R.opcionConLaVersionNueva({ label: 'Merienda dulce', items: [], recipeVersionId: 'rv2' }, citada, vigente).label, 'Merienda dulce');
+  // DL-228: una opción adaptada deja sus ítems: la API arma la porción de la nueva al guardar.
+  const adaptada = { optionId: 'o1', label: 'Tazón de yogur', items: [{ itemId: 'i1', catalogItemId: 'yogur', quantity: { value: 150, unit: 'g' }, preparationState: 'AS_PURCHASED' }], recipeVersionId: 'rv2' };
+  assert.deepEqual(R.opcionConLaVersionNueva(adaptada, citada, vigente).items, []);
+  assert.equal(adaptada.items.length, 1, 'no toca la opción de entrada');
   const editor = leer('nutrition/editor.tsx');
   // Se pasa a pedido, y solo si la opción sigue citando la versión que se miró.
   assert.match(editor, /if \(op\?\.recipeVersionId === v\.citada\.recipeVersionId\) x\[i\]!\.meals\[j\]!\.options\[k\] = opcionConLaVersionNueva\(op, v\.citada, v\.vigente\);/);

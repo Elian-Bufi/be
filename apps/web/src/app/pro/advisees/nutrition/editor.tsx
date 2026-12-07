@@ -10,8 +10,9 @@
  *   con el texto literal de B05:685-695 y la API revalida todo en la misma transacción.
  * - La modalidad B no se ofrece, ni como «Próximamente» (B05:503-518).
  * - DL-119: «Agregar receta como opción» suma una opción `{label, recipeVersionId}`. Sus ítems los arma la API con los
- *   ingredientes de una porción de esa versión de la receta: en el editor se ven en lectura, y para cambiarlos se edita
- *   la receta y se vuelve a agregar. Las opciones no se presentan como equivalentes.
+ *   ingredientes de una porción de esa versión de la receta. DL-228: después se editan como los de cualquier opción, solo
+ *   para esta persona («Adaptada para esta persona», «Volver a la receta»); la receta no cambia. Las opciones no se
+ *   presentan como equivalentes.
  *
  * **La composición (WP-ESCRITORIO-AREAS, parte 7; maquetas 17 y 18).** Se mira un día tipo por vez, con sus comidas
  * plegadas; adentro de una comida, sus opciones en pestañas y los ítems en una tabla. Lo que se usa de vez en cuando
@@ -64,7 +65,6 @@ import {
   type DetalleDelFallo,
   type Receta,
   type Rango as RangoIndicado,
-  type RecetaDeOpcion,
   type ValidationIssue,
   type VersionDeObjetivo,
   type VersionDePlan,
@@ -97,7 +97,7 @@ import { CuadroEnfocado } from '../../../../components/cuadro-enfocado';
 import { COPY_ESTACION as CE } from '../estacion/estacion';
 import { COPY_RANGOS, itemsParaElTotal, nombreDeLaComida, nombreDelDiaTipo, rangosDelDia, type ComposicionConocida } from './rangos';
 import { alQuitarElDia, alQuitarLaComida, alQuitarLaOpcion, COPY_QUITAR } from './quitar-con-contenido';
-import { agregarLaReceta, COPY_RECETA_NUEVA, OPCION_INICIAL, opcionesConLaReceta, opcionesQueSiguen, type LugarDeLaReceta } from './receta-en-el-plan';
+import { adaptadaEnPantalla, agregarLaReceta, conLaPorcionArmada, COPY_RECETA_EN_EL_PLAN, COPY_RECETA_NUEVA, OPCION_INICIAL, opcionDeVueltaALaReceta, opcionesConLaReceta, opcionesQueSiguen, type LugarDeLaReceta } from './receta-en-el-plan';
 import { EditorDeReceta } from '../../recipes/editor-de-receta';
 import { pasoDeLaFotoTrasCrear, type ImagenAlCrear, type ImagenPendiente } from '../../recipes/cargar-la-imagen';
 import { AvisoDeLaImagenSinCargar, ImagenDeReceta } from '../../recipes/imagen-de-receta';
@@ -143,7 +143,7 @@ import { COPY_VERSION_DEL_OBJETIVO } from './version-del-objetivo';
 import { opcionAlGuardar, subtituloDelCuadro, tituloDelCuadro } from './opcion-en-un-cuadro';
 import { CuadroCopiarDesdeOtraComida, CuadroUsarComidaHabitual } from './copiar-desde-otra-comida';
 import { COPY_DE_OTRA_COMIDA, copiaDesdeOtraComida, MAXIMO_DE_OPCIONES, opcionesDeLaHabitual, origenesDeLaCopia } from './opcion-de-otra-comida';
-import { ComidaDelEditor, type ComidaEnEdicion, type Estructura } from './comida-del-editor';
+import { ComidaDelEditor, type ComidaEnEdicion, type Estructura, type RecetaDelEditor } from './comida-del-editor';
 import { DialogoGuardarComidaHabitual, InsertarComidaHabitual, useAlimentosHabituales, useComidasHabituales } from './habituales';
 import { NoDisponible, useNutricion } from './nutricion';
 import { claveEnLasBarras, enLasBarrasDeLaComida, sePuedeMostrarEnLasBarras, useOpcionesEnLasBarras } from './opciones-en-las-barras';
@@ -155,8 +155,9 @@ const MAXIMO_DE_DIAS_TIPO = 7;
 
 /**
  * La jerarquía de la respuesta, como entrada del PATCH: el helper compartido con las plantillas (PF-09). Una opción que
- * nació de una receta vuelve como `{label, recipeVersionId}`, sin ítems: los vuelve a armar la API (DL-119). RR-20 la
- * usa para comparar dos versiones del Historial con el mismo criterio que «Antes de activar».
+ * nació de una receta vuelve con su `recipeVersionId` y, desde DL-228, con sus ítems: se editan para la persona y viajan
+ * tal cual (antes volvía sin ítems y la API los rearmaba). RR-20 la usa para comparar dos versiones del Historial con el
+ * mismo criterio que «Antes de activar».
  */
 export function aEntrada(v: VersionDePlan): Estructura {
   return estructuraNutricionalComoEntrada(v).dayTypes.map((d, i) => ({
@@ -165,7 +166,7 @@ export function aEntrada(v: VersionDePlan): Estructura {
       ...m,
       options: m.options.map((o, k) => {
         const receta = v.dayTypes[i]?.meals[j]?.options[k]?.recipe;
-        return receta ? { ...(o.optionId ? { optionId: o.optionId } : {}), label: o.label, items: [], recipeVersionId: receta.recipeVersionId } : o;
+        return receta ? { ...o, recipeVersionId: receta.recipeVersionId } : o;
       }),
     })),
   }));
@@ -174,24 +175,39 @@ export function aEntrada(v: VersionDePlan): Estructura {
 /** ED-61: lo que quedó guardado en una versión, en la forma en que se compara con lo que mandó esta pantalla. */
 const cuerpoGuardado = (v: VersionDePlan): CuerpoDelGuardado => ({ estructura: aEntrada(v), proximaRevision: v.nextReviewAt, objetivo: v.objectiveVersionId });
 
-/** Las recetas de las opciones guardadas, por versión: para nombrarlas en el editor. */
-function recetasDe(v: VersionDePlan): Record<string, RecetaDeOpcion> {
-  const r: Record<string, RecetaDeOpcion> = {};
-  for (const d of v.dayTypes) for (const m of d.meals) for (const o of m.options) if (o.recipe) r[o.recipe.recipeVersionId] = o.recipe;
+/**
+ * Las recetas de las opciones guardadas, por versión: para nombrarlas en el editor y, desde DL-228, decir de dónde son
+ * (`origin`). Si la opción está adaptada es de cada opción, no de la versión: no va acá (`opcionGuardada`).
+ */
+function recetasDe(v: VersionDePlan): Record<string, RecetaDelEditor> {
+  const r: Record<string, RecetaDelEditor> = {};
+  for (const d of v.dayTypes)
+    for (const m of d.meals)
+      for (const o of m.options)
+        if (o.recipe) {
+          const { adapted: _adaptada, ...receta } = o.recipe;
+          r[o.recipe.recipeVersionId] = receta;
+        }
   return r;
+}
+
+/** La opción guardada con esa identidad, o `null`. */
+function opcionGuardada(v: VersionDePlan | null, optionId: string | undefined): VersionDePlan['dayTypes'][number]['meals'][number]['options'][number] | null {
+  if (!v || !optionId) return null;
+  for (const d of v.dayTypes) for (const m of d.meals) for (const o of m.options) if (o.optionId === optionId) return o;
+  return null;
 }
 
 /**
  * Los ítems que la API armó para una opción ya guardada (una porción de la receta). Con `recipeVersionId`, solo si lo
- * guardado cita esa misma versión: después de «Usar la versión N», la porción vieja no vale, y hasta el guardado la opción
- * dice «se calcula cuando se guarda el plan» (`RECETA_SIN_GUARDAR`), como una receta nueva.
+ * guardado cita esa misma versión y no está adaptado (DL-228): después de «Usar la versión N» o de «Volver a la receta»,
+ * lo guardado no es la porción que viene, y hasta el guardado la opción dice «se calcula cuando se guarda el plan»
+ * (`RECETA_SIN_GUARDAR`), como una receta nueva.
  */
 function itemsGuardados(v: VersionDePlan, optionId: string | undefined, recipeVersionId?: string) {
-  if (!optionId) return null;
-  for (const d of v.dayTypes)
-    for (const m of d.meals)
-      for (const o of m.options) if (o.optionId === optionId) return recipeVersionId === undefined || o.recipe?.recipeVersionId === recipeVersionId ? o.items : null;
-  return null;
+  const o = opcionGuardada(v, optionId);
+  if (!o) return null;
+  return recipeVersionId === undefined || (o.recipe?.recipeVersionId === recipeVersionId && !o.recipe.adapted) ? o.items : null;
 }
 
 const tieneRecetas = (comidas: readonly ComidaEnEdicion[]) => comidas.some((m) => m.options.some((o) => o.recipeVersionId));
@@ -293,7 +309,7 @@ export function EditorDeBorrador({
   const [cuando, setCuando] = useState<EleccionDeLaProxima>(NADA_ELEGIDO);
   const [nombres, setNombres] = useState<Record<string, string>>({});
   // DL-119: la receta de cada opción de receta, por la versión que cita.
-  const [recetas, setRecetas] = useState<Record<string, RecetaDeOpcion>>({});
+  const [recetas, setRecetas] = useState<Record<string, RecetaDelEditor>>({});
   const [eligiendoReceta, setEligiendoReceta] = useState<{ readonly i: number; readonly j: number } | null>(null);
   const [escritoSinGuardar, setSucio] = useState(false);
   // EDC-12 y SAN-05 (DL-193): «Usarla ahora» pide pasar al objetivo vigente; hasta que el borrador lo cite, hay algo por
@@ -389,7 +405,8 @@ export function EditorDeBorrador({
     document.querySelector<HTMLElement>(destino)?.focus();
   }, [comoReceta]);
   // ED-32: cada receta de las opciones del día tipo que se mira, como está hoy, para ofrecer su versión nueva.
-  const [recetasVigentes, setRecetasVigentes] = useState<ReadonlyMap<string, RecetaVigente | 'leyendo' | 'falla'>>(() => new Map());
+  // La receta entera (API-REC-03): la versión nueva usa lo de `RecetaVigente`; la foto de una del Recetario, su imagen.
+  const [recetasVigentes, setRecetasVigentes] = useState<ReadonlyMap<string, Receta | 'leyendo' | 'falla'>>(() => new Map());
   // API-PLN-01 en la vista previa de la versión nueva (§8.7): la estimación del servidor de las opciones guardadas, de una
   // versión del plan. Se lee solo si alguna opción del día que se mira tiene una versión nueva para ofrecer.
   const [estimacionDelPlan, setEstimacionDelPlan] = useState<EstimacionDeLasOpcionesResponse['data'] | null>(null);
@@ -478,7 +495,11 @@ export function EditorDeBorrador({
   const imagenes = useImagenesDeLasRecetas(token, sesionPerdida, recetasDeEstePlan.length > 0);
   const imagenDeLaOpcion = (recipeVersionId: string, donde: 'cabecera' | 'cuerpo') => {
     const citada = recetas[recipeVersionId];
-    const deLaLista = citada ? imagenes.de(citada.recipeId) : null;
+    // Crítica del 2026-12-04 («no aparece la foto de una receta de BE»): una receta del Recetario de BE agregada tal cual
+    // no está en la lista propia (API-REC-02 lee solo las del profesional) y quedaba con el plato de respaldo. Ya se lee
+    // como está hoy (API-REC-03, para «Hay una versión N»), con las rutas de su foto firmadas: se usa esa lectura.
+    const leidaHoy = citada ? recetasVigentes.get(citada.recipeId) : undefined;
+    const deLaLista = citada ? (imagenes.de(citada.recipeId) ?? (typeof leidaHoy === 'object' && leidaHoy.origin === 'BE_RECIPE_BOOK' ? leidaHoy : null)) : null;
     if (donde === 'cabecera') {
       // Sin las rutas firmadas no se pide nada (sería un acceso por miniatura): queda el plato de respaldo. RP-25: salvo la
       // imagen que se acaba de cargar en esta pantalla, que se pide una vez por su medio.
@@ -545,7 +566,9 @@ export function EditorDeBorrador({
     if (!citada || !vigente || typeof vigente !== 'object' || !hayVersionNueva(citada, vigente)) return null;
     const porcionDeAhora = version ? itemsGuardados(version, o.optionId, o.recipeVersionId) : null;
     const antes = porcionDeAhora ? porcionDeAhora.map((it) => ({ catalogItemId: it.catalogItemId, nombre: it.name || nombres[it.catalogItemId] || 'Elemento', cantidad: it.quantity })) : null;
-    const estimada = estimacionDeLaOpcion(estimacionDelPlan, versionGuardada, o.optionId, citada.recipeVersionId);
+    // DL-228: guardada adaptada, la estimación del servidor no es la de una porción: se dice solo la de la nueva.
+    const guardada = opcionGuardada(version, o.optionId);
+    const estimada = guardada?.recipe?.adapted ? null : estimacionDeLaOpcion(estimacionDelPlan, versionGuardada, o.optionId, citada.recipeVersionId);
     return {
       citada,
       vigente,
@@ -553,6 +576,7 @@ export function EditorDeBorrador({
       conLaPorcionDeAhora: antes !== null,
       nutrientes: nutrientesDeLaPorcion(estimada, vigente.calculation?.perServing ?? null),
       conLaEstimacion: estimada !== null,
+      adaptada: adaptadaEnPantalla(o, guardada),
     };
   };
 
@@ -631,7 +655,9 @@ export function EditorDeBorrador({
           autoguardado.informar('SIN_RESPUESTA');
           return null;
         }
-        const cual = actual?.ok ? cualMande(cuerpoGuardado(actual.datos.data), mandados) : -1;
+        // DL-228: una opción de receta que viajó sin ítems vuelve con la porción que armó la API: se compara con ella.
+        const guardadoAhora = actual?.ok ? cuerpoGuardado(actual.datos.data) : null;
+        const cual = guardadoAhora ? cualMande(guardadoAhora, mandados.map((m) => ({ ...m, estructura: conLaPorcionArmada(m.estructura as Estructura, guardadoAhora.estructura as Estructura) }))) : -1;
         if (actual?.ok && cual >= 0) {
           // Lo guardado es de esta pantalla: no hay conflicto. Se adopta la versión que quedó (su token y sus
           // identificadores) y, si se escribió algo después, se manda sobre ella.
@@ -940,6 +966,9 @@ export function EditorDeBorrador({
   const opcionComoRecetaAhora = dondeEstaLaDelCuadro ? (estructura[dondeEstaLaDelCuadro.i]?.meals[dondeEstaLaDelCuadro.j]?.options[dondeEstaLaDelCuadro.k] ?? null) : null;
   const alGuardarLaRecetaNueva = (r: Receta, agregar: boolean, imagen: ImagenAlCrear) => {
     setRecetas((x) => ({ ...x, [r.recipeVersionId]: { recipeId: r.recipeId, recipeVersionId: r.recipeVersionId, versionNumber: r.versionNumber, name: r.name, servings: r.servings } }));
+    // Crítica del 2026-12-04 («cargo la foto y no aparece»): la receta recién creada no está en la lista propia, que se leyó
+    // al abrir el editor. Con su imagen (si se cargó al crearla), la opción la muestra enseguida, y sin ella ofrece cargarla.
+    imagenes.actualizar(r);
     if (agregar) return agregarLaRecetaNueva(r, imagen);
     pasarALaFoto(r, COPY_RECETA_NUEVA.soloGuardada(r.name), imagen);
   };
@@ -1355,11 +1384,24 @@ export function EditorDeBorrador({
               origenes={origenes}
               rangoDeOpciones={rangos?.comidas[j]?.rango ?? null}
               rango={{ ...rangoParaIndicar(i, j), leyendo: rangosIndicados.estado.estado === 'leyendo' && !!m.mealId }}
-              itemsDeLaReceta={(optionId, rv) => itemsGuardados(version, optionId, rv)}
               versionNueva={(k) => {
                 const o = m.options[k];
                 const v = o ? versionNuevaDe(o) : null;
-                return v ? { numero: v.vigente.versionNumber, cambios: v.cambios, conLaPorcionDeAhora: v.conLaPorcionDeAhora, nutrientes: v.nutrientes, conLaEstimacion: v.conLaEstimacion } : null;
+                return v ? { numero: v.vigente.versionNumber, cambios: v.cambios, conLaPorcionDeAhora: v.conLaPorcionDeAhora, nutrientes: v.nutrientes, conLaEstimacion: v.conLaEstimacion, adaptada: v.adaptada } : null;
+              }}
+              adaptada={(k) => {
+                const o = m.options[k];
+                return o ? adaptadaEnPantalla(o, opcionGuardada(version, o.optionId)) : false;
+              }}
+              alVolverALaReceta={(k) => {
+                const o = m.options[k];
+                const receta = o?.recipeVersionId ? recetas[o.recipeVersionId] : undefined;
+                cambiar((x) => {
+                  const op = x[i]?.meals[j]?.options[k];
+                  if (op?.recipeVersionId && op.recipeVersionId === o?.recipeVersionId) x[i]!.meals[j]!.options[k] = opcionDeVueltaALaReceta(op);
+                  return x;
+                });
+                if (receta) setMensaje({ tipo: 'exito', texto: COPY_RECETA_EN_EL_PLAN.vuelta(receta.name) });
               }}
               alUsarLaVersionNueva={(k) => {
                 const o = m.options[k];
@@ -1656,6 +1698,8 @@ export function EditorDeBorrador({
               ...x,
               [receta.recipeVersionId]: { recipeId: receta.recipeId, recipeVersionId: receta.recipeVersionId, versionNumber: receta.versionNumber, name: receta.name, servings: receta.servings },
             }));
+            // La foto, enseguida: la receta elegida (propia o del Recetario de BE) ya trae su imagen con las rutas firmadas.
+            imagenes.actualizar(receta);
             cambiar((x) => ((x[di]!.meals[j]!.options = opcionesConLaReceta(x[di]!.meals[j]!.options, receta).opciones), x));
             setPestanas((p) => ({ ...p, [`${di}-${j}`]: nueva }));
             setEligiendoReceta(null);
@@ -1692,7 +1736,11 @@ export function EditorDeBorrador({
               receta={fotoDeLaReceta.receta}
               sesionPerdida={sesionPerdida}
               pendiente={fotoDeLaReceta.pendiente}
-              onCambio={(r, aviso) => setFotoDeLaReceta((f) => (f ? { ...f, receta: { ...f.receta, ...r }, aviso } : f))}
+              onCambio={(r, aviso) => {
+                setFotoDeLaReceta((f) => (f ? { ...f, receta: { ...f.receta, ...r }, aviso } : f));
+                // La foto cargada en este paso, también en la opción del plan, sin volver a abrir el editor.
+                imagenes.actualizar(r);
+              }}
             />
           </div>
         ) : recuperar && recetaNueva ? (

@@ -131,6 +131,11 @@ import { AVISO_DE_SESION_NO_VALIDA, crearGuardaDeSesion, crearVigiaDeDemora, rec
 import { BARRA_DEL_SISTEMA, COLOR } from './src/tema';
 import { Icono, type NombreDeIcono } from './src/icono';
 import { Aviso, Boton, Parrafo, estilosPorTema } from './src/ui';
+import { anotarLaPantalla, BarreraDeErrores, instalarLaRedDeErrores } from './src/red-de-errores';
+import { reintentarLasFichas } from './src/fichas-de-ejercicios';
+
+// DL-226: antes de dibujar nada, el manejador global de errores (src/red-de-errores.tsx).
+instalarLaRedDeErrores();
 
 const AVISOS: Record<Salida, string> = {
   'sesion-cerrada': 'Cerraste la sesión.',
@@ -166,6 +171,7 @@ const commit = extra.commit ? extra.commit.slice(0, 7) : 'no declarado';
  * La raíz guarda la apariencia: al cambiarla se vuelve a dibujar y con ella toda la app, con los colores del tema nuevo
  * y sin perder la pantalla ni la sesión. Hasta leer la preferencia guardada muestra solo el fondo, para que la app no
  * aparezca en un tema y cambie al otro.
+ * DL-226: si una pantalla falla al dibujarse, la barrera muestra «Algo salió mal» en lugar de cerrar la app.
  */
 export default function App() {
   const apariencia = useAparienciaGuardada();
@@ -173,7 +179,9 @@ export default function App() {
   return (
     <ProveedorDeApariencia value={apariencia}>
       <SafeAreaProvider>
-        <Contenido />
+        <BarreraDeErrores>
+          <Contenido />
+        </BarreraDeErrores>
       </SafeAreaProvider>
     </ProveedorDeApariencia>
   );
@@ -220,6 +228,8 @@ function Contenido() {
     if (sesion) recordarSesion(sesion, ruta);
     else olvidarSesion();
   }, [sesion, ruta]);
+  // DL-226: el nombre de la pantalla (sin sus parámetros), para el último problema si algo falla.
+  useEffect(() => anotarLaPantalla(ruta.nombre), [ruta.nombre]);
   // Si al montar la sesión ya había vencido, también se olvida lo leído y lo elegido, y se borra la credencial guardada.
   useEffect(() => {
     if (alMontar.estado !== 'vigente') memoria.olvidarLaSesion();
@@ -359,6 +369,8 @@ function Contenido() {
   const [tirando, setTirando] = useState(false);
   const alTirar = useCallback(async () => {
     setTirando(true);
+    // DL-226: también las fichas de los ejercicios que no se pudieron leer (la imagen de cada tarjeta).
+    reintentarLasFichas();
     try {
       await actualizarLoQueSeVe();
     } finally {
