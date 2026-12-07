@@ -85,6 +85,11 @@ test('la sección «Fotos de chequeo» de Antropometría aparece solo si la pers
   assert.match(a, /pedida === 'fotos' && fotosDeChequeo\.lectura\.tipo === 'no-disponible' \? 'resumen'/);
   const h = leer('src/lib/use-fotos-para-comparar.ts');
   assert.match(h, /r\.codigo === 'RESOURCE_NOT_FOUND'\) setLectura\(\{ tipo: 'no-disponible' \}\)/);
+  // La política de contenido solo deja imágenes 'self' y data: (render.yaml): las fotos se bajan sin guardarse y se
+  // muestran como data URL, en la memoria de la pestaña.
+  assert.match(h, /fetch\(foto\.url, \{ credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' \}\)/);
+  assert.match(h, /leerComoDataUrl\(await r\.blob\(\)\)/);
+  assert.match(leer('../../render.yaml'), /img-src 'self' data:/);
   // El website no declara la capacidad de la APK: la persona comparte sus fotos solo desde la app.
   assert.doesNotMatch(leer('src/lib/api.ts'), /CAPACIDAD_FOTOS_DE_CHEQUEO/);
 });

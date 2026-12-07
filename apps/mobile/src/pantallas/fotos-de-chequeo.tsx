@@ -473,7 +473,7 @@ const estilos = estilosPorTema((COLOR) => ({
   fecha: { fontSize: 20, fontWeight: '700', color: COLOR.texto, marginVertical: 6 },
   fila: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginVertical: 6 },
   accion: { flexGrow: 1, flexBasis: 140 },
-  miniatura: { width: 96, minHeight: 168, borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: COLOR.borde, backgroundColor: COLOR.superficie, alignItems: 'center' },
+  miniatura: { width: 96, minHeight: 168, borderRadius: 12, overflow: 'hidden', borderWidth: 1, borderColor: COLOR.borde, backgroundColor: COLOR.superficieElevada, alignItems: 'center' },
   imagenDeLaMiniatura: { width: 96, height: 144 },
   sinFoto: { justifyContent: 'center' },
   pose: { fontSize: 13, fontWeight: '700', color: COLOR.texto, paddingVertical: 4 },

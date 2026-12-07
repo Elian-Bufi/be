@@ -5,13 +5,31 @@
  * (API-FCH-05) y, cuando el comparador lo pide, las fotos que mira (API-FCH-06). Lo usa la sección «Fotos de chequeo» de
  * Antropometría y lo puede usar el informe de la revisión con el mismo `ComparadorDeFotos`.
  *
- * Cada lectura queda auditada en la API (una fila por foto servida): el hook pide solo las fotos que se muestran, y vuelve
- * a pedir una recién cuando su ruta está por vencer.
+ * Cada lectura queda auditada en la API (una fila por foto servida): el hook pide solo las fotos que se muestran, las baja
+ * una vez a la memoria de la pestaña (nunca al disco) y no las vuelve a pedir mientras la página siga abierta.
  */
 import type { Resultado } from '@be/domain';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api';
 import { chequeosParaElComparador, fotosDeLaRespuesta, fotosQueFaltan, type ChequeoDelComparador, type FotoDelComparador } from './fotos-de-chequeo';
+import { leerComoDataUrl } from './medios';
+
+/**
+ * Los bytes de una ruta firmada, como data URL, sin guardar nada en el navegador (`no-store`). La política de contenido
+ * del website solo deja imágenes `'self'` y `data:` (render.yaml): las fotos se bajan con `fetch` (connect-src) y se
+ * muestran desde la memoria de la pestaña, como las demás imágenes privadas (`medios.ts`). Una vez bajada, la foto ya no
+ * depende de que su ruta venza.
+ */
+async function bajarComoDato(foto: FotoDelComparador): Promise<FotoDelComparador> {
+  if (foto.estado !== 'disponible') return foto;
+  try {
+    const r = await fetch(foto.url, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });
+    if (!r.ok) return r.status === 404 ? { estado: 'retirada' } : { estado: 'error' };
+    return { ...foto, url: await leerComoDataUrl(await r.blob()), venceMs: Number.POSITIVE_INFINITY };
+  } catch {
+    return { estado: 'error' };
+  }
+}
 
 export type LecturaDeLasFotos =
   | { readonly tipo: 'cargando' }
@@ -63,12 +81,18 @@ export function useFotosParaComparar(token: string | null, asesoradoId: string, 
       if (faltan.length === 0) return;
       for (const id of faltan) enCurso.current.add(id);
       setFotos((antes) => new Map([...antes, ...faltan.map((id) => [id, { estado: 'cargando' as const }] as const)]));
-      void api.fotosParaComparar(token, asesoradoId, faltan).then((r) => {
-        for (const id of faltan) enCurso.current.delete(id);
-        if (!vivo.current || sesionPerdida?.(r)) return;
-        const nuevas = fotosDeLaRespuesta(faltan, r, (ruta) => api.urlDe(ruta));
-        setFotos((antes) => new Map([...antes, ...nuevas]));
-      });
+      void api
+        .fotosParaComparar(token, asesoradoId, faltan)
+        .then(async (r) => {
+          if (sesionPerdida?.(r)) return null;
+          const conRutas = fotosDeLaRespuesta(faltan, r, (ruta) => api.urlDe(ruta));
+          return new Map(await Promise.all([...conRutas].map(async ([id, f]) => [id, await bajarComoDato(f)] as const)));
+        })
+        .then((nuevas) => {
+          for (const id of faltan) enCurso.current.delete(id);
+          if (!vivo.current || !nuevas) return;
+          setFotos((antes) => new Map([...antes, ...nuevas]));
+        });
     },
     [token, asesoradoId, fotos, sesionPerdida],
   );
