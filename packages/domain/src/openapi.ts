@@ -24,6 +24,8 @@ import {
   MeResponseSchema,
   RegistrarIdentidadRequestSchema,
   RegistrarIdentidadResponseSchema,
+  RenovarSesionRequestSchema,
+  RenovarSesionResponseSchema,
   RequisitoDeConsentimientoDeSaludResponseSchema,
   SolicitarCierreRequestSchema,
   SolicitarCierreResponseSchema,
@@ -616,6 +618,19 @@ const DEFINIDAS: readonly Operacion[] = [
     exitos: [{ status: 200, schema: IniciarSesionResponseSchema }],
     errores: { 400: ['INVALID_REQUEST'], 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED'], 429: ['RATE_LIMITED'] },
     fuente: '07:789 y §43-bis (refresh rotativo con cookie httpOnly para web) · DEUDA_LEGAJO DL-147 (sustituye la opción A de DL-012 en el website)',
+  },
+  {
+    id: 'API-ACC-02-RENOVACION',
+    metodo: 'post',
+    ruta: '/auth/sessions/renew',
+    resumen:
+      'Renovar la sesión de la APK (DL-229): con el secreto de renovación vigente y el siguiente que propone el teléfono, devuelve un token nuevo de la MISMA sesión, de 12 h como mucho, y corre la ventana de inactividad a 7 días. Solo superficie APK y solo para una sesión que nació renovable (la APK que declara session-renewal-1). Repetir el mismo par es idempotente; un secreto ya reemplazado que llega con otro siguiente revoca la sesión entera (RENOVACION_REUTILIZADA). Vence a los 7 días sin uso o al tope absoluto desde el inicio de sesión (SESSION_EXPIRED). Renovar no es volver a autenticarse: no cuenta para la sesión reciente (step-up).',
+    autenticacion: 'PUBLIC',
+    idempotencia: false,
+    request: RenovarSesionRequestSchema,
+    exitos: [{ status: 200, schema: RenovarSesionResponseSchema }],
+    errores: { 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED'], 429: ['RATE_LIMITED'] },
+    fuente: '07:789 y §43-bis (refresh rotativo; SecureStore para APK) · OAuth 2.0 Security BCP (RFC 9700 §4.14.2, rotación con detección de reuso) · DEUDA_LEGAJO DL-229 (modifica DL-012 y DL-147)',
   },
   {
     id: 'API-ACC-03',

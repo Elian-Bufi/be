@@ -22,6 +22,7 @@ import {
   enVivo,
   estadoDeLaCorrida,
   EventoDeTiempoSchema,
+  PREFIJO_DEL_CIERRE_POR_TOPE,
   type ContextoDeEventos,
   type DuracionApi,
   type EstadoDeLaCorrida,
@@ -77,13 +78,19 @@ export type AccionDeTiempo =
   /** Finalizar el entrenamiento: exige que no quede nada abierto. */
   | { readonly tipo: 'finalizar' }
   /** «Dejarlo incompleto»: cierra la corrida sin afirmar cuándo terminó. */
-  | { readonly tipo: 'dejar-incompleta' };
+  | { readonly tipo: 'dejar-incompleta' }
+  /**
+   * DL-230: la sesión llegó a las 12 horas. La cierra la app, igual que «Dejarla incompleta» (no afirma cuándo terminó),
+   * con un identificador que dice por qué (`PREFIJO_DEL_CIERRE_POR_TOPE`).
+   */
+  | { readonly tipo: 'cerrar-por-tope' };
 
 /** Un evento sin su identidad ni su instante: lo que define una acción. */
 type SinIdentidad<E> = E extends unknown ? Omit<E, 'eventId' | 'runId' | 'sequence' | 'compoundActionId' | 'at'> : never;
 export type Paso = SinIdentidad<EventoDeTiempo> & { readonly instante?: 'medido' | 'declarado' };
 
-export type MotivoDeRechazoLocal = MotivoDeEvento | 'EVENTO_INVALIDO' | 'SIN_SESION' | 'SIN_CRONOMETROS';
+/** DL-230: `TOPE_DE_LA_SESION`: la acción llegó con la sesión ya en sus 12 horas, y la app la cerró en lugar de hacerla. */
+export type MotivoDeRechazoLocal = MotivoDeEvento | 'EVENTO_INVALIDO' | 'SIN_SESION' | 'SIN_CRONOMETROS' | 'TOPE_DE_LA_SESION';
 export type ResultadoDeAccion = { readonly ok: true; readonly corrida: Corrida; readonly eventos: readonly EventoDeTiempo[] } | { readonly ok: false; readonly motivo: MotivoDeRechazoLocal };
 
 const porSecuencia = (a: EventoDeTiempo, b: EventoDeTiempo) => a.sequence - b.sequence;
@@ -147,6 +154,7 @@ export function pasosDeLaAccion(accion: AccionDeTiempo, estado: EstadoDeLaCorrid
     case 'finalizar':
       return [{ type: 'SESSION_FINISHED', resolution: 'FINISHED' }];
     case 'dejar-incompleta':
+    case 'cerrar-por-tope':
       // No afirma cuándo terminó: el instante es el de la decisión, y va declarado.
       return [{ type: 'SESSION_FINISHED', resolution: 'LEFT_INCOMPLETE', instante: 'declarado' }];
   }
@@ -165,9 +173,11 @@ export function armarAccion(corrida: Corrida, accion: AccionDeTiempo, contexto: 
   if (runId === null) return { ok: false, motivo: 'SESSION_NOT_STARTED' };
   const compoundActionId = pasos.length > 1 ? h.nuevoId('accion') : null;
   const medido = h.reloj.ahora();
+  // DL-230: el cierre por el tope se reconoce por su identificador.
+  const prefijo = accion.tipo === 'cerrar-por-tope' ? PREFIJO_DEL_CIERRE_POR_TOPE : 'evento';
   const eventos = pasos.map(({ instante, ...paso }, i) => ({
     ...paso,
-    eventId: h.nuevoId('evento'),
+    eventId: h.nuevoId(prefijo),
     runId,
     sequence: estado.lastSequence + 1 + i,
     compoundActionId,

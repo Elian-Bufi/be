@@ -25,6 +25,8 @@ function guardDeUnProfesionalSinElCodigo(): SesionGuard {
         momentoDeOcurrencia: new Date(Date.now() - 60 * 60 * 1000),
         versionDeControl: 1,
         clase: 'PERSONAL',
+        // DL-229: una sesión sin renovaciones (la del website, o la de una APK que no las declara).
+        renovaciones: [],
         segundoFactor: { verificadoEn: null, metodo: null },
         identidad: { estadoOperativoDeCuenta: 'OPERATIVA', controlDeSesion: { version: 1 }, perfilProfesional: { id: 'perfil' }, factoresTotp: [{ id: 'factor' }] },
       }),

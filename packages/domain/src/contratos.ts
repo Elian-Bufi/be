@@ -344,6 +344,23 @@ export const IniciarSesionRequestSchema = z.strictObject({
 export type IniciarSesionRequest = z.infer<typeof IniciarSesionRequestSchema>;
 
 /**
+ * DL-229 · un secreto de renovación de la sesión de la APK: 256 bits al azar en base64url, sin relleno (43 caracteres).
+ * La API guarda solo su huella (SHA-256); el secreto vive en el almacenamiento seguro del teléfono.
+ */
+export const SecretoDeRenovacionSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
+
+/**
+ * DL-229 · el primer secreto de una sesión renovable, en la respuesta del inicio de sesión. Solo para la APK que declara
+ * `session-renewal-1` (`compatibilidad-de-clientes.ts`): a las demás no se les manda el campo.
+ */
+export const RenovacionDeLaSesionSchema = z.strictObject({
+  secret: SecretoDeRenovacionSchema,
+  /** Hasta cuándo se puede presentar: 7 días sin usar la app, sin pasar el tope absoluto de la sesión. */
+  renewableUntil: Instante,
+});
+export type RenovacionDeLaSesion = z.infer<typeof RenovacionDeLaSesionSchema>;
+
+/**
  * «El mecanismo de entrega de la credencial activa se documentará en el OpenAPI/implementación concreta»
  * (09v8). Se entrega en el body como Bearer; el cliente la guarda solo en memoria (DEUDA_LEGAJO DL-012).
  */
@@ -352,10 +369,12 @@ export const IniciarSesionResponseSchema = z.strictObject({
     session: z.strictObject({
       id: IdOpaco,
       expiresAt: Instante,
-      /** Sin operación de renovación en WP-02 (DL-012). */
+      /** Sin operación de renovación en WP-02 (DL-012). Desde DL-229, `true` en la sesión renovable de la APK. */
       renewable: z.boolean(),
       accessToken: z.string().min(1),
       tokenType: z.literal('Bearer'),
+      /** DL-229: el primer secreto de renovación, solo para la APK que declara `session-renewal-1`. */
+      renewal: RenovacionDeLaSesionSchema.optional(),
     }),
     actor: z.strictObject({
       identityId: IdOpaco,
@@ -364,6 +383,38 @@ export const IniciarSesionResponseSchema = z.strictObject({
   }),
 });
 export type IniciarSesionResponse = z.infer<typeof IniciarSesionResponseSchema>;
+
+// ─── API-ACC-02-RENOVACION — Renovar la sesión de la APK (DL-229) ───────────────────────────────
+/**
+ * El secreto vigente y el que lo va a reemplazar, que propone la APK. Que el siguiente lo elija el teléfono (con su
+ * generador criptográfico) hace que un reintento sea idempotente: si la respuesta se perdió, la APK vuelve a mandar el
+ * mismo par y recibe un token, sin que la API lo tome por una copia. Un secreto ya reemplazado que llega con otro
+ * siguiente es una copia: la sesión se revoca.
+ */
+export const RenovarSesionRequestSchema = z.strictObject({
+  secret: SecretoDeRenovacionSchema,
+  nextSecret: SecretoDeRenovacionSchema,
+});
+export type RenovarSesionRequest = z.infer<typeof RenovarSesionRequestSchema>;
+
+/** Un token nuevo de la MISMA sesión, de 12 h como mucho, y hasta cuándo se puede volver a renovar con `nextSecret`. */
+export const RenovarSesionResponseSchema = z.strictObject({
+  data: z.strictObject({
+    session: z.strictObject({
+      id: IdOpaco,
+      expiresAt: Instante,
+      renewable: z.literal(true),
+      accessToken: z.string().min(1),
+      tokenType: z.literal('Bearer'),
+      renewableUntil: Instante,
+    }),
+    actor: z.strictObject({
+      identityId: IdOpaco,
+      accountOperationalState: AccountOperationalStateSchema,
+    }),
+  }),
+});
+export type RenovarSesionResponse = z.infer<typeof RenovarSesionResponseSchema>;
 
 // ─── API-ACC-05 — Consultar identidad/sesión propia ─────────────────────────────────────────────
 export const MeResponseSchema = z.strictObject({

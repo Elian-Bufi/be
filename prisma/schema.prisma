@@ -76,6 +76,8 @@ enum MotivoDeRevocacionDeSesion {
   RECUPERACION_DE_ACCESO
   /// UF-03 (UF-D9): Administración emitió un código de recuperación asistida; las sesiones de la cuenta terminan.
   RECUPERACION_ASISTIDA
+  /// DL-229: un secreto de renovación de la APK ya reemplazado volvió a presentarse con otro siguiente (una copia).
+  RENOVACION_REUTILIZADA
 }
 
 /// WP-ADMINISTRACION (DL-155): de qué clase es una sesión. Una ADMINISTRATIVA solo sirve en la consola de Administración
@@ -480,6 +482,8 @@ model Sesion {
   identidad     Identidad              @relation(fields: [identidadId], references: [id], onDelete: Restrict)
   /// DL-147: las reanudaciones de una sesión del website, de la más vieja a la vigente.
   reanudaciones ReanudacionDeSesion[]
+  /// DL-229: las renovaciones de una sesión de la APK, de la primera (al iniciar sesión) a la vigente.
+  renovaciones  RenovacionDeSesion[]
   /// WP-ADMINISTRACION: el estado del segundo factor de una sesión administrativa.
   segundoFactor SegundoFactorDeSesion?
 
@@ -505,6 +509,32 @@ model ReanudacionDeSesion {
 
   @@index([sesionId])
   @@map("reanudacion_de_sesion")
+}
+
+/// DL-229 — La renovación de una sesión de la APK (el «refresh rotativo» del 07 §43-bis, con SecureStore en el teléfono).
+/// Cada renovación agrega una fila con la huella del secreto nuevo, que reemplaza a la anterior; la vigente es la que no
+/// tiene sucesora. El secreto no se guarda. La fila de la sesión no cambia (sus datos de emisión son inmutables): lo que da
+/// cada renovación queda acá, con su acceso y su ventana. Solo se agrega, y solo para una sesión activa, PERSONAL y de la
+/// APK (trigger).
+model RenovacionDeSesion {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  sesionId          String   @map("sesion_id") @db.Uuid
+  /// La renovación que esta reemplaza; NULL en la primera, la del inicio de sesión.
+  predecesoraId     String?  @unique @map("predecesora_id") @db.Uuid
+  /// SHA-256 en hexadecimal del secreto que guarda el teléfono.
+  huella            String   @unique
+  momentoDeRegistro DateTime @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+  /// Hasta cuándo vale el token de acceso que dio esta renovación: 12 h, sin pasar el tope absoluto de la sesión.
+  accesoHasta       DateTime @map("acceso_hasta") @db.Timestamptz(3)
+  /// Hasta cuándo se puede presentar este secreto: 7 días sin usar la app, sin pasar el tope absoluto.
+  renovableHasta    DateTime @map("renovable_hasta") @db.Timestamptz(3)
+
+  sesion      Sesion              @relation(fields: [sesionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  predecesora RenovacionDeSesion? @relation("CadenaDeRenovacion", fields: [predecesoraId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sucesora    RenovacionDeSesion? @relation("CadenaDeRenovacion")
+
+  @@index([sesionId])
+  @@map("renovacion_de_sesion")
 }
 
 /// tokenVersion por cuenta (07:1795 «refuerzo barato»). Separado de Identidad para no agregarle campos ajenos al 06.

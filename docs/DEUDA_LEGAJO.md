@@ -10850,3 +10850,143 @@ origen (`origenDePlantilla` queda en `null`). Guardarlo pide decidir cómo va en
 3. Que el orden de los ítems y la medida casera no cuenten como adaptación, y una nota sí.
 4. Que quitar todos los ítems de una opción de receta la devuelva a la porción al guardar (es lo mismo que «Volver a la
    receta»).
+
+---
+
+## DL-229 — La sesión de la APK se renueva sola: entrar de nuevo recién después de 7 días sin usarla
+
+**Prioridad:** alta (decisión de Dirección del 2026-12-07) · **modifica DL-012** (en la APK: «sin renovación», 12 h desde
+que se entró) **y DL-147** (la cadena de secretos rotativos, ahora también para la APK, y su detección de copias) ·
+07:789 y §43-bis («refresh rotativo […] SecureStore para APK») · 08 §26 · DL-017 (sesión reciente) · DL-155 · **Estado:**
+programada en `app/sesiones-y-series`, sin integrar · **a ratificar por Dirección.**
+
+**Qué decidió Dirección.** La sesión de la app se renueva sola mientras se usa. Pide entrar de nuevo solo después de 7
+días sin abrir la app, y nunca se corta en medio de un entrenamiento.
+
+**Qué había.** DL-012: la APK guarda su token en el almacenamiento seguro y la sesión vence a las 12 h desde que se entró,
+aunque se use, sin renovación (`renewable: false`). DL-147 dio al website una reanudación con cookie rotativa que no
+extiende la sesión.
+
+**Lo programado** (rotación de secretos para clientes públicos, como pide el BCP de OAuth, RFC 9700 §4.14.2):
+- **Quién la recibe.** Solo la APK que declara la capacidad `session-renewal-1`: al entrar (API-ACC-02 y la familia GOO),
+  la respuesta suma `session.renewal` con el primer secreto (256 bits al azar, base64url) y `renewable: true`. La base
+  guarda solo su huella SHA-256 (`renovacion_de_sesion`, de solo agregar, con su trigger). La APK anterior no la declara y
+  sigue con su sesión de 12 h, con la forma de siempre. El website sigue con la cookie de DL-147 y la sesión administrativa
+  (8 h) no se renueva: ninguna de las dos cambia.
+- **API-ACC-02-RENOVACION** (`POST /api/v1/auth/sessions/renew`, sin Bearer, solo superficie APK): con el secreto vigente y
+  el siguiente, devuelve un token nuevo de la MISMA sesión, de 12 h como mucho, y corre la ventana de inactividad a 7 días
+  desde ese momento. La fila de la sesión no cambia (sus datos de emisión siguen inmutables): cada renovación agrega una
+  fila con lo que da (`acceso_hasta` y `renovable_hasta`), y el guard acepta la sesión hasta el último acceso de su cadena.
+- **El siguiente secreto lo propone el teléfono.** Así un reintento es idempotente: si la respuesta se pierde (el teléfono
+  quedó sin red justo después) o la app se cierra en el medio, la APK repite el MISMO par y recibe un token, sin rotar de
+  nuevo. Antes de mandarlo, el siguiente queda guardado en el almacenamiento seguro junto con el vigente; si no se puede
+  guardar, no se manda. **Por qué no el margen de gracia de DL-147:** con un margen de 2 minutos, una respuesta perdida
+  seguida de más tiempo sin red tomaría el reintento por una copia y cerraría la sesión, justo lo que la decisión prohíbe.
+- **Detección de copias.** Un secreto ya reemplazado que llega con otro siguiente (o un par viejo cuando la cadena ya
+  siguió) es una copia: se revoca la sesión entera (`RENOVACION_REUTILIZADA`), con su cadena y sus tokens.
+- **Vencimientos.** 7 días sin renovar (`VENTANA_DE_INACTIVIDAD_DE_LA_APK_MS`) o el **tope absoluto de 90 días desde el
+  inicio de sesión** (`TOPE_ABSOLUTO_DE_LA_SESION_RENOVABLE_MS`), lo que pase primero: `SESSION_EXPIRED`. Lo demás (sesión
+  cerrada, revocada, de otra superficie o clase, otra versión de control, cuenta que no opera, secreto desconocido):
+  `SESSION_INVALID`, sin decir si el secreto existió. Cerrar la sesión (API-ACC-03) o cerrarlas todas (API-ACC-04) deja el
+  secreto sin uso.
+- **Renovar no es autenticarse de nuevo.** El inicio de la sesión no cambia: lo sensible (cerrar la cuenta) sigue pidiendo
+  una sesión reciente (DL-017).
+- **Auditoría y cupo.** Cada renovación se audita (`API-ACC-02-RENOVACION`, con éxito, reintento o el motivo del rechazo) y
+  comparte el cupo por red de la reanudación del website (300 cada 15 minutos, `RATE_LIMIT_REANUDACION_*`), contado aparte.
+- **En la APK** (`renovacion-de-sesion.ts`): renueva al abrir la app (en lugar de verificar con `/me`, y eso también la
+  verifica), al volver al frente (como mucho una vez cada 15 minutos) y 15 minutos antes de que venza cada token. Si un
+  pedido vuelve con `SESSION_EXPIRED`, renueva y lo repite una vez. Una falla de red, un 429 o un 5xx nunca la cierran: la
+  sesión sigue y se reintenta (30 s, 1, 2, 5 y 10 minutos); sin red, los pedidos fallan como sin conexión. Solo una
+  respuesta definitiva de la API la termina, con su aviso. Las pantallas siguen con el token con que entraron: la APK
+  manda en cada pedido el vigente, así una renovación no vuelve a montar nada. Cuenta dice que la sesión «se renueva sola».
+- **El tope de la cabecera de capacidades pasó de 256 a 512 caracteres:** con la renovación, la lista de la APK ya no
+  entraba, y una cabecera que no se lee deja al cliente sin ninguna capacidad.
+- **Pruebas:** dominio (`sesion-renovable.test.ts`), integración (`renovacion-de-sesion.int-spec.ts`: la rotación, el
+  reintento, a la vez, la copia, la ventana, el tope, cerrar, la superficie, la base) y la APK
+  (`renovacion-de-sesion.test.ts`).
+
+**A ratificar por Dirección.**
+1. Los 7 días sin abrir la app como única condición para pedir entrar de nuevo, y el **tope absoluto de 90 días** desde el
+   inicio de sesión (propuesta técnica: una credencial copiada no puede vivir para siempre).
+2. Que cada token siga valiendo 12 h como mucho y que la renovación lo cambie sin que se note.
+3. Que el siguiente secreto lo genere el teléfono (para que un reintento nunca cierre la sesión), en lugar del margen de
+   gracia de DL-147.
+4. Que la APK anterior siga con sus 12 h: actualizar la app es lo que trae la sesión renovable (con un inicio de sesión
+   más).
+
+---
+
+## DL-230 — Una sesión de entrenamiento dura como máximo 12 horas: se cierra sola y lo dice
+
+**Prioridad:** alta (decisión de Dirección del 2026-12-07) · DL-124 (los tiempos como eventos) · DL-214 · DL-223 ·
+**Estado:** programada en `app/sesiones-y-series`, sin integrar · **a ratificar por Dirección.**
+
+**Qué decidió Dirección.** Al llegar a 12 horas desde que empezó, la sesión de entrenamiento se cierra sola, con lo
+registrado guardado y sin inventar nada (un dato que falta no es un cero), y la próxima vez que la persona la ve, la app
+dice: «Cerramos tu sesión de entrenamiento: una sesión dura como máximo 12 horas. Quedó guardado lo que registraste.»
+
+**Qué había.** DL-124: una corrida abierta nunca se cierra sola («nunca se cierra nada a la hora de reabrir»); la persona
+la deja incompleta, y mientras tanto impide empezar otra.
+
+**Lo programado.**
+- **El cierre** es el de «Dejarla incompleta» (`SESSION_FINISHED` con `LEFT_INCOMPLETE`): no afirma cuándo terminó, deja lo
+  abierto (un descanso, una serie cronometrada) sin un fin inventado y no toca nada de lo registrado: las series siguen en
+  su borrador y la sesión se puede registrar como siempre. Los tiempos de la sesión quedan «sin dato», nunca en cero ni en
+  12 h. Su identificador empieza con `cierre-por-tope`, para decir por qué se cerró sin un campo nuevo que la APK
+  anterior rechazaría.
+- **En la APK, robusto con la app cerrada o sin red.** Se mide con los relojes de la corrida: el del arranque, que sigue
+  contando con la app cerrada y el teléfono dormido, o el civil si el teléfono se reinició. Se revisa al abrir lo guardado,
+  al volver al frente, antes de cada acción de tiempo (una acción a las 12 horas no se marca: la sesión se cierra) y, con la
+  app abierta, a lo sumo cada minuto. El cierre queda pendiente y se manda como cualquier evento: sin red no se pierde.
+- **El aviso**, con el texto de la decisión, en Inicio, en Entrenamiento y en la sesión misma, hasta «Entendido». También
+  si la cerró la API.
+- **En la API (lo sostiene también):** la regla del dominio (`aplicarEventos`, la misma en la API y en la APK) no registra
+  nada marcado a 12 horas o más del inicio, salvo lo que solo cierra sin afirmar; lo marcado antes se acepta aunque llegue
+  tarde. Una corrida cuyo inicio llegó hace 12 horas o más ya no está en curso (API-TIE-04) y no impide empezar otra: al
+  empezar otra sesión, se cierra por el tope (el mismo cierre, con su prefijo), sin tocar la regla de la base de una sola
+  sesión en curso por titular.
+- **Pruebas:** dominio (`tope-de-la-sesion-de-entrenamiento.test.ts`), integración (`tope-de-la-sesion.int-spec.ts`) y la
+  APK (`tope-de-la-sesion.test.ts`).
+
+**A ratificar por Dirección.**
+1. Que el tope sean 12 horas desde que empezó, contando las pausas.
+2. Que el cierre sea el de «Dejarla incompleta» (sin un fin afirmado) y que la sesión se pueda registrar después con lo
+   que tenía.
+3. Que la API cuente las 12 horas desde que le llegó el inicio (nunca cierra antes de tiempo; si el inicio llegó tarde, lo
+   cierra la APK con sus relojes).
+4. Que un tiempo marcado después de las 12 horas no se registre (la APK anterior, que no conoce el tope, lo verá como un
+   conflicto de tiempos).
+
+---
+
+## DL-231 — Una serie con rango de repeticiones: «¿Cuántas hiciste?»
+
+**Prioridad:** media (decisión de Dirección del 2026-12-07) · DL-122 · DL-161 · ED-70 (DL-171) · PA-02 · **Estado:**
+programada en `app/sesiones-y-series`, sin integrar · **a ratificar por Dirección.**
+
+**Qué decidió Dirección.** Hoy, tildar una serie cuyas repeticiones son un rango («8 a 12») obliga a escribir un número. La
+regla de lo que se acepta queda igual; cambia la interacción.
+
+**Lo programado** (en la sesión de la APK).
+- **Al tildar** una serie con las repeticiones vacías y un rango en el plan, un diálogo chico y centrado pregunta «¿Cuántas
+  hiciste?»: un botón grande por valor si el rango tiene 10 valores o menos (un toque y queda registrada), o un campo
+  numérico si tiene más. Con los botones también está «Otra cantidad», por si hizo menos o más que el rango. «Cancelar» (y
+  el botón «atrás» de Android) la deja sin tildar. Con las repeticiones escritas no pregunta.
+- **«No preguntar más»** se guarda por cuenta en el teléfono, registra esa serie con el número menor y avisa una sola vez:
+  «Listo. Desde ahora, al tildar una serie con rango se anota el número menor (por ejemplo, 8 en «8 a 12»). Lo podés
+  cambiar tocando el número.» Desde entonces, tildar anota el menor, que se corrige tocándolo (DL-214, E12). Se vuelve a
+  preguntar desde **Perfil → Ajustes → «Preguntar cuántas repeticiones hiciste»**.
+- **Lo que se registra.** Lo elegido en el diálogo es de la persona (`fieldOrigins: PERSON`); el menor anotado sin
+  preguntar sale del plan (`PLAN`), y una serie tildada sin escribir nada sigue siendo «como el plan» (`AS_PLANNED`): nadie
+  le atribuye a la persona un número que no dijo. La regla de siempre (`serieAlTildar`) decide qué se acepta.
+- **Accesibilidad.** El diálogo es modal (el foco de TalkBack no sale de él), la pregunta se anuncia con el rango al
+  abrirse, cada botón dice su número con «repeticiones» y todos miden al menos 48 dp.
+- **Pruebas:** la APK (`repeticiones-en-rango.test.ts`).
+
+**Lo que queda igual.** «Ya la hice» (el registro rápido) y la corrección de una sesión registrada siguen validando al
+final, como antes: no tildan de a una serie.
+
+**A ratificar por Dirección.**
+1. «Otra cantidad» junto a los botones del rango.
+2. Que el menor anotado con «No preguntar más» quede como valor del plan (y la serie, «como el plan» si no se escribió nada).
+3. Que la preferencia sea por cuenta y por teléfono, y que el aviso vaya una sola vez por cuenta.

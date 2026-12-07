@@ -31,6 +31,12 @@
  * **Operaciones en fila.** Las operaciones sobre el almacén se hacen de a una, y cada pedido nuevo deja sin efecto a los
  * anteriores que todavía no empezaron. Así una escritura lenta no puede volver a dejar el token después de un cierre de
  * sesión o de un cambio de cuenta: el estado final es siempre el del último pedido.
+ *
+ * **DL-229 · la sesión renovable** (decisión de Dirección del 2026-12-07). Si la API la dio renovable, la credencial
+ * guarda además el secreto de renovación vigente, hasta cuándo se puede presentar y, mientras una renovación no se sabe
+ * si llegó, el siguiente que se propuso (`renovacion`). Va al mismo almacenamiento seguro, nunca a uno plano. Al abrir
+ * la app, una credencial renovable no se verifica con `/me`: se renueva (`renovar`, de `renovacion-de-sesion.ts`), y eso
+ * también la verifica. Las mismas reglas: solo una respuesta definitiva de la API la borra; la red, un 429 o un 5xx no.
  */
 import { CODIGOS_DE_SESION_NO_VALIDA, type MeResponse, type Resultado } from '@be/domain';
 import type { Sesion } from './sesion-en-memoria';
@@ -48,6 +54,21 @@ export const CLAVE_DE_LA_SESION = 'be.sesion';
 /** El aviso de una credencial que la API rechazó sin decir que venció. */
 export const AVISO_DE_SESION_NO_VALIDA = 'La sesión ya no es válida. Iniciá sesión para continuar.';
 
+/**
+ * DL-229: lo que hace falta para renovar la sesión. El secreto es de 256 bits en base64url; la API guarda solo su huella.
+ */
+export interface RenovacionGuardada {
+  /** El secreto vigente: el último que la API aceptó. */
+  readonly secreto: string;
+  /** Hasta cuándo se lo puede presentar, según la API (7 días sin usar la app, sin pasar el tope). */
+  readonly renovableHasta: string;
+  /**
+   * El siguiente que se propuso en una renovación cuya respuesta todavía no llegó (o se perdió). Se repite el mismo par
+   * hasta saberlo: así un reintento nunca parece una copia. `null` sin renovación pendiente.
+   */
+  readonly siguiente: string | null;
+}
+
 export interface CredencialGuardada {
   readonly token: string;
   readonly identidadId: string;
@@ -55,12 +76,27 @@ export interface CredencialGuardada {
   readonly expiresAt: string;
   /** Cuánto duraba la sesión según la API, para el aviso de vencimiento; `null` si no se supo. */
   readonly vigenciaMs: number | null;
+  /** DL-229: la sesión es renovable. Ausente: la de siempre, que vence a las 12 h. */
+  readonly renovacion?: RenovacionGuardada;
 }
 
 const VERSION = 1;
 
+/** La forma de un secreto de renovación (`SecretoDeRenovacionSchema` del dominio). */
+const FORMA_DEL_SECRETO = /^[A-Za-z0-9_-]{43}$/;
+
 export function serializarCredencial(c: CredencialGuardada): string {
-  return JSON.stringify({ v: VERSION, token: c.token, identidadId: c.identidadId, expiresAt: c.expiresAt, vigenciaMs: c.vigenciaMs });
+  return JSON.stringify({ v: VERSION, token: c.token, identidadId: c.identidadId, expiresAt: c.expiresAt, vigenciaMs: c.vigenciaMs, ...(c.renovacion ? { renovacion: c.renovacion } : {}) });
+}
+
+/** La renovación guardada, o `null` si no tiene la forma esperada: sin ella, la sesión es la de siempre. */
+function leerRenovacion(v: unknown): RenovacionGuardada | null {
+  if (!v || typeof v !== 'object') return null;
+  const r = v as Record<string, unknown>;
+  if (typeof r.secreto !== 'string' || !FORMA_DEL_SECRETO.test(r.secreto)) return null;
+  if (typeof r.renovableHasta !== 'string' || !Number.isFinite(Date.parse(r.renovableHasta))) return null;
+  if (r.siguiente !== null && (typeof r.siguiente !== 'string' || !FORMA_DEL_SECRETO.test(r.siguiente))) return null;
+  return { secreto: r.secreto, renovableHasta: r.renovableHasta, siguiente: r.siguiente };
 }
 
 /** La credencial guardada, o `null` si no hay nada o lo que hay no tiene la forma esperada. */
@@ -71,7 +107,9 @@ export function leerCredencial(texto: string | null): CredencialGuardada | null 
     const vigenciaValida = o.vigenciaMs === null || (typeof o.vigenciaMs === 'number' && Number.isFinite(o.vigenciaMs) && o.vigenciaMs > 0);
     if (o.v !== VERSION || typeof o.token !== 'string' || o.token === '' || typeof o.identidadId !== 'string' || o.identidadId === '') return null;
     if (typeof o.expiresAt !== 'string' || !Number.isFinite(Date.parse(o.expiresAt)) || !vigenciaValida) return null;
-    return { token: o.token, identidadId: o.identidadId, expiresAt: o.expiresAt, vigenciaMs: o.vigenciaMs as number | null };
+    const renovacion = o.renovacion === undefined ? null : leerRenovacion(o.renovacion);
+    // Una renovación con otra forma no se usa a medias: sin ella, la credencial sigue valiendo como la de siempre.
+    return { token: o.token, identidadId: o.identidadId, expiresAt: o.expiresAt, vigenciaMs: o.vigenciaMs as number | null, ...(renovacion ? { renovacion } : {}) };
   } catch {
     return null;
   }
@@ -217,10 +255,11 @@ export const ESPERAS_ENTRE_REINTENTOS_MS: readonly number[] = [2_000, 4_000, 8_0
 
 /** Lo que vuelve de la verificación: la respuesta de la API, o el tope cumplido sin respuesta. */
 export const TIEMPO_AGOTADO = { ok: false, tipo: 'TIEMPO_AGOTADO' } as const;
-export type RespuestaDeVerificacion = Resultado<MeResponse> | typeof TIEMPO_AGOTADO;
+/** DL-229: la misma espera acotada sirve para `/me` y para la renovación; `T` es la respuesta que se espera. */
+export type RespuestaDeVerificacion<T = MeResponse> = Resultado<T> | typeof TIEMPO_AGOTADO;
 
 /** La causa de una falla que no invalida la credencial. */
-export function causaDeLaFalla(r: Exclude<RespuestaDeVerificacion, { readonly ok: true }>): CausaDeLaFalla {
+export function causaDeLaFalla(r: Exclude<RespuestaDeVerificacion<unknown>, { readonly ok: true }>): CausaDeLaFalla {
   if (r.tipo === 'TIEMPO_AGOTADO') return 'tiempo-agotado';
   if (r.tipo === 'RED') return 'sin-conexion';
   if (r.status === 429 || r.status >= 500) return 'servicio-no-disponible';
@@ -287,7 +326,34 @@ export function decidirRecuperacion(credencial: CredencialGuardada, r: Respuesta
 }
 
 /** La verificación de la API: recibe la señal con la que se corta el pedido si se agota la espera. */
-export type VerificarCredencial = (token: string, senal: AbortSignal) => Promise<Resultado<MeResponse>>;
+export type VerificarCredencial<T = MeResponse> = (token: string, senal: AbortSignal) => Promise<Resultado<T>>;
+
+/**
+ * DL-229: lo que da la renovación de una credencial renovable al abrir la app (`renovarUnaVez`, en
+ * `renovacion-de-sesion.ts`). `pasajera` trae la credencial como quedó guardada (con el siguiente secreto que se propuso),
+ * para reintentar con el mismo par.
+ */
+export type DesenlaceDeLaRenovacion =
+  | { readonly tipo: 'renovada'; readonly credencial: CredencialGuardada; readonly fechaDelServidor: string | null }
+  | { readonly tipo: 'vencida' }
+  | { readonly tipo: 'no-valida' }
+  | { readonly tipo: 'pasajera'; readonly causa: CausaDeLaFalla; readonly credencial: CredencialGuardada };
+
+export type RenovarCredencial = (
+  credencial: CredencialGuardada,
+  o: { readonly sigueVigente: () => boolean; readonly esperaMaximaMs: number; readonly temporizador: TemporizadorDeDemora; readonly ahoraMs: () => number },
+) => Promise<DesenlaceDeLaRenovacion>;
+
+/**
+ * DL-229: la sesión en memoria de una credencial renovable recién renovada. No vence en el teléfono (`renovable`): la
+ * vigencia se guarda solo para decir cuánto vale cada token.
+ */
+export function sesionRenovada(credencial: CredencialGuardada, fechaDelServidor: string | null, ahoraMonotono: number, ahoraReloj: number): Sesion {
+  const expira = Date.parse(credencial.expiresAt);
+  const vigencia = expira - (fechaDelServidor ? Date.parse(fechaDelServidor) : Number.NaN);
+  const vigenciaMs = Number.isFinite(vigencia) && vigencia > 0 ? vigencia : null;
+  return { token: credencial.token, identidadId: credencial.identidadId, vigenciaMs, inicioMonotono: ahoraMonotono, inicioReloj: ahoraReloj, expiraEnReloj: expira, renovable: true };
+}
 
 /** El temporizador por omisión, el de la plataforma. */
 const TEMPORIZADOR_REAL: TemporizadorDeDemora = {
@@ -312,6 +378,8 @@ const TEMPORIZADOR_REAL: TemporizadorDeDemora = {
 export async function recuperarSesion(o: {
   readonly guarda: GuardaDeSesion;
   readonly verificar: VerificarCredencial;
+  /** DL-229: cómo se renueva una credencial renovable. Sin esto, también esa se verifica con `/me`. */
+  readonly renovar?: RenovarCredencial;
   readonly credencial?: CredencialGuardada;
   readonly ahora: () => { readonly monotono: number; readonly reloj: number };
   readonly sigueVigente: () => boolean;
@@ -326,6 +394,29 @@ export async function recuperarSesion(o: {
     if (!o.sigueVigente()) return null;
     if (leida.tipo !== 'credencial') return { tipo: 'ninguna' };
     credencial = leida.credencial;
+  }
+  // DL-229: una credencial renovable se renueva al abrir la app, y eso también la verifica.
+  if (credencial.renovacion && o.renovar) {
+    const d = await o.renovar(credencial, {
+      sigueVigente: o.sigueVigente,
+      esperaMaximaMs: o.esperaMaximaDeVerificacionMs ?? ESPERA_MAXIMA_DE_VERIFICACION_MS,
+      temporizador: o.temporizador ?? TEMPORIZADOR_REAL,
+      ahoraMs: o.ahoraMs ?? (() => performance.now()),
+    });
+    if (!o.sigueVigente()) return null;
+    const { monotono, reloj } = o.ahora();
+    switch (d.tipo) {
+      case 'renovada':
+        return { tipo: 'recuperada', credencial: d.credencial, sesion: sesionRenovada(d.credencial, d.fechaDelServidor, monotono, reloj) };
+      case 'vencida':
+        void o.guarda.borrar();
+        return { tipo: 'vencida', vigenciaMs: null };
+      case 'no-valida':
+        void o.guarda.borrar();
+        return { tipo: 'no-valida', aviso: AVISO_DE_SESION_NO_VALIDA };
+      case 'pasajera':
+        return { tipo: 'sin-verificar', credencial: d.credencial, sinConexion: d.causa === 'sin-conexion', causa: d.causa };
+    }
   }
   const r = await verificarAcotado({
     verificar: o.verificar,
@@ -343,7 +434,7 @@ export async function recuperarSesion(o: {
 }
 
 /** Un 5xx o un 429: el servicio puede estar arrancando, y vale reintentar dentro de la espera. */
-const esPasajero = (r: RespuestaDeVerificacion): boolean => !r.ok && r.tipo === 'API' && (r.status >= 500 || r.status === 429);
+const esPasajero = (r: RespuestaDeVerificacion<unknown>): boolean => !r.ok && r.tipo === 'API' && (r.status >= 500 || r.status === 429);
 
 /**
  * La verificación acotada (precierre del 2026-10-06, §5): llega a buen término con una API que tarda en despertar, y
@@ -355,15 +446,16 @@ const esPasajero = (r: RespuestaDeVerificacion): boolean => !r.ok && r.tipo === 
  * - **Sin red** (el pedido falla sin respuesta) o cualquier otra respuesta: se devuelve enseguida. Sin red, esperar no
  *   arregla nada, y la pantalla lo dice.
  * - Si la persona eligió otra cosa (`sigueVigente`), se deja de reintentar.
+ * DL-229: la renovación usa la misma espera; repetir el mismo pedido de renovación es idempotente.
  */
-export async function verificarAcotado(o: {
-  readonly verificar: VerificarCredencial;
+export async function verificarAcotado<T = MeResponse>(o: {
+  readonly verificar: VerificarCredencial<T>;
   readonly token: string;
   readonly esperaMaximaMs: number;
   readonly temporizador: TemporizadorDeDemora;
   readonly ahoraMs: () => number;
   readonly sigueVigente: () => boolean;
-}): Promise<RespuestaDeVerificacion> {
+}): Promise<RespuestaDeVerificacion<T>> {
   const limite = o.ahoraMs() + o.esperaMaximaMs;
   for (let intento = 0; ; intento++) {
     const restante = limite - o.ahoraMs();
@@ -378,11 +470,11 @@ export async function verificarAcotado(o: {
 }
 
 /** Un solo pedido, con su tope: si no responde a tiempo, se corta y es `TIEMPO_AGOTADO`; si falla sin respuesta, `RED`. */
-function unPedido(verificar: VerificarCredencial, token: string, ms: number, temporizador: TemporizadorDeDemora): Promise<RespuestaDeVerificacion> {
+function unPedido<T>(verificar: VerificarCredencial<T>, token: string, ms: number, temporizador: TemporizadorDeDemora): Promise<RespuestaDeVerificacion<T>> {
   const controlador = new AbortController();
   return new Promise((resolver) => {
     let terminado = false;
-    const terminar = (r: RespuestaDeVerificacion) => {
+    const terminar = (r: RespuestaDeVerificacion<T>) => {
       if (terminado) return;
       terminado = true;
       cancelar();
@@ -392,7 +484,7 @@ function unPedido(verificar: VerificarCredencial, token: string, ms: number, tem
       controlador.abort();
       terminar(TIEMPO_AGOTADO);
     });
-    let pedido: Promise<Resultado<MeResponse>>;
+    let pedido: Promise<Resultado<T>>;
     try {
       pedido = verificar(token, controlador.signal);
     } catch {

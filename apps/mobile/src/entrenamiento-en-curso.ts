@@ -54,6 +54,11 @@ export const entrenamientoLocal: AlmacenDeEntrenamiento = crearAlmacenDeEntrenam
   api,
   reloj: relojDeLaSesion,
   nuevoId: (prefijo) => `${prefijo}-${randomUUID()}`,
+  // DL-230: con la app abierta y quieta, el tope de 12 horas se revisa a lo sumo cada minuto.
+  programarLaRevisionDelTope: (hacer, ms) => {
+    const t = setTimeout(hacer, ms);
+    return () => clearTimeout(t);
+  },
 });
 
 /** Para las pantallas: se vuelven a dibujar con cada cambio del entrenamiento en el teléfono. */
@@ -106,9 +111,11 @@ export function useCuentaDelEntrenamiento(sesion: { readonly token: string; read
         void entrenamientoLocal.guardarYa();
         return;
       }
-      // Al volver: lo que no se pudo leer o guardar en el teléfono se reintenta, y lo pendiente se manda.
+      // Al volver: lo que no se pudo leer o guardar en el teléfono se reintenta, y lo pendiente se manda. DL-230: antes, lo
+      // que llegó a las 12 horas con la app atrás se cierra por el tope (con su aviso para la próxima vez que se vea).
       void entrenamientoLocal.reintentarLectura();
       void entrenamientoLocal.reintentarGuardado();
+      entrenamientoLocal.revisarElTope();
       sincronizarTodo();
     });
     return () => suscripcion.remove();

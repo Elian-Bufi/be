@@ -78,7 +78,7 @@ export function PantallaDeRecuperarElAcceso({ irALogin, alIniciar, subir }: { ir
     setContrasena('');
     setRepetida('');
     setEnviando(false);
-    if (sesion.ok) alIniciar(sesion.datos.data.session.accessToken, sesion.datos.data.session.expiresAt, sesion.datos.data.actor.identityId, sesion.fechaDelServidor ?? null);
+    if (sesion.ok) alIniciar(sesion.datos.data.session.accessToken, sesion.datos.data.session.expiresAt, sesion.datos.data.actor.identityId, sesion.fechaDelServidor ?? null, sesion.datos.data.session.renewal ?? null);
   }
 
   if (paso.tipo === 'listo') {

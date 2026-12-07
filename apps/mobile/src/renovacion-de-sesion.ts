@@ -1,0 +1,255 @@
+/**
+ * DL-229 — La sesión de la APK se renueva sola mientras se usa (decisión de Dirección del 2026-12-07): pide entrar de nuevo
+ * recién después de 7 días sin abrir la app, y nunca se corta en medio de un entrenamiento.
+ *
+ * **Cuándo renueva.** Al abrir la app (`recuperarSesion` con `renovarUnaVez`), al volver al frente (como mucho una vez
+ * cada 15 minutos) y un rato antes de que venza el token (`ANTICIPO_DE_LA_RENOVACION_MS`). Además, si un pedido vuelve
+ * con `SESSION_EXPIRED`, `api.ts` renueva y repite ese pedido con el token nuevo: la pantalla ni se entera.
+ *
+ * **Qué la termina.** Solo una respuesta definitiva de la API: vencida (7 días sin uso o el tope), revocada o no válida.
+ * Una falla de red, un 429 o un 5xx no: la sesión sigue con lo que tiene, y se reintenta más tarde (`ESPERAS_TRAS_UNA_FALLA_MS`).
+ * Si el token vence sin red, los pedidos fallan como sin conexión y la sesión sigue ahí: nada se pierde, y apenas vuelva
+ * la red se renueva. La APK anterior, que no la conoce, sigue con su sesión de 12 h.
+ *
+ * **La rotación, sin cerrar la sesión por un reintento.** Cada renovación presenta el secreto vigente y el siguiente, que
+ * elige el teléfono. Antes de mandarlo, el siguiente se guarda en el almacenamiento seguro junto con el vigente: si la
+ * respuesta se pierde o la app se cierra en el medio, la próxima vez se repite el MISMO par, y la API lo reconoce
+ * (idempotente) en lugar de tomarlo por una copia. Si no se puede guardar el siguiente, no se manda. Lo prueba
+ * `renovacion-de-sesion.test.ts`.
+ *
+ * **El token de la pantalla no cambia.** Las pantallas siguen con el token que recibieron al entrar: `tokenVigente` dice,
+ * para cualquier token de esta sesión, cuál es el de ahora, y `api.ts` lo cambia en cada pedido. Así una renovación no
+ * vuelve a montar nada ni olvida lo leído.
+ *
+ * Es lógica pura: el pedido, el almacenamiento, el reloj y el temporizador se inyectan.
+ */
+import { CODIGOS_DE_SESION_NO_VALIDA, type RenovarSesionResponse, type Resultado } from '@be/domain';
+import {
+  causaDeLaFalla,
+  verificarAcotado,
+  type CredencialGuardada,
+  type DesenlaceDeLaRenovacion,
+  type RespuestaDeVerificacion,
+  type TemporizadorDeDemora,
+} from './sesion-persistente';
+
+/** Un rato antes de que venza el token, se renueva. */
+export const ANTICIPO_DE_LA_RENOVACION_MS = 15 * 60_000;
+/** Al volver al frente se renueva como mucho una vez cada tanto: cada renovación ya corre la ventana de 7 días. */
+export const ESPERA_MINIMA_AL_VOLVER_MS = 15 * 60_000;
+/** Cuánto se espera una renovación en segundo plano (la del inicio usa la espera de la verificación, más larga). */
+export const ESPERA_MAXIMA_DE_UNA_RENOVACION_MS = 20_000;
+/** Después de una falla pasajera (sin red, 429, 5xx), cuándo se vuelve a intentar: cada vez un poco más, hasta 10 minutos. */
+export const ESPERAS_TRAS_UNA_FALLA_MS: readonly number[] = [30_000, 60_000, 2 * 60_000, 5 * 60_000, 10 * 60_000];
+
+const ALFABETO = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+/** Un secreto de renovación desde 32 bytes al azar: base64url sin relleno, 43 caracteres (como los del servidor). */
+export function secretoDesdeBytes(bytes: Uint8Array): string {
+  if (bytes.length !== 32) throw new Error('Un secreto de renovación lleva 32 bytes.');
+  let texto = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const n = (bytes[i]! << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0);
+    const quedan = Math.min(3, bytes.length - i);
+    texto += ALFABETO[(n >> 18) & 63]! + ALFABETO[(n >> 12) & 63]!;
+    if (quedan > 1) texto += ALFABETO[(n >> 6) & 63]!;
+    if (quedan > 2) texto += ALFABETO[n & 63]!;
+  }
+  return texto;
+}
+
+/** Cuánto vale un token según la API, medido con la hora del servidor; `null` si no se puede saber. */
+function vigenciaDe(expiresAt: string, fechaDelServidor: string | null): number | null {
+  const v = Date.parse(expiresAt) - (fechaDelServidor ? Date.parse(fechaDelServidor) : Number.NaN);
+  return Number.isFinite(v) && v > 0 ? v : null;
+}
+
+/**
+ * Lo que significa la respuesta de la API a una renovación. `credencial` es la que se usó para pedirla, con su siguiente:
+ * si la API la aceptó, el siguiente pasa a ser el vigente.
+ */
+export function desenlaceDeLaRespuesta(credencial: CredencialGuardada, r: RespuestaDeVerificacion<RenovarSesionResponse>): DesenlaceDeLaRenovacion {
+  const renovacion = credencial.renovacion;
+  if (r.ok) {
+    const { session, actor } = r.datos.data;
+    // La API respondió por otra identidad: esa sesión no es la de esta credencial.
+    if (actor.identityId !== credencial.identidadId || !renovacion?.siguiente) return { tipo: 'no-valida' };
+    const fechaDelServidor = r.fechaDelServidor ?? null;
+    return {
+      tipo: 'renovada',
+      fechaDelServidor,
+      credencial: {
+        token: session.accessToken,
+        identidadId: credencial.identidadId,
+        expiresAt: session.expiresAt,
+        vigenciaMs: vigenciaDe(session.expiresAt, fechaDelServidor),
+        renovacion: { secreto: renovacion.siguiente, renovableHasta: session.renewableUntil, siguiente: null },
+      },
+    };
+  }
+  if (r.tipo === 'API' && CODIGOS_DE_SESION_NO_VALIDA.has(r.codigo)) return r.codigo === 'SESSION_EXPIRED' ? { tipo: 'vencida' } : { tipo: 'no-valida' };
+  return { tipo: 'pasajera', causa: causaDeLaFalla(r), credencial };
+}
+
+/** Lo que la renovación necesita de afuera. */
+export interface DependenciasDeLaRenovacion {
+  /** API-ACC-02-RENOVACION, con la señal para cortarla si se agota la espera. */
+  pedir(secreto: string, siguiente: string, senal: AbortSignal): Promise<Resultado<RenovarSesionResponse>>;
+  /** Guarda la credencial entera en el almacenamiento seguro. `false` si no quedó guardada. */
+  guardar(credencial: CredencialGuardada): Promise<boolean>;
+  /** Un secreto nuevo, con el generador criptográfico del teléfono. */
+  nuevoSecreto(): string;
+}
+
+/**
+ * Una renovación, con el protocolo que la hace segura ante un corte: primero se guarda el siguiente secreto (si no se
+ * puede, no se manda nada), después se pide, y con la respuesta se guarda la credencial nueva. Si esa última escritura
+ * falla, lo guardado sigue con el par anterior, que la API acepta de nuevo sin rotar: nunca se pierde la sesión por eso.
+ */
+export async function renovarUnaVez(
+  credencial: CredencialGuardada,
+  deps: DependenciasDeLaRenovacion,
+  o: { readonly sigueVigente: () => boolean; readonly esperaMaximaMs: number; readonly temporizador: TemporizadorDeDemora; readonly ahoraMs: () => number },
+): Promise<DesenlaceDeLaRenovacion> {
+  const r = credencial.renovacion;
+  if (!r) return { tipo: 'no-valida' };
+  let conSiguiente = credencial;
+  if (!r.siguiente) {
+    conSiguiente = { ...credencial, renovacion: { ...r, siguiente: deps.nuevoSecreto() } };
+    if (!(await deps.guardar(conSiguiente))) return { tipo: 'pasajera', causa: 'otra', credencial };
+  }
+  const { secreto, siguiente } = conSiguiente.renovacion!;
+  const respuesta = await verificarAcotado<RenovarSesionResponse>({
+    verificar: (_token, senal) => deps.pedir(secreto, siguiente!, senal),
+    token: '',
+    esperaMaximaMs: o.esperaMaximaMs,
+    temporizador: o.temporizador,
+    ahoraMs: o.ahoraMs,
+    sigueVigente: o.sigueVigente,
+  });
+  const d = desenlaceDeLaRespuesta(conSiguiente, respuesta);
+  if (d.tipo === 'renovada') void deps.guardar(d.credencial).catch(() => false);
+  return d;
+}
+
+/** Por qué se renueva: para decidir el anticipo y para las pruebas. */
+export type MotivoDeRenovacion = 'al-volver' | 'antes-de-vencer' | 'vencido' | 'reintento';
+export type ResultadoDeRenovar = 'renovada' | 'pasajera' | 'perdida' | 'sin-sesion';
+export type MotivoDePerdida = 'sesion-vencida' | 'sesion-no-valida';
+
+export interface Renovador {
+  /** Empieza a cuidar esta sesión renovable (al entrar, o al recuperarla al abrir la app). */
+  empezar(credencial: CredencialGuardada): void;
+  /** Deja de cuidarla (se cerró la sesión o entró otra cuenta). */
+  terminar(): void;
+  /** El token de ahora para cualquier token de esta sesión; `null` si el token no es de la sesión que se cuida. */
+  tokenVigente(token: string): string | null;
+  /** La credencial de ahora, con el último token y el secreto vigente. */
+  credencial(): CredencialGuardada | null;
+  /** Renueva ya. Una sola renovación a la vez: quien llega mientras otra corre, espera esa. */
+  renovar(motivo: MotivoDeRenovacion): Promise<ResultadoDeRenovar>;
+  /** La app volvió al frente: renueva si pasó un rato desde la última, o si el token está por vencer. */
+  alVolverAlFrente(): void;
+  /** El código de sesión de la última respuesta definitiva, para que el pedido que la causó diga lo mismo. */
+  codigoDeLaPerdida(): 'SESSION_EXPIRED' | 'SESSION_INVALID' | null;
+}
+
+export function crearRenovador(
+  deps: DependenciasDeLaRenovacion & {
+    readonly temporizador: TemporizadorDeDemora;
+    /** El reloj del teléfono (ms), para programar respecto del vencimiento. */
+    readonly ahora: () => number;
+    /** Un reloj monotónico (ms), para medir la espera de cada pedido. */
+    readonly ahoraMs: () => number;
+    /** La API dijo que la sesión ya no sirve: la raíz vuelve a Iniciar sesión con el aviso de ese motivo. */
+    readonly alPerder: (motivo: MotivoDePerdida) => void;
+  },
+): Renovador {
+  let estado: { credencial: CredencialGuardada; tokens: Set<string>; ultimaRenovacion: number; fallas: number } | null = null;
+  let enCurso: Promise<ResultadoDeRenovar> | null = null;
+  let cancelarProgramada: (() => void) | null = null;
+  let generacion = 0;
+  let ultimaPerdida: 'SESSION_EXPIRED' | 'SESSION_INVALID' | null = null;
+
+  const cancelar = () => {
+    cancelarProgramada?.();
+    cancelarProgramada = null;
+  };
+
+  /** La próxima renovación: un rato antes de que venza el token, o tras una falla, la espera que corresponda. */
+  function programar(): void {
+    cancelar();
+    if (!estado) return;
+    const espera =
+      estado.fallas > 0
+        ? ESPERAS_TRAS_UNA_FALLA_MS[Math.min(estado.fallas - 1, ESPERAS_TRAS_UNA_FALLA_MS.length - 1)]!
+        : Math.max(0, Date.parse(estado.credencial.expiresAt) - ANTICIPO_DE_LA_RENOVACION_MS - deps.ahora());
+    // Un temporizador de más de 24 días no se puede programar; antes de eso, la app se habrá vuelto a abrir.
+    cancelarProgramada = deps.temporizador.esperar(Math.min(espera, 2_147_000_000), () => {
+      cancelarProgramada = null;
+      void renovar(estado && estado.fallas > 0 ? 'reintento' : 'antes-de-vencer');
+    });
+  }
+
+  function renovar(_motivo: MotivoDeRenovacion): Promise<ResultadoDeRenovar> {
+    if (!estado) return Promise.resolve('sin-sesion');
+    if (enCurso) return enCurso;
+    const gen = generacion;
+    const vigente = () => gen === generacion;
+    enCurso = (async (): Promise<ResultadoDeRenovar> => {
+      const d = await renovarUnaVez(estado!.credencial, deps, { sigueVigente: vigente, esperaMaximaMs: ESPERA_MAXIMA_DE_UNA_RENOVACION_MS, temporizador: deps.temporizador, ahoraMs: deps.ahoraMs });
+      if (!vigente() || !estado) return 'sin-sesion';
+      switch (d.tipo) {
+        case 'renovada':
+          estado.credencial = d.credencial;
+          estado.tokens.add(d.credencial.token);
+          estado.ultimaRenovacion = deps.ahora();
+          estado.fallas = 0;
+          programar();
+          return 'renovada';
+        case 'pasajera':
+          // La sesión sigue con lo que tiene; el siguiente secreto, si quedó guardado, se repite en el próximo intento.
+          estado.credencial = d.credencial;
+          estado.fallas += 1;
+          programar();
+          return 'pasajera';
+        case 'vencida':
+        case 'no-valida':
+          ultimaPerdida = d.tipo === 'vencida' ? 'SESSION_EXPIRED' : 'SESSION_INVALID';
+          terminar();
+          deps.alPerder(d.tipo === 'vencida' ? 'sesion-vencida' : 'sesion-no-valida');
+          return 'perdida';
+      }
+    })().finally(() => {
+      if (vigente()) enCurso = null;
+    });
+    return enCurso;
+  }
+
+  function terminar(): void {
+    generacion++;
+    cancelar();
+    estado = null;
+    enCurso = null;
+  }
+
+  return {
+    empezar(credencial) {
+      terminar();
+      if (!credencial.renovacion) return;
+      ultimaPerdida = null;
+      estado = { credencial, tokens: new Set([credencial.token]), ultimaRenovacion: deps.ahora(), fallas: 0 };
+      programar();
+    },
+    terminar,
+    tokenVigente: (token) => (estado && estado.tokens.has(token) ? estado.credencial.token : null),
+    credencial: () => estado?.credencial ?? null,
+    renovar,
+    alVolverAlFrente() {
+      if (!estado) return;
+      const porVencer = Date.parse(estado.credencial.expiresAt) - deps.ahora() <= ANTICIPO_DE_LA_RENOVACION_MS;
+      if (porVencer || deps.ahora() - estado.ultimaRenovacion >= ESPERA_MINIMA_AL_VOLVER_MS) void renovar('al-volver');
+    },
+    codigoDeLaPerdida: () => ultimaPerdida,
+  };
+}

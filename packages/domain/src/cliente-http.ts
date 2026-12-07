@@ -11,12 +11,14 @@ import {
   IniciarSesionResponseSchema,
   MeResponseSchema,
   RegistrarIdentidadResponseSchema,
+  RenovarSesionResponseSchema,
   RequisitoDeConsentimientoDeSaludResponseSchema,
   SolicitarCierreResponseSchema,
   type EsquemaDeContrato,
   type IniciarSesionResponse,
   type MeResponse,
   type RegistrarIdentidadResponse,
+  type RenovarSesionResponse,
   type RequisitoDeConsentimientoDeSaludResponse,
   type SalidaDe,
   type SolicitarCierreResponse,
@@ -730,6 +732,13 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
      */
     reanudarSesion(): Promise<Resultado<IniciarSesionResponse>> {
       return llamar('POST', '/auth/sessions/resume', { esquema: IniciarSesionResponseSchema, conCookies: true });
+    },
+    /**
+     * API-ACC-02-RENOVACION (DL-229): la APK renueva su sesión con el secreto vigente y el siguiente, que elige ella. Sin
+     * Bearer: el token puede haber vencido. Un código de sesión (401) es definitivo; la red, un 429 o un 5xx, no.
+     */
+    renovarSesion(secreto: string, siguiente: string): Promise<Resultado<RenovarSesionResponse>> {
+      return llamar('POST', '/auth/sessions/renew', { esquema: RenovarSesionResponseSchema, cuerpo: { secret: secreto, nextSecret: siguiente } });
     },
     /** API-ACC-03. En el website, también borra la cookie de reanudación (DL-147). */
     finalizarSesion(token: string): Promise<Resultado<null>> {

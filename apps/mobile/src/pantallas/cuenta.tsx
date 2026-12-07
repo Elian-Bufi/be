@@ -61,7 +61,8 @@ const TITULO_DE_LA_SECCION: Readonly<Record<SeccionDeCuenta, string>> = {
 
 /**
  * `sesionRecordada`: si la sesión quedó guardada en el almacenamiento seguro del teléfono (DL-012). Con `false` se dice
- * que no se pudo guardar; con `null` (todavía no se sabe) no se dice nada.
+ * que no se pudo guardar; con `null` (todavía no se sabe) no se dice nada. `sesionRenovable` (DL-229): la sesión se
+ * renueva sola; entonces no se muestra el vencimiento de cada token, que no es el de la sesión.
  */
 export function PantallaDeCuenta({
   token,
@@ -69,6 +70,7 @@ export function PantallaDeCuenta({
   salir,
   seccion = 'datos',
   sesionRecordada = null,
+  sesionRenovable = false,
 }: {
   token: string;
   identidadId: string;
@@ -76,6 +78,7 @@ export function PantallaDeCuenta({
   ir: (r: Ruta) => void;
   seccion?: SeccionDeCuenta;
   sesionRecordada?: boolean | null;
+  sesionRenovable?: boolean;
 }) {
   const [cuenta, setCuenta] = useState<Carga<MeResponse['data']>>({ tipo: 'cargando' });
   const [accion, setAccion] = useState<'libre' | 'una' | 'todas' | { error: string }>('libre');
@@ -126,7 +129,7 @@ export function PantallaDeCuenta({
         {cuenta.tipo === 'listo' ? (
           <>
             <Dato etiqueta="Estado operativo" valor={ESTADO_OPERATIVO[cuenta.datos.accountOperationalState]} />
-            <Dato etiqueta="Esta sesión vence" valor={fecha(cuenta.datos.session.expiresAt)} />
+            {sesionRenovable ? <Dato etiqueta="Esta sesión" valor={TEXTO_DE_LA_SESION_RENOVABLE} /> : <Dato etiqueta="Esta sesión vence" valor={fecha(cuenta.datos.session.expiresAt)} />}
           </>
         ) : null}
         <Ayuda>
@@ -152,7 +155,10 @@ export function PantallaDeCuenta({
       {seccion === 'sesion' ? (
       <Seccion titulo="Seguridad">
         <Parrafo>Cerrar sesión no cierra tu cuenta.</Parrafo>
-        {sesionRecordada === true ? <Parrafo tenue>Tu sesión queda guardada de forma segura en este teléfono hasta que venza, para que no tengas que volver a entrar si cerrás la app. Cerrar sesión la borra.</Parrafo> : null}
+        {sesionRecordada === true && sesionRenovable ? (
+          <Parrafo tenue>Tu sesión queda guardada de forma segura en este teléfono y se renueva sola mientras usás la app. Si pasan 7 días sin abrirla, te pedimos que vuelvas a entrar. Cerrar sesión la borra.</Parrafo>
+        ) : null}
+        {sesionRecordada === true && !sesionRenovable ? <Parrafo tenue>Tu sesión queda guardada de forma segura en este teléfono hasta que venza, para que no tengas que volver a entrar si cerrás la app. Cerrar sesión la borra.</Parrafo> : null}
         {sesionRecordada === false ? <Parrafo tenue>No se pudo guardar la sesión en este teléfono: si cerrás la app, vas a tener que volver a iniciar sesión.</Parrafo> : null}
         {typeof accion === 'object' ? <Aviso tipo="error" titulo={accion.error} /> : null}
         <Boton texto={accion === 'una' ? 'Cerrando sesión…' : COPY.cerrarSesion} tipo="secundario" onPress={() => cerrarSesion('una')} ocupado={accion === 'una'} deshabilitado={ocupado} />
@@ -164,6 +170,9 @@ export function PantallaDeCuenta({
     </>
   );
 }
+
+/** DL-229: lo que se dice de una sesión que se renueva sola, en lugar de su vencimiento. */
+const TEXTO_DE_LA_SESION_RENOVABLE = 'Se renueva sola mientras usás la app. Vence si pasan 7 días sin abrirla.';
 
 /** DL-035: el profesional solicita el vínculo con este identificador. Compartirlo es decisión de la persona. */
 function TuIdentificador({ id }: { id: string }) {
