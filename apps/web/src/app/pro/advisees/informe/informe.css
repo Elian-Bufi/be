@@ -210,49 +210,33 @@
   min-width: 0;
 }
 
-.informe__quitar-grafico {
-  justify-self: end;
+.informe__grafico-pie {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }
 
-/* La capa de las señales: fechas, nunca píxeles. Sin un modo elegido, deja pasar el puntero a los gráficos. */
-.informe__capa {
-  position: absolute;
-  inset: 0.5rem;
-  pointer-events: none;
+/* El gráfico compacto: la pregunta, el título y el dibujo con su leyenda. «Lo último», las notas, la tabla y «Cómo leerlo»,
+   detrás de «Detalle». */
+.informe__grafico[data-detalle='cerrado'] :is(.grafico-base__lectura, .grafico-base__lectura-linea, .grafico-base__nota, .grafico-base__pie, .grafico-base__detalle) {
+  display: none;
 }
 
-.informe__capa[data-modo='TRAMO'],
-.informe__capa[data-modo='PUNTO'] {
-  pointer-events: auto;
+.informe__pila[data-modo='TRAMO'],
+.informe__pila[data-modo='PUNTO'] {
   cursor: crosshair;
+  user-select: none;
 }
 
-.informe__banda {
+/* Lo que se arrastra, mientras se arrastra (la señal la dibuja cada gráfico, sobre su área de trazado). */
+.informe__arrastre {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  border: 2px solid var(--senal);
+  top: 0.5rem;
+  bottom: 0.5rem;
+  border: 2px dashed var(--senal);
   border-radius: 8px;
-  background: color-mix(in srgb, var(--senal) 14%, transparent);
-}
-
-.informe__banda--en-curso {
-  border-style: dashed;
-}
-
-.informe__punto {
-  position: absolute;
-  top: 0.25rem;
-  display: grid;
-  place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  margin-left: -0.75rem;
-  border-radius: 50%;
-  background: var(--senal);
-  color: var(--superficie);
-  font-size: 0.8125rem;
-  font-weight: 700;
+  pointer-events: none;
 }
 
 .informe__letra {
@@ -267,13 +251,6 @@
   font-size: 0.8125rem;
   font-weight: 700;
 }
-
-.informe__banda .informe__letra {
-  position: absolute;
-  top: 0.25rem;
-  left: 0.25rem;
-}
-
 .informe__senal {
   display: flex;
   flex-wrap: wrap;

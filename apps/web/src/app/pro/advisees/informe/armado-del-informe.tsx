@@ -48,7 +48,9 @@ import { api, nuevaClaveDeIdempotencia, type Resultado } from '../../../../lib/a
 import { mensajeDeFallo } from '../../../../lib/intento';
 import { contextoDelRegistro } from '../graficos/cruces/preguntas-con-graficos';
 import { useElecciones, useEnfoques } from '../graficos/patrones/lecturas-de-los-enfoques';
+import { MARGEN_DERECHO, MARGEN_IZQUIERDO } from '../graficos/medidas-del-grafico';
 import { REGISTRO_DE_GRAFICOS } from '../graficos/registros';
+import { ProveedorDeSenales, type SenalDibujable } from '../graficos/senales-en-el-grafico';
 import { useCambiosSinGuardar } from '../marco-del-area';
 import { ProveedorDeUnGrafico } from '../seguimiento/contexto';
 import { DibujoDelGraficoDeAnalizar } from '../seguimiento/grafico-de-analizar-adjunto';
@@ -62,7 +64,6 @@ import {
   diasDelPeriodo,
   fechasEnPalabras,
   loQueFaltaParaRegistrar,
-  lugarDelTramo,
   mover,
   moverBorde,
   PISTA_DE_AREAS_CRUZADAS,
@@ -685,7 +686,12 @@ function TarjetaDelHallazgo({
   );
 }
 
-/** Los gráficos del hallazgo, apilados con el mismo eje (RF-INF-05), y sus señales encima de los 3 a la vez (CA-02). */
+/**
+ * Los gráficos del hallazgo, apilados con el mismo eje (RF-INF-05), y sus señales (CA-02). Las dibuja cada gráfico sobre su
+ * área de trazado y con su escala (`senales-en-el-grafico.tsx`): un tramo queda como una franja de días en cada gráfico, una
+ * debajo de la otra con la misma letra; un punto, una línea vertical fina. Cada gráfico va compacto: la pregunta, el título
+ * y el dibujo con su leyenda; «Lo último», la tabla y «Cómo leerlo», detrás de un solo «Detalle» cerrado.
+ */
 function GraficosConSenales({
   numero: n,
   graficos,
@@ -709,18 +715,39 @@ function GraficosConSenales({
   const [modo, setModo] = useState<'TRAMO' | 'PUNTO' | null>(null);
   const [arrastre, setArrastre] = useState<{ readonly x0: number; readonly x1: number } | null>(null);
   const [anuncio, setAnuncio] = useState('');
-  const capa = useRef<HTMLDivElement>(null);
+  const [conDetalle, setConDetalle] = useState<ReadonlySet<number>>(new Set());
+  const pila = useRef<HTMLDivElement>(null);
   const lleno = senales.length >= MAXIMO_DE_SENALES_POR_HALLAZGO;
   const sinDias = diasDelPeriodo(periodo) < 1;
-  const xDe = (e: PointerEvent<HTMLDivElement>) => e.clientX - (capa.current?.getBoundingClientRect().left ?? 0);
-  const ancho = () => capa.current?.getBoundingClientRect().width ?? 1;
+  const dibujables = useMemo<SenalDibujable[]>(
+    () =>
+      senales.flatMap((s, k): SenalDibujable[] => {
+        const letra = letras[k] ?? '';
+        if (s.kind === 'RANGE') return [{ letra, tipo: 'TRAMO' as const, desde: s.start, hasta: s.end }];
+        const dia = diaDelPunto(s);
+        return dia ? [{ letra, tipo: 'PUNTO' as const, desde: dia, hasta: dia }] : [];
+      }),
+    [senales, letras],
+  );
+  // El área de trazado del primer gráfico, en píxeles de la pantalla: el arrastre se lee contra ese eje, no contra la tarjeta.
+  const areaDeTrazado = (): { readonly izquierda: number; readonly ancho: number } | null => {
+    const svg = pila.current?.querySelector<SVGSVGElement>('.grafico-base__svg');
+    if (!svg) return null;
+    const r = svg.getBoundingClientRect();
+    const total = svg.viewBox.baseVal.width || r.width;
+    const escala = r.width / total;
+    return { izquierda: r.left + MARGEN_IZQUIERDO * escala, ancho: (total - MARGEN_IZQUIERDO - MARGEN_DERECHO) * escala };
+  };
   const sumar = (s: Senal) => {
     if (lleno) return;
     onSenales([...senales, s]);
     setAnuncio(`${anuncioDeLaSenal(s, letras[senales.length] ?? '', graficos.length)}. Las flechas mueven el borde derecho; con Mayúscula, el izquierdo.`);
     setModo(null);
   };
-  const enProgreso = arrastre ? tramoDelArrastre(arrastre.x0, arrastre.x1, ancho(), periodo) : null;
+  const enTrazado = (clientX: number) => {
+    const a = areaDeTrazado();
+    return a ? { x: clientX - a.izquierda, ancho: a.ancho } : null;
+  };
 
   return (
     <div className="informe__evidencia">
@@ -768,57 +795,65 @@ function GraficosConSenales({
         </span>
       </div>
 
-      <div className="informe__pila" data-graficos-alineados={graficos.length}>
-        {graficos.map((g, k) => (
-          <div key={claveDelGraficoAdjunto({ chart: 'ANALYSIS', graph: g })} className="informe__grafico">
-            <DibujoDelGraficoDeAnalizar graph={g} disponibles={disponibles} />
-            {graficos.length > 1 ? (
-              <button type="button" className="boton boton--discreto boton--compacto informe__quitar-grafico" onClick={() => onQuitarGrafico(k)}>
-                Quitar este gráfico
-              </button>
-            ) : null}
-          </div>
-        ))}
-        {/* La capa de las señales: fechas, nunca píxeles (RNF-INF-06). Un tramo es un solo recuadro sobre todos los gráficos. */}
+      <ProveedorDeSenales value={dibujables}>
         <div
-          ref={capa}
-          className="informe__capa"
+          ref={pila}
+          className="informe__pila"
+          data-graficos-alineados={graficos.length}
           data-modo={modo ?? 'ninguno'}
-          aria-hidden="true"
           onPointerDown={(e) => {
             if (!modo) return;
+            const p = enTrazado(e.clientX);
+            if (!p) return;
             e.currentTarget.setPointerCapture(e.pointerId);
-            setArrastre({ x0: xDe(e), x1: xDe(e) });
+            setArrastre({ x0: p.x, x1: p.x });
           }}
-          onPointerMove={(e) => arrastre && setArrastre({ ...arrastre, x1: xDe(e) })}
+          onPointerMove={(e) => {
+            const p = arrastre ? enTrazado(e.clientX) : null;
+            if (arrastre && p) setArrastre({ ...arrastre, x1: p.x });
+          }}
           onPointerUp={() => {
-            if (!arrastre || !modo) return setArrastre(null);
-            const t = tramoDelArrastre(arrastre.x0, arrastre.x1, ancho(), periodo);
+            const a = areaDeTrazado();
+            if (!arrastre || !modo || !a) return setArrastre(null);
+            const t = tramoDelArrastre(arrastre.x0, arrastre.x1, a.ancho, periodo);
             setArrastre(null);
             sumar(modo === 'TRAMO' ? { kind: 'RANGE', start: t.start, end: t.end, label: null } : { kind: 'POINT', at: { kind: 'DAY', date: t.start }, label: null });
           }}
         >
-          {senales.map((s, k) => {
-            const dia = diaDelPunto(s);
-            if (s.kind === 'RANGE') {
-              const l = lugarDelTramo(s.start, s.end, periodo);
-              return (
-                <span key={k} className="informe__banda" style={{ left: `${l.izquierda}%`, width: `${l.ancho}%` }} data-senal={letras[k]}>
-                  <span className="informe__letra">{letras[k]}</span>
-                </span>
-              );
-            }
-            if (!dia) return null;
-            const l = lugarDelTramo(dia, dia, periodo);
+          {graficos.map((g, k) => {
+            const abierto = conDetalle.has(k);
             return (
-              <span key={k} className="informe__punto" style={{ left: `${l.izquierda + l.ancho / 2}%` }} data-senal={letras[k]}>
-                {letras[k]}
-              </span>
+              <div key={claveDelGraficoAdjunto({ chart: 'ANALYSIS', graph: g })} className="informe__grafico" data-detalle={abierto ? 'abierto' : 'cerrado'}>
+                <DibujoDelGraficoDeAnalizar graph={g} disponibles={disponibles} />
+                <div className="informe__grafico-pie">
+                  <button
+                    type="button"
+                    className="boton boton--discreto boton--compacto"
+                    aria-expanded={abierto}
+                    onClick={() => setConDetalle((s) => (s.has(k) ? new Set([...s].filter((x) => x !== k)) : new Set([...s, k])))}
+                    data-detalle-del-grafico
+                  >
+                    {abierto ? 'Ocultar el detalle' : 'Detalle'}
+                    <span className="visualmente-oculto"> del gráfico {k + 1}: lo último, la tabla y cómo leerlo</span>
+                  </button>
+                  {graficos.length > 1 ? (
+                    <button type="button" className="boton boton--discreto boton--compacto" onClick={() => onQuitarGrafico(k)}>
+                      Quitar este gráfico
+                    </button>
+                  ) : null}
+                </div>
+              </div>
             );
           })}
-          {enProgreso && modo === 'TRAMO' ? <span className="informe__banda informe__banda--en-curso" style={{ left: `${lugarDelTramo(enProgreso.start, enProgreso.end, periodo).izquierda}%`, width: `${lugarDelTramo(enProgreso.start, enProgreso.end, periodo).ancho}%` }} /> : null}
+          {arrastre && modo === 'TRAMO' ? (
+            <span
+              className="informe__arrastre"
+              style={{ left: `${(areaDeTrazado()?.izquierda ?? 0) - (pila.current?.getBoundingClientRect().left ?? 0) + Math.min(arrastre.x0, arrastre.x1)}px`, width: `${Math.abs(arrastre.x1 - arrastre.x0)}px` }}
+              aria-hidden="true"
+            />
+          ) : null}
         </div>
-      </div>
+      </ProveedorDeSenales>
 
       {senales.length > 0 ? (
         <ul className="informe__senales" aria-label="Señales">
@@ -844,7 +879,6 @@ function GraficosConSenales({
     </div>
   );
 }
-
 /** Una señal: su letra, sus fechas, un nombre opcional. Con el foco, las flechas mueven los bordes y Enter confirma. */
 function ChipDeLaSenal({ senal: s, letra, graficos, periodo, onCambiar, onQuitar }: { senal: Senal; letra: string; graficos: number; periodo: Periodo; onCambiar: (s: Senal) => void; onQuitar: () => void }) {
   const id = useId();

@@ -47,7 +47,7 @@ import { api, type Resultado } from '../../../../lib/api';
 import { motivoDeFalla, textoDeFalla } from '../../../../lib/fallas';
 import { dia, diaDelAnioEnCurso, fecha, horaEnZona, rangoCivil } from '../../../../lib/formato';
 import { mensajeDeFallo, useClaveDeIntento } from '../../../../lib/intento';
-import { useCambiosSinGuardar } from '../marco-del-area';
+import { useCambiosSinGuardar, usePersonaDelArea } from '../marco-del-area';
 import { EstadoDeLectura, useEntrenamiento } from './entrenamiento';
 import { GraficoDelPeriodo } from '../grafico-del-periodo';
 import { EjemploDeRevisiones } from '../ejemplos-de-la-ficha';
@@ -227,6 +227,7 @@ function RevisionNueva({ onRegistrada }: { onRegistrada: (reviewId: string) => v
   // DL-236: el informe de revisión, si el interruptor está prendido para este profesional (API-INF-01).
   const informe = useInformePrendido(token);
   const [sinInforme, setSinInforme] = useState(false);
+  const nombreDeLaPersona = usePersonaDelArea() ?? 'la persona';
   // Las evaluaciones no dependen del período: se leen una vez (las pide «Cambiar objetivo»).
   const [evaluaciones, setEvaluaciones] = useState<Resultado<{ data: EvaluacionDeEntrenamiento[] }> | null>(null);
   const leerEvaluaciones = useCallback(async () => {
@@ -259,7 +260,7 @@ function RevisionNueva({ onRegistrada }: { onRegistrada: (reviewId: string) => v
                 area="ENTRENAMIENTO"
                 persona={{ token, asesoradoId, sesionPerdida }}
                 periodo={lectura.contexto.period}
-                nombreDeLaPersona="la persona"
+                nombreDeLaPersona={nombreDeLaPersona}
                 registrar={(c, k) => api.registrarRevisionDeEntrenamiento(token, asesoradoId, c as never, k)}
                 onRegistrada={onRegistrada}
                 onSinInforme={() => setSinInforme(true)}

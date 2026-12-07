@@ -38,6 +38,7 @@ import { NotaDelInicio } from '../estado-del-grafico';
 import { LecturaEnLaFecha } from '../lectura-en-la-fecha';
 import { colorDelCarril, MarcaDelCarril } from '../marcas';
 import { ALTO_DEL_EJE_DE_FECHAS, MARGEN_DERECHO, MARGEN_IZQUIERDO, useAnchoDelGrafico } from '../medidas-del-grafico';
+import { SenalesSobreLaEscala } from '../senales-en-el-grafico';
 import { COPY_NUTRICION_EN_GRAFICOS } from '../nutricion/copy';
 import { nombreDelTramo } from '../nutricion/por-semana';
 import { altoDelCarril, type DensidadDelGrafico } from '../paneles-alineados';
@@ -225,6 +226,8 @@ function DibujoDeValores({ panel, alto, ...d }: PropsDelDibujo & { panel: PanelD
       <Arriba d={d} />
       <g transform={`translate(0 ${arriba})`}>
         <Fondo escala={escala} temporadas={d.temporadas} alto={alto} tramo={d.tramo} semana={d.semana} modo={d.modo} />
+        {/* DL-236: las señales del informe, sobre el área de trazado; la letra, en el primer panel. */}
+        <SenalesSobreLaEscala escala={escala} alto={alto} conLetra={d.primero} />
         {/* Una semana sin ningún día con valor: una columna gris de todo el alto, que no se lee como una barra en cero. */}
         {g.vacias.map((v) => (
           <rect key={`v${v.clave}`} className="grafico-capas__sin-dias" x={v.x1} y={0} width={Math.max(1, v.x2 - v.x1)} height={alto} fill="var(--grafico-hueco)" fillOpacity={0.18} />
@@ -305,6 +308,7 @@ function DibujoDeTira({ panel, ...d }: PropsDelDibujo & { panel: PanelDeTira }) 
       <Arriba d={d} />
       <g transform={`translate(0 ${arriba})`}>
         <Fondo escala={escala} temporadas={d.temporadas} alto={g.alto} tramo={d.tramo} semana={d.semana} modo={d.modo} />
+        <SenalesSobreLaEscala escala={escala} alto={g.alto} conLetra={d.primero} />
         {g.filas.map((f) => (
           <g key={f.clave}>
             <text x={escala.izquierda + 2} y={f.yDelNombre} dominantBaseline="middle" fontSize={LETRA_MINIMA} fill="var(--tenue)" stroke="var(--superficie)" strokeWidth={3} paintOrder="stroke">

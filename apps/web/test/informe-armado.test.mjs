@@ -95,9 +95,22 @@ test('IA-04 · el interruptor: apagado, la revisión de hoy; el armado se carga 
 });
 
 test('IA-05 · un tramo es un recuadro sobre los gráficos alineados, con los tokens', () => {
-  assert.match(ARMADO, /<div className="informe__pila" data-graficos-alineados=\{graficos\.length\}>/);
+  // Cada gráfico dibuja las señales sobre su área de trazado, con su escala; la letra, arriba del primer carril.
+  assert.match(ARMADO, /<ProveedorDeSenales value=\{dibujables\}>/);
+  const paneles = leer('app/pro/advisees/graficos/paneles-alineados.tsx');
+  assert.match(paneles, /<SenalesDelCarril senales=\{senales\} x=\{xDe\} porDia=\{escala\.porDia\} alto=\{alto\} conLetra=\{primero\} \/>/);
+  const dibujo = leer('app/pro/advisees/graficos/senales-en-el-grafico.tsx');
+  assert.match(dibujo, /stroke="var\(--senal\)"/);
+  // El punto es una línea vertical fina sobre su día, no una marca suelta arriba de la tarjeta.
+  assert.match(dibujo, /<line x1=\{x\(s\.desde\)\} x2=\{x\(s\.desde\)\} y1=\{0\} y2=\{alto\}/);
+  // El arrastre se lee contra el área de trazado del gráfico, no contra la tarjeta.
+  assert.match(ARMADO, /return \{ izquierda: r\.left \+ MARGEN_IZQUIERDO \* escala, ancho: \(total - MARGEN_IZQUIERDO - MARGEN_DERECHO\) \* escala \};/);
   const css = leer('app/pro/advisees/informe/informe.css');
-  assert.match(css, /\.informe__banda \{[^}]*border: 2px solid var\(--senal\);/);
+  // Compacto: «Lo último», las notas, la tabla y «Cómo leerlo», detrás de «Detalle».
+  assert.match(css, /\.informe__grafico\[data-detalle='cerrado'\] :is\(\.grafico-base__lectura, \.grafico-base__lectura-linea, \.grafico-base__nota, \.grafico-base__pie, \.grafico-base__detalle\) \{\n\s*display: none;/);
+  assert.match(ARMADO, /data-detalle=\{abierto \? 'abierto' : 'cerrado'\}/);
+  // El nombre de la persona, el del marco del área.
+  for (const a of ['nutrition', 'training']) assert.match(leer(`app/pro/advisees/${a}/revisiones.tsx`), /const nombreDeLaPersona = usePersonaDelArea\(\) \?\? 'la persona';/);
   assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /#[0-9a-fA-F]{3,8}\b/, 'sin colores fuera de tokens.css');
   const tokens = leer('app/tokens.css');
   assert.equal((tokens.match(/--senal: /g) ?? []).length, 2, 'un valor por tema');
