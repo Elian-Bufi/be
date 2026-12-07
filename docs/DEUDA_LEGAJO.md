@@ -10881,7 +10881,13 @@ método; y varios detalles de lectura (la pista de las pestañas, «nada nuevo»
   versión nueva, empezar desde una plantilla o aplicar una revisión con «Ajustar» o «Sustituir» la descarta dentro de la
   misma operación, como API-PLN-07 y API-PLE-05 (DESCARTADA, con su evento y quién lo hizo), y ocupa su lugar; antes
   respondían 409 o CONTINUITY_ACTION_NOT_APPLICABLE por un borrador que el profesional ya no veía. No se pierde nada: era
-  igual a la vigente. Un borrador con algo cambiado sigue frenando como siempre. El contrato no cambia.
+  igual a la vigente. Un borrador con algo cambiado sigue frenando como siempre. El contrato no cambia. **Sin carreras**
+  (segunda revisión del PR 377): toda escritura sobre un borrador (guardar, los rangos, activar, descartar) toma primero la
+  fila del plan, que la operación que descarta ya tiene, y además el descarte y el guardado exigen la versión leída y el
+  estado BORRADOR (si no coincide ninguna fila, el 409 de siempre o la versión no editable; nada se crea). Lo prueban dos
+  pedidos en paralelo ordenados por la base (pg_stat_activity). El descarte implícito queda en la auditoría como el de
+  API-PLN-07 y API-PLE-05 (TA-63), con el motivo `COPIA_SIN_TOCAR`. Un editor abierto sobre la copia que otra pestaña
+  reemplazó recibe el 404 al guardar, no reintenta y ofrece «Abrir el actual».
   La copia congelada de la cartera (`soporte-cartera-anterior.ts`, el oráculo de la lectura por conjuntos) no se tocó: no
   conoce la regla, y su prueba siembra el borrador posterior de la persona A en blanco (trabajo empezado, pendiente para
   las dos lecturas). La regla se prueba en `test/integration/borrador-sin-tocar.int-spec.ts` (también «Ajustar el plan»,
@@ -10890,7 +10896,10 @@ método; y varios detalles de lectura (la pista de las pestañas, «nada nuevo»
   de `nutricion.int-spec.ts` dice que la segunda copia reemplaza a la primera.
 - **D-3 · Una toma vacía no se guarda.** «Guardar» queda inactivo (con el foco: `aria-disabled`) sin ninguna medición, y
   la línea de estado dice por qué: «Para guardar la toma, escribí al menos una medición.» Cuenta lo escrito, no lo que se
-  pudo leer: un campo con «7,,5» deja guardar, y «Guardar» marca ese campo con su motivo. Una fila fuera del protocolo,
+  pudo leer: un campo con «7,,5» deja guardar, y «Guardar» marca ese campo con su motivo. Sin ninguna medición escrita, salir
+  no pregunta por cambios sin guardar (no se podrían guardar). *No se hizo:* ofrecer «Descartar el borrador» de una toma
+  guardada que quedó vacía, porque la API no tiene una operación para descartar una toma en preparación (sí para crearla,
+  leerla, guardarla y registrarla); sumarla es otra decisión. Una fila fuera del protocolo,
   aunque esté a medias, sí deja guardar (y «Guardar» dice qué le falta). La cartera no cambia: sigue listando la toma en
   preparación que exista, y su oráculo siembra tomas vacías.
 - **D-4 · Lo que le falta a cada método** (`ayudas-de-la-toma.ts`): «Faltan 2 de 4 pliegues: tricipital y subescapular.»,
@@ -10920,8 +10929,10 @@ método; y varios detalles de lectura (la pista de las pestañas, «nada nuevo»
 - **D-11 · Detalles:** la pista de una pestaña va debajo y se cierra al tocarla o al cambiar de vista; mientras se lee lo
   nuevo desde la revisión va un esqueleto, no «nada nuevo registrado todavía»; la pista del Resumen de Antropometría dice
   lo que hay (sin objetivo ni plan); «1 registrada como no realizada», en singular; y en la revisión en preparación,
-  «Gráficos que lo muestran» dice cómo se suman los de Analizar (con el enlace, que lleva la vuelta) y suma lo que la bandeja gane con el
-  formulario abierto (hasta ocho, al final, sin tocar lo elegido ni sus notas).
+  «Gráficos que lo muestran» dice cómo se suman los de Analizar, con el enlace (que lleva la vuelta, olver; la ficha
+  todavía no la lee, así que Analizar no ofrece volver a la revisión), lee la bandeja de la pestaña al abrirse y suma lo que
+  esa bandeja gane mientras está abierto (hasta ocho, al final, sin tocar lo elegido ni sus notas). La bandeja vive en la
+  memoria de la pestaña: lo elegido en otra pestaña no llega.
 
 **A ratificar por Dirección.** D-1 (o su alternativa), D-2 y la siembra de la persona A en la prueba de la cartera por
 conjuntos, D-3, D-5, D-8, D-9 y D-10.

@@ -293,7 +293,7 @@ export class PlanesDeEntrenamientoService {
     let versiones = cadenaSinDescartadas(
       await tx.versionDePlanDeEntrenamiento.findMany({
         where: { planId: plan.id },
-        select: { id: true, planId: true, predecesoraId: true, estado: true, contenido: true, instantanea: { select: { contenido: true } } },
+        select: { id: true, planId: true, predecesoraId: true, estado: true, version: true, contenido: true, instantanea: { select: { contenido: true } } },
       }),
     );
     const borrador = versiones.find((v) => v.estado === 'BORRADOR');
@@ -301,10 +301,13 @@ export class PlanesDeEntrenamientoService {
       // DL-232 D-2: una copia sin tocar de la vigente (la que deja «Ajustar el plan» si se sale sin cambiar nada) no se ve
       // como pendiente, y tampoco frena: se descarta, como con API-PLE-05, y le deja su lugar a lo que se pide (una
       // versión nueva, una plantilla o la aplicación de AJUSTAR o SUSTITUIR). Un borrador con algo cambiado sigue frenando.
-      if (!(await esCopiaSinTocar(tx, 'ENTRENAMIENTO', borrador.id))) {
+      // Revisión del PR 377: lo leído es firme porque toda escritura sobre un borrador del plan (guardar, los rangos,
+      // activar, descartar) toma primero la fila del plan, que esta operación ya tiene (`planBloqueado`). Igual, el descarte
+      // exige la versión y el estado leídos: si no coincide ninguna fila, nada se descarta ni se crea (el 409 de siempre).
+      const sinTocar = await esCopiaSinTocar(tx, 'ENTRENAMIENTO', borrador.id);
+      if (!sinTocar || !(await this.descartarCopiaSinTocar(tx, borrador.id, borrador.version, p))) {
         throw new ErrorDeApi(409, CodigoDeError.RESOURCE_CONFLICT, 'Ya hay un borrador de este plan. Seguí trabajando sobre ese borrador.', { draftPlanId: borrador.id });
       }
-      await this.descartarCopiaSinTocar(tx, borrador.id, p);
       versiones = versiones.filter((v) => v.id !== borrador.id);
     }
     let contenido: ContenidoDePlanDeEntrenamiento;
@@ -486,8 +489,10 @@ export class PlanesDeEntrenamientoService {
         const contenido: ContenidoDePlanDeEntrenamiento = conLaNotacion(planificacion ? { ...conAgenda, planning: planificacion } : conAgenda, notacion);
         const evaluacion = evaluarTransicionDePlanDeEntrenamiento(v.estado, { transicion: 'GuardarBorrador', cambiosValidosComoBorrador: true });
         if (!evaluacion.permitida) throw noEditable();
-        await tx.versionDePlanDeEntrenamiento.update({
-          where: { id: v.id },
+        // Revisión del PR 377: se escribe solo sobre el borrador leído (la misma versión, todavía BORRADOR). La fila ya está
+        // tomada (`versionDelAutor`); esto lo dice también en la escritura.
+        const { count: guardadas } = await tx.versionDePlanDeEntrenamiento.updateMany({
+          where: { id: v.id, version: v.version, estado: 'BORRADOR' },
           data: {
             contenido: contenido as unknown as Prisma.InputJsonValue,
             versionDeObjetivoId: objetivo,
@@ -495,6 +500,7 @@ export class PlanesDeEntrenamientoService {
             version: v.version + 1,
           },
         });
+        if (guardadas !== 1) throw noEditable();
         await registrarEventoDeEntrenamiento(tx, {
           tipo: 'BorradorDePlanDeEntrenamientoGuardado',
           profesionalId: v.profesionalId,
@@ -645,9 +651,26 @@ export class PlanesDeEntrenamientoService {
    * DL-232 D-2: descarta una copia sin tocar de la vigente como lo hace API-PLE-05 (DESCARTADA, terminal, con su evento y
    * quién lo hizo), dentro de la operación que necesita el lugar del borrador. No se pierde nada: era igual a la vigente.
    */
-  private async descartarCopiaSinTocar(tx: Tx, versionId: string, p: { readonly profesionalId: string; readonly asesoradoId: string; readonly procedencia: Procedencia }): Promise<void> {
+  private async descartarCopiaSinTocar(tx: Tx, versionId: string, versionLeida: number, p: { readonly profesionalId: string; readonly asesoradoId: string; readonly procedencia: Procedencia }): Promise<boolean> {
     const momento = await momentoDeLaBase(tx);
-    await tx.versionDePlanDeEntrenamiento.update({ where: { id: versionId }, data: { estado: 'DESCARTADA', version: { increment: 1 } } });
+    const { count } = await tx.versionDePlanDeEntrenamiento.updateMany({ where: { id: versionId, version: versionLeida, estado: 'BORRADOR' }, data: { estado: 'DESCARTADA', version: versionLeida + 1 } });
+    if (count !== 1) return false;
+    // La auditoría, como la de API-PLE-05 (TA-63): quién descartó y cuándo, con la solicitud que lo pidió (la que necesitaba el
+    // lugar del borrador). `motivo` dice que fue el descarte de una copia sin tocar.
+    await tx.registroDeAuditoria.create({
+      data: {
+        operacion: 'API-PLE-05',
+        resultado: 'EXITO',
+        motivo: 'COPIA_SIN_TOCAR',
+        actorId: p.profesionalId,
+        sujetoId: p.asesoradoId,
+        recursoTipo: RECURSO,
+        recursoId: versionId,
+        superficie: p.procedencia.superficie,
+        requestId: p.procedencia.requestId,
+        momentoDeOcurrencia: momento,
+      },
+    });
     await registrarEventoDeEntrenamiento(tx, {
       tipo: 'BorradorDePlanDeEntrenamientoDescartado',
       profesionalId: p.profesionalId,
@@ -659,6 +682,7 @@ export class PlanesDeEntrenamientoService {
       procedencia: p.procedencia,
       momento,
     });
+    return true;
   }
 
   // ─── API-PLE-05 ────────────────────────────────────────────────────────────────────────────

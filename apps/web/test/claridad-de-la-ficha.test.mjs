@@ -91,6 +91,8 @@ test('CF-03 · la toma nueva: vacía no se guarda, cada método dice qué le fal
   // Lo escrito, no lo que se pudo leer: «7,,5» no es una toma vacía, y `revisar()` marca el campo (revisión del PR 377).
   assert.match(PREPARACION, /const algoEscritoEnLosCampos = universo\.some\(\(m\) => escritoDe\(m\)\.valor\.trim\(\) !== ''\);\n\s*const sinNadaParaGuardar = !algoEscritoEnLosCampos && libres\.length === 0;/);
   assert.match(PREPARACION, /if \(texto\.trim\(\) !== '' && leerNumero\(texto\) === null\) problemas\[idDelValor\(m\.clave\)\] = motivoDeNumeroIlegible\(texto\);/);
+  // Sin ninguna medición escrita, lo cambiado no se puede guardar: salir no pregunta por eso (revisión del PR 377).
+  assert.match(PREPARACION, /useCambiosSinGuardar\(hayCambios && !sinMedicionesEscritas, 'la toma en preparación'\);/);
   // La fecha de la toma anterior, en la misma hora local que el momento de esta (el campo `datetime-local`).
   assert.match(PREPARACION, /setAnterior\(\{ edad, fecha: paraElCampo\(detalle\.datos\.data\.occurredAt\)\.slice\(0, 10\) \}\)/);
   assert.doesNotMatch(PREPARACION, /America\/Argentina\/Buenos_Aires/);
@@ -177,6 +179,19 @@ test('CF-06 · «Plantillas» en el editor, y los textos chicos', () => {
   assert.doesNotMatch(d.COPY_PISTAS.secciones.resumenDeAntropometria, /objetivo|plan/i);
   // «1 registrada como no realizada», en singular.
   assert.match(leer('app/pro/advisees/seguimiento/informacion.tsx'), /contar\(conCalidad\('SESSION_NOT_COMPLETED'\), 'registrada como no realizada', 'registradas como no realizadas'\)/);
+});
+
+test('CF-07 · revisión del PR 377: el editor abierto sobre un borrador que otra pestaña reemplazó lo dice y ofrece abrir el actual', () => {
+  assert.match(d.COPY_GUARDADO.reemplazado, /^Este borrador se reemplazó en otra pestaña/);
+  assert.equal(d.COPY_GUARDADO.abrirElActual, 'Abrir el actual');
+  for (const archivo of ['app/pro/advisees/nutrition/editor.tsx', 'app/pro/advisees/training/editor.tsx']) {
+    const editor = leer(archivo);
+    // Un 404 al guardar no se reintenta ni se toma por un fallo de red: se dice, y el autoguardado se detiene.
+    assert.match(editor, /if \(r\.tipo === 'API' && r\.codigo === 'RESOURCE_NOT_FOUND'\) \{\n\s*setGuardando\(false\);\n\s*setReemplazado\(true\);/, archivo);
+    assert.match(editor, /!conflicto && !reemplazado &&/, archivo);
+    // «Abrir el actual» vuelve a leer el plan (el borrador que quedó).
+    assert.match(editor, /<p data-borrador-reemplazado>\{COPY_GUARDADO\.reemplazado\}<\/p>[\s\S]{0,200}onDescartado\(\);[\s\S]{0,80}\{COPY_GUARDADO\.abrirElActual\}/, archivo);
+  }
 });
 
 test('CF · los textos nuevos no califican: sin «cumplimiento», «adherencia» ni «volumen»', () => {

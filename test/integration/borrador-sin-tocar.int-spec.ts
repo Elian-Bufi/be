@@ -16,7 +16,9 @@ import type { INestApplication } from '@nestjs/common';
 import { CarteraResponseSchema, DashboardResponseSchema, type CarteraResponse } from '@be/domain';
 import { PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
+import type { Response } from 'supertest';
 import { appDePrueba, conSesion } from './soporte-api';
+import { esperarQueEsperen, pidDeLaTransaccion } from './soporte-concurrencia';
 import { circuitoConPlanDeEntrenamientoActivo, estructuraDeEntrenamiento } from './soporte-entrenamiento';
 import { circuitoConPlanActivo, cuerpoDeRevision, estructura } from './soporte-nutricion';
 import type { Parte } from './soporte-vinculo';
@@ -121,5 +123,66 @@ describe('DL-232 D-2 · la copia sin tocar de la vigente no es un pendiente', ()
     const r = await conSesion(app, pro.token).post(`/api/v1/nutrition/reviews/${revision.reviewId}/apply`).send({ expectedVersion: 'v1' }).expect(422);
     expect(r.body.error).toMatchObject({ code: 'CONTINUITY_ACTION_NOT_APPLICABLE', details: { draftPlanId: tocado.planId } });
     expect((await prisma.versionDePlanNutricional.findUniqueOrThrow({ where: { id: tocado.planId } })).estado).toBe('BORRADOR');
+  });
+
+  it('el descarte implícito queda en la auditoría, como API-PLN-07 (TA-63)', async () => {
+    const c = await circuitoConPlanActivo(app, etiqueta());
+    const copia = (await conSesion(app, c.pro.token).post(`/api/v1/advisees/${c.ase.id}/nutrition/plans`).send({ objectiveVersionId: c.objectiveVersionId, basedOnPlanId: c.planId }).expect(201)).body.data;
+    await conSesion(app, c.pro.token).post(`/api/v1/advisees/${c.ase.id}/nutrition/plans`).send({ objectiveVersionId: c.objectiveVersionId, basedOnPlanId: c.planId }).expect(201);
+    expect(await prisma.registroDeAuditoria.count({ where: { operacion: 'API-PLN-07', resultado: 'EXITO', motivo: 'COPIA_SIN_TOCAR', recursoId: copia.planId, actorId: c.pro.id } })).toBe(1);
+  });
+});
+
+/**
+ * Revisión del PR 377 · el descarte implícito frente al guardado del editor, en paralelo. El orden lo pone la base: una
+ * transacción de la prueba retiene la fila del plan, cada pedido sale cuando el anterior ya quedó esperando
+ * (`pg_stat_activity`), y al soltarla siguen en ese orden. Sin pausas.
+ */
+describe('Revisión del PR 377 · el descarte implícito y el guardado no se pisan', () => {
+  async function enOrden(versionId: string, pedidos: readonly (() => Promise<Response>)[]): Promise<Response[]> {
+    const { planId } = await prisma.versionDePlanNutricional.findUniqueOrThrow({ where: { id: versionId }, select: { planId: true } });
+    const enviados: Promise<Response>[] = [];
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT 1 FROM "plan_nutricional" WHERE "id" = ${planId}::uuid FOR UPDATE`;
+        const pid = await pidDeLaTransaccion(tx);
+        for (const [i, pedido] of pedidos.entries()) {
+          enviados.push(pedido());
+          await esperarQueEsperen(prisma, i + 1, { que: `${i + 1} pedidos esperando la fila del plan (la retiene el proceso ${pid})` });
+        }
+      },
+      { timeout: 40_000, maxWait: 10_000 },
+    );
+    return Promise.all(enviados);
+  }
+
+  it('el guardado llega primero: el borrador queda con el cambio y la versión nueva da 409 (no se pierde nada)', async () => {
+    const c = await circuitoConPlanActivo(app, etiqueta());
+    const copia = (await conSesion(app, c.pro.token).post(`/api/v1/advisees/${c.ase.id}/nutrition/plans`).send({ objectiveVersionId: c.objectiveVersionId, basedOnPlanId: c.planId }).expect(201)).body.data;
+    const [guardado, nueva] = await enOrden(copia.planId, [
+      () => conSesion(app, c.pro.token).patch(`/api/v1/nutrition/plans/${copia.planId}`).send({ expectedVersion: copia.version, changes: estructura(c.arroz, c.pollo) }).then((r) => r),
+      () => conSesion(app, c.pro.token).post(`/api/v1/advisees/${c.ase.id}/nutrition/plans`).send({ objectiveVersionId: c.objectiveVersionId, basedOnPlanId: c.planId }).then((r) => r),
+    ]);
+    expect(guardado!.status).toBe(200);
+    expect(nueva!.status).toBe(409);
+    expect(nueva!.body.error).toMatchObject({ code: 'RESOURCE_CONFLICT', details: { draftPlanId: copia.planId } });
+    expect((await prisma.versionDePlanNutricional.findUniqueOrThrow({ where: { id: copia.planId } })).estado).toBe('BORRADOR');
+    expect(await prisma.versionDePlanNutricional.count({ where: { plan: { asesoradoId: c.ase.id }, estado: 'BORRADOR' } })).toBe(1);
+  });
+
+  it('la versión nueva llega primero: descarta la copia y el guardado sobre la descartada no escribe (404, como lo descartado)', async () => {
+    const c = await circuitoConPlanActivo(app, etiqueta());
+    const copia = (await conSesion(app, c.pro.token).post(`/api/v1/advisees/${c.ase.id}/nutrition/plans`).send({ objectiveVersionId: c.objectiveVersionId, basedOnPlanId: c.planId }).expect(201)).body.data;
+    const antes = await prisma.versionDePlanNutricional.findUniqueOrThrow({ where: { id: copia.planId } });
+    const [nueva, guardado] = await enOrden(copia.planId, [
+      () => conSesion(app, c.pro.token).post(`/api/v1/advisees/${c.ase.id}/nutrition/plans`).send({ objectiveVersionId: c.objectiveVersionId, basedOnPlanId: c.planId }).then((r) => r),
+      () => conSesion(app, c.pro.token).patch(`/api/v1/nutrition/plans/${copia.planId}`).send({ expectedVersion: copia.version, changes: estructura(c.arroz, c.pollo) }).then((r) => r),
+    ]);
+    expect(nueva!.status).toBe(201);
+    expect(guardado!.status).toBe(404);
+    const despues = await prisma.versionDePlanNutricional.findUniqueOrThrow({ where: { id: copia.planId } });
+    expect(despues.estado).toBe('DESCARTADA');
+    expect(despues.contenido).toEqual(antes.contenido);
+    expect(await prisma.versionDePlanNutricional.count({ where: { plan: { asesoradoId: c.ase.id }, estado: 'BORRADOR' } })).toBe(1);
   });
 });

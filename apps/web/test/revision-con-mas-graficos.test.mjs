@@ -178,12 +178,13 @@ test('RMG-06 · pedido del 2026-12-07: lo que la bandeja gana con el formulario 
   // Uno que ya estaba elegido no se duplica.
   assert.equal(N.sumarAlFinal(elegidos, [analisis(CRUCE, 'otra nota')]).length, 2);
   assert.equal(N.sumarAlFinal(elegidos, [analisis(CRUCE, 'otra nota')])[1].note, '', 'y su nota no se pisa');
-  // La pantalla: se suscribe a la bandeja, la vuelve a leer al volver el foco o la visibilidad, y suma con una función
-  // (sobre lo último elegido, sin pisar una nota que se esté escribiendo).
+  // La pantalla: se suscribe a la bandeja de la pestaña (la lee al montar y cuando cambia) y suma con una función (sobre lo
+  // último elegido, sin pisar una nota que se esté escribiendo). La bandeja vive en la memoria de la pestaña: volver a la
+  // ventana no trae nada de otra, así que no se escucha el foco ni la visibilidad (revisión del PR 377).
   const adjuntos = leer('app/pro/advisees/seguimiento/graficos-adjuntos.tsx');
   assert.match(adjuntos, /const bandeja = useBandeja\(lectura\.asesoradoId, area\);/);
-  assert.match(adjuntos, /window\.addEventListener\('focus', releerLaBandeja\);/);
-  assert.match(adjuntos, /document\.addEventListener\('visibilitychange', alVolver\);/);
+  assert.match(adjuntos, /useEffect\(\(\) => \{\n\s*releerLaBandeja\(\);\n\s*\}, \[bandeja, releerLaBandeja\]\);/);
+  assert.doesNotMatch(adjuntos, /addEventListener\('focus'|visibilitychange/);
   assert.match(adjuntos, /onCambiar\(\(antes\) => sumarAlFinal\(antes, nuevos\)\);/);
   // El camino a Analizar, dicho en el formulario, con un enlace interno (pasa por la guardia de la salida).
   assert.match(adjuntos, /Para sumar gráficos de Analizar, tocá «Para la revisión» en cada uno antes de empezar la revisión\./);

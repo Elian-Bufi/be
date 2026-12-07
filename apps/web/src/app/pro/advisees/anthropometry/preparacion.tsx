@@ -381,7 +381,10 @@ function Preparacion({
   const libresConValor = libres.filter((f) => f.metric.trim() && leerNumero(f.value) !== null).length;
   const algoEscrito = Object.values(escritos).some((e) => e.valor.trim() !== '') || libres.length > 0 || contexto.trim() !== '';
   const hayCambios = borrador ? guardadoComo !== null && firma({ momento, protocolo, origen, contexto, escritos, libres }) !== guardadoComo : algoEscrito;
-  useCambiosSinGuardar(hayCambios, 'la toma en preparación');
+  // Revisión del PR 377: sin ninguna medición escrita, lo cambiado no se puede guardar (D-3), así que salir no pregunta por
+  // eso: lo guardado antes sigue como estaba.
+  const sinMedicionesEscritas = !Object.values(escritos).some((e) => e.valor.trim() !== '') && libres.length === 0;
+  useCambiosSinGuardar(hayCambios && !sinMedicionesEscritas, 'la toma en preparación');
 
   // ── La figura: qué familia y qué figura se miran (en la dirección; no son un dato y no se guardan) ─────────────────
   const claves = useMemo(() => metricas.map((m) => m.clave), [metricas]);

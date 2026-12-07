@@ -162,9 +162,10 @@ export function EleccionDeGraficos({
   const [deLaBandejaAlEmpezar, setDeLaBandejaAlEmpezar] = useState<readonly Candidato[]>(() => valor.filter(esDeLaBandeja).map(comoCandidato));
   const candidatos: readonly Candidato[] = [...DE_LA_TARJETA[area].map((chart): Candidato => ({ chart })), ...deLaBandejaAlEmpezar];
 
-  // Pedido de Elián del 2026-12-07: si la bandeja gana gráficos con el formulario abierto (un «Para la revisión» en esta
-  // pestaña, o al volver a ella), se suman al final, como candidatos y elegidos, hasta el tope; lo elegido no se toca. Lo
-  // que estaba en la bandeja al abrirse cuenta como visto: lo que el profesional sacó del formulario no vuelve.
+  // Pedido de Elián del 2026-12-07: si la bandeja de esta pestaña gana gráficos con el formulario abierto, se suman al
+  // final, como candidatos y elegidos, hasta el tope; lo elegido no se toca. Lo que estaba en la bandeja al abrirse cuenta
+  // como visto: lo que el profesional sacó del formulario no vuelve. La bandeja vive en la memoria de la pestaña: lo que se
+  // elija en otra pestaña no llega acá (revisión del PR 377).
   const vistos = useRef<Set<string> | null>(null);
   if (vistos.current === null) vistos.current = new Set([...valor, ...graficosDeLaBandeja(lectura.asesoradoId, area)].map((g) => claveDelGraficoAdjunto(g)));
   const bandeja = useBandeja(lectura.asesoradoId, area);
@@ -181,17 +182,6 @@ export function EleccionDeGraficos({
   useEffect(() => {
     releerLaBandeja();
   }, [bandeja, releerLaBandeja]);
-  useEffect(() => {
-    const alVolver = () => {
-      if (document.visibilityState === 'visible') releerLaBandeja();
-    };
-    window.addEventListener('focus', releerLaBandeja);
-    document.addEventListener('visibilitychange', alVolver);
-    return () => {
-      window.removeEventListener('focus', releerLaBandeja);
-      document.removeEventListener('visibilitychange', alVolver);
-    };
-  }, [releerLaBandeja]);
   const conAnalizar = deLaBandejaAlEmpezar.some((g) => g.chart === 'ANALYSIS');
   const conResumen = deLaBandejaAlEmpezar.some((g) => g.chart !== 'ANALYSIS');
   const elegidoDe = (c: Candidato): GraficoAdjunto | null => valor.find((g) => claveDelGraficoAdjunto(g) === claveDelGraficoAdjunto(c)) ?? null;
