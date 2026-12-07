@@ -37,6 +37,7 @@ describe('leerEntorno — TEST-RUN-004 validación de configuración', () => {
       proveedores: { openFoodFactsUrl: 'https://world.openfoodfacts.org', wgerUrl: 'https://wger.de', presupuestoMs: 5000 },
       mediosAlmacen: 'postgres',
       evidenciaVisualExigida: false,
+      fotosDeChequeo: { activas: false, profesionales: null },
       avisos: { canal: 'desactivado', expoUrl: 'https://exp.host', expoToken: null, presupuestoMs: 5000 },
       secretoDeTareas: null,
       google: { clientIds: [], jwksUrl: 'https://www.googleapis.com/oauth2/v3/certs', presupuestoMs: 5000 },
@@ -44,6 +45,23 @@ describe('leerEntorno — TEST-RUN-004 validación de configuración', () => {
       correo: null,
       contacto: { soporte: null, privacidad: null },
     });
+  });
+
+  it('DL-235 · BE_FOTOS_DE_CHEQUEO: apagada por defecto; true la prende; la lista de profesionales, en minúsculas; otro valor no arranca y el mensaje no lo repite', () => {
+    const pro = '2F8FA677-663E-43BB-B043-19A1057D8873';
+    expect(leerEntorno({ ...BASE, BE_FOTOS_DE_CHEQUEO: 'true' }).fotosDeChequeo).toEqual({ activas: true, profesionales: null });
+    expect(leerEntorno({ ...BASE, BE_FOTOS_DE_CHEQUEO: 'false' }).fotosDeChequeo).toEqual({ activas: false, profesionales: null });
+    expect(leerEntorno({ ...BASE, BE_FOTOS_DE_CHEQUEO: 'true', BE_FOTOS_DE_CHEQUEO_PROFESIONALES: ` ${pro} ,` }).fotosDeChequeo).toEqual({ activas: true, profesionales: new Set([pro.toLowerCase()]) });
+    for (const [variable, otro] of [['BE_FOTOS_DE_CHEQUEO', 'si-prendida'], ['BE_FOTOS_DE_CHEQUEO_PROFESIONALES', 'lic-paz-sintetica']] as const) {
+      let mensaje = '';
+      try {
+        leerEntorno({ ...BASE, [variable]: otro });
+      } catch (e) {
+        mensaje = (e as Error).message;
+      }
+      expect(mensaje).toContain(variable);
+      expect(mensaje).not.toContain(otro);
+    }
   });
 
   it('UF-03 · el correo de BE: sin proveedor, apagado; con proveedor, la clave y el remitente también; https en producción; el mensaje no repite la clave', () => {

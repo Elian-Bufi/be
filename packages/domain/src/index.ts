@@ -273,3 +273,6 @@ export * from './lo-registrado-por-comida';
 export * from './resumen-del-area';
 // DL-228 (Dirección, 2026-12-06): la opción de receta se edita para la persona sin tocar la receta.
 export * from './receta-adaptada';
+// DL-235 (a ratificar; Dirección, 2026-12-07): las fotos de chequeo (familia FCH) y su permiso propio por profesional.
+export * from './fotos-de-chequeo';
+export * from './contratos-fotos-de-chequeo';

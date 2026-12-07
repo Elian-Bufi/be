@@ -54,13 +54,18 @@ export const LoQueSeComparteSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('PREVIOUS_HISTORY'), ...Base, relationshipId: IdOpaco, professional: ResumenDeActorSchema, area: AlcanceSchema }),
   /** Los hábitos, para un profesional. */
   z.strictObject({ kind: z.literal('HABITS'), ...Base, recipient: ResumenDeActorSchema }),
+  /**
+   * DL-235 (a ratificar) · las fotos de chequeo, para un profesional: un permiso propio, que nunca viene preseleccionado.
+   * Solo a un cliente que declara `check-in-photos-1`, con la función prendida (la APK anterior no lo conoce).
+   */
+  z.strictObject({ kind: z.literal('CHECK_IN_PHOTOS'), ...Base, recipient: ResumenDeActorSchema }),
 ]);
 export type LoQueSeCompartePorApi = z.infer<typeof LoQueSeComparteSchema>;
 
 /** El texto que se acepta, con su id y su hash (08 §12.2). `kind` dice de qué acto es. */
 export const TextoDeLoQueSeComparteSchema = z.strictObject({
   id: IdOpaco,
-  kind: z.enum(['HEALTH_DATA', 'AREA_CONSENT', 'SUMMARY', 'SUMMARY_AND_PLAN', 'PREVIOUS_HISTORY', 'HABITS']),
+  kind: z.enum(['HEALTH_DATA', 'AREA_CONSENT', 'SUMMARY', 'SUMMARY_AND_PLAN', 'PREVIOUS_HISTORY', 'HABITS', 'CHECK_IN_PHOTOS']),
   title: z.string(),
   text: z.string(),
   textHash: z.string().regex(/^[0-9a-f]{64}$/),

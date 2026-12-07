@@ -112,6 +112,9 @@ enum TipoDeTexto {
   /// DL-163 D-13, ampliada; Dirección, 2026-11-07: el texto del nivel «resumen y plan». Una propuesta, pendiente de
   /// validación jurídica.
   RESUMENES_Y_PLAN_COMPARTIDOS
+  /// DL-235 (a ratificar): «Compartir mis fotos de chequeo con un profesional», el permiso propio de las fotos. Una
+  /// propuesta, a ratificar por Dirección y pendiente de validación jurídica.
+  FOTOS_DE_CHEQUEO_COMPARTIDAS
 }
 
 /// 08 §12.4 — actos registrables tipificados de la Relación A (A1, A2, A3).
@@ -311,6 +314,10 @@ model Identidad {
   destinatarioDeResumenes    DestinatarioDeResumenes[] @relation("DestinatarioDeResumenesDelProfesional")
   pedidosDeAccesoAPlanHechos PedidoDeAccesoAPlan[]     @relation("PedidoDeAccesoAPlanDelProfesional")
   pedidosDeAccesoAPlanRecibidos PedidoDeAccesoAPlan[]  @relation("PedidoDeAccesoAPlanALaPersona")
+  /// DL-235 (a ratificar): los chequeos de fotos de la persona y el permiso propio de las fotos, de quien lo da y de quien lo recibe.
+  chequeosCorporales               ChequeoCorporal[]               @relation("ChequeoCorporalDeLaPersona")
+  autorizacionesDeFotosDadas       AutorizacionDeFotosDeChequeo[]  @relation("AutorizacionDeFotosDeLaPersona")
+  autorizacionesDeFotosRecibidas   AutorizacionDeFotosDeChequeo[]  @relation("AutorizacionDeFotosDelProfesional")
 
   // WP-USO-FINAL, UF-04 (DL-169; UF-D7): los cambios del nombre profesional, del profesional y del administrador que los hizo.
   cambiosDeNombreProfesional CambioDeNombreProfesional[] @relation("CambioDeNombreDelProfesional")
@@ -545,6 +552,8 @@ model VersionDeTexto {
   autorizacionesDeResumenes AutorizacionDeResumenes[]
   /// Dirección, 2026-11-07 (un texto por nivel): los textos aceptados por nivel que nombran esta versión.
   textosAceptadosDeResumenes TextoAceptadoDeResumenes[]
+  /// DL-235: las versiones del permiso de las fotos de chequeo que aceptaron este texto.
+  autorizacionesDeFotos      AutorizacionDeFotosDeChequeo[]
 
   @@map("version_de_texto")
 }
@@ -3840,6 +3849,9 @@ enum FinalidadDeMedio {
   /// lo subió y Administración al revisar el pedido. Entró en su propia migración, como REFERENCIA_DE_EJERCICIO.
   CERTIFICADO_PROFESIONAL
   FOTO_DE_PERFIL
+  /// DL-235 (a ratificar): una foto de chequeo de la persona (frente, perfil o espalda). Siempre aportada por ella y sin
+  /// autoría (CHECK); la agrupa un chequeo (`foto_de_chequeo`). Entró en su propia migración, como las anteriores.
+  FOTO_DE_CHEQUEO
 }
 
 /// DL-120: PENDIENTE (intención sin bytes) → DISPONIBLE (subido y recodificado) → SUPRIMIDO (bytes borrados). Trigger.
@@ -3957,6 +3969,8 @@ model Medio {
   recodificacion     RecodificacionDeMedio?
   /// DL-218: los pedidos para ser profesional que lo llevan como certificado.
   pedidosQueLoCitan  PedidoParaSerProfesional[]      @relation("CertificadoDelPedido")
+  /// DL-235: la foto de chequeo que lo usa, si es una.
+  fotoDeChequeo      FotoDeChequeo?
 
   @@index([propietarioId, finalidad, estado])
   /// DL-191 (REC-D04): una sola copia por huella. La imagen de una receta que se sube de nuevo se busca por su dueño y el
@@ -5557,4 +5571,88 @@ model AutorizacionDeHistoriaAnterior {
   @@unique([alcanceDeVinculoId, version], map: "autorizacion_de_historia_anterior_componente_version_key")
   @@index([asesoradoId])
   @@map("autorizacion_de_historia_anterior")
+}
+
+// ─── DL-235 (a ratificar; Dirección aprobó la función el 2026-12-07): las fotos de chequeo ─────────────────────────────
+// RF-INF-08 y 09, RN-INF-04 y 06, RNF-INF-04 y 05. packages/domain/src/fotos-de-chequeo.ts y contratos-fotos-de-chequeo.ts.
+// Lo que Prisma no modela (solo agregar, la forma de cada fila, quién es dueño de qué y el orden de las versiones) está en
+// los triggers y CHECK de la migración 20261207120100_fotos_de_chequeo.
+
+/// DL-235: la pose de una foto de chequeo (API: FRONT, SIDE, BACK).
+enum PoseDeChequeo {
+  FRENTE
+  PERFIL
+  ESPALDA
+}
+
+/// DL-235: un chequeo de la persona: una fecha y de una a tres fotos, una por pose. Solo se agrega; borrarlo deja la fila
+/// con su momento de supresión (después de suprimir todas sus fotos) para que quien lo citó sepa que se retiró.
+model ChequeoCorporal {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  asesoradoId        String    @map("asesorado_id") @db.Uuid
+  /// La fecha del chequeo, en la zona de la persona.
+  fecha              DateTime  @db.Date
+  procedencia        Json
+  momentoDeRegistro  DateTime  @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+  momentoDeSupresion DateTime? @map("momento_de_supresion") @db.Timestamptz(3)
+
+  asesorado Identidad       @relation("ChequeoCorporalDeLaPersona", fields: [asesoradoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  fotos     FotoDeChequeo[]
+
+  @@index([asesoradoId, fecha])
+  @@map("chequeo_corporal")
+}
+
+/// DL-235: una foto de un chequeo, un medio de finalidad FOTO_DE_CHEQUEO del mismo dueño. Borrarla suprime el medio (se
+/// borran sus bytes, `AlmacenDeMedios`) y deja esta fila con su momento de supresión: una revisión que la citó dice «foto
+/// retirada». No se elimina ni se reescribe (trigger).
+model FotoDeChequeo {
+  id                 String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  chequeoId          String        @map("chequeo_id") @db.Uuid
+  pose               PoseDeChequeo
+  medioId            String        @unique @map("medio_id") @db.Uuid
+  momentoDeRegistro  DateTime      @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+  momentoDeSupresion DateTime?     @map("momento_de_supresion") @db.Timestamptz(3)
+
+  chequeo ChequeoCorporal @relation(fields: [chequeoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  medio   Medio           @relation(fields: [medioId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([chequeoId, pose])
+  @@map("foto_de_chequeo")
+}
+
+/// DL-235: ACTIVA (la persona se las comparte a ese profesional) o RETIRADA. Sin retorno: volver a darla es otra versión.
+enum EstadoDeAutorizacionDeFotos {
+  ACTIVA
+  RETIRADA
+}
+
+/// DL-235: «Compartir mis fotos de chequeo con un profesional», el permiso propio de las fotos, aparte de A3, de B2 y de
+/// todo lo demás que se comparte (DL-176), por persona y por profesional. Versionado: cada cambio (darlo, retirarlo) es una
+/// fila que sucede a la anterior del mismo par. La ACTIVA guarda el texto aceptado con su hash (08 §12.2); la da y la
+/// retira siempre la persona (`actor_id` = `asesorado_id`), y solo a un profesional con quien tiene un vínculo. Solo se agrega.
+model AutorizacionDeFotosDeChequeo {
+  id                  String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  asesoradoId         String                      @map("asesorado_id") @db.Uuid
+  profesionalId       String                      @map("profesional_id") @db.Uuid
+  version             Int
+  predecesoraId       String?                     @unique @map("predecesora_id") @db.Uuid
+  estado              EstadoDeAutorizacionDeFotos
+  versionDeTextoId    String?                     @map("version_de_texto_id")
+  hashDelTexto        String?                     @map("hash_del_texto")
+  actorId             String                      @map("actor_id") @db.Uuid
+  procedencia         Json
+  momentoDeOcurrencia DateTime                    @map("momento_de_ocurrencia") @db.Timestamptz(3)
+  momentoDeRegistro   DateTime                    @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  asesorado      Identidad                     @relation("AutorizacionDeFotosDeLaPersona", fields: [asesoradoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  profesional    Identidad                     @relation("AutorizacionDeFotosDelProfesional", fields: [profesionalId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  predecesora    AutorizacionDeFotosDeChequeo? @relation("SucesionDeAutorizacionDeFotos", fields: [predecesoraId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sucesora       AutorizacionDeFotosDeChequeo? @relation("SucesionDeAutorizacionDeFotos")
+  versionDeTexto VersionDeTexto?               @relation(fields: [versionDeTextoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([asesoradoId, profesionalId, version], map: "autorizacion_de_fotos_par_version_key")
+  @@index([profesionalId])
+  @@index([versionDeTextoId])
+  @@map("autorizacion_de_fotos_de_chequeo")
 }

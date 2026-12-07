@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
+  CAPACIDAD_FOTOS_DE_CHEQUEO,
   CodigoDeError,
   CompartirLoElegidoRequestSchema,
   DejarDeCompartirUnaCosaRequestSchema,
@@ -23,7 +24,10 @@ import {
   type Procedencia,
 } from '@be/domain';
 import type { Prisma } from '@prisma/client';
+import { fotosDeChequeoDe, type Entorno } from '../config/entorno';
+import { ENTORNO } from '../config/tokens';
 import { tieneA3Vigente } from '../consentimiento/a3-del-titular';
+import { agregarVersionDelPermiso, permisosDeLaPersona, RECURSO_DEL_PERMISO, retirarElPermiso, tomarLasFotos } from '../fotos-de-chequeo/persistencia';
 import { otorgarA3EnTransaccion } from '../consentimiento/consentimiento-de-salud.service';
 import { otorgarB2EnTransaccion } from '../consentimiento/consentimiento-profesional.service';
 import {
@@ -50,7 +54,7 @@ import {
 } from '../resumenes/resumenes-de-la-persona';
 import type { ActorAutenticado } from '../sesion/sesion.guard';
 import { EjecutorDeCompartir, esUuid } from './ejecutor';
-import { itemsApi, leerLoQueSeComparte, textosApi, TEXTOS_PARA_COMPARTIR } from './lectura';
+import { itemsApi, leerLoQueSeComparte, textosApi, TEXTOS_PARA_COMPARTIR, type FotosEnLaLectura } from './lectura';
 
 type Tx = Prisma.TransactionClient;
 
@@ -87,6 +91,7 @@ export class CompartirService {
   constructor(
     private readonly ejecutor: EjecutorDeCompartir,
     private readonly auditoria: AuditoriaService,
+    @Inject(ENTORNO) private readonly entorno: Entorno,
   ) {}
 
   // ─── API-CMP-01 · lo que puedo compartir y lo que ya comparto ────────────────────────────────
@@ -105,7 +110,7 @@ export class CompartirService {
         if (alAceptar !== null && !(esUuid(alAceptar) && (await esDeLaPersona(tx, personaId, alAceptar)))) {
           throw this.ejecutor.noRevelable({ operacion: 'API-CMP-01', actorId: personaId, recurso }, ctx);
         }
-        const leido = await leerLoQueSeComparte(tx, personaId);
+        const leido = await leerLoQueSeComparte(tx, personaId, this.fotosEnLaLectura(ctx));
         const items = loQueSePuedeCompartir(leido.estado, alAceptar);
         return { data: { relationshipId: alAceptar, version: versionDeLoQueSeComparte(leido.estado), items: itemsApi(items, leido), texts: textosApi(items, leido.textosDeB2) } };
       },
@@ -156,9 +161,11 @@ export class CompartirService {
           await tomarLosPedidosDePlan(tx, personaId);
         }
         if (tipos.has('PREVIOUS_HISTORY')) await tomarLaHistoriaAnterior(tx, personaId, 'escribir');
+        // DL-235: el de las fotos de chequeo, al final: una lectura del profesional en curso termina antes.
+        if (tipos.has('CHECK_IN_PHOTOS')) await tomarLasFotos(tx, personaId, 'escribir');
 
         // 2) Lo de ahora, con los cerrojos tomados: tiene que ser lo que se vio.
-        const leido = await leerLoQueSeComparte(tx, personaId);
+        const leido = await leerLoQueSeComparte(tx, personaId, this.fotosEnLaLectura(ctx));
         if (versionDeLoQueSeComparte(leido.estado) !== pedido.expectedVersion) throw errores.conflictoDeVersion();
         const items = loQueSePuedeCompartir(leido.estado, alAceptar);
         const revision = revisarLaEleccion(items, pedido.choices, pedido.acceptedTextIds);
@@ -193,6 +200,17 @@ export class CompartirService {
           if (ultima?.estado === 'VIGENTE') continue;
           const fila = await agregarVersionDeLaHistoria(tx, { componente: { id: i.componenteId, profesionalId: i.profesionalId, alcance: i.area }, personaId, anterior: ultima, estado: 'VIGENTE', procedencia, momento });
           await auditar('AutorizacionDeHistoriaAnterior', fila.id);
+        }
+        // DL-235: el permiso propio de las fotos de chequeo, una versión ACTIVA por profesional elegido, con su texto.
+        const fotos = elegidos.filter((i) => i.tipo === 'CHECK_IN_PHOTOS');
+        if (fotos.length > 0) {
+          const permisos = await permisosDeLaPersona(tx, personaId);
+          const texto = VERSION_VIGENTE.FOTOS_DE_CHEQUEO_COMPARTIDAS;
+          for (const i of fotos) {
+            const anterior = permisos.get(i.profesionalId)?.fila ?? null;
+            const fila = await agregarVersionDelPermiso(tx, { personaId, profesionalId: i.profesionalId, anterior, estado: 'ACTIVA', texto: { id: texto.id, hash: texto.hash }, procedencia, momento });
+            await auditar(RECURSO_DEL_PERMISO, fila.id);
+          }
         }
         return {
           estadoHttp: 200,
@@ -251,12 +269,17 @@ export class CompartirService {
       efecto: async (tx, pedido, procedencia) => {
         const personaId = actor.identidadId;
         const k = leerClave(pedido.key);
-        if (k === null || (k.tipo !== 'SUMMARY' && k.tipo !== 'HABITS')) throw errores.solicitudInvalida([{ code: 'INVALID_VALUE', path: 'key' }]);
+        if (k === null || (k.tipo !== 'SUMMARY' && k.tipo !== 'HABITS' && k.tipo !== 'CHECK_IN_PHOTOS')) throw errores.solicitudInvalida([{ code: 'INVALID_VALUE', path: 'key' }]);
         // Un profesional que nunca la acompañó (ajeno o inexistente): el mismo 404.
         const recurso = { tipo: 'Identidad', id: k.profesionalId };
         const conVinculo = await tx.vinculo.findFirst({ where: { profesionalId: k.profesionalId, asesoradoId: personaId }, select: { id: true } });
         if (!conVinculo) throw this.ejecutor.noRevelable({ operacion: 'API-CMP-03', actorId: personaId, recurso }, ctx);
-        const retirado = k.tipo === 'SUMMARY' ? await this.retirarLoDeUnArea(tx, personaId, k.profesionalId, k.area, procedencia) : await this.retirarLosHabitos(tx, personaId, k.profesionalId, procedencia);
+        const retirado =
+          k.tipo === 'SUMMARY'
+            ? await this.retirarLoDeUnArea(tx, personaId, k.profesionalId, k.area, procedencia)
+            : k.tipo === 'HABITS'
+              ? await this.retirarLosHabitos(tx, personaId, k.profesionalId, procedencia)
+              : await this.retirarLasFotos(tx, personaId, k.profesionalId, procedencia);
         return {
           estadoHttp: 200,
           cuerpo: { data: { key: pedido.key, withdrawn: retirado !== null, withdrawnAt: retirado?.momento.toISOString() ?? null } },
@@ -299,6 +322,24 @@ export class CompartirService {
         ? await agregarVersionDeAutorizacion(tx, { personaId, anterior: vigente.fila, estado: 'RETIRADA', texto: null, renglones: [], procedencia, momento })
         : await agregarVersionDeAutorizacion(tx, { personaId, anterior: vigente.fila, estado: 'ACTIVA', texto, renglones, procedencia, momento });
     return { tipo: 'AutorizacionDeHabitos', id: fila.id, momento };
+  }
+
+  /**
+   * DL-235 · las fotos de chequeo con un profesional: una versión RETIRADA de su permiso, con el cerrojo de las fotos. Desde
+   * que confirma, ese profesional no ve ninguna (API-FCH-05 y 06 responden el 404) y las rutas que ya tenía vencen a los
+   * 15 minutos como máximo. Retirar siempre se puede, con la función prendida o no. `null` si no se las compartía.
+   */
+  private async retirarLasFotos(tx: Tx, personaId: string, profesionalId: string, procedencia: Procedencia): Promise<{ tipo: string; id: string; momento: Date } | null> {
+    await tomarLasFotos(tx, personaId, 'escribir');
+    const momento = await momentoDeLaBase(tx);
+    const fila = await retirarElPermiso(tx, { personaId, profesionalId, procedencia, momento });
+    return fila ? { tipo: RECURSO_DEL_PERMISO, id: fila.id, momento } : null;
+  }
+
+  /** DL-235 · las fotos de chequeo se ofrecen con la función prendida y a un cliente que las sabe mostrar. */
+  private fotosEnLaLectura(ctx: ContextoDeSolicitud): FotosEnLaLectura {
+    const f = fotosDeChequeoDe(this.entorno);
+    return { ofrecidas: f.activas && ctx.capacidades.has(CAPACIDAD_FOTOS_DE_CHEQUEO), profesionales: f.profesionales };
   }
 }
 

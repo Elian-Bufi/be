@@ -117,6 +117,15 @@ export const CAPACIDAD_NOTA_DEL_DIA = 'daily-log-note-1';
  */
 export const CAPACIDAD_GRAFICOS_DE_ANALIZAR = 'review-charts-2';
 
+/**
+ * DL-235 (a ratificar) · el cliente sabe mostrar las fotos de chequeo: la sección de «Mi evolución» y el permiso propio de
+ * compartirlas con un profesional (`CHECK_IN_PHOTOS`), que API-CMP-01 lista solo a quien la declara (la APK anterior valida
+ * esa respuesta con una unión estricta que no lo conoce, y sin la capacidad recibe lo de antes). Con la función apagada
+ * (`BE_FOTOS_DE_CHEQUEO`), declararla no cambia nada. La declara la APK nueva; el website no: la persona comparte sus fotos
+ * solo desde la app.
+ */
+export const CAPACIDAD_FOTOS_DE_CHEQUEO = 'check-in-photos-1';
+
 export const CAPACIDADES_CONOCIDAS = [
   CAPACIDAD_OBJETIVOS_POR_SERIE,
   CAPACIDAD_FORMULARIOS_FORMATO_3,
@@ -130,11 +139,16 @@ export const CAPACIDADES_CONOCIDAS = [
   CAPACIDAD_DATOS_DEL_PERFIL,
   CAPACIDAD_NOTA_DEL_DIA,
   CAPACIDAD_GRAFICOS_DE_ANALIZAR,
+  CAPACIDAD_FOTOS_DE_CHEQUEO,
 ] as const;
 export type CapacidadDeCliente = (typeof CAPACIDADES_CONOCIDAS)[number];
 
-/** Un valor de cabecera más largo que esto no se lee: ninguna lista válida lo necesita. */
-const LARGO_MAXIMO_DE_LA_CABECERA = 256;
+/**
+ * Un valor de cabecera más largo que esto no se lee: ninguna lista válida lo necesita. DL-235: eran 256, y con
+ * `check-in-photos-1` la lista entera de la APK nueva pasaba a 271; con 512 entran todas y las que vengan.
+ */
+export const LARGO_MAXIMO_DE_LA_CABECERA_DE_CAPACIDADES = 512;
+const LARGO_MAXIMO_DE_LA_CABECERA = LARGO_MAXIMO_DE_LA_CABECERA_DE_CAPACIDADES;
 
 /**
  * Las capacidades que declara un pedido. Sin cabecera, vacía. Lo desconocido se ignora: un cliente futuro puede declarar

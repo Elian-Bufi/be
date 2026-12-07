@@ -13,7 +13,8 @@ test('sin la cabecera, o con una que no se entiende, el cliente no declara ningu
   assert.equal(capacidadesDeclaradas(null).size, 0);
   assert.equal(capacidadesDeclaradas('').size, 0);
   assert.equal(capacidadesDeclaradas('otra-cosa').size, 0);
-  assert.equal(capacidadesDeclaradas(`${CAPACIDAD_OBJETIVOS_POR_SERIE},${'x'.repeat(300)}`).size, 0, 'una cabecera desmedida no se lee');
+  // DL-235: el tope pasó de 256 a 512 caracteres.
+  assert.equal(capacidadesDeclaradas(`${CAPACIDAD_OBJETIVOS_POR_SERIE},${'x'.repeat(600)}`).size, 0, 'una cabecera desmedida no se lee');
   assert.deepEqual([...capacidadesDeclaradas(CAPACIDAD_OBJETIVOS_POR_SERIE)], [CAPACIDAD_OBJETIVOS_POR_SERIE]);
   assert.deepEqual([...capacidadesDeclaradas(` futura-1 , ${CAPACIDAD_OBJETIVOS_POR_SERIE} `)], [CAPACIDAD_OBJETIVOS_POR_SERIE]);
   assert.deepEqual([...capacidadesDeclaradas(['futura-1', CAPACIDAD_OBJETIVOS_POR_SERIE])], [CAPACIDAD_OBJETIVOS_POR_SERIE]);

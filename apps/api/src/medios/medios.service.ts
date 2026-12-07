@@ -3,6 +3,7 @@ import {
   CuerpoVacioSchema,
   FINALIDAD_DE_ALCANCE,
   IntencionDeSubidaRequestSchema,
+  LIMITES_DE_FOTOS_DE_CHEQUEO,
   LIMITES_DE_MEDIO,
   pareceUnPdf,
   TipoDeImagenSchema,
@@ -20,9 +21,10 @@ import {
 import type { FinalidadDeMedio, Medio as FilaDeMedio, Prisma, VarianteDeMedio as VarianteEnLaBase } from '@prisma/client';
 import type { IncomingMessage } from 'node:http';
 import { DenegacionDelPdp, PdpService } from '../autorizacion/pdp.service';
-import type { Entorno } from '../config/entorno';
+import { fotosDeChequeoDe, type Entorno } from '../config/entorno';
 import { ENTORNO } from '../config/tokens';
-import { exigirA3Vigente } from '../consentimiento/a3-del-titular';
+import { exigirA3Vigente, tieneA3Vigente } from '../consentimiento/a3-del-titular';
+import { RECURSO_DE_LA_FOTO, suprimirMediosSueltos, suprimirTodasLasFotos, type QuienSuprime } from '../fotos-de-chequeo/persistencia';
 import { alcanceDeNutricion, alcancesDeLosPlanesVigentes, tieneEvidenciaVisualVigente, versionDeEvidenciaVisual } from '../consentimiento/evidencia-visual-del-alcance';
 import { esProfesionalDeEntrenamiento } from '../entrenamiento/profesional-de-entrenamiento';
 import type { ContextoDeSolicitud } from '../http/contexto';
@@ -115,6 +117,8 @@ export const FINALIDAD_HACIA_API = {
   CERTIFICADO_PROFESIONAL: 'PROFESSIONAL_CERTIFICATE',
   // DL-219: la foto de perfil de una cuenta, una por identidad.
   FOTO_DE_PERFIL: 'PROFILE_PHOTO',
+  // DL-235 (a ratificar): una foto de chequeo de la persona.
+  FOTO_DE_CHEQUEO: 'CHECK_IN_PHOTO',
 } as const satisfies Readonly<Record<FinalidadDeMedio, FinalidadApi>>;
 const FINALIDAD_DESDE_API = Object.fromEntries(Object.entries(FINALIDAD_HACIA_API).map(([b, a]) => [a, b])) as Readonly<Record<FinalidadApi, FinalidadDeMedio>>;
 export const PROCEDENCIA_HACIA_API = { GENERADA_POR_IA: 'AI_GENERATED', APORTADA_POR_LA_PERSONA: 'PERSON_PROVIDED' } as const;
@@ -134,6 +138,8 @@ const ALCANCE_DE_FINALIDAD: Readonly<Record<FinalidadDeMedio, Alcance | null>> =
   // DL-219: la foto de perfil tampoco es de ningún área (revisión de código de #363). La decisión denegada lleva siempre un
   // Alcance (la columna no admite NULL): sin el suyo, el ejecutor de medios pone su Alcance fijo, como con el certificado.
   FOTO_DE_PERFIL: null,
+  // DL-235: la foto del cuerpo es de Antropometría, para la metadata de una denegación (quién la ve lo decide su permiso).
+  FOTO_DE_CHEQUEO: 'ANTROPOMETRIA',
 };
 
 /** Cómo se audita un acceso: la foto de una comida es evidencia visual (08:395); la imagen de una receta, un medio. */
@@ -141,6 +147,17 @@ const RECURSO_DE_FOTO = 'EVIDENCIA_VISUAL';
 const RECURSO_DE_MEDIO = 'Medio';
 /** DL-218: el certificado de un pedido para ser profesional se audita como tal. */
 export const RECURSO_DE_CERTIFICADO = 'CertificadoProfesional';
+
+/** Cómo se audita un medio según su finalidad: la evidencia visual, el certificado, la foto de chequeo o un medio. */
+function recursoDeAuditoria(finalidad: FinalidadDeMedio): string {
+  if (finalidad === 'EVIDENCIA_DE_INGESTA') return RECURSO_DE_FOTO;
+  if (finalidad === 'CERTIFICADO_PROFESIONAL') return RECURSO_DE_CERTIFICADO;
+  if (finalidad === 'FOTO_DE_CHEQUEO') return RECURSO_DE_LA_FOTO;
+  return RECURSO_DE_MEDIO;
+}
+
+/** Las finalidades que son un dato de su dueño: su auditoría lleva al dueño como sujeto. */
+const ES_DATO_DEL_DUENO: ReadonlySet<FinalidadDeMedio> = new Set(['EVIDENCIA_DE_INGESTA', 'CERTIFICADO_PROFESIONAL', 'FOTO_DE_CHEQUEO']);
 
 /** El medio en la forma del contrato. Lo guardado solo se informa mientras está disponible. */
 export function medioApi(m: FilaDeMedio): Medio {
@@ -246,11 +263,13 @@ export class MediosService {
   crearIntencion(actor: ActorAutenticado, cuerpo: unknown, clave: string | undefined, ctx: ContextoDeSolicitud): Promise<ResultadoIdempotente> {
     rechazarTipoOTamanoNoAdmitido(cuerpo);
     const declarada = (cuerpo as { purpose?: unknown } | null)?.purpose;
+    // DL-235: con la función apagada, una foto de chequeo es una finalidad que no existe: el mismo 400 que cualquier otra.
+    if (declarada === 'CHECK_IN_PHOTO' && !fotosDeChequeoDe(this.entorno).activas) throw errores.solicitudInvalida([{ code: 'INVALID_VALUE', path: 'purpose' }]);
     return this.ejecutor.escribirIdempotente({
       operacion: 'API-MED-01',
       // La receta es UC-P10, la comida UC-P12 y el ejercicio, que se prescribe en el plan, UC-P15.
-      // DL-219: la foto de perfil es del perfil propio (UC-P25).
-      casoDeUso: declarada === 'MEAL_EVIDENCE' ? 'UC-P12' : declarada === 'EXERCISE_REFERENCE' ? 'UC-P15' : declarada === 'PROFILE_PHOTO' ? 'UC-P25' : 'UC-P10',
+      // DL-219: la foto de perfil es del perfil propio (UC-P25). DL-235: la foto de chequeo es de la persona, como su comida.
+      casoDeUso: declarada === 'MEAL_EVIDENCE' || declarada === 'CHECK_IN_PHOTO' ? 'UC-P12' : declarada === 'EXERCISE_REFERENCE' ? 'UC-P15' : declarada === 'PROFILE_PHOTO' ? 'UC-P25' : 'UC-P10',
       actor,
       ctx,
       recursoIntentado: null,
@@ -279,6 +298,13 @@ export class MediosService {
           // exige). Reemplazar la que hay pasa al subir los bytes (API-MED-02), no acá: crear la intención no es subir.
           if (pedido.provenance !== 'PERSON_PROVIDED') throw errores.validacionFallida([{ code: 'PROFILE_PHOTO_IS_PERSON_PROVIDED', path: 'provenance' }]);
           if (pedido.authorship !== null) throw errores.validacionFallida([{ code: 'PROFILE_PHOTO_WITHOUT_AUTHORSHIP', path: 'authorship' }]);
+        } else if (finalidad === 'FOTO_DE_CHEQUEO') {
+          // DL-235: una foto del cuerpo de la persona es un dato de salud: sin A3 vigente no se sube (08:406), antes que
+          // cualquier otra regla. La aporta ella y no lleva autoría (la base también lo exige). Subirla no la comparte con
+          // nadie: eso es el permiso propio de las fotos (API-CMP-02).
+          await exigirA3Vigente(tx, actor.identidadId, { bloquear: true });
+          if (pedido.provenance !== 'PERSON_PROVIDED') throw errores.validacionFallida([{ code: 'CHECK_IN_PHOTO_IS_PERSON_PROVIDED', path: 'provenance' }]);
+          if (pedido.authorship !== null) throw errores.validacionFallida([{ code: 'CHECK_IN_PHOTO_WITHOUT_AUTHORSHIP', path: 'authorship' }]);
         } else if (!(await esProfesionalDeNutricion(tx, actor.identidadId))) {
           throw errores.accionNoPermitida();
         }
@@ -302,7 +328,7 @@ export class MediosService {
           maxBytes: LIMITES_DE_MEDIO.bytesMaximos,
           expiresAt: vence.toISOString(),
         };
-        return { estadoHttp: 201, cuerpo: { data }, sujetoId: foto ? actor.identidadId : null, recurso: { tipo: foto ? RECURSO_DE_FOTO : RECURSO_DE_MEDIO, id: medio.id } };
+        return { estadoHttp: 201, cuerpo: { data }, sujetoId: ES_DATO_DEL_DUENO.has(finalidad) ? actor.identidadId : null, recurso: { tipo: recursoDeAuditoria(finalidad), id: medio.id } };
       },
     });
   }
@@ -433,8 +459,8 @@ export class MediosService {
               operacion: 'API-MED-02',
               resultado: 'EXITO',
               actorId: actualizado.propietarioId,
-              sujetoId: actualizado.finalidad === 'EVIDENCIA_DE_INGESTA' || actualizado.finalidad === 'CERTIFICADO_PROFESIONAL' ? actualizado.propietarioId : null,
-              recursoTipo: actualizado.finalidad === 'EVIDENCIA_DE_INGESTA' ? RECURSO_DE_FOTO : actualizado.finalidad === 'CERTIFICADO_PROFESIONAL' ? RECURSO_DE_CERTIFICADO : RECURSO_DE_MEDIO,
+              sujetoId: ES_DATO_DEL_DUENO.has(actualizado.finalidad) ? actualizado.propietarioId : null,
+              recursoTipo: recursoDeAuditoria(actualizado.finalidad),
               recursoId: actualizado.id,
               superficie: ctx.superficie,
               requestId: ctx.requestId,
@@ -566,7 +592,7 @@ export class MediosService {
             resultado: 'EXITO',
             actorId: actor.identidadId,
             sujetoId,
-            recursoTipo: medio.finalidad === 'EVIDENCIA_DE_INGESTA' ? RECURSO_DE_FOTO : medio.finalidad === 'CERTIFICADO_PROFESIONAL' ? RECURSO_DE_CERTIFICADO : RECURSO_DE_MEDIO,
+            recursoTipo: recursoDeAuditoria(medio.finalidad),
             recursoId: medio.id,
             superficie: ctx.superficie,
             requestId: ctx.requestId,
@@ -673,7 +699,23 @@ export class MediosService {
         return this.decidirCertificado(actor, medio, ctx);
       case 'FOTO_DE_PERFIL':
         return this.decidirFotoDePerfil(tx, actor, medio.id, medio.propietarioId, ctx);
+      case 'FOTO_DE_CHEQUEO':
+        return this.decidirFotoDeChequeo(tx, actor, medio, ctx);
     }
+  }
+
+  /**
+   * DL-235 · una foto de chequeo, por API-MED-03: solo su titular, con su A3 vigente. Un profesional la ve solo por
+   * API-FCH-06, con el permiso propio de las fotos y el PDP; por acá, como cualquier otra persona, el mismo 404 que lo
+   * inexistente. Con la función apagada, tampoco su titular.
+   */
+  private async decidirFotoDeChequeo(tx: Tx, actor: ActorAutenticado, medio: FilaDeMedio, ctx: ContextoDeSolicitud): Promise<string> {
+    const recurso = { tipo: RECURSO_DE_LA_FOTO, id: medio.id };
+    const propia = medio.propietarioId === actor.identidadId;
+    if (!propia || !fotosDeChequeoDe(this.entorno).activas || !(await tieneA3Vigente(tx, actor.identidadId))) {
+      throw this.ejecutor.noRevelable({ operacion: 'API-MED-03', actorId: actor.identidadId, recurso, sujetoId: propia ? actor.identidadId : null, alcance: 'ANTROPOMETRIA' }, ctx);
+    }
+    return actor.identidadId;
   }
 
   /**
@@ -1072,6 +1114,42 @@ export class MediosService {
   /** DL-218 · el barrido de la tarea programada: los certificados sin pedido de todas las cuentas, en su transacción. */
   barrerCertificadosSinPedido(ctx: ContextoDeSolicitud): Promise<number> {
     return this.prisma.$transaction((tx) => this.suprimirCertificadosSinPedido(tx, null, 'TAREA-RECORDATORIOS', ctx));
+  }
+
+  // ─── DL-235: las fotos de chequeo ─────────────────────────────────────────────────────────────
+
+  /**
+   * DL-235 · el barrido de la tarea programada: las fotos de chequeo subidas que ningún chequeo usa pasadas 24 horas (la
+   * persona salió de la captura sin guardar). Se borran los bytes y queda el registro, como cualquier supresión. Corre aunque
+   * la función esté apagada: lo que se subió con ella prendida no queda para siempre.
+   */
+  async barrerFotosDeChequeoSueltas(ctx: ContextoDeSolicitud): Promise<number> {
+    return this.prisma.$transaction(async (tx) => {
+      const momento = await momentoDeLaBase(tx);
+      const limite = new Date(momento.getTime() - LIMITES_DE_FOTOS_DE_CHEQUEO.horasDeUnaFotoSuelta * 60 * 60 * 1000);
+      const n = await suprimirMediosSueltos(
+        tx,
+        this.almacen,
+        { propietarioId: null, antesDe: limite },
+        { motivo: 'SIN_CHEQUEO_EN_PLAZO', fundamento: 'DL-235 · foto de chequeo subida que ningún chequeo usa, suprimida a las 24 horas (08 §18)', ejecutor: 'TAREA-RECORDATORIOS' },
+        momento,
+      );
+      if (n > 0) {
+        await this.auditoria.registrar(
+          { operacion: 'SUPRESION', resultado: 'EXITO', motivo: `${RECURSO_DE_LA_FOTO} · SIN_CHEQUEO_EN_PLAZO · ${n}`, superficie: ctx.superficie, requestId: ctx.requestId, momentoDeOcurrencia: ctx.momentoDeRecepcion },
+          tx,
+        );
+      }
+      return n;
+    });
+  }
+
+  /**
+   * DL-235 · todas las fotos de chequeo de una persona, suprimidas en la transacción de quien llama: el cierre de la cuenta
+   * y la supresión resuelta por Administración (API-ADM-17). Se borran los bytes de verdad y queda el registro de cada una.
+   */
+  async suprimirFotosDeChequeoDeLaPersona(tx: Tx, personaId: string, quien: QuienSuprime): Promise<number> {
+    return suprimirTodasLasFotos(tx, this.almacen, personaId, quien, await momentoDeLaBase(tx));
   }
 
   /**

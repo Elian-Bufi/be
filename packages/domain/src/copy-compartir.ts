@@ -47,6 +47,8 @@ export const COPY_COMPARTIR = {
     SUMMARY: (para: string, a: Alcance, de: string, conPlan: boolean) => (conPlan ? `El resumen y el plan vigente de ${area(a)} (de ${de}), para ${para}.` : `El resumen de ${area(a)} (de ${de}), para ${para}.`),
     PREVIOUS_HISTORY: (nombre: string, a: Alcance) => `Tu historia anterior de ${area(a)}, para ${nombre}: lo que pasó antes en ${area(a)} con otros profesionales.`,
     HABITS: (nombre: string) => `Tus hábitos, para ${nombre}.`,
+    /** DL-235: con su permiso propio, que nunca viene marcado. */
+    CHECK_IN_PHOTOS: (nombre: string) => `Tus fotos de chequeo, para ${nombre}: para comparar cómo cambia tu cuerpo entre dos fechas.`,
   },
   desde: (dia: string) => `Desde el ${dia}`,
   /** Lo que pide el A3 sin el A3 elegido: se dice al lado, sin esconderlo. */
@@ -76,6 +78,8 @@ export const COPY_COMPARTIR = {
   queVeDeOtrasAreas: 'Lo que ve de tus otras áreas',
   interruptorDeResumen: (a: Alcance, conPlan: boolean) => (conPlan ? `El resumen y el plan de ${area(a)}` : `El resumen de ${area(a)}`),
   interruptorDeHabitos: 'Tus hábitos',
+  /** DL-235. */
+  interruptorDeFotos: 'Tus fotos de chequeo',
   loVe: (dia: string) => `Lo ve desde el ${dia}`,
   noLoVe: 'No lo ve',
   retirando: 'Dejando de compartir…',
@@ -109,7 +113,7 @@ export function textosDeCompartir(): readonly string[] {
     C.elegir, C.ahoraNo, C.nadaElegido, C.compartiendo, C.linea.HEALTH_DATA, C.linea.HABITS('Lic. Sofía Paz'), C.desde('3/11/2026'), C.pideElA3,
     C.interruptorParaLeer('Tus hábitos, para Lic. Sofía Paz.', true), C.interruptorParaLeer('Tus hábitos, para Lic. Sofía Paz.', false), C.sugerenciaDelInterruptor(true), C.sugerenciaDelInterruptor(false),
     C.listo, C.listoDetalle, C.irAQuienVeQue, C.verVinculo, C.cambioAntes, C.actualizar, C.noSePudo, C.vinculoNoAceptado, C.nadaPendiente,
-    ...Object.values(C.tarjeta), C.queVeDeOtrasAreas, C.interruptorDeHabitos, C.loVe('3/11/2026'), C.noLoVe, C.retirando,
+    ...Object.values(C.tarjeta), C.queVeDeOtrasAreas, C.interruptorDeHabitos, C.interruptorDeFotos, C.linea.CHECK_IN_PHOTOS('Lic. Sofía Paz'), C.loVe('3/11/2026'), C.noLoVe, C.retirando,
     C.confirmarRetiro.titulo, C.confirmarRetiro.cuerpo('tus hábitos', 'Lic. Sofía Paz'), C.confirmarRetiro.confirmar,
     C.confirmarDar.titulo, C.confirmarDar.leeAntes, C.confirmarDar.confirmar, C.confirmarDar.cancelar,
     C.pedidos.titulo, C.pedidos.si, C.pedidos.ahoraNo, C.pedidos.respondido, enumerarNombres(['Lic. Paz', 'Prof. Ruiz', 'Lic. Gómez']),

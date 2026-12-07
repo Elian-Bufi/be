@@ -26,6 +26,7 @@ import { versionDeB2Aplicable } from '../consentimiento/consentimiento-profesion
 import { autorizacionVigente as autorizacionDeHabitosVigente, respuestasDeHabitos, ultimaVersionDeHabitos } from '../formularios/habitos-de-la-persona';
 import { componentesDeLaPersona, nombresDe } from '../historia-anterior/autorizaciones';
 import { autorizacionDeResumenesVigente } from '../resumenes/resumenes-de-la-persona';
+import { permisosDeLaPersona } from '../fotos-de-chequeo/persistencia';
 import { resumenDeCadena } from '../vinculo/lectura';
 
 type Tx = Prisma.TransactionClient;
@@ -45,9 +46,20 @@ export const TEXTOS_PARA_COMPARTIR = {
   resumenYPlan: VERSION_VIGENTE.RESUMENES_Y_PLAN_COMPARTIDOS.id,
   historiaAnterior: TEXTO_DE_LA_HISTORIA_ANTERIOR.id,
   habitos: VERSION_VIGENTE.HABITOS_COMPARTIDOS.id,
+  // DL-235: el permiso propio de las fotos de chequeo.
+  fotosDeChequeo: VERSION_VIGENTE.FOTOS_DE_CHEQUEO_COMPARTIDAS.id,
 } as const;
 
-export async function leerLoQueSeComparte(tx: Tx, personaId: string): Promise<LoLeido> {
+/**
+ * DL-235 · si se ofrecen las fotos de chequeo en esta lectura: la función prendida y un cliente que las sabe mostrar. Sin
+ * eso, el estado no las nombra y la versión es la de siempre (una APK anterior no recibe nada que no conozca).
+ */
+export interface FotosEnLaLectura {
+  readonly ofrecidas: boolean;
+  readonly profesionales: ReadonlySet<string> | null;
+}
+
+export async function leerLoQueSeComparte(tx: Tx, personaId: string, fotosEnLaLectura: FotosEnLaLectura = { ofrecidas: false, profesionales: null }): Promise<LoLeido> {
   const componentes = await componentesDeLaPersona(tx, personaId);
   const ids = componentes.map((c) => c.id);
   const profesionales = [...new Set(componentes.map((c) => c.profesionalId))];
@@ -109,6 +121,17 @@ export async function leerLoQueSeComparte(tx: Tx, personaId: string): Promise<Lo
     historia: ultimasDeLaHistoria,
     textos: TEXTOS_PARA_COMPARTIR,
     decisiones,
+    ...(fotosEnLaLectura.ofrecidas
+      ? {
+          fotos: {
+            ofrecidas: true,
+            profesionales: fotosEnLaLectura.profesionales,
+            porProfesional: new Map(
+              [...(await permisosDeLaPersona(tx, personaId)).entries()].map(([id, p]) => [id, { estado: p.fila.estado, version: p.fila.version, desde: p.desde.toISOString() }] as const),
+            ),
+          },
+        }
+      : {}),
   };
   return { estado, nombres, perfiles: tipoDe, textosDeB2: new Map([...porTipo.values()].map((v) => [v.id, v] as const)) };
 }
@@ -164,6 +187,7 @@ export function textosApi(items: readonly LoQueSeComparte[], textosDeB2: Readonl
     if (i.tipo === 'HEALTH_DATA') t = delCatalogo(VERSION_VIGENTE.DATOS_SALUD_BE, 'HEALTH_DATA');
     else if (i.tipo === 'SUMMARY') t = i.nivel === 'SUMMARY_AND_PLAN' ? delCatalogo(VERSION_VIGENTE.RESUMENES_Y_PLAN_COMPARTIDOS, 'SUMMARY_AND_PLAN') : delCatalogo(VERSION_VIGENTE.RESUMENES_COMPARTIDOS, 'SUMMARY');
     else if (i.tipo === 'HABITS') t = delCatalogo(VERSION_VIGENTE.HABITOS_COMPARTIDOS, 'HABITS');
+    else if (i.tipo === 'CHECK_IN_PHOTOS') t = delCatalogo(VERSION_VIGENTE.FOTOS_DE_CHEQUEO_COMPARTIDAS, 'CHECK_IN_PHOTOS');
     else if (i.tipo === 'PREVIOUS_HISTORY') {
       const h = TEXTO_DE_LA_HISTORIA_ANTERIOR;
       t = { id: h.id, kind: 'PREVIOUS_HISTORY', title: h.titulo, text: h.texto, textHash: h.hash, effectiveFrom: h.vigenteDesde, approval: aprobacion(h.id, h.propuesta) };
@@ -199,6 +223,8 @@ export function itemsApi(items: readonly LoQueSeComparte[], l: Pick<LoLeido, 'no
         return { kind: 'PREVIOUS_HISTORY' as const, ...base, relationshipId: i.componenteId, professional: actor(i.profesionalId), area: i.area };
       case 'HABITS':
         return { kind: 'HABITS' as const, ...base, recipient: actor(i.profesionalId) };
+      case 'CHECK_IN_PHOTOS':
+        return { kind: 'CHECK_IN_PHOTOS' as const, ...base, recipient: actor(i.profesionalId) };
     }
   });
 }

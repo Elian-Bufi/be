@@ -88,6 +88,7 @@ import { alIniciarSesion, anterior, esRaiz, mismaPantalla, navegar, pestanaActiv
 import type { AlIniciar } from './src/pantallas/acceso-con-google';
 import { PantallaAntesDeSeguir } from './src/pantallas/antes-de-seguir';
 import { PantallaDeMiEvolucion } from './src/pantallas/antropometria';
+import { PantallaDeFotosDeChequeo } from './src/pantallas/fotos-de-chequeo';
 import { PantallaDeComidaDiferente } from './src/pantallas/comida-diferente';
 import { PantallaDeConsentimiento } from './src/pantallas/consentimiento';
 import { PantallaDeCuenta } from './src/pantallas/cuenta';
@@ -871,6 +872,7 @@ function Contenido() {
                 />
               ) : null}
               {ruta.nombre === 'mi-evolucion' ? <PantallaDeMiEvolucion token={sesion.token} salir={salir} ir={ir} vista={ruta.vista} metrica={ruta.metrica} /> : null}
+              {ruta.nombre === 'fotos-de-chequeo' ? <PantallaDeFotosDeChequeo token={sesion.token} salir={salir} ir={ir} /> : null}
               {ruta.nombre === 'entrenamiento' ? <PantallaDeEntrenamiento token={sesion.token} identidadId={sesion.identidadId} salir={salir} ir={ir} /> : null}
               {ruta.nombre === 'sesion-de-entrenamiento' ? (
                 <PantallaDeSesion

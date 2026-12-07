@@ -94,6 +94,8 @@ export function lineaDe(cosa: Cosa): string {
       return C.linea.PREVIOUS_HISTORY(cosa.professional.displayName, cosa.area);
     case 'HABITS':
       return C.linea.HABITS(cosa.recipient.displayName);
+    case 'CHECK_IN_PHOTOS':
+      return C.linea.CHECK_IN_PHOTOS(cosa.recipient.displayName);
   }
 }
 
@@ -217,7 +219,10 @@ export const seMuestraLaTarjeta = (p: Propuesta | null, vista: boolean | null): 
 
 // ─── «Quién ve qué» ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Un interruptor de «Quién ve qué»: lo de otra área o los hábitos, para un profesional. */
+/**
+ * Un interruptor de «Quién ve qué»: lo de otra área, los hábitos o, DL-235, las fotos de chequeo, para un profesional.
+ * Prender el de las fotos muestra su texto entero antes de compartir (es un permiso propio, que nunca viene marcado).
+ */
 export interface Interruptor {
   readonly cosa: Cosa;
   readonly rotulo: string;
@@ -234,12 +239,12 @@ export interface Interruptor {
 export function interruptoresDe(p: Propuesta, profesionalId: string, dia: (iso: string) => string): Interruptor[] {
   const sinMarcar = new Set<string>();
   return p.items.flatMap((cosa): Interruptor[] => {
-    if (cosa.kind !== 'SUMMARY' && cosa.kind !== 'HABITS') return [];
+    if (cosa.kind !== 'SUMMARY' && cosa.kind !== 'HABITS' && cosa.kind !== 'CHECK_IN_PHOTOS') return [];
     if (cosa.recipient.identityId !== profesionalId) return [];
     const prendido = cosa.given;
     // Prendido, lo que ve hoy (puede ser solo el resumen, aunque se le pueda dar el plan); apagado, lo que se le daría.
     const nivel = cosa.kind === 'SUMMARY' ? (prendido && cosa.givenLevel ? cosa.givenLevel : cosa.level) : null;
-    const rotulo = cosa.kind === 'SUMMARY' ? C.interruptorDeResumen(cosa.area, nivel === 'SUMMARY_AND_PLAN') : C.interruptorDeHabitos;
+    const rotulo = cosa.kind === 'SUMMARY' ? C.interruptorDeResumen(cosa.area, nivel === 'SUMMARY_AND_PLAN') : cosa.kind === 'HABITS' ? C.interruptorDeHabitos : C.interruptorDeFotos;
     const puede = prendido || sePuedeMarcar(p.items, sinMarcar, cosa.key);
     return [{ cosa, rotulo, estado: prendido && cosa.since ? C.loVe(dia(cosa.since)) : C.noLoVe, prendido, habilitado: puede, porQueNo: puede ? null : C.pideElA3 }];
   });

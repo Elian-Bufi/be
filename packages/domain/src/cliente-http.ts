@@ -35,6 +35,15 @@ import {
 import { DetalleDeCuentaDeGoogleInexistenteSchema, DetalleDeCuentaDeGoogleSchema, RUTAS_DE_ACCESO_GOOGLE, SesionConGoogleResponseSchema } from './contratos-acceso-google';
 import { declaracionDeMayoriaDeEdad } from './mayoria-de-edad';
 import { FotoDePerfilResponseSchema, FotosDePerfilResponseSchema, QuitarFotoDePerfilResponseSchema } from './contratos-foto-de-perfil';
+import {
+  ChequeoBorradoResponseSchema,
+  ChequeoGuardadoResponseSchema,
+  ChequeosDeLaPersonaResponseSchema,
+  FotoDeChequeoBorradaResponseSchema,
+  FotosParaElProfesionalResponseSchema,
+  MisFotosDeChequeoResponseSchema,
+  type GuardarChequeoRequest,
+} from './contratos-fotos-de-chequeo';
 import { CodigosDeRecuperacionResponseSchema, ConfiguracionDelAutenticadorResponseSchema, DetalleDeCodigoInvalidoSchema } from './contratos-administracion';
 import { ConfiguracionDeLaSesionConfirmadaResponseSchema, SegundoFactorDeLaSesionResponseSchema, SegundoFactorDeLaSesionVerificadoResponseSchema } from './segundo-factor-del-profesional';
 import { ExportacionResponseSchema, ListaDePedidosDeDerechoResponseSchema, PedidoDeDerechoResponseSchema, type CrearExportacionRequest, type CrearPedidoDeDerechoRequest } from './derechos-del-titular';
@@ -2296,6 +2305,32 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     /** API-CMP-03: dejar de compartir una cosa (lo de un área con un profesional, o los hábitos con uno), desde ahora. */
     dejarDeCompartirUnaCosa(token: string, cuerpo: DejarDeCompartirUnaCosaRequest, claveDeIdempotencia: string) {
       return llamar('POST', '/me/sharing-choices/withdrawal', { token, claveDeIdempotencia, esquema: UnaCosaRetiradaResponseSchema, cuerpo });
+    },
+
+    // ─── FCH · las fotos de chequeo (DL-235, a ratificar). Con la función apagada, las seis son el 404 de lo inexistente. ──
+    /** API-FCH-01: mis chequeos, con las rutas firmadas de cada foto y con quiénes las comparto. */
+    misFotosDeChequeo(token: string) {
+      return llamar('GET', '/me/check-in-photos', { token, esquema: MisFotosDeChequeoResponseSchema });
+    },
+    /** API-FCH-02: guardar un chequeo con sus fotos ya subidas (API-MED-01 con CHECK_IN_PHOTO y API-MED-02). */
+    guardarChequeo(token: string, cuerpo: GuardarChequeoRequest, claveDeIdempotencia: string) {
+      return llamar('POST', '/me/check-in-photos', { token, claveDeIdempotencia, esquema: ChequeoGuardadoResponseSchema, cuerpo });
+    },
+    /** API-FCH-03: borrar un chequeo entero (el archivo de cada foto, de verdad). */
+    borrarChequeo(token: string, chequeoId: string, claveDeIdempotencia: string) {
+      return llamar('DELETE', `/me/check-in-photos/${encodeURIComponent(chequeoId)}`, { token, claveDeIdempotencia, esquema: ChequeoBorradoResponseSchema });
+    },
+    /** API-FCH-04: borrar una foto de un chequeo. */
+    borrarFotoDeChequeo(token: string, chequeoId: string, fotoId: string, claveDeIdempotencia: string) {
+      return llamar('DELETE', `/me/check-in-photos/${encodeURIComponent(chequeoId)}/photos/${encodeURIComponent(fotoId)}`, { token, claveDeIdempotencia, esquema: FotoDeChequeoBorradaResponseSchema });
+    },
+    /** API-FCH-05: los chequeos que el profesional puede comparar (fechas y poses, sin imágenes). */
+    chequeosDeLaPersona(token: string, asesoradoId: string) {
+      return llamar('GET', `/advisees/${encodeURIComponent(asesoradoId)}/check-in-photos`, { token, esquema: ChequeosDeLaPersonaResponseSchema });
+    },
+    /** API-FCH-06: las rutas firmadas de las fotos que va a mirar; una retirada viene como WITHDRAWN. */
+    fotosParaComparar(token: string, asesoradoId: string, fotoIds: readonly string[]) {
+      return llamar('GET', `/advisees/${encodeURIComponent(asesoradoId)}/check-in-photos/access?photoIds=${fotoIds.map(encodeURIComponent).join(',')}`, { token, esquema: FotosParaElProfesionalResponseSchema });
     },
   };
 }

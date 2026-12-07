@@ -23,15 +23,26 @@ import { esAreaConPlan, type RenglonDeResumen } from './resumenes-compartidos';
 
 // ─── Lo que se comparte ─────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Las cinco cosas que se pueden compartir, en el orden en que se muestran. */
-export const TIPOS_DE_LO_QUE_SE_COMPARTE = ['HEALTH_DATA', 'AREA_CONSENT', 'SUMMARY', 'PREVIOUS_HISTORY', 'HABITS'] as const;
+/**
+ * Las cosas que se pueden compartir, en el orden en que se muestran. DL-235 (a ratificar) suma la sexta, `CHECK_IN_PHOTOS`:
+ * las fotos de chequeo, por profesional, con su permiso propio. Solo se lista con la función prendida y a un cliente que la
+ * sabe mostrar (`fotos` de `EstadoParaCompartir`), y **nunca va preseleccionada**: ni en la pantalla única al aceptar el
+ * vínculo («Aceptar y compartir»), ni en «Compartir todo».
+ */
+export const TIPOS_DE_LO_QUE_SE_COMPARTE = ['HEALTH_DATA', 'AREA_CONSENT', 'SUMMARY', 'PREVIOUS_HISTORY', 'HABITS', 'CHECK_IN_PHOTOS'] as const;
 export type TipoDeLoQueSeComparte = (typeof TIPOS_DE_LO_QUE_SE_COMPARTE)[number];
 
-/** Las que piden el A3 vigente (o elegido en el mismo toque), como API-RES-02, API-HIA-02 y API-HBT-03 (CMP-D4). */
-export const PIDEN_EL_A3: ReadonlySet<TipoDeLoQueSeComparte> = new Set(['SUMMARY', 'PREVIOUS_HISTORY', 'HABITS']);
+/**
+ * Las que piden el A3 vigente (o elegido en el mismo toque), como API-RES-02, API-HIA-02 y API-HBT-03 (CMP-D4). Las fotos
+ * de chequeo también: sin el A3, BE no guarda ni muestra datos de salud.
+ */
+export const PIDEN_EL_A3: ReadonlySet<TipoDeLoQueSeComparte> = new Set(['SUMMARY', 'PREVIOUS_HISTORY', 'HABITS', 'CHECK_IN_PHOTOS']);
 
-/** Las que se pueden retirar una por una con API-CMP-03. El A3, el B2 y la historia anterior tienen su operación de siempre. */
-export const SE_RETIRAN_CON_CMP: ReadonlySet<TipoDeLoQueSeComparte> = new Set(['SUMMARY', 'HABITS']);
+/**
+ * Las que se pueden retirar una por una con API-CMP-03. El A3, el B2 y la historia anterior tienen su operación de siempre.
+ * Las fotos de chequeo se retiran solo por acá (DL-235).
+ */
+export const SE_RETIRAN_CON_CMP: ReadonlySet<TipoDeLoQueSeComparte> = new Set(['SUMMARY', 'HABITS', 'CHECK_IN_PHOTOS']);
 
 /** Un componente de vínculo de la persona (también los terminados: dicen si hubo otro profesional antes en un área). */
 export interface ComponenteParaCompartir {
@@ -50,6 +61,21 @@ export interface TextosParaCompartir {
   readonly resumenYPlan: string;
   readonly historiaAnterior: string;
   readonly habitos: string;
+  /** DL-235: el de las fotos de chequeo. Solo hace falta con `fotos.ofrecidas`. */
+  readonly fotosDeChequeo?: string;
+}
+
+/**
+ * DL-235 (a ratificar) · el permiso propio de las fotos de chequeo, por profesional. Sin esto en el estado (la función
+ * apagada, o un cliente que no las sabe mostrar), no se lista ni cambia la versión de lo que se vio: todo queda como antes.
+ */
+export interface FotosParaCompartir {
+  /** Si se listan: la función prendida y el cliente que declara `check-in-photos-1`. */
+  readonly ofrecidas: boolean;
+  /** Los profesionales a los que se les pueden ofrecer (el interruptor por profesional); `null`, a todos. */
+  readonly profesionales: ReadonlySet<string> | null;
+  /** La última versión del permiso con cada profesional que alguna vez lo tuvo. */
+  readonly porProfesional: ReadonlyMap<string, { readonly estado: 'ACTIVA' | 'RETIRADA'; readonly version: number; readonly desde: string }>;
 }
 
 /**
@@ -88,6 +114,8 @@ export interface EstadoParaCompartir {
   readonly textos: TextosParaCompartir;
   /** Lo que ya decidió antes: lo retirado o lo que dijo que no no vuelve marcado (CMP-D3). */
   readonly decisiones: DecisionesAnteriores;
+  /** DL-235: las fotos de chequeo. Ausente, como apagada. */
+  readonly fotos?: FotosParaCompartir;
 }
 
 interface Base {
@@ -119,15 +147,17 @@ export type LoQueSeComparte =
       readonly deQuienes: readonly string[];
     })
   | (Base & { readonly tipo: 'PREVIOUS_HISTORY'; readonly componenteId: string; readonly profesionalId: string; readonly area: Alcance })
-  | (Base & { readonly tipo: 'HABITS'; readonly profesionalId: string });
+  | (Base & { readonly tipo: 'HABITS'; readonly profesionalId: string })
+  /** DL-235: las fotos de chequeo, para un profesional. */
+  | (Base & { readonly tipo: 'CHECK_IN_PHOTOS'; readonly profesionalId: string });
 
 // ─── Las claves ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 /** La forma de una clave (en minúsculas, como la da la API). */
-export const FORMA_DE_LA_CLAVE = new RegExp(`^(HEALTH_DATA|AREA_CONSENT:${UUID}|SUMMARY:${UUID}:(NUTRICION|ENTRENAMIENTO|ANTROPOMETRIA)|PREVIOUS_HISTORY:${UUID}|HABITS:${UUID})$`);
+export const FORMA_DE_LA_CLAVE = new RegExp(`^(HEALTH_DATA|AREA_CONSENT:${UUID}|SUMMARY:${UUID}:(NUTRICION|ENTRENAMIENTO|ANTROPOMETRIA)|PREVIOUS_HISTORY:${UUID}|HABITS:${UUID}|CHECK_IN_PHOTOS:${UUID})$`);
 /** Las que se retiran con API-CMP-03. */
-export const FORMA_DE_LA_CLAVE_QUE_SE_RETIRA = new RegExp(`^(SUMMARY:${UUID}:(NUTRICION|ENTRENAMIENTO|ANTROPOMETRIA)|HABITS:${UUID})$`);
+export const FORMA_DE_LA_CLAVE_QUE_SE_RETIRA = new RegExp(`^(SUMMARY:${UUID}:(NUTRICION|ENTRENAMIENTO|ANTROPOMETRIA)|HABITS:${UUID}|CHECK_IN_PHOTOS:${UUID})$`);
 
 export const claveDe = {
   datosDeSalud: (): string => 'HEALTH_DATA',
@@ -135,6 +165,8 @@ export const claveDe = {
   resumen: (profesionalId: string, area: Alcance): string => `SUMMARY:${profesionalId}:${area}`,
   historia: (componenteId: string): string => `PREVIOUS_HISTORY:${componenteId}`,
   habitos: (profesionalId: string): string => `HABITS:${profesionalId}`,
+  /** DL-235. */
+  fotos: (profesionalId: string): string => `CHECK_IN_PHOTOS:${profesionalId}`,
 };
 
 /** Lo que dice una clave, para tomar los cerrojos antes de leer (y para API-CMP-03). `null` si no tiene la forma. */
@@ -144,7 +176,7 @@ export function leerClave(
   | { readonly tipo: 'HEALTH_DATA' }
   | { readonly tipo: 'AREA_CONSENT' | 'PREVIOUS_HISTORY'; readonly componenteId: string }
   | { readonly tipo: 'SUMMARY'; readonly profesionalId: string; readonly area: Alcance }
-  | { readonly tipo: 'HABITS'; readonly profesionalId: string }
+  | { readonly tipo: 'HABITS' | 'CHECK_IN_PHOTOS'; readonly profesionalId: string }
   | null {
   if (!FORMA_DE_LA_CLAVE.test(clave)) return null;
   const [tipo, a, b] = clave.split(':');
@@ -152,6 +184,7 @@ export function leerClave(
   if (tipo === 'AREA_CONSENT') return { tipo: 'AREA_CONSENT', componenteId: a! };
   if (tipo === 'PREVIOUS_HISTORY') return { tipo: 'PREVIOUS_HISTORY', componenteId: a! };
   if (tipo === 'SUMMARY') return { tipo: 'SUMMARY', profesionalId: a!, area: b as Alcance };
+  if (tipo === 'CHECK_IN_PHOTOS') return { tipo: 'CHECK_IN_PHOTOS', profesionalId: a! };
   return { tipo: 'HABITS', profesionalId: a! };
 }
 
@@ -297,6 +330,23 @@ export function loQueSePuedeCompartir(e: EstadoParaCompartir, alAceptar: string 
     const preseleccionado = ofrecido && (e.habitos.estado === 'NUNCA' || (e.habitos.estado === 'ACTIVA' && como.sharing === 'NOT_ASKED')) && !decidioSobreLosHabitos(e, p, vivosIds);
     items.push({ tipo: 'HABITS', clave: claveDe.habitos(p), profesionalId: p, dado, desde: dado ? como.sharedSince : null, ofrecido, preseleccionado, textoId: e.textos.habitos });
   }
+
+  // DL-235 · las fotos de chequeo (FCH), por profesional: con la función prendida, a un cliente que las sabe mostrar, y
+  // con el profesional habilitado. Un permiso propio, aparte: **nunca preseleccionado**, aunque la persona nunca haya
+  // decidido nada. Es el dato más sensible que guarda BE: se elige una por una, con su texto a la vista.
+  const fotos = e.fotos;
+  if (fotos?.ofrecidas && e.textos.fotosDeChequeo) {
+    for (const p of este ? [este.profesionalId] : unicos(comps.map((c) => c.profesionalId)).sort()) {
+      if (!comps.some((c) => c.profesionalId === p)) continue;
+      const ultima = fotos.porProfesional.get(p);
+      const dado = ultima?.estado === 'ACTIVA';
+      // Un profesional que no tiene la función (el interruptor por profesional) no se ofrece; si ya las veía, se lista
+      // como dado para que la persona lo pueda retirar.
+      const habilitado = fotos.profesionales === null || fotos.profesionales.has(p);
+      if (!dado && !habilitado) continue;
+      items.push({ tipo: 'CHECK_IN_PHOTOS', clave: claveDe.fotos(p), profesionalId: p, dado, desde: dado ? (ultima?.desde ?? null) : null, ofrecido: !dado && habilitado, preseleccionado: false, textoId: e.textos.fotosDeChequeo });
+    }
+  }
   return items;
 }
 
@@ -330,6 +380,8 @@ export function versionDeLoQueSeComparte(e: EstadoParaCompartir): string {
     `res:${e.resumenes.estado}:${e.resumenes.version ?? 0}`,
     `hbt:${e.habitos.estado}:${e.habitos.version ?? 0}:${e.habitos.hayHabitos}`,
     ...ordenadas([...e.historia.entries()].map(([id, h]) => `hia:${id}:${h.version}`)),
+    // DL-235: solo con las fotos ofrecidas. Apagadas (o un cliente que no las conoce), la versión es la de siempre.
+    ...(e.fotos?.ofrecidas ? ordenadas([...e.fotos.porProfesional.entries()].map(([id, f]) => `fch:${id}:${f.version}`)) : []),
   ];
   return `p${hashCorto(partes.join('|'))}`;
 }

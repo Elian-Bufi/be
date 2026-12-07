@@ -42,6 +42,8 @@ import { AyudaDeLaComposicion, VistaDeComposicion } from './composicion';
 import { VistaDePreparacion } from './preparacion';
 import { SelectorDelPeriodoDelResumen, usePeriodoDelResumen } from '../resumen-del-area/marco-del-resumen';
 import { VistaDeResumenDeAntropometria } from './resumen-de-antropometria';
+import { useFotosParaComparar } from '../../../../lib/use-fotos-para-comparar';
+import { SECCION_DE_FOTOS, VistaDeFotosDeChequeo } from './fotos-de-chequeo';
 
 // La lámina (DL-111) se carga recién cuando se abre: la pestaña no paga su peso de entrada.
 const VistaDeLamina = dynamic(() => import('./lamina').then((m) => m.VistaDeLamina), { ssr: false, loading: () => <Cargando /> });
@@ -56,10 +58,14 @@ export const SECCIONES = [
   { clave: 'composicion', texto: 'Composición corporal', icono: 'peso', pista: 'El peso de cada toma y de qué está hecho, en kg, con un método por gráfico.' },
   { clave: 'lamina', texto: COPY_ANTROPOMETRIA.lamina, icono: 'imagen', pista: COPY_PISTAS.secciones.lamina },
 ] as const;
-type Seccion = (typeof SECCIONES)[number]['clave'];
+type Seccion = (typeof SECCIONES)[number]['clave'] | typeof SECCION_DE_FOTOS.clave;
 
-/** Los valores de `vista` que la página admite: las tres secciones y la carga de una toma, que se abre desde «Tomas». */
-export const VISTAS = ['resumen', 'evaluaciones', 'preparacion', 'evolucion', 'composicion', 'lamina'] as const;
+/**
+ * Los valores de `vista` que la página admite: las secciones y la carga de una toma, que se abre desde «Tomas». DL-235:
+ * `fotos`, las fotos de chequeo, solo si la persona se las compartió (si no, la sección no aparece y `vista=fotos` abre el
+ * Resumen).
+ */
+export const VISTAS = ['resumen', 'evaluaciones', 'preparacion', 'evolucion', 'composicion', 'lamina', 'fotos'] as const;
 export type Vista = (typeof VISTAS)[number];
 
 export interface ContextoDeAntropometria {
@@ -108,11 +114,16 @@ export function Antropometria() {
   const parametros = useSearchParams();
   const id = parametros.get('id') ?? '';
   const vistaPedida = parametros.get('vista');
-  const vista: Vista = VISTAS.some((v) => v === vistaPedida) ? (vistaPedida as Vista) : 'resumen';
   const ruta = usePathname();
   const sesion = useEspacioProfesional(`/pro/advisees/anthropometry?id=${id}`);
   const { token, sesionPerdida, yo } = sesion;
   const miIdentidad = yo.tipo === 'listo' ? yo.id : null;
+  // DL-235: las fotos de chequeo, si la persona se las compartió (API-FCH-05). Sin eso, la sección no existe.
+  const fotosDeChequeo = useFotosParaComparar(token, id, sesionPerdida);
+  const conFotos = fotosDeChequeo.lectura.tipo === 'lista';
+  const secciones = useMemo(() => (conFotos ? [...SECCIONES, SECCION_DE_FOTOS] : SECCIONES), [conFotos]);
+  const pedida: Vista = VISTAS.some((v) => v === vistaPedida) ? (vistaPedida as Vista) : 'resumen';
+  const vista: Vista = pedida === 'fotos' && fotosDeChequeo.lectura.tipo === 'no-disponible' ? 'resumen' : pedida;
 
   const retorno = useRetornoALaFicha(id);
   const hrefDe = useCallback((v: Vista) => conVolver(`${ruta}?id=${encodeURIComponent(id)}&vista=${v}`, retorno.valor), [ruta, id, retorno.valor]);
@@ -167,7 +178,7 @@ export function Antropometria() {
       id={id}
       sesion={sesion}
       retorno={retorno}
-      vistas={SECCIONES}
+      vistas={secciones}
       vista={seccion}
       href={hrefDe}
       retirado={retirado}
@@ -187,7 +198,7 @@ export function Antropometria() {
           <AyudaDeEvolucion />
         ) : vista === 'composicion' ? (
           <AyudaDeLaComposicion />
-        ) : (
+        ) : vista === 'fotos' ? null : (
           <AyudaDeLaLamina />
         )
       }
@@ -211,6 +222,7 @@ export function Antropometria() {
           {vista === 'evolucion' ? <VistaDeEvolucion /> : null}
           {vista === 'composicion' ? <VistaDeComposicion /> : null}
           {vista === 'lamina' ? <VistaDeLamina /> : null}
+          {vista === 'fotos' ? <VistaDeFotosDeChequeo fotos={fotosDeChequeo} /> : null}
         </Contexto.Provider>
       ) : null}
     </MarcoDelArea>

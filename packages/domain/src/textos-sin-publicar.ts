@@ -122,6 +122,8 @@ export const VERSIONES_SIN_PUBLICAR: readonly VersionSinPublicar[] = [
   version('habitos-compartidos-2026-11', 'HABITOS_COMPARTIDOS', sinDemostracion('HABITOS_COMPARTIDOS')),
   version('resumenes-compartidos-2026-11', 'RESUMENES_COMPARTIDOS', sinDemostracion('RESUMENES_COMPARTIDOS')),
   version('resumenes-y-plan-compartidos-2026-11', 'RESUMENES_Y_PLAN_COMPARTIDOS', sinDemostracion('RESUMENES_Y_PLAN_COMPARTIDOS')),
+  // DL-235 (a ratificar): el permiso de las fotos de chequeo, para la misma revisión jurídica.
+  version('fotos-de-chequeo-2026-12', 'FOTOS_DE_CHEQUEO_COMPARTIDAS', sinDemostracion('FOTOS_DE_CHEQUEO_COMPARTIDAS')),
 ];
 
 export type ImpedimentoDePublicacion = 'VALIDACION_JURIDICA' | 'DATOS_A_COMPLETAR' | 'AVISO_DE_DEMOSTRACION' | 'NO_SUCEDE_A_LA_VIGENTE' | 'HASH';

@@ -2,7 +2,7 @@
  * Cliente de la API para el APK: base absoluta del perfil de build (API_BASE_URL, eas.json) y superficie APK.
  * La APK va directo a la API por HTTPS, sin CORS (07:645, 790). La definición del cliente es única: @be/domain.
  */
-import { CAPACIDAD_BLOQUES_DE_LA_SESION, CAPACIDAD_DATOS_DEL_PERFIL, CAPACIDAD_GRAFICOS_DE_ANALIZAR, CAPACIDAD_ESFUERZO_DE_CADA_SERIE, CAPACIDAD_ESFUERZO_DE_LA_SESION, CAPACIDAD_FORMULARIOS_FORMATO_3, CAPACIDAD_NOTA_DEL_DIA, CAPACIDAD_NOTACION_DEL_ESFUERZO, CAPACIDAD_OBJETIVOS_POR_SERIE, CAPACIDAD_SEMANA_DE_LA_FASE, CAPACIDAD_TEXTOS_VIGENTES, CAPACIDAD_TIPOS_DE_SERIE, crearClienteBe } from '@be/domain';
+import { CAPACIDAD_BLOQUES_DE_LA_SESION, CAPACIDAD_DATOS_DEL_PERFIL, CAPACIDAD_FOTOS_DE_CHEQUEO, CAPACIDAD_GRAFICOS_DE_ANALIZAR, CAPACIDAD_ESFUERZO_DE_CADA_SERIE, CAPACIDAD_ESFUERZO_DE_LA_SESION, CAPACIDAD_FORMULARIOS_FORMATO_3, CAPACIDAD_NOTA_DEL_DIA, CAPACIDAD_NOTACION_DEL_ESFUERZO, CAPACIDAD_OBJETIVOS_POR_SERIE, CAPACIDAD_SEMANA_DE_LA_FASE, CAPACIDAD_TEXTOS_VIGENTES, CAPACIDAD_TIPOS_DE_SERIE, crearClienteBe } from '@be/domain';
 import Constants from 'expo-constants';
 import { randomUUID } from 'expo-crypto';
 import { memoria } from './lecturas';
@@ -72,6 +72,8 @@ const fetchQueOlvidaAlEscribir: typeof fetch = async (entrada, init) => {
 // persona escribe en «Tu día» y ve en «Tus últimos 14 días».
 // DL-227: los gráficos adjuntos a una revisión de la forma nueva (`review-charts-2`: hasta ocho, también los de Analizar),
 // que «Tus revisiones» muestra con su nombre, su período y su nota.
+// DL-235 (a ratificar): las fotos de chequeo (`check-in-photos-1`): la sección de «Mi evolución» y el permiso propio de
+// compartirlas con un profesional en «Quién ve qué» (CHECK_IN_PHOTOS, que API-CMP-01 lista solo a quien la declara).
 const CAPACIDADES = [
   CAPACIDAD_DATOS_DEL_PERFIL,
   CAPACIDAD_NOTA_DEL_DIA,
@@ -85,6 +87,7 @@ const CAPACIDADES = [
   CAPACIDAD_ESFUERZO_DE_LA_SESION,
   CAPACIDAD_ESFUERZO_DE_CADA_SERIE,
   CAPACIDAD_GRAFICOS_DE_ANALIZAR,
+  CAPACIDAD_FOTOS_DE_CHEQUEO,
 ] as const;
 
 export const api = crearClienteBe({ baseUrl: `${extra.apiBaseUrl ?? ''}/api/v1`, superficie: 'APK', capacidades: CAPACIDADES, fetch: fetchQueOlvidaAlEscribir });
