@@ -110,7 +110,7 @@ const CAPACIDADES = [
 /** Lo que `api.ts` necesita de la renovación de la sesión (`renovacion-de-sesion.ts`); la conecta la raíz. */
 export interface RenovacionConectada {
   tokenVigente(token: string): string | null;
-  renovar(motivo: 'vencido'): Promise<'renovada' | 'pasajera' | 'perdida' | 'sin-sesion'>;
+  renovar(motivo: 'vencido'): Promise<'renovada' | 'pasajera' | 'agotada' | 'perdida' | 'sin-sesion'>;
   codigoDeLaPerdida(): 'SESSION_EXPIRED' | 'SESSION_INVALID' | null;
 }
 

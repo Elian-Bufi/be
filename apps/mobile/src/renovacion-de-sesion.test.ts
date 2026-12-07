@@ -226,6 +226,8 @@ describe('DL-229 · el renovador', () => {
   test('una respuesta definitiva la termina una vez, con su motivo, y deja de cuidar la sesión', async () => {
     const vencida = renovador([() => rechazo(401, 'SESSION_EXPIRED')]);
     vencida.r.empezar(credencial());
+    // El token ya venció (la app estuvo atrás más de 7 días): no queda nada que usar.
+    vencida.reloj.ahora = T0 + 8 * 24 * HORA;
     expect(await vencida.r.renovar('vencido')).toBe('perdida');
     expect(vencida.perdidas).toEqual(['sesion-vencida']);
     expect(vencida.r.codigoDeLaPerdida()).toBe('SESSION_EXPIRED');
@@ -236,6 +238,25 @@ describe('DL-229 · el renovador', () => {
     expect(await revocada.r.renovar('al-volver')).toBe('perdida');
     expect(revocada.perdidas).toEqual(['sesion-no-valida']);
     expect(revocada.r.codigoDeLaPerdida()).toBe('SESSION_INVALID');
+  });
+
+  test('al tope (la API ya no la renueva) con el token todavía vigente: se usa hasta que vence, sin cortar un entrenamiento', async () => {
+    const x = renovador([() => rechazo(401, 'SESSION_EXPIRED')]);
+    x.r.empezar(credencial());
+    x.reloj.ahora = T0 + 11 * HORA;
+    expect(await x.r.renovar('antes-de-vencer')).toBe('agotada');
+    expect(x.perdidas).toEqual([]);
+    expect(x.r.tokenVigente('token-1')).toBe('token-1');
+    // No se vuelve a pedir: la respuesta ya la dio la API.
+    expect(await x.r.renovar('al-volver')).toBe('agotada');
+    expect(x.pedidos).toHaveLength(1);
+    // Lo programado es el fin, cuando vence el token de ahora.
+    const fin = x.temporizador.tareas.filter((t) => !t.cancelada).at(-1)!;
+    expect(fin.ms).toBe(HORA);
+    x.reloj.ahora = T0 + 12 * HORA;
+    x.temporizador.correrLaUltima();
+    expect(x.perdidas).toEqual(['sesion-vencida']);
+    expect(x.r.tokenVigente('token-1')).toBeNull();
   });
 
   test('al volver al frente: renueva si pasó un rato desde la última, o si el token está por vencer', async () => {

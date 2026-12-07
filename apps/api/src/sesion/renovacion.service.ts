@@ -29,8 +29,9 @@ import { TokensService } from './tokens.service';
  * anterior no la declara: su sesión sigue durando 12 h desde que entró, como siempre. El website sigue con la cookie de
  * reanudación (DL-147) y la sesión administrativa (8 h) no se renueva.
  *
- * **Qué da cada renovación.** Un token nuevo de la MISMA sesión, de 12 h como mucho, y la ventana de inactividad corrida a
- * 7 días desde ese momento. Nunca pasa el tope absoluto desde el inicio de sesión (90 días, a ratificar). Renovar no es
+ * **Qué da cada renovación.** Un token nuevo de la MISMA sesión, de 12 h, y la ventana de inactividad corrida a 7 días
+ * desde ese momento. La ventana nunca pasa el tope absoluto desde el inicio de sesión (90 días, a ratificar): llegado el
+ * tope no se renueva más, pero el último token dura sus 12 h, para no cortar un entrenamiento en el medio. Renovar no es
  * volver a autenticarse: el inicio de la sesión no cambia, así que lo sensible sigue pidiendo una sesión reciente (step-up).
  *
  * **La rotación, y por qué el siguiente secreto lo propone el teléfono.** Cada renovación presenta el secreto vigente y el

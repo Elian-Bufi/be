@@ -206,18 +206,20 @@ describe('DL-229 · la ventana de inactividad y el tope absoluto', () => {
     expect(me.data.session.expiresAt).toBe(renovada.session.expiresAt);
   });
 
-  it('al llegar al tope absoluto vence aunque la app se haya usado ayer; antes, el token y la ventana no lo pasan', async () => {
+  it('al llegar al tope absoluto vence aunque la app se haya usado ayer; antes, la ventana termina con el tope y el último token dura sus 12 h', async () => {
     expect(TOPE_ABSOLUTO_DE_LA_SESION_RENOVABLE_MS).toBe(90 * DIA);
     const alTope = await sesionRenovableArmada('renovar-tope', { inicio: hace(91 * DIA), expiraEn: hace(91 * DIA - 12 * HORA), registro: hace(DIA), accesoHasta: hace(DIA - 12 * HORA), renovableHasta: dentroDe(6 * DIA) });
     expect((await renovar(alTope.secreto, secreto()).expect(401)).body.error.code).toBe('SESSION_EXPIRED');
     expect((await auditoriasDe(alTope.sesionId)).map((a) => a.motivo)).toEqual(['SESION_VENCIDA_POR_TOPE']);
-    // Le quedan 3 horas: renovar da un token de 3 horas, y la ventana termina con el tope.
-    const inicio = hace(90 * DIA - 3 * HORA);
+    // Le quedan 3 horas: la ventana termina con el tope, y el token nuevo dura sus 12 h (un entrenamiento no se corta).
+    const inicio = new Date(Date.now() - (90 * DIA - 3 * HORA));
     const cerca = await sesionRenovableArmada('renovar-cerca-del-tope', { inicio, expiraEn: new Date(inicio.getTime() + 12 * HORA), registro: hace(DIA), accesoHasta: hace(DIA - 12 * HORA), renovableHasta: dentroDe(6 * DIA) });
+    const antes = Date.now();
     const renovada = RenovarSesionResponseSchema.parse((await renovar(cerca.secreto, secreto()).expect(200)).body).data;
     const tope = inicio.getTime() + 90 * DIA;
-    expect(Date.parse(renovada.session.expiresAt)).toBe(tope);
     expect(Date.parse(renovada.session.renewableUntil)).toBe(tope);
+    expect(Date.parse(renovada.session.expiresAt)).toBeGreaterThanOrEqual(antes + 12 * HORA);
+    expect(Date.parse(renovada.session.expiresAt)).toBeGreaterThan(tope);
   });
 });
 

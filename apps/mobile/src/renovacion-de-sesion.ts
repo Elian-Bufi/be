@@ -116,7 +116,7 @@ export async function renovarUnaVez(
   let conSiguiente = credencial;
   if (!r.siguiente) {
     conSiguiente = { ...credencial, renovacion: { ...r, siguiente: deps.nuevoSecreto() } };
-    if (!(await deps.guardar(conSiguiente))) return { tipo: 'pasajera', causa: 'otra', credencial };
+    if (!o.sigueVigente() || !(await deps.guardar(conSiguiente))) return { tipo: 'pasajera', causa: 'otra', credencial };
   }
   const { secreto, siguiente } = conSiguiente.renovacion!;
   const respuesta = await verificarAcotado<RenovarSesionResponse>({
@@ -128,13 +128,21 @@ export async function renovarUnaVez(
     sigueVigente: o.sigueVigente,
   });
   const d = desenlaceDeLaRespuesta(conSiguiente, respuesta);
-  if (d.tipo === 'renovada') void deps.guardar(d.credencial).catch(() => false);
+  // Si mientras tanto se cerró la sesión (o entró otra cuenta), lo que llega tarde no vuelve a dejar la credencial.
+  if (d.tipo === 'renovada' && o.sigueVigente()) void deps.guardar(d.credencial).catch(() => false);
   return d;
 }
 
 /** Por qué se renueva: para decidir el anticipo y para las pruebas. */
 export type MotivoDeRenovacion = 'al-volver' | 'antes-de-vencer' | 'vencido' | 'reintento';
-export type ResultadoDeRenovar = 'renovada' | 'pasajera' | 'perdida' | 'sin-sesion';
+/**
+ * - `renovada`: hay un token nuevo;
+ * - `pasajera`: no se pudo llegar a la API (o respondió un 429 o un 5xx): la sesión sigue igual y se reintenta;
+ * - `agotada`: la API ya no la renueva (llegó al tope), pero el token de ahora sigue valiendo y se usa hasta que venza;
+ * - `perdida`: la API dijo que la sesión ya no sirve: se vuelve a Iniciar sesión;
+ * - `sin-sesion`: no hay una sesión renovable que cuidar.
+ */
+export type ResultadoDeRenovar = 'renovada' | 'pasajera' | 'agotada' | 'perdida' | 'sin-sesion';
 export type MotivoDePerdida = 'sesion-vencida' | 'sesion-no-valida';
 
 export interface Renovador {
@@ -165,7 +173,7 @@ export function crearRenovador(
     readonly alPerder: (motivo: MotivoDePerdida) => void;
   },
 ): Renovador {
-  let estado: { credencial: CredencialGuardada; tokens: Set<string>; ultimaRenovacion: number; fallas: number } | null = null;
+  let estado: { credencial: CredencialGuardada; tokens: Set<string>; ultimaRenovacion: number; fallas: number; agotada: boolean } | null = null;
   let enCurso: Promise<ResultadoDeRenovar> | null = null;
   let cancelarProgramada: (() => void) | null = null;
   let generacion = 0;
@@ -176,23 +184,45 @@ export function crearRenovador(
     cancelarProgramada = null;
   };
 
-  /** La próxima renovación: un rato antes de que venza el token, o tras una falla, la espera que corresponda. */
+  /** Lo que le queda al token de ahora, en el reloj del teléfono. */
+  const restanteDelToken = (): number => (estado ? Date.parse(estado.credencial.expiresAt) - deps.ahora() : 0);
+
+  /** La API dijo que la sesión ya no sirve: se deja de cuidar y la raíz vuelve a Iniciar sesión, una sola vez. */
+  function perder(codigo: 'SESSION_EXPIRED' | 'SESSION_INVALID'): ResultadoDeRenovar {
+    ultimaPerdida = codigo;
+    terminar();
+    deps.alPerder(codigo === 'SESSION_EXPIRED' ? 'sesion-vencida' : 'sesion-no-valida');
+    return 'perdida';
+  }
+
+  /**
+   * La próxima renovación: un rato antes de que venza el token, o tras una falla, la espera que corresponda. Agotada (la
+   * API ya no la renueva), lo que se programa es el fin: cuando vence el token de ahora.
+   */
   function programar(): void {
     cancelar();
     if (!estado) return;
-    const espera =
-      estado.fallas > 0
+    const agotada = estado.agotada;
+    const espera = agotada
+      ? Math.max(0, restanteDelToken())
+      : estado.fallas > 0
         ? ESPERAS_TRAS_UNA_FALLA_MS[Math.min(estado.fallas - 1, ESPERAS_TRAS_UNA_FALLA_MS.length - 1)]!
-        : Math.max(0, Date.parse(estado.credencial.expiresAt) - ANTICIPO_DE_LA_RENOVACION_MS - deps.ahora());
+        : Math.max(0, restanteDelToken() - ANTICIPO_DE_LA_RENOVACION_MS);
     // Un temporizador de más de 24 días no se puede programar; antes de eso, la app se habrá vuelto a abrir.
     cancelarProgramada = deps.temporizador.esperar(Math.min(espera, 2_147_000_000), () => {
       cancelarProgramada = null;
+      if (agotada) {
+        if (estado && restanteDelToken() <= 0) perder('SESSION_EXPIRED');
+        else programar();
+        return;
+      }
       void renovar(estado && estado.fallas > 0 ? 'reintento' : 'antes-de-vencer');
     });
   }
 
   function renovar(_motivo: MotivoDeRenovacion): Promise<ResultadoDeRenovar> {
     if (!estado) return Promise.resolve('sin-sesion');
+    if (estado.agotada) return Promise.resolve(restanteDelToken() > 0 ? 'agotada' : perder('SESSION_EXPIRED'));
     if (enCurso) return enCurso;
     const gen = generacion;
     const vigente = () => gen === generacion;
@@ -214,11 +244,16 @@ export function crearRenovador(
           programar();
           return 'pasajera';
         case 'vencida':
+          // Llegó al tope (o pasaron 7 días): no se renueva más. Si el token de ahora todavía vale, se usa hasta que
+          // venza: un entrenamiento en curso no se corta en el medio.
+          if (restanteDelToken() > 0) {
+            estado.agotada = true;
+            programar();
+            return 'agotada';
+          }
+          return perder('SESSION_EXPIRED');
         case 'no-valida':
-          ultimaPerdida = d.tipo === 'vencida' ? 'SESSION_EXPIRED' : 'SESSION_INVALID';
-          terminar();
-          deps.alPerder(d.tipo === 'vencida' ? 'sesion-vencida' : 'sesion-no-valida');
-          return 'perdida';
+          return perder('SESSION_INVALID');
       }
     })().finally(() => {
       if (vigente()) enCurso = null;
@@ -238,7 +273,7 @@ export function crearRenovador(
       terminar();
       if (!credencial.renovacion) return;
       ultimaPerdida = null;
-      estado = { credencial, tokens: new Set([credencial.token]), ultimaRenovacion: deps.ahora(), fallas: 0 };
+      estado = { credencial, tokens: new Set([credencial.token]), ultimaRenovacion: deps.ahora(), fallas: 0, agotada: false };
       programar();
     },
     terminar,
@@ -247,7 +282,7 @@ export function crearRenovador(
     renovar,
     alVolverAlFrente() {
       if (!estado) return;
-      const porVencer = Date.parse(estado.credencial.expiresAt) - deps.ahora() <= ANTICIPO_DE_LA_RENOVACION_MS;
+      const porVencer = restanteDelToken() <= ANTICIPO_DE_LA_RENOVACION_MS;
       if (porVencer || deps.ahora() - estado.ultimaRenovacion >= ESPERA_MINIMA_AL_VOLVER_MS) void renovar('al-volver');
     },
     codigoDeLaPerdida: () => ultimaPerdida,

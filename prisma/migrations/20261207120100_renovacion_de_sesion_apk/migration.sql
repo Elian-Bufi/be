@@ -24,8 +24,9 @@ CREATE TABLE "renovacion_de_sesion" (
 
     CONSTRAINT "renovacion_de_sesion_pkey" PRIMARY KEY ("id"),
     CONSTRAINT "renovacion_de_sesion_huella_es_sha256" CHECK ("huella" ~ '^[0-9a-f]{64}$'),
-    -- El acceso vence después de darse, y la ventana nunca termina antes que el acceso que da.
-    CONSTRAINT "renovacion_de_sesion_vigencia_coherente" CHECK ("acceso_hasta" > "momento_de_registro" AND "renovable_hasta" >= "acceso_hasta")
+    -- El acceso y la ventana vencen después de darse. Cerca del tope absoluto la ventana termina con el tope, y el último
+    -- acceso puede pasarlo (dura sus 12 h: una sesión no se corta en medio de un entrenamiento).
+    CONSTRAINT "renovacion_de_sesion_vigencia_coherente" CHECK ("acceso_hasta" > "momento_de_registro" AND "renovable_hasta" > "momento_de_registro")
 );
 
 CREATE UNIQUE INDEX "renovacion_de_sesion_predecesora_id_key" ON "renovacion_de_sesion"("predecesora_id");

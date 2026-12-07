@@ -10888,7 +10888,9 @@ extiende la sesión.
   inicio de sesión** (`TOPE_ABSOLUTO_DE_LA_SESION_RENOVABLE_MS`), lo que pase primero: `SESSION_EXPIRED`. Lo demás (sesión
   cerrada, revocada, de otra superficie o clase, otra versión de control, cuenta que no opera, secreto desconocido):
   `SESSION_INVALID`, sin decir si el secreto existió. Cerrar la sesión (API-ACC-03) o cerrarlas todas (API-ACC-04) deja el
-  secreto sin uso.
+  secreto sin uso. **El tope frena las renovaciones, no el último token:** el que se dio antes del tope dura sus 12 h, y
+  la APK lo usa hasta que vence (no se renueva más). Así una sesión que llega al tope en medio de un entrenamiento no se
+  corta ahí; el tope real queda en 90 días y 12 horas.
 - **Renovar no es autenticarse de nuevo.** El inicio de la sesión no cambia: lo sensible (cerrar la cuenta) sigue pidiendo
   una sesión reciente (DL-017).
 - **Auditoría y cupo.** Cada renovación se audita (`API-ACC-02-RENOVACION`, con éxito, reintento o el motivo del rechazo) y
@@ -10907,7 +10909,8 @@ extiende la sesión.
 
 **A ratificar por Dirección.**
 1. Los 7 días sin abrir la app como única condición para pedir entrar de nuevo, y el **tope absoluto de 90 días** desde el
-   inicio de sesión (propuesta técnica: una credencial copiada no puede vivir para siempre).
+   inicio de sesión (propuesta técnica: una credencial copiada no puede vivir para siempre), con el último token valiendo
+   sus 12 h aunque pase el tope.
 2. Que cada token siga valiendo 12 h como mucho y que la renovación lo cambie sin que se note.
 3. Que el siguiente secreto lo genere el teléfono (para que un reintento nunca cierre la sesión), en lugar del margen de
    gracia de DL-147.

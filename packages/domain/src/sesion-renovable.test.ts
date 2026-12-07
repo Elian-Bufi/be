@@ -37,9 +37,9 @@ test('DL-229 · cada renovación da un token de 12 h y corre la ventana de inact
   assert.deepEqual(despues, { accesoHasta: en(6 * DIA + 12 * HORA), renovableHasta: en(13 * DIA) });
 });
 
-test('DL-229 · cerca del tope absoluto, ni el token ni la ventana lo pasan', () => {
+test('DL-229 · cerca del tope absoluto, la ventana no lo pasa; el último token dura sus 12 h (no se corta un entrenamiento)', () => {
   const casiAlTope = vigenciaDeLaRenovacion(INICIO, en(90 * DIA - 3 * HORA));
-  assert.deepEqual(casiAlTope, { accesoHasta: en(90 * DIA), renovableHasta: en(90 * DIA) });
+  assert.deepEqual(casiAlTope, { accesoHasta: en(90 * DIA + 9 * HORA), renovableHasta: en(90 * DIA) });
   const unaSemanaAntes = vigenciaDeLaRenovacion(INICIO, en(85 * DIA));
   assert.equal(unaSemanaAntes.accesoHasta.toISOString(), en(85 * DIA + 12 * HORA).toISOString());
   assert.equal(unaSemanaAntes.renovableHasta.toISOString(), en(90 * DIA).toISOString());

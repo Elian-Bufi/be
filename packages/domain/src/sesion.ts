@@ -77,7 +77,10 @@ export const TOPE_ABSOLUTO_DE_LA_SESION_RENOVABLE_MS = 90 * 24 * 60 * 60 * 1000;
 
 /** Lo que da una renovación hecha en `ahora`: hasta cuándo vale el token nuevo y hasta cuándo se puede volver a renovar. */
 export interface VigenciaDeLaRenovacion {
-  /** El vencimiento del token de acceso nuevo: 12 h, sin pasar el tope absoluto. */
+  /**
+   * El vencimiento del token de acceso nuevo: 12 h. El tope absoluto frena las renovaciones, no el último token: así una
+   * sesión que llega al tope en medio de un entrenamiento no se corta ahí (el token de esa renovación dura sus 12 h).
+   */
   readonly accesoHasta: Date;
   /** Hasta cuándo se puede presentar el secreto nuevo: 7 días, sin pasar el tope absoluto. */
   readonly renovableHasta: Date;
@@ -90,7 +93,7 @@ export const topeAbsolutoDeLaSesion = (inicioDeLaSesion: Date): Date => new Date
 export function vigenciaDeLaRenovacion(inicioDeLaSesion: Date, ahora: Date): VigenciaDeLaRenovacion {
   const tope = topeAbsolutoDeLaSesion(inicioDeLaSesion).getTime();
   return {
-    accesoHasta: new Date(Math.min(ahora.getTime() + DURACION_DE_SESION_MS, tope)),
+    accesoHasta: new Date(ahora.getTime() + DURACION_DE_SESION_MS),
     renovableHasta: new Date(Math.min(ahora.getTime() + VENTANA_DE_INACTIVIDAD_DE_LA_APK_MS, tope)),
   };
 }
