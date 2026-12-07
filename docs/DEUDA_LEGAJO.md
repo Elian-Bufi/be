@@ -10950,7 +10950,9 @@ desde el mismo formulario.
   (`CuadroEnfocado`) con tres caminos: «Sugeridos de <área>», «Tus enfoques» y «Armá uno». Con ocho elegidos, el botón
   queda enfocable con `aria-disabled` y el motivo escrito al lado («Ya elegiste 8: para sumar otro, sacá uno.»). Es un
   solo cuadro: «Armá uno» es un paso del mismo cuadro (el compositor de «Armá tu gráfico» sin su propio cuadro,
-  `useCompositor`), no otro `<dialog>` encima.
+  `useCompositor`), no otro `<dialog>` encima. El cuadro es una pieza independiente, `SelectorDeGraficos`: recibe el área,
+  la persona, el período y lo ya elegido con su tope, y devuelve el `GraficoDelEnfoque` elegido con su nombre; no sabe del
+  formulario ni de la bandeja (pedido de Dirección del 7/12: la revisión rediseñada, hecha de hallazgos, lo va a usar).
 - **D-2 · Qué se ofrece.** Las mismas reglas que «Para la revisión» desde Analizar (DL-227): solo lo que va en una
   revisión de esta área (`areasParaLaRevision`: la suya, o las dos para Antropometría, los cruces y los armados con series
   de las dos) y solo lo que el PDP deja leer con esta persona hoy (`ofrecidos` del registro; de un armado o de un enfoque,

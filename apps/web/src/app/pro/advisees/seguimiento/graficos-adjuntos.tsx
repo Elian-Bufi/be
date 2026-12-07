@@ -24,6 +24,7 @@ import {
   GRAFICOS_DE_LA_VISTA_GENERAL_DE_NUTRICION,
   LARGO_DE_LA_NOTA_DEL_GRAFICO,
   MAXIMO_DE_GRAFICOS_ADJUNTOS,
+  NOMBRE_DEL_AREA,
   NOMBRE_DEL_GRAFICO_DE_LA_REVISION,
   sinLasCapas,
   type GraficoAdjunto,
@@ -51,8 +52,8 @@ type Area = 'NUTRICION' | 'ENTRENAMIENTO';
 // Los de Analizar se dibujan con el registro de los gráficos, que trae todas sus pantallas: se cargan a pedido.
 const GraficoDeAnalizarAdjunto = dynamic(() => import('./grafico-de-analizar-adjunto').then((m) => m.GraficoDeAnalizarAdjunto), { ssr: false, loading: () => <Cargando forma="grafico" que="el gráfico" /> });
 const TituloDelGraficoDeAnalizar = dynamic(() => import('./grafico-de-analizar-adjunto').then((m) => m.TituloDelGraficoDeAnalizar), { ssr: false, loading: () => <>Gráfico de Analizar</> });
-// DL-233: «Agregar un gráfico» trae el registro y «Armá tu gráfico»: se carga recién al tocarlo.
-const AgregarUnGrafico = dynamic(() => import('./agregar-un-grafico').then((m) => m.AgregarUnGrafico), { ssr: false, loading: () => null });
+// DL-233: el selector de gráficos («Agregar un gráfico») trae el registro y «Armá tu gráfico»: se carga recién al tocarlo.
+const SelectorDeGraficos = dynamic(() => import('./selector-de-graficos').then((m) => m.SelectorDeGraficos), { ssr: false, loading: () => null });
 
 const DE_LA_TARJETA: Readonly<Record<Area, readonly GraficoDeLaRevision[]>> = { NUTRICION: GRAFICOS_DE_LA_VISTA_GENERAL_DE_NUTRICION, ENTRENAMIENTO: GRAFICOS_DE_LA_VISTA_GENERAL_DE_ENTRENAMIENTO };
 
@@ -280,14 +281,15 @@ export function EleccionDeGraficos({
         {sumado}
       </span>
       {cuadro !== 'nunca' ? (
-        <AgregarUnGrafico
+        <SelectorDeGraficos
           abierto={cuadro === 'abierto'}
           area={area}
+          persona={lectura}
           periodo={periodo}
-          lectura={lectura}
           elegidos={new Set(valor.map((g) => claveDelGraficoAdjunto(g)))}
-          lugar={MAXIMO_DE_GRAFICOS_ADJUNTOS - valor.length}
-          onAgregar={agregarDesdeElCuadro}
+          tope={MAXIMO_DE_GRAFICOS_ADJUNTOS}
+          sobretitulo={`Revisión de ${NOMBRE_DEL_AREA[area]}`}
+          onElegir={agregarDesdeElCuadro}
           onCerrar={() => setCuadro('cerrado')}
         />
       ) : null}

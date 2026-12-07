@@ -1,11 +1,12 @@
 /**
- * «Agregar un gráfico» desde la revisión que se prepara (pedido de Elián del 2026-12-07; DL-233, a ratificar). Las reglas,
- * sin React (`agregar-un-grafico-reglas.ts`), con el registro de verdad; el cuadro y el formulario, leyendo el componente:
+ * El selector de gráficos y «Agregar un gráfico» en la revisión que se prepara (pedido de Elián del 2026-12-07; DL-233, a
+ * ratificar). Las reglas, sin React (`selector-de-graficos-reglas.ts`), con el registro de verdad; el selector y el
+ * formulario, leyendo el componente:
  * - GDR-01: «Sugeridos de <área>»: los del registro que se ofrecen con esta persona y van en esta revisión; nada de la otra
  *   área ni de un área sin acceso; el ejercicio queda fijo;
  * - GDR-02: «Tus enfoques»: los gráficos de un enfoque que se dibujan y van acá; de un armado, solo las series que se leen;
  * - GDR-03: «Armá uno»: se guarda como un armado de Analizar; con series solo de la otra área no va, y se dice qué cambiar;
- * - GDR-04: por qué no se suma (nada elegido, ya está, ocho);
+ * - GDR-04: por qué no se elige (nada elegido, ya está, el tope que recibe);
  * - GDR-05: el formulario: el botón con su motivo a los ocho, el cuadro a pedido, un solo cuadro, y lo sumado va a la
  *   bandeja (con su título) y al final del formulario.
  *
@@ -29,7 +30,7 @@ register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
 
 const d = await import('@be/domain');
 const { REGISTRO_DE_GRAFICOS } = await import('../src/app/pro/advisees/graficos/registros.ts');
-const R = await import('../src/app/pro/advisees/seguimiento/agregar-un-grafico-reglas.ts');
+const R = await import('../src/app/pro/advisees/seguimiento/selector-de-graficos-reglas.ts');
 
 const leer = (ruta) => readFileSync(new URL(`../src/${ruta}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const sinComentarios = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
@@ -49,7 +50,7 @@ const CARGA = { metricId: 'entrenamiento.carga', exerciseKey: `e:${SENTADILLA}`,
 const PESO = { metricId: 'antropometria.peso', exerciseKey: null, setIndex: null, unit: null };
 
 test('GDR-01 · «Sugeridos de Nutrición»: los del registro que van en esta revisión, primero los del área; nada de Entrenamiento', () => {
-  const opciones = R.sugeridosDeLaRevision(TODO, REGISTRO_DE_GRAFICOS, 'NUTRICION');
+  const opciones = R.sugeridosDelArea(TODO, REGISTRO_DE_GRAFICOS, 'NUTRICION');
   assert.ok(opciones.length > 0);
   for (const o of opciones) {
     assert.equal(o.graph.kind, 'SUGGESTED');
@@ -69,7 +70,7 @@ test('GDR-01 · «Sugeridos de Nutrición»: los del registro que van en esta re
 });
 
 test('GDR-01 · «Sugeridos de Entrenamiento»: con un ejercicio, el elegido queda fijo; un área sin acceso no deja rastro', () => {
-  const conRemo = R.sugeridosDeLaRevision(ENTRENADOR, REGISTRO_DE_GRAFICOS, 'ENTRENAMIENTO', `e:${REMO}`);
+  const conRemo = R.sugeridosDelArea(ENTRENADOR, REGISTRO_DE_GRAFICOS, 'ENTRENAMIENTO', `e:${REMO}`);
   const delEjercicio = conRemo.filter((o) => o.graph.kind === 'SUGGESTED' && o.graph.exercise !== null);
   assert.ok(delEjercicio.length > 0);
   const nombre = (key) => EJERCICIOS.find((x) => x.exerciseKey === key)?.name;
@@ -80,7 +81,7 @@ test('GDR-01 · «Sugeridos de Entrenamiento»: con un ejercicio, el elegido que
   // El elegido manda donde se puede; el 1RM estimado, como en «Patrones», solo con los de la lista de la estimación.
   assert.ok(delEjercicio.some((o) => o.graph.exercise.exerciseKey === `e:${REMO}`));
   assert.ok(delEjercicio.filter((o) => o.graph.exercise.exerciseKey !== `e:${REMO}`).every((o) => o.graph.chartId === 'entrenamiento.fuerza-estimada'));
-  const conSentadilla = R.sugeridosDeLaRevision(ENTRENADOR, REGISTRO_DE_GRAFICOS, 'ENTRENAMIENTO', `e:${SENTADILLA}`);
+  const conSentadilla = R.sugeridosDelArea(ENTRENADOR, REGISTRO_DE_GRAFICOS, 'ENTRENAMIENTO', `e:${SENTADILLA}`);
   assert.ok(conSentadilla.filter((o) => o.graph.kind === 'SUGGESTED' && o.graph.exercise).every((o) => o.graph.exercise.exerciseKey === `e:${SENTADILLA}`));
   // Sin Nutrición ni Antropometría, nada de ellas: ni sus gráficos ni los cruces que las piden (lo que el registro ofrece
   // con este acceso, sí: la comparación de dos etapas, que sirve en las dos revisiones).
@@ -133,16 +134,18 @@ test('GDR-03 · «Armá uno»: se guarda como un armado de Analizar; solo con se
 
 test('GDR-04 · por qué no se suma: nada elegido, ya está o ya hay ocho', () => {
   const elegidos = new Set(['ANALYSIS|nutricion.energia-por-dia||']);
-  assert.equal(R.motivoParaNoSumar(null, elegidos, 3), 'Elegí un gráfico de la lista.');
-  assert.equal(R.motivoParaNoSumar({ clave: 'ANALYSIS|nutricion.energia-por-dia||' }, elegidos, 3), 'Ese gráfico ya está en la revisión.');
-  assert.equal(R.motivoParaNoSumar({ clave: 'ANALYSIS|otro||' }, elegidos, 0), `Ya elegiste ${d.MAXIMO_DE_GRAFICOS_ADJUNTOS} para la revisión: para sumar otro, sacá uno.`);
-  assert.equal(R.motivoParaNoSumar({ clave: 'ANALYSIS|otro||' }, elegidos, 1), null);
+  assert.equal(R.motivoParaNoSumar(null, elegidos, 8), 'Elegí un gráfico de la lista.');
+  assert.equal(R.motivoParaNoSumar({ clave: 'ANALYSIS|nutricion.energia-por-dia||' }, elegidos, 8), 'Ese gráfico ya está elegido.');
+  assert.equal(R.motivoParaNoSumar({ clave: 'ANALYSIS|otro||' }, elegidos, 1), 'Ya elegiste 1: para sumar otro, sacá uno.', 'el tope es el que recibe el selector');
+  assert.equal(R.motivoParaNoSumar({ clave: 'ANALYSIS|otro||' }, elegidos, 8), null);
 });
 
 test('GDR-05 · el formulario: el botón dice su motivo a los ocho, el cuadro se carga a pedido y es uno solo', () => {
   const adjuntos = leer('app/pro/advisees/seguimiento/graficos-adjuntos.tsx');
   // A pedido, como el dibujo de los de Analizar: una revisión que no lo abre no baja el registro.
-  assert.match(adjuntos, /const AgregarUnGrafico = dynamic\(\(\) => import\('\.\/agregar-un-grafico'\)\.then\(\(m\) => m\.AgregarUnGrafico\), \{ ssr: false/);
+  assert.match(adjuntos, /const SelectorDeGraficos = dynamic\(\(\) => import\('\.\/selector-de-graficos'\)\.then\(\(m\) => m\.SelectorDeGraficos\), \{ ssr: false/);
+  // El formulario le pasa lo que el selector pide (el área, la persona, el período, lo elegido y el tope) y recibe el gráfico.
+  assert.match(adjuntos, /<SelectorDeGraficos\s+abierto=\{cuadro === 'abierto'\}\s+area=\{area\}\s+persona=\{lectura\}\s+periodo=\{periodo\}\s+elegidos=\{new Set\(valor\.map\(\(g\) => claveDelGraficoAdjunto\(g\)\)\)\}\s+tope=\{MAXIMO_DE_GRAFICOS_ADJUNTOS\}/);
   // El botón sigue enfocable a los ocho, con el motivo escrito y como su descripción.
   assert.match(adjuntos, /aria-disabled=\{lleno \? true : undefined\}\s*aria-describedby=\{lleno \? idDelTope : undefined\}/);
   assert.match(adjuntos, /<p className="nota" id=\{idDelTope\}>/);
@@ -150,7 +153,10 @@ test('GDR-05 · el formulario: el botón dice su motivo a los ocho, el cuadro se
   assert.match(adjuntos, /alternarEnLaBandeja\(lectura\.asesoradoId, area, \{ chart: 'ANALYSIS', graph, titulo \}, periodo\)/);
   assert.match(adjuntos, /onCambiar\(\(antes\) => sumarAlFinal\(antes, \[\{ chart: 'ANALYSIS', graph, period: \{ start: periodo\.start, end: periodo\.end \}, note: '' \}\]\)\)/);
   // Un solo cuadro: «Armá uno» es un paso del mismo `CuadroEnfocado`, no otro `<dialog>` encima.
-  const cuadro = leer('app/pro/advisees/seguimiento/agregar-un-grafico.tsx');
+  const cuadro = leer('app/pro/advisees/seguimiento/selector-de-graficos.tsx');
+  // Independiente: no sabe del formulario de la revisión ni de la bandeja (lo reusa la revisión rediseñada).
+  assert.doesNotMatch(sinComentarios(cuadro), /graficos-adjuntos|EleccionDeGraficos|bandeja'|alternarEnLaBandeja/);
+  assert.match(cuadro, /export function SelectorDeGraficos\(p: PropsDelSelectorDeGraficos\)/);
   assert.equal((sinComentarios(cuadro).match(/<CuadroEnfocado\b/g) ?? []).length, 1);
   assert.doesNotMatch(sinComentarios(cuadro), /<dialog\b|<CompositorDeGraficos\b/);
   assert.match(cuadro, /const armar = useCompositor\(/);
@@ -162,7 +168,7 @@ test('GDR-05 · el formulario: el botón dice su motivo a los ocho, el cuadro se
 });
 
 test('GDR · los textos nuevos no califican: sin «cumplimiento», «adherencia» ni «volumen»', () => {
-  for (const archivo of ['app/pro/advisees/seguimiento/agregar-un-grafico.tsx', 'app/pro/advisees/seguimiento/agregar-un-grafico-reglas.ts', 'app/pro/advisees/seguimiento/graficos-adjuntos.tsx']) {
+  for (const archivo of ['app/pro/advisees/seguimiento/selector-de-graficos.tsx', 'app/pro/advisees/seguimiento/selector-de-graficos-reglas.ts', 'app/pro/advisees/seguimiento/graficos-adjuntos.tsx']) {
     assert.doesNotMatch(sinComentarios(leer(archivo)), /cumplimiento|adherencia|volumen/i, archivo);
   }
 });

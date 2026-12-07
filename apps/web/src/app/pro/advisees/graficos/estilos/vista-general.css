@@ -1269,20 +1269,20 @@
 }
 
 /* El cuadro: los caminos, la lista de gráficos y la vista previa, uno debajo del otro. */
-.agregar-un-grafico .cajon__cuerpo {
+.selector-de-graficos .cajon__cuerpo {
   display: grid;
   gap: 0.875rem;
   align-content: start;
 }
 
-.agregar-un-grafico__opciones {
+.selector-de-graficos__opciones {
   margin: 0;
   padding: 0;
   border: 0;
   min-width: 0;
 }
 
-.agregar-un-grafico__lista {
+.selector-de-graficos__lista {
   display: grid;
   gap: 0.375rem;
   margin: 0;
@@ -1290,23 +1290,23 @@
   list-style: none;
 }
 
-.agregar-un-grafico__opcion {
+.selector-de-graficos__opcion {
   padding: 0.5rem 0.625rem;
   border: 1px solid var(--borde);
   border-radius: 10px;
 }
 
-.agregar-un-grafico__opcion:has(input:checked) {
+.selector-de-graficos__opcion:has(input:checked) {
   border-color: color-mix(in srgb, var(--enlace) 45%, var(--borde));
 }
 
-.agregar-un-grafico__vista-previa {
+.selector-de-graficos__vista-previa {
   display: grid;
   gap: 0.5rem;
   min-width: 0;
 }
 
-.agregar-un-grafico__vista-previa h3 {
+.selector-de-graficos__vista-previa h3 {
   margin: 0;
   font-size: 1rem;
 }
