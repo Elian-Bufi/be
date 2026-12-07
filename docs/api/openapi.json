@@ -12500,6 +12500,16 @@
                                                 "type": "integer",
                                                 "exclusiveMinimum": 0,
                                                 "maximum": 9007199254740991
+                                              },
+                                              "origin": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "OWN",
+                                                  "BE_RECIPE_BOOK"
+                                                ]
+                                              },
+                                              "adapted": {
+                                                "type": "boolean"
                                               }
                                             },
                                             "required": [
@@ -12507,7 +12517,9 @@
                                               "recipeVersionId",
                                               "versionNumber",
                                               "name",
-                                              "servings"
+                                              "servings",
+                                              "origin",
+                                              "adapted"
                                             ],
                                             "additionalProperties": false
                                           }
@@ -13350,6 +13362,16 @@
                                                 "type": "integer",
                                                 "exclusiveMinimum": 0,
                                                 "maximum": 9007199254740991
+                                              },
+                                              "origin": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "OWN",
+                                                  "BE_RECIPE_BOOK"
+                                                ]
+                                              },
+                                              "adapted": {
+                                                "type": "boolean"
                                               }
                                             },
                                             "required": [
@@ -13357,7 +13379,9 @@
                                               "recipeVersionId",
                                               "versionNumber",
                                               "name",
-                                              "servings"
+                                              "servings",
+                                              "origin",
+                                              "adapted"
                                             ],
                                             "additionalProperties": false
                                           }
@@ -14103,6 +14127,16 @@
                                                 "type": "integer",
                                                 "exclusiveMinimum": 0,
                                                 "maximum": 9007199254740991
+                                              },
+                                              "origin": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "OWN",
+                                                  "BE_RECIPE_BOOK"
+                                                ]
+                                              },
+                                              "adapted": {
+                                                "type": "boolean"
                                               }
                                             },
                                             "required": [
@@ -14110,7 +14144,9 @@
                                               "recipeVersionId",
                                               "versionNumber",
                                               "name",
-                                              "servings"
+                                              "servings",
+                                              "origin",
+                                              "adapted"
                                             ],
                                             "additionalProperties": false
                                           }
@@ -152778,6 +152814,16 @@
                                                             "type": "integer",
                                                             "exclusiveMinimum": 0,
                                                             "maximum": 9007199254740991
+                                                          },
+                                                          "origin": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                              "OWN",
+                                                              "BE_RECIPE_BOOK"
+                                                            ]
+                                                          },
+                                                          "adapted": {
+                                                            "type": "boolean"
                                                           }
                                                         },
                                                         "required": [
@@ -152785,7 +152831,9 @@
                                                           "recipeVersionId",
                                                           "versionNumber",
                                                           "name",
-                                                          "servings"
+                                                          "servings",
+                                                          "origin",
+                                                          "adapted"
                                                         ],
                                                         "additionalProperties": false
                                                       }

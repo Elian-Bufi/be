@@ -3,6 +3,8 @@
  * real (docs/paquetes/WP-NUTRICION-RECETAS.md §10.3).
  * - D4: API-NUT-10 arma la opción con una porción de la receta; el plan activado congela la versión de la receta y sus
  *   versiones del catálogo, y cambiar la receta después no reescribe el plan ni los registros.
+ * - DL-228: la opción se adapta para la persona (sus ítems tal cual, «adaptada» solo para el profesional), «Volver a la
+ *   receta» la restablece, la instantánea cruza cada ítem por su identidad y la receta no cambia.
  * - API-ING-01: las opciones con su receta, su imagen y los macros de las porciones del plan, exactos (el oráculo es el
  *   paquete de Dirección).
  * - D6: «Comí esta opción» en sus tres formas, sin duplicar por doble envío; nunca convierte lo previsto en consumido.
@@ -13,6 +15,7 @@
  */
 import type { INestApplication } from '@nestjs/common';
 import {
+  estructuraNutricionalComoEntrada,
   HoyConOpcionesResponseSchema,
   HoyResponseSchema,
   IngestaResponseSchema,
@@ -21,6 +24,7 @@ import {
   mismoValorExacto,
   PlanResponseSchema,
   RegistroDeComidaResponseSchema,
+  type VersionDePlan,
 } from '@be/domain';
 import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
@@ -97,7 +101,8 @@ describe('D4 · una receta como opción de una comida del plan', () => {
     const almuerzo = delProfesional.body.data.dayTypes[0].meals[0];
     expect(almuerzo.options).toHaveLength(4);
     const [pollo, , , dos] = almuerzo.options;
-    expect(pollo.recipe).toEqual({ recipeId: e.recetas[0]!.recipeId, recipeVersionId: e.recetas[0]!.recipeVersionId, versionNumber: 1, name: RECETAS[0]!.name, servings: 1 });
+    // DL-228: el profesional lee también de dónde es la receta y si la opción se adaptó (acá, la porción tal cual).
+    expect(pollo.recipe).toEqual({ recipeId: e.recetas[0]!.recipeId, recipeVersionId: e.recetas[0]!.recipeVersionId, versionNumber: 1, name: RECETAS[0]!.name, servings: 1, origin: 'OWN', adapted: false });
     // La instantánea congela las versiones del catálogo que cita la receta.
     expect(pollo.items.map((i: { catalogItemVersionId: string }) => i.catalogItemVersionId)).toEqual(RECETAS[0]!.items.map((it) => e.alimentos.get(it.food_id)!.versionId));
     expect(pollo.items.map((i: { quantity: { value: number } }) => i.quantity.value)).toEqual([120, 160, 80, 70, 8]);
@@ -116,16 +121,17 @@ describe('D4 · una receta como opción de una comida del plan', () => {
     expect(hoy.body.data.activePlan.dayTypes[0].meals[0].options[0].items).toHaveLength(5);
   });
 
-  it('una opción de receta no lleva ítems de la entrada, cita una receta propia y no entra en plantillas ni habituales', async () => {
+  it('una opción de receta cita una receta propia y no entra en plantillas ni habituales', async () => {
     const c = await circuitoListoParaPlanificar(app, 'rec-plan-errores');
     const alimentos = await alimentosUsda(app, c.pro);
     const propia = (await crearReceta(app, c.pro, cuerpoDeReceta(RECETAS[2]!, alimentos)).expect(201)).body.data;
     const borrador = await crearBorrador(app, c);
     const guardar = (changes: Record<string, unknown>) => patchConSesion(app, c.pro.token, `/api/v1/nutrition/plans/${borrador.planId}`).send({ expectedVersion: borrador.version, changes });
-    const conItems = estructuraConRecetas([{ label: 'Lentejas', recipeVersionId: propia.recipeVersionId }], c.pollo);
-    (conItems.dayTypes[0]!.meals[0]!.options[0] as { items: unknown[] }).items = [{ catalogItemId: c.arroz, quantity: { value: 100, unit: 'g' }, preparationState: 'COOKED' }];
-    const r1 = await guardar(conItems).expect(422);
-    expect(r1.body.error).toMatchObject({ code: 'NUTRITION_PLAN_STRUCTURE_INVALID', details: { issues: [{ code: 'RECIPE_OPTION_ITEMS_FROM_RECIPE', path: 'dayTypes[0].meals[0].options[0].items' }] } });
+    // DL-228: los ítems de una opción de receta se validan como los de cualquier opción (antes, traerlos era 422).
+    const conItemInexistente = estructuraConRecetas([{ label: 'Lentejas', recipeVersionId: propia.recipeVersionId }], c.pollo);
+    (conItemInexistente.dayTypes[0]!.meals[0]!.options[0] as { items: unknown[] }).items = [{ catalogItemId: randomUUID(), quantity: { value: 100, unit: 'g' }, preparationState: 'COOKED' }];
+    const r1 = await guardar(conItemInexistente).expect(422);
+    expect(r1.body.error.details.issues).toEqual([{ code: 'CATALOG_REFERENCE_INVALID', path: 'dayTypes[0].meals[0].options[0].items[0].catalogItemId' }]);
     // La receta de otro profesional (o una versión inexistente) es una referencia inválida.
     const ajena = (await crearReceta(app, (e.c.pro), cuerpoDeReceta(RECETAS[2]!, e.alimentos)).expect(201)).body.data;
     for (const recipeVersionId of [ajena.recipeVersionId, randomUUID()]) {
@@ -189,6 +195,91 @@ describe('D4 · una receta como opción de una comida del plan', () => {
     expect(leido.body.data.option.recipe.recipeVersionId).toBe(e.recetas[0]!.recipeVersionId);
     exigirCaso(leido.body.data.consumed, RECETAS[0]!.expected_nutrients_unrounded, 'consumo con las porciones del plan, después de editar la receta');
     expect((await app.get(PrismaService).ingestaNutricional.findUniqueOrThrow({ where: { id: registrado.body.data.recordId } })).versionDeRecetaId).toBe(e.recetas[0]!.recipeVersionId);
+  });
+});
+
+describe('DL-228 · la opción de receta, adaptada para la persona, sin tocar la receta', () => {
+  type Item = { itemId: string; catalogItemId: string; catalogItemVersionId: string | null; name: string; quantity: { value: number; unit: string }; preparationState: string | null; note: string | null };
+  type Opcion = { optionId: string; items: Item[]; recipe?: { recipeVersionId: string } };
+  /** Lo que lee el profesional, como entrada del PATCH (como lo hace el editor): la opción de receta, con sus ítems. */
+  const comoEntrada = (v: VersionDePlan) => ({
+    dayTypes: estructuraNutricionalComoEntrada(v).dayTypes.map((d, i) => ({
+      ...d,
+      meals: d.meals.map((m, j) => ({ ...m, options: m.options.map((o, k) => ({ ...o, ...(v.dayTypes[i]!.meals[j]!.options[k]!.recipe ? { recipeVersionId: v.dayTypes[i]!.meals[j]!.options[k]!.recipe!.recipeVersionId } : {}) })) })),
+    })),
+  });
+  const cantidades = (o: Opcion) => o.items.map((i) => [i.catalogItemId, i.quantity.value]);
+
+  it('sin ítems, la porción; con ítems, adaptada; la instantánea cruza por identidad; «Volver a la receta»; la receta no cambia', async () => {
+    const c = await circuitoListoParaPlanificar(app, 'rec-adaptada');
+    const alimentos = await alimentosUsda(app, c.pro);
+    const receta = (await crearReceta(app, c.pro, cuerpoDeReceta(RECETAS[0]!, alimentos)).expect(201)).body.data;
+    const recetaAntes = (await conSesion(app, c.pro.token).get(`/api/v1/nutrition/recipes/${receta.recipeId}`).expect(200)).body.data;
+    const borrador = await crearBorrador(app, c);
+    const guardar = (planId: string, version: string, changes: unknown) => patchConSesion(app, c.pro.token, `/api/v1/nutrition/plans/${planId}`).send({ expectedVersion: version, changes });
+
+    // Un cliente que no manda ítems (un website anterior): la porción, como siempre, sin adaptar.
+    const g1 = await guardar(borrador.planId, borrador.version, estructuraConRecetas([{ label: 'Pollo con arroz', recipeVersionId: receta.recipeVersionId }], c.pollo)).expect(200);
+    PlanResponseSchema.parse(g1.body);
+    const porcion: Opcion = g1.body.data.dayTypes[0].meals[0].options[0];
+    expect(porcion.recipe).toMatchObject({ recipeVersionId: receta.recipeVersionId, origin: 'OWN', adapted: false });
+    expect(porcion.items.map((i) => i.quantity.value)).toEqual([120, 160, 80, 70, 8]);
+
+    // Adaptada: arroz del catálogo de demostración arriba de todo, el primer ingrediente con otra cantidad y sin el último.
+    const entrada = comoEntrada(g1.body.data);
+    const opcion = entrada.dayTypes[0]!.meals[0]!.options[0]!;
+    const [primero, ...resto] = opcion.items;
+    opcion.items = [{ catalogItemId: c.arroz, quantity: { value: 90, unit: 'g' }, preparationState: 'COOKED' }, { ...primero!, quantity: { value: 150, unit: 'g' } }, ...resto.slice(0, -1)];
+    const g2 = await guardar(borrador.planId, g1.body.data.version, entrada).expect(200);
+    PlanResponseSchema.parse(g2.body);
+    const adaptada: Opcion = g2.body.data.dayTypes[0].meals[0].options[0];
+    expect(adaptada.recipe).toMatchObject({ recipeVersionId: receta.recipeVersionId, versionNumber: 1, origin: 'OWN', adapted: true });
+    expect(cantidades(adaptada)).toEqual([[c.arroz, 90], [porcion.items[0]!.catalogItemId, 150], ...cantidades({ ...porcion, items: porcion.items.slice(1, -1) })]);
+    // Un alimento de la receta conserva la versión del catálogo que ella cita (y su identidad), aunque cambie de lugar; el
+    // sumado no tiene ninguna en el borrador (toma la vigente al activar).
+    expect(adaptada.items[1]).toMatchObject({ itemId: porcion.items[0]!.itemId, catalogItemVersionId: porcion.items[0]!.catalogItemVersionId });
+    expect(adaptada.items[0]!.catalogItemVersionId).toBeNull();
+    // Los totales del borrador salen de los ítems de la opción (API-PLN-01).
+    const totales = await conSesion(app, c.pro.token).get(`/api/v1/nutrition/plans/${borrador.planId}/option-estimates`).expect(200);
+    expect(totales.body.data.dayTypes[0].meals[0].options[0].items.map((i: { catalogItemId: string }) => i.catalogItemId)).toEqual(adaptada.items.map((i) => i.catalogItemId));
+
+    // La receta y su versión no cambian: la adaptación es solo de este plan.
+    const recetaDespues = (await conSesion(app, c.pro.token).get(`/api/v1/nutrition/recipes/${receta.recipeId}`).expect(200)).body.data;
+    expect(recetaDespues).toEqual(recetaAntes);
+    expect(await app.get(PrismaService).versionDeReceta.count({ where: { recetaId: receta.recipeId } })).toBe(1);
+
+    // Al activar, la instantánea cruza cada ítem por su identidad: el arroz sumado (ahora primero) no toma la versión ni el
+    // nombre del primer ingrediente de la receta, y el de la receta conserva los suyos.
+    await activar(app, c.pro, borrador.planId, g2.body.data.version).expect(200);
+    const activada: Opcion = (await conSesion(app, c.pro.token).get(`/api/v1/nutrition/plans/${borrador.planId}`).expect(200)).body.data.dayTypes[0].meals[0].options[0];
+    expect(activada.recipe).toMatchObject({ recipeVersionId: receta.recipeVersionId, adapted: true });
+    expect(activada.items[0]).toMatchObject({ catalogItemId: c.arroz, name: adaptada.items[0]!.name, quantity: { value: 90, unit: 'g' } });
+    expect(activada.items[0]!.catalogItemVersionId).not.toBe(porcion.items[0]!.catalogItemVersionId);
+    expect(activada.items[1]).toMatchObject({ catalogItemVersionId: porcion.items[0]!.catalogItemVersionId, name: porcion.items[0]!.name, quantity: { value: 150, unit: 'g' } });
+
+    // La persona: la opción con los ítems adaptados, la receta con sus pasos, y nada de la marca (DL-121).
+    const hoy = await conSesion(app, c.ase.token).get('/api/v1/me/nutrition/today/options').expect(200);
+    HoyConOpcionesResponseSchema.parse(hoy.body);
+    const deLaPersona = hoy.body.data.meals[0].options[0];
+    expect(deLaPersona.items.map((i: { name: string; quantity: { value: number } }) => [i.name, i.quantity.value])).toEqual(activada.items.map((i) => [i.name, i.quantity.value]));
+    expect(deLaPersona.recipe).toMatchObject({ recipeVersionId: receta.recipeVersionId, steps: RECETAS[0]!.preparation });
+    expect(JSON.stringify(hoy.body)).not.toContain('adapted');
+    const delAsesorado = await conSesion(app, c.ase.token).get(`/api/v1/nutrition/plans/${borrador.planId}`).expect(200);
+    expect(JSON.stringify(delAsesorado.body)).not.toContain('adapted');
+
+    // «Volver a la receta» en el borrador sucesor (que copia la opción adaptada): sin ítems, vuelve la porción, con las
+    // mismas identidades de antes.
+    const sucesor = await conSesion(app, c.pro.token).post(`/api/v1/advisees/${c.ase.id}/nutrition/plans`).send({ objectiveVersionId: c.objectiveVersionId, basedOnPlanId: borrador.planId }).expect(201);
+    expect(sucesor.body.data.dayTypes[0].meals[0].options[0].recipe.adapted).toBe(true);
+    const deVuelta = comoEntrada(sucesor.body.data);
+    deVuelta.dayTypes[0]!.meals[0]!.options[0]!.items = [];
+    const g3 = await guardar(sucesor.body.data.planId, sucesor.body.data.version, deVuelta).expect(200);
+    const restablecida: Opcion = g3.body.data.dayTypes[0].meals[0].options[0];
+    expect(restablecida.recipe).toMatchObject({ recipeVersionId: receta.recipeVersionId, adapted: false });
+    expect(restablecida.items.map((i) => [i.itemId, i.quantity.value])).toEqual(porcion.items.map((i) => [i.itemId, i.quantity.value]));
+    // Mandar la porción tal cual, con sus ítems, tampoco es una adaptación.
+    const igual = await guardar(sucesor.body.data.planId, g3.body.data.version, comoEntrada(g3.body.data)).expect(200);
+    expect(igual.body.data.dayTypes[0].meals[0].options[0].recipe.adapted).toBe(false);
   });
 });
 

@@ -2,6 +2,7 @@ import {
   CodigoDeError,
   ValorNoCalculable,
   cantidadDeUnaPorcion,
+  opcionAdaptada,
   type ContenidoDeInstantanea,
   type ContenidoDePlan,
   type EstructuraDePlanEntrada,
@@ -20,16 +21,22 @@ type Tx = Prisma.TransactionClient;
 /**
  * DL-119 · una opción de una comida del plan que nace de una versión de receta propia (API-NUT-07 y 10) o, desde DL-191, de
  * una del Recetario de BE.
- * - La entrada trae `{ label, items: [], recipeVersionId }`. Los ítems los arma el servidor: los ingredientes de esa versión
+ * - La entrada trae `{ label, items: [], recipeVersionId }` y el servidor arma los ítems: los ingredientes de esa versión
  *   escalados a **una porción** (`cantidadDeUnaPorcion`), con su elemento, la versión del catálogo que cita la receta, la
- *   unidad y el estado. Si la entrada trae ítems, se rechaza: no se descartan en silencio.
- * - El contenido del borrador guarda la referencia (`recipeVersionId`) y, en cada ítem, la versión del catálogo de la
- *   receta. Al activar, la instantánea congela la receta y las composiciones de esas versiones, no las vigentes.
+ *   unidad y el estado.
+ * - DL-228 (reemplaza a DL-119 en este punto: «para cambiarlos se edita la receta»): la entrada puede traer sus ítems, y
+ *   se guardan tal cual, normalizados y validados como los de cualquier opción. Es la opción **adaptada para la persona**:
+ *   la receta y su versión no cambian. Sin ítems, se arma la porción, como antes (un cliente anterior sigue andando, y así
+ *   «Volver a la receta» del editor la restablece). El servidor anota en el contenido si los ítems difieren de la porción
+ *   (`recipeAdapted`, con `opcionAdaptada` del dominio).
+ * - El contenido del borrador guarda la referencia (`recipeVersionId`) y, en cada ítem cuyo alimento está en la receta, la
+ *   versión del catálogo que ella cita. Al activar, la instantánea congela la receta y esas composiciones; un alimento que
+ *   se sumó al adaptarla, la vigente, como en cualquier opción.
  * - «Hoy» (API-NUT-14) no muestra nada de esto: la APK instalada valida con un esquema estricto (DL-121).
  */
 
 /** Lo que una opción nacida de una receta suma al contenido del borrador. */
-type OpcionDeContenido = ContenidoDePlan['dayTypes'][number]['meals'][number]['options'][number] & { readonly recipeVersionId?: string };
+type OpcionDeContenido = ContenidoDePlan['dayTypes'][number]['meals'][number]['options'][number] & { readonly recipeVersionId?: string; readonly recipeAdapted?: boolean };
 type ItemDeContenido = OpcionDeContenido['items'][number] & { readonly catalogItemVersionId?: string; readonly name?: string };
 /** Lo que una opción nacida de una receta suma a la instantánea. */
 type OpcionDeInstantanea = ContenidoDeInstantanea['dayTypes'][number]['meals'][number]['options'][number] & { readonly recipe?: RecetaEnInstantanea };
@@ -39,6 +46,9 @@ export function recetaDeLaOpcion(o: unknown): string | null {
   const id = (o as { recipeVersionId?: unknown }).recipeVersionId;
   return typeof id === 'string' ? id : null;
 }
+
+/** DL-228: si la opción del contenido se adaptó para la persona. Un contenido anterior no lo anota: era la porción. */
+export const recetaAdaptada = (o: unknown): boolean => (o as OpcionDeContenido).recipeAdapted === true;
 
 /** La receta que congeló una opción de la instantánea, si nació de una. */
 export const recetaCongelada = (o: unknown): RecetaEnInstantanea | null => (o as OpcionDeInstantanea).recipe ?? null;
@@ -78,13 +88,12 @@ export async function conOpcionesDeReceta(tx: Tx, profesionalId: string, entrada
           const citada = entrada.dayTypes[i]?.meals[j]?.options[k];
           if (!citada?.recipeVersionId) return o;
           const ruta = `dayTypes[${i}].meals[${j}].options[${k}]`;
-          if (citada.items.length > 0) issues.push({ code: 'RECIPE_OPTION_ITEMS_FROM_RECIPE', path: `${ruta}.items` });
           const v = versiones.get(citada.recipeVersionId);
           if (!v) {
             issues.push({ code: 'RECIPE_REFERENCE_INVALID', path: `${ruta}.recipeVersionId` });
             return o;
           }
-          const items: ItemDeContenido[] = (v.ingredientes as unknown as IngredienteDeReceta[]).map((ing, l) => {
+          const porcion: ItemDeContenido[] = (v.ingredientes as unknown as IngredienteDeReceta[]).map((ing, l) => {
             let valor: number;
             try {
               valor = cantidadDeUnaPorcion(ing.quantity.value, v.porciones);
@@ -92,8 +101,6 @@ export async function conOpcionesDeReceta(tx: Tx, profesionalId: string, entrada
               if (!(e instanceof ValorNoCalculable)) throw e;
               valor = 0;
             }
-            // Una porción que redondeada a 0,1 da cero no se puede prescribir (el plan exige cantidades positivas).
-            if (valor <= 0) issues.push({ code: 'RECIPE_PORTION_NOT_REPRESENTABLE', path: `${ruta}.recipeVersionId` });
             return {
               itemId: idDeItem(o.optionId, v.id, l + 1),
               catalogItemId: ing.catalogItemId,
@@ -104,7 +111,21 @@ export async function conOpcionesDeReceta(tx: Tx, profesionalId: string, entrada
               note: null,
             };
           });
-          const opcion: OpcionDeContenido = { optionId: o.optionId, label: o.label, items, recipeVersionId: v.id };
+          if (citada.items.length === 0) {
+            // Una porción que redondeada a 0,1 da cero no se puede prescribir (el plan exige cantidades positivas).
+            if (porcion.some((it) => (it.quantity?.value ?? 0) <= 0)) issues.push({ code: 'RECIPE_PORTION_NOT_REPRESENTABLE', path: `${ruta}.recipeVersionId` });
+            const opcion: OpcionDeContenido = { optionId: o.optionId, label: o.label, items: porcion, recipeVersionId: v.id, recipeAdapted: false };
+            return opcion;
+          }
+          // DL-228: los ítems de la entrada, tal cual (ya normalizados; se validan después, como los de cualquier opción).
+          // Un alimento que está en la receta conserva la versión del catálogo que ella cita, aunque cambie su cantidad o su
+          // lugar, o la opción sea una copia; uno que se sumó al adaptarla toma la vigente al activar.
+          const deLaReceta = new Map(porcion.map((it) => [it.catalogItemId, it]));
+          const items: ItemDeContenido[] = o.items.map((it) => {
+            const r = deLaReceta.get(it.catalogItemId);
+            return r?.catalogItemVersionId && r.name ? { ...it, catalogItemVersionId: r.catalogItemVersionId, name: r.name } : it;
+          });
+          const opcion: OpcionDeContenido = { optionId: o.optionId, label: o.label, items, recipeVersionId: v.id, recipeAdapted: opcionAdaptada(items, porcion) };
           return opcion;
         }),
       })),
@@ -127,10 +148,17 @@ export async function recetasDelBorrador(tx: Tx, contenido: ContenidoDePlan): Pr
   return new Map(versiones.map((v) => [v.id, referenciaDeReceta(recetaEnInstantanea(v))]));
 }
 
+/** DL-228: de las recetas dadas, las del Recetario de BE (para decir de dónde es la receta de cada opción). */
+export async function recetasDelRecetario(tx: Tx, recetaIds: readonly string[]): Promise<Set<string>> {
+  const ids = [...new Set(recetaIds)];
+  if (ids.length === 0) return new Set();
+  return new Set((await tx.recetaDelRecetario.findMany({ where: { recetaId: { in: ids } }, select: { recetaId: true } })).map((f) => f.recetaId));
+}
+
 /**
  * La instantánea con las recetas congeladas (REG-06-105): cada opción nacida de una receta guarda su referencia (con
- * descripción y pasos) y sus ítems llevan la versión del catálogo **que cita la receta**, con su nombre y su composición,
- * no la vigente del elemento. La activación la guarda así, y la huella se calcula sobre esto.
+ * descripción y pasos) y sus ítems con un alimento de la receta llevan la versión del catálogo **que cita la receta**, con
+ * su nombre y su composición, no la vigente del elemento (uno sumado al adaptarla, DL-228, queda con la vigente). La activación la guarda así, y la huella se calcula sobre esto.
  */
 export async function instantaneaConRecetas(tx: Tx, catalogo: CatalogoService, contenido: ContenidoDePlan, instantanea: ContenidoDeInstantanea): Promise<ContenidoDeInstantanea> {
   const opciones = contenido.dayTypes.flatMap((d) => d.meals.flatMap((m) => m.options));
@@ -150,11 +178,14 @@ export async function instantaneaConRecetas(tx: Tx, catalogo: CatalogoService, c
           const deContenido = contenido.dayTypes[i]?.meals[j]?.options[k];
           const receta = deContenido ? recetas.get(recetaDeLaOpcion(deContenido) ?? '') : undefined;
           if (!deContenido || !receta) return o;
+          // DL-228: cada ítem se cruza con el del contenido por su identidad, no por su lugar: una opción adaptada puede
+          // tener ítems sumados, quitados o en otro orden.
+          const delContenido = new Map(deContenido.items.map((it) => [it.itemId, it as ItemDeContenido]));
           const opcion: OpcionDeInstantanea = {
             ...o,
             recipe: receta,
-            items: o.items.map((it, l) => {
-              const citada = versionesDelCatalogo.get((deContenido.items[l] as ItemDeContenido | undefined)?.catalogItemVersionId ?? '');
+            items: o.items.map((it) => {
+              const citada = versionesDelCatalogo.get(delContenido.get(it.itemId)?.catalogItemVersionId ?? '');
               return citada ? { ...it, catalogItemVersionId: citada.versionId, name: citada.nombre, composition: citada.composicion } : it;
             }),
           };

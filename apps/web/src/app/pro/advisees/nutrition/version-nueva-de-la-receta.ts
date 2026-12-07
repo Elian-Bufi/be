@@ -74,10 +74,14 @@ export function cambiosEnUnaPorcion(antes: readonly ItemDeLaPorcion[] | null, de
   return lineas.length > 0 ? lineas : ['Una porción tiene los mismos ingredientes y cantidades.'];
 }
 
-/** La opción con la versión vigente: cambia la versión que cita y, si su nombre era el de la receta, también el nombre. */
-export function opcionConLaVersionNueva<O extends { readonly label: string; readonly recipeVersionId?: string | undefined }>(o: O, citada: Pick<VersionCitada, 'name'>, vigente: Pick<RecetaVigente, 'recipeVersionId' | 'name'>): O {
+/**
+ * La opción con la versión vigente: cambia la versión que cita y, si su nombre era el de la receta, también el nombre. Sus
+ * ítems quedan vacíos: la API arma la porción de la nueva al guardar. DL-228: una opción adaptada para la persona deja de
+ * lado esos cambios (el editor lo dice antes de usarla, sin un cuadro de confirmación).
+ */
+export function opcionConLaVersionNueva<O extends { readonly label: string; readonly recipeVersionId?: string | undefined; readonly items: readonly unknown[] }>(o: O, citada: Pick<VersionCitada, 'name'>, vigente: Pick<RecetaVigente, 'recipeVersionId' | 'name'>): O {
   const conNombreDeLaReceta = o.label.trim() === citada.name.trim();
-  return { ...o, recipeVersionId: vigente.recipeVersionId, label: conNombreDeLaReceta ? vigente.name.slice(0, 120) : o.label };
+  return { ...o, recipeVersionId: vigente.recipeVersionId, label: conNombreDeLaReceta ? vigente.name.slice(0, 120) : o.label, items: [] };
 }
 
 /** Un valor nutricional como lo devuelve la API: exacto, en texto; `null` si un ingrediente impide calcularlo. */

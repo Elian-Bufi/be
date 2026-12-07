@@ -137,6 +137,20 @@ test('ED-34 · una opción de receta guardada suma con los ítems que armó la A
   assert.deepEqual(kcal(r.comidas[0].rango), ['44.5', '89']);
 });
 
+test('DL-228 · una opción de receta con sus ítems (adaptada o no) suma los suyos, no los guardados', () => {
+  // Lo guardado era la porción (50 g de banana); en pantalla, la cantidad cambió a 150 g y se sumó arroz.
+  const deLaReceta = () => [{ catalogItemId: 'banana', name: 'Banana', quantity: { value: 50, unit: 'g' } }];
+  const adaptada = { optionId: 'o1', label: 'Budín', recipeVersionId: 'rv1', items: [item('banana', 150), item('arroz', 100)] };
+  const total = R.totalDeLaOpcion(R.itemsParaElTotal(adaptada, NOMBRES, deLaReceta), COMPOSICIONES, 'Budín');
+  assert.equal(total.energyKcal.exacto, '263.5', '133,5 + 130: lo que está en pantalla');
+  // Un hueco en un ítem de la receta tampoco suma cero.
+  const sinCantidad = R.totalDeLaOpcion(R.itemsParaElTotal({ ...adaptada, items: [item('banana', null)] }, NOMBRES, deLaReceta), COMPOSICIONES, 'Budín');
+  assert.deepEqual(sinCantidad.energyKcal.faltan, [{ donde: '', nombre: 'Banana', motivo: 'SIN_CANTIDAD' }]);
+  // Sin ítems (todavía sin guardar, o de vuelta a la receta) espera la porción: la guardada si la hay, o «se calcula al guardar».
+  assert.equal(R.totalDeLaOpcion(R.itemsParaElTotal({ ...adaptada, items: [] }, NOMBRES, deLaReceta), COMPOSICIONES).energyKcal.exacto, '44.5');
+  assert.equal(R.totalDeLaOpcion(R.itemsParaElTotal({ ...adaptada, items: [] }, NOMBRES, sinReceta), COMPOSICIONES, 'Budín').energyKcal.faltan[0].motivo, 'RECETA_SIN_GUARDAR');
+});
+
 test('ED-34 · los textos de Nutrición no califican, y un «%» dice su base (NUP-08)', () => {
   const fuente = readFileSync(new URL('../src/app/pro/advisees/nutrition/rangos.ts', import.meta.url), 'utf8');
   const textos = [...fuente.matchAll(/'[^'\n]*'|`[^`\n]*`/g)].map((m) => m[0]);
