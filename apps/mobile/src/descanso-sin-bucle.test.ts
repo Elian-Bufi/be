@@ -1,3 +1,4 @@
+import { describe, expect, it } from '@jest/globals';
 import { filaDeAcciones } from './descanso-automatico';
 import { crearAlmacenDeLaFila } from './almacen-de-la-fila';
 
