@@ -2,6 +2,7 @@ import { describe, expect, test } from '@jest/globals';
 import { parametrosDelCardio, type PrescripcionConObjetivos } from '@be/domain';
 import {
   cardioDeLaPrescripcion,
+  cardiosEnPausa,
   empezarElCardio,
   esCronometroDelCardio,
   leerLaDuracionDelCardio,
@@ -12,6 +13,7 @@ import {
   serieDelCardio,
   TEXTOS_DEL_CARDIO,
   transcurridoDelCardio,
+  trasRegistrarElCardio,
 } from './cronometro-del-cardio';
 
 /**
@@ -103,6 +105,44 @@ describe('DL-223 · el cronómetro del cardio', () => {
     expect(esCronometroDelCardio({ estado: 'en-pausa', acumuladoMs: -1 })).toBe(false);
     expect(esCronometroDelCardio({ estado: 'otro', acumuladoMs: 0 })).toBe(false);
     expect(esCronometroDelCardio(null)).toBe(false);
+  });
+});
+
+describe('DL-226 · el cardio con la pausa de la sesión y al registrar', () => {
+  test('pausar la sesión pausa el cronómetro que corre: el tiempo en pausa no se suma a la duración', () => {
+    const cardio = { 'rx-cinta': empezarElCardio(T0), 'rx-bici': { estado: 'en-pausa', acumuladoMs: 5 * MIN } as const };
+    const pausados = cardiosEnPausa(cardio, T0 + 10 * MIN);
+    expect(pausados).toEqual({ 'rx-cinta': { estado: 'en-pausa', acumuladoMs: 10 * MIN }, 'rx-bici': { estado: 'en-pausa', acumuladoMs: 5 * MIN } });
+    // La sesión estuvo 20 minutos en pausa; al seguir el cardio y terminar 5 minutos después, se registran 15, no 35.
+    const cinta = pausados?.['rx-cinta'];
+    expect(cinta).toBeDefined();
+    if (!cinta) return;
+    const siguio = seguirElCardio(cinta, T0 + 30 * MIN);
+    expect(segundosAlTerminarElCardio(siguio, T0 + 35 * MIN)).toEqual({ ok: true, segundos: 15 * 60 });
+  });
+
+  test('sin un cronómetro que corra no hay nada que cambiar', () => {
+    expect(cardiosEnPausa(undefined, T0)).toBeNull();
+    expect(cardiosEnPausa({}, T0)).toBeNull();
+    expect(cardiosEnPausa({ 'rx-cinta': { estado: 'en-pausa', acumuladoMs: MIN } }, T0)).toBeNull();
+  });
+
+  test('«Terminar» con la serie ya registrada lo dice y limpia el cronómetro; registrada, sin aviso', () => {
+    expect(trasRegistrarElCardio('registrada')).toEqual({ registrado: true, olvidarElCronometro: true, aviso: null });
+    expect(trasRegistrarElCardio('repetida')).toEqual({ registrado: false, olvidarElCronometro: true, aviso: TEXTOS_DEL_CARDIO.yaRegistrado });
+  });
+
+  test('ningún camino queda callado, y ninguno dice «Escribí cuánto duró» si la duración estaba bien escrita', () => {
+    for (const r of ['repetida', 'ocupado', 'sin-sesion'] as const) {
+      const despues = trasRegistrarElCardio(r);
+      expect(despues.registrado).toBe(false);
+      expect(despues.aviso).not.toBeNull();
+      expect(despues.aviso).not.toBe(TEXTOS_DEL_CARDIO.escribiUnaDuracion);
+      expect(despues.aviso?.toLowerCase()).not.toContain('escribí cuánto duró');
+    }
+    // Ocupado o sin la sesión, el cronómetro queda como estaba para volver a probar.
+    expect(trasRegistrarElCardio('ocupado').olvidarElCronometro).toBe(false);
+    expect(trasRegistrarElCardio('sin-sesion').olvidarElCronometro).toBe(false);
   });
 });
 

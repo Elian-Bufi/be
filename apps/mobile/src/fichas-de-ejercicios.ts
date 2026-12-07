@@ -5,113 +5,31 @@
  * - **Una operación que ya existe, sin cambiar el contrato**: API-EJE-05 (`POST /training/exercises/visual-sheets`), la
  *   que usa el website. El asesorado la puede leer: responde solo lo que ve en el catálogo (lo de BE y lo de los
  *   profesionales de sus planes activados). Es una lectura: `api.ts` no olvida las lecturas recordadas por ella.
- * - **En memoria, por cuenta y por ejercicio**: cada ejercicio se pide una vez mientras dura el proceso. Los pedidos de
- *   un mismo momento (las tarjetas de Hoy que se montan juntas) salen en uno, de a 50 como mucho (el tope del contrato).
- *   Una falla no se recuerda: la próxima vez se vuelve a pedir.
+ * - **En memoria, por cuenta y por ejercicio** (`fichas-en-memoria.ts`): cada ejercicio se pide una vez mientras dura el
+ *   proceso, y los pedidos de un mismo momento salen en uno. Una falla no se recuerda.
  * - **No bloquea nada**: sin fichas, la tarjeta muestra el ícono de siempre y las miniaturas su respaldo.
+ * - **Una falla se vuelve a pedir** (DL-226): antes, la tarjeta que fallaba una vez quedaba con el ícono de la pesa hasta
+ *   que la pantalla se volviera a montar. Ahora vuelve a pedir al volver la app al primer plano y al tirar para
+ *   actualizar (`reintentarLasFichas`, desde App.tsx), con al menos `ESPERA_ENTRE_REINTENTOS_MS` entre intentos.
  * - Inicio no la pide al abrir: el desplegable de ejercicios la pide recién cuando se abre.
  */
 import type { FichaVisualDeEjercicio, Resultado } from '@be/domain';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { api } from './api';
-
-/** El tope de API-EJE-05: hasta 50 ejercicios por pedido. */
-const POR_PEDIDO = 50;
+import { crearFichasEnMemoria, puedeReintentarLasFichas } from './fichas-en-memoria';
 
 type AlPerderLaSesion = (r: Resultado<unknown>) => boolean;
 type Ficha = FichaVisualDeEjercicio;
 
-/** Por cuenta: lo leído de cada ejercicio (`null`: el ejercicio no le llegó, no lo ve o no existe). */
-const leidas = new Map<string, Map<string, Ficha | null>>();
-/** Por cuenta y ejercicio: el pedido que lo trae, y cómo avisar cuando llega. */
-const enCamino = new Map<string, Promise<Resultado<unknown>>>();
-const avisos = new Map<string, (r: Resultado<unknown>) => void>();
-/** Lo pedido en este momento, que todavía no salió: se junta y sale en un solo pedido. */
-const porSalir = new Map<string, Set<string>>();
-const SIN_RED: Resultado<unknown> = { ok: false, tipo: 'RED' };
+const fichas = crearFichasEnMemoria({ pedir: (token, ids) => api.fichasVisualesDeEjercicios(token, ids) });
 
-const clave = (token: string, id: string) => `${token}|${id}`;
-const normal = (id: string) => id.toLowerCase();
+/** DL-226: quienes esperan un reintento (las tarjetas que fallaron), para «tirar para actualizar». */
+const alReintentar = new Set<() => void>();
 
-function delToken(token: string): Map<string, Ficha | null> {
-  let m = leidas.get(token);
-  if (!m) {
-    // Una cuenta nueva: lo de otra cuenta no se mezcla (al salir, el token cambia).
-    leidas.clear();
-    m = new Map();
-    leidas.set(token, m);
-  }
-  return m;
-}
-
-/** Saca lo juntado de una cuenta, de a 50, y deja cada ejercicio con su pedido. */
-function salir(token: string): void {
-  const ids = [...(porSalir.get(token) ?? [])];
-  porSalir.delete(token);
-  for (let i = 0; i < ids.length; i += POR_PEDIDO) {
-    const tanda = ids.slice(i, i + POR_PEDIDO);
-    void api
-      .fichasVisualesDeEjercicios(token, tanda)
-      .then((r): Resultado<unknown> => {
-        // Si mientras tanto cambió la cuenta, lo que llega tarde no se guarda.
-        const m = leidas.get(token);
-        if (r.ok && m) {
-          for (const f of r.datos.data) m.set(normal(f.exerciseId), f);
-          for (const id of tanda) if (!m.has(id)) m.set(id, null);
-        }
-        return r;
-      })
-      .catch(() => SIN_RED)
-      .then((r) => {
-        for (const id of tanda) {
-          const k = clave(token, id);
-          enCamino.delete(k);
-          avisos.get(k)?.(r);
-          avisos.delete(k);
-        }
-      });
-  }
-}
-
-/** Pide lo que falta de estos ejercicios y espera lo que ya se está pidiendo. Devuelve los resultados de los pedidos. */
-function asegurar(token: string, ids: readonly string[]): Promise<Resultado<unknown>[]> {
-  const m = delToken(token);
-  const esperas: Promise<Resultado<unknown>>[] = [];
-  for (const id of new Set(ids.map(normal))) {
-    if (m.has(id)) continue;
-    const k = clave(token, id);
-    const ya = enCamino.get(k);
-    if (ya) {
-      esperas.push(ya);
-      continue;
-    }
-    const p = new Promise<Resultado<unknown>>((res) => avisos.set(k, res));
-    enCamino.set(k, p);
-    esperas.push(p);
-    let juntos = porSalir.get(token);
-    if (!juntos) {
-      juntos = new Set();
-      porSalir.set(token, juntos);
-      // Lo que se pide en el mismo momento (los efectos de una misma pantalla) sale junto.
-      void Promise.resolve().then(() => salir(token));
-    }
-    juntos.add(id);
-  }
-  return Promise.all(esperas);
-}
-
-/** Lo leído de estos ejercicios, si ya está todo; si no, `null`. */
-function leidasDe(token: string, ids: readonly string[]): ReadonlyMap<string, Ficha> | null {
-  const m = leidas.get(token);
-  if (!m) return ids.length === 0 ? new Map() : null;
-  const fichas = new Map<string, Ficha>();
-  for (const id of ids) {
-    const n = normal(id);
-    if (!m.has(n)) return null;
-    const f = m.get(n);
-    if (f) fichas.set(id, f);
-  }
-  return fichas;
+/** Tirar para actualizar: las tarjetas cuyas fichas fallaron las vuelven a pedir (cada una, con su espera). */
+export function reintentarLasFichas(): void {
+  for (const reintentar of [...alReintentar]) reintentar();
 }
 
 /** Los ejercicios de una sesión, para pedir sus fichas. */
@@ -128,10 +46,14 @@ export function useFichasDeEjercicios(token: string, ids: readonly string[], ses
   const lista = useMemo(() => (clavesJuntas === '' ? [] : clavesJuntas.split(',')), [clavesJuntas]);
   const [vuelta, setVuelta] = useState(0);
   const [fallo, setFallo] = useState<string | null>(null);
+  // DL-226: cada reintento cambia `intento` y vuelve a correr el pedido; `ultimoIntento` lo espacia.
+  const [intento, setIntento] = useState(0);
+  const ultimoIntento = useRef<number | null>(null);
   useEffect(() => {
-    if (!activo || leidasDe(token, lista) !== null) return;
+    if (!activo || fichas.leidasDe(token, lista) !== null) return;
     let vigente = true;
-    void asegurar(token, lista).then((resultados) => {
+    ultimoIntento.current = Date.now();
+    void fichas.asegurar(token, lista).then((resultados) => {
       if (!vigente) return;
       const malo = resultados.find((r) => !r.ok);
       if (malo && sesionPerdida(malo)) return;
@@ -141,19 +63,35 @@ export function useFichasDeEjercicios(token: string, ids: readonly string[], ses
     return () => {
       vigente = false;
     };
-  }, [token, lista, clavesJuntas, activo, sesionPerdida]);
+  }, [token, lista, clavesJuntas, activo, sesionPerdida, intento]);
+
+  const fallaron = fallo === `${token}|${clavesJuntas}`;
+  // DL-226: con una falla a la vista, se vuelve a pedir al volver al primer plano o al tirar para actualizar. Nunca por
+  // sí solo ni en un bucle: solo con uno de esos dos, y con la espera entre intentos.
+  useEffect(() => {
+    if (!activo || !fallaron) return;
+    const reintentar = () => {
+      if (puedeReintentarLasFichas(true, ultimoIntento.current, Date.now())) setIntento((n) => n + 1);
+    };
+    alReintentar.add(reintentar);
+    const alVolver = AppState.addEventListener('change', (momento) => {
+      if (momento === 'active') reintentar();
+    });
+    return () => {
+      alReintentar.delete(reintentar);
+      alVolver.remove();
+    };
+  }, [activo, fallaron]);
+
   // `vuelta` solo hace que se vuelva a mirar lo leído cuando llega.
   void vuelta;
-  const fichas = leidasDe(token, lista);
-  if (fichas) return { tipo: 'listas', fichas };
-  if (fallo === `${token}|${clavesJuntas}`) return { tipo: 'fallo' };
+  const leidas = fichas.leidasDe(token, lista);
+  if (leidas) return { tipo: 'listas', fichas: leidas };
+  if (fallaron) return { tipo: 'fallo' };
   return { tipo: 'cargando' };
 }
 
 /** Para las pruebas o al cerrar la sesión: olvida todo lo leído. */
 export function olvidarLasFichas(): void {
-  leidas.clear();
-  enCamino.clear();
-  avisos.clear();
-  porSalir.clear();
+  fichas.olvidar();
 }

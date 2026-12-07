@@ -4,12 +4,16 @@
  * instalada muestra la nueva sin reconstruirse. Cada dirección abre la app de correo del teléfono con un asunto.
  * Sin configuración, dice que el canal todavía no está publicado; sin respuesta, lo dice y ofrece reintentar.
  * `CanalDeContacto` también lo usa Recuperar el acceso, que no tiene sesión, para la recuperación asistida.
+ * DL-226: si la app tuvo un problema (se cerró o mostró «Algo salió mal»), «El último problema de la app» lo muestra,
+ * sin datos de la persona, con «Copiar» y «Borrar» (src/red-de-errores.tsx).
  */
 import { COPY_AYUDA, enlaceDeCorreo, type CanalDeContactoResponse } from '@be/domain';
 import { useCallback, useEffect, useState } from 'react';
-import { Linking } from 'react-native';
+import { AccessibilityInfo, Linking, Share, Text } from 'react-native';
 import { api } from '../api';
-import { Boton, Parrafo, Seccion, Titulo } from '../ui';
+import { ultimoProblema } from '../red-de-errores';
+import { horaDelProblema, textoParaCopiar, TEXTOS_DE_LA_RED, type UltimoProblema } from '../ultimo-problema';
+import { Boton, estilosPorTema, Parrafo, Seccion, Titulo } from '../ui';
 
 type Estado = { readonly tipo: 'cargando' } | { readonly tipo: 'sin-respuesta' } | { readonly tipo: 'listo'; readonly canal: CanalDeContactoResponse['data'] };
 const A = COPY_AYUDA;
@@ -63,12 +67,55 @@ function ViaDeContacto({ titulo, queEs, direccion, escribir, asunto }: { titulo:
   );
 }
 
+/**
+ * DL-226 · «El último problema de la app»: solo si hay uno guardado. El mensaje se puede seleccionar; «Copiar» abre el
+ * menú del teléfono para copiarlo o mandarlo (la app no tiene un módulo de portapapeles propio), y «Borrar» lo saca.
+ */
+function UltimoProblemaDeLaApp() {
+  const [problema, setProblema] = useState<UltimoProblema | null>(null);
+  useEffect(() => {
+    let vigente = true;
+    void ultimoProblema.leer().then((p) => {
+      if (vigente) setProblema(p);
+    });
+    return () => {
+      vigente = false;
+    };
+  }, []);
+  if (!problema) return null;
+  const T = TEXTOS_DE_LA_RED;
+  async function copiar(p: UltimoProblema) {
+    try {
+      await Share.share({ message: textoParaCopiar(p) });
+    } catch {
+      // Sin menú de compartir: el mensaje sigue a la vista y se puede seleccionar y copiar.
+    }
+  }
+  async function borrar() {
+    if (!(await ultimoProblema.borrar())) return;
+    setProblema(null);
+    AccessibilityInfo.announceForAccessibility(T.borrado);
+  }
+  return (
+    <Seccion titulo={T.seccion}>
+      <Parrafo>{T.queEs}</Parrafo>
+      <Parrafo tenue>{T.cuando(horaDelProblema(problema.momento))}</Parrafo>
+      <Text selectable style={estilos.mensaje}>
+        {problema.mensaje}
+      </Text>
+      <Boton texto={T.copiar} tipo="secundario" etiqueta={T.copiarParaLeer} onPress={() => void copiar(problema)} />
+      <Boton texto={T.borrar} tipo="enlace" onPress={() => void borrar()} />
+    </Seccion>
+  );
+}
+
 export function PantallaDeAyudaYContacto() {
   return (
     <>
       <Titulo>{A.titulo}</Titulo>
       <Parrafo>{A.queEs}</Parrafo>
       <CanalDeContacto />
+      <UltimoProblemaDeLaApp />
       <Seccion titulo="Lo más común">
         {A.casos.map((c) => (
           <Parrafo key={c.titulo}>
@@ -79,3 +126,8 @@ export function PantallaDeAyudaYContacto() {
     </>
   );
 }
+
+const estilos = estilosPorTema((COLOR) => ({
+  // El mensaje tal cual se guardó, con letra de ancho fijo: es para quien busca la causa.
+  mensaje: { fontSize: 14, lineHeight: 20, color: COLOR.texto, fontFamily: 'monospace', marginVertical: 6 },
+}));

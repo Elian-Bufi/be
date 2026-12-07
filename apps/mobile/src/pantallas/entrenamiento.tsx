@@ -163,7 +163,18 @@ import {
 import { RutinaDeLaSesion } from './rutina-de-la-sesion';
 import { TarjetaDelCardio } from './tarjeta-del-cardio';
 import { useDuracionEstimada } from '../duracion-estimada';
-import { cardioDeLaPrescripcion, empezarElCardio, leerLaDuracionDelCardio, pausarElCardio, segundosAlTerminarElCardio, seguirElCardio, serieDelCardio, TEXTOS_DEL_CARDIO } from '../cronometro-del-cardio';
+import {
+  cardioDeLaPrescripcion,
+  empezarElCardio,
+  leerLaDuracionDelCardio,
+  pausarElCardio,
+  segundosAlTerminarElCardio,
+  seguirElCardio,
+  serieDelCardio,
+  TEXTOS_DEL_CARDIO,
+  trasRegistrarElCardio,
+  type RegistroDelCardio,
+} from '../cronometro-del-cardio';
 import { TEXTOS_DE_LA_RUTINA } from '../rutina-en-la-sesion';
 import { SustituirEjercicio } from './sustituir-ejercicio';
 import { TEXTOS_DE_LA_SESION } from '../textos-de-la-sesion';
@@ -1405,25 +1416,33 @@ export function PantallaDeSesion({
     AccessibilityInfo.announceForAccessibility(nuevo.estado === 'corriendo' ? TEXTOS_DEL_CARDIO.empezado : TEXTOS_DEL_CARDIO.pausado);
   }
 
-  /** Registra la serie del cardio con su duración (medida o escrita) y olvida el cronómetro. */
-  function registrarElCardio(segundos: number): boolean {
-    if (!p || !delCardio || enCurso.current) return false;
-    enCurso.current = true;
-    try {
-      const r = entrenamientoLocal.registrarSerie(draftId, { prescriptionId: p.prescriptionId, performedExerciseVersionId: ejercicioRealizadoDe(borrador, p), serie: serieDelCardio(delCardio.setIndex, segundos) });
-      if (r !== 'registrada') return false;
-      entrenamientoLocal.fijarCronometroDelCardio(draftId, p.prescriptionId, null);
-      setAvisoDelCardio(null);
-      tocarTrasLaSerie(r);
-      AccessibilityInfo.announceForAccessibility(TEXTOS_DEL_CARDIO.registradoAnuncio(duracionParaLeer(segundos * 1000)));
-      void sincronizar();
-      return true;
-    } finally {
-      enCurso.current = false;
+  /**
+   * Registra la serie del cardio con su duración (medida o escrita) y olvida el cronómetro. DL-226: si no se registró,
+   * devuelve por qué, para decirlo (`trasRegistrarElCardio`); si ya estaba registrada, el cronómetro también se olvida.
+   */
+  function registrarElCardio(segundos: number): string | null {
+    if (!p || !delCardio) return null;
+    const r: RegistroDelCardio = enCurso.current
+      ? 'ocupado'
+      : entrenamientoLocal.registrarSerie(draftId, { prescriptionId: p.prescriptionId, performedExerciseVersionId: ejercicioRealizadoDe(borrador, p), serie: serieDelCardio(delCardio.setIndex, segundos) });
+    const despues = trasRegistrarElCardio(r);
+    if (despues.olvidarElCronometro) entrenamientoLocal.fijarCronometroDelCardio(draftId, p.prescriptionId, null);
+    setAvisoDelCardio(despues.aviso);
+    if (!despues.registrado) {
+      if (despues.aviso) AccessibilityInfo.announceForAccessibility(despues.aviso);
+      tocarPorUnError();
+      return despues.aviso;
     }
+    tocarTrasLaSerie('registrada');
+    AccessibilityInfo.announceForAccessibility(TEXTOS_DEL_CARDIO.registradoAnuncio(duracionParaLeer(segundos * 1000)));
+    void sincronizar();
+    return null;
   }
 
-  /** «Terminar»: lo medido sin las pausas. Sin un segundo, o con más de diez horas, no se registra: se dice por qué. */
+  /**
+   * «Terminar»: lo medido sin las pausas. Sin un segundo, o con más de diez horas, no se registra: se dice por qué. Si la
+   * serie ya estaba registrada, también se dice, y el cronómetro se limpia (DL-226).
+   */
   function terminarElCardio() {
     if (!p || !delCardio) return;
     const actual = entrenamientoLocal.sesion(draftId)?.cardio?.[p.prescriptionId] ?? null;
@@ -1439,14 +1458,17 @@ export function PantallaDeSesion({
     registrarElCardio(r.segundos);
   }
 
-  /** «Escribir cuánto duró»: la duración escrita; devuelve el error del campo, o `null` si se registró. */
+  /**
+   * «Escribir cuánto duró»: la duración escrita; devuelve el error del campo, o `null` si se registró. DL-226: con la
+   * duración bien escrita, el error es el motivo real (ya registrada, ocupado), nunca «Escribí cuánto duró».
+   */
   function registrarElCardioEscrito(texto: string): string | null {
     const leida = leerLaDuracionDelCardio(texto);
     if (!leida.ok) {
       tocarPorUnError();
       return leida.error;
     }
-    return registrarElCardio(leida.segundos) ? null : TEXTOS_DEL_CARDIO.escribiUnaDuracion;
+    return registrarElCardio(leida.segundos);
   }
 
   /** «Deshacer»: saca la serie del cardio mientras la sesión no se confirmó. El cronómetro vuelve a empezar de cero. */
@@ -1600,10 +1622,15 @@ export function PantallaDeSesion({
     if (p && filaActiva && abierta.prescriptionId === p.prescriptionId) enfocar(focoTrasElDescanso(filas, abierta.setIndex, filaActiva.setIndex));
   }
 
-  /** «Pausar sesión»: en pausa no se mide nada; si una serie se estaba midiendo, lo medido queda en su fila. */
+  /**
+   * «Pausar sesión»: en pausa no se mide nada; si una serie se estaba midiendo, lo medido queda en su fila. DL-226: el
+   * cronómetro del cardio también se pausa (antes seguía corriendo y la pausa se sumaba a la duración registrada).
+   */
   function pausar() {
     if (abierta?.kind === 'SET') pararElReloj(abierta, { tipo: 'pausar' }, COPY_ENTRENAMIENTO_POR_SERIE.sesionEnPausa);
     else hacer({ tipo: 'pausar' }, COPY_ENTRENAMIENTO_POR_SERIE.sesionEnPausa);
+    const enElTelefono = entrenamientoLocal.sesion(draftId);
+    if (enElTelefono && estadoLocal(enElTelefono.corrida).pausada) entrenamientoLocal.pausarLosCardios(draftId, Date.now());
   }
 
   async function iniciarEntrenamiento() {
