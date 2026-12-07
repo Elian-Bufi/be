@@ -49109,6 +49109,19 @@
                                         }
                                       ]
                                     },
+                                    "omittedLayers": {
+                                      "minItems": 1,
+                                      "maxItems": 3,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "PLAN_BANDS",
+                                          "EVENTS",
+                                          "TARGETS"
+                                        ]
+                                      }
+                                    },
                                     "period": {
                                       "type": "object",
                                       "properties": {
@@ -49842,6 +49855,19 @@
                             }
                           ]
                         },
+                        "omittedLayers": {
+                          "minItems": 1,
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "PLAN_BANDS",
+                              "EVENTS",
+                              "TARGETS"
+                            ]
+                          }
+                        },
                         "period": {
                           "type": "object",
                           "properties": {
@@ -50501,6 +50527,19 @@
                                     "additionalProperties": false
                                   }
                                 ]
+                              },
+                              "omittedLayers": {
+                                "minItems": 1,
+                                "maxItems": 3,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PLAN_BANDS",
+                                    "EVENTS",
+                                    "TARGETS"
+                                  ]
+                                }
                               },
                               "period": {
                                 "type": "object",
@@ -51290,6 +51329,19 @@
                                     "additionalProperties": false
                                   }
                                 ]
+                              },
+                              "omittedLayers": {
+                                "minItems": 1,
+                                "maxItems": 3,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PLAN_BANDS",
+                                    "EVENTS",
+                                    "TARGETS"
+                                  ]
+                                }
                               },
                               "period": {
                                 "type": "object",
@@ -122522,6 +122574,19 @@
                                         }
                                       ]
                                     },
+                                    "omittedLayers": {
+                                      "minItems": 1,
+                                      "maxItems": 3,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string",
+                                        "enum": [
+                                          "PLAN_BANDS",
+                                          "EVENTS",
+                                          "TARGETS"
+                                        ]
+                                      }
+                                    },
                                     "period": {
                                       "type": "object",
                                       "properties": {
@@ -123152,6 +123217,19 @@
                             }
                           ]
                         },
+                        "omittedLayers": {
+                          "minItems": 1,
+                          "maxItems": 3,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "PLAN_BANDS",
+                              "EVENTS",
+                              "TARGETS"
+                            ]
+                          }
+                        },
                         "period": {
                           "type": "object",
                           "properties": {
@@ -123708,6 +123786,19 @@
                                     "additionalProperties": false
                                   }
                                 ]
+                              },
+                              "omittedLayers": {
+                                "minItems": 1,
+                                "maxItems": 3,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PLAN_BANDS",
+                                    "EVENTS",
+                                    "TARGETS"
+                                  ]
+                                }
                               },
                               "period": {
                                 "type": "object",
@@ -124394,6 +124485,19 @@
                                     "additionalProperties": false
                                   }
                                 ]
+                              },
+                              "omittedLayers": {
+                                "minItems": 1,
+                                "maxItems": 3,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PLAN_BANDS",
+                                    "EVENTS",
+                                    "TARGETS"
+                                  ]
+                                }
                               },
                               "period": {
                                 "type": "object",
@@ -195144,6 +195248,19 @@
                                     }
                                   ]
                                 },
+                                "omittedLayers": {
+                                  "minItems": 1,
+                                  "maxItems": 3,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "PLAN_BANDS",
+                                      "EVENTS",
+                                      "TARGETS"
+                                    ]
+                                  }
+                                },
                                 "period": {
                                   "type": "object",
                                   "properties": {
@@ -195949,6 +196066,19 @@
                                     "additionalProperties": false
                                   }
                                 ]
+                              },
+                              "omittedLayers": {
+                                "minItems": 1,
+                                "maxItems": 3,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PLAN_BANDS",
+                                    "EVENTS",
+                                    "TARGETS"
+                                  ]
+                                }
                               },
                               "period": {
                                 "type": "object",
@@ -197078,6 +197208,19 @@
                                     }
                                   ]
                                 },
+                                "omittedLayers": {
+                                  "minItems": 1,
+                                  "maxItems": 3,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "enum": [
+                                      "PLAN_BANDS",
+                                      "EVENTS",
+                                      "TARGETS"
+                                    ]
+                                  }
+                                },
                                 "period": {
                                   "type": "object",
                                   "properties": {
@@ -197780,6 +197923,19 @@
                                     "additionalProperties": false
                                   }
                                 ]
+                              },
+                              "omittedLayers": {
+                                "minItems": 1,
+                                "maxItems": 3,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "PLAN_BANDS",
+                                    "EVENTS",
+                                    "TARGETS"
+                                  ]
+                                }
                               },
                               "period": {
                                 "type": "object",

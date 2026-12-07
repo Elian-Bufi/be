@@ -23,7 +23,7 @@
  * «Usar en la revisión» abre el formulario de la revisión, que empieza con lo de la bandeja; al registrar la revisión, la
  * bandeja se vacía.
  */
-import { claveDelGraficoAdjunto, MAXIMO_DE_GRAFICOS_ADJUNTOS, type GraficoAdjunto, type GraficoAdjuntable, type GraficoDelEnfoque } from '@be/domain';
+import { claveDelGraficoAdjunto, MAXIMO_DE_GRAFICOS_ADJUNTOS, type GraficoAdjunto, type CapaQueNoSeDibuja, type GraficoAdjuntable, type GraficoDelEnfoque } from '@be/domain';
 import { useSyncExternalStore } from 'react';
 import { alSalirDeLaSesion } from '../../../../lib/al-salir-de-la-sesion';
 
@@ -40,6 +40,8 @@ export interface ElegidoDeLaBandeja {
   readonly graph?: GraficoDelEnfoque;
   /** Solo los de Analizar: el título con que se lo vio, para la bandeja. No viaja a la revisión. */
   readonly titulo?: string;
+  /** Solo un armado de Analizar: las capas que se veían y la revisión no dibuja (viaja, y la revisión lo dice). */
+  readonly omittedLayers?: readonly CapaQueNoSeDibuja[];
   /** El período de la ficha cuando se eligió este gráfico: viaja con él a la revisión. */
   readonly period: PeriodoDeLaBandeja;
   readonly note: string;
@@ -84,7 +86,7 @@ export function useBandeja(asesoradoId: string, area: AreaDeLaBandeja): Bandeja 
 export const claveDelElegido = (e: Pick<ElegidoDeLaBandeja, 'chart' | 'graph'>): string => claveDelGraficoAdjunto(e);
 
 /** Lo que se suma: el código de un gráfico del Resumen, o uno de Analizar con lo que lo define y su título. */
-export type GraficoParaLaBandeja = GraficoAdjuntable | { readonly chart: 'ANALYSIS'; readonly graph: GraficoDelEnfoque; readonly titulo: string };
+export type GraficoParaLaBandeja = GraficoAdjuntable | { readonly chart: 'ANALYSIS'; readonly graph: GraficoDelEnfoque; readonly titulo: string; readonly omittedLayers?: readonly CapaQueNoSeDibuja[] };
 
 /**
  * Suma o saca un gráfico. Al sumarlo, va al final y guarda el período con que se lo está mirando; los que ya estaban
@@ -94,7 +96,7 @@ export function alternarEnLaBandeja(asesoradoId: string, area: AreaDeLaBandeja, 
   const nuevo: ElegidoDeLaBandeja =
     typeof grafico === 'string'
       ? { chart: grafico, period: { start: periodo.start, end: periodo.end }, note: '' }
-      : { chart: grafico.chart, graph: grafico.graph, titulo: grafico.titulo, period: { start: periodo.start, end: periodo.end }, note: '' };
+      : { chart: grafico.chart, graph: grafico.graph, titulo: grafico.titulo, ...(grafico.omittedLayers ? { omittedLayers: grafico.omittedLayers } : {}), period: { start: periodo.start, end: periodo.end }, note: '' };
   const clave = claveDelElegido(nuevo);
   const b = leerLaBandeja(asesoradoId, area);
   if (b.elegidos.some((e) => claveDelElegido(e) === clave)) return sacarDeLaBandeja(asesoradoId, area, clave);
@@ -166,7 +168,7 @@ export function vaciarSegunElAcceso(asesoradoId: string, acceso: 'nada' | { read
  * la revisión. El título de uno de Analizar se queda en la bandeja: el contrato no lo lleva.
  */
 export function graficosDeLaBandeja(asesoradoId: string, area: AreaDeLaBandeja): GraficoAdjunto[] {
-  return leerLaBandeja(asesoradoId, area).elegidos.map((e) => ({ chart: e.chart, ...(e.graph ? { graph: e.graph } : {}), period: { start: e.period.start, end: e.period.end }, note: e.note }));
+  return leerLaBandeja(asesoradoId, area).elegidos.map((e) => ({ chart: e.chart, ...(e.graph ? { graph: e.graph } : {}), ...(e.omittedLayers ? { omittedLayers: [...e.omittedLayers] } : {}), period: { start: e.period.start, end: e.period.end }, note: e.note }));
 }
 
 /** El título con que se vio un gráfico de Analizar que está (o estuvo hasta registrar) en la bandeja, por su clave. */

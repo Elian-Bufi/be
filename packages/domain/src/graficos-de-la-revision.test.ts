@@ -17,6 +17,7 @@ import {
   GRAFICOS_DE_LA_REVISION,
   graficosQueEntiendeElCliente,
   esGraficoQueSeAdjunta,
+  sinLasCapas,
 } from './graficos-de-la-revision';
 import { CAPACIDAD_GRAFICOS_DE_ANALIZAR, CAPACIDADES_CONOCIDAS, capacidadesDeclaradas, valorDeCapacidades } from './compatibilidad-de-clientes';
 
@@ -135,4 +136,21 @@ test('DL-227 · el servidor valida el registro y el área de un armado: un suger
   assert.deepEqual(problemasDeLosGraficos([{ chart: 'ANALYSIS', graph: conUnaDesconocida, period: P, note: 'a' }], 'NUTRICION', conoce), [{ code: 'REVIEW_CHART_UNKNOWN', path: 'attachedCharts[0].graph.series[1].metricId' }]);
   assert.equal(esGraficoQueSeAdjunta('entrenamiento.fuerza-estimada'), true);
   assert.equal(esGraficoQueSeAdjunta('entrenamiento.no-existe'), false);
+});
+
+test('Revisión de #376 · un armado se suma sin las capas que se veían encima, y lo dice', () => {
+  assert.equal(sinLasCapas(['EVENTS', 'PLAN_BANDS']), 'sin las bandas ni los eventos');
+  assert.equal(sinLasCapas(['TARGETS']), 'sin el objetivo ni lo indicado');
+  assert.equal(sinLasCapas([]), '');
+  const conCapas = { chart: 'ANALYSIS' as const, graph: ARMADO, omittedLayers: ['EVENTS' as const, 'PLAN_BANDS' as const], period: P, note: 'a' };
+  assert.equal(GraficosAdjuntosSchema.safeParse([conCapas]).success, true);
+  assert.equal(GraficosAdjuntosSchema.safeParse([{ ...conCapas, omittedLayers: ['OTRA'] }]).success, false);
+  assert.equal(GraficosAdjuntosSchema.safeParse([{ ...conCapas, omittedLayers: [] }]).success, false);
+  assert.deepEqual(problemasDeLosGraficos([conCapas], 'NUTRICION'), []);
+  assert.deepEqual(graficosParaGuardar([conCapas])[0]!.omittedLayers, ['PLAN_BANDS', 'EVENTS'], 'en el orden de siempre');
+  // Solo un armado: ni un sugerido ni uno de la tarjeta las llevan.
+  assert.deepEqual(problemasDeLosGraficos([{ ...conCapas, graph: FUERZA }], 'ENTRENAMIENTO'), [{ code: 'REVIEW_CHART_GRAPH_NOT_ALLOWED', path: 'attachedCharts[0].omittedLayers' }]);
+  assert.deepEqual(problemasDeLosGraficos([{ chart: 'NUTRITION_WEEK_BY_WEEK', omittedLayers: ['EVENTS'], period: P, note: 'a' }], 'NUTRICION'), [{ code: 'REVIEW_CHART_GRAPH_NOT_ALLOWED', path: 'attachedCharts[0].omittedLayers' }]);
+  // Las capas no cambian qué gráfico es: con y sin ellas, el mismo.
+  assert.equal(claveDelGraficoAdjunto(conCapas), claveDelGraficoAdjunto({ chart: 'ANALYSIS', graph: ARMADO }));
 });

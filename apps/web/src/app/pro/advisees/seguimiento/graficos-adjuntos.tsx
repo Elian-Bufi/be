@@ -25,6 +25,7 @@ import {
   LARGO_DE_LA_NOTA_DEL_GRAFICO,
   MAXIMO_DE_GRAFICOS_ADJUNTOS,
   NOMBRE_DEL_GRAFICO_DE_LA_REVISION,
+  sinLasCapas,
   type GraficoAdjunto,
   type GraficoDeLaRevision,
 } from '@be/domain';
@@ -55,7 +56,17 @@ interface Lectura {
 }
 
 /** Un gráfico que se puede elegir: de la tarjeta, del Resumen o de Analizar (con lo que lo define). */
-type Candidato = Pick<GraficoAdjunto, 'chart' | 'graph'>;
+type Candidato = Pick<GraficoAdjunto, 'chart' | 'graph' | 'omittedLayers'>;
+
+/** Revisión de #376: lo que el gráfico adjunto no dibuja de lo que se veía en Analizar, para que nadie busque una banda que no está. */
+function SinLasCapas({ g }: { g: Pick<GraficoAdjunto, 'omittedLayers'> }) {
+  if (!g.omittedLayers || g.omittedLayers.length === 0) return null;
+  return (
+    <p className="nota graficos-adjuntos__sin-capas" data-sin-las-capas>
+      Se sumó {sinLasCapas(g.omittedLayers)}: en Analizar se veían encima de estas series.
+    </p>
+  );
+}
 
 const esDia = (x: string | null): x is string => x !== null && /^\d{4}-\d{2}-\d{2}$/.test(x);
 
@@ -136,12 +147,12 @@ export function EleccionDeGraficos({
   const { anuncio, anunciar } = useAnuncioDelOrden();
   // DL-221: los que llegaron de la bandeja del Resumen del área se ofrecen también, después de los de la Vista general;
   // desde el pedido del 2026-12-04, también los de Analizar.
-  const [deLaBandejaAlEmpezar] = useState<readonly Candidato[]>(() => valor.filter((g) => g.chart === 'ANALYSIS' || esDelResumenDelArea(g.chart)).map((g) => ({ chart: g.chart, ...(g.graph ? { graph: g.graph } : {}) })));
+  const [deLaBandejaAlEmpezar] = useState<readonly Candidato[]>(() => valor.filter((g) => g.chart === 'ANALYSIS' || esDelResumenDelArea(g.chart)).map((g) => ({ chart: g.chart, ...(g.graph ? { graph: g.graph } : {}), ...(g.omittedLayers ? { omittedLayers: g.omittedLayers } : {}) })));
   const candidatos: readonly Candidato[] = [...DE_LA_TARJETA[area].map((chart): Candidato => ({ chart })), ...deLaBandejaAlEmpezar];
   const conAnalizar = deLaBandejaAlEmpezar.some((g) => g.chart === 'ANALYSIS');
   const conResumen = deLaBandejaAlEmpezar.some((g) => g.chart !== 'ANALYSIS');
   const elegidoDe = (c: Candidato): GraficoAdjunto | null => valor.find((g) => claveDelGraficoAdjunto(g) === claveDelGraficoAdjunto(c)) ?? null;
-  const poner = (c: Candidato) => onCambiar([...valor, { chart: c.chart, ...(c.graph ? { graph: c.graph } : {}), period: { start: periodo.start, end: periodo.end }, note: '' }]);
+  const poner = (c: Candidato) => onCambiar([...valor, { chart: c.chart, ...(c.graph ? { graph: c.graph } : {}), ...(c.omittedLayers ? { omittedLayers: c.omittedLayers } : {}), period: { start: periodo.start, end: periodo.end }, note: '' }]);
   const quitar = (c: Candidato) => onCambiar(valor.filter((g) => claveDelGraficoAdjunto(g) !== claveDelGraficoAdjunto(c)));
   const conNota = (c: Candidato, nota: string) => onCambiar(valor.map((g) => (claveDelGraficoAdjunto(g) === claveDelGraficoAdjunto(c) ? { ...g, note: nota } : g)));
   const deDonde = conAnalizar ? (conResumen ? 'De la Vista general, del Resumen del área y de Analizar' : 'De la Vista general y de Analizar') : conResumen ? 'De la Vista general y del Resumen del área' : 'De la Vista general';
@@ -174,6 +185,7 @@ export function EleccionDeGraficos({
                   {/* Uno que llegó de la bandeja viaja con el período con que se eligió: si no es el de arriba, se dice. */}
                   {elegido.period.start !== periodo.start || elegido.period.end !== periodo.end ? <p className="nota">Con el período con que lo elegiste: {rangoCivil(elegido.period.start, elegido.period.end)}.</p> : null}
                   <AreaDeTexto id={idDeLaNota(id, c)} etiqueta="Nota" ayuda="Qué se ve en este gráfico: acá vemos tal patrón." valor={elegido.note} onCambiar={(nota) => conNota(c, nota)} filas={2} maximo={LARGO_DE_LA_NOTA_DEL_GRAFICO} porCampo={errores} />
+                  <SinLasCapas g={elegido} />
                   <ElGrafico grafico={c} periodo={elegido.period} lectura={lectura} area={area} />
                 </div>
               ) : null}
@@ -224,6 +236,7 @@ function GraficoAdjuntoPlegable({ g, abiertoAlEmpezar, lectura, area }: { g: Gra
           <span className="graficos-adjuntos__nota">«{g.note}»</span>
         </summary>
         {/* Plegado no lee nada: el gráfico se dibuja (y lee) recién al abrirlo. */}
+        <SinLasCapas g={g} />
         {abierto ? <ElGrafico grafico={g} periodo={g.period} lectura={lectura} area={area} /> : null}
       </details>
     </li>

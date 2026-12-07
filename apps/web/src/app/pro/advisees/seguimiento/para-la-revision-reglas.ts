@@ -3,7 +3,7 @@
  * probarlas solas: a qué revisión puede ir un gráfico y cómo se guarda (como lo guarda un enfoque: configuración, nunca
  * datos).
  */
-import { areaDelGraficoDeAnalizar, esGraficoQueSeAdjunta, GraficoDelEnfoqueSchema, type GraficoDelEnfoque } from '@be/domain';
+import { areaDelGraficoDeAnalizar, esGraficoQueSeAdjunta, GraficoDelEnfoqueSchema, type CapaQueNoSeDibuja, type GraficoDelEnfoque } from '@be/domain';
 import type { Tarjeta } from '../graficos/patrones/patrones';
 import type { AreaDeLaBandeja } from '../resumen-del-area/bandeja';
 
@@ -74,8 +74,10 @@ export interface VistaDeAnalizar {
 
 /**
  * Revisión de #376 (DL-227): la revisión vuelve a dibujar lo de Analizar como un gráfico armado (las series y el modo, como
- * las dibuja «Armá tu gráfico»). Si la vista tiene algo que así no se dibuja, adjuntarla haría que la nota hable de un
- * dibujo distinto: no se ofrece, y se dice por qué y qué cambiar. `null`: se puede adjuntar tal cual.
+ * las dibuja «Armá tu gráfico»). Lo que cambia el significado del gráfico (el cambio relativo, las etapas, dos períodos,
+ * «la última serie», otra agrupación) no se ofrece, y se dice por qué y qué cambiar. Las capas encima de los mismos datos
+ * (las bandas, los eventos, el objetivo y lo indicado) no lo bloquean: se suma sin ellas, y se dice (`capasQueNoSeAdjuntan`).
+ * `null`: se puede adjuntar.
  */
 export function motivoParaNoAdjuntar(v: VistaDeAnalizar): string | null {
   if (v.modo === 'RELATIVE') return 'El «Cambio relativo» no se adjunta: la revisión no guarda su referencia. Pasá a «Alineadas» o «Superpuestas».';
@@ -83,8 +85,10 @@ export function motivoParaNoAdjuntar(v: VistaDeAnalizar): string | null {
   if (v.comparacion) return 'Con la comparación de dos períodos no se adjunta: la revisión dibuja un solo período. Cerrala para adjuntar lo que se ve.';
   if (v.ultimaSerie) return '«La última serie» de cada sesión no se adjunta: la revisión dibuja una serie fija. Elegí una serie.';
   if (v.agrupadas) return 'Agrupada así no se adjunta: la revisión dibuja cada serie como se registra. Volvé a «Día» en «Agrupar por».';
-  if (v.bandas) return 'Las versiones de los planes de fondo no se adjuntan. Apagalas en «Más acciones» para adjuntar lo que se ve.';
-  if (v.eventos) return 'Los eventos no se adjuntan. Apagalos en «Más acciones» para adjuntar lo que se ve.';
-  if (v.objetivoOIndicado) return 'El objetivo y lo indicado del plan no se adjuntan: la revisión dibuja solo lo registrado.';
   return null;
+}
+
+/** Las capas que se ven encima de los datos y el gráfico adjunto no dibuja: se suma sin ellas, y se dice. */
+export function capasQueNoSeAdjuntan(v: Pick<VistaDeAnalizar, 'bandas' | 'eventos' | 'objetivoOIndicado'>): CapaQueNoSeDibuja[] {
+  return [...(v.bandas ? (['PLAN_BANDS'] as const) : []), ...(v.eventos ? (['EVENTS'] as const) : []), ...(v.objetivoOIndicado ? (['TARGETS'] as const) : [])];
 }

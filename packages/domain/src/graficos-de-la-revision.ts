@@ -50,6 +50,17 @@ export const DIAS_MAXIMOS_DEL_GRAFICO_ADJUNTO = 372;
 
 const FechaCivilSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
+/** Las capas de Analizar que van encima de los mismos datos y un gráfico adjunto no dibuja. */
+export const CAPAS_QUE_NO_SE_DIBUJAN = ['PLAN_BANDS', 'EVENTS', 'TARGETS'] as const;
+export type CapaQueNoSeDibuja = (typeof CAPAS_QUE_NO_SE_DIBUJAN)[number];
+const NOMBRE_DE_LA_CAPA: Readonly<Record<CapaQueNoSeDibuja, string>> = { PLAN_BANDS: 'las bandas', EVENTS: 'los eventos', TARGETS: 'el objetivo ni lo indicado' };
+
+/** «sin las bandas ni los eventos», en el orden de siempre y sin repetir. */
+export function sinLasCapas(capas: readonly CapaQueNoSeDibuja[]): string {
+  const nombres = CAPAS_QUE_NO_SE_DIBUJAN.filter((c) => capas.includes(c)).map((c) => NOMBRE_DE_LA_CAPA[c]);
+  return nombres.length === 0 ? '' : `sin ${nombres.length === 1 ? nombres[0] : `${nombres.slice(0, -1).join(', ')} ni ${nombres[nombres.length - 1]}`}`;
+}
+
 export const GraficoDeLaRevisionSchema = z.enum(GRAFICOS_DE_LA_REVISION);
 
 export const GraficoAdjuntoSchema = z.strictObject({
@@ -57,6 +68,11 @@ export const GraficoAdjuntoSchema = z.strictObject({
   chart: z.union([GraficoDeLaRevisionSchema, z.literal(GRAFICO_DE_ANALIZAR)]),
   /** Solo con `ANALYSIS`: cuál de Analizar, como lo guarda un enfoque (un sugerido o uno armado). */
   graph: GraficoDelEnfoqueSchema.optional(),
+  /**
+   * Solo con un armado de Analizar (revisión de #376): las capas que se veían encima de los mismos datos y la revisión no
+   * dibuja (las versiones de los planes, los eventos, el objetivo y lo indicado). Lo dice junto al gráfico.
+   */
+  omittedLayers: z.array(z.enum(CAPAS_QUE_NO_SE_DIBUJAN)).min(1).max(CAPAS_QUE_NO_SE_DIBUJAN.length).optional(),
   /** Las fechas del gráfico cuando se adjuntó (el período de la ficha), en días civiles. */
   period: z.strictObject({ start: FechaCivilSchema, end: FechaCivilSchema }),
   /** La nota corta del profesional: por qué lo adjunta. */
@@ -121,6 +137,7 @@ export function problemasDeLosGraficos(graficos: readonly GraficoAdjunto[], area
       const x = g.graph;
       if (!x) problemas.push({ code: 'REVIEW_CHART_GRAPH_REQUIRED', path: `${ruta}.graph` });
       else if (x.kind === 'SUGGESTED') {
+        if (g.omittedLayers) problemas.push({ code: 'REVIEW_CHART_GRAPH_NOT_ALLOWED', path: `${ruta}.omittedLayers` });
         if (!esGraficoQueSeAdjunta(x.chartId)) problemas.push({ code: 'REVIEW_CHART_UNKNOWN', path: `${ruta}.graph.chartId` });
         else if ((areaDelGraficoDeAnalizar(x) ?? area) !== area) problemas.push({ code: 'REVIEW_CHART_OF_ANOTHER_AREA', path: `${ruta}.graph.chartId` });
       } else {
@@ -130,6 +147,7 @@ export function problemasDeLosGraficos(graficos: readonly GraficoAdjunto[], area
       }
     } else {
       if (g.graph) problemas.push({ code: 'REVIEW_CHART_GRAPH_NOT_ALLOWED', path: `${ruta}.graph` });
+      if (g.omittedLayers) problemas.push({ code: 'REVIEW_CHART_GRAPH_NOT_ALLOWED', path: `${ruta}.omittedLayers` });
       if (areaDelGrafico(g.chart) !== area) problemas.push({ code: 'REVIEW_CHART_OF_ANOTHER_AREA', path: `${ruta}.chart` });
     }
     if (!diaValido(g.period.start)) problemas.push({ code: 'REVIEW_CHART_PERIOD_INVALID', path: `${ruta}.period.start` });
@@ -158,7 +176,7 @@ export function graficosQueEntiendeElCliente<R extends { readonly attachedCharts
 
 /** Los gráficos como se guardan: la nota sin espacios en los bordes; el de Analizar, con lo que lo define. */
 export const graficosParaGuardar = (graficos: readonly GraficoAdjunto[]): GraficoAdjunto[] =>
-  graficos.map((g) => ({ chart: g.chart, ...(g.graph ? { graph: g.graph } : {}), period: { start: g.period.start, end: g.period.end }, note: g.note.trim() }));
+  graficos.map((g) => ({ chart: g.chart, ...(g.graph ? { graph: g.graph } : {}), ...(g.omittedLayers ? { omittedLayers: CAPAS_QUE_NO_SE_DIBUJAN.filter((c) => g.omittedLayers!.includes(c)) } : {}), period: { start: g.period.start, end: g.period.end }, note: g.note.trim() }));
 
 /** El nombre de cada gráfico, como lo titula su tarjeta. */
 export const NOMBRE_DEL_GRAFICO_DE_LA_REVISION: Readonly<Record<GraficoDeLaRevision, { readonly titulo: string; readonly detalle: string }>> = {

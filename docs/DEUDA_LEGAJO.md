@@ -10706,11 +10706,13 @@ la ficha tiene muchos más en Analizar.
 - **«Para la revisión» en Analizar**, el mismo botón que el clip del Resumen: en cada tarjeta de «Patrones» de la ficha,
   en los gráficos de las preguntas que responden con gráficos del registro y en lo que se mira con métricas elegidas (como
   un armado: las series y el modo). La revisión vuelve a dibujar eso con «Armá tu gráfico», que dibuja las series como se
-  registran y sin capas; para que la nota y el dibujo coincidan, **una vista de Analizar que no se dibuja igual no se
-  ofrece** (revisión de código de #376): con «Cambio relativo», la comparación de etapas o de dos períodos, «la última
-  serie», otra agrupación, las versiones de los planes o los eventos de fondo, o el objetivo y lo indicado del plan
-  dibujados. El botón queda a la vista y enfocable (`aria-disabled`) y dice por qué y qué cambiar; lo mismo con la
-  bandeja llena. Un gráfico de una sola área va a
+  registran y sin capas; para que la nota y el dibujo coincidan (revisión de código de #376), **lo que cambia el
+  significado del gráfico no se ofrece**: «Cambio relativo», la comparación de etapas o de dos períodos, «la última serie»
+  u otra agrupación. El botón queda a la vista y enfocable (`aria-disabled`) y dice por qué y qué cambiar; lo mismo con
+  la bandeja llena. **Las capas encima de los mismos datos** (las versiones de los planes, los eventos, el objetivo y lo
+  indicado) no lo bloquean: se suma sin ellas, el botón lo dice debajo («Se suma sin las bandas ni los eventos») y el
+  gráfico lo guarda en `omittedLayers` (`PLAN_BANDS`, `EVENTS`, `TARGETS`; solo en un armado), para que la revisión
+  registrada lo diga junto al gráfico y nadie busque una banda que no está. Un gráfico de una sola área va a
   la bandeja de esa área; uno de las dos ofrece las dos. Solo se ofrecen las áreas que el resumen de la ficha deja leer. El
   ejercicio que se ve viaja fijo: la revisión vuelve a dibujar ese mismo.
 - **El orden lo elige el profesional:** «Subir» y «Bajar» en la bandeja y en el formulario de la revisión, con el teclado
@@ -10738,7 +10740,7 @@ la ficha tiene muchos más en Analizar.
   la web (`revision-con-mas-graficos.test.mjs`).
 
 **A ratificar.** El tope de ocho; que la bandeja de un área acepte gráficos de Antropometría, cruces y armados con series
-de las dos áreas; que una vista de Analizar que la revisión no dibuja igual no se ofrezca (en vez de guardar todo lo que
-la define, que pediría dibujar Analizar entero en la revisión); que la persona reciba con la
+de las dos áreas; que lo que cambia el significado no se ofrezca y las capas se dejen afuera diciéndolo (en vez de guardar
+todo lo que define la vista, que pediría dibujar Analizar entero en la revisión); que la persona reciba con la
 revisión las notas de los gráficos de Analizar aunque su app no los dibuje (REV-A, como en DL-220), y que con la APK
 anterior no las reciba (no las puede leer); y que la revisión abra solo el primero.

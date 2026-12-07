@@ -43,7 +43,7 @@ const comoLaApk037 = (operacion: string, cuerpo: unknown) => fromJSONSchema(APK_
 const DE_ANALIZAR_NUT = [
   { chart: 'ANALYSIS', graph: { kind: 'SUGGESTED', chartId: 'nutricion.energia-por-dia', exercise: null, bodyMetric: null }, period: SEMANA, note: 'Las kcal de cada día.' },
   { chart: 'ANALYSIS', graph: { kind: 'SUGGESTED', chartId: 'cruce.energia-y-peso', exercise: null, bodyMetric: null }, period: SEMANA, note: 'Un cruce va en las dos áreas.' },
-  { chart: 'ANALYSIS', graph: { kind: 'CUSTOM', title: 'Proteínas y peso', series: [{ metricId: 'nutricion.proteinas', exerciseKey: null, setIndex: null, unit: null }, { metricId: 'antropometria.peso', exerciseKey: null, setIndex: null, unit: null }], mode: 'PANELS' }, period: SEMANA, note: 'Armado.' },
+  { chart: 'ANALYSIS', graph: { kind: 'CUSTOM', title: 'Proteínas y peso', series: [{ metricId: 'nutricion.proteinas', exerciseKey: null, setIndex: null, unit: null }, { metricId: 'antropometria.peso', exerciseKey: null, setIndex: null, unit: null }], mode: 'PANELS' }, omittedLayers: ['PLAN_BANDS', 'EVENTS'], period: SEMANA, note: 'Armado, sin las bandas ni los eventos.' },
 ];
 const OCHO_DE_NUTRICION = [
   ...DE_ANALIZAR_NUT,

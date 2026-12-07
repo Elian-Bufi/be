@@ -129,7 +129,7 @@ test('RMG-03 · a qué revisión va un gráfico de Analizar, y cómo se guarda',
   // Revisión de #376 (D): la bandeja llena no apaga el botón; queda enfocable, con el motivo escrito como su descripción.
   assert.doesNotMatch(boton, /\sdisabled=\{/);
   assert.match(boton, /aria-disabled=\{motivo \? true : undefined\}/);
-  assert.match(boton, /aria-describedby=\{motivo \? idDelMotivo : undefined\}/);
+  assert.match(boton, /aria-describedby=\{motivo \|\| aviso \? idDelMotivo : undefined\}/);
   assert.match(boton, /<span id=\{idDelMotivo\} className="nota para-la-revision__motivo" data-motivo-sin-adjuntar>/);
   assert.match(boton, /if \(!motivo\) alternarEnLaBandeja\(/);
   // Solo lo que el servidor acepta: un identificador fuera del registro no se ofrece.
@@ -165,7 +165,7 @@ test('RMG · los textos nuevos no califican: sin «cumplimiento», «adherencia�
   }
 });
 
-test('RMG-05 · revisión de #376 (A): lo de Analizar se adjunta solo si la revisión lo dibuja igual; si no, el botón dice por qué', () => {
+test('RMG-05 · revisión de #376 (A): lo que cambia el significado no se adjunta y el botón dice por qué; las capas encima de los datos, sí, y se dice', () => {
   const tal = { modo: 'PANELS', etapas: false, comparacion: false, ultimaSerie: false, agrupadas: false, bandas: false, eventos: false, objetivoOIndicado: false };
   assert.equal(R.motivoParaNoAdjuntar(tal), null, 'series y modo: se adjunta');
   assert.equal(R.motivoParaNoAdjuntar({ ...tal, modo: 'OVERLAY' }), null);
@@ -176,17 +176,30 @@ test('RMG-05 · revisión de #376 (A): lo de Analizar se adjunta solo si la revi
     [{ comparacion: true }, /dos períodos/],
     [{ ultimaSerie: true }, /última serie/],
     [{ agrupadas: true }, /Agrupar por/],
-    [{ bandas: true }, /versiones de los planes/],
-    [{ eventos: true }, /eventos/],
-    [{ objetivoOIndicado: true }, /objetivo y lo indicado/],
   ];
   for (const [cambio, texto] of casos) assert.match(R.motivoParaNoAdjuntar({ ...tal, ...cambio }) ?? '', texto, JSON.stringify(cambio));
   for (const [cambio] of casos) assert.doesNotMatch(R.motivoParaNoAdjuntar({ ...tal, ...cambio }) ?? '', /cumplimiento|adherencia|volumen/i);
+  // Las capas encima de los mismos datos no bloquean: se suma sin ellas, y lo dicen el botón y la revisión.
+  for (const capa of [{ bandas: true }, { eventos: true }, { objetivoOIndicado: true }]) assert.equal(R.motivoParaNoAdjuntar({ ...tal, ...capa }), null, JSON.stringify(capa));
+  assert.deepEqual(R.capasQueNoSeAdjuntan({ bandas: true, eventos: true, objetivoOIndicado: false }), ['PLAN_BANDS', 'EVENTS']);
+  assert.deepEqual(R.capasQueNoSeAdjuntan({ bandas: false, eventos: false, objetivoOIndicado: false }), []);
+  const boton = leer('app/pro/advisees/seguimiento/para-la-revision.tsx');
+  assert.match(boton, /const aviso = capasSinDibujar\.length > 0 \? `Se suma \$\{sinLasCapas\(capasSinDibujar\)\}: la revisión dibuja solo las series\.` : null;/);
+  assert.match(boton, /\{ chart: 'ANALYSIS', graph, titulo, \.\.\.\(capasSinDibujar\.length > 0 \? \{ omittedLayers: \[\.\.\.capasSinDibujar\] \} : \{\}\) \}/);
+  const adjuntos = leer('app/pro/advisees/seguimiento/graficos-adjuntos.tsx');
+  assert.match(adjuntos, /Se sumó \{sinLasCapas\(g\.omittedLayers\)\}: en Analizar se veían encima de estas series\./);
+  assert.match(adjuntos, /<SinLasCapas g=\{g\} \/>\s*\{abierto \? <ElGrafico/);
+  assert.match(adjuntos, /<SinLasCapas g=\{elegido\} \/>/);
+  B.vaciarTodasLasBandejas();
+  B.alternarEnLaBandeja(ANA, 'NUTRICION', { chart: 'ANALYSIS', graph: ARMADO, titulo: 'Proteínas y peso', omittedLayers: ['PLAN_BANDS'] }, P);
+  assert.deepEqual(B.graficosDeLaBandeja(ANA, 'NUTRICION')[0].omittedLayers, ['PLAN_BANDS'], 'viaja a la revisión');
+  B.vaciarTodasLasBandejas();
   // Analizar le pasa lo que dibuja: el modo, las etapas, la comparación, la última serie, la agrupación y las capas.
   const analizar = leer('app/pro/advisees/seguimiento/analizar.tsx');
-  assert.match(analizar, /const motivoSinAdjuntar = motivoParaNoAdjuntar\(\{/);
+  assert.match(analizar, /const motivoSinAdjuntar = motivoParaNoAdjuntar\(vistaParaLaRevision\);/);
   for (const parte of ['etapas: conEtapas', 'comparacion: estado.comparacion !== null', 'agrupadas: series.some((s) => s.grano !== granoDeObservacion(s.definicion))', 'bandas: estado.bandas && bandas.length > 0', 'eventos: estado.eventos && hitos.length > 0', 'objetivoOIndicado: listas.some((s) => s.estado.objetivo.length > 0 || s.estado.indicado !== null)']) assert.ok(analizar.includes(parte), parte);
-  assert.match(analizar, /<ParaLaRevisionDesdeAnalizar graph=\{armadoParaLaRevision\.data\} titulo=\{tituloParaLaRevision\} sinAdjuntar=\{motivoSinAdjuntar\} \/>/);
+  assert.match(analizar, /<ParaLaRevisionDesdeAnalizar graph=\{armadoParaLaRevision\.data\} titulo=\{tituloParaLaRevision\} sinAdjuntar=\{motivoSinAdjuntar\} capasSinDibujar=\{capasSinDibujar\} \/>/);
+  assert.match(analizar, /const capasSinDibujar = capasQueNoSeAdjuntan\(vistaParaLaRevision\);/);
   assert.doesNotMatch(analizar, /va en «Alineadas»/, 'el cambio relativo ya no se adjunta como otro modo');
   // Mientras una serie se lee no se sabe si lleva capas: el botón espera.
   assert.match(analizar, /!seriesLeyendose \? GraficoDelEnfoqueSchema\.safeParse/);

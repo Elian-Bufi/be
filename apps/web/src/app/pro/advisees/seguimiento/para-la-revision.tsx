@@ -17,7 +17,7 @@
  * que se ve es uno fijo, viaja fijo (la revisión vuelve a dibujar ese mismo ejercicio); si su forma no se puede guardar,
  * viaja la referencia del enfoque tal cual.
  */
-import { claveDelGraficoAdjunto, MAXIMO_DE_GRAFICOS_ADJUNTOS, NOMBRE_DEL_AREA, type GraficoDelEnfoque } from '@be/domain';
+import { claveDelGraficoAdjunto, MAXIMO_DE_GRAFICOS_ADJUNTOS, NOMBRE_DEL_AREA, sinLasCapas, type CapaQueNoSeDibuja, type GraficoDelEnfoque } from '@be/domain';
 import { Enlace } from '../../../../components/enlace';
 import { useId } from 'react';
 import { Icono } from '../../../../components/icono';
@@ -26,13 +26,24 @@ import { useSeguimiento } from './contexto';
 import { areasParaLaRevision, RUTA_DEL_AREA } from './para-la-revision-reglas';
 
 // Las reglas, sin React, en su archivo; quien dibuja un gráfico las toma de acá.
-export { graficoDeLaTarjeta, motivoParaNoAdjuntar, sugeridoParaLaRevision, tituloDelArmado, type EjercicioQueSeVe } from './para-la-revision-reglas';
+export { capasQueNoSeAdjuntan, graficoDeLaTarjeta, motivoParaNoAdjuntar, sugeridoParaLaRevision, tituloDelArmado, type EjercicioQueSeVe } from './para-la-revision-reglas';
 
 /**
  * `sinAdjuntar`: por qué esta vista no se puede adjuntar tal cual (`motivoParaNoAdjuntar`). El botón sigue a la vista y
  * enfocable, con el motivo escrito al lado: así se entiende también con el teclado y con el lector de pantalla.
  */
-export function ParaLaRevisionDesdeAnalizar({ graph, titulo, sinAdjuntar = null }: { graph: GraficoDelEnfoque | null; titulo: string; sinAdjuntar?: string | null }) {
+export function ParaLaRevisionDesdeAnalizar({
+  graph,
+  titulo,
+  sinAdjuntar = null,
+  capasSinDibujar = [],
+}: {
+  graph: GraficoDelEnfoque | null;
+  titulo: string;
+  sinAdjuntar?: string | null;
+  /** Las capas que se ven y la revisión no dibuja: se suma sin ellas, y se dice debajo del botón. */
+  capasSinDibujar?: readonly CapaQueNoSeDibuja[];
+}) {
   const { asesoradoId, periodo, panel } = useSeguimiento();
   // Fuera de la ficha (el dibujo de un gráfico adjunto) no hay resumen leído: no se ofrece nada.
   if (!graph || panel.tipo !== 'listo') return null;
@@ -42,7 +53,7 @@ export function ParaLaRevisionDesdeAnalizar({ graph, titulo, sinAdjuntar = null 
   return (
     <span className="para-la-revision" data-para-la-revision>
       {areas.map((a) => (
-        <BotonDeLaBandeja key={a} area={a} conElArea={areas.length > 1} graph={graph} titulo={titulo} asesoradoId={asesoradoId} periodo={{ start: periodo.desde, end: periodo.hasta }} sinAdjuntar={sinAdjuntar} />
+        <BotonDeLaBandeja key={a} area={a} conElArea={areas.length > 1} graph={graph} titulo={titulo} asesoradoId={asesoradoId} periodo={{ start: periodo.desde, end: periodo.hasta }} sinAdjuntar={sinAdjuntar} capasSinDibujar={capasSinDibujar} />
       ))}
     </span>
   );
@@ -56,6 +67,7 @@ function BotonDeLaBandeja({
   asesoradoId,
   periodo,
   sinAdjuntar,
+  capasSinDibujar,
 }: {
   area: AreaDeLaBandeja;
   conElArea: boolean;
@@ -64,6 +76,7 @@ function BotonDeLaBandeja({
   asesoradoId: string;
   periodo: { readonly start: string; readonly end: string };
   sinAdjuntar: string | null;
+  capasSinDibujar: readonly CapaQueNoSeDibuja[];
 }) {
   const bandeja = useBandeja(asesoradoId, area);
   const elegido = estaEnLaBandeja(bandeja, claveDelGraficoAdjunto({ chart: 'ANALYSIS', graph }));
@@ -73,6 +86,8 @@ function BotonDeLaBandeja({
   // Revisión de #376: con la bandeja llena o una vista que no se adjunta, el botón no se apaga (`disabled` lo saca del
   // orden del teclado y el motivo quedaba solo en `title`): queda enfocable con `aria-disabled` y el motivo, escrito al
   // lado, es su descripción. Uno ya elegido siempre se puede sacar.
+  // Las capas encima de los datos (bandas, eventos, objetivo e indicado) no bloquean: se dice que se suma sin ellas.
+  const aviso = capasSinDibujar.length > 0 ? `Se suma ${sinLasCapas(capasSinDibujar)}: la revisión dibuja solo las series.` : null;
   const motivo = elegido ? null : lleno ? `Ya elegiste ${MAXIMO_DE_GRAFICOS_ADJUNTOS} para la revisión de ${NOMBRE_DEL_AREA[area]}: para sumar otro, sacá uno de la bandeja.` : sinAdjuntar;
   return (
     <span className="para-la-revision__area">
@@ -81,9 +96,9 @@ function BotonDeLaBandeja({
         className="ra-clip"
         aria-pressed={elegido}
         aria-disabled={motivo ? true : undefined}
-        aria-describedby={motivo ? idDelMotivo : undefined}
+        aria-describedby={motivo || aviso ? idDelMotivo : undefined}
         onClick={() => {
-          if (!motivo) alternarEnLaBandeja(asesoradoId, area, { chart: 'ANALYSIS', graph, titulo }, periodo);
+          if (!motivo) alternarEnLaBandeja(asesoradoId, area, { chart: 'ANALYSIS', graph, titulo, ...(capasSinDibujar.length > 0 ? { omittedLayers: [...capasSinDibujar] } : {}) }, periodo);
         }}
         data-para-la-revision-de={area}
       >
@@ -94,6 +109,10 @@ function BotonDeLaBandeja({
       {motivo ? (
         <span id={idDelMotivo} className="nota para-la-revision__motivo" data-motivo-sin-adjuntar>
           {motivo}
+        </span>
+      ) : aviso ? (
+        <span id={idDelMotivo} className="nota para-la-revision__motivo" data-sin-las-capas>
+          {aviso}
         </span>
       ) : null}
       {/* Elegido, dice dónde quedó: la bandeja está al pie del Resumen del área, y de ahí sale la revisión. */}
