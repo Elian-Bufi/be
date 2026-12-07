@@ -15,6 +15,10 @@
  * - **En una pantalla táctil no aparece** (bloque 5 del encargo de consolidación): un toque emula «pasar el mouse», y la
  *   pista quedaba abierta encima del contenido hasta tocar en otro lado. Responde al mouse y al lápiz, no al dedo; lo
  *   que explica ya está a la vista, en la ayuda de la vista o en la Guía, y el lector de pantalla la sigue leyendo.
+ * - **Las de las pestañas** (crítica externa del 2026-12-07): arriba tapaban «← Ficha de…» y el título, y como la barra
+ *   de pestañas no se desmonta al cambiar de pestaña, la pista seguía abierta en la vista nueva. Con `lado="abajo"` va
+ *   debajo del control (arriba, si abajo no entra); con `cerrarAlTocar`, un toque la cierra, y cuando cambia `cerrarCon`
+ *   (la pestaña elegida), también.
  */
 import { cloneElement, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 
@@ -25,7 +29,22 @@ const SEPARACION = 6;
 
 type PropsDelControl = { 'aria-describedby'?: string };
 
-export function Pista({ texto, children }: { texto: ReactNode; children: ReactElement<PropsDelControl> }) {
+export function Pista({
+  texto,
+  children,
+  lado = 'arriba',
+  cerrarAlTocar = false,
+  cerrarCon,
+}: {
+  texto: ReactNode;
+  children: ReactElement<PropsDelControl>;
+  /** Dónde va primero: arriba del control (como siempre) o abajo; si no entra, del otro lado. */
+  lado?: 'arriba' | 'abajo';
+  /** Un toque (o Enter) en el control la cierra: lo que se tocó ya hizo lo suyo. */
+  cerrarAlTocar?: boolean;
+  /** Cuando cambia este valor, se cierra (la pestaña elegida: la barra sigue montada al cambiar de vista). */
+  cerrarCon?: unknown;
+}) {
   const id = useId();
   const [visible, setVisible] = useState(false);
   const [lugar, setLugar] = useState<{ top: number; left: number } | null>(null);
@@ -54,6 +73,16 @@ export function Pista({ texto, children }: { texto: ReactNode; children: ReactEl
 
   useEffect(() => limpiar, []);
 
+  // Cambió lo que la cierra (otra pestaña elegida): se cierra, sin esperar a que el mouse salga.
+  const cierreAnterior = useRef(cerrarCon);
+  useEffect(() => {
+    if (Object.is(cierreAnterior.current, cerrarCon)) return;
+    cierreAnterior.current = cerrarCon;
+    ocultar(0);
+    // `ocultar` no cambia nada que este efecto lea.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cerrarCon]);
+
   // Escape la cierra; desplazar o cambiar el tamaño de la ventana, también (quedaría lejos de su control).
   useEffect(() => {
     if (!visible) return;
@@ -73,15 +102,18 @@ export function Pista({ texto, children }: { texto: ReactNode; children: ReactEl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
-  // Se mide antes de pintarse: arriba y centrada; abajo si no entra; corrida si se pasa de un costado.
+  // Se mide antes de pintarse: centrada, del lado pedido (arriba, salvo `lado="abajo"`); del otro si no entra; corrida si
+  // se pasa de un costado.
   useLayoutEffect(() => {
     if (!visible || lugar !== null || !control.current || !globo.current) return;
     const c = control.current.getBoundingClientRect();
     const g = globo.current.getBoundingClientRect();
     const izquierda = Math.min(Math.max(c.left + c.width / 2 - g.width / 2, MARGEN), Math.max(MARGEN, window.innerWidth - MARGEN - g.width));
     const arriba = c.top - g.height - SEPARACION;
-    setLugar({ left: izquierda, top: arriba >= MARGEN ? arriba : c.bottom + SEPARACION });
-  }, [visible, lugar]);
+    const abajo = c.bottom + SEPARACION;
+    const entraAbajo = abajo + g.height <= window.innerHeight - MARGEN;
+    setLugar({ left: izquierda, top: lado === 'abajo' ? (entraAbajo || arriba < MARGEN ? abajo : arriba) : arriba >= MARGEN ? arriba : abajo });
+  }, [visible, lugar, lado]);
 
   const hijo = isValidElement(children) ? cloneElement(children, { 'aria-describedby': [children.props['aria-describedby'], id].filter(Boolean).join(' ') }) : children;
   const estilo: CSSProperties = lugar ? { top: lugar.top, left: lugar.left } : { top: 0, left: 0, visibility: 'hidden' };
@@ -103,6 +135,7 @@ export function Pista({ texto, children }: { texto: ReactNode; children: ReactEl
         if ((e.target as HTMLElement).matches?.(':focus-visible')) mostrar(0);
       }}
       onBlur={() => ocultar(0)}
+      onClick={cerrarAlTocar ? () => ocultar(0) : undefined}
     >
       {hijo}
       <span ref={globo} id={id} role="tooltip" className="pista__globo" hidden={!visible} style={estilo}>

@@ -22,6 +22,8 @@ export const COPY_PISTAS = {
   /** Las secciones de cada área. */
   secciones: {
     resumen: 'El objetivo, el plan vigente y lo pendiente de esta área.',
+    /** Antropometría no tiene objetivo, plan ni revisiones en BE: su Resumen son las tomas del período. */
+    resumenDeAntropometria: 'Las tomas del período: el peso, la composición y las medidas, de la anterior a la última.',
     plan: 'Lo indicado: el plan vigente, sus versiones y la que estés preparando.',
     registrosDeComidas: 'Lo que registró la persona, comida por comida, frente a lo indicado.',
     registrosDeSesiones: 'Las sesiones que registró la persona, serie por serie, frente a lo indicado.',

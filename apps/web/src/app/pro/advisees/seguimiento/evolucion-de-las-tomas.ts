@@ -38,7 +38,9 @@ export interface Par {
 /** Los pares, en el orden de la tarjeta. */
 export const PARES: readonly Par[] = [
   { clave: 'cintura-y-abdominal', titulo: 'Cintura y pliegue abdominal', medidas: [{ metrica: 'perimetro-cintura', nombre: 'Cintura' }, { metrica: 'pliegue-abdominal', nombre: 'Pliegue abdominal' }] },
-  { clave: 'pliegues-y-peso', titulo: 'Suma de 6 pliegues y peso', medidas: [{ metrica: 'suma-6-pliegues-isak', nombre: 'Suma de 6 pliegues' }, { metrica: 'peso', nombre: 'Peso' }] },
+  // Con su nombre entero (crítica externa del 2026-12-07): el Resumen de Antropometría suma los pliegues de la última toma,
+  // que pueden ser 8 o los que se hayan medido; esta es la suma de los 6 de ISAK, la que guarda su método.
+  { clave: 'pliegues-y-peso', titulo: 'Suma de 6 pliegues (ISAK) y peso', medidas: [{ metrica: 'suma-6-pliegues-isak', nombre: 'Suma de 6 pliegues (ISAK)' }, { metrica: 'peso', nombre: 'Peso' }] },
   { clave: 'brazo-y-tricipital', titulo: 'Brazo flexionado y pliegue tricipital', medidas: [{ metrica: 'perimetro-brazo-flexionado', nombre: 'Brazo flexionado' }, { metrica: 'pliegue-triceps', nombre: 'Pliegue tricipital' }] },
 ];
 
@@ -271,7 +273,8 @@ export function resumenDeLaEvolucion(e: EvolucionDeLasTomas): string | null {
   for (const p of e.pares) {
     const con = p.filas.filter((f) => f.diferencia && f.unidad);
     if (con.length === 0) continue;
-    const texto = con.map((f) => `${f.nombre.toLowerCase()} ${diferenciaConUnidad((f.diferencia as NonNullable<FilaDeLaEvolucion['diferencia']>).valor, f.unidad as string)}`).join(' · ');
+    // Solo la primera letra en minúscula: «(ISAK)» sigue en mayúsculas.
+    const texto = con.map((f) => `${f.nombre.charAt(0).toLowerCase()}${f.nombre.slice(1)} ${diferenciaConUnidad((f.diferencia as NonNullable<FilaDeLaEvolucion['diferencia']>).valor, f.unidad as string)}`).join(' · ');
     return texto.charAt(0).toUpperCase() + texto.slice(1);
   }
   return null;

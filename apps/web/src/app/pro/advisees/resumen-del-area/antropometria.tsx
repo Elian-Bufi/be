@@ -9,7 +9,7 @@
  * pieza entra en pantalla. Ubica, no califica: subir o bajar no es mejor ni peor, y solo se comparan valores del mismo
  * protocolo, método y unidad (REG-06-162).
  */
-import { clavesDelEncuadre, numero, numeroConPrecision, type FamiliaDeLaLamina } from '@be/domain';
+import { clavesDelEncuadre, nombreDeLaSumaDePliegues, numero, numeroConPrecision, type FamiliaDeLaLamina } from '@be/domain';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Enlace } from '../../../../components/enlace';
 import { diaYMesCivil } from '../../../../lib/formato';
@@ -130,7 +130,7 @@ function TomasDelPeriodo({ tomas, hoy }: { tomas: readonly TomaDeLaComposicion[]
           { rotulo: 'Peso', valor: peso ? numeroConPrecision(peso.valor, 1) : '—', unidad: 'kg', base: peso ? `toma del ${diaYMesCivil(peso.fecha)}` : 'sin peso en el período' },
           { rotulo: 'Grasa', valor: grasa ? numeroConPrecision(grasa.kg, 1) : '—', unidad: 'kg', base: reparto ? metodos.grasa : 'sin un método que la calcule' },
           { rotulo: musculo?.clave === 'libre' ? 'Libre de grasa' : 'Músculo', valor: musculo ? numeroConPrecision(musculo.kg, 1) : '—', unidad: 'kg', base: reparto ? (musculo?.clave === 'libre' ? 'por diferencia' : metodos.musculo) : 'sin un método que lo calcule' },
-          { rotulo: `Suma de ${numero(deLaUltima.length)} pliegues`, valor: suma !== null ? numeroConPrecision(suma, 1) : '—', unidad: 'mm', base: sumaPrimera !== null ? `${numeroConPrecision(sumaPrimera, 1)} en la primera del período` : 'sin otra toma con los mismos sitios' },
+          { rotulo: deLaUltima.length > 0 ? nombreDeLaSumaDePliegues(deLaUltima) : 'Suma de pliegues', valor: suma !== null ? numeroConPrecision(suma, 1) : '—', unidad: 'mm', base: deLaUltima.length === 0 ? 'la última toma no tiene pliegues' : sumaPrimera !== null ? `${numeroConPrecision(sumaPrimera, 1)} en la primera del período` : 'sin otra toma con los mismos sitios' },
           { rotulo: 'Tomas', valor: numero(tomas.length), unidad: 'en el período', base: ritmo !== null ? `una cada ${numero(ritmo)} días` : 'el ritmo aparece con la segunda' },
         ]}
       />
