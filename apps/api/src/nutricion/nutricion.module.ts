@@ -1,3 +1,4 @@
+import { InformeEnLaRevisionModule } from '../informe/informe-en-la-revision.module';
 import { Module } from '@nestjs/common';
 import { IntegracionesModule } from '../integraciones/integraciones.module';
 import { MediosModule } from '../medios/medios.module';
@@ -33,7 +34,7 @@ import { RevisionesService } from './revisiones.service';
  * (DL-121) citan medios privados (DL-120), que viven en su propio módulo.
  */
 @Module({
-  imports: [SesionModule, IntegracionesModule, MediosModule],
+  imports: [SesionModule, IntegracionesModule, MediosModule, InformeEnLaRevisionModule],
   controllers: [NutricionController, HabitualesNutricionalesController, RecetasController, RegistroDeComidasController, AlimentosController, ObjetivoYCalculadorController],
   providers: [
     EjecutorNutricional,

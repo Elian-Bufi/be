@@ -1,3 +1,4 @@
+import { InformeEnLaRevisionModule } from '../informe/informe-en-la-revision.module';
 import { Module } from '@nestjs/common';
 import { PlantillasDeBeController } from './plantillas-de-be.controller';
 import { PlantillasDeBeService } from './plantillas-de-be.service';
@@ -36,7 +37,7 @@ import { UnoRMService } from './uno-rm.service';
  * respuestas: ningún plan se traba ni se retiene por la versión de la app (DL-196; `compatibilidad-de-clientes.ts`).
  */
 @Module({
-  imports: [SesionModule, IntegracionesModule, MediosModule],
+  imports: [SesionModule, IntegracionesModule, MediosModule, InformeEnLaRevisionModule],
   controllers: [EntrenamientoController, HabitualesDeEntrenamientoController, EntrenamientoPorSerieController, FuerzaController, NotasDeLaSesionController, EditorDeEntrenamientoTanda2Controller, PlantillasDeBeController],
   providers: [
     EjecutorDeEntrenamiento,

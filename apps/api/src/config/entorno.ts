@@ -135,6 +135,30 @@ export interface Entorno {
    * las pantallas dicen que el canal todavía no está publicado. En producción no pueden ser de un dominio reservado.
    */
   readonly contacto: { readonly soporte: string | null; readonly privacidad: string | null };
+  /**
+   * DL-236 (RF-INF-19) · el interruptor del informe de revisión (`BE_INFORME_DE_REVISION`): `apagado` (sin valor), `todos`
+   * o identidades de profesionales separadas por coma. Apagado, la revisión de hoy queda idéntica.
+   */
+  readonly informeDeRevision: InterruptorDelInformeConfigurado;
+}
+
+export interface InterruptorDelInformeConfigurado {
+  readonly modo: 'APAGADO' | 'TODOS' | 'LISTA';
+  /** Con `LISTA`: las identidades de los profesionales, en minúsculas. */
+  readonly profesionales: readonly string[];
+}
+
+/** RF-INF-19: el valor de `BE_INFORME_DE_REVISION`. El mensaje nombra la variable, nunca el valor. */
+export function leerInterruptorDelInforme(valor: string | undefined, errores: string[]): InterruptorDelInformeConfigurado {
+  const v = (valor ?? '').trim().toLowerCase();
+  if (v === '' || v === 'apagado') return { modo: 'APAGADO', profesionales: [] };
+  if (v === 'todos') return { modo: 'TODOS', profesionales: [] };
+  const ids = v.split(',').map((x) => x.trim()).filter((x) => x.length > 0);
+  if (ids.length === 0 || ids.some((x) => !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x))) {
+    errores.push('BE_INFORME_DE_REVISION solo admite «apagado», «todos» o identidades de profesionales separadas por coma (DL-236)');
+    return { modo: 'APAGADO', profesionales: [] };
+  }
+  return { modo: 'LISTA', profesionales: [...new Set(ids)] };
 }
 
 export const PROVEEDORES_DE_CORREO = ['brevo', 'postmark'] as const;
@@ -328,6 +352,8 @@ export function leerEntorno(env: NodeJS.ProcessEnv = process.env): Entorno {
   // UF-07: el canal de ayuda y contacto. Cada dirección, optativa; el mensaje nombra la variable, nunca el valor.
   const contacto = { soporte: leerContacto(env.BE_CONTACTO_SOPORTE, 'BE_CONTACTO_SOPORTE', appEnv, errores), privacidad: leerContacto(env.BE_CONTACTO_PRIVACIDAD, 'BE_CONTACTO_PRIVACIDAD', appEnv, errores) };
 
+  const informeDeRevision = leerInterruptorDelInforme(env.BE_INFORME_DE_REVISION, errores);
+
   if (errores.length > 0) {
     throw new Error(`Configuración inválida: ${errores.join('; ')}`);
   }
@@ -352,6 +378,7 @@ export function leerEntorno(env: NodeJS.ProcessEnv = process.env): Entorno {
     claveDelSegundoFactor,
     correo,
     contacto,
+    informeDeRevision,
   };
 }
 

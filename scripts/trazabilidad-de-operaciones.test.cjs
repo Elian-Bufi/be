@@ -234,6 +234,11 @@ test('DL-219 · la familia FPF son las cuatro operaciones de la foto de perfil, 
  */
 FAMILIAS_DE_BE.DIA = 'DL-209';
 /**
+ * INF (DL-236, WP-INFORME-REVISION; pedido de Dirección del 2026-12-07): el informe de revisión (el interruptor, el borrador,
+ * la corrección y la lectura para las salidas). Registrarlo va con la revisión (API-NUT-18 y API-TRN-22). El 09 no la tiene.
+ */
+FAMILIAS_DE_BE.INF = 'DL-236';
+/**
  * SPR (DL-210, pedido de Dirección del 2026-12-02): el pedido para ser profesional, desde la cuenta, y su resolución por
  * Administración (incorporar desde el pedido, con la lógica de API-ADM-14, o no habilitarlo). El 09 no la tiene, y no es ADM
  * (que administra profesionales ya registrados) ni RGT (los derechos del titular). Se declara aparte para que se integre
