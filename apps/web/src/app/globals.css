@@ -2738,7 +2738,8 @@ html:has(.acciones--fijas) {
   flex: none;
 }
 
-/* RP-24 (RP-D92): la miniatura de una opción de receta en la cabecera del editor, del alto del renglón (no lo agranda). */
+/* RP-24 (RP-D92): la miniatura de una opción de receta en la cabecera del editor, del alto del renglón (no lo agranda).
+   La foto que se mira de verdad es la del cuerpo de la opción (crítica del 2026-12-04, más abajo). */
 .opcion-plegable__miniatura {
   display: inline-flex;
   flex: none;
@@ -26800,8 +26801,15 @@ html:has(.estacion:not([data-en-el-asistente])) {
   gap: 0.25rem;
 }
 
+/* Crítica del 2026-12-04 («la foto se ve diminuta»): en el cajón «Opción de receta», 8 rem (antes 4,5); la miniatura
+   guardada tiene 400 px en el lado mayor, así que no se estira. */
 .receta-en-el-cajon__imagen .imagen-de-receta--chica {
-  width: 4.5rem;
+  width: 8rem;
+}
+
+/* En el cuerpo de una opción de receta del editor, la foto se ve de verdad: hasta 16 rem, sin pasarse del ancho. */
+.opcion-del-editor__imagen .imagen-de-receta--chica {
+  width: min(100%, 16rem);
 }
 
 .receta-en-el-cajon__carga {
