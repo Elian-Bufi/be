@@ -8,7 +8,8 @@
  * a 012). Lo que sostiene:
  * - **qué se puede compartir** (`loQueSePuedeCompartir`): el tratamiento de los datos de salud (A3), la autorización del
  *   área (B2), lo de otras áreas (RES: el resumen y, si el área tiene plan, el plan vigente), la historia anterior de un
- *   área (HIA) y los hábitos (HBT). Cada cosa dice si hoy está dada, si se puede dar y si va preseleccionada;
+ *   área (HIA), los hábitos (HBT) y, desde DL-235, las fotos de chequeo (FCH, por profesional, nunca preseleccionadas).
+ *   Cada cosa dice si hoy está dada, si se puede dar y si va preseleccionada;
  * - **qué va preseleccionado** (CMP-D3): lo que la persona nunca decidió. Lo que retiró antes no vuelve preseleccionado;
  * - **qué depende de qué** (CMP-D4): lo de otras áreas, la historia anterior y los hábitos piden el A3 (como sus operaciones
  *   de siempre). La autorización del área, no (API-CON-02 no lo pide);

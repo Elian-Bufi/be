@@ -38,7 +38,7 @@
  * `docs/api/openapi.json` (09v7 T21).
  */
 import type { INestApplication } from '@nestjs/common';
-import { CESION_DE_LA_FOTO, VERSION_VIGENTE, codificarOcurrencia } from '@be/domain';
+import { CAPACIDAD_FOTOS_DE_CHEQUEO, CESION_DE_LA_FOTO, VERSION_VIGENTE, codificarOcurrencia } from '@be/domain';
 import { PrismaClient } from '@prisma/client';
 import type { NextFunction, Request, Response } from 'express';
 import request from 'supertest';
@@ -149,7 +149,8 @@ beforeAll(async () => {
   proveedor = await levantarProveedorFalso();
   // DL-138: un Google falso local para la familia GOO; ninguna prueba consulta a Google.
   google = await levantarGoogleFalso();
-  app = await appDePrueba({ proveedores: { openFoodFactsUrl: proveedor.url, wgerUrl: proveedor.url, presupuestoMs: 1_500 }, ...googleDePrueba(google) }, observar);
+  // DL-235: con las fotos de chequeo prendidas, para observar la familia FCH (apagada, cada una es el 404 de lo inexistente).
+  app = await appDePrueba({ proveedores: { openFoodFactsUrl: proveedor.url, wgerUrl: proveedor.url, presupuestoMs: 1_500 }, ...googleDePrueba(google), fotosDeChequeo: { activas: true, profesionales: null } }, observar);
 });
 afterAll(async () => {
   await app.close();
@@ -3658,6 +3659,62 @@ it('TEST-CT (DL-219): FPF-01 a 04 — la foto de perfil, la de varias, la de una
   await quitar(clave).expect(200); // la misma clave: la misma respuesta
   await quitar().expect(200); // sin foto: removedMediaId null
   await request(servidor).delete('/api/v1/me/profile-photo').set('Idempotency-Key', claveDeIdempotencia()).send({}).expect(401); // AUTHENTICATION_REQUIRED
+});
+
+it('TEST-CT (DL-235): FCH-01 a 06 — las fotos de chequeo de la persona y lo que compara el profesional, con éxitos y errores declarados', async () => {
+  const servidor = app.getHttpServer();
+  const pro = await prepararProfesional(app, 'ct-fch', ['ANTROPOMETRIA']);
+  const ase = await prepararAsesorado(app, 'ct-fch', { a3: true });
+  const sinA3 = await prepararAsesorado(app, 'ct-fch-sin-a3');
+  await vinculoCompleto(app, pro, ase, 'ANTROPOMETRIA');
+  const yo = conSesion(app, ase.token);
+  const subir = async () => {
+    const i = await yo.post('/api/v1/me/media/upload-intents').send({ purpose: 'CHECK_IN_PHOTO', contentType: 'image/png', byteSize: FOTOS[0]!.length, provenance: 'PERSON_PROVIDED', authorship: null }).expect(201);
+    return (await subirBytes(app, i.body.data.uploadPath as string, FOTOS[0]!, 'image/png').expect(200)).body.data.mediaId as string;
+  };
+  const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
+  // FCH-02
+  const clave = claveDeIdempotencia();
+  const cuerpo = { takenOn: hoy, photos: [{ pose: 'FRONT', mediaId: await subir() }, { pose: 'SIDE', mediaId: await subir() }] };
+  const guardado = (await yo.post('/api/v1/me/check-in-photos', clave).send(cuerpo).expect(201)).body.data.checkIn;
+  await yo.post('/api/v1/me/check-in-photos', clave).send(cuerpo).expect(201); // la misma clave: la misma respuesta
+  await yo.post('/api/v1/me/check-in-photos', clave).send({ ...cuerpo, takenOn: '2020-01-01' }).expect(409); // IDEMPOTENCY_KEY_REUSED
+  await yo.post('/api/v1/me/check-in-photos').send({ ...cuerpo, extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await yo.post('/api/v1/me/check-in-photos').send({ takenOn: hoy, photos: [] }).expect(400); // INVALID_REQUEST
+  await yo.post('/api/v1/me/check-in-photos').send({ takenOn: '2099-01-01', photos: [{ pose: 'FRONT', mediaId: await subir() }] }).expect(422); // VALIDATION_FAILED
+  await conSesion(app, sinA3.token).post('/api/v1/me/check-in-photos').send(cuerpo).expect(403); // ACTION_FORBIDDEN: sin el A3
+  await request(servidor).post('/api/v1/me/check-in-photos').set('Idempotency-Key', claveDeIdempotencia()).send(cuerpo).expect(401); // AUTHENTICATION_REQUIRED
+  // FCH-01
+  await yo.get('/api/v1/me/check-in-photos').expect(200);
+  await yo.get('/api/v1/me/check-in-photos?x=1').expect(400); // INVALID_REQUEST
+  await conSesion(app, sinA3.token).get('/api/v1/me/check-in-photos').expect(403); // ACTION_FORBIDDEN: sin el A3
+  await request(servidor).get('/api/v1/me/check-in-photos').expect(401); // AUTHENTICATION_REQUIRED
+  // FCH-05 y 06: sin el permiso, el 404 de lo inexistente; con él, 200.
+  const deLaPersona = (q = '') => conSesion(app, pro.token).get(`/api/v1/advisees/${ase.id}/check-in-photos${q}`);
+  const paraMirar = (q: string) => conSesion(app, pro.token).get(`/api/v1/advisees/${ase.id}/check-in-photos/access${q}`);
+  await deLaPersona().expect(404); // RESOURCE_NOT_FOUND
+  await paraMirar(`?photoIds=${guardado.photos[0].photoId}`).expect(404); // RESOURCE_NOT_FOUND
+  const propuesta = (await yo.get('/api/v1/me/sharing-proposal').set('X-BE-Capabilities', CAPACIDAD_FOTOS_DE_CHEQUEO).expect(200)).body.data;
+  const cosa = propuesta.items.find((i: { kind: string }) => i.kind === 'CHECK_IN_PHOTOS');
+  await yo.post('/api/v1/me/sharing-choices').set('X-BE-Capabilities', CAPACIDAD_FOTOS_DE_CHEQUEO).send({ relationshipId: null, expectedVersion: propuesta.version, acceptedTextIds: [cosa.textId], choices: [cosa.key] }).expect(200);
+  await deLaPersona().expect(200);
+  await deLaPersona('?x=1').expect(400); // INVALID_REQUEST
+  await request(servidor).get(`/api/v1/advisees/${ase.id}/check-in-photos`).expect(401); // AUTHENTICATION_REQUIRED
+  await paraMirar(`?photoIds=${guardado.photos[0].photoId},${randomUUID()}`).expect(200);
+  await paraMirar('').expect(400); // INVALID_REQUEST: sin fotos
+  await request(servidor).get(`/api/v1/advisees/${ase.id}/check-in-photos/access?photoIds=${guardado.photos[0].photoId}`).expect(401); // AUTHENTICATION_REQUIRED
+  // FCH-04
+  const borrarFoto = (fotoId: string, k = claveDeIdempotencia(), c: Record<string, unknown> = {}) => yo.delete(`/api/v1/me/check-in-photos/${guardado.checkInId}/photos/${fotoId}`).set('Idempotency-Key', k).send(c);
+  await borrarFoto(guardado.photos[0].photoId, claveDeIdempotencia(), { extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await borrarFoto(randomUUID()).expect(404); // RESOURCE_NOT_FOUND
+  await borrarFoto(guardado.photos[0].photoId).expect(200);
+  await request(servidor).delete(`/api/v1/me/check-in-photos/${guardado.checkInId}/photos/${guardado.photos[0].photoId}`).set('Idempotency-Key', claveDeIdempotencia()).send({}).expect(401); // AUTHENTICATION_REQUIRED
+  // FCH-03
+  const borrar = (id: string, k = claveDeIdempotencia()) => yo.delete(`/api/v1/me/check-in-photos/${id}`).set('Idempotency-Key', k).send({});
+  await borrar(randomUUID()).expect(404); // RESOURCE_NOT_FOUND
+  await request(servidor).delete(`/api/v1/me/check-in-photos/${guardado.checkInId}`).set('Authorization', `Bearer ${ase.token}`).send({}).expect(400); // INVALID_REQUEST: sin Idempotency-Key
+  await borrar(guardado.checkInId).expect(200);
+  await request(servidor).delete(`/api/v1/me/check-in-photos/${guardado.checkInId}`).set('Idempotency-Key', claveDeIdempotencia()).send({}).expect(401); // AUTHENTICATION_REQUIRED
 });
 
 it('TEST-CT (DL-222): ADM-20 — las cuentas por área, con éxitos y errores declarados', async () => {

@@ -7,7 +7,7 @@
  * - API-CMP-02 · `POST /me/sharing-choices` — la persona: un toque escribe todo lo elegido (el A3, el B2 del área, lo de
  *   otras áreas, la historia anterior y los hábitos), en una sola transacción: todo o nada.
  * - API-CMP-03 · `POST /me/sharing-choices/withdrawal` — la persona: deja de compartir una cosa (lo de un área con un
- *   profesional, o sus hábitos con uno), desde ahora.
+ *   profesional, sus hábitos con uno o, DL-235, sus fotos de chequeo con uno), desde ahora.
  *
  * Ninguna APK instalada las llama: la próxima candidata las empieza a leer y se congelan con ella (DL-152).
  */
