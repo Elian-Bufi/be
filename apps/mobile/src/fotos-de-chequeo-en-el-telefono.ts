@@ -4,8 +4,8 @@
  *
  * - **La captura, pose por pose:** frente, perfil y espalda, en ese orden; cada una se saca, se elige de la galería o se
  *   saltea. Un chequeo lleva de una a tres.
- * - **El temporizador:** 5, 4, 3, 2, 1 y la cámara. La cámara del teléfono no muestra la guía: se ve antes, en BE, y
- *   después encima de la foto, para revisar que la persona quedó dentro.
+ * - **La cámara:** la del teléfono, que no muestra la guía: se ve antes, en BE, y después encima de la foto, para revisar
+ *   que la persona quedó dentro. Para sacársela sola, se sugiere el temporizador de esa cámara.
  * - **La fecha:** hoy, o un día anterior (una foto vieja de la galería), hasta un año atrás. Nunca una fecha futura.
  * - **Qué se manda:** API-FCH-02 con la fecha y el medio de cada pose, en el orden de las poses.
  * - **Quién las ve:** lo dice la lista, con los nombres; sin nadie, «Hoy no las ve ningún profesional».
@@ -36,9 +36,6 @@ export function poseSiguiente(pose: PoseDeChequeo): PoseDeChequeo | null {
 
 /** «Perfil · foto 2 de 3». */
 export const pasoDeLaPose = (pose: PoseDeChequeo): string => C.paso(POSES_DE_CHEQUEO.indexOf(pose) + 1, POSES_DE_CHEQUEO.length, NOMBRE_DE_LA_POSE[pose]);
-
-/** La cuenta del temporizador: 5, 4, 3, 2, 1. */
-export const cuentaRegresiva = (segundos: number = LIMITES_DE_FOTOS_DE_CHEQUEO.temporizadorSegundos): number[] => Array.from({ length: Math.max(0, Math.floor(segundos)) }, (_, i) => Math.floor(segundos) - i);
 
 /** Cuántas fotos tiene el chequeo en curso. Se guarda con una al menos. */
 export const cuantasFotos = (fotos: FotosDeLaCaptura): number => POSES_DE_CHEQUEO.filter((p) => fotos[p]).length;

@@ -10873,11 +10873,12 @@ informe de la revisión. «Son imágenes del cuerpo, el dato más sensible que g
   no lista el permiso y la versión de lo que se comparte no cambia: nada nuevo se ve. A un profesional fuera de la lista,
   la persona no se las puede dar y él recibe el 404.
 - **La captura (APK).** Una sección nueva en «Mi evolución» (`fotos-de-chequeo`), con la lista por fecha y «Nuevo
-  chequeo»: pose por pose, la guía de la pose (una silueta punteada), «Sacar con temporizador (5 s)», «Sacar ahora»,
-  «Elegir de la galería» o «Saltear esta pose»; la foto, con la guía encima, para revisar; al final, la fecha (de hoy
-  hasta un año atrás) y «Guardar el chequeo». Usa `expo-image-picker`, que la app ya tiene: la cámara del teléfono no
-  dibuja la guía ni cuenta, así que la guía se ve antes y después, y el temporizador cuenta antes de abrir la cámara (ver
-  «Lo que queda anotado»). La foto se achica en el teléfono a 1600 px. Borrar un chequeo o una foto pide confirmar.
+  chequeo»: pose por pose, la guía de la pose (una silueta punteada), «Abrir la cámara», «Elegir de la galería» o
+  «Saltear esta pose»; la foto, con la guía encima, para revisar; al final, la fecha (de hoy hasta un año atrás) y
+  «Guardar el chequeo». Usa `expo-image-picker`, que la app ya tiene (decisión del 7/12: ninguna dependencia nativa nueva
+  para el 18/12): la cámara del teléfono no dibuja la guía, así que la guía se ve antes y después, y para sacársela sola
+  la app sugiere el temporizador de la cámara del teléfono (5 segundos). Una cuenta regresiva propia antes de abrir la
+  cámara no servía (la cámara igual pide tocar el disparador) y se sacó. La foto se achica en el teléfono a 1600 px. Borrar un chequeo o una foto pide confirmar.
 - **El almacenamiento.** El de siempre (DL-120): API-MED-01 con la finalidad `CHECK_IN_PHOTO` (en la base
   `FOTO_DE_CHEQUEO`), aportada por la persona, sin autoría y con su A3 vigente; API-MED-02 la recodifica en WebP sin
   metadatos, con su miniatura de 400 px. Privada: sale solo por una ruta firmada de 15 minutos, sin caché pública
@@ -10922,9 +10923,8 @@ informe de la revisión. «Son imágenes del cuerpo, el dato más sensible que g
   (`fotos-de-chequeo-en-el-telefono.test.ts`).
 
 **Lo que queda anotado.**
-- La guía encima del visor y un temporizador que dispare la cámara piden `expo-camera` (un módulo nativo nuevo en la
-  APK). Con `expo-image-picker` la guía se ve antes y después de la foto, y la cuenta de 5 segundos es antes de abrir la
-  cámara del teléfono. Si Dirección lo quiere para la defensa, se cambia solo el paso de la captura.
+- La guía encima del visor y un temporizador propio que dispare la cámara piden `expo-camera` (un módulo nativo nuevo en
+  la APK): quedan para después de la entrega (decisión del 7/12). Se cambia solo el paso de la captura.
 - La exportación propia (API-EXP-01) lista los medios con su finalidad, también estas fotos, pero no las imágenes.
 
 **A ratificar por Dirección.**
@@ -10932,5 +10932,5 @@ informe de la revisión. «Son imágenes del cuerpo, el dato más sensible que g
 2. Que el profesional que no recibió el permiso no sepa que hay fotos (404, como los hábitos).
 3. Que una foto borrada, de un permiso retirado o inexistente se vea igual: «foto retirada».
 4. Que la foto sin chequeo se borre a las 24 horas, y que el cierre de la cuenta borre todas.
-5. La captura con `expo-image-picker` (sin la guía dentro del visor) para la defensa, o sumar `expo-camera`.
+5. La captura con `expo-image-picker` para la defensa (decidido el 7/12), con `expo-camera` después de la entrega.
 6. El interruptor por profesional como lista de identidades en una variable de entorno.

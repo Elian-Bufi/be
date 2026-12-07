@@ -37,7 +37,11 @@ export const LIMITES_DE_FOTOS_DE_CHEQUEO = {
   fotosPorAcceso: 12,
   /** Hasta cuántos días atrás puede ser la fecha de un chequeo (una foto vieja de la galería). */
   diasHaciaAtras: 365,
-  /** El temporizador de la cámara, en segundos. */
+  /**
+   * El temporizador que se sugiere usar en la cámara del teléfono, en segundos. Para el 18/12 la app usa la cámara del
+   * sistema (`expo-image-picker`), que BE no maneja: la guía dentro del visor y un temporizador propio piden `expo-camera`,
+   * después de la entrega (decisión del 7/12).
+   */
   temporizadorSegundos: 5,
   /** Cuánto se guarda una foto subida que ningún chequeo usa, antes de borrarla (la tarea programada). */
   horasDeUnaFotoSuelta: 24,
@@ -208,15 +212,13 @@ export const COPY_FOTOS_DE_CHEQUEO = {
     BACK: 'Parate de espalda, con los brazos un poco separados del cuerpo. Ubicate dentro de la guía.',
   } satisfies Readonly<Record<PoseDeChequeo, string>>,
   consejo: 'Con la misma luz, la misma ropa y la misma distancia cada vez, las fotos se comparan mejor.',
-  conTemporizador: (s: number) => `Sacar con temporizador (${s} s)`,
-  sinTemporizador: 'Sacar ahora',
+  abrirLaCamara: 'Abrir la cámara',
   desdeLaGaleria: 'Elegir de la galería',
   saltear: 'Saltear esta pose',
-  cuentaRegresiva: (s: number) => `Preparate: ${s}`,
-  cuentaRegresivaParaLeer: (s: number) => `Faltan ${s} segundos`,
-  cancelarTemporizador: 'Cancelar',
   abriendoLaCamara: 'Abriendo la cámara…',
   laCamaraNoTieneGuia: 'En la cámara del teléfono la guía no se ve: mirala acá antes, y después revisá la foto con la guía encima.',
+  /** Para sacársela sin ayuda: el temporizador de la cámara del teléfono (BE no lo maneja). */
+  consejoDelTemporizador: (s: number) => `Si te la sacás solo, apoyá el teléfono y usá el temporizador de su cámara (por ejemplo, ${s} segundos).`,
   revisar: '¿Quedaste dentro de la guía?',
   usarEsta: 'Usar esta foto',
   otraVez: 'Sacarla otra vez',
@@ -290,8 +292,8 @@ export function textosDeFotosDeChequeo(): readonly string[] {
   const K = C.comparar;
   return [
     C.titulo, C.entrada, C.verTusFotos, C.nuevoChequeo, C.sinChequeos, C.necesitaA3, C.noDisponible, C.privadas, C.lasVe('Lic. Sofía Paz'), C.noLasVeNadie, C.compartirDesdeQuienVeQue, C.irAQuienVeQue,
-    C.chequeoDel('4/12/2026'), C.fotosDelChequeo(1), C.fotosDelChequeo(3), C.paso(1, 3, 'Frente'), ...Object.values(C.guia), C.consejo, C.conTemporizador(5), C.sinTemporizador,
-    C.desdeLaGaleria, C.saltear, C.cuentaRegresiva(5), C.cuentaRegresivaParaLeer(5), C.cancelarTemporizador, C.abriendoLaCamara, C.laCamaraNoTieneGuia, C.revisar, C.usarEsta, C.otraVez,
+    C.chequeoDel('4/12/2026'), C.fotosDelChequeo(1), C.fotosDelChequeo(3), C.paso(1, 3, 'Frente'), ...Object.values(C.guia), C.consejo, C.abrirLaCamara,
+    C.desdeLaGaleria, C.saltear, C.abriendoLaCamara, C.laCamaraNoTieneGuia, C.consejoDelTemporizador(5), C.revisar, C.usarEsta, C.otraVez,
     C.fecha, C.hoy, C.guardar, C.guardando, C.guardado, C.faltaUnaFoto, C.noSeGuardo, C.noSeAbrio, C.permisoDeCamara, C.permisoDeGaleria, C.borrarChequeo, C.borrarFoto,
     C.confirmarBorrarChequeo, C.confirmarBorrarFoto, C.explicarBorrar, C.siBorrar, C.noBorrar, C.borrado, C.noSeBorro, C.fotoDe('Frente', '4/12/2026'), C.sinFoto('Perfil'),
     C.guiaParaLeer('Espalda'), C.interruptor, C.linea('Lic. Sofía Paz'),

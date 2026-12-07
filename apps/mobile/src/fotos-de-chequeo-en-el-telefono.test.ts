@@ -11,7 +11,7 @@
 import { describe, expect, test } from '@jest/globals';
 import { CAPACIDAD_FOTOS_DE_CHEQUEO, COPY_COMPARTIR, COPY_FOTOS_DE_CHEQUEO as C, LoQueSePuedeCompartirResponseSchema, VERSION_VIGENTE } from '@be/domain';
 import { interruptoresDe, lineaDe, marcadasAlEntrar, pedidoDeUnaCosa } from './compartir-en-el-telefono';
-import { cuantasFotos, cuentaRegresiva, diaAnterior, diaPosterior, etiquetaDeLaFoto, pasoDeLaPose, pedidoDelChequeo, poseSiguiente, quienesLasVen, sePuedeGuardar, SILUETA_DE_LA_POSE } from './fotos-de-chequeo-en-el-telefono';
+import { cuantasFotos, diaAnterior, diaPosterior, etiquetaDeLaFoto, pasoDeLaPose, pedidoDelChequeo, poseSiguiente, quienesLasVen, sePuedeGuardar, SILUETA_DE_LA_POSE } from './fotos-de-chequeo-en-el-telefono';
 import { anterior, moduloDe, textoDeVolverA } from './navegacion';
 
 // Como en las demás pruebas de la APK: sin los tipos de Node en el tsconfig de Expo.
@@ -24,12 +24,11 @@ const PAZ = '11111111-1111-4111-8111-111111111111';
 const foto = (mediaId: string | null) => ({ uri: `file:///sintetica-${mediaId ?? 'x'}.jpg`, ancho: 600, alto: 900, mediaId });
 
 describe('la captura, pose por pose', () => {
-  test('frente, perfil y espalda, en ese orden, con su paso; el temporizador cuenta 5, 4, 3, 2, 1', () => {
+  test('frente, perfil y espalda, en ese orden, con su paso', () => {
     expect(poseSiguiente('FRONT')).toBe('SIDE');
     expect(poseSiguiente('SIDE')).toBe('BACK');
     expect(poseSiguiente('BACK')).toBeNull();
     expect(pasoDeLaPose('SIDE')).toBe('Perfil · foto 2 de 3');
-    expect(cuentaRegresiva()).toEqual([5, 4, 3, 2, 1]);
     expect(Object.keys(SILUETA_DE_LA_POSE)).toEqual(['FRONT', 'SIDE', 'BACK']);
   });
 
@@ -105,9 +104,11 @@ describe('la pantalla', () => {
     expect(pantalla).toMatch(/if \(!r\?\.ok\) return null;/);
   });
 
-  test('la guía de la pose, el temporizador anunciado, la galería, y borrar con confirmación', () => {
+  test('la guía de la pose, el consejo del temporizador de la cámara del teléfono, la galería, y borrar con confirmación', () => {
     expect(pantalla).toMatch(/<GuiaDePose pose=\{pose\}/);
-    expect(pantalla).toMatch(/announceForAccessibility\(C\.cuentaRegresivaParaLeer\(fase\.faltan\)\)/);
+    // Decisión del 7/12: sin cuenta regresiva propia (no sirve con la cámara del sistema); se sugiere la del teléfono.
+    expect(pantalla).toMatch(/C\.consejoDelTemporizador\(LIMITES_DE_FOTOS_DE_CHEQUEO\.temporizadorSegundos\)/);
+    expect(pantalla).not.toMatch(/cuentaRegresiva/);
     expect(pantalla).toMatch(/launchImageLibraryAsync/);
     expect(pantalla).toMatch(/launchCameraAsync/);
     expect(pantalla).toMatch(/purpose: 'CHECK_IN_PHOTO'/);

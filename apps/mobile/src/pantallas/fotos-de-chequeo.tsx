@@ -2,10 +2,11 @@
  * APK · DL-235 (a ratificar; RF-INF-09) · «Fotos de chequeo», desde «Mi evolución»: los chequeos de la persona por fecha
  * (frente, perfil y espalda), con «Nuevo chequeo» y con borrar. La lógica pura está en `fotos-de-chequeo-en-el-telefono.ts`.
  *
- * - **La captura:** pose por pose, con la guía de la pose a la vista y un temporizador de 5 segundos antes de abrir la
- *   cámara del teléfono, o una foto de la galería. La cámara del teléfono (la de `expo-image-picker`, que la app ya usa) no
- *   muestra la guía encima: por eso la guía se ve antes y, después, encima de la foto, para revisar que la persona quedó
- *   dentro. La foto se achica en el teléfono (1600 px) y se sube por API-MED-01 y 02 con CHECK_IN_PHOTO; el chequeo se
+ * - **La captura:** pose por pose, con la guía de la pose a la vista, la cámara del teléfono o una foto de la galería. La
+ *   cámara del teléfono (la de `expo-image-picker`, que la app ya usa) no muestra la guía encima: por eso la guía se ve
+ *   antes y, después, encima de la foto, para revisar que la persona quedó dentro. Para sacársela sola, se sugiere el
+ *   temporizador de la cámara del teléfono (decisión del 7/12: la guía dentro del visor, con `expo-camera`, después de la
+ *   entrega). La foto se achica en el teléfono (1600 px) y se sube por API-MED-01 y 02 con CHECK_IN_PHOTO; el chequeo se
  *   guarda con API-FCH-02.
  * - **Privadas:** las ve ella; un profesional, solo si se las comparte en «Quién ve qué», con su permiso propio. La lista
  *   dice quiénes las ven.
@@ -30,7 +31,6 @@ import {
   CLAVE_DE_LAS_FOTOS,
   SILUETA_DE_LA_POSE,
   cuantasFotos,
-  cuentaRegresiva,
   diaAnterior,
   diaPosterior,
   etiquetaDeLaFoto,
@@ -227,7 +227,7 @@ function GuiaDePose({ pose, alto }: { pose: PoseDeChequeo; alto: number }) {
   );
 }
 
-type Fase = { readonly tipo: 'guia' } | { readonly tipo: 'cuenta'; readonly faltan: number } | { readonly tipo: 'eligiendo' } | { readonly tipo: 'revisar'; readonly foto: FotoDeLaCaptura } | { readonly tipo: 'fecha' } | { readonly tipo: 'guardando' };
+type Fase = { readonly tipo: 'guia' } | { readonly tipo: 'eligiendo' } | { readonly tipo: 'revisar'; readonly foto: FotoDeLaCaptura } | { readonly tipo: 'fecha' } | { readonly tipo: 'guardando' };
 
 /**
  * «Nuevo chequeo»: pose por pose (frente, perfil y espalda), y al final la fecha y «Guardar el chequeo». Cada foto se
@@ -288,17 +288,6 @@ function NuevoChequeo({ token, hoy, sesionPerdida, alTerminar }: { token: string
     },
     [],
   );
-
-  // El temporizador: un número por segundo, anunciado, y al llegar a cero, la cámara.
-  useEffect(() => {
-    if (fase.tipo !== 'cuenta') return;
-    AccessibilityInfo.announceForAccessibility(C.cuentaRegresivaParaLeer(fase.faltan));
-    const t = setTimeout(() => {
-      if (fase.faltan <= 1) void elegir('camara');
-      else setFase({ tipo: 'cuenta', faltan: fase.faltan - 1 });
-    }, 1000);
-    return () => clearTimeout(t);
-  }, [fase, elegir]);
 
   async function guardar() {
     if (fase.tipo === 'guardando' || !sePuedeGuardar(fotos)) return;
@@ -408,14 +397,6 @@ function NuevoChequeo({ token, hoy, sesionPerdida, alTerminar }: { token: string
         <View style={estilos.guia} pointerEvents="none">
           <GuiaDePose pose={pose} alto={300} />
         </View>
-        {fase.tipo === 'cuenta' ? (
-          <View style={estilos.cuenta} pointerEvents="none">
-            <Text style={estilos.numero} accessibilityLiveRegion="assertive">
-              {fase.faltan}
-            </Text>
-            <Text style={estilos.textoDelVisor}>{C.cuentaRegresiva(fase.faltan)}</Text>
-          </View>
-        ) : null}
       </View>
       {fase.tipo === 'revisar' ? (
         <>
@@ -429,15 +410,13 @@ function NuevoChequeo({ token, hoy, sesionPerdida, alTerminar }: { token: string
           />
           <Boton texto={C.otraVez} tipo="secundario" onPress={() => setFase({ tipo: 'guia' })} />
         </>
-      ) : fase.tipo === 'cuenta' ? (
-        <Boton texto={C.cancelarTemporizador} tipo="secundario" onPress={() => setFase({ tipo: 'guia' })} />
       ) : (
         <>
           <Parrafo>{C.guia[pose]}</Parrafo>
           <Parrafo tenue>{C.consejo}</Parrafo>
           <Parrafo tenue>{C.laCamaraNoTieneGuia}</Parrafo>
-          <Boton texto={C.conTemporizador(LIMITES_DE_FOTOS_DE_CHEQUEO.temporizadorSegundos)} icono="camara" onPress={() => setFase({ tipo: 'cuenta', faltan: cuentaRegresiva()[0] ?? 5 })} ocupado={fase.tipo === 'eligiendo'} />
-          <Boton texto={C.sinTemporizador} tipo="secundario" icono="camara" onPress={() => void elegir('camara')} deshabilitado={fase.tipo === 'eligiendo'} />
+          <Parrafo tenue>{C.consejoDelTemporizador(LIMITES_DE_FOTOS_DE_CHEQUEO.temporizadorSegundos)}</Parrafo>
+          <Boton texto={C.abrirLaCamara} icono="camara" onPress={() => void elegir('camara')} ocupado={fase.tipo === 'eligiendo'} />
           <Boton texto={C.desdeLaGaleria} tipo="secundario" icono="imagen" onPress={() => void elegir('galeria')} deshabilitado={fase.tipo === 'eligiendo'} />
           <Boton texto={C.saltear} tipo="enlace" onPress={siguiente} deshabilitado={fase.tipo === 'eligiendo'} />
           <Boton texto={COPY.cancelar} tipo="enlace" onPress={() => alTerminar(false)} deshabilitado={fase.tipo === 'eligiendo'} />
@@ -484,7 +463,4 @@ const estilos = estilosPorTema((COLOR) => ({
   visor: { height: 340, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: COLOR.borde, backgroundColor: COLOR.fondo },
   fotoDelVisor: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   guia: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
-  cuenta: { position: 'absolute', alignItems: 'center', justifyContent: 'center', padding: 16, borderRadius: 16, backgroundColor: COLOR.velo },
-  numero: { fontSize: 72, fontWeight: '800', color: COLOR.acento },
-  textoDelVisor: { fontSize: 16, fontWeight: '700', color: COLOR.acento },
 }));
