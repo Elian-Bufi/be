@@ -27,6 +27,7 @@ import {
   NOMBRE_DEL_GRAFICO_DE_LA_REVISION,
   sinLasCapas,
   type GraficoAdjunto,
+  type GraficoDelEnfoque,
   type GraficoDeLaRevision,
 } from '@be/domain';
 import dynamic from 'next/dynamic';
@@ -34,13 +35,14 @@ import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Enlace } from '../../../../components/enlace';
 import { Cargando } from '../../../../components/estados';
+import { Icono } from '../../../../components/icono';
 import type { Resultado } from '../../../../lib/api';
 import { rangoCivil } from '../../../../lib/formato';
 import { AreaDeTexto } from '../revision-en-preparacion';
 import { ProveedorDeUnGrafico } from './contexto';
 import { GraficoDeLaTarjetaEnPantalla } from './resumen-area';
 import { GraficoDelResumenDelArea } from '../resumen-del-area/adjunto';
-import { graficosDeLaBandeja, moverEnLaLista, tituloEnLaBandeja, useBandeja } from '../resumen-del-area/bandeja';
+import { alternarEnLaBandeja, estaEnLaBandeja, graficosDeLaBandeja, leerLaBandeja, moverEnLaLista, tituloEnLaBandeja, useBandeja } from '../resumen-del-area/bandeja';
 import { BotonesDeOrden, idDeLaClave, useAnuncioDelOrden } from '../resumen-del-area/orden-de-los-graficos';
 import { hrefDeAnalizar, loNuevoDeLaBandeja, sumarAlFinal } from './lo-nuevo-de-la-bandeja';
 
@@ -49,6 +51,8 @@ type Area = 'NUTRICION' | 'ENTRENAMIENTO';
 // Los de Analizar se dibujan con el registro de los gráficos, que trae todas sus pantallas: se cargan a pedido.
 const GraficoDeAnalizarAdjunto = dynamic(() => import('./grafico-de-analizar-adjunto').then((m) => m.GraficoDeAnalizarAdjunto), { ssr: false, loading: () => <Cargando forma="grafico" que="el gráfico" /> });
 const TituloDelGraficoDeAnalizar = dynamic(() => import('./grafico-de-analizar-adjunto').then((m) => m.TituloDelGraficoDeAnalizar), { ssr: false, loading: () => <>Gráfico de Analizar</> });
+// DL-233: «Agregar un gráfico» trae el registro y «Armá tu gráfico»: se carga recién al tocarlo.
+const AgregarUnGrafico = dynamic(() => import('./agregar-un-grafico').then((m) => m.AgregarUnGrafico), { ssr: false, loading: () => null });
 
 const DE_LA_TARJETA: Readonly<Record<Area, readonly GraficoDeLaRevision[]>> = { NUTRICION: GRAFICOS_DE_LA_VISTA_GENERAL_DE_NUTRICION, ENTRENAMIENTO: GRAFICOS_DE_LA_VISTA_GENERAL_DE_ENTRENAMIENTO };
 
@@ -189,6 +193,25 @@ export function EleccionDeGraficos({
   const quitar = (c: Candidato) => onCambiar(valor.filter((g) => claveDelGraficoAdjunto(g) !== claveDelGraficoAdjunto(c)));
   const conNota = (c: Candidato, nota: string) => onCambiar(valor.map((g) => (claveDelGraficoAdjunto(g) === claveDelGraficoAdjunto(c) ? { ...g, note: nota } : g)));
   const deDonde = conAnalizar ? (conResumen ? 'De la Vista general, del Resumen del área y de Analizar' : 'De la Vista general y de Analizar') : conResumen ? 'De la Vista general y del Resumen del área' : 'De la Vista general';
+
+  // DL-233 (pedido de Elián del 2026-12-07): «Agregar un gráfico», sin salir del formulario. El cuadro se monta la primera
+  // vez que se abre y queda montado (cerrarlo devuelve el foco al botón); lo sumado se guarda como desde Analizar.
+  const idDelTope = useId();
+  const [cuadro, setCuadro] = useState<'nunca' | 'abierto' | 'cerrado'>('nunca');
+  const [sumado, setSumado] = useState('');
+  const agregarDesdeElCuadro = (graph: GraficoDelEnfoque, titulo: string) => {
+    const c: Candidato = { chart: 'ANALYSIS', graph };
+    const clave = claveDelGraficoAdjunto(c);
+    if (lleno || valor.some((g) => claveDelGraficoAdjunto(g) === clave)) return;
+    // Como «Para la revisión» desde Analizar: a la bandeja del área, con el título con que se lo vio (así se nombra igual
+    // en la lista, en el orden y en lo que falta). Cuenta como visto: releer la bandeja no lo suma otra vez.
+    vistos.current?.add(clave);
+    if (!estaEnLaBandeja(leerLaBandeja(lectura.asesoradoId, area), clave)) alternarEnLaBandeja(lectura.asesoradoId, area, { chart: 'ANALYSIS', graph, titulo }, periodo);
+    setDeLaBandejaAlEmpezar((xs) => (xs.some((x) => claveDelGraficoAdjunto(x) === clave) ? xs : [...xs, c]));
+    onCambiar((antes) => sumarAlFinal(antes, [{ chart: 'ANALYSIS', graph, period: { start: periodo.start, end: periodo.end }, note: '' }]));
+    setSumado(`Se sumó «${titulo}» al final de los gráficos, con su nota para escribir.`);
+    setCuadro('cerrado');
+  };
   return (
     <fieldset className="graficos-de-la-revision" id={id} aria-describedby={ayuda}>
       <legend>
@@ -231,7 +254,43 @@ export function EleccionDeGraficos({
           );
         })}
       </ul>
-      {lleno ? <p className="nota">Ya elegiste {MAXIMO_DE_GRAFICOS_ADJUNTOS}: para sumar otro, sacá uno.</p> : null}
+      <div className="graficos-de-la-revision__agregar">
+        {/* Con ocho, el botón sigue enfocable y dice por qué no abre (el motivo, escrito debajo, es su descripción). */}
+        <button
+          type="button"
+          className="boton boton--secundario boton--compacto"
+          aria-disabled={lleno ? true : undefined}
+          aria-describedby={lleno ? idDelTope : undefined}
+          onClick={() => {
+            if (!lleno) setCuadro('abierto');
+          }}
+          data-agregar-un-grafico
+        >
+          <Icono nombre="mas" tamano={18} />
+          Agregar un gráfico
+        </button>
+        <span className="nota"> De los sugeridos, de tus enfoques o armado con «Armá tu gráfico».</span>
+      </div>
+      {lleno ? (
+        <p className="nota" id={idDelTope}>
+          Ya elegiste {MAXIMO_DE_GRAFICOS_ADJUNTOS}: para sumar otro, sacá uno.
+        </p>
+      ) : null}
+      <span className="visualmente-oculto" role="status" data-sumado-desde-el-cuadro>
+        {sumado}
+      </span>
+      {cuadro !== 'nunca' ? (
+        <AgregarUnGrafico
+          abierto={cuadro === 'abierto'}
+          area={area}
+          periodo={periodo}
+          lectura={lectura}
+          elegidos={new Set(valor.map((g) => claveDelGraficoAdjunto(g)))}
+          lugar={MAXIMO_DE_GRAFICOS_ADJUNTOS - valor.length}
+          onAgregar={agregarDesdeElCuadro}
+          onCerrar={() => setCuadro('cerrado')}
+        />
+      ) : null}
       {/* Pedido del 2026-12-04: el orden en que la revisión los muestra (el primero, abierto), con «Subir» y «Bajar». */}
       {valor.length > 1 ? (
         <div className="graficos-de-la-revision__orden" data-orden-de-los-graficos>

@@ -1259,6 +1259,58 @@
   margin-top: 0.5rem;
 }
 
+/* DL-233 · «Agregar un gráfico», debajo de la lista, con lo que ofrece al lado. */
+.graficos-de-la-revision__agregar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  margin-top: 0.625rem;
+}
+
+/* El cuadro: los caminos, la lista de gráficos y la vista previa, uno debajo del otro. */
+.agregar-un-grafico .cajon__cuerpo {
+  display: grid;
+  gap: 0.875rem;
+  align-content: start;
+}
+
+.agregar-un-grafico__opciones {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.agregar-un-grafico__lista {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agregar-un-grafico__opcion {
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+}
+
+.agregar-un-grafico__opcion:has(input:checked) {
+  border-color: color-mix(in srgb, var(--enlace) 45%, var(--borde));
+}
+
+.agregar-un-grafico__vista-previa {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.agregar-un-grafico__vista-previa h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
 /* DL-220 · en la revisión registrada: cada gráfico con su nota. */
 .graficos-adjuntos {
   display: grid;

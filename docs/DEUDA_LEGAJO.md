@@ -10936,3 +10936,41 @@ método; y varios detalles de lectura (la pista de las pestañas, «nada nuevo»
 
 **A ratificar por Dirección.** D-1 (o su alternativa), D-2 y la siembra de la persona A en la prueba de la cartera por
 conjuntos, D-3, D-5, D-8, D-9 y D-10.
+
+## DL-233 — «Agregar un gráfico» desde la revisión que se prepara
+
+**Origen.** Pedido de Elián del 2026-12-07: para sumar un gráfico de Analizar a una revisión había que ir a Analizar antes
+de empezar la revisión y tocar «Para la revisión» en cada uno (DL-227). Con el formulario abierto no había cómo. La rama
+de claridad de la ficha (DL-232, D-11) ya dice ese camino y suma lo que la bandeja gane; esta decisión agrega el camino
+desde el mismo formulario.
+
+**Lo que cambia (website, sin cambio de servidor ni de contrato).**
+
+- **D-1 · Un botón y un cuadro.** En «Gráficos que lo muestran», «Agregar un gráfico» abre un cuadro enfocado
+  (`CuadroEnfocado`) con tres caminos: «Sugeridos de <área>», «Tus enfoques» y «Armá uno». Con ocho elegidos, el botón
+  queda enfocable con `aria-disabled` y el motivo escrito al lado («Ya elegiste 8: para sumar otro, sacá uno.»). Es un
+  solo cuadro: «Armá uno» es un paso del mismo cuadro (el compositor de «Armá tu gráfico» sin su propio cuadro,
+  `useCompositor`), no otro `<dialog>` encima.
+- **D-2 · Qué se ofrece.** Las mismas reglas que «Para la revisión» desde Analizar (DL-227): solo lo que va en una
+  revisión de esta área (`areasParaLaRevision`: la suya, o las dos para Antropometría, los cruces y los armados con series
+  de las dos) y solo lo que el PDP deja leer con esta persona hoy (`ofrecidos` del registro; de un armado o de un enfoque,
+  solo las series que se leen, `tarjetasDelEnfoque`). Lo que no se ofrece no deja rastro: ni se cuenta ni se dice por qué.
+  «Sugeridos» lista primero los del área y después los que sirven en las dos. Los gráficos de un ejercicio usan el
+  ejercicio que se elige arriba (abre en el básico con más sesiones, como «Patrones») y viajan con ese ejercicio fijo.
+- **D-3 · Cómo se guarda.** Exactamente como desde Analizar: `chart: 'ANALYSIS'` con su `GraficoDelEnfoque`
+  (configuración, nunca datos), el período de los gráficos de la revisión, la nota vacía y al final de la lista. Además
+  se anota en la bandeja del área con su título, como hace «Para la revisión»: así se nombra igual en la lista, en el orden
+  y en lo que falta para registrar, y se vacía al registrar la revisión. Un gráfico que ya está en la revisión se ve en la
+  lista con «ya está en la revisión» y no se suma dos veces.
+- **D-4 · Un armado que no va.** Con series de la otra área y ninguna de esta, «Agregar a la revisión» queda inactivo y
+  dice qué cambiar («Con series de Entrenamiento y ninguna de Nutrición, va en una revisión de Entrenamiento. Para esta,
+  sumá una serie de Nutrición.»). La pista del nombre dice que se ve con el gráfico en la revisión (no la del enfoque).
+- **D-5 · Lecturas.** El cuadro y el registro de los gráficos se cargan a pedido (`next/dynamic`): una revisión que no lo
+  abre no los baja. Al abrirlo se lee una vez lo disponible del período de la revisión (para la lista y la vista previa) y
+  tus enfoques (API-GRF-01). La vista previa es la misma tarjeta con que se dibuja en la revisión registrada.
+
+**Lo que no se hizo, y por qué.** No se ofrecen los gráficos de la Vista general ni los del Resumen del área en el cuadro:
+ya están en la lista del formulario (DL-220 y DL-221). No se guarda en el enfoque lo armado acá: va a la revisión, no a
+tus enfoques.
+
+**A ratificar por Dirección.** D-1 a D-4.
