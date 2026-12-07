@@ -43,6 +43,8 @@ export interface InformeVigente {
   readonly numero: number;
   readonly momento: Date;
   readonly contenido: InformeDeRevision;
+  /** RF-INF-14: la evidencia examinada de esta versión (API-NUT-19-EVIDENCIA y API-TRN-23-EVIDENCIA la devuelven). */
+  readonly evidenciaExaminada: readonly EvidenciaExaminada[];
 }
 
 /** Lo que el profesional puede ver hoy de esa persona: los alcances que el PDP permite y si recibe sus hábitos. */
@@ -63,9 +65,9 @@ export class InformeEnLaRevision {
     private readonly fotos: FotosDeChequeoParaElInforme,
   ) {}
 
-  /** CA-07: con el interruptor apagado, un cuerpo con `report` responde lo de hoy, antes que nada: el 400 del campo desconocido. */
-  sinElCampoSiEstaApagado(profesionalId: string, cuerpo: unknown): void {
-    if (cuerpo && typeof cuerpo === 'object' && 'report' in cuerpo && !this.interruptor.prendidoPara(profesionalId)) throw errores.campoDesconocido([{ code: 'UNKNOWN_FIELD', path: 'report' }]);
+  /** CA-07: con el interruptor apagado, un pedido con `report` responde lo de hoy: el 400 del campo desconocido. */
+  sinElCampoSiEstaApagado(profesionalId: string, pedido: { readonly report?: unknown }): void {
+    if (pedido.report !== undefined && !this.interruptor.prendidoPara(profesionalId)) throw errores.campoDesconocido([{ code: 'UNKNOWN_FIELD', path: 'report' }]);
   }
 
   /**
@@ -104,6 +106,11 @@ export class InformeEnLaRevision {
         momentoDeRegistro: p.momento,
       },
     });
+    await this.descartarElBorrador(tx, p);
+  }
+
+  /** Registrar una revisión del área, con informe o sin él, descarta el borrador del informe de esa persona y esa área. */
+  async descartarElBorrador(tx: Tx, p: { readonly area: AreaDelInforme; readonly profesionalId: string; readonly personaId: string }): Promise<void> {
     await tx.borradorDeInformeDeRevision.deleteMany({ where: { profesionalId: p.profesionalId, asesoradoId: p.personaId, alcance: ALCANCE_DEL_AREA[p.area] } });
   }
 
@@ -117,9 +124,18 @@ export class InformeEnLaRevision {
     const salida = new Map<string, InformeVigente>();
     for (const f of filas) {
       const revisionId = (f.revisionNutricionalId ?? f.revisionDeEntrenamientoId) as string;
-      if (!salida.has(revisionId)) salida.set(revisionId, { id: f.id, numero: f.numero, momento: f.momentoDeRegistro, contenido: f.contenido as unknown as InformeDeRevision });
+      if (!salida.has(revisionId)) salida.set(revisionId, { id: f.id, numero: f.numero, momento: f.momentoDeRegistro, contenido: f.contenido as unknown as InformeDeRevision, evidenciaExaminada: f.evidenciaExaminada as unknown as EvidenciaExaminada[] });
     }
     return salida;
+  }
+
+  /**
+   * RF-INF-14 en API-NUT-19-EVIDENCIA y API-TRN-23-EVIDENCIA: la evidencia examinada de la versión vigente del informe, con su
+   * número. Sin informe, nada (la lectura queda como hoy).
+   */
+  async evidenciaDelInforme(tx: Tx, area: AreaDelInforme, revisionId: string): Promise<{ report?: { version: number; examined: EvidenciaExaminada[] } }> {
+    const vigente = (await this.vigentes(tx, area, [revisionId])).get(revisionId);
+    return vigente ? { report: { version: vigente.numero, examined: [...vigente.evidenciaExaminada] } } : {};
   }
 
   /**
@@ -158,8 +174,8 @@ export class InformeEnLaRevision {
   /**
    * RN-INF-04 al registrar y al corregir: solo entra lo que el profesional puede ver hoy. Cada gráfico con los alcances de sus
    * series (y los hábitos, si dibuja el registro diario); la figura, con tomas propias registradas de esa persona y
-   * Antropometría; las fotos, con chequeos que la persona le compartió (RF-INF-08); una sesión señalada, de esa persona y en
-   * el período; el progreso físico del recap, con Antropometría.
+   * Antropometría; las fotos, con chequeos que la persona le compartió (RF-INF-08); una sesión señalada, de esa persona, de un plan de ese
+   * profesional (como `ejecucionesDelPeriodo`: la de otro no se revela ni por el código de error) y en el período; el progreso físico del recap, con Antropometría.
    */
   async problemasDeAcceso(tx: Tx, p: { readonly profesionalId: string; readonly personaId: string; readonly informe: InformeDeRevision; readonly prefijo: string }): Promise<ProblemaDelInforme[]> {
     const problemas: ProblemaDelInforme[] = [];
@@ -174,7 +190,7 @@ export class InformeEnLaRevision {
         });
         for (const [k, s] of h.signals.entries()) {
           if (s.kind !== 'POINT' || s.at.kind !== 'SESSION') continue;
-          const x = await tx.ejecucionDeEntrenamiento.findFirst({ where: { id: esUuid(s.at.sessionId) ? s.at.sessionId : '00000000-0000-0000-0000-000000000000', asesoradoId: p.personaId }, select: { fechaLocal: true } });
+          const x = await tx.ejecucionDeEntrenamiento.findFirst({ where: { id: esUuid(s.at.sessionId) ? s.at.sessionId : '00000000-0000-0000-0000-000000000000', asesoradoId: p.personaId, versionDePlan: { plan: { profesionalId: p.profesionalId } } }, select: { fechaLocal: true } });
           const fecha = x?.fechaLocal.toISOString().slice(0, 10) ?? null;
           if (!fecha) problemas.push({ code: 'REPORT_SIGNAL_SESSION_UNKNOWN', path: `${ruta}.signals[${k}].at.sessionId` });
           else if (fecha < e.period.start || fecha > e.period.end) problemas.push({ code: 'REPORT_SIGNAL_OUTSIDE_PERIOD', path: `${ruta}.signals[${k}].at.sessionId` });

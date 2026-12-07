@@ -10876,19 +10876,24 @@ vuelven a dibujar con el acceso de cada momento. La revisión es inmutable y la 
   (fechas civiles; en los gráficos alineados es un solo recuadro sobre todos) o un punto (un día, una sesión o una toma; en
   la figura, con la clave del sitio). La letra la pone BE, en orden en todo el informe; el nombre es optativo (hasta 40).
 - **El recap** guarda el formato (historia 9:16 o carrusel 4:5, RD-05), qué hallazgos resume con su frase corta, si lleva
-  fotos y medidas (de entrada, no) y las pantallas de progreso (de entrada, ninguna): lo físico (la toma frente a la anterior
-  o la primera, con las medidas y hacia dónde va bien cada una), la fuerza (de 1 a 3 ejercicios, la carga o el 1RM
+  fotos y medidas (de entrada, no) y las pantallas de progreso (de entrada, ninguna): lo físico (la última toma del período
+  frente a la anterior o a la primera, las dos dentro del período; sin dos tomas en el período, la pantalla no se ofrece), la fuerza (de 1 a 3 ejercicios, la carga o el 1RM
   estimado; solo en Entrenamiento) y la constancia (días con registro o sesiones de la agenda, siempre con su base).
 - **Registrar** valida que esté completo (RF-INF-10; cada falta con su ruta, CA-03) y que todo se pueda ver hoy (RN-INF-04:
   los alcances de cada gráfico y los hábitos si dibuja el registro diario; tomas propias registradas con Antropometría;
   chequeos que la persona le compartió). Con informe, la bandeja de gráficos adjuntos no va y la interpretación va vacía:
   BE la escribe con los hallazgos numerados. **La evidencia examinada se deriva de lo adjuntado y lo señalado**
-  (RF-INF-14) y reemplaza las casillas: con informe, `evidenceReferences` puede ir vacía. Sin informe, todo como hoy.
+  (RF-INF-14) y reemplaza las casillas: con informe, `evidenceReferences` puede ir vacía. Se guarda con cada versión y la
+  devuelven API-NUT-19-EVIDENCIA y API-TRN-23-EVIDENCIA (`report`, la de la versión vigente). Una sesión señalada tiene que
+  ser de un plan de ese profesional, como en Analizar: la de otro no se revela ni por el código de error. Sin informe, todo
+  como hoy.
 - **El borrador** (API-INF-02 a 04): uno por profesional, persona y área, guardado entero con la versión que se vio (409 si
-  otro guardado ganó), con las letras de BE. Acepta lo incompleto. Registrar lo descarta.
+  otro guardado ganó), con las letras de BE. Acepta lo incompleto. Registrar una revisión de esa persona y esa área, con
+  informe o sin él, lo descarta.
 - **De solo agregar** (`version_de_informe_de_revision`, con triggers): la 1 nace al registrar; corregir (API-INF-05) suma
   la siguiente, que remite a la anterior con su motivo. La decisión de la revisión no cambia: está registrada y pudo
-  aplicarse.
+  aplicarse. Todas las lecturas de la revisión (también las revisiones anteriores de API-NUT-17 y API-TRN-21) muestran la
+  versión vigente.
 - **Las salidas** (API-INF-06 del profesional y API-INF-07 de la persona) devuelven el informe listo para dibujar: los
   hallazgos con sus señales y letras, la evidencia resuelta con el acceso de hoy (lo que ya no se ve, «no disponible»,
   nunca otro dato en su lugar), las medidas de cada toma (sin las anuladas, con la última corrección), las fotos con una
@@ -10896,8 +10901,11 @@ vuelven a dibujar con el acceso de cada momento. La revisión es inmutable y la 
   recap elegido y sus pantallas de progreso calculadas, cada dato con su dirección contra el objetivo y si se ofrece como
   logro. Nunca las notas propias.
 - **El interruptor** (RF-INF-19, `BE_INFORME_DE_REVISION`): `apagado` (por omisión), `todos` o una lista de identidades de
-  profesionales. Apagado para un profesional, `report` es el campo desconocido de hoy (400 UNKNOWN_FIELD) y la familia INF
-  responde como si no existiera: la revisión de hoy queda idéntica (CA-07). API-INF-01 le dice al website cuál usar.
+  profesionales. Apagado para un profesional, `report` es el campo desconocido de hoy (400 UNKNOWN_FIELD) y el borrador y
+  la corrección responden como si no existieran: la revisión de hoy queda idéntica (CA-07). API-INF-01 le dice al website
+  cuál usar. **El interruptor frena lo nuevo, nunca lo registrado:** API-INF-06 y 07, y el `report` de la revisión, siguen
+  andando con el interruptor apagado (es lo más simple y ningún informe queda colgado), y el reintento con la misma
+  Idempotency-Key devuelve lo guardado aunque el interruptor se haya apagado después.
 - **La APK** declara `review-report-1`: la revisión le dice dónde leer el informe (`report`). A la anterior, la revisión le
   llega con el informe como texto (los hallazgos numerados) y el aviso para actualizar al final de la interpretación (CA-08),
   en la forma que valida la APK 0.37. Los gráficos de los hallazgos van como gráficos adjuntos (sin las señales, con el
@@ -10924,7 +10932,7 @@ vuelven a dibujar con el acceso de cada momento. La revisión es inmutable y la 
    sesión del período). La constancia va a favor si creció frente al período anterior del mismo largo, o si está completa.
 5. La figura y el progreso físico usan las tomas propias del profesional (el caso 1 de Analizar); las de otro profesional,
    por el resumen compartido, quedan para después.
-6. Apagado el interruptor, la persona sigue leyendo los informes ya registrados (REV-A).
+6. Apagado el interruptor, los informes ya registrados se siguen leyendo, del profesional y de la persona (REV-A).
 
 **Lo que queda anotado.**
 - La valoración contra el objetivo vigente (RN-INF-03) en el texto la escribe el profesional; la salida no copia el

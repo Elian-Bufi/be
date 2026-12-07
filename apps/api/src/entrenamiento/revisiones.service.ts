@@ -180,6 +180,7 @@ export class RevisionesDeEntrenamientoService {
           include: { aplicacion: true },
           orderBy: [{ momentoDeRegistro: 'desc' }, { id: 'desc' }],
         });
+        const informes = await this.informe.vigentes(tx, 'TRAINING', revisiones.map((r) => r.id));
         return {
           data: {
             period: { start: inicio, end: fin, timeZone: zona },
@@ -192,7 +193,8 @@ export class RevisionesDeEntrenamientoService {
             corrections: correcciones,
             // «Un período sin registro es un período sin dato» (06:4661): días sin nada registrado, no sesiones perdidas.
             missingData: fechas.filter((f) => !conRegistro.has(f)),
-            previousReviews: revisiones.map((r) => revisionApi(r, asesoradoId, nombre)),
+            // DL-236: con la versión vigente del informe (después de API-INF-05, la corregida).
+            previousReviews: revisiones.map((r) => this.informe.conElInforme(revisionApi(r, asesoradoId, nombre), informes.get(r.id), true)),
             process: proceso ? { processId: proceso.id, state: proceso.estado } : null,
             pendingReview: proceso ? await this.pendiente(tx, proceso.id, proceso.estado === 'ABIERTO', hoy) : { pending: false, since: null },
           },
@@ -203,8 +205,6 @@ export class RevisionesDeEntrenamientoService {
 
   // ─── API-TRN-22 ────────────────────────────────────────────────────────────────────────────
   registrar(actor: ActorAutenticado, adviseeId: string, cuerpo: unknown, clave: string | undefined, ctx: ContextoDeSolicitud): Promise<ResultadoIdempotente> {
-    // DL-236: con el interruptor apagado, `report` es el campo desconocido de hoy (CA-07).
-    this.informe.sinElCampoSiEstaApagado(actor.identidadId, cuerpo);
     return this.ejecutor.escribirIdempotente({
       operacion: 'API-TRN-22',
       casoDeUso: 'UC-P18',
@@ -216,6 +216,9 @@ export class RevisionesDeEntrenamientoService {
       cuerpo,
       huellaExtra: { adviseeId },
       efecto: async (tx, pedido, procedencia) => {
+        // DL-236: con el interruptor apagado, `report` es el campo desconocido de hoy (CA-07). Dentro del efecto: el reintento
+        // con la misma Idempotency-Key devuelve lo guardado aunque el interruptor se haya apagado después.
+        this.informe.sinElCampoSiEstaApagado(actor.identidadId, pedido);
         const asesoradoId = await this.decidir(tx, 'API-TRN-22', actor, adviseeId, { tipo: 'Asesorado', id: adviseeId }, ctx);
         // Seis resultados, ninguno más: `PROGRESS` es REVIEW_RESULT_INVALID, no un séptimo (REG-06-117; 09v10:1338-1344).
         const resultado = RESULTADO_DESDE_API[pedido.result as ResultadoDeRevisionApi];
@@ -270,6 +273,7 @@ export class RevisionesDeEntrenamientoService {
           include: { aplicacion: true },
         });
         if (informe) await this.informe.guardarLaPrimeraVersion(tx, { area: 'TRAINING', revisionId: revision.id, profesionalId: actor.identidadId, personaId: asesoradoId, preparado: informe, procedencia, momento });
+        else await this.informe.descartarElBorrador(tx, { area: 'TRAINING', profesionalId: actor.identidadId, personaId: asesoradoId });
         await registrarEventoDeEntrenamiento(tx, {
           tipo: 'RevisionDeEntrenamientoRegistrada',
           profesionalId: actor.identidadId,
@@ -346,6 +350,7 @@ export class RevisionesDeEntrenamientoService {
             period: { start: r.periodoInicio.toISOString().slice(0, 10), end: r.periodoFin.toISOString().slice(0, 10), timeZone: r.zonaHoraria },
             recordedAt: r.momentoDeRegistro.toISOString(),
             items,
+            ...(await this.informe.evidenciaDelInforme(tx, 'TRAINING', r.id)),
           },
         };
       },

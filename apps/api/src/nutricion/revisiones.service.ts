@@ -157,6 +157,7 @@ export class RevisionesService {
           include: { aplicacion: true },
           orderBy: [{ momentoDeRegistro: 'desc' }, { id: 'desc' }],
         });
+        const informes = await this.informe.vigentes(tx, 'NUTRITION', revisiones.map((r) => r.id));
         return {
           data: {
             period: { start: inicio, end: fin, timeZone: zona },
@@ -168,7 +169,8 @@ export class RevisionesService {
             registeredIntakes: ingestas.map((i) => ingestaApi(i, new Map())),
             descriptiveContrast: contraste,
             missingData: contraste.days.filter((d) => d.dataState === 'NO_DATA').map((d) => d.date),
-            previousReviews: revisiones.map((r) => revisionApi(r, { asesoradoId }, nombre, r.procesoId)),
+            // DL-236: con la versión vigente del informe (después de API-INF-05, la corregida).
+            previousReviews: revisiones.map((r) => this.informe.conElInforme(revisionApi(r, { asesoradoId }, nombre, r.procesoId), informes.get(r.id), true)),
             process: proceso ? { processId: proceso.id, state: proceso.estado } : null,
             pendingReview: proceso ? await this.pendiente(tx, proceso.id, proceso.estado === 'ABIERTO', hoy) : { pending: false, since: null },
           },
@@ -179,8 +181,6 @@ export class RevisionesService {
 
   // ─── API-NUT-18 ────────────────────────────────────────────────────────────────────────────
   registrar(actor: ActorAutenticado, adviseeId: string, cuerpo: unknown, clave: string | undefined, ctx: ContextoDeSolicitud): Promise<ResultadoIdempotente> {
-    // DL-236: con el interruptor apagado, `report` es el campo desconocido de hoy (CA-07).
-    this.informe.sinElCampoSiEstaApagado(actor.identidadId, cuerpo);
     return this.ejecutor.escribirIdempotente({
       operacion: 'API-NUT-18',
       casoDeUso: 'UC-P13',
@@ -192,6 +192,9 @@ export class RevisionesService {
       cuerpo,
       huellaExtra: { adviseeId },
       efecto: async (tx, pedido, procedencia) => {
+        // DL-236: con el interruptor apagado, `report` es el campo desconocido de hoy (CA-07). Dentro del efecto: el reintento
+        // con la misma Idempotency-Key devuelve lo guardado aunque el interruptor se haya apagado después.
+        this.informe.sinElCampoSiEstaApagado(actor.identidadId, pedido);
         const asesoradoId = await this.decidir(tx, 'API-NUT-18', actor, adviseeId, { tipo: 'Asesorado', id: adviseeId }, ctx);
         // UC-I05: taxonomía cerrada. Un valor fuera de ella no es 400: es REVIEW_RESULT_INVALID (UC-P13 E05).
         const resultado = RESULTADO_DESDE_API[pedido.result as ResultadoDeRevisionApi];
@@ -252,6 +255,7 @@ export class RevisionesService {
           include: { aplicacion: true },
         });
         if (informe) await this.informe.guardarLaPrimeraVersion(tx, { area: 'NUTRITION', revisionId: revision.id, profesionalId: actor.identidadId, personaId: asesoradoId, preparado: informe, procedencia, momento });
+        else await this.informe.descartarElBorrador(tx, { area: 'NUTRITION', profesionalId: actor.identidadId, personaId: asesoradoId });
         await registrarEventoDeNutricion(tx, {
           tipo: 'RevisionRegistrada',
           profesionalId: actor.identidadId,
@@ -328,6 +332,7 @@ export class RevisionesService {
             period: { start: r.periodoInicio.toISOString().slice(0, 10), end: r.periodoFin.toISOString().slice(0, 10), timeZone: r.zonaHoraria },
             recordedAt: r.momentoDeRegistro.toISOString(),
             items,
+            ...(await this.informe.evidenciaDelInforme(tx, 'NUTRITION', r.id)),
           },
         };
       },

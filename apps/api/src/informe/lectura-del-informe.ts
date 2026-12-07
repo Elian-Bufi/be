@@ -186,7 +186,8 @@ async function progresoDelRecap(tx: Tx, p: { readonly revision: RevisionDelInfor
   const fin = r.periodoFin < p.hoy ? r.periodoFin : p.hoy;
   const salida: { -readonly [K in keyof ProgresoLeido]: ProgresoLeido[K] } = { physical: null, strength: null, consistency: null };
 
-  // Progreso físico: la última toma del período frente a la anterior o a la primera.
+  // Progreso físico: la última toma del período frente a la anterior o a la primera, las dos DENTRO del período. Sin dos
+  // tomas en el período, la pantalla no se ofrece («no disponible», sin medidas): nunca una toma de antes o de después.
   if (marcado.physical) {
     const f = marcado.physical;
     if (!puede('ANTROPOMETRIA')) salida.physical = { availability: 'UNAVAILABLE', against: f.against, currentTake: null, comparedTake: null, measures: [] };
@@ -196,13 +197,16 @@ async function progresoDelRecap(tx: Tx, p: { readonly revision: RevisionDelInfor
         select: { id: true, momentoDeOcurrencia: true },
         orderBy: [{ momentoDeOcurrencia: 'asc' }, { id: 'asc' }],
       });
-      const hasta = todas.filter((t) => fechaLocalEn(t.momentoDeOcurrencia, r.zona) <= r.periodoFin);
-      const actual = hasta[hasta.length - 1] ?? null;
-      const comparada = actual ? (f.against === 'FIRST' ? (hasta[0]?.id !== actual.id ? hasta[0]! : null) : (hasta[hasta.length - 2] ?? null)) : null;
+      const enElPeriodo = todas.filter((t) => {
+        const fecha = fechaLocalEn(t.momentoDeOcurrencia, r.zona);
+        return fecha >= r.periodoInicio && fecha <= r.periodoFin;
+      });
+      const actual = enElPeriodo.length >= 2 ? enElPeriodo[enElPeriodo.length - 1]! : null;
+      const comparada = actual ? (f.against === 'FIRST' ? enElPeriodo[0]! : enElPeriodo[enElPeriodo.length - 2]!) : null;
       const tomas = await leerTomas(tx, [actual?.id, comparada?.id].filter((x): x is string => !!x), r, p.lector.tipo === 'PERSONA');
       const a = actual ? (tomas.get(actual.id) ?? null) : null;
       const c = comparada ? (tomas.get(comparada.id) ?? null) : null;
-      salida.physical = {
+      salida.physical = !actual ? { availability: 'UNAVAILABLE', against: f.against, currentTake: null, comparedTake: null, measures: [] } : {
         availability: 'AVAILABLE',
         against: f.against,
         currentTake: actual ? { takeId: actual.id, date: a?.fecha ?? null, availability: a ? 'AVAILABLE' : 'UNAVAILABLE' } : null,

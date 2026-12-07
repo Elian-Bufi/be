@@ -185,7 +185,8 @@ const SerieDeFuerzaSchema = z.strictObject({
 /**
  * Las pantallas de progreso del recap, calculadas con lo de hoy del período guardado y con su dirección contra el objetivo
  * (RD-05). `achievement` es si se ofrece como logro: solo lo que va a favor. Cada una `null` si el profesional no la marcó;
- * «no disponible» si con el acceso de hoy no se puede ver.
+ * «no disponible» si con el acceso de hoy no se puede ver. El progreso físico también, sin medidas, si en el período no hay
+ * dos tomas: la pantalla no se ofrece.
  */
 export const ProgresoLeidoSchema = z.strictObject({
   physical: z

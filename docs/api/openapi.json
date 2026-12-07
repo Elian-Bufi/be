@@ -126517,6 +126517,506 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "report": {
+                          "type": "object",
+                          "properties": {
+                            "version": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "examined": {
+                              "type": "array",
+                              "items": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "CHART"
+                                      },
+                                      "finding": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "graph": {
+                                        "oneOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "type": "string",
+                                                "const": "SUGGESTED"
+                                              },
+                                              "chartId": {
+                                                "type": "string",
+                                                "maxLength": 80,
+                                                "pattern": "^(entrenamiento|nutricion|antropometria|cruce)\\.[a-z0-9-]+$"
+                                              },
+                                              "exercise": {
+                                                "anyOf": [
+                                                  {
+                                                    "oneOf": [
+                                                      {
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "kind": {
+                                                            "type": "string",
+                                                            "const": "FIXED"
+                                                          },
+                                                          "exerciseKey": {
+                                                            "type": "string",
+                                                            "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                          },
+                                                          "unit": {
+                                                            "anyOf": [
+                                                              {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                  "kg",
+                                                                  "lb"
+                                                                ]
+                                                              },
+                                                              {
+                                                                "type": "null"
+                                                              }
+                                                            ]
+                                                          },
+                                                          "setIndex": {
+                                                            "anyOf": [
+                                                              {
+                                                                "type": "integer",
+                                                                "minimum": 1,
+                                                                "maximum": 30
+                                                              },
+                                                              {
+                                                                "type": "null"
+                                                              }
+                                                            ]
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "kind",
+                                                          "exerciseKey",
+                                                          "unit",
+                                                          "setIndex"
+                                                        ],
+                                                        "additionalProperties": false
+                                                      },
+                                                      {
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "kind": {
+                                                            "type": "string",
+                                                            "const": "MOST_RECORDED"
+                                                          },
+                                                          "rank": {
+                                                            "anyOf": [
+                                                              {
+                                                                "type": "number",
+                                                                "const": 1
+                                                              },
+                                                              {
+                                                                "type": "number",
+                                                                "const": 2
+                                                              },
+                                                              {
+                                                                "type": "number",
+                                                                "const": 3
+                                                              }
+                                                            ]
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "kind",
+                                                          "rank"
+                                                        ],
+                                                        "additionalProperties": false
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "bodyMetric": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "maxLength": 80,
+                                                    "pattern": "^antropometria\\.[a-z0-9-]+$"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "chartId",
+                                              "exercise",
+                                              "bodyMetric"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "type": "string",
+                                                "const": "CUSTOM"
+                                              },
+                                              "title": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 60
+                                              },
+                                              "series": {
+                                                "minItems": 1,
+                                                "maxItems": 4,
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "metricId": {
+                                                      "type": "string",
+                                                      "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
+                                                    },
+                                                    "exerciseKey": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "string",
+                                                          "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    },
+                                                    "setIndex": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "integer",
+                                                          "minimum": 1,
+                                                          "maximum": 30
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    },
+                                                    "unit": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "string",
+                                                          "enum": [
+                                                            "kg",
+                                                            "lb"
+                                                          ]
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "metricId",
+                                                    "exerciseKey",
+                                                    "setIndex",
+                                                    "unit"
+                                                  ],
+                                                  "additionalProperties": false
+                                                }
+                                              },
+                                              "mode": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "PANELS",
+                                                  "OVERLAY"
+                                                ]
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "title",
+                                              "series",
+                                              "mode"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        ]
+                                      },
+                                      "period": {
+                                        "type": "object",
+                                        "properties": {
+                                          "start": {
+                                            "type": "string",
+                                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                          },
+                                          "end": {
+                                            "type": "string",
+                                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                          }
+                                        },
+                                        "required": [
+                                          "start",
+                                          "end"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "finding",
+                                      "graph",
+                                      "period"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "TAKE"
+                                      },
+                                      "finding": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "takeId": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "measures": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9-]{1,60}$"
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "finding",
+                                      "takeId",
+                                      "measures"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "PHOTO_CHECK"
+                                      },
+                                      "finding": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "checkId": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "pose": {
+                                        "type": "string",
+                                        "enum": [
+                                          "FRONT",
+                                          "SIDE",
+                                          "BACK"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "finding",
+                                      "checkId",
+                                      "pose"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "SIGNAL"
+                                      },
+                                      "finding": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "letter": {
+                                        "type": "string"
+                                      },
+                                      "signal": {
+                                        "oneOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "type": "string",
+                                                "const": "RANGE"
+                                              },
+                                              "start": {
+                                                "type": "string",
+                                                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                              },
+                                              "end": {
+                                                "type": "string",
+                                                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                              },
+                                              "label": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "maxLength": 40
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "letter": {
+                                                "type": "string",
+                                                "maxLength": 2
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "start",
+                                              "end"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "type": "string",
+                                                "const": "POINT"
+                                              },
+                                              "at": {
+                                                "oneOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "kind": {
+                                                        "type": "string",
+                                                        "const": "DAY"
+                                                      },
+                                                      "date": {
+                                                        "type": "string",
+                                                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "kind",
+                                                      "date"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "kind": {
+                                                        "type": "string",
+                                                        "const": "SESSION"
+                                                      },
+                                                      "sessionId": {
+                                                        "type": "string",
+                                                        "minLength": 1
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "kind",
+                                                      "sessionId"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "kind": {
+                                                        "type": "string",
+                                                        "const": "TAKE"
+                                                      },
+                                                      "takeId": {
+                                                        "type": "string",
+                                                        "minLength": 1
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "kind",
+                                                      "takeId"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  }
+                                                ]
+                                              },
+                                              "siteKey": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "pattern": "^[a-z0-9-]{1,60}$"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "label": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "maxLength": 40
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "letter": {
+                                                "type": "string",
+                                                "maxLength": 2
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "at"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "finding",
+                                      "letter",
+                                      "signal"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "version",
+                            "examined"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -198170,6 +198670,506 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "report": {
+                          "type": "object",
+                          "properties": {
+                            "version": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 9007199254740991
+                            },
+                            "examined": {
+                              "type": "array",
+                              "items": {
+                                "oneOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "CHART"
+                                      },
+                                      "finding": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "graph": {
+                                        "oneOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "type": "string",
+                                                "const": "SUGGESTED"
+                                              },
+                                              "chartId": {
+                                                "type": "string",
+                                                "maxLength": 80,
+                                                "pattern": "^(entrenamiento|nutricion|antropometria|cruce)\\.[a-z0-9-]+$"
+                                              },
+                                              "exercise": {
+                                                "anyOf": [
+                                                  {
+                                                    "oneOf": [
+                                                      {
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "kind": {
+                                                            "type": "string",
+                                                            "const": "FIXED"
+                                                          },
+                                                          "exerciseKey": {
+                                                            "type": "string",
+                                                            "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                          },
+                                                          "unit": {
+                                                            "anyOf": [
+                                                              {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                  "kg",
+                                                                  "lb"
+                                                                ]
+                                                              },
+                                                              {
+                                                                "type": "null"
+                                                              }
+                                                            ]
+                                                          },
+                                                          "setIndex": {
+                                                            "anyOf": [
+                                                              {
+                                                                "type": "integer",
+                                                                "minimum": 1,
+                                                                "maximum": 30
+                                                              },
+                                                              {
+                                                                "type": "null"
+                                                              }
+                                                            ]
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "kind",
+                                                          "exerciseKey",
+                                                          "unit",
+                                                          "setIndex"
+                                                        ],
+                                                        "additionalProperties": false
+                                                      },
+                                                      {
+                                                        "type": "object",
+                                                        "properties": {
+                                                          "kind": {
+                                                            "type": "string",
+                                                            "const": "MOST_RECORDED"
+                                                          },
+                                                          "rank": {
+                                                            "anyOf": [
+                                                              {
+                                                                "type": "number",
+                                                                "const": 1
+                                                              },
+                                                              {
+                                                                "type": "number",
+                                                                "const": 2
+                                                              },
+                                                              {
+                                                                "type": "number",
+                                                                "const": 3
+                                                              }
+                                                            ]
+                                                          }
+                                                        },
+                                                        "required": [
+                                                          "kind",
+                                                          "rank"
+                                                        ],
+                                                        "additionalProperties": false
+                                                      }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "bodyMetric": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "maxLength": 80,
+                                                    "pattern": "^antropometria\\.[a-z0-9-]+$"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "chartId",
+                                              "exercise",
+                                              "bodyMetric"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "type": "string",
+                                                "const": "CUSTOM"
+                                              },
+                                              "title": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 60
+                                              },
+                                              "series": {
+                                                "minItems": 1,
+                                                "maxItems": 4,
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "object",
+                                                  "properties": {
+                                                    "metricId": {
+                                                      "type": "string",
+                                                      "pattern": "^(nutricion|entrenamiento|antropometria|registro-diario)\\.[a-z0-9-]+$"
+                                                    },
+                                                    "exerciseKey": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "string",
+                                                          "pattern": "^[ev]:[0-9a-fA-F-]{36}$"
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    },
+                                                    "setIndex": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "integer",
+                                                          "minimum": 1,
+                                                          "maximum": 30
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    },
+                                                    "unit": {
+                                                      "anyOf": [
+                                                        {
+                                                          "type": "string",
+                                                          "enum": [
+                                                            "kg",
+                                                            "lb"
+                                                          ]
+                                                        },
+                                                        {
+                                                          "type": "null"
+                                                        }
+                                                      ]
+                                                    }
+                                                  },
+                                                  "required": [
+                                                    "metricId",
+                                                    "exerciseKey",
+                                                    "setIndex",
+                                                    "unit"
+                                                  ],
+                                                  "additionalProperties": false
+                                                }
+                                              },
+                                              "mode": {
+                                                "type": "string",
+                                                "enum": [
+                                                  "PANELS",
+                                                  "OVERLAY"
+                                                ]
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "title",
+                                              "series",
+                                              "mode"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        ]
+                                      },
+                                      "period": {
+                                        "type": "object",
+                                        "properties": {
+                                          "start": {
+                                            "type": "string",
+                                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                          },
+                                          "end": {
+                                            "type": "string",
+                                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                          }
+                                        },
+                                        "required": [
+                                          "start",
+                                          "end"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "finding",
+                                      "graph",
+                                      "period"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "TAKE"
+                                      },
+                                      "finding": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "takeId": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "measures": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9-]{1,60}$"
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "finding",
+                                      "takeId",
+                                      "measures"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "PHOTO_CHECK"
+                                      },
+                                      "finding": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "checkId": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "pose": {
+                                        "type": "string",
+                                        "enum": [
+                                          "FRONT",
+                                          "SIDE",
+                                          "BACK"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "finding",
+                                      "checkId",
+                                      "pose"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "const": "SIGNAL"
+                                      },
+                                      "finding": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "letter": {
+                                        "type": "string"
+                                      },
+                                      "signal": {
+                                        "oneOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "type": "string",
+                                                "const": "RANGE"
+                                              },
+                                              "start": {
+                                                "type": "string",
+                                                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                              },
+                                              "end": {
+                                                "type": "string",
+                                                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                              },
+                                              "label": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "maxLength": 40
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "letter": {
+                                                "type": "string",
+                                                "maxLength": 2
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "start",
+                                              "end"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "kind": {
+                                                "type": "string",
+                                                "const": "POINT"
+                                              },
+                                              "at": {
+                                                "oneOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "kind": {
+                                                        "type": "string",
+                                                        "const": "DAY"
+                                                      },
+                                                      "date": {
+                                                        "type": "string",
+                                                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "kind",
+                                                      "date"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "kind": {
+                                                        "type": "string",
+                                                        "const": "SESSION"
+                                                      },
+                                                      "sessionId": {
+                                                        "type": "string",
+                                                        "minLength": 1
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "kind",
+                                                      "sessionId"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "kind": {
+                                                        "type": "string",
+                                                        "const": "TAKE"
+                                                      },
+                                                      "takeId": {
+                                                        "type": "string",
+                                                        "minLength": 1
+                                                      }
+                                                    },
+                                                    "required": [
+                                                      "kind",
+                                                      "takeId"
+                                                    ],
+                                                    "additionalProperties": false
+                                                  }
+                                                ]
+                                              },
+                                              "siteKey": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "pattern": "^[a-z0-9-]{1,60}$"
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "label": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "string",
+                                                    "maxLength": 40
+                                                  },
+                                                  {
+                                                    "type": "null"
+                                                  }
+                                                ]
+                                              },
+                                              "letter": {
+                                                "type": "string",
+                                                "maxLength": 2
+                                              }
+                                            },
+                                            "required": [
+                                              "kind",
+                                              "at"
+                                            ],
+                                            "additionalProperties": false
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "finding",
+                                      "letter",
+                                      "signal"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "version",
+                            "examined"
+                          ],
+                          "additionalProperties": false
                         }
                       },
                       "required": [

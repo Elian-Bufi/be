@@ -12,7 +12,7 @@
  * Los ejemplos de cuerpo de esta prueba son los que usa el armado del website (el contrato es estable).
  */
 import type { INestApplication } from '@nestjs/common';
-import { BorradorDeInformeResponseSchema, InformeParaLasSalidasResponseSchema, RevisionDeEntrenamientoResponseSchema, RevisionResponseSchema } from '@be/domain';
+import { BorradorDeInformeResponseSchema, EvidenciaDeRevisionResponseSchema, InformeParaLasSalidasResponseSchema, RevisionDeEntrenamientoResponseSchema, RevisionResponseSchema } from '@be/domain';
 import { PrismaClient } from '@prisma/client';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -140,6 +140,16 @@ describe('DL-236 · registrar, inmutable y corregir', () => {
     // La revisión dice cuál es la vigente; su decisión no cambió.
     const leida = RevisionResponseSchema.parse((await pro.get(`/api/v1/nutrition/reviews/${r.reviewId}`).expect(200)).body).data;
     expect(leida).toMatchObject({ result: 'ADJUST', report: { version: 2, findings: 2 } });
+    // API-NUT-17: las revisiones anteriores, con la versión vigente (la interpretación corregida, no la de la v1).
+    const contexto = (await pro.get(`/api/v1/advisees/${c.ase.id}/nutrition/review-context`).expect(200)).body.data;
+    const anterior = contexto.previousReviews.find((x: { reviewId: string }) => x.reviewId === r.reviewId);
+    expect(anterior).toMatchObject({ report: { version: 2, findings: 2 }, interpretation: leida.interpretation });
+    expect(anterior.interpretation).toContain('2. Otro hallazgo');
+    // RF-INF-14: API-NUT-19-EVIDENCIA devuelve la evidencia examinada de la versión vigente (lo adjuntado y lo señalado).
+    const evidencia = EvidenciaDeRevisionResponseSchema.parse((await pro.get(`/api/v1/nutrition/reviews/${r.reviewId}/evidence`).expect(200)).body).data;
+    expect(evidencia.items).toEqual([]);
+    expect(evidencia.report!.version).toBe(2);
+    expect(evidencia.report!.examined.map((e) => [e.kind, e.finding])).toEqual([['CHART', 1], ['CHART', 1], ['SIGNAL', 1], ['CHART', 2]]);
   });
 
   it('Entrenamiento: registra con informe por API-TRN-22, y la persona lo lee con su recap de constancia', async () => {
@@ -219,6 +229,26 @@ describe('DL-236 · las salidas: el acceso de hoy, la foto retirada y sin notas 
 });
 
 describe('DL-236 · el interruptor y la APK anterior', () => {
+  it('apagar el interruptor no deja nada colgado: el reintento devuelve lo guardado y API-INF-06 sigue leyendo; registrar sin informe descarta el borrador', async () => {
+    const c = await circuitoConPlanActivo(app, `inf-colgado-${++contador}`);
+    const reg = await registrarComida(app, c.ase, c.planId, c.dia).expect(201);
+    const clave = claveDeIdempotencia();
+    const cuerpo = conInforme({ findings: [alineados()] });
+    const r = (await conSesion(app, c.pro.token).post(`/api/v1/advisees/${c.ase.id}/nutrition/reviews`).set('Idempotency-Key', clave).send(cuerpo).expect(201)).body.data;
+    // La misma Idempotency-Key con el interruptor ya apagado: lo guardado, no el 400.
+    const s = conSesion(apagada, c.pro.token);
+    const repetida = (await s.post(`/api/v1/advisees/${c.ase.id}/nutrition/reviews`).set('Idempotency-Key', clave).send(cuerpo).expect(201)).body.data;
+    expect(repetida.reviewId).toBe(r.reviewId);
+    // Lo ya registrado se sigue leyendo, también la revisión con `report`.
+    expect(InformeParaLasSalidasResponseSchema.parse((await s.get(`/api/v1/reviews/${r.reviewId}/report`).expect(200)).body).data.version.number).toBe(1);
+    expect((await s.get(`/api/v1/nutrition/reviews/${r.reviewId}`).expect(200)).body.data.report).toMatchObject({ version: 1 });
+    // Registrar una revisión sin informe también descarta el borrador del informe de esa persona y esa área.
+    const pro = conSesion(app, c.pro.token);
+    const borrador = `/api/v1/advisees/${c.ase.id}/review-report-drafts/nutrition`;
+    await pro.put(borrador).send({ expectedVersion: 0, period: PERIODO, report: { findings: [alineados()] }, decision: null }).expect(200);
+    await pro.post(`/api/v1/advisees/${c.ase.id}/nutrition/reviews`).set('Idempotency-Key', claveDeIdempotencia()).send(cuerpoDeRevision([{ type: 'EXECUTION', id: reg.body.data.executionId }], 'MAINTAIN', { nextReviewAt: '2030-01-01' })).expect(201);
+    expect(BorradorDeInformeResponseSchema.parse((await pro.get(borrador).expect(200)).body).data).toBeNull();
+  });
   it('CA-07: apagado, la revisión de hoy queda idéntica: `report` es un campo desconocido y la familia INF no existe', async () => {
     const c = await circuitoConPlanActivo(apagada, `inf-off-${++contador}`);
     const reg = await registrarComida(apagada, c.ase, c.planId, c.dia).expect(201);
@@ -231,6 +261,7 @@ describe('DL-236 · el interruptor y la APK anterior', () => {
     // La revisión de siempre, sin el campo nuevo.
     const r = (await s.post(`/api/v1/advisees/${c.ase.id}/nutrition/reviews`).set('Idempotency-Key', claveDeIdempotencia()).send(cuerpoDeRevision([{ type: 'EXECUTION', id: reg.body.data.executionId }], 'MAINTAIN', { nextReviewAt: '2030-01-01' })).expect(201)).body.data;
     expect('report' in r).toBe(false);
+    // Sin informe registrado no hay nada que leer: el 404 de siempre.
     await s.get(`/api/v1/reviews/${r.reviewId}/report`).expect(404);
   });
 

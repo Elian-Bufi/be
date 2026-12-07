@@ -14,10 +14,12 @@ import {
   type BorradorDeInformeResponse,
   type DecisionDelBorrador,
   type DisponibilidadDelInformeResponse,
+  type EvidenciaExaminada,
   type InformeDeRevision,
   type InformeParaLasSalidasResponse,
 } from '@be/domain';
 import { Prisma, type BorradorDeInformeDeRevision } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
 import { PdpService } from '../autorizacion/pdp.service';
 import { exigirA3Vigente } from '../consentimiento/a3-del-titular';
 import { EjecucionesDeEntrenamientoService } from '../entrenamiento/ejecuciones.service';
@@ -62,8 +64,8 @@ const diaValido = (f: string): boolean => {
  * DL-236 (WP-INFORME-REVISION) · la familia INF: el interruptor, el borrador, la corrección y la lectura del informe de
  * revisión para las salidas. Registrar va con la revisión (API-NUT-18 y API-TRN-22, `InformeEnLaRevision`).
  *
- * - **El interruptor** (RF-INF-19): apagado para un profesional, sus operaciones del borrador, la corrección y su lectura
- *   responden el 404 de lo inexistente; la persona sigue leyendo los informes ya registrados.
+ * - **El interruptor** (RF-INF-19): apagado para un profesional, sus operaciones del borrador y la corrección responden el
+ *   404 de lo inexistente; lo ya registrado se sigue leyendo (API-INF-06 y 07).
  * - **El borrador** (RF-INF-13) es uno por profesional, persona y área, trabajo en curso: se reescribe con la versión que
  *   se vio (409 si otro guardado ganó) y se descarta al registrar. Lo decide el PDP del área, como la revisión.
  * - **El informe registrado es de solo agregar:** corregir suma una versión que remite a la anterior, con su motivo. La
@@ -78,6 +80,7 @@ export class InformeDeRevisionService {
     private readonly fotos: FotosDeChequeoParaElInforme,
     private readonly enLaRevision: InformeEnLaRevision,
     private readonly ejecuciones: EjecucionesDeEntrenamientoService,
+    private readonly prisma: PrismaService,
   ) {}
 
   // ─── API-INF-01 ─────────────────────────────────────────────────────────────────────────────
@@ -167,12 +170,12 @@ export class InformeDeRevisionService {
   }
 
   // ─── API-INF-05 ─────────────────────────────────────────────────────────────────────────────
-  corregir(actor: ActorAutenticado, reviewId: string, cuerpo: unknown, clave: string | undefined, ctx: ContextoDeSolicitud): Promise<ResultadoIdempotente> {
+  async corregir(actor: ActorAutenticado, reviewId: string, cuerpo: unknown, clave: string | undefined, ctx: ContextoDeSolicitud): Promise<ResultadoIdempotente> {
     this.exigirPrendido(actor);
     const recurso = { tipo: 'Revision', id: reviewId };
     return this.ejecutor.escribirIdempotente({
       operacion: 'API-INF-05',
-      casoDeUso: 'UC-P13',
+      casoDeUso: await this.casoDeUsoDeLaRevision(reviewId),
       actor,
       ctx,
       recursoIntentado: recurso,
@@ -194,6 +197,7 @@ export class InformeDeRevisionService {
         const deAcceso = await this.enLaRevision.problemasDeAcceso(tx, { profesionalId: actor.identidadId, personaId: r.personaId, informe: pedido.report, prefijo: 'report' });
         if (deAcceso.length > 0) throw errores.validacionFallida(deAcceso);
         const informe = informeParaGuardar(pedido.report);
+        const examinada = evidenciaExaminada(informe);
         const momento = await momentoDeLaBase(tx);
         const nueva = await tx.versionDeInformeDeRevision.create({
           data: {
@@ -201,7 +205,7 @@ export class InformeDeRevisionService {
             numero: vigente.numero + 1,
             predecesoraId: vigente.id,
             contenido: informe as unknown as Prisma.InputJsonValue,
-            evidenciaExaminada: evidenciaExaminada(informe) as unknown as Prisma.InputJsonValue,
+            evidenciaExaminada: examinada as unknown as Prisma.InputJsonValue,
             motivo: pedido.reason.trim(),
             autorId: actor.identidadId,
             procedencia: procedencia as unknown as Prisma.InputJsonValue,
@@ -211,7 +215,7 @@ export class InformeDeRevisionService {
         const acceso = await this.enLaRevision.accesoDeHoy(tx, actor.identidadId, r.personaId);
         const data = await informeParaLasSalidas(
           tx,
-          { revision: r, vigente: { id: nueva.id, numero: nueva.numero, momento: nueva.momentoDeRegistro, contenido: informe }, anterior: vigente.numero, motivo: nueva.motivo, lector: { tipo: 'PROFESIONAL', acceso } },
+          { revision: r, vigente: { id: nueva.id, numero: nueva.numero, momento: nueva.momentoDeRegistro, contenido: informe, evidenciaExaminada: examinada }, anterior: vigente.numero, motivo: nueva.motivo, lector: { tipo: 'PROFESIONAL', acceso } },
           this.servicios(),
         );
         return { estadoHttp: 201, cuerpo: { data }, sujetoId: r.personaId, recurso: { tipo: RECURSO_DE_LA_VERSION, id: nueva.id } };
@@ -220,11 +224,14 @@ export class InformeDeRevisionService {
   }
 
   // ─── API-INF-06 ─────────────────────────────────────────────────────────────────────────────
-  delProfesional(actor: ActorAutenticado, reviewId: string, ctx: ContextoDeSolicitud): Promise<InformeParaLasSalidasResponse> {
-    this.exigirPrendido(actor);
+  /**
+   * El profesional lee el informe registrado de una revisión suya. No depende del interruptor (DL-236): el interruptor frena
+   * lo nuevo (el borrador, registrar con informe y corregir), nunca lo ya registrado, así el informe no queda colgado.
+   */
+  async delProfesional(actor: ActorAutenticado, reviewId: string, ctx: ContextoDeSolicitud): Promise<InformeParaLasSalidasResponse> {
     return this.ejecutor.leer({
       operacion: 'API-INF-06',
-      casoDeUso: 'UC-P13',
+      casoDeUso: await this.casoDeUsoDeLaRevision(reviewId),
       actor,
       ctx,
       recursoIntentado: { tipo: 'Revision', id: reviewId },
@@ -238,10 +245,10 @@ export class InformeDeRevisionService {
 
   // ─── API-INF-07 ─────────────────────────────────────────────────────────────────────────────
   /** La persona lee el informe de una revisión suya (REV-A: completas, sin notas ocultas), con el A3 vigente, como API-NUT-19-PROPIA. */
-  deLaPersona(actor: ActorAutenticado, reviewId: string, ctx: ContextoDeSolicitud): Promise<InformeParaLasSalidasResponse> {
+  async deLaPersona(actor: ActorAutenticado, reviewId: string, ctx: ContextoDeSolicitud): Promise<InformeParaLasSalidasResponse> {
     return this.ejecutor.leer({
       operacion: 'API-INF-07',
-      casoDeUso: 'UC-P13',
+      casoDeUso: await this.casoDeUsoDeLaRevision(reviewId),
       actor,
       ctx,
       recursoIntentado: { tipo: 'Revision', id: reviewId },
@@ -264,7 +271,7 @@ export class InformeDeRevisionService {
     if (!v) throw errores.recursoNoEncontrado();
     return informeParaLasSalidas(
       tx,
-      { revision: r, vigente: { id: v.id, numero: v.numero, momento: v.momentoDeRegistro, contenido: v.contenido as unknown as InformeDeRevision }, anterior: versiones[1]?.numero ?? null, motivo: v.motivo, lector },
+      { revision: r, vigente: { id: v.id, numero: v.numero, momento: v.momentoDeRegistro, contenido: v.contenido as unknown as InformeDeRevision, evidenciaExaminada: v.evidenciaExaminada as unknown as EvidenciaExaminada[] }, anterior: versiones[1]?.numero ?? null, motivo: v.motivo, lector },
       this.servicios(),
     );
   }
@@ -310,6 +317,15 @@ export class InformeDeRevisionService {
       ctx,
     );
     return d.hechos.titular?.identidadId as string;
+  }
+
+  /**
+   * El caso de uso de la revisión según su área: UC-P18 si es de Entrenamiento, UC-P13 si no (Nutrición, o si no existe:
+   * entonces la operación responde el 404 de siempre y el caso de uso no se registra en ningún lado que revele algo).
+   */
+  private async casoDeUsoDeLaRevision(reviewId: string): Promise<string> {
+    if (!esUuid(reviewId)) return CASO_DE_USO.NUTRITION;
+    return (await this.prisma.revisionDeEntrenamiento.count({ where: { id: reviewId } })) > 0 ? CASO_DE_USO.TRAINING : CASO_DE_USO.NUTRITION;
   }
 
   /** RF-INF-19: apagado para este profesional, la operación no existe. */
