@@ -28,7 +28,7 @@ import { PlanificacionDelPlanSchema, type PlanificacionDelPlan, type ProgresionD
 import { SumarUnoRMRequestSchema } from './contratos-repeticion-maxima';
 import { terminosProhibidosDeEntrenamientoEn } from './copy-entrenamiento';
 import { terminosProhibidosDeFuerzaEn } from './estimacion-de-fuerza';
-import { CAPACIDADES_CONOCIDAS, capacidadesDeclaradas, valorDeCapacidades, CAPACIDAD_ESFUERZO_DE_LA_SESION, CAPACIDAD_SEMANA_DE_LA_FASE } from './compatibilidad-de-clientes';
+import { CAPACIDADES_CONOCIDAS, capacidadesDeclaradas, valorDeCapacidades, CAPACIDAD_ESFUERZO_DE_LA_SESION, CAPACIDAD_SEMANA_DE_LA_FASE, LARGO_MAXIMO_DE_LA_CABECERA } from './compatibilidad-de-clientes';
 import { planificacionPodada } from './planificacion-del-plan';
 
 const kg = (value: number) => ({ value, unit: 'kg' as const });
@@ -259,9 +259,9 @@ test('TEST-ET2-08 · las plantillas guardan y aplican la planificación, sin nad
 test('TEST-ET2-09 · las capacidades nuevas y el contrato de API-RMX-02', () => {
   assert.ok(CAPACIDADES_CONOCIDAS.includes(CAPACIDAD_SEMANA_DE_LA_FASE));
   assert.ok(CAPACIDADES_CONOCIDAS.includes(CAPACIDAD_ESFUERZO_DE_LA_SESION));
-  // Todas juntas entran en la cabecera (256 caracteres).
+  // Todas juntas entran en la cabecera (512 caracteres desde DL-229; antes, 256).
   const todas = valorDeCapacidades([...CAPACIDADES_CONOCIDAS]);
-  assert.ok(todas.length <= 256, `${todas.length}`);
+  assert.ok(todas.length <= LARGO_MAXIMO_DE_LA_CABECERA, `${todas.length}`);
   assert.equal(capacidadesDeclaradas(todas).size, CAPACIDADES_CONOCIDAS.length);
   const id = '00000000-0000-4000-8000-000000000001';
   assert.equal(SumarUnoRMRequestSchema.safeParse({ origin: 'CALIBRATION', exerciseId: id, localDate: '2026-11-25', load: kg(30), completedRepetitions: 8, rir: 1 }).success, true);
