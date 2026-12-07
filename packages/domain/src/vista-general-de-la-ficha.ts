@@ -10,7 +10,7 @@
  * - Ningún «cumplimiento», «adherencia» ni «volumen».
  */
 import { DIAS_DE_LA_SEMANA, type DiaDeLaSemana, type EjecucionDeEntrenamiento } from './contratos-entrenamiento';
-import type { ResultadoDeEntrenamientoIndicadoYRegistrado, SeriesSinZonasDelGrupo } from './contratos-analisis';
+import type { PuntoAnalitico, ResultadoDeEntrenamientoIndicadoYRegistrado, SeriesSinZonasDelGrupo } from './contratos-analisis';
 import { NOMBRE_DEL_GRUPO_MUSCULAR, type GrupoMuscular } from './clasificacion-de-ejercicios';
 import { registroVigente } from './copy-entrenamiento';
 import { PLIEGUES_ISAK_6, PLIEGUES_ISAK_8 } from './formulas-antropometricas';
@@ -103,6 +103,21 @@ export function mediaDeLosDias(dias: readonly DiaDeNutricion[], hoy: string): { 
   const con = dias.filter((d) => d.estado === 'con' && d.valor !== null && d.fecha < hoy);
   if (con.length === 0) return { media: null, dias: 0 };
   return { media: con.reduce((s, d) => s + (d.valor as number), 0) / con.length, dias: con.length };
+}
+
+/**
+ * Los subtotales que la tarjeta deja fuera de su media, contados con la misma regla que el indicador (`resumirPeriodo`,
+ * `parciales`): los días cerrados del período, con valor y de calidad PARTIAL (revisión del PR 377: antes la tarjeta
+ * contaba cualquier calidad que no fuera COMPLETE). En Nutrición un día con valor no es nunca UNKNOWN (UNKNOWN es «sin
+ * valor conocido»); si lo fuera, no se cuenta como subtotal en ninguno de los dos lados.
+ */
+export function subtotalesDelPeriodo(
+  puntos: readonly Pick<PuntoAnalitico, 'date' | 'dateEnd' | 'value' | 'quality' | 'partialBucket'>[],
+  desde: string,
+  hasta: string,
+  hoy: string,
+): number {
+  return puntos.filter((p) => p.dateEnd === null && p.date >= desde && p.date <= hasta && p.date < hoy && !p.partialBucket && p.value !== null && p.quality === 'PARTIAL').length;
 }
 
 const enDias = (n: number): string => `${numeroConPrecision(n, 0)} ${n === 1 ? 'día' : 'días'}`;

@@ -11,7 +11,8 @@ export type Planificacion = 'NUTRICION' | 'ENTRENAMIENTO';
  * tocan (ED-16). Si el profesional mira y se va sin cambiar nada, el borrador queda: el tablero decía «Plan en borrador»
  * y la ficha «Seguir el borrador» por algo que nadie empezó (crítica externa del 2026-12-07). La regla es de lectura: el
  * borrador sigue existiendo (es el único del plan, y «Ajustar» lo vuelve a abrir en lugar de crear otro), pero no se
- * cuenta como trabajo pendiente mientras no tenga un cambio.
+ * cuenta como trabajo pendiente mientras no tenga un cambio. Tampoco frena (revisión del PR 377): lo que necesita el lugar
+ * del borrador (una versión nueva, una plantilla, aplicar AJUSTAR o SUSTITUIR) lo descarta, en crearVersionBorrador.
  *
  * Es «copia sin tocar» solo si todo coincide con la versión efectiva de la que nació:
  * - sucede a la efectiva de hoy (`predecesora_id`), y no la creó una revisión (Ajustar o Sustituir: eso sí es una tarea

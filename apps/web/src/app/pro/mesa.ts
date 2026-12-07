@@ -25,9 +25,13 @@ export type ModoDeLaMesa = 'persona' | 'pendiente';
 
 export const COPY_MESA = {
   teToca: 'Te toca a vos',
-  /** Los dos grupos de «Te toca a vos» (crítica externa del 2026-12-07; Dirección, 7/12). */
+  /**
+   * Los dos grupos de «Te toca a vos» (crítica externa del 2026-12-07; Dirección, 7/12). El segundo junta todo lo que no
+   * venció, también lo que no tiene fecha (sin plan, un borrador, un formulario): por eso un título neutro, y no «Próximos
+   * días» (revisión del PR 377).
+   */
   vencidas: 'Vencidas',
-  proximosDias: 'Próximos días',
+  elResto: 'El resto',
   esperan: 'Esperan respuesta',
   personas: 'Personas',
   porPersona: 'Por persona',
@@ -85,13 +89,15 @@ export const estaVencido = (p: Pick<PendienteDeCartera, 'kind'>): boolean => p.k
 
 /**
  * Lo que va después de «Vencidas»: cuántas y la más atrasada, en días («2 revisiones, la más atrasada hace 9 días»). Los
- * días son los que dice la API (`daysOverdue`), los mismos de cada fila.
+ * días son los que dice la API (`daysOverdue`), los mismos de cada fila. Si faltan páginas por leer (`completa` en
+ * `false`), la cuenta dice «al menos» y la más atrasada es la de las leídas (revisión del PR 377).
  */
-export function encabezadoDeVencidas(vencidas: readonly Pick<PendienteDeCartera, 'daysOverdue'>[]): string {
+export function encabezadoDeVencidas(vencidas: readonly Pick<PendienteDeCartera, 'daysOverdue'>[], completa = true): string {
   const n = vencidas.length;
   const mas = Math.max(0, ...vencidas.map((p) => p.daysOverdue ?? 0));
-  const cuantas = n === 1 ? '1 revisión' : `${n} revisiones`;
-  return `${cuantas}, ${n === 1 ? 'hace' : 'la más atrasada hace'} ${mas} ${mas === 1 ? 'día' : 'días'}`;
+  const cuantas = `${COPY_MESA.cifra(n, completa)} ${n === 1 ? 'revisión' : 'revisiones'}`;
+  const cuando = !completa ? 'la más atrasada de las leídas hace' : n === 1 ? 'hace' : 'la más atrasada hace';
+  return `${cuantas}, ${cuando} ${mas} ${mas === 1 ? 'día' : 'días'}`;
 }
 
 /** Un pendiente, por sus identificadores: el tipo, el área y la persona. Sin nombres (el lugar del cajón, TB-12). */

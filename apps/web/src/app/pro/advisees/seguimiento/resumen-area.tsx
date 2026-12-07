@@ -54,6 +54,7 @@ import {
   rotulosSinPisarse,
   semanaDelEje,
   semanasDeEntrenamiento,
+  subtotalesDelPeriodo,
   textoDelAlcance,
   textoDeLaMejorSerie,
   ultimaDeCadaSemana,
@@ -86,7 +87,6 @@ import { accionDelPlan, areaDelBotonLleno } from '../accion-de-la-ficha';
 import { CLAVES_CON_SITIO, tomasDeLaComposicion } from '../anthropometry/silueta-de-las-tomas';
 import { enLaDireccion, SiluetaDeLasTomas, type HrefDeAntropometria } from '../anthropometry/silueta-de-las-tomas-en-pantalla';
 import { semanasDeNutricion } from '../graficos/cruces/semanas-de-nutricion';
-import { saberDelDia } from '../graficos/nutricion/dias-de-nutricion';
 import { repartoDelObjetivo, proporcionDeclarada } from '../nutrition/macros-del-objetivo';
 import { composicionDe, laUltimaToma, METRICAS_DE_LA_COMPOSICION, pesosDeLasTomas, repartoDe, type TomaDeLaComposicion } from './composicion';
 import { useLecturaDeLaComposicion } from './composicion-en-pantalla';
@@ -653,8 +653,8 @@ function datosDeNutricion(l: LecturaDeNutricion, eje: EjeDeLasSemanas, hoy: stri
     escalones: e.datos.prescribed.objectiveSteps.flatMap((x) => (x.amount ? [{ desde: x.from, hasta: x.to, valor: x.amount.value }] : [])),
     gramos,
     cobertura: { con: cerrados.filter((x) => x.estado === 'con').length, hueco: cerrados.filter((x) => x.estado === 'hueco').length, sin: cerrados.filter((x) => x.estado === 'sin' || x.estado === 'nada').length },
-    // Los mismos días que el indicador cuenta como subtotales: con valor, en el período, cerrados y a medio cargar.
-    subtotales: serie.points.filter((p) => p.dateEnd === null && p.date >= eje.desde && p.date <= eje.hasta && p.date < hoy && p.value !== null && saberDelDia(p) === 'CON_ALGO_QUE_FALTA').length,
+    // Los mismos días que el indicador cuenta como subtotales, con su misma regla: cerrados, con valor y PARTIAL.
+    subtotales: subtotalesDelPeriodo(serie.points, eje.desde, eje.hasta, hoy),
   };
 }
 

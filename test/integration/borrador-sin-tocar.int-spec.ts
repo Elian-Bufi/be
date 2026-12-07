@@ -5,7 +5,9 @@
  * nada, el tablero decía «Plan en borrador» y la ficha «Seguir el borrador» por algo que nadie empezó (crítica externa del
  * 2026-12-07). Lo que estas pruebas fijan:
  * - en Nutrición y en Entrenamiento, la copia sin tocar no aparece en la cartera (API-CAR-01) ni como borrador del resumen
- *   de la ficha (API-DSH-03); sigue existiendo, y crear otra da 409 con la que hay (se reusa, no se duplica);
+ *   de la ficha (API-DSH-03);
+ * - tampoco frena (revisión del PR 377): una versión nueva, una plantilla o aplicar una revisión con AJUSTAR la descartan
+ *   (DESCARTADA, como API-PLN-07 y API-PLE-05) y ocupan su lugar; un borrador con algo cambiado sigue frenando;
  * - con un cambio (en la estructura o, en Nutrición, en los rangos indicados), vuelve a ser un pendiente.
  * Un borrador que nace de una revisión (AJUSTAR) sigue siendo un pendiente sin tocarlo (`comprension.int-spec.ts`), y uno
  * en blanco también (`cartera-por-conjuntos.int-spec.ts`, la persona A).
@@ -16,7 +18,7 @@ import { PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { appDePrueba, conSesion } from './soporte-api';
 import { circuitoConPlanDeEntrenamientoActivo, estructuraDeEntrenamiento } from './soporte-entrenamiento';
-import { circuitoConPlanActivo, estructura } from './soporte-nutricion';
+import { circuitoConPlanActivo, cuerpoDeRevision, estructura } from './soporte-nutricion';
 import type { Parte } from './soporte-vinculo';
 
 const prisma = new PrismaClient();
@@ -46,19 +48,24 @@ describe('DL-232 D-2 · la copia sin tocar de la vigente no es un pendiente', ()
     if (!resumen.available || !resumen.summary) throw new Error('nutrición tenía que estar disponible');
     expect(resumen.summary.draftPlan).toBeNull();
     expect(resumen.summary.activePlan?.planVersionId).toBe(c.planId);
-    // Sigue existiendo y es el único: «Nueva versión» o «Ajustar» lo vuelven a abrir, no crean otro.
-    const otra = await conSesion(app, pro.token).post(`/api/v1/advisees/${c.ase.id}/nutrition/plans`).send({ objectiveVersionId: c.objectiveVersionId, basedOnPlanId: c.planId }).expect(409);
-    expect(otra.body.error).toMatchObject({ code: 'RESOURCE_CONFLICT', details: { draftPlanId: nueva.planId } });
+    // Tampoco frena (revisión del PR 377): otra «Nueva versión» la descarta y ocupa su lugar; sigue habiendo un solo borrador.
+    const otra = (await conSesion(app, pro.token).post(`/api/v1/advisees/${c.ase.id}/nutrition/plans`).send({ objectiveVersionId: c.objectiveVersionId, basedOnPlanId: c.planId }).expect(201)).body.data;
+    expect(otra.planId).not.toBe(nueva.planId);
+    expect((await prisma.versionDePlanNutricional.findUniqueOrThrow({ where: { id: nueva.planId } })).estado).toBe('DESCARTADA');
+    expect(await prisma.versionDePlanNutricional.count({ where: { plan: { asesoradoId: c.ase.id }, estado: 'BORRADOR' } })).toBe(1);
 
     // Un rango indicado (se guarda aparte de la estructura, con su propia revisión): ya es trabajo empezado.
-    const dia = (nueva.dayTypes as { dayTypeId: string }[])[0]!;
+    const dia = (otra.dayTypes as { dayTypeId: string }[])[0]!;
     await conSesion(app, pro.token)
-      .put(`/api/v1/nutrition/plans/${nueva.planId}/ranges`)
+      .put(`/api/v1/nutrition/plans/${otra.planId}/ranges`)
       .send({ expectedRevision: 0, bodyWeight: null, dayTypes: [{ dayTypeId: dia.dayTypeId, day: { protein: { unit: 'g', min: 100, max: 140 } }, meals: [] }] })
       .expect(200);
     expect((await borradoresDe(pro, c.ase.id)).map((i) => [i.domain, i.open.view])).toEqual([['nutrition', 'plan']]);
     const conRango = (await panel(pro, c.ase.id)).nutrition;
-    expect(conRango.available && conRango.summary?.draftPlan?.planVersionId).toBe(nueva.planId);
+    expect(conRango.available && conRango.summary?.draftPlan?.planVersionId).toBe(otra.planId);
+    // Con un cambio, frena como siempre: otra versión nueva da 409 con el borrador que hay.
+    const frenada = await conSesion(app, pro.token).post(`/api/v1/advisees/${c.ase.id}/nutrition/plans`).send({ objectiveVersionId: c.objectiveVersionId, basedOnPlanId: c.planId }).expect(409);
+    expect(frenada.body.error).toMatchObject({ code: 'RESOURCE_CONFLICT', details: { draftPlanId: otra.planId } });
   });
 
   it('Nutrición: un cambio en la estructura también la vuelve un pendiente', async () => {
@@ -77,14 +84,42 @@ describe('DL-232 D-2 · la copia sin tocar de la vigente no es un pendiente', ()
     const resumen = (await panel(pro, c.ase.id)).training;
     if (!resumen.available || !resumen.summary) throw new Error('entrenamiento tenía que estar disponible');
     expect(resumen.summary.draftPlan).toBeNull();
-    await conSesion(app, pro.token).post(`/api/v1/advisees/${c.ase.id}/training/plans`).send({ objectiveVersionId: c.objectiveVersionId, basedOnPlanId: c.planId }).expect(409);
+    // No frena: otra versión nueva la descarta y ocupa su lugar.
+    const otra = (await conSesion(app, pro.token).post(`/api/v1/advisees/${c.ase.id}/training/plans`).send({ objectiveVersionId: c.objectiveVersionId, basedOnPlanId: c.planId }).expect(201)).body.data;
+    expect((await prisma.versionDePlanDeEntrenamiento.findUniqueOrThrow({ where: { id: nueva.planId } })).estado).toBe('DESCARTADA');
 
-    // Una estructura distinta (otro nombre de bloque): un pendiente, en la cartera y en la ficha.
+    // Una estructura distinta (otro nombre de bloque): un pendiente, en la cartera y en la ficha, y frena como siempre.
     const cambiada = estructuraDeEntrenamiento() as { blocks: { label: string }[] };
     cambiada.blocks[0]!.label = 'Bloque 1, ajustado';
-    await conSesion(app, pro.token).patch(`/api/v1/training/plans/${nueva.planId}`).send({ expectedVersion: nueva.version, changes: cambiada }).expect(200);
+    await conSesion(app, pro.token).patch(`/api/v1/training/plans/${otra.planId}`).send({ expectedVersion: otra.version, changes: cambiada }).expect(200);
     expect((await borradoresDe(pro, c.ase.id)).map((i) => i.domain)).toEqual(['training']);
     const conCambio = (await panel(pro, c.ase.id)).training;
-    expect(conCambio.available && conCambio.summary?.draftPlan?.planVersionId).toBe(nueva.planId);
+    expect(conCambio.available && conCambio.summary?.draftPlan?.planVersionId).toBe(otra.planId);
+    await conSesion(app, pro.token).post(`/api/v1/advisees/${c.ase.id}/training/plans`).send({ objectiveVersionId: c.objectiveVersionId, basedOnPlanId: c.planId }).expect(409);
+  });
+
+  it('«Ajustar el plan», salir sin cambios y aplicar una revisión con AJUSTAR: la copia sin tocar no la frena', async () => {
+    const c = await circuitoConPlanActivo(app, etiqueta());
+    const pro = c.pro;
+    const sinTocar = (await conSesion(app, pro.token).post(`/api/v1/advisees/${c.ase.id}/nutrition/plans`).send({ objectiveVersionId: c.objectiveVersionId, basedOnPlanId: c.planId }).expect(201)).body.data;
+    const revision = (await conSesion(app, pro.token).post(`/api/v1/advisees/${c.ase.id}/nutrition/reviews`).send(cuerpoDeRevision([{ type: 'PLAN_VERSION', id: c.planId }], 'ADJUST')).expect(201)).body.data;
+    const aplicada = (await conSesion(app, pro.token).post(`/api/v1/nutrition/reviews/${revision.reviewId}/apply`).send({ expectedVersion: 'v1' }).expect(200)).body.data.application;
+    expect(aplicada.createdPlanId).not.toBe(sinTocar.planId);
+    expect((await prisma.versionDePlanNutricional.findUniqueOrThrow({ where: { id: sinTocar.planId } })).estado).toBe('DESCARTADA');
+    // El borrador que dejó la revisión sí es un pendiente, con su revisión de origen.
+    const resumen = (await panel(pro, c.ase.id)).nutrition;
+    expect(resumen.available && resumen.summary?.draftPlan).toMatchObject({ planVersionId: aplicada.createdPlanId, fromReviewId: revision.reviewId });
+    expect((await borradoresDe(pro, c.ase.id)).length).toBe(1);
+  });
+
+  it('un borrador con un cambio sigue frenando la revisión con AJUSTAR (422, con el borrador que hay)', async () => {
+    const c = await circuitoConPlanActivo(app, etiqueta());
+    const pro = c.pro;
+    const tocado = (await conSesion(app, pro.token).post(`/api/v1/advisees/${c.ase.id}/nutrition/plans`).send({ objectiveVersionId: c.objectiveVersionId, basedOnPlanId: c.planId }).expect(201)).body.data;
+    await conSesion(app, pro.token).patch(`/api/v1/nutrition/plans/${tocado.planId}`).send({ expectedVersion: tocado.version, changes: estructura(c.arroz, c.pollo) }).expect(200);
+    const revision = (await conSesion(app, pro.token).post(`/api/v1/advisees/${c.ase.id}/nutrition/reviews`).send(cuerpoDeRevision([{ type: 'PLAN_VERSION', id: c.planId }], 'ADJUST')).expect(201)).body.data;
+    const r = await conSesion(app, pro.token).post(`/api/v1/nutrition/reviews/${revision.reviewId}/apply`).send({ expectedVersion: 'v1' }).expect(422);
+    expect(r.body.error).toMatchObject({ code: 'CONTINUITY_ACTION_NOT_APPLICABLE', details: { draftPlanId: tocado.planId } });
+    expect((await prisma.versionDePlanNutricional.findUniqueOrThrow({ where: { id: tocado.planId } })).estado).toBe('BORRADOR');
   });
 });

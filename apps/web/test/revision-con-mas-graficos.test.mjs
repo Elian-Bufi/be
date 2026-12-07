@@ -187,8 +187,10 @@ test('RMG-06 · pedido del 2026-12-07: lo que la bandeja gana con el formulario 
   assert.match(adjuntos, /onCambiar\(\(antes\) => sumarAlFinal\(antes, nuevos\)\);/);
   // El camino a Analizar, dicho en el formulario, con un enlace interno (pasa por la guardia de la salida).
   assert.match(adjuntos, /Para sumar gráficos de Analizar, tocá «Para la revisión» en cada uno antes de empezar la revisión\./);
-  assert.match(adjuntos, /<Enlace href=\{hrefDeAnalizar\(lectura\.asesoradoId, periodo\)\}>Ir a Analizar<\/Enlace>/);
+  assert.match(adjuntos, /<Enlace href=\{hrefDeAnalizar\(lectura\.asesoradoId, periodo, parametros\)\}>Ir a Analizar<\/Enlace>/);
   assert.equal(N.hrefDeAnalizar('ana/1', P), '/pro/advisees?id=ana%2F1&vista=analizar&desde=2026-09-07&hasta=2026-12-03');
+  // Revisión del PR 377: con la vuelta, los parámetros de la página de la revisión (sin el id ni otra vuelta).
+  assert.equal(N.hrefDeAnalizar('ana/1', P, new URLSearchParams('id=ana%2F1&vista=revisiones&preparar=1&volver=x')), '/pro/advisees?id=ana%2F1&vista=analizar&desde=2026-09-07&hasta=2026-12-03&volver=' + encodeURIComponent('vista=revisiones&preparar=1'));
   // Las dos revisiones le pasan su `setGraficos`, que acepta una función.
   for (const f of ['app/pro/advisees/nutrition/revisiones.tsx', 'app/pro/advisees/training/revisiones.tsx']) assert.match(leer(f), /valor=\{graficos\} onCambiar=\{setGraficos\}/, f);
 });

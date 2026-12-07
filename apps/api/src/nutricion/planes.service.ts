@@ -28,6 +28,7 @@ import {
 import type { Prisma } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
 import { PdpService } from '../autorizacion/pdp.service';
+import { esCopiaSinTocar } from '../cartera/borrador-sin-tocar';
 import type { ContextoDeSolicitud } from '../http/contexto';
 import { ErrorDeApi, errores } from '../http/errores';
 import { despuesDelCursor, leerConsultaDeLista, ORDEN_DE_LISTA, paginar } from '../http/paginacion';
@@ -170,12 +171,19 @@ export class PlanesService {
     await this.exigirObjetivoEfectivo(tx, p.profesionalId, p.asesoradoId, p.objetivoVersionId);
     const plan = await this.planBloqueado(tx, p.profesionalId, p.asesoradoId);
     // Lo descartado no ocupa lugar en la cadena (TB-47): el borrador nuevo vuelve a ser la raíz o la sucesora de la efectiva.
-    const versiones = cadenaSinDescartadas(
+    let versiones = cadenaSinDescartadas(
       await tx.versionDePlanNutricional.findMany({ where: { planId: plan.id }, select: { id: true, planId: true, predecesoraId: true, estado: true, contenido: true } }),
     );
     const borrador = versiones.find((v) => v.estado === 'BORRADOR');
     if (borrador) {
-      throw new ErrorDeApi(409, CodigoDeError.RESOURCE_CONFLICT, 'Ya hay un borrador de este plan. Seguí trabajando sobre ese borrador.', { draftPlanId: borrador.id });
+      // DL-232 D-2: una copia sin tocar de la vigente (la que deja «Ajustar el plan» si se sale sin cambiar nada) no se ve
+      // como pendiente, y tampoco frena: se descarta, como con API-PLN-07, y le deja su lugar a lo que se pide (una
+      // versión nueva, una plantilla o la aplicación de AJUSTAR o SUSTITUIR). Un borrador con algo cambiado sigue frenando.
+      if (!(await esCopiaSinTocar(tx, 'NUTRICION', borrador.id))) {
+        throw new ErrorDeApi(409, CodigoDeError.RESOURCE_CONFLICT, 'Ya hay un borrador de este plan. Seguí trabajando sobre ese borrador.', { draftPlanId: borrador.id });
+      }
+      await this.descartarCopiaSinTocar(tx, borrador.id, p);
+      versiones = versiones.filter((v) => v.id !== borrador.id);
     }
     let contenido: ContenidoDePlan;
     let origenDePlantilla: OrigenDePlanEnPlantilla | null = null;
@@ -593,6 +601,26 @@ export class PlanesService {
   }
 
   // ─── Auxiliares ─────────────────────────────────────────────────────────────────────────────
+
+  /**
+   * DL-232 D-2: descarta una copia sin tocar de la vigente como lo hace API-PLN-07 (DESCARTADA, terminal, con su evento y
+   * quién lo hizo), dentro de la operación que necesita el lugar del borrador. No se pierde nada: era igual a la vigente.
+   */
+  private async descartarCopiaSinTocar(tx: Tx, versionId: string, p: { readonly profesionalId: string; readonly asesoradoId: string; readonly procedencia: Procedencia }): Promise<void> {
+    const momento = await momentoDeLaBase(tx);
+    await tx.versionDePlanNutricional.update({ where: { id: versionId }, data: { estado: 'DESCARTADA', version: { increment: 1 } } });
+    await registrarEventoDeNutricion(tx, {
+      tipo: 'BorradorDePlanDescartado',
+      profesionalId: p.profesionalId,
+      asesoradoId: p.asesoradoId,
+      recurso: { tipo: 'VersionDePlanNutricional', id: versionId },
+      estadoPrevio: 'BORRADOR',
+      estadoPosterior: 'DESCARTADA',
+      actorId: p.profesionalId,
+      procedencia: p.procedencia,
+      momento,
+    });
+  }
 
   async leerVersion(tx: Tx, id: string, profesionalId: string, incluirOrigen = false): Promise<VersionDePlan> {
     const v = (await tx.versionDePlanNutricional.findUniqueOrThrow({ where: { id }, include: INCLUIR_PLAN })) as VersionConPlan;

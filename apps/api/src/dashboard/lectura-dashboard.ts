@@ -222,7 +222,8 @@ const SELECCION_DE_REVISION = {
  *
  * DL-232 D-2 (a ratificar): una copia sin tocar de la versión vigente no se informa (`borrador-sin-tocar.ts`), como en la
  * cartera: la ficha no ofrece «Seguir el borrador» ni lo cuenta como pendiente. Sigue existiendo: «Ajustar el plan» lo
- * abre en lugar de crear otro.
+ * abre en lugar de crear otro, y lo que necesita su lugar (una versión nueva, una plantilla, AJUSTAR o SUSTITUIR) lo descarta
+ * (crearVersionBorrador).
  */
 async function borradorDelPlan(tx: Tx, profesionalId: string, asesoradoId: string, alcance: 'NUTRICION' | 'ENTRENAMIENTO'): Promise<ResumenDeNutricion['draftPlan']> {
   const donde = { estado: 'BORRADOR' as const, plan: { profesionalId, asesoradoId } };

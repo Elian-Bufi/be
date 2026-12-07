@@ -30,6 +30,7 @@ import {
   type GraficoDeLaRevision,
 } from '@be/domain';
 import dynamic from 'next/dynamic';
+import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useId, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { Enlace } from '../../../../components/enlace';
 import { Cargando } from '../../../../components/estados';
@@ -151,6 +152,8 @@ export function EleccionDeGraficos({
   errores: Readonly<Record<string, string | undefined>>;
 }) {
   const ayuda = useId();
+  // La página de la revisión: «Ir a Analizar» lleva su vuelta (revisión del PR 377).
+  const parametros = useSearchParams();
   const lleno = valor.length >= MAXIMO_DE_GRAFICOS_ADJUNTOS;
   const deLaBandeja = { asesoradoId: lectura.asesoradoId, area };
   const { anuncio, anunciar } = useAnuncioDelOrden();
@@ -207,7 +210,7 @@ export function EleccionDeGraficos({
       {/* Pedido de Elián del 2026-12-07: cómo se suman los de Analizar, dicho acá, con el camino. */}
       <p className="nota graficos-de-la-revision__de-analizar" data-como-sumar-de-analizar>
         Para sumar gráficos de Analizar, tocá «Para la revisión» en cada uno antes de empezar la revisión.{' '}
-        <Enlace href={hrefDeAnalizar(lectura.asesoradoId, periodo)}>Ir a Analizar</Enlace>
+        <Enlace href={hrefDeAnalizar(lectura.asesoradoId, periodo, parametros)}>Ir a Analizar</Enlace>
       </p>
       <ul className="graficos-de-la-revision__lista">
         {candidatos.map((c) => {

@@ -8,14 +8,16 @@
  * Sin React, para probarlo sin navegador (`apps/web/test/revision-con-mas-graficos.test.mjs`).
  */
 import { claveDelGraficoAdjunto, MAXIMO_DE_GRAFICOS_ADJUNTOS, type GraficoAdjunto } from '@be/domain';
+import { conRetorno, valorDeRetorno } from './estado';
 
 /**
  * Analizar de la ficha, con la misma persona y el período de los gráficos de la revisión: ahí cada gráfico tiene «Para la
  * revisión». Lo usa el enlace de «Gráficos que lo muestran», que es interno: con algo escrito en la revisión, pasa por la
- * guardia de la salida y pregunta antes de salir.
+ * guardia de la salida y pregunta antes de salir. Revisión del PR 377: lleva la vuelta (`volver`, como los enlaces entre
+ * la ficha y las pestañas de área), con los parámetros de la página de la revisión.
  */
-export const hrefDeAnalizar = (asesoradoId: string, periodo: { readonly start: string; readonly end: string }): string =>
-  `/pro/advisees?id=${encodeURIComponent(asesoradoId)}&vista=analizar&desde=${periodo.start}&hasta=${periodo.end}`;
+export const hrefDeAnalizar = (asesoradoId: string, periodo: { readonly start: string; readonly end: string }, parametros: URLSearchParams | null = null): string =>
+  conRetorno(`/pro/advisees?id=${encodeURIComponent(asesoradoId)}&vista=analizar&desde=${periodo.start}&hasta=${periodo.end}`, parametros ? valorDeRetorno(parametros) : null);
 
 /** Los de la bandeja que no se vieron nunca (por su clave), en el orden de la bandeja. */
 export function loNuevoDeLaBandeja(vistos: ReadonlySet<string>, deLaBandeja: readonly GraficoAdjunto[]): GraficoAdjunto[] {

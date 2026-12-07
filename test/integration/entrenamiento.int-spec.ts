@@ -868,7 +868,8 @@ describe('UC-P18 · revisión y aplicación (RF-046; API-TRN-22 a 24)', () => {
 
   it('09v10:1426-1432 · sin éxito completo no hay evento: ADJUST con un borrador ya abierto no se aplica y no deja rastro de aplicación', async () => {
     const c = await conSesionRegistrada('parcial');
-    await conSesion(app, c.pro.token).post(`/api/v1/advisees/${c.ase.id}/training/plans`).send({ objectiveVersionId: c.objectiveVersionId, basedOnPlanId: c.planId }).expect(201);
+    // Un borrador con trabajo empezado (en blanco): una copia sin tocar de la vigente no frenaría (DL-232 D-2).
+    await conSesion(app, c.pro.token).post(`/api/v1/advisees/${c.ase.id}/training/plans`).send({ objectiveVersionId: c.objectiveVersionId }).expect(201);
     const rev = await revisar(c, cuerpoDeRevisionDeEntrenamiento(c.fecha, [{ type: 'EXECUTION', id: c.executionId }], 'ADJUST')).expect(201);
     const r = await aplicar(c.pro.token, rev.body.data.reviewId).expect(422);
     expect(r.body.error.code).toBe('CONTINUITY_ACTION_NOT_APPLICABLE');

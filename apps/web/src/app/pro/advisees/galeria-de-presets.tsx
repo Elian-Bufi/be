@@ -89,9 +89,10 @@ export interface PlantillasEnLaGaleria {
 
 export const COPY_PLANTILLAS_EN_LA_GALERIA = {
   pestanas: 'Qué querés usar',
-  // «Plantillas», como la navegación («Plantillas y habituales»): antes, «Modelos» (crítica externa del 2026-12-07).
-  presets: 'Plantillas y habituales',
-  plantillas: 'Tus plantillas',
+  // «Plantillas», como la navegación: antes, «Modelos» (crítica externa del 2026-12-07). Las dos pestañas se distinguen por
+  // lo que traen: una parte del plan (una fase, una sesión o sus series) o el plan entero (revisión del PR 377).
+  presets: 'De fase, sesión y series',
+  plantillas: 'Planes enteros',
   reemplazar: (nombre: string) => `Reemplazar el borrador con «${nombre}»`,
   reemplazando: 'Reemplazando…',
   sinObjetivoLeido: 'Falta leer el objetivo vigente de la persona: sin él no nace la versión nueva, y el borrador no se descarta. Actualizá la vista y probá de nuevo.',

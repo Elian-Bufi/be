@@ -10870,28 +10870,34 @@ método; y varios detalles de lectura (la pista de las pestañas, «nada nuevo»
   Unificarla cambia resultados que fijan oráculos escritos a mano (`completitud-nutricional.test.ts`: «(2000 + 1500) / 2,
   igual que antes»): no se hizo. En cambio, al lado de cada número: «media de 41 días con cantidades; no cuenta 5
   subtotales» en la tarjeta, y «Media de 46 días con valor, 5 de ellos subtotales» en el indicador (antes, solo en «Cómo
-  se cuenta»). *Alternativa, si Dirección la prefiere:* cambiar la regla de la métrica a los días completos, con su
+  se cuenta»). Los dos cuentan como subtotal lo mismo: un día cerrado con valor y calidad PARTIAL (`subtotalesDelPeriodo`;
+  en Nutrición un día con valor nunca es UNKNOWN). *Alternativa, si Dirección la prefiere:* cambiar la regla de la métrica a los días completos, con su
   oráculo nuevo y una revisión de Comparar y de las etapas.
 - **D-2 · Una copia sin tocar de la versión vigente no es un pendiente** (`apps/api/src/cartera/borrador-sin-tocar.ts`).
   Es copia sin tocar si sucede a la efectiva de hoy, no la creó una revisión ni una plantilla, no tiene una próxima
   revisión propia, apunta al mismo objetivo y su contenido es el mismo (en Entrenamiento, el de la instantánea que copió;
   en Nutrición, el de la versión y sus rangos). La cartera (API-CAR-01) no la lista y el resumen de la ficha (API-DSH-03)
-  no la informa como borrador: la ficha ofrece «Ajustar el plan», que la vuelve a abrir (un plan tiene un solo borrador),
-  y «Nueva versión» no aparece mientras exista. Ante la duda, sigue siendo un pendiente. Es la opción de menor riesgo: es
-  de lectura, no cambia contratos, no escribe nada ni descarta solo un borrador (D-21 pide confirmación para descartar).
+  no la informa como borrador. Ante la duda, sigue siendo un pendiente. **Tampoco frena** (revisión del PR 377): crear una
+  versión nueva, empezar desde una plantilla o aplicar una revisión con «Ajustar» o «Sustituir» la descarta dentro de la
+  misma operación, como API-PLN-07 y API-PLE-05 (DESCARTADA, con su evento y quién lo hizo), y ocupa su lugar; antes
+  respondían 409 o CONTINUITY_ACTION_NOT_APPLICABLE por un borrador que el profesional ya no veía. No se pierde nada: era
+  igual a la vigente. Un borrador con algo cambiado sigue frenando como siempre. El contrato no cambia.
   La copia congelada de la cartera (`soporte-cartera-anterior.ts`, el oráculo de la lectura por conjuntos) no se tocó: no
   conoce la regla, y su prueba siembra el borrador posterior de la persona A en blanco (trabajo empezado, pendiente para
-  las dos lecturas). La regla se prueba en `test/integration/borrador-sin-tocar.int-spec.ts`. *Queda anotado:* un
-  borrador sin tocar sigue trabando la aplicación de una revisión con «Ajustar» o «Sustituir»
-  (`CONTINUITY_ACTION_NOT_APPLICABLE`), como cualquier borrador.
+  las dos lecturas). La regla se prueba en `test/integration/borrador-sin-tocar.int-spec.ts` (también «Ajustar el plan»,
+  salir sin cambios y aplicar una revisión con AJUSTAR). Tres pruebas que usaban una copia sin tocar como «un borrador ya
+  abierto» (`contrato`, `descartar-borrador` y `entrenamiento`) ahora lo abren con trabajo empezado, y la de la sucesora
+  de `nutricion.int-spec.ts` dice que la segunda copia reemplaza a la primera.
 - **D-3 · Una toma vacía no se guarda.** «Guardar» queda inactivo (con el foco: `aria-disabled`) sin ninguna medición, y
-  la línea de estado dice por qué: «Para guardar la toma, escribí al menos una medición.» Una fila fuera del protocolo,
+  la línea de estado dice por qué: «Para guardar la toma, escribí al menos una medición.» Cuenta lo escrito, no lo que se
+  pudo leer: un campo con «7,,5» deja guardar, y «Guardar» marca ese campo con su motivo. Una fila fuera del protocolo,
   aunque esté a medias, sí deja guardar (y «Guardar» dice qué le falta). La cartera no cambia: sigue listando la toma en
   preparación que exista, y su oráculo siembra tomas vacías.
 - **D-4 · Lo que le falta a cada método** (`ayudas-de-la-toma.ts`): «Faltan 2 de 4 pliegues: tricipital y subescapular.»,
   «Faltan 2 de 4 pliegues (tricipital y subescapular) y la edad.» o «Listo para calcular.», en la tarjeta del método.
 - **D-5 · La edad propuesta.** BE no guarda la fecha de nacimiento. Si la última toma registrada tiene la edad, se propone
-  la de esa toma más los años completos desde su fecha, como propuesta («confirmala antes de usarla») con un botón para
+  la de esa toma (en años cumplidos, y la anterior dicha con coma si tenía decimales) más los años completos desde su fecha
+  (las dos fechas en la hora local del momento de la toma), como propuesta («confirmala antes de usarla») con un botón para
   usarla; nunca se escribe sola, y sin una edad anterior no se propone nada.
 - **D-6 · Las sesiones en dos cuentas:** la tarjeta y «Actividad reciente» dicen «32 realizadas · 1 no realizada», de las
   mismas sesiones (la lectura de la tarjeta, compartida en vuelo). Mientras no llega, «Actividad reciente» dice las
@@ -10900,10 +10906,12 @@ método; y varios detalles de lectura (la pista de las pestañas, «nada nuevo»
   el Resumen de Antropometría, «Suma de 8 pliegues (ISAK)», «Suma de 6 pliegues (ISAK)» o «Suma de los N pliegues
   medidos», según los que tenga la última toma.
 - **D-8 · «Te toca a vos» con «Vencidas» aparte** (Dirección, 7/12: una marca discreta con su texto, sin alarmas): primero
-  las revisiones vencidas, con cuántas y la más atrasada en días; después, «Próximos días». Por persona, una persona con una
+  las revisiones vencidas, con cuántas (con «al menos» si faltan páginas) y la más atrasada en días; después, «El resto»
+  (junta también lo que no tiene fecha, así que no se llama «Próximos días»). Por persona, una persona con una
   revisión vencida va entera en «Vencidas»; el orden y la cola del cajón no cambian.
-- **D-9 · «Plantillas»** en el editor de Entrenamiento (antes «Modelos»; el 30/11 había reemplazado a «Presets»), como la
-  navegación («Plantillas y habituales»).
+- **D-9 · «Plantillas»** en el editor de Entrenamiento y en el asistente (antes «Modelos»; el 30/11 había reemplazado a
+  «Presets»), como la navegación («Plantillas y habituales»). Las dos pestañas de la galería se distinguen por lo que traen:
+  «De fase, sesión y series» y «Planes enteros».
 - **D-10 · Los protocolos «(demostración)» se quedan como están.** El sufijo es un rótulo de honestidad: PROTO-LAB y
   PROTO-CUERPO son sintéticos («Valores sintéticos de demostración: no es un catálogo científico», REG-06-157), y DL-111
   (punto 1) decidió que «los protocolos sintéticos quedan como están» junto al «Perfil antropométrico completo». Sacarlo
@@ -10912,7 +10920,7 @@ método; y varios detalles de lectura (la pista de las pestañas, «nada nuevo»
 - **D-11 · Detalles:** la pista de una pestaña va debajo y se cierra al tocarla o al cambiar de vista; mientras se lee lo
   nuevo desde la revisión va un esqueleto, no «nada nuevo registrado todavía»; la pista del Resumen de Antropometría dice
   lo que hay (sin objetivo ni plan); «1 registrada como no realizada», en singular; y en la revisión en preparación,
-  «Gráficos que lo muestran» dice cómo se suman los de Analizar (con el enlace) y suma lo que la bandeja gane con el
+  «Gráficos que lo muestran» dice cómo se suman los de Analizar (con el enlace, que lleva la vuelta) y suma lo que la bandeja gane con el
   formulario abierto (hasta ocho, al final, sin tocar lo elegido ni sus notas).
 
 **A ratificar por Dirección.** D-1 (o su alternativa), D-2 y la siembra de la persona A en la prueba de la cartera por

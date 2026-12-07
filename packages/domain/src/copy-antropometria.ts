@@ -49,8 +49,8 @@ export const COPY_ANTROPOMETRIA = {
   sinMedicionesParaGuardar: 'Para guardar la toma, escribí al menos una medición.',
   /** La edad propuesta: la de la toma anterior más los años completos desde entonces, para confirmar. */
   edadPropuesta: (edad: number, anterior: number, fecha: string, anios: number) =>
-    `Propuesta: ${edad} años, la edad de la toma del ${fecha} (${anterior})${anios > 0 ? ` más ${anios === 1 ? '1 año completo' : `${anios} años completos`} desde entonces` : ''}. BE no guarda la fecha de nacimiento: confirmala antes de usarla.`,
-  usarLaEdadPropuesta: (edad: number) => `Usar ${edad} años`,
+    `Propuesta: ${numero(edad)} años, la edad de la toma del ${fecha} (${numero(anterior)})${anios > 0 ? ` más ${anios === 1 ? '1 año completo' : `${anios} años completos`} desde entonces` : ''}. BE no guarda la fecha de nacimiento: confirmala antes de usarla.`,
+  usarLaEdadPropuesta: (edad: number) => `Usar ${numero(edad)} años`,
   registroHecho: 'Toma registrada. Ya forma parte de la evolución.',
   yaRegistrada: 'Esta toma ya está registrada. Para cambiar un valor, corregí o anulá la medición.',
 

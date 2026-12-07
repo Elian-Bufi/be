@@ -24,7 +24,6 @@ import {
   ETIQUETA_DE_FAMILIA,
   ETIQUETA_DE_ORIGEN,
   FAMILIA_DE_METRICA,
-  fechaCivil,
   leerProgramas,
   leerNumero,
   medicionesDelPrograma,
@@ -164,8 +163,6 @@ interface MetodosDeLaCarga {
   readonly habituales: readonly string[];
 }
 
-const ZONA_DE_LA_TOMA = 'America/Argentina/Buenos_Aires';
-
 /**
  * La edad de la última toma registrada y su fecha civil, para proponer la de esta (crítica externa del 2026-12-07). BE no
  * guarda la fecha de nacimiento: sin una edad en la toma anterior, no se propone nada. Se lee una sola vez, recién cuando
@@ -186,9 +183,10 @@ function useEdadDeLaTomaAnterior(hacePropuesta: boolean): { readonly edad: numbe
       if (!ultima || !ultima.summary.metrics.includes('edad')) return;
       const detalle = await api.consultarEvaluacionAntropometrica(token, ultima.evaluationId);
       if (sesionPerdida(detalle) || !detalle.ok) return;
-      // La vigente (una corregida vale con su corrección; una anulada no vale), en años.
+      // La vigente (una corregida vale con su corrección; una anulada no vale), en años. Su día, en la misma hora local que
+      // el momento de esta toma (el campo datetime-local): así los años completos se cuentan entre dos fechas comparables.
       const edad = valoresParaLaCadena(detalle.datos.data.measurements).valores.edad;
-      if (typeof edad === 'number') setAnterior({ edad, fecha: fechaCivil(detalle.datos.data.occurredAt, ZONA_DE_LA_TOMA) });
+      if (typeof edad === 'number') setAnterior({ edad, fecha: paraElCampo(detalle.datos.data.occurredAt).slice(0, 10) });
     })();
   }, [hacePropuesta, token, asesoradoId, sesionPerdida]);
   return anterior;
@@ -633,7 +631,10 @@ function Preparacion({
   // Crítica externa del 2026-12-07: una toma sin ninguna medición no se guarda (quedaba en el tablero como «Toma en
   // preparación» sin nada adentro). Una fila fuera del protocolo, aunque esté a medias, sí: «Guardar» dice qué le falta.
   // El motivo se ve en la línea de estado, al lado del botón, que conserva el foco (`aria-disabled`).
-  const sinNadaParaGuardar = cargadas === 0 && libres.length === 0;
+  // Revisión del PR 377: cuenta lo escrito, no lo que se pudo leer como número. Un campo con «7,,5» no es una toma vacía:
+  // «Guardar» sigue y `revisar()` marca ese campo con su motivo.
+  const algoEscritoEnLosCampos = universo.some((m) => escritoDe(m).valor.trim() !== '');
+  const sinNadaParaGuardar = !algoEscritoEnLosCampos && libres.length === 0;
   const estadoAlLado = !enviando && !falloAlGuardar && sinNadaParaGuardar ? COPY_ANTROPOMETRIA.sinMedicionesParaGuardar : estado;
 
   return (

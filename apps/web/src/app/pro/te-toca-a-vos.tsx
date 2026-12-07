@@ -15,7 +15,7 @@
  *   falla (bloque 5 del encargo de consolidación); el espacio vuelve a leer solo al volver a la pestaña (Dirección, 21/11).
  * - **Vencidas, aparte** (crítica externa del 2026-12-07; Dirección, 7/12: la regla de no marcar nada terminó, con una
  *   marca discreta y su texto, sin alarmas rojas): primero «Vencidas», con cuántas y la más atrasada en días; después
- *   «Próximos días». Por persona, una persona con una revisión vencida va entera en «Vencidas» (su bloque no se parte),
+ *   «El resto» (lo que no venció, también lo que no tiene fecha). Por persona, una persona con una revisión vencida va entera en «Vencidas» (su bloque no se parte),
  *   y como las personas ya van por su pendiente más urgente, el orden es el mismo de antes: la cola del cajón no cambia.
  *   Por pendiente, la lista de la API, que ya trae las vencidas primero, partida en dos grupos de la misma tabla.
  */
@@ -241,12 +241,12 @@ export function TeTocaAVos({
     );
   };
 
-  // Las vencidas primero, aparte, con una marca discreta y su texto; después, «Próximos días» (Dirección, 7/12).
+  // Las vencidas primero, aparte, con una marca discreta y su texto; después, «El resto» (Dirección, 7/12).
   const vencidas = filas.filter(estaVencido);
   const tituloDeVencidas = (
     <>
       <span className="mesa-grupo__marca" aria-hidden="true" />
-      {COPY_MESA.vencidas} <span className="mesa-grupo__detalle">· {encabezadoDeVencidas(vencidas)}</span>
+      {COPY_MESA.vencidas} <span className="mesa-grupo__detalle">· {encabezadoDeVencidas(vencidas, listo?.completa ?? true)}</span>
     </>
   );
   const enGrupos = (actualizando: boolean) => {
@@ -268,14 +268,14 @@ export function TeTocaAVos({
           </section>
         ) : null}
         {lasDemas.length > 0 ? (
-          <section className="mesa-grupo" data-grupo="proximos" aria-labelledby={`${id}-proximos`}>
-            <h3 id={`${id}-proximos`} className="mesa-grupo__titulo">
-              {COPY_MESA.proximosDias}
+          <section className="mesa-grupo" data-grupo="resto" aria-labelledby={`${id}-resto`}>
+            <h3 id={`${id}-resto`} className="mesa-grupo__titulo">
+              {COPY_MESA.elResto}
             </h3>
             {mesaPorPersona(
               lasDemas.flatMap((x) => [...x.pendientes]),
               actualizando,
-              COPY_MESA.proximosDias.toLowerCase(),
+              COPY_MESA.elResto.toLowerCase(),
             )}
           </section>
         ) : null}
@@ -456,10 +456,10 @@ export function TeTocaAVos({
                 </tbody>
               ) : null}
               {filas.length > vencidas.length ? (
-                <tbody data-grupo="proximos">
+                <tbody data-grupo="resto">
                   <tr className="tabla-de-pendientes__grupo">
                     <th colSpan={4} scope="rowgroup" className="mesa-grupo__titulo">
-                      {COPY_MESA.proximosDias}
+                      {COPY_MESA.elResto}
                     </th>
                   </tr>
                   {filas.filter((p) => !estaVencido(p)).map(filaDeLaTabla)}
