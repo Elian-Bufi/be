@@ -187,6 +187,7 @@ describe('DL-229 · el renovador', () => {
     const reloj = { ahora: T0, mono: 0 };
     const temporizador = temporizadorManual();
     const perdidas: string[] = [];
+    const borrados: boolean[] = [];
     const d = dependencias(respuestas, o);
     const r = crearRenovador({
       ...d.deps,
@@ -195,13 +196,16 @@ describe('DL-229 · el renovador', () => {
       temporizador,
       ahora: () => reloj.ahora,
       ahoraMs: () => reloj.mono,
+      borrar: async () => {
+        borrados.push(true);
+      },
       alPerder: (m) => perdidas.push(m),
     });
     const pasar = (ms: number) => {
       reloj.ahora += ms;
       reloj.mono += ms;
     };
-    return { r, reloj, pasar, temporizador, perdidas, ...d };
+    return { r, reloj, pasar, temporizador, perdidas, borrados, ...d };
   }
   const ultimaProgramada = (t: ReturnType<typeof temporizadorManual>) => t.tareas.filter((x) => !x.cancelada).at(-1)!;
 
@@ -367,14 +371,90 @@ describe('DL-229 · el renovador', () => {
     expect(x.guardadas.map((g) => g.renovacion?.secreto)).toEqual([S1, S2]);
   });
 
-  test('revisión del PR 378: un conflicto de renovación simultánea toma lo que la otra dejó guardado, sin perder la sesión', async () => {
-    const otra = credencial({ token: 'token-de-la-otra', renovacion: { secreto: S3, renovableHasta: 'x', siguiente: null } });
-    const { deps } = dependencias([() => rechazo(409, 'RESOURCE_CONFLICT')]);
-    const d = await renovarUnaVez(credencial(), { ...deps, leer: async () => otra }, opciones);
-    expect(d).toMatchObject({ tipo: 'renovada', credencial: { token: 'token-de-la-otra' } });
-    // Si no hay nada nuevo guardado, sigue como una falla pasajera: nunca se pierde.
-    const sinNada = dependencias([() => rechazo(409, 'RESOURCE_CONFLICT')]);
-    expect((await renovarUnaVez(credencial(), { ...sinNada.deps, leer: async () => null }, opciones)).tipo).toBe('pasajera');
+  test('revisión del PR 378: tras un conflicto (409) el par perdedor nunca se vuelve a mandar', async () => {
+    const sinEsperar = async () => undefined;
+    // 1. La ganadora ya guardó su credencial nueva: se sigue con esa, sin otro pedido.
+    const ganadora = credencial({ token: 'token-de-la-otra', renovacion: { secreto: S3, renovableHasta: 'x', siguiente: null } });
+    const uno = dependencias([() => rechazo(409, 'RESOURCE_CONFLICT')]);
+    expect(await renovarUnaVez(credencial(), { ...uno.deps, leer: async () => ganadora, esperar: sinEsperar }, opciones)).toMatchObject({ tipo: 'renovada', credencial: { token: 'token-de-la-otra' } });
+    expect(uno.pedidos).toEqual([{ secreto: S1, siguiente: S2 }]);
+    // 2. La ganadora dejó guardado su par (S1 con OTRO siguiente): se repite ESE par, no el perdedor.
+    const DEL_GANADOR = 'g'.repeat(43);
+    const dos = dependencias([() => rechazo(409, 'RESOURCE_CONFLICT'), () => aceptada('token-del-par', T0)]);
+    const parDelGanador = credencial({ renovacion: { secreto: S1, renovableHasta: 'x', siguiente: DEL_GANADOR } });
+    expect(await renovarUnaVez(credencial(), { ...dos.deps, leer: async () => parDelGanador, esperar: sinEsperar }, opciones)).toMatchObject({ tipo: 'renovada', credencial: { token: 'token-del-par', renovacion: { secreto: DEL_GANADOR } } });
+    expect(dos.pedidos).toEqual([
+      { secreto: S1, siguiente: S2 },
+      { secreto: S1, siguiente: DEL_GANADOR },
+    ]);
+    // 3. No aparece nada: se deja de renovar (vale el token hasta que vence) y la credencial queda guardada sin el secreto,
+    //    así ningún camino vuelve a presentar S1 con otro siguiente pasada la ventana.
+    const tres = dependencias([() => rechazo(409, 'RESOURCE_CONFLICT')]);
+    let lecturas = 0;
+    const d = await renovarUnaVez(credencial(), { ...tres.deps, leer: async () => (lecturas++, credencial({ renovacion: { secreto: S1, renovableHasta: 'x', siguiente: S2 } })), esperar: sinEsperar }, opciones);
+    expect(d.tipo).toBe('vencida');
+    expect(lecturas).toBeGreaterThan(1);
+    expect(tres.pedidos).toEqual([{ secreto: S1, siguiente: S2 }]);
+    const ultimaGuardada = tres.guardadas[tres.guardadas.length - 1]!;
+    expect(ultimaGuardada.renovacion).toBeUndefined();
+    expect(ultimaGuardada.token).toBe('token-1');
+  });
+
+  test('revisión del PR 378: una rotación exitosa se guarda aunque quien la pidió ya no esté (un «Reintentar»)', async () => {
+    let soltar: ((r: Resultado<RenovarSesionResponse>) => void) | null = null;
+    const x = renovador([], { pedir: () => new Promise((r) => (soltar = r)) });
+    let vigente = true;
+    const alAbrir = x.r.renovarAlAbrir(credencial(), { ...opciones, sigueVigente: () => vigente });
+    await hasta(() => x.guardadas.length === 1);
+    // La persona tocó «Reintentar»: el intento viejo ya no cuenta, pero el vuelo sigue y su resultado se guarda.
+    vigente = false;
+    const reintento = x.r.renovarAlAbrir(credencial(), { ...opciones, sigueVigente: () => true });
+    await hasta(() => soltar !== null);
+    (soltar as unknown as (r: Resultado<RenovarSesionResponse>) => void)(aceptada('token-2', T0));
+    expect((await alAbrir).tipo).toBe('renovada');
+    expect(await reintento).toBe(await alAbrir);
+    await hasta(() => x.guardadas.length === 2);
+    expect(x.guardadas[1]).toMatchObject({ token: 'token-2', renovacion: { secreto: S2 } });
+  });
+
+  test('revisión del PR 378: cerrar sesión borra por la misma fila; lo encolado antes no vuelve a guardar la credencial ni sale otra renovación', async () => {
+    let soltarEscritura: () => void = () => undefined;
+    let escribiendo = false;
+    let soltarPedido: (r: Resultado<RenovarSesionResponse>) => void = () => undefined;
+    const escrituras: string[] = [];
+    const x = renovador([], { pedir: () => new Promise((r) => (soltarPedido = r)) });
+    const r = crearRenovador({
+      ...x.deps,
+      pedir: () => new Promise((res) => (soltarPedido = res)),
+      guardar: (c) =>
+        new Promise<boolean>((res) => {
+          escribiendo = true;
+          soltarEscritura = () => {
+            escrituras.push(`guardar ${c.token} ${c.renovacion?.secreto ?? '-'}`);
+            res(true);
+          };
+        }),
+      borrar: async () => {
+        escrituras.push('borrar');
+      },
+      temporizador: x.temporizador,
+      ahora: () => T0,
+      ahoraMs: () => 0,
+      alPerder: () => undefined,
+    });
+    r.empezar(credencial(), { recien: true });
+    const enVuelo = r.renovar('vencido');
+    // La primera escritura (el par antes de mandarlo) está en curso; detrás se encola el cierre de sesión.
+    await hasta(() => escribiendo);
+    const cerrar = r.borrar();
+    soltarEscritura();
+    await cerrar;
+    // El pedido ya no sale: la sesión se cerró antes de mandarlo.
+    soltarPedido(aceptada('token-2', T0));
+    expect(await enVuelo).toBe('sin-sesion');
+    expect(escrituras).toEqual([`guardar token-1 ${S1}`, 'borrar']);
+    expect(r.tokenVigente('token-1')).toBeNull();
+    expect(await r.renovar('al-volver')).toBe('sin-sesion');
   });
 
   test('terminar (cerrar sesión) deja de cuidarla: una respuesta tardía no cambia nada', async () => {

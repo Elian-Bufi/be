@@ -216,6 +216,15 @@ describe('DL-229 · la detección de reuso', () => {
     expect((await prisma.sesion.findUniqueOrThrow({ where: { id: armada.sesionId } })).motivoDeRevocacion).toBe('RENOVACION_REUTILIZADA');
   });
 
+  it('revisión del PR 378: el cupo es por secreto (30 cada 15 minutos), no por la red que comparten muchas personas', async () => {
+    const copiado = secreto();
+    for (let i = 0; i < 30; i++) expect((await renovar(copiado, secreto())).status).toBe(401);
+    expect((await renovar(copiado, secreto()).expect(429)).body.error.code).toBe('RATE_LIMITED');
+    // Desde la misma red, otra persona renueva sin problema.
+    const apk = await entrarConLaApk('renovar-cupo-por-secreto');
+    await renovar(apk.secreto, secreto()).expect(200);
+  });
+
   it('revisión del PR 378: dos renovaciones a la vez del mismo teléfono, con siguientes distintos, no revocan: una rota y la otra recibe un conflicto', async () => {
     const apk = await entrarConLaApk('renovar-simultaneas');
     const siguientes = [secreto(), secreto()];

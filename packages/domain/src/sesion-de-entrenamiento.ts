@@ -295,6 +295,17 @@ export function aplicarEventos(registrados: readonly EventoDeTiempo[], nuevos: r
       continue;
     }
     if (detenido) {
+      // Revisión del PR 378: lo que solo cierra sin afirmar (el cierre por el tope, «Dejarla incompleta») se registra igual,
+      // a continuación de lo último registrado. Si no, un rechazo anterior del mismo lote dejaría la corrida abierta para
+      // siempre.
+      const cierre = cierraSinAfirmar(ev) && estado.runId !== null && ev.runId === estado.runId && estado.cierre === null ? { ...ev, sequence: estado.lastSequence + 1 } : null;
+      if (cierre && motivoDeRechazo(estado, cierre, contexto) === null) {
+        estado = aplicarAlEstado(estado, cierre);
+        porId.set(cierre.eventId, cierre);
+        aRegistrar.push(cierre);
+        resultados.push({ eventId: ev.eventId, status: 'RECORDED', reason: null });
+        continue;
+      }
       resultados.push({ eventId: ev.eventId, status: 'REJECTED', reason: 'PREVIOUS_EVENT_NOT_RECORDED' });
       continue;
     }

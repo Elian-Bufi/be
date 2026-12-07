@@ -113,6 +113,27 @@ test('DL-230 (revisión del PR 378) · en la API, lo que llega 12 h después de 
   // Cerrar sin afirmar, siempre.
   const cierre = corrida([{ type: 'SESSION_FINISHED', resolution: 'LEFT_INCOMPLETE', at: declarado(13 * HORA) }], 2);
   assert.deepEqual(aplicarEventos(delProceso, cierre, tarde).resultados.map((r) => r.status), ['RECORDED']);
+  // También si el mismo lote tuvo un rechazo antes: el cierre va a continuación de lo registrado, y la corrida no queda
+  // abierta para siempre.
+  const lote = corrida(
+    [
+      { type: 'EXERCISE_ACTIVATED', prescriptionId: 'pA', at: proceso(HORA) },
+      { type: 'SESSION_FINISHED', resolution: 'LEFT_INCOMPLETE', at: declarado(13 * HORA) },
+    ],
+    2,
+  );
+  const conRechazo = aplicarEventos(delProceso, lote, tarde);
+  assert.deepEqual(conRechazo.resultados.map((r) => r.status), ['REJECTED', 'RECORDED']);
+  assert.deepEqual(conRechazo.aRegistrar.map((e) => [e.type, e.sequence]), [['SESSION_FINISHED', 2]]);
+  // Lo que no cierra sigue dependiendo del rechazo anterior.
+  const sinCierre = corrida(
+    [
+      { type: 'EXERCISE_ACTIVATED', prescriptionId: 'pA', at: proceso(HORA) },
+      { type: 'SESSION_PAUSED', at: proceso(HORA + 1) },
+    ],
+    2,
+  );
+  assert.deepEqual(aplicarEventos(delProceso, sinCierre, tarde).resultados.map((r) => r.reason), ['SESSION_FINISHED', 'PREVIOUS_EVENT_NOT_RECORDED']);
 });
 
 test('DL-230 · cerrar sin afirmar siempre se puede, también después del tope', () => {

@@ -43,8 +43,8 @@ import { TokensService } from './tokens.service';
  *
  * **El servidor decide.** Una sesión finalizada, revocada, de otra superficie o clase, con otra versión de control o de una
  * cuenta que ya no opera no se renueva; vencida (7 días sin uso o el tope) responde `SESSION_EXPIRED`, lo demás
- * `SESSION_INVALID`, sin decir si el secreto existió. Cada renovación se audita (API-ACC-02-RENOVACION) y comparte el cupo
- * por red de la reanudación del website (300 cada 15 minutos), contado aparte.
+ * `SESSION_INVALID`, sin decir si el secreto existió. Cada renovación se audita (API-ACC-02-RENOVACION) y tiene dos cupos:
+ * por secreto (30 cada 15 minutos, desde cualquier red) y por red (3000 cada 15 minutos, amplio).
  */
 type Rechazo =
   | 'RENOVACION_DESCONOCIDA'
@@ -114,10 +114,12 @@ export class RenovacionService {
 
   /** API-ACC-02-RENOVACION. Un rechazo es neutral: no dice si el secreto existió. */
   async renovar(cuerpo: unknown, ctx: ContextoDeSolicitud): Promise<RenovarSesionResponse> {
-    // El mismo cupo por red que la reanudación del website, contado aparte.
-    this.limitador.consumir('reanudacion', ctx.direccionIp, 'renovacion-de-la-apk');
+    // Revisión del PR 378: un cupo amplio por red (muchas personas salen por la misma IP de la operadora o del gimnasio) y
+    // otro por secreto, desde cualquier red.
+    this.limitador.consumir('renovacionPorIp', ctx.direccionIp);
     if (ctx.superficie !== 'APK') throw errores.autenticacionRequerida();
     const pedido = validarCuerpo(RenovarSesionRequestSchema, cuerpo);
+    this.limitador.consumir('renovacion', null, huellaDelSecreto(pedido.secret));
     if (pedido.secret === pedido.nextSecret) throw errores.solicitudInvalida([{ code: 'NEXT_SECRET_NOT_NEW', path: 'nextSecret' }]);
 
     const resultado = await this.prisma.$transaction((tx) => this.renovarEn(tx, huellaDelSecreto(pedido.secret), huellaDelSecreto(pedido.nextSecret), ctx));

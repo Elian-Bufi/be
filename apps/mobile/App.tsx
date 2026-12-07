@@ -193,6 +193,9 @@ const renovador = crearRenovador({
   ahoraMs: () => performance.now(),
   // Revisión del PR 378: lo que le queda a un token, con la hora del servidor y no con la del teléfono.
   horaDelServidor: () => (relojDelServidor.conocido() ? relojDelServidor.ahora() : null),
+  borrar: async () => {
+    await guarda.borrar();
+  },
   alPerder: (motivo) => alPerderLaSesionRenovable(motivo),
 });
 conectarLaRenovacion(renovador);
@@ -272,7 +275,7 @@ function Contenido() {
   // Si al montar la sesión ya había vencido, también se olvida lo leído y lo elegido, y se borra la credencial guardada.
   useEffect(() => {
     if (alMontar.estado !== 'vigente') memoria.olvidarLaSesion();
-    if (alMontar.estado === 'vencida') void guarda.borrar();
+    if (alMontar.estado === 'vencida') void renovador.borrar();
   }, [alMontar]);
   const sesionActual = useRef(sesion);
   sesionActual.current = sesion;
@@ -436,9 +439,9 @@ function Contenido() {
   const terminar = useCallback(
     (destino: Ruta) => {
       intentoDeRecuperacion.current++;
-      void guarda.borrar();
-      // DL-229: la renovación deja de cuidar esta sesión (su secreto se borra con la credencial).
-      renovador.terminar();
+      // DL-229 (revisión del PR 378): la renovación deja de cuidar esta sesión y borra la credencial por la misma fila que
+      // sus escrituras: nada encolado antes la vuelve a dejar guardada, y no sale ninguna renovación más.
+      void renovador.borrar();
       olvidarSesion();
       memoria.olvidarLaSesion();
       marcaEnPerfil.olvidar();
@@ -611,7 +614,7 @@ function Contenido() {
   const iniciarDeNuevo = useCallback(() => {
     intentoDeRecuperacion.current++;
     vigiaDeDemora.parar();
-    void guarda.borrar();
+    void renovador.borrar();
     setRecuperacion(null);
     ir({ nombre: 'login' });
   }, [ir, vigiaDeDemora]);

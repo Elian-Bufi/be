@@ -112,7 +112,13 @@ export interface DependenciasDeLaRenovacion {
   nuevoSecreto(): string;
   /** Lee la credencial guardada (para tomar la que dejó otra renovación simultánea); sin esto, no se lee. */
   leer?(): Promise<CredencialGuardada | null>;
+  /** Espera `ms` (entre lecturas, tras un conflicto). Por omisión, `setTimeout`; las pruebas pasan una que no espera. */
+  esperar?(ms: number): Promise<void>;
 }
+
+/** Tras un conflicto, cuántas veces se lee lo guardado esperando lo de la renovación que ganó, y cada cuánto. */
+const LECTURAS_TRAS_UN_CONFLICTO = 5;
+const ENTRE_LECTURAS_TRAS_UN_CONFLICTO_MS = 1_000;
 
 /**
  * Una renovación, con el protocolo que la hace segura ante un corte: primero se guarda el siguiente secreto (si no se
@@ -122,7 +128,18 @@ export interface DependenciasDeLaRenovacion {
 export async function renovarUnaVez(
   credencial: CredencialGuardada,
   deps: DependenciasDeLaRenovacion,
-  o: { readonly sigueVigente: () => boolean; readonly esperaMaximaMs: number; readonly temporizador: TemporizadorDeDemora; readonly ahoraMs: () => number; readonly yaRepetida?: boolean },
+  o: {
+    /**
+     * Si la sesión de esta credencial sigue siendo la del teléfono (no se cerró ni entró otra cuenta). Con `false` no se
+     * manda nada ni se guarda lo que llegue tarde. En el renovador, es la del almacenamiento, no la de quien pidió.
+     */
+    readonly sigueVigente: () => boolean;
+    readonly esperaMaximaMs: number;
+    readonly temporizador: TemporizadorDeDemora;
+    readonly ahoraMs: () => number;
+    readonly yaRepetida?: boolean;
+    readonly trasUnConflicto?: boolean;
+  },
 ): Promise<DesenlaceDeLaRenovacion> {
   const r = credencial.renovacion;
   if (!r) return { tipo: 'no-valida' };
@@ -132,6 +149,8 @@ export async function renovarUnaVez(
     if (!o.sigueVigente()) return { tipo: 'pasajera', causa: 'otra', credencial };
     if (!(await deps.guardar(conSiguiente).catch(() => false))) return { tipo: 'pasajera', causa: 'otra', credencial, sinGuardar: true };
   }
+  // Si la sesión se cerró mientras se guardaba el par, no se manda nada.
+  if (!o.sigueVigente()) return { tipo: 'pasajera', causa: 'otra', credencial: conSiguiente };
   const { secreto, siguiente } = conSiguiente.renovacion!;
   const respuesta = await verificarAcotado<RenovarSesionResponse>({
     verificar: (_token, senal) => deps.pedir(secreto, siguiente!, senal),
@@ -141,13 +160,7 @@ export async function renovarUnaVez(
     ahoraMs: o.ahoraMs,
     sigueVigente: o.sigueVigente,
   });
-  // Otra renovación del mismo secreto ganó: si ya dejó su credencial guardada, se sigue con esa.
-  if (esRenovacionSimultanea(respuesta) && deps.leer) {
-    const guardada = await deps.leer().catch(() => null);
-    if (guardada?.renovacion && guardada.renovacion.secreto !== secreto && guardada.identidadId === credencial.identidadId) {
-      return { tipo: 'renovada', credencial: guardada, fechaDelServidor: null };
-    }
-  }
+  if (esRenovacionSimultanea(respuesta)) return trasUnConflicto(credencial, secreto, siguiente!, deps, o, !respuesta.ok && respuesta.tipo === 'API' ? (respuesta.fechaDelServidor ?? null) : null);
   const d = desenlaceDeLaRespuesta(conSiguiente, respuesta);
   // Revisión del PR 378: «renovada», pero con un token que según la hora del servidor ya venció (una API anterior repetía
   // el acceso de la renovación perdida). No sirve para nada: se renueva otra vez, una sola, desde el secreto que acaba de
@@ -158,6 +171,38 @@ export async function renovarUnaVez(
   // Si mientras tanto se cerró la sesión (o entró otra cuenta), lo que llega tarde no vuelve a dejar la credencial.
   if (d.tipo === 'renovada' && o.sigueVigente()) void deps.guardar(d.credencial).catch(() => false);
   return d;
+}
+
+/**
+ * Revisión del PR 378: otra renovación del mismo secreto ganó (409). El par perdedor NUNCA se vuelve a mandar: pasado el
+ * plazo de los pedidos simultáneos, la API lo tomaría por una copia y revocaría la sesión. Se lee lo guardado esperando lo
+ * de la ganadora:
+ * - su credencial nueva (otro secreto vigente): se sigue con esa;
+ * - su par guardado antes de mandarlo (el mismo secreto con OTRO siguiente): se repite ESE par, que la API acepta sin
+ *   rotar de nuevo;
+ * - nada: se deja de renovar esta sesión. Su token sirve hasta que vence («vencida»: agotada si todavía vale), y la
+ *   credencial queda guardada sin el secreto, para que ningún camino lo vuelva a presentar.
+ */
+async function trasUnConflicto(
+  credencial: CredencialGuardada,
+  secreto: string,
+  siguiente: string,
+  deps: DependenciasDeLaRenovacion,
+  o: Parameters<typeof renovarUnaVez>[2],
+  fechaDelServidor: string | null,
+): Promise<DesenlaceDeLaRenovacion> {
+  const esperar = deps.esperar ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  for (let i = 0; i < LECTURAS_TRAS_UN_CONFLICTO && !o.trasUnConflicto; i++) {
+    const guardada = deps.leer ? await deps.leer().catch(() => null) : null;
+    if (guardada?.identidadId === credencial.identidadId && guardada.renovacion) {
+      if (guardada.renovacion.secreto !== secreto) return { tipo: 'renovada', credencial: guardada, fechaDelServidor: null };
+      if (guardada.renovacion.siguiente && guardada.renovacion.siguiente !== siguiente) return renovarUnaVez(guardada, deps, { ...o, trasUnConflicto: true });
+    }
+    await esperar(ENTRE_LECTURAS_TRAS_UN_CONFLICTO_MS);
+  }
+  const { renovacion: _sinElSecreto, ...sinRenovar } = credencial;
+  if (o.sigueVigente()) await deps.guardar(sinRenovar).catch(() => false);
+  return { tipo: 'vencida', fechaDelServidor };
 }
 
 /** Si un token ya venció según la hora del servidor (la cabecera `Date` de la respuesta). Sin ella, no se afirma. */
@@ -195,8 +240,10 @@ export interface Renovador {
    * renueva (el tope), y se usa hasta que venza su token.
    */
   empezar(credencial: CredencialGuardada, o?: { readonly recien?: boolean; readonly agotada?: boolean }): void;
-  /** Deja de cuidarla (se cerró la sesión o entró otra cuenta). */
+  /** Deja de cuidarla (entró otra cuenta, o la sesión no es renovable). */
   terminar(): void;
+  /** Cerrar sesión: deja de cuidarla y borra la credencial guardada por la misma fila que las escrituras. */
+  borrar(): Promise<void>;
   /** El token de ahora para cualquier token de esta sesión; `null` si el token no es de la sesión que se cuida. */
   tokenVigente(token: string): string | null;
   /** La credencial de ahora, con el último token y el secreto vigente. */
@@ -225,6 +272,8 @@ export function crearRenovador(
     readonly ahoraMs: () => number;
     /** La hora del servidor (ms) estimada en el teléfono, o `null` si todavía no se sabe. */
     readonly horaDelServidor?: () => number | null;
+    /** Borra la credencial guardada (al cerrar sesión). */
+    readonly borrar: () => Promise<void>;
     /** La API dijo que la sesión ya no sirve: la raíz vuelve a Iniciar sesión con el aviso de ese motivo. */
     readonly alPerder: (motivo: MotivoDePerdida) => void;
   },
@@ -238,8 +287,14 @@ export function crearRenovador(
   // ─── Un solo camino para pedir (revisión del PR 378) ───
   /** Las escrituras de la credencial, de a una y en el orden en que se pidieron: la de entrar nunca pisa a una renovación. */
   let cola: Promise<unknown> = Promise.resolve();
+  /**
+   * Cambia al borrar la credencial (cerrar sesión): lo que se había encolado antes ya no se escribe, y una renovación en
+   * curso no guarda lo que le llegue.
+   */
+  let delAlmacen = 0;
   function guardarEnOrden(credencial: CredencialGuardada): Promise<boolean> {
-    const escritura = cola.then(() => deps.guardar(credencial)).catch(() => false);
+    const generacionDelAlmacen = delAlmacen;
+    const escritura = cola.then(() => (generacionDelAlmacen === delAlmacen ? deps.guardar(credencial) : false)).catch(() => false);
     cola = escritura;
     return escritura;
   }
@@ -257,13 +312,19 @@ export function crearRenovador(
     if (credencial.vigenciaMs !== null) vencimientos.set(credencial.token, deps.ahoraMs() + credencial.vigenciaMs);
   }
 
+  /**
+   * Revisión del PR 378: el vuelo es del renovador, no de quien lo pidió. Corre hasta el final aunque ese ya no esté (un
+   * «Reintentar» no corta sus reintentos) y una rotación exitosa siempre se guarda: la credencial nueva es la buena. Solo
+   * cerrar sesión (`borrar`) lo frena. Quien pidió decide con su propia vigencia si usa el resultado.
+   */
   function pedir(credencial: CredencialGuardada, o: OpcionesDeUnaRenovacion): Promise<DesenlaceDeLaRenovacion> {
     const secreto = credencial.renovacion?.secreto;
     if (!secreto) return Promise.resolve({ tipo: 'no-valida' });
     if (vuelo?.secreto === secreto) return vuelo.desenlace;
     if (ultima?.secreto === secreto) return Promise.resolve(ultima.desenlace);
     ultimoPedido = deps.ahoraMs();
-    const desenlace = renovarUnaVez(credencial, depsEnOrden, o)
+    const generacionDelAlmacen = delAlmacen;
+    const desenlace = renovarUnaVez(credencial, depsEnOrden, { ...o, sigueVigente: () => generacionDelAlmacen === delAlmacen })
       .then((d) => {
         if (d.tipo === 'renovada') {
           ultima = { secreto, desenlace: d };
@@ -392,6 +453,18 @@ export function crearRenovador(
     vencimientos.clear();
   }
 
+  /**
+   * Revisión del PR 378: cerrar sesión. Deja de cuidarla, descarta lo encolado que todavía no se escribió y borra la
+   * credencial por la misma fila, después de lo que se estuviera escribiendo: nada la vuelve a dejar guardada.
+   */
+  function borrar(): Promise<void> {
+    delAlmacen++;
+    terminar();
+    const borrado = cola.then(() => deps.borrar()).catch(() => undefined);
+    cola = borrado;
+    return borrado;
+  }
+
   return {
     empezar(credencial, o = {}) {
       detener();
@@ -406,6 +479,7 @@ export function crearRenovador(
       programar();
     },
     terminar,
+    borrar,
     tokenVigente: (token) => (estado && estado.tokens.has(token) ? estado.credencial.token : null),
     credencial: () => estado?.credencial ?? null,
     renovar,

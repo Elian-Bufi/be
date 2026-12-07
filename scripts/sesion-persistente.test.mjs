@@ -325,7 +325,8 @@ test('el token va solo al almacenamiento seguro: la lógica no importa ningún a
   assert.doesNotMatch(app, /async-storage/);
   // La raíz borra la credencial al terminar la sesión, la guarda al iniciarla y la verifica al montar sin sesión.
   const terminar = app.slice(app.indexOf('const terminar = useCallback('), app.indexOf('const recuperar = useCallback('));
-  assert.match(terminar, /void guarda\.borrar\(\);/);
+  // Revisión del PR 378: por la fila del renovador, después de lo que se estuviera escribiendo.
+  assert.match(terminar, /void renovador\.borrar\(\);/);
   assert.match(terminar, /intentoDeRecuperacion\.current\+\+;/);
   // DL-229: con el secreto de renovación, si la API lo mandó; sin él, la credencial de siempre.
   assert.match(app, /const credencial: CredencialGuardada = \{ token, identidadId, expiresAt, vigenciaMs: nueva\.vigenciaMs, \.\.\.\(renovacion \? \{ renovacion: renovacionGuardada\(renovacion\) \} : \{\}\) \};/);

@@ -195,6 +195,23 @@ describe('DL-230 · el tope de 12 horas en el teléfono', () => {
     expect(almacen.cerradasPorElTopeSinAvisar().map((s) => s.draftId)).toEqual(['borrador-1']);
   });
 
+  test('revisión del PR 378: el teléfono aplica la misma regla que la API a lo que llega 12 h después de recibido el inicio', async () => {
+    const t = relojDePrueba();
+    let horaDelServidor: number | null = null;
+    const almacen = await almacenAbierto({ datos: plano(), reloj: t, horaDelServidor: () => horaDelServidor });
+    almacen.preparar({ draftId: 'borrador-1', occurrenceId: 'occ-1', fecha: '2026-12-07', modo: 'en-vivo', etiqueta: 'Piernas A', sesion: SESION });
+    expect(almacen.accion('borrador-1', { tipo: 'iniciar', prescriptionId: 'rx-a' }).ok).toBe(true);
+    const registrados = corridaDe(almacen);
+    // El teléfono se reinició (otra ancla) y, sin saber todavía la hora del servidor, marcó una pausa: queda pendiente.
+    t.avanzar(HORA);
+    t.r.ancla = 'arranque-dos';
+    expect(almacen.accion('borrador-1', { tipo: 'pausar' }).ok).toBe(true);
+    // La API dice que el inicio le llegó hace 13 horas: esa pausa no prueba que fue antes del tope, como en la API.
+    horaDelServidor = INICIO_CIVIL + 13 * HORA;
+    almacen.fijarTiemposDelServidor('borrador-1', registrados, INICIO_CIVIL);
+    expect(almacen.sesion('borrador-1')!.problema).toEqual({ tipo: 'conflicto', de: 'tiempos', motivo: 'SESSION_FINISHED' });
+  });
+
   test('si otro dispositivo la cerró por el tope, también se avisa acá', async () => {
     const t = relojDePrueba();
     const almacen = await conLaSesionEmpezada(t);
