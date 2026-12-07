@@ -2,7 +2,9 @@
 
 /**
  * «Para la revisión» (DL-220, ampliada en DL-221): los gráficos del Resumen de un área que el profesional elige para su
- * próxima revisión, hasta tres, cada uno con su nota. Es un borrador **de la pestaña**: vive en memoria mientras se navega
+ * próxima revisión, cada uno con su nota. Desde el pedido del 2026-12-04 (a ratificar): **hasta ocho**, también los de
+ * Analizar (los sugeridos del registro, los de un enfoque y los armados con «Armá tu gráfico»), y **en el orden que elige**
+ * («Subir» y «Bajar»): el primero es el que la revisión muestra abierto. Es un borrador **de la pestaña**: vive en memoria mientras se navega
  * por el área (de Resumen a Revisiones y de vuelta) y no se guarda en el navegador, porque la nota puede hablar de la
  * salud de la persona. Lo elegido es configuración (qué gráfico y qué período), nunca datos.
  *
@@ -14,10 +16,14 @@
  *   de estar disponible (`vaciarSegunElAcceso`). Así el formulario de otra cuenta nunca empieza con las notas de la
  *   anterior.
  *
+ * - **Cada elegido se reconoce por su clave** (`claveDelGraficoAdjunto`): el código de un gráfico del Resumen, o el de
+ *   Analizar con lo que lo define (el gráfico, el ejercicio, la medida o las series y el modo). Uno de Analizar lleva
+ *   además el título con que se lo vio (con su ejercicio), solo para decirlo en la bandeja: no viaja a la revisión.
+ *
  * «Usar en la revisión» abre el formulario de la revisión, que empieza con lo de la bandeja; al registrar la revisión, la
  * bandeja se vacía.
  */
-import { MAXIMO_DE_GRAFICOS_ADJUNTOS, type GraficoAdjunto, type GraficoDeLaRevision } from '@be/domain';
+import { claveDelGraficoAdjunto, MAXIMO_DE_GRAFICOS_ADJUNTOS, type GraficoAdjunto, type GraficoAdjuntable, type GraficoDelEnfoque } from '@be/domain';
 import { useSyncExternalStore } from 'react';
 import { alSalirDeLaSesion } from '../../../../lib/al-salir-de-la-sesion';
 
@@ -29,7 +35,11 @@ export interface PeriodoDeLaBandeja {
 }
 
 export interface ElegidoDeLaBandeja {
-  readonly chart: GraficoDeLaRevision;
+  readonly chart: GraficoAdjuntable;
+  /** Solo los de Analizar (`chart: 'ANALYSIS'`): cuál es. */
+  readonly graph?: GraficoDelEnfoque;
+  /** Solo los de Analizar: el título con que se lo vio, para la bandeja. No viaja a la revisión. */
+  readonly titulo?: string;
   /** El período de la ficha cuando se eligió este gráfico: viaja con él a la revisión. */
   readonly period: PeriodoDeLaBandeja;
   readonly note: string;
@@ -70,27 +80,61 @@ export function useBandeja(asesoradoId: string, area: AreaDeLaBandeja): Bandeja 
   );
 }
 
+/** La clave de un elegido: la de su gráfico (`claveDelGraficoAdjunto`). */
+export const claveDelElegido = (e: Pick<ElegidoDeLaBandeja, 'chart' | 'graph'>): string => claveDelGraficoAdjunto(e);
+
+/** Lo que se suma: el código de un gráfico del Resumen, o uno de Analizar con lo que lo define y su título. */
+export type GraficoParaLaBandeja = GraficoAdjuntable | { readonly chart: 'ANALYSIS'; readonly graph: GraficoDelEnfoque; readonly titulo: string };
+
 /**
- * Suma o saca un gráfico. Al sumarlo, guarda el período con que se lo está mirando; los que ya estaban conservan el suyo.
- * Con tres elegidos, uno nuevo no entra (la pantalla lo dice).
+ * Suma o saca un gráfico. Al sumarlo, va al final y guarda el período con que se lo está mirando; los que ya estaban
+ * conservan el suyo. Con `MAXIMO_DE_GRAFICOS_ADJUNTOS` elegidos, uno nuevo no entra (la pantalla lo dice).
  */
-export function alternarEnLaBandeja(asesoradoId: string, area: AreaDeLaBandeja, chart: GraficoDeLaRevision, periodo: PeriodoDeLaBandeja): void {
+export function alternarEnLaBandeja(asesoradoId: string, area: AreaDeLaBandeja, grafico: GraficoParaLaBandeja, periodo: PeriodoDeLaBandeja): void {
+  const nuevo: ElegidoDeLaBandeja =
+    typeof grafico === 'string'
+      ? { chart: grafico, period: { start: periodo.start, end: periodo.end }, note: '' }
+      : { chart: grafico.chart, graph: grafico.graph, titulo: grafico.titulo, period: { start: periodo.start, end: periodo.end }, note: '' };
+  const clave = claveDelElegido(nuevo);
   const b = leerLaBandeja(asesoradoId, area);
-  if (b.elegidos.some((e) => e.chart === chart)) return sacarDeLaBandeja(asesoradoId, area, chart);
+  if (b.elegidos.some((e) => claveDelElegido(e) === clave)) return sacarDeLaBandeja(asesoradoId, area, clave);
   if (b.elegidos.length >= MAXIMO_DE_GRAFICOS_ADJUNTOS) return;
-  escribir(asesoradoId, area, { elegidos: [...b.elegidos, { chart, period: { start: periodo.start, end: periodo.end }, note: '' }] });
+  escribir(asesoradoId, area, { elegidos: [...b.elegidos, nuevo] });
 }
 
-/** Saca un gráfico de la bandeja, si estaba. */
-export function sacarDeLaBandeja(asesoradoId: string, area: AreaDeLaBandeja, chart: GraficoDeLaRevision): void {
+/** Si un gráfico (por su clave) ya está en la bandeja. */
+export const estaEnLaBandeja = (b: Bandeja, clave: string): boolean => b.elegidos.some((e) => claveDelElegido(e) === clave);
+
+/** Saca un gráfico de la bandeja (por su clave: la de un gráfico del Resumen es su código), si estaba. */
+export function sacarDeLaBandeja(asesoradoId: string, area: AreaDeLaBandeja, clave: string): void {
   const b = leerLaBandeja(asesoradoId, area);
-  if (!b.elegidos.some((e) => e.chart === chart)) return;
-  escribir(asesoradoId, area, { elegidos: b.elegidos.filter((e) => e.chart !== chart) });
+  if (!estaEnLaBandeja(b, clave)) return;
+  escribir(asesoradoId, area, { elegidos: b.elegidos.filter((e) => claveDelElegido(e) !== clave) });
 }
 
-export function notaEnLaBandeja(asesoradoId: string, area: AreaDeLaBandeja, chart: GraficoDeLaRevision, note: string): void {
+export function notaEnLaBandeja(asesoradoId: string, area: AreaDeLaBandeja, clave: string, note: string): void {
   const b = leerLaBandeja(asesoradoId, area);
-  escribir(asesoradoId, area, { elegidos: b.elegidos.map((e) => (e.chart === chart ? { ...e, note } : e)) });
+  escribir(asesoradoId, area, { elegidos: b.elegidos.map((e) => (claveDelElegido(e) === clave ? { ...e, note } : e)) });
+}
+
+/**
+ * Cambia un elemento de lugar con su vecino: `-1` lo sube, `+1` lo baja. En un borde no hace nada. Es puro: lo usan la
+ * bandeja y el formulario de la revisión.
+ */
+export function moverEnLaLista<T>(lista: readonly T[], indice: number, paso: -1 | 1): T[] {
+  const destino = indice + paso;
+  if (indice < 0 || indice >= lista.length || destino < 0 || destino >= lista.length) return [...lista];
+  const copia = [...lista];
+  [copia[indice], copia[destino]] = [copia[destino]!, copia[indice]!];
+  return copia;
+}
+
+/** «Subir» o «Bajar» un gráfico de la bandeja (por su clave). */
+export function moverEnLaBandeja(asesoradoId: string, area: AreaDeLaBandeja, clave: string, paso: -1 | 1): void {
+  const b = leerLaBandeja(asesoradoId, area);
+  const i = b.elegidos.findIndex((e) => claveDelElegido(e) === clave);
+  if (i < 0) return;
+  escribir(asesoradoId, area, { elegidos: moverEnLaLista(b.elegidos, i, paso) });
 }
 
 export function vaciarLaBandeja(asesoradoId: string, area: AreaDeLaBandeja): void {
@@ -117,9 +161,17 @@ export function vaciarSegunElAcceso(asesoradoId: string, acceso: 'nada' | { read
   }
 }
 
-/** Lo de la bandeja como gráficos adjuntos (DL-220), cada uno con su período, para empezar el formulario de la revisión. */
+/**
+ * Lo de la bandeja como gráficos adjuntos (DL-220), en su orden y cada uno con su período, para empezar el formulario de
+ * la revisión. El título de uno de Analizar se queda en la bandeja: el contrato no lo lleva.
+ */
 export function graficosDeLaBandeja(asesoradoId: string, area: AreaDeLaBandeja): GraficoAdjunto[] {
-  return leerLaBandeja(asesoradoId, area).elegidos.map((e) => ({ chart: e.chart, period: { start: e.period.start, end: e.period.end }, note: e.note }));
+  return leerLaBandeja(asesoradoId, area).elegidos.map((e) => ({ chart: e.chart, ...(e.graph ? { graph: e.graph } : {}), period: { start: e.period.start, end: e.period.end }, note: e.note }));
+}
+
+/** El título con que se vio un gráfico de Analizar que está (o estuvo hasta registrar) en la bandeja, por su clave. */
+export function tituloEnLaBandeja(asesoradoId: string, area: AreaDeLaBandeja, clave: string): string | null {
+  return leerLaBandeja(asesoradoId, area).elegidos.find((e) => claveDelElegido(e) === clave)?.titulo ?? null;
 }
 
 alSalirDeLaSesion(vaciarTodasLasBandejas);

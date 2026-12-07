@@ -27,6 +27,13 @@ const textoDelArea = (area: AreaDeRevision) => (area === 'NUTRICION' ? 'Nutrici�
 /** El A3 revocado: la API responde 403 ACTION_FORBIDDEN y se dice por qué, sin mostrar nada. */
 const sinA3 = (r: Resultado<unknown>): boolean => !r.ok && r.tipo === 'API' && r.codigo === 'ACTION_FORBIDDEN';
 
+/**
+ * El nombre de un gráfico adjunto: el de su tarjeta; uno de Analizar (DL-227), el título del armado o, si es uno del
+ * registro de la web, el texto de siempre para un gráfico sin nombre en la app (la nota dice qué se ve).
+ */
+const nombreDelGrafico = (g: NonNullable<Revision['attachedCharts']>[number]): string =>
+  g.chart === 'ANALYSIS' ? (g.graph?.kind === 'CUSTOM' ? g.graph.title : COPY_REVISIONES_PROPIAS.graficoSinNombre) : (NOMBRE_DEL_GRAFICO_DE_LA_REVISION[g.chart]?.titulo ?? COPY_REVISIONES_PROPIAS.graficoSinNombre);
+
 export function PantallaDeRevisiones({ token, area, salir, ir }: { token: string; area: AreaDeRevision; salir: (m: Salida) => void; ir: Ir }) {
   const sesionPerdida = useSesionPerdida(salir);
   const [bloqueada, setBloqueada] = useState(false);
@@ -115,7 +122,7 @@ export function PantallaDeRevision({ token, area, id, salir }: { token: string; 
         <Seccion titulo={COPY_REVISIONES_PROPIAS.graficosAdjuntos}>
           {r.attachedCharts.map((g, i) => (
             <View key={`${g.chart}-${i}`} style={estilos.grafico}>
-              <Text style={estilos.titulo}>{NOMBRE_DEL_GRAFICO_DE_LA_REVISION[g.chart]?.titulo ?? COPY_REVISIONES_PROPIAS.graficoSinNombre}</Text>
+              <Text style={estilos.titulo}>{nombreDelGrafico(g)}</Text>
               <Text style={estilos.tenue}>{`${dia(`${g.period.start}T12:00:00Z`)} al ${dia(`${g.period.end}T12:00:00Z`)}`}</Text>
               {g.note.trim() ? <Parrafo>{g.note}</Parrafo> : null}
             </View>

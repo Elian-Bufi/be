@@ -66,12 +66,14 @@ test('BR-01 · cada gráfico viaja con su período: cambiar de 4 a 12 semanas y 
 
 test('BR-01 · la pantalla: «Sacar» no depende de un período general, y la bandeja y el formulario dicen el período de cada uno', () => {
   const marco = leer('app/pro/advisees/resumen-del-area/marco-del-resumen.tsx');
-  assert.match(marco, /onClick=\{\(\) => sacarDeLaBandeja\(asesoradoId, area, e\.chart\)\}/);
+  // Desde el pedido del 2026-12-04, cada elegido se reconoce por su clave (la de un gráfico del Resumen es su código).
+  assert.match(marco, /const clave = claveDelElegido\(e\);/);
+  assert.match(marco, /onClick=\{\(\) => sacarDeLaBandeja\(asesoradoId, area, clave\)\}/);
   assert.doesNotMatch(marco, /bandeja\.periodo/);
   assert.match(marco, /e\.period\.start !== periodoActual\.start \|\| e\.period\.end !== periodoActual\.end \? <span className="tenue"> · \{rangoCivil\(e\.period\.start, e\.period\.end\)\}<\/span>/);
   const adjuntos = leer('app/pro/advisees/seguimiento/graficos-adjuntos.tsx');
   assert.match(adjuntos, /Con el período con que lo elegiste: \{rangoCivil\(elegido\.period\.start, elegido\.period\.end\)\}\./);
-  assert.match(adjuntos, /<ElGrafico chart=\{chart\} periodo=\{elegido\.period\}/);
+  assert.match(adjuntos, /<ElGrafico grafico=\{c\} periodo=\{elegido\.period\}/);
 });
 
 test('BR-02 · al salir de la sesión (o al entrar otra cuenta) se vacían todas las bandejas', () => {

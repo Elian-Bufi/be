@@ -50,7 +50,8 @@ import { REGISTRO_DE_GRAFICOS } from '../registros';
 import { CuerpoDePatrones } from './cuerpo-de-patrones-en-pantalla';
 import { useElecciones, useEnfoques } from './lecturas-de-los-enfoques';
 import { MisEnfoques } from './mis-enfoques-en-pantalla';
-import { COPY_DE_PATRONES as C, graficosQueSeVen, intercambiarGraficos, sugeridosConEstaPersona } from './patrones';
+import { COPY_DE_PATRONES as C, graficosQueSeVen, intercambiarGraficos, sugeridosConEstaPersona, tituloDeLaTarjeta } from './patrones';
+import { graficoDeLaTarjeta, ParaLaRevisionDesdeAnalizar } from '../../seguimiento/para-la-revision';
 
 const EN_LA_FICHA: LugarDelEnfoque = { tipo: 'PERSONA' };
 
@@ -285,6 +286,8 @@ export function PatronesDeLaFicha() {
         fondo={['NUTRICION', 'ENTRENAMIENTO']}
         edicion={edicion}
         agregar={{ sugerido: agregar, armar: () => setArmando(true) }}
+        // Pedido del 2026-12-04: cada tarjeta, «Para la revisión» de su área, con el ejercicio que se ve.
+        paraLaRevision={(t) => <ParaLaRevisionDesdeAnalizar graph={graficoDeLaTarjeta(t)} titulo={tituloDeLaTarjeta(t)} />}
       />
       <CompositorDeGraficos
         abierto={armando}

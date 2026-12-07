@@ -350,7 +350,7 @@ function FormularioDeRevision({
     const problemas: { id: string; texto: string }[] = [];
     if (evidencia.size === 0) problemas.push({ id: 'trn-revision-evidencia', texto: 'Elegí la evidencia que examinaste.' });
     if (!interpretacion.trim()) problemas.push({ id: 'trn-revision-interpretacion', texto: 'Falta la interpretación.' });
-    problemas.push(...loQueFaltaEnLosGraficos(graficos, 'trn-revision-graficos'));
+    problemas.push(...loQueFaltaEnLosGraficos(graficos, 'trn-revision-graficos', { asesoradoId, area: 'ENTRENAMIENTO' }));
     if (!resultado) problemas.push({ id: 'trn-revision-resultado', texto: 'Elegí un resultado.' });
     if (!fundamento.trim()) problemas.push({ id: 'trn-revision-fundamento', texto: 'Falta el fundamento.' });
     if (!accion.trim()) problemas.push({ id: 'trn-revision-accion', texto: resultado === 'FINALIZE' ? 'Describí el cierre.' : 'Falta la próxima acción.' });

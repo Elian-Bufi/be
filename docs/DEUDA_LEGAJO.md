@@ -10674,3 +10674,52 @@ hábitos.
 4. Que se pueda escribir o corregir la nota de un día pasado dentro de la misma ventana de 30 días que los datos.
 5. Que el profesional vea solo la vigente y no las correcciones, y que la vea solo desde que la persona le comparte sus
    hábitos (lo de DL-209).
+
+---
+
+## DL-227 — «Para la revisión», con más gráficos: hasta ocho, también desde Analizar, en el orden que se elige
+
+**Prioridad:** media (crítica de Elián del 2026-12-04, después del simulacro: «teniendo tantos gráficos… es una lástima»)
+· cambia **DL-220** y **DL-221** · DL-128 · DL-174 (GR-26, GR-27) · RF-034 · UC-P13 · **Estado:** programada en
+`web/revision-con-mas-graficos`, sin integrar · a ratificar por Dirección. El número: DL-226 está tomada en otra rama (la
+red de errores de la APK).
+
+**Qué criticó Elián.** La bandeja «Para la revisión» aceptaba hasta tres gráficos, y solo del Resumen de cada área, cuando
+la ficha tiene muchos más en Analizar.
+
+**Qué cambia de DL-220 y DL-221.**
+- **El tope pasa de tres a ocho** (`MAXIMO_DE_GRAFICOS_ADJUNTOS`), en el dominio, en el esquema del pedido y de la
+  respuesta (API-NUT-18/19, API-TRN-22/23 y la de la persona) y en la web.
+- **También los de Analizar:** `chart: 'ANALYSIS'` con `graph`, el mismo gráfico que guarda un enfoque
+  (`GraficoDelEnfoqueSchema`): uno de los sugeridos del registro (los 25 GR, también los de un enfoque, GR-27) con su
+  ejercicio o su medida, o uno armado con «Armá tu gráfico» (GR-26: de una a cuatro series y el modo). Sigue siendo
+  configuración, nunca datos. Un sugerido de la otra área no va (422 `REVIEW_CHART_OF_ANOTHER_AREA` en
+  `attachedCharts[i].graph.chartId`); los de Antropometría, los cruces y los armados van en las dos. `ANALYSIS` sin `graph`
+  es `REVIEW_CHART_GRAPH_REQUIRED`, y `graph` con un gráfico de la tarjeta, `REVIEW_CHART_GRAPH_NOT_ALLOWED`. El mismo de
+  Analizar dos veces (el mismo gráfico con el mismo ejercicio, o las mismas series y el mismo modo) es
+  `REVIEW_CHART_DUPLICATED`. Sin migración: la columna JSON de DL-220 guarda el campo nuevo; las revisiones de antes quedan
+  idénticas. El contrato (openapi) suma el valor y el campo.
+- **«Para la revisión» en Analizar**, el mismo botón que el clip del Resumen: en cada tarjeta de «Patrones» de la ficha,
+  en los gráficos de las preguntas que responden con gráficos del registro y en lo que se mira con métricas elegidas (como
+  un armado; en «Cambio relativo» va en «Alineadas», porque la referencia no se adjunta). Un gráfico de una sola área va a
+  la bandeja de esa área; uno de las dos ofrece las dos. Solo se ofrecen las áreas que el resumen de la ficha deja leer. El
+  ejercicio que se ve viaja fijo: la revisión vuelve a dibujar ese mismo.
+- **El orden lo elige el profesional:** «Subir» y «Bajar» en la bandeja y en el formulario de la revisión, con el teclado
+  (el foco sigue al gráfico y la región de estado dice su lugar nuevo).
+- **En la revisión registrada, el primero abierto y el resto plegados**, cada uno con su período y su nota a la vista;
+  plegado no lee nada. Los de Analizar se dibujan con su tarjeta de «Patrones», con el acceso de hoy.
+- **La APK anterior no se rompe:** valida la revisión con un esquema estricto de hasta tres gráficos de la tarjeta. Como
+  con DL-225, la forma nueva va solo al cliente que declara la capacidad `review-charts-2` (la APK nueva la declara y
+  muestra el título de un armado; uno del registro, como «gráfico sin nombre», con su nota). A la anterior, API-NUT-19 y
+  API-TRN-23 de la persona le mandan solo los que entiende: sin los de Analizar y hasta tres. El profesional (el website)
+  los recibe siempre todos.
+- Para no importar los contratos de Analizar desde los de Nutrición y Entrenamiento (un ciclo de módulos), la métrica
+  elegida, el ejercicio de un gráfico y el gráfico del enfoque pasan a `grafico-guardado.ts`; los archivos de antes los
+  vuelven a exportar con el mismo nombre.
+- Pruebas: dominio (`graficos-de-la-revision.test.ts`), integración (`graficos-de-la-revision.int-spec.ts`: ocho, de
+  Analizar, en su orden) y la web (`revision-con-mas-graficos.test.mjs`).
+
+**A ratificar.** El tope de ocho; que la bandeja de un área acepte gráficos de Antropometría, cruces y armados con series
+de las dos áreas; que el gráfico armado desde «Cambio relativo» vaya en «Alineadas»; que la persona reciba con la
+revisión las notas de los gráficos de Analizar aunque su app no los dibuje (REV-A, como en DL-220), y que con la APK
+anterior no las reciba (no las puede leer); y que la revisión abra solo el primero.

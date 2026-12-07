@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
+  CAPACIDAD_GRAFICOS_DE_ANALIZAR,
   CodigoDeError,
   EFECTO_DE_RESULTADO,
   RESULTADO_DESDE_API,
@@ -9,6 +10,7 @@ import {
   evaluarRevision,
   fechasDelPeriodo,
   graficosParaGuardar,
+  graficosQueEntiendeElCliente,
   problemasDeLosGraficos,
   revisionPendiente,
   type ContenidoDeInstantanea,
@@ -349,7 +351,9 @@ export class RevisionesService {
         const { pagina, page } = paginar(filas, consulta.limit);
         const nombres = new Map<string, string>();
         for (const autor of new Set(pagina.map((r) => r.autorId))) nombres.set(autor, await nombreVisibleDe(tx, autor));
-        return { data: pagina.map((r) => revisionApi(r, { asesoradoId: actor.identidadId }, nombres.get(r.autorId) as string, r.procesoId)), page };
+        // DL-227: a la APK anterior, solo los gráficos que entiende (sin los de Analizar, hasta tres).
+        const formaNueva = ctx.capacidades.has(CAPACIDAD_GRAFICOS_DE_ANALIZAR);
+        return { data: pagina.map((r) => graficosQueEntiendeElCliente(revisionApi(r, { asesoradoId: actor.identidadId }, nombres.get(r.autorId) as string, r.procesoId), formaNueva)), page };
       },
     });
   }
@@ -366,7 +370,7 @@ export class RevisionesService {
         const r = esUuid(reviewId) ? await tx.revisionNutricional.findUnique({ where: { id: reviewId }, include: { aplicacion: true, proceso: true } }) : null;
         if (!r || r.proceso.asesoradoId !== actor.identidadId) throw errores.recursoNoEncontrado();
         await exigirA3Vigente(tx, actor.identidadId);
-        return { data: revisionApi(r, r.proceso, await nombreVisibleDe(tx, r.autorId), r.procesoId) };
+        return { data: graficosQueEntiendeElCliente(revisionApi(r, r.proceso, await nombreVisibleDe(tx, r.autorId), r.procesoId), ctx.capacidades.has(CAPACIDAD_GRAFICOS_DE_ANALIZAR)) };
       },
     });
   }

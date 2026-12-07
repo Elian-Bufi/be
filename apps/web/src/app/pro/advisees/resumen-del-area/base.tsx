@@ -26,7 +26,7 @@ import { diaDelAnioEnCurso } from '../../../../lib/formato';
 import { razonDeFalla } from '../seguimiento/contexto';
 import { ICONO_DE_FALLA } from '../seguimiento/iconos-de-metrica';
 import { MAXIMO_DE_GRAFICOS_ADJUNTOS, NOMBRE_DEL_GRAFICO_DE_LA_REVISION } from '@be/domain';
-import { alternarEnLaBandeja, useBandeja } from './bandeja';
+import { alternarEnLaBandeja, estaEnLaBandeja, useBandeja } from './bandeja';
 
 export type AreaDelResumenDelArea = 'NUTRICION' | 'ENTRENAMIENTO' | 'ANTROPOMETRIA';
 
@@ -210,15 +210,15 @@ export function Pieza({
 }
 
 /**
- * El clip de una pieza (DL-220 y DL-221): la suma a la bandeja «Para la revisión» o la saca. Con tres elegidos, los demás
- * no se pueden sumar y lo dicen. Es un control: no lleva a ninguna sección.
+ * El clip de una pieza (DL-220 y DL-221): la suma a la bandeja «Para la revisión» o la saca. Con el tope elegido (ocho
+ * desde el pedido del 2026-12-04), los demás no se pueden sumar y lo dicen. Es un control: no lleva a ninguna sección.
  */
 function ClipDeLaRevision({ chart }: { chart: GraficoDeLaRevision }) {
   const { area, asesoradoId, eje } = useResumenDelArea();
   const areaDeLaBandeja = area === 'ENTRENAMIENTO' ? 'ENTRENAMIENTO' : 'NUTRICION';
   const bandeja = useBandeja(asesoradoId, areaDeLaBandeja);
   if (area === 'ANTROPOMETRIA') return null;
-  const elegido = bandeja.elegidos.some((e) => e.chart === chart);
+  const elegido = estaEnLaBandeja(bandeja, chart);
   const lleno = !elegido && bandeja.elegidos.length >= MAXIMO_DE_GRAFICOS_ADJUNTOS;
   return (
     <button

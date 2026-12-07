@@ -108,6 +108,15 @@ export const CAPACIDAD_DATOS_DEL_PERFIL = 'profile-details-1';
  */
 export const CAPACIDAD_NOTA_DEL_DIA = 'daily-log-note-1';
 
+/**
+ * DL-227 (pedido del 2026-12-04) · el cliente sabe mostrar los gráficos adjuntos a una revisión de la forma nueva: hasta
+ * ocho, también los de Analizar (`chart: 'ANALYSIS'` con `graph`). A quien no la declara (la APK anterior valida la
+ * revisión con un esquema estricto de hasta tres gráficos de la tarjeta), API-NUT-19 y API-TRN-23 de la persona le mandan
+ * solo los que entiende: sin los de Analizar y hasta tres (`graficosQueEntiendeElCliente`). La declara la APK nueva; el
+ * website no lee las revisiones de la persona.
+ */
+export const CAPACIDAD_GRAFICOS_DE_ANALIZAR = 'review-charts-2';
+
 export const CAPACIDADES_CONOCIDAS = [
   CAPACIDAD_OBJETIVOS_POR_SERIE,
   CAPACIDAD_FORMULARIOS_FORMATO_3,
@@ -120,6 +129,7 @@ export const CAPACIDADES_CONOCIDAS = [
   CAPACIDAD_ESFUERZO_DE_CADA_SERIE,
   CAPACIDAD_DATOS_DEL_PERFIL,
   CAPACIDAD_NOTA_DEL_DIA,
+  CAPACIDAD_GRAFICOS_DE_ANALIZAR,
 ] as const;
 export type CapacidadDeCliente = (typeof CAPACIDADES_CONOCIDAS)[number];
 

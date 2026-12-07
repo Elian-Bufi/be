@@ -1195,6 +1195,9 @@
   flex: 1 1 24rem;
   flex-wrap: wrap;
   gap: 0.5rem;
+  /* Con ocho (pedido del 2026-12-04), la bandeja pegada no tapa la pantalla: la lista se desplaza adentro. */
+  max-height: 40vh;
+  overflow-y: auto;
 }
 
 .ra-bandeja__elegido {
@@ -1246,6 +1249,53 @@
 
 .ra-bandeja__usar {
   margin-left: auto;
+}
+
+/* Pedido del 2026-12-04: «Subir» y «Bajar» un gráfico elegido, en la bandeja y en el formulario de la revisión. */
+.orden-del-grafico {
+  display: inline-flex;
+  flex: none;
+  gap: 0.125rem;
+}
+
+.orden-del-grafico__boton {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tenue);
+}
+
+.orden-del-grafico__boton:hover:not(:disabled) {
+  background: var(--superficie);
+  color: var(--texto);
+}
+
+.orden-del-grafico__boton:disabled {
+  opacity: 0.35;
+}
+
+/* «Para la revisión» desde Analizar: el clip de siempre y, elegido, «Ver la bandeja». */
+.para-la-revision {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+}
+
+.para-la-revision__area {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.graficos-en-analizar__revision {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 0.5rem;
 }
 
 .ra-adjunto > .ra-pieza {
