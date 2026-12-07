@@ -36,7 +36,7 @@ export type Composiciones = ReadonlyMap<string, ComposicionConocida>;
  * - los del dominio (`SIN_CANTIDAD`, `SIN_COMPOSICION`, `SIN_DATO_DEL_NUTRIENTE`), y `EN_UNIDADES` u `OTRA_UNIDAD` cuando
  *   la unidad no tiene equivalencia;
  * - `LEYENDO`: la composición del alimento todavía no llegó (o todavía no se pidió);
- * - `RECETA_SIN_GUARDAR`: una opción de receta se arma en el servidor al guardar (DL-119);
+ * - `RECETA_SIN_GUARDAR`: una opción de receta sin ítems se arma en el servidor al guardar (DL-119, DL-228);
  * - `SIN_ALIMENTOS`, `SIN_OPCIONES` y `SIN_COMIDAS`: no hay nada que sumar.
  */
 export type PorQueFalta =
@@ -183,13 +183,17 @@ export const nombreDeLaComida = (m: Pick<Comida, 'label'>, j: number): string =>
 /** El nombre de un día tipo como se dice en el editor. */
 export const nombreDelDiaTipo = (d: Pick<Dia, 'label'>, i: number): string => d.label.trim() || `Día tipo ${i + 1}`;
 
-/** Los ítems de una opción para la cuenta: los suyos o, si es de receta, los que armó la API (o `null`, sin guardar). */
+/**
+ * Los ítems de una opción para la cuenta: los suyos, también en una de receta (DL-228: se editan para la persona). Una de
+ * receta sin ítems espera la porción que arma la API al guardar: la guardada de esa versión, si la hay (`deLaReceta`), o
+ * `null`.
+ */
 export function itemsParaElTotal(
   opcion: Opcion,
   nombres: Readonly<Record<string, string>>,
   deLaReceta: (optionId: string | undefined, recipeVersionId: string) => readonly { readonly catalogItemId: string; readonly name: string; readonly quantity: ItemParaElTotal['quantity'] }[] | null,
 ): readonly ItemParaElTotal[] | null {
-  if (opcion.recipeVersionId) return deLaReceta(opcion.optionId, opcion.recipeVersionId)?.map((it) => ({ catalogItemId: it.catalogItemId, quantity: it.quantity, nombre: it.name || nombres[it.catalogItemId] || 'Elemento' })) ?? null;
+  if (opcion.recipeVersionId && opcion.items.length === 0) return deLaReceta(opcion.optionId, opcion.recipeVersionId)?.map((it) => ({ catalogItemId: it.catalogItemId, quantity: it.quantity, nombre: it.name || nombres[it.catalogItemId] || 'Elemento' })) ?? null;
   return opcion.items.map((it) => ({ catalogItemId: it.catalogItemId, quantity: it.quantity, nombre: nombres[it.catalogItemId] ?? 'Elemento' }));
 }
 

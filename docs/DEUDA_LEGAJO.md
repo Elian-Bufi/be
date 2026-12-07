@@ -10726,3 +10726,57 @@ una vez dejaba su tarjeta con el ícono de la pesa hasta volver a montar la pant
    reportes automático (que sería un tercero que recibe datos de uso).
 2. Que la pausa de la sesión pause el cardio y que reanudarla no lo siga solo (revisa lo de DL-223).
 3. Que «Copiar» abra el menú de compartir del teléfono hasta que la APK sume un portapapeles propio.
+
+---
+
+## DL-228 — La receta en el plan se adapta para la persona, sin tocar la receta
+
+**Prioridad:** media (pedido de Dirección del 2026-12-06) · DL-119 (reemplaza, en este punto, «para cambiarlos se edita
+la receta y se vuelve a agregar») · DL-121 · DL-191 (el Recetario de BE y RP-24) · DL-108 · REG-06-105 · **Estado:**
+programada en `nutricion/recetas-editables-en-el-plan`, sin integrar · a ratificar por Dirección.
+
+**Qué pidió Dirección.** «Todo lo que está pre hecho no pasa como una lista cuando lo utilizamos… la idea es usarlo de
+preset… pero una vez lo ponemos en la planificación… que podamos editarlo, ya sea cantidades de alimentos o… todo en
+general… los presets tienen sentido cuando se pueden modificar para adaptarlos para la persona… obvio sin modificar el
+preset original.»
+
+**Qué dice el legajo.** DL-119: la opción que nace de una receta lleva los ingredientes de una porción, que arma el
+servidor; si la entrada trae ítems, se rechaza (`RECIPE_OPTION_ITEMS_FROM_RECIPE`), y en el editor se ven en lectura:
+para cambiarlos se edita la receta. Las plantillas de plan y los presets de Entrenamiento ya se copian editables; la
+opción de receta era el único caso cerrado.
+
+**Lo programado.**
+- **Contrato (aditivo).** Una opción con `recipeVersionId` puede traer sus ítems: se guardan tal cual, normalizados y
+  validados como los de cualquier opción (catálogo disponible, medida casera, topes). Sin ítems, el servidor arma la
+  porción como siempre: un cliente anterior sigue andando, y así el editor la restablece. `RECIPE_OPTION_ITEMS_FROM_RECIPE`
+  deja de emitirse. La lectura del profesional (API-NUT-07, 09, 10 y 12) suma, en una extensión
+  (`RecetaDeOpcionDelProfesionalSchema`), `origin` (`OWN` o `BE_RECIPE_BOOK`) y `adapted`. `RecetaDeOpcionSchema` y lo
+  que lee la APK no cambian (DL-121; `lecturas-de-las-apk.int-spec.ts` sigue en verde).
+- **Adaptada.** El servidor anota en el contenido de la opción (`recipeAdapted`, JSON, sin migración) si sus ítems
+  difieren de la porción de su versión: otro alimento, otra cantidad o unidad, otro estado, una nota, uno más o uno menos.
+  El orden y la medida casera no cuentan. La misma cuenta (`opcionAdaptada`, en el dominio) la hace el editor en vivo.
+- **La receta no cambia.** `VersionDeReceta` es de solo agregar y la adaptación vive solo en el plan. Un alimento que está
+  en la receta conserva la versión del catálogo que ella cita (aunque cambie su cantidad o su lugar); uno sumado toma la
+  vigente al activar, como en cualquier opción. La instantánea cruza cada ítem por su identidad, no por su lugar, y sigue
+  congelando la receta (nombre, versión, descripción y pasos): la persona ve los ítems adaptados con la foto y los pasos de
+  la receta, y sus macros previstos salen de esos ítems.
+- **En el editor del plan.** La opción de receta muestra sus ítems en la misma tabla editable que las demás (cantidad,
+  unidad, estado, nota, quitar y «Agregar ítem»); arriba, «De la receta «X» (vN) · Mis recetas» o «· Recetario de BE» y,
+  si cambió, «Adaptada para esta persona» con «Volver a la receta», que la deja sin ítems para que el guardado arme la
+  porción de nuevo. «Usar la versión N» avisa, sin un cuadro de confirmación, que deja de lado la adaptación. Los totales
+  salen de los ítems. La foto sigue siendo la de la receta: cargarla desde el plan la cambia en Mis recetas, y se dice.
+- **Pruebas.** Dominio (`receta-adaptada.test.ts`), website (`receta-en-el-plan`, `rangos-de-nutricion`, `editores`,
+  `editores-cierre`, `es-lo-que-mande`) e integración (`registro-de-comidas.int-spec.ts`: un cliente sin ítems, la
+  opción adaptada, la instantánea con un ítem sumado y otro movido, «Volver a la receta» y la receta sin cambios).
+
+**Lo que queda anotado.** La plantilla de BE de Entrenamiento aplicada a un plan (API-TPB-02, DL-199) no guarda su
+origen (`origenDePlantilla` queda en `null`). Guardarlo pide decidir cómo va en `templateOrigin`, que hoy es
+`{ templateId, templateVersionId }` de una plantilla propia y lo lee la nota de origen del editor: no se hizo acá.
+
+**A ratificar por Dirección.**
+1. Que una opción de receta se pueda editar en el plan y que la receta (y su versión) nunca cambie por eso.
+2. Que «adaptada» la vea solo el profesional: la persona ve los ítems de su plan, con la foto y los pasos de la receta,
+   sin una marca (los pasos pueden nombrar cantidades de la receta original).
+3. Que el orden de los ítems y la medida casera no cuenten como adaptación, y una nota sí.
+4. Que quitar todos los ítems de una opción de receta la devuelva a la porción al guardar (es lo mismo que «Volver a la
+   receta»).

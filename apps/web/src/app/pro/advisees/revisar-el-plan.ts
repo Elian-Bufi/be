@@ -52,15 +52,15 @@ type ItemDeLaRevision = { readonly quantity: unknown };
 type DiaDeLaRevision = { readonly meals: readonly { readonly options: readonly { readonly recipeVersionId?: string | null; readonly items: readonly ItemDeLaRevision[] }[] }[] };
 
 /**
- * Nutrición: cada ítem sin cantidad, en el orden de la estructura. Las opciones de receta no cuentan: sus ítems son los
- * de una porción de la receta, que arma la API.
+ * Nutrición: cada ítem sin cantidad, en el orden de la estructura. Desde DL-228 cuentan también los de una opción de
+ * receta: se editan para la persona, y se puede dejar uno sin cantidad. Una de receta sin ítems no tiene nada que contar
+ * (la porción la arma la API al guardar).
  */
 export function loQueQuedaSinCompletarEnNutricion(dias: readonly DiaDeLaRevision[]): Lugar[] {
   const r: Lugar[] = [];
   dias.forEach((d, i) =>
     d.meals.forEach((m, j) =>
       m.options.forEach((o, k) => {
-        if (o.recipeVersionId) return;
         o.items.forEach((it, l) => {
           if (it.quantity === null || it.quantity === undefined) r.push({ code: INCOMPLETO.sinCantidad, path: `dayTypes[${i}].meals[${j}].options[${k}].items[${l}].quantity` });
         });
