@@ -75,6 +75,7 @@ import {
   tramoInicial,
   type Periodo,
 } from './armado-reglas';
+import { CampoDeFecha } from '../../../../components/campo-de-fecha';
 import './informe.css';
 
 const SelectorDeGraficos = dynamic(() => import('../seguimiento/selector-de-graficos').then((m) => m.SelectorDeGraficos), { ssr: false, loading: () => null });
@@ -1083,10 +1084,13 @@ function Decision({
           <textarea id="informe-que-cambia" rows={3} maxLength={2000} value={d.nextAction.description} onChange={(e) => onCambiar({ ...d, nextAction: { ...d.nextAction, description: e.target.value } })} />
         </div>
         {d.result !== 'FINALIZE' ? (
-          <div className="campo">
-            <label htmlFor="informe-proxima">Próxima revisión</label>
-            <input id="informe-proxima" type="date" value={d.nextAction.nextReviewAt ?? ''} onChange={(e) => onCambiar({ ...d, nextAction: { ...d.nextAction, nextReviewAt: e.target.value || null } })} />
-          </div>
+          <CampoDeFecha
+            id="informe-proxima"
+            etiqueta="Próxima revisión"
+            value={d.nextAction.nextReviewAt ?? ''}
+            vaciable
+            onChange={(fecha) => onCambiar({ ...d, nextAction: { ...d.nextAction, nextReviewAt: fecha || null } })}
+          />
         ) : null}
         <div className={`informe__listo${listo ? ' informe__listo--si' : ''}`} role="status" data-lo-que-falta={falta.length}>
           <p>
