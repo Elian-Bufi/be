@@ -225,7 +225,7 @@ export const COPY_DISTRIBUCION = {
   equilibrios: 'Equilibrios',
   equilibriosQueEs: 'Pares lado a lado, con sus series por semana. Ubican, no califican: la decisión es tuya.',
   estructuras: 'Estructuras',
-  estructurasQueEs: 'Repartos típicos para arrancar una fase. Se aplican desde «Modelos» y no traen ejercicios.',
+  estructurasQueEs: 'Repartos típicos para arrancar una fase. Se aplican desde «Plantillas» y no traen ejercicios.',
   aCuidar: 'Zonas a cuidar',
   aCuidarQueEs: (declarado: string) => `Declaró dolor o una lesión en: ${declarado}. Se marcan los músculos cercanos; ubica, no indica.`,
   avisoDelEjercicio: (zonas: string) => `Trabaja ${zonas}, cerca de lo que declaró en su formulario.`,

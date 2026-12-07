@@ -507,8 +507,9 @@ it('TEST-CT (WP-04): se ejercitan éxitos y errores de NUT e INT-NUT-01', async 
   await pro.post(`/api/v1/nutrition/reviews/${rev.body.data.reviewId}/apply`).send({ expectedVersion: 'v1' }).expect(200);
   await pro.post(`/api/v1/nutrition/reviews/${rev.body.data.reviewId}/apply`).send({ expectedVersion: 'v1' }).expect(409);
   await pro.post(`/api/v1/nutrition/reviews/${ajeno}/apply`).send({ expectedVersion: 'v1' }).expect(404);
-  // AJUSTAR con un borrador ya abierto: la continuidad no se puede aplicar (UC-I06 E02).
-  await pro.post(`/api/v1/advisees/${c.ase.id}/nutrition/plans`).send({ objectiveVersionId: c.objectiveVersionId, basedOnPlanId: b.planId }).expect(201);
+  // AJUSTAR con un borrador ya abierto (con trabajo empezado: una copia sin tocar de la vigente no frena, DL-232 D-2): la
+  // continuidad no se puede aplicar (UC-I06 E02).
+  await pro.post(`/api/v1/advisees/${c.ase.id}/nutrition/plans`).send({ objectiveVersionId: c.objectiveVersionId, initialStructure: { dayTypes: [{ label: 'Día habitual', meals: [] }] } }).expect(201);
   const ajuste = await pro.post(`/api/v1/advisees/${c.ase.id}/nutrition/reviews`).send(cuerpoDeRevision(evidencia, 'ADJUST')).expect(201);
   await pro.post(`/api/v1/nutrition/reviews/${ajuste.body.data.reviewId}/apply`).send({ expectedVersion: 'v1' }).expect(422);
   // Revisar sin seguimiento abierto: REVIEW_NOT_ALLOWED.
@@ -878,8 +879,9 @@ it('TEST-CT (WP-06, tramos 3 y 4): se ejercitan éxitos y errores de la ejecuci�
   await aplicar(mantener.reviewId).expect(200);
   await aplicar(mantener.reviewId).expect(409); // REVIEW_ALREADY_APPLIED
   await aplicar(ajeno).expect(404);
-  // AJUSTAR con un borrador ya abierto: la continuidad no se aplica (UC-I06 E02).
-  await pro.post(`/api/v1/advisees/${c.ase.id}/training/plans`).send({ objectiveVersionId: c.objectiveVersionId, basedOnPlanId: c.planId }).expect(201);
+  // AJUSTAR con un borrador ya abierto (con trabajo empezado: una copia sin tocar de la vigente no frena, DL-232 D-2): la
+  // continuidad no se aplica (UC-I06 E02).
+  await pro.post(`/api/v1/advisees/${c.ase.id}/training/plans`).send({ objectiveVersionId: c.objectiveVersionId }).expect(201);
   const ajuste = (await pro.post(revisiones).send(revision('ADJUST')).expect(201)).body.data;
   await aplicar(ajuste.reviewId).expect(422); // CONTINUITY_ACTION_NOT_APPLICABLE
   // Cerrar el seguimiento: ya no hay qué revisar ni dónde registrar.

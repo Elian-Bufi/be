@@ -34,7 +34,7 @@ export const COPY_PRESETS_POR_NIVEL = {
   notas: 'las notas de los ejercicios y de sus series, que pueden nombrar a la persona',
   referencia: 'la referencia del % RM, que es de cada persona',
   anotaciones: 'las anotaciones de la fase, que son tuyas sobre esta persona',
-  conSemanas: 'Esta fase está organizada en semanas (microciclos): no se guarda como modelo. Copiala con «Duplicar la fase».',
+  conSemanas: 'Esta fase está organizada en semanas (microciclos): no se guarda como plantilla. Copiala con «Duplicar la fase».',
   sinSesiones: 'La fase todavía no tiene sesiones.',
   sinEjercicios: 'La sesión todavía no tiene ejercicios.',
 } as const;

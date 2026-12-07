@@ -185,11 +185,14 @@ describe('D2 · corregir un plan activado emite una sucesora (DL-047; UC-P10 V07
     expect(sucesora.body.data).toMatchObject({ state: 'DRAFT', predecessorPlanId: c.planId });
     // Los nodos conservan su identificador: la ingesta registrada contra la versión anterior sigue siendo reconstruible.
     expect(sucesora.body.data.dayTypes[0].meals[0].mealId).toBe(c.dia.meals[0].mealId);
-    const segundo = await conSesion(app, c.pro.token).post(`/api/v1/advisees/${c.ase.id}/nutrition/plans`).send({ objectiveVersionId: c.objectiveVersionId, basedOnPlanId: c.planId }).expect(409);
-    expect(segundo.body.error.code).toBe('RESOURCE_CONFLICT');
+    // Un solo borrador por plan. La primera sigue siendo una copia sin tocar de la vigente: pedir otra la descarta y queda
+    // una sola (DL-232 D-2); con trabajo empezado, frena con RESOURCE_CONFLICT (`borrador-sin-tocar.int-spec.ts`).
+    const segundo = (await conSesion(app, c.pro.token).post(`/api/v1/advisees/${c.ase.id}/nutrition/plans`).send({ objectiveVersionId: c.objectiveVersionId, basedOnPlanId: c.planId }).expect(201)).body.data;
+    expect((await prisma.versionDePlanNutricional.findUniqueOrThrow({ where: { id: sucesora.body.data.planId } })).estado).toBe('DESCARTADA');
+    expect(await prisma.versionDePlanNutricional.count({ where: { plan: { asesoradoId: c.ase.id }, estado: 'BORRADOR' } })).toBe(1);
     // Corregir la sucesora (el error del profesional) y activarla: el asesorado pasa a ver la nueva y la anterior queda intacta.
-    const corregida = await patchConSesion(app, c.pro.token, `/api/v1/nutrition/plans/${sucesora.body.data.planId}`)
-      .send({ expectedVersion: sucesora.body.data.version, changes: { dayTypes: [{ ...sucesora.body.data.dayTypes[0], order: undefined, meals: sucesora.body.data.dayTypes[0].meals.map(sinSalida) }] } })
+    const corregida = await patchConSesion(app, c.pro.token, `/api/v1/nutrition/plans/${segundo.planId}`)
+      .send({ expectedVersion: segundo.version, changes: { dayTypes: [{ ...segundo.dayTypes[0], order: undefined, meals: segundo.dayTypes[0].meals.map(sinSalida) }] } })
       .expect(200);
     await activar(app, c.pro, corregida.body.data.planId, corregida.body.data.version).expect(200);
     const anterior = await prisma.versionDePlanNutricional.findUniqueOrThrow({ where: { id: c.planId }, include: { instantanea: true } });

@@ -30,7 +30,9 @@ import {
   type GraficoDeLaRevision,
 } from '@be/domain';
 import dynamic from 'next/dynamic';
-import { useId, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useId, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { Enlace } from '../../../../components/enlace';
 import { Cargando } from '../../../../components/estados';
 import type { Resultado } from '../../../../lib/api';
 import { rangoCivil } from '../../../../lib/formato';
@@ -38,8 +40,9 @@ import { AreaDeTexto } from '../revision-en-preparacion';
 import { ProveedorDeUnGrafico } from './contexto';
 import { GraficoDeLaTarjetaEnPantalla } from './resumen-area';
 import { GraficoDelResumenDelArea } from '../resumen-del-area/adjunto';
-import { moverEnLaLista, tituloEnLaBandeja } from '../resumen-del-area/bandeja';
+import { graficosDeLaBandeja, moverEnLaLista, tituloEnLaBandeja, useBandeja } from '../resumen-del-area/bandeja';
 import { BotonesDeOrden, idDeLaClave, useAnuncioDelOrden } from '../resumen-del-area/orden-de-los-graficos';
+import { hrefDeAnalizar, loNuevoDeLaBandeja, sumarAlFinal } from './lo-nuevo-de-la-bandeja';
 
 type Area = 'NUTRICION' | 'ENTRENAMIENTO';
 
@@ -57,6 +60,12 @@ interface Lectura {
 
 /** Un gráfico que se puede elegir: de la tarjeta, del Resumen o de Analizar (con lo que lo define). */
 type Candidato = Pick<GraficoAdjunto, 'chart' | 'graph' | 'omittedLayers'>;
+
+/** Lo que define a un gráfico que llegó de la bandeja, como candidato (sin su período ni su nota). */
+const comoCandidato = (g: GraficoAdjunto): Candidato => ({ chart: g.chart, ...(g.graph ? { graph: g.graph } : {}), ...(g.omittedLayers ? { omittedLayers: g.omittedLayers } : {}) });
+/** Los que llegan de la bandeja y no están ya entre los de la tarjeta: los del Resumen del área y los de Analizar. */
+const esDeLaBandeja = (g: Pick<GraficoAdjunto, 'chart'>): boolean => g.chart === 'ANALYSIS' || esDelResumenDelArea(g.chart);
+
 
 /** Revisión del PR 376: lo que el gráfico adjunto no dibuja de lo que se veía en Analizar, para que nadie busque una banda que no está. */
 function SinLasCapas({ g }: { g: Pick<GraficoAdjunto, 'omittedLayers'> }) {
@@ -137,18 +146,42 @@ export function EleccionDeGraficos({
   area: Area;
   periodo: { readonly start: string; readonly end: string };
   valor: readonly GraficoAdjunto[];
-  onCambiar: (siguiente: GraficoAdjunto[]) => void;
+  /** El estado del formulario: también acepta una función, para sumar lo nuevo de la bandeja sobre lo último elegido. */
+  onCambiar: Dispatch<SetStateAction<GraficoAdjunto[]>>;
   lectura: Lectura;
   errores: Readonly<Record<string, string | undefined>>;
 }) {
   const ayuda = useId();
+  // La página de la revisión: «Ir a Analizar» lleva su vuelta (revisión del PR 377).
+  const parametros = useSearchParams();
   const lleno = valor.length >= MAXIMO_DE_GRAFICOS_ADJUNTOS;
   const deLaBandeja = { asesoradoId: lectura.asesoradoId, area };
   const { anuncio, anunciar } = useAnuncioDelOrden();
   // DL-221: los que llegaron de la bandeja del Resumen del área se ofrecen también, después de los de la Vista general;
   // desde el pedido del 2026-12-04, también los de Analizar.
-  const [deLaBandejaAlEmpezar] = useState<readonly Candidato[]>(() => valor.filter((g) => g.chart === 'ANALYSIS' || esDelResumenDelArea(g.chart)).map((g) => ({ chart: g.chart, ...(g.graph ? { graph: g.graph } : {}), ...(g.omittedLayers ? { omittedLayers: g.omittedLayers } : {}) })));
+  const [deLaBandejaAlEmpezar, setDeLaBandejaAlEmpezar] = useState<readonly Candidato[]>(() => valor.filter(esDeLaBandeja).map(comoCandidato));
   const candidatos: readonly Candidato[] = [...DE_LA_TARJETA[area].map((chart): Candidato => ({ chart })), ...deLaBandejaAlEmpezar];
+
+  // Pedido de Elián del 2026-12-07: si la bandeja de esta pestaña gana gráficos con el formulario abierto, se suman al
+  // final, como candidatos y elegidos, hasta el tope; lo elegido no se toca. Lo que estaba en la bandeja al abrirse cuenta
+  // como visto: lo que el profesional sacó del formulario no vuelve. La bandeja vive en la memoria de la pestaña: lo que se
+  // elija en otra pestaña no llega acá (revisión del PR 377).
+  const vistos = useRef<Set<string> | null>(null);
+  if (vistos.current === null) vistos.current = new Set([...valor, ...graficosDeLaBandeja(lectura.asesoradoId, area)].map((g) => claveDelGraficoAdjunto(g)));
+  const bandeja = useBandeja(lectura.asesoradoId, area);
+  const releerLaBandeja = useCallback(() => {
+    const yaVistos = vistos.current;
+    if (!yaVistos) return;
+    const nuevos = loNuevoDeLaBandeja(yaVistos, graficosDeLaBandeja(lectura.asesoradoId, area));
+    if (nuevos.length === 0) return;
+    for (const g of nuevos) yaVistos.add(claveDelGraficoAdjunto(g));
+    const nuevosCandidatos = nuevos.filter(esDeLaBandeja).map(comoCandidato);
+    if (nuevosCandidatos.length > 0) setDeLaBandejaAlEmpezar((xs) => [...xs, ...nuevosCandidatos.filter((c) => !xs.some((x) => claveDelGraficoAdjunto(x) === claveDelGraficoAdjunto(c)))]);
+    onCambiar((antes) => sumarAlFinal(antes, nuevos));
+  }, [lectura.asesoradoId, area, onCambiar]);
+  useEffect(() => {
+    releerLaBandeja();
+  }, [bandeja, releerLaBandeja]);
   const conAnalizar = deLaBandejaAlEmpezar.some((g) => g.chart === 'ANALYSIS');
   const conResumen = deLaBandejaAlEmpezar.some((g) => g.chart !== 'ANALYSIS');
   const elegidoDe = (c: Candidato): GraficoAdjunto | null => valor.find((g) => claveDelGraficoAdjunto(g) === claveDelGraficoAdjunto(c)) ?? null;
@@ -163,6 +196,11 @@ export function EleccionDeGraficos({
       </legend>
       <p className="nota" id={ayuda}>
         {deDonde}, {rangoCivil(periodo.start, periodo.end)}. Cada uno con una nota corta: qué se ve ahí. Quedan con la revisión y se vuelven a dibujar al abrirla, con el acceso de ese momento; el primero se ve abierto.
+      </p>
+      {/* Pedido de Elián del 2026-12-07: cómo se suman los de Analizar, dicho acá, con el camino. */}
+      <p className="nota graficos-de-la-revision__de-analizar" data-como-sumar-de-analizar>
+        Para sumar gráficos de Analizar, tocá «Para la revisión» en cada uno antes de empezar la revisión.{' '}
+        <Enlace href={hrefDeAnalizar(lectura.asesoradoId, periodo, parametros)}>Ir a Analizar</Enlace>
       </p>
       <ul className="graficos-de-la-revision__lista">
         {candidatos.map((c) => {

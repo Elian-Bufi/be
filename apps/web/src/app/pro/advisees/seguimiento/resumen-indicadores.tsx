@@ -18,6 +18,7 @@
  * la cabecera de la sección; qué hay en el período se reintenta arriba del Resumen, con lo demás que faltó (bloque 5).
  */
 import {
+  baseDeLaMediaDelIndicador,
   COPY_PISTAS,
   claseEnPalabras,
   definicionDeMetrica,
@@ -323,8 +324,14 @@ function ValorDelIndicador({
           </span>
         ) : null}
       </div>
-      <p className="indicador__regla">
-        {deTomas ? `${REGLA[definicion.resumenDePeriodo]}: ${ultimo ? formato.fecha(ultimo.date) : '—'}` : REGLA[definicion.resumenDePeriodo]}
+      <p className="indicador__regla" data-base-del-indicador>
+        {deTomas
+          ? `${REGLA[definicion.resumenDePeriodo]}: ${ultimo ? formato.fecha(ultimo.date) : '—'}`
+          : // Crítica externa del 2026-12-07: la media de los días dice su base al lado del número, con los subtotales que
+            // cuenta (la tarjeta de Nutrición no los cuenta); antes solo lo decía «Cómo se cuenta».
+            definicion.resumenDePeriodo === 'MEDIA_DE_DIAS_CON_DATOS' && r.dias !== null
+            ? baseDeLaMediaDelIndicador(r.n, r.parciales)
+            : REGLA[definicion.resumenDePeriodo]}
       </p>
       {/* TB-04 (DL-163 D-5): más alto, con la tira que lleva el estado de cada día; la descripción no cambia. */}
       {/* DL-209: en el registro diario, lo anterior a compartir no se dibuja (como lo anterior al vínculo de un área). */}
