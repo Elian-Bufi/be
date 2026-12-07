@@ -140,20 +140,16 @@ export function ComparadorDeFotos({
           <Foto foto={fotoDespues ? foto(fotoDespues) : { estado: 'retirada' }} alt={COPY_FOTOS_DE_CHEQUEO.fotoDe(NOMBRE_DE_LA_POSE[pose], fechaDespues ? fechaCorta(fechaDespues) : '')} rotulo={fechaDespues ? C.despues(fechaCorta(fechaDespues)) : null} />
           <p className="comparador-de-fotos__vacio">{C.unSoloChequeo}</p>
         </div>
-      ) : modo === 'lado-a-lado' ? (
-        <figure className="comparador-de-fotos__lado-a-lado" aria-label={C.ladoALadoParaLeer(fechaCorta(fechaAntes), fechaCorta(fechaDespues))}>
-          <Foto foto={fotoAntes ? foto(fotoAntes) : { estado: 'retirada' }} alt={COPY_FOTOS_DE_CHEQUEO.fotoDe(NOMBRE_DE_LA_POSE[pose], fechaCorta(fechaAntes))} rotulo={C.antes(fechaCorta(fechaAntes))} />
-          <Foto foto={fotoDespues ? foto(fotoDespues) : { estado: 'retirada' }} alt={COPY_FOTOS_DE_CHEQUEO.fotoDe(NOMBRE_DE_LA_POSE[pose], fechaCorta(fechaDespues))} rotulo={C.despues(fechaCorta(fechaDespues))} />
-        </figure>
       ) : (
-        <Cortina
-          antes={fotoAntes ? foto(fotoAntes) : { estado: 'retirada' }}
-          despues={fotoDespues ? foto(fotoDespues) : { estado: 'retirada' }}
-          fechaAntes={fechaCorta(fechaAntes)}
-          fechaDespues={fechaCorta(fechaDespues)}
-          pose={NOMBRE_DE_LA_POSE[pose]}
-          valor={cortina}
-          alMover={setCortina}
+        <DosFotos
+          pose={pose}
+          antes={{ fotoId: fotoAntes, fecha: fechaAntes }}
+          despues={{ fotoId: fotoDespues, fecha: fechaDespues }}
+          foto={foto}
+          pedirFotos={pedirFotos}
+          modo={modo}
+          cortina={cortina}
+          alMoverLaCortina={setCortina}
         />
       )}
 
@@ -175,6 +171,60 @@ export function ComparadorDeFotos({
       </div>
     </section>
   );
+}
+
+/** Una foto de una comparación: su id (`null` si ya no está) y la fecha del chequeo (`AAAA-MM-DD`). */
+export interface FotoDeLaComparacion {
+  readonly fotoId: string | null;
+  readonly fecha: string;
+}
+
+/**
+ * Dos fotos de una pose, lado a lado o con la cortina, sin elegir nada: la comparación que un informe guardó (la pose, los
+ * dos ids y sus fechas) y que vuelve a dibujar con el acceso de hoy. Una foto que ya no está (borrada, de un permiso
+ * retirado) se ve «Foto retirada», nunca otra. Pide sus fotos y las vuelve a pedir antes de que venza su ruta. La cortina
+ * es controlada si se pasa `alMoverLaCortina`; si no, la maneja sola.
+ */
+export function DosFotos({
+  pose,
+  antes,
+  despues,
+  foto,
+  pedirFotos,
+  modo,
+  cortina,
+  alMoverLaCortina,
+}: {
+  pose: PoseDeChequeo;
+  antes: FotoDeLaComparacion;
+  despues: FotoDeLaComparacion;
+  foto: (fotoId: string) => FotoDelComparador;
+  pedirFotos: (fotoIds: readonly (string | null | undefined)[]) => void;
+  modo: ModoDeComparar;
+  cortina?: number;
+  alMoverLaCortina?: (valor: number) => void;
+}) {
+  const [propia, setPropia] = useState(cortina ?? 50);
+  const valor = alMoverLaCortina ? (cortina ?? 50) : propia;
+  const mover = alMoverLaCortina ?? setPropia;
+  useEffect(() => {
+    pedirFotos([antes.fotoId, despues.fotoId]);
+    const revisar = setInterval(() => pedirFotos([antes.fotoId, despues.fotoId]), REVISAR_LAS_RUTAS_MS);
+    return () => clearInterval(revisar);
+  }, [antes.fotoId, despues.fotoId, pedirFotos]);
+  const deAntes = antes.fotoId ? foto(antes.fotoId) : ({ estado: 'retirada' } as const);
+  const deDespues = despues.fotoId ? foto(despues.fotoId) : ({ estado: 'retirada' } as const);
+  const a = fechaCorta(antes.fecha);
+  const d = fechaCorta(despues.fecha);
+  if (modo === 'lado-a-lado') {
+    return (
+      <figure className="comparador-de-fotos__lado-a-lado" aria-label={C.ladoALadoParaLeer(a, d)}>
+        <Foto foto={deAntes} alt={COPY_FOTOS_DE_CHEQUEO.fotoDe(NOMBRE_DE_LA_POSE[pose], a)} rotulo={C.antes(a)} />
+        <Foto foto={deDespues} alt={COPY_FOTOS_DE_CHEQUEO.fotoDe(NOMBRE_DE_LA_POSE[pose], d)} rotulo={C.despues(d)} />
+      </figure>
+    );
+  }
+  return <Cortina antes={deAntes} despues={deDespues} fechaAntes={a} fechaDespues={d} pose={NOMBRE_DE_LA_POSE[pose]} valor={valor} alMover={mover} />;
 }
 
 /** Las tres poses como pestañas: flechas, Inicio y Fin mueven el foco y eligen (WAI-ARIA, pestañas con activación automática). */

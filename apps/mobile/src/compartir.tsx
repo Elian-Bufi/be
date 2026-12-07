@@ -277,25 +277,37 @@ export function LoQueVeDeOtrasAreas({ token, propuesta, profesionalId, nombre, a
     cambio.limpiar();
     setAbierto(null);
   };
+  // DL-235: las fotos de chequeo van con su propio rótulo: no son «de tus otras áreas», y su permiso va aparte.
+  const deOtrasAreas = interruptores.filter((i) => i.cosa.kind !== 'CHECK_IN_PHOTOS');
+  const deFotos = interruptores.filter((i) => i.cosa.kind === 'CHECK_IN_PHOTOS');
   return (
     <View style={estilos.bloque}>
-      <Text style={estilos.rotulo}>{C.queVeDeOtrasAreas}</Text>
-      {interruptores.map((i) => (
-        <FilaConInterruptor
-          key={i.cosa.key}
-          rotulo={i.rotulo}
-          detalle={i.porQueNo ?? i.estado}
-          prendido={i.prendido}
-          deshabilitado={!i.habilitado || cambio.enviando}
-          ocupado={cambio.enviando && abierto?.i.cosa.key === i.cosa.key}
-          etiqueta={etiquetaDelInterruptor(i, nombre)}
-          sugerencia={sugerenciaDelInterruptor(i)}
-          onPress={() => {
-            cambio.limpiar();
-            setAbierto({ que: i.prendido ? 'retirar' : 'dar', i });
-          }}
-        />
-      ))}
+      {[
+        { rotulo: C.queVeDeOtrasAreas, lista: deOtrasAreas },
+        { rotulo: C.interruptorDeFotos, lista: deFotos },
+      ].map(({ rotulo, lista }) =>
+        lista.length === 0 ? null : (
+          <View key={rotulo} style={estilos.lista}>
+            <Text style={estilos.rotulo}>{rotulo}</Text>
+            {lista.map((i) => (
+              <FilaConInterruptor
+                key={i.cosa.key}
+                rotulo={i.rotulo}
+                detalle={i.porQueNo ?? i.estado}
+                prendido={i.prendido}
+                deshabilitado={!i.habilitado || cambio.enviando}
+                ocupado={cambio.enviando && abierto?.i.cosa.key === i.cosa.key}
+                etiqueta={etiquetaDelInterruptor(i, nombre)}
+                sugerencia={sugerenciaDelInterruptor(i)}
+                onPress={() => {
+                  cambio.limpiar();
+                  setAbierto({ que: i.prendido ? 'retirar' : 'dar', i });
+                }}
+              />
+            ))}
+          </View>
+        ),
+      )}
       <DialogoDeConfirmacion
         visible={abierto?.que === 'dar'}
         titulo={C.confirmarDar.titulo}

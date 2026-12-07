@@ -54,10 +54,12 @@ export class TareasController {
       return 0;
     });
     // DL-235: y las fotos de chequeo subidas que ningún chequeo usa (24 horas), con el mismo cuidado.
-    await this.medios.barrerFotosDeChequeoSueltas(ctx).catch((e: unknown) => {
-      this.registro.error(`barrido de fotos de chequeo sueltas fallido: ${nombreDelError(e)} (requestId ${ctx.requestId ?? '-'})`);
-      return 0;
-    });
+    await Promise.resolve()
+      .then(() => this.medios.barrerFotosDeChequeoSueltas(ctx))
+      .catch((e: unknown) => {
+        this.registro.error(`barrido de fotos de chequeo sueltas fallido: ${nombreDelError(e)} (requestId ${ctx.requestId ?? '-'})`);
+        return 0;
+      });
     return this.recordatorios.correr(pedido.slot ?? null, ctx);
   }
 }

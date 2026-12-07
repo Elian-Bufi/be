@@ -66,6 +66,9 @@ test('ComparadorDeFotos: pestañas de pose, «Lado a lado» y «Cortina», y una
   assert.match(c, /C\.fotoRetirada/);
   // Las rutas firmadas vencen: se vuelven a pedir.
   assert.match(c, /setInterval\(\(\) => pedirFotos/);
+  // El informe de la revisión vuelve a dibujar una comparación guardada (la pose, dos fotos y sus fechas), sin elegir nada.
+  assert.match(c, /export function DosFotos/);
+  assert.match(c, /antes\.fotoId \? foto\(antes\.fotoId\) : \(\{ estado: 'retirada' \} as const\)/);
 });
 
 test('la hoja de estilos del comparador usa solo tokens: ningún color escrito', () => {
