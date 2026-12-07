@@ -5,7 +5,6 @@ import {
   cierraSinAfirmar,
   codificarOcurrencia,
   estadoDeLaCorrida,
-  PREFIJO_DEL_CIERRE_POR_TOPE,
   RegistrarEventosDeTiempoRequestSchema,
   TOPE_DE_LA_SESION_DE_ENTRENAMIENTO_MS,
   type EventoDeTiempo,
@@ -15,7 +14,6 @@ import {
   type TipoDeEventoDeTiempo as TipoApi,
 } from '@be/domain';
 import type { OrigenDelInstante, Prisma, TipoDeEventoDeTiempo } from '@prisma/client';
-import { randomUUID } from 'node:crypto';
 import { tieneA3Vigente } from '../consentimiento/a3-del-titular';
 import type { ContextoDeSolicitud } from '../http/contexto';
 import { sinParametrosDeQuery } from '../http/validacion';
@@ -59,8 +57,8 @@ interface CorridaEnCurso {
 
 /**
  * DL-230: una corrida en curso pasó el tope si llegaron 12 horas desde que la API recibió su inicio. Con la hora en que
- * llegó, no con la que dice el teléfono: nunca se cierra antes de tiempo, aunque el reloj del teléfono esté adelantado
- * (si el inicio llegó tarde, la cierra la APK con sus relojes, que lo miden desde que empezó).
+ * llegó, no con la que dice el teléfono: nunca se da por terminada antes de tiempo, aunque el reloj del teléfono esté
+ * adelantado (si el inicio llegó tarde, la cierra la APK con sus relojes, que lo miden desde que empezó).
  */
 const pasoElTope = (c: CorridaEnCurso, ahora: Date): boolean => ahora.getTime() - c.inicioRecibido.getTime() >= TOPE_DE_LA_SESION_DE_ENTRENAMIENTO_MS;
 
@@ -84,9 +82,10 @@ const pasoElTope = (c: CorridaEnCurso, ahora: Date): boolean => ahora.getTime() 
  *   distintas nunca se restan. Lo decide el dominio, y PostgreSQL exige que la base del reloj acompañe al ancla.
  * - **DL-230 · el tope de 12 horas:** una sesión dura como máximo 12 horas desde que empezó. La APK la cierra sola, y el
  *   servidor también lo sostiene: lo marcado a 12 horas o más del inicio no se registra (la regla del dominio, en
- *   `aplicarEventos`), una corrida que pasó el tope no es «en curso» (API-TIE-04) y no impide empezar otra: al iniciar
- *   otra sesión, la que quedó abierta se cierra por el tope (`cerrarPorElTope`), sin afirmar cuándo terminó y con todo lo
- *   registrado intacto.
+ *   `aplicarEventos`), y una corrida que pasó el tope no es «en curso» (API-TIE-04) ni impide empezar otra (acá y en el
+ *   trigger de la base). El servidor no le escribe un cierre: la secuencia es del teléfono que la lleva, que puede tener
+ *   eventos de antes del tope sin subir. Esos se aceptan aunque lleguen después de empezada otra sesión, y el cierre por
+ *   el tope lo manda la APK con su propia secuencia.
  */
 @Injectable()
 export class TiemposDeSesionService {
@@ -120,7 +119,7 @@ export class TiemposDeSesionService {
         const registrados = (await eventosDeTiempo(tx, borrador.id)).map((f) => f.contenido as unknown as EventoDeTiempo);
         const { resultados, aRegistrar } = aplicarEventos(registrados, pedido.events, {
           prescripciones: new Set(sesion?.prescriptions.map((p) => p.prescriptionId) ?? []),
-          otraSesionEnCurso: inicia ? await this.otraSesionEnCurso(tx, actor.identidadId, borrador.id, ctx.momentoDeRecepcion, procedencia) : false,
+          otraSesionEnCurso: inicia ? await this.otraSesionEnCurso(tx, actor.identidadId, borrador.id, ctx.momentoDeRecepcion) : false,
         });
         // De a uno y en orden: cada fila sigue a la anterior (la base exige la secuencia sin huecos).
         for (const ev of aRegistrar) await guardarEvento(tx, borrador.id, actor.identidadId, ev, sesion, procedencia);
@@ -243,15 +242,10 @@ export class TiemposDeSesionService {
 
   /**
    * Otro borrador del mismo titular, sin ejecución registrada, con su sesión empezada y sin terminar. DL-230: la que pasó el
-   * tope de 12 horas no cuenta: se cierra por el tope acá mismo, bajo el cerrojo del titular, y no impide empezar esta.
+   * tope de 12 horas no cuenta, y no se le escribe nada (su secuencia es del teléfono que la lleva).
    */
-  private async otraSesionEnCurso(tx: Tx, asesoradoId: string, borradorId: string, ahora: Date, procedencia: unknown): Promise<boolean> {
-    let otra = false;
-    for (const corrida of await this.borradoresEnCurso(tx, asesoradoId, borradorId)) {
-      if (pasoElTope(corrida, ahora)) await cerrarPorElTope(tx, corrida.borradorId, asesoradoId, ahora, procedencia);
-      else otra = true;
-    }
-    return otra;
+  private async otraSesionEnCurso(tx: Tx, asesoradoId: string, borradorId: string, ahora: Date): Promise<boolean> {
+    return (await this.borradoresEnCurso(tx, asesoradoId, borradorId)).some((c) => !pasoElTope(c, ahora));
   }
 }
 
@@ -277,27 +271,4 @@ async function guardarEvento(tx: Tx, borradorId: string, asesoradoId: string, ev
       procedencia: procedencia as Prisma.InputJsonValue,
     },
   });
-}
-
-/**
- * DL-230: cierra por el tope la corrida abierta de un borrador del titular. Es el mismo cierre que «Dejarla incompleta»
- * (`SESSION_FINISHED` con `LEFT_INCOMPLETE`): no afirma cuándo terminó, deja las mediciones abiertas sin un fin inventado
- * y no toca nada de lo registrado (las series siguen en su borrador). Su identificador empieza con
- * `PREFIJO_DEL_CIERRE_POR_TOPE`, para que la APK diga por qué se cerró. El borrador se bloquea, como en cada escritura de
- * sus eventos; si la corrida ya se cerró mientras tanto, no hace nada.
- */
-async function cerrarPorElTope(tx: Tx, borradorId: string, asesoradoId: string, ahora: Date, procedencia: unknown): Promise<void> {
-  await tx.$queryRaw`SELECT 1 FROM "borrador_de_ejecucion_de_entrenamiento" WHERE "id" = ${borradorId}::uuid FOR UPDATE`;
-  const estado = estadoDeLaCorrida((await eventosDeTiempo(tx, borradorId)).map((f) => f.contenido as unknown as EventoDeTiempo));
-  if (estado.runId === null || estado.cierre !== null) return;
-  const cierre: EventoDeTiempo = {
-    type: 'SESSION_FINISHED',
-    resolution: 'LEFT_INCOMPLETE',
-    eventId: `${PREFIJO_DEL_CIERRE_POR_TOPE}-${randomUUID()}`,
-    runId: estado.runId,
-    sequence: estado.lastSequence + 1,
-    compoundActionId: null,
-    at: { civil: ahora.toISOString(), monotonic: null, source: 'DECLARED' },
-  };
-  await guardarEvento(tx, borradorId, asesoradoId, cierre, null, procedencia);
 }

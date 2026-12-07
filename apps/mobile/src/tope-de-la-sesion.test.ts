@@ -7,7 +7,8 @@ import { TEXTOS_DE_LA_SESION } from './textos-de-la-sesion';
 /**
  * DL-230 · el tope de 12 horas de una sesión de entrenamiento, en el teléfono y sin esperas reales: la app la cierra sola
  * (con la app abierta, al volver al frente o al abrirla después), sin inventar nada, y lo dice una vez. El reloj es el del
- * arranque, que sigue contando con la app cerrada; si el teléfono se reinicia, cuenta el civil.
+ * arranque, que sigue contando con la app cerrada; si el teléfono se reinicia, cuenta la hora del servidor desde que
+ * recibió el inicio, nunca el civil del teléfono.
  */
 const HORA = 3_600_000;
 const INICIO_CIVIL = Date.parse('2026-12-07T08:00:00.000Z');
@@ -67,7 +68,7 @@ const apiSinRed: ApiDelEntrenamiento = {
 
 type Programada = { hacer: () => void; ms: number };
 
-async function almacenAbierto(o: { datos: ReturnType<typeof plano>; reloj: RelojDePrueba; programadas?: Programada[] }) {
+async function almacenAbierto(o: { datos: ReturnType<typeof plano>; reloj: RelojDePrueba; programadas?: Programada[]; horaDelServidor?: () => number | null }) {
   let n = 0;
   const almacen = crearAlmacenDeEntrenamiento({
     almacen: o.datos,
@@ -75,6 +76,7 @@ async function almacenAbierto(o: { datos: ReturnType<typeof plano>; reloj: Reloj
     reloj: o.reloj.reloj,
     nuevoId: (p) => `${p}-${String(++n).padStart(6, '0')}`,
     programar: () => () => undefined,
+    ...(o.horaDelServidor ? { horaDelServidor: o.horaDelServidor } : {}),
     ...(o.programadas
       ? {
           programarLaRevisionDelTope: (hacer: () => void, ms: number) => {
@@ -134,11 +136,14 @@ describe('DL-230 · el tope de 12 horas en el teléfono', () => {
       const t = relojDePrueba();
       const datos = plano();
       const antes = await conLaSesionEmpezada(t, datos);
+      // La API confirmó el inicio un segundo después (su `receivedAt`).
+      antes.fijarTiemposDelServidor('borrador-1', corridaDe(antes), INICIO_CIVIL + 1000);
       await antes.escrituras();
-      // La app estuvo cerrada 13 horas. Si el teléfono se reinició, el ancla es otra y cuenta el reloj civil.
+      // La app estuvo cerrada 13 horas. Si el teléfono se reinició, el ancla es otra: cuenta la hora del servidor desde
+      // que recibió el inicio.
       t.avanzar(13 * HORA);
       if (reinicio) t.r.ancla = 'arranque-dos';
-      const despues = await almacenAbierto({ datos, reloj: t });
+      const despues = await almacenAbierto({ datos, reloj: t, horaDelServidor: () => INICIO_CIVIL + 13 * HORA });
       const eventos = corridaDe(despues);
       expect(eventos.slice(0, 2).map((e) => e.type)).toEqual(['SESSION_STARTED', 'EXERCISE_ACTIVATED']);
       expect(esCierrePorTope(eventos[eventos.length - 1]!)).toBe(true);
@@ -149,6 +154,30 @@ describe('DL-230 · el tope de 12 horas en el teléfono', () => {
       expect(otraVez.cerradasPorElTopeSinAvisar()).toHaveLength(1);
       expect(corridaDe(otraVez).filter(esCierrePorTope)).toHaveLength(1);
     }
+  });
+
+  test('revisión del PR 378: después de reiniciar, el reloj civil adelantado no la cierra antes de tiempo; la hora del servidor sí, a las 12 horas', async () => {
+    const t = relojDePrueba();
+    const datos = plano();
+    const antes = await conLaSesionEmpezada(t, datos);
+    antes.fijarTiemposDelServidor('borrador-1', corridaDe(antes), INICIO_CIVIL + 1000);
+    await antes.escrituras();
+    // Pasaron 2 horas de verdad; el teléfono se reinició y su reloj civil quedó 11 horas adelantado.
+    t.avanzar(2 * HORA);
+    t.r.ancla = 'arranque-dos';
+    t.r.civil += 11 * HORA;
+    let horaDelServidor: number | null = null;
+    const despues = await almacenAbierto({ datos, reloj: t, horaDelServidor: () => horaDelServidor });
+    // Sin la hora del servidor todavía, no se afirma nada; con ella, van 2 horas: no se cierra.
+    expect(despues.cerradasPorElTopeSinAvisar()).toEqual([]);
+    horaDelServidor = INICIO_CIVIL + 2 * HORA;
+    expect(despues.revisarElTope()).toEqual([]);
+    expect(despues.accion('borrador-1', { tipo: 'pausar' }).ok).toBe(true);
+    // A las 12 horas desde que la API recibió el inicio, sí.
+    horaDelServidor = INICIO_CIVIL + 1000 + 12 * HORA;
+    expect(despues.revisarElTope()).toEqual(['borrador-1']);
+    const eventos = corridaDe(despues);
+    expect(esCierrePorTope(eventos[eventos.length - 1]!)).toBe(true);
   });
 
   test('antes de las 12 horas no se cierra nada, y con la app abierta se revisa a lo sumo cada minuto', async () => {
@@ -166,7 +195,7 @@ describe('DL-230 · el tope de 12 horas en el teléfono', () => {
     expect(almacen.cerradasPorElTopeSinAvisar().map((s) => s.draftId)).toEqual(['borrador-1']);
   });
 
-  test('si la API la cerró por el tope (otro dispositivo empezó otra sesión), también se avisa acá', async () => {
+  test('si otro dispositivo la cerró por el tope, también se avisa acá', async () => {
     const t = relojDePrueba();
     const almacen = await conLaSesionEmpezada(t);
     const propios = corridaDe(almacen);

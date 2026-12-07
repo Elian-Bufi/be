@@ -91,16 +91,33 @@ export function transcurridoEntre(desde: InstanteDeEventoApi, hasta: InstanteDeE
   return duracionDeIntervalo(instanteDelEvento(desde), instanteDelEvento(hasta)).ms;
 }
 
-/** Si `instante` ya está a 12 horas o más del inicio de la corrida (DL-230). Sin poder afirmarlo, no. */
+/**
+ * Lo que pasó entre dos instantes medido solo con el reloj monotónico de la corrida: los dos con la misma ancla y la misma
+ * base. Ese reloj no se adelanta (a lo sumo se queda atrás, si el del proceso no contó un reposo). Con anclas distintas
+ * (otro dispositivo, el teléfono se reinició) o sin monotónico, `null`: el civil de dos momentos no alcanza, porque uno
+ * adelantado daría más tiempo del que pasó.
+ */
+export function transcurridoConElMismoReloj(desde: InstanteDeEventoApi, hasta: InstanteDeEventoApi): number | null {
+  const a = desde.monotonic;
+  const b = hasta.monotonic;
+  if (!a || !b || a.anchor !== b.anchor || a.clock !== b.clock) return null;
+  return b.ms >= a.ms ? b.ms - a.ms : null;
+}
+
+/**
+ * Si `instante` ya está a 12 horas o más del inicio de la corrida (DL-230), medido con el mismo reloj monotónico
+ * (`transcurridoConElMismoReloj`): el tope nunca llega antes de tiempo. Sin poder afirmarlo, no; la APK lo completa con
+ * la hora del servidor desde que confirmó el inicio, y la API no cuenta como en curso lo que empezó hace 12 horas.
+ */
 export function pasaElTope(inicio: InstanteDeEventoApi, instante: InstanteDeEventoApi): boolean {
-  const ms = transcurridoEntre(inicio, instante);
+  const ms = transcurridoConElMismoReloj(inicio, instante);
   return ms !== null && ms >= TOPE_DE_LA_SESION_DE_ENTRENAMIENTO_MS;
 }
 
 /**
- * DL-230: si la corrida de estos eventos está abierta (empezó y no terminó) y en `ahora` ya llegó al tope. La APK la cierra
- * entonces, aunque haya estado cerrada o sin red a las 12 horas: lo mide con el reloj desde el arranque o, si el teléfono
- * se reinició, con el civil.
+ * DL-230: si la corrida de estos eventos está abierta (empezó y no terminó) y en `ahora` ya llegó al tope, medido con el
+ * mismo reloj monotónico (`pasaElTope`). La APK la cierra entonces, aunque haya estado cerrada o sin red a las 12 horas:
+ * el reloj desde el arranque sigue contando con la app cerrada.
  */
 export function corridaQueLlegoAlTope(eventos: readonly EventoDeTiempo[], ahora: InstanteDeEventoApi): boolean {
   const estado = estadoDeLaCorrida(eventos);

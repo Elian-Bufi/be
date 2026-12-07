@@ -24,7 +24,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditoriaService } from '../plataforma/auditoria.service';
 import { IdempotenciaService, type ResultadoIdempotente } from '../plataforma/idempotencia.service';
 import type { ActorAutenticado } from '../sesion/sesion.guard';
-import { extraerBearer, TokensService } from '../sesion/tokens.service';
+import { extraerBearer, TokensService, vencimientoDelToken } from '../sesion/tokens.service';
 import { SolicitudesService } from '../vinculo/solicitudes.service';
 import { VinculosService } from '../vinculo/vinculos.service';
 import { EstadoDeCuentaService } from './estado-de-cuenta.service';
@@ -217,7 +217,7 @@ export class CierreService {
         versionDeControl: true,
         clase: true,
         // DL-229: como en SesionGuard, una sesión renovada vale hasta el último acceso de su cadena.
-        renovaciones: { orderBy: { accesoHasta: 'desc' }, take: 1, select: { accesoHasta: true } },
+        renovaciones: { orderBy: { accesoHasta: 'desc' }, take: 1, select: { accesoHasta: true, renovableHasta: true } },
         identidad: { select: { estadoOperativoDeCuenta: true, controlDeSesion: { select: { version: true } } } },
       },
     });
@@ -235,7 +235,7 @@ export class CierreService {
       throw errores.sesionRevocada();
     }
     if (sesion.estado !== 'ACTIVA') throw errores.sesionRevocada();
-    const expiraEn = vencimientoEfectivo(sesion.expiraEn, sesion.renovaciones[0]?.accesoHasta);
+    const expiraEn = vencimientoEfectivo(sesion.expiraEn, sesion.renovaciones[0], vencimientoDelToken(reclamos));
     if (expiraEn.getTime() <= Date.now()) throw errores.sesionExpirada();
     const version = sesion.identidad.controlDeSesion?.version;
     if (version !== reclamos.tv || sesion.versionDeControl !== reclamos.tv) throw errores.sesionRevocada();

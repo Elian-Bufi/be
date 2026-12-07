@@ -3,8 +3,9 @@
  * máximo 12 horas desde que empezó. La APK la cierra sola; el servidor lo sostiene también:
  * - lo marcado a 12 horas o más del inicio no se registra, salvo lo que solo cierra sin afirmar nada;
  * - lo marcado antes se acepta aunque llegue tarde (el teléfono estuvo sin red);
- * - una corrida que pasó el tope no está en curso (API-TIE-04) y no impide empezar otra: al empezar la otra, se cierra por
- *   el tope, sin afirmar cuándo terminó y con lo registrado intacto.
+ * - una corrida que pasó el tope no está en curso (API-TIE-04) y no impide empezar otra; el servidor no le escribe un
+ *   cierre (su secuencia es del teléfono), así lo que el teléfono marcó antes del tope se registra aunque llegue después
+ *   de empezada la otra, y la cierra el cierre por el tope que manda la APK.
  */
 import type { INestApplication } from '@nestjs/common';
 import { PREFIJO_DEL_CIERRE_POR_TOPE, ResultadoDeEventosResponseSchema, SesionEnCursoResponseSchema, TiemposDeSesionResponseSchema, type EventoDeTiempo, type TiemposDeSesion } from '@be/domain';
@@ -97,7 +98,7 @@ describe('DL-230 · el tope de 12 horas de una sesión de entrenamiento', () => 
     expect((await tiempos(plan, draftId)).events.map((e) => e.event.eventId)).toEqual([...antes.map((e) => e.eventId), incompleta.eventId, expect.stringMatching(new RegExp(`^${PREFIJO_DEL_CIERRE_POR_TOPE}-`))]);
   });
 
-  it('una corrida que pasó el tope no está en curso, y al empezar otra sesión se cierra por el tope; una de menos de 12 horas sigue impidiéndolo', async () => {
+  it('una corrida que pasó el tope no está en curso ni impide empezar otra, y su atraso de antes del tope se registra igual; una de menos de 12 horas sigue impidiéndolo', async () => {
     const plan = await planActivado('tope-en-curso');
     const d1 = (await abrirBorrador(app, plan.ase, await ocurrenciaDeHoy(app, plan.ase))).draftId;
     const d2 = (await abrirBorrador(app, plan.ase, await ocurrenciaDeHoy(app, plan.ase, 'piernas-b'))).draftId;
@@ -124,13 +125,32 @@ describe('DL-230 · el tope de 12 horas de una sesión de entrenamiento', () => 
     });
     // Para el titular ya no está en curso.
     expect(await enCurso(plan)).toBeNull();
-    // Y no impide empezar otra: la nueva se registra, y la olvidada queda cerrada por el tope.
+    // Y no impide empezar otra: la nueva se registra, y a la olvidada el servidor no le escribe nada (su secuencia es del
+    // teléfono que la lleva).
     const nueva = await registrar(plan, d2, corrida([{ s: 13 * HORA_S, evento: { type: 'SESSION_STARTED' } }], base, 'corrida-nueva'));
     expect(nueva.results.map((r) => r.status)).toEqual(['RECORDED']);
-    const olvidada = await tiempos(plan, d1);
-    expect(olvidada).toMatchObject({ state: 'LEFT_INCOMPLETE', finishedAt: null, session: { elapsed: { ms: null, quality: 'INCOMPLETE' } } });
-    expect(olvidada.events.map((e) => e.event.eventId)).toEqual([inicio!.eventId, expect.stringMatching(new RegExp(`^${PREFIJO_DEL_CIERRE_POR_TOPE}-`))]);
-    expect(olvidada.events[1]!.event).toMatchObject({ type: 'SESSION_FINISHED', resolution: 'LEFT_INCOMPLETE', sequence: 2, at: { monotonic: null, source: 'DECLARED' } });
+    expect((await tiempos(plan, d1)).events.map((e) => e.event.eventId)).toEqual([inicio!.eventId]);
+    expect(await enCurso(plan)).toMatchObject({ draftId: d2, runId: 'corrida-nueva' });
+    // El caso de la revisión del PR 378: en el gimnasio, sin señal, solo había subido el inicio. Lo que el teléfono marcó
+    // antes del tope llega después de empezada la otra sesión, con sus secuencias, y se registra entero.
+    const atraso = corrida(
+      [
+        { s: 10, evento: { type: 'EXERCISE_ACTIVATED', prescriptionId: prescripcionIdDe(EJ_A) } },
+        { s: HORA_S, evento: { type: 'REST_STARTED', restId: 'descanso-olvidado', prescriptionId: prescripcionIdDe(EJ_A), setIndex: 1 } },
+      ],
+      base,
+      'corrida-olvidada',
+      2,
+    );
+    expect((await registrar(plan, d1, atraso)).results.map((r) => r.status)).toEqual(['RECORDED', 'RECORDED']);
+    // Lo de después del tope, no; y el cierre por el tope que manda la APK cierra la olvidada con todo lo anterior intacto.
+    const tarde = corrida([{ s: 12 * HORA_S + 60, evento: { type: 'REST_FINISHED', restId: 'descanso-olvidado' } }], base, 'corrida-olvidada', 4);
+    expect((await registrar(plan, d1, tarde)).results.map((r) => r.reason)).toEqual(['SESSION_FINISHED']);
+    const incompleta: EventoDeTiempo = { type: 'MEASUREMENT_LEFT_INCOMPLETE', measurementId: 'descanso-olvidado', eventId: `medicion-${randomUUID()}`, runId: 'corrida-olvidada', sequence: 4, compoundActionId: null, at: { civil: new Date(base + 13 * HORA_MS).toISOString(), monotonic: null, source: 'DECLARED' } };
+    const cerrada = await registrar(plan, d1, [incompleta, cierrePorTope(base, 13 * HORA_S, 'corrida-olvidada', 5)]);
+    expect(cerrada.results.map((r) => r.status)).toEqual(['RECORDED', 'RECORDED']);
+    expect(cerrada.timing).toMatchObject({ state: 'LEFT_INCOMPLETE', finishedAt: null, session: { elapsed: { ms: null, quality: 'INCOMPLETE' } } });
+    expect((await tiempos(plan, d1)).events.map((e) => e.event.eventId)).toEqual([inicio!.eventId, ...atraso.map((e) => e.eventId), incompleta.eventId, expect.stringMatching(new RegExp(`^${PREFIJO_DEL_CIERRE_POR_TOPE}-`))]);
     expect(await enCurso(plan)).toMatchObject({ draftId: d2, runId: 'corrida-nueva' });
 
     // Una corrida de menos de 12 horas sigue en curso y sigue impidiendo empezar otra.

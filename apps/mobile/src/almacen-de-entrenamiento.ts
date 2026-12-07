@@ -41,19 +41,20 @@
 import {
   aplicarEventos,
   BorradorDeEjecucionSchema,
-  corridaQueLlegoAlTope,
   esCierrePorTope,
   EventoDeTiempoSchema,
   mismoEvento,
   notacionDe,
   TOPE_DE_LA_SESION_DE_ENTRENAMIENTO_MS,
-  transcurridoEntre,
+  transcurridoConElMismoReloj,
   SerieEjecutadaSchema,
   SesionConObjetivosSchema,
   type BorradorDeEjecucion,
   type ClienteBe,
   type ContextoDeEventos,
   type EventoDeTiempo,
+  type EventoDeTiempoRegistrado,
+  type InstanteDeEventoApi,
   type MedicionAbierta,
   type NotacionDelEsfuerzo,
   type Resultado,
@@ -150,6 +151,17 @@ export interface SesionLocal {
    * dijo a la persona. Opcional: sin cierre por el tope, no está.
    */
   readonly cierrePorTope?: { readonly avisado: boolean };
+  /**
+   * DL-230: cuándo llegó a la API el inicio de la corrida (su `receivedAt`, en ms, con la hora del servidor). Mide el tope
+   * cuando el reloj del teléfono no sirve (se reinició, o la corrida empezó en otro dispositivo). Opcional.
+   */
+  readonly inicioRecibido?: number;
+}
+
+/** DL-230: cuándo llegó a la API el inicio de la corrida, de los eventos registrados que devuelve (API-TIE-01 y 02). */
+export function recepcionDelInicio(eventos: readonly EventoDeTiempoRegistrado[]): number | null {
+  const ms = Date.parse(eventos.find((e) => e.event.type === 'SESSION_STARTED')?.receivedAt ?? '');
+  return Number.isFinite(ms) ? ms : null;
 }
 
 /** Lo mínimo que se le pide a un almacenamiento plano (AsyncStorage en el teléfono). */
@@ -219,6 +231,11 @@ export interface DependenciasDelAlmacen {
    * (`revisarElTope`), pero no solo con la app abierta y quieta: la APK lo pasa con `setTimeout`.
    */
   readonly programarLaRevisionDelTope?: (hacer: () => void, ms: number) => () => void;
+  /**
+   * DL-230: la hora del servidor ahora (ms), o `null` si todavía no se conoce. Con ella se mide el tope desde que la API
+   * recibió el inicio, cuando el reloj de la corrida no sirve. Sin esto, solo se mide con el reloj de la corrida.
+   */
+  readonly horaDelServidor?: () => number | null;
 }
 
 /** La demora con la que se guarda lo escrito en el teléfono: no se escribe en cada tecla (encargo del 2026-10-06, :106). */
@@ -335,6 +352,7 @@ function leerSesion(v: unknown): SesionLocal | null {
     })(),
     // DL-230: solo si se cerró por el tope; otra forma se descarta sola.
     ...(esObjeto(x.cierrePorTope) && typeof x.cierrePorTope.avisado === 'boolean' ? { cierrePorTope: { avisado: x.cierrePorTope.avisado } } : {}),
+    ...(typeof x.inicioRecibido === 'number' && Number.isFinite(x.inicioRecibido) ? { inicioRecibido: x.inicioRecibido } : {}),
   };
 }
 
@@ -673,10 +691,32 @@ export function crearAlmacenDeEntrenamiento(deps: DependenciasDelAlmacen) {
   }
 
   /**
+   * DL-230: cuánto pasó desde el inicio de la corrida abierta de esta sesión, de la forma que nunca da de más: con el mismo
+   * reloj monotónico del inicio (`transcurridoConElMismoReloj`) o, si no se puede (el teléfono se reinició, o la corrida
+   * empezó en otro dispositivo), con la hora del servidor desde que la API recibió el inicio. Con el civil del teléfono no:
+   * adelantado, la cerraría antes de tiempo (revisión del PR 378). `null` si no se puede saber todavía.
+   */
+  function transcurridoDelInicio(s: SesionLocal, ahora: InstanteDeEventoApi): number | null {
+    const inicio = eventosDeLaCorrida(s.corrida).find((e) => e.type === 'SESSION_STARTED');
+    if (!inicio) return null;
+    const conElReloj = transcurridoConElMismoReloj(inicio.at, ahora);
+    const hora = deps.horaDelServidor?.() ?? null;
+    const conElServidor = s.inicioRecibido !== undefined && hora !== null ? Math.max(0, hora - s.inicioRecibido) : null;
+    if (conElReloj === null) return conElServidor;
+    return conElServidor === null ? conElReloj : Math.max(conElReloj, conElServidor);
+  }
+
+  /** DL-230: si la corrida abierta de esta sesión ya llegó a las 12 horas (`transcurridoDelInicio`). */
+  function llegoAlTope(s: SesionLocal, ahora: InstanteDeEventoApi): boolean {
+    if (!corridaAbierta(s.corrida)) return false;
+    const pasado = transcurridoDelInicio(s, ahora);
+    return pasado !== null && pasado >= TOPE_DE_LA_SESION_DE_ENTRENAMIENTO_MS;
+  }
+
+  /**
    * Cierra lo que ya llegó a las 12 horas y programa la próxima revisión mientras quede alguna corrida abierta: a lo sumo en
-   * un minuto, para que un reloj que cambió o un teléfono que durmió no la corran. Se mide con los relojes de la corrida
-   * (`corridaQueLlegoAlTope`): el del arranque, que sigue contando con la app cerrada, o el civil si el teléfono se reinició.
-   * Devuelve los borradores que cerró.
+   * un minuto, para que un teléfono que durmió no la corra. Se mide con `transcurridoDelInicio`: el reloj del arranque,
+   * que sigue contando con la app cerrada, o la hora del servidor. Devuelve los borradores que cerró.
    */
   function revisarElTope(): readonly string[] {
     cancelarLaRevisionDelTope();
@@ -686,14 +726,12 @@ export function crearAlmacenDeEntrenamiento(deps: DependenciasDelAlmacen) {
     let proxima: number | null = null;
     for (const s of [...sesiones.values()]) {
       if (s.modo !== 'en-vivo' || !corridaAbierta(s.corrida)) continue;
-      const eventos = eventosDeLaCorrida(s.corrida);
-      if (corridaQueLlegoAlTope(eventos, ahora)) {
+      if (llegoAlTope(s, ahora)) {
         if (cerrarPorElTope(s.draftId)) cerradas.push(s.draftId);
         continue;
       }
-      const inicio = eventos.find((e) => e.type === 'SESSION_STARTED');
-      const pasado = inicio ? transcurridoEntre(inicio.at, ahora) : null;
-      const falta = pasado === null ? UN_MINUTO : Math.max(0, TOPE_DE_LA_SESION_DE_ENTRENAMIENTO_MS - pasado);
+      const pasado = transcurridoDelInicio(s, ahora);
+      const falta = pasado === null ? UN_MINUTO : Math.max(1_000, TOPE_DE_LA_SESION_DE_ENTRENAMIENTO_MS - pasado);
       proxima = proxima === null ? falta : Math.min(proxima, falta);
     }
     if (proxima !== null && deps.programarLaRevisionDelTope) {
@@ -862,7 +900,8 @@ export function crearAlmacenDeEntrenamiento(deps: DependenciasDelAlmacen) {
       if (!vigenteAhora) return null;
       const aplicado = aplicarResultadosDelLote(vigenteAhora.corrida, lote, results, timing.events.map((e) => e.event));
       const rechazo = aplicado.rechazo;
-      cambiar(draftId, (x) => ({ ...x, corrida: aplicado.corrida, problema: rechazo ? { tipo: 'conflicto', de: 'tiempos', motivo: rechazo.reason } : x.problema }));
+      const recibido = recepcionDelInicio(timing.events);
+      cambiar(draftId, (x) => ({ ...x, corrida: aplicado.corrida, problema: rechazo ? { tipo: 'conflicto', de: 'tiempos', motivo: rechazo.reason } : x.problema, ...(recibido === null ? {} : { inicioRecibido: recibido }) }));
       if (rechazo) return null;
       // Una respuesta que no registra nada ni rechaza nada no se repite en un bucle: queda como error para reintentar.
       if (aplicado.corrida.pendientes.length >= vigenteAhora.corrida.pendientes.length) {
@@ -1022,7 +1061,7 @@ export function crearAlmacenDeEntrenamiento(deps: DependenciasDelAlmacen) {
      * Los eventos que la API tiene de este borrador (API-TIE-02), al abrir la sesión. Los pendientes que ya llegaron
      * salen; si los pendientes ya no pueden seguir a lo registrado (otro dispositivo siguió la corrida), es un conflicto.
      */
-    fijarTiemposDelServidor(draftId: string, eventos: readonly EventoDeTiempo[]): void {
+    fijarTiemposDelServidor(draftId: string, eventos: readonly EventoDeTiempo[], inicioRecibido: number | null = null): void {
       cambiar(draftId, (x) => {
         const porId = new Map(eventos.map((e) => [e.eventId, e] as const));
         const pendientes = x.corrida.pendientes.filter((p) => {
@@ -1037,9 +1076,9 @@ export function crearAlmacenDeEntrenamiento(deps: DependenciasDelAlmacen) {
           const mal = resultados.find((r) => r.status === 'CONFLICT' || r.status === 'REJECTED');
           if (mal) problema = { tipo: 'conflicto', de: 'tiempos', motivo: mal.reason };
         }
-        // DL-230: si la API la cerró por el tope (al empezar otra sesión desde otro dispositivo), también se dice acá.
+        // DL-230: si otro dispositivo la cerró por el tope, también se dice acá; y la llegada del inicio mide el tope.
         const cerradaPorElTope = !x.cierrePorTope && eventos.some(esCierrePorTope);
-        return { ...x, corrida, problema, ...(cerradaPorElTope ? { cierrePorTope: { avisado: false } } : {}) };
+        return { ...x, corrida, problema, ...(cerradaPorElTope ? { cierrePorTope: { avisado: false } } : {}), ...(inicioRecibido === null ? {} : { inicioRecibido }) };
       });
       // Lo que vino abierto del servidor también se cuida: si ya llegó a las 12 horas, se cierra.
       revisarElTope();
@@ -1057,10 +1096,8 @@ export function crearAlmacenDeEntrenamiento(deps: DependenciasDelAlmacen) {
       const s = sesiones.get(draftId);
       if (!s) return { ok: false, motivo: 'SIN_SESION' };
       if (s.modo !== 'en-vivo') return { ok: false, motivo: 'SIN_CRONOMETROS' };
-      if (accion.tipo !== 'cerrar-por-tope' && corridaQueLlegoAlTope(eventosDeLaCorrida(s.corrida), deps.reloj.ahora())) {
-        cerrarPorElTope(draftId);
-        return { ok: false, motivo: 'TOPE_DE_LA_SESION' };
-      }
+      // Revisión del PR 378: solo si de verdad la cerró; si no, la acción sigue y responde con su rechazo real.
+      if (accion.tipo !== 'cerrar-por-tope' && llegoAlTope(s, deps.reloj.ahora()) && cerrarPorElTope(draftId)) return { ok: false, motivo: 'TOPE_DE_LA_SESION' };
       const r = armarAccion(s.corrida, accion, contextoDe(s, accion.tipo === 'iniciar'), { reloj: deps.reloj, nuevoId: deps.nuevoId });
       if (r.ok) {
         const nuevos = r.eventos;
@@ -1232,7 +1269,8 @@ export function crearAlmacenDeEntrenamiento(deps: DependenciasDelAlmacen) {
       if (gen !== generacion) return null;
       if (!r.ok) return r;
       const eventos = r.datos.data.events.map((e) => e.event).sort(porSecuencia);
-      cambiar(draftId, (x) => ({ ...x, corrida: { registrados: eventos, pendientes: [] }, problema: x.series.some((l) => l.enConflicto) ? x.problema : null }));
+      const recibido = recepcionDelInicio(r.datos.data.events);
+      cambiar(draftId, (x) => ({ ...x, corrida: { registrados: eventos, pendientes: [] }, problema: x.series.some((l) => l.enConflicto) ? x.problema : null, ...(recibido === null ? {} : { inicioRecibido: recibido }) }));
       return null;
     },
     /** Después de confirmar la ejecución, o si la persona descarta el registro del teléfono. */

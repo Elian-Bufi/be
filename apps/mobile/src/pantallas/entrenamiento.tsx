@@ -74,7 +74,7 @@ import { cancelarAvisoDelDescanso, pedirPermisoDeAvisos, permisoDeAvisos, progra
 import { accionAlDestildar, accionAlTildar, filaDeAcciones, llegoAlRecomendado, pedidoDelPermiso, planDelAviso, queHaceElMedio, siguienteEjercicioDeLaRutina, type PermisoDeAvisos } from '../descanso-automatico';
 import { usePublicarFilaFija } from '../fila-fija';
 import { TEXTOS_DEL_DESCANSO } from '../textos-del-descanso';
-import { estadoDeSincronizacion, type SesionLocal } from '../almacen-de-entrenamiento';
+import { estadoDeSincronizacion, recepcionDelInicio, type SesionLocal } from '../almacen-de-entrenamiento';
 import { api } from '../api';
 import { useCambiosSinGuardar } from '../cambios-sin-guardar';
 import { corridaAbierta, enVivoDeLaCorrida, estadoLocal, eventosDeLaCorrida, type AccionDeTiempo, type MotivoDeRechazoLocal } from '../corrida-de-entrenamiento';
@@ -721,7 +721,7 @@ export function useDejarIncompleto({ enCurso: e, token, sesionPerdida, alTermina
     if (local && estadoLocal(local.corrida).runId === null) {
       const t = await api.tiemposDelBorrador(token, e.draftId);
       if (sesionPerdida(t)) return;
-      if (t.ok) entrenamientoLocal.fijarTiemposDelServidor(e.draftId, t.datos.data.events.map((x) => x.event));
+      if (t.ok) entrenamientoLocal.fijarTiemposDelServidor(e.draftId, t.datos.data.events.map((x) => x.event), recepcionDelInicio(t.datos.data.events));
     }
     const r = entrenamientoLocal.accion(e.draftId, { tipo: 'dejar-incompleta' });
     // DL-230: si llegó a las 12 horas, la app ya la cerró por el tope: queda igual de incompleta, y se manda.
@@ -787,7 +787,7 @@ async function empezarLaCorrida(token: string, draftId: string, prescriptionId: 
   const t = await api.tiemposDelBorrador(token, draftId);
   if (sesionPerdida(t)) return '';
   if (t.ok && t.datos.data.runId !== null) {
-    entrenamientoLocal.fijarTiemposDelServidor(draftId, t.datos.data.events.map((e) => e.event));
+    entrenamientoLocal.fijarTiemposDelServidor(draftId, t.datos.data.events.map((e) => e.event), recepcionDelInicio(t.datos.data.events));
     return null;
   }
   if (!prescriptionId) return null;
@@ -1177,7 +1177,7 @@ export function PantallaDeSesion({
     if (modo === 'en-vivo') {
       const t = await api.tiemposDelBorrador(token, draftId);
       if (sesionPerdida(t)) return;
-      if (t.ok) entrenamientoLocal.fijarTiemposDelServidor(draftId, t.datos.data.events.map((e) => e.event));
+      if (t.ok) entrenamientoLocal.fijarTiemposDelServidor(draftId, t.datos.data.events.map((e) => e.event), recepcionDelInicio(t.datos.data.events));
     }
     // Sin red se sigue con lo guardado en el teléfono; sin nada guardado, no hay qué mostrar.
     setCarga(entrenamientoLocal.sesion(draftId)?.sesion ? 'lista' : 'error');

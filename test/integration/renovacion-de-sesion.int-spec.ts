@@ -157,6 +157,30 @@ describe('DL-229 · la rotación', () => {
     expect((await prisma.sesion.findUniqueOrThrow({ where: { id: apk.sesion.id } })).estado).toBe('ACTIVA');
     expect((await auditoriasDe(apk.sesion.id)).filter((a) => a.motivo === 'REINTENTO').length).toBeGreaterThanOrEqual(1);
   });
+
+  it('revisión del PR 378: el reintento 13 h después de la renovación perdida da un token que vale, sin una fila nueva', async () => {
+    // Renovó hace 13 h (S1 → S2), la respuesta se perdió y la app volvió ahora: el acceso de esa renovación ya venció.
+    const armada = await sesionRenovableArmada('renovar-reintento-tarde', { inicio: hace(20 * HORA), expiraEn: hace(8 * HORA), registro: hace(20 * HORA), accesoHasta: hace(8 * HORA), renovableHasta: dentroDe(5 * DIA) });
+    const primera = await prisma.renovacionDeSesion.findUniqueOrThrow({ where: { huella: huella(armada.secreto) } });
+    const s2 = secreto();
+    await prisma.renovacionDeSesion.create({ data: { sesionId: armada.sesionId, predecesoraId: primera.id, huella: huella(s2), momentoDeRegistro: hace(13 * HORA), accesoHasta: hace(HORA), renovableHasta: dentroDe(7 * DIA - 13 * HORA) } });
+    const antes = Date.now();
+    const reintento = RenovarSesionResponseSchema.parse((await renovar(armada.secreto, s2).expect(200)).body).data;
+    // Un token de 12 h desde ahora, la misma ventana de la renovación perdida, y la cadena igual.
+    expect(Date.parse(reintento.session.expiresAt)).toBeGreaterThanOrEqual(antes + 12 * HORA - 1000);
+    expect(reintento.session.renewableUntil).toBe((await prisma.renovacionDeSesion.findUniqueOrThrow({ where: { huella: huella(s2) } })).renovableHasta.toISOString());
+    expect(await prisma.renovacionDeSesion.count({ where: { sesionId: armada.sesionId } })).toBe(2);
+    // El guard lo acepta, y /me dice hasta cuándo vale.
+    const me = MeResponseSchema.parse((await conSesion(app, reintento.session.accessToken).get('/api/v1/me').expect(200)).body);
+    expect(me.data.session.expiresAt).toBe(reintento.session.expiresAt);
+    // Y la cadena sigue rotando desde S2.
+    await renovar(s2, secreto()).expect(200);
+    expect(await prisma.renovacionDeSesion.count({ where: { sesionId: armada.sesionId } })).toBe(3);
+    expect((await auditoriasDe(armada.sesionId)).map((a) => [a.resultado, a.motivo])).toEqual([
+      ['EXITO', 'REINTENTO'],
+      ['EXITO', null],
+    ]);
+  });
 });
 
 describe('DL-229 · la detección de reuso', () => {

@@ -10882,6 +10882,10 @@ extiende la sesión.
   nuevo. Antes de mandarlo, el siguiente queda guardado en el almacenamiento seguro junto con el vigente; si no se puede
   guardar, no se manda. **Por qué no el margen de gracia de DL-147:** con un margen de 2 minutos, una respuesta perdida
   seguida de más tiempo sin red tomaría el reintento por una copia y cerraría la sesión, justo lo que la decisión prohíbe.
+  Si el reintento llega cuando el acceso de esa renovación ya venció (la app volvió horas después), el token se vuelve a
+  firmar desde ese momento, sin una fila nueva en la cadena, y el guard lo acepta hasta su vencimiento, que nunca pasa de
+  12 h después de lo que la cadena podía renovar. Y si una respuesta «renovada» trae un token que según la hora del
+  servidor ya venció, la APK renueva otra vez desde el secreto nuevo (revisión del PR 378).
 - **Detección de copias.** Un secreto ya reemplazado que llega con otro siguiente (o un par viejo cuando la cadena ya
   siguió) es una copia: se revoca la sesión entera (`RENOVACION_REUTILIZADA`), con su cadena y sus tokens.
 - **Vencimientos.** 7 días sin renovar (`VENTANA_DE_INACTIVIDAD_DE_LA_APK_MS`) o el **tope absoluto de 90 días desde el
@@ -10937,17 +10941,21 @@ la deja incompleta, y mientras tanto impide empezar otra.
   su borrador y la sesión se puede registrar como siempre. Los tiempos de la sesión quedan «sin dato», nunca en cero ni en
   12 h. Su identificador empieza con `cierre-por-tope`, para decir por qué se cerró sin un campo nuevo que la APK
   anterior rechazaría.
-- **En la APK, robusto con la app cerrada o sin red.** Se mide con los relojes de la corrida: el del arranque, que sigue
-  contando con la app cerrada y el teléfono dormido, o el civil si el teléfono se reinició. Se revisa al abrir lo guardado,
+- **En la APK, robusto con la app cerrada o sin red, y nunca antes de tiempo.** Se mide con el mismo reloj monotónico del
+  inicio (el del arranque sigue contando con la app cerrada y el teléfono dormido) o, si ese no sirve (el teléfono se
+  reinició, o la corrida empezó en otro dispositivo), con la hora del servidor desde que la API recibió el inicio. Nunca
+  con el civil del teléfono: adelantado, la cerraría antes (revisión del PR 378). Se revisa al abrir lo guardado,
   al volver al frente, antes de cada acción de tiempo (una acción a las 12 horas no se marca: la sesión se cierra) y, con la
   app abierta, a lo sumo cada minuto. El cierre queda pendiente y se manda como cualquier evento: sin red no se pierde.
 - **El aviso**, con el texto de la decisión, en Inicio, en Entrenamiento y en la sesión misma, hasta «Entendido». También
-  si la cerró la API.
+  si la cerró otro dispositivo.
 - **En la API (lo sostiene también):** la regla del dominio (`aplicarEventos`, la misma en la API y en la APK) no registra
-  nada marcado a 12 horas o más del inicio, salvo lo que solo cierra sin afirmar; lo marcado antes se acepta aunque llegue
-  tarde. Una corrida cuyo inicio llegó hace 12 horas o más ya no está en curso (API-TIE-04) y no impide empezar otra: al
-  empezar otra sesión, se cierra por el tope (el mismo cierre, con su prefijo), sin tocar la regla de la base de una sola
-  sesión en curso por titular.
+  nada marcado a 12 horas o más del inicio con el mismo reloj monotónico, salvo lo que solo cierra sin afirmar; lo marcado
+  antes se acepta aunque llegue tarde. Una corrida cuyo inicio llegó hace 12 horas o más ya no está en curso (API-TIE-04)
+  y no impide empezar otra; la regla de la base de una sola sesión en curso por titular cuenta lo mismo (migración
+  `20261207120200`). **El servidor no le escribe un cierre:** la secuencia es del teléfono que la lleva, que puede tener
+  eventos de antes del tope sin subir (sin señal en el gimnasio). Esos se registran aunque lleguen después de empezada
+  otra sesión, y la cierra el cierre por el tope que manda la APK (revisión del PR 378).
 - **Pruebas:** dominio (`tope-de-la-sesion-de-entrenamiento.test.ts`), integración (`tope-de-la-sesion.int-spec.ts`) y la
   APK (`tope-de-la-sesion.test.ts`).
 
@@ -10955,8 +10963,9 @@ la deja incompleta, y mientras tanto impide empezar otra.
 1. Que el tope sean 12 horas desde que empezó, contando las pausas.
 2. Que el cierre sea el de «Dejarla incompleta» (sin un fin afirmado) y que la sesión se pueda registrar después con lo
    que tenía.
-3. Que la API cuente las 12 horas desde que le llegó el inicio (nunca cierra antes de tiempo; si el inicio llegó tarde, lo
-   cierra la APK con sus relojes).
+3. Que la API cuente las 12 horas desde que le llegó el inicio y que no escriba el cierre (lo manda la APK); y que, sin el
+   mismo reloj del inicio, la APK espere la hora del servidor antes que cerrar con el civil (puede cerrar un poco tarde,
+   nunca antes).
 4. Que un tiempo marcado después de las 12 horas no se registre (la APK anterior, que no conoce el tope, lo verá como un
    conflicto de tiempos).
 

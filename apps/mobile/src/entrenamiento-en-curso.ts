@@ -22,6 +22,7 @@ import { almacenSeguro } from './almacen-seguro';
 import { api } from './api';
 import { enCursoEnElTelefono, type EnCurso } from './sesion-en-curso';
 import { relojDeLaSesion } from './reloj-del-telefono';
+import { relojDelServidor } from './reloj-del-servidor';
 
 /**
  * AES-256-GCM de expo-crypto: vector inicial de 12 bytes y etiqueta de 16, los valores por omisión. Lo usa también el
@@ -59,6 +60,8 @@ export const entrenamientoLocal: AlmacenDeEntrenamiento = crearAlmacenDeEntrenam
     const t = setTimeout(hacer, ms);
     return () => clearTimeout(t);
   },
+  // DL-230: cuando el reloj de la corrida no sirve (el teléfono se reinició), el tope se mide con la hora del servidor.
+  horaDelServidor: () => (relojDelServidor.conocido() ? relojDelServidor.ahora() : null),
 });
 
 /** Para las pantallas: se vuelven a dibujar con cada cambio del entrenamiento en el teléfono. */

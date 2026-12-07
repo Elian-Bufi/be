@@ -16,6 +16,7 @@ import {
   pasaElTope,
   PREFIJO_DEL_CIERRE_POR_TOPE,
   TOPE_DE_LA_SESION_DE_ENTRENAMIENTO_MS,
+  transcurridoConElMismoReloj,
   transcurridoEntre,
   type ContextoDeEventos,
 } from './sesion-de-entrenamiento';
@@ -42,21 +43,26 @@ function corrida(pasos: readonly Paso[], desde = 1, runId = 'corrida-uno'): Even
 }
 const CONTEXTO: ContextoDeEventos = { prescripciones: new Set(['pA']), otraSesionEnCurso: false };
 
-test('DL-230 · el tope es de 12 horas, y se mide con el reloj que vale (el del arranque, o el civil si cambió)', () => {
+test('DL-230 · el tope es de 12 horas, y se mide solo con el mismo reloj monotónico: nunca llega antes de tiempo', () => {
   assert.equal(TOPE_DE_LA_SESION_DE_ENTRENAMIENTO_MS, 12 * HORA * 1000);
   // Con el reloj desde el arranque: cuenta el teléfono dormido y la app cerrada en el mismo arranque.
-  assert.equal(transcurridoEntre(arranque(0), arranque(12 * HORA)), 12 * HORA * 1000);
+  assert.equal(transcurridoConElMismoReloj(arranque(0), arranque(12 * HORA)), 12 * HORA * 1000);
   assert.equal(pasaElTope(arranque(0), arranque(12 * HORA - 1)), false);
   assert.equal(pasaElTope(arranque(0), arranque(12 * HORA)), true);
+  assert.equal(pasaElTope(proceso(0), proceso(12 * HORA)), true);
   // El civil cambiado a mano no mueve una medida del mismo arranque.
   assert.equal(pasaElTope(arranque(0), arranque(11 * HORA, 'arranque-uno', 30 * HORA)), false);
-  // Otro arranque (el teléfono se reinició): se usa el civil.
-  assert.equal(pasaElTope(arranque(0), arranque(10, 'arranque-dos', 13 * HORA)), true);
-  // El reloj del proceso no cuenta el reposo: si el civil se adelantó, vale el civil.
-  assert.equal(pasaElTope(proceso(0), proceso(60, 12 * HORA + 60)), true);
-  // Un reloj que retrocede no afirma nada: no se cierra por eso.
+  // Revisión del PR 378: con otro arranque (el teléfono se reinició, u otro dispositivo) el civil no alcanza, porque uno
+  // adelantado la cerraría antes de tiempo. La APK lo completa con la hora del servidor.
+  assert.equal(transcurridoConElMismoReloj(arranque(0), arranque(10, 'arranque-dos', 13 * HORA)), null);
+  assert.equal(pasaElTope(arranque(0), arranque(10, 'arranque-dos', 13 * HORA)), false);
+  assert.equal(pasaElTope(arranque(0), proceso(12 * HORA, 12 * HORA, 'arranque-uno')), false, 'otra base, aunque el ancla coincida');
+  // El reloj del proceso no cuenta el reposo: se queda atrás y cierra tarde, nunca antes.
+  assert.equal(pasaElTope(proceso(0), proceso(60, 12 * HORA + 60)), false);
+  // Sin monotónico, o con un reloj que retrocede, no se afirma nada: no se cierra por eso.
   assert.equal(transcurridoEntre(declarado(100), declarado(0)), null);
-  assert.equal(pasaElTope(declarado(100), declarado(0)), false);
+  assert.equal(pasaElTope(declarado(0), declarado(13 * HORA)), false);
+  assert.equal(pasaElTope(arranque(100), arranque(0)), false);
 });
 
 test('DL-230 · lo marcado antes del tope se registra aunque llegue tarde; lo de después, no', () => {
@@ -134,8 +140,8 @@ test('DL-230 · qué corrida llegó al tope: abierta y con 12 horas desde su ini
   ]);
   assert.equal(corridaQueLlegoAlTope(abierta, arranque(12 * HORA - 1)), false);
   assert.equal(corridaQueLlegoAlTope(abierta, arranque(12 * HORA)), true);
-  // La app estuvo cerrada y el teléfono se reinició: al abrir, cuenta el civil.
-  assert.equal(corridaQueLlegoAlTope(abierta, arranque(5, 'arranque-dos', 20 * HORA)), true);
+  // La app estuvo cerrada y el teléfono se reinició: con el civil no se cierra (la APK espera la hora del servidor).
+  assert.equal(corridaQueLlegoAlTope(abierta, arranque(5, 'arranque-dos', 20 * HORA)), false);
   const cerrada = [...abierta, ...corrida([{ type: 'SESSION_FINISHED', resolution: 'LEFT_INCOMPLETE', at: declarado(HORA) }], 3)];
   assert.equal(corridaQueLlegoAlTope(cerrada, arranque(20 * HORA)), false);
   assert.equal(corridaQueLlegoAlTope([], arranque(20 * HORA)), false);

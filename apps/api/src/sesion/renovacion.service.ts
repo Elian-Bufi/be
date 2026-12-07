@@ -181,7 +181,14 @@ export class RenovacionService {
     if (!control || control.version !== sesion.version || !cuenta || !cuentaPermiteOperar(cuenta.estado)) return { tipo: 'rechazada', motivo: 'SESION_NO_VIGENTE', ...base };
 
     // Un reintento devuelve lo que ya dio la renovación que se perdió; si no, la rotación: el siguiente queda vigente.
-    const vigencia = sucesora ? { accesoHasta: sucesora.accesoHasta, renovableHasta: sucesora.renovableHasta } : vigenciaDeLaRenovacion(sesion.inicio, ctx.momentoDeRecepcion);
+    // Revisión del PR 378: si el acceso de esa renovación ya venció (la app volvió horas después), el token se vuelve a
+    // firmar desde ahora, sin una fila nueva en la cadena; el guard lo acepta hasta su vencimiento (`vencimientoEfectivo`).
+    // Ese vencimiento va en segundos enteros, como en el token: es lo único que lo registra, y /me lo dice igual.
+    const reintentoVencido = sucesora !== null && sucesora.accesoHasta.getTime() <= ctx.momentoDeRecepcion.getTime();
+    const refirmado = () => new Date(Math.floor(vigenciaDeLaRenovacion(sesion.inicio, ctx.momentoDeRecepcion).accesoHasta.getTime() / 1000) * 1000);
+    const vigencia = sucesora
+      ? { accesoHasta: reintentoVencido ? refirmado() : sucesora.accesoHasta, renovableHasta: sucesora.renovableHasta }
+      : vigenciaDeLaRenovacion(sesion.inicio, ctx.momentoDeRecepcion);
     if (!sucesora) {
       // El siguiente tiene que ser nuevo: una huella que ya está en alguna cadena no se vuelve a usar.
       if (await tx.renovacionDeSesion.findUnique({ where: { huella: huellaSiguiente }, select: { id: true } })) return { tipo: 'rechazada', motivo: 'SECRETO_SIGUIENTE_EN_USO', ...base };

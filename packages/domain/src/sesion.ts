@@ -113,6 +113,15 @@ export function estadoDeLaRenovacion(o: { readonly inicioDeLaSesion: Date; reado
  * DL-229: hasta cuándo autentica una sesión. La fila de la sesión no cambia (sus datos de emisión son inmutables): una
  * sesión renovada vale hasta el último acceso que dio su cadena de renovación, si es posterior.
  */
-export function vencimientoEfectivo(expiraEn: Date, ultimoAccesoRenovado: Date | null | undefined): Date {
-  return ultimoAccesoRenovado && ultimoAccesoRenovado.getTime() > expiraEn.getTime() ? ultimoAccesoRenovado : expiraEn;
+export function vencimientoEfectivo(
+  expiraEn: Date,
+  ultimaRenovacion: { readonly accesoHasta: Date; readonly renovableHasta: Date } | null | undefined,
+  vencimientoDelToken?: Date | null,
+): Date {
+  const registrado = ultimaRenovacion && ultimaRenovacion.accesoHasta.getTime() > expiraEn.getTime() ? ultimaRenovacion.accesoHasta : expiraEn;
+  // Revisión del PR 378: el reintento de una renovación cuya respuesta se perdió vuelve a firmar el token desde ese momento,
+  // sin una fila nueva en la cadena (el secreto siguiente ya está ahí). Ese token vale hasta su propio vencimiento, que
+  // nunca pasa de 12 horas después de lo que la cadena todavía podía renovar.
+  if (!ultimaRenovacion || !vencimientoDelToken || vencimientoDelToken.getTime() <= registrado.getTime()) return registrado;
+  return vencimientoDelToken.getTime() <= ultimaRenovacion.renovableHasta.getTime() + DURACION_DE_SESION_MS ? vencimientoDelToken : registrado;
 }

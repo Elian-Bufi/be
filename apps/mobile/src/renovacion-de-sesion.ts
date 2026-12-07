@@ -109,7 +109,7 @@ export interface DependenciasDeLaRenovacion {
 export async function renovarUnaVez(
   credencial: CredencialGuardada,
   deps: DependenciasDeLaRenovacion,
-  o: { readonly sigueVigente: () => boolean; readonly esperaMaximaMs: number; readonly temporizador: TemporizadorDeDemora; readonly ahoraMs: () => number },
+  o: { readonly sigueVigente: () => boolean; readonly esperaMaximaMs: number; readonly temporizador: TemporizadorDeDemora; readonly ahoraMs: () => number; readonly yaRepetida?: boolean },
 ): Promise<DesenlaceDeLaRenovacion> {
   const r = credencial.renovacion;
   if (!r) return { tipo: 'no-valida' };
@@ -128,9 +128,22 @@ export async function renovarUnaVez(
     sigueVigente: o.sigueVigente,
   });
   const d = desenlaceDeLaRespuesta(conSiguiente, respuesta);
+  // Revisión del PR 378: «renovada», pero con un token que según la hora del servidor ya venció (una API anterior repetía
+  // el acceso de la renovación perdida). No sirve para nada: se renueva otra vez, una sola, desde el secreto que acaba de
+  // quedar vigente. Esa renovación guarda su propio par antes de mandarlo.
+  if (d.tipo === 'renovada' && !o.yaRepetida && o.sigueVigente() && yaVencio(d.credencial.expiresAt, d.fechaDelServidor)) {
+    return renovarUnaVez(d.credencial, deps, { ...o, yaRepetida: true });
+  }
   // Si mientras tanto se cerró la sesión (o entró otra cuenta), lo que llega tarde no vuelve a dejar la credencial.
   if (d.tipo === 'renovada' && o.sigueVigente()) void deps.guardar(d.credencial).catch(() => false);
   return d;
+}
+
+/** Si un token ya venció según la hora del servidor (la cabecera `Date` de la respuesta). Sin ella, no se afirma. */
+function yaVencio(expiresAt: string, fechaDelServidor: string | null | undefined): boolean {
+  const fin = Date.parse(expiresAt);
+  const ahora = fechaDelServidor ? Date.parse(fechaDelServidor) : Number.NaN;
+  return Number.isFinite(fin) && Number.isFinite(ahora) && fin <= ahora;
 }
 
 /** Por qué se renueva: para decidir el anticipo y para las pruebas. */

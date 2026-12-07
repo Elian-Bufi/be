@@ -62,9 +62,17 @@ test('DL-229 · una sesión renovada autentica hasta el último acceso que dio s
   const expiraEn = en(12 * HORA);
   assert.equal(vencimientoEfectivo(expiraEn, null), expiraEn);
   assert.equal(vencimientoEfectivo(expiraEn, undefined), expiraEn);
-  assert.equal(vencimientoEfectivo(expiraEn, en(3 * DIA)).toISOString(), en(3 * DIA).toISOString());
+  const cadena = (accesoHasta: Date, renovableHasta = en(9 * DIA)) => ({ accesoHasta, renovableHasta });
+  assert.equal(vencimientoEfectivo(expiraEn, cadena(en(3 * DIA))).toISOString(), en(3 * DIA).toISOString());
   // Un acceso anterior nunca acorta la sesión.
-  assert.equal(vencimientoEfectivo(expiraEn, en(HORA)), expiraEn);
+  assert.equal(vencimientoEfectivo(expiraEn, cadena(en(HORA))), expiraEn);
+  // Revisión del PR 378: el token que se volvió a firmar en un reintento vale hasta su vencimiento, si no pasa de 12 horas
+  // después de lo que la cadena podía renovar; uno anterior, o sin cadena, no cambia nada.
+  assert.equal(vencimientoEfectivo(expiraEn, cadena(en(13 * HORA), en(7 * DIA)), en(30 * HORA)).toISOString(), en(30 * HORA).toISOString());
+  assert.equal(vencimientoEfectivo(expiraEn, cadena(en(13 * HORA), en(7 * DIA)), en(7 * DIA + 12 * HORA)).toISOString(), en(7 * DIA + 12 * HORA).toISOString());
+  assert.equal(vencimientoEfectivo(expiraEn, cadena(en(13 * HORA), en(7 * DIA)), en(7 * DIA + 12 * HORA + 1000)).toISOString(), en(13 * HORA).toISOString());
+  assert.equal(vencimientoEfectivo(expiraEn, cadena(en(13 * HORA)), en(HORA)).toISOString(), en(13 * HORA).toISOString());
+  assert.equal(vencimientoEfectivo(expiraEn, null, en(30 * HORA)), expiraEn);
 });
 
 test('DL-229 · el contrato: el primer secreto llega solo en `renewal`, y la renovación pide el par de secretos', () => {

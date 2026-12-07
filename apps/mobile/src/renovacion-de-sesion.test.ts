@@ -123,6 +123,29 @@ describe('DL-229 · el secreto y la respuesta', () => {
 });
 
 describe('DL-229 · una renovación, segura ante un corte', () => {
+  test('revisión del PR 378: «renovada» con un token que ya venció según el servidor renueva otra vez, una sola, desde el siguiente', async () => {
+    const ahora = T0 + 13 * HORA;
+    // La API repitió el acceso de la renovación perdida (vencido hace una hora); la segunda da uno nuevo.
+    const vencida = (): Resultado<RenovarSesionResponse> => {
+      const r = aceptada('token-viejo', T0) as Extract<Resultado<RenovarSesionResponse>, { ok: true }>;
+      return { ...r, fechaDelServidor: new Date(ahora).toUTCString() };
+    };
+    const { deps, pedidos, guardadas } = dependencias([vencida, () => aceptada('token-nuevo', ahora)]);
+    const d = await renovarUnaVez(credencial(), deps, opciones);
+    expect(pedidos).toEqual([
+      { secreto: S1, siguiente: S2 },
+      { secreto: S2, siguiente: S3 },
+    ]);
+    // El par nuevo se guardó antes de mandarlo, y queda la credencial con el token que vale.
+    expect(guardadas[0]!.renovacion).toMatchObject({ secreto: S1, siguiente: S2 });
+    expect(guardadas[1]!.renovacion).toMatchObject({ secreto: S2, siguiente: S3 });
+    expect(d).toMatchObject({ tipo: 'renovada', credencial: { token: 'token-nuevo', renovacion: { secreto: S3, siguiente: null } } });
+    // Si la segunda también viniera vencida, no se insiste: el renovador la vuelve a programar.
+    const otra = dependencias([vencida, vencida]);
+    expect((await renovarUnaVez(credencial(), otra.deps, opciones)).tipo).toBe('renovada');
+    expect(otra.pedidos).toHaveLength(2);
+  });
+
   test('el siguiente se guarda antes de mandarlo, y con la respuesta se guarda la credencial nueva', async () => {
     const { deps, pedidos, guardadas } = dependencias([() => aceptada('token-2', T0)]);
     const d = await renovarUnaVez(credencial(), deps, opciones);
