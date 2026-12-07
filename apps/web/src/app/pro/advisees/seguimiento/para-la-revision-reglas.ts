@@ -3,7 +3,7 @@
  * probarlas solas: a qué revisión puede ir un gráfico y cómo se guarda (como lo guarda un enfoque: configuración, nunca
  * datos).
  */
-import { areaDelGraficoDeAnalizar, GraficoDelEnfoqueSchema, type GraficoDelEnfoque } from '@be/domain';
+import { areaDelGraficoDeAnalizar, esGraficoQueSeAdjunta, GraficoDelEnfoqueSchema, type GraficoDelEnfoque } from '@be/domain';
 import type { Tarjeta } from '../graficos/patrones/patrones';
 import type { AreaDeLaBandeja } from '../resumen-del-area/bandeja';
 
@@ -28,6 +28,8 @@ export interface EjercicioQueSeVe {
  * (una clave de ejercicio de otra forma), la referencia de la que salió; sin ninguna, `null` y el botón no se ofrece.
  */
 export function sugeridoParaLaRevision(chartId: string, ejercicio: EjercicioQueSeVe | null, medida: string | null, referencia: GraficoDelEnfoque | null = null): GraficoDelEnfoque | null {
+  // Revisión de #376: solo lo que el servidor acepta (el registro, sin los que no se eligen sueltos).
+  if (!esGraficoQueSeAdjunta(chartId)) return null;
   const fijo = GraficoDelEnfoqueSchema.safeParse({
     kind: 'SUGGESTED',
     chartId,
@@ -50,3 +52,39 @@ export const graficoDeLaTarjeta = (t: Tarjeta): GraficoDelEnfoque | null =>
   t.tipo === 'ARMADO'
     ? { kind: 'CUSTOM', title: tituloDelArmado(t.armado.title), series: [...t.armado.series], mode: t.armado.mode }
     : sugeridoParaLaRevision(t.grafico.id, t.ejercicio ? { exerciseKey: t.ejercicio.exerciseKey, unidad: t.ejercicio.unidad, serie: t.ejercicio.serie } : null, t.medida, t.referencia);
+
+/** Lo que define la vista de Analizar y la revisión no puede volver a dibujar igual con un gráfico armado. */
+export interface VistaDeAnalizar {
+  readonly modo: 'PANELS' | 'OVERLAY' | 'RELATIVE';
+  /** La comparación de etapas. */
+  readonly etapas: boolean;
+  /** La comparación de dos períodos. */
+  readonly comparacion: boolean;
+  /** «La última serie» de cada sesión, en la pregunta del ejercicio. */
+  readonly ultimaSerie: boolean;
+  /** Alguna serie agrupada de otra forma que como se registra. */
+  readonly agrupadas: boolean;
+  /** Las versiones de los planes de fondo, dibujadas. */
+  readonly bandas: boolean;
+  /** Los eventos, dibujados. */
+  readonly eventos: boolean;
+  /** El objetivo o lo indicado del plan, dibujados (Nutrición). */
+  readonly objetivoOIndicado: boolean;
+}
+
+/**
+ * Revisión de #376 (DL-227): la revisión vuelve a dibujar lo de Analizar como un gráfico armado (las series y el modo, como
+ * las dibuja «Armá tu gráfico»). Si la vista tiene algo que así no se dibuja, adjuntarla haría que la nota hable de un
+ * dibujo distinto: no se ofrece, y se dice por qué y qué cambiar. `null`: se puede adjuntar tal cual.
+ */
+export function motivoParaNoAdjuntar(v: VistaDeAnalizar): string | null {
+  if (v.modo === 'RELATIVE') return 'El «Cambio relativo» no se adjunta: la revisión no guarda su referencia. Pasá a «Alineadas» o «Superpuestas».';
+  if (v.etapas) return 'La comparación de etapas no se adjunta: la revisión dibuja un solo período.';
+  if (v.comparacion) return 'Con la comparación de dos períodos no se adjunta: la revisión dibuja un solo período. Cerrala para adjuntar lo que se ve.';
+  if (v.ultimaSerie) return '«La última serie» de cada sesión no se adjunta: la revisión dibuja una serie fija. Elegí una serie.';
+  if (v.agrupadas) return 'Agrupada así no se adjunta: la revisión dibuja cada serie como se registra. Volvé a «Día» en «Agrupar por».';
+  if (v.bandas) return 'Las versiones de los planes de fondo no se adjuntan. Apagalas en «Más acciones» para adjuntar lo que se ve.';
+  if (v.eventos) return 'Los eventos no se adjuntan. Apagalos en «Más acciones» para adjuntar lo que se ve.';
+  if (v.objetivoOIndicado) return 'El objetivo y lo indicado del plan no se adjuntan: la revisión dibuja solo lo registrado.';
+  return null;
+}

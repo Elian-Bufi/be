@@ -16,6 +16,7 @@ import {
   problemasDeLosGraficos,
   GRAFICOS_DE_LA_REVISION,
   graficosQueEntiendeElCliente,
+  esGraficoQueSeAdjunta,
 } from './graficos-de-la-revision';
 import { CAPACIDAD_GRAFICOS_DE_ANALIZAR, CAPACIDADES_CONOCIDAS, capacidadesDeclaradas, valorDeCapacidades } from './compatibilidad-de-clientes';
 
@@ -119,4 +120,19 @@ test('DL-227 · la APK anterior recibe solo lo que entiende: sin los de Analizar
   assert.equal('attachedCharts' in graficosQueEntiendeElCliente({ reviewId: 'r', attachedCharts: [graficos[0]!] }, false), false);
   const sinGraficos: { readonly reviewId: string; readonly attachedCharts?: typeof graficos } = { reviewId: 'r' };
   assert.deepEqual(graficosQueEntiendeElCliente(sinGraficos, false), { reviewId: 'r' });
+});
+
+test('DL-227 · el servidor valida el registro y el área de un armado: un sugerido que no existe, una serie desconocida, un armado de la otra área', () => {
+  const conoce = (id: string) => ['nutricion.proteinas', 'antropometria.peso', 'entrenamiento.carga'].includes(id);
+  // Un identificador con la forma correcta que no está en el registro.
+  assert.deepEqual(problemasDeLosGraficos([{ chart: 'ANALYSIS', graph: { ...CRUCE, chartId: 'cruce.no-existe' }, period: P, note: 'a' }], 'NUTRICION'), [{ code: 'REVIEW_CHART_UNKNOWN', path: 'attachedCharts[0].graph.chartId' }]);
+  // Un armado de Nutrición en una revisión de Entrenamiento; con series de las dos áreas, pasa.
+  assert.deepEqual(problemasDeLosGraficos([{ chart: 'ANALYSIS', graph: ARMADO, period: P, note: 'a' }], 'ENTRENAMIENTO', conoce), [{ code: 'REVIEW_CHART_OF_ANOTHER_AREA', path: 'attachedCharts[0].graph.series' }]);
+  const deLasDos = { ...ARMADO, series: [...ARMADO.series, { metricId: 'entrenamiento.carga', exerciseKey: null, setIndex: null, unit: null }] };
+  assert.deepEqual(problemasDeLosGraficos([{ chart: 'ANALYSIS', graph: deLasDos, period: P, note: 'a' }], 'ENTRENAMIENTO', conoce), []);
+  // Una serie que el catálogo no conoce.
+  const conUnaDesconocida = { ...ARMADO, series: [ARMADO.series[0]!, { metricId: 'nutricion.no-existe', exerciseKey: null, setIndex: null, unit: null }] };
+  assert.deepEqual(problemasDeLosGraficos([{ chart: 'ANALYSIS', graph: conUnaDesconocida, period: P, note: 'a' }], 'NUTRICION', conoce), [{ code: 'REVIEW_CHART_UNKNOWN', path: 'attachedCharts[0].graph.series[1].metricId' }]);
+  assert.equal(esGraficoQueSeAdjunta('entrenamiento.fuerza-estimada'), true);
+  assert.equal(esGraficoQueSeAdjunta('entrenamiento.no-existe'), false);
 });

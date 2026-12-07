@@ -10693,15 +10693,24 @@ la ficha tiene muchos más en Analizar.
 - **También los de Analizar:** `chart: 'ANALYSIS'` con `graph`, el mismo gráfico que guarda un enfoque
   (`GraficoDelEnfoqueSchema`): uno de los sugeridos del registro (los 25 GR, también los de un enfoque, GR-27) con su
   ejercicio o su medida, o uno armado con «Armá tu gráfico» (GR-26: de una a cuatro series y el modo). Sigue siendo
-  configuración, nunca datos. Un sugerido de la otra área no va (422 `REVIEW_CHART_OF_ANOTHER_AREA` en
-  `attachedCharts[i].graph.chartId`); los de Antropometría, los cruces y los armados van en las dos. `ANALYSIS` sin `graph`
+  configuración, nunca datos. El servidor valida el sugerido contra el registro (`GRAFICOS_SUGERIDOS`, sin los que no se
+  eligen sueltos), no solo con la forma del identificador, y cada serie de un armado contra el catálogo de series: lo que
+  no está es `REVIEW_CHART_UNKNOWN` con su ruta. Un sugerido de la otra área no va (422 `REVIEW_CHART_OF_ANOTHER_AREA` en
+  `attachedCharts[i].graph.chartId`), ni un armado con series solo de la otra área (en `graph.series`); los de
+  Antropometría, los cruces y los armados con series de las dos áreas van en las dos (la regla de
+  `areaDelGraficoDeAnalizar`, la misma de la web). `ANALYSIS` sin `graph`
   es `REVIEW_CHART_GRAPH_REQUIRED`, y `graph` con un gráfico de la tarjeta, `REVIEW_CHART_GRAPH_NOT_ALLOWED`. El mismo de
   Analizar dos veces (el mismo gráfico con el mismo ejercicio, o las mismas series y el mismo modo) es
   `REVIEW_CHART_DUPLICATED`. Sin migración: la columna JSON de DL-220 guarda el campo nuevo; las revisiones de antes quedan
   idénticas. El contrato (openapi) suma el valor y el campo.
 - **«Para la revisión» en Analizar**, el mismo botón que el clip del Resumen: en cada tarjeta de «Patrones» de la ficha,
   en los gráficos de las preguntas que responden con gráficos del registro y en lo que se mira con métricas elegidas (como
-  un armado; en «Cambio relativo» va en «Alineadas», porque la referencia no se adjunta). Un gráfico de una sola área va a
+  un armado: las series y el modo). La revisión vuelve a dibujar eso con «Armá tu gráfico», que dibuja las series como se
+  registran y sin capas; para que la nota y el dibujo coincidan, **una vista de Analizar que no se dibuja igual no se
+  ofrece** (revisión de código de #376): con «Cambio relativo», la comparación de etapas o de dos períodos, «la última
+  serie», otra agrupación, las versiones de los planes o los eventos de fondo, o el objetivo y lo indicado del plan
+  dibujados. El botón queda a la vista y enfocable (`aria-disabled`) y dice por qué y qué cambiar; lo mismo con la
+  bandeja llena. Un gráfico de una sola área va a
   la bandeja de esa área; uno de las dos ofrece las dos. Solo se ofrecen las áreas que el resumen de la ficha deja leer. El
   ejercicio que se ve viaja fijo: la revisión vuelve a dibujar ese mismo.
 - **El orden lo elige el profesional:** «Subir» y «Bajar» en la bandeja y en el formulario de la revisión, con el teclado
@@ -10713,13 +10722,23 @@ la ficha tiene muchos más en Analizar.
   muestra el título de un armado; uno del registro, como «gráfico sin nombre», con su nota). A la anterior, API-NUT-19 y
   API-TRN-23 de la persona le mandan solo los que entiende: sin los de Analizar y hasta tres. El profesional (el website)
   los recibe siempre todos.
+- **Lo que la APK anterior no ve, y por qué se acepta frente a REV-A.** Con la APK anterior, la persona no ve las notas de
+  los gráficos de Analizar ni las de los gráficos que pasan del tercero (la revisión, el resultado, el fundamento y la
+  próxima acción sí, enteros). REV-A pide que la persona lea sus revisiones completas y sin notas ocultas; acá no se oculta
+  nada a propósito: la APK anterior no puede leer esa forma (su esquema estricto rechazaría la revisión entera y la
+  persona no vería nada, ni la revisión). Entre perder la revisión entera y perder esas notas en una versión vieja, se
+  elige lo segundo, y alcanza con actualizar la app para verlas todas: la APK nueva declara `review-charts-2`. Va con la
+  regla de Dirección del 11/11 y del 19/11 (sin compatibilidad garantizada con APK viejas: se publica siempre la última).
 - Para no importar los contratos de Analizar desde los de Nutrición y Entrenamiento (un ciclo de módulos), la métrica
   elegida, el ejercicio de un gráfico y el gráfico del enfoque pasan a `grafico-guardado.ts`; los archivos de antes los
   vuelven a exportar con el mismo nombre.
 - Pruebas: dominio (`graficos-de-la-revision.test.ts`), integración (`graficos-de-la-revision.int-spec.ts`: ocho, de
-  Analizar, en su orden) y la web (`revision-con-mas-graficos.test.mjs`).
+  Analizar, en su orden, en Nutrición y en Entrenamiento, en la lectura y en las listas de la persona con y sin la
+  capacidad; y `lecturas-de-las-apk.int-spec.ts`: la revisión con ocho, leída con el esquema congelado de la APK 0.37) y
+  la web (`revision-con-mas-graficos.test.mjs`).
 
 **A ratificar.** El tope de ocho; que la bandeja de un área acepte gráficos de Antropometría, cruces y armados con series
-de las dos áreas; que el gráfico armado desde «Cambio relativo» vaya en «Alineadas»; que la persona reciba con la
+de las dos áreas; que una vista de Analizar que la revisión no dibuja igual no se ofrezca (en vez de guardar todo lo que
+la define, que pediría dibujar Analizar entero en la revisión); que la persona reciba con la
 revisión las notas de los gráficos de Analizar aunque su app no los dibuje (REV-A, como en DL-220), y que con la APK
 anterior no las reciba (no las puede leer); y que la revisión abra solo el primero.

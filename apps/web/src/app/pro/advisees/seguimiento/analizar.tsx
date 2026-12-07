@@ -122,7 +122,7 @@ import { ProveedorDelCursor } from '../graficos/cursor-de-fechas';
 import { desdeQueLosComparte } from '../graficos/lecturas';
 import { valorParaMostrar } from './valores';
 import { VistasGuardadas, vistaRecienAbierta } from './vistas-guardadas';
-import { ParaLaRevisionDesdeAnalizar, tituloDelArmado } from './para-la-revision';
+import { motivoParaNoAdjuntar, ParaLaRevisionDesdeAnalizar, tituloDelArmado } from './para-la-revision';
 
 const Lienzo = dynamic(() => import('./lienzo').then((m) => m.Lienzo), { ssr: false, loading: () => <Cargando /> });
 const PanelDeRegistro = dynamic(() => import('./registro-original').then((m) => m.PanelDeRegistro), { ssr: false });
@@ -487,10 +487,23 @@ function AnalizarConSusPreguntas() {
   });
   const laPregunta = pregunta ? preguntaProfesional(pregunta.id) : null;
   const enCurso = pregunta !== null && destino !== null && !cambiandoPregunta;
-  // Pedido del 2026-12-04: lo que se mira, como un gráfico armado (GR-26), para la revisión: las mismas series, en
-  // «Superpuestas» si se ve así y si no, «Alineadas» (el cambio relativo depende de una referencia que no se adjunta).
+  // Pedido del 2026-12-04 (DL-227): lo que se mira, como un gráfico armado (GR-26), para la revisión: las mismas series en
+  // el mismo modo. La revisión lo vuelve a dibujar con «Armá tu gráfico», que dibuja las series como se registran, sin
+  // capas: lo que no puede dibujar igual no se ofrece, y el botón dice por qué (revisión de #376: la nota y el dibujo
+  // tienen que coincidir). Mientras una serie se lee, no se sabe si lleva capas: el botón espera.
   const tituloParaLaRevision = tituloDelArmado(laPregunta ? laPregunta.pregunta : tituloConjunto(nombres));
-  const armadoParaLaRevision = mostrarVista && estado.metricas.length > 0 ? GraficoDelEnfoqueSchema.safeParse({ kind: 'CUSTOM', title: tituloParaLaRevision, series: estado.metricas, mode: modo === 'OVERLAY' ? 'OVERLAY' : 'PANELS' }) : null;
+  const seriesLeyendose = series.some((s) => s.estado.tipo === 'cargando');
+  const motivoSinAdjuntar = motivoParaNoAdjuntar({
+    modo,
+    etapas: conEtapas,
+    comparacion: estado.comparacion !== null,
+    ultimaSerie: ultima && pregunta?.id === 'progreso-de-un-ejercicio',
+    agrupadas: series.some((s) => s.grano !== granoDeObservacion(s.definicion)),
+    bandas: estado.bandas && bandas.length > 0,
+    eventos: estado.eventos && hitos.length > 0,
+    objetivoOIndicado: listas.some((s) => s.estado.objetivo.length > 0 || s.estado.indicado !== null),
+  });
+  const armadoParaLaRevision = mostrarVista && estado.metricas.length > 0 && !seriesLeyendose ? GraficoDelEnfoqueSchema.safeParse({ kind: 'CUSTOM', title: tituloParaLaRevision, series: estado.metricas, mode: modo === 'OVERLAY' ? 'OVERLAY' : 'PANELS' }) : null;
   const conGraficos = mostrarVista && dibujables.length > 0;
   // Con la composición de gráficos y lectura, la vista no es una tarjeta: son dos, sobre el fondo de la página (y, en la
   // comparación de etapas, una más arriba, con las dos etapas y su tabla). La entrada tampoco: son tres tarjetas, una
@@ -952,7 +965,7 @@ function AnalizarConSusPreguntas() {
               </button>
             ) : null}
             {armadoParaLaRevision?.success ? (
-              <ParaLaRevisionDesdeAnalizar graph={armadoParaLaRevision.data} titulo={modo === 'RELATIVE' ? `${tituloParaLaRevision} (va en «Alineadas»)` : tituloParaLaRevision} />
+              <ParaLaRevisionDesdeAnalizar graph={armadoParaLaRevision.data} titulo={tituloParaLaRevision} sinAdjuntar={motivoSinAdjuntar} />
             ) : null}
           </div>
         )}

@@ -13,6 +13,7 @@ import {
   graficosQueEntiendeElCliente,
   problemasDeLosGraficos,
   revisionPendiente,
+  serieDisponible,
   type ContextoDeRevisionDeEntrenamientoResponse,
   type CrearObjetivoDeEntrenamientoRequest,
   type ResultadoDeRevisionApi,
@@ -240,7 +241,7 @@ export class RevisionesDeEntrenamientoService {
         await this.exigirEvidenciaReconstruible(tx, actor.identidadId, asesoradoId, pedido.evidenceReferences);
         // DL-220: los gráficos adjuntos, de Entrenamiento, con su período y su nota.
         const graficos = pedido.attachedCharts ?? [];
-        const problemas = problemasDeLosGraficos(graficos, 'ENTRENAMIENTO');
+        const problemas = problemasDeLosGraficos(graficos, 'ENTRENAMIENTO', (id) => serieDisponible(id) !== null);
         if (problemas.length > 0) throw errores.validacionFallida(problemas);
         const momento = await momentoDeLaBase(tx);
         const revision = await tx.revisionDeEntrenamiento.create({

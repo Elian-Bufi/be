@@ -13,6 +13,7 @@ import {
   graficosQueEntiendeElCliente,
   problemasDeLosGraficos,
   revisionPendiente,
+  serieDisponible,
   type ContenidoDeInstantanea,
   type ContextoDeRevisionResponse,
   type ResultadoDeRevisionApi,
@@ -222,7 +223,7 @@ export class RevisionesService {
         await this.exigirEvidenciaReconstruible(tx, actor.identidadId, asesoradoId, pedido.evidenceReferences);
         // DL-220: los gráficos adjuntos, de Nutrición, con su período y su nota.
         const graficos = pedido.attachedCharts ?? [];
-        const problemas = problemasDeLosGraficos(graficos, 'NUTRICION');
+        const problemas = problemasDeLosGraficos(graficos, 'NUTRICION', (id) => serieDisponible(id) !== null);
         if (problemas.length > 0) throw errores.validacionFallida(problemas);
         const momento = await momentoDeLaBase(tx);
         const revision = await tx.revisionNutricional.create({

@@ -25,6 +25,7 @@
  */
 import { z } from 'zod';
 import { GraficoDelEnfoqueSchema, type GraficoDelEnfoque } from './grafico-guardado';
+import { CODIGOS_QUE_NO_SE_ELIGEN_SUELTOS, graficoSugerido } from './graficos-sugeridos';
 
 /** Los de la tarjeta de cada área en la Vista general (DL-220). */
 export const GRAFICOS_DE_LA_VISTA_GENERAL_DE_NUTRICION = ['NUTRITION_WEEK_BY_WEEK', 'NUTRITION_MACRO_SHARE', 'NUTRITION_MACROS_PER_DAY'] as const;
@@ -96,19 +97,37 @@ const diaValido = (f: string) => {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === f;
 };
 
+/** Un gráfico sugerido que se puede dibujar solo: está en el registro (`GRAFICOS_SUGERIDOS`) y no es de los que no se eligen sueltos. */
+export const esGraficoQueSeAdjunta = (chartId: string): boolean => {
+  const g = graficoSugerido(chartId);
+  return g !== null && !CODIGOS_QUE_NO_SE_ELIGEN_SUELTOS.includes(g.codigo);
+};
+
 /**
  * Lo que no pasa en los gráficos de una revisión, con la ruta de cada problema (como un 422 del contrato): un gráfico de
  * otra área, una fecha que no existe, un período al revés o de más de un año, el mismo gráfico dos veces y una nota vacía.
+ * DL-227: uno de Analizar dice cuál es; un sugerido tiene que estar en el registro (no alcanza con la forma del
+ * identificador) y ser de esta área, o de las dos; uno armado, con series de esta área o de las dos (la regla de
+ * `areaDelGraficoDeAnalizar`, la misma que aplica la web). `serieConocida`, si se pasa (la API pasa el catálogo de
+ * series), rechaza una serie que no existe.
  */
-export function problemasDeLosGraficos(graficos: readonly GraficoAdjunto[], area: AreaDelGraficoAdjunto): { code: string; path: string }[] {
+export function problemasDeLosGraficos(graficos: readonly GraficoAdjunto[], area: AreaDelGraficoAdjunto, serieConocida: ((metricId: string) => boolean) | null = null): { code: string; path: string }[] {
   const problemas: { code: string; path: string }[] = [];
   const vistos = new Set<string>();
   graficos.forEach((g, i) => {
     const ruta = `attachedCharts[${i}]`;
     if (g.chart === GRAFICO_DE_ANALIZAR) {
       // Un gráfico de Analizar dice cuál es; uno de la tarjeta o del Resumen, no (lo dice su código).
-      if (!g.graph) problemas.push({ code: 'REVIEW_CHART_GRAPH_REQUIRED', path: `${ruta}.graph` });
-      else if (g.graph.kind === 'SUGGESTED' && (areaDelGraficoDeAnalizar(g.graph) ?? area) !== area) problemas.push({ code: 'REVIEW_CHART_OF_ANOTHER_AREA', path: `${ruta}.graph.chartId` });
+      const x = g.graph;
+      if (!x) problemas.push({ code: 'REVIEW_CHART_GRAPH_REQUIRED', path: `${ruta}.graph` });
+      else if (x.kind === 'SUGGESTED') {
+        if (!esGraficoQueSeAdjunta(x.chartId)) problemas.push({ code: 'REVIEW_CHART_UNKNOWN', path: `${ruta}.graph.chartId` });
+        else if ((areaDelGraficoDeAnalizar(x) ?? area) !== area) problemas.push({ code: 'REVIEW_CHART_OF_ANOTHER_AREA', path: `${ruta}.graph.chartId` });
+      } else {
+        const desconocida = serieConocida ? x.series.findIndex((s) => !serieConocida(s.metricId)) : -1;
+        if (desconocida >= 0) problemas.push({ code: 'REVIEW_CHART_UNKNOWN', path: `${ruta}.graph.series[${desconocida}].metricId` });
+        else if ((areaDelGraficoDeAnalizar(x) ?? area) !== area) problemas.push({ code: 'REVIEW_CHART_OF_ANOTHER_AREA', path: `${ruta}.graph.series` });
+      }
     } else {
       if (g.graph) problemas.push({ code: 'REVIEW_CHART_GRAPH_NOT_ALLOWED', path: `${ruta}.graph` });
       if (areaDelGrafico(g.chart) !== area) problemas.push({ code: 'REVIEW_CHART_OF_ANOTHER_AREA', path: `${ruta}.chart` });
