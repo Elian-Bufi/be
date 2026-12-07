@@ -34,8 +34,10 @@ const valorDe = (nombre) => {
 const carpetaUsda = valorDe('--usda');
 const carpetaWger = valorDe('--wger');
 const verificar = argumentos.includes('--verificar');
-const archivoDeEjercicios = valorDe('--ejercicios') ?? 'ejercicios.json';
-if ((!carpetaUsda && !carpetaWger) || !/^[\w.-]+\.json$/.test(archivoDeEjercicios)) {
+// `--ejercicios` sin un archivo después falla con el uso: nunca se completa en su lugar el ejercicios.json del tramo 2.
+const conEjercicios = argumentos.includes('--ejercicios');
+const archivoDeEjercicios = conEjercicios ? valorDe('--ejercicios') : 'ejercicios.json';
+if ((!carpetaUsda && !carpetaWger) || typeof archivoDeEjercicios !== 'string' || !/^[\w.-]+\.json$/.test(archivoDeEjercicios)) {
   console.error('Uso: node scripts/catalogo-base/completar-con-las-fuentes.mjs [--usda <carpeta>] [--wger <carpeta>] [--ejercicios <archivo.json>] [--verificar]');
   process.exit(2);
 }

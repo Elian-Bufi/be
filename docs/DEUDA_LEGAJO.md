@@ -10876,8 +10876,12 @@ Hyrox (arrastre de trineo con soga y zancada con bolsa de arena).
   anillas, arrastre de trineo con soga y zancada con bolsa de arena. Son CONTROLLED_IMPORT sin profesional y sin ítem
   externo, como lo que carga Administración (DL-207), y no BE_SYNTHETIC_SEED, que producción no ofrece (UF-09). Su
   procedencia dice `fuente: catalogo-propio-de-be`, su clave y por qué no es de wger; el identificador es UUID v5 en el
-  espacio «be.catalogo-propio-de-be», a partir de la clave. Si la base ya tiene un ejercicio de todos con el mismo nombre
-  (comparado sin tildes ni mayúsculas, como lo compara Administración), ese no se crea.
+  espacio «be.catalogo-propio-de-be», a partir de la clave.
+- **El nombre, como lo cuida Administración** (revisión de PR 379): ninguno de los 41, de wger o propio, se crea si su
+  nombre ya es el de un ejercicio de todos con la versión vigente DISPONIBLE, o uno de sus nombres alternativos sin
+  retirar, comparado sin tildes, mayúsculas ni espacios de más (`nombreLibre`, DL-207 y DL-212). Uno dado de baja con el
+  mismo nombre no lo impide. Lo que no se crea tampoco recibe versión, nombres ni clasificación, y el paso 0 de la
+  migración lo avisa con un `RAISE NOTICE` por cada uno, con su nombre.
 - **La clasificación** de los 41 va en la misma migración, como la primera de cada uno: propuesta de BE, a validar (como
   ET1-D12). Uno que ya tenía una no se toca.
 - **Las zonas y las imágenes no van en la migración.** La propuesta de zonas está en los datos, con su fuente
@@ -10890,7 +10894,8 @@ Hyrox (arrastre de trineo con soga y zancada con bolsa de arena).
 - **Pruebas.** `scripts/ejercicios-ampliacion.test.mjs` (contenido, nombres que no repiten ninguno del catálogo,
   clasificación con los valores del dominio, zonas válidas para la curaduría y la migración tal cual sale del generador),
   `scripts/catalogo-base.test.mjs` (el documento de fuentes con la ampliación), `catalogo-ampliacion.int-spec.ts` (la
-  siembra entera e idempotente y el buscador) y `ejercicios-de-todos.int-spec.ts` (TEST-CEJ-05: el origen).
+  siembra entera e idempotente, el buscador y el nombre tomado: con uno disponible no se crea, con uno dado de baja sí) y
+  `ejercicios-de-todos.int-spec.ts` (TEST-CEJ-05: el origen).
 
 **Decisiones tomadas acá.**
 1. El 423 de wger es el muscle-up **en barra** (su material es «Pull-up bar» y la descripción habla de la barra): va en
@@ -10908,9 +10913,11 @@ Hyrox (arrastre de trineo con soga y zancada con bolsa de arena).
 **Lo que queda anotado.**
 - Las zonas y las imágenes se cargan con el comando de curaduría en cada ambiente, con la autorización de Dirección (en
   test, con la IP de la base abierta mientras dura).
-- Si en un ambiente un profesional ya había importado alguno de los 33, su identificador no es el de `idDeEjercicio`: el
-  comando lo dice en seco («No hay un ejercicio…») y esa fila se carga aparte. Lo mismo con un propio que no se creó porque
-  ya había uno con su nombre.
+- Si en un ambiente un profesional ya había importado alguno de los 33, su identificador no es el de `idDeEjercicio`, y lo
+  mismo con uno que no se sembró porque su nombre ya estaba tomado: `zonas.json` y el manifiesto de las imágenes apuntan a
+  un id que en esa base no existe. La corrida en seco del comando de curaduría (sin `--confirmo-escritura`) lo detecta:
+  responde «No hay un ejercicio <id>.» y no escribe nada del archivo. Se saca esa fila y se carga aparte con el id del
+  ejercicio que ya estaba (el NOTICE de la migración dice cuáles no se sembraron).
 - 21 de las 41 imágenes son horizontales (1374 × 1145): la curaduría las acepta con un aviso.
 - Siguen pendientes las filas 3, 13, 20, 22, 37 y 40 de §3, el resto de la segunda fila y los nombres alternativos que
   faltan en ejercicios que ya están (el final de §3 de la auditoría).

@@ -188,15 +188,35 @@ test('DL-234 · la migración es la que sale de los datos, va después de la cla
   assert.doesNotMatch(sql, /^\s*(UPDATE|DELETE|ALTER|DROP|CREATE|TRUNCATE)\b/im);
   // Sin zonas ni imágenes: las carga el comando de curaduría después.
   assert.doesNotMatch(sql, /asignacion_de_zonas_de_ejercicio|asociacion_de_imagen_de_ejercicio/);
-  for (const e of nuevos.ejercicios) assert.ok(sql.includes(`('${idDeEjercicio(e.wgerId)}', '${e.wgerId}')`), `wger ${e.wgerId}`);
+  for (const e of nuevos.ejercicios) assert.ok(sql.includes(`('${idDeEjercicio(e.wgerId)}', '${e.wgerId}', '${comparable(e.nombre).replace(/'/g, "''")}')`), `wger ${e.wgerId}`);
   for (const p of nuevos.propiosDeBe) assert.ok(sql.includes(`('${idDeEjercicioPropio(p.clave)}', `), p.clave);
   // La marca de esta ampliación, no la del tramo 2: las pruebas del catálogo base cuentan por esa marca.
   assert.doesNotMatch(sql, /DL-141 · tramo 2/);
   assert.match(sql, /"receivedAt":"2026-12-01T00:00:00.000Z"/);
 });
 
-test('DL-234 · un propio no se crea si la base ya tiene uno de todos con el mismo nombre, comparado como lo compara Administración', () => {
+test('DL-234 · ninguno se crea si su nombre ya es el de uno de todos disponible, como lo compara Administración, y se avisa', () => {
   const busqueda = leer('apps', 'api', 'src', 'http', 'busqueda.ts');
   assert.ok(busqueda.includes(`export const CON_MARCA = '${CON_MARCA}';`));
   assert.ok(busqueda.includes(`export const SIN_MARCA = '${SIN_MARCA}';`));
+  const sql = leer('prisma', 'migrations', CARPETA_DE_LA_AMPLIACION, 'migration.sql');
+  const bloques = sql.split(/;\s*\n/);
+  const paso = (titulo) => bloques.find((b) => b.includes(titulo));
+  // Revisión de PR 379: el mismo cuidado en los de wger (paso 1) y en los propios (paso 5): contra la versión vigente y
+  // DISPONIBLE (uno dado de baja no lo impide) y contra sus nombres alternativos sin retirar.
+  for (const titulo of ['-- 1. Los ejercicios de wger', '-- 5. Los ejercicios propios de BE']) {
+    const bloque = paso(titulo);
+    assert.ok(bloque, titulo);
+    assert.match(bloque, /(AND|WHERE) NOT EXISTS \(SELECT 1 FROM "version_de_ejercicio" v JOIN "ejercicio_de_catalogo" e/, titulo);
+    assert.match(bloque, /v\."disponibilidad" = 'DISPONIBLE'/, titulo);
+    assert.match(bloque, /"nombre_alternativo_de_ejercicio" a/, titulo);
+    assert.match(bloque, /"retiro_de_nombre_alternativo_de_ejercicio" r/, titulo);
+  }
+  assert.match(paso('-- 1. Los ejercicios de wger'), /x\."id_externo" = n\."id_externo"\)\n\s+AND NOT EXISTS/);
+  // Lo omitido se avisa, con la misma condición, antes de sembrar: un NOTICE por cada uno, para los 41.
+  const aviso = paso('-- 0. Lo que no se siembra por el nombre');
+  assert.match(aviso, /^DO \$\$ DECLARE r record; BEGIN$/m);
+  assert.match(aviso, /RAISE NOTICE 'DL-234: no se siembra «%»: ya hay un ejercicio de todos disponible con ese nombre\.', r\."nombre"; END LOOP; END \$\$$/);
+  assert.equal((aviso.match(/^ {6}\('[0-9a-f-]{36}', /gm) ?? []).length, 41);
+  assert.ok(!aviso.includes('INSERT INTO'));
 });

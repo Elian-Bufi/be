@@ -82,6 +82,29 @@ export function procedenciaDePropio(p, siembra) {
   return { fuente: FUENTE_PROPIA, carga: 'CURADURIA_BE', siembra, clave: p.clave, sinWger: p.sinWger, nota: NOTA_DEL_PROPIO };
 }
 
+/** Un nombre como lo compara la base (`comparableEnLaBase` de Administración): sin marcas, en minúsculas y con un espacio. */
+const comparableEnLaBase = (columna) => `btrim(regexp_replace(lower(translate(${columna}, ${texto(CON_MARCA)}, ${texto(SIN_MARCA)})), '[[:space:]]+', ' ', 'g'))`;
+
+/**
+ * La condición de un nombre tomado para el candidato `n` (`n."id"`, `n."comparable"` y, en los de wger, `n."id_externo"`):
+ * hay otro ejercicio de todos (no cargado a mano por un profesional) cuya versión vigente está DISPONIBLE y cuyo nombre, o
+ * uno de sus nombres alternativos vigentes, es el mismo comparado como lo compara Administración (`nombreLibre`). Un
+ * ejercicio dado de baja no lo impide. El propio candidato no cuenta, ni (en los de wger) el ejercicio de su ítem externo.
+ */
+function nombreTomado(sangria, deWger) {
+  return [
+    `EXISTS (SELECT 1 FROM "version_de_ejercicio" v JOIN "ejercicio_de_catalogo" e ON e."id" = v."ejercicio_id"`,
+    `         WHERE e."procedencia" <> 'PROFESSIONAL_MANUAL' AND e."id" <> n."id"::uuid AND v."disponibilidad" = 'DISPONIBLE'`,
+    `           AND NOT EXISTS (SELECT 1 FROM "version_de_ejercicio" s WHERE s."predecesora_id" = v."id")`,
+    ...(deWger ? [`           AND NOT EXISTS (SELECT 1 FROM "item_externo_de_catalogo" x WHERE x."proveedor" = 'WGER' AND x."id_externo" = n."id_externo" AND x."ejercicio_id" = e."id")`] : []),
+    `           AND (${comparableEnLaBase('v."nombre"')} = n."comparable"`,
+    `                OR EXISTS (SELECT 1 FROM "nombre_alternativo_de_ejercicio" a WHERE a."ejercicio_id" = e."id" AND ${comparableEnLaBase('a."nombre"')} = n."comparable"`,
+    `                             AND NOT EXISTS (SELECT 1 FROM "retiro_de_nombre_alternativo_de_ejercicio" r WHERE r."nombre_id" = a."id"))))`,
+  ]
+    .map((l) => `${sangria}${l}`)
+    .join('\n');
+}
+
 const clasificacionSql = (c) =>
   [texto(c.grupo), `ARRAY[${c.equipamiento.map(texto).join(', ')}]::"EquipamientoDeEjercicio"[]`, texto(c.patron), texto(c.articulaciones)];
 
@@ -89,8 +112,10 @@ export function sqlDeLaAmpliacion(datos) {
   const { fuente, ejercicios, propiosDeBe, siembra } = datos;
   const momento = `${texto(MOMENTO_DE_LA_AMPLIACION)}::timestamptz`;
   const todo = sqlDeEjercicios({ fuente, ejercicios });
+  // Los pasos 2 a 4 (versión, ítem externo y nombres) son los del tramo 2. El 1 es propio de la ampliación: suma el cuidado
+  // del nombre (revisión de PR 379), que el tramo 2 no necesitaba porque sembraba una base sin ejercicios de Administración.
   const deWger = todo
-    .slice(todo.indexOf('-- 1. Los ejercicios'))
+    .slice(todo.indexOf('-- 2. Su primera versión'))
     .replaceAll(`"receivedAt":"${MOMENTO}"`, `"receivedAt":"${RECIBIDO_DE_WGER}"`)
     .replaceAll(MOMENTO, MOMENTO_DE_LA_AMPLIACION)
     .replaceAll(SIEMBRA_DE_EJERCICIOS, siembra)
@@ -108,8 +133,12 @@ export function sqlDeLaAmpliacion(datos) {
     `--   importó alguno, no se crea otro: los nombres alternativos y la clasificación van al que ya estaba.`,
     `-- - Los propios de BE son CONTROLLED_IMPORT sin profesional y sin ítem externo, como lo que carga Administración (DL-207),`,
     `--   para que los vean todos también en producción (lo BE_SYNTHETIC_SEED es la demostración, que producción no ofrece: UF-09).`,
-    `--   Su procedencia dice «${FUENTE_PROPIA}» y por qué no es de wger. Si la base ya tiene un ejercicio de todos con el`,
-    `--   mismo nombre (lo pudo cargar Administración), ese no se crea.`,
+    `--   Su procedencia dice «${FUENTE_PROPIA}» y por qué no es de wger.`,
+    `-- - El nombre, como lo cuida Administración al dar de alta (nombreLibre, DL-207 y DL-212): si ya es el de un ejercicio de`,
+    `--   todos disponible, o uno de sus nombres alternativos vigentes (sin tildes, mayúsculas ni espacios de más), ese ejercicio`,
+    `--   no se siembra, sea de wger o propio, y el paso 0 lo avisa con un NOTICE. Uno dado de baja con el mismo nombre no lo`,
+    `--   impide. Lo que no se sembró tampoco tiene versión, nombres ni clasificación: sus zonas e imágenes las rechaza la`,
+    `--   corrida en seco del comando de curaduría («No hay un ejercicio …»), y se cargan aparte con el id del que ya estaba.`,
     `-- - Cada uno lleva su primera clasificación (DL-197), propuesta de BE a validar por Dirección. Sin zonas ni imágenes: se`,
     `--   cargan después con el comando de curaduría, con la autorización de Dirección.`,
     `-- - Identificadores UUID v5 deterministas: los de wger en el espacio «be.dl-141.catalogo-base», como el catálogo base, y los`,
@@ -117,19 +146,41 @@ export function sqlDeLaAmpliacion(datos) {
     `-- Solo agrega filas: no toca tablas, triggers ni lo ya sembrado (REG-06-112). No es una recomendación (INV-06-143).`,
   ].join('\n');
 
+  const candidatos = [
+    ...ejercicios.map((e) => ({ id: idDeEjercicio(e.wgerId), idExterno: String(e.wgerId), nombre: e.nombre })),
+    ...propiosDeBe.map((p) => ({ id: idDeEjercicioPropio(p.clave), idExterno: null, nombre: p.nombre })),
+  ];
+  const sqlAviso = [
+    `-- 0. Lo que no se siembra por el nombre: un ejercicio nuevo cuyo nombre ya es el de un ejercicio de todos disponible, o uno`,
+    `--    de sus nombres alternativos vigentes. Se avisa con un NOTICE por cada uno, y los pasos 1 y 5 no lo crean.`,
+    `DO $$ DECLARE r record; BEGIN`,
+    `  FOR r IN SELECT n."nombre" FROM (VALUES`,
+    candidatos.map((c, i) => `      (${[texto(c.id), texto(c.idExterno), texto(c.nombre), texto(comparable(c.nombre))].join(', ')})${i < candidatos.length - 1 ? ',' : ''}`).join('\n'),
+    `    ) AS n("id", "id_externo", "nombre", "comparable")`,
+    `   WHERE ${nombreTomado('   ', true).trimStart()}`,
+    `  LOOP RAISE NOTICE 'DL-234: no se siembra «%»: ya hay un ejercicio de todos disponible con ese nombre.', r."nombre"; END LOOP; END $$;`,
+  ].join('\n');
+
+  const sqlEjerciciosDeWger = [
+    `-- 1. Los ejercicios de wger: uno por ejercicio de wger que todavía no tiene su ítem externo y cuyo nombre está libre.`,
+    `INSERT INTO "ejercicio_de_catalogo" ("id", "procedencia", "momento_de_registro")`,
+    `SELECT n."id"::uuid, 'CONTROLLED_IMPORT'::"ProcedenciaDeCatalogo", ${momento}`,
+    `  FROM (VALUES`,
+    filas(ejercicios.map((e) => ({ valores: [texto(idDeEjercicio(e.wgerId)), texto(String(e.wgerId)), texto(comparable(e.nombre))], nota: e.nombre }))),
+    `  ) AS n("id", "id_externo", "comparable")`,
+    ` WHERE NOT EXISTS (SELECT 1 FROM "item_externo_de_catalogo" x WHERE x."proveedor" = 'WGER' AND x."id_externo" = n."id_externo")`,
+    `   AND NOT ${nombreTomado('   ', true).trimStart()}`,
+    `ON CONFLICT ("id") DO NOTHING;`,
+  ].join('\n');
+
   const sqlPropios = [
-    `-- 5. Los ejercicios propios de BE: CONTROLLED_IMPORT, sin profesional y sin ítem externo. Uno con el mismo nombre que un`,
-    `--    ejercicio de todos que ya está en la base no se crea.`,
+    `-- 5. Los ejercicios propios de BE: CONTROLLED_IMPORT, sin profesional y sin ítem externo, si su nombre está libre.`,
     `INSERT INTO "ejercicio_de_catalogo" ("id", "procedencia", "momento_de_registro")`,
     `SELECT n."id"::uuid, 'CONTROLLED_IMPORT'::"ProcedenciaDeCatalogo", ${momento}`,
     `  FROM (VALUES`,
     filas(propiosDeBe.map((p) => ({ valores: [texto(idDeEjercicioPropio(p.clave)), texto(comparable(p.nombre))], nota: p.nombre }))),
     `  ) AS n("id", "comparable")`,
-    ` WHERE NOT EXISTS (`,
-    `   SELECT 1 FROM "version_de_ejercicio" v JOIN "ejercicio_de_catalogo" e ON e."id" = v."ejercicio_id"`,
-    `    WHERE e."procedencia" <> 'PROFESSIONAL_MANUAL' AND e."id" <> n."id"::uuid`,
-    `      AND NOT EXISTS (SELECT 1 FROM "version_de_ejercicio" s WHERE s."predecesora_id" = v."id")`,
-    `      AND btrim(regexp_replace(lower(translate(v."nombre", ${texto(CON_MARCA)}, ${texto(SIN_MARCA)})), '[[:space:]]+', ' ', 'g')) = n."comparable")`,
+    ` WHERE NOT ${nombreTomado('  ', false).trimStart()}`,
     `ON CONFLICT ("id") DO NOTHING;`,
   ].join('\n');
 
@@ -200,7 +251,7 @@ export function sqlDeLaAmpliacion(datos) {
     `ON CONFLICT DO NOTHING;`,
   ].join('\n');
 
-  return `${[cabecera, deWger, sqlPropios, sqlVersionesPropias, sqlNombresPropios, sqlClasificacionWger, sqlClasificacionPropia].join('\n\n')}\n`;
+  return `${[cabecera, sqlAviso, sqlEjerciciosDeWger, deWger, sqlPropios, sqlVersionesPropias, sqlNombresPropios, sqlClasificacionWger, sqlClasificacionPropia].join('\n\n')}\n`;
 }
 
 /** La procedencia de cada clasificación: la marca de la ampliación, como la siembra de DL-197 lleva la suya. */
@@ -234,6 +285,13 @@ export function zonasDeLaAmpliacion(datos, nombreDeZona) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  // `--zonas` sin una carpeta después falla con el uso antes de escribir nada: nunca escribe donde se lo corre.
+  const i = process.argv.indexOf('--zonas');
+  const carpetaDeZonas = i >= 0 ? process.argv[i + 1] : null;
+  if (i >= 0 && (typeof carpetaDeZonas !== 'string' || carpetaDeZonas.trim() === '' || carpetaDeZonas.startsWith('--'))) {
+    console.error('Uso: node scripts/catalogo-base/generar-ejercicios-ampliacion.mjs [--verificar] [--zonas <carpeta>]');
+    process.exit(2);
+  }
   const datos = JSON.parse(readFileSync(join(RAIZ, 'prisma', 'datos', 'catalogo-base', 'ejercicios-ampliacion-1.json'), 'utf8'));
   const archivo = join(RAIZ, 'prisma', 'migrations', CARPETA_DE_LA_AMPLIACION, 'migration.sql');
   const sql = sqlDeLaAmpliacion(datos);
@@ -254,9 +312,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     writeFileSync(archivo, sql);
     console.log(`${CARPETA_DE_LA_AMPLIACION}/migration.sql: ${sql.length} caracteres`);
   }
-  const i = process.argv.indexOf('--zonas');
-  if (i >= 0) {
-    const carpeta = resolve(process.argv[i + 1] ?? '');
+  if (carpetaDeZonas !== null) {
+    const carpeta = resolve(carpetaDeZonas);
     const d = createRequire(import.meta.url)(join(RAIZ, 'packages', 'domain', 'dist', 'index.js'));
     const { archivo: zonas, tabla } = zonasDeLaAmpliacion(datos, d.nombreDeZona);
     d.ArchivoDeZonasCuradasSchema.parse(zonas);

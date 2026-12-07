@@ -96,6 +96,12 @@ Los propios de BE son CONTROLLED_IMPORT sin profesional y sin ítem externo, com
 la fuente `catalogo-propio-de-be` y un UUID v5 en el espacio «be.catalogo-propio-de-be». No son BE_SYNTHETIC_SEED: eso es
 la demostración, que producción no ofrece.
 
+**El nombre lo cuida la migración como Administración** (`nombreLibre`): un ejercicio de la ampliación, de wger o propio,
+no se siembra si su nombre ya es el de un ejercicio de todos disponible, o uno de sus nombres alternativos sin retirar
+(uno dado de baja no lo impide). La migración avisa cada uno con un `RAISE NOTICE`. Sus zonas y su imagen apuntan entonces
+a un id que esa base no tiene: la corrida en seco del comando de curaduría responde «No hay un ejercicio <id>.» y no
+escribe nada; se saca esa fila y se carga aparte con el id del que ya estaba.
+
 ## Qué hace la migración
 
 - **Ejercicios:** cada uno es `CONTROLLED_IMPORT` sin profesional que lo cargue y queda en `item_externo_de_catalogo`

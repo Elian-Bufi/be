@@ -7,53 +7,119 @@
 --   importó alguno, no se crea otro: los nombres alternativos y la clasificación van al que ya estaba.
 -- - Los propios de BE son CONTROLLED_IMPORT sin profesional y sin ítem externo, como lo que carga Administración (DL-207),
 --   para que los vean todos también en producción (lo BE_SYNTHETIC_SEED es la demostración, que producción no ofrece: UF-09).
---   Su procedencia dice «catalogo-propio-de-be» y por qué no es de wger. Si la base ya tiene un ejercicio de todos con el
---   mismo nombre (lo pudo cargar Administración), ese no se crea.
+--   Su procedencia dice «catalogo-propio-de-be» y por qué no es de wger.
+-- - El nombre, como lo cuida Administración al dar de alta (nombreLibre, DL-207 y DL-212): si ya es el de un ejercicio de
+--   todos disponible, o uno de sus nombres alternativos vigentes (sin tildes, mayúsculas ni espacios de más), ese ejercicio
+--   no se siembra, sea de wger o propio, y el paso 0 lo avisa con un NOTICE. Uno dado de baja con el mismo nombre no lo
+--   impide. Lo que no se sembró tampoco tiene versión, nombres ni clasificación: sus zonas e imágenes las rechaza la
+--   corrida en seco del comando de curaduría («No hay un ejercicio …»), y se cargan aparte con el id del que ya estaba.
 -- - Cada uno lleva su primera clasificación (DL-197), propuesta de BE a validar por Dirección. Sin zonas ni imágenes: se
 --   cargan después con el comando de curaduría, con la autorización de Dirección.
 -- - Identificadores UUID v5 deterministas: los de wger en el espacio «be.dl-141.catalogo-base», como el catálogo base, y los
 --   propios en «be.catalogo-propio-de-be». Cada inserción saltea lo que ya está: correrla dos veces no agrega nada.
 -- Solo agrega filas: no toca tablas, triggers ni lo ya sembrado (REG-06-112). No es una recomendación (INV-06-143).
 
--- 1. Los ejercicios: uno por ejercicio de wger que todavía no tiene su ítem externo.
+-- 0. Lo que no se siembra por el nombre: un ejercicio nuevo cuyo nombre ya es el de un ejercicio de todos disponible, o uno
+--    de sus nombres alternativos vigentes. Se avisa con un NOTICE por cada uno, y los pasos 1 y 5 no lo crean.
+DO $$ DECLARE r record; BEGIN
+  FOR r IN SELECT n."nombre" FROM (VALUES
+      ('ec8b17e2-34ce-56c1-9f70-95414dfeafb5', '1366', 'Estocada fija con mancuernas', 'estocada fija con mancuernas'),
+      ('b73c60d4-c1a7-538f-930b-7e87428601d6', '1725', 'Remo en máquina', 'remo en maquina'),
+      ('0bd89954-0243-510c-8667-0d9c830f14b0', '139', 'Vuelos posteriores en máquina', 'vuelos posteriores en maquina'),
+      ('94bbfb07-ce60-587c-ae5c-f3e600f77a28', '2665', 'Caminata lateral con banda', 'caminata lateral con banda'),
+      ('023b31fd-1a6e-595c-9cc0-d7e7d8c7806e', '1723', 'Patada de glúteo en máquina', 'patada de gluteo en maquina'),
+      ('04b989b7-d5ec-5f02-bf9f-766dbb9192f5', '2674', 'Elevación de rodillas en paralelas', 'elevacion de rodillas en paralelas'),
+      ('c9d076ed-60f8-5710-b88d-837d8251f62d', '477', 'Dominadas asistidas en máquina', 'dominadas asistidas en maquina'),
+      ('b6bfbfb2-e66f-56b7-89f1-9c75f26bc544', '1803', 'Peso muerto con barra hexagonal', 'peso muerto con barra hexagonal'),
+      ('140e2fe8-4b05-5515-8b24-845f5b6a373f', '367', 'Curl femoral de pie', 'curl femoral de pie'),
+      ('9e1ea671-d893-5334-92c1-315861c1c712', '1528', 'Hip thrust en máquina', 'hip thrust en maquina'),
+      ('1e57d80d-e23a-5a16-b370-a8d25e11260e', '172', 'Abdominales en máquina', 'abdominales en maquina'),
+      ('71a6663a-624b-5184-a2d6-d224a97bc8b9', '1548', 'Escaladora', 'escaladora'),
+      ('6ffd3ae5-bae9-51ae-a7d2-22db8a92eea1', '2633', 'Curl de bíceps en máquina', 'curl de biceps en maquina'),
+      ('73a63a8e-22ad-51f4-a9de-1b9eb04b2894', '1116', 'Caminata del granjero', 'caminata del granjero'),
+      ('996fdf61-56a9-5cf7-ad59-80cc7f91bddc', '683', 'Cargada de potencia', 'cargada de potencia'),
+      ('ff590639-e7c8-5cef-9990-2f747d25e0e0', '1100', 'Wall ball', 'wall ball'),
+      ('44206dae-3960-591c-abce-3dae839e2445', '1605', 'Plancha copenhague', 'plancha copenhague'),
+      ('3d33827b-d9de-55cf-888c-a5afee14668d', '346', 'Press landmine', 'press landmine'),
+      ('e264dc4a-8db4-5380-90cc-e9bc61e4dd5c', '1447', 'Arranque', 'arranque'),
+      ('00d77edc-211d-5941-9669-5b71373cbfe9', '1446', 'Envión', 'envion'),
+      ('9a277124-695b-5dd6-a6e3-fc4a7664c0cd', '441', 'Sentadilla overhead', 'sentadilla overhead'),
+      ('a0099ea0-bf48-5748-9c57-5b539bd89e07', '675', 'Levantada turca', 'levantada turca'),
+      ('6f6201c9-51b7-5472-a52e-51b0c7bd0eb8', '1523', 'Empuje de trineo', 'empuje de trineo'),
+      ('b35ca4a3-71c4-509a-9640-4e0f062cbe6e', '2771', 'Salto horizontal', 'salto horizontal'),
+      ('aad09c38-919b-569c-a5f1-855c5c6324f7', '490', 'Remo renegado', 'remo renegado'),
+      ('f4990dc5-e5f2-52b3-a971-3fe54b7ffe75', '297', 'Hollow', 'hollow'),
+      ('6f04b3f4-36eb-5373-bf09-02bf25720407', '2689', 'Abdominales en V', 'abdominales en v'),
+      ('b05089a4-a31c-54c0-9a86-6bbca129f732', '1091', 'Plancha con toque de hombros', 'plancha con toque de hombros'),
+      ('61db8fb6-09dd-58b0-85cc-31b739cdb9cd', '1370', 'Peso muerto con mancuernas', 'peso muerto con mancuernas'),
+      ('a6a3242c-ae8e-516f-8dcf-eede4f08ba52', '1527', 'Sentadilla péndulo', 'sentadilla pendulo'),
+      ('7a600bea-f757-5686-aef1-2a40dc087bcb', '1526', 'Máquina de esquí', 'maquina de esqui'),
+      ('f8eea84d-6630-5d95-ae56-5aa736774431', '423', 'Muscle-up en barra', 'muscle-up en barra'),
+      ('041e4ab7-c37a-53a4-9b47-1bcaf593ddd6', '1852', 'L-sit', 'l-sit'),
+      ('e24fe071-3b8a-54ed-9f80-de1f02ac1d86', NULL, 'Abducción de cadera en polea', 'abduccion de cadera en polea'),
+      ('f75d904a-46c7-58dc-93da-284a8868ba82', NULL, 'Estocada lateral', 'estocada lateral'),
+      ('3c49c42b-2fed-53a0-b3e1-0c8ddf2bd036', NULL, 'Buenos días con barra', 'buenos dias con barra'),
+      ('24f3677f-6120-578c-9ea2-dec316a7fb09', NULL, 'Press de banca en máquina Smith', 'press de banca en maquina smith'),
+      ('be01070d-12ab-58b6-9ac5-0dfd4096910f', NULL, 'Lanzamiento rotacional de balón medicinal contra la pared', 'lanzamiento rotacional de balon medicinal contra la pared'),
+      ('91d0c146-7f35-58a1-875d-8eb537f732c7', NULL, 'Muscle-up en anillas', 'muscle-up en anillas'),
+      ('608f143b-88d8-543b-8701-9ac72702f448', NULL, 'Arrastre de trineo con soga', 'arrastre de trineo con soga'),
+      ('795583df-1f87-553f-8975-47724b19c440', NULL, 'Zancada con bolsa de arena', 'zancada con bolsa de arena')
+    ) AS n("id", "id_externo", "nombre", "comparable")
+   WHERE EXISTS (SELECT 1 FROM "version_de_ejercicio" v JOIN "ejercicio_de_catalogo" e ON e."id" = v."ejercicio_id"
+            WHERE e."procedencia" <> 'PROFESSIONAL_MANUAL' AND e."id" <> n."id"::uuid AND v."disponibilidad" = 'DISPONIBLE'
+              AND NOT EXISTS (SELECT 1 FROM "version_de_ejercicio" s WHERE s."predecesora_id" = v."id")
+              AND NOT EXISTS (SELECT 1 FROM "item_externo_de_catalogo" x WHERE x."proveedor" = 'WGER' AND x."id_externo" = n."id_externo" AND x."ejercicio_id" = e."id")
+              AND (btrim(regexp_replace(lower(translate(v."nombre", 'ÁÀÄÂÃÉÈËÊÍÌÏÎÓÒÖÔÕÚÙÜÛÑÇáàäâãéèëêíìïîóòöôõúùüûñç', 'AAAAAEEEEIIIIOOOOOUUUUNCaaaaaeeeeiiiiooooouuuunc')), '[[:space:]]+', ' ', 'g')) = n."comparable"
+                   OR EXISTS (SELECT 1 FROM "nombre_alternativo_de_ejercicio" a WHERE a."ejercicio_id" = e."id" AND btrim(regexp_replace(lower(translate(a."nombre", 'ÁÀÄÂÃÉÈËÊÍÌÏÎÓÒÖÔÕÚÙÜÛÑÇáàäâãéèëêíìïîóòöôõúùüûñç', 'AAAAAEEEEIIIIOOOOOUUUUNCaaaaaeeeeiiiiooooouuuunc')), '[[:space:]]+', ' ', 'g')) = n."comparable"
+                                AND NOT EXISTS (SELECT 1 FROM "retiro_de_nombre_alternativo_de_ejercicio" r WHERE r."nombre_id" = a."id"))))
+  LOOP RAISE NOTICE 'DL-234: no se siembra «%»: ya hay un ejercicio de todos disponible con ese nombre.', r."nombre"; END LOOP; END $$;
+
+-- 1. Los ejercicios de wger: uno por ejercicio de wger que todavía no tiene su ítem externo y cuyo nombre está libre.
 INSERT INTO "ejercicio_de_catalogo" ("id", "procedencia", "momento_de_registro")
 SELECT n."id"::uuid, 'CONTROLLED_IMPORT'::"ProcedenciaDeCatalogo", '2026-12-07T12:00:00.000Z'::timestamptz
   FROM (VALUES
-    ('ec8b17e2-34ce-56c1-9f70-95414dfeafb5', '1366'), -- Estocada fija con mancuernas
-    ('b73c60d4-c1a7-538f-930b-7e87428601d6', '1725'), -- Remo en máquina
-    ('0bd89954-0243-510c-8667-0d9c830f14b0', '139'), -- Vuelos posteriores en máquina
-    ('94bbfb07-ce60-587c-ae5c-f3e600f77a28', '2665'), -- Caminata lateral con banda
-    ('023b31fd-1a6e-595c-9cc0-d7e7d8c7806e', '1723'), -- Patada de glúteo en máquina
-    ('04b989b7-d5ec-5f02-bf9f-766dbb9192f5', '2674'), -- Elevación de rodillas en paralelas
-    ('c9d076ed-60f8-5710-b88d-837d8251f62d', '477'), -- Dominadas asistidas en máquina
-    ('b6bfbfb2-e66f-56b7-89f1-9c75f26bc544', '1803'), -- Peso muerto con barra hexagonal
-    ('140e2fe8-4b05-5515-8b24-845f5b6a373f', '367'), -- Curl femoral de pie
-    ('9e1ea671-d893-5334-92c1-315861c1c712', '1528'), -- Hip thrust en máquina
-    ('1e57d80d-e23a-5a16-b370-a8d25e11260e', '172'), -- Abdominales en máquina
-    ('71a6663a-624b-5184-a2d6-d224a97bc8b9', '1548'), -- Escaladora
-    ('6ffd3ae5-bae9-51ae-a7d2-22db8a92eea1', '2633'), -- Curl de bíceps en máquina
-    ('73a63a8e-22ad-51f4-a9de-1b9eb04b2894', '1116'), -- Caminata del granjero
-    ('996fdf61-56a9-5cf7-ad59-80cc7f91bddc', '683'), -- Cargada de potencia
-    ('ff590639-e7c8-5cef-9990-2f747d25e0e0', '1100'), -- Wall ball
-    ('44206dae-3960-591c-abce-3dae839e2445', '1605'), -- Plancha copenhague
-    ('3d33827b-d9de-55cf-888c-a5afee14668d', '346'), -- Press landmine
-    ('e264dc4a-8db4-5380-90cc-e9bc61e4dd5c', '1447'), -- Arranque
-    ('00d77edc-211d-5941-9669-5b71373cbfe9', '1446'), -- Envión
-    ('9a277124-695b-5dd6-a6e3-fc4a7664c0cd', '441'), -- Sentadilla overhead
-    ('a0099ea0-bf48-5748-9c57-5b539bd89e07', '675'), -- Levantada turca
-    ('6f6201c9-51b7-5472-a52e-51b0c7bd0eb8', '1523'), -- Empuje de trineo
-    ('b35ca4a3-71c4-509a-9640-4e0f062cbe6e', '2771'), -- Salto horizontal
-    ('aad09c38-919b-569c-a5f1-855c5c6324f7', '490'), -- Remo renegado
-    ('f4990dc5-e5f2-52b3-a971-3fe54b7ffe75', '297'), -- Hollow
-    ('6f04b3f4-36eb-5373-bf09-02bf25720407', '2689'), -- Abdominales en V
-    ('b05089a4-a31c-54c0-9a86-6bbca129f732', '1091'), -- Plancha con toque de hombros
-    ('61db8fb6-09dd-58b0-85cc-31b739cdb9cd', '1370'), -- Peso muerto con mancuernas
-    ('a6a3242c-ae8e-516f-8dcf-eede4f08ba52', '1527'), -- Sentadilla péndulo
-    ('7a600bea-f757-5686-aef1-2a40dc087bcb', '1526'), -- Máquina de esquí
-    ('f8eea84d-6630-5d95-ae56-5aa736774431', '423'), -- Muscle-up en barra
-    ('041e4ab7-c37a-53a4-9b47-1bcaf593ddd6', '1852') -- L-sit
-  ) AS n("id", "id_externo")
+    ('ec8b17e2-34ce-56c1-9f70-95414dfeafb5', '1366', 'estocada fija con mancuernas'), -- Estocada fija con mancuernas
+    ('b73c60d4-c1a7-538f-930b-7e87428601d6', '1725', 'remo en maquina'), -- Remo en máquina
+    ('0bd89954-0243-510c-8667-0d9c830f14b0', '139', 'vuelos posteriores en maquina'), -- Vuelos posteriores en máquina
+    ('94bbfb07-ce60-587c-ae5c-f3e600f77a28', '2665', 'caminata lateral con banda'), -- Caminata lateral con banda
+    ('023b31fd-1a6e-595c-9cc0-d7e7d8c7806e', '1723', 'patada de gluteo en maquina'), -- Patada de glúteo en máquina
+    ('04b989b7-d5ec-5f02-bf9f-766dbb9192f5', '2674', 'elevacion de rodillas en paralelas'), -- Elevación de rodillas en paralelas
+    ('c9d076ed-60f8-5710-b88d-837d8251f62d', '477', 'dominadas asistidas en maquina'), -- Dominadas asistidas en máquina
+    ('b6bfbfb2-e66f-56b7-89f1-9c75f26bc544', '1803', 'peso muerto con barra hexagonal'), -- Peso muerto con barra hexagonal
+    ('140e2fe8-4b05-5515-8b24-845f5b6a373f', '367', 'curl femoral de pie'), -- Curl femoral de pie
+    ('9e1ea671-d893-5334-92c1-315861c1c712', '1528', 'hip thrust en maquina'), -- Hip thrust en máquina
+    ('1e57d80d-e23a-5a16-b370-a8d25e11260e', '172', 'abdominales en maquina'), -- Abdominales en máquina
+    ('71a6663a-624b-5184-a2d6-d224a97bc8b9', '1548', 'escaladora'), -- Escaladora
+    ('6ffd3ae5-bae9-51ae-a7d2-22db8a92eea1', '2633', 'curl de biceps en maquina'), -- Curl de bíceps en máquina
+    ('73a63a8e-22ad-51f4-a9de-1b9eb04b2894', '1116', 'caminata del granjero'), -- Caminata del granjero
+    ('996fdf61-56a9-5cf7-ad59-80cc7f91bddc', '683', 'cargada de potencia'), -- Cargada de potencia
+    ('ff590639-e7c8-5cef-9990-2f747d25e0e0', '1100', 'wall ball'), -- Wall ball
+    ('44206dae-3960-591c-abce-3dae839e2445', '1605', 'plancha copenhague'), -- Plancha copenhague
+    ('3d33827b-d9de-55cf-888c-a5afee14668d', '346', 'press landmine'), -- Press landmine
+    ('e264dc4a-8db4-5380-90cc-e9bc61e4dd5c', '1447', 'arranque'), -- Arranque
+    ('00d77edc-211d-5941-9669-5b71373cbfe9', '1446', 'envion'), -- Envión
+    ('9a277124-695b-5dd6-a6e3-fc4a7664c0cd', '441', 'sentadilla overhead'), -- Sentadilla overhead
+    ('a0099ea0-bf48-5748-9c57-5b539bd89e07', '675', 'levantada turca'), -- Levantada turca
+    ('6f6201c9-51b7-5472-a52e-51b0c7bd0eb8', '1523', 'empuje de trineo'), -- Empuje de trineo
+    ('b35ca4a3-71c4-509a-9640-4e0f062cbe6e', '2771', 'salto horizontal'), -- Salto horizontal
+    ('aad09c38-919b-569c-a5f1-855c5c6324f7', '490', 'remo renegado'), -- Remo renegado
+    ('f4990dc5-e5f2-52b3-a971-3fe54b7ffe75', '297', 'hollow'), -- Hollow
+    ('6f04b3f4-36eb-5373-bf09-02bf25720407', '2689', 'abdominales en v'), -- Abdominales en V
+    ('b05089a4-a31c-54c0-9a86-6bbca129f732', '1091', 'plancha con toque de hombros'), -- Plancha con toque de hombros
+    ('61db8fb6-09dd-58b0-85cc-31b739cdb9cd', '1370', 'peso muerto con mancuernas'), -- Peso muerto con mancuernas
+    ('a6a3242c-ae8e-516f-8dcf-eede4f08ba52', '1527', 'sentadilla pendulo'), -- Sentadilla péndulo
+    ('7a600bea-f757-5686-aef1-2a40dc087bcb', '1526', 'maquina de esqui'), -- Máquina de esquí
+    ('f8eea84d-6630-5d95-ae56-5aa736774431', '423', 'muscle-up en barra'), -- Muscle-up en barra
+    ('041e4ab7-c37a-53a4-9b47-1bcaf593ddd6', '1852', 'l-sit') -- L-sit
+  ) AS n("id", "id_externo", "comparable")
  WHERE NOT EXISTS (SELECT 1 FROM "item_externo_de_catalogo" x WHERE x."proveedor" = 'WGER' AND x."id_externo" = n."id_externo")
+   AND NOT EXISTS (SELECT 1 FROM "version_de_ejercicio" v JOIN "ejercicio_de_catalogo" e ON e."id" = v."ejercicio_id"
+            WHERE e."procedencia" <> 'PROFESSIONAL_MANUAL' AND e."id" <> n."id"::uuid AND v."disponibilidad" = 'DISPONIBLE'
+              AND NOT EXISTS (SELECT 1 FROM "version_de_ejercicio" s WHERE s."predecesora_id" = v."id")
+              AND NOT EXISTS (SELECT 1 FROM "item_externo_de_catalogo" x WHERE x."proveedor" = 'WGER' AND x."id_externo" = n."id_externo" AND x."ejercicio_id" = e."id")
+              AND (btrim(regexp_replace(lower(translate(v."nombre", 'ÁÀÄÂÃÉÈËÊÍÌÏÎÓÒÖÔÕÚÙÜÛÑÇáàäâãéèëêíìïîóòöôõúùüûñç', 'AAAAAEEEEIIIIOOOOOUUUUNCaaaaaeeeeiiiiooooouuuunc')), '[[:space:]]+', ' ', 'g')) = n."comparable"
+                   OR EXISTS (SELECT 1 FROM "nombre_alternativo_de_ejercicio" a WHERE a."ejercicio_id" = e."id" AND btrim(regexp_replace(lower(translate(a."nombre", 'ÁÀÄÂÃÉÈËÊÍÌÏÎÓÒÖÔÕÚÙÜÛÑÇáàäâãéèëêíìïîóòöôõúùüûñç', 'AAAAAEEEEIIIIOOOOOUUUUNCaaaaaeeeeiiiiooooouuuunc')), '[[:space:]]+', ' ', 'g')) = n."comparable"
+                                AND NOT EXISTS (SELECT 1 FROM "retiro_de_nombre_alternativo_de_ejercicio" r WHERE r."nombre_id" = a."id"))))
 ON CONFLICT ("id") DO NOTHING;
 
 -- 2. Su primera versión: el nombre en castellano y la procedencia, con la fuente externa y su licencia.
@@ -244,8 +310,7 @@ SELECT n."id"::uuid, x."ejercicio_id", n."nombre", n."idioma"::"IdiomaDeNombre",
   JOIN "item_externo_de_catalogo" x ON x."proveedor" = 'WGER' AND x."id_externo" = n."id_externo"
 ON CONFLICT ("id") DO NOTHING;
 
--- 5. Los ejercicios propios de BE: CONTROLLED_IMPORT, sin profesional y sin ítem externo. Uno con el mismo nombre que un
---    ejercicio de todos que ya está en la base no se crea.
+-- 5. Los ejercicios propios de BE: CONTROLLED_IMPORT, sin profesional y sin ítem externo, si su nombre está libre.
 INSERT INTO "ejercicio_de_catalogo" ("id", "procedencia", "momento_de_registro")
 SELECT n."id"::uuid, 'CONTROLLED_IMPORT'::"ProcedenciaDeCatalogo", '2026-12-07T12:00:00.000Z'::timestamptz
   FROM (VALUES
@@ -258,11 +323,12 @@ SELECT n."id"::uuid, 'CONTROLLED_IMPORT'::"ProcedenciaDeCatalogo", '2026-12-07T1
     ('608f143b-88d8-543b-8701-9ac72702f448', 'arrastre de trineo con soga'), -- Arrastre de trineo con soga
     ('795583df-1f87-553f-8975-47724b19c440', 'zancada con bolsa de arena') -- Zancada con bolsa de arena
   ) AS n("id", "comparable")
- WHERE NOT EXISTS (
-   SELECT 1 FROM "version_de_ejercicio" v JOIN "ejercicio_de_catalogo" e ON e."id" = v."ejercicio_id"
-    WHERE e."procedencia" <> 'PROFESSIONAL_MANUAL' AND e."id" <> n."id"::uuid
-      AND NOT EXISTS (SELECT 1 FROM "version_de_ejercicio" s WHERE s."predecesora_id" = v."id")
-      AND btrim(regexp_replace(lower(translate(v."nombre", 'ÁÀÄÂÃÉÈËÊÍÌÏÎÓÒÖÔÕÚÙÜÛÑÇáàäâãéèëêíìïîóòöôõúùüûñç', 'AAAAAEEEEIIIIOOOOOUUUUNCaaaaaeeeeiiiiooooouuuunc')), '[[:space:]]+', ' ', 'g')) = n."comparable")
+ WHERE NOT EXISTS (SELECT 1 FROM "version_de_ejercicio" v JOIN "ejercicio_de_catalogo" e ON e."id" = v."ejercicio_id"
+           WHERE e."procedencia" <> 'PROFESSIONAL_MANUAL' AND e."id" <> n."id"::uuid AND v."disponibilidad" = 'DISPONIBLE'
+             AND NOT EXISTS (SELECT 1 FROM "version_de_ejercicio" s WHERE s."predecesora_id" = v."id")
+             AND (btrim(regexp_replace(lower(translate(v."nombre", 'ÁÀÄÂÃÉÈËÊÍÌÏÎÓÒÖÔÕÚÙÜÛÑÇáàäâãéèëêíìïîóòöôõúùüûñç', 'AAAAAEEEEIIIIOOOOOUUUUNCaaaaaeeeeiiiiooooouuuunc')), '[[:space:]]+', ' ', 'g')) = n."comparable"
+                  OR EXISTS (SELECT 1 FROM "nombre_alternativo_de_ejercicio" a WHERE a."ejercicio_id" = e."id" AND btrim(regexp_replace(lower(translate(a."nombre", 'ÁÀÄÂÃÉÈËÊÍÌÏÎÓÒÖÔÕÚÙÜÛÑÇáàäâãéèëêíìïîóòöôõúùüûñç', 'AAAAAEEEEIIIIOOOOOUUUUNCaaaaaeeeeiiiiooooouuuunc')), '[[:space:]]+', ' ', 'g')) = n."comparable"
+                               AND NOT EXISTS (SELECT 1 FROM "retiro_de_nombre_alternativo_de_ejercicio" r WHERE r."nombre_id" = a."id"))))
 ON CONFLICT ("id") DO NOTHING;
 
 -- 6. Su primera versión: el nombre y la procedencia (de BE, sin fuente externa).
