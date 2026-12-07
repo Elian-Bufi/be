@@ -10677,6 +10677,58 @@ hábitos.
 
 ---
 
+## DL-226 — La red de errores de la APK, y el cardio con la pausa de la sesión
+
+**Prioridad:** alta (crítica de Dirección del 2026-12-06, usando Entrenamiento en la APK 0.37) · DL-223 (el cardio) ·
+DL-162 (las imágenes de los ejercicios) · UF-07 de DL-169 (Ayuda y contacto) · **Estado:** programada en
+`app/red-de-errores`, sin integrar · a ratificar por Dirección.
+
+**Qué vio Dirección.** «Se me cerró toda la app sin ningún aviso», usando Entrenamiento. Todavía no se sabe la causa: se
+va a leer con adb.
+
+**Qué encontró la revisión del código.** La APK no tenía ninguna barrera de errores (ni `ErrorBoundary` ni
+`ErrorUtils.setGlobalHandler`): en el build de release, cualquier excepción al dibujar una pantalla o en un toque cierra
+la app sin rastro. Además, en el cardio de DL-223: la pausa de la sesión no pausaba el cronómetro (el tiempo en pausa se
+sumaba a la duración registrada); con la serie ya registrada, «Terminar» no hacía nada; y con la duración bien escrita a
+mano, un registro que no se podía hacer por otro motivo decía «Escribí cuánto duró». Y una ficha de ejercicio que fallaba
+una vez dejaba su tarjeta con el ícono de la pesa hasta volver a montar la pantalla.
+
+**Qué dice el legajo.** Nada de cómo se comporta la app ante un error propio. DL-223 dejó el cronómetro del cardio
+«independiente de la pausa de la sesión», a ratificar.
+
+**Lo programado.**
+- **La barrera, en la raíz.** Si una pantalla falla al dibujarse, en lugar de cerrarse la app muestra «Algo salió mal»,
+  un texto corto que no culpa a nadie y «Volver a Inicio» (sin sesión, «Volver al principio»). Volver monta la raíz de
+  nuevo con la sesión del proceso, en Inicio. Con un entrenamiento en curso, dice que lo anotado sigue guardado: vive en
+  el almacén del teléfono, fuera de React, y al atajar el problema lo escrito que esperaba su demora se guarda ya. El
+  motivo y la hora del resumen de la sesión, que viven en la pantalla, sí se pierden.
+- **El manejador global.** Un error fatal de JavaScript (por ejemplo, en un toque, que la barrera no ve) se guarda, con lo
+  escrito del entrenamiento, y recién después pasa al manejador anterior, que en release cierra la app; como mucho espera
+  1,5 s. Un error que no es fatal pasa directo, sin guardar nada.
+- **El último problema, sin datos de la persona.** En AsyncStorage, una sola clave (`be-ultimo-problema`): el mensaje, las
+  primeras líneas de la pila y de los componentes, el nombre de la pantalla (sin sus parámetros), la versión, el commit y
+  el momento. Nunca tokens, datos de salud, nombres ni textos escritos: lo que va entre comillas, los correos, los
+  identificadores, las credenciales, las consultas de las URL y los números largos se tapan antes de guardar, y se vuelven
+  a tapar al leer. Con tope de largo por campo y de 4000 caracteres en total.
+- **Dónde se ve.** Perfil → Ayuda y contacto, «El último problema de la app» (solo si hay uno): cuándo fue, el mensaje
+  (seleccionable), «Copiar» y «Borrar». «Copiar» abre el menú del teléfono, que tiene «Copiar» y las apps para mandarlo:
+  la APK no tiene un módulo de portapapeles y sumarlo es una dependencia nativa nueva.
+- **El cardio.** «Pausar» en la barra de la sesión pausa también el cronómetro del cardio que corre; al reanudar, el
+  cardio sigue en pausa hasta «Seguir» (nunca se suma tiempo que la persona no midió). Si la serie ya estaba registrada,
+  «Terminar» (o «Registrar» con la duración escrita) lo dice y limpia el cronómetro. Ningún intento que no registra queda
+  callado, y «Escribí cuánto duró» aparece solo cuando lo escrito no se pudo leer como una duración.
+- **Las fichas de los ejercicios.** Una tarjeta cuyas fichas fallaron vuelve a pedirlas al volver la app al primer plano y
+  al tirar para actualizar, con al menos 15 s entre intentos: sin ráfagas ni bucles. Lo leído se sigue pidiendo una sola
+  vez por proceso.
+
+**A ratificar por Dirección.**
+1. Que el error se guarde solo en el teléfono y que mandarlo dependa de la persona («Copiar»), sin un servicio de
+   reportes automático (que sería un tercero que recibe datos de uso).
+2. Que la pausa de la sesión pause el cardio y que reanudarla no lo siga solo (revisa lo de DL-223).
+3. Que «Copiar» abra el menú de compartir del teléfono hasta que la APK sume un portapapeles propio.
+
+---
+
 ## DL-228 — La receta en el plan se adapta para la persona, sin tocar la receta
 
 **Prioridad:** media (pedido de Dirección del 2026-12-06) · DL-119 (reemplaza, en este punto, «para cambiarlos se edita

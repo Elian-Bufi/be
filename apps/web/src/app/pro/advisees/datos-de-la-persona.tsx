@@ -4,7 +4,9 @@
  * DL-208 (pedido de Dirección del 2026-12-02): lo que la persona cargó en la app para sus profesionales, en la ficha.
  * - **El perfil de la persona** (`adviseeProfile` de API-DSH-03: el sexo para los cálculos y el teléfono celular) va en un
  *   contexto: lo ponen la ficha (`workspace.tsx`) y el marco de cada área (`marco-del-area.tsx`), que ya leen API-DSH-03, y
- *   lo lee quien lo necesita sin pedirlo otra vez (la figura de «Última toma» empieza en su sexo).
+ *   lo lee quien lo necesita sin pedirlo otra vez (la figura de «Última toma» empieza en su sexo). Antes de armar un
+ *   enlace de WhatsApp, se vuelve a leer (crítica del 2026-12-04; `relectura-del-perfil.ts`, que la ficha y el marco dan
+ *   en `ProveedorDeLaRelecturaDelPerfil`): si la persona cargó su celular en la app con la web abierta, sale el de ahora.
  * - **El teléfono en el encabezado de la ficha:** legible («+54 9 11 5555-0000»), con «Escribir por WhatsApp», que abre
  *   `https://wa.me/<dígitos>` en otra pestaña, y «Copiar el número». Sin teléfono, solo «Escribir por WhatsApp» con el
  *   saludo escrito, para elegir el contacto (crítica del 2026-12-04); nunca un «sin dato» ruidoso. Lo ve
@@ -30,6 +32,17 @@ export function usePerfilDeLaPersona(): PerfilDelAsesorado | null {
   return useContext(ContextoDelPerfilDeLaPersona);
 }
 
+/**
+ * Crítica del 2026-12-04 («Avisale por WhatsApp» con el teléfono viejo): quien arma un enlace de WhatsApp pide volver a
+ * leer el perfil antes (`relectura-del-perfil.ts`, que decide si de verdad sale el pedido). Lo ponen la ficha y el marco
+ * de cada área, junto con el perfil; fuera de ellos no hace nada.
+ */
+const ContextoDeLaRelectura = createContext<() => void>(() => undefined);
+export const ProveedorDeLaRelecturaDelPerfil = ContextoDeLaRelectura.Provider;
+export function useReleerElPerfil(): () => void {
+  return useContext(ContextoDeLaRelectura);
+}
+
 /** Cuánto queda a la vista «Número copiado». */
 const COPIADO_MS = 2_500;
 
@@ -40,6 +53,9 @@ const COPIADO_MS = 2_500;
 export function TelefonoDeLaPersona({ telefono: guardado, nombre = null, leido = true }: { telefono: string | null; nombre?: string | null; leido?: boolean }) {
   const nombresOcultos = useNombresOcultos();
   const telefono = telefonoALaVista(guardado, nombresOcultos);
+  // Al acercarse a «Escribir por WhatsApp» o a «Copiar el número», el perfil se vuelve a leer: si la persona cargó (o
+  // cambió) su celular desde la app, el enlace sale con el de ahora.
+  const releer = useReleerElPerfil();
   const [copia, setCopia] = useState<'copiado' | 'fallo' | null>(null);
   const reloj = useRef<number | null>(null);
   useEffect(
@@ -57,7 +73,7 @@ export function TelefonoDeLaPersona({ telefono: guardado, nombre = null, leido =
     if (!leido || guardado) return null;
     return (
       <p className="marco-de-la-ficha__telefono" data-telefono-de-la-persona="sin-telefono">
-        <a className="boton boton--discreto boton--compacto" href={enlaceParaElegirElContacto(nombre)} target="_blank" rel="noopener noreferrer" data-escribir-por-whatsapp="elegir-contacto">
+        <a className="boton boton--discreto boton--compacto" href={enlaceParaElegirElContacto(nombre)} target="_blank" rel="noopener noreferrer" data-escribir-por-whatsapp="elegir-contacto" onPointerEnter={releer} onFocus={releer}>
           <Icono nombre="texto" tamano={15} />
           {C.escribirPorWhatsApp}
           <span className="visualmente-oculto"> (se abre en otra pestaña; la persona no cargó su celular: elegís el contacto)</span>
@@ -87,12 +103,12 @@ export function TelefonoDeLaPersona({ telefono: guardado, nombre = null, leido =
         <span className="visualmente-oculto">{C.telefono}: </span>
         <span className="cifra">{legible}</span>
       </span>
-      <a className="boton boton--discreto boton--compacto" href={enlaceDeWhatsApp(telefono)} target="_blank" rel="noopener noreferrer" data-escribir-por-whatsapp>
+      <a className="boton boton--discreto boton--compacto" href={enlaceDeWhatsApp(telefono)} target="_blank" rel="noopener noreferrer" data-escribir-por-whatsapp onPointerEnter={releer} onFocus={releer}>
         <Icono nombre="texto" tamano={15} />
         {C.escribirPorWhatsApp}
         <span className="visualmente-oculto"> (se abre en otra pestaña)</span>
       </a>
-      <button type="button" className="boton boton--discreto boton--compacto" onClick={() => void copiar()} data-copiar-el-numero>
+      <button type="button" className="boton boton--discreto boton--compacto" onClick={() => void copiar()} data-copiar-el-numero onPointerEnter={releer} onFocus={releer}>
         <Icono nombre="duplicar" tamano={15} />
         {C.copiarNumero}
       </button>

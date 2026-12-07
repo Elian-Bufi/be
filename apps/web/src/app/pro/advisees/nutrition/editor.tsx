@@ -405,7 +405,8 @@ export function EditorDeBorrador({
     document.querySelector<HTMLElement>(destino)?.focus();
   }, [comoReceta]);
   // ED-32: cada receta de las opciones del día tipo que se mira, como está hoy, para ofrecer su versión nueva.
-  const [recetasVigentes, setRecetasVigentes] = useState<ReadonlyMap<string, RecetaVigente | 'leyendo' | 'falla'>>(() => new Map());
+  // La receta entera (API-REC-03): la versión nueva usa lo de `RecetaVigente`; la foto de una del Recetario, su imagen.
+  const [recetasVigentes, setRecetasVigentes] = useState<ReadonlyMap<string, Receta | 'leyendo' | 'falla'>>(() => new Map());
   // API-PLN-01 en la vista previa de la versión nueva (§8.7): la estimación del servidor de las opciones guardadas, de una
   // versión del plan. Se lee solo si alguna opción del día que se mira tiene una versión nueva para ofrecer.
   const [estimacionDelPlan, setEstimacionDelPlan] = useState<EstimacionDeLasOpcionesResponse['data'] | null>(null);
@@ -494,7 +495,11 @@ export function EditorDeBorrador({
   const imagenes = useImagenesDeLasRecetas(token, sesionPerdida, recetasDeEstePlan.length > 0);
   const imagenDeLaOpcion = (recipeVersionId: string, donde: 'cabecera' | 'cuerpo') => {
     const citada = recetas[recipeVersionId];
-    const deLaLista = citada ? imagenes.de(citada.recipeId) : null;
+    // Crítica del 2026-12-04 («no aparece la foto de una receta de BE»): una receta del Recetario de BE agregada tal cual
+    // no está en la lista propia (API-REC-02 lee solo las del profesional) y quedaba con el plato de respaldo. Ya se lee
+    // como está hoy (API-REC-03, para «Hay una versión N»), con las rutas de su foto firmadas: se usa esa lectura.
+    const leidaHoy = citada ? recetasVigentes.get(citada.recipeId) : undefined;
+    const deLaLista = citada ? (imagenes.de(citada.recipeId) ?? (typeof leidaHoy === 'object' && leidaHoy.origin === 'BE_RECIPE_BOOK' ? leidaHoy : null)) : null;
     if (donde === 'cabecera') {
       // Sin las rutas firmadas no se pide nada (sería un acceso por miniatura): queda el plato de respaldo. RP-25: salvo la
       // imagen que se acaba de cargar en esta pantalla, que se pide una vez por su medio.
@@ -961,6 +966,9 @@ export function EditorDeBorrador({
   const opcionComoRecetaAhora = dondeEstaLaDelCuadro ? (estructura[dondeEstaLaDelCuadro.i]?.meals[dondeEstaLaDelCuadro.j]?.options[dondeEstaLaDelCuadro.k] ?? null) : null;
   const alGuardarLaRecetaNueva = (r: Receta, agregar: boolean, imagen: ImagenAlCrear) => {
     setRecetas((x) => ({ ...x, [r.recipeVersionId]: { recipeId: r.recipeId, recipeVersionId: r.recipeVersionId, versionNumber: r.versionNumber, name: r.name, servings: r.servings } }));
+    // Crítica del 2026-12-04 («cargo la foto y no aparece»): la receta recién creada no está en la lista propia, que se leyó
+    // al abrir el editor. Con su imagen (si se cargó al crearla), la opción la muestra enseguida, y sin ella ofrece cargarla.
+    imagenes.actualizar(r);
     if (agregar) return agregarLaRecetaNueva(r, imagen);
     pasarALaFoto(r, COPY_RECETA_NUEVA.soloGuardada(r.name), imagen);
   };
@@ -1690,6 +1698,8 @@ export function EditorDeBorrador({
               ...x,
               [receta.recipeVersionId]: { recipeId: receta.recipeId, recipeVersionId: receta.recipeVersionId, versionNumber: receta.versionNumber, name: receta.name, servings: receta.servings },
             }));
+            // La foto, enseguida: la receta elegida (propia o del Recetario de BE) ya trae su imagen con las rutas firmadas.
+            imagenes.actualizar(receta);
             cambiar((x) => ((x[di]!.meals[j]!.options = opcionesConLaReceta(x[di]!.meals[j]!.options, receta).opciones), x));
             setPestanas((p) => ({ ...p, [`${di}-${j}`]: nueva }));
             setEligiendoReceta(null);
@@ -1726,7 +1736,11 @@ export function EditorDeBorrador({
               receta={fotoDeLaReceta.receta}
               sesionPerdida={sesionPerdida}
               pendiente={fotoDeLaReceta.pendiente}
-              onCambio={(r, aviso) => setFotoDeLaReceta((f) => (f ? { ...f, receta: { ...f.receta, ...r }, aviso } : f))}
+              onCambio={(r, aviso) => {
+                setFotoDeLaReceta((f) => (f ? { ...f, receta: { ...f.receta, ...r }, aviso } : f));
+                // La foto cargada en este paso, también en la opción del plan, sin volver a abrir el editor.
+                imagenes.actualizar(r);
+              }}
             />
           </div>
         ) : recuperar && recetaNueva ? (
