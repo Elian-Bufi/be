@@ -329,7 +329,8 @@ test('el token va solo al almacenamiento seguro: la lógica no importa ningún a
   assert.match(terminar, /intentoDeRecuperacion\.current\+\+;/);
   // DL-229: con el secreto de renovación, si la API lo mandó; sin él, la credencial de siempre.
   assert.match(app, /const credencial: CredencialGuardada = \{ token, identidadId, expiresAt, vigenciaMs: nueva\.vigenciaMs, \.\.\.\(renovacion \? \{ renovacion: renovacionGuardada\(renovacion\) \} : \{\}\) \};/);
-  assert.match(app, /void guarda\.guardar\(credencial\)/);
+  // Revisión del PR 378: por la fila del renovador, en orden con las renovaciones.
+  assert.match(app, /const guardado = renovador\.guardar\(credencial\);/);
   assert.match(app, /if \(alMontar\.estado === 'ninguna'\) void recuperar\(\);/);
   const config = readFileSync(resolve(RAIZ, 'apps/mobile/app.config.ts'), 'utf8');
   // Cambió con el encargo de Dirección del 2026-10-06 para el precierre, §4: «excluir del respaldo y de las

@@ -5,6 +5,7 @@ import {
   estadoDeLaRenovacion,
   RenovarSesionRequestSchema,
   vigenciaDeLaRenovacion,
+  VENTANA_DE_RENOVACIONES_SIMULTANEAS_MS,
   type EstadoOperativoDeCuenta,
   type IniciarSesionResponse,
   type RenovarSesionResponse,
@@ -45,7 +46,15 @@ import { TokensService } from './tokens.service';
  * `SESSION_INVALID`, sin decir si el secreto existió. Cada renovación se audita (API-ACC-02-RENOVACION) y comparte el cupo
  * por red de la reanudación del website (300 cada 15 minutos), contado aparte.
  */
-type Rechazo = 'RENOVACION_DESCONOCIDA' | 'SESION_NO_ACTIVA' | 'SESION_VENCIDA_POR_INACTIVIDAD' | 'SESION_VENCIDA_POR_TOPE' | 'SESION_NO_VIGENTE' | 'RENOVACION_REUTILIZADA' | 'SECRETO_SIGUIENTE_EN_USO';
+type Rechazo =
+  | 'RENOVACION_DESCONOCIDA'
+  | 'SESION_NO_ACTIVA'
+  | 'SESION_VENCIDA_POR_INACTIVIDAD'
+  | 'SESION_VENCIDA_POR_TOPE'
+  | 'SESION_NO_VIGENTE'
+  | 'RENOVACION_REUTILIZADA'
+  | 'RENOVACION_SIMULTANEA'
+  | 'SECRETO_SIGUIENTE_EN_USO';
 type Resultado =
   | {
       readonly tipo: 'renovada';
@@ -125,7 +134,9 @@ export class RenovacionService {
         requestId: ctx.requestId,
         momentoDeOcurrencia: ctx.momentoDeRecepcion,
       });
-      // Vencida se dice como tal, para que la APK explique qué pasó; lo demás, como sesión no válida.
+      // Dos pedidos a la vez: un conflicto que se reintenta, sin revocar. Vencida se dice como tal, para que la APK explique
+      // qué pasó; lo demás, como sesión no válida.
+      if (resultado.motivo === 'RENOVACION_SIMULTANEA') throw errores.conflictoConcurrente();
       throw resultado.motivo === 'SESION_VENCIDA_POR_INACTIVIDAD' || resultado.motivo === 'SESION_VENCIDA_POR_TOPE' ? errores.sesionExpirada() : errores.sesionInvalida();
     }
     return {
@@ -160,9 +171,15 @@ export class RenovacionService {
 
     // Ya reemplazada: vale solo si la reemplazó el mismo siguiente que se presenta ahora y ese sigue vigente (la APK repite
     // el pedido cuya respuesta se perdió). Con otro siguiente, o con una cadena que ya siguió, es una copia: se revoca.
-    const sucesora = await tx.renovacionDeSesion.findUnique({ where: { predecesoraId: presentada.id }, select: { id: true, huella: true, accesoHasta: true, renovableHasta: true } });
+    const sucesora = await tx.renovacionDeSesion.findUnique({ where: { predecesoraId: presentada.id }, select: { id: true, huella: true, momentoDeRegistro: true, accesoHasta: true, renovableHasta: true } });
     if (sucesora) {
-      const repetido = sucesora.huella === huellaSiguiente && (await tx.renovacionDeSesion.count({ where: { predecesoraId: sucesora.id } })) === 0;
+      const ultimaDeLaCadena = (await tx.renovacionDeSesion.count({ where: { predecesoraId: sucesora.id } })) === 0;
+      const repetido = sucesora.huella === huellaSiguiente && ultimaDeLaCadena;
+      // Revisión del PR 378: el mismo secreto con OTRO siguiente, segundos después de rotar y sin que la cadena haya
+      // seguido, es casi seguro el mismo teléfono con dos pedidos a la vez: un conflicto que se reintenta, no una copia.
+      if (!repetido && ultimaDeLaCadena && ctx.momentoDeRecepcion.getTime() - sucesora.momentoDeRegistro.getTime() < VENTANA_DE_RENOVACIONES_SIMULTANEAS_MS) {
+        return { tipo: 'rechazada', motivo: 'RENOVACION_SIMULTANEA', ...base };
+      }
       if (!repetido) {
         await tx.$executeRaw`
           UPDATE "sesion" SET "estado" = 'REVOCADA', "motivo_de_revocacion" = 'RENOVACION_REUTILIZADA',

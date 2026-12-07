@@ -190,6 +190,25 @@ export interface ContextoDeEventos {
   readonly prescripciones: ReadonlySet<string>;
   /** Si el titular tiene otra sesión en curso, en otro borrador sin registrar. */
   readonly otraSesionEnCurso: boolean;
+  /**
+   * DL-230, solo en la API: hace cuánto (ms) recibió el inicio de esta corrida; sin el dato (la APK, o un inicio que llega
+   * en este mismo pedido), no se usa. Ver `llegaTardeSinPrueba`.
+   */
+  readonly inicioRecibidoHaceMs?: number | null;
+}
+
+/**
+ * DL-230 (revisión del PR 378): un evento que llega a la API 12 horas o más después de que recibió el inicio solo se acepta
+ * si su propio reloj prueba que se marcó antes del tope: el reloj desde el arranque, con la misma ancla que el inicio (sigue
+ * contando con el teléfono dormido). El del proceso no lo prueba (no cuenta el reposo: días después puede decir «una
+ * hora»), ni el civil. Así una corrida olvidada no junta eventos para siempre, y lo marcado sin señal en el gimnasio que
+ * llega tarde se registra igual.
+ */
+export function llegaTardeSinPrueba(inicio: InstanteDeEventoApi, instante: InstanteDeEventoApi, contexto: ContextoDeEventos): boolean {
+  const hace = contexto.inicioRecibidoHaceMs;
+  if (hace === undefined || hace === null || hace < TOPE_DE_LA_SESION_DE_ENTRENAMIENTO_MS) return false;
+  const ms = instante.monotonic?.clock === 'ELAPSED_SINCE_BOOT' ? transcurridoConElMismoReloj(inicio, instante) : null;
+  return ms === null || ms >= TOPE_DE_LA_SESION_DE_ENTRENAMIENTO_MS;
 }
 
 /** Por qué un evento no puede seguir a este estado, o `null` si puede. La secuencia y los duplicados se ven antes. */
@@ -292,7 +311,9 @@ export function aplicarEventos(registrados: readonly EventoDeTiempo[], nuevos: r
       no(ev, 'REJECTED', 'SEQUENCE_GAP');
       continue;
     }
-    const motivo = motivoDeRechazo(estado, ev, contexto) ?? (inicio && ev.type !== 'SESSION_STARTED' && !cierraSinAfirmar(ev) && pasaElTope(inicio, ev.at) ? 'SESSION_FINISHED' : null);
+    const motivo =
+      motivoDeRechazo(estado, ev, contexto) ??
+      (inicio && ev.type !== 'SESSION_STARTED' && !cierraSinAfirmar(ev) && (pasaElTope(inicio, ev.at) || llegaTardeSinPrueba(inicio, ev.at, contexto)) ? 'SESSION_FINISHED' : null);
     if (motivo) {
       no(ev, 'REJECTED', motivo);
       continue;

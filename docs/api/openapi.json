@@ -793,7 +793,7 @@
     "/auth/sessions/renew": {
       "post": {
         "operationId": "API-ACC-02-RENOVACION",
-        "summary": "Renovar la sesión de la APK (DL-229): con el secreto de renovación vigente y el siguiente que propone el teléfono, devuelve un token nuevo de la MISMA sesión, de 12 h como mucho, y corre la ventana de inactividad a 7 días. Solo superficie APK y solo para una sesión que nació renovable (la APK que declara session-renewal-1). Repetir el mismo par es idempotente; un secreto ya reemplazado que llega con otro siguiente revoca la sesión entera (RENOVACION_REUTILIZADA). Vence a los 7 días sin uso o al tope absoluto desde el inicio de sesión (SESSION_EXPIRED). Renovar no es volver a autenticarse: no cuenta para la sesión reciente (step-up).",
+        "summary": "Renovar la sesión de la APK (DL-229): con el secreto de renovación vigente y el siguiente que propone el teléfono, devuelve un token nuevo de la MISMA sesión, de 12 h como mucho, y corre la ventana de inactividad a 7 días. Solo superficie APK y solo para una sesión que nació renovable (la APK que declara session-renewal-1). Repetir el mismo par es idempotente; el mismo secreto con otro siguiente, segundos después de rotar, es un pedido simultáneo (409 RESOURCE_CONFLICT, sin revocar); pasado ese plazo, un secreto ya reemplazado que llega con otro siguiente revoca la sesión entera (RENOVACION_REUTILIZADA). Vence a los 7 días sin uso o al tope absoluto desde el inicio de sesión (SESSION_EXPIRED). Renovar no es volver a autenticarse: no cuenta para la sesión reciente (step-up).",
         "description": "Fuente: 07:789 y §43-bis (refresh rotativo; SecureStore para APK) · OAuth 2.0 Security BCP (RFC 9700 §4.14.2, rotación con detección de reuso) · DEUDA_LEGAJO DL-229 (modifica DL-012 y DL-147). AuthN: PUBLIC.",
         "security": [],
         "parameters": [
@@ -949,6 +949,16 @@
           },
           "401": {
             "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ErrorEnvelope: RESOURCE_CONFLICT",
             "content": {
               "application/json": {
                 "schema": {

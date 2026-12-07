@@ -12,7 +12,7 @@
  * - cada renovación se audita.
  */
 import type { INestApplication } from '@nestjs/common';
-import { CAPACIDAD_RENOVACION_DE_SESION, IniciarSesionResponseSchema, MeResponseSchema, RenovarSesionResponseSchema, TOPE_ABSOLUTO_DE_LA_SESION_RENOVABLE_MS } from '@be/domain';
+import { CAPACIDAD_RENOVACION_DE_SESION, IniciarSesionResponseSchema, MeResponseSchema, RenovarSesionResponseSchema, TOPE_ABSOLUTO_DE_LA_SESION_RENOVABLE_MS, VENTANA_DE_RENOVACIONES_SIMULTANEAS_MS } from '@be/domain';
 import { PrismaClient } from '@prisma/client';
 import { createHash, randomBytes } from 'node:crypto';
 import request from 'supertest';
@@ -184,24 +184,55 @@ describe('DL-229 · la rotación', () => {
 });
 
 describe('DL-229 · la detección de reuso', () => {
-  it('un secreto ya reemplazado con otro siguiente es una copia: se revoca la sesión entera, con su cadena y sus tokens', async () => {
+  it('un secreto ya reemplazado es una copia: se revoca la sesión entera, con su cadena y sus tokens', async () => {
     const apk = await entrarConLaApk('renovar-reuso');
     const s2 = secreto();
+    const s3 = secreto();
     const renovada = RenovarSesionResponseSchema.parse((await renovar(apk.secreto, s2).expect(200)).body).data;
-    // Alguien con una copia del primer secreto intenta renovar.
+    await renovar(s2, s3).expect(200);
+    // Alguien con una copia del primer secreto intenta renovar (la cadena ya siguió).
     const copia = await renovar(apk.secreto, secreto()).expect(401);
     expect(copia.body.error.code).toBe('SESSION_INVALID');
     const sesion = await prisma.sesion.findUniqueOrThrow({ where: { id: apk.sesion.id } });
     expect(sesion).toMatchObject({ estado: 'REVOCADA', motivoDeRevocacion: 'RENOVACION_REUTILIZADA' });
     // La familia entera deja de valer: el secreto vigente, el token nuevo y el del inicio.
-    expect((await renovar(s2, secreto()).expect(401)).body.error.code).toBe('SESSION_INVALID');
+    expect((await renovar(s3, secreto()).expect(401)).body.error.code).toBe('SESSION_INVALID');
     expect((await conSesion(app, renovada.session.accessToken).get('/api/v1/me').expect(401)).body.error.code).toBe('SESSION_REVOKED');
     expect((await conSesion(app, apk.sesion.accessToken).get('/api/v1/me').expect(401)).body.error.code).toBe('SESSION_REVOKED');
     expect((await auditoriasDe(apk.sesion.id)).map((a) => [a.resultado, a.motivo])).toEqual([
       ['EXITO', null],
+      ['EXITO', null],
       ['RECHAZO', 'RENOVACION_REUTILIZADA'],
       ['RECHAZO', 'SESION_NO_ACTIVA'],
     ]);
+  });
+
+  it('pasada la ventana de los pedidos simultáneos, el secreto reemplazado con otro siguiente también es una copia', async () => {
+    // La rotación S1 → S2 fue hace un minuto y la cadena no siguió.
+    const armada = await sesionRenovableArmada('renovar-copia-tardia', { inicio: hace(HORA), expiraEn: dentroDe(11 * HORA), registro: hace(HORA), accesoHasta: dentroDe(11 * HORA), renovableHasta: dentroDe(6 * DIA) });
+    const primera = await prisma.renovacionDeSesion.findUniqueOrThrow({ where: { huella: huella(armada.secreto) } });
+    await prisma.renovacionDeSesion.create({ data: { sesionId: armada.sesionId, predecesoraId: primera.id, huella: huella(secreto()), momentoDeRegistro: hace(VENTANA_DE_RENOVACIONES_SIMULTANEAS_MS + 50_000), accesoHasta: dentroDe(11 * HORA), renovableHasta: dentroDe(7 * DIA - 60_000) } });
+    expect((await renovar(armada.secreto, secreto()).expect(401)).body.error.code).toBe('SESSION_INVALID');
+    expect((await prisma.sesion.findUniqueOrThrow({ where: { id: armada.sesionId } })).motivoDeRevocacion).toBe('RENOVACION_REUTILIZADA');
+  });
+
+  it('revisión del PR 378: dos renovaciones a la vez del mismo teléfono, con siguientes distintos, no revocan: una rota y la otra recibe un conflicto', async () => {
+    const apk = await entrarConLaApk('renovar-simultaneas');
+    const siguientes = [secreto(), secreto()];
+    let i = 0;
+    const respuestas = await simultaneos(2, () => renovar(apk.secreto, siguientes[i++]!));
+    expect(respuestas.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(respuestas.find((r) => r.status === 409)!.body.error.code).toBe('RESOURCE_CONFLICT');
+    expect((await prisma.sesion.findUniqueOrThrow({ where: { id: apk.sesion.id } })).estado).toBe('ACTIVA');
+    expect(await prisma.renovacionDeSesion.count({ where: { sesionId: apk.sesion.id } })).toBe(2);
+    expect((await auditoriasDe(apk.sesion.id)).map((a) => [a.resultado, a.motivo]).sort()).toEqual([
+      ['EXITO', null],
+      ['RECHAZO', 'RENOVACION_SIMULTANEA'],
+    ]);
+    // El que ganó sigue: la cadena rota desde su siguiente.
+    const ganador = await prisma.renovacionDeSesion.findFirstOrThrow({ where: { sesionId: apk.sesion.id, NOT: { predecesoraId: null } } });
+    const siguienteGanador = siguientes.find((s) => huella(s) === ganador.huella)!;
+    await renovar(siguienteGanador, secreto()).expect(200);
   });
 
   it('una cadena que ya siguió: repetir un par viejo también es una copia', async () => {

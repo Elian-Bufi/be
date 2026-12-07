@@ -1510,6 +1510,12 @@ export function PantallaDeSesion({
    */
   function tildar(f: FilaDeLaTabla, eleccion?: { readonly tipo: 'escritas'; readonly repeticiones: number } | { readonly tipo: 'menor' }) {
     if (!p || enCurso.current) return;
+    // Revisión del PR 378: con un rango y la preferencia todavía sin leer, no se decide nada (la persona pudo haber elegido
+    // «No preguntar más»): se lee y se vuelve a tildar.
+    if (!eleccion && f.estado === 'sin-registrar' && cuentaDelEntrenamiento && !preferenciasDelRango.actual(cuentaDelEntrenamiento) && rangoParaPreguntar(escritasDelActivo.get(f.setIndex) ?? FILA_VACIA, f.objetivo)) {
+      void preferenciasDelRango.leer(cuentaDelEntrenamiento).then(() => tildar(f));
+      return;
+    }
     // DL-214 (E12): una corrección de otra fila se guarda antes; la de esta misma, si se destilda, vuelve a la fila.
     const correccionDeEsta = correccion && correccion.prescriptionId === p.prescriptionId && correccion.setIndex === f.setIndex ? correccion.fila : null;
     if (correccion && !correccionDeEsta && !guardarCorreccion()) return;
@@ -1524,7 +1530,8 @@ export function PantallaDeSesion({
         if (eleccion?.tipo === 'escritas') escrita = { ...escrita, repeticiones: String(eleccion.repeticiones) };
         if (!eleccion) {
           const rango = rangoParaPreguntar(escrita, f.objetivo);
-          const decision = rango ? alTildarConRango(rango, preferenciaDelRango.preguntar) : null;
+          const preferencia = (cuentaDelEntrenamiento ? preferenciasDelRango.actual(cuentaDelEntrenamiento) : null) ?? preferenciaDelRango;
+          const decision = rango ? alTildarConRango(rango, preferencia.preguntar) : null;
           if (decision?.tipo === 'preguntar') {
             // Se pregunta antes de cerrar el reloj o de empezar el descanso: «Cancelar» deja todo como estaba.
             setPreguntaDelRango({ fila: f, dialogo: { tipo: 'pregunta', rango: decision.rango, opciones: decision.opciones, serie: nombreDeLaFila(f) } });

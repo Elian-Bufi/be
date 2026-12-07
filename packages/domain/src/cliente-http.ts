@@ -507,6 +507,11 @@ export type Resultado<T> =
       readonly nombreDeGoogle?: string | null;
       /** Con `SECOND_FACTOR_INVALID` (familia MFA, UF-11): cuántos intentos le quedan a la sesión antes de revocarse. */
       readonly intentosRestantes?: number;
+      /**
+       * DL-229: la cabecera `Date` de la respuesta, como en un éxito. La APK la usa para saber si el último token sigue
+       * valiendo cuando la renovación llegó al tope.
+       */
+      readonly fechaDelServidor?: string;
     }
   /** Sin respuesta: no se sabe si la acción ocurrió (10-B10:430-438). */
   | { readonly ok: false; readonly tipo: 'RED' };
@@ -578,6 +583,8 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
 
     const texto = await respuesta.text().catch(() => '');
     const json = texto ? leerJson(texto) : null;
+    const fecha = respuesta.headers?.get?.('date');
+    const conFecha = fecha ? { fechaDelServidor: fecha } : {};
     if (!respuesta.ok) {
       const error = ErrorEnvelopeSchema.safeParse(json);
       if (!error.success) return { ok: false, tipo: 'API', status: respuesta.status, codigo: 'RESPUESTA_NO_RECONOCIDA', issues: [] };
@@ -602,10 +609,9 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
         ...(evidenciaVisual?.success ? { evidenciaVisual: evidenciaVisual.data } : {}),
         ...deGoogle,
         ...(codigoInvalido?.success ? { intentosRestantes: codigoInvalido.data.attemptsRemaining } : {}),
+        ...conFecha,
       };
     }
-    const fecha = respuesta.headers?.get?.('date');
-    const conFecha = fecha ? { fechaDelServidor: fecha } : {};
     if (extra.esquema === null) return { ok: true, datos: null as never, ...conFecha };
     const datos = extra.esquema.safeParse(json);
     if (!datos.success) return { ok: false, tipo: 'API', status: respuesta.status, codigo: 'RESPUESTA_NO_RECONOCIDA', issues: [] };

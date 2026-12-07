@@ -75,6 +75,13 @@ export const VENTANA_DE_INACTIVIDAD_DE_LA_APK_MS = 7 * 24 * 60 * 60 * 1000;
  */
 export const TOPE_ABSOLUTO_DE_LA_SESION_RENOVABLE_MS = 90 * 24 * 60 * 60 * 1000;
 
+/**
+ * DL-229 (revisión del PR 378): un secreto ya reemplazado que vuelve con OTRO siguiente dentro de este plazo desde la
+ * rotación, sin que la cadena haya seguido, es un pedido simultáneo del mismo teléfono: la API responde un conflicto que
+ * se reintenta (409) en lugar de revocar. Pasado el plazo, o con la cadena ya seguida, es una copia.
+ */
+export const VENTANA_DE_RENOVACIONES_SIMULTANEAS_MS = 10_000;
+
 /** Lo que da una renovación hecha en `ahora`: hasta cuándo vale el token nuevo y hasta cuándo se puede volver a renovar. */
 export interface VigenciaDeLaRenovacion {
   /**

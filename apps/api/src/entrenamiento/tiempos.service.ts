@@ -82,7 +82,9 @@ const pasoElTope = (c: CorridaEnCurso, ahora: Date): boolean => ahora.getTime() 
  *   distintas nunca se restan. Lo decide el dominio, y PostgreSQL exige que la base del reloj acompañe al ancla.
  * - **DL-230 · el tope de 12 horas:** una sesión dura como máximo 12 horas desde que empezó. La APK la cierra sola, y el
  *   servidor también lo sostiene: lo marcado a 12 horas o más del inicio no se registra (la regla del dominio, en
- *   `aplicarEventos`), y una corrida que pasó el tope no es «en curso» (API-TIE-04) ni impide empezar otra (acá y en el
+ *   `aplicarEventos`), lo que llega 12 horas o más después de recibido el inicio solo vale si el reloj desde el arranque
+ *   prueba que se marcó antes (`llegaTardeSinPrueba`), y una corrida que pasó el tope no es «en curso» (API-TIE-04) ni
+ *   impide empezar otra (acá y en el
  *   trigger de la base). El servidor no le escribe un cierre: la secuencia es del teléfono que la lleva, que puede tener
  *   eventos de antes del tope sin subir. Esos se aceptan aunque lleguen después de empezada otra sesión, y el cierre por
  *   el tope lo manda la APK con su propia secuencia.
@@ -116,10 +118,14 @@ export class TiemposDeSesionService {
         // Dos inicios a la vez en dos borradores del mismo titular: el cerrojo los ordena, y el segundo ve al primero.
         if (inicia) await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`sesion-en-curso|${actor.identidadId}`}, 0))`;
         const sesion = sesionDeLaInstantanea(instantanea, borrador.sesionPlanificadaId)?.sesion ?? null;
-        const registrados = (await eventosDeTiempo(tx, borrador.id)).map((f) => f.contenido as unknown as EventoDeTiempo);
+        const filas = await eventosDeTiempo(tx, borrador.id);
+        const registrados = filas.map((f) => f.contenido as unknown as EventoDeTiempo);
+        // DL-230 (revisión del PR 378): cuándo llegó el inicio; lo que llega 12 h después solo vale si su reloj lo prueba.
+        const inicioRecibido = filas.find((f) => (f.contenido as unknown as EventoDeTiempo).type === 'SESSION_STARTED')?.momentoDeRecepcion ?? null;
         const { resultados, aRegistrar } = aplicarEventos(registrados, pedido.events, {
           prescripciones: new Set(sesion?.prescriptions.map((p) => p.prescriptionId) ?? []),
           otraSesionEnCurso: inicia ? await this.otraSesionEnCurso(tx, actor.identidadId, borrador.id, ctx.momentoDeRecepcion) : false,
+          inicioRecibidoHaceMs: inicioRecibido ? ctx.momentoDeRecepcion.getTime() - inicioRecibido.getTime() : null,
         });
         // De a uno y en orden: cada fila sigue a la anterior (la base exige la secuencia sin huecos).
         for (const ev of aRegistrar) await guardarEvento(tx, borrador.id, actor.identidadId, ev, sesion, procedencia);

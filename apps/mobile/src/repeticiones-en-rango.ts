@@ -128,11 +128,14 @@ export function crearPreferenciasDelRango(almacen: AlmacenDeTexto): Preferencias
       return false;
     }
   };
-  return {
-    actual: (cuenta) => leidas.get(cuenta) ?? null,
-    async leer(cuenta) {
-      const ya = leidas.get(cuenta);
-      if (ya) return ya;
+  /** Lo guardado de la cuenta, leído una vez; mientras se lee, quien llega espera la misma lectura. */
+  const leyendo = new Map<string, Promise<PreferenciaDelRango>>();
+  const leer = (cuenta: string): Promise<PreferenciaDelRango> => {
+    const ya = leidas.get(cuenta);
+    if (ya) return Promise.resolve(ya);
+    const enCurso = leyendo.get(cuenta);
+    if (enCurso) return enCurso;
+    const lectura = (async () => {
       let p = PREFERENCIA_DE_FABRICA;
       try {
         p = preferenciaDe(await almacen.getItem(claveDeLaPreferencia(cuenta)));
@@ -144,14 +147,21 @@ export function crearPreferenciasDelRango(almacen: AlmacenDeTexto): Preferencias
       if (mientras) return mientras;
       fijar(cuenta, p);
       return p;
-    },
+    })().finally(() => leyendo.delete(cuenta));
+    leyendo.set(cuenta, lectura);
+    return lectura;
+  };
+  return {
+    actual: (cuenta) => leidas.get(cuenta) ?? null,
+    leer,
+    // Revisión del PR 378: los cambios esperan lo guardado, así no pisan si el aviso ya se mostró.
     async noPreguntarMas(cuenta) {
-      const antes = leidas.get(cuenta) ?? PREFERENCIA_DE_FABRICA;
+      const antes = await leer(cuenta);
       await guardar(cuenta, { preguntar: false, avisoMostrado: true });
       return { mostrarAviso: !antes.avisoMostrado };
     },
-    cambiar(cuenta, preguntar) {
-      const antes = leidas.get(cuenta) ?? PREFERENCIA_DE_FABRICA;
+    async cambiar(cuenta, preguntar) {
+      const antes = await leer(cuenta);
       return guardar(cuenta, { ...antes, preguntar });
     },
     suscribir(alCambiar) {

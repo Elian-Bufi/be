@@ -214,8 +214,11 @@ function conEspera<T>(promesa: Promise<T>, ms: number): Promise<T> {
 export type Recuperacion =
   /** No hay credencial guardada, o no se pudo leer: la app arranca en la bienvenida. */
   | { readonly tipo: 'ninguna' }
-  /** La API aceptó la credencial: la sesión sigue. */
-  | { readonly tipo: 'recuperada'; readonly sesion: Sesion; readonly credencial: CredencialGuardada }
+  /**
+   * La API aceptó la credencial: la sesión sigue. DL-229: `agotada`, la sesión renovable llegó al tope y ya no se renueva,
+   * pero su último token todavía vale (se usa hasta que vence).
+   */
+  | { readonly tipo: 'recuperada'; readonly sesion: Sesion; readonly credencial: CredencialGuardada; readonly agotada?: boolean }
   /** La API dijo que venció: se borró. El aviso lo arma la raíz con `avisoDeVencimiento` y esta vigencia. */
   | { readonly tipo: 'vencida'; readonly vigenciaMs: number | null }
   /** La API la rechazó, o la identidad no coincide: se borró. */
@@ -335,9 +338,11 @@ export type VerificarCredencial<T = MeResponse> = (token: string, senal: AbortSi
  */
 export type DesenlaceDeLaRenovacion =
   | { readonly tipo: 'renovada'; readonly credencial: CredencialGuardada; readonly fechaDelServidor: string | null }
-  | { readonly tipo: 'vencida' }
+  /** La API ya no la renueva (7 días sin uso o el tope). `fechaDelServidor`: la hora de esa respuesta, si llegó. */
+  | { readonly tipo: 'vencida'; readonly fechaDelServidor?: string | null }
   | { readonly tipo: 'no-valida' }
-  | { readonly tipo: 'pasajera'; readonly causa: CausaDeLaFalla; readonly credencial: CredencialGuardada };
+  /** `sinGuardar`: no se pudo guardar el siguiente secreto, así que no se pidió nada. */
+  | { readonly tipo: 'pasajera'; readonly causa: CausaDeLaFalla; readonly credencial: CredencialGuardada; readonly sinGuardar?: boolean };
 
 export type RenovarCredencial = (
   credencial: CredencialGuardada,
@@ -409,13 +414,22 @@ export async function recuperarSesion(o: {
       case 'renovada':
         return { tipo: 'recuperada', credencial: d.credencial, sesion: sesionRenovada(d.credencial, d.fechaDelServidor, monotono, reloj) };
       case 'vencida':
+        // Revisión del PR 378: pasado el tope ya no se renueva, pero el último token vale sus 12 h. Si según la hora del
+        // servidor todavía no venció, la sesión sigue con él («agotada»): no se corta un entrenamiento al abrir la app.
+        if (d.fechaDelServidor && Date.parse(credencial.expiresAt) > Date.parse(d.fechaDelServidor)) {
+          return { tipo: 'recuperada', credencial, sesion: sesionRenovada(credencial, d.fechaDelServidor, monotono, reloj), agotada: true };
+        }
         void o.guarda.borrar();
         return { tipo: 'vencida', vigenciaMs: null };
       case 'no-valida':
         void o.guarda.borrar();
         return { tipo: 'no-valida', aviso: AVISO_DE_SESION_NO_VALIDA };
       case 'pasajera':
-        return { tipo: 'sin-verificar', credencial: d.credencial, sinConexion: d.causa === 'sin-conexion', causa: d.causa };
+        // Revisión del PR 378: si no se pudo guardar el siguiente secreto (el almacenamiento seguro falló), no se pidió
+        // nada: se verifica con `/me`, como una sesión sin renovación, y la renovación se reintenta después.
+        if (!d.sinGuardar) return { tipo: 'sin-verificar', credencial: d.credencial, sinConexion: d.causa === 'sin-conexion', causa: d.causa };
+        credencial = d.credencial;
+        break;
     }
   }
   const r = await verificarAcotado({
@@ -430,6 +444,8 @@ export async function recuperarSesion(o: {
   const { monotono, reloj } = o.ahora();
   const decision = decidirRecuperacion(credencial, r, monotono, reloj);
   if (decision.tipo === 'vencida' || decision.tipo === 'no-valida') void o.guarda.borrar();
+  // Una credencial renovable verificada con `/me` sigue siendo renovable: la cuida el renovador.
+  if (decision.tipo === 'recuperada' && credencial.renovacion) return { ...decision, sesion: { ...decision.sesion, renovable: true } };
   return decision;
 }
 

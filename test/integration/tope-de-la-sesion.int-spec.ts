@@ -8,7 +8,7 @@
  *   de empezada la otra, y la cierra el cierre por el tope que manda la APK.
  */
 import type { INestApplication } from '@nestjs/common';
-import { PREFIJO_DEL_CIERRE_POR_TOPE, ResultadoDeEventosResponseSchema, SesionEnCursoResponseSchema, TiemposDeSesionResponseSchema, type EventoDeTiempo, type TiemposDeSesion } from '@be/domain';
+import { PREFIJO_DEL_CIERRE_POR_TOPE, ResultadoDeEventosResponseSchema, SesionEnCursoResponseSchema, TiemposDeSesionResponseSchema, type BaseDelRelojApi, type EventoDeTiempo, type TiemposDeSesion } from '@be/domain';
 import { PrismaClient, type Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { appDePrueba, conSesion } from './soporte-api';
@@ -67,6 +67,32 @@ function cierrePorTope(base: number, s: number, runId: string, sequence: number)
   return { type: 'SESSION_FINISHED', resolution: 'LEFT_INCOMPLETE', eventId: `${PREFIJO_DEL_CIERRE_POR_TOPE}-${randomUUID()}`, runId, sequence, compoundActionId: null, at: { civil: new Date(base + s * 1000).toISOString(), monotonic: null, source: 'DECLARED' } };
 }
 
+const ANCLA_DEL_ARRANQUE = 'arranque-de-la-prueba';
+
+/** El inicio de una corrida que llegó a la API en `base` (hace horas), guardado como habría quedado. */
+async function inicioOlvidado(plan: PlanDeLaDemo, draftId: string, base: number, runId: string, reloj: BaseDelRelojApi): Promise<EventoDeTiempo> {
+  const [inicio] = corrida([{ s: 0, evento: { type: 'SESSION_STARTED' } }], base, runId, 1, reloj === 'ELAPSED_SINCE_BOOT' ? ANCLA_DEL_ARRANQUE : undefined, reloj);
+  await prisma.eventoDeTiempoDeEntrenamiento.create({
+    data: {
+      borradorId: draftId,
+      asesoradoId: plan.ase.id,
+      corridaId: inicio!.runId,
+      secuencia: 1,
+      eventoId: inicio!.eventId,
+      tipo: 'SESION_INICIADA',
+      contenido: inicio as unknown as Prisma.InputJsonValue,
+      instanteCivil: new Date(inicio!.at.civil),
+      anclaMonotonica: inicio!.at.monotonic!.anchor,
+      msMonotonicos: inicio!.at.monotonic!.ms,
+      baseDelReloj: reloj === 'ELAPSED_SINCE_BOOT' ? 'DESDE_EL_ARRANQUE' : 'DEL_PROCESO',
+      origenDelInstante: 'MONOTONICO',
+      procedencia: { fuente: 'PROPIA', casoDeUso: 'PRUEBA', operacion: 'SIEMBRA', superficie: null, requestId: null },
+      momentoDeRecepcion: new Date(base),
+    },
+  });
+  return inicio!;
+}
+
 describe('DL-230 · el tope de 12 horas de una sesión de entrenamiento', () => {
   it('lo marcado antes del tope se registra aunque llegue tarde; lo de después no; cerrar por el tope sí, con todo lo anterior intacto', async () => {
     const plan = await planActivado('tope-eventos');
@@ -103,26 +129,9 @@ describe('DL-230 · el tope de 12 horas de una sesión de entrenamiento', () => 
     const d1 = (await abrirBorrador(app, plan.ase, await ocurrenciaDeHoy(app, plan.ase))).draftId;
     const d2 = (await abrirBorrador(app, plan.ase, await ocurrenciaDeHoy(app, plan.ase, 'piernas-b'))).draftId;
     const base = Date.now() - 13 * HORA_MS;
-    // La corrida de d1 empezó hace 13 horas, y su inicio llegó a la API entonces: se guarda como habría quedado.
-    const [inicio] = corrida([{ s: 0, evento: { type: 'SESSION_STARTED' } }], base, 'corrida-olvidada');
-    await prisma.eventoDeTiempoDeEntrenamiento.create({
-      data: {
-        borradorId: d1,
-        asesoradoId: plan.ase.id,
-        corridaId: inicio!.runId,
-        secuencia: 1,
-        eventoId: inicio!.eventId,
-        tipo: 'SESION_INICIADA',
-        contenido: inicio as unknown as Prisma.InputJsonValue,
-        instanteCivil: new Date(inicio!.at.civil),
-        anclaMonotonica: inicio!.at.monotonic!.anchor,
-        msMonotonicos: inicio!.at.monotonic!.ms,
-        baseDelReloj: 'DEL_PROCESO',
-        origenDelInstante: 'MONOTONICO',
-        procedencia: { fuente: 'PROPIA', casoDeUso: 'PRUEBA', operacion: 'SIEMBRA', superficie: null, requestId: null },
-        momentoDeRecepcion: new Date(base),
-      },
-    });
+    // La corrida de d1 empezó hace 13 horas, y su inicio llegó a la API entonces: se guarda como habría quedado. El reloj es
+    // el desde el arranque, el de la APK: sigue contando con el teléfono dormido.
+    const inicio = await inicioOlvidado(plan, d1, base, 'corrida-olvidada', 'ELAPSED_SINCE_BOOT');
     // Para el titular ya no está en curso.
     expect(await enCurso(plan)).toBeNull();
     // Y no impide empezar otra: la nueva se registra, y a la olvidada el servidor no le escribe nada (su secuencia es del
@@ -141,10 +150,12 @@ describe('DL-230 · el tope de 12 horas de una sesión de entrenamiento', () => 
       base,
       'corrida-olvidada',
       2,
+      ANCLA_DEL_ARRANQUE,
+      'ELAPSED_SINCE_BOOT',
     );
     expect((await registrar(plan, d1, atraso)).results.map((r) => r.status)).toEqual(['RECORDED', 'RECORDED']);
     // Lo de después del tope, no; y el cierre por el tope que manda la APK cierra la olvidada con todo lo anterior intacto.
-    const tarde = corrida([{ s: 12 * HORA_S + 60, evento: { type: 'REST_FINISHED', restId: 'descanso-olvidado' } }], base, 'corrida-olvidada', 4);
+    const tarde = corrida([{ s: 12 * HORA_S + 60, evento: { type: 'REST_FINISHED', restId: 'descanso-olvidado' } }], base, 'corrida-olvidada', 4, ANCLA_DEL_ARRANQUE, 'ELAPSED_SINCE_BOOT');
     expect((await registrar(plan, d1, tarde)).results.map((r) => r.reason)).toEqual(['SESSION_FINISHED']);
     const incompleta: EventoDeTiempo = { type: 'MEASUREMENT_LEFT_INCOMPLETE', measurementId: 'descanso-olvidado', eventId: `medicion-${randomUUID()}`, runId: 'corrida-olvidada', sequence: 4, compoundActionId: null, at: { civil: new Date(base + 13 * HORA_MS).toISOString(), monotonic: null, source: 'DECLARED' } };
     const cerrada = await registrar(plan, d1, [incompleta, cierrePorTope(base, 13 * HORA_S, 'corrida-olvidada', 5)]);
@@ -152,6 +163,15 @@ describe('DL-230 · el tope de 12 horas de una sesión de entrenamiento', () => 
     expect(cerrada.timing).toMatchObject({ state: 'LEFT_INCOMPLETE', finishedAt: null, session: { elapsed: { ms: null, quality: 'INCOMPLETE' } } });
     expect((await tiempos(plan, d1)).events.map((e) => e.event.eventId)).toEqual([inicio!.eventId, ...atraso.map((e) => e.eventId), incompleta.eventId, expect.stringMatching(new RegExp(`^${PREFIJO_DEL_CIERRE_POR_TOPE}-`))]);
     expect(await enCurso(plan)).toMatchObject({ draftId: d2, runId: 'corrida-nueva' });
+
+    // Revisión del PR 378: con el reloj del proceso (no cuenta el reposo), lo que llega 12 h después de recibido el inicio
+    // no prueba que fue antes del tope: se rechaza, aunque diga «una hora»; cerrar sin afirmar, sí.
+    const conProceso = await planActivado('tope-del-proceso');
+    const d3 = (await abrirBorrador(app, conProceso.ase, await ocurrenciaDeHoy(app, conProceso.ase))).draftId;
+    await inicioOlvidado(conProceso, d3, base, 'corrida-del-proceso', 'PROCESS_MONOTONIC');
+    const delProceso = corrida([{ s: HORA_S, evento: { type: 'EXERCISE_ACTIVATED', prescriptionId: prescripcionIdDe(EJ_A) } }], base, 'corrida-del-proceso', 2);
+    expect((await registrar(conProceso, d3, delProceso)).results.map((r) => r.reason)).toEqual(['SESSION_FINISHED']);
+    expect((await registrar(conProceso, d3, [cierrePorTope(base, 13 * HORA_S, 'corrida-del-proceso', 2)])).results.map((r) => r.status)).toEqual(['RECORDED']);
 
     // Una corrida de menos de 12 horas sigue en curso y sigue impidiendo empezar otra.
     const otro = await planActivado('tope-reciente');

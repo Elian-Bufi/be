@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import type { RenovarSesionResponse, Resultado } from '@be/domain';
-import { ANTICIPO_DE_LA_RENOVACION_MS, crearRenovador, desenlaceDeLaRespuesta, ESPERA_MINIMA_AL_VOLVER_MS, ESPERAS_TRAS_UNA_FALLA_MS, renovarUnaVez, secretoDesdeBytes, type DependenciasDeLaRenovacion } from './renovacion-de-sesion';
+import { ANTICIPO_DE_LA_RENOVACION_MS, crearRenovador, desenlaceDeLaRespuesta, ESPERA_MINIMA_AL_VOLVER_MS, ESPERAS_TRAS_UNA_FALLA_MS, renovarUnaVez, SEPARACION_MINIMA_ENTRE_RENOVACIONES_MS, secretoDesdeBytes, type DependenciasDeLaRenovacion } from './renovacion-de-sesion';
 import { crearGuardaDeSesion, leerCredencial, recuperarSesion, serializarCredencial, type AlmacenSeguro, type CredencialGuardada, type TemporizadorDeDemora } from './sesion-persistente';
 import { avisoDeVencimiento, quizasVencida, restanteMs } from './sesion-en-memoria';
 
@@ -179,20 +179,38 @@ describe('DL-229 · una renovación, segura ante un corte', () => {
 });
 
 describe('DL-229 · el renovador', () => {
-  function renovador(respuestas: ((secreto: string, siguiente: string) => Resultado<RenovarSesionResponse>)[], o: { guardarFalla?: boolean; pedir?: DependenciasDeLaRenovacion['pedir'] } = {}) {
-    const reloj = { ahora: T0 };
+  function renovador(
+    respuestas: ((secreto: string, siguiente: string) => Resultado<RenovarSesionResponse>)[],
+    o: { guardarFalla?: boolean; pedir?: DependenciasDeLaRenovacion['pedir']; horaDelServidor?: () => number | null } = {},
+  ) {
+    // `ahora`: el reloj del teléfono (se puede adelantar); `mono`: el monotónico. `pasar` corre los dos.
+    const reloj = { ahora: T0, mono: 0 };
     const temporizador = temporizadorManual();
     const perdidas: string[] = [];
     const d = dependencias(respuestas, o);
-    const r = crearRenovador({ ...d.deps, ...(o.pedir ? { pedir: o.pedir } : {}), temporizador, ahora: () => reloj.ahora, ahoraMs: () => 0, alPerder: (m) => perdidas.push(m) });
-    return { r, reloj, temporizador, perdidas, ...d };
+    const r = crearRenovador({
+      ...d.deps,
+      ...(o.pedir ? { pedir: o.pedir } : {}),
+      ...(o.horaDelServidor ? { horaDelServidor: o.horaDelServidor } : {}),
+      temporizador,
+      ahora: () => reloj.ahora,
+      ahoraMs: () => reloj.mono,
+      alPerder: (m) => perdidas.push(m),
+    });
+    const pasar = (ms: number) => {
+      reloj.ahora += ms;
+      reloj.mono += ms;
+    };
+    return { r, reloj, pasar, temporizador, perdidas, ...d };
   }
+  const ultimaProgramada = (t: ReturnType<typeof temporizadorManual>) => t.tareas.filter((x) => !x.cancelada).at(-1)!;
 
   test('las pantallas siguen con su token: cada pedido sale con el vigente, también después de varias renovaciones', async () => {
     const x = renovador([() => aceptada('token-2', T0), () => aceptada('token-3', T0)]);
     x.r.empezar(credencial());
     expect(x.r.tokenVigente('token-1')).toBe('token-1');
     expect(await x.r.renovar('al-volver')).toBe('renovada');
+    x.pasar(SEPARACION_MINIMA_ENTRE_RENOVACIONES_MS);
     expect(await x.r.renovar('al-volver')).toBe('renovada');
     expect(x.r.tokenVigente('token-1')).toBe('token-3');
     expect(x.r.tokenVigente('token-2')).toBe('token-3');
@@ -235,8 +253,10 @@ describe('DL-229 · el renovador', () => {
     expect(x.r.tokenVigente('token-1')).toBe('token-1');
     const reintento = x.temporizador.tareas.filter((t) => !t.cancelada).at(-1)!;
     expect(reintento.ms).toBe(ESPERAS_TRAS_UNA_FALLA_MS[0]);
+    x.pasar(ESPERAS_TRAS_UNA_FALLA_MS[0]!);
     expect(await x.r.renovar('reintento')).toBe('pasajera');
     expect(x.temporizador.tareas.filter((t) => !t.cancelada).at(-1)!.ms).toBe(ESPERAS_TRAS_UNA_FALLA_MS[1]);
+    x.pasar(ESPERAS_TRAS_UNA_FALLA_MS[1]!);
     expect(await x.r.renovar('reintento')).toBe('renovada');
     expect(x.pedidos).toEqual([
       { secreto: S1, siguiente: S2 },
@@ -284,16 +304,77 @@ describe('DL-229 · el renovador', () => {
 
   test('al volver al frente: renueva si pasó un rato desde la última, o si el token está por vencer', async () => {
     const x = renovador([() => aceptada('token-2', T0 + 20 * 60_000)]);
-    x.r.empezar(credencial());
+    x.r.empezar(credencial(), { recien: true });
     x.r.alVolverAlFrente();
     expect(x.pedidos).toHaveLength(0);
-    x.reloj.ahora = T0 + ESPERA_MINIMA_AL_VOLVER_MS;
+    x.pasar(ESPERA_MINIMA_AL_VOLVER_MS);
     x.r.alVolverAlFrente();
     await hasta(() => x.pedidos.length === 1);
     const porVencer = renovador([() => aceptada('token-2', T0)]);
     porVencer.r.empezar(credencial({ expiresAt: new Date(T0 + 5 * 60_000).toISOString() }));
     porVencer.r.alVolverAlFrente();
     await hasta(() => porVencer.pedidos.length === 1);
+  });
+
+  test('revisión del PR 378: con el reloj del teléfono un día adelantado no renueva en bucle', async () => {
+    // La hora del servidor se conoce: lo que le queda al token se mide con ella.
+    const x = renovador([() => aceptada('token-2', T0)], { horaDelServidor: () => T0 });
+    x.reloj.ahora = T0 + 24 * HORA;
+    x.r.empezar(credencial());
+    expect(ultimaProgramada(x.temporizador).ms).toBe(12 * HORA - ANTICIPO_DE_LA_RENOVACION_MS);
+    // Una renovación con la cabecera Date: la vigencia que dio el servidor cuenta desde que llegó.
+    expect(await x.r.renovar('vencido')).toBe('renovada');
+    expect(ultimaProgramada(x.temporizador).ms).toBe(12 * HORA - ANTICIPO_DE_LA_RENOVACION_MS);
+    expect(x.pedidos).toHaveLength(1);
+    // Sin saber la hora del servidor ni la vigencia (una respuesta sin Date), el token parece vencido; aun así, entre un
+    // pedido y otro pasa la separación mínima.
+    const sinHora = renovador([() => ({ ...(aceptada('token-2', T0) as object), fechaDelServidor: undefined }) as Resultado<RenovarSesionResponse>, () => aceptada('token-3', T0)]);
+    sinHora.reloj.ahora = T0 + 24 * HORA;
+    sinHora.r.empezar(credencial());
+    expect(ultimaProgramada(sinHora.temporizador).ms).toBe(0);
+    sinHora.temporizador.correrLaUltima();
+    await hasta(() => sinHora.pedidos.length === 1);
+    await hasta(() => sinHora.r.tokenVigente('token-1') === 'token-2');
+    expect(ultimaProgramada(sinHora.temporizador).ms).toBe(SEPARACION_MINIMA_ENTRE_RENOVACIONES_MS);
+    // Lo que se pide antes de la separación, salvo que la API haya dicho que venció, no sale.
+    expect(await sinHora.r.renovar('al-volver')).toBe('renovada');
+    expect(sinHora.pedidos).toHaveLength(1);
+  });
+
+  test('revisión del PR 378: la renovación al abrir y la del renovador, a la vez, son un solo pedido', async () => {
+    let soltar: (r: Resultado<RenovarSesionResponse>) => void = () => undefined;
+    let pedidos = 0;
+    const x = renovador([], {
+      pedir: () => {
+        pedidos++;
+        return new Promise((r) => (soltar = r));
+      },
+    });
+    const c = credencial();
+    x.r.empezar(c);
+    const alAbrir = x.r.renovarAlAbrir(c, opciones);
+    const delRenovador = x.r.renovar('vencido');
+    await hasta(() => pedidos === 1);
+    soltar(aceptada('token-2', T0));
+    const d = await alAbrir;
+    expect(d).toMatchObject({ tipo: 'renovada', credencial: { token: 'token-2', renovacion: { secreto: S2 } } });
+    expect(await delRenovador).toBe('renovada');
+    // Quien llega después con el mismo secreto recibe lo mismo, sin otro «siguiente» para S1.
+    expect(await x.r.renovarAlAbrir(c, opciones)).toBe(d);
+    expect(pedidos).toBe(1);
+    // Las escrituras van en orden: la del par (S1, S2) antes que la credencial nueva.
+    await hasta(() => x.guardadas.length === 2);
+    expect(x.guardadas.map((g) => g.renovacion?.secreto)).toEqual([S1, S2]);
+  });
+
+  test('revisión del PR 378: un conflicto de renovación simultánea toma lo que la otra dejó guardado, sin perder la sesión', async () => {
+    const otra = credencial({ token: 'token-de-la-otra', renovacion: { secreto: S3, renovableHasta: 'x', siguiente: null } });
+    const { deps } = dependencias([() => rechazo(409, 'RESOURCE_CONFLICT')]);
+    const d = await renovarUnaVez(credencial(), { ...deps, leer: async () => otra }, opciones);
+    expect(d).toMatchObject({ tipo: 'renovada', credencial: { token: 'token-de-la-otra' } });
+    // Si no hay nada nuevo guardado, sigue como una falla pasajera: nunca se pierde.
+    const sinNada = dependencias([() => rechazo(409, 'RESOURCE_CONFLICT')]);
+    expect((await renovarUnaVez(credencial(), { ...sinNada.deps, leer: async () => null }, opciones)).tipo).toBe('pasajera');
   });
 
   test('terminar (cerrar sesión) deja de cuidarla: una respuesta tardía no cambia nada', async () => {
@@ -378,5 +459,54 @@ describe('DL-229 · la credencial en el teléfono y al abrir la app', () => {
         if (r?.tipo === 'sin-verificar') expect(r.credencial.renovacion?.siguiente).toBe(S2);
       } else expect(guardada).toBeNull();
     }
+  });
+
+  test('revisión del PR 378: al abrir pasado el tope, con el último token vigente según el servidor, la sesión sigue «agotada»', async () => {
+    const almacen = almacenEnMemoria();
+    const guarda = crearGuardaDeSesion(almacen);
+    await guarda.guardar(credencial());
+    // El tope: la API ya no renueva, y su hora (T0 + 11 h) dice que al token le queda una hora.
+    const alTope = (): Resultado<RenovarSesionResponse> => ({ ...(rechazo(401, 'SESSION_EXPIRED') as object), fechaDelServidor: new Date(T0 + 11 * HORA).toUTCString() }) as Resultado<RenovarSesionResponse>;
+    const { deps } = dependencias([alTope]);
+    const r = await recuperarSesion({
+      guarda,
+      verificar: async () => SIN_RED,
+      renovar: (c, o) => renovarUnaVez(c, { ...deps, guardar: (x) => guarda.guardar(x) }, o),
+      ahora: () => ({ monotono: 0, reloj: T0 + 11 * HORA }),
+      sigueVigente: () => true,
+      temporizador: SIN_ESPERA,
+      ahoraMs: () => 0,
+    });
+    expect(r).toMatchObject({ tipo: 'recuperada', agotada: true, credencial: { token: 'token-1' } });
+    // No se borró: el renovador la usa hasta que vence.
+    expect(leerCredencial(almacen.datos.get('be.sesion') ?? null)?.token).toBe('token-1');
+    // Con el token ya vencido según el servidor, sí se termina.
+    const vencido = (): Resultado<RenovarSesionResponse> => ({ ...(rechazo(401, 'SESSION_EXPIRED') as object), fechaDelServidor: new Date(T0 + 13 * HORA).toUTCString() }) as Resultado<RenovarSesionResponse>;
+    const otra = dependencias([vencido]);
+    const r2 = await recuperarSesion({ guarda, verificar: async () => SIN_RED, renovar: (c, o) => renovarUnaVez(c, otra.deps, o), ahora: () => ({ monotono: 0, reloj: T0 }), sigueVigente: () => true, temporizador: SIN_ESPERA, ahoraMs: () => 0 });
+    expect(r2?.tipo).toBe('vencida');
+  });
+
+  test('revisión del PR 378: si el almacenamiento seguro no se puede escribir, al abrir se verifica con /me y la sesión sigue', async () => {
+    const almacen = almacenEnMemoria();
+    const guarda = crearGuardaDeSesion(almacen);
+    await guarda.guardar(credencial());
+    const { deps, pedidos } = dependencias([], { guardarFalla: true });
+    let consultas = 0;
+    const r = await recuperarSesion({
+      guarda,
+      verificar: async () => {
+        consultas++;
+        return { ok: true, datos: { data: { identityId: IDENTIDAD, session: { id: SESION, expiresAt: new Date(T0 + 12 * HORA).toISOString() } } }, fechaDelServidor: new Date(T0).toUTCString() } as never;
+      },
+      renovar: (c, o) => renovarUnaVez(c, deps, o),
+      ahora: () => ({ monotono: 0, reloj: T0 }),
+      sigueVigente: () => true,
+      temporizador: SIN_ESPERA,
+      ahoraMs: () => 0,
+    });
+    expect(pedidos).toHaveLength(0);
+    expect(consultas).toBe(1);
+    expect(r).toMatchObject({ tipo: 'recuperada', sesion: { token: 'token-1', renovable: true } });
   });
 });

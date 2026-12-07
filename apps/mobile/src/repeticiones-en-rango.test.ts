@@ -124,4 +124,22 @@ describe('DL-231 · la preferencia, por cuenta en este teléfono', () => {
     expect(await p.cambiar('cuenta-a', false)).toBe(false);
     expect(p.actual('cuenta-a')?.preguntar).toBe(false);
   });
+
+  test('revisión del PR 378: cambiar antes de terminar de leer espera lo guardado y no pisa el aviso ya mostrado', async () => {
+    const a = almacen();
+    a.datos.set(claveDeLaPreferencia('cuenta-a'), JSON.stringify({ preguntar: true, avisoMostrado: true }));
+    let soltar: () => void = () => undefined;
+    const lenta = { ...a, getItem: (k: string) => new Promise<string | null>((r) => (soltar = () => r(a.datos.get(k) ?? null))) };
+    const p = crearPreferenciasDelRango(lenta);
+    // Mientras se lee, no hay preferencia: la pantalla espera la lectura antes de decidir si pregunta.
+    expect(p.actual('cuenta-a')).toBeNull();
+    const noPreguntar = p.noPreguntarMas('cuenta-a');
+    soltar();
+    // El aviso ya se había mostrado: no se vuelve a mostrar, y queda guardado así.
+    expect(await noPreguntar).toEqual({ mostrarAviso: false });
+    expect(JSON.parse(a.datos.get(claveDeLaPreferencia('cuenta-a'))!)).toEqual({ preguntar: false, avisoMostrado: true });
+    // Y volver a preguntar conserva el aviso mostrado.
+    await p.cambiar('cuenta-a', true);
+    expect(JSON.parse(a.datos.get(claveDeLaPreferencia('cuenta-a'))!)).toEqual({ preguntar: true, avisoMostrado: true });
+  });
 });

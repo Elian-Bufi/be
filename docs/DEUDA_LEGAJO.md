@@ -10887,7 +10887,11 @@ extiende la sesión.
   12 h después de lo que la cadena podía renovar. Y si una respuesta «renovada» trae un token que según la hora del
   servidor ya venció, la APK renueva otra vez desde el secreto nuevo (revisión del PR 378).
 - **Detección de copias.** Un secreto ya reemplazado que llega con otro siguiente (o un par viejo cuando la cadena ya
-  siguió) es una copia: se revoca la sesión entera (`RENOVACION_REUTILIZADA`), con su cadena y sus tokens.
+  siguió) es una copia: se revoca la sesión entera (`RENOVACION_REUTILIZADA`), con su cadena y sus tokens. Salvo dentro de
+  los 10 segundos de la rotación y sin que la cadena haya seguido (`VENTANA_DE_RENOVACIONES_SIMULTANEAS_MS`): eso es el
+  mismo teléfono con dos pedidos a la vez, y responde un conflicto que se reintenta (409 `RESOURCE_CONFLICT`), sin
+  revocar. En la APK, además, toda renovación (también la de la apertura) pasa por un solo camino: con el mismo secreto
+  nunca salen dos siguientes distintos, y las escrituras de la credencial van de a una (segunda revisión del PR 378).
 - **Vencimientos.** 7 días sin renovar (`VENTANA_DE_INACTIVIDAD_DE_LA_APK_MS`) o el **tope absoluto de 90 días desde el
   inicio de sesión** (`TOPE_ABSOLUTO_DE_LA_SESION_RENOVABLE_MS`), lo que pase primero: `SESSION_EXPIRED`. Lo demás (sesión
   cerrada, revocada, de otra superficie o clase, otra versión de control, cuenta que no opera, secreto desconocido):
@@ -10902,7 +10906,11 @@ extiende la sesión.
 - **En la APK** (`renovacion-de-sesion.ts`): renueva al abrir la app (en lugar de verificar con `/me`, y eso también la
   verifica), al volver al frente (como mucho una vez cada 15 minutos) y 15 minutos antes de que venza cada token. Si un
   pedido vuelve con `SESSION_EXPIRED`, renueva y lo repite una vez. Una falla de red, un 429 o un 5xx nunca la cierran: la
-  sesión sigue y se reintenta (30 s, 1, 2, 5 y 10 minutos); sin red, los pedidos fallan como sin conexión. Solo una
+  sesión sigue y se reintenta (1, 2, 5 y 10 minutos), y entre dos pedidos pasa al menos un minuto. Lo que le queda a un
+  token se mide con la vigencia que dio el servidor (o su hora), nunca solo con el reloj del teléfono, que adelantado
+  haría renovar sin parar. Al abrir la app pasado el tope, si el último token todavía vale según la hora del servidor, la
+  sesión sigue con él hasta que vence; si el almacenamiento seguro no se puede escribir, se verifica con `/me` y la
+  renovación se reintenta después. Sin red, los pedidos fallan como sin conexión. Solo una
   respuesta definitiva de la API la termina, con su aviso. Las pantallas siguen con el token con que entraron: la APK
   manda en cada pedido el vigente, así una renovación no vuelve a montar nada. Cuenta dice que la sesión «se renueva sola».
 - **El tope de la cabecera de capacidades pasó de 256 a 512 caracteres:** con la renovación, la lista de la APK ya no
@@ -10955,7 +10963,9 @@ la deja incompleta, y mientras tanto impide empezar otra.
   y no impide empezar otra; la regla de la base de una sola sesión en curso por titular cuenta lo mismo (migración
   `20261207120200`). **El servidor no le escribe un cierre:** la secuencia es del teléfono que la lleva, que puede tener
   eventos de antes del tope sin subir (sin señal en el gimnasio). Esos se registran aunque lleguen después de empezada
-  otra sesión, y la cierra el cierre por el tope que manda la APK (revisión del PR 378).
+  otra sesión, y la cierra el cierre por el tope que manda la APK (revisión del PR 378). Pero lo que llega 12 horas o más
+  después de que la API recibió el inicio solo se acepta si el reloj desde el arranque (el de la APK, que cuenta el
+  reposo) prueba que se marcó antes del tope; con el reloj del proceso o el civil, no (segunda revisión del PR 378).
 - **Pruebas:** dominio (`tope-de-la-sesion-de-entrenamiento.test.ts`), integración (`tope-de-la-sesion.int-spec.ts`) y la
   APK (`tope-de-la-sesion.test.ts`).
 
