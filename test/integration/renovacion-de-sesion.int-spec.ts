@@ -116,7 +116,11 @@ describe('DL-229 · la rotación', () => {
     const renovada = RenovarSesionResponseSchema.parse(res.body).data;
     expect(renovada.session.id).toBe(apk.sesion.id);
     expect(renovada.actor.identityId).toBe(apk.identidadId);
-    expect(renovada.session.accessToken).not.toBe(apk.sesion.accessToken);
+    // El token es de la misma sesión y vence cuando dice la respuesta. Dentro del mismo segundo del inicio puede salir
+    // igual al primero (mismos datos, misma hora en segundos): no es un error, es el mismo acceso.
+    const reclamos = JSON.parse(Buffer.from(renovada.session.accessToken.split('.')[1]!, 'base64url').toString('utf8')) as { sid: string; exp: number };
+    expect(reclamos.sid).toBe(apk.sesion.id);
+    expect(reclamos.exp).toBe(Math.floor(Date.parse(renovada.session.expiresAt) / 1000));
     expect(Date.parse(renovada.session.expiresAt)).toBeGreaterThanOrEqual(Date.parse(apk.sesion.expiresAt));
     expect(Date.parse(renovada.session.renewableUntil) - Date.now()).toBeGreaterThan(7 * DIA - 60_000);
     // El token nuevo autentica, es de la misma sesión, y /me dice hasta cuándo vale.

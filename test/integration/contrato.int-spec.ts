@@ -38,7 +38,7 @@
  * `docs/api/openapi.json` (09v7 T21).
  */
 import type { INestApplication } from '@nestjs/common';
-import { CESION_DE_LA_FOTO, VERSION_VIGENTE, codificarOcurrencia } from '@be/domain';
+import { CAPACIDAD_RENOVACION_DE_SESION, CESION_DE_LA_FOTO, VERSION_VIGENTE, codificarOcurrencia } from '@be/domain';
 import { PrismaClient } from '@prisma/client';
 import type { NextFunction, Request, Response } from 'express';
 import request from 'supertest';
@@ -203,6 +203,22 @@ it('TEST-CT (WP-02): se ejercitan éxitos y errores de las siete operaciones de 
   await request(servidor).post('/api/v1/auth/sessions/resume').set('X-BE-Surface', 'WEB').set('Cookie', cookieWeb).expect(200);
   await request(servidor).post('/api/v1/auth/sessions/resume?x=1').set('X-BE-Surface', 'WEB').set('Cookie', cookieWeb).expect(400);
   await request(servidor).post('/api/v1/auth/sessions/resume').set('X-BE-Surface', 'WEB').expect(401); // AUTHENTICATION_REQUIRED
+
+  // ACC-02-RENOVACION (DL-229): la APK que declara la capacidad recibe el secreto de renovación y lo rota.
+  const entradaApk = await request(servidor)
+    .post('/api/v1/auth/sessions')
+    .set('X-BE-Surface', 'APK')
+    .set('X-BE-Capabilities', CAPACIDAD_RENOVACION_DE_SESION)
+    .send({ method: 'LOCAL', identifier: correo, credential: CREDENCIAL_SINTETICA })
+    .expect(201);
+  const secretoDeRenovacion = entradaApk.body.data.session.renewal.secret as string;
+  const secretoNuevo = (relleno: string) => relleno.repeat(43).slice(0, 43);
+  const renovarApk = (cuerpo: object) => request(servidor).post('/api/v1/auth/sessions/renew').set('X-BE-Surface', 'APK').send(cuerpo);
+  await renovarApk({ secret: secretoDeRenovacion, nextSecret: secretoNuevo('ct') }).expect(200);
+  await renovarApk({ secret: secretoNuevo('ct'), nextSecret: secretoNuevo('ct2'), extra: 1 }).expect(400); // UNKNOWN_FIELD
+  await renovarApk({ secret: 'corto', nextSecret: secretoNuevo('ct2') }).expect(400); // INVALID_REQUEST
+  await renovarApk({ secret: secretoNuevo('xx'), nextSecret: secretoNuevo('ct2') }).expect(401); // SESSION_INVALID: no es de ninguna sesión
+  await request(servidor).post('/api/v1/auth/sessions/renew').send({ secret: secretoNuevo('ct'), nextSecret: secretoNuevo('ct2') }).expect(401); // AUTHENTICATION_REQUIRED: sin la APK
 
   // ACC-05 · CON-05 · ACC-04 · ACC-03
   const token = await tokenDe(app, correo);
