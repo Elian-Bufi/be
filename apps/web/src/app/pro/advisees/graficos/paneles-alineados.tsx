@@ -52,6 +52,7 @@ import { rotulosDeLoLleno, rotulosSinPisarse, textoDeLaMarcaDelEje } from './eje
 import { LecturaEnLaFecha } from './lectura-en-la-fecha';
 import { colorDelCarril, Leyenda, MarcaDelCarril, type FichaDeLaLeyenda } from './marcas';
 import { ALTO_DEL_EJE_DE_FECHAS, MARGEN_DERECHO, MARGEN_IZQUIERDO, useAnchoDelGrafico } from './medidas-del-grafico';
+import { SenalesDelCarril, useSenalesEnElGrafico } from './senales-en-el-grafico';
 import { NotaDelInicio } from './estado-del-grafico';
 import { RELLENO_HUECA } from './semanas';
 import { esLaFraseFija, lineaTenueDelGrafico, notasALaVista } from './notas-del-grafico';
@@ -167,6 +168,7 @@ function DibujoDelCarril({
   const arriba = primero && bandas.length > 0 ? FRANJA_DE_ROTULOS : 0;
   const total = arriba + alto + (conTira ? ZONA_DE_LA_TIRA : 0) + (ultimo ? ALTO_DEL_EJE_DE_FECHAS : 0);
   const xDe = (f: string) => escala.x(f);
+  const senales = useSenalesEnElGrafico();
   const g = geometria.tipo === 'CARRIL' ? geometria.g : null;
   const versiones = versionesEnElEje(bandas, escala);
   const porDiaDeLaMarca = carril.tipo === 'PUNTOS' && carril.porSesion ? Math.max(escala.porDia, LUGAR_DE_UNA_SESION) : escala.porDia;
@@ -206,6 +208,8 @@ function DibujoDelCarril({
       ))}
       <g transform={`translate(0 ${arriba})`}>
         {tramo ? <rect x={xDe(tramo.desde) - escala.porDia / 2} y={0} width={xDe(tramo.hasta) - xDe(tramo.desde) + escala.porDia} height={alto} fill="var(--grafico-cursor)" opacity={0.08} /> : null}
+        {/* DL-236: las señales del informe, sobre el área de trazado de cada carril; la letra, en el primero. */}
+        {senales && senales.length > 0 && carril.tipo !== 'EVENTOS' ? <SenalesDelCarril senales={senales} x={xDe} porDia={escala.porDia} alto={alto} conLetra={primero} /> : null}
         {g && (g.tipo === 'PUNTOS' || g.tipo === 'BARRAS_SEMANALES')
           ? g.marcasY.map((m) => (
               <g key={`y${m.valor}`} className="grafico-base__grilla">

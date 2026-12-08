@@ -13,7 +13,7 @@ import { Icono } from '../../../../components/icono';
 export function AyudaDeLaCarga() {
   return (
     <AyudaDeVista titulo="Cómo se lee la carga de una toma" deQue="antropometria-carga">
-      <p className="nota">Donde se cargan las mediciones de una toma, sobre la figura. La figura ubica cada medida: no califica ningún valor.</p>
+      <p className="nota">Donde se cargan las mediciones de una toma, sobre la figura.</p>
       <ul className="como-se-lee__lista">
         <Renglon esencial muestra={<Icono nombre="borrador" tamano={20} />}>
           <strong>Una toma en preparación es un borrador.</strong> {C.borradorNoEsHistoria} «Guardar» la deja guardada para seguir después; «Registrar toma» la vuelve parte de la historia, guarda antes lo que está
