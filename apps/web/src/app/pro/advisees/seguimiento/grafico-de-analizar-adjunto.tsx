@@ -35,8 +35,16 @@ export function TituloDelGraficoDeAnalizar({ graph }: { graph: GraficoDelEnfoque
 }
 
 export function GraficoDeAnalizarAdjunto({ graph }: { graph: GraficoDelEnfoque }) {
-  const { token, asesoradoId, sesionPerdida, periodo } = useSeguimiento();
   const disponibles = useDisponibles();
+  return <DibujoDelGraficoDeAnalizar graph={graph} disponibles={disponibles} />;
+}
+
+/**
+ * El dibujo, con lo disponible del período ya leído: «Agregar un gráfico» (DL-233) lo lee una vez para su lista y su vista
+ * previa, y la vista previa es este mismo dibujo.
+ */
+export function DibujoDelGraficoDeAnalizar({ graph, disponibles }: { graph: GraficoDelEnfoque; disponibles: ReturnType<typeof useDisponibles> }) {
+  const { token, asesoradoId, sesionPerdida, periodo } = useSeguimiento();
   const acceso = useMemo(() => accesoDeLosDisponibles(disponibles), [disponibles]);
   const contexto = useMemo(() => contextoDelRegistro(acceso, disponibles), [acceso, disponibles]);
   const tarjetas = useMemo(() => tarjetasDelEnfoque([graph], contexto, REGISTRO_DE_GRAFICOS), [graph, contexto]);

@@ -289,6 +289,7 @@ import {
   type RegistrarIngestaRequest,
   type RegistrarRevisionRequest,
 } from './contratos-nutricion';
+import { BorradorDeInformeResponseSchema, DisponibilidadDelInformeResponseSchema, type GuardarBorradorDeInformeRequest } from './contratos-informe-de-revision';
 import {
   AccesoAMedioResponseSchema,
   IntencionDeSubidaResponseSchema,
@@ -1494,6 +1495,23 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     /** API-NUT-18. */
     registrarRevision(token: string, asesoradoId: string, cuerpo: RegistrarRevisionRequest, claveDeIdempotencia: string) {
       return llamar('POST', `/advisees/${encodeURIComponent(asesoradoId)}/nutrition/reviews`, { token, claveDeIdempotencia, esquema: RevisionResponseSchema, cuerpo });
+    },
+    // ─── DL-236 · el informe de revisión (API-INF-01 a 04) ────────────────────────────────────────
+    /** API-INF-01: si el informe está prendido para el profesional. */
+    disponibilidadDelInforme(token: string) {
+      return llamar('GET', '/review-reports/availability', { token, esquema: DisponibilidadDelInformeResponseSchema });
+    },
+    /** API-INF-02: el borrador del informe de una persona y un área, o `null`. */
+    leerBorradorDelInforme(token: string, asesoradoId: string, area: 'nutrition' | 'training') {
+      return llamar('GET', `/advisees/${encodeURIComponent(asesoradoId)}/review-report-drafts/${area}`, { token, esquema: BorradorDeInformeResponseSchema });
+    },
+    /** API-INF-03: guardarlo entero, con la versión que se vio (0 si no hay). */
+    guardarBorradorDelInforme(token: string, asesoradoId: string, area: 'nutrition' | 'training', cuerpo: GuardarBorradorDeInformeRequest) {
+      return llamar('PUT', `/advisees/${encodeURIComponent(asesoradoId)}/review-report-drafts/${area}`, { token, esquema: BorradorDeInformeResponseSchema, cuerpo });
+    },
+    /** API-INF-04: descartarlo, con la versión que se vio. */
+    descartarBorradorDelInforme(token: string, asesoradoId: string, area: 'nutrition' | 'training', versionVista: number) {
+      return llamar('POST', `/advisees/${encodeURIComponent(asesoradoId)}/review-report-drafts/${area}/discard`, { token, esquema: BorradorDeInformeResponseSchema, cuerpo: { expectedVersion: versionVista } });
     },
     /** API-NUT-19. */
     consultarRevision(token: string, revisionId: string) {

@@ -44,6 +44,8 @@
   --borde: #dce6f4;
   --borde-control: #7b8ea8;
   --foco: #b45309;
+  /* DL-236 · las señales del informe (RD-04): el ámbar, con su valor por tema. */
+  --senal: #b45309;
   /* Estados: siempre con texto o forma además del color (B10-10 §1, §12) */
   --error: #ad471a;
   --error-fondo: #fff4f0;
@@ -305,6 +307,8 @@
   --borde: #173d5b;
   --borde-control: #87a5bd;
   --foco: #fbbf24;
+  /* DL-236 · las señales del informe (RD-04): el ámbar, con su valor por tema. */
+  --senal: #fbbf24;
   --error: #ff9b8f;
   --error-fondo: #3b1a25;
   --exito: #6ee7b7;
