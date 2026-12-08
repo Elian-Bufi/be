@@ -126,6 +126,15 @@ export const CAPACIDAD_GRAFICOS_DE_ANALIZAR = 'review-charts-2';
  */
 export const CAPACIDAD_RENOVACION_DE_SESION = 'session-renewal-1';
 
+/**
+ * DL-236 (WP-INFORME-REVISION) · el cliente sabe mostrar el informe de revisión: a quien la declara, API-NUT-19 y API-TRN-23
+ * de la persona (y sus listas) le dicen dónde leerlo (`report`, con API-INF-07). A quien no (la APK anterior valida la
+ * revisión con un esquema estricto), la revisión le llega con el informe como texto y el aviso para actualizar al final de la
+ * interpretación (CA-08); si dibuja los de Analizar (`review-charts-2`), también los gráficos de los hallazgos como gráficos
+ * adjuntos, sin las señales. La declara la APK nueva.
+ */
+export const CAPACIDAD_INFORME_DE_REVISION = 'review-report-1';
+
 export const CAPACIDADES_CONOCIDAS = [
   CAPACIDAD_OBJETIVOS_POR_SERIE,
   CAPACIDAD_FORMULARIOS_FORMATO_3,
@@ -140,13 +149,14 @@ export const CAPACIDADES_CONOCIDAS = [
   CAPACIDAD_NOTA_DEL_DIA,
   CAPACIDAD_GRAFICOS_DE_ANALIZAR,
   CAPACIDAD_RENOVACION_DE_SESION,
+  CAPACIDAD_INFORME_DE_REVISION,
 ] as const;
 export type CapacidadDeCliente = (typeof CAPACIDADES_CONOCIDAS)[number];
 
 /**
- * Un valor de cabecera más largo que esto no se lee: ninguna lista válida lo necesita. DL-229: pasó de 256 a 512, porque
- * con la renovación de la sesión la lista completa de la APK (13 capacidades) ya no entraba en 256 caracteres, y una
- * cabecera que no se lee deja al cliente sin ninguna de sus capacidades.
+ * Un valor de cabecera más largo que esto no se lee: ninguna lista válida lo necesita. Pasó de 256 a 512 (DL-229 y DL-236):
+ * con la renovación de la sesión y el informe de revisión, la lista completa de la APK ya no entraba en 256 caracteres, y
+ * una cabecera que no se lee deja al cliente sin ninguna de sus capacidades.
  */
 export const LARGO_MAXIMO_DE_LA_CABECERA = 512;
 

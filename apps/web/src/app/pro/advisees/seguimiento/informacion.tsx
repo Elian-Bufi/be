@@ -145,8 +145,8 @@ export function InformacionParaRevisar({ area, disponibles }: { area: 'NUTRICION
                     <>
                       {contar(deTipo('TRAINING_SESSION_RECORDED'), 'sesión', 'sesiones')}
                       {conCalidad('SESSION_WITH_DEVIATION') ? ` · ${numero(conCalidad('SESSION_WITH_DEVIATION'))} con cambios` : ''}
-                      {conCalidad('SESSION_NOT_COMPLETED') ? ` · ${numero(conCalidad('SESSION_NOT_COMPLETED'))} registradas como no realizadas` : ''}
-                      {conCalidad('SESSION_SUMMARY_ONLY') ? ` · ${numero(conCalidad('SESSION_SUMMARY_ONLY'))} resumidas, sin series` : ''}
+                      {conCalidad('SESSION_NOT_COMPLETED') ? ` · ${contar(conCalidad('SESSION_NOT_COMPLETED'), 'registrada como no realizada', 'registradas como no realizadas')}` : ''}
+                      {conCalidad('SESSION_SUMMARY_ONLY') ? ` · ${contar(conCalidad('SESSION_SUMMARY_ONLY'), 'resumida, sin series', 'resumidas, sin series')}` : ''}
                     </>
                   ))}
                 </dd>

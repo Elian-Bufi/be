@@ -15,6 +15,14 @@
  * - las de WP-TABLERO-ALTA-GAMA: API-DSH-02 y las familias PLN y PLE, como descartar un borrador (DL-163 D-6 y D-21), y la
  *   familia RES, lo que la persona comparte de otras áreas, con el plan del otro y su pedido (D-13, ampliada; TB-52 a TB-56).
  */
+import {
+  BorradorDeInformeResponseSchema,
+  CorregirInformeRequestSchema,
+  DescartarBorradorDeInformeRequestSchema,
+  DisponibilidadDelInformeResponseSchema,
+  GuardarBorradorDeInformeRequestSchema,
+  InformeParaLasSalidasResponseSchema,
+} from './contratos-informe-de-revision';
 import { z } from 'zod';
 import {
   CodigoDeError,
@@ -2018,7 +2026,7 @@ const DEFINIDAS: readonly Operacion[] = [
     errores: {
       ...ESCRITURA_REVELABLE,
       409: ['IDEMPOTENCY_KEY_REUSED'],
-      422: ['REVIEW_EVIDENCE_NOT_RECONSTRUCTIBLE', 'REVIEW_COMPONENT_REQUIRED', 'REVIEW_RESULT_INVALID', 'REVIEW_NOT_ALLOWED'],
+      422: ['REVIEW_EVIDENCE_NOT_RECONSTRUCTIBLE', 'REVIEW_COMPONENT_REQUIRED', 'REVIEW_RESULT_INVALID', 'REVIEW_NOT_ALLOWED', 'VALIDATION_FAILED'],
     },
     fuente: '09v9:842-900 · REG-06-141, 144 · UC-I05',
   },
@@ -3325,7 +3333,7 @@ const DEFINIDAS: readonly Operacion[] = [
     errores: {
       ...ESCRITURA_REVELABLE,
       409: ['IDEMPOTENCY_KEY_REUSED'],
-      422: ['REVIEW_EVIDENCE_NOT_RECONSTRUCTIBLE', 'REVIEW_COMPONENT_REQUIRED', 'REVIEW_RESULT_INVALID', 'REVIEW_NOT_ALLOWED'],
+      422: ['REVIEW_EVIDENCE_NOT_RECONSTRUCTIBLE', 'REVIEW_COMPONENT_REQUIRED', 'REVIEW_RESULT_INVALID', 'REVIEW_NOT_ALLOWED', 'VALIDATION_FAILED'],
     },
     fuente: '09v10:1299-1371 · REG-06-117, 141 · INV-06-126',
   },
@@ -6029,6 +6037,87 @@ const DEFINIDAS: readonly Operacion[] = [
     errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'] },
     fuente: 'DL-218 (decisión de Dirección del 2026-12-03), sobre el pedido de DL-210 · 09v8 «Admin verificación reads · Audit REQUIRED» · 08 §21 · ID propio de BE (familia SPR)',
   },
+  // ─── DL-236 (WP-INFORME-REVISION): la familia INF, el informe de revisión ───────────────────────
+  {
+    id: 'API-INF-01',
+    metodo: 'get',
+    ruta: '/review-reports/availability',
+    resumen: 'Si el informe de revisión está prendido para el profesional que pregunta (RF-INF-19: por entorno y por profesional). Apagado, la revisión de hoy queda idéntica y la familia INF responde como si no existiera.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: DisponibilidadDelInformeResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'] },
+    fuente: 'DL-236 (WP-INFORME-REVISION, pedido de Dirección del 2026-12-07) · RF-INF-19 · ID propio de BE (familia INF)',
+  },
+  {
+    id: 'API-INF-02',
+    metodo: 'get',
+    ruta: '/advisees/{adviseeId}/review-report-drafts/{area}',
+    resumen: 'El borrador del informe de revisión de esa persona y esa área (`nutrition` o `training`), con las letras que pone BE en sus señales; `null` si no hay. Uno solo por profesional, persona y área (RF-INF-13). Lo decide el PDP del área; apagado o sin acceso, el mismo 404.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: BorradorDeInformeResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'DL-236 · RF-INF-13 · ID propio de BE (familia INF)',
+  },
+  {
+    id: 'API-INF-03',
+    metodo: 'put',
+    ruta: '/advisees/{adviseeId}/review-report-drafts/{area}',
+    resumen: 'Guardar el borrador entero (el período, los hallazgos, el recap y la decisión), con la versión que se vio (0 si no hay): lo hace solo el website mientras se escribe. Lo incompleto se acepta; lo que no tiene sentido (una señal fuera de su período, un gráfico repetido o desconocido, la misma toma dos veces) es un 422 con su ruta. Otro guardado ganó: 409.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    request: GuardarBorradorDeInformeRequestSchema,
+    exitos: [{ status: 200, schema: BorradorDeInformeResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['VERSION_CONFLICT'], 422: ['VALIDATION_FAILED'] },
+    fuente: 'DL-236 · RF-INF-13 · ID propio de BE (familia INF)',
+  },
+  {
+    id: 'API-INF-04',
+    metodo: 'post',
+    ruta: '/advisees/{adviseeId}/review-report-drafts/{area}/discard',
+    resumen: 'Descartar el borrador, con la versión que se vio (409 si cambió). Registrar la revisión con su informe también lo descarta.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    request: DescartarBorradorDeInformeRequestSchema,
+    exitos: [{ status: 200, schema: BorradorDeInformeResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['VERSION_CONFLICT'] },
+    fuente: 'DL-236 · RF-INF-13 · ID propio de BE (familia INF)',
+  },
+  {
+    id: 'API-INF-05',
+    metodo: 'post',
+    ruta: '/reviews/{reviewId}/report/versions',
+    resumen: 'Corregir el informe registrado de una revisión: una versión nueva, completa, que remite a la anterior con su motivo (el informe es de solo agregar; la decisión de la revisión no cambia). Con la versión vigente que se vio (409 si hay otra). Lo mismo que registrar: completo y con lo que el profesional puede ver hoy. Responde la versión nueva lista para las salidas.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: CorregirInformeRequestSchema,
+    exitos: [{ status: 201, schema: InformeParaLasSalidasResponseSchema }],
+    errores: { ...ESCRITURA_REVELABLE, 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'], 422: ['VALIDATION_FAILED'] },
+    fuente: 'DL-236 · RF-INF-13 · RNF-INF-06 · ID propio de BE (familia INF)',
+  },
+  {
+    id: 'API-INF-06',
+    metodo: 'get',
+    ruta: '/reviews/{reviewId}/report',
+    resumen: 'El informe registrado (la versión vigente), listo para dibujar en la presentación, el PDF y el recap: los hallazgos con sus señales y sus letras, la evidencia resuelta con el acceso de hoy (lo que ya no se puede ver, «no disponible»; una foto retirada, «foto retirada»), la decisión, la firma, el recap elegido y sus pantallas de progreso calculadas con su dirección. Nunca las notas propias (RN-INF-04 a 06). Solo el profesional del seguimiento, con el interruptor prendido; si no, el mismo 404.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: InformeParaLasSalidasResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'DL-236 · RF-INF-15 a 17 · RN-INF-04 a 06 · RD-02 y RD-05 · ID propio de BE (familia INF)',
+  },
+  {
+    id: 'API-INF-07',
+    metodo: 'get',
+    ruta: '/me/reviews/{reviewId}/report',
+    resumen: 'El informe de una revisión propia, con el mismo armado (la app y el recap de la persona, RF-INF-18). REV-A: completo, sin notas ocultas; con el A3 vigente, como API-NUT-19-PROPIA. Lo ajeno y lo inexistente, el mismo 404.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: InformeParaLasSalidasResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'DL-236 · RF-INF-18 · REV-A · ID propio de BE (familia INF)',
+  },
 ];
 
 /**
@@ -6134,6 +6223,10 @@ const LECTURAS_PROTEGIDAS: ReadonlySet<string> = new Set([
   // WP-EVALUACION-Y-FORMULARIOS (DL-185).
   'API-EVF-01',
   'API-EVF-04',
+  // DL-236: el informe de revisión.
+  'API-INF-02',
+  'API-INF-06',
+  'API-INF-07',
   // DL-209: el registro diario de la persona.
   'API-DIA-01',
   'API-DIA-03',
@@ -6143,7 +6236,7 @@ const LECTURAS_PROTEGIDAS: ReadonlySet<string> = new Set([
 // API-MED-02 escribe sin Idempotency-Key: la ruta firmada identifica la subida, y repetirla responde el mismo medio.
 // API-TIE-01 tampoco: cada evento trae su identificador, y repetirlo responde lo mismo sin sumar.
 // API-GOO-02 y 03 (DL-138) tampoco: vincular y crear con Google son idempotentes por la cuenta de Google.
-const ESCRITURAS_SIN_CLAVE: ReadonlySet<string> = new Set(['API-TIE-01', 'API-PLN-03', 'API-CON-04', 'API-CON-08', 'API-EVI-04', 'API-NUT-10', 'API-NUT-11', 'API-ANT-10', 'API-TRN-10', 'API-TRN-11', 'API-TRN-15', 'API-TRN-17', 'API-TPL-05', 'API-TPL-07', 'API-TPL-10', 'API-TPL-11', 'API-TPN-05', 'API-HAB-02', 'API-HAB-05', 'API-HAB-08', 'API-HAN-02', 'API-HAN-05', 'API-HAN-08', 'API-MED-02', 'API-NOV-03', 'API-NOV-04', 'API-NOV-06', 'API-NOV-07', 'API-NOV-08', 'API-GOO-02', 'API-GOO-03', 'API-MET-02', 'API-MET-03', 'API-ADM-05', 'API-ADM-06', 'API-ADM-07', 'API-ADM-08', 'API-ADM-09']);
+const ESCRITURAS_SIN_CLAVE: ReadonlySet<string> = new Set(['API-TIE-01', 'API-PLN-03', 'API-CON-04', 'API-CON-08', 'API-EVI-04', 'API-NUT-10', 'API-NUT-11', 'API-ANT-10', 'API-TRN-10', 'API-TRN-11', 'API-TRN-15', 'API-TRN-17', 'API-TPL-05', 'API-TPL-07', 'API-TPL-10', 'API-TPL-11', 'API-TPN-05', 'API-HAB-02', 'API-HAB-05', 'API-HAB-08', 'API-HAN-02', 'API-HAN-05', 'API-HAN-08', 'API-MED-02', 'API-NOV-03', 'API-NOV-04', 'API-NOV-06', 'API-NOV-07', 'API-NOV-08', 'API-GOO-02', 'API-GOO-03', 'API-MET-02', 'API-MET-03', 'API-ADM-05', 'API-ADM-06', 'API-ADM-07', 'API-ADM-08', 'API-ADM-09', 'API-INF-03', 'API-INF-04']);
 
 function conCodigosComunes(op: Operacion): Operacion {
   const errores: { -readonly [S in keyof Errores]: Errores[S] } = { ...op.errores };

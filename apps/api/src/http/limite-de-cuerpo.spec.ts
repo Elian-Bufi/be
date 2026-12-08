@@ -156,6 +156,7 @@ const ENTORNO: Entorno = {
   claveDelSegundoFactor: null,
   correo: null,
   contacto: { soporte: null, privacidad: null },
+  informeDeRevision: { modo: 'APAGADO', profesionales: [] },
 };
 
 describe('DL-168 · el parser de cada ruta, en la app armada como en producción', () => {

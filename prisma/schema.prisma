@@ -157,6 +157,10 @@ enum ResultadoDeOperacion {
 
 /// T-06-01 — Identidad BE (06 §5.4). Entidad longitudinal estable.
 model Identidad {
+  /// DL-236: los borradores del informe de revisión (como profesional y como persona) y las versiones que registró.
+  borradoresDeInformeComoProfesional BorradorDeInformeDeRevision[] @relation("BorradorDeInformeDelProfesional")
+  borradoresDeInformeComoAsesorado   BorradorDeInformeDeRevision[] @relation("BorradorDeInformeDelAsesorado")
+  versionesDeInformeRegistradas      VersionDeInformeDeRevision[]  @relation("VersionDeInformeDelAutor")
   /// Identificador de dominio: estable, único, no reutilizable y no autonumérico (06 §5.4.2, T-06-N04).
   id                      String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   /// 06 §5.4.2 — exactamente un estado de la máquina T-06-02.
@@ -1893,6 +1897,8 @@ model RevisionNutricional {
 
   proceso            ProcesoOperativo               @relation(fields: [procesoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   aplicacion         AplicacionDeRevision?
+  /// DL-236: las versiones de su informe, si tiene.
+  informes           VersionDeInformeDeRevision[]
   eventos            EventoDeProceso[]
   planesCreados      VersionDePlanNutricional[]     @relation("PlanDeRevision")
   objetivosCreados   VersionDeObjetivoNutricional[] @relation("ObjetivoDeRevision")
@@ -2712,6 +2718,8 @@ model RevisionDeEntrenamiento {
 
   proceso            ProcesoOperativo                     @relation("RevisionDeEntrenamientoDelProceso", fields: [procesoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   aplicacion         AplicacionDeRevisionDeEntrenamiento?
+  /// DL-236: las versiones de su informe, si tiene.
+  informes           VersionDeInformeDeRevision[]
   planesCreados      VersionDePlanDeEntrenamiento[]       @relation("PlanDeRevisionDeEntrenamiento")
   objetivosCreados   VersionDeObjetivoDeEntrenamiento[]   @relation("ObjetivoDeRevisionDeEntrenamiento")
   eventos            EventoDeProceso[]                    @relation("EventoDeRevisionDeEntrenamiento")
@@ -5587,4 +5595,56 @@ model AutorizacionDeHistoriaAnterior {
   @@unique([alcanceDeVinculoId, version], map: "autorizacion_de_historia_anterior_componente_version_key")
   @@index([asesoradoId])
   @@map("autorizacion_de_historia_anterior")
+}
+
+/// DL-236 (WP-INFORME-REVISION) — El borrador del informe de revisión: uno por profesional, persona y área, guardado solo
+/// mientras se escribe (RF-INF-13). Es trabajo en curso, no historia: se reescribe con su versión (el token de concurrencia)
+/// y se borra al registrar la revisión o al descartarlo. Lo registrado vive en `VersionDeInformeDeRevision`.
+model BorradorDeInformeDeRevision {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profesionalId          String   @map("profesional_id") @db.Uuid
+  asesoradoId            String   @map("asesorado_id") @db.Uuid
+  /// NUTRICION o ENTRENAMIENTO: el área de la revisión (Antropometría no tiene revisiones en BE; CHECK).
+  alcance                Alcance
+  /// El período, los hallazgos, el recap y la decisión, como los manda API-INF-03 (configuración, nunca datos de salud).
+  contenido              Json
+  version                Int      @default(1)
+  momentoDeRegistro      DateTime @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+  momentoDeActualizacion DateTime @default(now()) @map("momento_de_actualizacion") @db.Timestamptz(3)
+
+  profesional Identidad @relation("BorradorDeInformeDelProfesional", fields: [profesionalId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  asesorado   Identidad @relation("BorradorDeInformeDelAsesorado", fields: [asesoradoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([profesionalId, asesoradoId, alcance])
+  @@map("borrador_de_informe_de_revision")
+}
+
+/// DL-236 — Una versión del informe de una revisión (RF-INF-13, RNF-INF-06): de solo agregar. La 1 nace al registrar la
+/// revisión (API-NUT-18 o API-TRN-22); corregir (API-INF-05) suma la siguiente, que remite a la anterior con su motivo. La
+/// vigente es la de número más alto. Guarda configuración (qué gráficos, tomas, chequeos y fechas), nunca datos ni píxeles, y
+/// la evidencia examinada que se deriva de lo adjuntado y señalado (RF-INF-14).
+model VersionDeInformeDeRevision {
+  id                        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// La revisión, de una de las dos áreas (una y solo una: CHECK).
+  revisionNutricionalId     String?  @map("revision_nutricional_id") @db.Uuid
+  revisionDeEntrenamientoId String?  @map("revision_de_entrenamiento_id") @db.Uuid
+  numero                    Int
+  predecesoraId             String?  @unique @map("predecesora_id") @db.Uuid
+  contenido                 Json
+  evidenciaExaminada        Json     @map("evidencia_examinada")
+  /// El motivo de la corrección: obligatorio desde la versión 2 (CHECK).
+  motivo                    String?
+  autorId                   String   @map("autor_id") @db.Uuid
+  procedencia               Json
+  momentoDeRegistro         DateTime @default(now()) @map("momento_de_registro") @db.Timestamptz(3)
+
+  revisionNutricional     RevisionNutricional?         @relation(fields: [revisionNutricionalId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  revisionDeEntrenamiento RevisionDeEntrenamiento?     @relation(fields: [revisionDeEntrenamientoId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  predecesora             VersionDeInformeDeRevision?  @relation("CadenaDelInforme", fields: [predecesoraId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sucesora                VersionDeInformeDeRevision?  @relation("CadenaDelInforme")
+  autor                   Identidad                    @relation("VersionDeInformeDelAutor", fields: [autorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([revisionNutricionalId, numero])
+  @@unique([revisionDeEntrenamientoId, numero])
+  @@map("version_de_informe_de_revision")
 }

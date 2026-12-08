@@ -201,7 +201,10 @@ async function nutricion(pro: Parte, opciones: { plan: 'ninguno' | 'borrador' | 
           FROM "proceso_operativo" p
          WHERE p."profesional_id" = ${pro.id}::uuid AND p."asesorado_id" = ${c.ase.id}::uuid AND p."alcance" = 'NUTRICION' AND p."estado" = 'ABIERTO'`;
     }
-    if (opciones.borradorPosterior) await conSesion(app, pro.token).post(`/api/v1/advisees/${c.ase.id}/nutrition/plans`).send({ objectiveVersionId: c.objectiveVersionId, basedOnPlanId: b.planId }).expect(201);
+    // DL-232 D-2: una copia sin tocar de la vigente ya no es un pendiente, y la copia congelada (el oráculo, que no se
+    // toca) no conoce esa regla. El borrador posterior nace en blanco («Empezar en blanco», SAN-03): es trabajo empezado,
+    // un pendiente para las dos lecturas. La regla nueva se prueba aparte, en `borrador-sin-tocar.int-spec.ts`.
+    if (opciones.borradorPosterior) await conSesion(app, pro.token).post(`/api/v1/advisees/${c.ase.id}/nutrition/plans`).send({ objectiveVersionId: c.objectiveVersionId, initialStructure: { dayTypes: [{ label: 'Día habitual', meals: [] }] } }).expect(201);
   }
   return { ase: c.ase, vinculoId: c.vinculoId, consentId: c.consentId, planId: b.planId };
 }

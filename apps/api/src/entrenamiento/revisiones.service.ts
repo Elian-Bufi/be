@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   CAPACIDAD_GRAFICOS_DE_ANALIZAR,
+  CAPACIDAD_INFORME_DE_REVISION,
   CodigoDeError,
   EFECTO_DE_RESULTADO,
   RESULTADO_DESDE_API,
@@ -22,6 +23,7 @@ import {
 } from '@be/domain';
 import type { AplicacionDeRevisionDeEntrenamiento, Prisma, RevisionDeEntrenamiento as FilaDeRevision } from '@prisma/client';
 import { PdpService } from '../autorizacion/pdp.service';
+import { InformeEnLaRevision } from '../informe/informe-en-la-revision';
 import type { ContextoDeSolicitud } from '../http/contexto';
 import { ErrorDeApi, errores } from '../http/errores';
 import { despuesDelCursor, leerConsultaDeLista, ORDEN_DE_LISTA, paginar } from '../http/paginacion';
@@ -105,6 +107,7 @@ export class RevisionesDeEntrenamientoService {
     private readonly evaluaciones: EvaluacionesDeEntrenamientoService,
     private readonly ejecuciones: EjecucionesDeEntrenamientoService,
     private readonly novedades: PublicadorDeNovedades,
+    private readonly informe: InformeEnLaRevision,
   ) {}
 
   // ─── API-TRN-21 ────────────────────────────────────────────────────────────────────────────
@@ -177,6 +180,7 @@ export class RevisionesDeEntrenamientoService {
           include: { aplicacion: true },
           orderBy: [{ momentoDeRegistro: 'desc' }, { id: 'desc' }],
         });
+        const informes = await this.informe.vigentes(tx, 'TRAINING', revisiones.map((r) => r.id));
         return {
           data: {
             period: { start: inicio, end: fin, timeZone: zona },
@@ -189,7 +193,8 @@ export class RevisionesDeEntrenamientoService {
             corrections: correcciones,
             // «Un período sin registro es un período sin dato» (06:4661): días sin nada registrado, no sesiones perdidas.
             missingData: fechas.filter((f) => !conRegistro.has(f)),
-            previousReviews: revisiones.map((r) => revisionApi(r, asesoradoId, nombre)),
+            // DL-236: con la versión vigente del informe (después de API-INF-05, la corregida).
+            previousReviews: revisiones.map((r) => this.informe.conElInforme(revisionApi(r, asesoradoId, nombre), informes.get(r.id), true)),
             process: proceso ? { processId: proceso.id, state: proceso.estado } : null,
             pendingReview: proceso ? await this.pendiente(tx, proceso.id, proceso.estado === 'ABIERTO', hoy) : { pending: false, since: null },
           },
@@ -211,16 +216,21 @@ export class RevisionesDeEntrenamientoService {
       cuerpo,
       huellaExtra: { adviseeId },
       efecto: async (tx, pedido, procedencia) => {
+        // DL-236: con el interruptor apagado, `report` es el campo desconocido de hoy (CA-07). Dentro del efecto: el reintento
+        // con la misma Idempotency-Key devuelve lo guardado aunque el interruptor se haya apagado después.
+        this.informe.sinElCampoSiEstaApagado(actor.identidadId, pedido);
         const asesoradoId = await this.decidir(tx, 'API-TRN-22', actor, adviseeId, { tipo: 'Asesorado', id: adviseeId }, ctx);
         // Seis resultados, ninguno más: `PROGRESS` es REVIEW_RESULT_INVALID, no un séptimo (REG-06-117; 09v10:1338-1344).
         const resultado = RESULTADO_DESDE_API[pedido.result as ResultadoDeRevisionApi];
         if (!resultado) {
           throw new ErrorDeApi(422, CodigoDeError.REVIEW_RESULT_INVALID, 'El resultado de la revisión no es uno de los previstos.', { issues: [{ code: 'REVIEW_RESULT_INVALID', path: 'result' }] });
         }
+        // DL-236: el informe, completo y con lo que se puede ver hoy; con él, la interpretación y la evidencia las deriva BE.
+        const informe = await this.informe.alRegistrar(tx, { profesionalId: actor.identidadId, personaId: asesoradoId, area: 'TRAINING', pedido });
         const evaluacion = evaluarRevision({
           periodo: { inicio: pedido.period.start, fin: pedido.period.end },
-          evidencias: pedido.evidenceReferences,
-          interpretacion: pedido.interpretation,
+          evidencias: informe ? [...pedido.evidenceReferences, ...informe.evidencia] : pedido.evidenceReferences,
+          interpretacion: informe ? informe.interpretacion : pedido.interpretation,
           resultado,
           fundamento: pedido.rationale,
           proximaAccion: pedido.nextAction.description,
@@ -251,7 +261,7 @@ export class RevisionesDeEntrenamientoService {
             periodoFin: new Date(`${pedido.period.end}T00:00:00.000Z`),
             zonaHoraria: pedido.period.timeZone,
             evidencias: pedido.evidenceReferences as unknown as Prisma.InputJsonValue,
-            interpretacion: pedido.interpretation,
+            interpretacion: informe ? informe.interpretacion : pedido.interpretation,
             resultado,
             fundamento: pedido.rationale,
             proximaAccion: pedido.nextAction as unknown as Prisma.InputJsonValue,
@@ -262,6 +272,8 @@ export class RevisionesDeEntrenamientoService {
           },
           include: { aplicacion: true },
         });
+        if (informe) await this.informe.guardarLaPrimeraVersion(tx, { area: 'TRAINING', revisionId: revision.id, profesionalId: actor.identidadId, personaId: asesoradoId, preparado: informe, procedencia, momento });
+        else await this.informe.descartarElBorrador(tx, { area: 'TRAINING', profesionalId: actor.identidadId, personaId: asesoradoId });
         await registrarEventoDeEntrenamiento(tx, {
           tipo: 'RevisionDeEntrenamientoRegistrada',
           profesionalId: actor.identidadId,
@@ -281,7 +293,7 @@ export class RevisionesDeEntrenamientoService {
         );
         return {
           estadoHttp: 201,
-          cuerpo: { data: revisionApi(revision, asesoradoId, await nombreVisibleDe(tx, actor.identidadId)) },
+          cuerpo: { data: this.informe.conElInforme(revisionApi(revision, asesoradoId, await nombreVisibleDe(tx, actor.identidadId)), (await this.informe.vigentes(tx, 'TRAINING', [revision.id])).get(revision.id), true) },
           sujetoId: asesoradoId,
           recurso: { tipo: 'RevisionDeEntrenamiento', id: revision.id },
         };
@@ -304,7 +316,7 @@ export class RevisionesDeEntrenamientoService {
         if (!r) throw this.ejecutor.noRevelable({ operacion: 'API-TRN-23', actorId: actor.identidadId, recurso }, ctx);
         await this.decidir(tx, 'API-TRN-23', actor, r.proceso.asesoradoId, recurso, ctx);
         if (r.proceso.profesionalId !== actor.identidadId) throw this.ejecutor.noRevelable({ operacion: 'API-TRN-23', actorId: actor.identidadId, recurso, sujetoId: r.proceso.asesoradoId }, ctx);
-        return { data: revisionApi(r, r.proceso.asesoradoId, await nombreVisibleDe(tx, actor.identidadId)) };
+        return { data: this.informe.conElInforme(revisionApi(r, r.proceso.asesoradoId, await nombreVisibleDe(tx, actor.identidadId)), (await this.informe.vigentes(tx, 'TRAINING', [r.id])).get(r.id), true) };
       },
     });
   }
@@ -338,6 +350,7 @@ export class RevisionesDeEntrenamientoService {
             period: { start: r.periodoInicio.toISOString().slice(0, 10), end: r.periodoFin.toISOString().slice(0, 10), timeZone: r.zonaHoraria },
             recordedAt: r.momentoDeRegistro.toISOString(),
             items,
+            ...(await this.informe.evidenciaDelInforme(tx, 'TRAINING', r.id)),
           },
         };
       },
@@ -372,7 +385,10 @@ export class RevisionesDeEntrenamientoService {
         for (const autor of new Set(pagina.map((r) => r.autorId))) nombres.set(autor, await nombreVisibleDe(tx, autor));
         // DL-227: a la APK anterior, solo los gráficos que entiende (sin los de Analizar, hasta tres).
         const formaNueva = ctx.capacidades.has(CAPACIDAD_GRAFICOS_DE_ANALIZAR);
-        return { data: pagina.map((r) => graficosQueEntiendeElCliente(revisionApi(r, actor.identidadId, nombres.get(r.autorId) as string), formaNueva)), page };
+        // DL-236: con `review-report-1`, dónde leer el informe; sin ella, sus gráficos sin las señales y el aviso.
+        const informes = await this.informe.vigentes(tx, 'TRAINING', pagina.map((r) => r.id));
+        const conInforme = ctx.capacidades.has(CAPACIDAD_INFORME_DE_REVISION);
+        return { data: pagina.map((r) => graficosQueEntiendeElCliente(this.informe.conElInforme(revisionApi(r, actor.identidadId, nombres.get(r.autorId) as string), informes.get(r.id), conInforme), formaNueva)), page };
       },
     });
   }
@@ -389,7 +405,8 @@ export class RevisionesDeEntrenamientoService {
         const r = esUuid(reviewId) ? await tx.revisionDeEntrenamiento.findUnique({ where: { id: reviewId }, include: { aplicacion: true, proceso: true } }) : null;
         if (!r || r.proceso.asesoradoId !== actor.identidadId) throw errores.recursoNoEncontrado();
         await exigirA3Vigente(tx, actor.identidadId);
-        return { data: graficosQueEntiendeElCliente(revisionApi(r, actor.identidadId, await nombreVisibleDe(tx, r.autorId)), ctx.capacidades.has(CAPACIDAD_GRAFICOS_DE_ANALIZAR)) };
+        const vigente = (await this.informe.vigentes(tx, 'TRAINING', [r.id])).get(r.id);
+        return { data: graficosQueEntiendeElCliente(this.informe.conElInforme(revisionApi(r, actor.identidadId, await nombreVisibleDe(tx, r.autorId)), vigente, ctx.capacidades.has(CAPACIDAD_INFORME_DE_REVISION)), ctx.capacidades.has(CAPACIDAD_GRAFICOS_DE_ANALIZAR)) };
       },
     });
   }

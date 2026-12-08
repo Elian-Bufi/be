@@ -289,7 +289,11 @@ export function filaDeAcciones(d: {
       ? {
           texto: T.descansoEnLaFila(relojCorto(d.descanso.ms), rec === null ? null : relojCorto(rec * 1000)),
           paraLeer: T.descansoEnLaFilaParaLeer(d.descanso.numero, minutosParaLeer(d.descanso.ms), rec === null ? null : minutosParaLeer(rec * 1000)),
-          llenado: llenadoDeLaBarra(d.descanso.ms, rec),
+          // Al segundo entero, como el texto. Con los milisegundos, cada dibujo de la sesión daba otro llenado, la fila
+          // publicada cambiaba, App.tsx volvía a dibujar la sesión y así sin fin: «Maximum update depth exceeded» al tildar
+          // una serie con descanso (0.38.0-candidata.1). Con el segundo entero, los dibujos dentro de un mismo segundo
+          // publican la misma fila y el almacén los descarta.
+          llenado: llenadoDeLaBarra(Math.floor(d.descanso.ms / 1000) * 1000, rec),
         }
       : null,
     pausa: null,

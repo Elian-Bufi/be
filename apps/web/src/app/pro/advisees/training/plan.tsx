@@ -206,7 +206,8 @@ export function VistaDePlan() {
   const motivoSinObjetivo = r?.ok && !objetivo ? (r.datos.faltan.objetivo ? COPY_PLANTILLAS_EN_LA_GALERIA.sinObjetivoLeido : COPY_PLANTILLAS_EN_LA_GALERIA.sinObjetivo) : null;
 
   // ED-16: «Ajustar el plan» (la tarjeta de la ficha) llega con `crear=vigente`: crea la versión nueva desde la vigente y
-  // abre la estación, en un clic. Una sola vez por llegada; con un borrador, lo abre (no crea otro).
+  // abre la estación, en un clic. Una sola vez por llegada; con un borrador, lo abre (no crea otro). DL-232 D-2: también
+  // con una copia sin tocar de la vigente, que la ficha ya no cuenta como borrador pendiente: se reusa, no se duplica.
   const ajusteHecho = useRef(false);
   useEffect(() => {
     if (ajusteHecho.current || !r?.ok || parametros.get('crear') !== 'vigente') return;
