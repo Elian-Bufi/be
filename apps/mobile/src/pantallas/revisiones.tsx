@@ -8,14 +8,17 @@
  * - Sin juicios ni puntajes: el resultado se dice con su nombre y con lo que significa para tu plan (REG-06-117 y 125).
  * Se abren desde «Plan» de Nutrición o de Entrenamiento, o desde la novedad de una revisión.
  */
-import { COPY_REVISIONES_PROPIAS, ETIQUETA_DE_RESULTADO, NOMBRE_DEL_GRAFICO_DE_LA_REVISION, type Resultado, type Revision, type RevisionDeEntrenamiento } from '@be/domain';
+import { COPY_REVISIONES_PROPIAS, ETIQUETA_DE_RESULTADO, NOMBRE_DEL_GRAFICO_DE_LA_REVISION, type InformeParaLasSalidas, type Resultado, type Revision, type RevisionDeEntrenamiento } from '@be/domain';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { api } from '../api';
 import { Cargando, ErrorConReintento, EstadoDeCarga, VerMas } from '../estados';
 import { dia, fecha } from '../formato';
 import { useListaPaginada } from '../lista';
+import { InformeDeLaRevision } from '../informe-de-la-revision';
+import { pantallasDelRecap } from '../informe-en-la-app';
 import { useSesionPerdida, type Ir, type Salida } from '../navegacion';
+import { RecapDelInforme } from '../recap-del-informe';
 import { Aviso, Dato, Parrafo, Seccion, SuperficieTocable, Titulo, estilosPorTema } from '../ui';
 
 export type AreaDeRevision = 'NUTRICION' | 'ENTRENAMIENTO';
@@ -94,6 +97,21 @@ export function PantallaDeRevision({ token, area, id, salir }: { token: string; 
   useEffect(() => {
     void cargar();
   }, [cargar]);
+  // DL-237: si la revisión trae su informe (`report`), se lee aparte (API-INF-07). Si no se puede leer, la revisión se ve
+  // como siempre.
+  const [informe, setInforme] = useState<InformeParaLasSalidas | null>(null);
+  const [enElRecap, setEnElRecap] = useState(false);
+  const conInforme = estado.tipo === 'listo' && Boolean(estado.r.report);
+  useEffect(() => {
+    if (!conInforme) return;
+    let vigente = true;
+    void api.consultarElInformeDeMiRevision(token, id).then((r) => {
+      if (vigente && r.ok) setInforme(r.datos.data);
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [conInforme, token, id]);
 
   if (estado.tipo === 'cargando') return <Cargando forma="lista" />;
   if (estado.tipo === 'error') return <ErrorConReintento sinConexion={estado.sinConexion} onReintentar={() => void cargar()} />;
@@ -106,6 +124,12 @@ export function PantallaDeRevision({ token, area, id, salir }: { token: string; 
       <Dato etiqueta="Área" valor={textoDelArea(area)} />
       <Dato etiqueta="Profesional" valor={r.author.displayName} />
       <Dato etiqueta="Período revisado" valor={`${dia(`${r.period.start}T12:00:00Z`)} al ${dia(`${r.period.end}T12:00:00Z`)}`} />
+      {informe && enElRecap ? <RecapDelInforme informe={informe} alCerrar={() => setEnElRecap(false)} /> : null}
+      {informe && !enElRecap ? (
+        <InformeDeLaRevision informe={informe} enResumen={r.interpretation} alCompartir={pantallasDelRecap(informe).length > 0 ? () => setEnElRecap(true) : null} />
+      ) : null}
+      {informe ? null : (
+        <>
       <Seccion titulo="Qué observó">
         <Parrafo>{r.interpretation}</Parrafo>
       </Seccion>
@@ -133,6 +157,8 @@ export function PantallaDeRevision({ token, area, id, salir }: { token: string; 
         <Parrafo>{r.nextAction.description}</Parrafo>
         {r.nextAction.nextReviewAt ? <Dato etiqueta="Próxima revisión" valor={dia(`${r.nextAction.nextReviewAt}T12:00:00Z`)} /> : null}
       </Seccion>
+        </>
+      )}
       <View style={estilos.pie}>
         <Text style={estilos.tenue}>{r.application ? COPY_REVISIONES_PROPIAS.aplicadaEl(dia(r.application.appliedAt)) : COPY_REVISIONES_PROPIAS.sinAplicar}</Text>
       </View>

@@ -256,3 +256,9 @@ export function estilosPorTema<T extends StyleSheet.NamedStyles<T>>(fabrica: (co
   };
   return new Proxy({} as T, { get: (_objeto, clave) => hoja()[clave as keyof T] });
 }
+
+/**
+ * DL-237 · los colores del recap del informe (RD-05): las imágenes se comparten fuera de la app, así que no siguen el
+ * tema elegido. Navy con resplandores cian, azul y un violeta suave, la señal en ámbar y el texto blanco.
+ */
+export const COLORES_DEL_RECAP = { navy: '#011325', cian: '#27D5F9', azul: '#1E6BF2', violeta: '#8B7CF6', ambar: '#FFC247', blanco: '#FFFFFF' } as const;
