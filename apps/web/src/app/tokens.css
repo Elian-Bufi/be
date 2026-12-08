@@ -65,6 +65,13 @@
   --figura-posterior: #64748b;
   --figura-guia: #3f78cc;
   --figura-punto-relleno: #ffffff;
+  /* 7/12 (pedido de Elián): en Claro el maniquí claro se perdía sobre la escena clara. La escena de la figura de
+     antropometría va un tono más oscura (el sitio, la guía y la cara de atrás siguen a 3:1 sobre ella) y el cuerpo lleva
+     un contorno fino, a 3:1 sobre la escena. Las otras escenas (zonas musculares) siguen con `--escena`. */
+  --escena-de-la-figura: #cdd9e8;
+  --figura-contorno: #64788f;
+  /* El texto que va directo sobre esa escena (la leyenda de la carga), a 4,5:1. */
+  --figura-tenue: #4a5a70;
   /* Las zonas musculares (WP-CATALOGO-VISUAL, etapa 2): van sobre el maniquí de la figura, el mismo en los dos temas, y su
      muestra en la lista de zonas va sobre la superficie: llegan a 3:1 contra los dos. La principal va llena y la
      secundaria rayada: además del color, las distingue la forma. Un azul, ni rojo, ni verde, ni ámbar: el color no es
@@ -305,6 +312,10 @@
   /* La escena de la carga sobre navy. El maniquí sigue siendo claro: el sitio y la guía son un azul que llega a 3:1
      contra los dos (el cian de la maqueta no se ve sobre el cuerpo). */
   --escena: #0a2c47;
+  /* Azul noche queda igual: la misma escena, y el contorno del color de la escena (no se ve). */
+  --escena-de-la-figura: #0a2c47;
+  --figura-contorno: #0a2c47;
+  --figura-tenue: #a3b1c2;
   --figura-sitio: #2a74ee;
   --figura-guia: #3b7ddd;
   /* Las zonas sobre el maniquí claro y su muestra sobre la superficie navy: azules que llegan a 3:1 contra los dos. */
