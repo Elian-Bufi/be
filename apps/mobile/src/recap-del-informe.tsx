@@ -15,7 +15,7 @@ import { pantallasDelRecap, TAMANO_DEL_RECAP, type PantallaDelRecap } from './in
 import { COLORES_DEL_RECAP } from './tema';
 import { Aviso, Boton, Parrafo, estilosPorTema } from './ui';
 
-const { navy: NAVY, cian: CIAN, azul: AZUL, violeta: VIOLETA, ambar: AMBAR, blanco: BLANCO } = COLORES_DEL_RECAP;
+const { navy: NAVY, cian: CIAN, azul: AZUL, violeta: VIOLETA, ambar: AMBAR, blanco: BLANCO, vidrio: VIDRIO, vidrioBorde: VIDRIO_BORDE, textoSuave: TEXTO_SUAVE, linea: LINEA } = COLORES_DEL_RECAP;
 
 /** Los resplandores, distintos en cada pantalla, y un grano sutil. */
 function Fondo({ ancho, alto, semilla }: { ancho: number; alto: number; semilla: number }) {
@@ -48,10 +48,10 @@ function Fondo({ ancho, alto, semilla }: { ancho: number; alto: number; semilla:
 function Pantalla({ p, ancho, alto, historia, profesional, semilla }: { p: PantallaDelRecap; ancho: number; alto: number; historia: boolean; profesional: string; semilla: number }) {
   const e = ancho / 1080;
   const margen = historia ? 250 * e : 90 * e;
-  const vidrio = { backgroundColor: 'rgba(255,255,255,0.08)', borderColor: 'rgba(255,255,255,0.18)', borderWidth: Math.max(1, 2 * e), borderRadius: 28 * e, padding: 48 * e };
+  const vidrio = { backgroundColor: VIDRIO, borderColor: VIDRIO_BORDE, borderWidth: Math.max(1, 2 * e), borderRadius: 28 * e, padding: 48 * e };
   const grande = { color: BLANCO, fontSize: 92 * e, fontWeight: '600' as const, lineHeight: 104 * e };
   const media = { color: BLANCO, fontSize: 52 * e, fontWeight: '600' as const, lineHeight: 64 * e };
-  const chica = { color: 'rgba(255,255,255,0.72)', fontSize: 34 * e, lineHeight: 44 * e };
+  const chica = { color: TEXTO_SUAVE, fontSize: 34 * e, lineHeight: 44 * e };
   return (
     <View style={{ width: ancho, height: alto, overflow: 'hidden' }}>
       <Fondo ancho={ancho} alto={alto} semilla={semilla} />
@@ -70,7 +70,7 @@ function Pantalla({ p, ancho, alto, historia, profesional, semilla }: { p: Panta
               <Text style={media}>{p.frase}</Text>
               <View style={vidrio}>
                 <Svg width={ancho - 256 * e} height={140 * e}>
-                  <Line x1={0} y1={110 * e} x2={ancho - 256 * e} y2={110 * e} stroke="rgba(255,255,255,0.35)" strokeWidth={4 * e} />
+                  <Line x1={0} y1={110 * e} x2={ancho - 256 * e} y2={110 * e} stroke={LINEA} strokeWidth={4 * e} />
                   {p.marcas.map((m, i) => {
                     const w = ancho - 256 * e;
                     const x = m.desde * w;
