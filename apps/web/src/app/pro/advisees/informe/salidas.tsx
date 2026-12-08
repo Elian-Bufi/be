@@ -11,6 +11,7 @@
  * Lo que la lectura trae «no disponible» se dibuja así, nunca con otro dato en su lugar; las notas propias nunca llegan.
  * La figura es la silueta de las tomas (`SiluetaDeLasTomas`), no una tabla sola. Las fotos de chequeo dejan su lugar listo.
  */
+import Link from 'next/link';
 import { nombreCortoDeMetrica, todasLasPaginas, type EvidenciaLeida, type HallazgoLeido, type InformeParaLasSalidas } from '@be/domain';
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
@@ -296,9 +297,9 @@ function Presentacion({ lectura, volver }: { lectura: Lectura; volver: string })
         <button type="button" className="boton boton--secundario boton--compacto" onClick={() => void escenario.current?.requestFullscreen?.()}>
           Pantalla completa
         </button>
-        <a className="boton boton--discreto boton--compacto" href={volver}>
+        <Link className="boton boton--discreto boton--compacto" href={volver}>
           Salir
-        </a>
+        </Link>
       </div>
       <div className="presentacion__escenario" style={{ width: ANCHO, height: ALTO, transform: `translate(-50%, -50%) scale(${escala})` }}>
         <section className="diapositiva" data-diapositiva={d.tipo} aria-roledescription="diapositiva" aria-label={`${actual + 1} de ${lista.length}`}>
@@ -468,9 +469,9 @@ function InformeEnPdf({ lectura, volver }: { lectura: Lectura; volver: string })
           Descargar PDF
         </button>
         <span className="nota">En el diálogo, elegí «Guardar como PDF». Sale en A4.</span>
-        <a className="boton boton--discreto" href={volver}>
+        <Link className="boton boton--discreto" href={volver}>
           Volver a la revisión
-        </a>
+        </Link>
       </div>
       <article className="pdf" aria-label="Informe de revisión en A4">
         <div className="pdf__franja" aria-hidden="true" />
