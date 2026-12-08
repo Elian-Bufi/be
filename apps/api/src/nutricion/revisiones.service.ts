@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   CAPACIDAD_GRAFICOS_DE_ANALIZAR,
+  CAPACIDAD_INFORME_DE_REVISION,
   CodigoDeError,
   EFECTO_DE_RESULTADO,
   RESULTADO_DESDE_API,
@@ -22,6 +23,7 @@ import {
 } from '@be/domain';
 import type { Prisma } from '@prisma/client';
 import { PdpService } from '../autorizacion/pdp.service';
+import { InformeEnLaRevision } from '../informe/informe-en-la-revision';
 import type { ContextoDeSolicitud } from '../http/contexto';
 import { ErrorDeApi, errores } from '../http/errores';
 import { despuesDelCursor, leerConsultaDeLista, ORDEN_DE_LISTA, paginar } from '../http/paginacion';
@@ -72,6 +74,7 @@ export class RevisionesService {
     private readonly planes: PlanesService,
     private readonly evaluaciones: EvaluacionesService,
     private readonly novedades: PublicadorDeNovedades,
+    private readonly informe: InformeEnLaRevision,
   ) {}
 
   // ─── API-NUT-17 ────────────────────────────────────────────────────────────────────────────
@@ -154,6 +157,7 @@ export class RevisionesService {
           include: { aplicacion: true },
           orderBy: [{ momentoDeRegistro: 'desc' }, { id: 'desc' }],
         });
+        const informes = await this.informe.vigentes(tx, 'NUTRITION', revisiones.map((r) => r.id));
         return {
           data: {
             period: { start: inicio, end: fin, timeZone: zona },
@@ -165,7 +169,8 @@ export class RevisionesService {
             registeredIntakes: ingestas.map((i) => ingestaApi(i, new Map())),
             descriptiveContrast: contraste,
             missingData: contraste.days.filter((d) => d.dataState === 'NO_DATA').map((d) => d.date),
-            previousReviews: revisiones.map((r) => revisionApi(r, { asesoradoId }, nombre, r.procesoId)),
+            // DL-236: con la versión vigente del informe (después de API-INF-05, la corregida).
+            previousReviews: revisiones.map((r) => this.informe.conElInforme(revisionApi(r, { asesoradoId }, nombre, r.procesoId), informes.get(r.id), true)),
             process: proceso ? { processId: proceso.id, state: proceso.estado } : null,
             pendingReview: proceso ? await this.pendiente(tx, proceso.id, proceso.estado === 'ABIERTO', hoy) : { pending: false, since: null },
           },
@@ -187,16 +192,21 @@ export class RevisionesService {
       cuerpo,
       huellaExtra: { adviseeId },
       efecto: async (tx, pedido, procedencia) => {
+        // DL-236: con el interruptor apagado, `report` es el campo desconocido de hoy (CA-07). Dentro del efecto: el reintento
+        // con la misma Idempotency-Key devuelve lo guardado aunque el interruptor se haya apagado después.
+        this.informe.sinElCampoSiEstaApagado(actor.identidadId, pedido);
         const asesoradoId = await this.decidir(tx, 'API-NUT-18', actor, adviseeId, { tipo: 'Asesorado', id: adviseeId }, ctx);
         // UC-I05: taxonomía cerrada. Un valor fuera de ella no es 400: es REVIEW_RESULT_INVALID (UC-P13 E05).
         const resultado = RESULTADO_DESDE_API[pedido.result as ResultadoDeRevisionApi];
         if (!resultado) {
           throw new ErrorDeApi(422, CodigoDeError.REVIEW_RESULT_INVALID, 'El resultado de la revisión no es uno de los previstos.', { issues: [{ code: 'REVIEW_RESULT_INVALID', path: 'result' }] });
         }
+        // DL-236: el informe, completo y con lo que se puede ver hoy; con él, la interpretación y la evidencia las deriva BE.
+        const informe = await this.informe.alRegistrar(tx, { profesionalId: actor.identidadId, personaId: asesoradoId, area: 'NUTRITION', pedido });
         const evaluacion = evaluarRevision({
           periodo: { inicio: pedido.period.start, fin: pedido.period.end },
-          evidencias: pedido.evidenceReferences,
-          interpretacion: pedido.interpretation,
+          evidencias: informe ? [...pedido.evidenceReferences, ...informe.evidencia] : pedido.evidenceReferences,
+          interpretacion: informe ? informe.interpretacion : pedido.interpretation,
           resultado,
           fundamento: pedido.rationale,
           proximaAccion: pedido.nextAction.description,
@@ -233,7 +243,7 @@ export class RevisionesService {
             periodoFin: new Date(`${pedido.period.end}T00:00:00.000Z`),
             zonaHoraria: pedido.period.timeZone,
             evidencias: pedido.evidenceReferences as unknown as Prisma.InputJsonValue,
-            interpretacion: pedido.interpretation,
+            interpretacion: informe ? informe.interpretacion : pedido.interpretation,
             resultado,
             fundamento: pedido.rationale,
             proximaAccion: pedido.nextAction as unknown as Prisma.InputJsonValue,
@@ -244,6 +254,8 @@ export class RevisionesService {
           },
           include: { aplicacion: true },
         });
+        if (informe) await this.informe.guardarLaPrimeraVersion(tx, { area: 'NUTRITION', revisionId: revision.id, profesionalId: actor.identidadId, personaId: asesoradoId, preparado: informe, procedencia, momento });
+        else await this.informe.descartarElBorrador(tx, { area: 'NUTRITION', profesionalId: actor.identidadId, personaId: asesoradoId });
         await registrarEventoDeNutricion(tx, {
           tipo: 'RevisionRegistrada',
           profesionalId: actor.identidadId,
@@ -263,7 +275,7 @@ export class RevisionesService {
         );
         return {
           estadoHttp: 201,
-          cuerpo: { data: revisionApi(revision, { asesoradoId }, await nombreVisibleDe(tx, actor.identidadId), proceso.id) },
+          cuerpo: { data: this.informe.conElInforme(revisionApi(revision, { asesoradoId }, await nombreVisibleDe(tx, actor.identidadId), proceso.id), (await this.informe.vigentes(tx, 'NUTRITION', [revision.id])).get(revision.id), true) },
           sujetoId: asesoradoId,
           recurso: { tipo: 'RevisionNutricional', id: revision.id },
         };
@@ -286,7 +298,7 @@ export class RevisionesService {
         if (!r) throw this.ejecutor.noRevelable({ operacion: 'API-NUT-19', actorId: actor.identidadId, recurso }, ctx);
         await this.decidir(tx, 'API-NUT-19', actor, r.proceso.asesoradoId, recurso, ctx);
         if (r.proceso.profesionalId !== actor.identidadId) throw this.ejecutor.noRevelable({ operacion: 'API-NUT-19', actorId: actor.identidadId, recurso, sujetoId: r.proceso.asesoradoId }, ctx);
-        return { data: revisionApi(r, r.proceso, await nombreVisibleDe(tx, actor.identidadId), r.procesoId) };
+        return { data: this.informe.conElInforme(revisionApi(r, r.proceso, await nombreVisibleDe(tx, actor.identidadId), r.procesoId), (await this.informe.vigentes(tx, 'NUTRITION', [r.id])).get(r.id), true) };
       },
     });
   }
@@ -320,6 +332,7 @@ export class RevisionesService {
             period: { start: r.periodoInicio.toISOString().slice(0, 10), end: r.periodoFin.toISOString().slice(0, 10), timeZone: r.zonaHoraria },
             recordedAt: r.momentoDeRegistro.toISOString(),
             items,
+            ...(await this.informe.evidenciaDelInforme(tx, 'NUTRITION', r.id)),
           },
         };
       },
@@ -354,7 +367,10 @@ export class RevisionesService {
         for (const autor of new Set(pagina.map((r) => r.autorId))) nombres.set(autor, await nombreVisibleDe(tx, autor));
         // DL-227: a la APK anterior, solo los gráficos que entiende (sin los de Analizar, hasta tres).
         const formaNueva = ctx.capacidades.has(CAPACIDAD_GRAFICOS_DE_ANALIZAR);
-        return { data: pagina.map((r) => graficosQueEntiendeElCliente(revisionApi(r, { asesoradoId: actor.identidadId }, nombres.get(r.autorId) as string, r.procesoId), formaNueva)), page };
+        // DL-236: con `review-report-1`, dónde leer el informe; sin ella, sus gráficos sin las señales y el aviso.
+        const informes = await this.informe.vigentes(tx, 'NUTRITION', pagina.map((r) => r.id));
+        const conInforme = ctx.capacidades.has(CAPACIDAD_INFORME_DE_REVISION);
+        return { data: pagina.map((r) => graficosQueEntiendeElCliente(this.informe.conElInforme(revisionApi(r, { asesoradoId: actor.identidadId }, nombres.get(r.autorId) as string, r.procesoId), informes.get(r.id), conInforme), formaNueva)), page };
       },
     });
   }
@@ -371,7 +387,8 @@ export class RevisionesService {
         const r = esUuid(reviewId) ? await tx.revisionNutricional.findUnique({ where: { id: reviewId }, include: { aplicacion: true, proceso: true } }) : null;
         if (!r || r.proceso.asesoradoId !== actor.identidadId) throw errores.recursoNoEncontrado();
         await exigirA3Vigente(tx, actor.identidadId);
-        return { data: graficosQueEntiendeElCliente(revisionApi(r, r.proceso, await nombreVisibleDe(tx, r.autorId), r.procesoId), ctx.capacidades.has(CAPACIDAD_GRAFICOS_DE_ANALIZAR)) };
+        const vigente = (await this.informe.vigentes(tx, 'NUTRITION', [r.id])).get(r.id);
+        return { data: graficosQueEntiendeElCliente(this.informe.conElInforme(revisionApi(r, r.proceso, await nombreVisibleDe(tx, r.autorId), r.procesoId), vigente, ctx.capacidades.has(CAPACIDAD_INFORME_DE_REVISION)), ctx.capacidades.has(CAPACIDAD_GRAFICOS_DE_ANALIZAR)) };
       },
     });
   }

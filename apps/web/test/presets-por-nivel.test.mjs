@@ -59,8 +59,10 @@ test('PN-2.2 · «Elegí un preset para ver qué trae» aparece una sola vez: ju
 test('PN-2.3 · el «?» va pegado al título, con un ejemplo resuelto (II.17)', () => {
   assert.match(GALERIA, /ayuda=\{\{ nombre: AYUDAS_DEL_EDITOR\.presets\.nombre, contenido: <ContenidoDeLaAyuda ayuda=\{AYUDAS_DEL_EDITOR\.presets\} \/> \}\}/);
   const fuente = leer('app/pro/advisees/training/ayudas-del-editor.tsx');
-  // «Modelos» en lugar de «Presets» (Dirección, 30/11: sin anglicismos en pantalla).
-  assert.match(fuente, /presets: \{\n\s*nombre: 'Qué es un modelo',/);
+  // «Modelos» en lugar de «Presets» (Dirección, 30/11: sin anglicismos en pantalla), y desde la crítica externa del
+  // 2026-12-07, «Plantillas», el nombre de la navegación («Plantillas y habituales»).
+  assert.match(fuente, /presets: \{\n\s*nombre: 'Qué es una plantilla',/);
+  assert.doesNotMatch(fuente, /'Qué es un modelo'/);
   assert.match(fuente, /ejemplo:\n\s*'Ejemplo: «Hipertrofia» en un plan en RPE escribe 4 × 8-12 con RPE 8/);
   if (AYUDAS_DEL_EDITOR) for (const t of Object.values(AYUDAS_DEL_EDITOR.presets).flat()) assert.deepEqual(d.terminosProhibidosDeEntrenamientoEn(t), [], t);
 });
@@ -130,5 +132,5 @@ test('PN-3 · aplicar: la sesión en la vacía o como nueva, la fase como fase n
   // Los topes del contrato.
   assert.match(EDITOR, /noSePuedeAgregarFase=\{bloques\.length >= TOPES_DE_ENTRENAMIENTO\.bloques \?/);
   assert.match(EDITOR, /sesiones\.length >= topeDeSesiones \? COPY_PRESETS_EN_EL_EDITOR\.topeDeSesiones\(topeDeSesiones\)/);
-  assert.equal(leer('app/pro/advisees/training/deshacer-del-editor.ts').includes("aplicasteElPreset: (nombre: string) => `Aplicaste el modelo «${nombre}».`"), true);
+  assert.equal(leer('app/pro/advisees/training/deshacer-del-editor.ts').includes("aplicasteElPreset: (nombre: string) => `Aplicaste la plantilla «${nombre}».`"), true);
 });

@@ -58,10 +58,10 @@ export const AYUDAS_DEL_EDITOR = {
     ejemplo: 'Ejemplo: lineal de +2,5 kg por semana desde 60 kg: semana 1, 60; semana 2, 62,5; semana 3, 65; con descarga en la semana 4 al 60 % de la carga de trabajo, esa semana va con 39 kg (redondeado al paso).',
   },
   presets: {
-    nombre: 'Qué es un modelo',
+    nombre: 'Qué es una plantilla',
     definicion:
-      'Un modelo es algo armado que se reutiliza y se ajusta después: un plan entero (una plantilla), una fase, una sesión o unas series. Los de BE son un punto de partida, sin ejercicios ni cargas; los tuyos son los que guardaste con «Guardar como modelo», sin cargas ni notas. Los de series se leen en la intensidad del plan, o en la del ejercicio si tiene otra.',
-    pasos: ['Elegí la pestaña: plan, fase, sesión o series.', 'Tocá un modelo para ver qué trae, al costado.', '«Usar» lo aplica. Si pisa algo, primero muestra qué cambia; Ctrl+Z lo deshace.'],
+      'Una plantilla es algo armado que se reutiliza y se ajusta después: un plan entero, una fase, una sesión o unas series. Las de BE son un punto de partida, sin ejercicios ni cargas; las tuyas son las que guardaste con «Guardar como plantilla», sin cargas ni notas. Las de series se leen en la intensidad del plan, o en la del ejercicio si tiene otra.',
+    pasos: ['Elegí la pestaña: plan, fase, sesión o series.', 'Tocá una plantilla para ver qué trae, al costado.', '«Usar» la aplica. Si pisa algo, primero muestra qué cambia; Ctrl+Z lo deshace.'],
     ejemplo:
       'Ejemplo: «Hipertrofia» en un plan en RPE escribe 4 × 8-12 con RPE 8 y 90 s de descanso. En un plan en % RM escribe 70 % RM: con un 1RM de 100 kg y el redondeo de 2,5, la carga queda en 70 kg.',
   },

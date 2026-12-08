@@ -1095,7 +1095,8 @@ async function completitud({ p, d, salida }) {
   await p.waitForFunction((s) => document.querySelector(s)?.innerText.includes('comida del plan sin registro'), { timeout: ESPERA, polling: 100 }, indicador);
   const tarjeta = await p.$eval(indicador, (e) => e.innerText);
   assert.match(tarjeta, /kcal por día/, 'el valor es una media por día, dicha');
-  assert.match(tarjeta, /Media de los días con valor/, 'con su regla');
+  // Crítica externa del 2026-12-07: la regla dice su base al lado del número, con los subtotales que cuenta.
+  assert.match(tarjeta, /Media de 3 días con valor, 2 de ellos subtotales/, 'con su regla y su base');
   assert.match(tarjeta, /3 con valor/, 'los días que sostienen la media, con hoy en curso fuera');
   assert.match(tarjeta, /2 subtotales/, 'ayer (falta el almuerzo) y hace tres días (la comida diferente no tiene cantidades)');
   assert.match(tarjeta, /1 comida del plan sin registro/, 'solo la de ayer: la comida diferente cuenta como registro');

@@ -117,6 +117,15 @@ export const CAPACIDAD_NOTA_DEL_DIA = 'daily-log-note-1';
  */
 export const CAPACIDAD_GRAFICOS_DE_ANALIZAR = 'review-charts-2';
 
+/**
+ * DL-236 (WP-INFORME-REVISION) · el cliente sabe mostrar el informe de revisión: a quien la declara, API-NUT-19 y API-TRN-23
+ * de la persona (y sus listas) le dicen dónde leerlo (`report`, con API-INF-07). A quien no (la APK anterior valida la
+ * revisión con un esquema estricto), la revisión le llega con el informe como texto y el aviso para actualizar al final de la
+ * interpretación (CA-08); si dibuja los de Analizar (`review-charts-2`), también los gráficos de los hallazgos como gráficos
+ * adjuntos, sin las señales. La declara la APK nueva.
+ */
+export const CAPACIDAD_INFORME_DE_REVISION = 'review-report-1';
+
 export const CAPACIDADES_CONOCIDAS = [
   CAPACIDAD_OBJETIVOS_POR_SERIE,
   CAPACIDAD_FORMULARIOS_FORMATO_3,
@@ -130,11 +139,13 @@ export const CAPACIDADES_CONOCIDAS = [
   CAPACIDAD_DATOS_DEL_PERFIL,
   CAPACIDAD_NOTA_DEL_DIA,
   CAPACIDAD_GRAFICOS_DE_ANALIZAR,
+  CAPACIDAD_INFORME_DE_REVISION,
 ] as const;
 export type CapacidadDeCliente = (typeof CAPACIDADES_CONOCIDAS)[number];
 
 /** Un valor de cabecera más largo que esto no se lee: ninguna lista válida lo necesita. */
-const LARGO_MAXIMO_DE_LA_CABECERA = 256;
+// DL-236: de 256 a 512; con `review-report-1` la lista entera de la APK nueva pasa los 256 (269).
+const LARGO_MAXIMO_DE_LA_CABECERA = 512;
 
 /**
  * Las capacidades que declara un pedido. Sin cabecera, vacía. Lo desconocido se ignora: un cliente futuro puede declarar

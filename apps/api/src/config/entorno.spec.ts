@@ -43,6 +43,7 @@ describe('leerEntorno — TEST-RUN-004 validación de configuración', () => {
       claveDelSegundoFactor: null,
       correo: null,
       contacto: { soporte: null, privacidad: null },
+      informeDeRevision: { modo: 'APAGADO', profesionales: [] },
     });
   });
 

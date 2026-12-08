@@ -13,6 +13,11 @@
  * - El último registro acompaña a la fila como dato: nada se colorea por lo que hace la persona (09v11 §15; B10-08 §10).
  * - Una falla dice su motivo, y una vista sin filas no es «nada pendiente». Volver a leer deja a la vista lo ya leído si
  *   falla (bloque 5 del encargo de consolidación); el espacio vuelve a leer solo al volver a la pestaña (Dirección, 21/11).
+ * - **Vencidas, aparte** (crítica externa del 2026-12-07; Dirección, 7/12: la regla de no marcar nada terminó, con una
+ *   marca discreta y su texto, sin alarmas rojas): primero «Vencidas», con cuántas y la más atrasada en días; después
+ *   «El resto» (lo que no venció, también lo que no tiene fecha). Por persona, una persona con una revisión vencida va entera en «Vencidas» (su bloque no se parte),
+ *   y como las personas ya van por su pendiente más urgente, el orden es el mismo de antes: la cola del cajón no cambia.
+ *   Por pendiente, la lista de la API, que ya trae las vencidas primero, partida en dos grupos de la misma tabla.
  */
 import {
   COPY_CARTERA,
@@ -40,7 +45,7 @@ import type { EstadoDeListaCompleta } from '../../lib/lista-completa';
 import { useNombres } from '../../lib/nombres-ocultos';
 import { FiltroDePeriodo, type Periodo } from './advisees/periodo';
 import { conOrigenEnElEspacio } from './lugar-del-espacio';
-import { claveDelPendiente, COPY_MESA, delCarril, porPersona, TIPOS_QUE_TE_TOCAN, type ModoDeLaMesa } from './mesa';
+import { claveDelPendiente, COPY_MESA, delCarril, encabezadoDeVencidas, estaVencido, porPersona, TIPOS_QUE_TE_TOCAN, type ModoDeLaMesa } from './mesa';
 import { ICONO_DEL_AREA_DE_CARTERA, ICONO_DEL_PENDIENTE, rutaQueResuelve, textoDePendiente, ultimoRegistroDe } from './pendiente-en-una-fila';
 
 /** Una página de la cartera, como la guarda la lista: los pendientes y lo que la respuesta dice además de ellos. */
@@ -161,8 +166,8 @@ export function TeTocaAVos({
   );
 
   /** D-4: un bloque por persona, con su pendiente más urgente primero. Ningún color ni marca por persona. */
-  const mesaPorPersona = (estas: readonly PendienteDeCartera[], actualizando: boolean) => (
-    <ol className="mesa-por-persona" aria-busy={actualizando} aria-label={`${COPY_MESA.teToca}, ${COPY_MESA.porPersona.toLowerCase()}`}>
+  const mesaPorPersona = (estas: readonly PendienteDeCartera[], actualizando: boolean, grupo: string | null = null) => (
+    <ol className="mesa-por-persona" aria-busy={actualizando} aria-label={`${COPY_MESA.teToca}, ${COPY_MESA.porPersona.toLowerCase()}${grupo ? `: ${grupo}` : ''}`}>
       {porPersona(estas).map((persona) => {
         const quien = nombres.delAsesorado(persona.advisee);
         return (
@@ -202,6 +207,81 @@ export function TeTocaAVos({
     </ol>
   );
   const deEjemplo = ejemplo?.tipo === 'listo' ? delCarril(ejemplo.items, TIPOS_QUE_TE_TOCAN) : [];
+
+  /** Una fila de «Por pendiente». */
+  const filaDeLaTabla = (p: PendienteDeCartera) => {
+    const r = renglon(p);
+    return (
+      <tr key={`${p.kind}|${p.domain}|${p.advisee.identityId}`} className="pendiente fila-que-se-toca" data-tipo={p.kind} data-area={p.domain}>
+        <th scope="row">
+          <span className="con-retrato">
+            <Retrato nombre={r.quien} identidad={p.advisee.identityId} />
+            <Enlace className="fila-que-se-toca__persona" href={fichaDe(p.advisee.identityId)} onClick={() => alAbrir?.(p)}>
+              {r.quien}
+            </Enlace>
+          </span>
+        </th>
+        <td data-etiqueta={COPY_CARTERA.filtroDominio}>
+          <span className="pendiente__area">
+            <Icono nombre={ICONO_DEL_AREA_DE_CARTERA[p.domain]} tamano={20} />
+            {r.area}
+          </span>
+        </td>
+        <td data-etiqueta="Pendiente">
+          <span className="pendiente__que">
+            <Icono nombre={ICONO_DEL_PENDIENTE[p.kind]} tamano={20} />
+            <span>
+              <span className="pendiente__texto">{r.texto}</span>
+              <span className="pendiente__ultimo">{r.ultimo}</span>
+            </span>
+          </span>
+        </td>
+        <td className="pendiente__abrir">{verbo(p, r.etiqueta)}</td>
+      </tr>
+    );
+  };
+
+  // Las vencidas primero, aparte, con una marca discreta y su texto; después, «El resto» (Dirección, 7/12).
+  const vencidas = filas.filter(estaVencido);
+  const tituloDeVencidas = (
+    <>
+      <span className="mesa-grupo__marca" aria-hidden="true" />
+      {COPY_MESA.vencidas} <span className="mesa-grupo__detalle">· {encabezadoDeVencidas(vencidas, listo?.completa ?? true)}</span>
+    </>
+  );
+  const enGrupos = (actualizando: boolean) => {
+    const personas = porPersona(filas);
+    const conVencidas = personas.filter((x) => x.pendientes.some(estaVencido));
+    const lasDemas = personas.filter((x) => !x.pendientes.some(estaVencido));
+    return (
+      <>
+        {conVencidas.length > 0 ? (
+          <section className="mesa-grupo" data-grupo="vencidas" aria-labelledby={`${id}-vencidas`}>
+            <h3 id={`${id}-vencidas`} className="mesa-grupo__titulo">
+              {tituloDeVencidas}
+            </h3>
+            {mesaPorPersona(
+              conVencidas.flatMap((x) => [...x.pendientes]),
+              actualizando,
+              COPY_MESA.vencidas.toLowerCase(),
+            )}
+          </section>
+        ) : null}
+        {lasDemas.length > 0 ? (
+          <section className="mesa-grupo" data-grupo="resto" aria-labelledby={`${id}-resto`}>
+            <h3 id={`${id}-resto`} className="mesa-grupo__titulo">
+              {COPY_MESA.elResto}
+            </h3>
+            {mesaPorPersona(
+              lasDemas.flatMap((x) => [...x.pendientes]),
+              actualizando,
+              COPY_MESA.elResto.toLowerCase(),
+            )}
+          </section>
+        ) : null}
+      </>
+    );
+  };
 
   return (
     <section id="te-toca-a-vos" className="tarjeta-del-espacio pendientes te-toca" aria-labelledby={`${id}-titulo`} tabIndex={-1} data-recorrido="te-toca-a-vos">
@@ -348,7 +428,7 @@ export function TeTocaAVos({
               </p>
             </EstadoVacio>
           ) : modo === 'persona' ? (
-            mesaPorPersona(filas, listo.actualizando)
+            enGrupos(listo.actualizando)
           ) : (
             <table className="tabla tabla-de-pendientes" aria-busy={listo.actualizando}>
               <caption className="visualmente-oculto">
@@ -364,39 +444,27 @@ export function TeTocaAVos({
                   </th>
                 </tr>
               </thead>
-              <tbody>
-                {filas.map((p) => {
-                  const r = renglon(p);
-                  return (
-                    <tr key={`${p.kind}|${p.domain}|${p.advisee.identityId}`} className="pendiente fila-que-se-toca" data-tipo={p.kind} data-area={p.domain}>
-                      <th scope="row">
-                        <span className="con-retrato">
-                          <Retrato nombre={r.quien} identidad={p.advisee.identityId} />
-                          <Enlace className="fila-que-se-toca__persona" href={fichaDe(p.advisee.identityId)} onClick={() => alAbrir?.(p)}>
-                            {r.quien}
-                          </Enlace>
-                        </span>
-                      </th>
-                      <td data-etiqueta={COPY_CARTERA.filtroDominio}>
-                        <span className="pendiente__area">
-                          <Icono nombre={ICONO_DEL_AREA_DE_CARTERA[p.domain]} tamano={20} />
-                          {r.area}
-                        </span>
-                      </td>
-                      <td data-etiqueta="Pendiente">
-                        <span className="pendiente__que">
-                          <Icono nombre={ICONO_DEL_PENDIENTE[p.kind]} tamano={20} />
-                          <span>
-                            <span className="pendiente__texto">{r.texto}</span>
-                            <span className="pendiente__ultimo">{r.ultimo}</span>
-                          </span>
-                        </span>
-                      </td>
-                      <td className="pendiente__abrir">{verbo(p, r.etiqueta)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
+              {/* La lista de la API, que ya trae las vencidas primero, en dos grupos de la misma tabla. */}
+              {vencidas.length > 0 ? (
+                <tbody data-grupo="vencidas">
+                  <tr className="tabla-de-pendientes__grupo">
+                    <th colSpan={4} scope="rowgroup" className="mesa-grupo__titulo">
+                      {tituloDeVencidas}
+                    </th>
+                  </tr>
+                  {vencidas.map(filaDeLaTabla)}
+                </tbody>
+              ) : null}
+              {filas.length > vencidas.length ? (
+                <tbody data-grupo="resto">
+                  <tr className="tabla-de-pendientes__grupo">
+                    <th colSpan={4} scope="rowgroup" className="mesa-grupo__titulo">
+                      {COPY_MESA.elResto}
+                    </th>
+                  </tr>
+                  {filas.filter((p) => !estaVencido(p)).map(filaDeLaTabla)}
+                </tbody>
+              ) : null}
             </table>
           )}
 
