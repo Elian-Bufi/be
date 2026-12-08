@@ -4,7 +4,7 @@
 // Comprueban comportamiento observable: la dirección, lo que dice la pantalla, lo que guardó el servidor, la cookie, el
 // árbol de accesibilidad y, en el gráfico, dónde quedó dibujado cada punto.
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { CREDENCIAL, dominio, pedir, sesion as sesionPorApi, verificarSegundoFactor } from './api.mjs';
@@ -2989,7 +2989,87 @@ async function resultadosAntropometricos({ p, d, salida }) {
   await captura(p, salida, 'ar-en-la-historia');
 }
 
-export const TODOS = { sesion, pistas, borrador, conflicto, descartar, salidaSegura, irACorregir, respuestaPerdida, reintentar, salidaConFallas, primerPlan, planDeNutricionSinAsistente, retorno, grafico, primeraInvitacion, areaSugerida, sesionRevocada, accesoRevocado, faltaUnaParte, completitud, evidencia, administracion, comparacion, comparacionConOpciones, sinSaltos, franjasPorComida, cierreDeNutricion, notacionDelEsfuerzo, recetario, opcionComoReceta, recorridosGuiados, editorDeEntrenamiento, aproximacionesPorPorcentaje, progresionYDistribucion, agregarEjerciciosConFiltros, editorTanda2, editorTanda3Reordenar, editorTanda3Cardio, plantillaDeBe, resultadosAntropometricos, auditoriaUx };
+/**
+ * DL-236 (WP-INFORME-REVISION) · las tres salidas del informe de una revisión registrada con informe:
+ * - desde la revisión, «Presentar», «Armar el recap» y «Descargar PDF» abren cada una (en una pestaña nueva);
+ * - la presentación (1920 × 1080, Azul noche): portada, un hallazgo por pantalla con los dos gráficos alineados y el tramo
+ *   A, la figura y el cierre; → avanza, la letra A lleva a su hallazgo y la marca, Esc sale a la revisión;
+ * - el PDF (Claro, A4): el encabezado, «En resumen», los hallazgos con sus gráficos y la figura con la tabla de cambios,
+ *   «Lo que decidimos» y el pie de los días sin registro; impreso a PDF por el navegador;
+ * - el recap (Azul noche): la portada, los dos hallazgos, el progreso físico (solo lo que va a favor), la constancia y
+ *   «Lo que sigue»; la imagen descargada mide 1080 × 1920.
+ */
+async function salidasDelInforme({ p, d, salida }) {
+  await entrar(p, d.pro.correo);
+  const id = encodeURIComponent(d.ase.id);
+  const review = encodeURIComponent(d.informe.reviewId);
+  const de = (s) => `${WEB}/pro/advisees/report?id=${id}&review=${review}&salida=${s}`;
+  const graficosDibujados = (n) => p.waitForFunction((k) => document.querySelectorAll('.salida__grafico svg.grafico-base__svg, .salida__grafico svg').length >= k, { timeout: ESPERA, polling: 200 }, n);
+
+  // La revisión ofrece sus salidas.
+  await p.goto(`${WEB}/pro/advisees/nutrition?id=${id}&vista=revisiones`, { waitUntil: 'networkidle2' });
+  await p.waitForFunction(() => document.querySelectorAll('[data-salidas-del-informe] a[data-abrir-salida]').length === 3 || document.querySelector('[data-evidencia-de]'), { timeout: ESPERA, polling: 200 });
+
+  // La presentación.
+  await p.setViewport({ width: 1920, height: 1080 });
+  await p.goto(de('presentacion'), { waitUntil: 'networkidle2' });
+  await elemento(p, '[data-diapositiva="PORTADA"]');
+  assert.equal(await p.$eval('.presentacion', (e) => e.dataset.tema), 'azul-noche', 'la presentación va en Azul noche');
+  assert.match(await p.$eval('.diapositiva', (e) => e.innerText), /Vas hacia tu objetivo/);
+  await captura(p, salida, 'informe-presentacion-1-portada');
+  await p.keyboard.press('ArrowRight');
+  await elemento(p, '[data-diapositiva="HALLAZGO"]');
+  await graficosDibujados(2);
+  await pausa(600);
+  assert.match(await p.$eval('.diapositiva', (e) => e.innerText), /HALLAZGO 1 DE 2/i);
+  await captura(p, salida, 'informe-presentacion-2-hallazgo');
+  await p.keyboard.press('ArrowRight');
+  await elemento(p, '[data-diapositiva="HALLAZGO"] [data-figura]');
+  await pausa(600);
+  await captura(p, salida, 'informe-presentacion-3-figura');
+  await p.keyboard.press('a');
+  await p.waitForFunction(() => document.querySelector('.hallazgo__senales li[data-activa="si"]')?.innerText.includes('A'), { timeout: ESPERA });
+  await p.keyboard.press('End');
+  await elemento(p, '[data-diapositiva="CIERRE"]');
+  assert.match(await p.$eval('.diapositiva', (e) => e.innerText), /Ajustar el plan/);
+  await captura(p, salida, 'informe-presentacion-4-cierre');
+  await p.keyboard.press('Escape');
+  await esperarCamino(p, '/pro/advisees/nutrition');
+
+  // El PDF.
+  await p.setViewport({ width: 1280, height: 1600 });
+  await p.goto(de('pdf'), { waitUntil: 'networkidle2' });
+  await elemento(p, '.pdf .pdf__resumen');
+  await graficosDibujados(2);
+  await elemento(p, '.pdf [data-figura] .salida__tabla');
+  await pausa(600);
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.tema), 'claro', 'el PDF va en Claro');
+  const texto = await p.$eval('.pdf', (e) => e.innerText);
+  for (const t of ['En resumen', 'Hallazgo 1', 'Hallazgo 2', 'Lo que decidimos', 'Próxima revisión', 'Los días sin registro no cuentan como cero.']) assert.ok(texto.toLocaleLowerCase('es-AR').includes(t.toLocaleLowerCase('es-AR')), `el PDF dice «${t}»`);
+  await captura(p, salida, 'informe-pdf-pantalla');
+  if (salida) await p.pdf({ path: join(salida, 'informe-pdf.pdf'), format: 'A4', printBackground: true });
+
+  // El recap.
+  await p.setViewport({ width: 1440, height: 1000 });
+  await p.goto(de('recap'), { waitUntil: 'networkidle2' });
+  await elemento(p, '.recap[data-pantalla="LO_QUE_SIGUE"]');
+  const pantallas = await p.$$eval('.recap', (es) => es.map((e) => e.dataset.pantalla));
+  assert.deepEqual(pantallas, ['PORTADA', 'HALLAZGO', 'HALLAZGO', 'FISICO', 'CONSTANCIA', 'LO_QUE_SIGUE'], 'las pantallas del recap, en orden: el progreso, solo lo que va a favor');
+  await graficosDibujados(2);
+  await pausa(600);
+  await captura(p, salida, 'informe-recap');
+  if (salida) {
+    const cdp = await p.createCDPSession();
+    await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: salida });
+    await clic(p, '.recap-pagina__item:nth-child(2) button', 'Descargar la 2');
+    const archivo = join(salida, `recap-persona-2-de-${pantallas.length}-9x16.png`);
+    const inicio = Date.now();
+    while (!existsSync(archivo) && Date.now() - inicio < ESPERA) await pausa(200);
+    const png = readFileSync(archivo);
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1080, 1920], 'la historia mide 1080 × 1920');
+  }
+}
+export const TODOS = { sesion, pistas, borrador, conflicto, descartar, salidaSegura, irACorregir, respuestaPerdida, reintentar, salidaConFallas, primerPlan, planDeNutricionSinAsistente, retorno, grafico, primeraInvitacion, areaSugerida, sesionRevocada, accesoRevocado, faltaUnaParte, completitud, evidencia, administracion, comparacion, comparacionConOpciones, sinSaltos, franjasPorComida, cierreDeNutricion, notacionDelEsfuerzo, recetario, opcionComoReceta, recorridosGuiados, editorDeEntrenamiento, aproximacionesPorPorcentaje, progresionYDistribucion, agregarEjerciciosConFiltros, editorTanda2, editorTanda3Reordenar, editorTanda3Cardio, plantillaDeBe, resultadosAntropometricos, auditoriaUx, salidasDelInforme };
 
 /**
  * TEST-ET2-NAV-01 (DL-198, WP-EDITOR-ENTRENAMIENTO-TANDA-2) · el 1RM de referencia en un ejercicio en % RM: la calibración

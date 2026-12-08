@@ -75,6 +75,7 @@ import {
   tramoInicial,
   type Periodo,
 } from './armado-reglas';
+import { hrefDeLaSalida, type Salida } from './salidas-reglas';
 import { CampoDeFecha } from '../../../../components/campo-de-fecha';
 import './informe.css';
 
@@ -134,6 +135,8 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
   const [estadoDelGuardado, setEstadoDelGuardado] = useState<'al-dia' | 'pendiente' | 'guardando' | 'conflicto' | 'falla'>('al-dia');
   const [deshacer, setDeshacer] = useState<{ readonly antes: InformeDeRevision; readonly que: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
+  // La revisión ya registrada (DL-236): el armado muestra las salidas para abrir, en vez de volver enseguida a la lista.
+  const [registrada, setRegistrada] = useState<string | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
   const cambios = useRef(0);
 
@@ -228,9 +231,28 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
     setEnviando(false);
     if (sesionPerdida(r)) return;
     if (!r.ok) return setFallo(mensajeDeFallo(r));
-    onRegistrada(r.datos.data.reviewId);
+    // Registrada: las salidas se abren desde acá (y desde la revisión en la lista); «Listo» vuelve a las revisiones.
+    setRegistrada(r.datos.data.reviewId);
   }
 
+  if (registrada) {
+    return (
+      <div className="informe" data-informe-registrado>
+        <div className="informe__listo informe__listo--si" role="status">
+          <p>
+            <Icono nombre="tilde" tamano={15} />
+            Revisión registrada. {nombreDeLaPersona} la ve en su app; las salidas ya se pueden abrir.
+          </p>
+        </div>
+        <SalidasDelInforme nombreDeLaPersona={nombreDeLaPersona} asesoradoId={persona.asesoradoId} reviewId={registrada} />
+        <div className="acciones">
+          <button type="button" className="boton boton--primario" onClick={() => onRegistrada(registrada)} data-listo-informe>
+            Listo, volver a las revisiones
+          </button>
+        </div>
+      </div>
+    );
+  }
   if (lectura === 'cargando') return <Cargando forma="tarjeta" que="el informe de la revisión" />;
   if (lectura === 'falla') {
     return (
@@ -1130,31 +1152,41 @@ function Decision({
           </button>
         </div>
       </section>
-      <SalidasDelInforme nombreDeLaPersona={nombreDeLaPersona} />
+      <SalidasDelInforme nombreDeLaPersona={nombreDeLaPersona} asesoradoId={null} reviewId={null} />
     </div>
   );
 }
 
-/** Las salidas (RF-INF-15 a 18): se abren desde la revisión registrada; las arma cada una en su entrega. */
-function SalidasDelInforme({ nombreDeLaPersona }: { nombreDeLaPersona: string }): ReactNode {
-  const salidas = [
-    { titulo: `En la app de ${nombreDeLaPersona}`, texto: 'Le llega al registrar, con un aviso sin datos de salud.', accion: `Ver como ${nombreDeLaPersona}` },
-    { titulo: 'Presentación', texto: 'Para la consulta: portada, un hallazgo por pantalla y cierre.', accion: 'Presentar' },
-    { titulo: 'Recap vertical', texto: `Un resumen para WhatsApp o para que ${nombreDeLaPersona} lo comparta.`, accion: 'Armar el recap' },
-    { titulo: 'PDF', texto: 'A4, con tu firma y la fecha de los datos.', accion: 'Descargar PDF' },
+/**
+ * Las salidas (RF-INF-15 a 18). Antes de registrar dicen qué va a salir; registrada la revisión, cada tarjeta abre su
+ * salida (la presentación, el recap y el PDF, en una pestaña nueva) y «Ver como la persona» sigue en la revisión.
+ */
+export function SalidasDelInforme({ nombreDeLaPersona, asesoradoId, reviewId }: { nombreDeLaPersona: string; asesoradoId: string | null; reviewId: string | null }): ReactNode {
+  const salidas: readonly { titulo: string; texto: string; accion: string; salida: Salida | null }[] = [
+    { titulo: `En la app de ${nombreDeLaPersona}`, texto: 'Le llega al registrar, con un aviso sin datos de salud.', accion: `Ver como ${nombreDeLaPersona}`, salida: null },
+    { titulo: 'Presentación', texto: 'Para la consulta: portada, un hallazgo por pantalla y cierre.', accion: 'Presentar', salida: 'presentacion' },
+    { titulo: 'Recap vertical', texto: `Un resumen para WhatsApp o para que ${nombreDeLaPersona} lo comparta.`, accion: 'Armar el recap', salida: 'recap' },
+    { titulo: 'PDF', texto: 'A4, con tu firma y la fecha de los datos.', accion: 'Descargar PDF', salida: 'pdf' },
   ];
   return (
     <section className="informe__seccion informe__salidas" aria-labelledby="informe-salidas">
       <h2 id="informe-salidas">Así sale</h2>
-      <p className="nota">Nada se manda solo: vos elegís qué y cuándo. Cada salida se abre desde la revisión registrada.</p>
+      <p className="nota">Nada se manda solo: vos elegís qué y cuándo. {reviewId ? 'Cada salida se abre en una pestaña nueva.' : 'Cada salida se abre desde la revisión registrada.'}</p>
       <ul className="informe__tarjetas-de-salida">
         {salidas.map((s) => (
           <li key={s.titulo} className="informe__salida">
             <b>{s.titulo}</b>
             <span className="nota">{s.texto}</span>
-            <span className="informe__salida-accion" aria-disabled="true">
-              {s.accion} · al registrar
-            </span>
+            {reviewId && asesoradoId && s.salida ? (
+              <a className="informe__salida-accion" href={hrefDeLaSalida(s.salida, asesoradoId, reviewId)} target="_blank" rel="noopener" data-abrir-salida={s.salida}>
+                {s.accion}
+              </a>
+            ) : (
+              <span className="informe__salida-accion" aria-disabled="true">
+                {s.accion}
+                {reviewId ? '' : ' · al registrar'}
+              </span>
+            )}
           </li>
         ))}
       </ul>

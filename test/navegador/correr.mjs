@@ -54,9 +54,9 @@ let web = null;
 let resultados = [];
 try {
   console.log(`cuentas de la corrida ${corrida}…`);
-  const { estado, demo } = await cuentas(corrida, solo);
+  const { estado, demo, informe } = await cuentas(corrida, solo);
   await api.parar();
-  api = await arrancarApi({ demoProfesionales: demo, salida });
+  api = await arrancarApi({ demoProfesionales: demo, informe, salida });
   console.log('datos de cada recorrido…');
   await datos(estado);
   // El estado tiene correos e identificadores sintéticos de esta corrida; la credencial es la sintética de api.mjs.

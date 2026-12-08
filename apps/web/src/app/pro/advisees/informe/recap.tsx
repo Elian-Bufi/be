@@ -1,0 +1,273 @@
+'use client';
+
+/**
+ * DL-236 · el recap para el teléfono (RF-INF-17, RD-05; tablero 11 del lienzo del informe): imágenes de 1080 × 1920
+ * (historia 9:16) o 1080 × 1350 (carrusel 4:5), siempre en Azul noche, que el profesional descarga y comparte por fuera
+ * de BE (nada se manda solo). Van la portada, hasta tres hallazgos con su frase, las pantallas de progreso que marcó (solo
+ * con lo que va a favor) y «Lo que sigue», con la firma «hecho con BE». En la historia nada que haya que leer cae en los
+ * 250 px de arriba y de abajo que tapa Instagram (las zonas seguras, que se pueden mostrar para revisar).
+ * Las medidas del cuerpo y las fotos salen solo si el profesional las marcó en el recap.
+ */
+import { nombreCortoDeMetrica, numero } from '@be/domain';
+import { useRef, useState } from 'react';
+import isotipo from '../../../../marca/isotipo-96.png';
+import { descargar, imagenDelNodo } from './exportar-imagen';
+import { FiguraDelHallazgo, FotosDelHallazgo, GraficosDelHallazgo, type Lectura } from './salidas';
+import {
+  archivoDelRecap,
+  diferencia,
+  fechaDelRecap,
+  iniciales,
+  MEDIDAS_DEL_RECAP,
+  NOMBRE_DEL_AREA_EN_LA_SALIDA,
+  pantallasDelRecap,
+  periodoCorto,
+  primerNombre,
+  textoDeLaConstancia,
+  TEXTO_DEL_RESULTADO,
+  type FormatoDelRecap,
+  type PantallaDelRecap,
+} from './salidas-reglas';
+
+const ANCHO_DE_LA_MUESTRA = 300;
+const recortar = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).replace(/\s+\S*$/, '')}…` : t);
+
+export function Recap({ lectura, volver }: { lectura: Lectura; volver: string }) {
+  const i = lectura.informe;
+  const [formato, setFormato] = useState<FormatoDelRecap>(i.recap.format);
+  const [zonas, setZonas] = useState(true);
+  const [estado, setEstado] = useState<string>('');
+  const pantallas = pantallasDelRecap(i);
+  const nodos = useRef<(HTMLDivElement | null)[]>([]);
+  const m = MEDIDAS_DEL_RECAP[formato];
+  const escala = ANCHO_DE_LA_MUESTRA / m.ancho;
+
+  const bajar = async (k: number) => {
+    const nodo = nodos.current[k];
+    if (!nodo) return;
+    setEstado(`Armando la imagen ${k + 1}…`);
+    try {
+      descargar(await imagenDelNodo(nodo, m.ancho, m.alto), archivoDelRecap(lectura.nombre, k + 1, pantallas.length, formato));
+      setEstado(`Lista la imagen ${k + 1} de ${pantallas.length}.`);
+    } catch {
+      setEstado('No se pudo armar la imagen. Probá de nuevo o con otro navegador.');
+    }
+  };
+  const bajarTodas = async () => {
+    for (let k = 0; k < pantallas.length; k++) await bajar(k);
+    setEstado(`Listas las ${pantallas.length} imágenes.`);
+  };
+
+  return (
+    <div className="recap-pagina" data-salida="recap">
+      <header className="recap-pagina__cabecera">
+        <div>
+          <h1>Recap de la revisión</h1>
+          <p className="nota">
+            Imágenes para que {primerNombre(lectura.nombre)} las guarde o las comparta. Nada se manda solo: las descargás vos. Van solo los hallazgos y el progreso que marcaste en el informe.
+          </p>
+        </div>
+        <a className="boton boton--discreto" href={volver}>
+          Volver a la revisión
+        </a>
+      </header>
+      <div className="recap-pagina__herramientas">
+        <fieldset className="segmentos">
+          <legend className="visualmente-oculto">Formato</legend>
+          <div className="segmentos__fila">
+            {(['STORY_9_16', 'CAROUSEL_4_5'] as const).map((f) => (
+              <label key={f} className="segmento">
+                <input type="radio" name="formato-del-recap" checked={formato === f} onChange={() => setFormato(f)} />
+                {MEDIDAS_DEL_RECAP[f].nombre}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        {formato === 'STORY_9_16' ? (
+          <label className="casilla">
+            <input type="checkbox" checked={zonas} onChange={(e) => setZonas(e.target.checked)} />
+            <span>Mostrar lo que tapa Instagram</span>
+          </label>
+        ) : null}
+        <button type="button" className="boton boton--primario" onClick={() => void bajarTodas()} data-descargar-recap>
+          Descargar las {pantallas.length} imágenes
+        </button>
+        <span className="nota" role="status" aria-live="polite">
+          {estado}
+        </span>
+      </div>
+      <ol className="recap-pagina__lista">
+        {pantallas.map((p, k) => (
+          <li key={`${formato}-${k}`} className="recap-pagina__item">
+            <div className="recap-pagina__muestra" style={{ width: m.ancho * escala, height: m.alto * escala }}>
+              <div
+                ref={(n) => {
+                  nodos.current[k] = n;
+                }}
+                className="recap"
+                data-tema="azul-noche"
+                data-formato={formato}
+                data-pantalla={p.tipo}
+                style={{ width: m.ancho, height: m.alto, transform: `scale(${escala})`, ['--zona' as string]: `${m.zonaSegura}px`, ['--margen' as string]: `${m.margen}px` }}
+                role="img"
+                aria-label={`Imagen ${k + 1} de ${pantallas.length}`}
+              >
+                <div className="recap__textura" aria-hidden="true" />
+                <PantallaDelRecapEnImagen lectura={lectura} pantalla={p} />
+                {zonas && m.zonaSegura > 0 ? (
+                  <>
+                    <div className="recap__zona recap__zona--arriba" data-no-exportar aria-hidden="true" />
+                    <div className="recap__zona recap__zona--abajo" data-no-exportar aria-hidden="true" />
+                  </>
+                ) : null}
+              </div>
+            </div>
+            <button type="button" className="boton boton--secundario boton--compacto" onClick={() => void bajar(k)}>
+              Descargar la {k + 1}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function FirmaDelRecap() {
+  return (
+    <span className="recap__firma">
+      <img src={isotipo.src} alt="" width={44} height={44} />
+      hecho con BE
+    </span>
+  );
+}
+
+function PantallaDelRecapEnImagen({ lectura, pantalla: p }: { lectura: Lectura; pantalla: PantallaDelRecap }) {
+  const i = lectura.informe;
+  const area = NOMBRE_DEL_AREA_EN_LA_SALIDA[i.area].toLocaleUpperCase('es-AR');
+  const nombre = primerNombre(lectura.nombre);
+  if (p.tipo === 'PORTADA') {
+    const items = pantallasDelRecap(i).filter((x): x is Extract<PantallaDelRecap, { tipo: 'HALLAZGO' }> => x.tipo === 'HALLAZGO');
+    return (
+      <div className="recap__contenido">
+        <span className="recap__rotulo">
+          TU REVISIÓN <span className="recap__punto" /> <span className="recap__rotulo-area">{area}</span>
+        </span>
+        <h2 className="recap__titulo recap__titulo--portada">{nombre}, esto vimos en tu revisión</h2>
+        <span className="recap__pildora">{periodoCorto(i.period.start, i.period.end)}</span>
+        <div className="recap__lista">
+          {items.map((x) => (
+            <div key={x.orden} className="recap__item">
+              <span className="recap__numero">{String(x.orden).padStart(2, '0')}</span>
+              <span>{recortar(x.frase, 60)}</span>
+            </div>
+          ))}
+        </div>
+        <FirmaDelRecap />
+      </div>
+    );
+  }
+  if (p.tipo === 'HALLAZGO') {
+    const h = p.hallazgo;
+    const e = h.evidence;
+    const conEvidencia = e.kind === 'CHARTS' || (e.kind === 'FIGURE' && i.recap.includeMeasures) || (e.kind === 'PHOTOS' && i.recap.includePhotos);
+    return (
+      <div className="recap__contenido">
+        <span className="recap__rotulo recap__rotulo--senal">{String(p.orden).padStart(2, '0')} · LO QUE VIMOS</span>
+        <h2 className="recap__titulo">{recortar(p.frase, 70)}</h2>
+        {conEvidencia ? (
+          <div className="recap__tarjeta" data-evidencia={e.kind}>
+            {e.kind === 'CHARTS' ? <GraficosDelHallazgo lectura={lectura} hallazgo={h} /> : e.kind === 'FIGURE' ? <FiguraDelHallazgo lectura={lectura} hallazgo={h} conTabla={false} /> : <FotosDelHallazgo hallazgo={h} />}
+          </div>
+        ) : null}
+        <p className="recap__texto">{recortar(h.explanation.replace(/\s+/g, ' '), conEvidencia ? 170 : 320)}</p>
+        {e.kind === 'CHARTS' ? <span className="recap__nota">○ Los días sin registro no cuentan como cero.</span> : null}
+        <FirmaDelRecap />
+      </div>
+    );
+  }
+  if (p.tipo === 'FISICO') {
+    return (
+      <div className="recap__contenido">
+        <span className="recap__rotulo">TU PROGRESO · LO FÍSICO</span>
+        <h2 className="recap__titulo">Vas en la dirección de tu objetivo</h2>
+        <div className="recap__lista recap__lista--arriba">
+          {p.medidas.map((x) => (
+            <div key={x.key} className="recap__item">
+              <span className="recap__tilde" aria-hidden="true">
+                ✓
+              </span>
+              <span>
+                {nombreCortoDeMetrica(x.key)}
+                {i.recap.includeMeasures ? <b className="recap__dato"> {diferencia(x.current, x.compared)}</b> : null}
+              </span>
+            </div>
+          ))}
+        </div>
+        <span className="recap__nota">Frente a {i.progress.physical?.against === 'FIRST' ? 'tu primera toma del período' : 'tu toma anterior'}, con lo que buscás.</span>
+        <FirmaDelRecap />
+      </div>
+    );
+  }
+  if (p.tipo === 'FUERZA') {
+    return (
+      <div className="recap__contenido">
+        <span className="recap__rotulo">TU PROGRESO · LA FUERZA</span>
+        <h2 className="recap__titulo">Moviste más que al empezar</h2>
+        <div className="recap__lista recap__lista--arriba">
+          {p.ejercicios.map((x) => {
+            const valor = (s: typeof x.first) => (s ? `${numero(p.metrica === 'LOAD' ? s.load : (s.estimated1rm ?? s.load))} ${s.unit}` : '—');
+            return (
+              <div key={x.exerciseId} className="recap__item recap__item--doble">
+                <span>{x.name ?? 'Ejercicio'}</span>
+                <b className="recap__dato">
+                  {valor(x.first)} → {valor(x.last)}
+                </b>
+              </div>
+            );
+          })}
+        </div>
+        <span className="recap__nota">{p.metrica === 'LOAD' ? 'La mejor serie de la primera y de la última sesión.' : 'El máximo estimado de la primera y de la última sesión.'}</span>
+        <FirmaDelRecap />
+      </div>
+    );
+  }
+  if (p.tipo === 'CONSTANCIA') {
+    return (
+      <div className="recap__contenido">
+        <span className="recap__rotulo">TU PROGRESO · LA CONSTANCIA</span>
+        <span className="recap__grande">
+          {p.constancia.count}
+          <small>/{p.constancia.base}</small>
+        </span>
+        <h2 className="recap__titulo">{textoDeLaConstancia(p.constancia)}</h2>
+        {p.constancia.previous ? (
+          <span className="recap__nota">
+            Antes, {p.constancia.previous.count} de {p.constancia.previous.base}.
+          </span>
+        ) : null}
+        <FirmaDelRecap />
+      </div>
+    );
+  }
+  const d = i.decision;
+  return (
+    <div className="recap__contenido">
+      <span className="recap__rotulo">LO QUE SIGUE</span>
+      {d.nextAction.nextReviewAt ? (
+        <div className="recap__fecha">
+          <span className="recap__grande recap__grande--degradado">{fechaDelRecap(d.nextAction.nextReviewAt)}</span>
+          <span>tu próxima revisión</span>
+        </div>
+      ) : null}
+      <h2 className="recap__titulo">{recortar(d.nextAction.description || TEXTO_DEL_RESULTADO[d.result], 80)}</h2>
+      <div className="recap__item recap__item--texto">{TEXTO_DEL_RESULTADO[d.result]}. Cualquier cosa, contame en la nota del día.</div>
+      <div className="recap__autor">
+        <span className="recap__monograma">{iniciales(i.author.name)}</span>
+        <span>
+          <b>{i.author.name}</b>
+          <span>{NOMBRE_DEL_AREA_EN_LA_SALIDA[i.area]} · hecho con BE</span>
+        </span>
+      </div>
+    </div>
+  );
+}
