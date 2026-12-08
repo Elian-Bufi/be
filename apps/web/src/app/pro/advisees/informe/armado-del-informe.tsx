@@ -176,11 +176,12 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
     setEstadoDelGuardado(cambios.current === enviado ? 'al-dia' : 'pendiente');
   }, [token, asesoradoId, area, periodo.start, periodo.end, informe, decision, sesionPerdida]);
   useEffect(() => {
-    if (lectura !== 'lista' || estadoDelGuardado !== 'pendiente') return;
+    // Registrada la revisión, el borrador ya se descartó en la API: no se vuelve a guardar (crearía uno de una revisión hecha).
+    if (registrada || lectura !== 'lista' || estadoDelGuardado !== 'pendiente') return;
     const t = window.setTimeout(() => void guardar(), 1200);
     return () => window.clearTimeout(t);
-  }, [lectura, estadoDelGuardado, guardar]);
-  useCambiosSinGuardar(estadoDelGuardado === 'pendiente' || estadoDelGuardado === 'guardando', 'el informe de la revisión');
+  }, [registrada, lectura, estadoDelGuardado, guardar]);
+  useCambiosSinGuardar(!registrada && (estadoDelGuardado === 'pendiente' || estadoDelGuardado === 'guardando'), 'el informe de la revisión');
 
   const cambiarInforme = (f: (i: InformeDeRevision) => InformeDeRevision, paraDeshacer: string | null = null) => {
     setInforme((i) => {
@@ -233,6 +234,7 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
     if (!r.ok) return setFallo(mensajeDeFallo(r));
     // Registrada: las salidas se abren desde acá (y desde la revisión en la lista); «Listo» vuelve a las revisiones.
     setRegistrada(r.datos.data.reviewId);
+    setEstadoDelGuardado('al-dia');
   }
 
   if (registrada) {

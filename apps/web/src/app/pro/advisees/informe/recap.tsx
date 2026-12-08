@@ -12,6 +12,7 @@ import { nombreCortoDeMetrica, numero } from '@be/domain';
 import { useRef, useState } from 'react';
 import isotipo from '../../../../marca/isotipo-96.png';
 import { descargar, imagenDelNodo } from './exportar-imagen';
+import { zipSinComprimir } from './zip-sin-comprimir';
 import { FiguraDelHallazgo, FotosDelHallazgo, GraficosDelHallazgo, type Lectura } from './salidas';
 import {
   archivoDelRecap,
@@ -47,22 +48,56 @@ export function Recap({ lectura, volver }: { lectura: Lectura; volver: string })
   const m = MEDIDAS_DEL_RECAP[formato];
   const escala = ANCHO_DE_LA_MUESTRA / m.ancho;
 
-  const bajar = async (k: number) => {
+  /** La imagen de una pantalla, o `null` si no se pudo armar. */
+  const armar = async (k: number): Promise<Blob | null> => {
     const nodo = nodos.current[k];
-    if (!nodo) return;
-    setEstado(`Armando la imagen ${k + 1}…`);
+    if (!nodo) return null;
     try {
-      descargar(await imagenDelNodo(nodo, m.ancho, m.alto), archivoDelRecap(lectura.nombre, k + 1, pantallas.length, formato));
-      setEstado(`Lista la imagen ${k + 1} de ${pantallas.length}.`);
+      return await imagenDelNodo(nodo, m.ancho, m.alto);
     } catch {
-      setEstado('No se pudo armar la imagen. Probá de nuevo o con otro navegador.');
+      return null;
     }
   };
-  const bajarTodas = async () => {
-    for (let k = 0; k < pantallas.length; k++) await bajar(k);
-    setEstado(`Listas las ${pantallas.length} imágenes.`);
+  const nombreDe = (k: number) => archivoDelRecap(lectura.nombre, k + 1, pantallas.length, formato);
+  const bajar = async (k: number): Promise<boolean> => {
+    setEstado(`Armando la imagen ${k + 1}…`);
+    const imagen = await armar(k);
+    if (!imagen) {
+      setEstado(`No se pudo armar la imagen ${k + 1}. Probá de nuevo o con otro navegador.`);
+      return false;
+    }
+    descargar(imagen, nombreDe(k));
+    setEstado(`Lista la imagen ${k + 1} de ${pantallas.length}.`);
+    return true;
   };
-
+  /**
+   * Todas juntas: con «Compartir» del teléfono si el navegador deja compartir archivos; si no, en un solo ZIP (varias
+   * descargas seguidas, el navegador las bloquea). Dice cuáles no se pudieron armar.
+   */
+  const bajarTodas = async () => {
+    const listas: { nombre: string; imagen: Blob }[] = [];
+    const fallas: number[] = [];
+    for (let k = 0; k < pantallas.length; k++) {
+      setEstado(`Armando la imagen ${k + 1} de ${pantallas.length}…`);
+      const imagen = await armar(k);
+      if (imagen) listas.push({ nombre: nombreDe(k), imagen });
+      else fallas.push(k + 1);
+    }
+    const queFallo = fallas.length === 0 ? '' : ` No se pudo armar ${fallas.length === 1 ? `la imagen ${fallas[0]}` : `las imágenes ${fallas.join(', ')}`}: probá con su botón.`;
+    if (listas.length === 0) return setEstado(`No se pudo armar ninguna imagen.${queFallo}`);
+    const archivos = listas.map((x) => new File([x.imagen], x.nombre, { type: 'image/png' }));
+    if (typeof navigator.canShare === 'function' && navigator.canShare({ files: archivos })) {
+      try {
+        await navigator.share({ files: archivos, title: 'Recap de la revisión' });
+        return setEstado(`Compartidas ${listas.length} de ${pantallas.length} imágenes.${queFallo}`);
+      } catch {
+        // Si se cancela o falla, se baja el ZIP.
+      }
+    }
+    const zip = zipSinComprimir(await Promise.all(listas.map(async (x) => ({ nombre: x.nombre, datos: new Uint8Array(await x.imagen.arrayBuffer()) }))));
+    descargar(new Blob([zip], { type: 'application/zip' }), archivoDelRecap(lectura.nombre, 0, pantallas.length, formato).replace(/-0-de-\d+-/, '-').replace(/\.png$/, '.zip'));
+    setEstado(`Listas ${listas.length} de ${pantallas.length} imágenes, en un ZIP.${queFallo}`);
+  };
   return (
     <div className="recap-pagina" data-salida="recap">
       <header className="recap-pagina__cabecera">
@@ -184,7 +219,7 @@ function PantallaDelRecapEnImagen({ lectura, pantalla: p }: { lectura: Lectura; 
         <h2 className="recap__titulo">{recortar(p.frase, 70)}</h2>
         {dibujable ? (
           <div className="recap__tarjeta" data-evidencia={e.kind} data-sin-medidas={e.kind === 'FIGURE' && !i.recap.includeMeasures ? 'si' : undefined}>
-            {e.kind === 'CHARTS' ? <GraficosDelHallazgo lectura={lectura} hallazgo={h} /> : e.kind === 'FIGURE' ? <FiguraDelHallazgo lectura={lectura} hallazgo={h} conTabla={false} /> : <FotosDelHallazgo hallazgo={h} />}
+            {e.kind === 'CHARTS' ? <GraficosDelHallazgo lectura={lectura} hallazgo={h} soloElPrimeroDisponible /> : e.kind === 'FIGURE' ? <FiguraDelHallazgo lectura={lectura} hallazgo={h} conTabla={false} /> : <FotosDelHallazgo hallazgo={h} />}
           </div>
         ) : grande ? (
           <div className="recap__fecha" data-cambio-principal>

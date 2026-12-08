@@ -26,6 +26,7 @@ const gancho = `export async function resolve(especificador, contexto, siguiente
 register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
 
 const R = await import('../src/app/pro/advisees/informe/salidas-reglas.ts');
+const Z = await import('../src/app/pro/advisees/informe/zip-sin-comprimir.ts');
 const leer = (ruta) => readFileSync(new URL(`../src/${ruta}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const SALIDAS = leer('app/pro/advisees/informe/salidas.tsx');
 const RECAP = leer('app/pro/advisees/informe/recap.tsx');
@@ -91,6 +92,9 @@ test('IS-01 · la presentación: portada, un hallazgo por pantalla y cierre; las
   assert.equal(R.textoDeLaSenal(INFORME.findings[1].signals[0]), 'En la toma, abdominal');
   assert.equal(R.tituloDeLaPortada('2026-11-27', '2026-12-07'), 'Lo que vimos en estas dos semanas');
   assert.equal(R.fechaCorta('2026-12-21'), '21/12');
+  assert.equal(R.fechaEnLaZona('2026-12-08T01:30:00.000Z', 'America/Argentina/Buenos_Aires'), '2026-12-07', 'a las 22:30 de Argentina sigue siendo el 7');
+  assert.doesNotMatch(SALIDAS, /recordedAt\.slice\(0, 10\)/);
+  assert.match(SALIDAS, /onClick=\{\(\) => setActual\(k \+ 1\)\}/, 'el índice de la portada va por posición');
   assert.equal(R.enCuantoTiempo('2026-11-27', '2026-12-07'), 'en dos semanas');
   assert.equal(R.enCuantoTiempo('2026-11-01', '2026-11-30'), 'en este mes');
   assert.equal(R.diferencia({ value: 86, unit: 'mm' }, { value: 92, unit: 'mm' }), '−6 mm', 'el signo de verdad, no un guion');
@@ -127,6 +131,13 @@ test('IS-02 · el recap: hasta tres hallazgos con su frase, solo lo que va a fav
   assert.match(RECAP, /data-sin-medidas=/, 'la figura sin las medidas marcadas: la silueta, sin números');
   assert.equal(R.explicacionDelRecap('Primera oración. Segunda oración más larga.\nOtro párrafo.', 20), 'Primera oración.');
   assert.match(RECAP, /hecho con BE/);
+  assert.match(RECAP, /fallas\.push\(k \+ 1\)/, '«Descargar» dice cuáles no se pudieron armar');
+  assert.match(RECAP, /navigator\.canShare/);
+  assert.match(RECAP, /soloElPrimeroDisponible/, 'en el recap, el primer gráfico que se puede dibujar');
+  const zip = Z.zipSinComprimir([{ nombre: 'a.png', datos: new TextEncoder().encode('abc') }]);
+  assert.equal(Z.crc32(new TextEncoder().encode('abc')), 0x352441c2);
+  assert.deepEqual([...zip.slice(0, 4)], [0x50, 0x4b, 0x03, 0x04], 'empieza como un ZIP');
+  assert.equal(new DataView(zip.buffer).getUint16(zip.length - 22 + 10, true), 1, 'el directorio final cuenta un archivo');
   assert.match(RECAP, /i\.recap\.includeMeasures/, 'las medidas, solo si el profesional las marcó');
 });
 
@@ -147,6 +158,8 @@ test('IS-04 · «Así sale» abre cada salida una vez registrada la revisión', 
   assert.equal(R.salidaDeLaDireccion('recap'), 'recap');
   assert.equal(R.salidaDeLaDireccion('otra'), 'presentacion');
   assert.match(ARMADO, /setRegistrada\(r\.datos\.data\.reviewId\)/);
+  assert.match(ARMADO, /if \(registrada \|\| lectura !== 'lista' \|\| estadoDelGuardado !== 'pendiente'\) return;/, 'registrada, no se vuelve a guardar el borrador');
+  assert.match(ARMADO, /useCambiosSinGuardar\(!registrada && /, 'ni avisa de cambios sin guardar');
   assert.match(ARMADO, /href=\{hrefDeLaSalida\(s\.salida, asesoradoId, reviewId\)\}/);
   assert.match(ARMADO, /\{reviewId \? '' : ' · al registrar'\}/);
 });

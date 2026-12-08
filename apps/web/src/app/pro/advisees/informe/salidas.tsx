@@ -30,6 +30,7 @@ import {
   diferencia,
   direccionDeLaMedida,
   fechaCorta,
+  fechaEnLaZona,
   fechaLarga,
   iniciales,
   NOMBRE_DEL_AREA_EN_LA_SALIDA,
@@ -112,15 +113,17 @@ export function senalesDibujables(h: HallazgoLeido): SenalDibujable[] {
 }
 
 /** Los gráficos alineados de un hallazgo, con sus señales: un tramo es un solo recuadro sobre todos (RF-INF-06). */
-export function GraficosDelHallazgo({ lectura, hallazgo }: { lectura: Lectura; hallazgo: HallazgoLeido }) {
+export function GraficosDelHallazgo({ lectura, hallazgo, soloElPrimeroDisponible = false }: { lectura: Lectura; hallazgo: HallazgoLeido; soloElPrimeroDisponible?: boolean }) {
   const e = hallazgo.evidence;
   const senales = useMemo(() => senalesDibujables(hallazgo), [hallazgo]);
   if (e.kind !== 'CHARTS') return null;
+  // El recap lleva un solo gráfico: el primero que se puede dibujar hoy (si ninguno, el «no disponible» del primero).
+  const graficos = soloElPrimeroDisponible ? [e.charts.find((g) => g.availability === 'AVAILABLE') ?? e.charts[0]!] : e.charts;
   return (
     <ProveedorDeUnGrafico token={lectura.token} asesoradoId={lectura.informe.adviseeId} sesionPerdida={lectura.sesionPerdida} desde={e.period.start} hasta={e.period.end}>
       <ProveedorDeSenales value={senales}>
-        <div className="salida__graficos" data-graficos-alineados={e.charts.length}>
-          {e.charts.map((g, k) =>
+        <div className="salida__graficos" data-graficos-alineados={graficos.length}>
+          {graficos.map((g, k) =>
             g.availability === 'AVAILABLE' ? (
               <div key={k} className="salida__grafico">
                 <GraficoDeAnalizarAdjunto graph={g.graph} />
@@ -315,9 +318,9 @@ function Presentacion({ lectura, volver }: { lectura: Lectura; volver: string })
                 </span>
               </div>
               <ol className="portada__indice">
-                {i.findings.map((h) => (
+                {i.findings.map((h, k) => (
                   <li key={h.number}>
-                    <button type="button" onClick={() => setActual(h.number)}>
+                    <button type="button" onClick={() => setActual(k + 1)}>
                       <span className="portada__numero">{h.number}</span>
                       {h.title}
                     </button>
@@ -332,7 +335,7 @@ function Presentacion({ lectura, volver }: { lectura: Lectura; volver: string })
               </ol>
               <div className="diapositiva__abajo">
                 <Firma lectura={lectura} />
-                <span>Revisión del {fechaLarga(i.version.recordedAt.slice(0, 10)).replace(/ de \d{4}$/, '')}</span>
+                <span>Revisión del {fechaLarga(fechaEnLaZona(i.version.recordedAt, i.period.timeZone)).replace(/ de \d{4}$/, '')}</span>
               </div>
             </>
           ) : d.tipo === 'HALLAZGO' ? (
@@ -476,7 +479,7 @@ function InformeEnPdf({ lectura, volver }: { lectura: Lectura; volver: string })
           <span>
             Informe de revisión · {NOMBRE_DEL_AREA_EN_LA_SALIDA[i.area]}
             <br />
-            Registrado el {fechaLarga(i.version.recordedAt.slice(0, 10))}
+            Registrado el {fechaLarga(fechaEnLaZona(i.version.recordedAt, i.period.timeZone))}
             {i.version.previousNumber ? ` · versión ${i.version.number}` : ''}
           </span>
         </header>

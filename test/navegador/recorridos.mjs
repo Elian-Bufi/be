@@ -3008,7 +3008,7 @@ async function salidasDelInforme({ p, d, salida }) {
 
   // La revisión ofrece sus salidas.
   await p.goto(`${WEB}/pro/advisees/nutrition?id=${id}&vista=revisiones`, { waitUntil: 'networkidle2' });
-  await p.waitForFunction(() => document.querySelectorAll('[data-salidas-del-informe] a[data-abrir-salida]').length === 3 || document.querySelector('[data-evidencia-de]'), { timeout: ESPERA, polling: 200 });
+  await p.waitForFunction(() => document.querySelectorAll('[data-salidas-del-informe] a[data-abrir-salida]').length === 3, { timeout: ESPERA, polling: 200 });
 
   // La presentación.
   await p.setViewport({ width: 1920, height: 1080 });
@@ -3106,6 +3106,18 @@ async function salidasDelInforme({ p, d, salida }) {
     }, k - 2);
     if (salida) writeFileSync(join(salida, `informe-recap-imagen-${k}.png`), Buffer.from(url.split(',')[1], 'base64'));
   }
+  // Todas juntas: un solo ZIP (sin «Compartir» en el navegador de la prueba), con las seis imágenes.
+  await clic(p, '[data-descargar-recap]');
+  await p.waitForFunction(() => window.__imagenesDelRecap.some((b) => b.type === 'application/zip'), { timeout: ESPERA * 2, polling: 300 });
+  const zipEnTexto = await p.evaluate(async () => {
+    const r = new FileReader();
+    return new Promise((ok) => ((r.onload = () => ok(r.result)), r.readAsDataURL(window.__imagenesDelRecap.find((b) => b.type === 'application/zip'))));
+  });
+  const zip = Buffer.from(zipEnTexto.split(',')[1], 'base64');
+  if (salida) writeFileSync(join(salida, 'informe-recap.zip'), zip);
+  assert.equal(zip.readUInt32LE(0), 0x04034b50, 'es un ZIP');
+  assert.equal(zip.readUInt16LE(zip.length - 22 + 10), pantallas.length, 'con una imagen por pantalla');
+  assert.match(await p.$eval('.recap-pagina__herramientas [role=status]', (e) => e.innerText), /Listas 6 de 6 imágenes, en un ZIP/);
 }
 export const TODOS = { sesion, pistas, borrador, conflicto, descartar, salidaSegura, irACorregir, respuestaPerdida, reintentar, salidaConFallas, primerPlan, planDeNutricionSinAsistente, retorno, grafico, primeraInvitacion, areaSugerida, sesionRevocada, accesoRevocado, faltaUnaParte, completitud, evidencia, administracion, comparacion, comparacionConOpciones, sinSaltos, franjasPorComida, cierreDeNutricion, notacionDelEsfuerzo, recetario, opcionComoReceta, recorridosGuiados, editorDeEntrenamiento, aproximacionesPorPorcentaje, progresionYDistribucion, agregarEjerciciosConFiltros, editorTanda2, editorTanda3Reordenar, editorTanda3Cardio, plantillaDeBe, resultadosAntropometricos, auditoriaUx, salidasDelInforme };
 

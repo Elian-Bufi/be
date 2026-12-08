@@ -32,6 +32,9 @@ export const PIE_DE_LOS_DIAS_SIN_REGISTRO = 'Los días sin registro no cuentan c
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const partes = (f: string) => ({ anio: Number(f.slice(0, 4)), mes: Number(f.slice(5, 7)), dia: Number(f.slice(8, 10)) });
 
+/** El día civil de un instante en la zona de la revisión: «registrado el…» no puede pasar al día siguiente a las 21 h. */
+export const fechaEnLaZona = (instante: string, zona: string): string => new Intl.DateTimeFormat('en-CA', { timeZone: zona, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(instante));
+
 /** «21/12». */
 export const fechaCorta = (f: string): string => `${partes(f).dia}/${partes(f).mes}`;
 /** «21.12», el número grande de «Lo que sigue» en el recap. */

@@ -924,10 +924,7 @@
 .recap[data-formato='CAROUSEL_4_5'] .recap__tarjeta {
   max-height: 520px;
 }
-/* En el teléfono, un solo gráfico se lee: el primero del hallazgo, grande, con su tramo. Los demás quedan en la presentación y el PDF. */
-.recap__tarjeta .salida__grafico:not(:first-child) {
-  display: none;
-}
+/* En el teléfono, un solo gráfico se lee: el primero disponible del hallazgo (lo elige GraficosDelHallazgo), grande. */
 .recap__tarjeta .salida__graficos {
   zoom: 1.8;
 }
