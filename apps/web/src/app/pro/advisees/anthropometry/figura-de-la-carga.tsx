@@ -278,7 +278,6 @@ export function FiguraDeLaCarga({
               {pares.map(([a, b]) => `${nombreCortoDeMetrica(a, 'PLIEGUES').toLocaleLowerCase('es-AR')} y ${nombreCortoDeMetrica(b, 'PLIEGUES').toLocaleLowerCase('es-AR')}`).join('; ')}.
             </p>
           ) : null}
-          <p>La figura ubica el sitio de toma; no califica el valor.</p>
         </div>
       )}
     </div>
