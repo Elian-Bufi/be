@@ -16,6 +16,8 @@ import { FiguraDelHallazgo, FotosDelHallazgo, GraficosDelHallazgo, type Lectura 
 import {
   archivoDelRecap,
   diferencia,
+  enCuantoTiempo,
+  explicacionDelRecap,
   fechaDelRecap,
   iniciales,
   MEDIDAS_DEL_RECAP,
@@ -152,7 +154,7 @@ function PantallaDelRecapEnImagen({ lectura, pantalla: p }: { lectura: Lectura; 
         <span className="recap__rotulo">
           TU REVISIÓN <span className="recap__punto" /> <span className="recap__rotulo-area">{area}</span>
         </span>
-        <h2 className="recap__titulo recap__titulo--portada">{nombre}, esto vimos en tu revisión</h2>
+        <h2 className="recap__titulo recap__titulo--portada">{nombre}, esto vimos {enCuantoTiempo(i.period.start, i.period.end)}</h2>
         <span className="recap__pildora">{periodoCorto(i.period.start, i.period.end)}</span>
         <div className="recap__lista">
           {items.map((x) => (
@@ -179,7 +181,7 @@ function PantallaDelRecapEnImagen({ lectura, pantalla: p }: { lectura: Lectura; 
             {e.kind === 'CHARTS' ? <GraficosDelHallazgo lectura={lectura} hallazgo={h} /> : e.kind === 'FIGURE' ? <FiguraDelHallazgo lectura={lectura} hallazgo={h} conTabla={false} /> : <FotosDelHallazgo hallazgo={h} />}
           </div>
         ) : null}
-        <p className="recap__texto">{recortar(h.explanation.replace(/\s+/g, ' '), conEvidencia ? 170 : 320)}</p>
+        <p className="recap__texto">{explicacionDelRecap(h.explanation, conEvidencia ? 190 : 320)}</p>
         {e.kind === 'CHARTS' ? <span className="recap__nota">○ Los días sin registro no cuentan como cero.</span> : null}
         <FirmaDelRecap />
       </div>

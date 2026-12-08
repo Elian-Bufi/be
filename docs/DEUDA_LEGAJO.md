@@ -11036,3 +11036,23 @@ vuelven a dibujar con el acceso de cada momento. La revisión es inmutable y la 
 3. El interruptor por variable de entorno, con una lista de profesionales.
 4. Lo que ve la APK anterior: el informe como texto y el aviso; los gráficos sin señales, solo si ya dibuja los de
    Analizar.
+
+**Las salidas web (2026-12-08, rama `informe/salidas-web`).** Sobre API-INF-06, en `/pro/advisees/report?id=…&review=…&salida=…`:
+- **la presentación** (tablero 12), a pantalla completa y siempre en Azul noche: portada, un hallazgo por pantalla con sus
+  gráficos alineados (compactos: el título y el dibujo, con las señales), sus señales y su explicación, y el cierre con lo
+  que decidimos y la próxima revisión; ← → Inicio Fin, Esc sale, la barra de avance y la letra de cada señal;
+- **el PDF** (tablero 12), A4 y siempre en Claro, del lado del cliente: la página se imprime con `@media print` y
+  «Descargar PDF» abre el diálogo del navegador («Guardar como PDF»). La figura es la silueta de las tomas con la tabla de
+  cambios; la dirección «a favor» sale solo si el progreso físico del recap la calculó con las mismas tomas;
+- **el recap** (tablero 11, RD-05), siempre en Azul noche: imágenes de 1080 × 1920 o 1080 × 1350 armadas en el navegador
+  (la pantalla dibujada, copiada a un SVG con sus estilos y sus letras, y pasada a PNG), con las zonas seguras de 250 px de
+  la historia. En cada imagen de un hallazgo va un solo gráfico, el primero, grande: los demás quedan en la presentación y
+  el PDF. Las pantallas de progreso van solo con lo que va a favor.
+- Las tarjetas de «Así sale» del armado abren cada salida una vez registrada la revisión, y la revisión con informe las
+  ofrece en la lista. Las fotos de chequeo tienen su lugar listo («foto retirada» y «no disponible» incluidos), sin datos
+  hasta DL-235.
+- Los gráficos miden su ancho con `clientWidth` (no con el de la pantalla): dentro de algo escalado se dibujan a su ancho.
+- Recorrido de navegador `salidasDelInforme`, con el interruptor prendido solo para su profesional.
+- **Una errata que queda:** el comentario del encabezado de la migración `20261207150000_informe_de_revision` perdió la
+  «b» de «borrador» y la «v» de «version» (se escribió con un script que las tomó como caracteres de control). Es solo el
+  comentario; la migración ya está aplicada y no se toca.

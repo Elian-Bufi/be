@@ -4,7 +4,7 @@
 // Comprueban comportamiento observable: la dirección, lo que dice la pantalla, lo que guardó el servidor, la cookie, el
 // árbol de accesibilidad y, en el gráfico, dónde quedó dibujado cada punto.
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import puppeteer from 'puppeteer-core';
 import { CREDENCIAL, dominio, pedir, sesion as sesionPorApi, verificarSegundoFactor } from './api.mjs';
@@ -3047,7 +3047,15 @@ async function salidasDelInforme({ p, d, salida }) {
   const texto = await p.$eval('.pdf', (e) => e.innerText);
   for (const t of ['En resumen', 'Hallazgo 1', 'Hallazgo 2', 'Lo que decidimos', 'Próxima revisión', 'Los días sin registro no cuentan como cero.']) assert.ok(texto.toLocaleLowerCase('es-AR').includes(t.toLocaleLowerCase('es-AR')), `el PDF dice «${t}»`);
   await captura(p, salida, 'informe-pdf-pantalla');
-  if (salida) await p.pdf({ path: join(salida, 'informe-pdf.pdf'), format: 'A4', printBackground: true });
+  if (salida) {
+    await p.pdf({ path: join(salida, 'informe-pdf.pdf'), format: 'A4', printBackground: true });
+    // Lo que sale impreso (A4 a 96 ppp: 794 de ancho), sin la barra de «Descargar PDF».
+    await p.emulateMediaType('print');
+    await p.setViewport({ width: 794, height: 1123 });
+    await pausa(400);
+    await p.screenshot({ path: join(salida, 'informe-pdf-impreso.png'), fullPage: true });
+    await p.emulateMediaType(null);
+  }
 
   // El recap.
   await p.setViewport({ width: 1440, height: 1000 });
@@ -3058,16 +3066,34 @@ async function salidasDelInforme({ p, d, salida }) {
   await graficosDibujados(2);
   await pausa(600);
   await captura(p, salida, 'informe-recap');
-  if (salida) {
-    const cdp = await p.createCDPSession();
-    await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: salida });
-    await clic(p, '.recap-pagina__item:nth-child(2) button', 'Descargar la 2');
-    const archivo = join(salida, `recap-persona-2-de-${pantallas.length}-9x16.png`);
-    const inicio = Date.now();
-    while (!existsSync(archivo) && Date.now() - inicio < ESPERA) await pausa(200);
-    const png = readFileSync(archivo);
-    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1080, 1920], 'la historia mide 1080 × 1920');
-  }
+  await clic(p, '.recap-pagina__herramientas label', 'Carrusel 4:5');
+  await elemento(p, '.recap[data-formato="CAROUSEL_4_5"]');
+  await graficosDibujados(2);
+  await pausa(600);
+  await captura(p, salida, 'informe-recap-4x5');
+  await clic(p, '.recap-pagina__herramientas label', 'Historia 9:16');
+  await elemento(p, '.recap[data-formato="STORY_9_16"]');
+  await graficosDibujados(2);
+  // La descarga: la imagen que arma el navegador, leída antes de bajarla (el blob que recibe el enlace de descarga).
+  await p.evaluate(() => {
+    const original = URL.createObjectURL.bind(URL);
+    window.__imagenesDelRecap = [];
+    URL.createObjectURL = (b) => {
+      window.__imagenesDelRecap.push(b);
+      return original(b);
+    };
+  });
+  await clic(p, '.recap-pagina__item:nth-child(2) button', 'Descargar la 2');
+  await p.waitForFunction(() => window.__imagenesDelRecap.length > 0, { timeout: ESPERA, polling: 200 });
+  const datos = await p.evaluate(async () => {
+    const b = window.__imagenesDelRecap[0];
+    const r = new FileReader();
+    return { tipo: b.type, url: await new Promise((ok) => ((r.onload = () => ok(r.result)), r.readAsDataURL(b))) };
+  });
+  assert.equal(datos.tipo, 'image/png');
+  const png = Buffer.from(datos.url.split(',')[1], 'base64');
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1080, 1920], 'la historia mide 1080 × 1920');
+  if (salida) writeFileSync(join(salida, 'informe-recap-imagen-2.png'), png);
 }
 export const TODOS = { sesion, pistas, borrador, conflicto, descartar, salidaSegura, irACorregir, respuestaPerdida, reintentar, salidaConFallas, primerPlan, planDeNutricionSinAsistente, retorno, grafico, primeraInvitacion, areaSugerida, sesionRevocada, accesoRevocado, faltaUnaParte, completitud, evidencia, administracion, comparacion, comparacionConOpciones, sinSaltos, franjasPorComida, cierreDeNutricion, notacionDelEsfuerzo, recetario, opcionComoReceta, recorridosGuiados, editorDeEntrenamiento, aproximacionesPorPorcentaje, progresionYDistribucion, agregarEjerciciosConFiltros, editorTanda2, editorTanda3Reordenar, editorTanda3Cardio, plantillaDeBe, resultadosAntropometricos, auditoriaUx, salidasDelInforme };
 

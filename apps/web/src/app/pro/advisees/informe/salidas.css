@@ -19,8 +19,22 @@
   flex-direction: column;
   gap: 8px;
 }
+/* El gráfico de la salida, compacto como en el armado: el título y el dibujo, con las señales. «Lo último», las notas, la
+   tabla y «Cómo leerlo» no van (la salida no se maneja); la pregunta tampoco, que repite el título. */
+.salida__grafico :is(.patrones__cabecera, .grafico-base__lectura, .grafico-base__lectura-linea, .grafico-base__nota, .grafico-base__pie, .grafico-base__detalle, .grafico-base__tarde, .grafico-base__tabla-desplazable, .grafico-base__como-leerlo, .tarjeta-de-pregunta__pregunta),
 .salida__grafico .boton,
 .salida__grafico button {
+  display: none;
+}
+.salida__grafico .patrones__tarjeta {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+}
+.presentacion .salida__grafico .grafico-base__leyenda,
+.recap .salida__grafico .grafico-base__leyenda {
   display: none;
 }
 .salida__fotos {
@@ -250,7 +264,7 @@
 .hallazgo__evidencia {
   flex: none;
   width: 1120px;
-  max-height: 720px;
+  max-height: 680px;
   overflow: hidden;
   background: var(--superficie);
   border: 2px solid rgba(163, 177, 194, 0.16);
@@ -258,11 +272,18 @@
   padding: 28px 32px;
   box-sizing: border-box;
 }
-.hallazgo__cuerpo[data-evidencia='CHARTS'] .salida__graficos[data-graficos-alineados='3'] {
-  zoom: 0.62;
+/* La letra de los gráficos se lee desde la otra punta del consultorio: se dibujan más chicos y se agrandan. */
+.hallazgo__evidencia .salida__graficos[data-graficos-alineados='1'] {
+  zoom: 1.55;
 }
-.hallazgo__cuerpo[data-evidencia='CHARTS'] .salida__graficos[data-graficos-alineados='2'] {
-  zoom: 0.85;
+.hallazgo__evidencia .salida__graficos[data-graficos-alineados='2'] {
+  zoom: 0.98;
+}
+.hallazgo__evidencia .salida__graficos[data-graficos-alineados='3'] {
+  zoom: 0.72;
+}
+.hallazgo__evidencia .salida__figura {
+  zoom: 1.2;
 }
 .hallazgo__texto {
   flex: 1;
@@ -541,6 +562,8 @@
 }
 .pdf__hallazgo .salida__graficos {
   margin-top: 8px;
+  /* Compactos, como en el tablero: la hoja es para leer, no para explorar. */
+  zoom: 0.75;
 }
 .pdf__hallazgo p {
   margin: 6px 0 0;
@@ -883,15 +906,24 @@
   border: 2px solid rgba(255, 255, 255, 0.16);
   border-radius: 64px;
   padding: 36px 32px;
-  max-height: 760px;
+  max-height: 820px;
   overflow: hidden;
-  --superficie: transparent;
 }
 .recap[data-formato='CAROUSEL_4_5'] .recap__tarjeta {
   max-height: 520px;
 }
-.recap__tarjeta .salida__graficos[data-graficos-alineados='3'] {
-  zoom: 0.7;
+/* En el teléfono, un solo gráfico se lee: el primero del hallazgo, grande, con su tramo. Los demás quedan en la presentación y el PDF. */
+.recap__tarjeta .salida__grafico:not(:first-child) {
+  display: none;
+}
+.recap__tarjeta .salida__graficos {
+  zoom: 1.8;
+}
+.recap[data-formato='CAROUSEL_4_5'] .recap__tarjeta .salida__graficos {
+  zoom: 1.3;
+}
+.recap__tarjeta .salida__figura {
+  zoom: 1.6;
 }
 .recap__texto {
   margin: 0;

@@ -3,7 +3,7 @@
  * presentación, el PDF y el recap. Acá van las reglas, sin React, para probarlas solas; las pantallas, en `salidas*.tsx`.
  * Todo sale de la lectura para las salidas (API-INF-06): lo que ya no se ve llega «no disponible» y así se dibuja.
  */
-import type { HallazgoLeido, InformeParaLasSalidas, ProgresoLeido } from '@be/domain';
+import { nombreCortoDeMetrica, type HallazgoLeido, type InformeParaLasSalidas, type ProgresoLeido } from '@be/domain';
 
 export type Salida = 'presentacion' | 'pdf' | 'recap';
 export const SALIDAS: readonly Salida[] = ['presentacion', 'pdf', 'recap'];
@@ -61,6 +61,11 @@ export const iniciales = (nombre: string): string =>
     .map((p) => p[0]!.toLocaleUpperCase('es-AR'))
     .join('');
 
+/** «en dos semanas», para la portada del recap («Carolina, esto vimos en dos semanas»). */
+export function enCuantoTiempo(start: string, end: string): string {
+  return tituloDeLaPortada(start, end).replace('Lo que vimos en esta semana', 'en una semana').replace('Lo que vimos en estas dos semanas', 'en dos semanas').replace('Lo que vimos ', '');
+}
+
 /** «Lo que vimos en estas dos semanas» según el largo del período. */
 export function tituloDeLaPortada(start: string, end: string): string {
   const dias = Math.round((Date.parse(`${end}T12:00:00Z`) - Date.parse(`${start}T12:00:00Z`)) / 86_400_000) + 1;
@@ -100,7 +105,7 @@ export function teclaDeLaPresentacion(tecla: string, actual: number, total: numb
 
 /** Lo que dice una señal debajo del gráfico: «Del 1 al 4 de diciembre», o su nombre si lo tiene. */
 export function textoDeLaSenal(s: HallazgoLeido['signals'][number]): string {
-  const cuando = s.kind === 'RANGE' ? periodoEnPalabras(s.start, s.end) : s.at.kind === 'DAY' ? periodoEnPalabras(s.at.date, s.at.date) : s.at.kind === 'SESSION' ? 'en una sesión' : 'en la toma';
+  const cuando = s.kind === 'RANGE' ? periodoEnPalabras(s.start, s.end) : s.at.kind === 'DAY' ? periodoEnPalabras(s.at.date, s.at.date) : s.at.kind === 'SESSION' ? 'en una sesión' : s.siteKey ? `en la toma, ${nombreCortoDeMetrica(s.siteKey).toLocaleLowerCase('es-AR')}` : 'en la toma';
   const conMayuscula = cuando.charAt(0).toLocaleUpperCase('es-AR') + cuando.slice(1);
   return s.label ? `${s.label} · ${cuando}` : conMayuscula;
 }
@@ -179,6 +184,19 @@ export function pantallasDelRecap(i: InformeParaLasSalidas): readonly PantallaDe
 
 /** «12 de 14 días con registro», siempre con su base. */
 export const textoDeLaConstancia = (c: NonNullable<ProgresoLeido['consistency']>): string => `${c.count} de ${c.base} ${c.unit === 'SESSIONS' ? 'sesiones de la agenda' : 'días con registro'}`;
+
+/** Lo que entra de la explicación en una imagen del recap: el primer párrafo, cortado en una oración si es largo. */
+export function explicacionDelRecap(explicacion: string, largo: number): string {
+  const primero = (explicacion.split(/\n+/)[0] ?? '').trim();
+  if (primero.length <= largo) return primero;
+  const oraciones = primero.match(/[^.!?]+[.!?]+/g) ?? [];
+  let salida = '';
+  for (const o of oraciones) {
+    if ((salida + o).trim().length > largo) break;
+    salida += o;
+  }
+  return salida.trim() || `${primero.slice(0, largo - 1).replace(/\s+\S*$/, '')}…`;
+}
 
 /** El nombre del archivo que se descarga: «recap-carolina-1-de-5-9x16.png». */
 export function archivoDelRecap(nombre: string, numero: number, total: number, formato: FormatoDelRecap): string {
