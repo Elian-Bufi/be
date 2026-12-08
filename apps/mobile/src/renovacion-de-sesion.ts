@@ -138,7 +138,6 @@ export async function renovarUnaVez(
     readonly temporizador: TemporizadorDeDemora;
     readonly ahoraMs: () => number;
     readonly yaRepetida?: boolean;
-    readonly trasUnConflicto?: boolean;
   },
 ): Promise<DesenlaceDeLaRenovacion> {
   const r = credencial.renovacion;
@@ -160,7 +159,7 @@ export async function renovarUnaVez(
     ahoraMs: o.ahoraMs,
     sigueVigente: o.sigueVigente,
   });
-  if (esRenovacionSimultanea(respuesta)) return trasUnConflicto(credencial, secreto, siguiente!, deps, o, !respuesta.ok && respuesta.tipo === 'API' ? (respuesta.fechaDelServidor ?? null) : null);
+  if (esRenovacionSimultanea(respuesta)) return trasUnConflicto(credencial, siguiente!, deps, o);
   const d = desenlaceDeLaRespuesta(conSiguiente, respuesta);
   // Revisión del PR 378: «renovada», pero con un token que según la hora del servidor ya venció (una API anterior repetía
   // el acceso de la renovación perdida). No sirve para nada: se renueva otra vez, una sola, desde el secreto que acaba de
@@ -174,37 +173,27 @@ export async function renovarUnaVez(
 }
 
 /**
- * Revisión del PR 378: otra renovación del mismo secreto ganó (409). El par perdedor NUNCA se vuelve a mandar: pasado el
- * plazo de los pedidos simultáneos, la API lo tomaría por una copia y revocaría la sesión. Se lee lo guardado esperando lo
- * de la ganadora:
- * - su credencial nueva (otro secreto vigente): se sigue con esa;
- * - su par guardado antes de mandarlo (el mismo secreto con OTRO siguiente): se repite ESE par, que la API acepta sin
- *   rotar de nuevo;
- * - nada: se deja de renovar esta sesión. Su token sirve hasta que vence («vencida»: agotada si todavía vale), y la
- *   credencial queda guardada sin el secreto, para que ningún camino lo vuelva a presentar.
+ * Revisión del PR 378: otra renovación del mismo secreto ganó (409). El par perdedor nunca se vuelve a mandar. Se lee lo
+ * guardado y se adopta solo la credencial cuyo secreto vigente es el `siguiente` que se acaba de mandar; cualquier otra
+ * (por ejemplo, un almacenamiento atrasado) no se toma. Si no aparece, se deja de renovar en este ciclo: la credencial en
+ * memoria queda sin su siguiente, y el próximo intento sale desde su secreto vigente con un siguiente nuevo.
  */
 async function trasUnConflicto(
   credencial: CredencialGuardada,
-  secreto: string,
   siguiente: string,
   deps: DependenciasDeLaRenovacion,
   o: Parameters<typeof renovarUnaVez>[2],
-  fechaDelServidor: string | null,
 ): Promise<DesenlaceDeLaRenovacion> {
   const esperar = deps.esperar ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
-  for (let i = 0; i < LECTURAS_TRAS_UN_CONFLICTO && !o.trasUnConflicto; i++) {
+  for (let i = 0; i < LECTURAS_TRAS_UN_CONFLICTO; i++) {
     const guardada = deps.leer ? await deps.leer().catch(() => null) : null;
-    if (guardada?.identidadId === credencial.identidadId && guardada.renovacion) {
-      if (guardada.renovacion.secreto !== secreto) return { tipo: 'renovada', credencial: guardada, fechaDelServidor: null };
-      if (guardada.renovacion.siguiente && guardada.renovacion.siguiente !== siguiente) return renovarUnaVez(guardada, deps, { ...o, trasUnConflicto: true });
-    }
+    if (guardada?.identidadId === credencial.identidadId && guardada.renovacion?.secreto === siguiente) return { tipo: 'renovada', credencial: guardada, fechaDelServidor: null };
     await esperar(ENTRE_LECTURAS_TRAS_UN_CONFLICTO_MS);
   }
-  const { renovacion: _sinElSecreto, ...sinRenovar } = credencial;
-  if (o.sigueVigente()) await deps.guardar(sinRenovar).catch(() => false);
-  return { tipo: 'vencida', fechaDelServidor };
+  const sinSiguiente: CredencialGuardada = { ...credencial, ...(credencial.renovacion ? { renovacion: { ...credencial.renovacion, siguiente: null } } : {}) };
+  if (o.sigueVigente()) await deps.guardar(sinSiguiente).catch(() => false);
+  return { tipo: 'pasajera', causa: 'otra', credencial: sinSiguiente };
 }
-
 /** Si un token ya venció según la hora del servidor (la cabecera `Date` de la respuesta). Sin ella, no se afirma. */
 function yaVencio(expiresAt: string, fechaDelServidor: string | null | undefined): boolean {
   const fin = Date.parse(expiresAt);

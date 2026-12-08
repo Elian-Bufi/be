@@ -748,15 +748,7 @@ export function crearAlmacenDeEntrenamiento(deps: DependenciasDelAlmacen) {
       prescripciones: new Set(s.sesion?.prescriptions.map((p) => p.prescriptionId) ?? []),
       // Una sola sesión en curso por titular: la que ya corre en este teléfono cuenta.
       otraSesionEnCurso: iniciando && [...sesiones.values()].some((o) => o.draftId !== s.draftId && corridaAbierta(o.corrida)),
-      // Revisión del PR 378: la misma regla que la API para lo que llega 12 h después de recibido el inicio, con la hora del
-      // servidor; sin ella, la de siempre.
-      inicioRecibidoHaceMs: inicioRecibidoHace(s),
     };
-  }
-
-  function inicioRecibidoHace(s: SesionLocal): number | null {
-    const hora = deps.horaDelServidor?.() ?? null;
-    return s.inicioRecibido !== undefined && hora !== null ? Math.max(0, hora - s.inicioRecibido) : null;
   }
 
   /** Lo de la cuenta en memoria, en blanco: al abrir otra cuenta o al cerrar la sesión. */
@@ -1080,9 +1072,7 @@ export function crearAlmacenDeEntrenamiento(deps: DependenciasDelAlmacen) {
         let problema = x.problema;
         if (pendientes.some((p) => porId.has(p.eventId))) problema = { tipo: 'conflicto', de: 'tiempos', motivo: 'EVENT_ID_REUSED' };
         else if (pendientes.length > 0 && x.sesion) {
-          // Con la llegada del inicio que dice la API, para medir como ella lo que llegue tarde.
-          const conLaLlegada = inicioRecibido === null ? x : { ...x, inicioRecibido };
-          const { resultados } = aplicarEventos(corrida.registrados, [...pendientes].sort(porSecuencia), contextoDe(conLaLlegada, false));
+          const { resultados } = aplicarEventos(corrida.registrados, [...pendientes].sort(porSecuencia), contextoDe(x, false));
           const mal = resultados.find((r) => r.status === 'CONFLICT' || r.status === 'REJECTED');
           if (mal) problema = { tipo: 'conflicto', de: 'tiempos', motivo: mal.reason };
         }

@@ -10892,8 +10892,9 @@ extiende la sesión.
   mismo teléfono con dos pedidos a la vez, y responde un conflicto que se reintenta (409 `RESOURCE_CONFLICT`), sin
   revocar. En la APK, además, toda renovación (también la de la apertura) pasa por un solo camino: con el mismo secreto
   nunca salen dos siguientes distintos, y las escrituras de la credencial van de a una (segunda revisión del PR 378).
-  Tras un 409, la APK nunca vuelve a mandar el par perdedor: toma la credencial o el par que guardó la renovación que
-  ganó, y si no aparece nada deja de renovar (el token vale hasta que vence) y guarda la credencial sin el secreto. Una
+  Tras un 409, la APK nunca vuelve a mandar el par perdedor: adopta lo guardado solo si su secreto vigente es el
+  siguiente que acaba de mandar; si no (por ejemplo, un almacenamiento atrasado), deja de renovar en ese ciclo y el
+  próximo intento sale desde el secreto vigente en memoria con un siguiente nuevo (cuarta revisión). Una
   rotación exitosa se guarda siempre, aunque quien la pidió ya no esté; solo cerrar sesión la frena, y el borrado va por
   la misma fila que las escrituras (tercera revisión del PR 378).
 - **Vencimientos.** 7 días sin renovar (`VENTANA_DE_INACTIVIDAD_DE_LA_APK_MS`) o el **tope absoluto de 90 días desde el
@@ -10969,11 +10970,11 @@ la deja incompleta, y mientras tanto impide empezar otra.
   y no impide empezar otra; la regla de la base de una sola sesión en curso por titular cuenta lo mismo (migración
   `20261207120200`). **El servidor no le escribe un cierre:** la secuencia es del teléfono que la lleva, que puede tener
   eventos de antes del tope sin subir (sin señal en el gimnasio). Esos se registran aunque lleguen después de empezada
-  otra sesión, y la cierra el cierre por el tope que manda la APK (revisión del PR 378). Pero lo que llega 12 horas o más
-  después de que la API recibió el inicio solo se acepta si el reloj desde el arranque (el de la APK, que cuenta el
-  reposo) prueba que se marcó antes del tope; con el reloj del proceso o el civil, no (segunda revisión del PR 378). La
-  APK aplica la misma regla con la hora del servidor, y un cierre que no afirma nada se registra aunque el mismo lote haya
-  tenido un rechazo antes, a continuación de lo registrado: una corrida nunca queda abierta por eso (tercera revisión).
+  otra sesión, y la cierra el cierre por el tope que manda la APK (revisión del PR 378).
+  **Limitación conocida (cuarta revisión del PR 378):** cada evento se acepta según su propio reloj y su tope de 12 h.
+  Con el reloj del proceso, que no cuenta el reposo, una corrida vieja puede aceptar eventos tardíos y quedar dos corridas
+  abiertas a la vez (la vieja ya no cuenta como en curso). Es raro, y se prefirió a perder eventos o a dejar pendientes
+  que no se pueden mandar; por eso se sacaron la regla de la llegada tardía y el cierre aceptado después de un rechazo.
 - **Pruebas:** dominio (`tope-de-la-sesion-de-entrenamiento.test.ts`), integración (`tope-de-la-sesion.int-spec.ts`) y la
   APK (`tope-de-la-sesion.test.ts`).
 

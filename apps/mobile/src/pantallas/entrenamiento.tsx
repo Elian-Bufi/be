@@ -1252,6 +1252,9 @@ export function PantallaDeSesion({
   const filasDe = (x: PrescripcionConObjetivos) => filasDelEjercicio(x, guardadasVigentes(borrador, x.prescriptionId, quitadas), local?.series ?? [], local?.filasDeMas[x.prescriptionId] ?? 0, proteccion, escritasDelEjercicio(escritasDeLaSesion, x.prescriptionId).keys());
   const escritasDelActivo = p ? escritasDelEjercicio(escritasDeLaSesion, p.prescriptionId) : new Map<number, FilaEscritaGuardada>();
   const filas = p ? filasDe(p) : [];
+  // Revisión del PR 378: el tildar diferido (mientras se lee la preferencia del rango) relee la fila de ahora.
+  const filasActuales = useRef(filas);
+  filasActuales.current = filas;
   /** DL-178: el número efectivo de una fila de este ejercicio (`null`: calentamiento); el `setIndex` si no está. */
   const numeroDeLaFila = (setIndex: number): number | null => {
     const fila = filas.find((x) => x.setIndex === setIndex);
@@ -1513,7 +1516,11 @@ export function PantallaDeSesion({
     // Revisión del PR 378: con un rango y la preferencia todavía sin leer, no se decide nada (la persona pudo haber elegido
     // «No preguntar más»): se lee y se vuelve a tildar.
     if (!eleccion && f.estado === 'sin-registrar' && cuentaDelEntrenamiento && !preferenciasDelRango.actual(cuentaDelEntrenamiento) && rangoParaPreguntar(escritasDelActivo.get(f.setIndex) ?? FILA_VACIA, f.objetivo)) {
-      void preferenciasDelRango.leer(cuentaDelEntrenamiento).then(() => tildar(f));
+      // Al volver, con la pantalla de ese momento: la función y la fila actuales, no las de esta clausura.
+      void preferenciasDelRango.leer(cuentaDelEntrenamiento).then(() => {
+        const actual = filasActuales.current.find((x) => x.setIndex === f.setIndex);
+        if (actual) tildarActual.current(actual);
+      });
       return;
     }
     // DL-214 (E12): una corrección de otra fila se guarda antes; la de esta misma, si se destilda, vuelve a la fila.
@@ -1622,6 +1629,8 @@ export function PantallaDeSesion({
       enCurso.current = false;
     }
   }
+  const tildarActual = useRef(tildar);
+  tildarActual.current = tildar;
 
   // ─── DL-231: «¿Cuántas hiciste?» ───
   /** Un número del rango, de un toque, o lo escrito en el campo: la serie se tilda con eso, como escrito por la persona. */

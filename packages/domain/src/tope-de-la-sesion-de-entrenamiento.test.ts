@@ -13,7 +13,6 @@ import {
   cierraSinAfirmar,
   corridaQueLlegoAlTope,
   esCierrePorTope,
-  llegaTardeSinPrueba,
   pasaElTope,
   PREFIJO_DEL_CIERRE_POR_TOPE,
   TOPE_DE_LA_SESION_DE_ENTRENAMIENTO_MS,
@@ -93,47 +92,6 @@ test('DL-230 · lo marcado antes del tope se registra aunque llegue tarde; lo de
     3,
   );
   assert.deepEqual(aplicarEventos(empezada, dos, CONTEXTO).resultados.map((r) => r.reason), ['SESSION_FINISHED', 'PREVIOUS_EVENT_NOT_RECORDED']);
-});
-
-test('DL-230 (revisión del PR 378) · en la API, lo que llega 12 h después de recibido el inicio solo vale si el reloj desde el arranque lo prueba', () => {
-  const desdeElArranque = corrida([{ type: 'SESSION_STARTED', at: arranque(0) }]);
-  const delProceso = corrida([{ type: 'SESSION_STARTED', at: proceso(0) }]);
-  const tarde: ContextoDeEventos = { ...CONTEXTO, inicioRecibidoHaceMs: 13 * HORA * 1000 };
-  const activar = (at: InstanteDeEventoApi) => corrida([{ type: 'EXERCISE_ACTIVATED', prescriptionId: 'pA', at }], 2);
-  // Marcado a la hora de empezar, con el reloj desde el arranque: se acepta aunque llegue 13 h después.
-  assert.deepEqual(aplicarEventos(desdeElArranque, activar(arranque(HORA)), tarde).resultados.map((r) => r.status), ['RECORDED']);
-  assert.equal(llegaTardeSinPrueba(arranque(0), arranque(HORA), tarde), false);
-  // El reloj del proceso no prueba nada (no cuenta el reposo): «una hora» puede ser días.
-  assert.deepEqual(aplicarEventos(delProceso, activar(proceso(HORA)), tarde).resultados.map((r) => r.reason), ['SESSION_FINISHED']);
-  // Con otro arranque, tampoco.
-  assert.deepEqual(aplicarEventos(desdeElArranque, activar(arranque(HORA, 'arranque-dos')), tarde).resultados.map((r) => r.reason), ['SESSION_FINISHED']);
-  // Antes de las 12 h desde la llegada del inicio, o sin el dato (la APK), la regla de siempre.
-  assert.deepEqual(aplicarEventos(delProceso, activar(proceso(HORA)), { ...CONTEXTO, inicioRecibidoHaceMs: 2 * HORA * 1000 }).resultados.map((r) => r.status), ['RECORDED']);
-  assert.deepEqual(aplicarEventos(delProceso, activar(proceso(HORA)), CONTEXTO).resultados.map((r) => r.status), ['RECORDED']);
-  // Cerrar sin afirmar, siempre.
-  const cierre = corrida([{ type: 'SESSION_FINISHED', resolution: 'LEFT_INCOMPLETE', at: declarado(13 * HORA) }], 2);
-  assert.deepEqual(aplicarEventos(delProceso, cierre, tarde).resultados.map((r) => r.status), ['RECORDED']);
-  // También si el mismo lote tuvo un rechazo antes: el cierre va a continuación de lo registrado, y la corrida no queda
-  // abierta para siempre.
-  const lote = corrida(
-    [
-      { type: 'EXERCISE_ACTIVATED', prescriptionId: 'pA', at: proceso(HORA) },
-      { type: 'SESSION_FINISHED', resolution: 'LEFT_INCOMPLETE', at: declarado(13 * HORA) },
-    ],
-    2,
-  );
-  const conRechazo = aplicarEventos(delProceso, lote, tarde);
-  assert.deepEqual(conRechazo.resultados.map((r) => r.status), ['REJECTED', 'RECORDED']);
-  assert.deepEqual(conRechazo.aRegistrar.map((e) => [e.type, e.sequence]), [['SESSION_FINISHED', 2]]);
-  // Lo que no cierra sigue dependiendo del rechazo anterior.
-  const sinCierre = corrida(
-    [
-      { type: 'EXERCISE_ACTIVATED', prescriptionId: 'pA', at: proceso(HORA) },
-      { type: 'SESSION_PAUSED', at: proceso(HORA + 1) },
-    ],
-    2,
-  );
-  assert.deepEqual(aplicarEventos(delProceso, sinCierre, tarde).resultados.map((r) => r.reason), ['SESSION_FINISHED', 'PREVIOUS_EVENT_NOT_RECORDED']);
 });
 
 test('DL-230 · cerrar sin afirmar siempre se puede, también después del tope', () => {

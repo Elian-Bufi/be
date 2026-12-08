@@ -371,35 +371,31 @@ describe('DL-229 · el renovador', () => {
     expect(x.guardadas.map((g) => g.renovacion?.secreto)).toEqual([S1, S2]);
   });
 
-  test('revisión del PR 378: tras un conflicto (409) el par perdedor nunca se vuelve a mandar', async () => {
+  test('revisión del PR 378: tras un conflicto (409) se adopta solo la credencial del siguiente mandado; un almacenamiento atrasado, no', async () => {
     const sinEsperar = async () => undefined;
-    // 1. La ganadora ya guardó su credencial nueva: se sigue con esa, sin otro pedido.
-    const ganadora = credencial({ token: 'token-de-la-otra', renovacion: { secreto: S3, renovableHasta: 'x', siguiente: null } });
+    // 1. Lo guardado tiene como vigente el siguiente que se acaba de mandar (S2): se sigue con esa.
+    const conS2 = credencial({ token: 'token-de-s2', renovacion: { secreto: S2, renovableHasta: 'x', siguiente: null } });
     const uno = dependencias([() => rechazo(409, 'RESOURCE_CONFLICT')]);
-    expect(await renovarUnaVez(credencial(), { ...uno.deps, leer: async () => ganadora, esperar: sinEsperar }, opciones)).toMatchObject({ tipo: 'renovada', credencial: { token: 'token-de-la-otra' } });
+    expect(await renovarUnaVez(credencial(), { ...uno.deps, leer: async () => conS2, esperar: sinEsperar }, opciones)).toMatchObject({ tipo: 'renovada', credencial: { token: 'token-de-s2' } });
     expect(uno.pedidos).toEqual([{ secreto: S1, siguiente: S2 }]);
-    // 2. La ganadora dejó guardado su par (S1 con OTRO siguiente): se repite ESE par, no el perdedor.
-    const DEL_GANADOR = 'g'.repeat(43);
-    const dos = dependencias([() => rechazo(409, 'RESOURCE_CONFLICT'), () => aceptada('token-del-par', T0)]);
-    const parDelGanador = credencial({ renovacion: { secreto: S1, renovableHasta: 'x', siguiente: DEL_GANADOR } });
-    expect(await renovarUnaVez(credencial(), { ...dos.deps, leer: async () => parDelGanador, esperar: sinEsperar }, opciones)).toMatchObject({ tipo: 'renovada', credencial: { token: 'token-del-par', renovacion: { secreto: DEL_GANADOR } } });
+    // 2. Almacenamiento atrasado: (A, B) guardado y C en memoria. No se adopta (A, B): se deja de renovar en este ciclo y el
+    //    próximo intento sale desde C con un siguiente nuevo, nunca con el par que dio 409.
+    const A = 'h'.repeat(43);
+    const B = 'i'.repeat(43);
+    const C = 'j'.repeat(43);
+    const atrasada = credencial({ token: 'token-viejo', renovacion: { secreto: A, renovableHasta: 'x', siguiente: B } });
+    const enMemoria = credencial({ token: 'token-de-c', renovacion: { secreto: C, renovableHasta: 'x', siguiente: null } });
+    const dos = dependencias([() => rechazo(409, 'RESOURCE_CONFLICT'), () => aceptada('token-nuevo', T0)]);
+    const d = await renovarUnaVez(enMemoria, { ...dos.deps, leer: async () => atrasada, esperar: sinEsperar }, opciones);
+    expect(d).toMatchObject({ tipo: 'pasajera', credencial: { token: 'token-de-c', renovacion: { secreto: C, siguiente: null } } });
+    expect(dos.pedidos).toEqual([{ secreto: C, siguiente: S2 }]);
+    if (d.tipo !== 'pasajera') return;
+    await renovarUnaVez(d.credencial, { ...dos.deps, leer: async () => atrasada, esperar: sinEsperar }, opciones);
     expect(dos.pedidos).toEqual([
-      { secreto: S1, siguiente: S2 },
-      { secreto: S1, siguiente: DEL_GANADOR },
+      { secreto: C, siguiente: S2 },
+      { secreto: C, siguiente: S3 },
     ]);
-    // 3. No aparece nada: se deja de renovar (vale el token hasta que vence) y la credencial queda guardada sin el secreto,
-    //    así ningún camino vuelve a presentar S1 con otro siguiente pasada la ventana.
-    const tres = dependencias([() => rechazo(409, 'RESOURCE_CONFLICT')]);
-    let lecturas = 0;
-    const d = await renovarUnaVez(credencial(), { ...tres.deps, leer: async () => (lecturas++, credencial({ renovacion: { secreto: S1, renovableHasta: 'x', siguiente: S2 } })), esperar: sinEsperar }, opciones);
-    expect(d.tipo).toBe('vencida');
-    expect(lecturas).toBeGreaterThan(1);
-    expect(tres.pedidos).toEqual([{ secreto: S1, siguiente: S2 }]);
-    const ultimaGuardada = tres.guardadas[tres.guardadas.length - 1]!;
-    expect(ultimaGuardada.renovacion).toBeUndefined();
-    expect(ultimaGuardada.token).toBe('token-1');
   });
-
   test('revisión del PR 378: una rotación exitosa se guarda aunque quien la pidió ya no esté (un «Reintentar»)', async () => {
     let soltar: ((r: Resultado<RenovarSesionResponse>) => void) | null = null;
     const x = renovador([], { pedir: () => new Promise((r) => (soltar = r)) });

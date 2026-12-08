@@ -164,15 +164,6 @@ describe('DL-230 · el tope de 12 horas de una sesión de entrenamiento', () => 
     expect((await tiempos(plan, d1)).events.map((e) => e.event.eventId)).toEqual([inicio!.eventId, ...atraso.map((e) => e.eventId), incompleta.eventId, expect.stringMatching(new RegExp(`^${PREFIJO_DEL_CIERRE_POR_TOPE}-`))]);
     expect(await enCurso(plan)).toMatchObject({ draftId: d2, runId: 'corrida-nueva' });
 
-    // Revisión del PR 378: con el reloj del proceso (no cuenta el reposo), lo que llega 12 h después de recibido el inicio
-    // no prueba que fue antes del tope: se rechaza, aunque diga «una hora»; cerrar sin afirmar, sí.
-    const conProceso = await planActivado('tope-del-proceso');
-    const d3 = (await abrirBorrador(app, conProceso.ase, await ocurrenciaDeHoy(app, conProceso.ase))).draftId;
-    await inicioOlvidado(conProceso, d3, base, 'corrida-del-proceso', 'PROCESS_MONOTONIC');
-    const delProceso = corrida([{ s: HORA_S, evento: { type: 'EXERCISE_ACTIVATED', prescriptionId: prescripcionIdDe(EJ_A) } }], base, 'corrida-del-proceso', 2);
-    expect((await registrar(conProceso, d3, delProceso)).results.map((r) => r.reason)).toEqual(['SESSION_FINISHED']);
-    expect((await registrar(conProceso, d3, [cierrePorTope(base, 13 * HORA_S, 'corrida-del-proceso', 2)])).results.map((r) => r.status)).toEqual(['RECORDED']);
-
     // Una corrida de menos de 12 horas sigue en curso y sigue impidiendo empezar otra.
     const otro = await planActivado('tope-reciente');
     const r1 = (await abrirBorrador(app, otro.ase, await ocurrenciaDeHoy(app, otro.ase))).draftId;
