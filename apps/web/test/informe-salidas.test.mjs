@@ -122,6 +122,9 @@ test('IS-02 · el recap: hasta tres hallazgos con su frase, solo lo que va a fav
   assert.deepEqual([R.MEDIDAS_DEL_RECAP.CAROUSEL_4_5.ancho, R.MEDIDAS_DEL_RECAP.CAROUSEL_4_5.alto], [1080, 1350]);
   assert.match(CSS, /top: calc\(var\(--zona\) \+ 44px\);/, 'nada que leer en lo que tapa Instagram');
   assert.equal(R.archivoDelRecap('Carolina Pérez', 1, 5, 'STORY_9_16'), 'recap-carolina-1-de-5-9x16.png');
+  assert.deepEqual(R.cambioPrincipal(INFORME), { cambio: '−1 mm', medida: 'Abdominal', base: 'frente a tu toma del 20/11' }, 'sin nada que dibujar: el cambio a favor, con su unidad y su base');
+  assert.equal(R.cambioPrincipal({ ...INFORME, progress: { ...INFORME.progress, physical: null } }), null);
+  assert.match(RECAP, /data-sin-medidas=/, 'la figura sin las medidas marcadas: la silueta, sin números');
   assert.equal(R.explicacionDelRecap('Primera oración. Segunda oración más larga.\nOtro párrafo.', 20), 'Primera oración.');
   assert.match(RECAP, /hecho con BE/);
   assert.match(RECAP, /i\.recap\.includeMeasures/, 'las medidas, solo si el profesional las marcó');

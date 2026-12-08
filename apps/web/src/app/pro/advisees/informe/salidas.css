@@ -874,6 +874,18 @@
 .recap__item--doble {
   justify-content: space-between;
 }
+.recap__item--cambio {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 28px;
+}
+.recap__antes-y-despues {
+  color: rgba(255, 255, 255, 0.7);
+}
+/* La figura del recap sin las medidas marcadas: la silueta grande con los sitios, sin números ni etiquetas. */
+.recap__tarjeta[data-sin-medidas='si'] :is(.silueta__valor, .silueta__guia, .silueta__lista, .silueta__tomas, .silueta__otro-tren) {
+  display: none;
+}
 .recap__item--texto {
   font-size: 40px;
   line-height: 1.4;

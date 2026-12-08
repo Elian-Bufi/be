@@ -182,6 +182,22 @@ export function pantallasDelRecap(i: InformeParaLasSalidas): readonly PantallaDe
   return salida;
 }
 
+/** La base de un cambio del cuerpo: «frente a tu toma del 24/11». */
+export const baseDeLaToma = (fecha: string | null, contra: 'PREVIOUS' | 'FIRST'): string =>
+  fecha ? `frente a tu toma del ${fechaCorta(fecha)}` : contra === 'FIRST' ? 'frente a tu primera toma del período' : 'frente a tu toma anterior';
+
+/**
+ * El cambio principal, para un hallazgo del recap que no tiene nada que dibujar: el primero del progreso físico que va a
+ * favor, con su unidad y su base. Sin eso, `null` (va solo el texto).
+ */
+export function cambioPrincipal(i: InformeParaLasSalidas): { readonly cambio: string; readonly medida: string; readonly base: string } | null {
+  const f = i.progress.physical;
+  if (!f || f.availability !== 'AVAILABLE') return null;
+  const m = f.measures.find((x) => x.achievement && diferencia(x.current, x.compared) !== null);
+  if (!m) return null;
+  return { cambio: diferencia(m.current, m.compared)!, medida: nombreCortoDeMetrica(m.key), base: baseDeLaToma(f.comparedTake?.date ?? null, f.against) };
+}
+
 /** «12 de 14 días con registro», siempre con su base. */
 export const textoDeLaConstancia = (c: NonNullable<ProgresoLeido['consistency']>): string => `${c.count} de ${c.base} ${c.unit === 'SESSIONS' ? 'sesiones de la agenda' : 'días con registro'}`;
 

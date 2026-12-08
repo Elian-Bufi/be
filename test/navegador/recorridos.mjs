@@ -3094,6 +3094,18 @@ async function salidasDelInforme({ p, d, salida }) {
   const png = Buffer.from(datos.url.split(',')[1], 'base64');
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1080, 1920], 'la historia mide 1080 × 1920');
   if (salida) writeFileSync(join(salida, 'informe-recap-imagen-2.png'), png);
+  // La historia del hallazgo de la figura (la silueta) y la del progreso físico (el cambio, con su base).
+  assert.match(await p.$eval('.recap[data-pantalla="FISICO"]', (e) => e.innerText), /−1 (mm|kg)[\s\S]*frente a tu toma del/, 'el progreso físico dice el cambio y su base');
+  assert.ok(await p.$('.recap[data-pantalla="HALLAZGO"] [data-evidencia="FIGURE"] .silueta'), 'el hallazgo de la figura dibuja la silueta');
+  for (const k of [3, 4]) {
+    await clic(p, `.recap-pagina__item:nth-child(${k}) button`, `Descargar la ${k}`);
+    await p.waitForFunction((n) => window.__imagenesDelRecap.length >= n, { timeout: ESPERA, polling: 200 }, k - 1);
+    const url = await p.evaluate(async (n) => {
+      const r = new FileReader();
+      return new Promise((ok) => ((r.onload = () => ok(r.result)), r.readAsDataURL(window.__imagenesDelRecap[n])));
+    }, k - 2);
+    if (salida) writeFileSync(join(salida, `informe-recap-imagen-${k}.png`), Buffer.from(url.split(',')[1], 'base64'));
+  }
 }
 export const TODOS = { sesion, pistas, borrador, conflicto, descartar, salidaSegura, irACorregir, respuestaPerdida, reintentar, salidaConFallas, primerPlan, planDeNutricionSinAsistente, retorno, grafico, primeraInvitacion, areaSugerida, sesionRevocada, accesoRevocado, faltaUnaParte, completitud, evidencia, administracion, comparacion, comparacionConOpciones, sinSaltos, franjasPorComida, cierreDeNutricion, notacionDelEsfuerzo, recetario, opcionComoReceta, recorridosGuiados, editorDeEntrenamiento, aproximacionesPorPorcentaje, progresionYDistribucion, agregarEjerciciosConFiltros, editorTanda2, editorTanda3Reordenar, editorTanda3Cardio, plantillaDeBe, resultadosAntropometricos, auditoriaUx, salidasDelInforme };
 

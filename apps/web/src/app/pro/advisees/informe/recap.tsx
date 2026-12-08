@@ -15,6 +15,8 @@ import { descargar, imagenDelNodo } from './exportar-imagen';
 import { FiguraDelHallazgo, FotosDelHallazgo, GraficosDelHallazgo, type Lectura } from './salidas';
 import {
   archivoDelRecap,
+  baseDeLaToma,
+  cambioPrincipal,
   diferencia,
   enCuantoTiempo,
   explicacionDelRecap,
@@ -27,6 +29,7 @@ import {
   primerNombre,
   textoDeLaConstancia,
   TEXTO_DEL_RESULTADO,
+  valorConUnidad,
   type FormatoDelRecap,
   type PantallaDelRecap,
 } from './salidas-reglas';
@@ -171,46 +174,62 @@ function PantallaDelRecapEnImagen({ lectura, pantalla: p }: { lectura: Lectura; 
   if (p.tipo === 'HALLAZGO') {
     const h = p.hallazgo;
     const e = h.evidence;
-    const conEvidencia = e.kind === 'CHARTS' || (e.kind === 'FIGURE' && i.recap.includeMeasures) || (e.kind === 'PHOTOS' && i.recap.includePhotos);
+    // La figura siempre se dibuja: la silueta grande con los sitios marcados; los números, solo si se marcaron las medidas.
+    const dibujable = e.kind === 'CHARTS' || e.kind === 'FIGURE' || (e.kind === 'PHOTOS' && i.recap.includePhotos);
+    // Sin nada que dibujar, el cambio principal como número grande, con su unidad y su base.
+    const grande = dibujable ? null : cambioPrincipal(i);
     return (
       <div className="recap__contenido">
         <span className="recap__rotulo recap__rotulo--senal">{String(p.orden).padStart(2, '0')} · LO QUE VIMOS</span>
         <h2 className="recap__titulo">{recortar(p.frase, 70)}</h2>
-        {conEvidencia ? (
-          <div className="recap__tarjeta" data-evidencia={e.kind}>
+        {dibujable ? (
+          <div className="recap__tarjeta" data-evidencia={e.kind} data-sin-medidas={e.kind === 'FIGURE' && !i.recap.includeMeasures ? 'si' : undefined}>
             {e.kind === 'CHARTS' ? <GraficosDelHallazgo lectura={lectura} hallazgo={h} /> : e.kind === 'FIGURE' ? <FiguraDelHallazgo lectura={lectura} hallazgo={h} conTabla={false} /> : <FotosDelHallazgo hallazgo={h} />}
           </div>
+        ) : grande ? (
+          <div className="recap__fecha" data-cambio-principal>
+            <span className="recap__grande recap__grande--degradado">{grande.cambio}</span>
+            <span>
+              {grande.medida} · {grande.base}
+            </span>
+          </div>
         ) : null}
-        <p className="recap__texto">{explicacionDelRecap(h.explanation, conEvidencia ? 190 : 320)}</p>
+        <p className="recap__texto">{explicacionDelRecap(h.explanation, dibujable ? 190 : 320)}</p>
         {e.kind === 'CHARTS' ? <span className="recap__nota">○ Los días sin registro no cuentan como cero.</span> : null}
         <FirmaDelRecap />
       </div>
     );
   }
   if (p.tipo === 'FISICO') {
+    const f = i.progress.physical;
+    const base = baseDeLaToma(f?.comparedTake?.date ?? null, f?.against ?? 'PREVIOUS');
+    const [principal] = p.medidas;
     return (
       <div className="recap__contenido">
         <span className="recap__rotulo">TU PROGRESO · LO FÍSICO</span>
+        <div className="recap__fecha" data-cambio-principal>
+          <span className="recap__grande recap__grande--degradado">{principal ? diferencia(principal.current, principal.compared) : ''}</span>
+          <span>
+            {principal ? nombreCortoDeMetrica(principal.key) : ''} · {base}
+          </span>
+        </div>
         <h2 className="recap__titulo">Vas en la dirección de tu objetivo</h2>
         <div className="recap__lista recap__lista--arriba">
-          {p.medidas.map((x) => (
-            <div key={x.key} className="recap__item">
-              <span className="recap__tilde" aria-hidden="true">
-                ✓
+          {p.medidas.slice(0, 3).map((x) => (
+            <div key={x.key} className="recap__item recap__item--cambio">
+              <span>{nombreCortoDeMetrica(x.key)}</span>
+              <span className="recap__antes-y-despues">
+                {valorConUnidad(x.compared)} → {valorConUnidad(x.current)}
               </span>
-              <span>
-                {nombreCortoDeMetrica(x.key)}
-                {i.recap.includeMeasures ? <b className="recap__dato"> {diferencia(x.current, x.compared)}</b> : null}
-              </span>
+              <b className="recap__dato">{diferencia(x.current, x.compared)}</b>
             </div>
           ))}
         </div>
-        <span className="recap__nota">Frente a {i.progress.physical?.against === 'FIRST' ? 'tu primera toma del período' : 'tu toma anterior'}, con lo que buscás.</span>
+        <span className="recap__nota">Solo lo que va hacia lo que buscás.</span>
         <FirmaDelRecap />
       </div>
     );
-  }
-  if (p.tipo === 'FUERZA') {
+  }  if (p.tipo === 'FUERZA') {
     return (
       <div className="recap__contenido">
         <span className="recap__rotulo">TU PROGRESO · LA FUERZA</span>
