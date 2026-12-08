@@ -3,7 +3,8 @@
 /**
  * «Armá tu gráfico» (GR-26; WP-GRAFICOS fase 2, DL-174): el cuadro donde el profesional elige hasta cuatro series del
  * catálogo, con el ejercicio, la serie y la unidad cuando hacen falta, el modo y una vista previa, y lo suma a un enfoque
- * («Agregar al enfoque»). Lo abre «Patrones» desde «Agregar un gráfico» (rama E, que guarda el resultado).
+ * («Agregar al enfoque»). Lo abre «Patrones» desde «Agregar un gráfico» (rama E, que guarda el resultado). La revisión
+ * que se prepara lo usa como un paso de su propio cuadro, con «Agregar a la revisión» (`useCompositor`, DL-233).
  *
  * - Solo ofrece lo que el PDP deja leer con esta persona (`seriesParaElegir`): un área sin acceso no aparece. El
  *   registro diario de la persona (DL-209) es un grupo más: si no le comparte sus hábitos, el grupo lo dice en una línea.
@@ -13,7 +14,7 @@
  *   personas. Se guardan referencias, nunca valores.
  */
 import { MAXIMO_DE_SERIES_EN_UN_GRAFICO, SIN_HABITOS_COMPARTIDOS, type AccesoDeLaPersona, type AreaDeMetrica, type EjercicioDelPeriodo, type ReferenciaDeMetrica, type SerieDisponible } from '@be/domain';
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { CuadroEnfocado } from '../../../../../components/cuadro-enfocado';
 import { Icono } from '../../../../../components/icono';
 import type { PeriodoDelGrafico } from '../eje-de-fechas';
@@ -82,6 +83,45 @@ export interface PropsDelCompositor {
 }
 
 export function CompositorDeGraficos({ abierto, acceso, ejercicios, medidas, lectura, periodo, sobretitulo = null, onAgregar, onCerrar }: PropsDelCompositor) {
+  const a = useCompositor({ abierto, acceso, ejercicios, medidas, lectura, periodo });
+  return (
+    <CuadroEnfocado
+      abierto={abierto}
+      forma="panel"
+      titulo={C.titulo}
+      sobretitulo={sobretitulo}
+      conCambios={a.conCambios}
+      ancho
+      principal={{ texto: C.agregarAlEnfoque, apagado: a.apagado, alTocar: () => onAgregar(a.armado) }}
+      onCerrar={onCerrar}
+    >
+      {a.cuerpo}
+    </CuadroEnfocado>
+  );
+}
+
+/** Lo que el compositor necesita para armar: lo que se puede leer con esta persona y el período de la vista previa. */
+export type PropsDelArmado = Pick<PropsDelCompositor, 'abierto' | 'acceso' | 'ejercicios' | 'medidas' | 'lectura' | 'periodo'> & {
+  /** La pista del nombre, si lo armado no va a un enfoque (en una revisión, el nombre se ve con la revisión). */
+  readonly pistaDelNombre?: string;
+};
+
+/** El compositor sin su cuadro: lo que dibuja, lo armado, por qué no se puede agregar todavía y si hay algo escrito. */
+export interface Armado {
+  readonly cuerpo: ReactNode;
+  readonly armado: GraficoArmado;
+  readonly apagado: string | null;
+  readonly conCambios: boolean;
+  /** Vuelve a empezar: sin nombre, sin series y en «Alineadas». */
+  readonly vaciar: () => void;
+}
+
+/**
+ * «Armá tu gráfico» sin su cuadro (pedido de Elián del 2026-12-07; DL-233): el mismo compositor, para dibujarlo como un
+ * paso de otro cuadro enfocado («Agregar un gráfico» de la revisión) sin abrir un cuadro encima de otro. Quien lo usa pone
+ * el cuadro y su botón principal; `CompositorDeGraficos` es eso con «Agregar al enfoque».
+ */
+export function useCompositor({ abierto, acceso, ejercicios, medidas, lectura, periodo, pistaDelNombre = C.pistaDelNombre }: PropsDelArmado): Armado {
   const id = useId();
   const porArea = useMemo(() => seriesParaElegir(acceso), [acceso]);
   // DL-209: el registro diario va como un grupo más si API-DIA-03 respondió; sin los hábitos compartidos, dice por qué.
@@ -166,23 +206,13 @@ export function CompositorDeGraficos({ abierto, acceso, ejercicios, medidas, lec
   const nombresDeEjercicios = useMemo(() => new Map((ejercicios ?? []).map((x): [string, string] => [x.exerciseKey, x.name])), [ejercicios]);
   const grafico: GraficoArmado = { title: titulo.trim() || C.vistaPrevia, series: elegidas.map((e) => e.ref), mode: modoEfectivo };
 
-  return (
-    <CuadroEnfocado
-      abierto={abierto}
-      forma="panel"
-      titulo={C.titulo}
-      sobretitulo={sobretitulo}
-      conCambios={elegidas.length > 0 || titulo.trim() !== ''}
-      ancho
-      principal={{ texto: C.agregarAlEnfoque, apagado, alTocar: () => onAgregar({ title: titulo.trim(), series: elegidas.map((e) => e.ref), mode: modoEfectivo }) }}
-      onCerrar={onCerrar}
-    >
+  const cuerpo = (
       <div className="compositor">
         <div className="campo">
           <label htmlFor={`${id}-nombre`}>{C.nombre}</label>
           <input id={`${id}-nombre`} type="text" maxLength={60} value={titulo} aria-describedby={`${id}-pista`} onChange={(e) => setTitulo(e.target.value)} />
           <p id={`${id}-pista`} className="campo__pista">
-            {C.pistaDelNombre}
+            {pistaDelNombre}
           </p>
         </div>
 
@@ -328,6 +358,18 @@ export function CompositorDeGraficos({ abierto, acceso, ejercicios, medidas, lec
           {elegidas.length > 0 && abierto ? <GraficoArmadoEnPantalla grafico={grafico} lectura={lectura} periodo={periodo} densidad="COMPACTA" ejercicios={nombresDeEjercicios} acceso={acceso} /> : <p className="nota">{C.faltaSerie}</p>}
         </section>
       </div>
-    </CuadroEnfocado>
   );
+  const vaciar = () => {
+    setTitulo('');
+    setElegidas([]);
+    setModo('PANELS');
+    setAviso(null);
+  };
+  return {
+    cuerpo,
+    armado: { title: titulo.trim(), series: elegidas.map((e) => e.ref), mode: modoEfectivo },
+    apagado,
+    conCambios: elegidas.length > 0 || titulo.trim() !== '',
+    vaciar,
+  };
 }

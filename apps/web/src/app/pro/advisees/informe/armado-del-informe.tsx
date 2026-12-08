@@ -1,0 +1,1163 @@
+'use client';
+
+/**
+ * El armado web del informe de revisión (WP-INFORME-REVISION, DL-236; lienzo «Informe»: Inicio, Elegir, Armado, Señalar,
+ * Alineados y Decisión). Con el interruptor prendido (API-INF-01), «Preparar la revisión» abre esto en lugar del formulario
+ * de siempre; apagado, la revisión de hoy queda idéntica (CA-07). Tres pasos en tres pantallas (UX-4):
+ * 1. **Empezar** (RF-INF-01 a 04): los gráficos del enfoque de la persona como candidatos, ninguno marcado (CA-01), y
+ *    «Agregar otros gráficos» con el selector de gráficos. «Empezar con N gráficos» arma un hallazgo por gráfico.
+ * 2. **Hallazgos** (RF-INF-05 a 07, 10): cada uno con su evidencia (un gráfico, hasta 3 alineados con el mismo eje, o la
+ *    figura de dos tomas), sus señales (tramos o puntos, con el puntero y con el teclado), su título y su explicación,
+ *    obligatorios. Se ordenan con arrastre y con «Subir» y «Bajar»; lo último que se quitó o se movió se puede deshacer por
+ *    10 s (UX-6). Las fotos llegan con el comparador de `app/fotos-de-chequeo`.
+ * 3. **Decisión y salidas** (RF-INF-12 a 14): la decisión de siempre, lo que falta para registrar con su lugar (CA-03) y
+ *    las salidas (la app de la persona, la presentación, el recap y el PDF), que se abren desde la revisión registrada.
+ *
+ * El borrador se guarda solo (API-INF-03, con la versión que se vio) y se retoma al volver (API-INF-02). Registrar va con
+ * la revisión (`report`, con `interpretation: ''` y sin la bandeja). Todo con los tokens: la señal es `--senal`.
+ */
+import {
+  areaDelGraficoDeAnalizar,
+  claveDelGraficoAdjunto,
+  conLetras,
+  eleccionQueRige,
+  informeParaGuardar,
+  MAXIMO_DE_GRAFICOS_ALINEADOS,
+  MAXIMO_DE_HALLAZGOS,
+  MAXIMO_DE_SENALES_POR_HALLAZGO,
+  LARGO_DE_LA_EXPLICACION_DEL_HALLAZGO,
+  LARGO_DEL_NOMBRE_DE_LA_SENAL,
+  LARGO_DEL_TITULO_DEL_HALLAZGO,
+  NOMBRE_DEL_AREA,
+  nombreCortoDeMetrica,
+  numero,
+  RECAP_POR_DEFECTO,
+  todasLasPaginas,
+  valoresParaLaCadena,
+  type DecisionDelBorrador,
+  type GraficoDelEnfoque,
+  type Hallazgo,
+  type InformeDeRevision,
+  type Senal,
+} from '@be/domain';
+import dynamic from 'next/dynamic';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { BloqueDeEstado, Cargando } from '../../../../components/estados';
+import { Icono } from '../../../../components/icono';
+import { api, nuevaClaveDeIdempotencia, type Resultado } from '../../../../lib/api';
+import { mensajeDeFallo } from '../../../../lib/intento';
+import { contextoDelRegistro } from '../graficos/cruces/preguntas-con-graficos';
+import { useElecciones, useEnfoques } from '../graficos/patrones/lecturas-de-los-enfoques';
+import { MARGEN_DERECHO, MARGEN_IZQUIERDO } from '../graficos/medidas-del-grafico';
+import { REGISTRO_DE_GRAFICOS } from '../graficos/registros';
+import { ProveedorDeSenales, type SenalDibujable } from '../graficos/senales-en-el-grafico';
+import { useCambiosSinGuardar } from '../marco-del-area';
+import { ProveedorDeUnGrafico } from '../seguimiento/contexto';
+import { DibujoDelGraficoDeAnalizar } from '../seguimiento/grafico-de-analizar-adjunto';
+import { deUnEnfoque, sugeridosDelArea, type OpcionDelSelector } from '../seguimiento/selector-de-graficos-reglas';
+import { accesoDeLosDisponibles } from '../seguimiento/selector';
+import { useDisponibles } from '../seguimiento/series';
+import {
+  anuncioDeLaSenal,
+  cruzaAreas,
+  diaDelPunto,
+  diasDelPeriodo,
+  fechasEnPalabras,
+  loQueFaltaParaRegistrar,
+  mover,
+  moverBorde,
+  PISTA_DE_AREAS_CRUZADAS,
+  puntoInicial,
+  resumenDeLoQueFalta,
+  SEGUNDOS_PARA_DESHACER,
+  textoDeEmpezar,
+  tramoDelArrastre,
+  tramoInicial,
+  type Periodo,
+} from './armado-reglas';
+import { CampoDeFecha } from '../../../../components/campo-de-fecha';
+import './informe.css';
+
+const SelectorDeGraficos = dynamic(() => import('../seguimiento/selector-de-graficos').then((m) => m.SelectorDeGraficos), { ssr: false, loading: () => null });
+
+type Area = 'NUTRICION' | 'ENTRENAMIENTO';
+type Paso = 'EMPEZAR' | 'HALLAZGOS' | 'DECISION';
+const RUTA: Readonly<Record<Area, 'nutrition' | 'training'>> = { NUTRICION: 'nutrition', ENTRENAMIENTO: 'training' };
+
+export interface Persona {
+  readonly token: string;
+  readonly asesoradoId: string;
+  readonly sesionPerdida: (r: Resultado<unknown>) => boolean;
+}
+
+// ─── El armado ────────────────────────────────────────────────────────────────────────────────
+
+const RESULTADOS: readonly { readonly valor: NonNullable<DecisionDelBorrador['result']>; readonly texto: string }[] = [
+  { valor: 'MAINTAIN', texto: 'Mantener' },
+  { valor: 'ADJUST', texto: 'Ajustar' },
+  { valor: 'REPLACE', texto: 'Sustituir' },
+  { valor: 'RESCHEDULE_REVIEW', texto: 'Reprogramar' },
+  { valor: 'FINALIZE', texto: 'Finalizar' },
+];
+
+const DECISION_VACIA: DecisionDelBorrador = { result: null, rationale: '', nextAction: { description: '', nextReviewAt: null } };
+const hallazgoDeGraficos = (graficos: readonly GraficoDelEnfoque[], p: Periodo): Hallazgo => ({ title: '', explanation: '', evidence: { kind: 'CHARTS', charts: [...graficos], period: { start: p.start, end: p.end } }, signals: [] });
+
+export interface PropsDelArmado {
+  readonly area: Area;
+  readonly persona: Persona;
+  /** El período de la revisión (`review-context`): desde la anterior hasta hoy. */
+  readonly periodo: Periodo & { readonly timeZone: string };
+  readonly nombreDeLaPersona: string;
+  readonly registrar: (cuerpo: Record<string, unknown>, clave: string) => Promise<Resultado<{ data: { reviewId: string } }>>;
+  readonly onRegistrada: (reviewId: string) => void;
+  /** «Hacer la revisión sin informe»: el formulario de siempre. */
+  readonly onSinInforme: () => void;
+}
+
+export function ArmadoDelInforme(p: PropsDelArmado) {
+  return (
+    <ProveedorDeUnGrafico token={p.persona.token} asesoradoId={p.persona.asesoradoId} sesionPerdida={p.persona.sesionPerdida} desde={p.periodo.start} hasta={p.periodo.end}>
+      <Armado {...p} />
+    </ProveedorDeUnGrafico>
+  );
+}
+
+function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegistrada, onSinInforme }: PropsDelArmado) {
+  const { token, asesoradoId, sesionPerdida } = persona;
+  const [lectura, setLectura] = useState<'cargando' | 'lista' | 'falla'>('cargando');
+  const [paso, setPaso] = useState<Paso>('EMPEZAR');
+  const [informe, setInforme] = useState<InformeDeRevision>({ findings: [], recap: RECAP_POR_DEFECTO });
+  const [decision, setDecision] = useState<DecisionDelBorrador>(DECISION_VACIA);
+  const [version, setVersion] = useState(0);
+  const [guardadoA, setGuardadoA] = useState<string | null>(null);
+  const [estadoDelGuardado, setEstadoDelGuardado] = useState<'al-dia' | 'pendiente' | 'guardando' | 'conflicto' | 'falla'>('al-dia');
+  const [deshacer, setDeshacer] = useState<{ readonly antes: InformeDeRevision; readonly que: string } | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [fallo, setFallo] = useState<string | null>(null);
+  const cambios = useRef(0);
+
+  // API-INF-02: el borrador, si hay.
+  const leer = useCallback(async () => {
+    setLectura('cargando');
+    const r = await api.leerBorradorDelInforme(token, asesoradoId, RUTA[area]);
+    if (sesionPerdida(r)) return;
+    if (!r.ok) return setLectura('falla');
+    const b = r.datos.data;
+    if (b) {
+      setInforme({ findings: b.report.findings as Hallazgo[], recap: b.report.recap });
+      setDecision(b.decision ?? DECISION_VACIA);
+      setVersion(b.version);
+      setGuardadoA(b.savedAt);
+      if (b.report.findings.length > 0) setPaso('HALLAZGOS');
+    }
+    setLectura('lista');
+  }, [token, asesoradoId, area, sesionPerdida]);
+  useEffect(() => {
+    void leer();
+  }, [leer]);
+
+  // API-INF-03: guardado solo, 1,2 s después del último cambio, con la versión que se vio.
+  const versionRef = useRef(version);
+  versionRef.current = version;
+  const guardar = useCallback(async () => {
+    const enviado = cambios.current;
+    setEstadoDelGuardado('guardando');
+    const r = await api.guardarBorradorDelInforme(token, asesoradoId, RUTA[area], { expectedVersion: versionRef.current, period: { start: periodo.start, end: periodo.end }, report: informeParaGuardar(informe), decision });
+    if (sesionPerdida(r)) return;
+    if (!r.ok) return setEstadoDelGuardado(r.tipo === 'API' && r.codigo === 'VERSION_CONFLICT' ? 'conflicto' : 'falla');
+    if (r.datos.data) {
+      setVersion(r.datos.data.version);
+      setGuardadoA(r.datos.data.savedAt);
+    }
+    setEstadoDelGuardado(cambios.current === enviado ? 'al-dia' : 'pendiente');
+  }, [token, asesoradoId, area, periodo.start, periodo.end, informe, decision, sesionPerdida]);
+  useEffect(() => {
+    if (lectura !== 'lista' || estadoDelGuardado !== 'pendiente') return;
+    const t = window.setTimeout(() => void guardar(), 1200);
+    return () => window.clearTimeout(t);
+  }, [lectura, estadoDelGuardado, guardar]);
+  useCambiosSinGuardar(estadoDelGuardado === 'pendiente' || estadoDelGuardado === 'guardando', 'el informe de la revisión');
+
+  const cambiarInforme = (f: (i: InformeDeRevision) => InformeDeRevision, paraDeshacer: string | null = null) => {
+    setInforme((i) => {
+      if (paraDeshacer) setDeshacer({ antes: i, que: paraDeshacer });
+      return f(i);
+    });
+    cambios.current++;
+    if (estadoDelGuardado !== 'conflicto') setEstadoDelGuardado('pendiente');
+  };
+  const cambiarDecision = (d: DecisionDelBorrador) => {
+    setDecision(d);
+    cambios.current++;
+    if (estadoDelGuardado !== 'conflicto') setEstadoDelGuardado('pendiente');
+  };
+  useEffect(() => {
+    if (!deshacer) return;
+    const t = window.setTimeout(() => setDeshacer(null), SEGUNDOS_PARA_DESHACER * 1000);
+    return () => window.clearTimeout(t);
+  }, [deshacer]);
+
+  const falta = useMemo(() => loQueFaltaParaRegistrar(informe, decision), [informe, decision]);
+  const irAlLugar = (lugar: string) => {
+    if (lugar.startsWith('hallazgo-') || lugar === 'informe-hallazgos') setPaso('HALLAZGOS');
+    else setPaso('DECISION');
+    window.setTimeout(() => {
+      const el = document.getElementById(lugar);
+      el?.scrollIntoView({ block: 'center' });
+      el?.focus({ preventScroll: true });
+    }, 50);
+  };
+
+  async function registrarLaRevision() {
+    if (falta.length > 0 || !decision.result || enviando) return;
+    setEnviando(true);
+    setFallo(null);
+    const r = await registrar(
+      {
+        period: periodo,
+        evidenceReferences: [],
+        interpretation: '',
+        result: decision.result,
+        rationale: decision.rationale.trim(),
+        nextAction: { description: decision.nextAction.description.trim(), ...(decision.nextAction.nextReviewAt && decision.result !== 'FINALIZE' ? { nextReviewAt: decision.nextAction.nextReviewAt } : {}) },
+        report: informeParaGuardar(informe),
+      },
+      nuevaClaveDeIdempotencia(),
+    );
+    setEnviando(false);
+    if (sesionPerdida(r)) return;
+    if (!r.ok) return setFallo(mensajeDeFallo(r));
+    onRegistrada(r.datos.data.reviewId);
+  }
+
+  if (lectura === 'cargando') return <Cargando forma="tarjeta" que="el informe de la revisión" />;
+  if (lectura === 'falla') {
+    return (
+      <BloqueDeEstado tipo="error" icono="aviso" onReintentar={() => void leer()} textoDelBoton="Reintentar" rol="alert">
+        No pudimos leer el borrador del informe.
+      </BloqueDeEstado>
+    );
+  }
+
+  const pasos: readonly { readonly clave: Paso; readonly texto: string }[] = [
+    { clave: 'EMPEZAR', texto: 'Empezar' },
+    { clave: 'HALLAZGOS', texto: `Hallazgos · ${informe.findings.length}` },
+    { clave: 'DECISION', texto: 'Decisión y salidas' },
+  ];
+  const textoDelGuardado =
+    estadoDelGuardado === 'guardando'
+      ? 'Guardando…'
+      : estadoDelGuardado === 'pendiente'
+        ? 'Con cambios sin guardar'
+        : estadoDelGuardado === 'conflicto'
+          ? 'Este informe cambió en otra pestaña: lo tuyo no se guardó.'
+          : estadoDelGuardado === 'falla'
+            ? 'No se pudo guardar. Se vuelve a intentar con el próximo cambio.'
+            : guardadoA
+              ? `Guardado ${new Date(guardadoA).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`
+              : 'Sin guardar todavía';
+
+  return (
+    <div className="informe" data-informe-armado data-paso={paso}>
+      <div className="informe__cabecera">
+        <ol className="informe__pasos" aria-label="Los pasos del informe">
+          {pasos.map((x, i) => (
+            <li key={x.clave} aria-current={paso === x.clave ? 'step' : undefined}>
+              <button type="button" className="informe__paso" onClick={() => setPaso(x.clave)} disabled={x.clave !== 'EMPEZAR' && informe.findings.length === 0 && paso === 'EMPEZAR'}>
+                <span className="informe__paso-numero" aria-hidden="true">
+                  {i + 1}
+                </span>
+                {x.texto}
+              </button>
+            </li>
+          ))}
+        </ol>
+        <p className="informe__guardado" role="status" data-estado-del-guardado={estadoDelGuardado}>
+          {textoDelGuardado}
+        </p>
+        {estadoDelGuardado === 'conflicto' ? (
+          <button type="button" className="boton boton--secundario boton--compacto" onClick={() => void leer().then(() => setEstadoDelGuardado('al-dia'))}>
+            Cargar el guardado
+          </button>
+        ) : null}
+        {paso === 'HALLAZGOS' ? (
+          <button type="button" className="boton boton--primario" onClick={() => setPaso('DECISION')} data-siguiente-decision>
+            Siguiente: Decisión
+          </button>
+        ) : null}
+      </div>
+
+      {paso === 'EMPEZAR' ? (
+        <Empezar
+          area={area}
+          persona={persona}
+          periodo={periodo}
+          nombreDeLaPersona={nombreDeLaPersona}
+          onEmpezar={(graficos) => {
+            cambiarInforme((i) => ({ ...i, findings: [...i.findings, ...graficos.map((g) => hallazgoDeGraficos([g], periodo))].slice(0, MAXIMO_DE_HALLAZGOS) }));
+            setPaso('HALLAZGOS');
+          }}
+          onSinInforme={onSinInforme}
+        />
+      ) : paso === 'HALLAZGOS' ? (
+        <Hallazgos area={area} persona={persona} periodo={periodo} informe={informe} onCambiar={cambiarInforme} />
+      ) : (
+        <Decision
+          decision={decision}
+          onCambiar={cambiarDecision}
+          falta={falta}
+          hallazgos={informe.findings.length}
+          nombreDeLaPersona={nombreDeLaPersona}
+          enviando={enviando}
+          fallo={fallo}
+          onIrAlLugar={irAlLugar}
+          onVolver={() => setPaso('HALLAZGOS')}
+          onRegistrar={() => void registrarLaRevision()}
+        />
+      )}
+
+      {deshacer ? (
+        <div className="informe__deshacer" role="status" data-deshacer>
+          <span>{deshacer.que}</span>
+          <button
+            type="button"
+            className="boton boton--secundario boton--compacto"
+            onClick={() => {
+              const antes = deshacer.antes;
+              setDeshacer(null);
+              cambiarInforme(() => antes);
+            }}
+          >
+            <Icono nombre="deshacer" tamano={18} />
+            Deshacer
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+// ─── 1 · Empezar ──────────────────────────────────────────────────────────────────────────────
+
+function Empezar({
+  area,
+  persona,
+  periodo,
+  nombreDeLaPersona,
+  onEmpezar,
+  onSinInforme,
+}: {
+  area: Area;
+  persona: Persona;
+  periodo: Periodo;
+  nombreDeLaPersona: string;
+  onEmpezar: (graficos: readonly GraficoDelEnfoque[]) => void;
+  onSinInforme: () => void;
+}) {
+  const id = useId();
+  const disponibles = useDisponibles();
+  const acceso = useMemo(() => accesoDeLosDisponibles(disponibles), [disponibles]);
+  const contexto = useMemo(() => contextoDelRegistro(acceso, disponibles), [acceso, disponibles]);
+  const enfoques = useEnfoques(persona.token, persona.sesionPerdida);
+  const elecciones = useElecciones(persona.token, persona.asesoradoId, persona.sesionPerdida, 0);
+  const lista = elecciones.lectura.tipo === 'lista' ? elecciones.lectura.elecciones : [];
+  const rige = eleccionQueRige(lista, { tipo: 'PERSONA' });
+  const mios = enfoques.lectura.tipo === 'lista' ? enfoques.lectura.enfoques : [];
+  const enfoque = rige ? (mios.find((e) => e.setId === rige.eleccion.set.setId) ?? null) : null;
+  const delEnfoque = useMemo(
+    () => (disponibles.cargando ? [] : enfoque ? deUnEnfoque(enfoque.content.charts, contexto, REGISTRO_DE_GRAFICOS, area) : sugeridosDelArea(contexto, REGISTRO_DE_GRAFICOS, area)),
+    [disponibles.cargando, enfoque, contexto, area],
+  );
+  const [otros, setOtros] = useState<readonly OpcionDelSelector[]>([]);
+  const candidatos = [...delEnfoque, ...otros.filter((o) => !delEnfoque.some((d) => d.clave === o.clave))];
+  // CA-01: nada viene marcado.
+  const [elegidos, setElegidos] = useState<ReadonlySet<string>>(new Set());
+  const [vista, setVista] = useState<string | null>(null);
+  const [selector, setSelector] = useState<'nunca' | 'abierto' | 'cerrado'>('nunca');
+  const cargando = disponibles.cargando || elecciones.lectura.tipo === 'cargando' || (rige !== null && enfoques.lectura.tipo === 'cargando');
+
+  return (
+    <section className="informe__seccion" aria-labelledby={`${id}-titulo`} data-paso-empezar>
+      <h2 id={`${id}-titulo`}>Empezá el informe de esta revisión</h2>
+      <p className="nota">
+        {fechasEnPalabras(periodo.start, periodo.end).replace(/^del /, 'Del ')}, desde la revisión anterior. Elegí con qué gráficos arrancar: se ven con los datos de {nombreDeLaPersona}. Después sumás la
+        figura u otros gráficos.
+      </p>
+      <p className="informe__enfoque">{enfoque ? `Enfoque «${enfoque.name}» · el que elegiste para ${nombreDeLaPersona} en Patrones` : `Sin un enfoque elegido para ${nombreDeLaPersona}: los sugeridos de ${NOMBRE_DEL_AREA[area]}.`}</p>
+      {cargando ? (
+        <Cargando forma="lista" que="los gráficos del enfoque" />
+      ) : (
+        <ul className="informe__candidatos" data-candidatos>
+          {candidatos.map((c) => {
+            const marcado = elegidos.has(c.clave);
+            return (
+              <li key={c.clave} className="informe__candidato" data-marcado={marcado ? 'si' : 'no'}>
+                <label className="casilla">
+                  <input
+                    type="checkbox"
+                    checked={marcado}
+                    onChange={(e) => setElegidos((s) => (e.target.checked ? new Set([...s, c.clave]) : new Set([...s].filter((x) => x !== c.clave))))}
+                    data-candidato={c.clave}
+                  />
+                  <span>
+                    <b>{c.titulo}</b> <span className="tenue">· {c.detalle}</span>
+                  </span>
+                </label>
+                <button type="button" className="boton boton--discreto boton--compacto" aria-expanded={vista === c.clave} onClick={() => setVista(vista === c.clave ? null : c.clave)}>
+                  {vista === c.clave ? 'Ocultar' : 'Ver con sus datos'}
+                </button>
+                {vista === c.clave ? <DibujoDelGraficoDeAnalizar graph={c.graph} disponibles={disponibles} /> : null}
+              </li>
+            );
+          })}
+          {candidatos.length === 0 ? <li className="nota">No hay gráficos para proponer con este período: agregá otros o empezá en blanco.</li> : null}
+        </ul>
+      )}
+      <div className="informe__acciones-de-empezar">
+        <button type="button" className="boton boton--secundario" onClick={() => setSelector('abierto')} data-agregar-otros>
+          <Icono nombre="mas" tamano={18} />
+          Agregar otros gráficos
+        </button>
+        <button
+          type="button"
+          className="boton boton--primario"
+          onClick={() => onEmpezar(candidatos.filter((c) => elegidos.has(c.clave)).map((c) => c.graph))}
+          data-empezar
+        >
+          {textoDeEmpezar(elegidos.size)}
+        </button>
+      </div>
+      <p className="nota">Nada viene marcado: elegí vos. Con lo que marques, el botón dice «Empezar con N gráficos».</p>
+      <p>
+        <button type="button" className="boton boton--enlace" onClick={onSinInforme} data-sin-informe>
+          Hacer la revisión sin informe
+        </button>
+      </p>
+      {selector !== 'nunca' ? (
+        <SelectorDeGraficos
+          abierto={selector === 'abierto'}
+          area={area}
+          persona={persona}
+          periodo={periodo}
+          elegidos={new Set(candidatos.filter((c) => elegidos.has(c.clave)).map((c) => c.clave))}
+          tope={MAXIMO_DE_HALLAZGOS}
+          textoDelPrincipal="Agregar al informe"
+          sobretitulo={`Informe de ${NOMBRE_DEL_AREA[area]}`}
+          onElegir={(graph, titulo) => {
+            const clave = claveDelGraficoAdjunto({ chart: 'ANALYSIS', graph });
+            setOtros((xs) => (xs.some((x) => x.clave === clave) ? xs : [...xs, { clave, graph, titulo, detalle: 'agregado' }]));
+            setElegidos((s) => new Set([...s, clave]));
+            setSelector('cerrado');
+          }}
+          onCerrar={() => setSelector('cerrado')}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+// ─── 2 · Hallazgos ────────────────────────────────────────────────────────────────────────────
+
+function Hallazgos({ area, persona, periodo, informe, onCambiar }: { area: Area; persona: Persona; periodo: Periodo; informe: InformeDeRevision; onCambiar: (f: (i: InformeDeRevision) => InformeDeRevision, paraDeshacer?: string | null) => void }) {
+  const [selector, setSelector] = useState<{ readonly para: number | null; readonly abierto: boolean } | null>(null);
+  const [arrastrado, setArrastrado] = useState<number | null>(null);
+  const [anuncio, setAnuncio] = useState('');
+  const conLetra = useMemo(() => conLetras(informe.findings), [informe.findings]);
+  const lleno = informe.findings.length >= MAXIMO_DE_HALLAZGOS;
+  const cambiarHallazgo = (i: number, f: (h: Hallazgo) => Hallazgo, paraDeshacer: string | null = null) =>
+    onCambiar((x) => ({ ...x, findings: x.findings.map((h, j) => (j === i ? f(h) : h)) }), paraDeshacer);
+  const moverHallazgo = (desde: number, hasta: number) => {
+    onCambiar((x) => ({ ...x, findings: mover(x.findings, desde, hasta) }), `Moviste el hallazgo ${desde + 1}.`);
+    setAnuncio(`Hallazgo ${desde + 1} movido al lugar ${hasta + 1} de ${informe.findings.length}.`);
+  };
+  const graficosDe = (h: Hallazgo) => (h.evidence?.kind === 'CHARTS' ? h.evidence.charts : []);
+  const enLaPara = selector?.para !== null && selector?.para !== undefined ? informe.findings[selector.para] : null;
+
+  return (
+    <section className="informe__seccion" aria-labelledby="informe-hallazgos-titulo" id="informe-hallazgos" tabIndex={-1}>
+      <div className="informe__titulo-de-seccion">
+        <h2 id="informe-hallazgos-titulo">Hallazgos</h2>
+        <p className="nota">
+          {informe.findings.length} de {MAXIMO_DE_HALLAZGOS} · arrastrá para ordenar, o usá «Subir» y «Bajar».
+        </p>
+      </div>
+      <ol className="informe__hallazgos">
+        {informe.findings.map((h, i) => (
+          <li
+            key={i}
+            className="informe__hallazgo"
+            data-hallazgo={i + 1}
+            data-arrastrado={arrastrado === i ? 'si' : undefined}
+            onDragOver={(e) => {
+              if (arrastrado !== null) e.preventDefault();
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              if (arrastrado !== null && arrastrado !== i) moverHallazgo(arrastrado, i);
+              setArrastrado(null);
+            }}
+          >
+            <TarjetaDelHallazgo
+              numero={i + 1}
+              total={informe.findings.length}
+              hallazgo={h}
+              letras={conLetra[i]?.signals.map((s) => s.letter) ?? []}
+              area={area}
+              persona={persona}
+              periodo={periodo}
+              onCambiar={(f, d) => cambiarHallazgo(i, f, d)}
+              onQuitar={() => onCambiar((x) => ({ ...x, findings: x.findings.filter((_, j) => j !== i) }), `Quitaste el hallazgo ${i + 1}.`)}
+              onMover={(paso) => moverHallazgo(i, i + paso)}
+              onAgregarGrafico={() => setSelector({ para: i, abierto: true })}
+              onArrastrar={(si) => setArrastrado(si ? i : null)}
+            />
+          </li>
+        ))}
+      </ol>
+      <span className="visualmente-oculto" role="status">
+        {anuncio}
+      </span>
+      <div className="informe__agregar-evidencia" role="group" aria-label="Agregar evidencia">
+        <span className="informe__rotulo">Agregar evidencia</span>
+        <button type="button" className="boton boton--secundario boton--compacto" aria-disabled={lleno ? true : undefined} onClick={() => !lleno && setSelector({ para: null, abierto: true })} data-agregar-grafico>
+          <Icono nombre="mas" tamano={18} />
+          Gráficos
+        </button>
+        <button
+          type="button"
+          className="boton boton--secundario boton--compacto"
+          aria-disabled={lleno ? true : undefined}
+          onClick={() => !lleno && onCambiar((x) => ({ ...x, findings: [...x.findings, { title: '', explanation: '', evidence: null, signals: [] }] }))}
+          data-agregar-figura
+        >
+          <Icono nombre="mas" tamano={18} />
+          Figura
+        </button>
+        <button type="button" className="boton boton--secundario boton--compacto" aria-disabled aria-describedby="informe-fotos-pronto" data-agregar-fotos>
+          <Icono nombre="mas" tamano={18} />
+          Fotos
+        </button>
+        <span id="informe-fotos-pronto" className="nota">
+          {lleno ? `Ya hay ${MAXIMO_DE_HALLAZGOS} hallazgos: para sumar otro, quitá uno.` : 'Las fotos se suman con el comparador de fotos de chequeo, que llega en su propia entrega.'}
+        </span>
+      </div>
+      {selector ? (
+        <SelectorDeGraficos
+          abierto={selector.abierto}
+          area={area}
+          persona={persona}
+          periodo={periodo}
+          elegidos={new Set((enLaPara ? graficosDe(enLaPara) : informe.findings.flatMap(graficosDe)).map((g) => claveDelGraficoAdjunto({ chart: 'ANALYSIS', graph: g })))}
+          tope={enLaPara ? MAXIMO_DE_GRAFICOS_ALINEADOS : MAXIMO_DE_HALLAZGOS}
+          textoDelPrincipal={enLaPara ? 'Alinear en este hallazgo' : 'Agregar como hallazgo'}
+          sobretitulo={enLaPara ? `Hallazgo ${(selector.para ?? 0) + 1} · gráficos alineados` : `Informe de ${NOMBRE_DEL_AREA[area]}`}
+          onElegir={(graph) => {
+            if (selector.para !== null) cambiarHallazgo(selector.para, (h) => (h.evidence?.kind === 'CHARTS' ? { ...h, evidence: { ...h.evidence, charts: [...h.evidence.charts, graph].slice(0, MAXIMO_DE_GRAFICOS_ALINEADOS) } } : h));
+            else onCambiar((x) => ({ ...x, findings: [...x.findings, hallazgoDeGraficos([graph], periodo)].slice(0, MAXIMO_DE_HALLAZGOS) }));
+            setSelector({ ...selector, abierto: false });
+          }}
+          onCerrar={() => setSelector({ ...selector, abierto: false })}
+        />
+      ) : null}
+    </section>
+  );
+}
+
+function TarjetaDelHallazgo({
+  numero: n,
+  total,
+  hallazgo: h,
+  letras,
+  area,
+  persona,
+  periodo,
+  onCambiar,
+  onQuitar,
+  onMover,
+  onAgregarGrafico,
+  onArrastrar,
+}: {
+  numero: number;
+  total: number;
+  hallazgo: Hallazgo;
+  letras: readonly string[];
+  area: Area;
+  persona: Persona;
+  periodo: Periodo;
+  onCambiar: (f: (h: Hallazgo) => Hallazgo, paraDeshacer?: string | null) => void;
+  onQuitar: () => void;
+  onMover: (paso: -1 | 1) => void;
+  onAgregarGrafico: () => void;
+  onArrastrar: (si: boolean) => void;
+}) {
+  const [confirmarQuitar, setConfirmarQuitar] = useState(false);
+  const conTexto = h.title.trim() !== '' || h.explanation.trim() !== '';
+  const graficos = h.evidence?.kind === 'CHARTS' ? h.evidence.charts : [];
+  const periodoDeLaEvidencia: Periodo = h.evidence?.kind === 'CHARTS' ? h.evidence.period : periodo;
+  const nombre = h.evidence?.kind === 'CHARTS' ? (graficos.length > 1 ? `${graficos.length} gráficos alineados` : 'Gráfico') : h.evidence?.kind === 'FIGURE' ? 'Figura' : 'Figura (elegí las tomas)';
+  return (
+    <article className="informe__tarjeta" aria-labelledby={`hallazgo-${n}-nombre`}>
+      <div className="informe__tarjeta-cabecera">
+        <span className="informe__asa" draggable onDragStart={() => onArrastrar(true)} onDragEnd={() => onArrastrar(false)} aria-hidden="true" title="Arrastrá para ordenar">
+          ⋮⋮
+        </span>
+        <span className="informe__numero" aria-hidden="true">
+          {n}
+        </span>
+        <h3 id={`hallazgo-${n}-nombre`} className="informe__nombre">
+          <span className="visualmente-oculto">Hallazgo {n}: </span>
+          {nombre}
+        </h3>
+        <div className="informe__orden">
+          <button type="button" className="boton boton--discreto boton--compacto" onClick={() => onMover(-1)} disabled={n === 1}>
+            Subir<span className="visualmente-oculto"> el hallazgo {n}</span>
+          </button>
+          <button type="button" className="boton boton--discreto boton--compacto" onClick={() => onMover(1)} disabled={n === total}>
+            Bajar<span className="visualmente-oculto"> el hallazgo {n}</span>
+          </button>
+          <button type="button" className="boton boton--discreto boton--compacto" onClick={() => (conTexto ? setConfirmarQuitar(true) : onQuitar())} data-quitar-hallazgo>
+            Quitar<span className="visualmente-oculto"> el hallazgo {n}</span>
+          </button>
+        </div>
+      </div>
+      {confirmarQuitar ? (
+        <div className="informe__confirmar" role="alertdialog" aria-labelledby={`hallazgo-${n}-confirmar`}>
+          <p id={`hallazgo-${n}-confirmar`}>¿Quitar el hallazgo {n}, con su título y su explicación? Lo podés deshacer por 10 s.</p>
+          <button type="button" className="boton boton--secundario boton--compacto" onClick={() => setConfirmarQuitar(false)}>
+            No, dejarlo
+          </button>
+          <button type="button" className="boton boton--quieto boton--compacto" onClick={onQuitar}>
+            Quitar
+          </button>
+        </div>
+      ) : null}
+
+      <div id={`hallazgo-${n}-evidencia`} tabIndex={-1}>
+        {h.evidence?.kind === 'CHARTS' ? (
+          <GraficosConSenales
+            numero={n}
+            graficos={graficos}
+            periodo={periodoDeLaEvidencia}
+            senales={h.signals}
+            letras={letras}
+            onSenales={(senales, d) => onCambiar((x) => ({ ...x, signals: senales }), d)}
+            onQuitarGrafico={(k) => onCambiar((x) => (x.evidence?.kind === 'CHARTS' && x.evidence.charts.length > 1 ? { ...x, evidence: { ...x.evidence, charts: x.evidence.charts.filter((_, j) => j !== k) } } : x), 'Quitaste un gráfico del hallazgo.')}
+            onAgregarGrafico={onAgregarGrafico}
+          />
+        ) : (
+          <FiguraDelHallazgo numero={n} hallazgo={h} letras={letras} persona={persona} onCambiar={onCambiar} />
+        )}
+      </div>
+
+      <div className="campo">
+        <label htmlFor={`hallazgo-${n}-titulo`}>Título · la conclusión</label>
+        <input id={`hallazgo-${n}-titulo`} type="text" maxLength={LARGO_DEL_TITULO_DEL_HALLAZGO} value={h.title} onChange={(e) => onCambiar((x) => ({ ...x, title: e.target.value }))} aria-describedby={`hallazgo-${n}-titulo-cuenta`} />
+        <p id={`hallazgo-${n}-titulo-cuenta`} className="campo__pista">
+          {h.title.length} de {LARGO_DEL_TITULO_DEL_HALLAZGO}
+        </p>
+      </div>
+      <div className="campo">
+        <label htmlFor={`hallazgo-${n}-explicacion`}>Lo que deducís · para la persona</label>
+        <textarea
+          id={`hallazgo-${n}-explicacion`}
+          rows={4}
+          maxLength={LARGO_DE_LA_EXPLICACION_DEL_HALLAZGO}
+          value={h.explanation}
+          onChange={(e) => onCambiar((x) => ({ ...x, explanation: e.target.value }))}
+          aria-describedby={`hallazgo-${n}-explicacion-pista`}
+        />
+        <p id={`hallazgo-${n}-explicacion-pista`} className="campo__pista">
+          Contalo como en la consulta. Nombrá cada señal por su letra. {h.explanation.length} de {numero(LARGO_DE_LA_EXPLICACION_DEL_HALLAZGO)}
+        </p>
+        {h.explanation.trim() === '' ? (
+          <p className="informe__falta" data-falta-explicacion>
+            <Icono nombre="aviso" tamano={15} />
+            Falta tu explicación: sin ella, este hallazgo no se puede registrar.
+          </p>
+        ) : null}
+      </div>
+      {cruzaAreas(graficos.map((g) => areaDelGraficoDeAnalizar(g))) ? (
+        <p className="nota informe__pista" data-areas-cruzadas>
+          <Icono nombre="info" tamano={15} />
+          {PISTA_DE_AREAS_CRUZADAS}
+        </p>
+      ) : null}
+    </article>
+  );
+}
+
+/**
+ * Los gráficos del hallazgo, apilados con el mismo eje (RF-INF-05), y sus señales (CA-02). Las dibuja cada gráfico sobre su
+ * área de trazado y con su escala (`senales-en-el-grafico.tsx`): un tramo queda como una franja de días en cada gráfico, una
+ * debajo de la otra con la misma letra; un punto, una línea vertical fina. Cada gráfico va compacto: la pregunta, el título
+ * y el dibujo con su leyenda; «Lo último», la tabla y «Cómo leerlo», detrás de un solo «Detalle» cerrado.
+ */
+function GraficosConSenales({
+  numero: n,
+  graficos,
+  periodo,
+  senales,
+  letras,
+  onSenales,
+  onQuitarGrafico,
+  onAgregarGrafico,
+}: {
+  numero: number;
+  graficos: readonly GraficoDelEnfoque[];
+  periodo: Periodo;
+  senales: readonly Senal[];
+  letras: readonly string[];
+  onSenales: (s: Senal[], paraDeshacer?: string | null) => void;
+  onQuitarGrafico: (k: number) => void;
+  onAgregarGrafico: () => void;
+}) {
+  const disponibles = useDisponibles();
+  const [modo, setModo] = useState<'TRAMO' | 'PUNTO' | null>(null);
+  const [arrastre, setArrastre] = useState<{ readonly x0: number; readonly x1: number } | null>(null);
+  const [anuncio, setAnuncio] = useState('');
+  const [conDetalle, setConDetalle] = useState<ReadonlySet<number>>(new Set());
+  const pila = useRef<HTMLDivElement>(null);
+  const lleno = senales.length >= MAXIMO_DE_SENALES_POR_HALLAZGO;
+  const sinDias = diasDelPeriodo(periodo) < 1;
+  const dibujables = useMemo<SenalDibujable[]>(
+    () =>
+      senales.flatMap((s, k): SenalDibujable[] => {
+        const letra = letras[k] ?? '';
+        if (s.kind === 'RANGE') return [{ letra, tipo: 'TRAMO' as const, desde: s.start, hasta: s.end }];
+        const dia = diaDelPunto(s);
+        return dia ? [{ letra, tipo: 'PUNTO' as const, desde: dia, hasta: dia }] : [];
+      }),
+    [senales, letras],
+  );
+  // El área de trazado del primer gráfico, en píxeles de la pantalla: el arrastre se lee contra ese eje, no contra la tarjeta.
+  const areaDeTrazado = (): { readonly izquierda: number; readonly ancho: number } | null => {
+    const svg = pila.current?.querySelector<SVGSVGElement>('.grafico-base__svg');
+    if (!svg) return null;
+    const r = svg.getBoundingClientRect();
+    const total = svg.viewBox.baseVal.width || r.width;
+    const escala = r.width / total;
+    return { izquierda: r.left + MARGEN_IZQUIERDO * escala, ancho: (total - MARGEN_IZQUIERDO - MARGEN_DERECHO) * escala };
+  };
+  const sumar = (s: Senal) => {
+    if (lleno) return;
+    onSenales([...senales, s]);
+    setAnuncio(`${anuncioDeLaSenal(s, letras[senales.length] ?? '', graficos.length)}. Las flechas mueven el borde derecho; con Mayúscula, el izquierdo.`);
+    setModo(null);
+  };
+  const enTrazado = (clientX: number) => {
+    const a = areaDeTrazado();
+    return a ? { x: clientX - a.izquierda, ancho: a.ancho } : null;
+  };
+
+  return (
+    <div className="informe__evidencia">
+      <div className="informe__herramientas" role="toolbar" aria-label={`Señales del hallazgo ${n}`}>
+        <button
+          type="button"
+          className="boton boton--secundario boton--compacto"
+          aria-pressed={modo === 'TRAMO'}
+          aria-disabled={lleno || sinDias ? true : undefined}
+          onClick={(e) => {
+            if (lleno) return;
+            // Con el teclado (sin puntero) se crea un tramo y se ajusta con las flechas; con el puntero, se arrastra.
+            if (e.detail === 0) sumar(tramoInicial(periodo));
+            else setModo(modo === 'TRAMO' ? null : 'TRAMO');
+          }}
+          data-modo-tramo
+        >
+          ▭ Tramo{graficos.length > 1 ? ` en los ${graficos.length}` : ''}
+        </button>
+        <button
+          type="button"
+          className="boton boton--secundario boton--compacto"
+          aria-pressed={modo === 'PUNTO'}
+          aria-disabled={lleno || sinDias ? true : undefined}
+          onClick={(e) => {
+            if (lleno) return;
+            if (e.detail === 0) sumar(puntoInicial(periodo));
+            else setModo(modo === 'PUNTO' ? null : 'PUNTO');
+          }}
+          data-modo-punto
+        >
+          ◎ Punto
+        </button>
+        <button type="button" className="boton boton--discreto boton--compacto" aria-disabled={graficos.length >= MAXIMO_DE_GRAFICOS_ALINEADOS ? true : undefined} onClick={() => graficos.length < MAXIMO_DE_GRAFICOS_ALINEADOS && onAgregarGrafico()} data-alinear-grafico>
+          + Gráfico
+        </button>
+        <span className="nota">
+          {lleno
+            ? `Hasta ${MAXIMO_DE_SENALES_POR_HALLAZGO} señales por hallazgo, para que siga diciendo una sola cosa.`
+            : modo === 'TRAMO'
+              ? 'Arrastrá sobre el gráfico: la banda se ajusta a días enteros.'
+              : modo === 'PUNTO'
+                ? 'Tocá el día que querés marcar.'
+                : `${fechasEnPalabras(periodo.start, periodo.end).replace(/^del /, 'Del ')}.`}
+        </span>
+      </div>
+
+      <ProveedorDeSenales value={dibujables}>
+        <div
+          ref={pila}
+          className="informe__pila"
+          data-graficos-alineados={graficos.length}
+          data-modo={modo ?? 'ninguno'}
+          onPointerDown={(e) => {
+            if (!modo) return;
+            const p = enTrazado(e.clientX);
+            if (!p) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            setArrastre({ x0: p.x, x1: p.x });
+          }}
+          onPointerMove={(e) => {
+            const p = arrastre ? enTrazado(e.clientX) : null;
+            if (arrastre && p) setArrastre({ ...arrastre, x1: p.x });
+          }}
+          onPointerUp={() => {
+            const a = areaDeTrazado();
+            if (!arrastre || !modo || !a) return setArrastre(null);
+            const t = tramoDelArrastre(arrastre.x0, arrastre.x1, a.ancho, periodo);
+            setArrastre(null);
+            sumar(modo === 'TRAMO' ? { kind: 'RANGE', start: t.start, end: t.end, label: null } : { kind: 'POINT', at: { kind: 'DAY', date: t.start }, label: null });
+          }}
+        >
+          {graficos.map((g, k) => {
+            const abierto = conDetalle.has(k);
+            return (
+              <div key={claveDelGraficoAdjunto({ chart: 'ANALYSIS', graph: g })} className="informe__grafico" data-detalle={abierto ? 'abierto' : 'cerrado'}>
+                <DibujoDelGraficoDeAnalizar graph={g} disponibles={disponibles} />
+                <div className="informe__grafico-pie">
+                  <button
+                    type="button"
+                    className="boton boton--discreto boton--compacto"
+                    aria-expanded={abierto}
+                    onClick={() => setConDetalle((s) => (s.has(k) ? new Set([...s].filter((x) => x !== k)) : new Set([...s, k])))}
+                    data-detalle-del-grafico
+                  >
+                    {abierto ? 'Ocultar el detalle' : 'Detalle'}
+                    <span className="visualmente-oculto"> del gráfico {k + 1}: lo último, la tabla y cómo leerlo</span>
+                  </button>
+                  {graficos.length > 1 ? (
+                    <button type="button" className="boton boton--discreto boton--compacto" onClick={() => onQuitarGrafico(k)}>
+                      Quitar este gráfico
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+          {arrastre && modo === 'TRAMO' ? (
+            <span
+              className="informe__arrastre"
+              style={{ left: `${(areaDeTrazado()?.izquierda ?? 0) - (pila.current?.getBoundingClientRect().left ?? 0) + Math.min(arrastre.x0, arrastre.x1)}px`, width: `${Math.abs(arrastre.x1 - arrastre.x0)}px` }}
+              aria-hidden="true"
+            />
+          ) : null}
+        </div>
+      </ProveedorDeSenales>
+
+      {senales.length > 0 ? (
+        <ul className="informe__senales" aria-label="Señales">
+          {senales.map((s, k) => (
+            <ChipDeLaSenal
+              key={k}
+              senal={s}
+              letra={letras[k] ?? ''}
+              graficos={graficos.length}
+              periodo={periodo}
+              onCambiar={(nueva) => {
+                onSenales(senales.map((x, j) => (j === k ? nueva : x)));
+                setAnuncio(anuncioDeLaSenal(nueva, letras[k] ?? '', graficos.length));
+              }}
+              onQuitar={() => onSenales(senales.filter((_, j) => j !== k), `Quitaste la señal ${letras[k]}.`)}
+            />
+          ))}
+        </ul>
+      ) : null}
+      <span className="visualmente-oculto" role="status" aria-live="polite">
+        {anuncio}
+      </span>
+    </div>
+  );
+}
+/** Una señal: su letra, sus fechas, un nombre opcional. Con el foco, las flechas mueven los bordes y Enter confirma. */
+function ChipDeLaSenal({ senal: s, letra, graficos, periodo, onCambiar, onQuitar }: { senal: Senal; letra: string; graficos: number; periodo: Periodo; onCambiar: (s: Senal) => void; onQuitar: () => void }) {
+  const id = useId();
+  const alTeclado = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    onCambiar(moverBorde(s, e.shiftKey ? 'start' : 'end', e.key === 'ArrowLeft' ? -1 : 1, periodo));
+  };
+  const cuando = s.kind === 'RANGE' ? fechasEnPalabras(s.start, s.end) : s.at.kind === 'DAY' ? fechasEnPalabras(s.at.date, s.at.date) : 'en la toma';
+  return (
+    <li className="informe__senal" data-senal-lista={letra}>
+      <button type="button" className="informe__senal-borde" onKeyDown={alTeclado} onClick={(e) => e.currentTarget.blur()} aria-label={`${anuncioDeLaSenal(s, letra, graficos)}. Flechas: mover el borde derecho; con Mayúscula, el izquierdo. Enter confirma.`}>
+        <span className="informe__letra">{letra}</span> {s.kind === 'RANGE' ? 'Tramo' : 'Punto'} {cuando}
+        {graficos > 1 && s.kind === 'RANGE' ? ` · en los ${graficos} gráficos` : ''}
+      </button>
+      <label className="visualmente-oculto" htmlFor={`${id}-nombre`}>
+        Nombre de la señal {letra}, opcional
+      </label>
+      <input id={`${id}-nombre`} className="informe__senal-nombre" type="text" maxLength={LARGO_DEL_NOMBRE_DE_LA_SENAL} placeholder="Nombre, opcional" value={s.label ?? ''} onChange={(e) => onCambiar({ ...s, label: e.target.value || null })} />
+      <button type="button" className="boton boton--discreto boton--compacto" onClick={onQuitar}>
+        Quitar<span className="visualmente-oculto"> la señal {letra}</span>
+      </button>
+    </li>
+  );
+}
+
+/** El hallazgo de figura (RF-INF-07): dos tomas, las medidas elegidas con su diferencia, y un punto sobre un sitio. */
+function FiguraDelHallazgo({ numero: n, hallazgo: h, letras, persona, onCambiar }: { numero: number; hallazgo: Hallazgo; letras: readonly string[]; persona: Persona; onCambiar: (f: (h: Hallazgo) => Hallazgo, paraDeshacer?: string | null) => void }) {
+  const [tomas, setTomas] = useState<readonly { readonly id: string; readonly fecha: string; readonly metricas: readonly string[] }[] | null>(null);
+  const [valores, setValores] = useState<Readonly<Record<string, Readonly<Record<string, number>>>>>({});
+  useEffect(() => {
+    void (async () => {
+      const r = await todasLasPaginas((f) => api.listarEvaluacionesAntropometricas(persona.token, persona.asesoradoId, f));
+      if (persona.sesionPerdida(r) || !r.ok) return setTomas([]);
+      setTomas(
+        r.datos.data
+          .filter((t) => t.state === 'REGISTERED')
+          .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt))
+          .map((t) => ({ id: t.evaluationId, fecha: t.occurredAt.slice(0, 10), metricas: t.summary.metrics })),
+      );
+    })();
+  }, [persona]);
+  const fig = h.evidence?.kind === 'FIGURE' ? h.evidence : null;
+  useEffect(() => {
+    for (const idDeToma of fig ? [fig.currentTakeId, fig.comparedTakeId] : []) {
+      if (valores[idDeToma]) continue;
+      void api.consultarEvaluacionAntropometrica(persona.token, idDeToma).then((r) => {
+        if (r.ok) setValores((v) => ({ ...v, [idDeToma]: valoresParaLaCadena(r.datos.data.measurements).valores as Record<string, number> }));
+      });
+    }
+  }, [fig, persona, valores]);
+  if (tomas === null) return <Cargando forma="lista" que="las tomas" />;
+  if (tomas.length < 2) return <p className="nota">Para la figura hacen falta dos tomas registradas de la persona.</p>;
+  const actual = fig?.currentTakeId ?? tomas[0]!.id;
+  const comparada = fig?.comparedTakeId ?? tomas[1]!.id;
+  const deLaActual = tomas.find((t) => t.id === actual)?.metricas ?? [];
+  const medidas = fig?.measures ?? [];
+  const poner = (cambios: Partial<{ currentTakeId: string; comparedTakeId: string; measures: string[] }>) =>
+    onCambiar((x) => ({ ...x, evidence: { kind: 'FIGURE', currentTakeId: actual, comparedTakeId: comparada, measures: medidas.length > 0 ? [...medidas] : deLaActual.slice(0, 4), ...cambios } }));
+  const punto = h.signals.find((s) => s.kind === 'POINT');
+  return (
+    <div className="informe__figura" data-figura>
+      <div className="informe__tomas">
+        <label className="campo">
+          <span>La toma</span>
+          <select value={actual} onChange={(e) => poner({ currentTakeId: e.target.value })}>
+            {tomas.map((t) => (
+              <option key={t.id} value={t.id}>
+                {fechasEnPalabras(t.fecha, t.fecha).replace(/^el /, '')}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="campo">
+          <span>Frente a</span>
+          <select value={comparada} onChange={(e) => poner({ comparedTakeId: e.target.value })}>
+            {tomas
+              .filter((t) => t.id !== actual)
+              .map((t) => (
+                <option key={t.id} value={t.id}>
+                  {fechasEnPalabras(t.fecha, t.fecha).replace(/^el /, '')}
+                </option>
+              ))}
+          </select>
+        </label>
+      </div>
+      {!fig ? (
+        <button type="button" className="boton boton--secundario boton--compacto" onClick={() => poner({})} data-usar-figura>
+          Usar estas tomas
+        </button>
+      ) : (
+        <>
+          <fieldset className="informe__medidas">
+            <legend>Las medidas</legend>
+            {deLaActual.map((m) => (
+              <label key={m} className="casilla">
+                <input type="checkbox" checked={medidas.includes(m)} onChange={(e) => poner({ measures: e.target.checked ? [...medidas, m] : medidas.filter((x) => x !== m) })} />
+                <span>{nombreCortoDeMetrica(m)}</span>
+              </label>
+            ))}
+          </fieldset>
+          <table className="tabla informe__tabla-de-medidas">
+            <caption className="visualmente-oculto">Diferencias contra la toma comparada</caption>
+            <thead>
+              <tr>
+                <th scope="col">Medida</th>
+                <th scope="col">Ahora</th>
+                <th scope="col">Diferencia</th>
+                <th scope="col">Señal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {medidas.map((m) => {
+                const a = valores[actual]?.[m];
+                const b = valores[comparada]?.[m];
+                const esElPunto = punto?.kind === 'POINT' && punto.siteKey === m;
+                return (
+                  <tr key={m}>
+                    <th scope="row">{nombreCortoDeMetrica(m)}</th>
+                    <td>{typeof a === 'number' ? numero(a) : '—'}</td>
+                    <td>{typeof a === 'number' && typeof b === 'number' ? `${a - b > 0 ? '+' : ''}${numero(Math.round((a - b) * 10) / 10)}` : '—'}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="boton boton--discreto boton--compacto"
+                        aria-pressed={esElPunto}
+                        onClick={() =>
+                          onCambiar((x) => ({
+                            ...x,
+                            signals: esElPunto
+                              ? x.signals.filter((s) => s !== punto)
+                              : [...x.signals.filter((s) => s.kind !== 'POINT'), { kind: 'POINT' as const, at: { kind: 'TAKE' as const, takeId: actual }, siteKey: m, label: null }].slice(0, MAXIMO_DE_SENALES_POR_HALLAZGO),
+                          }))
+                        }
+                      >
+                        {esElPunto ? `◎ ${letras[h.signals.indexOf(punto!)] ?? ''}` : 'Marcar'}
+                        <span className="visualmente-oculto"> el punto en {nombreCortoDeMetrica(m)}</span>
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <p className="nota">Diferencias contra la toma comparada. La dirección se dice contra el objetivo de la persona, no por el color.</p>
+        </>
+      )}
+      <span className="visualmente-oculto">Hallazgo {n}</span>
+    </div>
+  );
+}
+
+// ─── 3 · Decisión y salidas ───────────────────────────────────────────────────────────────────
+
+function Decision({
+  decision: d,
+  onCambiar,
+  falta,
+  hallazgos,
+  nombreDeLaPersona,
+  enviando,
+  fallo,
+  onIrAlLugar,
+  onVolver,
+  onRegistrar,
+}: {
+  decision: DecisionDelBorrador;
+  onCambiar: (d: DecisionDelBorrador) => void;
+  falta: ReturnType<typeof loQueFaltaParaRegistrar>;
+  hallazgos: number;
+  nombreDeLaPersona: string;
+  enviando: boolean;
+  fallo: string | null;
+  onIrAlLugar: (lugar: string) => void;
+  onVolver: () => void;
+  onRegistrar: () => void;
+}) {
+  const id = useId();
+  const listo = falta.length === 0;
+  return (
+    <div className="informe__decision-y-salidas">
+      <section className="informe__seccion" aria-labelledby={`${id}-decision`}>
+        <h2 id={`${id}-decision`}>Lo que decidís</h2>
+        <fieldset className="segmentos" id="informe-resultado" tabIndex={-1}>
+          <legend>Resultado</legend>
+          <div className="segmentos__fila">
+            {RESULTADOS.map((r) => (
+              <label key={r.valor} className="segmento">
+                <input type="radio" name={`${id}-resultado`} checked={d.result === r.valor} onChange={() => onCambiar({ ...d, result: r.valor, nextAction: { ...d.nextAction, nextReviewAt: r.valor === 'FINALIZE' ? null : d.nextAction.nextReviewAt } })} />
+                {r.texto}
+              </label>
+            ))}
+          </div>
+          <p className="nota">Para cambiar el objetivo, hacé la revisión sin informe.</p>
+        </fieldset>
+        <div className="campo">
+          <label htmlFor="informe-por-que">Por qué · nombrá los hallazgos</label>
+          <textarea id="informe-por-que" rows={3} maxLength={4000} value={d.rationale} onChange={(e) => onCambiar({ ...d, rationale: e.target.value })} />
+        </div>
+        <div className="campo">
+          <label htmlFor="informe-que-cambia">Qué cambia</label>
+          <textarea id="informe-que-cambia" rows={3} maxLength={2000} value={d.nextAction.description} onChange={(e) => onCambiar({ ...d, nextAction: { ...d.nextAction, description: e.target.value } })} />
+        </div>
+        {d.result !== 'FINALIZE' ? (
+          <CampoDeFecha
+            id="informe-proxima"
+            etiqueta="Próxima revisión"
+            value={d.nextAction.nextReviewAt ?? ''}
+            vaciable
+            onChange={(fecha) => onCambiar({ ...d, nextAction: { ...d.nextAction, nextReviewAt: fecha || null } })}
+          />
+        ) : null}
+        <div className={`informe__listo${listo ? ' informe__listo--si' : ''}`} role="status" data-lo-que-falta={falta.length}>
+          <p>
+            {listo ? <Icono nombre="tilde" tamano={15} /> : null}
+            {resumenDeLoQueFalta(falta, hallazgos)}
+          </p>
+          {falta.length > 0 ? (
+            <ul>
+              {falta.map((f) => (
+                <li key={f.lugar + f.texto}>
+                  <button type="button" className="boton boton--enlace" onClick={() => onIrAlLugar(f.lugar)}>
+                    {f.texto}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+        {fallo ? (
+          <p className="campo__error" role="alert">
+            {fallo}
+          </p>
+        ) : null}
+        <div className="acciones">
+          <button type="button" className="boton boton--discreto" onClick={onVolver}>
+            ← Volver a los hallazgos
+          </button>
+          <button
+            type="button"
+            className="boton boton--primario"
+            aria-disabled={!listo ? true : undefined}
+            disabled={enviando}
+            onClick={() => (listo ? onRegistrar() : falta[0] && onIrAlLugar(falta[0].lugar))}
+            data-registrar-informe
+          >
+            {enviando ? 'Registrando…' : 'Registrar revisión'}
+          </button>
+        </div>
+      </section>
+      <SalidasDelInforme nombreDeLaPersona={nombreDeLaPersona} />
+    </div>
+  );
+}
+
+/** Las salidas (RF-INF-15 a 18): se abren desde la revisión registrada; las arma cada una en su entrega. */
+function SalidasDelInforme({ nombreDeLaPersona }: { nombreDeLaPersona: string }): ReactNode {
+  const salidas = [
+    { titulo: `En la app de ${nombreDeLaPersona}`, texto: 'Le llega al registrar, con un aviso sin datos de salud.', accion: `Ver como ${nombreDeLaPersona}` },
+    { titulo: 'Presentación', texto: 'Para la consulta: portada, un hallazgo por pantalla y cierre.', accion: 'Presentar' },
+    { titulo: 'Recap vertical', texto: `Un resumen para WhatsApp o para que ${nombreDeLaPersona} lo comparta.`, accion: 'Armar el recap' },
+    { titulo: 'PDF', texto: 'A4, con tu firma y la fecha de los datos.', accion: 'Descargar PDF' },
+  ];
+  return (
+    <section className="informe__seccion informe__salidas" aria-labelledby="informe-salidas">
+      <h2 id="informe-salidas">Así sale</h2>
+      <p className="nota">Nada se manda solo: vos elegís qué y cuándo. Cada salida se abre desde la revisión registrada.</p>
+      <ul className="informe__tarjetas-de-salida">
+        {salidas.map((s) => (
+          <li key={s.titulo} className="informe__salida">
+            <b>{s.titulo}</b>
+            <span className="nota">{s.texto}</span>
+            <span className="informe__salida-accion" aria-disabled="true">
+              {s.accion} · al registrar
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
