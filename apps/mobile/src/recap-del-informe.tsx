@@ -8,7 +8,7 @@
 import type { InformeParaLasSalidas } from '@be/domain';
 import * as Sharing from 'expo-sharing';
 import { useRef, useState } from 'react';
-import { Text, useWindowDimensions, View } from 'react-native';
+import { PixelRatio, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Defs, G, Line, RadialGradient, Rect, Stop, Text as TextoSvg } from 'react-native-svg';
 import { captureRef } from 'react-native-view-shot';
 import { pantallasDelRecap, TAMANO_DEL_RECAP, type PantallaDelRecap } from './informe-en-la-app';
@@ -130,7 +130,7 @@ export function RecapDelInforme({ informe, alCerrar }: { informe: InformeParaLas
     try {
       const vista = refs.current[i];
       if (!vista || !(await Sharing.isAvailableAsync())) throw new Error('sin compartir');
-      const uri = await captureRef(vista, { format: 'png', quality: 1, result: 'tmpfile', width: tamano.ancho, height: tamano.alto });
+      const uri = await captureRef(vista, { format: 'png', quality: 1, result: 'tmpfile' });
       await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Guardar o compartir la imagen' });
     } catch {
       setProblema('No se pudo preparar la imagen. Probá de nuevo.');
@@ -142,10 +142,20 @@ export function RecapDelInforme({ informe, alCerrar }: { informe: InformeParaLas
       {problema ? <Aviso tipo="error" titulo={problema} /> : null}
       {pantallas.map((p, i) => (
         <View key={i} style={estilos.imagen}>
-          <View ref={(v) => {
-              refs.current[i] = v;
-            }} collapsable={false} accessible accessibilityRole="image" accessibilityLabel={descripcion(p)}>
+          <View accessible accessibilityRole="image" accessibilityLabel={descripcion(p)}>
             <Pantalla p={p} ancho={ancho} alto={alto} historia={historia} profesional={informe.author.name} semilla={i} />
+          </View>
+          {/* Lo que se captura: la misma pantalla dibujada fuera de la vista a 1080 px de verdad (1080 / densidad, en dp),
+              así no sale estirada en un teléfono de densidad baja. */}
+          <View
+            ref={(v) => {
+              refs.current[i] = v;
+            }}
+            collapsable={false}
+            style={estilos.fueraDeLaVista}
+            importantForAccessibility="no-hide-descendants"
+          >
+            <Pantalla p={p} ancho={tamano.ancho / PixelRatio.get()} alto={tamano.alto / PixelRatio.get()} historia={historia} profesional={informe.author.name} semilla={i} />
           </View>
           <Boton texto={`Guardar o compartir la imagen ${i + 1}`} tipo="secundario" onPress={() => void compartir(i)} />
         </View>
@@ -164,4 +174,5 @@ function descripcion(p: PantallaDelRecap): string {
 const estilos = estilosPorTema(() => ({
   contenedor: { gap: 16 },
   imagen: { gap: 8, alignItems: 'center' },
+  fueraDeLaVista: { position: 'absolute', left: -100000, top: 0 },
 }));

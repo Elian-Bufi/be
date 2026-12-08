@@ -53,13 +53,15 @@ function Hallazgo({ h, informe, total, ancho }: { h: HallazgoLeido; informe: Inf
   const [comoTabla, setComoTabla] = useState(false);
   const periodo = periodoDelHallazgo(h, informe);
   const conCinta = h.evidence.kind === 'CHARTS';
+  // Una letra sin marca en la cinta (una sesión, una toma) no atenúa las demás.
+  const marcas = marcasDeLaCinta(periodo, h.signals);
   return (
     <View style={[estilos.hallazgo, { width: ancho }]}>
       <Text style={estilos.tenue}>{`Lo que vio tu profesional · ${h.number} de ${total}`}</Text>
       <Text style={estilos.tituloDelHallazgo} accessibilityRole="header">
         {h.title}
       </Text>
-      {conCinta && !comoTabla ? <CintaDelPeriodo marcas={marcasDeLaCinta(periodo, h.signals)} activa={activa} ancho={ancho - 28} descripcion={descripcionDeLaCinta(periodo, h.signals)} /> : null}
+      {conCinta && !comoTabla ? <CintaDelPeriodo marcas={marcas} activa={marcas.some((m) => m.letra === activa) ? activa : null} ancho={ancho - 28} descripcion={descripcionDeLaCinta(periodo, h.signals)} /> : null}
       {comoTabla || !conCinta ? lineasDeLaEvidencia(h.evidence).map((l) => <Text key={l} style={estilos.linea}>{l}</Text>) : null}
       {conCinta ? (
         <Pressable onPress={() => setComoTabla((v) => !v)} style={estilos.objetivo} accessibilityRole="button">
@@ -88,7 +90,7 @@ function Hallazgo({ h, informe, total, ancho }: { h: HallazgoLeido; informe: Inf
 }
 
 /** El informe registrado, en la revisión de la persona. `enResumen` es la interpretación de la revisión. */
-export function InformeDeLaRevision({ informe, enResumen, alCompartir }: { informe: InformeParaLasSalidas; enResumen: string; alCompartir: (() => void) | null }) {
+export function InformeDeLaRevision({ informe, enResumen, queSignifica, alCompartir }: { informe: InformeParaLasSalidas; enResumen: string; queSignifica: string; alCompartir: (() => void) | null }) {
   const { width } = useWindowDimensions();
   const ancho = Math.max(260, width - 48);
   const d = informe.decision;
@@ -106,6 +108,8 @@ export function InformeDeLaRevision({ informe, enResumen, alCompartir }: { infor
       </Seccion>
       <Seccion titulo="Lo que decidimos">
         <Text style={estilos.decision}>{ETIQUETA_DE_RESULTADO[d.result]}</Text>
+        {/* Qué significa ese resultado para tu plan, como en la revisión sin informe. */}
+        <Parrafo tenue>{queSignifica}</Parrafo>
         <Parrafo>{d.rationale}</Parrafo>
         {d.nextAction.description.trim() ? <Parrafo>{d.nextAction.description}</Parrafo> : null}
         {d.nextAction.nextReviewAt ? <Dato etiqueta="Próxima revisión" valor={dia(`${d.nextAction.nextReviewAt}T12:00:00Z`)} /> : null}

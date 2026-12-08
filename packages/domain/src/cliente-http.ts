@@ -469,7 +469,8 @@ import { RecuperacionPedidaResponseSchema, type RecuperacionPedidaResponse } fro
 import { CanalDeContactoResponseSchema, type CanalDeContactoResponse } from './ayuda-y-contacto';
 import { IncidenciaPropiaResponseSchema, ListaDeIncidenciasPropiasResponseSchema, type ReportarIncidenciaRequest } from './incidencias';
 import { MetodosDeAccesoResponseSchema, type VincularMetodoDeAccesoRequest } from './metodos-de-acceso';
-import { InformeParaLasSalidasResponseSchema } from './contratos-informe-de-revision';
+// Con otro nombre: la lectura del profesional (API-INF-06) importa el mismo esquema con el suyo.
+import { InformeParaLasSalidasResponseSchema as InformeDeMiRevisionResponseSchema } from './contratos-informe-de-revision';
 import { AceptacionDeVersionResponseSchema, TextoPublicadoResponseSchema, type AceptacionDeVersionResponse, type TextoAAceptar, type TextoPublicadoResponse } from './textos-vigentes';
 
 export type Resultado<T> =
@@ -1908,11 +1909,11 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     consultarMisRevisionesNutricionales(token: string, filtro: { cursor?: string; limit?: string } = {}) {
       return llamar('GET', `/me/nutrition/reviews${query(filtro)}`, { token, esquema: ListaDeRevisionesPropiasResponseSchema });
     },
-    /** API-NUT-19-PROPIA: una revisión de Nutrición propia. */
     /** API-INF-07 (DL-236): el informe de una revisión propia, listo para dibujar (la app y su recap). */
     consultarElInformeDeMiRevision(token: string, reviewId: string) {
-      return llamar('GET', `/me/reviews/${encodeURIComponent(reviewId)}/report`, { token, esquema: InformeParaLasSalidasResponseSchema });
+      return llamar('GET', `/me/reviews/${encodeURIComponent(reviewId)}/report`, { token, esquema: InformeDeMiRevisionResponseSchema });
     },
+    /** API-NUT-19-PROPIA: una revisión de Nutrición propia. */
     consultarMiRevisionNutricional(token: string, reviewId: string) {
       return llamar('GET', `/me/nutrition/reviews/${encodeURIComponent(reviewId)}`, { token, esquema: RevisionResponseSchema });
     },

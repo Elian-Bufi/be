@@ -59,6 +59,11 @@ describe('DL-237 · el informe en la app', () => {
     expect(pantallas[0]).toMatchObject({ area: 'Nutrición', profesional: 'Lic. Sofía Paz' });
     expect(pantallas[2]).toMatchObject({ texto: 'Probar la opción rápida.' });
     expect(pantallasDelRecap(informe({ recap: { ...informe().recap, items: [] } }))).toEqual([]);
+    // Un elegido que el informe ya no tiene: tampoco hay recap.
+    expect(pantallasDelRecap(informe({ recap: { ...informe().recap, items: [{ finding: 9, phrase: null }] } }))).toEqual([]);
+    // Un punto fuera del período no se dibuja.
+    expect(marcasDeLaCinta(PERIODO, [{ ...PUNTO, at: { kind: 'DAY', date: '2026-12-20' } } as SenalLeida])).toEqual([]);
+    expect(marcasDeLaCinta(PERIODO, [{ ...PUNTO, at: { kind: 'DAY', date: '2026-12-07' } } as SenalLeida])[0]!.desde).toBeLessThanOrEqual(1);
     expect(TAMANO_DEL_RECAP.STORY_9_16).toEqual({ ancho: 1080, alto: 1920 });
     expect(TAMANO_DEL_RECAP.CAROUSEL_4_5).toEqual({ ancho: 1080, alto: 1350 });
   });

@@ -11055,6 +11055,9 @@ guardar o compartir las imágenes del recap que configuró el profesional.
   letra; tocar la letra resalta su tramo. Los valores de cada día no se dibujan en el teléfono: los dibujan el website y
   el PDF, con las operaciones de Analizar. Así un día sin registro nunca se ve como cero, y la APK no suma una lectura más
   por gráfico. «Ver como tabla» lo dice en texto, y la cinta tiene su descripción para TalkBack.
+- «Lo que decidimos» lleva, debajo del resultado, la frase que dice qué significa para el plan (la misma de la revisión sin
+  informe). Con informe, los hallazgos reemplazan a los gráficos adjuntos con sus notas (DL-220); sin informe, o si no se
+  puede leer (con «Reintentar»), la revisión sigue como antes, con ellos.
 - La figura muestra sus medidas (la de ahora y la anterior, «sin dato» si falta). Las fotos dicen su estado, también
   «Foto retirada»; el visor es de `app/fotos-de-chequeo`.
 - **El recap se genera en el teléfono** (`react-native-view-shot`), al tamaño real (1080 × 1920 o 1080 × 1350), y cada

@@ -37,7 +37,9 @@ export function marcasDeLaCinta(periodo: { readonly start: string; readonly end:
   for (const s of senales) {
     if (s.kind === 'RANGE') marcas.push({ letra: s.letter, tipo: 'tramo', desde: lugar(s.start), hasta: Math.min(1, lugar(s.end) + DIA_MS / largo) });
     else if (s.at.kind === 'DAY') {
-      const x = lugar(s.at.date) + DIA_MS / largo / 2;
+      // Un punto fuera del período no se dibuja; adentro, al medio de su día y nunca fuera de la cinta.
+      if (s.at.date < periodo.start || s.at.date > periodo.end) continue;
+      const x = Math.min(1, lugar(s.at.date) + DIA_MS / largo / 2);
       marcas.push({ letra: s.letter, tipo: 'punto', desde: x, hasta: x });
     }
   }
@@ -112,6 +114,8 @@ export function pantallasDelRecap(informe: InformeParaLasSalidas): PantallaDelRe
       };
     })
     .filter((p): p is NonNullable<typeof p> => p !== null);
+  // Si ningún hallazgo elegido existe en el informe, no hay recap.
+  if (hallazgos.length === 0) return [];
   return [
     { tipo: 'portada', area, profesional: informe.author.name, periodo: `Del ${fechaCorta(informe.period.start)} al ${fechaCorta(informe.period.end)}`, decision: ETIQUETA_DE_RESULTADO[informe.decision.result] },
     ...hallazgos,

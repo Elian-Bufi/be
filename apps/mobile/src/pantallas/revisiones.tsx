@@ -99,19 +99,25 @@ export function PantallaDeRevision({ token, area, id, salir }: { token: string; 
   }, [cargar]);
   // DL-237: si la revisión trae su informe (`report`), se lee aparte (API-INF-07). Si no se puede leer, la revisión se ve
   // como siempre.
-  const [informe, setInforme] = useState<InformeParaLasSalidas | null>(null);
+  const [leido, setLeido] = useState<{ tipo: 'cargando' } | { tipo: 'listo'; informe: InformeParaLasSalidas } | { tipo: 'fallo'; sinConexion: boolean } | null>(null);
   const [enElRecap, setEnElRecap] = useState(false);
+  const [intento, setIntento] = useState(0);
   const conInforme = estado.tipo === 'listo' && Boolean(estado.r.report);
   useEffect(() => {
+    // Otra revisión (o ninguna con informe): lo de la anterior no se muestra nunca.
+    setLeido(conInforme ? { tipo: 'cargando' } : null);
+    setEnElRecap(false);
     if (!conInforme) return;
     let vigente = true;
     void api.consultarElInformeDeMiRevision(token, id).then((r) => {
-      if (vigente && r.ok) setInforme(r.datos.data);
+      if (!vigente || sesionPerdida(r)) return;
+      setLeido(r.ok ? { tipo: 'listo', informe: r.datos.data } : { tipo: 'fallo', sinConexion: r.tipo === 'RED' });
     });
     return () => {
       vigente = false;
     };
-  }, [conInforme, token, id]);
+  }, [conInforme, token, id, intento, sesionPerdida]);
+  const informe = leido?.tipo === 'listo' ? leido.informe : null;
 
   if (estado.tipo === 'cargando') return <Cargando forma="lista" />;
   if (estado.tipo === 'error') return <ErrorConReintento sinConexion={estado.sinConexion} onReintentar={() => void cargar()} />;
@@ -124,11 +130,19 @@ export function PantallaDeRevision({ token, area, id, salir }: { token: string; 
       <Dato etiqueta="Área" valor={textoDelArea(area)} />
       <Dato etiqueta="Profesional" valor={r.author.displayName} />
       <Dato etiqueta="Período revisado" valor={`${dia(`${r.period.start}T12:00:00Z`)} al ${dia(`${r.period.end}T12:00:00Z`)}`} />
+      {leido?.tipo === 'cargando' ? <Cargando forma="lista" /> : null}
+      {leido?.tipo === 'fallo' ? <ErrorConReintento sinConexion={leido.sinConexion} onReintentar={() => setIntento((n) => n + 1)} /> : null}
       {informe && enElRecap ? <RecapDelInforme informe={informe} alCerrar={() => setEnElRecap(false)} /> : null}
       {informe && !enElRecap ? (
-        <InformeDeLaRevision informe={informe} enResumen={r.interpretation} alCompartir={pantallasDelRecap(informe).length > 0 ? () => setEnElRecap(true) : null} />
+        <InformeDeLaRevision
+          informe={informe}
+          enResumen={r.interpretation}
+          queSignifica={COPY_REVISIONES_PROPIAS.queSignifica[informe.decision.result]}
+          alCompartir={pantallasDelRecap(informe).length > 0 ? () => setEnElRecap(true) : null}
+        />
       ) : null}
-      {informe ? null : (
+      {/* Sin informe, o si no se pudo leer, la revisión como siempre (con los gráficos adjuntos y sus notas, DL-220). */}
+      {informe || leido?.tipo === 'cargando' ? null : (
         <>
       <Seccion titulo="Qué observó">
         <Parrafo>{r.interpretation}</Parrafo>
