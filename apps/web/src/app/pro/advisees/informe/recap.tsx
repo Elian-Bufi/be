@@ -8,7 +8,7 @@
  * 250 px de arriba y de abajo que tapa Instagram (las zonas seguras, que se pueden mostrar para revisar).
  * Las medidas del cuerpo y las fotos salen solo si el profesional las marcó en el recap.
  */
-import Link from 'next/link';
+import { Enlace } from '../../../../components/enlace';
 import { nombreCortoDeMetrica, numero } from '@be/domain';
 import { useRef, useState } from 'react';
 import isotipo from '../../../../marca/isotipo-96.png';
@@ -108,9 +108,9 @@ export function Recap({ lectura, volver }: { lectura: Lectura; volver: string })
             Imágenes para que {primerNombre(lectura.nombre)} las guarde o las comparta. Nada se manda solo: las descargás vos. Van solo los hallazgos y el progreso que marcaste en el informe.
           </p>
         </div>
-        <Link className="boton boton--discreto" href={volver}>
+        <Enlace className="boton boton--discreto" href={volver}>
           Volver a la revisión
-        </Link>
+        </Enlace>
       </header>
       <div className="recap-pagina__herramientas">
         <fieldset className="segmentos">
