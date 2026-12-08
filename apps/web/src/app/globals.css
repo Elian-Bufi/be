@@ -13248,7 +13248,7 @@ input[type='checkbox'].casilla-de-be:disabled {
   margin-top: 0.6rem;
   overflow: hidden;
   border-radius: 12px;
-  background: var(--escena);
+  background: var(--escena-de-la-figura);
 }
 
 .escena-de-la-carga__figura {
@@ -13256,6 +13256,8 @@ input[type='checkbox'].casilla-de-be:disabled {
   max-width: none;
   pointer-events: none;
   user-select: none;
+  /* El contorno del maniquí (7/12): en Claro lo separa de la escena; en Azul noche es del color de la escena. */
+  filter: drop-shadow(0 0 1px var(--figura-contorno)) drop-shadow(0 0 0.5px var(--figura-contorno));
 }
 
 .escena-de-la-carga__trazos {
@@ -13446,7 +13448,7 @@ input[type='checkbox'].casilla-de-be:disabled {
   right: 6px;
   bottom: 6px;
   width: min(22.5rem, calc(50% - 5rem));
-  color: var(--tenue);
+  color: var(--figura-tenue);
   font-size: 0.875rem;
   line-height: 1.4;
 }
@@ -28441,7 +28443,7 @@ html:has(.estacion:not([data-en-el-asistente])) {
 
 /* ─── RR-30 a RR-33 (WP-RESUMEN-Y-REVISIONES): la silueta de la última toma en los resúmenes ─────────────────────
    El cuerpo recortado a su caja sobre la escena plana de la carga, los valores en HTML a los costados, unidos a su sitio
-   por una guía. Un solo color para todos los sitios (el gris, para los de la cara de atrás): ubica, no califica. Todo
+   por una guía. Un solo color para todos los sitios (el gris, para los de la cara de atrás). Todo
    con los tokens de la figura, que cambian con el tema. */
 .silueta {
   display: grid;
@@ -28517,7 +28519,7 @@ html:has(.estacion:not([data-en-el-asistente])) {
 .silueta__caja {
   padding: 0.75rem;
   border-radius: 12px;
-  background: var(--escena);
+  background: var(--escena-de-la-figura);
 }
 
 .silueta__escena {
@@ -28534,6 +28536,8 @@ html:has(.estacion:not([data-en-el-asistente])) {
   max-width: none;
   pointer-events: none;
   user-select: none;
+  /* El contorno del maniquí (7/12): en Claro lo separa de la escena; en Azul noche es del color de la escena. */
+  filter: drop-shadow(0 0 1px var(--figura-contorno)) drop-shadow(0 0 0.5px var(--figura-contorno));
 }
 
 .silueta__trazos {

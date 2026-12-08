@@ -133,6 +133,11 @@ const PARES_FIGURA = [
   ['figura-posterior', 'escena', NO_TEXTO, 'guía de un pliegue de la cara de atrás sobre la escena'],
   ['figura-guia', 'escena', NO_TEXTO, 'guía de un campo a su sitio, sobre la escena'],
   ['figura-guia', 'figura-cuerpo', NO_TEXTO, 'guía de un campo a su sitio, sobre el maniquí'],
+  // 7/12: la escena propia de la figura de antropometría (en Claro, un tono más oscura que escena).
+  ['figura-sitio', 'escena-de-la-figura', NO_TEXTO, 'sitio de toma sobre la escena de la figura'],
+  ['figura-posterior', 'escena-de-la-figura', NO_TEXTO, 'guía de la cara de atrás sobre la escena de la figura'],
+  ['figura-guia', 'escena-de-la-figura', NO_TEXTO, 'guía de un campo a su sitio, sobre la escena de la figura'],
+  ['figura-tenue', 'escena-de-la-figura', TEXTO, 'la leyenda de la carga, sobre la escena de la figura'],
   // WP-CATALOGO-VISUAL (etapa 2): las zonas musculares sobre el maniquí, su muestra en la lista de zonas y el rótulo de
   // cada vista, sobre la escena.
   ['zona-principal', 'figura-cuerpo', NO_TEXTO, 'zona principal (llena) sobre el maniquí'],
@@ -353,7 +358,8 @@ test('la fórmula de contraste es la de WCAG 2.2', () => {
 
 test('website · apariencia «Claro», todas las pantallas', () => {
   const { claro } = temasWeb();
-  verificar(claro, [...PARES_WEB, ...PARES_FIGURA, ...PARES_GRAFICO], 'claro');
+  // 7/12: en Claro, el contorno del maniquí separa el cuerpo de la escena (en Azul noche es del color de la escena).
+  verificar(claro, [...PARES_WEB, ...PARES_FIGURA, ...PARES_GRAFICO, ['figura-contorno', 'escena-de-la-figura', NO_TEXTO, 'contorno del maniquí sobre la escena de la figura']], 'claro');
 });
 
 test('website · apariencia «Azul noche», todas las pantallas', () => {

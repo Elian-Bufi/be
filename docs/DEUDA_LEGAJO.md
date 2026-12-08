@@ -11056,3 +11056,39 @@ vuelven a dibujar con el acceso de cada momento. La revisión es inmutable y la 
 - **Una errata que queda:** el comentario del encabezado de la migración `20261207150000_informe_de_revision` perdió la
   «b» de «borrador» y la «v» de «version» (se escribió con un script que las tomó como caracteres de control). Es solo el
   comentario; la migración ya está aplicada y no se toca.
+
+---
+
+## DL-237 — El informe de la revisión en la app de la persona, y su recap hecho en el teléfono
+
+**Prioridad:** alta (pedido del 7/12, ruta al 18/12) · DL-236 (el informe y la familia INF) · RF-INF-18 · RD-01 · RD-05 ·
+**Estado:** programada en `app/informe-de-revision`, sin integrar · **a ratificar por Dirección.**
+
+**Qué se pidió.** La persona ve su revisión registrada como informe (tableros 10 «App» y 11 «Recap» del lienzo) y puede
+guardar o compartir las imágenes del recap que configuró el profesional.
+
+**Lo programado.**
+- La APK declara `review-report-1`. Si la revisión trae `report`, lee el informe con API-INF-07 y lo muestra en lugar de
+  las secciones de siempre: «En resumen» (la interpretación), los hallazgos deslizables, «Lo que decidimos» y la próxima
+  revisión. Si el informe no se puede leer, la revisión se ve como antes.
+- **El gráfico compacto de un hallazgo es la cinta del período con sus tramos y sus puntos** (RD-01), cada uno con su
+  letra; tocar la letra resalta su tramo. Los valores de cada día no se dibujan en el teléfono: los dibujan el website y
+  el PDF, con las operaciones de Analizar. Así un día sin registro nunca se ve como cero, y la APK no suma una lectura más
+  por gráfico. «Ver como tabla» lo dice en texto, y la cinta tiene su descripción para TalkBack.
+- «Lo que decidimos» lleva, debajo del resultado, la frase que dice qué significa para el plan (la misma de la revisión sin
+  informe). Con informe, los hallazgos reemplazan a los gráficos adjuntos con sus notas (DL-220); sin informe, o si no se
+  puede leer (con «Reintentar»), la revisión sigue como antes, con ellos.
+- La figura muestra sus medidas (la de ahora y la anterior, «sin dato» si falta). Las fotos dicen su estado, también
+  «Foto retirada»; el visor es de `app/fotos-de-chequeo`.
+- **El recap se genera en el teléfono** (`react-native-view-shot`), al tamaño real (1080 × 1920 o 1080 × 1350), y cada
+  imagen se comparte con el menú del sistema (`expo-sharing`), que también ofrece guardarla. **Por qué no pedírselas a la
+  web:** el website no tiene una página del recap para la persona, y armarla sumaba una ruta pública con sesión de
+  persona; en el teléfono alcanzan dos módulos de Expo y el mismo armado de pantallas (`informe-en-la-app.ts`).
+- Las pantallas: la portada, un hallazgo elegido por pantalla (con su frase o su título) y «Lo que sigue». Fondo navy con
+  resplandores y grano, tarjetas de vidrio, una idea por pantalla y, en las historias, nada en los 250 px de arriba ni de
+  abajo. Sin fotos ni medidas del cuerpo, y sin las pantallas de progreso.
+
+**A ratificar por Dirección.**
+1. La cinta del período como gráfico compacto en la app, sin los valores de cada día.
+2. El recap hecho en el teléfono, una imagen por vez en el menú de compartir.
+3. Que el recap de la app no lleve fotos, medidas ni progreso por ahora.
