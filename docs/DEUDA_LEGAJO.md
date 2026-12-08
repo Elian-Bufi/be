@@ -10892,9 +10892,9 @@ extiende la sesión.
   mismo teléfono con dos pedidos a la vez, y responde un conflicto que se reintenta (409 `RESOURCE_CONFLICT`), sin
   revocar. En la APK, además, toda renovación (también la de la apertura) pasa por un solo camino: con el mismo secreto
   nunca salen dos siguientes distintos, y las escrituras de la credencial van de a una (segunda revisión del PR 378).
-  Tras un 409, la APK nunca vuelve a mandar el par perdedor: adopta lo guardado solo si su secreto vigente es el
-  siguiente que acaba de mandar; si no (por ejemplo, un almacenamiento atrasado), deja de renovar en ese ciclo y el
-  próximo intento sale desde el secreto vigente en memoria con un siguiente nuevo (cuarta revisión). Una
+  La APK recuerda los secretos que ya dejó atrás en esta ejecución y nunca manda un pedido desde uno de ellos. Tras un
+  409 adopta lo guardado si su secreto no es uno de esos (el ganador, un sucesor que no conocía); si lo es (un
+  almacenamiento atrasado) o no hay nada, no renueva en ese ciclo y el próximo vuelve a leer lo guardado (cuarta revisión). Una
   rotación exitosa se guarda siempre, aunque quien la pidió ya no esté; solo cerrar sesión la frena, y el borrado va por
   la misma fila que las escrituras (tercera revisión del PR 378).
 - **Vencimientos.** 7 días sin renovar (`VENTANA_DE_INACTIVIDAD_DE_LA_APK_MS`) o el **tope absoluto de 90 días desde el

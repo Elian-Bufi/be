@@ -138,10 +138,17 @@ export async function renovarUnaVez(
     readonly temporizador: TemporizadorDeDemora;
     readonly ahoraMs: () => number;
     readonly yaRepetida?: boolean;
+    /**
+     * Revisión del PR 378: los secretos que este teléfono ya dejó atrás en esta ejecución (rotados por él, o por otro
+     * pedido que ganó con un 409). Nunca sale un pedido desde uno de ellos.
+     */
+    readonly superados?: Set<string>;
   },
 ): Promise<DesenlaceDeLaRenovacion> {
   const r = credencial.renovacion;
   if (!r) return { tipo: 'no-valida' };
+  // Un secreto que ya quedó atrás no se presenta: se toma lo que haya guardado de nuevo, o se espera al próximo ciclo.
+  if (o.superados?.has(r.secreto)) return adoptarLoGuardado(credencial, deps, o);
   let conSiguiente = credencial;
   if (!r.siguiente) {
     conSiguiente = { ...credencial, renovacion: { ...r, siguiente: deps.nuevoSecreto() } };
@@ -159,8 +166,13 @@ export async function renovarUnaVez(
     ahoraMs: o.ahoraMs,
     sigueVigente: o.sigueVigente,
   });
-  if (esRenovacionSimultanea(respuesta)) return trasUnConflicto(credencial, siguiente!, deps, o);
+  if (esRenovacionSimultanea(respuesta)) {
+    o.superados?.add(secreto);
+    return adoptarLoGuardado(credencial, deps, o);
+  }
   const d = desenlaceDeLaRespuesta(conSiguiente, respuesta);
+  // El secreto presentado quedó atrás: el siguiente pasa a ser el vigente.
+  if (d.tipo === 'renovada') o.superados?.add(secreto);
   // Revisión del PR 378: «renovada», pero con un token que según la hora del servidor ya venció (una API anterior repetía
   // el acceso de la renovación perdida). No sirve para nada: se renueva otra vez, una sola, desde el secreto que acaba de
   // quedar vigente. Esa renovación guarda su propio par antes de mandarlo.
@@ -173,26 +185,22 @@ export async function renovarUnaVez(
 }
 
 /**
- * Revisión del PR 378: otra renovación del mismo secreto ganó (409). El par perdedor nunca se vuelve a mandar. Se lee lo
- * guardado y se adopta solo la credencial cuyo secreto vigente es el `siguiente` que se acaba de mandar; cualquier otra
- * (por ejemplo, un almacenamiento atrasado) no se toma. Si no aparece, se deja de renovar en este ciclo: la credencial en
- * memoria queda sin su siguiente, y el próximo intento sale desde su secreto vigente con un siguiente nuevo.
+ * Revisión del PR 378: otra renovación del mismo secreto ganó (409), o el secreto en memoria ya quedó atrás. Se lee lo
+ * guardado y se adopta la credencial si su secreto no es uno que este teléfono ya dejó atrás (`superados`): ese es el
+ * ganador, un sucesor que no conocíamos. Si es uno de ellos (un almacenamiento atrasado) o no hay nada, no se renueva en
+ * este ciclo y no sale ningún pedido: el próximo vuelve a leer lo guardado, que para entonces puede tener al ganador.
  */
-async function trasUnConflicto(
-  credencial: CredencialGuardada,
-  siguiente: string,
-  deps: DependenciasDeLaRenovacion,
-  o: Parameters<typeof renovarUnaVez>[2],
-): Promise<DesenlaceDeLaRenovacion> {
+async function adoptarLoGuardado(credencial: CredencialGuardada, deps: DependenciasDeLaRenovacion, o: Parameters<typeof renovarUnaVez>[2]): Promise<DesenlaceDeLaRenovacion> {
   const esperar = deps.esperar ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const superados = o.superados ?? new Set<string>([credencial.renovacion?.secreto ?? '']);
   for (let i = 0; i < LECTURAS_TRAS_UN_CONFLICTO; i++) {
     const guardada = deps.leer ? await deps.leer().catch(() => null) : null;
-    if (guardada?.identidadId === credencial.identidadId && guardada.renovacion?.secreto === siguiente) return { tipo: 'renovada', credencial: guardada, fechaDelServidor: null };
+    if (guardada?.identidadId === credencial.identidadId && guardada.renovacion && !superados.has(guardada.renovacion.secreto)) {
+      return { tipo: 'renovada', credencial: guardada, fechaDelServidor: null };
+    }
     await esperar(ENTRE_LECTURAS_TRAS_UN_CONFLICTO_MS);
   }
-  const sinSiguiente: CredencialGuardada = { ...credencial, ...(credencial.renovacion ? { renovacion: { ...credencial.renovacion, siguiente: null } } : {}) };
-  if (o.sigueVigente()) await deps.guardar(sinSiguiente).catch(() => false);
-  return { tipo: 'pasajera', causa: 'otra', credencial: sinSiguiente };
+  return { tipo: 'pasajera', causa: 'otra', credencial };
 }
 /** Si un token ya venció según la hora del servidor (la cabecera `Date` de la respuesta). Sin ella, no se afirma. */
 function yaVencio(expiresAt: string, fechaDelServidor: string | null | undefined): boolean {
@@ -294,6 +302,8 @@ export function crearRenovador(
   let ultima: { readonly secreto: string; readonly desenlace: DesenlaceDeLaRenovacion } | null = null;
   /** Cuándo salió el último pedido (reloj monotónico). */
   let ultimoPedido = Number.NEGATIVE_INFINITY;
+  /** Los secretos que este teléfono ya dejó atrás en esta ejecución: nunca sale un pedido desde ellos. */
+  const superados = new Set<string>();
   /** Cuándo vence cada token que llegó en este proceso, en el reloj monotónico (con la vigencia del servidor). */
   const vencimientos = new Map<string, number>();
 
@@ -313,7 +323,7 @@ export function crearRenovador(
     if (ultima?.secreto === secreto) return Promise.resolve(ultima.desenlace);
     ultimoPedido = deps.ahoraMs();
     const generacionDelAlmacen = delAlmacen;
-    const desenlace = renovarUnaVez(credencial, depsEnOrden, { ...o, sigueVigente: () => generacionDelAlmacen === delAlmacen })
+    const desenlace = renovarUnaVez(credencial, depsEnOrden, { ...o, sigueVigente: () => generacionDelAlmacen === delAlmacen, superados })
       .then((d) => {
         if (d.tipo === 'renovada') {
           ultima = { secreto, desenlace: d };
@@ -440,6 +450,7 @@ export function crearRenovador(
     vuelo = null;
     ultima = null;
     vencimientos.clear();
+    superados.clear();
   }
 
   /**

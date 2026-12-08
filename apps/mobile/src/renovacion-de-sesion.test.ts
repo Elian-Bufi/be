@@ -371,30 +371,36 @@ describe('DL-229 · el renovador', () => {
     expect(x.guardadas.map((g) => g.renovacion?.secreto)).toEqual([S1, S2]);
   });
 
-  test('revisión del PR 378: tras un conflicto (409) se adopta solo la credencial del siguiente mandado; un almacenamiento atrasado, no', async () => {
+  test('revisión del PR 378: tras un 409 se adopta el ganador (un sucesor desconocido) y la siguiente renovación sale desde él', async () => {
     const sinEsperar = async () => undefined;
-    // 1. Lo guardado tiene como vigente el siguiente que se acaba de mandar (S2): se sigue con esa.
-    const conS2 = credencial({ token: 'token-de-s2', renovacion: { secreto: S2, renovableHasta: 'x', siguiente: null } });
-    const uno = dependencias([() => rechazo(409, 'RESOURCE_CONFLICT')]);
-    expect(await renovarUnaVez(credencial(), { ...uno.deps, leer: async () => conS2, esperar: sinEsperar }, opciones)).toMatchObject({ tipo: 'renovada', credencial: { token: 'token-de-s2' } });
-    expect(uno.pedidos).toEqual([{ secreto: S1, siguiente: S2 }]);
-    // 2. Almacenamiento atrasado: (A, B) guardado y C en memoria. No se adopta (A, B): se deja de renovar en este ciclo y el
-    //    próximo intento sale desde C con un siguiente nuevo, nunca con el par que dio 409.
+    const GANADOR = 'w'.repeat(43);
+    const delGanador = credencial({ token: 'token-del-ganador', renovacion: { secreto: GANADOR, renovableHasta: 'x', siguiente: null } });
+    const superados = new Set<string>();
+    const x = dependencias([() => rechazo(409, 'RESOURCE_CONFLICT'), () => aceptada('token-nuevo', T0)]);
+    const d = await renovarUnaVez(credencial(), { ...x.deps, leer: async () => delGanador, esperar: sinEsperar }, { ...opciones, superados });
+    expect(d).toMatchObject({ tipo: 'renovada', credencial: { token: 'token-del-ganador' } });
+    expect(superados.has(S1)).toBe(true);
+    if (d.tipo !== 'renovada') return;
+    await renovarUnaVez(d.credencial, { ...x.deps, esperar: sinEsperar }, { ...opciones, superados });
+    expect(x.pedidos.map((p) => p.secreto)).toEqual([S1, GANADOR]);
+  });
+
+  test('revisión del PR 378: tras un 409 con el almacenamiento atrasado (A, B guardado y C en memoria) no se adopta ni sale ningún pedido desde un secreto superado', async () => {
+    const sinEsperar = async () => undefined;
     const A = 'h'.repeat(43);
     const B = 'i'.repeat(43);
     const C = 'j'.repeat(43);
+    const superados = new Set<string>([A, B]);
     const atrasada = credencial({ token: 'token-viejo', renovacion: { secreto: A, renovableHasta: 'x', siguiente: B } });
     const enMemoria = credencial({ token: 'token-de-c', renovacion: { secreto: C, renovableHasta: 'x', siguiente: null } });
-    const dos = dependencias([() => rechazo(409, 'RESOURCE_CONFLICT'), () => aceptada('token-nuevo', T0)]);
-    const d = await renovarUnaVez(enMemoria, { ...dos.deps, leer: async () => atrasada, esperar: sinEsperar }, opciones);
-    expect(d).toMatchObject({ tipo: 'pasajera', credencial: { token: 'token-de-c', renovacion: { secreto: C, siguiente: null } } });
-    expect(dos.pedidos).toEqual([{ secreto: C, siguiente: S2 }]);
+    const x = dependencias([() => rechazo(409, 'RESOURCE_CONFLICT')]);
+    const d = await renovarUnaVez(enMemoria, { ...x.deps, leer: async () => atrasada, esperar: sinEsperar }, { ...opciones, superados });
+    expect(d).toMatchObject({ tipo: 'pasajera', credencial: { token: 'token-de-c' } });
+    expect(superados.has(C)).toBe(true);
+    // El próximo ciclo vuelve a leer lo guardado, sigue atrasado: no sale ningún pedido desde C (ni desde A).
     if (d.tipo !== 'pasajera') return;
-    await renovarUnaVez(d.credencial, { ...dos.deps, leer: async () => atrasada, esperar: sinEsperar }, opciones);
-    expect(dos.pedidos).toEqual([
-      { secreto: C, siguiente: S2 },
-      { secreto: C, siguiente: S3 },
-    ]);
+    expect((await renovarUnaVez(d.credencial, { ...x.deps, leer: async () => atrasada, esperar: sinEsperar }, { ...opciones, superados })).tipo).toBe('pasajera');
+    expect(x.pedidos).toEqual([{ secreto: C, siguiente: S2 }]);
   });
   test('revisión del PR 378: una rotación exitosa se guarda aunque quien la pidió ya no esté (un «Reintentar»)', async () => {
     let soltar: ((r: Resultado<RenovarSesionResponse>) => void) | null = null;
