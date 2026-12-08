@@ -24,6 +24,17 @@ const ZONA = 'America/Argentina/Buenos_Aires';
 const instante = (fecha, hora) => new Date(`${fecha}T${hora}:00-03:00`);
 const UMBRAL_DE_ESPERA_S = 3;
 const PAUSA_ENTRE_PASOS_MS = Number(process.env.BE_SIMULACRO_PAUSA_S ?? 0) * 1000;
+/**
+ * El entorno propio de la API del simulacro (lo aplica correr.mjs; el límite de producción no cambia).
+ * - El límite de consultas protegidas por cuenta (120 por minuto en producción) sube a 1200 solo en esta API de usar y
+ *   tirar: el recorrido automático toca y lee mucho más rápido que una persona y, desde el 3/12, a esa velocidad pasaba
+ *   el cupo en la revisión (paso 11) y cortaba la corrida. El límite no se prueba acá (lo prueban las de integración) y el
+ *   informe sigue midiendo el pico de pedidos por minuto contra los 120 de producción, para ver si la web lee de más.
+ * - El informe de revisión (DL-236), apagado a propósito: la demo es la revisión de hoy, aunque la máquina lo tenga
+ *   prendido en su entorno.
+ */
+export const LIMITE_DE_PRODUCCION_POR_MINUTO = 120;
+export const ENTORNO_DEL_SIMULACRO = { RATE_LIMIT_CONSULTA_PROTEGIDA_MAX: '1200', BE_INFORME_DE_REVISION: 'apagado' };
 const segundos = (ms) => Math.round(ms / 100) / 10;
 const conComa = (n) => String(n).replace('.', ',');
 
@@ -359,7 +370,7 @@ export async function simulacro({ p, d, salida }) {
         await p.waitForFunction((n) => document.querySelector('#titulo-asesorado')?.textContent?.includes(n), { timeout: ESPERA }, nueva.nombre);
         await p.waitForNetworkIdle({ idleTime: 400, timeout: ESPERA }).catch(() => {});
       });
-      await elemento(p, 'section.area a.area__abrir');
+      await elemento(p, 'section.area a.area__titulo-enlace');
       const areas = await p.$$eval('section.area h2', (es) => es.map((e) => e.textContent.trim()));
       obs.push(`La ficha muestra las tarjetas: ${areas.join(', ')}.`);
       return obs;
@@ -504,7 +515,7 @@ export async function simulacro({ p, d, salida }) {
         obs.push(`Desde la tarjeta de Entrenamiento de la ficha: «${textoDeEmpezar}».`);
         await empezar.asElement().click();
       } else {
-        const enlace = await siEsta(p, 'section.area a.area__abrir', 'Abrir Entrenamiento');
+        const enlace = await siEsta(p, 'section.area a.area__titulo-enlace', 'Entrenamiento');
         if (enlace) await enlace.click();
         else {
           obs.push('No encontré cómo entrar a Entrenamiento desde la ficha: fui por la dirección.');
@@ -649,7 +660,7 @@ export async function simulacro({ p, d, salida }) {
       // A Nutrición › Registros, como el presentador: la ficha y la tarjeta de Nutrición.
       await clic(p, '.marco-del-area__volver');
       await esperarCamino(p, '/pro/advisees');
-      const enlace = await siEsta(p, 'section.area a.area__abrir', 'Abrir Nutrición');
+      const enlace = await siEsta(p, 'section.area a.area__titulo-enlace', 'Nutrición');
       if (enlace) await enlace.click();
       else {
         obs.push('No encontré un enlace a Nutrición en su tarjeta de la ficha: fui por la dirección.');
@@ -680,7 +691,7 @@ export async function simulacro({ p, d, salida }) {
       const obs = [];
       await clic(p, '.marco-del-area__volver');
       await esperarCamino(p, '/pro/advisees');
-      const enlace = await siEsta(p, 'section.area a.area__abrir', 'Abrir Entrenamiento');
+      const enlace = await siEsta(p, 'section.area a.area__titulo-enlace', 'Entrenamiento');
       if (enlace) await enlace.click();
       else await p.goto(area('training', nueva.id), { waitUntil: 'networkidle2' });
       await esperarCamino(p, '/pro/advisees/training');
@@ -712,7 +723,7 @@ export async function simulacro({ p, d, salida }) {
         await p.waitForNetworkIdle({ idleTime: 400, timeout: ESPERA }).catch(() => {});
       });
       await capturas(p, salida, 'simulacro-10a-ficha-con-historia', { clave: true });
-      const enlace = await siEsta(p, 'section.area a.area__abrir', 'Abrir Nutrición');
+      const enlace = await siEsta(p, 'section.area a.area__titulo-enlace', 'Nutrición');
       if (enlace) await enlace.click();
       else await p.goto(area('nutrition', h.id, 'resumen'), { waitUntil: 'networkidle2' });
       await esperarCamino(p, '/pro/advisees/nutrition');
@@ -864,7 +875,10 @@ function escribirInforme(salida, b) {
     '',
     '## Consultas de la web a la API',
     '',
-    `El pico en un minuto fue de ${pico} pedidos (desde el paso ${b.pedidos[desde]?.paso ?? '—'}), a la velocidad del recorrido automático. El límite de «consultas protegidas» de la API es 120 por minuto por cuenta (RATE_LIMIT_CONSULTA_PROTEGIDA_MAX): las lecturas de la ficha y de las áreas lo consumen.`,
+    `El pico en un minuto fue de ${pico} pedidos (desde el paso ${b.pedidos[desde]?.paso ?? '—'}), a la velocidad del recorrido automático. El límite de «consultas protegidas» de la API es ${LIMITE_DE_PRODUCCION_POR_MINUTO} por minuto por cuenta en producción (RATE_LIMIT_CONSULTA_PROTEGIDA_MAX): las lecturas de la ficha y de las áreas lo consumen. En el simulacro ese límite está subido (ver ENTORNO_DEL_SIMULACRO), así que un pico por encima no corta la corrida: hay que leerlo acá.`,
+    ...(pico > LIMITE_DE_PRODUCCION_POR_MINUTO
+      ? ['', `**A tener en cuenta:** a la velocidad del recorrido, el pico pasa los ${LIMITE_DE_PRODUCCION_POR_MINUTO} por minuto de producción. Una persona va más lento, pero si la demo se hace rápido contra el servidor real, puede aparecer «Hubo muchas consultas seguidas».`]
+      : []),
     '',
     '| Paso | Pedidos |',
     '|---|---:|',
