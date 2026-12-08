@@ -28443,7 +28443,7 @@ html:has(.estacion:not([data-en-el-asistente])) {
 
 /* ─── RR-30 a RR-33 (WP-RESUMEN-Y-REVISIONES): la silueta de la última toma en los resúmenes ─────────────────────
    El cuerpo recortado a su caja sobre la escena plana de la carga, los valores en HTML a los costados, unidos a su sitio
-   por una guía. Un solo color para todos los sitios (el gris, para los de la cara de atrás): ubica, no califica. Todo
+   por una guía. Un solo color para todos los sitios (el gris, para los de la cara de atrás). Todo
    con los tokens de la figura, que cambian con el tema. */
 .silueta {
   display: grid;

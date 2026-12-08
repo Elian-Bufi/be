@@ -12,7 +12,7 @@
  *   para él. Pasar por un valor, o llegar con el foco, marca su sitio y su guía.
  * - **Los valores van en HTML,** con la letra de la página, al costado del cuerpo; con poco ancho, en una lista debajo
  *   de la figura. «Ver la lámina» abre la lámina completa de la última toma.
- * - Ubica, no califica: un solo color, la diferencia con su signo y su unidad.
+ * - Un solo color, la diferencia con su signo y su unidad: lo que significa depende del objetivo de la persona.
  */
 import { COPY_ANTROPOMETRIA as C, type EncuadreEnSerie, type FamiliaDeLaLamina, type SexoDeLaLamina } from '@be/domain';
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -163,7 +163,6 @@ export function SiluetaDeLasTomas({
           <Icono nombre="analizar" tamano={15} />
           Ver la evolución
         </Enlace>
-        <span className="nota">Ubica cada medida en el cuerpo: no califica ningún valor.</span>
       </p>
     </div>
   );

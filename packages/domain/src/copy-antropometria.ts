@@ -216,7 +216,7 @@ export const COPY_ANTROPOMETRIA = {
   lamina: 'Lámina',
   verLamina: 'Ver lámina',
   explicacionDeLamina:
-    'La lámina arma una imagen con los datos registrados: ubica cada medida sobre la figura y no califica ningún valor. Los datos completos siguen en el detalle de cada toma.',
+    'La lámina arma una imagen con los datos registrados: ubica cada medida sobre la figura. Los datos completos siguen en el detalle de cada toma.',
   laminaModo: 'Modo',
   laminaEncuadre: 'Encuadre',
   laminaTema: 'Tema de la lámina',

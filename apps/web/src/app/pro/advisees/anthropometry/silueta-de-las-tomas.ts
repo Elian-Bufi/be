@@ -10,7 +10,7 @@
  *   costado, con la letra de la página; una guía une cada valor con su sitio.
  * - **Solo la última toma y la anterior,** y solo los sitios que la última midió: la silueta responde «¿cómo está hoy y
  *   qué cambió desde la toma anterior?». Lo demás está en Evolución y en la lámina.
- * - **Ubica, no califica:** un solo color para todos los sitios; la diferencia, con su signo y su unidad. Solo se restan
+ * - **Un solo color** (lo que significa depende del objetivo de la persona): para todos los sitios; la diferencia, con su signo y su unidad. Solo se restan
  *   valores del mismo protocolo, método y unidad (REG-06-162); si no, «No comparables».
  * - La figura (hombre o mujer) la elige el profesional y no se guarda (RR-D1; DL-111): nada de este módulo la deduce.
  *
