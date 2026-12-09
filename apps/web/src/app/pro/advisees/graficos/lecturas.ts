@@ -2,7 +2,7 @@
 
 /**
  * Las lecturas de los gráficos (WP-GRAFICOS fase 2, DL-174). Todas van a la API, que decide con el PDP en cada una: no
- * hay caché de datos de salud en el navegador. Todo pasa por `limitarLectura` (cuatro a la vez).
+ * hay caché de datos de salud en el navegador. Todo pasa por `limitarLectura` (diez a la vez).
  *
  * - `leerSerieDelCatalogo` despacha por la fuente de la serie: una proyección (con el adaptador de la fuerza cuando la
  *   clave es la de la estimación) o el contexto de revisión (lo indicado del entrenamiento: API-TRN-21 en tramos de 92

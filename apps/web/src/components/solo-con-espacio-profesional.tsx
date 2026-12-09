@@ -16,6 +16,7 @@ import { INICIO_DE_LA_PERSONA } from '../lib/copy';
 import { useRoles } from '../lib/roles';
 import { useSesion } from '../lib/sesion';
 import { Encabezado } from './encabezado';
+import { adelantarElSegundoFactor } from './segundo-factor-del-profesional';
 import { Cargando } from './estados';
 
 export const TE_LLEVAMOS_A_TU_INICIO = 'Tu cuenta todavía no tiene el Espacio profesional: te llevamos a tu Inicio…';
@@ -25,6 +26,16 @@ export function SoloConEspacioProfesional({ children }: { children: ReactNode })
   const { sesion } = useSesion();
   const { lectura } = useRoles();
   const sinEspacio = lectura.tipo === 'listo' && !lectura.roles.esProfesional;
+  const token = sesion?.token ?? null;
+
+  // La carga rápida (2026-12-09; revisión del PR 389): las tres compuertas de `/pro` preguntaban una detrás de otra (los
+  // roles, lo que falta para seguir, el segundo factor). Con los roles leídos y solo si la cuenta es profesional, el
+  // segundo factor se pide a la vez que «Antes de seguir» pregunta lo suyo (esa compuerta se monta en este mismo momento,
+  // así que adelantarla no ganaría nada). Cada compuerta sigue decidiendo con su propia respuesta, en el mismo orden.
+  const esProfesional = lectura.tipo === 'listo' && lectura.roles.esProfesional;
+  useEffect(() => {
+    if (token && esProfesional) adelantarElSegundoFactor(token);
+  }, [token, esProfesional]);
 
   useEffect(() => {
     if (sinEspacio) router.replace(INICIO_DE_LA_PERSONA);

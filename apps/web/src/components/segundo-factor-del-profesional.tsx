@@ -41,6 +41,30 @@ const hora = (iso: string): string => horaDelDia(new Date(iso));
 /** La sesión a la que API-MFA-01 ya le dijo que puede seguir: con ella, esta pestaña no vuelve a preguntar. */
 let verificada: string | null = null;
 
+/**
+ * La carga rápida (2026-12-09; revisión del PR 389): la compuerta de afuera pide el estado apenas los roles dicen que la
+ * cuenta es profesional, mientras «Antes de seguir» pregunta lo suyo. La lectura adelantada se guarda hasta que esta
+ * compuerta la usa en su primera pregunta (una sola vez, y como mucho por un minuto); después, cada pregunta va a la API.
+ * No decide nada: decide esta compuerta, con esa respuesta, como siempre.
+ */
+let adelantado: { readonly token: string; readonly en: number; readonly promesa: ReturnType<typeof api.segundoFactorDeLaSesion> } | null = null;
+/** La sesión por la que esta compuerta ya preguntó: adelantar después no sirve (y quedaría sin usar). */
+let preguntadoPor: string | null = null;
+const VIGENCIA_DE_LO_ADELANTADO_MS = 60_000;
+
+export function adelantarElSegundoFactor(token: string): void {
+  if (token === verificada || token === preguntadoPor || adelantado?.token === token) return;
+  adelantado = { token, en: Date.now(), promesa: api.segundoFactorDeLaSesion(token) };
+}
+
+/** La lectura adelantada para esta sesión, si la hay y está fresca; se usa una sola vez. */
+function tomarLoAdelantado(token: string): ReturnType<typeof api.segundoFactorDeLaSesion> | null {
+  const a = adelantado;
+  adelantado = null;
+  preguntadoPor = token;
+  return a && a.token === token && Date.now() - a.en <= VIGENCIA_DE_LO_ADELANTADO_MS ? a.promesa : null;
+}
+
 type Lectura = { readonly para: string; readonly paso: PasoDelSegundoFactor };
 
 export function SegundoFactorDelProfesional({ children }: { children: ReactNode }) {
@@ -69,7 +93,7 @@ export function SegundoFactorDelProfesional({ children }: { children: ReactNode 
     if (!token || token === verificada) return;
     let vigente = true;
     setLectura(null);
-    void api.segundoFactorDeLaSesion(token).then((r) => {
+    void (tomarLoAdelantado(token) ?? api.segundoFactorDeLaSesion(token)).then((r) => {
       if (!vigente) return;
       const paso = pasoDelSegundoFactor(r);
       if (paso.tipo === 'sesion') {

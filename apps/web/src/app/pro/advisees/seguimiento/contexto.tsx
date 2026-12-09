@@ -8,7 +8,7 @@
  * - **Acceso actual (§3.A):** si una lectura dice que un área ya no está disponible, se avisa a la ficha, que vuelve a
  *   preguntar el estado de los vínculos y del resumen: el encabezado nunca dice «Activo» mientras el análisis dice «No
  *   disponible». Una falla de red no es una revocación: solo avisa la respuesta explícita de la API.
- * - **Lecturas de a pocas:** como mucho cuatro a la vez (`limitarLectura`): la ficha completa pide varias proyecciones y
+ * - **Lecturas de a pocas:** como mucho diez a la vez (`limitarLectura`): la ficha completa pide varias proyecciones y
  *   una base cargada responde mejor de a pocas que todas juntas.
  */
 import { usePathname, useSearchParams } from 'next/navigation';
@@ -190,11 +190,14 @@ export function ProveedorDeUnGrafico({
 
 // ─── Lecturas de a pocas ───────────────────────────────────────────────────────────────────────
 
-const LECTURAS_SIMULTANEAS = 4;
+// La carga rápida (2026-12-09): de cuatro a diez. Con cuatro, las lecturas de la ficha hacían fila de a cuatro y cada fila
+// sumaba una vuelta a Render (unos 260 ms como mínimo); la API de test responde en HTTP/2, sin el tope de seis conexiones
+// del navegador. Las lecturas iguales ya salen una sola vez (cliente-http), así que la ficha pide menos que antes.
+const LECTURAS_SIMULTANEAS = 10;
 let enCurso = 0;
 const enEspera: (() => void)[] = [];
 
-/** Corre una lectura cuando hay lugar: como mucho cuatro a la vez en toda la ficha. No guarda nada: solo ordena. */
+/** Corre una lectura cuando hay lugar: como mucho diez a la vez en toda la ficha. No guarda nada: solo ordena. */
 export async function limitarLectura<T>(leer: () => Promise<T>): Promise<T> {
   if (enCurso >= LECTURAS_SIMULTANEAS) await new Promise<void>((listo) => enEspera.push(listo));
   enCurso++;

@@ -544,13 +544,109 @@ export interface OpcionesDeCliente {
   readonly capacidades?: readonly CapacidadDeCliente[];
   /** fetch de la plataforma (inyectable en pruebas). */
   readonly fetch?: typeof fetch;
+  /**
+   * Lecturas compartidas (el website, PR de la carga rápida del 2026-12-09). Sin esta opción, cada lectura sale sola,
+   * como siempre (la APK). Con ella:
+   * - **En vuelo:** dos lecturas iguales (mismo GET, misma ruta con su consulta, misma sesión) que se piden a la vez
+   *   comparten un solo pedido y reciben la misma respuesta. No guarda nada: al llegar la respuesta, se suelta.
+   * - **Un recuerdo corto, solo de la cuenta:** una lectura que `recordar` acepta (las de la sesión y la cuenta, nunca
+   *   datos de salud: esos no se guardan en el navegador, DL-174) y que salió bien se reusa durante `recordarMs`, para
+   *   las compuertas que se montan una detrás de otra al cargar. Un error nunca se recuerda.
+   * - **Una escritura lo borra todo:** cualquier POST, PUT, PATCH o DELETE de este cliente olvida lo recordado al salir y
+   *   al volver, y una lectura que estaba en vuelo mientras tanto no queda recordada: después de guardar, se lee de nuevo.
+   */
+  readonly lecturasCompartidas?: { readonly recordarMs: number; readonly recordar: (ruta: string) => boolean };
+}
+
+/**
+ * Lo que recuerda el cliente de una lectura: su promesa, hasta cuándo vale (`null` mientras está en vuelo), cuántos se
+ * sumaron mientras estaba en vuelo y, si alguien más la va a usar, una instantánea tomada apenas llegó, antes de que
+ * quien la pidió primero pueda tocarla.
+ */
+interface LecturaCompartida {
+  readonly promesa: Promise<Resultado<unknown>>;
+  hasta: number | null;
+  unidos: number;
+  instantanea: Resultado<unknown> | null;
+}
+
+/**
+ * Una copia profunda del resultado, para que cada uno tenga la suya: si una pantalla ordena o cambia lo que recibió, no le
+ * cambia nada a otra (la revisión del PR 389). Sin `structuredClone` en la plataforma, o si algo no se puede copiar, el
+ * mismo objeto (como sin compartir: lo que cambia es solo quién más lo ve).
+ */
+function copiaDe<T>(r: Resultado<T>): Resultado<T> {
+  const clonar = (globalThis as { structuredClone?: <V>(v: V) => V }).structuredClone;
+  if (!clonar) return r;
+  try {
+    return clonar(r);
+  } catch {
+    return r;
+  }
+}
+
+/** Un número por esquema: dos llamadas a la misma ruta con esquemas distintos no comparten la lectura. */
+const NUMERO_DE_ESQUEMA = new WeakMap<object, number>();
+let ultimoNumeroDeEsquema = 0;
+function numeroDeEsquema(esquema: object | null): number {
+  if (esquema === null) return 0;
+  let n = NUMERO_DE_ESQUEMA.get(esquema);
+  if (n === undefined) {
+    n = ++ultimoNumeroDeEsquema;
+    NUMERO_DE_ESQUEMA.set(esquema, n);
+  }
+  return n;
 }
 
 export function crearClienteBe(opciones: OpcionesDeCliente) {
   const hacerFetch = opciones.fetch ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
   const capacidades = opciones.capacidades && opciones.capacidades.length > 0 ? valorDeCapacidades(opciones.capacidades) : null;
+  const compartidas = new Map<string, LecturaCompartida>();
+  /** Cuenta las escrituras: una lectura que vio cambiar este número mientras estaba en vuelo no se recuerda. */
+  let escrituras = 0;
 
-  async function llamar<S extends EsquemaDeContrato | null>(
+  function llamar<S extends EsquemaDeContrato | null>(
+    metodo: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+    ruta: string,
+    extra: { token?: string; cuerpo?: unknown; claveDeIdempotencia?: string; esquema: S; conCookies?: boolean },
+  ): Promise<Resultado<S extends EsquemaDeContrato ? SalidaDe<S> : null>> {
+    const compartir = opciones.lecturasCompartidas;
+    if (!compartir) return llamarALaApi(metodo, ruta, extra);
+    if (metodo !== 'GET') {
+      escrituras++;
+      compartidas.clear();
+      return llamarALaApi(metodo, ruta, extra).finally(() => {
+        escrituras++;
+        compartidas.clear();
+      });
+    }
+    const clave = `${extra.token ?? ''} ${extra.conCookies ? 'con-cookies' : ''} ${numeroDeEsquema(extra.esquema)} ${ruta}`;
+    const ahora = Date.now();
+    const recordada = compartidas.get(clave);
+    if (recordada && (recordada.hasta === null || recordada.hasta > ahora)) {
+      // Quien se suma recibe su propia copia de la instantánea, no el objeto de quien la pidió primero.
+      if (recordada.hasta === null) recordada.unidos++;
+      return recordada.promesa.then(() => copiaDe(recordada.instantanea as Resultado<unknown>)) as never;
+    }
+    for (const [k, l] of compartidas) if (l.hasta !== null && l.hasta <= ahora) compartidas.delete(k);
+    const antes = escrituras;
+    const promesa = llamarALaApi(metodo, ruta, extra);
+    const lectura: LecturaCompartida = { promesa, hasta: null, unidos: 0, instantanea: null };
+    compartidas.set(clave, lectura);
+    // Esta reacción se anota antes de devolver la promesa: corre antes que la de quien la pidió, y la instantánea sale
+    // intacta. Solo se toma si alguien más la va a usar (se sumó en vuelo, o se va a recordar).
+    const recordarla = compartir.recordar(ruta);
+    void promesa.then((r) => {
+      const seRecuerda = r.ok && escrituras === antes && recordarla;
+      lectura.instantanea = lectura.unidos > 0 || seRecuerda ? copiaDe(r) : r;
+      if (compartidas.get(clave) !== lectura) return;
+      if (seRecuerda) lectura.hasta = Date.now() + compartir.recordarMs;
+      else compartidas.delete(clave);
+    });
+    return promesa;
+  }
+
+  async function llamarALaApi<S extends EsquemaDeContrato | null>(
     metodo: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
     ruta: string,
     extra: {

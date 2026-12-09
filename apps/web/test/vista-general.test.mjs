@@ -206,7 +206,10 @@ test('10 · Entrenamiento: cada grupo con su detalle por músculo y la fuerza de
   assert.match(LECTURAS, /e\.exerciseKey\.startsWith\('e:'\) && e\.sessions > 0 \? \[\{ exerciseId: e\.exerciseKey\.slice\(2\), nombre: e\.name, sesiones: e\.sessions, estimable: entraEnLaEstimacion\(e\.exerciseKey\.slice\(2\)\) \}\]/);
   const fuerza = TARJETAS.slice(TARJETAS.indexOf('function FuerzaEstimada('), TARJETAS.indexOf('// ─── Antropometría'));
   assert.match(fuerza, /const mejores = mejorSerieDeCadaSemana\(eje, comparador\.ejecuciones, f\.exerciseId\);/);
-  assert.match(fuerza, /useComparador\(lectura, delGrafico, sinUnoRM\)/, 'el comparador, solo si hace falta');
+  // La carga rápida (Dirección, 2026-12-09): el comparador se lee de entrada, en paralelo con la fuerza, y no en cascada.
+  assert.match(fuerza, /useComparador\(lectura, delGrafico, comparadorDeLaTarjeta === null\)/, 'la fila lo lee solo si la tarjeta no se lo pasa');
+  assert.match(TARJETAS, /const comparador = useComparador\(lecturaDelComparador, periodoDelComparador, lectura\.tipo !== 'sin-acceso'\);/, 'la tarjeta lo lee de entrada, salvo sin acceso');
+  assert.match(TARJETAS, /<FuerzaEstimada fuerza=\{fuerza\} eje=\{eje\} onReintentar=\{recargarFuerza\} comparadorDeLaTarjeta=\{comparador\} \/>/);
   assert.match(GRAFICOS, /\{f\.tipo === '1RM' \? '1RM estimado' : 'mejor serie de cada semana'\}/);
   assert.doesNotMatch(GRAFICOS, /slice\(0, 19\)\}…/, 'sin «…»: el nombre salta de renglón');
   assert.match(CSS, /\.vg-fuerza__nombre \{\s*display: grid;\s*font-weight: 500;\s*overflow-wrap: anywhere;/);
