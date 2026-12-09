@@ -551,10 +551,44 @@ export interface OpcionesDeCliente {
   readonly lecturasCompartidas?: { readonly recordarMs: number; readonly recordar: (ruta: string) => boolean };
 }
 
-/** Lo que recuerda el cliente de una lectura: su promesa y hasta cuándo vale (`null` mientras está en vuelo). */
+/**
+ * Lo que recuerda el cliente de una lectura: su promesa, hasta cuándo vale (`null` mientras está en vuelo), cuántos se
+ * sumaron mientras estaba en vuelo y, si alguien más la va a usar, una instantánea tomada apenas llegó, antes de que
+ * quien la pidió primero pueda tocarla.
+ */
 interface LecturaCompartida {
   readonly promesa: Promise<Resultado<unknown>>;
   hasta: number | null;
+  unidos: number;
+  instantanea: Resultado<unknown> | null;
+}
+
+/**
+ * Una copia profunda del resultado, para que cada uno tenga la suya: si una pantalla ordena o cambia lo que recibió, no le
+ * cambia nada a otra (la revisión del PR 389). Sin `structuredClone` en la plataforma, o si algo no se puede copiar, el
+ * mismo objeto (como sin compartir: lo que cambia es solo quién más lo ve).
+ */
+function copiaDe<T>(r: Resultado<T>): Resultado<T> {
+  const clonar = (globalThis as { structuredClone?: <V>(v: V) => V }).structuredClone;
+  if (!clonar) return r;
+  try {
+    return clonar(r);
+  } catch {
+    return r;
+  }
+}
+
+/** Un número por esquema: dos llamadas a la misma ruta con esquemas distintos no comparten la lectura. */
+const NUMERO_DE_ESQUEMA = new WeakMap<object, number>();
+let ultimoNumeroDeEsquema = 0;
+function numeroDeEsquema(esquema: object | null): number {
+  if (esquema === null) return 0;
+  let n = NUMERO_DE_ESQUEMA.get(esquema);
+  if (n === undefined) {
+    n = ++ultimoNumeroDeEsquema;
+    NUMERO_DE_ESQUEMA.set(esquema, n);
+  }
+  return n;
 }
 
 export function crearClienteBe(opciones: OpcionesDeCliente) {
@@ -579,18 +613,27 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
         compartidas.clear();
       });
     }
-    const clave = `${extra.token ?? ''} ${extra.conCookies ? 'con-cookies' : ''} ${ruta}`;
+    const clave = `${extra.token ?? ''} ${extra.conCookies ? 'con-cookies' : ''} ${numeroDeEsquema(extra.esquema)} ${ruta}`;
     const ahora = Date.now();
     const recordada = compartidas.get(clave);
-    if (recordada && (recordada.hasta === null || recordada.hasta > ahora)) return recordada.promesa as never;
+    if (recordada && (recordada.hasta === null || recordada.hasta > ahora)) {
+      // Quien se suma recibe su propia copia de la instantánea, no el objeto de quien la pidió primero.
+      if (recordada.hasta === null) recordada.unidos++;
+      return recordada.promesa.then(() => copiaDe(recordada.instantanea as Resultado<unknown>)) as never;
+    }
     for (const [k, l] of compartidas) if (l.hasta !== null && l.hasta <= ahora) compartidas.delete(k);
     const antes = escrituras;
     const promesa = llamarALaApi(metodo, ruta, extra);
-    const lectura: LecturaCompartida = { promesa, hasta: null };
+    const lectura: LecturaCompartida = { promesa, hasta: null, unidos: 0, instantanea: null };
     compartidas.set(clave, lectura);
+    // Esta reacción se anota antes de devolver la promesa: corre antes que la de quien la pidió, y la instantánea sale
+    // intacta. Solo se toma si alguien más la va a usar (se sumó en vuelo, o se va a recordar).
+    const recordarla = compartir.recordar(ruta);
     void promesa.then((r) => {
+      const seRecuerda = r.ok && escrituras === antes && recordarla;
+      lectura.instantanea = lectura.unidos > 0 || seRecuerda ? copiaDe(r) : r;
       if (compartidas.get(clave) !== lectura) return;
-      if (r.ok && escrituras === antes && compartir.recordar(ruta)) lectura.hasta = Date.now() + compartir.recordarMs;
+      if (seRecuerda) lectura.hasta = Date.now() + compartir.recordarMs;
       else compartidas.delete(clave);
     });
     return promesa;

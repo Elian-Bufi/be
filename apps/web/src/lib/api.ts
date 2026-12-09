@@ -14,10 +14,11 @@ export const SEGUNDOS_QUE_SE_RECUERDA_UNA_LECTURA = 3;
 
 /**
  * Las únicas lecturas que se recuerdan esos segundos: las de la sesión y la cuenta que piden las compuertas de `/pro` y
- * `/account` y la campana, que se montan una detrás de otra al cargar, y los vínculos de la cuenta, que la ficha vuelve a
- * pedir cuando ellos mismos le acortan el período (TB-16). Ningún dato de salud (DL-174).
+ * `/account` y la campana, que se montan una detrás de otra al cargar. Ningún dato de salud (DL-174), y tampoco los
+ * vínculos: un vínculo recién revocado no puede verse «Activo» ni un instante (§3.A de seguimiento/contexto.tsx); esos solo
+ * comparten el pedido en vuelo.
  */
-export const LECTURAS_DE_LA_CUENTA: ReadonlySet<string> = new Set(['/me', '/me/pending-steps', '/me/second-factor', '/me/professional-access-request', '/me/news?limit=1', '/me/relationships']);
+export const LECTURAS_DE_LA_CUENTA: ReadonlySet<string> = new Set(['/me', '/me/pending-steps', '/me/second-factor', '/me/professional-access-request', '/me/news?limit=1']);
 
 // DL-165 (FR-08): el website lee y dibuja las versiones de formulario de formato 3; se despliega con la API. UF-05 (DL-169):
 // muestra en «Antes de seguir» la versión nueva de los términos y de la privacidad. DL-178: distingue las series de

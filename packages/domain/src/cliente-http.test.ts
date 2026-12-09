@@ -119,7 +119,9 @@ test('lecturas compartidas: dos lecturas iguales en vuelo salen una vez; una de 
   for (const l of llamadas) l.responder(200, LINEA_VACIA);
   const [ra, rb] = await Promise.all([a, b, deOtraSesion]);
   assert.equal(ra.ok, true);
-  assert.equal(ra, rb);
+  // La misma respuesta, pero cada uno con su copia.
+  assert.deepEqual(ra, rb);
+  assert.notEqual(ra, rb);
   await esperarUnTurno();
   // La línea de tiempo no está en `recordar`: llegada la respuesta, se suelta, y la próxima vuelve a la API (DL-174).
   void cliente.lineaDeTiempo('token', ASESORADO, FILTRO);
@@ -143,7 +145,7 @@ test('lecturas compartidas: lo de la cuenta se recuerda un rato; un error no, y 
   assert.equal((await segunda).ok, true);
   await esperarUnTurno();
   // Salió bien y `recordar` la acepta: dentro del rato, la misma respuesta sin ir a la API.
-  assert.equal(await cliente.lineaDeTiempo('token', ASESORADO, FILTRO), await segunda);
+  assert.deepEqual(await cliente.lineaDeTiempo('token', ASESORADO, FILTRO), await segunda);
   assert.equal(llamadas.length, 2);
   // Una escritura olvida lo recordado.
   const escritura = cliente.marcarNovedadesVistas('token', ['n1']);
@@ -154,6 +156,28 @@ test('lecturas compartidas: lo de la cuenta se recuerda un rato; un error no, y 
   await esperarUnTurno();
   assert.equal(llamadas.length, 4);
   assert.equal(llamadas[3]!.metodo, 'GET');
+});
+
+test('lecturas compartidas: lo que cambia quien la pidió primero no le llega a quien se sumó ni a lo recordado', async () => {
+  const { fetch, llamadas } = fetchControlado();
+  const cliente = crearClienteBe({ baseUrl: '/api/v1', superficie: 'WEB', fetch, lecturasCompartidas: { recordarMs: 60_000, recordar: () => true } });
+  const conUnaEntrada = { ...LINEA_VACIA, data: { ...LINEA_VACIA.data, totalMatching: 2 } };
+  const primera = cliente.lineaDeTiempo('token', ASESORADO, FILTRO).then((r) => {
+    // Quien la pidió primero la toca apenas llega (como un `sort` en el lugar).
+    if (r.ok) (r.datos.data as { totalMatching: number }).totalMatching = 99;
+    return r;
+  });
+  const sumada = cliente.lineaDeTiempo('token', ASESORADO, FILTRO);
+  await esperarUnTurno();
+  assert.equal(llamadas.length, 1);
+  llamadas[0]!.responder(200, conUnaEntrada);
+  const [r1, r2] = await Promise.all([primera, sumada]);
+  assert.equal(r1.ok && r1.datos.data.totalMatching, 99);
+  assert.equal(r2.ok && r2.datos.data.totalMatching, 2);
+  await esperarUnTurno();
+  const recordada = await cliente.lineaDeTiempo('token', ASESORADO, FILTRO);
+  assert.equal(recordada.ok && recordada.datos.data.totalMatching, 2);
+  assert.equal(llamadas.length, 1);
 });
 
 test('lecturas compartidas: una lectura que estaba en vuelo mientras se escribía no queda recordada', async () => {

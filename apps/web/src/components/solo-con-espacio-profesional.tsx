@@ -15,7 +15,6 @@ import { useEffect, type ReactNode } from 'react';
 import { INICIO_DE_LA_PERSONA } from '../lib/copy';
 import { useRoles } from '../lib/roles';
 import { useSesion } from '../lib/sesion';
-import { adelantarLoQueFalta } from './antes-de-seguir';
 import { Encabezado } from './encabezado';
 import { adelantarElSegundoFactor } from './segundo-factor-del-profesional';
 import { Cargando } from './estados';
@@ -29,14 +28,14 @@ export function SoloConEspacioProfesional({ children }: { children: ReactNode })
   const sinEspacio = lectura.tipo === 'listo' && !lectura.roles.esProfesional;
   const token = sesion?.token ?? null;
 
-  // La carga rápida (2026-12-09): las tres compuertas de `/pro` preguntaban una detrás de otra (los roles, lo que falta
-  // para seguir, el segundo factor). Las dos de adentro se piden ya, a la vez que los roles; cada compuerta sigue
-  // decidiendo con su propia lectura, en el mismo orden.
+  // La carga rápida (2026-12-09; revisión del PR 389): las tres compuertas de `/pro` preguntaban una detrás de otra (los
+  // roles, lo que falta para seguir, el segundo factor). Con los roles leídos y solo si la cuenta es profesional, el
+  // segundo factor se pide a la vez que «Antes de seguir» pregunta lo suyo (esa compuerta se monta en este mismo momento,
+  // así que adelantarla no ganaría nada). Cada compuerta sigue decidiendo con su propia respuesta, en el mismo orden.
+  const esProfesional = lectura.tipo === 'listo' && lectura.roles.esProfesional;
   useEffect(() => {
-    if (!token) return;
-    adelantarLoQueFalta(token);
-    adelantarElSegundoFactor(token);
-  }, [token]);
+    if (token && esProfesional) adelantarElSegundoFactor(token);
+  }, [token, esProfesional]);
 
   useEffect(() => {
     if (sinEspacio) router.replace(INICIO_DE_LA_PERSONA);

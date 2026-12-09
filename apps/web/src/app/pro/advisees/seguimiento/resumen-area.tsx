@@ -1006,7 +1006,8 @@ function TarjetaDeEntrenamiento({
   const { token, asesoradoId, sesionPerdida } = useSeguimiento();
   const lecturaDelComparador = useMemo(() => ({ token, asesoradoId, sesionPerdida }), [token, asesoradoId, sesionPerdida]);
   const periodoDelComparador = useMemo(() => ({ desde: eje.desde, hasta: eje.hasta, hoy: eje.hoy, desdeElVinculo: null }), [eje.desde, eje.hasta, eje.hoy]);
-  const comparador = useComparador(lecturaDelComparador, periodoDelComparador, true);
+  // Sin acceso a Entrenamiento, no se pide (la fila tampoco se dibuja).
+  const comparador = useComparador(lecturaDelComparador, periodoDelComparador, lectura.tipo !== 'sin-acceso');
   const comun = { formato, enlaceDe, eje, hoy };
   const corte = resumen.lastReview ? fechaCivil(resumen.lastReview.recordedAt, ZONA_DE_LA_FICHA) : null;
   const semanas = useMemo(() => (lectura.tipo === 'lista' ? semanasDeEntrenamiento(eje, lectura.datos) : null), [lectura, eje]);

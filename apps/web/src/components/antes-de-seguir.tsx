@@ -41,15 +41,6 @@ type Espacio = 'cuenta' | 'pro';
  */
 let sinPendientes: string | null = null;
 
-/**
- * La carga rápida (2026-12-09): la compuerta de afuera (`SoloConEspacioProfesional`) pide esto apenas hay sesión, a la vez
- * que los roles, en lugar de esperar a montarse. No decide nada: cuando esta compuerta se monta, hace su lectura de
- * siempre, que el cliente comparte con la que ya salió (`lecturasCompartidas`).
- */
-export function adelantarLoQueFalta(token: string): void {
-  if (token !== sinPendientes) void api.loQueFaltaParaSeguir(token);
-}
-
 /** Lo que respondió API-ACC-07 y para qué sesión: una respuesta de otra sesión no cuenta. */
 type Lectura = { readonly para: string; readonly paso: PasoQueSigue };
 

@@ -211,9 +211,10 @@ describe('TEST-RF-023 — cada parte ve solo lo propio, coherente con la autoriz
     await dashboard(app, pn, a01.id).expect(200);
   });
 
-  it('La carga rápida (2026-12-09): los vínculos de una página se arman a la vez y salen en el orden de siempre, cada uno con lo suyo', async () => {
+  it('La carga rápida (2026-12-09): los vínculos de una página se arman de a cinco y salen en el orden de siempre, cada uno con lo suyo', async () => {
     const pn = await prepararProfesional(app, 'carga-rapida', ['NUTRICION']);
-    const personas = await Promise.all(['a', 'b', 'c', 'd'].map((e) => prepararAsesorado(app, `carga-rapida-${e}`, { a3: true })));
+    // Siete: más de un grupo de cinco.
+    const personas = await Promise.all(['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((e) => prepararAsesorado(app, `carga-rapida-${e}`, { a3: true })));
     const vinculos: Awaited<ReturnType<typeof vinculoCompleto>>[] = [];
     for (const a of personas) vinculos.push(await vinculoCompleto(app, pn, a, 'NUTRICION'));
     // Uno con el consentimiento retirado: su acceso es otro, y tiene que quedar en su fila, no en la de al lado.
@@ -229,7 +230,7 @@ describe('TEST-RF-023 — cada parte ve solo lo propio, coherente con la autoriz
       cursor = pagina.page.nextCursor;
     } while (cursor);
     expect(entera.map((v) => v.relationshipId)).toEqual(deAUno);
-    expect(entera).toHaveLength(4);
+    expect(entera).toHaveLength(7);
     for (const [i, a] of personas.entries()) {
       const fila = entera.find((v) => v.relationshipId === vinculos[i]!.vinculoId);
       expect(fila?.advisee.identityId).toBe(a.id);

@@ -208,7 +208,7 @@ test('10 · Entrenamiento: cada grupo con su detalle por músculo y la fuerza de
   assert.match(fuerza, /const mejores = mejorSerieDeCadaSemana\(eje, comparador\.ejecuciones, f\.exerciseId\);/);
   // La carga rápida (Dirección, 2026-12-09): el comparador se lee de entrada, en paralelo con la fuerza, y no en cascada.
   assert.match(fuerza, /useComparador\(lectura, delGrafico, comparadorDeLaTarjeta === null\)/, 'la fila lo lee solo si la tarjeta no se lo pasa');
-  assert.match(TARJETAS, /const comparador = useComparador\(lecturaDelComparador, periodoDelComparador, true\);/, 'la tarjeta lo lee de entrada');
+  assert.match(TARJETAS, /const comparador = useComparador\(lecturaDelComparador, periodoDelComparador, lectura\.tipo !== 'sin-acceso'\);/, 'la tarjeta lo lee de entrada, salvo sin acceso');
   assert.match(TARJETAS, /<FuerzaEstimada fuerza=\{fuerza\} eje=\{eje\} onReintentar=\{recargarFuerza\} comparadorDeLaTarjeta=\{comparador\} \/>/);
   assert.match(GRAFICOS, /\{f\.tipo === '1RM' \? '1RM estimado' : 'mejor serie de cada semana'\}/);
   assert.doesNotMatch(GRAFICOS, /slice\(0, 19\)\}…/, 'sin «…»: el nombre salta de renglón');
