@@ -11390,5 +11390,9 @@ sin filtrar, las que más usa el profesional arriba.
 2. La clasificación de las 150 recetas del Recetario de BE (`clasificacion.csv`).
 3. «Las que más usa» = cuántas personas tienen la receta en la versión vigente de su plan con ese profesional.
 4. El tipo con que arranca el filtro, por el nombre de la comida.
-5. El buscador de «Mis recetas» y la vista del Recetario en `/pro/recipes` todavía no muestran los filtros (comparten la
-   lectura, no la pieza): queda para después.
+5. Los filtros en la dirección de `/pro/recipes`.
+
+**Los filtros en `/pro/recipes` (2026-12-09, rama `nutricion/filtros-en-recetas`).** «Mis recetas» y el Recetario de BE muestran
+el mismo buscador (por palabras) y la misma pieza de filtros que el cajón del plan. Los filtros viven en la dirección, con
+parámetros simples (`q`, `tipo`, `contiene` y `sin` con su nombre, `proteina`, `kcal-desde`, `kcal-hasta` y
+`orden=siempre`): abrir una receta, volver, cambiar de pestaña o recargar los conserva.
