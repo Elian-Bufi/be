@@ -38,7 +38,9 @@ async function medir(p, direccion) {
   };
   const alTerminar = (r) => {
     const x = pedidos.get(r);
-    if (x) x.hasta = performance.now();
+    if (!x) return;
+    x.hasta = performance.now();
+    x.estado = r.response()?.status() ?? 0;
   };
   p.on('request', alSalir);
   p.on('requestfinished', alTerminar);
@@ -51,18 +53,23 @@ async function medir(p, direccion) {
   const lista = [...pedidos.values()].sort((a, b) => a.desde - b.desde);
   for (const x of lista) x.nivel = 1 + Math.max(0, ...lista.filter((q) => q !== x && q.hasta !== null && q.hasta <= x.desde).map((q) => q.nivel ?? 0));
   const repetidos = Object.entries(Object.groupBy(lista, (x) => x.ruta)).filter(([, xs]) => xs.length > 1).map(([r, xs]) => `${r} ×${xs.length}`);
-  return { pedidos: lista.length, niveles: Math.max(0, ...lista.map((x) => x.nivel)), repetidos, detalle: lista.map((x) => `${x.nivel} ${x.ruta}`) };
+  const limitados = lista.filter((x) => x.estado === 429).length;
+  if (limitados > 0) throw new Error(`${limitados} pedidos respondieron 429 en ${direccion}: la medición no vale`);
+  return { pedidos: lista.length, niveles: Math.max(0, ...lista.map((x) => x.nivel)), repetidos, detalle: lista.map((x) => `${x.nivel} ${x.ruta} → ${x.estado}`) };
 }
 
 const mediana = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 
-let api = await arrancarApi({ salida });
+// Se mide la forma de la carga, no el limitador: con el límite de producción (120 consultas protegidas por minuto), tres
+// cargas seguidas de la ficha ya lo pasan y las respuestas 429 cortan las cascadas (la medición daría de menos).
+const entornoPropio = { RATE_LIMIT_CONSULTA_PROTEGIDA_MAX: '100000' };
+let api = await arrancarApi({ salida, entornoPropio });
 let web = null;
 let navegador = null;
 try {
   const { estado, demo } = await cuentas(nuevaCorrida(), ['simulacro']);
   await api.parar();
-  api = await arrancarApi({ demoProfesionales: demo, salida });
+  api = await arrancarApi({ demoProfesionales: demo, salida, entornoPropio });
   await datos(estado);
   web = await servirWeb();
   const d = estado.simulacro;
@@ -70,7 +77,9 @@ try {
   const PANTALLAS = [
     ['Ficha · Resumen', `${WEB}/pro/advisees?id=${id}`],
     ['Inicio', `${WEB}/pro`],
-    ['Nutrición · Analizar', `${WEB}/pro/advisees/nutrition?id=${id}&vista=analizar`],
+    ['Ficha · Analizar', `${WEB}/pro/advisees?id=${id}&vista=analizar`],
+    // Nutrición no tiene una vista «analizar»: la dirección con `vista=analizar` abre su Resumen.
+    ['Nutrición · Resumen', `${WEB}/pro/advisees/nutrition?id=${id}`],
   ];
   navegador = await puppeteer.launch({ executablePath: chrome, headless: true, args: ['--lang=es-AR', '--no-first-run', ...(process.env.CI ? ['--no-sandbox'] : [])] });
   const p = await (await navegador.createBrowserContext()).newPage();
