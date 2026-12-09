@@ -29031,4 +29031,14 @@ html:has(.estacion:not([data-en-el-asistente])) {
 }
 .tipos-de-comida .selector-de-series {
   margin: 0.25rem 0;
+}.filtros-de-recetas__mas > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--enlace);
+}
+.filtros-de-recetas__mas[open] > summary {
+  margin-bottom: 0.5rem;
+}
+.filtros-de-recetas__mas > div + div {
+  margin-top: 0.5rem;
 }

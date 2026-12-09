@@ -3174,6 +3174,7 @@ async function filtrosDeRecetas({ p, d, salida }) {
   for (const id of ids.slice(0, 3)) assert.ok((await pedir('GET', `/nutrition/recipes/${id}`, { token })).data.mealTypes.includes('SNACK'));
   await enLosDosTemas(p, salida, 'filtros-de-recetas-recetario-snack-1440');
   // Un rango de calorías al revés: se dice, y la lista no se pide con él.
+  await clic(p, '[data-mas-filtros] > summary');
   await hidratado(p, '[data-filtro-kcal-minima]');
   await p.type('[data-filtro-kcal-minima]', '500');
   await p.type('[data-filtro-kcal-maxima]', '100');

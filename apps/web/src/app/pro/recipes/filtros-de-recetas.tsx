@@ -20,6 +20,9 @@ export function FiltrosDeRecetas({ valor: f, onCambiar, token, sesionPerdida }: 
   const problema = problemaDeLosFiltros(f);
   const cuantos = cuantosFiltros(f);
   const poner = (cambios: Partial<FiltrosElegidos>) => onCambiar({ ...f, ...cambios });
+  // Lo que no es el tipo va en «Más filtros», plegado: en el cajón, la lista queda a la vista. Abierto si ya tiene algo.
+  const avanzados = cuantos - f.tipos.length;
+  const [masAbierto, setMasAbierto] = useState(avanzados > 0);
   return (
     <div className="filtros-de-recetas" role="group" aria-labelledby={`${id}-titulo`} data-filtros-de-recetas>
       <div className="filtros-de-recetas__cabecera">
@@ -55,6 +58,8 @@ export function FiltrosDeRecetas({ valor: f, onCambiar, token, sesionPerdida }: 
           ))}
         </div>
       </div>
+      <details className="filtros-de-recetas__mas" open={masAbierto || avanzados > 0} onToggle={(e) => setMasAbierto(e.currentTarget.open)} data-mas-filtros>
+        <summary>Más filtros{avanzados > 0 ? ` (${avanzados})` : ''}: contiene, sin, proteína y calorías</summary>
       <div className="filtros-de-recetas__alimentos">
         <BuscadorDeAlimento id={`${id}-contiene`} rotulo="Contiene" elegido={f.contiene} onElegir={(a) => poner({ contiene: a })} token={token} sesionPerdida={sesionPerdida} />
         <BuscadorDeAlimento id={`${id}-sin`} rotulo="Sin" ayuda="Para alergias, intolerancias o gustos." elegido={f.sin} onElegir={(a) => poner({ sin: a })} token={token} sesionPerdida={sesionPerdida} />
@@ -83,6 +88,7 @@ export function FiltrosDeRecetas({ valor: f, onCambiar, token, sesionPerdida }: 
           </span>
         </fieldset>
       </div>
+      </details>
       {problema ? (
         <p className="campo__error" role="alert">
           {problema}
