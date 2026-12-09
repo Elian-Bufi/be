@@ -59,17 +59,27 @@ import { accesoDeLosDisponibles } from '../seguimiento/selector';
 import { useDisponibles } from '../seguimiento/series';
 import {
   anuncioDeLaSenal,
+  ColaDeGuardado,
+  conIdLocal,
+  creaUnaSenal,
   cruzaAreas,
+  devolverALaPosicion,
   diaDelPunto,
   diasDelPeriodo,
+  esperaDelReintento,
   fechasEnPalabras,
+  figuraConOtraToma,
+  idLocalDe,
+  letraDeLaSenalNueva,
   loQueFaltaParaRegistrar,
   mover,
   moverBorde,
   PISTA_DE_AREAS_CRUZADAS,
   puntoInicial,
+  reponerEnSuLugar,
   resumenDeLoQueFalta,
   SEGUNDOS_PARA_DESHACER,
+  SELECTOR_DE_CONTROLES,
   textoDeEmpezar,
   tramoDelArrastre,
   tramoInicial,
@@ -102,7 +112,18 @@ const RESULTADOS: readonly { readonly valor: NonNullable<DecisionDelBorrador['re
 ];
 
 const DECISION_VACIA: DecisionDelBorrador = { result: null, rationale: '', nextAction: { description: '', nextReviewAt: null } };
-const hallazgoDeGraficos = (graficos: readonly GraficoDelEnfoque[], p: Periodo): Hallazgo => ({ title: '', explanation: '', evidence: { kind: 'CHARTS', charts: [...graficos], period: { start: p.start, end: p.end } }, signals: [] });
+const hallazgoDeGraficos = (graficos: readonly GraficoDelEnfoque[], p: Periodo): Hallazgo => conIdLocal({ title: '', explanation: '', evidence: { kind: 'CHARTS', charts: [...graficos], period: { start: p.start, end: p.end } }, signals: [] });
+
+/** Lo que deshace «Deshacer»: solo esa acción, aplicada sobre lo que hay ahora (no una foto de antes). */
+interface Deshacer {
+  readonly que: string;
+  readonly aplicar: (i: InformeDeRevision) => InformeDeRevision;
+}
+/** Lo mismo, dentro de un hallazgo (una señal o un gráfico quitados). */
+interface DeshacerEnElHallazgo {
+  readonly que: string;
+  readonly aplicar: (h: Hallazgo) => Hallazgo;
+}
 
 export interface PropsDelArmado {
   readonly area: Area;
@@ -133,12 +154,14 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
   const [version, setVersion] = useState(0);
   const [guardadoA, setGuardadoA] = useState<string | null>(null);
   const [estadoDelGuardado, setEstadoDelGuardado] = useState<'al-dia' | 'pendiente' | 'guardando' | 'conflicto' | 'falla'>('al-dia');
-  const [deshacer, setDeshacer] = useState<{ readonly antes: InformeDeRevision; readonly que: string } | null>(null);
+  const [deshacer, setDeshacer] = useState<Deshacer | null>(null);
   const [enviando, setEnviando] = useState(false);
   // La revisión ya registrada (DL-236): el armado muestra las salidas para abrir, en vez de volver enseguida a la lista.
   const [registrada, setRegistrada] = useState<string | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
   const cambios = useRef(0);
+  /** El autoguardado, de a uno, con la versión que se vio (ver `guardar`). */
+  const cola = useRef(new ColaDeGuardado(0));
 
   // API-INF-02: el borrador, si hay.
   const leer = useCallback(async () => {
@@ -148,9 +171,10 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
     if (!r.ok) return setLectura('falla');
     const b = r.datos.data;
     if (b) {
-      setInforme({ findings: b.report.findings as Hallazgo[], recap: b.report.recap });
+      setInforme({ findings: (b.report.findings as Hallazgo[]).map(conIdLocal), recap: b.report.recap });
       setDecision(b.decision ?? DECISION_VACIA);
       setVersion(b.version);
+      cola.current.version = b.version;
       setGuardadoA(b.savedAt);
       if (b.report.findings.length > 0) setPaso('HALLAZGOS');
     }
@@ -160,34 +184,61 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
     void leer();
   }, [leer]);
 
-  // API-INF-03: guardado solo, 1,2 s después del último cambio, con la versión que se vio.
-  const versionRef = useRef(version);
-  versionRef.current = version;
+  // API-INF-03: guardado solo, 1,2 s después del último cambio, con la versión que se vio. De a uno (revisión del
+  // 2026-12-09): si se pide mientras otro está en vuelo, no sale un segundo con la misma versión (daba VERSION_CONFLICT y el
+  // cartel falso de «cambió en otra pestaña»); queda anotado y sale después, con la versión que devolvió el primero. Lo que
+  // se manda es lo de ese momento (las refs), no lo de cuando se programó.
+  const informeRef = useRef(informe);
+  informeRef.current = informe;
+  const decisionRef = useRef(decision);
+  decisionRef.current = decision;
+  const intentos = useRef(0);
   const guardar = useCallback(async () => {
+    if (!cola.current.pedir()) return;
     const enviado = cambios.current;
     setEstadoDelGuardado('guardando');
-    const r = await api.guardarBorradorDelInforme(token, asesoradoId, RUTA[area], { expectedVersion: versionRef.current, period: { start: periodo.start, end: periodo.end }, report: informeParaGuardar(informe), decision });
-    if (sesionPerdida(r)) return;
-    if (!r.ok) return setEstadoDelGuardado(r.tipo === 'API' && r.codigo === 'VERSION_CONFLICT' ? 'conflicto' : 'falla');
+    const r = await api.guardarBorradorDelInforme(token, asesoradoId, RUTA[area], {
+      expectedVersion: cola.current.version,
+      period: { start: periodo.start, end: periodo.end },
+      report: informeParaGuardar(informeRef.current),
+      decision: decisionRef.current,
+    });
+    if (sesionPerdida(r)) {
+      cola.current.terminar(null);
+      return;
+    }
+    if (!r.ok) {
+      cola.current.terminar(null);
+      return setEstadoDelGuardado(r.tipo === 'API' && r.codigo === 'VERSION_CONFLICT' ? 'conflicto' : 'falla');
+    }
+    intentos.current = 0;
     if (r.datos.data) {
       setVersion(r.datos.data.version);
       setGuardadoA(r.datos.data.savedAt);
     }
-    setEstadoDelGuardado(cambios.current === enviado ? 'al-dia' : 'pendiente');
-  }, [token, asesoradoId, area, periodo.start, periodo.end, informe, decision, sesionPerdida]);
+    const otraVez = cola.current.terminar(r.datos.data ? r.datos.data.version : null);
+    // Lo que se cambió mientras tanto (o el pedido que quedó anotado) sale en el próximo guardado, con la versión nueva.
+    setEstadoDelGuardado(cambios.current === enviado && !otraVez ? 'al-dia' : 'pendiente');
+  }, [token, asesoradoId, area, periodo.start, periodo.end, sesionPerdida]);
   useEffect(() => {
     // Registrada la revisión, el borrador ya se descartó en la API: no se vuelve a guardar (crearía uno de una revisión hecha).
     if (registrada || lectura !== 'lista' || estadoDelGuardado !== 'pendiente') return;
     const t = window.setTimeout(() => void guardar(), 1200);
     return () => window.clearTimeout(t);
   }, [registrada, lectura, estadoDelGuardado, guardar]);
-  useCambiosSinGuardar(!registrada && (estadoDelGuardado === 'pendiente' || estadoDelGuardado === 'guardando'), 'el informe de la revisión');
+  // Un guardado que falló se reintenta solo: a los 5 s y después cada 15 s, sin esperar el próximo cambio.
+  useEffect(() => {
+    if (registrada || estadoDelGuardado !== 'falla') return;
+    const t = window.setTimeout(() => void guardar(), esperaDelReintento(intentos.current));
+    intentos.current++;
+    return () => window.clearTimeout(t);
+  }, [registrada, estadoDelGuardado, guardar]);
+  // Salir con algo sin guardar pregunta, también con un guardado que falló o con el conflicto de otra pestaña.
+  useCambiosSinGuardar(!registrada && estadoDelGuardado !== 'al-dia', 'el informe de la revisión');
 
-  const cambiarInforme = (f: (i: InformeDeRevision) => InformeDeRevision, paraDeshacer: string | null = null) => {
-    setInforme((i) => {
-      if (paraDeshacer) setDeshacer({ antes: i, que: paraDeshacer });
-      return f(i);
-    });
+  const cambiarInforme = (f: (i: InformeDeRevision) => InformeDeRevision, paraDeshacer: Deshacer | null = null) => {
+    setInforme(f);
+    if (paraDeshacer) setDeshacer(paraDeshacer);
     cambios.current++;
     if (estadoDelGuardado !== 'conflicto') setEstadoDelGuardado('pendiente');
   };
@@ -277,7 +328,7 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
         : estadoDelGuardado === 'conflicto'
           ? 'Este informe cambió en otra pestaña: lo tuyo no se guardó.'
           : estadoDelGuardado === 'falla'
-            ? 'No se pudo guardar. Se vuelve a intentar con el próximo cambio.'
+            ? 'No se pudo guardar. Se vuelve a intentar solo en unos segundos.'
             : guardadoA
               ? `Guardado ${new Date(guardadoA).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`
               : 'Sin guardar todavía';
@@ -348,9 +399,9 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
             type="button"
             className="boton boton--secundario boton--compacto"
             onClick={() => {
-              const antes = deshacer.antes;
+              const aplicar = deshacer.aplicar;
               setDeshacer(null);
-              cambiarInforme(() => antes);
+              cambiarInforme(aplicar);
             }}
           >
             <Icono nombre="deshacer" tamano={18} />
@@ -483,17 +534,31 @@ function Empezar({
 
 // ─── 2 · Hallazgos ────────────────────────────────────────────────────────────────────────────
 
-function Hallazgos({ area, persona, periodo, informe, onCambiar }: { area: Area; persona: Persona; periodo: Periodo; informe: InformeDeRevision; onCambiar: (f: (i: InformeDeRevision) => InformeDeRevision, paraDeshacer?: string | null) => void }) {
+function Hallazgos({ area, persona, periodo, informe, onCambiar }: { area: Area; persona: Persona; periodo: Periodo; informe: InformeDeRevision; onCambiar: (f: (i: InformeDeRevision) => InformeDeRevision, paraDeshacer?: Deshacer | null) => void }) {
   const [selector, setSelector] = useState<{ readonly para: number | null; readonly abierto: boolean } | null>(null);
   const [arrastrado, setArrastrado] = useState<number | null>(null);
   const [anuncio, setAnuncio] = useState('');
   const conLetra = useMemo(() => conLetras(informe.findings), [informe.findings]);
   const lleno = informe.findings.length >= MAXIMO_DE_HALLAZGOS;
-  const cambiarHallazgo = (i: number, f: (h: Hallazgo) => Hallazgo, paraDeshacer: string | null = null) =>
-    onCambiar((x) => ({ ...x, findings: x.findings.map((h, j) => (j === i ? f(h) : h)) }), paraDeshacer);
+  /** Cambia el hallazgo con ese `idLocal`; lo que se deshace, también por su `idLocal` (aunque se haya movido). */
+  const cambiarHallazgo = (id: string, f: (h: Hallazgo) => Hallazgo, paraDeshacer: DeshacerEnElHallazgo | null = null) =>
+    onCambiar(
+      (x) => ({ ...x, findings: x.findings.map((h) => (idLocalDe(h) === id ? f(h) : h)) }),
+      paraDeshacer ? { que: paraDeshacer.que, aplicar: (x) => ({ ...x, findings: x.findings.map((h) => (idLocalDe(h) === id ? paraDeshacer.aplicar(h) : h)) }) } : null,
+    );
   const moverHallazgo = (desde: number, hasta: number) => {
-    onCambiar((x) => ({ ...x, findings: mover(x.findings, desde, hasta) }), `Moviste el hallazgo ${desde + 1}.`);
+    const id = idLocalDe(informe.findings[desde]!);
+    onCambiar((x) => ({ ...x, findings: mover(x.findings, desde, hasta) }), { que: `Moviste el hallazgo ${desde + 1}.`, aplicar: (x) => ({ ...x, findings: devolverALaPosicion(x.findings, id, desde) }) });
     setAnuncio(`Hallazgo ${desde + 1} movido al lugar ${hasta + 1} de ${informe.findings.length}.`);
+  };
+  const quitarHallazgo = (i: number) => {
+    const quitado = informe.findings[i]!;
+    const id = idLocalDe(quitado);
+    onCambiar((x) => ({ ...x, findings: x.findings.filter((h) => idLocalDe(h) !== id) }), {
+      que: `Quitaste el hallazgo ${i + 1}.`,
+      // Vuelve a su lugar; si mientras tanto se llegó al tope, no se repone (no se quita otro para hacerle lugar).
+      aplicar: (x) => (x.findings.length >= MAXIMO_DE_HALLAZGOS || x.findings.some((h) => idLocalDe(h) === id) ? x : { ...x, findings: reponerEnSuLugar(x.findings, quitado, i) }),
+    });
   };
   const graficosDe = (h: Hallazgo) => (h.evidence?.kind === 'CHARTS' ? h.evidence.charts : []);
   const enLaPara = selector?.para !== null && selector?.para !== undefined ? informe.findings[selector.para] : null;
@@ -509,7 +574,7 @@ function Hallazgos({ area, persona, periodo, informe, onCambiar }: { area: Area;
       <ol className="informe__hallazgos">
         {informe.findings.map((h, i) => (
           <li
-            key={i}
+            key={idLocalDe(h) || `posicion-${i}`}
             className="informe__hallazgo"
             data-hallazgo={i + 1}
             data-arrastrado={arrastrado === i ? 'si' : undefined}
@@ -527,11 +592,12 @@ function Hallazgos({ area, persona, periodo, informe, onCambiar }: { area: Area;
               total={informe.findings.length}
               hallazgo={h}
               letras={conLetra[i]?.signals.map((s) => s.letter) ?? []}
+              letraDeLaNueva={(s) => letraDeLaSenalNueva(informe.findings, i, s)}
               area={area}
               persona={persona}
               periodo={periodo}
-              onCambiar={(f, d) => cambiarHallazgo(i, f, d)}
-              onQuitar={() => onCambiar((x) => ({ ...x, findings: x.findings.filter((_, j) => j !== i) }), `Quitaste el hallazgo ${i + 1}.`)}
+              onCambiar={(f, d) => cambiarHallazgo(idLocalDe(h), f, d)}
+              onQuitar={() => quitarHallazgo(i)}
               onMover={(paso) => moverHallazgo(i, i + paso)}
               onAgregarGrafico={() => setSelector({ para: i, abierto: true })}
               onArrastrar={(si) => setArrastrado(si ? i : null)}
@@ -552,7 +618,7 @@ function Hallazgos({ area, persona, periodo, informe, onCambiar }: { area: Area;
           type="button"
           className="boton boton--secundario boton--compacto"
           aria-disabled={lleno ? true : undefined}
-          onClick={() => !lleno && onCambiar((x) => ({ ...x, findings: [...x.findings, { title: '', explanation: '', evidence: null, signals: [] }] }))}
+          onClick={() => !lleno && onCambiar((x) => ({ ...x, findings: [...x.findings, conIdLocal<Hallazgo>({ title: '', explanation: '', evidence: null, signals: [] })] }))}
           data-agregar-figura
         >
           <Icono nombre="mas" tamano={18} />
@@ -577,7 +643,7 @@ function Hallazgos({ area, persona, periodo, informe, onCambiar }: { area: Area;
           textoDelPrincipal={enLaPara ? 'Alinear en este hallazgo' : 'Agregar como hallazgo'}
           sobretitulo={enLaPara ? `Hallazgo ${(selector.para ?? 0) + 1} · gráficos alineados` : `Informe de ${NOMBRE_DEL_AREA[area]}`}
           onElegir={(graph) => {
-            if (selector.para !== null) cambiarHallazgo(selector.para, (h) => (h.evidence?.kind === 'CHARTS' ? { ...h, evidence: { ...h.evidence, charts: [...h.evidence.charts, graph].slice(0, MAXIMO_DE_GRAFICOS_ALINEADOS) } } : h));
+            if (selector.para !== null && informe.findings[selector.para]) cambiarHallazgo(idLocalDe(informe.findings[selector.para]!), (h) => (h.evidence?.kind === 'CHARTS' ? { ...h, evidence: { ...h.evidence, charts: [...h.evidence.charts, graph].slice(0, MAXIMO_DE_GRAFICOS_ALINEADOS) } } : h));
             else onCambiar((x) => ({ ...x, findings: [...x.findings, hallazgoDeGraficos([graph], periodo)].slice(0, MAXIMO_DE_HALLAZGOS) }));
             setSelector({ ...selector, abierto: false });
           }}
@@ -593,6 +659,7 @@ function TarjetaDelHallazgo({
   total,
   hallazgo: h,
   letras,
+  letraDeLaNueva,
   area,
   persona,
   periodo,
@@ -606,10 +673,12 @@ function TarjetaDelHallazgo({
   total: number;
   hallazgo: Hallazgo;
   letras: readonly string[];
+  /** La letra que tendría una señal nueva de este hallazgo (la regla de `conLetras`), para anunciarla. */
+  letraDeLaNueva: (s: Senal) => string;
   area: Area;
   persona: Persona;
   periodo: Periodo;
-  onCambiar: (f: (h: Hallazgo) => Hallazgo, paraDeshacer?: string | null) => void;
+  onCambiar: (f: (h: Hallazgo) => Hallazgo, paraDeshacer?: DeshacerEnElHallazgo | null) => void;
   onQuitar: () => void;
   onMover: (paso: -1 | 1) => void;
   onAgregarGrafico: () => void;
@@ -665,8 +734,16 @@ function TarjetaDelHallazgo({
             periodo={periodoDeLaEvidencia}
             senales={h.signals}
             letras={letras}
+            letraDeLaNueva={letraDeLaNueva}
             onSenales={(senales, d) => onCambiar((x) => ({ ...x, signals: senales }), d)}
-            onQuitarGrafico={(k) => onCambiar((x) => (x.evidence?.kind === 'CHARTS' && x.evidence.charts.length > 1 ? { ...x, evidence: { ...x.evidence, charts: x.evidence.charts.filter((_, j) => j !== k) } } : x), 'Quitaste un gráfico del hallazgo.')}
+            onQuitarGrafico={(k) => {
+              const grafico = graficos[k];
+              if (!grafico) return;
+              onCambiar((x) => (x.evidence?.kind === 'CHARTS' && x.evidence.charts.length > 1 ? { ...x, evidence: { ...x.evidence, charts: x.evidence.charts.filter((_, j) => j !== k) } } : x), {
+                que: 'Quitaste un gráfico del hallazgo.',
+                aplicar: (x) => (x.evidence?.kind === 'CHARTS' && x.evidence.charts.length < MAXIMO_DE_GRAFICOS_ALINEADOS ? { ...x, evidence: { ...x.evidence, charts: reponerEnSuLugar(x.evidence.charts, grafico, k) } } : x),
+              });
+            }}
             onAgregarGrafico={onAgregarGrafico}
           />
         ) : (
@@ -723,6 +800,7 @@ function GraficosConSenales({
   periodo,
   senales,
   letras,
+  letraDeLaNueva,
   onSenales,
   onQuitarGrafico,
   onAgregarGrafico,
@@ -732,7 +810,8 @@ function GraficosConSenales({
   periodo: Periodo;
   senales: readonly Senal[];
   letras: readonly string[];
-  onSenales: (s: Senal[], paraDeshacer?: string | null) => void;
+  letraDeLaNueva: (s: Senal) => string;
+  onSenales: (s: Senal[], paraDeshacer?: DeshacerEnElHallazgo | null) => void;
   onQuitarGrafico: (k: number) => void;
   onAgregarGrafico: () => void;
 }) {
@@ -764,9 +843,11 @@ function GraficosConSenales({
     return { izquierda: r.left + MARGEN_IZQUIERDO * escala, ancho: (total - MARGEN_IZQUIERDO - MARGEN_DERECHO) * escala };
   };
   const sumar = (s: Senal) => {
-    if (lleno) return;
+    if (lleno || sinDias) return;
+    // La letra de la nueva, con la regla de `conLetras` (las letras siguen de un hallazgo al otro).
+    const letra = letraDeLaNueva(s);
     onSenales([...senales, s]);
-    setAnuncio(`${anuncioDeLaSenal(s, letras[senales.length] ?? '', graficos.length)}. Las flechas mueven el borde derecho; con Mayúscula, el izquierdo.`);
+    setAnuncio(`${anuncioDeLaSenal(s, letra, graficos.length)}. Las flechas mueven el borde derecho; con Mayúscula, el izquierdo.`);
     setModo(null);
   };
   const enTrazado = (clientX: number) => {
@@ -783,7 +864,8 @@ function GraficosConSenales({
           aria-pressed={modo === 'TRAMO'}
           aria-disabled={lleno || sinDias ? true : undefined}
           onClick={(e) => {
-            if (lleno) return;
+            // Sin días en el período (o lleno), ni el puntero ni el teclado crean señales.
+            if (lleno || sinDias) return;
             // Con el teclado (sin puntero) se crea un tramo y se ajusta con las flechas; con el puntero, se arrastra.
             if (e.detail === 0) sumar(tramoInicial(periodo));
             else setModo(modo === 'TRAMO' ? null : 'TRAMO');
@@ -798,7 +880,7 @@ function GraficosConSenales({
           aria-pressed={modo === 'PUNTO'}
           aria-disabled={lleno || sinDias ? true : undefined}
           onClick={(e) => {
-            if (lleno) return;
+            if (lleno || sinDias) return;
             if (e.detail === 0) sumar(puntoInicial(periodo));
             else setModo(modo === 'PUNTO' ? null : 'PUNTO');
           }}
@@ -827,9 +909,11 @@ function GraficosConSenales({
           data-graficos-alineados={graficos.length}
           data-modo={modo ?? 'ninguno'}
           onPointerDown={(e) => {
-            if (!modo) return;
+            if (!modo || lleno || sinDias) return;
+            // «Detalle», «Quitar este gráfico» o cualquier control hacen lo suyo; un toque fuera del área de trazado, nada.
+            const enUnControl = e.target instanceof Element && e.target.closest(SELECTOR_DE_CONTROLES) !== null;
             const p = enTrazado(e.clientX);
-            if (!p) return;
+            if (!p || !creaUnaSenal(enUnControl, p.x, p.ancho)) return;
             e.currentTarget.setPointerCapture(e.pointerId);
             setArrastre({ x0: p.x, x1: p.x });
           }}
@@ -893,7 +977,12 @@ function GraficosConSenales({
                 onSenales(senales.map((x, j) => (j === k ? nueva : x)));
                 setAnuncio(anuncioDeLaSenal(nueva, letras[k] ?? '', graficos.length));
               }}
-              onQuitar={() => onSenales(senales.filter((_, j) => j !== k), `Quitaste la señal ${letras[k]}.`)}
+              onQuitar={() =>
+                onSenales(
+                  senales.filter((_, j) => j !== k),
+                  { que: `Quitaste la señal ${letras[k] ?? ''}.`, aplicar: (x) => (x.signals.length < MAXIMO_DE_SENALES_POR_HALLAZGO ? { ...x, signals: reponerEnSuLugar(x.signals, s, k) } : x) },
+                )
+              }
             />
           ))}
         </ul>
@@ -931,13 +1020,17 @@ function ChipDeLaSenal({ senal: s, letra, graficos, periodo, onCambiar, onQuitar
 }
 
 /** El hallazgo de figura (RF-INF-07): dos tomas, las medidas elegidas con su diferencia, y un punto sobre un sitio. */
-function FiguraDelHallazgo({ numero: n, hallazgo: h, letras, persona, onCambiar }: { numero: number; hallazgo: Hallazgo; letras: readonly string[]; persona: Persona; onCambiar: (f: (h: Hallazgo) => Hallazgo, paraDeshacer?: string | null) => void }) {
+function FiguraDelHallazgo({ numero: n, hallazgo: h, letras, persona, onCambiar }: { numero: number; hallazgo: Hallazgo; letras: readonly string[]; persona: Persona; onCambiar: (f: (h: Hallazgo) => Hallazgo, paraDeshacer?: DeshacerEnElHallazgo | null) => void }) {
   const [tomas, setTomas] = useState<readonly { readonly id: string; readonly fecha: string; readonly metricas: readonly string[] }[] | null>(null);
   const [valores, setValores] = useState<Readonly<Record<string, Readonly<Record<string, number>>>>>({});
+  const { token, asesoradoId, sesionPerdida } = persona;
+  // La lista de tomas, una vez por persona (no con cada dibujo: `persona` es un objeto nuevo en cada uno).
   useEffect(() => {
+    let vigente = true;
     void (async () => {
-      const r = await todasLasPaginas((f) => api.listarEvaluacionesAntropometricas(persona.token, persona.asesoradoId, f));
-      if (persona.sesionPerdida(r) || !r.ok) return setTomas([]);
+      const r = await todasLasPaginas((f) => api.listarEvaluacionesAntropometricas(token, asesoradoId, f));
+      if (!vigente || sesionPerdida(r)) return;
+      if (!r.ok) return setTomas([]);
       setTomas(
         r.datos.data
           .filter((t) => t.state === 'REGISTERED')
@@ -945,16 +1038,33 @@ function FiguraDelHallazgo({ numero: n, hallazgo: h, letras, persona, onCambiar 
           .map((t) => ({ id: t.evaluationId, fecha: t.occurredAt.slice(0, 10), metricas: t.summary.metrics })),
       );
     })();
-  }, [persona]);
+    return () => {
+      vigente = false;
+    };
+    // `sesionPerdida` no cambia lo que se lee.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token, asesoradoId]);
   const fig = h.evidence?.kind === 'FIGURE' ? h.evidence : null;
+  // Las medidas de cada toma, una sola vez cada una: los ids ya pedidos van en una ref (un pedido en vuelo no se repite).
+  const pedidas = useRef(new Set<string>());
+  const actualElegida = fig?.currentTakeId ?? null;
+  const comparadaElegida = fig?.comparedTakeId ?? null;
   useEffect(() => {
-    for (const idDeToma of fig ? [fig.currentTakeId, fig.comparedTakeId] : []) {
-      if (valores[idDeToma]) continue;
-      void api.consultarEvaluacionAntropometrica(persona.token, idDeToma).then((r) => {
-        if (r.ok) setValores((v) => ({ ...v, [idDeToma]: valoresParaLaCadena(r.datos.data.measurements).valores as Record<string, number> }));
+    pedidas.current = new Set();
+  }, [token, asesoradoId]);
+  useEffect(() => {
+    for (const idDeToma of [actualElegida, comparadaElegida]) {
+      if (!idDeToma || pedidas.current.has(idDeToma)) continue;
+      pedidas.current.add(idDeToma);
+      void api.consultarEvaluacionAntropometrica(token, idDeToma).then((r) => {
+        if (sesionPerdida(r)) return;
+        // Si falló, se puede volver a pedir la próxima vez que se elija.
+        if (!r.ok) return void pedidas.current.delete(idDeToma);
+        setValores((v) => ({ ...v, [idDeToma]: valoresParaLaCadena(r.datos.data.measurements).valores as Record<string, number> }));
       });
     }
-  }, [fig, persona, valores]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [actualElegida, comparadaElegida, token]);
   if (tomas === null) return <Cargando forma="lista" que="las tomas" />;
   if (tomas.length < 2) return <p className="nota">Para la figura hacen falta dos tomas registradas de la persona.</p>;
   const actual = fig?.currentTakeId ?? tomas[0]!.id;
@@ -969,7 +1079,18 @@ function FiguraDelHallazgo({ numero: n, hallazgo: h, letras, persona, onCambiar 
       <div className="informe__tomas">
         <label className="campo">
           <span>La toma</span>
-          <select value={actual} onChange={(e) => poner({ currentTakeId: e.target.value })}>
+          <select
+            value={actual}
+            onChange={(e) => {
+              const nueva = e.target.value;
+              // «Frente a» nunca es la misma toma, y los puntos sobre la toma pasan a la nueva (o se quitan si no mide ese sitio).
+              onCambiar((x) => {
+                const previa = x.evidence?.kind === 'FIGURE' ? x.evidence : { currentTakeId: actual, comparedTakeId: comparada, measures: medidas.length > 0 ? [...medidas] : deLaActual.slice(0, 4) };
+                const r = figuraConOtraToma(previa, x.signals, tomas, nueva);
+                return { ...x, evidence: { kind: 'FIGURE', currentTakeId: r.currentTakeId, comparedTakeId: r.comparedTakeId, measures: [...previa.measures] }, signals: r.senales };
+              });
+            }}
+          >
             {tomas.map((t) => (
               <option key={t.id} value={t.id}>
                 {fechasEnPalabras(t.fecha, t.fecha).replace(/^el /, '')}
