@@ -256,6 +256,9 @@ describe('DL-207 · el catálogo de ejercicios de todos en Administración', () 
     const banca = (await listar({ q: 'Press de banca plano con barra' })).find((x) => x.name === 'Press de banca plano con barra');
     expect(banca).toMatchObject({ origin: 'WGER', available: true });
     expect(banca!.classification.muscleGroup).toBe('CHEST');
+    // DL-234: de la ampliación 1, uno de wger dice «De wger» y uno propio de BE, «Propio de BE» (no lo cargó Administración).
+    expect((await listar({ q: 'Remo en máquina' })).find((x) => x.name === 'Remo en máquina')).toMatchObject({ origin: 'WGER', available: true });
+    expect((await listar({ q: 'Estocada lateral' })).find((x) => x.name === 'Estocada lateral')).toMatchObject({ origin: 'BE', available: true, classification: { muscleGroup: 'LEGS' } });
     expect((await listar({ state: 'RETIRED', limit: 50 })).every((x) => !x.available)).toBe(true);
     await admin().post('/admin/exercises/query').send({ cursor: 'no-es-un-cursor' }).expect(400);
     await admin().post('/admin/exercises/query?x=1').send({}).expect(400);

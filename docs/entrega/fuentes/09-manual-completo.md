@@ -1758,7 +1758,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 4. **La imagen:** en el mismo formulario, subirla con su procedencia, su autoría, su texto alternativo, su licencia y su revisión técnica.
 5. **Para darlo de baja:** «Dar de baja» y confirmar en «¿Dar de baja «…»?» con «Sí, dar de baja». Para volver a ofrecerlo, en «Dados de baja», «Volver a dar de alta».
 
-**Lo que se ve.** «Se dio de alta «…».», «Se guardaron los cambios de «…».», «Se dio de baja «…».» o ««…» volvió a estar disponible.». Cada renglón dice de dónde viene el ejercicio («Cargado por Administración», «De wger» o «De demostración») y si tiene imagen y zonas. Nada se borra: un ejercicio dado de baja deja de aparecer en «Agregar ejercicios» y en el buscador de las personas, y los planes y las sesiones que ya lo usan lo siguen mostrando como estaba.
+**Lo que se ve.** «Se dio de alta «…».», «Se guardaron los cambios de «…».», «Se dio de baja «…».» o ««…» volvió a estar disponible.». Cada renglón dice de dónde viene el ejercicio («Cargado por Administración», «De wger», «Propio de BE» o «De demostración») y si tiene imagen y zonas. «Propio de BE» es un ejercicio del catálogo de BE que wger no tiene, sembrado con una ampliación del catálogo (DL-234). Nada se borra: un ejercicio dado de baja deja de aparecer en «Agregar ejercicios» y en el buscador de las personas, y los planes y las sesiones que ya lo usan lo siguen mostrando como estaba.
 
 | Si pasa esto | Qué hacer |
 | --- | --- |

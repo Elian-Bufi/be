@@ -39600,7 +39600,8 @@
                             "enum": [
                               "ADMINISTRATION",
                               "WGER",
-                              "DEMO"
+                              "DEMO",
+                              "BE"
                             ]
                           },
                           "alternativeNames": {
@@ -40145,7 +40146,8 @@
                           "enum": [
                             "ADMINISTRATION",
                             "WGER",
-                            "DEMO"
+                            "DEMO",
+                            "BE"
                           ]
                         },
                         "alternativeNames": {
@@ -40847,7 +40849,8 @@
                           "enum": [
                             "ADMINISTRATION",
                             "WGER",
-                            "DEMO"
+                            "DEMO",
+                            "BE"
                           ]
                         },
                         "alternativeNames": {
@@ -41571,7 +41574,8 @@
                           "enum": [
                             "ADMINISTRATION",
                             "WGER",
-                            "DEMO"
+                            "DEMO",
+                            "BE"
                           ]
                         },
                         "alternativeNames": {
@@ -42157,7 +42161,8 @@
                           "enum": [
                             "ADMINISTRATION",
                             "WGER",
-                            "DEMO"
+                            "DEMO",
+                            "BE"
                           ]
                         },
                         "alternativeNames": {
@@ -43062,7 +43067,8 @@
                           "enum": [
                             "ADMINISTRATION",
                             "WGER",
-                            "DEMO"
+                            "DEMO",
+                            "BE"
                           ]
                         },
                         "alternativeNames": {
