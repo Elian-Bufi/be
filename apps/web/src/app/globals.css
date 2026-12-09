@@ -3136,6 +3136,17 @@ html:has(.acciones--fijas) {
   max-width: 100%;
 }
 
+/* En la columna de los editores (Entrenamiento y Nutrición), el panel va en el flujo, debajo del botón, y corre lo de
+   abajo (2026-12-09). Flotando, se salía por debajo de lo que había en la columna, que es fija y se desplaza: la columna
+   se desplazaba solo para mostrarlo y, cuando terminaban de llegar los gráficos de «Patrones», crecía, perdía ese
+   desplazamiento y el panel saltaba unos 200 px bajo el puntero. Un toque en «Hasta» caía en otro control (por ejemplo
+   «Aplicar») y el panel se cerraba: así fallaba, de vez en cuando, el recorrido `editorDeEntrenamiento` en la CI. */
+:is(.panel-del-editor, .panel-de-nutricion) :is(.patrones-del-plan, .historial-del-ejercicio__periodo) .periodo-del-seguimiento__panel {
+  position: static;
+  width: auto;
+  margin-top: 0.4rem;
+}
+
 /* Y en la columna, cada campo en su renglón: el calendario de «Hasta» (19 rem) se abre desde el borde izquierdo, como
    el de «Desde», y tampoco se sale en el cajón más ancho. */
 :is(.patrones-del-plan, .historial-del-ejercicio__periodo) .periodo-del-seguimiento__rango .campo {
