@@ -1,0 +1,470 @@
+{
+  "decision": "DL-238",
+  "nota": "El tipo de comida de cada receta del Recetario de BE, por su código editorial. Lo revisa Dirección (clasificacion.csv).",
+  "tipos": {
+    "R001": [
+      "DESAYUNO_O_MERIENDA"
+    ],
+    "R002": [
+      "DESAYUNO_O_MERIENDA"
+    ],
+    "R003": [
+      "DESAYUNO_O_MERIENDA",
+      "SNACK"
+    ],
+    "R004": [
+      "DESAYUNO_O_MERIENDA",
+      "BEBIDA_O_LICUADO"
+    ],
+    "R005": [
+      "DESAYUNO_O_MERIENDA"
+    ],
+    "R006": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R007": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R008": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R009": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R010": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R011": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R012": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R013": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R014": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R015": [
+      "DESAYUNO_O_MERIENDA",
+      "ALMUERZO_O_CENA"
+    ],
+    "R016": [
+      "SNACK"
+    ],
+    "R017": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R018": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R019": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R020": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R021": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R022": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R023": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R024": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R025": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R026": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R027": [
+      "DESAYUNO_O_MERIENDA",
+      "ALMUERZO_O_CENA"
+    ],
+    "R028": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R029": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R030": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R031": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R032": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R033": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R034": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R035": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R036": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R037": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R038": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R039": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R040": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R041": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R042": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R043": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R044": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R045": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R046": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R047": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R048": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R049": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R050": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R051": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R052": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R053": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R054": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R055": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R056": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R057": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R058": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R059": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R060": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R061": [
+      "DESAYUNO_O_MERIENDA"
+    ],
+    "R062": [
+      "DESAYUNO_O_MERIENDA",
+      "SNACK"
+    ],
+    "R063": [
+      "DESAYUNO_O_MERIENDA",
+      "SNACK"
+    ],
+    "R064": [
+      "DESAYUNO_O_MERIENDA",
+      "POSTRE"
+    ],
+    "R065": [
+      "DESAYUNO_O_MERIENDA",
+      "SNACK"
+    ],
+    "R066": [
+      "DESAYUNO_O_MERIENDA",
+      "POSTRE"
+    ],
+    "R067": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R068": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R069": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R070": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R071": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R072": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R073": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R074": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R075": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R076": [
+      "ALMUERZO_O_CENA",
+      "SNACK"
+    ],
+    "R077": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R078": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R079": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R080": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R081": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R082": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R083": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R084": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R085": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R086": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R087": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R088": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R089": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R090": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R091": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R092": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R093": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R094": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R095": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R096": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R097": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R098": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R099": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R100": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R101": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R102": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R103": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R104": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R105": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R106": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R107": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R108": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R109": [
+      "DESAYUNO_O_MERIENDA"
+    ],
+    "R110": [
+      "DESAYUNO_O_MERIENDA"
+    ],
+    "R111": [
+      "DESAYUNO_O_MERIENDA",
+      "SNACK"
+    ],
+    "R112": [
+      "DESAYUNO_O_MERIENDA"
+    ],
+    "R113": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R114": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R115": [
+      "DESAYUNO_O_MERIENDA",
+      "BEBIDA_O_LICUADO"
+    ],
+    "R116": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R117": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R118": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R119": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R120": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R121": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R122": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R123": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R124": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R125": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R126": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R127": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R128": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R129": [
+      "DESAYUNO_O_MERIENDA"
+    ],
+    "R130": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R131": [
+      "DESAYUNO_O_MERIENDA",
+      "SNACK"
+    ],
+    "R132": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R133": [
+      "DESAYUNO_O_MERIENDA",
+      "SNACK"
+    ],
+    "R134": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R135": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R136": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R137": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R138": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R139": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R140": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R141": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R142": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R143": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R144": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R145": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R146": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R147": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R148": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R149": [
+      "ALMUERZO_O_CENA"
+    ],
+    "R151": [
+      "ALMUERZO_O_CENA"
+    ]
+  }
+}

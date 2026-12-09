@@ -22,6 +22,7 @@ import {
   nutrienteParaMostrar,
   type DetalleDeRecetaResponse,
   type Receta,
+  type FiltrosDeRecetasEnLaApi,
 } from '@be/domain';
 import { useCallback, useEffect, useState } from 'react';
 import { Cargando, ErrorConReintento } from '../../../components/estados';
@@ -40,14 +41,16 @@ const PAGINAS_DEL_RECETARIO = 6;
 type Sesion = { readonly token: string; readonly sesionPerdida: (r: Resultado<unknown>) => boolean };
 
 /** Todo el recetario, de a 50, hasta `PAGINAS_DEL_RECETARIO` páginas. */
-export function useRecetarioDeBe({ token, sesionPerdida }: Sesion) {
+/** DL-238: con `parametros`, la lista filtrada por la API (se vuelve a leer cuando cambian). */
+export function useRecetarioDeBe({ token, sesionPerdida }: Sesion, parametros: FiltrosDeRecetasEnLaApi = {}) {
+  const clave = JSON.stringify(parametros);
   const [estado, setEstado] = useState<{ tipo: 'cargando' } | { tipo: 'error'; texto: string } | { tipo: 'lista'; recetas: readonly Receta[] }>({ tipo: 'cargando' });
   const cargar = useCallback(async () => {
     setEstado({ tipo: 'cargando' });
     const leidas: Receta[] = [];
     let cursor: string | undefined;
     for (let pagina = 0; pagina < PAGINAS_DEL_RECETARIO; pagina++) {
-      const r = await api.recetarioDeBe(token, { limit: '50', ...(cursor ? { cursor } : {}) });
+      const r = await api.recetarioDeBe(token, { limit: '50', ...(JSON.parse(clave) as FiltrosDeRecetasEnLaApi), ...(cursor ? { cursor } : {}) });
       if (sesionPerdida(r)) return;
       if (!r.ok) return setEstado({ tipo: 'error', texto: r.tipo === 'API' && r.codigo === 'ACTION_FORBIDDEN' ? COPY_RECETAS.soloNutricion : mensajeDeFallo(r) });
       leidas.push(...r.datos.data);
@@ -55,7 +58,7 @@ export function useRecetarioDeBe({ token, sesionPerdida }: Sesion) {
       if (!cursor) break;
     }
     setEstado({ tipo: 'lista', recetas: leidas });
-  }, [token, sesionPerdida]);
+  }, [token, sesionPerdida, clave]);
   useEffect(() => {
     void cargar();
   }, [cargar]);

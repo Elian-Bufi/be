@@ -6,6 +6,7 @@
  * El Bearer lo guarda quien llama, solo en memoria (DL-012, T5). Toda respuesta exitosa se valida contra su schema:
  * si la API devolviera otra forma, la UI no la interpreta. Sin cookies.
  */
+import type { FiltrosDeRecetasEnLaApi } from './contratos-recetas';
 import {
   ErrorEnvelopeSchema,
   IniciarSesionResponseSchema,
@@ -1505,7 +1506,8 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
       return llamar('POST', '/nutrition/recipes', { token, claveDeIdempotencia, esquema: RecetaResponseSchema, cuerpo });
     },
     /** API-REC-02. */
-    listarRecetas(token: string, filtro: { cursor?: string; limit?: string } = {}) {
+    /** API-REC-02; DL-238: con los filtros al elegir recetas (`FiltrosDeRecetasEnLaApi`). */
+    listarRecetas(token: string, filtro: { cursor?: string; limit?: string } & FiltrosDeRecetasEnLaApi = {}) {
       return llamar('GET', `/nutrition/recipes${query(filtro)}`, { token, esquema: ListaDeRecetasResponseSchema });
     },
     /** API-REC-03. */
@@ -1531,7 +1533,7 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
 
     // ─── RCT · el Recetario de BE (DL-191) ──────────────────────────────────────────────────
     /** API-RCT-01: las recetas del Recetario de BE, con la miniatura ya firmada. */
-    recetarioDeBe(token: string, filtro: { cursor?: string; limit?: string; q?: string } = {}) {
+    recetarioDeBe(token: string, filtro: { cursor?: string; limit?: string } & FiltrosDeRecetasEnLaApi = {}) {
       return llamar('GET', `/nutrition/recipe-book${query(filtro)}`, { token, esquema: ListaDeRecetasResponseSchema });
     },
     /** API-RCT-02: «Copiar a Mis recetas», con la misma imagen. */

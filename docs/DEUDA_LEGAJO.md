@@ -11344,3 +11344,43 @@ guardar o compartir las imágenes del recap que configuró el profesional.
 1. La cinta del período como gráfico compacto en la app, sin los valores de cada día.
 2. El recap hecho en el teléfono, una imagen por vez en el menú de compartir.
 3. Que el recap de la app no lleve fotos, medidas ni progreso por ahora.
+
+## DL-238 — Los filtros al elegir recetas y el tipo de comida de una receta
+
+**Prioridad:** alta (pedido de Dirección del 2026-12-09) · DL-119 (las recetas) · DL-191 (el Recetario de BE) · RP-20 (las
+recetas frente al rango de la comida) · **Estado:** programada en `nutricion/filtros-de-recetas`, sin integrar · a
+ratificar por Dirección.
+
+**Qué pidió Dirección.** Al elegir una receta en la planificación de Nutrición hay demasiadas para encontrar opciones.
+Filtros, en orden de prioridad: el tipo de comida (con varios valores por receta), «Contiene» y «Sin» un alimento, la
+proteína por porción (al menos N g), las calorías por porción (un rango), el origen (mis recetas o el Recetario de BE) y,
+sin filtrar, las que más usa el profesional arriba.
+
+**Lo programado.**
+- **El tipo de comida** (Desayuno o merienda, Almuerzo o cena, Snack, Postre, Bebida o licuado; puede ser más de uno) va
+  en una tabla aparte, `clasificacion_de_receta`, y no en la versión. La versión es de solo agregar y es el contenido de la
+  receta (lo que se registra y se cita en los planes); el tipo es una clasificación para encontrarla: marcarlo no tiene que
+  crear una versión nueva ni tocar lo que ya la usa. Se reescribe, con quién y cuándo. Sin fila o vacía, «Sin indicar».
+- **El Recetario de BE:** las 150 recetas, clasificadas por su descripción editorial y su nombre
+  (`tipos-de-comida.json`, junto a los manifiestos de la semilla), con diez ajustes a mano (yogures, budín, scones,
+  galletas, barritas y queso con membrillo también son snack; la fainá, también merienda; el hummus, también snack). La
+  migración clasifica las que ya están sembradas, por su código; una base nueva lo recibe de la semilla. La lista para que
+  Dirección la revise: `clasificacion.csv` (fuera del repo). Una copia del recetario nace con el tipo de su origen.
+- **Las recetas propias** quedan «Sin indicar» hasta que el profesional las edite: el editor de recetas suma el campo
+  (chips, varios a la vez). No se tocó ninguna receta propia.
+- **Los filtros en la API** (API-REC-02 y API-RCT-01), para que la lista pagine bien: `q`, `mealType` (alguno de los
+  tipos; `UNSPECIFIED` suma los «Sin indicar»), `containsFood` y `withoutFood` (un elemento del catálogo entre los
+  ingredientes de la versión vigente), `minProteinG`, `minKcal` y `maxKcal` (de una porción, del cálculo guardado: sin el
+  dato, no entra) y `sort` (`use`: las que el profesional usa en más planes de personas distintas, primero). Con algún
+  filtro, el cursor es de posición, como el del recetario. Lo que no se entiende es 400 con la ruta del parámetro.
+- **En la web:** el cajón «Opción de receta» del editor del plan muestra los filtros arriba de la lista, para «Tus
+  recetas» y para el Recetario de BE: chips para el tipo, un buscador del catálogo para «Contiene» y «Sin», campos con su
+  unidad para la proteína y las calorías, y «Las que más usás, primero», marcado de entrada. Un rango al revés se dice y no
+  se pide.
+
+**A ratificar por Dirección.**
+1. El tipo de comida fuera de la versión, en una clasificación que se reescribe.
+2. La clasificación de las 150 recetas del Recetario de BE (`clasificacion.csv`).
+3. «Las que más usa» = en cuántos planes de personas distintas aparece la receta, en alguna de sus versiones.
+4. El buscador de «Mis recetas» y la vista del Recetario en `/pro/recipes` todavía no muestran los filtros (comparten la
+   lectura, no la pieza); el editor de recetas del Recetario en Administración tampoco marca el tipo: queda para después.

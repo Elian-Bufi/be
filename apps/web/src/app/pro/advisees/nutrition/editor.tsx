@@ -37,6 +37,8 @@
  * - Quitar un día tipo, una comida o una opción con contenido pregunta, con lo que se va (`quitar-con-contenido.ts`);
  *   «Cancelar» no toca nada. Sin contenido, se quita en el acto, como antes.
  */
+import { FiltrosDeRecetas } from '../../recipes/filtros-de-recetas';
+import { claveDeLaConsulta, FILTROS_VACIOS, parametrosDeLosFiltros, type FiltrosElegidos } from '../../recipes/filtros-de-recetas-reglas';
 import {
   COPY_DE_ACTIVAR_EL_PLAN,
   COPY_DESCARTAR_LA_VERSION,
@@ -1992,6 +1994,16 @@ function ElegirReceta({ comida, rango, onElegir, alCrearNueva }: { comida: strin
   const [texto, setTexto] = useState('');
   const [primeroLasQueEntranEnElRango, setPrimeroLasQueEntran] = useState(false);
   const [origen, setOrigen] = useState<'propias' | 'recetario'>('propias');
+  // DL-238: los filtros (el tipo de comida, lo que contiene o no, la proteína y las calorías por porción) y el orden por uso,
+  // resueltos en la API. El texto se manda con una pausa, para no pedir una lista por letra.
+  const [filtros, setFiltros] = useState<FiltrosElegidos>(FILTROS_VACIOS);
+  const [textoPedido, setTextoPedido] = useState('');
+  useEffect(() => {
+    const t = window.setTimeout(() => setTextoPedido(texto), 300);
+    return () => window.clearTimeout(t);
+  }, [texto]);
+  const parametros = useMemo(() => parametrosDeLosFiltros(filtros, textoPedido, origen === 'recetario' ? 'name' : 'recent'), [filtros, textoPedido, origen]);
+  const claveDeLaLista = claveDeLaConsulta(parametros);
   /** La receta propia que cambió (su imagen) o que llegó (una copia del recetario), en la lista de «Tus recetas». */
   const actualizar = (r: Receta) =>
     setEstado((e) => (e.tipo === 'lista' ? { ...e, recetas: e.recetas.some((x) => x.recipeId === r.recipeId) ? e.recetas.map((x) => (x.recipeId === r.recipeId ? r : x)) : [r, ...e.recetas] } : e));
@@ -2014,7 +2026,7 @@ function ElegirReceta({ comida, rango, onElegir, alCrearNueva }: { comida: strin
       const leidas: Receta[] = [];
       let siguiente = cursor;
       for (let pagina = 0; pagina < PAGINAS_DE_RECETAS; pagina++) {
-        const r = await api.listarRecetas(token, { limit: String(RECETAS_POR_PAGINA), ...(siguiente ? { cursor: siguiente } : {}) });
+        const r = await api.listarRecetas(token, { limit: String(RECETAS_POR_PAGINA), ...(origen === 'propias' ? parametros : {}), ...(siguiente ? { cursor: siguiente } : {}) });
         if (sesionPerdida(r)) return;
         if (!r.ok) return setEstado({ tipo: 'error', texto: r.tipo === 'API' && r.codigo === 'ACTION_FORBIDDEN' ? COPY_RECETAS.soloNutricion : mensajeDeFallo(r) });
         leidas.push(...r.datos.data);
@@ -2023,13 +2035,17 @@ function ElegirReceta({ comida, rango, onElegir, alCrearNueva }: { comida: strin
       }
       setEstado((e) => ({ tipo: 'lista', recetas: cursor && e.tipo === 'lista' ? [...e.recetas, ...leidas] : leidas, mas: siguiente ?? null }));
     },
-    [token, sesionPerdida],
+    // La lista se vuelve a leer cuando cambia lo que se pide (`claveDeLaLista`), no con cada objeto nuevo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [token, sesionPerdida, origen === 'propias' ? claveDeLaLista : ''],
   );
   useEffect(() => {
     void cargar();
   }, [cargar]);
 
-  const visibles = estado.tipo === 'lista' ? recetasQueCoinciden(estado.recetas, texto) : [];
+  // DL-238: la API ya filtró (el texto también): se muestran todas las que llegaron.
+  const visibles = estado.tipo === 'lista' ? estado.recetas : [];
+  const conFiltros = claveDeLaLista !== claveDeLaConsulta(parametrosDeLosFiltros(FILTROS_VACIOS, '', origen === 'recetario' ? 'name' : 'recent'));
   // RP-20 (C): el orden, si se pide ver primero las que entran en el rango de la comida. Cuántas hay no cambia.
   const enOrden = primeroLasQueEntranEnElRango && rango ? primeroLasQueEntran(visibles, rango) : visibles;
   return (
@@ -2051,6 +2067,7 @@ function ElegirReceta({ comida, rango, onElegir, alCrearNueva }: { comida: strin
           {COPY_RECETARIO.recetarioDeBe}
         </button>
       </div>
+      <FiltrosDeRecetas valor={filtros} onCambiar={setFiltros} token={token} sesionPerdida={sesionPerdida} />
       {origen === 'recetario' ? (
         <>
           <Campo id="buscar-receta-del-recetario" type="search" autoComplete="off" etiqueta={COPY_RECETARIO.buscar} ayuda={COPY_ELEGIR_RECETA.ayuda} value={texto} onChange={(e) => setTexto(e.target.value)} data-buscar-receta />
@@ -2061,7 +2078,7 @@ function ElegirReceta({ comida, rango, onElegir, alCrearNueva }: { comida: strin
               </label>
             </div>
           ) : null}
-          <RecetarioEnElCajon token={token} sesionPerdida={sesionPerdida} texto={texto} orden={ordenar} extra={frenteDe} onElegir={onElegir} onCopiada={actualizar} />
+          <RecetarioEnElCajon token={token} sesionPerdida={sesionPerdida} texto={texto} parametros={parametros} orden={ordenar} extra={frenteDe} onElegir={onElegir} onCopiada={actualizar} />
         </>
       ) : null}
       {origen === 'recetario' ? null : <>
@@ -2071,20 +2088,20 @@ function ElegirReceta({ comida, rango, onElegir, alCrearNueva }: { comida: strin
           <p>{estado.texto}</p>
         </Aviso>
       ) : null}
-      {estado.tipo === 'lista' && estado.recetas.length === 0 ? (
+      {estado.tipo === 'lista' && estado.recetas.length === 0 && !conFiltros ? (
         <p>
           {COPY_RECETAS.sinRecetasParaElegir} <Enlace href="/pro/recipes">{COPY_RECETAS.irAMisRecetas}</Enlace>
         </p>
       ) : null}
-      {estado.tipo === 'lista' && estado.recetas.length > 0 ? (
+      {estado.tipo === 'lista' && (estado.recetas.length > 0 || conFiltros) ? (
         <>
           <Campo id="buscar-receta" type="search" autoComplete="off" etiqueta={COPY_ELEGIR_RECETA.buscar} ayuda={COPY_ELEGIR_RECETA.ayuda} value={texto} onChange={(e) => setTexto(e.target.value)} data-buscar-receta />
           {/* Cuántas quedan se dice al escribir, sin mover el foco del buscador. */}
           <p className="nota" role="status" data-cuantas-recetas>
-            {visibles.length === 0 ? COPY_ELEGIR_RECETA.ninguna(texto) : COPY_ELEGIR_RECETA.cuantas(visibles.length, estado.recetas.length)}
+            {visibles.length === 0 ? (texto.trim() ? COPY_ELEGIR_RECETA.ninguna(texto) : 'Ninguna receta tuya con estos filtros.') : `${visibles.length === 1 ? 'Una receta' : `${visibles.length} recetas`}${estado.mas ? ', y hay más' : ''}.`}
           </p>
           {visibles.length === 0 ? (
-            <button type="button" className="boton boton--discreto" onClick={() => setTexto('')}>
+            <button type="button" className="boton boton--discreto" onClick={() => (setTexto(''), setFiltros({ ...FILTROS_VACIOS, porUso: filtros.porUso }))}>
               {COPY_ELEGIR_RECETA.borrar}
             </button>
           ) : null}
