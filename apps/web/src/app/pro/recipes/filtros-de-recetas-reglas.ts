@@ -2,7 +2,7 @@
  * DL-238 · los filtros al elegir recetas, sin React: el estado de la pantalla y los parámetros que se mandan a la API
  * (API-REC-02 y API-RCT-01 los resuelven en la base, para que la lista pagine bien).
  */
-import { NOMBRE_DE_SIN_TIPO, NOMBRE_DEL_TIPO_DE_COMIDA, SIN_TIPO_DE_COMIDA, TIPOS_DE_COMIDA_DE_RECETA, type FiltrosDeRecetasEnLaApi } from '@be/domain';
+import { NOMBRE_DE_SIN_TIPO, NOMBRE_DEL_TIPO_DE_COMIDA, SIN_TIPO_DE_COMIDA, TIPOS_DE_COMIDA_DE_RECETA, tipoDeComidaPorElNombre, type FiltrosDeRecetasEnLaApi } from '@be/domain';
 
 export interface AlimentoElegido {
   readonly id: string;
@@ -29,6 +29,12 @@ export const OPCIONES_DE_TIPO: readonly { readonly valor: string; readonly texto
   ...TIPOS_DE_COMIDA_DE_RECETA.map((t) => ({ valor: t, texto: NOMBRE_DEL_TIPO_DE_COMIDA[t] })),
   { valor: SIN_TIPO_DE_COMIDA, texto: NOMBRE_DE_SIN_TIPO },
 ];
+
+/** El tipo con que arranca el filtro al abrir el cajón desde una comida, por su nombre (o ninguno si no se reconoce). */
+export function filtrosDeLaComida(comida: string | null | undefined): FiltrosElegidos {
+  const tipo = comida ? tipoDeComidaPorElNombre(comida) : null;
+  return { ...FILTROS_VACIOS, tipos: tipo ? [tipo] : [] };
+}
 
 /** Un número escrito con coma o punto, entre 0 y el máximo; vacío o inválido, `null`. */
 export function numeroEscrito(texto: string, maximo: number): number | null {

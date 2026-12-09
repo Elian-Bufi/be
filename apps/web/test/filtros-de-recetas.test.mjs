@@ -75,3 +75,21 @@ test('FR-04 · el editor de recetas marca el tipo de comida', () => {
   assert.match(EDITOR_DE_RECETA, /data-tipo-de-comida=\{t\}/);
   assert.match(EDITOR_DE_RECETA, /setTipos\(d\.mealTypes\)/);
 });
+
+test('FR-05 · el tipo arranca con el de la comida, por su nombre (la regla de «Sugerido por el nombre»)', () => {
+  const tipo = (n) => R.filtrosDeLaComida(n).tipos;
+  assert.deepEqual(tipo('Desayuno'), ['BREAKFAST_OR_SNACK_MEAL']);
+  assert.deepEqual(tipo('Merienda'), ['BREAKFAST_OR_SNACK_MEAL']);
+  assert.deepEqual(tipo('Almuerzo'), ['LUNCH_OR_DINNER']);
+  assert.deepEqual(tipo('Cena liviana'), ['LUNCH_OR_DINNER']);
+  assert.deepEqual(tipo('Colación de la mañana'), ['SNACK']);
+  assert.deepEqual(tipo('Postre'), ['DESSERT']);
+  assert.deepEqual(tipo('Comida 3'), [], 'lo que no se reconoce arranca sin tipo');
+  assert.equal(R.filtrosDeLaComida('Desayuno').porUso, true);
+  assert.match(EDITOR, /useState<FiltrosElegidos>\(\(\) => filtrosDeLaComida\(comida\)\)/);
+  // Solo cuenta el último pedido, y «Tus recetas» no se lee con el recetario abierto.
+  assert.match(EDITOR, /if \(este !== ultimoPedido\.current \|\| sesionPerdida\(r\)\) return;/);
+  assert.match(EDITOR, /if \(origen === 'propias'\) void cargar\(\);/);
+  assert.match(EDITOR, /const conFiltros = cuantosFiltros\(filtros\) > 0 \|\| textoPedido\.trim\(\) !== '';/);
+  assert.match(leer('app/pro/recipes/recetario-de-be.tsx'), /if \(este !== ultimoPedido\.current \|\| sesionPerdida\(r\)\) return;/);
+});

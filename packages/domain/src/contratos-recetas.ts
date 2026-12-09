@@ -92,6 +92,20 @@ export const NOMBRE_DEL_TIPO_DE_COMIDA: Readonly<Record<TipoDeComidaDeReceta, st
   DESSERT: 'Postre',
   DRINK: 'Bebida o licuado',
 };
+/**
+ * El tipo que corresponde al nombre de una comida del plan, con la regla de «Sugerido por el nombre de cada comida»
+ * (`repartoSugerido`): Desayuno y Merienda → Desayuno o merienda; Almuerzo y Cena → Almuerzo o cena; Colación (y las del
+ * entrenamiento) → Snack; Postre → Postre. Lo que no se reconoce, ninguno.
+ */
+export function tipoDeComidaPorElNombre(nombre: string): TipoDeComidaDeReceta | null {
+  const t = nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (/colacion|snack|media manana|pre ?entreno|post ?entreno/.test(t)) return 'SNACK';
+  if (/postre/.test(t)) return 'DESSERT';
+  if (/desayuno|merienda/.test(t)) return 'BREAKFAST_OR_SNACK_MEAL';
+  if (/almuerzo|cena/.test(t)) return 'LUNCH_OR_DINNER';
+  return null;
+}
+
 /** En los filtros, las recetas que todavía no tienen tipo. */
 export const SIN_TIPO_DE_COMIDA = 'UNSPECIFIED' as const;
 export const NOMBRE_DE_SIN_TIPO = 'Sin indicar';

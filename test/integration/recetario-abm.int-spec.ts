@@ -365,3 +365,16 @@ describe('El ABM del Recetario de BE en Administración', () => {
     await escribir(`/admin/recipe-book/${creada.recipeId}/image/removal`, { expectedVersion: sinFoto.version }, claveDeIdempotencia(), pro.token).expect(403);
   });
 });
+
+describe('DL-238 · el tipo de comida desde Administración', () => {
+  it('el alta y la versión nueva guardan el tipo que marcó Administración, y el profesional lo filtra', async () => {
+    const nombre = nombreUnico('Licuado de Administración');
+    const alta = (await escribir('/admin/recipe-book', { ...cuerpoDeReceta(RECETAS[0]!, alimentos), name: nombre, mealTypes: ['DRINK', 'BREAKFAST_OR_SNACK_MEAL'] }).expect(201)).body.data;
+    expect(alta.mealTypes).toEqual(['BREAKFAST_OR_SNACK_MEAL', 'DRINK']);
+    const bebidas = (await conSesion(app, pro.token).get(`/api/v1/nutrition/recipe-book?mealType=DRINK&q=${encodeURIComponent(nombre)}`).expect(200)).body.data as { name: string }[];
+    expect(bebidas.map((r) => r.name)).toEqual([nombre]);
+    const versionada = (await escribir(`/admin/recipe-book/${alta.recipeId}/versions`, { ...cuerpoDeReceta(RECETAS[0]!, alimentos), name: nombre, expectedVersion: alta.version, mealTypes: ['SNACK'] }).expect(200)).body.data;
+    expect(versionada.mealTypes).toEqual(['SNACK']);
+    expect((await conSesion(app, pro.token).get(`/api/v1/nutrition/recipe-book?mealType=DRINK&q=${encodeURIComponent(nombre)}`).expect(200)).body.data).toEqual([]);
+  });
+});

@@ -95,7 +95,10 @@ export function leerFiltrosDeRecetas(query: Record<string, unknown>, ordenPorOmi
 /** Las condiciones sobre la receta `r` y su versión vigente `v` (los alias de la consulta). */
 export function condicionesDeLosFiltros(f: FiltrosDeRecetas): Prisma.Sql {
   const partes: Prisma.Sql[] = [];
-  if (f.texto) partes.push(Prisma.sql`lower(translate(v."nombre", ${CON_MARCA}, ${SIN_MARCA})) LIKE ${`%${f.texto.replace(/[\\%_]/g, (c) => `\\${c}`)}%`}`);
+  // Cada palabra, en cualquier orden y sin tildes: «arroz pollo» encuentra «Pollo al horno con arroz».
+  for (const palabra of f.texto.split(' ').filter(Boolean)) {
+    partes.push(Prisma.sql`lower(translate(v."nombre", ${CON_MARCA}, ${SIN_MARCA})) LIKE ${`%${palabra.replace(/[\\%_]/g, (c) => `\\${c}`)}%`}`);
+  }
   if (f.tipos.length > 0 || f.sinTipo) {
     const conTipo = f.tipos.length > 0 ? Prisma.sql`EXISTS (SELECT 1 FROM "clasificacion_de_receta" c WHERE c."receta_id" = r."id" AND c."tipos_de_comida" && ${f.tipos}::"TipoDeComidaDeReceta"[])` : Prisma.sql`FALSE`;
     const sinTipo = f.sinTipo ? Prisma.sql`NOT EXISTS (SELECT 1 FROM "clasificacion_de_receta" c WHERE c."receta_id" = r."id" AND cardinality(c."tipos_de_comida") > 0)` : Prisma.sql`FALSE`;
@@ -110,7 +113,21 @@ export function condicionesDeLosFiltros(f: FiltrosDeRecetas): Prisma.Sql {
   return partes.length > 0 ? Prisma.join(partes, ' AND ') : Prisma.sql`TRUE`;
 }
 
-/** En cuántos planes (de personas distintas) del profesional aparece la receta `r`, en alguna de sus versiones. */
-export const usoDelProfesional = (profesionalId: string): Prisma.Sql =>
-  Prisma.sql`(SELECT count(DISTINCT p."id") FROM "plan_nutricional" p JOIN "version_de_plan_nutricional" vp ON vp."plan_id" = p."id"
-              WHERE p."profesional_id" = ${profesionalId}::uuid AND strpos(vp."contenido"::text, r."id"::text) > 0)`;
+/**
+ * Cuántas personas tienen la receta en la versión vigente de su plan con este profesional (`version_efectiva_id`), por
+ * receta: un CTE que se calcula una sola vez por consulta (no una subconsulta por receta) y se une con LEFT JOIN. Las
+ * recetas de cada plan salen de su contenido (`recipeId` en cualquier nivel de las opciones).
+ */
+export const usosDelProfesional = (profesionalId: string): Prisma.Sql =>
+  Prisma.sql`"usos" AS (
+      SELECT (rid #>> '{}')::uuid AS "receta_id", count(DISTINCT p."asesorado_id") AS "personas"
+        FROM "plan_nutricional" p
+        JOIN "version_de_plan_nutricional" vp ON vp."id" = p."version_efectiva_id"
+        CROSS JOIN LATERAL jsonb_path_query(vp."contenido", 'lax $.**.recipeId') rid
+       WHERE p."profesional_id" = ${profesionalId}::uuid AND jsonb_typeof(rid) = 'string'
+       GROUP BY 1)`;
+/** DL-238: el tipo de comida de una receta; la clasificación se reescribe (no es contenido de la versión). */
+export async function clasificarReceta(tx: Prisma.TransactionClient, recetaId: string, tipos: readonly TipoDeComidaDeReceta[], autorId: string, momento: Date): Promise<void> {
+  const tiposDeComida = tipos.map((t) => TIPO_EN_LA_BASE[t]);
+  await tx.clasificacionDeReceta.upsert({ where: { recetaId }, create: { recetaId, tiposDeComida, autorId, momentoDeActualizacion: momento }, update: { tiposDeComida, autorId, momentoDeActualizacion: momento } });
+}

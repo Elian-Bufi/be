@@ -11371,16 +11371,24 @@ sin filtrar, las que más usa el profesional arriba.
 - **Los filtros en la API** (API-REC-02 y API-RCT-01), para que la lista pagine bien: `q`, `mealType` (alguno de los
   tipos; `UNSPECIFIED` suma los «Sin indicar»), `containsFood` y `withoutFood` (un elemento del catálogo entre los
   ingredientes de la versión vigente), `minProteinG`, `minKcal` y `maxKcal` (de una porción, del cálculo guardado: sin el
-  dato, no entra) y `sort` (`use`: las que el profesional usa en más planes de personas distintas, primero). Con algún
-  filtro, el cursor es de posición, como el del recetario. Lo que no se entiende es 400 con la ruta del parámetro.
+  dato, no entra) y `sort` (`use`: las que más personas tienen en la versión vigente de su plan con ese profesional,
+  primero; desempata como la lista de siempre: el recetario por nombre, las propias la más reciente). El nombre se busca
+  por palabras, en cualquier orden y sin tildes («arroz pollo»). Los usos se calculan una sola vez por consulta (un CTE
+  sobre la versión efectiva de cada plan): medido en la base del recorrido, 0,4 ms contra 16 ms de la subconsulta por receta
+  sobre todas las versiones, que además crecía con cada versión. Con algún filtro, el cursor es de posición, como el del
+  recetario. Lo que no se entiende es 400 con la ruta del parámetro.
 - **En la web:** el cajón «Opción de receta» del editor del plan muestra los filtros arriba de la lista, para «Tus
   recetas» y para el Recetario de BE: chips para el tipo, un buscador del catálogo para «Contiene» y «Sin», campos con su
-  unidad para la proteína y las calorías, y «Las que más usás, primero», marcado de entrada. Un rango al revés se dice y no
-  se pide.
+  unidad para la proteína y las calorías (en «Más filtros», plegado), y «Las que más usás, primero», marcado de entrada. El
+  tipo arranca con el de la comida, por su nombre y con la regla de «Sugerido por el nombre de cada comida» (Desayuno y
+  Merienda, Almuerzo y Cena, Colación, Postre); se quita con un toque. Un rango al revés se dice y no se pide. Solo cuenta
+  la respuesta del último pedido.
+- **Administración** marca el tipo en el alta y en cada versión de una receta del Recetario (API-RCT-07 y 08).
 
 **A ratificar por Dirección.**
 1. El tipo de comida fuera de la versión, en una clasificación que se reescribe.
 2. La clasificación de las 150 recetas del Recetario de BE (`clasificacion.csv`).
-3. «Las que más usa» = en cuántos planes de personas distintas aparece la receta, en alguna de sus versiones.
-4. El buscador de «Mis recetas» y la vista del Recetario en `/pro/recipes` todavía no muestran los filtros (comparten la
-   lectura, no la pieza); el editor de recetas del Recetario en Administración tampoco marca el tipo: queda para después.
+3. «Las que más usa» = cuántas personas tienen la receta en la versión vigente de su plan con ese profesional.
+4. El tipo con que arranca el filtro, por el nombre de la comida.
+5. El buscador de «Mis recetas» y la vista del Recetario en `/pro/recipes` todavía no muestran los filtros (comparten la
+   lectura, no la pieza): queda para después.

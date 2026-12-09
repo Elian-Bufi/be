@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { clasificarReceta } from './filtros-de-recetas';
 import {
   CalcularRecetaRequestSchema,
   CodigoDeError,
@@ -150,6 +151,8 @@ export class RecetarioAdministradoService {
       await tx.recetaDelRecetario.create({
         data: { recetaId: receta.id, propuestaId: null, administradorId: actor.identidadId, claveDeSemilla: null, procedencia: delRecetario as unknown as Prisma.InputJsonValue, momentoDeRegistro: momento },
       });
+      // DL-238: el tipo de comida que marcó Administración.
+      if (pedido.mealTypes !== undefined) await clasificarReceta(tx, receta.id, pedido.mealTypes, actor.identidadId, momento);
       return { estadoHttp: 201, recetaId: receta.id, motivo: 'CREADA' };
     });
   }
@@ -183,6 +186,7 @@ export class RecetarioAdministradoService {
         },
       });
       await tx.receta.update({ where: { id: r.id }, data: { version: r.version + 1, momentoDeActualizacion: momento } });
+      if (pedido.mealTypes !== undefined) await clasificarReceta(tx, r.id, pedido.mealTypes, actor.identidadId, momento);
       return { estadoHttp: 200, recetaId: r.id, motivo: 'VERSIONADA' };
     });
   }

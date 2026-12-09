@@ -52,6 +52,16 @@ describe('DL-238 · los filtros de las recetas propias (API-REC-02)', () => {
     expect(nombres(await listar('mealType=UNSPECIFIED'))).toEqual(['r3']);
   });
 
+  it('el nombre, por palabras en cualquier orden y sin tildes («arroz pollo» encuentra «Pollo … arroz»)', async () => {
+    const s = conSesion(app, pro.token);
+    const nombre = 'Pollo al horno con arroz y limón';
+    const id = RecetaResponseSchema.parse((await crearReceta(app, pro, { ...cuerpoDeReceta(RECETAS[0]!, alimentos), name: nombre }).expect(201)).body).data.recipeId;
+    for (const q of ['arroz pollo', 'LIMON arroz', 'pollo']) {
+      const l = ListaDeRecetasResponseSchema.parse((await s.get(`/api/v1/nutrition/recipes?q=${encodeURIComponent(q)}`).expect(200)).body);
+      expect(l.data.map((r) => r.recipeId)).toContain(id);
+    }
+    expect(ListaDeRecetasResponseSchema.parse((await s.get('/api/v1/nutrition/recipes?q=arroz%20pescado').expect(200)).body).data.map((r) => r.recipeId)).not.toContain(id);
+  });
   it('«Contiene» y «Sin» un alimento, desde los ingredientes de la versión vigente', async () => {
     const r1 = DetalleDeRecetaResponseSchema.parse((await conSesion(app, pro.token).get(`/api/v1/nutrition/recipes/${ids.r1}`).expect(200)).body).data;
     const propio = r1.ingredients.find((i) => !RECETAS[1]!.items.some((x) => alimentos.get(x.food_id)?.catalogItemId === i.catalogItemId))!;

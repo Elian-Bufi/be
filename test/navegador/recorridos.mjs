@@ -3159,8 +3159,15 @@ async function filtrosDeRecetas({ p, d, salida }) {
   await clic(p, '.comida-del-editor[data-comida="1"] [data-opcion-de-receta]');
   await elemento(p, '[data-filtros-de-recetas]');
   const propias = () => p.$$eval('[data-receta-para-elegir] .lista__titulo', (es) => es.map((e) => e.textContent.trim()));
-  await p.waitForFunction(() => document.querySelectorAll('[data-receta-para-elegir]').length === 2, { timeout: ESPERA, polling: 200 });
+  // Desde el Desayuno, el tipo arranca en «Desayuno o merienda» (por el nombre de la comida): solo la avena.
+  assert.equal(await p.$eval('[data-filtro-tipo="BREAKFAST_OR_SNACK_MEAL"]', (e) => e.getAttribute('aria-pressed')), 'true');
+  await p.waitForFunction(() => document.querySelectorAll('[data-receta-para-elegir]').length === 1, { timeout: ESPERA, polling: 200 });
+  assert.deepEqual(await propias(), ['Avena con leche del recorrido']);
   assert.equal(await p.$eval('[data-orden-por-uso]', (e) => e.checked), true, 'de entrada, las que más usa primero');
+  await enLosDosTemas(p, salida, 'filtros-de-recetas-desde-el-desayuno-1440');
+  // Se quita con un toque: las dos.
+  await clic(p, '[data-filtro-tipo="BREAKFAST_OR_SNACK_MEAL"]');
+  await p.waitForFunction(() => document.querySelectorAll('[data-receta-para-elegir]').length === 2, { timeout: ESPERA, polling: 200 });
   await enLosDosTemas(p, salida, 'filtros-de-recetas-tus-recetas-1440');
   await clic(p, '[data-filtro-tipo="SNACK"]');
   await p.waitForFunction(() => document.querySelectorAll('[data-receta-para-elegir]').length === 1, { timeout: ESPERA, polling: 200 });

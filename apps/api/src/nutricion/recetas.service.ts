@@ -36,7 +36,7 @@ import { ESTADO_VIGENTE_EN_EL_RECETARIO, estaDadaDeBaja } from './piezas-del-rec
 import { EjecutorNutricional, esUuid } from './ejecutor';
 import { registrarEventoDeNutricion } from './eventos';
 import { calcularReceta, datosDelRecetario, imagenesVigentes, leerReceta, leerRecetas, RECURSO_RECETA, versionesVigentes } from './lectura-recetas';
-import { condicionesDeLosFiltros, leerFiltrosDeRecetas, TIPO_EN_LA_BASE, usoDelProfesional, type FiltrosDeRecetas } from './filtros-de-recetas';
+import { clasificarReceta, condicionesDeLosFiltros, leerFiltrosDeRecetas, TIPO_EN_LA_BASE, usosDelProfesional, type FiltrosDeRecetas } from './filtros-de-recetas';
 import { exigirProfesionalDeNutricion } from './profesional-de-nutricion';
 
 type Tx = Prisma.TransactionClient;
@@ -133,7 +133,7 @@ export class RecetasService {
       lectura: async (tx) => {
         await exigirProfesionalDeNutricion(tx, actor.identidadId);
         if (activos) {
-          const { ids, hayMas } = await this.filtradas(tx, Prisma.sql`r."profesional_id" = ${actor.identidadId}::uuid`, filtros, actor.identidadId, desde, consulta.limit);
+          const { ids, hayMas } = await this.filtradas(tx, Prisma.sql`r."profesional_id" = ${actor.identidadId}::uuid`, filtros, actor.identidadId, desde, consulta.limit, 'recent');
           return { data: await this.conRutasPropias(tx, actor, await this.enOrden(tx, ids), ctx), page: this.paginaDePosicion(consulta.limit, desde, hayMas) };
         }
         const c = consulta.cursor;
@@ -173,21 +173,24 @@ export class RecetasService {
    * DL-238: los ids de las recetas que cumplen los filtros, en su orden, desde una posición. `donde` elige el conjunto (las
    * propias o las del recetario disponibles). El orden: por uso del profesional (si se pide) y después el de siempre.
    */
-  private async filtradas(tx: Tx, donde: Prisma.Sql, f: FiltrosDeRecetas, profesionalId: string, desde: number, limite: number): Promise<{ ids: string[]; hayMas: boolean }> {
+  private async filtradas(tx: Tx, donde: Prisma.Sql, f: FiltrosDeRecetas, profesionalId: string, desde: number, limite: number, deSiempre: 'name' | 'recent'): Promise<{ ids: string[]; hayMas: boolean }> {
+    // Sin filtrar por uso, el orden de siempre de cada lista (el recetario por nombre, las propias la más reciente primero);
+    // por uso, lo mismo para desempatar.
     const porNombre = Prisma.sql`lower(translate(v."nombre", ${CON_MARCA}, ${SIN_MARCA})), r."id"`;
-    const deSiempre = f.orden === 'name' ? porNombre : Prisma.sql`r."momento_de_actualizacion" DESC, r."id" DESC`;
-    const orden = f.orden === 'use' ? Prisma.sql`${usoDelProfesional(profesionalId)} DESC, ${deSiempre}` : deSiempre;
+    const base = deSiempre === 'name' ? porNombre : Prisma.sql`r."momento_de_actualizacion" DESC, r."id" DESC`;
+    const porUso = f.orden === 'use';
     const filas = await tx.$queryRaw<{ id: string }[]>`
+      ${porUso ? Prisma.sql`WITH ${usosDelProfesional(profesionalId)}` : Prisma.empty}
       SELECT r."id"::text AS "id"
         FROM "receta" r
         JOIN "version_de_receta" v ON v."receta_id" = r."id"
+        ${porUso ? Prisma.sql`LEFT JOIN "usos" u ON u."receta_id" = r."id"` : Prisma.empty}
        WHERE NOT EXISTS (SELECT 1 FROM "version_de_receta" s WHERE s."predecesora_id" = v."id")
          AND ${donde} AND ${condicionesDeLosFiltros(f)}
-       ORDER BY ${orden}
+       ORDER BY ${porUso ? Prisma.sql`coalesce(u."personas", 0) DESC, ${base}` : base}
       OFFSET ${desde} LIMIT ${limite + 1}`;
     return { ids: filas.slice(0, limite).map((x) => x.id), hayMas: filas.length > limite };
   }
-
   private async enOrden(tx: Tx, ids: readonly string[]) {
     const filas = ids.length ? await tx.receta.findMany({ where: { id: { in: [...ids] } } }) : [];
     const porId = new Map(filas.map((r) => [r.id, r]));
@@ -198,11 +201,10 @@ export class RecetasService {
     return { limit: limite, nextCursor: hayMas ? Buffer.from(String(desde + limite), 'utf8').toString('base64url') : null, hasMore: hayMas };
   }
 
-  /** DL-238: el tipo de comida de una receta; la clasificación se reescribe (no es contenido de la versión). */
-  private async clasificar(tx: Tx, recetaId: string, tipos: readonly (keyof typeof TIPO_EN_LA_BASE)[], autorId: string, momento: Date): Promise<void> {
-    const tiposDeComida = tipos.map((t) => TIPO_EN_LA_BASE[t]);
-    await tx.clasificacionDeReceta.upsert({ where: { recetaId }, create: { recetaId, tiposDeComida, autorId, momentoDeActualizacion: momento }, update: { tiposDeComida, autorId, momentoDeActualizacion: momento } });
+  private clasificar(tx: Tx, recetaId: string, tipos: readonly (keyof typeof TIPO_EN_LA_BASE)[], autorId: string, momento: Date): Promise<void> {
+    return clasificarReceta(tx, recetaId, tipos, autorId, momento);
   }
+
   // ─── API-REC-03 ────────────────────────────────────────────────────────────────────────────
   /** Una propia o, desde DL-191, una del Recetario de BE (de solo lectura), con las rutas de su imagen ya firmadas. */
   consultar(actor: ActorAutenticado, recipeId: string, query: Record<string, unknown>, ctx: ContextoDeSolicitud): Promise<DetalleDeRecetaResponse> {
@@ -381,7 +383,7 @@ export class RecetasService {
       lectura: async (tx) => {
         await exigirProfesionalDeNutricion(tx, actor.identidadId);
         const delRecetario = Prisma.sql`EXISTS (SELECT 1 FROM "receta_del_recetario" rr WHERE rr."receta_id" = r."id") AND ${ESTADO_VIGENTE_EN_EL_RECETARIO(Prisma.raw('r."id"'))} = 'DISPONIBLE'`;
-        const { ids, hayMas } = await this.filtradas(tx, delRecetario, filtros, actor.identidadId, desde, consulta.limit);
+        const { ids, hayMas } = await this.filtradas(tx, delRecetario, filtros, actor.identidadId, desde, consulta.limit, 'name');
         return {
           data: await leerRecetas(tx, await this.enOrden(tx, ids), (medioId) => this.medios.rutasDelRecetario(medioId)),
           page: this.paginaDePosicion(consulta.limit, desde, hayMas),
