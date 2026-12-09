@@ -92,8 +92,11 @@ export class VinculosService {
       include: INCLUIR_PARTES_DE_COMPONENTE,
     });
     const { pagina, page } = paginar(filas, consulta.limit);
-    const data = [];
-    for (const c of pagina) data.push(await itemDeVinculo(this.prisma as unknown as Prisma.TransactionClient, this.pdp, c));
+    // La carga rápida (2026-12-09): cada vínculo de la página se arma a la vez, no uno detrás de otro (el acceso del PDP y
+    // el nombre son lecturas independientes por vínculo). Con veinte vínculos eran veinte vueltas seguidas a la base. El
+    // orden de la página es el de `filas`: Promise.all lo conserva.
+    const cliente = this.prisma as unknown as Prisma.TransactionClient;
+    const data = await Promise.all(pagina.map((c) => itemDeVinculo(cliente, this.pdp, c)));
     return { data, page };
   }
 

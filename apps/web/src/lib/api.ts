@@ -9,6 +9,16 @@ import { CAPACIDAD_BLOQUES_DE_LA_SESION, CAPACIDAD_FORMULARIOS_FORMATO_3, CAPACI
 
 export type { Resultado } from '@be/domain';
 
+/** Cuánto se reusa una lectura de la cuenta que salió bien (ver `lecturasCompartidas` en cliente-http.ts). */
+export const SEGUNDOS_QUE_SE_RECUERDA_UNA_LECTURA = 3;
+
+/**
+ * Las únicas lecturas que se recuerdan esos segundos: las de la sesión y la cuenta que piden las compuertas de `/pro` y
+ * `/account` y la campana, que se montan una detrás de otra al cargar, y los vínculos de la cuenta, que la ficha vuelve a
+ * pedir cuando ellos mismos le acortan el período (TB-16). Ningún dato de salud (DL-174).
+ */
+export const LECTURAS_DE_LA_CUENTA: ReadonlySet<string> = new Set(['/me', '/me/pending-steps', '/me/second-factor', '/me/professional-access-request', '/me/news?limit=1', '/me/relationships']);
+
 // DL-165 (FR-08): el website lee y dibuja las versiones de formulario de formato 3; se despliega con la API. UF-05 (DL-169):
 // muestra en «Antes de seguir» la versión nueva de los términos y de la privacidad. DL-178: distingue las series de
 // calentamiento, así que las lecturas de Entrenamiento le llegan con el tipo de cada serie explícito.
@@ -16,6 +26,9 @@ export const api = crearClienteBe({
   baseUrl: `${process.env.BE_API_BASE_URL ?? ''}/api/v1`,
   superficie: 'WEB',
   capacidades: [CAPACIDAD_FORMULARIOS_FORMATO_3, CAPACIDAD_TEXTOS_VIGENTES, CAPACIDAD_TIPOS_DE_SERIE, CAPACIDAD_BLOQUES_DE_LA_SESION],
+  // La carga rápida (2026-12-09): las lecturas iguales que se piden a la vez salen una sola vez, y las de la cuenta que
+  // salieron bien se reusan 3 s (las compuertas que se montan una detrás de otra al cargar). Guardar borra lo recordado.
+  lecturasCompartidas: { recordarMs: SEGUNDOS_QUE_SE_RECUERDA_UNA_LECTURA * 1000, recordar: (ruta) => LECTURAS_DE_LA_CUENTA.has(ruta) },
 });
 
 /** Una key por intento lógico; los reintentos del mismo intento la reusan (10-B10:430-438). */

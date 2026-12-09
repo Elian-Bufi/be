@@ -41,6 +41,14 @@ const hora = (iso: string): string => horaDelDia(new Date(iso));
 /** La sesión a la que API-MFA-01 ya le dijo que puede seguir: con ella, esta pestaña no vuelve a preguntar. */
 let verificada: string | null = null;
 
+/**
+ * La carga rápida (2026-12-09): como `adelantarLoQueFalta`, la compuerta de afuera pide el estado apenas hay sesión. No
+ * decide nada: esta compuerta hace su lectura de siempre al montarse, y el cliente la comparte con la que ya salió.
+ */
+export function adelantarElSegundoFactor(token: string): void {
+  if (token !== verificada) void api.segundoFactorDeLaSesion(token);
+}
+
 type Lectura = { readonly para: string; readonly paso: PasoDelSegundoFactor };
 
 export function SegundoFactorDelProfesional({ children }: { children: ReactNode }) {

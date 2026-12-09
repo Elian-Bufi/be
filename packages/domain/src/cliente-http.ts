@@ -537,13 +537,66 @@ export interface OpcionesDeCliente {
   readonly capacidades?: readonly CapacidadDeCliente[];
   /** fetch de la plataforma (inyectable en pruebas). */
   readonly fetch?: typeof fetch;
+  /**
+   * Lecturas compartidas (el website, PR de la carga rápida del 2026-12-09). Sin esta opción, cada lectura sale sola,
+   * como siempre (la APK). Con ella:
+   * - **En vuelo:** dos lecturas iguales (mismo GET, misma ruta con su consulta, misma sesión) que se piden a la vez
+   *   comparten un solo pedido y reciben la misma respuesta. No guarda nada: al llegar la respuesta, se suelta.
+   * - **Un recuerdo corto, solo de la cuenta:** una lectura que `recordar` acepta (las de la sesión y la cuenta, nunca
+   *   datos de salud: esos no se guardan en el navegador, DL-174) y que salió bien se reusa durante `recordarMs`, para
+   *   las compuertas que se montan una detrás de otra al cargar. Un error nunca se recuerda.
+   * - **Una escritura lo borra todo:** cualquier POST, PUT, PATCH o DELETE de este cliente olvida lo recordado al salir y
+   *   al volver, y una lectura que estaba en vuelo mientras tanto no queda recordada: después de guardar, se lee de nuevo.
+   */
+  readonly lecturasCompartidas?: { readonly recordarMs: number; readonly recordar: (ruta: string) => boolean };
+}
+
+/** Lo que recuerda el cliente de una lectura: su promesa y hasta cuándo vale (`null` mientras está en vuelo). */
+interface LecturaCompartida {
+  readonly promesa: Promise<Resultado<unknown>>;
+  hasta: number | null;
 }
 
 export function crearClienteBe(opciones: OpcionesDeCliente) {
   const hacerFetch = opciones.fetch ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
   const capacidades = opciones.capacidades && opciones.capacidades.length > 0 ? valorDeCapacidades(opciones.capacidades) : null;
+  const compartidas = new Map<string, LecturaCompartida>();
+  /** Cuenta las escrituras: una lectura que vio cambiar este número mientras estaba en vuelo no se recuerda. */
+  let escrituras = 0;
 
-  async function llamar<S extends EsquemaDeContrato | null>(
+  function llamar<S extends EsquemaDeContrato | null>(
+    metodo: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+    ruta: string,
+    extra: { token?: string; cuerpo?: unknown; claveDeIdempotencia?: string; esquema: S; conCookies?: boolean },
+  ): Promise<Resultado<S extends EsquemaDeContrato ? SalidaDe<S> : null>> {
+    const compartir = opciones.lecturasCompartidas;
+    if (!compartir) return llamarALaApi(metodo, ruta, extra);
+    if (metodo !== 'GET') {
+      escrituras++;
+      compartidas.clear();
+      return llamarALaApi(metodo, ruta, extra).finally(() => {
+        escrituras++;
+        compartidas.clear();
+      });
+    }
+    const clave = `${extra.token ?? ''} ${extra.conCookies ? 'con-cookies' : ''} ${ruta}`;
+    const ahora = Date.now();
+    const recordada = compartidas.get(clave);
+    if (recordada && (recordada.hasta === null || recordada.hasta > ahora)) return recordada.promesa as never;
+    for (const [k, l] of compartidas) if (l.hasta !== null && l.hasta <= ahora) compartidas.delete(k);
+    const antes = escrituras;
+    const promesa = llamarALaApi(metodo, ruta, extra);
+    const lectura: LecturaCompartida = { promesa, hasta: null };
+    compartidas.set(clave, lectura);
+    void promesa.then((r) => {
+      if (compartidas.get(clave) !== lectura) return;
+      if (r.ok && escrituras === antes && compartir.recordar(ruta)) lectura.hasta = Date.now() + compartir.recordarMs;
+      else compartidas.delete(clave);
+    });
+    return promesa;
+  }
+
+  async function llamarALaApi<S extends EsquemaDeContrato | null>(
     metodo: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
     ruta: string,
     extra: {

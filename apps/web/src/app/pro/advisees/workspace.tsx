@@ -116,6 +116,9 @@ export function Workspace() {
   // En su propio estado, por persona: cada lectura vuelve a poner el encabezado en «cargando», y el período no oscila.
   const [acompanamientoLeido, setAcompanamientoLeido] = useState<{ readonly id: string; readonly valor: Acompanamiento } | null>(null);
   const acompanamiento: Acompanamiento = acompanamientoLeido?.id === id ? acompanamientoLeido.valor : SIN_ACOMPANAMIENTO;
+  /** La persona de la que ya se leyeron los vínculos al menos una vez (bien o mal): desde ahí, el período es el bueno. */
+  const [vinculosLeidosDe, setVinculosLeidosDe] = useState<string | null>(null);
+  const periodoConocido = vinculosLeidosDe === id;
   const periodoEfectivo = (inicio: string | null): Periodo => {
     const url = new URLSearchParams(parametros.toString());
     return periodoDeLaFicha(url, inicio, undefined, vista === 'resumen');
@@ -180,6 +183,7 @@ export function Workspace() {
       // ficha vuelve a leer con el correcto (solo con una persona de menos de 90 días; con las demás, nada cambia).
       const delVinculo = vinculos ? inicioDelAcompanamiento(vinculos) : null;
       if (delVinculo) setAcompanamientoLeido({ id, valor: delVinculo });
+      setVinculosLeidosDe(id);
       if (delVinculo && enPalabras(periodoEfectivo(delVinculo.inicio)) !== enPalabras(periodo)) return;
       ultimaConsulta.current = Date.now();
       // RP-01: la huella de lo leído; una falla no se compara.
@@ -461,10 +465,13 @@ export function Workspace() {
           </div>,
         )}
         <div className="ficha__cuerpo secciones">
-          {vista === 'resumen' ? <ResumenDelSeguimiento /> : null}
-          {vista === 'patrones' ? <Patrones /> : null}
-          {vista === 'linea' ? <LineaDeTiempo /> : null}
-          {vista === 'analizar' ? <Analizar /> : null}
+          {/* La carga rápida (2026-12-09): el cuerpo espera a saber el período (los vínculos acortan el de una persona de
+              menos de 90 días, TB-16). Antes se montaba con el de 90 días, pedía todo y lo volvía a pedir con el bueno. */}
+          {!periodoConocido ? <Cargando forma="tarjeta" filas={3} /> : null}
+          {periodoConocido && vista === 'resumen' ? <ResumenDelSeguimiento /> : null}
+          {periodoConocido && vista === 'patrones' ? <Patrones /> : null}
+          {periodoConocido && vista === 'linea' ? <LineaDeTiempo /> : null}
+          {periodoConocido && vista === 'analizar' ? <Analizar /> : null}
         </div>
         <DialogoDeNota pedido={nota} token={token} asesoradoId={id} nombreDelAsesorado={nombre} sesionPerdida={sesionPerdida} onCerrar={cerrarNota} onEnviada={notaEnviada} />
         {/* El recorrido guiado de la ficha, sobre todo lo demás (va en un portal). */}
