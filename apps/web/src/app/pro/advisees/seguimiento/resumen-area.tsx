@@ -1001,6 +1001,12 @@ function TarjetaDeEntrenamiento({
   const tramo = tramoDelCiclo(resumen, hoy);
   const { lectura, recargar } = useEntrenamientoDeLaVistaGeneral(true);
   const { fuerza, recargar: recargarFuerza } = useFuerzaDeLaVistaGeneral(ejercicios, true);
+  // La carga rápida (Dirección, 2026-12-09): el comparador de «1RM estimado o mejor serie» sale con la tarjeta, a la vez que
+  // las sesiones y la fuerza, y no cuando ya se dibuja la fila (dos vueltas más a la API en cascada).
+  const { token, asesoradoId, sesionPerdida } = useSeguimiento();
+  const lecturaDelComparador = useMemo(() => ({ token, asesoradoId, sesionPerdida }), [token, asesoradoId, sesionPerdida]);
+  const periodoDelComparador = useMemo(() => ({ desde: eje.desde, hasta: eje.hasta, hoy: eje.hoy, desdeElVinculo: null }), [eje.desde, eje.hasta, eje.hoy]);
+  const comparador = useComparador(lecturaDelComparador, periodoDelComparador, true);
   const comun = { formato, enlaceDe, eje, hoy };
   const corte = resumen.lastReview ? fechaCivil(resumen.lastReview.recordedAt, ZONA_DE_LA_FICHA) : null;
   const semanas = useMemo(() => (lectura.tipo === 'lista' ? semanasDeEntrenamiento(eje, lectura.datos) : null), [lectura, eje]);
@@ -1041,7 +1047,7 @@ function TarjetaDeEntrenamiento({
           <CifrasDeEntrenamiento datos={lectura.datos} />
           <AnilloDeLasZonas datos={lectura.datos} />
           <BandaDeEntrenamiento semanas={semanas} eje={eje} corte={corte} />
-          <FuerzaEstimada fuerza={fuerza} eje={eje} onReintentar={recargarFuerza} />
+          <FuerzaEstimada fuerza={fuerza} eje={eje} onReintentar={recargarFuerza} comparadorDeLaTarjeta={comparador} />
         </>
       )}
       <AccionDeRevisar area="ENTRENAMIENTO" resumen={resumen} href={ruta('revisiones', conLosGraficos(eje))} />
@@ -1345,16 +1351,31 @@ function moda(xs: readonly number[]): number | null {
 /**
  * «1RM estimado o mejor serie» (pedido de Elián del 2026-12-03): los tres ejercicios con más sesiones. El que tiene 1RM
  * estimable, su 1RM de cada semana; el que no (fuera de la lista de la estimación, o con series de más de 10
- * repeticiones), su mejor serie de cada semana en carga × repeticiones, del comparador (que se lee solo entonces). Cada fila
+ * repeticiones), su mejor serie de cada semana en carga × repeticiones, del comparador (que se lee de entrada). Cada fila
  * dice cuál de las dos muestra.
  */
-function FuerzaEstimada({ fuerza, eje, onReintentar }: { fuerza: readonly FuerzaDeUnEjercicio[] | null; eje: EjeDeLasSemanas; onReintentar: () => void }) {
+function FuerzaEstimada({
+  fuerza,
+  eje,
+  onReintentar,
+  comparadorDeLaTarjeta = null,
+}: {
+  fuerza: readonly FuerzaDeUnEjercicio[] | null;
+  eje: EjeDeLasSemanas;
+  onReintentar: () => void;
+  /** El que ya lee la tarjeta de Entrenamiento con el mismo período; sin él (un gráfico adjunto), lo lee esta fila. */
+  comparadorDeLaTarjeta?: ReturnType<typeof useComparador> | null;
+}) {
   const { token, asesoradoId, sesionPerdida } = useSeguimiento();
   const conUnoRM = useMemo(() => (fuerza ?? []).map((f) => (f.lectura.tipo === 'lista' ? ultimaDeCadaSemana(eje, f.lectura.datos) : null)), [fuerza, eje]);
   const sinUnoRM = (fuerza ?? []).some((f, i) => f.lectura.tipo === 'lista' && !(conUnoRM[i] ?? []).some((v) => v !== null));
   const lectura = useMemo(() => ({ token, asesoradoId, sesionPerdida }), [token, asesoradoId, sesionPerdida]);
   const delGrafico = useMemo(() => ({ desde: eje.desde, hasta: eje.hasta, hoy: eje.hoy, desdeElVinculo: null }), [eje.desde, eje.hasta, eje.hoy]);
-  const { comparador, recargar: recargarComparador } = useComparador(lectura, delGrafico, sinUnoRM);
+  // La carga rápida (Dirección, 2026-12-09): el comparador se lee desde el principio, a la vez que la fuerza, y no después
+  // de saber si hace falta. Son dos pedidos más en paralelo cuando ninguno lo necesita, en lugar de dos vueltas más a la API
+  // en cascada cuando alguno sí. En la tarjeta lo lee la tarjeta (sale antes); acá, solo si no viene.
+  const propio = useComparador(lectura, delGrafico, comparadorDeLaTarjeta === null);
+  const { comparador, recargar: recargarComparador } = comparadorDeLaTarjeta ?? propio;
   const titulo = (
     <p className="vg-detalle__titulo">
       1RM estimado o mejor serie <small>los 3 ejercicios con más sesiones</small>
