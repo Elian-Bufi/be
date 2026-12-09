@@ -992,6 +992,8 @@ const OPACO_POR_DECISION = [
   'campos-de-formulario.tsx · chip',
   'campos-de-formulario.tsx · renglon',
   'cuenta.tsx · dialogo',
+  // DL-231: «¿Cuántas hiciste?» es un diálogo más, centrado y opaco: nada se ve a través de él.
+  'dialogo-de-repeticiones.tsx · dialogo',
   'dialogo.tsx · dialogo',
   'dialogo.tsx · opcionElegida',
   // DL-198: cada opción del esfuerzo de la sesión es un control, como los Segmentos: la receta del vidrio la cubre.

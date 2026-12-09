@@ -1220,7 +1220,8 @@ export function explicacionDelConflicto(problema: Extract<ProblemaDeSincronizaci
     case 'ANOTHER_SESSION_IN_PROGRESS':
       return 'Esta sesión se inició con otro entrenamiento sin finalizar. Continualo o dejalo incompleto: después, esta sesión se vuelve a enviar sin perder lo que marcaste ni lo que escribiste.';
     case 'SESSION_FINISHED':
-      return 'Este entrenamiento ya se cerró en otro dispositivo. Los tiempos que marcaste acá no se guardaron.';
+      // DL-230: también la cierra el tope de 12 horas (lo marcado después no se registra).
+      return 'Este entrenamiento ya se cerró (en otro dispositivo, o porque llegó a las 12 horas). Los tiempos que marcaste acá después de eso no se guardaron.';
     case 'SESSION_ALREADY_STARTED':
     case 'RUN_MISMATCH':
     case 'SEQUENCE_REUSED':

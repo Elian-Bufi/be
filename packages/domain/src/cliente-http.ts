@@ -11,12 +11,14 @@ import {
   IniciarSesionResponseSchema,
   MeResponseSchema,
   RegistrarIdentidadResponseSchema,
+  RenovarSesionResponseSchema,
   RequisitoDeConsentimientoDeSaludResponseSchema,
   SolicitarCierreResponseSchema,
   type EsquemaDeContrato,
   type IniciarSesionResponse,
   type MeResponse,
   type RegistrarIdentidadResponse,
+  type RenovarSesionResponse,
   type RequisitoDeConsentimientoDeSaludResponse,
   type SalidaDe,
   type SolicitarCierreResponse,
@@ -508,6 +510,11 @@ export type Resultado<T> =
       readonly nombreDeGoogle?: string | null;
       /** Con `SECOND_FACTOR_INVALID` (familia MFA, UF-11): cuántos intentos le quedan a la sesión antes de revocarse. */
       readonly intentosRestantes?: number;
+      /**
+       * DL-229: la cabecera `Date` de la respuesta, como en un éxito. La APK la usa para saber si el último token sigue
+       * valiendo cuando la renovación llegó al tope.
+       */
+      readonly fechaDelServidor?: string;
     }
   /** Sin respuesta: no se sabe si la acción ocurrió (10-B10:430-438). */
   | { readonly ok: false; readonly tipo: 'RED' };
@@ -579,6 +586,8 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
 
     const texto = await respuesta.text().catch(() => '');
     const json = texto ? leerJson(texto) : null;
+    const fecha = respuesta.headers?.get?.('date');
+    const conFecha = fecha ? { fechaDelServidor: fecha } : {};
     if (!respuesta.ok) {
       const error = ErrorEnvelopeSchema.safeParse(json);
       if (!error.success) return { ok: false, tipo: 'API', status: respuesta.status, codigo: 'RESPUESTA_NO_RECONOCIDA', issues: [] };
@@ -603,10 +612,9 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
         ...(evidenciaVisual?.success ? { evidenciaVisual: evidenciaVisual.data } : {}),
         ...deGoogle,
         ...(codigoInvalido?.success ? { intentosRestantes: codigoInvalido.data.attemptsRemaining } : {}),
+        ...conFecha,
       };
     }
-    const fecha = respuesta.headers?.get?.('date');
-    const conFecha = fecha ? { fechaDelServidor: fecha } : {};
     if (extra.esquema === null) return { ok: true, datos: null as never, ...conFecha };
     const datos = extra.esquema.safeParse(json);
     if (!datos.success) return { ok: false, tipo: 'API', status: respuesta.status, codigo: 'RESPUESTA_NO_RECONOCIDA', issues: [] };
@@ -733,6 +741,13 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
      */
     reanudarSesion(): Promise<Resultado<IniciarSesionResponse>> {
       return llamar('POST', '/auth/sessions/resume', { esquema: IniciarSesionResponseSchema, conCookies: true });
+    },
+    /**
+     * API-ACC-02-RENOVACION (DL-229): la APK renueva su sesión con el secreto vigente y el siguiente, que elige ella. Sin
+     * Bearer: el token puede haber vencido. Un código de sesión (401) es definitivo; la red, un 429 o un 5xx, no.
+     */
+    renovarSesion(secreto: string, siguiente: string): Promise<Resultado<RenovarSesionResponse>> {
+      return llamar('POST', '/auth/sessions/renew', { esquema: RenovarSesionResponseSchema, cuerpo: { secret: secreto, nextSecret: siguiente } });
     },
     /** API-ACC-03. En el website, también borra la cookie de reanudación (DL-147). */
     finalizarSesion(token: string): Promise<Resultado<null>> {

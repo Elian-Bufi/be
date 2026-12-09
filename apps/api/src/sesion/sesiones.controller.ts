@@ -1,21 +1,24 @@
 import { Body, Controller, Delete, HttpCode, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
-import type { IniciarSesionResponse } from '@be/domain';
+import type { IniciarSesionResponse, RenovarSesionResponse } from '@be/domain';
 import type { Response } from 'express';
 import { contextoDe, type SolicitudConContexto } from '../http/contexto';
 import { sinParametrosDeQuery } from '../http/validacion';
 import { borrarCookieDeReanudacion, ReanudacionService } from './reanudacion.service';
+import { RenovacionService } from './renovacion.service';
 import { actorDe, SesionGuard, type SolicitudAutenticada } from './sesion.guard';
 import { SesionService } from './sesion.service';
 
 /**
- * API-ACC-02, 03 y 04 (09v8 §4), y la reanudación del website (DL-147). Prefijo global /api/v1.
- * Una sesión abierta desde el website recibe además la cookie de reanudación; cerrar la sesión la borra.
+ * API-ACC-02, 03 y 04 (09v8 §4), la reanudación del website (DL-147) y la renovación de la APK (DL-229). Prefijo global
+ * /api/v1. Una sesión abierta desde el website recibe además la cookie de reanudación; cerrar la sesión la borra. Una
+ * abierta desde la APK que declara `session-renewal-1` recibe el primer secreto de renovación; cerrarla lo deja sin uso.
  */
 @Controller('auth/sessions')
 export class SesionesController {
   constructor(
     private readonly sesiones: SesionService,
     private readonly reanudaciones: ReanudacionService,
+    private readonly renovaciones: RenovacionService,
   ) {}
 
   /** API-ACC-02 — PUBLIC. */
@@ -24,9 +27,18 @@ export class SesionesController {
   async iniciar(@Body() cuerpo: unknown, @Query() query: Record<string, unknown>, @Req() req: SolicitudConContexto, @Res({ passthrough: true }) res: Response): Promise<IniciarSesionResponse> {
     sinParametrosDeQuery(query);
     const ctx = contextoDe(req);
-    const respuesta = await this.sesiones.iniciar(cuerpo, ctx);
-    await this.reanudaciones.emitir(respuesta, ctx, res);
-    return respuesta;
+    return this.reanudaciones.emitir(await this.sesiones.iniciar(cuerpo, ctx), ctx, res);
+  }
+
+  /**
+   * API-ACC-02-RENOVACION (DL-229) — sin Bearer (el token puede haber vencido): autentica solo con el secreto de renovación
+   * de la APK, y solo para devolver un token nuevo de la misma sesión.
+   */
+  @Post('renew')
+  @HttpCode(200)
+  renovar(@Body() cuerpo: unknown, @Query() query: Record<string, unknown>, @Req() req: SolicitudConContexto): Promise<RenovarSesionResponse> {
+    sinParametrosDeQuery(query);
+    return this.renovaciones.renovar(cuerpo, contextoDe(req));
   }
 
   /**

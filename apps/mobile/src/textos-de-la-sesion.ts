@@ -51,13 +51,20 @@ export const TEXTOS_DE_LA_SESION = {
   serieMedida: (n: number | null) => (n === null ? 'Calentamiento medido' : `Serie ${numero(n, 0)} medida`),
   serieRegistradaAnuncio: (n: number | null) => (n === null ? 'Calentamiento registrado' : `Serie ${numero(n, 0)} registrada`),
   serieDestildada: (n: number | null) => (n === null ? 'Calentamiento sin registrar' : `Serie ${numero(n, 0)} sin registrar`),
+  /** DL-231: «Cancelar» en «¿Cuántas hiciste?». */
+  serieSinTildar: 'La serie quedó sin tildar.',
+  /** DL-230: la sesión de entrenamiento se cerró sola al llegar a las 12 horas. Literal de la decisión de Dirección. */
+  cierrePorTope: 'Cerramos tu sesión de entrenamiento: una sesión dura como máximo 12 horas. Quedó guardado lo que registraste.',
+  entendido: 'Entendido',
   cambiarUnidad: (a: 'kg' | 'lb') => `Cambiar a ${a}`,
   agregarUnaSerie: 'Agregar una serie',
   // La ayuda plegada, junto a la tabla
   ayudaTitulo: 'Cómo se registra',
   ayudaTildar:
     'Tildá la casilla de cada serie cuando la termines. Si no escribiste nada, se registra lo planificado que ves en gris. Si escribiste algo, se registra lo que escribiste y, en lo que quedó vacío, lo planificado. Tu profesional ve si la serie se escribió o se tildó con lo planificado.',
-  ayudaRango: 'Si las repeticiones del plan van en un rango (por ejemplo, 10–12), anotá las que hiciste: tildar sin escribirlas no elige un número por vos.',
+  // DL-231: tildar con un rango pregunta «¿Cuántas hiciste?»; con «No preguntar más», se anota el número menor.
+  ayudaRango:
+    'Si las repeticiones del plan van en un rango (por ejemplo, 10–12) y no las escribiste, al tildar la serie te preguntamos cuántas hiciste. Si elegís «No preguntar más», se anota el número menor del rango, y lo podés cambiar tocándolo; se vuelve a preguntar desde Perfil.',
   ayudaDestildar: 'Para corregir una serie, destildala: vuelve a quedar sin registrar, con lo que habías escrito, mientras no finalices.',
   ayudaTiempo:
     'El tiempo es opcional. Tocá el reloj de la fila para medir la serie y otra vez para pararlo; tildar la serie también lo para. Para escribirlo sin medir, mantené apretado el reloj; lo medido también se puede corregir. Va en minutos y segundos (1:30) o solo en segundos (45).',

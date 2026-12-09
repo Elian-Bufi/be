@@ -118,6 +118,15 @@ export const CAPACIDAD_NOTA_DEL_DIA = 'daily-log-note-1';
 export const CAPACIDAD_GRAFICOS_DE_ANALIZAR = 'review-charts-2';
 
 /**
+ * DL-229 (decisión de Dirección del 2026-12-07) · el cliente sabe renovar su sesión con un secreto rotativo (API-ACC-02-
+ * RENOVACION). Solo a la APK que la declara, el inicio de sesión (API-ACC-02 y la familia GOO) le suma `session.renewal`
+ * con el primer secreto, y la sesión queda renovable: pide entrar de nuevo recién después de 7 días sin usar la app. A
+ * quien no la declara (la APK anterior valida la sesión con un objeto estricto que no conoce el campo), la forma de
+ * siempre, con su sesión de 12 h. El website no la declara: su sesión sigue con la cookie de reanudación (DL-147).
+ */
+export const CAPACIDAD_RENOVACION_DE_SESION = 'session-renewal-1';
+
+/**
  * DL-236 (WP-INFORME-REVISION) · el cliente sabe mostrar el informe de revisión: a quien la declara, API-NUT-19 y API-TRN-23
  * de la persona (y sus listas) le dicen dónde leerlo (`report`, con API-INF-07). A quien no (la APK anterior valida la
  * revisión con un esquema estricto), la revisión le llega con el informe como texto y el aviso para actualizar al final de la
@@ -139,13 +148,17 @@ export const CAPACIDADES_CONOCIDAS = [
   CAPACIDAD_DATOS_DEL_PERFIL,
   CAPACIDAD_NOTA_DEL_DIA,
   CAPACIDAD_GRAFICOS_DE_ANALIZAR,
+  CAPACIDAD_RENOVACION_DE_SESION,
   CAPACIDAD_INFORME_DE_REVISION,
 ] as const;
 export type CapacidadDeCliente = (typeof CAPACIDADES_CONOCIDAS)[number];
 
-/** Un valor de cabecera más largo que esto no se lee: ninguna lista válida lo necesita. */
-// DL-236: de 256 a 512; con `review-report-1` la lista entera de la APK nueva pasa los 256 (269).
-const LARGO_MAXIMO_DE_LA_CABECERA = 512;
+/**
+ * Un valor de cabecera más largo que esto no se lee: ninguna lista válida lo necesita. Pasó de 256 a 512 (DL-229 y DL-236):
+ * con la renovación de la sesión y el informe de revisión, la lista completa de la APK ya no entraba en 256 caracteres, y
+ * una cabecera que no se lee deja al cliente sin ninguna de sus capacidades.
+ */
+export const LARGO_MAXIMO_DE_LA_CABECERA = 512;
 
 /**
  * Las capacidades que declara un pedido. Sin cabecera, vacía. Lo desconocido se ignora: un cliente futuro puede declarar

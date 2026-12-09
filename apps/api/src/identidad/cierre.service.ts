@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   SolicitarCierreRequestSchema,
+  vencimientoEfectivo,
   VENTANA_DE_STEP_UP_MS,
   type ContextoDeTransicionDeCuenta,
   type MotivoDeRechazoDeTransicion,
@@ -23,7 +24,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditoriaService } from '../plataforma/auditoria.service';
 import { IdempotenciaService, type ResultadoIdempotente } from '../plataforma/idempotencia.service';
 import type { ActorAutenticado } from '../sesion/sesion.guard';
-import { extraerBearer, TokensService } from '../sesion/tokens.service';
+import { extraerBearer, TokensService, vencimientoDelToken } from '../sesion/tokens.service';
 import { SolicitudesService } from '../vinculo/solicitudes.service';
 import { VinculosService } from '../vinculo/vinculos.service';
 import { EstadoDeCuentaService } from './estado-de-cuenta.service';
@@ -215,6 +216,8 @@ export class CierreService {
         momentoDeOcurrencia: true,
         versionDeControl: true,
         clase: true,
+        // DL-229: como en SesionGuard, una sesión renovada vale hasta el último acceso de su cadena.
+        renovaciones: { orderBy: { accesoHasta: 'desc' }, take: 1, select: { accesoHasta: true, renovableHasta: true } },
         identidad: { select: { estadoOperativoDeCuenta: true, controlDeSesion: { select: { version: true } } } },
       },
     });
@@ -232,7 +235,8 @@ export class CierreService {
       throw errores.sesionRevocada();
     }
     if (sesion.estado !== 'ACTIVA') throw errores.sesionRevocada();
-    if (sesion.expiraEn.getTime() <= Date.now()) throw errores.sesionExpirada();
+    const expiraEn = vencimientoEfectivo(sesion.expiraEn, sesion.renovaciones[0], vencimientoDelToken(reclamos));
+    if (expiraEn.getTime() <= Date.now()) throw errores.sesionExpirada();
     const version = sesion.identidad.controlDeSesion?.version;
     if (version !== reclamos.tv || sesion.versionDeControl !== reclamos.tv) throw errores.sesionRevocada();
     if (sesion.identidad.estadoOperativoDeCuenta !== 'OPERATIVA') throw errores.sesionRevocada();
@@ -242,7 +246,7 @@ export class CierreService {
         identidadId: sesion.identidadId,
         sesionId: reclamos.sid,
         momentoDeAutenticacion: sesion.momentoDeOcurrencia,
-        expiraEn: sesion.expiraEn,
+        expiraEn,
         // UF-11: el cierre es de la persona sobre su propia cuenta; con este actor no se hace nada como profesional.
         segundoFactor: { estado: 'NO_REQUERIDO' },
       },

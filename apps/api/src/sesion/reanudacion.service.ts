@@ -2,7 +2,6 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { cuentaPermiteOperar, type EstadoOperativoDeCuenta, type IniciarSesionResponse } from '@be/domain';
 import type { ClaseDeSesion, Prisma } from '@prisma/client';
 import type { Response } from 'express';
-import { createHash, randomBytes } from 'node:crypto';
 import type { Entorno } from '../config/entorno';
 import { ENTORNO } from '../config/tokens';
 import type { ContextoDeSolicitud } from '../http/contexto';
@@ -10,6 +9,8 @@ import { errores } from '../http/errores';
 import { AuditoriaService } from '../plataforma/auditoria.service';
 import { LimitadorService } from '../plataforma/limitador.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { RenovacionService } from './renovacion.service';
+import { FORMA_DEL_SECRETO, huellaDelSecreto, secretoAlAzar } from './secretos-de-sesion';
 import { SesionService } from './sesion.service';
 
 /**
@@ -60,9 +61,10 @@ export const PERFIL_ADMINISTRATIVO: PerfilDeReanudacion = {
   operacion: 'API-ADM-02',
 };
 
-const SECRETO = /^[A-Za-z0-9_-]{43}$/;
-const huellaDe = (secreto: string): string => createHash('sha256').update(secreto).digest('hex');
-const secretoNuevo = (): string => randomBytes(32).toString('base64url');
+// El secreto, su huella y su forma son los mismos de la renovación de la APK (DL-229): `secretos-de-sesion.ts`.
+const SECRETO = FORMA_DEL_SECRETO;
+const huellaDe = huellaDelSecreto;
+const secretoNuevo = secretoAlAzar;
 
 /** El secreto de la cookie de reanudación, si viene y tiene la forma de uno. */
 export function secretoDeLaCookie(encabezado: string | undefined, nombre: string = COOKIE_DE_REANUDACION): string | null {
@@ -110,16 +112,21 @@ export class ReanudacionService {
     private readonly sesiones: SesionService,
     private readonly auditoria: AuditoriaService,
     private readonly limitador: LimitadorService,
+    private readonly renovaciones: RenovacionService,
     @Inject(ENTORNO) private readonly entorno: Entorno,
   ) {}
 
   /**
-   * Al abrir una sesión del website (API-ACC-02 y la familia GOO): el primer secreto, en la cookie. La APK no lo recibe:
-   * guarda su token en el almacenamiento seguro del teléfono (DL-012). Si no se pudiera guardar, la sesión sigue igual,
-   * sin reanudación: recargar pediría entrar de nuevo, como antes de DL-147.
+   * Al abrir una sesión (API-ACC-02 y la familia GOO), lo que la deja seguir sin volver a entrar, según la superficie. En el
+   * website, el primer secreto, en la cookie. La APK no recibe la cookie: guarda su token en el almacenamiento seguro del
+   * teléfono (DL-012) y, si declara `session-renewal-1`, recibe además el primer secreto de renovación (DL-229,
+   * `RenovacionService`). Devuelve la respuesta que se manda. Si no se pudiera guardar el secreto, la sesión sigue igual,
+   * sin reanudación ni renovación: recargar o volver a la app después de 12 h pediría entrar de nuevo, como antes.
    */
-  async emitir(respuesta: IniciarSesionResponse, ctx: ContextoDeSolicitud, res: Response): Promise<void> {
+  async emitir(respuesta: IniciarSesionResponse, ctx: ContextoDeSolicitud, res: Response): Promise<IniciarSesionResponse> {
+    if (ctx.superficie === 'APK') return this.renovaciones.emitir(respuesta, ctx);
     await this.emitirCon(PERFIL_PERSONAL, respuesta.data.session.id, new Date(respuesta.data.session.expiresAt), ctx, res);
+    return respuesta;
   }
 
   /** WP-ADMINISTRACION: el primer secreto de una sesión administrativa del website (API-ADM-01), en su propia cookie. */

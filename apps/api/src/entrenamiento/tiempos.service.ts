@@ -2,9 +2,11 @@ import { Injectable } from '@nestjs/common';
 import {
   aplicarEventos,
   BASE_DEL_RELOJ_DESDE_LA_API,
+  cierraSinAfirmar,
   codificarOcurrencia,
   estadoDeLaCorrida,
   RegistrarEventosDeTiempoRequestSchema,
+  TOPE_DE_LA_SESION_DE_ENTRENAMIENTO_MS,
   type EventoDeTiempo,
   type InstantaneaDeEntrenamiento,
   type SesionEnCurso,
@@ -44,11 +46,21 @@ const ORIGEN_EN_LA_BASE: Readonly<Record<EventoDeTiempo['at']['source'], OrigenD
   DECLARED: 'DECLARADO',
 };
 
+// Un evento que solo cierra sin afirmar nada (`cierraSinAfirmar`, del dominio) no opera con el profesional: es la salida de
+// una corrida que quedó abierta.
+
+/** Un borrador con su corrida empezada y sin terminar, y cuándo llegó su inicio a la API. */
+interface CorridaEnCurso {
+  readonly borradorId: string;
+  readonly inicioRecibido: Date;
+}
+
 /**
- * Un evento que solo cierra sin afirmar nada: deja la sesión incompleta (no dice cuándo terminó) o deja incompleta una
- * medición abierta. No opera con el profesional: es la salida de una corrida que quedó abierta.
+ * DL-230: una corrida en curso pasó el tope si llegaron 12 horas desde que la API recibió su inicio. Con la hora en que
+ * llegó, no con la que dice el teléfono: nunca se da por terminada antes de tiempo, aunque el reloj del teléfono esté
+ * adelantado (si el inicio llegó tarde, la cierra la APK con sus relojes, que lo miden desde que empezó).
  */
-const cierraSinAfirmar = (e: EventoDeTiempo): boolean => (e.type === 'SESSION_FINISHED' && e.resolution === 'LEFT_INCOMPLETE') || e.type === 'MEASUREMENT_LEFT_INCOMPLETE';
+const pasoElTope = (c: CorridaEnCurso, ahora: Date): boolean => ahora.getTime() - c.inicioRecibido.getTime() >= TOPE_DE_LA_SESION_DE_ENTRENAMIENTO_MS;
 
 /**
  * DL-124 · los tiempos de la sesión como eventos (API-TIE-01 a 04). La lógica es la del dominio, la misma de la APK
@@ -68,6 +80,12 @@ const cierraSinAfirmar = (e: EventoDeTiempo): boolean => (e.type === 'SESSION_FI
  * - **La base del reloj:** un instante monotónico se guarda con su ancla y su base (`base_del_reloj`; precierre del
  *   2026-10-06, §3). Con el reloj desde el arranque, la misma ancla se resta aunque la app se haya reiniciado; dos bases
  *   distintas nunca se restan. Lo decide el dominio, y PostgreSQL exige que la base del reloj acompañe al ancla.
+ * - **DL-230 · el tope de 12 horas:** una sesión dura como máximo 12 horas desde que empezó. La APK la cierra sola, y el
+ *   servidor también lo sostiene: lo marcado a 12 horas o más del inicio no se registra (la regla del dominio, en
+ *   `aplicarEventos`, con el reloj de cada evento), y una corrida que pasó el tope no es «en curso» (API-TIE-04) ni
+ *   impide empezar otra (acá y en el trigger de la base). El servidor no le escribe un cierre: la secuencia es del teléfono que la lleva, que puede tener
+ *   eventos de antes del tope sin subir. Esos se aceptan aunque lleguen después de empezada otra sesión, y el cierre por
+ *   el tope lo manda la APK con su propia secuencia.
  */
 @Injectable()
 export class TiemposDeSesionService {
@@ -101,31 +119,10 @@ export class TiemposDeSesionService {
         const registrados = (await eventosDeTiempo(tx, borrador.id)).map((f) => f.contenido as unknown as EventoDeTiempo);
         const { resultados, aRegistrar } = aplicarEventos(registrados, pedido.events, {
           prescripciones: new Set(sesion?.prescriptions.map((p) => p.prescriptionId) ?? []),
-          otraSesionEnCurso: inicia ? await this.otraSesionEnCurso(tx, actor.identidadId, borrador.id) : false,
+          otraSesionEnCurso: inicia ? await this.otraSesionEnCurso(tx, actor.identidadId, borrador.id, ctx.momentoDeRecepcion) : false,
         });
         // De a uno y en orden: cada fila sigue a la anterior (la base exige la secuencia sin huecos).
-        for (const ev of aRegistrar) {
-          await tx.eventoDeTiempoDeEntrenamiento.create({
-            data: {
-              borradorId: borrador.id,
-              asesoradoId: actor.identidadId,
-              corridaId: ev.runId,
-              secuencia: ev.sequence,
-              eventoId: ev.eventId,
-              tipo: TIPO_EN_LA_BASE[ev.type],
-              contenido: ev as unknown as Prisma.InputJsonValue,
-              instanteCivil: new Date(ev.at.civil),
-              anclaMonotonica: ev.at.monotonic?.anchor ?? null,
-              msMonotonicos: ev.at.monotonic?.ms ?? null,
-              // La base del monotónico, con su ancla: el enum de la base tiene los valores de `BaseDelReloj` del dominio.
-              baseDelReloj: ev.at.monotonic ? BASE_DEL_RELOJ_DESDE_LA_API[ev.at.monotonic.clock] : null,
-              origenDelInstante: ORIGEN_EN_LA_BASE[ev.at.source],
-              // El recomendado histórico: el de la instantánea para esa prescripción y esa serie, que no cambia después.
-              descansoRecomendadoSegundos: ev.type === 'REST_STARTED' ? descansoRecomendado(sesion, ev.prescriptionId, ev.setIndex) : null,
-              procedencia: procedencia as unknown as Prisma.InputJsonValue,
-            },
-          });
-        }
+        for (const ev of aRegistrar) await guardarEvento(tx, borrador.id, actor.identidadId, ev, sesion, procedencia);
         const timing = tiemposDeSesionApi(borrador, borrador.ejecucion?.id ?? null, await eventosDeTiempo(tx, borrador.id));
         return { estadoHttp: 200, cuerpo: { data: { results: resultados, timing } }, sujetoId: actor.identidadId, recurso };
       },
@@ -191,7 +188,10 @@ export class TiemposDeSesionService {
       recursoIntentado: null,
       lectura: async (tx) => {
         if (!(await tieneA3Vigente(tx, actor.identidadId))) return { data: { inProgress: null } };
-        for (const borradorId of await this.borradoresEnCurso(tx, actor.identidadId, null)) {
+        for (const corrida of await this.borradoresEnCurso(tx, actor.identidadId, null)) {
+          // DL-230: la que pasó el tope de 12 horas ya no está en curso (la cierra la APK, o el próximo inicio).
+          if (pasoElTope(corrida, ctx.momentoDeRecepcion)) continue;
+          const borradorId = corrida.borradorId;
           const b = await tx.borradorDeEjecucionDeEntrenamiento.findUniqueOrThrow({
             where: { id: borradorId },
             include: { versionDePlan: { include: { instantanea: { select: { contenido: true } } } } },
@@ -226,23 +226,49 @@ export class TiemposDeSesionService {
   // ─── Apoyo ─────────────────────────────────────────────────────────────────────────────────
 
   /**
-   * Los borradores del titular con una corrida en curso: empezada, sin terminar y sin ejecución registrada. El más
-   * reciente primero. `salvo` excluye uno (el del pedido).
+   * Los borradores del titular con una corrida en curso: empezada, sin terminar y sin ejecución registrada, con el momento
+   * en que llegó su inicio. El más reciente primero. `salvo` excluye uno (el del pedido).
    */
-  private async borradoresEnCurso(tx: Tx, asesoradoId: string, salvo: string | null): Promise<string[]> {
-    const filas = await tx.$queryRaw<{ borradorId: string }[]>`
-      SELECT i."borrador_id"::text AS "borradorId"
+  private async borradoresEnCurso(tx: Tx, asesoradoId: string, salvo: string | null): Promise<CorridaEnCurso[]> {
+    return tx.$queryRaw<CorridaEnCurso[]>`
+      SELECT i."borrador_id"::text AS "borradorId", i."momento_de_recepcion" AS "inicioRecibido"
         FROM "evento_de_tiempo_de_entrenamiento" i
        WHERE i."asesorado_id" = ${asesoradoId}::uuid AND i."tipo" = 'SESION_INICIADA'
          AND (${salvo}::uuid IS NULL OR i."borrador_id" <> ${salvo}::uuid)
          AND NOT EXISTS (SELECT 1 FROM "evento_de_tiempo_de_entrenamiento" f WHERE f."borrador_id" = i."borrador_id" AND f."tipo" = 'SESION_FINALIZADA')
          AND NOT EXISTS (SELECT 1 FROM "ejecucion_de_entrenamiento" x WHERE x."borrador_id" = i."borrador_id")
        ORDER BY i."momento_de_recepcion" DESC, i."id" DESC`;
-    return filas.map((f) => f.borradorId);
   }
 
-  /** Otro borrador del mismo titular, sin ejecución registrada, con su sesión empezada y sin terminar. */
-  private async otraSesionEnCurso(tx: Tx, asesoradoId: string, borradorId: string): Promise<boolean> {
-    return (await this.borradoresEnCurso(tx, asesoradoId, borradorId)).length > 0;
+  /**
+   * Otro borrador del mismo titular, sin ejecución registrada, con su sesión empezada y sin terminar. DL-230: la que pasó el
+   * tope de 12 horas no cuenta, y no se le escribe nada (su secuencia es del teléfono que la lleva).
+   */
+  private async otraSesionEnCurso(tx: Tx, asesoradoId: string, borradorId: string, ahora: Date): Promise<boolean> {
+    return (await this.borradoresEnCurso(tx, asesoradoId, borradorId)).some((c) => !pasoElTope(c, ahora));
   }
+}
+
+/** Guarda un evento ya admitido por el dominio, con sus columnas y su contenido. */
+async function guardarEvento(tx: Tx, borradorId: string, asesoradoId: string, ev: EventoDeTiempo, sesion: Parameters<typeof descansoRecomendado>[0], procedencia: unknown): Promise<void> {
+  await tx.eventoDeTiempoDeEntrenamiento.create({
+    data: {
+      borradorId,
+      asesoradoId,
+      corridaId: ev.runId,
+      secuencia: ev.sequence,
+      eventoId: ev.eventId,
+      tipo: TIPO_EN_LA_BASE[ev.type],
+      contenido: ev as unknown as Prisma.InputJsonValue,
+      instanteCivil: new Date(ev.at.civil),
+      anclaMonotonica: ev.at.monotonic?.anchor ?? null,
+      msMonotonicos: ev.at.monotonic?.ms ?? null,
+      // La base del monotónico, con su ancla: el enum de la base tiene los valores de `BaseDelReloj` del dominio.
+      baseDelReloj: ev.at.monotonic ? BASE_DEL_RELOJ_DESDE_LA_API[ev.at.monotonic.clock] : null,
+      origenDelInstante: ORIGEN_EN_LA_BASE[ev.at.source],
+      // El recomendado histórico: el de la instantánea para esa prescripción y esa serie, que no cambia después.
+      descansoRecomendadoSegundos: ev.type === 'REST_STARTED' ? descansoRecomendado(sesion, ev.prescriptionId, ev.setIndex) : null,
+      procedencia: procedencia as Prisma.InputJsonValue,
+    },
+  });
 }

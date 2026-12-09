@@ -403,6 +403,25 @@
                             "tokenType": {
                               "type": "string",
                               "const": "Bearer"
+                            },
+                            "renewal": {
+                              "type": "object",
+                              "properties": {
+                                "secret": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_-]{43}$"
+                                },
+                                "renewableUntil": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                }
+                              },
+                              "required": [
+                                "secret",
+                                "renewableUntil"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -650,6 +669,25 @@
                             "tokenType": {
                               "type": "string",
                               "const": "Bearer"
+                            },
+                            "renewal": {
+                              "type": "object",
+                              "properties": {
+                                "secret": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_-]{43}$"
+                                },
+                                "renewableUntil": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                }
+                              },
+                              "required": [
+                                "secret",
+                                "renewableUntil"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -711,6 +749,216 @@
           },
           "401": {
             "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "ErrorEnvelope: RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/sessions/renew": {
+      "post": {
+        "operationId": "API-ACC-02-RENOVACION",
+        "summary": "Renovar la sesión de la APK (DL-229): con el secreto de renovación vigente y el siguiente que propone el teléfono, devuelve un token nuevo de la MISMA sesión, de 12 h como mucho, y corre la ventana de inactividad a 7 días. Solo superficie APK y solo para una sesión que nació renovable (la APK que declara session-renewal-1). Repetir el mismo par es idempotente; el mismo secreto con otro siguiente, segundos después de rotar, es un pedido simultáneo (409 RESOURCE_CONFLICT, sin revocar); pasado ese plazo, un secreto ya reemplazado que llega con otro siguiente revoca la sesión entera (RENOVACION_REUTILIZADA). Vence a los 7 días sin uso o al tope absoluto desde el inicio de sesión (SESSION_EXPIRED). Renovar no es volver a autenticarse: no cuenta para la sesión reciente (step-up).",
+        "description": "Fuente: 07:789 y §43-bis (refresh rotativo; SecureStore para APK) · OAuth 2.0 Security BCP (RFC 9700 §4.14.2, rotación con detección de reuso) · DEUDA_LEGAJO DL-229 (modifica DL-012 y DL-147). AuthN: PUBLIC.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "type": "object",
+                "properties": {
+                  "secret": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{43}$"
+                  },
+                  "nextSecret": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{43}$"
+                  }
+                },
+                "required": [
+                  "secret",
+                  "nextSecret"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Éxito",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$schema": "https://json-schema.org/draft/2020-12/schema",
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "session": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "expiresAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            },
+                            "renewable": {
+                              "type": "boolean",
+                              "const": true
+                            },
+                            "accessToken": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "tokenType": {
+                              "type": "string",
+                              "const": "Bearer"
+                            },
+                            "renewableUntil": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "expiresAt",
+                            "renewable",
+                            "accessToken",
+                            "tokenType",
+                            "renewableUntil"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "actor": {
+                          "type": "object",
+                          "properties": {
+                            "identityId": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "accountOperationalState": {
+                              "type": "string",
+                              "enum": [
+                                "OPERATIVA",
+                                "SUSPENDIDA",
+                                "CERRADA"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "identityId",
+                            "accountOperationalState"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "session",
+                        "actor"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST | UNKNOWN_FIELD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ErrorEnvelope: RESOURCE_CONFLICT",
             "content": {
               "application/json": {
                 "schema": {
@@ -195856,6 +196104,25 @@
                             "tokenType": {
                               "type": "string",
                               "const": "Bearer"
+                            },
+                            "renewal": {
+                              "type": "object",
+                              "properties": {
+                                "secret": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_-]{43}$"
+                                },
+                                "renewableUntil": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                }
+                              },
+                              "required": [
+                                "secret",
+                                "renewableUntil"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -196142,6 +196409,25 @@
                             "tokenType": {
                               "type": "string",
                               "const": "Bearer"
+                            },
+                            "renewal": {
+                              "type": "object",
+                              "properties": {
+                                "secret": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_-]{43}$"
+                                },
+                                "renewableUntil": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                }
+                              },
+                              "required": [
+                                "secret",
+                                "renewableUntil"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -196414,6 +196700,25 @@
                             "tokenType": {
                               "type": "string",
                               "const": "Bearer"
+                            },
+                            "renewal": {
+                              "type": "object",
+                              "properties": {
+                                "secret": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_-]{43}$"
+                                },
+                                "renewableUntil": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                }
+                              },
+                              "required": [
+                                "secret",
+                                "renewableUntil"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -196496,6 +196801,25 @@
                             "tokenType": {
                               "type": "string",
                               "const": "Bearer"
+                            },
+                            "renewal": {
+                              "type": "object",
+                              "properties": {
+                                "secret": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_-]{43}$"
+                                },
+                                "renewableUntil": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                                }
+                              },
+                              "required": [
+                                "secret",
+                                "renewableUntil"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [

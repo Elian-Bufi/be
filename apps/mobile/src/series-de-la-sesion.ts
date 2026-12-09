@@ -356,16 +356,32 @@ export function leerTiempo(texto: string): { readonly ok: true; readonly segundo
 /** Los segundos de una serie, como se muestran y se escriben: «01:30», o «1:02:30» con horas. */
 export const textoDeTiempo = (segundos: number): string => duracionParaMostrar(segundos * 1000) ?? '';
 
-/** Lo planificado de una serie que se puede registrar tal cual: un rango de repeticiones no es un número, así que no se elige uno. */
-export function valoresDelPlan(objetivo: ObjetivoDeSerie | null): { readonly carga: SerieEjecutadaApi['load']; readonly repeticiones: number | null; readonly rir: number | null } {
+/**
+ * Lo planificado de una serie que se puede registrar tal cual: un rango de repeticiones no es un número, así que no se
+ * elige uno. DL-231: salvo que la persona haya pedido «No preguntar más» (`menorDelRango`): entonces el número menor del
+ * rango (el 8 de «8 a 12»), que sale del plan y se corrige tocándolo.
+ */
+export function valoresDelPlan(objetivo: ObjetivoDeSerie | null, menorDelRango = false): { readonly carga: SerieEjecutadaApi['load']; readonly repeticiones: number | null; readonly rir: number | null } {
   const carga = objetivo?.suggestedLoad ?? null;
   const reps = objetivo?.repetitions ?? null;
   const rir = objetivo?.rir ?? null;
+  const repeticiones = reps === null ? null : 'value' in reps ? reps.value : menorDelRango ? reps.min : null;
   return {
     carga: carga && Number.isFinite(carga.value) && carga.value >= 0 ? { value: carga.value, unit: carga.unit } : null,
-    repeticiones: reps && 'value' in reps && Number.isInteger(reps.value) && reps.value >= 0 && reps.value <= MAXIMO_DE_REPETICIONES ? reps.value : null,
+    repeticiones: repeticiones !== null && Number.isInteger(repeticiones) && repeticiones >= 0 && repeticiones <= MAXIMO_DE_REPETICIONES ? repeticiones : null,
     rir: rir !== null && Number.isFinite(rir) && rir >= 0 && rir <= RIR_MAXIMO ? rir : null,
   };
+}
+
+/**
+ * DL-231: las repeticiones escritas en «¿Cuántas hiciste?», con la misma regla que en la fila: un entero de 0 al máximo.
+ * Vacío es un error: en el diálogo hay que decir cuántas.
+ */
+export function leerRepeticionesEscritas(texto: string): { readonly ok: true; readonly repeticiones: number } | { readonly ok: false; readonly error: string } {
+  if (texto.trim() === '') return { ok: false, error: 'Escribí cuántas repeticiones hiciste.' };
+  const { repeticiones, errores } = leerCampos({ ...FILA_VACIA, repeticiones: texto });
+  if (errores.repeticiones || repeticiones === null) return { ok: false, error: errores.repeticiones ?? 'Escribí cuántas repeticiones hiciste.' };
+  return { ok: true, repeticiones };
 }
 
 /**
@@ -396,6 +412,10 @@ export function origenesDeLaSerie(origenes: Partial<Record<CampoConOrigen, Orige
  * DL-202 (EP-D03, EP-D04): si la fila no muestra el campo del esfuerzo (`conEsfuerzo: false`: el plan no lo pide, o es
  * una aproximación; lo decide `seMuestraElEsfuerzoDeLaSerie`), se registra sin esfuerzo: ni lo escrito antes ni el del
  * plan. Lo que no se preguntó no se registra.
+ *
+ * DL-231: con «No preguntar más» (`menorDelRango`), un rango del plan completa las repeticiones vacías con su número
+ * menor, como cualquier otro valor del plan (`PLAN`; sin nada escrito, la serie sigue siendo `AS_PLANNED`). La regla de
+ * lo que se acepta es la misma.
  */
 export function serieAlTildar(
   fila: FilaEscrita,
@@ -406,13 +426,15 @@ export function serieAlTildar(
   notacion: NotacionDelEsfuerzo = 'RIR',
   /** DL-202: si esta fila muestra el campo del esfuerzo; sin decirlo, sí, como hasta ahora. */
   conEsfuerzo = true,
+  /** DL-231: completar un rango del plan con su número menor (la persona eligió «No preguntar más»). */
+  menorDelRango = false,
 ): LecturaDeFila {
   const f: FilaEscrita = conEsfuerzo || fila.rir === '' ? fila : { ...fila, rir: '' };
   const { carga, repeticiones, rir, errores } = leerCampos(f, notacion);
   const tiempo = leerTiempo(f.tiempo ?? '');
   if (!tiempo.ok) errores.tiempo = tiempo.error;
   if (!tiempo.ok || Object.keys(errores).length > 0) return { ok: false, errores };
-  const plan = valoresDelPlan(objetivo);
+  const plan = valoresDelPlan(objetivo, menorDelRango);
   const load = carga !== null ? { value: carga, unit: unidad } : plan.carga;
   const completedRepetitions = repeticiones ?? plan.repeticiones;
   if (load === null && completedRepetitions === null) {
@@ -476,10 +498,12 @@ export function alTerminarLaSerie(
   notacion: NotacionDelEsfuerzo = 'RIR',
   /** DL-202: si la fila muestra el campo del esfuerzo. */
   conEsfuerzo = true,
+  /** DL-231: completar un rango del plan con su número menor. */
+  menorDelRango = false,
 ): AlTerminarLaSerie {
   if (msMedidos !== null && Math.round(msMedidos / 1000) > MAXIMO_DE_SEGUNDOS) return { tipo: 'medicion-larga', anuncio: TEXTOS_DE_LA_SESION.medicionLarga(laSerieOElCalentamiento(numeroEfectivo)) };
   const conTiempo = msMedidos === null ? f : { ...f, tiempo: textoDeTiempo(Math.max(0, Math.round(msMedidos / 1000))) };
-  const lectura = serieAlTildar(conTiempo, objetivo, setIndex, unidad, 'WORKING', notacion, conEsfuerzo);
+  const lectura = serieAlTildar(conTiempo, objetivo, setIndex, unidad, 'WORKING', notacion, conEsfuerzo, menorDelRango);
   if (lectura.ok) return { tipo: 'registrar' };
   return { tipo: 'falta-un-dato', errores: lectura.errores, anuncio: anuncioParaRegistrar(f, objetivo, setIndex, lectura.errores, numeroEfectivo) };
 }

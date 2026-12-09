@@ -35,6 +35,8 @@ export function entornoDePrueba(cambios: Partial<Entorno> = {}): Entorno {
       consultaProtegida: { maximo: 10_000, ventanaMs: 60_000 },
       invitacion: { maximo: 10_000, ventanaMs: 60_000 },
       reanudacion: { maximo: 10_000, ventanaMs: 60_000 },
+      renovacion: { maximo: 30, ventanaMs: 900_000 },
+      renovacionPorIp: { maximo: 10_000, ventanaMs: 60_000 },
       loginAdministrativo: { maximo: 10_000, ventanaMs: 60_000 },
       segundoFactor: { maximo: 10_000, ventanaMs: 60_000 },
       recuperacion: { maximo: 10_000, ventanaMs: 60_000 },
