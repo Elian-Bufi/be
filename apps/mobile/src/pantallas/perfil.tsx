@@ -30,6 +30,8 @@ import { marcaEnPerfil } from '../marca-de-perfil';
 import { useSesionPerdida, type Ir, type Salida, type Zona } from '../navegacion';
 import { AJUSTES_DE_PERFIL, baldosasDePerfil, estadoDeMisHabitos, filasDeFormularios, nombreEnPerfil, paraResponder, type Ajuste, type DatosDePerfil } from '../perfil';
 import { preferenciasDelTelefono, usePreferenciasDelTelefono } from '../preferencias-en-el-telefono';
+import { TEXTOS_DEL_RANGO } from '../repeticiones-en-rango';
+import { preferenciasDelRango, usePreferenciaDelRango } from '../repeticiones-en-el-telefono';
 import { TEXTOS_DE_LA_VUELTA as T } from '../textos-de-la-vuelta';
 import { TEXTOS_DEL_PULIDO as TP } from '../textos-del-pulido';
 import { COLOR, estilosPorTema, Rotulo, Superficie, SuperficieTocable } from '../ui';
@@ -40,7 +42,7 @@ import { GUIA_DE_PERFIL } from '../guias-de-nutricion-e-inicio';
 /** El ícono del área de un profesional, el mismo de la barra. */
 export const ZONA_DEL_ALCANCE: Readonly<Record<Alcance, Zona>> = { NUTRICION: 'nutricion', ENTRENAMIENTO: 'entrenamiento', ANTROPOMETRIA: 'evolucion' };
 
-export function PantallaDePerfil({ token, salir, ir }: { token: string; salir: (m: Salida) => void; ir: Ir }) {
+export function PantallaDePerfil({ token, identidadId, salir, ir }: { token: string; identidadId: string; salir: (m: Salida) => void; ir: Ir }) {
   const sesionPerdida = useSesionPerdida(salir);
   const nombre = useLecturaRecordada(token, 'perfil-propio', useCallback(() => api.consultarPerfilPropio(token), [token]), sesionPerdida);
   const cuenta = useLecturaRecordada(token, 'cuenta', useCallback(() => api.consultarCuenta(token), [token]), sesionPerdida);
@@ -177,6 +179,8 @@ export function PantallaDePerfil({ token, salir, ir }: { token: string; salir: (
             <FilaDeAjuste ajuste={a} ir={ir} ultima={i === AJUSTES_DE_PERFIL.length - 1} />
             {/* PG-08 (WP-PULIDO-GRANDES): el interruptor de la háptica, al lado de la apariencia: se cambia ahí mismo. */}
             {a === 'apariencia' ? <FilaDeLaHaptica /> : null}
+            {/* DL-231: volver a preguntar «¿Cuántas hiciste?» (o dejar de hacerlo), por cuenta en este teléfono. */}
+            {a === 'apariencia' ? <FilaDelRango cuenta={identidadId} /> : null}
           </Fragment>
         ))}
       </Superficie>
@@ -248,6 +252,38 @@ function FilaDeLaHaptica() {
         </View>
         <View accessible={false} importantForAccessibility="no-hide-descendants" pointerEvents="none">
           <Switch value={haptica} trackColor={{ false: COLOR.borde, true: COLOR.acento }} />
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+/**
+ * DL-231: «Preguntar cuántas repeticiones hiciste», con un interruptor que se cambia ahí mismo y queda guardado por cuenta
+ * en este teléfono. Prendido de fábrica; «No preguntar más», en la sesión, lo apaga. Como la háptica, la fila entera es el
+ * interruptor y el lector la lee con su estado.
+ */
+function FilaDelRango({ cuenta }: { cuenta: string }) {
+  const { preguntar } = usePreferenciaDelRango(cuenta);
+  const cambiar = () => void preferenciasDelRango.cambiar(cuenta, !preguntar);
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={`${TEXTOS_DEL_RANGO.ajuste}. ${TEXTOS_DEL_RANGO.ajusteDetalle}`}
+      accessibilityState={{ checked: preguntar }}
+      onPress={cambiar}
+      style={({ pressed }) => [estilos.fila, estilos.conLinea, pressed && estilos.presionado]}
+    >
+      <View style={estilos.filaConIcono}>
+        <View accessible={false} importantForAccessibility="no-hide-descendants">
+          <Icono nombre="entrenamiento" tamano={20} tono="acento" />
+        </View>
+        <View style={estilos.textosDeFila}>
+          <Text style={estilos.tituloDeFila}>{TEXTOS_DEL_RANGO.ajuste}</Text>
+          <Text style={estilos.detalle}>{TEXTOS_DEL_RANGO.ajusteDetalle}</Text>
+        </View>
+        <View accessible={false} importantForAccessibility="no-hide-descendants" pointerEvents="none">
+          <Switch value={preguntar} trackColor={{ false: COLOR.borde, true: COLOR.acento }} />
         </View>
       </View>
     </Pressable>

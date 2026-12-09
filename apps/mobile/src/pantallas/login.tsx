@@ -41,7 +41,7 @@ export function PantallaDeLogin({
     setEnviando(false);
     if (r.ok) {
       setContrasena('');
-      return alIniciar(r.datos.data.session.accessToken, r.datos.data.session.expiresAt, r.datos.data.actor.identityId, r.fechaDelServidor ?? null);
+      return alIniciar(r.datos.data.session.accessToken, r.datos.data.session.expiresAt, r.datos.data.actor.identityId, r.fechaDelServidor ?? null, r.datos.data.session.renewal ?? null);
     }
     if (r.tipo === 'RED') return setError(COPY.resultadoIncierto);
     if (r.codigo === 'RATE_LIMITED') return setError(COPY.demasiadosIntentos);

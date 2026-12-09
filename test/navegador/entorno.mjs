@@ -48,7 +48,7 @@ const CLAVE_DEL_SEGUNDO_FACTOR = randomBytes(32).toString('base64url');
  *
  * `entornoPropio` suma variables de un recorrido fuera de la CI (el simulacro): se aplican después de todo lo anterior.
  */
-export async function arrancarApi({ demoProfesionales = '', salida, entornoPropio = {} }) {
+export async function arrancarApi({ demoProfesionales = '', informe = '', salida, entornoPropio = {} }) {
   const env = {
     ...process.env,
     APP_ENV: 'test',
@@ -59,6 +59,8 @@ export async function arrancarApi({ demoProfesionales = '', salida, entornoPropi
     TRUST_PROXY_HOPS: '0',
     CORS_ALLOWED_ORIGINS: WEB,
     BE_DEMO_PROFESIONALES: demoProfesionales,
+    // DL-236: el informe de revisión, prendido solo para los profesionales de los recorridos que lo prueban.
+    BE_INFORME_DE_REVISION: informe || 'apagado',
     BE_CLAVE_DEL_SEGUNDO_FACTOR: CLAVE_DEL_SEGUNDO_FACTOR,
     RATE_LIMIT_REGISTRO_MAX: '200',
     RATE_LIMIT_LOGIN_IP_MAX: '2000',

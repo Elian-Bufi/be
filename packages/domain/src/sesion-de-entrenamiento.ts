@@ -58,6 +58,74 @@ export function instanteDelEvento(at: InstanteDeEventoApi): InstanteDeEvento {
 
 const duracionApi = (d: DuracionCalculada): DuracionApi => ({ ms: d.ms === null ? null : Math.round(d.ms), quality: CALIDAD_HACIA_API[d.calidad] });
 
+// ─── DL-230: el tope de una sesión de entrenamiento ─────────────────────────────────────────────
+
+/**
+ * DL-230 (decisión de Dirección del 2026-12-07): una sesión de entrenamiento dura como máximo 12 horas desde que empezó.
+ * Al llegar, se cierra sola, con lo registrado guardado y sin afirmar cuándo terminó (`LEFT_INCOMPLETE`).
+ */
+export const TOPE_DE_LA_SESION_DE_ENTRENAMIENTO_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * El cierre por el tope es un `SESSION_FINISHED` con `LEFT_INCOMPLETE`, como «Dejarla incompleta», con un identificador
+ * que empieza así. Así lo reconocen la APK (para decir por qué se cerró) y quien lea los eventos, sin un campo nuevo que
+ * una APK anterior rechazaría.
+ */
+export const PREFIJO_DEL_CIERRE_POR_TOPE = 'cierre-por-tope';
+
+/**
+ * Un evento que solo cierra sin afirmar nada: deja la sesión incompleta (no dice cuándo terminó) o deja incompleta una
+ * medición abierta. Siempre se acepta, también después del tope: es la salida de una corrida que quedó abierta.
+ */
+export const cierraSinAfirmar = (e: EventoDeTiempo): boolean => (e.type === 'SESSION_FINISHED' && e.resolution === 'LEFT_INCOMPLETE') || e.type === 'MEASUREMENT_LEFT_INCOMPLETE';
+
+/** Si el evento es el cierre por el tope (DL-230). */
+export const esCierrePorTope = (e: EventoDeTiempo): boolean => e.type === 'SESSION_FINISHED' && e.resolution === 'LEFT_INCOMPLETE' && e.eventId.startsWith(`${PREFIJO_DEL_CIERRE_POR_TOPE}-`);
+
+/**
+ * Lo que pasó entre dos instantes de la corrida, con la regla de los tiempos (`duracionDeIntervalo`): el reloj desde el
+ * arranque si los dos lo tienen con la misma ancla (sigue contando con el teléfono dormido y con la app cerrada); si no, o
+ * si el del proceso se quedó atrás del civil, el civil. `null` si no se puede afirmar (un reloj que retrocedió).
+ */
+export function transcurridoEntre(desde: InstanteDeEventoApi, hasta: InstanteDeEventoApi): number | null {
+  return duracionDeIntervalo(instanteDelEvento(desde), instanteDelEvento(hasta)).ms;
+}
+
+/**
+ * Lo que pasó entre dos instantes medido solo con el reloj monotónico de la corrida: los dos con la misma ancla y la misma
+ * base. Ese reloj no se adelanta (a lo sumo se queda atrás, si el del proceso no contó un reposo). Con anclas distintas
+ * (otro dispositivo, el teléfono se reinició) o sin monotónico, `null`: el civil de dos momentos no alcanza, porque uno
+ * adelantado daría más tiempo del que pasó.
+ */
+export function transcurridoConElMismoReloj(desde: InstanteDeEventoApi, hasta: InstanteDeEventoApi): number | null {
+  const a = desde.monotonic;
+  const b = hasta.monotonic;
+  if (!a || !b || a.anchor !== b.anchor || a.clock !== b.clock) return null;
+  return b.ms >= a.ms ? b.ms - a.ms : null;
+}
+
+/**
+ * Si `instante` ya está a 12 horas o más del inicio de la corrida (DL-230), medido con el mismo reloj monotónico
+ * (`transcurridoConElMismoReloj`): el tope nunca llega antes de tiempo. Sin poder afirmarlo, no; la APK lo completa con
+ * la hora del servidor desde que confirmó el inicio, y la API no cuenta como en curso lo que empezó hace 12 horas.
+ */
+export function pasaElTope(inicio: InstanteDeEventoApi, instante: InstanteDeEventoApi): boolean {
+  const ms = transcurridoConElMismoReloj(inicio, instante);
+  return ms !== null && ms >= TOPE_DE_LA_SESION_DE_ENTRENAMIENTO_MS;
+}
+
+/**
+ * DL-230: si la corrida de estos eventos está abierta (empezó y no terminó) y en `ahora` ya llegó al tope, medido con el
+ * mismo reloj monotónico (`pasaElTope`). La APK la cierra entonces, aunque haya estado cerrada o sin red a las 12 horas:
+ * el reloj desde el arranque sigue contando con la app cerrada.
+ */
+export function corridaQueLlegoAlTope(eventos: readonly EventoDeTiempo[], ahora: InstanteDeEventoApi): boolean {
+  const estado = estadoDeLaCorrida(eventos);
+  if (estado.runId === null || estado.cierre !== null) return false;
+  const inicio = eventos.find((e) => e.type === 'SESSION_STARTED');
+  return inicio !== undefined && pasaElTope(inicio.at, ahora);
+}
+
 // ─── El estado de la corrida ────────────────────────────────────────────────────────────────────
 
 export interface MedicionAbierta {
@@ -184,10 +252,15 @@ export const mismoEvento = (a: EventoDeTiempo, b: EventoDeTiempo): boolean => ca
  * - **Conflicto:** el mismo identificador con otro contenido, o una secuencia ya ocupada por otro evento.
  * - **Rechazo:** una transición imposible o un hueco en la secuencia.
  * - Desde el primer evento que no se registra, los siguientes que no sean duplicados se rechazan: dependen de él.
+ * - **DL-230 · el tope de 12 horas:** un evento marcado a 12 horas o más del inicio de la corrida se rechaza como
+ *   `SESSION_FINISHED` (la sesión ya se cerró por el tope), salvo los que solo cierran sin afirmar nada (`cierraSinAfirmar`):
+ *   así la corrida siempre se puede cerrar. Lo que se marcó antes del tope se acepta aunque llegue tarde (el teléfono estaba
+ *   sin red): se mide con los instantes del propio evento, no con la hora en que llega.
  */
 export function aplicarEventos(registrados: readonly EventoDeTiempo[], nuevos: readonly EventoDeTiempo[], contexto: ContextoDeEventos): { resultados: ResultadoDeEvento[]; aRegistrar: EventoDeTiempo[] } {
   const porId = new Map(registrados.map((e) => [e.eventId, e] as const));
   let estado = estadoDeLaCorrida(registrados);
+  let inicio: InstanteDeEventoApi | null = registrados.find((e) => e.type === 'SESSION_STARTED')?.at ?? null;
   let detenido = false;
   const resultados: ResultadoDeEvento[] = [];
   const aRegistrar: EventoDeTiempo[] = [];
@@ -219,11 +292,14 @@ export function aplicarEventos(registrados: readonly EventoDeTiempo[], nuevos: r
       no(ev, 'REJECTED', 'SEQUENCE_GAP');
       continue;
     }
-    const motivo = motivoDeRechazo(estado, ev, contexto);
+    const motivo =
+      motivoDeRechazo(estado, ev, contexto) ??
+      (inicio && ev.type !== 'SESSION_STARTED' && !cierraSinAfirmar(ev) && pasaElTope(inicio, ev.at) ? 'SESSION_FINISHED' : null);
     if (motivo) {
       no(ev, 'REJECTED', motivo);
       continue;
     }
+    if (ev.type === 'SESSION_STARTED') inicio = ev.at;
     estado = aplicarAlEstado(estado, ev);
     porId.set(ev.eventId, ev);
     aRegistrar.push(ev);

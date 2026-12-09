@@ -1,11 +1,18 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
-import { cuentaPermiteOperar, estadoDelSegundoFactorDelProfesional, SEGUNDO_FACTOR_DEL_PROFESIONAL_EXIGIDO, type EstadoDelSegundoFactorDelProfesional, type EstadoOperativoDeCuenta } from '@be/domain';
+import {
+  cuentaPermiteOperar,
+  estadoDelSegundoFactorDelProfesional,
+  SEGUNDO_FACTOR_DEL_PROFESIONAL_EXIGIDO,
+  vencimientoEfectivo,
+  type EstadoDelSegundoFactorDelProfesional,
+  type EstadoOperativoDeCuenta,
+} from '@be/domain';
 import type { Request } from 'express';
 import { errores } from '../http/errores';
 import { PrismaService } from '../prisma/prisma.service';
 import { METODO_API } from '../administracion/sesion-administrativa.guard';
 import { anotarLaSesionDelPedido } from './sesion-de-la-solicitud';
-import { extraerBearer, TokensService } from './tokens.service';
+import { extraerBearer, TokensService, vencimientoDelToken } from './tokens.service';
 
 /** Actor autenticado. Sale siempre del token verificado + la base, nunca del cliente (07:883-897). */
 export interface ActorAutenticado {
@@ -46,6 +53,8 @@ export class SesionGuard implements CanActivate {
         momentoDeOcurrencia: true,
         versionDeControl: true,
         clase: true,
+        // DL-229: el último acceso que dio la cadena de renovación de una sesión de la APK (ninguno, si no es renovable).
+        renovaciones: { orderBy: { accesoHasta: 'desc' }, take: 1, select: { accesoHasta: true, renovableHasta: true } },
         // UF-11: el segundo factor de esta sesión y lo que lo decide (perfil profesional y autenticador activo).
         segundoFactor: { select: { verificadoEn: true, metodo: true } },
         identidad: {
@@ -63,7 +72,10 @@ export class SesionGuard implements CanActivate {
     // WP-ADMINISTRACION (DL-155): una sesión administrativa solo sirve en la consola de Administración (su propio guard).
     // Acá es una sesión que no vale: el administrador no opera como persona ni como profesional, ni lee datos de salud.
     if (sesion.clase !== 'PERSONAL') throw errores.sesionInvalida();
-    if (sesion.expiraEn.getTime() <= Date.now()) throw errores.sesionExpirada();
+    // DL-229: una sesión renovada vale hasta el último acceso que dio su cadena (o el del token que se volvió a firmar en
+    // un reintento); la fila de la sesión no cambia.
+    const expiraEn = vencimientoEfectivo(sesion.expiraEn, sesion.renovaciones[0], vencimientoDelToken(reclamos));
+    if (expiraEn.getTime() <= Date.now()) throw errores.sesionExpirada();
     const versionVigente = sesion.identidad.controlDeSesion?.version;
     if (versionVigente !== reclamos.tv || sesion.versionDeControl !== reclamos.tv) throw errores.sesionRevocada();
     // INV-06-28 / REG-06-23: SUSPENDIDA y CERRADA no operan, aunque la sesión siga marcada ACTIVA.
@@ -83,7 +95,7 @@ export class SesionGuard implements CanActivate {
       identidadId: sesion.identidadId,
       sesionId: reclamos.sid,
       momentoDeAutenticacion: sesion.momentoDeOcurrencia,
-      expiraEn: sesion.expiraEn,
+      expiraEn,
       segundoFactor,
     };
     // UF-11: lo profesional de este pedido se decide con esto (el PDP, las áreas y las listas del profesional).

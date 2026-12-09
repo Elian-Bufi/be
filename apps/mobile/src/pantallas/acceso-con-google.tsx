@@ -11,7 +11,7 @@
  * Mientras dura un paso, el correo y la contraseña quedan detrás de «Volver»: el acceso local sigue siempre (UC-E05 E01).
  * El aviso de prueba de Google va solo en las builds que lo muestran (UF-08, `ambiente.ts`).
  */
-import { COPY, COPY_ACCESO_GOOGLE as C, COPY_DEL_NOMBRE, LARGO_MAXIMO_DEL_NOMBRE_VISIBLE, pasoDeAccesoConGoogle, type PasoDeAccesoConGoogle } from '@be/domain';
+import { COPY, COPY_ACCESO_GOOGLE as C, COPY_DEL_NOMBRE, LARGO_MAXIMO_DEL_NOMBRE_VISIBLE, pasoDeAccesoConGoogle, type PasoDeAccesoConGoogle, type RenovacionDeLaSesion } from '@be/domain';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -22,8 +22,11 @@ import { CLIENT_ID_WEB_DE_GOOGLE, elegirCuentaDeGoogle } from '../google';
 import { revisarElNombre } from '../nombre-obligatorio';
 import { Aviso, Boton, Campo, COLOR, Parrafo, Subtitulo, estilos as ui, estilosPorTema } from '../ui';
 
-/** La misma firma que el login: la sesión de BE y la hora del servidor de la respuesta (DL-012). */
-export type AlIniciar = (token: string, expiresAt: string, identidadId: string, fechaDelServidor: string | null) => void;
+/**
+ * La misma firma que el login: la sesión de BE y la hora del servidor de la respuesta (DL-012). DL-229: con el primer
+ * secreto de renovación, si la API lo mandó (`session.renewal`); sin él, la sesión de siempre, de 12 h.
+ */
+export type AlIniciar = (token: string, expiresAt: string, identidadId: string, fechaDelServidor: string | null, renovacion?: RenovacionDeLaSesion | null) => void;
 
 type Estado =
   | { readonly tipo: 'inicio'; readonly aviso: string | null }
@@ -54,7 +57,7 @@ function ConGoogle({ alIniciar, subir, children }: { alIniciar: AlIniciar; subir
     switch (paso.tipo) {
       case 'SESION': {
         const { session, actor } = paso.sesion.data;
-        return alIniciar(session.accessToken, session.expiresAt, actor.identityId, paso.fechaDelServidor);
+        return alIniciar(session.accessToken, session.expiresAt, actor.identityId, paso.fechaDelServidor, session.renewal ?? null);
       }
       case 'VINCULAR':
         subir();

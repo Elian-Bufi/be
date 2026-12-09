@@ -82,10 +82,10 @@ FAMILIAS_DE_BE.CTX = 'DL-179';
 FAMILIAS_DE_BE.ALI = 'DL-180';
 /**
  * Los sufijos de BE sobre un ID del 09: una variante de esa operación (la lista propia, lo propio, por período, la
- * búsqueda con el texto en el cuerpo, DL-127, la reanudación de la sesión del website, DL-147, y la evidencia resuelta
- * de una revisión, DL-154).
+ * búsqueda con el texto en el cuerpo, DL-127, la reanudación de la sesión del website, DL-147, la evidencia resuelta
+ * de una revisión, DL-154, y la renovación de la sesión de la APK, DL-229).
  */
-const SUFIJOS_DE_BE = ['LISTA', 'PROPIA', 'PERIODO', 'BUSQUEDA', 'REANUDACION', 'EVIDENCIA', 'DESCARGA'];
+const SUFIJOS_DE_BE = ['LISTA', 'PROPIA', 'PERIODO', 'BUSQUEDA', 'REANUDACION', 'EVIDENCIA', 'DESCARGA', 'RENOVACION'];
 /**
  * Las operaciones que el 09 define fuera del inventario P0, con su ruta, y que BE implementa tal cual, cada una con la DL
  * que la trae: los derechos del titular y la exportación propia (09 v0.12 §14 y §15; UF-06 de WP-USO-FINAL, DL-169). La

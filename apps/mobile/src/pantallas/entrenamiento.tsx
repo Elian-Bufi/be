@@ -65,12 +65,16 @@ import { ajustesDelDescanso, marcaDeLaExplicacion, useAjustesDelDescanso } from 
 import { tocarPorUnError, tocarTrasLaSerie } from '../haptica';
 import { usePantallaEncendida } from '../pantalla-encendida-en-la-sesion';
 import { preferenciasDelTelefono, usePreferenciasDelTelefono } from '../preferencias-en-el-telefono';
+import { DialogoDeRepeticiones, type EstadoDelDialogoDeRepeticiones } from '../dialogo-de-repeticiones';
+import { AvisoDelTope } from '../aviso-del-tope';
+import { alTildarConRango, rangoParaPreguntar } from '../repeticiones-en-rango';
+import { preferenciasDelRango, usePreferenciaDelRango } from '../repeticiones-en-el-telefono';
 import { seMuestraLaExplicacion } from '../explicacion-de-los-tiempos';
 import { cancelarAvisoDelDescanso, pedirPermisoDeAvisos, permisoDeAvisos, programarAvisoDelDescanso } from '../avisos-del-telefono';
 import { accionAlDestildar, accionAlTildar, filaDeAcciones, llegoAlRecomendado, pedidoDelPermiso, planDelAviso, queHaceElMedio, siguienteEjercicioDeLaRutina, type PermisoDeAvisos } from '../descanso-automatico';
 import { usePublicarFilaFija } from '../fila-fija';
 import { TEXTOS_DEL_DESCANSO } from '../textos-del-descanso';
-import { estadoDeSincronizacion, type SesionLocal } from '../almacen-de-entrenamiento';
+import { estadoDeSincronizacion, recepcionDelInicio, type SesionLocal } from '../almacen-de-entrenamiento';
 import { api } from '../api';
 import { useCambiosSinGuardar } from '../cambios-sin-guardar';
 import { corridaAbierta, enVivoDeLaCorrida, estadoLocal, eventosDeLaCorrida, type AccionDeTiempo, type MotivoDeRechazoLocal } from '../corrida-de-entrenamiento';
@@ -122,6 +126,7 @@ import {
   resumenDelRegistro,
   alTerminarLaSerie,
   anuncioParaRegistrar,
+  leerRepeticionesEscritas,
   serieAlTildar,
   serieQueOriginaElDescanso,
   sesionDesdeLaOcurrencia,
@@ -257,6 +262,9 @@ function textoDelRechazo(motivo: MotivoDeRechazoLocal): string {
       return 'Hay una medición abierta. Finalizala primero.';
     case 'SESSION_FINISHED':
       return 'Este entrenamiento ya terminó.';
+    // DL-230: la sesión llegó a las 12 horas y la app la cerró en lugar de marcar este tiempo.
+    case 'TOPE_DE_LA_SESION':
+      return TEXTOS_DE_LA_SESION.cierrePorTope;
     case 'SESSION_NOT_STARTED':
       return 'El entrenamiento todavía no empezó.';
     case 'SESSION_ALREADY_STARTED':
@@ -360,6 +368,8 @@ export function PantallaDeEntrenamiento({ token, identidadId, salir, ir }: { tok
       <TituloSoloEnLaCabecera>{COPY_ENTRENAMIENTO.pestana}</TituloSoloEnLaCabecera>
       {/* Crítica de Dirección del 2026-12-03: el renglón «Al día, 15:44» no va en Entrenamiento (ocupaba lugar sin aportar). */}
       <Pestanas etiqueta="Qué ver de tu entrenamiento" opciones={VISTAS} valor={vista} alElegir={setVista} fina />
+      {/* DL-230: si una sesión se cerró sola a las 12 horas, se dice acá la próxima vez que se la ve. */}
+      <AvisoDelTope />
       {contenido}
       {/* REV-A (DL-134): las revisiones de tu profesional, completas; son historia, así que están aunque no haya plan. */}
       {vista !== 'HOY' ? <Boton texto={COPY_REVISIONES_PROPIAS.entrada} tipo="secundario" onPress={() => ir({ nombre: 'revisiones', area: 'ENTRENAMIENTO' })} /> : null}
@@ -711,10 +721,11 @@ export function useDejarIncompleto({ enCurso: e, token, sesionPerdida, alTermina
     if (local && estadoLocal(local.corrida).runId === null) {
       const t = await api.tiemposDelBorrador(token, e.draftId);
       if (sesionPerdida(t)) return;
-      if (t.ok) entrenamientoLocal.fijarTiemposDelServidor(e.draftId, t.datos.data.events.map((x) => x.event));
+      if (t.ok) entrenamientoLocal.fijarTiemposDelServidor(e.draftId, t.datos.data.events.map((x) => x.event), recepcionDelInicio(t.datos.data.events));
     }
     const r = entrenamientoLocal.accion(e.draftId, { tipo: 'dejar-incompleta' });
-    if (!r.ok) {
+    // DL-230: si llegó a las 12 horas, la app ya la cerró por el tope: queda igual de incompleta, y se manda.
+    if (!r.ok && r.motivo !== 'TOPE_DE_LA_SESION') {
       setDejando(false);
       return setFallo(textoDelRechazo(r.motivo));
     }
@@ -776,7 +787,7 @@ async function empezarLaCorrida(token: string, draftId: string, prescriptionId: 
   const t = await api.tiemposDelBorrador(token, draftId);
   if (sesionPerdida(t)) return '';
   if (t.ok && t.datos.data.runId !== null) {
-    entrenamientoLocal.fijarTiemposDelServidor(draftId, t.datos.data.events.map((e) => e.event));
+    entrenamientoLocal.fijarTiemposDelServidor(draftId, t.datos.data.events.map((e) => e.event), recepcionDelInicio(t.datos.data.events));
     return null;
   }
   if (!prescriptionId) return null;
@@ -1106,6 +1117,14 @@ export function PantallaDeSesion({
   const [falloDeSustitucion, setFalloDeSustitucion] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [, setPulso] = useState(0);
+  /**
+   * DL-231: «¿Cuántas hiciste?» al tildar una serie con un rango de repeticiones: la fila que espera la respuesta y lo que
+   * muestra el diálogo (la pregunta, o el aviso de una sola vez después de «No preguntar más»). La preferencia es de la
+   * cuenta del almacén del entrenamiento, que es la de la sesión.
+   */
+  const [preguntaDelRango, setPreguntaDelRango] = useState<{ readonly fila: FilaDeLaTabla | null; readonly dialogo: EstadoDelDialogoDeRepeticiones } | null>(null);
+  const cuentaDelEntrenamiento = almacen.cuenta();
+  const preferenciaDelRango = usePreferenciaDelRango(cuentaDelEntrenamiento);
   // DL-166 (AV-11, AV-12): los ajustes del descanso (en el teléfono), su hoja, y el permiso de avisos, pedido en contexto.
   const ajustes = useAjustesDelDescanso();
   const [hojaDelDescanso, setHojaDelDescanso] = useState(false);
@@ -1158,7 +1177,7 @@ export function PantallaDeSesion({
     if (modo === 'en-vivo') {
       const t = await api.tiemposDelBorrador(token, draftId);
       if (sesionPerdida(t)) return;
-      if (t.ok) entrenamientoLocal.fijarTiemposDelServidor(draftId, t.datos.data.events.map((e) => e.event));
+      if (t.ok) entrenamientoLocal.fijarTiemposDelServidor(draftId, t.datos.data.events.map((e) => e.event), recepcionDelInicio(t.datos.data.events));
     }
     // Sin red se sigue con lo guardado en el teléfono; sin nada guardado, no hay qué mostrar.
     setCarga(entrenamientoLocal.sesion(draftId)?.sesion ? 'lista' : 'error');
@@ -1233,6 +1252,9 @@ export function PantallaDeSesion({
   const filasDe = (x: PrescripcionConObjetivos) => filasDelEjercicio(x, guardadasVigentes(borrador, x.prescriptionId, quitadas), local?.series ?? [], local?.filasDeMas[x.prescriptionId] ?? 0, proteccion, escritasDelEjercicio(escritasDeLaSesion, x.prescriptionId).keys());
   const escritasDelActivo = p ? escritasDelEjercicio(escritasDeLaSesion, p.prescriptionId) : new Map<number, FilaEscritaGuardada>();
   const filas = p ? filasDe(p) : [];
+  // Revisión del PR 378: el tildar diferido (mientras se lee la preferencia del rango) relee la fila de ahora.
+  const filasActuales = useRef(filas);
+  filasActuales.current = filas;
   /** DL-178: el número efectivo de una fila de este ejercicio (`null`: calentamiento); el `setIndex` si no está. */
   const numeroDeLaFila = (setIndex: number): number | null => {
     const fila = filas.find((x) => x.setIndex === setIndex);
@@ -1285,7 +1307,8 @@ export function PantallaDeSesion({
     setAviso(null);
     const r = entrenamientoLocal.accion(draftId, accion);
     if (!r.ok) {
-      setAviso({ tipo: 'error', texto: textoDelRechazo(r.motivo) });
+      // DL-230: si la sesión llegó a las 12 horas, la app la cerró: lo dice el aviso del tope, una sola vez.
+      if (r.motivo !== 'TOPE_DE_LA_SESION') setAviso({ tipo: 'error', texto: textoDelRechazo(r.motivo) });
       return false;
     }
     // Al lector de pantalla, solo el inicio y el fin: el conteo no se anuncia.
@@ -1484,9 +1507,22 @@ export function PantallaDeSesion({
    * La casilla de la fila (PA-02). Tildar registra la serie con lo escrito y, en lo vacío, lo planificado que se veía, y
    * para su reloj si corría; el foco pasa a la próxima sin registrar del mismo ejercicio. Destildar deshace el registro
    * mientras la sesión no se confirmó: lo escrito vuelve a la fila.
+   * DL-231: con las repeticiones vacías y un rango en el plan, antes pregunta «¿Cuántas hiciste?» (`eleccion` es la
+   * respuesta: lo que eligió o escribió en el diálogo, o el número menor con «No preguntar más»). La regla de lo que se
+   * acepta es la misma de siempre (`serieAlTildar`).
    */
-  function tildar(f: FilaDeLaTabla) {
+  function tildar(f: FilaDeLaTabla, eleccion?: { readonly tipo: 'escritas'; readonly repeticiones: number } | { readonly tipo: 'menor' }) {
     if (!p || enCurso.current) return;
+    // Revisión del PR 378: con un rango y la preferencia todavía sin leer, no se decide nada (la persona pudo haber elegido
+    // «No preguntar más»): se lee y se vuelve a tildar.
+    if (!eleccion && f.estado === 'sin-registrar' && cuentaDelEntrenamiento && !preferenciasDelRango.actual(cuentaDelEntrenamiento) && rangoParaPreguntar(escritasDelActivo.get(f.setIndex) ?? FILA_VACIA, f.objetivo)) {
+      // Al volver, con la pantalla de ese momento: la función y la fila actuales, no las de esta clausura.
+      void preferenciasDelRango.leer(cuentaDelEntrenamiento).then(() => {
+        const actual = filasActuales.current.find((x) => x.setIndex === f.setIndex);
+        if (actual) tildarActual.current(actual);
+      });
+      return;
+    }
     // DL-214 (E12): una corrección de otra fila se guarda antes; la de esta misma, si se destilda, vuelve a la fila.
     const correccionDeEsta = correccion && correccion.prescriptionId === p.prescriptionId && correccion.setIndex === f.setIndex ? correccion.fila : null;
     if (correccion && !correccionDeEsta && !guardarCorreccion()) return;
@@ -1496,12 +1532,26 @@ export function PantallaDeSesion({
       if (f.estado === 'sin-registrar') {
         let escrita: FilaEscrita = escritasDelActivo.get(f.setIndex) ?? FILA_VACIA;
         const unidadDeLaFila = escritasDelActivo.get(f.setIndex)?.unidad ?? unidad;
+        // DL-231: lo que dijo en «¿Cuántas hiciste?» va como escrito por la persona; el menor del rango, como del plan.
+        let menorDelRango = eleccion?.tipo === 'menor';
+        if (eleccion?.tipo === 'escritas') escrita = { ...escrita, repeticiones: String(eleccion.repeticiones) };
+        if (!eleccion) {
+          const rango = rangoParaPreguntar(escrita, f.objetivo);
+          const preferencia = (cuentaDelEntrenamiento ? preferenciasDelRango.actual(cuentaDelEntrenamiento) : null) ?? preferenciaDelRango;
+          const decision = rango ? alTildarConRango(rango, preferencia.preguntar) : null;
+          if (decision?.tipo === 'preguntar') {
+            // Se pregunta antes de cerrar el reloj o de empezar el descanso: «Cancelar» deja todo como estaba.
+            setPreguntaDelRango({ fila: f, dialogo: { tipo: 'pregunta', rango: decision.rango, opciones: decision.opciones, serie: nombreDeLaFila(f) } });
+            return;
+          }
+          menorDelRango = decision?.tipo === 'anotar-el-menor';
+        }
         const cronometrandose = abierta?.kind === 'SET' && abierta.prescriptionId === p.prescriptionId && abierta.setIndex === f.setIndex;
         // AV2-30 (revisión): se valida antes de cerrar el reloj y de empezar el descanso, con lo que se lleva medido.
         if (cronometrandose) {
           const ahora = entrenamientoLocal.sesion(draftId);
           const ms = ahora ? (enVivoDeLaCorrida(ahora.corrida, almacen.reloj)?.medicionAbierta?.ms ?? null) : null;
-          const plan = alTerminarLaSerie(escrita, f.objetivo, f.setIndex, unidadDeLaFila, ms, f.numero, notacion, seMuestraElEsfuerzoDeLaSerie(pideElEsfuerzo, f.tipo));
+          const plan = alTerminarLaSerie(escrita, f.objetivo, f.setIndex, unidadDeLaFila, ms, f.numero, notacion, seMuestraElEsfuerzoDeLaSerie(pideElEsfuerzo, f.tipo), menorDelRango);
           if (plan.tipo === 'medicion-larga') {
             // No se escribe en la fila: se resuelve como la medición que quedó abierta, y después se registra.
             const serie = { prescriptionId: p.prescriptionId, setIndex: f.setIndex };
@@ -1533,7 +1583,7 @@ export function PantallaDeSesion({
           descansoEmpezado = descansoAuto !== null && medidos !== null;
           if (medidos !== null) escrita = { ...escrita, tiempo: textoDeTiempo(medidos) };
         }
-        const lectura = serieAlTildar(escrita, f.objetivo, f.setIndex, unidadDeLaFila, f.tipo, notacion, seMuestraElEsfuerzoDeLaSerie(pideElEsfuerzo, f.tipo));
+        const lectura = serieAlTildar(escrita, f.objetivo, f.setIndex, unidadDeLaFila, f.tipo, notacion, seMuestraElEsfuerzoDeLaSerie(pideElEsfuerzo, f.tipo), menorDelRango);
         if (!lectura.ok) {
           const anuncio = anuncioParaRegistrar(escrita, f.objetivo, f.setIndex, lectura.errores, f.numero);
           enfocar(f.setIndex);
@@ -1578,6 +1628,39 @@ export function PantallaDeSesion({
     } finally {
       enCurso.current = false;
     }
+  }
+  const tildarActual = useRef(tildar);
+  tildarActual.current = tildar;
+
+  // ─── DL-231: «¿Cuántas hiciste?» ───
+  /** Un número del rango, de un toque, o lo escrito en el campo: la serie se tilda con eso, como escrito por la persona. */
+  function responderElRango(repeticiones: number) {
+    const fila = preguntaDelRango?.fila;
+    setPreguntaDelRango(null);
+    if (fila) tildar(fila, { tipo: 'escritas', repeticiones });
+  }
+  function escribirElRango(texto: string): string | null {
+    const leidas = leerRepeticionesEscritas(texto);
+    if (!leidas.ok) return leidas.error;
+    responderElRango(leidas.repeticiones);
+    return null;
+  }
+  /** «Cancelar»: la serie queda sin tildar, con lo que tenía escrito. */
+  function cancelarElRango() {
+    setPreguntaDelRango(null);
+    AccessibilityInfo.announceForAccessibility(TEXTOS_DE_LA_SESION.serieSinTildar);
+  }
+  /**
+   * «No preguntar más»: se guarda por cuenta en este teléfono, esta serie se tilda con el número menor y, la primera vez,
+   * se avisa qué va a pasar desde ahora. Sin cuenta abierta no hay dónde guardarlo: solo se tilda.
+   */
+  async function noPreguntarMasPorElRango() {
+    const fila = preguntaDelRango?.fila;
+    setPreguntaDelRango(null);
+    if (fila) tildar(fila, { tipo: 'menor' });
+    if (!cuentaDelEntrenamiento) return;
+    const { mostrarAviso } = await preferenciasDelRango.noPreguntarMas(cuentaDelEntrenamiento);
+    if (mostrarAviso) setPreguntaDelRango({ fila: null, dialogo: { tipo: 'aviso' } });
   }
 
   function pasarA(prescriptionId: string) {
@@ -2226,6 +2309,8 @@ export function PantallaDeSesion({
         onMasAcciones={() => setMasAcciones(true)}
       />
       {aviso ? <Aviso tipo={aviso.tipo} titulo={aviso.texto} /> : null}
+      {/* DL-230: esta sesión se cerró sola al llegar a las 12 horas. */}
+      <AvisoDelTope draftId={draftId} />
       {local.objetivosGenerales ? (
         <Aviso tipo="info" titulo={AVISO_SIN_PLAN_POR_SERIE}>
           <Boton texto={COPY_ENTRENAMIENTO_POR_SERIE.reintentar} tipo="secundario" onPress={() => void leer()} deshabilitado={carga === 'leyendo'} />
@@ -2363,6 +2448,15 @@ export function PantallaDeSesion({
         }
         onFinalizar={abrirAntesDeFinalizar}
         onCerrar={() => setMasAcciones(false)}
+      />
+      {/* DL-231: «¿Cuántas hiciste?», al tildar una serie con un rango de repeticiones. */}
+      <DialogoDeRepeticiones
+        estado={preguntaDelRango?.dialogo ?? null}
+        onElegir={responderElRango}
+        onEscribir={escribirElRango}
+        onCancelar={cancelarElRango}
+        onNoPreguntarMas={() => void noPreguntarMasPorElRango()}
+        onEntendido={() => setPreguntaDelRango(null)}
       />
       <HojaDelDescanso
         visible={hojaDelDescanso}

@@ -4,7 +4,9 @@
  *   prisma/datos/catalogo-base/ejercicios.json   → prisma/migrations/20261019120000_catalogo_base_de_ejercicios/migration.sql
  *   prisma/datos/catalogo-base/alimentos.json    → prisma/migrations/20261019120100_catalogo_base_de_alimentos/migration.sql
  *   prisma/datos/catalogo-base/correcciones.json → prisma/migrations/20261019210000_catalogo_base_correspondencia_de_cortes/migration.sql
- *   los tres                                     → docs/catalogo/FUENTES.md (las atribuciones, D-6, y la correspondencia)
+ *   los tres y las ampliaciones de ejercicios    → docs/catalogo/FUENTES.md (las atribuciones, D-6, y la correspondencia)
+ * La migración de cada ampliación (DL-234: ejercicios-ampliacion-1.json) la escribe su propio generador
+ * (`generar-ejercicios-ampliacion.mjs`); acá solo se suman sus atribuciones al documento de fuentes.
  *
  * Uso: node scripts/catalogo-base/generar-migracion.mjs [--verificar]
  * Con --verificar no escribe nada: falla si algún archivo del repositorio no es exactamente el que sale de los datos.
@@ -27,11 +29,13 @@ const leer = (archivo) => JSON.parse(readFileSync(join(DATOS, archivo), 'utf8'))
 const ejercicios = leer('ejercicios.json');
 const alimentos = leer('alimentos.json');
 const correcciones = leer('correcciones.json');
+const AMPLIACIONES_DE_EJERCICIOS = ['ejercicios-ampliacion-1.json'];
+const ampliaciones = AMPLIACIONES_DE_EJERCICIOS.map(leer);
 const salidas = [
   { archivo: join(RAIZ, 'prisma', 'migrations', CARPETA_DE_EJERCICIOS, 'migration.sql'), texto: sqlDeEjercicios(ejercicios) },
   { archivo: join(RAIZ, 'prisma', 'migrations', CARPETA_DE_ALIMENTOS, 'migration.sql'), texto: sqlDeAlimentos(alimentos) },
   { archivo: join(RAIZ, 'prisma', 'migrations', CARPETA_DE_CORRECCIONES, 'migration.sql'), texto: sqlDeCorrecciones(correcciones, alimentos) },
-  { archivo: join(RAIZ, 'docs', 'catalogo', 'FUENTES.md'), texto: fuentesEnMarkdown(ejercicios, alimentos, correcciones) },
+  { archivo: join(RAIZ, 'docs', 'catalogo', 'FUENTES.md'), texto: fuentesEnMarkdown(ejercicios, alimentos, correcciones, ampliaciones) },
 ];
 
 let distintas = 0;

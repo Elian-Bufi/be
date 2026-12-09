@@ -22,6 +22,7 @@ import { almacenSeguro } from './almacen-seguro';
 import { api } from './api';
 import { enCursoEnElTelefono, type EnCurso } from './sesion-en-curso';
 import { relojDeLaSesion } from './reloj-del-telefono';
+import { relojDelServidor } from './reloj-del-servidor';
 
 /**
  * AES-256-GCM de expo-crypto: vector inicial de 12 bytes y etiqueta de 16, los valores por omisión. Lo usa también el
@@ -54,6 +55,13 @@ export const entrenamientoLocal: AlmacenDeEntrenamiento = crearAlmacenDeEntrenam
   api,
   reloj: relojDeLaSesion,
   nuevoId: (prefijo) => `${prefijo}-${randomUUID()}`,
+  // DL-230: con la app abierta y quieta, el tope de 12 horas se revisa a lo sumo cada minuto.
+  programarLaRevisionDelTope: (hacer, ms) => {
+    const t = setTimeout(hacer, ms);
+    return () => clearTimeout(t);
+  },
+  // DL-230: cuando el reloj de la corrida no sirve (el teléfono se reinició), el tope se mide con la hora del servidor.
+  horaDelServidor: () => (relojDelServidor.conocido() ? relojDelServidor.ahora() : null),
 });
 
 /** Para las pantallas: se vuelven a dibujar con cada cambio del entrenamiento en el teléfono. */
@@ -106,9 +114,11 @@ export function useCuentaDelEntrenamiento(sesion: { readonly token: string; read
         void entrenamientoLocal.guardarYa();
         return;
       }
-      // Al volver: lo que no se pudo leer o guardar en el teléfono se reintenta, y lo pendiente se manda.
+      // Al volver: lo que no se pudo leer o guardar en el teléfono se reintenta, y lo pendiente se manda. DL-230: antes, lo
+      // que llegó a las 12 horas con la app atrás se cierra por el tope (con su aviso para la próxima vez que se vea).
       void entrenamientoLocal.reintentarLectura();
       void entrenamientoLocal.reintentarGuardado();
+      entrenamientoLocal.revisarElTope();
       sincronizarTodo();
     });
     return () => suscripcion.remove();
