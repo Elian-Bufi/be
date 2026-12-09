@@ -289,7 +289,7 @@ import {
   type RegistrarIngestaRequest,
   type RegistrarRevisionRequest,
 } from './contratos-nutricion';
-import { BorradorDeInformeResponseSchema, DisponibilidadDelInformeResponseSchema, type GuardarBorradorDeInformeRequest } from './contratos-informe-de-revision';
+import { BorradorDeInformeResponseSchema, DisponibilidadDelInformeResponseSchema, InformeParaLasSalidasResponseSchema, type GuardarBorradorDeInformeRequest } from './contratos-informe-de-revision';
 import {
   AccesoAMedioResponseSchema,
   IntencionDeSubidaResponseSchema,
@@ -1510,6 +1510,10 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     /** API-INF-03: guardarlo entero, con la versión que se vio (0 si no hay). */
     guardarBorradorDelInforme(token: string, asesoradoId: string, area: 'nutrition' | 'training', cuerpo: GuardarBorradorDeInformeRequest) {
       return llamar('PUT', `/advisees/${encodeURIComponent(asesoradoId)}/review-report-drafts/${area}`, { token, esquema: BorradorDeInformeResponseSchema, cuerpo });
+    },
+    /** API-INF-06: el informe registrado de una revisión, listo para las salidas (la presentación, el PDF y el recap). */
+    informeParaLasSalidas(token: string, reviewId: string) {
+      return llamar('GET', `/reviews/${encodeURIComponent(reviewId)}/report`, { token, esquema: InformeParaLasSalidasResponseSchema });
     },
     /** API-INF-04: descartarlo, con la versión que se vio. */
     descartarBorradorDelInforme(token: string, asesoradoId: string, area: 'nutrition' | 'training', versionVista: number) {

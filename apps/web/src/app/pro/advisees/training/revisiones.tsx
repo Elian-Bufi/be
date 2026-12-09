@@ -41,6 +41,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { AvisoFlotante } from '../../../../components/ayuda';
 import { Cargando, ErrorConReintento } from '../../../../components/estados';
 import { useInformePrendido } from '../informe/interruptor';
+import { EnlacesALasSalidas } from '../informe/enlaces-a-las-salidas';
 import { AnuncioDeLosAvisos, Aviso, erroresPorCampo, ResumenDeErrores, useAvisosVivos } from '../../../../components/formulario';
 import { COPY_AVISOS_VIVOS } from '../../../../components/validacion-viva';
 import { api, type Resultado } from '../../../../lib/api';
@@ -589,6 +590,8 @@ function ItemDeRevision({
       <GraficoDelPeriodo>{() => <SesionesDelPeriodo desde={revision.period.start} hasta={revision.period.end} />}</GraficoDelPeriodo>
       {/* DL-220: los gráficos de la Vista general que se adjuntaron, con su nota. */}
       <GraficosAdjuntos area="ENTRENAMIENTO" graficos={revision.attachedCharts} lectura={{ token, asesoradoId, sesionPerdida }} />
+      {/* DL-236: con informe, sus salidas. */}
+      {revision.report ? <EnlacesALasSalidas asesoradoId={asesoradoId} reviewId={revision.reviewId} version={revision.report.version} /> : null}
       <EvidenciaRegistrada
         area="TRAINING"
         revision={revision}
