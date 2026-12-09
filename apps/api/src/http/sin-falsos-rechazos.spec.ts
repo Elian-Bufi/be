@@ -249,9 +249,19 @@ function valor(s: Esquema, o: Opciones): unknown {
 /**
  * DL-201 (PE-D02): una lista de identificadores no repite (un ejercicio lleva como mucho una progresión propia, y la
  * validación lo rechaza). El texto mínimo repetido se cambia por el siguiente válido que no esté en la lista.
+ *
+ * Un valor de un enum no admite sufijos: se cambia por otro valor del enum que no esté en la lista y, si están todos, se
+ * deja repetido. Sin esto, cada día repetido de la agenda (`weekdays`, de 1 a 7 días) probaba 99.999 sufijos que nunca
+ * valen: el caso de EditarPlanDeEntrenamientoRequestSchema tardaba unos 30 minutos.
  */
 function sinRepetir(nuevo: unknown, h: Hueco): unknown {
   if (typeof nuevo !== 'string' || !h.lista.includes(nuevo)) return nuevo;
+  let adentro: Esquema = h.elemento;
+  while (adentro._zod.def.innerType) adentro = adentro._zod.def.innerType;
+  if (adentro._zod.def.type === 'enum') {
+    const libre = Object.values<unknown>(adentro._zod.def.entries).find((v) => !h.lista.includes(v) && h.elemento.safeParse(v).success);
+    return libre ?? nuevo;
+  }
   for (let k = 1; k < 100_000; k++) {
     const v = `${nuevo}${k}`;
     if (!h.lista.includes(v) && h.elemento.safeParse(v).success) return v;
