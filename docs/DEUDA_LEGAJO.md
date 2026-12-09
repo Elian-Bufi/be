@@ -11112,6 +11112,85 @@ conjuntos, D-3, D-5, D-8, D-9 y D-10.
 
 ---
 
+## DL-234 — Ampliación 1 del catálogo de ejercicios: 41 nuevos, 33 de wger y 8 propios de BE
+
+**Prioridad:** media (aprobada por Dirección el 2026-12-07) · DL-141 (catálogo base: D-1, D-2 y D-6) · DL-197 (la
+clasificación) · DL-207 (los ejercicios de todos en Administración) · UF-09 (la demostración no se ofrece en producción) ·
+REG-06-112 · INV-06-143 · **Estado:** programada en `catalogo/ejercicios-nuevos`, sin integrar · a ratificar por Dirección.
+
+**Qué pidió Dirección.** Sumar los ejercicios de uso diario que faltaban según la auditoría del catálogo del 2026-12-01:
+34 de la tabla de su §3 (todas las filas menos la 3, la 13, la 20, la 22, la 37 y la 40, que todavía no tienen imagen),
+5 de la «segunda fila» (sentadilla péndulo, máquina de esquí, muscle-up en anillas, muscle-up en barra y L-sit) y 2 de
+Hyrox (arrastre de trineo con soga y zancada con bolsa de arena).
+
+**Lo programado.**
+- **Datos y migración.** `prisma/datos/catalogo-base/ejercicios-ampliacion-1.json` → `scripts/catalogo-base/generar-ejercicios-ampliacion.mjs`
+  → `20261207120000_catalogo_de_ejercicios_ampliacion_1`. Es otro archivo y otra migración, como los alimentos del
+  Recetario: la del catálogo base ya está aplicada y no se regenera. Solo agrega filas, y cada inserción saltea lo que ya
+  está.
+- **Los 33 de wger.** La misma siembra y la misma procedencia que el tramo 2 (ítem externo, D-1: si un profesional ya
+  importó alguno, se usa ese y no se crea otro), con la marca «WP-CATALOGO-BASE · DL-234 · ampliación 1». Salen de la
+  descarga de wger del 2026-12-01, la misma de la auditoría; `completar-con-las-fuentes.mjs` ahora acepta `--ejercicios`
+  para completar otro archivo. Los identificadores son los de `idDeEjercicio` (UUID v5, «be.dl-141.catalogo-base»).
+- **Los 8 propios de BE** (wger no tiene un equivalente limpio): abducción de cadera en polea, estocada lateral, buenos
+  días con barra, press de banca en máquina Smith, lanzamiento rotacional de balón medicinal contra la pared, muscle-up en
+  anillas, arrastre de trineo con soga y zancada con bolsa de arena. Son CONTROLLED_IMPORT sin profesional y sin ítem
+  externo, como lo que carga Administración (DL-207), y no BE_SYNTHETIC_SEED, que producción no ofrece (UF-09). Su
+  procedencia dice `fuente: catalogo-propio-de-be`, su clave y por qué no es de wger; el identificador es UUID v5 en el
+  espacio «be.catalogo-propio-de-be», a partir de la clave.
+- **El nombre, como lo cuida Administración** (revisión de PR 379): ninguno de los 41, de wger o propio, se crea si su
+  nombre ya es el de un ejercicio de todos con la versión vigente DISPONIBLE, o uno de sus nombres alternativos sin
+  retirar, comparado sin tildes, mayúsculas ni espacios de más (`nombreLibre`, DL-207 y DL-212). Uno dado de baja con el
+  mismo nombre no lo impide. Lo que no se crea tampoco recibe versión, nombres ni clasificación, y el paso 0 de la
+  migración lo avisa con un `RAISE NOTICE` por cada uno, con su nombre.
+- **La clasificación** de los 41 va en la misma migración, como la primera de cada uno: propuesta de BE, a validar (como
+  ET1-D12). Uno que ya tenía una no se toca.
+- **Las zonas y las imágenes no van en la migración.** La propuesta de zonas está en los datos, con su fuente
+  («auditoría» o «propuesta»); `generar-ejercicios-ampliacion.mjs --zonas <carpeta>` escribe el archivo del comando de
+  curaduría y la tabla para revisarlo. Las imágenes (41, generadas por IA, revisión técnica pendiente) tienen su
+  manifiesto aparte, para el mismo comando.
+- **Administración** muestra «Propio de BE» (origen `BE`) en la consola de ejercicios de todos: sin eso, los propios
+  decían «De wger».
+- **Fuentes.** `docs/catalogo/FUENTES.md` suma la atribución de los 33 de wger (D-6) en una sección de la ampliación.
+- **Pruebas.** `scripts/ejercicios-ampliacion.test.mjs` (contenido, nombres que no repiten ninguno del catálogo,
+  clasificación con los valores del dominio, zonas válidas para la curaduría y la migración tal cual sale del generador),
+  `scripts/catalogo-base.test.mjs` (el documento de fuentes con la ampliación), `catalogo-ampliacion.int-spec.ts` (la
+  siembra entera e idempotente, el buscador y el nombre tomado: con uno disponible no se crea, con uno dado de baja sí) y
+  `ejercicios-de-todos.int-spec.ts` (TEST-CEJ-05: el origen).
+
+**Decisiones tomadas acá.**
+1. El 423 de wger es el muscle-up **en barra** (su material es «Pull-up bar» y la descripción habla de la barra): va en
+   «Muscle-up en barra», y el de anillas queda como propio de BE. El pedido los tenía al revés.
+2. Fila 6: el 1723 «Glute Kickback (Machine)» y no el 1132, cuya descripción en wger es la extensión de cadera en GHD.
+3. Fila 19: el 2633, el curl en máquina con atril, que es la máquina de la imagen, y no el 1424.
+4. Donde la auditoría dejaba elegir: el 139 (fila 4), el 1548 (fila 18), el 683 (fila 23) y el 1447 (fila 27).
+5. El grupo es la categoría de wger, salvo en los tres levantamientos olímpicos (cargada de potencia, arranque y envión),
+   que wger pone en Pecho, Espalda y Hombros: van en Piernas.
+6. La escaladora y la máquina de esquí quedan sin zonas, por el criterio del cardio por tiempo del 2026-12-01 (la
+   auditoría le proponía a la escaladora tres secundarias).
+7. Los 7 que no estaban en la tabla de §3 (la segunda fila y Hyrox): nombres, alternativos, equipamiento, patrón y zonas
+   son una propuesta de Claude.
+
+**Lo que queda anotado.**
+- Las zonas y las imágenes se cargan con el comando de curaduría en cada ambiente, con la autorización de Dirección (en
+  test, con la IP de la base abierta mientras dura).
+- Si en un ambiente un profesional ya había importado alguno de los 33, su identificador no es el de `idDeEjercicio`, y lo
+  mismo con uno que no se sembró porque su nombre ya estaba tomado: `zonas.json` y el manifiesto de las imágenes apuntan a
+  un id que en esa base no existe. La corrida en seco del comando de curaduría (sin `--confirmo-escritura`) lo detecta:
+  responde «No hay un ejercicio <id>.» y no escribe nada del archivo. Se saca esa fila y se carga aparte con el id del
+  ejercicio que ya estaba (el NOTICE de la migración dice cuáles no se sembraron).
+- 21 de las 41 imágenes son horizontales (1374 × 1145): la curaduría las acepta con un aviso.
+- Siguen pendientes las filas 3, 13, 20, 22, 37 y 40 de §3, el resto de la segunda fila y los nombres alternativos que
+  faltan en ejercicios que ya están (el final de §3 de la auditoría).
+
+**A ratificar por Dirección.**
+1. Los nombres, los alternativos y la clasificación de los 41, sobre todo los de los 7 propuestos.
+2. El muscle-up: el 423 en barra y el de anillas como propio.
+3. Que los propios de BE sean CONTROLLED_IMPORT con la fuente «catalogo-propio-de-be», y que la consola diga «Propio de BE».
+4. Las zonas propuestas, antes de cargarlas.
+
+---
+
 ## DL-236 — El informe de revisión: hallazgos con evidencia y señales, el borrador, las salidas y el interruptor
 
 **Prioridad:** alta (pedido de Dirección del 2026-12-07, WP-INFORME-REVISION) · NUT-15 y TRN-15 (la evidencia examinada) ·
@@ -11209,3 +11288,59 @@ vuelven a dibujar con el acceso de cada momento. La revisión es inmutable y la 
 3. El interruptor por variable de entorno, con una lista de profesionales.
 4. Lo que ve la APK anterior: el informe como texto y el aviso; los gráficos sin señales, solo si ya dibuja los de
    Analizar.
+
+**Las salidas web (2026-12-08, rama `informe/salidas-web`).** Sobre API-INF-06, en `/pro/advisees/report?id=…&review=…&salida=…`:
+- **la presentación** (tablero 12), a pantalla completa y siempre en Azul noche: portada, un hallazgo por pantalla con sus
+  gráficos alineados (compactos: el título y el dibujo, con las señales), sus señales y su explicación, y el cierre con lo
+  que decidimos y la próxima revisión; ← → Inicio Fin, Esc sale, la barra de avance y la letra de cada señal;
+- **el PDF** (tablero 12), A4 y siempre en Claro, del lado del cliente: la página se imprime con `@media print` y
+  «Descargar PDF» abre el diálogo del navegador («Guardar como PDF»). La figura es la silueta de las tomas con la tabla de
+  cambios; la dirección «a favor» sale solo si el progreso físico del recap la calculó con las mismas tomas;
+- **el recap** (tablero 11, RD-05), siempre en Azul noche: imágenes de 1080 × 1920 o 1080 × 1350 armadas en el navegador
+  (la pantalla dibujada, copiada a un SVG con sus estilos y sus letras, y pasada a PNG), con las zonas seguras de 250 px de
+  la historia. En cada imagen de un hallazgo va un solo gráfico, el primero, grande: los demás quedan en la presentación y
+  el PDF. Las pantallas de progreso van solo con lo que va a favor.
+- Las tarjetas de «Así sale» del armado abren cada salida una vez registrada la revisión, y la revisión con informe las
+  ofrece en la lista. Las fotos de chequeo tienen su lugar listo («foto retirada» y «no disponible» incluidos), sin datos
+  hasta DL-235.
+- Los gráficos miden su ancho con `clientWidth` (no con el de la pantalla): dentro de algo escalado se dibujan a su ancho.
+- Recorrido de navegador `salidasDelInforme`, con el interruptor prendido solo para su profesional.
+- **Una errata que queda:** el comentario del encabezado de la migración `20261207150000_informe_de_revision` perdió la
+  «b» de «borrador» y la «v» de «version» (se escribió con un script que las tomó como caracteres de control). Es solo el
+  comentario; la migración ya está aplicada y no se toca.
+
+---
+
+## DL-237 — El informe de la revisión en la app de la persona, y su recap hecho en el teléfono
+
+**Prioridad:** alta (pedido del 7/12, ruta al 18/12) · DL-236 (el informe y la familia INF) · RF-INF-18 · RD-01 · RD-05 ·
+**Estado:** programada en `app/informe-de-revision`, sin integrar · **a ratificar por Dirección.**
+
+**Qué se pidió.** La persona ve su revisión registrada como informe (tableros 10 «App» y 11 «Recap» del lienzo) y puede
+guardar o compartir las imágenes del recap que configuró el profesional.
+
+**Lo programado.**
+- La APK declara `review-report-1`. Si la revisión trae `report`, lee el informe con API-INF-07 y lo muestra en lugar de
+  las secciones de siempre: «En resumen» (la interpretación), los hallazgos deslizables, «Lo que decidimos» y la próxima
+  revisión. Si el informe no se puede leer, la revisión se ve como antes.
+- **El gráfico compacto de un hallazgo es la cinta del período con sus tramos y sus puntos** (RD-01), cada uno con su
+  letra; tocar la letra resalta su tramo. Los valores de cada día no se dibujan en el teléfono: los dibujan el website y
+  el PDF, con las operaciones de Analizar. Así un día sin registro nunca se ve como cero, y la APK no suma una lectura más
+  por gráfico. «Ver como tabla» lo dice en texto, y la cinta tiene su descripción para TalkBack.
+- «Lo que decidimos» lleva, debajo del resultado, la frase que dice qué significa para el plan (la misma de la revisión sin
+  informe). Con informe, los hallazgos reemplazan a los gráficos adjuntos con sus notas (DL-220); sin informe, o si no se
+  puede leer (con «Reintentar»), la revisión sigue como antes, con ellos.
+- La figura muestra sus medidas (la de ahora y la anterior, «sin dato» si falta). Las fotos dicen su estado, también
+  «Foto retirada»; el visor es de `app/fotos-de-chequeo`.
+- **El recap se genera en el teléfono** (`react-native-view-shot`), al tamaño real (1080 × 1920 o 1080 × 1350), y cada
+  imagen se comparte con el menú del sistema (`expo-sharing`), que también ofrece guardarla. **Por qué no pedírselas a la
+  web:** el website no tiene una página del recap para la persona, y armarla sumaba una ruta pública con sesión de
+  persona; en el teléfono alcanzan dos módulos de Expo y el mismo armado de pantallas (`informe-en-la-app.ts`).
+- Las pantallas: la portada, un hallazgo elegido por pantalla (con su frase o su título) y «Lo que sigue». Fondo navy con
+  resplandores y grano, tarjetas de vidrio, una idea por pantalla y, en las historias, nada en los 250 px de arriba ni de
+  abajo. Sin fotos ni medidas del cuerpo, y sin las pantallas de progreso.
+
+**A ratificar por Dirección.**
+1. La cinta del período como gráfico compacto en la app, sin los valores de cada día.
+2. El recap hecho en el teléfono, una imagen por vez en el menú de compartir.
+3. Que el recap de la app no lleve fotos, medidas ni progreso por ahora.

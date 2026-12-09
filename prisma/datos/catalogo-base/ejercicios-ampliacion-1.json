@@ -1,0 +1,3090 @@
+{
+  "catalogo": "ejercicios",
+  "descripcion": "Ampliación 1 del catálogo de ejercicios (DEUDA_LEGAJO DL-234, aprobada por Dirección el 2026-12-07): 41 ejercicios de uso diario que faltaban, según la auditoría del catálogo del 2026-12-01 (§3) más la segunda fila y dos de Hyrox. 33 son de wger, con el mismo formato y la misma forma de citar que ejercicios.json (DL-141); 8 son propios de BE porque wger no tiene un equivalente limpio. Van en una migración nueva: la del catálogo base ya está aplicada y no se regenera. La clasificación va en la misma migración; las zonas propuestas quedan acá, para que las revise Dirección, y se cargan después con el comando de curaduría.",
+  "siembra": "WP-CATALOGO-BASE · DL-234 · ampliación 1",
+  "fuente": {
+    "nombre": "wger Workout Manager",
+    "editor": "wger y sus colaboradores (software libre)",
+    "cita": "wger Workout Manager, https://wger.de/. Ejercicios, traducciones, categorías, músculos y material publicados por sus colaboradores, cada texto con su licencia y su autoría.",
+    "api": "https://wger.de/api/v2/exerciseinfo/",
+    "descargadoEl": "2026-12-01",
+    "licencias": {
+      "1": {
+        "id": "CC-BY-SA-3.0",
+        "label": "Creative Commons Attribution Share Alike 3.0",
+        "url": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "2": {
+        "id": "CC-BY-SA-4.0",
+        "label": "Creative Commons Attribution Share Alike 4.0",
+        "url": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "3": {
+        "id": "CC0-1.0",
+        "label": "Creative Commons Public Domain 1.0",
+        "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+      },
+      "4": {
+        "id": "CC-BY-4.0",
+        "label": "Creative Commons Attribution 4.0",
+        "url": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "5": {
+        "id": "ODbL-1.0",
+        "label": "Open Database License (ODbL) 1.0",
+        "url": "https://opendatacommons.org/licenses/odbl/1-0/"
+      }
+    }
+  },
+  "ejercicios": [
+    {
+      "wgerId": 1366,
+      "nombre": "Estocada fija con mancuernas",
+      "nombresAlternativos": [
+        {
+          "nombre": "Sentadilla dividida",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Estocada estática",
+          "idioma": "ES",
+          "region": "AR",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Split squat",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Piernas",
+        "equipamiento": "Mancuernas",
+        "patron": "Zancada",
+        "articulaciones": "Multi",
+        "nota": ""
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "cuadriceps",
+          "gluteos"
+        ],
+        "secundarias": [
+          "aductores",
+          "isquios"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 1.",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "8a3e08ab-4e97-4aee-897a-60d8693b9b43",
+        "categoria": {
+          "id": 9,
+          "nombre": "Legs"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 8,
+            "nombre": "Gluteus maximus",
+            "nombreEn": "Glutes"
+          },
+          {
+            "id": 10,
+            "nombre": "Quadriceps femoris",
+            "nombreEn": "Quads"
+          }
+        ],
+        "musculosSecundarios": [
+          {
+            "id": 11,
+            "nombre": "Biceps femoris",
+            "nombreEn": "Hamstrings"
+          },
+          {
+            "id": 7,
+            "nombre": "Gastrocnemius",
+            "nombreEn": "Calves"
+          }
+        ],
+        "material": [
+          {
+            "id": 3,
+            "nombre": "Dumbbell"
+          }
+        ],
+        "licencia": {
+          "wger": 2,
+          "autoria": "Anastasious"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 2333,
+          "nombre": "Dumbbell Split Squat",
+          "licencia": 2,
+          "autoria": "Anastasious"
+        },
+        "es": null
+      }
+    },
+    {
+      "wgerId": 1725,
+      "nombre": "Remo en máquina",
+      "nombresAlternativos": [
+        {
+          "nombre": "Remo sentado (máquina)",
+          "idioma": "ES",
+          "origen": "PROVEEDOR"
+        },
+        {
+          "nombre": "Remo Hammer",
+          "idioma": "ES",
+          "region": "AR",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Espalda",
+        "equipamiento": "Máquina",
+        "patron": "Tracción",
+        "articulaciones": "Multi",
+        "nota": "equipamiento propuesto (wger no declara material)"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "dorsal",
+          "romboides"
+        ],
+        "secundarias": [
+          "trapecio",
+          "deltoides",
+          "biceps"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 2.",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "9bcc7b4f-4172-4db7-be95-d7b659c486f5",
+        "categoria": {
+          "id": 12,
+          "nombre": "Back"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 12,
+            "nombre": "Latissimus dorsi",
+            "nombreEn": "Lats"
+          }
+        ],
+        "musculosSecundarios": [
+          {
+            "id": 2,
+            "nombre": "Anterior deltoid",
+            "nombreEn": "Shoulders"
+          },
+          {
+            "id": 9,
+            "nombre": "Trapezius",
+            "nombreEn": null
+          }
+        ],
+        "material": [],
+        "licencia": {
+          "wger": 2,
+          "autoria": "barry"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 2851,
+          "nombre": "Seated Row (Machine)",
+          "licencia": 2,
+          "autoria": "barry"
+        },
+        "es": {
+          "id": 4128,
+          "nombre": "Remo sentado (máquina)",
+          "licencia": 2,
+          "autoria": "wger.de"
+        }
+      }
+    },
+    {
+      "wgerId": 139,
+      "nombre": "Vuelos posteriores en máquina",
+      "nombresAlternativos": [
+        {
+          "nombre": "Pec-Deck Inverso",
+          "idioma": "ES",
+          "origen": "PROVEEDOR"
+        },
+        {
+          "nombre": "Pájaros en máquina",
+          "idioma": "ES",
+          "region": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Reverse pec deck",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Hombros",
+        "equipamiento": "Máquina",
+        "patron": "Tracción",
+        "articulaciones": "Mono",
+        "nota": "equipamiento propuesto (wger no declara material)"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "deltoides"
+        ],
+        "secundarias": [
+          "romboides",
+          "trapecio"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 4 (el 139 y no el 1775, que es el mismo sin músculos declarados).",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "a6605e9c-887d-45e0-8282-617a8ec5fea2",
+        "categoria": {
+          "id": 13,
+          "nombre": "Shoulders"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 2,
+            "nombre": "Anterior deltoid",
+            "nombreEn": "Shoulders"
+          }
+        ],
+        "musculosSecundarios": [],
+        "material": [],
+        "licencia": {
+          "wger": 1,
+          "autoria": "wger.de"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 124,
+          "nombre": "Butterfly Reverse",
+          "licencia": 1,
+          "autoria": "wger.de"
+        },
+        "es": {
+          "id": 2700,
+          "nombre": "Pec-Deck Inverso",
+          "licencia": 2,
+          "autoria": "wgerjhn"
+        }
+      }
+    },
+    {
+      "wgerId": 2665,
+      "nombre": "Caminata lateral con banda",
+      "nombresAlternativos": [
+        {
+          "nombre": "Paso lateral con banda",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Monster walk",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Banded lateral walk",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Piernas",
+        "equipamiento": "Banda elástica",
+        "patron": "Otro",
+        "articulaciones": "Mono",
+        "nota": "como la abducción de cadera en máquina"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "gluteos"
+        ],
+        "secundarias": [
+          "cuadriceps"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 5.",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "f47c4ad6-fe45-4409-93dd-e889d6a1aa89",
+        "categoria": {
+          "id": 9,
+          "nombre": "Legs"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 8,
+            "nombre": "Gluteus maximus",
+            "nombreEn": "Glutes"
+          }
+        ],
+        "musculosSecundarios": [
+          {
+            "id": 10,
+            "nombre": "Quadriceps femoris",
+            "nombreEn": "Quads"
+          }
+        ],
+        "material": [
+          {
+            "id": 11,
+            "nombre": "Resistance band"
+          }
+        ],
+        "licencia": {
+          "wger": 2,
+          "autoria": "trs1800"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 5095,
+          "nombre": "Banded Monster Walk",
+          "licencia": 2,
+          "autoria": "trs1800"
+        },
+        "es": null
+      }
+    },
+    {
+      "wgerId": 1723,
+      "nombre": "Patada de glúteo en máquina",
+      "nombresAlternativos": [
+        {
+          "nombre": "Glúteo en multicadera",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Piernas",
+        "equipamiento": "Máquina",
+        "patron": "Bisagra",
+        "articulaciones": "Mono",
+        "nota": "unilateral; como la patada de glúteo en polea"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "gluteos"
+        ],
+        "secundarias": [
+          "isquios"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 6: el 1723 «Glute Kickback (Machine)» y no el 1132, cuya descripción en wger es la extensión de cadera en GHD.",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "66ed6788-a1d8-49a2-af4d-397107fbf5fb",
+        "categoria": {
+          "id": 9,
+          "nombre": "Legs"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 8,
+            "nombre": "Gluteus maximus",
+            "nombreEn": "Glutes"
+          }
+        ],
+        "musculosSecundarios": [],
+        "material": [],
+        "licencia": {
+          "wger": 2,
+          "autoria": "barry"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 2849,
+          "nombre": "Glute Kickback (Machine)",
+          "licencia": 2,
+          "autoria": "barry"
+        },
+        "es": null
+      }
+    },
+    {
+      "wgerId": 2674,
+      "nombre": "Elevación de rodillas en paralelas",
+      "nombresAlternativos": [
+        {
+          "nombre": "Abdominales en paralelas",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Elevación de rodillas en silla romana",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Abdomen",
+        "equipamiento": "Otro",
+        "patron": "Core",
+        "articulaciones": "Mono",
+        "nota": "equipamiento propuesto (paralelas abdominales; wger dice peso corporal)"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "recto-abdominal"
+        ],
+        "secundarias": [
+          "oblicuos"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 8.",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "60ecc95f-2179-46e0-8875-d05f70da6ff0",
+        "categoria": {
+          "id": 10,
+          "nombre": "Abs"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 6,
+            "nombre": "Rectus abdominis",
+            "nombreEn": "Abs"
+          }
+        ],
+        "musculosSecundarios": [
+          {
+            "id": 3,
+            "nombre": "Serratus anterior",
+            "nombreEn": null
+          }
+        ],
+        "material": [
+          {
+            "id": 7,
+            "nombre": "none (bodyweight exercise)"
+          }
+        ],
+        "licencia": {
+          "wger": 2,
+          "autoria": "fen"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 5107,
+          "nombre": "Captain's Chair Knee Raise",
+          "licencia": 2,
+          "autoria": "fen"
+        },
+        "es": null
+      }
+    },
+    {
+      "wgerId": 477,
+      "nombre": "Dominadas asistidas en máquina",
+      "nombresAlternativos": [
+        {
+          "nombre": "Máquina de dominadas asistidas",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Assisted pull-up machine",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Espalda",
+        "equipamiento": "Máquina",
+        "patron": "Tracción",
+        "articulaciones": "Multi",
+        "nota": "equipamiento propuesto (wger no declara material)"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "dorsal"
+        ],
+        "secundarias": [
+          "biceps",
+          "romboides",
+          "trapecio"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 9 (el 477, agarre prono; el 1737 es la supina).",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "7f834f07-fa7b-46b6-8ffa-45930b0602db",
+        "categoria": {
+          "id": 12,
+          "nombre": "Back"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 12,
+            "nombre": "Latissimus dorsi",
+            "nombreEn": "Lats"
+          }
+        ],
+        "musculosSecundarios": [
+          {
+            "id": 2,
+            "nombre": "Anterior deltoid",
+            "nombreEn": "Shoulders"
+          },
+          {
+            "id": 1,
+            "nombre": "Biceps brachii",
+            "nombreEn": "Biceps"
+          },
+          {
+            "id": 9,
+            "nombre": "Trapezius",
+            "nombreEn": null
+          }
+        ],
+        "material": [],
+        "licencia": {
+          "wger": 1,
+          "autoria": "wger.de"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 140,
+          "nombre": "Pull Ups on Machine",
+          "licencia": 1,
+          "autoria": "wger.de"
+        },
+        "es": null
+      }
+    },
+    {
+      "wgerId": 1803,
+      "nombre": "Peso muerto con barra hexagonal",
+      "nombresAlternativos": [
+        {
+          "nombre": "Sentadilla con barra hexagonal",
+          "idioma": "ES",
+          "origen": "PROVEEDOR"
+        },
+        {
+          "nombre": "Peso muerto con trap bar",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Trap bar deadlift",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Hex bar deadlift",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Piernas",
+        "equipamiento": "Otro",
+        "patron": "Bisagra",
+        "articulaciones": "Multi",
+        "nota": "equipamiento propuesto (barra hexagonal: no está en la lista de equipamiento)"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "gluteos",
+          "cuadriceps",
+          "isquios"
+        ],
+        "secundarias": [
+          "erectores",
+          "trapecio",
+          "antebrazo"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 10 (wger lo llama «Trap Bar Squat»).",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "d18407c2-75d0-43d8-8bbc-dfbb256b6b2f",
+        "categoria": {
+          "id": 9,
+          "nombre": "Legs"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 10,
+            "nombre": "Quadriceps femoris",
+            "nombreEn": "Quads"
+          }
+        ],
+        "musculosSecundarios": [
+          {
+            "id": 11,
+            "nombre": "Biceps femoris",
+            "nombreEn": "Hamstrings"
+          }
+        ],
+        "material": [],
+        "licencia": {
+          "wger": 2,
+          "autoria": "kmcalderwood"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 2927,
+          "nombre": "Trap Bar Squat",
+          "licencia": 2,
+          "autoria": "kmcalderwood"
+        },
+        "es": {
+          "id": 4186,
+          "nombre": "Sentadilla con barra hexagonal",
+          "licencia": 2,
+          "autoria": "wger.de"
+        }
+      }
+    },
+    {
+      "wgerId": 367,
+      "nombre": "Curl femoral de pie",
+      "nombresAlternativos": [
+        {
+          "nombre": "Femoral de pie",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Camilla de pie",
+          "idioma": "ES",
+          "region": "AR",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Standing leg curl",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Piernas",
+        "equipamiento": "Máquina",
+        "patron": "Bisagra",
+        "articulaciones": "Mono",
+        "nota": "equipamiento propuesto; como el curl femoral acostado y sentado"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "isquios"
+        ],
+        "secundarias": [
+          "gemelos"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 11.",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "49189e88-40b6-4c0d-a784-0cc3abbb8e75",
+        "categoria": {
+          "id": 9,
+          "nombre": "Legs"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 11,
+            "nombre": "Biceps femoris",
+            "nombreEn": "Hamstrings"
+          }
+        ],
+        "musculosSecundarios": [],
+        "material": [],
+        "licencia": {
+          "wger": 1,
+          "autoria": "wger.de"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 118,
+          "nombre": "Leg Curls (standing)",
+          "licencia": 1,
+          "autoria": "wger.de"
+        },
+        "es": null
+      }
+    },
+    {
+      "wgerId": 1528,
+      "nombre": "Hip thrust en máquina",
+      "nombresAlternativos": [
+        {
+          "nombre": "Máquina de hip thrust",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Hip thrust machine",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Piernas",
+        "equipamiento": "Máquina",
+        "patron": "Bisagra",
+        "articulaciones": "Mono",
+        "nota": "equipamiento propuesto; Mono como el hip thrust con barra"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "gluteos"
+        ],
+        "secundarias": [
+          "isquios",
+          "cuadriceps"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 12.",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "ce21d3a2-cdc5-410c-9970-c25029ca3769",
+        "categoria": {
+          "id": 9,
+          "nombre": "Legs"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 8,
+            "nombre": "Gluteus maximus",
+            "nombreEn": "Glutes"
+          }
+        ],
+        "musculosSecundarios": [
+          {
+            "id": 11,
+            "nombre": "Biceps femoris",
+            "nombreEn": "Hamstrings"
+          },
+          {
+            "id": 10,
+            "nombre": "Quadriceps femoris",
+            "nombreEn": "Quads"
+          }
+        ],
+        "material": [],
+        "licencia": {
+          "wger": 2,
+          "autoria": "schweezer"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 2485,
+          "nombre": "Glute Drive",
+          "licencia": 2,
+          "autoria": "schweezer"
+        },
+        "es": {
+          "id": 4048,
+          "nombre": "Glute Drive",
+          "licencia": 2,
+          "autoria": "wger.de"
+        }
+      }
+    },
+    {
+      "wgerId": 172,
+      "nombre": "Abdominales en máquina",
+      "nombresAlternativos": [
+        {
+          "nombre": "Crunch en máquina",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Ab crunch machine",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Abdomen",
+        "equipamiento": "Máquina",
+        "patron": "Core",
+        "articulaciones": "Mono",
+        "nota": "equipamiento propuesto (wger no declara material)"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "recto-abdominal"
+        ],
+        "secundarias": [
+          "oblicuos"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 17.",
+      "origenDelNombre": "WGER",
+      "wger": {
+        "uuid": "401989e0-64c3-459d-bc47-2c171ab4f41d",
+        "categoria": {
+          "id": 10,
+          "nombre": "Abs"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 6,
+            "nombre": "Rectus abdominis",
+            "nombreEn": "Abs"
+          }
+        ],
+        "musculosSecundarios": [],
+        "material": [],
+        "licencia": {
+          "wger": 1,
+          "autoria": "wger.de"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 94,
+          "nombre": "Crunches on Machine",
+          "licencia": 1,
+          "autoria": "wger.de"
+        },
+        "es": {
+          "id": 2697,
+          "nombre": "Abdominales en Máquina",
+          "licencia": 2,
+          "autoria": "wgerjhn"
+        }
+      }
+    },
+    {
+      "wgerId": 1548,
+      "nombre": "Escaladora",
+      "nombresAlternativos": [
+        {
+          "nombre": "Máquina escaladora",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Stepper",
+          "idioma": "ES",
+          "region": "AR",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Stair climber",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Cardio",
+        "equipamiento": "Máquina",
+        "patron": "Cardio",
+        "articulaciones": "Multi",
+        "nota": "equipamiento propuesto (wger dice peso corporal)"
+      },
+      "zonasPropuestas": {
+        "principales": [],
+        "secundarias": [],
+        "fuente": "auditoría",
+        "nota": "SIN ZONAS. La auditoría proponía solo secundarias (cuádriceps, glúteos y gemelos); queda sin zonas por el criterio de Dirección del 2026-12-01 para el cardio por tiempo (las zonas suman series por músculo en el reparto de la fase)."
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 18 (el 1548 y no el 1449, que es el mismo).",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "b3e433ed-0247-46b3-be77-9f2738a09a48",
+        "categoria": {
+          "id": 15,
+          "nombre": "Cardio"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 11,
+            "nombre": "Biceps femoris",
+            "nombreEn": "Hamstrings"
+          },
+          {
+            "id": 7,
+            "nombre": "Gastrocnemius",
+            "nombreEn": "Calves"
+          },
+          {
+            "id": 8,
+            "nombre": "Gluteus maximus",
+            "nombreEn": "Glutes"
+          },
+          {
+            "id": 10,
+            "nombre": "Quadriceps femoris",
+            "nombreEn": "Quads"
+          }
+        ],
+        "musculosSecundarios": [],
+        "material": [
+          {
+            "id": 7,
+            "nombre": "none (bodyweight exercise)"
+          }
+        ],
+        "licencia": {
+          "wger": 2,
+          "autoria": "MisterPinnacle"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 2496,
+          "nombre": "Stair Master",
+          "licencia": 2,
+          "autoria": "MisterPinnacle"
+        },
+        "es": {
+          "id": 4073,
+          "nombre": "Stair Master",
+          "licencia": 2,
+          "autoria": "wger.de"
+        }
+      }
+    },
+    {
+      "wgerId": 2633,
+      "nombre": "Curl de bíceps en máquina",
+      "nombresAlternativos": [
+        {
+          "nombre": "Curl en máquina Scott",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Biceps curl machine",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Brazos",
+        "equipamiento": "Máquina",
+        "patron": "Tracción",
+        "articulaciones": "Mono",
+        "nota": "equipamiento propuesto; como los curls del catálogo base"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "biceps"
+        ],
+        "secundarias": [
+          "antebrazo"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 19: el 2633 «Preacher Curl Machine», que es la máquina de la imagen (brazos apoyados en el atril), y no el 1424.",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "7eb52939-0e33-4319-829d-d8e142fc74d9",
+        "categoria": {
+          "id": 8,
+          "nombre": "Arms"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 1,
+            "nombre": "Biceps brachii",
+            "nombreEn": "Biceps"
+          }
+        ],
+        "musculosSecundarios": [
+          {
+            "id": 13,
+            "nombre": "Brachialis",
+            "nombreEn": null
+          }
+        ],
+        "material": [],
+        "licencia": {
+          "wger": 2,
+          "autoria": null
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 5061,
+          "nombre": "Preacher Curl Machine",
+          "licencia": 2,
+          "autoria": null
+        },
+        "es": null
+      }
+    },
+    {
+      "wgerId": 1116,
+      "nombre": "Caminata del granjero",
+      "nombresAlternativos": [
+        {
+          "nombre": "Paseo del granjero",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Farmer's walk",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Farmer's carry",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Piernas",
+        "equipamiento": "Mancuernas + Kettlebell",
+        "patron": "Otro",
+        "articulaciones": "Multi",
+        "nota": "acarreo; el grupo es la categoría de wger"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "antebrazo",
+          "trapecio"
+        ],
+        "secundarias": [
+          "oblicuos",
+          "gluteos",
+          "cuadriceps"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 21.",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "3393db0b-98b7-4d53-a0d4-985f97875295",
+        "categoria": {
+          "id": 9,
+          "nombre": "Legs"
+        },
+        "musculosPrincipales": [],
+        "musculosSecundarios": [],
+        "material": [
+          {
+            "id": 3,
+            "nombre": "Dumbbell"
+          }
+        ],
+        "licencia": {
+          "wger": 2,
+          "autoria": "philip"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 2079,
+          "nombre": "Dumbbell farmer's carry",
+          "licencia": 2,
+          "autoria": "philip"
+        },
+        "es": null
+      }
+    },
+    {
+      "wgerId": 683,
+      "nombre": "Cargada de potencia",
+      "nombresAlternativos": [
+        {
+          "nombre": "Cargada",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Piernas",
+        "equipamiento": "Barra",
+        "patron": "Bisagra",
+        "articulaciones": "Multi",
+        "nota": "grupo corregido: wger la pone en Pecho"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "cuadriceps",
+          "gluteos",
+          "isquios",
+          "trapecio"
+        ],
+        "secundarias": [
+          "erectores",
+          "deltoides",
+          "gemelos",
+          "antebrazo"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 23 (el 683 «Power Clean»; el 1438 es la cargada completa, con sentadilla).",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "52dec48d-25a4-4a78-b66b-ad6a773e143a",
+        "categoria": {
+          "id": 11,
+          "nombre": "Chest"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 4,
+            "nombre": "Pectoralis major",
+            "nombreEn": "Chest"
+          }
+        ],
+        "musculosSecundarios": [],
+        "material": [
+          {
+            "id": 1,
+            "nombre": "Barbell"
+          }
+        ],
+        "licencia": {
+          "wger": 1,
+          "autoria": "wger.de"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 189,
+          "nombre": "Power Clean",
+          "licencia": 1,
+          "autoria": "wger.de"
+        },
+        "es": null
+      }
+    },
+    {
+      "wgerId": 1100,
+      "nombre": "Wall ball",
+      "nombresAlternativos": [
+        {
+          "nombre": "Lanzamiento a la pared con balón",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Piernas",
+        "equipamiento": "Otro",
+        "patron": "Sentadilla",
+        "articulaciones": "Multi",
+        "nota": "equipamiento propuesto (balón medicinal; wger dice pelota suiza); como el thruster"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "cuadriceps",
+          "gluteos",
+          "deltoides"
+        ],
+        "secundarias": [
+          "triceps",
+          "recto-abdominal"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 24.",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "f20ab712-f953-4705-8710-9681392ddd07",
+        "categoria": {
+          "id": 9,
+          "nombre": "Legs"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 2,
+            "nombre": "Anterior deltoid",
+            "nombreEn": "Shoulders"
+          },
+          {
+            "id": 8,
+            "nombre": "Gluteus maximus",
+            "nombreEn": "Glutes"
+          },
+          {
+            "id": 10,
+            "nombre": "Quadriceps femoris",
+            "nombreEn": "Quads"
+          }
+        ],
+        "musculosSecundarios": [
+          {
+            "id": 1,
+            "nombre": "Biceps brachii",
+            "nombreEn": "Biceps"
+          },
+          {
+            "id": 4,
+            "nombre": "Pectoralis major",
+            "nombreEn": "Chest"
+          },
+          {
+            "id": 6,
+            "nombre": "Rectus abdominis",
+            "nombreEn": "Abs"
+          },
+          {
+            "id": 9,
+            "nombre": "Trapezius",
+            "nombreEn": null
+          }
+        ],
+        "material": [
+          {
+            "id": 5,
+            "nombre": "Swiss Ball"
+          }
+        ],
+        "licencia": {
+          "wger": 2,
+          "autoria": "philip"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 2059,
+          "nombre": "Wall balls",
+          "licencia": 2,
+          "autoria": "philip"
+        },
+        "es": null
+      }
+    },
+    {
+      "wgerId": 1605,
+      "nombre": "Plancha copenhague",
+      "nombresAlternativos": [
+        {
+          "nombre": "Ejercicio de aducción Copenhagen",
+          "idioma": "ES",
+          "origen": "PROVEEDOR"
+        },
+        {
+          "nombre": "Copenhague",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Copenhagen plank",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Copenhagen adduction",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Piernas",
+        "equipamiento": "Banco",
+        "patron": "Core",
+        "articulaciones": "Multi",
+        "nota": "como las planchas del catálogo base"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "aductores"
+        ],
+        "secundarias": [
+          "oblicuos",
+          "recto-abdominal"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 25 (los músculos que declara wger están mal; las zonas las cura BE).",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "dbed4613-e1d5-483f-90ae-6db5d593911e",
+        "categoria": {
+          "id": 9,
+          "nombre": "Legs"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 8,
+            "nombre": "Gluteus maximus",
+            "nombreEn": "Glutes"
+          },
+          {
+            "id": 10,
+            "nombre": "Quadriceps femoris",
+            "nombreEn": "Quads"
+          }
+        ],
+        "musculosSecundarios": [
+          {
+            "id": 14,
+            "nombre": "Obliquus externus abdominis",
+            "nombreEn": null
+          },
+          {
+            "id": 3,
+            "nombre": "Serratus anterior",
+            "nombreEn": null
+          },
+          {
+            "id": 9,
+            "nombre": "Trapezius",
+            "nombreEn": null
+          }
+        ],
+        "material": [
+          {
+            "id": 8,
+            "nombre": "Bench"
+          }
+        ],
+        "licencia": {
+          "wger": 2,
+          "autoria": "RiccaBaro"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 2578,
+          "nombre": "Copenhagen Adduction Exercise",
+          "licencia": 2,
+          "autoria": "RiccaBaro"
+        },
+        "es": {
+          "id": 4118,
+          "nombre": "Ejercicio de aducción Copenhagen",
+          "licencia": 2,
+          "autoria": "wger.de"
+        }
+      }
+    },
+    {
+      "wgerId": 346,
+      "nombre": "Press landmine",
+      "nombresAlternativos": [
+        {
+          "nombre": "Press en mina",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Hombros",
+        "equipamiento": "Barra",
+        "patron": "Empuje",
+        "articulaciones": "Multi",
+        "nota": ""
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "deltoides",
+          "pectoral"
+        ],
+        "secundarias": [
+          "triceps",
+          "oblicuos"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 26.",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "91c47c8b-6290-4885-8921-df9aa7958c00",
+        "categoria": {
+          "id": 13,
+          "nombre": "Shoulders"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 2,
+            "nombre": "Anterior deltoid",
+            "nombreEn": "Shoulders"
+          }
+        ],
+        "musculosSecundarios": [
+          {
+            "id": 4,
+            "nombre": "Pectoralis major",
+            "nombreEn": "Chest"
+          },
+          {
+            "id": 5,
+            "nombre": "Triceps brachii",
+            "nombreEn": "Triceps"
+          }
+        ],
+        "material": [
+          {
+            "id": 1,
+            "nombre": "Barbell"
+          }
+        ],
+        "licencia": {
+          "wger": 2,
+          "autoria": "Torsten Linnecke"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 1066,
+          "nombre": "Landmine press",
+          "licencia": 2,
+          "autoria": "Torsten Linnecke"
+        },
+        "es": null
+      }
+    },
+    {
+      "wgerId": 1447,
+      "nombre": "Arranque",
+      "nombresAlternativos": [
+        {
+          "nombre": "Arrancada",
+          "idioma": "ES",
+          "region": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Snatch",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Piernas",
+        "equipamiento": "Barra",
+        "patron": "Bisagra",
+        "articulaciones": "Multi",
+        "nota": "grupo corregido: wger lo pone en Espalda"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "cuadriceps",
+          "gluteos",
+          "isquios",
+          "deltoides",
+          "trapecio"
+        ],
+        "secundarias": [
+          "erectores",
+          "triceps",
+          "gemelos"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 27 (el 1447; el 599 es el mismo con menos datos).",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "127033e0-46c5-44a6-825b-fbecfe60ed9a",
+        "categoria": {
+          "id": 12,
+          "nombre": "Back"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 2,
+            "nombre": "Anterior deltoid",
+            "nombreEn": "Shoulders"
+          },
+          {
+            "id": 11,
+            "nombre": "Biceps femoris",
+            "nombreEn": "Hamstrings"
+          },
+          {
+            "id": 8,
+            "nombre": "Gluteus maximus",
+            "nombreEn": "Glutes"
+          },
+          {
+            "id": 10,
+            "nombre": "Quadriceps femoris",
+            "nombreEn": "Quads"
+          }
+        ],
+        "musculosSecundarios": [
+          {
+            "id": 12,
+            "nombre": "Latissimus dorsi",
+            "nombreEn": "Lats"
+          }
+        ],
+        "material": [
+          {
+            "id": 1,
+            "nombre": "Barbell"
+          }
+        ],
+        "licencia": {
+          "wger": 2,
+          "autoria": "M9"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 2411,
+          "nombre": "Snatch OL",
+          "licencia": 2,
+          "autoria": "M9"
+        },
+        "es": {
+          "id": 3957,
+          "nombre": "Snatch (arrancada)",
+          "licencia": 2,
+          "autoria": "wger.de"
+        }
+      }
+    },
+    {
+      "wgerId": 1446,
+      "nombre": "Envión",
+      "nombresAlternativos": [
+        {
+          "nombre": "Cargada y envión",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Clean and jerk",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Piernas",
+        "equipamiento": "Barra",
+        "patron": "Bisagra",
+        "articulaciones": "Multi",
+        "nota": "grupo corregido: wger lo pone en Hombros"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "cuadriceps",
+          "gluteos",
+          "isquios",
+          "deltoides"
+        ],
+        "secundarias": [
+          "trapecio",
+          "triceps",
+          "erectores",
+          "gemelos"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 28.",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "8c509754-c86f-4c1b-bfa9-29c906ffc409",
+        "categoria": {
+          "id": 13,
+          "nombre": "Shoulders"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 2,
+            "nombre": "Anterior deltoid",
+            "nombreEn": "Shoulders"
+          },
+          {
+            "id": 11,
+            "nombre": "Biceps femoris",
+            "nombreEn": "Hamstrings"
+          },
+          {
+            "id": 8,
+            "nombre": "Gluteus maximus",
+            "nombreEn": "Glutes"
+          },
+          {
+            "id": 10,
+            "nombre": "Quadriceps femoris",
+            "nombreEn": "Quads"
+          }
+        ],
+        "musculosSecundarios": [
+          {
+            "id": 12,
+            "nombre": "Latissimus dorsi",
+            "nombreEn": "Lats"
+          },
+          {
+            "id": 6,
+            "nombre": "Rectus abdominis",
+            "nombreEn": "Abs"
+          },
+          {
+            "id": 9,
+            "nombre": "Trapezius",
+            "nombreEn": null
+          },
+          {
+            "id": 5,
+            "nombre": "Triceps brachii",
+            "nombreEn": "Triceps"
+          }
+        ],
+        "material": [
+          {
+            "id": 1,
+            "nombre": "Barbell"
+          }
+        ],
+        "licencia": {
+          "wger": 2,
+          "autoria": "M9"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 2410,
+          "nombre": "Clean and Jerk OL",
+          "licencia": 2,
+          "autoria": "M9"
+        },
+        "es": null
+      }
+    },
+    {
+      "wgerId": 441,
+      "nombre": "Sentadilla overhead",
+      "nombresAlternativos": [
+        {
+          "nombre": "Sentadilla por encima de la cabeza",
+          "idioma": "ES",
+          "origen": "PROVEEDOR"
+        },
+        {
+          "nombre": "Sentadilla con barra sobre la cabeza",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Piernas",
+        "equipamiento": "Barra",
+        "patron": "Sentadilla",
+        "articulaciones": "Multi",
+        "nota": "equipamiento propuesto (wger no declara material)"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "cuadriceps",
+          "gluteos"
+        ],
+        "secundarias": [
+          "deltoides",
+          "trapecio",
+          "erectores",
+          "recto-abdominal"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 29.",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "bc45125b-58da-4ee9-8895-16a7b930b789",
+        "categoria": {
+          "id": 9,
+          "nombre": "Legs"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 8,
+            "nombre": "Gluteus maximus",
+            "nombreEn": "Glutes"
+          },
+          {
+            "id": 10,
+            "nombre": "Quadriceps femoris",
+            "nombreEn": "Quads"
+          }
+        ],
+        "musculosSecundarios": [
+          {
+            "id": 2,
+            "nombre": "Anterior deltoid",
+            "nombreEn": "Shoulders"
+          },
+          {
+            "id": 11,
+            "nombre": "Biceps femoris",
+            "nombreEn": "Hamstrings"
+          },
+          {
+            "id": 9,
+            "nombre": "Trapezius",
+            "nombreEn": null
+          }
+        ],
+        "material": [],
+        "licencia": {
+          "wger": 2,
+          "autoria": "geraldbaeck"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 355,
+          "nombre": "Overhead Squat",
+          "licencia": 2,
+          "autoria": "geraldbaeck"
+        },
+        "es": {
+          "id": 4378,
+          "nombre": "Sentadilla por encima de la cabeza",
+          "licencia": 2,
+          "autoria": "wger.de"
+        }
+      }
+    },
+    {
+      "wgerId": 675,
+      "nombre": "Levantada turca",
+      "nombresAlternativos": [
+        {
+          "nombre": "TGU",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Abdomen",
+        "equipamiento": "Kettlebell + Mancuernas",
+        "patron": "Core",
+        "articulaciones": "Multi",
+        "nota": "equipamiento propuesto (se suma la kettlebell; wger dice mancuerna)"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "deltoides",
+          "oblicuos",
+          "gluteos"
+        ],
+        "secundarias": [
+          "recto-abdominal",
+          "triceps",
+          "cuadriceps"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 30.",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "309bfd2b-1af4-49db-b64b-d7d7c7dd39bb",
+        "categoria": {
+          "id": 10,
+          "nombre": "Abs"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 2,
+            "nombre": "Anterior deltoid",
+            "nombreEn": "Shoulders"
+          },
+          {
+            "id": 8,
+            "nombre": "Gluteus maximus",
+            "nombreEn": "Glutes"
+          },
+          {
+            "id": 14,
+            "nombre": "Obliquus externus abdominis",
+            "nombreEn": null
+          },
+          {
+            "id": 3,
+            "nombre": "Serratus anterior",
+            "nombreEn": null
+          }
+        ],
+        "musculosSecundarios": [],
+        "material": [
+          {
+            "id": 3,
+            "nombre": "Dumbbell"
+          }
+        ],
+        "licencia": {
+          "wger": 2,
+          "autoria": "dookie1481"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 318,
+          "nombre": "Turkish Get-Up",
+          "licencia": 2,
+          "autoria": "dookie1481"
+        },
+        "es": null
+      }
+    },
+    {
+      "wgerId": 1523,
+      "nombre": "Empuje de trineo",
+      "nombresAlternativos": [
+        {
+          "nombre": "Prowler",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Cardio",
+        "equipamiento": "Otro",
+        "patron": "Empuje",
+        "articulaciones": "Multi",
+        "nota": "equipamiento propuesto (trineo)"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "cuadriceps",
+          "gluteos"
+        ],
+        "secundarias": [
+          "gemelos",
+          "isquios",
+          "triceps",
+          "deltoides"
+        ],
+        "fuente": "auditoría",
+        "nota": "Se hace con carga y en tramos, con motores claros: lleva zonas aunque wger lo ponga en Cardio."
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 32.",
+      "origenDelNombre": "WGER",
+      "wger": {
+        "uuid": "32cc7175-3fda-4c7e-900f-8766c22e3b2b",
+        "categoria": {
+          "id": 15,
+          "nombre": "Cardio"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 7,
+            "nombre": "Gastrocnemius",
+            "nombreEn": "Calves"
+          },
+          {
+            "id": 8,
+            "nombre": "Gluteus maximus",
+            "nombreEn": "Glutes"
+          },
+          {
+            "id": 10,
+            "nombre": "Quadriceps femoris",
+            "nombreEn": "Quads"
+          }
+        ],
+        "musculosSecundarios": [
+          {
+            "id": 2,
+            "nombre": "Anterior deltoid",
+            "nombreEn": "Shoulders"
+          },
+          {
+            "id": 11,
+            "nombre": "Biceps femoris",
+            "nombreEn": "Hamstrings"
+          },
+          {
+            "id": 5,
+            "nombre": "Triceps brachii",
+            "nombreEn": "Triceps"
+          }
+        ],
+        "material": [],
+        "licencia": {
+          "wger": 2,
+          "autoria": "flanny"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 2479,
+          "nombre": "Sled Push",
+          "licencia": 2,
+          "autoria": "flanny"
+        },
+        "es": {
+          "id": 4040,
+          "nombre": "Empuje de trineo",
+          "licencia": 2,
+          "autoria": "wger.de"
+        }
+      }
+    },
+    {
+      "wgerId": 2771,
+      "nombre": "Salto horizontal",
+      "nombresAlternativos": [
+        {
+          "nombre": "Salto horizontal desde parado",
+          "idioma": "ES",
+          "origen": "PROVEEDOR"
+        },
+        {
+          "nombre": "Salto en largo sin carrera",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Piernas",
+        "equipamiento": "Peso corporal",
+        "patron": "Sentadilla",
+        "articulaciones": "Multi",
+        "nota": "pliométrico; como la sentadilla con salto"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "cuadriceps",
+          "gluteos"
+        ],
+        "secundarias": [
+          "isquios",
+          "gemelos"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 33.",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "97161711-9e02-4a42-bfc8-44e67fd31e24",
+        "categoria": {
+          "id": 9,
+          "nombre": "Legs"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 8,
+            "nombre": "Gluteus maximus",
+            "nombreEn": "Glutes"
+          },
+          {
+            "id": 10,
+            "nombre": "Quadriceps femoris",
+            "nombreEn": "Quads"
+          }
+        ],
+        "musculosSecundarios": [
+          {
+            "id": 11,
+            "nombre": "Biceps femoris",
+            "nombreEn": "Hamstrings"
+          },
+          {
+            "id": 7,
+            "nombre": "Gastrocnemius",
+            "nombreEn": "Calves"
+          }
+        ],
+        "material": [
+          {
+            "id": 7,
+            "nombre": "none (bodyweight exercise)"
+          }
+        ],
+        "licencia": {
+          "wger": 2,
+          "autoria": "AlejandroOS"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 5745,
+          "nombre": "Standing Broad Jump",
+          "licencia": 2,
+          "autoria": "AlejandroOS"
+        },
+        "es": {
+          "id": 5746,
+          "nombre": "Salto horizontal desde parado",
+          "licencia": 2,
+          "autoria": "AlejandroOS"
+        }
+      }
+    },
+    {
+      "wgerId": 490,
+      "nombre": "Remo renegado",
+      "nombresAlternativos": [],
+      "clasificacion": {
+        "grupo": "Espalda",
+        "equipamiento": "Mancuernas",
+        "patron": "Tracción",
+        "articulaciones": "Multi",
+        "nota": ""
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "dorsal",
+          "romboides"
+        ],
+        "secundarias": [
+          "recto-abdominal",
+          "oblicuos",
+          "deltoides"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 34.",
+      "origenDelNombre": "WGER",
+      "wger": {
+        "uuid": "2b6c09f7-dbf1-45ea-baf6-9a12e0b12396",
+        "categoria": {
+          "id": 12,
+          "nombre": "Back"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 12,
+            "nombre": "Latissimus dorsi",
+            "nombreEn": "Lats"
+          },
+          {
+            "id": 9,
+            "nombre": "Trapezius",
+            "nombreEn": null
+          }
+        ],
+        "musculosSecundarios": [],
+        "material": [
+          {
+            "id": 3,
+            "nombre": "Dumbbell"
+          }
+        ],
+        "licencia": {
+          "wger": 3,
+          "autoria": "fletchgraham"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 670,
+          "nombre": "Renegade Row",
+          "licencia": 3,
+          "autoria": "fletchgraham"
+        },
+        "es": {
+          "id": 4345,
+          "nombre": "Remo renegado",
+          "licencia": 2,
+          "autoria": "wger.de"
+        }
+      }
+    },
+    {
+      "wgerId": 297,
+      "nombre": "Hollow",
+      "nombresAlternativos": [
+        {
+          "nombre": "Posición hueca",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Canoa",
+          "idioma": "ES",
+          "region": "AR",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Hollow body",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Abdomen",
+        "equipamiento": "Colchoneta",
+        "patron": "Core",
+        "articulaciones": "Multi",
+        "nota": "como las planchas del catálogo base"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "recto-abdominal"
+        ],
+        "secundarias": [
+          "oblicuos"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 35.",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "d059c63d-0a81-48a3-912a-44070c0def2e",
+        "categoria": {
+          "id": 10,
+          "nombre": "Abs"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 14,
+            "nombre": "Obliquus externus abdominis",
+            "nombreEn": null
+          },
+          {
+            "id": 6,
+            "nombre": "Rectus abdominis",
+            "nombreEn": "Abs"
+          }
+        ],
+        "musculosSecundarios": [],
+        "material": [
+          {
+            "id": 4,
+            "nombre": "Gym mat"
+          }
+        ],
+        "licencia": {
+          "wger": 3,
+          "autoria": "Behrooz"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 383,
+          "nombre": "Hollow Hold",
+          "licencia": 3,
+          "autoria": "Behrooz"
+        },
+        "es": {
+          "id": 3603,
+          "nombre": "Hollow hold",
+          "licencia": 2,
+          "autoria": "wger.de"
+        }
+      }
+    },
+    {
+      "wgerId": 2689,
+      "nombre": "Abdominales en V",
+      "nombresAlternativos": [
+        {
+          "nombre": "Navajas",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Abdomen",
+        "equipamiento": "Peso corporal + Colchoneta",
+        "patron": "Core",
+        "articulaciones": "Multi",
+        "nota": ""
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "recto-abdominal"
+        ],
+        "secundarias": [
+          "oblicuos"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 36.",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "e38c3858-5525-4ef5-9258-e1a3ab1ef034",
+        "categoria": {
+          "id": 10,
+          "nombre": "Abs"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 6,
+            "nombre": "Rectus abdominis",
+            "nombreEn": "Abs"
+          }
+        ],
+        "musculosSecundarios": [],
+        "material": [
+          {
+            "id": 7,
+            "nombre": "none (bodyweight exercise)"
+          }
+        ],
+        "licencia": {
+          "wger": 2,
+          "autoria": "tobias08"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 5179,
+          "nombre": "V-Up",
+          "licencia": 2,
+          "autoria": "tobias08"
+        },
+        "es": null
+      }
+    },
+    {
+      "wgerId": 1091,
+      "nombre": "Plancha con toque de hombros",
+      "nombresAlternativos": [
+        {
+          "nombre": "Plancha a una mano alterna",
+          "idioma": "ES",
+          "origen": "PROVEEDOR"
+        },
+        {
+          "nombre": "Shoulder taps",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Abdomen",
+        "equipamiento": "Colchoneta",
+        "patron": "Core",
+        "articulaciones": "Multi",
+        "nota": ""
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "recto-abdominal"
+        ],
+        "secundarias": [
+          "oblicuos",
+          "deltoides"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 38.",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "75d730d0-3b26-4a25-8f1a-7119a98e02ef",
+        "categoria": {
+          "id": 10,
+          "nombre": "Abs"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 2,
+            "nombre": "Anterior deltoid",
+            "nombreEn": "Shoulders"
+          },
+          {
+            "id": 8,
+            "nombre": "Gluteus maximus",
+            "nombreEn": "Glutes"
+          },
+          {
+            "id": 6,
+            "nombre": "Rectus abdominis",
+            "nombreEn": "Abs"
+          }
+        ],
+        "musculosSecundarios": [
+          {
+            "id": 12,
+            "nombre": "Latissimus dorsi",
+            "nombreEn": "Lats"
+          }
+        ],
+        "material": [
+          {
+            "id": 4,
+            "nombre": "Gym mat"
+          }
+        ],
+        "licencia": {
+          "wger": 2,
+          "autoria": "clafal"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 2044,
+          "nombre": "Plank Shoulder Taps",
+          "licencia": 2,
+          "autoria": "clafal"
+        },
+        "es": {
+          "id": 2133,
+          "nombre": "Plancha a una mano alterna",
+          "licencia": 2,
+          "autoria": "clafal"
+        }
+      }
+    },
+    {
+      "wgerId": 1370,
+      "nombre": "Peso muerto con mancuernas",
+      "nombresAlternativos": [],
+      "clasificacion": {
+        "grupo": "Piernas",
+        "equipamiento": "Mancuernas",
+        "patron": "Bisagra",
+        "articulaciones": "Multi",
+        "nota": ""
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "gluteos",
+          "isquios",
+          "erectores"
+        ],
+        "secundarias": [
+          "cuadriceps",
+          "trapecio",
+          "antebrazo"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 39.",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "b199baca-7353-4dee-bbcf-620f96dba5b4",
+        "categoria": {
+          "id": 9,
+          "nombre": "Legs"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 11,
+            "nombre": "Biceps femoris",
+            "nombreEn": "Hamstrings"
+          },
+          {
+            "id": 8,
+            "nombre": "Gluteus maximus",
+            "nombreEn": "Glutes"
+          }
+        ],
+        "musculosSecundarios": [
+          {
+            "id": 10,
+            "nombre": "Quadriceps femoris",
+            "nombreEn": "Quads"
+          },
+          {
+            "id": 9,
+            "nombre": "Trapezius",
+            "nombreEn": null
+          }
+        ],
+        "material": [
+          {
+            "id": 3,
+            "nombre": "Dumbbell"
+          }
+        ],
+        "licencia": {
+          "wger": 2,
+          "autoria": "Anastasious"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 2337,
+          "nombre": "Dumbbell Deadlift",
+          "licencia": 2,
+          "autoria": "Anastasious"
+        },
+        "es": null
+      }
+    },
+    {
+      "wgerId": 1527,
+      "nombre": "Sentadilla péndulo",
+      "nombresAlternativos": [
+        {
+          "nombre": "Sentadilla pendular",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Piernas",
+        "equipamiento": "Máquina",
+        "patron": "Sentadilla",
+        "articulaciones": "Multi",
+        "nota": "equipamiento propuesto (wger dice peso corporal)"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "cuadriceps"
+        ],
+        "secundarias": [
+          "gluteos",
+          "aductores"
+        ],
+        "fuente": "propuesta",
+        "nota": "Como la prensa, pero con el cuádriceps como único motor: la máquina lleva la rodilla bien adelante."
+      },
+      "curaduria": "Segunda fila de la auditoría; nombres, equipamiento, patrón y zonas: propuesta de Claude del 2026-12-07, a ratificar.",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "ffdb4806-d64e-474b-8ce5-8df9a57fb9c7",
+        "categoria": {
+          "id": 9,
+          "nombre": "Legs"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 10,
+            "nombre": "Quadriceps femoris",
+            "nombreEn": "Quads"
+          }
+        ],
+        "musculosSecundarios": [
+          {
+            "id": 11,
+            "nombre": "Biceps femoris",
+            "nombreEn": "Hamstrings"
+          },
+          {
+            "id": 8,
+            "nombre": "Gluteus maximus",
+            "nombreEn": "Glutes"
+          }
+        ],
+        "material": [
+          {
+            "id": 7,
+            "nombre": "none (bodyweight exercise)"
+          }
+        ],
+        "licencia": {
+          "wger": 2,
+          "autoria": "schweezer"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 2484,
+          "nombre": "Pendulum Squat",
+          "licencia": 2,
+          "autoria": "schweezer"
+        },
+        "es": null
+      }
+    },
+    {
+      "wgerId": 1526,
+      "nombre": "Máquina de esquí",
+      "nombresAlternativos": [
+        {
+          "nombre": "SkiErg",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Ergómetro de esquí",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Cardio",
+        "equipamiento": "Máquina",
+        "patron": "Cardio",
+        "articulaciones": "Multi",
+        "nota": "equipamiento propuesto (wger no declara material)"
+      },
+      "zonasPropuestas": {
+        "principales": [],
+        "secundarias": [],
+        "fuente": "propuesta",
+        "nota": "SIN ZONAS. Cardio por tiempo o distancia, como el remo ergómetro (criterio del 2026-12-01)."
+      },
+      "curaduria": "Segunda fila de la auditoría; nombres, equipamiento, patrón y zonas: propuesta de Claude del 2026-12-07, a ratificar.",
+      "origenDelNombre": "WGER",
+      "wger": {
+        "uuid": "e29d9914-6b02-490b-8f3a-f9fe8f21993c",
+        "categoria": {
+          "id": 15,
+          "nombre": "Cardio"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 7,
+            "nombre": "Gastrocnemius",
+            "nombreEn": "Calves"
+          },
+          {
+            "id": 12,
+            "nombre": "Latissimus dorsi",
+            "nombreEn": "Lats"
+          },
+          {
+            "id": 9,
+            "nombre": "Trapezius",
+            "nombreEn": null
+          },
+          {
+            "id": 5,
+            "nombre": "Triceps brachii",
+            "nombreEn": "Triceps"
+          }
+        ],
+        "musculosSecundarios": [
+          {
+            "id": 11,
+            "nombre": "Biceps femoris",
+            "nombreEn": "Hamstrings"
+          },
+          {
+            "id": 8,
+            "nombre": "Gluteus maximus",
+            "nombreEn": "Glutes"
+          },
+          {
+            "id": 10,
+            "nombre": "Quadriceps femoris",
+            "nombreEn": "Quads"
+          },
+          {
+            "id": 6,
+            "nombre": "Rectus abdominis",
+            "nombreEn": "Abs"
+          }
+        ],
+        "material": [],
+        "licencia": {
+          "wger": 2,
+          "autoria": "flanny"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 2482,
+          "nombre": "Ski Machine",
+          "licencia": 2,
+          "autoria": "flanny"
+        },
+        "es": {
+          "id": 4046,
+          "nombre": "Máquina de esquí",
+          "licencia": 2,
+          "autoria": "wger.de"
+        }
+      }
+    },
+    {
+      "wgerId": 423,
+      "nombre": "Muscle-up en barra",
+      "nombresAlternativos": [
+        {
+          "nombre": "Bar muscle-up",
+          "idioma": "EN",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Espalda",
+        "equipamiento": "Barra de dominadas",
+        "patron": "Tracción",
+        "articulaciones": "Multi",
+        "nota": ""
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "dorsal"
+        ],
+        "secundarias": [
+          "biceps",
+          "triceps",
+          "pectoral"
+        ],
+        "fuente": "propuesta",
+        "nota": "La tracción de la dominada más el empuje del fondo: si Dirección prefiere, el tríceps pasa a principal."
+      },
+      "curaduria": "Segunda fila de la auditoría: el 423 de wger es el muscle-up en barra (material «Pull-up bar» y la descripción habla de la barra), así que va acá y el de anillas queda como propio de BE. Nombres, equipamiento, patrón y zonas: propuesta de Claude del 2026-12-07, a ratificar.",
+      "origenDelNombre": "PROPIO",
+      "wger": {
+        "uuid": "0027b172-a83e-4f79-af47-483302a22c02",
+        "categoria": {
+          "id": 12,
+          "nombre": "Back"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 1,
+            "nombre": "Biceps brachii",
+            "nombreEn": "Biceps"
+          },
+          {
+            "id": 12,
+            "nombre": "Latissimus dorsi",
+            "nombreEn": "Lats"
+          }
+        ],
+        "musculosSecundarios": [
+          {
+            "id": 2,
+            "nombre": "Anterior deltoid",
+            "nombreEn": "Shoulders"
+          },
+          {
+            "id": 5,
+            "nombre": "Triceps brachii",
+            "nombreEn": "Triceps"
+          }
+        ],
+        "material": [
+          {
+            "id": 6,
+            "nombre": "Pull-up bar"
+          }
+        ],
+        "licencia": {
+          "wger": 2,
+          "autoria": "arson"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 626,
+          "nombre": "Muscle up",
+          "licencia": 2,
+          "autoria": "arson"
+        },
+        "es": {
+          "id": 3622,
+          "nombre": "Muscle-up",
+          "licencia": 2,
+          "autoria": "wger.de"
+        }
+      }
+    },
+    {
+      "wgerId": 1852,
+      "nombre": "L-sit",
+      "nombresAlternativos": [
+        {
+          "nombre": "Escuadra",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        },
+        {
+          "nombre": "Sentado en L",
+          "idioma": "ES",
+          "origen": "SIEMBRA_DE_BE"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Abdomen",
+        "equipamiento": "Peso corporal + Otro",
+        "patron": "Core",
+        "articulaciones": "Multi",
+        "nota": "en paralelas o en el piso"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "recto-abdominal"
+        ],
+        "secundarias": [
+          "triceps",
+          "cuadriceps"
+        ],
+        "fuente": "propuesta",
+        "nota": "Los flexores de cadera, que trabajan mucho acá, no son una de las 17: el cuádriceps sostiene las rodillas estiradas."
+      },
+      "curaduria": "Segunda fila de la auditoría; nombres, equipamiento, patrón y zonas: propuesta de Claude del 2026-12-07, a ratificar.",
+      "origenDelNombre": "WGER",
+      "wger": {
+        "uuid": "16202754-f567-4d23-a866-2c9cc8eba71d",
+        "categoria": {
+          "id": 10,
+          "nombre": "Abs"
+        },
+        "musculosPrincipales": [
+          {
+            "id": 12,
+            "nombre": "Latissimus dorsi",
+            "nombreEn": "Lats"
+          },
+          {
+            "id": 4,
+            "nombre": "Pectoralis major",
+            "nombreEn": "Chest"
+          },
+          {
+            "id": 6,
+            "nombre": "Rectus abdominis",
+            "nombreEn": "Abs"
+          }
+        ],
+        "musculosSecundarios": [
+          {
+            "id": 10,
+            "nombre": "Quadriceps femoris",
+            "nombreEn": "Quads"
+          },
+          {
+            "id": 5,
+            "nombre": "Triceps brachii",
+            "nombreEn": "Triceps"
+          }
+        ],
+        "material": [
+          {
+            "id": 7,
+            "nombre": "none (bodyweight exercise)"
+          }
+        ],
+        "licencia": {
+          "wger": 2,
+          "autoria": "Croak6728"
+        }
+      },
+      "traducciones": {
+        "en": {
+          "id": 2987,
+          "nombre": "L-sit",
+          "licencia": 2,
+          "autoria": "Croak6728"
+        },
+        "es": {
+          "id": 4384,
+          "nombre": "L-Sit",
+          "licencia": 2,
+          "autoria": "wger.de"
+        }
+      }
+    }
+  ],
+  "propiosDeBe": [
+    {
+      "clave": "abduccion-de-cadera-en-polea",
+      "nombre": "Abducción de cadera en polea",
+      "nombresAlternativos": [
+        {
+          "nombre": "Patada lateral en polea",
+          "idioma": "ES"
+        },
+        {
+          "nombre": "Cable hip abduction",
+          "idioma": "EN"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Piernas",
+        "equipamiento": "Polea",
+        "patron": "Otro",
+        "articulaciones": "Mono",
+        "nota": "como la abducción de cadera en máquina"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "gluteos"
+        ],
+        "secundarias": [],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 7.",
+      "sinWger": "wger no tiene la abducción de cadera en polea: tiene la de máquina (ya sembrada), la acostada, la sentada y la de pie sin carga."
+    },
+    {
+      "clave": "estocada-lateral",
+      "nombre": "Estocada lateral",
+      "nombresAlternativos": [
+        {
+          "nombre": "Zancada lateral",
+          "idioma": "ES"
+        },
+        {
+          "nombre": "Lateral lunge",
+          "idioma": "EN"
+        },
+        {
+          "nombre": "Side lunge",
+          "idioma": "EN"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Piernas",
+        "equipamiento": "Peso corporal + Mancuernas",
+        "patron": "Zancada",
+        "articulaciones": "Multi",
+        "nota": ""
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "cuadriceps",
+          "gluteos",
+          "aductores"
+        ],
+        "secundarias": [
+          "isquios"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 14.",
+      "sinWger": "El 1604 de wger es la zancada lateral deslizante con barra, otro ejercicio."
+    },
+    {
+      "clave": "buenos-dias-con-barra",
+      "nombre": "Buenos días con barra",
+      "nombresAlternativos": [
+        {
+          "nombre": "Good morning con barra",
+          "idioma": "ES"
+        },
+        {
+          "nombre": "Barbell good morning",
+          "idioma": "EN"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Piernas",
+        "equipamiento": "Barra",
+        "patron": "Bisagra",
+        "articulaciones": "Multi",
+        "nota": ""
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "isquios",
+          "gluteos",
+          "erectores"
+        ],
+        "secundarias": [],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 15.",
+      "sinWger": "El 1392 de wger, ya sembrado, es a peso corporal; no hay uno con barra."
+    },
+    {
+      "clave": "press-de-banca-en-maquina-smith",
+      "nombre": "Press de banca en máquina Smith",
+      "nombresAlternativos": [
+        {
+          "nombre": "Press plano en multipower",
+          "idioma": "ES",
+          "region": "ES"
+        },
+        {
+          "nombre": "Smith machine bench press",
+          "idioma": "EN"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Pecho",
+        "equipamiento": "Máquina + Barra + Banco",
+        "patron": "Empuje",
+        "articulaciones": "Multi",
+        "nota": "como las otras de la máquina Smith"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "pectoral"
+        ],
+        "secundarias": [
+          "deltoides",
+          "triceps"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 16.",
+      "sinWger": "wger tiene el press con agarre cerrado en multipower (598) y uno inclinado (925), pero no el press plano."
+    },
+    {
+      "clave": "lanzamiento-rotacional-de-balon-medicinal",
+      "nombre": "Lanzamiento rotacional de balón medicinal contra la pared",
+      "nombresAlternativos": [
+        {
+          "nombre": "Lanzamiento lateral",
+          "idioma": "ES"
+        },
+        {
+          "nombre": "Rotational med ball throw",
+          "idioma": "EN"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Abdomen",
+        "equipamiento": "Otro",
+        "patron": "Core",
+        "articulaciones": "Multi",
+        "nota": "balón medicinal; potencia rotacional"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "oblicuos"
+        ],
+        "secundarias": [
+          "deltoides",
+          "gluteos",
+          "recto-abdominal"
+        ],
+        "fuente": "auditoría",
+        "nota": ""
+      },
+      "curaduria": "Auditoría del 2026-12-01, §3 fila 31.",
+      "sinWger": "wger solo tiene el lanzamiento al piso (1525, ya sembrado)."
+    },
+    {
+      "clave": "muscle-up-en-anillas",
+      "nombre": "Muscle-up en anillas",
+      "nombresAlternativos": [
+        {
+          "nombre": "Muscle-up en argollas",
+          "idioma": "ES",
+          "region": "AR"
+        },
+        {
+          "nombre": "Ring muscle-up",
+          "idioma": "EN"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Espalda",
+        "equipamiento": "Otro",
+        "patron": "Tracción",
+        "articulaciones": "Multi",
+        "nota": "anillas: no están en la lista de equipamiento"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "dorsal"
+        ],
+        "secundarias": [
+          "biceps",
+          "triceps",
+          "pectoral"
+        ],
+        "fuente": "propuesta",
+        "nota": "Las mismas que el muscle-up en barra."
+      },
+      "curaduria": "Segunda fila de la auditoría; nombres, equipamiento, patrón y zonas: propuesta de Claude del 2026-12-07, a ratificar.",
+      "sinWger": "wger no tiene el muscle-up en anillas: su 423 es el de barra."
+    },
+    {
+      "clave": "arrastre-de-trineo-con-soga",
+      "nombre": "Arrastre de trineo con soga",
+      "nombresAlternativos": [
+        {
+          "nombre": "Tirón de trineo con soga",
+          "idioma": "ES"
+        },
+        {
+          "nombre": "Sled pull",
+          "idioma": "EN"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Espalda",
+        "equipamiento": "Otro",
+        "patron": "Tracción",
+        "articulaciones": "Multi",
+        "nota": "trineo y soga"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "dorsal"
+        ],
+        "secundarias": [
+          "biceps",
+          "antebrazo",
+          "gluteos"
+        ],
+        "fuente": "propuesta",
+        "nota": "Se tira de la soga mano sobre mano, con las piernas firmes: los brazos y la espalda son los motores."
+      },
+      "curaduria": "Hyrox; nombres, equipamiento, patrón y zonas: propuesta de Claude del 2026-12-07, a ratificar.",
+      "sinWger": "wger solo tiene el empuje de trineo (1523)."
+    },
+    {
+      "clave": "zancada-con-bolsa-de-arena",
+      "nombre": "Zancada con bolsa de arena",
+      "nombresAlternativos": [
+        {
+          "nombre": "Estocada con bolsa de arena",
+          "idioma": "ES",
+          "region": "AR"
+        },
+        {
+          "nombre": "Sandbag lunge",
+          "idioma": "EN"
+        }
+      ],
+      "clasificacion": {
+        "grupo": "Piernas",
+        "equipamiento": "Otro",
+        "patron": "Zancada",
+        "articulaciones": "Multi",
+        "nota": "bolsa de arena"
+      },
+      "zonasPropuestas": {
+        "principales": [
+          "gluteos",
+          "cuadriceps"
+        ],
+        "secundarias": [
+          "aductores",
+          "isquios",
+          "gemelos"
+        ],
+        "fuente": "propuesta",
+        "nota": "Las mismas que las zancadas del catálogo base."
+      },
+      "curaduria": "Hyrox; nombres, equipamiento, patrón y zonas: propuesta de Claude del 2026-12-07, a ratificar.",
+      "sinWger": "wger no tiene zancadas con bolsa de arena."
+    }
+  ]
+}
