@@ -24,7 +24,7 @@ import type { EjecucionesDeEntrenamientoService } from '../entrenamiento/ejecuci
 import { nombreVisibleDe } from '../nutricion/lectura-nutricion';
 import { fechaLocalEn } from '../nutricion/zona';
 import { momentoDeLaBase } from '../prisma/concurrencia';
-import type { FotosDeChequeoParaElInforme, ChequeoParaElInforme } from './fotos-de-chequeo';
+import type { FotosDeChequeoParaElInforme, ChequeoParaElInforme, UsoDeLasFotos } from './fotos-de-chequeo';
 import { esUuid, type AccesoDeHoy, type InformeEnLaRevision, type InformeVigente } from './informe-en-la-revision';
 
 type Tx = Prisma.TransactionClient;
@@ -66,7 +66,15 @@ const fechaDe = (d: Date): string => d.toISOString().slice(0, 10);
  */
 export async function informeParaLasSalidas(
   tx: Tx,
-  d: { readonly revision: RevisionDelInforme; readonly vigente: InformeVigente; readonly anterior: number | null; readonly motivo: string | null; readonly lector: LectorDelInforme },
+  d: {
+    readonly revision: RevisionDelInforme;
+    readonly vigente: InformeVigente;
+    readonly anterior: number | null;
+    readonly motivo: string | null;
+    readonly lector: LectorDelInforme;
+    /** DL-235 en el informe: la operación y el contexto de la lectura, para la decisión y la auditoría de cada foto. */
+    readonly uso: UsoDeLasFotos;
+  },
   servicios: { readonly ejecuciones: EjecucionesDeEntrenamientoService; readonly fotos: FotosDeChequeoParaElInforme; readonly enLaRevision: InformeEnLaRevision },
 ): Promise<InformeParaLasSalidas> {
   const r = d.revision;
@@ -75,7 +83,7 @@ export async function informeParaLasSalidas(
   const hoy = fechaLocalEn(await momentoDeLaBase(tx), r.zona);
   let chequeos: readonly ChequeoParaElInforme[] | null = null;
   const leerChequeos = async () =>
-    (chequeos ??= d.lector.tipo === 'PERSONA' ? await servicios.fotos.paraLaPersona(tx, r.personaId) : await servicios.fotos.paraElProfesional(tx, r.personaId, r.autorId));
+    (chequeos ??= d.lector.tipo === 'PERSONA' ? await servicios.fotos.paraLaPersona(tx, r.personaId, d.uso) : await servicios.fotos.paraElProfesional(tx, r.personaId, r.autorId, d.uso));
   const puedeAntropometria = d.lector.tipo === 'PERSONA' || d.lector.acceso.alcances.has('ANTROPOMETRIA');
 
   const findings: HallazgoLeido[] = [];

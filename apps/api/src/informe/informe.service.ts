@@ -29,7 +29,7 @@ import type { ResultadoIdempotente } from '../plataforma/idempotencia.service';
 import { momentoDeLaBase } from '../prisma/concurrencia';
 import type { ActorAutenticado } from '../sesion/sesion.guard';
 import { EjecutorDelInforme } from './ejecutor';
-import { FotosDeChequeoParaElInforme } from './fotos-de-chequeo';
+import { FotosDeChequeoParaElInforme, type UsoDeLasFotos } from './fotos-de-chequeo';
 import { ALCANCE_DEL_AREA, esUuid, InformeEnLaRevision } from './informe-en-la-revision';
 import { InterruptorDelInforme } from './interruptor';
 import { informeParaLasSalidas, type LectorDelInforme, type RevisionDelInforme } from './lectura-del-informe';
@@ -215,7 +215,7 @@ export class InformeDeRevisionService {
         const acceso = await this.enLaRevision.accesoDeHoy(tx, actor.identidadId, r.personaId);
         const data = await informeParaLasSalidas(
           tx,
-          { revision: r, vigente: { id: nueva.id, numero: nueva.numero, momento: nueva.momentoDeRegistro, contenido: informe, evidenciaExaminada: examinada }, anterior: vigente.numero, motivo: nueva.motivo, lector: { tipo: 'PROFESIONAL', acceso } },
+          { revision: r, vigente: { id: nueva.id, numero: nueva.numero, momento: nueva.momentoDeRegistro, contenido: informe, evidenciaExaminada: examinada }, anterior: vigente.numero, motivo: nueva.motivo, lector: { tipo: 'PROFESIONAL', acceso }, uso: { operacion: 'API-INF-05', ctx } },
           this.servicios(),
         );
         return { estadoHttp: 201, cuerpo: { data }, sujetoId: r.personaId, recurso: { tipo: RECURSO_DE_LA_VERSION, id: nueva.id } };
@@ -238,7 +238,7 @@ export class InformeDeRevisionService {
       lectura: async (tx) => {
         const r = await this.revisionDelProfesional(tx, 'API-INF-06', actor, reviewId, ctx);
         const acceso = await this.enLaRevision.accesoDeHoy(tx, actor.identidadId, r.personaId);
-        return { data: await this.armar(tx, r, { tipo: 'PROFESIONAL', acceso }) };
+        return { data: await this.armar(tx, r, { tipo: 'PROFESIONAL', acceso }, { operacion: 'API-INF-06', ctx }) };
       },
     });
   }
@@ -256,12 +256,12 @@ export class InformeDeRevisionService {
         const r = await this.revision(tx, reviewId);
         if (!r || r.personaId !== actor.identidadId) throw errores.recursoNoEncontrado();
         await exigirA3Vigente(tx, actor.identidadId);
-        return { data: await this.armar(tx, r, { tipo: 'PERSONA' }) };
+        return { data: await this.armar(tx, r, { tipo: 'PERSONA' }, { operacion: 'API-INF-07', ctx }) };
       },
     });
   }
 
-  private async armar(tx: Tx, r: RevisionDelInforme, lector: LectorDelInforme) {
+  private async armar(tx: Tx, r: RevisionDelInforme, lector: LectorDelInforme, uso: UsoDeLasFotos) {
     const versiones = await tx.versionDeInformeDeRevision.findMany({
       where: r.area === 'NUTRITION' ? { revisionNutricionalId: r.id } : { revisionDeEntrenamientoId: r.id },
       orderBy: { numero: 'desc' },
@@ -271,7 +271,7 @@ export class InformeDeRevisionService {
     if (!v) throw errores.recursoNoEncontrado();
     return informeParaLasSalidas(
       tx,
-      { revision: r, vigente: { id: v.id, numero: v.numero, momento: v.momentoDeRegistro, contenido: v.contenido as unknown as InformeDeRevision, evidenciaExaminada: v.evidenciaExaminada as unknown as EvidenciaExaminada[] }, anterior: versiones[1]?.numero ?? null, motivo: v.motivo, lector },
+      { revision: r, vigente: { id: v.id, numero: v.numero, momento: v.momentoDeRegistro, contenido: v.contenido as unknown as InformeDeRevision, evidenciaExaminada: v.evidenciaExaminada as unknown as EvidenciaExaminada[] }, anterior: versiones[1]?.numero ?? null, motivo: v.motivo, lector, uso },
       this.servicios(),
     );
   }

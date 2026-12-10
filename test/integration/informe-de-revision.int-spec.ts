@@ -195,7 +195,7 @@ describe('DL-236 · las salidas: el acceso de hoy, la foto retirada y sin notas 
     const c = await circuitoConPlanActivo(app, `inf-foto-${++contador}`);
     const s = conSesion(app, c.pro.token);
     const fotos = app.get(FotosDeChequeoParaElInforme, { strict: false });
-    const chequeo = (checkId: string, fecha: string, estado: 'COMPARTIDA' | 'RETIRADA') => ({ checkId, fecha, poses: [{ pose: 'FRONT' as const, estado, ruta: estado === 'COMPARTIDA' ? `/media/content/firmada-${checkId}` : null }] });
+    const chequeo = (checkId: string, fecha: string, estado: 'COMPARTIDA' | 'RETIRADA') => ({ checkId, fecha, poses: [{ pose: 'FRONT' as const, fotoId: checkId, estado, ruta: estado === 'COMPARTIDA' ? `/media/content/firmada-${checkId}` : null }] });
     const hallazgo = { title: 'Se nota en la foto de frente', explanation: 'Con la misma pose, la diferencia se ve.', evidence: { kind: 'PHOTOS', pose: 'FRONT', checkAId: CHEQUEO_A, checkBId: CHEQUEO_B, mode: 'SIDE_BY_SIDE' }, signals: [] };
     // Sin las fotos conectadas, ningún chequeo está compartido: no se adjunta.
     const sinCompartir = await s.post(`/api/v1/advisees/${c.ase.id}/nutrition/reviews`).set('Idempotency-Key', claveDeIdempotencia()).send(conInforme({ findings: [hallazgo] })).expect(422);
