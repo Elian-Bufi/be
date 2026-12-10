@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import * as OTPAuth from 'otpauth';
 import { CREDENCIAL, dominio, pedir, ponerNombre, registrar, sesion, verificarSegundoFactor, vincular } from './api.mjs';
-import { baseDeclarada, REPO } from './entorno.mjs';
+import { API, baseDeclarada, REPO } from './entorno.mjs';
 
 const ZONA = 'America/Argentina/Buenos_Aires';
 export const hoyCivil = () => new Intl.DateTimeFormat('en-CA', { timeZone: ZONA, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -126,6 +126,15 @@ const vinculosDe = (r) => r.vinculos ?? r.habilitado;
  *   una revisión aplicada), todo sintético. Los nombres son inventados, para que las capturas se lean como en la demo.
  */
 export const EXTRAS = {
+  // Pedido de Dirección del 2026-12-10: las fotos de chequeo reales en el informe (ver informe-con-fotos.mjs). Con el
+  // interruptor del informe prendido para este profesional y las fotos de chequeo prendidas en la API.
+  informeConFotos: {
+    habilitado: ['NUTRICION'],
+    profesional: 'Lic. Sofía Paz',
+    nueva: 'Persona sin uso',
+    historia: 'Carolina Vega',
+    informe: true,
+  },
   simulacro: {
     habilitado: ['NUTRICION', 'ENTRENAMIENTO'],
     profesional: 'Lic. Laura Méndez',
@@ -169,7 +178,7 @@ export async function cuentas(corrida, solo = null) {
     demo.push(x.habilitado.map((alcance) => `${e.pro.id}|${alcance}|SANITARIO|${x.profesional}`).join(';'));
   }
   // DL-236: el interruptor del informe, prendido solo para los profesionales de los recorridos que lo prueban.
-  const informe = Object.entries(RECORRIDOS)
+  const informe = Object.entries({ ...RECORRIDOS, ...EXTRAS })
     .filter(([nombre, r]) => r.informe && estado[nombre])
     .map(([nombre]) => estado[nombre].pro.id)
     .join(',');
@@ -787,7 +796,96 @@ export async function datos(estado) {
     }
   }
   if (estado.simulacro) await datosDelSimulacro(estado.simulacro, hoy);
+  if (estado.informeConFotos) await datosDelInformeConFotos(estado.informeConFotos, hoy);
   return estado;
+}
+
+/**
+ * Una foto sintética de chequeo: una silueta dibujada (ninguna foto de una persona real), de frente o de perfil, sobre un
+ * fondo liso; `cintura` cambia de una fecha a otra para que la comparación se vea.
+ */
+async function siluetaSintetica(pose, cintura, fondo) {
+  const sharp = (await import('sharp')).default;
+  const ancho = pose === 'SIDE' ? 0.6 : 1;
+  const cuerpo = `<ellipse cx="300" cy="160" rx="${70 * ancho}" ry="85" fill="#4b5563"/>
+    <path d="M${300 - 120 * ancho} 270 Q300 240 ${300 + 120 * ancho} 270 L${300 + cintura * ancho} 560 Q300 600 ${300 - cintura * ancho} 560 Z" fill="#6b7280"/>
+    <rect x="${300 - 95 * ancho}" y="560" width="${80 * ancho}" height="300" rx="30" fill="#6b7280"/>
+    <rect x="${300 + 15 * ancho}" y="560" width="${80 * ancho}" height="300" rx="30" fill="#6b7280"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900"><rect width="600" height="900" fill="${fondo}"/>${cuerpo}</svg>`;
+  return sharp(Buffer.from(svg)).jpeg({ quality: 88 }).toBuffer();
+}
+
+/** Sube una foto de chequeo por la API (API-MED-01 y 02), como la APK. */
+async function subirFotoDeChequeo(ase, bytes) {
+  const intencion = (await pedir('POST', '/me/media/upload-intents', { token: ase, superficie: 'APK', cuerpo: { purpose: 'CHECK_IN_PHOTO', contentType: 'image/jpeg', byteSize: bytes.length, provenance: 'PERSON_PROVIDED', authorship: null } })).data;
+  const r = await fetch(`${API}/api/v1${intencion.uploadPath}`, { method: 'PUT', headers: { 'Content-Type': 'image/jpeg' }, body: bytes });
+  if (!r.ok) throw new Error(`subir la foto: ${r.status} ${(await r.text()).slice(0, 300)}`);
+  return (await r.json()).data.mediaId;
+}
+
+/**
+ * El estado de `informeConFotos`: la persona (A3, vínculo de Nutrición con su B2, un plan activo) saca dos chequeos de
+ * frente y de perfil, hace 30 días y hoy, y se los comparte a su profesional con el permiso propio; el profesional registra
+ * una revisión con un hallazgo de fotos de frente, con la cortina.
+ */
+async function datosDelInformeConFotos(e, hoy) {
+  const x = EXTRAS.informeConFotos;
+  const pro = await sesion(e.pro.correo);
+  await verificarSegundoFactor(e.pro.correo, pro);
+  for (const t of dominio.RECORRIDOS_GUIADOS) await pedir('PUT', `/me/guided-tours/${t}`, { token: pro, cuerpo: { state: 'SKIPPED' }, clave: false });
+  const ase = await sesion(e.historia.correo, 'APK');
+  e.historia.nombre = x.historia;
+  await ponerNombre(ase, x.historia);
+  await pedir('POST', '/me/health-data-consents', { token: ase, superficie: 'APK', cuerpo: { consentVersionId: dominio.VERSION_VIGENTE.DATOS_SALUD_BE.id } });
+  const { vinculoId } = await vincular(pro, ase, e.historia.id, 'NUTRICION');
+  e.historia.vinculo = vinculoId;
+  const dia = (n) => diaMas(hoy, -n);
+  const evaluacion = (await pedir('POST', `/advisees/${e.historia.id}/nutrition/evaluations`, { token: pro, cuerpo: evaluacionNutricional(instante(dia(35), '10:00')) })).data.evaluationId;
+  const objetivo = (await pedir('POST', `/advisees/${e.historia.id}/nutrition/objectives`, { token: pro, cuerpo: objetivoNutricional(evaluacion, instante(dia(34), '09:00')) })).data.versionId;
+  const plan = (await pedir('POST', `/advisees/${e.historia.id}/nutrition/plans`, { token: pro, cuerpo: { objectiveVersionId: objetivo, initialStructure: await estructuraDeLaComparacion(pro, true), nextReviewAt: hoy } })).data;
+  await pedir('POST', `/nutrition/plans/${plan.planId}/activate`, { token: pro, cuerpo: { expectedVersion: plan.version } });
+
+  // Los dos chequeos, de frente y de perfil.
+  const chequeo = async (takenOn, cintura, fondo) => {
+    const photos = [];
+    for (const pose of ['FRONT', 'SIDE']) photos.push({ pose, mediaId: await subirFotoDeChequeo(ase, await siluetaSintetica(pose, cintura, fondo)) });
+    return (await pedir('POST', '/me/check-in-photos', { token: ase, superficie: 'APK', cuerpo: { takenOn, photos } })).data.checkIn.checkInId;
+  };
+  const antes = await chequeo(dia(30), 130, '#e5e7eb');
+  const despues = await chequeo(hoy, 112, '#dbe4ee');
+
+  // El permiso propio de las fotos, desde la pantalla de los permisos de la APK nueva.
+  const capacidades = dominio.CAPACIDAD_FOTOS_DE_CHEQUEO;
+  const propuesta = (await pedir('GET', '/me/sharing-proposal', { token: ase, superficie: 'APK', capacidades })).data;
+  const cosa = propuesta.items.find((i) => i.key === `CHECK_IN_PHOTOS:${e.pro.id}`);
+  await pedir('POST', '/me/sharing-choices', { token: ase, superficie: 'APK', capacidades, cuerpo: { relationshipId: null, expectedVersion: propuesta.version, acceptedTextIds: [cosa.textId], choices: [cosa.key] } });
+
+  // La revisión con el hallazgo de fotos, con la cortina.
+  const periodo = { start: dia(14), end: dia(1) };
+  const revision = (
+    await pedir('POST', `/advisees/${e.historia.id}/nutrition/reviews`, {
+      token: pro,
+      cuerpo: {
+        period: { ...periodo, timeZone: ZONA },
+        evidenceReferences: [],
+        interpretation: '',
+        result: 'MAINTAIN',
+        rationale: 'Las fotos muestran el cambio que buscabas; seguimos con el plan.',
+        nextAction: { description: 'Otro chequeo de fotos en un mes.', nextReviewAt: diaMas(hoy, 30) },
+        report: {
+          findings: [
+            {
+              title: 'En la foto de frente se nota la cintura',
+              explanation: 'Con la misma pose y la misma guía, en un mes la cintura se ve más angosta. Lo vemos en las dos fotos; no decimos por qué.',
+              evidence: { kind: 'PHOTOS', pose: 'FRONT', checkAId: antes, checkBId: despues, mode: 'CURTAIN' },
+              signals: [],
+            },
+          ],
+        },
+      },
+    })
+  ).data;
+  e.informe = { reviewId: revision.reviewId };
 }
 
 /**

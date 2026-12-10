@@ -1634,8 +1634,9 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
       return llamar('PUT', `/advisees/${encodeURIComponent(asesoradoId)}/review-report-drafts/${area}`, { token, esquema: BorradorDeInformeResponseSchema, cuerpo });
     },
     /** API-INF-06: el informe registrado de una revisión, listo para las salidas (la presentación, el PDF y el recap). */
-    informeParaLasSalidas(token: string, reviewId: string) {
-      return llamar('GET', `/reviews/${encodeURIComponent(reviewId)}/report`, { token, esquema: InformeParaLasSalidasResponseSchema });
+    informeParaLasSalidas(token: string, reviewId: string, opciones: { readonly sinFotos?: boolean } = {}) {
+      // Revisión del PR 397: el recap no lleva fotos, así que su lectura no las pide (`photos=none`).
+      return llamar('GET', `/reviews/${encodeURIComponent(reviewId)}/report${opciones.sinFotos ? '?photos=none' : ''}`, { token, esquema: InformeParaLasSalidasResponseSchema });
     },
     /** API-INF-04: descartarlo, con la versión que se vio. */
     descartarBorradorDelInforme(token: string, asesoradoId: string, area: 'nutrition' | 'training', versionVista: number) {

@@ -16,7 +16,7 @@ export function AyudaDeLaCarga() {
       <p className="nota">Donde se cargan las mediciones de una toma, sobre la figura.</p>
       <ul className="como-se-lee__lista">
         <Renglon esencial muestra={<Icono nombre="borrador" tamano={20} />}>
-          <strong>Una toma en preparación es un borrador.</strong> {C.borradorNoEsHistoria} «Guardar» la deja guardada para seguir después; «Registrar toma» la vuelve parte de la historia, guarda antes lo que está
+          <strong>Una toma en preparación es un borrador.</strong> {C.borradorNoEsHistoria} «Guardar borrador» la deja guardada para seguir después; «Registrar la toma» la vuelve parte de la historia, guarda antes lo que está
           en pantalla y pide confirmación: después no se edita.
         </Renglon>
         <Renglon esencial muestra={<Icono nombre="lista" tamano={20} />}>

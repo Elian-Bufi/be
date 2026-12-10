@@ -2,6 +2,7 @@ import { Body, Controller, Get, Headers, Param, Post, Put, Query, Req, Res, UseG
 import { HEADER_IDEMPOTENCY_KEY, type BorradorDeInformeResponse, type DisponibilidadDelInformeResponse, type InformeParaLasSalidasResponse } from '@be/domain';
 import type { Response } from 'express';
 import { contextoDe, type SolicitudConContexto } from '../http/contexto';
+import { errores } from '../http/errores';
 import { sinParametrosDeQuery } from '../http/validacion';
 import { LimitadorService } from '../plataforma/limitador.service';
 import { actorDe, SesionGuard, type SolicitudAutenticada } from '../sesion/sesion.guard';
@@ -74,9 +75,12 @@ export class InformeController {
   /** API-INF-06. El informe registrado, listo para la presentación, el PDF y el recap (el profesional del seguimiento). */
   @Get('reviews/:reviewId/report')
   delProfesional(@Param('reviewId') reviewId: string, @Query() query: Record<string, unknown>, @Req() req: Solicitud): Promise<InformeParaLasSalidasResponse> {
-    sinParametrosDeQuery(query);
+    // Revisión del PR 397: `photos=none` (el recap) no pide las fotos: ni rutas ni filas en la auditoría.
+    const { photos, ...resto } = query ?? {};
+    sinParametrosDeQuery(resto);
+    if (photos !== undefined && photos !== 'none') throw errores.solicitudInvalida([{ code: 'INVALID_VALUE', path: 'photos' }]);
     this.limitar(req);
-    return this.informe.delProfesional(actorDe(req), reviewId, contextoDe(req));
+    return this.informe.delProfesional(actorDe(req), reviewId, contextoDe(req), photos === 'none');
   }
 
   /** API-INF-07. El informe de una revisión mía, listo para la app y mi recap. */
