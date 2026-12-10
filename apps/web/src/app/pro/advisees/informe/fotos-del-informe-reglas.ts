@@ -52,3 +52,24 @@ export function comparacionParaAgregar(chequeos: readonly ChequeoDelComparador[]
   const par = comparacionInicial(paraComparar, pose, null);
   return par.antes && par.despues && par.antes !== par.despues ? { pose, checkAId: par.antes, checkBId: par.despues } : null;
 }
+
+/** Un lado de la comparación guardada: su foto, si sigue en la lista (`null`: «foto retirada»), y la fecha de su chequeo. */
+export interface LadoGuardado {
+  readonly fotoId: string | null;
+  readonly fecha: string;
+}
+
+/**
+ * Revisión del PR 397 · la comparación que guardó el hallazgo, tal cual, contra lo que hoy se puede comparar (API-FCH-05).
+ * Si un chequeo ya no está con esa pose (se borró, se dejó de compartir o quedó afuera del tope), ese lado es «foto
+ * retirada» y la comparación no está `completa`: el armado no la cambia solo por otra; la elige el profesional a mano.
+ */
+export function comparacionGuardada(chequeos: readonly ChequeoDelComparador[], e: { readonly pose: PoseDeChequeo; readonly checkAId: string; readonly checkBId: string }): { readonly antes: LadoGuardado; readonly despues: LadoGuardado; readonly completa: boolean } {
+  const lado = (checkId: string): LadoGuardado => {
+    const c = chequeos.find((x) => x.id === checkId);
+    return { fotoId: c?.fotos.find((f) => f.pose === e.pose)?.fotoId ?? null, fecha: c?.fecha ?? '' };
+  };
+  const antes = lado(e.checkAId);
+  const despues = lado(e.checkBId);
+  return { antes, despues, completa: antes.fotoId !== null && despues.fotoId !== null };
+}

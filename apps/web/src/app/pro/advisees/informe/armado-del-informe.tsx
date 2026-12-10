@@ -49,7 +49,7 @@ import { BloqueDeEstado, Cargando } from '../../../../components/estados';
 import { Icono } from '../../../../components/icono';
 import { api, nuevaClaveDeIdempotencia, type Resultado } from '../../../../lib/api';
 import { mensajeDeFallo } from '../../../../lib/intento';
-import { ComparadorDeFotos, type SeleccionDelComparador } from '../../../../components/comparador-de-fotos';
+import { ComparadorDeFotos, DosFotos, type SeleccionDelComparador } from '../../../../components/comparador-de-fotos';
 import { useFotosParaComparar, type FotosParaComparar } from '../../../../lib/use-fotos-para-comparar';
 import { contextoDelRegistro } from '../graficos/cruces/preguntas-con-graficos';
 import { useElecciones, useEnfoques } from '../graficos/patrones/lecturas-de-los-enfoques';
@@ -90,7 +90,7 @@ import {
   tramoInicial,
   type Periodo,
 } from './armado-reglas';
-import { comparacionParaAgregar } from './fotos-del-informe-reglas';
+import { comparacionGuardada, comparacionParaAgregar } from './fotos-del-informe-reglas';
 import { hrefDeLaSalida, type Salida } from './salidas-reglas';
 import { CampoDeFecha } from '../../../../components/campo-de-fecha';
 import './informe.css';
@@ -101,6 +101,11 @@ const FOTOS = COPY_FOTOS_DE_CHEQUEO.informe;
  * Las fotos del hallazgo: el mismo comparador de Antropometría, con lo que el hallazgo guarda (la pose, los dos chequeos y
  * cómo comparar). Lo que se cambia en el comparador se guarda en el hallazgo (la posición de la cortina no: es de quien
  * mira). Si la persona dejó de compartirlas, lo dice, y el hallazgo no se puede registrar (REPORT_PHOTO_NOT_SHARED).
+ *
+ * Revisión del PR 397: la comparación guardada no se cambia sola. El comparador solo avisa lo que elige el profesional;
+ * y si un chequeo guardado ya no está con esa pose (se borró o quedó afuera), ese lado dice «foto retirada» y el
+ * profesional elige otro a mano con «Elegir otras fotos». Si la lectura falla, se dice y se reintenta; no se confunde con
+ * que la persona no las compartió.
  */
 type EvidenciaDeFotos = Extract<NonNullable<Hallazgo['evidence']>, { kind: 'PHOTOS' }>;
 
@@ -117,17 +122,46 @@ function FotosEnElArmado({ evidencia, fotos, onCambiar }: { evidencia: Evidencia
     const nueva: EvidenciaDeFotos = { kind: 'PHOTOS', pose: s.pose, checkAId: s.antes, checkBId: s.despues, mode };
     cambiar((h): Hallazgo => (h.evidence?.kind === 'PHOTOS' ? { ...h, evidence: nueva } : h));
   }, []);
+  const [eligiendo, setEligiendo] = useState(false);
   if (fotos.lectura.tipo === 'cargando') return <Cargando forma="tarjeta" que="las fotos de chequeo" />;
+  if (fotos.lectura.tipo === 'error') return <NoSeLeyeronLasFotos fotos={fotos} />;
   if (fotos.lectura.tipo !== 'lista') return <p className="informe__falta">{FOTOS.sinCompartir}</p>;
+  const guardada = comparacionGuardada(fotos.lectura.chequeos, evidencia);
+  const modo = evidencia.mode === 'CURTAIN' ? 'cortina' : 'lado-a-lado';
+  if (!guardada.completa && !eligiendo) {
+    // Lo guardado, tal cual: el lado que ya no está dice «foto retirada», nunca otra foto en su lugar.
+    return (
+      <div className="informe__fotos-guardadas" data-comparacion-incompleta>
+        <p className="informe__falta">{FOTOS.ladoRetirado}</p>
+        <DosFotos pose={evidencia.pose} antes={guardada.antes} despues={guardada.despues} foto={fotos.foto} pedirFotos={fotos.pedirFotos} modo={modo} />
+        <button type="button" className="boton boton--secundario boton--compacto" onClick={() => setEligiendo(true)} data-elegir-otras-fotos>
+          {FOTOS.elegirOtras}
+        </button>
+      </div>
+    );
+  }
   return (
     <ComparadorDeFotos
       chequeos={fotos.lectura.chequeos}
       foto={fotos.foto}
       pedirFotos={fotos.pedirFotos}
-      seleccionInicial={{ pose: evidencia.pose, antes: evidencia.checkAId, despues: evidencia.checkBId, modo: evidencia.mode === 'CURTAIN' ? 'cortina' : 'lado-a-lado' }}
+      seleccionInicial={{ pose: evidencia.pose, antes: evidencia.checkAId, despues: evidencia.checkBId, modo }}
       alCambiar={alCambiar}
+      avisarSoloAlTocar
       eyebrow={FOTOS.eyebrow}
     />
+  );
+}
+
+/** La lectura de las fotos falló (no es lo mismo que no tenerlas compartidas): se dice y se reintenta. */
+function NoSeLeyeronLasFotos({ fotos }: { fotos: FotosParaComparar }) {
+  return (
+    <p className="informe__falta" data-fotos-sin-leer>
+      {FOTOS.noSeLeyeron}{' '}
+      <button type="button" className="boton boton--discreto boton--compacto" onClick={fotos.volverALeer}>
+        {COPY_FOTOS_DE_CHEQUEO.comparar.reintentar}
+      </button>
+    </p>
   );
 }
 
@@ -579,8 +613,23 @@ function Empezar({
 function Hallazgos({ area, persona, periodo, informe, onCambiar }: { area: Area; persona: Persona; periodo: Periodo; informe: InformeDeRevision; onCambiar: (f: (i: InformeDeRevision) => InformeDeRevision, paraDeshacer?: Deshacer | null) => void }) {
   const [selector, setSelector] = useState<{ readonly para: number | null; readonly abierto: boolean } | null>(null);
   // Las fotos de chequeo que la persona le compartió (API-FCH-05): sin el permiso, no hay qué sumar.
-  const fotos = useFotosParaComparar(persona.token, persona.asesoradoId, persona.sesionPerdida);
+  // Revisión del PR 397: las fotos (API-FCH-05) se leen solo si el informe ya tiene un hallazgo con fotos o si el
+  // profesional toca «Fotos»: abrir un armado no deja una denegación en cada apertura.
+  const [conFotos, setConFotos] = useState(() => informe.findings.some((h) => h.evidence?.kind === 'PHOTOS'));
+  const [agregarAlLeer, setAgregarAlLeer] = useState(false);
+  const fotos = useFotosParaComparar(conFotos ? persona.token : null, persona.asesoradoId, persona.sesionPerdida);
   const fotosParaAgregar = fotos.lectura.tipo === 'lista' ? comparacionParaAgregar(fotos.lectura.chequeos) : null;
+  const agregarFotos = useCallback(
+    (par: NonNullable<typeof fotosParaAgregar>) =>
+      onCambiar((x) => ({ ...x, findings: [...x.findings, conIdLocal<Hallazgo>({ title: '', explanation: '', evidence: { kind: 'PHOTOS', ...par, mode: 'CURTAIN' }, signals: [] })].slice(0, MAXIMO_DE_HALLAZGOS) })),
+    [onCambiar],
+  );
+  // «Fotos» tocado antes de leer: apenas llega la lectura, se agrega (si hay dos chequeos de una pose) o se dice por qué no.
+  useEffect(() => {
+    if (!agregarAlLeer || fotos.lectura.tipo === 'cargando') return;
+    setAgregarAlLeer(false);
+    if (fotosParaAgregar && informe.findings.length < MAXIMO_DE_HALLAZGOS) agregarFotos(fotosParaAgregar);
+  }, [agregarAlLeer, fotos.lectura.tipo, fotosParaAgregar, agregarFotos, informe.findings.length]);
   const [arrastrado, setArrastrado] = useState<number | null>(null);
   const [anuncio, setAnuncio] = useState('');
   const conLetra = useMemo(() => conLetras(informe.findings), [informe.findings]);
@@ -673,11 +722,17 @@ function Hallazgos({ area, persona, periodo, informe, onCambiar }: { area: Area;
         <button
           type="button"
           className="boton boton--secundario boton--compacto"
-          aria-disabled={lleno || !fotosParaAgregar ? true : undefined}
+          aria-disabled={lleno || (conFotos && fotos.lectura.tipo !== 'cargando' && !fotosParaAgregar) ? true : undefined}
           aria-describedby="informe-fotos-pista"
           onClick={() => {
-            if (lleno || !fotosParaAgregar) return;
-            onCambiar((x) => ({ ...x, findings: [...x.findings, conIdLocal<Hallazgo>({ title: '', explanation: '', evidence: { kind: 'PHOTOS', ...fotosParaAgregar, mode: 'CURTAIN' }, signals: [] })].slice(0, MAXIMO_DE_HALLAZGOS) }));
+            if (lleno) return;
+            if (!conFotos || fotos.lectura.tipo === 'cargando') {
+              setConFotos(true);
+              setAgregarAlLeer(true);
+              return;
+            }
+            if (fotos.lectura.tipo === 'error') return fotos.volverALeer();
+            if (fotosParaAgregar) agregarFotos(fotosParaAgregar);
           }}
           data-agregar-fotos
         >
@@ -689,9 +744,11 @@ function Hallazgos({ area, persona, periodo, informe, onCambiar }: { area: Area;
             ? `Ya hay ${MAXIMO_DE_HALLAZGOS} hallazgos: para sumar otro, quitá uno.`
             : fotos.lectura.tipo === 'no-disponible'
               ? FOTOS.sinCompartir
-              : fotos.lectura.tipo === 'lista' && !fotosParaAgregar
-                ? FOTOS.faltanDos
-                : null}
+              : fotos.lectura.tipo === 'error'
+                ? FOTOS.noSeLeyeron
+                : fotos.lectura.tipo === 'lista' && !fotosParaAgregar
+                  ? FOTOS.faltanDos
+                  : null}
         </span>
       </div>
       {selector ? (

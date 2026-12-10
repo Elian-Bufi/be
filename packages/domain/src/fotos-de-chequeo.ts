@@ -297,6 +297,10 @@ export const COPY_FOTOS_DE_CHEQUEO = {
     faltanDos: 'Para comparar, hacen falta dos chequeos con la misma pose.',
     sinCompartir: 'La persona no te compartió sus fotos de chequeo: no se pueden sumar al informe.',
     enElPdf: 'En el PDF, las dos fotos van lado a lado.',
+    // Revisión del PR 397: la comparación guardada no se cambia sola, y un error no es lo mismo que no tenerlas.
+    ladoRetirado: 'Una de las fotos de esta comparación ya no está: se ve «foto retirada». Elegí otras si querés.',
+    elegirOtras: 'Elegir otras fotos',
+    noSeLeyeron: 'No pudimos traer las fotos.',
   },
 } as const;
 

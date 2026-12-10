@@ -8,6 +8,7 @@ import { permisoActivo, POSE_API, RECURSO_DE_LA_FOTO, RECURSO_DE_LAS_FOTOS, toma
 import type { ContextoDeSolicitud } from '../http/contexto';
 import { RutasFirmadas } from '../medios/rutas-firmadas';
 import { AuditoriaService } from '../plataforma/auditoria.service';
+import { esUuid } from '../plataforma/ejecutor';
 
 type Tx = Prisma.TransactionClient;
 
@@ -37,6 +38,11 @@ export interface ChequeoParaElInforme {
 export interface UsoDeLasFotos {
   readonly operacion: string;
   readonly ctx: ContextoDeSolicitud;
+  /**
+   * Revisión del PR 397: las fotos que el informe muestra (el chequeo y la pose de cada hallazgo con fotos). Solo esas
+   * llevan ruta y su fila en la auditoría: la auditoría dice los accesos que hubo, no todas las fotos de la persona.
+   */
+  readonly pedidas: readonly { readonly checkId: string; readonly pose: PoseDeLaFoto }[];
 }
 
 /**
@@ -70,7 +76,7 @@ export class FotosDeChequeoParaElInforme {
       return [];
     }
     const vence = this.rutas.vencimiento('LECTURA');
-    const chequeos = await this.chequeos(tx, persona, uso ? (f) => this.rutaDelProfesional(f.id, profesionalId, persona, vence) : null);
+    const chequeos = await this.chequeos(tx, persona, uso, (f) => this.rutaDelProfesional(f.id, profesionalId, persona, vence));
     if (uso) await this.auditarRutas(tx, uso, profesionalId, persona, chequeos);
     return chequeos;
   }
@@ -80,7 +86,7 @@ export class FotosDeChequeoParaElInforme {
     const persona = personaId.toLowerCase();
     await tomarLasFotos(tx, persona, 'leer');
     const vence = this.rutas.vencimiento('LECTURA');
-    const chequeos = await this.chequeos(tx, persona, uso ? (f) => `/media/content/${this.rutas.firmar(f.medioId, 'LECTURA', vence, { variante: 'large' })}` : null);
+    const chequeos = await this.chequeos(tx, persona, uso, (f) => `/media/content/${this.rutas.firmar(f.medioId, 'LECTURA', vence, { variante: 'large' })}`);
     if (uso) await this.auditarRutas(tx, uso, persona, persona, chequeos);
     return chequeos;
   }
@@ -123,11 +129,13 @@ export class FotosDeChequeoParaElInforme {
 
   /**
    * Los chequeos de la persona, también los borrados (lo que se citó y se borró dice «foto retirada», nunca otra foto),
-   * con cada pose que tuvo una foto: `COMPARTIDA` si sigue viva (con su ruta, si se pide), `RETIRADA` si se borró.
+   * con cada pose que tuvo una foto: `COMPARTIDA` si sigue viva, `RETIRADA` si se borró. Con un uso, solo los chequeos
+   * pedidos, y la ruta solo para el chequeo y la pose de cada hallazgo; sin uso (validar), todos, sin rutas.
    */
-  private async chequeos(tx: Tx, personaId: string, ruta: ((f: { readonly id: string; readonly medioId: string }) => string) | null): Promise<ChequeoParaElInforme[]> {
+  private async chequeos(tx: Tx, personaId: string, uso: UsoDeLasFotos | null, ruta: (f: { readonly id: string; readonly medioId: string }) => string): Promise<ChequeoParaElInforme[]> {
+    const pedida = (checkId: string, pose: PoseDeLaFoto) => uso?.pedidas.some((p) => p.checkId === checkId && p.pose === pose) === true;
     const filas = await tx.chequeoCorporal.findMany({
-      where: { asesoradoId: personaId },
+      where: { asesoradoId: personaId, ...(uso ? { id: { in: [...new Set(uso.pedidas.map((p) => p.checkId))].filter(esUuid) } } : {}) },
       orderBy: [{ fecha: 'asc' }, { momentoDeRegistro: 'asc' }, { id: 'asc' }],
       select: { id: true, fecha: true, fotos: { select: { id: true, pose: true, medioId: true, momentoDeSupresion: true, medio: { select: { estado: true } } } } },
     });
@@ -136,7 +144,8 @@ export class FotosDeChequeoParaElInforme {
       fecha: c.fecha.toISOString().slice(0, 10),
       poses: c.fotos.map((f) => {
         const viva = f.momentoDeSupresion === null && f.medio.estado === 'DISPONIBLE';
-        return { pose: POSE_API[f.pose] as PoseDeLaFoto, estado: viva ? ('COMPARTIDA' as const) : ('RETIRADA' as const), ruta: viva && ruta ? ruta(f) : null, fotoId: f.id };
+        const pose = POSE_API[f.pose] as PoseDeLaFoto;
+        return { pose, estado: viva ? ('COMPARTIDA' as const) : ('RETIRADA' as const), ruta: viva && pedida(c.id, pose) ? ruta(f) : null, fotoId: f.id };
       }),
     }));
   }

@@ -222,7 +222,15 @@ describe('DL-236 · las salidas: el acceso de hoy, la foto retirada y sin notas 
     await leerContenido(app, delPro.checkB.imagePath!).expect(401);
     // Cada ruta dada queda en la auditoría con la operación de la lectura (una por foto), y cada entrega también.
     const fotoB = despues.photos[0]!.photoId;
-    expect(await prisma.registroDeAuditoria.count({ where: { operacion: 'API-INF-06', motivo: 'RUTA_FIRMADA', actorId: c.pro.id, sujetoId: c.ase.id, recursoTipo: 'FotoDeChequeo' } })).toBeGreaterThanOrEqual(2);
+    // Revisión del PR 397: solo las fotos de los hallazgos (el frente de los dos chequeos), no la de perfil que también hay.
+    const fotoA = antes.photos.find((p) => p.pose === 'FRONT')!.photoId;
+    const rutas = await prisma.registroDeAuditoria.findMany({ where: { operacion: 'API-INF-06', motivo: 'RUTA_FIRMADA', actorId: c.pro.id, sujetoId: c.ase.id, recursoTipo: 'FotoDeChequeo' } });
+    expect(rutas.map((x) => x.recursoId).sort()).toEqual([fotoA, despues.photos[0]!.photoId].sort());
+    // El recap (`photos=none`) no pide las fotos: ni rutas ni filas nuevas en la auditoría.
+    const recap = InformeParaLasSalidasResponseSchema.parse((await s.get(`/api/v1/reviews/${r.reviewId}/report?photos=none`).expect(200)).body).data.findings[0]!.evidence;
+    expect(recap.kind === 'PHOTOS' && [recap.checkA.imagePath, recap.checkB.imagePath]).toEqual([null, null]);
+    expect(await prisma.registroDeAuditoria.count({ where: { operacion: 'API-INF-06', motivo: 'RUTA_FIRMADA', actorId: c.pro.id, sujetoId: c.ase.id } })).toBe(2);
+    await s.get(`/api/v1/reviews/${r.reviewId}/report?photos=todas`).expect(400);
     expect(await prisma.registroDeAuditoria.count({ where: { operacion: 'API-FCH-07', motivo: 'FOTO_ENTREGADA', recursoId: fotoB } })).toBe(1);
 
     // La persona: las suyas, con la ruta de lo propio.
@@ -232,7 +240,6 @@ describe('DL-236 · las salidas: el acceso de hoy, la foto retirada y sin notas 
     await leerContenido(app, deLaPersona.checkA.imagePath!).expect(200);
 
     // DL-235, punto 3: la persona borra la foto de frente del primero: «foto retirada» en las dos lecturas, nunca otra.
-    const fotoA = antes.photos.find((p) => p.pose === 'FRONT')!.photoId;
     await conSesion(app, c.ase.token).delete(`/api/v1/me/check-in-photos/${antes.checkInId}/photos/${fotoA}`).set('Idempotency-Key', claveDeIdempotencia()).expect(200);
     for (const lectura of [s.get(`/api/v1/reviews/${r.reviewId}/report`), conSesion(app, c.ase.token).get(`/api/v1/me/reviews/${r.reviewId}/report`)]) {
       const e = InformeParaLasSalidasResponseSchema.parse((await lectura.expect(200)).body).data.findings[0]!.evidence;

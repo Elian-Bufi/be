@@ -34,6 +34,7 @@ const FOTOS = leer('app/pro/advisees/informe/fotos-del-informe.tsx');
 const RECAP = leer('app/pro/advisees/informe/recap.tsx');
 const ARMADO = leer('app/pro/advisees/informe/armado-del-informe.tsx');
 const HOOK = leer('lib/use-fotos-para-comparar.ts');
+const COMPARADOR = leer('components/comparador-de-fotos.tsx');
 
 const chequeo = (id, fecha, poses) => ({ id, fecha, fotos: poses.map((pose, i) => ({ pose, fotoId: `${id}-${i}` })) });
 
@@ -46,7 +47,7 @@ test('IF-01 · el hallazgo con fotos nace de dos chequeos de una misma pose; sin
   assert.notEqual(par.checkAId, par.checkBId);
   assert.ok(['a', 'b', 'c'].includes(par.checkAId) && ['a', 'b', 'c'].includes(par.checkBId));
   // El botón «Fotos» del armado agrega el hallazgo con la cortina, y el comparador guarda lo que se elige.
-  assert.match(ARMADO, /evidence: \{ kind: 'PHOTOS', \.\.\.fotosParaAgregar, mode: 'CURTAIN' \}/);
+  assert.match(ARMADO, /evidence: \{ kind: 'PHOTOS', \.\.\.par, mode: 'CURTAIN' \}/);
   assert.match(ARMADO, /<FotosEnElArmado evidencia=\{h\.evidence\} fotos=\{fotos\} onCambiar=\{onCambiar\} \/>/);
   assert.match(ARMADO, /<ComparadorDeFotos[\s\S]*?alCambiar=\{alCambiar\}/);
   assert.doesNotMatch(ARMADO, /que llega en su propia entrega/);
@@ -95,4 +96,28 @@ test('IF-04 · en la presentación (lado a lado o cortina) y en el PDF (lado a l
   assert.match(FOTOS, /modo=\{paraImprimir \? 'lado-a-lado' : MODO_EN_EL_COMPARADOR\[e\.mode\]\}/);
   assert.doesNotMatch(RECAP, /FotosDelHallazgo|e\.kind === 'PHOTOS'/);
   assert.match(RECAP, /const dibujable = e\.kind === 'CHARTS' \|\| e\.kind === 'FIGURE';/);
+});
+
+test('IF-05 · revisión del PR 397: la comparación guardada, tal cual; el lado que ya no está es «foto retirada»', () => {
+  // Mutación: completar el lado que falta con otro chequeo (el más viejo o el más nuevo) la pone en rojo.
+  const lista = [chequeo('a', '2026-11-01', ['FRONT']), chequeo('b', '2026-12-01', ['FRONT', 'SIDE'])];
+  const entera = R.comparacionGuardada(lista, { pose: 'FRONT', checkAId: 'a', checkBId: 'b' });
+  assert.deepEqual(entera, { antes: { fotoId: 'a-0', fecha: '2026-11-01' }, despues: { fotoId: 'b-0', fecha: '2026-12-01' }, completa: true });
+  // El chequeo «c» se borró (o quedó afuera): ese lado no tiene foto, y no se reemplaza.
+  const sinUno = R.comparacionGuardada(lista, { pose: 'FRONT', checkAId: 'c', checkBId: 'b' });
+  assert.deepEqual(sinUno, { antes: { fotoId: null, fecha: '' }, despues: { fotoId: 'b-0', fecha: '2026-12-01' }, completa: false });
+  // Con la pose que el chequeo no tiene, tampoco.
+  assert.equal(R.comparacionGuardada(lista, { pose: 'SIDE', checkAId: 'a', checkBId: 'b' }).completa, false);
+});
+
+test('IF-06 · revisión del PR 397: el armado no reescribe solo, lee las fotos cuando hacen falta y separa el error del permiso', () => {
+  // Mutación: que el comparador avise lo que acomodó al abrirse, o leer las fotos en cada armado, la pone en rojo.
+  assert.match(COMPARADOR, /if \(avisarSoloAlTocar && !tocado\.current\) return;/);
+  assert.match(ARMADO, /alCambiar=\{alCambiar\}\n\s+avisarSoloAlTocar/);
+  assert.match(ARMADO, /if \(!guardada\.completa && !eligiendo\)/);
+  assert.match(ARMADO, /useFotosParaComparar\(conFotos \? persona\.token : null,/);
+  assert.match(ARMADO, /useState\(\(\) => informe\.findings\.some\(\(h\) => h\.evidence\?\.kind === 'PHOTOS'\)\)/);
+  assert.match(ARMADO, /if \(fotos\.lectura\.tipo === 'error'\) return <NoSeLeyeronLasFotos fotos=\{fotos\} \/>;/);
+  // El recap no pide las fotos.
+  assert.match(SALIDAS, /api\.informeParaLasSalidas\(token, reviewId, \{ sinFotos: salida === 'recap' \}\)/);
 });

@@ -55,7 +55,13 @@ export function ComparadorDeFotos({
   titulo,
   eyebrow = C.eyebrow,
   acciones,
+  avisarSoloAlTocar = false,
 }: {
+  /**
+   * Revisión del PR 397: `alCambiar` solo avisa lo que eligió la persona (una pose, una fecha, cómo comparar), nunca lo
+   * que el comparador acomodó solo al abrirse: así el informe no reescribe en silencio la comparación guardada.
+   */
+  avisarSoloAlTocar?: boolean;
   chequeos: readonly ChequeoDelComparador[];
   foto: (fotoId: string) => FotoDelComparador;
   pedirFotos: (fotoIds: readonly (string | null | undefined)[]) => void;
@@ -75,6 +81,11 @@ export function ComparadorDeFotos({
   const [cortina, setCortina] = useState<number>(seleccionInicial?.cortina ?? 50);
   const idDelTitulo = useId();
   const idDeLasFechas = useId();
+  const tocado = useRef(false);
+  const tocar = <T,>(f: (x: T) => void) => (x: T) => {
+    tocado.current = true;
+    f(x);
+  };
 
   // Si cambian los chequeos (otra lectura), el par se vuelve a elegir con lo que hay, conservando lo que se pueda.
   useEffect(() => {
@@ -95,8 +106,9 @@ export function ComparadorDeFotos({
   }, [fotoAntes, fotoDespues, pedirFotos]);
 
   useEffect(() => {
+    if (avisarSoloAlTocar && !tocado.current) return;
     alCambiar?.({ pose, antes: par.antes, despues: par.despues, modo, cortina });
-  }, [alCambiar, pose, par.antes, par.despues, modo, cortina]);
+  }, [alCambiar, avisarSoloAlTocar, pose, par.antes, par.despues, modo, cortina]);
 
   const fechaAntes = chequeoDe(par.antes)?.fecha ?? null;
   const fechaDespues = chequeoDe(par.despues)?.fecha ?? null;
@@ -118,10 +130,10 @@ export function ComparadorDeFotos({
       </div>
 
       <div className="comparador-de-fotos__controles">
-        <PestanasDePose pose={pose} alElegir={setPose} conFotos={(p) => chequeosConLaPose(paraComparar, p).length > 0} />
+        <PestanasDePose pose={pose} alElegir={tocar(setPose)} conFotos={(p) => chequeosConLaPose(paraComparar, p).length > 0} />
         <div role="radiogroup" aria-label={C.como} className="comparador-de-fotos__grupo">
           {(['lado-a-lado', 'cortina'] as const).map((m) => (
-            <button key={m} type="button" role="radio" aria-checked={modo === m} className="comparador-de-fotos__opcion" data-elegida={modo === m} onClick={() => setModo(m)}>
+            <button key={m} type="button" role="radio" aria-checked={modo === m} className="comparador-de-fotos__opcion" data-elegida={modo === m} onClick={() => tocar(setModo)(m)}>
               {m === 'lado-a-lado' ? C.ladoALado : C.cortina}
             </button>
           ))}
@@ -161,7 +173,7 @@ export function ComparadorDeFotos({
           {conLaPose.map((c) => {
             const elegida = c.id === par.antes || c.id === par.despues;
             return (
-              <button key={c.id} type="button" aria-pressed={elegida} className="comparador-de-fotos__chip" data-elegida={elegida} onClick={() => setPar((actual) => elegirFecha(paraComparar, pose, actual, c.id))}>
+              <button key={c.id} type="button" aria-pressed={elegida} className="comparador-de-fotos__chip" data-elegida={elegida} onClick={() => tocar(setPar)((actual: ParDeChequeos) => elegirFecha(paraComparar, pose, actual, c.id))}>
                 {fechaCorta(c.fecha)}
               </button>
             );

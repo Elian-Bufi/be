@@ -76,12 +76,13 @@ export function SalidasDelInforme() {
     if (!token || yo.tipo !== 'listo') return;
     // Al volver a leer porque vencieron las rutas de las fotos, sin la pantalla de «Cargando».
     if (!silencioso) setEstado({ tipo: 'cargando' });
-    const [r, vinculos] = await Promise.all([api.informeParaLasSalidas(token, reviewId), todasLasPaginas((f) => api.consultarVinculos(token, { cursor: f.cursor }))]);
+    // Revisión del PR 397: el recap no lleva fotos (DL-237, regla 3), así que su lectura no las pide.
+    const [r, vinculos] = await Promise.all([api.informeParaLasSalidas(token, reviewId, { sinFotos: salida === 'recap' }), todasLasPaginas((f) => api.consultarVinculos(token, { cursor: f.cursor }))]);
     if (sesionPerdida(r) || sesionPerdida(vinculos)) return;
     if (!r.ok) return setEstado(r.tipo === 'API' && r.codigo === 'RESOURCE_NOT_FOUND' ? { tipo: 'no-disponible' } : { tipo: 'error', reintentar: () => void leer() });
     const vinculo = vinculos.ok ? vinculos.datos.data.find((v) => v.advisee.identityId === r.datos.data.adviseeId) : undefined;
     setEstado({ tipo: 'listo', lectura: { informe: r.datos.data, nombre: vinculo ? delAsesorado(vinculo.advisee) : 'la persona', token, sesionPerdida } });
-  }, [token, yo.tipo, reviewId, sesionPerdida, delAsesorado]);
+  }, [token, yo.tipo, reviewId, salida, sesionPerdida, delAsesorado]);
 
   useEffect(() => {
     void leer();

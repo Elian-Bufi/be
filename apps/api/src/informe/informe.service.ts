@@ -228,7 +228,7 @@ export class InformeDeRevisionService {
    * El profesional lee el informe registrado de una revisión suya. No depende del interruptor (DL-236): el interruptor frena
    * lo nuevo (el borrador, registrar con informe y corregir), nunca lo ya registrado, así el informe no queda colgado.
    */
-  async delProfesional(actor: ActorAutenticado, reviewId: string, ctx: ContextoDeSolicitud): Promise<InformeParaLasSalidasResponse> {
+  async delProfesional(actor: ActorAutenticado, reviewId: string, ctx: ContextoDeSolicitud, sinFotos = false): Promise<InformeParaLasSalidasResponse> {
     return this.ejecutor.leer({
       operacion: 'API-INF-06',
       casoDeUso: await this.casoDeUsoDeLaRevision(reviewId),
@@ -238,7 +238,8 @@ export class InformeDeRevisionService {
       lectura: async (tx) => {
         const r = await this.revisionDelProfesional(tx, 'API-INF-06', actor, reviewId, ctx);
         const acceso = await this.enLaRevision.accesoDeHoy(tx, actor.identidadId, r.personaId);
-        return { data: await this.armar(tx, r, { tipo: 'PROFESIONAL', acceso }, { operacion: 'API-INF-06', ctx }) };
+        // Revisión del PR 397: el recap no lleva fotos (DL-237, regla 3): su lectura (`photos=none`) no las pide.
+        return { data: await this.armar(tx, r, { tipo: 'PROFESIONAL', acceso }, sinFotos ? null : { operacion: 'API-INF-06', ctx }) };
       },
     });
   }
@@ -261,7 +262,7 @@ export class InformeDeRevisionService {
     });
   }
 
-  private async armar(tx: Tx, r: RevisionDelInforme, lector: LectorDelInforme, uso: UsoDeLasFotos) {
+  private async armar(tx: Tx, r: RevisionDelInforme, lector: LectorDelInforme, uso: Omit<UsoDeLasFotos, 'pedidas'> | null) {
     const versiones = await tx.versionDeInformeDeRevision.findMany({
       where: r.area === 'NUTRITION' ? { revisionNutricionalId: r.id } : { revisionDeEntrenamientoId: r.id },
       orderBy: { numero: 'desc' },

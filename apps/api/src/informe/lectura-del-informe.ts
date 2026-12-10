@@ -72,8 +72,11 @@ export async function informeParaLasSalidas(
     readonly anterior: number | null;
     readonly motivo: string | null;
     readonly lector: LectorDelInforme;
-    /** DL-235 en el informe: la operación y el contexto de la lectura, para la decisión y la auditoría de cada foto. */
-    readonly uso: UsoDeLasFotos;
+    /**
+     * DL-235 en el informe: la operación y el contexto de la lectura, para la decisión y la auditoría de cada foto. `null`
+     * (el recap, revisión del PR 397): la lectura no pide las fotos, ni rutas ni auditoría: el recap no las lleva.
+     */
+    readonly uso: Omit<UsoDeLasFotos, 'pedidas'> | null;
   },
   servicios: { readonly ejecuciones: EjecucionesDeEntrenamientoService; readonly fotos: FotosDeChequeoParaElInforme; readonly enLaRevision: InformeEnLaRevision },
 ): Promise<InformeParaLasSalidas> {
@@ -82,8 +85,14 @@ export async function informeParaLasSalidas(
   const recap = informe.recap ?? RECAP_POR_DEFECTO;
   const hoy = fechaLocalEn(await momentoDeLaBase(tx), r.zona);
   let chequeos: readonly ChequeoParaElInforme[] | null = null;
+  // Revisión del PR 397: se piden solo las fotos de los hallazgos (el chequeo y la pose), y solo si la salida las muestra.
+  const pedidas = informe.findings.flatMap((h) => {
+    const e = h.evidence;
+    return e?.kind === 'PHOTOS' ? [e.checkAId, e.checkBId].map((checkId) => ({ checkId, pose: e.pose })) : [];
+  });
+  const uso = d.uso ? { ...d.uso, pedidas } : null;
   const leerChequeos = async () =>
-    (chequeos ??= d.lector.tipo === 'PERSONA' ? await servicios.fotos.paraLaPersona(tx, r.personaId, d.uso) : await servicios.fotos.paraElProfesional(tx, r.personaId, r.autorId, d.uso));
+    (chequeos ??= !uso ? [] : d.lector.tipo === 'PERSONA' ? await servicios.fotos.paraLaPersona(tx, r.personaId, uso) : await servicios.fotos.paraElProfesional(tx, r.personaId, r.autorId, uso));
   const puedeAntropometria = d.lector.tipo === 'PERSONA' || d.lector.acceso.alcances.has('ANTROPOMETRIA');
 
   const findings: HallazgoLeido[] = [];
