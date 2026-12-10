@@ -7,7 +7,7 @@
  * - **Lo que falta para registrar** (CA-03): los problemas del dominio en modo REGISTRO, más la decisión, cada uno con el
  *   lugar al que se lleva.
  */
-import { LARGO_DE_LA_EXPLICACION_DEL_HALLAZGO, LARGO_DEL_TITULO_DEL_HALLAZGO, problemasDelInforme, type DecisionDelBorrador, type InformeDeRevision, type Senal } from '@be/domain';
+import { conLetras, LARGO_DE_LA_EXPLICACION_DEL_HALLAZGO, LARGO_DEL_TITULO_DEL_HALLAZGO, problemasDelInforme, type DecisionDelBorrador, type Hallazgo, type InformeDeRevision, type Senal } from '@be/domain';
 
 export interface Periodo {
   readonly start: string;
@@ -150,3 +150,106 @@ export const SEGUNDOS_PARA_DESHACER = 10;
 /** RN-INF-02: con gráficos de áreas distintas, la pista de que coincidir no es causar. */
 export const PISTA_DE_AREAS_CRUZADAS = 'Estos gráficos son de dos áreas. Coinciden en el tiempo: contá qué creés que pasó, sin afirmar que una cosa causó la otra.';
 export const cruzaAreas = (areas: readonly (string | null)[]): boolean => new Set(areas.filter((a): a is string => a !== null)).size > 1;
+
+// ─── La revisión del armado (2026-12-09) ────────────────────────────────────────────────────────
+
+/**
+ * Cada hallazgo lleva en la pantalla un identificador propio (`idLocal`), estable al quitar, mover o deshacer: es la `key`
+ * de su tarjeta. Así lo que tiene abierto una tarjeta (la confirmación de «Quitar», el modo de señal, el detalle, las
+ * tomas) no lo hereda la de al lado. No viaja: `informeParaGuardar` arma el hallazgo campo por campo.
+ */
+export type ConIdLocal<T> = T & { readonly idLocal?: string };
+let ultimoIdLocal = 0;
+export const nuevoIdLocal = (): string => `h${++ultimoIdLocal}`;
+export const conIdLocal = <T extends object>(h: T): ConIdLocal<T> => ((h as ConIdLocal<T>).idLocal ? (h as ConIdLocal<T>) : { ...h, idLocal: nuevoIdLocal() });
+export const idLocalDe = (h: object): string => (h as ConIdLocal<object>).idLocal ?? '';
+
+/**
+ * «Deshacer» deshace solo esa acción, sobre lo que hay ahora: no vuelve a una foto de antes (pisaría lo escrito después).
+ * - Quitar: el hallazgo vuelve a su lugar (o al final, si ya no hay tantos).
+ * - Mover: el hallazgo vuelve a la posición de la que salió.
+ * - Quitar una señal o un gráfico de un hallazgo: vuelve a su lugar en ese hallazgo, si sigue estando.
+ */
+export function reponerEnSuLugar<T>(lista: readonly T[], x: T, posicion: number): T[] {
+  const r = [...lista];
+  r.splice(Math.max(0, Math.min(posicion, r.length)), 0, x);
+  return r;
+}
+export function devolverALaPosicion<T extends object>(lista: readonly T[], id: string, posicion: number): T[] {
+  const desde = lista.findIndex((h) => idLocalDe(h) === id);
+  if (desde < 0) return [...lista];
+  return mover(lista, desde, Math.max(0, Math.min(posicion, lista.length - 1)));
+}
+
+/**
+ * El autoguardado, de a uno (API-INF-03 con `expectedVersion`): si se pide guardar mientras otro guardado está en vuelo,
+ * no sale un segundo con la misma versión (daba VERSION_CONFLICT y el cartel falso de «cambió en otra pestaña»): queda
+ * anotado y sale al terminar el primero, con la versión que devolvió.
+ */
+export class ColaDeGuardado {
+  private enVuelo = false;
+  private otraVez = false;
+  /** La versión con que sale el próximo guardado (la última que devolvió la API, o la del borrador leído). */
+  version: number;
+  constructor(version: number) {
+    this.version = version;
+  }
+  /** `true`: mandá ahora, con `version`; `false`: hay uno en vuelo, sale después. */
+  pedir(): boolean {
+    if (this.enVuelo) {
+      this.otraVez = true;
+      return false;
+    }
+    this.enVuelo = true;
+    return true;
+  }
+  /** Terminó el que estaba en vuelo (con la versión nueva, si se guardó). `true`: mandá el que quedó anotado. */
+  terminar(versionNueva: number | null): boolean {
+    if (versionNueva !== null) this.version = versionNueva;
+    this.enVuelo = false;
+    const otra = this.otraVez;
+    this.otraVez = false;
+    return otra;
+  }
+  get ocupada(): boolean {
+    return this.enVuelo;
+  }
+}
+
+/** Un guardado que falló se reintenta solo: a los 5 s y después cada 15 s, sin esperar el próximo cambio. */
+export const esperaDelReintento = (intento: number): number => (intento === 0 ? 5_000 : 15_000);
+
+/**
+ * La figura con otra toma (RF-INF-07): «La toma» y «Frente a» nunca son la misma (si coinciden, «Frente a» pasa a otra),
+ * y los puntos sobre la toma pasan a la toma nueva; uno sobre un sitio que la toma nueva no mide se quita.
+ */
+export function figuraConOtraToma(
+  evidencia: { readonly currentTakeId: string; readonly comparedTakeId: string; readonly measures: readonly string[] },
+  senales: readonly Senal[],
+  tomas: readonly { readonly id: string; readonly metricas: readonly string[] }[],
+  nueva: string,
+): { readonly currentTakeId: string; readonly comparedTakeId: string; readonly senales: Senal[] } {
+  // Si «Frente a» era la toma elegida ahora, pasa a la que estaba en «La toma» (se dan vuelta) o, si no, a otra.
+  const comparada =
+    evidencia.comparedTakeId !== nueva ? evidencia.comparedTakeId : evidencia.currentTakeId !== nueva ? evidencia.currentTakeId : (tomas.find((t) => t.id !== nueva)?.id ?? evidencia.comparedTakeId);
+  const mide = new Set(tomas.find((t) => t.id === nueva)?.metricas ?? []);
+  const nuevas = senales.flatMap((s): Senal[] => {
+    if (s.kind !== 'POINT' || s.at.kind !== 'TAKE') return [s];
+    if (s.siteKey && !mide.has(s.siteKey)) return [];
+    return [{ ...s, at: { ...s.at, takeId: nueva } }];
+  });
+  return { currentTakeId: nueva, comparedTakeId: comparada, senales: nuevas };
+}
+
+/**
+ * En modo Tramo o Punto, un toque crea una señal solo si cae en el área de trazado y no en un control (un botón como
+ * «Detalle» o «Quitar este gráfico», un enlace, un campo): esos hacen lo suyo.
+ */
+export const SELECTOR_DE_CONTROLES = 'button, a, input, select, textarea, summary, label';
+export const creaUnaSenal = (enUnControl: boolean, x: number, ancho: number): boolean => !enUnControl && x >= 0 && x <= ancho;
+
+/** La letra que va a tener una señal nueva del hallazgo `i`, con la misma regla que `conLetras` (para el anuncio). */
+export function letraDeLaSenalNueva(hallazgos: readonly Hallazgo[], i: number, nueva: Senal): string {
+  const con = conLetras(hallazgos.map((h, j) => (j === i ? { ...h, signals: [...h.signals, nueva] } : h)));
+  return con[i]?.signals.at(-1)?.letter ?? '';
+}
