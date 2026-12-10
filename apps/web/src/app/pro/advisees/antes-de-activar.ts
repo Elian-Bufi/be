@@ -44,6 +44,7 @@ export const COPY_ANTES_DE_ACTIVAR = {
   irAhi: 'Ir ahí',
   faltaElegir: 'Falta elegir',
   faltaCorregir: 'Falta corregir',
+  faltaRevisar: 'Falta revisar',
   // 2. Lo que cambia frente a la vigente.
   loQueCambia: (vigente: number): string => `Lo que cambia frente a la versión ${vigente}`,
   loQueTiene: 'Lo que tiene esta versión',
@@ -60,7 +61,6 @@ export const COPY_ANTES_DE_ACTIVAR = {
   activando: 'Activando…',
   volverAlPlan: 'Volver al plan',
   falta: (partes: readonly string[]): string => `Falta ${partes.length <= 1 ? (partes[0] ?? '') : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`}`,
-  guardarLosCambios: 'guardar los cambios',
   // Con el borrador cambiado en otra pestaña (409), no se puede guardar ni activar: primero se carga lo guardado.
   cargarLaGuardada: 'cargar la versión guardada',
   corregir: (n: number): string => `corregir ${cosas(n)}`,

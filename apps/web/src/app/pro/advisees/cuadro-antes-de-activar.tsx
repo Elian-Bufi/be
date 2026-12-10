@@ -162,7 +162,7 @@ export function AntesDeActivar({
             data-resaltado={resaltado === 'corregir' || resaltado === 'revisar' ? 'si' : undefined}
             aria-labelledby="antes-de-activar-impide"
           >
-            {falta('corregir') || falta('revisar') ? <span className="antes-de-activar__pildora">{A.faltaCorregir}</span> : null}
+            {falta('corregir') || falta('revisar') ? <span className="antes-de-activar__pildora">{falta('corregir') ? A.faltaCorregir : A.faltaRevisar}</span> : null}
             <h3 id="antes-de-activar-impide">
               <Icono nombre="aviso" tamano={18} />
               {A.loQueImpide}
