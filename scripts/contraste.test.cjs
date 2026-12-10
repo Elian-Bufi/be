@@ -118,6 +118,10 @@ const PARES_WEB = [
   ['hoja-texto', 'hoja-fondo', TEXTO, 'el texto de la hoja del plan'],
   ['hoja-tenue', 'hoja-fondo', TEXTO, 'lo secundario de la hoja del plan: las cantidades de opciones, las notas, el pie'],
   ['hoja-borde', 'hoja-fondo', NO_TEXTO, 'las líneas entre comidas y sesiones, y las de la tabla de series'],
+  // Crítica 7 (2026-12-10): los rótulos en el acento y lo que va dentro de los recuadros y las tarjetas.
+  ['hoja-acento', 'hoja-fondo', TEXTO, 'los rótulos de la hoja (el día tipo, «Objetivo del día»)'],
+  ['hoja-texto', 'hoja-suave', TEXTO, 'el texto dentro de un recuadro o una tarjeta de la hoja'],
+  ['hoja-tenue', 'hoja-suave', TEXTO, 'lo secundario dentro de un recuadro o una tarjeta de la hoja'],
 ];
 
 /**

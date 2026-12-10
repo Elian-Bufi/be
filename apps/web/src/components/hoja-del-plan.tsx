@@ -11,12 +11,15 @@
  *   para quien abre el PDF en el teléfono.
  * - **El QR para bajar la app** es el de la portada (`CodigoQr`, dibujado en el navegador), sin datos de la persona, y
  *   «Bajar BE» lleva al mismo archivo.
- * - **Negro sobre blanco en los dos temas,** con los tokens de la hoja; sin cortar una comida ni una sesión entre dos
- *   páginas (cada una, un bloque que no se parte), en A4 y en carta.
+ * - **Con la estética del PDF del informe** (crítica 7 de Elián, 2026-12-10): la franja de color arriba, la marca, el título y
+ *   los datos en una fila; en Nutrición, el objetivo del día en un recuadro y cada opción en una tarjeta con su foto chica,
+ *   sus ingredientes y sus macros.
+ * - **El papel no tiene tema:** los tokens de la hoja, iguales en Claro y en Azul noche; sin cortar una tarjeta (una opción)
+ *   ni una sesión entre dos páginas, en A4 y en carta.
  */
 import { createPortal } from 'react-dom';
 import { COPY_TIPOS_DE_SERIE } from '@be/domain';
-import { COPY_HOJA_DEL_PLAN as C, type CuerpoDeLaHoja, type EjercicioDeLaHoja, type HojaDelPlan } from '../lib/hoja-del-plan';
+import { COPY_HOJA_DEL_PLAN as C, type CifraDeLaHoja, type CuerpoDeLaHoja, type EjercicioDeLaHoja, type HojaDelPlan } from '../lib/hoja-del-plan';
 import { CodigoQr } from './codigo-qr';
 
 export function HojaDelPlanImpresa({ hoja }: { hoja: HojaDelPlan }) {
@@ -27,6 +30,7 @@ export function HojaDelPlanImpresa({ hoja }: { hoja: HojaDelPlan }) {
 function Hoja({ hoja }: { hoja: HojaDelPlan }) {
   return (
     <article className="hoja-del-plan" data-hoja-del-plan={hoja.area}>
+      <div className="hoja-del-plan__franja" aria-hidden="true" />
       <header className="hoja-del-plan__cabeza">
         <div className="hoja-del-plan__titulos">
           <p className="hoja-del-plan__marca">{C.marca}</p>
@@ -64,23 +68,38 @@ function Hoja({ hoja }: { hoja: HojaDelPlan }) {
 function Cuerpo({ cuerpo }: { cuerpo: CuerpoDeLaHoja }) {
   if (cuerpo.vacio) return <p className="hoja-del-plan__tenue">{cuerpo.vacio}</p>;
   if (cuerpo.area === 'NUTRICION') {
+    // Crítica 7 (2026-12-10): con la estética del PDF del informe. El objetivo del día arriba; por día tipo y por comida,
+    // cada opción en una tarjeta que no se parte entre dos páginas.
     return (
       <>
+        {cuerpo.objetivo ? (
+          <section className="hoja-del-plan__objetivo">
+            <h2>{C.objetivoDelDia}</h2>
+            <Cifras cifras={cuerpo.objetivo} clase="hoja-del-plan__cifras" etiqueta={C.objetivoDelDia} />
+            <p className="hoja-del-plan__tenue">{C.objetivoNota}</p>
+          </section>
+        ) : null}
         {cuerpo.dias.map((d, di) => (
           <section key={`${di}-${d.titulo}`} className="hoja-del-plan__grupo">
             <h2>{d.titulo}</h2>
             {d.vacio ? <p className="hoja-del-plan__tenue">{d.vacio}</p> : null}
             {d.comidas.map((m, mi) => (
-              <section key={`${mi}-${m.nombre}`} className="hoja-del-plan__bloque">
+              <section key={`${mi}-${m.nombre}`} className="hoja-del-plan__comida">
                 <h3>
                   {m.nombre} <span className="hoja-del-plan__tenue">· {m.cuantas}</span>
                 </h3>
                 {m.vacia ? <p className="hoja-del-plan__tenue">{m.vacia}</p> : null}
-                <div className="hoja-del-plan__opciones">
+                <div className="hoja-del-plan__tarjetas">
                   {m.opciones.map((o, oi) => (
-                    <div key={`${oi}-${o.titulo}`} className="hoja-del-plan__opcion">
-                      <h4>{o.titulo}</h4>
-                      {o.receta ? <p className="hoja-del-plan__tenue">{o.receta}</p> : null}
+                    <article key={`${oi}-${o.titulo}`} className="hoja-del-plan__tarjeta" data-opcion-de-la-hoja>
+                      <div className="hoja-del-plan__tarjeta-cabeza">
+                        {/* La foto acompaña al título, que ya dice qué es: para el lector de pantalla, decorativa. */}
+                        {o.foto ? <img className="hoja-del-plan__foto" src={o.foto} alt="" /> : null}
+                        <div>
+                          <h4>{o.titulo}</h4>
+                          {o.receta ? <p className="hoja-del-plan__receta hoja-del-plan__tenue">{o.receta}</p> : null}
+                        </div>
+                      </div>
                       {o.vacia ? <p className="hoja-del-plan__tenue">{o.vacia}</p> : null}
                       {o.items.length > 0 ? (
                         <ul className="hoja-del-plan__items">
@@ -97,7 +116,13 @@ function Cuerpo({ cuerpo }: { cuerpo: CuerpoDeLaHoja }) {
                           ))}
                         </ul>
                       ) : null}
-                    </div>
+                      {o.macros ? (
+                        <>
+                          <p className="hoja-del-plan__macros-titulo hoja-del-plan__tenue">{C.macrosDeLaOpcion}</p>
+                          <Cifras cifras={o.macros} clase="hoja-del-plan__macros" etiqueta={`${C.macrosDeLaOpcion}: ${o.titulo}`} />
+                        </>
+                      ) : null}
+                    </article>
                   ))}
                 </div>
               </section>
@@ -106,8 +131,7 @@ function Cuerpo({ cuerpo }: { cuerpo: CuerpoDeLaHoja }) {
         ))}
       </>
     );
-  }
-  return (
+  }  return (
     <>
       {cuerpo.sinDias ? <p className="hoja-del-plan__tenue">{cuerpo.sinDias}</p> : null}
       {cuerpo.grupos.map((g, gi) => (
@@ -180,5 +204,19 @@ function Ejercicio({ ejercicio: e }: { ejercicio: EjercicioDeLaHoja }) {
         </dl>
       ) : null}
     </div>
+  );
+}
+
+/** Unas cifras con su nombre, en una fila: el objetivo del día o lo que aporta una opción. */
+function Cifras({ cifras, clase, etiqueta }: { cifras: readonly CifraDeLaHoja[]; clase: string; etiqueta: string }) {
+  return (
+    <dl className={clase} aria-label={etiqueta}>
+      {cifras.map((x) => (
+        <div key={x.rotulo}>
+          <dt>{x.rotulo}</dt>
+          <dd>{x.valor}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

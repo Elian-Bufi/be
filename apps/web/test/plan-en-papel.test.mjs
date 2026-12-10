@@ -143,7 +143,7 @@ test('TEST-PG-016 · la hoja dice quiénes, la versión, desde cuándo vale y la
     ['Persona', PERSONA],
     ['Profesional', 'Lic. Sofía Paz'],
     ['Versión', '3'],
-    ['Vale desde', 'martes 10 de noviembre de 2026'],
+    ['Rige desde', 'martes 10 de noviembre de 2026'],
     ['Próxima revisión', 'martes 24 de noviembre de 2026'],
   ]);
   // Sin fecha acordada, lo dice; si no se pudo leer, la línea no está (nunca la de la versión, que pudo quedar vieja).
@@ -157,7 +157,7 @@ test('TEST-PG-016 · la hoja dice quiénes, la versión, desde cuándo vale y la
 test('TEST-PG-016 · «vale desde» es el día de Buenos Aires, no el de UTC', () => {
   // 22:30 del martes 10 en Buenos Aires: en UTC ya es el miércoles 11.
   const hoja = H.hojaDeNutricion({ ...NUTRICION, activatedAt: '2026-11-11T01:30:00.000Z' }, CONTEXTO);
-  assert.deepEqual(datos(hoja)[3], ['Vale desde', 'martes 10 de noviembre de 2026']);
+  assert.deepEqual(datos(hoja)[3], ['Rige desde', 'martes 10 de noviembre de 2026']);
 });
 
 test('TEST-PG-016 · Nutrición: todos los días tipo y cada comida con sus opciones y cantidades, en el orden del plan', () => {
@@ -183,10 +183,59 @@ test('TEST-PG-016 · Nutrición: todos los días tipo y cada comida con sus opci
   assert.equal(cuerpo.dias[1].vacio, 'Este día tipo no tiene comidas.');
 });
 
+// Crítica 7 de Elián (2026-12-10): la hoja de Nutrición con la estética del PDF del informe.
+const valor = (v) => ({ value: v, missing: v === null ? [{ key: 'i2', reason: 'NO_QUANTITY' }] : [] });
+const nutrientes = (kcal, p, c, g) => ({ energyKcal: valor(kcal), proteinG: valor(p), carbohydrateG: valor(c), fatG: valor(g), fiberG: valor('1') });
+const OBJETIVO = { estimatedEnergyRequirement: { value: 2100, unit: 'kcal/day' }, macronutrientDistribution: { protein: { value: 130, unit: 'g/day' }, carbohydrate: { value: 220, unit: 'g/day' }, fat: { value: 65, unit: 'g/day' } } };
+
+test('Crítica 7 · el objetivo del día, y cada opción con su foto y sus macros; lo que falta dice «sin dato», nunca un cero', () => {
+  const hoja = H.hojaDeNutricion(NUTRICION, CONTEXTO, {
+    objetivo: OBJETIVO,
+    estimaciones: new Map([
+      ['o2', nutrientes('180.4', '6.6', '30.2', '2.1')],
+      ['o1', nutrientes(null, '33', null, '4.9')],
+    ]),
+    fotos: new Map([['r', 'data:image/jpeg;base64,AAAA']]),
+  });
+  assert.deepEqual(hoja.cuerpo.objetivo, [
+    { rotulo: 'Calorías', valor: '2.100 kcal' },
+    { rotulo: 'Proteínas', valor: '130 g' },
+    { rotulo: 'Carbohidratos', valor: '220 g' },
+    { rotulo: 'Grasas', valor: '65 g' },
+  ]);
+  const [desayuno, almuerzo] = hoja.cuerpo.dias[0].comidas;
+  assert.deepEqual(desayuno.opciones[0].macros.map((x) => x.valor), ['180 kcal', '7 g', '30 g', '2 g']);
+  // La receta trae su foto; la opción armada a mano, no.
+  assert.equal(desayuno.opciones[1].foto, 'data:image/jpeg;base64,AAAA');
+  assert.equal(desayuno.opciones[0].foto, null);
+  // Sin estimación de esa opción, sin macros (no se inventan).
+  assert.equal(desayuno.opciones[1].macros, null);
+  assert.deepEqual(almuerzo.opciones[0].macros.map((x) => x.valor), ['sin dato', '33 g', 'sin dato', '5 g']);
+  // Sin lo que suma la descarga (no llegó a tiempo), la hoja sale igual, sin objetivo, fotos ni macros.
+  const sola = H.hojaDeNutricion(NUTRICION, CONTEXTO);
+  assert.equal(sola.cuerpo.objetivo, null);
+  assert.ok(sola.cuerpo.dias.flatMap((d) => d.comidas.flatMap((m) => m.opciones)).every((o) => o.foto === null && o.macros === null));
+  // Un macro declarado como proporción no se escribe como gramos.
+  const enProporcion = H.objetivoDeLaHoja({ ...OBJETIVO, macronutrientDistribution: { ...OBJETIVO.macronutrientDistribution, fat: { value: 30, unit: 'percent_energy' } } });
+  assert.equal(enProporcion[3].valor, '30 de las calorías (proporción)');
+});
+
+test('Crítica 7 · una tarjeta por opción, que no se parte entre dos páginas, con la franja y los tokens de la hoja', () => {
+  const componente = leer('src/components/hoja-del-plan.tsx');
+  assert.match(componente, /<article key=\{`\$\{oi\}-\$\{o\.titulo\}`\} className="hoja-del-plan__tarjeta" data-opcion-de-la-hoja>/);
+  assert.match(componente, /\{o\.foto \? <img className="hoja-del-plan__foto" src=\{o\.foto\} alt="" \/> : null\}/);
+  assert.match(componente, /<div className="hoja-del-plan__franja" aria-hidden="true" \/>/);
+  const css = leer('src/app/globals.css');
+  const impresion = css.slice(css.indexOf('.hoja-del-plan {\n  display: none;'));
+  assert.match(impresion, /\.hoja-del-plan__tarjeta \{[^}]*break-inside: avoid;[^}]*page-break-inside: avoid;/);
+  assert.match(impresion, /\.hoja-del-plan__franja \{[^}]*linear-gradient\(90deg, var\(--hoja-acento\), var\(--hoja-acento-2\)\)/);
+  // La descarga espera las fotos antes de abrir la ventana de impresión.
+  assert.match(leer('src/app/pro/advisees/descargar-el-plan.tsx'), /fotos\.map\(\(f\) => f\.decode\(\)\.catch\(\(\) => undefined\)\)/);
+});
 test('TEST-PG-016 · Entrenamiento: cada bloque y microciclo, con sus sesiones, sus días y sus series', () => {
   const hoja = H.hojaDeEntrenamiento(ENTRENAMIENTO, CONTEXTO);
   assert.equal(hoja.titulo, 'Plan de Entrenamiento');
-  assert.deepEqual(datos(hoja)[3], ['Vale desde', 'lunes 2 de noviembre de 2026']);
+  assert.deepEqual(datos(hoja)[3], ['Rige desde', 'lunes 2 de noviembre de 2026']);
   const { cuerpo } = hoja;
   assert.equal(cuerpo.area, 'ENTRENAMIENTO');
   assert.equal(cuerpo.sinDias, null, 'con agenda, cada sesión dice sus días');
