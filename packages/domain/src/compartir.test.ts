@@ -158,11 +158,15 @@ test('TEST-CMP-004 · lo dado se dice como dado, con su fecha, y lo completo no 
   assert.deepEqual([de(viejo, `AREA_CONSENT:${C_RUIZ}`).dado, de(viejo, `AREA_CONSENT:${C_RUIZ}`).ofrecido, de(viejo, `AREA_CONSENT:${C_RUIZ}`).preseleccionado], [true, true, true]);
 });
 
-test('TEST-CMP-005 · la historia anterior, solo si antes hubo otro en esa área; los hábitos, «si corresponde» (CMP-D5)', () => {
-  // Mutación: ofrecer los hábitos sin hábitos y sin compartirlos la pone en rojo.
+test('TEST-CMP-005 · la historia anterior, solo si antes hubo otro en esa área; los hábitos, siempre (DL-239, antes CMP-D5)', () => {
+  // Mutación: volver a ofrecer los hábitos solo a quien ya tiene (CMP-D5) la pone en rojo.
   assert.ok(!claves(loQueSePuedeCompartir(estado(), C_RUIZ)).some((k) => k.startsWith('PREVIOUS_HISTORY')), 'Ruiz fue el primero de Entrenamiento');
+  // DL-239: a quien todavía no cargó ninguno, también, y marcados como siempre (nunca decidió nada): valen para lo que cargue.
   const sinHabitos = loQueSePuedeCompartir(estado({ habitos: { estado: 'NUNCA', version: null, renglones: null, hayHabitos: false } }), C_PAZ);
-  assert.ok(!claves(sinHabitos).some((k) => k.startsWith('HABITS')));
+  assert.deepEqual([de(sinHabitos, `HABITS:${PAZ}`).ofrecido, de(sinHabitos, `HABITS:${PAZ}`).preseleccionado, de(sinHabitos, `HABITS:${PAZ}`).dado], [true, true, false]);
+  // Retirados antes, sin hábitos: se ofrecen igual, sin marcar (CMP-D3).
+  const retirados = loQueSePuedeCompartir(estado({ habitos: { estado: 'RETIRADA', version: 2, renglones: null, hayHabitos: false } }), C_PAZ);
+  assert.deepEqual([de(retirados, `HABITS:${PAZ}`).ofrecido, de(retirados, `HABITS:${PAZ}`).preseleccionado], [true, false]);
   // Ya los comparte con Ruiz: a Paz, que llegó después (NOT_ASKED), se le ofrecen marcados aunque no haya hábitos todavía.
   const activa = estado({ habitos: { estado: 'ACTIVA', version: 2, renglones: [{ profesionalId: RUIZ, alcanceDeVinculoId: C_RUIZ, incluido: true, incluidoDesde: '2026-05-01T00:00:00.000Z' }, { profesionalId: GOMEZ, alcanceDeVinculoId: C_GOMEZ, incluido: false, incluidoDesde: null }], hayHabitos: false } });
   const items = loQueSePuedeCompartir(activa, null);

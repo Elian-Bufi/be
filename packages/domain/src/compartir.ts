@@ -8,11 +8,13 @@
  * a 012). Lo que sostiene:
  * - **qué se puede compartir** (`loQueSePuedeCompartir`): el tratamiento de los datos de salud (A3), la autorización del
  *   área (B2), lo de otras áreas (RES: el resumen y, si el área tiene plan, el plan vigente), la historia anterior de un
- *   área (HIA), los hábitos (HBT) y, desde DL-235, las fotos de chequeo (FCH, por profesional, nunca preseleccionadas).
- *   Cada cosa dice si hoy está dada, si se puede dar y si va preseleccionada;
+ *   área (HIA), los hábitos (HBT), desde DL-235 las fotos de chequeo (FCH, por profesional, nunca preseleccionadas) y,
+ *   desde DL-239, las fotos de tus comidas (la evidencia visual de DL-125, por componente de Nutrición, nunca
+ *   preseleccionada). Cada cosa dice si hoy está dada, si se puede dar y si va preseleccionada;
  * - **qué va preseleccionado** (CMP-D3): lo que la persona nunca decidió. Lo que retiró antes no vuelve preseleccionado;
  * - **qué depende de qué** (CMP-D4): lo de otras áreas, la historia anterior y los hábitos piden el A3 (como sus operaciones
- *   de siempre). La autorización del área, no (API-CON-02 no lo pide);
+ *   de siempre). La autorización del área, no (API-CON-02 no lo pide). Las fotos de tus comidas piden la autorización de
+ *   su área, como API-EVI-02 («B2 reforzado», DL-239);
  * - **qué escribe cada toque**: cada acto con su texto, su versión y su auditoría, como lo escribiría su operación de
  *   siempre, pero solo lo elegido (`renglonesAlCompartir`, `habitosAlCompartir`), sin extender en silencio lo que ya estaba.
  */
@@ -30,8 +32,14 @@ import { esAreaConPlan, type RenglonDeResumen } from './resumenes-compartidos';
  * sabe mostrar (`fotos` de `EstadoParaCompartir`), y **nunca va preseleccionada**: ni en la pantalla única al aceptar el
  * vínculo («Aceptar y compartir»), ni en «Compartir todo».
  */
-export const TIPOS_DE_LO_QUE_SE_COMPARTE = ['HEALTH_DATA', 'AREA_CONSENT', 'SUMMARY', 'PREVIOUS_HISTORY', 'HABITS', 'CHECK_IN_PHOTOS'] as const;
+export const TIPOS_DE_LO_QUE_SE_COMPARTE = ['HEALTH_DATA', 'AREA_CONSENT', 'SUMMARY', 'PREVIOUS_HISTORY', 'HABITS', 'CHECK_IN_PHOTOS', 'VISUAL_EVIDENCE'] as const;
 export type TipoDeLoQueSeComparte = (typeof TIPOS_DE_LO_QUE_SE_COMPARTE)[number];
+
+/**
+ * DL-239 · las que piden la autorización de su área (el B2 del mismo componente, vigente o elegido en el mismo toque): las
+ * fotos de tus comidas (`VISUAL_EVIDENCE`), como API-EVI-02. No piden el A3: API-EVI-02 tampoco.
+ */
+export const PIDEN_EL_B2: ReadonlySet<TipoDeLoQueSeComparte> = new Set(['VISUAL_EVIDENCE']);
 
 /**
  * Las que piden el A3 vigente (o elegido en el mismo toque), como API-RES-02, API-HIA-02 y API-HBT-03 (CMP-D4). Las fotos
@@ -41,9 +49,10 @@ export const PIDEN_EL_A3: ReadonlySet<TipoDeLoQueSeComparte> = new Set(['SUMMARY
 
 /**
  * Las que se pueden retirar una por una con API-CMP-03. El A3, el B2 y la historia anterior tienen su operación de siempre.
- * Las fotos de chequeo se retiran solo por acá (DL-235).
+ * Las fotos de chequeo se retiran solo por acá (DL-235). DL-239 (revisión del PR 396): las fotos de tus comidas también,
+ * desde «Quién ve qué», para que todo lo que se comparte se retire en un solo lugar (API-EVI-04 sigue igual).
  */
-export const SE_RETIRAN_CON_CMP: ReadonlySet<TipoDeLoQueSeComparte> = new Set(['SUMMARY', 'HABITS', 'CHECK_IN_PHOTOS']);
+export const SE_RETIRAN_CON_CMP: ReadonlySet<TipoDeLoQueSeComparte> = new Set(['SUMMARY', 'HABITS', 'CHECK_IN_PHOTOS', 'VISUAL_EVIDENCE']);
 
 /** Un componente de vínculo de la persona (también los terminados: dicen si hubo otro profesional antes en un área). */
 export interface ComponenteParaCompartir {
@@ -64,6 +73,20 @@ export interface TextosParaCompartir {
   readonly habitos: string;
   /** DL-235: el de las fotos de chequeo. Solo hace falta con `fotos.ofrecidas`. */
   readonly fotosDeChequeo?: string;
+  /** DL-239: el de las fotos de tus comidas (`EVIDENCIA_VISUAL`). Solo hace falta con `evidencia.ofrecida`. */
+  readonly evidenciaVisual?: string;
+}
+
+/**
+ * DL-239 · las fotos de tus comidas (la evidencia visual de DL-125, 08 §12.4), en la pantalla de los permisos: un acto por
+ * componente de Nutrición. Sin esto en el estado (un cliente que no la sabe mostrar en esta pantalla), no se lista ni
+ * cambia la versión de lo que se vio. El pedido puntual de siempre (API-EVI-01 y 02) sigue igual.
+ */
+export interface EvidenciaParaCompartir {
+  /** Si se lista: un cliente que declara `sharing-visual-evidence-1`. */
+  readonly ofrecida: boolean;
+  /** Los componentes de Nutrición con su acto vigente, y desde cuándo. */
+  readonly porComponente: ReadonlyMap<string, { readonly desde: string }>;
 }
 
 /**
@@ -117,6 +140,8 @@ export interface EstadoParaCompartir {
   readonly decisiones: DecisionesAnteriores;
   /** DL-235: las fotos de chequeo. Ausente, como apagada. */
   readonly fotos?: FotosParaCompartir;
+  /** DL-239: las fotos de tus comidas. Ausente, no se listan. */
+  readonly evidencia?: EvidenciaParaCompartir;
 }
 
 interface Base {
@@ -150,15 +175,17 @@ export type LoQueSeComparte =
   | (Base & { readonly tipo: 'PREVIOUS_HISTORY'; readonly componenteId: string; readonly profesionalId: string; readonly area: Alcance })
   | (Base & { readonly tipo: 'HABITS'; readonly profesionalId: string })
   /** DL-235: las fotos de chequeo, para un profesional. */
-  | (Base & { readonly tipo: 'CHECK_IN_PHOTOS'; readonly profesionalId: string });
+  | (Base & { readonly tipo: 'CHECK_IN_PHOTOS'; readonly profesionalId: string })
+  /** DL-239: las fotos de tus comidas, para el profesional de un componente de Nutrición. */
+  | (Base & { readonly tipo: 'VISUAL_EVIDENCE'; readonly componenteId: string; readonly profesionalId: string; readonly area: Alcance });
 
 // ─── Las claves ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 /** La forma de una clave (en minúsculas, como la da la API). */
-export const FORMA_DE_LA_CLAVE = new RegExp(`^(HEALTH_DATA|AREA_CONSENT:${UUID}|SUMMARY:${UUID}:(NUTRICION|ENTRENAMIENTO|ANTROPOMETRIA)|PREVIOUS_HISTORY:${UUID}|HABITS:${UUID}|CHECK_IN_PHOTOS:${UUID})$`);
+export const FORMA_DE_LA_CLAVE = new RegExp(`^(HEALTH_DATA|AREA_CONSENT:${UUID}|SUMMARY:${UUID}:(NUTRICION|ENTRENAMIENTO|ANTROPOMETRIA)|PREVIOUS_HISTORY:${UUID}|HABITS:${UUID}|CHECK_IN_PHOTOS:${UUID}|VISUAL_EVIDENCE:${UUID})$`);
 /** Las que se retiran con API-CMP-03. */
-export const FORMA_DE_LA_CLAVE_QUE_SE_RETIRA = new RegExp(`^(SUMMARY:${UUID}:(NUTRICION|ENTRENAMIENTO|ANTROPOMETRIA)|HABITS:${UUID}|CHECK_IN_PHOTOS:${UUID})$`);
+export const FORMA_DE_LA_CLAVE_QUE_SE_RETIRA = new RegExp(`^(SUMMARY:${UUID}:(NUTRICION|ENTRENAMIENTO|ANTROPOMETRIA)|HABITS:${UUID}|CHECK_IN_PHOTOS:${UUID}|VISUAL_EVIDENCE:${UUID})$`);
 
 export const claveDe = {
   datosDeSalud: (): string => 'HEALTH_DATA',
@@ -168,6 +195,8 @@ export const claveDe = {
   habitos: (profesionalId: string): string => `HABITS:${profesionalId}`,
   /** DL-235. */
   fotos: (profesionalId: string): string => `CHECK_IN_PHOTOS:${profesionalId}`,
+  /** DL-239: las fotos de tus comidas, por componente de Nutrición. */
+  evidencia: (componenteId: string): string => `VISUAL_EVIDENCE:${componenteId}`,
 };
 
 /** Lo que dice una clave, para tomar los cerrojos antes de leer (y para API-CMP-03). `null` si no tiene la forma. */
@@ -175,7 +204,7 @@ export function leerClave(
   clave: string,
 ):
   | { readonly tipo: 'HEALTH_DATA' }
-  | { readonly tipo: 'AREA_CONSENT' | 'PREVIOUS_HISTORY'; readonly componenteId: string }
+  | { readonly tipo: 'AREA_CONSENT' | 'PREVIOUS_HISTORY' | 'VISUAL_EVIDENCE'; readonly componenteId: string }
   | { readonly tipo: 'SUMMARY'; readonly profesionalId: string; readonly area: Alcance }
   | { readonly tipo: 'HABITS' | 'CHECK_IN_PHOTOS'; readonly profesionalId: string }
   | null {
@@ -184,6 +213,7 @@ export function leerClave(
   if (tipo === 'HEALTH_DATA') return { tipo: 'HEALTH_DATA' };
   if (tipo === 'AREA_CONSENT') return { tipo: 'AREA_CONSENT', componenteId: a! };
   if (tipo === 'PREVIOUS_HISTORY') return { tipo: 'PREVIOUS_HISTORY', componenteId: a! };
+  if (tipo === 'VISUAL_EVIDENCE') return { tipo: 'VISUAL_EVIDENCE', componenteId: a! };
   if (tipo === 'SUMMARY') return { tipo: 'SUMMARY', profesionalId: a!, area: b as Alcance };
   if (tipo === 'CHECK_IN_PHOTOS') return { tipo: 'CHECK_IN_PHOTOS', profesionalId: a! };
   return { tipo: 'HABITS', profesionalId: a! };
@@ -319,14 +349,15 @@ export function loQueSePuedeCompartir(e: EstadoParaCompartir, alAceptar: string 
     items.push({ tipo: 'PREVIOUS_HISTORY', clave: claveDe.historia(c.id), componenteId: c.id, profesionalId: c.profesionalId, area: c.alcance, dado, desde: dado ? (h?.desde ?? null) : null, ofrecido: !dado, preseleccionado: !dado && h === undefined, textoId: e.textos.historiaAnterior });
   }
 
-  // Los hábitos (HBT), por profesional, «si corresponde» (CMP-D5): si la persona ya los comparte, o si tiene hábitos.
+  // Los hábitos (HBT, que incluyen el registro diario), por profesional. DL-239: se ofrecen **siempre**, también a quien
+  // todavía no cargó ninguno (antes, CMP-D5, solo si ya tenía o ya los compartía): la autorización es por profesional, no
+  // por versión, y vale para lo que cargue después, como en API-HBT-03.
   for (const p of este ? [este.profesionalId] : unicos(comps.map((c) => c.profesionalId)).sort()) {
     const suyos = comps.filter((c) => c.profesionalId === p).map((c) => ({ alcanceDeVinculoId: c.id, alcance: c.alcance, estado: c.estado as 'ACEPTADO' | 'PAUSADO' }));
     if (suyos.length === 0) continue;
     const como = e.habitos.estado === 'ACTIVA' ? comoLosRecibe(suyos, p, e.habitos.renglones) : { sharing: 'DOES_NOT_RECEIVE' as const, sharedSince: null };
     const dado = como.sharing === 'RECEIVES';
-    const ofrecido = !dado && (e.habitos.estado === 'ACTIVA' || e.habitos.hayHabitos);
-    if (!dado && !ofrecido) continue;
+    const ofrecido = !dado;
     // Lo retirado o un «no» (también de una versión anterior a un retiro de todo) no vuelve marcado (CMP-D3).
     const preseleccionado = ofrecido && (e.habitos.estado === 'NUNCA' || (e.habitos.estado === 'ACTIVA' && como.sharing === 'NOT_ASKED')) && !decidioSobreLosHabitos(e, p, vivosIds);
     items.push({ tipo: 'HABITS', clave: claveDe.habitos(p), profesionalId: p, dado, desde: dado ? como.sharedSince : null, ofrecido, preseleccionado, textoId: e.textos.habitos });
@@ -346,6 +377,22 @@ export function loQueSePuedeCompartir(e: EstadoParaCompartir, alAceptar: string 
       const habilitado = fotos.profesionales === null || fotos.profesionales.has(p);
       if (!dado && !habilitado) continue;
       items.push({ tipo: 'CHECK_IN_PHOTOS', clave: claveDe.fotos(p), profesionalId: p, dado, desde: dado ? (ultima?.desde ?? null) : null, ofrecido: !dado && habilitado, preseleccionado: false, textoId: e.textos.fotosDeChequeo });
+    }
+  }
+
+  // DL-239 · las fotos de tus comidas (la evidencia visual de DL-125), por componente de Nutrición: a un cliente que las
+  // sabe mostrar acá. Como las fotos de chequeo, **nunca preseleccionadas**. Se ofrecen con el vínculo aceptado y su
+  // autorización del área a la vista (vigente, o para dar en este mismo toque): API-EVI-02 la pide.
+  const evidencia = e.evidencia;
+  if (evidencia?.ofrecida && e.textos.evidenciaVisual) {
+    for (const c of este ? [este] : comps) {
+      if (c.alcance !== 'NUTRICION') continue;
+      const vigente = evidencia.porComponente.get(c.id);
+      const dado = vigente !== undefined;
+      const conSuArea = items.some((i) => i.tipo === 'AREA_CONSENT' && i.componenteId === c.id);
+      const ofrecido = !dado && c.estado === 'ACEPTADO' && conSuArea;
+      if (!dado && !ofrecido) continue;
+      items.push({ tipo: 'VISUAL_EVIDENCE', clave: claveDe.evidencia(c.id), componenteId: c.id, profesionalId: c.profesionalId, area: c.alcance, dado, desde: vigente?.desde ?? null, ofrecido, preseleccionado: false, textoId: e.textos.evidenciaVisual });
     }
   }
   return items;
@@ -383,6 +430,8 @@ export function versionDeLoQueSeComparte(e: EstadoParaCompartir): string {
     ...ordenadas([...e.historia.entries()].map(([id, h]) => `hia:${id}:${h.version}`)),
     // DL-235: solo con las fotos ofrecidas. Apagadas (o un cliente que no las conoce), la versión es la de siempre.
     ...(e.fotos?.ofrecidas ? ordenadas([...e.fotos.porProfesional.entries()].map(([id, f]) => `fch:${id}:${f.version}`)) : []),
+    // DL-239: lo mismo con las fotos de tus comidas: sin listarlas, la versión es la de siempre.
+    ...(e.evidencia?.ofrecida ? ordenadas([...e.evidencia.porComponente.entries()].map(([id, v]) => `evi:${id}:${v.desde}`)) : []),
   ];
   return `p${hashCorto(partes.join('|'))}`;
 }
@@ -395,10 +444,20 @@ function conElA3(items: readonly LoQueSeComparte[], elegidas: ReadonlySet<string
   return a3?.dado === true || elegidas.has(claveDe.datosDeSalud());
 }
 
-/** Si una cosa se puede elegir con lo demás que está elegido (lo que pide el A3, solo con el A3). */
+/** DL-239 · si con esta elección hay autorización del área de ese componente: vigente, o elegida en el mismo toque. */
+function conElB2(items: readonly LoQueSeComparte[], elegidas: ReadonlySet<string>, componenteId: string): boolean {
+  const b2 = items.find((i) => i.tipo === 'AREA_CONSENT' && i.componenteId === componenteId);
+  return b2?.dado === true || elegidas.has(claveDe.area(componenteId));
+}
+
+/**
+ * Si una cosa se puede elegir con lo demás que está elegido: lo que pide el A3, solo con el A3; lo que pide la autorización
+ * de su área (DL-239), solo con ella.
+ */
 export function sePuedeElegir(items: readonly LoQueSeComparte[], elegidas: ReadonlySet<string>, clave: string): boolean {
   const item = items.find((i) => i.clave === clave);
   if (!item || !item.ofrecido) return false;
+  if (item.tipo === 'VISUAL_EVIDENCE' && !conElB2(items, elegidas, item.componenteId)) return false;
   return !PIDEN_EL_A3.has(item.tipo) || conElA3(items, elegidas);
 }
 
@@ -430,6 +489,8 @@ export type ResultadoDeLaEleccion =
   | { readonly ok: false; readonly motivo: 'NO_DISPONIBLE'; readonly issues: readonly { readonly code: string; readonly path: string }[] }
   | { readonly ok: false; readonly motivo: 'FALTA_EL_TEXTO'; readonly issues: readonly { readonly code: string; readonly path: string }[] }
   | { readonly ok: false; readonly motivo: 'SIN_EL_A3' }
+  /** DL-239: las fotos de tus comidas sin la autorización de su área, como API-EVI-02 (422 RELATIONSHIP_NOT_READY_FOR_CONSENT). */
+  | { readonly ok: false; readonly motivo: 'SIN_EL_B2' }
   | { readonly ok: false; readonly motivo: 'TEXTO_VIEJO' };
 
 /**
@@ -447,6 +508,7 @@ export function revisarLaEleccion(items: readonly LoQueSeComparte[], claves: rea
   const elegidas = new Set(claves);
   const elegidos = items.filter((i) => elegidas.has(i.clave));
   if (elegidos.some((i) => PIDEN_EL_A3.has(i.tipo)) && !conElA3(items, elegidas)) return { ok: false, motivo: 'SIN_EL_A3' };
+  if (elegidos.some((i) => i.tipo === 'VISUAL_EVIDENCE' && !conElB2(items, elegidas, i.componenteId))) return { ok: false, motivo: 'SIN_EL_B2' };
   const vigentes = new Set(items.filter((i) => i.ofrecido).map((i) => i.textoId));
   if (textosAceptados.some((t) => !vigentes.has(t))) return { ok: false, motivo: 'TEXTO_VIEJO' };
   const aceptados = new Set(textosAceptados);

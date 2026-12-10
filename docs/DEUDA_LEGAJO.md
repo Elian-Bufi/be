@@ -11270,6 +11270,23 @@ informe de la revisión. «Son imágenes del cuerpo, el dato más sensible que g
   foto con su texto alternativo y la retirada dicha en texto; colores de los tokens. Una entrada mínima en Antropometría
   («Fotos de chequeo», `vista=fotos`) aparece solo si la persona se las compartió. El informe de la revisión lo puede
   sumar con `useFotosParaComparar` y su botón en `acciones`.
+- **En el informe de revisión** (pedido de Dirección del 2026-12-10: las fotos reales, comparables y con cortina). El
+  proveedor del informe (`FotosDeChequeoParaElInforme`, DL-236) lee los chequeos reales con la misma decisión que
+  API-FCH-05 y 06: el interruptor por profesional, el PDP en algún área y el permiso ACTIVO, con el cerrojo de las fotos.
+  - Sin cualquiera de las tres, es lo mismo que no tener chequeos (punto 2). Registrar un hallazgo con fotos da
+    REPORT_PHOTO_NOT_SHARED, y en la lectura se ve «no disponible».
+  - Una foto borrada dice «foto retirada» (punto 3), nunca otra foto.
+  - Cada ruta que da la lectura (API-INF-05, 06 o 07) queda en la auditoría, una por foto, y cada entrega (API-FCH-07),
+    también.
+  - En el armado, «Fotos» suma un hallazgo con el mismo comparador. Elige la pose, los dos chequeos y si van lado a lado
+    o con la cortina.
+  - En la presentación y en el PDF, las fotos se bajan con la sesión (un blob, que se muestra como data URL) y nunca con
+    `<img src>` contra la API. En la presentación van como las eligió el profesional; en el PDF, lado a lado.
+  - Vencen con su enlace: a los 14 minutos se vuelve a leer el informe.
+  - En el recap no van (DL-237, regla 3).
+  - Lo prueban la integración (`informe-de-revision.int-spec.ts`, con fotos reales), el website
+    (`informe-fotos.test.mjs`) y un recorrido de navegador fuera de la CI (`--solo informeConFotos`), con sus
+    capturas.
 - **Pruebas.** Dominio (`fotos-de-chequeo.test.ts`), integración (`fotos-de-chequeo.int-spec.ts`: apagada no se ve nada,
   el permiso aparte y sin marcar, un profesional sin permiso no recibe nada, retirar corta, borrar borra el archivo, la
   ruta vence, los avisos no llevan fotos, el cierre las borra), website (`fotos-de-chequeo.test.mjs`) y APK
@@ -11502,3 +11519,114 @@ sin filtrar, las que más usa el profesional arriba.
 el mismo buscador (por palabras) y la misma pieza de filtros que el cajón del plan. Los filtros viven en la dirección, con
 parámetros simples (`q`, `tipo`, `contiene` y `sin` con su nombre, `proteina`, `kcal-desde`, `kcal-hasta` y
 `orden=siempre`): abrir una receta, volver, cambiar de pestaña o recargar los conserva.
+
+---
+
+## DL-239 — Los permisos del vínculo, juntos: un flujo corto al aceptar, qué pasa sin cada uno y las fotos de tus comidas
+
+**Prioridad:** alta (pedido de Dirección del 2026-12-10) · DL-176 (compartir: la familia CMP y la pantalla única) ·
+DL-125 (la evidencia visual, 08 §12.4) · DL-165 D-9 (los hábitos y el registro diario) · DL-235 (las fotos de chequeo) ·
+10-B04 (aceptar el vínculo es un toque aparte) · Ley 25.326 art. 5 · **Estado:** programada en `app/permisos-juntos`,
+sobre main (con DL-235 ya integrada), sin integrar · a ratificar por Dirección.
+
+**Qué pidió Dirección.** Que todos los permisos del vínculo estén juntos, en un flujo corto e intuitivo, justo después de
+aceptar al profesional; que se diga qué pasa si no se dan; y que lo de los formularios se pueda aceptar antes de que el
+profesional pida nada.
+
+**Lo programado.**
+- **La pantalla de siempre, enseguida.** Aceptar el vínculo sigue siendo un toque aparte (10-B04); la pantalla de los
+  permisos (API-CMP-01 y 02) aparece enseguida, como ya pasaba por Vínculos y por la invitación.
+- **Los hábitos, siempre.** Se ofrecen también a quien todavía no cargó ninguno (antes, CMP-D5, solo si ya tenía o ya los
+  compartía). La autorización es por profesional y no por versión: vale para lo que cargue después, y cubre el registro
+  diario (que lee la misma autorización). Lo que viene marcado no cambia: marcado si nunca decidió nada, sin marcar si lo
+  retiró o dijo «Ahora no».
+- **Los formularios.** No tienen un permiso propio: dependen del consentimiento de datos de salud y de la autorización del
+  área. El renglón del área lo dice: «Incluye responder los formularios que te mande …».
+- **Qué pasa sin cada cosa.** Cada casilla desmarcada dice «Sin esto, … no puede …» con lo concreto (`COPY_COMPARTIR.sinEsto`).
+  Lo ofrecido que queda sin marcar también se ve en la lista corta, en «Lo que no compartís por ahora», con su línea.
+- **El aviso de trabajo.** Si queda afuera el consentimiento de datos de salud o la autorización del área, un aviso dice
+  que el profesional todavía no va a poder trabajar con tus datos, qué falta y el lugar real para hacerlo después: lo
+  del área, en el vínculo; el consentimiento de datos de salud, en Privacidad («Quién ve qué» no cambia ninguno de los
+  dos). El aviso trae «Compartir lo que falta», que abre esta misma pantalla de permisos para ese vínculo. «Ahora no»
+  primero muestra ese aviso, con «Compartir lo que falta» y «Seguir sin compartir»; si no falta nada para trabajar, sale
+  como antes.
+- **Las fotos de tus comidas** (la evidencia visual de DL-125, la foto de «Comí algo diferente») se suman a la pantalla
+  en los vínculos de Nutrición, **nunca marcadas**, como las fotos de chequeo. Se escriben en la misma transacción de
+  API-CMP-02, después del B2, como las dejaría API-EVI-02 (el acto con su texto, su hash, su hecho y su auditoría; la
+  misma función, `registrarEvidenciaVisual`). Piden la autorización del área, vigente o elegida en el mismo toque (si no,
+  422 RELATIONSHIP_NOT_READY_FOR_CONSENT); no piden el A3, como API-EVI-02. Se listan solo a un cliente que declara
+  `sharing-visual-evidence-1` (la APK nueva): la anterior valida la respuesta con una unión estricta, y sin la capacidad
+  no cambia nada, tampoco la versión. El pedido puntual de `evidencia-visual.tsx` sigue para quien no la dio, y se retira
+  como siempre (API-EVI-04).
+- **Del lado del profesional.** El aviso genérico de la ficha sin acceso dice ahora qué falta, con lo que el acceso actual
+  ya le muestra de cada área: la autorización pendiente o retirada, con el nombre del área; con la autorización dada y sin
+  acceso, que «puede faltar» el consentimiento de datos de salud, sin afirmarlo (una suspensión se ve igual, UC-I02 E05).
+  Las fotos de chequeo no se nombran (DL-235, punto 2).
+- **Para el website.** Las reglas y los textos están en el dominio (`permisos-del-vinculo.ts`: la línea de cada cosa,
+  «Sin esto», qué se puede marcar y por qué no, y el aviso de trabajo; `copy-compartir.ts`; `sinAccesoPorAhoraPorque` en
+  `copy-vinculo.ts`), para que la pantalla de la web diga lo mismo.
+- **Pruebas.** Dominio (`permisos-del-vinculo.test.ts`, TEST-PVJ-001 a 010; `compartir.test.ts`, TEST-CMP-005),
+  integración (`compartir.int-spec.ts`: TEST-PVJ-020, los hábitos dados antes de cargar ninguno; TEST-PVJ-021, la
+  evidencia en el mismo toque, sin marcar y con su área) y APK (`compartir-en-el-telefono.test.ts`, TEST-PVJ-040).
+
+**De la revisión del PR 396.**
+- **Las fotos de tus comidas se retiran desde «Quién ve qué».** Tienen su interruptor debajo del profesional, como lo
+  demás que se comparte, y se retiran por API-CMP-03 (`revocarEvidenciaVisual`, lo mismo que hace API-EVI-04: el acto
+  pasa a REVOCADO con su hecho). Así todo lo que se comparte se da y se retira en un solo lugar.
+- **El texto de los hábitos, propuesta 2.** La pantalla dice que los hábitos incluyen el registro diario y que valen para
+  lo que se cargue después, y «la mostrada es la aceptada». Por eso `habitos-compartidos-2026-12-propuesta-2` es la 1
+  con solo esos dos párrafos agregados, y la sucede (migración 20261210120000). La pantalla y «Mis hábitos» ofrecen la 2;
+  la 1 queda como historia y no hereda aceptaciones.
+- **El texto de la evidencia, de la base.** `leerLoQueSeComparte` lo lee como el B2 (la cabeza de su cadena), el mismo
+  que compara API-CMP-02. Una versión nueva en la base no deja un 409 en bucle.
+- **El aviso lleva al lugar real.** «Quién ve qué» no cambia ni el A3 ni el B2. El aviso trae «Compartir lo que falta»,
+  que abre esta misma pantalla de permisos para ese vínculo.
+
+**A ratificar por Dirección.**
+1. Los hábitos ofrecidos siempre, y marcados como hoy (si nunca decidió nada).
+2. Las fotos de tus comidas en la pantalla, sin marcar, solo en Nutrición y detrás de la capacidad de la APK nueva.
+3. «Ahora no» con un paso de aviso antes de salir (un toque más, para que quede claro qué pasa).
+4. El texto del profesional sin acceso: «puede faltar» el consentimiento de datos de salud.
+
+---
+
+## DL-241 — La toma por método: el método manda, el registro de una vez y qué falta para repartir el peso
+
+**Origen.** Críticas 8, 9 y 10 de Elián (2026-12-10) sobre la toma del website (`/pro`, Antropometría), con la maqueta
+«Toma» (`4eL8yHfL7bcwCitEcTXgbP`). Antes, «Suma de 6 pliegues (ISAK)» daba solo la suma, y para tener el % de grasa, el
+desglose o el somatotipo había que sumar cada cálculo aparte.
+
+**Qué se hizo.**
+- **El método manda (crítica 10).** Un método es un paquete de los programas de resultado que ya existen (DL-200,
+  `PAQUETES_DE_MEDICION` en `packages/domain/src/paquetes-de-medicion.ts`): no hay fórmulas nuevas ni se tocó ninguna, ni
+  los oráculos. Básico, sin pliegues (RFM, IMC, cintura/cadera, cintura/talla, conicidad); ISAK 6 pliegues (suma de 6,
+  Yuhasz-Carter con la masa grasa y la libre de grasa, IMC); ISAK 8 pliegues (lo del de 6, más la suma de 8); Perfil ISAK
+  completo (las sumas, Yuhasz-Carter, Kerr en cinco componentes, el somatotipo, el IMC y los índices de cintura); y los otros
+  métodos de % de grasa sueltos (Durnin y Womersley, Jackson y Pollock 3 y 7, Faulkner, BAI, Deurenberg). Cada tarjeta dice
+  «Medís · N» y «Te da». Lo que mide es la unión de lo que piden sus programas; el método se guarda en la dirección como sus
+  programas (`metodos=`), así que todo lo de antes sigue igual y una elección ajustada a mano no coincide con ningún método.
+- **La figura y «Fuera de la figura»** muestran solo lo que pide el método, con el contador «18 de 21 medidas del método ·
+  faltan 3: …» y lo que falta en ámbar (una píldora «Falta» y el borde del campo).
+- **«Lo que vas a obtener»**, debajo: cada cálculo del método, «Listo» o con lo que le falta. Al registrar se calcula lo que
+  alcanza («Al registrar se calcula lo que alcanza: 4 de 8.»). Abajo, «Ajustar cálculos», plegado: la elección por cálculo
+  de antes, para sumar o sacar a mano (y el fraccionamiento en cuatro componentes).
+- **El orden y el registro (crítica 8).** El método arriba; la figura; debajo, «Fuera de la figura» y «Datos de la toma»;
+  después, lo que vas a obtener. «Registrar la toma» es el botón principal y guarda y registra de una vez, también sin un
+  borrador previo; «Guardar borrador» queda secundario. Si el registro falla después de crear el borrador, la pantalla lo
+  trae, para que reintentar no cree otro.
+- **Tokens `--aviso-texto`, `--aviso-fondo` y `--aviso-borde`**, en Claro y en Azul noche, con sus pares en
+  `scripts/contraste.test.cjs` (texto 4,5:1 y borde 3:1).
+- **Qué falta para repartir el peso (crítica 9).** En el Resumen de Antropometría y en la tarjeta del área, en lugar de
+  «Ninguna toma del período tiene un método que reparta el peso»: «La toma del 10 dic no tiene un método que reparta el
+  peso: elegí uno, como Perfil ISAK completo; le faltan …», con «Ir a la toma». Las dos lecturas piden también las medidas
+  de Kerr para poder decirlo.
+
+**Las tomas viejas** quedan como están. **Aplicar un método a una toma ya registrada** entra sin pisar el solo agregar: la
+toma registrada ya muestra cada método que da algo con sus medidas (DL-200) y «Guardar en la historia» suma resultados como
+cálculos nuevos, sin tocar lo medido. Lo que no se hizo: elegir un método entero desde la toma registrada (hoy se ve método
+por método); queda para una tanda siguiente si Elián lo pide.
+
+**A ratificar por Dirección.**
+1. Los cuatro métodos y lo que da cada uno; el Perfil ISAK completo pide lo que piden Kerr y el somatotipo (27 medidas en
+   hombres, más que las 21 de la maqueta, porque Kerr pide 9 perímetros, 6 diámetros y la talla sentado).
+2. El Perfil ISAK completo como el método que se propone para repartir el peso.

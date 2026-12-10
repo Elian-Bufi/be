@@ -19,9 +19,21 @@
  *   pantalla aparece enseguida. Sin un componente (`vinculoId` nulo), es la de «Compartir todo con tus profesionales».
  * - Si después de compartir sigue faltando el tratamiento de datos de salud (porque se desmarcó), abajo va el último paso,
  *   con el mismo bloque de Privacidad (`PasoQueFaltaParaElAcceso`).
+ *
+ * DL-239 (pedido de Dirección del 2026-12-10): **todos los permisos del vínculo, juntos**, enseguida de aceptarlo.
+ * - Se suman las fotos de tus comidas (la evidencia visual de DL-125) en los vínculos de Nutrición, sin marcar, como las
+ *   fotos de chequeo; los hábitos (con el registro diario) se ofrecen siempre, aunque todavía no haya ninguno; y el renglón
+ *   del área dice que incluye responder los formularios.
+ * - Lo que queda sin marcar está a la vista, con lo que pasa sin cada cosa («Sin esto, … no puede …»).
+ * - Si queda afuera lo que hace falta para trabajar (el A3 o el área), un aviso dice que el profesional todavía no va a
+ *   poder trabajar con tus datos y el lugar real para hacerlo después: lo del área en el vínculo y el A3 en Privacidad
+ *   («Quién ve qué» no cambia ninguno de los dos, corrección de la revisión del PR 396). El aviso trae «Compartir lo que
+ *   falta», que abre esta misma pantalla de permisos para ese vínculo. «Ahora no» primero muestra ese aviso, con
+ *   «Compartir lo que falta» y «Seguir sin compartir».
+ * Las reglas y los textos son del dominio (`permisos-del-vinculo.ts`), los mismos del website.
  */
-import { COPY, COPY_COMPARTIR as C, COPY_VINCULO, type DetalleDeVinculoResponse, type Resultado } from '@be/domain';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { COPY, COPY_COMPARTIR as C, COPY_VINCULO, avisoDeAhoraNo, avisoSinTrabajar, faltaParaTrabajar, type DetalleDeVinculoResponse, type Resultado } from '@be/domain';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { api } from '../api';
 import { LoQueSeComparte, LoQueYaSeComparte, SalidasDelRechazo, TextosCompletos } from '../compartir';
 import { lineaDe, marcadasAlEntrar, partesDeLaPropuesta, pedidoDelToque, rechazoDelToque, textoDelBoton, textosParaLeer, type Propuesta, type RechazoDelToque } from '../compartir-en-el-telefono';
@@ -37,7 +49,15 @@ type Carga =
   | { readonly tipo: 'no-revelable' }
   | { readonly tipo: 'error'; readonly sinConexion: boolean }
   | { readonly tipo: 'listo'; readonly propuesta: Propuesta; readonly vinculo: Vinculo | null };
-type Acto = { readonly tipo: 'libre' } | { readonly tipo: 'enviando' } | { readonly tipo: 'fallo'; readonly rechazo: RechazoDelToque } | { readonly tipo: 'hecho'; readonly lineas: readonly string[] };
+type AvisoSinTrabajar = NonNullable<ReturnType<typeof avisoSinTrabajar>>;
+type Acto =
+  | { readonly tipo: 'libre' }
+  | { readonly tipo: 'enviando' }
+  | { readonly tipo: 'fallo'; readonly rechazo: RechazoDelToque }
+  /** DL-239: con lo que quedó afuera para trabajar (el área; el A3 lo dice `PasoQueFaltaParaElAcceso`), o `null`. */
+  | { readonly tipo: 'hecho'; readonly lineas: readonly string[]; readonly aviso: AvisoSinTrabajar | null }
+  /** DL-239: tocó «Ahora no» y falta algo para trabajar: el aviso, antes de salir. */
+  | { readonly tipo: 'ahora-no'; readonly aviso: AvisoSinTrabajar };
 
 const noRevelable = (r: Resultado<unknown>) => !r.ok && r.tipo === 'API' && r.codigo === 'RESOURCE_NOT_FOUND';
 const sinConexion = (r: Resultado<unknown> | null) => r !== null && !r.ok && r.tipo === 'RED';
@@ -95,6 +115,19 @@ export function PantallaDeConsentimiento({
     void cargar();
   };
 
+  const nombreDelVinculo = carga.tipo === 'listo' ? (carga.vinculo?.professional.displayName ?? null) : null;
+
+  /** DL-239: «Ahora no» avisa primero qué pasa, si falta algo para trabajar; si no falta nada, sale como siempre. */
+  function ahoraNo(p: Propuesta) {
+    const aviso = avisoDeAhoraNo(p.items, nombreDelVinculo);
+    if (aviso) {
+      setActo({ tipo: 'ahora-no', aviso });
+      subir();
+      return;
+    }
+    irAlVinculo();
+  }
+
   async function compartir(p: Propuesta) {
     if (enCurso.current || marcadas.size === 0) return;
     enCurso.current = true;
@@ -103,13 +136,26 @@ export function PantallaDeConsentimiento({
     enCurso.current = false;
     intento.registrar(r);
     if (r.ok) {
-      setActo({ tipo: 'hecho', lineas: p.items.filter((i) => marcadas.has(i.key)).map(lineaDe) });
+      // Si quedó afuera el área de algún profesional, se dice; el A3 que falta lo resuelve el último paso de abajo.
+      const falta = faltaParaTrabajar(p.items, marcadas);
+      const aviso = falta && falta.areas.length > 0 ? avisoSinTrabajar(p.items, new Set([...marcadas, 'HEALTH_DATA']), nombreDelVinculo) : null;
+      setActo({ tipo: 'hecho', lineas: p.items.filter((i) => marcadas.has(i.key)).map(lineaDe), aviso });
       subir();
       return;
     }
     if (sesionPerdida(r)) return;
     setActo({ tipo: 'fallo', rechazo: rechazoDelToque(r) });
   }
+
+  /**
+   * DL-239 · «Compartir lo que falta»: esta misma pantalla de permisos, para el vínculo al que le falta el área. Si es este
+   * (o solo falta el A3), se vuelve a leer y se muestra de nuevo; si es otro (desde «Compartir todo»), se abre la suya.
+   */
+  const abrirLosPermisos = (aviso: AvisoSinTrabajar) => {
+    const otro = aviso.vinculos.find((id) => id !== vinculoId);
+    if (vinculoId === null && otro) return ir({ nombre: 'consentimiento', vinculoId: otro });
+    actualizar();
+  };
 
   // El vínculo reemplaza a esta pantalla: si se llegó desde ese vínculo, se vuelve a él; si no, hereda el origen.
   const irAlVinculo = () => (vinculoId ? ir({ nombre: 'vinculo', id: vinculoId }, 'reemplazar') : volver());
@@ -132,7 +178,26 @@ export function PantallaDeConsentimiento({
           {vinculoId ? <Boton texto={C.verVinculo} onPress={irAlVinculo} /> : null}
           <Boton texto={C.irAQuienVeQue} tipo="secundario" onPress={irAQuienVeQue} />
         </Aviso>
+        {acto.aviso ? (
+          <AvisoDeTrabajo aviso={acto.aviso}>
+            <Boton texto={C.sinTrabajar.compartirLoQueFalta} onPress={() => acto.aviso && abrirLosPermisos(acto.aviso)} />
+          </AvisoDeTrabajo>
+        ) : null}
         <PasoQueFaltaParaElAcceso token={token} sesionPerdida={sesionPerdida} irAPrivacidad={irAPrivacidad} />
+      </>
+    );
+  }
+
+  if (acto.tipo === 'ahora-no') {
+    return (
+      <>
+        <Titulo>{titulo}</Titulo>
+        {aceptado}
+        <AvisoDeTrabajo aviso={acto.aviso}>
+          {/* Vuelve a esta pantalla, con lo que estaba elegido: es la de los permisos de este vínculo. */}
+          <Boton texto={C.sinTrabajar.compartirLoQueFalta} onPress={() => setActo({ tipo: 'libre' })} />
+          <Boton texto={C.ahoraNoAviso.seguir} tipo="secundario" onPress={irAlVinculo} />
+        </AvisoDeTrabajo>
       </>
     );
   }
@@ -159,6 +224,8 @@ export function PantallaDeConsentimiento({
   const avisosDelPerfil = p.items.flatMap((i) => (i.kind === 'AREA_CONSENT' && i.offered ? [{ key: i.key, nombre: i.professional.displayName, aviso: i.profileNotice }] : []));
   const enviando = acto.tipo === 'enviando';
   const rechazo = acto.tipo === 'fallo' ? acto.rechazo : null;
+  // DL-239: con lo marcado ahora, si el profesional todavía no va a poder trabajar (cambia al tocar cada casilla).
+  const avisoConLoMarcado = avisoSinTrabajar(p.items, marcadas, nombreDelVinculo);
 
   return (
     <>
@@ -195,6 +262,7 @@ export function PantallaDeConsentimiento({
 
           {marcadas.size > 0 ? <Parrafo>{C.alTocar}</Parrafo> : null}
           <TextosCompletos textos={textosParaLeer(p, marcadas)} />
+          {avisoConLoMarcado ? <AvisoDeTrabajo aviso={avisoConLoMarcado} /> : null}
 
           {rechazo ? <SalidasDelRechazo rechazo={rechazo} actualizar={actualizar} irAPrivacidad={irAPrivacidad} /> : null}
           {!rechazo?.actualizar ? (
@@ -208,9 +276,21 @@ export function PantallaDeConsentimiento({
           {!eligiendo ? <Boton texto={C.elegir} tipo="secundario" onPress={() => setEligiendo(true)} deshabilitado={enviando} /> : null}
           {/* CMP-D8 (DL-176), ratificado el 19/11: «Ahora no» es un botón a la vista, como «Elegir qué compartir», y no un
               enlace chico: el consentimiento es libre (Ley 25.326, art. 5) si decir que no está tan a mano como decir que sí. */}
-          <Boton texto={C.ahoraNo} tipo="secundario" onPress={irAlVinculo} deshabilitado={enviando} />
+          <Boton texto={C.ahoraNo} tipo="secundario" onPress={() => ahoraNo(p)} deshabilitado={enviando} />
         </>
       )}
     </>
+  );
+}
+
+/** DL-239 · el aviso de que el profesional todavía no va a poder trabajar con tus datos: qué falta y el camino. */
+function AvisoDeTrabajo({ aviso, children }: { aviso: AvisoSinTrabajar; children?: ReactNode }) {
+  return (
+    <Aviso tipo="info" titulo={aviso.titulo}>
+      {aviso.lineas.map((l) => (
+        <Parrafo key={l}>{l}</Parrafo>
+      ))}
+      {children}
+    </Aviso>
   );
 }

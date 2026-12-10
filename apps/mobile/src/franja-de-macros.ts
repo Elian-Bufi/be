@@ -103,3 +103,12 @@ export function columnasDeLaFranja(anchoDisponible: number, escala: number, celd
   const candidatas: readonly (1 | 2 | 4)[] = escala >= ESCALA_PARA_DOS_POR_DOS ? [2, 1] : [4, 2, 1];
   return candidatas.find((c) => c * necesario <= anchoDisponible) ?? 1;
 }
+
+/**
+ * Crítica de Elián del 10/12: lo que aporta una opción en una sola línea compacta, para «Detalle de la comida» («529 kcal
+ * · 30,0 g P · …»), y lo que lee el lector de pantalla, con las palabras enteras.
+ */
+export function lineaDeMacros(nutrientes: Parameters<typeof celdasDeLaFranja>[0]): { readonly texto: string; readonly paraLeer: string } {
+  const celdas = celdasDeLaFranja(nutrientes);
+  return { texto: celdas.map((c) => c.abreviado).join(' · '), paraLeer: celdas.map((c) => c.paraLeer).join(', ') };
+}

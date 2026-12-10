@@ -396,7 +396,7 @@ import {
   MisFotosDeChequeoResponseSchema,
 } from './contratos-fotos-de-chequeo';
 import { LIMITES_DE_FOTOS_DE_CHEQUEO } from './fotos-de-chequeo';
-import { CAPACIDAD_FOTOS_DE_CHEQUEO } from './compatibilidad-de-clientes';
+import { CAPACIDAD_EVIDENCIA_AL_COMPARTIR, CAPACIDAD_FOTOS_DE_CHEQUEO } from './compatibilidad-de-clientes';
 import {
   AsociarImagenDeEjercicioRequestSchema,
   EjercicioPropioResponseSchema,
@@ -4158,7 +4158,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'get',
     ruta: '/me/sharing-proposal',
     resumen:
-      `Lo que la persona puede compartir y lo que ya comparte, cada cosa con su clave, si está dada (y desde cuándo), si se puede dar ahora, si la pantalla única la trae marcada y el texto que se acepta: el tratamiento de sus datos de salud (A3), la autorización de acceso a cada área (B2, con el aviso del perfil del profesional), el resumen y el plan vigente de cada área para cada uno de sus otros profesionales (el resumen solo, en Antropometría), la historia anterior de un área (solo si antes hubo otro profesional en ella) y los hábitos (si ya los comparte o tiene hábitos). Lo que nunca decidió va marcado; lo que retiró antes, no. Con relationshipId, solo lo que toca a ese componente de vínculo (la pantalla al aceptarlo): lo de las otras áreas para ese profesional y lo de su área para los demás; uno terminado no tiene nada para dar. La versión (version) va en API-CMP-02. Los textos son los vigentes, con su hash; algunos son propuestas (PENDING_APPROVAL). No pide el A3: retirar tiene que poder hacerse siempre. Un componente ajeno o inexistente, 404. DL-235 (ratificada por Dirección el 2026-12-10): con la función de las fotos de chequeo prendida (BE_FOTOS_DE_CHEQUEO) y a un cliente que declara la capacidad ${CAPACIDAD_FOTOS_DE_CHEQUEO}, suma por profesional las fotos de chequeo (CHECK_IN_PHOTOS), con su permiso y su texto propios: pide el A3 y nunca va marcado, ni siquiera al aceptar el vínculo. A quien no declara la capacidad, nada cambia (tampoco la versión).`,
+      `Lo que la persona puede compartir y lo que ya comparte, cada cosa con su clave, si está dada (y desde cuándo), si se puede dar ahora, si la pantalla única la trae marcada y el texto que se acepta: el tratamiento de sus datos de salud (A3), la autorización de acceso a cada área (B2, con el aviso del perfil del profesional), el resumen y el plan vigente de cada área para cada uno de sus otros profesionales (el resumen solo, en Antropometría), la historia anterior de un área (solo si antes hubo otro profesional en ella) y los hábitos (DL-239: siempre, también a quien todavía no cargó ninguno; incluyen el registro diario y valen para lo que cargue después). Lo que nunca decidió va marcado; lo que retiró antes, no. Con relationshipId, solo lo que toca a ese componente de vínculo (la pantalla al aceptarlo): lo de las otras áreas para ese profesional y lo de su área para los demás; uno terminado no tiene nada para dar. La versión (version) va en API-CMP-02. Los textos son los vigentes, con su hash; algunos son propuestas (PENDING_APPROVAL). No pide el A3: retirar tiene que poder hacerse siempre. Un componente ajeno o inexistente, 404. DL-235 (ratificada por Dirección el 2026-12-10): con la función de las fotos de chequeo prendida (BE_FOTOS_DE_CHEQUEO) y a un cliente que declara la capacidad ${CAPACIDAD_FOTOS_DE_CHEQUEO}, suma por profesional las fotos de chequeo (CHECK_IN_PHOTOS), con su permiso y su texto propios: pide el A3 y nunca va marcado, ni siquiera al aceptar el vínculo. A quien no declara la capacidad, nada cambia (tampoco la versión). DL-239: a un cliente que declara ${CAPACIDAD_EVIDENCIA_AL_COMPARTIR}, suma por componente de Nutrición las fotos de sus comidas (VISUAL_EVIDENCE, la evidencia visual de API-EVI-01, con su mismo texto): piden la autorización del área (vigente u ofrecida) y nunca van marcadas. Sin la capacidad, nada cambia (tampoco la versión).`,
     autenticacion: 'SESSION',
     idempotencia: false,
     query: [{ nombre: 'relationshipId', descripcion: 'El componente de vínculo de la pantalla al aceptarlo (o al revisarlo desde el vínculo). Sin él, todo.', schema: { type: 'string', format: 'uuid' } }],
@@ -4171,7 +4171,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'post',
     ruta: '/me/sharing-choices',
     resumen:
-      'Un toque escribe todo lo elegido, en una sola transacción (todo o nada): el A3, el B2 de cada área, lo de otras áreas, los hábitos y la historia anterior, cada acto con su texto, su versión, su hecho y su fila de auditoría, como lo dejaría su operación de siempre, y solo lo elegido (no extiende en silencio lo que ya se compartía). Lleva la versión que se vio (si algo cambió, 409 VERSION_CONFLICT), los textos mostrados (uno que no es el vigente, 409 CONSENT_VERSION_STALE; si falta el de algo elegido, 422 SHARING_TEXT_REQUIRED) y las claves de API-CMP-01 (una que hoy no se puede dar —ya dada, ajena o inexistente, lo mismo—, 422 SHARING_CHOICE_NOT_AVAILABLE con un issue por cada una). Lo de otras áreas, la historia anterior y los hábitos piden el A3 vigente o elegido en el mismo toque (si no, 403). Acepta los pedidos pendientes de quienes pasan a ver lo pedido. Un componente ajeno o inexistente en relationshipId, 404. DL-235 (ratificada por Dirección el 2026-12-10): dar las fotos de chequeo a un profesional (CHECK_IN_PHOTOS:…) agrega una versión ACTIVA de su permiso propio, con el texto aceptado y su hash, y también pide el A3.',
+      'Un toque escribe todo lo elegido, en una sola transacción (todo o nada): el A3, el B2 de cada área, lo de otras áreas, los hábitos y la historia anterior, cada acto con su texto, su versión, su hecho y su fila de auditoría, como lo dejaría su operación de siempre, y solo lo elegido (no extiende en silencio lo que ya se compartía). Lleva la versión que se vio (si algo cambió, 409 VERSION_CONFLICT), los textos mostrados (uno que no es el vigente, 409 CONSENT_VERSION_STALE; si falta el de algo elegido, 422 SHARING_TEXT_REQUIRED) y las claves de API-CMP-01 (una que hoy no se puede dar —ya dada, ajena o inexistente, lo mismo—, 422 SHARING_CHOICE_NOT_AVAILABLE con un issue por cada una). Lo de otras áreas, la historia anterior y los hábitos piden el A3 vigente o elegido en el mismo toque (si no, 403). Acepta los pedidos pendientes de quienes pasan a ver lo pedido. Un componente ajeno o inexistente en relationshipId, 404. DL-235 (ratificada por Dirección el 2026-12-10): dar las fotos de chequeo a un profesional (CHECK_IN_PHOTOS:…) agrega una versión ACTIVA de su permiso propio, con el texto aceptado y su hash, y también pide el A3. DL-239: dar las fotos de tus comidas (VISUAL_EVIDENCE:…) registra el acto EVIDENCIA_VISUAL de ese componente, como API-EVI-02 y en la misma transacción, después de su B2: pide la autorización del área vigente o elegida en el mismo toque (si no, 422 RELATIONSHIP_NOT_READY_FOR_CONSENT), no el A3.',
     autenticacion: 'SESSION',
     idempotencia: true,
     request: CompartirLoElegidoRequestSchema,
@@ -4182,7 +4182,7 @@ const DEFINIDAS: readonly Operacion[] = [
       403: ['ACTION_FORBIDDEN'],
       404: ['RESOURCE_NOT_FOUND'],
       409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT', 'CONSENT_VERSION_STALE'],
-      422: ['SHARING_CHOICE_NOT_AVAILABLE', 'SHARING_TEXT_REQUIRED'],
+      422: ['SHARING_CHOICE_NOT_AVAILABLE', 'SHARING_TEXT_REQUIRED', 'RELATIONSHIP_NOT_READY_FOR_CONSENT'],
     },
     detalleDe422: {
       codigo: 'SHARING_CHOICE_NOT_AVAILABLE',
@@ -6220,6 +6220,8 @@ const DEFINIDAS: readonly Operacion[] = [
     resumen: 'El informe registrado (la versión vigente), listo para dibujar en la presentación, el PDF y el recap: los hallazgos con sus señales y sus letras, la evidencia resuelta con el acceso de hoy (lo que ya no se puede ver, «no disponible»; una foto retirada, «foto retirada»), la decisión, la firma, el recap elegido y sus pantallas de progreso calculadas con su dirección. Nunca las notas propias (RN-INF-04 a 06). Solo el profesional del seguimiento, con el interruptor prendido; si no, el mismo 404.',
     autenticacion: 'SESSION',
     idempotencia: false,
+    // Revisión del PR 397: el recap no lleva fotos (DL-237, regla 3): su lectura no las pide.
+    query: [{ nombre: 'photos', descripcion: 'none: sin las fotos de chequeo (el recap): ni sus rutas ni sus filas en la auditoría. Sin el parámetro, las de los hallazgos con fotos.', schema: { type: 'string', enum: ['none'] } }],
     exitos: [{ status: 200, schema: InformeParaLasSalidasResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
     fuente: 'DL-236 · RF-INF-15 a 17 · RN-INF-04 a 06 · RD-02 y RD-05 · ID propio de BE (familia INF)',

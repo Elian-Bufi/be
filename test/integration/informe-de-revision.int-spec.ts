@@ -16,8 +16,9 @@ import { BorradorDeInformeResponseSchema, EvidenciaDeRevisionResponseSchema, Inf
 import { PrismaClient } from '@prisma/client';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { FotosDeChequeoParaElInforme } from '../../apps/api/src/informe/fotos-de-chequeo';
 import { RAIZ } from './soporte';
+import { compartirFotos, guardarChequeo } from './soporte-fotos-de-chequeo';
+import { leerContenido } from './soporte-recetas';
 import { appDePrueba, claveDeIdempotencia, conSesion } from './soporte-api';
 import { circuitoConPlanDeEntrenamientoActivo } from './soporte-entrenamiento';
 import { circuitoConPlanActivo, cuerpoDeRevision, registrarComida } from './soporte-nutricion';
@@ -26,15 +27,20 @@ import { prepararProfesional, revocarB2, vinculoCompleto } from './soporte-vincu
 const prisma = new PrismaClient();
 let app: INestApplication;
 let apagada: INestApplication;
+/** El informe prendido y las fotos de chequeo apagadas. */
+let sinFotos: INestApplication;
 let contador = 0;
 
 beforeAll(async () => {
-  app = await appDePrueba({ informeDeRevision: { modo: 'TODOS', profesionales: [] } });
+  // Pedido del 2026-12-10: las fotos de chequeo reales en el informe, con la función prendida.
+  app = await appDePrueba({ informeDeRevision: { modo: 'TODOS', profesionales: [] }, fotosDeChequeo: { activas: true, profesionales: null } });
   apagada = await appDePrueba();
+  sinFotos = await appDePrueba({ informeDeRevision: { modo: 'TODOS', profesionales: [] } });
 }, 120_000);
 afterAll(async () => {
   await app?.close();
   await apagada?.close();
+  await sinFotos?.close();
   await prisma.$disconnect();
 });
 afterEach(() => jest.restoreAllMocks());
@@ -191,30 +197,77 @@ describe('DL-236 · las salidas: el acceso de hoy, la foto retirada y sin notas 
     expect(deLaPersona.findings[0]!.evidence.kind === 'CHARTS' && deLaPersona.findings[0]!.evidence.charts.map((g) => g.availability)).toEqual(['AVAILABLE', 'AVAILABLE']);
   });
 
-  it('RN-INF-06: la foto que la persona retiró queda «foto retirada» en las dos lecturas; lo no compartido no se adjunta', async () => {
+  it('las fotos reales (pedido del 2026-12-10): sin el permiso, como si no hubiera chequeos; con él, se adjuntan y se ven con la sesión; la borrada, «foto retirada»', async () => {
     const c = await circuitoConPlanActivo(app, `inf-foto-${++contador}`);
     const s = conSesion(app, c.pro.token);
-    const fotos = app.get(FotosDeChequeoParaElInforme, { strict: false });
-    const chequeo = (checkId: string, fecha: string, estado: 'COMPARTIDA' | 'RETIRADA') => ({ checkId, fecha, poses: [{ pose: 'FRONT' as const, estado, ruta: estado === 'COMPARTIDA' ? `/media/content/firmada-${checkId}` : null }] });
-    const hallazgo = { title: 'Se nota en la foto de frente', explanation: 'Con la misma pose, la diferencia se ve.', evidence: { kind: 'PHOTOS', pose: 'FRONT', checkAId: CHEQUEO_A, checkBId: CHEQUEO_B, mode: 'SIDE_BY_SIDE' }, signals: [] };
-    // Sin las fotos conectadas, ningún chequeo está compartido: no se adjunta.
+    const antes = await guardarChequeo(app, c.ase, dias(-30), ['FRONT', 'SIDE']);
+    const despues = await guardarChequeo(app, c.ase, HOY, ['FRONT']);
+    const hallazgo = { title: 'Se nota en la foto de frente', explanation: 'Con la misma pose, la diferencia se ve.', evidence: { kind: 'PHOTOS', pose: 'FRONT', checkAId: antes.checkInId, checkBId: despues.checkInId, mode: 'CURTAIN' }, signals: [] };
+    // DL-235, punto 2: sin el permiso de las fotos, lo mismo que si no hubiera chequeos (no se adjuntan).
     const sinCompartir = await s.post(`/api/v1/advisees/${c.ase.id}/nutrition/reviews`).set('Idempotency-Key', claveDeIdempotencia()).send(conInforme({ findings: [hallazgo] })).expect(422);
-    expect(sinCompartir.body.error.details.issues.map((i: { path: string }) => i.path)).toEqual(['report.findings[0].evidence.checkAId', 'report.findings[0].evidence.checkBId']);
-    jest.spyOn(fotos, 'paraElProfesional').mockResolvedValue([chequeo(CHEQUEO_A, dias(-30), 'COMPARTIDA'), chequeo(CHEQUEO_B, HOY, 'COMPARTIDA')]);
+    expect(sinCompartir.body.error.details.issues.map((i: { path: string; code: string }) => [i.path, i.code])).toEqual([
+      ['report.findings[0].evidence.checkAId', 'REPORT_PHOTO_NOT_SHARED'],
+      ['report.findings[0].evidence.checkBId', 'REPORT_PHOTO_NOT_SHARED'],
+    ]);
+    await compartirFotos(app, c.ase, c.pro);
     const r = RevisionResponseSchema.parse((await s.post(`/api/v1/advisees/${c.ase.id}/nutrition/reviews`).set('Idempotency-Key', claveDeIdempotencia()).send(conInforme({ findings: [hallazgo] })).expect(201)).body).data;
-    // La persona retira la del primer chequeo.
-    jest.spyOn(fotos, 'paraElProfesional').mockResolvedValue([chequeo(CHEQUEO_A, dias(-30), 'RETIRADA'), chequeo(CHEQUEO_B, HOY, 'COMPARTIDA')]);
-    jest.spyOn(fotos, 'paraLaPersona').mockResolvedValue([chequeo(CHEQUEO_A, dias(-30), 'RETIRADA'), chequeo(CHEQUEO_B, HOY, 'COMPARTIDA')]);
+
+    // El profesional: las dos, con rutas de API-FCH-07 (no al portador), que se bajan con su sesión.
+    const delPro = InformeParaLasSalidasResponseSchema.parse((await s.get(`/api/v1/reviews/${r.reviewId}/report`).expect(200)).body).data.findings[0]!.evidence;
+    if (delPro.kind !== 'PHOTOS') throw new Error('fotos');
+    expect([delPro.mode, delPro.checkA.state, delPro.checkB.state, delPro.checkA.date, delPro.checkB.date]).toEqual(['CURTAIN', 'AVAILABLE', 'AVAILABLE', dias(-30), HOY]);
+    expect(delPro.checkA.imagePath).toMatch(new RegExp(`^/advisees/${c.ase.id}/check-in-photos/content/[A-Za-z0-9_-]+$`));
+    const bytes = await leerContenido(app, delPro.checkB.imagePath!).set('Authorization', `Bearer ${c.pro.token}`).expect(200);
+    expect(bytes.headers['content-type']).toBe('image/webp');
+    await leerContenido(app, delPro.checkB.imagePath!).expect(401);
+    // Cada ruta dada queda en la auditoría con la operación de la lectura (una por foto), y cada entrega también.
+    const fotoB = despues.photos[0]!.photoId;
+    // Revisión del PR 397: solo las fotos de los hallazgos (el frente de los dos chequeos), no la de perfil que también hay.
+    const fotoA = antes.photos.find((p) => p.pose === 'FRONT')!.photoId;
+    const rutas = await prisma.registroDeAuditoria.findMany({ where: { operacion: 'API-INF-06', motivo: 'RUTA_FIRMADA', actorId: c.pro.id, sujetoId: c.ase.id, recursoTipo: 'FotoDeChequeo' } });
+    expect(rutas.map((x) => x.recursoId).sort()).toEqual([fotoA, despues.photos[0]!.photoId].sort());
+    // El recap (`photos=none`) no pide las fotos: ni rutas ni filas nuevas en la auditoría.
+    const recap = InformeParaLasSalidasResponseSchema.parse((await s.get(`/api/v1/reviews/${r.reviewId}/report?photos=none`).expect(200)).body).data.findings[0]!.evidence;
+    expect(recap.kind === 'PHOTOS' && [recap.checkA.imagePath, recap.checkB.imagePath]).toEqual([null, null]);
+    expect(await prisma.registroDeAuditoria.count({ where: { operacion: 'API-INF-06', motivo: 'RUTA_FIRMADA', actorId: c.pro.id, sujetoId: c.ase.id } })).toBe(2);
+    await s.get(`/api/v1/reviews/${r.reviewId}/report?photos=todas`).expect(400);
+    expect(await prisma.registroDeAuditoria.count({ where: { operacion: 'API-FCH-07', motivo: 'FOTO_ENTREGADA', recursoId: fotoB } })).toBe(1);
+
+    // La persona: las suyas, con la ruta de lo propio.
+    const deLaPersona = InformeParaLasSalidasResponseSchema.parse((await conSesion(app, c.ase.token).get(`/api/v1/me/reviews/${r.reviewId}/report`).expect(200)).body).data.findings[0]!.evidence;
+    if (deLaPersona.kind !== 'PHOTOS') throw new Error('fotos');
+    expect(deLaPersona.checkA.imagePath).toMatch(/^\/media\/content\//);
+    await leerContenido(app, deLaPersona.checkA.imagePath!).expect(200);
+
+    // DL-235, punto 3: la persona borra la foto de frente del primero: «foto retirada» en las dos lecturas, nunca otra.
+    await conSesion(app, c.ase.token).delete(`/api/v1/me/check-in-photos/${antes.checkInId}/photos/${fotoA}`).set('Idempotency-Key', claveDeIdempotencia()).expect(200);
     for (const lectura of [s.get(`/api/v1/reviews/${r.reviewId}/report`), conSesion(app, c.ase.token).get(`/api/v1/me/reviews/${r.reviewId}/report`)]) {
       const e = InformeParaLasSalidasResponseSchema.parse((await lectura.expect(200)).body).data.findings[0]!.evidence;
-      expect(e).toEqual({
-        kind: 'PHOTOS',
-        pose: 'FRONT',
-        mode: 'SIDE_BY_SIDE',
-        checkA: { checkId: CHEQUEO_A, date: dias(-30), state: 'WITHDRAWN', imagePath: null },
-        checkB: { checkId: CHEQUEO_B, date: HOY, state: 'AVAILABLE', imagePath: `/media/content/firmada-${CHEQUEO_B}` },
-      });
+      if (e.kind !== 'PHOTOS') throw new Error('fotos');
+      expect(e.checkA).toEqual({ checkId: antes.checkInId, date: dias(-30), state: 'WITHDRAWN', imagePath: null });
+      expect(e.checkB.state).toBe('AVAILABLE');
     }
+
+    // Deja de compartirlas: para el profesional, como si no hubiera chequeos; la ruta que ya tenía deja de servir.
+    const vieja = delPro.checkB.imagePath!;
+    await conSesion(app, c.ase.token).post('/api/v1/me/sharing-choices/withdrawal').send({ key: `CHECK_IN_PHOTOS:${c.pro.id}` }).expect(200);
+    const sinPermiso = InformeParaLasSalidasResponseSchema.parse((await s.get(`/api/v1/reviews/${r.reviewId}/report`).expect(200)).body).data.findings[0]!.evidence;
+    if (sinPermiso.kind !== 'PHOTOS') throw new Error('fotos');
+    expect([sinPermiso.checkA.state, sinPermiso.checkB.state, sinPermiso.checkA.imagePath, sinPermiso.checkB.imagePath]).toEqual(['UNAVAILABLE', 'UNAVAILABLE', null, null]);
+    await leerContenido(app, vieja).set('Authorization', `Bearer ${c.pro.token}`).expect(404);
+    const denegadas = await prisma.decisionDeAcceso.findMany({ where: { operacion: 'API-INF-06', actorId: c.pro.id, sujetoId: c.ase.id, resultado: 'DENEGADA' } });
+    expect(denegadas.some((d) => JSON.stringify(d.dimensionesDesfavorables) === JSON.stringify(['CONSENTIMIENTO']))).toBe(true);
+    // La persona sigue viendo las suyas.
+    const suyas = InformeParaLasSalidasResponseSchema.parse((await conSesion(app, c.ase.token).get(`/api/v1/me/reviews/${r.reviewId}/report`).expect(200)).body).data.findings[0]!.evidence;
+    expect(suyas.kind === 'PHOTOS' && suyas.checkB.state).toBe('AVAILABLE');
+  });
+
+  it('las fotos con la función apagada para ese profesional: como si no hubiera chequeos', async () => {
+    const c = await circuitoConPlanActivo(sinFotos, `inf-foto-apagada-${++contador}`);
+    const s = conSesion(sinFotos, c.pro.token);
+    const hallazgo = { title: 'Fotos', explanation: 'Con la misma pose.', evidence: { kind: 'PHOTOS', pose: 'FRONT', checkAId: '33333333-3333-4333-8333-333333333333', checkBId: '44444444-4444-4444-8444-444444444444', mode: 'SIDE_BY_SIDE' }, signals: [] };
+    const r = await s.post(`/api/v1/advisees/${c.ase.id}/nutrition/reviews`).set('Idempotency-Key', claveDeIdempotencia()).send(conInforme({ findings: [hallazgo] })).expect(422);
+    expect(r.body.error.details.issues.map((i: { code: string }) => i.code)).toEqual(['REPORT_PHOTO_NOT_SHARED', 'REPORT_PHOTO_NOT_SHARED']);
   });
 
   it('RN-INF-05: las notas propias del profesional nunca salen, ni para él ni para la persona', async () => {
