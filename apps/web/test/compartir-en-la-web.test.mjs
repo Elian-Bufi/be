@@ -1,7 +1,8 @@
 /**
- * DL-176 (pedido de Elián del 2026-12-10) · los permisos del vínculo juntos en la web de la persona: la pantalla única de
- * consentimiento, justo después de aceptar al profesional (API-CMP-01 y 02). Las reglas, sin React (`compartir-reglas.ts`);
- * la pantalla y Vínculos, leyendo los componentes, como el resto de las pruebas del website.
+ * DL-176 y DL-239 (pedidos del 2026-12-10) · los permisos del vínculo, juntos, en la web de la persona: la pantalla única,
+ * justo después de aceptar al profesional (API-CMP-01 y 02), con las mismas reglas que la APK (las del dominio,
+ * `permisos-del-vinculo.ts`, que prueba su propio archivo). Acá, lo del website: la dirección, el rechazo, que la pantalla
+ * use las reglas del dominio y el camino de la web, y que las fotos queden solo en la APK.
  *
  * Uso: npm run test -w @be/web (después de construir @be/domain).
  */
@@ -27,66 +28,57 @@ const leer = (ruta) => readFileSync(new URL(`../src/${ruta}`, import.meta.url), 
 const sinComentarios = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 const PANTALLA = sinComentarios(leer('app/account/relationships/consent/consentimiento.tsx'));
 const VINCULOS = sinComentarios(leer('app/account/relationships/vinculos.tsx'));
-
-const PRO = { identityId: '6f1c1a4e-0000-4000-8000-0000000000a1', displayName: 'Lic. Sofía Paz' };
-const OTRO = { identityId: '6f1c1a4e-0000-4000-8000-0000000000a2', displayName: 'Prof. Ruiz' };
+const API = sinComentarios(leer('lib/api.ts'));
 const VINCULO = '6f1c1a4e-0000-4000-8000-0000000000b1';
-const base = (key, extra = {}) => ({ key, given: false, since: null, offered: true, preselected: true, textId: `texto-${key.split(':')[0].toLowerCase()}`, ...extra });
-const propuesta = (items) => ({ relationshipId: VINCULO, version: 'p1abc', items, texts: [] });
-const A3 = (extra) => ({ kind: 'HEALTH_DATA', ...base('HEALTH_DATA', extra) });
-const B2 = { kind: 'AREA_CONSENT', ...base(`AREA_CONSENT:${VINCULO}`), relationshipId: VINCULO, professional: PRO, scope: { code: 'NUTRICION', label: 'Nutrición' }, profileNotice: 'Aviso del perfil.' };
-const RES = (extra) => ({ kind: 'SUMMARY', ...base(`SUMMARY:${PRO.identityId}:ENTRENAMIENTO`, extra), recipient: PRO, area: 'ENTRENAMIENTO', level: 'SUMMARY_AND_PLAN', givenLevel: null, from: [OTRO] });
 
-test('CMP-WEB-01 · al entrar viene marcado lo que la API preselecciona, coherente con el A3', () => {
-  const items = [A3(), B2, RES()];
-  assert.deepEqual([...R.marcadasAlEntrar(items)], ['HEALTH_DATA', B2.key, RES().key]);
-  // Lo retirado antes no vuelve marcado (CMP-D3: la API lo manda sin preselección).
-  assert.deepEqual([...R.marcadasAlEntrar([A3(), B2, RES({ preselected: false })])], ['HEALTH_DATA', B2.key]);
-  // Lo que pide el A3, solo con el A3: sin el A3 dado ni marcado, lo de otras áreas no queda marcado.
-  assert.deepEqual([...R.marcadasAlEntrar([A3({ preselected: false }), B2, RES()])], [B2.key]);
-  // Desmarcar el A3 desmarca lo que lo pide; la autorización del área no lo pide.
-  const sinA3 = R.alternar(items, R.marcadasAlEntrar(items), 'HEALTH_DATA');
-  assert.deepEqual([...sinA3], [B2.key]);
-  assert.equal(R.sePuedeMarcar(items, sinA3, RES().key), false);
-  // Con el A3 ya dado, sí.
-  assert.equal(R.sePuedeMarcar([A3({ given: true, offered: false }), B2, RES()], new Set(), RES().key), true);
-});
-
-test('CMP-WEB-02 · un toque manda la versión que se vio, los textos de lo marcado y las claves', () => {
-  const p = propuesta([A3(), B2, RES()]);
-  const marcadas = new Set([B2.key, 'HEALTH_DATA']);
-  const pedido = R.pedidoDelToque(p, marcadas);
-  assert.deepEqual(pedido, { relationshipId: VINCULO, expectedVersion: 'p1abc', acceptedTextIds: ['texto-health_data', 'texto-area_consent'], choices: ['HEALTH_DATA', B2.key] });
-  assert.equal(D.CompartirLoElegidoRequestSchema.safeParse(pedido).success, true, 'el pedido cumple el contrato de API-CMP-02');
-  // Si el A3 queda sin dar, después de compartir se dice el último paso (Privacidad).
-  assert.equal(R.faltaElA3(p, new Set([B2.key])), true);
-  assert.equal(R.faltaElA3(p, marcadas), false);
-});
-
-test('CMP-WEB-03 · cada cosa en una línea: qué, de quién, para quién y para qué; nunca «todos tus datos»', () => {
-  assert.equal(R.lineaDe(B2), 'Tus datos de Nutrición, para Lic. Sofía Paz: para acompañamiento nutricional.');
-  assert.match(R.lineaDe(RES()), /^El resumen y el plan vigente de Entrenamiento \(de Prof\. Ruiz\), para Lic\. Sofía Paz\.$/);
-  for (const t of [R.lineaDe(A3()), R.lineaDe(B2), R.lineaDe(RES())]) assert.doesNotMatch(t, /todos tus datos/i);
-  assert.equal(R.textoDelBoton(false), 'Aceptar y compartir');
-  assert.equal(R.textoDelBoton(true), 'Aceptar y compartir lo elegido');
-  // Un rechazo por algo que cambió pide actualizar; uno por el A3, ir a Privacidad; uno sin respuesta, reintentar.
-  assert.equal(R.rechazoDelToque({ ok: false, tipo: 'API', status: 409, codigo: 'VERSION_CONFLICT', issues: [] }).actualizar, true);
-  assert.equal(R.rechazoDelToque({ ok: false, tipo: 'API', status: 403, codigo: 'ACTION_FORBIDDEN', issues: [] }).privacidad, true);
-  assert.equal(R.rechazoDelToque({ ok: false, tipo: 'RED' }).reintentar, true);
-});
-
-test('CMP-WEB-04 · aceptar el vínculo lleva enseguida a la pantalla única, sin buscar un enlace', () => {
+test('CMP-WEB-01 · aceptar el vínculo lleva enseguida a la pantalla única, sin buscar un enlace', () => {
   assert.equal(R.direccionDeLaPantalla(VINCULO, true), `/account/relationships/consent?id=${VINCULO}&recien=1`);
   assert.match(VINCULOS, /if \(d\.tipo === 'aceptada'\) return router\.push\(direccionDeLaPantalla\(d\.vinculoId, true\)\);/);
   assert.doesNotMatch(VINCULOS, /COPY_VINCULO\.revisarConsentimiento/, 'ya no hay un enlace para buscar');
   // La pantalla lee API-CMP-01 con el vínculo y escribe con API-CMP-02; ya no otorga el B2 solo.
   assert.match(PANTALLA, /api\.loQueSePuedeCompartir\(token, id\)/);
-  assert.match(PANTALLA, /api\.compartirLoElegido\(token, pedidoDelToque\(p, marcadas\), intento\.actual\(\)\)/);
+  assert.match(PANTALLA, /api\.compartirLoElegido\(token, pedidoParaCompartir\(p, marcadas\), intento\.actual\(\)\)/);
   assert.doesNotMatch(PANTALLA, /otorgarConsentimiento/);
-  // Los tres botones, a la vista; «Ahora no» no escribe nada (vuelve al vínculo).
-  assert.match(PANTALLA, /data-aceptar-y-compartir/);
-  assert.match(PANTALLA, /data-elegir-que-compartir/);
-  assert.match(PANTALLA, /className="boton boton--secundario" href=\{enlaceAlVinculo\} aria-disabled=\{enviando \? true : undefined\} data-ahora-no/);
+});
+
+test('CMP-WEB-02 · la pantalla usa las reglas del dominio, las mismas que la APK', () => {
+  for (const regla of ['marcadasAlAbrir', 'alternarCosa', 'pedidoParaCompartir', 'loQueNoCompartisPorAhora', 'lineaDeLoQueSeComparte', 'sinEsto', 'porQueNoSePuedeMarcar', 'avisoSinTrabajar', 'avisoDeAhoraNo']) {
+    assert.match(PANTALLA, new RegExp(`\\b${regla}\\(`), regla);
+  }
+  // Sin una copia propia de las reglas en el website.
+  const reglas = sinComentarios(leer('app/account/relationships/consent/compartir-reglas.ts'));
+  assert.doesNotMatch(reglas, /function (marcadasAlEntrar|alternar|coherentes|pedidoDelToque|lineaDe)\b/);
+  // El rechazo del toque, por su código.
+  assert.equal(R.rechazoDelToque({ ok: false, tipo: 'API', status: 409, codigo: 'VERSION_CONFLICT', issues: [] }).actualizar, true);
+  assert.equal(R.rechazoDelToque({ ok: false, tipo: 'API', status: 403, codigo: 'ACTION_FORBIDDEN', issues: [] }).privacidad, true);
+  assert.equal(R.rechazoDelToque({ ok: false, tipo: 'RED' }).reintentar, true);
+});
+
+test('CMP-WEB-03 · lo mismo que la APK: «Sin esto» por casilla, «Lo que no compartís por ahora», el aviso y el paso de «Ahora no»', () => {
+  assert.match(PANTALLA, /const debajo = marcada \? null : \(porQueNo \?\? sinEsto\(i\)\);/, 'debajo de cada casilla desmarcada');
+  assert.match(PANTALLA, /\{C\.loQueNoCompartis\}/);
+  assert.match(PANTALLA, /const avisoConLoMarcado = avisoSinTrabajar\(p\.items, marcadas, nombre, 'WEB'\);/);
+  assert.match(PANTALLA, /const aviso = avisoDeAhoraNo\(p\.items, nombre, 'WEB'\);/);
+  assert.match(PANTALLA, /\{C\.ahoraNoAviso\.volver\}/);
+  assert.match(PANTALLA, /\{C\.ahoraNoAviso\.seguir\}/);
+  // Los tres botones, a la vista.
+  for (const b of ['data-aceptar-y-compartir', 'data-elegir-que-compartir', 'data-ahora-no']) assert.match(PANTALLA, new RegExp(b), b);
+});
+
+test('CMP-WEB-04 · el camino de la web: el vínculo o Privacidad, nunca «Quién ve qué»', () => {
+  const web = D.caminosDe('WEB');
+  assert.match(PANTALLA, /const CAMINOS = caminosDe\('WEB'\);/);
+  assert.match(PANTALLA, /\{CAMINOS\.podesRetirar\}/);
+  assert.match(PANTALLA, /\{CAMINOS\.listoDetalle\}/);
+  assert.doesNotMatch(PANTALLA, /C\.podesRetirar|C\.listoDetalle|C\.irAQuienVeQue|C\.sinTrabajar\.camino/, 'los textos de la APK no se usan en la web');
+  for (const t of Object.values(web)) assert.doesNotMatch(t, /Quién ve qué/, t);
+  const items = [{ kind: 'HEALTH_DATA', key: 'HEALTH_DATA', given: false, since: null, offered: true, preselected: true, textId: 'a3' }];
+  assert.equal(D.avisoDeAhoraNo(items, 'Lic. Paz', 'WEB')?.lineas.at(-1), web.caminoSinTrabajar);
+});
+
+test('CMP-WEB-05 · las fotos de tus comidas y las de chequeo, solo en la APK: el website no declara esas capacidades', () => {
+  assert.doesNotMatch(API, /CAPACIDAD_EVIDENCIA_AL_COMPARTIR|CAPACIDAD_FOTOS_DE_CHEQUEO/);
+  assert.equal(D.CAPACIDAD_EVIDENCIA_AL_COMPARTIR, 'sharing-visual-evidence-1');
   // Sin colores escritos a mano: todo con los tokens.
   assert.doesNotMatch(leer('app/account/relationships/consent/compartir.css'), /#[0-9a-f]{3,8}\b|rgb\(/i);
 });

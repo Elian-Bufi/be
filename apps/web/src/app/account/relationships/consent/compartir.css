@@ -38,6 +38,32 @@
   margin: 0.3rem 0 0 0.25rem;
 }
 
+/* DL-239: «Lo que no compartís por ahora», cada cosa con lo que pasa sin ella. */
+.compartir__no {
+  margin: 0.25rem 0 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px dashed var(--borde-control);
+  border-radius: 12px;
+}
+
+.compartir__no h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+
+.compartir__no ul {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.compartir__no li {
+  display: grid;
+  gap: 0.15rem;
+}
+
 .compartir__ya {
   margin: 0.25rem 0 0.75rem;
 }

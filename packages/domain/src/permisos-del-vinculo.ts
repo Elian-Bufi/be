@@ -8,12 +8,17 @@
  * - **Qué se puede marcar** (`sePuedeMarcarLaCosa`): lo que pide el A3, solo con el A3; las fotos de tus comidas, solo con
  *   la autorización de su área (dada o marcada). `porQueNoSePuedeMarcar` dice por qué, si no.
  * - **Si el profesional va a poder trabajar** (`faltaParaTrabajar`): sin el A3 o sin la autorización de su área (ni dada ni
- *   marcada), no; la pantalla lo avisa con el camino para hacerlo después («Quién ve qué»).
+ *   marcada), no; la pantalla lo avisa con el camino para hacerlo después, el de su superficie (`caminosDe`: en la APK,
+ *   «Quién ve qué»; en el website, el vínculo y Privacidad).
+ * - **La elección** (`marcadasAlAbrir`, `alternarCosa`, `pedidoParaCompartir`, `loQueNoCompartisPorAhora`…): las mismas
+ *   reglas en la APK y en el website, que antes vivían en cada uno.
  */
 import { ETIQUETA_DE_ALCANCE, ETIQUETA_DE_FINALIDAD, FINALIDAD_DE_ALCANCE, type Alcance } from './alcance';
 import { PIDEN_EL_A3 } from './compartir';
-import type { LoQueSePuedeCompartirResponse } from './contratos-compartir';
+import type { CompartirLoElegidoRequest, LoQueSePuedeCompartirResponse } from './contratos-compartir';
+import { COPY } from './copy';
 import { COPY_COMPARTIR as C, enumerarNombres } from './copy-compartir';
+import { COPY_VINCULO } from './copy-vinculo';
 
 /** Una cosa de API-CMP-01, como la recibe el cliente. */
 export type CosaParaCompartir = LoQueSePuedeCompartirResponse['data']['items'][number];
@@ -100,13 +105,18 @@ export function faltaParaTrabajar(items: readonly CosaParaCompartir[], marcadas:
  * El aviso de que el profesional todavía no va a poder trabajar con tus datos, con lo que falta y el camino para hacerlo
  * después. `nombre`: el profesional del vínculo, si la pantalla es la de un vínculo. `null` si no falta nada.
  */
-export function avisoSinTrabajar(items: readonly CosaParaCompartir[], marcadas: ReadonlySet<string>, nombre: string | null): { readonly titulo: string; readonly lineas: readonly string[] } | null {
+export function avisoSinTrabajar(
+  items: readonly CosaParaCompartir[],
+  marcadas: ReadonlySet<string>,
+  nombre: string | null,
+  superficie: SuperficieDeLosPermisos = 'APK',
+): { readonly titulo: string; readonly lineas: readonly string[] } | null {
   const falta = faltaParaTrabajar(items, marcadas);
   if (!falta) return null;
   const lineas = [
     ...(falta.datosDeSalud ? [C.sinTrabajar.faltaLaSalud] : []),
     ...(falta.areas.length > 0 ? [C.sinTrabajar.faltaElArea(enumerarNombres(falta.areas.map((a) => ETIQUETA_DE_ALCANCE[a])))] : []),
-    C.sinTrabajar.camino,
+    caminosDe(superficie).caminoSinTrabajar,
   ];
   return { titulo: C.sinTrabajar.titulo(nombre ?? (falta.profesionales.length === 1 ? falta.profesionales[0]! : null)), lineas };
 }
@@ -115,4 +125,119 @@ export function avisoSinTrabajar(items: readonly CosaParaCompartir[], marcadas: 
  * Con «Ahora no» no se comparte nada: el aviso con todo lo que falta, como si nada estuviera marcado. `null` si ya no falta
  * nada para trabajar (por ejemplo, si solo quedaba algo de otras áreas).
  */
-export const avisoDeAhoraNo = (items: readonly CosaParaCompartir[], nombre: string | null) => avisoSinTrabajar(items, new Set(), nombre);
+export const avisoDeAhoraNo = (items: readonly CosaParaCompartir[], nombre: string | null, superficie: SuperficieDeLosPermisos = 'APK') => avisoSinTrabajar(items, new Set(), nombre, superficie);
+
+// ─── Cada superficie, su camino (web: pedido de Dirección del 2026-12-10) ────────────────────────────────────────────
+
+/**
+ * Dónde se retira o se completa lo compartido depende de dónde está la persona: en la APK, «Quién ve qué», en su Perfil;
+ * en el website, cada vínculo (en Vínculos) y Privacidad. Lo demás de la pantalla es igual en las dos.
+ */
+export type SuperficieDeLosPermisos = 'APK' | 'WEB';
+
+export interface CaminosDeLaSuperficie {
+  /** Debajo de lo que se comparte: dónde se retira cada cosa. */
+  readonly podesRetirar: string;
+  /** Después de compartir: dónde se cambia. */
+  readonly listoDetalle: string;
+  /** En el aviso de que el profesional todavía no puede trabajar: dónde se completa lo que falta. */
+  readonly caminoSinTrabajar: string;
+}
+
+export function caminosDe(superficie: SuperficieDeLosPermisos): CaminosDeLaSuperficie {
+  if (superficie === 'WEB') return C.web;
+  return { podesRetirar: C.podesRetirar, listoDetalle: C.listoDetalle, caminoSinTrabajar: C.sinTrabajar.camino };
+}
+
+// ─── La elección en la pantalla (las mismas reglas en la APK y en el website) ────────────────────────────────────────
+
+/** Lo de API-CMP-01, entero. */
+export type PropuestaParaCompartir = LoQueSePuedeCompartirResponse['data'];
+export type TextoParaCompartir = PropuestaParaCompartir['texts'][number];
+
+/** Lo marcado, sin lo que ya no se puede dar con lo demás (desmarcar el A3 o el área desmarca lo que los pide). */
+export function coherentesConLoMarcado(items: readonly CosaParaCompartir[], marcadas: ReadonlySet<string>): Set<string> {
+  let actuales = new Set(marcadas);
+  // Hasta que no cambie: sacar algo puede dejar sin lo que pedía otra cosa.
+  for (;;) {
+    const siguientes = new Set([...actuales].filter((k) => sePuedeMarcarLaCosa(items, actuales, k)));
+    if (siguientes.size === actuales.size) return siguientes;
+    actuales = siguientes;
+  }
+}
+
+/** Lo que trae marcado la pantalla al abrir: lo ofrecido y preseleccionado (CMP-D3), coherente. */
+export function marcadasAlAbrir(items: readonly CosaParaCompartir[]): Set<string> {
+  return coherentesConLoMarcado(items, new Set(items.filter((i) => i.offered && i.preselected).map((i) => i.key)));
+}
+
+/** Tocar una casilla: la marca o la desmarca, y deja todo coherente. */
+export function alternarCosa(items: readonly CosaParaCompartir[], marcadas: ReadonlySet<string>, key: string): Set<string> {
+  const nuevas = new Set(marcadas);
+  if (nuevas.has(key)) nuevas.delete(key);
+  else if (sePuedeMarcarLaCosa(items, nuevas, key)) nuevas.add(key);
+  return coherentesConLoMarcado(items, nuevas);
+}
+
+/** Los textos de lo marcado, sin repetir, en el orden de las cosas. */
+export function textosDeLoMarcado(items: readonly CosaParaCompartir[], marcadas: ReadonlySet<string>): string[] {
+  return [...new Set(items.filter((i) => marcadas.has(i.key)).map((i) => i.textId))];
+}
+
+/** El pedido de API-CMP-02: la versión que se vio, los textos de lo marcado (la mostrada es la aceptada) y las claves. */
+export function pedidoParaCompartir(p: PropuestaParaCompartir, marcadas: ReadonlySet<string>): CompartirLoElegidoRequest {
+  return { relationshipId: p.relationshipId, expectedVersion: p.version, acceptedTextIds: textosDeLoMarcado(p.items, marcadas), choices: p.items.filter((i) => marcadas.has(i.key)).map((i) => i.key) };
+}
+
+/** Lo que se ofrece y lo que ya está dado, por separado, en el orden de la API. */
+export function ofrecidasYDadas(p: PropuestaParaCompartir): { readonly ofrecidas: readonly CosaParaCompartir[]; readonly dadas: readonly CosaParaCompartir[] } {
+  return { ofrecidas: p.items.filter((i) => i.offered), dadas: p.items.filter((i) => i.given && !i.offered) };
+}
+
+/** «Lo que no compartís por ahora»: lo ofrecido que queda sin marcar, cada cosa con lo que pasa sin ella. */
+export function loQueNoCompartisPorAhora(p: PropuestaParaCompartir, marcadas: ReadonlySet<string>): readonly { readonly cosa: CosaParaCompartir; readonly linea: string; readonly sinEsto: string }[] {
+  return p.items.filter((i) => i.offered && !marcadas.has(i.key)).map((cosa) => ({ cosa, linea: lineaDeLoQueSeComparte(cosa), sinEsto: sinEsto(cosa) }));
+}
+
+/** Los textos de lo marcado, para leerlos completos antes de tocar el botón. */
+export function textosParaLeerAlCompartir(p: PropuestaParaCompartir, marcadas: ReadonlySet<string>): readonly TextoParaCompartir[] {
+  return textosDeLoMarcado(p.items, marcadas).flatMap((id) => p.texts.filter((t) => t.id === id));
+}
+
+/** Si alguno de esos textos es una propuesta pendiente de validación jurídica: se dice. */
+export const hayPropuestasDeTexto = (textos: readonly TextoParaCompartir[]): boolean => textos.some((t) => t.approval === 'PENDING_APPROVAL');
+
+/** El botón principal: «Aceptar y compartir» al abrir; con «Elegir qué compartir» abierto, «… lo elegido». */
+export const textoDelBotonDeCompartir = (eligiendo: boolean): string => (eligiendo ? C.compartirLoElegido : C.aceptarYCompartir);
+
+/** Lo que dice un rechazo del toque, y qué se ofrece después. */
+export interface RechazoAlCompartir {
+  readonly mensaje: string;
+  /** Algo cambió mientras se miraba: «Actualizar» vuelve a leer. */
+  readonly actualizar: boolean;
+  /** Falta el A3: «Ir a Privacidad». */
+  readonly privacidad: boolean;
+  /** Sin respuesta segura: «Reintentar», con la misma clave. */
+  readonly reintentar: boolean;
+}
+
+/** Un rechazo de API-CMP-02, por su código (`codigo`), o sin respuesta (`sinRespuesta`). */
+export function rechazoAlCompartir(r: { readonly sinRespuesta: true } | { readonly sinRespuesta?: false; readonly codigo: string }): RechazoAlCompartir {
+  const base = { actualizar: false, privacidad: false, reintentar: false };
+  if (r.sinRespuesta || r.codigo === 'RESPUESTA_NO_RECONOCIDA') return { ...base, mensaje: COPY.resultadoIncierto, reintentar: true };
+  switch (r.codigo) {
+    case 'VERSION_CONFLICT':
+    case 'CONSENT_VERSION_STALE':
+    case 'RESOURCE_CONFLICT':
+    case 'SHARING_CHOICE_NOT_AVAILABLE':
+    case 'SHARING_TEXT_REQUIRED':
+    case 'RELATIONSHIP_NOT_READY_FOR_CONSENT':
+      return { ...base, mensaje: C.cambioAntes, actualizar: true };
+    case 'ACTION_FORBIDDEN':
+      return { ...base, mensaje: C.pideElA3, privacidad: true };
+    case 'RESOURCE_NOT_FOUND':
+      return { ...base, mensaje: COPY_VINCULO.noPudimosAbrir };
+    default:
+      return { ...base, mensaje: C.noSePudo };
+  }
+}

@@ -3233,14 +3233,28 @@ async function permisosJuntos({ p, d, salida }) {
   await elemento(p, '[data-elegir-que-compartir]', C.elegir);
   await elemento(p, '[data-ahora-no]', C.ahoraNo);
   await entera('permisos-juntos-al-aceptar-1440');
-  // «Elegir qué compartir»: una casilla por cosa. Sin nada marcado, el principal no se puede tocar.
+  // En la web, dónde se retira cada cosa es el vínculo o Privacidad: «Quién ve qué» es de la APK.
+  assert.ok(!(await p.evaluate(() => document.body.innerText.includes('Quién ve qué'))), 'la web no nombra «Quién ve qué»');
+  await esperarTexto(p, dominio.caminosDe('WEB').podesRetirar);
+  // DL-239 · «Ahora no» primero avisa qué pasa: sin el área, el profesional todavía no puede trabajar.
+  await clic(p, '[data-ahora-no]');
+  await elemento(p, '[data-compartir="ahora-no"] [data-aviso-de-trabajo]');
+  await esperarTexto(p, C.sinTrabajar.titulo(nombreDelProfesional('permisosJuntos')));
+  await esperarTexto(p, dominio.caminosDe('WEB').caminoSinTrabajar);
+  await entera('permisos-juntos-ahora-no-1440');
+  await clic(p, '[data-volver-a-elegir]');
+  await elemento(p, '[data-compartir="listo"]');
+  // «Elegir qué compartir»: una casilla por cosa. Desmarcar el área dice qué pasa sin ella y avisa que no va a poder trabajar.
   await clic(p, '[data-elegir-que-compartir]');
   const casilla = '[data-elegir] input[data-cosa^="AREA_CONSENT:"]';
   await elemento(p, casilla);
   assert.equal(await p.$eval(casilla, (c) => c.checked), true);
   await p.click(casilla);
-  await p.waitForFunction(() => document.querySelector('[data-aceptar-y-compartir]')?.disabled === true, { timeout: ESPERA, polling: 100 });
+  await elemento(p, '[data-elegir] [data-sin-esto]');
+  await elemento(p, '[data-compartir="listo"] [data-aviso-de-trabajo]');
+  await entera('permisos-juntos-sin-el-area-1440');
   await p.click(casilla);
+  await p.waitForFunction(() => !document.querySelector('[data-compartir="listo"] [data-aviso-de-trabajo]'), { timeout: ESPERA, polling: 100 });
   await elemento(p, '[data-aceptar-y-compartir]', C.compartirLoElegido);
   await entera('permisos-juntos-elegir-1440');
   // Un toque registra todo.

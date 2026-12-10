@@ -1,26 +1,53 @@
 'use client';
 
 /**
- * Website `/account/relationships/consent?id=…` — la pantalla única de consentimiento (WP-COMPARTIR, DL-176; pedido de Elián
- * del 2026-12-10: los permisos del vínculo juntos, en un flujo corto, justo después de aceptar al profesional). Reemplaza la
- * del B2 solo (CAND-10-CON-01) y es la misma que la de la APK (`apps/mobile/src/pantallas/consentimiento.tsx`):
+ * Website `/account/relationships/consent?id=…` — los permisos del vínculo, juntos (WP-COMPARTIR, DL-176; DL-239, pedido
+ * de Dirección del 2026-12-10). Lo mismo que la APK (`apps/mobile/src/pantallas/consentimiento.tsx`), con las mismas
+ * reglas del dominio (`permisos-del-vinculo.ts`):
  * - **Cuándo aparece:** enseguida después de «Aceptar vínculo» en Vínculos (`recien=1`), sin buscar un enlace; también
  *   desde el vínculo, para revisar lo que se comparte.
- * - **Qué dice** (Ley 25.326, art. 5: libre, expreso e informado): qué ve el profesional y para qué; cada cosa en una línea
- *   (qué, de quién, para quién y para qué); el aviso del perfil del profesional (08 §12.3) y la aclaración de 10-B04:398;
- *   que las notas privadas nunca se comparten y que todo se puede retirar.
+ * - **Qué dice** (Ley 25.326, art. 5: libre, expreso e informado): cada cosa en una línea (qué, de quién, para quién y para
+ *   qué; el área incluye responder sus formularios); los hábitos, siempre; lo que pasa sin cada cosa («Sin esto, … no
+ *   puede …»), debajo de cada casilla desmarcada y en «Lo que no compartís por ahora»; el aviso del perfil del profesional
+ *   (08 §12.3) y la aclaración de 10-B04:398; que las notas privadas nunca se comparten, y dónde se retira cada cosa EN LA
+ *   WEB (el vínculo o Privacidad).
  * - **Qué trae marcado** (API-CMP-01): lo que la API preselecciona; lo que la persona retiró antes no vuelve marcado.
- * - **Los botones:** «Aceptar y compartir», el principal; «Elegir qué compartir», que despliega una casilla por cosa; y
- *   «Ahora no», que no escribe nada. Los dos últimos son botones a la vista, no enlaces chicos (CMP-D8).
- * - **Lo que se registra** (API-CMP-02): un toque escribe todos los actos, cada uno con su texto, su versión y su auditoría,
- *   en una sola transacción. Los textos completos de lo marcado se leen acá mismo, plegados, con su versión y su huella: lo
- *   que se muestra es lo que se acepta (08 §12.2).
- * - El vínculo se acepta antes, aparte, con «Aceptar vínculo» (10-B04 prohíbe fusionar vínculo y B2 en un botón).
+ * - **El aviso** de que el profesional todavía no va a poder trabajar, si quedan afuera los datos de salud o el área.
+ * - **Los botones:** «Aceptar y compartir», «Elegir qué compartir» (una casilla por cosa) y «Ahora no», que primero avisa
+ *   qué pasa y después sale sin escribir nada (CMP-D8, DL-239).
+ * - **Lo que se registra** (API-CMP-02): un toque escribe todos los actos, en una sola transacción. Los textos completos de
+ *   lo marcado se leen acá mismo, plegados, con su versión y su huella (08 §12.2).
+ * - **Las fotos de tus comidas** (y las de chequeo) se comparten solo desde la APK: el website no declara esas capacidades y
+ *   la API no se las lista.
  */
-import { COPY, COPY_COMPARTIR as C, COPY_VINCULO, type DetalleDeVinculoResponse, type Resultado } from '@be/domain';
+import {
+  alternarCosa,
+  avisoDeAhoraNo,
+  avisoSinTrabajar,
+  caminosDe,
+  COPY,
+  COPY_COMPARTIR as C,
+  COPY_VINCULO,
+  hayPropuestasDeTexto,
+  lineaDeLoQueSeComparte,
+  loQueNoCompartisPorAhora,
+  marcadasAlAbrir,
+  ofrecidasYDadas,
+  pedidoParaCompartir,
+  porQueNoSePuedeMarcar,
+  sinEsto,
+  textoDelBotonDeCompartir,
+  textosParaLeerAlCompartir,
+  type CosaParaCompartir,
+  type DetalleDeVinculoResponse,
+  type PropuestaParaCompartir,
+  type RechazoAlCompartir,
+  type Resultado,
+  type TextoParaCompartir,
+} from '@be/domain';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Cargando, ErrorConReintento } from '../../../../components/estados';
 import { Aviso } from '../../../../components/formulario';
 import { api } from '../../../../lib/api';
@@ -28,37 +55,27 @@ import { dia } from '../../../../lib/formato';
 import { useClaveDeIntento } from '../../../../lib/intento';
 import { useSesionRequerida } from '../../../../lib/sesion-requerida';
 import { EsperandoSesion } from '../../../../lib/sesion';
-import {
-  alternar,
-  faltaElA3,
-  hayPropuestas,
-  lineaDe,
-  marcadasAlEntrar,
-  partesDeLaPropuesta,
-  pedidoDelToque,
-  rechazoDelToque,
-  sePuedeMarcar,
-  textoDelBoton,
-  textosParaLeer,
-  type Cosa,
-  type Propuesta,
-  type RechazoDelToque,
-  type TextoDeLaPropuesta,
-} from './compartir-reglas';
+import { rechazoDelToque } from './compartir-reglas';
 import './compartir.css';
 
 type Vinculo = DetalleDeVinculoResponse['data'];
-type Carga = { readonly tipo: 'cargando' } | { readonly tipo: 'no-revelable' } | { readonly tipo: 'error' } | { readonly tipo: 'listo'; readonly propuesta: Propuesta; readonly vinculo: Vinculo };
+type AvisoDeTrabajo = { readonly titulo: string; readonly lineas: readonly string[] };
+type Carga = { readonly tipo: 'cargando' } | { readonly tipo: 'no-revelable' } | { readonly tipo: 'error' } | { readonly tipo: 'listo'; readonly propuesta: PropuestaParaCompartir; readonly vinculo: Vinculo };
 type Acto =
   | { readonly tipo: 'libre' }
   | { readonly tipo: 'enviando' }
-  | { readonly tipo: 'fallo'; readonly rechazo: RechazoDelToque }
-  | { readonly tipo: 'hecho'; readonly lineas: readonly string[]; readonly faltaElA3: boolean };
+  | { readonly tipo: 'fallo'; readonly rechazo: RechazoAlCompartir }
+  /** DL-239: «Ahora no» primero avisa qué pasa; recién después sale sin compartir nada. */
+  | { readonly tipo: 'ahora-no'; readonly aviso: AvisoDeTrabajo }
+  | { readonly tipo: 'hecho'; readonly lineas: readonly string[]; readonly aviso: AvisoDeTrabajo | null };
 
 const noRevelable = (r: Resultado<unknown>) => !r.ok && r.tipo === 'API' && (r.codigo === 'RESOURCE_NOT_FOUND' || r.codigo === 'RELATIONSHIP_NOT_READY_FOR_CONSENT');
 const PRIVACIDAD = '/account/privacy';
+/** Dónde se retira y se completa cada cosa en el website: el vínculo o Privacidad (nunca «Quién ve qué», que es de la APK). */
+const CAMINOS = caminosDe('WEB');
 
 export function Consentimiento() {
+  const router = useRouter();
   const parametros = useSearchParams();
   const id = parametros.get('id') ?? '';
   const recienAceptado = parametros.get('recien') === '1';
@@ -83,13 +100,20 @@ export function Consentimiento() {
     if (noRevelable(p) || noRevelable(v)) return setCarga({ tipo: 'no-revelable' });
     if (!p.ok || !v.ok) return setCarga({ tipo: 'error' });
     setCarga({ tipo: 'listo', propuesta: p.datos.data, vinculo: v.datos.data });
-    setMarcadas(marcadasAlEntrar(p.datos.data.items));
+    setMarcadas(marcadasAlAbrir(p.datos.data.items));
     setEligiendo(false);
   }, [token, id, sesionPerdida]);
 
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  /** El resultado (o el aviso de «Ahora no») queda arriba, con el foco: el lector de pantalla lo anuncia. */
+  const llevarArriba = () =>
+    window.setTimeout(() => {
+      window.scrollTo({ top: 0 });
+      titulo.current?.focus();
+    }, 0);
 
   /** Lo que la pantalla mostró ya no es lo vigente: se descarta el intento y se vuelve a leer. */
   const actualizar = () => {
@@ -98,31 +122,36 @@ export function Consentimiento() {
     void cargar();
   };
 
-  async function compartir(p: Propuesta) {
+  const enlaceAlVinculo = `/account/relationships/detail?id=${encodeURIComponent(id)}`;
+  const vinculo = carga.tipo === 'listo' ? carga.vinculo : null;
+  const nombre = vinculo?.professional.displayName ?? null;
+
+  async function compartir(p: PropuestaParaCompartir) {
     if (!token || enCurso.current || marcadas.size === 0) return;
     enCurso.current = true;
     setActo({ tipo: 'enviando' });
-    const r = await api.compartirLoElegido(token, pedidoDelToque(p, marcadas), intento.actual());
+    const r = await api.compartirLoElegido(token, pedidoParaCompartir(p, marcadas), intento.actual());
     enCurso.current = false;
     intento.registrar(r);
     if (r.ok) {
-      setActo({ tipo: 'hecho', lineas: p.items.filter((i) => marcadas.has(i.key)).map(lineaDe), faltaElA3: faltaElA3(p, marcadas) });
-      // El resultado queda arriba, con el foco: el lector de pantalla lo anuncia.
-      window.setTimeout(() => {
-        window.scrollTo({ top: 0 });
-        titulo.current?.focus();
-      }, 0);
+      setActo({ tipo: 'hecho', lineas: p.items.filter((i) => marcadas.has(i.key)).map(lineaDeLoQueSeComparte), aviso: avisoSinTrabajar(p.items, marcadas, nombre, 'WEB') });
+      llevarArriba();
       return;
     }
     if (sesionPerdida(r)) return;
     setActo({ tipo: 'fallo', rechazo: rechazoDelToque(r) });
   }
 
+  /** DL-239: «Ahora no» avisa qué falta para trabajar (si falta algo); sin nada que avisar, vuelve al vínculo. */
+  function ahoraNo(p: PropuestaParaCompartir) {
+    const aviso = avisoDeAhoraNo(p.items, nombre, 'WEB');
+    if (!aviso) return router.push(enlaceAlVinculo);
+    setActo({ tipo: 'ahora-no', aviso });
+    llevarArriba();
+  }
+
   if (!token) return <EsperandoSesion />;
 
-  const vinculo = carga.tipo === 'listo' ? carga.vinculo : null;
-  const nombre = vinculo?.professional.displayName ?? null;
-  const enlaceAlVinculo = `/account/relationships/detail?id=${encodeURIComponent(id)}`;
   const encabezado = (
     <>
       <h1 ref={titulo} tabIndex={-1}>
@@ -147,23 +176,32 @@ export function Consentimiento() {
               <li key={l}>{l}</li>
             ))}
           </ul>
-          <p>{C.listoDetalle}</p>
+          <p>{CAMINOS.listoDetalle}</p>
         </Aviso>
-        {acto.faltaElA3 ? (
-          <Aviso tipo="info">
-            <p className="aviso__titulo">{C.pideElA3}</p>
-            <p>
-              <Link className="boton boton--secundario" href={PRIVACIDAD}>
-                Ir a Privacidad
-              </Link>
-            </p>
-          </Aviso>
-        ) : null}
+        {acto.aviso ? <AvisoDeTrabajo aviso={acto.aviso} /> : null}
         <p>
           <Link className="boton boton--primario" href={enlaceAlVinculo} data-ver-vinculo>
             {C.verVinculo}
           </Link>
         </p>
+      </div>
+    );
+  }
+
+  if (acto.tipo === 'ahora-no') {
+    return (
+      <div className="secciones compartir" data-compartir="ahora-no">
+        {encabezado}
+        <AvisoDeTrabajo aviso={acto.aviso}>
+          <div className="acciones compartir__acciones">
+            <button type="button" className="boton boton--primario" onClick={() => setActo({ tipo: 'libre' })} data-volver-a-elegir>
+              {C.ahoraNoAviso.volver}
+            </button>
+            <Link className="boton boton--secundario" href={enlaceAlVinculo} data-seguir-sin-compartir>
+              {C.ahoraNoAviso.seguir}
+            </Link>
+          </div>
+        </AvisoDeTrabajo>
       </div>
     );
   }
@@ -188,11 +226,13 @@ export function Consentimiento() {
 
   const p = carga.propuesta;
   const v = carga.vinculo;
-  const { ofrecidas, dadas } = partesDeLaPropuesta(p);
+  const { ofrecidas, dadas } = ofrecidasYDadas(p);
   // 08 §12.3: el aviso del perfil de cada profesional cuya área se autoriza acá (con su nombre, si es más de uno).
   const avisosDelPerfil = p.items.flatMap((i) => (i.kind === 'AREA_CONSENT' && i.offered ? [{ key: i.key, nombre: i.professional.displayName, aviso: i.profileNotice }] : []));
   const enviando = acto.tipo === 'enviando';
   const rechazo = acto.tipo === 'fallo' ? acto.rechazo : null;
+  // DL-239: con lo marcado ahora, si el profesional todavía no va a poder trabajar (cambia con cada casilla).
+  const avisoConLoMarcado = avisoSinTrabajar(p.items, marcadas, nombre, 'WEB');
 
   return (
     <div className="secciones compartir" data-compartir="listo">
@@ -234,11 +274,14 @@ export function Consentimiento() {
             <LoQueSeComparte propuesta={p} marcadas={marcadas} eligiendo={eligiendo} alCambiar={setMarcadas} deshabilitado={enviando} />
             <LoQueYaSeComparte cosas={dadas} />
             <p>{C.nuncaSeComparte}</p>
-            <p className="nota">{C.podesRetirar}</p>
+            <p className="nota" data-donde-se-retira>
+              {CAMINOS.podesRetirar}
+            </p>
           </section>
 
           {marcadas.size > 0 ? <p>{C.alTocar}</p> : null}
-          <TextosCompletos textos={textosParaLeer(p, marcadas)} />
+          <TextosCompletos textos={textosParaLeerAlCompartir(p, marcadas)} />
+          {avisoConLoMarcado ? <AvisoDeTrabajo aviso={avisoConLoMarcado} /> : null}
 
           {rechazo ? (
             <Aviso tipo="error" enfocar>
@@ -262,7 +305,7 @@ export function Consentimiento() {
           <div className="acciones compartir__acciones">
             {!rechazo?.actualizar ? (
               <button type="button" className="boton boton--primario" onClick={() => void compartir(p)} disabled={enviando || marcadas.size === 0} aria-busy={enviando} data-aceptar-y-compartir>
-                {enviando ? C.compartiendo : rechazo?.reintentar ? COPY.reintentar : textoDelBoton(eligiendo)}
+                {enviando ? C.compartiendo : rechazo?.reintentar ? COPY.reintentar : textoDelBotonDeCompartir(eligiendo)}
               </button>
             ) : null}
             {!eligiendo ? (
@@ -272,10 +315,10 @@ export function Consentimiento() {
             ) : null}
             {/* CMP-D8 (DL-176), ratificado el 19/11: «Ahora no» es un botón a la vista, como «Elegir qué compartir», y no un
                 enlace chico: el consentimiento es libre (Ley 25.326, art. 5) si decir que no está tan a mano como decir que sí.
-                No escribe nada: vuelve al vínculo. */}
-            <Link className="boton boton--secundario" href={enlaceAlVinculo} aria-disabled={enviando ? true : undefined} data-ahora-no>
+                DL-239: primero avisa qué pasa; no escribe nada. */}
+            <button type="button" className="boton boton--secundario" onClick={() => ahoraNo(p)} disabled={enviando} data-ahora-no>
               {C.ahoraNo}
-            </Link>
+            </button>
           </div>
         </>
       )}
@@ -283,48 +326,85 @@ export function Consentimiento() {
   );
 }
 
+/** DL-239 · el aviso de que el profesional todavía no va a poder trabajar con tus datos: qué falta y dónde se hace en la web. */
+function AvisoDeTrabajo({ aviso, children = null }: { aviso: AvisoDeTrabajo; children?: ReactNode }) {
+  return (
+    <Aviso tipo="info">
+      <div data-aviso-de-trabajo>
+        <p className="aviso__titulo">{aviso.titulo}</p>
+        {aviso.lineas.map((l) => (
+          <p key={l}>{l}</p>
+        ))}
+        {children}
+      </div>
+    </Aviso>
+  );
+}
+
 /**
- * La lista de lo que se comparte. Sin `eligiendo`, lo marcado, en líneas; con `eligiendo`, todo lo que se ofrece, con su
- * casilla (lo que pide el A3, apagado y explicado mientras el A3 no esté marcado ni dado).
+ * La lista de lo que se comparte. Sin `eligiendo`: lo marcado, en líneas, y «Lo que no compartís por ahora» con lo que
+ * pasa sin cada cosa. Con `eligiendo`: todo lo que se ofrece, con su casilla; debajo de cada una desmarcada, «Sin esto, …»,
+ * o por qué no se puede marcar (los datos de salud o el área).
  */
-function LoQueSeComparte({ propuesta, marcadas, eligiendo, alCambiar, deshabilitado }: { propuesta: Propuesta; marcadas: ReadonlySet<string>; eligiendo: boolean; alCambiar: (nuevas: Set<string>) => void; deshabilitado: boolean }) {
+function LoQueSeComparte({ propuesta, marcadas, eligiendo, alCambiar, deshabilitado }: { propuesta: PropuestaParaCompartir; marcadas: ReadonlySet<string>; eligiendo: boolean; alCambiar: (nuevas: Set<string>) => void; deshabilitado: boolean }) {
   const id = useId();
   const ofrecidas = propuesta.items.filter((i) => i.offered);
   if (!eligiendo) {
     const lineas = ofrecidas.filter((i) => marcadas.has(i.key));
-    if (lineas.length === 0) return <p className="nota">{C.nadaElegido}</p>;
+    const sinMarcar = loQueNoCompartisPorAhora(propuesta, marcadas);
     return (
-      <ul className="compartir__lineas" data-lo-que-se-comparte>
-        {lineas.map((i) => (
-          <li key={i.key}>{lineaDe(i)}</li>
-        ))}
-      </ul>
+      <>
+        {lineas.length === 0 ? (
+          <p className="nota">{C.nadaElegido}</p>
+        ) : (
+          <ul className="compartir__lineas" data-lo-que-se-comparte>
+            {lineas.map((i) => (
+              <li key={i.key}>{lineaDeLoQueSeComparte(i)}</li>
+            ))}
+          </ul>
+        )}
+        {sinMarcar.length > 0 ? (
+          <div className="compartir__no" data-lo-que-no-compartis>
+            <h3>{C.loQueNoCompartis}</h3>
+            <ul>
+              {sinMarcar.map((x) => (
+                <li key={x.cosa.key}>
+                  <span>{x.linea}</span>
+                  <span className="nota">{x.sinEsto}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </>
     );
   }
   return (
     <ul className="compartir__casillas" data-elegir>
       {ofrecidas.map((i, n) => {
         const marcada = marcadas.has(i.key);
-        const puede = marcada || sePuedeMarcar(propuesta.items, marcadas, i.key);
+        const porQueNo = marcada ? null : porQueNoSePuedeMarcar(propuesta.items, marcadas, i.key);
         const ayuda = `${id}-${n}-ayuda`;
+        // Desmarcada: lo que pasa sin ella; si no se puede marcar, por qué (los datos de salud o el área).
+        const debajo = marcada ? null : (porQueNo ?? sinEsto(i));
         return (
           <li key={i.key}>
             <label className={`casilla-grande${marcada ? ' casilla-grande--marcada' : ''}`}>
               <input
                 type="checkbox"
                 checked={marcada}
-                disabled={deshabilitado || !puede}
-                aria-describedby={puede ? undefined : ayuda}
-                onChange={() => alCambiar(alternar(propuesta.items, marcadas, i.key))}
+                disabled={deshabilitado || porQueNo !== null}
+                aria-describedby={debajo ? ayuda : undefined}
+                onChange={() => alCambiar(alternarCosa(propuesta.items, marcadas, i.key))}
                 data-cosa={i.key}
               />
-              <span>{lineaDe(i)}</span>
+              <span>{lineaDeLoQueSeComparte(i)}</span>
             </label>
-            {puede ? null : (
-              <p id={ayuda} className="nota">
-                {C.pideElA3}
+            {debajo ? (
+              <p id={ayuda} className="nota" data-sin-esto={porQueNo ? undefined : ''}>
+                {debajo}
               </p>
-            )}
+            ) : null}
           </li>
         );
       })}
@@ -333,7 +413,7 @@ function LoQueSeComparte({ propuesta, marcadas, eligiendo, alCambiar, deshabilit
 }
 
 /** Lo que ya se comparte (dado y completo), plegado, con desde cuándo. */
-function LoQueYaSeComparte({ cosas }: { cosas: readonly Cosa[] }) {
+function LoQueYaSeComparte({ cosas }: { cosas: readonly CosaParaCompartir[] }) {
   if (cosas.length === 0) return null;
   return (
     <details className="compartir__ya">
@@ -341,7 +421,7 @@ function LoQueYaSeComparte({ cosas }: { cosas: readonly Cosa[] }) {
       <ul className="compartir__lineas">
         {cosas.map((i) => (
           <li key={i.key}>
-            {lineaDe(i)} {i.since ? <span className="nota">{C.desde(dia(i.since))}</span> : null}
+            {lineaDeLoQueSeComparte(i)} {i.since ? <span className="nota">{C.desde(dia(i.since))}</span> : null}
           </li>
         ))}
       </ul>
@@ -350,12 +430,12 @@ function LoQueYaSeComparte({ cosas }: { cosas: readonly Cosa[] }) {
 }
 
 /** Los textos que se aceptan, cada uno plegado con su versión y su huella; el aviso si alguno es una propuesta. */
-function TextosCompletos({ textos }: { textos: readonly TextoDeLaPropuesta[] }) {
+function TextosCompletos({ textos }: { textos: readonly TextoParaCompartir[] }) {
   if (textos.length === 0) return null;
   return (
     <section className="seccion compartir__textos" aria-labelledby="compartir-textos">
       <h2 id="compartir-textos">{C.losTextos}</h2>
-      {hayPropuestas(textos) ? <p className="nota">{C.propuestos}</p> : null}
+      {hayPropuestasDeTexto(textos) ? <p className="nota">{C.propuestos}</p> : null}
       {textos.map((t) => (
         <details key={t.id} className="texto-legal-plegado">
           <summary>{t.title}</summary>
