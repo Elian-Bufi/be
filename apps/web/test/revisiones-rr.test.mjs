@@ -44,8 +44,10 @@ test('TEST-RR-10: lo que dejó una revisión aplicada, una sola pieza en las dos
     // Una sola lectura de las versiones para toda la lista, y otra vez después de aplicar.
     assert.equal(fuente.match(/useVersionesDelPlan\(/g)?.length, 1, area);
     assert.match(fuente, /onAplicada\(texto, alPlan\);\s*void cargar\(\);\s*planes\.recargar\(\);/, area);
-    // Aplicar sigue siendo el de siempre: la misma operación, con la clave del intento (no hay otra forma de aplicar).
-    assert.equal(fuente.match(/api\.aplicarRevision(DeEntrenamiento)?\(/g)?.length, 1, area);
+    // Aplicar sigue siendo el de siempre: la misma operación, con la clave del intento, desde la pieza común
+    // (`aplicar-la-revision-ui.tsx`, crítica de Elián del 2026-12-10): no hay otra forma de aplicar.
+    assert.equal(fuente.match(/useAplicarLaRevision\(/g)?.length, 1, area);
+    assert.doesNotMatch(fuente, /api\.aplicarRevision(DeEntrenamiento)?\(/, area);
   }
   // El lector histórico de cada área, por su id; el objetivo, por su id.
   assert.match(REV.nutrition, /versionDelPlan=\{\(planId, numero\) => <VersionDeLaEvidencia planId=\{planId\} numero=\{numero\}/);
@@ -180,7 +182,9 @@ test('TEST-RR-21: «Nueva revisión» con lo registrado en el período arriba; r
     // Registrar vuelve a la lista con la revisión recién registrada pedida; aplicar sigue siendo el de siempre.
     assert.match(fuente, /onRegistrada\(r\.datos\.data\.reviewId\);/, area);
     assert.match(fuente, /ir\(\{ \.\.\.SALIR_DE_LA_REVISION, revision: reviewId \}\);/, area);
-    assert.equal(fuente.match(/api\.aplicarRevision(DeEntrenamiento)?\(/g)?.length, 1, `${area}: una sola forma de aplicar`);
+    assert.equal(fuente.match(/useAplicarLaRevision\(/g)?.length, 1, `${area}: una sola forma de aplicar`);
+    // El informe registra y prepara el plan en un gesto (crítica del 2026-12-10), con la misma pieza; abre el plan.
+    assert.match(fuente, /onPlanPreparado=\{\(\) => irA\('plan'\)\}/, area);
     // Las seis decisiones siguen siendo las seis.
     assert.match(fuente, /const RESULTADOS = Object\.keys\(ETIQUETA_DE_RESULTADO\) as ResultadoApi\[\];/, area);
     // El atajo al borrador después de aplicar sigue en el aviso: no se duplica.

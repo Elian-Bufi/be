@@ -172,7 +172,7 @@ export class PlanesService {
     const plan = await this.planBloqueado(tx, p.profesionalId, p.asesoradoId);
     // Lo descartado no ocupa lugar en la cadena (TB-47): el borrador nuevo vuelve a ser la raíz o la sucesora de la efectiva.
     let versiones = cadenaSinDescartadas(
-      await tx.versionDePlanNutricional.findMany({ where: { planId: plan.id }, select: { id: true, planId: true, predecesoraId: true, estado: true, version: true, contenido: true } }),
+      await tx.versionDePlanNutricional.findMany({ where: { planId: plan.id }, select: { id: true, planId: true, predecesoraId: true, estado: true, version: true, contenido: true, momentoDeRegistro: true, revisionDeOrigenId: true } }),
     );
     const borrador = versiones.find((v) => v.estado === 'BORRADOR');
     if (borrador) {
@@ -184,7 +184,12 @@ export class PlanesService {
       // exige la versión y el estado leídos: si no coincide ninguna fila, nada se descarta ni se crea (el 409 de siempre).
       const sinTocar = await esCopiaSinTocar(tx, 'NUTRICION', borrador.id);
       if (!sinTocar || !(await this.descartarCopiaSinTocar(tx, borrador.id, borrador.version, p))) {
-        throw new ErrorDeApi(409, CodigoDeError.RESOURCE_CONFLICT, 'Ya hay un borrador de este plan. Seguí trabajando sobre ese borrador.', { draftPlanId: borrador.id });
+        throw new ErrorDeApi(409, CodigoDeError.RESOURCE_CONFLICT, 'Ya hay un borrador de este plan. Seguí trabajando sobre ese borrador.', {
+          draftPlanId: borrador.id,
+          // Para decir la causa con su salida al aplicar una revisión: desde cuándo está y si ya es el de otra revisión.
+          draftSince: borrador.momentoDeRegistro.toISOString(),
+          draftFromReviewId: borrador.revisionDeOrigenId,
+        });
       }
       versiones = versiones.filter((v) => v.id !== borrador.id);
     }

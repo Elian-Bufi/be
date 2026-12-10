@@ -160,7 +160,7 @@ export class ProcesoService {
     const transicion = efecto.procesoDespues === 'CERRADO' ? 'CerrarPorRevision' : 'AplicarContinuidad';
     const evaluacion = evaluarTransicionDeProceso(p.proceso.estado, { transicion, actor: 'PROFESIONAL', revisionValida: true });
     if (!evaluacion.permitida) {
-      throw new ErrorDeApi(422, CodigoDeError.CONTINUITY_ACTION_NOT_APPLICABLE, 'La continuidad no se puede aplicar en el estado actual del seguimiento.');
+      throw new ErrorDeApi(422, CodigoDeError.CONTINUITY_ACTION_NOT_APPLICABLE, 'La continuidad no se puede aplicar en el estado actual del seguimiento.', { reason: 'PROCESS_CHANGED' });
     }
     const cierra = efecto.procesoDespues === 'CERRADO';
     await tx.procesoOperativo.update({

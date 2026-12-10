@@ -22,6 +22,7 @@ const { EFECTO_VISIBLE_DE_RESULTADO, EFECTO_VISIBLE_DE_RESULTADO_DE_ENTRENAMIENT
 
 const leer = (ruta) => readFileSync(new URL(`../src/${ruta}`, import.meta.url), 'utf8');
 const PIEZA = leer('app/pro/aplicar-en-el-cajon.tsx');
+const UI = leer('app/pro/advisees/aplicar-la-revision-ui.tsx');
 const CAJON = leer('app/pro/cajon-de-a-una.tsx');
 const MODELO = leer('lib/cuando-la-revisas.ts');
 const enPalabras = (f) => `día ${f}`;
@@ -30,26 +31,27 @@ const RESULTADOS = ['MAINTAIN', 'ADJUST', 'REPLACE', 'RESCHEDULE_REVIEW', 'CHANG
 // ─── TEST-TAG-013 ─────────────────────────────────────────────────────────────────────────────────────────────
 
 test('TEST-TAG-013 · la pieza del cajón usa las operaciones de Revisiones, con la clave del intento, y solo ellas', () => {
+  // La pieza lee la revisión; aplicar vive en un solo lugar (`aplicar-la-revision-ui.tsx`), el mismo que usan las listas de
+  // Revisiones de cada área y el paso 3 del informe (crítica de Elián del 2026-12-10).
   const llamadas = [...new Set([...PIEZA.matchAll(/\bapi\.(\w+)\(/g)].map((m) => m[1]))].sort();
-  assert.deepEqual(llamadas, ['aplicarRevision', 'aplicarRevisionDeEntrenamiento', 'consultarRevision', 'consultarRevisionDeEntrenamiento']);
-  // La misma forma de llamar que la lista de Revisiones de cada área: la clave del intento, que un reintento incierto reusa.
-  for (const [area, metodo] of [
-    ['nutrition', 'aplicarRevision'],
-    ['training', 'aplicarRevisionDeEntrenamiento'],
-  ]) {
+  assert.deepEqual(llamadas, ['consultarRevision', 'consultarRevisionDeEntrenamiento']);
+  assert.match(PIEZA, /useAplicarLaRevision\(\{ area, revisionId, token, sesionPerdida,/);
+  assert.match(UI, /api\.aplicarRevision\(token, id, clave, sobreElBorrador\)/);
+  assert.match(UI, /api\.aplicarRevisionDeEntrenamiento\(token, id, clave, sobreElBorrador\)/);
+  // La clave del intento: un reintento incierto la reusa; «sobre el borrador» es otro pedido y usa otra.
+  assert.match(UI, /intento\.actual\(sobreElBorrador \? 'sobre-el-borrador' : null\)/);
+  assert.match(UI, /intento\.registrar\(r\)/);
+  assert.match(UI, /porQueNoSeAplica\(r, area, enPalabras\)/);
+  assert.match(UI, /mensajeDeFallo\(r\)/);
+  assert.doesNotMatch(UI, /nuevaClaveDeIdempotencia/);
+  for (const area of ['nutrition', 'training']) {
     const lista = leer(`app/pro/advisees/${area}/revisiones.tsx`);
-    assert.match(lista, new RegExp(`api\\.${metodo}\\(token, revision\\.reviewId, intento\\.actual\\(\\)\\)`), area);
-    assert.match(PIEZA, new RegExp(`api\\.${metodo}\\(token, revisionId, intento\\.actual\\(\\)\\)`), area);
-    assert.match(lista, /falloPropioDeAplicar\(r\) \?\? mensajeDeFallo\(r\)/, area);
-    assert.match(lista, new RegExp(`textoDeLaAplicacion\\('${area}', a\\)`), area);
+    assert.match(lista, new RegExp(`useAplicarLaRevision\\(\\{\\s*area: '${area}',`), area);
+    assert.doesNotMatch(lista, /api\.aplicarRevision/, area);
   }
-  assert.match(PIEZA, /intento\.registrar\(r\)/);
-  assert.match(PIEZA, /falloPropioDeAplicar\(r\) \?\? mensajeDeFallo\(r\)/);
-  assert.doesNotMatch(PIEZA, /nuevaClaveDeIdempotencia/);
   // El cajón en sí sigue sin escribir: la escritura vive solo en su pieza (TEST-TAG-009 lo mira en el cajón).
   assert.doesNotMatch(CAJON, /api\.aplicar|nuevaClaveDeIdempotencia|useClaveDeIntento/);
 });
-
 test('TEST-TAG-013 · los conflictos de siempre: no aplicable ahora y ya aplicada; los demás, como cualquier escritura', () => {
   const api = (codigo) => ({ ok: false, tipo: 'API', codigo, status: 409, issues: [] });
   assert.equal(aplicar.falloPropioDeAplicar(api('CONTINUITY_ACTION_NOT_APPLICABLE')), aplicar.COPY_APLICAR.noAplicableAhora);

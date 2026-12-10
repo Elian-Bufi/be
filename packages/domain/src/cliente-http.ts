@@ -276,6 +276,8 @@ import { ObjetivoConReferenciaResponseSchema, ReferenciaDelObjetivoResponseSchem
 import {
   ActivacionDePlanResponseSchema,
   AplicarRevisionResponseSchema,
+  DetalleDeContinuidadNoAplicableSchema,
+  type DetalleDeContinuidadNoAplicable,
   ContextoDeRevisionResponseSchema,
   CrearEvaluacionResponseSchema,
   ElementoDeCatalogoResponseSchema,
@@ -521,6 +523,11 @@ export type Resultado<T> =
       /** Con `SECOND_FACTOR_INVALID` (familia MFA, UF-11): cuántos intentos le quedan a la sesión antes de revocarse. */
       readonly intentosRestantes?: number;
       /**
+       * Con `CONTINUITY_ACTION_NOT_APPLICABLE` (aplicar una revisión): por qué no se puede ahora y, si ya hay un borrador
+       * del plan, cuál y desde cuándo, para decir la causa con su salida (crítica de Elián del 2026-12-10).
+       */
+      readonly noAplicable?: DetalleDeContinuidadNoAplicable;
+      /**
        * DL-229: la cabecera `Date` de la respuesta, como en un éxito. La APK la usa para saber si el último token sigue
        * valiendo cuando la renovación llegó al tope.
        */
@@ -704,6 +711,7 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
       const cuentaInexistente = error.data.error.code === 'GOOGLE_ACCOUNT_NOT_FOUND' ? DetalleDeCuentaDeGoogleInexistenteSchema.safeParse(error.data.error.details) : null;
       const cuentaDeGoogle = CODIGOS_CON_CORREO_DE_GOOGLE.has(error.data.error.code) ? DetalleDeCuentaDeGoogleSchema.safeParse(error.data.error.details) : null;
       const codigoInvalido = error.data.error.code === 'SECOND_FACTOR_INVALID' ? DetalleDeCodigoInvalidoSchema.safeParse(error.data.error.details) : null;
+      const noAplicable = error.data.error.code === 'CONTINUITY_ACTION_NOT_APPLICABLE' ? DetalleDeContinuidadNoAplicableSchema.safeParse(error.data.error.details) : null;
       const deGoogle = cuentaInexistente?.success
         ? { correoDeGoogle: cuentaInexistente.data.email, nombreDeGoogle: cuentaInexistente.data.name }
         : cuentaDeGoogle?.success
@@ -718,6 +726,7 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
         ...(evidenciaVisual?.success ? { evidenciaVisual: evidenciaVisual.data } : {}),
         ...deGoogle,
         ...(codigoInvalido?.success ? { intentosRestantes: codigoInvalido.data.attemptsRemaining } : {}),
+        ...(noAplicable?.success ? { noAplicable: noAplicable.data } : {}),
         ...conFecha,
       };
     }
@@ -1650,8 +1659,9 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
       return llamar('GET', `/nutrition/reviews/${encodeURIComponent(revisionId)}/evidence`, { token, esquema: EvidenciaDeRevisionResponseSchema });
     },
     /** API-NUT-20. Aplica la próxima acción que la revisión ya declaró. */
-    aplicarRevision(token: string, revisionId: string, claveDeIdempotencia: string) {
-      return llamar('POST', `/nutrition/reviews/${encodeURIComponent(revisionId)}/apply`, { token, claveDeIdempotencia, esquema: AplicarRevisionResponseSchema, cuerpo: { expectedVersion: 'v1' } });
+    /** API-NUT-20. sobreElBorrador: con un borrador del plan abierto, la revisión se aplica sobre ese borrador. */
+    aplicarRevision(token: string, revisionId: string, claveDeIdempotencia: string, sobreElBorrador = false) {
+      return llamar('POST', `/nutrition/reviews/${encodeURIComponent(revisionId)}/apply`, { token, claveDeIdempotencia, esquema: AplicarRevisionResponseSchema, cuerpo: { expectedVersion: 'v1', ...(sobreElBorrador ? { useExistingDraft: true } : {}) } });
     },
 
     // ─── ANT · antropometría (WP-05) ──────────────────────────────────────────────────────────
@@ -1954,8 +1964,9 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
       return llamar('GET', `/training/reviews/${encodeURIComponent(revisionId)}/evidence`, { token, esquema: EvidenciaDeRevisionResponseSchema });
     },
     /** API-TRN-24. */
-    aplicarRevisionDeEntrenamiento(token: string, revisionId: string, claveDeIdempotencia: string) {
-      return llamar('POST', `/training/reviews/${encodeURIComponent(revisionId)}/apply`, { token, claveDeIdempotencia, esquema: AplicarRevisionResponseSchema, cuerpo: { expectedVersion: 'v1' } });
+    /** API-TRN-24. sobreElBorrador: con un borrador del plan abierto, la revisión se aplica sobre ese borrador. */
+    aplicarRevisionDeEntrenamiento(token: string, revisionId: string, claveDeIdempotencia: string, sobreElBorrador = false) {
+      return llamar('POST', `/training/reviews/${encodeURIComponent(revisionId)}/apply`, { token, claveDeIdempotencia, esquema: AplicarRevisionResponseSchema, cuerpo: { expectedVersion: 'v1', ...(sobreElBorrador ? { useExistingDraft: true } : {}) } });
     },
 
     // ─── WP-ENTRENAMIENTO-SERIES: objetivos por serie, imagen de ejercicio y tiempos (DL-122 a DL-124) ─────────

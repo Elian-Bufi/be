@@ -877,6 +877,50 @@ describe('UC-P18 · revisión y aplicación (RF-046; API-TRN-22 a 24)', () => {
     expect(await prisma.aplicacionDeRevisionDeEntrenamiento.count({ where: { revisionId: rev.body.data.reviewId } })).toBe(0);
   });
 
+  // Crítica de Elián del 2026-12-10: «No se puede aplicar ahora» no decía por qué. La causa va en `details.reason`, con el
+  // borrador y su fecha; y «Usar ese borrador para el ajuste» aplica la revisión sobre él, sin crear otro.
+  it('ADJUST con un borrador abierto: dice la causa (DRAFT_EXISTS, con el borrador y su fecha) y se puede aplicar sobre ese borrador', async () => {
+    const c = await conSesionRegistrada('causa');
+    const borrador = (await conSesion(app, c.pro.token).post(`/api/v1/advisees/${c.ase.id}/training/plans`).send({ objectiveVersionId: c.objectiveVersionId }).expect(201)).body.data;
+    const rev = await revisar(c, cuerpoDeRevisionDeEntrenamiento(c.fecha, [{ type: 'EXECUTION', id: c.executionId }], 'ADJUST', { nextReviewAt: '2030-02-01' })).expect(201);
+    const reviewId = rev.body.data.reviewId as string;
+    const r = await aplicar(c.pro.token, reviewId).expect(422);
+    expect(r.body.error).toMatchObject({ code: 'CONTINUITY_ACTION_NOT_APPLICABLE', details: { reason: 'DRAFT_EXISTS', draftPlanId: borrador.planId, draftSince: expect.any(String), adoptable: true } });
+    // Registrada y sin aplicar: la revisión sigue pendiente (la fecha nueva se acuerda al aplicar).
+    const sobre = await conSesion(app, c.pro.token).post(`/api/v1/training/reviews/${reviewId}/apply`, claveDeIdempotencia()).send({ expectedVersion: 'v1', useExistingDraft: true }).expect(200);
+    expect(sobre.body.data.application).toMatchObject({ createdPlanId: borrador.planId, processStateAfter: 'ABIERTO' });
+    // El mismo borrador, ahora el de la revisión: no se creó otro, y conserva su procedencia (la señala la aplicación).
+    const borradores = await prisma.versionDePlanDeEntrenamiento.findMany({ where: { estado: 'BORRADOR', plan: { asesoradoId: c.ase.id } } });
+    expect(borradores.map((b) => ({ id: b.id, origen: b.revisionDeOrigenId }))).toEqual([{ id: borrador.planId, origen: null }]);
+    expect(await prisma.aplicacionDeRevisionDeEntrenamiento.findFirst({ where: { revisionId: reviewId } })).toMatchObject({ versionDePlanCreadaId: borrador.planId });
+    // Otra revisión con «Ajustar» no puede quedarse con el borrador de la primera: lo dice, sin aplicar.
+    const otra = await revisar(c, cuerpoDeRevisionDeEntrenamiento(c.fecha, [{ type: 'EXECUTION', id: c.executionId }], 'ADJUST')).expect(201);
+    const r2 = await conSesion(app, c.pro.token).post(`/api/v1/training/reviews/${otra.body.data.reviewId}/apply`, claveDeIdempotencia()).send({ expectedVersion: 'v1', useExistingDraft: true }).expect(422);
+    expect(r2.body.error.details).toMatchObject({ reason: 'DRAFT_EXISTS', draftPlanId: borrador.planId, adoptable: false });
+  });
+
+  it('otra causa: el seguimiento cerrado (PROCESS_CLOSED)', async () => {
+    const c = await conSesionRegistrada('causas');
+    const ajuste = await revisar(c, cuerpoDeRevisionDeEntrenamiento(c.fecha, [{ type: 'EXECUTION', id: c.executionId }], 'ADJUST')).expect(201);
+    const fin = await revisar(c, cuerpoDeRevisionDeEntrenamiento(c.fecha, [{ type: 'EXECUTION', id: c.executionId }], 'FINALIZE')).expect(201);
+    await aplicar(c.pro.token, fin.body.data.reviewId).expect(200);
+    const r = await aplicar(c.pro.token, ajuste.body.data.reviewId).expect(422);
+    expect(r.body.error).toMatchObject({ code: 'CONTINUITY_ACTION_NOT_APPLICABLE', details: { reason: 'PROCESS_CLOSED' } });
+  });
+
+  it('«Revisión pendiente» sigue mientras la revisión registrada no se aplica, y se va al aplicarla con fecha nueva', async () => {
+    const c = await conSesionRegistrada('pendiente');
+    // Una revisión aplicada deja acordada la próxima para hoy: hoy ya está pendiente.
+    const primera = await revisar(c, cuerpoDeRevisionDeEntrenamiento(c.fecha, [{ type: 'EXECUTION', id: c.executionId }], 'MAINTAIN', { nextReviewAt: c.fecha })).expect(201);
+    await aplicar(c.pro.token, primera.body.data.reviewId).expect(200);
+    const antes = (await contextoDe(c).expect(200)).body.data.pendingReview;
+    expect(antes).toEqual({ pending: true, since: c.fecha });
+    // Registrar no la saca de pendiente: la fecha nueva se acuerda al aplicar (lo que la web dice en lugar de «pendiente»).
+    const rev = await revisar(c, cuerpoDeRevisionDeEntrenamiento(c.fecha, [{ type: 'EXECUTION', id: c.executionId }], 'MAINTAIN', { nextReviewAt: '2030-04-01' })).expect(201);
+    expect((await contextoDe(c).expect(200)).body.data.pendingReview).toEqual(antes);
+    await aplicar(c.pro.token, rev.body.data.reviewId).expect(200);
+    expect((await contextoDe(c).expect(200)).body.data.pendingReview).toEqual({ pending: false, since: null });
+  });
   it('CHANGE_OBJECTIVE emite la versión nueva del objetivo al aplicar', async () => {
     const c = await conSesionRegistrada('obj');
     const objetivo = { evaluationId: c.evaluationId, effectiveFrom: new Date().toISOString(), effectiveUntil: null, objective: { statement: 'Nuevo enunciado.' }, rationale: 'Fundamento.' };

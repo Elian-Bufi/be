@@ -52,7 +52,8 @@ import { EjemploDeRevisiones } from '../ejemplos-de-la-ficha';
 import { useCambiosSinGuardar, usePersonaDelArea } from '../marco-del-area';
 import { admiteSinFecha, cicloAcordadoAntes, eleccionAlCambiarElResultado, fechaQueResulta, loQueFalta, NADA_ELEGIDO, sePregunta, type EleccionDeLaProxima } from '../../../../lib/cuando-la-revisas';
 import { CuandoLaRevisas } from '../cuando-la-revisas';
-import { falloPropioDeAplicar, textoDeLaAplicacion } from '../aplicar-la-revision';
+import { avisoDeLaRevisionPendiente, COPY_APLICAR, queHaceElBoton } from '../aplicar-la-revision';
+import { NoSeAplicaConSalida, useAplicarLaRevision } from '../aplicar-la-revision-ui';
 import { enfocarLaRevision, useLaRevisionPedida, usePreparar, useRetornoALaFicha } from '../retorno-y-preparacion';
 import { HitosDelPeriodo, revisionesParaLosHitos } from '../hitos-del-periodo';
 import { EstrategiaEnElTiempo } from '../estrategia-en-el-tiempo';
@@ -154,6 +155,8 @@ function ListaDeRevisiones({ onAplicada }: { onAplicada: (texto: string, alPlan:
   }, [cargar]);
   const contexto = r?.ok ? r.datos.data : null;
   const paraLosHitos = useMemo(() => revisionesParaLosHitos(contexto?.previousReviews ?? []), [contexto]);
+  // Sigue pendiente hasta aplicar la última revisión registrada: si es eso lo que falta, se dice (crítica del 2026-12-10).
+  const pendiente = contexto ? avisoDeLaRevisionPendiente(contexto.pendingReview, contexto.previousReviews[0] ?? null, dia) : null;
   // RR-12: «Ver la revisión» desde los hitos la abre en la lista; si la dirección ya la pedía, se la vuelve a mostrar.
   const verRevision = (reviewId: string) => (parametros.get('revision') === reviewId ? enfocarLaRevision(reviewId) : ir({ revision: reviewId }));
 
@@ -170,11 +173,9 @@ function ListaDeRevisiones({ onAplicada }: { onAplicada: (texto: string, alPlan:
       <EstadoDeLectura r={r} onReintentar={cargar}>
         {contexto ? (
           <div className="secciones">
-            {contexto.pendingReview.pending ? (
+            {pendiente ? (
               <Aviso tipo="info">
-                <p>
-                  {COPY_NUTRICION.revisionPendiente} desde el {dia(`${contexto.pendingReview.since}T12:00:00Z`)}.
-                </p>
+                <p data-revision-pendiente={pendiente.tipo}>{pendiente.texto}</p>
               </Aviso>
             ) : null}
             {contexto.process?.state !== 'ABIERTO' ? <SinSeguimientoAbierto contexto={contexto} /> : null}
@@ -202,6 +203,7 @@ function ListaDeRevisiones({ onAplicada }: { onAplicada: (texto: string, alPlan:
                     void cargar();
                     planes.recargar();
                   }}
+                  onReleer={() => void cargar()}
                 />
               ))}
             </ul>
@@ -226,7 +228,7 @@ const ArmadoDelInforme = dynamic(() => import('../informe/armado-del-informe').t
 
 function RevisionNueva({ onRegistrada }: { onRegistrada: (reviewId: string) => void }) {
   const area = useNutricion();
-  const { token, asesoradoId, sesionPerdida, ir } = area;
+  const { token, asesoradoId, sesionPerdida, ir, irA } = area;
   const leer = useCallback((p: { periodStart?: string; periodEnd?: string }) => api.contextoDeRevision(token, asesoradoId, p), [token, asesoradoId]);
   const lectura = useContextoDeLaRevision<Contexto>(leer, area);
   // DL-236: el informe de revisión, si el interruptor está prendido para este profesional (API-INF-01).
@@ -268,6 +270,7 @@ function RevisionNueva({ onRegistrada }: { onRegistrada: (reviewId: string) => v
                 nombreDeLaPersona={nombreDeLaPersona}
                 registrar={(c, k) => api.registrarRevision(token, asesoradoId, c as never, k)}
                 onRegistrada={onRegistrada}
+                onPlanPreparado={() => irA('plan')}
                 onSinInforme={() => setSinInforme(true)}
               />
             ) : (
@@ -541,33 +544,44 @@ function EvidenciaDeNutricionDelPeriodo({ desde, hasta }: { desde: string; hasta
   return <EvidenciaDelPeriodo renglones={estado.tipo === 'lista' ? estado.renglones : null} fallo={estado.tipo === 'falla'} onReintentar={() => void leer()} />;
 }
 
-function ItemDeRevision({ revision, primera, versiones, onAplicada }: { revision: Revision; primera: boolean; versiones: VersionesDelPlan; onAplicada: (texto: string, alPlan: boolean) => void }) {
+function ItemDeRevision({
+  revision,
+  primera,
+  versiones,
+  onAplicada,
+  onReleer,
+}: {
+  revision: Revision;
+  primera: boolean;
+  versiones: VersionesDelPlan;
+  onAplicada: (texto: string, alPlan: boolean) => void;
+  /** Algo cambió (otra aplicación, el seguimiento): volver a leer la lista. */
+  onReleer: () => void;
+}) {
   const { delProfesional } = useNombres();
   // TB-09: «Aplicar la revisión» desde la ficha trae esta revisión a la vista, con su «Aplicar».
   const pedida = useLaRevisionPedida(revision.reviewId);
   const { token, asesoradoId, sesionPerdida, accesoRetirado, irA } = useNutricion();
-  const intento = useClaveDeIntento();
   // El gráfico del período lee con estos dos: estables, para que un re-render (aplicar) no lo vuelva a pedir.
   const lecturaDelGrafico = useMemo(() => ({ token, asesoradoId, sesionPerdida }), [token, asesoradoId, sesionPerdida]);
   const periodoDelGrafico = useMemo(() => ({ desde: revision.period.start, hasta: revision.period.end, hoy: hoyEn(), desdeElVinculo: null }), [revision.period.start, revision.period.end]);
-  const [aplicando, setAplicando] = useState(false);
-  const [fallo, setFallo] = useState<string | null>(null);
   // Se decide al montar: después, abrir y cerrar es de quien mira.
   const [abiertaDeEntrada] = useState(() => primera || !revision.application || pedida.pedida);
-
-  async function aplicar() {
-    setAplicando(true);
-    setFallo(null);
-    const r = await api.aplicarRevision(token, revision.reviewId, intento.actual());
-    intento.registrar(r);
-    setAplicando(false);
-    // Una escritura denegada retira el contenido de la pestaña entera (B10-06:1145-1148).
-    if (sesionPerdida(r) || accesoRetirado(r)) return;
-    // Los textos y los conflictos, los mismos que en el cajón «De a una» (TB-15): aplicar desde el cajón es aplicar.
-    if (!r.ok) return setFallo(falloPropioDeAplicar(r) ?? mensajeDeFallo(r));
-    const a = r.datos.data.application;
-    onAplicada(textoDeLaAplicacion('nutrition', a), Boolean(a.createdPlanId));
-  }
+  // Los textos y los conflictos, los mismos que en el cajón «De a una» (TB-15): aplicar desde el cajón es aplicar. Con un
+  // borrador del plan como resultado, se abre (crítica de Elián del 2026-12-10).
+  const { aplicar, aplicando, noSeAplica, fallo } = useAplicarLaRevision({
+    area: 'nutrition',
+    revisionId: revision.reviewId,
+    token,
+    sesionPerdida,
+    accesoRetirado,
+    enPalabras: (i) => dia(i),
+    alAplicar: (hecho) => {
+      onAplicada(hecho.texto, hecho.borrador);
+      if (hecho.borrador) irA('plan');
+    },
+  });
+  const boton = queHaceElBoton(revision.result);
 
   return (
     <li ref={pedida.ref} className={`lista__item${pedida.pedida ? ' lista__item--pedida' : ''}`} tabIndex={pedida.pedida ? -1 : undefined} data-revision={revision.reviewId}>
@@ -629,15 +643,21 @@ function ItemDeRevision({ revision, primera, versiones, onAplicada }: { revision
         </>
       ) : (
         <>
-          <p className="nota">{EFECTO_VISIBLE_DE_RESULTADO[revision.result]}</p>
           {fallo ? (
             <Aviso tipo="error">
               <p>{fallo}</p>
             </Aviso>
           ) : null}
-          <button type="button" className="boton boton--primario" onClick={() => void aplicar()} disabled={aplicando} aria-busy={aplicando}>
-            {aplicando ? 'Aplicando…' : COPY_NUTRICION.aplicarContinuidad}
+          {noSeAplica ? (
+            <NoSeAplicaConSalida causa={noSeAplica} aplicando={aplicando} alPlan={{ ir: () => irA('plan') }} onUsarElBorrador={() => void aplicar(true)} onActualizar={onReleer} />
+          ) : null}
+          {/* El botón dice lo que hace; debajo, qué pasa y que el plan vigente no cambia hasta activar. */}
+          <button type="button" className="boton boton--primario" data-aplicar-la-revision onClick={() => void aplicar()} disabled={aplicando} aria-busy={aplicando} aria-describedby={`que-hace-${revision.reviewId}`}>
+            {aplicando ? COPY_APLICAR.aplicando : boton.boton}
           </button>
+          <p className="nota" id={`que-hace-${revision.reviewId}`}>
+            {boton.linea}
+          </p>
         </>
       )}
       </details>

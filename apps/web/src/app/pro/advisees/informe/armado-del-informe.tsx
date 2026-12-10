@@ -87,6 +87,9 @@ import {
 } from './armado-reglas';
 import { hrefDeLaSalida, type Salida } from './salidas-reglas';
 import { CampoDeFecha } from '../../../../components/campo-de-fecha';
+import { dia } from '../../../../lib/formato';
+import { PREPARAN_UN_BORRADOR, queHaceElBoton } from '../aplicar-la-revision';
+import { NoSeAplicaConSalida, useAplicarLaRevision } from '../aplicar-la-revision-ui';
 import './informe.css';
 
 const SelectorDeGraficos = dynamic(() => import('../seguimiento/selector-de-graficos').then((m) => m.SelectorDeGraficos), { ssr: false, loading: () => null });
@@ -133,6 +136,11 @@ export interface PropsDelArmado {
   readonly nombreDeLaPersona: string;
   readonly registrar: (cuerpo: Record<string, unknown>, clave: string) => Promise<Resultado<{ data: { reviewId: string } }>>;
   readonly onRegistrada: (reviewId: string) => void;
+  /**
+   * «Registrar y preparar el plan ajustado» (crítica de Elián del 2026-12-10): registrada la revisión con «Ajustar» o
+   * «Sustituir», se aplica en el mismo gesto y el borrador del plan se abre. Sin esto, solo se registra.
+   */
+  readonly onPlanPreparado?: () => void;
   /** «Hacer la revisión sin informe»: el formulario de siempre. */
   readonly onSinInforme: () => void;
 }
@@ -145,7 +153,7 @@ export function ArmadoDelInforme(p: PropsDelArmado) {
   );
 }
 
-function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegistrada, onSinInforme }: PropsDelArmado) {
+function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegistrada, onPlanPreparado, onSinInforme }: PropsDelArmado) {
   const { token, asesoradoId, sesionPerdida } = persona;
   const [lectura, setLectura] = useState<'cargando' | 'lista' | 'falla'>('cargando');
   const [paso, setPaso] = useState<Paso>('EMPEZAR');
@@ -264,7 +272,17 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
     }, 50);
   };
 
-  async function registrarLaRevision() {
+  // Registrar y preparar el plan: la aplicación de siempre (API-NUT-20 o API-TRN-24), con sus causas si no se puede.
+  const aplicacion = useAplicarLaRevision({
+    area: area === 'NUTRICION' ? 'nutrition' : 'training',
+    revisionId: registrada,
+    token,
+    sesionPerdida,
+    enPalabras: (i) => dia(i),
+    alAplicar: (hecho) => (hecho.borrador && onPlanPreparado ? onPlanPreparado() : undefined),
+  });
+
+  async function registrarLaRevision(yPreparar = false) {
     if (falta.length > 0 || !decision.result || enviando) return;
     setEnviando(true);
     setFallo(null);
@@ -286,6 +304,9 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
     // Registrada: las salidas se abren desde acá (y desde la revisión en la lista); «Listo» vuelve a las revisiones.
     setRegistrada(r.datos.data.reviewId);
     setEstadoDelGuardado('al-dia');
+    // Con «Registrar y preparar»: se aplica enseguida y, si sale, se abre el borrador. Si no se puede, la causa queda
+    // en la pantalla de la revisión registrada, con su salida.
+    if (yPreparar) await aplicacion.aplicar(false, r.datos.data.reviewId);
   }
 
   if (registrada) {
@@ -297,6 +318,24 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
             Revisión registrada. {nombreDeLaPersona} la ve en su app; las salidas ya se pueden abrir.
           </p>
         </div>
+        {aplicacion.aplicando ? (
+          <p className="cargando" role="status">
+            Preparando el plan…
+          </p>
+        ) : null}
+        {aplicacion.noSeAplica ? (
+          <NoSeAplicaConSalida
+            causa={aplicacion.noSeAplica}
+            aplicando={aplicacion.aplicando}
+            alPlan={{ ir: () => onPlanPreparado?.() }}
+            onUsarElBorrador={() => void aplicacion.aplicar(true)}
+          />
+        ) : null}
+        {aplicacion.fallo ? (
+          <p className="campo__error" role="alert">
+            No se pudo preparar el plan: {aplicacion.fallo} La revisión quedó registrada: la podés aplicar desde la lista.
+          </p>
+        ) : null}
         <SalidasDelInforme nombreDeLaPersona={nombreDeLaPersona} asesoradoId={persona.asesoradoId} reviewId={registrada} />
         <div className="acciones">
           <button type="button" className="boton boton--primario" onClick={() => onRegistrada(registrada)} data-listo-informe>
@@ -388,7 +427,8 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
           fallo={fallo}
           onIrAlLugar={irAlLugar}
           onVolver={() => setPaso('HALLAZGOS')}
-          onRegistrar={() => void registrarLaRevision()}
+          onRegistrar={(yPreparar) => void registrarLaRevision(yPreparar)}
+          conPreparar={Boolean(onPlanPreparado)}
         />
       )}
 
@@ -1190,6 +1230,7 @@ function Decision({
   onIrAlLugar,
   onVolver,
   onRegistrar,
+  conPreparar,
 }: {
   decision: DecisionDelBorrador;
   onCambiar: (d: DecisionDelBorrador) => void;
@@ -1200,10 +1241,15 @@ function Decision({
   fallo: string | null;
   onIrAlLugar: (lugar: string) => void;
   onVolver: () => void;
-  onRegistrar: () => void;
+  /** `yPreparar`: registrar y, en el mismo gesto, preparar el borrador del plan. */
+  onRegistrar: (yPreparar: boolean) => void;
+  /** Si quien muestra el armado sabe abrir el plan: con «Ajustar» o «Sustituir», se ofrece registrar y prepararlo. */
+  conPreparar: boolean;
 }) {
   const id = useId();
   const listo = falta.length === 0;
+  // Crítica de Elián del 2026-12-10: que preparar el plan no quede como un paso suelto y escondido en la lista.
+  const preparar = conPreparar && d.result !== null && PREPARAN_UN_BORRADOR.has(d.result) ? queHaceElBoton(d.result) : null;
   return (
     <div className="informe__decision-y-salidas">
       <section className="informe__seccion" aria-labelledby={`${id}-decision`}>
@@ -1263,17 +1309,35 @@ function Decision({
           <button type="button" className="boton boton--discreto" onClick={onVolver}>
             ← Volver a los hallazgos
           </button>
+          {preparar ? (
+            <button
+              type="button"
+              className="boton boton--primario"
+              aria-disabled={!listo ? true : undefined}
+              disabled={enviando}
+              onClick={() => (listo ? onRegistrar(true) : falta[0] && onIrAlLugar(falta[0].lugar))}
+              aria-describedby={`${id}-preparar`}
+              data-registrar-y-preparar
+            >
+              {enviando ? 'Registrando…' : `Registrar y ${preparar.boton.charAt(0).toLowerCase()}${preparar.boton.slice(1)}`}
+            </button>
+          ) : null}
           <button
             type="button"
-            className="boton boton--primario"
+            className={`boton ${preparar ? 'boton--secundario' : 'boton--primario'}`}
             aria-disabled={!listo ? true : undefined}
             disabled={enviando}
-            onClick={() => (listo ? onRegistrar() : falta[0] && onIrAlLugar(falta[0].lugar))}
+            onClick={() => (listo ? onRegistrar(false) : falta[0] && onIrAlLugar(falta[0].lugar))}
             data-registrar-informe
           >
-            {enviando ? 'Registrando…' : 'Registrar revisión'}
+            {enviando ? 'Registrando…' : preparar ? 'Solo registrar' : 'Registrar revisión'}
           </button>
         </div>
+        {preparar ? (
+          <p className="nota" id={`${id}-preparar`}>
+            {preparar.linea} «Solo registrar» deja la revisión sin aplicar, para hacerlo después desde la lista.
+          </p>
+        ) : null}
       </section>
       <SalidasDelInforme nombreDeLaPersona={nombreDeLaPersona} asesoradoId={null} reviewId={null} />
     </div>

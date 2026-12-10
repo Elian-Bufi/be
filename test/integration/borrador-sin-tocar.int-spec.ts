@@ -121,7 +121,11 @@ describe('DL-232 D-2 · la copia sin tocar de la vigente no es un pendiente', ()
     await conSesion(app, pro.token).patch(`/api/v1/nutrition/plans/${tocado.planId}`).send({ expectedVersion: tocado.version, changes: estructura(c.arroz, c.pollo) }).expect(200);
     const revision = (await conSesion(app, pro.token).post(`/api/v1/advisees/${c.ase.id}/nutrition/reviews`).send(cuerpoDeRevision([{ type: 'PLAN_VERSION', id: c.planId }], 'ADJUST')).expect(201)).body.data;
     const r = await conSesion(app, pro.token).post(`/api/v1/nutrition/reviews/${revision.reviewId}/apply`).send({ expectedVersion: 'v1' }).expect(422);
-    expect(r.body.error).toMatchObject({ code: 'CONTINUITY_ACTION_NOT_APPLICABLE', details: { draftPlanId: tocado.planId } });
+    expect(r.body.error).toMatchObject({ code: 'CONTINUITY_ACTION_NOT_APPLICABLE', details: { reason: 'DRAFT_EXISTS', draftPlanId: tocado.planId, draftSince: expect.any(String) } });
+    // Crítica de Elián del 2026-12-10: «Usar ese borrador para el ajuste» aplica la revisión sobre él, sin crear otro.
+    const sobre = await conSesion(app, pro.token).post(`/api/v1/nutrition/reviews/${revision.reviewId}/apply`).send({ expectedVersion: 'v1', useExistingDraft: true }).expect(200);
+    expect(sobre.body.data.application.createdPlanId).toBe(tocado.planId);
+    expect(await prisma.versionDePlanNutricional.count({ where: { estado: 'BORRADOR', plan: { asesoradoId: c.ase.id } } })).toBe(1);
     expect((await prisma.versionDePlanNutricional.findUniqueOrThrow({ where: { id: tocado.planId } })).estado).toBe('BORRADOR');
   });
 

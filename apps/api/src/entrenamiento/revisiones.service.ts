@@ -7,7 +7,7 @@ import {
   RESULTADO_DESDE_API,
   RESULTADO_HACIA_API,
   RegistrarRevisionDeEntrenamientoRequestSchema,
-  VersionEsperadaRequestSchema,
+  AplicarRevisionRequestSchema,
   evaluarRevision,
   fechasDelPeriodo,
   graficosParaGuardar,
@@ -421,7 +421,7 @@ export class RevisionesDeEntrenamientoService {
       ctx,
       recursoIntentado: recurso,
       clave,
-      esquema: VersionEsperadaRequestSchema,
+      esquema: AplicarRevisionRequestSchema,
       cuerpo,
       huellaExtra: { reviewId },
       efecto: async (tx, pedido, procedencia) => {
@@ -435,7 +435,7 @@ export class RevisionesDeEntrenamientoService {
         // aplicación de la primera en vez de chocar con el índice único (09 v0.16.1:208).
         await tx.$queryRaw`SELECT 1 FROM "revision_de_entrenamiento" WHERE "id" = ${r.id}::uuid FOR UPDATE`;
         if (r.aplicacion || (await tx.aplicacionDeRevisionDeEntrenamiento.count({ where: { revisionId: r.id } })) > 0) throw new ErrorDeApi(409, CodigoDeError.REVIEW_ALREADY_APPLIED, 'Esta revisión ya se aplicó.');
-        if (r.proceso.estado !== 'ABIERTO') throw new ErrorDeApi(422, CodigoDeError.CONTINUITY_ACTION_NOT_APPLICABLE, 'El seguimiento ya está cerrado: la revisión no se puede aplicar.');
+        if (r.proceso.estado !== 'ABIERTO') throw new ErrorDeApi(422, CodigoDeError.CONTINUITY_ACTION_NOT_APPLICABLE, 'El seguimiento ya está cerrado: la revisión no se puede aplicar.', { reason: 'PROCESS_CLOSED' });
         const momento = await momentoDeLaBase(tx);
         const accion = r.proximaAccion as { description: string; nextReviewAt?: string | null; objective?: CrearObjetivoDeEntrenamientoRequest };
         const efecto = EFECTO_DE_RESULTADO[r.resultado];
@@ -448,7 +448,7 @@ export class RevisionesDeEntrenamientoService {
           const objetivo = await tx.objetivoDeEntrenamiento.findUnique({ where: { profesionalId_asesoradoId: { profesionalId: actor.identidadId, asesoradoId } } });
           const objetivoEfectivo = objetivo ? await this.evaluaciones.efectivaDe(tx, objetivo.id) : null;
           if (!plan?.versionEfectivaId || !objetivoEfectivo) {
-            throw new ErrorDeApi(422, CodigoDeError.CONTINUITY_ACTION_NOT_APPLICABLE, 'No hay un plan vigente sobre el que preparar la nueva versión.');
+            throw new ErrorDeApi(422, CodigoDeError.CONTINUITY_ACTION_NOT_APPLICABLE, 'No hay un plan vigente sobre el que preparar la nueva versión.', { reason: 'NO_ACTIVE_PLAN' });
           }
           try {
             versionDePlanCreadaId = await this.planes.crearVersionBorrador(tx, {
@@ -462,11 +462,27 @@ export class RevisionesDeEntrenamientoService {
               procedencia,
             });
           } catch (e) {
-            // Ya hay un borrador: la continuidad no se puede aplicar, y no hay transición parcial ni evento (UC-I06 E02).
+            // Ya hay un borrador: la continuidad no se puede aplicar, y no hay transición parcial ni evento (UC-I06 E02). Con
+            // `useExistingDraft` (crítica de Elián del 2026-12-10), la revisión se aplica sobre ese borrador: queda como el
+            // plan ajustado, sin crear otro, si no es ya el de otra revisión (nacido de ella o tomado por ella). La versión
+            // conserva su procedencia (`revision_de_origen_id` no cambia): la revisión la señala desde su aplicación.
             if (e instanceof ErrorDeApi && e.code === CodigoDeError.RESOURCE_CONFLICT) {
-              throw new ErrorDeApi(422, CodigoDeError.CONTINUITY_ACTION_NOT_APPLICABLE, 'Ya hay un borrador del plan. Activalo o seguí trabajando sobre él antes de aplicar esta revisión.', e.details);
-            }
-            throw e;
+              const borrador = e.details as { draftPlanId?: string; draftSince?: string; draftFromReviewId?: string | null } | undefined;
+              const deOtraRevision =
+                Boolean(borrador?.draftFromReviewId && borrador.draftFromReviewId !== r.id) ||
+                (borrador?.draftPlanId ? (await tx.aplicacionDeRevisionDeEntrenamiento.count({ where: { versionDePlanCreadaId: borrador.draftPlanId } })) > 0 : false);
+              if (pedido.useExistingDraft && borrador?.draftPlanId && !deOtraRevision) {
+                versionDePlanCreadaId = borrador.draftPlanId;
+              } else {
+                throw new ErrorDeApi(422, CodigoDeError.CONTINUITY_ACTION_NOT_APPLICABLE, 'Ya hay un borrador del plan. Abrilo para seguir sobre él, o aplicá esta revisión sobre ese borrador.', {
+                  reason: 'DRAFT_EXISTS',
+                  ...(borrador?.draftPlanId ? { draftPlanId: borrador.draftPlanId } : {}),
+                  ...(borrador?.draftSince ? { draftSince: borrador.draftSince } : {}),
+                  // Si ya es el de otra revisión, no se ofrece aplicar esta sobre él.
+                  adoptable: !deOtraRevision,
+                });
+              }
+            } else throw e;
           }
         } else if (efecto.vertical === 'NUEVA_VERSION_DE_OBJETIVO') {
           if (!accion.objective) throw new ErrorDeApi(422, CodigoDeError.REVIEW_NOT_VALID_FOR_APPLICATION, 'La revisión no trae el objetivo nuevo.');
@@ -481,7 +497,7 @@ export class RevisionesDeEntrenamientoService {
         // La transición del Proceso y el evento ContinuidadOCierreAplicado, recién después del éxito completo.
         const proceso = await this.procesos.bloquear(tx, r.procesoId);
         if (!proceso || proceso.estado !== 'ABIERTO') {
-          throw new ErrorDeApi(422, CodigoDeError.CONTINUITY_ACTION_NOT_APPLICABLE, 'El seguimiento cambió mientras se aplicaba la revisión. Actualizá y volvé a intentar.');
+          throw new ErrorDeApi(422, CodigoDeError.CONTINUITY_ACTION_NOT_APPLICABLE, 'El seguimiento cambió mientras se aplicaba la revisión. Actualizá y volvé a intentar.', { reason: 'PROCESS_CHANGED' });
         }
         const aplicado = await this.procesos.aplicarResultado(tx, {
           proceso,

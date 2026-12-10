@@ -239,6 +239,7 @@ import {
   RevisionResponseSchema,
   ValidacionDePlanResponseSchema,
   VersionEsperadaRequestSchema,
+  AplicarRevisionRequestSchema,
 } from './contratos-nutricion';
 import {
   AnularMedicionRequestSchema,
@@ -2081,7 +2082,7 @@ const DEFINIDAS: readonly Operacion[] = [
       'Aplicar la continuidad o el cierre (UC-I06): primero la consecuencia (borrador sucesor, objetivo nuevo, próxima revisión o cierre) y después el evento. Sin consecuencia aplicada no hay evento.',
     autenticacion: 'SESSION',
     idempotencia: true,
-    request: VersionEsperadaRequestSchema,
+    request: AplicarRevisionRequestSchema,
     exitos: [{ status: 200, schema: AplicarRevisionResponseSchema }],
     errores: {
       ...ESCRITURA_REVELABLE,
@@ -3399,7 +3400,7 @@ const DEFINIDAS: readonly Operacion[] = [
     resumen: 'Aplicar la continuidad o el cierre: primero la consecuencia (borrador sucesor, objetivo nuevo, próxima revisión o cierre) y después el evento. Sin éxito completo no hay evento.',
     autenticacion: 'SESSION',
     idempotencia: true,
-    request: VersionEsperadaRequestSchema,
+    request: AplicarRevisionRequestSchema,
     exitos: [{ status: 200, schema: AplicarRevisionResponseSchema }],
     errores: {
       ...ESCRITURA_REVELABLE,

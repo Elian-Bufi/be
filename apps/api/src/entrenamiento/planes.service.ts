@@ -293,7 +293,7 @@ export class PlanesDeEntrenamientoService {
     let versiones = cadenaSinDescartadas(
       await tx.versionDePlanDeEntrenamiento.findMany({
         where: { planId: plan.id },
-        select: { id: true, planId: true, predecesoraId: true, estado: true, version: true, contenido: true, instantanea: { select: { contenido: true } } },
+        select: { id: true, planId: true, predecesoraId: true, estado: true, version: true, contenido: true, momentoDeRegistro: true, revisionDeOrigenId: true, instantanea: { select: { contenido: true } } },
       }),
     );
     const borrador = versiones.find((v) => v.estado === 'BORRADOR');
@@ -306,7 +306,12 @@ export class PlanesDeEntrenamientoService {
       // exige la versión y el estado leídos: si no coincide ninguna fila, nada se descarta ni se crea (el 409 de siempre).
       const sinTocar = await esCopiaSinTocar(tx, 'ENTRENAMIENTO', borrador.id);
       if (!sinTocar || !(await this.descartarCopiaSinTocar(tx, borrador.id, borrador.version, p))) {
-        throw new ErrorDeApi(409, CodigoDeError.RESOURCE_CONFLICT, 'Ya hay un borrador de este plan. Seguí trabajando sobre ese borrador.', { draftPlanId: borrador.id });
+        throw new ErrorDeApi(409, CodigoDeError.RESOURCE_CONFLICT, 'Ya hay un borrador de este plan. Seguí trabajando sobre ese borrador.', {
+          draftPlanId: borrador.id,
+          // Para decir la causa con su salida al aplicar una revisión: desde cuándo está y si ya es el de otra revisión.
+          draftSince: borrador.momentoDeRegistro.toISOString(),
+          draftFromReviewId: borrador.revisionDeOrigenId,
+        });
       }
       versiones = versiones.filter((v) => v.id !== borrador.id);
     }

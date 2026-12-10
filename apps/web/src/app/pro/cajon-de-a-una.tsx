@@ -281,6 +281,7 @@ export function CajonDeAUna({
               area={actual.domain}
               revisionId={porAplicar.reviewId}
               revisiones={`${revisiones}&revision=${encodeURIComponent(porAplicar.reviewId)}`}
+              elPlan={elPlan}
               token={token}
               sesionPerdida={sesionPerdida}
               hoy={hoy}
