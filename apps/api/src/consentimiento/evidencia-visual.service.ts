@@ -22,7 +22,7 @@ import { conReintento, momentoDeLaBase } from '../prisma/concurrencia';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorAutenticado } from '../sesion/sesion.guard';
 import { nombreDeProfesional, resumenDeAlcance } from '../vinculo/lectura';
-import { versionDeEvidenciaVisual } from './evidencia-visual-del-alcance';
+import { registrarEvidenciaVisual, versionDeEvidenciaVisual } from './evidencia-visual-del-alcance';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TIPO = 'EVIDENCIA_VISUAL';
@@ -123,36 +123,9 @@ export class EvidenciaVisualService {
           await this.auditar(tx, operacion, actor.identidadId, vigente.id, ctx);
           return { estadoHttp: 200, cuerpo: { data: actoApi(vigente) } as unknown as Prisma.InputJsonValue };
         }
-        const acto = await tx.actoRegistrable.create({
-          data: {
-            identidadId: actor.identidadId,
-            tipo: TIPO,
-            versionDeTextoId: version.id,
-            hashDelTexto: version.hash,
-            // 08 §12.2: la finalidad del alcance B2 en el que se informa la categoría.
-            finalidad: alcance.finalidad,
-            superficie: ctx.superficie,
-            direccionIp: ctx.direccionIp,
-            agenteDeUsuario: ctx.agenteDeUsuario,
-            actorId: actor.identidadId,
-            autoriaId: actor.identidadId,
-            procedencia: procedencia as unknown as Prisma.InputJsonValue,
-            momentoDeOcurrencia: ctx.momentoDeRecepcion,
-            alcanceDeVinculoId: alcance.id,
-          },
-          include: INCLUIR_PROFESIONAL,
-        });
-        await tx.eventoDeDominio.create({
-          data: {
-            tipo: 'ActoOtorgado',
-            identidadId: actor.identidadId,
-            actorId: actor.identidadId,
-            autoriaId: actor.identidadId,
-            procedencia: procedencia as unknown as Prisma.InputJsonValue,
-            momentoDeOcurrencia: ctx.momentoDeRecepcion,
-            datos: { actoId: acto.id, tipo: TIPO, versionDeTexto: version.id, alcanceDeVinculoId: alcance.id },
-          },
-        });
+        // El mismo registro que API-CMP-02 (DL-239), con su hecho.
+        const { id } = await registrarEvidenciaVisual(tx, { asesoradoId: actor.identidadId, alcanceDeVinculoId: alcance.id, finalidad: alcance.finalidad, version, procedencia, ctx });
+        const acto = await tx.actoRegistrable.findUniqueOrThrow({ where: { id }, include: INCLUIR_PROFESIONAL });
         await this.auditar(tx, operacion, actor.identidadId, acto.id, ctx);
         return { estadoHttp: 201, cuerpo: { data: actoApi(acto) } as unknown as Prisma.InputJsonValue };
       });

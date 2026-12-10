@@ -29,7 +29,7 @@ import {
   type Resultado,
 } from '@be/domain';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
 import { api } from '../api';
 import { useCambiosSinGuardar } from '../cambios-sin-guardar';
 import { intentoDeLaComida } from '../comando-de-registro';
@@ -42,7 +42,7 @@ import { ImagenDeMedio } from '../imagen-de-medio';
 import { esIncierto, falloDe } from '../intento';
 import { useLecturaRecordada } from '../lecturas';
 import { useAccesoRetirado, useSesionPerdida, type Ir, type Salida } from '../navegacion';
-import { CasillaSimple, Desplegador, FranjaDeMacros, LineaDeFibra } from '../piezas-de-nutricion';
+import { CasillaSimple, Desplegador, LineaDeFibra, LineaDeMacros } from '../piezas-de-nutricion';
 import { ahoraEnElServidor, rectificarCantidades, registrarComida } from '../registro-de-comidas';
 import { TEXTOS_DE_LA_VUELTA } from '../textos-de-la-vuelta';
 import { Aviso, Boton, Campo, Desplegable, estilosPorTema, Parrafo, Seccion, Titulo } from '../ui';
@@ -207,27 +207,51 @@ function SinAcceso({ ir }: { ir: Ir }) {
 function DetalleDeLaOpcion({ token, opcion, contexto, sesionPerdida, children }: { token: string; opcion: OpcionConMacros; contexto: string; sesionPerdida: AlPerderLaSesion; children: ReactNode }) {
   const faltan = NUTRIENTES_DE_LA_FRANJA.some((n) => opcion.planned[n].value === null);
   const pasos = opcion.recipe?.steps ?? [];
+  const mediaId = opcion.image?.mediaId ?? null;
+  const [ampliada, setAmpliada] = useState(false);
   return (
     <View>
       <Titulo>{COPY_REGISTRO_DE_COMIDAS.detalleDeLaComida}</Titulo>
       <Text style={estilos.contexto}>{contexto}</Text>
-      <ImagenDeMedio token={token} mediaId={opcion.image?.mediaId ?? null} sesionPerdida={sesionPerdida} rotulo={COPY_REGISTRO_DE_COMIDAS.imagenDeReferencia} liviana />
-      <Text style={estilos.nombre} accessibilityRole="header">
-        {opcion.label}
-      </Text>
+      {/* Crítica de Elián del 10/12: el nombre con una foto chica al costado (se toca y se amplía); primero los ingredientes
+          y sus cantidades, abiertos; después lo que aporta, en una línea; al final, «¿Cuánto comiste?». */}
+      <View style={estilos.cabeza}>
+        {mediaId ? (
+          <Pressable accessibilityRole="imagebutton" accessibilityLabel={COPY_REGISTRO_DE_COMIDAS.ampliarLaFoto(opcion.label)} onPress={() => setAmpliada(true)} style={({ pressed }) => [pressed && estilos.presionada]}>
+            <ImagenDeMedio token={token} mediaId={mediaId} sesionPerdida={sesionPerdida} rotulo={COPY_REGISTRO_DE_COMIDAS.imagenDeReferencia} tamano={TAMANO_DE_LA_FOTO_CHICA} rotuloVisible={false} respaldoCompacto liviana />
+          </Pressable>
+        ) : null}
+        <Text style={estilos.nombre} accessibilityRole="header">
+          {opcion.label}
+        </Text>
+      </View>
       {opcion.recipe?.description ? <Parrafo tenue>{opcion.recipe.description}</Parrafo> : null}
-      <Text style={estilos.estimacion}>{COPY_REGISTRO_DE_COMIDAS.estimacionDelPlan}</Text>
-      <FranjaDeMacros nutrientes={opcion.planned} />
-      <LineaDeFibra nutrientes={opcion.planned} />
-      {faltan ? <Parrafo tenue>{COPY_RECETAS.faltanDatos}</Parrafo> : null}
 
-      {/* Los ingredientes y la preparación explican: van plegados (PV-4, AV-08). «Comí esta opción» queda a la vista. */}
-      <Desplegable titulo={COPY_REGISTRO_DE_COMIDAS.ingredientes} detalle={TEXTOS_DE_LA_VUELTA.cuantos(opcion.items.length, 'ingrediente', 'ingredientes')}>
+      <Desplegable titulo={COPY_REGISTRO_DE_COMIDAS.ingredientes} detalle={TEXTOS_DE_LA_VUELTA.cuantos(opcion.items.length, 'ingrediente', 'ingredientes')} icono="lista" abiertoAlInicio>
         <Text style={estilos.subrotulo}>{COPY_REGISTRO_DE_COMIDAS.porcionesDelPlan}</Text>
         {opcion.items.map((i, k) => (
           <FilaDeIngrediente key={i.itemId} item={i} primera={k === 0} />
         ))}
       </Desplegable>
+
+      <Text style={estilos.tituloDeLosMacros} accessibilityRole="header">
+        {COPY_REGISTRO_DE_COMIDAS.loQueAporta}
+      </Text>
+      <Text style={estilos.estimacion}>{COPY_REGISTRO_DE_COMIDAS.estimacionDelPlan}</Text>
+      <LineaDeMacros nutrientes={opcion.planned} />
+      <LineaDeFibra nutrientes={opcion.planned} />
+      {faltan ? <Parrafo tenue>{COPY_RECETAS.faltanDatos}</Parrafo> : null}
+
+      {mediaId ? (
+        <Modal visible={ampliada} transparent animationType="fade" onRequestClose={() => setAmpliada(false)} statusBarTranslucent>
+          <View style={estilos.velo}>
+            <View style={estilos.hojaDeLaFoto} accessibilityViewIsModal>
+              <ImagenDeMedio token={token} mediaId={mediaId} sesionPerdida={sesionPerdida} rotulo={COPY_REGISTRO_DE_COMIDAS.imagenDeReferencia} liviana />
+              <Boton texto={COPY_REGISTRO_DE_COMIDAS.cerrarLaFoto} tipo="secundario" onPress={() => setAmpliada(false)} />
+            </View>
+          </View>
+        </Modal>
+      ) : null}
 
       {pasos.length > 0 ? (
         <Desplegable titulo={COPY_REGISTRO_DE_COMIDAS.preparacion} detalle={TEXTOS_DE_LA_VUELTA.cuantos(pasos.length, 'paso', 'pasos')}>
@@ -456,9 +480,18 @@ function CampoDeIngrediente({
   );
 }
 
+/** La foto chica al lado del nombre (72-88 dp, crítica del 10/12): se toca y se amplía. */
+const TAMANO_DE_LA_FOTO_CHICA = 80;
+
 const estilos = estilosPorTema((COLOR) => ({
   contexto: { fontSize: 15, lineHeight: 21, fontWeight: '700', color: COLOR.acento, marginTop: -6, marginBottom: 10 },
-  nombre: { fontSize: 22, lineHeight: 28, fontWeight: '800', color: COLOR.texto, marginTop: 10 },
+  nombre: { flex: 1, fontSize: 22, lineHeight: 28, fontWeight: '800', color: COLOR.texto },
+  // El nombre con la foto chica al costado (crítica del 10/12).
+  cabeza: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 10, marginBottom: 6 },
+  presionada: { opacity: 0.7 },
+  tituloDeLosMacros: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: COLOR.texto, marginTop: 16 },
+  velo: { flex: 1, justifyContent: 'center', padding: 16, backgroundColor: COLOR.velo },
+  hojaDeLaFoto: { backgroundColor: COLOR.superficie, borderRadius: 20, padding: 16, gap: 12 },
   estimacion: { fontSize: 14, lineHeight: 19, fontWeight: '600', color: COLOR.acento, marginTop: 6 },
   subrotulo: { fontSize: 14, lineHeight: 19, fontWeight: '600', color: COLOR.acento, marginBottom: 4 },
   ingrediente: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, rowGap: 2, paddingVertical: 10, borderTopWidth: 1, borderTopColor: COLOR.borde },

@@ -180,6 +180,12 @@ export const COPY_REGISTRO_DE_COMIDAS = {
   sinImagen: 'Sin imagen de referencia',
   estimacionDelPlan: 'Estimación para las porciones del plan',
   verDetalle: 'Ver detalle',
+  // Crítica de Elián del 10/12: los macros se confundían con las cantidades de los ingredientes.
+  loQueAportaEstaOpcion: 'Lo que aporta esta opción',
+  loQueAporta: 'Lo que aporta',
+  verIngredientesYCantidades: 'Ver ingredientes y cantidades',
+  ampliarLaFoto: (nombre: string) => `Ampliar la foto de ${nombre}`,
+  cerrarLaFoto: 'Cerrar la foto',
   comiEstaOpcion: 'Comí esta opción',
   comiAlgoDiferente: 'Comí algo diferente',
   agregarFotoODescribir: 'Agregar foto o describir',
