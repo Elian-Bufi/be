@@ -73,6 +73,22 @@ export class FotosDeChequeoController {
     return this.fotos.deLaPersona(actorDe(req), adviseeId, query, contextoDe(req));
   }
 
+  /**
+   * API-FCH-07: los bytes de una foto para el profesional, con su sesión y el acceso decidido otra vez en cada entrega
+   * (revisión del PR 381). Sin caché.
+   */
+  @Get('advisees/:adviseeId/check-in-photos/content/:token')
+  async contenido(@Param('adviseeId') adviseeId: string, @Param('token') token: string, @Query() query: Record<string, unknown>, @Req() req: Solicitud, @Res() res: Response): Promise<void> {
+    const { bytes, tipo } = await this.fotos.contenidoParaElProfesional(actorDe(req), adviseeId, token, query, contextoDe(req));
+    res.status(200);
+    res.setHeader('Content-Type', tipo);
+    res.setHeader('Content-Length', String(bytes.length));
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    res.end(bytes);
+  }
+
   /** API-FCH-06. */
   @Get('advisees/:adviseeId/check-in-photos/access')
   paraMirar(@Param('adviseeId') adviseeId: string, @Query() query: Record<string, unknown>, @Req() req: Solicitud): Promise<FotosParaElProfesionalResponse> {

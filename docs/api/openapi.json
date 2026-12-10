@@ -223586,7 +223586,6 @@
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                         },
                         "checkIns": {
-                          "maxItems": 120,
                           "type": "array",
                           "items": {
                             "type": "object",
@@ -224608,7 +224607,7 @@
     "/advisees/{adviseeId}/check-in-photos/access": {
       "get": {
         "operationId": "API-FCH-06",
-        "summary": "Las fotos que el profesional va a mirar (photoIds, de 1 a 12, separadas por comas), con la misma regla que API-FCH-05: cada una disponible trae su pose, su fecha y dos rutas firmadas de API-MED-04 (la grande y la miniatura) que vencen en 15 minutos, sin caché, y queda en la auditoría, una por foto. Una foto borrada por la persona, de otra persona o inexistente viene como WITHDRAWN («foto retirada»), sin más datos: nunca se reemplaza por otra (RN-INF-04). Sin el permiso de las fotos (o retirado), el 404 de lo inexistente. Con la función apagada, 404.",
+        "summary": "Las fotos que el profesional va a mirar (photoIds, de 1 a 12, separadas por comas), con la misma regla que API-FCH-05: cada una disponible trae su pose, su fecha y dos rutas de API-FCH-07 (la grande y la miniatura) que vencen en 15 minutos y no son al portador (son de este profesional, opacas, y se sirven con su sesión), y queda en la auditoría, una por foto. Una foto borrada por la persona, de otra persona o inexistente viene como WITHDRAWN («foto retirada»), sin más datos: nunca se reemplaza por otra (RN-INF-04). Sin el permiso de las fotos (o retirado), el 404 de lo inexistente. Con la función apagada, 404.",
         "description": "Fuente: DL-235 (ratificada por Dirección el 2026-12-10; RF-INF-08, RN-INF-04, RN-INF-06, RNF-INF-05) · DL-120 · 08 §21 · ID propio de BE (familia FCH). AuthN: SESSION.",
         "security": [
           {
@@ -224710,11 +224709,11 @@
                                   },
                                   "image": {
                                     "type": "string",
-                                    "pattern": "^\\/media\\/content\\/[A-Za-z0-9._-]+$"
+                                    "pattern": "^\\/advisees\\/[0-9a-f-]{36}\\/check-in-photos\\/content\\/[A-Za-z0-9_-]{1,400}$"
                                   },
                                   "thumbnail": {
                                     "type": "string",
-                                    "pattern": "^\\/media\\/content\\/[A-Za-z0-9._-]+$"
+                                    "pattern": "^\\/advisees\\/[0-9a-f-]{36}\\/check-in-photos\\/content\\/[A-Za-z0-9_-]{1,400}$"
                                   }
                                 },
                                 "required": [
@@ -224803,6 +224802,128 @@
           },
           "429": {
             "description": "ErrorEnvelope: RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ErrorEnvelope: INTERNAL_ERROR",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "ErrorEnvelope: DB_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/advisees/{adviseeId}/check-in-photos/content/{token}": {
+      "get": {
+        "operationId": "API-FCH-07",
+        "summary": "Los bytes de una foto que el profesional mira (WebP; la miniatura o la grande), por una ruta de API-FCH-06. No es al portador (revisión del PR 381, regla 6: dejar de compartir corta en el acto): la ruta es opaca, lleva quién la pidió, de quién y qué foto, vence en 15 minutos, y servirla exige la sesión de ese mismo profesional y vuelve a decidir el acceso (el interruptor, el PDP y el permiso propio ACTIVO): un retiro, una pausa, el fin del vínculo o un borrado cortan la próxima entrega aunque la ruta no haya vencido. Cada entrega queda en la auditoría. Sin caché (no-store). Vencida, alterada, de otro profesional, sin acceso o de una foto borrada: el 404 de lo inexistente.",
+        "description": "Fuente: DL-235 (revisión del PR 381; RN-INF-06, RNF-INF-05) · DL-120 · 08 §21 · ID propio de BE (familia FCH). AuthN: SESSION.",
+        "security": [
+          {
+            "sesion": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "adviseeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-BE-Surface",
+            "in": "header",
+            "required": false,
+            "description": "Superficie declarada (procedencia). Nunca autoriza (DEUDA_LEGAJO DL-022).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WEB",
+                "APK"
+              ]
+            }
+          },
+          {
+            "name": "X-BE-Capabilities",
+            "in": "header",
+            "required": false,
+            "description": "Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.",
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Éxito",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "image/webp"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "contentMediaType": "image/jpeg"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ErrorEnvelope: INVALID_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "ErrorEnvelope: AUTHENTICATION_REQUIRED | SESSION_INVALID | SESSION_EXPIRED | SESSION_REVOKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ErrorEnvelope: RESOURCE_NOT_FOUND",
             "content": {
               "application/json": {
                 "schema": {

@@ -87,8 +87,13 @@ test('la sección «Fotos de chequeo» de Antropometría aparece solo si la pers
   assert.match(h, /r\.codigo === 'RESOURCE_NOT_FOUND'\) setLectura\(\{ tipo: 'no-disponible' \}\)/);
   // La política de contenido solo deja imágenes 'self' y data: (render.yaml): las fotos se bajan sin guardarse y se
   // muestran como data URL, en la memoria de la pestaña.
-  assert.match(h, /fetch\(foto\.url, \{ credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' \}\)/);
+  // Revisión del PR 381: la ruta no es al portador (va con la sesión del profesional), la foto en memoria vence con su
+  // enlace (nada de «para siempre») y un 403 o un 404 la deja como retirada.
+  assert.match(h, /fetch\(foto\.url, \{ credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', headers: \{ Authorization: `Bearer \$\{token\}` \} \}\)/);
   assert.match(h, /leerComoDataUrl\(await r\.blob\(\)\)/);
+  assert.doesNotMatch(h, /Infinity/);
+  assert.match(h, /r\.status === 404 \|\| r\.status === 403 \? \{ estado: 'retirada' \}/);
+  assert.match(h, /f\.venceMs <= Date\.now\(\)/);
   assert.match(leer('../../render.yaml'), /img-src 'self' data:/);
   // El website no declara la capacidad de la APK: la persona comparte sus fotos solo desde la app.
   assert.doesNotMatch(leer('src/lib/api.ts'), /CAPACIDAD_FOTOS_DE_CHEQUEO/);

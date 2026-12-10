@@ -11241,13 +11241,27 @@ informe de la revisión. «Son imágenes del cuerpo, el dato más sensible que g
   permiso, el 404 de lo inexistente, con la denegación registrada en la dimensión del consentimiento. Cada lectura del
   profesional queda en la auditoría: una fila por lista y una por foto servida (RNF-INF-05).
 - **Retirar corta en el acto.** Dar, retirar, leer y borrar toman el mismo cerrojo de las fotos de la persona: lo que
-  empieza después de un retiro ya no ve nada, y una ruta que ya se había dado vence a los 15 minutos como máximo.
+  empieza después de un retiro ya no ve nada. Revisión del PR 381: las rutas que se le dan al profesional (API-FCH-06)
+  **no son al portador**. Son de API-FCH-07, opacas (la carga va cifrada, sin ningún identificador en claro) y llevan
+  quién las pidió, de quién y qué foto. Servirlas exige la sesión de ese profesional y vuelve a decidir el acceso (el
+  interruptor, el PDP y el permiso ACTIVO). Así un retiro, una pausa, el fin del vínculo o un borrado cortan la próxima
+  entrega aunque la ruta no haya vencido. Cada entrega queda en la auditoría. En el website, la foto en memoria vence
+  con su enlace, y un 403 o un 404 la deja como «foto retirada».
+- **El fin del vínculo retira el permiso.** El permiso es del par persona–profesional. Cuando no queda ningún componente
+  vivo del par, terminar el vínculo lo retira en la misma transacción (una versión RETIRADA, con la procedencia de
+  API-REL-09). Con una invitación nueva se vuelve a pedir y no revive solo. La pausa no lo retira: el PDP ya corta la
+  vista.
+- **Los topes.** El profesional ve los 120 chequeos más nuevos: el corte se hace del lado de los más viejos. La persona
+  ve todos los suyos, para poder ver y borrar también los más viejos.
 - **Borrar es de verdad.** API-FCH-03 y 04 suprimen el medio: se borran sus bytes, su miniatura y cualquier original, y
   queda el registro de la supresión (08:451, 08 §18). La revisión que la usó recibe `WITHDRAWN` y dice «foto retirada»
   (RN-INF-04: nunca se reemplaza por otra). Cerrar la cuenta borra todas y retira cada permiso; una supresión resuelta
   por Administración (API-ADM-17), también.
 - **Retención.** Las fotos quedan mientras la persona no las borre ni cierre su cuenta. Una foto subida que ningún
   chequeo usa (se salió de la captura sin guardar) se borra a las 24 horas, en la corrida de la tarea programada.
+  Revisión del PR 381: el barrido mira si un chequeo usa la foto en una sentencia aparte, **después** de tomar el
+  cerrojo del medio. Con READ COMMITTED, la misma sentencia del FOR UPDATE no veía una foto recién confirmada y la
+  borraba. La prueba de concurrencia espera con pg_stat_activity, sin pausas.
 - **Sin IA y sin avisos (legajo §23).** Ninguna foto se manda a una IA ni se analiza: el teléfono solo la achica y el
   servidor solo la recodifica. Ninguna operación de las fotos publica una novedad, ni un aviso push ni un correo: los
   avisos de BE siguen siendo genéricos y no llevan datos.
