@@ -83,3 +83,15 @@ export function motivoDeNumeroIlegible(texto: string): string {
     ? 'Escribilo sin punto de miles («1850») o, si es decimal, con coma («1,85»).'
     : 'Escribí un número: «150» o «72,5».';
 }
+
+/**
+ * Crítica de Elián del 2026-12-10 («la cintura se muestra 82.5»): lo que se escribió con punto decimal se muestra con
+ * coma, como todo número de BE. `conComaDecimal("82.5")` es «82,5»; lo que ya tiene coma, lo que no es un número y lo
+ * ambiguo («1.850», que puede ser mil ochocientos cincuenta) quedan tal cual: el campo lo lee igual con `leerNumero`.
+ * Los campos lo aplican al salir, no mientras se escribe.
+ */
+export function conComaDecimal(texto: string): string {
+  const limpio = texto.trim();
+  if (!/^[−-]?\d+\.\d+$/.test(limpio) || esMilesConPunto(limpio) || leerNumero(limpio) === null) return texto;
+  return limpio.replace('.', ',');
+}

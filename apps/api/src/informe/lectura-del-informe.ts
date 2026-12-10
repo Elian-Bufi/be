@@ -155,6 +155,8 @@ export async function informeParaLasSalidas(
     recap,
     progress: await progresoDelRecap(tx, { revision: r, informe, hoy, lector: d.lector, ejecuciones: servicios.ejecuciones }),
     dataAsOf: hoy,
+    // DL-240: la instantánea va solo al profesional (API-INF-06): la app de la persona dibuja los suyos.
+    ...(d.lector.tipo === 'PROFESIONAL' ? { chartData: d.vigente.instantanea ?? null } : {}),
   };
 }
 

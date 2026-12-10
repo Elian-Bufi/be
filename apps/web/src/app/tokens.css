@@ -62,6 +62,9 @@
   --encabezado-texto: #f2f7fc;
   --encabezado-tenue: #8dcae5;
   --encabezado-foco: #fbbf24;
+  /* «Antes de activar» (maqueta del 10/12): el bloque que falta, sobre un ámbar más suave, y su píldora «Falta elegir». */
+  --aviso-fondo-suave: #fffbf0;
+  --aviso-pildora: #ffe9b0;
   /* La figura de la carga de una toma (WP-ESCRITORIO-AREAS, parte 9): la de Dirección sobre una escena plana. Los sitios
      van casi siempre sobre el maniquí, que es el mismo en los dos temas: `--figura-cuerpo` no se pinta, es su tono más
      oscuro medido en las dos imágenes (el 5 % más oscuro del cuerpo), para medir contra él. Un sitio no conoce el valor:
@@ -197,6 +200,12 @@
   --hoja-fondo: #ffffff;
   --hoja-tenue: #404040;
   --hoja-borde: #6b6b6b;
+  /* Crítica 7 (2026-12-10): la hoja del plan con la estética del PDF del informe, igual en los dos temas. El acento (la
+     franja y los rótulos), su pareja para el degradé, el fondo de los recuadros y la línea suave de las tarjetas. */
+  --hoja-acento: #1e6bf2;
+  --hoja-acento-2: #27d5f9;
+  --hoja-suave: #f4f7fc;
+  --hoja-linea: #dce6f4;
   /* ED-18 (WP-EDITORES-PROFESIONAL; DL-170): el vidrio del website, solo en la estación, el asistente, sus cuadros y su
      panel. `#rrggbbaa`: el vidrio de afuera (la barra, los cuadros, el panel), el de adentro (lo que va dentro de un
      cuadro, sin sombra), la línea de luz del borde, el brillo de arriba, los dos destellos del fondo y el resplandor del
@@ -330,6 +339,9 @@
   --figura-tenue: #a3b1c2;
   --figura-sitio: #2a74ee;
   --figura-guia: #3b7ddd;
+  /* «Antes de activar», en Azul noche: el bloque que falta y su píldora (medidos en contraste.test). */
+  --aviso-fondo-suave: #2a2008;
+  --aviso-pildora: #4a3808;
   /* Las zonas sobre el maniquí claro y su muestra sobre la superficie navy: azules que llegan a 3:1 contra los dos. */
   --zona-principal: #2a74ee;
   --zona-secundaria: #3b7ddd;

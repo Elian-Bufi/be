@@ -5,7 +5,13 @@
  * corregir: el cuadro revisa al abrirse (lo local al instante y después la validación de la API) y dice, en este orden,
  * lo que impide activar (cada cosa con «Ir a corregir»), lo que queda sin completar (sin bloquear), lo que cambia frente
  * a la vigente, lo que va a ver la persona y «¿Cuándo la revisás?». Un solo botón principal, «Activar la versión 9 de
- * Entrenamiento», apagado con su motivo mientras falte algo.
+ * Entrenamiento».
+ *
+ * Críticas de Elián del 2026-12-10 (maqueta «Activar»): lo que falta salta a la vista. Arriba, un aviso ámbar «Falta 1
+ * cosa para activar: … Ir ahí»; el bloque que falta, con borde ámbar y la píldora «Falta elegir»; junto al botón, el texto
+ * ámbar. Tocar «Activar» con algo pendiente lleva el foco y el scroll a lo que falta y lo resalta, en vez de quedar
+ * apagado y mudo. Y **activar guarda los últimos cambios**: no hace falta guardar antes; si guardar falla, el cuadro dice
+ * por qué.
  *
  * Sin React ni red: los textos y la regla del principal. La validación final sigue siendo de la API (API-TRN-11 y
  * API-NUT-11), y la activación la decide la API (API-TRN-12 y API-NUT-12).
@@ -30,8 +36,15 @@ export const COPY_ANTES_DE_ACTIVAR = {
   sinCompletar: 'Queda sin completar, y no impide:',
   ir: 'Ir',
   noJuzga: 'Revisar mira la forma del plan, no su calidad.',
-  // Con cambios sin guardar, primero se guarda: lo que se activa es lo que guardó el servidor.
-  cambiosSinGuardar: 'Tenés cambios sin guardar. Lo que se activa es lo guardado: guardalos primero.',
+  // 2026-12-10: activar guarda los últimos cambios (lo que se activa es lo que guarda el servidor en ese momento).
+  seGuardaAlActivar: 'Tus últimos cambios se guardan al activar: no hace falta guardar antes.',
+  noSeGuardoAlActivar: (causa: string): string => `No se activó: no se pudieron guardar tus últimos cambios. ${causa}`,
+  // Lo que falta, a la vista (maqueta «Activar»).
+  faltaParaActivar: (n: number): string => `Falta ${cosas(n)} para activar:`,
+  irAhi: 'Ir ahí',
+  faltaElegir: 'Falta elegir',
+  faltaCorregir: 'Falta corregir',
+  faltaRevisar: 'Falta revisar',
   // 2. Lo que cambia frente a la vigente.
   loQueCambia: (vigente: number): string => `Lo que cambia frente a la versión ${vigente}`,
   loQueTiene: 'Lo que tiene esta versión',
@@ -48,7 +61,6 @@ export const COPY_ANTES_DE_ACTIVAR = {
   activando: 'Activando…',
   volverAlPlan: 'Volver al plan',
   falta: (partes: readonly string[]): string => `Falta ${partes.length <= 1 ? (partes[0] ?? '') : `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`}`,
-  guardarLosCambios: 'guardar los cambios',
   // Con el borrador cambiado en otra pestaña (409), no se puede guardar ni activar: primero se carga lo guardado.
   cargarLaGuardada: 'cargar la versión guardada',
   corregir: (n: number): string => `corregir ${cosas(n)}`,
@@ -83,21 +95,39 @@ export interface EstadoDelCuadro {
   readonly conflicto?: boolean;
 }
 
+/** Una cosa que falta para activar, con el lugar del cuadro al que lleva «Ir ahí». */
+export interface LoQueFalta {
+  readonly clave: 'corregir' | 'revisar' | 'cuando' | 'cargar';
+  readonly texto: string;
+}
+
 /**
- * Por qué «Activar la versión N de …» está apagado, o `null` si se puede tocar. Nunca se enciende con algo por corregir,
- * con cambios sin guardar, sin la revisión de la API ni sin una elección de fecha.
+ * Lo que falta para activar, en el orden del cuadro: corregir lo que impide (o volver a revisar), y elegir cuándo se
+ * revisa. Con el borrador cambiado en otra pestaña, solo eso: primero hay que cargar lo guardado. Los cambios sin guardar
+ * no faltan: activar los guarda (2026-12-10).
+ */
+export function loQueFaltaParaActivar(e: EstadoDelCuadro): LoQueFalta[] {
+  if (e.conflicto) return [{ clave: 'cargar', texto: A.cargarLaGuardada }];
+  return [
+    ...(e.impiden > 0 ? [{ clave: 'corregir' as const, texto: A.corregir(e.impiden) }] : []),
+    ...(!e.sinGuardar && e.sinRevisar ? [{ clave: 'revisar' as const, texto: A.revisarDeNuevo }] : []),
+    ...(!e.eligioCuando ? [{ clave: 'cuando' as const, texto: A.elegirCuando }] : []),
+  ];
+}
+
+/**
+ * Lo que se dice junto al principal: lo que falta, o `null` si se puede activar. Mientras la API revisa, que está revisando.
+ * Los cambios sin guardar ya no lo apagan: activar los guarda.
  */
 export function motivoDelPrincipal(e: EstadoDelCuadro): string | null {
   if (e.conflicto) return A.falta([A.cargarLaGuardada]);
   if (e.revisando) return A.revisando;
-  const partes = [
-    ...(e.sinGuardar ? [A.guardarLosCambios] : []),
-    ...(e.impiden > 0 ? [A.corregir(e.impiden)] : []),
-    ...(!e.sinGuardar && e.sinRevisar ? [A.revisarDeNuevo] : []),
-    ...(!e.eligioCuando ? [A.elegirCuando] : []),
-  ];
+  const partes = loQueFaltaParaActivar(e).map((f) => f.texto);
   return partes.length > 0 ? A.falta(partes) : null;
 }
+
+/** El principal solo se apaga mientras la API revisa o con el borrador cambiado en otra pestaña; si no, lleva a lo que falta. */
+export const principalApagado = (e: Pick<EstadoDelCuadro, 'revisando' | 'conflicto'>): boolean => e.revisando || e.conflicto === true;
 
 /** Hasta cuántos cambios se listan; el resto se cuenta («y 6 cambios más»). */
 export const CAMBIOS_A_LA_VISTA = 5;

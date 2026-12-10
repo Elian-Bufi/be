@@ -2078,7 +2078,7 @@ async function sinSaltos({ p, d, salida }) {
   await elemento(p, `${K} [data-macros-del-dia="listo"]`);
   const factor = await campoDelRotulo(p, K, 'Factor del día');
   await p.evaluate((e) => e.setAttribute('data-factor-del-recorrido', ''), factor);
-  const DEL_CALCULO = [`${K} [data-factor-del-recorrido]`, `${K} [data-macros-del-calculo] input[type="number"]`, `${K} [data-usar-el-calculo]`];
+  const DEL_CALCULO = [`${K} [data-factor-del-recorrido]`, `${K} [data-macros-del-calculo] input[inputmode="decimal"]`, `${K} [data-usar-el-calculo]`];
   const conCalculo = await fotoDeLugares(p, DEL_CALCULO);
   await reemplazarTexto(p, factor, '');
   await elemento(p, `${K} [data-gasto-total="sin-calculo"]`);
@@ -3078,7 +3078,25 @@ async function salidasDelInforme({ p, d, salida }) {
 
   // La presentación.
   await p.setViewport({ width: 1920, height: 1080 });
-  await p.goto(de('presentacion'), { waitUntil: 'networkidle2' });
+  // Cuánto tarda: desde que se abre la presentación hasta los gráficos del primer hallazgo dibujados, y desde «→».
+  // Con la red de un servidor real (300 ms por pedido), no la local: ahí se nota cuántas lecturas hace cada gráfico.
+  const cdp = await p.createCDPSession();
+  await cdp.send('Network.enable');
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 300, downloadThroughput: 1_500_000, uploadThroughput: 750_000 });
+  const t0 = Date.now();
+  await p.goto(de('presentacion'), { waitUntil: 'domcontentloaded' });
+  await elemento(p, '[data-diapositiva="PORTADA"]');
+  const t1 = Date.now();
+  await p.keyboard.press('ArrowRight');
+  await elemento(p, '[data-diapositiva="HALLAZGO"]');
+  // Dibujados con sus datos: el SVG del gráfico (el de Analizar o el de la instantánea), no el de la espera.
+  await p.waitForFunction(() => document.querySelectorAll('.salida__grafico svg.grafico-base__svg, .salida__grafico svg.instantanea__svg').length >= 2, { timeout: ESPERA * 2, polling: 50 });
+  const t2 = Date.now();
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  const tiempos = { presentacionHastaLosGraficosMs: t2 - t0, alAvanzarAlHallazgoMs: t2 - t1 };
+  if (salida) writeFileSync(join(salida, 'tiempos-de-la-presentacion.json'), JSON.stringify(tiempos, null, 2));
+  console.log(`  tiempos: ${JSON.stringify(tiempos)}`);
+  await p.keyboard.press('Home');
   await elemento(p, '[data-diapositiva="PORTADA"]');
   assert.equal(await p.$eval('.presentacion', (e) => e.dataset.tema), 'azul-noche', 'la presentación va en Azul noche');
   assert.match(await p.$eval('.diapositiva', (e) => e.innerText), /Vas hacia tu objetivo/);
@@ -3129,17 +3147,17 @@ async function salidasDelInforme({ p, d, salida }) {
   await elemento(p, '.recap[data-pantalla="LO_QUE_SIGUE"]');
   const pantallas = await p.$$eval('.recap', (es) => es.map((e) => e.dataset.pantalla));
   assert.deepEqual(pantallas, ['PORTADA', 'HALLAZGO', 'HALLAZGO', 'FISICO', 'CONSTANCIA', 'LO_QUE_SIGUE'], 'las pantallas del recap, en orden: el progreso, solo lo que va a favor');
-  await graficosDibujados(2);
+  await graficosDibujados(1);
   await pausa(600);
   await captura(p, salida, 'informe-recap');
   await clic(p, '.recap-pagina__herramientas label', 'Carrusel 4:5');
   await elemento(p, '.recap[data-formato="CAROUSEL_4_5"]');
-  await graficosDibujados(2);
+  await graficosDibujados(1);
   await pausa(600);
   await captura(p, salida, 'informe-recap-4x5');
   await clic(p, '.recap-pagina__herramientas label', 'Historia 9:16');
   await elemento(p, '.recap[data-formato="STORY_9_16"]');
-  await graficosDibujados(2);
+  await graficosDibujados(1);
   // La descarga: la imagen que arma el navegador, leída antes de bajarla (el blob que recibe el enlace de descarga).
   await p.evaluate(() => {
     const original = URL.createObjectURL.bind(URL);
@@ -3221,13 +3239,217 @@ async function filtrosDeRecetas({ p, d, salida }) {
   assert.ok(ids.length > 0 && ids.length < 20, `pocas recetas de snack en el recetario (${ids.length})`);
   for (const id of ids.slice(0, 3)) assert.ok((await pedir('GET', `/nutrition/recipes/${id}`, { token })).data.mealTypes.includes('SNACK'));
   await enLosDosTemas(p, salida, 'filtros-de-recetas-recetario-snack-1440');
-  // Un rango de calorías al revés: se dice, y la lista no se pide con él.
-  await clic(p, '[data-mas-filtros] > summary');
+  // Un rango de calorías al revés: se dice, y la lista no se pide con él. En el panel (pedido del 10/12), a la vista.
   await hidratado(p, '[data-filtro-kcal-minima]');
   await p.type('[data-filtro-kcal-minima]', '500');
   await p.type('[data-filtro-kcal-maxima]', '100');
   await esperarTexto(p, 'Las calorías mínimas son más que las máximas.');
   await enLosDosTemas(p, salida, 'filtros-de-recetas-rango-al-reves-1440');
+}
+/**
+ * DL-176 (pedido de Elián del 2026-12-10) · los permisos del vínculo juntos, justo después de aceptar al profesional: en la
+ * web de la persona, «Aceptar vínculo» lleva enseguida a la pantalla única de consentimiento (API-CMP-01 y 02), sin buscar
+ * un enlace. Viene marcado lo que la API preselecciona; «Elegir qué compartir» deja una casilla por cosa (sin nada marcado,
+ * el principal no se puede tocar); «Ahora no» está a la vista; un toque registra todo, y la API lo confirma.
+ */
+async function permisosJuntos({ p, d, salida }) {
+  const C = dominio.COPY_COMPARTIR;
+  // La pantalla entera, en los dos temas: los tres botones quedan debajo del pliegue a 1440 × 900.
+  const entera = async (nombre) => {
+    if (!salida) return;
+    for (const tema of ['claro', 'azul-noche']) {
+      await p.evaluate((t) => (document.documentElement.dataset.tema = t), tema);
+      await pausa(250);
+      await p.screenshot({ path: join(salida, `${nombre}-${tema}.png`), fullPage: true });
+    }
+  };
+  const pro = await sesionPorApi(d.pro.correo);
+  const persona = await sesionPorApi(d.ase.correo, 'APK');
+  // El profesional, que ya acompaña a la persona en Entrenamiento, le pide sumar Nutrición.
+  await pedir('POST', '/relationship-requests', {
+    token: pro,
+    cuerpo: { target: { type: 'ADVISEE', identityId: d.ase.id }, scope: { code: 'NUTRICION' }, purpose: dominio.FINALIDAD_DE_ALCANCE.NUTRICION },
+  });
+  // La persona entra a la web y acepta el vínculo desde Vínculos.
+  await p.goto(`${WEB}/login`, { waitUntil: 'networkidle2' });
+  await hidratado(p, '#correo');
+  await p.type('#correo', d.ase.correo);
+  await p.type('#contrasena', CREDENCIAL);
+  await clic(p, 'form button[type="submit"]', 'Iniciar sesión');
+  await p.waitForFunction(() => location.pathname.startsWith('/account'), { timeout: ESPERA, polling: 100 });
+  await p.goto(`${WEB}/account/relationships`, { waitUntil: 'networkidle2' });
+  await clic(p, '.lista__item button', 'Revisar solicitud');
+  await clic(p, 'button.boton--primario', dominio.COPY_VINCULO.aceptarVinculo);
+  // Sin buscar un enlace: la pantalla única aparece enseguida, con el vínculo aceptado arriba.
+  await esperarCamino(p, '/account/relationships/consent');
+  await elemento(p, '[data-compartir="listo"]');
+  await esperarTexto(p, dominio.COPY_VINCULO.vinculoAceptado);
+  await esperarTexto(p, C.titulo(nombreDelProfesional('permisosJuntos')));
+  const marcadas = await p.$$eval('[data-lo-que-se-comparte] li', (xs) => xs.map((x) => x.textContent.trim()));
+  assert.ok(marcadas.some((t) => t.startsWith('Tus datos de Nutrición, para ')), `viene marcada la autorización de Nutrición (${marcadas.join(' | ')})`);
+  await elemento(p, '[data-aceptar-y-compartir]', C.aceptarYCompartir);
+  await elemento(p, '[data-elegir-que-compartir]', C.elegir);
+  await elemento(p, '[data-ahora-no]', C.ahoraNo);
+  await entera('permisos-juntos-al-aceptar-1440');
+  // En la web, dónde se retira cada cosa es el vínculo o Privacidad: «Quién ve qué» es de la APK.
+  assert.ok(!(await p.evaluate(() => document.body.innerText.includes('Quién ve qué'))), 'la web no nombra «Quién ve qué»');
+  await esperarTexto(p, dominio.caminosDe('WEB').podesRetirar);
+  // DL-239 · «Ahora no» primero avisa qué pasa: sin el área, el profesional todavía no puede trabajar.
+  await clic(p, '[data-ahora-no]');
+  await elemento(p, '[data-compartir="ahora-no"] [data-aviso-de-trabajo]');
+  await esperarTexto(p, C.sinTrabajar.titulo(nombreDelProfesional('permisosJuntos')));
+  await esperarTexto(p, dominio.caminosDe('WEB').caminoSinTrabajar);
+  await entera('permisos-juntos-ahora-no-1440');
+  await clic(p, '[data-volver-a-elegir]');
+  await elemento(p, '[data-compartir="listo"]');
+  // «Elegir qué compartir»: una casilla por cosa. Desmarcar el área dice qué pasa sin ella y avisa que no va a poder trabajar.
+  await clic(p, '[data-elegir-que-compartir]');
+  const casilla = '[data-elegir] input[data-cosa^="AREA_CONSENT:"]';
+  await elemento(p, casilla);
+  assert.equal(await p.$eval(casilla, (c) => c.checked), true);
+  await p.click(casilla);
+  await elemento(p, '[data-elegir] [data-sin-esto]');
+  await elemento(p, '[data-compartir="listo"] [data-aviso-de-trabajo]');
+  await entera('permisos-juntos-sin-el-area-1440');
+  await p.click(casilla);
+  await p.waitForFunction(() => !document.querySelector('[data-compartir="listo"] [data-aviso-de-trabajo]'), { timeout: ESPERA, polling: 100 });
+  await elemento(p, '[data-aceptar-y-compartir]', C.compartirLoElegido);
+  await entera('permisos-juntos-elegir-1440');
+  // Un toque registra todo.
+  await clic(p, '[data-aceptar-y-compartir]');
+  await elemento(p, '[data-compartir="hecho"]');
+  await esperarTexto(p, C.listo);
+  await entera('permisos-juntos-listo-1440');
+  // La API lo confirma: la autorización de Nutrición quedó dada.
+  const vinculos = (await pedir('GET', '/me/relationships', { token: persona, superficie: 'APK' })).data;
+  const nutricion = vinculos.find((v) => v.scope.code === 'NUTRICION');
+  const propuesta = (await pedir('GET', `/me/sharing-proposal?relationshipId=${encodeURIComponent(nutricion.relationshipId)}`, { token: persona, superficie: 'APK' })).data;
+  assert.equal(propuesta.items.find((i) => i.kind === 'AREA_CONSENT')?.given, true, 'la autorización de Nutrición quedó dada');
+}
+
+/**
+ * Pedido del 10/12 (críticas 1 y 3 de Elián) · el panel de recetas del editor del plan de Nutrición y la foto de la opción
+ * al lado de su rango:
+ * - «Agregar receta como opción» abre un cuadro grande (unos 1280 × 820 a 1440; casi toda la pantalla a 1280), con el foco
+ *   en el buscador, los filtros en una columna y la grilla de tarjetas; las pestañas dicen cuántas hay;
+ * - se suman varias sin cerrar («Agregada ✓»; tocarla otra vez la saca), «Deshacer» saca la última; en una propia se carga
+ *   la foto en su tarjeta; Escape cierra y el foco vuelve al botón que lo abrió;
+ * - en la opción de la receta, la foto a la izquierda y «Esta opción frente al rango de su comida» a su lado; en angosto,
+ *   apiladas.
+ * Capturas a 1440 y 1280, en Claro y en Azul noche.
+ */
+async function panelDeRecetas({ p, d, salida }) {
+  const token = await sesionPorApi(d.pro.correo);
+  await abrirElBorrador(p, d);
+  await abrirComida(p, 2);
+  const comida = '.comida-del-editor[data-comida="2"]';
+  const abrir = `${comida} [data-opcion-de-receta]`;
+  const opcionesAntes = (await pedir('GET', `/nutrition/plans/${d.borrador.planId}`, { token })).data.dayTypes[0].meals[1].options.length;
+  await clic(p, abrir);
+  const panel = 'dialog[open].panel-de-recetas';
+  await elemento(p, `${panel} [data-filtros-de-recetas]`);
+  // El foco, en el buscador; el tamaño, unos 1280 × 820 a 1440.
+  await p.waitForFunction(() => document.activeElement?.matches('[data-buscar-receta]'), { timeout: ESPERA, polling: 100 });
+  const caja = await p.$eval(panel, (e) => e.getBoundingClientRect().toJSON());
+  assert.ok(Math.abs(caja.width - 1280) <= 2 && caja.height <= 900 - 30 && caja.height >= 780, `el cuadro, de unos 1280 × 820 (${caja.width} × ${caja.height})`);
+  assert.match(await p.$eval(`${panel} .cajon__sobretitulo`, (e) => e.textContent), new RegExp(`^Almuerzo · Día habitual · ya tiene ${opcionesAntes} opciones$`));
+  // Desde el Almuerzo, el tipo arranca en «Almuerzo o cena»: ninguna propia; el recetario dice cuántas tiene.
+  assert.equal(await p.$eval('[data-filtro-tipo="LUNCH_OR_DINNER"]', (e) => e.getAttribute('aria-pressed')), 'true');
+  await p.waitForFunction(() => /^Recetario de BE · \d+$/.test(document.querySelector('[data-origen-recetario]')?.textContent ?? ''), { timeout: ESPERA, polling: 200 });
+  assert.equal(await p.$eval('[data-origen-propias]', (e) => e.textContent), 'Tus recetas · 0');
+  await clic(p, '[data-origen-recetario]');
+  const tarjetas = `${panel} [data-receta-del-recetario]`;
+  await elemento(p, tarjetas);
+  const enElRecetario = Number((await p.$eval('[data-origen-recetario]', (e) => e.textContent)).split('· ')[1]);
+  assert.match(await p.$eval('[data-cuantas-recetas]', (e) => e.textContent), new RegExp(`^${enElRecetario} recetas · almuerzo o cena · las que más usás primero`));
+  // Cuatro tarjetas por renglón a 1440.
+  const tops = await p.$$eval(tarjetas, (es) => es.slice(0, 5).map((e) => Math.round(e.getBoundingClientRect().top)));
+  assert.equal(new Set(tops.slice(0, 4)).size, 1, 'las cuatro primeras, en el mismo renglón');
+  assert.ok(tops[4] > tops[0], 'la quinta, en el renglón de abajo');
+  assert.match(await p.$eval(`${tarjetas} [data-uso-de-la-receta]`, (e) => e.textContent), /Todavía no la usaste|La usaste en \d+ planes?/);
+  assert.ok(await p.$(`${tarjetas} [data-receta-frente-al-rango]`), 'con el rango del almuerzo, cada tarjeta dice qué cae adentro');
+  await enLosDosTemas(p, salida, 'panel-de-recetas-recetario-1440');
+  // Dos del recetario, sin cerrar; «Deshacer» saca la última.
+  const ids = await p.$$eval(tarjetas, (es) => es.slice(0, 2).map((e) => e.getAttribute('data-receta-del-recetario')));
+  for (const id of ids) await clic(p, `[data-agregar-receta="${id}"]`, 'Agregar');
+  await p.waitForFunction(() => document.querySelector('[data-agregadas-en-el-panel]')?.getAttribute('data-agregadas-en-el-panel') === '2', { timeout: ESPERA, polling: 100 });
+  assert.equal(await p.$eval(`[data-agregar-receta="${ids[0]}"]`, (e) => e.getAttribute('aria-pressed')), 'true');
+  assert.match(await p.$eval('[data-agregadas-en-el-panel]', (e) => e.textContent), /^2 agregadas a Almuerzo:/);
+  assert.match(await p.$eval(`${panel} .cajon__sobretitulo`, (e) => e.textContent), new RegExp(`ya tiene ${opcionesAntes + 2} opciones$`));
+  assert.equal(await p.$(`${panel} [data-cancelar-del-cuadro]`), null, 'sin «Cancelar»: lo agregado ya está en el plan');
+  await enLosDosTemas(p, salida, 'panel-de-recetas-dos-agregadas-1440');
+  await clic(p, '[data-deshacer-la-ultima]');
+  await p.waitForFunction(() => document.querySelector('[data-agregadas-en-el-panel]')?.getAttribute('data-agregadas-en-el-panel') === '1', { timeout: ESPERA, polling: 100 });
+  assert.equal(await p.$eval(`[data-agregar-receta="${ids[1]}"]`, (e) => e.getAttribute('aria-pressed')), 'false');
+  // «Tus recetas», sin el tipo: las dos propias; a la avena se le carga la foto en su tarjeta (una imagen sintética).
+  await clic(p, '[data-filtro-tipo="LUNCH_OR_DINNER"]');
+  await clic(p, '[data-origen-propias]');
+  await p.waitForFunction(() => document.querySelectorAll('dialog[open] [data-receta-para-elegir]').length === 2, { timeout: ESPERA, polling: 200 });
+  const avena = d.recetasConTipo.desayuno;
+  const foto = `${panel} [data-imagen-en-el-cajon="${avena}"]`;
+  await clic(p, `${foto} [data-cargar-imagen-en-el-cajon]`);
+  const sharp = (await import('sharp')).default;
+  const archivo = join(salida, 'panel-de-recetas-foto-sintetica.png');
+  writeFileSync(archivo, await sharp({ create: { width: 1600, height: 1000, channels: 3, background: { r: 210, g: 160, b: 80 } } }).png().toBuffer());
+  const entrada = await p.waitForSelector(`${foto} input[type="file"]`, { timeout: ESPERA });
+  await entrada.uploadFile(archivo);
+  await elemento(p, `${foto} .vista-previa`);
+  await p.select(`${foto} select`, 'PERSON_PROVIDED');
+  await clic(p, `${foto} [data-cargar-la-imagen]`);
+  await p.waitForFunction((s) => Boolean(document.querySelector(`${s} figure img.imagen-de-receta`)), { timeout: ESPERA }, foto);
+  await clic(p, `${foto} [data-cargar-imagen-en-el-cajon]`);
+  const versionDeLaAvena = (await pedir('GET', `/nutrition/recipes/${avena}`, { token })).data.recipeVersionId;
+  await clic(p, `[data-agregar-receta="${avena}"]`, 'Agregar');
+  // Tocar «Agregada ✓» la saca, y otra vez la vuelve a sumar.
+  await p.waitForFunction((a) => document.querySelector(`[data-agregar-receta="${a}"]`)?.getAttribute('aria-pressed') === 'true', { timeout: ESPERA, polling: 100 }, avena);
+  await clic(p, `[data-agregar-receta="${avena}"]`, 'Agregada');
+  await p.waitForFunction(() => document.querySelector('[data-agregadas-en-el-panel]')?.getAttribute('data-agregadas-en-el-panel') === '1', { timeout: ESPERA, polling: 100 });
+  await clic(p, `[data-agregar-receta="${avena}"]`, 'Agregar');
+  await p.waitForFunction(() => document.querySelector('[data-agregadas-en-el-panel]')?.getAttribute('data-agregadas-en-el-panel') === '2', { timeout: ESPERA, polling: 100 });
+  // A 1280: casi toda la pantalla, la grilla sigue de a cuatro.
+  await p.setViewport({ width: 1280, height: 800 });
+  const caja1280 = await p.$eval(panel, (e) => e.getBoundingClientRect().toJSON());
+  assert.ok(caja1280.width >= 1280 - 40 && caja1280.height >= 800 - 40, `a 1280, casi toda la pantalla (${caja1280.width} × ${caja1280.height})`);
+  await enLosDosTemas(p, salida, 'panel-de-recetas-tus-recetas-1280');
+  await p.setViewport({ width: 1440, height: 900 });
+  // Escape cierra y el foco vuelve al botón que lo abrió.
+  await p.keyboard.press('Escape');
+  await p.waitForFunction(() => !document.querySelector('dialog[open].panel-de-recetas'), { timeout: ESPERA, polling: 100 });
+  await p.waitForFunction((s) => document.activeElement?.matches(s), { timeout: ESPERA, polling: 100 }, abrir);
+  // El plan guardado: las dos recetas, al final del almuerzo.
+  let opciones = [];
+  for (let intento = 0; intento < 40; intento++) {
+    if (intento > 0) await pausa(500);
+    opciones = (await pedir('GET', `/nutrition/plans/${d.borrador.planId}`, { token })).data.dayTypes[0].meals[1].options;
+    if (opciones.length === opcionesAntes + 2 && opciones.at(-1)?.items?.length > 0) break;
+  }
+  assert.equal(opciones.length, opcionesAntes + 2, 'las dos que quedaron, en el plan');
+  assert.equal(opciones.at(-1).recipe?.recipeVersionId, versionDeLaAvena, 'la última, la avena');
+  // La opción de la avena: la foto a la izquierda y la opción frente al rango a su lado.
+  const renglon = `${comida} [data-opcion-plegable="${opciones.length}"]`;
+  if (!(await p.$(`${renglon}[data-abierta]`))) await clic(p, `${renglon} .opcion-plegable__boton`);
+  const fotoYRango = `${renglon} [data-foto-y-rango]`;
+  await elemento(p, `${fotoYRango} [data-franjas-de-la-opcion]`);
+  await p.waitForFunction((s) => Boolean(document.querySelector(`${s} [data-imagen-de-la-opcion] img.imagen-de-receta`)), { timeout: ESPERA, polling: 200 }, fotoYRango);
+  const lado = () =>
+    p.$eval(fotoYRango, (e) => {
+      const f = e.querySelector('[data-imagen-de-la-opcion] .imagen-de-receta').getBoundingClientRect();
+      const r = e.querySelector('[data-franjas-de-la-opcion]').getBoundingClientRect();
+      return { fotoDerecha: f.right, fotoAncho: f.width, fotoAbajo: f.bottom, fotoArriba: f.top, rangoIzquierda: r.left, rangoArriba: r.top };
+    });
+  const a1440 = await lado();
+  assert.ok(a1440.fotoDerecha <= a1440.rangoIzquierda && Math.abs(a1440.fotoArriba - a1440.rangoArriba) < 40, `a 1440, el rango al lado de la foto (${JSON.stringify(a1440)})`);
+  assert.ok(Math.abs(a1440.fotoAncho - 300) <= 2, `la foto, de unos 300 px (${a1440.fotoAncho})`);
+  await p.$eval(fotoYRango, (e) => e.scrollIntoView({ block: 'center' }));
+  await enLosDosTemas(p, salida, 'panel-de-recetas-opcion-foto-y-rango-1440');
+  await p.setViewport({ width: 1280, height: 800 });
+  await p.$eval(fotoYRango, (e) => e.scrollIntoView({ block: 'center' }));
+  await enLosDosTemas(p, salida, 'panel-de-recetas-opcion-foto-y-rango-1280');
+  // En angosto, apiladas.
+  await p.setViewport({ width: 860, height: 900 });
+  const angosto = await lado();
+  assert.ok(angosto.rangoArriba >= angosto.fotoAbajo, `en angosto, el rango debajo de la foto (${JSON.stringify(angosto)})`);
+  await p.setViewport({ width: 1440, height: 900 });
 }
 /**
  * DL-238 · los filtros en «Mis recetas» y en el Recetario de BE (/pro/recipes): el chip «Snack» queda en la dirección
@@ -3264,7 +3486,7 @@ async function filtrosEnRecetas({ p, salida, d }) {
   await elemento(p, '[data-recetario-de-be] [data-receta-del-recetario]');
   assert.equal(await p.$eval('[data-filtro-tipo="SNACK"]', (e) => e.getAttribute('aria-pressed')), 'true');
 }
-export const TODOS = { sesion, pistas, borrador, conflicto, descartar, salidaSegura, irACorregir, respuestaPerdida, reintentar, salidaConFallas, primerPlan, planDeNutricionSinAsistente, retorno, grafico, primeraInvitacion, areaSugerida, sesionRevocada, accesoRevocado, faltaUnaParte, completitud, evidencia, administracion, comparacion, comparacionConOpciones, sinSaltos, franjasPorComida, cierreDeNutricion, notacionDelEsfuerzo, recetario, opcionComoReceta, recorridosGuiados, editorDeEntrenamiento, aproximacionesPorPorcentaje, progresionYDistribucion, agregarEjerciciosConFiltros, editorTanda2, editorTanda3Reordenar, editorTanda3Cardio, plantillaDeBe, resultadosAntropometricos, auditoriaUx, salidasDelInforme, filtrosDeRecetas, filtrosEnRecetas };
+export const TODOS = { sesion, pistas, borrador, conflicto, descartar, salidaSegura, irACorregir, respuestaPerdida, reintentar, salidaConFallas, primerPlan, planDeNutricionSinAsistente, retorno, grafico, primeraInvitacion, areaSugerida, sesionRevocada, accesoRevocado, faltaUnaParte, completitud, evidencia, administracion, comparacion, comparacionConOpciones, sinSaltos, franjasPorComida, cierreDeNutricion, notacionDelEsfuerzo, recetario, opcionComoReceta, recorridosGuiados, editorDeEntrenamiento, aproximacionesPorPorcentaje, progresionYDistribucion, agregarEjerciciosConFiltros, editorTanda2, editorTanda3Reordenar, editorTanda3Cardio, plantillaDeBe, resultadosAntropometricos, auditoriaUx, salidasDelInforme, filtrosDeRecetas, panelDeRecetas, filtrosEnRecetas, permisosJuntos };
 
 /**
  * TEST-ET2-NAV-01 (DL-198, WP-EDITOR-ENTRENAMIENTO-TANDA-2) · el 1RM de referencia en un ejercicio en % RM: la calibración

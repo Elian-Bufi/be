@@ -1,5 +1,5 @@
 import { InformeDeRevisionSchema } from './informe-de-revision';
-import { ReferenciaAlInformeSchema } from './contratos-informe-de-revision';
+import { InstantaneaDeLosGraficosSchema, ReferenciaAlInformeSchema } from './contratos-informe-de-revision';
 /**
  * Contratos HTTP de WP-06 como schemas compartidos (09v7 T21): familia TRN (09v10), API-INT-TRN-01 (09v12) y la
  * lectura de ocurrencias por período que suma DL-078. Objetos estrictos: un campo no declarado → 400 UNKNOWN_FIELD
@@ -1104,6 +1104,8 @@ export const RegistrarRevisionDeEntrenamientoRequestSchema = z.strictObject({
    * interpretación las deriva BE de los hallazgos (`evidenceReferences` puede ir vacía, `interpretation` va vacía).
    */
   report: InformeDeRevisionSchema.optional(),
+  /** DL-240: lo que mostraban los gráficos del informe al registrar (la instantánea). Solo con `report`. */
+  reportChartData: InstantaneaDeLosGraficosSchema.optional(),
   /** DL-220: hasta tres gráficos de la Vista general, con su período y su nota. Opcional. */
   attachedCharts: GraficosAdjuntosSchema.optional(),
 });

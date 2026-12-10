@@ -162,7 +162,15 @@ export type PantallaDelRecap =
   | { readonly tipo: 'FISICO'; readonly medidas: NonNullable<ProgresoLeido['physical']>['measures'] }
   | { readonly tipo: 'FUERZA'; readonly ejercicios: NonNullable<ProgresoLeido['strength']>['exercises']; readonly metrica: NonNullable<ProgresoLeido['strength']>['metric'] }
   | { readonly tipo: 'CONSTANCIA'; readonly constancia: NonNullable<ProgresoLeido['consistency']> }
-  | { readonly tipo: 'LO_QUE_SIGUE' };
+  | { readonly tipo: 'LO_QUE_SIGUE' }
+  /** DL-240: lo que cambia, entero, cuando no entra en «Lo que sigue» (nunca cortado con «…» a la mitad). */
+  | { readonly tipo: 'LO_QUE_SIGUE_COMPLETO'; readonly texto: string };
+
+/** Lo que entra en la lámina de «Lo que sigue» como título; más largo, va entero en la lámina siguiente. */
+export const LARGO_DE_LO_QUE_SIGUE_EN_UNA_LAMINA = 90;
+
+/** El tamaño de la letra de un título del recap según su largo: no se corta, se achica. */
+export const tamanoDelTitulo = (texto: string): 'grande' | 'mediano' | 'chico' => (texto.length > 70 ? 'chico' : texto.length > 40 ? 'mediano' : 'grande');
 
 /**
  * Las pantallas del recap, en orden: la portada, hasta tres hallazgos (los que eligió el profesional, con su frase), las
@@ -171,7 +179,9 @@ export type PantallaDelRecap =
  */
 export function pantallasDelRecap(i: InformeParaLasSalidas): readonly PantallaDelRecap[] {
   const salida: PantallaDelRecap[] = [{ tipo: 'PORTADA' }];
-  i.recap.items.slice(0, 3).forEach((it, k) => {
+  // DL-240: una lámina por hallazgo. Los que eligió el profesional para el recap, con su frase; si no eligió, todos.
+  const elegidos = i.recap.items.length > 0 ? i.recap.items : i.findings.map((h) => ({ finding: h.number, phrase: null }));
+  elegidos.forEach((it, k) => {
     const hallazgo = i.findings.find((h) => h.number === it.finding);
     if (hallazgo) salida.push({ tipo: 'HALLAZGO', orden: k + 1, hallazgo, frase: it.phrase?.trim() || hallazgo.title });
   });
@@ -182,6 +192,8 @@ export function pantallasDelRecap(i: InformeParaLasSalidas): readonly PantallaDe
   if (p.strength && fuerza.length > 0) salida.push({ tipo: 'FUERZA', ejercicios: fuerza, metrica: p.strength.metric });
   if (p.consistency?.availability === 'AVAILABLE' && p.consistency.achievement) salida.push({ tipo: 'CONSTANCIA', constancia: p.consistency });
   salida.push({ tipo: 'LO_QUE_SIGUE' });
+  const queCambia = i.decision.nextAction.description.trim();
+  if (queCambia.length > LARGO_DE_LO_QUE_SIGUE_EN_UNA_LAMINA) salida.push({ tipo: 'LO_QUE_SIGUE_COMPLETO', texto: queCambia });
   return salida;
 }
 

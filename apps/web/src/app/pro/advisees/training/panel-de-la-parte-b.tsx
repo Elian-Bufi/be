@@ -241,7 +241,7 @@ export function CargaParaRepeticiones({
   const { lectura } = useLecturaDeFuerza(token, asesoradoId, conEstimacion ? exerciseId : undefined, { unidad, sesionPerdida });
   const [reps, setReps] = useState(String(repeticionesDeEntrada ?? 8));
   const enRpe = notacion === 'RPE';
-  const [esfuerzo, setEsfuerzo] = useState(String(enRpe ? 10 - (rirDeEntrada ?? 2) : (rirDeEntrada ?? 2)));
+  const [esfuerzo, setEsfuerzo] = useState(String(enRpe ? 10 - (rirDeEntrada ?? 2) : (rirDeEntrada ?? 2)).replace('.', ','));
   const rir = enRpe ? 10 - leer(esfuerzo) : leer(esfuerzo);
   const valor = lectura.tipo === 'lista' ? valorDeLaTarjeta(lectura.apagado?.puntos ?? [], lectura.encendido?.puntos ?? []) : null;
   const paso = PASOS_DEL_REDONDEO[unidad][0]!;
@@ -307,7 +307,7 @@ export function CargaParaRepeticiones({
         </label>
         <label>
           {enRpe ? 'a RPE' : 'con RIR'}
-          <input type="number" min={enRpe ? 8 : 0} max={enRpe ? 10 : 2} step={0.5} value={esfuerzo} onChange={(e) => setEsfuerzo(e.target.value)} data-campo="esfuerzo-para-la-carga" />
+          <input type="text" inputMode="decimal" autoComplete="off" size={4} value={esfuerzo} onChange={(e) => setEsfuerzo(e.target.value)} data-campo="esfuerzo-para-la-carga" />
         </label>
       </div>
       {/* RP-19: el resultado tiene su lugar; cambia de texto sin mover lo de abajo. */}

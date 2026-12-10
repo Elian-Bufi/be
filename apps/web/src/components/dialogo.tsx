@@ -36,6 +36,8 @@ interface PropsDeDialogo {
   readonly focoEnVolver?: boolean;
   /** ED-07: por qué el botón de efecto está apagado, dicho a su lado (y al lector, como su descripción). */
   readonly motivo?: string | null;
+  /** 2026-12-10: el motivo es lo que falta (ámbar, `--aviso-*`), no una nota gris. */
+  readonly motivoAviso?: boolean;
   /** ED-07: un cuadro con más para leer («Antes de activar»): más ancho, en dos columnas si entran. */
   readonly ancho?: boolean;
   readonly onVolver: () => void;
@@ -55,6 +57,7 @@ export function DialogoDeConfirmacion({
   confirmarDeshabilitado = false,
   focoEnVolver = false,
   motivo = null,
+  motivoAviso = false,
   ancho = false,
   onVolver,
   onConfirmar,
@@ -143,7 +146,7 @@ export function DialogoDeConfirmacion({
         {/* El motivo va pegado al botón que explica, del lado del principal (maqueta 10): antes de «Volver» se leía como
             su causa. */}
         {motivo ? (
-          <p id={`${id}-motivo`} className="nota dialogo__motivo">
+          <p id={`${id}-motivo`} className={motivoAviso ? 'nota dialogo__motivo dialogo__motivo--aviso' : 'nota dialogo__motivo'} data-motivo-aviso={motivoAviso || undefined}>
             {motivo}
           </p>
         ) : null}

@@ -1008,3 +1008,101 @@
   font-size: 32px;
   font-weight: 700;
 }
+
+/* ═══ DL-240 · la instantánea de los gráficos (lo guardado al registrar), dibujada en cada salida ═══════════════════ */
+.diapositiva[data-oculta='si'] {
+  visibility: hidden;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.instantanea {
+  margin: 0;
+}
+.instantanea__titulo {
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.instantanea__svg {
+  display: block;
+  overflow: visible;
+}
+.instantanea__tramo {
+  fill: color-mix(in srgb, var(--senal) 14%, transparent);
+  stroke: var(--senal);
+  stroke-width: 2;
+}
+.instantanea__letra-fondo {
+  fill: var(--senal);
+}
+.instantanea__letra {
+  fill: var(--fondo);
+  font-weight: 700;
+  font-size: 13px;
+}
+.instantanea__punto-de-senal {
+  stroke: var(--senal);
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+}
+.instantanea__rotulo {
+  fill: var(--tenue);
+  font-size: 14px;
+  font-weight: 600;
+}
+.instantanea__base {
+  stroke: var(--borde);
+}
+.instantanea__valor-del-eje,
+.instantanea__fecha {
+  fill: var(--tenue);
+  font-size: 12px;
+}
+.instantanea__linea {
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.instantanea__hueco {
+  fill: none;
+  stroke: var(--grafico-hueco);
+  stroke-width: 1.5;
+}
+/* En el recap, la letra se lee en el teléfono: más grande y las líneas más gruesas, sin el zoom de los gráficos en vivo. */
+.recap__tarjeta .salida__graficos:has(.instantanea) {
+  zoom: 1;
+}
+.instantanea--recap .instantanea__titulo {
+  font-size: 34px;
+  color: var(--texto);
+}
+.instantanea--recap .instantanea__rotulo,
+.instantanea--recap .instantanea__fecha,
+.instantanea--recap .instantanea__valor-del-eje {
+  font-size: 26px;
+}
+.instantanea--recap .instantanea__letra {
+  font-size: 15px;
+}
+.instantanea--recap .instantanea__linea {
+  stroke-width: 5;
+}
+.instantanea--presentacion .instantanea__titulo {
+  font-size: 24px;
+}.recap__titulo[data-tamano='mediano'] {
+  font-size: 72px;
+}
+.recap__titulo[data-tamano='chico'] {
+  font-size: 58px;
+}
+.recap__texto--largo[data-tamano='mediano'] {
+  font-size: 44px;
+}
+.recap__texto--largo[data-tamano='chico'] {
+  font-size: 34px;
+}.instantanea--recap .instantanea__letra-fondo {
+  r: 18px;
+}
+.instantanea--recap .instantanea__letra {
+  font-size: 22px;
+}

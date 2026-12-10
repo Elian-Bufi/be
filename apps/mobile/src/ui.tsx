@@ -17,6 +17,7 @@
 // 0.36 · C (Dirección, 2026-12-03): Android partía una palabra que no entraba sin guion («compa rable», «Subesca pular»).
 // Cada texto de las piezas comunes lleva `android_hyphenationFrequency="normal"`: si una palabra no entra, se corta con
 // guion. React 19 no deja poner un valor por omisión a `Text`, así que va en cada uno (y en las tarjetas que lo necesitan).
+import { conComaDecimal } from '@be/domain';
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Modal, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View, type PressableProps, type StyleProp, type TextInputProps, type ViewProps, type ViewStyle } from 'react-native';
 import { BotonDeIcono, CajaDelIcono, Icono, type NombreDeIcono, type TonoDeIcono } from './icono';
@@ -198,6 +199,15 @@ function TextoDeError({ texto, paraElLector = true }: { texto: string; paraElLec
 export function Campo({ etiqueta, ayuda, error, icono, ...resto }: TextInputProps & { etiqueta: string; ayuda?: string; error?: string | null; icono?: NombreDeIcono }) {
   // Una contraseña se puede mostrar con el ojo, para revisarla antes de entrar (PA-06): empieza oculta.
   const esSecreto = resto.secureTextEntry === true;
+  // Crítica del 2026-12-10: un campo decimal muestra coma. El teclado de Android puede dar punto: al salir, «82.5» pasa a
+  // «82,5», el mismo número (`leerNumero` lee las dos).
+  const alSalir: TextInputProps['onBlur'] = (e) => {
+    if (resto.keyboardType === 'decimal-pad' && typeof resto.value === 'string' && resto.onChangeText) {
+      const conComa = conComaDecimal(resto.value);
+      if (conComa !== resto.value) resto.onChangeText(conComa);
+    }
+    resto.onBlur?.(e);
+  };
   const [visible, setVisible] = useState(false);
   const compuesto = icono !== undefined || esSecreto;
   const entrada = (
@@ -207,6 +217,7 @@ export function Campo({ etiqueta, ayuda, error, icono, ...resto }: TextInputProp
       style={compuesto ? estilos.entradaInterna : [estilos.entrada, error ? estilos.entradaConError : null]}
       placeholderTextColor={COLOR.tenue}
       {...resto}
+      onBlur={alSalir}
       secureTextEntry={esSecreto ? !visible : resto.secureTextEntry}
     />
   );

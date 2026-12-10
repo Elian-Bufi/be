@@ -31,13 +31,14 @@ import {
   primerNombre,
   textoDeLaConstancia,
   TEXTO_DEL_RESULTADO,
+  LARGO_DE_LO_QUE_SIGUE_EN_UNA_LAMINA,
+  tamanoDelTitulo,
   valorConUnidad,
   type FormatoDelRecap,
   type PantallaDelRecap,
 } from './salidas-reglas';
 
 const ANCHO_DE_LA_MUESTRA = 300;
-const recortar = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1).replace(/\s+\S*$/, '')}…` : t);
 
 export function Recap({ lectura, volver }: { lectura: Lectura; volver: string }) {
   const i = lectura.informe;
@@ -196,12 +197,13 @@ function PantallaDelRecapEnImagen({ lectura, pantalla: p }: { lectura: Lectura; 
         <h2 className="recap__titulo recap__titulo--portada">{nombre}, esto vimos {enCuantoTiempo(i.period.start, i.period.end)}</h2>
         <span className="recap__pildora">{periodoCorto(i.period.start, i.period.end)}</span>
         <div className="recap__lista">
-          {items.map((x) => (
+          {items.slice(0, 3).map((x) => (
             <div key={x.orden} className="recap__item">
               <span className="recap__numero">{String(x.orden).padStart(2, '0')}</span>
-              <span>{recortar(x.frase, 60)}</span>
+              <span>{x.frase}</span>
             </div>
           ))}
+          {items.length > 3 ? <span className="recap__nota">y {items.length - 3} más</span> : null}
         </div>
         <FirmaDelRecap />
       </div>
@@ -219,10 +221,12 @@ function PantallaDelRecapEnImagen({ lectura, pantalla: p }: { lectura: Lectura; 
     return (
       <div className="recap__contenido">
         <span className="recap__rotulo recap__rotulo--senal">{String(p.orden).padStart(2, '0')} · LO QUE VIMOS</span>
-        <h2 className="recap__titulo">{recortar(p.frase, 70)}</h2>
+        <h2 className="recap__titulo" data-tamano={tamanoDelTitulo(p.frase)}>
+          {p.frase}
+        </h2>
         {dibujable ? (
           <div className="recap__tarjeta" data-evidencia={e.kind} data-sin-medidas={e.kind === 'FIGURE' && !i.recap.includeMeasures ? 'si' : undefined}>
-            {e.kind === 'CHARTS' ? <GraficosDelHallazgo lectura={lectura} hallazgo={h} soloElPrimeroDisponible /> : <FiguraDelHallazgo lectura={lectura} hallazgo={h} conTabla={false} />}
+            {e.kind === 'CHARTS' ? <GraficosDelHallazgo lectura={lectura} hallazgo={h} soloElPrimeroDisponible variante="recap" /> : <FiguraDelHallazgo lectura={lectura} hallazgo={h} conTabla={false} />}
           </div>
         ) : grande ? (
           <div className="recap__fecha" data-cambio-principal>
@@ -308,7 +312,17 @@ function PantallaDelRecapEnImagen({ lectura, pantalla: p }: { lectura: Lectura; 
       </div>
     );
   }
-  const d = i.decision;
+  if (p.tipo === 'LO_QUE_SIGUE_COMPLETO') {
+    return (
+      <div className="recap__contenido">
+        <span className="recap__rotulo">LO QUE SIGUE · LO QUE CAMBIA</span>
+        <p className="recap__texto recap__texto--largo" data-tamano={p.texto.length > 400 ? 'chico' : 'mediano'}>
+          {p.texto}
+        </p>
+        <FirmaDelRecap />
+      </div>
+    );
+  }  const d = i.decision;
   return (
     <div className="recap__contenido">
       <span className="recap__rotulo">LO QUE SIGUE</span>
@@ -318,7 +332,16 @@ function PantallaDelRecapEnImagen({ lectura, pantalla: p }: { lectura: Lectura; 
           <span>tu próxima revisión</span>
         </div>
       ) : null}
-      <h2 className="recap__titulo">{recortar(d.nextAction.description || TEXTO_DEL_RESULTADO[d.result], 80)}</h2>
+      {/* Lo que cambia, si entra; si no, el resultado y lo que cambia entero en la lámina siguiente (nunca cortado). */}
+      {(() => {
+        const queCambia = d.nextAction.description.trim();
+        const titulo = queCambia && queCambia.length <= LARGO_DE_LO_QUE_SIGUE_EN_UNA_LAMINA ? queCambia : TEXTO_DEL_RESULTADO[d.result];
+        return (
+          <h2 className="recap__titulo" data-tamano={tamanoDelTitulo(titulo)}>
+            {titulo}
+          </h2>
+        );
+      })()}
       <div className="recap__item recap__item--texto">{TEXTO_DEL_RESULTADO[d.result]}. Cualquier cosa, contame en la nota del día.</div>
       <div className="recap__autor">
         <span className="recap__monograma">{iniciales(i.author.name)}</span>

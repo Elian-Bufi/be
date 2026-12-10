@@ -24,18 +24,23 @@ test('TEST-EDP-008 · el principal: apagado con su motivo mientras falte algo, y
   assert.equal(A.motivoDelPrincipal(listo), null);
   assert.equal(A.motivoDelPrincipal({ ...listo, impiden: 1, eligioCuando: false }), 'Falta corregir 1 cosa y elegir cuándo la revisás');
   assert.equal(A.motivoDelPrincipal({ ...listo, impiden: 2 }), 'Falta corregir 2 cosas');
-  assert.equal(A.motivoDelPrincipal({ ...listo, sinGuardar: true, impiden: 1, eligioCuando: false }), 'Falta guardar los cambios, corregir 1 cosa y elegir cuándo la revisás');
+  // 2026-12-10: los cambios sin guardar no faltan: activar los guarda.
+  assert.equal(A.motivoDelPrincipal({ ...listo, sinGuardar: true, impiden: 1, eligioCuando: false }), 'Falta corregir 1 cosa y elegir cuándo la revisás');
+  assert.equal(A.motivoDelPrincipal({ ...listo, sinGuardar: true }), null);
   assert.equal(A.motivoDelPrincipal({ ...listo, revisando: true }), 'Revisando el plan…');
   assert.equal(A.motivoDelPrincipal({ ...listo, sinRevisar: true }), 'Falta volver a revisar el plan');
-  // Nunca se enciende con algo por corregir, sin guardar, sin revisar o sin una elección de fecha (todas las combinaciones).
+  // Nunca queda listo con algo por corregir, sin revisar lo guardado o sin una elección de fecha (todas las combinaciones);
+  // el principal solo se apaga mientras la API revisa: si falta algo, lleva ahí.
   for (const impiden of [0, 1, 3])
     for (const revisando of [false, true])
       for (const sinRevisar of [false, true])
         for (const sinGuardar of [false, true])
           for (const eligioCuando of [false, true]) {
             const e = { impiden, revisando, sinRevisar, sinGuardar, eligioCuando };
-            const encendido = A.motivoDelPrincipal(e) === null;
-            assert.equal(encendido, impiden === 0 && !revisando && !sinRevisar && !sinGuardar && eligioCuando, JSON.stringify(e));
+            const listoParaActivar = A.motivoDelPrincipal(e) === null;
+            assert.equal(listoParaActivar, impiden === 0 && !revisando && (!sinRevisar || sinGuardar) && eligioCuando, JSON.stringify(e));
+            assert.equal(listoParaActivar, !revisando && A.loQueFaltaParaActivar(e).length === 0, JSON.stringify(e));
+            assert.equal(A.principalApagado(e), revisando, JSON.stringify(e));
           }
   assert.equal(A.COPY_ANTES_DE_ACTIVAR.activar(9, 'Entrenamiento'), 'Activar la versión 9 de Entrenamiento');
   assert.equal(A.COPY_ANTES_DE_ACTIVAR.titulo(9, 'Nutrición'), 'Antes de activar la versión 9 de Nutrición');
@@ -61,12 +66,21 @@ test('TEST-EDP-008 · los editores: una sola entrada fija, la revisión de la AP
     // «¿Cuándo la revisás?» con «Sin fecha por ahora», y el principal espera una elección.
     assert.match(fuente, /cuando=\{\n\s*<CuandoLaRevisas\n[\s\S]*?conSinFecha\n/, ruta);
     assert.match(fuente, /eligioCuando=\{fechaQueResulta\(cuando, hoyEn\(\)\) !== undefined\}/, ruta);
-    // Con cambios sin guardar, el cuadro ofrece «Guardar ahora».
-    assert.match(fuente, /sinGuardar=\{sucio\}\n\s*guardando=\{guardando\}\n\s*conflicto=\{conflicto\}\n\s*onGuardarAhora=\{\(\) => void guardar\(\)\}/, ruta);
+    // 2026-12-10: activar guarda los últimos cambios (sin «Guardar ahora»); si guardar falla, el cuadro dice la causa.
+    assert.match(fuente, /sinGuardar=\{sucio\}\n\s*conflicto=\{conflicto\}\n/, ruta);
+    // (La plantilla de Entrenamiento tiene su propio cuadro, «Antes de guardar la plantilla», que sigue igual.)
+    const delCuadro = fuente.slice(fuente.indexOf('<AntesDeActivar'), fuente.indexOf('/>', fuente.indexOf('<AntesDeActivar')));
+    assert.doesNotMatch(delCuadro, /onGuardarAhora/, ruta);
+    assert.match(fuente, /if \(sucio \|\| proximaRevision !== \(version\.nextReviewAt \?\? ''\)\) \{\n\s*causaDelGuardado\.current = null;/, ruta);
+    assert.match(fuente, /setFalloDeActivacion\(COPY_ANTES_DE_ACTIVAR\.noSeGuardoAlActivar\(causaDelGuardado\.current \?\? COPY_DE_ACTIVAR_EL_PLAN\.noSePudoGuardarAntes\)\)/, ruta);
+    // Cada camino en que guardar falla deja su causa: lo que no deja guardar, el 409 y el rechazo de la API.
+    assert.equal((fuente.match(/causaDelGuardado\.current = /g) ?? []).length, 4, ruta);
   }
   const cuadro = leer('app/pro/advisees/cuadro-antes-de-activar.tsx');
-  assert.match(cuadro, /const motivo = motivoDelPrincipal\(\{ impiden: impiden\.length, revisando, sinRevisar, sinGuardar, eligioCuando, conflicto \}\);/);
-  assert.match(cuadro, /confirmarDeshabilitado=\{motivo !== null\}\n\s*motivo=\{motivo\}/);
+  assert.match(cuadro, /const estado = \{ impiden: impiden\.length, revisando, sinRevisar, sinGuardar, eligioCuando, conflicto \};\n\s*const motivo = motivoDelPrincipal\(estado\);/);
+  assert.match(cuadro, /confirmarDeshabilitado=\{principalApagado\(estado\)\}\n\s*motivo=\{motivo\}\n\s*motivoAviso=\{faltan\.length > 0\}/);
+  // Con algo pendiente, el principal lleva a lo que falta.
+  assert.match(cuadro, /onConfirmar=\{\(\) => \(faltan\.length > 0 \? irA\(faltan\[0\]\) : onActivar\(\)\)\}/);
   // Al abrirse, el foco va a «Volver al plan»; lo que pasa mientras se revisa se anuncia.
   assert.match(cuadro, /\n\s*focoEnVolver\n/);
   assert.match(cuadro, /role="status" aria-live="polite"/);
@@ -186,9 +200,11 @@ test('TEST-EDP-008 · con el borrador cambiado en otra pestaña, el principal qu
   assert.equal(A.motivoDelPrincipal({ ...listo, conflicto: true, sinGuardar: true, impiden: 1 }), 'Falta cargar la versión guardada');
   assert.equal(A.motivoDelPrincipal({ ...listo, conflicto: false }), null);
   const cuadro = leer('app/pro/advisees/cuadro-antes-de-activar.tsx');
-  assert.match(cuadro, /motivoDelPrincipal\(\{ impiden: impiden\.length, revisando, sinRevisar, sinGuardar, eligioCuando, conflicto \}\)/);
-  // «Guardar ahora» del cuadro, apagado con el conflicto (como el de la barra).
-  assert.match(cuadro, /aria-disabled=\{guardando \|\| conflicto \|\| undefined\}/);
+  assert.match(cuadro, /const estado = \{ impiden: impiden\.length, revisando, sinRevisar, sinGuardar, eligioCuando, conflicto \};/);
+  // Con el conflicto, el principal queda apagado y no hay «Ir ahí»: lo que falta es cargar lo guardado.
+  assert.equal(A.principalApagado({ revisando: false, conflicto: true }), true);
+  assert.deepEqual(A.loQueFaltaParaActivar({ ...listo, conflicto: true, impiden: 2, eligioCuando: false }), [{ clave: 'cargar', texto: 'cargar la versión guardada' }]);
+  assert.match(cuadro, /faltan\[0\]!\.clave !== 'cargar' \? \(/);
   for (const ruta of EDITORES) assert.match(leer(ruta), /<AntesDeActivar\n[^<]*?\n\s+conflicto=\{conflicto\}\n/, ruta);
 });
 
@@ -249,4 +265,51 @@ test('DL-213 (E11) · el centro de novedades marca como vistas y la campana escu
   const campana = leer('components/campana-de-novedades.tsx');
   assert.match(campana, /addEventListener\(EVENTO_NOVEDADES_SIN_LEER/);
   assert.match(campana, /removeEventListener\(EVENTO_NOVEDADES_SIN_LEER/);
+});
+
+test('Antes de activar (10/12) · lo que falta, en orden y con su lugar: corregir, volver a revisar y elegir la fecha', () => {
+  // Mutación: contar los cambios sin guardar como algo que falta, o perder el orden del cuadro, la pone en rojo.
+  assert.deepEqual(A.loQueFaltaParaActivar(listo), []);
+  assert.deepEqual(A.loQueFaltaParaActivar({ ...listo, sinGuardar: true }), []);
+  assert.deepEqual(
+    A.loQueFaltaParaActivar({ ...listo, impiden: 2, sinRevisar: true, eligioCuando: false }).map((f) => f.clave),
+    ['corregir', 'revisar', 'cuando'],
+  );
+  // Con cambios sin guardar, la revisión que no se pudo hacer era de lo guardado: activar guarda y la API decide.
+  assert.deepEqual(A.loQueFaltaParaActivar({ ...listo, sinRevisar: true, sinGuardar: true }), []);
+  assert.deepEqual(A.loQueFaltaParaActivar({ ...listo, eligioCuando: false }), [{ clave: 'cuando', texto: 'elegir cuándo la revisás' }]);
+  const T = A.COPY_ANTES_DE_ACTIVAR;
+  assert.equal(T.faltaParaActivar(1), 'Falta 1 cosa para activar:');
+  assert.equal(T.faltaParaActivar(2), 'Falta 2 cosas para activar:');
+  assert.equal(T.seGuardaAlActivar, 'Tus últimos cambios se guardan al activar: no hace falta guardar antes.');
+  assert.equal(T.noSeGuardoAlActivar('Revisá tu conexión.'), 'No se activó: no se pudieron guardar tus últimos cambios. Revisá tu conexión.');
+});
+
+test('Antes de activar (10/12) · la maqueta «Activar»: el aviso ámbar con «Ir ahí», el bloque que falta con su píldora y el resaltado', () => {
+  const cuadro = leer('app/pro/advisees/cuadro-antes-de-activar.tsx');
+  // Arriba, el aviso: cuántas cosas, cuáles, y «Ir ahí» a la primera.
+  assert.match(cuadro, /<div className="antes-de-activar__falta" role="status" data-falta-para-activar>/);
+  assert.match(cuadro, /\{A\.faltaParaActivar\(faltan\.length\)\}/);
+  assert.match(cuadro, /onClick=\{\(\) => irA\(faltan\[0\]\)\} data-ir-ahi>/);
+  // El bloque de la fecha y el de lo que impide, con borde ámbar, su píldora y el resaltado al llegar.
+  assert.match(cuadro, /falta\('cuando'\) \? 'antes-de-activar__parte antes-de-activar__parte--falta'/);
+  assert.match(cuadro, /\{A\.faltaElegir\}/);
+  assert.match(cuadro, /data-resaltado=\{resaltado === 'cuando' \? 'si' : undefined\}/);
+  // Llegar a lo que falta: el scroll, el foco en su primer control y el resaltado.
+  assert.match(cuadro, /lugar\.scrollIntoView\(\{ block: 'center', behavior: 'smooth' \}\);/);
+  assert.match(cuadro, /\(control \?\? lugar\)\.focus\(\{ preventScroll: true \}\);/);
+  // Ya no hay «Guardar ahora» en el cuadro: la bajada dice que activar guarda.
+  assert.doesNotMatch(cuadro, /onGuardarAhora|data-guardar-ahora|COPY_GUARDADO/);
+  assert.match(cuadro, /\{A\.bajada\(vigente, primera\)\} \{A\.seGuardaAlActivar\}/);
+  // Junto al botón, el texto en ámbar.
+  const dialogo = leer('components/dialogo.tsx');
+  assert.match(dialogo, /motivoAviso \? 'nota dialogo__motivo dialogo__motivo--aviso'/);
+  // Los colores salen de los tokens de aviso, con su par en Azul noche (contraste.test los mide).
+  const estilos = readFileSync(new URL('../src/app/globals.css', import.meta.url), 'utf8');
+  const ambar = estilos.slice(estilos.indexOf('.antes-de-activar__falta {'), estilos.indexOf('@media (prefers-reduced-motion: reduce) {\n  .antes-de-activar__parte--falta'));
+  assert.ok(ambar.length > 200);
+  assert.doesNotMatch(ambar, /#[0-9a-f]{3,6}\b/i, 'sin colores sueltos');
+  for (const t of ['--aviso-fondo)', '--aviso-fondo-suave)', '--aviso-borde)', '--aviso-texto)', '--aviso-pildora)']) assert.ok(ambar.includes(t), t);
+  const tokens = readFileSync(new URL('../src/app/tokens.css', import.meta.url), 'utf8');
+  for (const t of ['--aviso-fondo:', '--aviso-fondo-suave:', '--aviso-borde:', '--aviso-texto:', '--aviso-pildora:']) assert.equal(tokens.split(t).length - 1, 2, `${t} en Claro y en Azul noche`);
 });

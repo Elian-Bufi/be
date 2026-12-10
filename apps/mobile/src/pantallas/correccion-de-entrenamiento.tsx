@@ -27,6 +27,7 @@ import {
   type SesionConObjetivos,
   rotuloPorIndice,
   type RotuloDeSerie,
+  conComaDecimal,
 } from '@be/domain';
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { Text, TextInput, useWindowDimensions, View, type KeyboardTypeOptions } from 'react-native';
@@ -527,7 +528,8 @@ function Celda({ valor, plan, teclado, etiqueta, conError, onCambiar }: { valor:
           </Text>
         </View>
       ) : null}
-      <TextInput value={valor} onChangeText={onCambiar} keyboardType={teclado} accessibilityLabel={etiqueta} style={estilos.entrada} selectTextOnFocus />
+      {/* Crítica del 2026-12-10: con el teclado decimal, lo escrito con punto se muestra con coma al salir. */}
+      <TextInput value={valor} onChangeText={onCambiar} onBlur={() => teclado === 'decimal-pad' && conComaDecimal(valor) !== valor && onCambiar(conComaDecimal(valor))} keyboardType={teclado} accessibilityLabel={etiqueta} style={estilos.entrada} selectTextOnFocus />
     </View>
   );
 }

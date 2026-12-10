@@ -1279,18 +1279,69 @@ details summary {
   gap: 0.25rem 0.75rem;
 }
 
-/* Con cambios sin guardar: lo que hay que hacer primero, con su ícono (nunca solo color). */
-.antes-de-activar__sin-guardar {
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--borde);
-  border-radius: 0.5rem;
-  background: var(--fondo-suave);
+/* 2026-12-10 (maqueta «Activar»): lo que falta para activar salta a la vista, en ámbar (`--aviso-*`), siempre con texto
+   y forma además del color. Arriba, el aviso con «Ir ahí»; el bloque que falta, con borde y su píldora; y junto al botón
+   principal, el texto. Al tocar «Ir ahí» o el principal, el bloque se resalta un momento. */
+.antes-de-activar__falta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--aviso-borde);
+  border-radius: 0.625rem;
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
 }
 
-.antes-de-activar__sin-guardar p {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.45rem;
+.antes-de-activar__falta p {
+  margin: 0;
+}
+
+.antes-de-activar__ir-ahi {
+  color: var(--aviso-texto);
+  font-weight: 600;
+}
+
+.antes-de-activar__parte--falta {
+  padding: 1rem 1.25rem;
+  border: 2px solid var(--aviso-borde);
+  border-radius: 0.75rem;
+  background: var(--aviso-fondo-suave);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--aviso-borde) 18%, transparent);
+}
+
+.antes-de-activar__parte--falta[data-resaltado='si'] {
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--aviso-borde) 45%, transparent);
+  transition: box-shadow 0.2s ease-out;
+}
+
+.antes-de-activar__parte:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.antes-de-activar__pildora {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 0.5rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: var(--aviso-pildora);
+  color: var(--aviso-texto);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.dialogo__motivo--aviso {
+  color: var(--aviso-texto);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .antes-de-activar__parte--falta[data-resaltado='si'] {
+    transition: none;
+  }
 }
 
 @media (max-width: 30rem) {
@@ -9962,6 +10013,25 @@ input[type='checkbox'].casilla-de-be:disabled {
   margin: 0;
 }
 
+/* Pedido del 2026-12-10: el objetivo, uno solo para todo el plan; y lo que suma el día tipo que se mira, junto a la tira. */
+.plan__objetivo-uno-solo {
+  margin: -0.15rem 0 0.4rem;
+}
+
+.plan__rango-del-dia {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--borde);
+}
+
+.plan__rango-del-dia .icono {
+  flex: none;
+  margin-top: 0.15rem;
+}
+
 .plan__objetivo-titulo {
   display: inline-flex;
   align-items: center;
@@ -10189,6 +10259,29 @@ input[type='checkbox'].casilla-de-be:disabled {
 .opcion-del-plan__receta .icono {
   flex: none;
   margin-top: 0.15rem;
+}
+
+/* Crítica del 2026-12-10: la foto chica de la receta, en lugar del ícono, del alto de dos renglones (la misma del editor). */
+.opcion-del-plan__receta--con-foto {
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.opcion-del-plan__foto {
+  display: inline-flex;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+}
+
+.opcion-del-plan__foto > .imagen-de-receta,
+.opcion-del-plan__foto > .imagen-de-receta--chica {
+  width: 3rem;
+  max-width: none;
+  height: 3rem;
+  min-width: 0;
+  border-radius: 8px;
+  object-fit: cover;
 }
 
 /* Un ítem: el alimento a la izquierda y lo indicado a la derecha; su nota, debajo, de lado a lado. El nombre tiene
@@ -24781,8 +24874,19 @@ html:has(.estacion:not([data-en-el-asistente])) {
     display: block;
     color: var(--hoja-texto);
     background: var(--hoja-fondo);
+    font-family: var(--letra-texto, Inter), 'Segoe UI', Arial, sans-serif;
     font-size: 10.5pt;
     line-height: 1.4;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  /* Crítica 7 (2026-12-10): la estética del PDF del informe. La franja de color arriba, como su hoja A4. */
+  .hoja-del-plan__franja {
+    height: 1.6mm;
+    margin-bottom: 5mm;
+    border-radius: 1mm;
+    background: linear-gradient(90deg, var(--hoja-acento), var(--hoja-acento-2));
   }
 
   .hoja-del-plan * {
@@ -24797,17 +24901,24 @@ html:has(.estacion:not([data-en-el-asistente])) {
     page-break-after: avoid;
   }
 
+  /* Poppins va solo en los momentos de marca de la pantalla (letra-autoalojada): la hoja usa Inter, más firme. */
+  .hoja-del-plan h1,
+  .hoja-del-plan h2 {
+    font-weight: 700;
+  }
+
   .hoja-del-plan h1 {
     margin: 0 0 3mm;
-    font-size: 18pt;
-    line-height: 1.15;
+    font-size: 22pt;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
   }
 
   .hoja-del-plan h2 {
-    margin: 6mm 0 1mm;
+    margin: 7mm 0 2mm;
     padding-bottom: 1mm;
     border-bottom: 0.4mm solid var(--hoja-borde);
-    font-size: 13pt;
+    font-size: 14pt;
   }
 
   .hoja-del-plan h3 {
@@ -24830,29 +24941,38 @@ html:has(.estacion:not([data-en-el-asistente])) {
     gap: 6mm;
     align-items: start;
     padding-bottom: 4mm;
-    border-bottom: 0.6mm solid var(--hoja-texto);
+    border-bottom: 0.3mm solid var(--hoja-borde);
   }
 
   .hoja-del-plan__marca {
     font-size: 8.5pt;
+    font-weight: 700;
     letter-spacing: 0.15em;
     text-transform: uppercase;
   }
 
+  /* Los datos en una fila que baja, como la línea de la persona del informe: el rótulo arriba, chico; el valor abajo. */
   .hoja-del-plan__datos {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 0.8mm 4mm;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2mm 7mm;
     margin: 0;
   }
 
-  .hoja-del-plan__datos > div,
+  .hoja-del-plan__datos > div {
+    display: grid;
+    gap: 0.3mm;
+  }
+
   .hoja-del-plan__general > div {
     display: contents;
   }
 
   .hoja-del-plan__datos dt {
+    font-size: 8pt;
     font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
   }
 
   .hoja-del-plan__datos dd,
@@ -24975,6 +25095,136 @@ html:has(.estacion:not([data-en-el-asistente])) {
     font-size: 9pt;
   }
 
+  /* ─── Nutrición: el objetivo del día y una tarjeta por opción ─── */
+  .hoja-del-plan__objetivo {
+    margin-top: 5mm;
+    padding: 3mm 4mm;
+    border-left: 1mm solid var(--hoja-acento);
+    border-radius: 0 2mm 2mm 0;
+    background: var(--hoja-suave);
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .hoja-del-plan__objetivo h2 {
+    margin: 0 0 1.5mm;
+    padding: 0;
+    border: 0;
+    font-size: 11.5pt;
+  }
+
+  .hoja-del-plan__objetivo .hoja-del-plan__tenue {
+    margin: 1.5mm 0 0;
+    font-size: 9pt;
+  }
+
+  .hoja-del-plan__cifras,
+  .hoja-del-plan__macros {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+  }
+
+  .hoja-del-plan__cifras {
+    gap: 2mm 9mm;
+  }
+
+  .hoja-del-plan__cifras > div,
+  .hoja-del-plan__macros > div {
+    display: grid;
+  }
+
+  .hoja-del-plan__cifras dt,
+  .hoja-del-plan__macros dt {
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .hoja-del-plan__cifras dd {
+    margin: 0;
+    font-size: 13pt;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hoja-del-plan__grupo > h2 {
+    color: var(--hoja-acento);
+  }
+
+  .hoja-del-plan__comida {
+    margin-top: 4mm;
+  }
+
+  .hoja-del-plan__tarjetas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(56mm, 1fr));
+    gap: 3mm;
+  }
+
+  /* Una tarjeta es una opción: nunca queda partida entre dos páginas. */
+  .hoja-del-plan__tarjeta {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5mm;
+    padding: 3mm;
+    border: 0.3mm solid var(--hoja-linea);
+    border-radius: 2.5mm;
+    background: var(--hoja-suave);
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .hoja-del-plan__tarjeta-cabeza {
+    display: flex;
+    gap: 2.5mm;
+    align-items: flex-start;
+  }
+
+  .hoja-del-plan__tarjeta h4 {
+    margin: 0;
+    font-size: 10.5pt;
+  }
+
+  .hoja-del-plan__foto {
+    flex: 0 0 auto;
+    width: 15mm;
+    height: 15mm;
+    border-radius: 2mm;
+    object-fit: cover;
+  }
+
+  .hoja-del-plan__receta {
+    margin: 0.5mm 0 0;
+    font-size: 8.5pt;
+    line-height: 1.3;
+  }
+
+  .hoja-del-plan__tarjeta .hoja-del-plan__items li {
+    border-bottom-color: var(--hoja-linea);
+    font-size: 9.5pt;
+  }
+
+  .hoja-del-plan__macros-titulo {
+    margin: auto 0 0;
+    padding-top: 1mm;
+    font-size: 8pt;
+  }
+
+  /* Dos por dos, siempre en el mismo lugar: calorías y proteínas arriba, carbohidratos y grasas abajo. */
+  .hoja-del-plan__macros {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1mm 3mm;
+  }
+
+  .hoja-del-plan__macros dd {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
   .hoja-del-plan__pie {
     margin-top: 6mm;
     padding-top: 2mm;
@@ -24986,11 +25236,19 @@ html:has(.estacion:not([data-en-el-asistente])) {
 
   /* Lo secundario, en el gris de la hoja: después de `* { color: inherit }`, para que gane. */
   .hoja-del-plan__tenue,
-  .hoja-del-plan__marca,
   .hoja-del-plan__nota,
   .hoja-del-plan__general dt,
+  .hoja-del-plan__datos dt,
+  .hoja-del-plan__cifras dt,
+  .hoja-del-plan__macros dt,
   .hoja-del-plan__pie {
     color: var(--hoja-tenue);
+  }
+
+  /* La marca y los títulos de los días, en el acento, como el informe. */
+  .hoja-del-plan__marca,
+  .hoja-del-plan__grupo > h2 {
+    color: var(--hoja-acento);
   }
 }
 
@@ -27603,6 +27861,253 @@ html:has(.estacion:not([data-en-el-asistente])) {
 /* RP-24 (RP-D91): el «?» de una sección, en su esquina (`EncabezadoConAyuda` y `.con-ayuda-en-la-esquina`); el bloque
    `.titulo-con-ayuda`, que lo ponía al lado del título, se retiró. */
 
+/* Pedido del 10/12 (crítica 1 de Elián) · el panel de recetas del editor del plan (`nutrition/panel-de-recetas.tsx`): un
+   cuadro grande (unos 1280 × 820 a 1440; casi toda la pantalla a 1280 y a 1024), con el buscador y las pestañas arriba, los
+   filtros en una columna fija a la izquierda y una grilla de tarjetas que se desplaza sola. */
+.cuadro-enfocado__acciones-de-cabecera {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.6rem;
+}
+.cuadro-enfocado--dialogo.panel-de-recetas {
+  width: min(1280px, calc(100vw - 2rem));
+  height: min(820px, calc(100dvh - 2rem));
+  max-height: none;
+  max-width: none;
+}
+.panel-de-recetas .cajon__cuerpo {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+.panel-de-recetas__contenido {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.panel-de-recetas__busqueda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 0.5rem 1.6rem 1rem;
+  border-bottom: 1px solid var(--borde);
+}
+.panel-de-recetas__buscador {
+  flex: 1 1 22rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--borde-control);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--tenue);
+}
+.panel-de-recetas__buscador:focus-within {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+.panel-de-recetas__buscador input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 1rem;
+}
+.panel-de-recetas__origen {
+  display: flex;
+  border: 1px solid var(--borde-control);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.panel-de-recetas__origen button {
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border: 0;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.panel-de-recetas__origen button + button {
+  border-left: 1px solid var(--borde-control);
+}
+.panel-de-recetas__origen button[aria-pressed='true'] {
+  background: var(--boton-fondo);
+  color: var(--boton-texto);
+}
+.panel-de-recetas__origen button:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: -3px;
+}
+.panel-de-recetas__cuerpo {
+  display: grid;
+  grid-template-columns: 284px minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.panel-de-recetas__filtros {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem 1.25rem;
+  border-right: 1px solid var(--borde);
+  background: var(--fondo-suave);
+}
+.filtros-de-recetas--columna {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  gap: 0.9rem;
+}
+.filtros-de-recetas--columna .filtros-de-recetas__cabecera {
+  justify-content: space-between;
+}
+.filtros-de-recetas--columna .filtros-de-recetas__alimentos,
+.filtros-de-recetas--columna .filtros-de-recetas__numeros {
+  grid-template-columns: minmax(0, 1fr);
+}
+.filtros-de-recetas--columna .chip {
+  min-height: 2rem;
+  padding: 0.2rem 0.7rem;
+  font-size: 0.875rem;
+}
+.filtros-de-recetas--columna .campo-con-unidad input {
+  width: 5rem;
+}
+.panel-de-recetas__resultados {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem 1.5rem 1.25rem;
+}
+.panel-de-recetas__renglon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.panel-de-recetas__renglon > p {
+  margin: 0;
+}
+.panel-de-recetas__grilla {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+  gap: 0.9rem;
+}
+.panel-de-recetas__mas {
+  margin: 1rem 0 0;
+}
+.panel-de-recetas__agregadas {
+  margin: 0;
+  flex: 1 1 24rem;
+}
+.receta-del-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--superficie);
+  overflow: hidden;
+}
+.receta-del-panel--sumada {
+  border: 2px solid var(--exito);
+}
+/* La carga de la foto necesita lugar: la tarjeta ocupa el renglón entero mientras está abierta. */
+.receta-del-panel--con-la-foto-abierta {
+  grid-column: 1 / -1;
+}
+.receta-del-panel__foto {
+  position: relative;
+}
+.receta-del-panel__foto > .imagen-de-receta {
+  width: 100%;
+  max-width: none;
+  height: 7.5rem;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+}
+.receta-del-panel--con-la-foto-abierta .receta-del-panel__foto > .imagen-de-receta {
+  max-width: 18rem;
+}
+.receta-del-panel__sin-foto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  height: 7.5rem;
+  background: var(--fondo-suave);
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+.receta-del-panel__cambiar-foto {
+  margin: 0.25rem 0.5rem 0;
+}
+.receta-del-panel__carga {
+  padding: 0.5rem 0.75rem;
+}
+.receta-del-panel__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1;
+  padding: 0.6rem 0.75rem 0.75rem;
+}
+.receta-del-panel__cuerpo > p {
+  margin: 0;
+}
+.receta-del-panel__nombre {
+  font-weight: 600;
+  line-height: 1.3;
+  min-height: 2.6em;
+}
+.receta-del-panel__porcion {
+  font-size: 0.875rem;
+}
+.receta-del-panel__cuerpo > .nota {
+  font-size: 0.8125rem;
+}
+.receta-del-panel__agregar {
+  margin-top: auto;
+  width: 100%;
+}
+.receta-del-panel__sumada {
+  border-color: var(--exito);
+  background: var(--exito-fondo);
+  color: var(--exito);
+}
+@media (max-width: 1100px) {
+  .panel-de-recetas__cuerpo {
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .panel-de-recetas__cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+  }
+  .panel-de-recetas__filtros,
+  .panel-de-recetas__resultados {
+    overflow: visible;
+    border-right: 0;
+  }
+}
 /* ─── RP-20 y RP-21 (WP-RECORRIDO-PLAN-PULIDO, DL-188): las franjas por comida y «Rangos y totales» ───────────
    Cada opción frente al rango indicado de su comida, un renglón por kcal, P, C y G. Ubica, no califica: la banda va en
    el color de acento; las marcas, en el color del texto (llenas adentro, huecas afuera); nada en rojo ni en verde. Cada
@@ -29265,3 +29770,28 @@ html:has(.estacion:not([data-en-el-asistente])) {
 .filtros-de-la-pagina {
   max-width: 60rem;
 }
+
+/* Pedido del 10/12 (crítica 3 de Elián): en la opción de una receta, la foto (unos 300 px) a la izquierda y, a su lado, la opción frente
+   al rango de su comida. En pantallas angostas se apilan. */
+.opcion-del-editor__foto-y-rango {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+  margin: 0.75rem 0;
+}
+.opcion-del-editor__foto-y-rango .opcion-del-editor__franjas {
+  margin: 0;
+}
+/* La foto ocupa su columna de 300 px (la miniatura «chica» del cuerpo de la opción, también). */
+.opcion-del-editor__foto .imagen-de-receta,
+.opcion-del-editor__foto .opcion-del-editor__imagen .imagen-de-receta--chica {
+  width: 100%;
+  max-width: 300px;
+}
+@media (max-width: 900px) {
+  .opcion-del-editor__foto-y-rango {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+

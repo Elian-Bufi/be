@@ -41,11 +41,12 @@ export interface RutaConLimiteMayor {
 }
 
 /**
- * Las dieciséis escrituras con el límite de planes y recetas: los borradores de planes, las plantillas, las recetas y, desde
+ * Las diecinueve escrituras con el límite de planes y recetas: los borradores de planes, las plantillas, las recetas y, desde
  * ED-64 (WP-EDITORES-PROFESIONAL, DL-167), los habituales: una sesión de 8 ejercicios × 6 series con notas pasa los 16 KB. Las
  * demás de esas familias (validar, activar, descartar, cambiar el nombre o el estado de una plantilla, el cálculo de una
  * receta, su imagen) siguen con 16 KB: sus cuerpos son chicos. Desde DL-203, también API-HAB-07: un preset de fase lleva sus
- * sesiones enteras (hasta 30, con 40 ejercicios cada una).
+ * sesiones enteras (hasta 30, con 40 ejercicios cada una). Desde DL-240, las tres escrituras de una revisión con su informe:
+ * llevan la instantánea de los gráficos.
  */
 export const RUTAS_DE_PLANES_Y_RECETAS: readonly RutaConLimiteMayor[] = [
   { operacion: 'API-NUT-07', metodo: 'POST', patron: /^\/api\/v1\/advisees\/[^/]+\/nutrition\/plans\/?$/i },
@@ -65,9 +66,14 @@ export const RUTAS_DE_PLANES_Y_RECETAS: readonly RutaConLimiteMayor[] = [
   { operacion: 'API-HAB-07', metodo: 'POST', patron: /^\/api\/v1\/training\/prescription-presets\/?$/i },
   { operacion: 'API-HAN-04', metodo: 'POST', patron: /^\/api\/v1\/nutrition\/meal-presets\/?$/i },
   { operacion: 'API-HAN-05', metodo: 'PATCH', patron: /^\/api\/v1\/nutrition\/meal-presets\/[^/]+\/?$/i },
+  // DL-240: registrar una revisión con su informe, o corregirlo, lleva la instantánea de los gráficos (lo que vio el autor):
+  // una serie de 90 días son unos 500 bytes, y un informe puede tener hasta 18 gráficos de cuatro series.
+  { operacion: 'API-NUT-18', metodo: 'POST', patron: /^\/api\/v1\/advisees\/[^/]+\/nutrition\/reviews\/?$/i },
+  { operacion: 'API-TRN-22', metodo: 'POST', patron: /^\/api\/v1\/advisees\/[^/]+\/training\/reviews\/?$/i },
+  { operacion: 'API-INF-05', metodo: 'POST', patron: /^\/api\/v1\/reviews\/[^/]+\/report\/versions\/?$/i },
 ];
 
-/** Si el pedido es una de esas dieciséis escrituras, por su método y su ruta (sin la consulta). */
+/** Si el pedido es una de esas diecinueve escrituras, por su método y su ruta (sin la consulta). */
 export function esEscrituraDePlanOReceta(req: Pick<IncomingMessage, 'method' | 'url'>): boolean {
   const ruta = (req.url ?? '').split('?')[0] ?? '';
   return RUTAS_DE_PLANES_Y_RECETAS.some((r) => r.metodo === req.method && r.patron.test(ruta));
@@ -75,7 +81,7 @@ export function esEscrituraDePlanOReceta(req: Pick<IncomingMessage, 'method' | '
 
 /**
  * El `type` del parser de planes y recetas (bootstrap.ts): un cuerpo JSON, como el que lee el parser general, en una de
- * las dieciséis rutas. Lo que no cumple las dos cosas lo lee el general, con sus 16 KB.
+ * las diecinueve rutas. Lo que no cumple las dos cosas lo lee el general, con sus 16 KB.
  */
 export function esJsonDePlanOReceta(req: IncomingMessage): boolean {
   const tipo = String(req.headers['content-type'] ?? '')

@@ -17,11 +17,17 @@
  *   lo dice.
  * - **El título de la pestaña no cambia al imprimir** (TEST-TAG-004): queda en el historial del navegador, y no lleva
  *   nombres (TB-05).
+ * - **Nutrición, con la estética del PDF del informe** (crítica 7 de Elián, 2026-12-10): el encabezado con la persona, el
+ *   profesional, la versión y desde cuándo rige; el objetivo del día; y, por día tipo y por comida, cada opción en una
+ *   tarjeta con la foto chica de la receta (si la tiene), los ingredientes con su cantidad y su estado, y sus macros (la
+ *   estimación del servidor para las porciones del plan, API-PLN-01: lo indicado, no lo consumido; sin dato, «sin dato»,
+ *   nunca un cero). Una tarjeta no se parte entre dos páginas.
  * Lo que no hace: no genera un archivo en el servidor, no manda el plan por correo ni por WhatsApp y no imprime la
  * evolución ni las medidas.
  */
 import {
   COPY_DEL_PLAN,
+  numero,
   COPY_DEL_PLAN_DE_ENTRENAMIENTO,
   COPY_ENTRENAMIENTO_POR_SERIE,
   COPY_RECETAS,
@@ -36,7 +42,9 @@ import {
   tituloDeLaOpcion,
   type DatoGeneralDelEjercicio,
   type PlanConObjetivos,
+  type Nutrientes,
   type SerieDelPlan,
+  type VersionDeObjetivo,
   type VersionDePlan,
 } from '@be/domain';
 import { APK_DE_LA_ULTIMA, COPY_DESCARGA } from './descarga-de-la-app';
@@ -56,7 +64,7 @@ export const COPY_HOJA_DEL_PLAN = {
   persona: 'Persona',
   profesional: 'Profesional',
   version: 'Versión',
-  valeDesde: 'Vale desde',
+  valeDesde: 'Rige desde',
   proximaRevision: 'Próxima revisión',
   sinFechaAcordada: 'Sin fecha acordada',
   datosDelPlan: 'Datos del plan',
@@ -75,6 +83,10 @@ export const COPY_HOJA_DEL_PLAN = {
   appTitulo: COPY_DESCARGA.escanea,
   appTexto: 'Apuntá la cámara del teléfono al código para bajar BE, la app para Android; si abrís este PDF en el teléfono, tocá «Bajar BE». En la app ves lo vigente de tu plan y registrás lo que hacés.',
   appBajar: COPY_DESCARGA.bajar,
+  objetivoDelDia: 'Objetivo del día',
+  objetivoNota: 'Lo indicado para un día. Las opciones de cada comida son alternativas: se elige una.',
+  macrosDeLaOpcion: 'Para la porción del plan (estimado)',
+  sinDato: 'sin dato',
   descargadaEl: (dia: string) => `Descargada el ${dia}.`,
   loVigente: (numero: number) => `Este papel muestra la versión ${numero}. Si tu profesional la cambia, lo vigente está siempre en la app.`,
   // «Ocultar nombres» (TB-05), antes de descargar.
@@ -110,9 +122,19 @@ export interface ItemDeLaHoja {
   readonly nota: string | null;
 }
 
+/** Un valor de la hoja con su nombre: «Proteínas · 32 g». */
+export interface CifraDeLaHoja {
+  readonly rotulo: string;
+  readonly valor: string;
+}
+
 export interface OpcionDeLaHoja {
   readonly titulo: string;
   readonly receta: string | null;
+  /** La foto chica de la receta, ya descargada (data URL), o `null`. */
+  readonly foto: string | null;
+  /** Lo que aporta la opción para la porción del plan; `null` si no se pudo leer la estimación. */
+  readonly macros: readonly CifraDeLaHoja[] | null;
   readonly items: readonly ItemDeLaHoja[];
   /** «Esta opción no tiene ítems.», si no tiene. */
   readonly vacia: string | null;
@@ -162,7 +184,7 @@ export interface GrupoDeLaHoja {
 }
 
 export type CuerpoDeLaHoja =
-  | { readonly area: 'NUTRICION'; readonly dias: readonly DiaDeLaHoja[]; readonly vacio: string | null }
+  | { readonly area: 'NUTRICION'; readonly objetivo: readonly CifraDeLaHoja[] | null; readonly dias: readonly DiaDeLaHoja[]; readonly vacio: string | null }
   | { readonly area: 'ENTRENAMIENTO'; readonly grupos: readonly GrupoDeLaHoja[]; readonly sinDias: string | null; readonly vacio: string | null };
 
 export interface HojaDelPlan {
@@ -199,8 +221,43 @@ function armar(area: AreaDeLaHoja, c: ContextoDeLaHoja, activadaEl: string | nul
   };
 }
 
+/** Lo que la hoja de Nutrición suma a lo que leyó la pantalla; si algo no se pudo leer, la hoja sale sin eso. */
+export interface ExtrasDeNutricion {
+  /** El objetivo de la versión (el del día). */
+  readonly objetivo?: Pick<VersionDeObjetivo, 'estimatedEnergyRequirement' | 'macronutrientDistribution'> | null;
+  /** La estimación de cada opción (API-PLN-01), por `optionId`. */
+  readonly estimaciones?: ReadonlyMap<string, Nutrientes> | null;
+  /** La foto chica de cada receta, por `recipeId`. */
+  readonly fotos?: ReadonlyMap<string, string> | null;
+}
+
+type Macro = VersionDeObjetivo['macronutrientDistribution']['protein'];
+const valorDelMacro = (m: Macro): string => (m.unit === 'g/day' ? `${numero(m.value)} g` : `${numero(m.value)} de las calorías (proporción)`);
+
+/** El objetivo del día, en el orden de la tira de la pantalla: calorías, proteínas, carbohidratos y grasas. */
+export function objetivoDeLaHoja(o: NonNullable<ExtrasDeNutricion['objetivo']>): CifraDeLaHoja[] {
+  const m = o.macronutrientDistribution;
+  return [
+    { rotulo: 'Calorías', valor: `${numero(o.estimatedEnergyRequirement.value)} kcal` },
+    { rotulo: 'Proteínas', valor: valorDelMacro(m.protein) },
+    { rotulo: 'Carbohidratos', valor: valorDelMacro(m.carbohydrate) },
+    { rotulo: 'Grasas', valor: valorDelMacro(m.fat) },
+  ];
+}
+
+/** Lo que aporta una opción: el valor redondeado, o «sin dato» (nunca un cero) si falta un ingrediente para calcularlo. */
+export function macrosDeLaOpcion(n: Nutrientes): CifraDeLaHoja[] {
+  const cifra = (v: Nutrientes['energyKcal'], unidad: string) => (v.value === null ? C.sinDato : `${numero(Math.round(Number(v.value)))} ${unidad}`);
+  return [
+    { rotulo: 'Calorías', valor: cifra(n.energyKcal, 'kcal') },
+    { rotulo: 'Proteínas', valor: cifra(n.proteinG, 'g') },
+    { rotulo: 'Carbohidratos', valor: cifra(n.carbohydrateG, 'g') },
+    { rotulo: 'Grasas', valor: cifra(n.fatG, 'g') },
+  ];
+}
+
 /** La hoja de una versión activa del plan de Nutrición: todos sus días tipo, con cada comida y sus opciones. */
-export function hojaDeNutricion(version: Pick<VersionDePlan, 'activatedAt' | 'dayTypes'>, c: ContextoDeLaHoja): HojaDelPlan {
+export function hojaDeNutricion(version: Pick<VersionDePlan, 'activatedAt' | 'dayTypes'>, c: ContextoDeLaHoja, extras: ExtrasDeNutricion = {}): HojaDelPlan {
   const dias = enOrden(version.dayTypes).map((d): DiaDeLaHoja => {
     const comidas = enOrden(d.meals).map((m): ComidaDeLaHoja => {
       const opciones = enOrden(m.options);
@@ -211,6 +268,8 @@ export function hojaDeNutricion(version: Pick<VersionDePlan, 'activatedAt' | 'da
         opciones: opciones.map((o) => ({
           titulo: tituloDeLaOpcion(o, opciones.length),
           receta: o.recipe ? `${COPY_RECETAS.opcionDeReceta(o.recipe.name, o.recipe.versionNumber)}. ${COPY_RECETAS.porcionDeLaOpcion}` : null,
+          foto: o.recipe ? (extras.fotos?.get(o.recipe.recipeId) ?? null) : null,
+          macros: extras.estimaciones?.has(o.optionId) ? macrosDeLaOpcion(extras.estimaciones.get(o.optionId)!) : null,
           items: o.items.map((i) => ({ nombre: i.name, indicado: indicadoDelItem(i), nota: i.note && i.note.trim() !== '' ? i.note : null })),
           vacia: o.items.length === 0 ? COPY_DEL_PLAN.sinItems : null,
         })),
@@ -218,7 +277,7 @@ export function hojaDeNutricion(version: Pick<VersionDePlan, 'activatedAt' | 'da
     });
     return { titulo: C.diaTipo(d.label), comidas, vacio: comidas.length === 0 ? COPY_DEL_PLAN.sinComidas : null };
   });
-  return armar('NUTRICION', c, version.activatedAt, { area: 'NUTRICION', dias, vacio: dias.length === 0 ? COPY_DEL_PLAN.sinDiasTipo : null });
+  return armar('NUTRICION', c, version.activatedAt, { area: 'NUTRICION', objetivo: extras.objetivo ? objetivoDeLaHoja(extras.objetivo) : null, dias, vacio: dias.length === 0 ? COPY_DEL_PLAN.sinDiasTipo : null });
 }
 
 type Sesion = PlanConObjetivos['blocks'][number]['sessions'][number];
@@ -268,11 +327,13 @@ export function hojaDeEntrenamiento(version: Pick<PlanConObjetivos, 'activatedAt
 export function textosDeLaHoja(h: HojaDelPlan): string[] {
   const textos = [h.titulo, ...h.datos.flatMap((d) => [d.rotulo, d.valor]), h.app.titulo, h.app.texto, h.app.bajar, ...h.pie];
   if (h.cuerpo.area === 'NUTRICION') {
+    if (h.cuerpo.objetivo) textos.push(C.objetivoDelDia, C.objetivoNota, ...h.cuerpo.objetivo.flatMap((x) => [x.rotulo, x.valor]));
     for (const d of h.cuerpo.dias) {
       textos.push(d.titulo, ...(d.vacio ? [d.vacio] : []));
       for (const m of d.comidas) {
         textos.push(m.nombre, m.cuantas, ...(m.vacia ? [m.vacia] : []));
-        for (const o of m.opciones) textos.push(o.titulo, ...(o.receta ? [o.receta] : []), ...(o.vacia ? [o.vacia] : []), ...o.items.flatMap((i) => [i.nombre, i.indicado, ...(i.nota ? [i.nota] : [])]));
+        for (const o of m.opciones)
+          textos.push(o.titulo, ...(o.receta ? [o.receta] : []), ...(o.vacia ? [o.vacia] : []), ...o.items.flatMap((i) => [i.nombre, i.indicado, ...(i.nota ? [i.nota] : [])]), ...(o.macros ? [C.macrosDeLaOpcion, ...o.macros.flatMap((x) => [x.rotulo, x.valor])] : []));
       }
     }
   } else {

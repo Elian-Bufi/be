@@ -116,15 +116,18 @@ export function condicionesDeLosFiltros(f: FiltrosDeRecetas): Prisma.Sql {
 /**
  * Cuántas personas tienen la receta en la versión vigente de su plan con este profesional (`version_efectiva_id`), por
  * receta: un CTE que se calcula una sola vez por consulta (no una subconsulta por receta) y se une con LEFT JOIN. Las
- * recetas de cada plan salen de su contenido (`recipeId` en cualquier nivel de las opciones).
+ * recetas de cada plan salen de su contenido: las opciones citan la versión (`recipeVersionId`, en cualquier nivel), y la
+ * versión dice de qué receta es. (Hasta el 10/12 buscaba `recipeId`, que el contenido no guarda: el orden por uso no
+ * ordenaba nada; lo encontró la prueba del panel de recetas.)
  */
 export const usosDelProfesional = (profesionalId: string): Prisma.Sql =>
   Prisma.sql`"usos" AS (
-      SELECT (rid #>> '{}')::uuid AS "receta_id", count(DISTINCT p."asesorado_id") AS "personas"
+      SELECT vr."receta_id" AS "receta_id", count(DISTINCT p."asesorado_id") AS "personas"
         FROM "plan_nutricional" p
         JOIN "version_de_plan_nutricional" vp ON vp."id" = p."version_efectiva_id"
-        CROSS JOIN LATERAL jsonb_path_query(vp."contenido", 'lax $.**.recipeId') rid
-       WHERE p."profesional_id" = ${profesionalId}::uuid AND jsonb_typeof(rid) = 'string'
+        CROSS JOIN LATERAL jsonb_path_query(vp."contenido", 'lax $.**.recipeVersionId') rvid
+        JOIN "version_de_receta" vr ON vr."id"::text = (rvid #>> '{}')
+       WHERE p."profesional_id" = ${profesionalId}::uuid AND jsonb_typeof(rvid) = 'string'
        GROUP BY 1)`;
 /** DL-238: el tipo de comida de una receta; la clasificación se reescribe (no es contenido de la versión). */
 export async function clasificarReceta(tx: Prisma.TransactionClient, recetaId: string, tipos: readonly TipoDeComidaDeReceta[], autorId: string, momento: Date): Promise<void> {

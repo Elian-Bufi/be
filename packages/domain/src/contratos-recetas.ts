@@ -252,7 +252,15 @@ export const DetalleDeRecetaResponseSchema = z.strictObject({
 });
 export type DetalleDeRecetaResponse = z.infer<typeof DetalleDeRecetaResponseSchema>;
 
-export const ListaDeRecetasResponseSchema = z.strictObject({ data: z.array(RecetaSchema), page: PaginaSchema });
+/**
+ * API-REC-02 y API-RCT-01. Pedido del 10/12 (el panel de recetas del editor del plan, DL-238):
+ * - `usedInPlans`, en cada receta: en cuántos planes de este profesional está, en su versión vigente (la misma cuenta que
+ *   ordena `sort=use`). Es de quien lee: no es un dato de la receta.
+ * - `total`: cuántas recetas cumplen lo pedido (los filtros y el texto), en todas las páginas.
+ */
+export const RecetaDeLaListaSchema = RecetaSchema.extend({ usedInPlans: z.number().int().nonnegative() });
+export type RecetaDeLaLista = z.infer<typeof RecetaDeLaListaSchema>;
+export const ListaDeRecetasResponseSchema = z.strictObject({ data: z.array(RecetaDeLaListaSchema), page: PaginaSchema, total: z.number().int().nonnegative() });
 export type ListaDeRecetasResponse = z.infer<typeof ListaDeRecetasResponseSchema>;
 
 export const CalculoDeRecetaResponseSchema = z.strictObject({ data: CalculoDeRecetaSchema });

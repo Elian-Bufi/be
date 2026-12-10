@@ -593,6 +593,8 @@ export function EditorDePlan({
   const [guardarPlantilla, setGuardarPlantilla] = useState(false);
   const [activando, setActivando] = useState(false);
   const [falloDeActivacion, setFalloDeActivacion] = useState<string | null>(null);
+  // 2026-12-10: por qué no se guardó, cuando activar tiene que guardar antes (lo dice el cuadro).
+  const causaDelGuardado = useRef<string | null>(null);
   const intentoDeActivar = useClaveDeIntento();
   // ED-01: «Descartar la versión en preparación», con su cuadro y su intento (la misma clave en un reintento).
   const [descartar, setDescartar] = useState(false);
@@ -832,7 +834,9 @@ export function EditorDePlan({
       // El autoguardado espera a que se pueda guardar: no abre avisos mientras se escribe.
       if (automatico) return null;
       setProblemas(impide);
-      setMensaje({ tipo: 'error', texto: impide.some((p) => esUnTope(p.code)) ? AVISO_DE_LOS_TOPES : avisoDeLoQueNoDejaGuardarElEntrenamiento(impide) });
+      const texto = impide.some((p) => esUnTope(p.code)) ? AVISO_DE_LOS_TOPES : avisoDeLoQueNoDejaGuardarElEntrenamiento(impide);
+      causaDelGuardado.current = texto;
+      setMensaje({ tipo: 'error', texto });
       return null;
     }
     const edicionesAlEnviar = reenvio?.ediciones ?? ediciones.current;
@@ -926,6 +930,7 @@ export function EditorDePlan({
         }
         setGuardando(false);
         setConflicto(true);
+        causaDelGuardado.current = COPY_RESULTADO_DE_ACTIVAR.cambioEnOtraPestana;
         autoguardado.informar('OTRO');
         return null;
       }
@@ -934,6 +939,8 @@ export function EditorDePlan({
       setFallo(true);
       setDetalle(detalleDelFallo(r, horaDelDia(new Date())));
       const motivo = falloDeGuardado(r);
+      // 2026-12-10: la causa, para el cuadro «Antes de activar» si el guardado era el de activar.
+      causaDelGuardado.current = motivo === 'DEMASIADO_GRANDE' ? COPY_GUARDADO.demasiadoGrande : r.tipo === 'API' && r.issues.length > 0 ? 'Hay elementos del plan que no se pueden guardar.' : mensajeDeFallo(r);
       // ED-61: sin respuesta, el guardado pudo haber llegado. Se recuerda lo que se mandó, para reconocerlo ante un 409.
       if (motivo === 'SIN_RESPUESTA') sinRespuesta.current = [...sinRespuesta.current, cuerpo];
       // ED-60: un rechazo que no se arregla solo no se reintenta sin un cambio; sin respuesta, la espera crece.
@@ -1131,13 +1138,15 @@ export function EditorDePlan({
     if (!version || !esDelPlan(version) || fechaQueResulta(cuando, hoyEn()) === undefined) return;
     setActivando(true);
     setFalloDeActivacion(null);
-    // La próxima revisión se fija en este acto: si cambió, se guarda antes, y se activa la versión que eso deja.
+    // 2026-12-10: activar guarda los últimos cambios (y la próxima revisión, que se fija en este acto), y activa la versión
+    // que eso deja. Si guardar falla, el cuadro dice por qué.
     let v: PlanConObjetivos | null = version;
-    if (proximaRevision !== (version.nextReviewAt ?? '')) {
+    if (sucio || proximaRevision !== (version.nextReviewAt ?? '')) {
+      causaDelGuardado.current = null;
       v = comoPlan(await guardar());
       if (!v) {
         setActivando(false);
-        return setFalloDeActivacion(COPY_DE_ACTIVAR_EL_PLAN.noSePudoGuardarAntes);
+        return setFalloDeActivacion(COPY_ANTES_DE_ACTIVAR.noSeGuardoAlActivar(causaDelGuardado.current ?? COPY_DE_ACTIVAR_EL_PLAN.noSePudoGuardarAntes));
       }
     }
     // ED-62: la clave es la de este pedido (la versión que se activa); un resultado incierto la conserva.
@@ -4387,9 +4396,7 @@ export function EditorDePlan({
         sinRevisar={revision?.estado === 'fallo' && revision.version === version.version}
         onVolverARevisar={() => void revisar(version)}
         sinGuardar={sucio}
-        guardando={guardando}
         conflicto={conflicto}
-        onGuardarAhora={() => void guardar()}
         cambios={cambiosFrenteALaVigente}
         loQueVe={loQueVeLaPersona}
         eligioCuando={fechaQueResulta(cuando, hoyEn()) !== undefined}

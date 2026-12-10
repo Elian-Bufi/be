@@ -11,10 +11,14 @@
  * - **Lo que imprime es lo que la pantalla ya leyó:** la versión activa, su número y quiénes son. Lo único que pregunta es
  *   la próxima revisión acordada hoy, con la lectura del Resumen de la ficha y el mismo permiso; si no contesta a
  *   tiempo, o la versión ya no es la activa, la hoja sale sin esa línea.
+ * - **En Nutrición, además** (crítica 7 de Elián, 2026-12-10): el objetivo del día (el que la pantalla ya leyó), la
+ *   estimación de cada opción (API-PLN-01) y la foto chica de cada receta, pedidas a la vez y con el mismo plazo que la
+ *   revisión. Lo que no llega a tiempo no sale; la hoja nunca inventa un número. Las fotos van como data URL, ya
+ *   cargadas antes de abrir la ventana de impresión.
  * - **Con «Ocultar nombres» prendido, avisa antes** (TB-05): la hoja sale como la pantalla, con la referencia, y se dice
  *   cómo sacarla con el nombre.
  */
-import type { PlanConObjetivos, VersionDePlan } from '@be/domain';
+import type { Nutrientes, PlanConObjetivos, VersionDeObjetivo, VersionDePlan } from '@be/domain';
 import { useEffect, useRef, useState } from 'react';
 import { DialogoDeConfirmacion } from '../../../components/dialogo';
 import { HojaDelPlanImpresa } from '../../../components/hoja-del-plan';
@@ -22,7 +26,8 @@ import { Icono } from '../../../components/icono';
 import { Pista } from '../../../components/pista';
 import { api, type Resultado } from '../../../lib/api';
 import { hoyEnBuenosAires } from '../../../lib/fecha-en-palabras';
-import { COPY_HOJA_DEL_PLAN as C, hojaDeEntrenamiento, hojaDeNutricion, type ContextoDeLaHoja, type HojaDelPlan } from '../../../lib/hoja-del-plan';
+import { COPY_HOJA_DEL_PLAN as C, hojaDeEntrenamiento, hojaDeNutricion, type ContextoDeLaHoja, type ExtrasDeNutricion, type HojaDelPlan } from '../../../lib/hoja-del-plan';
+import { miniaturaComoDataUrl } from '../../../lib/medios';
 import { useNombres } from '../../../lib/nombres-ocultos';
 import { usePersonaDelArea } from './marco-del-area';
 import { periodoEnInstantes, restarDias } from './seguimiento/estado';
@@ -41,8 +46,11 @@ export function DescargarElPlan({
   token,
   asesoradoId,
   sesionPerdida,
+  objetivo = null,
 }: {
   plan: PlanParaDescargar;
+  /** Nutrición: el objetivo de la versión, si la pantalla ya lo leyó. */
+  objetivo?: VersionDeObjetivo | null;
   /** El número de la versión para la persona, el mismo que dice la pantalla. */
   numero: number;
   token: string;
@@ -62,17 +70,47 @@ export function DescargarElPlan({
     [],
   );
 
-  // Con la hoja montada en <body>, la ventana de impresión. Al cerrarla (imprimir, guardar o cancelar), la hoja se va.
+  // Con la hoja montada en <body> y sus fotos listas, la ventana de impresión. Al cerrarla (imprimir, guardar o cancelar),
+  // la hoja se va.
   useEffect(() => {
     if (!hoja) return;
+    let vigente = true;
     const terminar = () => setHoja(null);
     window.addEventListener('afterprint', terminar);
-    const espera = window.setTimeout(() => window.print(), 0);
+    const espera = window.setTimeout(() => {
+      const fotos = [...document.querySelectorAll<HTMLImageElement>('.hoja-del-plan img')];
+      void Promise.all(fotos.map((f) => f.decode().catch(() => undefined))).then(() => {
+        if (vigente) window.print();
+      });
+    }, 0);
     return () => {
+      vigente = false;
       window.clearTimeout(espera);
       window.removeEventListener('afterprint', terminar);
     };
   }, [hoja]);
+
+  /** Lo que la hoja de Nutrición suma: la estimación de cada opción y la foto chica de cada receta. */
+  async function extrasDeNutricion(version: VersionDePlan): Promise<ExtrasDeNutricion> {
+    const plazo = <T,>(p: Promise<T>): Promise<T | null> => Promise.race([p, new Promise<null>((resolver) => window.setTimeout(() => resolver(null), ESPERA_DE_LA_REVISION_MS))]);
+    const recetas = [...new Set(version.dayTypes.flatMap((d) => d.meals.flatMap((m) => m.options.flatMap((o) => (o.recipe ? [o.recipe.recipeId] : [])))))];
+    const [estimacion, fotos] = await Promise.all([
+      plazo(api.estimarLasOpcionesDelPlan(token, version.planId)),
+      plazo(
+        Promise.all(
+          recetas.map(async (id) => {
+            const r = await api.consultarReceta(token, id);
+            if (sesionPerdida(r) || !r.ok || !r.datos.data.image) return null;
+            const imagen = r.datos.data.image;
+            const dataUrl = await miniaturaComoDataUrl(token, imagen.mediaId, imagen.paths);
+            return dataUrl ? ([id, dataUrl] as const) : null;
+          }),
+        ),
+      ),
+    ]);
+    const estimaciones = estimacion && !sesionPerdida(estimacion) && estimacion.ok ? new Map<string, Nutrientes>(estimacion.datos.data.dayTypes.flatMap((d) => d.meals.flatMap((m) => m.options.map((o) => [o.optionId, o.planned] as const)))) : null;
+    return { objetivo, estimaciones, fotos: fotos ? new Map(fotos.filter((f): f is readonly [string, string] => f !== null)) : null };
+  }
 
   /** La próxima revisión acordada hoy: la fecha, `null` sin fecha, `undefined` si no se supo. */
   async function proximaRevision(): Promise<string | null | undefined> {
@@ -91,11 +129,11 @@ export function DescargarElPlan({
   async function preparar() {
     setConfirmando(false);
     setPreparando(true);
-    const proxima = await proximaRevision();
+    const [proxima, extras] = await Promise.all([proximaRevision(), plan.area === 'NUTRICION' ? extrasDeNutricion(plan.version) : Promise.resolve(null)]);
     if (!montado.current) return;
     setPreparando(false);
     const contexto: ContextoDeLaHoja = { numero, persona, profesional: delProfesional(plan.version.professional), proximaRevision: proxima, hoy: hoyEnBuenosAires() };
-    setHoja(plan.area === 'NUTRICION' ? hojaDeNutricion(plan.version, contexto) : hojaDeEntrenamiento(plan.version, contexto));
+    setHoja(plan.area === 'NUTRICION' ? hojaDeNutricion(plan.version, contexto, extras ?? {}) : hojaDeEntrenamiento(plan.version, contexto));
   }
 
   const pedir = () => {

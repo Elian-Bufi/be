@@ -12,7 +12,7 @@
  * Los ejemplos de cuerpo de esta prueba son los que usa el armado del website (el contrato es estable).
  */
 import type { INestApplication } from '@nestjs/common';
-import { BorradorDeInformeResponseSchema, EvidenciaDeRevisionResponseSchema, InformeParaLasSalidasResponseSchema, RevisionDeEntrenamientoResponseSchema, RevisionResponseSchema } from '@be/domain';
+import { BorradorDeInformeResponseSchema, claveDelGraficoDelInforme, valoresDeLosPuntos, EvidenciaDeRevisionResponseSchema, InformeParaLasSalidasResponseSchema, RevisionDeEntrenamientoResponseSchema, RevisionResponseSchema } from '@be/domain';
 import { PrismaClient } from '@prisma/client';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -349,5 +349,27 @@ describe('DL-236 · el interruptor y la APK anterior', () => {
     expect('attachedCharts' in nueva).toBe(false);
     const informe = InformeParaLasSalidasResponseSchema.parse((await ase.get(`/api/v1/me/reviews/${r.reviewId}/report`).expect(200)).body).data;
     expect(informe.findings[0]!.signals).toEqual([{ kind: 'RANGE', letter: 'A', start: dias(-6), end: dias(-3), label: 'Semana de exámenes' }]);
+  });
+});
+
+describe('DL-240 · la instantánea de los gráficos', () => {
+  it('se guarda con la versión (solo los gráficos del informe), la lee el profesional y la corrección la conserva', async () => {
+    const c = await circuitoConPlanActivo(app, `inf-inst-${++contador}`);
+    const pro = conSesion(app, c.pro.token);
+    const clave = claveDelGraficoDelInforme(ENERGIA as Parameters<typeof claveDelGraficoDelInforme>[0]);
+    const grafico = (key: string) => ({ key, title: 'Calorías', period: PERIODO, series: [{ metricId: 'nutricion.energia', label: 'Calorías', unit: 'kcal', values: valoresDeLosPuntos([[PERIODO.start, 1800], [PERIODO.end, null]], PERIODO) }] });
+    const cuerpo = { ...conInforme({ findings: [alineados()] }), reportChartData: { dataAsOf: PERIODO.end, charts: [{ ...grafico(clave), period: { start: PERIODO.start, end: PERIODO.start } }, grafico(clave), grafico('otro-grafico-que-no-esta')] } };
+    // «Lo que vio el autor»: el de otro período y el que no es de ningún hallazgo se descartan.
+    const r = (await pro.post(`/api/v1/advisees/${c.ase.id}/nutrition/reviews`).set('Idempotency-Key', claveDeIdempotencia()).send(cuerpo).expect(201)).body.data;
+    const leida = InformeParaLasSalidasResponseSchema.parse((await pro.get(`/api/v1/reviews/${r.reviewId}/report`).expect(200)).body).data;
+    expect(leida.chartData).toEqual({ dataAsOf: PERIODO.end, charts: [grafico(clave)] });
+    // La persona no la recibe: su app dibuja los suyos.
+    const deLaPersona = (await conSesion(app, c.ase.token).get(`/api/v1/me/reviews/${r.reviewId}/report`).expect(200)).body.data;
+    expect('chartData' in deLaPersona).toBe(false);
+    // Corregir sin instantánea conserva la de la versión anterior para los mismos gráficos.
+    const v2 = InformeParaLasSalidasResponseSchema.parse(
+      (await pro.post(`/api/v1/reviews/${r.reviewId}/report/versions`).set('Idempotency-Key', claveDeIdempotencia()).send({ expectedVersion: 1, reason: 'Corrijo el título.', report: { findings: [{ ...alineados(), title: 'Otro título' }] } }).expect(201)).body,
+    ).data;
+    expect(v2.chartData?.charts.map((x) => x.key)).toEqual([clave]);
   });
 });

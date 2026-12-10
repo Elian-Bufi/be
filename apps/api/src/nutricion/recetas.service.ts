@@ -133,8 +133,9 @@ export class RecetasService {
       lectura: async (tx) => {
         await exigirProfesionalDeNutricion(tx, actor.identidadId);
         if (activos) {
-          const { ids, hayMas } = await this.filtradas(tx, Prisma.sql`r."profesional_id" = ${actor.identidadId}::uuid`, filtros, actor.identidadId, desde, consulta.limit, 'recent');
-          return { data: await this.conRutasPropias(tx, actor, await this.enOrden(tx, ids), ctx), page: this.paginaDePosicion(consulta.limit, desde, hayMas) };
+          const { ids, hayMas, total } = await this.filtradas(tx, Prisma.sql`r."profesional_id" = ${actor.identidadId}::uuid`, filtros, actor.identidadId, desde, consulta.limit, 'recent');
+          const data = await this.conUsos(tx, actor.identidadId, await this.conRutasPropias(tx, actor, await this.enOrden(tx, ids), ctx));
+          return { data, page: this.paginaDePosicion(consulta.limit, desde, hayMas), total };
         }
         const c = consulta.cursor;
         const filas = await tx.receta.findMany({
@@ -149,8 +150,9 @@ export class RecetasService {
         const pagina = filas.slice(0, consulta.limit);
         const ultima = pagina[pagina.length - 1];
         return {
-          data: await this.conRutasPropias(tx, actor, pagina, ctx),
+          data: await this.conUsos(tx, actor.identidadId, await this.conRutasPropias(tx, actor, pagina, ctx)),
           page: { limit: consulta.limit, nextCursor: hayMas && ultima ? escribirCursor(ultima.momentoDeActualizacion, ultima.id) : null, hasMore: hayMas },
+          total: await tx.receta.count({ where: { profesionalId: actor.identidadId } }),
         };
       },
     });
@@ -173,15 +175,16 @@ export class RecetasService {
    * DL-238: los ids de las recetas que cumplen los filtros, en su orden, desde una posición. `donde` elige el conjunto (las
    * propias o las del recetario disponibles). El orden: por uso del profesional (si se pide) y después el de siempre.
    */
-  private async filtradas(tx: Tx, donde: Prisma.Sql, f: FiltrosDeRecetas, profesionalId: string, desde: number, limite: number, deSiempre: 'name' | 'recent'): Promise<{ ids: string[]; hayMas: boolean }> {
+  private async filtradas(tx: Tx, donde: Prisma.Sql, f: FiltrosDeRecetas, profesionalId: string, desde: number, limite: number, deSiempre: 'name' | 'recent'): Promise<{ ids: string[]; hayMas: boolean; total: number }> {
     // Sin filtrar por uso, el orden de siempre de cada lista (el recetario por nombre, las propias la más reciente primero);
     // por uso, lo mismo para desempatar.
     const porNombre = Prisma.sql`lower(translate(v."nombre", ${CON_MARCA}, ${SIN_MARCA})), r."id"`;
     const base = deSiempre === 'name' ? porNombre : Prisma.sql`r."momento_de_actualizacion" DESC, r."id" DESC`;
     const porUso = f.orden === 'use';
-    const filas = await tx.$queryRaw<{ id: string }[]>`
+    // `total`: cuántas cumplen lo pedido, en todas las páginas (la ventana se calcula antes del OFFSET).
+    const filas = await tx.$queryRaw<{ id: string; total: number }[]>`
       ${porUso ? Prisma.sql`WITH ${usosDelProfesional(profesionalId)}` : Prisma.empty}
-      SELECT r."id"::text AS "id"
+      SELECT r."id"::text AS "id", (count(*) OVER ())::int AS "total"
         FROM "receta" r
         JOIN "version_de_receta" v ON v."receta_id" = r."id"
         ${porUso ? Prisma.sql`LEFT JOIN "usos" u ON u."receta_id" = r."id"` : Prisma.empty}
@@ -189,7 +192,28 @@ export class RecetasService {
          AND ${donde} AND ${condicionesDeLosFiltros(f)}
        ORDER BY ${porUso ? Prisma.sql`coalesce(u."personas", 0) DESC, ${base}` : base}
       OFFSET ${desde} LIMIT ${limite + 1}`;
-    return { ids: filas.slice(0, limite).map((x) => x.id), hayMas: filas.length > limite };
+    // Una página más allá del final no trae filas: la cuenta sale aparte.
+    const total = filas[0]?.total ?? (desde === 0 ? 0 : await this.cuantasFiltradas(tx, donde, f));
+    return { ids: filas.slice(0, limite).map((x) => x.id), hayMas: filas.length > limite, total };
+  }
+  private async cuantasFiltradas(tx: Tx, donde: Prisma.Sql, f: FiltrosDeRecetas): Promise<number> {
+    const [fila] = await tx.$queryRaw<{ total: number }[]>`
+      SELECT count(*)::int AS "total"
+        FROM "receta" r
+        JOIN "version_de_receta" v ON v."receta_id" = r."id"
+       WHERE NOT EXISTS (SELECT 1 FROM "version_de_receta" s WHERE s."predecesora_id" = v."id")
+         AND ${donde} AND ${condicionesDeLosFiltros(f)}`;
+    return fila?.total ?? 0;
+  }
+  /** Pedido del 10/12: en cuántos planes de este profesional está cada receta (la misma cuenta que ordena `sort=use`). */
+  private async conUsos<R extends { readonly recipeId: string }>(tx: Tx, profesionalId: string, recetas: readonly R[]): Promise<(R & { usedInPlans: number })[]> {
+    if (recetas.length === 0) return [];
+    const ids = recetas.map((r) => r.recipeId);
+    const filas = await tx.$queryRaw<{ id: string; personas: number }[]>`
+      WITH ${usosDelProfesional(profesionalId)}
+      SELECT u."receta_id"::text AS "id", u."personas"::int AS "personas" FROM "usos" u WHERE u."receta_id" = ANY(${ids}::uuid[])`;
+    const usos = new Map(filas.map((f) => [f.id, f.personas]));
+    return recetas.map((r) => ({ ...r, usedInPlans: usos.get(r.recipeId) ?? 0 }));
   }
   private async enOrden(tx: Tx, ids: readonly string[]) {
     const filas = ids.length ? await tx.receta.findMany({ where: { id: { in: [...ids] } } }) : [];
@@ -383,10 +407,11 @@ export class RecetasService {
       lectura: async (tx) => {
         await exigirProfesionalDeNutricion(tx, actor.identidadId);
         const delRecetario = Prisma.sql`EXISTS (SELECT 1 FROM "receta_del_recetario" rr WHERE rr."receta_id" = r."id") AND ${ESTADO_VIGENTE_EN_EL_RECETARIO(Prisma.raw('r."id"'))} = 'DISPONIBLE'`;
-        const { ids, hayMas } = await this.filtradas(tx, delRecetario, filtros, actor.identidadId, desde, consulta.limit, 'name');
+        const { ids, hayMas, total } = await this.filtradas(tx, delRecetario, filtros, actor.identidadId, desde, consulta.limit, 'name');
         return {
-          data: await leerRecetas(tx, await this.enOrden(tx, ids), (medioId) => this.medios.rutasDelRecetario(medioId)),
+          data: await this.conUsos(tx, actor.identidadId, await leerRecetas(tx, await this.enOrden(tx, ids), (medioId) => this.medios.rutasDelRecetario(medioId))),
           page: this.paginaDePosicion(consulta.limit, desde, hayMas),
+          total,
         };
       },
     });
