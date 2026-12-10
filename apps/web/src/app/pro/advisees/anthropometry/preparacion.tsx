@@ -771,7 +771,7 @@ function Preparacion({
                   {cuentaDelMetodo.faltan.length > 0 ? (
                     <span className="texto-de-aviso">
                       {' · '}faltan {cuentaDelMetodo.faltan.length}: {cuentaDelMetodo.faltan.slice(0, 3).map((x) => nombreDeMetrica(x).toLowerCase()).join(', ')}
-                      {cuentaDelMetodo.faltan.length > 3 ? ` y {cuentaDelMetodo.faltan.length - 3} más` : ''}
+                      {cuentaDelMetodo.faltan.length > 3 ? ` y ${cuentaDelMetodo.faltan.length - 3} más` : ''}
                     </span>
                   ) : null}
                 </p>

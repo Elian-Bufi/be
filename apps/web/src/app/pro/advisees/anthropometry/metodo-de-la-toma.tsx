@@ -83,14 +83,17 @@ export function LoQueVasAObtener({
         <ul className="lo-que-vas-a-obtener__lista">
           {lista.map((r) => (
             <li key={r.programa} data-programa={r.programa} data-listo={r.listo ? 'si' : 'no'}>
-              <span>{conNumerosPegados(r.nombre)}</span>
+              <span className="lo-que-vas-a-obtener__nombre">{conNumerosPegados(r.nombre)}</span>
               {r.listo ? (
                 <span className="lo-que-vas-a-obtener__listo">
                   <Icono nombre="tilde" tamano={15} />
                   Listo
                 </span>
               ) : (
-                <span className="pildora-de-aviso">{conNumerosPegados(r.falta)}</span>
+                <>
+                  <span className="pildora-de-aviso">Falta</span>
+                  <span className="lo-que-vas-a-obtener__que-falta">{conNumerosPegados(r.falta)}</span>
+                </>
               )}
             </li>
           ))}

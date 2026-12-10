@@ -2954,8 +2954,16 @@ async function resultadosAntropometricos({ p, d, salida }) {
   const orden = await p.evaluate(() => ['[data-metodo-de-la-toma]', '.taller-de-la-carga', '#titulo-fuera-de-la-figura', '#titulo-datos-de-la-toma', '[data-lo-que-vas-a-obtener]'].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top + window.scrollY)));
   assert.deepEqual([...orden].sort((a, b) => a - b), orden, `el orden de la toma: ${orden}`);
   assert.equal(await p.$eval('[data-registrar-la-toma]', (e) => e.className.includes('boton--primario')), true, '«Registrar la toma» es el principal');
+  await p.evaluate(() => document.activeElement?.blur());
+  await p.evaluate(() => window.scrollTo(0, 0));
   await enLosDosTemas(p, salida, 'ar-toma-por-metodo');
+  await p.evaluate(() => document.querySelector('#titulo-fuera-de-la-figura').scrollIntoView({ block: 'start' }));
+  await enLosDosTemas(p, salida, 'ar-toma-fuera-de-la-figura');
+  await p.evaluate(() => document.querySelector('[data-lo-que-vas-a-obtener]').scrollIntoView({ block: 'center' }));
+  await enLosDosTemas(p, salida, 'ar-lo-que-vas-a-obtener');
 
+  // Lo escrito sin guardar: salir pide confirmación, y acá se acepta.
+  p.once('dialog', (dialogo) => void dialogo.accept());
   await p.goto(`${base}&vista=preparacion&metodos=ninguno`, { waitUntil: 'networkidle2' });
   // «Ajustar cálculos», plegado: la elección por cálculo de antes.
   await hidratado(p, '.lo-que-vas-a-obtener__ajustar > summary');
@@ -2979,6 +2987,14 @@ async function resultadosAntropometricos({ p, d, salida }) {
   assert.match(await p.$eval('[data-metodo-elegido="jackson-pollock-7"]', (e) => e.innerText), /2 diámetros/);
   await enLosDosTemas(p, salida, 'ar-que-vas-a-calcular');
   await laFiguraEnLosDosTemas(p, salida, '.escena-de-la-carga', 'figura-de-la-carga');
+
+  // ── DL-240 (crítica 9): sin un método que reparta el peso, el Resumen dice qué le falta a la última toma ──
+  await p.goto(`${base}&vista=resumen`, { waitUntil: 'networkidle2' });
+  await elemento(p, '[data-falta-para-repartir]');
+  await p.$eval('[data-falta-para-repartir]', (e) => e.scrollIntoView({ block: 'center' }));
+  assert.match(await p.$eval('[data-falta-para-repartir]', (e) => e.innerText), /^La toma del .+ no tiene un método que reparta el peso: elegí uno, como Perfil ISAK completo; le faltan .+\.$/);
+  assert.match(await p.$eval('[data-falta-para-repartir] + a', (e) => e.getAttribute('href')), /vista=evaluaciones.*evaluacion=/);
+  await enLosDosTemas(p, salida, 'ar-resumen-que-falta-para-repartir');
 
   // ── La toma registrada ──
   await p.goto(`${base}&vista=evaluaciones&evaluacion=${encodeURIComponent(d.tomasJp7.actual)}`, { waitUntil: 'networkidle2' });
