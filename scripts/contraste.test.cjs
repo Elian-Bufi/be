@@ -99,6 +99,14 @@ const PARES_WEB = [
   ['texto', 'error-fondo', TEXTO, 'cuerpo de un aviso de error'],
   ['peligro-texto', 'peligro-fondo', TEXTO, 'botón de una acción destructiva'],
   ['exito', 'exito-fondo', TEXTO, 'título de un aviso de éxito'],
+  // El aviso de lo que falta (ámbar): «Falta 1 cosa para activar», el bloque que falta, su píldora y el texto del botón.
+  ['aviso-texto', 'aviso-fondo', TEXTO, 'el aviso de lo que falta'],
+  ['aviso-texto', 'aviso-fondo-suave', TEXTO, 'la píldora y lo escrito en el bloque que falta'],
+  ['aviso-texto', 'aviso-pildora', TEXTO, 'la píldora «Falta elegir»'],
+  ['texto', 'aviso-fondo-suave', TEXTO, 'lo que se elige dentro del bloque que falta'],
+  ['aviso-texto', 'superficie', TEXTO, 'el texto de lo que falta, junto al botón principal'],
+  // El borde ámbar no es el único indicio (la píldora y el texto lo dicen): se mide que se vea, a 2:1 como mínimo.
+  ['aviso-borde', 'superficie', 2, 'el borde del bloque que falta'],
   ['texto', 'exito-fondo', TEXTO, 'cuerpo de un aviso de éxito'],
   ['encabezado-texto', 'encabezado-fondo', TEXTO, 'marca y navegación del encabezado'],
   ['encabezado-texto', 'encabezado-fondo-2', TEXTO, 'marca y navegación, del otro lado del degradé del encabezado'],

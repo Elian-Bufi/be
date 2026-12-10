@@ -8,16 +8,18 @@
  * - Abre siempre, también con algo por corregir, y dice en este orden: lo que impide activar (cada cosa con «Ir a
  *   corregir», que lleva a su lugar) y lo que queda sin completar (sin bloquear); lo que cambia frente a la vigente; lo
  *   que va a ver la persona; y «¿Cuándo la revisás?», con «Sin fecha por ahora» y nada elegido.
- * - Con cambios sin guardar, ofrece primero «Guardar ahora»: lo que se activa es lo que guardó el servidor.
- * - Un solo botón principal, «Activar la versión 9 de Entrenamiento», apagado con su motivo a la vista mientras falte
- *   algo. Al abrirse, el foco va a «Volver al plan»: la acción de efecto nunca es la opción por defecto.
+ * - Activar guarda los últimos cambios (2026-12-10): el cuadro lo dice arriba, y no pide guardar antes. Si guardar
+ *   falla, el error dice por qué en el mismo cuadro.
+ * - Lo que falta salta a la vista (maqueta «Activar»): un aviso ámbar arriba con «Ir ahí», el bloque que falta con borde
+ *   ámbar y su píldora, y el texto ámbar junto al principal. Tocar el principal con algo pendiente lleva el foco y el
+ *   scroll a lo que falta y lo resalta; solo se apaga mientras la API revisa o con el borrador cambiado en otra pestaña.
+ *   Al abrirse, el foco va a «Volver al plan»: la acción de efecto nunca es la opción por defecto.
  * - Lo que pasa mientras se revisa se anuncia (`role="status"`); cada parte tiene su título y su ícono, nunca solo color.
  */
-import { COPY_GUARDADO } from '@be/domain';
-import type { ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { DialogoDeConfirmacion } from '../../../components/dialogo';
 import { Icono } from '../../../components/icono';
-import { CAMBIOS_A_LA_VISTA, COPY_ANTES_DE_ACTIVAR as A, motivoDelPrincipal, type AreaQueSeActiva } from './antes-de-activar';
+import { CAMBIOS_A_LA_VISTA, COPY_ANTES_DE_ACTIVAR as A, loQueFaltaParaActivar, motivoDelPrincipal, principalApagado, type AreaQueSeActiva, type LoQueFalta } from './antes-de-activar';
 import { textoDeLosContadores, type CambiosFrenteALaVigente } from './comparar-versiones';
 import { RenglonDeAviso, type CosaParaRevisar } from './renglon-de-aviso';
 
@@ -36,9 +38,7 @@ export function AntesDeActivar({
   sinRevisar,
   onVolverARevisar,
   sinGuardar,
-  guardando,
   conflicto = false,
-  onGuardarAhora,
   cambios,
   loQueVe,
   cuando,
@@ -70,11 +70,10 @@ export function AntesDeActivar({
   /** La revisión de la API no se pudo hacer: se ofrece volver a revisar. */
   sinRevisar: boolean;
   onVolverARevisar: () => void;
+  /** Hay cambios sin guardar: no faltan (activar los guarda), pero la revisión de la API es de lo guardado. */
   sinGuardar: boolean;
-  guardando: boolean;
-  /** El borrador cambió en otra pestaña (409): el principal y «Guardar ahora» quedan apagados hasta cargar lo guardado. */
+  /** El borrador cambió en otra pestaña (409): el principal queda apagado hasta cargar lo guardado. */
   conflicto?: boolean;
-  onGuardarAhora: () => void;
   /** Frente a la vigente; en la primera versión, frente a nada (todo es «agregado»). `null` si la vigente no se pudo leer. */
   cambios: CambiosFrenteALaVigente | null;
   loQueVe: readonly string[];
@@ -86,8 +85,26 @@ export function AntesDeActivar({
   onActivar: () => void;
   onVolver: () => void;
 }) {
-  const motivo = motivoDelPrincipal({ impiden: impiden.length, revisando, sinRevisar, sinGuardar, eligioCuando, conflicto });
+  const estado = { impiden: impiden.length, revisando, sinRevisar, sinGuardar, eligioCuando, conflicto };
+  const motivo = motivoDelPrincipal(estado);
+  const faltan = revisando ? [] : loQueFaltaParaActivar(estado);
   const aLaVista = cambios ? cambios.lista.slice(0, CAMBIOS_A_LA_VISTA) : [];
+  // El lugar de cada cosa que falta, para «Ir ahí» y para el principal: el scroll, el foco y el resaltado.
+  const deLoQueImpide = useRef<HTMLElement>(null);
+  const deCuando = useRef<HTMLElement>(null);
+  const [resaltado, setResaltado] = useState<LoQueFalta['clave'] | null>(null);
+  const irA = (f: LoQueFalta | undefined) => {
+    if (!f) return;
+    const lugar = f.clave === 'cuando' ? deCuando.current : f.clave === 'cargar' ? null : deLoQueImpide.current;
+    if (!lugar) return;
+    lugar.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    // El foco va al primer control de ese lugar (la primera opción de la fecha, «Ir a corregir»), o al lugar mismo.
+    const control = lugar.querySelector<HTMLElement>('input:not([disabled]), button:not([disabled]), select:not([disabled])');
+    (control ?? lugar).focus({ preventScroll: true });
+    setResaltado(f.clave);
+    window.setTimeout(() => setResaltado((r) => (r === f.clave ? null : r)), 2400);
+  };
+  const falta = (clave: LoQueFalta['clave']) => faltan.some((f) => f.clave === clave);
   return (
     <DialogoDeConfirmacion
       abierto={abierto}
@@ -99,12 +116,29 @@ export function AntesDeActivar({
       enviando={activando}
       error={error}
       focoEnVolver
-      confirmarDeshabilitado={motivo !== null}
+      confirmarDeshabilitado={principalApagado(estado)}
       motivo={motivo}
+      motivoAviso={faltan.length > 0}
       onVolver={onVolver}
-      onConfirmar={onActivar}
+      // Con algo pendiente, el principal lleva a lo que falta en vez de quedar mudo.
+      onConfirmar={() => (faltan.length > 0 ? irA(faltan[0]) : onActivar())}
     >
-      <p className="nota antes-de-activar__bajada">{A.bajada(vigente, primera)}</p>
+      <p className="nota antes-de-activar__bajada">
+        {A.bajada(vigente, primera)} {A.seGuardaAlActivar}
+      </p>
+      {faltan.length > 0 ? (
+        <div className="antes-de-activar__falta" role="status" data-falta-para-activar>
+          <Icono nombre="aviso" tamano={20} />
+          <p>
+            <strong>{A.faltaParaActivar(faltan.length)}</strong> {faltan.map((f) => f.texto).join(', ')}.{' '}
+            {faltan[0]!.clave !== 'cargar' ? (
+              <button type="button" className="boton boton--enlace antes-de-activar__ir-ahi" onClick={() => irA(faltan[0])} data-ir-ahi>
+                {A.irAhi}
+              </button>
+            ) : null}
+          </p>
+        </div>
+      ) : null}
       <div className="antes-de-activar" data-antes-de-activar>
         <div className="antes-de-activar__columna">
           {sinDias ? (
@@ -120,20 +154,15 @@ export function AntesDeActivar({
               <p className="nota">{A.sinDiasNota}</p>
             </section>
           ) : null}
-          {sinGuardar ? (
-            <section className="antes-de-activar__parte antes-de-activar__sin-guardar" data-sin-guardar>
-              <p>
-                <Icono nombre="borrador" tamano={18} />
-                <span>{A.cambiosSinGuardar}</span>
-              </p>
-              <button type="button" className="boton boton--secundario" data-guardar-ahora aria-disabled={guardando || conflicto || undefined} onClick={() => !guardando && !conflicto && onGuardarAhora()}>
-                <Icono nombre="guardar" tamano={18} />
-                {guardando ? COPY_GUARDADO.guardando : COPY_GUARDADO.guardarAhora}
-              </button>
-            </section>
-          ) : null}
-
-          <section className="antes-de-activar__parte" data-lo-que-impide aria-labelledby="antes-de-activar-impide">
+          <section
+            ref={deLoQueImpide}
+            tabIndex={-1}
+            className={falta('corregir') || falta('revisar') ? 'antes-de-activar__parte antes-de-activar__parte--falta' : 'antes-de-activar__parte'}
+            data-lo-que-impide
+            data-resaltado={resaltado === 'corregir' || resaltado === 'revisar' ? 'si' : undefined}
+            aria-labelledby="antes-de-activar-impide"
+          >
+            {falta('corregir') || falta('revisar') ? <span className="antes-de-activar__pildora">{A.faltaCorregir}</span> : null}
             <h3 id="antes-de-activar-impide">
               <Icono nombre="aviso" tamano={18} />
               {A.loQueImpide}
@@ -239,7 +268,17 @@ export function AntesDeActivar({
               ))}
             </ul>
           </section>
-          <section className="antes-de-activar__parte">{cuando}</section>
+          <section
+            ref={deCuando}
+            tabIndex={-1}
+            className={falta('cuando') ? 'antes-de-activar__parte antes-de-activar__parte--falta' : 'antes-de-activar__parte'}
+            data-cuando-al-activar
+            data-falta={falta('cuando') ? 'si' : undefined}
+            data-resaltado={resaltado === 'cuando' ? 'si' : undefined}
+          >
+            {falta('cuando') ? <span className="antes-de-activar__pildora">{A.faltaElegir}</span> : null}
+            {cuando}
+          </section>
         </div>
       </div>
     </DialogoDeConfirmacion>

@@ -51,6 +51,13 @@
   --error-fondo: #fff4f0;
   --exito: #0f7640;
   --exito-fondo: #eef8f2;
+  /* El aviso de lo que falta (lo que hay que completar, no un error): ámbar, con texto y forma además del color. El
+     borde acompaña a la píldora y al texto, que son los que lo dicen (maqueta «Antes de activar», 2026-12-10). */
+  --aviso-fondo: #fff6e0;
+  --aviso-fondo-suave: #fffbf0;
+  --aviso-borde: #e0a100;
+  --aviso-texto: #6b4200;
+  --aviso-pildora: #ffe9b0;
   /* Encabezado de marca: azul profundo en los dos temas (Azul noche redefine los dos fondos) */
   --encabezado-fondo: #011325;
   --encabezado-fondo-2: #052238;
@@ -313,6 +320,12 @@
   --error-fondo: #3b1a25;
   --exito: #6ee7b7;
   --exito-fondo: #0b3a3a;
+  /* El aviso de lo que falta, en Azul noche: un ámbar oscuro de fondo y el texto claro (medidos en contraste.test). */
+  --aviso-fondo: #33270a;
+  --aviso-fondo-suave: #241c08;
+  --aviso-borde: #e0a100;
+  --aviso-texto: #ffd98a;
+  --aviso-pildora: #4a3808;
   /* La escena de la carga sobre navy. El maniquí sigue siendo claro: el sitio y la guía son un azul que llega a 3:1
      contra los dos (el cian de la maqueta no se ve sobre el cuerpo). */
   --escena: #0a2c47;
