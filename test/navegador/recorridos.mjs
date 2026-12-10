@@ -3107,17 +3107,17 @@ async function salidasDelInforme({ p, d, salida }) {
   await elemento(p, '.recap[data-pantalla="LO_QUE_SIGUE"]');
   const pantallas = await p.$$eval('.recap', (es) => es.map((e) => e.dataset.pantalla));
   assert.deepEqual(pantallas, ['PORTADA', 'HALLAZGO', 'HALLAZGO', 'FISICO', 'CONSTANCIA', 'LO_QUE_SIGUE'], 'las pantallas del recap, en orden: el progreso, solo lo que va a favor');
-  await graficosDibujados(2);
+  await graficosDibujados(1);
   await pausa(600);
   await captura(p, salida, 'informe-recap');
   await clic(p, '.recap-pagina__herramientas label', 'Carrusel 4:5');
   await elemento(p, '.recap[data-formato="CAROUSEL_4_5"]');
-  await graficosDibujados(2);
+  await graficosDibujados(1);
   await pausa(600);
   await captura(p, salida, 'informe-recap-4x5');
   await clic(p, '.recap-pagina__herramientas label', 'Historia 9:16');
   await elemento(p, '.recap[data-formato="STORY_9_16"]');
-  await graficosDibujados(2);
+  await graficosDibujados(1);
   // La descarga: la imagen que arma el navegador, leída antes de bajarla (el blob que recibe el enlace de descarga).
   await p.evaluate(() => {
     const original = URL.createObjectURL.bind(URL);

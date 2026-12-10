@@ -10,7 +10,7 @@ import type { Resultado } from '../../../../lib/api';
 import { leerSerieDelCatalogo } from '../graficos/lecturas';
 import { REGISTRO_DE_GRAFICOS } from '../graficos/registros';
 import type { SenalDibujable } from '../graficos/senales-en-el-grafico';
-import { fechaDelEje, geometriaDeLaInstantanea, MEDIDAS_POR_OMISION, valorDelEje, type Medidas } from './instantanea-reglas';
+import { fechaDelEje, geometriaDeLaInstantanea, MEDIDAS_DEL_RECAP, MEDIDAS_POR_OMISION, valorDelEje, type Medidas } from './instantanea-reglas';
 
 interface Lectura {
   readonly token: string;
@@ -72,7 +72,19 @@ const COLORES: Readonly<Record<VarianteDeLaInstantanea, readonly string[]>> = {
 };
 
 /** Un gráfico guardado, dibujado: un carril por serie, el eje de fechas y las señales (tramos y días) sobre todos. */
-export function GraficoDeLaInstantanea({ grafico, senales, variante, medidas = MEDIDAS_POR_OMISION }: { grafico: GraficoDeLaInstantanea; senales: readonly SenalDibujable[]; variante: VarianteDeLaInstantanea; medidas?: Medidas }) {
+export function GraficoDeLaInstantanea({
+  grafico,
+  senales,
+  variante,
+  primerColor = 0,
+}: {
+  grafico: GraficoDeLaInstantanea;
+  senales: readonly SenalDibujable[];
+  variante: VarianteDeLaInstantanea;
+  /** El color de la primera serie: cada gráfico alineado empieza en el suyo, así no se confunden. */
+  primerColor?: number;
+}) {
+  const medidas: Medidas = variante === 'recap' ? MEDIDAS_DEL_RECAP : MEDIDAS_POR_OMISION;
   const geo = geometriaDeLaInstantanea(grafico, medidas);
   const colores = COLORES[variante];
   const abajo = geo.alto - medidas.altoDelEje;
@@ -101,7 +113,7 @@ export function GraficoDeLaInstantanea({ grafico, senales, variante, medidas = M
           ),
         )}
         {geo.carriles.map((c, k) => {
-          const color = colores[k % colores.length]!;
+          const color = colores[(k + primerColor) % colores.length]!;
           return (
             <g key={k} className="instantanea__carril">
               <text x={medidas.margenIzquierdo} y={c.arriba - 8} className="instantanea__rotulo">
@@ -125,8 +137,8 @@ export function GraficoDeLaInstantanea({ grafico, senales, variante, medidas = M
             </g>
           );
         })}
-        {geo.marcasDelEje.map((m) => (
-          <text key={m.fecha} x={m.x} y={geo.alto - 8} className="instantanea__fecha" textAnchor="middle">
+        {geo.marcasDelEje.map((m, k) => (
+          <text key={m.fecha} x={m.x} y={geo.alto - 8} className="instantanea__fecha" textAnchor={k === 0 ? 'start' : k === geo.marcasDelEje.length - 1 ? 'end' : 'middle'}>
             {fechaDelEje(m.fecha)}
           </text>
         ))}

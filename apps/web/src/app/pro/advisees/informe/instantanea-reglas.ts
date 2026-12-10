@@ -17,7 +17,9 @@ export interface Medidas {
   readonly altoDelRotulo: number;
 }
 
-export const MEDIDAS_POR_OMISION: Medidas = { ancho: 960, altoDelCarril: 150, margenIzquierdo: 56, margenDerecho: 20, altoDelEje: 30, altoDelRotulo: 26 };
+export const MEDIDAS_POR_OMISION: Medidas = { ancho: 960, altoDelCarril: 150, margenIzquierdo: 56, margenDerecho: 28, altoDelEje: 30, altoDelRotulo: 26 };
+/** El recap: más angosto y más alto, para que en la imagen de 1080 la letra se lea en el teléfono. */
+export const MEDIDAS_DEL_RECAP: Medidas = { ancho: 760, altoDelCarril: 330, margenIzquierdo: 92, margenDerecho: 36, altoDelEje: 52, altoDelRotulo: 48 };
 
 const dia = (f: string) => Date.parse(`${f}T12:00:00Z`) / 86_400_000;
 
@@ -86,7 +88,7 @@ export function geometriaDeLaInstantanea(g: GraficoDeLaInstantanea, m: Medidas =
     return { etiqueta: s.label, unidad: s.unit, arriba, tramos, puntos, huecos, minimo, maximo, yDe };
   });
   const alto = g.series.length * (m.altoDelCarril + m.altoDelRotulo) + m.altoDelEje;
-  const cuantas = Math.max(2, Math.min(7, Math.floor(util / 110)));
+  const cuantas = Math.max(2, Math.min(7, Math.floor(util / 160)));
   const marcasDelEje = Array.from({ length: cuantas }, (_, k) => {
     const d = Math.round(inicio + (k * (dias - 1)) / (cuantas - 1));
     const fecha = new Date(d * 86_400_000).toISOString().slice(0, 10);

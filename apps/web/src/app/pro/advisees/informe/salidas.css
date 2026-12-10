@@ -1100,4 +1100,9 @@
 }
 .recap__texto--largo[data-tamano='chico'] {
   font-size: 34px;
+}.instantanea--recap .instantanea__letra-fondo {
+  r: 18px;
+}
+.instantanea--recap .instantanea__letra {
+  font-size: 22px;
 }
