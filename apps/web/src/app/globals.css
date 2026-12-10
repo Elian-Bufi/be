@@ -28948,3 +28948,97 @@ html:has(.estacion:not([data-en-el-asistente])) {
 .pedido-profesional .panel h4 {
   margin: 0 0 0.35rem;
 }
+/* ═══ DL-238 · los filtros al elegir recetas ═══════════════════════════════════════════════════════════════════════
+   Chips para el tipo de comida (los de BE: `.chip`), un buscador del catálogo para «Contiene» y «Sin», y campos numéricos
+   con su unidad. En una caja liviana arriba de la lista, para que se vea qué está filtrando. */
+.filtros-de-recetas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0.75rem 0;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--fondo-suave);
+}
+.filtros-de-recetas__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+.filtros-de-recetas__titulo,
+.filtros-de-recetas__rotulo {
+  font-weight: 600;
+}
+.filtros-de-recetas__fila {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.filtros-de-recetas__fila .selector-de-series {
+  margin: 0;
+}
+.filtros-de-recetas__alimentos,
+.filtros-de-recetas__numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.6rem 1rem;
+}
+.filtros-de-recetas__alimento {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+}
+.filtros-de-recetas__alimento .chip {
+  align-self: flex-start;
+}
+.filtros-de-recetas__resultados {
+  list-style: none;
+  margin: 0;
+  padding: 0.25rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--superficie);
+  max-height: 14rem;
+  overflow-y: auto;
+}
+.filtros-de-recetas__numero {
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.filtros-de-recetas__numero legend {
+  padding: 0;
+  margin-bottom: 0.25rem;
+}
+.campo-con-unidad {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.campo-con-unidad input {
+  width: 6rem;
+}
+.campo-con-unidad__unidad {
+  color: var(--tenue);
+}
+.tipos-de-comida {
+  border: 0;
+  padding: 0;
+  margin: 0.5rem 0;
+}
+.tipos-de-comida .selector-de-series {
+  margin: 0.25rem 0;
+}.filtros-de-recetas__mas > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--enlace);
+}
+.filtros-de-recetas__mas[open] > summary {
+  margin-bottom: 0.5rem;
+}
+.filtros-de-recetas__mas > div + div {
+  margin-top: 0.5rem;
+}

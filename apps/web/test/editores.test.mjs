@@ -369,8 +369,9 @@ test('TB-48 · la receta como opción, con buscador: por su nombre, sin tildes, 
   const paginacion = readFileSync(new URL('../../api/src/http/paginacion.ts', import.meta.url), 'utf8');
   assert.equal(B.RECETAS_POR_PAGINA, Number(/LIMITE_MAXIMO = (\d+)/.exec(paginacion)[1]));
   const editor = leer('nutrition/editor.tsx');
-  assert.match(editor, /api\.listarRecetas\(token, \{ limit: String\(RECETAS_POR_PAGINA\), \.\.\.\(siguiente \? \{ cursor: siguiente \} : \{\}\) \}\)/);
-  assert.match(editor, /const visibles = estado\.tipo === 'lista' \? recetasQueCoinciden\(estado\.recetas, texto\) : \[\];/);
+  // DL-238: desde los filtros al elegir recetas, la API busca por el nombre (`q`) y filtra: el cajón muestra lo que llega.
+  assert.match(editor, /api\.listarRecetas\(token, \{ limit: String\(RECETAS_POR_PAGINA\), \.\.\.\(origen === 'propias' \? parametros : \{\}\), \.\.\.\(siguiente \? \{ cursor: siguiente \} : \{\}\) \}\)/);
+  assert.match(editor, /const visibles = estado\.tipo === 'lista' \? estado\.recetas : \[\];/);
   assert.match(editor, /<p className="nota" role="status" data-cuantas-recetas>/);
   const C = B.COPY_ELEGIR_RECETA;
   for (const t of [C.buscar, C.ayuda, C.cuantas(1, 1), C.cuantas(3, 3), C.cuantas(2, 9), C.ninguna(' pescado '), C.borrar, C.hayMas]) {
