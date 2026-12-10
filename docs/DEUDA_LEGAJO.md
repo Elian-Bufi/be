@@ -2125,7 +2125,7 @@ Resultado: **hoy el compromiso de Q-API-001 está en cero** —ni wger ni Open F
 
 14. **Nombres de campo.** La evaluación devuelve `professional: {identityId, displayName}` en lugar de `professionalId`, y `evidenceReferences` en lugar de `evidence`; el `authoredBy` del objetivo es un objeto con el nombre visible. Es la forma que ya usan nutrición y antropometría para cualquier actor: un identificador suelto obligaría a cada pantalla a pedir el nombre aparte.
 15. **Unidades y rangos son forma, no dominio.** Una carga sin unidad, un RIR de 25 o un parámetro numérico sin unidad son `400 INVALID_REQUEST` con la ruta exacta —la validación de forma que el consolidado ubica antes del PDP (09 v0.16.1:231)—, no el `422` del dominio. La decisión 12 es distinta: allá el 09 nombra un código propio para cada taxonomía. Y `order` no se acepta en la entrada: el orden es la posición en el arreglo, y aceptar los dos permitiría que se contradigan.
-16. **Aplicar AJUSTAR o SUSTITUIR con un borrador ya abierto no se aplica** (`422 CONTINUITY_ACTION_NOT_APPLICABLE`). El 09 dice «crea/actualiza draft sucesor» (09v10:1409-1411), pero el 05 lo declara excepción: «combinación incompatible» (UC-I06 E02), sin transición parcial ni evento. Se adopta la lectura estrecha del 05 porque «actualizar» un borrador que el profesional está editando pisaría su trabajo sin avisarle. El camino es activar ese borrador o seguir sobre él.
+16. **Aplicar AJUSTAR o SUSTITUIR con un borrador ya abierto no se aplica** (`422 CONTINUITY_ACTION_NOT_APPLICABLE`). El 09 dice «crea/actualiza draft sucesor» (09v10:1409-1411), pero el 05 lo declara excepción: «combinación incompatible» (UC-I06 E02), sin transición parcial ni evento. Se adopta la lectura estrecha del 05 porque «actualizar» un borrador que el profesional está editando pisaría su trabajo sin avisarle. El camino es activar ese borrador o seguir sobre él. **Actualizado por DL-242 (2026-12-10):** se sigue sin pisar el borrador, pero el profesional puede elegir aplicar la revisión sobre él, sin cambiarle el contenido.
 17. **`SESSION_MFA` se sirve con sesión simple, y `TRAINING_SCOPE_NOT_OPERATIONAL` es el 404 no revelador.** Lo primero, porque el 08 §25 deja el segundo factor opcional en la demo sintética (el mismo criterio que WP-04, WP-05 y DL-055). Lo segundo, porque un 422 que diga «tu Especialidad de Entrenamiento está suspendida» sobre un asesorado ajeno revelaría que el recurso existe (09 v0.16.1 §3.2.1).
 18. **`isEffective` es la versión efectiva de un seguimiento abierto.** Después de FINALIZAR la versión sigue ACTIVADA —la historia no se reescribe—, pero ya no rige (06:4297), y el contrato define `isEffective` como «la que ve el asesorado». El contexto de revisión tampoco la lista como plan activo de un período posterior al cierre.
 19. **TRN-08 tiene la vista del asesorado** (09v10:696, «proyección según actor»): el titular lista solo las versiones ACTIVADAS de los planes cuyo profesional conserva el acceso, nunca un borrador.
@@ -11570,3 +11570,41 @@ profesional pida nada.
 2. Las fotos de tus comidas en la pantalla, sin marcar, solo en Nutrición y detrás de la capacidad de la APK nueva.
 3. «Ahora no» con un paso de aviso antes de salir (un toque más, para que quede claro qué pasa).
 4. El texto del profesional sin acceso: «puede faltar» el consentimiento de datos de salud.
+
+## DL-242 — Aplicar la revisión: el botón dice lo que hace, la causa trae su salida y «Registrar y preparar» es opcional
+
+**Prioridad:** alta (crítica de Elián del 2026-12-10) · DL-088 punto 16 (aplicar con un borrador abierto) · DL-232 D-2
+(la copia sin tocar no frena) · DL-236 (el informe) · RR-21 (WP-RESUMEN-Y-REVISIONES) · **Estado:** programada en
+`web/aplicar-la-revision`, sin integrar · a ratificar por Dirección.
+
+**Qué pasó.** En Entrenamiento → Revisiones, una revisión «Ajustar» registrada mostraba «Aplicar próxima acción», sin decir
+qué hacía, y al tocarlo «No se puede aplicar ahora: revisá si ya hay un borrador del plan o si el seguimiento cambió.». La
+causa era un borrador del plan con trabajo empezado (DL-088 punto 16). La API distinguía cuatro causas, pero todas con el
+mismo código, y la web decía un texto general. Arriba seguía «Revisión pendiente desde…», aunque la revisión ya estaba
+registrada.
+
+**Lo programado.**
+- **La causa, por código** (API-TRN-24 y API-NUT-20): el 422 `CONTINUITY_ACTION_NOT_APPLICABLE` trae `details.reason`:
+  `DRAFT_EXISTS` (con `draftPlanId`, `draftSince` y `adoptable`), `NO_ACTIVE_PLAN`, `PROCESS_CLOSED` o `PROCESS_CHANGED`.
+  La web dice la causa concreta, con su salida: abrir el borrador, ir al plan o actualizar.
+- **Aplicar sobre el borrador que ya hay** (cambia DL-088 punto 16, sin contradecirlo): con `useExistingDraft`,
+  «Ajustar» o «Sustituir» queda aplicado sobre ese borrador, sin crear otro y sin tocar su contenido. No se puede si el
+  borrador ya es el de otra revisión (`adoptable: false`). El borrador conserva su procedencia, porque la base no deja
+  cambiarla; lo señala la aplicación (`createdPlanId`).
+- **El botón con el verbo de cada resultado**: «Preparar el plan ajustado», «Preparar el plan que lo reemplaza»,
+  «Reprogramar la revisión», «Cerrar el seguimiento», «Emitir el objetivo nuevo» y «Confirmar que sigue el plan». Debajo,
+  una línea que dice qué pasa y que el plan vigente no cambia hasta activar el borrador. Si se crea un borrador, se abre.
+- **«Registrar y preparar…», un gesto único opcional (cambia RR-21).** RR-21 decía «registrar y aplicar siguen
+  separados». **Siguen siendo dos operaciones**: registrar (API-TRN-22 o API-NUT-18) y después aplicar (API-TRN-24 o
+  API-NUT-20), cada una con su clave y sus reglas. Con «Ajustar» o «Sustituir», el paso 3 del informe y el formulario sin
+  informe ofrecen además «Registrar y preparar el plan ajustado», que hace las dos cosas una detrás de la otra y abre el
+  borrador. «Solo registrar» sigue estando; en el formulario va primero y es el que envía con Enter. Si la segunda
+  operación no sale, la revisión queda registrada y sin aplicar, y se dice por qué.
+- **«Revisión pendiente desde…»** no cambia de regla: una revisión deja de estar pendiente cuando se **aplica**, porque ahí
+  se acuerda la fecha nueva (REG-06-150). Si la última revisión está registrada y sin aplicar, el aviso dice eso y lo que
+  falta, en lugar de solo «pendiente».
+
+**A ratificar por Dirección.**
+1. Aplicar la revisión sobre un borrador que ya existe (`useExistingDraft`), y que ese borrador conserve su procedencia.
+2. El gesto único opcional «Registrar y preparar…» en el informe y en el formulario sin informe.
+3. Los verbos de cada resultado.
