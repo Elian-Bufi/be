@@ -18,8 +18,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Aviso } from '../../components/formulario';
 import { api, type Resultado } from '../../lib/api';
 import { diaDelAnioEnCurso, nombreDelDiaDeLaSemana } from '../../lib/formato';
-import { mensajeDeFallo, useClaveDeIntento } from '../../lib/intento';
-import { COPY_APLICAR, efectoDeLaFecha, efectoDelResultado, falloPropioDeAplicar, textoDeLaAplicacion, VERBO_DE_APLICAR, type AreaQueSeRevisa } from './advisees/aplicar-la-revision';
+import { COPY_APLICAR, efectoDeLaFecha, efectoDelResultado, queHaceElBoton, type AreaQueSeRevisa } from './advisees/aplicar-la-revision';
+import { NoSeAplicaConSalida, useAplicarLaRevision } from './advisees/aplicar-la-revision-ui';
 import { COPY_CAJON } from './cajon';
 
 type Lectura = { readonly tipo: 'leyendo' } | { readonly tipo: 'error' } | { readonly tipo: 'listo'; readonly revision: Revision | RevisionDeEntrenamiento };
@@ -28,6 +28,7 @@ export function AplicarEnElCajon({
   area,
   revisionId,
   revisiones,
+  elPlan,
   token,
   sesionPerdida,
   hoy,
@@ -39,6 +40,8 @@ export function AplicarEnElCajon({
   revisionId: string;
   /** La lista de Revisiones del área con esta revisión a la vista (TB-09), para leerla entera o aplicarla desde ahí. */
   revisiones: string;
+  /** El plan del área (con el borrador, si hay): la salida cuando ya hay un borrador o no hay plan activo. */
+  elPlan: string;
   token: string;
   sesionPerdida: (r: Resultado<unknown>) => boolean;
   hoy: string;
@@ -50,10 +53,8 @@ export function AplicarEnElCajon({
   children: ReactNode;
 }) {
   const [lectura, setLectura] = useState<Lectura>({ tipo: 'leyendo' });
-  const intento = useClaveDeIntento();
-  const [aplicando, setAplicando] = useState(false);
-  const [fallo, setFallo] = useState<string | null>(null);
   const enPalabras = (f: string) => `${nombreDelDiaDeLaSemana(f)} ${diaDelAnioEnCurso(f, hoy)}`;
+  const { aplicar, aplicando, noSeAplica, fallo } = useAplicarLaRevision({ area, revisionId, token, sesionPerdida, enPalabras: (i) => diaDelAnioEnCurso(i.slice(0, 10), hoy), alAplicar });
 
   useEffect(() => {
     let vigente = true;
@@ -69,17 +70,6 @@ export function AplicarEnElCajon({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [area, revisionId]);
 
-  async function aplicar() {
-    setAplicando(true);
-    setFallo(null);
-    const r = area === 'nutrition' ? await api.aplicarRevision(token, revisionId, intento.actual()) : await api.aplicarRevisionDeEntrenamiento(token, revisionId, intento.actual());
-    intento.registrar(r);
-    setAplicando(false);
-    if (sesionPerdida(r)) return;
-    if (!r.ok) return setFallo(falloPropioDeAplicar(r) ?? mensajeDeFallo(r));
-    const a = r.datos.data.application;
-    alAplicar({ texto: textoDeLaAplicacion(area, a), borrador: Boolean(a.createdPlanId) });
-  }
 
   const revision = lectura.tipo === 'listo' ? lectura.revision : null;
   const yaAplicada = revision?.application ?? null;
@@ -118,7 +108,7 @@ export function AplicarEnElCajon({
             <p className="nota">{COPY_APLICAR.yaAplicada}</p>
           ) : (
             <p className="cajon__efecto">
-              <strong>{COPY_CAJON.alAplicar}</strong> {efectoDelResultado(area, revision.result)} {efectoDeLaFecha(revision.result, revision.nextAction.nextReviewAt, enPalabras) ?? ''}
+              <strong>{queHaceElBoton(revision.result).boton}:</strong> {efectoDelResultado(area, revision.result)} {efectoDeLaFecha(revision.result, revision.nextAction.nextReviewAt, enPalabras) ?? ''}
             </p>
           )}
           <p className="nota">
@@ -133,10 +123,11 @@ export function AplicarEnElCajon({
           <p>{fallo}</p>
         </Aviso>
       ) : null}
+      {noSeAplica ? <NoSeAplicaConSalida causa={noSeAplica} aplicando={aplicando} alPlan={{ href: elPlan, alSalir }} onUsarElBorrador={() => void aplicar(true)} /> : null}
       <div className="cajon__salidas">
         {revision && !yaAplicada ? (
           <button type="button" className="boton boton--primario" data-aplicar-en-el-cajon onClick={() => void aplicar()} disabled={aplicando} aria-busy={aplicando}>
-            {aplicando ? COPY_APLICAR.aplicando : VERBO_DE_APLICAR[area]}
+            {aplicando ? COPY_APLICAR.aplicando : queHaceElBoton(revision.result).boton}
           </button>
         ) : null}
         {children}

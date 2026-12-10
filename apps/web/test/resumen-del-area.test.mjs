@@ -161,7 +161,8 @@ test('RA-W08 · «Para la revisión» reutiliza DL-220: hasta tres, con su nota,
     [leer('training/revisiones.tsx'), 'ENTRENAMIENTO'],
   ]) {
     assert.match(f, new RegExp(`useState<GraficoAdjunto\\[\\]>\\(\\(\\) => graficosDeLaBandeja\\(asesoradoId, '${area}'\\)\\)`));
-    assert.match(f, new RegExp(`vaciarLaBandeja\\(asesoradoId, '${area}'\\);\\n\\s*onRegistrada\\(r\\.datos\\.data\\.reviewId\\);`));
+    // Se vacía al registrarse, antes de abrir el plan o volver a la lista (DL-242: con «Registrar y preparar…» puede abrir el plan).
+    assert.match(f, new RegExp(`vaciarLaBandeja\\(asesoradoId, '${area}'\\);[^]*?onRegistrada\\(r\\.datos\\.data\\.reviewId, noSePreparo \\?\\? undefined\\);`));
   }
   // Y la revisión dibuja los gráficos del Resumen con su pieza, con el período con que se adjuntaron.
   const adjuntos = leer('seguimiento/graficos-adjuntos.tsx');

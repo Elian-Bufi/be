@@ -75,7 +75,13 @@ test('IA-03 · lo que falta para registrar, con su lugar (CA-03)', () => {
   assert.deepEqual(sinDecision, ['informe-hallazgos', 'informe-resultado', 'informe-por-que', 'informe-que-cambia']);
   assert.equal(R.loQueFaltaParaRegistrar(informe, { result: 'FINALIZE', rationale: 'x', nextAction: { description: 'x', nextReviewAt: null } }).some((f) => f.lugar === 'informe-proxima'), false, 'al finalizar no hay próxima');
   // «Registrar» con algo pendiente lleva hasta ese campo, en vez de registrar.
-  assert.match(ARMADO, /onClick=\{\(\) => \(listo \? onRegistrar\(\) : falta\[0\] && onIrAlLugar\(falta\[0\]\.lugar\)\)\}/);
+  assert.match(ARMADO, /onClick=\{\(\) => \(listo \? onRegistrar\(false\) : falta\[0\] && onIrAlLugar\(falta\[0\]\.lugar\)\)\}/);
+  // Con «Ajustar» o «Sustituir», «Registrar y preparar…» (crítica de Elián del 2026-12-10): el mismo camino a lo que falta,
+  // y después aplica con la pieza común; si no se puede, la causa queda en la pantalla de la revisión registrada.
+  assert.match(ARMADO, /onClick=\{\(\) => \(listo \? onRegistrar\(true\) : falta\[0\] && onIrAlLugar\(falta\[0\]\.lugar\)\)\}/);
+  assert.match(ARMADO, /PREPARAN_UN_BORRADOR\.has\(d\.result\)/);
+  assert.match(ARMADO, /if \(yPreparar\) await aplicacion\.aplicar\(false, r\.datos\.data\.reviewId\);/);
+  assert.match(ARMADO, /<NoSeAplicaConSalida/);
   // Registrar va con la revisión: `report`, `interpretation: ''` y sin la bandeja.
   assert.match(ARMADO, /interpretation: '',/);
   assert.match(ARMADO, /report: informeParaGuardar\(informe\),/);

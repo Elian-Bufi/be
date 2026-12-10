@@ -291,6 +291,23 @@ export const EditarBorradorRequestSchema = z.strictObject({
 export type EditarBorradorRequest = z.infer<typeof EditarBorradorRequestSchema>;
 
 export const VersionEsperadaRequestSchema = z.strictObject({ expectedVersion: TokenDeVersionSchema });
+
+/**
+ * API-NUT-20 y API-TRN-24 (crítica de Elián del 2026-12-10): aplicar una revisión. `useExistingDraft`: con «Ajustar» o
+ * «Sustituir» y un borrador del plan ya abierto, la revisión se aplica sobre ese borrador (queda como el plan ajustado, sin
+ * crear otro) en lugar de responder que no se puede. Sin él, lo de siempre.
+ */
+export const AplicarRevisionRequestSchema = z.strictObject({ expectedVersion: TokenDeVersionSchema, useExistingDraft: z.boolean().optional() });
+export type AplicarRevisionRequest = z.infer<typeof AplicarRevisionRequestSchema>;
+
+/**
+ * Por qué una revisión no se puede aplicar ahora (`details.reason` del 422 CONTINUITY_ACTION_NOT_APPLICABLE): cada causa con
+ * su salida. `DRAFT_EXISTS` trae el borrador (`draftPlanId`), desde cuándo está (`draftSince`) y si esta revisión se puede aplicar sobre él\n * (`adoptable`: no, si ya es el de otra revisión).
+ */
+export const MOTIVOS_DE_NO_APLICABLE = ['PROCESS_CLOSED', 'NO_ACTIVE_PLAN', 'DRAFT_EXISTS', 'PROCESS_CHANGED'] as const;
+export type MotivoDeNoAplicable = (typeof MOTIVOS_DE_NO_APLICABLE)[number];
+export const DetalleDeContinuidadNoAplicableSchema = z.object({ reason: z.enum(MOTIVOS_DE_NO_APLICABLE), draftPlanId: IdOpaco.optional(), draftSince: Instante.optional(), adoptable: z.boolean().optional() });
+export type DetalleDeContinuidadNoAplicable = z.infer<typeof DetalleDeContinuidadNoAplicableSchema>;
 export type VersionEsperadaRequest = z.infer<typeof VersionEsperadaRequestSchema>;
 
 /** 09v9:584-597: `200` aunque `valid=false`. */

@@ -52687,6 +52687,9 @@
                   "expectedVersion": {
                     "type": "string",
                     "pattern": "^v[1-9]\\d*$"
+                  },
+                  "useExistingDraft": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -127529,6 +127532,9 @@
                   "expectedVersion": {
                     "type": "string",
                     "pattern": "^v[1-9]\\d*$"
+                  },
+                  "useExistingDraft": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
