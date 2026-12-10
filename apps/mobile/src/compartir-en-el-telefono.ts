@@ -15,10 +15,10 @@ import {
   COPY,
   COPY_COMPARTIR as C,
   COPY_VINCULO,
-  ETIQUETA_DE_FINALIDAD,
-  FINALIDAD_DE_ALCANCE,
-  PIDEN_EL_A3,
-  enumerarNombres,
+  lineaDeLoQueSeComparte,
+  porQueNoSePuedeMarcar,
+  sePuedeMarcarLaCosa,
+  sinEsto,
   type CompartirLoElegidoRequest,
   type LoQueSePuedeCompartirResponse,
   type PedidoDeAccesoParaLaPersona,
@@ -39,11 +39,12 @@ export function hayA3(items: readonly Cosa[], marcadas: ReadonlySet<string>): bo
   return a3?.given === true || marcadas.has('HEALTH_DATA');
 }
 
-/** Si una cosa se puede marcar con lo demás (lo que pide el A3, solo con el A3). */
+/**
+ * Si una cosa se puede marcar con lo demás: lo que pide el A3, solo con el A3; DL-239, las fotos de tus comidas, solo con
+ * la autorización de su área. La regla es la del dominio (`sePuedeMarcarLaCosa`), la misma del website.
+ */
 export function sePuedeMarcar(items: readonly Cosa[], marcadas: ReadonlySet<string>, key: string): boolean {
-  const cosa = items.find((i) => i.key === key);
-  if (!cosa || !cosa.offered) return false;
-  return !PIDEN_EL_A3.has(cosa.kind) || hayA3(items, marcadas);
+  return sePuedeMarcarLaCosa(items, marcadas, key);
 }
 
 /** Lo marcado, sin lo que ya no se puede dar con lo demás (desmarcar el A3 desmarca lo que lo pide). */
@@ -81,22 +82,21 @@ export function pedidoDeUnaCosa(p: Propuesta, cosa: Cosa): CompartirLoElegidoReq
 
 // ─── Lo que se dice ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** La línea de una cosa: qué, de quién, para quién y para qué. */
-export function lineaDe(cosa: Cosa): string {
-  switch (cosa.kind) {
-    case 'HEALTH_DATA':
-      return C.linea.HEALTH_DATA;
-    case 'AREA_CONSENT':
-      return C.linea.AREA_CONSENT(cosa.professional.displayName, cosa.scope.code, ETIQUETA_DE_FINALIDAD[FINALIDAD_DE_ALCANCE[cosa.scope.code]]);
-    case 'SUMMARY':
-      return C.linea.SUMMARY(cosa.recipient.displayName, cosa.area, enumerarNombres(cosa.from.map((f) => f.displayName)), cosa.level === 'SUMMARY_AND_PLAN');
-    case 'PREVIOUS_HISTORY':
-      return C.linea.PREVIOUS_HISTORY(cosa.professional.displayName, cosa.area);
-    case 'HABITS':
-      return C.linea.HABITS(cosa.recipient.displayName);
-    case 'CHECK_IN_PHOTOS':
-      return C.linea.CHECK_IN_PHOTOS(cosa.recipient.displayName);
-  }
+/** La línea de una cosa: qué, de quién, para quién y para qué (la del dominio, la misma del website). */
+export const lineaDe = (cosa: Cosa): string => lineaDeLoQueSeComparte(cosa);
+
+/**
+ * DL-239 · lo que se dice debajo de una cosa en la lista con interruptores: por qué no se puede marcar, si no se puede; si
+ * está desmarcada, lo que pasa sin ella; marcada, nada.
+ */
+export function detalleDeLaFila(items: readonly Cosa[], marcadas: ReadonlySet<string>, cosa: Cosa): string | null {
+  if (marcadas.has(cosa.key)) return null;
+  return porQueNoSePuedeMarcar(items, marcadas, cosa.key) ?? sinEsto(cosa);
+}
+
+/** DL-239 · lo ofrecido que queda sin marcar, con lo que pasa sin cada cosa (la lista corta, sin interruptores). */
+export function loQueNoSeComparte(p: Propuesta, marcadas: ReadonlySet<string>): readonly { readonly cosa: Cosa; readonly linea: string; readonly sinEsto: string }[] {
+  return p.items.filter((i) => i.offered && !marcadas.has(i.key)).map((cosa) => ({ cosa, linea: lineaDe(cosa), sinEsto: sinEsto(cosa) }));
 }
 
 /** Lo que se ofrece y lo que ya está dado, por separado, en el orden de la API. */
@@ -235,18 +235,24 @@ export interface Interruptor {
   readonly porQueNo: string | null;
 }
 
-/** Los interruptores de un profesional: lo de cada otra área que se le puede compartir y, si corresponde, los hábitos. */
+/**
+ * Los interruptores de un profesional: lo de cada otra área que se le puede compartir, los hábitos, las fotos de chequeo y,
+ * DL-239 (revisión del PR 396), las fotos de tus comidas: todo lo que se comparte se da y se retira en un solo lugar.
+ */
 export function interruptoresDe(p: Propuesta, profesionalId: string, dia: (iso: string) => string): Interruptor[] {
   const sinMarcar = new Set<string>();
   return p.items.flatMap((cosa): Interruptor[] => {
-    if (cosa.kind !== 'SUMMARY' && cosa.kind !== 'HABITS' && cosa.kind !== 'CHECK_IN_PHOTOS') return [];
-    if (cosa.recipient.identityId !== profesionalId) return [];
+    if (cosa.kind !== 'SUMMARY' && cosa.kind !== 'HABITS' && cosa.kind !== 'CHECK_IN_PHOTOS' && cosa.kind !== 'VISUAL_EVIDENCE') return [];
+    const quien = cosa.kind === 'VISUAL_EVIDENCE' ? cosa.professional : cosa.recipient;
+    if (quien.identityId !== profesionalId) return [];
     const prendido = cosa.given;
     // Prendido, lo que ve hoy (puede ser solo el resumen, aunque se le pueda dar el plan); apagado, lo que se le daría.
     const nivel = cosa.kind === 'SUMMARY' ? (prendido && cosa.givenLevel ? cosa.givenLevel : cosa.level) : null;
-    const rotulo = cosa.kind === 'SUMMARY' ? C.interruptorDeResumen(cosa.area, nivel === 'SUMMARY_AND_PLAN') : cosa.kind === 'HABITS' ? C.interruptorDeHabitos : C.interruptorDeFotos;
+    const rotulo =
+      cosa.kind === 'SUMMARY' ? C.interruptorDeResumen(cosa.area, nivel === 'SUMMARY_AND_PLAN') : cosa.kind === 'HABITS' ? C.interruptorDeHabitos : cosa.kind === 'CHECK_IN_PHOTOS' ? C.interruptorDeFotos : C.interruptorDeEvidencia;
     const puede = prendido || sePuedeMarcar(p.items, sinMarcar, cosa.key);
-    return [{ cosa, rotulo, estado: prendido && cosa.since ? C.loVe(dia(cosa.since)) : C.noLoVe, prendido, habilitado: puede, porQueNo: puede ? null : C.pideElA3 }];
+    // Por qué no se puede prender: el A3 o, para las fotos de tus comidas, la autorización de su área.
+    return [{ cosa, rotulo, estado: prendido && cosa.since ? C.loVe(dia(cosa.since)) : C.noLoVe, prendido, habilitado: puede, porQueNo: puede ? null : porQueNoSePuedeMarcar(p.items, sinMarcar, cosa.key) }];
   });
 }
 

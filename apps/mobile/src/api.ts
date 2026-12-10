@@ -5,6 +5,7 @@
 import {
   CAPACIDAD_BLOQUES_DE_LA_SESION,
   CAPACIDAD_DATOS_DEL_PERFIL,
+  CAPACIDAD_EVIDENCIA_AL_COMPARTIR,
   CAPACIDAD_FOTOS_DE_CHEQUEO,
   CAPACIDAD_GRAFICOS_DE_ANALIZAR,
   CAPACIDAD_INFORME_DE_REVISION,
@@ -110,6 +111,8 @@ const CAPACIDADES = [
   // DL-236: la revisión de la persona trae `report` y la app lee su informe (API-INF-07).
   CAPACIDAD_INFORME_DE_REVISION,
   CAPACIDAD_RENOVACION_DE_SESION,
+  // DL-239: las fotos de tus comidas, en la pantalla de los permisos del vínculo (VISUAL_EVIDENCE de API-CMP-01).
+  CAPACIDAD_EVIDENCIA_AL_COMPARTIR,
 ] as const;
 
 // ─── DL-229: el token vigente en cada pedido ──────────────────────────────────────────────────────
