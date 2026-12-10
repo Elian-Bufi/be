@@ -11,7 +11,23 @@ import { CAPACIDADES_CONOCIDAS, CAPACIDAD_EVIDENCIA_AL_COMPARTIR, LARGO_MAXIMO_D
 import { CompartirLoElegidoRequestSchema, DejarDeCompartirUnaCosaRequestSchema, LoQueSePuedeCompartirResponseSchema } from './contratos-compartir';
 import { COPY_COMPARTIR as C, textosDeCompartir } from './copy-compartir';
 import { COPY_VINCULO, sinAccesoPorAhoraPorque } from './copy-vinculo';
-import { avisoDeAhoraNo, avisoSinTrabajar, faltaParaTrabajar, lineaDeLoQueSeComparte, porQueNoSePuedeMarcar, sePuedeMarcarLaCosa, sinEsto, type CosaParaCompartir } from './permisos-del-vinculo';
+import {
+  alternarCosa,
+  avisoDeAhoraNo,
+  avisoSinTrabajar,
+  caminosDe,
+  faltaParaTrabajar,
+  lineaDeLoQueSeComparte,
+  loQueNoCompartisPorAhora,
+  marcadasAlAbrir,
+  pedidoParaCompartir,
+  porQueNoSePuedeMarcar,
+  rechazoAlCompartir,
+  sePuedeMarcarLaCosa,
+  sinEsto,
+  textoDelBotonDeCompartir,
+  type CosaParaCompartir,
+} from './permisos-del-vinculo';
 
 const PAZ = '11111111-1111-4111-8111-111111111111';
 const RUIZ = '22222222-2222-4222-8222-222222222222';
@@ -178,4 +194,44 @@ test('TEST-PVJ-010 · el vocabulario de lo nuevo: sin «cumplimiento», «adhere
   // Mutación: un texto nuevo con alguna de esas palabras la pone en rojo.
   const nuevos = [...textosDeCompartir(), COPY_VINCULO.sinAccesoFaltaElArea('Nutrición'), COPY_VINCULO.sinAccesoRetiroElArea('Nutrición'), COPY_VINCULO.sinAccesoPuedeFaltarLaSalud, COPY_VINCULO.sinAccesoAlActualizar];
   for (const t of nuevos) assert.doesNotMatch(t, /cumplimiento|adherencia|volumen/i, t);
+});
+
+test('TEST-PVJ-011 · la elección de la pantalla, la misma en la APK y en el website', () => {
+  // Mutación: marcar al abrir lo que pide el área sin el área, o no desmarcarlo al sacar el área, la pone en rojo.
+  const evi = `VISUAL_EVIDENCE:${C_PAZ}`;
+  const area = `AREA_CONSENT:${C_PAZ}`;
+  const conEvi = ITEMS.map((i) => (i.kind === 'VISUAL_EVIDENCE' ? { ...i, preselected: true } : i));
+  assert.deepEqual([...marcadasAlAbrir(ITEMS)], ['HEALTH_DATA', area, `HABITS:${PAZ}`], 'las fotos de comidas no vienen marcadas');
+  // Desmarcar el área desmarca lo que la pide; desmarcar el A3, lo que pide el A3.
+  const todas = new Set([...marcadasAlAbrir(conEvi), evi]);
+  assert.ok(!alternarCosa(conEvi, todas, area).has(evi));
+  assert.ok(!alternarCosa(conEvi, todas, 'HEALTH_DATA').has(`HABITS:${PAZ}`));
+  assert.ok(alternarCosa(conEvi, new Set([area]), evi).has(evi));
+  const p = { relationshipId: C_PAZ, version: 'p1', items: ITEMS, texts: [] };
+  const pedido = pedidoParaCompartir(p, new Set(['HEALTH_DATA', area]));
+  assert.deepEqual(pedido, { relationshipId: C_PAZ, expectedVersion: 'p1', acceptedTextIds: ['a3', 'b2'], choices: ['HEALTH_DATA', area] });
+  assert.ok(CompartirLoElegidoRequestSchema.safeParse(pedido).success);
+  // «Lo que no compartís por ahora»: lo ofrecido sin marcar, con lo que pasa sin cada cosa.
+  const fuera = loQueNoCompartisPorAhora(p, new Set(['HEALTH_DATA', area]));
+  assert.deepEqual(fuera.map((x) => x.cosa.key), [`HABITS:${PAZ}`, evi]);
+  assert.match(fuera[0]!.sinEsto, /^Sin esto, Lic\. Sofía Paz no ve tus hábitos/);
+  assert.equal(textoDelBotonDeCompartir(false), C.aceptarYCompartir);
+  assert.equal(rechazoAlCompartir({ codigo: 'VERSION_CONFLICT' }).actualizar, true);
+  assert.equal(rechazoAlCompartir({ codigo: 'ACTION_FORBIDDEN' }).privacidad, true);
+  assert.equal(rechazoAlCompartir({ sinRespuesta: true }).reintentar, true);
+});
+
+test('TEST-PVJ-012 · cada superficie dice dónde se retira y se completa: la APK, «Quién ve qué»; el website, el vínculo y Privacidad', () => {
+  // Mutación: que el website diga «Quién ve qué», o que la APK pierda su camino, la pone en rojo.
+  const web = caminosDe('WEB');
+  for (const t of Object.values(web)) {
+    assert.doesNotMatch(t, /Quién ve qué|Perfil/, t);
+    assert.match(t, /vínculo/, t);
+    assert.match(t, /Privacidad/, t);
+  }
+  assert.equal(caminosDe('APK').caminoSinTrabajar, C.sinTrabajar.camino);
+  const sinArea = new Set(['HEALTH_DATA']);
+  assert.equal(avisoSinTrabajar(ITEMS, sinArea, 'Lic. Sofía Paz', 'WEB')?.lineas.at(-1), web.caminoSinTrabajar);
+  assert.equal(avisoDeAhoraNo(ITEMS, 'Lic. Sofía Paz', 'WEB')?.lineas.at(-1), web.caminoSinTrabajar);
+  assert.equal(avisoDeAhoraNo(ITEMS, 'Lic. Sofía Paz')?.lineas.at(-1), C.sinTrabajar.camino, 'sin superficie, la de la APK');
 });

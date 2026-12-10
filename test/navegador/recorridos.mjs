@@ -3230,6 +3230,87 @@ async function filtrosDeRecetas({ p, d, salida }) {
   await enLosDosTemas(p, salida, 'filtros-de-recetas-rango-al-reves-1440');
 }
 /**
+ * DL-176 (pedido de Elián del 2026-12-10) · los permisos del vínculo juntos, justo después de aceptar al profesional: en la
+ * web de la persona, «Aceptar vínculo» lleva enseguida a la pantalla única de consentimiento (API-CMP-01 y 02), sin buscar
+ * un enlace. Viene marcado lo que la API preselecciona; «Elegir qué compartir» deja una casilla por cosa (sin nada marcado,
+ * el principal no se puede tocar); «Ahora no» está a la vista; un toque registra todo, y la API lo confirma.
+ */
+async function permisosJuntos({ p, d, salida }) {
+  const C = dominio.COPY_COMPARTIR;
+  // La pantalla entera, en los dos temas: los tres botones quedan debajo del pliegue a 1440 × 900.
+  const entera = async (nombre) => {
+    if (!salida) return;
+    for (const tema of ['claro', 'azul-noche']) {
+      await p.evaluate((t) => (document.documentElement.dataset.tema = t), tema);
+      await pausa(250);
+      await p.screenshot({ path: join(salida, `${nombre}-${tema}.png`), fullPage: true });
+    }
+  };
+  const pro = await sesionPorApi(d.pro.correo);
+  const persona = await sesionPorApi(d.ase.correo, 'APK');
+  // El profesional, que ya acompaña a la persona en Entrenamiento, le pide sumar Nutrición.
+  await pedir('POST', '/relationship-requests', {
+    token: pro,
+    cuerpo: { target: { type: 'ADVISEE', identityId: d.ase.id }, scope: { code: 'NUTRICION' }, purpose: dominio.FINALIDAD_DE_ALCANCE.NUTRICION },
+  });
+  // La persona entra a la web y acepta el vínculo desde Vínculos.
+  await p.goto(`${WEB}/login`, { waitUntil: 'networkidle2' });
+  await hidratado(p, '#correo');
+  await p.type('#correo', d.ase.correo);
+  await p.type('#contrasena', CREDENCIAL);
+  await clic(p, 'form button[type="submit"]', 'Iniciar sesión');
+  await p.waitForFunction(() => location.pathname.startsWith('/account'), { timeout: ESPERA, polling: 100 });
+  await p.goto(`${WEB}/account/relationships`, { waitUntil: 'networkidle2' });
+  await clic(p, '.lista__item button', 'Revisar solicitud');
+  await clic(p, 'button.boton--primario', dominio.COPY_VINCULO.aceptarVinculo);
+  // Sin buscar un enlace: la pantalla única aparece enseguida, con el vínculo aceptado arriba.
+  await esperarCamino(p, '/account/relationships/consent');
+  await elemento(p, '[data-compartir="listo"]');
+  await esperarTexto(p, dominio.COPY_VINCULO.vinculoAceptado);
+  await esperarTexto(p, C.titulo(nombreDelProfesional('permisosJuntos')));
+  const marcadas = await p.$$eval('[data-lo-que-se-comparte] li', (xs) => xs.map((x) => x.textContent.trim()));
+  assert.ok(marcadas.some((t) => t.startsWith('Tus datos de Nutrición, para ')), `viene marcada la autorización de Nutrición (${marcadas.join(' | ')})`);
+  await elemento(p, '[data-aceptar-y-compartir]', C.aceptarYCompartir);
+  await elemento(p, '[data-elegir-que-compartir]', C.elegir);
+  await elemento(p, '[data-ahora-no]', C.ahoraNo);
+  await entera('permisos-juntos-al-aceptar-1440');
+  // En la web, dónde se retira cada cosa es el vínculo o Privacidad: «Quién ve qué» es de la APK.
+  assert.ok(!(await p.evaluate(() => document.body.innerText.includes('Quién ve qué'))), 'la web no nombra «Quién ve qué»');
+  await esperarTexto(p, dominio.caminosDe('WEB').podesRetirar);
+  // DL-239 · «Ahora no» primero avisa qué pasa: sin el área, el profesional todavía no puede trabajar.
+  await clic(p, '[data-ahora-no]');
+  await elemento(p, '[data-compartir="ahora-no"] [data-aviso-de-trabajo]');
+  await esperarTexto(p, C.sinTrabajar.titulo(nombreDelProfesional('permisosJuntos')));
+  await esperarTexto(p, dominio.caminosDe('WEB').caminoSinTrabajar);
+  await entera('permisos-juntos-ahora-no-1440');
+  await clic(p, '[data-volver-a-elegir]');
+  await elemento(p, '[data-compartir="listo"]');
+  // «Elegir qué compartir»: una casilla por cosa. Desmarcar el área dice qué pasa sin ella y avisa que no va a poder trabajar.
+  await clic(p, '[data-elegir-que-compartir]');
+  const casilla = '[data-elegir] input[data-cosa^="AREA_CONSENT:"]';
+  await elemento(p, casilla);
+  assert.equal(await p.$eval(casilla, (c) => c.checked), true);
+  await p.click(casilla);
+  await elemento(p, '[data-elegir] [data-sin-esto]');
+  await elemento(p, '[data-compartir="listo"] [data-aviso-de-trabajo]');
+  await entera('permisos-juntos-sin-el-area-1440');
+  await p.click(casilla);
+  await p.waitForFunction(() => !document.querySelector('[data-compartir="listo"] [data-aviso-de-trabajo]'), { timeout: ESPERA, polling: 100 });
+  await elemento(p, '[data-aceptar-y-compartir]', C.compartirLoElegido);
+  await entera('permisos-juntos-elegir-1440');
+  // Un toque registra todo.
+  await clic(p, '[data-aceptar-y-compartir]');
+  await elemento(p, '[data-compartir="hecho"]');
+  await esperarTexto(p, C.listo);
+  await entera('permisos-juntos-listo-1440');
+  // La API lo confirma: la autorización de Nutrición quedó dada.
+  const vinculos = (await pedir('GET', '/me/relationships', { token: persona, superficie: 'APK' })).data;
+  const nutricion = vinculos.find((v) => v.scope.code === 'NUTRICION');
+  const propuesta = (await pedir('GET', `/me/sharing-proposal?relationshipId=${encodeURIComponent(nutricion.relationshipId)}`, { token: persona, superficie: 'APK' })).data;
+  assert.equal(propuesta.items.find((i) => i.kind === 'AREA_CONSENT')?.given, true, 'la autorización de Nutrición quedó dada');
+}
+
+/**
  * DL-238 · los filtros en «Mis recetas» y en el Recetario de BE (/pro/recipes): el chip «Snack» queda en la dirección
  * (`tipo=SNACK`) y deja solo el snack propio; abrir la receta y «Volver a la lista» lo conserva; la pestaña del Recetario
  * sigue filtrada (solo recetas de snack); y recargar la página lo mantiene. Capturas a 1440 en los dos temas.
@@ -3264,7 +3345,7 @@ async function filtrosEnRecetas({ p, salida, d }) {
   await elemento(p, '[data-recetario-de-be] [data-receta-del-recetario]');
   assert.equal(await p.$eval('[data-filtro-tipo="SNACK"]', (e) => e.getAttribute('aria-pressed')), 'true');
 }
-export const TODOS = { sesion, pistas, borrador, conflicto, descartar, salidaSegura, irACorregir, respuestaPerdida, reintentar, salidaConFallas, primerPlan, planDeNutricionSinAsistente, retorno, grafico, primeraInvitacion, areaSugerida, sesionRevocada, accesoRevocado, faltaUnaParte, completitud, evidencia, administracion, comparacion, comparacionConOpciones, sinSaltos, franjasPorComida, cierreDeNutricion, notacionDelEsfuerzo, recetario, opcionComoReceta, recorridosGuiados, editorDeEntrenamiento, aproximacionesPorPorcentaje, progresionYDistribucion, agregarEjerciciosConFiltros, editorTanda2, editorTanda3Reordenar, editorTanda3Cardio, plantillaDeBe, resultadosAntropometricos, auditoriaUx, salidasDelInforme, filtrosDeRecetas, filtrosEnRecetas };
+export const TODOS = { sesion, pistas, borrador, conflicto, descartar, salidaSegura, irACorregir, respuestaPerdida, reintentar, salidaConFallas, primerPlan, planDeNutricionSinAsistente, retorno, grafico, primeraInvitacion, areaSugerida, sesionRevocada, accesoRevocado, faltaUnaParte, completitud, evidencia, administracion, comparacion, comparacionConOpciones, sinSaltos, franjasPorComida, cierreDeNutricion, notacionDelEsfuerzo, recetario, opcionComoReceta, recorridosGuiados, editorDeEntrenamiento, aproximacionesPorPorcentaje, progresionYDistribucion, agregarEjerciciosConFiltros, editorTanda2, editorTanda3Reordenar, editorTanda3Cardio, plantillaDeBe, resultadosAntropometricos, auditoriaUx, salidasDelInforme, filtrosDeRecetas, filtrosEnRecetas, permisosJuntos };
 
 /**
  * TEST-ET2-NAV-01 (DL-198, WP-EDITOR-ENTRENAMIENTO-TANDA-2) · el 1RM de referencia en un ejercicio en % RM: la calibración

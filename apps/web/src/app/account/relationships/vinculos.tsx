@@ -4,14 +4,16 @@
  * Website `/account/relationships` — Vínculos del asesorado (DL-025; 10-B04 §5-§9):
  * - «Solicitudes recibidas» (CAND-10-REL-01): cada ítem muestra solo contraparte, alcance, finalidad, estado y fecha.
  * - Detalle de solicitud (CAND-10-REL-02): «Aceptar vínculo» y «Rechazar solicitud» sin modal; botón explícito →
- *   acción → éxito → siguiente paso (CAND-10-REL-03/04). Aceptar no autoriza el acceso: el siguiente paso es revisar
- *   el consentimiento (TEST-AUTH-006).
+ *   acción → éxito → siguiente paso (CAND-10-REL-03/04). Aceptar no autoriza el acceso (TEST-AUTH-006): lleva enseguida
+ *   a la pantalla única de consentimiento, con todos los permisos del vínculo juntos (DL-176; pedido del 2026-12-10).
  * - «Tus vínculos» (REL-05) y «Solicitudes anteriores».
  * Solo se listan los ítems en los que esta cuenta es el asesorado: lo profesional vive en /pro (criterio 11A n.º 1).
  */
 import { COPY, COPY_VINCULO, ETIQUETA_DE_FINALIDAD, estadoParaMostrar, type SolicitudDeVinculo } from '@be/domain';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { direccionDeLaPantalla } from './consent/compartir-reglas';
 import { AvisoFlotante } from '../../../components/ayuda';
 import { Cargando, ErrorConReintento, VerMas } from '../../../components/estados';
 import { Aviso } from '../../../components/formulario';
@@ -28,6 +30,7 @@ type Decision = { tipo: 'aceptada'; vinculoId: string } | { tipo: 'rechazada' };
 type Yo = { tipo: 'cargando' } | { tipo: 'error' } | { tipo: 'listo'; id: string };
 
 export function Vinculos() {
+  const router = useRouter();
   const { token, sesionPerdida } = useSesionRequerida('/account/relationships');
   const [yo, setYo] = useState<Yo>({ tipo: 'cargando' });
   const [abierta, setAbierta] = useState<SolicitudDeVinculo | null>(null);
@@ -80,6 +83,9 @@ export function Vinculos() {
           recargarTodo();
         }}
         alDecidir={(d) => {
+          // Pedido de Elián del 2026-12-10: aceptado el vínculo, la pantalla única de consentimiento aparece enseguida, con
+          // todos los permisos juntos; no hay que buscar un enlace. Es otro paso, aparte (10-B04 no fusiona vínculo y B2).
+          if (d.tipo === 'aceptada') return router.push(direccionDeLaPantalla(d.vinculoId, true));
           setDecision(d);
           setAbierta(null);
           recargarTodo();
@@ -92,22 +98,8 @@ export function Vinculos() {
 
   return (
     <div className="secciones">
-      {/*
-        DL-113: «Vínculo aceptado» no es un aviso flotante. Lleva el siguiente paso, revisar el consentimiento, que es un
-        acto aparte (TEST-AUTH-006; 10-B04:294-303), y ese botón no puede irse solo a los 6 segundos. Tampoco hay un lugar
-        de la lista donde la persona estuviera mirando: la pantalla vuelve del detalle de la solicitud.
-      */}
-      {decision?.tipo === 'aceptada' ? (
-        <Aviso tipo="exito" enfocar>
-          <p className="aviso__titulo">{COPY_VINCULO.vinculoAceptado}</p>
-          <p>{COPY_VINCULO.vinculoAceptadoDetalle}</p>
-          <p>
-            <Link className="boton boton--primario" href={`/account/relationships/consent?id=${encodeURIComponent(decision.vinculoId)}`}>
-              {COPY_VINCULO.revisarConsentimiento}
-            </Link>
-          </p>
-        </Aviso>
-      ) : null}
+      {/* Aceptar el vínculo lleva directo a la pantalla única de consentimiento (`direccionDeLaPantalla`); acá solo vuelve
+          el rechazo. */}
       {decision?.tipo === 'rechazada' ? (
         <AvisoFlotante onCerrar={() => setDecision(null)}>
           <p className="aviso__titulo">{COPY_VINCULO.solicitudRechazada}</p>

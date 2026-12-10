@@ -114,6 +114,9 @@ export const RECORRIDOS = {
   // DL-238: los mismos filtros en «Mis recetas» y en el Recetario de BE (/pro/recipes), guardados en la dirección.
   filtrosEnRecetas: { habilitado: ['NUTRICION'], datos: ['recetas-con-tipo'] },
   salidasDelInforme: { habilitado: ['NUTRICION', 'ANTROPOMETRIA'], datos: ['comidas-del-plan', 'tomas-jp7', 'informe-registrado'], informe: true },
+  // DL-176 (pedido de Elián del 2026-12-10): los permisos del vínculo juntos en la web, después de aceptar. El profesional ya
+  // acompaña a la persona en Entrenamiento; el recorrido le pide Nutrición y la persona la acepta.
+  permisosJuntos: { habilitado: ['NUTRICION', 'ENTRENAMIENTO'], vinculos: ['ENTRENAMIENTO'], datos: [] },
 };
 const vinculosDe = (r) => r.vinculos ?? r.habilitado;
 

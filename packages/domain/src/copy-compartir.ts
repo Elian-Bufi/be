@@ -87,6 +87,16 @@ export const COPY_COMPARTIR = {
     /** El botón del aviso: abre esta misma pantalla de permisos para ese vínculo. */
     compartirLoQueFalta: 'Compartir lo que falta',
   },
+  /**
+   * Los caminos del website (pedido de Dirección del 2026-12-10): ahí no hay «Quién ve qué»; cada cosa se retira o se
+   * completa desde el vínculo, en Vínculos, y el consentimiento de datos de salud, en Privacidad. Los de la APK son
+   * `podesRetirar`, `listoDetalle` y `sinTrabajar.camino` (los elige `caminosDe` en `permisos-del-vinculo.ts`).
+   */
+  web: {
+    podesRetirar: 'Podés retirar cada cosa cuando quieras desde el vínculo, en Vínculos, y tu consentimiento de datos de salud desde Privacidad: deja de verse desde ese momento, y no se borra nada.',
+    listoDetalle: 'Lo podés cambiar cuando quieras desde el vínculo, en Vínculos, y tu consentimiento de datos de salud desde Privacidad.',
+    caminoSinTrabajar: 'Lo podés hacer cuando quieras: tu consentimiento de datos de salud, en Privacidad, y lo de cada área, desde su vínculo, en Vínculos.',
+  },
   /** DL-239: «Ahora no» primero avisa qué pasa, y recién después sale sin compartir nada. */
   ahoraNoAviso: {
     seguir: 'Seguir sin compartir',
@@ -162,7 +172,7 @@ export function textosDeCompartir(): readonly string[] {
     // DL-239.
     C.linea.VISUAL_EVIDENCE('Lic. Sofía Paz'), C.sinEsto.HEALTH_DATA, C.sinEsto.HABITS('Lic. Sofía Paz'), C.sinEsto.CHECK_IN_PHOTOS('Lic. Sofía Paz'), C.sinEsto.VISUAL_EVIDENCE('Lic. Sofía Paz'),
     C.loQueNoCompartis, C.sinTrabajar.titulo('Lic. Sofía Paz'), C.sinTrabajar.titulo(null), C.sinTrabajar.faltaLaSalud, C.sinTrabajar.faltaElArea('Nutrición y Entrenamiento'), C.sinTrabajar.camino, C.sinTrabajar.compartirLoQueFalta,
-    C.ahoraNoAviso.seguir, C.pideElB2('Lic. Sofía Paz'),
+    C.ahoraNoAviso.seguir, C.pideElB2('Lic. Sofía Paz'), ...Object.values(C.web),
     C.confirmarRetiro.titulo, C.confirmarRetiro.cuerpo('tus hábitos', 'Lic. Sofía Paz'), C.confirmarRetiro.confirmar,
     C.confirmarDar.titulo, C.confirmarDar.leeAntes, C.confirmarDar.confirmar, C.confirmarDar.cancelar,
     C.pedidos.titulo, C.pedidos.si, C.pedidos.ahoraNo, C.pedidos.respondido, enumerarNombres(['Lic. Paz', 'Prof. Ruiz', 'Lic. Gómez']),
