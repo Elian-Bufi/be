@@ -79,6 +79,8 @@ export class FotosDeChequeoController {
    */
   @Get('advisees/:adviseeId/check-in-photos/content/:token')
   async contenido(@Param('adviseeId') adviseeId: string, @Param('token') token: string, @Query() query: Record<string, unknown>, @Req() req: Solicitud, @Res() res: Response): Promise<void> {
+    // Como API-FCH-05 y 06: cada entrega descuenta del límite de consultas protegidas del actor.
+    this.limitador.consumir('consultaProtegida', null, actorDe(req).identidadId);
     const { bytes, tipo } = await this.fotos.contenidoParaElProfesional(actorDe(req), adviseeId, token, query, contextoDe(req));
     res.status(200);
     res.setHeader('Content-Type', tipo);

@@ -440,4 +440,32 @@ describe('DL-235 · las fotos de chequeo', () => {
     const mio = MisFotosDeChequeoResponseSchema.parse((await conSesion(app, ase.token).get('/api/v1/me/check-in-photos').expect(200)).body).data.checkIns;
     expect(mio.length).toBe(tope + 2);
   }, 240_000);
+
+  it('revisión del PR 381 · terminar dos áreas a la vez (una la persona, otra el profesional) retira el permiso: la segunda espera y cuenta con lo que confirmó la primera', async () => {
+    const pro = await prepararProfesional(app, 'fch-carrera', ['NUTRICION', 'ENTRENAMIENTO']);
+    const ase = await prepararAsesorado(app, 'fch-carrera', { a3: true });
+    const { vinculoId: nutricion } = await vinculoCompleto(app, pro, ase, 'NUTRICION');
+    const { vinculoId: entrenamiento } = await vinculoCompleto(app, pro, ase, 'ENTRENAMIENTO');
+    await compartirFotos(ase, pro);
+    const [vN, vE] = [await versionDeVinculo(app, ase.token, nutricion), await versionDeVinculo(app, ase.token, entrenamiento)];
+    let terminados = 0;
+    let respuestas: Promise<unknown[]> | undefined;
+    // Las dos llegan con el cerrojo de las fotos tomado por la prueba: quedan esperando las dos (sin el cerrojo antes de
+    // contar, ninguna esperaba y las dos contaban un componente vivo).
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`fotos-de-chequeo|${ase.id}`}, 0))`;
+        const pid = await pidDeLaTransaccion(tx);
+        respuestas = Promise.all([finalizar(app, ase.token, nutricion, vN).then((r) => r), finalizar(app, pro.token, entrenamiento, vE).then((r) => r)]).finally(() => {
+          terminados = 2;
+        });
+        await esperarQueEsperen(prisma, 2, { bloqueadoPor: pid, yaPaso: () => terminados === 2, que: 'los dos fines esperando el cerrojo de las fotos' });
+        expect(terminados).toBe(0);
+      },
+      { timeout: 40_000, maxWait: 10_000 },
+    );
+    const [rN, rE] = (await (respuestas as Promise<{ status: number }[]>)) as { status: number }[];
+    expect([rN!.status, rE!.status]).toEqual([200, 200]);
+    expect((await prisma.autorizacionDeFotosDeChequeo.findMany({ where: { asesoradoId: ase.id, profesionalId: pro.id }, orderBy: { version: 'asc' } })).map((v) => v.estado)).toEqual(['ACTIVA', 'RETIRADA']);
+  });
 });
