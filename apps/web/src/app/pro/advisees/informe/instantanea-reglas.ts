@@ -3,7 +3,7 @@
  * calculadas el día que se registró el informe) en las salidas. Un carril por serie, alineados sobre el mismo eje de
  * fechas del período del hallazgo; un día sin dato corta la línea (no es cero); las señales, sobre todos los carriles.
  */
-import type { GraficoDeLaInstantanea, InstantaneaDeLosGraficos } from '@be/domain';
+import { puntosDeLaSerie, type GraficoDeLaInstantanea, type InstantaneaDeLosGraficos } from '@be/domain';
 
 export interface Medidas {
   readonly ancho: number;
@@ -55,12 +55,14 @@ export function geometriaDeLaInstantanea(g: GraficoDeLaInstantanea, m: Medidas =
   const xDe = (f: string) => m.margenIzquierdo + (dia(f) - inicio + 0.5) * porDia;
   const carriles = g.series.map((s, k): CarrilDibujado => {
     const arriba = k * (m.altoDelCarril + m.altoDelRotulo) + m.altoDelRotulo;
-    const valores = s.points.flatMap(([, v]) => (v === null ? [] : [v]));
+    // Los valores van en un texto, un lugar por día desde el comienzo del período (DL-240).
+    const deLaSerie = puntosDeLaSerie(s.values, g.period);
+    const valores = deLaSerie.flatMap(([, v]) => (v === null ? [] : [v]));
     const minimo = valores.length ? Math.min(0, ...valores) : 0;
     const maximoBruto = valores.length ? Math.max(...valores) : 1;
     const maximo = maximoBruto === minimo ? minimo + 1 : maximoBruto * 1.08;
     const yDe = (v: number) => arriba + m.altoDelCarril - ((v - minimo) / (maximo - minimo)) * m.altoDelCarril;
-    const enOrden = [...s.points].filter(([f]) => f >= g.period.start && f <= g.period.end).sort(([a], [b]) => a.localeCompare(b));
+    const enOrden = deLaSerie;
     const tramos: { x: number; y: number }[][] = [];
     const puntos: { x: number; y: number; fecha: string; valor: number }[] = [];
     const huecos: number[] = [];

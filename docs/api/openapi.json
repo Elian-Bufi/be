@@ -50781,34 +50781,17 @@
                                     "type": "string",
                                     "maxLength": 40
                                   },
-                                  "points": {
-                                    "maxItems": 800,
-                                    "type": "array",
-                                    "items": {
-                                      "type": "array",
-                                      "prefixItems": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-                                        },
-                                        {
-                                          "type": [
-                                            "number",
-                                            "null"
-                                          ]
-                                        }
-                                      ],
-                                      "items": false,
-                                      "minItems": 2,
-                                      "maxItems": 2
-                                    }
+                                  "values": {
+                                    "type": "string",
+                                    "maxLength": 8000,
+                                    "pattern": "^(?:-?\\d+(?:\\.\\d+)?|n)?(?:;(?:-?\\d+(?:\\.\\d+)?|n)?)*$"
                                   }
                                 },
                                 "required": [
                                   "metricId",
                                   "label",
                                   "unit",
-                                  "points"
+                                  "values"
                                 ],
                                 "additionalProperties": false
                               }
@@ -125010,34 +124993,17 @@
                                     "type": "string",
                                     "maxLength": 40
                                   },
-                                  "points": {
-                                    "maxItems": 800,
-                                    "type": "array",
-                                    "items": {
-                                      "type": "array",
-                                      "prefixItems": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-                                        },
-                                        {
-                                          "type": [
-                                            "number",
-                                            "null"
-                                          ]
-                                        }
-                                      ],
-                                      "items": false,
-                                      "minItems": 2,
-                                      "maxItems": 2
-                                    }
+                                  "values": {
+                                    "type": "string",
+                                    "maxLength": 8000,
+                                    "pattern": "^(?:-?\\d+(?:\\.\\d+)?|n)?(?:;(?:-?\\d+(?:\\.\\d+)?|n)?)*$"
                                   }
                                 },
                                 "required": [
                                   "metricId",
                                   "label",
                                   "unit",
-                                  "points"
+                                  "values"
                                 ],
                                 "additionalProperties": false
                               }
@@ -229797,34 +229763,17 @@
                                     "type": "string",
                                     "maxLength": 40
                                   },
-                                  "points": {
-                                    "maxItems": 800,
-                                    "type": "array",
-                                    "items": {
-                                      "type": "array",
-                                      "prefixItems": [
-                                        {
-                                          "type": "string",
-                                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-                                        },
-                                        {
-                                          "type": [
-                                            "number",
-                                            "null"
-                                          ]
-                                        }
-                                      ],
-                                      "items": false,
-                                      "minItems": 2,
-                                      "maxItems": 2
-                                    }
+                                  "values": {
+                                    "type": "string",
+                                    "maxLength": 8000,
+                                    "pattern": "^(?:-?\\d+(?:\\.\\d+)?|n)?(?:;(?:-?\\d+(?:\\.\\d+)?|n)?)*$"
                                   }
                                 },
                                 "required": [
                                   "metricId",
                                   "label",
                                   "unit",
-                                  "points"
+                                  "values"
                                 ],
                                 "additionalProperties": false
                               }
@@ -231447,34 +231396,17 @@
                                               "type": "string",
                                               "maxLength": 40
                                             },
-                                            "points": {
-                                              "maxItems": 800,
-                                              "type": "array",
-                                              "items": {
-                                                "type": "array",
-                                                "prefixItems": [
-                                                  {
-                                                    "type": "string",
-                                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-                                                  },
-                                                  {
-                                                    "type": [
-                                                      "number",
-                                                      "null"
-                                                    ]
-                                                  }
-                                                ],
-                                                "items": false,
-                                                "minItems": 2,
-                                                "maxItems": 2
-                                              }
+                                            "values": {
+                                              "type": "string",
+                                              "maxLength": 8000,
+                                              "pattern": "^(?:-?\\d+(?:\\.\\d+)?|n)?(?:;(?:-?\\d+(?:\\.\\d+)?|n)?)*$"
                                             }
                                           },
                                           "required": [
                                             "metricId",
                                             "label",
                                             "unit",
-                                            "points"
+                                            "values"
                                           ],
                                           "additionalProperties": false
                                         }
@@ -233232,34 +233164,17 @@
                                               "type": "string",
                                               "maxLength": 40
                                             },
-                                            "points": {
-                                              "maxItems": 800,
-                                              "type": "array",
-                                              "items": {
-                                                "type": "array",
-                                                "prefixItems": [
-                                                  {
-                                                    "type": "string",
-                                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-                                                  },
-                                                  {
-                                                    "type": [
-                                                      "number",
-                                                      "null"
-                                                    ]
-                                                  }
-                                                ],
-                                                "items": false,
-                                                "minItems": 2,
-                                                "maxItems": 2
-                                              }
+                                            "values": {
+                                              "type": "string",
+                                              "maxLength": 8000,
+                                              "pattern": "^(?:-?\\d+(?:\\.\\d+)?|n)?(?:;(?:-?\\d+(?:\\.\\d+)?|n)?)*$"
                                             }
                                           },
                                           "required": [
                                             "metricId",
                                             "label",
                                             "unit",
-                                            "points"
+                                            "values"
                                           ],
                                           "additionalProperties": false
                                         }
@@ -235007,34 +234922,17 @@
                                               "type": "string",
                                               "maxLength": 40
                                             },
-                                            "points": {
-                                              "maxItems": 800,
-                                              "type": "array",
-                                              "items": {
-                                                "type": "array",
-                                                "prefixItems": [
-                                                  {
-                                                    "type": "string",
-                                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-                                                  },
-                                                  {
-                                                    "type": [
-                                                      "number",
-                                                      "null"
-                                                    ]
-                                                  }
-                                                ],
-                                                "items": false,
-                                                "minItems": 2,
-                                                "maxItems": 2
-                                              }
+                                            "values": {
+                                              "type": "string",
+                                              "maxLength": 8000,
+                                              "pattern": "^(?:-?\\d+(?:\\.\\d+)?|n)?(?:;(?:-?\\d+(?:\\.\\d+)?|n)?)*$"
                                             }
                                           },
                                           "required": [
                                             "metricId",
                                             "label",
                                             "unit",
-                                            "points"
+                                            "values"
                                           ],
                                           "additionalProperties": false
                                         }

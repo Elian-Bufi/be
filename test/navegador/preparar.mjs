@@ -792,11 +792,14 @@ export async function datos(estado) {
                     metricId: k === 0 ? 'nutricion.energia' : 'nutricion.proteinas',
                     label: k === 0 ? 'Calorías' : 'Proteínas',
                     unit: k === 0 ? 'kcal' : 'g',
-                    points: Array.from({ length: 14 }, (_, n) => {
-                      const fecha = diaMas(desde, n);
-                      const sinDato = n === 9 || n === 10;
-                      return [fecha, sinDato ? null : k === 0 ? 1800 + ((n * 137) % 500) - (n >= 8 && n <= 11 ? 600 : 0) : 90 + ((n * 17) % 40) - (n >= 8 && n <= 11 ? 35 : 0)];
-                    }),
+                    values: dominio.valoresDeLosPuntos(
+                      Array.from({ length: 14 }, (_, n) => {
+                        const fecha = diaMas(desde, n);
+                        const sinDato = n === 9 || n === 10;
+                        return [fecha, sinDato ? null : k === 0 ? 1800 + ((n * 137) % 500) - (n >= 8 && n <= 11 ? 600 : 0) : 90 + ((n * 17) % 40) - (n >= 8 && n <= 11 ? 35 : 0)];
+                      }),
+                      periodo,
+                    ),
                   },
                 ],
               })),

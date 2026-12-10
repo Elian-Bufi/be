@@ -89,15 +89,57 @@ export const PeriodoDelInformeSchema = z.strictObject({ start: FechaCivilSchema,
  * lectura, y el informe, que no se modifica, no cambia de números si después se corrige un registro. Es lo que se vio,
  * no una fuente: el detalle vivo sigue en Analizar.
  */
-export const LIMITES_DE_LA_INSTANTANEA = { graficos: 18, seriesPorGrafico: 4, puntosPorSerie: 800 } as const;
-/** Un punto: el día y su valor (`null`, un día sin dato: no es cero). */
-export const PuntoDeLaInstantaneaSchema = z.tuple([FechaCivilSchema, z.number().finite().nullable()]);
+export const LIMITES_DE_LA_INSTANTANEA = { graficos: 18, seriesPorGrafico: 4, puntosPorSerie: 800, caracteresPorSerie: 8000 } as const;
+/**
+ * Los valores de una serie, uno por día desde el comienzo del período, separados por «;»: vacío, un día que la serie no
+ * trae; «n», un día que trae sin dato (no es cero); si no, el número. Va en un texto y no en una lista de pares: la
+ * instantánea entera de un informe puede tener miles de días, y como lista cada día eran tres elementos para la cota de
+ * `validarCuerpo` (siete mil por cuerpo). Así una serie es un solo valor, y su tope es de caracteres.
+ */
+export const ValoresDeLaSerieSchema = z
+  .string()
+  .max(LIMITES_DE_LA_INSTANTANEA.caracteresPorSerie)
+  .regex(/^(?:-?\d+(?:\.\d+)?|n)?(?:;(?:-?\d+(?:\.\d+)?|n)?)*$/);
 export const SerieDeLaInstantaneaSchema = z.strictObject({
   metricId: z.string().min(1).max(120),
   label: z.string().max(120),
   unit: z.string().max(40),
-  points: z.array(PuntoDeLaInstantaneaSchema).max(LIMITES_DE_LA_INSTANTANEA.puntosPorSerie),
+  values: ValoresDeLaSerieSchema,
 });
+/** Un punto: el día y su valor (`null`, un día sin dato: no es cero). */
+export type PuntoDeLaInstantanea = readonly [fecha: string, valor: number | null];
+const DIA_MS = 86_400_000;
+const diaDelPeriodo = (inicio: string, n: number): string => new Date(Date.parse(`${inicio}T00:00:00Z`) + n * DIA_MS).toISOString().slice(0, 10);
+const diasDesde = (inicio: string, fecha: string): number => Math.round((Date.parse(`${fecha}T00:00:00Z`) - Date.parse(`${inicio}T00:00:00Z`)) / DIA_MS);
+
+/**
+ * Los puntos de una serie, como texto (`values`), desde el comienzo del período: hasta su fin y hasta `puntosPorSerie`
+ * días. Los números van con hasta tres decimales; lo que no entra en `caracteresPorSerie` se corta por el final.
+ */
+export function valoresDeLosPuntos(puntos: readonly PuntoDeLaInstantanea[], periodo: { readonly start: string; readonly end: string }): string {
+  const dias = Math.min(diasDesde(periodo.start, periodo.end) + 1, LIMITES_DE_LA_INSTANTANEA.puntosPorSerie);
+  if (dias <= 0) return '';
+  const lugares: string[] = Array.from({ length: dias }, () => '');
+  for (const [fecha, valor] of puntos) {
+    const n = diasDesde(periodo.start, fecha);
+    if (n < 0 || n >= dias) continue;
+    lugares[n] = valor === null || !Number.isFinite(valor) || Math.abs(valor) >= 1e12 ? 'n' : String(Math.round(valor * 1000) / 1000);
+  }
+  while (lugares.length > 0 && lugares[lugares.length - 1] === '') lugares.pop();
+  let texto = lugares.join(';');
+  if (texto.length > LIMITES_DE_LA_INSTANTANEA.caracteresPorSerie) texto = texto.slice(0, texto.lastIndexOf(';', LIMITES_DE_LA_INSTANTANEA.caracteresPorSerie));
+  return texto;
+}
+
+/** Los puntos de una serie de la instantánea, desde el comienzo del período y sin pasar su fin. */
+export function puntosDeLaSerie(valores: string, periodo: { readonly start: string; readonly end: string }): PuntoDeLaInstantanea[] {
+  const dias = diasDesde(periodo.start, periodo.end) + 1;
+  if (!valores || dias <= 0) return [];
+  return valores
+    .split(';')
+    .slice(0, dias)
+    .flatMap((v, n): PuntoDeLaInstantanea[] => (v === '' ? [] : [[diaDelPeriodo(periodo.start, n), v === 'n' ? null : Number(v)]]));
+}
 export const GraficoDeLaInstantaneaSchema = z.strictObject({
   /** La clave del gráfico (`claveDelGraficoAdjunto`): así se encuentra el de cada hallazgo. */
   key: z.string().min(1).max(600),
@@ -119,7 +161,8 @@ export const claveDelGraficoDelInforme = (graph: GraficoDelEnfoque): string => c
 /**
  * Solo lo de los gráficos del informe (sin repetir), o `null` si no queda nada. La manda el navegador del autor («lo que vio
  * el autor»), así que la API controla lo barato: cada gráfico es de un hallazgo, con el mismo período que ese hallazgo, y
- * en un gráfico armado solo van sus propias series; los puntos, dentro del período. Lo demás se descarta.
+ * en un gráfico armado solo van sus propias series; los valores, dentro del período (se vuelven a escribir desde los
+ * puntos). Lo demás se descarta.
  */
 export function instantaneaDelInforme(informe: InformeDeRevision, instantanea: InstantaneaDeLosGraficos | null | undefined): InstantaneaDeLosGraficos | null {
   if (!instantanea) return null;
@@ -134,7 +177,7 @@ export function instantaneaDelInforme(informe: InformeDeRevision, instantanea: I
     if (!e || vistas.has(c.key) || c.period.start !== e.start || c.period.end !== e.end) return [];
     const series = c.series
       .filter((s) => e.series === null || e.series.has(s.metricId))
-      .map((s) => ({ ...s, points: s.points.filter(([fecha]) => fecha >= e.start && fecha <= e.end) }));
+      .map((s) => ({ ...s, values: valoresDeLosPuntos(puntosDeLaSerie(s.values, e), e) }));
     if (series.length === 0) return [];
     vistas.add(c.key);
     return [{ ...c, series }];

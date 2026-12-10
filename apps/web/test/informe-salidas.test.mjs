@@ -166,7 +166,7 @@ test('IS-04 · «Así sale» abre cada salida una vez registrada la revisión', 
 
 test('IS-07 · DL-240: la instantánea se dibuja sin volver a leer; el recap, una lámina por hallazgo y sin cortar textos', async () => {
   const I = await import('../src/app/pro/advisees/informe/instantanea-reglas.ts');
-  const g = { key: 'k', title: 'Calorías', period: { start: '2026-12-01', end: '2026-12-05' }, series: [{ metricId: 'nutricion.energia', label: 'Calorías', unit: 'kcal', points: [['2026-12-01', 100], ['2026-12-02', 200], ['2026-12-03', null], ['2026-12-04', 150], ['2026-12-05', 180]] }] };
+  const g = { key: 'k', title: 'Calorías', period: { start: '2026-12-01', end: '2026-12-05' }, series: [{ metricId: 'nutricion.energia', label: 'Calorías', unit: 'kcal', values: '100;200;n;150;180' }] };
   const geo = I.geometriaDeLaInstantanea(g);
   assert.equal(geo.carriles[0].tramos.length, 2, 'el día sin dato corta la línea (no es cero)');
   assert.equal(geo.carriles[0].huecos.length, 1);

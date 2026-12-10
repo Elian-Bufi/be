@@ -5,7 +5,7 @@
  * gráficos del armado) y dibujarla en las salidas, al instante y sin volver a pedir nada. Los colores son los tokens del
  * tema de cada salida (la presentación y el recap en Azul noche, el PDF en Claro); el recap usa el cian y el violeta.
  */
-import { claveDelGraficoDelInforme, type GraficoDeLaInstantanea, type InformeDeRevision, type InstantaneaDeLosGraficos, LIMITES_DE_LA_INSTANTANEA } from '@be/domain';
+import { claveDelGraficoDelInforme, type GraficoDeLaInstantanea, type InformeDeRevision, type InstantaneaDeLosGraficos, LIMITES_DE_LA_INSTANTANEA, valoresDeLosPuntos } from '@be/domain';
 import type { Resultado } from '../../../../lib/api';
 import { leerSerieDelCatalogo } from '../graficos/lecturas';
 import { REGISTRO_DE_GRAFICOS } from '../graficos/registros';
@@ -46,10 +46,10 @@ export async function armarLaInstantanea(lectura: Lectura, informe: InformeDeRev
             metricId: ref.metricId,
             label: (s.label || ref.metricId).slice(0, 120),
             unit: (s.unit ?? '').slice(0, 40),
-            points: s.points
-              .filter((p) => p.date >= periodo.desde && p.date <= periodo.hasta)
-              .slice(0, LIMITES_DE_LA_INSTANTANEA.puntosPorSerie)
-              .map((p) => [p.date, p.value ?? null] as [string, number | null]),
+            values: valoresDeLosPuntos(
+              s.points.map((p) => [p.date, p.value ?? null] as const),
+              h.evidence.period,
+            ),
           });
         } catch {
           // Una serie que no se pudo leer no entra; el gráfico se dibuja con las otras o en vivo.
