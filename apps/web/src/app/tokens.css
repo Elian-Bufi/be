@@ -51,19 +51,20 @@
   --error-fondo: #fff4f0;
   --exito: #0f7640;
   --exito-fondo: #eef8f2;
-  /* El aviso de lo que falta (lo que hay que completar, no un error): ámbar, con texto y forma además del color. El
-     borde acompaña a la píldora y al texto, que son los que lo dicen (maqueta «Antes de activar», 2026-12-10). */
-  --aviso-fondo: #fff6e0;
-  --aviso-fondo-suave: #fffbf0;
-  --aviso-borde: #e0a100;
+  /* DL-241 (crítica 8, 10/12): lo que falta para un cálculo, en ámbar: el texto y la píldora, a 4,5:1; el borde de un
+     campo que falta, a 3:1 sobre la superficie. */
   --aviso-texto: #6b4200;
-  --aviso-pildora: #ffe9b0;
+  --aviso-fondo: #fff6e0;
+  --aviso-borde: #b07c00;
   /* Encabezado de marca: azul profundo en los dos temas (Azul noche redefine los dos fondos) */
   --encabezado-fondo: #011325;
   --encabezado-fondo-2: #052238;
   --encabezado-texto: #f2f7fc;
   --encabezado-tenue: #8dcae5;
   --encabezado-foco: #fbbf24;
+  /* «Antes de activar» (maqueta del 10/12): el bloque que falta, sobre un ámbar más suave, y su píldora «Falta elegir». */
+  --aviso-fondo-suave: #fffbf0;
+  --aviso-pildora: #ffe9b0;
   /* La figura de la carga de una toma (WP-ESCRITORIO-AREAS, parte 9): la de Dirección sobre una escena plana. Los sitios
      van casi siempre sobre el maniquí, que es el mismo en los dos temas: `--figura-cuerpo` no se pinta, es su tono más
      oscuro medido en las dos imágenes (el 5 % más oscuro del cuerpo), para medir contra él. Un sitio no conoce el valor:
@@ -320,12 +321,9 @@
   --error-fondo: #3b1a25;
   --exito: #6ee7b7;
   --exito-fondo: #0b3a3a;
-  /* El aviso de lo que falta, en Azul noche: un ámbar oscuro de fondo y el texto claro (medidos en contraste.test). */
-  --aviso-fondo: #33270a;
-  --aviso-fondo-suave: #241c08;
+  --aviso-texto: #ffd27a;
+  --aviso-fondo: #3a2c0a;
   --aviso-borde: #e0a100;
-  --aviso-texto: #ffd98a;
-  --aviso-pildora: #4a3808;
   /* La escena de la carga sobre navy. El maniquí sigue siendo claro: el sitio y la guía son un azul que llega a 3:1
      contra los dos (el cian de la maqueta no se ve sobre el cuerpo). */
   --escena: #0a2c47;
@@ -335,6 +333,9 @@
   --figura-tenue: #a3b1c2;
   --figura-sitio: #2a74ee;
   --figura-guia: #3b7ddd;
+  /* «Antes de activar», en Azul noche: el bloque que falta y su píldora (medidos en contraste.test). */
+  --aviso-fondo-suave: #2a2008;
+  --aviso-pildora: #4a3808;
   /* Las zonas sobre el maniquí claro y su muestra sobre la superficie navy: azules que llegan a 3:1 contra los dos. */
   --zona-principal: #2a74ee;
   --zona-secundaria: #3b7ddd;

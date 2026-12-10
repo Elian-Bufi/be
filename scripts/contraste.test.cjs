@@ -99,15 +99,11 @@ const PARES_WEB = [
   ['texto', 'error-fondo', TEXTO, 'cuerpo de un aviso de error'],
   ['peligro-texto', 'peligro-fondo', TEXTO, 'botón de una acción destructiva'],
   ['exito', 'exito-fondo', TEXTO, 'título de un aviso de éxito'],
-  // El aviso de lo que falta (ámbar): «Falta 1 cosa para activar», el bloque que falta, su píldora y el texto del botón.
-  ['aviso-texto', 'aviso-fondo', TEXTO, 'el aviso de lo que falta'],
-  ['aviso-texto', 'aviso-fondo-suave', TEXTO, 'la píldora y lo escrito en el bloque que falta'],
-  ['aviso-texto', 'aviso-pildora', TEXTO, 'la píldora «Falta elegir»'],
-  ['texto', 'aviso-fondo-suave', TEXTO, 'lo que se elige dentro del bloque que falta'],
-  ['aviso-texto', 'superficie', TEXTO, 'el texto de lo que falta, junto al botón principal'],
-  // El borde ámbar no es el único indicio (la píldora y el texto lo dicen): se mide que se vea, a 2:1 como mínimo.
-  ['aviso-borde', 'superficie', 2, 'el borde del bloque que falta'],
   ['texto', 'exito-fondo', TEXTO, 'cuerpo de un aviso de éxito'],
+  // DL-241: lo que falta para un cálculo, en ámbar.
+  ['aviso-texto', 'aviso-fondo', TEXTO, 'la píldora de lo que falta'],
+  ['aviso-texto', 'superficie', TEXTO, 'lo que falta, en el contador del método'],
+  ['aviso-borde', 'superficie', NO_TEXTO, 'el borde de un campo que falta'],
   ['encabezado-texto', 'encabezado-fondo', TEXTO, 'marca y navegación del encabezado'],
   ['encabezado-texto', 'encabezado-fondo-2', TEXTO, 'marca y navegación, del otro lado del degradé del encabezado'],
   ['encabezado-tenue', 'encabezado-fondo', TEXTO, 'borde del botón de la cuenta y de su retrato, en el encabezado (se sigue midiendo como texto)'],
@@ -119,6 +115,11 @@ const PARES_WEB = [
   ['error', 'superficie', NO_TEXTO, 'borde de un campo con error'],
   ['foco', 'fondo', NO_TEXTO, 'anillo de foco'],
   ['foco', 'fondo-suave', NO_TEXTO, 'anillo de foco dentro de tarjetas'],
+  // «Antes de activar» (10/12): el bloque que falta y su píldora, en ámbar.
+  ['aviso-texto', 'aviso-fondo-suave', TEXTO, 'lo escrito en el bloque que falta'],
+  ['texto', 'aviso-fondo-suave', TEXTO, 'lo que se elige dentro del bloque que falta'],
+  ['aviso-texto', 'aviso-pildora', TEXTO, 'la píldora «Falta elegir»'],
+  ['aviso-borde', 'aviso-fondo-suave', NO_TEXTO, 'el borde del bloque que falta'],
   ['foco', 'superficie', NO_TEXTO, 'anillo de foco dentro de secciones'],
   ['encabezado-foco', 'encabezado-fondo', NO_TEXTO, 'anillo de foco en el encabezado'],
   ['encabezado-foco', 'encabezado-fondo-2', NO_TEXTO, 'anillo de foco en el encabezado, del otro lado del degradé'],
