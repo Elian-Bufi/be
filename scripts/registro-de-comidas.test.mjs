@@ -175,10 +175,14 @@ test('1 · TEST-A32-006 · el nombre arriba, la foto a todo el ancho y, sin foto
   );
   assert.match(HOY, /fotoVacia: \{[^}]*aspectRatio: PROPORCION_DE_LA_FOTO[^}]*backgroundColor: COLOR\.iconoFondo/);
   assert.match(readFileSync(resolve(RAIZ, 'apps/mobile/src/imagen-de-medio.tsx'), 'utf8'), /marco: \{[^}]*borderRadius: 12,/, 'el mismo radio que el marco de la foto');
-  // «Ver detalle», una pastilla sobre la foto, abajo a la derecha: 36 dp con `hitSlop` de 6 (48 de toque).
-  assert.match(tarjeta, /accessibilityLabel=\{`\$\{COPY_REGISTRO_DE_COMIDAS\.verDetalle\}: \$\{opcion\.label\}`\} onPress=\{alVerDetalle\} hitSlop=\{6\}/);
-  assert.match(HOY, /verDetalle: \{ position: 'absolute', right: 8, bottom: 8,[^}]*minHeight: 36/);
-  assert.ok(tarjeta.indexOf('estilos.empuje') < tarjeta.indexOf('<FranjaDeMacros') && tarjeta.indexOf('<FranjaDeMacros') < tarjeta.indexOf('comiEstaOpcion'));
+  // Crítica de Elián del 10/12: «Lo que aporta esta opción» arriba de los macros, y «Ver ingredientes y cantidades» como botón
+  // secundario de todo el ancho, con el ícono de lista, entre los macros y «Comí esta opción».
+  const titulo = tarjeta.indexOf('loQueAportaEstaOpcion');
+  const macros = tarjeta.indexOf('<FranjaDeMacros');
+  const ver = tarjeta.indexOf('verIngredientesYCantidades');
+  assert.ok(tarjeta.indexOf('estilos.empuje') < titulo && titulo < macros && macros < ver && ver < tarjeta.indexOf('comiEstaOpcion'));
+  assert.match(tarjeta, /tipo="secundario" icono="lista"[^>]*onPress=\{alVerDetalle\}/);
+  assert.equal(tarjeta.includes('verDetalle'), false, 'ya no hay pastilla sobre la foto');
   // «Estimación del plan» no se toca: en `tenue`.
   assert.match(HOY, /estimacion: \{[^}]*color: COLOR\.tenue/);
 });
@@ -197,9 +201,9 @@ test('1 · maqueta aprobada de Nutrición (2026-12-04): «1 de 3» al lado del n
   assert.match(carruselEnPantalla, /posicion=\{posicionDeLaOpcion\(i, total\)\}/);
   // «1 de 3» se ve corto y el lector lee «Opción 1 de 3».
   assert.match(tarjeta, /<Text style=\{estilos\.posicion\} accessibilityLabel=\{contador \?\? posicion\}>/);
-  // Los controles van adentro del marco de la foto, antes de «Ver detalle».
+  // Los controles van adentro del marco de la foto.
   const marco = tarjeta.slice(tarjeta.indexOf('estilos.marcoDeLaFoto'));
-  assert.ok(marco.indexOf('{children}') > 0 && marco.indexOf('{children}') < marco.indexOf('estilos.verDetalle'));
+  assert.ok(marco.indexOf('{children}') > 0 && marco.indexOf('{children}') < marco.indexOf('estilos.empuje'));
   assert.match(HOY, /<View style=\{estilos\.capaDeFlechas\} pointerEvents="box-none">/);
   assert.match(HOY, /capaDeFlechas: \{ position: 'absolute', left: 2, right: 2, top: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' \}/, 'a media altura de la foto');
   assert.match(HOY, /flecha: \{ width: 48, height: 48,/, '48 dp de toque');
