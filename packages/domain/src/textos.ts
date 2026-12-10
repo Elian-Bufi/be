@@ -226,6 +226,22 @@ Podés cambiar la lista o retirar esta autorización cuando quieras, desde «Mis
 Aceptar esta versión no acepta versiones futuras.`;
 
 /**
+ * DL-239 (revisión del PR 396): la propuesta 2 de «Compartir mis hábitos con mis profesionales». Es la 1 **solo con dos
+ * párrafos agregados**, porque la pantalla de los permisos ofrece los hábitos siempre y dice las dos cosas («la mostrada es
+ * la aceptada», 08 §12.2): que incluyen el registro diario (pasos, peso y horas de sueño; DL-209 lo lee con esta misma
+ * autorización) y que vale para lo que la persona cargue después (la autorización es por profesional, no por versión). El
+ * título cambia solo en la versión. Sucede a la 1 y no hereda sus aceptaciones (09 §31.2.6).
+ */
+const HABITOS_COMPARTIDOS_2 = HABITOS_COMPARTIDOS.replace(' — versión propuesta 2026-11', ' — versión propuesta 2026-12').replace(
+  '\n\nQué cambia:',
+  `\n\nTambién incluye tu registro diario: los pasos, el peso y las horas de sueño que cargás día a día.
+
+Vale también para lo que cargues más adelante: si todavía no cargaste nada, cuando lo hagas lo ven los profesionales que elegiste, sin que tengas que autorizarlo de nuevo.
+
+Qué cambia:`,
+);
+
+/**
  * DL-163 D-13, ampliada (WP-TABLERO-ALTA-GAMA TB-52 a TB-56; §3.1 y §3.4): «Compartir con mis profesionales lo de otras
  * áreas». Cada afirmación es lo que hace la implementación: se da por profesional, por área y por nivel (API-RES-02); el
  * plan es la versión activada vigente, como la ve la persona, con su objetivo y lo avanzado (API-RES-06), sin borradores,
@@ -465,6 +481,17 @@ export const CATALOGO_DE_TEXTOS: readonly VersionDeTexto[] = [
     hash: '039e752d5c17f469f640068f246cba10190c5a563ad9b546a05269996b5326ee',
     reemplazaA: null,
   },
+  // DL-239: la propuesta 2, con el registro diario y lo que se cargue después (solo se agregan dos párrafos).
+  {
+    id: 'habitos-compartidos-2026-12-propuesta-2',
+    tipo: 'HABITOS_COMPARTIDOS',
+    titulo: 'Compartir mis hábitos con mis profesionales',
+    finalidad: 'COMPARTIR_HABITOS_CON_PROFESIONALES',
+    vigenteDesde: '2026-12-10T00:00:00.000Z',
+    texto: HABITOS_COMPARTIDOS_2,
+    hash: '57da05c3a1c56a50cd92e59c1ddb266eabbea6583a9ed69daa046bde5cf7b1ac',
+    reemplazaA: 'habitos-compartidos-2026-11-propuesta',
+  },
   {
     id: 'resumenes-compartidos-2026-11-propuesta',
     tipo: 'RESUMENES_COMPARTIDOS',
@@ -529,6 +556,8 @@ export const CATALOGO_DE_TEXTOS: readonly VersionDeTexto[] = [
 export const VERSIONES_PROPUESTAS: ReadonlySet<string> = new Set([
   'evidencia-visual-2026-10-propuesta',
   'habitos-compartidos-2026-11-propuesta',
+  // DL-239: la propuesta 2 de los hábitos.
+  'habitos-compartidos-2026-12-propuesta-2',
   'resumenes-compartidos-2026-11-propuesta',
   'resumenes-compartidos-2026-11-propuesta-2',
   'resumenes-compartidos-2026-11-propuesta-3',
