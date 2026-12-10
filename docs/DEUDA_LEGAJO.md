@@ -11270,6 +11270,23 @@ informe de la revisión. «Son imágenes del cuerpo, el dato más sensible que g
   foto con su texto alternativo y la retirada dicha en texto; colores de los tokens. Una entrada mínima en Antropometría
   («Fotos de chequeo», `vista=fotos`) aparece solo si la persona se las compartió. El informe de la revisión lo puede
   sumar con `useFotosParaComparar` y su botón en `acciones`.
+- **En el informe de revisión** (pedido de Dirección del 2026-12-10: las fotos reales, comparables y con cortina). El
+  proveedor del informe (`FotosDeChequeoParaElInforme`, DL-236) lee los chequeos reales con la misma decisión que
+  API-FCH-05 y 06: el interruptor por profesional, el PDP en algún área y el permiso ACTIVO, con el cerrojo de las fotos.
+  - Sin cualquiera de las tres, es lo mismo que no tener chequeos (punto 2). Registrar un hallazgo con fotos da
+    REPORT_PHOTO_NOT_SHARED, y en la lectura se ve «no disponible».
+  - Una foto borrada dice «foto retirada» (punto 3), nunca otra foto.
+  - Cada ruta que da la lectura (API-INF-05, 06 o 07) queda en la auditoría, una por foto, y cada entrega (API-FCH-07),
+    también.
+  - En el armado, «Fotos» suma un hallazgo con el mismo comparador. Elige la pose, los dos chequeos y si van lado a lado
+    o con la cortina.
+  - En la presentación y en el PDF, las fotos se bajan con la sesión (un blob, que se muestra como data URL) y nunca con
+    `<img src>` contra la API. En la presentación van como las eligió el profesional; en el PDF, lado a lado.
+  - Vencen con su enlace: a los 14 minutos se vuelve a leer el informe.
+  - En el recap no van (DL-237, regla 3).
+  - Lo prueban la integración (`informe-de-revision.int-spec.ts`, con fotos reales), el website
+    (`informe-fotos.test.mjs`) y un recorrido de navegador fuera de la CI (`--solo informeConFotos`), con sus
+    capturas.
 - **Pruebas.** Dominio (`fotos-de-chequeo.test.ts`), integración (`fotos-de-chequeo.int-spec.ts`: apagada no se ve nada,
   el permiso aparte y sin marcar, un profesional sin permiso no recibe nada, retirar corta, borrar borra el archivo, la
   ruta vence, los avisos no llevan fotos, el cierre las borra), website (`fotos-de-chequeo.test.mjs`) y APK
