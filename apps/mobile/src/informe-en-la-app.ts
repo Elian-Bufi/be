@@ -86,39 +86,116 @@ export function lineasDeLaEvidencia(e: EvidenciaLeida): string[] {
 
 // ─── El recap ─────────────────────────────────────────────────────────────────────────────────
 
+/** Un cambio con su signo y su unidad, como en la web: «−1,2 kg»; sin uno de los dos valores o con otra unidad, `null`. */
+export function diferencia(actual: { readonly value: number; readonly unit: string } | null, comparada: { readonly value: number; readonly unit: string } | null): string | null {
+  if (!actual || !comparada || actual.unit !== comparada.unit) return null;
+  const d = Math.round((actual.value - comparada.value) * 10) / 10;
+  if (d === 0) return `0 ${actual.unit}`.trim();
+  return `${d > 0 ? '+' : '−'}${String(Math.abs(d)).replace('.', ',')} ${actual.unit}`.trim();
+}
+
+const valorConUnidad = (v: { readonly value: number; readonly unit: string } | null): string => (v ? `${String(v.value).replace('.', ',')} ${v.unit}` : '—');
+
+/** La base de un cambio del cuerpo: «frente a tu toma del 24 nov.». */
+export const baseDeLaToma = (fecha: string | null, contra: 'PREVIOUS' | 'FIRST'): string =>
+  fecha ? `frente a tu toma del ${fechaCorta(fecha)}` : contra === 'FIRST' ? 'frente a tu primera toma del período' : 'frente a tu toma anterior';
+
+/** «12 de 14 días con registro», siempre con su base. */
+export const textoDeLaConstancia = (c: { readonly count: number; readonly base: number; readonly unit: 'SESSIONS' | 'DAYS' }): string =>
+  `${c.count} de ${c.base} ${c.unit === 'SESSIONS' ? 'sesiones de la agenda' : 'días con registro'}`;
+
+/** Un renglón de antes → después con su cambio. */
+export interface RenglonDelCambio {
+  readonly nombre: string;
+  readonly antesYDespues: string;
+  readonly cambio: string | null;
+}
+
 export type PantallaDelRecap =
   | { readonly tipo: 'portada'; readonly area: string; readonly profesional: string; readonly periodo: string; readonly decision: string }
-  | { readonly tipo: 'hallazgo'; readonly numero: number; readonly frase: string; readonly marcas: readonly MarcaDeLaCinta[]; readonly letras: readonly string[] }
+  | {
+      readonly tipo: 'hallazgo';
+      readonly numero: number;
+      readonly frase: string;
+      readonly marcas: readonly MarcaDeLaCinta[];
+      readonly letras: readonly string[];
+      /** Una figura no se dibuja en el teléfono: va su cambio principal como número enorme, si hay uno a favor. */
+      readonly cambioPrincipal: { readonly cambio: string; readonly medida: string; readonly base: string } | null;
+      /** Las medidas de la figura, solo si el profesional las marcó. */
+      readonly medidas: readonly RenglonDelCambio[];
+    }
+  | { readonly tipo: 'fisico'; readonly cambio: string; readonly medida: string; readonly base: string; readonly renglones: readonly RenglonDelCambio[] }
+  | { readonly tipo: 'fuerza'; readonly renglones: readonly RenglonDelCambio[]; readonly nota: string }
+  | { readonly tipo: 'constancia'; readonly cuenta: number; readonly base: number; readonly texto: string; readonly antes: string | null }
   | { readonly tipo: 'lo-que-sigue'; readonly fecha: string | null; readonly texto: string };
 
 /** El tamaño real de cada imagen (RD-05): historia 9:16 o carrusel 4:5. */
 export const TAMANO_DEL_RECAP = { STORY_9_16: { ancho: 1080, alto: 1920 }, CAROUSEL_4_5: { ancho: 1080, alto: 1350 } } as const;
 
+/** El cambio principal del progreso físico: el primero que va a favor, con su base. Sin eso, `null`. */
+export function cambioPrincipal(informe: InformeParaLasSalidas): { readonly cambio: string; readonly medida: string; readonly base: string } | null {
+  const f = informe.progress.physical;
+  if (!f || f.availability !== 'AVAILABLE') return null;
+  const m = f.measures.find((x) => x.achievement && diferencia(x.current, x.compared) !== null);
+  if (!m) return null;
+  return { cambio: diferencia(m.current, m.compared)!, medida: nombreCortoDeMetrica(m.key), base: baseDeLaToma(f.comparedTake?.date ?? null, f.against) };
+}
+
 /**
- * Las pantallas del recap, en el orden de RD-05: la portada, un hallazgo elegido por pantalla (con su frase o, sin ella, su
- * título) y lo que sigue. Sin hallazgos elegidos, no hay recap.
+ * Las pantallas del recap, en el orden de RD-05 y de la web: la portada, hasta tres hallazgos elegidos (con su frase o su
+ * título), las pantallas de progreso que marcó el profesional (solo con lo que va a favor del objetivo: lo demás no se
+ * ofrece como logro) y lo que sigue. Sin hallazgos ni progreso, no hay recap.
  */
 export function pantallasDelRecap(informe: InformeParaLasSalidas): PantallaDelRecap[] {
-  if (informe.recap.items.length === 0) return [];
   const area = informe.area === 'NUTRITION' ? 'Nutrición' : 'Entrenamiento';
-  const hallazgos = informe.recap.items
-    .map((item) => {
-      const h = informe.findings.find((f) => f.number === item.finding);
-      if (!h) return null;
-      return {
-        tipo: 'hallazgo' as const,
-        numero: h.number,
-        frase: item.phrase?.trim() || h.title,
-        marcas: marcasDeLaCinta(periodoDelHallazgo(h, informe), h.signals),
-        letras: h.signals.map((s) => s.letter),
-      };
-    })
-    .filter((p): p is NonNullable<typeof p> => p !== null);
-  // Si ningún hallazgo elegido existe en el informe, no hay recap.
-  if (hallazgos.length === 0) return [];
+  const principal = cambioPrincipal(informe);
+  const hallazgos: PantallaDelRecap[] = [];
+  for (const item of informe.recap.items.slice(0, 3)) {
+    const h = informe.findings.find((f) => f.number === item.finding);
+    if (!h) continue;
+    const e = h.evidence;
+    hallazgos.push({
+      tipo: 'hallazgo',
+      numero: h.number,
+      frase: item.phrase?.trim() || h.title,
+      marcas: marcasDeLaCinta(periodoDelHallazgo(h, informe), h.signals),
+      letras: h.signals.map((s) => s.letter),
+      cambioPrincipal: e.kind === 'FIGURE' ? principal : null,
+      medidas: e.kind === 'FIGURE' && informe.recap.includeMeasures ? e.measures.map((m) => ({ nombre: nombreCortoDeMetrica(m.key), antesYDespues: `${valorConUnidad(m.compared)} → ${valorConUnidad(m.current)}`, cambio: diferencia(m.current, m.compared) })) : [],
+    });
+  }
+  const progreso: PantallaDelRecap[] = [];
+  const p = informe.progress;
+  const fisicas = p.physical?.availability === 'AVAILABLE' ? p.physical.measures.filter((m) => m.achievement && diferencia(m.current, m.compared) !== null) : [];
+  if (p.physical && fisicas.length > 0) {
+    const [m] = fisicas;
+    progreso.push({
+      tipo: 'fisico',
+      cambio: diferencia(m!.current, m!.compared)!,
+      medida: nombreCortoDeMetrica(m!.key),
+      base: baseDeLaToma(p.physical.comparedTake?.date ?? null, p.physical.against),
+      renglones: fisicas.slice(0, 3).map((x) => ({ nombre: nombreCortoDeMetrica(x.key), antesYDespues: `${valorConUnidad(x.compared)} → ${valorConUnidad(x.current)}`, cambio: diferencia(x.current, x.compared) })),
+    });
+  }
+  const fuerza = p.strength?.availability === 'AVAILABLE' ? p.strength.exercises.filter((x) => x.achievement) : [];
+  if (p.strength && fuerza.length > 0) {
+    const metrica = p.strength.metric;
+    const valor = (s: (typeof fuerza)[number]['first']) => (s ? `${String(metrica === 'LOAD' ? s.load : (s.estimated1rm ?? s.load)).replace('.', ',')} ${s.unit}` : '—');
+    progreso.push({
+      tipo: 'fuerza',
+      renglones: fuerza.slice(0, 4).map((x) => ({ nombre: x.name ?? 'Ejercicio', antesYDespues: `${valor(x.first)} → ${valor(x.last)}`, cambio: null })),
+      nota: metrica === 'LOAD' ? 'La mejor serie de la primera y de la última sesión.' : 'El máximo estimado de la primera y de la última sesión.',
+    });
+  }
+  const c = p.consistency;
+  if (c && c.availability === 'AVAILABLE' && c.achievement) {
+    progreso.push({ tipo: 'constancia', cuenta: c.count, base: c.base, texto: textoDeLaConstancia(c), antes: c.previous ? `Antes, ${c.previous.count} de ${c.previous.base}.` : null });
+  }
+  if (hallazgos.length === 0 && progreso.length === 0) return [];
   return [
     { tipo: 'portada', area, profesional: informe.author.name, periodo: `Del ${fechaCorta(informe.period.start)} al ${fechaCorta(informe.period.end)}`, decision: ETIQUETA_DE_RESULTADO[informe.decision.result] },
     ...hallazgos,
+    ...progreso,
     { tipo: 'lo-que-sigue', fecha: informe.decision.nextAction.nextReviewAt ? fechaCorta(informe.decision.nextAction.nextReviewAt) : null, texto: informe.decision.nextAction.description },
   ];
 }

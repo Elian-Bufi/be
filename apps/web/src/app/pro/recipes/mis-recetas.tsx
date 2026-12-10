@@ -17,7 +17,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Ayuda, AvisoFlotante } from '../../../components/ayuda';
 import { Cargando, ErrorConReintento, VerMas } from '../../../components/estados';
-import { Aviso } from '../../../components/formulario';
+import { Aviso, Campo } from '../../../components/formulario';
 import { Pestanas } from '../../../components/pestanas';
 import { api } from '../../../lib/api';
 import { cambiarLaDireccion } from '../../../lib/direccion';
@@ -28,6 +28,9 @@ import { tomarLaImagenSinCargar, type ImagenPendiente } from './cargar-la-imagen
 import { EditorDeReceta } from './editor-de-receta';
 import { AvisoDeLaImagenSinCargar, ImagenGuardada } from './imagen-de-receta';
 import { DetalleDelRecetario, QueEsElRecetario, RecetarioDeBe } from './recetario-de-be';
+import { FiltrosDeRecetas } from './filtros-de-recetas';
+import { claveDeLaConsulta, consultaDeLosFiltros, cuantosFiltros, filtrosDeLaDireccion, parametrosDeLosFiltros } from './filtros-de-recetas-reglas';
+import { COPY_ELEGIR_RECETA } from '../advisees/nutrition/recetas-para-elegir';
 import { EsperandoSesion } from '../../../lib/sesion';
 
 type Vista = 'propias' | 'recetario';
@@ -38,6 +41,25 @@ export function MisRecetas() {
   const nueva = parametros.get('nueva') === '1';
   const vista: Vista = parametros.get('vista') === 'recetario' ? 'recetario' : 'propias';
   const ruta = usePathname();
+  // DL-238: los filtros viven en la dirección (al volver de una receta siguen puestos); el buscador escribe con una pausa.
+  const enLaDireccion = parametros.toString();
+  const { filtros, texto: textoDeLaDireccion } = useMemo(() => filtrosDeLaDireccion(new URLSearchParams(enLaDireccion)), [enLaDireccion]);
+  const [texto, setTexto] = useState(textoDeLaDireccion);
+  const consultaDeFiltros = consultaDeLosFiltros(filtros, textoDeLaDireccion);
+  const ponerFiltros = useCallback(
+    (f: typeof filtros, t: string) => {
+      const consulta = [vista === 'recetario' ? 'vista=recetario' : '', consultaDeLosFiltros(f, t)].filter(Boolean).join('&');
+      cambiarLaDireccion(consulta ? `${ruta}?${consulta}` : ruta);
+    },
+    [ruta, vista],
+  );
+  useEffect(() => {
+    if (texto === textoDeLaDireccion) return;
+    const t = window.setTimeout(() => ponerFiltros(filtros, texto), 300);
+    return () => window.clearTimeout(t);
+  }, [texto, textoDeLaDireccion, filtros, ponerFiltros]);
+  const parametrosDeLaApi = useMemo(() => parametrosDeLosFiltros(filtros, textoDeLaDireccion, vista === 'recetario' ? 'name' : 'recent'), [filtros, textoDeLaDireccion, vista]);
+  const claveDeLaLista = claveDeLaConsulta(parametrosDeLaApi);
   const deVuelta = [vista === 'recetario' ? 'vista=recetario' : '', recetaId ? `receta=${recetaId}` : ''].filter(Boolean).join('&');
   const { token, sesionPerdida, yo, cargarYo } = useEspacioProfesional(deVuelta ? `/pro/recipes?${deVuelta}` : '/pro/recipes');
   const [aviso, setAviso] = useState<string | null>(null);
@@ -57,17 +79,31 @@ export function MisRecetas() {
       () =>
         token && listo && !recetaId && !nueva && vista === 'propias'
           ? (cursor?: string) =>
-              api.listarRecetas(token, cursor ? { cursor } : {}).then((r) => {
+              api.listarRecetas(token, { ...parametrosDeLaApi, ...(cursor ? { cursor } : {}) }).then((r) => {
                 if (!r.ok && r.tipo === 'API' && r.codigo === 'ACTION_FORBIDDEN') setSinArea(true);
                 return r;
               })
           : null,
-      [token, listo, recetaId, nueva, vista],
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [token, listo, recetaId, nueva, vista, claveDeLaLista],
     ),
     sesionPerdida,
   );
   // La receta abierta vive en la dirección: se cambia sin pedido al servidor, como en la ficha (bloque 3).
-  const ir = useCallback((consulta: string) => cambiarLaDireccion(consulta ? `${ruta}?${consulta}` : ruta, { agregarAlHistorial: true }), [ruta]);
+  // Los filtros viajan con cada paso (abrir una receta y volver): `consultaDeFiltros` se suma a lo que se pide.
+  const ir = useCallback(
+    (consulta: string) => {
+      const completa = [consulta, consultaDeFiltros].filter(Boolean).join('&');
+      cambiarLaDireccion(completa ? `${ruta}?${completa}` : ruta, { agregarAlHistorial: true });
+    },
+    [ruta, consultaDeFiltros],
+  );
+  const filtrosDeLaPagina = (
+    <div className="filtros-de-la-pagina" data-filtros-de-la-pagina>
+      <Campo id="buscar-receta-en-la-pagina" type="search" autoComplete="off" etiqueta={vista === 'recetario' ? COPY_RECETARIO.buscar : COPY_ELEGIR_RECETA.buscar} ayuda="Por su nombre: cada palabra, en cualquier orden. No importan las tildes." value={texto} onChange={(e) => setTexto(e.target.value)} data-buscar-receta-en-la-pagina />
+      <FiltrosDeRecetas valor={filtros} onCambiar={(f) => ponerFiltros(f, texto)} token={token ?? ''} sesionPerdida={sesionPerdida} />
+    </div>
+  );
 
   if (!token) return <EsperandoSesion />;
   if (yo.tipo === 'cargando') return <Cargando forma="tarjeta" filas={3} />;
@@ -107,7 +143,10 @@ export function MisRecetas() {
         { clave: 'recetario', texto: COPY_RECETARIO.recetarioDeBe, icono: 'plantillas' },
       ]}
       actual={vista}
-      href={(c) => (c === 'recetario' ? `${ruta}?vista=recetario` : ruta)}
+      href={(c) => {
+        const consulta = [c === 'recetario' ? 'vista=recetario' : '', consultaDeFiltros].filter(Boolean).join('&');
+        return consulta ? `${ruta}?${consulta}` : ruta;
+      }}
     />
   );
 
@@ -127,7 +166,8 @@ export function MisRecetas() {
               </h2>
               <QueEsElRecetario />
             </div>
-            <RecetarioDeBe token={token} sesionPerdida={sesionPerdida} onAbrir={(id) => ir(`vista=recetario&receta=${encodeURIComponent(id)}`)} onCopiada={alCopiar} />
+            {filtrosDeLaPagina}
+            <RecetarioDeBe token={token} sesionPerdida={sesionPerdida} parametros={parametrosDeLaApi} onAbrir={(id) => ir(`vista=recetario&receta=${encodeURIComponent(id)}`)} onCopiada={alCopiar} />
           </section>
         )}
       </div>
@@ -149,7 +189,7 @@ export function MisRecetas() {
             setAviso(texto);
             setImagenPendiente(imagen.tipo === 'pendiente' ? imagen.pendiente : null);
             setMontaje((n) => n + 1);
-            if (r.recipeId !== recetaId) cambiarLaDireccion(`${ruta}?receta=${encodeURIComponent(r.recipeId)}`);
+            if (r.recipeId !== recetaId) cambiarLaDireccion(`${ruta}?${[`receta=${encodeURIComponent(r.recipeId)}`, consultaDeFiltros].filter(Boolean).join('&')}`);
           }}
         />
       </>
@@ -180,11 +220,12 @@ export function MisRecetas() {
             {COPY_RECETAS.nuevaReceta}
           </button>
         </div>
+        {filtrosDeLaPagina}
         {lista.estado.tipo === 'cargando' ? <Cargando forma="tarjeta" filas={3} /> : null}
         {lista.estado.tipo === 'error' ? <ErrorConReintento onReintentar={() => void lista.recargar()} /> : null}
         {lista.estado.tipo === 'listo' ? (
           lista.estado.items.length === 0 ? (
-            <p>{COPY_RECETAS.sinRecetas}</p>
+            <p>{cuantosFiltros(filtros) > 0 || textoDeLaDireccion ? COPY_ELEGIR_RECETA.ningunaConFiltros : COPY_RECETAS.sinRecetas}</p>
           ) : (
             <ul className="lista lista--recetas">
               {lista.estado.items.map((r) => (

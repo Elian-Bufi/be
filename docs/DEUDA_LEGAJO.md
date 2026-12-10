@@ -11439,12 +11439,17 @@ guardar o compartir las imágenes del recap que configuró el profesional.
   persona; en el teléfono alcanzan dos módulos de Expo y el mismo armado de pantallas (`informe-en-la-app.ts`).
 - Las pantallas: la portada, un hallazgo elegido por pantalla (con su frase o su título) y «Lo que sigue». Fondo navy con
   resplandores y grano, tarjetas de vidrio, una idea por pantalla y, en las historias, nada en los 250 px de arriba ni de
-  abajo. Sin fotos ni medidas del cuerpo, y sin las pantallas de progreso.
+  abajo. Sin fotos.
+- **El progreso y las medidas (9/12, como la web del PR 385):** las pantallas de progreso que marcó el profesional (lo
+  físico, la fuerza y la constancia), solo con lo que va a favor del objetivo: el número enorme con degradado y su base
+  («frente a tu toma del …»), los renglones de antes → después con su cambio, y la constancia como «12/14» con su base.
+  Un hallazgo de la figura no dibuja la silueta en el teléfono: lleva el cambio principal como número enorme y, si el
+  profesional marcó las medidas, sus renglones.
 
 **A ratificar por Dirección.**
 1. La cinta del período como gráfico compacto en la app, sin los valores de cada día.
 2. El recap hecho en el teléfono, una imagen por vez en el menú de compartir.
-3. Que el recap de la app no lleve fotos, medidas ni progreso por ahora.
+3. Que el recap de la app no lleve fotos, y que la figura vaya como su cambio principal (sin la silueta).
 
 ## DL-238 — Los filtros al elegir recetas y el tipo de comida de una receta
 
@@ -11491,8 +11496,12 @@ sin filtrar, las que más usa el profesional arriba.
 2. La clasificación de las 150 recetas del Recetario de BE (`clasificacion.csv`).
 3. «Las que más usa» = cuántas personas tienen la receta en la versión vigente de su plan con ese profesional.
 4. El tipo con que arranca el filtro, por el nombre de la comida.
-5. El buscador de «Mis recetas» y la vista del Recetario en `/pro/recipes` todavía no muestran los filtros (comparten la
-   lectura, no la pieza): queda para después.
+5. Los filtros en la dirección de `/pro/recipes`.
+
+**Los filtros en `/pro/recipes` (2026-12-09, rama `nutricion/filtros-en-recetas`).** «Mis recetas» y el Recetario de BE muestran
+el mismo buscador (por palabras) y la misma pieza de filtros que el cajón del plan. Los filtros viven en la dirección, con
+parámetros simples (`q`, `tipo`, `contiene` y `sin` con su nombre, `proteina`, `kcal-desde`, `kcal-hasta` y
+`orden=siempre`): abrir una receta, volver, cambiar de pestaña o recargar los conserva.
 
 ---
 
@@ -11501,7 +11510,7 @@ sin filtrar, las que más usa el profesional arriba.
 **Prioridad:** alta (pedido de Dirección del 2026-12-10) · DL-176 (compartir: la familia CMP y la pantalla única) ·
 DL-125 (la evidencia visual, 08 §12.4) · DL-165 D-9 (los hábitos y el registro diario) · DL-235 (las fotos de chequeo) ·
 10-B04 (aceptar el vínculo es un toque aparte) · Ley 25.326 art. 5 · **Estado:** programada en `app/permisos-juntos`,
-apilada sobre `app/fotos-de-chequeo`, sin integrar · a ratificar por Dirección.
+sobre main (con DL-235 ya integrada), sin integrar · a ratificar por Dirección.
 
 **Qué pidió Dirección.** Que todos los permisos del vínculo estén juntos, en un flujo corto e intuitivo, justo después de
 aceptar al profesional; que se diga qué pasa si no se dan; y que lo de los formularios se pueda aceptar antes de que el
