@@ -11338,12 +11338,17 @@ guardar o compartir las imágenes del recap que configuró el profesional.
   persona; en el teléfono alcanzan dos módulos de Expo y el mismo armado de pantallas (`informe-en-la-app.ts`).
 - Las pantallas: la portada, un hallazgo elegido por pantalla (con su frase o su título) y «Lo que sigue». Fondo navy con
   resplandores y grano, tarjetas de vidrio, una idea por pantalla y, en las historias, nada en los 250 px de arriba ni de
-  abajo. Sin fotos ni medidas del cuerpo, y sin las pantallas de progreso.
+  abajo. Sin fotos.
+- **El progreso y las medidas (9/12, como la web del PR 385):** las pantallas de progreso que marcó el profesional (lo
+  físico, la fuerza y la constancia), solo con lo que va a favor del objetivo: el número enorme con degradado y su base
+  («frente a tu toma del …»), los renglones de antes → después con su cambio, y la constancia como «12/14» con su base.
+  Un hallazgo de la figura no dibuja la silueta en el teléfono: lleva el cambio principal como número enorme y, si el
+  profesional marcó las medidas, sus renglones.
 
 **A ratificar por Dirección.**
 1. La cinta del período como gráfico compacto en la app, sin los valores de cada día.
 2. El recap hecho en el teléfono, una imagen por vez en el menú de compartir.
-3. Que el recap de la app no lleve fotos, medidas ni progreso por ahora.
+3. Que el recap de la app no lleve fotos, y que la figura vaya como su cambio principal (sin la silueta).
 
 ## DL-238 — Los filtros al elegir recetas y el tipo de comida de una receta
 
