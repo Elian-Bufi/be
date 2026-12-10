@@ -13174,11 +13174,214 @@ input[type='checkbox'].casilla-de-be:disabled {
   margin-top: 0.6rem;
 }
 
-/* A 1440 la escena queda en 880 px y los datos en 448, como la maqueta. A 1280 los datos se angostan (hasta 320) para que
-   la escena no baje de 832: la primera columna es la escena más el relleno y el borde de su tarjeta (866 px). */
-@container carga (min-width: 75.125rem) {
-  .carga-de-la-toma__cuerpo {
-    grid-template-columns: minmax(54.125rem, 1fr) minmax(20rem, 28rem);
+/* ─── DL-240 (críticas 8 a 10 de Elián, 10/12): el método manda ─────────────────────────────────────────────────────── */
+.metodo-de-la-toma {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.6rem;
+}
+
+.metodo-de-la-toma__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+}
+
+.metodo-de-la-toma__cabecera h3,
+.metodo-de-la-toma__cabecera p {
+  margin: 0;
+}
+
+.metodo-de-la-toma__tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tarjeta-de-metodo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  width: 100%;
+  height: 100%;
+  min-height: 11rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tarjeta-de-metodo[aria-pressed='true'] {
+  border: 2px solid var(--boton-fondo);
+}
+
+.tarjeta-de-metodo:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.tarjeta-de-metodo__cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.tarjeta-de-metodo__nombre {
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.tarjeta-de-metodo__marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--boton-fondo);
+  color: var(--boton-texto);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.tarjeta-de-metodo__rotulo {
+  margin-top: 0.25rem;
+  color: var(--tenue);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tarjeta-de-metodo__texto {
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.metodo-de-la-toma__otros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.88rem;
+}
+
+.metodo-de-la-toma__otros .boton[aria-pressed='true'] {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.taller-de-la-carga__del-metodo {
+  margin: 0 0 0 auto;
+  font-size: 0.9rem;
+}
+
+.texto-de-aviso {
+  color: var(--aviso-texto);
+  font-weight: 600;
+}
+
+.pildora-de-aviso {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--aviso-borde);
+  border-radius: 999px;
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.medicion-de-la-carga--falta .medicion-de-la-carga__valor {
+  border: 2px solid var(--aviso-borde);
+}
+
+.medicion-de-la-carga--falta .pildora-de-aviso {
+  margin-left: 0.4rem;
+}
+
+.lo-que-vas-a-obtener {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.lo-que-vas-a-obtener h3 {
+  margin: 0;
+}
+
+.lo-que-vas-a-obtener__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  column-gap: 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lo-que-vas-a-obtener__lista li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  border-top: 1px solid var(--borde);
+}
+
+.lo-que-vas-a-obtener__listo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--exito);
+  font-weight: 600;
+}
+
+.lo-que-vas-a-obtener__ajustar > summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  color: var(--enlace);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.carga-de-la-toma__alcanza {
+  margin: 0;
+  color: var(--tenue);
+  font-size: 0.9rem;
+}
+
+/* DL-240 (crítica 9): sin reparto del peso, qué le falta a la última toma y el botón para ir a ella. */
+.falta-para-repartir {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+.falta-para-repartir p {
+  margin: 0;
+}
+
+.ra-vacio [data-falta-para-repartir] + .boton {
+  margin-top: 0.5rem;
+}
+
+/* DL-240 (crítica 8, 10/12): la figura a todo el ancho; debajo, «Fuera de la figura» y «Datos de la toma» lado a lado. */
+@container carga (min-width: 48rem) {
+  .carga-de-la-toma__datos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

@@ -88,7 +88,7 @@ import { CLAVES_CON_SITIO, tomasDeLaComposicion } from '../anthropometry/silueta
 import { enLaDireccion, SiluetaDeLasTomas, type HrefDeAntropometria } from '../anthropometry/silueta-de-las-tomas-en-pantalla';
 import { semanasDeNutricion } from '../graficos/cruces/semanas-de-nutricion';
 import { repartoDelObjetivo, proporcionDeclarada } from '../nutrition/macros-del-objetivo';
-import { composicionDe, laUltimaToma, METRICAS_DE_LA_COMPOSICION, pesosDeLasTomas, repartoDe, type TomaDeLaComposicion } from './composicion';
+import { composicionDe, laUltimaToma, loQueLeFaltaParaRepartir, METRICAS_DE_LA_COMPOSICION, METRICAS_DEL_REPARTO, pesosDeLasTomas, repartoDe, textoDeLoQueLeFalta, type TomaDeLaComposicion } from './composicion';
 import { useLecturaDeLaComposicion } from './composicion-en-pantalla';
 import { razonDeFalla, useLectura, useSeguimiento } from './contexto';
 import { useDisponibles, type Disponibles } from './series';
@@ -1446,7 +1446,7 @@ function FuerzaEstimada({
  * Lo que pide la tarjeta de Antropometría en su única lectura: el peso y las masas, las medidas de los pares (TB-50) y,
  * desde RR-31, los perímetros y los pliegues con sitio en la figura.
  */
-const METRICAS_DE_LA_TARJETA: readonly string[] = [...new Set([...METRICAS_DE_LA_COMPOSICION, ...METRICAS_DE_LA_EVOLUCION, ...CLAVES_CON_SITIO])];
+const METRICAS_DE_LA_TARJETA: readonly string[] = [...new Set([...METRICAS_DE_LA_COMPOSICION, ...METRICAS_DE_LA_EVOLUCION, ...CLAVES_CON_SITIO, ...METRICAS_DEL_REPARTO])];
 
 const COLOR_DE_LA_PARTE = { grasa: '--vg-grasa', musculo: '--vg-musc', libre: '--vg-musc', resto: '--vg-resto' } as const;
 
@@ -1690,7 +1690,7 @@ function ContenidoDeAntropometria({
             </table>
           </>
         ) : (
-          <p className="vg-nota">{enOrden.length > 0 ? 'Ninguna toma del período tiene un método que reparta el peso.' : 'Sin tomas en el período.'}</p>
+          <FaltaParaRepartir tomas={enOrden} fecha={fecha} onAbrirToma={onAbrirToma} />
         )}
       </div>
       <BandaDeAntropometria repartidas={repartidas} eje={eje} geo={geo} />
@@ -2077,4 +2077,18 @@ function AdjuntoDeEntrenamiento({ chart, eje }: { chart: GraficoDeLaRevision; ej
   if (lectura.tipo === 'sin-acceso' || !semanas) return <p className="tenue">Entrenamiento no está disponible con tu acceso actual.</p>;
   if (chart === 'TRAINING_SETS_BY_ZONE') return <AnilloDeLasZonas datos={lectura.datos} />;
   return <BandaDeEntrenamiento semanas={semanas} eje={eje} corte={null} />;
+}
+
+/** DL-240 (crítica 9): sin reparto, qué le falta a la última toma y un botón para ir a ella. */
+function FaltaParaRepartir({ tomas, fecha, onAbrirToma }: { tomas: readonly TomaDeLaComposicion[]; fecha: (c: string) => string; onAbrirToma: (evaluationId: string) => void }) {
+  const falta = loQueLeFaltaParaRepartir(tomas);
+  if (!falta) return <p className="vg-nota">Sin tomas en el período.</p>;
+  return (
+    <div className="vg-nota falta-para-repartir" data-falta-para-repartir>
+      <p>{textoDeLoQueLeFalta(falta, fecha)}</p>
+      <button type="button" className="boton boton--secundario boton--compacto" onClick={() => onAbrirToma(falta.evaluacionId)}>
+        Ir a la toma
+      </button>
+    </div>
+  );
 }

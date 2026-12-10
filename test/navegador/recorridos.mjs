@@ -2935,7 +2935,31 @@ async function resultadosAntropometricos({ p, d, salida }) {
 
   // ── Antes de medir ──
   await p.goto(`${base}&vista=preparacion&metodos=ninguno`, { waitUntil: 'networkidle2' });
-  // Sin ningún método elegido, la lista viene abierta.
+  // DL-240: el método manda. Cuatro tarjetas con «Medís · N» y «Te da»; elegir el Perfil ISAK completo pide todo lo suyo,
+  // con el contador y lo que falta en ámbar, y «Lo que vas a obtener» dice qué falta para cada cálculo.
+  await hidratado(p, '[data-paquete="perfil-isak"]');
+  assert.deepEqual(await p.$$eval('.tarjeta-de-metodo', (xs) => xs.map((x) => x.dataset.paquete)), ['basico', 'isak-6-pliegues', 'isak-8-pliegues', 'perfil-isak']);
+  assert.match(await p.$eval('[data-paquete="isak-6-pliegues"]', (e) => e.innerText), /MEDÍS · 8[\s\S]*TE DA[\s\S]*Yuhasz-Carter/i);
+  await clic(p, '[data-paquete="perfil-isak"]');
+  await p.waitForFunction(() => document.querySelector('[data-paquete="perfil-isak"]')?.getAttribute('aria-pressed') === 'true', { timeout: ESPERA });
+  await elemento(p, '[data-cuenta-del-metodo]');
+  assert.match(await p.$eval('[data-cuenta-del-metodo]', (e) => e.innerText), /^0 de \d+ medidas del método · faltan \d+/);
+  assert.ok((await p.$$eval('[data-falta="si"]', (xs) => xs.length)) > 0, 'lo que falta, marcado');
+  assert.equal(await p.$eval('[data-lo-que-vas-a-obtener] [data-programa="kerr-5c"]', (e) => e.dataset.listo), 'no');
+  assert.match(await p.$eval('[data-cuanto-alcanza]', (e) => e.innerText), /Al registrar se calcula lo que alcanza: 0 de 9/);
+  await p.type('#ant-valor-peso', '77');
+  await p.type('#ant-valor-talla', '176');
+  await p.waitForFunction(() => document.querySelector('[data-lo-que-vas-a-obtener] [data-programa="imc"]')?.dataset.listo === 'si', { timeout: ESPERA });
+  // El orden de la crítica 8: el método, la figura, «Fuera de la figura» y «Datos de la toma», y lo que vas a obtener.
+  const orden = await p.evaluate(() => ['[data-metodo-de-la-toma]', '.taller-de-la-carga', '#titulo-fuera-de-la-figura', '#titulo-datos-de-la-toma', '[data-lo-que-vas-a-obtener]'].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top + window.scrollY)));
+  assert.deepEqual([...orden].sort((a, b) => a - b), orden, `el orden de la toma: ${orden}`);
+  assert.equal(await p.$eval('[data-registrar-la-toma]', (e) => e.className.includes('boton--primario')), true, '«Registrar la toma» es el principal');
+  await enLosDosTemas(p, salida, 'ar-toma-por-metodo');
+
+  await p.goto(`${base}&vista=preparacion&metodos=ninguno`, { waitUntil: 'networkidle2' });
+  // «Ajustar cálculos», plegado: la elección por cálculo de antes.
+  await hidratado(p, '.lo-que-vas-a-obtener__ajustar > summary');
+  await clic(p, '.lo-que-vas-a-obtener__ajustar > summary');
   await hidratado(p, '[data-opcion-de-metodo="jackson-pollock-7"]');
   await clic(p, '[data-opcion-de-metodo="jackson-pollock-7"]');
   await elemento(p, '[data-metodo-elegido="jackson-pollock-7"]');

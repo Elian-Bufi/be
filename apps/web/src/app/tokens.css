@@ -51,6 +51,11 @@
   --error-fondo: #fff4f0;
   --exito: #0f7640;
   --exito-fondo: #eef8f2;
+  /* DL-240 (crítica 8, 10/12): lo que falta para un cálculo, en ámbar: el texto y la píldora, a 4,5:1; el borde de un
+     campo que falta, a 3:1 sobre la superficie. */
+  --aviso-texto: #6b4200;
+  --aviso-fondo: #fff6e0;
+  --aviso-borde: #b07c00;
   /* Encabezado de marca: azul profundo en los dos temas (Azul noche redefine los dos fondos) */
   --encabezado-fondo: #011325;
   --encabezado-fondo-2: #052238;
@@ -313,6 +318,9 @@
   --error-fondo: #3b1a25;
   --exito: #6ee7b7;
   --exito-fondo: #0b3a3a;
+  --aviso-texto: #ffd27a;
+  --aviso-fondo: #3a2c0a;
+  --aviso-borde: #e0a100;
   /* La escena de la carga sobre navy. El maniquí sigue siendo claro: el sitio y la guía son un azul que llega a 3:1
      contra los dos (el cian de la maqueta no se ve sobre el cuerpo). */
   --escena: #0a2c47;

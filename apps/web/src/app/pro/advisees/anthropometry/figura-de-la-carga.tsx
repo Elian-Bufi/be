@@ -26,6 +26,8 @@ export interface CampoDeLaCarga {
   readonly unidad: string;
   readonly conDato: boolean;
   readonly error: string | null;
+  /** DL-240: el método elegido lo pide y todavía no tiene dato: se marca en ámbar. */
+  readonly falta?: boolean;
 }
 
 export const idDelValor = (clave: string) => `ant-valor-${clave}`;
@@ -57,10 +59,11 @@ export function CampoDeMedicion({
   const id = idDelValor(m.clave);
   const describe = [m.unidades.length === 1 ? `${id}-unidad` : null, campo.error ? `${id}-error` : null].filter(Boolean).join(' ');
   return (
-    <div className={`medicion-de-la-carga${activa ? ' medicion-de-la-carga--activa' : ''}`} data-fila={m.clave}>
+    <div className={`medicion-de-la-carga${activa ? ' medicion-de-la-carga--activa' : ''}${campo.falta ? ' medicion-de-la-carga--falta' : ''}`} data-fila={m.clave} data-falta={campo.falta ? 'si' : undefined}>
       <label htmlFor={id} className="medicion-de-la-carga__nombre">
         {nombreCortoDelCampo(m)}
         {posterior ? <span className="medicion-de-la-carga__posterior">{C.laminaPosterior}</span> : null}
+        {campo.falta ? <span className="pildora-de-aviso">Falta</span> : null}
       </label>
       <input
         id={id}
