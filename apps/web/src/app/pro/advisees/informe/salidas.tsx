@@ -9,7 +9,9 @@
  *   «Descargar PDF» abre el diálogo de impresión, donde se guarda como PDF;
  * - **el recap** (tablero 11, RD-05), en `recap.tsx`.
  * Lo que la lectura trae «no disponible» se dibuja así, nunca con otro dato en su lugar; las notas propias nunca llegan.
- * La figura es la silueta de las tomas (`SiluetaDeLasTomas`), no una tabla sola. Las fotos de chequeo dejan su lugar listo.
+ * La figura es la silueta de las tomas (`SiluetaDeLasTomas`), no una tabla sola. Las fotos de chequeo (pedido de Dirección
+ * del 2026-12-10) van en la presentación (lado a lado o con la cortina, como las eligió el profesional) y en el PDF (lado a
+ * lado), bajadas con la sesión (`fotos-del-informe.tsx`); en el recap no (DL-237, regla 3).
  */
 import { Enlace } from '../../../../components/enlace';
 import { nombreCortoDeMetrica, todasLasPaginas, type EvidenciaLeida, type HallazgoLeido, type InformeParaLasSalidas } from '@be/domain';
@@ -46,6 +48,7 @@ import {
   tituloDeLaPortada,
   valorConUnidad,
 } from './salidas-reglas';
+import { FotosDelHallazgo, ProveedorDeFotosDelInforme } from './fotos-del-informe';
 import './salidas.css';
 
 const Recap = dynamic(() => import('./recap').then((m) => m.Recap), { ssr: false, loading: () => <Cargando forma="tarjeta" que="el recap" /> });
@@ -69,9 +72,10 @@ export function SalidasDelInforme() {
   const { delAsesorado } = useNombres();
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
 
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (silencioso = false) => {
     if (!token || yo.tipo !== 'listo') return;
-    setEstado({ tipo: 'cargando' });
+    // Al volver a leer porque vencieron las rutas de las fotos, sin la pantalla de «Cargando».
+    if (!silencioso) setEstado({ tipo: 'cargando' });
     const [r, vinculos] = await Promise.all([api.informeParaLasSalidas(token, reviewId), todasLasPaginas((f) => api.consultarVinculos(token, { cursor: f.cursor }))]);
     if (sesionPerdida(r) || sesionPerdida(vinculos)) return;
     if (!r.ok) return setEstado(r.tipo === 'API' && r.codigo === 'RESOURCE_NOT_FOUND' ? { tipo: 'no-disponible' } : { tipo: 'error', reintentar: () => void leer() });
@@ -82,6 +86,7 @@ export function SalidasDelInforme() {
   useEffect(() => {
     void leer();
   }, [leer]);
+  const releer = useCallback(() => void leer(true), [leer]);
 
   if (estado.tipo === 'cargando') return <Cargando forma="tarjeta" que="el informe" />;
   if (estado.tipo === 'no-disponible')
@@ -98,9 +103,12 @@ export function SalidasDelInforme() {
     );
   const l = estado.lectura;
   const volver = `/pro/advisees/${l.informe.area === 'NUTRITION' ? 'nutrition' : 'training'}?id=${encodeURIComponent(l.informe.adviseeId)}`;
-  if (salida === 'pdf') return <InformeEnPdf lectura={l} volver={volver} />;
   if (salida === 'recap') return <Recap lectura={l} volver={volver} />;
-  return <Presentacion lectura={l} volver={volver} />;
+  return (
+    <ProveedorDeFotosDelInforme token={l.token} informe={l.informe} releer={releer}>
+      {salida === 'pdf' ? <InformeEnPdf lectura={l} volver={volver} /> : <Presentacion lectura={l} volver={volver} />}
+    </ProveedorDeFotosDelInforme>
+  );
 }
 
 // ─── Piezas compartidas ──────────────────────────────────────────────────────────────────────────
@@ -208,22 +216,6 @@ function TablaDeCambios({ lectura, evidencia: e }: { lectura: Lectura; evidencia
         })}
       </tbody>
     </table>
-  );
-}
-
-/** Las fotos de chequeo (RF-INF-08): llegan con la rama de las fotos (DL-235). El lugar queda listo; la foto retirada lo dice. */
-export function FotosDelHallazgo({ hallazgo }: { hallazgo: HallazgoLeido }) {
-  const e = hallazgo.evidence;
-  if (e.kind !== 'PHOTOS') return null;
-  return (
-    <div className="salida__fotos" data-fotos={e.mode}>
-      {[e.checkA, e.checkB].map((c, k) => (
-        <figure key={k} className="salida__foto" data-estado={c.state}>
-          {c.state === 'AVAILABLE' && c.imagePath ? <img src={c.imagePath} alt={`Foto del chequeo ${c.date ? `del ${fechaLarga(c.date)}` : ''}`} /> : <span>{c.state === 'WITHDRAWN' ? 'Foto retirada' : 'No disponible'}</span>}
-          <figcaption>{c.date ? fechaCorta(c.date) : 'Chequeo'}</figcaption>
-        </figure>
-      ))}
-    </div>
   );
 }
 
@@ -508,7 +500,7 @@ function InformeEnPdf({ lectura, volver }: { lectura: Lectura; volver: string })
             <h2>
               <span>Hallazgo {h.number}</span> {h.title}
             </h2>
-            {h.evidence.kind === 'CHARTS' ? <GraficosDelHallazgo lectura={lectura} hallazgo={h} /> : h.evidence.kind === 'FIGURE' ? <FiguraDelHallazgo lectura={lectura} hallazgo={h} conTabla /> : <FotosDelHallazgo hallazgo={h} />}
+            {h.evidence.kind === 'CHARTS' ? <GraficosDelHallazgo lectura={lectura} hallazgo={h} /> : h.evidence.kind === 'FIGURE' ? <FiguraDelHallazgo lectura={lectura} hallazgo={h} conTabla /> : <FotosDelHallazgo hallazgo={h} paraImprimir />}
             {h.signals.length > 0 ? (
               <p className="pdf__senales">
                 {h.signals.map((s) => (

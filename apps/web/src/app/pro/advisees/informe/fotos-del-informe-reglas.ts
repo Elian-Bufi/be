@@ -1,0 +1,54 @@
+/**
+ * Las reglas de las fotos de chequeo en el informe (pedido de Dirección del 2026-12-10), sin React: con qué comparación
+ * nace un hallazgo con fotos en el armado, y qué foto se baja y cómo se muestra en las salidas. Las prueba
+ * `test/informe-fotos.test.mjs`.
+ */
+import { chequeosConLaPose, comparacionInicial, POSES_DE_CHEQUEO, type InformeParaLasSalidas, type PoseDeChequeo } from '@be/domain';
+import type { ModoDeComparar } from '../../../../components/comparador-de-fotos';
+import type { ChequeoDelComparador, FotoDelComparador } from '../../../../lib/fotos-de-chequeo';
+
+/** Cómo se compara, del informe al comparador. */
+export const MODO_EN_EL_COMPARADOR: Readonly<Record<'SIDE_BY_SIDE' | 'CURTAIN', ModoDeComparar>> = { SIDE_BY_SIDE: 'lado-a-lado', CURTAIN: 'cortina' };
+
+/** La ruta vale 15 minutos desde que se lee el informe: un minuto antes, se vuelve a leer. */
+export const VIDA_DE_LAS_FOTOS_MS = 14 * 60_000;
+
+/** Una foto de un hallazgo: su clave (el número del hallazgo y el lado), cómo viene y su ruta. */
+export interface FotoDelInforme {
+  readonly clave: string;
+  readonly estado: 'AVAILABLE' | 'WITHDRAWN' | 'UNAVAILABLE';
+  readonly ruta: string | null;
+}
+
+export const claveDeLaFoto = (numero: number, lado: 'A' | 'B'): string => `${numero}-${lado}`;
+
+/** Las fotos de los hallazgos con fotos de un informe, en el orden de los hallazgos. */
+export function fotosDelInforme(informe: Pick<InformeParaLasSalidas, 'findings'>): FotoDelInforme[] {
+  return informe.findings.flatMap((h) => {
+    const e = h.evidence;
+    if (e.kind !== 'PHOTOS') return [];
+    return [
+      { clave: claveDeLaFoto(h.number, 'A'), estado: e.checkA.state, ruta: e.checkA.imagePath },
+      { clave: claveDeLaFoto(h.number, 'B'), estado: e.checkB.state, ruta: e.checkB.imagePath },
+    ];
+  });
+}
+
+/** Lo que se muestra de una foto antes de bajarla (o si no se puede): cargando, retirada o no disponible. */
+export function estadoSinBajar(f: FotoDelInforme): FotoDelComparador {
+  if (f.estado === 'WITHDRAWN') return { estado: 'retirada' };
+  if (f.estado === 'UNAVAILABLE' || !f.ruta) return { estado: 'no-disponible' };
+  return { estado: 'cargando' };
+}
+
+/**
+ * La comparación con que nace un hallazgo con fotos: la primera pose con dos chequeos, y los dos que elige el comparador al
+ * abrirse (el más viejo y el más nuevo). `null` si ninguna pose tiene dos.
+ */
+export function comparacionParaAgregar(chequeos: readonly ChequeoDelComparador[]): { readonly pose: PoseDeChequeo; readonly checkAId: string; readonly checkBId: string } | null {
+  const paraComparar = chequeos.map((c) => ({ id: c.id, fecha: c.fecha, poses: c.fotos.map((f) => f.pose) }));
+  const pose = POSES_DE_CHEQUEO.find((p) => chequeosConLaPose(paraComparar, p).length >= 2);
+  if (!pose) return null;
+  const par = comparacionInicial(paraComparar, pose, null);
+  return par.antes && par.despues && par.antes !== par.despues ? { pose, checkAId: par.antes, checkBId: par.despues } : null;
+}

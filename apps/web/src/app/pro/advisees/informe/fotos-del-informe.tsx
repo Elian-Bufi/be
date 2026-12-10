@@ -12,45 +12,12 @@
  * «no disponible», como si no hubiera chequeos (DL-235, puntos 2 y 3). Nunca otra foto en su lugar.
  */
 import { NOMBRE_DE_LA_POSE, type HallazgoLeido, type InformeParaLasSalidas } from '@be/domain';
+import { claveDeLaFoto, estadoSinBajar, fotosDelInforme, MODO_EN_EL_COMPARADOR, VIDA_DE_LAS_FOTOS_MS } from './fotos-del-informe-reglas';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { DosFotos, type ModoDeComparar } from '../../../../components/comparador-de-fotos';
+import { DosFotos } from '../../../../components/comparador-de-fotos';
 import { api } from '../../../../lib/api';
 import type { FotoDelComparador } from '../../../../lib/fotos-de-chequeo';
 import { bajarFotoConLaSesion } from '../../../../lib/use-fotos-para-comparar';
-
-/** Cómo se compara, del informe al comparador. */
-export const MODO_EN_EL_COMPARADOR: Readonly<Record<'SIDE_BY_SIDE' | 'CURTAIN', ModoDeComparar>> = { SIDE_BY_SIDE: 'lado-a-lado', CURTAIN: 'cortina' };
-
-/** La ruta vale 15 minutos desde que se lee el informe: un minuto antes, se vuelve a leer. */
-export const VIDA_DE_LAS_FOTOS_MS = 14 * 60_000;
-
-/** Una foto de un hallazgo: su clave (el número del hallazgo y el lado), cómo viene y su ruta. */
-export interface FotoDelInforme {
-  readonly clave: string;
-  readonly estado: 'AVAILABLE' | 'WITHDRAWN' | 'UNAVAILABLE';
-  readonly ruta: string | null;
-}
-
-export const claveDeLaFoto = (numero: number, lado: 'A' | 'B'): string => `${numero}-${lado}`;
-
-/** Las fotos de los hallazgos con fotos de un informe, en el orden de los hallazgos. */
-export function fotosDelInforme(informe: Pick<InformeParaLasSalidas, 'findings'>): FotoDelInforme[] {
-  return informe.findings.flatMap((h) => {
-    const e = h.evidence;
-    if (e.kind !== 'PHOTOS') return [];
-    return [
-      { clave: claveDeLaFoto(h.number, 'A'), estado: e.checkA.state, ruta: e.checkA.imagePath },
-      { clave: claveDeLaFoto(h.number, 'B'), estado: e.checkB.state, ruta: e.checkB.imagePath },
-    ];
-  });
-}
-
-/** Lo que se muestra de una foto antes de bajarla (o si no se puede): cargando, retirada o no disponible. */
-export function estadoSinBajar(f: FotoDelInforme): FotoDelComparador {
-  if (f.estado === 'WITHDRAWN') return { estado: 'retirada' };
-  if (f.estado === 'UNAVAILABLE' || !f.ruta) return { estado: 'no-disponible' };
-  return { estado: 'cargando' };
-}
 
 /** El tamaño de la foto bajada (para que el marco guarde su proporción). Si no se puede leer, 3 × 4. */
 function medidas(url: string): Promise<[number, number]> {

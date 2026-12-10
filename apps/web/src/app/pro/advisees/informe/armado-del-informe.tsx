@@ -9,7 +9,9 @@
  * 2. **Hallazgos** (RF-INF-05 a 07, 10): cada uno con su evidencia (un gráfico, hasta 3 alineados con el mismo eje, o la
  *    figura de dos tomas), sus señales (tramos o puntos, con el puntero y con el teclado), su título y su explicación,
  *    obligatorios. Se ordenan con arrastre y con «Subir» y «Bajar»; lo último que se quitó o se movió se puede deshacer por
- *    10 s (UX-6). Las fotos llegan con el comparador de `app/fotos-de-chequeo`.
+ *    10 s (UX-6). Las fotos de chequeo (pedido de Dirección del 2026-12-10): un hallazgo con dos chequeos de una misma
+ *    pose, elegidos en el comparador (`ComparadorDeFotos`), lado a lado o con la cortina; solo si la persona le compartió sus
+ *    fotos al profesional (API-FCH-05).
  * 3. **Decisión y salidas** (RF-INF-12 a 14): la decisión de siempre, lo que falta para registrar con su lugar (CA-03) y
  *    las salidas (la app de la persona, la presentación, el recap y el PDF), que se abren desde la revisión registrada.
  *
@@ -18,6 +20,7 @@
  */
 import {
   areaDelGraficoDeAnalizar,
+  COPY_FOTOS_DE_CHEQUEO,
   claveDelGraficoAdjunto,
   conLetras,
   eleccionQueRige,
@@ -46,6 +49,8 @@ import { BloqueDeEstado, Cargando } from '../../../../components/estados';
 import { Icono } from '../../../../components/icono';
 import { api, nuevaClaveDeIdempotencia, type Resultado } from '../../../../lib/api';
 import { mensajeDeFallo } from '../../../../lib/intento';
+import { ComparadorDeFotos, type SeleccionDelComparador } from '../../../../components/comparador-de-fotos';
+import { useFotosParaComparar, type FotosParaComparar } from '../../../../lib/use-fotos-para-comparar';
 import { contextoDelRegistro } from '../graficos/cruces/preguntas-con-graficos';
 import { useElecciones, useEnfoques } from '../graficos/patrones/lecturas-de-los-enfoques';
 import { MARGEN_DERECHO, MARGEN_IZQUIERDO } from '../graficos/medidas-del-grafico';
@@ -85,9 +90,46 @@ import {
   tramoInicial,
   type Periodo,
 } from './armado-reglas';
+import { comparacionParaAgregar } from './fotos-del-informe-reglas';
 import { hrefDeLaSalida, type Salida } from './salidas-reglas';
 import { CampoDeFecha } from '../../../../components/campo-de-fecha';
 import './informe.css';
+
+const FOTOS = COPY_FOTOS_DE_CHEQUEO.informe;
+
+/**
+ * Las fotos del hallazgo: el mismo comparador de Antropometría, con lo que el hallazgo guarda (la pose, los dos chequeos y
+ * cómo comparar). Lo que se cambia en el comparador se guarda en el hallazgo (la posición de la cortina no: es de quien
+ * mira). Si la persona dejó de compartirlas, lo dice, y el hallazgo no se puede registrar (REPORT_PHOTO_NOT_SHARED).
+ */
+type EvidenciaDeFotos = Extract<NonNullable<Hallazgo['evidence']>, { kind: 'PHOTOS' }>;
+
+function FotosEnElArmado({ evidencia, fotos, onCambiar }: { evidencia: EvidenciaDeFotos; fotos: FotosParaComparar; onCambiar: (f: (h: Hallazgo) => Hallazgo) => void }) {
+  // Estable para el comparador (que avisa en un efecto): lee lo último por referencia, y solo cambia el hallazgo si la
+  // selección es otra (mover la cortina no guarda nada).
+  const ultimo = useRef({ evidencia, onCambiar });
+  ultimo.current = { evidencia, onCambiar };
+  const alCambiar = useCallback((s: SeleccionDelComparador) => {
+    const { evidencia: e, onCambiar: cambiar } = ultimo.current;
+    if (!s.antes || !s.despues) return;
+    const mode = s.modo === 'cortina' ? 'CURTAIN' : 'SIDE_BY_SIDE';
+    if (e.pose === s.pose && e.checkAId === s.antes && e.checkBId === s.despues && e.mode === mode) return;
+    const nueva: EvidenciaDeFotos = { kind: 'PHOTOS', pose: s.pose, checkAId: s.antes, checkBId: s.despues, mode };
+    cambiar((h): Hallazgo => (h.evidence?.kind === 'PHOTOS' ? { ...h, evidence: nueva } : h));
+  }, []);
+  if (fotos.lectura.tipo === 'cargando') return <Cargando forma="tarjeta" que="las fotos de chequeo" />;
+  if (fotos.lectura.tipo !== 'lista') return <p className="informe__falta">{FOTOS.sinCompartir}</p>;
+  return (
+    <ComparadorDeFotos
+      chequeos={fotos.lectura.chequeos}
+      foto={fotos.foto}
+      pedirFotos={fotos.pedirFotos}
+      seleccionInicial={{ pose: evidencia.pose, antes: evidencia.checkAId, despues: evidencia.checkBId, modo: evidencia.mode === 'CURTAIN' ? 'cortina' : 'lado-a-lado' }}
+      alCambiar={alCambiar}
+      eyebrow={FOTOS.eyebrow}
+    />
+  );
+}
 
 const SelectorDeGraficos = dynamic(() => import('../seguimiento/selector-de-graficos').then((m) => m.SelectorDeGraficos), { ssr: false, loading: () => null });
 
@@ -536,6 +578,9 @@ function Empezar({
 
 function Hallazgos({ area, persona, periodo, informe, onCambiar }: { area: Area; persona: Persona; periodo: Periodo; informe: InformeDeRevision; onCambiar: (f: (i: InformeDeRevision) => InformeDeRevision, paraDeshacer?: Deshacer | null) => void }) {
   const [selector, setSelector] = useState<{ readonly para: number | null; readonly abierto: boolean } | null>(null);
+  // Las fotos de chequeo que la persona le compartió (API-FCH-05): sin el permiso, no hay qué sumar.
+  const fotos = useFotosParaComparar(persona.token, persona.asesoradoId, persona.sesionPerdida);
+  const fotosParaAgregar = fotos.lectura.tipo === 'lista' ? comparacionParaAgregar(fotos.lectura.chequeos) : null;
   const [arrastrado, setArrastrado] = useState<number | null>(null);
   const [anuncio, setAnuncio] = useState('');
   const conLetra = useMemo(() => conLetras(informe.findings), [informe.findings]);
@@ -600,6 +645,7 @@ function Hallazgos({ area, persona, periodo, informe, onCambiar }: { area: Area;
               onQuitar={() => quitarHallazgo(i)}
               onMover={(paso) => moverHallazgo(i, i + paso)}
               onAgregarGrafico={() => setSelector({ para: i, abierto: true })}
+              fotos={fotos}
               onArrastrar={(si) => setArrastrado(si ? i : null)}
             />
           </li>
@@ -624,12 +670,28 @@ function Hallazgos({ area, persona, periodo, informe, onCambiar }: { area: Area;
           <Icono nombre="mas" tamano={18} />
           Figura
         </button>
-        <button type="button" className="boton boton--secundario boton--compacto" aria-disabled aria-describedby="informe-fotos-pronto" data-agregar-fotos>
+        <button
+          type="button"
+          className="boton boton--secundario boton--compacto"
+          aria-disabled={lleno || !fotosParaAgregar ? true : undefined}
+          aria-describedby="informe-fotos-pista"
+          onClick={() => {
+            if (lleno || !fotosParaAgregar) return;
+            onCambiar((x) => ({ ...x, findings: [...x.findings, conIdLocal<Hallazgo>({ title: '', explanation: '', evidence: { kind: 'PHOTOS', ...fotosParaAgregar, mode: 'CURTAIN' }, signals: [] })].slice(0, MAXIMO_DE_HALLAZGOS) }));
+          }}
+          data-agregar-fotos
+        >
           <Icono nombre="mas" tamano={18} />
-          Fotos
+          {FOTOS.agregar}
         </button>
-        <span id="informe-fotos-pronto" className="nota">
-          {lleno ? `Ya hay ${MAXIMO_DE_HALLAZGOS} hallazgos: para sumar otro, quitá uno.` : 'Las fotos se suman con el comparador de fotos de chequeo, que llega en su propia entrega.'}
+        <span id="informe-fotos-pista" className="nota">
+          {lleno
+            ? `Ya hay ${MAXIMO_DE_HALLAZGOS} hallazgos: para sumar otro, quitá uno.`
+            : fotos.lectura.tipo === 'no-disponible'
+              ? FOTOS.sinCompartir
+              : fotos.lectura.tipo === 'lista' && !fotosParaAgregar
+                ? FOTOS.faltanDos
+                : null}
         </span>
       </div>
       {selector ? (
@@ -668,7 +730,10 @@ function TarjetaDelHallazgo({
   onMover,
   onAgregarGrafico,
   onArrastrar,
+  fotos,
 }: {
+  /** Las fotos de chequeo de la persona, para el hallazgo con fotos. */
+  fotos: FotosParaComparar;
   numero: number;
   total: number;
   hallazgo: Hallazgo;
@@ -688,7 +753,8 @@ function TarjetaDelHallazgo({
   const conTexto = h.title.trim() !== '' || h.explanation.trim() !== '';
   const graficos = h.evidence?.kind === 'CHARTS' ? h.evidence.charts : [];
   const periodoDeLaEvidencia: Periodo = h.evidence?.kind === 'CHARTS' ? h.evidence.period : periodo;
-  const nombre = h.evidence?.kind === 'CHARTS' ? (graficos.length > 1 ? `${graficos.length} gráficos alineados` : 'Gráfico') : h.evidence?.kind === 'FIGURE' ? 'Figura' : 'Figura (elegí las tomas)';
+  const nombre =
+    h.evidence?.kind === 'CHARTS' ? (graficos.length > 1 ? `${graficos.length} gráficos alineados` : 'Gráfico') : h.evidence?.kind === 'FIGURE' ? 'Figura' : h.evidence?.kind === 'PHOTOS' ? FOTOS.nombreDelHallazgo : 'Figura (elegí las tomas)';
   return (
     <article className="informe__tarjeta" aria-labelledby={`hallazgo-${n}-nombre`}>
       <div className="informe__tarjeta-cabecera">
@@ -746,6 +812,8 @@ function TarjetaDelHallazgo({
             }}
             onAgregarGrafico={onAgregarGrafico}
           />
+        ) : h.evidence?.kind === 'PHOTOS' ? (
+          <FotosEnElArmado evidencia={h.evidence} fotos={fotos} onCambiar={onCambiar} />
         ) : (
           <FiguraDelHallazgo numero={n} hallazgo={h} letras={letras} persona={persona} onCambiar={onCambiar} />
         )}
