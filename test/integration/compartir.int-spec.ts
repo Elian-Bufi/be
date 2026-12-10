@@ -409,5 +409,30 @@ describe('WP-COMPARTIR · la pantalla única de consentimiento (DL-176)', () => 
     expect(requisito.currentConsent?.consentId).toBe(acto.id);
     const despues = LoQueSePuedeCompartirResponseSchema.parse((await conCapacidad(`/api/v1/me/sharing-proposal?relationshipId=${vinculoId}`).expect(200)).body).data;
     expect(despues.items.find((i) => i.kind === 'VISUAL_EVIDENCE')).toMatchObject({ given: true, offered: false });
+
+    // Revisión del PR 396 (3): el texto que ofrece la pantalla es el de la base (la cabeza de su cadena), el mismo que
+    // muestra API-EVI-01 y compara API-CMP-02; no uno del catálogo que podría quedar atrás.
+    const [cabeza] = await prisma.$queryRaw<{ id: string; hash: string }[]>`
+      SELECT v."id", v."hash" FROM "version_de_texto" v
+       WHERE v."tipo" = 'EVIDENCIA_VISUAL' AND NOT EXISTS (SELECT 1 FROM "version_de_texto" s WHERE s."reemplaza_a_id" = v."id")`;
+    const textoOfrecido = d.texts.find((t) => t.id === evi.textId)!;
+    expect([textoOfrecido.id, textoOfrecido.textHash]).toEqual([cabeza!.id, cabeza!.hash]);
+    expect(requisito.consentVersion.id).toBe(textoOfrecido.id);
+
+    // Revisión del PR 396 (1): se retiran desde «Quién ve qué» (API-CMP-03), como todo lo demás, sin el A3 y dos veces igual.
+    const retiro = UnaCosaRetiradaResponseSchema.parse((await cmp(ase.token).retirar(evi.key).expect(200)).body).data;
+    expect([retiro.key, retiro.withdrawn]).toEqual([evi.key, true]);
+    const revocado = await prisma.actoRegistrable.findUniqueOrThrow({ where: { id: acto.id } });
+    expect([revocado.estado, revocado.momentoDeRevocacion?.toISOString()]).toEqual(['REVOCADO', retiro.withdrawnAt]);
+    expect(await prisma.eventoDeDominio.count({ where: { tipo: 'ActoRevocado', identidadId: ase.id, datos: { path: ['actoId'], equals: acto.id } } })).toBe(1);
+    expect(await prisma.registroDeAuditoria.count({ where: { operacion: 'API-CMP-03', resultado: 'EXITO', recursoTipo: 'ActoRegistrable', recursoId: acto.id } })).toBe(1);
+    expect((await cmp(ase.token).retirar(evi.key).expect(200)).body.data.withdrawn).toBe(false);
+    // Vuelve a ofrecerse, sin marcar: la persona ya decidió.
+    const otraVez = LoQueSePuedeCompartirResponseSchema.parse((await conCapacidad(`/api/v1/me/sharing-proposal?relationshipId=${vinculoId}`).expect(200)).body).data;
+    expect(otraVez.items.find((i) => i.kind === 'VISUAL_EVIDENCE')).toMatchObject({ given: false, offered: true, preselected: false });
+    // Un componente ajeno o inexistente: el mismo 404.
+    await cmp(ase.token).retirar(`VISUAL_EVIDENCE:${randomUUID()}`).expect(404);
+    const otra = await prepararAsesorado(app, 'pvj-021-otra', { a3: true });
+    await cmp(otra.token).retirar(evi.key).expect(404);
   });
 });

@@ -235,18 +235,24 @@ export interface Interruptor {
   readonly porQueNo: string | null;
 }
 
-/** Los interruptores de un profesional: lo de cada otra área que se le puede compartir y, si corresponde, los hábitos. */
+/**
+ * Los interruptores de un profesional: lo de cada otra área que se le puede compartir, los hábitos, las fotos de chequeo y,
+ * DL-239 (revisión del PR 396), las fotos de tus comidas: todo lo que se comparte se da y se retira en un solo lugar.
+ */
 export function interruptoresDe(p: Propuesta, profesionalId: string, dia: (iso: string) => string): Interruptor[] {
   const sinMarcar = new Set<string>();
   return p.items.flatMap((cosa): Interruptor[] => {
-    if (cosa.kind !== 'SUMMARY' && cosa.kind !== 'HABITS' && cosa.kind !== 'CHECK_IN_PHOTOS') return [];
-    if (cosa.recipient.identityId !== profesionalId) return [];
+    if (cosa.kind !== 'SUMMARY' && cosa.kind !== 'HABITS' && cosa.kind !== 'CHECK_IN_PHOTOS' && cosa.kind !== 'VISUAL_EVIDENCE') return [];
+    const quien = cosa.kind === 'VISUAL_EVIDENCE' ? cosa.professional : cosa.recipient;
+    if (quien.identityId !== profesionalId) return [];
     const prendido = cosa.given;
     // Prendido, lo que ve hoy (puede ser solo el resumen, aunque se le pueda dar el plan); apagado, lo que se le daría.
     const nivel = cosa.kind === 'SUMMARY' ? (prendido && cosa.givenLevel ? cosa.givenLevel : cosa.level) : null;
-    const rotulo = cosa.kind === 'SUMMARY' ? C.interruptorDeResumen(cosa.area, nivel === 'SUMMARY_AND_PLAN') : cosa.kind === 'HABITS' ? C.interruptorDeHabitos : C.interruptorDeFotos;
+    const rotulo =
+      cosa.kind === 'SUMMARY' ? C.interruptorDeResumen(cosa.area, nivel === 'SUMMARY_AND_PLAN') : cosa.kind === 'HABITS' ? C.interruptorDeHabitos : cosa.kind === 'CHECK_IN_PHOTOS' ? C.interruptorDeFotos : C.interruptorDeEvidencia;
     const puede = prendido || sePuedeMarcar(p.items, sinMarcar, cosa.key);
-    return [{ cosa, rotulo, estado: prendido && cosa.since ? C.loVe(dia(cosa.since)) : C.noLoVe, prendido, habilitado: puede, porQueNo: puede ? null : C.pideElA3 }];
+    // Por qué no se puede prender: el A3 o, para las fotos de tus comidas, la autorización de su área.
+    return [{ cosa, rotulo, estado: prendido && cosa.since ? C.loVe(dia(cosa.since)) : C.noLoVe, prendido, habilitado: puede, porQueNo: puede ? null : porQueNoSePuedeMarcar(p.items, sinMarcar, cosa.key) }];
   });
 }
 

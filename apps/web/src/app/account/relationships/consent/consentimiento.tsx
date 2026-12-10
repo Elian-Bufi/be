@@ -178,7 +178,16 @@ export function Consentimiento() {
           </ul>
           <p>{CAMINOS.listoDetalle}</p>
         </Aviso>
-        {acto.aviso ? <AvisoDeTrabajo aviso={acto.aviso} /> : null}
+        {acto.aviso ? (
+          <AvisoDeTrabajo aviso={acto.aviso}>
+            {/* Como en la APK: vuelve a esta pantalla, leída de nuevo, para compartir lo que falta. */}
+            <div className="acciones compartir__acciones">
+              <button type="button" className="boton boton--secundario" onClick={actualizar} data-compartir-lo-que-falta>
+                {C.sinTrabajar.compartirLoQueFalta}
+              </button>
+            </div>
+          </AvisoDeTrabajo>
+        ) : null}
         <p>
           <Link className="boton boton--primario" href={enlaceAlVinculo} data-ver-vinculo>
             {C.verVinculo}
@@ -194,8 +203,9 @@ export function Consentimiento() {
         {encabezado}
         <AvisoDeTrabajo aviso={acto.aviso}>
           <div className="acciones compartir__acciones">
+            {/* Vuelve a esta pantalla, con lo que estaba elegido: es la de los permisos de este vínculo (como en la APK). */}
             <button type="button" className="boton boton--primario" onClick={() => setActo({ tipo: 'libre' })} data-volver-a-elegir>
-              {C.ahoraNoAviso.volver}
+              {C.sinTrabajar.compartirLoQueFalta}
             </button>
             <Link className="boton boton--secundario" href={enlaceAlVinculo} data-seguir-sin-compartir>
               {C.ahoraNoAviso.seguir}

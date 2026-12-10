@@ -56,8 +56,8 @@ export const MisFotosDeChequeoResponseSchema = z.strictObject({
   data: z.strictObject({
     /** El día de hoy para la API, en la zona de la persona: la fecha que la app propone. */
     today: FechaLocalSchema,
-    /** Del más nuevo al más viejo, hasta `LIMITES_DE_FOTOS_DE_CHEQUEO.chequeosPorLectura`. */
-    checkIns: z.array(ChequeoPropioSchema).max(L.chequeosPorLectura),
+    /** Del más nuevo al más viejo, todos (revisión del PR 381: la persona tiene que poder ver y borrar los más viejos). */
+    checkIns: z.array(ChequeoPropioSchema),
     /** Cuándo vencen las rutas de esta respuesta (15 minutos). */
     expiresAt: Instante,
     /** Los profesionales con los que hoy las comparte (el permiso propio, activo, con su vínculo vigente), y desde cuándo. */
@@ -124,6 +124,12 @@ export type ChequeosDeLaPersonaResponse = z.infer<typeof ChequeosDeLaPersonaResp
 
 // ─── API-FCH-06 · las fotos que va a mirar ──────────────────────────────────────────────────────────────────────────
 
+/**
+ * Revisión del PR 381: la ruta de una foto para el profesional (API-FCH-07). No es al portador: la sirve la API con la
+ * sesión de ese profesional, y el token es opaco (cifrado, sin ningún identificador en claro).
+ */
+export const RutaDeFotoParaElProfesionalSchema = z.string().regex(/^\/advisees\/[0-9a-f-]{36}\/check-in-photos\/content\/[A-Za-z0-9_-]{1,400}$/);
+
 export const FotoParaElProfesionalSchema = z.discriminatedUnion('status', [
   z.strictObject({
     photoId: IdOpaco,
@@ -132,8 +138,8 @@ export const FotoParaElProfesionalSchema = z.discriminatedUnion('status', [
     takenOn: FechaLocalSchema,
     width: z.number().int().positive(),
     height: z.number().int().positive(),
-    image: RutaDeLecturaDeMedioSchema,
-    thumbnail: RutaDeLecturaDeMedioSchema,
+    image: RutaDeFotoParaElProfesionalSchema,
+    thumbnail: RutaDeFotoParaElProfesionalSchema,
   }),
   /** Borrada, de un permiso retirado o inexistente: se dice «foto retirada» y no se reemplaza por otra. */
   z.strictObject({ photoId: IdOpaco, status: z.literal('WITHDRAWN') }),

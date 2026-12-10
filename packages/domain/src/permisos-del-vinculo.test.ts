@@ -6,9 +6,9 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { SIN_DECISIONES_ANTERIORES, claveDe, eleccionCoherente, eleccionInicial, leerClave, loQueSePuedeCompartir, revisarLaEleccion, sePuedeElegir, versionDeLoQueSeComparte, type EstadoParaCompartir, type LoQueSeComparte } from './compartir';
+import { SE_RETIRAN_CON_CMP, SIN_DECISIONES_ANTERIORES, claveDe, eleccionCoherente, eleccionInicial, leerClave, loQueSePuedeCompartir, revisarLaEleccion, sePuedeElegir, versionDeLoQueSeComparte, type EstadoParaCompartir, type LoQueSeComparte } from './compartir';
 import { CAPACIDADES_CONOCIDAS, CAPACIDAD_EVIDENCIA_AL_COMPARTIR, LARGO_MAXIMO_DE_LA_CABECERA, valorDeCapacidades } from './compatibilidad-de-clientes';
-import { CompartirLoElegidoRequestSchema, LoQueSePuedeCompartirResponseSchema } from './contratos-compartir';
+import { CompartirLoElegidoRequestSchema, DejarDeCompartirUnaCosaRequestSchema, LoQueSePuedeCompartirResponseSchema } from './contratos-compartir';
 import { COPY_COMPARTIR as C, textosDeCompartir } from './copy-compartir';
 import { COPY_VINCULO, sinAccesoPorAhoraPorque } from './copy-vinculo';
 import {
@@ -117,6 +117,10 @@ test('TEST-PVJ-005 · la clave y el contrato de la evidencia', () => {
   assert.equal(leerClave('VISUAL_EVIDENCE:no-es-un-id'), null);
   assert.ok(CompartirLoElegidoRequestSchema.safeParse({ relationshipId: C_PAZ, expectedVersion: 'p1', acceptedTextIds: ['evi'], choices: [claveDe.evidencia(C_PAZ)] }).success);
   assert.ok(CAPACIDADES_CONOCIDAS.includes(CAPACIDAD_EVIDENCIA_AL_COMPARTIR));
+  // Revisión del PR 396: se retiran desde «Quién ve qué» (API-CMP-03), como todo lo demás que se comparte.
+  assert.ok(SE_RETIRAN_CON_CMP.has('VISUAL_EVIDENCE'));
+  assert.ok(DejarDeCompartirUnaCosaRequestSchema.safeParse({ key: claveDe.evidencia(C_PAZ) }).success);
+  assert.ok(!DejarDeCompartirUnaCosaRequestSchema.safeParse({ key: 'VISUAL_EVIDENCE:no-es-un-id' }).success);
   assert.ok(valorDeCapacidades(CAPACIDADES_CONOCIDAS).length <= LARGO_MAXIMO_DE_LA_CABECERA, 'todas juntas entran en la cabecera');
 });
 
@@ -162,7 +166,12 @@ test('TEST-PVJ-008 · sin el A3 o sin su área, el aviso de que no va a poder tr
   const aviso = avisoSinTrabajar(ITEMS, sinArea, 'Lic. Sofía Paz');
   assert.equal(aviso?.titulo, 'Lic. Sofía Paz todavía no va a poder trabajar con tus datos');
   assert.deepEqual(aviso?.lineas, [C.sinTrabajar.faltaElArea('Nutrición'), C.sinTrabajar.camino]);
-  assert.match(C.sinTrabajar.camino, /«Quién ve qué»/);
+  // El lugar real: esta misma pantalla, que se abre desde el vínculo («Quién ve qué» no cambia ni el A3 ni el B2).
+  assert.match(C.sinTrabajar.camino, /esta misma pantalla/);
+  assert.match(C.sinTrabajar.camino, /vínculo/);
+  assert.doesNotMatch(C.sinTrabajar.camino, /Quién ve qué/);
+  // El botón abre la pantalla de permisos del vínculo al que le falta el área.
+  assert.deepEqual(aviso?.vinculos, [C_PAZ]);
   // «Ahora no»: todo lo que falta, también el A3.
   assert.deepEqual(avisoDeAhoraNo(ITEMS, 'Lic. Sofía Paz')?.lineas, [C.sinTrabajar.faltaLaSalud, C.sinTrabajar.faltaElArea('Nutrición'), C.sinTrabajar.camino]);
   // Con el A3 y el área ya dados (se vuelve a la pantalla), «Ahora no» no tiene nada que avisar.

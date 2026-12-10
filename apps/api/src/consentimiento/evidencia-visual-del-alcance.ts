@@ -1,5 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import type { ContextoDeSolicitud } from '../http/contexto';
+import { momentoDeLaBase } from '../prisma/concurrencia';
 
 type Tx = Prisma.TransactionClient;
 
@@ -108,6 +109,37 @@ export async function registrarEvidenciaVisual(
     },
   });
   return acto;
+}
+
+/**
+ * Revoca el acto vigente de un componente de Nutrición, como API-EVI-04 (DL-239: API-CMP-03 lo retira desde «Quién ve
+ * qué»): con el acto tomado (FOR NO KEY UPDATE, el mismo orden que API-EVI-04), la hora de la base después de tomarlo y su
+ * hecho. Corta en la operación siguiente las fotos nuevas para ese profesional y su acceso a las fotos (si la exigencia
+ * está activa); no borra fotos ni registros. `null` si no había un acto vigente: retirar dos veces no escribe dos veces.
+ */
+export async function revocarEvidenciaVisual(
+  tx: Tx,
+  p: { readonly asesoradoId: string; readonly alcanceDeVinculoId: string; readonly procedencia: unknown; readonly fundamento: string },
+): Promise<{ id: string; momento: Date } | null> {
+  const [acto] = await tx.$queryRaw<{ id: string }[]>`
+    SELECT "id"::text FROM "acto_registrable"
+     WHERE "alcance_de_vinculo_id" = ${p.alcanceDeVinculoId}::uuid AND "identidad_id" = ${p.asesoradoId}::uuid
+       AND "tipo" = 'EVIDENCIA_VISUAL' AND "estado" = 'VIGENTE' FOR NO KEY UPDATE`;
+  if (!acto) return null;
+  const momento = await momentoDeLaBase(tx);
+  await tx.actoRegistrable.update({ where: { id: acto.id }, data: { estado: 'REVOCADO', momentoDeRevocacion: momento } });
+  await tx.eventoDeDominio.create({
+    data: {
+      tipo: 'ActoRevocado',
+      identidadId: p.asesoradoId,
+      actorId: p.asesoradoId,
+      autoriaId: p.asesoradoId,
+      procedencia: p.procedencia as Prisma.InputJsonValue,
+      momentoDeOcurrencia: momento,
+      datos: { actoId: acto.id, tipo: 'EVIDENCIA_VISUAL', alcanceDeVinculoId: p.alcanceDeVinculoId, fundamento: p.fundamento },
+    },
+  });
+  return { id: acto.id, momento };
 }
 
 /**

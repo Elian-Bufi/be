@@ -13,6 +13,7 @@
 import type { INestApplication } from '@nestjs/common';
 import {
   CAPACIDAD_FOTOS_DE_CHEQUEO,
+  LIMITES_DE_FOTOS_DE_CHEQUEO,
   ChequeoGuardadoResponseSchema,
   ChequeosDeLaPersonaResponseSchema,
   FotosParaElProfesionalResponseSchema,
@@ -21,12 +22,16 @@ import {
   VERSION_VIGENTE,
   type PoseDeChequeo,
 } from '@be/domain';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, type Prisma } from '@prisma/client';
 import sharp from 'sharp';
+import { suprimirMediosSueltos } from '../../apps/api/src/fotos-de-chequeo/persistencia';
+import { ALMACEN_DE_MEDIOS, type AlmacenDeMedios } from '../../apps/api/src/medios/almacen-de-medios';
 import { RutasFirmadas } from '../../apps/api/src/medios/rutas-firmadas';
+import { PrismaService } from '../../apps/api/src/prisma/prisma.service';
 import { appDePrueba, claveDeIdempotencia, conSesion, cuerpoDeCierre } from './soporte-api';
 import { leerContenido, subirBytes } from './soporte-recetas';
-import { pausar, prepararAsesorado, prepararProfesional, versionDeVinculo, vinculoCompleto, type Parte } from './soporte-vinculo';
+import { esperarQueEsperen, pidDeLaTransaccion } from './soporte-concurrencia';
+import { finalizar, pausar, prepararAsesorado, prepararProfesional, versionDeVinculo, vinculoCompleto, type Parte } from './soporte-vinculo';
 
 const prisma = new PrismaClient();
 let app: INestApplication;
@@ -89,6 +94,8 @@ const retirarFotos = (ase: Parte, pro: Parte) => conSesion(app, ase.token).post(
 const deLaPersona = (pro: Parte, ase: Parte) => conSesion(app, pro.token).get(`/api/v1/advisees/${ase.id}/check-in-photos`);
 const paraMirar = (pro: Parte, ase: Parte, ids: readonly string[]) => conSesion(app, pro.token).get(`/api/v1/advisees/${ase.id}/check-in-photos/access?photoIds=${ids.join(',')}`);
 const borrarFoto = (ase: Parte, chequeoId: string, fotoId: string) => conSesion(app, ase.token).delete(`/api/v1/me/check-in-photos/${chequeoId}/photos/${fotoId}`).set('Idempotency-Key', claveDeIdempotencia());
+/** API-FCH-07: la foto que mira el profesional, con su sesión (revisión del PR 381: la ruta no es al portador). */
+const verFoto = (pro: Parte | null, ruta: string) => (pro ? leerContenido(app, ruta).set('Authorization', `Bearer ${pro.token}`) : leerContenido(app, ruta));
 const borrarChequeo = (ase: Parte, chequeoId: string) => conSesion(app, ase.token).delete(`/api/v1/me/check-in-photos/${chequeoId}`).set('Idempotency-Key', claveDeIdempotencia());
 
 /** Una persona con A3, un profesional de Antropometría con su vínculo y su B2, y un chequeo de dos fechas. */
@@ -227,8 +234,18 @@ describe('DL-235 · las fotos de chequeo', () => {
     expect(vistas.photos.map((f) => [f.photoId, f.status])).toEqual(ids.map((id) => [id, 'AVAILABLE']));
     const primera = vistas.photos[0]!;
     if (primera.status !== 'AVAILABLE') throw new Error('disponible');
-    const bytes = await leerContenido(app, primera.image).expect(200);
-    expect(bytes.headers['cache-control']).not.toMatch(/public|max-age/);
+    const bytes = await verFoto(pro, primera.image).expect(200);
+    expect(bytes.headers['cache-control']).toBe('no-store');
+    expect(bytes.headers['content-type']).toBe('image/webp');
+    // Revisión del PR 381: la ruta no es al portador. Sin sesión, 401; con la de otro profesional, el 404 de lo inexistente.
+    await verFoto(null, primera.image).expect(401);
+    const otro = await prepararProfesional(app, 'fch-compara-otro', ['ANTROPOMETRIA']);
+    await verFoto(otro, primera.image).expect(404);
+    // Opaca: no lleva en claro ni la foto ni el medio.
+    expect(primera.image).not.toContain(primera.photoId);
+    expect(primera.image).not.toContain(antes.photos[0]!.mediaId);
+    // Cada entrega queda en la auditoría.
+    expect(await prisma.registroDeAuditoria.count({ where: { operacion: 'API-FCH-07', resultado: 'EXITO', actorId: pro.id, sujetoId: ase.id, recursoTipo: 'FotoDeChequeo', recursoId: primera.photoId } })).toBe(1);
     expect(await prisma.registroDeAuditoria.count({ where: { operacion: 'API-FCH-06', actorId: pro.id, sujetoId: ase.id, recursoTipo: 'FotoDeChequeo' } })).toBe(2);
     expect(await prisma.registroDeAuditoria.count({ where: { operacion: 'API-FCH-05', actorId: pro.id, sujetoId: ase.id, resultado: 'EXITO' } })).toBe(1);
     // La persona sabe con quién las comparte.
@@ -263,8 +280,8 @@ describe('DL-235 · las fotos de chequeo', () => {
     expect([medio.estado, medio.motivoDeSupresion]).toEqual(['SUPRIMIDO', 'PEDIDO_DEL_TITULAR']);
     expect(await prisma.contenidoDeMedio.count({ where: { medioId: frente!.mediaId } })).toBe(0);
     expect(await prisma.varianteGuardadaDeMedio.count({ where: { medioId: frente!.mediaId } })).toBe(0);
-    await leerContenido(app, ruta.image).expect(404);
-    await leerContenido(app, ruta.thumbnail).expect(404);
+    await verFoto(pro, ruta.image).expect(404);
+    await verFoto(pro, ruta.thumbnail).expect(404);
     // La revisión que la citó: «foto retirada», sin ningún dato; las demás, disponibles.
     const ahora = FotosParaElProfesionalResponseSchema.parse((await paraMirar(pro, ase, [frente!.photoId, perfil!.photoId]).expect(200)).body).data.photos;
     expect(ahora.map((f) => [f.photoId, f.status])).toEqual([
@@ -294,15 +311,15 @@ describe('DL-235 · las fotos de chequeo', () => {
     await compartirFotos(ase, pro);
     const f = FotosParaElProfesionalResponseSchema.parse((await paraMirar(pro, ase, [despues.photos[0]!.photoId]).expect(200)).body).data.photos[0]!;
     if (f.status !== 'AVAILABLE') throw new Error('disponible');
-    await leerContenido(app, f.image).expect(200);
+    await verFoto(pro, f.image).expect(200);
     const rutas = app.get(RutasFirmadas);
     const antes = rutas.ahora;
     try {
       rutas.ahora = () => Date.now() + 14 * 60 * 1000;
-      await leerContenido(app, f.image).expect(200);
+      await verFoto(pro, f.image).expect(200);
       rutas.ahora = () => Date.now() + 16 * 60 * 1000;
-      await leerContenido(app, f.image).expect(404);
-      await leerContenido(app, f.thumbnail).expect(404);
+      await verFoto(pro, f.image).expect(404);
+      await verFoto(pro, f.thumbnail).expect(404);
     } finally {
       rutas.ahora = antes;
     }
@@ -337,5 +354,118 @@ describe('DL-235 · las fotos de chequeo', () => {
     expect((await prisma.medio.findUniqueOrThrow({ where: { id: suelta } })).estado).toBe('SUPRIMIDO');
     expect((await prisma.autorizacionDeFotosDeChequeo.findMany({ where: { asesoradoId: ase.id }, orderBy: { version: 'asc' } })).map((f) => f.estado)).toEqual(['ACTIVA', 'RETIRADA']);
     expect(await prisma.chequeoCorporal.count({ where: { asesoradoId: ase.id, momentoDeSupresion: null } })).toBe(0);
+  });
+
+  it('revisión del PR 381 · dejar de compartir corta en el acto también las rutas ya dadas: el retiro y la pausa, aunque la ruta no venció', async () => {
+    const { pro, ase, vinculoId, despues } = await escenario('corta-rutas');
+    await compartirFotos(ase, pro);
+    const f = FotosParaElProfesionalResponseSchema.parse((await paraMirar(pro, ase, [despues.photos[0]!.photoId]).expect(200)).body).data.photos[0]!;
+    if (f.status !== 'AVAILABLE') throw new Error('disponible');
+    await verFoto(pro, f.image).expect(200);
+    await retirarFotos(ase, pro).expect(200);
+    await verFoto(pro, f.image).expect(404);
+    await verFoto(pro, f.thumbnail).expect(404);
+    // Denegada por el permiso de las fotos (dimensión del consentimiento); el PDP de las otras áreas deja sus propias filas.
+    const denegadas = await prisma.decisionDeAcceso.findMany({ where: { operacion: 'API-FCH-07', actorId: pro.id, sujetoId: ase.id, resultado: 'DENEGADA' } });
+    expect(denegadas.some((d) => JSON.stringify(d.dimensionesDesfavorables) === JSON.stringify(['CONSENTIMIENTO']))).toBe(true);
+    // Con el permiso de nuevo, una ruta nueva sirve; en pausa, deja de servir (el PDP).
+    await compartirFotos(ase, pro);
+    const g = FotosParaElProfesionalResponseSchema.parse((await paraMirar(pro, ase, [despues.photos[0]!.photoId]).expect(200)).body).data.photos[0]!;
+    if (g.status !== 'AVAILABLE') throw new Error('disponible');
+    await verFoto(pro, g.image).expect(200);
+    await pausar(app, ase.token, vinculoId, await versionDeVinculo(app, ase.token, vinculoId)).expect(200);
+    await verFoto(pro, g.image).expect(404);
+  });
+
+  it('revisión del PR 381 · el permiso no sobrevive al fin del vínculo: terminar lo retira, y con una invitación nueva no ve nada sin un permiso nuevo', async () => {
+    const { pro, ase, vinculoId } = await escenario('fin-del-vinculo');
+    await compartirFotos(ase, pro);
+    await deLaPersona(pro, ase).expect(200);
+    await finalizar(app, ase.token, vinculoId, await versionDeVinculo(app, ase.token, vinculoId)).expect(200);
+    const versiones = await prisma.autorizacionDeFotosDeChequeo.findMany({ where: { asesoradoId: ase.id, profesionalId: pro.id }, orderBy: { version: 'asc' } });
+    expect(versiones.map((v) => v.estado)).toEqual(['ACTIVA', 'RETIRADA']);
+    expect((versiones[1]!.procedencia as { operacion?: string }).operacion).toBe('API-REL-09');
+    // La invitación nueva, aceptada y con su B2: sin un permiso nuevo, nada.
+    await vinculoCompleto(app, pro, ase, 'ANTROPOMETRIA');
+    await deLaPersona(pro, ase).expect(404);
+    const cosa = (await propuesta(ase)).items.find((i) => i.key === `CHECK_IN_PHOTOS:${pro.id}`)!;
+    expect([cosa.given, cosa.offered, cosa.preselected]).toEqual([false, true, false]);
+  });
+
+  it('revisión del PR 381 · el barrido de las fotos sueltas no borra una que un chequeo acaba de tomar (espera al cerrojo y vuelve a mirar)', async () => {
+    const { ase, despues } = await escenario('barrido');
+    const medioId = await subirFotoDeChequeo(app, ase, await foto(9, 9, 9));
+    const procedencia = (await prisma.chequeoCorporal.findUniqueOrThrow({ where: { id: despues.checkInId } })).procedencia as Prisma.InputJsonValue;
+    const almacen = app.get<AlmacenDeMedios>(ALMACEN_DE_MEDIOS);
+    const base = app.get(PrismaService);
+    let barrido: Promise<number> | undefined;
+    let termino = false;
+    // Lo que hace API-FCH-02: toma el medio, crea el chequeo y la foto; el barrido llega mientras tanto y queda esperando.
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT "id" FROM "medio" WHERE "id" = ${medioId}::uuid FOR NO KEY UPDATE`;
+        const chequeo = await tx.chequeoCorporal.create({ data: { asesoradoId: ase.id, fecha: new Date(`${haceDias(2)}T00:00:00.000Z`), procedencia } });
+        await tx.fotoDeChequeo.create({ data: { chequeoId: chequeo.id, pose: 'FRENTE', medioId } });
+        const pid = await pidDeLaTransaccion(tx);
+        barrido = base
+          .$transaction((t) => suprimirMediosSueltos(t, almacen, { propietarioId: ase.id, antesDe: null }, { motivo: 'SIN_CHEQUEO_EN_PLAZO', fundamento: 'prueba del barrido', ejecutor: 'prueba' }, new Date()))
+          .finally(() => {
+            termino = true;
+          });
+        await esperarQueEsperen(prisma, 1, { bloqueadoPor: pid, yaPaso: () => termino, que: 'el barrido esperando el medio' });
+        expect(termino).toBe(false);
+      },
+      { timeout: 40_000, maxWait: 10_000 },
+    );
+    expect(await (barrido as Promise<number>)).toBe(0);
+    expect((await prisma.medio.findUniqueOrThrow({ where: { id: medioId } })).estado).toBe('DISPONIBLE');
+    expect(await prisma.contenidoDeMedio.count({ where: { medioId } })).toBeGreaterThan(0);
+  });
+
+  it('revisión del PR 381 · el tope corta del lado de los más viejos: el profesional ve los más nuevos y la persona los ve todos', async () => {
+    const { pro, ase, despues } = await escenario('tope');
+    await compartirFotos(ase, pro);
+    const tope = LIMITES_DE_FOTOS_DE_CHEQUEO.chequeosPorLectura;
+    // Chequeos viejos sintéticos (más que el tope), con la foto del de hoy no repetida: alcanza con filas sin bytes nuevos.
+    const procedencia = (await prisma.chequeoCorporal.findUniqueOrThrow({ where: { id: despues.checkInId } })).procedencia as Prisma.InputJsonValue;
+    for (let i = 0; i < tope; i++) {
+      const medioId = await subirFotoDeChequeo(app, ase, await foto(i % 250, 30, 30));
+      const c = await prisma.chequeoCorporal.create({ data: { asesoradoId: ase.id, fecha: new Date(`${haceDias(200 + i)}T00:00:00.000Z`), procedencia } });
+      await prisma.fotoDeChequeo.create({ data: { chequeoId: c.id, pose: 'FRENTE', medioId } });
+    }
+    const lista = ChequeosDeLaPersonaResponseSchema.parse((await deLaPersona(pro, ase).expect(200)).body).data.checkIns;
+    expect(lista).toHaveLength(tope);
+    // El de hoy (el más nuevo) está, y es el último (de la fecha más vieja a la más nueva).
+    expect(lista[lista.length - 1]!.checkInId).toBe(despues.checkInId);
+    const mio = MisFotosDeChequeoResponseSchema.parse((await conSesion(app, ase.token).get('/api/v1/me/check-in-photos').expect(200)).body).data.checkIns;
+    expect(mio.length).toBe(tope + 2);
+  }, 240_000);
+
+  it('revisión del PR 381 · terminar dos áreas a la vez (una la persona, otra el profesional) retira el permiso: la segunda espera y cuenta con lo que confirmó la primera', async () => {
+    const pro = await prepararProfesional(app, 'fch-carrera', ['NUTRICION', 'ENTRENAMIENTO']);
+    const ase = await prepararAsesorado(app, 'fch-carrera', { a3: true });
+    const { vinculoId: nutricion } = await vinculoCompleto(app, pro, ase, 'NUTRICION');
+    const { vinculoId: entrenamiento } = await vinculoCompleto(app, pro, ase, 'ENTRENAMIENTO');
+    await compartirFotos(ase, pro);
+    const [vN, vE] = [await versionDeVinculo(app, ase.token, nutricion), await versionDeVinculo(app, ase.token, entrenamiento)];
+    let terminados = 0;
+    let respuestas: Promise<unknown[]> | undefined;
+    // Las dos llegan con el cerrojo de las fotos tomado por la prueba: quedan esperando las dos (sin el cerrojo antes de
+    // contar, ninguna esperaba y las dos contaban un componente vivo).
+    await prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`fotos-de-chequeo|${ase.id}`}, 0))`;
+        const pid = await pidDeLaTransaccion(tx);
+        respuestas = Promise.all([finalizar(app, ase.token, nutricion, vN).then((r) => r), finalizar(app, pro.token, entrenamiento, vE).then((r) => r)]).finally(() => {
+          terminados = 2;
+        });
+        await esperarQueEsperen(prisma, 2, { bloqueadoPor: pid, yaPaso: () => terminados === 2, que: 'los dos fines esperando el cerrojo de las fotos' });
+        expect(terminados).toBe(0);
+      },
+      { timeout: 40_000, maxWait: 10_000 },
+    );
+    const [rN, rE] = (await (respuestas as Promise<{ status: number }[]>)) as { status: number }[];
+    expect([rN!.status, rE!.status]).toEqual([200, 200]);
+    expect((await prisma.autorizacionDeFotosDeChequeo.findMany({ where: { asesoradoId: ase.id, profesionalId: pro.id }, orderBy: { version: 'asc' } })).map((v) => v.estado)).toEqual(['ACTIVA', 'RETIRADA']);
   });
 });

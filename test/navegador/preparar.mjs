@@ -111,6 +111,8 @@ export const RECORRIDOS = {
   // `informe`: el interruptor BE_INFORME_DE_REVISION se prende solo para este profesional (ver `cuentas`).
   // DL-238: los filtros al elegir recetas en el cajón del editor del plan, con dos recetas propias con tipo y el Recetario.
   filtrosDeRecetas: { habilitado: ['NUTRICION'], datos: ['borrador', 'recetas-con-tipo'] },
+  // DL-238: los mismos filtros en «Mis recetas» y en el Recetario de BE (/pro/recipes), guardados en la dirección.
+  filtrosEnRecetas: { habilitado: ['NUTRICION'], datos: ['recetas-con-tipo'] },
   salidasDelInforme: { habilitado: ['NUTRICION', 'ANTROPOMETRIA'], datos: ['comidas-del-plan', 'tomas-jp7', 'informe-registrado'], informe: true },
   // DL-176 (pedido de Elián del 2026-12-10): los permisos del vínculo juntos en la web, después de aceptar. El profesional ya
   // acompaña a la persona en Entrenamiento; el recorrido le pide Nutrición y la persona la acepta.

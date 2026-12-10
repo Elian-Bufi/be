@@ -6135,13 +6135,24 @@ const DEFINIDAS: readonly Operacion[] = [
     id: 'API-FCH-06',
     metodo: 'get',
     ruta: '/advisees/{adviseeId}/check-in-photos/access',
-    resumen: `Las fotos que el profesional va a mirar (photoIds, de 1 a ${LIMITES_DE_FOTOS_DE_CHEQUEO.fotosPorAcceso}, separadas por comas), con la misma regla que API-FCH-05: cada una disponible trae su pose, su fecha y dos rutas firmadas de API-MED-04 (la grande y la miniatura) que vencen en ${LIMITES_DE_MEDIO.vigenciaDeLecturaSegundos / 60} minutos, sin caché, y queda en la auditoría, una por foto. Una foto borrada por la persona, de otra persona o inexistente viene como WITHDRAWN («foto retirada»), sin más datos: nunca se reemplaza por otra (RN-INF-04). Sin el permiso de las fotos (o retirado), el 404 de lo inexistente. Con la función apagada, 404.`,
+    resumen: `Las fotos que el profesional va a mirar (photoIds, de 1 a ${LIMITES_DE_FOTOS_DE_CHEQUEO.fotosPorAcceso}, separadas por comas), con la misma regla que API-FCH-05: cada una disponible trae su pose, su fecha y dos rutas de API-FCH-07 (la grande y la miniatura) que vencen en ${LIMITES_DE_MEDIO.vigenciaDeLecturaSegundos / 60} minutos y no son al portador (son de este profesional, opacas, y se sirven con su sesión), y queda en la auditoría, una por foto. Una foto borrada por la persona, de otra persona o inexistente viene como WITHDRAWN («foto retirada»), sin más datos: nunca se reemplaza por otra (RN-INF-04). Sin el permiso de las fotos (o retirado), el 404 de lo inexistente. Con la función apagada, 404.`,
     autenticacion: 'SESSION',
     idempotencia: false,
     query: [{ nombre: 'photoIds', descripcion: `Identificadores de fotos separados por comas, de 1 a ${LIMITES_DE_FOTOS_DE_CHEQUEO.fotosPorAcceso}.`, schema: { type: 'string' }, obligatorio: true }],
     exitos: [{ status: 200, schema: FotosParaElProfesionalResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
     fuente: 'DL-235 (ratificada por Dirección el 2026-12-10; RF-INF-08, RN-INF-04, RN-INF-06, RNF-INF-05) · DL-120 · 08 §21 · ID propio de BE (familia FCH)',
+  },
+  {
+    id: 'API-FCH-07',
+    metodo: 'get',
+    ruta: '/advisees/{adviseeId}/check-in-photos/content/{token}',
+    resumen: `Los bytes de una foto que el profesional mira (WebP; la miniatura o la grande), por una ruta de API-FCH-06. No es al portador (revisión del PR 381, regla 6: dejar de compartir corta en el acto): la ruta es opaca, lleva quién la pidió, de quién y qué foto, vence en ${LIMITES_DE_MEDIO.vigenciaDeLecturaSegundos / 60} minutos, y servirla exige la sesión de ese mismo profesional y vuelve a decidir el acceso (el interruptor, el PDP y el permiso propio ACTIVO): un retiro, una pausa, el fin del vínculo o un borrado cortan la próxima entrega aunque la ruta no haya vencido. Cada entrega queda en la auditoría. Sin caché (no-store). Vencida, alterada, de otro profesional, sin acceso o de una foto borrada: el 404 de lo inexistente.`,
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, binario: ['image/webp', 'image/jpeg'] }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'DL-235 (revisión del PR 381; RN-INF-06, RNF-INF-05) · DL-120 · 08 §21 · ID propio de BE (familia FCH)',
   },
   // ─── DL-236 (WP-INFORME-REVISION): la familia INF, el informe de revisión ───────────────────────
   {
@@ -6342,6 +6353,8 @@ const LECTURAS_PROTEGIDAS: ReadonlySet<string> = new Set([
   'API-FCH-01',
   'API-FCH-05',
   'API-FCH-06',
+  // Revisión del PR 381: cada entrega de una foto también descuenta del límite.
+  'API-FCH-07',
 ]);
 // API-MED-02 escribe sin Idempotency-Key: la ruta firmada identifica la subida, y repetirla responde el mismo medio.
 // API-TIE-01 tampoco: cada evento trae su identificador, y repetirlo responde lo mismo sin sumar.

@@ -2423,8 +2423,9 @@ async function recetario({ p, d, salida }) {
   await clic(p, '.pestanas a', R.recetarioDeBe);
   await p.waitForFunction(() => new URL(location.href).searchParams.get('vista') === 'recetario', { timeout: ESPERA });
   await elemento(p, '[data-recetario-de-be]');
-  await hidratado(p, '#buscar-en-el-recetario');
-  await p.type('#buscar-en-el-recetario', 'AVENA cocida');
+  // DL-238: el buscador de la página (el mismo para Mis recetas y el Recetario), con los filtros.
+  await hidratado(p, '#buscar-receta-en-la-pagina');
+  await p.type('#buscar-receta-en-la-pagina', 'AVENA cocida');
   const fila = `[data-receta-del-recetario]`;
   await elemento(p, fila, NOMBRE);
   // Sin foto, el ícono de la comida en el lugar de la miniatura.
@@ -3269,7 +3270,42 @@ async function permisosJuntos({ p, d, salida }) {
   assert.equal(propuesta.items.find((i) => i.kind === 'AREA_CONSENT')?.given, true, 'la autorización de Nutrición quedó dada');
 }
 
-export const TODOS = { sesion, pistas, borrador, conflicto, descartar, salidaSegura, irACorregir, respuestaPerdida, reintentar, salidaConFallas, primerPlan, planDeNutricionSinAsistente, retorno, grafico, primeraInvitacion, areaSugerida, sesionRevocada, accesoRevocado, faltaUnaParte, completitud, evidencia, administracion, comparacion, comparacionConOpciones, sinSaltos, franjasPorComida, cierreDeNutricion, notacionDelEsfuerzo, recetario, opcionComoReceta, recorridosGuiados, editorDeEntrenamiento, aproximacionesPorPorcentaje, progresionYDistribucion, agregarEjerciciosConFiltros, editorTanda2, editorTanda3Reordenar, editorTanda3Cardio, plantillaDeBe, resultadosAntropometricos, auditoriaUx, salidasDelInforme, filtrosDeRecetas, permisosJuntos };
+/**
+ * DL-238 · los filtros en «Mis recetas» y en el Recetario de BE (/pro/recipes): el chip «Snack» queda en la dirección
+ * (`tipo=SNACK`) y deja solo el snack propio; abrir la receta y «Volver a la lista» lo conserva; la pestaña del Recetario
+ * sigue filtrada (solo recetas de snack); y recargar la página lo mantiene. Capturas a 1440 en los dos temas.
+ */
+async function filtrosEnRecetas({ p, salida, d }) {
+  const token = await sesionPorApi(d.pro.correo);
+  await entrar(p, d.pro.correo);
+  await clic(p, '.navegacion a', 'Mis recetas');
+  await esperarCamino(p, '/pro/recipes');
+  await elemento(p, '[data-filtros-de-la-pagina] [data-filtros-de-recetas]');
+  await enLosDosTemas(p, salida, 'recetas-mis-recetas-1440');
+  await clic(p, '[data-filtro-tipo="SNACK"]');
+  await p.waitForFunction(() => new URL(location.href).searchParams.get('tipo') === 'SNACK', { timeout: ESPERA });
+  await p.waitForFunction(() => [...document.querySelectorAll('.lista--recetas .lista__titulo')].map((e) => e.textContent.trim()).join('|') === 'Banana con maní del recorrido', { timeout: ESPERA, polling: 200 });
+  await enLosDosTemas(p, salida, 'recetas-mis-recetas-snack-1440');
+  // Abrir la receta y volver: el filtro sigue.
+  await clic(p, '.lista--recetas [data-navega]', 'Banana con maní del recorrido');
+  await p.waitForFunction(() => Boolean(new URL(location.href).searchParams.get('receta')) && new URL(location.href).searchParams.get('tipo') === 'SNACK', { timeout: ESPERA });
+  await clic(p, 'button', dominio.COPY_RECETAS.volverALaLista);
+  await p.waitForFunction(() => !new URL(location.href).searchParams.get('receta') && new URL(location.href).searchParams.get('tipo') === 'SNACK', { timeout: ESPERA });
+  assert.equal(await p.$eval('[data-filtro-tipo="SNACK"]', (e) => e.getAttribute('aria-pressed')), 'true');
+  // El Recetario de BE, con el mismo filtro: solo recetas de snack.
+  await clic(p, '.pestanas a', dominio.COPY_RECETARIO.recetarioDeBe);
+  await p.waitForFunction(() => new URL(location.href).searchParams.get('vista') === 'recetario' && new URL(location.href).searchParams.get('tipo') === 'SNACK', { timeout: ESPERA });
+  await elemento(p, '[data-recetario-de-be] [data-receta-del-recetario]');
+  const ids = await p.$$eval('[data-recetario-de-be] [data-receta-del-recetario]', (es) => es.map((e) => e.getAttribute('data-receta-del-recetario')));
+  assert.ok(ids.length > 0 && ids.length < 20, `pocas recetas de snack (${ids.length})`);
+  for (const id of ids.slice(0, 3)) assert.ok((await pedir('GET', `/nutrition/recipes/${id}`, { token })).data.mealTypes.includes('SNACK'));
+  await enLosDosTemas(p, salida, 'recetas-recetario-snack-1440');
+  // Recargar: la dirección lo mantiene.
+  await p.reload({ waitUntil: 'networkidle2' });
+  await elemento(p, '[data-recetario-de-be] [data-receta-del-recetario]');
+  assert.equal(await p.$eval('[data-filtro-tipo="SNACK"]', (e) => e.getAttribute('aria-pressed')), 'true');
+}
+export const TODOS = { sesion, pistas, borrador, conflicto, descartar, salidaSegura, irACorregir, respuestaPerdida, reintentar, salidaConFallas, primerPlan, planDeNutricionSinAsistente, retorno, grafico, primeraInvitacion, areaSugerida, sesionRevocada, accesoRevocado, faltaUnaParte, completitud, evidencia, administracion, comparacion, comparacionConOpciones, sinSaltos, franjasPorComida, cierreDeNutricion, notacionDelEsfuerzo, recetario, opcionComoReceta, recorridosGuiados, editorDeEntrenamiento, aproximacionesPorPorcentaje, progresionYDistribucion, agregarEjerciciosConFiltros, editorTanda2, editorTanda3Reordenar, editorTanda3Cardio, plantillaDeBe, resultadosAntropometricos, auditoriaUx, salidasDelInforme, filtrosDeRecetas, filtrosEnRecetas, permisosJuntos };
 
 /**
  * TEST-ET2-NAV-01 (DL-198, WP-EDITOR-ENTRENAMIENTO-TANDA-2) · el 1RM de referencia en un ejercicio en % RM: la calibración

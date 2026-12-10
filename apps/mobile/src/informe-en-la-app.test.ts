@@ -1,6 +1,6 @@
 import { describe, expect, test } from '@jest/globals';
 import type { InformeParaLasSalidas, SenalLeida } from '@be/domain';
-import { descripcionDeLaCinta, lineasDeLaEvidencia, marcasDeLaCinta, pantallasDelRecap, TAMANO_DEL_RECAP, textoDeLaSenal } from './informe-en-la-app';
+import { descripcionDeLaCinta, diferencia, lineasDeLaEvidencia, marcasDeLaCinta, pantallasDelRecap, TAMANO_DEL_RECAP, textoDeLaSenal } from './informe-en-la-app';
 
 /** DL-237 · el informe de la revisión en la app: la cinta con sus letras, lo que dice cada señal y las pantallas del recap. */
 const PERIODO = { start: '2026-11-27', end: '2026-12-07' };
@@ -66,5 +66,43 @@ describe('DL-237 · el informe en la app', () => {
     expect(marcasDeLaCinta(PERIODO, [{ ...PUNTO, at: { kind: 'DAY', date: '2026-12-07' } } as SenalLeida])[0]!.desde).toBeLessThanOrEqual(1);
     expect(TAMANO_DEL_RECAP.STORY_9_16).toEqual({ ancho: 1080, alto: 1920 });
     expect(TAMANO_DEL_RECAP.CAROUSEL_4_5).toEqual({ ancho: 1080, alto: 1350 });
+  });
+
+  test('el progreso: solo las pantallas marcadas y solo lo que va a favor, con su base; la figura, con su cambio principal y las medidas si se marcaron', () => {
+    const toma = (takeId: string, date: string) => ({ takeId, date, availability: 'AVAILABLE' as const });
+    const kg = (value: number) => ({ value, unit: 'kg' });
+    const cm = (value: number) => ({ value, unit: 'cm' });
+    const base = informe();
+    const con = informe({
+      findings: [
+        ...base.findings,
+        { number: 3, title: 'La cintura', explanation: '', evidence: { kind: 'FIGURE', currentTake: toma('6f1c1a4e-0000-4000-8000-0000000000d1', '2026-12-07'), comparedTake: toma('6f1c1a4e-0000-4000-8000-0000000000d2', '2026-11-24'), measures: [{ key: 'perimetro-cintura', current: cm(80), compared: cm(82) }] }, signals: [] },
+      ],
+      recap: { ...base.recap, items: [{ finding: 1, phrase: null }, { finding: 3, phrase: null }], includeMeasures: true },
+      progress: {
+        physical: {
+          availability: 'AVAILABLE',
+          against: 'PREVIOUS',
+          currentTake: toma('6f1c1a4e-0000-4000-8000-0000000000d1', '2026-12-07'),
+          comparedTake: toma('6f1c1a4e-0000-4000-8000-0000000000d2', '2026-11-24'),
+          measures: [
+            { key: 'peso', desired: 'DECREASE', current: kg(67.4), compared: kg(68.5), difference: -1.1, direction: 'TOWARD_GOAL', achievement: true },
+            { key: 'perimetro-cintura', desired: 'INCREASE', current: cm(80), compared: cm(82), difference: -2, direction: 'AWAY_FROM_GOAL', achievement: false },
+          ],
+        },
+        strength: { availability: 'AVAILABLE', metric: 'LOAD', exercises: [{ exerciseId: '6f1c1a4e-0000-4000-8000-0000000000e1', name: 'Sentadilla', first: null, last: null, difference: -5, direction: 'AWAY_FROM_GOAL', achievement: false }] },
+        consistency: { availability: 'AVAILABLE', unit: 'DAYS', count: 12, base: 14, previous: { count: 9, base: 14 }, direction: 'TOWARD_GOAL', achievement: true },
+      },
+    });
+    const pantallas = pantallasDelRecap(con);
+    // La fuerza no va: nada a favor. Lo físico, solo el peso (la cintura no va hacia lo que busca).
+    expect(pantallas.map((p) => p.tipo)).toEqual(['portada', 'hallazgo', 'hallazgo', 'fisico', 'constancia', 'lo-que-sigue']);
+    expect(pantallas[3]).toMatchObject({ cambio: '−1,1 kg', base: expect.stringMatching(/^frente a tu toma del 24 nov\.?$/), renglones: [{ antesYDespues: '68,5 kg → 67,4 kg', cambio: '−1,1 kg' }] });
+    expect(pantallas[4]).toMatchObject({ cuenta: 12, base: 14, texto: '12 de 14 días con registro', antes: 'Antes, 9 de 14.' });
+    // La figura: su cambio principal enorme y, como se marcaron, sus medidas.
+    expect(pantallas[2]).toMatchObject({ cambioPrincipal: { cambio: '−1,1 kg' }, medidas: [{ antesYDespues: '82 cm → 80 cm', cambio: '−2 cm' }] });
+    // Sin marcar las medidas, no van.
+    expect(pantallasDelRecap(informe({ ...con, recap: { ...con.recap, includeMeasures: false } }))[2]).toMatchObject({ medidas: [] });
+    expect(diferencia(kg(1), cm(1))).toBeNull();
   });
 });

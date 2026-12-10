@@ -271,7 +271,7 @@ test('DL-210 · la familia SPR son las siete operaciones del pedido para ser pro
  */
 FAMILIAS_DE_BE.FCH = 'DL-235';
 
-test('DL-235 · la familia FCH son las seis operaciones de las fotos de chequeo, cada una cita DL-235 y el 09 no la usa', () => {
+test('DL-235 · la familia FCH son las siete operaciones de las fotos de chequeo, cada una cita DL-235 y el 09 no la usa', () => {
   const fch = OPERACIONES.filter((o) => o.id.startsWith('API-FCH-'));
   assert.deepEqual(fch.map((o) => [o.id, o.metodo, o.ruta]), [
     ['API-FCH-01', 'get', '/me/check-in-photos'],
@@ -280,6 +280,8 @@ test('DL-235 · la familia FCH son las seis operaciones de las fotos de chequeo,
     ['API-FCH-04', 'delete', '/me/check-in-photos/{checkInId}/photos/{photoId}'],
     ['API-FCH-05', 'get', '/advisees/{adviseeId}/check-in-photos'],
     ['API-FCH-06', 'get', '/advisees/{adviseeId}/check-in-photos/access'],
+    // Revisión del PR 381: los bytes para el profesional, con su sesión.
+    ['API-FCH-07', 'get', '/advisees/{adviseeId}/check-in-photos/content/{token}'],
   ]);
   for (const o of fch) assert.ok(o.fuente.includes('DL-235'), `${o.id} no cita DL-235`);
   assert.deepEqual([...del09.keys()].filter((id) => id.startsWith('API-FCH-')), []);

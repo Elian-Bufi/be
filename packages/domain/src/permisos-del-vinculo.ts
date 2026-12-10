@@ -8,8 +8,9 @@
  * - **Qué se puede marcar** (`sePuedeMarcarLaCosa`): lo que pide el A3, solo con el A3; las fotos de tus comidas, solo con
  *   la autorización de su área (dada o marcada). `porQueNoSePuedeMarcar` dice por qué, si no.
  * - **Si el profesional va a poder trabajar** (`faltaParaTrabajar`): sin el A3 o sin la autorización de su área (ni dada ni
- *   marcada), no; la pantalla lo avisa con el camino para hacerlo después, el de su superficie (`caminosDe`: en la APK,
- *   «Quién ve qué»; en el website, el vínculo y Privacidad).
+ *   marcada), no; la pantalla lo avisa con el camino real para hacerlo después, el de su superficie (`caminosDe`: en la
+ *   APK, esta misma pantalla, que también se abre desde el vínculo; en el website, el vínculo y Privacidad), y un botón
+ *   que abre esta misma pantalla de permisos.
  * - **La elección** (`marcadasAlAbrir`, `alternarCosa`, `pedidoParaCompartir`, `loQueNoCompartisPorAhora`…): las mismas
  *   reglas en la APK y en el website, que antes vivían en cada uno.
  */
@@ -94,23 +95,34 @@ export function sePuedeMarcarLaCosa(items: readonly CosaParaCompartir[], marcada
  * Lo que falta para que un profesional pueda trabajar con tus datos, con lo marcado: el A3 (si se lista, no está dado y no
  * está marcado) y la autorización de cada área ofrecida que no está dada ni marcada. `null` si no falta nada.
  */
-export function faltaParaTrabajar(items: readonly CosaParaCompartir[], marcadas: ReadonlySet<string>): { readonly datosDeSalud: boolean; readonly areas: readonly Alcance[]; readonly profesionales: readonly string[] } | null {
+export function faltaParaTrabajar(
+  items: readonly CosaParaCompartir[],
+  marcadas: ReadonlySet<string>,
+): { readonly datosDeSalud: boolean; readonly areas: readonly Alcance[]; readonly profesionales: readonly string[]; readonly vinculos: readonly string[] } | null {
   const datosDeSalud = items.some((i) => i.kind === 'HEALTH_DATA') && !hayA3ConLoMarcado(items, marcadas);
   const sinArea = items.flatMap((i) => (i.kind === 'AREA_CONSENT' && i.offered && !i.given && !marcadas.has(i.key) ? [i] : []));
   if (!datosDeSalud && sinArea.length === 0) return null;
-  return { datosDeSalud, areas: [...new Set(sinArea.map((i) => i.scope.code))], profesionales: [...new Set(sinArea.map((i) => i.professional.displayName))] };
+  return {
+    datosDeSalud,
+    areas: [...new Set(sinArea.map((i) => i.scope.code))],
+    profesionales: [...new Set(sinArea.map((i) => i.professional.displayName))],
+    // Los componentes cuya área falta: el botón del aviso abre la pantalla de permisos de cada uno.
+    vinculos: [...new Set(sinArea.map((i) => i.relationshipId))],
+  };
 }
 
 /**
  * El aviso de que el profesional todavía no va a poder trabajar con tus datos, con lo que falta y el camino para hacerlo
- * después. `nombre`: el profesional del vínculo, si la pantalla es la de un vínculo. `null` si no falta nada.
+ * después (el lugar real: el vínculo y Privacidad). `nombre`: el profesional del vínculo, si la pantalla es la de un
+ * vínculo. `vinculos`: los componentes cuya área falta, para el botón «Compartir lo que falta», que abre la pantalla de
+ * permisos de ese vínculo (con el A3 solo, la misma pantalla también lo ofrece). `null` si no falta nada.
  */
 export function avisoSinTrabajar(
   items: readonly CosaParaCompartir[],
   marcadas: ReadonlySet<string>,
   nombre: string | null,
   superficie: SuperficieDeLosPermisos = 'APK',
-): { readonly titulo: string; readonly lineas: readonly string[] } | null {
+): { readonly titulo: string; readonly lineas: readonly string[]; readonly vinculos: readonly string[] } | null {
   const falta = faltaParaTrabajar(items, marcadas);
   if (!falta) return null;
   const lineas = [
@@ -118,7 +130,7 @@ export function avisoSinTrabajar(
     ...(falta.areas.length > 0 ? [C.sinTrabajar.faltaElArea(enumerarNombres(falta.areas.map((a) => ETIQUETA_DE_ALCANCE[a])))] : []),
     caminosDe(superficie).caminoSinTrabajar,
   ];
-  return { titulo: C.sinTrabajar.titulo(nombre ?? (falta.profesionales.length === 1 ? falta.profesionales[0]! : null)), lineas };
+  return { titulo: C.sinTrabajar.titulo(nombre ?? (falta.profesionales.length === 1 ? falta.profesionales[0]! : null)), lineas, vinculos: falta.vinculos };
 }
 
 /**

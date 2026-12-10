@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { LIMITES_DE_MEDIO, type VarianteDeMedio } from '@be/domain';
-import { createHmac, hkdfSync, timingSafeEqual } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto';
 import { ENTORNO } from '../config/tokens';
 import type { Entorno } from '../config/entorno';
 
@@ -42,11 +42,14 @@ const VARIANTE_DE_LETRA: Readonly<Record<string, VarianteDeMedio>> = { m: 'thumb
 @Injectable()
 export class RutasFirmadas {
   private readonly clave: Buffer;
+  /** DL-235 · la clave de las rutas opacas de las fotos de chequeo para un profesional (derivada aparte). */
+  private readonly claveCifrada: Buffer;
   /** Reloj reemplazable en pruebas. */
   ahora: () => number = Date.now;
 
   constructor(@Inject(ENTORNO) entorno: Entorno) {
     this.clave = Buffer.from(hkdfSync('sha256', entorno.jwtSecret, 'be-medios-privados', 'rutas-firmadas-de-medios-v1', 32));
+    this.claveCifrada = Buffer.from(hkdfSync('sha256', entorno.jwtSecret, 'be-medios-privados', 'rutas-de-fotos-de-chequeo-v1', 32));
   }
 
   /** Vencimiento de una ruta nueva de ese propósito, a partir de ahora. */
@@ -92,5 +95,44 @@ export class RutasFirmadas {
 
   private firma(carga: string): Buffer {
     return createHmac('sha256', this.clave).update(carga, 'utf8').digest();
+  }
+
+  // ─── DL-235 · la ruta de una foto de chequeo para un profesional (API-FCH-07) ─────────────────────────────────────
+
+  /**
+   * Revisión del PR 381: la ruta de una foto de chequeo para un profesional no es al portador. Lleva **quién la pidió**
+   * (el profesional), **de quién** (la persona), **qué foto** y qué variante, y vence a los 15 minutos; servirla
+   * (API-FCH-07) exige además la sesión de ese mismo profesional y vuelve a decidir el acceso. Es **opaca**: la carga va
+   * cifrada con AES-256-GCM (una clave derivada aparte, HKDF), así que ningún identificador viaja en claro, y la etiqueta
+   * del cifrado la autentica (alterada, no descifra).
+   */
+  firmarFotoParaElProfesional(p: { readonly fotoId: string; readonly profesionalId: string; readonly personaId: string; readonly variante: VarianteDeMedio; readonly vence: Date }): string {
+    const carga = `f.${p.fotoId}.${p.profesionalId}.${p.personaId}.${LETRA_DE_VARIANTE[p.variante]}.${Math.floor(p.vence.getTime() / 1000)}`;
+    const iv = randomBytes(12);
+    const cifrador = createCipheriv('aes-256-gcm', this.claveCifrada, iv);
+    const cifrado = Buffer.concat([cifrador.update(carga, 'utf8'), cifrador.final()]);
+    return Buffer.concat([iv, cifrado, cifrador.getAuthTag()]).toString('base64url');
+  }
+
+  /** La foto, el profesional y la persona de una ruta vigente de API-FCH-07; `null` si es otra cosa, alterada o vencida. */
+  verificarFotoParaElProfesional(token: string): { readonly fotoId: string; readonly profesionalId: string; readonly personaId: string; readonly variante: VarianteDeMedio; readonly vence: Date } | null {
+    if (typeof token !== 'string' || token.length > 400 || !/^[A-Za-z0-9_-]+$/.test(token)) return null;
+    const bytes = Buffer.from(token, 'base64url');
+    if (bytes.toString('base64url') !== token || bytes.length < 12 + 16 + 1) return null;
+    let carga: string;
+    try {
+      const descifrador = createDecipheriv('aes-256-gcm', this.claveCifrada, bytes.subarray(0, 12));
+      descifrador.setAuthTag(bytes.subarray(bytes.length - 16));
+      carga = Buffer.concat([descifrador.update(bytes.subarray(12, bytes.length - 16)), descifrador.final()]).toString('utf8');
+    } catch {
+      return null;
+    }
+    const [letra, fotoId, profesionalId, personaId, variante, vence, ...resto] = carga.split('.');
+    if (letra !== 'f' || resto.length > 0 || !fotoId || !profesionalId || !personaId || !UUID.test(fotoId) || !UUID.test(profesionalId) || !UUID.test(personaId)) return null;
+    const v = variante ? VARIANTE_DE_LETRA[variante] : undefined;
+    if (!v || !vence || !/^\d{1,12}$/.test(vence)) return null;
+    const venceEn = new Date(Number(vence) * 1000);
+    if (venceEn.getTime() <= this.ahora()) return null;
+    return { fotoId, profesionalId, personaId, variante: v, vence: venceEn };
   }
 }

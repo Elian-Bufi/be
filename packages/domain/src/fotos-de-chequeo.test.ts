@@ -259,7 +259,7 @@ test('DL-235 · la foto se sube por los medios de siempre, aportada por la perso
   assert.equal(FotosParaElProfesionalResponseSchema.safeParse({ data: { photos: [{ photoId: 'f1', status: 'WITHDRAWN', image: '/media/content/x.y' }], expiresAt: '2026-12-07T12:15:00.000Z' } }).success, false);
 });
 
-test('DL-235 · la familia FCH son seis operaciones, cada una cita DL-235; las de leer son lecturas protegidas', () => {
+test('DL-235 · la familia FCH son siete operaciones (la 7, de la revisión del PR 381), cada una cita DL-235; las de leer son lecturas protegidas', () => {
   const fch = OPERACIONES.filter((o) => o.id.startsWith('API-FCH-'));
   assert.deepEqual(fch.map((o) => [o.id, o.metodo, o.ruta]), [
     ['API-FCH-01', 'get', '/me/check-in-photos'],
@@ -268,9 +268,12 @@ test('DL-235 · la familia FCH son seis operaciones, cada una cita DL-235; las d
     ['API-FCH-04', 'delete', '/me/check-in-photos/{checkInId}/photos/{photoId}'],
     ['API-FCH-05', 'get', '/advisees/{adviseeId}/check-in-photos'],
     ['API-FCH-06', 'get', '/advisees/{adviseeId}/check-in-photos/access'],
+    // Los bytes para el profesional, con su sesión: la ruta no es al portador.
+    ['API-FCH-07', 'get', '/advisees/{adviseeId}/check-in-photos/content/{token}'],
   ]);
+  assert.equal(fch.find((o) => o.id === 'API-FCH-07')!.autenticacion, 'SESSION');
   for (const o of fch) assert.ok(o.fuente.includes('DL-235'), o.id);
-  for (const id of ['API-FCH-01', 'API-FCH-05', 'API-FCH-06']) assert.ok(fch.find((o) => o.id === id)!.errores[429]?.includes('RATE_LIMITED'), id);
+  for (const id of ['API-FCH-01', 'API-FCH-05', 'API-FCH-06', 'API-FCH-07']) assert.ok(fch.find((o) => o.id === id)!.errores[429]?.includes('RATE_LIMITED'), id);
 });
 
 // ─── Los textos ─────────────────────────────────────────────────────────────────────────────────────────────────────

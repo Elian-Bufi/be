@@ -59,7 +59,7 @@ test('CMP-WEB-03 · lo mismo que la APK: «Sin esto» por casilla, «Lo que no c
   assert.match(PANTALLA, /\{C\.loQueNoCompartis\}/);
   assert.match(PANTALLA, /const avisoConLoMarcado = avisoSinTrabajar\(p\.items, marcadas, nombre, 'WEB'\);/);
   assert.match(PANTALLA, /const aviso = avisoDeAhoraNo\(p\.items, nombre, 'WEB'\);/);
-  assert.match(PANTALLA, /\{C\.ahoraNoAviso\.volver\}/);
+  assert.equal(PANTALLA.match(/\{C\.sinTrabajar\.compartirLoQueFalta\}/g)?.length, 2, 'en «Ahora no» y en el aviso de lo hecho, como en la APK');
   assert.match(PANTALLA, /\{C\.ahoraNoAviso\.seguir\}/);
   // Los tres botones, a la vista.
   for (const b of ['data-aceptar-y-compartir', 'data-elegir-que-compartir', 'data-ahora-no']) assert.match(PANTALLA, new RegExp(b), b);

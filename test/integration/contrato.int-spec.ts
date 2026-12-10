@@ -3680,7 +3680,7 @@ it('TEST-CT (DL-219): FPF-01 a 04 — la foto de perfil, la de varias, la de una
   await request(servidor).delete('/api/v1/me/profile-photo').set('Idempotency-Key', claveDeIdempotencia()).send({}).expect(401); // AUTHENTICATION_REQUIRED
 });
 
-it('TEST-CT (DL-235): FCH-01 a 06 — las fotos de chequeo de la persona y lo que compara el profesional, con éxitos y errores declarados', async () => {
+it('TEST-CT (DL-235): FCH-01 a 07 — las fotos de chequeo de la persona y lo que compara el profesional, con éxitos y errores declarados', async () => {
   const servidor = app.getHttpServer();
   const pro = await prepararProfesional(app, 'ct-fch', ['ANTROPOMETRIA']);
   const ase = await prepararAsesorado(app, 'ct-fch', { a3: true });
@@ -3719,7 +3719,12 @@ it('TEST-CT (DL-235): FCH-01 a 06 — las fotos de chequeo de la persona y lo qu
   await deLaPersona().expect(200);
   await deLaPersona('?x=1').expect(400); // INVALID_REQUEST
   await request(servidor).get(`/api/v1/advisees/${ase.id}/check-in-photos`).expect(401); // AUTHENTICATION_REQUIRED
-  await paraMirar(`?photoIds=${guardado.photos[0].photoId},${randomUUID()}`).expect(200);
+  const mirada = (await paraMirar(`?photoIds=${guardado.photos[0].photoId},${randomUUID()}`).expect(200)).body.data.photos[0];
+  // FCH-07 (revisión del PR 381): los bytes, con la sesión del profesional.
+  await conSesion(app, pro.token).get(`/api/v1${mirada.image}`).expect(200);
+  await conSesion(app, pro.token).get(`/api/v1${mirada.image}?x=1`).expect(400); // INVALID_REQUEST
+  await conSesion(app, pro.token).get(`/api/v1/advisees/${ase.id}/check-in-photos/content/no-es-una-ruta`).expect(404); // RESOURCE_NOT_FOUND
+  await request(servidor).get(`/api/v1${mirada.image}`).expect(401); // AUTHENTICATION_REQUIRED
   await paraMirar('').expect(400); // INVALID_REQUEST: sin fotos
   await request(servidor).get(`/api/v1/advisees/${ase.id}/check-in-photos/access?photoIds=${guardado.photos[0].photoId}`).expect(401); // AUTHENTICATION_REQUIRED
   // FCH-04

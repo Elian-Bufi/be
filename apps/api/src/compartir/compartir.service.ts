@@ -6,6 +6,7 @@ import {
   CompartirLoElegidoRequestSchema,
   DejarDeCompartirUnaCosaRequestSchema,
   PIDEN_EL_A3,
+  SE_RETIRAN_CON_CMP,
   VERSION_VIGENTE,
   habitosAlCompartir,
   habitosSinElProfesional,
@@ -30,7 +31,7 @@ import { ENTORNO } from '../config/tokens';
 import { tieneA3Vigente } from '../consentimiento/a3-del-titular';
 import { agregarVersionDelPermiso, permisosDeLaPersona, RECURSO_DEL_PERMISO, retirarElPermiso, tomarLasFotos } from '../fotos-de-chequeo/persistencia';
 import { otorgarA3EnTransaccion } from '../consentimiento/consentimiento-de-salud.service';
-import { registrarEvidenciaVisual, versionDeEvidenciaVisual } from '../consentimiento/evidencia-visual-del-alcance';
+import { registrarEvidenciaVisual, revocarEvidenciaVisual, versionDeEvidenciaVisual } from '../consentimiento/evidencia-visual-del-alcance';
 import { otorgarB2EnTransaccion } from '../consentimiento/consentimiento-profesional.service';
 import {
   aceptarLosPedidosDeQuienesLosReciben,
@@ -114,7 +115,7 @@ export class CompartirService {
         }
         const leido = await leerLoQueSeComparte(tx, personaId, this.fotosEnLaLectura(ctx), this.evidenciaEnLaLectura(ctx));
         const items = loQueSePuedeCompartir(leido.estado, alAceptar);
-        return { data: { relationshipId: alAceptar, version: versionDeLoQueSeComparte(leido.estado), items: itemsApi(items, leido), texts: textosApi(items, leido.textosDeB2) } };
+        return { data: { relationshipId: alAceptar, version: versionDeLoQueSeComparte(leido.estado), items: itemsApi(items, leido), texts: textosApi(items, leido.textosDeB2, leido.textoDeEvidencia) } };
       },
     });
   }
@@ -279,7 +280,20 @@ export class CompartirService {
       efecto: async (tx, pedido, procedencia) => {
         const personaId = actor.identidadId;
         const k = leerClave(pedido.key);
-        if (k === null || (k.tipo !== 'SUMMARY' && k.tipo !== 'HABITS' && k.tipo !== 'CHECK_IN_PHOTOS')) throw errores.solicitudInvalida([{ code: 'INVALID_VALUE', path: 'key' }]);
+        if (k === null || !SE_RETIRAN_CON_CMP.has(k.tipo)) throw errores.solicitudInvalida([{ code: 'INVALID_VALUE', path: 'key' }]);
+        // DL-239: las fotos de tus comidas, por componente: uno ajeno o inexistente, el mismo 404.
+        if (k.tipo === 'VISUAL_EVIDENCE') {
+          const recursoDelComponente = { tipo: 'AlcanceDeVinculo', id: k.componenteId };
+          if (!(await esDeLaPersona(tx, personaId, k.componenteId))) throw this.ejecutor.noRevelable({ operacion: 'API-CMP-03', actorId: personaId, recurso: recursoDelComponente }, ctx);
+          const retirada = await revocarEvidenciaVisual(tx, { asesoradoId: personaId, alcanceDeVinculoId: k.componenteId, procedencia, fundamento: 'DL-239: retirada desde «Quién ve qué» (API-CMP-03)' });
+          return {
+            estadoHttp: 200,
+            cuerpo: { data: { key: pedido.key, withdrawn: retirada !== null, withdrawnAt: retirada?.momento.toISOString() ?? null } },
+            sujetoId: personaId,
+            recurso: retirada ? { tipo: 'ActoRegistrable', id: retirada.id } : { tipo: RECURSO, id: personaId },
+          };
+        }
+        if (k.tipo !== 'SUMMARY' && k.tipo !== 'HABITS' && k.tipo !== 'CHECK_IN_PHOTOS') throw errores.solicitudInvalida([{ code: 'INVALID_VALUE', path: 'key' }]);
         // Un profesional que nunca la acompañó (ajeno o inexistente): el mismo 404.
         const recurso = { tipo: 'Identidad', id: k.profesionalId };
         const conVinculo = await tx.vinculo.findFirst({ where: { profesionalId: k.profesionalId, asesoradoId: personaId }, select: { id: true } });

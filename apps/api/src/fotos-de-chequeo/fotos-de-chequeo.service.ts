@@ -114,7 +114,8 @@ export class FotosDeChequeoService {
         await exigirA3Vigente(tx, personaId);
         await tomarLasFotos(tx, personaId, 'leer');
         const vence = this.rutas.vencimiento('LECTURA');
-        const chequeos = await this.chequeosVivos(tx, personaId, 'desc');
+        // Revisión del PR 381: sin tope, para que pueda ver y borrar también los más viejos.
+        const chequeos = await this.chequeosVivos(tx, personaId, 'desc', { tope: false });
         const checkIns = chequeos.map((c) => this.chequeoPropio(c, vence));
         // Las rutas firmadas de lo propio quedan en la auditoría en una fila por lectura (las del profesional, una por foto).
         if (checkIns.length > 0) {
@@ -175,7 +176,7 @@ export class FotosDeChequeoService {
         for (const f of posesEnOrden(pedido.photos)) {
           await tx.fotoDeChequeo.create({ data: { chequeoId: chequeo.id, pose: POSE_EN_LA_BASE[f.pose], medioId: f.mediaId.toLowerCase() } });
         }
-        const [vivo] = await this.chequeosVivos(tx, personaId, 'desc', chequeo.id);
+        const [vivo] = await this.chequeosVivos(tx, personaId, 'desc', { soloId: chequeo.id });
         if (!vivo) throw errores.interno();
         const vence = this.rutas.vencimiento('LECTURA');
         await this.auditarRutas(tx, 'API-FCH-02', personaId, personaId, vivo.fotos.map((f) => f.id), ctx);
@@ -271,7 +272,8 @@ export class FotosDeChequeoService {
       lectura: async (tx) => {
         sinParametrosDeQuery(query);
         const { personaId, desde } = await this.decidirElProfesional(tx, 'API-FCH-05', actor, adviseeId, ctx);
-        const chequeos = await this.chequeosVivos(tx, personaId, 'asc');
+        // Los más nuevos (hasta el tope), de la fecha más vieja a la más nueva.
+        const chequeos = await this.chequeosVivos(tx, personaId, 'asc', { tope: true });
         // La lectura del profesional queda en la auditoría (además de las decisiones del PDP): qué fechas y poses vio.
         await this.auditoria.registrar(
           { operacion: 'API-FCH-05', resultado: 'EXITO', actorId: actor.identidadId, sujetoId: personaId, recursoTipo: RECURSO_DE_LAS_FOTOS, recursoId: personaId, superficie: ctx.superficie, requestId: ctx.requestId, momentoDeOcurrencia: ctx.momentoDeRecepcion },
@@ -309,12 +311,54 @@ export class FotosDeChequeoService {
           const f = porId.get(id);
           // Borrada, de otra persona o inexistente: retirada, sin más datos (RN-INF-04: nunca se reemplaza por otra).
           if (!f || !f.medio.anchoProcesado || !f.medio.altoProcesado) return { photoId: id, status: 'WITHDRAWN' as const };
-          const rutas = this.rutasDe(f.medioId, vence);
+          // Revisión del PR 381: rutas que no son al portador (API-FCH-07): de este profesional y opacas.
+          const rutas = this.rutasDelProfesional(f.id, actor.identidadId, personaId, vence);
           return { photoId: f.id, status: 'AVAILABLE' as const, pose: POSE_API[f.pose], takenOn: fechaDe(f.chequeo.fecha), width: f.medio.anchoProcesado, height: f.medio.altoProcesado, image: rutas.image, thumbnail: rutas.thumbnail };
         });
         // Cada foto servida, en la auditoría: una fila por foto, con la persona como sujeto (RNF-INF-05).
         await this.auditarRutas(tx, 'API-FCH-06', actor.identidadId, personaId, photos.filter((p) => p.status === 'AVAILABLE').map((p) => p.photoId), ctx);
         return { data: { photos, expiresAt: vence.toISOString() } };
+      },
+    });
+  }
+
+  // ─── API-FCH-07 · los bytes de una foto, para el profesional ─────────────────────────────────
+  /**
+   * Revisión del PR 381 (regla 6: dejar de compartir corta en el acto). La ruta de API-FCH-06 no es al portador: la
+   * firma lleva el profesional, la persona, la foto y la variante, y servirla exige la sesión de **ese** profesional y
+   * **vuelve a decidir** el acceso: el interruptor, el PDP (vínculo aceptado, ni en pausa ni terminado, B2, cuentas, A3) y el
+   * permiso propio ACTIVO, con el cerrojo compartido de las fotos. Un retiro, una pausa o un borrado cortan la próxima
+   * entrega, aunque la ruta no haya vencido. Cada entrega queda en la auditoría. Sin caché (no-store).
+   */
+  contenidoParaElProfesional(actor: ActorAutenticado, adviseeId: string, token: string, query: Record<string, unknown>, ctx: ContextoDeSolicitud): Promise<{ readonly bytes: Buffer; readonly tipo: 'image/webp' | 'image/jpeg' }> {
+    return this.ejecutor.leer({
+      operacion: 'API-FCH-07',
+      casoDeUso: DEL_PROFESIONAL,
+      actor,
+      ctx,
+      recursoIntentado: null,
+      lectura: async (tx) => {
+        sinParametrosDeQuery(query);
+        const ruta = this.rutas.verificarFotoParaElProfesional(token);
+        // Vencida, alterada, de otro profesional o de otra persona: el mismo 404 que lo inexistente.
+        if (!ruta || ruta.profesionalId !== actor.identidadId || !esUuid(adviseeId) || ruta.personaId !== adviseeId.toLowerCase()) {
+          throw this.ejecutor.noRevelable({ operacion: 'API-FCH-07', actorId: actor.identidadId, recurso: ruta ? { tipo: RECURSO_DE_LA_FOTO, id: ruta.fotoId } : null }, ctx);
+        }
+        const { personaId } = await this.decidirElProfesional(tx, 'API-FCH-07', actor, adviseeId, ctx);
+        const foto = await tx.fotoDeChequeo.findFirst({
+          where: { id: ruta.fotoId, momentoDeSupresion: null, chequeo: { asesoradoId: personaId, momentoDeSupresion: null }, medio: { estado: 'DISPONIBLE' } },
+          select: { id: true, medioId: true, medio: { select: { tipoProcesado: true } } },
+        });
+        if (!foto) throw this.ejecutor.noRevelable({ operacion: 'API-FCH-07', actorId: actor.identidadId, recurso: { tipo: RECURSO_DE_LA_FOTO, id: ruta.fotoId } }, ctx);
+        const miniatura = ruta.variante === 'thumbnail' ? await this.almacen.leerVariante(tx, foto.medioId, 'MINIATURA') : null;
+        const bytes = miniatura ?? (await this.almacen.leer(tx, foto.medioId));
+        if (!bytes) throw this.ejecutor.noRevelable({ operacion: 'API-FCH-07', actorId: actor.identidadId, recurso: { tipo: RECURSO_DE_LA_FOTO, id: foto.id } }, ctx);
+        // Cada entrega, en la auditoría: quién, de quién y qué foto (RNF-INF-05).
+        await this.auditoria.registrar(
+          { operacion: 'API-FCH-07', resultado: 'EXITO', motivo: 'FOTO_ENTREGADA', actorId: actor.identidadId, sujetoId: personaId, recursoTipo: RECURSO_DE_LA_FOTO, recursoId: foto.id, superficie: ctx.superficie, requestId: ctx.requestId, momentoDeOcurrencia: ctx.momentoDeRecepcion },
+          tx,
+        );
+        return { bytes, tipo: miniatura || foto.medio.tipoProcesado === 'image/webp' ? ('image/webp' as const) : ('image/jpeg' as const) };
       },
     });
   }
@@ -353,12 +397,17 @@ export class FotosDeChequeoService {
     return { personaId, desde: permiso.desde };
   }
 
-  /** Los chequeos con alguna foto viva, con sus fotos vivas en el orden de las poses. */
-  private async chequeosVivos(tx: Tx, personaId: string, orden: 'asc' | 'desc', soloId?: string) {
+  /**
+   * Los chequeos con alguna foto viva, con sus fotos vivas en el orden de las poses. Revisión del PR 381: el tope (`tope`)
+   * se corta siempre del lado de los más nuevos (se ordena del más nuevo al más viejo antes de cortar) y después se dan
+   * en el orden pedido; sin tope, todos (lo de la persona, que tiene que poder ver y borrar también los más viejos).
+   */
+  private async chequeosVivos(tx: Tx, personaId: string, orden: 'asc' | 'desc', opciones: { readonly tope?: boolean; readonly soloId?: string } = {}) {
+    const { tope = true, soloId } = opciones;
     const filas = await tx.chequeoCorporal.findMany({
       where: { asesoradoId: personaId, momentoDeSupresion: null, ...(soloId ? { id: soloId } : {}) },
-      orderBy: [{ fecha: orden }, { momentoDeRegistro: orden }, { id: orden }],
-      take: LIMITES_DE_FOTOS_DE_CHEQUEO.chequeosPorLectura,
+      orderBy: [{ fecha: 'desc' }, { momentoDeRegistro: 'desc' }, { id: 'desc' }],
+      ...(tope ? { take: LIMITES_DE_FOTOS_DE_CHEQUEO.chequeosPorLectura } : {}),
       select: {
         id: true,
         fecha: true,
@@ -366,6 +415,7 @@ export class FotosDeChequeoService {
         fotos: { where: { momentoDeSupresion: null, medio: { estado: 'DISPONIBLE' } }, select: { id: true, pose: true, medioId: true, medio: { select: { anchoProcesado: true, altoProcesado: true } } } },
       },
     });
+    if (orden === 'asc') filas.reverse();
     return filas
       .map((c) => ({
         id: c.id,
@@ -383,6 +433,12 @@ export class FotosDeChequeoService {
       recordedAt: c.momentoDeRegistro.toISOString(),
       photos: c.fotos.map((f) => ({ photoId: f.id, pose: POSE_API[f.pose], mediaId: f.medioId, width: Math.max(1, f.ancho), height: Math.max(1, f.alto), ...this.rutasDe(f.medioId, vence) })),
     };
+  }
+
+  /** API-FCH-07: las dos rutas de una foto para un profesional, opacas y de él solo. 15 minutos, sin caché. */
+  private rutasDelProfesional(fotoId: string, profesionalId: string, personaId: string, vence: Date): { readonly image: string; readonly thumbnail: string } {
+    const ruta = (variante: 'large' | 'thumbnail') => `/advisees/${personaId}/check-in-photos/content/${this.rutas.firmarFotoParaElProfesional({ fotoId, profesionalId, personaId, variante, vence })}`;
+    return { image: ruta('large'), thumbnail: ruta('thumbnail') };
   }
 
   /** Las dos rutas firmadas de una foto (API-MED-04): lo guardado y la miniatura. Privadas: 15 minutos y sin caché. */

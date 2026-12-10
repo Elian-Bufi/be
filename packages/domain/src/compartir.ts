@@ -49,9 +49,10 @@ export const PIDEN_EL_A3: ReadonlySet<TipoDeLoQueSeComparte> = new Set(['SUMMARY
 
 /**
  * Las que se pueden retirar una por una con API-CMP-03. El A3, el B2 y la historia anterior tienen su operación de siempre.
- * Las fotos de chequeo se retiran solo por acá (DL-235).
+ * Las fotos de chequeo se retiran solo por acá (DL-235). DL-239 (revisión del PR 396): las fotos de tus comidas también,
+ * desde «Quién ve qué», para que todo lo que se comparte se retire en un solo lugar (API-EVI-04 sigue igual).
  */
-export const SE_RETIRAN_CON_CMP: ReadonlySet<TipoDeLoQueSeComparte> = new Set(['SUMMARY', 'HABITS', 'CHECK_IN_PHOTOS']);
+export const SE_RETIRAN_CON_CMP: ReadonlySet<TipoDeLoQueSeComparte> = new Set(['SUMMARY', 'HABITS', 'CHECK_IN_PHOTOS', 'VISUAL_EVIDENCE']);
 
 /** Un componente de vínculo de la persona (también los terminados: dicen si hubo otro profesional antes en un área). */
 export interface ComponenteParaCompartir {
@@ -184,7 +185,7 @@ const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
 /** La forma de una clave (en minúsculas, como la da la API). */
 export const FORMA_DE_LA_CLAVE = new RegExp(`^(HEALTH_DATA|AREA_CONSENT:${UUID}|SUMMARY:${UUID}:(NUTRICION|ENTRENAMIENTO|ANTROPOMETRIA)|PREVIOUS_HISTORY:${UUID}|HABITS:${UUID}|CHECK_IN_PHOTOS:${UUID}|VISUAL_EVIDENCE:${UUID})$`);
 /** Las que se retiran con API-CMP-03. */
-export const FORMA_DE_LA_CLAVE_QUE_SE_RETIRA = new RegExp(`^(SUMMARY:${UUID}:(NUTRICION|ENTRENAMIENTO|ANTROPOMETRIA)|HABITS:${UUID}|CHECK_IN_PHOTOS:${UUID})$`);
+export const FORMA_DE_LA_CLAVE_QUE_SE_RETIRA = new RegExp(`^(SUMMARY:${UUID}:(NUTRICION|ENTRENAMIENTO|ANTROPOMETRIA)|HABITS:${UUID}|CHECK_IN_PHOTOS:${UUID}|VISUAL_EVIDENCE:${UUID})$`);
 
 export const claveDe = {
   datosDeSalud: (): string => 'HEALTH_DATA',
@@ -488,7 +489,7 @@ export type ResultadoDeLaEleccion =
   | { readonly ok: false; readonly motivo: 'NO_DISPONIBLE'; readonly issues: readonly { readonly code: string; readonly path: string }[] }
   | { readonly ok: false; readonly motivo: 'FALTA_EL_TEXTO'; readonly issues: readonly { readonly code: string; readonly path: string }[] }
   | { readonly ok: false; readonly motivo: 'SIN_EL_A3' }
-  /** DL-239: las fotos de tus comidas sin la autorización de su área, como API-EVI-02 (409 RELATIONSHIP_NOT_READY_FOR_CONSENT). */
+  /** DL-239: las fotos de tus comidas sin la autorización de su área, como API-EVI-02 (422 RELATIONSHIP_NOT_READY_FOR_CONSENT). */
   | { readonly ok: false; readonly motivo: 'SIN_EL_B2' }
   | { readonly ok: false; readonly motivo: 'TEXTO_VIEJO' };
 
