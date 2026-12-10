@@ -274,6 +274,10 @@ function Foto({ foto, alt, rotulo, recortada }: { foto: FotoDelComparador; alt: 
           <strong>{C.fotoRetirada}</strong>
           <span>{C.fotoRetiradaDetalle}</span>
         </div>
+      ) : foto.estado === 'no-disponible' ? (
+        <div className="comparador-de-fotos__retirada" role="img" aria-label={C.noDisponible}>
+          <span>{C.noDisponible}</span>
+        </div>
       ) : foto.estado === 'error' ? (
         <div className="comparador-de-fotos__retirada" role="img" aria-label={C.noSeCargaron}>
           <span>{C.noSeCargaron}</span>
