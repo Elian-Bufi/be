@@ -194,6 +194,20 @@ function descargaCompartida(clave: string, token: string, medioId: string, varia
   return pedido;
 }
 
+/**
+ * La miniatura de una imagen de receta como data URL, fuera de un componente (la hoja del plan en PDF la necesita ya
+ * cargada antes de abrir la ventana de impresión). Usa y deja lo mismo que las tarjetas: un pedido compartido y la
+ * memoria de la pestaña. `null` si no se pudo.
+ */
+export async function miniaturaComoDataUrl(token: string, medioId: string, rutas: RutasDeLaImagen | null | undefined): Promise<string | null> {
+  const clave = `${token}|${medioId}|thumbnail`;
+  const ya = recordadas.get(clave);
+  if (ya) return ya;
+  const d = await descargaCompartida(clave, token, medioId, 'thumbnail', rutaDeLaVariante(rutas, 'thumbnail'));
+  if (d.dataUrl) recordar(clave, d.dataUrl);
+  return d.dataUrl;
+}
+
 /** DL-191: la ruta ya firmada de la variante pedida, si la imagen trae sus rutas (el Recetario de BE). */
 export function rutaDeLaVariante(rutas: RutasDeLaImagen | null | undefined, variante: VarianteDeMedio | null): string | null {
   if (!rutas) return null;

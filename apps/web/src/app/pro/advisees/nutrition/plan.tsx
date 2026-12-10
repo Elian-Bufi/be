@@ -483,7 +483,7 @@ function PlanActivo({
         </p>
         <div className="plan__acciones">
           {/* PG-17 (WP-PULIDO-GRANDES): la hoja para la consulta, con el QR para bajar la app. */}
-          <DescargarElPlan plan={{ area: 'NUTRICION', version }} numero={numero} token={token} asesoradoId={asesoradoId} sesionPerdida={sesionPerdida} />
+          <DescargarElPlan plan={{ area: 'NUTRICION', version }} numero={numero} token={token} asesoradoId={asesoradoId} sesionPerdida={sesionPerdida} objetivo={objetivo.estado === 'listo' ? objetivo.objetivo : null} />
           {acciones}
         </div>
       </div>

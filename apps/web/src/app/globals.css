@@ -24781,8 +24781,19 @@ html:has(.estacion:not([data-en-el-asistente])) {
     display: block;
     color: var(--hoja-texto);
     background: var(--hoja-fondo);
+    font-family: var(--letra-texto, Inter), 'Segoe UI', Arial, sans-serif;
     font-size: 10.5pt;
     line-height: 1.4;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  /* Crítica 7 (2026-12-10): la estética del PDF del informe. La franja de color arriba, como su hoja A4. */
+  .hoja-del-plan__franja {
+    height: 1.6mm;
+    margin-bottom: 5mm;
+    border-radius: 1mm;
+    background: linear-gradient(90deg, var(--hoja-acento), var(--hoja-acento-2));
   }
 
   .hoja-del-plan * {
@@ -24797,17 +24808,24 @@ html:has(.estacion:not([data-en-el-asistente])) {
     page-break-after: avoid;
   }
 
+  /* Poppins va solo en los momentos de marca de la pantalla (letra-autoalojada): la hoja usa Inter, más firme. */
+  .hoja-del-plan h1,
+  .hoja-del-plan h2 {
+    font-weight: 700;
+  }
+
   .hoja-del-plan h1 {
     margin: 0 0 3mm;
-    font-size: 18pt;
-    line-height: 1.15;
+    font-size: 22pt;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
   }
 
   .hoja-del-plan h2 {
-    margin: 6mm 0 1mm;
+    margin: 7mm 0 2mm;
     padding-bottom: 1mm;
     border-bottom: 0.4mm solid var(--hoja-borde);
-    font-size: 13pt;
+    font-size: 14pt;
   }
 
   .hoja-del-plan h3 {
@@ -24830,29 +24848,38 @@ html:has(.estacion:not([data-en-el-asistente])) {
     gap: 6mm;
     align-items: start;
     padding-bottom: 4mm;
-    border-bottom: 0.6mm solid var(--hoja-texto);
+    border-bottom: 0.3mm solid var(--hoja-borde);
   }
 
   .hoja-del-plan__marca {
     font-size: 8.5pt;
+    font-weight: 700;
     letter-spacing: 0.15em;
     text-transform: uppercase;
   }
 
+  /* Los datos en una fila que baja, como la línea de la persona del informe: el rótulo arriba, chico; el valor abajo. */
   .hoja-del-plan__datos {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 0.8mm 4mm;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2mm 7mm;
     margin: 0;
   }
 
-  .hoja-del-plan__datos > div,
+  .hoja-del-plan__datos > div {
+    display: grid;
+    gap: 0.3mm;
+  }
+
   .hoja-del-plan__general > div {
     display: contents;
   }
 
   .hoja-del-plan__datos dt {
+    font-size: 8pt;
     font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
   }
 
   .hoja-del-plan__datos dd,
@@ -24975,6 +25002,136 @@ html:has(.estacion:not([data-en-el-asistente])) {
     font-size: 9pt;
   }
 
+  /* ─── Nutrición: el objetivo del día y una tarjeta por opción ─── */
+  .hoja-del-plan__objetivo {
+    margin-top: 5mm;
+    padding: 3mm 4mm;
+    border-left: 1mm solid var(--hoja-acento);
+    border-radius: 0 2mm 2mm 0;
+    background: var(--hoja-suave);
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .hoja-del-plan__objetivo h2 {
+    margin: 0 0 1.5mm;
+    padding: 0;
+    border: 0;
+    font-size: 11.5pt;
+  }
+
+  .hoja-del-plan__objetivo .hoja-del-plan__tenue {
+    margin: 1.5mm 0 0;
+    font-size: 9pt;
+  }
+
+  .hoja-del-plan__cifras,
+  .hoja-del-plan__macros {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+  }
+
+  .hoja-del-plan__cifras {
+    gap: 2mm 9mm;
+  }
+
+  .hoja-del-plan__cifras > div,
+  .hoja-del-plan__macros > div {
+    display: grid;
+  }
+
+  .hoja-del-plan__cifras dt,
+  .hoja-del-plan__macros dt {
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .hoja-del-plan__cifras dd {
+    margin: 0;
+    font-size: 13pt;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hoja-del-plan__grupo > h2 {
+    color: var(--hoja-acento);
+  }
+
+  .hoja-del-plan__comida {
+    margin-top: 4mm;
+  }
+
+  .hoja-del-plan__tarjetas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(56mm, 1fr));
+    gap: 3mm;
+  }
+
+  /* Una tarjeta es una opción: nunca queda partida entre dos páginas. */
+  .hoja-del-plan__tarjeta {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5mm;
+    padding: 3mm;
+    border: 0.3mm solid var(--hoja-linea);
+    border-radius: 2.5mm;
+    background: var(--hoja-suave);
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .hoja-del-plan__tarjeta-cabeza {
+    display: flex;
+    gap: 2.5mm;
+    align-items: flex-start;
+  }
+
+  .hoja-del-plan__tarjeta h4 {
+    margin: 0;
+    font-size: 10.5pt;
+  }
+
+  .hoja-del-plan__foto {
+    flex: 0 0 auto;
+    width: 15mm;
+    height: 15mm;
+    border-radius: 2mm;
+    object-fit: cover;
+  }
+
+  .hoja-del-plan__receta {
+    margin: 0.5mm 0 0;
+    font-size: 8.5pt;
+    line-height: 1.3;
+  }
+
+  .hoja-del-plan__tarjeta .hoja-del-plan__items li {
+    border-bottom-color: var(--hoja-linea);
+    font-size: 9.5pt;
+  }
+
+  .hoja-del-plan__macros-titulo {
+    margin: auto 0 0;
+    padding-top: 1mm;
+    font-size: 8pt;
+  }
+
+  /* Dos por dos, siempre en el mismo lugar: calorías y proteínas arriba, carbohidratos y grasas abajo. */
+  .hoja-del-plan__macros {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1mm 3mm;
+  }
+
+  .hoja-del-plan__macros dd {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
   .hoja-del-plan__pie {
     margin-top: 6mm;
     padding-top: 2mm;
@@ -24986,11 +25143,19 @@ html:has(.estacion:not([data-en-el-asistente])) {
 
   /* Lo secundario, en el gris de la hoja: después de `* { color: inherit }`, para que gane. */
   .hoja-del-plan__tenue,
-  .hoja-del-plan__marca,
   .hoja-del-plan__nota,
   .hoja-del-plan__general dt,
+  .hoja-del-plan__datos dt,
+  .hoja-del-plan__cifras dt,
+  .hoja-del-plan__macros dt,
   .hoja-del-plan__pie {
     color: var(--hoja-tenue);
+  }
+
+  /* La marca y los títulos de los días, en el acento, como el informe. */
+  .hoja-del-plan__marca,
+  .hoja-del-plan__grupo > h2 {
+    color: var(--hoja-acento);
   }
 }
 

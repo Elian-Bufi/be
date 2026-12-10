@@ -197,6 +197,12 @@
   --hoja-fondo: #ffffff;
   --hoja-tenue: #404040;
   --hoja-borde: #6b6b6b;
+  /* Crítica 7 (2026-12-10): la hoja del plan con la estética del PDF del informe, igual en los dos temas. El acento (la
+     franja y los rótulos), su pareja para el degradé, el fondo de los recuadros y la línea suave de las tarjetas. */
+  --hoja-acento: #1e6bf2;
+  --hoja-acento-2: #27d5f9;
+  --hoja-suave: #f4f7fc;
+  --hoja-linea: #dce6f4;
   /* ED-18 (WP-EDITORES-PROFESIONAL; DL-170): el vidrio del website, solo en la estación, el asistente, sus cuadros y su
      panel. `#rrggbbaa`: el vidrio de afuera (la barra, los cuadros, el panel), el de adentro (lo que va dentro de un
      cuadro, sin sombra), la línea de luz del borde, el brillo de arriba, los dos destellos del fondo y el resplandor del
