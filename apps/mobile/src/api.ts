@@ -5,6 +5,8 @@
 import {
   CAPACIDAD_BLOQUES_DE_LA_SESION,
   CAPACIDAD_DATOS_DEL_PERFIL,
+  CAPACIDAD_EVIDENCIA_AL_COMPARTIR,
+  CAPACIDAD_FOTOS_DE_CHEQUEO,
   CAPACIDAD_GRAFICOS_DE_ANALIZAR,
   CAPACIDAD_INFORME_DE_REVISION,
   CAPACIDAD_ESFUERZO_DE_CADA_SERIE,
@@ -88,6 +90,8 @@ const fetchQueOlvidaAlEscribir: typeof fetch = async (entrada, init) => {
 // persona escribe en «Tu día» y ve en «Tus últimos 14 días».
 // DL-227: los gráficos adjuntos a una revisión de la forma nueva (`review-charts-2`: hasta ocho, también los de Analizar),
 // que «Tus revisiones» muestra con su nombre, su período y su nota.
+// DL-235 (ratificada por Dirección el 2026-12-10): las fotos de chequeo (`check-in-photos-1`): la sección de «Mi evolución» y el permiso propio de
+// compartirlas con un profesional en «Quién ve qué» (CHECK_IN_PHOTOS, que API-CMP-01 lista solo a quien la declara).
 // DL-229: la sesión renovable (`session-renewal-1`): al entrar, la API manda el primer secreto de renovación, y la sesión se
 // renueva sola mientras se usa la app (`renovacion-de-sesion.ts`).
 const CAPACIDADES = [
@@ -103,9 +107,12 @@ const CAPACIDADES = [
   CAPACIDAD_ESFUERZO_DE_LA_SESION,
   CAPACIDAD_ESFUERZO_DE_CADA_SERIE,
   CAPACIDAD_GRAFICOS_DE_ANALIZAR,
+  CAPACIDAD_FOTOS_DE_CHEQUEO,
   // DL-236: la revisión de la persona trae `report` y la app lee su informe (API-INF-07).
   CAPACIDAD_INFORME_DE_REVISION,
   CAPACIDAD_RENOVACION_DE_SESION,
+  // DL-239: las fotos de tus comidas, en la pantalla de los permisos del vínculo (VISUAL_EVIDENCE de API-CMP-01).
+  CAPACIDAD_EVIDENCIA_AL_COMPARTIR,
 ] as const;
 
 // ─── DL-229: el token vigente en cada pedido ──────────────────────────────────────────────────────

@@ -118,6 +118,23 @@ export const CAPACIDAD_NOTA_DEL_DIA = 'daily-log-note-1';
 export const CAPACIDAD_GRAFICOS_DE_ANALIZAR = 'review-charts-2';
 
 /**
+ * DL-235 (ratificada por Dirección el 2026-12-10) · el cliente sabe mostrar las fotos de chequeo: la sección de «Mi
+ * evolución» y el permiso propio de compartirlas con un profesional (`CHECK_IN_PHOTOS`), que API-CMP-01 lista solo a quien
+ * la declara (la APK anterior valida esa respuesta con una unión estricta que no lo conoce, y sin la capacidad recibe lo de
+ * antes). Con la función apagada (`BE_FOTOS_DE_CHEQUEO`), declararla no cambia nada. La declara la APK nueva; el website
+ * no: la persona comparte sus fotos solo desde la app.
+ */
+export const CAPACIDAD_FOTOS_DE_CHEQUEO = 'check-in-photos-1';
+
+/**
+ * DL-239 · el cliente sabe mostrar las fotos de tus comidas (la evidencia visual de DL-125, `VISUAL_EVIDENCE`) en la
+ * pantalla de los permisos del vínculo: API-CMP-01 se las lista solo a quien la declara (la APK anterior valida esa
+ * respuesta con una unión estricta que no las conoce, y sin la capacidad recibe lo de antes). El pedido puntual de
+ * siempre (API-EVI-01 y 02) no cambia. La declara la APK nueva; el website, cuando tenga la misma pantalla.
+ */
+export const CAPACIDAD_EVIDENCIA_AL_COMPARTIR = 'sharing-visual-evidence-1';
+
+/**
  * DL-229 (decisión de Dirección del 2026-12-07) · el cliente sabe renovar su sesión con un secreto rotativo (API-ACC-02-
  * RENOVACION). Solo a la APK que la declara, el inicio de sesión (API-ACC-02 y la familia GOO) le suma `session.renewal`
  * con el primer secreto, y la sesión queda renovable: pide entrar de nuevo recién después de 7 días sin usar la app. A
@@ -148,8 +165,10 @@ export const CAPACIDADES_CONOCIDAS = [
   CAPACIDAD_DATOS_DEL_PERFIL,
   CAPACIDAD_NOTA_DEL_DIA,
   CAPACIDAD_GRAFICOS_DE_ANALIZAR,
+  CAPACIDAD_FOTOS_DE_CHEQUEO,
   CAPACIDAD_RENOVACION_DE_SESION,
   CAPACIDAD_INFORME_DE_REVISION,
+  CAPACIDAD_EVIDENCIA_AL_COMPARTIR,
 ] as const;
 export type CapacidadDeCliente = (typeof CAPACIDADES_CONOCIDAS)[number];
 

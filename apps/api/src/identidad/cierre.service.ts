@@ -17,6 +17,7 @@ import { ErrorDeApi, errores } from '../http/errores';
 import { ALMACEN_DE_MEDIOS, type AlmacenDeMedios } from '../medios/almacen-de-medios';
 import { bloquearCertificados } from '../medios/cerrojos-de-la-cuenta';
 import { bloquearFotoDePerfil, suprimirFotoDePerfil } from '../medios/fotos-de-perfil';
+import { retirarLosPermisosPorCierre } from '../fotos-de-chequeo/persistencia';
 import { MediosService } from '../medios/medios.service';
 import { validarCuerpo } from '../http/validacion';
 import { momentoDeLaBase } from '../prisma/concurrencia';
@@ -126,6 +127,16 @@ export class CierreService {
           await suprimirFotoDePerfil(tx, this.almacen, actor.identidadId, {
             motivo: 'CIERRE_DE_CUENTA',
             fundamento: '08:451 · 06 §5.8 · DL-219 · la foto de perfil, suprimida al cerrar la cuenta',
+            ejecutor: OPERACION,
+          });
+          // DL-235: el permiso de las fotos de chequeo se retira con cada profesional, y sus fotos se borran de verdad (08:451):
+          // se borran los bytes y queda el registro de cada una. Con el cerrojo de sus fotos: una lectura del profesional que
+          // empieza después ya no encuentra nada.
+          await retirarLosPermisosPorCierre(tx, { personaId: actor.identidadId, procedencia, momento: await momentoDeLaBase(tx) });
+          await this.medios.suprimirFotosDeChequeoDeLaPersona(tx, actor.identidadId, {
+            sujetoId: actor.identidadId,
+            motivo: 'CIERRE_DE_CUENTA',
+            fundamento: '08:451 · 06 §5.8 · DL-235 · las fotos de chequeo, suprimidas al cerrar la cuenta',
             ejecutor: OPERACION,
           });
           // DL-218: y los certificados de sus pedidos para ser profesional, citados o no (08:451): se borran los bytes y

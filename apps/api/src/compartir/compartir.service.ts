@@ -1,5 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
+  CAPACIDAD_EVIDENCIA_AL_COMPARTIR,
+  CAPACIDAD_FOTOS_DE_CHEQUEO,
   CodigoDeError,
   CompartirLoElegidoRequestSchema,
   DejarDeCompartirUnaCosaRequestSchema,
@@ -23,8 +25,12 @@ import {
   type Procedencia,
 } from '@be/domain';
 import type { Prisma } from '@prisma/client';
+import { fotosDeChequeoDe, type Entorno } from '../config/entorno';
+import { ENTORNO } from '../config/tokens';
 import { tieneA3Vigente } from '../consentimiento/a3-del-titular';
+import { agregarVersionDelPermiso, permisosDeLaPersona, RECURSO_DEL_PERMISO, retirarElPermiso, tomarLasFotos } from '../fotos-de-chequeo/persistencia';
 import { otorgarA3EnTransaccion } from '../consentimiento/consentimiento-de-salud.service';
+import { registrarEvidenciaVisual, versionDeEvidenciaVisual } from '../consentimiento/evidencia-visual-del-alcance';
 import { otorgarB2EnTransaccion } from '../consentimiento/consentimiento-profesional.service';
 import {
   aceptarLosPedidosDeQuienesLosReciben,
@@ -50,7 +56,7 @@ import {
 } from '../resumenes/resumenes-de-la-persona';
 import type { ActorAutenticado } from '../sesion/sesion.guard';
 import { EjecutorDeCompartir, esUuid } from './ejecutor';
-import { itemsApi, leerLoQueSeComparte, textosApi, TEXTOS_PARA_COMPARTIR } from './lectura';
+import { itemsApi, leerLoQueSeComparte, textosApi, TEXTOS_PARA_COMPARTIR, type FotosEnLaLectura } from './lectura';
 
 type Tx = Prisma.TransactionClient;
 
@@ -68,8 +74,8 @@ const sinElTexto = (issues: readonly { readonly code: string; readonly path: str
 /**
  * API-CMP-01 a 03 — compartir casi por omisión (WP-COMPARTIR; DL-176; decisión de Dirección del 2026-11-15). Lo que garantiza
  * este servicio:
- * - **un toque escribe todo o nada** (API-CMP-02): el A3, el B2 de cada área, lo de otras áreas, los hábitos y la historia
- *   anterior, en una sola transacción. Cada acto queda como lo dejaría su operación de siempre (su versión, su texto con su
+ * - **un toque escribe todo o nada** (API-CMP-02): el A3, el B2 de cada área, las fotos de tus comidas (DL-239), lo de
+ *   otras áreas, los hábitos, la historia anterior y las fotos de chequeo, en una sola transacción. Cada acto queda como lo dejaría su operación de siempre (su versión, su texto con su
  *   hash, su hecho) y con su propia fila de auditoría, con esta operación. Si algo falla, no queda nada;
  * - **la mostrada es la aceptada** (08 §12.2): la versión de lo que se vio y los textos que se mostraron se comparan con los
  *   cerrojos tomados; si algo cambió, 409 y la app vuelve a leer;
@@ -87,6 +93,7 @@ export class CompartirService {
   constructor(
     private readonly ejecutor: EjecutorDeCompartir,
     private readonly auditoria: AuditoriaService,
+    @Inject(ENTORNO) private readonly entorno: Entorno,
   ) {}
 
   // ─── API-CMP-01 · lo que puedo compartir y lo que ya comparto ────────────────────────────────
@@ -105,7 +112,7 @@ export class CompartirService {
         if (alAceptar !== null && !(esUuid(alAceptar) && (await esDeLaPersona(tx, personaId, alAceptar)))) {
           throw this.ejecutor.noRevelable({ operacion: 'API-CMP-01', actorId: personaId, recurso }, ctx);
         }
-        const leido = await leerLoQueSeComparte(tx, personaId);
+        const leido = await leerLoQueSeComparte(tx, personaId, this.fotosEnLaLectura(ctx), this.evidenciaEnLaLectura(ctx));
         const items = loQueSePuedeCompartir(leido.estado, alAceptar);
         return { data: { relationshipId: alAceptar, version: versionDeLoQueSeComparte(leido.estado), items: itemsApi(items, leido), texts: textosApi(items, leido.textosDeB2) } };
       },
@@ -138,7 +145,8 @@ export class CompartirService {
         // 1) Los cerrojos, en el orden único, antes de leer: así lo que se compara es lo que se escribe.
         const daElA3 = tipos.has('HEALTH_DATA');
         if (daElA3) await tx.$queryRaw`SELECT 1 FROM "identidad" WHERE "id" = ${personaId}::uuid FOR NO KEY UPDATE`;
-        const exclusivos = new Set(claves.flatMap((k) => (k?.tipo === 'AREA_CONSENT' ? [k.componenteId] : [])));
+        // DL-239: las fotos de tus comidas toman su componente como API-EVI-02 (exclusivo), con su B2.
+        const exclusivos = new Set(claves.flatMap((k) => (k?.tipo === 'AREA_CONSENT' || k?.tipo === 'VISUAL_EVIDENCE' ? [k.componenteId] : [])));
         const compartidos = new Set(claves.flatMap((k) => (k?.tipo === 'PREVIOUS_HISTORY' ? [k.componenteId] : [])));
         for (const id of [...new Set([...exclusivos, ...compartidos])].sort()) {
           // Uno ajeno no se toma: después no está entre lo que se ofrece (422, lo mismo que uno que no existe).
@@ -156,15 +164,18 @@ export class CompartirService {
           await tomarLosPedidosDePlan(tx, personaId);
         }
         if (tipos.has('PREVIOUS_HISTORY')) await tomarLaHistoriaAnterior(tx, personaId, 'escribir');
+        // DL-235: el de las fotos de chequeo, al final: una lectura del profesional en curso termina antes.
+        if (tipos.has('CHECK_IN_PHOTOS')) await tomarLasFotos(tx, personaId, 'escribir');
 
         // 2) Lo de ahora, con los cerrojos tomados: tiene que ser lo que se vio.
-        const leido = await leerLoQueSeComparte(tx, personaId);
+        const leido = await leerLoQueSeComparte(tx, personaId, this.fotosEnLaLectura(ctx), this.evidenciaEnLaLectura(ctx));
         if (versionDeLoQueSeComparte(leido.estado) !== pedido.expectedVersion) throw errores.conflictoDeVersion();
         const items = loQueSePuedeCompartir(leido.estado, alAceptar);
         const revision = revisarLaEleccion(items, pedido.choices, pedido.acceptedTextIds);
         if (!revision.ok) {
           if (revision.motivo === 'NO_DISPONIBLE') throw noDisponible(revision.issues);
           if (revision.motivo === 'SIN_EL_A3') throw errores.accionNoPermitida();
+          if (revision.motivo === 'SIN_EL_B2') throw errores.vinculoNoListoParaConsentir();
           if (revision.motivo === 'TEXTO_VIEJO') throw errores.versionDeConsentimientoVieja();
           throw sinElTexto(revision.issues);
         }
@@ -185,6 +196,12 @@ export class CompartirService {
           if (i.tipo !== 'AREA_CONSENT') continue;
           await otorgarB2EnTransaccion(tx, { actorId: personaId, vinculoId: i.componenteId, consentVersionId: i.textoId, ctx, procedencia, auditar: (id) => auditar('Consentimiento', id) });
         }
+        // DL-239: las fotos de tus comidas, después de su B2 (que puede haberse dado recién, en este mismo toque).
+        for (const i of elegidos) {
+          if (i.tipo !== 'VISUAL_EVIDENCE') continue;
+          const id = await this.darLaEvidenciaVisual(tx, { personaId, componenteId: i.componenteId, textoId: i.textoId, procedencia, ctx });
+          await auditar('ActoRegistrable', id);
+        }
         await this.darLosHabitos(tx, { personaId, elegidos, procedencia, momento, auditar });
         await this.darLoDeOtrasAreas(tx, { personaId, elegidos, procedencia, momento, auditar });
         for (const i of elegidos) {
@@ -193,6 +210,17 @@ export class CompartirService {
           if (ultima?.estado === 'VIGENTE') continue;
           const fila = await agregarVersionDeLaHistoria(tx, { componente: { id: i.componenteId, profesionalId: i.profesionalId, alcance: i.area }, personaId, anterior: ultima, estado: 'VIGENTE', procedencia, momento });
           await auditar('AutorizacionDeHistoriaAnterior', fila.id);
+        }
+        // DL-235: el permiso propio de las fotos de chequeo, una versión ACTIVA por profesional elegido, con su texto.
+        const fotos = elegidos.filter((i) => i.tipo === 'CHECK_IN_PHOTOS');
+        if (fotos.length > 0) {
+          const permisos = await permisosDeLaPersona(tx, personaId);
+          const texto = VERSION_VIGENTE.FOTOS_DE_CHEQUEO_COMPARTIDAS;
+          for (const i of fotos) {
+            const anterior = permisos.get(i.profesionalId)?.fila ?? null;
+            const fila = await agregarVersionDelPermiso(tx, { personaId, profesionalId: i.profesionalId, anterior, estado: 'ACTIVA', texto: { id: texto.id, hash: texto.hash }, procedencia, momento });
+            await auditar(RECURSO_DEL_PERMISO, fila.id);
+          }
         }
         return {
           estadoHttp: 200,
@@ -251,12 +279,17 @@ export class CompartirService {
       efecto: async (tx, pedido, procedencia) => {
         const personaId = actor.identidadId;
         const k = leerClave(pedido.key);
-        if (k === null || (k.tipo !== 'SUMMARY' && k.tipo !== 'HABITS')) throw errores.solicitudInvalida([{ code: 'INVALID_VALUE', path: 'key' }]);
+        if (k === null || (k.tipo !== 'SUMMARY' && k.tipo !== 'HABITS' && k.tipo !== 'CHECK_IN_PHOTOS')) throw errores.solicitudInvalida([{ code: 'INVALID_VALUE', path: 'key' }]);
         // Un profesional que nunca la acompañó (ajeno o inexistente): el mismo 404.
         const recurso = { tipo: 'Identidad', id: k.profesionalId };
         const conVinculo = await tx.vinculo.findFirst({ where: { profesionalId: k.profesionalId, asesoradoId: personaId }, select: { id: true } });
         if (!conVinculo) throw this.ejecutor.noRevelable({ operacion: 'API-CMP-03', actorId: personaId, recurso }, ctx);
-        const retirado = k.tipo === 'SUMMARY' ? await this.retirarLoDeUnArea(tx, personaId, k.profesionalId, k.area, procedencia) : await this.retirarLosHabitos(tx, personaId, k.profesionalId, procedencia);
+        const retirado =
+          k.tipo === 'SUMMARY'
+            ? await this.retirarLoDeUnArea(tx, personaId, k.profesionalId, k.area, procedencia)
+            : k.tipo === 'HABITS'
+              ? await this.retirarLosHabitos(tx, personaId, k.profesionalId, procedencia)
+              : await this.retirarLasFotos(tx, personaId, k.profesionalId, procedencia);
         return {
           estadoHttp: 200,
           cuerpo: { data: { key: pedido.key, withdrawn: retirado !== null, withdrawnAt: retirado?.momento.toISOString() ?? null } },
@@ -299,6 +332,47 @@ export class CompartirService {
         ? await agregarVersionDeAutorizacion(tx, { personaId, anterior: vigente.fila, estado: 'RETIRADA', texto: null, renglones: [], procedencia, momento })
         : await agregarVersionDeAutorizacion(tx, { personaId, anterior: vigente.fila, estado: 'ACTIVA', texto, renglones, procedencia, momento });
     return { tipo: 'AutorizacionDeHabitos', id: fila.id, momento };
+  }
+
+  /**
+   * DL-235 · las fotos de chequeo con un profesional: una versión RETIRADA de su permiso, con el cerrojo de las fotos. Desde
+   * que confirma, ese profesional no ve ninguna (API-FCH-05 y 06 responden el 404) y las rutas que ya tenía vencen a los
+   * 15 minutos como máximo. Retirar siempre se puede, con la función prendida o no. `null` si no se las compartía.
+   */
+  private async retirarLasFotos(tx: Tx, personaId: string, profesionalId: string, procedencia: Procedencia): Promise<{ tipo: string; id: string; momento: Date } | null> {
+    await tomarLasFotos(tx, personaId, 'escribir');
+    const momento = await momentoDeLaBase(tx);
+    const fila = await retirarElPermiso(tx, { personaId, profesionalId, procedencia, momento });
+    return fila ? { tipo: RECURSO_DEL_PERMISO, id: fila.id, momento } : null;
+  }
+
+  /**
+   * DL-239 · las fotos de tus comidas (la evidencia visual), como las registra API-EVI-02: con el componente tomado, el
+   * vínculo aceptado y su B2 vigente, y la versión aplicable del texto, que tiene que ser la que se mostró. Si ya hay un
+   * acto vigente, no se ofrecía (422 antes de llegar acá).
+   */
+  private async darLaEvidenciaVisual(tx: Tx, p: { personaId: string; componenteId: string; textoId: string; procedencia: Procedencia; ctx: ContextoDeSolicitud }): Promise<string> {
+    const [alcance, b2, version] = await Promise.all([
+      tx.alcanceDeVinculo.findUnique({ where: { id: p.componenteId }, select: { estado: true, finalidad: true } }),
+      tx.consentimiento.findFirst({ where: { alcanceDeVinculoId: p.componenteId, situacion: 'VIGENTE' }, select: { id: true } }),
+      versionDeEvidenciaVisual(tx),
+    ]);
+    if (!alcance || alcance.estado !== 'ACEPTADO' || !b2) throw errores.vinculoNoListoParaConsentir();
+    if (!version) throw errores.interno();
+    if (version.id !== p.textoId) throw errores.versionDeConsentimientoVieja();
+    const acto = await registrarEvidenciaVisual(tx, { asesoradoId: p.personaId, alcanceDeVinculoId: p.componenteId, finalidad: alcance.finalidad, version, procedencia: p.procedencia, ctx: p.ctx });
+    return acto.id;
+  }
+
+  /** DL-239 · las fotos de tus comidas se listan a un cliente que las sabe mostrar en esta pantalla. */
+  private evidenciaEnLaLectura(ctx: ContextoDeSolicitud): boolean {
+    return ctx.capacidades.has(CAPACIDAD_EVIDENCIA_AL_COMPARTIR);
+  }
+
+  /** DL-235 · las fotos de chequeo se ofrecen con la función prendida y a un cliente que las sabe mostrar. */
+  private fotosEnLaLectura(ctx: ContextoDeSolicitud): FotosEnLaLectura {
+    const f = fotosDeChequeoDe(this.entorno);
+    return { ofrecidas: f.activas && ctx.capacidades.has(CAPACIDAD_FOTOS_DE_CHEQUEO), profesionales: f.profesionales };
   }
 }
 

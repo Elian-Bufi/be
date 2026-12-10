@@ -33,9 +33,11 @@ const TIPOS_DEL_PAQUETE: readonly TipoDeTexto[] = [
   'HABITOS_COMPARTIDOS',
   'RESUMENES_COMPARTIDOS',
   'RESUMENES_Y_PLAN_COMPARTIDOS',
+  // DL-235 (ratificada por Dirección el 2026-12-10): el permiso de las fotos de chequeo, para la misma revisión jurídica.
+  'FOTOS_DE_CHEQUEO_COMPARTIDAS',
 ];
 
-test('TEST-UF-010 · las diez versiones nuevas: una por tipo, suceden a la vigente, su hash es el de su texto y no dicen «demostración»', () => {
+test('TEST-UF-010 · las versiones nuevas (diez del paquete y, desde DL-235, la de las fotos de chequeo): una por tipo, suceden a la vigente, su hash es el de su texto y no dicen «demostración»', () => {
   assert.deepEqual([...VERSIONES_SIN_PUBLICAR.map((v) => v.tipo)].sort(), [...TIPOS_DEL_PAQUETE].sort());
   for (const v of VERSIONES_SIN_PUBLICAR) {
     assert.equal(v.reemplazaA, VERSION_VIGENTE[v.tipo].id, v.id);

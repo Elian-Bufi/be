@@ -11191,6 +11191,93 @@ Hyrox (arrastre de trineo con soga y zancada con bolsa de arena).
 
 ---
 
+## DL-235 — Fotos de chequeo: frente, perfil y espalda, con un permiso propio por profesional, privadas y borrables
+
+**Prioridad:** alta (pedido de Dirección del 2026-12-07 para la defensa del 18/12: WP-INFORME-REVISION, RF-INF-08 y 09,
+RN-INF-04 y 06, RNF-INF-04 y 05) · DL-120 (medios privados) · DL-176 (compartir: la familia CMP y «Quién ve qué») · DL-219
+(la foto de perfil, el mismo camino de subida) · DL-196 (capacidades de la APK) · legajo §23 (nada de IA con fotos ni con
+datos) · Ley 25.326 · **Estado:** programada en `app/fotos-de-chequeo`, sin integrar, **detrás de un interruptor apagado**
+· **ratificada por Dirección el 2026-12-10** (los seis puntos del final); el texto del permiso sigue pendiente de
+validación jurídica. El número: DL-229 a DL-234 están tomadas en otras ramas.
+
+**Qué pidió Dirección.** Que la persona saque desde la app, con una guía de pose y un temporizador, o suba desde la
+galería, fotos de chequeo de frente, de perfil y de espalda, con fecha y borrables; que las comparta con un profesional
+con un consentimiento propio; y que el profesional compare dos fechas, lado a lado o con una cortina, para sumarlas al
+informe de la revisión. «Son imágenes del cuerpo, el dato más sensible que guardaría BE.»
+
+**Lo programado.**
+- **El interruptor.** `BE_FOTOS_DE_CHEQUEO` (`true`/`false`; sin valor, apagado) y `BE_FOTOS_DE_CHEQUEO_PROFESIONALES`
+  (identidades separadas por comas; sin valor, todos): por entorno y por profesional. Apagado, la familia FCH responde el
+  404 de lo inexistente, API-MED-01 no acepta la finalidad nueva (el mismo 400 de una finalidad desconocida), API-CMP-01
+  no lista el permiso y la versión de lo que se comparte no cambia: nada nuevo se ve. A un profesional fuera de la lista,
+  la persona no se las puede dar y él recibe el 404.
+- **La captura (APK).** Una sección nueva en «Mi evolución» (`fotos-de-chequeo`), con la lista por fecha y «Nuevo
+  chequeo»: pose por pose, la guía de la pose (una silueta punteada), «Abrir la cámara», «Elegir de la galería» o
+  «Saltear esta pose»; la foto, con la guía encima, para revisar; al final, la fecha (de hoy hasta un año atrás) y
+  «Guardar el chequeo». Usa `expo-image-picker`, que la app ya tiene (decisión del 7/12: ninguna dependencia nativa nueva
+  para el 18/12): la cámara del teléfono no dibuja la guía, así que la guía se ve antes y después, y para sacársela sola
+  la app sugiere el temporizador de la cámara del teléfono (5 segundos). Una cuenta regresiva propia antes de abrir la
+  cámara no servía (la cámara igual pide tocar el disparador) y se sacó. La foto se achica en el teléfono a 1600 px. Borrar un chequeo o una foto pide confirmar.
+- **El almacenamiento.** El de siempre (DL-120): API-MED-01 con la finalidad `CHECK_IN_PHOTO` (en la base
+  `FOTO_DE_CHEQUEO`), aportada por la persona, sin autoría y con su A3 vigente; API-MED-02 la recodifica en WebP sin
+  metadatos, con su miniatura de 400 px. Privada: sale solo por una ruta firmada de 15 minutos, sin caché pública
+  (API-MED-04). API-MED-03 se la da solo a su titular; un profesional, nunca por ahí.
+- **El chequeo (familia FCH, propia de BE).** API-FCH-01 (lo de la persona, con las rutas firmadas y con quiénes las
+  comparte), 02 (guardar un chequeo: una fecha y de una a tres fotos, una por pose), 03 y 04 (borrar un chequeo o una
+  foto), 05 (lo que el profesional puede comparar: fechas y poses, sin imágenes) y 06 (las fotos que mira, con sus rutas
+  firmadas, o `WITHDRAWN`). Tablas `chequeo_corporal`, `foto_de_chequeo` y `autorizacion_de_fotos_de_chequeo`, con sus
+  triggers: el permiso es de solo agregar; el chequeo y la foto no se eliminan ni se reescriben, solo se les pone una vez
+  su momento de supresión, y la foto, con su medio ya suprimido.
+- **El consentimiento.** Un permiso propio, aparte de A3, de B2 y de todo lo demás que se comparte, **por profesional**:
+  la cosa `CHECK_IN_PHOTOS:<profesional>` de la familia CMP (API-CMP-01 a 03), con su texto versionado
+  (`fotos-de-chequeo-2026-12-propuesta`, tipo `FOTOS_DE_CHEQUEO_COMPARTIDAS`, en `VERSIONES_PROPUESTAS`) y su hash. Pide
+  el A3. **Nunca va preseleccionado:** ni en la pantalla única al aceptar el vínculo («Aceptar y compartir»), ni en
+  «Compartir todo»; se da con su interruptor en «Quién ve qué», que muestra el texto entero antes, y se retira desde ahí.
+  Solo se lista a un cliente que declara la capacidad `check-in-photos-1` (la APK nueva; el website no): la APK anterior
+  no recibe una cosa que su esquema estricto no conoce. La capacidad entra en la cabecera de 512 caracteres que ya
+  trajeron DL-229 y DL-236.
+- **Quién las ve.** La persona, con su A3. Un profesional, solo con el permiso ACTIVO y el PDP de siempre en alguna área
+  (`decidirAlgunAlcanceEnTransaccion`: vínculo aceptado, ni en pausa ni terminado, B2, las cuentas y el A3). Sin el
+  permiso, el 404 de lo inexistente, con la denegación registrada en la dimensión del consentimiento. Cada lectura del
+  profesional queda en la auditoría: una fila por lista y una por foto servida (RNF-INF-05).
+- **Retirar corta en el acto.** Dar, retirar, leer y borrar toman el mismo cerrojo de las fotos de la persona: lo que
+  empieza después de un retiro ya no ve nada, y una ruta que ya se había dado vence a los 15 minutos como máximo.
+- **Borrar es de verdad.** API-FCH-03 y 04 suprimen el medio: se borran sus bytes, su miniatura y cualquier original, y
+  queda el registro de la supresión (08:451, 08 §18). La revisión que la usó recibe `WITHDRAWN` y dice «foto retirada»
+  (RN-INF-04: nunca se reemplaza por otra). Cerrar la cuenta borra todas y retira cada permiso; una supresión resuelta
+  por Administración (API-ADM-17), también.
+- **Retención.** Las fotos quedan mientras la persona no las borre ni cierre su cuenta. Una foto subida que ningún
+  chequeo usa (se salió de la captura sin guardar) se borra a las 24 horas, en la corrida de la tarea programada.
+- **Sin IA y sin avisos (legajo §23).** Ninguna foto se manda a una IA ni se analiza: el teléfono solo la achica y el
+  servidor solo la recodifica. Ninguna operación de las fotos publica una novedad, ni un aviso push ni un correo: los
+  avisos de BE siguen siendo genéricos y no llevan datos.
+- **El comparador (website).** `ComparadorDeFotos` (`apps/web/src/components/comparador-de-fotos.tsx`), reutilizable:
+  pestañas de pose, dos fechas, «Lado a lado» y «Cortina» con un divisor que se maneja con teclado (un deslizador), cada
+  foto con su texto alternativo y la retirada dicha en texto; colores de los tokens. Una entrada mínima en Antropometría
+  («Fotos de chequeo», `vista=fotos`) aparece solo si la persona se las compartió. El informe de la revisión lo puede
+  sumar con `useFotosParaComparar` y su botón en `acciones`.
+- **Pruebas.** Dominio (`fotos-de-chequeo.test.ts`), integración (`fotos-de-chequeo.int-spec.ts`: apagada no se ve nada,
+  el permiso aparte y sin marcar, un profesional sin permiso no recibe nada, retirar corta, borrar borra el archivo, la
+  ruta vence, los avisos no llevan fotos, el cierre las borra), website (`fotos-de-chequeo.test.mjs`) y APK
+  (`fotos-de-chequeo-en-el-telefono.test.ts`).
+
+**Lo que queda anotado.**
+- La guía encima del visor y un temporizador propio que dispare la cámara piden `expo-camera` (un módulo nativo nuevo en
+  la APK): quedan para después de la entrega (decisión del 7/12). Se cambia solo el paso de la captura.
+- La exportación propia (API-EXP-01) lista los medios con su finalidad, también estas fotos, pero no las imágenes.
+
+**Ratificado por Dirección el 2026-12-10.** Los seis puntos, tal como están. El texto del permiso dice «Texto propuesto,
+pendiente de validación jurídica.»: no tuvo revisión legal, y por eso sigue en `VERSIONES_PROPUESTAS` con el aviso de
+texto de demostración. Con personas reales, la versión validada entra como sucesora, con otro id.
+1. El texto del permiso (`fotos-de-chequeo-2026-12-propuesta`), y que vaya aparte, por profesional y nunca marcado.
+2. Que el profesional que no recibió el permiso no sepa que hay fotos (404, como los hábitos).
+3. Que una foto borrada, de un permiso retirado o inexistente se vea igual: «foto retirada».
+4. Que la foto sin chequeo se borre a las 24 horas, y que el cierre de la cuenta borre todas.
+5. La captura con `expo-image-picker` para la defensa (decidido el 7/12), con `expo-camera` después de la entrega.
+6. El interruptor por profesional como lista de identidades en una variable de entorno.
+
+---
+
 ## DL-236 — El informe de revisión: hallazgos con evidencia y señales, el borrador, las salidas y el interruptor
 
 **Prioridad:** alta (pedido de Dirección del 2026-12-07, WP-INFORME-REVISION) · NUT-15 y TRN-15 (la evidencia examinada) ·
@@ -11392,3 +11479,56 @@ sin filtrar, las que más usa el profesional arriba.
 4. El tipo con que arranca el filtro, por el nombre de la comida.
 5. El buscador de «Mis recetas» y la vista del Recetario en `/pro/recipes` todavía no muestran los filtros (comparten la
    lectura, no la pieza): queda para después.
+
+---
+
+## DL-239 — Los permisos del vínculo, juntos: un flujo corto al aceptar, qué pasa sin cada uno y las fotos de tus comidas
+
+**Prioridad:** alta (pedido de Dirección del 2026-12-10) · DL-176 (compartir: la familia CMP y la pantalla única) ·
+DL-125 (la evidencia visual, 08 §12.4) · DL-165 D-9 (los hábitos y el registro diario) · DL-235 (las fotos de chequeo) ·
+10-B04 (aceptar el vínculo es un toque aparte) · Ley 25.326 art. 5 · **Estado:** programada en `app/permisos-juntos`,
+apilada sobre `app/fotos-de-chequeo`, sin integrar · a ratificar por Dirección.
+
+**Qué pidió Dirección.** Que todos los permisos del vínculo estén juntos, en un flujo corto e intuitivo, justo después de
+aceptar al profesional; que se diga qué pasa si no se dan; y que lo de los formularios se pueda aceptar antes de que el
+profesional pida nada.
+
+**Lo programado.**
+- **La pantalla de siempre, enseguida.** Aceptar el vínculo sigue siendo un toque aparte (10-B04); la pantalla de los
+  permisos (API-CMP-01 y 02) aparece enseguida, como ya pasaba por Vínculos y por la invitación.
+- **Los hábitos, siempre.** Se ofrecen también a quien todavía no cargó ninguno (antes, CMP-D5, solo si ya tenía o ya los
+  compartía). La autorización es por profesional y no por versión: vale para lo que cargue después, y cubre el registro
+  diario (que lee la misma autorización). Lo que viene marcado no cambia: marcado si nunca decidió nada, sin marcar si lo
+  retiró o dijo «Ahora no».
+- **Los formularios.** No tienen un permiso propio: dependen del consentimiento de datos de salud y de la autorización del
+  área. El renglón del área lo dice: «Incluye responder los formularios que te mande …».
+- **Qué pasa sin cada cosa.** Cada casilla desmarcada dice «Sin esto, … no puede …» con lo concreto (`COPY_COMPARTIR.sinEsto`).
+  Lo ofrecido que queda sin marcar también se ve en la lista corta, en «Lo que no compartís por ahora», con su línea.
+- **El aviso de trabajo.** Si queda afuera el consentimiento de datos de salud o la autorización del área, un aviso dice
+  que el profesional todavía no va a poder trabajar con tus datos, qué falta y el camino para hacerlo después («Quién ve
+  qué», en tu Perfil). «Ahora no» primero muestra ese aviso, con «Volver a elegir» y «Seguir sin compartir»; si no falta
+  nada para trabajar, sale como antes.
+- **Las fotos de tus comidas** (la evidencia visual de DL-125, la foto de «Comí algo diferente») se suman a la pantalla
+  en los vínculos de Nutrición, **nunca marcadas**, como las fotos de chequeo. Se escriben en la misma transacción de
+  API-CMP-02, después del B2, como las dejaría API-EVI-02 (el acto con su texto, su hash, su hecho y su auditoría; la
+  misma función, `registrarEvidenciaVisual`). Piden la autorización del área, vigente o elegida en el mismo toque (si no,
+  422 RELATIONSHIP_NOT_READY_FOR_CONSENT); no piden el A3, como API-EVI-02. Se listan solo a un cliente que declara
+  `sharing-visual-evidence-1` (la APK nueva): la anterior valida la respuesta con una unión estricta, y sin la capacidad
+  no cambia nada, tampoco la versión. El pedido puntual de `evidencia-visual.tsx` sigue para quien no la dio, y se retira
+  como siempre (API-EVI-04).
+- **Del lado del profesional.** El aviso genérico de la ficha sin acceso dice ahora qué falta, con lo que el acceso actual
+  ya le muestra de cada área: la autorización pendiente o retirada, con el nombre del área; con la autorización dada y sin
+  acceso, que «puede faltar» el consentimiento de datos de salud, sin afirmarlo (una suspensión se ve igual, UC-I02 E05).
+  Las fotos de chequeo no se nombran (DL-235, punto 2).
+- **Para el website.** Las reglas y los textos están en el dominio (`permisos-del-vinculo.ts`: la línea de cada cosa,
+  «Sin esto», qué se puede marcar y por qué no, y el aviso de trabajo; `copy-compartir.ts`; `sinAccesoPorAhoraPorque` en
+  `copy-vinculo.ts`), para que la pantalla de la web diga lo mismo.
+- **Pruebas.** Dominio (`permisos-del-vinculo.test.ts`, TEST-PVJ-001 a 010; `compartir.test.ts`, TEST-CMP-005),
+  integración (`compartir.int-spec.ts`: TEST-PVJ-020, los hábitos dados antes de cargar ninguno; TEST-PVJ-021, la
+  evidencia en el mismo toque, sin marcar y con su área) y APK (`compartir-en-el-telefono.test.ts`, TEST-PVJ-040).
+
+**A ratificar por Dirección.**
+1. Los hábitos ofrecidos siempre, y marcados como hoy (si nunca decidió nada).
+2. Las fotos de tus comidas en la pantalla, sin marcar, solo en Nutrición y detrás de la capacidad de la APK nueva.
+3. «Ahora no» con un paso de aviso antes de salir (un toque más, para que quede claro qué pasa).
+4. El texto del profesional sin acceso: «puede faltar» el consentimiento de datos de salud.
