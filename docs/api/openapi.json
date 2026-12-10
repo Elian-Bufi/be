@@ -231646,6 +231646,18 @@
             }
           },
           {
+            "name": "photos",
+            "in": "query",
+            "required": false,
+            "description": "none: sin las fotos de chequeo (el recap): ni sus rutas ni sus filas en la auditoría. Sin el parámetro, las de los hallazgos con fotos.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "none"
+              ]
+            }
+          },
+          {
             "name": "X-BE-Surface",
             "in": "header",
             "required": false,

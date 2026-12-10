@@ -272,6 +272,8 @@ export const COPY_FOTOS_DE_CHEQUEO = {
     fotoRetiradaDetalle: 'La persona la borró o dejó de compartirla.',
     cargando: 'Cargando las fotos…',
     noSeCargaron: 'No se pudieron cargar las fotos.',
+    /** DL-235 en el informe: con el acceso de hoy no se puede mostrar (sin el permiso, como si no hubiera chequeos). */
+    noDisponible: 'No disponible: con el acceso de hoy no se puede mostrar.',
     reintentar: 'Reintentar',
     cuidado: 'Cuidado de las fotos',
     cuidados: [
@@ -283,6 +285,22 @@ export const COPY_FOTOS_DE_CHEQUEO = {
     compartidasDesde: (dia: string) => `Te las comparte desde el ${dia}.`,
     ladoALadoParaLeer: (a: string, b: string) => `Dos fotos lado a lado: a la izquierda, la del ${a}; a la derecha, la del ${b}.`,
     cortinaParaLeer: (a: string, b: string) => `Dos fotos superpuestas con una cortina: a la izquierda de la cortina, la del ${a}; a la derecha, la del ${b}.`,
+  },
+  /**
+   * Pedido de Dirección del 2026-12-10: las fotos reales en el informe de revisión, comparables y con cortina. En el armado,
+   * la presentación y el PDF (DL-237, regla 3: no van en el recap).
+   */
+  informe: {
+    agregar: 'Fotos',
+    nombreDelHallazgo: 'Fotos de chequeo',
+    eyebrow: 'Hallazgo · fotos de chequeo',
+    faltanDos: 'Para comparar, hacen falta dos chequeos con la misma pose.',
+    sinCompartir: 'La persona no te compartió sus fotos de chequeo: no se pueden sumar al informe.',
+    enElPdf: 'En el PDF, las dos fotos van lado a lado.',
+    // Revisión del PR 397: la comparación guardada no se cambia sola, y un error no es lo mismo que no tenerlas.
+    ladoRetirado: 'Una de las fotos de esta comparación ya no está: se ve «foto retirada». Elegí otras si querés.',
+    elegirOtras: 'Elegir otras fotos',
+    noSeLeyeron: 'No pudimos traer las fotos.',
   },
 } as const;
 
@@ -299,7 +317,8 @@ export function textosDeFotosDeChequeo(): readonly string[] {
     C.guiaParaLeer('Espalda'), C.interruptor, C.linea('Lic. Sofía Paz'),
     K.eyebrow, K.titulo('Carolina'), K.tituloCorto, K.pose, K.como, K.ladoALado, K.cortina, K.comparando('6 nov', '4 dic', 28), K.comparando('3 dic', '4 dic', 1), K.chequeos, K.elegiDos,
     K.antes('6 nov'), K.despues('4 dic'), K.moverLaCortina, K.cortinaValor(50), K.unSoloChequeo, K.sinPose, K.sinCompartir, K.fotoRetirada, K.fotoRetiradaDetalle, K.cargando,
-    K.noSeCargaron, K.reintentar, K.cuidado, ...K.cuidados, K.compartidasDesde('4/12/2026'), K.ladoALadoParaLeer('6 nov', '4 dic'), K.cortinaParaLeer('6 nov', '4 dic'),
+    K.noSeCargaron, K.noDisponible, K.reintentar, K.cuidado, ...K.cuidados, K.compartidasDesde('4/12/2026'), K.ladoALadoParaLeer('6 nov', '4 dic'), K.cortinaParaLeer('6 nov', '4 dic'),
+    ...Object.values(C.informe),
     ...POSES_DE_CHEQUEO.map((p) => NOMBRE_DE_LA_POSE[p]),
   ];
 }
