@@ -29042,3 +29042,7 @@ html:has(.estacion:not([data-en-el-asistente])) {
 .filtros-de-recetas__mas > div + div {
   margin-top: 0.5rem;
 }
+/* DL-238 · los filtros en «Mis recetas» y en el Recetario de BE (/pro/recipes): el buscador y la pieza de filtros. */
+.filtros-de-la-pagina {
+  max-width: 60rem;
+}

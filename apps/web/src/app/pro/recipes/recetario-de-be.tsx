@@ -100,17 +100,28 @@ export function QueEsElRecetario() {
   );
 }
 
-export function RecetarioDeBe({ token, sesionPerdida, onAbrir, onCopiada }: Sesion & { onAbrir: (recetaId: string) => void; onCopiada: (copia: Receta, origen: Receta) => void }) {
-  const { estado, recargar } = useRecetarioDeBe({ token, sesionPerdida });
+export function RecetarioDeBe({
+  token,
+  sesionPerdida,
+  onAbrir,
+  onCopiada,
+  parametros = null,
+}: Sesion & {
+  onAbrir: (recetaId: string) => void;
+  onCopiada: (copia: Receta, origen: Receta) => void;
+  /** DL-238: con los filtros de la página (el buscador también), la lista filtrada por la API y sin su propio buscador. */
+  parametros?: FiltrosDeRecetasEnLaApi | null;
+}) {
+  const { estado, recargar } = useRecetarioDeBe({ token, sesionPerdida }, parametros ?? {});
   const { copiar, copiando, fallo } = useCopiarDelRecetario({ token, sesionPerdida }, onCopiada);
   const [texto, setTexto] = useState('');
   if (estado.tipo === 'cargando') return <Cargando forma="tarjeta" filas={3} />;
   if (estado.tipo === 'error') return <ErrorConReintento onReintentar={() => void recargar()} />;
-  if (estado.recetas.length === 0) return <p>{COPY_RECETARIO.sinRecetas}</p>;
-  const visibles = recetasQueCoinciden(estado.recetas, texto);
+  if (estado.recetas.length === 0) return <p>{parametros ? 'Ninguna receta del Recetario de BE con estos filtros.' : COPY_RECETARIO.sinRecetas}</p>;
+  const visibles = parametros ? estado.recetas : recetasQueCoinciden(estado.recetas, texto);
   return (
     <div className="recetario" data-recetario-de-be>
-      <Campo id="buscar-en-el-recetario" type="search" autoComplete="off" etiqueta={COPY_RECETARIO.buscar} ayuda="Por su nombre. No importan las tildes." value={texto} onChange={(e) => setTexto(e.target.value)} />
+      {parametros ? null : <Campo id="buscar-en-el-recetario" type="search" autoComplete="off" etiqueta={COPY_RECETARIO.buscar} ayuda="Por su nombre. No importan las tildes." value={texto} onChange={(e) => setTexto(e.target.value)} />}
       <p className="nota" role="status">
         {visibles.length === 0 ? COPY_RECETARIO.ninguna(texto) : visibles.length === estado.recetas.length ? `${estado.recetas.length} recetas` : `${visibles.length} de ${estado.recetas.length} recetas`}
       </p>

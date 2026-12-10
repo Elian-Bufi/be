@@ -93,3 +93,18 @@ test('FR-05 · el tipo arranca con el de la comida, por su nombre (la regla de �
   assert.match(EDITOR, /const conFiltros = cuantosFiltros\(filtros\) > 0 \|\| textoPedido\.trim\(\) !== '';/);
   assert.match(leer('app/pro/recipes/recetario-de-be.tsx'), /if \(este !== ultimoPedido\.current \|\| sesionPerdida\(r\)\) return;/);
 });
+
+test('FR-06 · en /pro/recipes, los filtros viven en la dirección y viajan al abrir una receta y al volver', () => {
+  const f = { tipos: ['SNACK', 'UNSPECIFIED'], contiene: { id: '11d4284a-4e16-56c8-8778-d818fe416702', nombre: 'Avena arrollada' }, sin: null, proteinaMinima: '10', kcalMinima: '', kcalMaxima: '400', porUso: false };
+  const consulta = R.consultaDeLosFiltros(f, ' arroz pollo ');
+  assert.equal(consulta, 'q=arroz+pollo&tipo=SNACK%2CUNSPECIFIED&contiene=11d4284a-4e16-56c8-8778-d818fe416702&contiene-nombre=Avena+arrollada&proteina=10&kcal-hasta=400&orden=siempre');
+  const vuelta = R.filtrosDeLaDireccion(new URLSearchParams(consulta));
+  assert.deepEqual(vuelta, { texto: 'arroz pollo', filtros: f });
+  assert.equal(R.consultaDeLosFiltros(R.FILTROS_VACIOS, ''), '', 'sin filtros, la dirección limpia (y las que más usa primero)');
+  assert.deepEqual(R.filtrosDeLaDireccion(new URLSearchParams('tipo=CENA,SNACK&contiene=no-es-un-id')).filtros.tipos, ['SNACK'], 'lo que no se entiende se ignora');
+  const PAGINA = leer('app/pro/recipes/mis-recetas.tsx');
+  assert.match(PAGINA, /const completa = \[consulta, consultaDeFiltros\]\.filter\(Boolean\)\.join\('&'\);/, 'abrir y volver conservan los filtros');
+  assert.match(PAGINA, /api\.listarRecetas\(token, \{ \.\.\.parametrosDeLaApi, \.\.\.\(cursor \? \{ cursor \} : \{\}\) \}\)/);
+  assert.match(PAGINA, /<RecetarioDeBe token=\{token\} sesionPerdida=\{sesionPerdida\} parametros=\{parametrosDeLaApi\}/);
+  assert.match(PAGINA, /<FiltrosDeRecetas valor=\{filtros\}/);
+});
