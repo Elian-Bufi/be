@@ -8,16 +8,20 @@
  *   áreas); con la misma versión, el toque después escribe todo.
  * - TEST-CMP-022: retirar cada cosa corta desde ese momento y no toca lo demás; dos veces, lo mismo; sin el A3, también;
  *   lo retirado vuelve sin marcar, y darlo de nuevo pide el A3.
- * - TEST-CMP-023: los hábitos, «si corresponde»: se dan al que se elige, no al que no se nombró; retirarlos corta.
+ * - TEST-CMP-023: los hábitos (DL-239: siempre, también sin hábitos cargados): se dan al que se elige, no al que no se
+ *   nombró; retirarlos corta.
  * - TEST-CMP-024: lo ajeno responde igual que lo inexistente; sin el A3, 403; si algo cambió, 409; el texto viejo, 409.
  * - TEST-CMP-025: compartir el plan de un área con quien lo pidió acepta su pedido (TB-56).
  * - TEST-CMP-026 (de la revisión): lo retirado de a una cosa, con otras todavía compartidas, y un «Ahora no» a un pedido
  *   no vuelven marcados; lo nunca decidido, sí; y cada cosa dice en qué nivel la ve hoy.
  * - TEST-CMP-027 (de la revisión): retirar una cosa espera a la lectura en curso (el mismo cerrojo) y lleva la hora de la
  *   base de después, en lo de otras áreas y en los hábitos.
+ * - TEST-PVJ-020 y 021 (DL-239, los permisos del vínculo juntos): los hábitos dados antes de cargar ninguno valen para lo
+ *   que se cargue después; las fotos de tus comidas se listan a la APK nueva, sin marcar, piden su área y se escriben en el
+ *   mismo toque, como las dejaría API-EVI-02.
  */
 import type { INestApplication } from '@nestjs/common';
-import { LoElegidoCompartidoResponseSchema, LoQueSePuedeCompartirResponseSchema, TEXTO_DE_LA_HISTORIA_ANTERIOR, UnaCosaRetiradaResponseSchema, VERSION_VIGENTE } from '@be/domain';
+import { CAPACIDAD_EVIDENCIA_AL_COMPARTIR, LoElegidoCompartidoResponseSchema, LoQueSePuedeCompartirResponseSchema, TEXTO_DE_LA_HISTORIA_ANTERIOR, UnaCosaRetiradaResponseSchema, VERSION_VIGENTE } from '@be/domain';
 import { PrismaClient } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { appDePrueba, conSesion } from './soporte-api';
@@ -25,6 +29,8 @@ import { esperarQueEsperen, pidDeLaTransaccion } from './soporte-concurrencia';
 import { a3Vigente, finalizar, otorgarA3, prepararAsesorado, prepararProfesional, versionDeVinculo, vinculoCompleto, type Parte } from './soporte-vinculo';
 
 const prisma = new PrismaClient();
+/** DL-239: la APK nueva, que sabe mostrar las fotos de tus comidas en la pantalla de los permisos. */
+const CAPACIDAD_DE_EVIDENCIA = { 'X-BE-Capabilities': CAPACIDAD_EVIDENCIA_AL_COMPARTIR };
 let app: INestApplication;
 
 beforeAll(async () => {
@@ -96,6 +102,8 @@ describe('WP-COMPARTIR · la pantalla única de consentimiento (DL-176)', () => 
         `SUMMARY:${e.ruiz.id}:NUTRICION`,
         `SUMMARY:${e.gomez.id}:NUTRICION`,
         `PREVIOUS_HISTORY:${e.vinculoDePaz}`,
+        // DL-239: los hábitos, aunque todavía no haya cargado ninguno.
+        `HABITS:${e.paz.id}`,
       ].sort(),
     );
     expect(d.items.every((i) => i.offered && i.preselected && !i.given)).toBe(true);
@@ -135,7 +143,7 @@ describe('WP-COMPARTIR · la pantalla única de consentimiento (DL-176)', () => 
     expect([hia.estado, hia.textoId, hia.hashDelTexto]).toEqual(['VIGENTE', TEXTO_DE_LA_HISTORIA_ANTERIOR.id, TEXTO_DE_LA_HISTORIA_ANTERIOR.hash]);
     // Una fila de auditoría por acto, con esta operación, más la del toque.
     const auditoria = await prisma.registroDeAuditoria.findMany({ where: { operacion: 'API-CMP-02', actorId: e.ase.id, resultado: 'EXITO' } });
-    expect(auditoria.map((a) => a.recursoTipo).sort()).toEqual(['ActoRegistrable', 'AutorizacionDeHistoriaAnterior', 'AutorizacionDeResumenes', 'Consentimiento', 'LoQueSeComparte']);
+    expect(auditoria.map((a) => a.recursoTipo).sort()).toEqual(['ActoRegistrable', 'AutorizacionDeHabitos', 'AutorizacionDeHistoriaAnterior', 'AutorizacionDeResumenes', 'Consentimiento', 'LoQueSeComparte']);
 
     // Después, no queda nada para dar.
     const despues = await propuestaDe(e.ase, e.vinculoDePaz);
@@ -207,7 +215,8 @@ describe('WP-COMPARTIR · la pantalla única de consentimiento (DL-176)', () => 
     const paz = await prepararProfesional(app, 'cmp-023-paz', ['NUTRICION']);
     await vinculoCompleto(app, ruiz, ase, 'ENTRENAMIENTO');
     const sinHabitos = await propuestaDe(ase);
-    expect(sinHabitos.items.some((i) => i.kind === 'HABITS')).toBe(false); // sin hábitos y sin compartirlos, no corresponde
+    // DL-239: se ofrecen también sin hábitos cargados (antes, CMP-D5, no), marcados porque nunca decidió nada.
+    expect(sinHabitos.items.find((i) => i.key === `HABITS:${ruiz.id}`)).toMatchObject({ offered: true, preselected: true, given: false });
     await conSesion(app, ase.token).post('/api/v1/me/habits').send({ expectedVersion: null, answers: [{ fieldCode: 'horas_de_sueno', answer: { type: 'NUMBER', number: 7, unit: 'h' } }] }).expect(201);
     const { vinculoId } = await vinculoCompleto(app, paz, ase, 'NUTRICION', { b2: false });
     const d = await propuestaDe(ase, vinculoId);
@@ -299,9 +308,9 @@ describe('WP-COMPARTIR · la pantalla única de consentimiento (DL-176)', () => 
     // la hora de la base después de tomarlo; si tomara otro, un retiro no esperaría a la lectura en curso. Mutación: otra
     // clave de cerrojo en API-CMP-03 la pone en rojo (el retiro no espera).
     const e = await escenario('027');
+    // DL-239: «Aceptar y compartir» ya le da los hábitos a Paz (se ofrecen aunque no haya ninguno); después se cargan.
     await cmp(e.ase.token).elegir(elegir(await propuestaDe(e.ase, e.vinculoDePaz))).expect(200);
     await conSesion(app, e.ase.token).post('/api/v1/me/habits').send({ expectedVersion: null, answers: [{ fieldCode: 'horas_de_sueno', answer: { type: 'NUMBER', number: 7, unit: 'h' } }] }).expect(201);
-    await cmp(e.ase.token).elegir(elegir(await propuestaDe(e.ase), [`HABITS:${e.paz.id}`])).expect(200);
     await conSesion(app, e.paz.token).get(`/api/v1/advisees/${e.ase.id}/habits`).expect(200);
 
     /** Una lectura en curso (el cerrojo compartido de la autorización) mientras llega el retiro; la suelta cuando espera. */
@@ -352,5 +361,78 @@ describe('WP-COMPARTIR · la pantalla única de consentimiento (DL-176)', () => 
     await cmp(e.ase.token).elegir(elegir(await propuestaDe(e.ase), [`SUMMARY:${e.ruiz.id}:NUTRICION`])).expect(200);
     expect((await conSesion(app, e.ase.token).get('/api/v1/me/summary-sharing/access-requests').expect(200)).body.data).toEqual([]);
     expect((await recibe(e.ruiz, e.ase)).NUTRICION).toBe('SUMMARY_AND_PLAN');
+  });
+
+  it('TEST-PVJ-020 · DL-239: los hábitos dados antes de cargar ninguno valen para lo que la persona cargue después', async () => {
+    const ase = await prepararAsesorado(app, 'pvj-020', { a3: true });
+    const paz = await prepararProfesional(app, 'pvj-020-paz', ['NUTRICION']);
+    const { vinculoId } = await vinculoCompleto(app, paz, ase, 'NUTRICION', { b2: false });
+    const d = await propuestaDe(ase, vinculoId);
+    await cmp(ase.token).elegir(elegir(d, [`AREA_CONSENT:${vinculoId}`, `HABITS:${paz.id}`])).expect(200);
+    // Todavía no hay nada que ver; después de cargarlos, Paz los ve sin otro consentimiento.
+    await conSesion(app, ase.token).post('/api/v1/me/habits').send({ expectedVersion: null, answers: [{ fieldCode: 'horas_de_sueno', answer: { type: 'NUMBER', number: 7, unit: 'h' } }] }).expect(201);
+    await conSesion(app, paz.token).get(`/api/v1/advisees/${ase.id}/habits`).expect(200);
+  });
+
+  it('TEST-PVJ-021 · DL-239: las fotos de tus comidas, en la misma pantalla y en el mismo toque, sin marcar y con su área', async () => {
+    const ase = await prepararAsesorado(app, 'pvj-021', { a3: true });
+    const paz = await prepararProfesional(app, 'pvj-021-paz', ['NUTRICION']);
+    const ruiz = await prepararProfesional(app, 'pvj-021-ruiz', ['ENTRENAMIENTO']);
+    const { vinculoId } = await vinculoCompleto(app, paz, ase, 'NUTRICION', { b2: false });
+    const { vinculoId: deRuiz } = await vinculoCompleto(app, ruiz, ase, 'ENTRENAMIENTO', { b2: false });
+    const conCapacidad = (url: string) => conSesion(app, ase.token).get(url).set(CAPACIDAD_DE_EVIDENCIA);
+    // Sin la capacidad, no se listan (la APK anterior no las conoce) y la versión es la de siempre.
+    const sin = await propuestaDe(ase, vinculoId);
+    expect(sin.items.some((i) => i.kind === 'VISUAL_EVIDENCE')).toBe(false);
+    const d = LoQueSePuedeCompartirResponseSchema.parse((await conCapacidad(`/api/v1/me/sharing-proposal?relationshipId=${vinculoId}`).expect(200)).body).data;
+    expect(d.version).toBe(sin.version);
+    const evi = d.items.find((i) => i.kind === 'VISUAL_EVIDENCE')!;
+    expect([evi.key, evi.offered, evi.preselected, evi.given]).toEqual([`VISUAL_EVIDENCE:${vinculoId}`, true, false, false]);
+    expect(d.texts.find((t) => t.id === evi.textId)?.textHash).toBe(VERSION_VIGENTE.EVIDENCIA_VISUAL.hash);
+    // Un vínculo de Entrenamiento no tiene fotos de comidas.
+    const deEntrenamiento = LoQueSePuedeCompartirResponseSchema.parse((await conCapacidad(`/api/v1/me/sharing-proposal?relationshipId=${deRuiz}`).expect(200)).body).data;
+    expect(deEntrenamiento.items.some((i) => i.kind === 'VISUAL_EVIDENCE')).toBe(false);
+
+    // Sin su área, no: 422, y no queda nada.
+    const soloEvidencia = await conSesion(app, ase.token).post('/api/v1/me/sharing-choices').set(CAPACIDAD_DE_EVIDENCIA).send(elegir(d, [evi.key])).expect(422);
+    expect(soloEvidencia.body.error.code).toBe('RELATIONSHIP_NOT_READY_FOR_CONSENT');
+    expect(await prisma.actoRegistrable.count({ where: { identidadId: ase.id, tipo: 'EVIDENCIA_VISUAL' } })).toBe(0);
+
+    // Con su área, en el mismo toque: el B2 y después el acto, con su texto, su hash, su hecho y su auditoría.
+    await conSesion(app, ase.token).post('/api/v1/me/sharing-choices').set(CAPACIDAD_DE_EVIDENCIA).send(elegir(d, [`AREA_CONSENT:${vinculoId}`, evi.key])).expect(200);
+    const acto = await prisma.actoRegistrable.findFirstOrThrow({ where: { identidadId: ase.id, tipo: 'EVIDENCIA_VISUAL', estado: 'VIGENTE' } });
+    expect([acto.alcanceDeVinculoId, acto.versionDeTextoId, acto.hashDelTexto]).toEqual([vinculoId, VERSION_VIGENTE.EVIDENCIA_VISUAL.id, VERSION_VIGENTE.EVIDENCIA_VISUAL.hash]);
+    expect(await prisma.eventoDeDominio.count({ where: { tipo: 'ActoOtorgado', identidadId: ase.id, datos: { path: ['actoId'], equals: acto.id } } })).toBe(1);
+    expect(await prisma.registroDeAuditoria.count({ where: { operacion: 'API-CMP-02', recursoTipo: 'ActoRegistrable', recursoId: acto.id } })).toBe(1);
+    // Lo ve el pedido de siempre (API-EVI-01), y la pantalla lo lista como dado.
+    const requisito = (await conSesion(app, ase.token).get(`/api/v1/relationships/${vinculoId}/visual-evidence-requirement`).expect(200)).body.data;
+    expect(requisito.currentConsent?.consentId).toBe(acto.id);
+    const despues = LoQueSePuedeCompartirResponseSchema.parse((await conCapacidad(`/api/v1/me/sharing-proposal?relationshipId=${vinculoId}`).expect(200)).body).data;
+    expect(despues.items.find((i) => i.kind === 'VISUAL_EVIDENCE')).toMatchObject({ given: true, offered: false });
+
+    // Revisión del PR 396 (3): el texto que ofrece la pantalla es el de la base (la cabeza de su cadena), el mismo que
+    // muestra API-EVI-01 y compara API-CMP-02; no uno del catálogo que podría quedar atrás.
+    const [cabeza] = await prisma.$queryRaw<{ id: string; hash: string }[]>`
+      SELECT v."id", v."hash" FROM "version_de_texto" v
+       WHERE v."tipo" = 'EVIDENCIA_VISUAL' AND NOT EXISTS (SELECT 1 FROM "version_de_texto" s WHERE s."reemplaza_a_id" = v."id")`;
+    const textoOfrecido = d.texts.find((t) => t.id === evi.textId)!;
+    expect([textoOfrecido.id, textoOfrecido.textHash]).toEqual([cabeza!.id, cabeza!.hash]);
+    expect(requisito.consentVersion.id).toBe(textoOfrecido.id);
+
+    // Revisión del PR 396 (1): se retiran desde «Quién ve qué» (API-CMP-03), como todo lo demás, sin el A3 y dos veces igual.
+    const retiro = UnaCosaRetiradaResponseSchema.parse((await cmp(ase.token).retirar(evi.key).expect(200)).body).data;
+    expect([retiro.key, retiro.withdrawn]).toEqual([evi.key, true]);
+    const revocado = await prisma.actoRegistrable.findUniqueOrThrow({ where: { id: acto.id } });
+    expect([revocado.estado, revocado.momentoDeRevocacion?.toISOString()]).toEqual(['REVOCADO', retiro.withdrawnAt]);
+    expect(await prisma.eventoDeDominio.count({ where: { tipo: 'ActoRevocado', identidadId: ase.id, datos: { path: ['actoId'], equals: acto.id } } })).toBe(1);
+    expect(await prisma.registroDeAuditoria.count({ where: { operacion: 'API-CMP-03', resultado: 'EXITO', recursoTipo: 'ActoRegistrable', recursoId: acto.id } })).toBe(1);
+    expect((await cmp(ase.token).retirar(evi.key).expect(200)).body.data.withdrawn).toBe(false);
+    // Vuelve a ofrecerse, sin marcar: la persona ya decidió.
+    const otraVez = LoQueSePuedeCompartirResponseSchema.parse((await conCapacidad(`/api/v1/me/sharing-proposal?relationshipId=${vinculoId}`).expect(200)).body).data;
+    expect(otraVez.items.find((i) => i.kind === 'VISUAL_EVIDENCE')).toMatchObject({ given: false, offered: true, preselected: false });
+    // Un componente ajeno o inexistente: el mismo 404.
+    await cmp(ase.token).retirar(`VISUAL_EVIDENCE:${randomUUID()}`).expect(404);
+    const otra = await prepararAsesorado(app, 'pvj-021-otra', { a3: true });
+    await cmp(otra.token).retirar(evi.key).expect(404);
   });
 });
