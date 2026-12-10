@@ -6353,6 +6353,8 @@ const LECTURAS_PROTEGIDAS: ReadonlySet<string> = new Set([
   'API-FCH-01',
   'API-FCH-05',
   'API-FCH-06',
+  // Revisión del PR 381: cada entrega de una foto también descuenta del límite.
+  'API-FCH-07',
 ]);
 // API-MED-02 escribe sin Idempotency-Key: la ruta firmada identifica la subida, y repetirla responde el mismo medio.
 // API-TIE-01 tampoco: cada evento trae su identificador, y repetirlo responde lo mismo sin sumar.

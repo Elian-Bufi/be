@@ -273,7 +273,7 @@ test('DL-235 · la familia FCH son siete operaciones (la 7, de la revisión del 
   ]);
   assert.equal(fch.find((o) => o.id === 'API-FCH-07')!.autenticacion, 'SESSION');
   for (const o of fch) assert.ok(o.fuente.includes('DL-235'), o.id);
-  for (const id of ['API-FCH-01', 'API-FCH-05', 'API-FCH-06']) assert.ok(fch.find((o) => o.id === id)!.errores[429]?.includes('RATE_LIMITED'), id);
+  for (const id of ['API-FCH-01', 'API-FCH-05', 'API-FCH-06', 'API-FCH-07']) assert.ok(fch.find((o) => o.id === id)!.errores[429]?.includes('RATE_LIMITED'), id);
 });
 
 // ─── Los textos ─────────────────────────────────────────────────────────────────────────────────────────────────────

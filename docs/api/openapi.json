@@ -224932,6 +224932,16 @@
               }
             }
           },
+          "429": {
+            "description": "ErrorEnvelope: RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            }
+          },
           "500": {
             "description": "ErrorEnvelope: INTERNAL_ERROR",
             "content": {
