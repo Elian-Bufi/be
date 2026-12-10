@@ -10,7 +10,7 @@
  *   copiarlas a Mis recetas. Se lee solo si se elige esa pestaña.
  * Lo que dice cada acción va en un renglón que ocupa su lugar desde el principio (RP-19): nada se corre al aparecer.
  */
-import { COPY_RECETARIO, COPY_RECETAS, nutrienteParaMostrar, type Receta } from '@be/domain';
+import { COPY_RECETARIO, COPY_RECETAS, nutrienteParaMostrar, type Receta , type FiltrosDeRecetasEnLaApi } from '@be/domain';
 import { useState, type ReactNode } from 'react';
 import { Cargando } from '../../../components/estados';
 import { Aviso } from '../../../components/formulario';
@@ -55,19 +55,22 @@ export function RecetarioEnElCajon({
   token,
   sesionPerdida,
   texto,
+  parametros = {},
   orden,
   extra,
   onElegir,
   onCopiada,
 }: Sesion & {
   texto: string;
+  /** DL-238: los filtros, resueltos por la API (el texto también va ahí). */
+  parametros?: FiltrosDeRecetasEnLaApi;
   /** El orden que pide el editor (las que entran en el rango primero), sobre las que coinciden. */
   orden: (recetas: readonly Receta[]) => readonly Receta[];
   extra: (r: Receta) => ReactNode;
   onElegir: (r: Receta) => void;
   onCopiada: (copia: Receta) => void;
 }) {
-  const { estado, recargar } = useRecetarioDeBe({ token, sesionPerdida });
+  const { estado, recargar } = useRecetarioDeBe({ token, sesionPerdida }, parametros);
   const [copiada, setCopiada] = useState<string | null>(null);
   const { copiar, copiando, fallo } = useCopiarDelRecetario({ token, sesionPerdida }, (copia) => {
     setCopiada(COPY_RECETARIO.copiada(copia.name));
@@ -84,7 +87,8 @@ export function RecetarioEnElCajon({
       </Aviso>
     );
   }
-  const visibles = orden(recetasQueCoinciden(estado.recetas, texto));
+  // DL-238: con parámetros, la API ya filtró; sin ellos (otros usos), el texto se busca acá, como siempre.
+  const visibles = orden(Object.keys(parametros).length > 0 ? estado.recetas : recetasQueCoinciden(estado.recetas, texto));
   return (
     <div data-recetario-en-el-cajon>
       <div className="nota encabezado-con-ayuda">

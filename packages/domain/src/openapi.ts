@@ -475,6 +475,8 @@ import {
   EditarRecetaRequestSchema,
   ListaDeRecetasResponseSchema,
   RecetaResponseSchema,
+  SIN_TIPO_DE_COMIDA,
+  TIPOS_DE_COMIDA_DE_RECETA,
 } from './contratos-recetas';
 import {
   AnularRegistroRequestSchema,
@@ -582,6 +584,25 @@ const ESCRITURA_REVELABLE: Errores = {
   400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'],
   404: ['RESOURCE_NOT_FOUND'],
 };
+
+/**
+ * DL-238 · los filtros al elegir recetas (API-REC-02 y API-RCT-01), resueltos en la API para que pagine bien. Con alguno
+ * (o con otro orden que el de siempre), el cursor es de posición, como el del recetario.
+ */
+const FILTROS_DE_RECETAS = (ordenes: readonly string[]) => [
+  { nombre: 'q', descripcion: 'Texto a buscar en el nombre (hasta 80 caracteres), sin tildes ni mayúsculas.', schema: { type: 'string', maxLength: 80 } },
+  {
+    nombre: 'mealType',
+    descripcion: `Tipos de comida separados por coma (alguno de ellos): ${TIPOS_DE_COMIDA_DE_RECETA.join(', ')}; ${SIN_TIPO_DE_COMIDA} suma las que no tienen tipo («Sin indicar»).`,
+    schema: { type: 'string', maxLength: 200 },
+  },
+  { nombre: 'containsFood', descripcion: 'Un elemento del catálogo (catalogItemId) que la versión vigente tiene entre sus ingredientes.', schema: { type: 'string', format: 'uuid' } },
+  { nombre: 'withoutFood', descripcion: 'Un elemento del catálogo que la versión vigente NO tiene (alergias, intolerancias o gustos).', schema: { type: 'string', format: 'uuid' } },
+  { nombre: 'minProteinG', descripcion: 'Proteína de una porción, al menos estos gramos (del cálculo guardado; sin el dato, no entra).', schema: { type: 'string', pattern: '^\\d{1,5}(\\.\\d{1,2})?$' } },
+  { nombre: 'minKcal', descripcion: 'Calorías de una porción, al menos.', schema: { type: 'string', pattern: '^\\d{1,5}(\\.\\d{1,2})?$' } },
+  { nombre: 'maxKcal', descripcion: 'Calorías de una porción, como mucho.', schema: { type: 'string', pattern: '^\\d{1,5}(\\.\\d{1,2})?$' } },
+  { nombre: 'sort', descripcion: `El orden: ${ordenes.join(' o ')}. «use» pone primero las que el profesional más usa en sus planes.`, schema: { type: 'string', enum: [...ordenes] } },
+];
 
 const DEFINIDAS: readonly Operacion[] = [
   // ─── WP-02 ────────────────────────────────────────────────────────────────────────────────────
@@ -4193,7 +4214,7 @@ const DEFINIDAS: readonly Operacion[] = [
     resumen: 'Mis recetas (solo las propias), con su versión vigente, su cálculo y su imagen de referencia; la editada más recientemente primero. DL-191: la imagen trae sus rutas de lectura ya firmadas (image.paths: la miniatura y la grande), así la lista no pide un acceso por imagen: la propia, de 15 minutos y sin caché, y cada una queda auditada como un acceso de API-MED-03; la de una copia del Recetario de BE, como en su lista. Una imagen que el profesional no puede leer no trae rutas.',
     autenticacion: 'SESSION',
     idempotencia: false,
-    query: [LIMIT, CURSOR],
+    query: [LIMIT, CURSOR, ...FILTROS_DE_RECETAS(['recent', 'use'])],
     exitos: [{ status: 200, schema: ListaDeRecetasResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST', 'INVALID_CURSOR'], 403: ['ACTION_FORBIDDEN'] },
     fuente: 'DEUDA_LEGAJO DL-119',
@@ -4270,7 +4291,7 @@ const DEFINIDAS: readonly Operacion[] = [
       'Las recetas del Recetario de BE: curadas por Administración, de todos los profesionales de Nutrición y de solo lectura, con su versión vigente, su cálculo y su procedencia (origin: BE_RECIPE_BOOK). La imagen trae sus rutas de lectura ya firmadas (image.paths: la miniatura para la lista y la grande para el detalle), que valen de 6 a 7 horas porque no son datos de nadie: la lista no pide un acceso por imagen. Filtra por nombre (q, sin tildes ni mayúsculas); en orden alfabético. Solo un profesional de Nutrición verificado y habilitado.',
     autenticacion: 'SESSION',
     idempotencia: false,
-    query: [LIMIT, CURSOR, { nombre: 'q', descripcion: 'Texto a buscar en el nombre (hasta 80 caracteres).', schema: { type: 'string', maxLength: 80 } }],
+    query: [LIMIT, CURSOR, ...FILTROS_DE_RECETAS(['name', 'use'])],
     exitos: [{ status: 200, schema: ListaDeRecetasResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST', 'INVALID_CURSOR'], 403: ['ACTION_FORBIDDEN'] },
     fuente: 'WP-RECETARIO-E-IMAGENES REC-05 · ID propio de BE (familia RCT) · DEUDA_LEGAJO DL-191',

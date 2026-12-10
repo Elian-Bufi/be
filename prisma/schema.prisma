@@ -157,6 +157,8 @@ enum ResultadoDeOperacion {
 
 /// T-06-01 — Identidad BE (06 §5.4). Entidad longitudinal estable.
 model Identidad {
+  /// DL-238: las clasificaciones de recetas que marcó.
+  clasificacionesDeRecetas ClasificacionDeReceta[] @relation("ClasificacionDeRecetaDelAutor")
   /// DL-236: los borradores del informe de revisión (como profesional y como persona) y las versiones que registró.
   borradoresDeInformeComoProfesional BorradorDeInformeDeRevision[] @relation("BorradorDeInformeDelProfesional")
   borradoresDeInformeComoAsesorado   BorradorDeInformeDeRevision[] @relation("BorradorDeInformeDelAsesorado")
@@ -3918,6 +3920,8 @@ model Receta {
   copia        CopiaDeRecetaDelRecetario?   @relation("CopiaDeLaReceta")
   copiasHechas CopiaDeRecetaDelRecetario[]  @relation("CopiaDeRecetaOrigen")
   propuestas   PropuestaAlRecetario[]
+  /// DL-238: para qué comidas sirve (fuera de la versión: es una clasificación, no el contenido).
+  clasificacion ClasificacionDeReceta?
 
   @@index([profesionalId, momentoDeActualizacion])
   @@map("receta")
@@ -5648,3 +5652,29 @@ model VersionDeInformeDeRevision {
   @@unique([revisionDeEntrenamientoId, numero])
   @@map("version_de_informe_de_revision")
 }
+
+/// DL-238 · el tipo de comida de una receta (Desayuno o merienda, Almuerzo o cena, Snack, Postre, Bebida o licuado).
+enum TipoDeComidaDeReceta {
+  DESAYUNO_O_MERIENDA
+  ALMUERZO_O_CENA
+  SNACK
+  POSTRE
+  BEBIDA_O_LICUADO
+}
+
+/// DL-238 — Para qué comidas sirve una receta: una clasificación de la receta, no su contenido. Por eso va aparte de la
+/// versión (que es de solo agregar) y se reescribe: no hace falta una versión nueva para marcar «Snack». Sin fila, o con
+/// la lista vacía, «Sin indicar». La del Recetario de BE la siembra BE (la migración y la semilla); la de una receta
+/// propia, el profesional desde el editor (API-REC-01 y 04); una copia del recetario nace con la de su origen.
+model ClasificacionDeReceta {
+  recetaId               String                 @id @map("receta_id") @db.Uuid
+  tiposDeComida          TipoDeComidaDeReceta[] @default([]) @map("tipos_de_comida")
+  /// Quién la marcó la última vez; NULL si la sembró BE.
+  autorId                String?                @map("autor_id") @db.Uuid
+  momentoDeActualizacion DateTime               @default(now()) @map("momento_de_actualizacion") @db.Timestamptz(3)
+
+  receta Receta     @relation(fields: [recetaId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  autor  Identidad? @relation("ClasificacionDeRecetaDelAutor", fields: [autorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("clasificacion_de_receta")
+}

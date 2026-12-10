@@ -109,6 +109,8 @@ export const RECORRIDOS = {
   // DL-236 (WP-INFORME-REVISION): las tres salidas del informe (la presentación, el PDF y el recap) de una revisión de
   // Nutrición registrada con informe: un hallazgo de gráficos alineados con un tramo y otro de la figura con las dos tomas.
   // `informe`: el interruptor BE_INFORME_DE_REVISION se prende solo para este profesional (ver `cuentas`).
+  // DL-238: los filtros al elegir recetas en el cajón del editor del plan, con dos recetas propias con tipo y el Recetario.
+  filtrosDeRecetas: { habilitado: ['NUTRICION'], datos: ['borrador', 'recetas-con-tipo'] },
   salidasDelInforme: { habilitado: ['NUTRICION', 'ANTROPOMETRIA'], datos: ['comidas-del-plan', 'tomas-jp7', 'informe-registrado'], informe: true },
 };
 const vinculosDe = (r) => r.vinculos ?? r.habilitado;
@@ -706,6 +708,19 @@ export async function datos(estado) {
       ];
       e.tomas = [];
       for (const [fecha, peso] of pesos) e.tomas.push({ fecha, peso, evaluationId: await toma(pro, e.ase.id, fecha, peso) });
+    }
+    if (r.datos.includes('recetas-con-tipo')) {
+      // DL-238: dos recetas propias, una de desayuno con avena y un snack con banana, con su tipo de comida.
+      const ingrediente = async (texto, gramos) => {
+        const a = (await pedir('POST', '/nutrition/catalog-items/search', { token: pro, cuerpo: { q: texto, limit: 5 }, clave: false })).data[0];
+        return { catalogItemId: a.catalogItemId, catalogItemVersionId: a.versionId, quantity: { value: gramos, unit: 'g' }, preparationState: 'RAW' };
+      };
+      const crear = async (name, mealTypes, ingredientes) =>
+        (await pedir('POST', '/nutrition/recipes', { token: pro, cuerpo: { name, description: null, servings: 1, steps: [], ingredients: ingredientes, mealTypes } })).data.recipeId;
+      e.recetasConTipo = {
+        desayuno: await crear('Avena con leche del recorrido', ['BREAKFAST_OR_SNACK_MEAL'], [await ingrediente('avena', 40), await ingrediente('leche', 200)]),
+        snack: await crear('Banana con maní del recorrido', ['SNACK'], [await ingrediente('banana', 120), await ingrediente('mani', 20)]),
+      };
     }
     if (r.datos.includes('informe-registrado')) {
       // DL-236: la revisión de Nutrición con su informe, como la registra el armado web: dos hallazgos (las calorías y las

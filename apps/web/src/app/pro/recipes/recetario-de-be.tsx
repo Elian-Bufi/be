@@ -22,8 +22,9 @@ import {
   nutrienteParaMostrar,
   type DetalleDeRecetaResponse,
   type Receta,
+  type FiltrosDeRecetasEnLaApi,
 } from '@be/domain';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Cargando, ErrorConReintento } from '../../../components/estados';
 import { ExplicacionAPedido } from '../../../components/explicacion-a-pedido';
 import { Campo } from '../../../components/formulario';
@@ -40,22 +41,28 @@ const PAGINAS_DEL_RECETARIO = 6;
 type Sesion = { readonly token: string; readonly sesionPerdida: (r: Resultado<unknown>) => boolean };
 
 /** Todo el recetario, de a 50, hasta `PAGINAS_DEL_RECETARIO` páginas. */
-export function useRecetarioDeBe({ token, sesionPerdida }: Sesion) {
+/** DL-238: con `parametros`, la lista filtrada por la API (se vuelve a leer cuando cambian). */
+export function useRecetarioDeBe({ token, sesionPerdida }: Sesion, parametros: FiltrosDeRecetasEnLaApi = {}) {
+  const clave = JSON.stringify(parametros);
+  // Solo cuenta la respuesta del último pedido: una lectura vieja (otros filtros) no pisa a la nueva.
+  const ultimoPedido = useRef(0);
   const [estado, setEstado] = useState<{ tipo: 'cargando' } | { tipo: 'error'; texto: string } | { tipo: 'lista'; recetas: readonly Receta[] }>({ tipo: 'cargando' });
   const cargar = useCallback(async () => {
+    const este = ++ultimoPedido.current;
     setEstado({ tipo: 'cargando' });
     const leidas: Receta[] = [];
     let cursor: string | undefined;
     for (let pagina = 0; pagina < PAGINAS_DEL_RECETARIO; pagina++) {
-      const r = await api.recetarioDeBe(token, { limit: '50', ...(cursor ? { cursor } : {}) });
-      if (sesionPerdida(r)) return;
+      const r = await api.recetarioDeBe(token, { limit: '50', ...(JSON.parse(clave) as FiltrosDeRecetasEnLaApi), ...(cursor ? { cursor } : {}) });
+      if (este !== ultimoPedido.current || sesionPerdida(r)) return;
       if (!r.ok) return setEstado({ tipo: 'error', texto: r.tipo === 'API' && r.codigo === 'ACTION_FORBIDDEN' ? COPY_RECETAS.soloNutricion : mensajeDeFallo(r) });
       leidas.push(...r.datos.data);
       cursor = r.datos.page.hasMore ? (r.datos.page.nextCursor ?? undefined) : undefined;
       if (!cursor) break;
     }
+    if (este !== ultimoPedido.current) return;
     setEstado({ tipo: 'lista', recetas: leidas });
-  }, [token, sesionPerdida]);
+  }, [token, sesionPerdida, clave]);
   useEffect(() => {
     void cargar();
   }, [cargar]);

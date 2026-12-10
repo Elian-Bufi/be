@@ -36,6 +36,7 @@ import { ESTADO_VIGENTE_EN_EL_RECETARIO, estaDadaDeBaja } from './piezas-del-rec
 import { EjecutorNutricional, esUuid } from './ejecutor';
 import { registrarEventoDeNutricion } from './eventos';
 import { calcularReceta, datosDelRecetario, imagenesVigentes, leerReceta, leerRecetas, RECURSO_RECETA, versionesVigentes } from './lectura-recetas';
+import { clasificarReceta, condicionesDeLosFiltros, leerFiltrosDeRecetas, TIPO_EN_LA_BASE, usosDelProfesional, type FiltrosDeRecetas } from './filtros-de-recetas';
 import { exigirProfesionalDeNutricion } from './profesional-de-nutricion';
 
 type Tx = Prisma.TransactionClient;
@@ -105,6 +106,7 @@ export class RecetasService {
             procedencia: procedencia as unknown as Prisma.InputJsonValue,
           },
         });
+        if (pedido.mealTypes !== undefined) await this.clasificar(tx, receta.id, pedido.mealTypes, actor.identidadId, momento);
         await this.evento(tx, 'RecetaCreada', actor.identidadId, receta.id, procedencia, momento);
         return { estadoHttp: 201, cuerpo: { data: await leerReceta(tx, receta.id) }, sujetoId: null, recurso: { tipo: RECURSO_RECETA, id: receta.id } };
       },
@@ -112,9 +114,16 @@ export class RecetasService {
   }
 
   // ─── API-REC-02 ────────────────────────────────────────────────────────────────────────────
-  /** Las propias, la editada más recientemente primero; el cursor es la última (momento de actualización, id) servida. */
+  /**
+   * Las propias, la editada más recientemente primero; el cursor es la última (momento de actualización, id) servida.
+   * DL-238: con filtros o con `sort=use`, la lista filtrada en la base, con un cursor de posición (como el recetario).
+   */
   listar(actor: ActorAutenticado, query: Record<string, unknown>, ctx: ContextoDeSolicitud): Promise<ListaDeRecetasResponse> {
-    const consulta = leerConsultaDeLista(query, {});
+    const { filtros, resto, activos } = leerFiltrosDeRecetas(query, 'recent');
+    if (filtros.orden === 'name') throw errores.solicitudInvalida([{ code: 'INVALID_FILTER', path: 'sort' }]);
+    const { cursor, ...sinCursor } = resto;
+    const consulta = activos ? { ...leerConsultaDeLista(sinCursor, {}), cursor: null } : leerConsultaDeLista(resto, {});
+    const desde = activos ? leerDesde(cursor) : 0;
     return this.ejecutor.leer({
       operacion: 'API-REC-02',
       casoDeUso: CASO_DE_USO,
@@ -123,6 +132,10 @@ export class RecetasService {
       recursoIntentado: null,
       lectura: async (tx) => {
         await exigirProfesionalDeNutricion(tx, actor.identidadId);
+        if (activos) {
+          const { ids, hayMas } = await this.filtradas(tx, Prisma.sql`r."profesional_id" = ${actor.identidadId}::uuid`, filtros, actor.identidadId, desde, consulta.limit, 'recent');
+          return { data: await this.conRutasPropias(tx, actor, await this.enOrden(tx, ids), ctx), page: this.paginaDePosicion(consulta.limit, desde, hayMas) };
+        }
         const c = consulta.cursor;
         const filas = await tx.receta.findMany({
           where: {
@@ -135,19 +148,61 @@ export class RecetasService {
         const hayMas = filas.length > consulta.limit;
         const pagina = filas.slice(0, consulta.limit);
         const ultima = pagina[pagina.length - 1];
-        // DL-191: cada imagen con sus rutas ya firmadas (la miniatura y la grande), así la lista no pide un acceso por
-        // miniatura: con muchas fotos, eso llegaba al límite de consultas por minuto. Solo lo que este profesional ya lee.
-        const recetas = await leerRecetas(tx, pagina);
-        const rutas = await this.medios.rutasDeLaListaPropia(tx, actor, recetas.flatMap((r) => (r.image ? [r.image.mediaId] : [])), ctx);
         return {
-          data: recetas.map((r) => {
-            const paths = r.image ? rutas.get(r.image.mediaId) : undefined;
-            return r.image && paths ? { ...r, image: { ...r.image, paths } } : r;
-          }),
+          data: await this.conRutasPropias(tx, actor, pagina, ctx),
           page: { limit: consulta.limit, nextCursor: hayMas && ultima ? escribirCursor(ultima.momentoDeActualizacion, ultima.id) : null, hasMore: hayMas },
         };
       },
     });
+  }
+
+  /**
+   * DL-191: cada imagen con sus rutas ya firmadas (la miniatura y la grande), así la lista no pide un acceso por miniatura:
+   * con muchas fotos, eso llegaba al límite de consultas por minuto. Solo lo que este profesional ya lee.
+   */
+  private async conRutasPropias(tx: Tx, actor: ActorAutenticado, filas: Parameters<typeof leerRecetas>[1], ctx: ContextoDeSolicitud) {
+    const recetas = await leerRecetas(tx, filas);
+    const rutas = await this.medios.rutasDeLaListaPropia(tx, actor, recetas.flatMap((r) => (r.image ? [r.image.mediaId] : [])), ctx);
+    return recetas.map((r) => {
+      const paths = r.image ? rutas.get(r.image.mediaId) : undefined;
+      return r.image && paths ? { ...r, image: { ...r.image, paths } } : r;
+    });
+  }
+
+  /**
+   * DL-238: los ids de las recetas que cumplen los filtros, en su orden, desde una posición. `donde` elige el conjunto (las
+   * propias o las del recetario disponibles). El orden: por uso del profesional (si se pide) y después el de siempre.
+   */
+  private async filtradas(tx: Tx, donde: Prisma.Sql, f: FiltrosDeRecetas, profesionalId: string, desde: number, limite: number, deSiempre: 'name' | 'recent'): Promise<{ ids: string[]; hayMas: boolean }> {
+    // Sin filtrar por uso, el orden de siempre de cada lista (el recetario por nombre, las propias la más reciente primero);
+    // por uso, lo mismo para desempatar.
+    const porNombre = Prisma.sql`lower(translate(v."nombre", ${CON_MARCA}, ${SIN_MARCA})), r."id"`;
+    const base = deSiempre === 'name' ? porNombre : Prisma.sql`r."momento_de_actualizacion" DESC, r."id" DESC`;
+    const porUso = f.orden === 'use';
+    const filas = await tx.$queryRaw<{ id: string }[]>`
+      ${porUso ? Prisma.sql`WITH ${usosDelProfesional(profesionalId)}` : Prisma.empty}
+      SELECT r."id"::text AS "id"
+        FROM "receta" r
+        JOIN "version_de_receta" v ON v."receta_id" = r."id"
+        ${porUso ? Prisma.sql`LEFT JOIN "usos" u ON u."receta_id" = r."id"` : Prisma.empty}
+       WHERE NOT EXISTS (SELECT 1 FROM "version_de_receta" s WHERE s."predecesora_id" = v."id")
+         AND ${donde} AND ${condicionesDeLosFiltros(f)}
+       ORDER BY ${porUso ? Prisma.sql`coalesce(u."personas", 0) DESC, ${base}` : base}
+      OFFSET ${desde} LIMIT ${limite + 1}`;
+    return { ids: filas.slice(0, limite).map((x) => x.id), hayMas: filas.length > limite };
+  }
+  private async enOrden(tx: Tx, ids: readonly string[]) {
+    const filas = ids.length ? await tx.receta.findMany({ where: { id: { in: [...ids] } } }) : [];
+    const porId = new Map(filas.map((r) => [r.id, r]));
+    return ids.map((id) => porId.get(id)!);
+  }
+
+  private paginaDePosicion(limite: number, desde: number, hayMas: boolean) {
+    return { limit: limite, nextCursor: hayMas ? Buffer.from(String(desde + limite), 'utf8').toString('base64url') : null, hasMore: hayMas };
+  }
+
+  private clasificar(tx: Tx, recetaId: string, tipos: readonly (keyof typeof TIPO_EN_LA_BASE)[], autorId: string, momento: Date): Promise<void> {
+    return clasificarReceta(tx, recetaId, tipos, autorId, momento);
   }
 
   // ─── API-REC-03 ────────────────────────────────────────────────────────────────────────────
@@ -212,6 +267,7 @@ export class RecetasService {
           },
         });
         await tx.receta.update({ where: { id: r.id }, data: { version: r.version + 1, momentoDeActualizacion: momento } });
+        if (pedido.mealTypes !== undefined) await this.clasificar(tx, r.id, pedido.mealTypes, actor.identidadId, momento);
         await this.evento(tx, 'RecetaVersionada', actor.identidadId, r.id, procedencia, momento);
         return { estadoHttp: 200, cuerpo: { data: await leerReceta(tx, r.id) }, sujetoId: null, recurso };
       },
@@ -312,12 +368,12 @@ export class RecetasService {
    * plan lee esta misma lista). Lo que ya las usa (planes, opciones, copias) las sigue mostrando por su versión.
    */
   recetario(actor: ActorAutenticado, query: Record<string, unknown>, ctx: ContextoDeSolicitud): Promise<ListaDeRecetasResponse> {
-    const { q, cursor, ...resto } = query ?? {};
-    const consulta = leerConsultaDeLista(resto, {});
+    // DL-238: los filtros (el tipo de comida, lo que contiene o no, la proteína y las calorías por porción) y el orden por uso.
+    const { filtros, resto } = leerFiltrosDeRecetas(query, 'name');
+    if (filtros.orden === 'recent') throw errores.solicitudInvalida([{ code: 'INVALID_FILTER', path: 'sort' }]);
+    const { cursor, ...sinCursor } = resto;
+    const consulta = leerConsultaDeLista(sinCursor, {});
     const desde = leerDesde(cursor);
-    if (q !== undefined && (typeof q !== 'string' || q.length > 80)) throw errores.solicitudInvalida([{ code: 'INVALID_FILTER', path: 'q' }]);
-    const texto = typeof q === 'string' ? sinMarcas(q).toLowerCase().replace(/\s+/g, ' ').trim() : '';
-    const conTexto = texto ? Prisma.sql`lower(translate(v."nombre", ${CON_MARCA}, ${SIN_MARCA})) LIKE ${`%${texto.replace(/[\\%_]/g, (c) => `\\${c}`)}%`}` : Prisma.sql`TRUE`;
     return this.ejecutor.leer({
       operacion: 'API-RCT-01',
       casoDeUso: CASO_DE_USO,
@@ -326,27 +382,15 @@ export class RecetasService {
       recursoIntentado: null,
       lectura: async (tx) => {
         await exigirProfesionalDeNutricion(tx, actor.identidadId);
-        const orden = await tx.$queryRaw<{ id: string }[]>`
-          SELECT r."id"::text AS "id"
-            FROM "receta" r
-            JOIN "receta_del_recetario" rr ON rr."receta_id" = r."id"
-            JOIN "version_de_receta" v ON v."receta_id" = r."id"
-           WHERE NOT EXISTS (SELECT 1 FROM "version_de_receta" s WHERE s."predecesora_id" = v."id") AND ${conTexto}
-             AND ${ESTADO_VIGENTE_EN_EL_RECETARIO(Prisma.raw('r."id"'))} = 'DISPONIBLE'
-           ORDER BY lower(translate(v."nombre", ${CON_MARCA}, ${SIN_MARCA})), r."id"
-           OFFSET ${desde} LIMIT ${consulta.limit + 1}`;
-        const hayMas = orden.length > consulta.limit;
-        const ids = orden.slice(0, consulta.limit).map((f) => f.id);
-        const filas = ids.length ? await tx.receta.findMany({ where: { id: { in: ids } } }) : [];
-        const porId = new Map(filas.map((r) => [r.id, r]));
+        const delRecetario = Prisma.sql`EXISTS (SELECT 1 FROM "receta_del_recetario" rr WHERE rr."receta_id" = r."id") AND ${ESTADO_VIGENTE_EN_EL_RECETARIO(Prisma.raw('r."id"'))} = 'DISPONIBLE'`;
+        const { ids, hayMas } = await this.filtradas(tx, delRecetario, filtros, actor.identidadId, desde, consulta.limit, 'name');
         return {
-          data: await leerRecetas(tx, ids.map((id) => porId.get(id)!), (medioId) => this.medios.rutasDelRecetario(medioId)),
-          page: { limit: consulta.limit, nextCursor: hayMas ? Buffer.from(String(desde + consulta.limit), 'utf8').toString('base64url') : null, hasMore: hayMas },
+          data: await leerRecetas(tx, await this.enOrden(tx, ids), (medioId) => this.medios.rutasDelRecetario(medioId)),
+          page: this.paginaDePosicion(consulta.limit, desde, hayMas),
         };
       },
     });
   }
-
   // ─── API-RCT-02 (DL-191) ───────────────────────────────────────────────────────────────────
   /**
    * «Copiar a Mis recetas»: una receta propia (versión 1) con el contenido de la versión vigente de la del recetario,
@@ -398,6 +442,9 @@ export class RecetasService {
           },
         });
         await tx.copiaDeRecetaDelRecetario.create({ data: { recetaId: copia.id, origenId: origen.id, procedencia: procedencia as unknown as Prisma.InputJsonValue, momentoDeRegistro: momento } });
+        // DL-238: la copia nace con el tipo de comida de su origen.
+        const tipos = (await tx.clasificacionDeReceta.findUnique({ where: { recetaId: origen.id }, select: { tiposDeComida: true } }))?.tiposDeComida ?? [];
+        if (tipos.length > 0) await tx.clasificacionDeReceta.create({ data: { recetaId: copia.id, tiposDeComida: tipos, autorId: actor.identidadId, momentoDeActualizacion: momento } });
         const imagen = (await imagenesVigentes(tx, [origen.id])).get(origen.id) ?? null;
         if (imagen) {
           await tx.asociacionDeImagenDeReceta.create({

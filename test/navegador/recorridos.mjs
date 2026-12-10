@@ -3144,7 +3144,51 @@ async function salidasDelInforme({ p, d, salida }) {
   assert.equal(zip.readUInt16LE(zip.length - 22 + 10), pantallas.length, 'con una imagen por pantalla');
   assert.match(await p.$eval('.recap-pagina__herramientas [role=status]', (e) => e.innerText), /Listas 6 de 6 imágenes, en un ZIP/);
 }
-export const TODOS = { sesion, pistas, borrador, conflicto, descartar, salidaSegura, irACorregir, respuestaPerdida, reintentar, salidaConFallas, primerPlan, planDeNutricionSinAsistente, retorno, grafico, primeraInvitacion, areaSugerida, sesionRevocada, accesoRevocado, faltaUnaParte, completitud, evidencia, administracion, comparacion, comparacionConOpciones, sinSaltos, franjasPorComida, cierreDeNutricion, notacionDelEsfuerzo, recetario, opcionComoReceta, recorridosGuiados, editorDeEntrenamiento, aproximacionesPorPorcentaje, progresionYDistribucion, agregarEjerciciosConFiltros, editorTanda2, editorTanda3Reordenar, editorTanda3Cardio, plantillaDeBe, resultadosAntropometricos, auditoriaUx, salidasDelInforme };
+/**
+ * DL-238 · los filtros al elegir recetas, en el cajón «Opción de receta» del editor del plan de Nutrición: de entrada, las
+ * que más usa primero; el chip «Snack» deja solo el snack propio; en el Recetario de BE, el mismo filtro deja solo recetas
+ * de snack (la semilla trae su tipo); un rango de calorías al revés se dice y no se pide. Capturas a 1440 en los dos temas.
+ */
+async function filtrosDeRecetas({ p, d, salida }) {
+  const token = await sesionPorApi(d.pro.correo);
+  await entrar(p, d.pro.correo);
+  await abrirFicha(p, d.ase.nombre);
+  await clic(p, '[data-accion-de-la-ficha="borrador"]', 'Seguir el borrador');
+  await esperarCamino(p, '/pro/advisees/nutrition');
+  await abrirComida(p, 1);
+  await clic(p, '.comida-del-editor[data-comida="1"] [data-opcion-de-receta]');
+  await elemento(p, '[data-filtros-de-recetas]');
+  const propias = () => p.$$eval('[data-receta-para-elegir] .lista__titulo', (es) => es.map((e) => e.textContent.trim()));
+  // Desde el Desayuno, el tipo arranca en «Desayuno o merienda» (por el nombre de la comida): solo la avena.
+  assert.equal(await p.$eval('[data-filtro-tipo="BREAKFAST_OR_SNACK_MEAL"]', (e) => e.getAttribute('aria-pressed')), 'true');
+  await p.waitForFunction(() => document.querySelectorAll('[data-receta-para-elegir]').length === 1, { timeout: ESPERA, polling: 200 });
+  assert.deepEqual(await propias(), ['Avena con leche del recorrido']);
+  assert.equal(await p.$eval('[data-orden-por-uso]', (e) => e.checked), true, 'de entrada, las que más usa primero');
+  await enLosDosTemas(p, salida, 'filtros-de-recetas-desde-el-desayuno-1440');
+  // Se quita con un toque: las dos.
+  await clic(p, '[data-filtro-tipo="BREAKFAST_OR_SNACK_MEAL"]');
+  await p.waitForFunction(() => document.querySelectorAll('[data-receta-para-elegir]').length === 2, { timeout: ESPERA, polling: 200 });
+  await enLosDosTemas(p, salida, 'filtros-de-recetas-tus-recetas-1440');
+  await clic(p, '[data-filtro-tipo="SNACK"]');
+  await p.waitForFunction(() => document.querySelectorAll('[data-receta-para-elegir]').length === 1, { timeout: ESPERA, polling: 200 });
+  assert.deepEqual(await propias(), ['Banana con maní del recorrido']);
+  await enLosDosTemas(p, salida, 'filtros-de-recetas-snack-1440');
+  // El Recetario de BE, con el mismo filtro: solo recetas de snack, según la API.
+  await clic(p, '[data-origen-recetario]');
+  await elemento(p, '[data-recetario-en-el-cajon] [data-receta-del-recetario]');
+  const ids = await p.$$eval('[data-recetario-en-el-cajon] [data-receta-del-recetario]', (es) => es.map((e) => e.getAttribute('data-receta-del-recetario')));
+  assert.ok(ids.length > 0 && ids.length < 20, `pocas recetas de snack en el recetario (${ids.length})`);
+  for (const id of ids.slice(0, 3)) assert.ok((await pedir('GET', `/nutrition/recipes/${id}`, { token })).data.mealTypes.includes('SNACK'));
+  await enLosDosTemas(p, salida, 'filtros-de-recetas-recetario-snack-1440');
+  // Un rango de calorías al revés: se dice, y la lista no se pide con él.
+  await clic(p, '[data-mas-filtros] > summary');
+  await hidratado(p, '[data-filtro-kcal-minima]');
+  await p.type('[data-filtro-kcal-minima]', '500');
+  await p.type('[data-filtro-kcal-maxima]', '100');
+  await esperarTexto(p, 'Las calorías mínimas son más que las máximas.');
+  await enLosDosTemas(p, salida, 'filtros-de-recetas-rango-al-reves-1440');
+}
+export const TODOS = { sesion, pistas, borrador, conflicto, descartar, salidaSegura, irACorregir, respuestaPerdida, reintentar, salidaConFallas, primerPlan, planDeNutricionSinAsistente, retorno, grafico, primeraInvitacion, areaSugerida, sesionRevocada, accesoRevocado, faltaUnaParte, completitud, evidencia, administracion, comparacion, comparacionConOpciones, sinSaltos, franjasPorComida, cierreDeNutricion, notacionDelEsfuerzo, recetario, opcionComoReceta, recorridosGuiados, editorDeEntrenamiento, aproximacionesPorPorcentaje, progresionYDistribucion, agregarEjerciciosConFiltros, editorTanda2, editorTanda3Reordenar, editorTanda3Cardio, plantillaDeBe, resultadosAntropometricos, auditoriaUx, salidasDelInforme, filtrosDeRecetas };
 
 /**
  * TEST-ET2-NAV-01 (DL-198, WP-EDITOR-ENTRENAMIENTO-TANDA-2) · el 1RM de referencia en un ejercicio en % RM: la calibración

@@ -1,5 +1,5 @@
 import { METODO_DE_CALCULO_NUTRICIONAL, type IngredienteDeReceta } from '@be/domain';
-import type { Prisma, PrismaClient } from '@prisma/client';
+import type { Prisma, PrismaClient, TipoDeComidaDeReceta } from '@prisma/client';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { calcularReceta } from './lectura-recetas';
@@ -36,6 +36,8 @@ export interface RecetaDeLaSemilla {
     readonly cantidad: { readonly valor: number; readonly unidad: 'g' | 'ml' };
     readonly estado: IngredienteDeReceta['preparationState'];
   }[];
+  /** DL-238: para qué comidas sirve (`tipos-de-comida.json`); vacía, «Sin indicar». */
+  readonly tiposDeComida: readonly TipoDeComidaDeReceta[];
 }
 
 export const CARPETA_DE_LAS_RECETAS = join('EVIDENCIA', 'DASHBOARD-PROFESIONAL', 'herramientas', 'datos', 'recetas');
@@ -56,6 +58,7 @@ export function leerSemillaDelRecetario(raiz: string): RecetaDeLaSemilla[] {
   const originales = leer('manifiesto.json').recetas.map((r) => ({ ...r, codigo: `R${String(r.numero).padStart(3, '0')}` }));
   const ampliacion = leer(join('ampliacion-2026-10-28', 'manifiesto.json')).recetas;
   const recetario = leer(join('recetario-2026-11-26', 'manifiesto.json')).recetas;
+  const tipos = (JSON.parse(readFileSync(join(raiz, CARPETA_DE_LAS_RECETAS, 'tipos-de-comida.json'), 'utf8')) as { tipos: Record<string, TipoDeComidaDeReceta[]> }).tipos;
   return [...originales, ...ampliacion, ...recetario].map((r) => ({
     codigo: r.codigo!,
     nombre: r.nombre,
@@ -63,6 +66,7 @@ export function leerSemillaDelRecetario(raiz: string): RecetaDeLaSemilla[] {
     porciones: r.porciones,
     pasos: r.pasos,
     ingredientes: r.ingredientes.map((i) => ({ catalogItemId: i.catalogItemId, catalogItemVersionId: i.catalogItemVersionId, cantidad: i.cantidad, estado: i.estado })),
+    tiposDeComida: tipos[r.codigo!] ?? [],
   }));
 }
 
@@ -122,6 +126,8 @@ export async function sembrarRecetario(prisma: PrismaClient, recetas: readonly R
         },
       });
       await tx.recetaDelRecetario.create({ data: { recetaId: nueva.id, propuestaId: null, administradorId: null, claveDeSemilla: receta.codigo, procedencia: deLaSemilla } });
+      // DL-238: su tipo de comida, el de la clasificación editorial.
+      if (receta.tiposDeComida.length > 0) await tx.clasificacionDeReceta.create({ data: { recetaId: nueva.id, tiposDeComida: [...receta.tiposDeComida], autorId: null } });
       return 'CREADA' as const;
     }, TRANSACCION_DE_CARGA);
     if (resultado === 'YA_ESTABA') yaEstaban.push(receta.codigo);

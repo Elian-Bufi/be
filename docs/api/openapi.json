@@ -29064,6 +29064,19 @@
                               }
                             ]
                           },
+                          "mealTypes": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "BREAKFAST_OR_SNACK_MEAL",
+                                "LUNCH_OR_DINNER",
+                                "SNACK",
+                                "DESSERT",
+                                "DRINK"
+                              ]
+                            }
+                          },
                           "versions": {
                             "type": "array",
                             "items": {
@@ -29231,6 +29244,7 @@
                           "origin",
                           "copiedFrom",
                           "proposal",
+                          "mealTypes",
                           "versions",
                           "availability",
                           "source",
@@ -29464,6 +29478,20 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 500
+                    }
+                  },
+                  "mealTypes": {
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "BREAKFAST_OR_SNACK_MEAL",
+                        "LUNCH_OR_DINNER",
+                        "SNACK",
+                        "DESSERT",
+                        "DRINK"
+                      ]
                     }
                   }
                 },
@@ -30271,6 +30299,19 @@
                             }
                           ]
                         },
+                        "mealTypes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "BREAKFAST_OR_SNACK_MEAL",
+                              "LUNCH_OR_DINNER",
+                              "SNACK",
+                              "DESSERT",
+                              "DRINK"
+                            ]
+                          }
+                        },
                         "versions": {
                           "type": "array",
                           "items": {
@@ -30438,6 +30479,7 @@
                         "origin",
                         "copiedFrom",
                         "proposal",
+                        "mealTypes",
                         "versions",
                         "availability",
                         "source",
@@ -30672,6 +30714,20 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 500
+                    }
+                  },
+                  "mealTypes": {
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "BREAKFAST_OR_SNACK_MEAL",
+                        "LUNCH_OR_DINNER",
+                        "SNACK",
+                        "DESSERT",
+                        "DRINK"
+                      ]
                     }
                   },
                   "expectedVersion": {
@@ -31484,6 +31540,19 @@
                             }
                           ]
                         },
+                        "mealTypes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "BREAKFAST_OR_SNACK_MEAL",
+                              "LUNCH_OR_DINNER",
+                              "SNACK",
+                              "DESSERT",
+                              "DRINK"
+                            ]
+                          }
+                        },
                         "versions": {
                           "type": "array",
                           "items": {
@@ -31651,6 +31720,7 @@
                         "origin",
                         "copiedFrom",
                         "proposal",
+                        "mealTypes",
                         "versions",
                         "availability",
                         "source",
@@ -32622,6 +32692,19 @@
                             }
                           ]
                         },
+                        "mealTypes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "BREAKFAST_OR_SNACK_MEAL",
+                              "LUNCH_OR_DINNER",
+                              "SNACK",
+                              "DESSERT",
+                              "DRINK"
+                            ]
+                          }
+                        },
                         "versions": {
                           "type": "array",
                           "items": {
@@ -32789,6 +32872,7 @@
                         "origin",
                         "copiedFrom",
                         "proposal",
+                        "mealTypes",
                         "versions",
                         "availability",
                         "source",
@@ -33775,6 +33859,19 @@
                             }
                           ]
                         },
+                        "mealTypes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "BREAKFAST_OR_SNACK_MEAL",
+                              "LUNCH_OR_DINNER",
+                              "SNACK",
+                              "DESSERT",
+                              "DRINK"
+                            ]
+                          }
+                        },
                         "versions": {
                           "type": "array",
                           "items": {
@@ -33942,6 +34039,7 @@
                         "origin",
                         "copiedFrom",
                         "proposal",
+                        "mealTypes",
                         "versions",
                         "availability",
                         "source",
@@ -35834,6 +35932,19 @@
                             }
                           ]
                         },
+                        "mealTypes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "BREAKFAST_OR_SNACK_MEAL",
+                              "LUNCH_OR_DINNER",
+                              "SNACK",
+                              "DESSERT",
+                              "DRINK"
+                            ]
+                          }
+                        },
                         "versions": {
                           "type": "array",
                           "items": {
@@ -36001,6 +36112,7 @@
                         "origin",
                         "copiedFrom",
                         "proposal",
+                        "mealTypes",
                         "versions",
                         "availability",
                         "source",
@@ -163213,6 +163325,20 @@
                       "minLength": 1,
                       "maxLength": 500
                     }
+                  },
+                  "mealTypes": {
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "BREAKFAST_OR_SNACK_MEAL",
+                        "LUNCH_OR_DINNER",
+                        "SNACK",
+                        "DESSERT",
+                        "DRINK"
+                      ]
+                    }
                   }
                 },
                 "required": [
@@ -164018,6 +164144,19 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "mealTypes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "BREAKFAST_OR_SNACK_MEAL",
+                              "LUNCH_OR_DINNER",
+                              "SNACK",
+                              "DESSERT",
+                              "DRINK"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -164036,7 +164175,8 @@
                         "updatedAt",
                         "origin",
                         "copiedFrom",
-                        "proposal"
+                        "proposal",
+                        "mealTypes"
                       ],
                       "additionalProperties": false
                     }
@@ -164149,6 +164289,89 @@
             "description": "Cursor opaco de la página siguiente.",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Texto a buscar en el nombre (hasta 80 caracteres), sin tildes ni mayúsculas.",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "mealType",
+            "in": "query",
+            "required": false,
+            "description": "Tipos de comida separados por coma (alguno de ellos): BREAKFAST_OR_SNACK_MEAL, LUNCH_OR_DINNER, SNACK, DESSERT, DRINK; UNSPECIFIED suma las que no tienen tipo («Sin indicar»).",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "containsFood",
+            "in": "query",
+            "required": false,
+            "description": "Un elemento del catálogo (catalogItemId) que la versión vigente tiene entre sus ingredientes.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "withoutFood",
+            "in": "query",
+            "required": false,
+            "description": "Un elemento del catálogo que la versión vigente NO tiene (alergias, intolerancias o gustos).",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "minProteinG",
+            "in": "query",
+            "required": false,
+            "description": "Proteína de una porción, al menos estos gramos (del cálculo guardado; sin el dato, no entra).",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,5}(\\.\\d{1,2})?$"
+            }
+          },
+          {
+            "name": "minKcal",
+            "in": "query",
+            "required": false,
+            "description": "Calorías de una porción, al menos.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,5}(\\.\\d{1,2})?$"
+            }
+          },
+          {
+            "name": "maxKcal",
+            "in": "query",
+            "required": false,
+            "description": "Calorías de una porción, como mucho.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,5}(\\.\\d{1,2})?$"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "El orden: recent o use. «use» pone primero las que el profesional más usa en sus planes.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recent",
+                "use"
+              ]
             }
           },
           {
@@ -164968,6 +165191,19 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "mealTypes": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "BREAKFAST_OR_SNACK_MEAL",
+                                "LUNCH_OR_DINNER",
+                                "SNACK",
+                                "DESSERT",
+                                "DRINK"
+                              ]
+                            }
                           }
                         },
                         "required": [
@@ -164986,7 +165222,8 @@
                           "updatedAt",
                           "origin",
                           "copiedFrom",
-                          "proposal"
+                          "proposal",
+                          "mealTypes"
                         ],
                         "additionalProperties": false
                       }
@@ -165914,6 +166151,19 @@
                             }
                           ]
                         },
+                        "mealTypes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "BREAKFAST_OR_SNACK_MEAL",
+                              "LUNCH_OR_DINNER",
+                              "SNACK",
+                              "DESSERT",
+                              "DRINK"
+                            ]
+                          }
+                        },
                         "versions": {
                           "type": "array",
                           "items": {
@@ -165964,6 +166214,7 @@
                         "origin",
                         "copiedFrom",
                         "proposal",
+                        "mealTypes",
                         "versions"
                       ],
                       "additionalProperties": false
@@ -166181,6 +166432,20 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 500
+                    }
+                  },
+                  "mealTypes": {
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "BREAKFAST_OR_SNACK_MEAL",
+                        "LUNCH_OR_DINNER",
+                        "SNACK",
+                        "DESSERT",
+                        "DRINK"
+                      ]
                     }
                   },
                   "expectedVersion": {
@@ -166992,6 +167257,19 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "mealTypes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "BREAKFAST_OR_SNACK_MEAL",
+                              "LUNCH_OR_DINNER",
+                              "SNACK",
+                              "DESSERT",
+                              "DRINK"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -167010,7 +167288,8 @@
                         "updatedAt",
                         "origin",
                         "copiedFrom",
-                        "proposal"
+                        "proposal",
+                        "mealTypes"
                       ],
                       "additionalProperties": false
                     }
@@ -167975,6 +168254,19 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "mealTypes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "BREAKFAST_OR_SNACK_MEAL",
+                              "LUNCH_OR_DINNER",
+                              "SNACK",
+                              "DESSERT",
+                              "DRINK"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -167993,7 +168285,8 @@
                         "updatedAt",
                         "origin",
                         "copiedFrom",
-                        "proposal"
+                        "proposal",
+                        "mealTypes"
                       ],
                       "additionalProperties": false
                     }
@@ -168939,6 +169232,19 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "mealTypes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "BREAKFAST_OR_SNACK_MEAL",
+                              "LUNCH_OR_DINNER",
+                              "SNACK",
+                              "DESSERT",
+                              "DRINK"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -168957,7 +169263,8 @@
                         "updatedAt",
                         "origin",
                         "copiedFrom",
-                        "proposal"
+                        "proposal",
+                        "mealTypes"
                       ],
                       "additionalProperties": false
                     }
@@ -169773,10 +170080,83 @@
             "name": "q",
             "in": "query",
             "required": false,
-            "description": "Texto a buscar en el nombre (hasta 80 caracteres).",
+            "description": "Texto a buscar en el nombre (hasta 80 caracteres), sin tildes ni mayúsculas.",
             "schema": {
               "type": "string",
               "maxLength": 80
+            }
+          },
+          {
+            "name": "mealType",
+            "in": "query",
+            "required": false,
+            "description": "Tipos de comida separados por coma (alguno de ellos): BREAKFAST_OR_SNACK_MEAL, LUNCH_OR_DINNER, SNACK, DESSERT, DRINK; UNSPECIFIED suma las que no tienen tipo («Sin indicar»).",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "containsFood",
+            "in": "query",
+            "required": false,
+            "description": "Un elemento del catálogo (catalogItemId) que la versión vigente tiene entre sus ingredientes.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "withoutFood",
+            "in": "query",
+            "required": false,
+            "description": "Un elemento del catálogo que la versión vigente NO tiene (alergias, intolerancias o gustos).",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "minProteinG",
+            "in": "query",
+            "required": false,
+            "description": "Proteína de una porción, al menos estos gramos (del cálculo guardado; sin el dato, no entra).",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,5}(\\.\\d{1,2})?$"
+            }
+          },
+          {
+            "name": "minKcal",
+            "in": "query",
+            "required": false,
+            "description": "Calorías de una porción, al menos.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,5}(\\.\\d{1,2})?$"
+            }
+          },
+          {
+            "name": "maxKcal",
+            "in": "query",
+            "required": false,
+            "description": "Calorías de una porción, como mucho.",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,5}(\\.\\d{1,2})?$"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "El orden: name o use. «use» pone primero las que el profesional más usa en sus planes.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "use"
+              ]
             }
           },
           {
@@ -170596,6 +170976,19 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "mealTypes": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "BREAKFAST_OR_SNACK_MEAL",
+                                "LUNCH_OR_DINNER",
+                                "SNACK",
+                                "DESSERT",
+                                "DRINK"
+                              ]
+                            }
                           }
                         },
                         "required": [
@@ -170614,7 +171007,8 @@
                           "updatedAt",
                           "origin",
                           "copiedFrom",
-                          "proposal"
+                          "proposal",
+                          "mealTypes"
                         ],
                         "additionalProperties": false
                       }
@@ -171563,6 +171957,19 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "mealTypes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "BREAKFAST_OR_SNACK_MEAL",
+                              "LUNCH_OR_DINNER",
+                              "SNACK",
+                              "DESSERT",
+                              "DRINK"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -171581,7 +171988,8 @@
                         "updatedAt",
                         "origin",
                         "copiedFrom",
-                        "proposal"
+                        "proposal",
+                        "mealTypes"
                       ],
                       "additionalProperties": false
                     }
