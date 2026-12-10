@@ -83,7 +83,7 @@ function BotonAlPlan({ alPlan, texto, marca }: { alPlan: AlPlan; texto: string; 
       {texto}
     </Enlace>
   ) : (
-    <button type="button" className="boton boton--secundario boton--con-flecha" data-navega onClick={alPlan.ir} {...atributos}>
+    <button type="button" className="boton boton--discreto boton--con-flecha" data-navega onClick={alPlan.ir} {...atributos}>
       {texto}
     </button>
   );
