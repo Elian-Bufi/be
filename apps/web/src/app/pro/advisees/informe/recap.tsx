@@ -14,7 +14,7 @@ import { useRef, useState } from 'react';
 import isotipo from '../../../../marca/isotipo-96.png';
 import { descargar, imagenDelNodo } from './exportar-imagen';
 import { zipSinComprimir } from './zip-sin-comprimir';
-import { FiguraDelHallazgo, FotosDelHallazgo, GraficosDelHallazgo, type Lectura } from './salidas';
+import { FiguraDelHallazgo, GraficosDelHallazgo, type Lectura } from './salidas';
 import {
   archivoDelRecap,
   baseDeLaToma,
@@ -211,7 +211,9 @@ function PantallaDelRecapEnImagen({ lectura, pantalla: p }: { lectura: Lectura; 
     const h = p.hallazgo;
     const e = h.evidence;
     // La figura siempre se dibuja: la silueta grande con los sitios marcados; los números, solo si se marcaron las medidas.
-    const dibujable = e.kind === 'CHARTS' || e.kind === 'FIGURE' || (e.kind === 'PHOTOS' && i.recap.includePhotos);
+    // DL-237, regla 3: las fotos de chequeo no van en el recap (es una imagen para compartir): solo en el armado, la
+    // presentación y el PDF.
+    const dibujable = e.kind === 'CHARTS' || e.kind === 'FIGURE';
     // Sin nada que dibujar, el cambio principal como número grande, con su unidad y su base.
     const grande = dibujable ? null : cambioPrincipal(i);
     return (
@@ -220,7 +222,7 @@ function PantallaDelRecapEnImagen({ lectura, pantalla: p }: { lectura: Lectura; 
         <h2 className="recap__titulo">{recortar(p.frase, 70)}</h2>
         {dibujable ? (
           <div className="recap__tarjeta" data-evidencia={e.kind} data-sin-medidas={e.kind === 'FIGURE' && !i.recap.includeMeasures ? 'si' : undefined}>
-            {e.kind === 'CHARTS' ? <GraficosDelHallazgo lectura={lectura} hallazgo={h} soloElPrimeroDisponible /> : e.kind === 'FIGURE' ? <FiguraDelHallazgo lectura={lectura} hallazgo={h} conTabla={false} /> : <FotosDelHallazgo hallazgo={h} />}
+            {e.kind === 'CHARTS' ? <GraficosDelHallazgo lectura={lectura} hallazgo={h} soloElPrimeroDisponible /> : <FiguraDelHallazgo lectura={lectura} hallazgo={h} conTabla={false} />}
           </div>
         ) : grande ? (
           <div className="recap__fecha" data-cambio-principal>

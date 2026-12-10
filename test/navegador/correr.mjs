@@ -21,9 +21,11 @@ const solo = indiceSolo >= 0 ? argumentos[indiceSolo + 1].split(',') : null;
 // Los recorridos fuera de la CI (EXTRAS en preparar.mjs) se cargan solo si `--solo` los nombra: la corrida de siempre ni
 // los importa.
 const delSimulacro = solo?.includes('simulacro') ? await import('./simulacro.mjs') : null;
-const extras = delSimulacro ? { simulacro: delSimulacro.simulacro } : {};
-// El simulacro trae su propio entorno de la API (ver ENTORNO_DEL_SIMULACRO); la corrida de siempre, ninguno.
-const entornoPropio = delSimulacro?.ENTORNO_DEL_SIMULACRO ?? {};
+// Pedido del 2026-12-10: las fotos de chequeo reales en el informe (informe-con-fotos.mjs).
+const conFotos = solo?.includes('informeConFotos') ? await import('./informe-con-fotos.mjs') : null;
+const extras = { ...(delSimulacro ? { simulacro: delSimulacro.simulacro } : {}), ...(conFotos ? { informeConFotos: conFotos.informeConFotos } : {}) };
+// Cada extra trae su propio entorno de la API (ver ENTORNO_DEL_SIMULACRO); la corrida de siempre, ninguno.
+const entornoPropio = { ...(delSimulacro?.ENTORNO_DEL_SIMULACRO ?? {}), ...(conFotos?.ENTORNO_DEL_INFORME_CON_FOTOS ?? {}) };
 if (solo?.some((n) => esExtra(n) && !extras[n])) throw new Error(`Recorrido extra sin cargar: ${solo.filter(esExtra).join(', ')}`);
 const salida = resolve(argumentos.find((a, i) => !a.startsWith('--') && i !== indiceSolo + 1) ?? 'resultados-recorridos');
 const chrome =

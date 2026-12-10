@@ -34,13 +34,14 @@ export const COPY_ANTROPOMETRIA = {
   protocolo: 'Protocolo',
   momentoDeLaToma: 'Cuándo se tomó',
   origenDelDato: 'Cómo se obtuvo',
-  guardarBorrador: 'Guardar',
+  // DL-241 (crítica 8, 10/12): «Registrar la toma» es el principal y guarda y registra de una vez; el borrador, secundario.
+  guardarBorrador: 'Guardar borrador',
   guardado: 'Guardado',
   cambiosSinGuardar: 'Cambios sin guardar',
   revisarAntesDeGuardar: 'Antes de guardar, revisá estas mediciones. Cada una lleva a su campo:',
 
   // ─── Registrar ────────────────────────────────────────────────────────────────────────────────
-  registrarEvaluacion: 'Registrar toma',
+  registrarEvaluacion: 'Registrar la toma',
   confirmarRegistro: 'Registrar esta toma',
   explicacionDeRegistro:
     'Al registrarla pasa a formar parte de la historia de la persona y de su evolución. Después no se edita: si hace falta cambiar un valor, se corrige o se anula la medición, y queda constancia.',

@@ -75,8 +75,10 @@
   cursor: pointer;
 }
 
+/* La pose elegida, con los colores del botón principal: se lee en Claro y en Azul noche (con --navy, en Azul noche
+   quedaba oscuro sobre oscuro). */
 .comparador-de-fotos__pestana[data-elegida='true'] {
-  background: var(--navy);
+  background: var(--boton-fondo);
   color: var(--boton-texto);
 }
 

@@ -26,6 +26,8 @@ export interface ChequeoDelComparador {
 export type FotoDelComparador =
   | { readonly estado: 'disponible'; readonly url: string; readonly ancho: number; readonly alto: number; readonly venceMs: number }
   | { readonly estado: 'retirada' }
+  /** DL-235 en el informe: con el acceso de hoy no se puede mostrar (sin el permiso, como si no hubiera chequeos). */
+  | { readonly estado: 'no-disponible' }
   | { readonly estado: 'cargando' }
   | { readonly estado: 'error' };
 

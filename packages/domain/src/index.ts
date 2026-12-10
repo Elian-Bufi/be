@@ -54,6 +54,7 @@ export * from './metodos-de-la-toma';
 export * from './fraccionamiento-de-kerr';
 export * from './resultados-antropometricos';
 export * from './ayudas-de-la-toma';
+export * from './paquetes-de-medicion';
 export * from './nombres-de-metricas';
 export * from './resumen-de-la-toma';
 export * from './formularios';
