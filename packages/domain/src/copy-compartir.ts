@@ -79,12 +79,17 @@ export const COPY_COMPARTIR = {
     titulo: (nombre: string | null) => (nombre ? `${nombre} todavía no va a poder trabajar con tus datos` : 'Tus profesionales todavía no van a poder trabajar con tus datos'),
     faltaLaSalud: 'Falta tu consentimiento de datos de salud.',
     faltaElArea: (areas: string) => `Falta compartir tus datos de ${areas}.`,
-    camino: 'Lo podés hacer cuando quieras desde «Quién ve qué», en tu Perfil: ahí está tu consentimiento de datos de salud y, en cada vínculo, lo de su área.',
+    /**
+     * El lugar real (corrección de la revisión del PR 396): «Quién ve qué» no cambia ni el A3 ni el B2. El A3 está en
+     * Privacidad; el B2, en el vínculo, que vuelve a abrir esta misma pantalla. El aviso suma un botón que la abre.
+     */
+    camino: 'Lo podés compartir cuando quieras: lo de su área, desde el vínculo con tu profesional, y tu consentimiento de datos de salud, desde Privacidad, en tu Perfil.',
+    /** El botón del aviso: abre esta misma pantalla de permisos para ese vínculo. */
+    compartirLoQueFalta: 'Compartir lo que falta',
   },
   /** DL-239: «Ahora no» primero avisa qué pasa, y recién después sale sin compartir nada. */
   ahoraNoAviso: {
     seguir: 'Seguir sin compartir',
-    volver: 'Volver a elegir',
   },
   /** DL-239: lo que pide la autorización de su área (las fotos de tus comidas) sin ella marcada. */
   pideElB2: (nombre: string) => `Para compartir esto hace falta compartir tus datos de Nutrición con ${nombre}.`,
@@ -154,8 +159,8 @@ export function textosDeCompartir(): readonly string[] {
     ...Object.values(C.tarjeta), C.queVeDeOtrasAreas, C.interruptorDeHabitos, C.interruptorDeFotos, C.linea.CHECK_IN_PHOTOS('Lic. Sofía Paz'), C.loVe('3/11/2026'), C.noLoVe, C.retirando,
     // DL-239.
     C.linea.VISUAL_EVIDENCE('Lic. Sofía Paz'), C.sinEsto.HEALTH_DATA, C.sinEsto.HABITS('Lic. Sofía Paz'), C.sinEsto.CHECK_IN_PHOTOS('Lic. Sofía Paz'), C.sinEsto.VISUAL_EVIDENCE('Lic. Sofía Paz'),
-    C.loQueNoCompartis, C.sinTrabajar.titulo('Lic. Sofía Paz'), C.sinTrabajar.titulo(null), C.sinTrabajar.faltaLaSalud, C.sinTrabajar.faltaElArea('Nutrición y Entrenamiento'), C.sinTrabajar.camino,
-    C.ahoraNoAviso.seguir, C.ahoraNoAviso.volver, C.pideElB2('Lic. Sofía Paz'),
+    C.loQueNoCompartis, C.sinTrabajar.titulo('Lic. Sofía Paz'), C.sinTrabajar.titulo(null), C.sinTrabajar.faltaLaSalud, C.sinTrabajar.faltaElArea('Nutrición y Entrenamiento'), C.sinTrabajar.camino, C.sinTrabajar.compartirLoQueFalta,
+    C.ahoraNoAviso.seguir, C.pideElB2('Lic. Sofía Paz'),
     C.confirmarRetiro.titulo, C.confirmarRetiro.cuerpo('tus hábitos', 'Lic. Sofía Paz'), C.confirmarRetiro.confirmar,
     C.confirmarDar.titulo, C.confirmarDar.leeAntes, C.confirmarDar.confirmar, C.confirmarDar.cancelar,
     C.pedidos.titulo, C.pedidos.si, C.pedidos.ahoraNo, C.pedidos.respondido, enumerarNombres(['Lic. Paz', 'Prof. Ruiz', 'Lic. Gómez']),

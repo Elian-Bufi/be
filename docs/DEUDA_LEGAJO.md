@@ -11505,9 +11505,11 @@ profesional pida nada.
 - **Qué pasa sin cada cosa.** Cada casilla desmarcada dice «Sin esto, … no puede …» con lo concreto (`COPY_COMPARTIR.sinEsto`).
   Lo ofrecido que queda sin marcar también se ve en la lista corta, en «Lo que no compartís por ahora», con su línea.
 - **El aviso de trabajo.** Si queda afuera el consentimiento de datos de salud o la autorización del área, un aviso dice
-  que el profesional todavía no va a poder trabajar con tus datos, qué falta y el camino para hacerlo después («Quién ve
-  qué», en tu Perfil). «Ahora no» primero muestra ese aviso, con «Volver a elegir» y «Seguir sin compartir»; si no falta
-  nada para trabajar, sale como antes.
+  que el profesional todavía no va a poder trabajar con tus datos, qué falta y el lugar real para hacerlo después: lo
+  del área, en el vínculo; el consentimiento de datos de salud, en Privacidad («Quién ve qué» no cambia ninguno de los
+  dos). El aviso trae «Compartir lo que falta», que abre esta misma pantalla de permisos para ese vínculo. «Ahora no»
+  primero muestra ese aviso, con «Compartir lo que falta» y «Seguir sin compartir»; si no falta nada para trabajar, sale
+  como antes.
 - **Las fotos de tus comidas** (la evidencia visual de DL-125, la foto de «Comí algo diferente») se suman a la pantalla
   en los vínculos de Nutrición, **nunca marcadas**, como las fotos de chequeo. Se escriben en la misma transacción de
   API-CMP-02, después del B2, como las dejaría API-EVI-02 (el acto con su texto, su hash, su hecho y su auditoría; la

@@ -146,7 +146,12 @@ test('TEST-PVJ-008 · sin el A3 o sin su área, el aviso de que no va a poder tr
   const aviso = avisoSinTrabajar(ITEMS, sinArea, 'Lic. Sofía Paz');
   assert.equal(aviso?.titulo, 'Lic. Sofía Paz todavía no va a poder trabajar con tus datos');
   assert.deepEqual(aviso?.lineas, [C.sinTrabajar.faltaElArea('Nutrición'), C.sinTrabajar.camino]);
-  assert.match(C.sinTrabajar.camino, /«Quién ve qué»/);
+  // El lugar real: el área en el vínculo y el A3 en Privacidad («Quién ve qué» no cambia ninguno de los dos).
+  assert.match(C.sinTrabajar.camino, /vínculo/);
+  assert.match(C.sinTrabajar.camino, /Privacidad/);
+  assert.doesNotMatch(C.sinTrabajar.camino, /Quién ve qué/);
+  // El botón abre la pantalla de permisos del vínculo al que le falta el área.
+  assert.deepEqual(aviso?.vinculos, [C_PAZ]);
   // «Ahora no»: todo lo que falta, también el A3.
   assert.deepEqual(avisoDeAhoraNo(ITEMS, 'Lic. Sofía Paz')?.lineas, [C.sinTrabajar.faltaLaSalud, C.sinTrabajar.faltaElArea('Nutrición'), C.sinTrabajar.camino]);
   // Con el A3 y el área ya dados (se vuelve a la pantalla), «Ahora no» no tiene nada que avisar.

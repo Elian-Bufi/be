@@ -257,6 +257,9 @@ describe('TEST-PVJ-040 · DL-239: lo que no se comparte, a la vista con lo que p
     expect(pantalla).toContain('avisoSinTrabajar(p.items, marcadas, nombreDelVinculo)');
     expect(pantalla).toContain('onPress={() => ahoraNo(p)}');
     expect(pantalla).toContain('C.ahoraNoAviso.seguir');
+    // Revisión del PR 396: el aviso abre esta misma pantalla de permisos, y no manda a «Quién ve qué».
+    expect(pantalla).toContain('C.sinTrabajar.compartirLoQueFalta');
+    expect(pantalla).toContain('abrirLosPermisos(acto.aviso)');
     expect(leerArchivo('compartir.tsx')).toContain('C.loQueNoCompartis');
   });
 });

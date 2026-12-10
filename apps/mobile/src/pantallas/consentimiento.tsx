@@ -26,8 +26,10 @@
  *   del área dice que incluye responder los formularios.
  * - Lo que queda sin marcar está a la vista, con lo que pasa sin cada cosa («Sin esto, … no puede …»).
  * - Si queda afuera lo que hace falta para trabajar (el A3 o el área), un aviso dice que el profesional todavía no va a
- *   poder trabajar con tus datos y el camino para hacerlo después («Quién ve qué»). «Ahora no» primero muestra ese aviso,
- *   con «Seguir sin compartir» y «Volver a elegir».
+ *   poder trabajar con tus datos y el lugar real para hacerlo después: lo del área en el vínculo y el A3 en Privacidad
+ *   («Quién ve qué» no cambia ninguno de los dos, corrección de la revisión del PR 396). El aviso trae «Compartir lo que
+ *   falta», que abre esta misma pantalla de permisos para ese vínculo. «Ahora no» primero muestra ese aviso, con
+ *   «Compartir lo que falta» y «Seguir sin compartir».
  * Las reglas y los textos son del dominio (`permisos-del-vinculo.ts`), los mismos del website.
  */
 import { COPY, COPY_COMPARTIR as C, COPY_VINCULO, avisoDeAhoraNo, avisoSinTrabajar, faltaParaTrabajar, type DetalleDeVinculoResponse, type Resultado } from '@be/domain';
@@ -145,6 +147,16 @@ export function PantallaDeConsentimiento({
     setActo({ tipo: 'fallo', rechazo: rechazoDelToque(r) });
   }
 
+  /**
+   * DL-239 · «Compartir lo que falta»: esta misma pantalla de permisos, para el vínculo al que le falta el área. Si es este
+   * (o solo falta el A3), se vuelve a leer y se muestra de nuevo; si es otro (desde «Compartir todo»), se abre la suya.
+   */
+  const abrirLosPermisos = (aviso: AvisoSinTrabajar) => {
+    const otro = aviso.vinculos.find((id) => id !== vinculoId);
+    if (vinculoId === null && otro) return ir({ nombre: 'consentimiento', vinculoId: otro });
+    actualizar();
+  };
+
   // El vínculo reemplaza a esta pantalla: si se llegó desde ese vínculo, se vuelve a él; si no, hereda el origen.
   const irAlVinculo = () => (vinculoId ? ir({ nombre: 'vinculo', id: vinculoId }, 'reemplazar') : volver());
   const irAQuienVeQue = () => ir({ nombre: 'quien-ve-que' }, 'reemplazar');
@@ -166,7 +178,11 @@ export function PantallaDeConsentimiento({
           {vinculoId ? <Boton texto={C.verVinculo} onPress={irAlVinculo} /> : null}
           <Boton texto={C.irAQuienVeQue} tipo="secundario" onPress={irAQuienVeQue} />
         </Aviso>
-        {acto.aviso ? <AvisoDeTrabajo aviso={acto.aviso} /> : null}
+        {acto.aviso ? (
+          <AvisoDeTrabajo aviso={acto.aviso}>
+            <Boton texto={C.sinTrabajar.compartirLoQueFalta} onPress={() => acto.aviso && abrirLosPermisos(acto.aviso)} />
+          </AvisoDeTrabajo>
+        ) : null}
         <PasoQueFaltaParaElAcceso token={token} sesionPerdida={sesionPerdida} irAPrivacidad={irAPrivacidad} />
       </>
     );
@@ -178,9 +194,9 @@ export function PantallaDeConsentimiento({
         <Titulo>{titulo}</Titulo>
         {aceptado}
         <AvisoDeTrabajo aviso={acto.aviso}>
-          <Boton texto={C.ahoraNoAviso.volver} onPress={() => setActo({ tipo: 'libre' })} />
+          {/* Vuelve a esta pantalla, con lo que estaba elegido: es la de los permisos de este vínculo. */}
+          <Boton texto={C.sinTrabajar.compartirLoQueFalta} onPress={() => setActo({ tipo: 'libre' })} />
           <Boton texto={C.ahoraNoAviso.seguir} tipo="secundario" onPress={irAlVinculo} />
-          <Boton texto={C.irAQuienVeQue} tipo="enlace" icono="derecha" iconoAlFinal onPress={irAQuienVeQue} />
         </AvisoDeTrabajo>
       </>
     );
