@@ -116,15 +116,31 @@ export type InstantaneaDeLosGraficos = z.infer<typeof InstantaneaDeLosGraficosSc
 /** La clave de un gráfico de un hallazgo en la instantánea (la misma que la de los gráficos adjuntos). */
 export const claveDelGraficoDelInforme = (graph: GraficoDelEnfoque): string => claveDelGraficoAdjunto({ chart: 'ANALYSIS', graph });
 
-/** Solo lo de los gráficos del informe (sin repetir), o `null` si no queda nada. */
+/**
+ * Solo lo de los gráficos del informe (sin repetir), o `null` si no queda nada. La manda el navegador del autor («lo que vio
+ * el autor»), así que la API controla lo barato: cada gráfico es de un hallazgo, con el mismo período que ese hallazgo, y
+ * en un gráfico armado solo van sus propias series; los puntos, dentro del período. Lo demás se descarta.
+ */
 export function instantaneaDelInforme(informe: InformeDeRevision, instantanea: InstantaneaDeLosGraficos | null | undefined): InstantaneaDeLosGraficos | null {
   if (!instantanea) return null;
-  const claves = new Set(informe.findings.flatMap((h) => (h.evidence?.kind === 'CHARTS' ? h.evidence.charts.map((g) => claveDelGraficoDelInforme(g)) : [])));
+  const esperados = new Map<string, { readonly start: string; readonly end: string; readonly series: ReadonlySet<string> | null }>();
+  for (const h of informe.findings) {
+    if (h.evidence?.kind !== 'CHARTS') continue;
+    for (const g of h.evidence.charts) esperados.set(claveDelGraficoDelInforme(g), { start: h.evidence.period.start, end: h.evidence.period.end, series: g.kind === 'CUSTOM' ? new Set(g.series.map((s) => s.metricId)) : null });
+  }
   const vistas = new Set<string>();
-  const charts = instantanea.charts.filter((c) => claves.has(c.key) && !vistas.has(c.key) && (vistas.add(c.key), true));
+  const charts = instantanea.charts.flatMap((c) => {
+    const e = esperados.get(c.key);
+    if (!e || vistas.has(c.key) || c.period.start !== e.start || c.period.end !== e.end) return [];
+    const series = c.series
+      .filter((s) => e.series === null || e.series.has(s.metricId))
+      .map((s) => ({ ...s, points: s.points.filter(([fecha]) => fecha >= e.start && fecha <= e.end) }));
+    if (series.length === 0) return [];
+    vistas.add(c.key);
+    return [{ ...c, series }];
+  });
   return charts.length > 0 ? { dataAsOf: instantanea.dataAsOf, charts } : null;
 }
-
 /** API-INF-03: lo que se guarda, entero, con la versión que se vio (0 si todavía no hay borrador). */
 export const GuardarBorradorDeInformeRequestSchema = z.strictObject({
   expectedVersion: z.number().int().min(0),

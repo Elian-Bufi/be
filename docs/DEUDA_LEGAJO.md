@@ -11522,7 +11522,9 @@ corregía un registro.
 
 **Lo programado.**
 - **La instantánea** (`instantanea_de_graficos`, una columna JSONB nueva en `version_de_informe_de_revision`; migración
-  aditiva): al registrar, el armado manda lo que muestran los gráficos de los hallazgos ese día (`reportChartData` en
+  aditiva) es **«lo que vio el autor»**: la manda el navegador de quien registra, con lo que muestran los gráficos de los
+  hallazgos ese día. La API controla lo barato (cada gráfico de un hallazgo y con su mismo período; en un gráfico armado,
+  solo sus series; los puntos dentro del período) y descarta lo demás. Al registrar, el armado la arma (`reportChartData` en
   API-NUT-18 y API-TRN-22: las series ya calculadas, un punto por día, con la fecha de los datos). Se guarda solo lo de
   los gráficos del informe, con límites (18 gráficos, 4 series, 800 puntos). Corregir (API-INF-05) guarda la nueva o, sin
   ella, conserva la anterior para los mismos gráficos.

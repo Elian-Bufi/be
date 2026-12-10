@@ -305,7 +305,8 @@ describe('DL-240 · la instantánea de los gráficos', () => {
     const pro = conSesion(app, c.pro.token);
     const clave = claveDelGraficoDelInforme(ENERGIA as Parameters<typeof claveDelGraficoDelInforme>[0]);
     const grafico = (key: string) => ({ key, title: 'Calorías', period: PERIODO, series: [{ metricId: 'nutricion.energia', label: 'Calorías', unit: 'kcal', points: [[PERIODO.start, 1800], [PERIODO.end, null]] }] });
-    const cuerpo = { ...conInforme({ findings: [alineados()] }), reportChartData: { dataAsOf: PERIODO.end, charts: [grafico(clave), grafico('otro-grafico-que-no-esta')] } };
+    const cuerpo = { ...conInforme({ findings: [alineados()] }), reportChartData: { dataAsOf: PERIODO.end, charts: [{ ...grafico(clave), period: { start: PERIODO.start, end: PERIODO.start } }, grafico(clave), grafico('otro-grafico-que-no-esta')] } };
+    // «Lo que vio el autor»: el de otro período y el que no es de ningún hallazgo se descartan.
     const r = (await pro.post(`/api/v1/advisees/${c.ase.id}/nutrition/reviews`).set('Idempotency-Key', claveDeIdempotencia()).send(cuerpo).expect(201)).body.data;
     const leida = InformeParaLasSalidasResponseSchema.parse((await pro.get(`/api/v1/reviews/${r.reviewId}/report`).expect(200)).body).data;
     expect(leida.chartData).toEqual({ dataAsOf: PERIODO.end, charts: [grafico(clave)] });
