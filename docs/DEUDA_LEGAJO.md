@@ -11503,7 +11503,7 @@ el mismo buscador (por palabras) y la misma pieza de filtros que el cajón del p
 parámetros simples (`q`, `tipo`, `contiene` y `sin` con su nombre, `proteina`, `kcal-desde`, `kcal-hasta` y
 `orden=siempre`): abrir una receta, volver, cambiar de pestaña o recargar los conserva.
 
-## DL-240 — La toma por método: el método manda, el registro de una vez y qué falta para repartir el peso
+## DL-241 — La toma por método: el método manda, el registro de una vez y qué falta para repartir el peso
 
 **Origen.** Críticas 8, 9 y 10 de Elián (2026-12-10) sobre la toma del website (`/pro`, Antropometría), con la maqueta
 «Toma» (`4eL8yHfL7bcwCitEcTXgbP`). Antes, «Suma de 6 pliegues (ISAK)» daba solo la suma, y para tener el % de grasa, el

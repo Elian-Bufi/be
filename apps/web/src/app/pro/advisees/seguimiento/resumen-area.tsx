@@ -2079,7 +2079,7 @@ function AdjuntoDeEntrenamiento({ chart, eje }: { chart: GraficoDeLaRevision; ej
   return <BandaDeEntrenamiento semanas={semanas} eje={eje} corte={null} />;
 }
 
-/** DL-240 (crítica 9): sin reparto, qué le falta a la última toma y un botón para ir a ella. */
+/** DL-241 (crítica 9): sin reparto, qué le falta a la última toma y un botón para ir a ella. */
 function FaltaParaRepartir({ tomas, fecha, onAbrirToma }: { tomas: readonly TomaDeLaComposicion[]; fecha: (c: string) => string; onAbrirToma: (evaluationId: string) => void }) {
   const falta = loQueLeFaltaParaRepartir(tomas);
   if (!falta) return <p className="vg-nota">Sin tomas en el período.</p>;

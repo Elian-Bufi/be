@@ -47,7 +47,7 @@ export const MASAS_DEL_RESTO: readonly string[] = ['masa-osea-rocha', 'masa-resi
 /** Las métricas que la pieza le pide a API-ANT-06 (`metric=`, separadas por comas): ninguna más. */
 export const METRICAS_DE_LA_COMPOSICION: readonly string[] = ['peso', ...FAMILIAS.flatMap((f) => [DOS_COMPARTIMENTOS[f].grasa, DOS_COMPARTIMENTOS[f].libre]), ...MASAS_QUE_NO_SUMAN, ...MASAS_DEL_RESTO];
 
-/** DL-240 (crítica 9): las medidas que pide el reparto del peso (Kerr), para decir cuáles le faltan a la última toma. */
+/** DL-241 (crítica 9): las medidas que pide el reparto del peso (Kerr), para decir cuáles le faltan a la última toma. */
 export const METRICAS_DEL_REPARTO: readonly string[] = medicionesDelPrograma('kerr-5c', 'HOMBRE');
 
 /** Cuánto pueden diferir las dos masas del peso de su toma: cada una viene redondeada a 0,1 kg (DL-112). */
@@ -581,7 +581,7 @@ function sumarDias(fecha: string, n: number): string {
 const dias = (desde: string, hasta: string): number => Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86_400_000) + 1;
 
 /**
- * DL-240 (crítica 9 de Elián, 10/12): en lugar de «ninguna toma reparte el peso», qué le falta a la última toma para que un
+ * DL-241 (crítica 9 de Elián, 10/12): en lugar de «ninguna toma reparte el peso», qué le falta a la última toma para que un
  * método lo reparta (el Perfil ISAK completo) y adónde ir. `null` si no hay tomas.
  */
 export function loQueLeFaltaParaRepartir(tomas: readonly TomaDeLaComposicion[]): { readonly evaluacionId: string; readonly fecha: string; readonly metodo: string; readonly faltan: string | null } | null {

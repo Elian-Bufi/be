@@ -383,7 +383,7 @@ function Preparacion({
   const propuestaDeEdad = edadAnterior && !conDato.has('edad') ? edadPropuesta(edadAnterior, momento.slice(0, 10)) : null;
   const elegirMetodos = (lista: readonly string[], fraccionamiento: boolean) =>
     ir({ metodos: lista.length > 0 ? [...lista, ...(fraccionamiento ? [CLAVE_DEL_FRACCIONAMIENTO] : [])].join(',') : 'ninguno' });
-  // DL-240: el método manda. Elegir uno deja en la dirección sus programas (los mismos de «Ajustar cálculos»).
+  // DL-241: el método manda. Elegir uno deja en la dirección sus programas (los mismos de «Ajustar cálculos»).
   const paquete = paqueteDeLaEleccion(elegidas, conFraccionamiento);
   const pideElMetodo = [...new Set(elegidas.flatMap((c) => medicionesDelPrograma(c, sexo, conFraccionamiento)))];
   const cuentaDelMetodo = elegidas.length > 0 ? cuentaDelPaquete(pideElMetodo, conDato) : null;
@@ -570,7 +570,7 @@ function Preparacion({
     if (sesionPerdida(res) || accesoRetirado(res)) return;
     if (!res.ok) {
       avisarDelRechazo(res);
-      // DL-240: sin borrador previo, el guardado de recién creó uno: se trae, para no crear otro al reintentar.
+      // DL-241: sin borrador previo, el guardado de recién creó uno: se trae, para no crear otro al reintentar.
       if (!borrador) await onCambio();
       return;
     }
@@ -750,7 +750,7 @@ function Preparacion({
       ) : null}
       {borrador && borrador.measurements.length === 0 && !algoEscrito ? <p className="nota">{COPY_ANTROPOMETRIA.sinContenidoRegistrable}</p> : null}
 
-      {/* DL-240: el método manda; arriba de la figura, qué medís y qué te da. */}
+      {/* DL-241: el método manda; arriba de la figura, qué medís y qué te da. */}
       {metodos !== null ? <EleccionDelMetodo elegido={paquete} sexo={sexo} onElegir={elegirPaquete} /> : null}
 
       <div className={`carga-de-la-toma__cuerpo${familia ? '' : ' carga-de-la-toma__cuerpo--sin-figura'}`}>
@@ -761,7 +761,7 @@ function Preparacion({
                 {/* Con menos de 832 px los campos van en lista, sin la figura: el título no la promete. */}
                 {figuraEnLista ? COPY_ANTROPOMETRIA.medidasPorSitio : COPY_ANTROPOMETRIA.medidasDeLaFigura}
               </h3>
-              {/* DL-240: lo que pide el método y lo que falta, en ámbar. */}
+              {/* DL-241: lo que pide el método y lo que falta, en ámbar. */}
               {cuentaDelMetodo ? (
                 <p className="taller-de-la-carga__del-metodo" data-cuenta-del-metodo>
                   <strong>
@@ -958,7 +958,7 @@ function Preparacion({
         </div>
       </div>
 
-      {/* DL-240: lo que va a calcular BE al registrar, con lo que alcanza y lo que le falta al resto; «Ajustar cálculos», plegado. */}
+      {/* DL-241: lo que va a calcular BE al registrar, con lo que alcanza y lo que le falta al resto; «Ajustar cálculos», plegado. */}
       {metodos !== null ? (
         <LoQueVasAObtener
           programas={elegidas}

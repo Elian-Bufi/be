@@ -1,5 +1,5 @@
 /**
- * DL-240 (críticas 8 a 10 de Elián, 10/12) · el método manda: el profesional elige UN método para la toma y BE le dice qué
+ * DL-241 (críticas 8 a 10 de Elián, 10/12) · el método manda: el profesional elige UN método para la toma y BE le dice qué
  * mide y qué le da; al registrar, calcula todo lo que da. Un método es un paquete de los programas de resultado que ya
  * existen (`PROGRAMAS_DE_RESULTADO`, DL-200): no hay fórmulas nuevas, ni cambia ninguna.
  *

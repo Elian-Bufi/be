@@ -2935,7 +2935,7 @@ async function resultadosAntropometricos({ p, d, salida }) {
 
   // ── Antes de medir ──
   await p.goto(`${base}&vista=preparacion&metodos=ninguno`, { waitUntil: 'networkidle2' });
-  // DL-240: el método manda. Cuatro tarjetas con «Medís · N» y «Te da»; elegir el Perfil ISAK completo pide todo lo suyo,
+  // DL-241: el método manda. Cuatro tarjetas con «Medís · N» y «Te da»; elegir el Perfil ISAK completo pide todo lo suyo,
   // con el contador y lo que falta en ámbar, y «Lo que vas a obtener» dice qué falta para cada cálculo.
   await hidratado(p, '[data-paquete="perfil-isak"]');
   assert.deepEqual(await p.$$eval('.tarjeta-de-metodo', (xs) => xs.map((x) => x.dataset.paquete)), ['basico', 'isak-6-pliegues', 'isak-8-pliegues', 'perfil-isak']);
@@ -2988,7 +2988,7 @@ async function resultadosAntropometricos({ p, d, salida }) {
   await enLosDosTemas(p, salida, 'ar-que-vas-a-calcular');
   await laFiguraEnLosDosTemas(p, salida, '.escena-de-la-carga', 'figura-de-la-carga');
 
-  // ── DL-240 (crítica 9): sin un método que reparta el peso, el Resumen dice qué le falta a la última toma ──
+  // ── DL-241 (crítica 9): sin un método que reparta el peso, el Resumen dice qué le falta a la última toma ──
   await p.goto(`${base}&vista=resumen`, { waitUntil: 'networkidle2' });
   await elemento(p, '[data-falta-para-repartir]');
   await p.$eval('[data-falta-para-repartir]', (e) => e.scrollIntoView({ block: 'center' }));

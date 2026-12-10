@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * DL-240 (críticas 8 a 10 de Elián, 10/12) · el método manda. Arriba de la figura, «Elegí el método»: cuatro tarjetas
+ * DL-241 (críticas 8 a 10 de Elián, 10/12) · el método manda. Arriba de la figura, «Elegí el método»: cuatro tarjetas
  * (Básico, ISAK 6 y 8 pliegues, Perfil ISAK completo) y los otros métodos de % de grasa en una línea; cada una dice qué
  * medís y qué te da. Abajo, «Lo que vas a obtener»: cada cálculo del método, listo o con lo que le falta, y «Ajustar
  * cálculos» plegado, para sumar o sacar a mano (la elección de antes, `EleccionDeMetodos`).

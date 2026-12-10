@@ -100,7 +100,7 @@ const PARES_WEB = [
   ['peligro-texto', 'peligro-fondo', TEXTO, 'botón de una acción destructiva'],
   ['exito', 'exito-fondo', TEXTO, 'título de un aviso de éxito'],
   ['texto', 'exito-fondo', TEXTO, 'cuerpo de un aviso de éxito'],
-  // DL-240: lo que falta para un cálculo, en ámbar.
+  // DL-241: lo que falta para un cálculo, en ámbar.
   ['aviso-texto', 'aviso-fondo', TEXTO, 'la píldora de lo que falta'],
   ['aviso-texto', 'superficie', TEXTO, 'lo que falta, en el contador del método'],
   ['aviso-borde', 'superficie', NO_TEXTO, 'el borde de un campo que falta'],

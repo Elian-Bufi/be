@@ -331,7 +331,7 @@ function ComoSeTomo({ tomas, preparar }: { tomas: readonly TomaDeLaComposicion[]
   );
 }
 
-/** DL-240 (crítica 9): sin reparto, qué le falta a la última toma para que un método reparta el peso, con un botón a ella. */
+/** DL-241 (crítica 9): sin reparto, qué le falta a la última toma para que un método reparta el peso, con un botón a ella. */
 function FaltaParaRepartir({ tomas }: { tomas: readonly TomaDeLaComposicion[] }) {
   const { destino } = useResumenDelArea();
   const falta = loQueLeFaltaParaRepartir(tomas);

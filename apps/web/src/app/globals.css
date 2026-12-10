@@ -13174,7 +13174,7 @@ input[type='checkbox'].casilla-de-be:disabled {
   margin-top: 0.6rem;
 }
 
-/* ─── DL-240 (críticas 8 a 10 de Elián, 10/12): el método manda ─────────────────────────────────────────────────────── */
+/* ─── DL-241 (críticas 8 a 10 de Elián, 10/12): el método manda ─────────────────────────────────────────────────────── */
 .metodo-de-la-toma {
   display: grid;
   gap: 0.75rem;
@@ -13379,7 +13379,7 @@ input[type='checkbox'].casilla-de-be:disabled {
   font-size: 0.9rem;
 }
 
-/* DL-240 (crítica 9): sin reparto del peso, qué le falta a la última toma y el botón para ir a ella. */
+/* DL-241 (crítica 9): sin reparto del peso, qué le falta a la última toma y el botón para ir a ella. */
 .falta-para-repartir {
   display: grid;
   justify-items: start;
@@ -13394,7 +13394,7 @@ input[type='checkbox'].casilla-de-be:disabled {
   margin-top: 0.5rem;
 }
 
-/* DL-240 (crítica 8, 10/12): la figura a todo el ancho; debajo, «Fuera de la figura» y «Datos de la toma» lado a lado. */
+/* DL-241 (crítica 8, 10/12): la figura a todo el ancho; debajo, «Fuera de la figura» y «Datos de la toma» lado a lado. */
 @container carga (min-width: 48rem) {
   .carga-de-la-toma__datos {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -26,7 +26,7 @@ export interface CampoDeLaCarga {
   readonly unidad: string;
   readonly conDato: boolean;
   readonly error: string | null;
-  /** DL-240: el método elegido lo pide y todavía no tiene dato: se marca en ámbar. */
+  /** DL-241: el método elegido lo pide y todavía no tiene dato: se marca en ámbar. */
   readonly falta?: boolean;
 }
 

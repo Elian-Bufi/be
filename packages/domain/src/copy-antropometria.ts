@@ -34,7 +34,7 @@ export const COPY_ANTROPOMETRIA = {
   protocolo: 'Protocolo',
   momentoDeLaToma: 'Cuándo se tomó',
   origenDelDato: 'Cómo se obtuvo',
-  // DL-240 (crítica 8, 10/12): «Registrar la toma» es el principal y guarda y registra de una vez; el borrador, secundario.
+  // DL-241 (crítica 8, 10/12): «Registrar la toma» es el principal y guarda y registra de una vez; el borrador, secundario.
   guardarBorrador: 'Guardar borrador',
   guardado: 'Guardado',
   cambiosSinGuardar: 'Cambios sin guardar',
