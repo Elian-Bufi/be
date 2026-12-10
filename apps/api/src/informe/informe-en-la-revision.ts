@@ -14,12 +14,14 @@ import {
   type Alcance,
   type AreaDelInforme,
   type EvidenciaExaminada,
+  type InstantaneaDeLosGraficos,
+  instantaneaDelInforme,
   type GraficoAdjunto,
   type InformeDeRevision,
   type ProblemaDelInforme,
   type ReferenciaAlInforme,
 } from '@be/domain';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PdpService } from '../autorizacion/pdp.service';
 import { autorizacionVigente } from '../formularios/habitos-de-la-persona';
 import { errores } from '../http/errores';
@@ -35,6 +37,8 @@ export interface InformeParaRegistrar {
   readonly informe: InformeDeRevision;
   readonly interpretacion: string;
   readonly evidencia: readonly EvidenciaExaminada[];
+  /** DL-240: la instantánea de los gráficos del informe (solo los suyos), o `null`. */
+  readonly instantanea: InstantaneaDeLosGraficos | null;
 }
 
 /** La versión vigente del informe de una revisión. */
@@ -45,6 +49,8 @@ export interface InformeVigente {
   readonly contenido: InformeDeRevision;
   /** RF-INF-14: la evidencia examinada de esta versión (API-NUT-19-EVIDENCIA y API-TRN-23-EVIDENCIA la devuelven). */
   readonly evidenciaExaminada: readonly EvidenciaExaminada[];
+  /** DL-240: la instantánea de los gráficos de esta versión, si se guardó. */
+  readonly instantanea?: InstantaneaDeLosGraficos | null;
 }
 
 /** Lo que el profesional puede ver hoy de esa persona: los alcances que el PDP permite y si recibe sus hábitos. */
@@ -78,7 +84,7 @@ export class InformeEnLaRevision {
    *   interpretación va vacía (la escribe BE con los hallazgos).
    * - Completo (RF-INF-10) y con lo que el profesional puede ver hoy (RN-INF-04).
    */
-  async alRegistrar(tx: Tx, p: { readonly profesionalId: string; readonly personaId: string; readonly area: AreaDelInforme; readonly pedido: { readonly report?: InformeDeRevision | undefined; readonly interpretation: string; readonly attachedCharts?: readonly GraficoAdjunto[] | undefined } }): Promise<InformeParaRegistrar | null> {
+  async alRegistrar(tx: Tx, p: { readonly profesionalId: string; readonly personaId: string; readonly area: AreaDelInforme; readonly pedido: { readonly report?: InformeDeRevision | undefined; readonly interpretation: string; readonly attachedCharts?: readonly GraficoAdjunto[] | undefined; readonly reportChartData?: InstantaneaDeLosGraficos | undefined } }): Promise<InformeParaRegistrar | null> {
     const informe = p.pedido.report;
     if (!informe) return null;
     if (!this.interruptor.prendidoPara(p.profesionalId)) throw errores.campoDesconocido([{ code: 'UNKNOWN_FIELD', path: 'report' }]);
@@ -90,7 +96,7 @@ export class InformeEnLaRevision {
     const deAcceso = await this.problemasDeAcceso(tx, { profesionalId: p.profesionalId, personaId: p.personaId, informe, prefijo: 'report' });
     if (deAcceso.length > 0) throw errores.validacionFallida(deAcceso);
     const limpio = informeParaGuardar(informe);
-    return { informe: limpio, interpretacion: informeComoTexto(limpio), evidencia: evidenciaExaminada(limpio) };
+    return { informe: limpio, interpretacion: informeComoTexto(limpio), evidencia: evidenciaExaminada(limpio), instantanea: instantaneaDelInforme(limpio, p.pedido.reportChartData) };
   }
 
   /** La versión 1 del informe, con la revisión recién creada; el borrador de esa persona y esa área se descarta. */
@@ -101,6 +107,7 @@ export class InformeEnLaRevision {
         numero: 1,
         contenido: p.preparado.informe as unknown as Prisma.InputJsonValue,
         evidenciaExaminada: p.preparado.evidencia as unknown as Prisma.InputJsonValue,
+        instantaneaDeGraficos: p.preparado.instantanea ? (p.preparado.instantanea as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
         autorId: p.profesionalId,
         procedencia: p.procedencia as Prisma.InputJsonValue,
         momentoDeRegistro: p.momento,
@@ -124,7 +131,7 @@ export class InformeEnLaRevision {
     const salida = new Map<string, InformeVigente>();
     for (const f of filas) {
       const revisionId = (f.revisionNutricionalId ?? f.revisionDeEntrenamientoId) as string;
-      if (!salida.has(revisionId)) salida.set(revisionId, { id: f.id, numero: f.numero, momento: f.momentoDeRegistro, contenido: f.contenido as unknown as InformeDeRevision, evidenciaExaminada: f.evidenciaExaminada as unknown as EvidenciaExaminada[] });
+      if (!salida.has(revisionId)) salida.set(revisionId, { id: f.id, numero: f.numero, momento: f.momentoDeRegistro, contenido: f.contenido as unknown as InformeDeRevision, evidenciaExaminada: f.evidenciaExaminada as unknown as EvidenciaExaminada[], instantanea: f.instantaneaDeGraficos as unknown as InstantaneaDeLosGraficos | null });
     }
     return salida;
   }

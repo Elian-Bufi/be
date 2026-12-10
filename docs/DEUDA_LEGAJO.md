@@ -11520,6 +11520,52 @@ el mismo buscador (por palabras) y la misma pieza de filtros que el cajón del p
 parámetros simples (`q`, `tipo`, `contiene` y `sin` con su nombre, `proteina`, `kcal-desde`, `kcal-hasta` y
 `orden=siempre`): abrir una receta, volver, cambiar de pestaña o recargar los conserva.
 
+## DL-240 — La instantánea de los gráficos del informe y el pulido de sus salidas
+
+**Prioridad:** alta (críticas de Elián al informe de revisión, 2026-12-10) · DL-236 (el informe y sus salidas) · DL-237 (el
+recap en la app) · **Estado:** programada en `informe/pulido-de-salidas`, sin integrar · a ratificar por Dirección.
+
+**Qué pidió Dirección.**
+1. En el paso 2 del armado, «Siguiente: Decisión» estaba solo arriba: al terminar de mirar los gráficos uno queda al pie.
+2. El recap vertical de la web tenía solo la portada y «Lo que sigue»: tiene que llevar una lámina por hallazgo con su
+   gráfico redibujado en el estilo del recap, más las pantallas de progreso, sin fotos de chequeo, respetando la zona
+   segura y sin cortar los textos con «…».
+3. La presentación tardaba unos segundos en dibujar los gráficos.
+
+**Qué dice lo que había.** API-INF ya guardaba con cada versión la configuración (qué gráficos, qué período) y la evidencia
+examinada, nunca los números: las salidas volvían a leer cada serie de cada gráfico con el acceso de hoy. Eso es lo que
+tardaba (varias lecturas por gráfico) y, además, un informe que no se modifica podía mostrar otros números si después se
+corregía un registro.
+
+**Lo programado.**
+- **La instantánea** (`instantanea_de_graficos`, una columna JSONB nueva en `version_de_informe_de_revision`; migración
+  aditiva) es **«lo que vio el autor»**: la manda el navegador de quien registra, con lo que muestran los gráficos de los
+  hallazgos ese día. La API controla lo barato (cada gráfico de un hallazgo y con su mismo período; en un gráfico armado,
+  solo sus series; los puntos dentro del período) y descarta lo demás. Al registrar, el armado la arma (`reportChartData` en
+  API-NUT-18 y API-TRN-22: las series ya calculadas, un punto por día, con la fecha de los datos). Se guarda solo lo de
+  los gráficos del informe, con límites (18 gráficos, 4 series, 800 puntos). Corregir (API-INF-05) guarda la nueva o, sin
+  ella, conserva la anterior para los mismos gráficos.
+- **Las salidas la leen en una sola lectura** (API-INF-06 suma `chartData`; API-INF-07 no: la app de la persona dibuja los
+  suyos) y la dibujan al instante: un carril por serie sobre el eje del período, un día sin dato corta la línea, las
+  señales sobre todos. Los colores son los tokens de cada salida; en el recap, cian y violeta con las señales en ámbar.
+- **Un informe de antes** (sin instantánea) se dibuja en vivo, como hasta ahora, pero con todos los hallazgos montados al
+  abrir la presentación: avanzar ya no espera.
+- **Medido** con 300 ms por pedido (el recorrido `salidasDelInforme`): ver los tiempos en el PR.
+- **El recap:** una lámina por hallazgo (los elegidos para el recap, o todos si no se eligió ninguno), con su gráfico y la
+  explicación corta; las pantallas de progreso marcadas; los títulos no se cortan, se achican; lo que cambia, si no entra
+  en «Lo que sigue», va entero en la lámina siguiente. Sin fotos de chequeo.
+- **El armado:** «Siguiente: Decisión» y «← Volver a Empezar» también al pie de los hallazgos.
+
+**A ratificar por Dirección.**
+1. Las salidas muestran lo que se vio al registrar (la instantánea), no lo de hoy: es lo correcto para un informe que no se
+   modifica; el detalle vivo sigue en Analizar.
+2. Sin hallazgos elegidos para el recap, una lámina por cada hallazgo.
+
+**Cómo viaja (2026-12-10, la CI del PR 399).** Cada serie va en un texto, un lugar por día desde el comienzo del período
+(«1800;1650.5;;n»: vacío, el día no está; «n», sin dato), con 8000 caracteres de tope. Como lista de pares, cada día
+eran tres elementos y la cota de `validarCuerpo` llegaba a su techo. Y como una instantánea real pasa los 16 KB, las tres
+escrituras que la llevan (API-NUT-18, API-TRN-22 y API-INF-05) usan el límite de planes y recetas, 700 KB.
+
 ---
 
 ## DL-239 — Los permisos del vínculo, juntos: un flujo corto al aceptar, qué pasa sin cada uno y las fotos de tus comidas

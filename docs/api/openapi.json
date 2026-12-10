@@ -50721,6 +50721,98 @@
                     ],
                     "additionalProperties": false
                   },
+                  "reportChartData": {
+                    "type": "object",
+                    "properties": {
+                      "dataAsOf": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      "charts": {
+                        "maxItems": 18,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 600
+                            },
+                            "title": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "period": {
+                              "type": "object",
+                              "properties": {
+                                "start": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                },
+                                "end": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                }
+                              },
+                              "required": [
+                                "start",
+                                "end"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "series": {
+                              "minItems": 1,
+                              "maxItems": 4,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "metricId": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 120
+                                  },
+                                  "label": {
+                                    "type": "string",
+                                    "maxLength": 120
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "maxLength": 40
+                                  },
+                                  "values": {
+                                    "type": "string",
+                                    "maxLength": 8000,
+                                    "pattern": "^(?:-?\\d+(?:\\.\\d+)?|n)?(?:;(?:-?\\d+(?:\\.\\d+)?|n)?)*$"
+                                  }
+                                },
+                                "required": [
+                                  "metricId",
+                                  "label",
+                                  "unit",
+                                  "values"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "title",
+                            "period",
+                            "series"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "dataAsOf",
+                      "charts"
+                    ],
+                    "additionalProperties": false
+                  },
                   "attachedCharts": {
                     "maxItems": 8,
                     "type": "array",
@@ -124841,6 +124933,98 @@
                     },
                     "required": [
                       "findings"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "reportChartData": {
+                    "type": "object",
+                    "properties": {
+                      "dataAsOf": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      "charts": {
+                        "maxItems": 18,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 600
+                            },
+                            "title": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "period": {
+                              "type": "object",
+                              "properties": {
+                                "start": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                },
+                                "end": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                }
+                              },
+                              "required": [
+                                "start",
+                                "end"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "series": {
+                              "minItems": 1,
+                              "maxItems": 4,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "metricId": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 120
+                                  },
+                                  "label": {
+                                    "type": "string",
+                                    "maxLength": 120
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "maxLength": 40
+                                  },
+                                  "values": {
+                                    "type": "string",
+                                    "maxLength": 8000,
+                                    "pattern": "^(?:-?\\d+(?:\\.\\d+)?|n)?(?:;(?:-?\\d+(?:\\.\\d+)?|n)?)*$"
+                                  }
+                                },
+                                "required": [
+                                  "metricId",
+                                  "label",
+                                  "unit",
+                                  "values"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "title",
+                            "period",
+                            "series"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "dataAsOf",
+                      "charts"
                     ],
                     "additionalProperties": false
                   },
@@ -229619,6 +229803,98 @@
                       "findings"
                     ],
                     "additionalProperties": false
+                  },
+                  "chartData": {
+                    "type": "object",
+                    "properties": {
+                      "dataAsOf": {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      "charts": {
+                        "maxItems": 18,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 600
+                            },
+                            "title": {
+                              "type": "string",
+                              "maxLength": 120
+                            },
+                            "period": {
+                              "type": "object",
+                              "properties": {
+                                "start": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                },
+                                "end": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                }
+                              },
+                              "required": [
+                                "start",
+                                "end"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "series": {
+                              "minItems": 1,
+                              "maxItems": 4,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "metricId": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 120
+                                  },
+                                  "label": {
+                                    "type": "string",
+                                    "maxLength": 120
+                                  },
+                                  "unit": {
+                                    "type": "string",
+                                    "maxLength": 40
+                                  },
+                                  "values": {
+                                    "type": "string",
+                                    "maxLength": 8000,
+                                    "pattern": "^(?:-?\\d+(?:\\.\\d+)?|n)?(?:;(?:-?\\d+(?:\\.\\d+)?|n)?)*$"
+                                  }
+                                },
+                                "required": [
+                                  "metricId",
+                                  "label",
+                                  "unit",
+                                  "values"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "title",
+                            "period",
+                            "series"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "dataAsOf",
+                      "charts"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -231158,6 +231434,105 @@
                         "dataAsOf": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        "chartData": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "dataAsOf": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                },
+                                "charts": {
+                                  "maxItems": 18,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 600
+                                      },
+                                      "title": {
+                                        "type": "string",
+                                        "maxLength": 120
+                                      },
+                                      "period": {
+                                        "type": "object",
+                                        "properties": {
+                                          "start": {
+                                            "type": "string",
+                                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                          },
+                                          "end": {
+                                            "type": "string",
+                                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                          }
+                                        },
+                                        "required": [
+                                          "start",
+                                          "end"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "series": {
+                                        "minItems": 1,
+                                        "maxItems": 4,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "metricId": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 120
+                                            },
+                                            "label": {
+                                              "type": "string",
+                                              "maxLength": 120
+                                            },
+                                            "unit": {
+                                              "type": "string",
+                                              "maxLength": 40
+                                            },
+                                            "values": {
+                                              "type": "string",
+                                              "maxLength": 8000,
+                                              "pattern": "^(?:-?\\d+(?:\\.\\d+)?|n)?(?:;(?:-?\\d+(?:\\.\\d+)?|n)?)*$"
+                                            }
+                                          },
+                                          "required": [
+                                            "metricId",
+                                            "label",
+                                            "unit",
+                                            "values"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "title",
+                                      "period",
+                                      "series"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "dataAsOf",
+                                "charts"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -232839,6 +233214,105 @@
                         "dataAsOf": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        "chartData": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "dataAsOf": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                },
+                                "charts": {
+                                  "maxItems": 18,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 600
+                                      },
+                                      "title": {
+                                        "type": "string",
+                                        "maxLength": 120
+                                      },
+                                      "period": {
+                                        "type": "object",
+                                        "properties": {
+                                          "start": {
+                                            "type": "string",
+                                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                          },
+                                          "end": {
+                                            "type": "string",
+                                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                          }
+                                        },
+                                        "required": [
+                                          "start",
+                                          "end"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "series": {
+                                        "minItems": 1,
+                                        "maxItems": 4,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "metricId": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 120
+                                            },
+                                            "label": {
+                                              "type": "string",
+                                              "maxLength": 120
+                                            },
+                                            "unit": {
+                                              "type": "string",
+                                              "maxLength": 40
+                                            },
+                                            "values": {
+                                              "type": "string",
+                                              "maxLength": 8000,
+                                              "pattern": "^(?:-?\\d+(?:\\.\\d+)?|n)?(?:;(?:-?\\d+(?:\\.\\d+)?|n)?)*$"
+                                            }
+                                          },
+                                          "required": [
+                                            "metricId",
+                                            "label",
+                                            "unit",
+                                            "values"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "title",
+                                      "period",
+                                      "series"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "dataAsOf",
+                                "charts"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -234498,6 +234972,105 @@
                         "dataAsOf": {
                           "type": "string",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        "chartData": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "dataAsOf": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                },
+                                "charts": {
+                                  "maxItems": 18,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "key": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 600
+                                      },
+                                      "title": {
+                                        "type": "string",
+                                        "maxLength": 120
+                                      },
+                                      "period": {
+                                        "type": "object",
+                                        "properties": {
+                                          "start": {
+                                            "type": "string",
+                                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                          },
+                                          "end": {
+                                            "type": "string",
+                                            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                          }
+                                        },
+                                        "required": [
+                                          "start",
+                                          "end"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "series": {
+                                        "minItems": 1,
+                                        "maxItems": 4,
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "metricId": {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 120
+                                            },
+                                            "label": {
+                                              "type": "string",
+                                              "maxLength": 120
+                                            },
+                                            "unit": {
+                                              "type": "string",
+                                              "maxLength": 40
+                                            },
+                                            "values": {
+                                              "type": "string",
+                                              "maxLength": 8000,
+                                              "pattern": "^(?:-?\\d+(?:\\.\\d+)?|n)?(?:;(?:-?\\d+(?:\\.\\d+)?|n)?)*$"
+                                            }
+                                          },
+                                          "required": [
+                                            "metricId",
+                                            "label",
+                                            "unit",
+                                            "values"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "key",
+                                      "title",
+                                      "period",
+                                      "series"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "dataAsOf",
+                                "charts"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [

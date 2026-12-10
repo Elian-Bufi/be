@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { accesoDelGrafico, graficoVisible } from './acceso-del-informe';
 import { CAPACIDAD_INFORME_DE_REVISION, CAPACIDADES_CONOCIDAS, capacidadesDeclaradas } from './compatibilidad-de-clientes';
+import { LIMITES_DE_LA_INSTANTANEA, puntosDeLaSerie, ValoresDeLaSerieSchema, valoresDeLosPuntos } from './contratos-informe-de-revision';
 import {
   AVISO_DEL_INFORME_PARA_LA_APP_ANTERIOR,
   bandasSobreLosGraficos,
@@ -196,4 +197,22 @@ test('DL-236 · RN-INF-04: cada gráfico pide sus alcances (y los hábitos, si d
   assert.equal(graficoVisible(accesoDelGrafico(PROTEINA), new Set(['NUTRICION']), false), true);
   assert.equal(graficoVisible(accesoDelGrafico(SESIONES), new Set(['NUTRICION']), false), false, 'Entrenamiento ya no se puede ver');
   assert.equal(graficoVisible(accesoDelGrafico(pasos), new Set(['NUTRICION']), false), false, 'sin los hábitos');
+});
+
+test('DL-240 · la serie de la instantánea en texto: un lugar por día, los días sin dato y los que no trae, y sus topes', () => {
+  const periodo = { start: '2026-12-01', end: '2026-12-05' };
+  const valores = valoresDeLosPuntos([['2026-12-01', 1800], ['2026-12-02', 1650.12345], ['2026-12-04', null], ['2026-11-30', 9], ['2026-12-09', 9]], periodo);
+  assert.equal(valores, '1800;1650.123;;n', 'los de afuera no van; tres decimales; el último vacío no se escribe');
+  assert.ok(ValoresDeLaSerieSchema.safeParse(valores).success);
+  assert.deepEqual(puntosDeLaSerie(valores, periodo), [['2026-12-01', 1800], ['2026-12-02', 1650.123], ['2026-12-04', null]]);
+  // Lo que pasa del período no se lee, y un texto mal formado no se acepta.
+  assert.deepEqual(puntosDeLaSerie('1;2;3', { start: '2026-12-01', end: '2026-12-02' }), [['2026-12-01', 1], ['2026-12-02', 2]]);
+  for (const malo of ['1,5', 'x', '1;;-', ';;1e5']) assert.equal(ValoresDeLaSerieSchema.safeParse(malo).success, false, malo);
+  // Más de 800 días con números largos: se corta por el final, sin pasar el tope ni partir un número.
+  const anio = { start: '2025-01-01', end: '2027-06-30' };
+  const largos = Array.from({ length: 900 }, (_, n) => [new Date(Date.UTC(2025, 0, 1 + n)).toISOString().slice(0, 10), -123456.789] as const);
+  const cortado = valoresDeLosPuntos(largos, anio);
+  assert.ok(cortado.length <= LIMITES_DE_LA_INSTANTANEA.caracteresPorSerie);
+  assert.ok(cortado.length > LIMITES_DE_LA_INSTANTANEA.caracteresPorSerie - 12, 'llena lo que puede');
+  assert.ok(cortado.split(';').every((v) => v === '-123456.789'));
 });

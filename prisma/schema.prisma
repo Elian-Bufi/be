@@ -5734,6 +5734,8 @@ model VersionDeInformeDeRevision {
   predecesoraId             String?  @unique @map("predecesora_id") @db.Uuid
   contenido                 Json
   evidenciaExaminada        Json     @map("evidencia_examinada")
+  /// DL-240: lo que mostraban los gráficos de esta versión al registrarla (la instantánea); NULL en las anteriores.
+  instantaneaDeGraficos     Json?    @map("instantanea_de_graficos")
   /// El motivo de la corrección: obligatorio desde la versión 2 (CHECK).
   motivo                    String?
   autorId                   String   @map("autor_id") @db.Uuid

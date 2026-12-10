@@ -96,6 +96,8 @@ import { CampoDeFecha } from '../../../../components/campo-de-fecha';
 import { dia } from '../../../../lib/formato';
 import { PREPARAN_UN_BORRADOR, queHaceElBoton } from '../aplicar-la-revision';
 import { NoSeAplicaConSalida, useAplicarLaRevision } from '../aplicar-la-revision-ui';
+import { armarLaInstantanea } from './instantanea';
+import { hoyEn } from '../seguimiento/estado';
 import './informe.css';
 
 const FOTOS = COPY_FOTOS_DE_CHEQUEO.informe;
@@ -362,6 +364,8 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
     if (falta.length > 0 || !decision.result || enviando) return;
     setEnviando(true);
     setFallo(null);
+    // DL-240: lo que muestran los gráficos hoy, guardado con el informe (las mismas lecturas que dibujaron el armado).
+    const instantanea = await armarLaInstantanea(persona, informeParaGuardar(informe), hoyEn()).catch(() => null);
     const r = await registrar(
       {
         period: periodo,
@@ -371,6 +375,7 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
         rationale: decision.rationale.trim(),
         nextAction: { description: decision.nextAction.description.trim(), ...(decision.nextAction.nextReviewAt && decision.result !== 'FINALIZE' ? { nextReviewAt: decision.nextAction.nextReviewAt } : {}) },
         report: informeParaGuardar(informe),
+        ...(instantanea ? { reportChartData: instantanea } : {}),
       },
       nuevaClaveDeIdempotencia(),
     );
@@ -491,7 +496,18 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
           onSinInforme={onSinInforme}
         />
       ) : paso === 'HALLAZGOS' ? (
-        <Hallazgos area={area} persona={persona} periodo={periodo} informe={informe} onCambiar={cambiarInforme} />
+        <>
+          <Hallazgos area={area} persona={persona} periodo={periodo} informe={informe} onCambiar={cambiarInforme} />
+          {/* Al terminar de mirar los gráficos se queda al pie: el mismo «Siguiente» que arriba, con «Volver a Empezar». */}
+          <div className="acciones informe__pie-del-paso" data-pie-de-hallazgos>
+            <button type="button" className="boton boton--discreto" onClick={() => setPaso('EMPEZAR')} data-volver-a-empezar>
+              ← Volver a Empezar
+            </button>
+            <button type="button" className="boton boton--primario" onClick={() => setPaso('DECISION')} data-siguiente-decision-al-pie>
+              Siguiente: Decisión
+            </button>
+          </div>
+        </>
       ) : (
         <Decision
           decision={decision}
