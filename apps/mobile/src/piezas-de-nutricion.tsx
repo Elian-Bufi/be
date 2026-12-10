@@ -6,13 +6,23 @@
 import type { Nutrientes } from '@be/domain';
 import { useState, type ReactNode } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
-import { celdaDeMacro, celdasDeLaFranja, columnasDeLaFranja, LADO_DEL_ICONO_DEL_MACRO, LETRA_DEL_VALOR, type CeldaDeMacro } from './franja-de-macros';
+import { celdaDeMacro, celdasDeLaFranja, columnasDeLaFranja, LADO_DEL_ICONO_DEL_MACRO, LETRA_DEL_VALOR, lineaDeMacros, type CeldaDeMacro } from './franja-de-macros';
 import { Icono } from './icono';
 import { accesibilidadDelDesplegable } from './desplegable';
 import { Flecha, IconoDeInformacion } from './iconos-de-nutricion';
 import { COLOR, estilosPorTema } from './tema';
 import { CajaDeCasilla, Cifra, Superficie } from './ui';
 import { useSuperficie } from './vidrio';
+
+/** Lo que aporta una opción en una sola línea (lineaDeMacros), con su lectura entera para el lector de pantalla. */
+export function LineaDeMacros({ nutrientes }: { nutrientes: Nutrientes }) {
+  const l = lineaDeMacros(nutrientes);
+  return (
+    <Text style={estilos.lineaDeMacros} accessible accessibilityLabel={l.paraLeer}>
+      {l.texto}
+    </Text>
+  );
+}
 
 /**
  * Las kcal y los tres macros (DL-194, A32-04: RP-07 en la app), cada uno con su ícono arriba y, debajo, el número con su
@@ -174,6 +184,7 @@ export function Desplegador({ texto, abierto, onPress }: { texto: string; abiert
 }
 
 const estilos = estilosPorTema((COLOR) => ({
+  lineaDeMacros: { fontSize: 15, lineHeight: 21, fontWeight: '600', color: COLOR.texto, marginTop: 4, fontVariant: ['tabular-nums'] },
   franja: { flexDirection: 'row', flexWrap: 'wrap', borderWidth: 1, borderColor: COLOR.borde, borderRadius: 12, backgroundColor: COLOR.fondo, marginVertical: 6 },
   // El ícono arriba y el número con su abreviatura abajo (A32-04).
   celda: { paddingHorizontal: 4, paddingVertical: 8, gap: 3, alignItems: 'center', justifyContent: 'center', borderColor: COLOR.borde },

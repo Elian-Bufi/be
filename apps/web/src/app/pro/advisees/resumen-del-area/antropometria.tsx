@@ -14,13 +14,13 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Enlace } from '../../../../components/enlace';
 import { diaYMesCivil } from '../../../../lib/formato';
 import { filaDeLaMedida, tomasDeLaComposicion, CLAVES_CON_SITIO } from '../anthropometry/silueta-de-las-tomas';
-import { composicionDe, METRICAS_DE_LA_COMPOSICION, pesosDeLasTomas, repartoDe, type TomaDeLaComposicion } from '../seguimiento/composicion';
+import { composicionDe, loQueLeFaltaParaRepartir, METRICAS_DE_LA_COMPOSICION, METRICAS_DEL_REPARTO, pesosDeLasTomas, repartoDe, textoDeLoQueLeFalta, type TomaDeLaComposicion } from '../seguimiento/composicion';
 import { useLecturaDeLaComposicion } from '../seguimiento/composicion-en-pantalla';
 import { useSeguimiento } from '../seguimiento/contexto';
 import { diasDesdeLaAnterior, ritmoDeLasTomas } from '@be/domain';
 import { CincoCifras, diaConSemana, LeyendaDeLaPieza, Pieza, PiezaCargando, PiezaConFalla, PiezaSinAcceso, PiezaVacia, Segmentos, useAncho, useGloboDelGrafico, usePedido, useResumenDelArea } from './base';
 
-const METRICAS: readonly string[] = [...new Set([...METRICAS_DE_LA_COMPOSICION, ...CLAVES_CON_SITIO])];
+const METRICAS: readonly string[] = [...new Set([...METRICAS_DE_LA_COMPOSICION, ...CLAVES_CON_SITIO, ...METRICAS_DEL_REPARTO])];
 const COLOR = { grasa: 'var(--vg-grasa)', musculo: 'var(--vg-musc)', libre: 'var(--vg-musc)', resto: 'var(--vg-resto)' } as const;
 
 /** Las tomas del período, una sola lectura para las cuatro piezas. */
@@ -169,7 +169,7 @@ function ComposicionDeCadaToma({ tomas }: { tomas: readonly TomaDeLaComposicion[
     >
       <div ref={caja}>
         {repartidas.length === 0 ? (
-          <PiezaVacia>Ninguna toma del período tiene un método que reparta el peso.</PiezaVacia>
+          <FaltaParaRepartir tomas={tomas} />
         ) : (
           <>
             <svg className="ra-grafico" width={W} height={alto} viewBox={`0 0 ${W} ${alto}`} role="img" aria-label={`La composición de cada toma: ${repartidas.map((x) => `${diaYMesCivil(x.t.fecha)}, ${numeroConPrecision(x.r!.peso, 1)} kg`).join('; ')}.`} {...props}>
@@ -328,5 +328,20 @@ function ComoSeTomo({ tomas, preparar }: { tomas: readonly TomaDeLaComposicion[]
         </Enlace>
       </p>
     </Pieza>
+  );
+}
+
+/** DL-241 (crítica 9): sin reparto, qué le falta a la última toma para que un método reparta el peso, con un botón a ella. */
+function FaltaParaRepartir({ tomas }: { tomas: readonly TomaDeLaComposicion[] }) {
+  const { destino } = useResumenDelArea();
+  const falta = loQueLeFaltaParaRepartir(tomas);
+  if (!falta) return <PiezaVacia>Sin tomas en el período.</PiezaVacia>;
+  return (
+    <PiezaVacia>
+      <span data-falta-para-repartir>{textoDeLoQueLeFalta(falta, diaYMesCivil)}</span>{' '}
+      <Enlace className="boton boton--secundario boton--compacto" href={destino('evaluaciones', { evaluacion: falta.evaluacionId })}>
+        Ir a la toma
+      </Enlace>
+    </PiezaVacia>
   );
 }

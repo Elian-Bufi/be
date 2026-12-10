@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { MediosModule } from '../medios/medios.module';
 import { SesionModule } from '../sesion/sesion.module';
 import { FotosDeChequeoParaElInforme } from './fotos-de-chequeo';
 import { InformeEnLaRevision } from './informe-en-la-revision';
@@ -9,7 +10,8 @@ import { InterruptorDelInforme } from './interruptor';
  * revisión), sin depender de ellas: así las dos lo importan y la familia INF las importa a ellas sin un ciclo.
  */
 @Module({
-  imports: [SesionModule],
+  // DL-235 en el informe: las rutas de las fotos (RutasFirmadas) son de los medios.
+  imports: [SesionModule, MediosModule],
   providers: [InterruptorDelInforme, FotosDeChequeoParaElInforme, InformeEnLaRevision],
   exports: [InterruptorDelInforme, FotosDeChequeoParaElInforme, InformeEnLaRevision],
 })

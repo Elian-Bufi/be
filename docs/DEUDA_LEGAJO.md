@@ -11270,6 +11270,23 @@ informe de la revisión. «Son imágenes del cuerpo, el dato más sensible que g
   foto con su texto alternativo y la retirada dicha en texto; colores de los tokens. Una entrada mínima en Antropometría
   («Fotos de chequeo», `vista=fotos`) aparece solo si la persona se las compartió. El informe de la revisión lo puede
   sumar con `useFotosParaComparar` y su botón en `acciones`.
+- **En el informe de revisión** (pedido de Dirección del 2026-12-10: las fotos reales, comparables y con cortina). El
+  proveedor del informe (`FotosDeChequeoParaElInforme`, DL-236) lee los chequeos reales con la misma decisión que
+  API-FCH-05 y 06: el interruptor por profesional, el PDP en algún área y el permiso ACTIVO, con el cerrojo de las fotos.
+  - Sin cualquiera de las tres, es lo mismo que no tener chequeos (punto 2). Registrar un hallazgo con fotos da
+    REPORT_PHOTO_NOT_SHARED, y en la lectura se ve «no disponible».
+  - Una foto borrada dice «foto retirada» (punto 3), nunca otra foto.
+  - Cada ruta que da la lectura (API-INF-05, 06 o 07) queda en la auditoría, una por foto, y cada entrega (API-FCH-07),
+    también.
+  - En el armado, «Fotos» suma un hallazgo con el mismo comparador. Elige la pose, los dos chequeos y si van lado a lado
+    o con la cortina.
+  - En la presentación y en el PDF, las fotos se bajan con la sesión (un blob, que se muestra como data URL) y nunca con
+    `<img src>` contra la API. En la presentación van como las eligió el profesional; en el PDF, lado a lado.
+  - Vencen con su enlace: a los 14 minutos se vuelve a leer el informe.
+  - En el recap no van (DL-237, regla 3).
+  - Lo prueban la integración (`informe-de-revision.int-spec.ts`, con fotos reales), el website
+    (`informe-fotos.test.mjs`) y un recorrido de navegador fuera de la CI (`--solo informeConFotos`), con sus
+    capturas.
 - **Pruebas.** Dominio (`fotos-de-chequeo.test.ts`), integración (`fotos-de-chequeo.int-spec.ts`: apagada no se ve nada,
   el permiso aparte y sin marcar, un profesional sin permiso no recibe nada, retirar corta, borrar borra el archivo, la
   ruta vence, los avisos no llevan fotos, el cierre las borra), website (`fotos-de-chequeo.test.mjs`) y APK
@@ -11570,6 +11587,51 @@ profesional pida nada.
 2. Las fotos de tus comidas en la pantalla, sin marcar, solo en Nutrición y detrás de la capacidad de la APK nueva.
 3. «Ahora no» con un paso de aviso antes de salir (un toque más, para que quede claro qué pasa).
 4. El texto del profesional sin acceso: «puede faltar» el consentimiento de datos de salud.
+
+---
+
+## DL-241 — La toma por método: el método manda, el registro de una vez y qué falta para repartir el peso
+
+**Origen.** Críticas 8, 9 y 10 de Elián (2026-12-10) sobre la toma del website (`/pro`, Antropometría), con la maqueta
+«Toma» (`4eL8yHfL7bcwCitEcTXgbP`). Antes, «Suma de 6 pliegues (ISAK)» daba solo la suma, y para tener el % de grasa, el
+desglose o el somatotipo había que sumar cada cálculo aparte.
+
+**Qué se hizo.**
+- **El método manda (crítica 10).** Un método es un paquete de los programas de resultado que ya existen (DL-200,
+  `PAQUETES_DE_MEDICION` en `packages/domain/src/paquetes-de-medicion.ts`): no hay fórmulas nuevas ni se tocó ninguna, ni
+  los oráculos. Básico, sin pliegues (RFM, IMC, cintura/cadera, cintura/talla, conicidad); ISAK 6 pliegues (suma de 6,
+  Yuhasz-Carter con la masa grasa y la libre de grasa, IMC); ISAK 8 pliegues (lo del de 6, más la suma de 8); Perfil ISAK
+  completo (las sumas, Yuhasz-Carter, Kerr en cinco componentes, el somatotipo, el IMC y los índices de cintura); y los otros
+  métodos de % de grasa sueltos (Durnin y Womersley, Jackson y Pollock 3 y 7, Faulkner, BAI, Deurenberg). Cada tarjeta dice
+  «Medís · N» y «Te da». Lo que mide es la unión de lo que piden sus programas; el método se guarda en la dirección como sus
+  programas (`metodos=`), así que todo lo de antes sigue igual y una elección ajustada a mano no coincide con ningún método.
+- **La figura y «Fuera de la figura»** muestran solo lo que pide el método, con el contador «18 de 21 medidas del método ·
+  faltan 3: …» y lo que falta en ámbar (una píldora «Falta» y el borde del campo).
+- **«Lo que vas a obtener»**, debajo: cada cálculo del método, «Listo» o con lo que le falta. Al registrar se calcula lo que
+  alcanza («Al registrar se calcula lo que alcanza: 4 de 8.»). Abajo, «Ajustar cálculos», plegado: la elección por cálculo
+  de antes, para sumar o sacar a mano (y el fraccionamiento en cuatro componentes).
+- **El orden y el registro (crítica 8).** El método arriba; la figura; debajo, «Fuera de la figura» y «Datos de la toma»;
+  después, lo que vas a obtener. «Registrar la toma» es el botón principal y guarda y registra de una vez, también sin un
+  borrador previo; «Guardar borrador» queda secundario. Si el registro falla después de crear el borrador, la pantalla lo
+  trae, para que reintentar no cree otro.
+- **Tokens `--aviso-texto`, `--aviso-fondo` y `--aviso-borde`**, en Claro y en Azul noche, con sus pares en
+  `scripts/contraste.test.cjs` (texto 4,5:1 y borde 3:1).
+- **Qué falta para repartir el peso (crítica 9).** En el Resumen de Antropometría y en la tarjeta del área, en lugar de
+  «Ninguna toma del período tiene un método que reparta el peso»: «La toma del 10 dic no tiene un método que reparta el
+  peso: elegí uno, como Perfil ISAK completo; le faltan …», con «Ir a la toma». Las dos lecturas piden también las medidas
+  de Kerr para poder decirlo.
+
+**Las tomas viejas** quedan como están. **Aplicar un método a una toma ya registrada** entra sin pisar el solo agregar: la
+toma registrada ya muestra cada método que da algo con sus medidas (DL-200) y «Guardar en la historia» suma resultados como
+cálculos nuevos, sin tocar lo medido. Lo que no se hizo: elegir un método entero desde la toma registrada (hoy se ve método
+por método); queda para una tanda siguiente si Elián lo pide.
+
+**A ratificar por Dirección.**
+1. Los cuatro métodos y lo que da cada uno; el Perfil ISAK completo pide lo que piden Kerr y el somatotipo (27 medidas en
+   hombres, más que las 21 de la maqueta, porque Kerr pide 9 perímetros, 6 diámetros y la talla sentado).
+2. El Perfil ISAK completo como el método que se propone para repartir el peso.
+
+---
 
 ## DL-242 — Aplicar la revisión: el botón dice lo que hace, la causa trae su salida y «Registrar y preparar» es opcional
 

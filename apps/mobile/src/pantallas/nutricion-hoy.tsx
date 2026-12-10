@@ -701,8 +701,9 @@ function CarruselDeOpciones({
 /**
  * Una opción del carrusel (A32-02): la foto grande a todo el ancho, «como estaba antes», que TalkBack llama «Imagen de
  * referencia». Sin foto, la miniatura de reemplazo de 72 dp al lado del nombre (hallazgo 13 de la 0.26), no un marco
- * grande vacío: el «hueco enorme» del 2026-10-29 era eso. Debajo, el nombre con «Ver detalle» al lado, «Estimación del plan» en `tenue` (no se toca), los macros con
- * sus íconos y «Comí esta opción».
+ * grande vacío: el «hueco enorme» del 2026-10-29 era eso. Debajo, «Lo que aporta esta opción» con «Estimación del plan» en
+ * `tenue` (no se toca), los macros con sus íconos, «Ver ingredientes y cantidades» (secundario, de todo el ancho) y
+ * «Comí esta opción» (crítica del 10/12).
  */
 function TarjetaDeOpcion({
   token,
@@ -758,15 +759,20 @@ function TarjetaDeOpcion({
           </View>
         )}
         {children}
-        <Pressable accessibilityRole="button" accessibilityLabel={`${COPY_REGISTRO_DE_COMIDAS.verDetalle}: ${opcion.label}`} onPress={alVerDetalle} hitSlop={6} style={({ pressed }) => [estilos.verDetalle, pressed && estilos.presionada]}>
-          <Text style={estilos.textoVerDetalle}>{COPY_REGISTRO_DE_COMIDAS.verDetalle}</Text>
-          <Flecha color={COLOR.acento} hacia="derecha" tamano={16} />
-        </Pressable>
       </View>
       {/* Las tarjetas miden lo mismo: lo que sobra va antes de los macros, que quedan alineados abajo con el botón. */}
       <View style={estilos.empuje} />
+      {/* Crítica de Elián del 10/12: los macros llevan su título, para no confundirlos con las cantidades de los
+          ingredientes, y el detalle es un botón de todo el ancho debajo de ellos (secundario: «Comí esta opción» sigue
+          siendo el principal). */}
+      <Text style={estilos.tituloDeLosMacros} accessibilityRole="header">
+        {COPY_REGISTRO_DE_COMIDAS.loQueAportaEstaOpcion}
+      </Text>
       <Text style={estilos.estimacion}>{COPY_REGISTRO_DE_COMIDAS.estimacionDelPlan}</Text>
       <FranjaDeMacros nutrientes={opcion.planned} />
+      <View style={estilos.verIngredientes}>
+        <Boton texto={COPY_REGISTRO_DE_COMIDAS.verIngredientesYCantidades} tipo="secundario" icono="lista" etiqueta={`${COPY_REGISTRO_DE_COMIDAS.verIngredientesYCantidades} de ${opcion.label}`} onPress={alVerDetalle} />
+      </View>
       <Boton texto={registrando ? COPY_REGISTRO_DE_COMIDAS.guardando : COPY_REGISTRO_DE_COMIDAS.comiEstaOpcion} onPress={alComer} ocupado={registrando} deshabilitado={otraRegistrando} />
     </View>
   );
@@ -979,9 +985,10 @@ const estilos = estilosPorTema((COLOR) => ({
   fotoVacia: { alignSelf: 'stretch', aspectRatio: PROPORCION_DE_LA_FOTO, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: COLOR.iconoFondo },
   // «Estimación del plan» no se toca: en `tenue`, no en el cian de lo que se toca (AV2-21).
   estimacion: { fontSize: 12.5, lineHeight: 17, fontWeight: '600', color: COLOR.tenue, marginTop: 8 },
-  // «Ver detalle», una pastilla chica sobre la foto: el área táctil llega a 48 dp con `hitSlop`.
-  verDetalle: { position: 'absolute', right: 8, bottom: 8, flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 36, paddingLeft: 12, paddingRight: 8, borderRadius: 18, backgroundColor: COLOR.superficie, borderWidth: 1, borderColor: COLOR.borde },
-  textoVerDetalle: { fontSize: 13.5, lineHeight: 18, fontWeight: '700', color: COLOR.acento },
+  // «Lo que aporta esta opción», el título de los macros (crítica del 10/12).
+  tituloDeLosMacros: { fontSize: 15, lineHeight: 20, fontWeight: '700', color: COLOR.texto, marginTop: 10 },
+  // «Ver ingredientes y cantidades», de todo el ancho, entre los macros y «Comí esta opción».
+  verIngredientes: { alignSelf: 'stretch', marginTop: 10, marginBottom: 8 },
   // La comida registrada, en una tarjeta (maqueta aprobada): el renglón «Merienda registrada · 16:08», el nombre y la foto.
   titular: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   textoDelTitular: { flex: 1, fontSize: 15, lineHeight: 21, fontWeight: '700', color: COLOR.texto },

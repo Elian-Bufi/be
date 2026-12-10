@@ -35,6 +35,11 @@ import {
   otrasMediciones,
   programasDeLasMetricas,
   PROGRAMAS_DE_RESULTADO,
+  PAQUETES_DE_MEDICION,
+  nombreDeMetrica,
+  cuentaDelPaquete,
+  eleccionDelPaquete,
+  paqueteDeLaEleccion,
   CLAVE_DEL_FRACCIONAMIENTO,
   resultadoDelMetodo,
   valoresParaLaCadena,
@@ -60,6 +65,7 @@ import { useCambiosSinGuardar } from '../marco-del-area';
 import { EstadoDeLectura, useAntropometria } from './antropometria';
 import { clavesConSitio, clavesDeLaFamilia, type FamiliaDeLaCarga } from './composicion-de-la-carga';
 import { EleccionDeMetodos } from './eleccion-de-metodos';
+import { cuantoAlcanza, EleccionDelMetodo, LoQueVasAObtener } from './metodo-de-la-toma';
 import { CampoDeMedicion, FiguraDeLaCarga, idDelValor, type CampoDeLaCarga } from './figura-de-la-carga';
 import { guardarEnLaHistoria, metodosParaGuardar } from './guardar-en-la-historia';
 import { esFechaFutura, FECHA_DE_TOMA_FUTURA, motivoDelRechazo } from './rechazos-de-antropometria';
@@ -377,6 +383,15 @@ function Preparacion({
   const propuestaDeEdad = edadAnterior && !conDato.has('edad') ? edadPropuesta(edadAnterior, momento.slice(0, 10)) : null;
   const elegirMetodos = (lista: readonly string[], fraccionamiento: boolean) =>
     ir({ metodos: lista.length > 0 ? [...lista, ...(fraccionamiento ? [CLAVE_DEL_FRACCIONAMIENTO] : [])].join(',') : 'ninguno' });
+  // DL-241: el método manda. Elegir uno deja en la dirección sus programas (los mismos de «Ajustar cálculos»).
+  const paquete = paqueteDeLaEleccion(elegidas, conFraccionamiento);
+  const pideElMetodo = [...new Set(elegidas.flatMap((c) => medicionesDelPrograma(c, sexo, conFraccionamiento)))];
+  const cuentaDelMetodo = elegidas.length > 0 ? cuentaDelPaquete(pideElMetodo, conDato) : null;
+  const alcanza = elegidas.length > 0 ? cuantoAlcanza(elegidas, sexo, conFraccionamiento, conDato) : null;
+  const elegirPaquete = (p: { readonly clave: string }) => {
+    const elegido = PAQUETES_DE_MEDICION.find((x) => x.clave === p.clave);
+    if (elegido) ir({ metodos: eleccionDelPaquete(elegido) });
+  };
   const sumarSuelta = (clave: string) => ir({ sueltas: [...new Set([...sueltas, clave])].join(',') });
   const libresConValor = libres.filter((f) => f.metric.trim() && leerNumero(f.value) !== null).length;
   const algoEscrito = Object.values(escritos).some((e) => e.valor.trim() !== '') || libres.length > 0 || contexto.trim() !== '';
@@ -397,8 +412,12 @@ function Preparacion({
     const deLaFamilia = clavesDeLaFamilia(sexo, f, claves);
     return { cargadas: deLaFamilia.filter((c) => conDato.has(c)).length, total: deLaFamilia.length };
   };
+  const pideElMetodoSet = new Set(pideElMetodo);
   const campos = new Map<string, CampoDeLaCarga>(
-    metricas.map((m) => [m.clave, { metrica: m, valor: escritoDe(m).valor, unidad: escritoDe(m).unidad, conDato: conDato.has(m.clave), error: errores[idDelValor(m.clave)] ?? null }]),
+    metricas.map((m) => [
+      m.clave,
+      { metrica: m, valor: escritoDe(m).valor, unidad: escritoDe(m).unidad, conDato: conDato.has(m.clave), error: errores[idDelValor(m.clave)] ?? null, falta: pideElMetodoSet.has(m.clave) && !conDato.has(m.clave) },
+    ]),
   );
 
   /**
@@ -528,7 +547,6 @@ function Preparacion({
   }
 
   async function registrar() {
-    if (!borrador) return;
     setEnviando(true);
     onAviso(null);
     const fresco = await guardarContenido();
@@ -550,7 +568,12 @@ function Preparacion({
     setEnviando(false);
     setConfirmando(false);
     if (sesionPerdida(res) || accesoRetirado(res)) return;
-    if (!res.ok) return avisarDelRechazo(res);
+    if (!res.ok) {
+      avisarDelRechazo(res);
+      // DL-241: sin borrador previo, el guardado de recién creó uno: se trae, para no crear otro al reintentar.
+      if (!borrador) await onCambio();
+      return;
+    }
     const registrada = res.datos.data.evaluationId;
     const extra: Record<string, string> = { ...(elegidas.length > 0 ? { metodos: elegidas.join(',') } : {}), ecuaciones: sexo === 'MUJER' ? 'mujer' : 'hombre' };
     // DL-200 (AR-05): con la toma registrada, BE guarda en la historia lo que da lo elegido y tiene su método en el catálogo.
@@ -630,7 +653,6 @@ function Preparacion({
     metricas.length > 0
       ? `${cargadas} de ${metricas.length} ${metricas.length === 1 ? 'medición cargada' : 'mediciones cargadas'}${libresConValor > 0 ? `, y ${libresConValor} fuera del protocolo` : ''}.`
       : `${libresConValor} ${libresConValor === 1 ? 'medición cargada' : 'mediciones cargadas'}.`;
-  const sePuedeRegistrar = !!borrador && (borrador.measurements.length > 0 || cargadas + libresConValor > 0);
   // Crítica externa del 2026-12-07: una toma sin ninguna medición no se guarda (quedaba en el tablero como «Toma en
   // preparación» sin nada adentro). Una fila fuera del protocolo, aunque esté a medias, sí: «Guardar» dice qué le falta.
   // El motivo se ve en la línea de estado, al lado del botón, que conserva el foco (`aria-disabled`).
@@ -668,20 +690,16 @@ function Preparacion({
           >
             {estadoAlLado}
           </p>
-          {borrador ? (
-            <button
-              type="button"
-              className={`boton ${hayCambios ? 'boton--secundario' : 'boton--primario'}`}
-              onClick={() => setConfirmando(true)}
-              disabled={enviando || !sePuedeRegistrar}
-            >
-              {COPY_ANTROPOMETRIA.registrarEvaluacion}
-            </button>
+          {alcanza ? (
+            <p className="carga-de-la-toma__alcanza" data-cuanto-alcanza>
+              {alcanza}
+            </p>
           ) : null}
-          {/* Un solo botón lleno: «Guardar» si hay algo sin guardar (o todavía no hay borrador); si no, «Registrar toma». */}
+          {/* Crítica 8 (10/12): «Guardar borrador» es secundario y «Registrar la toma», el principal: guarda lo de la
+              pantalla y registra de una vez. */}
           <button
             type="button"
-            className={`boton ${!borrador || hayCambios ? 'boton--primario' : 'boton--secundario'}`}
+            className="boton boton--secundario"
             onClick={() => {
               if (!sinNadaParaGuardar) void guardar();
             }}
@@ -691,6 +709,19 @@ function Preparacion({
             data-guardar-la-toma
           >
             {COPY_ANTROPOMETRIA.guardarBorrador}
+          </button>
+          <button
+            type="button"
+            className="boton boton--primario"
+            onClick={() => {
+              if (!sinNadaParaGuardar) setConfirmando(true);
+            }}
+            disabled={enviando}
+            aria-disabled={sinNadaParaGuardar ? true : undefined}
+            aria-describedby={sinNadaParaGuardar ? 'estado-de-la-toma' : undefined}
+            data-registrar-la-toma
+          >
+            {COPY_ANTROPOMETRIA.registrarEvaluacion}
           </button>
         </div>
       </div>
@@ -719,6 +750,9 @@ function Preparacion({
       ) : null}
       {borrador && borrador.measurements.length === 0 && !algoEscrito ? <p className="nota">{COPY_ANTROPOMETRIA.sinContenidoRegistrable}</p> : null}
 
+      {/* DL-241: el método manda; arriba de la figura, qué medís y qué te da. */}
+      {metodos !== null ? <EleccionDelMetodo elegido={paquete} sexo={sexo} onElegir={elegirPaquete} /> : null}
+
       <div className={`carga-de-la-toma__cuerpo${familia ? '' : ' carga-de-la-toma__cuerpo--sin-figura'}`}>
         {familia ? (
           <section className="tarjeta taller-de-la-carga" aria-labelledby="titulo-de-la-figura">
@@ -727,6 +761,21 @@ function Preparacion({
                 {/* Con menos de 832 px los campos van en lista, sin la figura: el título no la promete. */}
                 {figuraEnLista ? COPY_ANTROPOMETRIA.medidasPorSitio : COPY_ANTROPOMETRIA.medidasDeLaFigura}
               </h3>
+              {/* DL-241: lo que pide el método y lo que falta, en ámbar. */}
+              {cuentaDelMetodo ? (
+                <p className="taller-de-la-carga__del-metodo" data-cuenta-del-metodo>
+                  <strong>
+                    {cuentaDelMetodo.cargadas} de {cuentaDelMetodo.total}
+                  </strong>{' '}
+                  medidas del método
+                  {cuentaDelMetodo.faltan.length > 0 ? (
+                    <span className="texto-de-aviso">
+                      {' · '}faltan {cuentaDelMetodo.faltan.length}: {cuentaDelMetodo.faltan.slice(0, 3).map((x) => nombreDeMetrica(x).toLowerCase()).join(', ')}
+                      {cuentaDelMetodo.faltan.length > 3 ? ` y ${cuentaDelMetodo.faltan.length - 3} más` : ''}
+                    </span>
+                  ) : null}
+                </p>
+              ) : null}
               {familias.length > 1 ? (
                 <fieldset className="segmentos">
                   <legend className="visualmente-oculto">Qué medidas se ven en la figura</legend>
@@ -772,53 +821,9 @@ function Preparacion({
         ) : null}
 
         <div className="carga-de-la-toma__datos">
-          {/* RP-18: los métodos se eligen antes de medir; la figura y la lista piden lo que necesitan. */}
-          <EleccionDeMetodos
-            programas={PROGRAMAS_DE_RESULTADO}
-            elegidos={elegidas}
-            conFraccionamiento={conFraccionamiento}
-            sexo={sexo}
-            deLaUltimaToma={enLaDireccion === null && elegidas.length > 0}
-            leidos={metodos !== null}
-            conDato={conDato}
-            onCambiar={elegirMetodos}
-          />
-          {/* El momento, el protocolo y el origen son de la toma entera: una evaluación es una toma (09v11 §6). */}
-          <section className="tarjeta datos-de-la-carga" aria-labelledby="titulo-datos-de-la-toma">
-            <h3 id="titulo-datos-de-la-toma">Datos de la toma</h3>
-            <div className="datos-de-la-carga__campos">
-              <Campo
-                id="ant-momento"
-                etiqueta={COPY_ANTROPOMETRIA.momentoDeLaToma}
-                type="datetime-local"
-                value={momento}
-                max={paraElCampo(new Date().toISOString())}
-                onChange={(e) => setMomento(e.target.value)}
-                error={errores['ant-momento'] ?? null}
-              />
-              <div className="campo">
-                <label htmlFor="ant-origen">{COPY_ANTROPOMETRIA.origenDelDato}</label>
-                <select id="ant-origen" value={origen} onChange={(e) => setOrigen(e.target.value as 'DIRECT_CAPTURE' | 'SELF_REPORTED')}>
-                  <option value="DIRECT_CAPTURE">{ETIQUETA_DE_ORIGEN.DIRECT_CAPTURE}</option>
-                  <option value="SELF_REPORTED">{ETIQUETA_DE_ORIGEN.SELF_REPORTED}</option>
-                </select>
-              </div>
-              <div className="campo">
-                <label htmlFor="ant-protocolo">{COPY_ANTROPOMETRIA.protocolo}</label>
-                <select id="ant-protocolo" value={protocolo} onChange={(e) => cambiarProtocolo(e.target.value)}>
-                  {especificaciones.map((e) => (
-                    <option key={e.versionId} value={e.versionId}>
-                      {e.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <Campo id="ant-contexto" etiqueta="Contexto (opcional)" value={contexto} onChange={(e) => setContexto(e.target.value)} maxLength={2000} />
-            </div>
-          </section>
-
           <section className="tarjeta datos-de-la-carga" aria-labelledby="titulo-fuera-de-la-figura">
             <h3 id="titulo-fuera-de-la-figura">{familia ? 'Fuera de la figura' : 'Mediciones'}</h3>
+            {elegidas.length > 0 ? <p className="nota">Solo lo que pide el método elegido.</p> : null}
             {metricasPorFamilia(fueraDeLaFigura).map((g) => {
               const unidades = new Set(g.metricas.map((m) => m.unidades.join('|')));
               const unidad = unidades.size === 1 && g.metricas[0]!.unidades.length === 1 ? g.metricas[0]!.unidades[0] : null;
@@ -916,11 +921,67 @@ function Preparacion({
               <span className="nota">Lo que ni el protocolo ni el catálogo de BE declaran, con qué se midió y su unidad.</span>
             </p>
           </section>
+          {/* El momento, el protocolo y el origen son de la toma entera: una evaluación es una toma (09v11 §6). */}
+          <section className="tarjeta datos-de-la-carga" aria-labelledby="titulo-datos-de-la-toma">
+            <h3 id="titulo-datos-de-la-toma">Datos de la toma</h3>
+            <div className="datos-de-la-carga__campos">
+              <Campo
+                id="ant-momento"
+                etiqueta={COPY_ANTROPOMETRIA.momentoDeLaToma}
+                type="datetime-local"
+                value={momento}
+                max={paraElCampo(new Date().toISOString())}
+                onChange={(e) => setMomento(e.target.value)}
+                error={errores['ant-momento'] ?? null}
+              />
+              <div className="campo">
+                <label htmlFor="ant-origen">{COPY_ANTROPOMETRIA.origenDelDato}</label>
+                <select id="ant-origen" value={origen} onChange={(e) => setOrigen(e.target.value as 'DIRECT_CAPTURE' | 'SELF_REPORTED')}>
+                  <option value="DIRECT_CAPTURE">{ETIQUETA_DE_ORIGEN.DIRECT_CAPTURE}</option>
+                  <option value="SELF_REPORTED">{ETIQUETA_DE_ORIGEN.SELF_REPORTED}</option>
+                </select>
+              </div>
+              <div className="campo">
+                <label htmlFor="ant-protocolo">{COPY_ANTROPOMETRIA.protocolo}</label>
+                <select id="ant-protocolo" value={protocolo} onChange={(e) => cambiarProtocolo(e.target.value)}>
+                  {especificaciones.map((e) => (
+                    <option key={e.versionId} value={e.versionId}>
+                      {e.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <Campo id="ant-contexto" etiqueta="Contexto (opcional)" value={contexto} onChange={(e) => setContexto(e.target.value)} maxLength={2000} />
+            </div>
+          </section>
+
         </div>
       </div>
 
+      {/* DL-241: lo que va a calcular BE al registrar, con lo que alcanza y lo que le falta al resto; «Ajustar cálculos», plegado. */}
+      {metodos !== null ? (
+        <LoQueVasAObtener
+          programas={elegidas}
+          sexo={sexo}
+          conFraccionamiento={conFraccionamiento}
+          conDato={conDato}
+          ajustar={
+            <EleccionDeMetodos
+              programas={PROGRAMAS_DE_RESULTADO}
+              elegidos={elegidas}
+              conFraccionamiento={conFraccionamiento}
+              sexo={sexo}
+              deLaUltimaToma={enLaDireccion === null && elegidas.length > 0}
+              leidos={metodos !== null}
+              conDato={conDato}
+              onCambiar={elegirMetodos}
+            />
+          }
+        />
+      ) : null}
+
       <DialogoDeConfirmacion
-        abierto={confirmando && !!borrador}
+        abierto={confirmando}
         titulo={COPY_ANTROPOMETRIA.registrarEvaluacion}
         textoVolver="Volver"
         textoConfirmar={COPY_ANTROPOMETRIA.confirmarRegistro}

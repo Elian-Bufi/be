@@ -6221,6 +6221,8 @@ const DEFINIDAS: readonly Operacion[] = [
     resumen: 'El informe registrado (la versión vigente), listo para dibujar en la presentación, el PDF y el recap: los hallazgos con sus señales y sus letras, la evidencia resuelta con el acceso de hoy (lo que ya no se puede ver, «no disponible»; una foto retirada, «foto retirada»), la decisión, la firma, el recap elegido y sus pantallas de progreso calculadas con su dirección. Nunca las notas propias (RN-INF-04 a 06). Solo el profesional del seguimiento, con el interruptor prendido; si no, el mismo 404.',
     autenticacion: 'SESSION',
     idempotencia: false,
+    // Revisión del PR 397: el recap no lleva fotos (DL-237, regla 3): su lectura no las pide.
+    query: [{ nombre: 'photos', descripcion: 'none: sin las fotos de chequeo (el recap): ni sus rutas ni sus filas en la auditoría. Sin el parámetro, las de los hallazgos con fotos.', schema: { type: 'string', enum: ['none'] } }],
     exitos: [{ status: 200, schema: InformeParaLasSalidasResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
     fuente: 'DL-236 · RF-INF-15 a 17 · RN-INF-04 a 06 · RD-02 y RD-05 · ID propio de BE (familia INF)',

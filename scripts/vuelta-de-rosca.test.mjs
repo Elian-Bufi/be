@@ -1010,8 +1010,8 @@ const OPACO_POR_DECISION = [
   'nutricion-hoy.tsx · circuloDeFlecha',
   'nutricion-hoy.tsx · ficha',
   'nutricion-hoy.tsx · puntos',
-  // Crítica del 2026-12-04: «Ver detalle» es una pastilla sobre la foto de la opción: opaca, para leerse sobre cualquier foto.
-  'nutricion-hoy.tsx · verDetalle',
+  // Crítica del 10/12: la foto ampliada de «Detalle de la comida», en una hoja opaca sobre el velo.
+  'opcion-de-comida.tsx · hojaDeLaFoto',
   'progreso.tsx · tarjeta',
   'recuperacion.tsx · circuloDeLaNube',
   // DL-214 (E09): «Ver rutina» es una hoja desde abajo, opaca como la del descanso.
