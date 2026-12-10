@@ -13280,7 +13280,7 @@ input[type='checkbox'].casilla-de-be:disabled {
 
 .metodo-de-la-toma__otros .boton[aria-pressed='true'] {
   font-weight: 700;
-  text-decoration: underline;
+  border-color: var(--boton-fondo);
 }
 
 .taller-de-la-carga__del-metodo {

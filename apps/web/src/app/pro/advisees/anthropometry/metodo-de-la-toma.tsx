@@ -49,7 +49,7 @@ export function EleccionDelMetodo({ elegido, sexo, onElegir }: { elegido: Paquet
       <p className="metodo-de-la-toma__otros">
         <span>Otros métodos de % de grasa:</span>
         {otros.map((p) => (
-          <button key={p.clave} type="button" className="boton boton--enlace" aria-pressed={elegido?.clave === p.clave} onClick={() => onElegir(p)} data-paquete={p.clave}>
+          <button key={p.clave} type="button" className="boton boton--discreto boton--compacto" aria-pressed={elegido?.clave === p.clave} onClick={() => onElegir(p)} data-paquete={p.clave}>
             {p.nombre}
           </button>
         ))}
