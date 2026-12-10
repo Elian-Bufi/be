@@ -87,3 +87,44 @@ export function cuantosFiltros(f: FiltrosElegidos): number {
 
 /** La clave de lo que se pide: cambia cuando hay que volver a leer la lista. */
 export const claveDeLaConsulta = (p: FiltrosDeRecetasEnLaApi): string => JSON.stringify(Object.entries(p).sort(([a], [b]) => a.localeCompare(b)));
+
+// ─── En la dirección de la página (/pro/recipes) ──────────────────────────────────────────────────────────────────
+
+/**
+ * Los filtros de «Mis recetas» y del Recetario de BE viven en la dirección, con parámetros simples, así al volver de una
+ * receta siguen puestos: `q` (el nombre), `tipo` (separados por coma), `contiene` y `sin` (el elemento del catálogo) con su
+ * nombre (`contiene-nombre`, `sin-nombre`, para el chip), `proteina`, `kcal-desde`, `kcal-hasta` y `orden=siempre` (sin él,
+ * las que más usa primero).
+ */
+export const PARAMETROS_DE_LOS_FILTROS_EN_LA_DIRECCION = ['q', 'tipo', 'contiene', 'contiene-nombre', 'sin', 'sin-nombre', 'proteina', 'kcal-desde', 'kcal-hasta', 'orden'] as const;
+
+export function filtrosDeLaDireccion(p: { get(nombre: string): string | null }): { filtros: FiltrosElegidos; texto: string } {
+  const validos = new Set(OPCIONES_DE_TIPO.map((o) => o.valor));
+  const alimento = (id: string | null, nombre: string | null): AlimentoElegido | null => (id && /^[0-9a-f-]{36}$/i.test(id) ? { id, nombre: nombre?.trim() || 'el alimento elegido' } : null);
+  return {
+    texto: (p.get('q') ?? '').slice(0, 80),
+    filtros: {
+      tipos: (p.get('tipo') ?? '').split(',').filter((t) => validos.has(t)),
+      contiene: alimento(p.get('contiene'), p.get('contiene-nombre')),
+      sin: alimento(p.get('sin'), p.get('sin-nombre')),
+      proteinaMinima: p.get('proteina') ?? '',
+      kcalMinima: p.get('kcal-desde') ?? '',
+      kcalMaxima: p.get('kcal-hasta') ?? '',
+      porUso: p.get('orden') !== 'siempre',
+    },
+  };
+}
+
+/** Lo elegido, como parámetros de la dirección (solo lo que no está vacío). */
+export function consultaDeLosFiltros(f: FiltrosElegidos, texto: string): string {
+  const p = new URLSearchParams();
+  if (texto.trim()) p.set('q', texto.trim().slice(0, 80));
+  if (f.tipos.length > 0) p.set('tipo', OPCIONES_DE_TIPO.filter((o) => f.tipos.includes(o.valor)).map((o) => o.valor).join(','));
+  if (f.contiene) (p.set('contiene', f.contiene.id), p.set('contiene-nombre', f.contiene.nombre));
+  if (f.sin) (p.set('sin', f.sin.id), p.set('sin-nombre', f.sin.nombre));
+  if (f.proteinaMinima.trim()) p.set('proteina', f.proteinaMinima.trim());
+  if (f.kcalMinima.trim()) p.set('kcal-desde', f.kcalMinima.trim());
+  if (f.kcalMaxima.trim()) p.set('kcal-hasta', f.kcalMaxima.trim());
+  if (!f.porUso) p.set('orden', 'siempre');
+  return p.toString();
+}
