@@ -46,7 +46,8 @@ test('TEST-RR-10: lo que dejó una revisión aplicada, una sola pieza en las dos
     assert.match(fuente, /onAplicada\(texto, alPlan\);\s*void cargar\(\);\s*planes\.recargar\(\);/, area);
     // Aplicar sigue siendo el de siempre: la misma operación, con la clave del intento, desde la pieza común
     // (`aplicar-la-revision-ui.tsx`, crítica de Elián del 2026-12-10): no hay otra forma de aplicar.
-    assert.equal(fuente.match(/useAplicarLaRevision\(/g)?.length, 1, area);
+    // Dos usos: el de cada revisión de la lista y el del formulario («Registrar y preparar…», DL-242).
+    assert.equal(fuente.match(/useAplicarLaRevision\(/g)?.length, 2, area);
     assert.doesNotMatch(fuente, /api\.aplicarRevision(DeEntrenamiento)?\(/, area);
   }
   // El lector histórico de cada área, por su id; el objetivo, por su id.
@@ -175,14 +176,22 @@ test('TEST-RR-21: «Nueva revisión» con lo registrado en el período arriba; r
   // Entrenamiento (RR-41): sesiones y series, con las filas de Registros.
   assert.match(REV.training, /sesionesDelPeriodoEnPalabras\(componerLasSesiones\(contexto\.registeredExecutions, new Map\(\)\), 0\)/);
   assert.match(REV.training, /<EvidenciaDelPeriodo renglones=\{sesionesDelPeriodo\} \/>/);
+  // DL-242: en la barra, «Solo registrar» va primero (es el que envía con Enter y no aplica nada) y el gesto único después.
+  const barra = PREPARACION.slice(PREPARACION.indexOf('export function BarraDeLaRevision('));
+  assert.ok(barra.indexOf('data-solo-registrar') > 0 && barra.indexOf('data-solo-registrar') < barra.indexOf('data-y-preparar'));
+  assert.match(PREPARACION, /export const conPreparar = \(e: FormEvent\): boolean =>/);
   for (const [area, fuente] of Object.entries(REV)) {
     // En el paso 1, arriba de lo que se marca.
     const paso1 = fuente.slice(fuente.indexOf('titulo="Lo que miraste"'), fuente.indexOf('<SeleccionDeEvidencia'));
     assert.match(paso1, /EvidenciaDe|<EvidenciaDelPeriodo/, area);
     // Registrar vuelve a la lista con la revisión recién registrada pedida; aplicar sigue siendo el de siempre.
-    assert.match(fuente, /onRegistrada\(r\.datos\.data\.reviewId\);/, area);
     assert.match(fuente, /ir\(\{ \.\.\.SALIR_DE_LA_REVISION, revision: reviewId \}\);/, area);
-    assert.equal(fuente.match(/useAplicarLaRevision\(/g)?.length, 1, `${area}: una sola forma de aplicar`);
+    assert.equal(fuente.match(/useAplicarLaRevision\(/g)?.length, 2, `${area}: una sola forma de aplicar, la pieza común`);
+    // DL-242: el formulario sin informe ofrece lo mismo que el informe, opcional: registra y después aplica.
+    assert.match(fuente, /preparar=\{resultado && PREPARAN_UN_BORRADOR\.has\(resultado\) \? queHaceElBoton\(resultado\)\.boton : null\}/, area);
+    assert.match(fuente, /const yPreparar = conPreparar\(e\) && PREPARAN_UN_BORRADOR\.has\(resultado\);/, area);
+    assert.match(fuente, /const noSePreparo = yPreparar \? await aplicacion\.aplicar\(false, r\.datos\.data\.reviewId\) : null;/, area);
+    assert.match(fuente, /onRegistrada\(r\.datos\.data\.reviewId, noSePreparo \?\? undefined\);/, area);
     // El informe registra y prepara el plan en un gesto (crítica del 2026-12-10), con la misma pieza; abre el plan.
     assert.match(fuente, /onPlanPreparado=\{\(\) => irA\('plan'\)\}/, area);
     // Las seis decisiones siguen siendo las seis.

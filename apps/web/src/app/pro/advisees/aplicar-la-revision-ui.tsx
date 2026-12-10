@@ -44,8 +44,9 @@ export function useAplicarLaRevision({
   const [noSeAplica, setNoSeAplica] = useState<NoSeAplica | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
 
-  async function aplicar(sobreElBorrador = false, id: string | null = revisionId) {
-    if (!id) return;
+  /** Devuelve por qué no se aplicó (para quien no se queda a mostrarlo, como el formulario al registrar), o `null`. */
+  async function aplicar(sobreElBorrador = false, id: string | null = revisionId): Promise<string | null> {
+    if (!id) return null;
     setAplicando(true);
     setFallo(null);
     setNoSeAplica(null);
@@ -54,13 +55,16 @@ export function useAplicarLaRevision({
     intento.registrar(r);
     setAplicando(false);
     // Una escritura denegada retira el contenido de la pestaña entera (B10-06:1145-1148).
-    if (sesionPerdida(r) || accesoRetirado(r)) return;
+    if (sesionPerdida(r) || accesoRetirado(r)) return null;
     if (!r.ok) {
       const causa = porQueNoSeAplica(r, area, enPalabras);
-      return causa ? setNoSeAplica(causa) : setFallo(mensajeDeFallo(r));
+      if (causa) setNoSeAplica(causa);
+      else setFallo(mensajeDeFallo(r));
+      return causa?.mensaje ?? mensajeDeFallo(r);
     }
     const a = r.datos.data.application;
     alAplicar({ texto: textoDeLaAplicacion(area, a), borrador: Boolean(a.createdPlanId) });
+    return null;
   }
 
   return { aplicar, aplicando, noSeAplica, fallo };

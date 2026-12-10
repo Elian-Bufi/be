@@ -63,7 +63,7 @@ import { EvidenciaRegistrada } from '../evidencia-registrada';
 import { Registro } from './ejecuciones';
 import { admiteSinFecha, cicloAcordadoAntes, eleccionAlCambiarElResultado, fechaQueResulta, loQueFalta, NADA_ELEGIDO, sePregunta, type EleccionDeLaProxima } from '../../../../lib/cuando-la-revisas';
 import { CuandoLaRevisas } from '../cuando-la-revisas';
-import { avisoDeLaRevisionPendiente, COPY_APLICAR, queHaceElBoton } from '../aplicar-la-revision';
+import { avisoDeLaRevisionPendiente, COPY_APLICAR, PREPARAN_UN_BORRADOR, queHaceElBoton } from '../aplicar-la-revision';
 import { NoSeAplicaConSalida, useAplicarLaRevision } from '../aplicar-la-revision-ui';
 import { enfocarLaRevision, useLaRevisionPedida, usePreparar, useRetornoALaFicha } from '../retorno-y-preparacion';
 import { HitosDelPeriodo, revisionesParaLosHitos } from '../hitos-del-periodo';
@@ -72,6 +72,7 @@ import {
   AreaDeTexto,
   AYUDA_DE_LA_INTERPRETACION,
   BarraDeLaRevision,
+  conPreparar,
   CabeceraDeLaRevision,
   ErrorDelCampo,
   EvidenciaDelPeriodo,
@@ -121,10 +122,11 @@ export function VistaDeRevisiones() {
       ) : null}
       {preparar ? (
         <RevisionNueva
-          onRegistrada={(reviewId) => {
-            setAviso({ texto: 'Revisión registrada. Todavía no se aplicó: aplicala desde la lista.', volver: retorno.href });
+          onRegistrada={(reviewId, noSePreparo) => {
+            setAviso({ texto: noSePreparo ? `Revisión registrada, sin aplicar: no se pudo preparar el plan. ${noSePreparo}` : 'Revisión registrada. Todavía no se aplicó: aplicala desde la lista.', volver: retorno.href });
             // RR-41 (RR-21): de vuelta en la lista, la revisión recién registrada queda abierta y con el foco, con su
-            // «Aplicar»: aplicar sigue siendo otro acto, el de siempre (no hay un segundo botón que aplique).
+            // botón. Registrar y aplicar siguen siendo dos operaciones; «Registrar y preparar…» es un gesto único opcional
+            // (DL-242, crítica de Elián del 2026-12-10) que, si sale bien, abre el plan en vez de volver acá.
             ir({ ...SALIR_DE_LA_REVISION, revision: reviewId });
           }}
         />
@@ -224,7 +226,7 @@ function SinSeguimientoAbierto({ contexto }: { contexto: Contexto }) {
 // DL-236: el armado del informe trae el registro de los gráficos: se carga solo con el interruptor prendido.
 const ArmadoDelInforme = dynamic(() => import('../informe/armado-del-informe').then((m) => m.ArmadoDelInforme), { ssr: false, loading: () => <Cargando forma="tarjeta" que="el informe de la revisión" /> });
 
-function RevisionNueva({ onRegistrada }: { onRegistrada: (reviewId: string) => void }) {
+function RevisionNueva({ onRegistrada }: { onRegistrada: (reviewId: string, noSePreparo?: string) => void }) {
   const area = useEntrenamiento();
   const { token, asesoradoId, sesionPerdida, ir, irA } = area;
   const leer = useCallback((p: { periodStart?: string; periodEnd?: string }) => api.contextoDeRevisionDeEntrenamiento(token, asesoradoId, p), [token, asesoradoId]);
@@ -272,7 +274,7 @@ function RevisionNueva({ onRegistrada }: { onRegistrada: (reviewId: string) => v
                 onSinInforme={() => setSinInforme(true)}
               />
             ) : (
-              <FormularioDeRevision contexto={lectura.contexto} evaluaciones={evaluaciones.datos.data} hoy={lectura.hoy} lectura={lectura} onRegistrada={onRegistrada} onCancelar={() => ir(SALIR_DE_LA_REVISION)} />
+              <FormularioDeRevision contexto={lectura.contexto} evaluaciones={evaluaciones.datos.data} hoy={lectura.hoy} lectura={lectura} onRegistrada={onRegistrada} onPlanPreparado={() => irA('plan')} onCancelar={() => ir(SALIR_DE_LA_REVISION)} />
             )
           ) : (
             <div className="secciones">
@@ -296,17 +298,22 @@ function FormularioDeRevision({
   hoy,
   lectura,
   onRegistrada,
+  onPlanPreparado,
   onCancelar,
 }: {
   contexto: Contexto;
   evaluaciones: readonly EvaluacionDeEntrenamiento[];
   hoy: string;
   lectura: { readonly leyendo: boolean; readonly falloDelPeriodo: string | null; readonly bloqueo: string | null; readonly reintentar: () => void };
-  onRegistrada: (reviewId: string) => void;
+  onRegistrada: (reviewId: string, noSePreparo?: string) => void;
+  /** «Registrar y preparar…» salió bien: se abre el borrador del plan. */
+  onPlanPreparado: () => void;
   onCancelar: () => void;
 }) {
   const { token, asesoradoId, sesionPerdida, accesoRetirado } = useEntrenamiento();
   const intento = useClaveDeIntento();
+  // DL-242: «Registrar y preparar…», con la misma pieza que aplica desde la lista.
+  const aplicacion = useAplicarLaRevision({ area: 'training', revisionId: null, token, sesionPerdida, accesoRetirado, enPalabras: (i) => dia(i), alAplicar: (hecho) => (hecho.borrador ? onPlanPreparado() : undefined) });
   const [evidencia, setEvidencia] = useState<Set<string>>(new Set());
   const [interpretacion, setInterpretacion] = useState('');
   const [resultado, setResultado] = useState<ResultadoApi | ''>('');
@@ -399,6 +406,8 @@ function FormularioDeRevision({
     if (lectura.bloqueo) return;
     const problemas = avisos.alEnviar();
     if (problemas.length > 0 || !resultado) return;
+    // DL-242: con «Registrar y preparar…», después de registrar se aplica, con la misma pieza que la lista.
+    const yPreparar = conPreparar(e) && PREPARAN_UN_BORRADOR.has(resultado);
     setEnviando(true);
     setFallo(null);
     const r = await api.registrarRevisionDeEntrenamiento(
@@ -435,7 +444,10 @@ function FormularioDeRevision({
     if (!r.ok) return setFallo(mensajeDeFallo(r));
     // DL-221: lo de la bandeja ya viajó con la revisión.
     vaciarLaBandeja(asesoradoId, 'ENTRENAMIENTO');
-    onRegistrada(r.datos.data.reviewId);
+    // Si se prepara bien, se abre el plan (`onPlanPreparado`); si no, vuelve a la lista con la revisión registrada y la causa.
+    const noSePreparo = yPreparar ? await aplicacion.aplicar(false, r.datos.data.reviewId) : null;
+    if (yPreparar && noSePreparo === null) return;
+    onRegistrada(r.datos.data.reviewId, noSePreparo ?? undefined);
   }
 
   // El mismo error que enumera el resumen se marca en su campo (B10-10:164-165; DL-091 punto 3), como en Nutrición.
@@ -534,7 +546,7 @@ function FormularioDeRevision({
           <p>{fallo}</p>
         </Aviso>
       ) : null}
-      <BarraDeLaRevision enviando={enviando} bloqueo={lectura.bloqueo} textoDelBoton={COPY_ENTRENAMIENTO.registrarRevision} alCancelar={onCancelar} />
+      <BarraDeLaRevision enviando={enviando} bloqueo={lectura.bloqueo} textoDelBoton={COPY_ENTRENAMIENTO.registrarRevision} alCancelar={onCancelar} preparar={resultado && PREPARAN_UN_BORRADOR.has(resultado) ? queHaceElBoton(resultado).boton : null} />
     </form>
   );
 }

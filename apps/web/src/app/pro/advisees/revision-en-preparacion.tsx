@@ -17,7 +17,7 @@
  * - **Un error se dice en el resumen y en su campo** (B10-10:164-165; DL-091 punto 3): las dos áreas igual.
  */
 import { COPY_PISTAS, COPY_NUTRICION, COPY_REVISIONES_PROPIAS } from '@be/domain';
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { motivoDeFalla, textoDeFalla } from '../../../lib/fallas';
 import type { Resultado } from '../../../lib/api';
 import { diaDelAnioEnCurso } from '../../../lib/formato';
@@ -305,12 +305,33 @@ export function ResultadoDeLaRevision<R extends string>({
  * La barra al pie del formulario, pegada abajo mientras se escribe: lo que pasa y lo que no pasa al registrar. Con un
  * motivo para no registrar (se está leyendo el período, o falló), el botón sigue en su lugar, apagado y con el motivo.
  */
-export function BarraDeLaRevision({ enviando, bloqueo, textoDelBoton, alCancelar }: { enviando: boolean; bloqueo: string | null; textoDelBoton: string; alCancelar: () => void }) {
+/**
+ * La barra del formulario. `preparar` (crítica de Elián del 2026-12-10): con «Ajustar» o «Sustituir», el gesto único
+ * opcional «Registrar y preparar…» (registra y después aplica: dos operaciones) junto a «Solo registrar». Los dos son
+ * `submit`; el formulario sabe cuál fue por `data-y-preparar` en el botón que lo envió (`conPreparar`).
+ */
+export function BarraDeLaRevision({
+  enviando,
+  bloqueo,
+  textoDelBoton,
+  alCancelar,
+  preparar = null,
+}: {
+  enviando: boolean;
+  bloqueo: string | null;
+  textoDelBoton: string;
+  alCancelar: () => void;
+  /** El verbo de lo que prepara el resultado elegido («Preparar el plan ajustado»), o `null`. */
+  preparar?: string | null;
+}) {
   const id = useId();
   return (
     <div className="acciones acciones--fijas barra-de-revision">
       <p className="barra-de-revision__texto">
-        <strong>Todavía no se registró nada.</strong> Registrar deja asentada la revisión; no cambia el plan.
+        <strong>Todavía no se registró nada.</strong>{' '}
+        {preparar
+          ? `«Registrar y ${minusculaInicial(preparar)}» registra la revisión y crea el borrador del plan, que se abre; el plan vigente no cambia hasta que lo actives. «Solo registrar» la deja sin aplicar.`
+          : 'Registrar deja asentada la revisión; no cambia el plan.'}
         {bloqueo ? (
           <span id={`${id}-motivo`} className="barra-de-revision__motivo">
             {' '}
@@ -322,15 +343,42 @@ export function BarraDeLaRevision({ enviando, bloqueo, textoDelBoton, alCancelar
         <button type="button" className="boton boton--secundario" onClick={alCancelar} disabled={enviando}>
           Cancelar
         </button>
+        {/* El primero es el que envía con Enter: «Solo registrar», que no aplica nada. */}
         <Pista texto={COPY_PISTAS.revision.registrar}>
-          <button type="submit" className="boton boton--primario" disabled={enviando} aria-busy={enviando} aria-disabled={bloqueo ? true : undefined} aria-describedby={bloqueo ? `${id}-motivo` : undefined}>
-            {enviando ? 'Registrando…' : textoDelBoton}
+          <button
+            type="submit"
+            className={`boton ${preparar ? 'boton--secundario' : 'boton--primario'}`}
+            disabled={enviando}
+            aria-busy={enviando}
+            aria-disabled={bloqueo ? true : undefined}
+            aria-describedby={bloqueo ? `${id}-motivo` : undefined}
+            data-solo-registrar
+          >
+            {enviando ? 'Registrando…' : preparar ? 'Solo registrar' : textoDelBoton}
           </button>
         </Pista>
+        {preparar ? (
+          <button
+            type="submit"
+            className="boton boton--primario"
+            disabled={enviando}
+            aria-busy={enviando}
+            aria-disabled={bloqueo ? true : undefined}
+            aria-describedby={bloqueo ? `${id}-motivo` : undefined}
+            data-y-preparar
+          >
+            {enviando ? 'Registrando…' : `Registrar y ${minusculaInicial(preparar)}`}
+          </button>
+        ) : null}
       </div>
     </div>
   );
 }
+
+const minusculaInicial = (t: string) => `${t.charAt(0).toLowerCase()}${t.slice(1)}`;
+
+/** Si el formulario se envió con «Registrar y preparar…» (el botón con `data-y-preparar`). */
+export const conPreparar = (e: FormEvent): boolean => ((e.nativeEvent as SubmitEvent).submitter as HTMLElement | null)?.hasAttribute('data-y-preparar') ?? false;
 
 /**
  * RR-21 (WP-RESUMEN-Y-REVISIONES): lo que hay registrado en el período de la revisión, arriba de «Lo que miraste», con
