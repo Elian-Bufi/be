@@ -85,9 +85,10 @@ test('TEST-GUI-026 · cada pantalla de la presentación monta su recorrido, solo
 test('TEST-GUI-027 · los recorridos automáticos empiezan con todos los recorridos guiados omitidos (son modales)', () => {
   const RAIZ = fileURLToPath(new URL('../../../', import.meta.url));
   const preparar = readFileSync(join(RAIZ, 'test/navegador/preparar.mjs'), 'utf8');
-  // La preparación de los de siempre (salvo `recorridosGuiados`, que los prueba) y la del simulacro: todos, desde el dominio.
+  // La preparación de los de siempre (salvo `recorridosGuiados`, que los prueba), la del simulacro y la del informe con
+  // fotos: todos, desde el dominio.
   const omitirTodos = /for \(const t of dominio\.RECORRIDOS_GUIADOS\) await pedir\('PUT', `\/me\/guided-tours\/\$\{t\}`, \{ token: pro, cuerpo: \{ state: 'SKIPPED' \}/g;
-  assert.equal(preparar.match(omitirTodos)?.length, 2);
+  assert.equal(preparar.match(omitirTodos)?.length, 3);
   assert.match(preparar, /if \(!r\.recorridosSinVer\) for \(const t of dominio\.RECORRIDOS_GUIADOS\)/);
   // Las capturas de la muestra del tutor en la CI, igual.
   const tutor = readFileSync(join(RAIZ, 'scripts/entorno-del-tutor/ci.mjs'), 'utf8');

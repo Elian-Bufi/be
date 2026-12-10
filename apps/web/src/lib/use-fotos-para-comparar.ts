@@ -24,6 +24,14 @@ import { leerComoDataUrl } from './medios';
  */
 async function bajarComoDato(token: string, foto: FotoDelComparador): Promise<FotoDelComparador> {
   if (foto.estado !== 'disponible') return foto;
+  return bajarFotoConLaSesion(token, foto);
+}
+
+/**
+ * Una foto de chequeo (API-FCH-07, o la de lo propio), bajada con la sesión como data URL y sin guardarse: la usan el
+ * comparador y las salidas del informe. Un 403 o un 404 la dejan como «foto retirada»; otra falla, como error.
+ */
+export async function bajarFotoConLaSesion(token: string, foto: Extract<FotoDelComparador, { estado: 'disponible' }>): Promise<FotoDelComparador> {
   try {
     const r = await fetch(foto.url, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', headers: { Authorization: `Bearer ${token}` } });
     if (!r.ok) return r.status === 404 || r.status === 403 ? { estado: 'retirada' } : { estado: 'error' };
