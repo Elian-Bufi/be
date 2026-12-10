@@ -16,11 +16,13 @@ import {
   claveDeLaTarjeta,
   coherentes,
   crearMarcaDeLaTarjeta,
+  detalleDeLaFila,
   etiquetaConDetalle,
   etiquetaDelInterruptor,
   interruptoresDe,
   laTarjetaTieneAlgo,
   lineaDe,
+  loQueNoSeComparte,
   marcadasAlEntrar,
   pedidoDelToque,
   pedidoDeUnaCosa,
@@ -118,11 +120,12 @@ describe('TEST-CMP-044 · cada cosa en una línea: qué, de quién, para quién 
     const p = propuesta();
     expect(p.items.map(lineaDe)).toEqual([
       C.linea.HEALTH_DATA,
-      'Tus datos de Nutrición, para Lic. Sofía Paz: para acompañamiento nutricional.',
+      // DL-239: el área dice que incluye los formularios; los hábitos, que suman el registro diario y lo que venga.
+      'Tus datos de Nutrición, para Lic. Sofía Paz: para acompañamiento nutricional. Incluye responder los formularios que te mande Lic. Sofía Paz.',
       'El resumen y el plan vigente de Entrenamiento (de Prof. Martín Ruiz), para Lic. Sofía Paz.',
       'El resumen y el plan vigente de Nutrición (de Lic. Sofía Paz), para Prof. Martín Ruiz.',
       'Tu historia anterior de Nutrición, para Lic. Sofía Paz: lo que pasó antes en Nutrición con otros profesionales.',
-      'Tus hábitos, para Lic. Sofía Paz.',
+      'Tus hábitos y tu registro diario, para Lic. Sofía Paz: también lo que cargues más adelante.',
     ]);
     for (const l of p.items.map(lineaDe)) expect(l).not.toMatch(/todos tus datos|%|asesorad/i);
   });
@@ -228,5 +231,51 @@ describe('TEST-CMP-047 · las pantallas: la única al aceptar, la tarjeta de Ini
     expect(pieza).toContain('estilosPorTema');
     expect(pieza).not.toMatch(/#[0-9a-f]{3,6}\b/i);
     expect(pieza).not.toContain('allowFontScaling');
+  });
+});
+
+describe('TEST-PVJ-041 · revisión del PR 396: las fotos de tus comidas se dan y se retiran en «Quién ve qué»', () => {
+  test('su interruptor, con su rótulo, debajo de su profesional; sin su área, dice por qué', () => {
+    // Mutación: dejar las fotos de tus comidas fuera de interruptoresDe la pone en rojo.
+    const evi = { kind: 'VISUAL_EVIDENCE' as const, key: `VISUAL_EVIDENCE:${VINCULO}`, ...base, preselected: false, textId: 'evi', relationshipId: VINCULO, professional: PAZ, scope: { code: 'NUTRICION' as const, label: 'Nutrición' } };
+    const p = { ...propuesta(), items: [...propuesta().items, evi as Cosa] };
+    const [i] = interruptoresDe(p, PAZ.identityId, dia).filter((x) => x.cosa.kind === 'VISUAL_EVIDENCE');
+    expect(i?.rotulo).toBe(C.interruptorDeEvidencia);
+    expect(i?.habilitado).toBe(false); // su área todavía no está dada
+    expect(i?.porQueNo).toBe(C.pideElB2('Lic. Sofía Paz'));
+    const dada = { ...p, items: p.items.map((c) => (c.key === evi.key ? { ...c, given: true, offered: false, since: '2026-12-10T12:00:00.000Z' } : c)) };
+    const [prendido] = interruptoresDe(dada, PAZ.identityId, dia).filter((x) => x.cosa.kind === 'VISUAL_EVIDENCE');
+    expect([prendido?.prendido, prendido?.habilitado]).toEqual([true, true]); // retirar siempre se puede
+    expect(interruptoresDe(p, RUIZ.identityId, dia).some((x) => x.cosa.kind === 'VISUAL_EVIDENCE')).toBe(false);
+  });
+});
+
+describe('TEST-PVJ-040 · DL-239: lo que no se comparte, a la vista con lo que pasa sin cada cosa, y el aviso de «Ahora no»', () => {
+  const leerArchivo = (archivo: string) => readFileSync(join(__dirname, archivo), 'utf8');
+  test('desmarcada, «Sin esto…»; sin poder marcarse, por qué; marcada, nada', () => {
+    // Mutación: no decir nada debajo de una casilla desmarcada la pone en rojo.
+    const p = propuesta();
+    const habitos = p.items.find((i) => i.kind === 'HABITS')!;
+    const todas = marcadasAlEntrar(p.items);
+    expect(detalleDeLaFila(p.items, todas, habitos)).toBeNull();
+    const sinHabitos = new Set([...todas].filter((k) => k !== habitos.key));
+    expect(detalleDeLaFila(p.items, sinHabitos, habitos)).toBe(C.sinEsto.HABITS('Lic. Sofía Paz'));
+    // Sin el A3, lo que lo pide dice por qué no se puede marcar.
+    expect(detalleDeLaFila(p.items, new Set(), habitos)).toBe(C.pideElA3);
+  });
+  test('la lista corta suma «Lo que no compartís por ahora»', () => {
+    const p = propuesta({ [`HABITS:${PAZ.identityId}`]: { preselected: false } });
+    const sin = loQueNoSeComparte(p, marcadasAlEntrar(p.items));
+    expect(sin.map((x) => x.sinEsto)).toEqual([C.sinEsto.HABITS('Lic. Sofía Paz')]);
+  });
+  test('la pantalla usa el aviso del dominio y «Ahora no» pasa por él', () => {
+    const pantalla = leerArchivo('pantallas/consentimiento.tsx');
+    expect(pantalla).toContain('avisoSinTrabajar(p.items, marcadas, nombreDelVinculo)');
+    expect(pantalla).toContain('onPress={() => ahoraNo(p)}');
+    expect(pantalla).toContain('C.ahoraNoAviso.seguir');
+    // Revisión del PR 396: el aviso abre esta misma pantalla de permisos, y no manda a «Quién ve qué».
+    expect(pantalla).toContain('C.sinTrabajar.compartirLoQueFalta');
+    expect(pantalla).toContain('abrirLosPermisos(acto.aviso)');
+    expect(leerArchivo('compartir.tsx')).toContain('C.loQueNoCompartis');
   });
 });

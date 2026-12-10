@@ -23,6 +23,7 @@ import {
 } from '@be/domain';
 import type { NivelDeResumenCompartido, Prisma, TipoDePerfilProfesional, VersionDeTexto } from '@prisma/client';
 import { versionDeB2Aplicable } from '../consentimiento/consentimiento-profesional.service';
+import { evidenciaVisualVigenteDeLaPersona, versionDeEvidenciaVisual } from '../consentimiento/evidencia-visual-del-alcance';
 import { autorizacionVigente as autorizacionDeHabitosVigente, respuestasDeHabitos, ultimaVersionDeHabitos } from '../formularios/habitos-de-la-persona';
 import { componentesDeLaPersona, nombresDe } from '../historia-anterior/autorizaciones';
 import { autorizacionDeResumenesVigente } from '../resumenes/resumenes-de-la-persona';
@@ -31,12 +32,20 @@ import { resumenDeCadena } from '../vinculo/lectura';
 
 type Tx = Prisma.TransactionClient;
 
+/** La versión de texto de las fotos de tus comidas, leída de la base (la cabeza de su cadena, como la usa API-EVI-02). */
+export type TextoDeEvidencia = { readonly id: string; readonly titulo: string; readonly texto: string; readonly hash: string; readonly vigenteDesde: Date };
+
 /** Lo leído: el estado para la propuesta, los nombres, el perfil de cada profesional y los textos de B2 por id. */
 export interface LoLeido {
   readonly estado: EstadoParaCompartir;
   readonly nombres: ReadonlyMap<string, string>;
   readonly perfiles: ReadonlyMap<string, TipoDePerfilProfesional>;
   readonly textosDeB2: ReadonlyMap<string, VersionDeTexto>;
+  /**
+   * DL-239 (revisión del PR 396): el texto de las fotos de tus comidas, de la base y no del catálogo: el mismo que compara
+   * `darLaEvidenciaVisual` (como el B2, `versionDeB2Aplicable`), para que una versión nueva no deje un 409 en bucle.
+   */
+  readonly textoDeEvidencia: TextoDeEvidencia | null;
 }
 
 /** Los ids de los textos vigentes de cada acto (el de B2, por componente, aparte). */
@@ -59,7 +68,11 @@ export interface FotosEnLaLectura {
   readonly profesionales: ReadonlySet<string> | null;
 }
 
-export async function leerLoQueSeComparte(tx: Tx, personaId: string, fotosEnLaLectura: FotosEnLaLectura = { ofrecidas: false, profesionales: null }): Promise<LoLeido> {
+/**
+ * DL-239: `evidenciaOfrecida`, si se listan las fotos de tus comidas: un cliente que las sabe mostrar en la pantalla de los
+ * permisos (`sharing-visual-evidence-1`). Sin eso, el estado no las nombra y la versión es la de siempre.
+ */
+export async function leerLoQueSeComparte(tx: Tx, personaId: string, fotosEnLaLectura: FotosEnLaLectura = { ofrecidas: false, profesionales: null }, evidenciaOfrecida = false): Promise<LoLeido> {
   const componentes = await componentesDeLaPersona(tx, personaId);
   const ids = componentes.map((c) => c.id);
   const profesionales = [...new Set(componentes.map((c) => c.profesionalId))];
@@ -76,6 +89,7 @@ export async function leerLoQueSeComparte(tx: Tx, personaId: string, fotosEnLaLe
     decisionesAnteriores(tx, personaId),
   ]);
   const tipoDe = new Map(perfiles.map((p) => [p.identidadId, p.tipo] as const));
+  const textoDeEvidencia = evidenciaOfrecida ? await versionDeEvidenciaVisual(tx) : null;
 
   // El texto de B2 aplicable a cada componente sin terminar, por el perfil de su profesional (uno por tipo de perfil).
   const porTipo = new Map<TipoDePerfilProfesional, VersionDeTexto>();
@@ -119,7 +133,8 @@ export async function leerLoQueSeComparte(tx: Tx, personaId: string, fotosEnLaLe
       hayHabitos: ultimosHabitos !== null && respuestasDeHabitos(ultimosHabitos).length > 0,
     },
     historia: ultimasDeLaHistoria,
-    textos: TEXTOS_PARA_COMPARTIR,
+    // DL-239: el de las fotos de tus comidas, el de la base (el mismo que API-EVI-01 y 02).
+    textos: textoDeEvidencia ? { ...TEXTOS_PARA_COMPARTIR, evidenciaVisual: textoDeEvidencia.id } : TEXTOS_PARA_COMPARTIR,
     decisiones,
     ...(fotosEnLaLectura.ofrecidas
       ? {
@@ -132,8 +147,9 @@ export async function leerLoQueSeComparte(tx: Tx, personaId: string, fotosEnLaLe
           },
         }
       : {}),
+    ...(evidenciaOfrecida && textoDeEvidencia ? { evidencia: { ofrecida: true, porComponente: await evidenciaVisualVigenteDeLaPersona(tx, personaId) } } : {}),
   };
-  return { estado, nombres, perfiles: tipoDe, textosDeB2: new Map([...porTipo.values()].map((v) => [v.id, v] as const)) };
+  return { estado, nombres, perfiles: tipoDe, textosDeB2: new Map([...porTipo.values()].map((v) => [v.id, v] as const)), textoDeEvidencia };
 }
 
 const NIVEL_API: Readonly<Record<NivelDeResumenCompartido, NivelDeResumen>> = { RESUMEN: 'SUMMARY', RESUMEN_Y_PLAN: 'SUMMARY_AND_PLAN' };
@@ -170,7 +186,7 @@ async function decisionesAnteriores(tx: Tx, personaId: string): Promise<Decision
 const aprobacion = (id: string, propuesta: boolean): 'PENDING_APPROVAL' | 'APPROVED' => (propuesta || VERSIONES_PROPUESTAS.has(id) ? 'PENDING_APPROVAL' : 'APPROVED');
 
 /** Los textos de lo que se lista, uno por id, en el orden en que aparecen. */
-export function textosApi(items: readonly LoQueSeComparte[], textosDeB2: ReadonlyMap<string, VersionDeTexto>): TextoDeLoQueSeComparte[] {
+export function textosApi(items: readonly LoQueSeComparte[], textosDeB2: ReadonlyMap<string, VersionDeTexto>, textoDeEvidencia: TextoDeEvidencia | null = null): TextoDeLoQueSeComparte[] {
   const vistos = new Map<string, TextoDeLoQueSeComparte>();
   const delCatalogo = (v: (typeof VERSION_VIGENTE)[keyof typeof VERSION_VIGENTE], kind: TextoDeLoQueSeComparte['kind']): TextoDeLoQueSeComparte => ({
     id: v.id,
@@ -188,6 +204,11 @@ export function textosApi(items: readonly LoQueSeComparte[], textosDeB2: Readonl
     else if (i.tipo === 'SUMMARY') t = i.nivel === 'SUMMARY_AND_PLAN' ? delCatalogo(VERSION_VIGENTE.RESUMENES_Y_PLAN_COMPARTIDOS, 'SUMMARY_AND_PLAN') : delCatalogo(VERSION_VIGENTE.RESUMENES_COMPARTIDOS, 'SUMMARY');
     else if (i.tipo === 'HABITS') t = delCatalogo(VERSION_VIGENTE.HABITOS_COMPARTIDOS, 'HABITS');
     else if (i.tipo === 'CHECK_IN_PHOTOS') t = delCatalogo(VERSION_VIGENTE.FOTOS_DE_CHEQUEO_COMPARTIDAS, 'CHECK_IN_PHOTOS');
+    else if (i.tipo === 'VISUAL_EVIDENCE') {
+      // DL-239: el de la base, el mismo que compara API-CMP-02 al escribir.
+      const v = textoDeEvidencia;
+      if (v && v.id === i.textoId) t = { id: v.id, kind: 'VISUAL_EVIDENCE', title: v.titulo, text: v.texto, textHash: v.hash, effectiveFrom: v.vigenteDesde.toISOString(), approval: aprobacion(v.id, false) };
+    }
     else if (i.tipo === 'PREVIOUS_HISTORY') {
       const h = TEXTO_DE_LA_HISTORIA_ANTERIOR;
       t = { id: h.id, kind: 'PREVIOUS_HISTORY', title: h.titulo, text: h.texto, textHash: h.hash, effectiveFrom: h.vigenteDesde, approval: aprobacion(h.id, h.propuesta) };
@@ -225,6 +246,8 @@ export function itemsApi(items: readonly LoQueSeComparte[], l: Pick<LoLeido, 'no
         return { kind: 'HABITS' as const, ...base, recipient: actor(i.profesionalId) };
       case 'CHECK_IN_PHOTOS':
         return { kind: 'CHECK_IN_PHOTOS' as const, ...base, recipient: actor(i.profesionalId) };
+      case 'VISUAL_EVIDENCE':
+        return { kind: 'VISUAL_EVIDENCE' as const, ...base, relationshipId: i.componenteId, professional: actor(i.profesionalId), scope: { code: i.area, label: ETIQUETA_DE_ALCANCE[i.area] } };
     }
   });
 }

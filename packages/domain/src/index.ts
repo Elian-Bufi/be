@@ -75,6 +75,8 @@ export * from './contratos-historia-anterior';
 export * from './compartir';
 export * from './contratos-compartir';
 export * from './copy-compartir';
+// DL-239: los permisos del vínculo, juntos (lo que dice y decide la pantalla, para la APK y el website).
+export * from './permisos-del-vinculo';
 export * from './copy-habitos-de-la-persona';
 export * from './errores-de-formulario';
 export * from './recuperacion-de-formulario';
