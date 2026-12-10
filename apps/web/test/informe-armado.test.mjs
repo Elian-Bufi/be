@@ -124,3 +124,88 @@ test('IA · los textos no califican: sin «cumplimiento», «adherencia» ni «v
     assert.doesNotMatch(sinComentarios(leer(archivo)), /cumplimiento|adherencia|volumen/i, archivo);
   }
 });
+
+// ─── La revisión del armado (2026-12-09) ───────────────────────────────────────────────────────
+
+test('IA-06 · cada hallazgo tiene un id propio y estable: quitar uno no le pasa su estado al de al lado', async () => {
+  const a = R.conIdLocal({ title: 'A', explanation: '', evidence: null, signals: [] });
+  const b = R.conIdLocal({ title: 'B', explanation: '', evidence: null, signals: [] });
+  const c = R.conIdLocal({ title: 'C', explanation: '', evidence: null, signals: [] });
+  assert.notEqual(R.idLocalDe(a), R.idLocalDe(b));
+  // Cambiar un campo conserva el id; volver a pasarle `conIdLocal` también.
+  assert.equal(R.idLocalDe({ ...a, title: 'otro' }), R.idLocalDe(a));
+  assert.equal(R.idLocalDe(R.conIdLocal(a)), R.idLocalDe(a));
+  // Quitar el primero: el que queda primero es B, con su id (la key de su tarjeta), no el de A.
+  const sinA = [a, b, c].filter((h) => R.idLocalDe(h) !== R.idLocalDe(a));
+  assert.deepEqual(sinA.map(R.idLocalDe), [R.idLocalDe(b), R.idLocalDe(c)]);
+  // El id no viaja.
+  const D = await import('@be/domain');
+  assert.equal('idLocal' in D.informeParaGuardar({ findings: [a], recap: D.RECAP_POR_DEFECTO }).findings[0], false);
+  const S = sinComentarios(ARMADO);
+  assert.match(S, /key=\{idLocalDe\(h\) \|\| `posicion-\$\{i\}`\}/, 'la key de la tarjeta es su id');
+  assert.doesNotMatch(S, /<li\s+key=\{i\}\s+className="informe__hallazgo"/);
+  // «Deshacer» deshace solo esa acción, sobre lo que hay ahora.
+  const conLoEscrito = [{ ...b, title: 'B escrito después' }, c];
+  assert.deepEqual(R.reponerEnSuLugar(conLoEscrito, a, 0).map((h) => h.title), ['A', 'B escrito después', 'C']);
+  assert.deepEqual(R.devolverALaPosicion([b, c, a], R.idLocalDe(a), 0).map((h) => h.title), ['A', 'B', 'C']);
+});
+
+test('IA-07 · el autoguardado sale de a uno: el segundo espera al primero y sale con la versión nueva', () => {
+  const cola = new R.ColaDeGuardado(3);
+  assert.equal(cola.pedir(), true, 'el primero sale');
+  assert.equal(cola.version, 3);
+  assert.equal(cola.pedir(), false, 'mientras está en vuelo, otro no sale (con la misma versión daba VERSION_CONFLICT)');
+  assert.equal(cola.terminar(4), true, 'al terminar, sale el que quedó anotado');
+  assert.equal(cola.version, 4, 'con la versión que devolvió el primero');
+  assert.equal(cola.pedir(), true);
+  assert.equal(cola.terminar(null), false, 'una falla no cambia la versión');
+  assert.equal(cola.version, 4);
+  assert.equal(R.esperaDelReintento(0), 5000);
+  assert.equal(R.esperaDelReintento(1), 15000);
+  assert.equal(R.esperaDelReintento(4), 15000);
+  const S = sinComentarios(ARMADO);
+  assert.match(S, /if \(!cola\.current\.pedir\(\)\) return;/);
+  assert.match(S, /expectedVersion: cola\.current\.version,/);
+  assert.match(S, /useCambiosSinGuardar\(!registrada && estadoDelGuardado !== 'al-dia', 'el informe de la revisión'\);/, 'la falla y el conflicto también cuentan como sin guardar');
+  assert.match(S, /esperaDelReintento\(intentos\.current\)/, 'el guardado fallido se reintenta solo');
+});
+
+test('IA-08 · la figura: nunca la misma toma dos veces, y los puntos siguen a la toma', () => {
+  const tomas = [
+    { id: 't3', metricas: ['cintura', 'cadera'] },
+    { id: 't2', metricas: ['cintura'] },
+    { id: 't1', metricas: ['cintura', 'cadera'] },
+  ];
+  const fig = { currentTakeId: 't3', comparedTakeId: 't2', measures: ['cintura'] };
+  // «La toma» pasa a ser la de «Frente a»: se dan vuelta.
+  const r = R.figuraConOtraToma(fig, [], tomas, 't2');
+  assert.equal(r.currentTakeId, 't2');
+  assert.equal(r.comparedTakeId, 't3');
+  assert.notEqual(r.currentTakeId, r.comparedTakeId);
+  // Otra toma distinta: «Frente a» queda como estaba.
+  assert.equal(R.figuraConOtraToma(fig, [], tomas, 't1').comparedTakeId, 't2');
+  // Los puntos sobre la toma pasan a la nueva; uno en un sitio que la nueva no mide se quita; los de día quedan.
+  const enCintura = { kind: 'POINT', at: { kind: 'TAKE', takeId: 't3' }, siteKey: 'cintura', label: null };
+  const enCadera = { kind: 'POINT', at: { kind: 'TAKE', takeId: 't3' }, siteKey: 'cadera', label: 'X' };
+  const deDia = { kind: 'POINT', at: { kind: 'DAY', date: '2026-12-01' }, label: null };
+  const s = R.figuraConOtraToma(fig, [enCintura, enCadera, deDia], tomas, 't2').senales;
+  assert.deepEqual(s, [{ ...enCintura, at: { kind: 'TAKE', takeId: 't2' } }, deDia]);
+  assert.match(sinComentarios(ARMADO), /const r = figuraConOtraToma\(previa, x\.signals, tomas, nueva\);/);
+});
+
+test('IA-09 · en modo Tramo o Punto, tocar un control o fuera del área de trazado no crea una señal', () => {
+  assert.equal(R.creaUnaSenal(false, 120, 600), true);
+  assert.equal(R.creaUnaSenal(true, 120, 600), false, '«Detalle» o «Quitar este gráfico» hacen lo suyo');
+  assert.equal(R.creaUnaSenal(false, -4, 600), false, 'a la izquierda del área de trazado');
+  assert.equal(R.creaUnaSenal(false, 640, 600), false, 'a la derecha');
+  for (const control of ['button', 'a', 'input', 'select', 'textarea', 'summary']) assert.ok(R.SELECTOR_DE_CONTROLES.split(', ').includes(control), control);
+  const S = sinComentarios(ARMADO);
+  assert.match(S, /e\.target\.closest\(SELECTOR_DE_CONTROLES\) !== null/);
+  assert.match(S, /if \(!p \|\| !creaUnaSenal\(enUnControl, p\.x, p\.ancho\)\) return;/);
+  // Sin días, el teclado tampoco crea señales.
+  assert.equal((S.match(/if \(lleno \|\| sinDias\) return;/g) ?? []).length, 3);
+  // El anuncio lleva la letra de la nueva, con la regla de `conLetras` (las letras siguen de un hallazgo al otro).
+  const h = (n) => ({ title: '', explanation: '', evidence: null, signals: Array.from({ length: n }, () => ({ kind: 'POINT', at: { kind: 'DAY', date: '2026-12-01' }, label: null })) });
+  assert.equal(R.letraDeLaSenalNueva([h(2), h(1)], 1, { kind: 'POINT', at: { kind: 'DAY', date: '2026-12-02' }, label: null }), 'D');
+  assert.equal(R.letraDeLaSenalNueva([h(0)], 0, { kind: 'POINT', at: { kind: 'DAY', date: '2026-12-02' }, label: null }), 'A');
+});
