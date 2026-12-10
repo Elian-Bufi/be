@@ -35,6 +35,7 @@ import { useId, useMemo, useState } from 'react';
 import { CuadroEnfocado } from '../../../../components/cuadro-enfocado';
 import { GraficoDeSemanas } from './grafico-de-semanas';
 import { celdaDeLaSemana, ejerciciosAfectados, vistaPrevia, type EjercicioDeLaFase } from './progresion-del-editor';
+import { NumeroConComa } from '../../../../components/numero-con-coma';
 
 const MODELOS: readonly (ModeloDeProgresion | null)[] = [null, 'LINEAR', 'DOUBLE', 'UNDULATING'];
 const SEMANAS_SI_NO_TIENE = 4;
@@ -308,7 +309,7 @@ export function AsistenteDeProgresion({
               <div className="asistente-de-progresion__fila">
                 <label>
                   Carga +
-                  <input type="number" inputMode="decimal" min={0} max={50} step={0.5} value={regla.loadStep ?? 0} onChange={(e) => cambiar({ loadStep: Math.max(0, Math.min(50, leer(e.target.value, regla.loadStep ?? 0))) })} data-campo="paso-de-carga" />
+                  <NumeroConComa size={5} valor={regla.loadStep ?? 0} alCambiar={(n) => cambiar({ loadStep: Math.max(0, Math.min(50, n)) })} data-campo="paso-de-carga" />
                   <span>{unidadEnTexto} por semana</span>
                 </label>
                 <label>
@@ -331,7 +332,7 @@ export function AsistenteDeProgresion({
                 </label>
                 <label>
                   <span className="visualmente-oculto">Cuánto sube la carga</span>+
-                  <input type="number" inputMode="decimal" min={0} max={50} step={0.5} value={regla.loadStep ?? 0} onChange={(e) => cambiar({ loadStep: Math.max(0, Math.min(50, leer(e.target.value, regla.loadStep ?? 0))) })} data-campo="paso-de-carga" />
+                  <NumeroConComa size={5} valor={regla.loadStep ?? 0} alCambiar={(n) => cambiar({ loadStep: Math.max(0, Math.min(50, n)) })} data-campo="paso-de-carga" />
                   <span>{unidadEnTexto}</span>
                 </label>
               </div>

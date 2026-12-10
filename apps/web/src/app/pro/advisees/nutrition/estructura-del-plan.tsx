@@ -9,11 +9,13 @@
  * - **Las comidas, plegadas,** cada una en un renglón con su cantidad de opciones y sus nombres: plegar no esconde.
  * - **Las opciones, lado a lado y todas a la vista:** se elige una, no son equivalencias y ninguna es la principal.
  * - **Un ítem sin cantidad lo dice.** La nota de un ítem se lee como la lee el asesorado en la APK.
+ * - **La opción de receta muestra su foto, chica** (crítica del 2026-12-10), la misma del editor, si la sección la pasa
+ *   (`fotoDeLaReceta`). Sin foto, el ícono de la receta, como siempre: ningún recuadro vacío.
  * Las reglas (qué día se muestra, qué comidas están abiertas, cómo se dice un ítem) son del dominio
  * (`plan-de-nutricion.ts`), con sus pruebas: acá solo se dibujan.
  */
 import { COPY_DEL_PLAN, COPY_PLANTILLAS, COPY_RECETAS, comidasAbiertas, indicadoDelItem, opcionesEnPalabras, pedidoDeComidas, tituloDeLaOpcion, type VersionDePlan } from '@be/domain';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { EnPartes } from '../../../../components/en-partes';
 import { Icono } from '../../../../components/icono';
 
@@ -58,7 +60,20 @@ export function SelectorDeDiaTipo({ dias, elegido, onElegir }: { dias: readonly 
  * primera); `onPedir` recibe lo que hay que escribir cuando cambia. `nivel` es el del título de cada comida: 3 en la
  * sección «Plan», 4 dentro del detalle de la ficha, que ya tiene su título.
  */
-export function ComidasDelPlan({ dia, pedido, onPedir, nivel = 3 }: { dia: DiaTipo; pedido: string | null; onPedir: (pedido: string | null) => void; nivel?: 3 | 4 }) {
+export function ComidasDelPlan({
+  dia,
+  pedido,
+  onPedir,
+  nivel = 3,
+  fotoDeLaReceta,
+}: {
+  dia: DiaTipo;
+  pedido: string | null;
+  onPedir: (pedido: string | null) => void;
+  nivel?: 3 | 4;
+  /** La foto chica de la receta de una opción, o `null` si no tiene. */
+  fotoDeLaReceta?: (recipeId: string, nombre: string) => ReactNode | null;
+}) {
   const comidas = [...dia.meals].sort((a, b) => a.order - b.order);
   const abiertas = comidasAbiertas(comidas, pedido);
   if (comidas.length === 0) return <p className="nota">{COPY_DEL_PLAN.sinComidas}</p>;
@@ -80,13 +95,25 @@ export function ComidasDelPlan({ dia, pedido, onPedir, nivel = 3 }: { dia: DiaTi
         ) : null}
       </div>
       {comidas.map((m) => (
-        <ComidaDelPlan key={m.mealId} comida={m} abierta={abiertas.has(m.order)} onAlternar={() => alternar(m.order)} nivel={nivel} />
+        <ComidaDelPlan key={m.mealId} comida={m} abierta={abiertas.has(m.order)} onAlternar={() => alternar(m.order)} nivel={nivel} fotoDeLaReceta={fotoDeLaReceta} />
       ))}
     </div>
   );
 }
 
-function ComidaDelPlan({ comida, abierta, onAlternar, nivel }: { comida: Comida; abierta: boolean; onAlternar: () => void; nivel: 3 | 4 }) {
+function ComidaDelPlan({
+  comida,
+  abierta,
+  onAlternar,
+  nivel,
+  fotoDeLaReceta,
+}: {
+  comida: Comida;
+  abierta: boolean;
+  onAlternar: () => void;
+  nivel: 3 | 4;
+  fotoDeLaReceta: ((recipeId: string, nombre: string) => ReactNode | null) | undefined;
+}) {
   const id = useId();
   const opciones = [...comida.options].sort((a, b) => a.order - b.order);
   const Titulo = nivel === 3 ? 'h3' : 'h4';
@@ -115,12 +142,20 @@ function ComidaDelPlan({ comida, abierta, onAlternar, nivel }: { comida: Comida;
             <p className="nota">{COPY_DEL_PLAN.sinOpciones}</p>
           ) : (
             <div className="opciones-del-plan">
-              {opciones.map((o) => (
+              {opciones.map((o) => {
+                const foto = o.recipe && fotoDeLaReceta ? fotoDeLaReceta(o.recipe.recipeId, o.recipe.name) : null;
+                return (
                 <article key={o.optionId} className="opcion-del-plan" data-opcion={o.order}>
                   <TituloDeOpcion className="opcion-del-plan__titulo">{tituloDeLaOpcion(o, opciones.length)}</TituloDeOpcion>
                   {o.recipe ? (
-                    <p className="opcion-del-plan__receta nota">
-                      <Icono nombre="receta" tamano={18} />
+                    <p className={foto ? 'opcion-del-plan__receta opcion-del-plan__receta--con-foto nota' : 'opcion-del-plan__receta nota'}>
+                      {foto ? (
+                        <span className="opcion-del-plan__foto" data-foto-de-la-receta>
+                          {foto}
+                        </span>
+                      ) : (
+                        <Icono nombre="receta" tamano={18} />
+                      )}
                       <span>
                         {/* El separador queda al final del renglón de arriba, nunca al principio del de abajo. */}
                         {COPY_RECETAS.opcionDeReceta(o.recipe.name, o.recipe.versionNumber)}
@@ -148,7 +183,8 @@ function ComidaDelPlan({ comida, abierta, onAlternar, nivel }: { comida: Comida;
                     </ul>
                   )}
                 </article>
-              ))}
+                );
+              })}
             </div>
           )
         ) : null}

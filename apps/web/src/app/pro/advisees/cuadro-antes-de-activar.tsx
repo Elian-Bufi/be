@@ -132,7 +132,7 @@ export function AntesDeActivar({
           <p>
             <strong>{A.faltaParaActivar(faltan.length)}</strong> {faltan.map((f) => f.texto).join(', ')}.{' '}
             {faltan[0]!.clave !== 'cargar' ? (
-              <button type="button" className="boton boton--enlace antes-de-activar__ir-ahi" onClick={() => irA(faltan[0])} data-ir-ahi>
+              <button type="button" className="boton boton--discreto boton--con-flecha antes-de-activar__ir-ahi" onClick={() => irA(faltan[0])} data-ir-ahi>
                 {A.irAhi}
               </button>
             ) : null}

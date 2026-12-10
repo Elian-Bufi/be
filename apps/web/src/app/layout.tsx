@@ -19,6 +19,8 @@ import './pro/advisees/graficos/estilos/resumen-del-area.css';
 // DL-211: los ejemplos de los vacíos y los esqueletos de carga, en su hoja.
 import './ejemplos-y-esqueletos.css';
 import './cuenta-y-roles.css';
+// Crítica del 2026-12-10: los campos decimales, con coma al salir.
+import { ComaDecimalAlSalir } from '../components/coma-decimal';
 
 export const metadata: Metadata = {
   title: 'BE',
@@ -43,6 +45,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <ProveedorDeSesion>{children}</ProveedorDeSesion>
+        <ComaDecimalAlSalir />
       </body>
     </html>
   );

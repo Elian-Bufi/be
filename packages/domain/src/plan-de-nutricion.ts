@@ -68,6 +68,11 @@ export const COPY_DEL_PLAN = {
   ...COPY_DE_VERSIONES,
   diaTipo: 'Día tipo',
   objetivoDelDia: 'Objetivo del día',
+  /**
+   * Pedido del 2026-12-10: el objetivo de kcal y macros es uno solo para todo el plan (la versión del objetivo que cita), no
+   * uno por día tipo. Se dice junto a la tira.
+   */
+  objetivoDeTodoElPlan: (diasTipo: number): string => (diasTipo > 1 ? 'Uno solo para todo el plan: el mismo en todos los días tipo.' : 'Uno solo para todo el plan.'),
   /** El plan cita un objetivo que ya no es el vigente: se muestra el del plan, y se dice. */
   objetivoAnterior: 'Es el objetivo con el que se armó esta versión. Hoy rige uno más nuevo.',
   objetivoYaNoRige: 'Es el objetivo con el que se armó esta versión. Hoy no hay un objetivo vigente.',

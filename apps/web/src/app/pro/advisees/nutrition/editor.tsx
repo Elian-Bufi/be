@@ -97,7 +97,7 @@ import { AntesDeActivar } from '../cuadro-antes-de-activar';
 import { CuadroDelDescarte } from '../cuadro-del-descarte';
 import { CuadroEnfocado } from '../../../../components/cuadro-enfocado';
 import { COPY_ESTACION as CE } from '../estacion/estacion';
-import { COPY_RANGOS, itemsParaElTotal, nombreDeLaComida, nombreDelDiaTipo, rangosDelDia, type ComposicionConocida } from './rangos';
+import { COPY_RANGOS, itemsParaElTotal, nombreDeLaComida, nombreDelDiaTipo, rangoDelDiaEnPalabras, rangosDelDia, type ComposicionConocida } from './rangos';
 import { alQuitarElDia, alQuitarLaComida, alQuitarLaOpcion, COPY_QUITAR } from './quitar-con-contenido';
 import { adaptadaEnPantalla, agregarLaReceta, conLaPorcionArmada, COPY_RECETA_EN_EL_PLAN, COPY_RECETA_NUEVA, OPCION_INICIAL, opcionDeVueltaALaReceta, opcionesConLaReceta, opcionesQueSiguen, type LugarDeLaReceta } from './receta-en-el-plan';
 import { EditorDeReceta } from '../../recipes/editor-de-receta';
@@ -1144,6 +1144,8 @@ export function EditorDeBorrador({
   // ── ED-31 y ED-34: los totales de cada opción y los rangos del día tipo que se mira ─────────────────────────
   const rangos = dia ? rangosDelDia(dia, i, composiciones, nombres, (id, rv) => itemsGuardados(version, id, rv), (rv) => recetas[rv]?.name ?? null) : null;
   const leyendoComposiciones = [...composiciones.values()].filter((c) => c === 'leyendo').length;
+  // Pedido del 2026-12-10: «El día va de X a Y kcal según lo que elija», junto a la tira del objetivo; solo con dato.
+  const rangoDelDiaJuntoAlObjetivo = rangos && rangos.comidas.length > 0 && rangos.dia.energyKcal.tipo === 'rango' ? rangoDelDiaEnPalabras(rangos.dia.energyKcal) : null;
 
   // Una plantilla no guarda recetas (DL-119): con una opción de receta, «Guardar como plantilla» dice por qué no.
   const sinPlantilla = estructura.some((d) => tieneRecetas(d.meals)) ? COPY_RECETAS.recetaEnPlantilla : null;
@@ -1360,6 +1362,9 @@ export function EditorDeBorrador({
               <Icono nombre="objetivo" tamano={18} />
               {COPY_DEL_PLAN.objetivoDelDia}
             </p>
+            <p className="nota plan__objetivo-uno-solo" data-objetivo-de-todo-el-plan>
+              {COPY_DEL_PLAN.objetivoDeTodoElPlan(estructura.length)}
+            </p>
             {/* Los macros ya llegaron con el objetivo: acá no hay una lectura que reintentar. */}
             <TiraDelObjetivo calorias={objetivo.estimatedEnergyRequirement.value} macros={{ estado: 'listos', valor: objetivo.macronutrientDistribution }} onReintentar={() => undefined} />
             {/* NUP-07: las kcal que suman sus gramos, a la vista, y si no coinciden con las indicadas. Un objetivo viejo con
@@ -1369,6 +1374,15 @@ export function EditorDeBorrador({
             <p className="nota" data-version-del-objetivo>
               {COPY_VERSION_DEL_OBJETIVO.versionYFecha(numeroDelObjetivo, fechaDelDia(objetivo.effectiveFrom))}
             </p>
+            {/* Pedido del 2026-12-10: lo que suma el día tipo que se mira, junto al objetivo y no solo en el panel lateral. */}
+            {rangoDelDiaJuntoAlObjetivo ? (
+              <p className="plan__rango-del-dia" data-rango-del-dia-junto-al-objetivo>
+                <Icono nombre="calendario" tamano={15} />
+                <span>
+                  <strong>{nombreDelDia}:</strong> {rangoDelDiaJuntoAlObjetivo}
+                </span>
+              </p>
+            ) : null}
           </div>
         ) : null}
       </div>
