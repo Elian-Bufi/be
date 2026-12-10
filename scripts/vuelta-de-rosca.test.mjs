@@ -1002,6 +1002,8 @@ const OPACO_POR_DECISION = [
   'fila-fija.tsx · fila',
   // Crítica del 2026-12-04: la foto de Perfil se cambia en una hoja desde abajo, opaca como la de «Ver rutina».
   'foto-de-perfil.tsx · hoja',
+  // DL-235: la foto de chequeo grande se abre en una hoja, opaca como la de la foto de Perfil (nada se ve a través).
+  'fotos-de-chequeo.tsx · hoja',
   'historia-anterior.tsx · dialogo',
   'indicadores.tsx · tarjeta',
   // Maqueta aprobada de Nutrición (2026-12-04): las flechas y los puntitos van sobre la foto, opacos como «Ver detalle».

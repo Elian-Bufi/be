@@ -1,0 +1,337 @@
+/*
+ * DL-235 (ratificada por Dirección el 2026-12-10) · ComparadorDeFotos: dos chequeos de una pose, lado a lado o con una cortina (maqueta «Fotos de
+ * chequeo: comparar»). Solo tokens de tokens.css: ningún color escrito acá.
+ */
+.comparador-de-fotos {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.comparador-de-fotos__cabeza {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.comparador-de-fotos__titulos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+.comparador-de-fotos__eyebrow {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.125rem;
+  text-transform: uppercase;
+  color: var(--azul-oscuro);
+}
+
+.comparador-de-fotos__titulo {
+  margin: 0;
+  font-size: 1.75rem;
+  letter-spacing: -0.01em;
+  color: var(--texto);
+}
+
+.comparador-de-fotos__acciones {
+  margin-left: auto;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.comparador-de-fotos__controles {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.comparador-de-fotos__grupo {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 0.625rem;
+}
+
+.comparador-de-fotos__pestana,
+.comparador-de-fotos__opcion {
+  min-height: var(--alto-control, 44px);
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--tenue);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.comparador-de-fotos__pestana[data-elegida='true'] {
+  background: var(--navy);
+  color: var(--boton-texto);
+}
+
+.comparador-de-fotos__opcion[data-elegida='true'] {
+  background: var(--fondo-suave);
+  color: var(--azul-oscuro);
+  box-shadow: inset 0 0 0 1px var(--borde);
+}
+
+.comparador-de-fotos__pestana:focus-visible,
+.comparador-de-fotos__opcion:focus-visible,
+.comparador-de-fotos__chip:focus-visible,
+.comparador-de-fotos__tirador:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.comparador-de-fotos__comparando {
+  margin-left: auto;
+  font-size: 0.875rem;
+  color: var(--tenue);
+}
+
+.comparador-de-fotos__lado-a-lado {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.comparador-de-fotos__cortina {
+  margin: 0;
+}
+
+.comparador-de-fotos__escena {
+  position: relative;
+  border-radius: 0.875rem;
+  overflow: hidden;
+  background: var(--escena);
+  touch-action: none;
+  user-select: none;
+}
+
+.comparador-de-fotos__encima {
+  position: absolute;
+  inset: 0;
+}
+
+.comparador-de-fotos__marco {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: min(60vh, 34rem);
+  min-height: 16rem;
+  background: var(--escena);
+  border-radius: 0.875rem;
+  overflow: hidden;
+}
+
+.comparador-de-fotos__encima .comparador-de-fotos__marco,
+.comparador-de-fotos__escena > .comparador-de-fotos__marco {
+  border-radius: 0;
+}
+
+.comparador-de-fotos__imagen {
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+}
+
+.comparador-de-fotos__retirada {
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 18rem;
+  padding: 1rem 1.25rem;
+  border: 1px dashed var(--borde-control);
+  border-radius: 0.75rem;
+  background: var(--superficie);
+  color: var(--texto);
+  text-align: center;
+}
+
+.comparador-de-fotos__retirada span {
+  color: var(--tenue);
+  font-size: 0.875rem;
+}
+
+.comparador-de-fotos__cargando {
+  align-self: stretch;
+  flex: 1;
+  background: linear-gradient(90deg, var(--escena), var(--figura-cuerpo), var(--escena));
+  background-size: 200% 100%;
+  animation: comparador-de-fotos-carga 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .comparador-de-fotos__cargando {
+    animation: none;
+  }
+}
+
+@keyframes comparador-de-fotos-carga {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.comparador-de-fotos__fecha {
+  position: absolute;
+  top: 0.875rem;
+  left: 0.875rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.comparador-de-fotos__fecha--derecha {
+  left: auto;
+  right: 0.875rem;
+}
+
+.comparador-de-fotos__linea {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  transform: translateX(-50%);
+  background: var(--superficie);
+  box-shadow: 0 0 0 1px var(--borde-control);
+  pointer-events: none;
+}
+
+.comparador-de-fotos__tirador {
+  position: absolute;
+  top: 46%;
+  width: 2.75rem;
+  height: 2.75rem;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--superficie);
+  border-radius: 50%;
+  background: var(--navy);
+  color: var(--boton-texto);
+  cursor: ew-resize;
+}
+
+.comparador-de-fotos__fechas {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 1rem;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 0.75rem;
+}
+
+.comparador-de-fotos__rotulo-de-fechas {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--texto);
+}
+
+.comparador-de-fotos__chips {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.comparador-de-fotos__chip {
+  min-height: var(--alto-control, 44px);
+  padding: 0 0.875rem;
+  border-radius: 999px;
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.comparador-de-fotos__chip[data-elegida='true'] {
+  border: 2px solid var(--azul);
+  background: var(--fondo-suave);
+  color: var(--azul-oscuro);
+}
+
+.comparador-de-fotos__ayuda {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  color: var(--tenue);
+}
+
+.comparador-de-fotos__vacio {
+  margin: 0;
+  color: var(--tenue);
+}
+
+.cuidado-de-las-fotos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.125rem;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 1rem;
+}
+
+.cuidado-de-las-fotos h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--texto);
+}
+
+.cuidado-de-las-fotos ul {
+  margin: 0;
+  padding-left: 1.125rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--tenue);
+}
+
+.fotos-de-chequeo-del-area {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: 2rem;
+  align-items: start;
+}
+
+@media (max-width: 64rem) {
+  .fotos-de-chequeo-del-area {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 40rem) {
+  .comparador-de-fotos__lado-a-lado {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .comparador-de-fotos__comparando,
+  .comparador-de-fotos__ayuda {
+    margin-left: 0;
+  }
+}

@@ -34,6 +34,7 @@ import { INCLUIR_PARTES_DE_COMPONENTE, esToken, itemDeVinculo, registrarEventoDe
 import { puedeActuarComoProfesional } from '../sesion/sesion-de-la-solicitud';
 import { participaciones } from './participacion';
 import { mapearDeAPocos } from '../comun/de-a-pocos';
+import { retirarElPermiso, tomarLasFotos } from '../fotos-de-chequeo/persistencia';
 
 /** Cuántos vínculos de una página se arman a la vez (cada uno, dos o tres consultas). */
 const VINCULOS_A_LA_VEZ = 5;
@@ -344,6 +345,19 @@ export class VinculosService {
         procedencia,
         momento,
       });
+      // DL-235 (revisión del PR 381): el permiso de las fotos de chequeo es del par, no del componente. Cuando no queda
+      // ningún componente vivo del par, se retira en esta misma transacción (una versión RETIRADA, con su procedencia):
+      // con una invitación nueva se vuelve a pedir, y no revive solo. La pausa no lo retira (el PDP ya corta la vista). El
+      // cierre de cuenta lo retira aparte (`retirarLosPermisosPorCierre`). El cerrojo de las fotos va después del del
+      // componente, el mismo orden que una lectura del profesional (el PDP y después las fotos).
+      // Revisión del PR 381: el cerrojo de las fotos se toma **antes** de contar, y se cuenta en una sentencia aparte. Si la
+      // persona termina un área y el profesional otra a la vez, la segunda espera a la primera y, en READ COMMITTED, cuenta
+      // con lo que la primera confirmó: una de las dos ve cero y retira el permiso (sin el cerrojo, las dos contaban uno).
+      if (motivo !== 'CIERRE_DE_CUENTA') {
+        await tomarLasFotos(tx, c.asesoradoId, 'escribir');
+        const vivos = await tx.alcanceDeVinculo.count({ where: { estado: { not: 'FINALIZADO' }, vinculo: { profesionalId: c.profesionalId, asesoradoId: c.asesoradoId } } });
+        if (vivos === 0) await retirarElPermiso(tx, { personaId: c.asesoradoId, profesionalId: c.profesionalId, procedencia, momento });
+      }
     }
   }
 

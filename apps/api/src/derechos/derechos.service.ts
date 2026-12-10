@@ -274,6 +274,13 @@ export class DerechosService {
             { sujetoId: fila.titularId, actorId: actor.identidadId, motivo: 'SUPRESION_DEL_TITULAR', fundamento: '08 §18 y §19 · supresión resuelta a pedido del titular (API-ADM-17; DL-218)', ejecutor: 'API-ADM-17' },
             ctx,
           );
+          // DL-235: y sus fotos de chequeo, de verdad (los bytes; queda el registro de cada una).
+          await this.medios.suprimirFotosDeChequeoDeLaPersona(tx, fila.titularId, {
+            sujetoId: fila.titularId,
+            motivo: 'SUPRESION_DEL_TITULAR',
+            fundamento: '08 §18 y §19 · supresión resuelta a pedido del titular (API-ADM-17; DL-235)',
+            ejecutor: 'API-ADM-17',
+          });
         }
         const cuerpoDeRespuesta = {
           data: {

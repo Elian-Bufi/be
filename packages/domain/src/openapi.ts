@@ -387,6 +387,17 @@ import {
 } from './contratos-catalogo-de-alimentos';
 import { CompartirLoElegidoRequestSchema, DejarDeCompartirUnaCosaRequestSchema, LoElegidoCompartidoResponseSchema, LoQueSePuedeCompartirResponseSchema, UnaCosaRetiradaResponseSchema } from './contratos-compartir';
 import {
+  ChequeoBorradoResponseSchema,
+  ChequeoGuardadoResponseSchema,
+  ChequeosDeLaPersonaResponseSchema,
+  FotoDeChequeoBorradaResponseSchema,
+  FotosParaElProfesionalResponseSchema,
+  GuardarChequeoRequestSchema,
+  MisFotosDeChequeoResponseSchema,
+} from './contratos-fotos-de-chequeo';
+import { LIMITES_DE_FOTOS_DE_CHEQUEO } from './fotos-de-chequeo';
+import { CAPACIDAD_FOTOS_DE_CHEQUEO } from './compatibilidad-de-clientes';
+import {
   AsociarImagenDeEjercicioRequestSchema,
   EjercicioPropioResponseSchema,
   ListaDeEjerciciosPropiosResponseSchema,
@@ -423,7 +434,7 @@ import {
 } from './contratos-ejercicios-de-administracion';
 import { EsfuerzoDeLaSesionResponseSchema, EsfuerzosDeLaSesionResponseSchema, RegistrarEsfuerzoDeLaSesionRequestSchema } from './esfuerzo-de-la-sesion';
 import { CambiarClasificacionDeEjercicioRequestSchema, ClasificacionDeEjercicioPropioResponseSchema } from './clasificacion-de-ejercicios';
-import { HEADER_DE_CAPACIDADES } from './compatibilidad-de-clientes';
+import { HEADER_DE_CAPACIDADES, LARGO_MAXIMO_DE_LA_CABECERA } from './compatibilidad-de-clientes';
 import {
   BusquedaEnLineaDeTiempoRequestSchema,
   CrearVistaRequestSchema,
@@ -4147,7 +4158,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'get',
     ruta: '/me/sharing-proposal',
     resumen:
-      'Lo que la persona puede compartir y lo que ya comparte, cada cosa con su clave, si está dada (y desde cuándo), si se puede dar ahora, si la pantalla única la trae marcada y el texto que se acepta: el tratamiento de sus datos de salud (A3), la autorización de acceso a cada área (B2, con el aviso del perfil del profesional), el resumen y el plan vigente de cada área para cada uno de sus otros profesionales (el resumen solo, en Antropometría), la historia anterior de un área (solo si antes hubo otro profesional en ella) y los hábitos (si ya los comparte o tiene hábitos). Lo que nunca decidió va marcado; lo que retiró antes, no. Con relationshipId, solo lo que toca a ese componente de vínculo (la pantalla al aceptarlo): lo de las otras áreas para ese profesional y lo de su área para los demás; uno terminado no tiene nada para dar. La versión (version) va en API-CMP-02. Los textos son los vigentes, con su hash; algunos son propuestas (PENDING_APPROVAL). No pide el A3: retirar tiene que poder hacerse siempre. Un componente ajeno o inexistente, 404.',
+      `Lo que la persona puede compartir y lo que ya comparte, cada cosa con su clave, si está dada (y desde cuándo), si se puede dar ahora, si la pantalla única la trae marcada y el texto que se acepta: el tratamiento de sus datos de salud (A3), la autorización de acceso a cada área (B2, con el aviso del perfil del profesional), el resumen y el plan vigente de cada área para cada uno de sus otros profesionales (el resumen solo, en Antropometría), la historia anterior de un área (solo si antes hubo otro profesional en ella) y los hábitos (si ya los comparte o tiene hábitos). Lo que nunca decidió va marcado; lo que retiró antes, no. Con relationshipId, solo lo que toca a ese componente de vínculo (la pantalla al aceptarlo): lo de las otras áreas para ese profesional y lo de su área para los demás; uno terminado no tiene nada para dar. La versión (version) va en API-CMP-02. Los textos son los vigentes, con su hash; algunos son propuestas (PENDING_APPROVAL). No pide el A3: retirar tiene que poder hacerse siempre. Un componente ajeno o inexistente, 404. DL-235 (ratificada por Dirección el 2026-12-10): con la función de las fotos de chequeo prendida (BE_FOTOS_DE_CHEQUEO) y a un cliente que declara la capacidad ${CAPACIDAD_FOTOS_DE_CHEQUEO}, suma por profesional las fotos de chequeo (CHECK_IN_PHOTOS), con su permiso y su texto propios: pide el A3 y nunca va marcado, ni siquiera al aceptar el vínculo. A quien no declara la capacidad, nada cambia (tampoco la versión).`,
     autenticacion: 'SESSION',
     idempotencia: false,
     query: [{ nombre: 'relationshipId', descripcion: 'El componente de vínculo de la pantalla al aceptarlo (o al revisarlo desde el vínculo). Sin él, todo.', schema: { type: 'string', format: 'uuid' } }],
@@ -4160,7 +4171,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'post',
     ruta: '/me/sharing-choices',
     resumen:
-      'Un toque escribe todo lo elegido, en una sola transacción (todo o nada): el A3, el B2 de cada área, lo de otras áreas, los hábitos y la historia anterior, cada acto con su texto, su versión, su hecho y su fila de auditoría, como lo dejaría su operación de siempre, y solo lo elegido (no extiende en silencio lo que ya se compartía). Lleva la versión que se vio (si algo cambió, 409 VERSION_CONFLICT), los textos mostrados (uno que no es el vigente, 409 CONSENT_VERSION_STALE; si falta el de algo elegido, 422 SHARING_TEXT_REQUIRED) y las claves de API-CMP-01 (una que hoy no se puede dar —ya dada, ajena o inexistente, lo mismo—, 422 SHARING_CHOICE_NOT_AVAILABLE con un issue por cada una). Lo de otras áreas, la historia anterior y los hábitos piden el A3 vigente o elegido en el mismo toque (si no, 403). Acepta los pedidos pendientes de quienes pasan a ver lo pedido. Un componente ajeno o inexistente en relationshipId, 404.',
+      'Un toque escribe todo lo elegido, en una sola transacción (todo o nada): el A3, el B2 de cada área, lo de otras áreas, los hábitos y la historia anterior, cada acto con su texto, su versión, su hecho y su fila de auditoría, como lo dejaría su operación de siempre, y solo lo elegido (no extiende en silencio lo que ya se compartía). Lleva la versión que se vio (si algo cambió, 409 VERSION_CONFLICT), los textos mostrados (uno que no es el vigente, 409 CONSENT_VERSION_STALE; si falta el de algo elegido, 422 SHARING_TEXT_REQUIRED) y las claves de API-CMP-01 (una que hoy no se puede dar —ya dada, ajena o inexistente, lo mismo—, 422 SHARING_CHOICE_NOT_AVAILABLE con un issue por cada una). Lo de otras áreas, la historia anterior y los hábitos piden el A3 vigente o elegido en el mismo toque (si no, 403). Acepta los pedidos pendientes de quienes pasan a ver lo pedido. Un componente ajeno o inexistente en relationshipId, 404. DL-235 (ratificada por Dirección el 2026-12-10): dar las fotos de chequeo a un profesional (CHECK_IN_PHOTOS:…) agrega una versión ACTIVA de su permiso propio, con el texto aceptado y su hash, y también pide el A3.',
     autenticacion: 'SESSION',
     idempotencia: true,
     request: CompartirLoElegidoRequestSchema,
@@ -4178,20 +4189,20 @@ const DEFINIDAS: readonly Operacion[] = [
       schema: z.object({ issues: z.array(z.object({ code: z.literal('SHARING_CHOICE_NOT_AVAILABLE'), path: z.string() })).min(1) }),
       descripcion: 'details.issues trae un issue por cada cosa elegida que hoy no se puede dar (ya está dada, no existe o es ajena: lo mismo), con path choices[i]. SHARING_TEXT_REQUIRED trae el issue con path acceptedTextIds.',
     },
-    fuente: 'DL-176 · WP-COMPARTIR (CMP-D1 a CMP-D8) · Ley 25.326 art. 5 · 08 §12.2 y C-12 · 09v7 T18 · DL-115 · DL-163 D-13 · DL-165 D-9 y D-25 · DL-175 · TB-56',
+    fuente: 'DL-176 · WP-COMPARTIR (CMP-D1 a CMP-D8) · Ley 25.326 art. 5 · 08 §12.2 y C-12 · 09v7 T18 · DL-115 · DL-163 D-13 · DL-165 D-9 y D-25 · DL-175 · TB-56 · DL-235',
   },
   {
     id: 'API-CMP-03',
     metodo: 'post',
     ruta: '/me/sharing-choices/withdrawal',
     resumen:
-      'La persona deja de compartir una cosa desde ese momento (RNF-PRI-002): lo de un área con un profesional (SUMMARY:…) o sus hábitos con uno (HABITS:…). Es una versión nueva de esa autorización que ya no lo nombra (si no queda nadie, retirada), con la hora de la base tomado el cerrojo; nunca se borra nada. No pide el A3 ni la versión vista. Si ya no se compartía, responde 200 con withdrawn: false, sin escribir. El A3, el B2 y la historia anterior se retiran con su operación de siempre (API-CON-08, API-CON-04 y API-HIA-03). Un profesional que nunca acompañó a la persona (ajeno o inexistente), 404.',
+      'La persona deja de compartir una cosa desde ese momento (RNF-PRI-002): lo de un área con un profesional (SUMMARY:…), sus hábitos con uno (HABITS:…) o, DL-235, sus fotos de chequeo con uno (CHECK_IN_PHOTOS:…: desde ese momento ese profesional no ve ninguna, y las rutas que ya tenía vencen a los 15 minutos como máximo). Es una versión nueva de esa autorización que ya no lo nombra (si no queda nadie, retirada), con la hora de la base tomado el cerrojo; nunca se borra nada. No pide el A3 ni la versión vista. Si ya no se compartía, responde 200 con withdrawn: false, sin escribir. El A3, el B2 y la historia anterior se retiran con su operación de siempre (API-CON-08, API-CON-04 y API-HIA-03). Un profesional que nunca acompañó a la persona (ajeno o inexistente), 404.',
     autenticacion: 'SESSION',
     idempotencia: true,
     request: DejarDeCompartirUnaCosaRequestSchema,
     exitos: [{ status: 200, schema: UnaCosaRetiradaResponseSchema }],
     errores: { ...ESCRITURA_REVELABLE, 409: ['IDEMPOTENCY_KEY_REUSED'] },
-    fuente: 'DL-176 · WP-COMPARTIR (CMP-D9) · RNF-PRI-002 · 08 §13 · DL-163 D-13 · DL-165 D-9',
+    fuente: 'DL-176 · WP-COMPARTIR (CMP-D9) · RNF-PRI-002 · 08 §13 · DL-163 D-13 · DL-165 D-9 · DL-235',
   },
   // ─── WP-NUTRICION-RECETAS · REC: recetas del profesional (DL-119) ────────────────────────────────
   {
@@ -4328,7 +4339,7 @@ const DEFINIDAS: readonly Operacion[] = [
     id: 'API-MED-01',
     metodo: 'post',
     ruta: '/me/media/upload-intents',
-    resumen: `Intención de subida: finalidad, tipo y bytes declarados. Crea el medio pendiente y devuelve una ruta firmada de subida que vence a los ${LIMITES_DE_MEDIO.vigenciaDeSubidaSegundos / 60} minutos. RECIPE_REFERENCE: un profesional de Nutrición verificado y habilitado; EXERCISE_REFERENCE: uno de Entrenamiento verificado y habilitado, con autoría declarada; MEAL_EVIDENCE: un asesorado con A3 vigente, siempre PERSON_PROVIDED; PROFILE_PHOTO (DL-219): cualquier cuenta, para su propia foto de perfil, siempre PERSON_PROVIDED y sin autoría; con la exigencia de EVIDENCIA_VISUAL activa, además, con un plan de Nutrición vigente y el acto de ese vínculo vigente (si falta, 403 VISUAL_EVIDENCE_ACT_REQUIRED con el vínculo y la versión a mostrar). Crear la intención no es subir.`,
+    resumen: `Intención de subida: finalidad, tipo y bytes declarados. Crea el medio pendiente y devuelve una ruta firmada de subida que vence a los ${LIMITES_DE_MEDIO.vigenciaDeSubidaSegundos / 60} minutos. RECIPE_REFERENCE: un profesional de Nutrición verificado y habilitado; EXERCISE_REFERENCE: uno de Entrenamiento verificado y habilitado, con autoría declarada; MEAL_EVIDENCE: un asesorado con A3 vigente, siempre PERSON_PROVIDED; PROFILE_PHOTO (DL-219): cualquier cuenta, para su propia foto de perfil, siempre PERSON_PROVIDED y sin autoría; CHECK_IN_PHOTO (DL-235, ratificada por Dirección el 2026-12-10): una foto de chequeo de la persona, solo con la función prendida (si no, el mismo 400 INVALID_REQUEST de una finalidad desconocida, con el issue INVALID_VALUE en purpose) y su A3 vigente (si no, 403), siempre PERSON_PROVIDED y sin autoría, que se guarda en WebP con su miniatura como la foto de una comida y se agrupa en un chequeo con API-FCH-02; con la exigencia de EVIDENCIA_VISUAL activa, además, con un plan de Nutrición vigente y el acto de ese vínculo vigente (si falta, 403 VISUAL_EVIDENCE_ACT_REQUIRED con el vínculo y la versión a mostrar). Crear la intención no es subir.`,
     autenticacion: 'SESSION',
     idempotencia: true,
     request: IntencionDeSubidaRequestSchema,
@@ -4345,7 +4356,7 @@ const DEFINIDAS: readonly Operacion[] = [
       schema: DetalleDeEvidenciaVisualRequeridaSchema,
       descripcion: 'el vínculo de Nutrición del plan vigente y la versión del texto a mostrar antes de registrar el acto (API-EVI-01 y 02). ACTION_FORBIDDEN no trae details.',
     },
-    fuente: '09v12 §24 · 09v8 API-PRO-04 · 08 §21 · 08:395 · DEUDA_LEGAJO DL-120, DL-125 y DL-219',
+    fuente: '09v12 §24 · 09v8 API-PRO-04 · 08 §21 · 08:395 · DEUDA_LEGAJO DL-120, DL-125, DL-219 y DL-235',
   },
   {
     id: 'API-MED-02',
@@ -4363,13 +4374,13 @@ const DEFINIDAS: readonly Operacion[] = [
     id: 'API-MED-03',
     metodo: 'get',
     ruta: '/media/{mediaId}/access',
-    resumen: `Ruta temporal de lectura de un medio disponible, que vence en ${LIMITES_DE_MEDIO.vigenciaDeLecturaSegundos / 60} minutos como máximo. Decide el PDP: la imagen de una receta, su profesional y el asesorado con un plan que la ofrece; la de un ejercicio, su profesional y el asesorado con un plan activado de ese profesional que lo incluye, con acceso de Entrenamiento vigente; la foto de una comida, su titular y el profesional del plan con vínculo, B2 y A3 vigentes y, con la exigencia de EVIDENCIA_VISUAL activa, el acto de ese vínculo vigente. DL-191: la imagen de una receta del Recetario de BE la lee además cualquier profesional de Nutrición verificado y habilitado, con una ruta que vale de 6 a 7 horas y se puede guardar en el navegador (no es un dato de nadie). variant (opcional) pide la miniatura (thumbnail, ${LIMITES_DE_MEDIO.ladoDeLaMiniatura} px) o la grande (large, ${LIMITES_DE_MEDIO.ladoDeLaGrande} px) de la imagen de una receta, en WebP; en un medio de antes se generan la primera vez. Sin variant, lo guardado, como siempre (la APK publicada no la manda). Desde el 2026-12-02 la miniatura es de cualquier finalidad (la foto de una comida, la imagen de un ejercicio); en ellas, large es lo guardado. DL-218: el certificado de un pedido para ser profesional, solo quien lo subió (Administración lo abre con API-SPR-07). Cada acceso queda auditado. Lo ajeno o inexistente: 404.`,
+    resumen: `Ruta temporal de lectura de un medio disponible, que vence en ${LIMITES_DE_MEDIO.vigenciaDeLecturaSegundos / 60} minutos como máximo. Decide el PDP: la imagen de una receta, su profesional y el asesorado con un plan que la ofrece; la de un ejercicio, su profesional y el asesorado con un plan activado de ese profesional que lo incluye, con acceso de Entrenamiento vigente; la foto de una comida, su titular y el profesional del plan con vínculo, B2 y A3 vigentes y, con la exigencia de EVIDENCIA_VISUAL activa, el acto de ese vínculo vigente. DL-191: la imagen de una receta del Recetario de BE la lee además cualquier profesional de Nutrición verificado y habilitado, con una ruta que vale de 6 a 7 horas y se puede guardar en el navegador (no es un dato de nadie). variant (opcional) pide la miniatura (thumbnail, ${LIMITES_DE_MEDIO.ladoDeLaMiniatura} px) o la grande (large, ${LIMITES_DE_MEDIO.ladoDeLaGrande} px) de la imagen de una receta, en WebP; en un medio de antes se generan la primera vez. Sin variant, lo guardado, como siempre (la APK publicada no la manda). Desde el 2026-12-02 la miniatura es de cualquier finalidad (la foto de una comida, la imagen de un ejercicio); en ellas, large es lo guardado. DL-218: el certificado de un pedido para ser profesional, solo quien lo subió (Administración lo abre con API-SPR-07). DL-235: una foto de chequeo, solo su titular con su A3 vigente; un profesional la ve solo por API-FCH-06, con el permiso propio de las fotos. Cada acceso queda auditado. Lo ajeno o inexistente: 404.`,
     autenticacion: 'SESSION',
     idempotencia: false,
     query: [{ nombre: 'variant', descripcion: 'thumbnail o large (DL-191). Sin variant, lo guardado.', schema: { type: 'string', enum: [...VarianteDeMedioSchema.options] } }],
     exitos: [{ status: 200, schema: AccesoAMedioResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
-    fuente: '09v12 §24 · 08 §21 · 08:395 · DEUDA_LEGAJO DL-120 y DL-125',
+    fuente: '09v12 §24 · 08 §21 · 08:395 · DEUDA_LEGAJO DL-120, DL-125 y DL-235',
   },
   {
     id: 'API-MED-04',
@@ -6058,6 +6069,91 @@ const DEFINIDAS: readonly Operacion[] = [
     errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'] },
     fuente: 'DL-218 (decisión de Dirección del 2026-12-03), sobre el pedido de DL-210 · 09v8 «Admin verificación reads · Audit REQUIRED» · 08 §21 · ID propio de BE (familia SPR)',
   },
+  // ─── DL-235 (ratificada por Dirección el 2026-12-10; la función, aprobada el 2026-12-07): las fotos de chequeo. Familia propia de BE (FCH): el
+  // 09 no la tiene. Subir cada foto es MED (API-MED-01 con CHECK_IN_PHOTO y API-MED-02); quién la ve, el permiso propio de
+  // las fotos (CMP, CHECK_IN_PHOTOS) y el PDP. Con la función apagada (BE_FOTOS_DE_CHEQUEO), las seis son el 404. ───
+  {
+    id: 'API-FCH-01',
+    metodo: 'get',
+    ruta: '/me/check-in-photos',
+    resumen: `Los chequeos de la persona, del más nuevo al más viejo (hasta ${LIMITES_DE_FOTOS_DE_CHEQUEO.chequeosPorLectura}): la fecha, cuándo se guardó y cada foto que queda (frente, perfil o espalda), con dos rutas firmadas de API-MED-04 (la grande y la miniatura, en WebP) que vencen en ${LIMITES_DE_MEDIO.vigenciaDeLecturaSegundos / 60} minutos, sin caché; cada foto servida queda en la auditoría. Suma el «hoy» de la persona y los profesionales con los que hoy las comparte (el permiso propio activo, con el vínculo vigente), con desde cuándo. Sin el A3 vigente, 403 (08:406). Con la función apagada, 404.`,
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: MisFotosDeChequeoResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'DL-235 (ratificada por Dirección el 2026-12-10; RF-INF-09, RNF-INF-05) · DL-120 · 08 §21 · 08:406 · ID propio de BE (familia FCH)',
+  },
+  {
+    id: 'API-FCH-02',
+    metodo: 'post',
+    ruta: '/me/check-in-photos',
+    resumen: `La persona guarda un chequeo: la fecha (takenOn, de hoy hasta ${LIMITES_DE_FOTOS_DE_CHEQUEO.diasHaciaAtras} días atrás; si no, 422 VALIDATION_FAILED con CHECK_IN_DATE_IN_THE_FUTURE o CHECK_IN_DATE_TOO_OLD) y de una a ${LIMITES_DE_FOTOS_DE_CHEQUEO.fotosPorChequeo} fotos, una por pose (FRONT, SIDE, BACK; repetida, CHECK_IN_POSE_REPEATED). Cada foto es un medio ya subido (API-MED-01 con CHECK_IN_PHOTO y API-MED-02), propio, disponible, de esa finalidad y que ningún otro chequeo usa (si no, MEDIA_REFERENCE_INVALID o MEDIA_REFERENCE_REPEATED). Responde el chequeo con las rutas de sus fotos. Solo se agrega; no avisa a nadie (ningún aviso ni correo lleva una foto). Sin el A3 vigente, 403. Con la función apagada, 404.`,
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: GuardarChequeoRequestSchema,
+    exitos: [{ status: 201, schema: ChequeoGuardadoResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED'], 422: ['VALIDATION_FAILED'] },
+    fuente: 'DL-235 (ratificada por Dirección el 2026-12-10; RF-INF-09) · DL-120 · 08 §29 (solo agregar) · ID propio de BE (familia FCH)',
+  },
+  {
+    id: 'API-FCH-03',
+    metodo: 'delete',
+    ruta: '/me/check-in-photos/{checkInId}',
+    resumen:
+      'La persona borra un chequeo entero: cada foto se suprime (se borran de verdad sus bytes, su miniatura y cualquier original; queda el registro de la supresión) y el chequeo deja de listarse. Una ruta firmada que ya se había dado deja de servir en el acto. Una revisión que usó una de esas fotos la ve como WITHDRAWN («foto retirada», API-FCH-06). Borrar dos veces responde lo mismo, con deletedPhotos 0. No pide el A3: borrar lo propio siempre se puede (08:451). Ajeno o inexistente, 404. Con la función apagada, 404.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    exitos: [{ status: 200, schema: ChequeoBorradoResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED'] },
+    fuente: 'DL-235 (ratificada por Dirección el 2026-12-10; RN-INF-06, RNF-INF-04) · 08:451 · 08 §18 · Ley 25.326 art. 16 · ID propio de BE (familia FCH)',
+  },
+  {
+    id: 'API-FCH-04',
+    metodo: 'delete',
+    ruta: '/me/check-in-photos/{checkInId}/photos/{photoId}',
+    resumen:
+      'La persona borra una foto de un chequeo, como API-FCH-03 pero de a una: se borran sus bytes, queda el registro de la supresión y la foto pasa a WITHDRAWN. Si era la última del chequeo, el chequeo deja de listarse (checkInDeleted). Borrar dos veces responde lo mismo. No pide el A3. Ajena o inexistente, 404. Con la función apagada, 404.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    exitos: [{ status: 200, schema: FotoDeChequeoBorradaResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED'] },
+    fuente: 'DL-235 (ratificada por Dirección el 2026-12-10; RN-INF-06, RNF-INF-04) · 08:451 · 08 §18 · ID propio de BE (familia FCH)',
+  },
+  {
+    id: 'API-FCH-05',
+    metodo: 'get',
+    ruta: '/advisees/{adviseeId}/check-in-photos',
+    resumen:
+      'Los chequeos que el profesional puede comparar: la persona le dio el permiso propio de las fotos (CHECK_IN_PHOTOS, API-CMP-02) y no lo retiró, y el PDP lo deja hoy en algún área (vínculo aceptado, ni en pausa ni terminado, con su B2, las cuentas y el A3 de la persona). Si no, el 404 de lo inexistente: no se entera de que hay fotos. Devuelve desde cuándo se las comparte y cada chequeo con fotos, del más viejo al más nuevo, con su fecha y sus poses, sin imágenes (esas, con API-FCH-06). Cada decisión del PDP y la lectura quedan registradas. Con la función apagada, o un profesional sin la función, 404.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: ChequeosDeLaPersonaResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'DL-235 (ratificada por Dirección el 2026-12-10; RF-INF-08, RN-INF-04, RN-INF-06) · DL-176 · 08 §11, §19.7 · ID propio de BE (familia FCH)',
+  },
+  {
+    id: 'API-FCH-06',
+    metodo: 'get',
+    ruta: '/advisees/{adviseeId}/check-in-photos/access',
+    resumen: `Las fotos que el profesional va a mirar (photoIds, de 1 a ${LIMITES_DE_FOTOS_DE_CHEQUEO.fotosPorAcceso}, separadas por comas), con la misma regla que API-FCH-05: cada una disponible trae su pose, su fecha y dos rutas de API-FCH-07 (la grande y la miniatura) que vencen en ${LIMITES_DE_MEDIO.vigenciaDeLecturaSegundos / 60} minutos y no son al portador (son de este profesional, opacas, y se sirven con su sesión), y queda en la auditoría, una por foto. Una foto borrada por la persona, de otra persona o inexistente viene como WITHDRAWN («foto retirada»), sin más datos: nunca se reemplaza por otra (RN-INF-04). Sin el permiso de las fotos (o retirado), el 404 de lo inexistente. Con la función apagada, 404.`,
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    query: [{ nombre: 'photoIds', descripcion: `Identificadores de fotos separados por comas, de 1 a ${LIMITES_DE_FOTOS_DE_CHEQUEO.fotosPorAcceso}.`, schema: { type: 'string' }, obligatorio: true }],
+    exitos: [{ status: 200, schema: FotosParaElProfesionalResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'DL-235 (ratificada por Dirección el 2026-12-10; RF-INF-08, RN-INF-04, RN-INF-06, RNF-INF-05) · DL-120 · 08 §21 · ID propio de BE (familia FCH)',
+  },
+  {
+    id: 'API-FCH-07',
+    metodo: 'get',
+    ruta: '/advisees/{adviseeId}/check-in-photos/content/{token}',
+    resumen: `Los bytes de una foto que el profesional mira (WebP; la miniatura o la grande), por una ruta de API-FCH-06. No es al portador (revisión del PR 381, regla 6: dejar de compartir corta en el acto): la ruta es opaca, lleva quién la pidió, de quién y qué foto, vence en ${LIMITES_DE_MEDIO.vigenciaDeLecturaSegundos / 60} minutos, y servirla exige la sesión de ese mismo profesional y vuelve a decidir el acceso (el interruptor, el PDP y el permiso propio ACTIVO): un retiro, una pausa, el fin del vínculo o un borrado cortan la próxima entrega aunque la ruta no haya vencido. Cada entrega queda en la auditoría. Sin caché (no-store). Vencida, alterada, de otro profesional, sin acceso o de una foto borrada: el 404 de lo inexistente.`,
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, binario: ['image/webp', 'image/jpeg'] }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'DL-235 (revisión del PR 381; RN-INF-06, RNF-INF-05) · DL-120 · 08 §21 · ID propio de BE (familia FCH)',
+  },
   // ─── DL-236 (WP-INFORME-REVISION): la familia INF, el informe de revisión ───────────────────────
   {
     id: 'API-INF-01',
@@ -6253,6 +6349,12 @@ const LECTURAS_PROTEGIDAS: ReadonlySet<string> = new Set([
   'API-DIA-03',
   // DL-210: los pedidos para ser profesional, en Administración (como API-ADM-10).
   'API-SPR-03',
+  // DL-235: las fotos de chequeo, de la persona y del profesional.
+  'API-FCH-01',
+  'API-FCH-05',
+  'API-FCH-06',
+  // Revisión del PR 381: cada entrega de una foto también descuenta del límite.
+  'API-FCH-07',
 ]);
 // API-MED-02 escribe sin Idempotency-Key: la ruta firmada identifica la subida, y repetirla responde el mismo medio.
 // API-TIE-01 tampoco: cada evento trae su identificador, y repetirlo responde lo mismo sin sumar.
@@ -6305,7 +6407,7 @@ export function documentoOpenApi(): Record<string, unknown> {
       required: false,
       description:
         'Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.',
-      schema: { type: 'string', maxLength: 256 },
+      schema: { type: 'string', maxLength: LARGO_MAXIMO_DE_LA_CABECERA },
     });
     const respuestas: Record<string, unknown> = {};
     for (const exito of op.exitos) {

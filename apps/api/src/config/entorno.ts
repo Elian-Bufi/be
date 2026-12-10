@@ -96,6 +96,16 @@ export interface Entorno {
    */
   readonly evidenciaVisualExigida: boolean;
   /**
+   * DL-235 (ratificada por Dirección el 2026-12-10) · el interruptor de las fotos de chequeo, por entorno y por profesional:
+   * - `BE_FOTOS_DE_CHEQUEO` (`true` o `false`; sin valor, `false`): apagada, la familia FCH responde el 404 de lo
+   *   inexistente, API-MED-01 no acepta la finalidad CHECK_IN_PHOTO y API-CMP-01 no lista el permiso de las fotos: nada
+   *   nuevo se ve;
+   * - `BE_FOTOS_DE_CHEQUEO_PROFESIONALES` (identidades separadas por comas; sin valor, todos): con la función prendida, a qué
+   *   profesionales se les puede compartir. A uno que no está, la persona no se las puede dar, y él no las ve (404).
+   * Ausente (un entorno armado a mano, como las pruebas), apagada.
+   */
+  readonly fotosDeChequeo?: InterruptorDeFotosDeChequeo;
+  /**
    * WP-NOVEDADES-Y-AVISOS (DL-133) · el canal de los avisos push (RF-062). `expo` (`BE_AVISOS_PUSH`) los envía por Expo
    * Push (`EXPO_PUSH_URL`, por defecto https://exp.host; `EXPO_ACCESS_TOKEN`, opcional, si el proyecto de Expo exige la
    * seguridad reforzada de los avisos). Sin valor, `desactivado`: las novedades se guardan igual y no sale ningún aviso
@@ -195,6 +205,41 @@ export type CanalDeAvisos = (typeof CANALES_DE_AVISOS)[number];
 
 export const ALMACENES_DE_MEDIOS = ['postgres'] as const;
 export type AlmacenDeMediosConfigurado = (typeof ALMACENES_DE_MEDIOS)[number];
+
+/** DL-235 · el interruptor de las fotos de chequeo. `profesionales` en `null`: todos. */
+export interface InterruptorDeFotosDeChequeo {
+  readonly activas: boolean;
+  readonly profesionales: ReadonlySet<string> | null;
+}
+
+/** DL-235 · apagadas: lo que vale sin configuración. */
+export const FOTOS_DE_CHEQUEO_APAGADAS: InterruptorDeFotosDeChequeo = { activas: false, profesionales: null };
+
+/** DL-235 · el interruptor de un entorno, apagado si no lo dice. */
+export const fotosDeChequeoDe = (entorno: Pick<Entorno, 'fotosDeChequeo'>): InterruptorDeFotosDeChequeo => entorno.fotosDeChequeo ?? FOTOS_DE_CHEQUEO_APAGADAS;
+
+/** DL-235 · si un profesional tiene la función: prendida, y en la lista (o sin lista). */
+export const fotosDeChequeoParaElProfesional = (entorno: Pick<Entorno, 'fotosDeChequeo'>, profesionalId: string): boolean => {
+  const f = fotosDeChequeoDe(entorno);
+  return f.activas && (f.profesionales === null || f.profesionales.has(profesionalId.toLowerCase()));
+};
+
+const UUID_DE_IDENTIDAD = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** DL-235 · `BE_FOTOS_DE_CHEQUEO` y `BE_FOTOS_DE_CHEQUEO_PROFESIONALES`. Ningún valor se repite en un error. */
+function leerFotosDeChequeo(env: NodeJS.ProcessEnv, errores: string[]): InterruptorDeFotosDeChequeo {
+  const activas = (env.BE_FOTOS_DE_CHEQUEO ?? '').trim() || 'false';
+  if (activas !== 'true' && activas !== 'false') {
+    errores.push('BE_FOTOS_DE_CHEQUEO solo admite «true» o «false» (DL-235)');
+    return FOTOS_DE_CHEQUEO_APAGADAS;
+  }
+  const lista = (env.BE_FOTOS_DE_CHEQUEO_PROFESIONALES ?? '').split(',').map((x) => x.trim()).filter((x) => x.length > 0);
+  if (lista.some((x) => !UUID_DE_IDENTIDAD.test(x))) {
+    errores.push('BE_FOTOS_DE_CHEQUEO_PROFESIONALES lleva identidades separadas por comas (DL-235)');
+    return FOTOS_DE_CHEQUEO_APAGADAS;
+  }
+  return { activas: activas === 'true', profesionales: lista.length > 0 ? new Set(lista.map((x) => x.toLowerCase())) : null };
+}
 
 export interface ProveedoresExternos {
   /** Origen https de Open Food Facts, sin ruta. Por defecto, el público. */
@@ -322,6 +367,8 @@ export function leerEntorno(env: NodeJS.ProcessEnv = process.env): Entorno {
   // DL-125: solo `true` o `false`; sin valor, `false`. Otro valor no se interpreta.
   const exigida = (env.BE_EVIDENCIA_VISUAL_EXIGIDA ?? '').trim() || 'false';
   if (exigida !== 'true' && exigida !== 'false') errores.push('BE_EVIDENCIA_VISUAL_EXIGIDA solo admite «true» o «false» (DL-125)');
+  // DL-235: el interruptor de las fotos de chequeo; sin valor, apagado.
+  const fotosDeChequeo = leerFotosDeChequeo(env, errores);
 
   // DL-133: el canal de los avisos y el secreto de la tarea programada. Ningún valor se imprime.
   const canal = (env.BE_AVISOS_PUSH ?? '').trim() || 'desactivado';
@@ -380,6 +427,7 @@ export function leerEntorno(env: NodeJS.ProcessEnv = process.env): Entorno {
     proveedores,
     mediosAlmacen: almacen as AlmacenDeMediosConfigurado,
     evidenciaVisualExigida: exigida === 'true',
+    fotosDeChequeo,
     avisos: { canal: canal as CanalDeAvisos, expoUrl, expoToken, presupuestoMs: PRESUPUESTO_DEL_PROVEEDOR_MS },
     secretoDeTareas,
     google: { clientIds: [...new Set(clientIds)], jwksUrl, presupuestoMs: PRESUPUESTO_DEL_PROVEEDOR_MS },

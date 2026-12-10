@@ -1,0 +1,130 @@
+/**
+ * DL-235 (ratificada por Dirección el 2026-12-10) · las fotos de chequeo en la APK: la lógica pura (`fotos-de-chequeo-en-el-telefono.ts`) y, leyendo
+ * el código, que la pantalla y «Quién ve qué» la usan con TalkBack, botones grandes y los colores del tema.
+ *
+ * Mutaciones que estas pruebas ponen en rojo: mandar un chequeo con una foto sin subir, dejar elegir una fecha futura,
+ * marcar las fotos en la pantalla única al aceptar el vínculo, no declarar la capacidad, perder el texto entero antes de
+ * compartirlas.
+ *
+ * Uso: cd apps/mobile && npx jest src/fotos-de-chequeo-en-el-telefono.test.ts --runInBand (después de construir @be/domain).
+ */
+import { describe, expect, test } from '@jest/globals';
+import { CAPACIDAD_FOTOS_DE_CHEQUEO, COPY_COMPARTIR, COPY_FOTOS_DE_CHEQUEO as C, LoQueSePuedeCompartirResponseSchema, VERSION_VIGENTE } from '@be/domain';
+import { interruptoresDe, lineaDe, marcadasAlEntrar, pedidoDeUnaCosa } from './compartir-en-el-telefono';
+import { cuantasFotos, diaAnterior, diaPosterior, etiquetaDeLaFoto, pasoDeLaPose, pedidoDelChequeo, poseSiguiente, quienesLasVen, sePuedeGuardar, SILUETA_DE_LA_POSE } from './fotos-de-chequeo-en-el-telefono';
+import { anterior, moduloDe, textoDeVolverA } from './navegacion';
+
+// Como en las demás pruebas de la APK: sin los tipos de Node en el tsconfig de Expo.
+declare const require: (modulo: string) => { readFileSync(ruta: string, codificacion: string): string; join(...partes: string[]): string };
+declare const __dirname: string;
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const leer = (r: string): string => readFileSync(join(__dirname, r), 'utf8');
+const PAZ = '11111111-1111-4111-8111-111111111111';
+const foto = (mediaId: string | null) => ({ uri: `file:///sintetica-${mediaId ?? 'x'}.jpg`, ancho: 600, alto: 900, mediaId });
+
+describe('la captura, pose por pose', () => {
+  test('frente, perfil y espalda, en ese orden, con su paso', () => {
+    expect(poseSiguiente('FRONT')).toBe('SIDE');
+    expect(poseSiguiente('SIDE')).toBe('BACK');
+    expect(poseSiguiente('BACK')).toBeNull();
+    expect(pasoDeLaPose('SIDE')).toBe('Perfil · foto 2 de 3');
+    expect(Object.keys(SILUETA_DE_LA_POSE)).toEqual(['FRONT', 'SIDE', 'BACK']);
+  });
+
+  test('se guarda con una foto al menos; el pedido va en el orden de las poses y solo con todas subidas', () => {
+    expect(sePuedeGuardar({})).toBe(false);
+    expect(cuantasFotos({ BACK: foto('m3'), FRONT: foto('m1') })).toBe(2);
+    expect(pedidoDelChequeo('2026-12-07', { BACK: foto('m3'), FRONT: foto('m1') })).toEqual({ takenOn: '2026-12-07', photos: [{ pose: 'FRONT', mediaId: 'm1' }, { pose: 'BACK', mediaId: 'm3' }] });
+    // Una foto todavía sin subir: no se manda nada.
+    expect(pedidoDelChequeo('2026-12-07', { FRONT: foto('m1'), SIDE: foto(null) })).toBeNull();
+    expect(pedidoDelChequeo('2026-12-07', {})).toBeNull();
+  });
+
+  test('la fecha va de hoy hasta un año atrás: nunca futura', () => {
+    expect(diaPosterior('2026-12-07', '2026-12-07')).toBeNull();
+    expect(diaPosterior('2026-12-06', '2026-12-07')).toBe('2026-12-07');
+    expect(diaAnterior('2026-12-07', '2026-12-07')).toBe('2026-12-06');
+    expect(diaAnterior('2025-12-08', '2026-12-07')).toBe('2025-12-07');
+    expect(diaAnterior('2025-12-07', '2026-12-07')).toBeNull();
+  });
+
+  test('quién las ve se dice con nombres; sin nadie, también se dice; cada foto se lee con su pose y su día', () => {
+    expect(quienesLasVen([])).toBe(C.noLasVeNadie);
+    expect(quienesLasVen([{ professional: { identityId: PAZ, displayName: 'Lic. Paz' }, since: '2026-12-01T12:00:00.000Z' }])).toBe('Las ve: Lic. Paz.');
+    expect(etiquetaDeLaFoto('BACK', '4/12/2026')).toBe('Foto de espalda, del 4/12/2026');
+  });
+});
+
+describe('el permiso propio de las fotos en la app', () => {
+  const propuesta = LoQueSePuedeCompartirResponseSchema.parse({
+    data: {
+      relationshipId: null,
+      version: 'pabc',
+      items: [
+        { kind: 'HEALTH_DATA', key: 'HEALTH_DATA', given: true, since: '2026-11-01T12:00:00.000Z', offered: false, preselected: false, textId: 'a3' },
+        { kind: 'HABITS', key: `HABITS:${PAZ}`, given: false, since: null, offered: true, preselected: true, textId: 'hbt', recipient: { identityId: PAZ, displayName: 'Lic. Paz' } },
+        { kind: 'CHECK_IN_PHOTOS', key: `CHECK_IN_PHOTOS:${PAZ}`, given: false, since: null, offered: true, preselected: false, textId: VERSION_VIGENTE.FOTOS_DE_CHEQUEO_COMPARTIDAS.id, recipient: { identityId: PAZ, displayName: 'Lic. Paz' } },
+      ],
+      texts: [],
+    },
+  }).data;
+
+  test('no viene marcado al entrar a la pantalla única («Aceptar y compartir»): lo demás que nunca decidió, sí', () => {
+    const marcadas = marcadasAlEntrar(propuesta.items);
+    expect(marcadas.has(`HABITS:${PAZ}`)).toBe(true);
+    expect(marcadas.has(`CHECK_IN_PHOTOS:${PAZ}`)).toBe(false);
+  });
+
+  test('en «Quién ve qué» es un interruptor más de ese profesional, y prenderlo manda solo esa cosa con su texto', () => {
+    const fotos = interruptoresDe(propuesta, PAZ, (iso) => iso).find((i) => i.cosa.kind === 'CHECK_IN_PHOTOS')!;
+    expect(fotos.rotulo).toBe(COPY_COMPARTIR.interruptorDeFotos);
+    expect(fotos.prendido).toBe(false);
+    expect(lineaDe(fotos.cosa)).toBe(COPY_COMPARTIR.linea.CHECK_IN_PHOTOS('Lic. Paz'));
+    expect(pedidoDeUnaCosa(propuesta, fotos.cosa)).toEqual({ relationshipId: null, expectedVersion: 'pabc', acceptedTextIds: [VERSION_VIGENTE.FOTOS_DE_CHEQUEO_COMPARTIDAS.id], choices: [`CHECK_IN_PHOTOS:${PAZ}`] });
+  });
+
+  test('la APK declara la capacidad: sin ella, la API no le lista las fotos', () => {
+    const api = leer('api.ts');
+    const lista = api.slice(api.indexOf('const CAPACIDADES = ['), api.indexOf('] as const;', api.indexOf('const CAPACIDADES = [')));
+    expect(lista).toContain('CAPACIDAD_FOTOS_DE_CHEQUEO');
+    expect(CAPACIDAD_FOTOS_DE_CHEQUEO).toBe('check-in-photos-1');
+  });
+});
+
+describe('la pantalla', () => {
+  const pantalla = leer('pantallas/fotos-de-chequeo.tsx');
+
+  test('es de «Mi evolución», vuelve a ella y se abre desde su tarjeta', () => {
+    expect(moduloDe({ nombre: 'fotos-de-chequeo' })).toBe('evolucion');
+    expect(anterior({ nombre: 'fotos-de-chequeo' })).toEqual({ nombre: 'mi-evolucion' });
+    expect(textoDeVolverA({ nombre: 'fotos-de-chequeo' })).toBe('Volver a Fotos de chequeo');
+    expect(leer('pantallas/antropometria.tsx')).toMatch(/<EntradaDeFotosDeChequeo r=\{fotos\.r\} ir=\{ir\} \/>/);
+    // Con la función apagada (404) la tarjeta no se dibuja: nada nuevo se ve.
+    expect(pantalla).toMatch(/if \(!r\?\.ok\) return null;/);
+  });
+
+  test('la guía de la pose, el consejo del temporizador de la cámara del teléfono, la galería, y borrar con confirmación', () => {
+    expect(pantalla).toMatch(/<GuiaDePose pose=\{pose\}/);
+    // Decisión del 7/12: sin cuenta regresiva propia (no sirve con la cámara del sistema); se sugiere la del teléfono.
+    expect(pantalla).toMatch(/C\.consejoDelTemporizador\(LIMITES_DE_FOTOS_DE_CHEQUEO\.temporizadorSegundos\)/);
+    expect(pantalla).not.toMatch(/cuentaRegresiva/);
+    expect(pantalla).toMatch(/launchImageLibraryAsync/);
+    expect(pantalla).toMatch(/launchCameraAsync/);
+    expect(pantalla).toMatch(/purpose: 'CHECK_IN_PHOTO'/);
+    expect(pantalla).toMatch(/api\.borrarChequeo\(/);
+    expect(pantalla).toMatch(/api\.borrarFotoDeChequeo\(/);
+    expect(pantalla).toMatch(/<DialogoDeConfirmacion/);
+    expect(pantalla).toMatch(/C\.explicarBorrar/);
+  });
+
+  test('TalkBack: cada foto dice su pose y su día; los botones son los de la app (48 dp); los colores, del tema', () => {
+    expect(pantalla).toMatch(/accessibilityLabel=\{etiquetaDeLaFoto\(f\.pose, fecha\)\}/);
+    expect(pantalla).toMatch(/accessibilityRole="imagebutton"/);
+    expect(pantalla).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(pantalla).not.toMatch(/rgba?\(/);
+    expect(pantalla).toMatch(/estilosPorTema\(\(COLOR\) =>/);
+    // Nada de análisis de la imagen ni de IA: el teléfono solo la achica.
+    expect(pantalla).not.toMatch(/FaceDetector|expo-face|openai|anthropic|@google\/generative/i);
+  });
+});

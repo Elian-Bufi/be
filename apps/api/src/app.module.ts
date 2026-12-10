@@ -40,6 +40,7 @@ import { ResumenesModule } from './resumenes/resumenes.module';
 import { HistoriaAnteriorModule } from './historia-anterior/historia-anterior.module';
 import { CompartirModule } from './compartir/compartir.module';
 import { RegistroDiarioModule } from './registro-diario/registro-diario.module';
+import { FotosDeChequeoModule } from './fotos-de-chequeo/fotos-de-chequeo.module';
 import { InformeModule } from './informe/informe.module';
 
 export interface OpcionesApp {
@@ -129,6 +130,8 @@ export class AppModule {
         RecorridosModule,
         // DL-209: el registro diario de la persona, pasos, peso y horas de sueño (familia DIA).
         RegistroDiarioModule,
+        // DL-235 (ratificada por Dirección el 2026-12-10): las fotos de chequeo (familia FCH), detrás de BE_FOTOS_DE_CHEQUEO.
+        FotosDeChequeoModule,
         InformeModule,
       ],
       // 09v7 T16: todo error sale como ErrorEnvelope, sin detalle interno (DL-005).

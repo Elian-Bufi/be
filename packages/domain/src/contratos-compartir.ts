@@ -7,7 +7,7 @@
  * - API-CMP-02 · `POST /me/sharing-choices` — la persona: un toque escribe todo lo elegido (el A3, el B2 del área, lo de
  *   otras áreas, la historia anterior y los hábitos), en una sola transacción: todo o nada.
  * - API-CMP-03 · `POST /me/sharing-choices/withdrawal` — la persona: deja de compartir una cosa (lo de un área con un
- *   profesional, o sus hábitos con uno), desde ahora.
+ *   profesional, sus hábitos con uno o, DL-235, sus fotos de chequeo con uno), desde ahora.
  *
  * Ninguna APK instalada las llama: la próxima candidata las empieza a leer y se congelan con ella (DL-152).
  */
@@ -54,13 +54,18 @@ export const LoQueSeComparteSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('PREVIOUS_HISTORY'), ...Base, relationshipId: IdOpaco, professional: ResumenDeActorSchema, area: AlcanceSchema }),
   /** Los hábitos, para un profesional. */
   z.strictObject({ kind: z.literal('HABITS'), ...Base, recipient: ResumenDeActorSchema }),
+  /**
+   * DL-235 (ratificada por Dirección el 2026-12-10) · las fotos de chequeo, para un profesional: un permiso propio, que nunca viene preseleccionado.
+   * Solo a un cliente que declara `check-in-photos-1`, con la función prendida (la APK anterior no lo conoce).
+   */
+  z.strictObject({ kind: z.literal('CHECK_IN_PHOTOS'), ...Base, recipient: ResumenDeActorSchema }),
 ]);
 export type LoQueSeCompartePorApi = z.infer<typeof LoQueSeComparteSchema>;
 
 /** El texto que se acepta, con su id y su hash (08 §12.2). `kind` dice de qué acto es. */
 export const TextoDeLoQueSeComparteSchema = z.strictObject({
   id: IdOpaco,
-  kind: z.enum(['HEALTH_DATA', 'AREA_CONSENT', 'SUMMARY', 'SUMMARY_AND_PLAN', 'PREVIOUS_HISTORY', 'HABITS']),
+  kind: z.enum(['HEALTH_DATA', 'AREA_CONSENT', 'SUMMARY', 'SUMMARY_AND_PLAN', 'PREVIOUS_HISTORY', 'HABITS', 'CHECK_IN_PHOTOS']),
   title: z.string(),
   text: z.string(),
   textHash: z.string().regex(/^[0-9a-f]{64}$/),

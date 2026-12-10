@@ -92,6 +92,8 @@ export type Ruta =
   | { readonly nombre: 'mis-habitos'; readonly desde?: Ruta }
   // DL-209: «Tus últimos 14 días» del registro diario (pasos, peso y sueño), desde la tarjeta «Hoy» de Inicio.
   | { readonly nombre: 'mi-registro-diario'; readonly desde?: Ruta }
+  // DL-235 (ratificada por Dirección el 2026-12-10): «Fotos de chequeo», desde «Mi evolución». Solo con la función prendida en la API.
+  | { readonly nombre: 'fotos-de-chequeo'; readonly desde?: Ruta }
   // WP-ENTRENAMIENTO-SERIES: la sesión enfocada. `sesion` es la de «Hoy» (API-TRN-14), que se muestra mientras llega
   // API-SER-02; `modo` dice si lleva cronómetros (hoy) o no (otro día: el pasado no se cronometra).
   | {
@@ -207,6 +209,7 @@ export function moduloDe(ruta: Ruta): Modulo | null {
     case 'registro-rapido':
       return 'entrenamiento';
     case 'mi-evolucion':
+    case 'fotos-de-chequeo':
       return 'evolucion';
     case 'revisiones':
     case 'revision':
@@ -334,6 +337,8 @@ function madre(ruta: Ruta): Ruta | null {
       return { nombre: 'perfil' };
     case 'historial-de-entrenamiento':
       return { nombre: 'entrenamiento' };
+    case 'fotos-de-chequeo':
+      return { nombre: 'mi-evolucion' };
     case 'plan-de-entrenamiento':
       return { nombre: 'historial-de-entrenamiento' };
     case 'mi-solicitud':
@@ -502,6 +507,8 @@ export function textoDeVolverA(destino: Ruta): string {
       return 'Volver al registro';
     case 'mi-evolucion':
       return 'Volver a Mi evolución';
+    case 'fotos-de-chequeo':
+      return 'Volver a Fotos de chequeo';
     case 'mis-solicitudes':
       return 'Volver a Formularios y pedidos';
     case 'mis-habitos':
