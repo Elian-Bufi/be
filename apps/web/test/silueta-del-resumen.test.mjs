@@ -253,7 +253,7 @@ test('TEST-RR-30 · la figura la elige el profesional, arranca elegida (el sexo 
 });
 
 test('TEST-RR-31 · la ficha: la silueta de la misma lectura, en un botón-tarjeta antes del anillo; los pares de TB-50, en tabla', () => {
-  assert.match(TARJETAS, /const METRICAS_DE_LA_TARJETA: readonly string\[\] = \[\.\.\.new Set\(\[\.\.\.METRICAS_DE_LA_COMPOSICION, \.\.\.METRICAS_DE_LA_EVOLUCION, \.\.\.CLAVES_CON_SITIO\]\)\];/);
+  assert.match(TARJETAS, /const METRICAS_DE_LA_TARJETA: readonly string\[\] = \[\.\.\.new Set\(\[\.\.\.METRICAS_DE_LA_COMPOSICION, \.\.\.METRICAS_DE_LA_EVOLUCION, \.\.\.CLAVES_CON_SITIO, \.\.\.METRICAS_DEL_REPARTO\]\)\];/);
   // Pedido de Elián del 2026-12-03: debajo de Peso y Tomas y antes del anillo, «Ver la toma en el cuerpo» abre el panel.
   const cifras = TARJETAS.search(/rotulo: 'Peso', marca: null/);
   const silueta = TARJETAS.indexOf('<LaTomaEnElCuerpo tomas={enOrden}');
