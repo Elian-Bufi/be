@@ -33,7 +33,7 @@ const TIPOS_DEL_PAQUETE: readonly TipoDeTexto[] = [
   'HABITOS_COMPARTIDOS',
   'RESUMENES_COMPARTIDOS',
   'RESUMENES_Y_PLAN_COMPARTIDOS',
-  // DL-235 (a ratificar): el permiso de las fotos de chequeo, para la misma revisión jurídica.
+  // DL-235 (ratificada por Dirección el 2026-12-10): el permiso de las fotos de chequeo, para la misma revisión jurídica.
   'FOTOS_DE_CHEQUEO_COMPARTIDAS',
 ];
 

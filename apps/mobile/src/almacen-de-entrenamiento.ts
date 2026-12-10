@@ -41,22 +41,27 @@
 import {
   aplicarEventos,
   BorradorDeEjecucionSchema,
+  esCierrePorTope,
   EventoDeTiempoSchema,
   mismoEvento,
   notacionDe,
+  TOPE_DE_LA_SESION_DE_ENTRENAMIENTO_MS,
+  transcurridoConElMismoReloj,
   SerieEjecutadaSchema,
   SesionConObjetivosSchema,
   type BorradorDeEjecucion,
   type ClienteBe,
   type ContextoDeEventos,
   type EventoDeTiempo,
+  type EventoDeTiempoRegistrado,
+  type InstanteDeEventoApi,
   type MedicionAbierta,
   type NotacionDelEsfuerzo,
   type Resultado,
   type SesionConObjetivos,
 } from '@be/domain';
 import { cardiosEnPausa, esCronometroDelCardio, type CronometroDelCardio } from './cronometro-del-cardio';
-import { aplicarResultadosDelLote, armarAccion, CORRIDA_VACIA, corridaAbierta, estadoLocal, loteSiguiente, type AccionDeTiempo, type Corrida, type ResultadoDeAccion } from './corrida-de-entrenamiento';
+import { aplicarResultadosDelLote, armarAccion, CORRIDA_VACIA, corridaAbierta, estadoLocal, eventosDeLaCorrida, loteSiguiente, type AccionDeTiempo, type Corrida, type ResultadoDeAccion } from './corrida-de-entrenamiento';
 import type { RelojDeSesion } from './reloj-de-sesion';
 import {
   claveDeFila,
@@ -141,6 +146,22 @@ export interface SesionLocal {
    * Opcional: una sesión guardada por una APK anterior no lo tiene.
    */
   readonly cardio?: Readonly<Record<string, CronometroDelCardio>>;
+  /**
+   * DL-230: la corrida se cerró por el tope de 12 horas (la cerró la app, o llegó cerrada así desde la API), y si ya se le
+   * dijo a la persona. Opcional: sin cierre por el tope, no está.
+   */
+  readonly cierrePorTope?: { readonly avisado: boolean };
+  /**
+   * DL-230: cuándo llegó a la API el inicio de la corrida (su `receivedAt`, en ms, con la hora del servidor). Mide el tope
+   * cuando el reloj del teléfono no sirve (se reinició, o la corrida empezó en otro dispositivo). Opcional.
+   */
+  readonly inicioRecibido?: number;
+}
+
+/** DL-230: cuándo llegó a la API el inicio de la corrida, de los eventos registrados que devuelve (API-TIE-01 y 02). */
+export function recepcionDelInicio(eventos: readonly EventoDeTiempoRegistrado[]): number | null {
+  const ms = Date.parse(eventos.find((e) => e.event.type === 'SESSION_STARTED')?.receivedAt ?? '');
+  return Number.isFinite(ms) ? ms : null;
 }
 
 /** Lo mínimo que se le pide a un almacenamiento plano (AsyncStorage en el teléfono). */
@@ -204,10 +225,24 @@ export interface DependenciasDelAlmacen {
    * una que corre a pedido, para probar la demora sin esperar.
    */
   readonly programar?: (hacer: () => void, ms: number) => () => void;
+  /**
+   * DL-230: programa la próxima revisión del tope de 12 horas mientras haya una corrida abierta (a lo sumo en un minuto).
+   * Sin esto, el tope se revisa igual al abrir la cuenta, al volver al frente y antes de cada acción de tiempo
+   * (`revisarElTope`), pero no solo con la app abierta y quieta: la APK lo pasa con `setTimeout`.
+   */
+  readonly programarLaRevisionDelTope?: (hacer: () => void, ms: number) => () => void;
+  /**
+   * DL-230: la hora del servidor ahora (ms), o `null` si todavía no se conoce. Con ella se mide el tope desde que la API
+   * recibió el inicio, cuando el reloj de la corrida no sirve. Sin esto, solo se mide con el reloj de la corrida.
+   */
+  readonly horaDelServidor?: () => number | null;
 }
 
 /** La demora con la que se guarda lo escrito en el teléfono: no se escribe en cada tecla (encargo del 2026-10-06, :106). */
 export const DEMORA_DE_LO_ESCRITO_MS = 400;
+
+/** DL-230: cada cuánto, como mucho, se revisa si una corrida abierta llegó a las 12 horas. */
+const UN_MINUTO = 60_000;
 
 /**
  * Dónde está lo de la cuenta, además de la memoria de la app:
@@ -315,6 +350,9 @@ function leerSesion(v: unknown): SesionLocal | null {
       const cardio = leerPorEjercicio(x.cardio, esCronometroDelCardio);
       return Object.keys(cardio).length > 0 ? { cardio } : {};
     })(),
+    // DL-230: solo si se cerró por el tope; otra forma se descarta sola.
+    ...(esObjeto(x.cierrePorTope) && typeof x.cierrePorTope.avisado === 'boolean' ? { cierrePorTope: { avisado: x.cierrePorTope.avisado } } : {}),
+    ...(typeof x.inicioRecibido === 'number' && Number.isFinite(x.inicioRecibido) ? { inicioRecibido: x.inicioRecibido } : {}),
   };
 }
 
@@ -627,6 +665,84 @@ export function crearAlmacenDeEntrenamiento(deps: DependenciasDelAlmacen) {
     return nueva;
   }
 
+  // ─── DL-230: el tope de 12 horas ───
+  /** Cómo cancelar la próxima revisión del tope, si hay una programada. */
+  let revisionDelTope: (() => void) | null = null;
+
+  function cancelarLaRevisionDelTope(): void {
+    revisionDelTope?.();
+    revisionDelTope = null;
+  }
+
+  /**
+   * Cierra por el tope la corrida de esta sesión: como «Dejarla incompleta» (no afirma cuándo terminó, y lo abierto queda
+   * incompleto), con su identificador, y lo anota para decírselo a la persona. Lo registrado no se toca: las series siguen
+   * en el teléfono y en el borrador. El cierre se manda como cualquier evento pendiente.
+   */
+  function cerrarPorElTope(draftId: string): boolean {
+    const s = sesiones.get(draftId);
+    if (!s || s.modo !== 'en-vivo') return false;
+    const r = armarAccion(s.corrida, { tipo: 'cerrar-por-tope' }, contextoDe(s, false), { reloj: deps.reloj, nuevoId: deps.nuevoId });
+    if (!r.ok) return false;
+    for (const e of r.eventos) eventosDelProceso.add(e.eventId);
+    cambiar(draftId, (x) => ({ ...x, corrida: { registrados: x.corrida.registrados, pendientes: [...x.corrida.pendientes, ...r.eventos] }, cierrePorTope: { avisado: false } }));
+    void sincronizar(draftId);
+    return true;
+  }
+
+  /**
+   * DL-230: cuánto pasó desde el inicio de la corrida abierta de esta sesión, de la forma que nunca da de más: con el mismo
+   * reloj monotónico del inicio (`transcurridoConElMismoReloj`) o, si no se puede (el teléfono se reinició, o la corrida
+   * empezó en otro dispositivo), con la hora del servidor desde que la API recibió el inicio. Con el civil del teléfono no:
+   * adelantado, la cerraría antes de tiempo (revisión del PR 378). `null` si no se puede saber todavía.
+   */
+  function transcurridoDelInicio(s: SesionLocal, ahora: InstanteDeEventoApi): number | null {
+    const inicio = eventosDeLaCorrida(s.corrida).find((e) => e.type === 'SESSION_STARTED');
+    if (!inicio) return null;
+    const conElReloj = transcurridoConElMismoReloj(inicio.at, ahora);
+    const hora = deps.horaDelServidor?.() ?? null;
+    const conElServidor = s.inicioRecibido !== undefined && hora !== null ? Math.max(0, hora - s.inicioRecibido) : null;
+    if (conElReloj === null) return conElServidor;
+    return conElServidor === null ? conElReloj : Math.max(conElReloj, conElServidor);
+  }
+
+  /** DL-230: si la corrida abierta de esta sesión ya llegó a las 12 horas (`transcurridoDelInicio`). */
+  function llegoAlTope(s: SesionLocal, ahora: InstanteDeEventoApi): boolean {
+    if (!corridaAbierta(s.corrida)) return false;
+    const pasado = transcurridoDelInicio(s, ahora);
+    return pasado !== null && pasado >= TOPE_DE_LA_SESION_DE_ENTRENAMIENTO_MS;
+  }
+
+  /**
+   * Cierra lo que ya llegó a las 12 horas y programa la próxima revisión mientras quede alguna corrida abierta: a lo sumo en
+   * un minuto, para que un teléfono que durmió no la corra. Se mide con `transcurridoDelInicio`: el reloj del arranque,
+   * que sigue contando con la app cerrada, o la hora del servidor. Devuelve los borradores que cerró.
+   */
+  function revisarElTope(): readonly string[] {
+    cancelarLaRevisionDelTope();
+    if (!cuenta || !lista) return [];
+    const ahora = deps.reloj.ahora();
+    const cerradas: string[] = [];
+    let proxima: number | null = null;
+    for (const s of [...sesiones.values()]) {
+      if (s.modo !== 'en-vivo' || !corridaAbierta(s.corrida)) continue;
+      if (llegoAlTope(s, ahora)) {
+        if (cerrarPorElTope(s.draftId)) cerradas.push(s.draftId);
+        continue;
+      }
+      const pasado = transcurridoDelInicio(s, ahora);
+      const falta = pasado === null ? UN_MINUTO : Math.max(1_000, TOPE_DE_LA_SESION_DE_ENTRENAMIENTO_MS - pasado);
+      proxima = proxima === null ? falta : Math.min(proxima, falta);
+    }
+    if (proxima !== null && deps.programarLaRevisionDelTope) {
+      revisionDelTope = deps.programarLaRevisionDelTope(() => {
+        revisionDelTope = null;
+        revisarElTope();
+      }, Math.min(proxima, UN_MINUTO));
+    }
+    return cerradas;
+  }
+
   function contextoDe(s: SesionLocal, iniciando: boolean): ContextoDeEventos {
     return {
       prescripciones: new Set(s.sesion?.prescriptions.map((p) => p.prescriptionId) ?? []),
@@ -638,6 +754,7 @@ export function crearAlmacenDeEntrenamiento(deps: DependenciasDelAlmacen) {
   /** Lo de la cuenta en memoria, en blanco: al abrir otra cuenta o al cerrar la sesión. */
   function enBlanco(): void {
     cancelarLaDemora();
+    cancelarLaRevisionDelTope();
     lista = false;
     explicacionVista = false;
     sesiones = new Map();
@@ -671,6 +788,8 @@ export function crearAlmacenDeEntrenamiento(deps: DependenciasDelAlmacen) {
       lista = true;
       if (hayQueReescribir) persistir();
       hayQueReescribir = false;
+      // DL-230: lo que llegó a las 12 horas con la app cerrada o sin red se cierra apenas se lee.
+      revisarElTope();
       avisar();
       const esperando = esperandoCuenta;
       esperandoCuenta = [];
@@ -781,7 +900,8 @@ export function crearAlmacenDeEntrenamiento(deps: DependenciasDelAlmacen) {
       if (!vigenteAhora) return null;
       const aplicado = aplicarResultadosDelLote(vigenteAhora.corrida, lote, results, timing.events.map((e) => e.event));
       const rechazo = aplicado.rechazo;
-      cambiar(draftId, (x) => ({ ...x, corrida: aplicado.corrida, problema: rechazo ? { tipo: 'conflicto', de: 'tiempos', motivo: rechazo.reason } : x.problema }));
+      const recibido = recepcionDelInicio(timing.events);
+      cambiar(draftId, (x) => ({ ...x, corrida: aplicado.corrida, problema: rechazo ? { tipo: 'conflicto', de: 'tiempos', motivo: rechazo.reason } : x.problema, ...(recibido === null ? {} : { inicioRecibido: recibido }) }));
       if (rechazo) return null;
       // Una respuesta que no registra nada ni rechaza nada no se repite en un bucle: queda como error para reintentar.
       if (aplicado.corrida.pendientes.length >= vigenteAhora.corrida.pendientes.length) {
@@ -941,7 +1061,7 @@ export function crearAlmacenDeEntrenamiento(deps: DependenciasDelAlmacen) {
      * Los eventos que la API tiene de este borrador (API-TIE-02), al abrir la sesión. Los pendientes que ya llegaron
      * salen; si los pendientes ya no pueden seguir a lo registrado (otro dispositivo siguió la corrida), es un conflicto.
      */
-    fijarTiemposDelServidor(draftId: string, eventos: readonly EventoDeTiempo[]): void {
+    fijarTiemposDelServidor(draftId: string, eventos: readonly EventoDeTiempo[], inicioRecibido: number | null = null): void {
       cambiar(draftId, (x) => {
         const porId = new Map(eventos.map((e) => [e.eventId, e] as const));
         const pendientes = x.corrida.pendientes.filter((p) => {
@@ -956,26 +1076,47 @@ export function crearAlmacenDeEntrenamiento(deps: DependenciasDelAlmacen) {
           const mal = resultados.find((r) => r.status === 'CONFLICT' || r.status === 'REJECTED');
           if (mal) problema = { tipo: 'conflicto', de: 'tiempos', motivo: mal.reason };
         }
-        return { ...x, corrida, problema };
+        // DL-230: si otro dispositivo la cerró por el tope, también se dice acá; y la llegada del inicio mide el tope.
+        const cerradaPorElTope = !x.cierrePorTope && eventos.some(esCierrePorTope);
+        return { ...x, corrida, problema, ...(cerradaPorElTope ? { cierrePorTope: { avisado: false } } : {}), ...(inicioRecibido === null ? {} : { inicioRecibido }) };
       });
+      // Lo que vino abierto del servidor también se cuida: si ya llegó a las 12 horas, se cierra.
+      revisarElTope();
     },
     enfocar(draftId: string, foco: Foco): void {
       const s = sesiones.get(draftId);
       if (s?.foco?.prescriptionId === foco.prescriptionId && s.foco.setIndex === foco.setIndex) return;
       cambiar(draftId, (x) => ({ ...x, foco }));
     },
-    /** Una acción de tiempo: arma los eventos, los valida con el dominio y los deja pendientes. */
+    /**
+     * Una acción de tiempo: arma los eventos, los valida con el dominio y los deja pendientes. DL-230: si la sesión ya
+     * llegó a las 12 horas, en lugar de la acción se cierra por el tope (`TOPE_DE_LA_SESION`): nada se marca después.
+     */
     accion(draftId: string, accion: AccionDeTiempo): ResultadoDeAccion {
       const s = sesiones.get(draftId);
       if (!s) return { ok: false, motivo: 'SIN_SESION' };
       if (s.modo !== 'en-vivo') return { ok: false, motivo: 'SIN_CRONOMETROS' };
+      // Revisión del PR 378: solo si de verdad la cerró; si no, la acción sigue y responde con su rechazo real.
+      if (accion.tipo !== 'cerrar-por-tope' && llegoAlTope(s, deps.reloj.ahora()) && cerrarPorElTope(draftId)) return { ok: false, motivo: 'TOPE_DE_LA_SESION' };
       const r = armarAccion(s.corrida, accion, contextoDe(s, accion.tipo === 'iniciar'), { reloj: deps.reloj, nuevoId: deps.nuevoId });
       if (r.ok) {
         const nuevos = r.eventos;
         for (const e of nuevos) eventosDelProceso.add(e.eventId);
         cambiar(draftId, (x) => ({ ...x, corrida: { registrados: x.corrida.registrados, pendientes: [...x.corrida.pendientes, ...nuevos] } }));
+        // Una corrida que empieza queda vigilada: a las 12 horas se cierra sola.
+        if (accion.tipo === 'iniciar') revisarElTope();
       }
       return r;
+    },
+    /** DL-230: revisa ya el tope de 12 horas (al volver al frente); devuelve los borradores que cerró. */
+    revisarElTope,
+    /** DL-230: las sesiones cerradas por el tope que todavía no se le dijeron a la persona. */
+    cerradasPorElTopeSinAvisar: (): SesionLocal[] => [...sesiones.values()].filter((s) => s.cierrePorTope && !s.cierrePorTope.avisado),
+    /** DL-230: la persona ya leyó que su sesión se cerró por el tope. */
+    marcarAvisoDelTope(draftId: string): void {
+      const s = sesiones.get(draftId);
+      if (!s?.cierrePorTope || s.cierrePorTope.avisado) return;
+      cambiar(draftId, (x) => ({ ...x, cierrePorTope: { avisado: true } }));
     },
     /**
      * Registra una serie en el teléfono. Si esa fila ya tiene una serie (pendiente o en el servidor), no hace nada: un
@@ -1128,7 +1269,8 @@ export function crearAlmacenDeEntrenamiento(deps: DependenciasDelAlmacen) {
       if (gen !== generacion) return null;
       if (!r.ok) return r;
       const eventos = r.datos.data.events.map((e) => e.event).sort(porSecuencia);
-      cambiar(draftId, (x) => ({ ...x, corrida: { registrados: eventos, pendientes: [] }, problema: x.series.some((l) => l.enConflicto) ? x.problema : null }));
+      const recibido = recepcionDelInicio(r.datos.data.events);
+      cambiar(draftId, (x) => ({ ...x, corrida: { registrados: eventos, pendientes: [] }, problema: x.series.some((l) => l.enConflicto) ? x.problema : null, ...(recibido === null ? {} : { inicioRecibido: recibido }) }));
       return null;
     },
     /** Después de confirmar la ejecución, o si la persona descarta el registro del teléfono. */

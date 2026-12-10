@@ -1,0 +1,405 @@
+/*
+ * DL-236 · el armado del informe de revisión. Todo con los tokens (RD-04): la señal es --senal, con su valor por tema.
+ * Un solo borde por hallazgo y, adentro, espacio y un fondo apenas distinto (UI-1); tres radios: 8, 12 y 16 (UI-2); la
+ * escala 13, 15, 18, 22 y 30 (UI-4). El foco del informe, un contorno doble que no se confunde con la señal (UI-7).
+ */
+.informe {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.informe :focus-visible {
+  outline: 2px solid var(--enlace);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--superficie);
+}
+
+.informe__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.informe__pasos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.informe__paso {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: inherit;
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.informe__pasos [aria-current='step'] .informe__paso {
+  border-color: var(--enlace);
+  font-weight: 600;
+}
+
+.informe__paso-numero {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  font-size: 0.8125rem;
+}
+
+.informe__guardado {
+  margin: 0 auto 0 0;
+  font-size: 0.8125rem;
+}
+
+.informe__seccion {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--superficie);
+}
+
+.informe__seccion h2 {
+  margin: 0;
+  font-size: 1.375rem;
+}
+
+.informe__titulo-de-seccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+}
+
+.informe__enfoque {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.informe__candidatos,
+.informe__hallazgos,
+.informe__senales,
+.informe__tarjetas-de-salida {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.informe__candidato {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--borde) 30%, transparent);
+}
+
+.informe__candidato > :nth-child(3) {
+  grid-column: 1 / -1;
+}
+
+.informe__candidato[data-marcado='si'] {
+  box-shadow: inset 0 0 0 1px var(--enlace);
+}
+
+.informe__acciones-de-empezar,
+.informe__agregar-evidencia,
+.informe__herramientas,
+.informe__orden,
+.informe__tomas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.informe__rotulo {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.informe__hallazgo[data-arrastrado='si'] {
+  opacity: 0.6;
+}
+
+.informe__tarjeta {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  background: var(--superficie);
+}
+
+.informe__tarjeta-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.informe__asa {
+  cursor: grab;
+  user-select: none;
+  letter-spacing: -0.2em;
+}
+
+.informe__numero {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--enlace) 18%, transparent);
+  font-weight: 600;
+}
+
+.informe__nombre {
+  margin: 0 auto 0 0;
+  font-size: 1.125rem;
+}
+
+.informe__confirmar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--borde) 30%, transparent);
+}
+
+.informe__confirmar p {
+  margin: 0;
+}
+
+.informe__evidencia {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.informe__pila {
+  position: relative;
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--borde) 18%, transparent);
+}
+
+.informe__grafico {
+  position: relative;
+  min-width: 0;
+}
+
+.informe__grafico-pie {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* El gráfico compacto: la pregunta, el título y el dibujo con su leyenda. «Lo último», las notas, la tabla y «Cómo leerlo»,
+   detrás de «Detalle». */
+.informe__grafico[data-detalle='cerrado'] :is(.grafico-base__lectura, .grafico-base__lectura-linea, .grafico-base__nota, .grafico-base__pie, .grafico-base__detalle) {
+  display: none;
+}
+
+.informe__pila[data-modo='TRAMO'],
+.informe__pila[data-modo='PUNTO'] {
+  cursor: crosshair;
+  user-select: none;
+}
+
+/* Lo que se arrastra, mientras se arrastra (la señal la dibuja cada gráfico, sobre su área de trazado). */
+.informe__arrastre {
+  position: absolute;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  border: 2px dashed var(--senal);
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.informe__letra {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.375rem;
+  height: 1.375rem;
+  padding: 0 0.25rem;
+  border-radius: 8px;
+  background: var(--senal);
+  color: var(--superficie);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.informe__senal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.informe__senal-borde {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.informe__senal-nombre {
+  max-width: 16rem;
+}
+
+.informe__falta {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.informe__pista {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+}
+
+.informe__figura {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.informe__medidas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.informe__decision-y-salidas {
+  display: grid;
+  gap: 1.25rem;
+}
+
+@media (min-width: 1100px) {
+  .informe__decision-y-salidas {
+    grid-template-columns: 3fr 2fr;
+    align-items: start;
+  }
+}
+
+.informe__listo {
+  padding: 0.625rem 0.75rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--borde) 30%, transparent);
+}
+
+.informe__listo p {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  font-weight: 600;
+}
+
+.informe__listo ul {
+  margin: 0.375rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.informe__salida {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--borde) 24%, transparent);
+}
+
+.informe__salida-accion {
+  font-size: 0.8125rem;
+}
+
+.informe__deshacer {
+  position: sticky;
+  bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--superficie);
+}
+
+/* El selector de gráficos (DL-233), que también usa el informe. */
+.selector-de-graficos .cajon__cuerpo {
+  display: grid;
+  gap: 0.875rem;
+  align-content: start;
+}
+
+.selector-de-graficos__opciones {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.selector-de-graficos__lista {
+  display: grid;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.selector-de-graficos__opcion {
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+}
+
+.selector-de-graficos__opcion:has(input:checked) {
+  border-color: var(--enlace);
+}
+
+.selector-de-graficos__vista-previa {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.selector-de-graficos__vista-previa h3 {
+  margin: 0;
+  font-size: 1rem;
+}

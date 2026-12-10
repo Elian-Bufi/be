@@ -21,6 +21,11 @@
  * **Con el teléfono dormido**, el reloj monótono se detiene. Si al volver el reloj de pared dice que ya pasó la vigencia,
  * la sesión *pudo* vencer (`quizasVencida`). Entonces la app no lo declara, pero ninguna pantalla conserva lo
  * confirmado: todas vuelven a verificar con la API. Sin red no se muestra nada protegido, y con red la API decide.
+ *
+ * **DL-229 · la sesión renovable** (la APK que declara `session-renewal-1`) no vence en el teléfono: se renueva sola
+ * (`renovacion-de-sesion.ts`) y la termina solo una respuesta definitiva de la API (vencida a los 7 días sin uso o al
+ * tope, revocada o no válida). Por eso `restanteMs` no le pone fin y `quizasVencida` nunca la sospecha vencida: el token
+ * con el que la app pide cada cosa es el vigente, aunque el de la sesión en memoria sea el primero.
  */
 import type { Ruta } from './navegacion';
 
@@ -35,36 +40,43 @@ export interface Sesion {
   readonly inicioReloj: number;
   /** `expiresAt` en el reloj del teléfono: solo para cuando no se conoce la vigencia. */
   readonly expiraEnReloj: number;
+  /** DL-229: la sesión se renueva sola y no vence en el teléfono. Ausente: la de siempre, que vence a las 12 h. */
+  readonly renovable?: boolean;
 }
 
 /** Más de esto no es una sesión de BE (DL-012 fija ≤ 24 h): una cuenta así viene de una cabecera rota. */
 const VIGENCIA_MAXIMA_CREIBLE_MS = 48 * 3_600_000;
 
 /** La sesión que devolvió el inicio de sesión, con su vigencia medida contra el reloj del servidor. */
-export function crearSesion(datos: { token: string; identidadId: string; expiresAt: string; fechaDelServidor?: string | null }, ahoraMonotono: number, ahoraReloj: number): Sesion {
+export function crearSesion(datos: { token: string; identidadId: string; expiresAt: string; fechaDelServidor?: string | null; renovable?: boolean }, ahoraMonotono: number, ahoraReloj: number): Sesion {
   const expira = Date.parse(datos.expiresAt);
   const servidor = datos.fechaDelServidor ? Date.parse(datos.fechaDelServidor) : Number.NaN;
   const vigencia = expira - servidor;
   const vigenciaMs = Number.isFinite(vigencia) && vigencia > 0 && vigencia <= VIGENCIA_MAXIMA_CREIBLE_MS ? vigencia : null;
-  return { token: datos.token, identidadId: datos.identidadId, vigenciaMs, inicioMonotono: ahoraMonotono, inicioReloj: ahoraReloj, expiraEnReloj: expira };
+  return { token: datos.token, identidadId: datos.identidadId, vigenciaMs, inicioMonotono: ahoraMonotono, inicioReloj: ahoraReloj, expiraEnReloj: expira, ...(datos.renovable ? { renovable: true } : {}) };
 }
 
 /**
  * Si el reloj de pared dice que ya pasó la vigencia. No alcanza para declarar el vencimiento, porque ese reloj se puede
- * mover. Alcanza para no mostrar nada sin volver a preguntarle a la API.
+ * mover. Alcanza para no mostrar nada sin volver a preguntarle a la API. Una sesión renovable no vence así (DL-229).
  */
 export function quizasVencida(sesion: Sesion, ahoraReloj: number): boolean {
+  if (sesion.renovable) return false;
   return sesion.vigenciaMs === null ? sesion.expiraEnReloj <= ahoraReloj : ahoraReloj - sesion.inicioReloj >= sesion.vigenciaMs;
 }
 
-/** Lo que le queda a la sesión, en ms (≤ 0: venció). */
+/** Lo que le queda a la sesión, en ms (≤ 0: venció). Una sesión renovable no vence en el teléfono: infinito (DL-229). */
 export function restanteMs(sesion: Sesion, ahoraMonotono: number, ahoraReloj: number): number {
+  if (sesion.renovable) return Number.POSITIVE_INFINITY;
   return sesion.vigenciaMs === null ? sesion.expiraEnReloj - ahoraReloj : sesion.vigenciaMs - (ahoraMonotono - sesion.inicioMonotono);
 }
 
-/** El aviso de una sesión vencida: dice cuánto duraba solo si lo dijo la API. */
-export function avisoDeVencimiento(sesion: Pick<Sesion, 'vigenciaMs'> | null): string {
-  if (!sesion || sesion.vigenciaMs === null) return 'Tu sesión venció. Iniciá sesión para continuar.';
+/**
+ * El aviso de una sesión vencida: dice cuánto duraba solo si lo dijo la API. La renovable (DL-229) no dura un plazo fijo:
+ * vence por no usar la app, o al tope, y el aviso no inventa cuál.
+ */
+export function avisoDeVencimiento(sesion: Pick<Sesion, 'vigenciaMs' | 'renovable'> | null): string {
+  if (!sesion || sesion.vigenciaMs === null || sesion.renovable) return 'Tu sesión venció. Iniciá sesión para continuar.';
   const horas = Math.round(sesion.vigenciaMs / 3_600_000);
   const duracion = horas >= 1 ? `${horas} ${horas === 1 ? 'hora' : 'horas'}` : `${Math.max(1, Math.round(sesion.vigenciaMs / 60_000))} minutos`;
   return `Tu sesión venció: duraba ${duracion}. Iniciá sesión para continuar.`;

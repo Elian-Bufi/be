@@ -14,6 +14,7 @@ import {
   type RecetaDeOpcion,
   type RutasDeLaImagen,
 } from '@be/domain';
+import { tiposEnLaApi } from './filtros-de-recetas';
 import type { Prisma, Receta as FilaDeReceta, VersionDeReceta } from '@prisma/client';
 import { errores } from '../http/errores';
 import { PROCEDENCIA_HACIA_API } from '../medios/medios.service';
@@ -84,9 +85,11 @@ export interface DatosDelRecetario {
   readonly origen: Receta['origin'];
   readonly copiaDe: Receta['copiedFrom'];
   readonly propuesta: PropuestaDeLaReceta | null;
+  /** DL-238: para qué comidas sirve. */
+  readonly tiposDeComida: Receta['mealTypes'];
 }
 
-const SIN_RECETARIO: DatosDelRecetario = { origen: 'OWN', copiaDe: null, propuesta: null };
+const SIN_RECETARIO: DatosDelRecetario = { origen: 'OWN', copiaDe: null, propuesta: null, tiposDeComida: [] };
 const ESTADO_DE_LA_DECISION: Readonly<Record<'SUMADA' | 'RECHAZADA', EstadoDePropuesta>> = { SUMADA: 'ADDED', RECHAZADA: 'REJECTED' };
 
 /** DL-191 · de cada receta: si es del recetario, de cuál se copió (con el nombre de su versión vigente) y su última propuesta. */
@@ -109,6 +112,8 @@ export async function datosDelRecetario(tx: Tx, recetaIds: readonly string[]): P
         LEFT JOIN "decision_sobre_propuesta_al_recetario" d ON d."propuesta_id" = p."id"
        WHERE p."receta_id" = ANY(${ids}::uuid[])
        ORDER BY p."receta_id", p."momento_de_registro" DESC, p."id" DESC`;
+  const clasificaciones = await tx.clasificacionDeReceta.findMany({ where: { recetaId: { in: ids } }, select: { recetaId: true, tiposDeComida: true } });
+  const tipos = new Map(clasificaciones.map((c) => [c.recetaId, tiposEnLaApi(c.tiposDeComida)]));
   const canon = new Set(delRecetario.map((f) => f.recetaId));
   const copiaDe = new Map(copias.map((c) => [c.recetaId, { recipeId: c.origenId, name: c.nombre }]));
   const ultima = new Map(
@@ -124,7 +129,7 @@ export async function datosDelRecetario(tx: Tx, recetaIds: readonly string[]): P
       } satisfies PropuestaDeLaReceta,
     ]),
   );
-  return new Map<string, DatosDelRecetario>(ids.map((id) => [id, { origen: canon.has(id) ? 'BE_RECIPE_BOOK' : 'OWN', copiaDe: copiaDe.get(id) ?? null, propuesta: ultima.get(id) ?? null }]));
+  return new Map<string, DatosDelRecetario>(ids.map((id) => [id, { origen: canon.has(id) ? 'BE_RECIPE_BOOK' : 'OWN', copiaDe: copiaDe.get(id) ?? null, propuesta: ultima.get(id) ?? null, tiposDeComida: tipos.get(id) ?? [] }]));
 }
 
 /**
@@ -164,6 +169,7 @@ export function recetaApi(r: FilaDeReceta, v: VersionDeReceta, imagen: ImagenDeR
     origin: datos.origen,
     copiedFrom: datos.copiaDe,
     proposal: datos.propuesta,
+    mealTypes: [...datos.tiposDeComida],
   };
 }
 

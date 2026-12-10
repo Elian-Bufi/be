@@ -211,6 +211,33 @@ describe('TEST-RF-023 — cada parte ve solo lo propio, coherente con la autoriz
     await dashboard(app, pn, a01.id).expect(200);
   });
 
+  it('La carga rápida (2026-12-09): los vínculos de una página se arman de a cinco y salen en el orden de siempre, cada uno con lo suyo', async () => {
+    const pn = await prepararProfesional(app, 'carga-rapida', ['NUTRICION']);
+    // Siete: más de un grupo de cinco.
+    const personas = await Promise.all(['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((e) => prepararAsesorado(app, `carga-rapida-${e}`, { a3: true })));
+    const vinculos: Awaited<ReturnType<typeof vinculoCompleto>>[] = [];
+    for (const a of personas) vinculos.push(await vinculoCompleto(app, pn, a, 'NUTRICION'));
+    // Uno con el consentimiento retirado: su acceso es otro, y tiene que quedar en su fila, no en la de al lado.
+    await conSesion(app, personas[1]!.token).post(`/api/v1/me/consents/${vinculos[1]!.consentId}/revoke`).send({}).expect(200);
+
+    const entera = ListaDeVinculosResponseSchema.parse((await conSesion(app, pn.token).get('/api/v1/me/relationships').expect(200)).body).data;
+    // El orden de la lista entera es el mismo que el de recorrerla de a uno con el cursor (el orden de la base).
+    const deAUno: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const pagina = ListaDeVinculosResponseSchema.parse((await conSesion(app, pn.token).get(`/api/v1/me/relationships?limit=1${cursor ? `&cursor=${cursor}` : ''}`).expect(200)).body);
+      deAUno.push(...pagina.data.map((v) => v.relationshipId));
+      cursor = pagina.page.nextCursor;
+    } while (cursor);
+    expect(entera.map((v) => v.relationshipId)).toEqual(deAUno);
+    expect(entera).toHaveLength(7);
+    for (const [i, a] of personas.entries()) {
+      const fila = entera.find((v) => v.relationshipId === vinculos[i]!.vinculoId);
+      expect(fila?.advisee.identityId).toBe(a.id);
+      expect(fila?.accessMode).toBe(i === 1 ? 'BLOCKED' : 'CONTEXTUAL');
+    }
+  });
+
   it('Paginación por cursor: páginas disjuntas, orden estable y cursor inválido → 400 INVALID_CURSOR', async () => {
     const a01 = await prepararAsesorado(app, 'pagina');
     const pros = await Promise.all(['p1', 'p2', 'p3'].map((e) => prepararProfesional(app, `pagina-${e}`, ['NUTRICION'])));

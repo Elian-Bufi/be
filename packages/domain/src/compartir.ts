@@ -25,7 +25,7 @@ import { esAreaConPlan, type RenglonDeResumen } from './resumenes-compartidos';
 // ─── Lo que se comparte ─────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * Las cosas que se pueden compartir, en el orden en que se muestran. DL-235 (a ratificar) suma la sexta, `CHECK_IN_PHOTOS`:
+ * Las cosas que se pueden compartir, en el orden en que se muestran. DL-235 (ratificada por Dirección el 2026-12-10) suma la sexta, `CHECK_IN_PHOTOS`:
  * las fotos de chequeo, por profesional, con su permiso propio. Solo se lista con la función prendida y a un cliente que la
  * sabe mostrar (`fotos` de `EstadoParaCompartir`), y **nunca va preseleccionada**: ni en la pantalla única al aceptar el
  * vínculo («Aceptar y compartir»), ni en «Compartir todo».
@@ -67,7 +67,7 @@ export interface TextosParaCompartir {
 }
 
 /**
- * DL-235 (a ratificar) · el permiso propio de las fotos de chequeo, por profesional. Sin esto en el estado (la función
+ * DL-235 (ratificada por Dirección el 2026-12-10) · el permiso propio de las fotos de chequeo, por profesional. Sin esto en el estado (la función
  * apagada, o un cliente que no las sabe mostrar), no se lista ni cambia la versión de lo que se vio: todo queda como antes.
  */
 export interface FotosParaCompartir {

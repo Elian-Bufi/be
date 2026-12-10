@@ -33,6 +33,10 @@ import type { ActorAutenticado } from '../sesion/sesion.guard';
 import { INCLUIR_PARTES_DE_COMPONENTE, esToken, itemDeVinculo, registrarEventoDeVinculo, resumenDeCadena } from './lectura';
 import { puedeActuarComoProfesional } from '../sesion/sesion-de-la-solicitud';
 import { participaciones } from './participacion';
+import { mapearDeAPocos } from '../comun/de-a-pocos';
+
+/** Cuántos vínculos de una página se arman a la vez (cada uno, dos o tres consultas). */
+const VINCULOS_A_LA_VEZ = 5;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ESTADOS: readonly EstadoDeAlcanceDeVinculo[] = ['ACEPTADO', 'PAUSADO', 'FINALIZADO'];
@@ -92,8 +96,12 @@ export class VinculosService {
       include: INCLUIR_PARTES_DE_COMPONENTE,
     });
     const { pagina, page } = paginar(filas, consulta.limit);
-    const data = [];
-    for (const c of pagina) data.push(await itemDeVinculo(this.prisma as unknown as Prisma.TransactionClient, this.pdp, c));
+    // La carga rápida (2026-12-09): los vínculos de la página se arman de a cinco a la vez, no uno detrás de otro (el acceso
+    // del PDP y el nombre son lecturas independientes por vínculo). Con veinte vínculos eran veinte vueltas seguidas a la
+    // base; todos juntos (hasta 50 por página, unas 100 consultas) podían agotar el pool chico de Render. El orden de la
+    // página es el de `filas`.
+    const cliente = this.prisma as unknown as Prisma.TransactionClient;
+    const data = await mapearDeAPocos(pagina, VINCULOS_A_LA_VEZ, (c) => itemDeVinculo(cliente, this.pdp, c));
     return { data, page };
   }
 

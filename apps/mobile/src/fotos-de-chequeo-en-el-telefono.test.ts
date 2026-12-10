@@ -1,5 +1,5 @@
 /**
- * DL-235 (a ratificar) · las fotos de chequeo en la APK: la lógica pura (`fotos-de-chequeo-en-el-telefono.ts`) y, leyendo
+ * DL-235 (ratificada por Dirección el 2026-12-10) · las fotos de chequeo en la APK: la lógica pura (`fotos-de-chequeo-en-el-telefono.ts`) y, leyendo
  * el código, que la pantalla y «Quién ve qué» la usan con TalkBack, botones grandes y los colores del tema.
  *
  * Mutaciones que estas pruebas ponen en rojo: mandar un chequeo con una foto sin subir, dejar elegir una fecha futura,

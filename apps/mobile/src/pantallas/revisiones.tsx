@@ -8,14 +8,17 @@
  * - Sin juicios ni puntajes: el resultado se dice con su nombre y con lo que significa para tu plan (REG-06-117 y 125).
  * Se abren desde «Plan» de Nutrición o de Entrenamiento, o desde la novedad de una revisión.
  */
-import { COPY_REVISIONES_PROPIAS, ETIQUETA_DE_RESULTADO, NOMBRE_DEL_GRAFICO_DE_LA_REVISION, type Resultado, type Revision, type RevisionDeEntrenamiento } from '@be/domain';
+import { COPY_REVISIONES_PROPIAS, ETIQUETA_DE_RESULTADO, NOMBRE_DEL_GRAFICO_DE_LA_REVISION, type InformeParaLasSalidas, type Resultado, type Revision, type RevisionDeEntrenamiento } from '@be/domain';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { api } from '../api';
 import { Cargando, ErrorConReintento, EstadoDeCarga, VerMas } from '../estados';
 import { dia, fecha } from '../formato';
 import { useListaPaginada } from '../lista';
+import { InformeDeLaRevision } from '../informe-de-la-revision';
+import { pantallasDelRecap } from '../informe-en-la-app';
 import { useSesionPerdida, type Ir, type Salida } from '../navegacion';
+import { RecapDelInforme } from '../recap-del-informe';
 import { Aviso, Dato, Parrafo, Seccion, SuperficieTocable, Titulo, estilosPorTema } from '../ui';
 
 export type AreaDeRevision = 'NUTRICION' | 'ENTRENAMIENTO';
@@ -94,6 +97,27 @@ export function PantallaDeRevision({ token, area, id, salir }: { token: string; 
   useEffect(() => {
     void cargar();
   }, [cargar]);
+  // DL-237: si la revisión trae su informe (`report`), se lee aparte (API-INF-07). Si no se puede leer, la revisión se ve
+  // como siempre.
+  const [leido, setLeido] = useState<{ tipo: 'cargando' } | { tipo: 'listo'; informe: InformeParaLasSalidas } | { tipo: 'fallo'; sinConexion: boolean } | null>(null);
+  const [enElRecap, setEnElRecap] = useState(false);
+  const [intento, setIntento] = useState(0);
+  const conInforme = estado.tipo === 'listo' && Boolean(estado.r.report);
+  useEffect(() => {
+    // Otra revisión (o ninguna con informe): lo de la anterior no se muestra nunca.
+    setLeido(conInforme ? { tipo: 'cargando' } : null);
+    setEnElRecap(false);
+    if (!conInforme) return;
+    let vigente = true;
+    void api.consultarElInformeDeMiRevision(token, id).then((r) => {
+      if (!vigente || sesionPerdida(r)) return;
+      setLeido(r.ok ? { tipo: 'listo', informe: r.datos.data } : { tipo: 'fallo', sinConexion: r.tipo === 'RED' });
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [conInforme, token, id, intento, sesionPerdida]);
+  const informe = leido?.tipo === 'listo' ? leido.informe : null;
 
   if (estado.tipo === 'cargando') return <Cargando forma="lista" />;
   if (estado.tipo === 'error') return <ErrorConReintento sinConexion={estado.sinConexion} onReintentar={() => void cargar()} />;
@@ -106,6 +130,20 @@ export function PantallaDeRevision({ token, area, id, salir }: { token: string; 
       <Dato etiqueta="Área" valor={textoDelArea(area)} />
       <Dato etiqueta="Profesional" valor={r.author.displayName} />
       <Dato etiqueta="Período revisado" valor={`${dia(`${r.period.start}T12:00:00Z`)} al ${dia(`${r.period.end}T12:00:00Z`)}`} />
+      {leido?.tipo === 'cargando' ? <Cargando forma="lista" /> : null}
+      {leido?.tipo === 'fallo' ? <ErrorConReintento sinConexion={leido.sinConexion} onReintentar={() => setIntento((n) => n + 1)} /> : null}
+      {informe && enElRecap ? <RecapDelInforme informe={informe} alCerrar={() => setEnElRecap(false)} /> : null}
+      {informe && !enElRecap ? (
+        <InformeDeLaRevision
+          informe={informe}
+          enResumen={r.interpretation}
+          queSignifica={COPY_REVISIONES_PROPIAS.queSignifica[informe.decision.result]}
+          alCompartir={pantallasDelRecap(informe).length > 0 ? () => setEnElRecap(true) : null}
+        />
+      ) : null}
+      {/* Sin informe, o si no se pudo leer, la revisión como siempre (con los gráficos adjuntos y sus notas, DL-220). */}
+      {informe || leido?.tipo === 'cargando' ? null : (
+        <>
       <Seccion titulo="Qué observó">
         <Parrafo>{r.interpretation}</Parrafo>
       </Seccion>
@@ -133,6 +171,8 @@ export function PantallaDeRevision({ token, area, id, salir }: { token: string; 
         <Parrafo>{r.nextAction.description}</Parrafo>
         {r.nextAction.nextReviewAt ? <Dato etiqueta="Próxima revisión" valor={dia(`${r.nextAction.nextReviewAt}T12:00:00Z`)} /> : null}
       </Seccion>
+        </>
+      )}
       <View style={estilos.pie}>
         <Text style={estilos.tenue}>{r.application ? COPY_REVISIONES_PROPIAS.aplicadaEl(dia(r.application.appliedAt)) : COPY_REVISIONES_PROPIAS.sinAplicar}</Text>
       </View>

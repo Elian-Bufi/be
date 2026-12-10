@@ -1,5 +1,5 @@
 /**
- * DL-235 (a ratificar) · las fotos de chequeo, la parte pura: el permiso propio dentro de «compartir» (aparte, por
+ * DL-235 (ratificada por Dirección el 2026-12-10) · las fotos de chequeo, la parte pura: el permiso propio dentro de «compartir» (aparte, por
  * profesional y nunca marcado), el comparador (qué fechas, la cortina con teclado), lo que pide un chequeo nuevo, el texto
  * del consentimiento y el vocabulario. Cada prueba dice la mutación que la pone en rojo. Lo que pasa con la base y la API
  * (borrar borra el archivo, retirar corta, el profesional sin permiso no recibe nada, las rutas vencen y los avisos no llevan
@@ -166,10 +166,12 @@ test('DL-235 · la clave de las fotos se lee, se elige con API-CMP-02 y se retir
 
 test('DL-235 · el texto del permiso: propuesto, con su hash, y dice qué, con quién, para qué, que se retira y que nunca va en avisos, correo ni a una IA', () => {
   const v = VERSION_VIGENTE.FOTOS_DE_CHEQUEO_COMPARTIDAS;
-  assert.ok(VERSIONES_PROPUESTAS.has(v.id), 'a ratificar por Dirección');
+  // Dirección lo ratificó el 2026-12-10; sigue propuesto hasta la validación jurídica, con el aviso de demostración.
+  assert.ok(VERSIONES_PROPUESTAS.has(v.id), 'pendiente de validación jurídica');
   assert.equal(v.hash, createHash('sha256').update(v.texto, 'utf8').digest('hex'));
   assert.equal(CATALOGO_DE_TEXTOS.filter((t) => t.tipo === 'FOTOS_DE_CHEQUEO_COMPARTIDAS').length, 1);
-  for (const dice of [/a ratificar por Dirección/, /frente, de perfil y de espalda/, /solo con el profesional/, /Para qué/, /dejar de compartirlas cuando quieras/, /avisos del teléfono ni en el correo/, /ninguna inteligencia artificial/, /foto retirada/, /15 minutos/, /nunca viene marcado/]) {
+  assert.doesNotMatch(v.texto, /a ratificar/);
+  for (const dice of [/Texto propuesto, pendiente de validación jurídica\./, /[Dd]emostración/,/frente, de perfil y de espalda/, /solo con el profesional/, /Para qué/, /dejar de compartirlas cuando quieras/, /avisos del teléfono ni en el correo/, /ninguna inteligencia artificial/, /foto retirada/, /15 minutos/, /nunca viene marcado/]) {
     assert.match(v.texto, dice);
   }
 });

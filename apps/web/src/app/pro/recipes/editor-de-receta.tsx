@@ -28,8 +28,7 @@ import {
   type CalculoDeReceta,
   type DetalleDeRecetaResponse,
   type EstadoDePreparacion,
-  type Receta,
-} from '@be/domain';
+  type Receta, NOMBRE_DE_SIN_TIPO, NOMBRE_DEL_TIPO_DE_COMIDA, TIPOS_DE_COMIDA_DE_RECETA, type TipoDeComidaDeReceta } from '@be/domain';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Ayuda } from '../../../components/ayuda';
 import { Cargando, ErrorConReintento } from '../../../components/estados';
@@ -153,6 +152,8 @@ export function EditorDeReceta({
   const [lectura, setLectura] = useState<'cargando' | 'lista' | 'no-disponible' | 'sin-area' | 'error' | 'del-recetario'>(recetaId ? 'cargando' : 'lista');
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
+  // DL-238: para qué comidas sirve (ninguna: «Sin indicar»).
+  const [tipos, setTipos] = useState<readonly TipoDeComidaDeReceta[]>([]);
   const [porciones, setPorciones] = useState('1');
   const [ingredientes, setIngredientes] = useState<IngredienteEnEdicion[]>([]);
   const [pasos, setPasos] = useState<string[]>([]);
@@ -184,6 +185,7 @@ export function EditorDeReceta({
     setCargada(d);
     setNombre(d.name);
     setDescripcion(d.description ?? '');
+    setTipos(d.mealTypes);
     setPorciones(String(d.servings));
     setIngredientes(
       d.ingredients.map((i) => ({
@@ -264,7 +266,7 @@ export function EditorDeReceta({
     if (problemas.length > 0 || !calculable) return;
     setEnviando(true);
     setFallo(null);
-    const cuerpo = { ...calculable, name: nombre.trim(), description: descripcion.trim() || null, steps: pasos.map((p) => p.trim()).filter(Boolean) };
+    const cuerpo = { ...calculable, name: nombre.trim(), description: descripcion.trim() || null, steps: pasos.map((p) => p.trim()).filter(Boolean), mealTypes: [...tipos] };
     const r = cargada ? await f.editar(cargada.recipeId, { ...cuerpo, expectedVersion: cargada.version }, intento.actual()) : await f.crear(cuerpo, intento.actual());
     intento.registrar(r);
     if (sesionPerdida(r)) return setEnviando(false);
@@ -337,6 +339,17 @@ export function EditorDeReceta({
             <label htmlFor="receta-descripcion">{COPY_RECETAS.descripcion}</label>
             <textarea id="receta-descripcion" value={descripcion} maxLength={500} rows={2} onChange={(e) => (setDescripcion(e.target.value), cambiar())} />
           </div>
+          <fieldset className="campo tipos-de-comida" data-tipos-de-comida>
+            <legend>Tipo de comida</legend>
+            <div className="selector-de-series">
+              {TIPOS_DE_COMIDA_DE_RECETA.map((t) => (
+                <button key={t} type="button" className="chip" aria-pressed={tipos.includes(t)} onClick={() => (setTipos((x) => (x.includes(t) ? x.filter((y) => y !== t) : TIPOS_DE_COMIDA_DE_RECETA.filter((y) => y === t || x.includes(y)))), cambiar())} data-tipo-de-comida={t}>
+                  {NOMBRE_DEL_TIPO_DE_COMIDA[t]}
+                </button>
+              ))}
+            </div>
+            <p className="nota">{tipos.length === 0 ? `Sin marcar queda «${NOMBRE_DE_SIN_TIPO}»: no aparece al filtrar por tipo.` : 'Puede ser más de uno. Sirve para encontrarla al armar un plan.'}</p>
+          </fieldset>
           <Campo
             id="receta-porciones"
             etiqueta={COPY_RECETAS.porciones}

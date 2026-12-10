@@ -43,6 +43,12 @@ export interface Entorno {
     readonly consultaProtegida: Limite;
     readonly invitacion: Limite;
     readonly reanudacion: Limite;
+    /**
+     * DL-229 (revisión del PR 378): renovar la sesión de la APK, 30 / 15 min por secreto (su huella), desde cualquier red;
+     * y 3000 / 15 min por red, amplio: muchas personas salen por la misma IP de la operadora o del gimnasio.
+     */
+    readonly renovacion: Limite;
+    readonly renovacionPorIp: Limite;
     /** WP-ADMINISTRACION (DL-155): el primer factor de Administración, 5 / 15 min por red + correo (como el login). */
     readonly loginAdministrativo: Limite;
     /** WP-ADMINISTRACION: los códigos del segundo factor, 10 / 15 min por identidad, desde cualquier red. */
@@ -90,7 +96,7 @@ export interface Entorno {
    */
   readonly evidenciaVisualExigida: boolean;
   /**
-   * DL-235 (a ratificar) · el interruptor de las fotos de chequeo, por entorno y por profesional:
+   * DL-235 (ratificada por Dirección el 2026-12-10) · el interruptor de las fotos de chequeo, por entorno y por profesional:
    * - `BE_FOTOS_DE_CHEQUEO` (`true` o `false`; sin valor, `false`): apagada, la familia FCH responde el 404 de lo
    *   inexistente, API-MED-01 no acepta la finalidad CHECK_IN_PHOTO y API-CMP-01 no lista el permiso de las fotos: nada
    *   nuevo se ve;
@@ -145,6 +151,30 @@ export interface Entorno {
    * las pantallas dicen que el canal todavía no está publicado. En producción no pueden ser de un dominio reservado.
    */
   readonly contacto: { readonly soporte: string | null; readonly privacidad: string | null };
+  /**
+   * DL-236 (RF-INF-19) · el interruptor del informe de revisión (`BE_INFORME_DE_REVISION`): `apagado` (sin valor), `todos`
+   * o identidades de profesionales separadas por coma. Apagado, la revisión de hoy queda idéntica.
+   */
+  readonly informeDeRevision: InterruptorDelInformeConfigurado;
+}
+
+export interface InterruptorDelInformeConfigurado {
+  readonly modo: 'APAGADO' | 'TODOS' | 'LISTA';
+  /** Con `LISTA`: las identidades de los profesionales, en minúsculas. */
+  readonly profesionales: readonly string[];
+}
+
+/** RF-INF-19: el valor de `BE_INFORME_DE_REVISION`. El mensaje nombra la variable, nunca el valor. */
+export function leerInterruptorDelInforme(valor: string | undefined, errores: string[]): InterruptorDelInformeConfigurado {
+  const v = (valor ?? '').trim().toLowerCase();
+  if (v === '' || v === 'apagado') return { modo: 'APAGADO', profesionales: [] };
+  if (v === 'todos') return { modo: 'TODOS', profesionales: [] };
+  const ids = v.split(',').map((x) => x.trim()).filter((x) => x.length > 0);
+  if (ids.length === 0 || ids.some((x) => !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(x))) {
+    errores.push('BE_INFORME_DE_REVISION solo admite «apagado», «todos» o identidades de profesionales separadas por coma (DL-236)');
+    return { modo: 'APAGADO', profesionales: [] };
+  }
+  return { modo: 'LISTA', profesionales: [...new Set(ids)] };
 }
 
 export const PROVEEDORES_DE_CORREO = ['brevo', 'postmark'] as const;
@@ -287,6 +317,8 @@ export function leerEntorno(env: NodeJS.ProcessEnv = process.env): Entorno {
     ),
     invitacion: limite(env.RATE_LIMIT_INVITACION_MAX, env.RATE_LIMIT_INVITACION_WINDOW_MS, 10, 15 * 60 * 1000, 'RATE_LIMIT_INVITACION', errores),
     reanudacion: limite(env.RATE_LIMIT_REANUDACION_MAX, env.RATE_LIMIT_REANUDACION_WINDOW_MS, 300, 15 * 60 * 1000, 'RATE_LIMIT_REANUDACION', errores),
+    renovacion: limite(env.RATE_LIMIT_RENOVACION_MAX, env.RATE_LIMIT_RENOVACION_WINDOW_MS, 30, 15 * 60 * 1000, 'RATE_LIMIT_RENOVACION', errores),
+    renovacionPorIp: limite(env.RATE_LIMIT_RENOVACION_IP_MAX, env.RATE_LIMIT_RENOVACION_IP_WINDOW_MS, 3000, 15 * 60 * 1000, 'RATE_LIMIT_RENOVACION_IP', errores),
     loginAdministrativo: limite(env.RATE_LIMIT_LOGIN_ADMIN_MAX, env.RATE_LIMIT_LOGIN_ADMIN_WINDOW_MS, 5, 15 * 60 * 1000, 'RATE_LIMIT_LOGIN_ADMIN', errores),
     segundoFactor: limite(env.RATE_LIMIT_SEGUNDO_FACTOR_MAX, env.RATE_LIMIT_SEGUNDO_FACTOR_WINDOW_MS, 10, 15 * 60 * 1000, 'RATE_LIMIT_SEGUNDO_FACTOR', errores),
     recuperacion: limite(env.RATE_LIMIT_RECUPERACION_MAX, env.RATE_LIMIT_RECUPERACION_WINDOW_MS, 3, 60 * 60 * 1000, 'RATE_LIMIT_RECUPERACION', errores),
@@ -375,6 +407,8 @@ export function leerEntorno(env: NodeJS.ProcessEnv = process.env): Entorno {
   // UF-07: el canal de ayuda y contacto. Cada dirección, optativa; el mensaje nombra la variable, nunca el valor.
   const contacto = { soporte: leerContacto(env.BE_CONTACTO_SOPORTE, 'BE_CONTACTO_SOPORTE', appEnv, errores), privacidad: leerContacto(env.BE_CONTACTO_PRIVACIDAD, 'BE_CONTACTO_PRIVACIDAD', appEnv, errores) };
 
+  const informeDeRevision = leerInterruptorDelInforme(env.BE_INFORME_DE_REVISION, errores);
+
   if (errores.length > 0) {
     throw new Error(`Configuración inválida: ${errores.join('; ')}`);
   }
@@ -400,6 +434,7 @@ export function leerEntorno(env: NodeJS.ProcessEnv = process.env): Entorno {
     claveDelSegundoFactor,
     correo,
     contacto,
+    informeDeRevision,
   };
 }
 

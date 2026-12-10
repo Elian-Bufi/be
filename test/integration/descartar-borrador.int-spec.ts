@@ -113,7 +113,8 @@ describe('TEST-TAG-029 · Nutrición (API-PLN-07)', () => {
   it('un plan activado con un borrador: «Ajustar» no se aplica; descartar el borrador la libera; la versión activada nunca se descarta', async () => {
     const c = await circuitoConPlanActivo(app, etiqueta());
     const pro = conSesion(app, c.pro.token);
-    const viejo = (await pro.post(`/api/v1/advisees/${c.ase.id}/nutrition/plans`).send({ objectiveVersionId: c.objectiveVersionId, basedOnPlanId: c.planId }).expect(201)).body.data;
+    // Un borrador con trabajo empezado (otra estructura): una copia sin tocar de la vigente no frenaría (DL-232 D-2).
+    const viejo = (await pro.post(`/api/v1/advisees/${c.ase.id}/nutrition/plans`).send({ objectiveVersionId: c.objectiveVersionId, initialStructure: { dayTypes: [{ label: 'Día habitual', meals: [] }] } }).expect(201)).body.data;
     expect(viejo.predecessorPlanId).toBe(c.planId);
     const ajuste = (await pro.post(`/api/v1/advisees/${c.ase.id}/nutrition/reviews`).send(cuerpoDeRevision([{ type: 'PLAN_VERSION', id: c.planId }], 'ADJUST')).expect(201)).body.data;
     const aplicar = () => pro.post(`/api/v1/nutrition/reviews/${ajuste.reviewId}/apply`).send({ expectedVersion: 'v1' });

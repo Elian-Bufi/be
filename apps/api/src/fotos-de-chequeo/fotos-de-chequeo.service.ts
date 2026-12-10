@@ -70,7 +70,7 @@ interface FotoViva {
 }
 
 /**
- * API-FCH-01 a 06 — las fotos de chequeo (DL-235, a ratificar; RF-INF-08 y 09, RN-INF-04 y 06, RNF-INF-04 y 05). Lo que
+ * API-FCH-01 a 06 — las fotos de chequeo (DL-235, ratificada por Dirección el 2026-12-10; RF-INF-08 y 09, RN-INF-04 y 06, RNF-INF-04 y 05). Lo que
  * garantiza este servicio, con la base detrás (migración 20261207120100):
  * - **subirlas es MED** (API-MED-01 con CHECK_IN_PHOTO y API-MED-02): la misma conversión a WebP sin metadatos, la misma
  *   miniatura, el mismo almacenamiento privado. Acá se agrupan en un chequeo con su fecha (API-FCH-02);

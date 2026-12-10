@@ -1,5 +1,5 @@
 /**
- * DL-235 (a ratificar; Dirección aprobó la función el 2026-12-07 para la defensa del 18/12) · las fotos de chequeo: la
+ * DL-235 (ratificada por Dirección el 2026-12-10; la función, aprobada el 2026-12-07 para la defensa del 18/12) · las fotos de chequeo: la
  * persona saca o sube, por fecha, hasta tres fotos de su cuerpo (frente, perfil y espalda) y elige compartirlas con un
  * profesional, con un consentimiento propio, aparte y por profesional. El profesional compara dos fechas de una misma pose,
  * lado a lado o con una cortina (RF-INF-08 y RF-INF-09; RN-INF-04 y RN-INF-06; RNF-INF-04 y RNF-INF-05).

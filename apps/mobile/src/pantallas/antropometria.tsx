@@ -131,7 +131,7 @@ export function PantallaDeMiEvolucion({
   // DL-115 · con el A3 revocado o nunca otorgado, lo propio no se lee (08:406). No es un error ni «sin mediciones»: los
   // datos siguen guardados. Cada visita vuelve a preguntar a la API; si niega el acceso, lo recordado se borra.
   const sinA3 = r !== null && !r.ok && r.tipo === 'API' && r.codigo === 'ACTION_FORBIDDEN';
-  // DL-235 (a ratificar): las fotos de chequeo, con la misma lectura que su pantalla. Con la función apagada (404), sin
+  // DL-235 (ratificada por Dirección el 2026-12-10): las fotos de chequeo, con la misma lectura que su pantalla. Con la función apagada (404), sin
   // el A3 o mientras se lee, no se ve nada nuevo.
   const pedirLasFotos = useCallback(() => api.misFotosDeChequeo(token), [token]);
   const fotos = useLecturaRecordada(token, CLAVE_DE_LAS_FOTOS, pedirLasFotos, sesionPerdida);

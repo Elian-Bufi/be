@@ -13,6 +13,9 @@ export type LimiteNombrado =
   | 'consultaProtegida'
   | 'invitacion'
   | 'reanudacion'
+  // DL-229: renovar la sesión de la APK, por secreto y (amplio) por red.
+  | 'renovacion'
+  | 'renovacionPorIp'
   | 'loginAdministrativo'
   | 'segundoFactor'
   // UF-03 (DL-169): la recuperación del acceso.

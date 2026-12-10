@@ -19,7 +19,7 @@ test('el texto de EVIDENCIA_VISUAL es una propuesta, y lo dice en el texto mismo
   assert.match(texto, /Texto de demostración/);
   // Las únicas propuestas del catálogo: esta; desde DL-165 (FR-10), «Compartir mis hábitos con mis profesionales»; y, desde
   // DL-163 D-13 ampliada (TB-55), los de lo de otras áreas: el texto único y, desde el 2026-11-07, uno por nivel. Desde DL-235
-  // (a ratificar), el de las fotos de chequeo.
+  // (ratificada por Dirección el 2026-12-10; falta la validación jurídica del texto), el de las fotos de chequeo.
   assert.deepEqual([...VERSIONES_PROPUESTAS].sort(), ['evidencia-visual-2026-10-propuesta', 'fotos-de-chequeo-2026-12-propuesta', 'habitos-compartidos-2026-11-propuesta', 'resumenes-compartidos-2026-11-propuesta', 'resumenes-compartidos-2026-11-propuesta-2', 'resumenes-compartidos-2026-11-propuesta-3', 'resumenes-y-plan-compartidos-2026-11-propuesta']);
 });
 

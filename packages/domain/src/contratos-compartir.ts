@@ -55,7 +55,7 @@ export const LoQueSeComparteSchema = z.discriminatedUnion('kind', [
   /** Los hábitos, para un profesional. */
   z.strictObject({ kind: z.literal('HABITS'), ...Base, recipient: ResumenDeActorSchema }),
   /**
-   * DL-235 (a ratificar) · las fotos de chequeo, para un profesional: un permiso propio, que nunca viene preseleccionado.
+   * DL-235 (ratificada por Dirección el 2026-12-10) · las fotos de chequeo, para un profesional: un permiso propio, que nunca viene preseleccionado.
    * Solo a un cliente que declara `check-in-photos-1`, con la función prendida (la APK anterior no lo conoce).
    */
   z.strictObject({ kind: z.literal('CHECK_IN_PHOTOS'), ...Base, recipient: ResumenDeActorSchema }),

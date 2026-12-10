@@ -77,6 +77,126 @@ test('cliente: el texto buscado en la línea de tiempo viaja en el cuerpo de un 
   assert.ok(llamadas.every((l) => !/nombre|propio|cena/i.test(l.url)));
 });
 
+// ─── Lecturas compartidas (la carga rápida del website, 2026-12-09) ──────────────────────────────
+
+/** Un fetch que responde cuando se lo pide: así dos lecturas quedan en vuelo a la vez. */
+function fetchControlado() {
+  const llamadas: { url: string; metodo: string; responder: (status: number, cuerpo: unknown) => void }[] = [];
+  const fetch = ((url: string, init: RequestInit) =>
+    new Promise<Response>((listo) => {
+      llamadas.push({ url, metodo: String(init.method), responder: (status, cuerpo) => listo(new Response(JSON.stringify(cuerpo), { status })) });
+    })) as unknown as typeof globalThis.fetch;
+  return { fetch, llamadas };
+}
+
+const ASESORADO = '6f1c1a4e-0000-4000-8000-000000000003';
+const FILTRO = { periodStart: '2026-09-01', periodEnd: '2026-09-30', limit: '1' };
+const RUTA_DE_LA_LINEA = `/advisees/${ASESORADO}/timeline?periodStart=2026-09-01&periodEnd=2026-09-30&limit=1`;
+const esperarUnTurno = () => new Promise((listo) => setTimeout(listo, 0));
+
+test('lecturas compartidas: sin la opción (la APK), dos lecturas iguales a la vez salen dos veces, como siempre', async () => {
+  const { fetch, llamadas } = fetchControlado();
+  const cliente = crearClienteBe({ baseUrl: '/api/v1', superficie: 'APK', fetch });
+  const a = cliente.lineaDeTiempo('token', ASESORADO, FILTRO);
+  const b = cliente.lineaDeTiempo('token', ASESORADO, FILTRO);
+  await esperarUnTurno();
+  assert.equal(llamadas.length, 2);
+  for (const l of llamadas) l.responder(200, LINEA_VACIA);
+  assert.equal((await a).ok, true);
+  assert.equal((await b).ok, true);
+});
+
+test('lecturas compartidas: dos lecturas iguales en vuelo salen una vez; una de datos de salud no se recuerda después', async () => {
+  const { fetch, llamadas } = fetchControlado();
+  const cliente = crearClienteBe({ baseUrl: '/api/v1', superficie: 'WEB', fetch, lecturasCompartidas: { recordarMs: 60_000, recordar: (ruta) => ruta === '/me' } });
+  const a = cliente.lineaDeTiempo('token', ASESORADO, FILTRO);
+  const b = cliente.lineaDeTiempo('token', ASESORADO, FILTRO);
+  // Otra sesión, u otra consulta, es otra lectura.
+  const deOtraSesion = cliente.lineaDeTiempo('otro-token', ASESORADO, FILTRO);
+  await esperarUnTurno();
+  assert.equal(llamadas.length, 2);
+  assert.equal(llamadas[0]!.url, `/api/v1${RUTA_DE_LA_LINEA}`);
+  for (const l of llamadas) l.responder(200, LINEA_VACIA);
+  const [ra, rb] = await Promise.all([a, b, deOtraSesion]);
+  assert.equal(ra.ok, true);
+  // La misma respuesta, pero cada uno con su copia.
+  assert.deepEqual(ra, rb);
+  assert.notEqual(ra, rb);
+  await esperarUnTurno();
+  // La línea de tiempo no está en `recordar`: llegada la respuesta, se suelta, y la próxima vuelve a la API (DL-174).
+  void cliente.lineaDeTiempo('token', ASESORADO, FILTRO);
+  await esperarUnTurno();
+  assert.equal(llamadas.length, 3);
+});
+
+test('lecturas compartidas: lo de la cuenta se recuerda un rato; un error no, y una escritura lo borra', async () => {
+  const { fetch, llamadas } = fetchControlado();
+  const cliente = crearClienteBe({ baseUrl: '/api/v1', superficie: 'WEB', fetch, lecturasCompartidas: { recordarMs: 60_000, recordar: (ruta) => ruta.startsWith('/advisees/') } });
+  const primera = cliente.lineaDeTiempo('token', ASESORADO, FILTRO);
+  await esperarUnTurno();
+  llamadas[0]!.responder(503, { error: { code: 'DEPENDENCY_UNAVAILABLE', message: 'x', requestId: 'r' } });
+  assert.equal((await primera).ok, false);
+  await esperarUnTurno();
+  // Un error nunca se recuerda: se vuelve a pedir.
+  const segunda = cliente.lineaDeTiempo('token', ASESORADO, FILTRO);
+  await esperarUnTurno();
+  assert.equal(llamadas.length, 2);
+  llamadas[1]!.responder(200, LINEA_VACIA);
+  assert.equal((await segunda).ok, true);
+  await esperarUnTurno();
+  // Salió bien y `recordar` la acepta: dentro del rato, la misma respuesta sin ir a la API.
+  assert.deepEqual(await cliente.lineaDeTiempo('token', ASESORADO, FILTRO), await segunda);
+  assert.equal(llamadas.length, 2);
+  // Una escritura olvida lo recordado.
+  const escritura = cliente.marcarNovedadesVistas('token', ['n1']);
+  await esperarUnTurno();
+  llamadas[2]!.responder(200, {});
+  await escritura;
+  void cliente.lineaDeTiempo('token', ASESORADO, FILTRO);
+  await esperarUnTurno();
+  assert.equal(llamadas.length, 4);
+  assert.equal(llamadas[3]!.metodo, 'GET');
+});
+
+test('lecturas compartidas: lo que cambia quien la pidió primero no le llega a quien se sumó ni a lo recordado', async () => {
+  const { fetch, llamadas } = fetchControlado();
+  const cliente = crearClienteBe({ baseUrl: '/api/v1', superficie: 'WEB', fetch, lecturasCompartidas: { recordarMs: 60_000, recordar: () => true } });
+  const conUnaEntrada = { ...LINEA_VACIA, data: { ...LINEA_VACIA.data, totalMatching: 2 } };
+  const primera = cliente.lineaDeTiempo('token', ASESORADO, FILTRO).then((r) => {
+    // Quien la pidió primero la toca apenas llega (como un `sort` en el lugar).
+    if (r.ok) (r.datos.data as { totalMatching: number }).totalMatching = 99;
+    return r;
+  });
+  const sumada = cliente.lineaDeTiempo('token', ASESORADO, FILTRO);
+  await esperarUnTurno();
+  assert.equal(llamadas.length, 1);
+  llamadas[0]!.responder(200, conUnaEntrada);
+  const [r1, r2] = await Promise.all([primera, sumada]);
+  assert.equal(r1.ok && r1.datos.data.totalMatching, 99);
+  assert.equal(r2.ok && r2.datos.data.totalMatching, 2);
+  await esperarUnTurno();
+  const recordada = await cliente.lineaDeTiempo('token', ASESORADO, FILTRO);
+  assert.equal(recordada.ok && recordada.datos.data.totalMatching, 2);
+  assert.equal(llamadas.length, 1);
+});
+
+test('lecturas compartidas: una lectura que estaba en vuelo mientras se escribía no queda recordada', async () => {
+  const { fetch, llamadas } = fetchControlado();
+  const cliente = crearClienteBe({ baseUrl: '/api/v1', superficie: 'WEB', fetch, lecturasCompartidas: { recordarMs: 60_000, recordar: () => true } });
+  const lectura = cliente.lineaDeTiempo('token', ASESORADO, FILTRO);
+  const escritura = cliente.marcarNovedadesVistas('token', ['n1']);
+  await esperarUnTurno();
+  llamadas[1]!.responder(200, {});
+  await escritura;
+  // La lectura salió antes de la escritura: puede traer lo de antes. Llega bien, pero no se recuerda.
+  llamadas[0]!.responder(200, LINEA_VACIA);
+  assert.equal((await lectura).ok, true);
+  await esperarUnTurno();
+  void cliente.lineaDeTiempo('token', ASESORADO, FILTRO);
+  await esperarUnTurno();
+  assert.equal(llamadas.length, 3);
+});
+
 test('cliente: una respuesta 2xx con otra forma no se interpreta (validación de contrato)', async () => {
   const cliente = crearClienteBe({ baseUrl: '/api/v1', superficie: 'WEB', fetch: fetchFalso(201, { data: { identityId: 'x', rol: 'ADMIN' } }) });
   const r = await cliente.registrar({ correo: 'a@example.invalid', contrasena: 'clave-sintetica-01', nombre: 'Ana Sintética' }, 'clave-de-prueba-01');

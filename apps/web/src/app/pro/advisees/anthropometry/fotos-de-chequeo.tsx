@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * DL-235 (a ratificar; RF-INF-08) · «Fotos de chequeo» en Antropometría: la entrada mínima del profesional para comparar
+ * DL-235 (ratificada por Dirección el 2026-12-10; RF-INF-08) · «Fotos de chequeo» en Antropometría: la entrada mínima del profesional para comparar
  * dos chequeos de la persona con `ComparadorDeFotos`, al lado del cuidado de las fotos (maqueta «Fotos de chequeo:
  * comparar»). La sección aparece solo si la persona le compartió sus fotos con el permiso propio (API-FCH-05 responde):
  * con la función apagada, sin el permiso o sin acceso, no hay sección y nada nuevo se ve.

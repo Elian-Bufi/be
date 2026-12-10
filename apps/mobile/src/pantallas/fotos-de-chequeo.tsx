@@ -1,5 +1,5 @@
 /**
- * APK · DL-235 (a ratificar; RF-INF-09) · «Fotos de chequeo», desde «Mi evolución»: los chequeos de la persona por fecha
+ * APK · DL-235 (ratificada por Dirección el 2026-12-10; RF-INF-09) · «Fotos de chequeo», desde «Mi evolución»: los chequeos de la persona por fecha
  * (frente, perfil y espalda), con «Nuevo chequeo» y con borrar. La lógica pura está en `fotos-de-chequeo-en-el-telefono.ts`.
  *
  * - **La captura:** pose por pose, con la guía de la pose a la vista, la cámara del teléfono o una foto de la galería. La

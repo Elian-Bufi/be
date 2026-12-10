@@ -1,5 +1,5 @@
 /**
- * APK · DL-235 (a ratificar) · las fotos de chequeo de la persona, la parte pura (la prueba
+ * APK · DL-235 (ratificada por Dirección el 2026-12-10) · las fotos de chequeo de la persona, la parte pura (la prueba
  * `fotos-de-chequeo-en-el-telefono.test.ts`). La pantalla que la dibuja es `pantallas/fotos-de-chequeo.tsx`.
  *
  * - **La captura, pose por pose:** frente, perfil y espalda, en ese orden; cada una se saca, se elige de la galería o se

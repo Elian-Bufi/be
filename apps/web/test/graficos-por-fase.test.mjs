@@ -477,6 +477,11 @@ test('TEST-GPF-024 · en una columna («Patrones» en el panel del editor, el hi
   const panel = regla('.periodo-del-seguimiento__panel');
   for (const d of ['right: auto;', 'left: 0;', 'max-width: 100%;']) assert.ok(panel.includes(d), `el período en una columna lleva ${d}`);
   assert.ok(regla('.periodo-del-seguimiento__rango .campo').includes('flex-basis: 100%;'), 'cada campo en su renglón: el calendario de «Hasta» se abre desde la izquierda');
+  // 2026-12-09: en la columna de los editores el panel va en el flujo. Flotando, la columna se desplazaba solo para
+  // mostrarlo y, al llegar los gráficos de «Patrones», perdía ese desplazamiento: el panel saltaba bajo el puntero.
+  const enElEditor = css.indexOf(`\n:is(.panel-del-editor, .panel-de-nutricion) ${enColumna} .periodo-del-seguimiento__panel {`);
+  assert.ok(enElEditor >= 0, 'falta la regla del período en la columna de los editores');
+  assert.ok(css.slice(enElEditor, css.indexOf('\n}', enElEditor)).includes('position: static;'), 'en la columna del editor, el período va en el flujo');
   // Los dos lugares siguen poniendo el selector adentro de esas clases.
   assert.match(leer('graficos/patrones/patrones-del-plan-en-pantalla.tsx'), /<div className="patrones-del-plan" data-patrones-del-plan>\s*<div className="patrones-del-plan__arriba">\s*<SelectorDePeriodoDeGraficos /);
   assert.match(leer('graficos/entrenamiento/historial-del-ejercicio.tsx'), /<div className="historial-del-ejercicio__periodo">\s*<SelectorDePeriodoDeGraficos /);

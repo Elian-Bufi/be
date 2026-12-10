@@ -15,6 +15,14 @@
  * - las de WP-TABLERO-ALTA-GAMA: API-DSH-02 y las familias PLN y PLE, como descartar un borrador (DL-163 D-6 y D-21), y la
  *   familia RES, lo que la persona comparte de otras áreas, con el plan del otro y su pedido (D-13, ampliada; TB-52 a TB-56).
  */
+import {
+  BorradorDeInformeResponseSchema,
+  CorregirInformeRequestSchema,
+  DescartarBorradorDeInformeRequestSchema,
+  DisponibilidadDelInformeResponseSchema,
+  GuardarBorradorDeInformeRequestSchema,
+  InformeParaLasSalidasResponseSchema,
+} from './contratos-informe-de-revision';
 import { z } from 'zod';
 import {
   CodigoDeError,
@@ -24,6 +32,8 @@ import {
   MeResponseSchema,
   RegistrarIdentidadRequestSchema,
   RegistrarIdentidadResponseSchema,
+  RenovarSesionRequestSchema,
+  RenovarSesionResponseSchema,
   RequisitoDeConsentimientoDeSaludResponseSchema,
   SolicitarCierreRequestSchema,
   SolicitarCierreResponseSchema,
@@ -424,7 +434,7 @@ import {
 } from './contratos-ejercicios-de-administracion';
 import { EsfuerzoDeLaSesionResponseSchema, EsfuerzosDeLaSesionResponseSchema, RegistrarEsfuerzoDeLaSesionRequestSchema } from './esfuerzo-de-la-sesion';
 import { CambiarClasificacionDeEjercicioRequestSchema, ClasificacionDeEjercicioPropioResponseSchema } from './clasificacion-de-ejercicios';
-import { HEADER_DE_CAPACIDADES, LARGO_MAXIMO_DE_LA_CABECERA_DE_CAPACIDADES } from './compatibilidad-de-clientes';
+import { HEADER_DE_CAPACIDADES, LARGO_MAXIMO_DE_LA_CABECERA } from './compatibilidad-de-clientes';
 import {
   BusquedaEnLineaDeTiempoRequestSchema,
   CrearVistaRequestSchema,
@@ -476,6 +486,8 @@ import {
   EditarRecetaRequestSchema,
   ListaDeRecetasResponseSchema,
   RecetaResponseSchema,
+  SIN_TIPO_DE_COMIDA,
+  TIPOS_DE_COMIDA_DE_RECETA,
 } from './contratos-recetas';
 import {
   AnularRegistroRequestSchema,
@@ -584,6 +596,25 @@ const ESCRITURA_REVELABLE: Errores = {
   404: ['RESOURCE_NOT_FOUND'],
 };
 
+/**
+ * DL-238 · los filtros al elegir recetas (API-REC-02 y API-RCT-01), resueltos en la API para que pagine bien. Con alguno
+ * (o con otro orden que el de siempre), el cursor es de posición, como el del recetario.
+ */
+const FILTROS_DE_RECETAS = (ordenes: readonly string[]) => [
+  { nombre: 'q', descripcion: 'Texto a buscar en el nombre (hasta 80 caracteres), sin tildes ni mayúsculas.', schema: { type: 'string', maxLength: 80 } },
+  {
+    nombre: 'mealType',
+    descripcion: `Tipos de comida separados por coma (alguno de ellos): ${TIPOS_DE_COMIDA_DE_RECETA.join(', ')}; ${SIN_TIPO_DE_COMIDA} suma las que no tienen tipo («Sin indicar»).`,
+    schema: { type: 'string', maxLength: 200 },
+  },
+  { nombre: 'containsFood', descripcion: 'Un elemento del catálogo (catalogItemId) que la versión vigente tiene entre sus ingredientes.', schema: { type: 'string', format: 'uuid' } },
+  { nombre: 'withoutFood', descripcion: 'Un elemento del catálogo que la versión vigente NO tiene (alergias, intolerancias o gustos).', schema: { type: 'string', format: 'uuid' } },
+  { nombre: 'minProteinG', descripcion: 'Proteína de una porción, al menos estos gramos (del cálculo guardado; sin el dato, no entra).', schema: { type: 'string', pattern: '^\\d{1,5}(\\.\\d{1,2})?$' } },
+  { nombre: 'minKcal', descripcion: 'Calorías de una porción, al menos.', schema: { type: 'string', pattern: '^\\d{1,5}(\\.\\d{1,2})?$' } },
+  { nombre: 'maxKcal', descripcion: 'Calorías de una porción, como mucho.', schema: { type: 'string', pattern: '^\\d{1,5}(\\.\\d{1,2})?$' } },
+  { nombre: 'sort', descripcion: `El orden: ${ordenes.join(' o ')}. «use» pone primero las que el profesional más usa en sus planes.`, schema: { type: 'string', enum: [...ordenes] } },
+];
+
 const DEFINIDAS: readonly Operacion[] = [
   // ─── WP-02 ────────────────────────────────────────────────────────────────────────────────────
   {
@@ -627,6 +658,19 @@ const DEFINIDAS: readonly Operacion[] = [
     exitos: [{ status: 200, schema: IniciarSesionResponseSchema }],
     errores: { 400: ['INVALID_REQUEST'], 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED'], 429: ['RATE_LIMITED'] },
     fuente: '07:789 y §43-bis (refresh rotativo con cookie httpOnly para web) · DEUDA_LEGAJO DL-147 (sustituye la opción A de DL-012 en el website)',
+  },
+  {
+    id: 'API-ACC-02-RENOVACION',
+    metodo: 'post',
+    ruta: '/auth/sessions/renew',
+    resumen:
+      'Renovar la sesión de la APK (DL-229): con el secreto de renovación vigente y el siguiente que propone el teléfono, devuelve un token nuevo de la MISMA sesión, de 12 h como mucho, y corre la ventana de inactividad a 7 días. Solo superficie APK y solo para una sesión que nació renovable (la APK que declara session-renewal-1). Repetir el mismo par es idempotente; el mismo secreto con otro siguiente, segundos después de rotar, es un pedido simultáneo (409 RESOURCE_CONFLICT, sin revocar); pasado ese plazo, un secreto ya reemplazado que llega con otro siguiente revoca la sesión entera (RENOVACION_REUTILIZADA). Vence a los 7 días sin uso o al tope absoluto desde el inicio de sesión (SESSION_EXPIRED). Renovar no es volver a autenticarse: no cuenta para la sesión reciente (step-up).',
+    autenticacion: 'PUBLIC',
+    idempotencia: false,
+    request: RenovarSesionRequestSchema,
+    exitos: [{ status: 200, schema: RenovarSesionResponseSchema }],
+    errores: { 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED'], 409: ['RESOURCE_CONFLICT'], 429: ['RATE_LIMITED'] },
+    fuente: '07:789 y §43-bis (refresh rotativo; SecureStore para APK) · OAuth 2.0 Security BCP (RFC 9700 §4.14.2, rotación con detección de reuso) · DEUDA_LEGAJO DL-229 (modifica DL-012 y DL-147)',
   },
   {
     id: 'API-ACC-03',
@@ -2014,7 +2058,7 @@ const DEFINIDAS: readonly Operacion[] = [
     errores: {
       ...ESCRITURA_REVELABLE,
       409: ['IDEMPOTENCY_KEY_REUSED'],
-      422: ['REVIEW_EVIDENCE_NOT_RECONSTRUCTIBLE', 'REVIEW_COMPONENT_REQUIRED', 'REVIEW_RESULT_INVALID', 'REVIEW_NOT_ALLOWED'],
+      422: ['REVIEW_EVIDENCE_NOT_RECONSTRUCTIBLE', 'REVIEW_COMPONENT_REQUIRED', 'REVIEW_RESULT_INVALID', 'REVIEW_NOT_ALLOWED', 'VALIDATION_FAILED'],
     },
     fuente: '09v9:842-900 · REG-06-141, 144 · UC-I05',
   },
@@ -3321,7 +3365,7 @@ const DEFINIDAS: readonly Operacion[] = [
     errores: {
       ...ESCRITURA_REVELABLE,
       409: ['IDEMPOTENCY_KEY_REUSED'],
-      422: ['REVIEW_EVIDENCE_NOT_RECONSTRUCTIBLE', 'REVIEW_COMPONENT_REQUIRED', 'REVIEW_RESULT_INVALID', 'REVIEW_NOT_ALLOWED'],
+      422: ['REVIEW_EVIDENCE_NOT_RECONSTRUCTIBLE', 'REVIEW_COMPONENT_REQUIRED', 'REVIEW_RESULT_INVALID', 'REVIEW_NOT_ALLOWED', 'VALIDATION_FAILED'],
     },
     fuente: '09v10:1299-1371 · REG-06-117, 141 · INV-06-126',
   },
@@ -4114,7 +4158,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'get',
     ruta: '/me/sharing-proposal',
     resumen:
-      `Lo que la persona puede compartir y lo que ya comparte, cada cosa con su clave, si está dada (y desde cuándo), si se puede dar ahora, si la pantalla única la trae marcada y el texto que se acepta: el tratamiento de sus datos de salud (A3), la autorización de acceso a cada área (B2, con el aviso del perfil del profesional), el resumen y el plan vigente de cada área para cada uno de sus otros profesionales (el resumen solo, en Antropometría), la historia anterior de un área (solo si antes hubo otro profesional en ella) y los hábitos (si ya los comparte o tiene hábitos). Lo que nunca decidió va marcado; lo que retiró antes, no. Con relationshipId, solo lo que toca a ese componente de vínculo (la pantalla al aceptarlo): lo de las otras áreas para ese profesional y lo de su área para los demás; uno terminado no tiene nada para dar. La versión (version) va en API-CMP-02. Los textos son los vigentes, con su hash; algunos son propuestas (PENDING_APPROVAL). No pide el A3: retirar tiene que poder hacerse siempre. Un componente ajeno o inexistente, 404. DL-235 (a ratificar): con la función de las fotos de chequeo prendida (BE_FOTOS_DE_CHEQUEO) y a un cliente que declara la capacidad ${CAPACIDAD_FOTOS_DE_CHEQUEO}, suma por profesional las fotos de chequeo (CHECK_IN_PHOTOS), con su permiso y su texto propios: pide el A3 y nunca va marcado, ni siquiera al aceptar el vínculo. A quien no declara la capacidad, nada cambia (tampoco la versión).`,
+      `Lo que la persona puede compartir y lo que ya comparte, cada cosa con su clave, si está dada (y desde cuándo), si se puede dar ahora, si la pantalla única la trae marcada y el texto que se acepta: el tratamiento de sus datos de salud (A3), la autorización de acceso a cada área (B2, con el aviso del perfil del profesional), el resumen y el plan vigente de cada área para cada uno de sus otros profesionales (el resumen solo, en Antropometría), la historia anterior de un área (solo si antes hubo otro profesional en ella) y los hábitos (si ya los comparte o tiene hábitos). Lo que nunca decidió va marcado; lo que retiró antes, no. Con relationshipId, solo lo que toca a ese componente de vínculo (la pantalla al aceptarlo): lo de las otras áreas para ese profesional y lo de su área para los demás; uno terminado no tiene nada para dar. La versión (version) va en API-CMP-02. Los textos son los vigentes, con su hash; algunos son propuestas (PENDING_APPROVAL). No pide el A3: retirar tiene que poder hacerse siempre. Un componente ajeno o inexistente, 404. DL-235 (ratificada por Dirección el 2026-12-10): con la función de las fotos de chequeo prendida (BE_FOTOS_DE_CHEQUEO) y a un cliente que declara la capacidad ${CAPACIDAD_FOTOS_DE_CHEQUEO}, suma por profesional las fotos de chequeo (CHECK_IN_PHOTOS), con su permiso y su texto propios: pide el A3 y nunca va marcado, ni siquiera al aceptar el vínculo. A quien no declara la capacidad, nada cambia (tampoco la versión).`,
     autenticacion: 'SESSION',
     idempotencia: false,
     query: [{ nombre: 'relationshipId', descripcion: 'El componente de vínculo de la pantalla al aceptarlo (o al revisarlo desde el vínculo). Sin él, todo.', schema: { type: 'string', format: 'uuid' } }],
@@ -4127,7 +4171,7 @@ const DEFINIDAS: readonly Operacion[] = [
     metodo: 'post',
     ruta: '/me/sharing-choices',
     resumen:
-      'Un toque escribe todo lo elegido, en una sola transacción (todo o nada): el A3, el B2 de cada área, lo de otras áreas, los hábitos y la historia anterior, cada acto con su texto, su versión, su hecho y su fila de auditoría, como lo dejaría su operación de siempre, y solo lo elegido (no extiende en silencio lo que ya se compartía). Lleva la versión que se vio (si algo cambió, 409 VERSION_CONFLICT), los textos mostrados (uno que no es el vigente, 409 CONSENT_VERSION_STALE; si falta el de algo elegido, 422 SHARING_TEXT_REQUIRED) y las claves de API-CMP-01 (una que hoy no se puede dar —ya dada, ajena o inexistente, lo mismo—, 422 SHARING_CHOICE_NOT_AVAILABLE con un issue por cada una). Lo de otras áreas, la historia anterior y los hábitos piden el A3 vigente o elegido en el mismo toque (si no, 403). Acepta los pedidos pendientes de quienes pasan a ver lo pedido. Un componente ajeno o inexistente en relationshipId, 404. DL-235 (a ratificar): dar las fotos de chequeo a un profesional (CHECK_IN_PHOTOS:…) agrega una versión ACTIVA de su permiso propio, con el texto aceptado y su hash, y también pide el A3.',
+      'Un toque escribe todo lo elegido, en una sola transacción (todo o nada): el A3, el B2 de cada área, lo de otras áreas, los hábitos y la historia anterior, cada acto con su texto, su versión, su hecho y su fila de auditoría, como lo dejaría su operación de siempre, y solo lo elegido (no extiende en silencio lo que ya se compartía). Lleva la versión que se vio (si algo cambió, 409 VERSION_CONFLICT), los textos mostrados (uno que no es el vigente, 409 CONSENT_VERSION_STALE; si falta el de algo elegido, 422 SHARING_TEXT_REQUIRED) y las claves de API-CMP-01 (una que hoy no se puede dar —ya dada, ajena o inexistente, lo mismo—, 422 SHARING_CHOICE_NOT_AVAILABLE con un issue por cada una). Lo de otras áreas, la historia anterior y los hábitos piden el A3 vigente o elegido en el mismo toque (si no, 403). Acepta los pedidos pendientes de quienes pasan a ver lo pedido. Un componente ajeno o inexistente en relationshipId, 404. DL-235 (ratificada por Dirección el 2026-12-10): dar las fotos de chequeo a un profesional (CHECK_IN_PHOTOS:…) agrega una versión ACTIVA de su permiso propio, con el texto aceptado y su hash, y también pide el A3.',
     autenticacion: 'SESSION',
     idempotencia: true,
     request: CompartirLoElegidoRequestSchema,
@@ -4181,7 +4225,7 @@ const DEFINIDAS: readonly Operacion[] = [
     resumen: 'Mis recetas (solo las propias), con su versión vigente, su cálculo y su imagen de referencia; la editada más recientemente primero. DL-191: la imagen trae sus rutas de lectura ya firmadas (image.paths: la miniatura y la grande), así la lista no pide un acceso por imagen: la propia, de 15 minutos y sin caché, y cada una queda auditada como un acceso de API-MED-03; la de una copia del Recetario de BE, como en su lista. Una imagen que el profesional no puede leer no trae rutas.',
     autenticacion: 'SESSION',
     idempotencia: false,
-    query: [LIMIT, CURSOR],
+    query: [LIMIT, CURSOR, ...FILTROS_DE_RECETAS(['recent', 'use'])],
     exitos: [{ status: 200, schema: ListaDeRecetasResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST', 'INVALID_CURSOR'], 403: ['ACTION_FORBIDDEN'] },
     fuente: 'DEUDA_LEGAJO DL-119',
@@ -4258,7 +4302,7 @@ const DEFINIDAS: readonly Operacion[] = [
       'Las recetas del Recetario de BE: curadas por Administración, de todos los profesionales de Nutrición y de solo lectura, con su versión vigente, su cálculo y su procedencia (origin: BE_RECIPE_BOOK). La imagen trae sus rutas de lectura ya firmadas (image.paths: la miniatura para la lista y la grande para el detalle), que valen de 6 a 7 horas porque no son datos de nadie: la lista no pide un acceso por imagen. Filtra por nombre (q, sin tildes ni mayúsculas); en orden alfabético. Solo un profesional de Nutrición verificado y habilitado.',
     autenticacion: 'SESSION',
     idempotencia: false,
-    query: [LIMIT, CURSOR, { nombre: 'q', descripcion: 'Texto a buscar en el nombre (hasta 80 caracteres).', schema: { type: 'string', maxLength: 80 } }],
+    query: [LIMIT, CURSOR, ...FILTROS_DE_RECETAS(['name', 'use'])],
     exitos: [{ status: 200, schema: ListaDeRecetasResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST', 'INVALID_CURSOR'], 403: ['ACTION_FORBIDDEN'] },
     fuente: 'WP-RECETARIO-E-IMAGENES REC-05 · ID propio de BE (familia RCT) · DEUDA_LEGAJO DL-191',
@@ -4295,7 +4339,7 @@ const DEFINIDAS: readonly Operacion[] = [
     id: 'API-MED-01',
     metodo: 'post',
     ruta: '/me/media/upload-intents',
-    resumen: `Intención de subida: finalidad, tipo y bytes declarados. Crea el medio pendiente y devuelve una ruta firmada de subida que vence a los ${LIMITES_DE_MEDIO.vigenciaDeSubidaSegundos / 60} minutos. RECIPE_REFERENCE: un profesional de Nutrición verificado y habilitado; EXERCISE_REFERENCE: uno de Entrenamiento verificado y habilitado, con autoría declarada; MEAL_EVIDENCE: un asesorado con A3 vigente, siempre PERSON_PROVIDED; PROFILE_PHOTO (DL-219): cualquier cuenta, para su propia foto de perfil, siempre PERSON_PROVIDED y sin autoría; CHECK_IN_PHOTO (DL-235, a ratificar): una foto de chequeo de la persona, solo con la función prendida (si no, el mismo 400 INVALID_REQUEST de una finalidad desconocida, con el issue INVALID_VALUE en purpose) y su A3 vigente (si no, 403), siempre PERSON_PROVIDED y sin autoría, que se guarda en WebP con su miniatura como la foto de una comida y se agrupa en un chequeo con API-FCH-02; con la exigencia de EVIDENCIA_VISUAL activa, además, con un plan de Nutrición vigente y el acto de ese vínculo vigente (si falta, 403 VISUAL_EVIDENCE_ACT_REQUIRED con el vínculo y la versión a mostrar). Crear la intención no es subir.`,
+    resumen: `Intención de subida: finalidad, tipo y bytes declarados. Crea el medio pendiente y devuelve una ruta firmada de subida que vence a los ${LIMITES_DE_MEDIO.vigenciaDeSubidaSegundos / 60} minutos. RECIPE_REFERENCE: un profesional de Nutrición verificado y habilitado; EXERCISE_REFERENCE: uno de Entrenamiento verificado y habilitado, con autoría declarada; MEAL_EVIDENCE: un asesorado con A3 vigente, siempre PERSON_PROVIDED; PROFILE_PHOTO (DL-219): cualquier cuenta, para su propia foto de perfil, siempre PERSON_PROVIDED y sin autoría; CHECK_IN_PHOTO (DL-235, ratificada por Dirección el 2026-12-10): una foto de chequeo de la persona, solo con la función prendida (si no, el mismo 400 INVALID_REQUEST de una finalidad desconocida, con el issue INVALID_VALUE en purpose) y su A3 vigente (si no, 403), siempre PERSON_PROVIDED y sin autoría, que se guarda en WebP con su miniatura como la foto de una comida y se agrupa en un chequeo con API-FCH-02; con la exigencia de EVIDENCIA_VISUAL activa, además, con un plan de Nutrición vigente y el acto de ese vínculo vigente (si falta, 403 VISUAL_EVIDENCE_ACT_REQUIRED con el vínculo y la versión a mostrar). Crear la intención no es subir.`,
     autenticacion: 'SESSION',
     idempotencia: true,
     request: IntencionDeSubidaRequestSchema,
@@ -6025,7 +6069,7 @@ const DEFINIDAS: readonly Operacion[] = [
     errores: { ...{ 401: ['AUTHENTICATION_REQUIRED', 'SESSION_INVALID', 'SESSION_EXPIRED', 'SESSION_REVOKED'], 403: ['ACTION_FORBIDDEN', 'MFA_REQUIRED'], 503: ['ADMINISTRATION_NOT_AVAILABLE'] }, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'] },
     fuente: 'DL-218 (decisión de Dirección del 2026-12-03), sobre el pedido de DL-210 · 09v8 «Admin verificación reads · Audit REQUIRED» · 08 §21 · ID propio de BE (familia SPR)',
   },
-  // ─── DL-235 (a ratificar; Dirección aprobó la función el 2026-12-07): las fotos de chequeo. Familia propia de BE (FCH): el
+  // ─── DL-235 (ratificada por Dirección el 2026-12-10; la función, aprobada el 2026-12-07): las fotos de chequeo. Familia propia de BE (FCH): el
   // 09 no la tiene. Subir cada foto es MED (API-MED-01 con CHECK_IN_PHOTO y API-MED-02); quién la ve, el permiso propio de
   // las fotos (CMP, CHECK_IN_PHOTOS) y el PDP. Con la función apagada (BE_FOTOS_DE_CHEQUEO), las seis son el 404. ───
   {
@@ -6037,7 +6081,7 @@ const DEFINIDAS: readonly Operacion[] = [
     idempotencia: false,
     exitos: [{ status: 200, schema: MisFotosDeChequeoResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'] },
-    fuente: 'DL-235 (a ratificar; RF-INF-09, RNF-INF-05) · DL-120 · 08 §21 · 08:406 · ID propio de BE (familia FCH)',
+    fuente: 'DL-235 (ratificada por Dirección el 2026-12-10; RF-INF-09, RNF-INF-05) · DL-120 · 08 §21 · 08:406 · ID propio de BE (familia FCH)',
   },
   {
     id: 'API-FCH-02',
@@ -6049,7 +6093,7 @@ const DEFINIDAS: readonly Operacion[] = [
     request: GuardarChequeoRequestSchema,
     exitos: [{ status: 201, schema: ChequeoGuardadoResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED'], 422: ['VALIDATION_FAILED'] },
-    fuente: 'DL-235 (a ratificar; RF-INF-09) · DL-120 · 08 §29 (solo agregar) · ID propio de BE (familia FCH)',
+    fuente: 'DL-235 (ratificada por Dirección el 2026-12-10; RF-INF-09) · DL-120 · 08 §29 (solo agregar) · ID propio de BE (familia FCH)',
   },
   {
     id: 'API-FCH-03',
@@ -6061,7 +6105,7 @@ const DEFINIDAS: readonly Operacion[] = [
     idempotencia: true,
     exitos: [{ status: 200, schema: ChequeoBorradoResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED'] },
-    fuente: 'DL-235 (a ratificar; RN-INF-06, RNF-INF-04) · 08:451 · 08 §18 · Ley 25.326 art. 16 · ID propio de BE (familia FCH)',
+    fuente: 'DL-235 (ratificada por Dirección el 2026-12-10; RN-INF-06, RNF-INF-04) · 08:451 · 08 §18 · Ley 25.326 art. 16 · ID propio de BE (familia FCH)',
   },
   {
     id: 'API-FCH-04',
@@ -6073,7 +6117,7 @@ const DEFINIDAS: readonly Operacion[] = [
     idempotencia: true,
     exitos: [{ status: 200, schema: FotoDeChequeoBorradaResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['IDEMPOTENCY_KEY_REUSED'] },
-    fuente: 'DL-235 (a ratificar; RN-INF-06, RNF-INF-04) · 08:451 · 08 §18 · ID propio de BE (familia FCH)',
+    fuente: 'DL-235 (ratificada por Dirección el 2026-12-10; RN-INF-06, RNF-INF-04) · 08:451 · 08 §18 · ID propio de BE (familia FCH)',
   },
   {
     id: 'API-FCH-05',
@@ -6085,7 +6129,7 @@ const DEFINIDAS: readonly Operacion[] = [
     idempotencia: false,
     exitos: [{ status: 200, schema: ChequeosDeLaPersonaResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
-    fuente: 'DL-235 (a ratificar; RF-INF-08, RN-INF-04, RN-INF-06) · DL-176 · 08 §11, §19.7 · ID propio de BE (familia FCH)',
+    fuente: 'DL-235 (ratificada por Dirección el 2026-12-10; RF-INF-08, RN-INF-04, RN-INF-06) · DL-176 · 08 §11, §19.7 · ID propio de BE (familia FCH)',
   },
   {
     id: 'API-FCH-06',
@@ -6097,7 +6141,88 @@ const DEFINIDAS: readonly Operacion[] = [
     query: [{ nombre: 'photoIds', descripcion: `Identificadores de fotos separados por comas, de 1 a ${LIMITES_DE_FOTOS_DE_CHEQUEO.fotosPorAcceso}.`, schema: { type: 'string' }, obligatorio: true }],
     exitos: [{ status: 200, schema: FotosParaElProfesionalResponseSchema }],
     errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
-    fuente: 'DL-235 (a ratificar; RF-INF-08, RN-INF-04, RN-INF-06, RNF-INF-05) · DL-120 · 08 §21 · ID propio de BE (familia FCH)',
+    fuente: 'DL-235 (ratificada por Dirección el 2026-12-10; RF-INF-08, RN-INF-04, RN-INF-06, RNF-INF-05) · DL-120 · 08 §21 · ID propio de BE (familia FCH)',
+  },
+  // ─── DL-236 (WP-INFORME-REVISION): la familia INF, el informe de revisión ───────────────────────
+  {
+    id: 'API-INF-01',
+    metodo: 'get',
+    ruta: '/review-reports/availability',
+    resumen: 'Si el informe de revisión está prendido para el profesional que pregunta (RF-INF-19: por entorno y por profesional). Apagado, la revisión de hoy queda idéntica y la familia INF responde como si no existiera.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: DisponibilidadDelInformeResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'] },
+    fuente: 'DL-236 (WP-INFORME-REVISION, pedido de Dirección del 2026-12-07) · RF-INF-19 · ID propio de BE (familia INF)',
+  },
+  {
+    id: 'API-INF-02',
+    metodo: 'get',
+    ruta: '/advisees/{adviseeId}/review-report-drafts/{area}',
+    resumen: 'El borrador del informe de revisión de esa persona y esa área (`nutrition` o `training`), con las letras que pone BE en sus señales; `null` si no hay. Uno solo por profesional, persona y área (RF-INF-13). Lo decide el PDP del área; apagado o sin acceso, el mismo 404.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: BorradorDeInformeResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'DL-236 · RF-INF-13 · ID propio de BE (familia INF)',
+  },
+  {
+    id: 'API-INF-03',
+    metodo: 'put',
+    ruta: '/advisees/{adviseeId}/review-report-drafts/{area}',
+    resumen: 'Guardar el borrador entero (el período, los hallazgos, el recap y la decisión), con la versión que se vio (0 si no hay): lo hace solo el website mientras se escribe. Lo incompleto se acepta; lo que no tiene sentido (una señal fuera de su período, un gráfico repetido o desconocido, la misma toma dos veces) es un 422 con su ruta. Otro guardado ganó: 409.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    request: GuardarBorradorDeInformeRequestSchema,
+    exitos: [{ status: 200, schema: BorradorDeInformeResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['VERSION_CONFLICT'], 422: ['VALIDATION_FAILED'] },
+    fuente: 'DL-236 · RF-INF-13 · ID propio de BE (familia INF)',
+  },
+  {
+    id: 'API-INF-04',
+    metodo: 'post',
+    ruta: '/advisees/{adviseeId}/review-report-drafts/{area}/discard',
+    resumen: 'Descartar el borrador, con la versión que se vio (409 si cambió). Registrar la revisión con su informe también lo descarta.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    request: DescartarBorradorDeInformeRequestSchema,
+    exitos: [{ status: 200, schema: BorradorDeInformeResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST', 'UNKNOWN_FIELD'], 404: ['RESOURCE_NOT_FOUND'], 409: ['VERSION_CONFLICT'] },
+    fuente: 'DL-236 · RF-INF-13 · ID propio de BE (familia INF)',
+  },
+  {
+    id: 'API-INF-05',
+    metodo: 'post',
+    ruta: '/reviews/{reviewId}/report/versions',
+    resumen: 'Corregir el informe registrado de una revisión: una versión nueva, completa, que remite a la anterior con su motivo (el informe es de solo agregar; la decisión de la revisión no cambia). Con la versión vigente que se vio (409 si hay otra). Lo mismo que registrar: completo y con lo que el profesional puede ver hoy. Responde la versión nueva lista para las salidas.',
+    autenticacion: 'SESSION',
+    idempotencia: true,
+    request: CorregirInformeRequestSchema,
+    exitos: [{ status: 201, schema: InformeParaLasSalidasResponseSchema }],
+    errores: { ...ESCRITURA_REVELABLE, 409: ['IDEMPOTENCY_KEY_REUSED', 'VERSION_CONFLICT'], 422: ['VALIDATION_FAILED'] },
+    fuente: 'DL-236 · RF-INF-13 · RNF-INF-06 · ID propio de BE (familia INF)',
+  },
+  {
+    id: 'API-INF-06',
+    metodo: 'get',
+    ruta: '/reviews/{reviewId}/report',
+    resumen: 'El informe registrado (la versión vigente), listo para dibujar en la presentación, el PDF y el recap: los hallazgos con sus señales y sus letras, la evidencia resuelta con el acceso de hoy (lo que ya no se puede ver, «no disponible»; una foto retirada, «foto retirada»), la decisión, la firma, el recap elegido y sus pantallas de progreso calculadas con su dirección. Nunca las notas propias (RN-INF-04 a 06). Solo el profesional del seguimiento, con el interruptor prendido; si no, el mismo 404.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: InformeParaLasSalidasResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'DL-236 · RF-INF-15 a 17 · RN-INF-04 a 06 · RD-02 y RD-05 · ID propio de BE (familia INF)',
+  },
+  {
+    id: 'API-INF-07',
+    metodo: 'get',
+    ruta: '/me/reviews/{reviewId}/report',
+    resumen: 'El informe de una revisión propia, con el mismo armado (la app y el recap de la persona, RF-INF-18). REV-A: completo, sin notas ocultas; con el A3 vigente, como API-NUT-19-PROPIA. Lo ajeno y lo inexistente, el mismo 404.',
+    autenticacion: 'SESSION',
+    idempotencia: false,
+    exitos: [{ status: 200, schema: InformeParaLasSalidasResponseSchema }],
+    errores: { ...SESION, 400: ['INVALID_REQUEST'], 403: ['ACTION_FORBIDDEN'], 404: ['RESOURCE_NOT_FOUND'] },
+    fuente: 'DL-236 · RF-INF-18 · REV-A · ID propio de BE (familia INF)',
   },
 ];
 
@@ -6204,6 +6329,10 @@ const LECTURAS_PROTEGIDAS: ReadonlySet<string> = new Set([
   // WP-EVALUACION-Y-FORMULARIOS (DL-185).
   'API-EVF-01',
   'API-EVF-04',
+  // DL-236: el informe de revisión.
+  'API-INF-02',
+  'API-INF-06',
+  'API-INF-07',
   // DL-209: el registro diario de la persona.
   'API-DIA-01',
   'API-DIA-03',
@@ -6217,7 +6346,7 @@ const LECTURAS_PROTEGIDAS: ReadonlySet<string> = new Set([
 // API-MED-02 escribe sin Idempotency-Key: la ruta firmada identifica la subida, y repetirla responde el mismo medio.
 // API-TIE-01 tampoco: cada evento trae su identificador, y repetirlo responde lo mismo sin sumar.
 // API-GOO-02 y 03 (DL-138) tampoco: vincular y crear con Google son idempotentes por la cuenta de Google.
-const ESCRITURAS_SIN_CLAVE: ReadonlySet<string> = new Set(['API-TIE-01', 'API-PLN-03', 'API-CON-04', 'API-CON-08', 'API-EVI-04', 'API-NUT-10', 'API-NUT-11', 'API-ANT-10', 'API-TRN-10', 'API-TRN-11', 'API-TRN-15', 'API-TRN-17', 'API-TPL-05', 'API-TPL-07', 'API-TPL-10', 'API-TPL-11', 'API-TPN-05', 'API-HAB-02', 'API-HAB-05', 'API-HAB-08', 'API-HAN-02', 'API-HAN-05', 'API-HAN-08', 'API-MED-02', 'API-NOV-03', 'API-NOV-04', 'API-NOV-06', 'API-NOV-07', 'API-NOV-08', 'API-GOO-02', 'API-GOO-03', 'API-MET-02', 'API-MET-03', 'API-ADM-05', 'API-ADM-06', 'API-ADM-07', 'API-ADM-08', 'API-ADM-09']);
+const ESCRITURAS_SIN_CLAVE: ReadonlySet<string> = new Set(['API-TIE-01', 'API-PLN-03', 'API-CON-04', 'API-CON-08', 'API-EVI-04', 'API-NUT-10', 'API-NUT-11', 'API-ANT-10', 'API-TRN-10', 'API-TRN-11', 'API-TRN-15', 'API-TRN-17', 'API-TPL-05', 'API-TPL-07', 'API-TPL-10', 'API-TPL-11', 'API-TPN-05', 'API-HAB-02', 'API-HAB-05', 'API-HAB-08', 'API-HAN-02', 'API-HAN-05', 'API-HAN-08', 'API-MED-02', 'API-NOV-03', 'API-NOV-04', 'API-NOV-06', 'API-NOV-07', 'API-NOV-08', 'API-GOO-02', 'API-GOO-03', 'API-MET-02', 'API-MET-03', 'API-ADM-05', 'API-ADM-06', 'API-ADM-07', 'API-ADM-08', 'API-ADM-09', 'API-INF-03', 'API-INF-04']);
 
 function conCodigosComunes(op: Operacion): Operacion {
   const errores: { -readonly [S in keyof Errores]: Errores[S] } = { ...op.errores };
@@ -6265,7 +6394,7 @@ export function documentoOpenApi(): Record<string, unknown> {
       required: false,
       description:
         'Lo que el cliente sabe mostrar, separado por comas. Solo moldea la forma de algunas respuestas (a quien no declara una capacidad no le salen los campos que su esquema rechazaría); no retiene ni traba nada (DL-196). Nunca autoriza.',
-      schema: { type: 'string', maxLength: LARGO_MAXIMO_DE_LA_CABECERA_DE_CAPACIDADES },
+      schema: { type: 'string', maxLength: LARGO_MAXIMO_DE_LA_CABECERA },
     });
     const respuestas: Record<string, unknown> = {};
     for (const exito of op.exitos) {

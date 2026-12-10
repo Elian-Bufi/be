@@ -6,17 +6,20 @@
  * El Bearer lo guarda quien llama, solo en memoria (DL-012, T5). Toda respuesta exitosa se valida contra su schema:
  * si la API devolviera otra forma, la UI no la interpreta. Sin cookies.
  */
+import type { FiltrosDeRecetasEnLaApi } from './contratos-recetas';
 import {
   ErrorEnvelopeSchema,
   IniciarSesionResponseSchema,
   MeResponseSchema,
   RegistrarIdentidadResponseSchema,
+  RenovarSesionResponseSchema,
   RequisitoDeConsentimientoDeSaludResponseSchema,
   SolicitarCierreResponseSchema,
   type EsquemaDeContrato,
   type IniciarSesionResponse,
   type MeResponse,
   type RegistrarIdentidadResponse,
+  type RenovarSesionResponse,
   type RequisitoDeConsentimientoDeSaludResponse,
   type SalidaDe,
   type SolicitarCierreResponse,
@@ -298,6 +301,7 @@ import {
   type RegistrarIngestaRequest,
   type RegistrarRevisionRequest,
 } from './contratos-nutricion';
+import { BorradorDeInformeResponseSchema, DisponibilidadDelInformeResponseSchema, InformeParaLasSalidasResponseSchema, type GuardarBorradorDeInformeRequest } from './contratos-informe-de-revision';
 import {
   AccesoAMedioResponseSchema,
   IntencionDeSubidaResponseSchema,
@@ -478,6 +482,8 @@ import { RecuperacionPedidaResponseSchema, type RecuperacionPedidaResponse } fro
 import { CanalDeContactoResponseSchema, type CanalDeContactoResponse } from './ayuda-y-contacto';
 import { IncidenciaPropiaResponseSchema, ListaDeIncidenciasPropiasResponseSchema, type ReportarIncidenciaRequest } from './incidencias';
 import { MetodosDeAccesoResponseSchema, type VincularMetodoDeAccesoRequest } from './metodos-de-acceso';
+// Con otro nombre: la lectura del profesional (API-INF-06) importa el mismo esquema con el suyo.
+import { InformeParaLasSalidasResponseSchema as InformeDeMiRevisionResponseSchema } from './contratos-informe-de-revision';
 import { AceptacionDeVersionResponseSchema, TextoPublicadoResponseSchema, type AceptacionDeVersionResponse, type TextoAAceptar, type TextoPublicadoResponse } from './textos-vigentes';
 
 export type Resultado<T> =
@@ -514,6 +520,11 @@ export type Resultado<T> =
       readonly nombreDeGoogle?: string | null;
       /** Con `SECOND_FACTOR_INVALID` (familia MFA, UF-11): cuántos intentos le quedan a la sesión antes de revocarse. */
       readonly intentosRestantes?: number;
+      /**
+       * DL-229: la cabecera `Date` de la respuesta, como en un éxito. La APK la usa para saber si el último token sigue
+       * valiendo cuando la renovación llegó al tope.
+       */
+      readonly fechaDelServidor?: string;
     }
   /** Sin respuesta: no se sabe si la acción ocurrió (10-B10:430-438). */
   | { readonly ok: false; readonly tipo: 'RED' };
@@ -543,13 +554,109 @@ export interface OpcionesDeCliente {
   readonly capacidades?: readonly CapacidadDeCliente[];
   /** fetch de la plataforma (inyectable en pruebas). */
   readonly fetch?: typeof fetch;
+  /**
+   * Lecturas compartidas (el website, PR de la carga rápida del 2026-12-09). Sin esta opción, cada lectura sale sola,
+   * como siempre (la APK). Con ella:
+   * - **En vuelo:** dos lecturas iguales (mismo GET, misma ruta con su consulta, misma sesión) que se piden a la vez
+   *   comparten un solo pedido y reciben la misma respuesta. No guarda nada: al llegar la respuesta, se suelta.
+   * - **Un recuerdo corto, solo de la cuenta:** una lectura que `recordar` acepta (las de la sesión y la cuenta, nunca
+   *   datos de salud: esos no se guardan en el navegador, DL-174) y que salió bien se reusa durante `recordarMs`, para
+   *   las compuertas que se montan una detrás de otra al cargar. Un error nunca se recuerda.
+   * - **Una escritura lo borra todo:** cualquier POST, PUT, PATCH o DELETE de este cliente olvida lo recordado al salir y
+   *   al volver, y una lectura que estaba en vuelo mientras tanto no queda recordada: después de guardar, se lee de nuevo.
+   */
+  readonly lecturasCompartidas?: { readonly recordarMs: number; readonly recordar: (ruta: string) => boolean };
+}
+
+/**
+ * Lo que recuerda el cliente de una lectura: su promesa, hasta cuándo vale (`null` mientras está en vuelo), cuántos se
+ * sumaron mientras estaba en vuelo y, si alguien más la va a usar, una instantánea tomada apenas llegó, antes de que
+ * quien la pidió primero pueda tocarla.
+ */
+interface LecturaCompartida {
+  readonly promesa: Promise<Resultado<unknown>>;
+  hasta: number | null;
+  unidos: number;
+  instantanea: Resultado<unknown> | null;
+}
+
+/**
+ * Una copia profunda del resultado, para que cada uno tenga la suya: si una pantalla ordena o cambia lo que recibió, no le
+ * cambia nada a otra (la revisión del PR 389). Sin `structuredClone` en la plataforma, o si algo no se puede copiar, el
+ * mismo objeto (como sin compartir: lo que cambia es solo quién más lo ve).
+ */
+function copiaDe<T>(r: Resultado<T>): Resultado<T> {
+  const clonar = (globalThis as { structuredClone?: <V>(v: V) => V }).structuredClone;
+  if (!clonar) return r;
+  try {
+    return clonar(r);
+  } catch {
+    return r;
+  }
+}
+
+/** Un número por esquema: dos llamadas a la misma ruta con esquemas distintos no comparten la lectura. */
+const NUMERO_DE_ESQUEMA = new WeakMap<object, number>();
+let ultimoNumeroDeEsquema = 0;
+function numeroDeEsquema(esquema: object | null): number {
+  if (esquema === null) return 0;
+  let n = NUMERO_DE_ESQUEMA.get(esquema);
+  if (n === undefined) {
+    n = ++ultimoNumeroDeEsquema;
+    NUMERO_DE_ESQUEMA.set(esquema, n);
+  }
+  return n;
 }
 
 export function crearClienteBe(opciones: OpcionesDeCliente) {
   const hacerFetch = opciones.fetch ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
   const capacidades = opciones.capacidades && opciones.capacidades.length > 0 ? valorDeCapacidades(opciones.capacidades) : null;
+  const compartidas = new Map<string, LecturaCompartida>();
+  /** Cuenta las escrituras: una lectura que vio cambiar este número mientras estaba en vuelo no se recuerda. */
+  let escrituras = 0;
 
-  async function llamar<S extends EsquemaDeContrato | null>(
+  function llamar<S extends EsquemaDeContrato | null>(
+    metodo: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+    ruta: string,
+    extra: { token?: string; cuerpo?: unknown; claveDeIdempotencia?: string; esquema: S; conCookies?: boolean },
+  ): Promise<Resultado<S extends EsquemaDeContrato ? SalidaDe<S> : null>> {
+    const compartir = opciones.lecturasCompartidas;
+    if (!compartir) return llamarALaApi(metodo, ruta, extra);
+    if (metodo !== 'GET') {
+      escrituras++;
+      compartidas.clear();
+      return llamarALaApi(metodo, ruta, extra).finally(() => {
+        escrituras++;
+        compartidas.clear();
+      });
+    }
+    const clave = `${extra.token ?? ''} ${extra.conCookies ? 'con-cookies' : ''} ${numeroDeEsquema(extra.esquema)} ${ruta}`;
+    const ahora = Date.now();
+    const recordada = compartidas.get(clave);
+    if (recordada && (recordada.hasta === null || recordada.hasta > ahora)) {
+      // Quien se suma recibe su propia copia de la instantánea, no el objeto de quien la pidió primero.
+      if (recordada.hasta === null) recordada.unidos++;
+      return recordada.promesa.then(() => copiaDe(recordada.instantanea as Resultado<unknown>)) as never;
+    }
+    for (const [k, l] of compartidas) if (l.hasta !== null && l.hasta <= ahora) compartidas.delete(k);
+    const antes = escrituras;
+    const promesa = llamarALaApi(metodo, ruta, extra);
+    const lectura: LecturaCompartida = { promesa, hasta: null, unidos: 0, instantanea: null };
+    compartidas.set(clave, lectura);
+    // Esta reacción se anota antes de devolver la promesa: corre antes que la de quien la pidió, y la instantánea sale
+    // intacta. Solo se toma si alguien más la va a usar (se sumó en vuelo, o se va a recordar).
+    const recordarla = compartir.recordar(ruta);
+    void promesa.then((r) => {
+      const seRecuerda = r.ok && escrituras === antes && recordarla;
+      lectura.instantanea = lectura.unidos > 0 || seRecuerda ? copiaDe(r) : r;
+      if (compartidas.get(clave) !== lectura) return;
+      if (seRecuerda) lectura.hasta = Date.now() + compartir.recordarMs;
+      else compartidas.delete(clave);
+    });
+    return promesa;
+  }
+
+  async function llamarALaApi<S extends EsquemaDeContrato | null>(
     metodo: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE',
     ruta: string,
     extra: {
@@ -585,6 +692,8 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
 
     const texto = await respuesta.text().catch(() => '');
     const json = texto ? leerJson(texto) : null;
+    const fecha = respuesta.headers?.get?.('date');
+    const conFecha = fecha ? { fechaDelServidor: fecha } : {};
     if (!respuesta.ok) {
       const error = ErrorEnvelopeSchema.safeParse(json);
       if (!error.success) return { ok: false, tipo: 'API', status: respuesta.status, codigo: 'RESPUESTA_NO_RECONOCIDA', issues: [] };
@@ -609,10 +718,9 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
         ...(evidenciaVisual?.success ? { evidenciaVisual: evidenciaVisual.data } : {}),
         ...deGoogle,
         ...(codigoInvalido?.success ? { intentosRestantes: codigoInvalido.data.attemptsRemaining } : {}),
+        ...conFecha,
       };
     }
-    const fecha = respuesta.headers?.get?.('date');
-    const conFecha = fecha ? { fechaDelServidor: fecha } : {};
     if (extra.esquema === null) return { ok: true, datos: null as never, ...conFecha };
     const datos = extra.esquema.safeParse(json);
     if (!datos.success) return { ok: false, tipo: 'API', status: respuesta.status, codigo: 'RESPUESTA_NO_RECONOCIDA', issues: [] };
@@ -739,6 +847,13 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
      */
     reanudarSesion(): Promise<Resultado<IniciarSesionResponse>> {
       return llamar('POST', '/auth/sessions/resume', { esquema: IniciarSesionResponseSchema, conCookies: true });
+    },
+    /**
+     * API-ACC-02-RENOVACION (DL-229): la APK renueva su sesión con el secreto vigente y el siguiente, que elige ella. Sin
+     * Bearer: el token puede haber vencido. Un código de sesión (401) es definitivo; la red, un 429 o un 5xx, no.
+     */
+    renovarSesion(secreto: string, siguiente: string): Promise<Resultado<RenovarSesionResponse>> {
+      return llamar('POST', '/auth/sessions/renew', { esquema: RenovarSesionResponseSchema, cuerpo: { secret: secreto, nextSecret: siguiente } });
     },
     /** API-ACC-03. En el website, también borra la cookie de reanudación (DL-147). */
     finalizarSesion(token: string): Promise<Resultado<null>> {
@@ -1400,7 +1515,8 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
       return llamar('POST', '/nutrition/recipes', { token, claveDeIdempotencia, esquema: RecetaResponseSchema, cuerpo });
     },
     /** API-REC-02. */
-    listarRecetas(token: string, filtro: { cursor?: string; limit?: string } = {}) {
+    /** API-REC-02; DL-238: con los filtros al elegir recetas (`FiltrosDeRecetasEnLaApi`). */
+    listarRecetas(token: string, filtro: { cursor?: string; limit?: string } & FiltrosDeRecetasEnLaApi = {}) {
       return llamar('GET', `/nutrition/recipes${query(filtro)}`, { token, esquema: ListaDeRecetasResponseSchema });
     },
     /** API-REC-03. */
@@ -1426,7 +1542,7 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
 
     // ─── RCT · el Recetario de BE (DL-191) ──────────────────────────────────────────────────
     /** API-RCT-01: las recetas del Recetario de BE, con la miniatura ya firmada. */
-    recetarioDeBe(token: string, filtro: { cursor?: string; limit?: string; q?: string } = {}) {
+    recetarioDeBe(token: string, filtro: { cursor?: string; limit?: string } & FiltrosDeRecetasEnLaApi = {}) {
       return llamar('GET', `/nutrition/recipe-book${query(filtro)}`, { token, esquema: ListaDeRecetasResponseSchema });
     },
     /** API-RCT-02: «Copiar a Mis recetas», con la misma imagen. */
@@ -1503,6 +1619,27 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     /** API-NUT-18. */
     registrarRevision(token: string, asesoradoId: string, cuerpo: RegistrarRevisionRequest, claveDeIdempotencia: string) {
       return llamar('POST', `/advisees/${encodeURIComponent(asesoradoId)}/nutrition/reviews`, { token, claveDeIdempotencia, esquema: RevisionResponseSchema, cuerpo });
+    },
+    // ─── DL-236 · el informe de revisión (API-INF-01 a 04) ────────────────────────────────────────
+    /** API-INF-01: si el informe está prendido para el profesional. */
+    disponibilidadDelInforme(token: string) {
+      return llamar('GET', '/review-reports/availability', { token, esquema: DisponibilidadDelInformeResponseSchema });
+    },
+    /** API-INF-02: el borrador del informe de una persona y un área, o `null`. */
+    leerBorradorDelInforme(token: string, asesoradoId: string, area: 'nutrition' | 'training') {
+      return llamar('GET', `/advisees/${encodeURIComponent(asesoradoId)}/review-report-drafts/${area}`, { token, esquema: BorradorDeInformeResponseSchema });
+    },
+    /** API-INF-03: guardarlo entero, con la versión que se vio (0 si no hay). */
+    guardarBorradorDelInforme(token: string, asesoradoId: string, area: 'nutrition' | 'training', cuerpo: GuardarBorradorDeInformeRequest) {
+      return llamar('PUT', `/advisees/${encodeURIComponent(asesoradoId)}/review-report-drafts/${area}`, { token, esquema: BorradorDeInformeResponseSchema, cuerpo });
+    },
+    /** API-INF-06: el informe registrado de una revisión, listo para las salidas (la presentación, el PDF y el recap). */
+    informeParaLasSalidas(token: string, reviewId: string) {
+      return llamar('GET', `/reviews/${encodeURIComponent(reviewId)}/report`, { token, esquema: InformeParaLasSalidasResponseSchema });
+    },
+    /** API-INF-04: descartarlo, con la versión que se vio. */
+    descartarBorradorDelInforme(token: string, asesoradoId: string, area: 'nutrition' | 'training', versionVista: number) {
+      return llamar('POST', `/advisees/${encodeURIComponent(asesoradoId)}/review-report-drafts/${area}/discard`, { token, esquema: BorradorDeInformeResponseSchema, cuerpo: { expectedVersion: versionVista } });
     },
     /** API-NUT-19. */
     consultarRevision(token: string, revisionId: string) {
@@ -1916,6 +2053,10 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
     consultarMisRevisionesNutricionales(token: string, filtro: { cursor?: string; limit?: string } = {}) {
       return llamar('GET', `/me/nutrition/reviews${query(filtro)}`, { token, esquema: ListaDeRevisionesPropiasResponseSchema });
     },
+    /** API-INF-07 (DL-236): el informe de una revisión propia, listo para dibujar (la app y su recap). */
+    consultarElInformeDeMiRevision(token: string, reviewId: string) {
+      return llamar('GET', `/me/reviews/${encodeURIComponent(reviewId)}/report`, { token, esquema: InformeDeMiRevisionResponseSchema });
+    },
     /** API-NUT-19-PROPIA: una revisión de Nutrición propia. */
     consultarMiRevisionNutricional(token: string, reviewId: string) {
       return llamar('GET', `/me/nutrition/reviews/${encodeURIComponent(reviewId)}`, { token, esquema: RevisionResponseSchema });
@@ -2307,7 +2448,7 @@ export function crearClienteBe(opciones: OpcionesDeCliente) {
       return llamar('POST', '/me/sharing-choices/withdrawal', { token, claveDeIdempotencia, esquema: UnaCosaRetiradaResponseSchema, cuerpo });
     },
 
-    // ─── FCH · las fotos de chequeo (DL-235, a ratificar). Con la función apagada, las seis son el 404 de lo inexistente. ──
+    // ─── FCH · las fotos de chequeo (DL-235, ratificada por Dirección el 2026-12-10). Con la función apagada, las seis son el 404 de lo inexistente. ──
     /** API-FCH-01: mis chequeos, con las rutas firmadas de cada foto y con quiénes las comparto. */
     misFotosDeChequeo(token: string) {
       return llamar('GET', '/me/check-in-photos', { token, esquema: MisFotosDeChequeoResponseSchema });

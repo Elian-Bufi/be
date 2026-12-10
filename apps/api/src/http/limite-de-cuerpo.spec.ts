@@ -135,6 +135,8 @@ const ENTORNO: Entorno = {
     consultaProtegida: { maximo: 120, ventanaMs: 60000 },
     invitacion: { maximo: 10, ventanaMs: 900000 },
     reanudacion: { maximo: 300, ventanaMs: 900000 },
+    renovacion: { maximo: 30, ventanaMs: 900000 },
+    renovacionPorIp: { maximo: 3000, ventanaMs: 900000 },
     loginAdministrativo: { maximo: 5, ventanaMs: 900000 },
     segundoFactor: { maximo: 10, ventanaMs: 900000 },
     recuperacion: { maximo: 3, ventanaMs: 3600000 },
@@ -154,6 +156,7 @@ const ENTORNO: Entorno = {
   claveDelSegundoFactor: null,
   correo: null,
   contacto: { soporte: null, privacidad: null },
+  informeDeRevision: { modo: 'APAGADO', profesionales: [] },
 };
 
 describe('DL-168 · el parser de cada ruta, en la app armada como en producción', () => {

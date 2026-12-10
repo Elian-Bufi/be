@@ -48,9 +48,9 @@ export const TipoDeTexto = {
    */
   RESUMENES_Y_PLAN_COMPARTIDOS: 'RESUMENES_Y_PLAN_COMPARTIDOS',
   /**
-   * DL-235 (a ratificar; Dirección aprobó la función el 2026-12-07): «Compartir mis fotos de chequeo con un profesional».
-   * Un consentimiento propio, aparte de todo lo demás y por profesional: las fotos del cuerpo son el dato más sensible que
-   * guarda BE. Es una **propuesta** (`VERSIONES_PROPUESTAS`), a ratificar por Dirección y pendiente de validación jurídica.
+   * DL-235 (ratificada por Dirección el 2026-12-10; la función, aprobada el 2026-12-07): «Compartir mis fotos de chequeo
+   * con un profesional». Un consentimiento propio, aparte de todo lo demás y por profesional: las fotos del cuerpo son el
+   * dato más sensible que guarda BE. Sigue siendo una **propuesta** (`VERSIONES_PROPUESTAS`): falta la validación jurídica.
    */
   FOTOS_DE_CHEQUEO_COMPARTIDAS: 'FOTOS_DE_CHEQUEO_COMPARTIDAS',
 } as const;
@@ -343,22 +343,23 @@ Podés pasar a compartir solo el resumen, sacar a alguien o retirar esta autoriz
 Aceptar esta versión no acepta versiones futuras.`;
 
 /**
- * DL-235 (a ratificar) · «Compartir mis fotos de chequeo con un profesional». Cada afirmación es lo que hace la
+ * DL-235 (ratificada por Dirección el 2026-12-10) · «Compartir mis fotos de chequeo con un profesional». Cada afirmación es lo que hace la
  * implementación: se da por profesional, aparte y sin venir marcado (API-CMP-01 nunca lo preselecciona); lo ve solo ese
  * profesional, con su vínculo vigente y su acceso autorizado (el PDP de API-FCH-05 y 06); cada foto se sirve por una ruta
  * firmada de 15 minutos, sin caché, y cada lectura queda registrada; las fotos no viajan en los avisos ni en el correo, ni
  * se mandan a una IA (legajo §23); retirarlo corta en el momento (API-CMP-03); borrar una foto borra el archivo
  * (API-FCH-03 y 04) y una revisión que la usó dice «foto retirada»; cerrar la cuenta las borra.
  *
- * **Es una propuesta**, como las de los hábitos y lo de otras áreas: lleva el aviso de demostración (DL-028), va en
- * `VERSIONES_PROPUESTAS` hasta que Dirección lo ratifique y la asesoría lo valide, y la función sale apagada
+ * **Sigue siendo una propuesta**, como las de los hábitos y lo de otras áreas: Dirección lo ratificó el 2026-12-10, pero no
+ * tuvo revisión legal. Lleva el aviso de demostración (DL-028), va en `VERSIONES_PROPUESTAS` hasta que la asesoría lo
+ * valide, y la función sale apagada
  * (`BE_FOTOS_DE_CHEQUEO`). Su versión de uso real, sin el aviso, espera en `textos-sin-publicar.ts`.
  */
 const FOTOS_DE_CHEQUEO_COMPARTIDAS = `Compartir mis fotos de chequeo con un profesional — versión propuesta 2026-12
 
 ${AVISO}
 
-Texto propuesto, pendiente de validación jurídica y a ratificar por Dirección.
+Texto propuesto, pendiente de validación jurídica.
 
 Qué compartís: tus fotos de chequeo, las que sacás o subís en «Fotos de chequeo» (de frente, de perfil y de espalda), con la fecha de cada chequeo. Son imágenes de tu cuerpo: por eso este permiso va aparte de todo lo demás y nunca viene marcado.
 
@@ -507,7 +508,7 @@ export const CATALOGO_DE_TEXTOS: readonly VersionDeTexto[] = [
     hash: '61e0f29043089c9f562a8660d1dd1850081267080bc80f1e34600d0464688ee5',
     reemplazaA: null,
   },
-  // DL-235 (a ratificar): el consentimiento propio de las fotos de chequeo, por profesional.
+  // DL-235 (ratificada por Dirección el 2026-12-10): el consentimiento propio de las fotos de chequeo, por profesional.
   {
     id: 'fotos-de-chequeo-2026-12-propuesta',
     tipo: 'FOTOS_DE_CHEQUEO_COMPARTIDAS',
@@ -515,7 +516,7 @@ export const CATALOGO_DE_TEXTOS: readonly VersionDeTexto[] = [
     finalidad: 'COMPARTIR_FOTOS_DE_CHEQUEO_CON_UN_PROFESIONAL',
     vigenteDesde: '2026-12-07T00:00:00.000Z',
     texto: FOTOS_DE_CHEQUEO_COMPARTIDAS,
-    hash: '724edf772920413596a96e472d17d8dc049dc2a3ff7d41f63200665cee9f7fbd',
+    hash: 'e571b167a7d9fad290395ac83c51004438405ec66a0157863bc0de45eab497da',
     reemplazaA: null,
   },
 ];
@@ -532,7 +533,7 @@ export const VERSIONES_PROPUESTAS: ReadonlySet<string> = new Set([
   'resumenes-compartidos-2026-11-propuesta-2',
   'resumenes-compartidos-2026-11-propuesta-3',
   'resumenes-y-plan-compartidos-2026-11-propuesta',
-  // DL-235: a ratificar por Dirección.
+  // DL-235: ratificada por Dirección el 2026-12-10; el texto sigue acá hasta su validación jurídica.
   'fotos-de-chequeo-2026-12-propuesta',
 ]);
 

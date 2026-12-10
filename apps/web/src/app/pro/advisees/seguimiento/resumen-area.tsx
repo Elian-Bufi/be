@@ -26,10 +26,12 @@
  * de `vista-general-de-la-ficha.ts` (dominio); las lecturas, de `lecturas-de-la-vista-general.ts`.
  */
 import {
+  baseDeLaMediaDeLaTarjeta,
   claveDeObservacion,
   composicionDeLosMacros,
   COPY_PRIMER_PLAN,
   COPY_VINCULO,
+  cuentaDeLasSesiones,
   diaDeLaSemanaCivil,
   diasConRegistrosDesde,
   diasDeLaAgendaEnPalabras,
@@ -43,6 +45,7 @@ import {
   MACROS_EN_ORDEN,
   mediaDeLosDias,
   NOMBRE_DEL_AREA,
+  noRealizadasEnPalabras,
   numero,
   numeroConPrecision,
   partesDeObservacion,
@@ -51,6 +54,7 @@ import {
   rotulosSinPisarse,
   semanaDelEje,
   semanasDeEntrenamiento,
+  subtotalesDelPeriodo,
   textoDelAlcance,
   textoDeLaMejorSerie,
   ultimaDeCadaSemana,
@@ -392,6 +396,7 @@ function Ciclo({
   observaciones,
   revisiones,
   antes,
+  cargando,
 }: {
   area: AreaConPlan;
   resumen: ResumenDeNutricion | ResumenDeEntrenamiento;
@@ -402,6 +407,12 @@ function Ciclo({
   revisiones: string;
   /** Lo que va antes de las cuentas de lo nuevo (en Nutrición, los días con registros). */
   antes: ReactNode;
+  /**
+   * Lo nuevo desde la revisión todavía se está leyendo (la síntesis o, en Nutrición, los días): va el esqueleto, no «nada
+   * nuevo registrado todavía», que decía algo que no se sabía (crítica externa del 2026-12-07; Dirección, 2/12: esqueletos
+   * en lugar de «Cargando…»).
+   */
+  cargando: boolean;
 }) {
   const revision = resumen.lastReview;
   const novedades = (observaciones ?? []).find((o) => o.regla === 'NOVEDADES_DESDE_EL_CORTE') ?? null;
@@ -448,10 +459,21 @@ function Ciclo({
               revisión del {formato.dia(revision.recordedAt)}
               <span className="visualmente-oculto"> · verla en las revisiones de {NOMBRE_DEL_AREA[area]}</span>
             </Enlace>
-            :{antes}
-            {cuentas}
-            {/* Sin días cerrados ni novedades desde la revisión (hecha hoy, por ejemplo), el renglón no termina en «:». */}
-            {!antes && cuentas.length === 0 ? ' nada nuevo registrado todavía' : null}
+            :
+            {cargando ? (
+              <span className="vg-ciclo__cargando" data-cargando-lo-nuevo>
+                {' '}
+                <span className="esqueleto__barra vg-ciclo__esqueleto" aria-hidden="true" />
+                <span className="visualmente-oculto">leyendo lo nuevo desde la revisión…</span>
+              </span>
+            ) : (
+              <>
+                {antes}
+                {cuentas}
+                {/* Sin días cerrados ni novedades desde la revisión (hecha hoy, por ejemplo), el renglón no termina en «:». */}
+                {!antes && cuentas.length === 0 ? ' nada nuevo registrado todavía' : null}
+              </>
+            )}
           </>
         ) : (
           <>
@@ -556,6 +578,7 @@ function TarjetaDeNutricion({
         hoy={hoy}
         observaciones={observaciones}
         revisiones={ruta('revisiones')}
+        cargando={observaciones === null || !lectura || !energia || energia.tipo === 'cargando'}
         antes={
           desde && desde.de > 0 ? (
             <span>
@@ -589,6 +612,12 @@ interface DatosDeNutricion {
   readonly escalones: readonly { readonly desde: string; readonly hasta: string | null; readonly valor: number }[];
   readonly gramos: Readonly<Record<ClaveDeMacro, number | null>>;
   readonly cobertura: { readonly con: number; readonly hueco: number; readonly sin: number };
+  /**
+   * Los días cerrados con valor que son un subtotal (a medio cargar): la media de la tarjeta no los cuenta y el indicador
+   * de calorías sí (la regla de la métrica, `resumirPeriodo`). Se dicen al lado de la media, para que la diferencia entre
+   * los dos números se lea en la pantalla (crítica externa del 2026-12-07).
+   */
+  readonly subtotales: number;
 }
 
 function datosDeNutricion(l: LecturaDeNutricion, eje: EjeDeLasSemanas, hoy: string): DatosDeNutricion | null {
@@ -624,6 +653,8 @@ function datosDeNutricion(l: LecturaDeNutricion, eje: EjeDeLasSemanas, hoy: stri
     escalones: e.datos.prescribed.objectiveSteps.flatMap((x) => (x.amount ? [{ desde: x.from, hasta: x.to, valor: x.amount.value }] : [])),
     gramos,
     cobertura: { con: cerrados.filter((x) => x.estado === 'con').length, hueco: cerrados.filter((x) => x.estado === 'hueco').length, sin: cerrados.filter((x) => x.estado === 'sin' || x.estado === 'nada').length },
+    // Los mismos días que el indicador cuenta como subtotales, con su misma regla: cerrados, con valor y PARTIAL.
+    subtotales: subtotalesDelPeriodo(serie.points, eje.desde, eje.hasta, hoy),
   };
 }
 
@@ -681,7 +712,8 @@ function ContenidoDeNutricion({
             marca: 'lleno',
             valor: datos.media.media !== null ? kcal(datos.media.media) : '—',
             unidad: 'kcal/día',
-            regla: datos.media.dias > 0 ? `media de ${numero(datos.media.dias)} ${datos.media.dias === 1 ? 'día' : 'días'} con cantidades` : 'sin días con cantidades en el período',
+            // La base a la vista: los días con cantidades y los subtotales que no cuenta (el indicador de calorías, sí).
+            regla: baseDeLaMediaDeLaTarjeta(datos.media.dias, datos.subtotales),
           }}
         />
       </div>
@@ -969,6 +1001,13 @@ function TarjetaDeEntrenamiento({
   const tramo = tramoDelCiclo(resumen, hoy);
   const { lectura, recargar } = useEntrenamientoDeLaVistaGeneral(true);
   const { fuerza, recargar: recargarFuerza } = useFuerzaDeLaVistaGeneral(ejercicios, true);
+  // La carga rápida (Dirección, 2026-12-09): el comparador de «1RM estimado o mejor serie» sale con la tarjeta, a la vez que
+  // las sesiones y la fuerza, y no cuando ya se dibuja la fila (dos vueltas más a la API en cascada).
+  const { token, asesoradoId, sesionPerdida } = useSeguimiento();
+  const lecturaDelComparador = useMemo(() => ({ token, asesoradoId, sesionPerdida }), [token, asesoradoId, sesionPerdida]);
+  const periodoDelComparador = useMemo(() => ({ desde: eje.desde, hasta: eje.hasta, hoy: eje.hoy, desdeElVinculo: null }), [eje.desde, eje.hasta, eje.hoy]);
+  // Sin acceso a Entrenamiento, no se pide (la fila tampoco se dibuja).
+  const comparador = useComparador(lecturaDelComparador, periodoDelComparador, lectura.tipo !== 'sin-acceso');
   const comun = { formato, enlaceDe, eje, hoy };
   const corte = resumen.lastReview ? fechaCivil(resumen.lastReview.recordedAt, ZONA_DE_LA_FICHA) : null;
   const semanas = useMemo(() => (lectura.tipo === 'lista' ? semanasDeEntrenamiento(eje, lectura.datos) : null), [lectura, eje]);
@@ -995,7 +1034,7 @@ function TarjetaDeEntrenamiento({
         }
         {...comun}
       />
-      <Ciclo area="ENTRENAMIENTO" resumen={resumen} tramo={tramo} formato={formato} hoy={hoy} observaciones={observaciones} revisiones={ruta('revisiones')} antes={null} />
+      <Ciclo area="ENTRENAMIENTO" resumen={resumen} tramo={tramo} formato={formato} hoy={hoy} observaciones={observaciones} revisiones={ruta('revisiones')} antes={null} cargando={observaciones === null} />
       {lectura.tipo === 'cargando' ? (
         <FilasCargando que="los gráficos de Entrenamiento" />
       ) : lectura.tipo === 'error' ? (
@@ -1009,7 +1048,7 @@ function TarjetaDeEntrenamiento({
           <CifrasDeEntrenamiento datos={lectura.datos} />
           <AnilloDeLasZonas datos={lectura.datos} />
           <BandaDeEntrenamiento semanas={semanas} eje={eje} corte={corte} />
-          <FuerzaEstimada fuerza={fuerza} eje={eje} onReintentar={recargarFuerza} />
+          <FuerzaEstimada fuerza={fuerza} eje={eje} onReintentar={recargarFuerza} comparadorDeLaTarjeta={comparador} />
         </>
       )}
       <AccionDeRevisar area="ENTRENAMIENTO" resumen={resumen} href={ruta('revisiones', conLosGraficos(eje))} />
@@ -1021,7 +1060,9 @@ type DatosDeEntrenamiento = ResultadoDeEntrenamientoIndicadoYRegistrado;
 
 function CifrasDeEntrenamiento({ datos }: { datos: DatosDeEntrenamiento }) {
   const plan = datos.setsByZone.prescribed;
-  const hechas = datos.sessions.filter((s) => s.sessionCondition !== 'NOT_COMPLETED').length;
+  // Las realizadas, y al lado las «no realizadas», que también son un registro: «Actividad reciente» dice lo mismo, de las
+  // mismas sesiones (crítica externa del 2026-12-07: una decía 32 y la otra 33).
+  const { realizadas: hechas, noRealizadas } = cuentaDeLasSesiones(datos.sessions);
   return (
     <div className="area__fila area__fila--cifras">
       <CifrasLadoALado
@@ -1032,7 +1073,7 @@ function CifrasDeEntrenamiento({ datos }: { datos: DatosDeEntrenamiento }) {
           unidad: 'por semana',
           regla: plan && plan.weekdays.length > 0 ? diasDeLaAgendaEnPalabras(plan.weekdays) : 'sin días en la agenda',
         }}
-        derecha={{ rotulo: 'Registrado', marca: 'lleno', valor: numero(hechas), unidad: hechas === 1 ? 'sesión' : 'sesiones', regla: 'en el período' }}
+        derecha={{ rotulo: 'Registrado', marca: 'lleno', valor: numero(hechas), unidad: hechas === 1 ? 'sesión' : 'sesiones', regla: `${hechas === 1 ? 'realizada' : 'realizadas'} en el período${noRealizadas > 0 ? ` · ${noRealizadasEnPalabras(noRealizadas)}` : ''}` }}
       />
     </div>
   );
@@ -1311,16 +1352,31 @@ function moda(xs: readonly number[]): number | null {
 /**
  * «1RM estimado o mejor serie» (pedido de Elián del 2026-12-03): los tres ejercicios con más sesiones. El que tiene 1RM
  * estimable, su 1RM de cada semana; el que no (fuera de la lista de la estimación, o con series de más de 10
- * repeticiones), su mejor serie de cada semana en carga × repeticiones, del comparador (que se lee solo entonces). Cada fila
+ * repeticiones), su mejor serie de cada semana en carga × repeticiones, del comparador (que se lee de entrada). Cada fila
  * dice cuál de las dos muestra.
  */
-function FuerzaEstimada({ fuerza, eje, onReintentar }: { fuerza: readonly FuerzaDeUnEjercicio[] | null; eje: EjeDeLasSemanas; onReintentar: () => void }) {
+function FuerzaEstimada({
+  fuerza,
+  eje,
+  onReintentar,
+  comparadorDeLaTarjeta = null,
+}: {
+  fuerza: readonly FuerzaDeUnEjercicio[] | null;
+  eje: EjeDeLasSemanas;
+  onReintentar: () => void;
+  /** El que ya lee la tarjeta de Entrenamiento con el mismo período; sin él (un gráfico adjunto), lo lee esta fila. */
+  comparadorDeLaTarjeta?: ReturnType<typeof useComparador> | null;
+}) {
   const { token, asesoradoId, sesionPerdida } = useSeguimiento();
   const conUnoRM = useMemo(() => (fuerza ?? []).map((f) => (f.lectura.tipo === 'lista' ? ultimaDeCadaSemana(eje, f.lectura.datos) : null)), [fuerza, eje]);
   const sinUnoRM = (fuerza ?? []).some((f, i) => f.lectura.tipo === 'lista' && !(conUnoRM[i] ?? []).some((v) => v !== null));
   const lectura = useMemo(() => ({ token, asesoradoId, sesionPerdida }), [token, asesoradoId, sesionPerdida]);
   const delGrafico = useMemo(() => ({ desde: eje.desde, hasta: eje.hasta, hoy: eje.hoy, desdeElVinculo: null }), [eje.desde, eje.hasta, eje.hoy]);
-  const { comparador, recargar: recargarComparador } = useComparador(lectura, delGrafico, sinUnoRM);
+  // La carga rápida (Dirección, 2026-12-09): el comparador se lee desde el principio, a la vez que la fuerza, y no después
+  // de saber si hace falta. Son dos pedidos más en paralelo cuando ninguno lo necesita, en lugar de dos vueltas más a la API
+  // en cascada cuando alguno sí. En la tarjeta lo lee la tarjeta (sale antes); acá, solo si no viene.
+  const propio = useComparador(lectura, delGrafico, comparadorDeLaTarjeta === null);
+  const { comparador, recargar: recargarComparador } = comparadorDeLaTarjeta ?? propio;
   const titulo = (
     <p className="vg-detalle__titulo">
       1RM estimado o mejor serie <small>los 3 ejercicios con más sesiones</small>

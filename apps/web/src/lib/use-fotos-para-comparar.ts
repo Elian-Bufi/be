@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * DL-235 (a ratificar) · el hook de las fotos de chequeo de una persona para el profesional: lee lo que puede comparar
+ * DL-235 (ratificada por Dirección el 2026-12-10) · el hook de las fotos de chequeo de una persona para el profesional: lee lo que puede comparar
  * (API-FCH-05) y, cuando el comparador lo pide, las fotos que mira (API-FCH-06). Lo usa la sección «Fotos de chequeo» de
  * Antropometría y lo puede usar el informe de la revisión con el mismo `ComparadorDeFotos`.
  *

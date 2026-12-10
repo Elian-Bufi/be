@@ -30,4 +30,7 @@ export const COPY_ELEGIR_RECETA = {
   ninguna: (texto: string): string => `Ninguna de tus recetas tiene «${texto.trim()}» en el nombre.`,
   borrar: 'Borrar la búsqueda',
   hayMas: 'Hay más recetas sin leer: la búsqueda mira las que ya se leyeron.',
+  /** DL-238: con los filtros, la API ya filtró: cuántas llegaron y si hay más. */
+  llegaron: (n: number, hayMas: boolean): string => `${n === 1 ? 'Una receta' : `${n} recetas`}${hayMas ? ', y hay más' : ''}.`,
+  ningunaConFiltros: 'Ninguna de tus recetas con estos filtros.',
 } as const;

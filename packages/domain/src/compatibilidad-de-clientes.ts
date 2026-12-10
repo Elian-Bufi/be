@@ -118,13 +118,31 @@ export const CAPACIDAD_NOTA_DEL_DIA = 'daily-log-note-1';
 export const CAPACIDAD_GRAFICOS_DE_ANALIZAR = 'review-charts-2';
 
 /**
- * DL-235 (a ratificar) · el cliente sabe mostrar las fotos de chequeo: la sección de «Mi evolución» y el permiso propio de
- * compartirlas con un profesional (`CHECK_IN_PHOTOS`), que API-CMP-01 lista solo a quien la declara (la APK anterior valida
- * esa respuesta con una unión estricta que no lo conoce, y sin la capacidad recibe lo de antes). Con la función apagada
- * (`BE_FOTOS_DE_CHEQUEO`), declararla no cambia nada. La declara la APK nueva; el website no: la persona comparte sus fotos
- * solo desde la app.
+ * DL-235 (ratificada por Dirección el 2026-12-10) · el cliente sabe mostrar las fotos de chequeo: la sección de «Mi
+ * evolución» y el permiso propio de compartirlas con un profesional (`CHECK_IN_PHOTOS`), que API-CMP-01 lista solo a quien
+ * la declara (la APK anterior valida esa respuesta con una unión estricta que no lo conoce, y sin la capacidad recibe lo de
+ * antes). Con la función apagada (`BE_FOTOS_DE_CHEQUEO`), declararla no cambia nada. La declara la APK nueva; el website
+ * no: la persona comparte sus fotos solo desde la app.
  */
 export const CAPACIDAD_FOTOS_DE_CHEQUEO = 'check-in-photos-1';
+
+/**
+ * DL-229 (decisión de Dirección del 2026-12-07) · el cliente sabe renovar su sesión con un secreto rotativo (API-ACC-02-
+ * RENOVACION). Solo a la APK que la declara, el inicio de sesión (API-ACC-02 y la familia GOO) le suma `session.renewal`
+ * con el primer secreto, y la sesión queda renovable: pide entrar de nuevo recién después de 7 días sin usar la app. A
+ * quien no la declara (la APK anterior valida la sesión con un objeto estricto que no conoce el campo), la forma de
+ * siempre, con su sesión de 12 h. El website no la declara: su sesión sigue con la cookie de reanudación (DL-147).
+ */
+export const CAPACIDAD_RENOVACION_DE_SESION = 'session-renewal-1';
+
+/**
+ * DL-236 (WP-INFORME-REVISION) · el cliente sabe mostrar el informe de revisión: a quien la declara, API-NUT-19 y API-TRN-23
+ * de la persona (y sus listas) le dicen dónde leerlo (`report`, con API-INF-07). A quien no (la APK anterior valida la
+ * revisión con un esquema estricto), la revisión le llega con el informe como texto y el aviso para actualizar al final de la
+ * interpretación (CA-08); si dibuja los de Analizar (`review-charts-2`), también los gráficos de los hallazgos como gráficos
+ * adjuntos, sin las señales. La declara la APK nueva.
+ */
+export const CAPACIDAD_INFORME_DE_REVISION = 'review-report-1';
 
 export const CAPACIDADES_CONOCIDAS = [
   CAPACIDAD_OBJETIVOS_POR_SERIE,
@@ -140,15 +158,17 @@ export const CAPACIDADES_CONOCIDAS = [
   CAPACIDAD_NOTA_DEL_DIA,
   CAPACIDAD_GRAFICOS_DE_ANALIZAR,
   CAPACIDAD_FOTOS_DE_CHEQUEO,
+  CAPACIDAD_RENOVACION_DE_SESION,
+  CAPACIDAD_INFORME_DE_REVISION,
 ] as const;
 export type CapacidadDeCliente = (typeof CAPACIDADES_CONOCIDAS)[number];
 
 /**
- * Un valor de cabecera más largo que esto no se lee: ninguna lista válida lo necesita. DL-235: eran 256, y con
- * `check-in-photos-1` la lista entera de la APK nueva pasaba a 271; con 512 entran todas y las que vengan.
+ * Un valor de cabecera más largo que esto no se lee: ninguna lista válida lo necesita. Pasó de 256 a 512 (DL-229 y DL-236):
+ * con la renovación de la sesión y el informe de revisión, la lista completa de la APK ya no entraba en 256 caracteres, y
+ * una cabecera que no se lee deja al cliente sin ninguna de sus capacidades.
  */
-export const LARGO_MAXIMO_DE_LA_CABECERA_DE_CAPACIDADES = 512;
-const LARGO_MAXIMO_DE_LA_CABECERA = LARGO_MAXIMO_DE_LA_CABECERA_DE_CAPACIDADES;
+export const LARGO_MAXIMO_DE_LA_CABECERA = 512;
 
 /**
  * Las capacidades que declara un pedido. Sin cabecera, vacía. Lo desconocido se ignora: un cliente futuro puede declarar

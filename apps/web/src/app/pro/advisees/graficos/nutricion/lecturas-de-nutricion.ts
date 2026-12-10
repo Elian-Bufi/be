@@ -2,7 +2,7 @@
 
 /**
  * Las lecturas de los gráficos de Nutrición (WP-GRAFICOS fase 2, rama C; DL-174). Todas van a la API con el acceso de
- * ese momento y pasan por `limitarLectura` (cuatro a la vez); dos gráficos de la misma página que piden lo mismo mientras
+ * ese momento y pasan por `limitarLectura` (diez a la vez); dos gráficos de la misma página que piden lo mismo mientras
  * está en vuelo comparten la lectura (`compartirLecturaEnCurso`), sin guardar nada después.
  * - Cada métrica, por día: API-PRJ-01 `NUTRITION_PRESCRIBED_VS_RECORDED` (lo registrado, el objetivo, lo indicado del día,
  *   la cobertura y las versiones).

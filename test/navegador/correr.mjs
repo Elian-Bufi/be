@@ -20,7 +20,10 @@ const indiceSolo = argumentos.indexOf('--solo');
 const solo = indiceSolo >= 0 ? argumentos[indiceSolo + 1].split(',') : null;
 // Los recorridos fuera de la CI (EXTRAS en preparar.mjs) se cargan solo si `--solo` los nombra: la corrida de siempre ni
 // los importa.
-const extras = solo?.includes('simulacro') ? { simulacro: (await import('./simulacro.mjs')).simulacro } : {};
+const delSimulacro = solo?.includes('simulacro') ? await import('./simulacro.mjs') : null;
+const extras = delSimulacro ? { simulacro: delSimulacro.simulacro } : {};
+// El simulacro trae su propio entorno de la API (ver ENTORNO_DEL_SIMULACRO); la corrida de siempre, ninguno.
+const entornoPropio = delSimulacro?.ENTORNO_DEL_SIMULACRO ?? {};
 if (solo?.some((n) => esExtra(n) && !extras[n])) throw new Error(`Recorrido extra sin cargar: ${solo.filter(esExtra).join(', ')}`);
 const salida = resolve(argumentos.find((a, i) => !a.startsWith('--') && i !== indiceSolo + 1) ?? 'resultados-recorridos');
 const chrome =
@@ -49,14 +52,14 @@ execFileSync(process.execPath, ['apps/api/dist/nutricion/comando-del-recetario.j
 });
 
 const corrida = nuevaCorrida();
-let api = await arrancarApi({ salida });
+let api = await arrancarApi({ salida, entornoPropio });
 let web = null;
 let resultados = [];
 try {
   console.log(`cuentas de la corrida ${corrida}…`);
-  const { estado, demo } = await cuentas(corrida, solo);
+  const { estado, demo, informe } = await cuentas(corrida, solo);
   await api.parar();
-  api = await arrancarApi({ demoProfesionales: demo, salida });
+  api = await arrancarApi({ demoProfesionales: demo, informe, salida, entornoPropio });
   console.log('datos de cada recorrido…');
   await datos(estado);
   // El estado tiene correos e identificadores sintéticos de esta corrida; la credencial es la sintética de api.mjs.

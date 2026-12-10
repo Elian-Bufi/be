@@ -106,6 +106,12 @@ export const RECORRIDOS = {
   // (sintéticos), para medir que «Esperan respuesta» no se encime (UX-D01), que abrir lo plegado de una tarjeta no estire a
   // las otras (UX-F04), que la tabla de Registros no ensanche la página (UX-N01) y que «Cuerpo» se lea entero (UX-N02).
   auditoriaUx: { habilitado: ['NUTRICION', 'ENTRENAMIENTO', 'ANTROPOMETRIA'], datos: ['comparacion', 'tomas-jp7', 'formulario-sin-responder'] },
+  // DL-236 (WP-INFORME-REVISION): las tres salidas del informe (la presentación, el PDF y el recap) de una revisión de
+  // Nutrición registrada con informe: un hallazgo de gráficos alineados con un tramo y otro de la figura con las dos tomas.
+  // `informe`: el interruptor BE_INFORME_DE_REVISION se prende solo para este profesional (ver `cuentas`).
+  // DL-238: los filtros al elegir recetas en el cajón del editor del plan, con dos recetas propias con tipo y el Recetario.
+  filtrosDeRecetas: { habilitado: ['NUTRICION'], datos: ['borrador', 'recetas-con-tipo'] },
+  salidasDelInforme: { habilitado: ['NUTRICION', 'ANTROPOMETRIA'], datos: ['comidas-del-plan', 'tomas-jp7', 'informe-registrado'], informe: true },
 };
 const vinculosDe = (r) => r.vinculos ?? r.habilitado;
 
@@ -159,7 +165,12 @@ export async function cuentas(corrida, solo = null) {
     estado[nombre] = e;
     demo.push(x.habilitado.map((alcance) => `${e.pro.id}|${alcance}|SANITARIO|${x.profesional}`).join(';'));
   }
-  return { estado, demo: demo.filter(Boolean).join(';') };
+  // DL-236: el interruptor del informe, prendido solo para los profesionales de los recorridos que lo prueban.
+  const informe = Object.entries(RECORRIDOS)
+    .filter(([nombre, r]) => r.informe && estado[nombre])
+    .map(([nombre]) => estado[nombre].pro.id)
+    .join(',');
+  return { estado, demo: demo.filter(Boolean).join(';'), informe };
 }
 
 async function cuentasDeSiempre(corrida) {
@@ -697,6 +708,79 @@ export async function datos(estado) {
       ];
       e.tomas = [];
       for (const [fecha, peso] of pesos) e.tomas.push({ fecha, peso, evaluationId: await toma(pro, e.ase.id, fecha, peso) });
+    }
+    if (r.datos.includes('recetas-con-tipo')) {
+      // DL-238: dos recetas propias, una de desayuno con avena y un snack con banana, con su tipo de comida.
+      const ingrediente = async (texto, gramos) => {
+        const a = (await pedir('POST', '/nutrition/catalog-items/search', { token: pro, cuerpo: { q: texto, limit: 5 }, clave: false })).data[0];
+        return { catalogItemId: a.catalogItemId, catalogItemVersionId: a.versionId, quantity: { value: gramos, unit: 'g' }, preparationState: 'RAW' };
+      };
+      const crear = async (name, mealTypes, ingredientes) =>
+        (await pedir('POST', '/nutrition/recipes', { token: pro, cuerpo: { name, description: null, servings: 1, steps: [], ingredients: ingredientes, mealTypes } })).data.recipeId;
+      e.recetasConTipo = {
+        desayuno: await crear('Avena con leche del recorrido', ['BREAKFAST_OR_SNACK_MEAL'], [await ingrediente('avena', 40), await ingrediente('leche', 200)]),
+        snack: await crear('Banana con maní del recorrido', ['SNACK'], [await ingrediente('banana', 120), await ingrediente('mani', 20)]),
+      };
+    }
+    if (r.datos.includes('informe-registrado')) {
+      // DL-236: la revisión de Nutrición con su informe, como la registra el armado web: dos hallazgos (las calorías y las
+      // proteínas alineadas, con un tramo; la figura de las dos tomas, con un punto en el abdominal), el recap con el
+      // progreso físico y la constancia, y la decisión. La evidencia y la interpretación las deriva BE.
+      const desde = diaMas(hoy, -14);
+      const ayer = diaMas(hoy, -1);
+      const periodo = { start: desde, end: ayer };
+      const informe = {
+        findings: [
+          {
+            title: 'La semana pasada se cortaron los registros',
+            explanation: 'En el tramo A registraste menos comidas y las proteínas bajaron. Los días sin registro no los contamos como cero.\nLo vemos en los dos gráficos: pasan a la vez. No decimos que una cosa llevó a la otra.',
+            evidence: {
+              kind: 'CHARTS',
+              charts: [
+                { kind: 'SUGGESTED', chartId: 'nutricion.energia-por-dia', exercise: null, bodyMetric: null },
+                { kind: 'CUSTOM', title: 'Proteínas', series: [{ metricId: 'nutricion.proteinas', exerciseKey: null, setIndex: null, unit: null }], mode: 'PANELS' },
+              ],
+              period: periodo,
+            },
+            signals: [{ kind: 'RANGE', start: diaMas(hoy, -6), end: diaMas(hoy, -3), label: 'Semana de exámenes' }],
+          },
+          {
+            title: 'Vas hacia tu objetivo',
+            explanation: 'En las dos semanas bajaron los pliegues y el peso, que es lo que buscás.',
+            evidence: { kind: 'FIGURE', currentTakeId: e.tomasJp7.actual, comparedTakeId: e.tomasJp7.anterior, measures: ['pliegue-abdominal', 'pliegue-triceps', 'pliegue-subescapular', 'peso'] },
+            signals: [{ kind: 'POINT', at: { kind: 'TAKE', takeId: e.tomasJp7.actual }, siteKey: 'pliegue-abdominal', label: null }],
+          },
+        ],
+        recap: {
+          format: 'STORY_9_16',
+          items: [
+            { finding: 1, phrase: 'Los exámenes movieron todo' },
+            { finding: 2, phrase: 'Vas hacia tu objetivo' },
+          ],
+          includePhotos: false,
+          includeMeasures: false,
+          progress: {
+            physical: { against: 'PREVIOUS', measures: [{ key: 'pliegue-abdominal', desired: 'DECREASE' }, { key: 'peso', desired: 'DECREASE' }] },
+            strength: null,
+            consistency: { unit: 'DAYS' },
+          },
+        },
+      };
+      const revision = (
+        await pedir('POST', `/advisees/${e.ase.id}/nutrition/reviews`, {
+          token: pro,
+          cuerpo: {
+            period: { ...periodo, timeZone: ZONA },
+            evidenceReferences: [],
+            interpretation: '',
+            result: 'ADJUST',
+            rationale: 'La semana de exámenes cortó los registros; las tomas van hacia lo que buscás. Sumamos un almuerzo rápido.',
+            nextAction: { description: 'Un almuerzo rápido para los días de exámenes.', nextReviewAt: diaMas(hoy, 14) },
+            report: informe,
+          },
+        })
+      ).data;
+      e.informe = { reviewId: revision.reviewId, desde, ayer };
     }
   }
   if (estado.simulacro) await datosDelSimulacro(estado.simulacro, hoy);

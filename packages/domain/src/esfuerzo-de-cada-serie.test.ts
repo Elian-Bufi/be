@@ -5,7 +5,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CAPACIDAD_ESFUERZO_DE_CADA_SERIE, CAPACIDADES_CONOCIDAS, valorDeCapacidades } from './compatibilidad-de-clientes';
+import { CAPACIDAD_ESFUERZO_DE_CADA_SERIE, CAPACIDADES_CONOCIDAS, LARGO_MAXIMO_DE_LA_CABECERA, valorDeCapacidades } from './compatibilidad-de-clientes';
 import { PlanificacionDelPlanSchema, type PlanificacionDelPlan, type SerieEjecutadaApi } from './contratos-entrenamiento';
 import { PlanConObjetivosSchema, SesionParaRegistrarSchema } from './contratos-entrenamiento-por-serie';
 import { terminosProhibidosDeEntrenamientoEn } from './copy-entrenamiento';
@@ -77,7 +77,8 @@ test('TEST-EP-04 · la opción no se pierde al podar, y las plantillas la copian
 test('TEST-EP-05 · la capacidad de la app y los campos de API-SER-01 y API-SER-02', () => {
   assert.equal(CAPACIDAD_ESFUERZO_DE_CADA_SERIE, 'training-set-effort-1');
   assert.ok(CAPACIDADES_CONOCIDAS.includes(CAPACIDAD_ESFUERZO_DE_CADA_SERIE));
-  assert.ok(valorDeCapacidades(CAPACIDADES_CONOCIDAS).length <= 512, 'todas juntas entran en la cabecera (512 desde DL-235)');
+  // DL-229: el tope de la cabecera pasó de 256 a 512 caracteres.
+  assert.ok(valorDeCapacidades(CAPACIDADES_CONOCIDAS).length <= LARGO_MAXIMO_DE_LA_CABECERA, 'todas juntas entran en la cabecera');
   assert.equal(SesionParaRegistrarSchema.shape.askSetEffort.safeParse(false).success, true);
   assert.equal(SesionParaRegistrarSchema.shape.askSetEffort.safeParse(undefined).success, true);
   assert.equal(PlanConObjetivosSchema.shape.askSetEffort.safeParse(true).success, true);

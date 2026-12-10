@@ -35,6 +35,10 @@ export const COPY_GUARDADO = {
     'Este borrador cambió en otra pestaña o en otro equipo. Lo tuyo no se guardó, para no pisar esos cambios: sigue en pantalla, así podés copiar lo que necesites.',
   cargarGuardada: 'Cargar la versión guardada',
   cargarGuardadaAclaracion: 'Reemplaza lo que tenés en pantalla por lo guardado.',
+  // Revisión del PR 377 (DL-232 D-2): el borrador abierto era una copia sin tocar y otra pestaña la reemplazó (una versión
+  // nueva, una plantilla o una revisión aplicada), o la descartó. Lo escrito sigue en pantalla para poder copiarlo.
+  reemplazado: 'Este borrador se reemplazó en otra pestaña: ya no se puede guardar acá. Lo que escribiste sigue en pantalla, así podés copiar lo que necesites.',
+  abrirElActual: 'Abrir el actual',
   // DL-168: por qué no se guardó, dicho claro. Lo escrito sigue en pantalla: el editor no lo toca al fallar, y salir con
   // cambios sin guardar pide confirmar (`useCambiosSinGuardar`).
   sinRespuesta: SIN_RESPUESTA,

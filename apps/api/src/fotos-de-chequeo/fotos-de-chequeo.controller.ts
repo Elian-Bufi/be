@@ -11,7 +11,7 @@ import { FotosDeChequeoService } from './fotos-de-chequeo.service';
 type Solicitud = SolicitudAutenticada & SolicitudConContexto;
 
 /**
- * Familia FCH (DL-235, a ratificar): las fotos de chequeo. Propia de BE: el 09 no la tiene (lo nuevo va en operaciones
+ * Familia FCH (DL-235, ratificada por Dirección el 2026-12-10): las fotos de chequeo. Propia de BE: el 09 no la tiene (lo nuevo va en operaciones
  * nuevas, DL-137 D-7). Ningún handler autoriza: decide el servicio, con el PDP y el permiso propio de las fotos, en su
  * transacción. Cada lectura consume el límite de consultas protegidas del actor. Con la función apagada, todo es 404.
  */

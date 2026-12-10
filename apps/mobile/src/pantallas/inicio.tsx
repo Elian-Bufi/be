@@ -34,6 +34,7 @@ import { conLasSesiones } from '../la-que-sigue';
 import { useLecturaRecordada } from '../lecturas';
 import { DIAS_DE_ACTIVIDAD, leerActividadDeEntrenamiento } from '../lecturas-de-inicio';
 import { useSesionPerdida, type Ir, type Salida } from '../navegacion';
+import { AvisoDelTope } from '../aviso-del-tope';
 import { TEXTOS_DE_LA_VUELTA as T } from '../textos-de-la-vuelta';
 import { estilosPorTema, TituloSoloEnLaCabecera } from '../ui';
 import { GuiaDeLaPrimeraVez } from '../guia-en-la-pantalla';
@@ -80,6 +81,8 @@ export function PantallaDeInicio({ token, identidadId, salir, ir }: { token: str
       {/* DL-208: «Completá tus datos (2)», discreta, hasta que estén o la persona la cierre. */}
       <CompletaTusDatos token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} ir={ir} />
       {conTira ? <TiraDeLaSemana tira={tira} /> : null}
+      {/* DL-230: si una sesión de entrenamiento se cerró sola a las 12 horas, se dice acá, arriba de la de hoy. */}
+      <AvisoDelTope />
       <EntrenamientoDeHoy token={token} dia={hoy} lectura={entrenamientoDeHoy} registradas={actividad.r ? (actividad.r.ok ? actividad.r.datos.sesiones : null) : undefined} sesionPerdida={sesionPerdida} ir={ir} />
       <NutricionDeHoy token={token} sesionPerdida={sesionPerdida} ir={ir} />
       {/* DL-209: «Hoy», el registro diario de la persona (pasos, peso y sueño), si quiere cargarlo. */}

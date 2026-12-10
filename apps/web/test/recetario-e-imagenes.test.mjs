@@ -69,7 +69,7 @@ test('TEST-REC-022 · «Recetas» tiene dos pestañas; el recetario se lee, se a
 test('TEST-REC-023 · en el cajón del plan: la miniatura de cada receta, cargar su imagen ahí mismo y el Recetario de BE', () => {
   const elegir = EDITOR_DEL_PLAN.slice(EDITOR_DEL_PLAN.indexOf('function ElegirReceta('));
   assert.match(elegir, /<ImagenEnElCajon token=\{token\} sesionPerdida=\{sesionPerdida\} receta=\{r\} onCambio=\{actualizar\} \/>/);
-  assert.match(elegir, /<RecetarioEnElCajon token=\{token\} sesionPerdida=\{sesionPerdida\} texto=\{texto\} orden=\{ordenar\} extra=\{frenteDe\} onElegir=\{onElegir\} onCopiada=\{actualizar\} \/>/);
+  assert.match(elegir, /<RecetarioEnElCajon token=\{token\} sesionPerdida=\{sesionPerdida\} texto=\{texto\} parametros=\{parametros\} orden=\{ordenar\} extra=\{frenteDe\} onElegir=\{onElegir\} onCopiada=\{actualizar\} \/>/);
   // El mismo recuadro de la imagen de siempre: la imagen es de la receta.
   assert.match(CAJON, /<ImagenDeReceta token=\{token\} receta=\{receta\} sesionPerdida=\{sesionPerdida\} onCambio=\{\(r\) => onCambio\(r\)\} \/>/);
   assert.match(CAJON, /COPY_RECETARIO\.laImagenEsDeLaReceta/);

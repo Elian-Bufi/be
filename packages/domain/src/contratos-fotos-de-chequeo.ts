@@ -1,5 +1,5 @@
 /**
- * DL-235 (a ratificar; Dirección aprobó la función el 2026-12-07) · los contratos de la familia **FCH**, las fotos de
+ * DL-235 (ratificada por Dirección el 2026-12-10; la función, aprobada el 2026-12-07) · los contratos de la familia **FCH**, las fotos de
  * chequeo. Propia de BE: el 09 no la tiene (lo nuevo va en operaciones nuevas, DL-137 D-7). Objetos estrictos: un campo no
  * declarado es 400 UNKNOWN_FIELD (09v7 T12).
  *

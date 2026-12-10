@@ -1,5 +1,5 @@
 /**
- * DL-235 (a ratificar) · las fotos de chequeo en el website, sin React:
+ * DL-235 (ratificada por Dirección el 2026-12-10) · las fotos de chequeo en el website, sin React:
  *  1. lo que se pide a la API y lo que se dibuja (`src/lib/fotos-de-chequeo.ts`): una foto retirada nunca se reemplaza,
  *     un 404 deja todas como retiradas, y se vuelve a pedir una ruta antes de que venza;
  *  2. `ComparadorDeFotos` se maneja con teclado (pestañas, opciones y una cortina que es un deslizador) y dice cada foto en

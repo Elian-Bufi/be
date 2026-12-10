@@ -44,6 +44,8 @@
   --borde: #dce6f4;
   --borde-control: #7b8ea8;
   --foco: #b45309;
+  /* DL-236 · las señales del informe (RD-04): el ámbar, con su valor por tema. */
+  --senal: #b45309;
   /* Estados: siempre con texto o forma además del color (B10-10 §1, §12) */
   --error: #ad471a;
   --error-fondo: #fff4f0;
@@ -65,6 +67,13 @@
   --figura-posterior: #64748b;
   --figura-guia: #3f78cc;
   --figura-punto-relleno: #ffffff;
+  /* 7/12 (pedido de Elián): en Claro el maniquí claro se perdía sobre la escena clara. La escena de la figura de
+     antropometría va un tono más oscura (el sitio, la guía y la cara de atrás siguen a 3:1 sobre ella) y el cuerpo lleva
+     un contorno fino, a 3:1 sobre la escena. Las otras escenas (zonas musculares) siguen con `--escena`. */
+  --escena-de-la-figura: #cdd9e8;
+  --figura-contorno: #64788f;
+  /* El texto que va directo sobre esa escena (la leyenda de la carga), a 4,5:1. */
+  --figura-tenue: #4a5a70;
   /* Las zonas musculares (WP-CATALOGO-VISUAL, etapa 2): van sobre el maniquí de la figura, el mismo en los dos temas, y su
      muestra en la lista de zonas va sobre la superficie: llegan a 3:1 contra los dos. La principal va llena y la
      secundaria rayada: además del color, las distingue la forma. Un azul, ni rojo, ni verde, ni ámbar: el color no es
@@ -298,6 +307,8 @@
   --borde: #173d5b;
   --borde-control: #87a5bd;
   --foco: #fbbf24;
+  /* DL-236 · las señales del informe (RD-04): el ámbar, con su valor por tema. */
+  --senal: #fbbf24;
   --error: #ff9b8f;
   --error-fondo: #3b1a25;
   --exito: #6ee7b7;
@@ -305,6 +316,10 @@
   /* La escena de la carga sobre navy. El maniquí sigue siendo claro: el sitio y la guía son un azul que llega a 3:1
      contra los dos (el cian de la maqueta no se ve sobre el cuerpo). */
   --escena: #0a2c47;
+  /* Azul noche queda igual: la misma escena, y el contorno del color de la escena (no se ve). */
+  --escena-de-la-figura: #0a2c47;
+  --figura-contorno: #0a2c47;
+  --figura-tenue: #a3b1c2;
   --figura-sitio: #2a74ee;
   --figura-guia: #3b7ddd;
   /* Las zonas sobre el maniquí claro y su muestra sobre la superficie navy: azules que llegan a 3:1 contra los dos. */
@@ -377,4 +392,45 @@
   --presentacion-grasa: #16a085;
   --presentacion-sombra: 0 30px 70px -30px #000000b3;
   color-scheme: dark;
+}
+
+/* ═══ DL-236 · las salidas del informe de revisión ═══════════════════════════════════════════════════════════════
+   La presentación y el recap van siempre en Azul noche y el PDF siempre en Claro (tableros 11 y 12 del lienzo): estos
+   colores no cambian con el tema, por eso se definen una sola vez. Son los brillos de los fondos, los blancos
+   translúcidos del recap sobre navy y los fondos de cada salida; el cian de la marca se usa con su token (--cian). */
+:root {
+  --recap-celeste: #9fe9fb;
+  --recap-fondo-del-hallazgo: #020f1d;
+  --salida-ambar-16: rgba(251, 191, 36, 0.16);
+  --salida-azul-00: rgba(30, 107, 242, 0);
+  --salida-azul-30: rgba(30, 107, 242, 0.3);
+  --salida-azul-50: rgba(30, 107, 242, 0.5);
+  --salida-azul-55: rgba(30, 107, 242, 0.55);
+  --salida-blanco: #ffffff;
+  --salida-blanco-05: rgba(255, 255, 255, 0.05);
+  --salida-blanco-06: rgba(255, 255, 255, 0.06);
+  --salida-blanco-07: rgba(255, 255, 255, 0.07);
+  --salida-blanco-08: rgba(255, 255, 255, 0.08);
+  --salida-blanco-10: rgba(255, 255, 255, 0.1);
+  --salida-blanco-12: rgba(255, 255, 255, 0.12);
+  --salida-blanco-16: rgba(255, 255, 255, 0.16);
+  --salida-blanco-18: rgba(255, 255, 255, 0.18);
+  --salida-blanco-22: rgba(255, 255, 255, 0.22);
+  --salida-blanco-25: rgba(255, 255, 255, 0.25);
+  --salida-blanco-45: rgba(255, 255, 255, 0.45);
+  --salida-blanco-60: rgba(255, 255, 255, 0.6);
+  --salida-blanco-65: rgba(255, 255, 255, 0.65);
+  --salida-blanco-70: rgba(255, 255, 255, 0.7);
+  --salida-blanco-75: rgba(255, 255, 255, 0.75);
+  --salida-celeste-18: rgba(70, 226, 243, 0.18);
+  --salida-fondo-de-la-presentacion: #000a13;
+  --salida-fondo-del-pdf: #e9eef6;
+  --salida-gris-16: rgba(163, 177, 194, 0.16);
+  --salida-menta: #6ee7b7;
+  --salida-menta-16: rgba(110, 231, 183, 0.16);
+  --salida-navy-30: rgba(1, 19, 37, 0.3);
+  --salida-tinta-18: rgba(10, 31, 68, 0.18);
+  --salida-violeta-00: rgba(123, 63, 181, 0);
+  --salida-violeta-28: rgba(123, 63, 181, 0.28);
+  --salida-violeta-38: rgba(123, 63, 181, 0.38);
 }

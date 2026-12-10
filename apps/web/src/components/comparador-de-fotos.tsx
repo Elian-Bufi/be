@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * DL-235 (a ratificar; RF-INF-08) · `ComparadorDeFotos`: dos chequeos de una misma pose, lado a lado o con una cortina.
+ * DL-235 (ratificada por Dirección el 2026-12-10; RF-INF-08) · `ComparadorDeFotos`: dos chequeos de una misma pose, lado a lado o con una cortina.
  * Reutilizable: lo usa la sección «Fotos de chequeo» de Antropometría y lo puede usar el informe de la revisión (la
  * selección sale por `alCambiar`, y lo de arriba a la derecha va en `acciones`, por ejemplo «Agregar al informe»).
  *

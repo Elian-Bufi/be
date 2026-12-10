@@ -44,7 +44,19 @@ export function Pestanas<C extends string>({
               {v.texto}
             </Enlace>
           );
-          return <li key={v.clave}>{v.pista ? <Pista texto={v.pista}>{enlace}</Pista> : enlace}</li>;
+          // La pista va debajo (arriba tapaba «← Ficha de…» y el título) y se cierra al tocar la pestaña o al cambiar de
+          // vista: la barra no se desmonta, y la pista quedaba abierta sobre la vista nueva (crítica externa del 2026-12-07).
+          return (
+            <li key={v.clave}>
+              {v.pista ? (
+                <Pista texto={v.pista} lado="abajo" cerrarAlTocar cerrarCon={actual}>
+                  {enlace}
+                </Pista>
+              ) : (
+                enlace
+              )}
+            </li>
+          );
         })}
       </ul>
     </nav>

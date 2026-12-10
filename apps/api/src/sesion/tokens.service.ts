@@ -11,6 +11,8 @@ export interface ReclamosDeSesion {
   readonly sid: string;
   /** `ControlDeSesion.version` al emitir (tokenVersion, 07:1795). */
   readonly tv: number;
+  /** DL-229: el vencimiento del token (segundos), tal como se firmó; solo al verificarlo. */
+  readonly exp?: number;
 }
 
 const EMISOR = 'be-api';
@@ -47,13 +49,16 @@ export class TokensService {
       if (typeof r !== 'object' || typeof r.sub !== 'string' || typeof r.sid !== 'string' || typeof r.tv !== 'number') {
         throw errores.sesionInvalida();
       }
-      return { sub: r.sub, sid: r.sid, tv: r.tv };
+      return { sub: r.sub, sid: r.sid, tv: r.tv, ...(typeof r.exp === 'number' ? { exp: r.exp } : {}) };
     } catch (e) {
       if (e instanceof jwt.TokenExpiredError) throw errores.sesionExpirada();
       throw errores.sesionInvalida();
     }
   }
 }
+
+/** El vencimiento firmado del token, como fecha; `null` si no lo trae. */
+export const vencimientoDelToken = (r: ReclamosDeSesion): Date | null => (typeof r.exp === 'number' ? new Date(r.exp * 1000) : null);
 
 /** `Authorization: Bearer <token>` (09v7 T01). */
 export function extraerBearer(encabezado: string | undefined): string | null {

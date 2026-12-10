@@ -19,7 +19,10 @@
  * (src/sesion-en-memoria.ts): un cambio de tamaño de letra hace que Android recree la pantalla, y no pierde la sesión.
  * La credencial se guarda además en el almacenamiento seguro del teléfono hasta que vence (DL-012, decisión de
  * Dirección del 2026-10-03; src/sesion-persistente.ts). Si el sistema cierra el proceso o la persona cierra la app, al
- * abrirla se verifica con la API antes de mostrar nada protegido. No se guarda la contraseña ni hay renovación.
+ * abrirla se verifica con la API antes de mostrar nada protegido. No se guarda la contraseña. Desde DL-229 (Dirección,
+ * 2026-12-07) la sesión de esta APK es renovable: se renueva sola al abrir la app, al volver al frente y antes de que venza
+ * cada token, y pide entrar de nuevo recién después de 7 días sin abrirla (src/renovacion-de-sesion.ts). Una falla de red
+ * nunca la cierra; solo una respuesta definitiva de la API.
  * Mientras se verifica, la pantalla de la referencia 02 (src/pantallas/recuperacion.tsx): a los 5 s dice que está
  * tardando y ofrece reintentar; si no se pudo, dice la causa (WP-ENTRENAMIENTO-SERIES §7.6).
  * - WP-ENTRENAMIENTO-SERIES (docs/paquetes/WP-ENTRENAMIENTO-SERIES.md §7): Entrenamiento con pestañas Hoy · Plan ·
@@ -44,13 +47,16 @@
  * Identidad del build visible en Bienvenida (07 §34, TEST-APK-008).
  */
 import Constants from 'expo-constants';
+import { getRandomBytes } from 'expo-crypto';
 import { StatusBar } from 'expo-status-bar';
-import { AVISOS_DE_PRUEBA } from '@be/domain';
+import { AVISOS_DE_PRUEBA, type RenovacionDeLaSesion } from '@be/domain';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, AppState, BackHandler, Image, KeyboardAvoidingView, Linking, RefreshControl, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AVISOS_DE_PRUEBA_VISIBLES } from './src/ambiente';
-import { api, apiConfigurada, consultarCuentaConSenal, extra, loQueFaltaParaSeguirConTope } from './src/api';
+import { api, apiConfigurada, conectarLaRenovacion, consultarCuentaConSenal, extra, loQueFaltaParaSeguirConTope, renovarSesionConSenal } from './src/api';
+import { crearRenovador, secretoDesdeBytes, type DependenciasDeLaRenovacion, type MotivoDePerdida } from './src/renovacion-de-sesion';
+import { relojDelServidor } from './src/reloj-del-servidor';
 import { ProveedorDeApariencia, useApariencia, useAparienciaGuardada } from './src/apariencia';
 import { BarraDeZonas, FundidoSobreLaBarra } from './src/barra-de-zonas';
 import { disposicionDeLaBarra, lugarDelContenido } from './src/disposicion-de-la-barra';
@@ -165,6 +171,39 @@ const TEMPORIZADOR_DE_DEMORA: TemporizadorDeDemora = {
   },
 };
 
+/**
+ * DL-229: la renovación de la sesión, fuera del árbol de React como la sesión en memoria: si Android recrea la pantalla,
+ * sigue la misma. El siguiente secreto lo genera el teléfono con su generador criptográfico (expo-crypto), y la credencial
+ * va al mismo almacenamiento seguro.
+ */
+const dependenciasDeLaRenovacion: DependenciasDeLaRenovacion = {
+  pedir: (secreto, siguiente, senal) => renovarSesionConSenal(secreto, siguiente, senal),
+  guardar: (credencial) => guarda.guardar(credencial),
+  nuevoSecreto: () => secretoDesdeBytes(getRandomBytes(32)),
+  leer: async () => {
+    const leida = await guarda.leer();
+    return leida.tipo === 'credencial' ? leida.credencial : null;
+  },
+};
+/** Qué hace la raíz cuando la API dice que la sesión renovable ya no sirve: lo fija `Contenido` en cada dibujo. */
+let alPerderLaSesionRenovable: (motivo: MotivoDePerdida) => void = () => undefined;
+const renovador = crearRenovador({
+  ...dependenciasDeLaRenovacion,
+  temporizador: TEMPORIZADOR_DE_DEMORA,
+  ahora: () => Date.now(),
+  ahoraMs: () => performance.now(),
+  // Revisión del PR 378: lo que le queda a un token, con la hora del servidor y no con la del teléfono.
+  horaDelServidor: () => (relojDelServidor.conocido() ? relojDelServidor.ahora() : null),
+  borrar: async () => {
+    await guarda.borrar();
+  },
+  alPerder: (motivo) => alPerderLaSesionRenovable(motivo),
+});
+conectarLaRenovacion(renovador);
+
+/** La renovación que manda la API al entrar, como se guarda en el teléfono (DL-229). */
+const renovacionGuardada = (r: RenovacionDeLaSesion) => ({ secreto: r.secret, renovableHasta: r.renewableUntil, siguiente: null });
+
 const version = Constants.expoConfig?.version ?? 'no declarada';
 const commit = extra.commit ? extra.commit.slice(0, 7) : 'no declarado';
 
@@ -211,8 +250,11 @@ function Contenido() {
   // A los 5 s de comprobar sin respuesta, la pantalla dice que está tardando y ofrece reintentar. El pedido sigue.
   const [tardando, setTardando] = useState(false);
   const [vigiaDeDemora] = useState(() => crearVigiaDeDemora(TEMPORIZADOR_DE_DEMORA, () => setTardando(true)));
-  // Si la sesión quedó guardada en el teléfono: Cuenta lo dice, y no promete recordarla si no se pudo guardar.
-  const [recordada, setRecordada] = useState<boolean | null>(() => (alMontar.estado === 'vigente' ? guarda.recordada(alMontar.sesion.token) : null));
+  // Si la sesión quedó guardada en el teléfono: Cuenta lo dice, y no promete recordarla si no se pudo guardar. Con una sesión
+  // renovable (DL-229), lo guardado es el token vigente, no el primero.
+  const [recordada, setRecordada] = useState<boolean | null>(() =>
+    alMontar.estado === 'vigente' ? guarda.recordada(renovador.tokenVigente(alMontar.sesion.token) ?? alMontar.sesion.token) : null,
+  );
   // UF-01 (DL-169, UF-D4): «Antes de seguir». Una sesión nueva empieza preguntando qué falta (API-ACC-07), y mientras
   // falte algo no se muestra la app. Si Android recreó la pantalla con la compuerta ya abierta, no se vuelve a preguntar.
   const [compuerta, setCompuerta] = useState<Compuerta>(() => (alMontar.estado === 'vigente' ? compuertaAlEmpezar(alMontar.sesion.token) : { tipo: 'preguntando' }));
@@ -234,7 +276,7 @@ function Contenido() {
   // Si al montar la sesión ya había vencido, también se olvida lo leído y lo elegido, y se borra la credencial guardada.
   useEffect(() => {
     if (alMontar.estado !== 'vigente') memoria.olvidarLaSesion();
-    if (alMontar.estado === 'vencida') void guarda.borrar();
+    if (alMontar.estado === 'vencida') void renovador.borrar();
   }, [alMontar]);
   const sesionActual = useRef(sesion);
   sesionActual.current = sesion;
@@ -398,7 +440,9 @@ function Contenido() {
   const terminar = useCallback(
     (destino: Ruta) => {
       intentoDeRecuperacion.current++;
-      void guarda.borrar();
+      // DL-229 (revisión del PR 378): la renovación deja de cuidar esta sesión y borra la credencial por la misma fila que
+      // sus escrituras: nada encolado antes la vuelve a dejar guardada, y no sale ninguna renovación más.
+      void renovador.borrar();
       olvidarSesion();
       memoria.olvidarLaSesion();
       marcaEnPerfil.olvidar();
@@ -434,6 +478,9 @@ function Contenido() {
         resultado = await recuperarSesion({
           guarda,
           verificar: (token, senal) => consultarCuentaConSenal(token, senal),
+          // DL-229: una credencial renovable se renueva al abrir la app, y eso también la verifica. Por el renovador, como
+          // toda renovación: nunca dos «siguientes» para el mismo secreto (revisión del PR 378).
+          renovar: (c, o) => renovador.renovarAlAbrir(c, o),
           credencial,
           ahora: () => ({ monotono: performance.now(), reloj: Date.now() }),
           sigueVigente: () => intento === intentoDeRecuperacion.current,
@@ -452,6 +499,10 @@ function Contenido() {
       if (resultado.tipo === 'recuperada') {
         memoria.olvidarLaSesion();
         alturas.current.clear();
+        // DL-229: con una sesión renovable, la renovación la cuida desde ahora; sin ella, nada que cuidar.
+        // Pasado el tope, el último token todavía vale: se usa hasta que vence («agotada»).
+        if (resultado.credencial.renovacion) renovador.empezar(resultado.credencial, { agotada: resultado.agotada === true });
+        else renovador.terminar();
         setSesion(resultado.sesion);
         setRecordada(true);
         // La sesión recuperada también pregunta qué falta antes de mostrar la app (UF-01): la espera sigue igual.
@@ -564,15 +615,24 @@ function Contenido() {
   const iniciarDeNuevo = useCallback(() => {
     intentoDeRecuperacion.current++;
     vigiaDeDemora.parar();
-    void guarda.borrar();
+    void renovador.borrar();
     setRecuperacion(null);
     ir({ nombre: 'login' });
   }, [ir, vigiaDeDemora]);
 
   // Al vencer, el token se descarta (la API lo rechazaría igual). Con la app en segundo plano el temporizador puede no
   // correr: al volver, si ya venció, se dice en ese momento y no recién con el primer pedido.
+  // DL-229: una sesión renovable no vence en el teléfono. Al volver al frente se renueva (como mucho una vez cada 15
+  // minutos, o si el token está por vencer); la renovación programa la suya antes de cada vencimiento, y solo una
+  // respuesta definitiva de la API la termina (`alPerderLaSesionRenovable`). Nunca se corta en medio de un entrenamiento.
   useEffect(() => {
     if (!sesion) return;
+    if (sesion.renovable) {
+      const alVolver = AppState.addEventListener('change', (momento) => {
+        if (momento === 'active') renovador.alVolverAlFrente();
+      });
+      return () => alVolver.remove();
+    }
     const vencer = () => terminar({ nombre: 'login', aviso: avisoDeVencimiento(sesion) });
     const t = setTimeout(vencer, Math.max(0, Math.min(restanteMs(sesion, performance.now(), Date.now()), 2_147_000_000)));
     const suscripcion = AppState.addEventListener('change', (momento) => {
@@ -614,6 +674,12 @@ function Contenido() {
     },
     [terminar],
   );
+  // DL-229: si la API dice que la sesión renovable ya no sirve (vencida a los 7 días sin uso o al tope, revocada o no
+  // válida), se sale como con cualquier sesión perdida, con su aviso. Solo con una sesión: una respuesta tardía no saca a
+  // nadie de Iniciar sesión.
+  alPerderLaSesionRenovable = (motivo) => {
+    if (sesionActual.current) salir(motivo);
+  };
 
   /**
    * UF-01 (DL-169, UF-D4): pregunta qué falta para seguir (API-ACC-07), de a una pregunta por vez y con tope. Lo que se
@@ -701,17 +767,23 @@ function Contenido() {
    * La sesión nueva, de Iniciar sesión o de Google (DL-138: entrar, vincular o crear la cuenta desde Iniciar sesión o desde
    * Crear cuenta). Es la misma sesión de BE, venga de donde venga, y sigue el mismo camino.
    */
-  const entrar: AlIniciar = (token, expiresAt, identidadId, fechaDelServidor) => {
+  const entrar: AlIniciar = (token, expiresAt, identidadId, fechaDelServidor, renovacion) => {
     intentoDeRecuperacion.current++;
     memoria.olvidarLaSesion();
     alturas.current.clear();
-    const nueva = crearSesion({ token, identidadId, expiresAt, fechaDelServidor }, performance.now(), Date.now());
+    // DL-229: con el primer secreto de renovación, la sesión es renovable (la API lo manda porque esta APK lo declara).
+    const nueva = crearSesion({ token, identidadId, expiresAt, fechaDelServidor, renovable: Boolean(renovacion) }, performance.now(), Date.now());
+    const credencial: CredencialGuardada = { token, identidadId, expiresAt, vigenciaMs: nueva.vigenciaMs, ...(renovacion ? { renovacion: renovacionGuardada(renovacion) } : {}) };
+    // La credencial va al almacenamiento seguro por la fila del renovador, antes que cualquier renovación: así nunca pisa
+    // a una que llegue después (revisión del PR 378). Si no se pudo guardar, Cuenta lo dice: no se promete recordarla.
+    const guardado = renovador.guardar(credencial);
+    if (credencial.renovacion) renovador.empezar(credencial, { recien: true });
+    else renovador.terminar();
     setSesion(nueva);
     setRecordada(null);
     // Antes de mostrar la app, la pregunta de «Antes de seguir» (UF-01): la sesión nueva no hereda la compuerta de otra.
     setCompuerta(compuertaAlEmpezar(token));
-    // La credencial va al almacenamiento seguro. Si no se pudo guardar, Cuenta lo dice: no se promete recordarla.
-    void guarda.guardar({ token, identidadId, expiresAt, vigenciaMs: nueva.vigenciaMs }).then((guardada) => {
+    void guardado.then((guardada) => {
       if (sesionActual.current?.token === token) setRecordada(guardada);
     });
     ir(alIniciarSesion(ruta));
@@ -818,12 +890,12 @@ function Contenido() {
             <>
               {/* Volver, sin depender del botón ni de un gesto del sistema (10-B10 §9), está en la cabecera. */}
               {ruta.nombre === 'inicio' ? <PantallaDeInicio token={sesion.token} identidadId={sesion.identidadId} salir={salir} ir={ir} /> : null}
-              {ruta.nombre === 'perfil' ? <PantallaDePerfil token={sesion.token} salir={salir} ir={ir} /> : null}
+              {ruta.nombre === 'perfil' ? <PantallaDePerfil token={sesion.token} identidadId={sesion.identidadId} salir={salir} ir={ir} /> : null}
               {ruta.nombre === 'quien-ve-que' ? <PantallaDeQuienVeQue token={sesion.token} salir={salir} ir={ir} /> : null}
               {ruta.nombre === 'tus-datos' ? <PantallaDeTusDatos token={sesion.token} salir={salir} ir={ir} /> : null}
               {ruta.nombre === 'ayuda-y-contacto' ? <PantallaDeAyudaYContacto /> : null}
               {ruta.nombre === 'cuenta' ? (
-                <PantallaDeCuenta key={ruta.seccion ?? 'datos'} token={sesion.token} identidadId={sesion.identidadId} salir={salir} ir={ir} seccion={ruta.seccion} sesionRecordada={recordada} />
+                <PantallaDeCuenta key={ruta.seccion ?? 'datos'} token={sesion.token} identidadId={sesion.identidadId} salir={salir} ir={ir} seccion={ruta.seccion} sesionRecordada={recordada} sesionRenovable={sesion.renovable === true} />
               ) : null}
               {ruta.nombre === 'novedades' ? <PantallaDeNovedades token={sesion.token} salir={salir} ir={ir} alCambiarSinLeer={setSinLeer} /> : null}
               {ruta.nombre === 'vinculos' ? <PantallaDeVinculos token={sesion.token} identidadId={sesion.identidadId} salir={salir} ir={ir} subir={subir} /> : null}

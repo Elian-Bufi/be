@@ -19,7 +19,7 @@ import { IdOpaco, Instante } from './contratos';
  * `PROFESSIONAL_CERTIFICATE` (DL-218): el certificado de un pedido para ser profesional (un PDF o una foto), privado: lo
  * ven quien lo subió y Administración al revisar el pedido. Su intención de subida es API-SPR-06, no API-MED-01.
  * `PROFILE_PHOTO` (DL-219, pedido de Dirección del 2026-12-03): la foto de perfil de una cuenta, una por identidad.
- * `CHECK_IN_PHOTO` (DL-235, a ratificar): una foto de chequeo de la persona (frente, perfil o espalda). La sube ella, solo
+ * `CHECK_IN_PHOTO` (DL-235, ratificada por Dirección el 2026-12-10): una foto de chequeo de la persona (frente, perfil o espalda). La sube ella, solo
  * con la función prendida (`BE_FOTOS_DE_CHEQUEO`) y su A3; la agrupa en un chequeo con API-FCH-02 y la ve un profesional
  * solo con el permiso propio de las fotos (API-FCH-05 y 06), nunca por API-MED-03.
  */

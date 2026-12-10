@@ -1,3 +1,5 @@
+import { InformeDeRevisionSchema } from './informe-de-revision';
+import { ReferenciaAlInformeSchema } from './contratos-informe-de-revision';
 /**
  * Contratos HTTP de WP-06 como schemas compartidos (09v7 T21): familia TRN (09v10), API-INT-TRN-01 (09v12) y la
  * lectura de ocurrencias por período que suma DL-078. Objetos estrictos: un campo no declarado → 400 UNKNOWN_FIELD
@@ -1097,6 +1099,11 @@ export const RegistrarRevisionDeEntrenamientoRequestSchema = z.strictObject({
   result: z.string().max(40),
   rationale: z.string().max(4000),
   nextAction: ProximaAccionDeEntrenamientoSchema,
+  /**
+   * DL-236: el informe de revisión (hallazgos, señales y recap). Solo con el interruptor prendido; con él, la evidencia y la
+   * interpretación las deriva BE de los hallazgos (`evidenceReferences` puede ir vacía, `interpretation` va vacía).
+   */
+  report: InformeDeRevisionSchema.optional(),
   /** DL-220: hasta tres gráficos de la Vista general, con su período y su nota. Opcional. */
   attachedCharts: GraficosAdjuntosSchema.optional(),
 });
@@ -1118,6 +1125,8 @@ export const RevisionDeEntrenamientoSchema = z.strictObject({
   application: AplicacionDeRevisionSchema.nullable(),
   /** DL-220: los gráficos adjuntos; solo si la revisión adjuntó alguno. */
   attachedCharts: GraficosAdjuntosSchema.optional(),
+  /** DL-236: dónde leer el informe (API-INF-06 y 07), si la revisión tiene uno. A la APK anterior no le llega. */
+  report: ReferenciaAlInformeSchema.optional(),
 });
 export type RevisionDeEntrenamiento = z.infer<typeof RevisionDeEntrenamientoSchema>;
 export const RevisionDeEntrenamientoResponseSchema = z.strictObject({ data: RevisionDeEntrenamientoSchema });

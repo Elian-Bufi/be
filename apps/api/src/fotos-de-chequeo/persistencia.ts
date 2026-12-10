@@ -1,5 +1,5 @@
 /**
- * DL-235 (a ratificar) · lo que las fotos de chequeo necesitan de la base, sin reglas de negocio propias (las decide
+ * DL-235 (ratificada por Dirección el 2026-12-10) · lo que las fotos de chequeo necesitan de la base, sin reglas de negocio propias (las decide
  * `fotos-de-chequeo.ts` de @be/domain y el servicio): el cerrojo de las fotos de una persona, el permiso propio por
  * profesional (sus versiones, darlo y retirarlo) y la supresión de las fotos, que borra los bytes de verdad.
  *

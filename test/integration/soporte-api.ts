@@ -35,6 +35,8 @@ export function entornoDePrueba(cambios: Partial<Entorno> = {}): Entorno {
       consultaProtegida: { maximo: 10_000, ventanaMs: 60_000 },
       invitacion: { maximo: 10_000, ventanaMs: 60_000 },
       reanudacion: { maximo: 10_000, ventanaMs: 60_000 },
+      renovacion: { maximo: 30, ventanaMs: 900_000 },
+      renovacionPorIp: { maximo: 10_000, ventanaMs: 60_000 },
       loginAdministrativo: { maximo: 10_000, ventanaMs: 60_000 },
       segundoFactor: { maximo: 10_000, ventanaMs: 60_000 },
       recuperacion: { maximo: 10_000, ventanaMs: 60_000 },
@@ -65,6 +67,8 @@ export function entornoDePrueba(cambios: Partial<Entorno> = {}): Entorno {
     correo: null,
     // UF-07 (DL-169): sin el canal de contacto, como hoy en test; la prueba del canal levanta su app con direcciones sintéticas.
     contacto: { soporte: null, privacidad: null },
+    // DL-236: el informe de revisión apagado, como hoy; su prueba levanta su app con el interruptor prendido.
+    informeDeRevision: { modo: 'APAGADO', profesionales: [] },
     ...cambios,
   };
 }

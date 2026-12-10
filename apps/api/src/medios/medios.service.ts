@@ -117,7 +117,7 @@ export const FINALIDAD_HACIA_API = {
   CERTIFICADO_PROFESIONAL: 'PROFESSIONAL_CERTIFICATE',
   // DL-219: la foto de perfil de una cuenta, una por identidad.
   FOTO_DE_PERFIL: 'PROFILE_PHOTO',
-  // DL-235 (a ratificar): una foto de chequeo de la persona.
+  // DL-235 (ratificada por Dirección el 2026-12-10): una foto de chequeo de la persona.
   FOTO_DE_CHEQUEO: 'CHECK_IN_PHOTO',
 } as const satisfies Readonly<Record<FinalidadDeMedio, FinalidadApi>>;
 const FINALIDAD_DESDE_API = Object.fromEntries(Object.entries(FINALIDAD_HACIA_API).map(([b, a]) => [a, b])) as Readonly<Record<FinalidadApi, FinalidadDeMedio>>;

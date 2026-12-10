@@ -37,6 +37,8 @@
  * - Quitar un día tipo, una comida o una opción con contenido pregunta, con lo que se va (`quitar-con-contenido.ts`);
  *   «Cancelar» no toca nada. Sin contenido, se quita en el acto, como antes.
  */
+import { FiltrosDeRecetas } from '../../recipes/filtros-de-recetas';
+import { claveDeLaConsulta, cuantosFiltros, filtrosDeLaComida, FILTROS_VACIOS, parametrosDeLosFiltros, type FiltrosElegidos } from '../../recipes/filtros-de-recetas-reglas';
 import {
   COPY_DE_ACTIVAR_EL_PLAN,
   COPY_DESCARTAR_LA_VERSION,
@@ -147,7 +149,7 @@ import { ComidaDelEditor, type ComidaEnEdicion, type Estructura, type RecetaDelE
 import { DialogoGuardarComidaHabitual, InsertarComidaHabitual, useAlimentosHabituales, useComidasHabituales } from './habituales';
 import { NoDisponible, useNutricion } from './nutricion';
 import { claveEnLasBarras, enLasBarrasDeLaComida, sePuedeMostrarEnLasBarras, useOpcionesEnLasBarras } from './opciones-en-las-barras';
-import { COPY_ELEGIR_RECETA, PAGINAS_DE_RECETAS, RECETAS_POR_PAGINA, recetasQueCoinciden } from './recetas-para-elegir';
+import { COPY_ELEGIR_RECETA, PAGINAS_DE_RECETAS, RECETAS_POR_PAGINA } from './recetas-para-elegir';
 import { DialogoGuardarPlantillaNutricional, NotaDeOrigenNutricional } from './plantillas';
 
 /** El contrato admite hasta siete días tipo en un plan. */
@@ -333,6 +335,8 @@ export function EditorDeBorrador({
   // ED-03: el detalle técnico del último fallo (se ve plegado mientras dura el fallo).
   const [detalle, setDetalle] = useState<DetalleDelFallo | null>(null);
   const [conflicto, setConflicto] = useState(false);
+  // Revisión del PR 377: el borrador ya no está (otra pestaña lo reemplazó o lo descartó): no se reintenta.
+  const [reemplazado, setReemplazado] = useState(false);
   const [guardadoA, setGuardadoA] = useState<string | null>(null);
   // Cuántas ediciones hubo: lo que se escribe mientras viaja un guardado no se pisa con la respuesta.
   const ediciones = useRef(0);
@@ -637,6 +641,15 @@ export function EditorDeBorrador({
       return null;
     }
     if (!r.ok) {
+      // Revisión del PR 377 (DL-232 D-2): un 404 al guardar es un borrador que ya no está. Si era una copia sin tocar, otra
+      // pestaña la reemplazó al pedir una versión nueva, una plantilla o aplicar una revisión. Lo escrito queda en pantalla y
+      // se ofrece abrir el actual (la sección vuelve a leer el plan).
+      if (r.tipo === 'API' && r.codigo === 'RESOURCE_NOT_FOUND') {
+        setGuardando(false);
+        setReemplazado(true);
+        autoguardado.informar('OTRO');
+        return null;
+      }
       if (r.tipo === 'API' && r.codigo === 'VERSION_CONFLICT') {
         // ED-61: si un guardado de esta pantalla se quedó sin respuesta, lo guardado puede ser lo que mandó. Se relee y
         // se compara con cada cuerpo sin respuesta, sin los identificadores que puso el servidor.
@@ -731,7 +744,7 @@ export function EditorDeBorrador({
   // El objetivo nuevo, recién leído, también cuenta como un cambio: el autoguardado lo manda en la primera pausa.
   const cambiosParaGuardar = useMemo(() => [estructura, proximaRevision, objetivoPorGuardar], [estructura, proximaRevision, objetivoPorGuardar]);
   const autoguardado = useAutoguardado({
-    habilitado: !!version && sucio && puedeGuardar && !guardando && !conflicto && !confirmar && !activando && !descartar,
+    habilitado: !!version && sucio && puedeGuardar && !guardando && !conflicto && !reemplazado && !confirmar && !activando && !descartar,
     cambios: cambiosParaGuardar,
     guardar: () => void guardar(true),
   });
@@ -1223,6 +1236,21 @@ export function EditorDeBorrador({
       <p className="nota editor-del-plan__que-es">
         La persona no ve esta versión, y guardar no la activa{version.predecessorPlanId ? ': la versión activa no cambia hasta que actives esta' : ''}.
       </p>
+      {reemplazado ? (
+        <Aviso tipo="error" enfocar>
+          <p data-borrador-reemplazado>{COPY_GUARDADO.reemplazado}</p>
+          <button
+            type="button"
+            className="boton boton--secundario"
+            onClick={() => {
+              setSucio(false);
+              onDescartado();
+            }}
+          >
+            {COPY_GUARDADO.abrirElActual}
+          </button>
+        </Aviso>
+      ) : null}
       {conflicto ? (
         <Aviso tipo="error" enfocar>
           <p>{COPY_GUARDADO.conflicto}</p>
@@ -1966,6 +1994,17 @@ function ElegirReceta({ comida, rango, onElegir, alCrearNueva }: { comida: strin
   const [texto, setTexto] = useState('');
   const [primeroLasQueEntranEnElRango, setPrimeroLasQueEntran] = useState(false);
   const [origen, setOrigen] = useState<'propias' | 'recetario'>('propias');
+  // DL-238: los filtros (el tipo de comida, lo que contiene o no, la proteína y las calorías por porción) y el orden por uso,
+  // resueltos en la API. El texto se manda con una pausa, para no pedir una lista por letra.
+  // El tipo arranca con el de la comida, por su nombre (Desayuno → Desayuno o merienda, Colación → Snack…); se quita con un toque.
+  const [filtros, setFiltros] = useState<FiltrosElegidos>(() => filtrosDeLaComida(comida));
+  const [textoPedido, setTextoPedido] = useState('');
+  useEffect(() => {
+    const t = window.setTimeout(() => setTextoPedido(texto), 300);
+    return () => window.clearTimeout(t);
+  }, [texto]);
+  const parametros = useMemo(() => parametrosDeLosFiltros(filtros, textoPedido, origen === 'recetario' ? 'name' : 'recent'), [filtros, textoPedido, origen]);
+  const claveDeLaLista = claveDeLaConsulta(parametros);
   /** La receta propia que cambió (su imagen) o que llegó (una copia del recetario), en la lista de «Tus recetas». */
   const actualizar = (r: Receta) =>
     setEstado((e) => (e.tipo === 'lista' ? { ...e, recetas: e.recetas.some((x) => x.recipeId === r.recipeId) ? e.recetas.map((x) => (x.recipeId === r.recipeId ? r : x)) : [r, ...e.recetas] } : e));
@@ -1983,27 +2022,37 @@ function ElegirReceta({ comida, rango, onElegir, alCrearNueva }: { comida: strin
   const ordenar = (recetas: readonly Receta[]) => (primeroLasQueEntranEnElRango && rango ? primeroLasQueEntran(recetas, rango) : recetas);
 
   /** Lee desde el cursor hasta el final, o hasta `PAGINAS_DE_RECETAS` páginas: lo que queda se ofrece con «Ver más». */
+  // Solo cuenta la respuesta del último pedido: una lectura vieja (otros filtros) no pisa a la nueva.
+  const ultimoPedido = useRef(0);
   const cargar = useCallback(
     async (cursor?: string) => {
+      const este = ++ultimoPedido.current;
       const leidas: Receta[] = [];
       let siguiente = cursor;
       for (let pagina = 0; pagina < PAGINAS_DE_RECETAS; pagina++) {
-        const r = await api.listarRecetas(token, { limit: String(RECETAS_POR_PAGINA), ...(siguiente ? { cursor: siguiente } : {}) });
-        if (sesionPerdida(r)) return;
+        const r = await api.listarRecetas(token, { limit: String(RECETAS_POR_PAGINA), ...(origen === 'propias' ? parametros : {}), ...(siguiente ? { cursor: siguiente } : {}) });
+        if (este !== ultimoPedido.current || sesionPerdida(r)) return;
         if (!r.ok) return setEstado({ tipo: 'error', texto: r.tipo === 'API' && r.codigo === 'ACTION_FORBIDDEN' ? COPY_RECETAS.soloNutricion : mensajeDeFallo(r) });
         leidas.push(...r.datos.data);
         siguiente = r.datos.page.hasMore ? (r.datos.page.nextCursor ?? undefined) : undefined;
         if (!siguiente) break;
       }
+      if (este !== ultimoPedido.current) return;
       setEstado((e) => ({ tipo: 'lista', recetas: cursor && e.tipo === 'lista' ? [...e.recetas, ...leidas] : leidas, mas: siguiente ?? null }));
     },
-    [token, sesionPerdida],
+    // La lista se vuelve a leer cuando cambia lo que se pide (`claveDeLaLista`), no con cada objeto nuevo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [token, sesionPerdida, origen === 'propias' ? claveDeLaLista : ''],
   );
   useEffect(() => {
-    void cargar();
-  }, [cargar]);
+    // Con la pestaña del recetario abierta, «Tus recetas» no se lee (se lee al volver).
+    if (origen === 'propias') void cargar();
+  }, [cargar, origen]);
 
-  const visibles = estado.tipo === 'lista' ? recetasQueCoinciden(estado.recetas, texto) : [];
+  // DL-238: la API ya filtró (el texto también): se muestran todas las que llegaron.
+  const visibles = estado.tipo === 'lista' ? estado.recetas : [];
+  // El orden no es un filtro: «con filtros» es algún filtro o un texto.
+  const conFiltros = cuantosFiltros(filtros) > 0 || textoPedido.trim() !== '';
   // RP-20 (C): el orden, si se pide ver primero las que entran en el rango de la comida. Cuántas hay no cambia.
   const enOrden = primeroLasQueEntranEnElRango && rango ? primeroLasQueEntran(visibles, rango) : visibles;
   return (
@@ -2025,6 +2074,7 @@ function ElegirReceta({ comida, rango, onElegir, alCrearNueva }: { comida: strin
           {COPY_RECETARIO.recetarioDeBe}
         </button>
       </div>
+      <FiltrosDeRecetas valor={filtros} onCambiar={setFiltros} token={token} sesionPerdida={sesionPerdida} />
       {origen === 'recetario' ? (
         <>
           <Campo id="buscar-receta-del-recetario" type="search" autoComplete="off" etiqueta={COPY_RECETARIO.buscar} ayuda={COPY_ELEGIR_RECETA.ayuda} value={texto} onChange={(e) => setTexto(e.target.value)} data-buscar-receta />
@@ -2035,7 +2085,7 @@ function ElegirReceta({ comida, rango, onElegir, alCrearNueva }: { comida: strin
               </label>
             </div>
           ) : null}
-          <RecetarioEnElCajon token={token} sesionPerdida={sesionPerdida} texto={texto} orden={ordenar} extra={frenteDe} onElegir={onElegir} onCopiada={actualizar} />
+          <RecetarioEnElCajon token={token} sesionPerdida={sesionPerdida} texto={texto} parametros={parametros} orden={ordenar} extra={frenteDe} onElegir={onElegir} onCopiada={actualizar} />
         </>
       ) : null}
       {origen === 'recetario' ? null : <>
@@ -2045,20 +2095,20 @@ function ElegirReceta({ comida, rango, onElegir, alCrearNueva }: { comida: strin
           <p>{estado.texto}</p>
         </Aviso>
       ) : null}
-      {estado.tipo === 'lista' && estado.recetas.length === 0 ? (
+      {estado.tipo === 'lista' && estado.recetas.length === 0 && !conFiltros ? (
         <p>
           {COPY_RECETAS.sinRecetasParaElegir} <Enlace href="/pro/recipes">{COPY_RECETAS.irAMisRecetas}</Enlace>
         </p>
       ) : null}
-      {estado.tipo === 'lista' && estado.recetas.length > 0 ? (
+      {estado.tipo === 'lista' && (estado.recetas.length > 0 || conFiltros) ? (
         <>
           <Campo id="buscar-receta" type="search" autoComplete="off" etiqueta={COPY_ELEGIR_RECETA.buscar} ayuda={COPY_ELEGIR_RECETA.ayuda} value={texto} onChange={(e) => setTexto(e.target.value)} data-buscar-receta />
           {/* Cuántas quedan se dice al escribir, sin mover el foco del buscador. */}
           <p className="nota" role="status" data-cuantas-recetas>
-            {visibles.length === 0 ? COPY_ELEGIR_RECETA.ninguna(texto) : COPY_ELEGIR_RECETA.cuantas(visibles.length, estado.recetas.length)}
+            {visibles.length === 0 ? (texto.trim() ? COPY_ELEGIR_RECETA.ninguna(texto) : COPY_ELEGIR_RECETA.ningunaConFiltros) : COPY_ELEGIR_RECETA.llegaron(visibles.length, estado.mas !== null)}
           </p>
           {visibles.length === 0 ? (
-            <button type="button" className="boton boton--discreto" onClick={() => setTexto('')}>
+            <button type="button" className="boton boton--discreto" onClick={() => (setTexto(''), setFiltros({ ...FILTROS_VACIOS, porUso: filtros.porUso }))}>
               {COPY_ELEGIR_RECETA.borrar}
             </button>
           ) : null}

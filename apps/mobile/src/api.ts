@@ -2,7 +2,24 @@
  * Cliente de la API para el APK: base absoluta del perfil de build (API_BASE_URL, eas.json) y superficie APK.
  * La APK va directo a la API por HTTPS, sin CORS (07:645, 790). La definición del cliente es única: @be/domain.
  */
-import { CAPACIDAD_BLOQUES_DE_LA_SESION, CAPACIDAD_DATOS_DEL_PERFIL, CAPACIDAD_FOTOS_DE_CHEQUEO, CAPACIDAD_GRAFICOS_DE_ANALIZAR, CAPACIDAD_ESFUERZO_DE_CADA_SERIE, CAPACIDAD_ESFUERZO_DE_LA_SESION, CAPACIDAD_FORMULARIOS_FORMATO_3, CAPACIDAD_NOTA_DEL_DIA, CAPACIDAD_NOTACION_DEL_ESFUERZO, CAPACIDAD_OBJETIVOS_POR_SERIE, CAPACIDAD_SEMANA_DE_LA_FASE, CAPACIDAD_TEXTOS_VIGENTES, CAPACIDAD_TIPOS_DE_SERIE, crearClienteBe } from '@be/domain';
+import {
+  CAPACIDAD_BLOQUES_DE_LA_SESION,
+  CAPACIDAD_DATOS_DEL_PERFIL,
+  CAPACIDAD_FOTOS_DE_CHEQUEO,
+  CAPACIDAD_GRAFICOS_DE_ANALIZAR,
+  CAPACIDAD_INFORME_DE_REVISION,
+  CAPACIDAD_ESFUERZO_DE_CADA_SERIE,
+  CAPACIDAD_ESFUERZO_DE_LA_SESION,
+  CAPACIDAD_FORMULARIOS_FORMATO_3,
+  CAPACIDAD_NOTA_DEL_DIA,
+  CAPACIDAD_NOTACION_DEL_ESFUERZO,
+  CAPACIDAD_OBJETIVOS_POR_SERIE,
+  CAPACIDAD_RENOVACION_DE_SESION,
+  CAPACIDAD_SEMANA_DE_LA_FASE,
+  CAPACIDAD_TEXTOS_VIGENTES,
+  CAPACIDAD_TIPOS_DE_SERIE,
+  crearClienteBe,
+} from '@be/domain';
 import Constants from 'expo-constants';
 import { randomUUID } from 'expo-crypto';
 import { memoria } from './lecturas';
@@ -72,8 +89,10 @@ const fetchQueOlvidaAlEscribir: typeof fetch = async (entrada, init) => {
 // persona escribe en «Tu día» y ve en «Tus últimos 14 días».
 // DL-227: los gráficos adjuntos a una revisión de la forma nueva (`review-charts-2`: hasta ocho, también los de Analizar),
 // que «Tus revisiones» muestra con su nombre, su período y su nota.
-// DL-235 (a ratificar): las fotos de chequeo (`check-in-photos-1`): la sección de «Mi evolución» y el permiso propio de
+// DL-235 (ratificada por Dirección el 2026-12-10): las fotos de chequeo (`check-in-photos-1`): la sección de «Mi evolución» y el permiso propio de
 // compartirlas con un profesional en «Quién ve qué» (CHECK_IN_PHOTOS, que API-CMP-01 lista solo a quien la declara).
+// DL-229: la sesión renovable (`session-renewal-1`): al entrar, la API manda el primer secreto de renovación, y la sesión se
+// renueva sola mientras se usa la app (`renovacion-de-sesion.ts`).
 const CAPACIDADES = [
   CAPACIDAD_DATOS_DEL_PERFIL,
   CAPACIDAD_NOTA_DEL_DIA,
@@ -88,9 +107,81 @@ const CAPACIDADES = [
   CAPACIDAD_ESFUERZO_DE_CADA_SERIE,
   CAPACIDAD_GRAFICOS_DE_ANALIZAR,
   CAPACIDAD_FOTOS_DE_CHEQUEO,
+  // DL-236: la revisión de la persona trae `report` y la app lee su informe (API-INF-07).
+  CAPACIDAD_INFORME_DE_REVISION,
+  CAPACIDAD_RENOVACION_DE_SESION,
 ] as const;
 
-export const api = crearClienteBe({ baseUrl: `${extra.apiBaseUrl ?? ''}/api/v1`, superficie: 'APK', capacidades: CAPACIDADES, fetch: fetchQueOlvidaAlEscribir });
+// ─── DL-229: el token vigente en cada pedido ──────────────────────────────────────────────────────
+
+/** Lo que `api.ts` necesita de la renovación de la sesión (`renovacion-de-sesion.ts`); la conecta la raíz. */
+export interface RenovacionConectada {
+  tokenVigente(token: string): string | null;
+  renovar(motivo: 'vencido'): Promise<'renovada' | 'pasajera' | 'agotada' | 'perdida' | 'sin-sesion'>;
+  codigoDeLaPerdida(): 'SESSION_EXPIRED' | 'SESSION_INVALID' | null;
+}
+
+let renovacion: RenovacionConectada | null = null;
+
+/** La raíz conecta la renovación de la sesión al crearla (App.tsx). */
+export function conectarLaRenovacion(r: RenovacionConectada | null): void {
+  renovacion = r;
+}
+
+/** El token de un pedido, si lleva uno. */
+function bearerDe(init: RequestInit | undefined): string | null {
+  const h = init?.headers as Record<string, string> | undefined;
+  const valor = h?.Authorization ?? h?.authorization;
+  return typeof valor === 'string' && valor.startsWith('Bearer ') ? valor.slice('Bearer '.length) : null;
+}
+
+const conBearer = (init: RequestInit | undefined, token: string): RequestInit => ({ ...init, headers: { ...(init?.headers as Record<string, string>), Authorization: `Bearer ${token}` } });
+
+/** El código de error de una respuesta, leído de una copia (la original sigue sin leer para quien la pidió). */
+async function codigoDeError(respuesta: Response): Promise<string | null> {
+  try {
+    const cuerpo = (await respuesta.clone().json()) as { error?: { code?: unknown } };
+    return typeof cuerpo.error?.code === 'string' ? cuerpo.error.code : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Una respuesta de sesión no válida, con la forma de la API, para que la pantalla diga lo mismo que la renovación. */
+const respuestaDeSesion = (codigo: string): Response =>
+  new Response(JSON.stringify({ error: { code: codigo, message: 'La sesión no es válida.' } }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+
+/**
+ * DL-229: cada pedido con el token de una sesión renovable sale con el token vigente (las pantallas siguen con el que
+ * recibieron al entrar). Si vuelve `SESSION_EXPIRED`, se renueva y se repite el pedido una vez con el token nuevo: la
+ * API lo rechazó antes de hacer nada, así que repetirlo no duplica nada. Si la renovación no pudo llegar a la API, el
+ * pedido falla como sin conexión: la sesión sigue. Solo una respuesta definitiva de la API llega a la pantalla como
+ * sesión perdida.
+ */
+const fetchConRenovacion: typeof fetch = async (entrada, init) => {
+  const r = renovacion;
+  const bearer = bearerDe(init);
+  const vigente = r && bearer ? r.tokenVigente(bearer) : null;
+  if (!r || !bearer || vigente === null) return fetchQueOlvidaAlEscribir(entrada, init);
+  const respuesta = await fetchQueOlvidaAlEscribir(entrada, conBearer(init, vigente));
+  if (respuesta.status !== 401 || (await codigoDeError(respuesta)) !== 'SESSION_EXPIRED') return respuesta;
+  const desenlace = await r.renovar('vencido');
+  const nuevo = desenlace === 'renovada' ? r.tokenVigente(bearer) : null;
+  if (nuevo) return fetchQueOlvidaAlEscribir(entrada, conBearer(init, nuevo));
+  if (desenlace === 'pasajera') throw new TypeError('No se pudo renovar la sesión: sin conexión con BE.');
+  const codigo = desenlace === 'perdida' ? r.codigoDeLaPerdida() : null;
+  return codigo && codigo !== 'SESSION_EXPIRED' ? respuestaDeSesion(codigo) : respuesta;
+};
+
+export const api = crearClienteBe({ baseUrl: `${extra.apiBaseUrl ?? ''}/api/v1`, superficie: 'APK', capacidades: CAPACIDADES, fetch: fetchConRenovacion });
+
+/**
+ * API-ACC-02-RENOVACION (DL-229) con la señal para cortarla: la usa la renovación (`renovacion-de-sesion.ts`). No lleva
+ * Bearer: no pasa por el cambio de token.
+ */
+export function renovarSesionConSenal(secreto: string, siguiente: string, senal: AbortSignal) {
+  return clienteConSenal(senal).renovarSesion(secreto, siguiente);
+}
 
 /**
  * API-ACC-05 con una señal para cortar el pedido (precierre del 2026-10-06, §5): la verificación de la credencial al
@@ -114,9 +205,12 @@ export function loQueFaltaParaSeguirConTope(token: string, topeMs: number) {
   return conSenal.loQueFaltaParaSeguir(token).finally(() => clearTimeout(tope));
 }
 
-/** El mismo cliente, con la señal en cada `fetch`: la misma base, la misma superficie y las mismas capacidades. */
+/**
+ * El mismo cliente, con la señal en cada `fetch`: la misma base, la misma superficie, las mismas capacidades y el token
+ * vigente de la sesión renovable (DL-229).
+ */
 function clienteConSenal(senal: AbortSignal) {
-  return crearClienteBe({ baseUrl: `${extra.apiBaseUrl ?? ''}/api/v1`, superficie: 'APK', capacidades: CAPACIDADES, fetch: (entrada, init) => fetchQueOlvidaAlEscribir(entrada, { ...init, signal: senal }) });
+  return crearClienteBe({ baseUrl: `${extra.apiBaseUrl ?? ''}/api/v1`, superficie: 'APK', capacidades: CAPACIDADES, fetch: (entrada, init) => fetchConRenovacion(entrada, { ...init, signal: senal }) });
 }
 
 /** Una key por intento lógico; los reintentos del mismo intento la reusan (10-B10:430-438). */

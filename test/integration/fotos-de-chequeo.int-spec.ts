@@ -1,5 +1,5 @@
 /**
- * DL-235 (a ratificar; Dirección aprobó la función el 2026-12-07) · las fotos de chequeo, contra PostgreSQL real.
+ * DL-235 (ratificada por Dirección el 2026-12-10; la función, aprobada el 2026-12-07) · las fotos de chequeo, contra PostgreSQL real.
  * - **Apagada** (`BE_FOTOS_DE_CHEQUEO` sin valor): nada nuevo se ve (FCH, la finalidad nueva y el permiso en CMP).
  * - **El permiso va aparte:** una cosa propia en API-CMP-01, por profesional, nunca preseleccionada (tampoco al aceptar el
  *   vínculo), y solo a un cliente que declara `check-in-photos-1`.
@@ -132,7 +132,7 @@ describe('DL-235 · las fotos de chequeo', () => {
     const { vinculoId } = await vinculoCompleto(app, pro, ase, 'ANTROPOMETRIA');
     // Sin la capacidad (la APK anterior): no se lista.
     expect((await propuesta(ase, false)).items.some((i) => i.kind === 'CHECK_IN_PHOTOS')).toBe(false);
-    // Con la capacidad: una cosa propia, con su texto propio (a ratificar), ofrecida y sin marcar.
+    // Con la capacidad: una cosa propia, con su texto propio (pendiente de validación jurídica), ofrecida y sin marcar.
     for (const p of [await propuesta(ase), await propuesta(ase, true, vinculoId)]) {
       const fotos = p.items.filter((i) => i.kind === 'CHECK_IN_PHOTOS');
       expect(fotos.map((i) => [i.key, i.offered, i.preselected, i.given])).toEqual([[`CHECK_IN_PHOTOS:${pro.id}`, true, false, false]]);

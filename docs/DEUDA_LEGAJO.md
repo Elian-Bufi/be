@@ -10853,13 +10853,352 @@ origen (`origenDePlantilla` queda en `null`). Guardarlo pide decidir cómo va en
 
 ---
 
+## DL-229 — La sesión de la APK se renueva sola: entrar de nuevo recién después de 7 días sin usarla
+
+**Prioridad:** alta (decisión de Dirección del 2026-12-07) · **modifica DL-012** (en la APK: «sin renovación», 12 h desde
+que se entró) **y DL-147** (la cadena de secretos rotativos, ahora también para la APK, y su detección de copias) ·
+07:789 y §43-bis («refresh rotativo […] SecureStore para APK») · 08 §26 · DL-017 (sesión reciente) · DL-155 · **Estado:**
+programada en `app/sesiones-y-series`, sin integrar · **a ratificar por Dirección.**
+
+**Qué decidió Dirección.** La sesión de la app se renueva sola mientras se usa. Pide entrar de nuevo solo después de 7
+días sin abrir la app, y nunca se corta en medio de un entrenamiento.
+
+**Qué había.** DL-012: la APK guarda su token en el almacenamiento seguro y la sesión vence a las 12 h desde que se entró,
+aunque se use, sin renovación (`renewable: false`). DL-147 dio al website una reanudación con cookie rotativa que no
+extiende la sesión.
+
+**Lo programado** (rotación de secretos para clientes públicos, como pide el BCP de OAuth, RFC 9700 §4.14.2):
+- **Quién la recibe.** Solo la APK que declara la capacidad `session-renewal-1`: al entrar (API-ACC-02 y la familia GOO),
+  la respuesta suma `session.renewal` con el primer secreto (256 bits al azar, base64url) y `renewable: true`. La base
+  guarda solo su huella SHA-256 (`renovacion_de_sesion`, de solo agregar, con su trigger). La APK anterior no la declara y
+  sigue con su sesión de 12 h, con la forma de siempre. El website sigue con la cookie de DL-147 y la sesión administrativa
+  (8 h) no se renueva: ninguna de las dos cambia.
+- **API-ACC-02-RENOVACION** (`POST /api/v1/auth/sessions/renew`, sin Bearer, solo superficie APK): con el secreto vigente y
+  el siguiente, devuelve un token nuevo de la MISMA sesión, de 12 h como mucho, y corre la ventana de inactividad a 7 días
+  desde ese momento. La fila de la sesión no cambia (sus datos de emisión siguen inmutables): cada renovación agrega una
+  fila con lo que da (`acceso_hasta` y `renovable_hasta`), y el guard acepta la sesión hasta el último acceso de su cadena.
+- **El siguiente secreto lo propone el teléfono.** Así un reintento es idempotente: si la respuesta se pierde (el teléfono
+  quedó sin red justo después) o la app se cierra en el medio, la APK repite el MISMO par y recibe un token, sin rotar de
+  nuevo. Antes de mandarlo, el siguiente queda guardado en el almacenamiento seguro junto con el vigente; si no se puede
+  guardar, no se manda. **Por qué no el margen de gracia de DL-147:** con un margen de 2 minutos, una respuesta perdida
+  seguida de más tiempo sin red tomaría el reintento por una copia y cerraría la sesión, justo lo que la decisión prohíbe.
+  Si el reintento llega cuando el acceso de esa renovación ya venció (la app volvió horas después), el token se vuelve a
+  firmar desde ese momento, sin una fila nueva en la cadena, y el guard lo acepta hasta su vencimiento, que nunca pasa de
+  12 h después de lo que la cadena podía renovar. Y si una respuesta «renovada» trae un token que según la hora del
+  servidor ya venció, la APK renueva otra vez desde el secreto nuevo (revisión del PR 378).
+- **Detección de copias.** Un secreto ya reemplazado que llega con otro siguiente (o un par viejo cuando la cadena ya
+  siguió) es una copia: se revoca la sesión entera (`RENOVACION_REUTILIZADA`), con su cadena y sus tokens. Salvo dentro de
+  los 10 segundos de la rotación y sin que la cadena haya seguido (`VENTANA_DE_RENOVACIONES_SIMULTANEAS_MS`): eso es el
+  mismo teléfono con dos pedidos a la vez, y responde un conflicto que se reintenta (409 `RESOURCE_CONFLICT`), sin
+  revocar. En la APK, además, toda renovación (también la de la apertura) pasa por un solo camino: con el mismo secreto
+  nunca salen dos siguientes distintos, y las escrituras de la credencial van de a una (segunda revisión del PR 378).
+  La APK recuerda los secretos que ya dejó atrás en esta ejecución y nunca manda un pedido desde uno de ellos. Tras un
+  409 adopta lo guardado si su secreto no es uno de esos (el ganador, un sucesor que no conocía); si lo es (un
+  almacenamiento atrasado) o no hay nada, no renueva en ese ciclo y el próximo vuelve a leer lo guardado (cuarta revisión). Una
+  rotación exitosa se guarda siempre, aunque quien la pidió ya no esté; solo cerrar sesión la frena, y el borrado va por
+  la misma fila que las escrituras (tercera revisión del PR 378).
+- **Vencimientos.** 7 días sin renovar (`VENTANA_DE_INACTIVIDAD_DE_LA_APK_MS`) o el **tope absoluto de 90 días desde el
+  inicio de sesión** (`TOPE_ABSOLUTO_DE_LA_SESION_RENOVABLE_MS`), lo que pase primero: `SESSION_EXPIRED`. Lo demás (sesión
+  cerrada, revocada, de otra superficie o clase, otra versión de control, cuenta que no opera, secreto desconocido):
+  `SESSION_INVALID`, sin decir si el secreto existió. Cerrar la sesión (API-ACC-03) o cerrarlas todas (API-ACC-04) deja el
+  secreto sin uso. **El tope frena las renovaciones, no el último token:** el que se dio antes del tope dura sus 12 h, y
+  la APK lo usa hasta que vence (no se renueva más). Así una sesión que llega al tope en medio de un entrenamiento no se
+  corta ahí; el tope real queda en 90 días y 12 horas.
+- **Renovar no es autenticarse de nuevo.** El inicio de la sesión no cambia: lo sensible (cerrar la cuenta) sigue pidiendo
+  una sesión reciente (DL-017).
+- **Auditoría y cupo.** Cada renovación se audita (`API-ACC-02-RENOVACION`, con éxito, reintento o el motivo del rechazo) y
+  tiene dos cupos: 30 cada 15 minutos por secreto, desde cualquier red (`RATE_LIMIT_RENOVACION_*`), y 3000 cada 15
+  minutos por red (`RATE_LIMIT_RENOVACION_IP_*`), amplio porque muchas personas salen por la misma IP de la operadora o
+  del gimnasio (tercera revisión del PR 378).
+- **En la APK** (`renovacion-de-sesion.ts`): renueva al abrir la app (en lugar de verificar con `/me`, y eso también la
+  verifica), al volver al frente (como mucho una vez cada 15 minutos) y 15 minutos antes de que venza cada token. Si un
+  pedido vuelve con `SESSION_EXPIRED`, renueva y lo repite una vez. Una falla de red, un 429 o un 5xx nunca la cierran: la
+  sesión sigue y se reintenta (1, 2, 5 y 10 minutos), y entre dos pedidos pasa al menos un minuto. Lo que le queda a un
+  token se mide con la vigencia que dio el servidor (o su hora), nunca solo con el reloj del teléfono, que adelantado
+  haría renovar sin parar. Al abrir la app pasado el tope, si el último token todavía vale según la hora del servidor, la
+  sesión sigue con él hasta que vence; si el almacenamiento seguro no se puede escribir, se verifica con `/me` y la
+  renovación se reintenta después. Sin red, los pedidos fallan como sin conexión. Solo una
+  respuesta definitiva de la API la termina, con su aviso. Las pantallas siguen con el token con que entraron: la APK
+  manda en cada pedido el vigente, así una renovación no vuelve a montar nada. Cuenta dice que la sesión «se renueva sola».
+- **El tope de la cabecera de capacidades pasó de 256 a 512 caracteres:** con la renovación, la lista de la APK ya no
+  entraba, y una cabecera que no se lee deja al cliente sin ninguna capacidad.
+- **Pruebas:** dominio (`sesion-renovable.test.ts`), integración (`renovacion-de-sesion.int-spec.ts`: la rotación, el
+  reintento, a la vez, la copia, la ventana, el tope, cerrar, la superficie, la base) y la APK
+  (`renovacion-de-sesion.test.ts`).
+
+**A ratificar por Dirección.**
+1. Los 7 días sin abrir la app como única condición para pedir entrar de nuevo, y el **tope absoluto de 90 días** desde el
+   inicio de sesión (propuesta técnica: una credencial copiada no puede vivir para siempre), con el último token valiendo
+   sus 12 h aunque pase el tope.
+2. Que cada token siga valiendo 12 h como mucho y que la renovación lo cambie sin que se note.
+3. Que el siguiente secreto lo genere el teléfono (para que un reintento nunca cierre la sesión), en lugar del margen de
+   gracia de DL-147.
+4. Que la APK anterior siga con sus 12 h: actualizar la app es lo que trae la sesión renovable (con un inicio de sesión
+   más).
+
+---
+
+## DL-230 — Una sesión de entrenamiento dura como máximo 12 horas: se cierra sola y lo dice
+
+**Prioridad:** alta (decisión de Dirección del 2026-12-07) · DL-124 (los tiempos como eventos) · DL-214 · DL-223 ·
+**Estado:** programada en `app/sesiones-y-series`, sin integrar · **a ratificar por Dirección.**
+
+**Qué decidió Dirección.** Al llegar a 12 horas desde que empezó, la sesión de entrenamiento se cierra sola, con lo
+registrado guardado y sin inventar nada (un dato que falta no es un cero), y la próxima vez que la persona la ve, la app
+dice: «Cerramos tu sesión de entrenamiento: una sesión dura como máximo 12 horas. Quedó guardado lo que registraste.»
+
+**Qué había.** DL-124: una corrida abierta nunca se cierra sola («nunca se cierra nada a la hora de reabrir»); la persona
+la deja incompleta, y mientras tanto impide empezar otra.
+
+**Lo programado.**
+- **El cierre** es el de «Dejarla incompleta» (`SESSION_FINISHED` con `LEFT_INCOMPLETE`): no afirma cuándo terminó, deja lo
+  abierto (un descanso, una serie cronometrada) sin un fin inventado y no toca nada de lo registrado: las series siguen en
+  su borrador y la sesión se puede registrar como siempre. Los tiempos de la sesión quedan «sin dato», nunca en cero ni en
+  12 h. Su identificador empieza con `cierre-por-tope`, para decir por qué se cerró sin un campo nuevo que la APK
+  anterior rechazaría.
+- **En la APK, robusto con la app cerrada o sin red, y nunca antes de tiempo.** Se mide con el mismo reloj monotónico del
+  inicio (el del arranque sigue contando con la app cerrada y el teléfono dormido) o, si ese no sirve (el teléfono se
+  reinició, o la corrida empezó en otro dispositivo), con la hora del servidor desde que la API recibió el inicio. Nunca
+  con el civil del teléfono: adelantado, la cerraría antes (revisión del PR 378). Se revisa al abrir lo guardado,
+  al volver al frente, antes de cada acción de tiempo (una acción a las 12 horas no se marca: la sesión se cierra) y, con la
+  app abierta, a lo sumo cada minuto. El cierre queda pendiente y se manda como cualquier evento: sin red no se pierde.
+- **El aviso**, con el texto de la decisión, en Inicio, en Entrenamiento y en la sesión misma, hasta «Entendido». También
+  si la cerró otro dispositivo.
+- **En la API (lo sostiene también):** la regla del dominio (`aplicarEventos`, la misma en la API y en la APK) no registra
+  nada marcado a 12 horas o más del inicio con el mismo reloj monotónico, salvo lo que solo cierra sin afirmar; lo marcado
+  antes se acepta aunque llegue tarde. Una corrida cuyo inicio llegó hace 12 horas o más ya no está en curso (API-TIE-04)
+  y no impide empezar otra; la regla de la base de una sola sesión en curso por titular cuenta lo mismo (migración
+  `20261207120200`). **El servidor no le escribe un cierre:** la secuencia es del teléfono que la lleva, que puede tener
+  eventos de antes del tope sin subir (sin señal en el gimnasio). Esos se registran aunque lleguen después de empezada
+  otra sesión, y la cierra el cierre por el tope que manda la APK (revisión del PR 378).
+  **Limitación conocida (cuarta revisión del PR 378):** cada evento se acepta según su propio reloj y su tope de 12 h.
+  Con el reloj del proceso, que no cuenta el reposo, una corrida vieja puede aceptar eventos tardíos y quedar dos corridas
+  abiertas a la vez (la vieja ya no cuenta como en curso). Es raro, y se prefirió a perder eventos o a dejar pendientes
+  que no se pueden mandar; por eso se sacaron la regla de la llegada tardía y el cierre aceptado después de un rechazo.
+- **Pruebas:** dominio (`tope-de-la-sesion-de-entrenamiento.test.ts`), integración (`tope-de-la-sesion.int-spec.ts`) y la
+  APK (`tope-de-la-sesion.test.ts`).
+
+**A ratificar por Dirección.**
+1. Que el tope sean 12 horas desde que empezó, contando las pausas.
+2. Que el cierre sea el de «Dejarla incompleta» (sin un fin afirmado) y que la sesión se pueda registrar después con lo
+   que tenía.
+3. Que la API cuente las 12 horas desde que le llegó el inicio y que no escriba el cierre (lo manda la APK); y que, sin el
+   mismo reloj del inicio, la APK espere la hora del servidor antes que cerrar con el civil (puede cerrar un poco tarde,
+   nunca antes).
+4. Que un tiempo marcado después de las 12 horas no se registre (la APK anterior, que no conoce el tope, lo verá como un
+   conflicto de tiempos).
+
+---
+
+## DL-231 — Una serie con rango de repeticiones: «¿Cuántas hiciste?»
+
+**Prioridad:** media (decisión de Dirección del 2026-12-07) · DL-122 · DL-161 · ED-70 (DL-171) · PA-02 · **Estado:**
+programada en `app/sesiones-y-series`, sin integrar · **a ratificar por Dirección.**
+
+**Qué decidió Dirección.** Hoy, tildar una serie cuyas repeticiones son un rango («8 a 12») obliga a escribir un número. La
+regla de lo que se acepta queda igual; cambia la interacción.
+
+**Lo programado** (en la sesión de la APK).
+- **Al tildar** una serie con las repeticiones vacías y un rango en el plan, un diálogo chico y centrado pregunta «¿Cuántas
+  hiciste?»: un botón grande por valor si el rango tiene 10 valores o menos (un toque y queda registrada), o un campo
+  numérico si tiene más. Con los botones también está «Otra cantidad», por si hizo menos o más que el rango. «Cancelar» (y
+  el botón «atrás» de Android) la deja sin tildar. Con las repeticiones escritas no pregunta.
+- **«No preguntar más»** se guarda por cuenta en el teléfono, registra esa serie con el número menor y avisa una sola vez:
+  «Listo. Desde ahora, al tildar una serie con rango se anota el número menor (por ejemplo, 8 en «8 a 12»). Lo podés
+  cambiar tocando el número.» Desde entonces, tildar anota el menor, que se corrige tocándolo (DL-214, E12). Se vuelve a
+  preguntar desde **Perfil → Ajustes → «Preguntar cuántas repeticiones hiciste»**.
+- **Lo que se registra.** Lo elegido en el diálogo es de la persona (`fieldOrigins: PERSON`); el menor anotado sin
+  preguntar sale del plan (`PLAN`), y una serie tildada sin escribir nada sigue siendo «como el plan» (`AS_PLANNED`): nadie
+  le atribuye a la persona un número que no dijo. La regla de siempre (`serieAlTildar`) decide qué se acepta.
+- **Accesibilidad.** El diálogo es modal (el foco de TalkBack no sale de él), la pregunta se anuncia con el rango al
+  abrirse, cada botón dice su número con «repeticiones» y todos miden al menos 48 dp.
+- **Pruebas:** la APK (`repeticiones-en-rango.test.ts`).
+
+**Lo que queda igual.** «Ya la hice» (el registro rápido) y la corrección de una sesión registrada siguen validando al
+final, como antes: no tildan de a una serie.
+
+**A ratificar por Dirección.**
+1. «Otra cantidad» junto a los botones del rango.
+2. Que el menor anotado con «No preguntar más» quede como valor del plan (y la serie, «como el plan» si no se escribió nada).
+3. Que la preferencia sea por cuenta y por teléfono, y que el aviso vaya una sola vez por cuenta.
+
+---
+
+## DL-232 — Claridad de la ficha: números que se concilian, borradores que no son pendientes y una toma nueva que dice qué falta
+
+**Prioridad:** media (crítica externa del 2026-12-07, verificada contra el código) · DL-153 · DL-161 · DL-163 (D-21,
+TB-11, TB-47) · DL-200 · DL-203 · DL-211 · DL-217 · DL-220 · DL-221 · REG-06-157 · ED-16 · **Estado:** programada en
+`web/claridad-de-la-ficha`, sin integrar · a ratificar por Dirección.
+
+**Qué encontró la crítica.** En la Vista general de la ficha, tres pares de números no coincidían sin decir por qué (las
+calorías de la tarjeta y del indicador, las sesiones de la tarjeta y de «Actividad reciente», la suma de pliegues de la
+tarjeta y del Resumen de Antropometría); «Ajustar el plan» y «Nueva versión del plan» dejaban borradores sin cambios que
+el tablero contaba como pendientes, y una toma vacía se podía guardar; la toma nueva no decía qué le faltaba a cada
+método; y varios detalles de lectura (la pista de las pestañas, «nada nuevo» mientras se lee, «Modelos» y «Plantillas»).
+
+**Lo decidido (a ratificar).**
+- **D-1 · Las calorías no se unifican; cada número dice su base.** La tarjeta promedia los días con cantidades en todos
+  sus registros (un subtotal no es lo que se comió ese día); el indicador usa la regla de la métrica (`resumirPeriodo`),
+  que promedia los días con valor, también los subtotales, y que comparten «Comparar dos períodos» y la tabla de etapas.
+  Unificarla cambia resultados que fijan oráculos escritos a mano (`completitud-nutricional.test.ts`: «(2000 + 1500) / 2,
+  igual que antes»): no se hizo. En cambio, al lado de cada número: «media de 41 días con cantidades; no cuenta 5
+  subtotales» en la tarjeta, y «Media de 46 días con valor, 5 de ellos subtotales» en el indicador (antes, solo en «Cómo
+  se cuenta»). Los dos cuentan como subtotal lo mismo: un día cerrado con valor y calidad PARTIAL (`subtotalesDelPeriodo`;
+  en Nutrición un día con valor nunca es UNKNOWN). *Alternativa, si Dirección la prefiere:* cambiar la regla de la métrica a los días completos, con su
+  oráculo nuevo y una revisión de Comparar y de las etapas.
+- **D-2 · Una copia sin tocar de la versión vigente no es un pendiente** (`apps/api/src/cartera/borrador-sin-tocar.ts`).
+  Es copia sin tocar si sucede a la efectiva de hoy, no la creó una revisión ni una plantilla, no tiene una próxima
+  revisión propia, apunta al mismo objetivo y su contenido es el mismo (en Entrenamiento, el de la instantánea que copió;
+  en Nutrición, el de la versión y sus rangos). La cartera (API-CAR-01) no la lista y el resumen de la ficha (API-DSH-03)
+  no la informa como borrador. Ante la duda, sigue siendo un pendiente. **Tampoco frena** (revisión del PR 377): crear una
+  versión nueva, empezar desde una plantilla o aplicar una revisión con «Ajustar» o «Sustituir» la descarta dentro de la
+  misma operación, como API-PLN-07 y API-PLE-05 (DESCARTADA, con su evento y quién lo hizo), y ocupa su lugar; antes
+  respondían 409 o CONTINUITY_ACTION_NOT_APPLICABLE por un borrador que el profesional ya no veía. No se pierde nada: era
+  igual a la vigente. Un borrador con algo cambiado sigue frenando como siempre. El contrato no cambia. **Sin carreras**
+  (segunda revisión del PR 377): toda escritura sobre un borrador (guardar, los rangos, activar, descartar) toma primero la
+  fila del plan, que la operación que descarta ya tiene, y además el descarte y el guardado exigen la versión leída y el
+  estado BORRADOR (si no coincide ninguna fila, el 409 de siempre o la versión no editable; nada se crea). Lo prueban dos
+  pedidos en paralelo ordenados por la base (pg_stat_activity). El descarte implícito queda en la auditoría como el de
+  API-PLN-07 y API-PLE-05 (TA-63), con el motivo `COPIA_SIN_TOCAR`. Un editor abierto sobre la copia que otra pestaña
+  reemplazó recibe el 404 al guardar, no reintenta y ofrece «Abrir el actual».
+  La copia congelada de la cartera (`soporte-cartera-anterior.ts`, el oráculo de la lectura por conjuntos) no se tocó: no
+  conoce la regla, y su prueba siembra el borrador posterior de la persona A en blanco (trabajo empezado, pendiente para
+  las dos lecturas). La regla se prueba en `test/integration/borrador-sin-tocar.int-spec.ts` (también «Ajustar el plan»,
+  salir sin cambios y aplicar una revisión con AJUSTAR). Tres pruebas que usaban una copia sin tocar como «un borrador ya
+  abierto» (`contrato`, `descartar-borrador` y `entrenamiento`) ahora lo abren con trabajo empezado, y la de la sucesora
+  de `nutricion.int-spec.ts` dice que la segunda copia reemplaza a la primera.
+- **D-3 · Una toma vacía no se guarda.** «Guardar» queda inactivo (con el foco: `aria-disabled`) sin ninguna medición, y
+  la línea de estado dice por qué: «Para guardar la toma, escribí al menos una medición.» Cuenta lo escrito, no lo que se
+  pudo leer: un campo con «7,,5» deja guardar, y «Guardar» marca ese campo con su motivo. Sin ninguna medición escrita, salir
+  no pregunta por cambios sin guardar (no se podrían guardar). *No se hizo:* ofrecer «Descartar el borrador» de una toma
+  guardada que quedó vacía, porque la API no tiene una operación para descartar una toma en preparación (sí para crearla,
+  leerla, guardarla y registrarla); sumarla es otra decisión. Una fila fuera del protocolo,
+  aunque esté a medias, sí deja guardar (y «Guardar» dice qué le falta). La cartera no cambia: sigue listando la toma en
+  preparación que exista, y su oráculo siembra tomas vacías.
+- **D-4 · Lo que le falta a cada método** (`ayudas-de-la-toma.ts`): «Faltan 2 de 4 pliegues: tricipital y subescapular.»,
+  «Faltan 2 de 4 pliegues (tricipital y subescapular) y la edad.» o «Listo para calcular.», en la tarjeta del método.
+- **D-5 · La edad propuesta.** BE no guarda la fecha de nacimiento. Si la última toma registrada tiene la edad, se propone
+  la de esa toma (en años cumplidos, y la anterior dicha con coma si tenía decimales) más los años completos desde su fecha
+  (las dos fechas en la hora local del momento de la toma), como propuesta («confirmala antes de usarla») con un botón para
+  usarla; nunca se escribe sola, y sin una edad anterior no se propone nada.
+- **D-6 · Las sesiones en dos cuentas:** la tarjeta y «Actividad reciente» dicen «32 realizadas · 1 no realizada», de las
+  mismas sesiones (la lectura de la tarjeta, compartida en vuelo). Mientras no llega, «Actividad reciente» dice las
+  registradas (que incluyen las no realizadas).
+- **D-7 · Cada suma de pliegues con su nombre:** «Suma de 6 pliegues (ISAK)» en la tarjeta (la que guarda su método) y, en
+  el Resumen de Antropometría, «Suma de 8 pliegues (ISAK)», «Suma de 6 pliegues (ISAK)» o «Suma de los N pliegues
+  medidos», según los que tenga la última toma.
+- **D-8 · «Te toca a vos» con «Vencidas» aparte** (Dirección, 7/12: una marca discreta con su texto, sin alarmas): primero
+  las revisiones vencidas, con cuántas (con «al menos» si faltan páginas) y la más atrasada en días; después, «El resto»
+  (junta también lo que no tiene fecha, así que no se llama «Próximos días»). Por persona, una persona con una
+  revisión vencida va entera en «Vencidas»; el orden y la cola del cajón no cambian.
+- **D-9 · «Plantillas»** en el editor de Entrenamiento y en el asistente (antes «Modelos»; el 30/11 había reemplazado a
+  «Presets»), como la navegación («Plantillas y habituales»). Las dos pestañas de la galería se distinguen por lo que traen:
+  «De fase, sesión y series» y «Planes enteros».
+- **D-10 · Los protocolos «(demostración)» se quedan como están.** El sufijo es un rótulo de honestidad: PROTO-LAB y
+  PROTO-CUERPO son sintéticos («Valores sintéticos de demostración: no es un catálogo científico», REG-06-157), y DL-111
+  (punto 1) decidió que «los protocolos sintéticos quedan como están» junto al «Perfil antropométrico completo». Sacarlo
+  haría pasar un catálogo de demostración por uno real. Si Dirección quiere que no se ofrezcan, es otra decisión (retirarlos
+  de la lista de la toma), no un cambio de nombre.
+- **D-11 · Detalles:** la pista de una pestaña va debajo y se cierra al tocarla o al cambiar de vista; mientras se lee lo
+  nuevo desde la revisión va un esqueleto, no «nada nuevo registrado todavía»; la pista del Resumen de Antropometría dice
+  lo que hay (sin objetivo ni plan); «1 registrada como no realizada», en singular; y en la revisión en preparación,
+  «Gráficos que lo muestran» dice cómo se suman los de Analizar, con el enlace (que lleva la vuelta, olver; la ficha
+  todavía no la lee, así que Analizar no ofrece volver a la revisión), lee la bandeja de la pestaña al abrirse y suma lo que
+  esa bandeja gane mientras está abierto (hasta ocho, al final, sin tocar lo elegido ni sus notas). La bandeja vive en la
+  memoria de la pestaña: lo elegido en otra pestaña no llega.
+
+**A ratificar por Dirección.** D-1 (o su alternativa), D-2 y la siembra de la persona A en la prueba de la cartera por
+conjuntos, D-3, D-5, D-8, D-9 y D-10.
+
+---
+
+## DL-234 — Ampliación 1 del catálogo de ejercicios: 41 nuevos, 33 de wger y 8 propios de BE
+
+**Prioridad:** media (aprobada por Dirección el 2026-12-07) · DL-141 (catálogo base: D-1, D-2 y D-6) · DL-197 (la
+clasificación) · DL-207 (los ejercicios de todos en Administración) · UF-09 (la demostración no se ofrece en producción) ·
+REG-06-112 · INV-06-143 · **Estado:** programada en `catalogo/ejercicios-nuevos`, sin integrar · a ratificar por Dirección.
+
+**Qué pidió Dirección.** Sumar los ejercicios de uso diario que faltaban según la auditoría del catálogo del 2026-12-01:
+34 de la tabla de su §3 (todas las filas menos la 3, la 13, la 20, la 22, la 37 y la 40, que todavía no tienen imagen),
+5 de la «segunda fila» (sentadilla péndulo, máquina de esquí, muscle-up en anillas, muscle-up en barra y L-sit) y 2 de
+Hyrox (arrastre de trineo con soga y zancada con bolsa de arena).
+
+**Lo programado.**
+- **Datos y migración.** `prisma/datos/catalogo-base/ejercicios-ampliacion-1.json` → `scripts/catalogo-base/generar-ejercicios-ampliacion.mjs`
+  → `20261207120000_catalogo_de_ejercicios_ampliacion_1`. Es otro archivo y otra migración, como los alimentos del
+  Recetario: la del catálogo base ya está aplicada y no se regenera. Solo agrega filas, y cada inserción saltea lo que ya
+  está.
+- **Los 33 de wger.** La misma siembra y la misma procedencia que el tramo 2 (ítem externo, D-1: si un profesional ya
+  importó alguno, se usa ese y no se crea otro), con la marca «WP-CATALOGO-BASE · DL-234 · ampliación 1». Salen de la
+  descarga de wger del 2026-12-01, la misma de la auditoría; `completar-con-las-fuentes.mjs` ahora acepta `--ejercicios`
+  para completar otro archivo. Los identificadores son los de `idDeEjercicio` (UUID v5, «be.dl-141.catalogo-base»).
+- **Los 8 propios de BE** (wger no tiene un equivalente limpio): abducción de cadera en polea, estocada lateral, buenos
+  días con barra, press de banca en máquina Smith, lanzamiento rotacional de balón medicinal contra la pared, muscle-up en
+  anillas, arrastre de trineo con soga y zancada con bolsa de arena. Son CONTROLLED_IMPORT sin profesional y sin ítem
+  externo, como lo que carga Administración (DL-207), y no BE_SYNTHETIC_SEED, que producción no ofrece (UF-09). Su
+  procedencia dice `fuente: catalogo-propio-de-be`, su clave y por qué no es de wger; el identificador es UUID v5 en el
+  espacio «be.catalogo-propio-de-be», a partir de la clave.
+- **El nombre, como lo cuida Administración** (revisión de PR 379): ninguno de los 41, de wger o propio, se crea si su
+  nombre ya es el de un ejercicio de todos con la versión vigente DISPONIBLE, o uno de sus nombres alternativos sin
+  retirar, comparado sin tildes, mayúsculas ni espacios de más (`nombreLibre`, DL-207 y DL-212). Uno dado de baja con el
+  mismo nombre no lo impide. Lo que no se crea tampoco recibe versión, nombres ni clasificación, y el paso 0 de la
+  migración lo avisa con un `RAISE NOTICE` por cada uno, con su nombre.
+- **La clasificación** de los 41 va en la misma migración, como la primera de cada uno: propuesta de BE, a validar (como
+  ET1-D12). Uno que ya tenía una no se toca.
+- **Las zonas y las imágenes no van en la migración.** La propuesta de zonas está en los datos, con su fuente
+  («auditoría» o «propuesta»); `generar-ejercicios-ampliacion.mjs --zonas <carpeta>` escribe el archivo del comando de
+  curaduría y la tabla para revisarlo. Las imágenes (41, generadas por IA, revisión técnica pendiente) tienen su
+  manifiesto aparte, para el mismo comando.
+- **Administración** muestra «Propio de BE» (origen `BE`) en la consola de ejercicios de todos: sin eso, los propios
+  decían «De wger».
+- **Fuentes.** `docs/catalogo/FUENTES.md` suma la atribución de los 33 de wger (D-6) en una sección de la ampliación.
+- **Pruebas.** `scripts/ejercicios-ampliacion.test.mjs` (contenido, nombres que no repiten ninguno del catálogo,
+  clasificación con los valores del dominio, zonas válidas para la curaduría y la migración tal cual sale del generador),
+  `scripts/catalogo-base.test.mjs` (el documento de fuentes con la ampliación), `catalogo-ampliacion.int-spec.ts` (la
+  siembra entera e idempotente, el buscador y el nombre tomado: con uno disponible no se crea, con uno dado de baja sí) y
+  `ejercicios-de-todos.int-spec.ts` (TEST-CEJ-05: el origen).
+
+**Decisiones tomadas acá.**
+1. El 423 de wger es el muscle-up **en barra** (su material es «Pull-up bar» y la descripción habla de la barra): va en
+   «Muscle-up en barra», y el de anillas queda como propio de BE. El pedido los tenía al revés.
+2. Fila 6: el 1723 «Glute Kickback (Machine)» y no el 1132, cuya descripción en wger es la extensión de cadera en GHD.
+3. Fila 19: el 2633, el curl en máquina con atril, que es la máquina de la imagen, y no el 1424.
+4. Donde la auditoría dejaba elegir: el 139 (fila 4), el 1548 (fila 18), el 683 (fila 23) y el 1447 (fila 27).
+5. El grupo es la categoría de wger, salvo en los tres levantamientos olímpicos (cargada de potencia, arranque y envión),
+   que wger pone en Pecho, Espalda y Hombros: van en Piernas.
+6. La escaladora y la máquina de esquí quedan sin zonas, por el criterio del cardio por tiempo del 2026-12-01 (la
+   auditoría le proponía a la escaladora tres secundarias).
+7. Los 7 que no estaban en la tabla de §3 (la segunda fila y Hyrox): nombres, alternativos, equipamiento, patrón y zonas
+   son una propuesta de Claude.
+
+**Lo que queda anotado.**
+- Las zonas y las imágenes se cargan con el comando de curaduría en cada ambiente, con la autorización de Dirección (en
+  test, con la IP de la base abierta mientras dura).
+- Si en un ambiente un profesional ya había importado alguno de los 33, su identificador no es el de `idDeEjercicio`, y lo
+  mismo con uno que no se sembró porque su nombre ya estaba tomado: `zonas.json` y el manifiesto de las imágenes apuntan a
+  un id que en esa base no existe. La corrida en seco del comando de curaduría (sin `--confirmo-escritura`) lo detecta:
+  responde «No hay un ejercicio <id>.» y no escribe nada del archivo. Se saca esa fila y se carga aparte con el id del
+  ejercicio que ya estaba (el NOTICE de la migración dice cuáles no se sembraron).
+- 21 de las 41 imágenes son horizontales (1374 × 1145): la curaduría las acepta con un aviso.
+- Siguen pendientes las filas 3, 13, 20, 22, 37 y 40 de §3, el resto de la segunda fila y los nombres alternativos que
+  faltan en ejercicios que ya están (el final de §3 de la auditoría).
+
+**A ratificar por Dirección.**
+1. Los nombres, los alternativos y la clasificación de los 41, sobre todo los de los 7 propuestos.
+2. El muscle-up: el 423 en barra y el de anillas como propio.
+3. Que los propios de BE sean CONTROLLED_IMPORT con la fuente «catalogo-propio-de-be», y que la consola diga «Propio de BE».
+4. Las zonas propuestas, antes de cargarlas.
+
+---
+
 ## DL-235 — Fotos de chequeo: frente, perfil y espalda, con un permiso propio por profesional, privadas y borrables
 
 **Prioridad:** alta (pedido de Dirección del 2026-12-07 para la defensa del 18/12: WP-INFORME-REVISION, RF-INF-08 y 09,
 RN-INF-04 y 06, RNF-INF-04 y 05) · DL-120 (medios privados) · DL-176 (compartir: la familia CMP y «Quién ve qué») · DL-219
 (la foto de perfil, el mismo camino de subida) · DL-196 (capacidades de la APK) · legajo §23 (nada de IA con fotos ni con
 datos) · Ley 25.326 · **Estado:** programada en `app/fotos-de-chequeo`, sin integrar, **detrás de un interruptor apagado**
-· a ratificar por Dirección. El número: DL-229 a DL-234 están tomadas en otras ramas.
+· **ratificada por Dirección el 2026-12-10** (los seis puntos del final); el texto del permiso sigue pendiente de
+validación jurídica. El número: DL-229 a DL-234 están tomadas en otras ramas.
 
 **Qué pidió Dirección.** Que la persona saque desde la app, con una guía de pose y un temporizador, o suba desde la
 galería, fotos de chequeo de frente, de perfil y de espalda, con fecha y borrables; que las comparta con un profesional
@@ -10895,8 +11234,8 @@ informe de la revisión. «Son imágenes del cuerpo, el dato más sensible que g
   el A3. **Nunca va preseleccionado:** ni en la pantalla única al aceptar el vínculo («Aceptar y compartir»), ni en
   «Compartir todo»; se da con su interruptor en «Quién ve qué», que muestra el texto entero antes, y se retira desde ahí.
   Solo se lista a un cliente que declara la capacidad `check-in-photos-1` (la APK nueva; el website no): la APK anterior
-  no recibe una cosa que su esquema estricto no conoce. La cabecera de capacidades pasa de 256 a 512 caracteres (con la
-  nueva, la lista de la APK llegaba a 271).
+  no recibe una cosa que su esquema estricto no conoce. La capacidad entra en la cabecera de 512 caracteres que ya
+  trajeron DL-229 y DL-236.
 - **Quién las ve.** La persona, con su A3. Un profesional, solo con el permiso ACTIVO y el PDP de siempre en alguna área
   (`decidirAlgunAlcanceEnTransaccion`: vínculo aceptado, ni en pausa ni terminado, B2, las cuentas y el A3). Sin el
   permiso, el 404 de lo inexistente, con la denegación registrada en la dimensión del consentimiento. Cada lectura del
@@ -10927,10 +11266,216 @@ informe de la revisión. «Son imágenes del cuerpo, el dato más sensible que g
   la APK): quedan para después de la entrega (decisión del 7/12). Se cambia solo el paso de la captura.
 - La exportación propia (API-EXP-01) lista los medios con su finalidad, también estas fotos, pero no las imágenes.
 
-**A ratificar por Dirección.**
+**Ratificado por Dirección el 2026-12-10.** Los seis puntos, tal como están. El texto del permiso dice «Texto propuesto,
+pendiente de validación jurídica.»: no tuvo revisión legal, y por eso sigue en `VERSIONES_PROPUESTAS` con el aviso de
+texto de demostración. Con personas reales, la versión validada entra como sucesora, con otro id.
 1. El texto del permiso (`fotos-de-chequeo-2026-12-propuesta`), y que vaya aparte, por profesional y nunca marcado.
 2. Que el profesional que no recibió el permiso no sepa que hay fotos (404, como los hábitos).
 3. Que una foto borrada, de un permiso retirado o inexistente se vea igual: «foto retirada».
 4. Que la foto sin chequeo se borre a las 24 horas, y que el cierre de la cuenta borre todas.
 5. La captura con `expo-image-picker` para la defensa (decidido el 7/12), con `expo-camera` después de la entrega.
 6. El interruptor por profesional como lista de identidades en una variable de entorno.
+
+---
+
+## DL-236 — El informe de revisión: hallazgos con evidencia y señales, el borrador, las salidas y el interruptor
+
+**Prioridad:** alta (pedido de Dirección del 2026-12-07, WP-INFORME-REVISION) · NUT-15 y TRN-15 (la evidencia examinada) ·
+DL-154 · DL-220, DL-221 y DL-227 (los gráficos adjuntos) · DL-173 (las notas propias) · DL-176 (el consentimiento) · DL-225 ·
+REV-A · RF-INF-01 a 19, RN-INF-01 a 08, RNF-INF-01 a 07 y RD-01 a 05 de los requerimientos del informe · **Estado:**
+programada en `informe/modelo-y-api`, sin integrar · a ratificar por Dirección. El número: DL-235 es la de las fotos de
+chequeo (otra rama).
+
+**Qué pidió Dirección.** Que la revisión deje de armarse como un formulario y se arme como un informe: hallazgos con su
+evidencia (gráficos alineados, la figura de la toma o fotos de chequeo), señales que dicen dónde mirar y una explicación
+para la persona; la decisión de siempre; y tres salidas (la app, la presentación y el PDF) más un recap para compartir,
+con pantallas de progreso que el profesional elige.
+
+**Qué dice el legajo.** NUT-15 y TRN-15 piden que la revisión diga la evidencia examinada: hoy son casillas de registros,
+versiones y objetivos (DL-154). Los gráficos adjuntos de DL-220 y DL-227 son configuración, nunca datos de salud, y se
+vuelven a dibujar con el acceso de cada momento. La revisión es inmutable y la persona la lee completa (REV-A).
+
+**Lo programado (el modelo y la API; las pantallas son de otras ramas).**
+- **El informe extiende la revisión.** Se registra con ella, en API-NUT-18 y API-TRN-22 (`report`), con la decisión de
+  siempre. De 1 a 6 hallazgos, cada uno con título (hasta 90), explicación (hasta 1.200) y su evidencia: `CHARTS` (de 1 a 3
+  gráficos de Analizar, `GraficoDelEnfoque`, alineados en el mismo período), `FIGURE` (la toma actual, la comparada y las
+  medidas) o `PHOTOS` (la pose, dos chequeos y el modo, lado a lado o cortina). Hasta 3 señales por hallazgo: un tramo
+  (fechas civiles; en los gráficos alineados es un solo recuadro sobre todos) o un punto (un día, una sesión o una toma; en
+  la figura, con la clave del sitio). La letra la pone BE, en orden en todo el informe; el nombre es optativo (hasta 40).
+- **El recap** guarda el formato (historia 9:16 o carrusel 4:5, RD-05), qué hallazgos resume con su frase corta, si lleva
+  fotos y medidas (de entrada, no) y las pantallas de progreso (de entrada, ninguna): lo físico (la última toma del período
+  frente a la anterior o a la primera, las dos dentro del período; sin dos tomas en el período, la pantalla no se ofrece), la fuerza (de 1 a 3 ejercicios, la carga o el 1RM
+  estimado; solo en Entrenamiento) y la constancia (días con registro o sesiones de la agenda, siempre con su base).
+- **Registrar** valida que esté completo (RF-INF-10; cada falta con su ruta, CA-03) y que todo se pueda ver hoy (RN-INF-04:
+  los alcances de cada gráfico y los hábitos si dibuja el registro diario; tomas propias registradas con Antropometría;
+  chequeos que la persona le compartió). Con informe, la bandeja de gráficos adjuntos no va y la interpretación va vacía:
+  BE la escribe con los hallazgos numerados. **La evidencia examinada se deriva de lo adjuntado y lo señalado**
+  (RF-INF-14) y reemplaza las casillas: con informe, `evidenceReferences` puede ir vacía. Se guarda con cada versión y la
+  devuelven API-NUT-19-EVIDENCIA y API-TRN-23-EVIDENCIA (`report`, la de la versión vigente). Una sesión señalada tiene que
+  ser de un plan de ese profesional, como en Analizar: la de otro no se revela ni por el código de error. Sin informe, todo
+  como hoy.
+- **El borrador** (API-INF-02 a 04): uno por profesional, persona y área, guardado entero con la versión que se vio (409 si
+  otro guardado ganó), con las letras de BE. Acepta lo incompleto. Registrar una revisión de esa persona y esa área, con
+  informe o sin él, lo descarta.
+- **De solo agregar** (`version_de_informe_de_revision`, con triggers): la 1 nace al registrar; corregir (API-INF-05) suma
+  la siguiente, que remite a la anterior con su motivo. La decisión de la revisión no cambia: está registrada y pudo
+  aplicarse. Todas las lecturas de la revisión (también las revisiones anteriores de API-NUT-17 y API-TRN-21) muestran la
+  versión vigente.
+- **Las salidas** (API-INF-06 del profesional y API-INF-07 de la persona) devuelven el informe listo para dibujar: los
+  hallazgos con sus señales y letras, la evidencia resuelta con el acceso de hoy (lo que ya no se ve, «no disponible»,
+  nunca otro dato en su lugar), las medidas de cada toma (sin las anuladas, con la última corrección), las fotos con una
+  ruta firmada o «foto retirada», la decisión, la firma (nombre y matrícula si está cargada), la fecha de los datos, el
+  recap elegido y sus pantallas de progreso calculadas, cada dato con su dirección contra el objetivo y si se ofrece como
+  logro. Nunca las notas propias.
+- **El interruptor** (RF-INF-19, `BE_INFORME_DE_REVISION`): `apagado` (por omisión), `todos` o una lista de identidades de
+  profesionales. Apagado para un profesional, `report` es el campo desconocido de hoy (400 UNKNOWN_FIELD) y el borrador y
+  la corrección responden como si no existieran: la revisión de hoy queda idéntica (CA-07). API-INF-01 le dice al website
+  cuál usar. **El interruptor frena lo nuevo, nunca lo registrado:** API-INF-06 y 07, y el `report` de la revisión, siguen
+  andando con el interruptor apagado (es lo más simple y ningún informe queda colgado), y el reintento con la misma
+  Idempotency-Key devuelve lo guardado aunque el interruptor se haya apagado después.
+- **La APK** declara `review-report-1`: la revisión le dice dónde leer el informe (`report`). A la anterior, la revisión le
+  llega con el informe como texto (los hallazgos numerados) y el aviso para actualizar al final de la interpretación (CA-08),
+  en la forma que valida la APK 0.37. Los gráficos de los hallazgos van como gráficos adjuntos (sin las señales, con el
+  número y el título de su hallazgo de nota) solo a la APK que ya dibuja los de Analizar (`review-charts-2`, DL-227): la
+  0.37 no los entiende y no le llegan.
+- **La cabecera de capacidades** pasa de 256 a 512 caracteres: con `review-report-1`, la lista entera de la APK nueva
+  ocupa 269.
+- **Las fotos de chequeo** (DL-235, otra rama) se conectan por una interfaz chica (`FotosDeChequeoParaElInforme`:
+  `paraElProfesional` y `paraLaPersona`, con la fecha y el estado de cada pose y una ruta firmada). Hasta conectarla, no hay
+  chequeos: un informe con fotos no se puede registrar.
+- **Administración y la consola** no cambian. La familia INF es propia de BE: el 09 no la tiene.
+- **Pruebas:** dominio (`informe-de-revision.test.ts`), integración (`informe-de-revision.int-spec.ts`, y la familia INF en
+  `contrato.int-spec.ts`) y el contrato (openapi).
+
+**Decisiones tomadas acá (a ratificar).**
+1. El informe va dentro de la revisión (API-NUT-18 y API-TRN-22) y no como un registro aparte; corregir corrige el informe,
+   no la decisión.
+2. Con informe, la interpretación la escribe BE con los hallazgos y la bandeja de gráficos adjuntos no va: hay una sola
+   forma de adjuntar gráficos por revisión.
+3. Las letras cambian si se reordenan los hallazgos (las pone BE en orden); la explicación que las nombra la ajusta el
+   profesional.
+4. Hacia dónde va bien cada medida del progreso físico lo declara el profesional (los objetivos de BE no lo dicen de forma
+   estructurada); «mantener» admite hasta el 1 % de variación. La fuerza se busca que suba (de la primera a la última
+   sesión del período). La constancia va a favor si creció frente al período anterior del mismo largo, o si está completa.
+5. La figura y el progreso físico usan las tomas propias del profesional (el caso 1 de Analizar); las de otro profesional,
+   por el resumen compartido, quedan para después.
+6. Apagado el interruptor, los informes ya registrados se siguen leyendo, del profesional y de la persona (REV-A).
+
+**Lo que queda anotado.**
+- La valoración contra el objetivo vigente (RN-INF-03) en el texto la escribe el profesional; la salida no copia el
+  objetivo (lo lee el website con las operaciones de siempre).
+- El resumen rápido (RF-INF-11) y los gráficos candidatos del enfoque (RF-INF-02) los arma el website con las lecturas que
+  ya existen: no necesitan una operación nueva.
+- El Recap y el PDF se arman en el cliente con esta lectura (RD-02, RD-05); el PDF de 5 s y el informe de 2 s (RNF-INF-02)
+  se miden con las salidas.
+
+**A ratificar por Dirección.**
+1. El informe dentro de la revisión, la interpretación escrita por BE y el reemplazo de las casillas de NUT-15 y TRN-15.
+2. Las reglas de dirección del progreso (punto 4) y que lo que no va a favor no se ofrezca como logro.
+3. El interruptor por variable de entorno, con una lista de profesionales.
+4. Lo que ve la APK anterior: el informe como texto y el aviso; los gráficos sin señales, solo si ya dibuja los de
+   Analizar.
+
+**Las salidas web (2026-12-08, rama `informe/salidas-web`).** Sobre API-INF-06, en `/pro/advisees/report?id=…&review=…&salida=…`:
+- **la presentación** (tablero 12), a pantalla completa y siempre en Azul noche: portada, un hallazgo por pantalla con sus
+  gráficos alineados (compactos: el título y el dibujo, con las señales), sus señales y su explicación, y el cierre con lo
+  que decidimos y la próxima revisión; ← → Inicio Fin, Esc sale, la barra de avance y la letra de cada señal;
+- **el PDF** (tablero 12), A4 y siempre en Claro, del lado del cliente: la página se imprime con `@media print` y
+  «Descargar PDF» abre el diálogo del navegador («Guardar como PDF»). La figura es la silueta de las tomas con la tabla de
+  cambios; la dirección «a favor» sale solo si el progreso físico del recap la calculó con las mismas tomas;
+- **el recap** (tablero 11, RD-05), siempre en Azul noche: imágenes de 1080 × 1920 o 1080 × 1350 armadas en el navegador
+  (la pantalla dibujada, copiada a un SVG con sus estilos y sus letras, y pasada a PNG), con las zonas seguras de 250 px de
+  la historia. En cada imagen de un hallazgo va un solo gráfico, el primero, grande: los demás quedan en la presentación y
+  el PDF. Las pantallas de progreso van solo con lo que va a favor.
+- Las tarjetas de «Así sale» del armado abren cada salida una vez registrada la revisión, y la revisión con informe las
+  ofrece en la lista. Las fotos de chequeo tienen su lugar listo («foto retirada» y «no disponible» incluidos), sin datos
+  hasta DL-235.
+- Los gráficos miden su ancho con `clientWidth` (no con el de la pantalla): dentro de algo escalado se dibujan a su ancho.
+- Recorrido de navegador `salidasDelInforme`, con el interruptor prendido solo para su profesional.
+- **Una errata que queda:** el comentario del encabezado de la migración `20261207150000_informe_de_revision` perdió la
+  «b» de «borrador» y la «v» de «version» (se escribió con un script que las tomó como caracteres de control). Es solo el
+  comentario; la migración ya está aplicada y no se toca.
+
+---
+
+## DL-237 — El informe de la revisión en la app de la persona, y su recap hecho en el teléfono
+
+**Prioridad:** alta (pedido del 7/12, ruta al 18/12) · DL-236 (el informe y la familia INF) · RF-INF-18 · RD-01 · RD-05 ·
+**Estado:** programada en `app/informe-de-revision`, sin integrar · **a ratificar por Dirección.**
+
+**Qué se pidió.** La persona ve su revisión registrada como informe (tableros 10 «App» y 11 «Recap» del lienzo) y puede
+guardar o compartir las imágenes del recap que configuró el profesional.
+
+**Lo programado.**
+- La APK declara `review-report-1`. Si la revisión trae `report`, lee el informe con API-INF-07 y lo muestra en lugar de
+  las secciones de siempre: «En resumen» (la interpretación), los hallazgos deslizables, «Lo que decidimos» y la próxima
+  revisión. Si el informe no se puede leer, la revisión se ve como antes.
+- **El gráfico compacto de un hallazgo es la cinta del período con sus tramos y sus puntos** (RD-01), cada uno con su
+  letra; tocar la letra resalta su tramo. Los valores de cada día no se dibujan en el teléfono: los dibujan el website y
+  el PDF, con las operaciones de Analizar. Así un día sin registro nunca se ve como cero, y la APK no suma una lectura más
+  por gráfico. «Ver como tabla» lo dice en texto, y la cinta tiene su descripción para TalkBack.
+- «Lo que decidimos» lleva, debajo del resultado, la frase que dice qué significa para el plan (la misma de la revisión sin
+  informe). Con informe, los hallazgos reemplazan a los gráficos adjuntos con sus notas (DL-220); sin informe, o si no se
+  puede leer (con «Reintentar»), la revisión sigue como antes, con ellos.
+- La figura muestra sus medidas (la de ahora y la anterior, «sin dato» si falta). Las fotos dicen su estado, también
+  «Foto retirada»; el visor es de `app/fotos-de-chequeo`.
+- **El recap se genera en el teléfono** (`react-native-view-shot`), al tamaño real (1080 × 1920 o 1080 × 1350), y cada
+  imagen se comparte con el menú del sistema (`expo-sharing`), que también ofrece guardarla. **Por qué no pedírselas a la
+  web:** el website no tiene una página del recap para la persona, y armarla sumaba una ruta pública con sesión de
+  persona; en el teléfono alcanzan dos módulos de Expo y el mismo armado de pantallas (`informe-en-la-app.ts`).
+- Las pantallas: la portada, un hallazgo elegido por pantalla (con su frase o su título) y «Lo que sigue». Fondo navy con
+  resplandores y grano, tarjetas de vidrio, una idea por pantalla y, en las historias, nada en los 250 px de arriba ni de
+  abajo. Sin fotos ni medidas del cuerpo, y sin las pantallas de progreso.
+
+**A ratificar por Dirección.**
+1. La cinta del período como gráfico compacto en la app, sin los valores de cada día.
+2. El recap hecho en el teléfono, una imagen por vez en el menú de compartir.
+3. Que el recap de la app no lleve fotos, medidas ni progreso por ahora.
+
+## DL-238 — Los filtros al elegir recetas y el tipo de comida de una receta
+
+**Prioridad:** alta (pedido de Dirección del 2026-12-09) · DL-119 (las recetas) · DL-191 (el Recetario de BE) · RP-20 (las
+recetas frente al rango de la comida) · **Estado:** programada en `nutricion/filtros-de-recetas`, sin integrar · a
+ratificar por Dirección.
+
+**Qué pidió Dirección.** Al elegir una receta en la planificación de Nutrición hay demasiadas para encontrar opciones.
+Filtros, en orden de prioridad: el tipo de comida (con varios valores por receta), «Contiene» y «Sin» un alimento, la
+proteína por porción (al menos N g), las calorías por porción (un rango), el origen (mis recetas o el Recetario de BE) y,
+sin filtrar, las que más usa el profesional arriba.
+
+**Lo programado.**
+- **El tipo de comida** (Desayuno o merienda, Almuerzo o cena, Snack, Postre, Bebida o licuado; puede ser más de uno) va
+  en una tabla aparte, `clasificacion_de_receta`, y no en la versión. La versión es de solo agregar y es el contenido de la
+  receta (lo que se registra y se cita en los planes); el tipo es una clasificación para encontrarla: marcarlo no tiene que
+  crear una versión nueva ni tocar lo que ya la usa. Se reescribe, con quién y cuándo. Sin fila o vacía, «Sin indicar».
+- **El Recetario de BE:** las 150 recetas, clasificadas por su descripción editorial y su nombre
+  (`tipos-de-comida.json`, junto a los manifiestos de la semilla), con diez ajustes a mano (yogures, budín, scones,
+  galletas, barritas y queso con membrillo también son snack; la fainá, también merienda; el hummus, también snack). La
+  migración clasifica las que ya están sembradas, por su código; una base nueva lo recibe de la semilla. La lista para que
+  Dirección la revise: `clasificacion.csv` (fuera del repo). Una copia del recetario nace con el tipo de su origen.
+- **Las recetas propias** quedan «Sin indicar» hasta que el profesional las edite: el editor de recetas suma el campo
+  (chips, varios a la vez). No se tocó ninguna receta propia.
+- **Los filtros en la API** (API-REC-02 y API-RCT-01), para que la lista pagine bien: `q`, `mealType` (alguno de los
+  tipos; `UNSPECIFIED` suma los «Sin indicar»), `containsFood` y `withoutFood` (un elemento del catálogo entre los
+  ingredientes de la versión vigente), `minProteinG`, `minKcal` y `maxKcal` (de una porción, del cálculo guardado: sin el
+  dato, no entra) y `sort` (`use`: las que más personas tienen en la versión vigente de su plan con ese profesional,
+  primero; desempata como la lista de siempre: el recetario por nombre, las propias la más reciente). El nombre se busca
+  por palabras, en cualquier orden y sin tildes («arroz pollo»). Los usos se calculan una sola vez por consulta (un CTE
+  sobre la versión efectiva de cada plan): medido en la base del recorrido, 0,4 ms contra 16 ms de la subconsulta por receta
+  sobre todas las versiones, que además crecía con cada versión. Con algún filtro, el cursor es de posición, como el del
+  recetario. Lo que no se entiende es 400 con la ruta del parámetro.
+- **En la web:** el cajón «Opción de receta» del editor del plan muestra los filtros arriba de la lista, para «Tus
+  recetas» y para el Recetario de BE: chips para el tipo, un buscador del catálogo para «Contiene» y «Sin», campos con su
+  unidad para la proteína y las calorías (en «Más filtros», plegado), y «Las que más usás, primero», marcado de entrada. El
+  tipo arranca con el de la comida, por su nombre y con la regla de «Sugerido por el nombre de cada comida» (Desayuno y
+  Merienda, Almuerzo y Cena, Colación, Postre); se quita con un toque. Un rango al revés se dice y no se pide. Solo cuenta
+  la respuesta del último pedido.
+- **Administración** marca el tipo en el alta y en cada versión de una receta del Recetario (API-RCT-07 y 08).
+
+**A ratificar por Dirección.**
+1. El tipo de comida fuera de la versión, en una clasificación que se reescribe.
+2. La clasificación de las 150 recetas del Recetario de BE (`clasificacion.csv`).
+3. «Las que más usa» = cuántas personas tienen la receta en la versión vigente de su plan con ese profesional.
+4. El tipo con que arranca el filtro, por el nombre de la comida.
+5. El buscador de «Mis recetas» y la vista del Recetario en `/pro/recipes` todavía no muestran los filtros (comparten la
+   lectura, no la pieza): queda para después.

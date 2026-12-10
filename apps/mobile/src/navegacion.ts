@@ -92,7 +92,7 @@ export type Ruta =
   | { readonly nombre: 'mis-habitos'; readonly desde?: Ruta }
   // DL-209: «Tus últimos 14 días» del registro diario (pasos, peso y sueño), desde la tarjeta «Hoy» de Inicio.
   | { readonly nombre: 'mi-registro-diario'; readonly desde?: Ruta }
-  // DL-235 (a ratificar): «Fotos de chequeo», desde «Mi evolución». Solo con la función prendida en la API.
+  // DL-235 (ratificada por Dirección el 2026-12-10): «Fotos de chequeo», desde «Mi evolución». Solo con la función prendida en la API.
   | { readonly nombre: 'fotos-de-chequeo'; readonly desde?: Ruta }
   // WP-ENTRENAMIENTO-SERIES: la sesión enfocada. `sesion` es la de «Hoy» (API-TRN-14), que se muestra mientras llega
   // API-SER-02; `modo` dice si lleva cronómetros (hoy) o no (otro día: el pasado no se cronometra).

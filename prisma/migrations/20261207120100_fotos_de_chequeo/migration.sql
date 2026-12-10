@@ -1,4 +1,4 @@
--- DL-235 (a ratificar; Dirección aprobó la función el 2026-12-07 para la defensa del 18/12): las fotos de chequeo.
+-- DL-235 (ratificada por Dirección el 2026-12-10; la función, aprobada el 2026-12-07 para la defensa del 18/12): las fotos de chequeo.
 -- Migración aditiva: dos enumeraciones y tres tablas nuevas, un CHECK nuevo sobre `medio` y la versión de texto del permiso;
 -- no cambia nada que ya exista.
 -- - `chequeo_corporal`: un chequeo de la persona, con su fecha. Solo se agrega; borrarlo deja la fila con su momento de
@@ -18,18 +18,18 @@
 --   - una foto es un medio FOTO_DE_CHEQUEO, disponible al agregarla, de la misma persona que el chequeo, y una sola vez;
 --   - el permiso lo da y lo retira la persona, a un profesional con quien tiene un vínculo; las versiones de un par van de a
 --     una, sin huecos ni bifurcaciones, y la ACTIVA acepta una versión del texto de su tipo, con su hash.
--- Datos sintéticos en `test`. Con personas reales, después de la ratificación de Dirección y de la revisión legal: el texto
--- es una propuesta (VERSIONES_PROPUESTAS) y la función sale apagada (`BE_FOTOS_DE_CHEQUEO`).
+-- Datos sintéticos en `test`. Con personas reales, después de la revisión legal (Dirección lo ratificó el 2026-12-10): el
+-- texto es una propuesta (VERSIONES_PROPUESTAS) y la función sale apagada (`BE_FOTOS_DE_CHEQUEO`).
 
 -- 1. La versión de texto del permiso, generada desde @be/domain (`node scripts/generar-sql-catalogo-de-textos.cjs --ids
---    fotos-de-chequeo-2026-12-propuesta`). La ratificada entra como sucesora, con otro id, y no hereda aceptaciones
+--    fotos-de-chequeo-2026-12-propuesta`). La validada entra como sucesora, con otro id, y no hereda aceptaciones
 --    (09 §31.2.6).
 -- Catálogo de textos versionados (08 §12.2; DEUDA_LEGAJO DL-028). Generado desde @be/domain.
 INSERT INTO "version_de_texto" ("id", "tipo", "titulo", "finalidad", "texto", "hash", "vigente_desde") VALUES ('fotos-de-chequeo-2026-12-propuesta', 'FOTOS_DE_CHEQUEO_COMPARTIDAS', $be_texto$Compartir mis fotos de chequeo con un profesional$be_texto$, 'COMPARTIR_FOTOS_DE_CHEQUEO_CON_UN_PROFESIONAL', $be_texto$Compartir mis fotos de chequeo con un profesional — versión propuesta 2026-12
 
 Texto de demostración para el trabajo final BE. No es un texto legal ni se aplica a datos reales.
 
-Texto propuesto, pendiente de validación jurídica y a ratificar por Dirección.
+Texto propuesto, pendiente de validación jurídica.
 
 Qué compartís: tus fotos de chequeo, las que sacás o subís en «Fotos de chequeo» (de frente, de perfil y de espalda), con la fecha de cada chequeo. Son imágenes de tu cuerpo: por eso este permiso va aparte de todo lo demás y nunca viene marcado.
 
@@ -41,7 +41,7 @@ Cómo se cuidan: se guardan en privado. Cada vez que tu profesional abre una fot
 
 Podés dejar de compartirlas cuando quieras, desde «Quién ve qué»: tu profesional deja de verlas en ese momento. También podés borrar una foto o un chequeo entero: se borra el archivo de verdad, y donde tu profesional la había usado queda «foto retirada». Dejar de compartir o borrar no deshace lo que tu profesional ya vio. Si cerrás tu cuenta, tus fotos se borran.
 
-Aceptar esta versión no acepta versiones futuras.$be_texto$, '724edf772920413596a96e472d17d8dc049dc2a3ff7d41f63200665cee9f7fbd', '2026-12-07T00:00:00.000Z');
+Aceptar esta versión no acepta versiones futuras.$be_texto$, 'e571b167a7d9fad290395ac83c51004438405ec66a0157863bc0de45eab497da', '2026-12-07T00:00:00.000Z');
 
 -- 2. Las enumeraciones, las tablas, los índices y las claves foráneas, generados desde prisma/schema.prisma con
 --    `prisma migrate diff`.

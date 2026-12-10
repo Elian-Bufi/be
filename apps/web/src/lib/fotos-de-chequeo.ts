@@ -1,5 +1,5 @@
 /**
- * DL-235 (a ratificar) · las fotos de chequeo en el website del profesional: la lectura de lo que puede comparar
+ * DL-235 (ratificada por Dirección el 2026-12-10) · las fotos de chequeo en el website del profesional: la lectura de lo que puede comparar
  * (API-FCH-05) y las fotos que mira (API-FCH-06), con lo que ya se cargó guardado hasta que vence su ruta firmada.
  *
  * La parte pura (`chequeosParaElComparador`, `fotosQueFaltan`, `fotosDeLaRespuesta`) no depende de React: la prueba

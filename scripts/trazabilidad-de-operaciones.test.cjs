@@ -82,10 +82,10 @@ FAMILIAS_DE_BE.CTX = 'DL-179';
 FAMILIAS_DE_BE.ALI = 'DL-180';
 /**
  * Los sufijos de BE sobre un ID del 09: una variante de esa operación (la lista propia, lo propio, por período, la
- * búsqueda con el texto en el cuerpo, DL-127, la reanudación de la sesión del website, DL-147, y la evidencia resuelta
- * de una revisión, DL-154).
+ * búsqueda con el texto en el cuerpo, DL-127, la reanudación de la sesión del website, DL-147, la evidencia resuelta
+ * de una revisión, DL-154, y la renovación de la sesión de la APK, DL-229).
  */
-const SUFIJOS_DE_BE = ['LISTA', 'PROPIA', 'PERIODO', 'BUSQUEDA', 'REANUDACION', 'EVIDENCIA', 'DESCARGA'];
+const SUFIJOS_DE_BE = ['LISTA', 'PROPIA', 'PERIODO', 'BUSQUEDA', 'REANUDACION', 'EVIDENCIA', 'DESCARGA', 'RENOVACION'];
 /**
  * Las operaciones que el 09 define fuera del inventario P0, con su ruta, y que BE implementa tal cual, cada una con la DL
  * que la trae: los derechos del titular y la exportación propia (09 v0.12 §14 y §15; UF-06 de WP-USO-FINAL, DL-169). La
@@ -234,6 +234,11 @@ test('DL-219 · la familia FPF son las cuatro operaciones de la foto de perfil, 
  */
 FAMILIAS_DE_BE.DIA = 'DL-209';
 /**
+ * INF (DL-236, WP-INFORME-REVISION; pedido de Dirección del 2026-12-07): el informe de revisión (el interruptor, el borrador,
+ * la corrección y la lectura para las salidas). Registrarlo va con la revisión (API-NUT-18 y API-TRN-22). El 09 no la tiene.
+ */
+FAMILIAS_DE_BE.INF = 'DL-236';
+/**
  * SPR (DL-210, pedido de Dirección del 2026-12-02): el pedido para ser profesional, desde la cuenta, y su resolución por
  * Administración (incorporar desde el pedido, con la lógica de API-ADM-14, o no habilitarlo). El 09 no la tiene, y no es ADM
  * (que administra profesionales ya registrados) ni RGT (los derechos del titular). Se declara aparte para que se integre
@@ -259,7 +264,7 @@ test('DL-210 · la familia SPR son las siete operaciones del pedido para ser pro
 });
 
 /**
- * FCH (DL-235, a ratificar; pedido de Dirección del 2026-12-07): las fotos de chequeo de la persona (frente, perfil y
+ * FCH (DL-235, ratificada por Dirección el 2026-12-10; pedido de Dirección del 2026-12-07): las fotos de chequeo de la persona (frente, perfil y
  * espalda), agrupadas por fecha, borrables, y lo que ve el profesional con el permiso propio de las fotos. Subirlas es MED
  * (API-MED-01 y 02, con su finalidad nueva); el permiso se da y se retira por CMP. El 09 no la tiene. Se declara aparte
  * para que se integre sin pisar a otra familia en paralelo.
