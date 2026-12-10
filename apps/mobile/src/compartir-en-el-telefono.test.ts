@@ -234,6 +234,22 @@ describe('TEST-CMP-047 · las pantallas: la única al aceptar, la tarjeta de Ini
   });
 });
 
+describe('TEST-PVJ-041 · revisión del PR 396: las fotos de tus comidas se dan y se retiran en «Quién ve qué»', () => {
+  test('su interruptor, con su rótulo, debajo de su profesional; sin su área, dice por qué', () => {
+    // Mutación: dejar las fotos de tus comidas fuera de interruptoresDe la pone en rojo.
+    const evi = { kind: 'VISUAL_EVIDENCE' as const, key: `VISUAL_EVIDENCE:${VINCULO}`, ...base, preselected: false, textId: 'evi', relationshipId: VINCULO, professional: PAZ, scope: { code: 'NUTRICION' as const, label: 'Nutrición' } };
+    const p = { ...propuesta(), items: [...propuesta().items, evi as Cosa] };
+    const [i] = interruptoresDe(p, PAZ.identityId, dia).filter((x) => x.cosa.kind === 'VISUAL_EVIDENCE');
+    expect(i?.rotulo).toBe(C.interruptorDeEvidencia);
+    expect(i?.habilitado).toBe(false); // su área todavía no está dada
+    expect(i?.porQueNo).toBe(C.pideElB2('Lic. Sofía Paz'));
+    const dada = { ...p, items: p.items.map((c) => (c.key === evi.key ? { ...c, given: true, offered: false, since: '2026-12-10T12:00:00.000Z' } : c)) };
+    const [prendido] = interruptoresDe(dada, PAZ.identityId, dia).filter((x) => x.cosa.kind === 'VISUAL_EVIDENCE');
+    expect([prendido?.prendido, prendido?.habilitado]).toEqual([true, true]); // retirar siempre se puede
+    expect(interruptoresDe(p, RUIZ.identityId, dia).some((x) => x.cosa.kind === 'VISUAL_EVIDENCE')).toBe(false);
+  });
+});
+
 describe('TEST-PVJ-040 · DL-239: lo que no se comparte, a la vista con lo que pasa sin cada cosa, y el aviso de «Ahora no»', () => {
   const leerArchivo = (archivo: string) => readFileSync(join(__dirname, archivo), 'utf8');
   test('desmarcada, «Sin esto…»; sin poder marcarse, por qué; marcada, nada', () => {

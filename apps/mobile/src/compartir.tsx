@@ -298,14 +298,17 @@ export function LoQueVeDeOtrasAreas({ token, propuesta, profesionalId, nombre, a
     cambio.limpiar();
     setAbierto(null);
   };
-  // DL-235: las fotos de chequeo van con su propio rótulo: no son «de tus otras áreas», y su permiso va aparte.
-  const deOtrasAreas = interruptores.filter((i) => i.cosa.kind !== 'CHECK_IN_PHOTOS');
+  // DL-235: las fotos de chequeo van con su propio rótulo: no son «de tus otras áreas», y su permiso va aparte. DL-239:
+  // las fotos de tus comidas, igual (se retiran acá, como todo lo demás).
+  const deOtrasAreas = interruptores.filter((i) => i.cosa.kind !== 'CHECK_IN_PHOTOS' && i.cosa.kind !== 'VISUAL_EVIDENCE');
   const deFotos = interruptores.filter((i) => i.cosa.kind === 'CHECK_IN_PHOTOS');
+  const deComidas = interruptores.filter((i) => i.cosa.kind === 'VISUAL_EVIDENCE');
   return (
     <View style={estilos.bloque}>
       {[
         { rotulo: C.queVeDeOtrasAreas, lista: deOtrasAreas },
         { rotulo: C.interruptorDeFotos, lista: deFotos },
+        { rotulo: C.interruptorDeEvidencia, lista: deComidas },
       ].map(({ rotulo, lista }) =>
         lista.length === 0 ? null : (
           <View key={rotulo} style={estilos.lista}>

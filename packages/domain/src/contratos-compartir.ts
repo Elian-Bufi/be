@@ -21,7 +21,7 @@ import { AlcanceSchema, ResumenDeActorSchema, ResumenDeAlcanceSchema } from './c
 export const TipoDeLoQueSeComparteSchema = z.enum(TIPOS_DE_LO_QUE_SE_COMPARTE);
 /** La clave de una cosa que se comparte, como la da API-CMP-01. */
 export const ClaveDeLoQueSeComparteSchema = z.string().regex(FORMA_DE_LA_CLAVE);
-/** Las que se retiran con API-CMP-03: lo de un área con un profesional y los hábitos con uno. */
+/** Las que se retiran con API-CMP-03: lo de un área con un profesional, los hábitos o las fotos de chequeo con uno y, DL-239, las fotos de tus comidas de un componente de Nutrición. */
 export const ClaveQueSeRetiraSchema = z.string().regex(FORMA_DE_LA_CLAVE_QUE_SE_RETIRA);
 /** La versión de lo que se vio: opaca. */
 export const VersionDeLoQueSeComparteSchema = z.string().regex(/^p[0-9a-z]{1,16}$/);

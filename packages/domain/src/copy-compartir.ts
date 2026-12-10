@@ -83,7 +83,7 @@ export const COPY_COMPARTIR = {
      * El lugar real (corrección de la revisión del PR 396): «Quién ve qué» no cambia ni el A3 ni el B2. El A3 está en
      * Privacidad; el B2, en el vínculo, que vuelve a abrir esta misma pantalla. El aviso suma un botón que la abre.
      */
-    camino: 'Lo podés compartir cuando quieras: lo de su área, desde el vínculo con tu profesional, y tu consentimiento de datos de salud, desde Privacidad, en tu Perfil.',
+    camino: 'Lo podés compartir cuando quieras desde esta misma pantalla, que también se abre desde el vínculo con tu profesional.',
     /** El botón del aviso: abre esta misma pantalla de permisos para ese vínculo. */
     compartirLoQueFalta: 'Compartir lo que falta',
   },
@@ -123,6 +123,8 @@ export const COPY_COMPARTIR = {
   interruptorDeHabitos: 'Tus hábitos',
   /** DL-235. */
   interruptorDeFotos: 'Tus fotos de chequeo',
+  /** DL-239: las fotos de tus comidas, que también se retiran desde «Quién ve qué». */
+  interruptorDeEvidencia: 'Las fotos de tus comidas',
   loVe: (dia: string) => `Lo ve desde el ${dia}`,
   noLoVe: 'No lo ve',
   retirando: 'Dejando de compartir…',
@@ -156,7 +158,7 @@ export function textosDeCompartir(): readonly string[] {
     C.elegir, C.ahoraNo, C.nadaElegido, C.compartiendo, C.linea.HEALTH_DATA, C.linea.HABITS('Lic. Sofía Paz'), C.desde('3/11/2026'), C.pideElA3,
     C.interruptorParaLeer('Tus hábitos, para Lic. Sofía Paz.', true), C.interruptorParaLeer('Tus hábitos, para Lic. Sofía Paz.', false), C.sugerenciaDelInterruptor(true), C.sugerenciaDelInterruptor(false),
     C.listo, C.listoDetalle, C.irAQuienVeQue, C.verVinculo, C.cambioAntes, C.actualizar, C.noSePudo, C.vinculoNoAceptado, C.nadaPendiente,
-    ...Object.values(C.tarjeta), C.queVeDeOtrasAreas, C.interruptorDeHabitos, C.interruptorDeFotos, C.linea.CHECK_IN_PHOTOS('Lic. Sofía Paz'), C.loVe('3/11/2026'), C.noLoVe, C.retirando,
+    ...Object.values(C.tarjeta), C.queVeDeOtrasAreas, C.interruptorDeHabitos, C.interruptorDeFotos, C.interruptorDeEvidencia, C.linea.CHECK_IN_PHOTOS('Lic. Sofía Paz'), C.loVe('3/11/2026'), C.noLoVe, C.retirando,
     // DL-239.
     C.linea.VISUAL_EVIDENCE('Lic. Sofía Paz'), C.sinEsto.HEALTH_DATA, C.sinEsto.HABITS('Lic. Sofía Paz'), C.sinEsto.CHECK_IN_PHOTOS('Lic. Sofía Paz'), C.sinEsto.VISUAL_EVIDENCE('Lic. Sofía Paz'),
     C.loQueNoCompartis, C.sinTrabajar.titulo('Lic. Sofía Paz'), C.sinTrabajar.titulo(null), C.sinTrabajar.faltaLaSalud, C.sinTrabajar.faltaElArea('Nutrición y Entrenamiento'), C.sinTrabajar.camino, C.sinTrabajar.compartirLoQueFalta,
