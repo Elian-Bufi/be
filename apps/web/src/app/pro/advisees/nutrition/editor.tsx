@@ -37,8 +37,6 @@
  * - Quitar un día tipo, una comida o una opción con contenido pregunta, con lo que se va (`quitar-con-contenido.ts`);
  *   «Cancelar» no toca nada. Sin contenido, se quita en el acto, como antes.
  */
-import { FiltrosDeRecetas } from '../../recipes/filtros-de-recetas';
-import { claveDeLaConsulta, cuantosFiltros, filtrosDeLaComida, FILTROS_VACIOS, parametrosDeLosFiltros, type FiltrosElegidos } from '../../recipes/filtros-de-recetas-reglas';
 import {
   COPY_DE_ACTIVAR_EL_PLAN,
   COPY_DESCARTAR_LA_VERSION,
@@ -47,7 +45,6 @@ import {
   COPY_DEL_PLAN,
   COPY_HABITUALES,
   COPY_PLANTILLAS,
-  COPY_RECETARIO,
   COPY_RECETAS,
   PROBLEMA_DEL_EDITOR,
   avisoDeLoQueNoDejaGuardar,
@@ -58,7 +55,6 @@ import {
   loQueNoDejaGuardar,
   lugarDelProblema,
   motivoSinGuardarAhora,
-  nutrienteParaMostrar,
   pedidoDeComidasDelEditor,
   pedidoDeLaPosicion,
   posicionPedida,
@@ -66,22 +62,19 @@ import {
   ubicacionDelProblema,
   type DetalleDelFallo,
   type Receta,
-  type Rango as RangoIndicado,
   type ValidationIssue,
   type VersionDeObjetivo,
   type VersionDePlan,
   type EstimacionDeLasOpcionesResponse,
   RECORRIDO_DEL_EDITOR_DE_NUTRICION,
 } from '@be/domain';
-import { Enlace } from '../../../../components/enlace';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAntesDeSalir } from '../../../../components/salida-segura';
 import { AvisoFlotante } from '../../../../components/ayuda';
-import { Cajon } from '../../../../components/cajon';
 import { CampoDeNombre } from '../../../../components/campo-de-nombre';
 import { Cargando, ErrorConReintento } from '../../../../components/estados';
-import { Aviso, Campo } from '../../../../components/formulario';
+import { Aviso } from '../../../../components/formulario';
 import { Icono } from '../../../../components/icono';
 import { MenuDeAcciones } from '../../../../components/menu-de-acciones';
 import { api } from '../../../../lib/api';
@@ -99,11 +92,11 @@ import { CuadroEnfocado } from '../../../../components/cuadro-enfocado';
 import { COPY_ESTACION as CE } from '../estacion/estacion';
 import { COPY_RANGOS, itemsParaElTotal, nombreDeLaComida, nombreDelDiaTipo, rangosDelDia, type ComposicionConocida } from './rangos';
 import { alQuitarElDia, alQuitarLaComida, alQuitarLaOpcion, COPY_QUITAR } from './quitar-con-contenido';
-import { adaptadaEnPantalla, agregarLaReceta, conLaPorcionArmada, COPY_RECETA_EN_EL_PLAN, COPY_RECETA_NUEVA, OPCION_INICIAL, opcionDeVueltaALaReceta, opcionesConLaReceta, opcionesQueSiguen, type LugarDeLaReceta } from './receta-en-el-plan';
+import { adaptadaEnPantalla, agregarLaReceta, conLaPorcionArmada, COPY_RECETA_EN_EL_PLAN, COPY_RECETA_NUEVA, OPCION_INICIAL, opcionDeVueltaALaReceta, opcionesQueSiguen, type LugarDeLaReceta } from './receta-en-el-plan';
 import { EditorDeReceta } from '../../recipes/editor-de-receta';
 import { pasoDeLaFotoTrasCrear, type ImagenAlCrear, type ImagenPendiente } from '../../recipes/cargar-la-imagen';
 import { AvisoDeLaImagenSinCargar, ImagenDeReceta } from '../../recipes/imagen-de-receta';
-import { ImagenEnElCajon, RecetarioEnElCajon } from '../../recipes/receta-en-el-cajon';
+import { ImagenEnElCajon } from '../../recipes/receta-en-el-cajon';
 import { ImagenGuardada } from '../../recipes/imagen-de-receta';
 import { imagenDeLaCabecera, recetasDelPlan, useImagenesDeLasRecetas } from './imagenes-de-las-recetas';
 import { GuardarComoReceta, type PedidoDeGuardarComoReceta } from './guardar-como-receta';
@@ -138,8 +131,6 @@ import { KcalDelObjetivo } from './suma-de-los-rangos';
 import { RepartoPorComida } from './propuesta-de-rangos-del-plan';
 import { BotonVerElRecorrido, RecorridoGuiado, useRecorridoGuiado } from '../../../../components/recorrido-guiado';
 import { RangosYTotales } from './rangos-y-totales';
-import { FranjasDeLaComida } from './franjas-de-la-comida';
-import { COPY_FRANJAS, primeroLasQueEntran, recetaFrenteAlRango } from './franjas-por-comida';
 import { useNumeroDelObjetivo } from './numero-del-objetivo';
 import { COPY_VERSION_DEL_OBJETIVO } from './version-del-objetivo';
 import { opcionAlGuardar, subtituloDelCuadro, tituloDelCuadro } from './opcion-en-un-cuadro';
@@ -149,7 +140,8 @@ import { ComidaDelEditor, type ComidaEnEdicion, type Estructura, type RecetaDelE
 import { DialogoGuardarComidaHabitual, InsertarComidaHabitual, useAlimentosHabituales, useComidasHabituales } from './habituales';
 import { NoDisponible, useNutricion } from './nutricion';
 import { claveEnLasBarras, enLasBarrasDeLaComida, sePuedeMostrarEnLasBarras, useOpcionesEnLasBarras } from './opciones-en-las-barras';
-import { COPY_ELEGIR_RECETA, PAGINAS_DE_RECETAS, RECETAS_POR_PAGINA } from './recetas-para-elegir';
+import { PanelDeRecetas } from './panel-de-recetas';
+import { deshacerLaReceta, sumarLaReceta } from './panel-de-recetas-reglas';
 import { DialogoGuardarPlantillaNutricional, NotaDeOrigenNutricional } from './plantillas';
 
 /** El contrato admite hasta siete días tipo en un plan. */
@@ -1701,39 +1693,50 @@ export function EditorDeBorrador({
         onCerrar={() => setAgregando(null)}
       />
 
-      {/* Las recetas, en el mismo cajón que los alimentos: no hay un diálogo encima de otro. */}
-      <Cajon abierto={eligiendoReceta !== null} titulo={COPY_RECETAS.agregarComoOpcion} sobretitulo={comidaDeLaReceta ? comidaDeLaReceta.label.trim() || `Comida ${(eligiendoReceta?.j ?? 0) + 1}` : null} onCerrar={() => setEligiendoReceta(null)}>
-        <ElegirReceta
-          comida={comidaDeLaReceta && eligiendoReceta ? nombreDeLaComida(comidaDeLaReceta, eligiendoReceta.j) : ''}
-          rango={eligiendoReceta && comidaDeLaReceta ? rangoIndicadoDe(rangosIndicados.estado, estructura[eligiendoReceta.i]?.dayTypeId, comidaDeLaReceta.mealId) : null}
-          alCrearNueva={() => {
-            if (!eligiendoReceta) return;
-            const { i: di, j } = eligiendoReceta;
-            const m = estructura[di]?.meals[j];
-            if (!m) return;
-            // El cajón se cierra y se abre el cuadro de la receta: nunca uno encima del otro (§2.3).
-            setEligiendoReceta(null);
-            setRecetaNueva({ i: di, j, mealId: m.mealId ?? null, label: m.label, nombre: nombreDeLaComida(m, j) });
-          }}
-          onElegir={(receta) => {
-            if (!eligiendoReceta) return;
-            const { i: di, j } = eligiendoReceta;
-            const opciones = estructura[di]?.meals[j]?.options;
-            if (!opciones) return;
-            // ED-33: la opción inicial sin tocar de una comida nueva se reemplaza; si no, la receta va al final.
-            const { k: nueva } = opcionesConLaReceta(opciones, receta);
-            setRecetas((x) => ({
-              ...x,
-              [receta.recipeVersionId]: { recipeId: receta.recipeId, recipeVersionId: receta.recipeVersionId, versionNumber: receta.versionNumber, name: receta.name, servings: receta.servings },
-            }));
-            // La foto, enseguida: la receta elegida (propia o del Recetario de BE) ya trae su imagen con las rutas firmadas.
-            imagenes.actualizar(receta);
-            cambiar((x) => ((x[di]!.meals[j]!.options = opcionesConLaReceta(x[di]!.meals[j]!.options, receta).opciones), x));
-            setPestanas((p) => ({ ...p, [`${di}-${j}`]: nueva }));
-            setEligiendoReceta(null);
-          }}
-        />
-      </Cajon>
+      {/* Pedido del 10/12: las recetas, en un cuadro grande con los filtros en una columna y una grilla de tarjetas. Se suman
+          varias sin cerrar; cada una entra como opción de la comida al tocar «Agregar», y «Deshacer» la saca. */}
+      <PanelDeRecetas
+        abierto={eligiendoReceta !== null}
+        comida={comidaDeLaReceta && eligiendoReceta ? nombreDeLaComida(comidaDeLaReceta, eligiendoReceta.j) : ''}
+        dia={eligiendoReceta && estructura[eligiendoReceta.i] ? nombreDelDiaTipo(estructura[eligiendoReceta.i]!, eligiendoReceta.i) : ''}
+        opciones={comidaDeLaReceta?.options ?? []}
+        rango={eligiendoReceta && comidaDeLaReceta ? rangoIndicadoDe(rangosIndicados.estado, estructura[eligiendoReceta.i]?.dayTypeId, comidaDeLaReceta.mealId) : null}
+        alCrearNueva={() => {
+          if (!eligiendoReceta) return;
+          const { i: di, j } = eligiendoReceta;
+          const m = estructura[di]?.meals[j];
+          if (!m) return;
+          // El panel se cierra y se abre el cuadro de la receta: nunca uno encima del otro (§2.3).
+          setEligiendoReceta(null);
+          setRecetaNueva({ i: di, j, mealId: m.mealId ?? null, label: m.label, nombre: nombreDeLaComida(m, j) });
+        }}
+        alAgregar={(receta) => {
+          if (!eligiendoReceta) return null;
+          const { i: di, j } = eligiendoReceta;
+          const opciones = estructura[di]?.meals[j]?.options;
+          if (!opciones) return null;
+          // ED-33: la opción inicial sin tocar de una comida nueva se reemplaza; si no, la receta va al final.
+          const { k, agregada } = sumarLaReceta(opciones, receta);
+          setRecetas((x) => ({
+            ...x,
+            [receta.recipeVersionId]: { recipeId: receta.recipeId, recipeVersionId: receta.recipeVersionId, versionNumber: receta.versionNumber, name: receta.name, servings: receta.servings },
+          }));
+          // La foto, enseguida: la receta elegida (propia o del Recetario de BE) ya trae su imagen con las rutas firmadas.
+          imagenes.actualizar(receta);
+          cambiar((x) => ((x[di]!.meals[j]!.options = sumarLaReceta(x[di]!.meals[j]!.options, receta).opciones), x));
+          setPestanas((p) => ({ ...p, [`${di}-${j}`]: k }));
+          return agregada;
+        }}
+        alDeshacer={(a) => {
+          if (!eligiendoReceta) return;
+          const { i: di, j } = eligiendoReceta;
+          const opciones = estructura[di]?.meals[j]?.options;
+          if (!opciones) return;
+          cambiar((x) => ((x[di]!.meals[j]!.options = deshacerLaReceta(x[di]!.meals[j]!.options, a)), x));
+          setPestanas((p) => ({ ...p, [`${di}-${j}`]: Math.max(0, deshacerLaReceta(opciones, a).length - 1) }));
+        }}
+        onCerrar={() => setEligiendoReceta(null)}
+      />
 
       {/* ED-32: la receta nueva, en un cuadro grande, sin salir del plan; dos salidas y, si el agregado no se pudo, el
           reintento con la misma versión. */}
@@ -1974,193 +1977,3 @@ function PanelDeNutricion({
 
 /** Una cosa por corregir o por completar, con el camino a su lugar. */
 type ParaCorregir = { readonly texto: string; readonly ir: (() => void) | null };
-
-/**
- * La lista de recetas propias, para sumar una como opción de una comida (DL-119). Va dentro de un cajón. Desde TB-48,
- * con un buscador: lee todas las propias de a 50 al abrir el cajón y las filtra por su nombre mientras se escribe
- * (`recetas-para-elegir.ts`). API-REC-02 no busca por texto, así que no le pide nada nuevo.
- *
- * RP-20 (C): cada receta dice, por kcal, P, C y G, dónde queda una porción frente al rango indicado de la comida, y se
- * pueden ver primero las que entran. La porción ya viene calculada en la lista (`calculation.perServing`): no se pide
- * nada por receta.
- *
- * DL-191 (REC-04 y REC-05): cada receta propia muestra su miniatura y deja cargar o cambiar su imagen ahí mismo
- * (`ImagenEnElCajon`), y una segunda pestaña ofrece el Recetario de BE (`RecetarioEnElCajon`): agregarla tal cual o
- * copiarla a Mis recetas. La búsqueda y el orden frente al rango valen para las dos.
- */
-function ElegirReceta({ comida, rango, onElegir, alCrearNueva }: { comida: string; rango: RangoIndicado | null; onElegir: (r: Receta) => void; alCrearNueva: () => void }) {
-  const { token, sesionPerdida } = useNutricion();
-  const [estado, setEstado] = useState<{ tipo: 'cargando' } | { tipo: 'error'; texto: string } | { tipo: 'lista'; recetas: readonly Receta[]; mas: string | null }>({ tipo: 'cargando' });
-  const [texto, setTexto] = useState('');
-  const [primeroLasQueEntranEnElRango, setPrimeroLasQueEntran] = useState(false);
-  const [origen, setOrigen] = useState<'propias' | 'recetario'>('propias');
-  // DL-238: los filtros (el tipo de comida, lo que contiene o no, la proteína y las calorías por porción) y el orden por uso,
-  // resueltos en la API. El texto se manda con una pausa, para no pedir una lista por letra.
-  // El tipo arranca con el de la comida, por su nombre (Desayuno → Desayuno o merienda, Colación → Snack…); se quita con un toque.
-  const [filtros, setFiltros] = useState<FiltrosElegidos>(() => filtrosDeLaComida(comida));
-  const [textoPedido, setTextoPedido] = useState('');
-  useEffect(() => {
-    const t = window.setTimeout(() => setTextoPedido(texto), 300);
-    return () => window.clearTimeout(t);
-  }, [texto]);
-  const parametros = useMemo(() => parametrosDeLosFiltros(filtros, textoPedido, origen === 'recetario' ? 'name' : 'recent'), [filtros, textoPedido, origen]);
-  const claveDeLaLista = claveDeLaConsulta(parametros);
-  /** La receta propia que cambió (su imagen) o que llegó (una copia del recetario), en la lista de «Tus recetas». */
-  const actualizar = (r: Receta) =>
-    setEstado((e) => (e.tipo === 'lista' ? { ...e, recetas: e.recetas.some((x) => x.recipeId === r.recipeId) ? e.recetas.map((x) => (x.recipeId === r.recipeId ? r : x)) : [r, ...e.recetas] } : e));
-  const frenteDe = (r: Receta) => {
-    const frente = recetaFrenteAlRango(r.calculation.perServing, rango, r.name);
-    return frente ? (
-      <div className="recetas-para-elegir__frente" data-receta-frente-al-rango>
-        <p className="nota" aria-hidden="true">
-          {COPY_FRANJAS.unaPorcionFrenteAlRangoDe(comida)}
-        </p>
-        <FranjasDeLaComida franjas={frente} comida={comida} variante="receta" />
-      </div>
-    ) : null;
-  };
-  const ordenar = (recetas: readonly Receta[]) => (primeroLasQueEntranEnElRango && rango ? primeroLasQueEntran(recetas, rango) : recetas);
-
-  /** Lee desde el cursor hasta el final, o hasta `PAGINAS_DE_RECETAS` páginas: lo que queda se ofrece con «Ver más». */
-  // Solo cuenta la respuesta del último pedido: una lectura vieja (otros filtros) no pisa a la nueva.
-  const ultimoPedido = useRef(0);
-  const cargar = useCallback(
-    async (cursor?: string) => {
-      const este = ++ultimoPedido.current;
-      const leidas: Receta[] = [];
-      let siguiente = cursor;
-      for (let pagina = 0; pagina < PAGINAS_DE_RECETAS; pagina++) {
-        const r = await api.listarRecetas(token, { limit: String(RECETAS_POR_PAGINA), ...(origen === 'propias' ? parametros : {}), ...(siguiente ? { cursor: siguiente } : {}) });
-        if (este !== ultimoPedido.current || sesionPerdida(r)) return;
-        if (!r.ok) return setEstado({ tipo: 'error', texto: r.tipo === 'API' && r.codigo === 'ACTION_FORBIDDEN' ? COPY_RECETAS.soloNutricion : mensajeDeFallo(r) });
-        leidas.push(...r.datos.data);
-        siguiente = r.datos.page.hasMore ? (r.datos.page.nextCursor ?? undefined) : undefined;
-        if (!siguiente) break;
-      }
-      if (este !== ultimoPedido.current) return;
-      setEstado((e) => ({ tipo: 'lista', recetas: cursor && e.tipo === 'lista' ? [...e.recetas, ...leidas] : leidas, mas: siguiente ?? null }));
-    },
-    // La lista se vuelve a leer cuando cambia lo que se pide (`claveDeLaLista`), no con cada objeto nuevo.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [token, sesionPerdida, origen === 'propias' ? claveDeLaLista : ''],
-  );
-  useEffect(() => {
-    // Con la pestaña del recetario abierta, «Tus recetas» no se lee (se lee al volver).
-    if (origen === 'propias') void cargar();
-  }, [cargar, origen]);
-
-  // DL-238: la API ya filtró (el texto también): se muestran todas las que llegaron.
-  const visibles = estado.tipo === 'lista' ? estado.recetas : [];
-  // El orden no es un filtro: «con filtros» es algún filtro o un texto.
-  const conFiltros = cuantosFiltros(filtros) > 0 || textoPedido.trim() !== '';
-  // RP-20 (C): el orden, si se pide ver primero las que entran en el rango de la comida. Cuántas hay no cambia.
-  const enOrden = primeroLasQueEntranEnElRango && rango ? primeroLasQueEntran(visibles, rango) : visibles;
-  return (
-    <div className="recetas-para-elegir">
-      {/* ED-32: crear una receta sin salir del plan; entra como opción de esta comida. */}
-      <p>
-        <button type="button" className="boton boton--secundario" onClick={alCrearNueva} data-receta-nueva>
-          <Icono nombre="mas" tamano={18} />
-          {COPY_RECETA_NUEVA.recetaNueva}
-        </button>{' '}
-        <span className="nota">{COPY_RECETA_NUEVA.queEs}</span>
-      </p>
-      {/* DL-191: «Tus recetas» o el Recetario de BE. */}
-      <div className="selector-de-origen" role="group" aria-label="De dónde es la receta">
-        <button type="button" className={`boton boton--compacto ${origen === 'propias' ? 'boton--primario' : 'boton--secundario'}`} aria-pressed={origen === 'propias'} onClick={() => setOrigen('propias')} data-origen-propias>
-          Tus recetas
-        </button>
-        <button type="button" className={`boton boton--compacto ${origen === 'recetario' ? 'boton--primario' : 'boton--secundario'}`} aria-pressed={origen === 'recetario'} onClick={() => setOrigen('recetario')} data-origen-recetario>
-          {COPY_RECETARIO.recetarioDeBe}
-        </button>
-      </div>
-      <FiltrosDeRecetas valor={filtros} onCambiar={setFiltros} token={token} sesionPerdida={sesionPerdida} />
-      {origen === 'recetario' ? (
-        <>
-          <Campo id="buscar-receta-del-recetario" type="search" autoComplete="off" etiqueta={COPY_RECETARIO.buscar} ayuda={COPY_ELEGIR_RECETA.ayuda} value={texto} onChange={(e) => setTexto(e.target.value)} data-buscar-receta />
-          {rango ? (
-            <div className="campo recetas-para-elegir__orden">
-              <label>
-                <input type="checkbox" checked={primeroLasQueEntranEnElRango} onChange={(e) => setPrimeroLasQueEntran(e.target.checked)} /> {COPY_FRANJAS.primeroLasQueEntran(comida)}
-              </label>
-            </div>
-          ) : null}
-          <RecetarioEnElCajon token={token} sesionPerdida={sesionPerdida} texto={texto} parametros={parametros} orden={ordenar} extra={frenteDe} onElegir={onElegir} onCopiada={actualizar} />
-        </>
-      ) : null}
-      {origen === 'recetario' ? null : <>
-      {estado.tipo === 'cargando' ? <Cargando /> : null}
-      {estado.tipo === 'error' ? (
-        <Aviso tipo="error">
-          <p>{estado.texto}</p>
-        </Aviso>
-      ) : null}
-      {estado.tipo === 'lista' && estado.recetas.length === 0 && !conFiltros ? (
-        <p>
-          {COPY_RECETAS.sinRecetasParaElegir} <Enlace href="/pro/recipes">{COPY_RECETAS.irAMisRecetas}</Enlace>
-        </p>
-      ) : null}
-      {estado.tipo === 'lista' && (estado.recetas.length > 0 || conFiltros) ? (
-        <>
-          <Campo id="buscar-receta" type="search" autoComplete="off" etiqueta={COPY_ELEGIR_RECETA.buscar} ayuda={COPY_ELEGIR_RECETA.ayuda} value={texto} onChange={(e) => setTexto(e.target.value)} data-buscar-receta />
-          {/* Cuántas quedan se dice al escribir, sin mover el foco del buscador. */}
-          <p className="nota" role="status" data-cuantas-recetas>
-            {visibles.length === 0 ? (texto.trim() ? COPY_ELEGIR_RECETA.ninguna(texto) : COPY_ELEGIR_RECETA.ningunaConFiltros) : COPY_ELEGIR_RECETA.llegaron(visibles.length, estado.mas !== null)}
-          </p>
-          {visibles.length === 0 ? (
-            <button type="button" className="boton boton--discreto" onClick={() => (setTexto(''), setFiltros({ ...FILTROS_VACIOS, porUso: filtros.porUso }))}>
-              {COPY_ELEGIR_RECETA.borrar}
-            </button>
-          ) : null}
-          {/* RP-20 (C): ver primero las que entran en el rango de la comida; no esconde ninguna. */}
-          {rango ? (
-            <div className="campo recetas-para-elegir__orden">
-              <label>
-                <input type="checkbox" checked={primeroLasQueEntranEnElRango} onChange={(e) => setPrimeroLasQueEntran(e.target.checked)} data-primero-las-que-entran /> {COPY_FRANJAS.primeroLasQueEntran(comida)}
-              </label>
-            </div>
-          ) : comida ? (
-            <p className="nota">{COPY_FRANJAS.sinRangoParaComparar(comida)}</p>
-          ) : null}
-          <ul className="lista">
-            {enOrden.map((r) => {
-              const frente = recetaFrenteAlRango(r.calculation.perServing, rango, r.name);
-              return (
-                <li key={r.recipeId} className="lista__item receta-en-el-cajon" data-receta-para-elegir>
-                  <ImagenEnElCajon token={token} sesionPerdida={sesionPerdida} receta={r} onCambio={actualizar} />
-                  <div>
-                  <p className="lista__titulo">{r.name}</p>
-                  <p className="nota">
-                    {COPY_RECETAS.version(r.versionNumber)} · {COPY_RECETAS.porcionesYEnergia(r.servings, nutrienteParaMostrar(r.calculation.perServing.energyKcal, 'energyKcal'))}
-                  </p>
-                  {frente ? (
-                    <div className="recetas-para-elegir__frente" data-receta-frente-al-rango>
-                      {/* El lector oye esta frase al empezar la franja (`franjasEnPalabras`, variante «receta»): no dos veces. */}
-                      <p className="nota" aria-hidden="true">
-                        {COPY_FRANJAS.unaPorcionFrenteAlRangoDe(comida)}
-                      </p>
-                      <FranjasDeLaComida franjas={frente} comida={comida} variante="receta" />
-                    </div>
-                  ) : null}
-                  <button type="button" className="boton boton--discreto" onClick={() => onElegir(r)}>
-                    {COPY_RECETAS.agregarComoOpcion}: {r.name}
-                  </button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      ) : null}
-      {estado.tipo === 'lista' && estado.mas ? (
-        <>
-          {texto.trim() ? <p className="nota">{COPY_ELEGIR_RECETA.hayMas}</p> : null}
-          <button type="button" className="boton boton--secundario" onClick={() => void cargar(estado.mas ?? undefined)}>
-            Ver más
-          </button>
-        </>
-      ) : null}
-      </>}
-    </div>
-  );
-}

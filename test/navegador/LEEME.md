@@ -58,7 +58,8 @@ BE_RECORRIDOS_DATABASE_URL=postgresql://usuario:clave@localhost:5432/be_recorrid
 ```
 
 - **La base se declara siempre.** Tiene que ser local y llamarse `be_recorridos…`; si no, el script se detiene antes de hacer nada. Las migraciones se aplican ahí.
-- La API usa el puerto 3101 y el website, el 3100.
+- La API usa el puerto 3101 y el website, el 3100. Para correr dos tandas a la vez en la misma máquina, otros puertos:
+  `BE_RECORRIDOS_PUERTO_API` y `BE_RECORRIDOS_PUERTO_WEB` (y el website construido con `BE_API_BASE_URL` en ese puerto de la API).
 - `CHROME` indica el navegador. Por omisión, `/usr/bin/google-chrome` en Linux y el Chrome instalado en Windows.
 
 ## Lo que no cubren

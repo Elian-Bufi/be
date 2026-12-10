@@ -165557,6 +165557,11 @@
                                 "DRINK"
                               ]
                             }
+                          },
+                          "usedInPlans": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -165576,7 +165581,8 @@
                           "origin",
                           "copiedFrom",
                           "proposal",
-                          "mealTypes"
+                          "mealTypes",
+                          "usedInPlans"
                         ],
                         "additionalProperties": false
                       }
@@ -165605,11 +165611,17 @@
                         "hasMore"
                       ],
                       "additionalProperties": false
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
                     "data",
-                    "page"
+                    "page",
+                    "total"
                   ],
                   "additionalProperties": false
                 }
@@ -171342,6 +171354,11 @@
                                 "DRINK"
                               ]
                             }
+                          },
+                          "usedInPlans": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [
@@ -171361,7 +171378,8 @@
                           "origin",
                           "copiedFrom",
                           "proposal",
-                          "mealTypes"
+                          "mealTypes",
+                          "usedInPlans"
                         ],
                         "additionalProperties": false
                       }
@@ -171390,11 +171408,17 @@
                         "hasMore"
                       ],
                       "additionalProperties": false
+                    },
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
                     }
                   },
                   "required": [
                     "data",
-                    "page"
+                    "page",
+                    "total"
                   ],
                   "additionalProperties": false
                 }

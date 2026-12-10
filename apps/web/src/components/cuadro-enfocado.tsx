@@ -59,6 +59,8 @@ export function CuadroEnfocado({
   paso = null,
   className = '',
   ayuda = null,
+  accionesDeCabecera = null,
+  sinCancelar = false,
   onCerrar,
   children,
 }: {
@@ -90,6 +92,13 @@ export function CuadroEnfocado({
    * configura, con un ejemplo resuelto. Escape cierra la ayuda y no el cuadro.
    */
   ayuda?: { readonly nombre: string; readonly contenido: ReactNode } | null;
+  /** Lo que va en la cabecera antes de «Cerrar» (el panel de recetas: «Receta nueva»). */
+  accionesDeCabecera?: ReactNode;
+  /**
+   * Sin «Cancelar» junto al principal: cuando lo hecho en el cuadro ya se aplicó (el panel de recetas suma cada una al
+   * tocarla, y el principal solo vuelve), «Cancelar» haría creer que se deshace.
+   */
+  sinCancelar?: boolean;
   onCerrar: () => void;
   children?: ReactNode;
 }) {
@@ -177,10 +186,13 @@ export function CuadroEnfocado({
             ) : null}
           </div>
         </div>
-        <button type="button" className="boton boton--discreto cajon__cerrar" onClick={pedirCerrar} disabled={ocupado} data-pide-cerrar>
-          <Icono nombre="cerrar" tamano={18} />
-          {COPY_CUADRO_ENFOCADO.cerrar}
-        </button>
+        <div className="cuadro-enfocado__acciones-de-cabecera">
+          {accionesDeCabecera}
+          <button type="button" className="boton boton--discreto cajon__cerrar" onClick={pedirCerrar} disabled={ocupado} data-pide-cerrar>
+            <Icono nombre="cerrar" tamano={18} />
+            {COPY_CUADRO_ENFOCADO.cerrar}
+          </button>
+        </div>
       </div>
       <div className="cajon__cuerpo">{abierto ? children : null}</div>
       {abierto && preguntando ? (
@@ -206,9 +218,11 @@ export function CuadroEnfocado({
           {pie}
           {principal ? (
             <div className="acciones">
-              <button ref={cancelarRef} type="button" className="boton boton--discreto" onClick={pedirCerrar} disabled={ocupado} data-cancelar-del-cuadro data-pide-cerrar>
-                {COPY_CUADRO_ENFOCADO.cancelar}
-              </button>
+              {sinCancelar ? null : (
+                <button ref={cancelarRef} type="button" className="boton boton--discreto" onClick={pedirCerrar} disabled={ocupado} data-cancelar-del-cuadro data-pide-cerrar>
+                  {COPY_CUADRO_ENFOCADO.cancelar}
+                </button>
+              )}
               {principal.apagado ? (
                 <p id={`${id}-motivo`} className="nota dialogo__motivo">
                   {principal.apagado}

@@ -368,11 +368,11 @@ test('TB-48 · la receta como opción, con buscador: por su nombre, sin tildes, 
   // De a 50, el máximo que admite API-REC-02, y solo con las claves que admite (limit y cursor).
   const paginacion = readFileSync(new URL('../../api/src/http/paginacion.ts', import.meta.url), 'utf8');
   assert.equal(B.RECETAS_POR_PAGINA, Number(/LIMITE_MAXIMO = (\d+)/.exec(paginacion)[1]));
-  const editor = leer('nutrition/editor.tsx');
-  // DL-238: desde los filtros al elegir recetas, la API busca por el nombre (`q`) y filtra: el cajón muestra lo que llega.
-  assert.match(editor, /api\.listarRecetas\(token, \{ limit: String\(RECETAS_POR_PAGINA\), \.\.\.\(origen === 'propias' \? parametros : \{\}\), \.\.\.\(siguiente \? \{ cursor: siguiente \} : \{\}\) \}\)/);
-  assert.match(editor, /const visibles = estado\.tipo === 'lista' \? estado\.recetas : \[\];/);
-  assert.match(editor, /<p className="nota" role="status" data-cuantas-recetas>/);
+  // DL-238: la API busca por el nombre (`q`) y filtra: el panel de recetas (pedido del 10/12) muestra lo que llega.
+  const panel = leer('nutrition/panel-de-recetas.tsx');
+  assert.match(panel, /leer\(origen, \{ limit: String\(RECETAS_POR_PAGINA\), \.\.\.parametros, \.\.\.\(siguiente \? \{ cursor: siguiente \} : \{\}\) \}\)/);
+  assert.match(panel, /de === 'propias' \? api\.listarRecetas\(token, p\) : api\.recetarioDeBe\(token, p\)/);
+  assert.match(panel, /<p role="status" data-cuantas-recetas>/);
   const C = B.COPY_ELEGIR_RECETA;
   for (const t of [C.buscar, C.ayuda, C.cuantas(1, 1), C.cuantas(3, 3), C.cuantas(2, 9), C.ninguna(' pescado '), C.borrar, C.hayMas]) {
     assert.deepEqual(d.terminosProhibidosEn(t), [], t);

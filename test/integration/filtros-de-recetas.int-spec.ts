@@ -14,7 +14,8 @@ import { PrismaClient } from '@prisma/client';
 import { leerSemillaDelRecetario, sembrarRecetario } from '../../apps/api/src/nutricion/semilla-del-recetario';
 import { RAIZ } from './soporte';
 import { appDePrueba, claveDeIdempotencia, conSesion } from './soporte-api';
-import { alimentosUsda, crearReceta, cuerpoDeReceta, RECETAS, type AlimentoDelCatalogo } from './soporte-recetas';
+import { activar, circuitoListoParaPlanificar, crearBorrador, patchConSesion } from './soporte-nutricion';
+import { alimentosUsda, crearReceta, cuerpoDeReceta, estructuraConRecetas, RECETAS, type AlimentoDelCatalogo } from './soporte-recetas';
 import { prepararProfesional, type Parte } from './soporte-vinculo';
 
 const prisma = new PrismaClient();
@@ -94,6 +95,30 @@ describe('DL-238 · los filtros de las recetas propias (API-REC-02)', () => {
     expect(new Set([...nombres(p1), ...nombres(p2)])).toEqual(new Set(['r1', 'r2', 'r3']));
   });
 
+  it('el panel de recetas (pedido del 10/12): cada receta dice en cuántos planes está y la lista, cuántas cumplen lo pedido', async () => {
+    const antes = await listar('mealType=LUNCH_OR_DINNER,DESSERT&limit=1&sort=use');
+    expect(antes.data.every((r) => r.usedInPlans === 0)).toBe(true);
+    // `total` cuenta todas las páginas, no solo la que llega.
+    expect(antes.total).toBe(2);
+    expect((await listar('limit=1')).total).toBeGreaterThanOrEqual(3);
+    expect((await listar('minKcal=4999')).total).toBe(0);
+    // r1 en el plan vigente de una persona: la lista lo dice (y por uso, va primero).
+    const r1 = (await listar('limit=50')).data.find((r) => r.recipeId === ids.r1)!;
+    const c = await circuitoListoParaPlanificar(app, 'filtros-de-recetas-uso', pro);
+    const borrador = await crearBorrador(app, c);
+    const conReceta = await patchConSesion(app, pro.token, `/api/v1/nutrition/plans/${borrador.planId}`)
+      .send({ expectedVersion: borrador.version, changes: estructuraConRecetas([{ label: r1.name, recipeVersionId: r1.recipeVersionId }], c.pollo) })
+      .expect(200);
+    // Cuenta la versión vigente (la activada), no un borrador.
+    expect((await listar('limit=50')).data.find((r) => r.recipeId === ids.r1)!.usedInPlans).toBe(0);
+    await activar(app, pro, borrador.planId, conReceta.body.data.version).expect(200);
+    const despues = await listar('mealType=LUNCH_OR_DINNER,DESSERT&limit=50&sort=use');
+    expect(despues.data[0]).toMatchObject({ recipeId: ids.r1, usedInPlans: 1 });
+    expect(despues.data.slice(1).every((r) => r.usedInPlans === 0)).toBe(true);
+    // Sin filtros ni orden por uso, igual.
+    expect((await listar('limit=50')).data.find((r) => r.recipeId === ids.r1)!.usedInPlans).toBe(1);
+  });
+
   it('lo que no se entiende es 400 con la ruta del parámetro', async () => {
     const s = conSesion(app, pro.token);
     for (const [q, path] of [
@@ -119,6 +144,9 @@ describe('DL-238 · el Recetario de BE (API-RCT-01)', () => {
     const snacks = ListaDeRecetasResponseSchema.parse((await s.get('/api/v1/nutrition/recipe-book?mealType=SNACK&limit=50').expect(200)).body).data;
     expect(snacks.map((r) => r.name)).toContain(r003.nombre);
     expect(snacks.every((r) => r.mealTypes.includes('SNACK'))).toBe(true);
+    const deSnack = ListaDeRecetasResponseSchema.parse((await s.get('/api/v1/nutrition/recipe-book?mealType=SNACK&limit=2').expect(200)).body);
+    expect(deSnack.total).toBe(snacks.length);
+    expect(deSnack.data.every((r) => r.usedInPlans === 0)).toBe(true);
     expect(snacks.map((r) => r.name)).not.toContain(semilla.find((r) => r.codigo === 'R006')!.nombre);
     const delRecetario = snacks.find((r) => r.name === r003.nombre)!;
     const copia = RecetaResponseSchema.parse((await s.post(`/api/v1/nutrition/recipe-book/${delRecetario.recipeId}/copies`).send({}).expect(201)).body).data;

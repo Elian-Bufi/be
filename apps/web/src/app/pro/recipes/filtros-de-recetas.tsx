@@ -6,7 +6,7 @@
  * unidad. Los resuelve la API: esta pieza solo arma lo elegido (`filtros-de-recetas-reglas.ts`).
  */
 import type { ElementoEncontrado } from '@be/domain';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { api, type Resultado } from '../../../lib/api';
 import { cuantosFiltros, FILTROS_VACIOS, OPCIONES_DE_TIPO, problemaDeLosFiltros, type AlimentoElegido, type FiltrosElegidos } from './filtros-de-recetas-reglas';
 
@@ -15,7 +15,24 @@ interface Sesion {
   readonly sesionPerdida: (r: Resultado<unknown>) => boolean;
 }
 
-export function FiltrosDeRecetas({ valor: f, onCambiar, token, sesionPerdida }: Sesion & { valor: FiltrosElegidos; onCambiar: (f: FiltrosElegidos) => void }) {
+export function FiltrosDeRecetas({
+  valor: f,
+  onCambiar,
+  token,
+  sesionPerdida,
+  columna = false,
+  alFinal = null,
+}: Sesion & {
+  valor: FiltrosElegidos;
+  onCambiar: (f: FiltrosElegidos) => void;
+  /**
+   * Pedido del 10/12: en el panel de recetas del editor del plan, los filtros van en una columna fija a la izquierda, todos a
+   * la vista (sin «Más filtros»): el tipo, «Contiene», «Sin», la proteína, las calorías y, al final, el orden por uso.
+   */
+  columna?: boolean;
+  /** En la columna, lo que va debajo del orden por uso (el panel: «primero las que entran en el rango»). */
+  alFinal?: ReactNode;
+}) {
   const id = useId();
   const problema = problemaDeLosFiltros(f);
   const cuantos = cuantosFiltros(f);
@@ -23,43 +40,41 @@ export function FiltrosDeRecetas({ valor: f, onCambiar, token, sesionPerdida }: 
   // Lo que no es el tipo va en «Más filtros», plegado: en el cajón, la lista queda a la vista. Abierto si ya tiene algo.
   const avanzados = cuantos - f.tipos.length;
   const [masAbierto, setMasAbierto] = useState(avanzados > 0);
-  return (
-    <div className="filtros-de-recetas" role="group" aria-labelledby={`${id}-titulo`} data-filtros-de-recetas>
-      <div className="filtros-de-recetas__cabecera">
-        <span id={`${id}-titulo`} className="filtros-de-recetas__titulo">
-          Filtrar
-        </span>
-        <label className="casilla">
-          <input type="checkbox" checked={f.porUso} onChange={(e) => poner({ porUso: e.target.checked })} data-orden-por-uso />
-          <span>Las que más usás, primero</span>
-        </label>
-        {cuantos > 0 ? (
-          <button type="button" className="boton boton--discreto boton--compacto" onClick={() => onCambiar({ ...FILTROS_VACIOS, porUso: f.porUso })} data-borrar-filtros>
-            Borrar los filtros ({cuantos})
+  const porUso = (
+    <label className="casilla">
+      <input type="checkbox" checked={f.porUso} onChange={(e) => poner({ porUso: e.target.checked })} data-orden-por-uso />
+      <span>Las que más usás, primero</span>
+    </label>
+  );
+  const borrar =
+    cuantos > 0 ? (
+      <button type="button" className="boton boton--discreto boton--compacto" onClick={() => onCambiar({ ...FILTROS_VACIOS, porUso: f.porUso })} data-borrar-filtros>
+        Borrar los filtros ({cuantos})
+      </button>
+    ) : null;
+  const tipos = (
+    <div className="filtros-de-recetas__fila">
+      <span className="filtros-de-recetas__rotulo" id={`${id}-tipo`}>
+        Tipo de comida
+      </span>
+      <div className="selector-de-series" role="group" aria-labelledby={`${id}-tipo`}>
+        {OPCIONES_DE_TIPO.map((o) => (
+          <button
+            key={o.valor}
+            type="button"
+            className="chip"
+            aria-pressed={f.tipos.includes(o.valor)}
+            onClick={() => poner({ tipos: f.tipos.includes(o.valor) ? f.tipos.filter((x) => x !== o.valor) : [...f.tipos, o.valor] })}
+            data-filtro-tipo={o.valor}
+          >
+            {o.texto}
           </button>
-        ) : null}
+        ))}
       </div>
-      <div className="filtros-de-recetas__fila">
-        <span className="filtros-de-recetas__rotulo" id={`${id}-tipo`}>
-          Tipo de comida
-        </span>
-        <div className="selector-de-series" role="group" aria-labelledby={`${id}-tipo`}>
-          {OPCIONES_DE_TIPO.map((o) => (
-            <button
-              key={o.valor}
-              type="button"
-              className="chip"
-              aria-pressed={f.tipos.includes(o.valor)}
-              onClick={() => poner({ tipos: f.tipos.includes(o.valor) ? f.tipos.filter((x) => x !== o.valor) : [...f.tipos, o.valor] })}
-              data-filtro-tipo={o.valor}
-            >
-              {o.texto}
-            </button>
-          ))}
-        </div>
-      </div>
-      <details className="filtros-de-recetas__mas" open={masAbierto || avanzados > 0} onToggle={(e) => setMasAbierto(e.currentTarget.open)} data-mas-filtros>
-        <summary>Más filtros{avanzados > 0 ? ` (${avanzados})` : ''}: contiene, sin, proteína y calorías</summary>
+    </div>
+  );
+  const alimentosYNumeros = (
+    <>
       <div className="filtros-de-recetas__alimentos">
         <BuscadorDeAlimento id={`${id}-contiene`} rotulo="Contiene" elegido={f.contiene} onElegir={(a) => poner({ contiene: a })} token={token} sesionPerdida={sesionPerdida} />
         <BuscadorDeAlimento id={`${id}-sin`} rotulo="Sin" ayuda="Para alergias, intolerancias o gustos." elegido={f.sin} onElegir={(a) => poner({ sin: a })} token={token} sesionPerdida={sesionPerdida} />
@@ -88,12 +103,45 @@ export function FiltrosDeRecetas({ valor: f, onCambiar, token, sesionPerdida }: 
           </span>
         </fieldset>
       </div>
+    </>
+  );
+  const elProblema = problema ? (
+    <p className="campo__error" role="alert">
+      {problema}
+    </p>
+  ) : null;
+  if (columna) {
+    return (
+      <div className="filtros-de-recetas filtros-de-recetas--columna" role="group" aria-labelledby={`${id}-titulo`} data-filtros-de-recetas>
+        <div className="filtros-de-recetas__cabecera">
+          <span id={`${id}-titulo`} className="filtros-de-recetas__titulo">
+            Filtros
+          </span>
+          {borrar}
+        </div>
+        {tipos}
+        {alimentosYNumeros}
+        {elProblema}
+        {porUso}
+        {alFinal}
+      </div>
+    );
+  }
+  return (
+    <div className="filtros-de-recetas" role="group" aria-labelledby={`${id}-titulo`} data-filtros-de-recetas>
+      <div className="filtros-de-recetas__cabecera">
+        <span id={`${id}-titulo`} className="filtros-de-recetas__titulo">
+          Filtrar
+        </span>
+        {porUso}
+        {borrar}
+      </div>
+      {tipos}
+      <details className="filtros-de-recetas__mas" open={masAbierto || avanzados > 0} onToggle={(e) => setMasAbierto(e.currentTarget.open)} data-mas-filtros>
+        <summary>Más filtros{avanzados > 0 ? ` (${avanzados})` : ''}: contiene, sin, proteína y calorías</summary>
+        {alimentosYNumeros}
       </details>
-      {problema ? (
-        <p className="campo__error" role="alert">
-          {problema}
-        </p>
-      ) : null}
+      {elProblema}
     </div>
   );
 }

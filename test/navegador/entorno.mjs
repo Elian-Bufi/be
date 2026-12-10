@@ -12,8 +12,10 @@ import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-export const PUERTO_API = 3101;
-export const PUERTO_WEB = 3100;
+// Por omisión, 3101 y 3100. Dos agentes en la misma máquina usan otros con BE_RECORRIDOS_PUERTO_API y
+// BE_RECORRIDOS_PUERTO_WEB (el website se construye con BE_API_BASE_URL apuntando al de la API).
+export const PUERTO_API = Number(process.env.BE_RECORRIDOS_PUERTO_API || 3101);
+export const PUERTO_WEB = Number(process.env.BE_RECORRIDOS_PUERTO_WEB || 3100);
 export const API = `http://localhost:${PUERTO_API}`;
 export const WEB = `http://localhost:${PUERTO_WEB}`;
 

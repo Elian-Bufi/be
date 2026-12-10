@@ -27603,6 +27603,253 @@ html:has(.estacion:not([data-en-el-asistente])) {
 /* RP-24 (RP-D91): el «?» de una sección, en su esquina (`EncabezadoConAyuda` y `.con-ayuda-en-la-esquina`); el bloque
    `.titulo-con-ayuda`, que lo ponía al lado del título, se retiró. */
 
+/* Pedido del 10/12 (crítica 1 de Elián) · el panel de recetas del editor del plan (`nutrition/panel-de-recetas.tsx`): un
+   cuadro grande (unos 1280 × 820 a 1440; casi toda la pantalla a 1280 y a 1024), con el buscador y las pestañas arriba, los
+   filtros en una columna fija a la izquierda y una grilla de tarjetas que se desplaza sola. */
+.cuadro-enfocado__acciones-de-cabecera {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.6rem;
+}
+.cuadro-enfocado--dialogo.panel-de-recetas {
+  width: min(1280px, calc(100vw - 2rem));
+  height: min(820px, calc(100dvh - 2rem));
+  max-height: none;
+  max-width: none;
+}
+.panel-de-recetas .cajon__cuerpo {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+.panel-de-recetas__contenido {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.panel-de-recetas__busqueda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 0.5rem 1.6rem 1rem;
+  border-bottom: 1px solid var(--borde);
+}
+.panel-de-recetas__buscador {
+  flex: 1 1 22rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--borde-control);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--tenue);
+}
+.panel-de-recetas__buscador:focus-within {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+.panel-de-recetas__buscador input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 1rem;
+}
+.panel-de-recetas__origen {
+  display: flex;
+  border: 1px solid var(--borde-control);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.panel-de-recetas__origen button {
+  min-height: 2.75rem;
+  padding: 0 1.1rem;
+  border: 0;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.panel-de-recetas__origen button + button {
+  border-left: 1px solid var(--borde-control);
+}
+.panel-de-recetas__origen button[aria-pressed='true'] {
+  background: var(--boton-fondo);
+  color: var(--boton-texto);
+}
+.panel-de-recetas__origen button:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: -3px;
+}
+.panel-de-recetas__cuerpo {
+  display: grid;
+  grid-template-columns: 284px minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.panel-de-recetas__filtros {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem 1.25rem;
+  border-right: 1px solid var(--borde);
+  background: var(--fondo-suave);
+}
+.filtros-de-recetas--columna {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  gap: 0.9rem;
+}
+.filtros-de-recetas--columna .filtros-de-recetas__cabecera {
+  justify-content: space-between;
+}
+.filtros-de-recetas--columna .filtros-de-recetas__alimentos,
+.filtros-de-recetas--columna .filtros-de-recetas__numeros {
+  grid-template-columns: minmax(0, 1fr);
+}
+.filtros-de-recetas--columna .chip {
+  min-height: 2rem;
+  padding: 0.2rem 0.7rem;
+  font-size: 0.875rem;
+}
+.filtros-de-recetas--columna .campo-con-unidad input {
+  width: 5rem;
+}
+.panel-de-recetas__resultados {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem 1.5rem 1.25rem;
+}
+.panel-de-recetas__renglon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.panel-de-recetas__renglon > p {
+  margin: 0;
+}
+.panel-de-recetas__grilla {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+  gap: 0.9rem;
+}
+.panel-de-recetas__mas {
+  margin: 1rem 0 0;
+}
+.panel-de-recetas__agregadas {
+  margin: 0;
+  flex: 1 1 24rem;
+}
+.receta-del-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--superficie);
+  overflow: hidden;
+}
+.receta-del-panel--sumada {
+  border: 2px solid var(--exito);
+}
+/* La carga de la foto necesita lugar: la tarjeta ocupa el renglón entero mientras está abierta. */
+.receta-del-panel--con-la-foto-abierta {
+  grid-column: 1 / -1;
+}
+.receta-del-panel__foto {
+  position: relative;
+}
+.receta-del-panel__foto > .imagen-de-receta {
+  width: 100%;
+  max-width: none;
+  height: 7.5rem;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+}
+.receta-del-panel--con-la-foto-abierta .receta-del-panel__foto > .imagen-de-receta {
+  max-width: 18rem;
+}
+.receta-del-panel__sin-foto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  height: 7.5rem;
+  background: var(--fondo-suave);
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+.receta-del-panel__cambiar-foto {
+  margin: 0.25rem 0.5rem 0;
+}
+.receta-del-panel__carga {
+  padding: 0.5rem 0.75rem;
+}
+.receta-del-panel__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1;
+  padding: 0.6rem 0.75rem 0.75rem;
+}
+.receta-del-panel__cuerpo > p {
+  margin: 0;
+}
+.receta-del-panel__nombre {
+  font-weight: 600;
+  line-height: 1.3;
+  min-height: 2.6em;
+}
+.receta-del-panel__porcion {
+  font-size: 0.875rem;
+}
+.receta-del-panel__cuerpo > .nota {
+  font-size: 0.8125rem;
+}
+.receta-del-panel__agregar {
+  margin-top: auto;
+  width: 100%;
+}
+.receta-del-panel__sumada {
+  border-color: var(--exito);
+  background: var(--exito-fondo);
+  color: var(--exito);
+}
+@media (max-width: 1100px) {
+  .panel-de-recetas__cuerpo {
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .panel-de-recetas__cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+  }
+  .panel-de-recetas__filtros,
+  .panel-de-recetas__resultados {
+    overflow: visible;
+    border-right: 0;
+  }
+}
 /* ─── RP-20 y RP-21 (WP-RECORRIDO-PLAN-PULIDO, DL-188): las franjas por comida y «Rangos y totales» ───────────
    Cada opción frente al rango indicado de su comida, un renglón por kcal, P, C y G. Ubica, no califica: la banda va en
    el color de acento; las marcas, en el color del texto (llenas adentro, huecas afuera); nada en rojo ni en verde. Cada
@@ -29265,3 +29512,28 @@ html:has(.estacion:not([data-en-el-asistente])) {
 .filtros-de-la-pagina {
   max-width: 60rem;
 }
+
+/* Pedido del 10/12 (crítica 3 de Elián): en la opción de una receta, la foto (unos 300 px) a la izquierda y, a su lado, la opción frente
+   al rango de su comida. En pantallas angostas se apilan. */
+.opcion-del-editor__foto-y-rango {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+  margin: 0.75rem 0;
+}
+.opcion-del-editor__foto-y-rango .opcion-del-editor__franjas {
+  margin: 0;
+}
+/* La foto ocupa su columna de 300 px (la miniatura «chica» del cuerpo de la opción, también). */
+.opcion-del-editor__foto .imagen-de-receta,
+.opcion-del-editor__foto .opcion-del-editor__imagen .imagen-de-receta--chica {
+  width: 100%;
+  max-width: 300px;
+}
+@media (max-width: 900px) {
+  .opcion-del-editor__foto-y-rango {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+

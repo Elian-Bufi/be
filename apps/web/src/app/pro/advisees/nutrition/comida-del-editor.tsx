@@ -439,12 +439,23 @@ export function ComidaDelEditor({
                                 <>
                                   <OpcionDeReceta receta={recetas[opcion.recipeVersionId] ?? null} sinItems={opcion.items.length === 0} adaptada={adaptada(k)} alVolver={() => alVolverALaReceta(k)} />
                                   {/* RP-24 (RP-D92): la imagen de la receta, acá mismo: cargarla o cambiarla la cambia en Mis recetas. */}
-                                  {imagenDeLaOpcion ? <div className="opcion-del-editor__imagen" data-imagen-de-la-opcion>{imagenDeLaOpcion(opcion.recipeVersionId, 'cuerpo')}</div> : null}
-                                  {/* DL-228: la opción se adapta para la persona, pero la foto sigue siendo de la receta. */}
-                                  {imagenDeLaOpcion && recetas[opcion.recipeVersionId]?.origin === 'OWN' ? (
-                                    <p className="nota" data-la-foto-es-de-la-receta>
-                                      {COPY_RECETA_EN_EL_PLAN.laFotoEsDeLaReceta}
-                                    </p>
+                                  {/* Pedido del 10/12: la foto (unos 300 px) a la izquierda y, a su lado, la opción frente al rango de su comida;
+                                      en pantallas angostas se apilan. */}
+                                  {imagenDeLaOpcion ? (
+                                    <div className="opcion-del-editor__foto-y-rango" data-foto-y-rango>
+                                      <div className="opcion-del-editor__foto">
+                                        <div className="opcion-del-editor__imagen" data-imagen-de-la-opcion>
+                                          {imagenDeLaOpcion(opcion.recipeVersionId, 'cuerpo')}
+                                        </div>
+                                        {/* DL-228: la opción se adapta para la persona, pero la foto sigue siendo de la receta. */}
+                                        {recetas[opcion.recipeVersionId]?.origin === 'OWN' ? (
+                                          <p className="nota" data-la-foto-es-de-la-receta>
+                                            {COPY_RECETA_EN_EL_PLAN.laFotoEsDeLaReceta}
+                                          </p>
+                                        ) : null}
+                                      </div>
+                                      {franjasDeLaOpcion ? <FranjasDeLaOpcion franjas={franjasDeLaOpcion} comida={plegada.titulo} /> : null}
+                                    </div>
                                   ) : null}
                                   {/* ED-32: «Hay una versión 3 de esta receta», con lo que cambia, y pasarla solo a pedido. */}
                                   {nueva ? (
@@ -537,16 +548,8 @@ export function ComidaDelEditor({
                               ) : null}
                               {/* RP-20 (B): la opción frente al rango de su comida, en franjas que se mueven con cada tecla.
                                   Reemplaza las líneas de NUP-04. Ubica, no califica: sin rojo ni verde, y no bloquea. */}
-                              {franjasDeLaOpcion ? (
-                                <div className="opcion-del-editor__franjas" data-franjas-de-la-opcion>
-                                  <p className="opcion-del-editor__franjas-titulo">
-                                    <Icono nombre="rango" tamano={18} />
-                                    {COPY_FRANJAS.tituloDeLaOpcion}
-                                    <span className="nota"> · {COPY_FRANJAS.esUnaReferencia}</span>
-                                  </p>
-                                  <FranjasDeLaComida franjas={franjasDeLaOpcion} comida={plegada.titulo} variante="opcion" />
-                                </div>
-                              ) : null}
+                              {/* Con foto, ya está al lado de la foto (arriba); sin foto, va acá, debajo de los ítems. */}
+                              {franjasDeLaOpcion && !(opcion.recipeVersionId && imagenDeLaOpcion) ? <FranjasDeLaOpcion franjas={franjasDeLaOpcion} comida={plegada.titulo} /> : null}
                               <div className="opcion-del-editor__pie">
                                 {/* DL-228: también en una opción de receta, para adaptarla a la persona. Sin ítems todavía (la porción
                                     se arma al guardar), se espera a tenerlos: sumar uno ahora reemplazaría la porción. */}
@@ -899,6 +902,20 @@ function OpcionDeReceta({ receta, sinItems, adaptada, alVolver }: { receta: Rece
       ) : (
         <p className="nota">{COPY_RECETA_EN_EL_PLAN.sinAdaptar}</p>
       )}
+    </div>
+  );
+}
+
+/** RP-20 (B): la opción frente al rango de su comida, en franjas que se mueven con cada tecla. Ubica, no califica. */
+function FranjasDeLaOpcion({ franjas, comida }: { franjas: Parameters<typeof FranjasDeLaComida>[0]['franjas']; comida: string }) {
+  return (
+    <div className="opcion-del-editor__franjas" data-franjas-de-la-opcion>
+      <p className="opcion-del-editor__franjas-titulo">
+        <Icono nombre="rango" tamano={18} />
+        {COPY_FRANJAS.tituloDeLaOpcion}
+        <span className="nota"> · {COPY_FRANJAS.esUnaReferencia}</span>
+      </p>
+      <FranjasDeLaComida franjas={franjas} comida={comida} variante="opcion" />
     </div>
   );
 }
