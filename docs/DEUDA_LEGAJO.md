@@ -11543,6 +11543,19 @@ profesional pida nada.
   integración (`compartir.int-spec.ts`: TEST-PVJ-020, los hábitos dados antes de cargar ninguno; TEST-PVJ-021, la
   evidencia en el mismo toque, sin marcar y con su área) y APK (`compartir-en-el-telefono.test.ts`, TEST-PVJ-040).
 
+**De la revisión del PR 396.**
+- **Las fotos de tus comidas se retiran desde «Quién ve qué».** Tienen su interruptor debajo del profesional, como lo
+  demás que se comparte, y se retiran por API-CMP-03 (`revocarEvidenciaVisual`, lo mismo que hace API-EVI-04: el acto
+  pasa a REVOCADO con su hecho). Así todo lo que se comparte se da y se retira en un solo lugar.
+- **El texto de los hábitos, propuesta 2.** La pantalla dice que los hábitos incluyen el registro diario y que valen para
+  lo que se cargue después, y «la mostrada es la aceptada». Por eso `habitos-compartidos-2026-12-propuesta-2` es la 1
+  con solo esos dos párrafos agregados, y la sucede (migración 20261210120000). La pantalla y «Mis hábitos» ofrecen la 2;
+  la 1 queda como historia y no hereda aceptaciones.
+- **El texto de la evidencia, de la base.** `leerLoQueSeComparte` lo lee como el B2 (la cabeza de su cadena), el mismo
+  que compara API-CMP-02. Una versión nueva en la base no deja un 409 en bucle.
+- **El aviso lleva al lugar real.** «Quién ve qué» no cambia ni el A3 ni el B2. El aviso trae «Compartir lo que falta»,
+  que abre esta misma pantalla de permisos para ese vínculo.
+
 **A ratificar por Dirección.**
 1. Los hábitos ofrecidos siempre, y marcados como hoy (si nunca decidió nada).
 2. Las fotos de tus comidas en la pantalla, sin marcar, solo en Nutrición y detrás de la capacidad de la APK nueva.

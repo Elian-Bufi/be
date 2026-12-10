@@ -163230,7 +163230,7 @@
                 "properties": {
                   "key": {
                     "type": "string",
-                    "pattern": "^(SUMMARY:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:(NUTRICION|ENTRENAMIENTO|ANTROPOMETRIA)|HABITS:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|CHECK_IN_PHOTOS:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+                    "pattern": "^(SUMMARY:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:(NUTRICION|ENTRENAMIENTO|ANTROPOMETRIA)|HABITS:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|CHECK_IN_PHOTOS:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|VISUAL_EVIDENCE:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
                   }
                 },
                 "required": [
@@ -163255,7 +163255,7 @@
                       "properties": {
                         "key": {
                           "type": "string",
-                          "pattern": "^(SUMMARY:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:(NUTRICION|ENTRENAMIENTO|ANTROPOMETRIA)|HABITS:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|CHECK_IN_PHOTOS:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+                          "pattern": "^(SUMMARY:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}:(NUTRICION|ENTRENAMIENTO|ANTROPOMETRIA)|HABITS:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|CHECK_IN_PHOTOS:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|VISUAL_EVIDENCE:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
                         },
                         "withdrawn": {
                           "type": "boolean"
