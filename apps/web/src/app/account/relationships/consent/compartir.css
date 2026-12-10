@@ -1,0 +1,64 @@
+/* La pantalla única de consentimiento en la web de la persona (DL-176; pedido del 2026-12-10). Solo los tokens. */
+
+.compartir {
+  max-width: 46rem;
+}
+
+.compartir h1:focus {
+  outline: none;
+}
+
+.compartir__intro {
+  font-size: 1.05rem;
+  line-height: 1.55;
+}
+
+/* Lo que se comparte, en líneas con un punto (sin tilde: una tilde se leería como «aprobado»). */
+.compartir__lineas {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0.75rem;
+  padding-left: 1.25rem;
+}
+
+.compartir__lineas li::marker {
+  color: var(--enlace);
+}
+
+/* «Elegir qué compartir»: una casilla grande por cosa, una debajo de la otra. */
+.compartir__casillas {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.5rem 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.compartir__casillas .nota {
+  margin: 0.3rem 0 0 0.25rem;
+}
+
+.compartir__ya {
+  margin: 0.25rem 0 0.75rem;
+}
+
+.compartir__ya summary {
+  cursor: pointer;
+  color: var(--enlace);
+  font-weight: 600;
+}
+
+.compartir__textos details + details {
+  margin-top: 0.4rem;
+}
+
+.compartir__textos summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* Los tres botones a la vista, del mismo tamaño (CMP-D8): «Ahora no» no es un enlace chico. */
+.compartir__acciones {
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
