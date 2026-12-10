@@ -27,7 +27,7 @@ register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
 const R = await import('../src/app/pro/recipes/filtros-de-recetas-reglas.ts');
 const leer = (ruta) => readFileSync(new URL(`../src/${ruta}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const EDITOR = leer('app/pro/advisees/nutrition/editor.tsx');
-const CAJON = leer('app/pro/recipes/receta-en-el-cajon.tsx');
+const PANEL = leer('app/pro/advisees/nutrition/panel-de-recetas.tsx');
 const FILTROS = leer('app/pro/recipes/filtros-de-recetas.tsx');
 const EDITOR_DE_RECETA = leer('app/pro/recipes/editor-de-receta.tsx');
 
@@ -60,10 +60,11 @@ test('FR-02 · lo que no se puede pedir se dice y no se manda', () => {
 });
 
 test('FR-03 · el cajón del plan y el Recetario de BE leen la lista filtrada por la API', () => {
-  assert.match(EDITOR, /<FiltrosDeRecetas valor=\{filtros\} onCambiar=\{setFiltros\}/);
-  assert.match(EDITOR, /api\.listarRecetas\(token, \{ limit: String\(RECETAS_POR_PAGINA\), \.\.\.\(origen === 'propias' \? parametros : \{\}\)/);
-  assert.match(EDITOR, /parametros=\{parametros\}/);
-  assert.match(CAJON, /useRecetarioDeBe\(\{ token, sesionPerdida \}, parametros\)/);
+  // Pedido del 10/12: el panel de recetas del editor del plan, con los filtros en una columna.
+  assert.match(EDITOR, /<PanelDeRecetas\n/);
+  assert.match(PANEL, /<FiltrosDeRecetas\n\s+valor=\{filtros\}\n\s+onCambiar=\{setFiltros\}[\s\S]*?\n\s+columna\n/);
+  assert.match(PANEL, /leer\(origen, \{ limit: String\(RECETAS_POR_PAGINA\), \.\.\.parametros,/);
+  assert.match(PANEL, /de === 'propias' \? api\.listarRecetas\(token, p\) : api\.recetarioDeBe\(token, p\)/);
   assert.match(FILTROS, /className="chip"/, 'los chips de BE');
   assert.match(FILTROS, /api\.buscarEnCatalogo\(token, q\)/, 'contiene y sin, desde el catálogo');
   assert.match(FILTROS, /campo-con-unidad__unidad">g</);
@@ -86,11 +87,11 @@ test('FR-05 · el tipo arranca con el de la comida, por su nombre (la regla de �
   assert.deepEqual(tipo('Postre'), ['DESSERT']);
   assert.deepEqual(tipo('Comida 3'), [], 'lo que no se reconoce arranca sin tipo');
   assert.equal(R.filtrosDeLaComida('Desayuno').porUso, true);
-  assert.match(EDITOR, /useState<FiltrosElegidos>\(\(\) => filtrosDeLaComida\(comida\)\)/);
-  // Solo cuenta el último pedido, y «Tus recetas» no se lee con el recetario abierto.
-  assert.match(EDITOR, /if \(este !== ultimoPedido\.current \|\| sesionPerdida\(r\)\) return;/);
-  assert.match(EDITOR, /if \(origen === 'propias'\) void cargar\(\);/);
-  assert.match(EDITOR, /const conFiltros = cuantosFiltros\(filtros\) > 0 \|\| textoPedido\.trim\(\) !== '';/);
+  assert.match(PANEL, /useState<FiltrosElegidos>\(\(\) => filtrosDeLaComida\(comida\)\)/);
+  // Solo cuenta el último pedido; se lee la pestaña abierta y, de la otra, solo cuántas hay (una receta).
+  assert.match(PANEL, /if \(este !== ultimoPedido\.current \|\| sesionPerdida\(r\)\) return;/);
+  assert.match(PANEL, /void leer\(otro, \{ limit: '1', \.\.\.parametrosDelOtro \}\)/);
+  assert.match(PANEL, /const conFiltros = cuantosFiltros\(filtros\) > 0 \|\| textoPedido\.trim\(\) !== '';/);
   assert.match(leer('app/pro/recipes/recetario-de-be.tsx'), /if \(este !== ultimoPedido\.current \|\| sesionPerdida\(r\)\) return;/);
 });
 

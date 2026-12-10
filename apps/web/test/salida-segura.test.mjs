@@ -179,7 +179,7 @@ test('TEST-EDP-003 · cada enlace interno pasa por la guardia: la barra, las pes
   assert.match(leer('components/menu-de-cuenta.tsx'), /<Enlace href="\/account" /);
   assert.match(leer('components/menu-de-cuenta.tsx'), /<Enlace href="\/pro\/guia" /);
   // «Ir a Mis recetas», adentro del editor de Nutrición, cuando no hay recetas para elegir.
-  assert.match(leer('app/pro/advisees/nutrition/editor.tsx'), /<Enlace href="\/pro\/recipes">\{COPY_RECETAS\.irAMisRecetas\}<\/Enlace>/);
+  assert.match(leer('app/pro/advisees/nutrition/panel-de-recetas.tsx'), /<Enlace href="\/pro\/recipes">\{COPY_RECETAS\.irAMisRecetas\}<\/Enlace>/);
   // El centro de novedades lleva a la pantalla de una novedad por la guardia.
   assert.match(leer('components/centro-de-novedades.tsx'), /antesDeSalir\(\(\) => router\.push\(destino\)\);/);
   // Los dos editores de planes se guardan antes de salir, si se puede: nada a medio escribir ni un conflicto.

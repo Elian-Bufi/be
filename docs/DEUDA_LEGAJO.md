@@ -11502,3 +11502,26 @@ sin filtrar, las que más usa el profesional arriba.
 el mismo buscador (por palabras) y la misma pieza de filtros que el cajón del plan. Los filtros viven en la dirección, con
 parámetros simples (`q`, `tipo`, `contiene` y `sin` con su nombre, `proteina`, `kcal-desde`, `kcal-hasta` y
 `orden=siempre`): abrir una receta, volver, cambiar de pestaña o recargar los conserva.
+
+**El panel de recetas y la foto de la opción (2026-12-10, rama `nutricion/panel-de-recetas`; críticas 1 y 3 de Elián).**
+- «Agregar receta como opción» deja el cajón lateral y pasa a un cuadro grande (unos 1280 × 820 a 1440; casi toda la
+  pantalla a 1280 y a 1024), con las maquetas de Claude como guía: la comida y cuántas opciones tiene, «Receta nueva» y
+  «Cerrar»; el buscador ancho y las pestañas «Recetario de BE · N» y «Tus recetas · N» (N: cuántas cumplen lo pedido); los
+  filtros de arriba en una columna fija, todos a la vista; y una grilla de tarjetas (foto o «Sin foto», nombre, kcal y
+  proteína de una porción, en cuántos planes la usó, qué cifras caen dentro del rango de la comida y «Agregar»). Se suman
+  varias sin cerrar («Agregada ✓»; tocarla otra vez la saca), «Deshacer» saca la última (y devuelve la opción inicial sin
+  tocar si la había reemplazado) y «Listo, volver al plan» cierra. Escape cierra, el foco queda en el cuadro y vuelve al
+  botón que lo abrió. La foto de una receta propia se carga en su tarjeta, como en el cajón.
+- **«Copiar a Mis recetas» ya no está en el panel:** el panel solo agrega; copiar sigue en `/pro/recipes`. **La franja de
+  cada receta** (RP-20 C) pasa a un renglón en la tarjeta («Dentro del rango de Almuerzo: kcal y P»): a cuatro por renglón,
+  las cuatro pistas no entran.
+- **La API** (API-REC-02 y API-RCT-01) suma `usedInPlans` en cada receta de la lista (en cuántos planes vigentes de este
+  profesional está, la misma cuenta que ordena `sort=use`) y `total` en la respuesta (cuántas cumplen lo pedido, en todas
+  las páginas). La otra pestaña se cuenta con una lectura de una sola receta.
+- **Una corrección del orden por uso:** el CTE buscaba `recipeId` en el contenido de la versión del plan, que guarda
+  `recipeVersionId`; contaba cero para todas y «Las que más usás, primero» no ordenaba nada. Ahora sale de la versión de
+  la receta. Lo encontró la prueba de integración nueva (con un plan activado).
+- **La opción de una receta en el editor:** la foto (300 px) a la izquierda y «Esta opción frente al rango de su comida» a
+  su lado, en vez de debajo de la tabla; en pantallas angostas (menos de 900 px), apiladas. Sin foto, el rango sigue debajo.
+- **A ratificar:** 6. Que el panel no copie al recetario propio. 7. «Tus recetas» como pestaña de entrada (las maquetas
+  muestran el Recetario abierto).

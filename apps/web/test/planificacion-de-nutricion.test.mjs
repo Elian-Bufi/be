@@ -396,7 +396,7 @@ test('NUP-02 y NUP-03 · la comida plegada dice lo que aporta y su rango; cada o
 test('NUP-04 y NUP-05 · frente a los rangos, en la opción y en el cuadro; el rango se indica donde se arma', () => {
   // RP-20 (DL-188): las líneas de la opción pasaron a ser franjas (franjas-por-comida.test.mjs); en el cuadro, el día
   // frente a su rango sigue en líneas.
-  assert.match(COMIDA, /<FranjasDeLaComida franjas=\{franjasDeLaOpcion\} comida=\{plegada\.titulo\} variante="opcion" \/>/);
+  assert.match(COMIDA, /<FranjasDeLaOpcion franjas=\{franjasDeLaOpcion\} comida=\{plegada\.titulo\} \/>/);
   assert.match(CUADRO, /<FrenteALosRangos lineas=\{frenteDelDia\} titulo=\{COPY_FRANJAS\.elDiaFrenteAlSuyo\} \/>/);
   // Ubica, no califica: la pieza no usa los colores de error ni de éxito.
   const pieza = COMIDA.slice(COMIDA.indexOf('export function FrenteALosRangos'), COMIDA.indexOf('export function FilaDeItem'));

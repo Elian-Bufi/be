@@ -228,6 +228,7 @@ const EDITOR = leer('app/pro/advisees/nutrition/editor.tsx');
 const PIEZA = leer('app/pro/advisees/nutrition/franjas-de-la-comida.tsx');
 const PANEL = leer('app/pro/advisees/nutrition/rangos-y-totales.tsx');
 const ESTILOS = leer('app/globals.css');
+const PANEL_DE_RECETAS = leer('app/pro/advisees/nutrition/panel-de-recetas.tsx');
 
 test('RP-20 · la franja va debajo del encabezado de la comida (plegada también) y dentro de la opción abierta, en vivo', () => {
   // Fuera del botón de la comida, antes de su cuerpo: se ve plegada.
@@ -242,7 +243,9 @@ test('RP-20 · la franja va debajo del encabezado de la comida (plegada también
   assert.match(EDITOR, /totalDeLaOpcion=\{\(k\) => rangos\?\.comidas\[j\]\?\.opciones\[k\]\?\.total \?\? null\}/);
   assert.match(EDITOR, /const rangos = dia \? rangosDelDia\(dia, i, composiciones,/);
   // La opción abierta, sola; reemplaza las líneas de NUP-04.
-  assert.match(COMIDA, /<FranjasDeLaComida franjas=\{franjasDeLaOpcion\} comida=\{plegada\.titulo\} variante="opcion" \/>/);
+  // Pedido del 10/12: en su pieza; con foto, al lado de la foto; sin foto, debajo de los ítems.
+  assert.match(COMIDA, /<FranjasDeLaOpcion franjas=\{franjasDeLaOpcion\} comida=\{plegada\.titulo\} \/>/);
+  assert.match(COMIDA, /<FranjasDeLaComida franjas=\{franjas\} comida=\{comida\} variante="opcion" \/>/);
   assert.doesNotMatch(COMIDA, /<FrenteALosRangos lineas=\{frente\} \/>/);
   // El cuadro de la opción, también; el día sigue en líneas porque el cuadro tapa el panel.
   assert.match(CUADRO, /<FranjasDeLaComida franjas=\{franjas\} comida=\{comida\} variante="opcion" \/>/);
@@ -292,15 +295,19 @@ test('RP-21 · «Rangos y totales»: el día arriba, cada comida con su franja c
   assert.doesNotMatch(PANEL, /<table|desplazable-x/);
 });
 
-test('RP-20 (C) · al elegir una receta: la porción de la lista, sin un pedido por receta', () => {
-  const elegir = EDITOR.slice(EDITOR.indexOf('function ElegirReceta('));
-  assert.match(elegir, /const frente = recetaFrenteAlRango\(r\.calculation\.perServing, rango, r\.name\);/);
-  assert.match(elegir, /<FranjasDeLaComida franjas=\{frente\} comida=\{comida\} variante="receta" \/>/);
-  // Un solo pedido, el de la lista: ningún `api.` adentro del recorrido de las recetas.
-  const recorrido = elegir.slice(elegir.indexOf('{enOrden.map((r) => {'), elegir.indexOf('</ul>'));
+test('RP-20 (C) · al elegir una receta: la porción de la lista, sin un pedido por receta', async () => {
+  // Pedido del 10/12: en el panel de recetas, cada tarjeta dice qué cifras de una porción caen dentro del rango.
+  const elegir = PANEL_DE_RECETAS;
+  assert.match(elegir, /dentro=\{dentroDelRangoEnPalabras\(recetaFrenteAlRango\(r\.calculation\.perServing, rango, r\.name\), comida\)\}/);
+  // Sin pedidos por receta: ningún `api.` adentro del recorrido de las recetas ni en la tarjeta.
+  const recorrido = elegir.slice(elegir.indexOf('{visibles.map((r) => ('), elegir.indexOf('</ul>'));
   assert.doesNotMatch(recorrido, /api\./);
-  assert.equal(elegir.match(/api\./g)?.length, 1);
+  assert.doesNotMatch(elegir.slice(elegir.indexOf('function TarjetaDeReceta(')), /api\./);
   assert.match(elegir, /data-primero-las-que-entran/);
+  const P = await import('../src/app/pro/advisees/nutrition/panel-de-recetas-reglas.ts');
+  const conRango = F.franjasDeLaComida(rango([25, 31], [106, 129], [7, 9]), [opcion('r', total(650, 28, 40, 14.8))]);
+  assert.equal(P.dentroDelRangoEnPalabras(conRango, 'Almuerzo'), 'Dentro del rango de Almuerzo: kcal y P');
+  assert.equal(P.dentroDelRangoEnPalabras(null, 'Almuerzo'), null, 'sin rango, nada');
   assert.match(EDITOR, /rango=\{eligiendoReceta && comidaDeLaReceta \? rangoIndicadoDe\(rangosIndicados\.estado, estructura\[eligiendoReceta\.i\]\?\.dayTypeId, comidaDeLaReceta\.mealId\) : null\}/);
 });
 
@@ -516,9 +523,10 @@ test('RP-23 · la pieza: con elegidas, la raya del promedio y solo las marcas ti
   // Lo que se está leyendo, solo si está tildada.
   assert.match(PIEZA, /if \(elegidas && !elegidas\.has\(e\.clave\)\) return \[\];/);
   // La opción abierta, el cuadro y la receta no pasan `elegidas`: siguen con su punto en el color del texto.
-  assert.match(COMIDA, /<FranjasDeLaComida franjas=\{franjasDeLaOpcion\} comida=\{plegada\.titulo\} variante="opcion" \/>/);
+  assert.match(COMIDA, /<FranjasDeLaComida franjas=\{franjas\} comida=\{comida\} variante="opcion" \/>/);
   assert.doesNotMatch(CUADRO, /elegidas=/);
-  assert.match(EDITOR, /<FranjasDeLaComida franjas=\{frente\} comida=\{comida\} variante="receta" \/>/);
+  // Pedido del 10/12: en la tarjeta del panel de recetas, la porción frente al rango va en un renglón (no entra la franja).
+  assert.doesNotMatch(PANEL_DE_RECETAS, /elegidas=/);
 });
 
 test('RP-23 (RP-D83) · la casilla y el punto, en el renglón de la cabecera de la opción, con su etiqueta; sin saltos (RP-19)', () => {
