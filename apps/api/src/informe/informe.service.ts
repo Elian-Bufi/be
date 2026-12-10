@@ -15,6 +15,8 @@ import {
   type DecisionDelBorrador,
   type DisponibilidadDelInformeResponse,
   type EvidenciaExaminada,
+  type InstantaneaDeLosGraficos,
+  instantaneaDelInforme,
   type InformeDeRevision,
   type InformeParaLasSalidasResponse,
 } from '@be/domain';
@@ -198,6 +200,8 @@ export class InformeDeRevisionService {
         if (deAcceso.length > 0) throw errores.validacionFallida(deAcceso);
         const informe = informeParaGuardar(pedido.report);
         const examinada = evidenciaExaminada(informe);
+        // DL-240: la instantánea de la versión nueva; sin ella, la de la anterior para los mismos gráficos.
+        const instantanea = instantaneaDelInforme(informe, pedido.chartData ?? vigente.instantanea ?? null);
         const momento = await momentoDeLaBase(tx);
         const nueva = await tx.versionDeInformeDeRevision.create({
           data: {
@@ -206,6 +210,7 @@ export class InformeDeRevisionService {
             predecesoraId: vigente.id,
             contenido: informe as unknown as Prisma.InputJsonValue,
             evidenciaExaminada: examinada as unknown as Prisma.InputJsonValue,
+            instantaneaDeGraficos: instantanea ? (instantanea as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
             motivo: pedido.reason.trim(),
             autorId: actor.identidadId,
             procedencia: procedencia as unknown as Prisma.InputJsonValue,
@@ -215,7 +220,7 @@ export class InformeDeRevisionService {
         const acceso = await this.enLaRevision.accesoDeHoy(tx, actor.identidadId, r.personaId);
         const data = await informeParaLasSalidas(
           tx,
-          { revision: r, vigente: { id: nueva.id, numero: nueva.numero, momento: nueva.momentoDeRegistro, contenido: informe, evidenciaExaminada: examinada }, anterior: vigente.numero, motivo: nueva.motivo, lector: { tipo: 'PROFESIONAL', acceso } },
+          { revision: r, vigente: { id: nueva.id, numero: nueva.numero, momento: nueva.momentoDeRegistro, contenido: informe, evidenciaExaminada: examinada, instantanea }, anterior: vigente.numero, motivo: nueva.motivo, lector: { tipo: 'PROFESIONAL', acceso } },
           this.servicios(),
         );
         return { estadoHttp: 201, cuerpo: { data }, sujetoId: r.personaId, recurso: { tipo: RECURSO_DE_LA_VERSION, id: nueva.id } };
@@ -271,7 +276,7 @@ export class InformeDeRevisionService {
     if (!v) throw errores.recursoNoEncontrado();
     return informeParaLasSalidas(
       tx,
-      { revision: r, vigente: { id: v.id, numero: v.numero, momento: v.momentoDeRegistro, contenido: v.contenido as unknown as InformeDeRevision, evidenciaExaminada: v.evidenciaExaminada as unknown as EvidenciaExaminada[] }, anterior: versiones[1]?.numero ?? null, motivo: v.motivo, lector },
+      { revision: r, vigente: { id: v.id, numero: v.numero, momento: v.momentoDeRegistro, contenido: v.contenido as unknown as InformeDeRevision, evidenciaExaminada: v.evidenciaExaminada as unknown as EvidenciaExaminada[], instantanea: v.instantaneaDeGraficos as unknown as InstantaneaDeLosGraficos | null }, anterior: versiones[1]?.numero ?? null, motivo: v.motivo, lector },
       this.servicios(),
     );
   }

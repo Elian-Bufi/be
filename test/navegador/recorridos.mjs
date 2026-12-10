@@ -3038,7 +3038,25 @@ async function salidasDelInforme({ p, d, salida }) {
 
   // La presentación.
   await p.setViewport({ width: 1920, height: 1080 });
-  await p.goto(de('presentacion'), { waitUntil: 'networkidle2' });
+  // Cuánto tarda: desde que se abre la presentación hasta los gráficos del primer hallazgo dibujados, y desde «→».
+  // Con la red de un servidor real (300 ms por pedido), no la local: ahí se nota cuántas lecturas hace cada gráfico.
+  const cdp = await p.createCDPSession();
+  await cdp.send('Network.enable');
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 300, downloadThroughput: 1_500_000, uploadThroughput: 750_000 });
+  const t0 = Date.now();
+  await p.goto(de('presentacion'), { waitUntil: 'domcontentloaded' });
+  await elemento(p, '[data-diapositiva="PORTADA"]');
+  const t1 = Date.now();
+  await p.keyboard.press('ArrowRight');
+  await elemento(p, '[data-diapositiva="HALLAZGO"]');
+  // Dibujados con sus datos: el SVG del gráfico (el de Analizar o el de la instantánea), no el de la espera.
+  await p.waitForFunction(() => document.querySelectorAll('.salida__grafico svg.grafico-base__svg, .salida__grafico svg.instantanea__svg').length >= 2, { timeout: ESPERA * 2, polling: 50 });
+  const t2 = Date.now();
+  await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
+  const tiempos = { presentacionHastaLosGraficosMs: t2 - t0, alAvanzarAlHallazgoMs: t2 - t1 };
+  if (salida) writeFileSync(join(salida, 'tiempos-de-la-presentacion.json'), JSON.stringify(tiempos, null, 2));
+  console.log(`  tiempos: ${JSON.stringify(tiempos)}`);
+  await p.keyboard.press('Home');
   await elemento(p, '[data-diapositiva="PORTADA"]');
   assert.equal(await p.$eval('.presentacion', (e) => e.dataset.tema), 'azul-noche', 'la presentación va en Azul noche');
   assert.match(await p.$eval('.diapositiva', (e) => e.innerText), /Vas hacia tu objetivo/);

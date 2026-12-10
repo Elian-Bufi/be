@@ -12,7 +12,7 @@
  * La figura es la silueta de las tomas (`SiluetaDeLasTomas`), no una tabla sola. Las fotos de chequeo dejan su lugar listo.
  */
 import { Enlace } from '../../../../components/enlace';
-import { nombreCortoDeMetrica, todasLasPaginas, type EvidenciaLeida, type HallazgoLeido, type InformeParaLasSalidas } from '@be/domain';
+import { claveDelGraficoDelInforme, nombreCortoDeMetrica, todasLasPaginas, type EvidenciaLeida, type HallazgoLeido, type InformeParaLasSalidas } from '@be/domain';
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -46,6 +46,8 @@ import {
   tituloDeLaPortada,
   valorConUnidad,
 } from './salidas-reglas';
+import { GraficoDeLaInstantanea, type VarianteDeLaInstantanea } from './instantanea';
+import { graficoDeLaInstantanea } from './instantanea-reglas';
 import './salidas.css';
 
 const Recap = dynamic(() => import('./recap').then((m) => m.Recap), { ssr: false, loading: () => <Cargando forma="tarjeta" que="el recap" /> });
@@ -114,7 +116,18 @@ export function senalesDibujables(h: HallazgoLeido): SenalDibujable[] {
 }
 
 /** Los gráficos alineados de un hallazgo, con sus señales: un tramo es un solo recuadro sobre todos (RF-INF-06). */
-export function GraficosDelHallazgo({ lectura, hallazgo, soloElPrimeroDisponible = false }: { lectura: Lectura; hallazgo: HallazgoLeido; soloElPrimeroDisponible?: boolean }) {
+export function GraficosDelHallazgo({
+  lectura,
+  hallazgo,
+  soloElPrimeroDisponible = false,
+  variante = 'presentacion',
+}: {
+  lectura: Lectura;
+  hallazgo: HallazgoLeido;
+  soloElPrimeroDisponible?: boolean;
+  /** DL-240: con la instantánea, cómo se dibuja (el tema y los colores de cada salida). */
+  variante?: VarianteDeLaInstantanea;
+}) {
   const e = hallazgo.evidence;
   const senales = useMemo(() => senalesDibujables(hallazgo), [hallazgo]);
   if (e.kind !== 'CHARTS') return null;
@@ -127,7 +140,11 @@ export function GraficosDelHallazgo({ lectura, hallazgo, soloElPrimeroDisponible
           {graficos.map((g, k) =>
             g.availability === 'AVAILABLE' ? (
               <div key={k} className="salida__grafico">
-                <GraficoDeAnalizarAdjunto graph={g.graph} />
+                {/* DL-240: lo guardado al registrar, al instante; sin instantánea (un informe de antes), en vivo. */}
+                {(() => {
+                  const guardado = graficoDeLaInstantanea(lectura.informe.chartData, claveDelGraficoDelInforme(g.graph));
+                  return guardado ? <GraficoDeLaInstantanea grafico={guardado} senales={senales} variante={variante} /> : <GraficoDeAnalizarAdjunto graph={g.graph} />;
+                })()}
               </div>
             ) : (
               <NoDisponible key={k} que={tituloDelGraficoDeAnalizar(g.graph)} />
@@ -302,6 +319,7 @@ function Presentacion({ lectura, volver }: { lectura: Lectura; volver: string })
         </Enlace>
       </div>
       <div className="presentacion__escenario" style={{ width: ANCHO, height: ALTO, transform: `translate(-50%, -50%) scale(${escala})` }}>
+        {d.tipo === 'HALLAZGO' ? null : (
         <section className="diapositiva" data-diapositiva={d.tipo} aria-roledescription="diapositiva" aria-label={`${actual + 1} de ${lista.length}`}>
           {d.tipo === 'PORTADA' ? (
             <>
@@ -339,8 +357,6 @@ function Presentacion({ lectura, volver }: { lectura: Lectura; volver: string })
                 <span>Revisión del {fechaLarga(fechaEnLaZona(i.version.recordedAt, i.period.timeZone)).replace(/ de \d{4}$/, '')}</span>
               </div>
             </>
-          ) : d.tipo === 'HALLAZGO' ? (
-            <DiapositivaDelHallazgo lectura={lectura} hallazgo={d.hallazgo} total={i.findings.length} actual={actual} totalDeDiapositivas={lista.length} letra={letra} />
           ) : (
             <>
               <div className="diapositiva__arriba">
@@ -373,6 +389,16 @@ function Presentacion({ lectura, volver }: { lectura: Lectura; volver: string })
             </>
           )}
         </section>
+        )}
+        {/* DL-240: los hallazgos quedan montados (los que no se ven, ocultos): sus gráficos se dibujan al abrir y avanzar es al
+            instante, también en un informe sin instantánea, que los lee en vivo. */}
+        {lista.map((x, k) =>
+          x.tipo === 'HALLAZGO' ? (
+            <section key={k} className="diapositiva" data-diapositiva="HALLAZGO" data-oculta={k === actual ? undefined : 'si'} aria-hidden={k === actual ? undefined : true} aria-roledescription="diapositiva" aria-label={`${k + 1} de ${lista.length}`}>
+              <DiapositivaDelHallazgo lectura={lectura} hallazgo={x.hallazgo} total={i.findings.length} actual={k} totalDeDiapositivas={lista.length} letra={k === actual ? letra : null} />
+            </section>
+          ) : null,
+        )}
       </div>
       <ol className="presentacion__barra" aria-label="Avance de la presentación" data-no-imprimir>
         {lista.map((x, k) => (
@@ -508,7 +534,7 @@ function InformeEnPdf({ lectura, volver }: { lectura: Lectura; volver: string })
             <h2>
               <span>Hallazgo {h.number}</span> {h.title}
             </h2>
-            {h.evidence.kind === 'CHARTS' ? <GraficosDelHallazgo lectura={lectura} hallazgo={h} /> : h.evidence.kind === 'FIGURE' ? <FiguraDelHallazgo lectura={lectura} hallazgo={h} conTabla /> : <FotosDelHallazgo hallazgo={h} />}
+            {h.evidence.kind === 'CHARTS' ? <GraficosDelHallazgo lectura={lectura} hallazgo={h} variante="pdf" /> : h.evidence.kind === 'FIGURE' ? <FiguraDelHallazgo lectura={lectura} hallazgo={h} conTabla /> : <FotosDelHallazgo hallazgo={h} />}
             {h.signals.length > 0 ? (
               <p className="pdf__senales">
                 {h.signals.map((s) => (

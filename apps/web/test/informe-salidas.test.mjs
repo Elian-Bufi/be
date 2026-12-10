@@ -163,3 +163,30 @@ test('IS-04 · «Así sale» abre cada salida una vez registrada la revisión', 
   assert.match(ARMADO, /href=\{hrefDeLaSalida\(s\.salida, asesoradoId, reviewId\)\}/);
   assert.match(ARMADO, /\{reviewId \? '' : ' · al registrar'\}/);
 });
+
+test('IS-07 · DL-240: la instantánea se dibuja sin volver a leer; el recap, una lámina por hallazgo y sin cortar textos', async () => {
+  const I = await import('../src/app/pro/advisees/informe/instantanea-reglas.ts');
+  const g = { key: 'k', title: 'Calorías', period: { start: '2026-12-01', end: '2026-12-05' }, series: [{ metricId: 'nutricion.energia', label: 'Calorías', unit: 'kcal', points: [['2026-12-01', 100], ['2026-12-02', 200], ['2026-12-03', null], ['2026-12-04', 150], ['2026-12-05', 180]] }] };
+  const geo = I.geometriaDeLaInstantanea(g);
+  assert.equal(geo.carriles[0].tramos.length, 2, 'el día sin dato corta la línea (no es cero)');
+  assert.equal(geo.carriles[0].huecos.length, 1);
+  assert.ok(geo.xDe('2026-12-01') < geo.xDe('2026-12-05'));
+  assert.equal(I.graficoDeLaInstantanea({ dataAsOf: '2026-12-05', charts: [g] }, 'k'), g);
+  assert.equal(I.graficoDeLaInstantanea(null, 'k'), null, 'sin instantánea, en vivo');
+  // Sin hallazgos elegidos para el recap: una lámina por cada uno.
+  const sinElegidos = { ...INFORME, recap: { ...INFORME.recap, items: [] } };
+  assert.deepEqual(R.pantallasDelRecap(sinElegidos).filter((p) => p.tipo === 'HALLAZGO').map((p) => p.hallazgo.number), [1, 2]);
+  // Lo que cambia, largo: va entero en la lámina siguiente.
+  const largo = 'Sumamos un almuerzo rápido para los días de exámenes y una colación a media tarde, con lo que tengas a mano en la facultad.';
+  const conLargo = { ...INFORME, decision: { ...INFORME.decision, nextAction: { ...INFORME.decision.nextAction, description: largo } } };
+  assert.deepEqual(R.pantallasDelRecap(conLargo).at(-1), { tipo: 'LO_QUE_SIGUE_COMPLETO', texto: largo });
+  assert.equal(R.tamanoDelTitulo('Corto'), 'grande');
+  assert.equal(R.tamanoDelTitulo('x'.repeat(80)), 'chico');
+  assert.doesNotMatch(RECAP, /recortar\(/, 'nada se corta con «…» a la mitad');
+  assert.match(SALIDAS, /graficoDeLaInstantanea\(lectura\.informe\.chartData, claveDelGraficoDelInforme\(g\.graph\)\)/);
+  assert.match(SALIDAS, /data-oculta=\{k === actual \? undefined : 'si'\}/, 'los hallazgos quedan montados: avanzar es al instante');
+  const ARMADO = leer('app/pro/advisees/informe/armado-del-informe.tsx');
+  assert.match(ARMADO, /reportChartData: instantanea/);
+  assert.match(ARMADO, /data-siguiente-decision-al-pie/, '«Siguiente: Decisión» también al pie de los hallazgos');
+  assert.match(ARMADO, /data-volver-a-empezar/);
+});

@@ -13,13 +13,15 @@
  */
 import { z } from 'zod';
 import { IdOpaco } from './contratos';
-import { GraficoDelEnfoqueSchema } from './grafico-guardado';
+import { GraficoDelEnfoqueSchema, type GraficoDelEnfoque } from './grafico-guardado';
+import { claveDelGraficoAdjunto } from './graficos-de-la-revision';
 import {
   ClaveDeMedidaSchema,
   ConfiguracionDelRecapSchema,
   DIRECCIONES_BUSCADAS,
   DIRECCIONES_DEL_DATO,
   InformeDeRevisionSchema,
+  type InformeDeRevision,
   LARGO_DE_LA_EXPLICACION_DEL_HALLAZGO,
   LARGO_DEL_MOTIVO_DE_LA_CORRECCION,
   LARGO_DEL_NOMBRE_DE_LA_SENAL,
@@ -79,6 +81,50 @@ export type DecisionDelBorrador = z.infer<typeof DecisionDelBorradorSchema>;
 
 export const PeriodoDelInformeSchema = z.strictObject({ start: FechaCivilSchema, end: FechaCivilSchema });
 
+// ─── DL-240 · la instantánea de los gráficos del informe ──────────────────────────────────────────
+
+/**
+ * Lo que el profesional vio en cada gráfico el día que registró (o corrigió) el informe: las series ya calculadas, con la
+ * fecha de los datos. Se guarda con la versión, así la presentación, el PDF y el recap dibujan al instante con una sola
+ * lectura, y el informe, que no se modifica, no cambia de números si después se corrige un registro. Es lo que se vio,
+ * no una fuente: el detalle vivo sigue en Analizar.
+ */
+export const LIMITES_DE_LA_INSTANTANEA = { graficos: 18, seriesPorGrafico: 4, puntosPorSerie: 800 } as const;
+/** Un punto: el día y su valor (`null`, un día sin dato: no es cero). */
+export const PuntoDeLaInstantaneaSchema = z.tuple([FechaCivilSchema, z.number().finite().nullable()]);
+export const SerieDeLaInstantaneaSchema = z.strictObject({
+  metricId: z.string().min(1).max(120),
+  label: z.string().max(120),
+  unit: z.string().max(40),
+  points: z.array(PuntoDeLaInstantaneaSchema).max(LIMITES_DE_LA_INSTANTANEA.puntosPorSerie),
+});
+export const GraficoDeLaInstantaneaSchema = z.strictObject({
+  /** La clave del gráfico (`claveDelGraficoAdjunto`): así se encuentra el de cada hallazgo. */
+  key: z.string().min(1).max(600),
+  title: z.string().max(120),
+  period: PeriodoDelInformeSchema,
+  series: z.array(SerieDeLaInstantaneaSchema).min(1).max(LIMITES_DE_LA_INSTANTANEA.seriesPorGrafico),
+});
+export type GraficoDeLaInstantanea = z.infer<typeof GraficoDeLaInstantaneaSchema>;
+export const InstantaneaDeLosGraficosSchema = z.strictObject({
+  /** El día de los datos: el del registro (o la corrección) en la zona de la revisión. */
+  dataAsOf: FechaCivilSchema,
+  charts: z.array(GraficoDeLaInstantaneaSchema).max(LIMITES_DE_LA_INSTANTANEA.graficos),
+});
+export type InstantaneaDeLosGraficos = z.infer<typeof InstantaneaDeLosGraficosSchema>;
+
+/** La clave de un gráfico de un hallazgo en la instantánea (la misma que la de los gráficos adjuntos). */
+export const claveDelGraficoDelInforme = (graph: GraficoDelEnfoque): string => claveDelGraficoAdjunto({ chart: 'ANALYSIS', graph });
+
+/** Solo lo de los gráficos del informe (sin repetir), o `null` si no queda nada. */
+export function instantaneaDelInforme(informe: InformeDeRevision, instantanea: InstantaneaDeLosGraficos | null | undefined): InstantaneaDeLosGraficos | null {
+  if (!instantanea) return null;
+  const claves = new Set(informe.findings.flatMap((h) => (h.evidence?.kind === 'CHARTS' ? h.evidence.charts.map((g) => claveDelGraficoDelInforme(g)) : [])));
+  const vistas = new Set<string>();
+  const charts = instantanea.charts.filter((c) => claves.has(c.key) && !vistas.has(c.key) && (vistas.add(c.key), true));
+  return charts.length > 0 ? { dataAsOf: instantanea.dataAsOf, charts } : null;
+}
+
 /** API-INF-03: lo que se guarda, entero, con la versión que se vio (0 si todavía no hay borrador). */
 export const GuardarBorradorDeInformeRequestSchema = z.strictObject({
   expectedVersion: z.number().int().min(0),
@@ -113,6 +159,8 @@ export const CorregirInformeRequestSchema = z.strictObject({
   expectedVersion: z.number().int().min(1),
   reason: z.string().trim().min(1).max(LARGO_DEL_MOTIVO_DE_LA_CORRECCION),
   report: InformeDeRevisionSchema,
+  /** DL-240: la instantánea de los gráficos de la versión nueva. Sin ella, la de la anterior para los mismos gráficos. */
+  chartData: InstantaneaDeLosGraficosSchema.optional(),
 });
 export type CorregirInformeRequest = z.infer<typeof CorregirInformeRequestSchema>;
 
@@ -270,6 +318,8 @@ export const InformeParaLasSalidasSchema = z.strictObject({
   progress: ProgresoLeidoSchema,
   /** La fecha de los datos (RF-INF-16): hoy, en la zona del informe. Lo que se dibuja es lo de hoy del período guardado. */
   dataAsOf: FechaCivilSchema,
+  /** DL-240: la instantánea de los gráficos de esta versión, si se guardó (solo API-INF-06: la app dibuja los suyos). */
+  chartData: InstantaneaDeLosGraficosSchema.nullable().optional(),
 });
 export type InformeParaLasSalidas = z.infer<typeof InformeParaLasSalidasSchema>;
 export const InformeParaLasSalidasResponseSchema = z.strictObject({ data: InformeParaLasSalidasSchema });

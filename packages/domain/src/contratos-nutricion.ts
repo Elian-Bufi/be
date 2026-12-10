@@ -1,5 +1,5 @@
 import { InformeDeRevisionSchema } from './informe-de-revision';
-import { ReferenciaAlInformeSchema } from './contratos-informe-de-revision';
+import { InstantaneaDeLosGraficosSchema, ReferenciaAlInformeSchema } from './contratos-informe-de-revision';
 /**
  * Contratos HTTP de WP-04 como schemas compartidos (09v7 T21): familia NUT (09v9, con los cambios del consolidado
  * v0.16.1 §11.2) y API-INT-NUT-01 (09v12). Objetos estrictos: un campo no declarado → 400 UNKNOWN_FIELD (09v7 T12).
@@ -595,6 +595,8 @@ export const RegistrarRevisionRequestSchema = z.strictObject({
    * interpretación las deriva BE de los hallazgos (`evidenceReferences` puede ir vacía, `interpretation` va vacía).
    */
   report: InformeDeRevisionSchema.optional(),
+  /** DL-240: lo que mostraban los gráficos del informe al registrar (la instantánea). Solo con `report`. */
+  reportChartData: InstantaneaDeLosGraficosSchema.optional(),
   /** DL-220: hasta tres gráficos de la Vista general, con su período y su nota. Opcional: sin él, la revisión de siempre. */
   attachedCharts: GraficosAdjuntosSchema.optional(),
 });

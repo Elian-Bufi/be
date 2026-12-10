@@ -779,6 +779,28 @@ export async function datos(estado) {
             rationale: 'La semana de exámenes cortó los registros; las tomas van hacia lo que buscás. Sumamos un almuerzo rápido.',
             nextAction: { description: 'Un almuerzo rápido para los días de exámenes.', nextReviewAt: diaMas(hoy, 14) },
             report: informe,
+            // DL-240: la instantánea que arma el armado al registrar (acá, sintética): las calorías y las proteínas de cada día,
+            // con dos días sin dato. Con ella, las salidas dibujan al instante, sin volver a leer.
+            reportChartData: {
+              dataAsOf: hoy,
+              charts: informe.findings[0].evidence.charts.map((graph, k) => ({
+                key: dominio.claveDelGraficoDelInforme(graph),
+                title: k === 0 ? 'Calorías registradas por día' : 'Proteínas',
+                period: periodo,
+                series: [
+                  {
+                    metricId: k === 0 ? 'nutricion.energia' : 'nutricion.proteinas',
+                    label: k === 0 ? 'Calorías' : 'Proteínas',
+                    unit: k === 0 ? 'kcal' : 'g',
+                    points: Array.from({ length: 14 }, (_, n) => {
+                      const fecha = diaMas(desde, n);
+                      const sinDato = n === 9 || n === 10;
+                      return [fecha, sinDato ? null : k === 0 ? 1800 + ((n * 137) % 500) - (n >= 8 && n <= 11 ? 600 : 0) : 90 + ((n * 17) % 40) - (n >= 8 && n <= 11 ? 35 : 0)];
+                    }),
+                  },
+                ],
+              })),
+            },
           },
         })
       ).data;
