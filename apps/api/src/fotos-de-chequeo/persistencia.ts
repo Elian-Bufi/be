@@ -202,10 +202,13 @@ export async function suprimirMediosSueltos(
   for (const m of sueltos) {
     // Con el cerrojo del medio, el mismo que toman la subida (API-MED-02) y el chequeo que lo usa (API-FCH-02): una subida
     // que termina a la vez espera y después encuentra el medio suprimido (404); uno que un chequeo tomó entre tanto, queda.
-    const [vivo] = await tx.$queryRaw<{ estado: string; usado: boolean }[]>`
-      SELECT m."estado"::text AS "estado", EXISTS (SELECT 1 FROM "foto_de_chequeo" f WHERE f."medio_id" = m."id") AS "usado"
-        FROM "medio" m WHERE m."id" = ${m.id}::uuid FOR NO KEY UPDATE OF m`;
-    if (!vivo || vivo.estado === 'SUPRIMIDO' || vivo.usado) continue;
+    // Revisión del PR 381: si el chequeo usa el medio, se ve recién en una sentencia **aparte, después** de tomar el
+    // cerrojo. En READ COMMITTED, un EXISTS en la misma sentencia del FOR UPDATE se evalúa con la foto de antes de esperar:
+    // no veía la foto que el chequeo acababa de confirmar, y la borraba.
+    const [vivo] = await tx.$queryRaw<{ estado: string }[]>`SELECT m."estado"::text AS "estado" FROM "medio" m WHERE m."id" = ${m.id}::uuid FOR NO KEY UPDATE OF m`;
+    if (!vivo || vivo.estado === 'SUPRIMIDO') continue;
+    const [usado] = await tx.$queryRaw<{ usado: boolean }[]>`SELECT EXISTS (SELECT 1 FROM "foto_de_chequeo" f WHERE f."medio_id" = ${m.id}::uuid) AS "usado"`;
+    if (usado?.usado) continue;
     await tx.registroDeSupresion.create({ data: { categoria: RECURSO_DE_LA_FOTO, sujetoId: quien.sujetoId ?? m.propietarioId, fundamento: quien.fundamento, ejecutor: quien.ejecutor, momentoDeOcurrencia: momento } });
     await tx.medio.update({ where: { id: m.id }, data: { estado: 'SUPRIMIDO', momentoDeSupresion: momento, motivoDeSupresion: quien.motivo } });
     await almacen.suprimir(tx, m.id);

@@ -5,8 +5,8 @@
  * (API-FCH-05) y, cuando el comparador lo pide, las fotos que mira (API-FCH-06). Lo usa la sección «Fotos de chequeo» de
  * Antropometría y lo puede usar el informe de la revisión con el mismo `ComparadorDeFotos`.
  *
- * Cada lectura queda auditada en la API (una fila por foto servida): el hook pide solo las fotos que se muestran, las baja
- * una vez a la memoria de la pestaña (nunca al disco) y no las vuelve a pedir mientras la página siga abierta.
+ * Cada lectura queda auditada en la API (una fila por foto servida y otra por entrega): el hook pide solo las fotos que se
+ * muestran, las baja a la memoria de la pestaña (nunca al disco) y las olvida cuando vence su enlace.
  */
 import type { Resultado } from '@be/domain';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -15,21 +15,26 @@ import { chequeosParaElComparador, fotosDeLaRespuesta, fotosQueFaltan, type Cheq
 import { leerComoDataUrl } from './medios';
 
 /**
- * Los bytes de una ruta firmada, como data URL, sin guardar nada en el navegador (`no-store`). La política de contenido
- * del website solo deja imágenes `'self'` y `data:` (render.yaml): las fotos se bajan con `fetch` (connect-src) y se
- * muestran desde la memoria de la pestaña, como las demás imágenes privadas (`medios.ts`). Una vez bajada, la foto ya no
- * depende de que su ruta venza.
+ * Los bytes de una foto (API-FCH-07), como data URL, sin guardar nada en el navegador (`no-store`). La política de
+ * contenido del website solo deja imágenes `'self'` y `data:` (render.yaml): las fotos se bajan con `fetch`
+ * (connect-src) y se muestran desde la memoria de la pestaña, como las demás imágenes privadas (`medios.ts`).
+ * Revisión del PR 381: la ruta no es al portador, así que va con la sesión del profesional (y la API vuelve a decidir el
+ * acceso en cada entrega). La foto en memoria **vence con su enlace** (`venceMs` de API-FCH-06): después se vuelve a
+ * pedir, y si la persona dejó de compartirla, un 403 o un 404 la deja como «foto retirada».
  */
-async function bajarComoDato(foto: FotoDelComparador): Promise<FotoDelComparador> {
+async function bajarComoDato(token: string, foto: FotoDelComparador): Promise<FotoDelComparador> {
   if (foto.estado !== 'disponible') return foto;
   try {
-    const r = await fetch(foto.url, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });
-    if (!r.ok) return r.status === 404 ? { estado: 'retirada' } : { estado: 'error' };
-    return { ...foto, url: await leerComoDataUrl(await r.blob()), venceMs: Number.POSITIVE_INFINITY };
+    const r = await fetch(foto.url, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', headers: { Authorization: `Bearer ${token}` } });
+    if (!r.ok) return r.status === 404 || r.status === 403 ? { estado: 'retirada' } : { estado: 'error' };
+    return { ...foto, url: await leerComoDataUrl(await r.blob()) };
   } catch {
     return { estado: 'error' };
   }
 }
+
+/** Revisión del PR 381: cada cuánto se olvidan las fotos cuyo enlace venció (después se vuelven a pedir). */
+const REVISAR_VENCIDAS_MS = 30_000;
 
 export type LecturaDeLasFotos =
   | { readonly tipo: 'cargando' }
@@ -86,7 +91,7 @@ export function useFotosParaComparar(token: string | null, asesoradoId: string, 
         .then(async (r) => {
           if (sesionPerdida?.(r)) return null;
           const conRutas = fotosDeLaRespuesta(faltan, r, (ruta) => api.urlDe(ruta));
-          return new Map(await Promise.all([...conRutas].map(async ([id, f]) => [id, await bajarComoDato(f)] as const)));
+          return new Map(await Promise.all([...conRutas].map(async ([id, f]) => [id, await bajarComoDato(token, f)] as const)));
         })
         .then((nuevas) => {
           for (const id of faltan) enCurso.current.delete(id);
@@ -97,7 +102,23 @@ export function useFotosParaComparar(token: string | null, asesoradoId: string, 
     [token, asesoradoId, fotos, sesionPerdida],
   );
 
-  const foto = useCallback((id: string): FotoDelComparador => fotos.get(id) ?? { estado: 'cargando' }, [fotos]);
+  // La foto en memoria vence con su enlace: se olvida, y el comparador la vuelve a pedir (con el acceso decidido otra vez).
+  useEffect(() => {
+    const reloj = setInterval(() => {
+      setFotos((antes) => {
+        const vencidas = [...antes].filter(([, f]) => f.estado === 'disponible' && f.venceMs <= Date.now());
+        return vencidas.length === 0 ? antes : new Map([...antes].filter(([id]) => !vencidas.some(([v]) => v === id)));
+      });
+    }, REVISAR_VENCIDAS_MS);
+    return () => clearInterval(reloj);
+  }, []);
+
+  const foto = useCallback((id: string): FotoDelComparador => {
+    const f = fotos.get(id);
+    // Vencida y todavía sin olvidar: no se muestra.
+    if (f?.estado === 'disponible' && f.venceMs <= Date.now()) return { estado: 'cargando' };
+    return f ?? { estado: 'cargando' };
+  }, [fotos]);
   const volverALeer = useCallback(() => {
     setFotos(new Map());
     setVuelta((v) => v + 1);

@@ -111,3 +111,34 @@ describe('DL-191 · TEST-REC-004 y 005: la variante y la caché del recetario va
     }
   });
 });
+
+describe('DL-235 · revisión del PR 381: la ruta de una foto de chequeo para un profesional (API-FCH-07)', () => {
+  const FOTO = '1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d';
+  const PRO = '2c3d4e5f-6071-4b8c-9dae-1f2a3b4c5d6e';
+  const PERSONA = '3d4e5f60-7182-4c9d-aebf-2a3b4c5d6e7f';
+  it('es opaca (nada en claro) y lleva la foto, el profesional, la persona y la variante', () => {
+    const rutas = new RutasFirmadas(ENTORNO);
+    const vence = rutas.vencimiento('LECTURA');
+    const token = rutas.firmarFotoParaElProfesional({ fotoId: FOTO, profesionalId: PRO, personaId: PERSONA, variante: 'thumbnail', vence });
+    expect(token).toMatch(/^[A-Za-z0-9_-]+$/);
+    const plano = Buffer.from(token, 'base64url').toString('latin1');
+    for (const id of [FOTO, PRO, PERSONA]) expect(plano).not.toContain(id);
+    expect(rutas.verificarFotoParaElProfesional(token)).toEqual({ fotoId: FOTO, profesionalId: PRO, personaId: PERSONA, variante: 'thumbnail', vence });
+    // Dos rutas de la misma foto no son iguales (cada una con su vector).
+    expect(rutas.firmarFotoParaElProfesional({ fotoId: FOTO, profesionalId: PRO, personaId: PERSONA, variante: 'thumbnail', vence })).not.toBe(token);
+  });
+  it('alterada, de otra clave, de otro propósito o vencida: null', () => {
+    const rutas = new RutasFirmadas(ENTORNO);
+    const ahora = Date.UTC(2026, 11, 10, 12, 0, 0);
+    rutas.ahora = () => ahora;
+    const token = rutas.firmarFotoParaElProfesional({ fotoId: FOTO, profesionalId: PRO, personaId: PERSONA, variante: 'large', vence: rutas.vencimiento('LECTURA') });
+    const bytes = Buffer.from(token, 'base64url');
+    bytes[14] = bytes[14]! ^ 1;
+    expect(rutas.verificarFotoParaElProfesional(bytes.toString('base64url'))).toBeNull();
+    expect(new RutasFirmadas({ jwtSecret: 'otro-secreto-sintetico-de-32-caracteres-o-mas' } as Entorno).verificarFotoParaElProfesional(token)).toBeNull();
+    expect(rutas.verificarFotoParaElProfesional(rutas.firmar(FOTO, 'LECTURA', rutas.vencimiento('LECTURA')))).toBeNull();
+    expect(rutas.verificar(token, 'LECTURA')).toBeNull();
+    rutas.ahora = () => ahora + 15 * 60 * 1000;
+    expect(rutas.verificarFotoParaElProfesional(token)).toBeNull();
+  });
+});
