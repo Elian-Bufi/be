@@ -42,7 +42,8 @@ export const COPY_COMPARTIR = {
   compartiendo: 'Compartiendo…',
   /** Lo que se dice a la vista de cada cosa: qué, de quién, para quién y para qué. */
   linea: {
-    HEALTH_DATA: 'Tus datos de salud en BE: que BE los guarde y los use para acompañarte. Sin esto, ningún profesional ve tus datos de salud.',
+    /** DL-239: lo que pasa sin esto va en `sinEsto.HEALTH_DATA`, debajo de la casilla desmarcada (no dos veces). */
+    HEALTH_DATA: 'Tus datos de salud en BE: que BE los guarde y los use para acompañarte.',
     /** DL-239: dice que también habilita los formularios, que no tienen un permiso propio (dependen de esto y del A3). */
     AREA_CONSENT: (nombre: string, a: Alcance, finalidad: string) =>
       `Tus datos de ${area(a)}, para ${nombre}: para ${finalidad.toLowerCase()}. Incluye responder los formularios que te mande ${nombre}.`,
