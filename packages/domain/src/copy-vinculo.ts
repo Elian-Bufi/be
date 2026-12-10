@@ -166,6 +166,16 @@ export const COPY_VINCULO = {
    */
   sinAccesoPorAhora:
     'Por ahora no tenés acceso a la información de esta persona. Si se vinculó hace poco, puede que todavía no haya completado sus autorizaciones en la app. Cuando cambie, la ficha se completa al actualizar.',
+  /**
+   * DL-239 · qué falta, dicho con lo que el profesional ya ve en el acceso de cada área (el estado de su autorización), sin
+   * sumar nada: la autorización de un área pendiente o retirada se dice por su nombre; con la del área dada y sin acceso,
+   * lo que puede faltar es el consentimiento de datos de salud, que es aparte (o algo que BE no le cuenta: por eso «puede»).
+   * Las fotos de chequeo no se nombran nunca (DL-235, punto 2).
+   */
+  sinAccesoFaltaElArea: (areas: string) => `Falta que la persona comparta con vos sus datos de ${areas}: lo hace desde la app, en la pantalla de los permisos de su vínculo.`,
+  sinAccesoRetiroElArea: (areas: string) => `La persona dejó de compartir con vos sus datos de ${areas}.`,
+  sinAccesoPuedeFaltarLaSalud: 'Su autorización está dada. Lo que puede faltar es su consentimiento de datos de salud, que da aparte, desde la app.',
+  sinAccesoAlActualizar: 'Cuando lo complete, la ficha se completa al actualizar.',
 
   // ─── No revelable, vista parcial y conflictos (10-B04 §40; 10-B10) ──────────────────────────
   /** 10-B04:1150-1156 (asesorado). */
@@ -268,6 +278,30 @@ export function estadoParaMostrar(v: EstadoDeUnVinculo, quienMira: ParteQueMira)
     return { estado: COPY_VINCULO.vinculoActivoAccesoPendiente, detalle: COPY_VINCULO.accesoNoDisponible };
   }
   return { estado: COPY_VINCULO.estadoDeVinculo[v.relationshipState], detalle: `Consentimiento: ${etiquetaDeConsentimiento(v.consentState, v.accessMode).toLowerCase()}` };
+}
+
+/**
+ * DL-239 · el aviso de la ficha sin acceso, para el profesional: qué falta, con lo que ya sabe de cada área aceptada (el
+ * estado de su autorización, que el acceso actual ya le muestra). Pendiente o retirada, se nombra el área; dada y sin
+ * acceso, «puede faltar» el consentimiento de datos de salud, sin afirmarlo (UC-I02 E05: una suspensión se ve igual). Sin
+ * ningún área aceptada, el texto general de siempre.
+ */
+export function sinAccesoPorAhoraPorque(vinculos: readonly (EstadoDeUnVinculo & { readonly scope: { readonly label: string } })[]): readonly string[] {
+  const aceptados = vinculos.filter((v) => v.relationshipState === 'ACEPTADO');
+  if (aceptados.length === 0) return [COPY_VINCULO.sinAccesoPorAhora];
+  const nombres = (xs: readonly { readonly scope: { readonly label: string } }[]) => {
+    const n = [...new Set(xs.map((x) => x.scope.label))];
+    return n.length <= 1 ? (n[0] ?? '') : `${n.slice(0, -1).join(', ')} y ${n[n.length - 1]}`;
+  };
+  const pendientes = aceptados.filter((v) => v.consentState === 'REQUIRED');
+  const retiradas = aceptados.filter((v) => v.consentState === 'REVOKED');
+  const dadasSinAcceso = aceptados.filter((v) => v.consentState === 'ACTIVE' && v.accessMode === 'BLOCKED');
+  const lineas = [
+    ...(pendientes.length > 0 ? [COPY_VINCULO.sinAccesoFaltaElArea(nombres(pendientes))] : []),
+    ...(retiradas.length > 0 ? [COPY_VINCULO.sinAccesoRetiroElArea(nombres(retiradas))] : []),
+    ...(dadasSinAcceso.length > 0 ? [COPY_VINCULO.sinAccesoPuedeFaltarLaSalud] : []),
+  ];
+  return lineas.length === 0 ? [COPY_VINCULO.sinAccesoPorAhora] : [...lineas, COPY_VINCULO.sinAccesoAlActualizar];
 }
 
 /** Estado del consentimiento en la pantalla del asesorado (10-B04:538-553). */

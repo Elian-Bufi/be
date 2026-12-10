@@ -43,13 +43,50 @@ export const COPY_COMPARTIR = {
   /** Lo que se dice a la vista de cada cosa: qué, de quién, para quién y para qué. */
   linea: {
     HEALTH_DATA: 'Tus datos de salud en BE: que BE los guarde y los use para acompañarte. Sin esto, ningún profesional ve tus datos de salud.',
-    AREA_CONSENT: (nombre: string, a: Alcance, finalidad: string) => `Tus datos de ${area(a)}, para ${nombre}: para ${finalidad.toLowerCase()}.`,
+    /** DL-239: dice que también habilita los formularios, que no tienen un permiso propio (dependen de esto y del A3). */
+    AREA_CONSENT: (nombre: string, a: Alcance, finalidad: string) =>
+      `Tus datos de ${area(a)}, para ${nombre}: para ${finalidad.toLowerCase()}. Incluye responder los formularios que te mande ${nombre}.`,
     SUMMARY: (para: string, a: Alcance, de: string, conPlan: boolean) => (conPlan ? `El resumen y el plan vigente de ${area(a)} (de ${de}), para ${para}.` : `El resumen de ${area(a)} (de ${de}), para ${para}.`),
     PREVIOUS_HISTORY: (nombre: string, a: Alcance) => `Tu historia anterior de ${area(a)}, para ${nombre}: lo que pasó antes en ${area(a)} con otros profesionales.`,
-    HABITS: (nombre: string) => `Tus hábitos, para ${nombre}.`,
+    /** DL-239: se ofrecen siempre, aunque todavía no cargaste ninguno, y valen para lo que cargues después. */
+    HABITS: (nombre: string) => `Tus hábitos y tu registro diario, para ${nombre}: también lo que cargues más adelante.`,
     /** DL-235: con su permiso propio, que nunca viene marcado. */
     CHECK_IN_PHOTOS: (nombre: string) => `Tus fotos de chequeo, para ${nombre}: para comparar cómo cambia tu cuerpo entre dos fechas.`,
+    /** DL-239: la evidencia visual de DL-125 (la foto de «Comí algo diferente»), que nunca viene marcada. */
+    VISUAL_EVIDENCE: (nombre: string) => `Las fotos de tus comidas, para ${nombre}: las que subas al registrar una comida, por ejemplo una diferente a la del plan.`,
   },
+  /**
+   * DL-239 · lo que pasa si no se da cada cosa, en criollo y concreto: se dice debajo de cada casilla desmarcada y en «Lo que
+   * no compartís por ahora». Ninguna culpa ni apuro: es lo que el profesional no va a poder hacer.
+   */
+  sinEsto: {
+    HEALTH_DATA: 'Sin esto, ningún profesional puede ver tus datos de salud ni trabajar con ellos, y lo demás no se puede compartir.',
+    AREA_CONSENT: (nombre: string, a: Alcance) => `Sin esto, ${nombre} no puede ver tus datos de ${area(a)} ni mandarte formularios para responder.`,
+    SUMMARY: (para: string, a: Alcance) => `Sin esto, ${para} planifica sin ver lo que hacés en ${area(a)}.`,
+    PREVIOUS_HISTORY: (nombre: string, a: Alcance) => `Sin esto, ${nombre} no ve lo que pasó antes en ${area(a)} con otros profesionales.`,
+    HABITS: (nombre: string) => `Sin esto, ${nombre} no ve tus hábitos ni tu registro diario.`,
+    CHECK_IN_PHOTOS: (nombre: string) => `Sin esto, ${nombre} no puede comparar tus fotos de chequeo.`,
+    VISUAL_EVIDENCE: (nombre: string) => `Sin esto, ${nombre} no ve las fotos de tus comidas.`,
+  },
+  /** DL-239: lo ofrecido que queda sin marcar, a la vista con lo que pasa sin cada cosa. */
+  loQueNoCompartis: 'Lo que no compartís por ahora',
+  /**
+   * DL-239 · si queda afuera lo que hace falta para trabajar (el A3 o la autorización del área), o con «Ahora no»: que el
+   * profesional no va a poder trabajar con tus datos hasta que los compartas, y el camino para hacerlo después.
+   */
+  sinTrabajar: {
+    titulo: (nombre: string | null) => (nombre ? `${nombre} todavía no va a poder trabajar con tus datos` : 'Tus profesionales todavía no van a poder trabajar con tus datos'),
+    faltaLaSalud: 'Falta tu consentimiento de datos de salud.',
+    faltaElArea: (areas: string) => `Falta compartir tus datos de ${areas}.`,
+    camino: 'Lo podés hacer cuando quieras desde «Quién ve qué», en tu Perfil: ahí está tu consentimiento de datos de salud y, en cada vínculo, lo de su área.',
+  },
+  /** DL-239: «Ahora no» primero avisa qué pasa, y recién después sale sin compartir nada. */
+  ahoraNoAviso: {
+    seguir: 'Seguir sin compartir',
+    volver: 'Volver a elegir',
+  },
+  /** DL-239: lo que pide la autorización de su área (las fotos de tus comidas) sin ella marcada. */
+  pideElB2: (nombre: string) => `Para compartir esto hace falta compartir tus datos de Nutrición con ${nombre}.`,
   desde: (dia: string) => `Desde el ${dia}`,
   /** Lo que pide el A3 sin el A3 elegido: se dice al lado, sin esconderlo. */
   pideElA3: 'Para compartir esto hace falta tu consentimiento de datos de salud.',
@@ -114,6 +151,10 @@ export function textosDeCompartir(): readonly string[] {
     C.interruptorParaLeer('Tus hábitos, para Lic. Sofía Paz.', true), C.interruptorParaLeer('Tus hábitos, para Lic. Sofía Paz.', false), C.sugerenciaDelInterruptor(true), C.sugerenciaDelInterruptor(false),
     C.listo, C.listoDetalle, C.irAQuienVeQue, C.verVinculo, C.cambioAntes, C.actualizar, C.noSePudo, C.vinculoNoAceptado, C.nadaPendiente,
     ...Object.values(C.tarjeta), C.queVeDeOtrasAreas, C.interruptorDeHabitos, C.interruptorDeFotos, C.linea.CHECK_IN_PHOTOS('Lic. Sofía Paz'), C.loVe('3/11/2026'), C.noLoVe, C.retirando,
+    // DL-239.
+    C.linea.VISUAL_EVIDENCE('Lic. Sofía Paz'), C.sinEsto.HEALTH_DATA, C.sinEsto.HABITS('Lic. Sofía Paz'), C.sinEsto.CHECK_IN_PHOTOS('Lic. Sofía Paz'), C.sinEsto.VISUAL_EVIDENCE('Lic. Sofía Paz'),
+    C.loQueNoCompartis, C.sinTrabajar.titulo('Lic. Sofía Paz'), C.sinTrabajar.titulo(null), C.sinTrabajar.faltaLaSalud, C.sinTrabajar.faltaElArea('Nutrición y Entrenamiento'), C.sinTrabajar.camino,
+    C.ahoraNoAviso.seguir, C.ahoraNoAviso.volver, C.pideElB2('Lic. Sofía Paz'),
     C.confirmarRetiro.titulo, C.confirmarRetiro.cuerpo('tus hábitos', 'Lic. Sofía Paz'), C.confirmarRetiro.confirmar,
     C.confirmarDar.titulo, C.confirmarDar.leeAntes, C.confirmarDar.confirmar, C.confirmarDar.cancelar,
     C.pedidos.titulo, C.pedidos.si, C.pedidos.ahoraNo, C.pedidos.respondido, enumerarNombres(['Lic. Paz', 'Prof. Ruiz', 'Lic. Gómez']),
@@ -124,6 +165,9 @@ export function textosDeCompartir(): readonly string[] {
       C.linea.SUMMARY('Prof. Ruiz', a, 'Lic. Sofía Paz', true),
       C.linea.SUMMARY('Prof. Ruiz', a, 'Lic. Sofía Paz', false),
       C.linea.PREVIOUS_HISTORY('Lic. Sofía Paz', a),
+      C.sinEsto.AREA_CONSENT('Lic. Sofía Paz', a),
+      C.sinEsto.SUMMARY('Prof. Ruiz', a),
+      C.sinEsto.PREVIOUS_HISTORY('Lic. Sofía Paz', a),
       C.interruptorDeResumen(a, true),
       C.interruptorDeResumen(a, false),
       C.pedidos.deUnPlan('Prof. Ruiz', a, 'ENTRENAMIENTO'),

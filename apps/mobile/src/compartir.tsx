@@ -21,11 +21,13 @@ import { api } from './api';
 import {
   alternar,
   crearMarcaDeLaTarjeta,
+  detalleDeLaFila,
   etiquetaConDetalle,
   etiquetaDelInterruptor,
   hayPropuestas,
   interruptoresDe,
   lineaDe,
+  loQueNoSeComparte,
   pedidoDeUnaCosa,
   pedidosParaResponder,
   rechazoDelToque,
@@ -94,7 +96,25 @@ export function LoQueSeComparte({ propuesta, marcadas, eligiendo, alCambiar, des
   const ofrecidas = propuesta.items.filter((i) => i.offered);
   if (!eligiendo) {
     const lineas = ofrecidas.filter((i) => marcadas.has(i.key));
-    return <View style={estilos.lista}>{lineas.length === 0 ? <Parrafo tenue>{C.nadaElegido}</Parrafo> : lineas.map((i) => <Linea key={i.key} texto={lineaDe(i)} />)}</View>;
+    // DL-239: lo que queda sin marcar (las fotos, que nunca vienen marcadas, o lo que retiró antes) también a la vista, con
+    // lo que pasa sin cada cosa: para darlo, «Elegir qué compartir».
+    const sinMarcar = loQueNoSeComparte(propuesta, marcadas);
+    return (
+      <View style={estilos.lista}>
+        {lineas.length === 0 ? <Parrafo tenue>{C.nadaElegido}</Parrafo> : lineas.map((i) => <Linea key={i.key} texto={lineaDe(i)} />)}
+        {sinMarcar.length > 0 ? (
+          <View style={estilos.lista}>
+            <Text style={estilos.rotulo}>{C.loQueNoCompartis}</Text>
+            {sinMarcar.map((x) => (
+              <View key={x.cosa.key} style={estilos.sinMarcar} accessible accessibilityLabel={`${x.linea} ${x.sinEsto}`}>
+                <Text style={estilos.texto}>{x.linea}</Text>
+                <Text style={[estilos.texto, estilos.tenue]}>{x.sinEsto}</Text>
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </View>
+    );
   }
   return (
     <View style={estilos.lista}>
@@ -106,7 +126,8 @@ export function LoQueSeComparte({ propuesta, marcadas, eligiendo, alCambiar, des
           <FilaConInterruptor
             key={i.key}
             rotulo={linea}
-            detalle={puede ? null : C.pideElA3}
+            // DL-239: desmarcada, lo que pasa sin ella; si no se puede marcar, por qué (el A3 o su área).
+            detalle={detalleDeLaFila(propuesta.items, marcadas, i)}
             prendido={marcada}
             deshabilitado={deshabilitado || !puede}
             etiqueta={C.interruptorParaLeer(linea, marcada)}
@@ -423,4 +444,6 @@ const estilos = estilosPorTema((COLOR) => ({
   textosDeLaFila: { flexShrink: 1, gap: 2 },
   textos: { gap: 4, marginVertical: 6 },
   textoDelActo: { borderWidth: 1, borderColor: COLOR.borde, borderRadius: 12, padding: 12, gap: 4 },
+  // DL-239: lo que no se comparte por ahora, con su consecuencia debajo; un borde tranquilo, sin color de alerta.
+  sinMarcar: { gap: 2, borderLeftWidth: 2, borderLeftColor: COLOR.borde, paddingLeft: 10 },
 }));

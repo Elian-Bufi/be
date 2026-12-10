@@ -5,7 +5,8 @@
  * - API-CMP-01 · `GET /me/sharing-proposal` — la persona: lo que puede compartir y lo que ya comparte, con los textos que se
  *   aceptan. Con `?relationshipId=`, solo lo que toca a ese componente de vínculo (la pantalla única al aceptar).
  * - API-CMP-02 · `POST /me/sharing-choices` — la persona: un toque escribe todo lo elegido (el A3, el B2 del área, lo de
- *   otras áreas, la historia anterior y los hábitos), en una sola transacción: todo o nada.
+ *   otras áreas, la historia anterior, los hábitos, las fotos de chequeo y, DL-239, las fotos de tus comidas), en una sola
+ *   transacción: todo o nada.
  * - API-CMP-03 · `POST /me/sharing-choices/withdrawal` — la persona: deja de compartir una cosa (lo de un área con un
  *   profesional, sus hábitos con uno o, DL-235, sus fotos de chequeo con uno), desde ahora.
  *
@@ -59,13 +60,18 @@ export const LoQueSeComparteSchema = z.discriminatedUnion('kind', [
    * Solo a un cliente que declara `check-in-photos-1`, con la función prendida (la APK anterior no lo conoce).
    */
   z.strictObject({ kind: z.literal('CHECK_IN_PHOTOS'), ...Base, recipient: ResumenDeActorSchema }),
+  /**
+   * DL-239 · las fotos de tus comidas (la evidencia visual de DL-125), para el profesional de un componente de Nutrición:
+   * nunca preseleccionadas, y con la autorización de su área. Solo a un cliente que declara `sharing-visual-evidence-1`.
+   */
+  z.strictObject({ kind: z.literal('VISUAL_EVIDENCE'), ...Base, relationshipId: IdOpaco, professional: ResumenDeActorSchema, scope: ResumenDeAlcanceSchema }),
 ]);
 export type LoQueSeCompartePorApi = z.infer<typeof LoQueSeComparteSchema>;
 
 /** El texto que se acepta, con su id y su hash (08 §12.2). `kind` dice de qué acto es. */
 export const TextoDeLoQueSeComparteSchema = z.strictObject({
   id: IdOpaco,
-  kind: z.enum(['HEALTH_DATA', 'AREA_CONSENT', 'SUMMARY', 'SUMMARY_AND_PLAN', 'PREVIOUS_HISTORY', 'HABITS', 'CHECK_IN_PHOTOS']),
+  kind: z.enum(['HEALTH_DATA', 'AREA_CONSENT', 'SUMMARY', 'SUMMARY_AND_PLAN', 'PREVIOUS_HISTORY', 'HABITS', 'CHECK_IN_PHOTOS', 'VISUAL_EVIDENCE']),
   title: z.string(),
   text: z.string(),
   textHash: z.string().regex(/^[0-9a-f]{64}$/),

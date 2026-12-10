@@ -11479,3 +11479,56 @@ sin filtrar, las que más usa el profesional arriba.
 4. El tipo con que arranca el filtro, por el nombre de la comida.
 5. El buscador de «Mis recetas» y la vista del Recetario en `/pro/recipes` todavía no muestran los filtros (comparten la
    lectura, no la pieza): queda para después.
+
+---
+
+## DL-239 — Los permisos del vínculo, juntos: un flujo corto al aceptar, qué pasa sin cada uno y las fotos de tus comidas
+
+**Prioridad:** alta (pedido de Dirección del 2026-12-10) · DL-176 (compartir: la familia CMP y la pantalla única) ·
+DL-125 (la evidencia visual, 08 §12.4) · DL-165 D-9 (los hábitos y el registro diario) · DL-235 (las fotos de chequeo) ·
+10-B04 (aceptar el vínculo es un toque aparte) · Ley 25.326 art. 5 · **Estado:** programada en `app/permisos-juntos`,
+apilada sobre `app/fotos-de-chequeo`, sin integrar · a ratificar por Dirección.
+
+**Qué pidió Dirección.** Que todos los permisos del vínculo estén juntos, en un flujo corto e intuitivo, justo después de
+aceptar al profesional; que se diga qué pasa si no se dan; y que lo de los formularios se pueda aceptar antes de que el
+profesional pida nada.
+
+**Lo programado.**
+- **La pantalla de siempre, enseguida.** Aceptar el vínculo sigue siendo un toque aparte (10-B04); la pantalla de los
+  permisos (API-CMP-01 y 02) aparece enseguida, como ya pasaba por Vínculos y por la invitación.
+- **Los hábitos, siempre.** Se ofrecen también a quien todavía no cargó ninguno (antes, CMP-D5, solo si ya tenía o ya los
+  compartía). La autorización es por profesional y no por versión: vale para lo que cargue después, y cubre el registro
+  diario (que lee la misma autorización). Lo que viene marcado no cambia: marcado si nunca decidió nada, sin marcar si lo
+  retiró o dijo «Ahora no».
+- **Los formularios.** No tienen un permiso propio: dependen del consentimiento de datos de salud y de la autorización del
+  área. El renglón del área lo dice: «Incluye responder los formularios que te mande …».
+- **Qué pasa sin cada cosa.** Cada casilla desmarcada dice «Sin esto, … no puede …» con lo concreto (`COPY_COMPARTIR.sinEsto`).
+  Lo ofrecido que queda sin marcar también se ve en la lista corta, en «Lo que no compartís por ahora», con su línea.
+- **El aviso de trabajo.** Si queda afuera el consentimiento de datos de salud o la autorización del área, un aviso dice
+  que el profesional todavía no va a poder trabajar con tus datos, qué falta y el camino para hacerlo después («Quién ve
+  qué», en tu Perfil). «Ahora no» primero muestra ese aviso, con «Volver a elegir» y «Seguir sin compartir»; si no falta
+  nada para trabajar, sale como antes.
+- **Las fotos de tus comidas** (la evidencia visual de DL-125, la foto de «Comí algo diferente») se suman a la pantalla
+  en los vínculos de Nutrición, **nunca marcadas**, como las fotos de chequeo. Se escriben en la misma transacción de
+  API-CMP-02, después del B2, como las dejaría API-EVI-02 (el acto con su texto, su hash, su hecho y su auditoría; la
+  misma función, `registrarEvidenciaVisual`). Piden la autorización del área, vigente o elegida en el mismo toque (si no,
+  422 RELATIONSHIP_NOT_READY_FOR_CONSENT); no piden el A3, como API-EVI-02. Se listan solo a un cliente que declara
+  `sharing-visual-evidence-1` (la APK nueva): la anterior valida la respuesta con una unión estricta, y sin la capacidad
+  no cambia nada, tampoco la versión. El pedido puntual de `evidencia-visual.tsx` sigue para quien no la dio, y se retira
+  como siempre (API-EVI-04).
+- **Del lado del profesional.** El aviso genérico de la ficha sin acceso dice ahora qué falta, con lo que el acceso actual
+  ya le muestra de cada área: la autorización pendiente o retirada, con el nombre del área; con la autorización dada y sin
+  acceso, que «puede faltar» el consentimiento de datos de salud, sin afirmarlo (una suspensión se ve igual, UC-I02 E05).
+  Las fotos de chequeo no se nombran (DL-235, punto 2).
+- **Para el website.** Las reglas y los textos están en el dominio (`permisos-del-vinculo.ts`: la línea de cada cosa,
+  «Sin esto», qué se puede marcar y por qué no, y el aviso de trabajo; `copy-compartir.ts`; `sinAccesoPorAhoraPorque` en
+  `copy-vinculo.ts`), para que la pantalla de la web diga lo mismo.
+- **Pruebas.** Dominio (`permisos-del-vinculo.test.ts`, TEST-PVJ-001 a 010; `compartir.test.ts`, TEST-CMP-005),
+  integración (`compartir.int-spec.ts`: TEST-PVJ-020, los hábitos dados antes de cargar ninguno; TEST-PVJ-021, la
+  evidencia en el mismo toque, sin marcar y con su área) y APK (`compartir-en-el-telefono.test.ts`, TEST-PVJ-040).
+
+**A ratificar por Dirección.**
+1. Los hábitos ofrecidos siempre, y marcados como hoy (si nunca decidió nada).
+2. Las fotos de tus comidas en la pantalla, sin marcar, solo en Nutrición y detrás de la capacidad de la APK nueva.
+3. «Ahora no» con un paso de aviso antes de salir (un toque más, para que quede claro qué pasa).
+4. El texto del profesional sin acceso: «puede faltar» el consentimiento de datos de salud.

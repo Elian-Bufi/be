@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import type { ContextoDeSolicitud } from '../http/contexto';
 
 type Tx = Prisma.TransactionClient;
 
@@ -53,6 +54,60 @@ export async function tieneEvidenciaVisualVigente(tx: Tx, alcanceDeVinculoId: st
     SELECT EXISTS (SELECT 1 FROM "acto_registrable"
                     WHERE "alcance_de_vinculo_id" = ${alcanceDeVinculoId}::uuid AND "tipo" = 'EVIDENCIA_VISUAL' AND "estado" = 'VIGENTE') AS "vigente"`;
   return fila?.vigente === true;
+}
+
+/**
+ * Los componentes de Nutrición de la persona con su acto vigente, y desde cuándo (DL-239: la pantalla de los permisos del
+ * vínculo los lista como dados).
+ */
+export async function evidenciaVisualVigenteDeLaPersona(tx: Tx, asesoradoId: string): Promise<Map<string, { desde: string }>> {
+  const filas = await tx.actoRegistrable.findMany({
+    where: { identidadId: asesoradoId, tipo: 'EVIDENCIA_VISUAL', estado: 'VIGENTE', alcanceDeVinculoId: { not: null } },
+    select: { alcanceDeVinculoId: true, momentoDeOcurrencia: true },
+  });
+  return new Map(filas.map((f) => [f.alcanceDeVinculoId as string, { desde: f.momentoDeOcurrencia.toISOString() }] as const));
+}
+
+/**
+ * Registra el acto `EVIDENCIA_VISUAL` de un componente de Nutrición, con su texto y su hash (08 §12.2), su hecho y la
+ * finalidad del alcance: lo que escribe API-EVI-02, y desde DL-239 también API-CMP-02, en su misma transacción. Quien llama
+ * ya tomó el componente (FOR NO KEY UPDATE), comprobó el vínculo aceptado y su B2 vigente, y que no hay un acto vigente.
+ */
+export async function registrarEvidenciaVisual(
+  tx: Tx,
+  p: { readonly asesoradoId: string; readonly alcanceDeVinculoId: string; readonly finalidad: string; readonly version: { readonly id: string; readonly hash: string }; readonly procedencia: unknown; readonly ctx: ContextoDeSolicitud },
+): Promise<{ id: string }> {
+  const acto = await tx.actoRegistrable.create({
+    data: {
+      identidadId: p.asesoradoId,
+      tipo: 'EVIDENCIA_VISUAL',
+      versionDeTextoId: p.version.id,
+      hashDelTexto: p.version.hash,
+      // 08 §12.2: la finalidad del alcance B2 en el que se informa la categoría.
+      finalidad: p.finalidad as Prisma.ActoRegistrableCreateInput['finalidad'],
+      superficie: p.ctx.superficie,
+      direccionIp: p.ctx.direccionIp,
+      agenteDeUsuario: p.ctx.agenteDeUsuario,
+      actorId: p.asesoradoId,
+      autoriaId: p.asesoradoId,
+      procedencia: p.procedencia as Prisma.InputJsonValue,
+      momentoDeOcurrencia: p.ctx.momentoDeRecepcion,
+      alcanceDeVinculoId: p.alcanceDeVinculoId,
+    },
+    select: { id: true },
+  });
+  await tx.eventoDeDominio.create({
+    data: {
+      tipo: 'ActoOtorgado',
+      identidadId: p.asesoradoId,
+      actorId: p.asesoradoId,
+      autoriaId: p.asesoradoId,
+      procedencia: p.procedencia as Prisma.InputJsonValue,
+      momentoDeOcurrencia: p.ctx.momentoDeRecepcion,
+      datos: { actoId: acto.id, tipo: 'EVIDENCIA_VISUAL', versionDeTexto: p.version.id, alcanceDeVinculoId: p.alcanceDeVinculoId },
+    },
+  });
+  return acto;
 }
 
 /**
