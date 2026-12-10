@@ -47,7 +47,7 @@
  * DL-208: al lado del nombre, el celular que la persona cargó en la app, con «Escribir por WhatsApp» y «Copiar el número»
  * (sin teléfono, nada); y su sexo para los cálculos, para quien lo use (la figura de «Última toma»), en un contexto.
  */
-import { COPY_HISTORIA_ANTERIOR, COPY_PISTAS, COPY_NOTAS_DE_COORDINACION, COPY_VINCULO, RECORRIDO_DE_LA_FICHA, todasLasPaginas, type DominioDeAnalisis, type NombreDeIcono, type PerfilDelAsesorado, type Vinculo } from '@be/domain';
+import { COPY_HISTORIA_ANTERIOR, COPY_PISTAS, COPY_NOTAS_DE_COORDINACION, COPY_VINCULO, RECORRIDO_DE_LA_FICHA, sinAccesoPorAhoraPorque, todasLasPaginas, type DominioDeAnalisis, type NombreDeIcono, type PerfilDelAsesorado, type Vinculo } from '@be/domain';
 import { Enlace } from '../../../components/enlace';
 import { BotonVerElRecorrido, RecorridoGuiado, useRecorridoGuiado } from '../../../components/recorrido-guiado';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -425,7 +425,8 @@ export function Workspace() {
         {marco(null)}
         <div className="ficha__cuerpo">
           <Aviso tipo="info">
-            <p>{conVinculoVigente ? COPY_VINCULO.sinAccesoPorAhora : COPY_VINCULO.personaNoEncontrada}</p>
+            {/* DL-239: qué falta, con lo que el acceso actual ya le muestra de cada área (sin sumar nada). */}
+            {conVinculoVigente && encabezado.tipo === 'listo' ? sinAccesoPorAhoraPorque(encabezado.vinculos).map((l) => <p key={l}>{l}</p>) : <p>{COPY_VINCULO.personaNoEncontrada}</p>}
             <p>
               <Enlace href="/pro">{COPY_VINCULO.volverAlEspacio}</Enlace>
             </p>

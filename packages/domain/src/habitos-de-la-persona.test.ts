@@ -235,7 +235,11 @@ test('problemasDelPedidoDeCompartir y desdeCuandoLosRecibe: solo quien acompaña
 
 test('el texto del acto es una propuesta, pendiente de validación jurídica, con su hash, y dice lo que hace la implementación', () => {
   const v = VERSION_VIGENTE.HABITOS_COMPARTIDOS;
-  assert.equal(v.id, 'habitos-compartidos-2026-11-propuesta');
+  // DL-239: la propuesta 2 (suma el registro diario y lo que se cargue después) sucede a la 1.
+  assert.equal(v.id, 'habitos-compartidos-2026-12-propuesta-2');
+  assert.equal(v.reemplazaA, 'habitos-compartidos-2026-11-propuesta');
+  assert.match(v.texto, /registro diario/);
+  assert.match(v.texto, /lo que cargues más adelante/);
   assert.ok(VERSIONES_PROPUESTAS.has(v.id));
   assert.equal(createHash('sha256').update(v.texto, 'utf8').digest('hex'), v.hash);
   assert.match(v.texto, /Texto propuesto, pendiente de validación jurídica\./);
