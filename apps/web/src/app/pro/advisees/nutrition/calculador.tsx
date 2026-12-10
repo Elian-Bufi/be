@@ -152,7 +152,6 @@ export function CalculadorDelObjetivo({
   const porQueNoSeUsa = usado ? null : !vivo ? C.sinCalculo : !paraElObjetivo ? C.sinKcalParaLlevar : null;
   const usarLaToma = (t: TomaDeReferencia) => c({ fuente: 'toma', evaluationId: t.evaluationId, corridaId: t.composition.find((x) => x.leanMassKg !== null)?.calculationId ?? '' });
   const L = LIMITES_DE_LOS_GRAMOS_POR_KG;
-  const numeroConPunto = (s: string) => s.replace(',', '.');
   const factorDeReferencia = (escrito: string) => FACTORES_DE_ACTIVIDAD.find((f) => numero(f.valor, 2) === escrito || String(f.valor).replace('.', ',') === escrito)?.valor ?? '';
 
   return (
@@ -526,26 +525,20 @@ export function CalculadorDelObjetivo({
               <Campo
                 id={`${id}-proteina`}
                 etiqueta={C.proteina}
-                type="number"
                 inputMode="decimal"
-                min={L.proteina.minimo}
-                max={L.proteina.maximo}
-                step={L.proteina.paso}
+                autoComplete="off"
                 ayuda={C.entreLimites(L.proteina)}
-                value={numeroConPunto(valores.proteinaPorKg)}
+                value={valores.proteinaPorKg}
                 onChange={(e) => c({ proteinaPorKg: e.target.value })}
                 error={err('proteinaPorKg')}
               />
               <Campo
                 id={`${id}-grasa`}
                 etiqueta={C.grasa}
-                type="number"
                 inputMode="decimal"
-                min={L.grasa.minimo}
-                max={L.grasa.maximo}
-                step={L.grasa.paso}
+                autoComplete="off"
                 ayuda={C.entreLimites(L.grasa)}
-                value={numeroConPunto(valores.grasaPorKg)}
+                value={valores.grasaPorKg}
                 onChange={(e) => c({ grasaPorKg: e.target.value })}
                 error={err('grasaPorKg')}
               />

@@ -332,7 +332,8 @@ test('TB-48 · «Validar plan» pasa a «Revisar el plan», y lo sin completar n
   const cuadro = leer('cuadro-antes-de-activar.tsx');
   assert.match(cuadro, /<ul className="antes-de-activar__lista" data-sin-completar>/);
   // El principal no cuenta lo sin completar: solo lo que impide.
-  assert.match(cuadro, /motivoDelPrincipal\(\{ impiden: impiden\.length,/);
+  assert.match(cuadro, /const estado = \{ impiden: impiden\.length,/);
+  assert.match(cuadro, /const motivo = motivoDelPrincipal\(estado\);/);
   for (const t of [...Object.values(R.TEXTO_DE_LO_INCOMPLETO), ...Object.values(R.COPY_REVISAR_EL_PLAN), 'Revisar el plan', 'No hay nada que impida activar.']) {
     assert.deepEqual(d.terminosProhibidosEn(t), [], t);
     assert.deepEqual(d.terminosProhibidosDeEntrenamientoEn(t), [], t);

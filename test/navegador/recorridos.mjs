@@ -2078,7 +2078,7 @@ async function sinSaltos({ p, d, salida }) {
   await elemento(p, `${K} [data-macros-del-dia="listo"]`);
   const factor = await campoDelRotulo(p, K, 'Factor del día');
   await p.evaluate((e) => e.setAttribute('data-factor-del-recorrido', ''), factor);
-  const DEL_CALCULO = [`${K} [data-factor-del-recorrido]`, `${K} [data-macros-del-calculo] input[type="number"]`, `${K} [data-usar-el-calculo]`];
+  const DEL_CALCULO = [`${K} [data-factor-del-recorrido]`, `${K} [data-macros-del-calculo] input[inputmode="decimal"]`, `${K} [data-usar-el-calculo]`];
   const conCalculo = await fotoDeLugares(p, DEL_CALCULO);
   await reemplazarTexto(p, factor, '');
   await elemento(p, `${K} [data-gasto-total="sin-calculo"]`);

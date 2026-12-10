@@ -1279,18 +1279,69 @@ details summary {
   gap: 0.25rem 0.75rem;
 }
 
-/* Con cambios sin guardar: lo que hay que hacer primero, con su ícono (nunca solo color). */
-.antes-de-activar__sin-guardar {
-  padding: 0.6rem 0.75rem;
-  border: 1px solid var(--borde);
-  border-radius: 0.5rem;
-  background: var(--fondo-suave);
+/* 2026-12-10 (maqueta «Activar»): lo que falta para activar salta a la vista, en ámbar (`--aviso-*`), siempre con texto
+   y forma además del color. Arriba, el aviso con «Ir ahí»; el bloque que falta, con borde y su píldora; y junto al botón
+   principal, el texto. Al tocar «Ir ahí» o el principal, el bloque se resalta un momento. */
+.antes-de-activar__falta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--aviso-borde);
+  border-radius: 0.625rem;
+  background: var(--aviso-fondo);
+  color: var(--aviso-texto);
 }
 
-.antes-de-activar__sin-guardar p {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.45rem;
+.antes-de-activar__falta p {
+  margin: 0;
+}
+
+.antes-de-activar__ir-ahi {
+  color: var(--aviso-texto);
+  font-weight: 600;
+}
+
+.antes-de-activar__parte--falta {
+  padding: 1rem 1.25rem;
+  border: 2px solid var(--aviso-borde);
+  border-radius: 0.75rem;
+  background: var(--aviso-fondo-suave);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--aviso-borde) 18%, transparent);
+}
+
+.antes-de-activar__parte--falta[data-resaltado='si'] {
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--aviso-borde) 45%, transparent);
+  transition: box-shadow 0.2s ease-out;
+}
+
+.antes-de-activar__parte:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+
+.antes-de-activar__pildora {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 0.5rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: var(--aviso-pildora);
+  color: var(--aviso-texto);
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.dialogo__motivo--aviso {
+  color: var(--aviso-texto);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .antes-de-activar__parte--falta[data-resaltado='si'] {
+    transition: none;
+  }
 }
 
 @media (max-width: 30rem) {
@@ -9962,6 +10013,25 @@ input[type='checkbox'].casilla-de-be:disabled {
   margin: 0;
 }
 
+/* Pedido del 2026-12-10: el objetivo, uno solo para todo el plan; y lo que suma el día tipo que se mira, junto a la tira. */
+.plan__objetivo-uno-solo {
+  margin: -0.15rem 0 0.4rem;
+}
+
+.plan__rango-del-dia {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--borde);
+}
+
+.plan__rango-del-dia .icono {
+  flex: none;
+  margin-top: 0.15rem;
+}
+
 .plan__objetivo-titulo {
   display: inline-flex;
   align-items: center;
@@ -10189,6 +10259,29 @@ input[type='checkbox'].casilla-de-be:disabled {
 .opcion-del-plan__receta .icono {
   flex: none;
   margin-top: 0.15rem;
+}
+
+/* Crítica del 2026-12-10: la foto chica de la receta, en lugar del ícono, del alto de dos renglones (la misma del editor). */
+.opcion-del-plan__receta--con-foto {
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.opcion-del-plan__foto {
+  display: inline-flex;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+}
+
+.opcion-del-plan__foto > .imagen-de-receta,
+.opcion-del-plan__foto > .imagen-de-receta--chica {
+  width: 3rem;
+  max-width: none;
+  height: 3rem;
+  min-width: 0;
+  border-radius: 8px;
+  object-fit: cover;
 }
 
 /* Un ítem: el alimento a la izquierda y lo indicado a la derecha; su nota, debajo, de lado a lado. El nombre tiene

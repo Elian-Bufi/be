@@ -115,6 +115,11 @@ const PARES_WEB = [
   ['error', 'superficie', NO_TEXTO, 'borde de un campo con error'],
   ['foco', 'fondo', NO_TEXTO, 'anillo de foco'],
   ['foco', 'fondo-suave', NO_TEXTO, 'anillo de foco dentro de tarjetas'],
+  // «Antes de activar» (10/12): el bloque que falta y su píldora, en ámbar.
+  ['aviso-texto', 'aviso-fondo-suave', TEXTO, 'lo escrito en el bloque que falta'],
+  ['texto', 'aviso-fondo-suave', TEXTO, 'lo que se elige dentro del bloque que falta'],
+  ['aviso-texto', 'aviso-pildora', TEXTO, 'la píldora «Falta elegir»'],
+  ['aviso-borde', 'aviso-fondo-suave', NO_TEXTO, 'el borde del bloque que falta'],
   ['foco', 'superficie', NO_TEXTO, 'anillo de foco dentro de secciones'],
   ['encabezado-foco', 'encabezado-fondo', NO_TEXTO, 'anillo de foco en el encabezado'],
   ['encabezado-foco', 'encabezado-fondo-2', NO_TEXTO, 'anillo de foco en el encabezado, del otro lado del degradé'],

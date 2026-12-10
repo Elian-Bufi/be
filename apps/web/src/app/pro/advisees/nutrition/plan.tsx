@@ -33,7 +33,7 @@ import {
   type VersionDeObjetivo,
   type VersionDePlan,
 } from '@be/domain';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AvisoFlotante } from '../../../../components/ayuda';
 import { EnPartes } from '../../../../components/en-partes';
 import { Cargando } from '../../../../components/estados';
@@ -59,6 +59,8 @@ import { ComparacionConLaAnterior } from '../comparar-con-la-anterior';
 import { compararNutricion } from '../comparar-versiones';
 import { FormularioDeEvaluacion, FormularioDeObjetivo } from './formularios';
 import { ComidasDelPlan, SelectorDeDiaTipo } from './estructura-del-plan';
+import { recetasDelPlanActivo, useFotosDeLasRecetasDelPlan } from './fotos-del-plan-activo';
+import { ImagenGuardada } from '../../recipes/imagen-de-receta';
 import { ProveedorDeNotasPropias } from '../notas-propias';
 import { EstadoDeLectura, useNutricion } from './nutricion';
 import { DialogoGuardarPlantillaNutricional } from './plantillas';
@@ -470,6 +472,13 @@ function PlanActivo({
   const dia = diaTipoElegido(version.dayTypes, parametros.get('dia'));
   const primero = diaTipoElegido(version.dayTypes, null);
   const activadaEl = diaSinElAnioEnCurso(version.activatedAt as string);
+  // Crítica del 2026-12-10: cada opción de receta, con la foto chica de su receta (la misma del editor). Sin foto, nada.
+  const recetas = useMemo(() => recetasDelPlanActivo(version.dayTypes), [version.dayTypes]);
+  const fotoDe = useFotosDeLasRecetasDelPlan(token, sesionPerdida, recetas);
+  const fotoDeLaReceta = (recipeId: string, nombre: string) => {
+    const foto = fotoDe(recipeId);
+    return foto ? <ImagenGuardada token={token} medioId={foto.medioId} rutas={foto.rutas} nombre={nombre} sesionPerdida={sesionPerdida} chica /> : null;
+  };
   return (
     <section className="plan__activo" aria-labelledby="titulo-activo">
       <div className="plan__encabezado">
@@ -497,6 +506,10 @@ function PlanActivo({
             <Icono nombre="objetivo" tamano={18} />
             {COPY_DEL_PLAN.objetivoDelDia}
           </p>
+          {/* Pedido del 2026-12-10: el objetivo es uno solo para todo el plan, no uno por día tipo. */}
+          <p className="nota plan__objetivo-uno-solo" data-objetivo-de-todo-el-plan>
+            {COPY_DEL_PLAN.objetivoDeTodoElPlan(version.dayTypes.length)}
+          </p>
           {objetivo.estado === 'cargando' ? <Cargando /> : null}
           {objetivo.estado === 'listo' ? (
             <TiraDelObjetivo calorias={objetivo.objetivo.estimatedEnergyRequirement.value} macros={{ estado: 'listos', valor: objetivo.objetivo.macronutrientDistribution }} onReintentar={reintentar} />
@@ -516,7 +529,7 @@ function PlanActivo({
       {objetivo.estado === 'listo' && !objetivo.esElVigente ? <p className="nota plan__objetivo-nota">{objetivoVigente ? COPY_DEL_PLAN.objetivoAnterior : COPY_DEL_PLAN.objetivoYaNoRige}</p> : null}
 
       <div className="plan__cuerpo">
-        {dia ? <ComidasDelPlan dia={dia} pedido={parametros.get('comidas')} onPedir={(pedido) => ir({ comidas: pedido })} /> : <p className="nota">{COPY_DEL_PLAN.sinDiasTipo}</p>}
+        {dia ? <ComidasDelPlan dia={dia} pedido={parametros.get('comidas')} onPedir={(pedido) => ir({ comidas: pedido })} fotoDeLaReceta={fotoDeLaReceta} /> : <p className="nota">{COPY_DEL_PLAN.sinDiasTipo}</p>}
         <HistorialDelPlan comparar={compararConLaAnterior} historial={historial}huella={version.snapshotDigest} />
       </div>
     </section>

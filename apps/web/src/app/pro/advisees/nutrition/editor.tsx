@@ -90,7 +90,7 @@ import { AntesDeActivar } from '../cuadro-antes-de-activar';
 import { CuadroDelDescarte } from '../cuadro-del-descarte';
 import { CuadroEnfocado } from '../../../../components/cuadro-enfocado';
 import { COPY_ESTACION as CE } from '../estacion/estacion';
-import { COPY_RANGOS, itemsParaElTotal, nombreDeLaComida, nombreDelDiaTipo, rangosDelDia, type ComposicionConocida } from './rangos';
+import { COPY_RANGOS, itemsParaElTotal, nombreDeLaComida, nombreDelDiaTipo, rangoDelDiaEnPalabras, rangosDelDia, type ComposicionConocida } from './rangos';
 import { alQuitarElDia, alQuitarLaComida, alQuitarLaOpcion, COPY_QUITAR } from './quitar-con-contenido';
 import { adaptadaEnPantalla, agregarLaReceta, conLaPorcionArmada, COPY_RECETA_EN_EL_PLAN, COPY_RECETA_NUEVA, OPCION_INICIAL, opcionDeVueltaALaReceta, opcionesQueSiguen, type LugarDeLaReceta } from './receta-en-el-plan';
 import { EditorDeReceta } from '../../recipes/editor-de-receta';
@@ -354,6 +354,8 @@ export function EditorDeBorrador({
   const [agregando, setAgregando] = useState<{ readonly i: number; readonly j: number; readonly k: number } | null>(null);
   const [activando, setActivando] = useState(false);
   const [falloDeActivacion, setFalloDeActivacion] = useState<string | null>(null);
+  // 2026-12-10: por qué no se guardó, cuando activar tiene que guardar antes (lo dice el cuadro).
+  const causaDelGuardado = useRef<string | null>(null);
   const intentoDeActivar = useClaveDeIntento();
   // ED-01: «Descartar la versión en preparación», con su cuadro y su intento (la misma clave en un reintento).
   const [descartar, setDescartar] = useState(false);
@@ -612,7 +614,9 @@ export function EditorDeBorrador({
       // El autoguardado espera a que se pueda guardar: no abre avisos mientras se escribe.
       if (automatico) return null;
       setProblemas(impide);
-      setMensaje({ tipo: 'error', texto: impide.some((p) => esUnTope(p.code)) ? AVISO_DE_LOS_TOPES : avisoDeLoQueNoDejaGuardar(impide) });
+      const texto = impide.some((p) => esUnTope(p.code)) ? AVISO_DE_LOS_TOPES : avisoDeLoQueNoDejaGuardar(impide);
+      causaDelGuardado.current = texto;
+      setMensaje({ tipo: 'error', texto });
       return null;
     }
     const edicionesAlEnviar = reenvio?.ediciones ?? ediciones.current;
@@ -687,6 +691,7 @@ export function EditorDeBorrador({
         }
         setGuardando(false);
         setConflicto(true);
+        causaDelGuardado.current = COPY_RESULTADO_DE_ACTIVAR.cambioEnOtraPestana;
         autoguardado.informar('OTRO');
         return null;
       }
@@ -695,6 +700,8 @@ export function EditorDeBorrador({
       setFallo(true);
       setDetalle(detalleDelFallo(r, horaDelDia(new Date())));
       const motivo = falloDeGuardado(r);
+      // 2026-12-10: la causa, para el cuadro «Antes de activar» si el guardado era el de activar.
+      causaDelGuardado.current = motivo === 'DEMASIADO_GRANDE' ? COPY_GUARDADO.demasiadoGrande : r.tipo === 'API' && r.issues.length > 0 ? 'Hay elementos del plan que no se pueden guardar.' : mensajeDeFallo(r);
       // ED-61: sin respuesta, el guardado pudo haber llegado. Se recuerda lo que se mandó, para reconocerlo ante un 409.
       if (motivo === 'SIN_RESPUESTA') sinRespuesta.current = [...sinRespuesta.current, cuerpo];
       // ED-60: un rechazo que no se arregla solo no se reintenta sin un cambio; sin respuesta, la espera crece.
@@ -788,13 +795,15 @@ export function EditorDeBorrador({
     if (!version || fechaQueResulta(cuando, hoyEn()) === undefined) return;
     setActivando(true);
     setFalloDeActivacion(null);
-    // La próxima revisión se fija en este acto: si cambió, se guarda antes, y se activa la versión que eso deja.
+    // 2026-12-10: activar guarda los últimos cambios (y la próxima revisión, que se fija en este acto), y activa la versión
+    // que eso deja. Si guardar falla, el cuadro dice por qué.
     let v: VersionDePlan | null = version;
-    if (proximaRevision !== (version.nextReviewAt ?? '')) {
+    if (sucio || proximaRevision !== (version.nextReviewAt ?? '')) {
+      causaDelGuardado.current = null;
       v = await guardar();
       if (!v) {
         setActivando(false);
-        return setFalloDeActivacion(COPY_DE_ACTIVAR_EL_PLAN.noSePudoGuardarAntes);
+        return setFalloDeActivacion(COPY_ANTES_DE_ACTIVAR.noSeGuardoAlActivar(causaDelGuardado.current ?? COPY_DE_ACTIVAR_EL_PLAN.noSePudoGuardarAntes));
       }
     }
     // ED-62: la clave es la de este pedido (la versión que se activa); un resultado incierto la conserva.
@@ -1127,6 +1136,8 @@ export function EditorDeBorrador({
   // ── ED-31 y ED-34: los totales de cada opción y los rangos del día tipo que se mira ─────────────────────────
   const rangos = dia ? rangosDelDia(dia, i, composiciones, nombres, (id, rv) => itemsGuardados(version, id, rv), (rv) => recetas[rv]?.name ?? null) : null;
   const leyendoComposiciones = [...composiciones.values()].filter((c) => c === 'leyendo').length;
+  // Pedido del 2026-12-10: «El día va de X a Y kcal según lo que elija», junto a la tira del objetivo; solo con dato.
+  const rangoDelDiaJuntoAlObjetivo = rangos && rangos.comidas.length > 0 && rangos.dia.energyKcal.tipo === 'rango' ? rangoDelDiaEnPalabras(rangos.dia.energyKcal) : null;
 
   // Una plantilla no guarda recetas (DL-119): con una opción de receta, «Guardar como plantilla» dice por qué no.
   const sinPlantilla = estructura.some((d) => tieneRecetas(d.meals)) ? COPY_RECETAS.recetaEnPlantilla : null;
@@ -1343,6 +1354,9 @@ export function EditorDeBorrador({
               <Icono nombre="objetivo" tamano={18} />
               {COPY_DEL_PLAN.objetivoDelDia}
             </p>
+            <p className="nota plan__objetivo-uno-solo" data-objetivo-de-todo-el-plan>
+              {COPY_DEL_PLAN.objetivoDeTodoElPlan(estructura.length)}
+            </p>
             {/* Los macros ya llegaron con el objetivo: acá no hay una lectura que reintentar. */}
             <TiraDelObjetivo calorias={objetivo.estimatedEnergyRequirement.value} macros={{ estado: 'listos', valor: objetivo.macronutrientDistribution }} onReintentar={() => undefined} />
             {/* NUP-07: las kcal que suman sus gramos, a la vista, y si no coinciden con las indicadas. Un objetivo viejo con
@@ -1352,6 +1366,15 @@ export function EditorDeBorrador({
             <p className="nota" data-version-del-objetivo>
               {COPY_VERSION_DEL_OBJETIVO.versionYFecha(numeroDelObjetivo, fechaDelDia(objetivo.effectiveFrom))}
             </p>
+            {/* Pedido del 2026-12-10: lo que suma el día tipo que se mira, junto al objetivo y no solo en el panel lateral. */}
+            {rangoDelDiaJuntoAlObjetivo ? (
+              <p className="plan__rango-del-dia" data-rango-del-dia-junto-al-objetivo>
+                <Icono nombre="calendario" tamano={15} />
+                <span>
+                  <strong>{nombreDelDia}:</strong> {rangoDelDiaJuntoAlObjetivo}
+                </span>
+              </p>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -1835,9 +1858,7 @@ export function EditorDeBorrador({
         sinRevisar={revision?.estado === 'fallo'}
         onVolverARevisar={() => void revisar(version)}
         sinGuardar={sucio}
-        guardando={guardando}
         conflicto={conflicto}
-        onGuardarAhora={() => void guardar()}
         cambios={confirmar && (vigente?.plan || !version.predecessorPlanId) ? compararNutricion(vigente?.plan ? aEntrada(vigente.plan) : [], estructura) : null}
         loQueVe={loQueVeLaPersona}
         eligioCuando={fechaQueResulta(cuando, hoyEn()) !== undefined}

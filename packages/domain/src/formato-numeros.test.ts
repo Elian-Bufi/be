@@ -1,7 +1,7 @@
 /** DL-091 punto 4 · los números se muestran como los lee una persona en español rioplatense, en las dos superficies. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cantidad, esMilesConPunto, leerNumero, motivoDeNumeroIlegible, numero, numeroConPrecision } from './formato-numeros';
+import { cantidad, conComaDecimal, esMilesConPunto, leerNumero, motivoDeNumeroIlegible, numero, numeroConPrecision } from './formato-numeros';
 
 test('coma decimal y punto de miles, sin ceros de relleno', () => {
   assert.equal(numero(72.5), '72,5');
@@ -68,4 +68,20 @@ test('lo ambiguo no es un número: «1.850» se lee 1.850 en pantalla y sería 1
   assert.equal(leerNumero('1,850'), 1.85, 'con coma no hay ambigüedad: es decimal');
   assert.match(motivoDeNumeroIlegible('1.850'), /sin punto de miles/);
   assert.match(motivoDeNumeroIlegible('abc'), /Escribí un número/);
+});
+
+test('conComaDecimal (10/12): «82.5» se muestra «82,5», y las dos formas guardan lo mismo', () => {
+  assert.equal(conComaDecimal('82.5'), '82,5');
+  assert.equal(conComaDecimal(' 82.5 '), '82,5');
+  assert.equal(conComaDecimal('82,5'), '82,5');
+  assert.equal(leerNumero('82,5'), 82.5);
+  assert.equal(leerNumero('82.5'), 82.5);
+  assert.equal(leerNumero(conComaDecimal('82.5')), leerNumero('82.5'));
+  // Lo ambiguo, lo que no es un número y lo entero quedan como están.
+  assert.equal(conComaDecimal('1.850'), '1.850');
+  assert.equal(conComaDecimal('82'), '82');
+  assert.equal(conComaDecimal('02:30'), '02:30');
+  assert.equal(conComaDecimal('8-12'), '8-12');
+  assert.equal(conComaDecimal(''), '');
+  assert.equal(conComaDecimal('-0.5'), '-0,5');
 });
