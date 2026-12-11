@@ -397,7 +397,10 @@ test('TEST-GRF-017 · los registros de las cuatro ramas se unen sin IDs repetido
     assert.ok(layout.includes(`./pro/advisees/graficos/estilos/${hoja}.css`), hoja);
   }
   const prueba = JSON.parse(readFileSync(join(WEB, 'package.json'), 'utf8')).scripts.test;
-  for (const archivo of ['graficos-base', 'graficos-entrenamiento', 'graficos-nutricion-y-cuerpo', 'graficos-cruces', 'graficos-patrones']) assert.ok(prueba.includes(`test/${archivo}.test.mjs`), archivo);
+  // La web corre todos los `test/*.test.mjs` con un patrón (así los PR que suman pruebas no chocan en la lista): basta que
+  // el patrón esté y que cada archivo exista con ese nombre.
+  assert.ok(prueba.includes('test/*.test.mjs'), 'la web corre todas sus pruebas con el patrón');
+  for (const archivo of ['graficos-base', 'graficos-entrenamiento', 'graficos-nutricion-y-cuerpo', 'graficos-cruces', 'graficos-patrones']) assert.ok(existsSync(join(WEB, 'test', `${archivo}.test.mjs`)), archivo);
   // Un archivo .ts y uno .tsx con el mismo nombre se resolverían distinto en TypeScript y en el empaquetador (GR-T23).
   const nombres = ['adaptadores', 'carriles', 'cinta-del-tiempo', 'copy', 'eje-de-fechas', 'ejes', 'lecturas', 'lectura-de-lo-indicado', 'lo-indicado-en-el-tiempo', 'medidas-del-grafico', 'registro-de-graficos', 'registros', 'semanas', 'tabla-equivalente', 'versiones-en-el-eje'];
   for (const n of nombres) assert.ok(!existsSync(join(GRAFICOS, `${n}.tsx`)), `${n}.tsx choca con ${n}.ts`);
