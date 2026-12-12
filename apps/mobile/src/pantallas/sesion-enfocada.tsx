@@ -33,14 +33,10 @@ import {
   COPY_REGISTRO_DE_COMIDAS,
   duracionParaMostrar,
   ETIQUETA_DE_CALIDAD_DE_TIEMPO,
-  ETIQUETA_DE_PROCEDENCIA_DE_IMAGEN,
-  ETIQUETA_DE_REVISION_TECNICA,
   etiquetaDeCondicionRegistrada,
   numero,
-  ROL_DE_LA_IMAGEN,
   textoDeDescanso,
   textoDeDuracion,
-  textoDeLicencia,
   textoDeSegundos,
   type CalculoDeTiempos,
   type DuracionApi,
@@ -50,6 +46,7 @@ import {
 } from '@be/domain';
 import { useEffect, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View, type KeyboardTypeOptions } from 'react-native';
+import { consejosDeTecnica } from '../consejos-de-tecnica';
 import { useFichasDeEjercicios } from '../fichas-de-ejercicios';
 import { ejercicioDeLaVersion, TEXTOS_DE_LA_SUSTITUCION } from '../sustitucion-de-ejercicio';
 import type { EstadoDelGuardado, EstadoDeSincronizacion, ProblemaDeSincronizacion } from '../almacen-de-entrenamiento';
@@ -1375,11 +1372,12 @@ export function Dialogo({ visible, titulo, onCerrar, ocupado = false, children }
 // DL-214: «Ver rutina» está en pantallas/rutina-de-la-sesion.tsx, una hoja con imágenes y el plan por serie.
 
 /**
- * «Ver técnica»: la imagen grande con su texto alternativo y su rol, la procedencia, la autoría, la licencia y la
- * revisión técnica, y las notas del profesional. La imagen ilustra para reconocer el ejercicio: no certifica la técnica.
+ * «Ver técnica»: la imagen grande, los consejos prácticos para hacerlo bien (consejos-de-tecnica.ts) y las notas del
+ * profesional. La ficha de la imagen (procedencia, autoría, licencia, revisión) se ve en el website, no acá (12/12).
  */
 export function TecnicaDelEjercicio({ visible, prescripcion: p, token, sesionPerdida, onCerrar }: { visible: boolean; prescripcion: PrescripcionConObjetivos | null; token: string; sesionPerdida: AlPerderLaSesion; onCerrar: () => void }) {
   if (!p) return null;
+  const consejos = consejosDeTecnica(p.exerciseName);
   const notas = [
     ...(p.note ? [`${COPY_ENTRENAMIENTO.notas}: ${p.note}`] : []),
     // DL-178: con el rótulo de la serie («Calentamiento», «Serie 1»), como en la tabla.
@@ -1390,15 +1388,14 @@ export function TecnicaDelEjercicio({ visible, prescripcion: p, token, sesionPer
     <Dialogo visible={visible} titulo={p.exerciseName} onCerrar={onCerrar}>
       {/* La ilustración, entera. Su texto alternativo describe la imagen: no es una indicación, y se muestra rotulado. */}
       <ImagenDeMedio token={token} mediaId={p.image?.mediaId ?? null} sesionPerdida={sesionPerdida} rotulo={p.image?.altText || p.exerciseName} proporcion={1} respaldo={RESPALDO_DE_EJERCICIO} rotuloVisible={false} ajuste="contener" />
-      <Parrafo tenue>{ROL_DE_LA_IMAGEN}</Parrafo>
-      {p.image ? (
-        <>
-          <Dato etiqueta="Descripción de la imagen" valor={p.image.altText} />
-          <Dato etiqueta="Procedencia" valor={ETIQUETA_DE_PROCEDENCIA_DE_IMAGEN[p.image.provenance]} />
-          <Dato etiqueta="Autoría" valor={p.image.authorship} />
-          <Dato etiqueta="Licencia" valor={textoDeLicencia(p.image.license)} />
-          <Dato etiqueta="Revisión técnica" valor={ETIQUETA_DE_REVISION_TECNICA[p.image.technicalReview]} />
-        </>
+      {/* 12/12 (Elián): acá solo van consejos prácticos para hacerlo bien; la ficha de la imagen queda en el website. */}
+      {consejos.length > 0 ? (
+        <View style={estilos.notas}>
+          <Text style={estilos.tituloDeBloque}>Para hacerlo bien</Text>
+          {consejos.map((c) => (
+            <Parrafo key={c}>{`• ${c}`}</Parrafo>
+          ))}
+        </View>
       ) : null}
       {notas.length > 0 ? (
         <View style={estilos.notas}>
