@@ -49,7 +49,9 @@ import {
   rotulosDeLasSeries,
 } from '@be/domain';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View, type KeyboardTypeOptions } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View, type KeyboardTypeOptions } from 'react-native';
+import { useFichasDeEjercicios } from '../fichas-de-ejercicios';
+import { ejercicioDeLaVersion, TEXTOS_DE_LA_SUSTITUCION } from '../sustitucion-de-ejercicio';
 import type { EstadoDelGuardado, EstadoDeSincronizacion, ProblemaDeSincronizacion } from '../almacen-de-entrenamiento';
 import { accesibilidadDelDesplegable } from '../desplegable';
 import { useMovimientoReducido } from '../estados';
@@ -247,8 +249,12 @@ export function EjercicioActivo({
   /** «Ejercicio 1 de 2 · Serie 2 de 4» (DL-214: pasó de la franja a la tarjeta del ejercicio). */
   posicion: string;
   bases: { readonly carga: string | null; readonly repeticiones: string | null };
-  /** El ejercicio que se registra en lugar del planificado (DL-151); `null` sin sustitución. El nombre grande sigue siendo el planificado. */
-  ejecutado?: string | null;
+  /**
+   * El ejercicio que se registra en lugar del planificado (DL-151); `null` sin sustitución. Pedido de Elián (12/12): con la
+   * sustitución hecha, el nombre grande y la foto son los del que se hace, y abajo «En lugar de: el planificado» con la
+   * insignia: las dos puntas siguen a la vista (B10-06:772-778).
+   */
+  ejecutado?: { readonly nombre: string; readonly versionId: string } | null;
   /** PG-11 · GR-01 y DL-214 (E05): «La vez pasada», plegada en un renglón; `null`: no se dibuja. */
   vezPasada?: { readonly encabezado: string; readonly encabezadoParaLeer: string; readonly renglones: readonly string[] } | null;
   onVerTecnica: () => void;
@@ -257,16 +263,22 @@ export function EjercicioActivo({
   // DL-214 (E05): plegada por defecto, y otra vez plegada al cambiar de ejercicio.
   const [desplegada, setDesplegada] = useState(false);
   useEffect(() => setDesplegada(false), [p.prescriptionId]);
+  // La foto del que se hace: su ficha visual, si se sabe qué ejercicio es (se eligió en este proceso).
+  const delEjecutado = ejecutado ? ejercicioDeLaVersion(ejecutado.versionId) : null;
+  const fichaDelEjecutado = useFichasDeEjercicios(token, delEjecutado ? [delEjecutado] : [], sesionPerdida, delEjecutado !== null);
+  const fotoDelEjecutado = delEjecutado && fichaDelEjecutado.tipo === 'listas' ? (fichaDelEjecutado.fichas.get(delEjecutado)?.image?.mediaId ?? null) : null;
+  const nombreGrande = ejecutado ? ejecutado.nombre : p.exerciseName;
   return (
     <Superficie style={[estilos.tarjeta, estilos.ejercicioConLaVezPasada]}>
       <View style={[estilos.ejercicio, fontScale >= 1.6 && estilos.ejercicioApilado]}>
         {/* DL-214 (E05): 64 dp; tocarla abre «Ver técnica», como el enlace. */}
         <Pressable accessibilityRole="button" accessibilityLabel={`${COPY_ENTRENAMIENTO_POR_SERIE.verTecnica}: ${p.exerciseName}`} onPress={onVerTecnica} style={({ pressed }) => [pressed && estilos.presionado]}>
           <ImagenDeMedio
+            key={ejecutado?.versionId ?? 'plan'}
             token={token}
-            mediaId={p.image?.mediaId ?? null}
+            mediaId={ejecutado ? fotoDelEjecutado : (p.image?.mediaId ?? null)}
             sesionPerdida={sesionPerdida}
-            rotulo={p.image?.altText || p.exerciseName}
+            rotulo={ejecutado ? ejecutado.nombre : p.image?.altText || p.exerciseName}
             tamano={TAMANO_DE_LA_IMAGEN}
             respaldo={RESPALDO_DE_EJERCICIO}
             respaldoCompacto
@@ -276,11 +288,16 @@ export function EjercicioActivo({
         </Pressable>
         <View style={estilos.datosDelEjercicio}>
           <Text style={estilos.nombreDelEjercicio} accessibilityRole="header">
-            {p.exerciseName}
+            {nombreGrande}
           </Text>
           <Text style={estilos.detalle}>{posicion}</Text>
-          {/* Las dos puntas a la vista: el nombre grande es el planificado, y esto lo que se registra (B10-06:772-778). */}
-          {ejecutado ? <LineaDeLaSustitucion ejecutado={ejecutado} /> : null}
+          {/* Las dos puntas a la vista (B10-06:772-778): el nombre grande es el que se hace, y esto el planificado. */}
+          {ejecutado ? (
+            <View style={estilos.sustitucion} accessible accessibilityLabel={`${TEXTOS_DE_LA_SUSTITUCION.enLugarDe(p.exerciseName)}. ${COPY_ENTRENAMIENTO.sustituido}`}>
+              <Text style={estilos.textoDeBloque}>{TEXTOS_DE_LA_SUSTITUCION.enLugarDe(p.exerciseName)}</Text>
+              <Insignia texto={COPY_ENTRENAMIENTO.sustituido} />
+            </View>
+          ) : null}
           {bases.carga ? <Text style={estilos.detalle}>{`Carga: ${bases.carga}`}</Text> : null}
           {bases.repeticiones ? <Text style={estilos.detalle}>{`Repeticiones: ${bases.repeticiones}`}</Text> : null}
           <Pressable accessibilityRole="button" onPress={onVerTecnica} style={({ pressed }) => [estilos.enlaceConFlecha, pressed && estilos.presionado]}>
@@ -1338,7 +1355,8 @@ export function EstadoDelEnvio({
 export function Dialogo({ visible, titulo, onCerrar, ocupado = false, children }: { visible: boolean; titulo: string; onCerrar: () => void; ocupado?: boolean; children: ReactNode }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={ocupado ? () => undefined : onCerrar}>
-      <View style={estilos.velo}>
+      {/* 12/12: con el teclado abierto, el diálogo se corre hacia arriba (como la pantalla en App.tsx) y se ve lo escrito. */}
+      <KeyboardAvoidingView style={estilos.velo} behavior="padding">
         {/* Como en la pantalla (App.tsx): con el teclado abierto, el primer toque en un botón ya lo acciona. */}
         <ScrollView contentContainerStyle={estilos.centrado} keyboardShouldPersistTaps="handled">
           <View style={estilos.dialogo} accessibilityViewIsModal>
@@ -1349,7 +1367,7 @@ export function Dialogo({ visible, titulo, onCerrar, ocupado = false, children }
             <Boton texto="Volver a la sesión" tipo="secundario" onPress={onCerrar} deshabilitado={ocupado} />
           </View>
         </ScrollView>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

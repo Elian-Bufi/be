@@ -1765,8 +1765,7 @@ export function PantallaDeSesion({
     try {
       const enElTelefono = entrenamientoLocal.sesion(draftId);
       const antes = sustitucionDe(prescripcion, enElTelefono?.borrador ?? null, enElTelefono?.series ?? []);
-      const confirmacion = textoDeLaConfirmacion(antes, elegido);
-      if (confirmacion && !(await preguntar(COPY_ENTRENAMIENTO.sustituirEjercicio, confirmacion, COPY_ENTRENAMIENTO.confirmarSustitucion, 'default'))) return;
+      // 12/12: la confirmación con series registradas (`textoDeLaConfirmacion`) la hace el diálogo, adentro de la app.
       setOcupado(true);
       const previo = await entrenamientoLocal.sincronizarYEsperar(draftId);
       if (previo && sesionPerdida(previo)) return;
@@ -2335,7 +2334,7 @@ export function PantallaDeSesion({
         prescripcion={p}
         posicion={posicionEnLaSesion(indice + 1, s.prescriptions.length, filaActiva, seriesEfectivas(p.sets).length)}
         bases={bases}
-        ejecutado={sustitucion.ejecutado?.nombre ?? null}
+        ejecutado={sustitucion.ejecutado}
         vezPasada={vezPasada}
         onVerTecnica={() => setDialogo({ tipo: 'tecnica', prescriptionId: p.prescriptionId })}
       />
@@ -2488,7 +2487,7 @@ export function PantallaDeSesion({
       <SustituirEjercicio
         visible={aSustituir !== null}
         sustitucion={aSustituir ? sustitucionDe(aSustituir, borrador, local.series) : null}
-        buscar={(texto) => api.buscarEjercicios(token, texto)}
+        buscar={(texto, zona) => api.buscarEjercicios(token, texto, zona ?? null)}
         token={token}
         sesionPerdida={sesionPerdida}
         ocupado={ocupado}

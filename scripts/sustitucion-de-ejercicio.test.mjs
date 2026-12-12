@@ -241,7 +241,15 @@ test('3 · el alcance se dice antes de elegir: el ejercicio entero en esta sesi�
   assert.equal(sus.TEXTOS_DE_LA_SUSTITUCION.sustituirPor('Prensa de piernas'), 'Sustituir por Prensa de piernas');
   // La fila de cada resultado lleva su imagen y su nombre, sin «Importado de» (la procedencia sigue en «Ver técnica»).
   const PIEZA = readFileSync(new URL('../apps/mobile/src/pantallas/sustituir-ejercicio.tsx', import.meta.url), 'utf8');
-  assert.match(PIEZA, /mediaId=\{e\.didacticResources\[0\]\?\.resourceId \?\? null\}/);
+  // 12/12: la foto es la de la ficha visual (la misma de la tarjeta y del plan); sin ella, el primer recurso didáctico.
+  assert.match(PIEZA, /fichas\.fichas\.get\(e\.exerciseId\)\?\.image\?\.mediaId[\s\S]{0,40}\?\? e\.didacticResources\[0\]\?\.resourceId \?\? null/);
+  assert.match(PIEZA, /mediaId=\{conFoto\(e\)\}/);
+  // 12/12: la confirmación va adentro de la app, con las mismas palabras; la pantalla ya no usa el cartel de Android.
+  assert.match(PIEZA, /textoDeLaConfirmacion\(sustitucion!, elegido\)/);
+  const PANTALLA = readFileSync(new URL('../apps/mobile/src/pantallas/entrenamiento.tsx', import.meta.url), 'utf8');
+  assert.doesNotMatch(PANTALLA, /preguntar\(COPY_ENTRENAMIENTO\.sustituirEjercicio/);
+  // Y antes de escribir, los sugeridos: los de la misma zona principal que el planificado.
+  assert.match(PIEZA, /buscar\('', zona\)/);
   assert.match(PIEZA, /accessibilityLabel=\{t\.sustituirPor\(nombreConAlternativo\(e\.name, e\.matchedAlternativeName\)\)\}/);
   assert.doesNotMatch(PIEZA, /importadoDe|ETIQUETA_DE_PROVEEDOR|externalSource/);
   // Con series registradas, la confirmación también dice que las que vienen se registran como el elegido.
