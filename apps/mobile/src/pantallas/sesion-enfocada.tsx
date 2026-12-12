@@ -189,7 +189,7 @@ export function FranjaDeLaSesion({
         </Pressable>
         <BotonDeIcono nombre="menu" etiqueta={TEXTOS_DE_LA_SESION.masAcciones} onPress={onMasAcciones} />
       </View>
-      {/* DL-214 (E10): cada tramo con su ancho medido y el relleno en dp; el actual, más alto y con un punto debajo. */}
+      {/* DL-214 (E10): cada tramo con su ancho medido y el relleno en dp; el actual, con el contorno encendido. */}
       <View style={estilos.tramos} accessible accessibilityLabel={TEXTOS_DE_LA_SESION.tramos(cuenta.registradas, cuenta.planificadas)}>
         {tramos.map((t) => (
           <TramoDeLaFranja key={t.prescriptionId} tramo={t} />
@@ -211,17 +211,20 @@ export function FranjaDeLaSesion({
 /**
  * DL-214 (crítica E10 de la 0.33): un tramo de la franja. Con el atajo `flex` (0 o 1 en uno de los dos lados) y el actual
  * marcado con un borde sobre una vista recortada con radio, Android a veces no volvía a pintar el relleno al cambiar de
- * ejercicio. Ahora la pista se mide (`onLayout`), el relleno va con su ancho en dp y el actual no lleva borde: es 2 dp más
- * alto y tiene un punto de 4 dp debajo, en el acento.
+ * ejercicio. Ahora la pista se mide (`onLayout`) y el relleno va con su ancho en dp. El actual (pedido de Elián, 12/12) se
+ * marca con el contorno encendido: un marco en el acento con un halo tenue, dibujado AFUERA de la pista recortada, que
+ * sigue sin borde; así no vuelve el problema de Android.
  */
 function TramoDeLaFranja({ tramo }: { tramo: TramoDelRecorrido }) {
   const [ancho, setAncho] = useState(0);
   return (
     <View style={estilos.lugarDelTramo}>
-      <View style={[estilos.tramo, tramo.actual && estilos.tramoActual]} onLayout={(e) => setAncho(e.nativeEvent.layout.width)}>
-        <View style={[estilos.rellenoDelTramo, { width: Math.round(ancho * tramo.fraccion) }]} />
+      {tramo.actual ? <View style={estilos.haloDelTramo} pointerEvents="none" /> : null}
+      <View style={[estilos.marcoDelTramo, tramo.actual && estilos.marcoDelTramoActual]}>
+        <View style={estilos.tramo} onLayout={(e) => setAncho(e.nativeEvent.layout.width)}>
+          <View style={[estilos.rellenoDelTramo, { width: Math.round(ancho * tramo.fraccion) }]} />
+        </View>
       </View>
-      <View style={[estilos.puntoDelTramo, tramo.actual && estilos.puntoDelTramoActual]} />
     </View>
   );
 }
@@ -1472,12 +1475,14 @@ const estilos = estilosPorTema((COLOR) => ({
   nombreDeLaFranja: { fontSize: 16, fontWeight: '800', color: COLOR.texto },
   // DL-214 (E10): cada tramo ocupa su lugar con el alto del actual (10) y el punto debajo; la pista va centrada.
   tramos: { flexDirection: 'row', gap: 4, marginTop: 6, marginBottom: 2 },
-  lugarDelTramo: { flex: 1, height: 18, alignItems: 'stretch', justifyContent: 'flex-start' },
-  tramo: { height: 8, marginTop: 1, borderRadius: 4, backgroundColor: COLOR.borde, overflow: 'hidden', alignItems: 'flex-start' },
-  tramoActual: { height: 10, marginTop: 0, borderRadius: 5 },
-  rellenoDelTramo: { height: 10, backgroundColor: COLOR.acento },
-  puntoDelTramo: { alignSelf: 'center', width: 4, height: 4, borderRadius: 2, marginTop: 3, backgroundColor: 'transparent' },
-  puntoDelTramoActual: { backgroundColor: COLOR.acento },
+  lugarDelTramo: { flex: 1, height: 16, justifyContent: 'center' },
+  // El marco va afuera de la pista recortada: la pista nunca lleva borde (DL-214, E10).
+  marcoDelTramo: { padding: 2, borderRadius: 7, borderWidth: 1.5, borderColor: 'transparent' },
+  marcoDelTramoActual: { borderColor: COLOR.acento, shadowColor: COLOR.acento, shadowOpacity: 0.9, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } },
+  /** El halo del actual: un segundo contorno, más ancho y tenue, que en Android hace de brillo (la sombra de color es de iOS). */
+  haloDelTramo: { position: 'absolute', top: -1, bottom: -1, left: -2, right: -2, borderRadius: 9, borderWidth: 3, borderColor: COLOR.acento, opacity: 0.28 },
+  tramo: { height: 8, borderRadius: 4, backgroundColor: COLOR.borde, overflow: 'hidden', alignItems: 'flex-start' },
+  rellenoDelTramo: { height: 8, backgroundColor: COLOR.acento },
   tiemposDeLaFranja: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 28 },
   enlaceConFlecha: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48, alignSelf: 'flex-start' },
   // Superficies mates con su borde, sin brillo interno (§7.7).
