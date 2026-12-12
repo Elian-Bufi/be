@@ -416,6 +416,16 @@ test('6 · «Hice algo distinto» sin nada tildado se registra resumida: la fras
   cumpleElContrato(conUno.changes);
 });
 
+test('6b · «Hice algo distinto» no pasa por tildar ejercicios y es la única opción con ayuda (Elián, 12/12)', () => {
+  const ctx = ctxDe(SIMPLE);
+  const distinto = rr.elegir(ctx, rr.respuestasIniciales(ctx), 'distinto');
+  assert.equal(rr.pasosDelRecorrido(ctx, distinto).includes('ejercicios'), false);
+  assert.equal(rr.pasoSiguiente(ctx, distinto, 'como'), 'cuando');
+  const parte = rr.elegir(ctx, rr.respuestasIniciales(ctx), 'parte');
+  assert.equal(rr.pasoSiguiente(ctx, parte, 'como'), 'ejercicios');
+  assert.deepEqual(rr.ELECCIONES.filter((e) => e.ayuda).map((e) => e.valor), ['distinto']);
+});
+
 // ─── 7. La hora ─────────────────────────────────────────────────────────────────────────────────
 
 test('7 · la hora: opcional hoy, obligatoria otro día; se elige en horas en punto, en UTC−3, y nunca futura', () => {

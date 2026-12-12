@@ -59,10 +59,11 @@ import { leerLaDuracionDelCardio, serieDelCardio, TEXTOS_DEL_CARDIO } from './cr
 /** Lo que la persona toca en el primer paso. Es también el resumen de una sesión registrada sin series. */
 export type Eleccion = 'todo' | 'parte' | 'distinto';
 
-export const ELECCIONES: readonly { readonly valor: Eleccion; readonly texto: string }[] = [
+export const ELECCIONES: readonly { readonly valor: Eleccion; readonly texto: string; readonly ayuda?: string }[] = [
   { valor: 'todo', texto: 'Hice todo lo planificado' },
   { valor: 'parte', texto: 'Hice una parte' },
-  { valor: 'distinto', texto: 'Hice algo distinto' },
+  // 12/12 (Elián): solo esta lleva ayuda; con ella no se tildan ejercicios (eso es «Hice una parte»).
+  { valor: 'distinto', texto: 'Hice algo distinto', ayuda: 'Otra actividad en lugar de esta sesión' },
 ];
 
 const fraseDe = (e: Eleccion): string => ELECCIONES.find((x) => x.valor === e)?.texto ?? '';
@@ -92,6 +93,7 @@ export const TEXTOS_DEL_REGISTRO_RAPIDO = {
   algoMas: '¿Algo más?',
   nota: 'Nota para tu profesional (opcional)',
   ayudaDeLaNota: 'Por ejemplo, qué cambiaste o cómo te sentiste.',
+  ayudaDeLaNotaDistinto: 'Por ejemplo, «Salí a correr 40 minutos».',
   cuando: '¿Cuándo la hiciste?',
   hoy: 'Hoy',
   ayer: 'Ayer',
@@ -396,8 +398,9 @@ export function pasosDelRecorrido(ctx: Contexto, r: Respuestas): Paso[] {
   // «Hice todo lo planificado»: del primer cuadro al último. Los cambios de un ejercicio se abren desde ahí y vuelven ahí,
   // sin sumar un paso; la nota y el horario, si se piden (u otro día, donde la hora es obligatoria), van antes del final.
   if (r.eleccion === 'todo') return ['como', ...(r.pidioNota || diaFijo(ctx) ? (['cuando'] as const) : []), 'revisar', 'listo'];
-  const pasos: Paso[] = ['como', 'ejercicios'];
-  if (ejerciciosConDetalle(ctx, r).length > 0) pasos.push('detalle');
+  // 12/12 (Elián): con «Hice algo distinto» no se tildan ejercicios; se cuenta qué hizo en la nota.
+  const pasos: Paso[] = r.eleccion === 'distinto' ? ['como'] : ['como', 'ejercicios'];
+  if (r.eleccion !== 'distinto' && ejerciciosConDetalle(ctx, r).length > 0) pasos.push('detalle');
   // Con «una parte» o «algo distinto», la nota y el horario son un paso.
   if (r.eleccion !== null || r.pidioNota || diaFijo(ctx)) pasos.push('cuando');
   pasos.push('listo');

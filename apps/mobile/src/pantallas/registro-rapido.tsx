@@ -611,18 +611,20 @@ export function PantallaDeRegistroRapido({
     contenido = (
       <Seccion titulo={T.como(etiqueta)}>
         {ELECCIONES.map((e) => (
-          <Boton
-            key={e.valor}
-            texto={e.texto}
-            tipo={r.eleccion === e.valor ? 'primario' : 'secundario'}
-            seleccionado={r.eleccion === e.valor}
-            onPress={() => {
-              const nuevas = elegir(ctx, r, e.valor);
-              cambiar(nuevas);
-              setErrores({});
-              irAPaso(pasoSiguiente(ctx, nuevas, 'como'), nuevas);
-            }}
-          />
+          <View key={e.valor}>
+            <Boton
+              texto={e.texto}
+              tipo={r.eleccion === e.valor ? 'primario' : 'secundario'}
+              seleccionado={r.eleccion === e.valor}
+              onPress={() => {
+                const nuevas = elegir(ctx, r, e.valor);
+                cambiar(nuevas);
+                setErrores({});
+                irAPaso(pasoSiguiente(ctx, nuevas, 'como'), nuevas);
+              }}
+            />
+            {e.ayuda ? <Parrafo tenue>{e.ayuda}</Parrafo> : null}
+          </View>
         ))}
       </Seccion>
     );
@@ -682,7 +684,7 @@ export function PantallaDeRegistroRapido({
     const opcionesDeFranja = [...(esHoy ? [{ valor: 'recien', texto: T.recien }] : []), ...franjas.map((f) => ({ valor: f.valor as string, texto: f.texto }))];
     const horas = franjaElegida ? horasDisponibles(franjaElegida, diaElegido, ahora) : [];
     const fijo = diaFijo(ctx);
-    const nota = <Campo etiqueta={T.nota} ayuda={T.ayudaDeLaNota} value={r.nota} onChangeText={(v) => cambiar({ ...r, nota: v })} multiline maxLength={1000} />;
+    const nota = <Campo etiqueta={T.nota} ayuda={r.eleccion === 'distinto' ? T.ayudaDeLaNotaDistinto : T.ayudaDeLaNota} value={r.nota} onChangeText={(v) => cambiar({ ...r, nota: v })} multiline maxLength={1000} />;
     contenido = (
       <>
         {/* Con el día fijo (una pendiente, otro día), la hora es obligatoria y va primero; hoy, primero la nota. */}
