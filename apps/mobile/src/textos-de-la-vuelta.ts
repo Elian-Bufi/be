@@ -22,7 +22,7 @@ export const TEXTOS_DE_LA_VUELTA = {
   perfil: 'Perfil',
   hayAlgoParaResponder: 'hay algo para responder',
   compartir: 'Compartir',
-  compartirTuIdentificador: 'Compartir tu identificador BE',
+  compartirTuIdentificador: 'Compartir tu código de vínculo',
   tuInformacion: 'Tu información',
   misDatos: 'Mis datos',
   misDatosDetalle: 'Nombre, sexo, teléfono, estado e identificador',
@@ -134,20 +134,20 @@ export const TEXTOS_DE_LA_VUELTA = {
     entrenamientoSinPlan: {
       titulo: 'Todavía no tenés un plan de entrenamiento activo',
       queAparece: 'Cuando tu profesional de entrenamiento active un plan, acá vas a ver la sesión de cada día, con sus ejercicios y sus series, y tu semana.',
-      siguientePaso: 'Si ya tenés profesional, avisale que te arme el plan. Si todavía no, vinculate: abrí la invitación que te mandó o compartile tu identificador BE desde Perfil.',
+      siguientePaso: 'Si ya tenés profesional, avisale que te arme el plan. Si todavía no, vinculate: abrí la invitación que te mandó o compartile tu código de vínculo desde Perfil.',
       accion: 'Ver mis vínculos',
     },
     nutricionSinPlan: {
       titulo: 'Todavía no tenés un plan de Nutrición activo',
       queAparece: 'Cuando tu profesional de Nutrición active un plan, acá vas a ver las comidas de cada día con sus opciones, para registrar lo que comiste.',
-      siguientePaso: 'Si ya tenés profesional, avisale que te arme el plan. Si todavía no, vinculate: abrí la invitación que te mandó o compartile tu identificador BE desde Perfil.',
+      siguientePaso: 'Si ya tenés profesional, avisale que te arme el plan. Si todavía no, vinculate: abrí la invitación que te mandó o compartile tu código de vínculo desde Perfil.',
       accion: 'Ver mis vínculos',
     },
     sinVinculos: {
       titulo: 'Todavía no tenés vínculos',
       queAparece: 'Acá van a aparecer los profesionales que te acompañan, con el área de cada uno y desde cuándo.',
       // Con el identificador, el profesional manda una solicitud de vínculo (DL-035), no una invitación.
-      siguientePaso: 'Para empezar, abrí la invitación que te mandó tu profesional, o compartile tu identificador BE desde Perfil: su solicitud te llega acá, en «Solicitudes recibidas».',
+      siguientePaso: 'Para empezar, abrí la invitación que te mandó tu profesional, o compartile tu código de vínculo desde Perfil: su solicitud te llega acá, en «Solicitudes recibidas».',
       accion: 'Ir a Perfil',
     },
     sinComidasRegistradas: {

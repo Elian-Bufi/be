@@ -86,7 +86,8 @@ export const BLOQUES_DE_PERFIL: readonly BloqueDePerfil[] = ['quien-sos', 'tu-in
 /** Los ajustes, con Cerrar mi cuenta al final y en su color (maqueta 02). Apariencia se cambia ahí mismo. */
 // UF-06 (DL-169): «Tus datos», después de Privacidad.
 // UF-07 (DL-169): «Ayuda y contacto», después de «Tus datos».
-export const AJUSTES_DE_PERFIL: readonly Ajuste[] = ['apariencia', 'avisos', 'privacidad', 'tus-datos', 'ayuda-y-contacto', 'sesion', 'cerrar-mi-cuenta'];
+// 12/12 (Elián): «Cerrar mi cuenta» se confundía con «Cerrar sesión»; ya no es un ajuste: va al final de Mis datos.
+export const AJUSTES_DE_PERFIL: readonly Ajuste[] = ['apariencia', 'avisos', 'privacidad', 'tus-datos', 'ayuda-y-contacto', 'sesion'];
 
 /**
  * El nombre de quién sos: el visible (DL-009, DL-040). Desde DL-169 (WP-USO-FINAL, UF-01) es obligatorio, y una cuenta sin
@@ -159,7 +160,7 @@ export const DONDE_QUEDO_CADA_COSA: readonly Mudanza[] = [
   { que: 'Apariencia', antes: 'cuenta', ahora: 'Perfil · Ajustes, ahí mismo', archivo: 'pantallas/perfil.tsx', abre: '<SelectorDeApariencia' },
   { que: 'Avisos en este teléfono', antes: 'cuenta', ahora: 'Perfil · Ajustes · Avisos', archivo: 'pantallas/perfil.tsx', abre: "ir({ nombre: 'cuenta', seccion: 'avisos' })" },
   { que: 'Seguridad (cerrar sesión)', antes: 'cuenta', ahora: 'Perfil · Ajustes · Sesión y este teléfono', archivo: 'pantallas/perfil.tsx', abre: "ir({ nombre: 'cuenta', seccion: 'sesion' })" },
-  { que: 'Cerrar mi cuenta', antes: 'cuenta', ahora: 'Perfil · Ajustes, al final', archivo: 'pantallas/perfil.tsx', abre: "ir({ nombre: 'cuenta', seccion: 'cierre' })" },
+  { que: 'Cerrar mi cuenta', antes: 'cuenta', ahora: 'Perfil · Mis datos, al final, discreto', archivo: 'pantallas/cuenta.tsx', abre: "ir({ nombre: 'cuenta', seccion: 'cierre' })" },
   { que: 'Información que me pidieron (la bandeja)', antes: 'informacion', ahora: 'Perfil · Mis hábitos y formularios', archivo: 'pantallas/perfil.tsx', abre: "ir({ nombre: 'mis-solicitudes' })" },
   { que: 'Mis hábitos', antes: 'informacion', ahora: 'Perfil · Mis hábitos y formularios', archivo: 'perfil.ts', abre: "ruta: { nombre: 'mis-habitos' }" },
 ];

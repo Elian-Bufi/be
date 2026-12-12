@@ -49,6 +49,11 @@ export interface FichaDeComida {
   readonly paraLeer: string;
   /** Lo que dice la ficha debajo del nombre: «13:10», «Registrar», «Sin registrar» o «3 opciones». */
   readonly texto: string;
+  /**
+   * 12/12 (Elián): la miniatura de lo que se comió, solo en una registrada: la primera foto del registro o, si no tiene,
+   * la imagen de la receta elegida. `null` (o ausente) si no hay ninguna.
+   */
+  readonly imagen?: string | null;
 }
 
 export interface ComidasDeHoy {
@@ -72,7 +77,8 @@ export function comidasDeHoy(dia: { readonly meals: readonly ComidaDelDia[] } | 
       if (estado === 'registrada') {
         const registro = registroDeLaComida(m, registros);
         const h = registro ? hora(registro.occurredAt) : null;
-        return { ...base, hora: h, recordId: registro?.recordId ?? m.recordId, paraLeer: h ? T.fichaRegistrada(m.label, h) : T.fichaRegistradaSinHora(m.label), texto: h ?? T.registradaSinHora };
+        const imagen = registro?.evidence?.[0]?.mediaId ?? registro?.option?.image?.mediaId ?? null;
+        return { ...base, hora: h, recordId: registro?.recordId ?? m.recordId, paraLeer: h ? T.fichaRegistrada(m.label, h) : T.fichaRegistradaSinHora(m.label), texto: h ?? T.registradaSinHora, ...(imagen ? { imagen } : {}) };
       }
       if (estado === 'la-que-sigue') return { ...base, hora: null, recordId: null, paraLeer: T.fichaQueSigue(m.label), texto: T.registrar };
       if (estado === 'sin-registrar') return { ...base, hora: null, recordId: null, paraLeer: T.fichaSinRegistrar(m.label), texto: T.sinRegistrar };
