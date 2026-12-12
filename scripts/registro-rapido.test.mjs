@@ -539,3 +539,40 @@ test('9 · la pantalla no arranca la corrida, usa las piezas de ui.tsx, y confir
   assert.match(ENTRENAMIENTO, /aRegistroRapido\(ocurrenciaDeHoy, \{ occurrenceId, fecha: prevista \}\)/);
   assert.match(INICIO, /TEXTOS_DEL_REGISTRO_RAPIDO\.yaLaHice\} tipo="secundario" onPress=\{\(\) => ir\(aRegistroRapido\(o\)\)\}/);
 });
+
+// ─── 10. El cardio (DL-199): se registra cuánto duró, nunca carga ni repeticiones ─────────────────
+
+const cardio = (id, orden, nombre, duracion) => ({
+  ...prescripcion(id, orden, nombre, [serie(1, {})]),
+  professionalParameters: duracion === null ? [{ label: 'Duración', value: 'Sin indicar', unit: null }] : [{ label: 'Duración', value: duracion, unit: 'min' }, { label: 'Intensidad', value: 'Zona 2', unit: null }],
+});
+const CAMINATA = cardio('pCaminata', 5, 'Caminata', 30);
+const TROTE = cardio('pTrote', 6, 'Trote', null);
+
+test('10 · el cardio se anota con cuánto duró, nunca con carga ni repeticiones; la duración del plan solo guía', () => {
+  assert.equal(rr.lineaDelPlan(CAMINATA), '30 min · zona 2');
+  assert.equal(rr.lineaDelPlan(TROTE), 'Duración sin indicar');
+  // «Como el plan» pide la carga o las repeticiones del plan (DL-223): un cardio no se tilda sin escribir.
+  assert.equal(rr.seRegistraConElPlan(CAMINATA), false);
+  const ctx = ctxDe(sesion(GOBLET, CAMINATA));
+  const sinAnotar = rr.armarRegistro(ctx, conTodo(ctx), AHORA);
+  assert.equal(sinAnotar.ok, false);
+  assert.equal(sinAnotar.motivo, 'Caminata: anotá cuánto duró.');
+  assert.equal(sinAnotar.ejercicio, 'pCaminata');
+  assert.deepEqual(rr.estadoEnElFinal(CAMINATA, conTodo(ctx).ejercicios.pCaminata), { estado: 'falta-anotar', texto: 'Anotá cuánto duró.' });
+  // Lo escrito («32:10») va TYPED con su duración, sin carga, repeticiones ni RIR.
+  const escrito = rr.armarRegistro(ctx, rr.escribir(conTodo(ctx), 'pCaminata', 1, 'tiempo', '32:10'), AHORA);
+  assert.equal(escrito.ok, true, JSON.stringify(escrito));
+  const caminata = escrito.changes.exercises.find((e) => e.prescriptionId === 'pCaminata');
+  assert.deepEqual(caminata.sets, [{ setIndex: 1, load: null, completedRepetitions: null, rir: null, perceivedExertion: null, recordedAs: 'TYPED', durationSeconds: 1930 }]);
+  cumpleElContrato(escrito.changes);
+  // Con «Hice una parte», el cardio tildado pasa al paso de las series y pide la duración ahí.
+  const ctx2 = ctxDe(sesion(TROTE));
+  const parte = rr.marcarEjercicio(rr.elegir(ctx2, rr.respuestasIniciales(ctx2), 'parte'), 'pTrote', true);
+  assert.deepEqual(rr.pasosDelRecorrido(ctx2, parte), ['como', 'ejercicios', 'detalle', 'cuando', 'listo']);
+  // Algo que no es una duración se marca en la fila.
+  const mal = rr.armarRegistro(ctx2, rr.escribir(parte, 'pTrote', 1, 'tiempo', 'abc'), AHORA);
+  assert.equal(mal.ok, false);
+  assert.equal(mal.motivo, 'Trote: revisá cuánto duró.');
+  assert.ok(mal.errores[rr.claveDeSerie('pTrote', 1)].fila);
+});

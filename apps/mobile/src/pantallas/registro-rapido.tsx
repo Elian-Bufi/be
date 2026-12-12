@@ -17,7 +17,7 @@
  * - **Los bloques de la sesión** (DL-181) agrupan lo que se ve en «¿Qué ejercicios hiciste?» y en el final, con su resumen
  *   («En vueltas · 3 vueltas») y no con la indicación para hacerlo. Se registra por ejercicio, como siempre.
  */
-import { COPY, COPY_ENTRENAMIENTO, COPY_ENTRENAMIENTO_POR_SERIE, rotulosDeLasSeries, seMuestraElEsfuerzoDeLaSerie, type Ocurrencia, type PrescripcionConObjetivos, type Resultado, type SesionParaRegistrar } from '@be/domain';
+import { cardioDe, cardioEnPalabras, COPY, COPY_ENTRENAMIENTO, COPY_ENTRENAMIENTO_POR_SERIE, rotulosDeLasSeries, seMuestraElEsfuerzoDeLaSerie, type Ocurrencia, type PrescripcionConObjetivos, type Resultado, type SesionParaRegistrar } from '@be/domain';
 import { Children, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Text, View } from 'react-native';
 import { api } from '../api';
@@ -77,7 +77,8 @@ import {
 } from '../registro-rapido';
 import { notacionDeLaLectura, rotuloDelEsfuerzo, textosDelEsfuerzo } from '../esfuerzo-en-la-app';
 import { SelectorDeRpe } from '../selector-de-rpe';
-import { placeholdersDeLaSerie, unidadDelEjercicio, type ErroresDeFila, type FilaEscrita } from '../series-de-la-sesion';
+import { placeholdersDeLaSerie, textoDeTiempo, unidadDelEjercicio, type ErroresDeFila, type FilaEscrita } from '../series-de-la-sesion';
+import { TEXTOS_DEL_CARDIO } from '../cronometro-del-cardio';
 import { Aviso, Ayuda, Boton, Campo, Casilla, Dato, estilosPorTema, Parrafo, Seccion, Segmentos, Subtitulo, Titulo } from '../ui';
 
 /** Adónde lleva «Ya la hice» (o «La hice ese día») desde una tarjeta: la ocurrencia de esa fecha, de esa sesión. */
@@ -420,6 +421,33 @@ export function PantallaDeRegistroRapido({
    * abierta la que tiene algo escrito, un error, o un plan sin número para registrar.
    */
   const filasDeSeries = (p: PrescripcionConObjetivos, e: EjercicioRapido, plegadas: boolean) => {
+    // DL-199: un cardio no lleva carga, repeticiones ni RIR: se anota cuánto duró; vacío, queda la duración del plan.
+    const cardio = cardioDe(p);
+    if (cardio) {
+      return p.sets.map((s) => {
+        const serie = e.series[s.setIndex];
+        if (!serie) return null;
+        const clave = claveDeSerie(p.prescriptionId, s.setIndex);
+        const error = errores[clave];
+        const delPlan = cardio.duracionMinutos === null ? '' : textoDeTiempo(Math.round(cardio.duracionMinutos * 60));
+        return (
+          <Casilla key={s.setIndex} marcada={serie.hecha} onCambio={(v) => cambiar(marcarSerie(r, p.prescriptionId, s.setIndex, v))} titulo={TEXTOS_DEL_CARDIO.titulo} texto={cardioEnPalabras(cardio)} error={error?.fila}>
+            {serie.hecha ? (
+              <Campo
+                etiqueta={TEXTOS_DEL_CARDIO.duracion}
+                ayuda={TEXTOS_DEL_CARDIO.ayudaDeLaDuracion}
+                value={serie.escrita.tiempo ?? ''}
+                placeholder={delPlan}
+                keyboardType="numbers-and-punctuation"
+                maxLength={8}
+                accessibilityLabel={`${TEXTOS_DEL_CARDIO.duracion} de ${p.exerciseName}`}
+                onChangeText={(v) => cambiar(escribir(r, p.prescriptionId, s.setIndex, 'tiempo', v))}
+              />
+            ) : null}
+          </Casilla>
+        );
+      });
+    }
     const unidad = unidadDelEjercicio(p);
     // DL-178: el calentamiento se nombra así y las efectivas, con su número efectivo, como en la sesión.
     const rotulos = rotulosDeLasSeries(p.sets);
@@ -616,7 +644,7 @@ export function PantallaDeRegistroRapido({
                   ) : seRegistraConElPlan(p) ? (
                     <Casilla marcada={e.cambio} onCambio={(v) => cambiar(marcarCambio(r, p.prescriptionId, v))} titulo={T.cambieAlgo} texto={T.cambieAlgoDetalle} />
                   ) : (
-                    <Parrafo tenue>{T.anotarEnElPasoSiguiente}</Parrafo>
+                    <Parrafo tenue>{cardioDe(p) ? T.anotarLaDuracionEnElPasoSiguiente : T.anotarEnElPasoSiguiente}</Parrafo>
                   )
                 ) : null}
               </Casilla>
@@ -637,7 +665,7 @@ export function PantallaDeRegistroRapido({
           {ejerciciosConDetalle(ctx, r).map((p) => (
             <View key={p.prescriptionId}>
               <Subtitulo>{p.exerciseName}</Subtitulo>
-              {!seRegistraConElPlan(p) ? <Parrafo tenue>{COPY_ENTRENAMIENTO_POR_SERIE.faltaUnDato}</Parrafo> : null}
+              {!seRegistraConElPlan(p) ? <Parrafo tenue>{cardioDe(p) ? T.anotaLaDuracion : COPY_ENTRENAMIENTO_POR_SERIE.faltaUnDato}</Parrafo> : null}
               {filasDeSeries(p, r.ejercicios[p.prescriptionId]!, false)}
             </View>
           ))}
