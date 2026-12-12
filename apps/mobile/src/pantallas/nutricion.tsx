@@ -47,7 +47,7 @@ import { Flecha, IconoDeCamara, IconoDePlato, IconoSinRegistro } from '../iconos
 import { ImagenDeMedio } from '../imagen-de-medio';
 import { falloDe } from '../intento';
 import { memoria, useLecturaRecordada, useSeleccionRecordada } from '../lecturas';
-import { VISTA_RECORDADA, volverAHoy, type DondeSeVe } from '../volver-a-hoy';
+import { useAlPedirHoy, VISTA_RECORDADA, volverAHoy, type DondeSeVe } from '../volver-a-hoy';
 import { useListaPaginada } from '../lista';
 import { useSesionPerdida, type Ir, type Salida } from '../navegacion';
 import { CajaInformativa, FilaQueAbre, FranjaDeMacros, LineaDeFibra } from '../piezas-de-nutricion';
@@ -93,6 +93,14 @@ export function PantallaDeHoy({
   llevarA?: (y: number) => void;
 }) {
   const [vista, setVista] = useSeleccionRecordada<VistaDeNutricion>(token, VISTA_RECORDADA.nutricion, 'HOY');
+  // 12/12 (Elián): tocar otra vez «Nutrición» en la barra vuelve a Hoy, arriba de todo.
+  useAlPedirHoy(
+    'nutricion',
+    useCallback(() => {
+      setVista('HOY');
+      llevarA?.(0);
+    }, [setVista, llevarA]),
+  );
   // El pedido de Inicio abre Hoy una vez, en la comida que se tocó; después, las pestañas mandan.
   const pedido = useRef(accion);
   const comidaPedida = useRef(comida);

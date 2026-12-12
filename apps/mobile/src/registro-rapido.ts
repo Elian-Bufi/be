@@ -26,6 +26,8 @@
  * Es lógica pura, sin React: la prueba es `scripts/registro-rapido.test.mjs`.
  */
 import {
+  cardioDe,
+  cardioEnPalabras,
   COPY_ENTRENAMIENTO_POR_SERIE,
   etiquetaDeCondicionRegistrada,
   nivelDeDetalleDelRegistro,
@@ -50,6 +52,7 @@ import {
 import { fechaCorta } from './formato';
 import { esfuerzoParaMostrar, rotuloDelEsfuerzo, type NotacionDelEsfuerzo } from './esfuerzo-en-la-app';
 import { FILA_VACIA, serieAlTildar, unidadDelEjercicio, type ErroresDeFila, type FilaEscrita } from './series-de-la-sesion';
+import { leerLaDuracionDelCardio, serieDelCardio, TEXTOS_DEL_CARDIO } from './cronometro-del-cardio';
 
 // ─── Los textos ─────────────────────────────────────────────────────────────────────────────────
 
@@ -134,6 +137,11 @@ export const TEXTOS_DEL_REGISTRO_RAPIDO = {
   faltaTildar: 'Tildá al menos un ejercicio que hiciste.',
   faltaLaHora: 'Para una sesión de otro día, elegí a qué hora la hiciste.',
   faltaUnDato: (ejercicio: string, n: number | null) => `${ejercicio}, ${n === null ? 'calentamiento' : `serie ${n}`}: anotá la carga o las repeticiones que hiciste.`,
+  /** DL-199: un cardio se registra con cuánto duró; tildado sin escribirlo, falta. */
+  anotaLaDuracion: 'Anotá cuánto duró.',
+  anotarLaDuracionEnElPasoSiguiente: 'Anotá cuánto duró en el paso siguiente.',
+  faltaLaDuracion: (ejercicio: string) => `${ejercicio}: anotá cuánto duró.`,
+  revisaLaDuracion: (ejercicio: string) => `${ejercicio}: revisá cuánto duró.`,
   revisaUnValor: (ejercicio: string, n: number | null) => `${ejercicio}, ${n === null ? 'calentamiento' : `serie ${n}`}: revisá lo que escribiste.`,
   sinPlanDeLaSerie: 'No pudimos leer el plan de cada serie. Sin él no se puede registrar con lo planificado: probá de nuevo.',
   yaEstabaRegistrada: 'Esta sesión ya estaba registrada.',
@@ -166,8 +174,11 @@ const repeticionesDe = (s: SerieConObjetivo): string | null => {
  * Lo planificado de un ejercicio en una línea: «3 × 10 · RIR 2 · 16 kg». La carga va solo si el plan la trae, y con su
  * unidad. Una pirámide no se resume como si fuera pareja: «3 × 10/8/6».
  */
-export function lineaDelPlan(p: Pick<PrescripcionConObjetivos, 'sets'>, notacion: NotacionDelEsfuerzo = 'RIR'): string {
+export function lineaDelPlan(p: Pick<PrescripcionConObjetivos, 'sets'> & Partial<Pick<PrescripcionConObjetivos, 'professionalParameters' | 'suggestedLoad'>>, notacion: NotacionDelEsfuerzo = 'RIR'): string {
   if (p.sets.length === 0) return T.sinSeriesEnElPlan;
+  // DL-199: un cardio se lee con lo suyo («30 min · zona 2»), no como «1 serie».
+  const cardio = cardioDe(p);
+  if (cardio) return cardioEnPalabras(cardio);
   // DL-178: la línea resume las series efectivas; el calentamiento se nombra aparte («3 × 8 + 2 de calentamiento»).
   const efectivas = seriesEfectivas(p.sets);
   const calentamiento = p.sets.length - efectivas.length;
@@ -204,8 +215,21 @@ export function serieDelPlan(s: SerieConObjetivo, pideElEsfuerzo: boolean | null
   return { setIndex: s.setIndex, load: carga, completedRepetitions: repeticiones, rir, perceivedExertion: null, recordedAs: 'AS_PLANNED', ...(s.setKind === 'WARM_UP' ? { setKind: 'WARM_UP' as const } : {}) };
 }
 
+/** Lo mínimo de una prescripción para saber si es de cardio y leer su plan. */
+type PlanDelEjercicio = Pick<PrescripcionConObjetivos, 'sets'> & Partial<Pick<PrescripcionConObjetivos, 'professionalParameters' | 'suggestedLoad'>>;
+
+/**
+ * La serie «con lo planificado» de una serie de este ejercicio, o `null` si hay que anotarla. Un cardio (DL-199: la
+ * «Duración» de BE y una serie sin repeticiones ni carga) siempre se anota: lo que registra es cuánto duró, y «como el
+ * plan» pide la carga o las repeticiones del plan (DL-223; `problemasDeCoherencia`). La duración del plan se ve en gris
+ * como guía. En los demás, `serieDelPlan`.
+ */
+export function serieDelPlanDe(p: PlanDelEjercicio, s: SerieConObjetivo, pideElEsfuerzo: boolean | null = true): SerieEjecutadaApi | null {
+  return cardioDe(p) ? null : serieDelPlan(s, pideElEsfuerzo);
+}
+
 /** Si el ejercicio tiene series y todas se pueden registrar con lo planificado, sin escribir nada. */
-export const seRegistraConElPlan = (p: Pick<PrescripcionConObjetivos, 'sets'>): boolean => p.sets.length > 0 && p.sets.every((s) => serieDelPlan(s) !== null);
+export const seRegistraConElPlan = (p: PlanDelEjercicio): boolean => p.sets.length > 0 && p.sets.every((s) => serieDelPlanDe(p, s) !== null);
 
 // ─── Las respuestas ─────────────────────────────────────────────────────────────────────────────
 
@@ -314,7 +338,8 @@ export function dejarComoElPlan(ctx: Contexto, r: Respuestas, id: string): Respu
 /** Cómo queda cada ejercicio en «Listo para registrar». */
 export type EstadoEnElFinal = 'como-el-plan' | 'cambiado' | 'sin-registrar' | 'falta-anotar' | 'sin-series';
 
-export const tieneAlgoEscrito = (f: FilaEscrita): boolean => f.carga.trim() !== '' || f.repeticiones.trim() !== '' || f.rir.trim() !== '';
+/** Lo escrito en una serie: la carga, las repeticiones, el RIR o, en un cardio, cuánto duró (`tiempo`). */
+export const tieneAlgoEscrito = (f: FilaEscrita): boolean => f.carga.trim() !== '' || f.repeticiones.trim() !== '' || f.rir.trim() !== '' || (f.tiempo ?? '').trim() !== '';
 
 /**
  * Lo que dice la fila de un ejercicio en el último cuadro, debajo de su línea planificada: «Como el plan»; «2 de 3 series
@@ -328,7 +353,7 @@ export function estadoEnElFinal(p: PrescripcionConObjetivos, e: EjercicioRapido 
   const series = e.cambio ? e.series : seriesComoElPlan(p);
   const hechas = p.sets.filter((s) => series[s.setIndex]?.hecha);
   if (hechas.length === 0) return { estado: 'sin-registrar', texto: T.sinRegistrar };
-  if (hechas.some((s) => !tieneAlgoEscrito(series[s.setIndex]!.escrita) && serieDelPlan(s) === null)) return { estado: 'falta-anotar', texto: T.faltaAnotar };
+  if (hechas.some((s) => !tieneAlgoEscrito(series[s.setIndex]!.escrita) && serieDelPlanDe(p, s) === null)) return { estado: 'falta-anotar', texto: cardioDe(p) ? T.anotaLaDuracion : T.faltaAnotar };
   const escritas = hechas.filter((s) => tieneAlgoEscrito(series[s.setIndex]!.escrita)).length;
   if (hechas.length === p.sets.length && escritas === 0) return { estado: 'como-el-plan', texto: T.comoElPlan };
   // DL-178: la cuenta es de las series efectivas; el calentamiento que no se hizo se nombra aparte.
@@ -500,8 +525,31 @@ function seriesDelDetalle(
   notacion: NotacionDelEsfuerzo = 'RIR',
   pideElEsfuerzo: boolean | null = true,
 ): SerieEjecutadaApi[] {
-  const unidad = unidadDelEjercicio(p);
   const series: SerieEjecutadaApi[] = [];
+  // DL-199: un cardio registra cuánto duró, escrito («32:10»), sin carga ni repeticiones.
+  if (cardioDe(p)) {
+    for (const s of p.sets) {
+      const r = e.series[s.setIndex];
+      if (!r?.hecha) continue;
+      const tiempo = (r.escrita.tiempo ?? '').trim();
+      const clave = claveDeSerie(p.prescriptionId, s.setIndex);
+      if (tiempo === '') {
+        errores[clave] = { fila: TEXTOS_DEL_CARDIO.escribiUnaDuracion };
+        primerProblema.motivo ??= T.faltaLaDuracion(p.exerciseName);
+        primerProblema.ejercicio ??= p.prescriptionId;
+        continue;
+      }
+      const leida = leerLaDuracionDelCardio(tiempo);
+      if (leida.ok) series.push(serieDelCardio(s.setIndex, leida.segundos));
+      else {
+        errores[clave] = { fila: leida.error };
+        primerProblema.motivo ??= T.revisaLaDuracion(p.exerciseName);
+        primerProblema.ejercicio ??= p.prescriptionId;
+      }
+    }
+    return series;
+  }
+  const unidad = unidadDelEjercicio(p);
   const rotulos = rotulosDeLasSeries(p.sets);
   for (const [i, s] of p.sets.entries()) {
     const n = rotulos[i]!.numero;
@@ -556,7 +604,7 @@ export function armarRegistro(ctx: Contexto, r: Respuestas, ahora: Date): Regist
       continue;
     }
     if (!e.cambio && seRegistraConElPlan(p)) {
-      exercises.push({ prescriptionId: p.prescriptionId, performedExerciseVersionId: p.exerciseVersionId, sets: p.sets.flatMap((s) => serieDelPlan(s, ctx.pideElEsfuerzo) ?? []) });
+      exercises.push({ prescriptionId: p.prescriptionId, performedExerciseVersionId: p.exerciseVersionId, sets: p.sets.flatMap((s) => serieDelPlanDe(p, s, ctx.pideElEsfuerzo) ?? []) });
       continue;
     }
     const hechas = p.sets.filter((s) => e.series[s.setIndex]?.hecha).length;

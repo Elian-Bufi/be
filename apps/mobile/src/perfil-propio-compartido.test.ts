@@ -77,7 +77,8 @@ describe('el perfil propio compartido de Mis datos', () => {
     const cuenta = leer('pantallas/cuenta.tsx');
     expect(cuenta).toContain('crearPerfilCompartido(() => api.consultarPerfilPropio(token)');
     expect(cuenta).toMatch(/<SeccionDeTuNombre token=\{token\} sesionPerdida=\{sesionPerdida\} perfilCompartido=\{perfilCompartido\} \/>/);
-    expect(cuenta).toMatch(/<SeccionDeDatosDelPerfil token=\{token\} sesionPerdida=\{sesionPerdida\} perfilCompartido=\{perfilCompartido\} \/>/);
+    expect(cuenta).toMatch(/<FilaDelTelefono token=\{token\} sesionPerdida=\{sesionPerdida\} perfilCompartido=\{perfilCompartido\} \/>/);
+    expect(cuenta).toMatch(/<FilaDelSexo token=\{token\} sesionPerdida=\{sesionPerdida\} perfilCompartido=\{perfilCompartido\} ultima \/>/);
     const nombre = leer('pantallas/cuenta-avisos-y-nombre.tsx');
     const datos = leer('pantallas/cuenta-datos-del-perfil.tsx');
     for (const seccion of [nombre, datos]) {

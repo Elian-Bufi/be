@@ -725,7 +725,10 @@ test('6 · DL-214 (crítica E10 de la 0.33): cambiar de ejercicio fuera de orden
   assert.match(tramo, /onLayout=\{\(e\) => setAncho\(e\.nativeEvent\.layout\.width\)\}/);
   assert.match(tramo, /width: Math\.round\(ancho \* tramo\.fraccion\)/);
   assert.doesNotMatch(tramo, /flex: (t|tramo)\.fraccion|%/);
-  assert.match(PIEZA, /tramoActual: \{ height: 10, marginTop: 0, borderRadius: 5 \}/, 'el actual, más alto y sin borde');
+  // El actual, con el contorno encendido (Elián, 12/12): el marco va afuera de la pista, que sigue sin borde.
+  assert.match(PIEZA, /tramo: \{ height: 8, borderRadius: 4, backgroundColor: COLOR\.borde, overflow: 'hidden', alignItems: 'flex-start' \}/, 'la pista recortada, sin borde');
+  assert.match(tramo, /<View style=\{\[estilos\.marcoDelTramo, tramo\.actual && estilos\.marcoDelTramoActual\]\}>\s*<View style=\{estilos\.tramo\}/, 'el marco del actual envuelve la pista');
+  assert.doesNotMatch(tramo, /puntoDelTramo/, 'sin el punto debajo');
 });
 
 // ─── 7. El copy ─────────────────────────────────────────────────────────────────────────────────

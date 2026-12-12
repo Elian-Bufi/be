@@ -70,7 +70,7 @@ export function SolicitarVinculo({
   /** Lo que falta para solicitar, ahora (ED-04: se recalcula al enviar y al salir de cada campo). */
   function loQueFaltaParaSolicitar(): { id: string; texto: string }[] {
     return [
-      ...(!asesorado.trim() ? [{ id: `${id}-asesorado`, texto: 'Ingresá el identificador BE de la persona.' }] : []),
+      ...(!asesorado.trim() ? [{ id: `${id}-asesorado`, texto: 'Ingresá el código de vínculo de la persona.' }] : []),
       ...(!alcance ? [{ id: `${id}-alcance`, texto: 'Elegí un área.' }] : []),
     ];
   }

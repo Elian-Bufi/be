@@ -42,6 +42,7 @@ import { sombrasDeLaBarra } from './receta-de-vidrio';
 import { ZONAS, type Ruta, type Zona } from './navegacion';
 import { TEXTOS_DE_LA_SESION } from './textos-de-la-sesion';
 import { TEXTOS_DE_LA_VUELTA } from './textos-de-la-vuelta';
+import { esZonaConHoy, pedirHoy } from './volver-a-hoy';
 import { COLOR, estilosPorTema } from './tema';
 
 export { SEPARACION_DE_LA_BARRA } from './disposicion-de-la-barra';
@@ -118,7 +119,11 @@ export function BarraDeZonas({
                 accessibilityRole="tab"
                 accessibilityState={{ selected: elegida }}
                 accessibilityLabel={enCurso ? `${z.texto}, ${TEXTOS_DE_LA_SESION.conSesionEnCurso}` : conMarca ? `${z.texto}, ${TEXTOS_DE_LA_VUELTA.hayAlgoParaResponder}` : z.texto}
-                onPress={() => ir(z.ruta)}
+                onPress={() => {
+                  // 12/12 (Elián): tocar otra vez Nutrición o Entrenamiento vuelve a «Hoy» (volver-a-hoy.ts).
+                  if (elegida && esZonaConHoy(z.zona)) pedirHoy(z.zona);
+                  ir(z.ruta);
+                }}
                 style={({ pressed }) => [estilos.destino, pressed && estilos.presionado]}
               >
                 <View style={estilos.lugarDelIcono}>

@@ -173,7 +173,7 @@ function EjemploDePerfil() {
 export const AYUDA_DE_PERFIL = {
   titulo: 'Cómo se usa Perfil',
   pasos: [
-    { titulo: 'Quién sos', texto: 'Tu nombre y tu identificador BE. Con el botón de compartir se lo pasás a un profesional.' },
+    { titulo: 'Quién sos', texto: 'Tu nombre y tu código de vínculo. Con el botón de compartir se lo pasás a un profesional.' },
     { titulo: T.tuInformacion, texto: `En «${T.misDatos}» cambiás tus datos; en «${T.quienVeQue}», decidís qué ve cada profesional.` },
     { titulo: T.habitosYFormularios, texto: 'Lo que les contás a tus profesionales: tus hábitos y los formularios que te mandan para responder.' },
   ],

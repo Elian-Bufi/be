@@ -200,8 +200,9 @@ export const COPY_VINCULO = {
   // ─── Solicitud desde el profesional (10-B04 §5; DL-035, DL-041) ─────────────────────────────
   solicitarVinculo: 'Solicitar vínculo',
   identificadorDelAsesorado: 'Identificador BE de la persona',
-  ayudaIdentificador: 'Pedíselo a la persona: lo ve en su cuenta, en «Tu identificador BE».',
-  tuIdentificador: 'Tu identificador BE',
+  // 12/12 (Elián): «identificador BE» no se entendía; es el código con que el profesional te pide el vínculo.
+  ayudaIdentificador: 'Pedíselo a la persona: lo comparte desde la app, en Perfil › «Tu código de vínculo».',
+  tuIdentificador: 'Tu código de vínculo',
   ayudaTuIdentificador: 'Compartilo solo con el profesional con quien quieras iniciar un vínculo. Por sí solo no le da acceso a nada.',
   alcance: 'Alcance',
   finalidad: 'Finalidad',
@@ -351,7 +352,7 @@ export const COPY_INVITACION = {
   estado: { PENDING: 'Pendiente', USED: 'Usada', EXPIRED: 'Vencida', REVOKED: 'Anulada' },
   anular: 'Anular',
   anulada: 'La invitación quedó anulada: el enlace y el código ya no sirven.',
-  conElIdentificador: '¿Ya tenés su identificador BE? Solicitá el vínculo directo.',
+  conElIdentificador: '¿Ya tenés su código de vínculo? Solicitá el vínculo directo.',
 
   // ─── La persona que recibe el enlace, en el website (/invitacion) ──────────────────────────
   paginaTitulo: 'Te invitaron a BE',

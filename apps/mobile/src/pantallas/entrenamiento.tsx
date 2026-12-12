@@ -96,7 +96,7 @@ import { minutosDelCronometro, rotuloDeLaSemana, sePreguntaElEsfuerzo, type Lect
 import { EsfuerzoDeLaSesion } from './esfuerzo-de-la-sesion';
 import { esIncierto, falloDe, useClaveDeIntento } from '../intento';
 import { useLecturaRecordada, useSeleccionRecordada } from '../lecturas';
-import { VISTA_RECORDADA } from '../volver-a-hoy';
+import { useAlPedirHoy, VISTA_RECORDADA } from '../volver-a-hoy';
 import { useAccesoRetirado, useSesionPerdida, type Ir, type Ruta, type Salida } from '../navegacion';
 import { TEXTOS_DE_LA_VUELTA } from '../textos-de-la-vuelta';
 import { sigueEnLaMismaPantalla, useRutaVigente } from '../ruta-vigente';
@@ -314,6 +314,8 @@ export function PantallaDeEntrenamiento({ token, identidadId, salir, ir }: { tok
   const { retirado, accesoRetirado } = useAccesoRetirado();
   // La pestaña elegida se recuerda mientras dure la sesión.
   const [vista, setVista] = useSeleccionRecordada<VistaDeEntrenamiento>(token, VISTA_RECORDADA.entrenamiento, 'HOY');
+  // 12/12 (Elián): tocar otra vez «Entrenamiento» en la barra vuelve a Hoy.
+  useAlPedirHoy('entrenamiento', useCallback(() => setVista('HOY'), [setVista]));
   const pedir = useCallback((): Promise<Resultado<HoyDeEntrenamientoResponse>> => api.hoyDeEntrenamiento(token), [token]);
   // Al entrar se verifica antes de mostrar (src/ciclo-de-lectura.ts).
   // La clave nombra el día civil, en la zona con la que la API resuelve «hoy». A la medianoche cambia, y se vuelve a leer.
@@ -1765,8 +1767,7 @@ export function PantallaDeSesion({
     try {
       const enElTelefono = entrenamientoLocal.sesion(draftId);
       const antes = sustitucionDe(prescripcion, enElTelefono?.borrador ?? null, enElTelefono?.series ?? []);
-      const confirmacion = textoDeLaConfirmacion(antes, elegido);
-      if (confirmacion && !(await preguntar(COPY_ENTRENAMIENTO.sustituirEjercicio, confirmacion, COPY_ENTRENAMIENTO.confirmarSustitucion, 'default'))) return;
+      // 12/12: la confirmación con series registradas (`textoDeLaConfirmacion`) la hace el diálogo, adentro de la app.
       setOcupado(true);
       const previo = await entrenamientoLocal.sincronizarYEsperar(draftId);
       if (previo && sesionPerdida(previo)) return;
@@ -2335,7 +2336,7 @@ export function PantallaDeSesion({
         prescripcion={p}
         posicion={posicionEnLaSesion(indice + 1, s.prescriptions.length, filaActiva, seriesEfectivas(p.sets).length)}
         bases={bases}
-        ejecutado={sustitucion.ejecutado?.nombre ?? null}
+        ejecutado={sustitucion.ejecutado}
         vezPasada={vezPasada}
         onVerTecnica={() => setDialogo({ tipo: 'tecnica', prescriptionId: p.prescriptionId })}
       />
@@ -2488,7 +2489,7 @@ export function PantallaDeSesion({
       <SustituirEjercicio
         visible={aSustituir !== null}
         sustitucion={aSustituir ? sustitucionDe(aSustituir, borrador, local.series) : null}
-        buscar={(texto) => api.buscarEjercicios(token, texto)}
+        buscar={(texto, zona) => api.buscarEjercicios(token, texto, zona ?? null)}
         token={token}
         sesionPerdida={sesionPerdida}
         ocupado={ocupado}
