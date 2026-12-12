@@ -96,7 +96,7 @@ import { minutosDelCronometro, rotuloDeLaSemana, sePreguntaElEsfuerzo, type Lect
 import { EsfuerzoDeLaSesion } from './esfuerzo-de-la-sesion';
 import { esIncierto, falloDe, useClaveDeIntento } from '../intento';
 import { useLecturaRecordada, useSeleccionRecordada } from '../lecturas';
-import { VISTA_RECORDADA } from '../volver-a-hoy';
+import { useAlPedirHoy, VISTA_RECORDADA } from '../volver-a-hoy';
 import { useAccesoRetirado, useSesionPerdida, type Ir, type Ruta, type Salida } from '../navegacion';
 import { TEXTOS_DE_LA_VUELTA } from '../textos-de-la-vuelta';
 import { sigueEnLaMismaPantalla, useRutaVigente } from '../ruta-vigente';
@@ -314,6 +314,8 @@ export function PantallaDeEntrenamiento({ token, identidadId, salir, ir }: { tok
   const { retirado, accesoRetirado } = useAccesoRetirado();
   // La pestaña elegida se recuerda mientras dure la sesión.
   const [vista, setVista] = useSeleccionRecordada<VistaDeEntrenamiento>(token, VISTA_RECORDADA.entrenamiento, 'HOY');
+  // 12/12 (Elián): tocar otra vez «Entrenamiento» en la barra vuelve a Hoy.
+  useAlPedirHoy('entrenamiento', useCallback(() => setVista('HOY'), [setVista]));
   const pedir = useCallback((): Promise<Resultado<HoyDeEntrenamientoResponse>> => api.hoyDeEntrenamiento(token), [token]);
   // Al entrar se verifica antes de mostrar (src/ciclo-de-lectura.ts).
   // La clave nombra el día civil, en la zona con la que la API resuelve «hoy». A la medianoche cambia, y se vuelve a leer.
