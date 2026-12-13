@@ -99,8 +99,35 @@ export const HERRAMIENTAS = {
     { nombre: 'Accesorios de tren superior', sesion: { id: 'accesorios', label: 'Accesorios de tren superior', bloques: [{ groupId: 'vueltas', label: 'En vueltas', kind: 'ROUNDS', rounds: 3, restAfterRoundSeconds: 90 }], rx: [rx(EJ.curl, 3, [10, 12], 2, { bloque: 'vueltas', descanso: 0 }), rx(EJ.triceps, 3, [10, 12], 2, { bloque: 'vueltas', descanso: 0 }), rx(EJ.laterales, 3, [12, 15], 2, { bloque: 'vueltas', descanso: 0 })] } },
   ],
   ejerciciosHabituales: [EJ.sentadilla, EJ.banca, EJ.pesoMuerto, EJ.militar, EJ.remo, EJ.rumano, EJ.hipThrust, EJ.jalon, EJ.remoPolea, EJ.prensa, EJ.goblet, EJ.zancadas, EJ.curl, EJ.triceps],
-  /** Las recetas que el plan usa como opción (REQ-TUT-34): la opción de la última versión del plan de cada persona. */
-  recetasEnElPlan: { tomas: ['Almuerzo', 0], carolina: ['Almuerzo', 0], valeria: ['Cena', 1] },
+  /**
+   * Las recetas de Julieta cuando la base tiene el Recetario de BE (13/12, pedido de Elián): copias del recetario («Copiar a
+   * Mis recetas»), con su foto, en lugar de los platos de casa de arriba, que quedan para una base sin recetario (la local).
+   * Los nombres son los del recetario, tal cual; ninguna lleva carne ni caldo de carne o de pollo salvo las de pollo y pescado.
+   */
+  recetasDelRecetario: [
+    'Tarta de espinaca, ricota y huevo',
+    'Guiso de lentejas con verduras',
+    'Bowl de quinoa con garbanzos, huevo y verduras',
+    'Pollo con arroz y brócoli',
+    'Pollo al limón con batatas al horno',
+    'Merluza al horno con puré de papa y brócoli',
+    'Tarta de acelga con ensalada de tomate',
+    'Hamburguesa de lentejas y avena en pan',
+    'Fideos con ricota, espinaca y nueces',
+    'Omelette de espinaca con tostada',
+    'Budín de banana, avena y yogur',
+    'Yogur natural con granola y frutillas',
+  ],
+  /**
+   * Las recetas que el plan usa como opción (REQ-TUT-34): la opción de la última versión del plan de cada persona y, con
+   * el Recetario de BE en la base, la receta del recetario que la reemplaza (la más parecida al plato de la historia; la de
+   * Carolina, ovolactovegetariana, sin carne ni caldo).
+   */
+  recetasEnElPlan: {
+    tomas: ['Almuerzo', 0, 'Pollo con arroz y brócoli'],
+    carolina: ['Almuerzo', 0, 'Guiso de lentejas con verduras'],
+    valeria: ['Cena', 1, 'Tarta de acelga con ensalada de tomate'],
+  },
   vistasDeAnalizar: ['Fuerza de los básicos', 'Peso y cintura', 'Energía y peso por etapa', 'Proteína por semana'],
   enfoques: ['Foco en fuerza', 'Composición corporal', 'Vuelta al entrenamiento'],
 };
