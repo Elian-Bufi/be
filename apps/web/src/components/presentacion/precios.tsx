@@ -1,13 +1,13 @@
 /**
- * «Precios» de la portada (pedido de Dirección del 2026-12-02; maqueta A aprobada). Los importes salen del dominio
- * (`precios-publicos.ts`, decisión de Dirección del 2/12): ninguno se escribe acá. El ahorro de cada pack también se
- * calcula allá.
- * - Un tarifario: una fila por área y, abajo, en Azul noche, el pack que más ahorra (hoy, las tres áreas), con su ahorro.
+ * «Precios» de la portada (pedido de Dirección del 2026-12-02; maqueta A aprobada; tarifa del 13/12). Los importes salen
+ * del dominio (`precios-publicos.ts`): ninguno se escribe acá. El ahorro del pack también se calcula allá.
+ * - Un tarifario: una fila por cada área que se contrata (Nutrición y Entrenamiento) y, abajo, en Azul noche, el pack que
+ *   más ahorra (hoy, las dos juntas), con su ahorro. Antropometría va incluida en cualquier suscripción, y lo dice.
  * - «Hacé la cuenta» (`CalculoDePrecios`): las áreas y las personas, y lo que se paga por mes.
  * - Siempre «pesos», con el punto de los miles, y «+ IVA» al lado de cada importe (decisión del 2/12). Por mes, cada 10
  *   personas. Las promociones no se muestran.
  */
-import { ALCANCES, ANIO_DE_LOS_PRECIOS, ahorroDelPack, ETIQUETA_DE_ALCANCE, importeEnPesos, packQueMasConviene, PERSONAS_POR_BLOQUE, PRECIO_POR_AREA, type Alcance } from '@be/domain';
+import { AREA_INCLUIDA, AREAS_QUE_SE_CONTRATAN, ANIO_DE_LOS_PRECIOS, ahorroDelPack, ETIQUETA_DE_ALCANCE, importeEnPesos, packQueMasConviene, PERSONAS_POR_BLOQUE, PRECIO_POR_AREA, type Alcance } from '@be/domain';
 import { Enlace } from '../enlace';
 import { CalculoDePrecios } from './calculo-de-precios';
 
@@ -19,6 +19,7 @@ const CLASE_DEL_AREA: Readonly<Record<Alcance, string>> = {
 
 export function Precios() {
   const p = packQueMasConviene();
+  const incluida = ETIQUETA_DE_ALCANCE[AREA_INCLUIDA];
   return (
     <section id="precios" className="pt-banda pt-seccion pt-borde-arriba" aria-labelledby="titulo-precios">
       <div className="pt-envase pt-precios">
@@ -28,7 +29,9 @@ export function Precios() {
               <b>06</b>Precios
             </p>
             <h2 id="titulo-precios">Pagás por las áreas en que trabajás</h2>
-            <p className="pt-bajada">Por mes, cada {PERSONAS_POR_BLOQUE} personas que acompañás. Sin costo para la persona.</p>
+            <p className="pt-bajada">
+              Por mes, cada {PERSONAS_POR_BLOQUE} personas que acompañás. {incluida} va incluida en cualquier suscripción. Sin costo para la persona.
+            </p>
           </div>
           <p className="pt-nota">
             Precios del programa piloto {ANIO_DE_LOS_PRECIOS}, en pesos argentinos, más IVA. Se cobran por bloques de {PERSONAS_POR_BLOQUE} personas. Pueden
@@ -45,19 +48,21 @@ export function Precios() {
         </div>
 
         <div className="pt-tarifario">
-          {ALCANCES.map((a) => (
+          {AREAS_QUE_SE_CONTRATAN.map((a) => (
             <div key={a} className={`pt-tarifa ${CLASE_DEL_AREA[a]}`}>
               <span className="pt-tarifa__nombre">{ETIQUETA_DE_ALCANCE[a]}</span>
               <span className="pt-tarifa__importe">
                 {importeEnPesos(PRECIO_POR_AREA[a])} <small>pesos + IVA</small>
               </span>
-              <span className="pt-tarifa__unidad">por mes, cada {PERSONAS_POR_BLOQUE} personas</span>
+              <span className="pt-tarifa__unidad">
+                por mes, cada {PERSONAS_POR_BLOQUE} personas · con {incluida}
+              </span>
             </div>
           ))}
           <div className="pt-tarifa pt-tarifa--tres pt-noche">
             <span className="pt-tarifa__nombre">
               <span className="pt-puntos3" aria-hidden="true">
-                {p.areas.map((a) => (
+                {[...p.areas, AREA_INCLUIDA].map((a) => (
                   <i key={a} className={CLASE_DEL_AREA[a]} />
                 ))}
               </span>
@@ -66,7 +71,9 @@ export function Precios() {
             <span className="pt-tarifa__importe">
               {importeEnPesos(p.pesosPorMes)} <small>pesos + IVA</small>
             </span>
-            <span className="pt-tarifa__unidad">por mes, cada {PERSONAS_POR_BLOQUE} personas</span>
+            <span className="pt-tarifa__unidad">
+              por mes, cada {PERSONAS_POR_BLOQUE} personas · con {incluida}
+            </span>
             <span className="pt-ahorro">{importeEnPesos(ahorroDelPack(p))} pesos menos que por separado</span>
           </div>
           <CalculoDePrecios />

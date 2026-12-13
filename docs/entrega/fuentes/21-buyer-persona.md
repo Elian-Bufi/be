@@ -195,13 +195,13 @@ La app se instala desde un archivo descargado, con la profesional acompañando l
 
 *Una referencia para hacer cuentas, el mapa del mercado y un método para fijar el precio en el piloto.*
 
-> **La idea clave.** ARS 35.000 por mes por profesional es **una referencia para hacer cuentas, no un precio**. Se fija en el piloto, con las respuestas de los profesionales.
+> **La idea clave.** El precio del piloto es **ARS 40.000 por mes en Nutrición o Entrenamiento, y 70.000 las dos juntas**, cada 10 personas, más IVA, con Antropometría incluida. El piloto mide cuántos profesionales lo adoptan.
 
 ## 5.1 Lo que cobra el mercado
 
 - **49–69** dólares por mes, para 20 personas: en las plataformas internacionales relevadas
 - **15.000** pesos por mes, plan PRO: de MediFlow, la plataforma argentina relevada
-- **35.000** pesos: la referencia de BE: unos USD 22; no es un precio
+- **40.000** pesos por mes, cada 10 personas: el precio de BE por área, con Antropometría incluida; unos USD 25
 
 *Fuente: Páginas de precios de cada producto, revisadas el 13/11/2026. Detalle y enlaces en «22 Benchmarking». Dólar a ARS 1.570 (venta, Banco Nación, 5 y 6/11/2026).*
 
