@@ -58,7 +58,27 @@ export const TEXTOS_DE_LA_SUSTITUCION = {
   volverAlPlanificado: (nombre: string) => `Volver al planificado: ${nombre}`,
   yaRegistradas: (n: number) => `Ya registraste ${cantidadDeSeries(n)} de este ejercicio: ${n === 1 ? 'pasa' : 'pasan'} a contar como el que elijas.`,
   anuncio: (nombre: string, esElPlanificado: boolean) => (esElPlanificado ? `Volviste al planificado: ${nombre}` : `${COPY_ENTRENAMIENTO.sustituido}: ahora registrás ${nombre}`),
+  /** Pedido de Elián (12/12): antes de escribir, los que trabajan el mismo músculo principal que el planificado. */
+  sugeridos: 'Trabajan el mismo músculo',
+  buscando: 'Buscando…',
+  /** La confirmación, dentro de la app (12/12: no el cartel de Android). */
+  confirmar: 'Confirmar sustitución',
+  cancelar: 'Cancelar',
+  /** La tarjeta, con la sustitución hecha (12/12): el nombre grande es el que se hace, y esto el planificado. */
+  enLugarDe: (planificado: string) => `En lugar de: ${planificado}`,
 } as const;
+
+/**
+ * El ejercicio (no la versión) de cada versión elegida al sustituir, para pedir su ficha visual (la foto de la tarjeta).
+ * El borrador solo trae la versión; esto vive mientras dura el proceso. Sin él, la tarjeta muestra el ícono de siempre.
+ */
+const ejercicioPorVersion = new Map<string, string>();
+export function recordarEjercicioDeLaVersion(versionId: string, exerciseId: string): void {
+  ejercicioPorVersion.set(versionId, exerciseId);
+}
+export function ejercicioDeLaVersion(versionId: string): string | null {
+  return ejercicioPorVersion.get(versionId) ?? null;
+}
 
 /** Un ejercicio del catálogo, por su versión y su nombre: el planificado o el realizado. */
 export interface EjercicioNombrado {

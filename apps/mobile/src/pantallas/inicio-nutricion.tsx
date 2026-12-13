@@ -28,6 +28,7 @@ import { comidasDeEjemplo, seMuestraElEjemplo, vacioDeNutricion } from '../ejemp
 import { SinActualizar } from '../estados';
 import { fechaCivil, hora } from '../formato';
 import { Icono } from '../icono';
+import { ImagenDeMedio } from '../imagen-de-medio';
 import { anchoDeCadaColumna, columnasDeLasFichas, comidasDeHoy, formaDelArea, ICONO_DE_LA_FICHA, nombreDelDiaEnInicio, rutaDeLaFicha, SEPARACION_EN_INICIO, type FichaDeComida } from '../inicio-de-hoy';
 import { TEXTOS_DE_LA_VUELTA as T } from '../textos-de-la-vuelta';
 import { useLecturaRecordada } from '../lecturas';
@@ -114,7 +115,7 @@ function ContenidoDeNutricion({
       {comidas ? (
         <View style={estilosDeFichas.fichas}>
           {comidas.fichas.map((f) => (
-            <FichaDeInicio key={f.mealId} ficha={f} ancho={anchoDeFicha} abrir={() => ir(rutaDeLaFicha(f))} />
+            <FichaDeInicio key={f.mealId} ficha={f} ancho={anchoDeFicha} abrir={() => ir(rutaDeLaFicha(f))} token={token} sesionPerdida={sesionPerdida} />
           ))}
         </View>
       ) : null}
@@ -157,9 +158,11 @@ function EjemploDeComidasEnInicio({ hoy }: { hoy: string }) {
  * Una ficha: el ícono de su estado y el nombre, y debajo la hora, «Registrar», «Sin registrar» o sus opciones. Con el
  * vidrio es de nivel 2; «la que sigue» lleva el borde del acento y su tinte. El lector dice la comida y su estado.
  */
-function FichaDeInicio({ ficha: f, ancho, abrir }: { ficha: FichaDeComida; ancho: number; abrir: () => void }) {
+function FichaDeInicio({ ficha: f, ancho, abrir, token, sesionPerdida }: { ficha: FichaDeComida; ancho: number; abrir: () => void; token?: string; sesionPerdida?: AlPerderLaSesion }) {
   const superficie = useSuperficieDeControl();
   const sigue = f.estado === 'la-que-sigue';
+  // 12/12 (Elián): una registrada muestra chiquita lo que se comió (tu foto o la de la receta), a la derecha.
+  const miniatura = f.estado === 'registrada' && f.imagen && token && sesionPerdida ? f.imagen : null;
   return (
     <Pressable
       accessibilityRole="button"
@@ -167,17 +170,28 @@ function FichaDeInicio({ ficha: f, ancho, abrir }: { ficha: FichaDeComida; ancho
       onPress={abrir}
       style={({ pressed }) => [estilosDeFichas.ficha, superficie, { width: ancho }, sigue && estilosDeFichas.laQueSigue, pressed && estilosDeFichas.presionada]}
     >
-      <View style={estilosDeFichas.cabezaDeFicha}>
-        <Icono nombre={ICONO_DE_LA_FICHA[f.estado]} tamano={20} tono={f.estado === 'registrada' ? 'exito' : sigue ? 'acento' : 'tenue'} />
-        {/* La red: si una palabra igual no entrara, se parte por sílabas y con guion, no en cualquier letra. */}
-        <Text style={estilosDeFichas.nombre} android_hyphenationFrequency="normal">
-          {f.nombre}
-        </Text>
+      <View style={estilosDeFichas.conMiniatura}>
+        <View style={estilosDeFichas.textosDeFicha}>
+          <View style={estilosDeFichas.cabezaDeFicha}>
+            <Icono nombre={ICONO_DE_LA_FICHA[f.estado]} tamano={20} tono={f.estado === 'registrada' ? 'exito' : sigue ? 'acento' : 'tenue'} />
+            {/* La red: si una palabra igual no entrara, se parte por sílabas y con guion, no en cualquier letra. */}
+            <Text style={estilosDeFichas.nombre} android_hyphenationFrequency="normal">
+              {f.nombre}
+            </Text>
+          </View>
+          <Text style={sigue ? estilosDeFichas.registrar : estilos.detalle}>{f.texto}</Text>
+        </View>
+        {miniatura ? (
+          <View style={estilosDeFichas.miniatura} importantForAccessibility="no-hide-descendants">
+            <ImagenDeMedio token={token!} mediaId={miniatura} sesionPerdida={sesionPerdida!} rotulo={f.nombre} tamano={LADO_DE_LA_MINIATURA} proporcion={1} respaldoCompacto rotuloVisible={false} liviana />
+          </View>
+        ) : null}
       </View>
-      <Text style={sigue ? estilosDeFichas.registrar : estilos.detalle}>{f.texto}</Text>
     </Pressable>
   );
 }
+
+const LADO_DE_LA_MINIATURA = 44;
 
 /**
  * Sin registros hoy: cuando llega el último registro, su fecha y el botón para abrirlo, debajo de las acciones
@@ -198,6 +212,9 @@ const estilosDeFichas = estilosPorTema((COLOR) => ({
   laQueSigue: { borderWidth: 2, borderColor: COLOR.acento, backgroundColor: COLOR.destacadaFondo, borderRadius: 14 },
   presionada: { opacity: 0.6 },
   cabezaDeFicha: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  conMiniatura: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  textosDeFicha: { flex: 1, minWidth: 0, gap: 4 },
+  miniatura: { width: LADO_DE_LA_MINIATURA, height: LADO_DE_LA_MINIATURA, borderRadius: 10, overflow: 'hidden' },
   nombre: { fontSize: 16, fontWeight: '800', color: COLOR.texto, flexShrink: 1 },
   registrar: { fontSize: 14, fontWeight: '700', color: COLOR.acento },
 }));

@@ -15,7 +15,7 @@
  *   ni tarjetas vacías. Desde DL-169 (UF-01) el nombre es obligatorio y lo pide «Antes de seguir»: Perfil ya no ofrece
  *   «Agregá tu nombre» (`nombreEnPerfil`).
  */
-import { COPY_AYUDA, COPY_DERECHOS, COPY_INVITACION, ETIQUETA_DE_ALCANCE, type Alcance } from '@be/domain';
+import { COPY_AYUDA, COPY_DERECHOS, COPY_INVITACION, COPY_VINCULO, ETIQUETA_DE_ALCANCE, type Alcance } from '@be/domain';
 import { Fragment, useCallback, useEffect, type ReactNode } from 'react';
 import { Platform, Pressable, Share, Switch, Text, View } from 'react-native';
 import { api } from '../api';
@@ -99,13 +99,15 @@ export function PantallaDePerfil({ token, identidadId, salir, ir }: { token: str
             </Text>
           )}
           {datos.identificador ? (
-            <View style={estilos.filaDelId}>
-              <Icono nombre="pendientes" tamano={18} tono="tenue" />
-              {/* Crítica del 4/12: en un renglón, cortado al medio («65ca0a5f…4dda3»); «Compartir» lo manda entero. */}
-              <Text selectable numberOfLines={1} ellipsizeMode="middle" style={estilos.identificador} accessibilityLabel={`Tu identificador BE: ${datos.identificador}`}>
-                {datos.identificador}
-              </Text>
-            </View>
+            // 12/12 (Elián): el número largo no se muestra, se veía cortado y feo. Se dice qué es y se comparte entero.
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={T.compartirTuIdentificador}
+              onPress={() => void compartir(datos.identificador!)}
+              style={({ pressed }) => [estilos.filaDelId, pressed && estilos.presionado]}
+            >
+              <Text style={estilos.identificador}>{COPY_VINCULO.tuIdentificador}</Text>
+            </Pressable>
           ) : null}
         </View>
         {datos.identificador ? (
@@ -340,7 +342,7 @@ const estilos = estilosPorTema((COLOR) => ({
   textosDeQuien: { flex: 1 },
   nombre: { fontSize: 24, fontWeight: '800', color: COLOR.texto },
   filaDelId: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
-  identificador: { fontFamily: Platform.select({ android: 'monospace', ios: 'Menlo', default: undefined }), fontSize: 15, fontWeight: '700', color: COLOR.texto, flexShrink: 1 },
+  identificador: { fontSize: 15, fontWeight: '600', color: COLOR.acento, flexShrink: 1, paddingVertical: 4 },
   compartir: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: COLOR.superficieElevada },
   baldosas: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 12 },
   baldosa: { flexGrow: 1, flexBasis: 140, minHeight: 112, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: COLOR.borde, gap: 4 },

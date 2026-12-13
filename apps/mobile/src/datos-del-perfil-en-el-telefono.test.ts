@@ -33,14 +33,19 @@ describe('DL-208 · Completá tus datos', () => {
 
   test('la tarjeta va en Inicio, la sección en Mis datos, y la APK declara la capacidad que trae los dos datos', () => {
     expect(leer('pantallas/inicio.tsx')).toMatch(/<CompletaTusDatos token=\{token\} identidadId=\{identidadId\}/);
-    expect(leer('pantallas/cuenta.tsx')).toMatch(/<SeccionDeDatosDelPerfil token=\{token\} sesionPerdida=\{sesionPerdida\} perfilCompartido=\{perfilCompartido\} \/>/);
+    // 12/12: filas de «Tus datos», el teléfono primero.
+    const cuenta = leer('pantallas/cuenta.tsx');
+    expect(cuenta).toMatch(/<FilaDelTelefono token=\{token\} sesionPerdida=\{sesionPerdida\} perfilCompartido=\{perfilCompartido\} \/>/);
+    expect(cuenta).toMatch(/<FilaDelSexo token=\{token\} sesionPerdida=\{sesionPerdida\} perfilCompartido=\{perfilCompartido\} ultima \/>/);
+    expect(cuenta.indexOf('<FilaDelTelefono')).toBeLessThan(cuenta.indexOf('<FilaDelIdentificador'));
+    expect(cuenta).toContain('<FilaDelCorreo correo={correo} />');
     expect(leer('api.ts')).toMatch(/const CAPACIDADES = \[\s+CAPACIDAD_DATOS_DEL_PERFIL,/);
     const tarjeta = leer('pantallas/inicio-datos-del-perfil.tsx');
     expect(tarjeta).toContain("ir({ nombre: 'cuenta', seccion: 'datos' })");
     expect(tarjeta).toContain('datosDelPerfilQueFaltan(perfil)');
   });
 
-  test('la sección: un solo «Guardar» para los dos, habilitado si algo cambió, y sin reintentar a ciegas un 409', () => {
+  test('las filas: el teléfono con «Guardar» habilitado si algo cambió, el sexo que guarda al elegir, y sin reintentar a ciegas un 409', () => {
     const seccion = leer('pantallas/cuenta-datos-del-perfil.tsx');
     expect(seccion).toContain('api.guardarDatosDelPerfilPropio(token, {');
     expect(seccion).toContain('deshabilitado={!hayCambios}');

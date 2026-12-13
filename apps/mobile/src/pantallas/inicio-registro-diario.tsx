@@ -2,8 +2,9 @@
  * Inicio · «Tu día»: el registro diario de la persona (DL-209, pedido de Dirección del 2026-12-02; propuesta de datos
  * diarios del mismo día). Pasos, peso y horas de sueño, cada uno con un toque para cargarlo; lo ya cargado se ve con su
  * valor y se corrige con el mismo toque. Nada es obligatorio ni insiste: sin datos, la celda dice «Cargar» y nada más.
- * Debajo, una línea dice quién lo ve (los profesionales con los que comparte sus hábitos: la misma autorización, DL-165
- * D-9) y el enlace a «Tus últimos 14 días». Un componente aparte, para que Inicio solo lo sume.
+ * Debajo, el enlace a «Tus últimos 14 días», donde sigue la línea de quién lo ve (DL-165 D-9). Desde la maqueta aprobada
+ * del 12/12, cada dato y la nota son una fila, con la tira de 7 días al costado y sin textos que expliquen. Un componente
+ * aparte, para que Inicio solo lo sume.
  *
  * - **La tira de 7 días.** Debajo de cada dato, sus últimos 7 días con lo que la app ya leyó (API-DIA-01 trae 14; la API
  *   no cambia): barras para los pasos y el sueño, puntos huecos para el peso. Un día sin dato es un hueco punteado, nunca
@@ -56,8 +57,6 @@ import {
   despuesDeGuardar,
   diaDe,
   LARGO_DE_LA_NOTA,
-  lineaDeQuienLaVe,
-  lineaDeQuienLoVe,
   nocheDelDia,
   notaDelDia,
   NOMBRE_DEL_DATO,
@@ -124,6 +123,7 @@ export function RegistroDiarioDeHoy({ token, sesionPerdida, ir }: { token: strin
         abierto={abierto === 'nota' ? null : abierto}
         tiras={tiras}
         guardado={guardado === 'nota' ? null : guardado}
+        enFilas
         alTocar={(dato) => {
           setGuardado(null);
           setAbierto((a) => (a === dato ? null : dato));
@@ -151,12 +151,12 @@ export function RegistroDiarioDeHoy({ token, sesionPerdida, ir }: { token: strin
           alCancelar={() => setAbierto(null)}
         />
       ) : null}
-      {/* DL-225: la cuarta fila, la nota para tu profesional, con la línea de quién la ve. */}
+      {/* DL-225: la cuarta fila, la nota para tu profesional. Desde el 12/12, sin la línea de quién la ve (maqueta aprobada). */}
       <FilaDeLaNota
         dia={dia}
         abierta={abierto === 'nota'}
         guardada={guardado === 'nota'}
-        quienLaVe={lineaDeQuienLaVe(datos.sharing)}
+        enFila
         alTocar={() => {
           setGuardado(null);
           setAbierto((a) => (a === 'nota' ? null : 'nota'));
@@ -179,7 +179,8 @@ export function RegistroDiarioDeHoy({ token, sesionPerdida, ir }: { token: strin
         />
       ) : null}
       {aviso ? <Parrafo tenue>{aviso}</Parrafo> : null}
-      <Text style={estilos.quienLoVe}>{lineaDeQuienLoVe(datos.sharing)}</Text>
+      {/* 12/12 (Elián): sin la línea «Lo ven los profesionales…»; quién lo ve sigue en «Tus últimos 14 días». */}
+      <View style={estilos.separadorDelEnlace} />
       <Boton texto={C.verLosUltimosDias} tipo="enlace" icono="derecha" iconoAlFinal onPress={() => ir({ nombre: 'mi-registro-diario' })} />
       <SinActualizar visible={sinActualizar} onReintentar={() => void cargar()} />
     </TarjetaDeInicio>
@@ -205,13 +206,49 @@ export function FilaDeDatos({
   alTocar,
   tiras,
   guardado = null,
+  enFilas = false,
 }: {
   dia: DiaDelRegistro | null;
   abierto: DatoDelRegistroDiario | null;
   alTocar: (dato: DatoDelRegistroDiario) => void;
   tiras?: Readonly<Record<DatoDelRegistroDiario, TiraDelDato>>;
   guardado?: DatoDelRegistroDiario | null;
+  /** Maqueta aprobada del 12/12 («Tu día»): un dato por fila, con su tira de 7 días a la derecha. */
+  enFilas?: boolean;
 }) {
+  if (enFilas) {
+    return (
+      <View>
+        {celdasDelDia(dia).map((c) => {
+          const color = COLOR[COLOR_DEL_DATO[c.dato]];
+          const tira = tiras?.[c.dato];
+          return (
+            <Pressable
+              key={c.dato}
+              {...accesibilidadDelDesplegable(abierto === c.dato, c.paraLeer)}
+              onPress={() => alTocar(c.dato)}
+              style={({ pressed }) => [estilos.filaDelDato, pressed && estilos.presionada]}
+            >
+              <View style={[estilos.marcaDeLaFila, { backgroundColor: color }]} />
+              <View style={estilos.textosDeLaFila}>
+                <Text style={estilos.nombreDeLaFila}>{c.nombre}</Text>
+                {c.texto === null ? <Text style={estilos.cargar}>{C.cargar}</Text> : <Text style={estilos.valor}>{c.texto}</Text>}
+              </View>
+              {guardado === c.dato ? (
+                <View style={[estilos.guardado, estilos.alCostado]} accessible accessibilityLiveRegion="polite" accessibilityLabel={T.guardadoParaLeer(c.nombre)}>
+                  <Icono nombre="tilde" tamano={15} tono="acento" />
+                  <Text style={estilos.textoGuardado}>{T.guardado}</Text>
+                </View>
+              ) : tira ? (
+                <TiraDeSieteDias tira={tira} color={color} alCostado />
+              ) : null}
+              <Icono nombre={abierto === c.dato ? 'abajo' : 'derecha'} tamano={18} tono="tenue" />
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  }
   return (
     <View style={estilos.fila}>
       {celdasDelDia(dia).map((c) => {
@@ -247,9 +284,9 @@ export function FilaDeDatos({
  * día sin dato es una casilla punteada en la base, nunca una barra en cero; un cero cargado es una raya llena. TalkBack la
  * lee entera, un día por vez: «Pasos, martes 1: sin dato».
  */
-function TiraDeSieteDias({ tira, color }: { tira: TiraDelDato; color: string }) {
+function TiraDeSieteDias({ tira, color, alCostado = false }: { tira: TiraDelDato; color: string; alCostado?: boolean }) {
   return (
-    <View style={estilos.tira} accessible accessibilityLabel={tira.paraLeer}>
+    <View style={[estilos.tira, alCostado && estilos.alCostado]} accessible accessibilityLabel={tira.paraLeer}>
       {tira.dias.map((d) => (
         <View key={d.fecha} style={estilos.diaDeLaTira}>
           {d.altura === null ? (
@@ -437,14 +474,40 @@ export function FilaDeLaNota({
   alTocar,
   quienLaVe = null,
   guardada = false,
+  enFila = false,
 }: {
   dia: DiaDelRegistro | null;
   abierta: boolean;
   alTocar: () => void;
   quienLaVe?: string | null;
   guardada?: boolean;
+  /** Maqueta aprobada del 12/12 («Tu día»): una fila más, como los datos, sin explicación debajo. */
+  enFila?: boolean;
 }) {
   const nota = notaDelDia(dia);
+  if (enFila) {
+    return (
+      <Pressable {...accesibilidadDelDesplegable(abierta, C.notaParaLeer(nota))} onPress={alTocar} style={({ pressed }) => [estilos.filaDelDato, pressed && estilos.presionada]}>
+        <Icono nombre="texto" tamano={18} tono="tenue" />
+        <View style={estilos.textosDeLaFila}>
+          <Text style={estilos.nombreDeLaFila}>{C.nota}</Text>
+          {guardada ? (
+            <View style={estilos.cabeza} accessible accessibilityLiveRegion="polite" accessibilityLabel={T.guardadoParaLeer(C.nota)}>
+              <Icono nombre="tilde" tamano={15} tono="acento" />
+              <Text style={estilos.textoGuardado}>{T.guardado}</Text>
+            </View>
+          ) : nota === null ? (
+            <Text style={estilos.cargar}>{C.notaEscribir}</Text>
+          ) : (
+            <Text style={estilos.textoDeLaNota} numberOfLines={abierta ? undefined : 1}>
+              {nota}
+            </Text>
+          )}
+        </View>
+        <Icono nombre={abierta ? 'abajo' : 'derecha'} tamano={18} tono="tenue" />
+      </Pressable>
+    );
+  }
   return (
     <View style={[estilos.filaDeLaNota, abierta && estilos.celdaAbierta]}>
       <Pressable {...accesibilidadDelDesplegable(abierta, C.notaParaLeer(nota))} onPress={alTocar} style={({ pressed }) => [estilos.tocableDeLaNota, pressed && estilos.presionada]}>
@@ -563,6 +626,13 @@ export function EditorDeLaNota({
 }
 
 const estilos = estilosPorTema((COLOR) => ({
+  // Maqueta aprobada del 12/12: en «Tu día», un dato por fila, separadas por una línea, con la tira al costado.
+  filaDelDato: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 8, borderTopWidth: 1, borderTopColor: COLOR.borde },
+  marcaDeLaFila: { width: 10, height: 10, borderRadius: 3 },
+  textosDeLaFila: { flex: 1, minWidth: 0 },
+  nombreDeLaFila: { fontSize: 14, lineHeight: 19, color: COLOR.tenue },
+  alCostado: { width: 76, marginHorizontal: 0, marginBottom: 0, marginTop: 0 },
+  separadorDelEnlace: { borderTopWidth: 1, borderTopColor: COLOR.borde },
   fila: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
   // Sin porcentajes: cada celda crece desde un piso que entra de a tres en un teléfono angosto.
   celda: { flexGrow: 1, flexBasis: 92, borderWidth: 1, borderColor: COLOR.borde, borderRadius: 12, overflow: 'hidden' },
@@ -583,7 +653,6 @@ const estilos = estilosPorTema((COLOR) => ({
   punto: { width: PUNTO_DEL_PESO, height: PUNTO_DEL_PESO, borderRadius: PUNTO_DEL_PESO / 2, borderWidth: 1.6 },
   guardado: { flexDirection: 'row', alignItems: 'center', gap: 4, height: ALTO_DE_LA_TIRA, marginHorizontal: 10, marginBottom: 8, marginTop: 2 },
   textoGuardado: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: COLOR.acento },
-  quienLoVe: { fontSize: 13, lineHeight: 18, color: COLOR.tenue, marginTop: 10 },
   editor: { marginTop: 10 },
   tituloDeLaHoja: { fontSize: 16, lineHeight: 22, fontWeight: '700', color: COLOR.texto },
   ayudaDeLaHoja: { fontSize: 13, lineHeight: 18, color: COLOR.tenue, marginTop: 2 },

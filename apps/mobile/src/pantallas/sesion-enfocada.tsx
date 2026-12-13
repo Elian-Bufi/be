@@ -33,14 +33,10 @@ import {
   COPY_REGISTRO_DE_COMIDAS,
   duracionParaMostrar,
   ETIQUETA_DE_CALIDAD_DE_TIEMPO,
-  ETIQUETA_DE_PROCEDENCIA_DE_IMAGEN,
-  ETIQUETA_DE_REVISION_TECNICA,
   etiquetaDeCondicionRegistrada,
   numero,
-  ROL_DE_LA_IMAGEN,
   textoDeDescanso,
   textoDeDuracion,
-  textoDeLicencia,
   textoDeSegundos,
   type CalculoDeTiempos,
   type DuracionApi,
@@ -49,7 +45,10 @@ import {
   rotulosDeLasSeries,
 } from '@be/domain';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View, type KeyboardTypeOptions } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View, type KeyboardTypeOptions } from 'react-native';
+import { consejosDeTecnica } from '../consejos-de-tecnica';
+import { useFichasDeEjercicios } from '../fichas-de-ejercicios';
+import { ejercicioDeLaVersion, TEXTOS_DE_LA_SUSTITUCION } from '../sustitucion-de-ejercicio';
 import type { EstadoDelGuardado, EstadoDeSincronizacion, ProblemaDeSincronizacion } from '../almacen-de-entrenamiento';
 import { accesibilidadDelDesplegable } from '../desplegable';
 import { useMovimientoReducido } from '../estados';
@@ -189,7 +188,7 @@ export function FranjaDeLaSesion({
         </Pressable>
         <BotonDeIcono nombre="menu" etiqueta={TEXTOS_DE_LA_SESION.masAcciones} onPress={onMasAcciones} />
       </View>
-      {/* DL-214 (E10): cada tramo con su ancho medido y el relleno en dp; el actual, más alto y con un punto debajo. */}
+      {/* DL-214 (E10): cada tramo con su ancho medido y el relleno en dp; el actual, con el contorno encendido. */}
       <View style={estilos.tramos} accessible accessibilityLabel={TEXTOS_DE_LA_SESION.tramos(cuenta.registradas, cuenta.planificadas)}>
         {tramos.map((t) => (
           <TramoDeLaFranja key={t.prescriptionId} tramo={t} />
@@ -211,17 +210,20 @@ export function FranjaDeLaSesion({
 /**
  * DL-214 (crítica E10 de la 0.33): un tramo de la franja. Con el atajo `flex` (0 o 1 en uno de los dos lados) y el actual
  * marcado con un borde sobre una vista recortada con radio, Android a veces no volvía a pintar el relleno al cambiar de
- * ejercicio. Ahora la pista se mide (`onLayout`), el relleno va con su ancho en dp y el actual no lleva borde: es 2 dp más
- * alto y tiene un punto de 4 dp debajo, en el acento.
+ * ejercicio. Ahora la pista se mide (`onLayout`) y el relleno va con su ancho en dp. El actual (pedido de Elián, 12/12) se
+ * marca con el contorno encendido: un marco en el acento con un halo tenue, dibujado AFUERA de la pista recortada, que
+ * sigue sin borde; así no vuelve el problema de Android.
  */
 function TramoDeLaFranja({ tramo }: { tramo: TramoDelRecorrido }) {
   const [ancho, setAncho] = useState(0);
   return (
     <View style={estilos.lugarDelTramo}>
-      <View style={[estilos.tramo, tramo.actual && estilos.tramoActual]} onLayout={(e) => setAncho(e.nativeEvent.layout.width)}>
-        <View style={[estilos.rellenoDelTramo, { width: Math.round(ancho * tramo.fraccion) }]} />
+      {tramo.actual ? <View style={estilos.haloDelTramo} pointerEvents="none" /> : null}
+      <View style={[estilos.marcoDelTramo, tramo.actual && estilos.marcoDelTramoActual]}>
+        <View style={estilos.tramo} onLayout={(e) => setAncho(e.nativeEvent.layout.width)}>
+          <View style={[estilos.rellenoDelTramo, { width: Math.round(ancho * tramo.fraccion) }]} />
+        </View>
       </View>
-      <View style={[estilos.puntoDelTramo, tramo.actual && estilos.puntoDelTramoActual]} />
     </View>
   );
 }
@@ -244,8 +246,12 @@ export function EjercicioActivo({
   /** «Ejercicio 1 de 2 · Serie 2 de 4» (DL-214: pasó de la franja a la tarjeta del ejercicio). */
   posicion: string;
   bases: { readonly carga: string | null; readonly repeticiones: string | null };
-  /** El ejercicio que se registra en lugar del planificado (DL-151); `null` sin sustitución. El nombre grande sigue siendo el planificado. */
-  ejecutado?: string | null;
+  /**
+   * El ejercicio que se registra en lugar del planificado (DL-151); `null` sin sustitución. Pedido de Elián (12/12): con la
+   * sustitución hecha, el nombre grande y la foto son los del que se hace, y abajo «En lugar de: el planificado» con la
+   * insignia: las dos puntas siguen a la vista (B10-06:772-778).
+   */
+  ejecutado?: { readonly nombre: string; readonly versionId: string } | null;
   /** PG-11 · GR-01 y DL-214 (E05): «La vez pasada», plegada en un renglón; `null`: no se dibuja. */
   vezPasada?: { readonly encabezado: string; readonly encabezadoParaLeer: string; readonly renglones: readonly string[] } | null;
   onVerTecnica: () => void;
@@ -254,16 +260,22 @@ export function EjercicioActivo({
   // DL-214 (E05): plegada por defecto, y otra vez plegada al cambiar de ejercicio.
   const [desplegada, setDesplegada] = useState(false);
   useEffect(() => setDesplegada(false), [p.prescriptionId]);
+  // La foto del que se hace: su ficha visual, si se sabe qué ejercicio es (se eligió en este proceso).
+  const delEjecutado = ejecutado ? ejercicioDeLaVersion(ejecutado.versionId) : null;
+  const fichaDelEjecutado = useFichasDeEjercicios(token, delEjecutado ? [delEjecutado] : [], sesionPerdida, delEjecutado !== null);
+  const fotoDelEjecutado = delEjecutado && fichaDelEjecutado.tipo === 'listas' ? (fichaDelEjecutado.fichas.get(delEjecutado)?.image?.mediaId ?? null) : null;
+  const nombreGrande = ejecutado ? ejecutado.nombre : p.exerciseName;
   return (
     <Superficie style={[estilos.tarjeta, estilos.ejercicioConLaVezPasada]}>
       <View style={[estilos.ejercicio, fontScale >= 1.6 && estilos.ejercicioApilado]}>
         {/* DL-214 (E05): 64 dp; tocarla abre «Ver técnica», como el enlace. */}
         <Pressable accessibilityRole="button" accessibilityLabel={`${COPY_ENTRENAMIENTO_POR_SERIE.verTecnica}: ${p.exerciseName}`} onPress={onVerTecnica} style={({ pressed }) => [pressed && estilos.presionado]}>
           <ImagenDeMedio
+            key={ejecutado?.versionId ?? 'plan'}
             token={token}
-            mediaId={p.image?.mediaId ?? null}
+            mediaId={ejecutado ? fotoDelEjecutado : (p.image?.mediaId ?? null)}
             sesionPerdida={sesionPerdida}
-            rotulo={p.image?.altText || p.exerciseName}
+            rotulo={ejecutado ? ejecutado.nombre : p.image?.altText || p.exerciseName}
             tamano={TAMANO_DE_LA_IMAGEN}
             respaldo={RESPALDO_DE_EJERCICIO}
             respaldoCompacto
@@ -273,11 +285,16 @@ export function EjercicioActivo({
         </Pressable>
         <View style={estilos.datosDelEjercicio}>
           <Text style={estilos.nombreDelEjercicio} accessibilityRole="header">
-            {p.exerciseName}
+            {nombreGrande}
           </Text>
           <Text style={estilos.detalle}>{posicion}</Text>
-          {/* Las dos puntas a la vista: el nombre grande es el planificado, y esto lo que se registra (B10-06:772-778). */}
-          {ejecutado ? <LineaDeLaSustitucion ejecutado={ejecutado} /> : null}
+          {/* Las dos puntas a la vista (B10-06:772-778): el nombre grande es el que se hace, y esto el planificado. */}
+          {ejecutado ? (
+            <View style={estilos.sustitucion} accessible accessibilityLabel={`${TEXTOS_DE_LA_SUSTITUCION.enLugarDe(p.exerciseName)}. ${COPY_ENTRENAMIENTO.sustituido}`}>
+              <Text style={estilos.textoDeBloque}>{TEXTOS_DE_LA_SUSTITUCION.enLugarDe(p.exerciseName)}</Text>
+              <Insignia texto={COPY_ENTRENAMIENTO.sustituido} />
+            </View>
+          ) : null}
           {bases.carga ? <Text style={estilos.detalle}>{`Carga: ${bases.carga}`}</Text> : null}
           {bases.repeticiones ? <Text style={estilos.detalle}>{`Repeticiones: ${bases.repeticiones}`}</Text> : null}
           <Pressable accessibilityRole="button" onPress={onVerTecnica} style={({ pressed }) => [estilos.enlaceConFlecha, pressed && estilos.presionado]}>
@@ -1335,7 +1352,8 @@ export function EstadoDelEnvio({
 export function Dialogo({ visible, titulo, onCerrar, ocupado = false, children }: { visible: boolean; titulo: string; onCerrar: () => void; ocupado?: boolean; children: ReactNode }) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={ocupado ? () => undefined : onCerrar}>
-      <View style={estilos.velo}>
+      {/* 12/12: con el teclado abierto, el diálogo se corre hacia arriba (como la pantalla en App.tsx) y se ve lo escrito. */}
+      <KeyboardAvoidingView style={estilos.velo} behavior="padding">
         {/* Como en la pantalla (App.tsx): con el teclado abierto, el primer toque en un botón ya lo acciona. */}
         <ScrollView contentContainerStyle={estilos.centrado} keyboardShouldPersistTaps="handled">
           <View style={estilos.dialogo} accessibilityViewIsModal>
@@ -1346,7 +1364,7 @@ export function Dialogo({ visible, titulo, onCerrar, ocupado = false, children }
             <Boton texto="Volver a la sesión" tipo="secundario" onPress={onCerrar} deshabilitado={ocupado} />
           </View>
         </ScrollView>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -1354,11 +1372,12 @@ export function Dialogo({ visible, titulo, onCerrar, ocupado = false, children }
 // DL-214: «Ver rutina» está en pantallas/rutina-de-la-sesion.tsx, una hoja con imágenes y el plan por serie.
 
 /**
- * «Ver técnica»: la imagen grande con su texto alternativo y su rol, la procedencia, la autoría, la licencia y la
- * revisión técnica, y las notas del profesional. La imagen ilustra para reconocer el ejercicio: no certifica la técnica.
+ * «Ver técnica»: la imagen grande, los consejos prácticos para hacerlo bien (consejos-de-tecnica.ts) y las notas del
+ * profesional. La ficha de la imagen (procedencia, autoría, licencia, revisión) se ve en el website, no acá (12/12).
  */
 export function TecnicaDelEjercicio({ visible, prescripcion: p, token, sesionPerdida, onCerrar }: { visible: boolean; prescripcion: PrescripcionConObjetivos | null; token: string; sesionPerdida: AlPerderLaSesion; onCerrar: () => void }) {
   if (!p) return null;
+  const consejos = consejosDeTecnica(p.exerciseName);
   const notas = [
     ...(p.note ? [`${COPY_ENTRENAMIENTO.notas}: ${p.note}`] : []),
     // DL-178: con el rótulo de la serie («Calentamiento», «Serie 1»), como en la tabla.
@@ -1369,15 +1388,14 @@ export function TecnicaDelEjercicio({ visible, prescripcion: p, token, sesionPer
     <Dialogo visible={visible} titulo={p.exerciseName} onCerrar={onCerrar}>
       {/* La ilustración, entera. Su texto alternativo describe la imagen: no es una indicación, y se muestra rotulado. */}
       <ImagenDeMedio token={token} mediaId={p.image?.mediaId ?? null} sesionPerdida={sesionPerdida} rotulo={p.image?.altText || p.exerciseName} proporcion={1} respaldo={RESPALDO_DE_EJERCICIO} rotuloVisible={false} ajuste="contener" />
-      <Parrafo tenue>{ROL_DE_LA_IMAGEN}</Parrafo>
-      {p.image ? (
-        <>
-          <Dato etiqueta="Descripción de la imagen" valor={p.image.altText} />
-          <Dato etiqueta="Procedencia" valor={ETIQUETA_DE_PROCEDENCIA_DE_IMAGEN[p.image.provenance]} />
-          <Dato etiqueta="Autoría" valor={p.image.authorship} />
-          <Dato etiqueta="Licencia" valor={textoDeLicencia(p.image.license)} />
-          <Dato etiqueta="Revisión técnica" valor={ETIQUETA_DE_REVISION_TECNICA[p.image.technicalReview]} />
-        </>
+      {/* 12/12 (Elián): acá solo van consejos prácticos para hacerlo bien; la ficha de la imagen queda en el website. */}
+      {consejos.length > 0 ? (
+        <View style={estilos.notas}>
+          <Text style={estilos.tituloDeBloque}>Para hacerlo bien</Text>
+          {consejos.map((c) => (
+            <Parrafo key={c}>{`• ${c}`}</Parrafo>
+          ))}
+        </View>
       ) : null}
       {notas.length > 0 ? (
         <View style={estilos.notas}>
@@ -1472,12 +1490,14 @@ const estilos = estilosPorTema((COLOR) => ({
   nombreDeLaFranja: { fontSize: 16, fontWeight: '800', color: COLOR.texto },
   // DL-214 (E10): cada tramo ocupa su lugar con el alto del actual (10) y el punto debajo; la pista va centrada.
   tramos: { flexDirection: 'row', gap: 4, marginTop: 6, marginBottom: 2 },
-  lugarDelTramo: { flex: 1, height: 18, alignItems: 'stretch', justifyContent: 'flex-start' },
-  tramo: { height: 8, marginTop: 1, borderRadius: 4, backgroundColor: COLOR.borde, overflow: 'hidden', alignItems: 'flex-start' },
-  tramoActual: { height: 10, marginTop: 0, borderRadius: 5 },
-  rellenoDelTramo: { height: 10, backgroundColor: COLOR.acento },
-  puntoDelTramo: { alignSelf: 'center', width: 4, height: 4, borderRadius: 2, marginTop: 3, backgroundColor: 'transparent' },
-  puntoDelTramoActual: { backgroundColor: COLOR.acento },
+  lugarDelTramo: { flex: 1, height: 16, justifyContent: 'center' },
+  // El marco va afuera de la pista recortada: la pista nunca lleva borde (DL-214, E10).
+  marcoDelTramo: { padding: 2, borderRadius: 7, borderWidth: 1.5, borderColor: 'transparent' },
+  marcoDelTramoActual: { borderColor: COLOR.acento, shadowColor: COLOR.acento, shadowOpacity: 0.9, shadowRadius: 6, shadowOffset: { width: 0, height: 0 } },
+  /** El halo del actual: un segundo contorno, más ancho y tenue, que en Android hace de brillo (la sombra de color es de iOS). */
+  haloDelTramo: { position: 'absolute', top: -1, bottom: -1, left: -2, right: -2, borderRadius: 9, borderWidth: 3, borderColor: COLOR.acento, opacity: 0.28 },
+  tramo: { height: 8, borderRadius: 4, backgroundColor: COLOR.borde, overflow: 'hidden', alignItems: 'flex-start' },
+  rellenoDelTramo: { height: 8, backgroundColor: COLOR.acento },
   tiemposDeLaFranja: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 28 },
   enlaceConFlecha: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48, alignSelf: 'flex-start' },
   // Superficies mates con su borde, sin brillo interno (§7.7).

@@ -139,7 +139,7 @@ export function InicioDeLaPersona() {
           <>
             <p>{COPY_VINCULO.sinVinculos}</p>
             <p className="nota">
-              Para que tu profesional te envíe una solicitud, compartile tu identificador BE (está en <Link href="/account">Cuenta</Link>) o abrí la invitación que te mandó.
+              Para que tu profesional te envíe una solicitud, compartile tu código de vínculo (está en <Link href="/account">Cuenta</Link>) o abrí la invitación que te mandó.
             </p>
             {/* DL-211: debajo del aviso, un vínculo de ejemplo. Sin ningún dato de salud (DL-025). */}
             {yo ? (

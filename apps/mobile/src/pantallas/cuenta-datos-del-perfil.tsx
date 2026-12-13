@@ -1,15 +1,13 @@
 /**
- * APK · Cuenta › Mis datos · «Datos para tus profesionales» (DL-208, pedido de Dirección del 2026-12-02: «la persona solo
- * toca la aplicación; esa es su herramienta»).
- * - **Sexo para los cálculos:** Femenino · Masculino · Prefiero no decirlo, con su para qué. Nace sin ninguno elegido si la
- *   persona nunca contestó; una vez contestado no vuelve a «sin contestar» (para no decirlo está la tercera opción).
+ * APK · Cuenta › Mis datos (DL-208; rediseño pedido por Elián el 12/12/2026): una sola tarjeta «Tus datos» con una fila
+ * por dato, que se lee de un vistazo y se cambia solo si se toca. Primero el teléfono, después el identificador, el
+ * nombre, el correo (que no se cambia) y el sexo para los cálculos. Las explicaciones aparecen al editar, no siempre.
  * - **Teléfono celular:** el código de país (+54 por omisión) y el número como se escribe acá, con el código de área y sin
  *   el 0 ni el 15; la APK le agrega el 9 del celular (`telefonoDesdeLoEscrito`). Vaciar el número y guardar lo quita.
- * - **Sin fricción:** ninguno es obligatorio, y se guardan juntos con un solo «Guardar» (API-ACC-10), que solo se habilita
- *   si algo cambió (contra lo que se cargó en los campos: un teléfono de otro país, sin tocarlo, no lo habilita). Cada
- *   guardado es una versión nueva del perfil que copia lo demás (el nombre sigue); el perfil leído y su versión son los
- *   mismos que usa «Tu nombre» (`src/perfil-propio-compartido.ts`).
- * El título no es «Tus datos»: así se llama la pantalla de los derechos (descargar, pedir), en Perfil.
+ * - **Sexo para los cálculos:** Femenino · Masculino · Prefiero no decirlo, uno debajo del otro (en fila se cortaban las
+ *   palabras). Elegir guarda. Una vez contestado no vuelve a «sin contestar»: para no decirlo está la tercera opción.
+ * - Cada guardado (API-ACC-10) es una versión nueva del perfil que copia lo demás; el perfil leído y su versión son los
+ *   mismos que usa el nombre (`src/perfil-propio-compartido.ts`). «Guardar» se habilita solo si algo cambió.
  */
 import {
   COPY_DATOS_DEL_PERFIL as C,
@@ -22,98 +20,132 @@ import {
   type Resultado,
   type SexoParaLosCalculos,
 } from '@be/domain';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { View } from 'react-native';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Pressable, Text, View, type TextStyle } from 'react-native';
 import { api } from '../api';
 import { Cargando, ErrorConReintento } from '../estados';
 import type { CargaDelPerfil, PerfilCompartido } from '../perfil-propio-compartido';
-import { Aviso, Boton, Campo, CampoSiONo, Parrafo, Seccion, estilosPorTema } from '../ui';
+import { Aviso, Boton, Campo, Parrafo, estilosPorTema } from '../ui';
 
-/** El perfil propio que comparten las secciones de Mis datos (`src/perfil-propio-compartido.ts`). */
+/** El perfil propio que comparten las filas de Mis datos (`src/perfil-propio-compartido.ts`). */
 export function usePerfilCompartido(perfil: PerfilCompartido): CargaDelPerfil {
   return useSyncExternalStore(perfil.suscribir, perfil.leer, perfil.leer);
 }
 
-/** El código de país como se muestra en su campo: con el «+». */
-const conMas = (codigo: string): string => (codigo ? `+${codigo}` : '');
+type AlPerderLaSesion = (r: Resultado<unknown>) => boolean;
 
 /**
- * `perfilCompartido`: el perfil que lee la pantalla, el mismo que usa «Tu nombre». Guardar en una sección deja la versión
- * nueva para la otra: guardar el nombre y después el teléfono no da 409.
+ * Una fila de «Tus datos»: el rótulo chico, el valor y, a la derecha, lo que se puede hacer («Cambiar», «Compartir»).
+ * Toda la fila se toca. Sin acción (el correo), la nota de la derecha dice por qué. Abierta, el editor va debajo.
  */
-export function SeccionDeDatosDelPerfil({
-  token,
-  sesionPerdida,
-  perfilCompartido,
+export function FilaDeMisDatos({
+  etiqueta,
+  valor,
+  vacio = false,
+  accion,
+  nota,
+  estiloDelValor,
+  ultima = false,
+  children,
 }: {
-  token: string;
-  sesionPerdida: (r: Resultado<unknown>) => boolean;
-  perfilCompartido: PerfilCompartido;
+  etiqueta: string;
+  valor: string;
+  /** El valor es un «sin cargar»: va tenue. */
+  vacio?: boolean;
+  accion?: { readonly texto: string; readonly onPress: () => void };
+  nota?: string;
+  estiloDelValor?: TextStyle;
+  ultima?: boolean;
+  children?: ReactNode;
 }) {
+  const contenido = (
+    <>
+      <View style={estilos.textos}>
+        <Text style={estilos.etiqueta}>{etiqueta}</Text>
+        <Text selectable={!accion} style={[estilos.valor, vacio && estilos.vacio, estiloDelValor]} numberOfLines={estiloDelValor ? 1 : undefined} ellipsizeMode="middle">
+          {valor}
+        </Text>
+      </View>
+      {accion ? <Text style={estilos.accion}>{accion.texto}</Text> : nota ? <Text style={estilos.nota}>{nota}</Text> : null}
+    </>
+  );
+  return (
+    <View style={[estilos.bloque, !ultima && estilos.separada]}>
+      {accion ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`${etiqueta}: ${valor}. ${accion.texto}`} onPress={accion.onPress} style={({ pressed }) => [estilos.fila, pressed && estilos.presionada]}>
+          {contenido}
+        </Pressable>
+      ) : (
+        <View style={estilos.fila} accessible accessibilityLabel={`${etiqueta}: ${valor}${nota ? `. ${nota}` : ''}`}>
+          {contenido}
+        </View>
+      )}
+      {children ? <View style={estilos.editor}>{children}</View> : null}
+    </View>
+  );
+}
+
+/** «+54 11 6764-2424», o «Sin cargar». */
+function telefonoParaMostrar(telefono: string | null | undefined): string | null {
+  if (!telefono) return null;
+  const { codigoDePais, numero } = camposDelTelefono(telefono);
+  return `+${codigoDePais} ${numero}`;
+}
+
+/** Mientras se lee el perfil o si no se pudo leer, la fila lo dice en su lugar. */
+function FilaSinPerfil({ etiqueta, perfil, recargar }: { etiqueta: string; perfil: CargaDelPerfil; recargar: () => void }) {
+  return (
+    <View style={[estilos.bloque, estilos.separada]}>
+      <Text style={estilos.etiqueta}>{etiqueta}</Text>
+      {perfil.tipo === 'cargando' ? <Cargando forma="renglones" /> : perfil.tipo === 'error' ? <ErrorConReintento sinConexion={perfil.sinConexion} onReintentar={recargar} /> : null}
+    </View>
+  );
+}
+
+/** El teléfono celular: lo primero de Mis datos. Lo ven los profesionales con un vínculo vigente, para escribirte. */
+export function FilaDelTelefono({ token, sesionPerdida, perfilCompartido }: { token: string; sesionPerdida: AlPerderLaSesion; perfilCompartido: PerfilCompartido }) {
   const perfil = usePerfilCompartido(perfilCompartido);
-  const [sexo, setSexo] = useState<SexoParaLosCalculos | null>(null);
+  const [abierta, setAbierta] = useState(false);
   const [codigo, setCodigo] = useState('');
   const [numero, setNumero] = useState('');
-  const [errorDelTelefono, setErrorDelTelefono] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState<{ tipo: 'exito' | 'error'; texto: string } | null>(null);
 
-  // El sexo y el teléfono que muestran los campos. Si el perfil cambia solo de versión (se guardó el nombre), lo elegido y
-  // lo escrito quedan como están.
-  const mostrados = useRef<string | null>(null);
-  const mostrar = useCallback((datos: PerfilPropio) => {
-    mostrados.current = JSON.stringify([datos.sex ?? null, datos.phone ?? null]);
-    setSexo(datos.sex ?? null);
+  if (perfil.tipo !== 'listo') return <FilaSinPerfil etiqueta={C.telefono} perfil={perfil} recargar={() => void perfilCompartido.cargar()} />;
+  const guardado = perfil.datos;
+
+  function abrir(datos: PerfilPropio) {
     const campos = camposDelTelefono(datos.phone);
-    setCodigo(conMas(campos.codigoDePais));
+    setCodigo(`+${campos.codigoDePais}`);
     setNumero(campos.numero);
-    setErrorDelTelefono(null);
-  }, []);
-
-  const leido = perfil.tipo === 'listo' ? perfil.datos : null;
-  const deLoLeido = leido ? JSON.stringify([leido.sex ?? null, leido.phone ?? null]) : null;
-  useEffect(() => {
-    if (leido && deLoLeido !== mostrados.current) mostrar(leido);
-    // Solo cuando cambia el sexo o el teléfono leídos: una versión nueva por el nombre no pisa lo elegido.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deLoLeido, mostrar]);
-
-  const recargar = useCallback(() => void perfilCompartido.cargar(), [perfilCompartido]);
-
-  if (perfil.tipo !== 'listo') {
-    return (
-      <Seccion titulo={C.titulo}>
-        {perfil.tipo === 'cargando' ? <Cargando forma="renglones" /> : <ErrorConReintento sinConexion={perfil.sinConexion} onReintentar={recargar} />}
-      </Seccion>
-    );
+    setError(null);
+    setAviso(null);
+    setAbierta(true);
   }
 
-  const guardado = perfil.datos;
-  const sinNumero = numero.trim() === '';
-  const cambiaElSexo = sexo !== null && sexo !== (guardado.sex ?? null);
   // Contra lo que se cargó en los campos, no contra la normalización: sin tocarlos, no hay nada que guardar.
   const telefono = cambioDelTelefono(guardado.phone, codigo, numero);
-  const hayCambios = cambiaElSexo || telefono.cambia;
+  const hayCambios = abierta && telefono.cambia;
 
   async function guardar() {
     if (guardando || !hayCambios) return;
     if (telefono.cambia && 'problema' in telefono) {
-      setErrorDelTelefono(C.problemaDelTelefono[telefono.problema]);
+      setError(C.problemaDelTelefono[telefono.problema]);
       return;
     }
     setGuardando(true);
     setAviso(null);
-    setErrorDelTelefono(null);
-    // La versión del perfil compartido: la última, aunque la haya dejado «Tu nombre».
+    setError(null);
     const r = await api.guardarDatosDelPerfilPropio(token, {
       expectedVersion: guardado.version,
-      changes: { ...(cambiaElSexo && sexo ? { sex: sexo } : {}), ...(telefono.cambia && 'telefono' in telefono ? { phone: telefono.telefono } : {}) },
+      changes: telefono.cambia && 'telefono' in telefono ? { phone: telefono.telefono } : {},
     });
     setGuardando(false);
     if (sesionPerdida(r)) return;
     if (r.ok) {
       perfilCompartido.adoptar(r.datos.data);
-      mostrar(r.datos.data);
+      setAbierta(false);
       setAviso({ tipo: 'exito', texto: C.guardado });
       return;
     }
@@ -121,76 +153,155 @@ export function SeccionDeDatosDelPerfil({
       // Sin reintentar a ciegas (09:255-257): se muestra lo último y la persona vuelve a guardar.
       setAviso({ tipo: 'error', texto: C.cambioEnOtroLugar });
       void perfilCompartido.cargar().then((datos) => {
-        if (datos) mostrar(datos);
+        if (datos) abrir(datos);
       });
       return;
     }
     if (r.tipo === 'API' && r.issues.some((i) => i.code === ISSUE_DEL_TELEFONO.INVALIDO)) {
-      setErrorDelTelefono(MENSAJE_DE_CAMPO[ISSUE_DEL_TELEFONO.INVALIDO] ?? C.problemaDelTelefono.NUMERO);
+      setError(MENSAJE_DE_CAMPO[ISSUE_DEL_TELEFONO.INVALIDO] ?? C.problemaDelTelefono.NUMERO);
+      return;
+    }
+    setAviso({ tipo: 'error', texto: r.tipo === 'RED' ? C.sinConexion : C.noSeGuardo });
+  }
+
+  const mostrado = telefonoParaMostrar(guardado.phone);
+  return (
+    <FilaDeMisDatos
+      etiqueta={C.telefono}
+      valor={mostrado ?? TEXTOS_DE_MIS_DATOS.sinCargar}
+      vacio={!mostrado}
+      accion={abierta ? undefined : { texto: mostrado ? TEXTOS_DE_MIS_DATOS.cambiar : TEXTOS_DE_MIS_DATOS.agregar, onPress: () => abrir(guardado) }}
+    >
+      {aviso && !abierta ? <Aviso tipo={aviso.tipo} titulo={aviso.texto} /> : null}
+      {abierta ? (
+        <>
+          <Parrafo tenue>{C.telefonoParaQue}</Parrafo>
+          <View style={estilos.telefono}>
+            <View style={estilos.codigo}>
+              <Campo
+                etiqueta={C.codigoDePais}
+                value={codigo}
+                onChangeText={(t) => {
+                  setCodigo(t);
+                  setError(null);
+                }}
+                keyboardType="phone-pad"
+                maxLength={4}
+                autoCorrect={false}
+              />
+            </View>
+            <View style={estilos.numero}>
+              <Campo
+                etiqueta={C.numero}
+                value={numero}
+                onChangeText={(t) => {
+                  setNumero(t);
+                  setError(null);
+                }}
+                keyboardType="phone-pad"
+                autoComplete="tel"
+                textContentType="telephoneNumber"
+                maxLength={24}
+                autoCorrect={false}
+                autoFocus
+                placeholder="11 5555 0000"
+                error={error}
+              />
+            </View>
+          </View>
+          <Parrafo tenue>{numero.trim() === '' && guardado.phone ? C.sinTelefono : C.comoEscribirlo}</Parrafo>
+          {aviso ? <Aviso tipo={aviso.tipo} titulo={aviso.texto} /> : null}
+          <Boton texto={guardando ? C.guardando : C.guardar} onPress={() => void guardar()} ocupado={guardando} deshabilitado={!hayCambios} />
+          <Boton texto={TEXTOS_DE_MIS_DATOS.cancelar} tipo="secundario" onPress={() => setAbierta(false)} deshabilitado={guardando} />
+        </>
+      ) : null}
+    </FilaDeMisDatos>
+  );
+}
+
+/** El sexo para los cálculos: tres opciones, una debajo de la otra; elegir una la guarda. */
+export function FilaDelSexo({ token, sesionPerdida, perfilCompartido, ultima = false }: { token: string; sesionPerdida: AlPerderLaSesion; perfilCompartido: PerfilCompartido; ultima?: boolean }) {
+  const perfil = usePerfilCompartido(perfilCompartido);
+  const [abierta, setAbierta] = useState(false);
+  const [guardando, setGuardando] = useState<SexoParaLosCalculos | null>(null);
+  const [aviso, setAviso] = useState<{ tipo: 'exito' | 'error'; texto: string } | null>(null);
+
+  if (perfil.tipo !== 'listo') return <FilaSinPerfil etiqueta={C.sexo} perfil={perfil} recargar={() => void perfilCompartido.cargar()} />;
+  const guardado = perfil.datos;
+  const actual = guardado.sex ?? null;
+
+  async function elegir(sexo: SexoParaLosCalculos) {
+    if (guardando) return;
+    if (sexo === actual) return setAbierta(false);
+    setGuardando(sexo);
+    setAviso(null);
+    const r = await api.guardarDatosDelPerfilPropio(token, { expectedVersion: guardado.version, changes: { sex: sexo } });
+    setGuardando(null);
+    if (sesionPerdida(r)) return;
+    if (r.ok) {
+      perfilCompartido.adoptar(r.datos.data);
+      setAbierta(false);
+      setAviso({ tipo: 'exito', texto: C.guardado });
+      return;
+    }
+    if (r.tipo === 'API' && r.codigo === 'VERSION_CONFLICT') {
+      setAviso({ tipo: 'error', texto: C.cambioEnOtroLugar });
+      void perfilCompartido.cargar();
       return;
     }
     setAviso({ tipo: 'error', texto: r.tipo === 'RED' ? C.sinConexion : C.noSeGuardo });
   }
 
   return (
-    <Seccion titulo={C.titulo}>
-      <CampoSiONo
-        etiqueta={C.sexo}
-        ayuda={C.sexoParaQue}
-        opciones={SEXOS_PARA_LOS_CALCULOS.map((s) => ({ valor: s, texto: C.opcionesDeSexo[s] }))}
-        valor={sexo ?? ''}
-        // Una respuesta no vuelve a «sin contestar»: tocar la elegida la deja como está.
-        onCambio={(v) => {
-          if (!v) return;
-          setSexo(v as SexoParaLosCalculos);
-          setAviso(null);
-        }}
-      />
-      <Parrafo>{C.telefono}</Parrafo>
-      <Parrafo tenue>{C.telefonoParaQue}</Parrafo>
-      <View style={estilos.telefono}>
-        <View style={estilos.codigo}>
-          <Campo
-            etiqueta={C.codigoDePais}
-            value={codigo}
-            onChangeText={(t) => {
-              setCodigo(t);
-              setErrorDelTelefono(null);
-              setAviso(null);
-            }}
-            keyboardType="phone-pad"
-            maxLength={4}
-            autoCorrect={false}
-          />
-        </View>
-        <View style={estilos.numero}>
-          <Campo
-            etiqueta={C.numero}
-            value={numero}
-            onChangeText={(t) => {
-              setNumero(t);
-              setErrorDelTelefono(null);
-              setAviso(null);
-            }}
-            keyboardType="phone-pad"
-            autoComplete="tel"
-            textContentType="telephoneNumber"
-            maxLength={24}
-            autoCorrect={false}
-            placeholder="11 5555 0000"
-            error={errorDelTelefono}
-          />
-        </View>
-      </View>
-      <Parrafo tenue>{sinNumero && guardado.phone ? C.sinTelefono : C.comoEscribirlo}</Parrafo>
+    <FilaDeMisDatos
+      etiqueta={C.sexo}
+      valor={actual ? C.opcionesDeSexo[actual] : TEXTOS_DE_MIS_DATOS.sinCargar}
+      vacio={!actual}
+      ultima={ultima}
+      accion={abierta ? undefined : { texto: actual ? TEXTOS_DE_MIS_DATOS.cambiar : TEXTOS_DE_MIS_DATOS.agregar, onPress: () => {
+        setAviso(null);
+        setAbierta(true);
+      } }}
+    >
       {aviso ? <Aviso tipo={aviso.tipo} titulo={aviso.texto} /> : null}
-      <Boton texto={guardando ? C.guardando : C.guardar} onPress={() => void guardar()} ocupado={guardando} deshabilitado={!hayCambios} />
-      <Parrafo tenue>{C.ningunoEsObligatorio}</Parrafo>
-    </Seccion>
+      {abierta ? (
+        <View accessibilityRole="radiogroup" accessibilityLabel={C.sexo}>
+          <Parrafo tenue>{C.sexoParaQue}</Parrafo>
+          {SEXOS_PARA_LOS_CALCULOS.map((s) => (
+            <Boton key={s} texto={guardando === s ? C.guardando : C.opcionesDeSexo[s]} tipo="secundario" seleccionado={actual === s} onPress={() => void elegir(s)} ocupado={guardando === s} deshabilitado={guardando !== null && guardando !== s} />
+          ))}
+          <Boton texto={TEXTOS_DE_MIS_DATOS.cancelar} tipo="secundario" onPress={() => setAbierta(false)} deshabilitado={guardando !== null} />
+        </View>
+      ) : null}
+    </FilaDeMisDatos>
   );
 }
 
-const estilos = estilosPorTema(() => ({
+export const TEXTOS_DE_MIS_DATOS = {
+  titulo: 'Tus datos',
+  cambiar: 'Cambiar',
+  agregar: 'Agregar',
+  cancelar: 'Cancelar',
+  compartir: 'Compartir',
+  paraQueElCodigo: 'Con él, tu profesional te pide el vínculo',
+  sinCargar: 'Sin cargar',
+  correo: 'Correo',
+  correoNoSeCambia: 'No se cambia',
+  quienLosVe: 'Tus profesionales ven tu nombre y tu teléfono. Nunca ven tu correo.',
+} as const;
+
+export const estilos = estilosPorTema((COLOR) => ({
+  bloque: { paddingVertical: 12 },
+  separada: { borderBottomWidth: 1, borderBottomColor: COLOR.borde },
+  fila: { flexDirection: 'row', alignItems: 'center', columnGap: 12, minHeight: 44 },
+  presionada: { opacity: 0.6 },
+  textos: { flex: 1, minWidth: 0 },
+  etiqueta: { fontSize: 14, color: COLOR.tenue },
+  valor: { fontSize: 18, fontWeight: '600', color: COLOR.texto, marginTop: 2 },
+  vacio: { fontWeight: '400', color: COLOR.tenue },
+  accion: { fontSize: 16, fontWeight: '700', color: COLOR.acento },
+  nota: { fontSize: 14, color: COLOR.tenue },
+  editor: { marginTop: 8 },
   // El código, angosto; el número, el resto. Con letra grande o un teléfono angosto, el número baja entero.
   telefono: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, alignItems: 'flex-start' },
   codigo: { width: 104 },

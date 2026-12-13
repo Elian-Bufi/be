@@ -33,7 +33,7 @@ import { Aviso, Ayuda, Boton, Dato, Parrafo, Seccion, Titulo, estilos as ui, est
 import { retirarAlSalir } from '../avisos';
 import { dependenciasDeAvisos } from '../avisos-del-telefono';
 import { SeccionDeAvisos, SeccionDeTuNombre } from './cuenta-avisos-y-nombre';
-import { SeccionDeDatosDelPerfil } from './cuenta-datos-del-perfil';
+import { FilaDeMisDatos, FilaDelSexo, FilaDelTelefono, TEXTOS_DE_MIS_DATOS, estilos as estilosDeLaFila } from './cuenta-datos-del-perfil';
 
 /**
  * Antes de cerrar la sesión: este teléfono deja de recibir los avisos de la cuenta (DL-133). Lo mejor posible y con
@@ -68,6 +68,7 @@ export function PantallaDeCuenta({
   token,
   identidadId,
   salir,
+  ir,
   seccion = 'datos',
   sesionRecordada = null,
   sesionRenovable = false,
@@ -96,6 +97,21 @@ export function PantallaDeCuenta({
     if (seccion === 'datos') void cargarCuenta();
   }, [seccion, cargarCuenta]);
 
+  // El correo con que se entra (API-MET-01): el de la contraseña o, si solo entra con Google, el de esa cuenta.
+  const [correo, setCorreo] = useState<string | null>(null);
+  useEffect(() => {
+    if (seccion !== 'datos') return;
+    let vigente = true;
+    void api.metodosDeAcceso(token).then((r) => {
+      if (!vigente || !r.ok) return;
+      const metodos = r.datos.data.methods;
+      setCorreo((metodos.find((m) => m.type === 'PASSWORD') ?? metodos[0])?.email ?? null);
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [seccion, token]);
+
   // Un solo perfil propio para «Tu nombre» y «Datos para tus profesionales»: cada guardado deja su versión para el otro
   // (src/perfil-propio-compartido.ts). Sin esto, guardar uno y después el otro daba 409.
   // `sesionPerdida` por referencia: el perfil compartido vive lo que vive la sesión, aunque la pantalla se vuelva a dibujar.
@@ -123,6 +139,15 @@ export function PantallaDeCuenta({
       <Titulo>{TITULO_DE_LA_SECCION[seccion]}</Titulo>
       {seccion === 'datos' ? (
         <>
+      {/* 12/12 (Elián): una sola tarjeta, el teléfono primero, cada dato se cambia al tocarlo y el correo no se cambia. */}
+      <Seccion titulo={TEXTOS_DE_MIS_DATOS.titulo}>
+        <FilaDelTelefono token={token} sesionPerdida={sesionPerdida} perfilCompartido={perfilCompartido} />
+        <FilaDelIdentificador cuenta={cuenta} onReintentar={cargarCuenta} />
+        <SeccionDeTuNombre token={token} sesionPerdida={sesionPerdida} perfilCompartido={perfilCompartido} />
+        <FilaDelCorreo correo={correo} />
+        <FilaDelSexo token={token} sesionPerdida={sesionPerdida} perfilCompartido={perfilCompartido} ultima />
+      </Seccion>
+
       <Seccion titulo="Estado de la cuenta">
         {cuenta.tipo === 'cargando' ? <Cargando forma="renglones" /> : null}
         {cuenta.tipo === 'error' ? <ErrorConReintento sinConexion={cuenta.sinConexion} onReintentar={cargarCuenta} /> : null}
@@ -137,16 +162,8 @@ export function PantallaDeCuenta({
         </Ayuda>
       </Seccion>
 
-      <SeccionDeTuNombre token={token} sesionPerdida={sesionPerdida} perfilCompartido={perfilCompartido} />
-
-      {/* DL-208: el sexo para los cálculos y el teléfono celular, para tus profesionales. Ninguno es obligatorio. */}
-      <SeccionDeDatosDelPerfil token={token} sesionPerdida={sesionPerdida} perfilCompartido={perfilCompartido} />
-
-      <Seccion titulo={COPY_VINCULO.tuIdentificador}>
-        {cuenta.tipo === 'cargando' ? <Cargando forma="renglones" /> : null}
-        {cuenta.tipo === 'error' ? <ErrorConReintento sinConexion={cuenta.sinConexion} onReintentar={cargarCuenta} /> : null}
-        {cuenta.tipo === 'listo' ? <TuIdentificador id={cuenta.datos.identityId} /> : null}
-      </Seccion>
+      {/* 12/12 (Elián): «Cerrar mi cuenta» se confundía con «Cerrar sesión» en los ajustes; acá, al final y discreto. */}
+      <Boton texto={TEXTOS_DE_LA_VUELTA.cerrarMiCuenta} tipo="enlace" onPress={() => ir({ nombre: 'cuenta', seccion: 'cierre' })} />
         </>
       ) : null}
 
@@ -174,24 +191,35 @@ export function PantallaDeCuenta({
 /** DL-229: lo que se dice de una sesión que se renueva sola, en lugar de su vencimiento. */
 const TEXTO_DE_LA_SESION_RENOVABLE = 'Se renueva sola mientras usás la app. Vence si pasan 7 días sin abrirla.';
 
-/** DL-035: el profesional solicita el vínculo con este identificador. Compartirlo es decisión de la persona. */
-function TuIdentificador({ id }: { id: string }) {
+/**
+ * DL-035: el profesional solicita el vínculo con este identificador. Compartirlo es decisión de la persona. En una fila,
+ * cortado al medio; tocarla abre el menú de compartir, con el identificador entero.
+ */
+function FilaDelIdentificador({ cuenta, onReintentar }: { cuenta: Carga<MeResponse['data']>; onReintentar: () => void }) {
+  if (cuenta.tipo !== 'listo') {
+    return (
+      <View style={[estilosDeLaFila.bloque, estilosDeLaFila.separada]}>
+        <Text style={estilosDeLaFila.etiqueta}>{COPY_VINCULO.tuIdentificador}</Text>
+        {cuenta.tipo === 'cargando' ? <Cargando forma="renglones" /> : <ErrorConReintento sinConexion={cuenta.sinConexion} onReintentar={onReintentar} />}
+      </View>
+    );
+  }
+  const id = cuenta.datos.identityId;
   async function compartir() {
     try {
       await Share.share({ message: id });
     } catch {
-      // Sin menú de compartir disponible: el identificador sigue a la vista y se puede seleccionar y copiar.
+      // Sin menú de compartir disponible: no hay nada más que hacer acá.
     }
   }
-  return (
-    <>
-      <Text selectable style={estilos.identificador} accessibilityLabel={`${COPY_VINCULO.tuIdentificador}: ${id}`}>
-        {id}
-      </Text>
-      <Parrafo tenue>{COPY_VINCULO.ayudaTuIdentificador}</Parrafo>
-      <Boton texto="Compartir" tipo="secundario" onPress={() => void compartir()} />
-    </>
-  );
+  // 12/12 (Elián): el número largo no se muestra; se dice para qué es y «Compartir» lo manda entero.
+  return <FilaDeMisDatos etiqueta={COPY_VINCULO.tuIdentificador} valor={TEXTOS_DE_MIS_DATOS.paraQueElCodigo} vacio accion={{ texto: TEXTOS_DE_MIS_DATOS.compartir, onPress: () => void compartir() }} />;
+}
+
+/** El correo con que se entra: se ve, pero no se cambia desde la app. Si no se pudo leer, la fila no está. */
+function FilaDelCorreo({ correo }: { correo: string | null }) {
+  if (!correo) return null;
+  return <FilaDeMisDatos etiqueta={TEXTOS_DE_MIS_DATOS.correo} valor={correo} nota={TEXTOS_DE_MIS_DATOS.correoNoSeCambia} />;
 }
 
 /**
@@ -290,12 +318,9 @@ export function CierreDeCuenta({
 const estilos = estilosPorTema((COLOR) => ({
   identificador: {
     fontFamily: Platform.select({ android: 'monospace', ios: 'Menlo', default: undefined }),
-    fontSize: 16,
+    fontSize: 15,
+    fontWeight: '400',
     color: COLOR.texto,
-    backgroundColor: COLOR.fondo,
-    borderRadius: 6,
-    padding: 10,
-    marginVertical: 6,
   },
   fondoModal: { flex: 1, backgroundColor: COLOR.velo, justifyContent: 'center', padding: 16 },
   dialogo: { backgroundColor: COLOR.superficie, borderRadius: 12, padding: 20, borderWidth: 1, borderColor: COLOR.borde },

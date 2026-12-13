@@ -147,8 +147,10 @@ export function Boton({
   // Con el vidrio apagado, los dos son `null` y el botón es el de siempre.
   const principal = useBotonPrincipal(habilitado);
   const control = useSuperficieDeControl();
-  const textoDelBoton = <Text android_hyphenationFrequency="normal" style={[estilos.textoBoton, estilos[`textoBoton_${tipo}`], subrayado && estilos.subrayado, icono ? estilos.textoConIcono : null]}>{texto}</Text>;
-  const dibujo = icono ? <Icono nombre={icono} tamano={conFlecha ? 18 : 20} tono={TONO_DEL_BOTON[tipo]} /> : null;
+  // 12/12 (pedido de Elián): una opción elegida también se ve elegida (borde encendido y el tilde), no solo para el lector.
+  const elegido = seleccionado === true;
+  const textoDelBoton = <Text android_hyphenationFrequency="normal" style={[estilos.textoBoton, estilos[`textoBoton_${tipo}`], subrayado && estilos.subrayado, icono || elegido ? estilos.textoConIcono : null]}>{texto}</Text>;
+  const dibujo = icono ? <Icono nombre={icono} tamano={conFlecha ? 18 : 20} tono={TONO_DEL_BOTON[tipo]} /> : elegido ? <Icono nombre="tilde" tamano={18} tono="acento" /> : null;
   return (
     <Pressable
       accessibilityRole={tipo === 'enlace' ? 'link' : 'button'}
@@ -161,6 +163,7 @@ export function Boton({
         estilos[`boton_${tipo}`],
         tipo === 'primario' ? principal : null,
         tipo === 'secundario' ? control : null,
+        elegido && estilos.botonElegido,
         (deshabilitado || ocupado) && estilos.deshabilitado,
         pressed && estilos.presionado,
       ]}
@@ -971,6 +974,7 @@ export const estilos = estilosPorTema((COLOR) => ({
   boton_primario: { backgroundColor: COLOR.botonFondo, borderColor: COLOR.botonFondo },
   // Secundario tonal: relleno apenas más claro y borde fino. El cian queda en el texto: orienta sin competir.
   boton_secundario: { backgroundColor: COLOR.superficieElevada, borderColor: COLOR.borde, borderWidth: 1 },
+  botonElegido: { borderColor: COLOR.acento, borderWidth: 2 },
   boton_peligro: { backgroundColor: COLOR.peligroFondo, borderColor: COLOR.peligroFondo },
   boton_peligroSecundario: { backgroundColor: 'transparent', borderColor: COLOR.error },
   boton_enlace: { backgroundColor: 'transparent', borderColor: 'transparent', alignItems: 'flex-start', paddingHorizontal: 0 },

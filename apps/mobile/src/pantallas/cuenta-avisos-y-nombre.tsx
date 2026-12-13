@@ -6,7 +6,7 @@
  *   activar los avisos por primera vez los dos recordatorios se encienden, porque se activan para eso; se apagan con su
  *   casilla. Sin Firebase en esta versión, se dice que no están disponibles: las novedades siguen en su pantalla.
  * - **Tu nombre** (DL-009 y DL-040, decididas por Dirección el 2026-10-15): el que ven tus profesionales mientras tengas un
- *   vínculo vigente con ellos. Cada cambio es una versión. Desde DL-169 (WP-USO-FINAL, UF-D3) es obligatorio: se cambia
+ *   vínculo vigente con ellos. Desde el 12/12 es una fila de «Tus datos» que se edita al tocarla. Cada cambio es una versión. Desde DL-169 (WP-USO-FINAL, UF-D3) es obligatorio: se cambia
  *   pero no se quita, y vacío lo dice el campo, como el 422 de la API.
  */
 import {
@@ -24,8 +24,9 @@ import { dependenciasDeAvisos } from '../avisos-del-telefono';
 import { Cargando, ErrorConReintento } from '../estados';
 import { mensajeDelNombreEnLaRespuesta, revisarElNombre } from '../nombre-obligatorio';
 import type { PerfilCompartido } from '../perfil-propio-compartido';
+import { View } from 'react-native';
 import { Aviso, Boton, Campo, Casilla, Parrafo, Seccion } from '../ui';
-import { usePerfilCompartido } from './cuenta-datos-del-perfil';
+import { FilaDeMisDatos, TEXTOS_DE_MIS_DATOS, estilos as estilosDeLaFila, usePerfilCompartido } from './cuenta-datos-del-perfil';
 
 type Carga<T> = { tipo: 'cargando' } | { tipo: 'listo'; datos: T } | { tipo: 'error'; sinConexion: boolean };
 
@@ -181,20 +182,42 @@ export function SeccionDeTuNombre({
     setError(r.tipo === 'RED' ? 'No hay conexión: no sabemos si el cambio quedó. Probá de nuevo.' : 'No pudimos guardar tu nombre. Probá de nuevo.');
   }
 
+  if (perfil.tipo !== 'listo') {
+    return (
+      <View style={estilosDeLaFila.bloque}>
+        {perfil.tipo === 'cargando' ? <Cargando forma="renglones" /> : null}
+        {perfil.tipo === 'error' ? <ErrorConReintento sinConexion={perfil.sinConexion} onReintentar={cargar} /> : null}
+      </View>
+    );
+  }
+  const nombre = perfil.datos.displayName;
+  // 12/12 (Elián): una fila de «Tus datos»; el campo aparece solo al tocar «Cambiar».
   return (
-    <Seccion titulo="Tu nombre">
-      {perfil.tipo === 'cargando' ? <Cargando forma="renglones" /> : null}
-      {perfil.tipo === 'error' ? <ErrorConReintento sinConexion={perfil.sinConexion} onReintentar={cargar} /> : null}
-      {perfil.tipo === 'listo' ? (
-        <>
-          <Parrafo>{perfil.datos.displayName ? perfil.datos.displayName : 'Todavía no pusiste un nombre: tus profesionales te ven por una referencia.'}</Parrafo>
-          <Parrafo tenue>Es el nombre que ven tus profesionales mientras tengas un vínculo vigente con ellos. Nunca ven tu correo.</Parrafo>
-          {guardado ? <Aviso tipo="exito" titulo={COPY_NOVEDADES.guardado} /> : null}
-          {editando ? (
+    <FilaDeMisDatos
+      etiqueta="Nombre"
+      valor={nombre || TEXTOS_DE_MIS_DATOS.sinCargar}
+      vacio={!nombre}
+      accion={
+        editando
+          ? undefined
+          : {
+              texto: nombre ? TEXTOS_DE_MIS_DATOS.cambiar : TEXTOS_DE_MIS_DATOS.agregar,
+              onPress: () => {
+                // Parte del nombre que se ve ahora: el de la última lectura o el último guardado.
+                setTexto(nombre ?? '');
+                setGuardado(false);
+                setEditando(true);
+              },
+            }
+      }
+    >
+      {guardado ? <Aviso tipo="exito" titulo={COPY_NOVEDADES.guardado} /> : null}
+      {editando ? (
             <>
               <Campo
                 etiqueta={COPY_DEL_NOMBRE.etiqueta}
-                ayuda={COPY_DEL_NOMBRE.noSeQuita}
+                ayuda={TEXTOS_DE_MIS_DATOS.quienLosVe}
+                autoFocus
                 value={texto}
                 onChangeText={setTexto}
                 onBlur={() => setTexto(normalizarNombreVisible(texto))}
@@ -217,20 +240,8 @@ export function SeccionDeTuNombre({
                 deshabilitado={guardando}
               />
             </>
-          ) : (
-            <Boton
-              texto={perfil.datos.displayName ? 'Cambiar mi nombre' : 'Poner mi nombre'}
-              tipo="secundario"
-              onPress={() => {
-                // Parte del nombre que se ve ahora: el de la última lectura o el último guardado.
-                setTexto(perfil.datos.displayName ?? '');
-                setEditando(true);
-              }}
-            />
-          )}
-          {!editando && error ? <Aviso tipo="error" titulo={error} /> : null}
-        </>
-      ) : null}
-    </Seccion>
+          ) : null}
+      {!editando && error ? <Aviso tipo="error" titulo={error} /> : null}
+    </FilaDeMisDatos>
   );
 }
