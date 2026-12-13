@@ -401,7 +401,8 @@ async function planes(area, p, proClave, aseId, evaluacionId, plantillas, receta
     // receta; los ítems los arma el servidor con una porción, los mismos alimentos y cantidades de la historia.
     if (recetaDelPlan && v === versiones[versiones.length - 1]) {
       const comida = e.dayTypes[0].meals.find((m) => m.label === recetaDelPlan.comida);
-      comida.options[recetaDelPlan.opcion] = { label: comida.options[recetaDelPlan.opcion].label, items: [], recipeVersionId: recetaDelPlan.recipeVersionId };
+      // Con el Recetario de BE, la opción lleva el nombre de la receta copiada (13/12): lo que la persona ve es esa receta.
+      comida.options[recetaDelPlan.opcion] = { label: recetaDelPlan.nombre ?? comida.options[recetaDelPlan.opcion].label, items: [], recipeVersionId: recetaDelPlan.recipeVersionId };
     }
     return e;
   };

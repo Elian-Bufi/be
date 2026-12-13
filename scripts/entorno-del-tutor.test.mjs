@@ -18,6 +18,8 @@
  *   en enero, «Plan 2» y una plantilla «4 días» con dos sesiones (TUT-D15 a D22).
  * - TEST-TUT-11 · los formularios de inicio responden por el código exacto de cada pregunta, en el formato de la plantilla
  *   vigente del dominio (TUT-D15).
+ * - TEST-TUT-14 · con el Recetario de BE en la base, las recetas de Julieta y las del plan son copias del recetario: cada
+ *   nombre está en la semilla, tal cual; la de Carolina no lleva carne, pescado ni caldo (13/12).
  *
  * Uso: node --test scripts/entorno-del-tutor.test.mjs (con el dominio compilado: `npm run build:domain`).
  */
@@ -354,4 +356,20 @@ test('TEST-TUT-12 · la historia anterior de Valeria se autoriza de verdad y «c
   assert.match(cargar, /pedir\('GET', '\/me\/previous-history', \{ token: await sesion\('valeria', 'APK'\), superficie: 'APK' \}\)/);
   assert.match(cargar, /x\.professional\?\.displayName === PROFESIONAL\.nombre && x\.area === 'ENTRENAMIENTO'/);
   assert.match(cargar, /DIFERENCIA historia anterior de Valeria: no está autorizada a la profesional en Entrenamiento/);
+});
+
+test('TEST-TUT-14 · las recetas de la g3 son del Recetario de BE, por su nombre exacto, y la de Carolina es ovolactovegetariana (13/12)', async () => {
+  const { HERRAMIENTAS } = await import('./entorno-del-tutor/herramientas.mjs');
+  const carpeta = path.join(AQUI, '..', 'EVIDENCIA', 'DASHBOARD-PROFESIONAL', 'herramientas', 'datos', 'recetas');
+  const leer = (ruta) => JSON.parse(fs.readFileSync(path.join(carpeta, ruta), 'utf8')).recetas;
+  const semilla = [...leer('manifiesto.json'), ...leer(path.join('ampliacion-2026-10-28', 'manifiesto.json')), ...leer(path.join('recetario-2026-11-26', 'manifiesto.json'))];
+  const porNombre = new Map(semilla.map((r) => [r.nombre, r]));
+  const enElPlan = Object.values(HERRAMIENTAS.recetasEnElPlan).map(([, , nombre]) => nombre);
+  for (const nombre of [...HERRAMIENTAS.recetasDelRecetario, ...enElPlan]) assert.ok(porNombre.has(nombre), `«${nombre}» no está en la semilla del recetario`);
+  for (const nombre of enElPlan) assert.ok(HERRAMIENTAS.recetasDelRecetario.includes(nombre), `«${nombre}» va en el plan y no en Mis recetas`);
+  assert.equal(new Set(HERRAMIENTAS.recetasDelRecetario).size, HERRAMIENTAS.recetasDelRecetario.length);
+  // La de Carolina: ningún ingrediente con carne, pollo, pescado ni caldo (los nombres del catálogo, en la semilla).
+  const deCarolina = porNombre.get(HERRAMIENTAS.recetasEnElPlan.carolina[2]);
+  const textos = [...deCarolina.ingredientes.map((i) => i.nombre), ...deCarolina.pasos].join(' ').toLowerCase();
+  for (const prohibido of ['pollo', 'carne', 'vacun', 'cerdo', 'merluza', 'atún', 'caldo', 'jamón', 'anchoa']) assert.ok(!textos.includes(prohibido), `la receta de Carolina menciona «${prohibido}»`);
 });

@@ -24,19 +24,49 @@ export function extras(c) {
     return r.data.recipeVersionId;
   }
 
+  /** Si la base tiene el Recetario de BE (en test, sí; en una base local recién armada, no). Se pregunta una vez. */
+  let hayRecetario = null;
+  async function conRecetario(token) {
+    if (hayRecetario === null) hayRecetario = (await lista('/nutrition/recipe-book?limit=1', token)).length > 0;
+    return hayRecetario;
+  }
+
+  /**
+   * Una receta del Recetario de BE copiada a Mis recetas de Julieta (API-RCT-02): con la misma foto, los mismos alimentos y
+   * su tipo de comida. Sin duplicar: si ya hay una propia con ese nombre, es esa. Un nombre que el recetario no tiene frena
+   * la carga con un error claro: se eligió por nombre, tal cual figura en el recetario.
+   */
+  async function copiaDelRecetario(token, nombre) {
+    const ya = (await lista('/nutrition/recipes?limit=50', token)).find((x) => x.name === nombre);
+    if (ya) return ya.recipeVersionId ?? (await c.pedir('GET', `/nutrition/recipes/${ya.recipeId}`, { token })).data.recipeVersionId;
+    const origen = (await lista(`/nutrition/recipe-book?q=${encodeURIComponent(nombre)}&limit=20`, token)).find((x) => x.name === nombre);
+    if (!origen) throw new Error(`El Recetario de BE no tiene la receta «${nombre}» (o está dada de baja): revisar HERRAMIENTAS.recetasDelRecetario.`);
+    const r = await c.pedir('POST', `/nutrition/recipe-book/${origen.recipeId}/copies`, { token, cuerpo: {} });
+    return r.data.recipeVersionId;
+  }
+
   async function recetas() {
     const token = await c.sesion('julieta');
+    if (await conRecetario(token)) {
+      for (const nombre of HERRAMIENTAS.recetasDelRecetario) await copiaDelRecetario(token, nombre);
+      return HERRAMIENTAS.recetasDelRecetario.length;
+    }
     for (const [nombre, porciones, items, pasos] of HERRAMIENTAS.recetas) await crearReceta(token, nombre, porciones, items, pasos);
     return HERRAMIENTAS.recetas.length;
   }
 
-  /** La receta que va como opción en la última versión del plan: los ítems de esa opción, en una porción (REQ-TUT-34). */
+  /**
+   * La receta que va como opción en la última versión del plan (REQ-TUT-34): con el Recetario de BE, la copia de la receta
+   * elegida para esa persona; sin recetario, una receta con los ítems de esa opción, en una porción.
+   */
   async function recetaParaElPlan(p) {
     const donde = HERRAMIENTAS.recetasEnElPlan[p.clave];
     if (!donde || !p.nut.versiones.length) return null;
-    const [comida, opcion] = donde;
+    const [comida, opcion, delRecetario] = donde;
+    const token = await c.sesion('julieta');
+    if (delRecetario && (await conRecetario(token))) return { comida, opcion, recipeVersionId: await copiaDelRecetario(token, delRecetario), nombre: delRecetario };
     const o = p.nut.versiones[p.nut.versiones.length - 1].plan[0].comidas.find((x) => x.rotulo === comida).opciones[opcion];
-    const recipeVersionId = await crearReceta(await c.sesion('julieta'), o.rotulo, 1, o.items, ['Preparar en el momento.']);
+    const recipeVersionId = await crearReceta(token, o.rotulo, 1, o.items, ['Preparar en el momento.']);
     return { comida, opcion, recipeVersionId };
   }
 
