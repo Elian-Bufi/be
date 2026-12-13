@@ -1,20 +1,24 @@
 /**
- * Los precios públicos de BE para profesionales: los que muestra la portada del website (pedido de Dirección del
- * 2026-12-02, para la presentación del 4/12). Fuente: DECISIÓN de Dirección del 2/12/2026, ya volcada en la Tabla 2 bis de
- * «24 · Análisis de viabilidad» (docs/entrega/fuentes/24-analisis-de-viabilidad.md, §2.2; si cambia una, cambia la otra):
- * **por mes y por área, cada 10 personas acompañadas, más IVA**. Nutrición y Entrenamiento 35.000 pesos,
- * Antropometría 15.000 y las tres áreas juntas 75.000. Son los del piloto con profesionales que pagan (marzo de 2027).
+ * Los precios públicos de BE para profesionales: los que muestra la portada del website. Fuente: DECISIÓN de Dirección
+ * del 13/12/2026, que reemplaza la del 2/12. Tiene que coincidir con la Tabla 2 bis de «24 · Análisis de viabilidad»
+ * (docs/entrega/fuentes/24-analisis-de-viabilidad.md, §2.2): si cambia una, cambia la otra.
+ * **Por mes, cada 10 personas acompañadas, más IVA:**
+ * - Nutrición, 40.000 pesos;
+ * - Entrenamiento, 40.000 pesos;
+ * - las dos juntas, 70.000 pesos.
+ * Antropometría no se contrata aparte: va incluida en cualquier suscripción. Son los precios del piloto con
+ * profesionales que pagan (marzo de 2027).
  *
- * Los precios son más IVA (decisión del 2/12). Las promociones por cantidad de personas y por meses suscriptos se validan en
- * el piloto: la portada no las muestra. Los packs de dos áreas no tienen precio decidido: no se muestran.
+ * Los bloques de 10 personas y el IVA siguen como el 2/12. Las promociones por cantidad de personas y por meses
+ * suscriptos se validan en el piloto: la portada no las muestra.
  *
- * El ahorro de cada pack se calcula acá, de los precios, y no se escribe a mano: las tres áreas por separado suman
- * 85.000, y juntas 75.000.
+ * El ahorro del pack se calcula acá, de los precios, y no se escribe a mano: las dos áreas por separado suman 80.000, y
+ * juntas 70.000.
  *
  * Una sola fuente: cuando la tarifa de Suscripciones (DL-206, rama wp/suscripciones, todavía fuera de main) se integre, la
  * portada tiene que leer de ahí, y esa rama tiene que pasar a esta tarifa (la suya, del 30/11, era por persona activa).
  */
-import { ALCANCES, type Alcance } from './alcance';
+import type { Alcance } from './alcance';
 
 /** De a cuántas personas se cobra: el precio es por cada bloque de 10 personas acompañadas. */
 export const PERSONAS_POR_BLOQUE = 10;
@@ -22,26 +26,34 @@ export const PERSONAS_POR_BLOQUE = 10;
 /** El año del piloto en que rigen estos precios. */
 export const ANIO_DE_LOS_PRECIOS = 2027;
 
-/** El precio de cada área sola, en pesos por mes, cada 10 personas. */
-export const PRECIO_POR_AREA: Readonly<Record<Alcance, number>> = {
-  NUTRICION: 35_000,
-  ENTRENAMIENTO: 35_000,
-  ANTROPOMETRIA: 15_000,
+/** Las áreas que se contratan. Antropometría no está: va incluida en cualquier suscripción (decisión del 13/12). */
+export const AREAS_QUE_SE_CONTRATAN = ['NUTRICION', 'ENTRENAMIENTO'] as const satisfies readonly Alcance[];
+export type AreaQueSeContrata = (typeof AREAS_QUE_SE_CONTRATAN)[number];
+
+/** El área que viene con cualquier suscripción, sin costo aparte. */
+export const AREA_INCLUIDA: Alcance = 'ANTROPOMETRIA';
+
+/** El precio de cada área sola, en pesos por mes, cada 10 personas, con Antropometría incluida. */
+export const PRECIO_POR_AREA: Readonly<Record<AreaQueSeContrata, number>> = {
+  NUTRICION: 40_000,
+  ENTRENAMIENTO: 40_000,
 };
 
-export const PACKS = ['NUTRICION_Y_ENTRENAMIENTO', 'UNA_CON_ANTROPOMETRIA', 'LAS_TRES'] as const;
+export const PACKS = ['NUTRICION_Y_ENTRENAMIENTO'] as const;
 export type Pack = (typeof PACKS)[number];
 
 export interface PrecioDeUnPack {
   readonly pack: Pack;
   readonly nombre: string;
-  /** Las áreas que lleva. En «una de las dos con Antropometría» se elige Nutrición o Entrenamiento. */
-  readonly areas: readonly Alcance[];
+  /** Las áreas que se contratan juntas; Antropometría va incluida aparte de estas. */
+  readonly areas: readonly AreaQueSeContrata[];
   readonly pesosPorMes: number;
 }
 
-/** Los packs con precio decidido (2/12: solo las tres áreas juntas). */
-export const PRECIOS_DE_LOS_PACKS: readonly PrecioDeUnPack[] = [{ pack: 'LAS_TRES', nombre: 'Las tres áreas', areas: ALCANCES, pesosPorMes: 75_000 }];
+/** Los packs con precio decidido (13/12: Nutrición y Entrenamiento juntas). */
+export const PRECIOS_DE_LOS_PACKS: readonly PrecioDeUnPack[] = [
+  { pack: 'NUTRICION_Y_ENTRENAMIENTO', nombre: 'Nutrición y Entrenamiento', areas: AREAS_QUE_SE_CONTRATAN, pesosPorMes: 70_000 },
+];
 
 /** Los precios son más IVA: la portada lo dice al lado de cada importe. */
 export const PRECIOS_MAS_IVA = true;

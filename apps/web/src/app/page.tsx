@@ -1,4 +1,4 @@
-import { ALCANCES, AVISOS_DE_PRUEBA, importeEnPesos, PERSONAS_POR_BLOQUE, PRECIO_POR_AREA } from '@be/domain';
+import { AREAS_QUE_SE_CONTRATAN, AVISOS_DE_PRUEBA, importeEnPesos, PERSONAS_POR_BLOQUE, PRECIO_POR_AREA } from '@be/domain';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
  * Con la sesión abierta no se muestra: `PortadaConSesion` lleva a la persona a su inicio (DL-025, 2026-10-17).
  */
 export default function Inicio() {
-  const desde = importeEnPesos(Math.min(...ALCANCES.map((a) => PRECIO_POR_AREA[a])));
+  const desde = importeEnPesos(Math.min(...AREAS_QUE_SE_CONTRATAN.map((a) => PRECIO_POR_AREA[a])));
   return (
     <div className={`pt ${LETRAS_DE_LA_PORTADA}`}>
       <PortadaConSesion>
@@ -131,20 +131,20 @@ export default function Inicio() {
           <div className="pt-cruce">
             <div className="pt-envase">
               <Marco
-                tono="blanco"
-                ruta="BE · Ficha de la persona · Resumen · 4 sep a 2 dic"
-                detalle="Persona de muestra · 90 días"
+                tono="azul"
+                ruta="BE · Ficha de la persona · Vista general · 14 sept a 13 dic"
+                detalle="Persona de muestra · 12 semanas"
                 archivo="ficha-de-la-persona.webp"
                 ancho={1440}
-                alto={1044}
+                alto={1224}
                 angosta="ficha-de-la-persona-angosta.webp"
                 anchoAngosta={470}
-                altoAngosta={864}
-                descripcion="La ficha de Carolina R., una persona de muestra, con el período del 4 sep al 2 dic: Nutrición, Entrenamiento y Antropometría lado a lado, cada una con su objetivo, su plan vigente, su próxima revisión y lo registrado; la composición de la última toma; y debajo los indicadores de los 90 días: calorías y proteínas registradas, la carga de un ejercicio y la masa grasa en cada toma."
+                altoAngosta={964}
+                descripcion="La vista general de la ficha de Carolina R., una persona de muestra, del 14 sept al 13 dic: Nutrición, Entrenamiento y Antropometría lado a lado. En Nutrición, el objetivo de 1.950 kcal por día y la media registrada de 1.724, el reparto de los macros en dos anillos (afuera el objetivo, adentro lo registrado) y las kcal semana a semana. En Entrenamiento, 32 sesiones registradas, las series por zona del plan y las registradas, y las sesiones de cada semana. En Antropometría, cuatro tomas, la composición de la última sobre 63,5 kg (grasa, músculo y resto) y la composición toma a toma."
                 pie={
                   <>
-                    <b>La ficha de la persona.</b> Las tres áreas con su objetivo, su plan vigente y su próxima revisión; debajo, cómo vino cada indicador en
-                    los últimos 90 días.
+                    <b>La ficha de la persona.</b> Las tres áreas lado a lado: lo indicado y lo registrado, el reparto en anillos, cómo vino cada semana y la
+                    próxima revisión a la vista.
                   </>
                 }
               />
@@ -331,10 +331,11 @@ export default function Inicio() {
                   ['Planes por serie', 'Carga, repeticiones y RIR, semana por semana.'],
                   ['El catálogo de BE', 'Ejercicios con imágenes y filtro por grupo muscular.'],
                   ['La sesión en curso', 'En la app, la persona registra cada serie mientras entrena.'],
+                  ['La agenda', 'Cada sesión del plan en su día y cuántas registró la persona, semana por semana.'],
                   [
-                    'El tablero por ejercicio',
+                    'El 1RM estimado',
                     <>
-                      Lo indicado, lo hecho, el 1RM estimado con <span className="pt-metodo">Epley</span> y las últimas cuatro semanas.
+                      La mejor serie de cada semana, ejercicio por ejercicio, con <span className="pt-metodo">Epley</span>.
                     </>,
                   ],
                   ['Primera y última serie', 'Elegís qué serie de cada sesión ver en el gráfico.'],
@@ -396,18 +397,14 @@ export default function Inicio() {
                 <Marco
                   tono="azul"
                   ruta="BE · Entrenamiento · Resumen"
-                  detalle="26 nov — 2 dic"
-                  archivo="entrenamiento-por-ejercicio.webp"
-                  ancho={1544}
-                  alto={653}
-                  angosta="entrenamiento-por-ejercicio-angosta.webp"
-                  anchoAngosta={700}
-                  altoAngosta={470}
-                  descripcion="«Qué cambió esta semana, por ejercicio»: para el press de hombros, el curl de bíceps, el face pull, el jalón al pecho y el peso muerto, lo indicado, los últimos 7 días frente a los 7 anteriores, el 1RM estimado, el cambio y una línea de las últimas 4 semanas."
+                  detalle="14 sept a 13 dic"
+                  archivo="entrenamiento-agenda.webp"
+                  ancho={799}
+                  alto={371}
+                  descripcion="«La agenda, semana por semana», de una persona de muestra: trece semanas, del 14 sept al 7 dic, con cada sesión del plan en su día y su número (1 el lunes, 2 el miércoles y 3 el viernes) y, abajo, cuántas registró cada semana: 3, 3, 3, 1, 2, 3, 3, 3, 3, 3, 1, 2 y 2."
                   pie={
                     <>
-                      <b>Qué cambió esta semana, por ejercicio.</b> Lo indicado, los últimos 7 días frente a los 7 anteriores, el 1RM estimado y las últimas cuatro
-                      semanas.
+                      <b>La agenda, semana por semana.</b> Cada sesión del plan en su día y cuántas registró la persona cada semana.
                     </>
                   }
                 />
@@ -626,6 +623,9 @@ export default function Inicio() {
                 <Pregunta titulo="¿Qué pasa si acompaño a más de 10 personas?">
                   El precio es por bloques de {PERSONAS_POR_BLOQUE} personas: si acompañás a más, se suma otro bloque. Por ejemplo, de 11 a 20 personas son dos
                   bloques.
+                </Pregunta>
+                <Pregunta titulo="¿Antropometría se paga aparte?">
+                  No: va incluida en cualquier suscripción, sea de Nutrición, de Entrenamiento o de las dos.
                 </Pregunta>
                 <Pregunta titulo="¿BE arma los planes o diagnostica?">
                   No. BE no diagnostica ni prescribe, y no arma planes por su cuenta: cada plan lo arma un profesional. BE ordena la historia para que decidas con

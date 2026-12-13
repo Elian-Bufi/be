@@ -3,22 +3,23 @@
 /**
  * «Hacé la cuenta», en el tarifario de la portada: el profesional marca las áreas en que trabaja y cuántas personas
  * acompaña, y ve lo que paga por mes. Todo sale del dominio (`precios-publicos.ts`): los bloques de 10 personas, el
- * precio de cada área y el de un pack cuando las áreas elegidas son justo las de un pack con precio (hoy, las tres).
+ * precio de cada área y el de un pack cuando las áreas elegidas son justo las de un pack con precio (hoy, Nutrición y
+ * Entrenamiento). Antropometría va incluida en cualquier suscripción: se ve marcada y no se puede sacar.
  * El resultado se anuncia con cortesía. No envía nada: es una cuenta.
  */
-import { ALCANCES, ETIQUETA_DE_ALCANCE, importeEnPesos, PERSONAS_POR_BLOQUE, PRECIO_POR_AREA, PRECIOS_DE_LOS_PACKS, type Alcance } from '@be/domain';
+import { AREA_INCLUIDA, AREAS_QUE_SE_CONTRATAN, ETIQUETA_DE_ALCANCE, importeEnPesos, PERSONAS_POR_BLOQUE, PRECIO_POR_AREA, PRECIOS_DE_LOS_PACKS, type AreaQueSeContrata } from '@be/domain';
 import { useId, useState } from 'react';
 
 const PERSONAS_DE_PARTIDA = 18;
 
 /** El pack con precio que lleva exactamente esas áreas, si hay. */
-function packDe(areas: readonly Alcance[]) {
+function packDe(areas: readonly AreaQueSeContrata[]) {
   return PRECIOS_DE_LOS_PACKS.find((p) => p.areas.length === areas.length && p.areas.every((a) => areas.includes(a))) ?? null;
 }
 
 export function CalculoDePrecios() {
   const id = useId();
-  const [areas, setAreas] = useState<readonly Alcance[]>(ALCANCES);
+  const [areas, setAreas] = useState<readonly AreaQueSeContrata[]>(AREAS_QUE_SE_CONTRATAN);
   const [personas, setPersonas] = useState(PERSONAS_DE_PARTIDA);
 
   const bloques = Math.ceil(personas / PERSONAS_POR_BLOQUE);
@@ -32,16 +33,19 @@ export function CalculoDePrecios() {
       </p>
       <fieldset className="pt-calculo__areas">
         <legend>Áreas en que trabajás</legend>
-        {ALCANCES.map((a) => (
+        {AREAS_QUE_SE_CONTRATAN.map((a) => (
           <label key={a} className="pt-opcion">
             <input
               type="checkbox"
               checked={areas.includes(a)}
-              onChange={(e) => setAreas(e.target.checked ? ALCANCES.filter((x) => x === a || areas.includes(x)) : areas.filter((x) => x !== a))}
+              onChange={(e) => setAreas(e.target.checked ? AREAS_QUE_SE_CONTRATAN.filter((x) => x === a || areas.includes(x)) : areas.filter((x) => x !== a))}
             />{' '}
             {ETIQUETA_DE_ALCANCE[a]}
           </label>
         ))}
+        <label className="pt-opcion">
+          <input type="checkbox" checked disabled /> {ETIQUETA_DE_ALCANCE[AREA_INCLUIDA]}, incluida
+        </label>
       </fieldset>
       <div className="pt-calculo__personas">
         <label htmlFor={`${id}-personas`}>Personas</label>
@@ -50,11 +54,11 @@ export function CalculoDePrecios() {
       </div>
       <p className="pt-calculo__resultado" aria-live="polite">
         {areas.length === 0 ? (
-          'Elegí al menos un área.'
+          'Elegí Nutrición, Entrenamiento o las dos.'
         ) : (
           <>
             {personas} {personas === 1 ? 'persona' : 'personas'} = {bloques} {bloques === 1 ? 'bloque' : 'bloques'} de {PERSONAS_POR_BLOQUE} ·{' '}
-            <b>{importeEnPesos(porBloque * bloques)}</b> pesos + IVA por mes{pack && pack.areas.length === ALCANCES.length ? ', con las tres áreas' : ''}
+            <b>{importeEnPesos(porBloque * bloques)}</b> pesos + IVA por mes, con {ETIQUETA_DE_ALCANCE[AREA_INCLUIDA]}
           </>
         )}
       </p>

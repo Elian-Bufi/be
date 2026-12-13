@@ -1,7 +1,7 @@
 /**
  * La portada para profesionales (pedido de Dirección del 2026-12-02, para la presentación del 4/12; desde la noche del
  * 2/12, la de alta gama de la maqueta A). Sin React ni navegador:
- *  1. los precios del dominio son los decididos por Dirección el 2/12 (más IVA), con su unidad, y ninguna pantalla de la
+ *  1. los precios del dominio son los decididos por Dirección el 13/12 (más IVA), con su unidad, y ninguna pantalla de la
  *     portada los escribe a mano; el ahorro de cada pack sale de los precios y el destacado es el que más ahorra;
  *  2. cada imagen existe, es WebP, pesa menos de 250 KB y la página declara su tamaño real; solo la esfera de arriba se
  *     pide enseguida;
@@ -33,9 +33,11 @@ const PIEZAS = readdirSync(join(WEB, 'src/components/presentacion'))
   .map((n) => [n, leer(`src/components/presentacion/${n}`)]);
 const TODA_LA_PORTADA = [['page.tsx', PORTADA], ...PIEZAS];
 
-test('los precios del dominio son los decididos por Dirección el 2/12: por mes, cada 10 personas, más IVA', () => {
-  assert.deepEqual(P.PRECIO_POR_AREA, { NUTRICION: 35_000, ENTRENAMIENTO: 35_000, ANTROPOMETRIA: 15_000 });
-  assert.deepEqual(P.PRECIOS_DE_LOS_PACKS.map((p) => [p.pack, p.pesosPorMes]), [['LAS_TRES', 75_000]]);
+test('los precios del dominio son los decididos por Dirección el 13/12: por mes, cada 10 personas, más IVA, con Antropometría incluida', () => {
+  assert.deepEqual(P.PRECIO_POR_AREA, { NUTRICION: 40_000, ENTRENAMIENTO: 40_000 });
+  assert.deepEqual(P.AREAS_QUE_SE_CONTRATAN, ['NUTRICION', 'ENTRENAMIENTO']);
+  assert.equal(P.AREA_INCLUIDA, 'ANTROPOMETRIA');
+  assert.deepEqual(P.PRECIOS_DE_LOS_PACKS.map((p) => [p.pack, p.pesosPorMes]), [['NUTRICION_Y_ENTRENAMIENTO', 70_000]]);
   assert.equal(P.PRECIOS_MAS_IVA, true);
   assert.equal(P.PERSONAS_POR_BLOQUE, 10);
   assert.equal(P.ANIO_DE_LOS_PRECIOS, 2027);
@@ -44,10 +46,10 @@ test('los precios del dominio son los decididos por Dirección el 2/12: por mes,
 test('el ahorro de cada pack sale de los precios, y el destacado es el que más ahorra', () => {
   assert.deepEqual(
     P.PRECIOS_DE_LOS_PACKS.map((p) => [p.pack, P.precioPorSeparado(p), P.ahorroDelPack(p)]),
-    [['LAS_TRES', 85_000, 10_000]],
+    [['NUTRICION_Y_ENTRENAMIENTO', 80_000, 10_000]],
   );
-  assert.equal(P.packQueMasConviene().pack, 'LAS_TRES');
-  assert.equal(P.importeEnPesos(35_000), '35.000');
+  assert.equal(P.packQueMasConviene().pack, 'NUTRICION_Y_ENTRENAMIENTO');
+  assert.equal(P.importeEnPesos(40_000), '40.000');
   assert.equal(P.importeEnPesos(5_000), '5.000', 'con el punto también en cuatro cifras');
   assert.equal(P.importeEnPesos(110_000), '110.000');
   assert.equal(P.importeEnPesos(800), '800');
@@ -63,7 +65,10 @@ test('ningún precio se escribe a mano en la portada: salen del dominio, siempre
   assert.match(PRECIOS, /por mes, cada \{PERSONAS_POR_BLOQUE\} personas/);
   assert.match(PRECIOS, /Precios del programa piloto \{ANIO_DE_LOS_PRECIOS\}, en pesos argentinos, más IVA\./);
   // El «desde» de la portada es el área más barata, del dominio.
-  assert.match(PORTADA, /importeEnPesos\(Math\.min\(\.\.\.ALCANCES\.map\(\(a\) => PRECIO_POR_AREA\[a\]\)\)\)/);
+  assert.match(PORTADA, /importeEnPesos\(Math\.min\(\.\.\.AREAS_QUE_SE_CONTRATAN\.map\(\(a\) => PRECIO_POR_AREA\[a\]\)\)\)/);
+  // Antropometría va incluida: lo dicen el tarifario y la cuenta, sin precio propio.
+  assert.match(PRECIOS, /\{incluida\} va incluida en cualquier suscripción/);
+  assert.doesNotMatch(PRECIOS, /PRECIO_POR_AREA\[AREA_INCLUIDA\]/);
   assert.match(PORTADA, /Desde \{desde\} pesos \+ IVA por mes, cada \{PERSONAS_POR_BLOQUE\} personas/);
   // «Hacé la cuenta»: los precios, los bloques y los packs, del dominio.
   const cuenta = PIEZAS.find(([n]) => n === 'calculo-de-precios.tsx')[1];
@@ -95,7 +100,7 @@ test('cada imagen existe, es WebP, pesa menos de 250 KB y la página declara su 
     // La esfera, escrita en su lugar.
     for (const m of texto.matchAll(/src="\/presentacion\/([^"]+)"\s+width=\{(\d+)\}\s+height=\{(\d+)\}/g)) imagenes.push({ archivo: m[1], ancho: Number(m[2]), alto: Number(m[3]) });
   }
-  assert.equal(imagenes.length, 17);
+  assert.equal(imagenes.length, 16);
   const carpeta = join(WEB, 'public/presentacion');
   assert.deepEqual(readdirSync(carpeta).sort(), imagenes.map((c) => c.archivo).sort(), 'ninguna imagen de más ni de menos');
   for (const c of imagenes) {
