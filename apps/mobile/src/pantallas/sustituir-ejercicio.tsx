@@ -138,7 +138,7 @@ export function SustituirEjercicio({
     );
   }
 
-  const conFoto = (e: EjercicioEncontrado): string | null => (fichas.tipo === 'listas' ? (fichas.fichas.get(e.exerciseId)?.image?.mediaId ?? null) : null) ?? e.didacticResources[0]?.resourceId ?? null;
+  const conFoto = (e: EjercicioEncontrado): string | null => (fichas.tipo === 'listas' ? fichas.fichas.get(e.exerciseId)?.image?.mediaId : undefined) ?? e.didacticResources[0]?.resourceId ?? null;
   return (
     <Dialogo visible={visible} titulo={COPY_ENTRENAMIENTO.sustituirEjercicio} onCerrar={onCerrar} ocupado={ocupado}>
       <Dato etiqueta={COPY_ENTRENAMIENTO.planificado} valor={planificado.nombre} />
