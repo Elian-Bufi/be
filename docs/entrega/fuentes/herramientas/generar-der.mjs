@@ -43,6 +43,15 @@ const colorDe = {};
 for (const t of viejo.values()) if (t.seccion && t.color) colorDe[t.seccion] = t.color;
 // Las tablas que no estaban en la fuente del 15/11, con su módulo.
 const MODULO_NUEVO = {
+  renovacion_de_sesion: 'Identidad y acceso', recorrido_guiado_visto: 'Identidad y acceso',
+  pedido_para_ser_profesional: 'Profesionales, vínculos y consentimiento', resolucion_de_pedido_para_ser_profesional: 'Profesionales, vínculos y consentimiento',
+  clasificacion_de_ejercicio: 'Entrenamiento', uno_rm_de_referencia: 'Entrenamiento', esfuerzo_de_sesion_de_entrenamiento: 'Entrenamiento',
+  registro_diario: 'Formularios y hábitos',
+  plantilla_de_be: 'Herramientas del profesional', version_de_plantilla_de_be: 'Herramientas del profesional', decision_sobre_plantilla_de_be: 'Herramientas del profesional',
+  recodificacion_de_medio: 'Recetas, fotos y registro de comidas', original_de_medio: 'Recetas, fotos y registro de comidas', reversion_de_recodificacion: 'Recetas, fotos y registro de comidas', disponibilidad_de_receta_del_recetario: 'Recetas, fotos y registro de comidas', clasificacion_de_receta: 'Recetas, fotos y registro de comidas',
+  chequeo_corporal: 'Antropometría', foto_de_chequeo: 'Antropometría',
+  autorizacion_de_fotos_de_chequeo: 'Lo que se comparte entre áreas',
+  borrador_de_informe_de_revision: 'Proceso de acompañamiento', version_de_informe_de_revision: 'Proceso de acompañamiento',
   alimento_compartido: 'Catálogos e importación', alimento_del_canon: 'Catálogos e importación', grupo_de_alimento: 'Catálogos e importación',
   medidas_caseras_de_alimento: 'Catálogos e importación', revision_administrativa_de_alimento: 'Catálogos e importación',
   autorizacion_de_historia_anterior: 'Lo que se comparte entre áreas',
