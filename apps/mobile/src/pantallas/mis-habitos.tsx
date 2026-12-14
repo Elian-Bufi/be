@@ -18,6 +18,7 @@
  */
 import {
   COPY,
+  COPY_COMPARTIR,
   COPY_FORMULARIOS,
   COPY_HABITOS,
   SOLICITUD_DE_MIS_HABITOS,
@@ -65,17 +66,12 @@ import { falloDe, useClaveDeIntento, type Fallo } from '../intento';
 import { useLecturaRecordada } from '../lecturas';
 import { useSesionPerdida, type Ir, type Salida } from '../navegacion';
 import { PreguntaV2 } from '../pregunta-v2';
+import { TextoDesplegable } from '../texto-versionado';
 import { Aviso, Boton, Casilla, Dato, Parrafo, Seccion, Subtitulo, Superficie, Tarjeta, Titulo, estilos as ui, estilosPorTema } from '../ui';
 import { Accion, Acciones, faltaElA3 } from './tarjeta-de-inicio';
 
 const A = COPY_HABITOS.apk;
 
-/** Los rótulos del texto versionado, como en las fotos de comidas (08 §12.2: la versión mostrada es la aceptada). */
-const T = {
-  version: (id: string) => `Versión: ${id}`,
-  vigenteDesde: (fecha: string) => `Vigente desde: ${fecha}`,
-  huella: (hash: string) => `Huella SHA-256: ${hash}`,
-} as const;
 
 /** Lo que la pantalla avisa arriba después de una escritura o de volver a leer. `n` lo vuelve a anunciar aunque se repita. */
 interface AvisoDeLaPantalla {
@@ -328,26 +324,18 @@ function LoQueContaste({ d, token, sesionPerdida, avisar, releer, subir }: Comun
 
 // ─── Compartir (API-HBT-03 y 04) ────────────────────────────────────────────────────────────────
 
-/** El texto del acto, entero y a la vista: lo que se acepta no se pliega (08 §12.2; la versión mostrada es la aceptada). */
+/**
+ * El texto del acto, por capas (DL-246, decisión de Elián del 14/12): la frase que dice que al tocar «Acepto y comparto» se
+ * acepta, y el texto entero plegado en «Leer el texto completo», con su versión, su vigencia y su huella (la versión
+ * mostrada es la aceptada). Cambia lo de 08 §12.2 («lo que se acepta no se pliega»): «Acepto y comparto» queda a la vista,
+ * justo debajo, sin una pared de texto en el medio.
+ */
 function TextoDelActo({ texto }: { texto: MisHabitos['text'] }) {
-  const [titulo, ...parrafos] = texto.text.split('\n\n');
   return (
     <Superficie style={estilos.texto}>
       <Parrafo>{A.leeAntes}</Parrafo>
-      {texto.approval === 'PENDING_APPROVAL' ? <Aviso tipo="info" titulo={A.textoPropuesto} /> : null}
-      <Text style={[ui.parrafo, ui.negrita]} accessibilityRole="header">
-        {titulo}
-      </Text>
-      <Text style={ui.tenue}>{T.version(texto.id)}</Text>
-      <Text style={ui.tenue}>{T.vigenteDesde(dia(texto.effectiveFrom))}</Text>
-      <Text style={ui.tenue} selectable>
-        {T.huella(texto.textHash)}
-      </Text>
-      {parrafos.map((p, i) => (
-        <Text key={i} style={ui.parrafo}>
-          {p}
-        </Text>
-      ))}
+      <TextoDesplegable version={{ id: texto.id, text: texto.text, textHash: texto.textHash, effectiveFrom: texto.effectiveFrom }} textoDelBoton={COPY_COMPARTIR.confirmarDar.leerCompleto} />
+      {texto.approval === 'PENDING_APPROVAL' ? <Parrafo tenue>{A.textoPropuesto}</Parrafo> : null}
     </Superficie>
   );
 }

@@ -11741,3 +11741,34 @@ registrada.
 1. Aplicar la revisión sobre un borrador que ya existe (`useExistingDraft`), y que ese borrador conserve su procedencia.
 2. El gesto único opcional «Registrar y preparar…» en el informe y en el formulario sin informe.
 3. Los verbos de cada resultado.
+
+## DL-246 — La app, última corrección: compartir por capas, «Sí, compartir» siempre a la vista y ningún texto como botón
+
+**Prioridad:** alta (crítica de Elián del 2026-12-14, probando las fotos de chequeo en la APK 0.41) · DL-176 (compartir) ·
+DL-235 (fotos de chequeo) · DL-239 (fotos de tus comidas) · 08 §12.2 · **Estado:** programada en
+`app/compartir-por-capas`, sin integrar · decidida por Elián el 2026-12-14 («que sea un desplegable, pero el botón de sí
+compartir tiene que ser visible desde el primer instante»).
+
+**Qué pasó.** En la APK 0.41, al prender «Las fotos de tus comidas» en «Quién ve qué», el diálogo mostraba el texto entero
+(«lo que se acepta no se pliega», 08 §12.2) y «Sí, compartir» quedaba al fondo, después de una pared de texto. En «Fotos
+de chequeo», el único camino para compartirlas era un texto en el color del acento, «Ir a «Quién ve qué» ›», que llevaba a
+un interruptor al final de otra pantalla. En «Quién ve qué», el rótulo «Tus fotos de chequeo» repetía el nombre de la fila
+de abajo.
+
+**Lo programado.**
+- **Los botones, fijos al pie del diálogo** (`dialogo.tsx`, todos los diálogos de confirmación, y el de la historia
+  anterior): se desplaza solo el contenido; «Volver» y la acción se ven desde que se abre.
+- **Compartir por capas (cambia 08 §12.2).** Arriba, lo que hace falta para decidir: qué, de quién, para quién y para qué
+  (`lineaDe`), y que se retira cuando se quiera. Debajo, «Al tocar «Sí, compartir» aceptás este texto:» y el texto entero
+  plegado en «Leer el texto completo», con su versión, su vigencia y su huella. El aviso de las propuestas, al final y tenue.
+  Igual en la historia anterior y en «Mis hábitos». La versión que se acepta sigue siendo la que se muestra.
+- **El texto legal se abre con la fila desplegable común** (flecha y rol de botón con estado), no con un texto como botón.
+- **Fotos de chequeo:** compartirlas sale de su pantalla, con un botón «Compartir con …» por profesional que abre el mismo
+  diálogo; si ya las ve, desde cuándo y «Dejar de compartir con …». «Saltear esta pose» y «Cancelar», botones.
+- **«Quién ve qué»:** las fotos de chequeo y las de tus comidas, juntas bajo «Tus fotos», sin repetir el rótulo.
+- **Inicio, debajo de «Tu día»** (pedido de Elián): la tarjeta «Fotos de chequeo» solo cuando toca, si nunca hubo un
+  chequeo o si el último fue hace 14 días o más, con «Nuevo chequeo» y «Ahora no» (la pospone 14 días en el teléfono).
+- **La pantalla al aceptar el vínculo:** «Ir a «Quién ve qué»», botón.
+
+**Pruebas.** TEST-CMP-048 (el pie fijo, las capas, el botón de las fotos y el rótulo único), TEST-HA-045 actualizada y la
+de la tarjeta de Inicio en `fotos-de-chequeo-en-el-telefono.test.ts`.

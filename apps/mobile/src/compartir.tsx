@@ -24,6 +24,7 @@ import {
   detalleDeLaFila,
   etiquetaConDetalle,
   etiquetaDelInterruptor,
+  filasDeLasFotosDeChequeo,
   hayPropuestas,
   interruptoresDe,
   lineaDe,
@@ -265,22 +266,20 @@ function useCambio(token: string, alCambiar: () => void) {
   };
 }
 
-/** El texto entero de una cosa, para leerlo antes de compartirla (lo que se acepta no se pliega, 08 §12.2). */
-function TextoEntero({ texto }: { texto: TextoDeLaPropuesta | undefined }) {
+/**
+ * DL-246 (decisión de Elián del 14/12) · el texto que se acepta al compartir una cosa, por capas: la frase que dice que al
+ * tocar «Sí, compartir» se acepta, y el texto entero plegado en «Leer el texto completo», con su versión y su huella.
+ * Cambia lo de 08 §12.2 («lo que se acepta no se pliega»): lo que hace falta para decidir queda a la vista arriba, y el
+ * texto, a un toque. El aviso de las propuestas va al final, tenue.
+ */
+function TextoParaAceptar({ texto }: { texto: TextoDeLaPropuesta | undefined }) {
   if (!texto) return null;
-  const [titulo, ...parrafos] = texto.text.split('\n\n');
   return (
-    <Superficie style={estilos.textoDelActo}>
-      <Text style={[estilos.texto, estilos.negrita]} accessibilityRole="header">
-        {titulo}
-      </Text>
-      {parrafos.map((p, i) => (
-        <Text key={i} style={estilos.texto}>
-          {p}
-        </Text>
-      ))}
-      {texto.approval === 'PENDING_APPROVAL' ? <Text style={[estilos.texto, estilos.tenue]}>{C.propuestos}</Text> : null}
-    </Superficie>
+    <View style={estilos.textos}>
+      <Text style={estilos.texto}>{C.confirmarDar.leeAntes}</Text>
+      <TextoDesplegable version={{ id: texto.id, text: texto.text, textHash: texto.textHash, effectiveFrom: texto.effectiveFrom }} textoDelBoton={C.confirmarDar.leerCompleto} />
+      {texto.approval === 'PENDING_APPROVAL' ? <Parrafo tenue>{C.propuestos}</Parrafo> : null}
+    </View>
   );
 }
 
@@ -292,23 +291,17 @@ function TextoEntero({ texto }: { texto: TextoDeLaPropuesta | undefined }) {
 export function LoQueVeDeOtrasAreas({ token, propuesta, profesionalId, nombre, actualizar }: { token: string; propuesta: Propuesta; profesionalId: string; nombre: string; actualizar: () => void }) {
   const interruptores = interruptoresDe(propuesta, profesionalId, dia);
   const cambio = useCambio(token, actualizar);
-  const [abierto, setAbierto] = useState<{ readonly que: 'dar' | 'retirar'; readonly i: Interruptor } | null>(null);
+  const [abierto, setAbierto] = useState<Abierto | null>(null);
   if (interruptores.length === 0) return null;
-  const cerrar = () => {
-    cambio.limpiar();
-    setAbierto(null);
-  };
-  // DL-235: las fotos de chequeo van con su propio rótulo: no son «de tus otras áreas», y su permiso va aparte. DL-239:
-  // las fotos de tus comidas, igual (se retiran acá, como todo lo demás).
+  // DL-235 y DL-239: las fotos de chequeo y las de tus comidas van aparte de «tus otras áreas», con su permiso propio.
+  // DL-246 (crítica del 14/12): juntas bajo «Tus fotos», para no repetir el rótulo encima de una fila que dice lo mismo.
   const deOtrasAreas = interruptores.filter((i) => i.cosa.kind !== 'CHECK_IN_PHOTOS' && i.cosa.kind !== 'VISUAL_EVIDENCE');
-  const deFotos = interruptores.filter((i) => i.cosa.kind === 'CHECK_IN_PHOTOS');
-  const deComidas = interruptores.filter((i) => i.cosa.kind === 'VISUAL_EVIDENCE');
+  const deFotos = [...interruptores.filter((i) => i.cosa.kind === 'CHECK_IN_PHOTOS'), ...interruptores.filter((i) => i.cosa.kind === 'VISUAL_EVIDENCE')];
   return (
     <View style={estilos.bloque}>
       {[
         { rotulo: C.queVeDeOtrasAreas, lista: deOtrasAreas },
-        { rotulo: C.interruptorDeFotos, lista: deFotos },
-        { rotulo: C.interruptorDeEvidencia, lista: deComidas },
+        { rotulo: C.rotuloDeFotos, lista: deFotos },
       ].map(({ rotulo, lista }) =>
         lista.length === 0 ? null : (
           <View key={rotulo} style={estilos.lista}>
@@ -325,13 +318,40 @@ export function LoQueVeDeOtrasAreas({ token, propuesta, profesionalId, nombre, a
                 sugerencia={sugerenciaDelInterruptor(i)}
                 onPress={() => {
                   cambio.limpiar();
-                  setAbierto({ que: i.prendido ? 'retirar' : 'dar', i });
+                  setAbierto({ que: i.prendido ? 'retirar' : 'dar', i, nombre });
                 }}
               />
             ))}
           </View>
         ),
       )}
+      <DialogosDeUnaCosa propuesta={propuesta} cambio={cambio} abierto={abierto} setAbierto={setAbierto} actualizar={actualizar} />
+    </View>
+  );
+}
+
+/** Lo que se abre al tocar una cosa: darla (por capas) o retirarla, para quién. */
+interface Abierto {
+  readonly que: 'dar' | 'retirar';
+  readonly i: Interruptor;
+  readonly nombre: string;
+}
+
+/**
+ * Los dos diálogos de una cosa, los mismos en «Quién ve qué» y en «Fotos de chequeo»: darla (API-CMP-02, solo esa cosa) y
+ * retirarla (API-CMP-03, con confirmación).
+ */
+function DialogosDeUnaCosa({ propuesta, cambio, abierto, setAbierto, actualizar }: { propuesta: Propuesta; cambio: ReturnType<typeof useCambio>; abierto: Abierto | null; setAbierto: (a: Abierto | null) => void; actualizar: () => void }) {
+  const cerrar = () => {
+    cambio.limpiar();
+    setAbierto(null);
+  };
+  const alActualizar = () => {
+    cerrar();
+    actualizar();
+  };
+  return (
+    <>
       <DialogoDeConfirmacion
         visible={abierto?.que === 'dar'}
         titulo={C.confirmarDar.titulo}
@@ -343,14 +363,13 @@ export function LoQueVeDeOtrasAreas({ token, propuesta, profesionalId, nombre, a
         onConfirmar={() => {
           if (abierto) void cambio.dar(propuesta, abierto.i.cosa).then((ok) => ok && setAbierto(null));
         }}
-        onActualizar={() => {
-          cerrar();
-          actualizar();
-        }}
+        onActualizar={alActualizar}
       >
+        {/* DL-246 (crítica del 14/12): por capas. Arriba lo que hace falta para decidir (qué, para quién, para qué, y que se
+            retira cuando quieras); el texto entero, plegado debajo; los botones, fijos al pie del diálogo. */}
         {abierto ? <Parrafo>{lineaDe(abierto.i.cosa)}</Parrafo> : null}
-        <Parrafo tenue>{C.confirmarDar.leeAntes}</Parrafo>
-        <TextoEntero texto={propuesta.texts.find((t) => t.id === abierto?.i.cosa.textId)} />
+        <Parrafo tenue>{C.podesRetirar}</Parrafo>
+        <TextoParaAceptar texto={propuesta.texts.find((t) => t.id === abierto?.i.cosa.textId)} />
         {cambio.rechazo?.privacidad ? <Parrafo>{C.pideElA3}</Parrafo> : null}
       </DialogoDeConfirmacion>
       <DialogoDeConfirmacion
@@ -364,13 +383,50 @@ export function LoQueVeDeOtrasAreas({ token, propuesta, profesionalId, nombre, a
         onConfirmar={() => {
           if (abierto) void cambio.retirar(abierto.i.cosa).then((ok) => ok && setAbierto(null));
         }}
-        onActualizar={() => {
-          cerrar();
-          actualizar();
-        }}
+        onActualizar={alActualizar}
       >
-        <Parrafo>{abierto ? C.confirmarRetiro.cuerpo(enMinuscula(abierto.i.rotulo), nombre) : ''}</Parrafo>
+        <Parrafo>{abierto ? C.confirmarRetiro.cuerpo(enMinuscula(abierto.i.rotulo), abierto.nombre) : ''}</Parrafo>
       </DialogoDeConfirmacion>
+    </>
+  );
+}
+
+/**
+ * DL-246 (crítica del 14/12: «texto como botón, justo en una parte crítica») · en «Fotos de chequeo», compartirlas sale de
+ * ahí mismo, sin ir a buscar el interruptor al fondo de «Quién ve qué»: por cada profesional al que se le pueden dar, un
+ * botón «Compartir con …» que abre el mismo diálogo por capas; si ya las ve, desde cuándo y «Dejar de compartir con …».
+ * Sin profesionales para compartir (o si la lectura falla), dice quiénes las ven, como antes.
+ */
+export function CompartirLasFotosDeChequeo({ token, sesionPerdida, alCambiar, sinPropuesta }: { token: string; sesionPerdida: (r: Resultado<unknown>) => boolean; alCambiar: () => void; sinPropuesta: string }) {
+  const lectura = useLecturaRecordada(token, 'fotos-de-chequeo-compartir', useCallback(() => api.loQueSePuedeCompartir(token), [token]), sesionPerdida);
+  const actualizar = () => {
+    lectura.cargar();
+    alCambiar();
+  };
+  const cambio = useCambio(token, actualizar);
+  const [abierto, setAbierto] = useState<Abierto | null>(null);
+  const propuesta = lectura.r?.ok ? lectura.r.datos.data : null;
+  const filas = propuesta ? filasDeLasFotosDeChequeo(propuesta, dia) : [];
+  if (!propuesta || filas.length === 0) return <Text style={estilos.texto}>{sinPropuesta}</Text>;
+  return (
+    <View style={estilos.lista}>
+      {filas.map(({ i, nombre }) => (
+        <View key={i.cosa.key} style={estilos.porProfesional}>
+          <Text style={estilos.texto}>{i.prendido && i.cosa.since ? C.fotosDeChequeo.lasVe(nombre, dia(i.cosa.since)) : C.fotosDeChequeo.noLasVe(nombre)}</Text>
+          {i.porQueNo ? <Parrafo tenue>{i.porQueNo}</Parrafo> : null}
+          <Boton
+            texto={i.prendido ? C.fotosDeChequeo.dejarDeCompartirCon(nombre) : C.fotosDeChequeo.compartirCon(nombre)}
+            tipo={i.prendido ? 'secundario' : 'primario'}
+            deshabilitado={!i.habilitado || cambio.enviando}
+            ocupado={cambio.enviando && abierto?.i.cosa.key === i.cosa.key}
+            onPress={() => {
+              cambio.limpiar();
+              setAbierto({ que: i.prendido ? 'retirar' : 'dar', i, nombre });
+            }}
+          />
+        </View>
+      ))}
+      <DialogosDeUnaCosa propuesta={propuesta} cambio={cambio} abierto={abierto} setAbierto={setAbierto} actualizar={actualizar} />
     </View>
   );
 }
@@ -439,14 +495,13 @@ const estilos = estilosPorTema((COLOR) => ({
   cabeza: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   titulo: { fontSize: 17, fontWeight: '800', color: COLOR.texto, flexShrink: 1 },
   texto: { fontSize: 16, lineHeight: 23, color: COLOR.texto, flexShrink: 1 },
-  negrita: { fontWeight: '700' },
   tenue: { color: COLOR.tenue },
   rotulo: { fontSize: 12, fontWeight: '700', letterSpacing: 1, color: COLOR.tenue, marginTop: 6, textTransform: 'uppercase' },
   fila: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 48, paddingVertical: 6 },
   presionada: { opacity: 0.7 },
   textosDeLaFila: { flexShrink: 1, gap: 2 },
   textos: { gap: 4, marginVertical: 6 },
-  textoDelActo: { borderWidth: 1, borderColor: COLOR.borde, borderRadius: 12, padding: 12, gap: 4 },
+  porProfesional: { gap: 6 },
   // DL-239: lo que no se comparte por ahora, con su consecuencia debajo; un borde tranquilo, sin color de alerta.
   sinMarcar: { gap: 2, borderLeftWidth: 2, borderLeftColor: COLOR.borde, paddingLeft: 10 },
 }));

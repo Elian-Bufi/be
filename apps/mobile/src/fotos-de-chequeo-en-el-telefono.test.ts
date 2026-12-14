@@ -11,7 +11,7 @@
 import { describe, expect, test } from '@jest/globals';
 import { CAPACIDAD_FOTOS_DE_CHEQUEO, COPY_COMPARTIR, COPY_FOTOS_DE_CHEQUEO as C, LoQueSePuedeCompartirResponseSchema, VERSION_VIGENTE } from '@be/domain';
 import { interruptoresDe, lineaDe, marcadasAlEntrar, pedidoDeUnaCosa } from './compartir-en-el-telefono';
-import { cuantasFotos, diaAnterior, diaPosterior, etiquetaDeLaFoto, pasoDeLaPose, pedidoDelChequeo, poseSiguiente, quienesLasVen, sePuedeGuardar, SILUETA_DE_LA_POSE } from './fotos-de-chequeo-en-el-telefono';
+import { chequeoEnInicio, cuantasFotos, diaAnterior, diaPosterior, etiquetaDeLaFoto, pasoDeLaPose, pedidoDelChequeo, poseSiguiente, pospuestoDesdeHoy, quienesLasVen, sePuedeGuardar, SILUETA_DE_LA_POSE } from './fotos-de-chequeo-en-el-telefono';
 import { anterior, moduloDe, textoDeVolverA } from './navegacion';
 
 // Como en las demás pruebas de la APK: sin los tipos de Node en el tsconfig de Expo.
@@ -102,6 +102,24 @@ describe('la pantalla', () => {
     expect(leer('pantallas/antropometria.tsx')).toMatch(/<EntradaDeFotosDeChequeo r=\{fotos\.r\} ir=\{ir\} \/>/);
     // Con la función apagada (404) la tarjeta no se dibuja: nada nuevo se ve.
     expect(pantalla).toMatch(/if \(!r\?\.ok\) return null;/);
+  });
+
+  test('DL-246 · en Inicio, debajo de «Tu día», la tarjeta del chequeo aparece solo cuando toca', () => {
+    // Mutación: mostrarla siempre, o con menos de 14 días desde el último, la pone en rojo.
+    const hoy = '2026-12-14';
+    expect(chequeoEnInicio([], hoy, null)).toEqual({ ultimo: null, dias: null });
+    expect(chequeoEnInicio([{ takenOn: '2026-12-01' }], hoy, null)).toBeNull(); // 13 días
+    expect(chequeoEnInicio([{ takenOn: '2026-11-30' }], hoy, null)).toEqual({ ultimo: '2026-11-30', dias: 14 });
+    // El último es el más nuevo, venga en el orden que venga.
+    expect(chequeoEnInicio([{ takenOn: '2026-10-01' }, { takenOn: '2026-12-10' }], hoy, null)).toBeNull();
+    // «Ahora no» la pospone 14 días; ese día vuelve.
+    expect(pospuestoDesdeHoy(hoy)).toBe('2026-12-28');
+    expect(chequeoEnInicio([], hoy, '2026-12-28')).toBeNull();
+    expect(chequeoEnInicio([], '2026-12-28', '2026-12-28')).toEqual({ ultimo: null, dias: null });
+    const inicio = leer('pantallas/inicio.tsx');
+    expect(inicio.indexOf('<ChequeoEnInicio')).toBeGreaterThan(inicio.indexOf('<RegistroDiarioDeHoy'));
+    expect(inicio.indexOf('<ChequeoEnInicio')).toBeLessThan(inicio.indexOf('<Pendientes'));
+    expect(pantalla).toMatch(/useLecturaRecordada\(token, CLAVE_DE_LAS_FOTOS, pedir, sesionPerdida\)/);
   });
 
   test('la guía de la pose, el consejo del temporizador de la cámara del teléfono, la galería, y borrar con confirmación', () => {

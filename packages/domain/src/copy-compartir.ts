@@ -135,6 +135,15 @@ export const COPY_COMPARTIR = {
   interruptorDeFotos: 'Tus fotos de chequeo',
   /** DL-239: las fotos de tus comidas, que también se retiran desde «Quién ve qué». */
   interruptorDeEvidencia: 'Las fotos de tus comidas',
+  /** DL-246: el rótulo de las fotos de chequeo y las de tus comidas, juntas (sin repetir el nombre de la fila de abajo). */
+  rotuloDeFotos: 'Tus fotos',
+  /** DL-246: en «Fotos de chequeo», compartirlas desde ahí, con un botón por profesional. */
+  fotosDeChequeo: {
+    lasVe: (nombre: string, dia: string) => `${nombre} las ve desde el ${dia}.`,
+    noLasVe: (nombre: string) => `${nombre} todavía no las ve.`,
+    compartirCon: (nombre: string) => `Compartir con ${nombre}`,
+    dejarDeCompartirCon: (nombre: string) => `Dejar de compartir con ${nombre}`,
+  },
   loVe: (dia: string) => `Lo ve desde el ${dia}`,
   noLoVe: 'No lo ve',
   retirando: 'Dejando de compartir…',
@@ -145,7 +154,9 @@ export const COPY_COMPARTIR = {
   },
   confirmarDar: {
     titulo: 'Compartir',
-    leeAntes: 'Leé el texto antes de decidir: es lo que aceptás si lo compartís.',
+    /** DL-246: por capas; el texto entero va plegado debajo, en `leerCompleto`. */
+    leeAntes: 'Al tocar «Sí, compartir» aceptás este texto:',
+    leerCompleto: 'Leer el texto completo',
     confirmar: 'Sí, compartir',
     cancelar: 'Ahora no',
   },
@@ -168,13 +179,14 @@ export function textosDeCompartir(): readonly string[] {
     C.elegir, C.ahoraNo, C.nadaElegido, C.compartiendo, C.linea.HEALTH_DATA, C.linea.HABITS('Lic. Sofía Paz'), C.desde('3/11/2026'), C.pideElA3,
     C.interruptorParaLeer('Tus hábitos, para Lic. Sofía Paz.', true), C.interruptorParaLeer('Tus hábitos, para Lic. Sofía Paz.', false), C.sugerenciaDelInterruptor(true), C.sugerenciaDelInterruptor(false),
     C.listo, C.listoDetalle, C.irAQuienVeQue, C.verVinculo, C.cambioAntes, C.actualizar, C.noSePudo, C.vinculoNoAceptado, C.nadaPendiente,
-    ...Object.values(C.tarjeta), C.queVeDeOtrasAreas, C.interruptorDeHabitos, C.interruptorDeFotos, C.interruptorDeEvidencia, C.linea.CHECK_IN_PHOTOS('Lic. Sofía Paz'), C.loVe('3/11/2026'), C.noLoVe, C.retirando,
+    ...Object.values(C.tarjeta), C.queVeDeOtrasAreas, C.interruptorDeHabitos, C.interruptorDeFotos, C.interruptorDeEvidencia, C.rotuloDeFotos,
+    C.fotosDeChequeo.lasVe('Lic. Sofía Paz', '3/11/2026'), C.fotosDeChequeo.noLasVe('Lic. Sofía Paz'), C.fotosDeChequeo.compartirCon('Lic. Sofía Paz'), C.fotosDeChequeo.dejarDeCompartirCon('Lic. Sofía Paz'), C.linea.CHECK_IN_PHOTOS('Lic. Sofía Paz'), C.loVe('3/11/2026'), C.noLoVe, C.retirando,
     // DL-239.
     C.linea.VISUAL_EVIDENCE('Lic. Sofía Paz'), C.sinEsto.HEALTH_DATA, C.sinEsto.HABITS('Lic. Sofía Paz'), C.sinEsto.CHECK_IN_PHOTOS('Lic. Sofía Paz'), C.sinEsto.VISUAL_EVIDENCE('Lic. Sofía Paz'),
     C.loQueNoCompartis, C.sinTrabajar.titulo('Lic. Sofía Paz'), C.sinTrabajar.titulo(null), C.sinTrabajar.faltaLaSalud, C.sinTrabajar.faltaElArea('Nutrición y Entrenamiento'), C.sinTrabajar.camino, C.sinTrabajar.compartirLoQueFalta,
     C.ahoraNoAviso.seguir, C.pideElB2('Lic. Sofía Paz'), ...Object.values(C.web),
     C.confirmarRetiro.titulo, C.confirmarRetiro.cuerpo('tus hábitos', 'Lic. Sofía Paz'), C.confirmarRetiro.confirmar,
-    C.confirmarDar.titulo, C.confirmarDar.leeAntes, C.confirmarDar.confirmar, C.confirmarDar.cancelar,
+    C.confirmarDar.titulo, C.confirmarDar.leeAntes, C.confirmarDar.leerCompleto, C.confirmarDar.confirmar, C.confirmarDar.cancelar,
     C.pedidos.titulo, C.pedidos.si, C.pedidos.ahoraNo, C.pedidos.respondido, enumerarNombres(['Lic. Paz', 'Prof. Ruiz', 'Lic. Gómez']),
     ...areas.flatMap((a) => [
       C.titulo('Lic. Sofía Paz'),
