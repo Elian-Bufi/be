@@ -1,6 +1,6 @@
 # 14 · DER
 
-*El modelo de datos de BE: las 163 tablas en trece módulos, cada relación dibujada y explicada.*
+*El modelo de datos de BE: las 184 tablas en trece módulos, cada relación dibujada y explicada.*
 
 > La historia de la persona se agrega, no se reescribe: por eso se puede leer en el tiempo.
 
@@ -8,7 +8,7 @@
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
 **Fecha:** Noviembre de 2026
 
-> **Resumen.** La base de datos de BE, leída del mismo archivo con el que se crean las migraciones: 163 tablas, 1.490 columnas y 326 claves foráneas, todas dibujadas. De lo macro a lo micro: por qué el modelo guarda la historia de la persona, cómo se relacionan sus módulos y cada tabla con sus campos.
+> **Resumen.** La base de datos de BE, leída del mismo archivo con el que se crean las migraciones: 184 tablas, 1.671 columnas y 364 claves foráneas, todas dibujadas. De lo macro a lo micro: por qué el modelo guarda la historia de la persona, cómo se relacionan sus módulos y cada tabla con sus campos.
 
 **Entregable:** 14 · DER · Diagrama entidad-relación  
 **Fecha:** Noviembre de 2026  
@@ -24,44 +24,44 @@ El modelo está hecho para que esa historia se pueda leer después. Un plan acti
 
 Los permisos son la condición legal para todo eso: un profesional no ve nada de una persona sin un vínculo por área y su consentimiento, y la base guarda la cadena de filas que lo prueba.
 
-- **163** tablas en trece módulos
-- **326** relaciones, todas dibujadas
+- **184** tablas en trece módulos
+- **364** relaciones, todas dibujadas
 - **0** borrados en cascada
-- **102** migraciones del esquema
+- **131** migraciones del esquema
 
 *Fuente: El esquema de la base, prisma/schema.prisma, y sus migraciones. Se recuentan con el procedimiento del anexo C.*
 
-![Figura 1: Los trece módulos, en cuatro franjas, con el color que llevan en las láminas. Todo cuelga de una cuenta: **123 de las 181 claves que cruzan de un módulo a otro llegan a Identidad y acceso.**](pendiente)
+![Figura 1: Los trece módulos, en cuatro franjas, con el color que llevan en las láminas. Todo cuelga de una cuenta: **141 de las 203 claves que cruzan de un módulo a otro llegan a Identidad y acceso.**](pendiente)
 
 > **Texto de la figura:**
 > - La cuenta y la seguridad
 > - 01. Identidad y acceso
-> - **14** tablas
+> - **16** tablas
 > - 02. Administración, derechos y auditoría
 > - **16** tablas
 > - La relación con la persona
 > - 03. Profesionales, vínculos y consentimiento
-> - **14** tablas
+> - **16** tablas
 > - 04. Proceso de acompañamiento
-> - **6** tablas
-> - 11. Lo que se comparte entre áreas
 > - **8** tablas
+> - 11. Lo que se comparte entre áreas
+> - **9** tablas
 > - 10. Formularios y hábitos
-> - **12** tablas
+> - **13** tablas
 > - Las tres áreas
 > - 05. Nutrición
 > - **16** tablas
 > - 06. Recetas, fotos y registro de comidas
-> - **13** tablas
-> - 08. Entrenamiento
 > - **18** tablas
+> - 08. Entrenamiento
+> - **21** tablas
 > - 07. Antropometría
-> - **11** tablas
+> - **13** tablas
 > - Lo que las sostiene
 > - 09. Catálogos e importación
 > - **16** tablas
 > - 12. Herramientas del profesional
-> - **14** tablas
+> - **17** tablas
 > - 13. Novedades y avisos
 > - **5** tablas
 
@@ -122,11 +122,11 @@ El para qué es leer a la persona en el tiempo. Como cada registro apunta a la v
 > **Texto de la figura:**
 > - Nada se borra en cascada
 > - Todas las claves foráneas son restrictivas: no se puede borrar una fila de la que dependen otras. Cerrar una cuenta suprime lo que corresponde, con fundamento, y deja constancia en `registro_de_supresion`.
-> - 28. Cadenas dentro de una tabla
+> - 31. Cadenas dentro de una tabla
 > - Relaciones de una tabla consigo misma: versiones que apuntan a su predecesora y correcciones que apuntan a la previa.
-> - 108. Los estados tienen nombre
+> - 121. Los estados tienen nombre
 > - Estados y tipos son conjuntos cerrados de valores, nunca un verdadero o falso (anexo B). Las transiciones las controla el dominio y, en las máquinas centrales (planes, sesiones, vínculos, consentimientos y procesos), también la base.
-> - 177. Lo estructurado, en JSON validado
+> - 205. Lo estructurado, en JSON validado
 > - El contenido de un plan, una respuesta o una estimación tiene forma de árbol: va en columnas `jsonb`, con un esquema estricto que se valida antes de escribir (ver «Los contenidos JSONB»).
 
 # 3. Dónde se cumplen las reglas
@@ -145,7 +145,7 @@ El para qué es leer a la persona en el tiempo. Como cada registro apunta a la v
 
 ## 3.1 Los contenidos JSONB: dónde se validan y cómo se versionan
 
-Las 177 columnas `jsonb` guardan lo que tiene forma de árbol: la estructura de un plan, las respuestas de un formulario, la configuración de un gráfico guardado, una estimación de fuerza o la procedencia de cada fila. Se validan antes de escribir y la base controla su forma; se versionan de dos maneras: por la fila o por una marca adentro del contenido.
+Las 205 columnas `jsonb` guardan lo que tiene forma de árbol: la estructura de un plan, las respuestas de un formulario, la configuración de un gráfico guardado, una estimación de fuerza o la procedencia de cada fila. Se validan antes de escribir y la base controla su forma; se versionan de dos maneras: por la fila o por una marca adentro del contenido.
 
 **Tabla 3.** Dónde se valida un contenido JSONB y cómo se sabe con qué forma se escribió.
 
@@ -155,7 +155,7 @@ Las 177 columnas `jsonb` guardan lo que tiene forma de árbol: la estructura de 
 | Un gráfico guardado (`vista_de_analisis.configuracion`) | `ConfiguracionDeAnalisisSchema` (`contratos-analisis.ts`), estricto; la de los indicadores del resumen, `ConfiguracionDeIndicadoresSchema`. | `CHECK (jsonb_typeof("configuracion") = 'object')`. | **Por una marca adentro:** `schemaVersion: 1`. Al leerla, `vistas.service.ts` la vuelve a validar con el esquema de su uso antes de responder. |
 | La estimación de fuerza (`serie_observada.estimacion`) | `MetodoDeLaEstimacionSchema` (`contratos-fuerza.ts`): la especificación, su versión y el método. | En cada observación, un `CHECK` exige carga en kg o lb, repeticiones, RIR dentro de lo estimable (hasta 12 repeticiones equivalentes) y la estimación como objeto. | **Por una marca adentro:** `BE-E1RM`, versión 1, `EPLEY_V1`. Si el método cambia, una estimación vieja sigue diciendo con qué se calculó. |
 | Los hábitos de la persona (`habitos_de_la_persona.contenido`) | El pedido se valida con `RegistrarHabitosRequestSchema` (`contratos-habitos-de-la-persona.ts`), y la API escribe `{ format: 2, answers: […] }`. | Un `CHECK` exige un objeto con `format` igual a 2 y una lista de respuestas. | **Por una marca adentro:** `format: 2`. Los formularios usan la misma marca, y al leer, la API distingue el formato por ella. |
-| La procedencia de una fila (`procedencia`) | La arma la API (`procedenciaDe`): la fuente, la superficie (app o website), la operación, el caso de uso y el pedido. | Obligatoria en las 113 tablas que la guardan; en 49 de ellas, además, `CHECK (jsonb_typeof("procedencia") = 'object')`. | Se escribe con la fila. En las tablas de solo agregar queda fija; en las que se actualizan, como una vista guardada, describe la última escritura. |
+| La procedencia de una fila (`procedencia`) | La arma la API (`procedenciaDe`): la fuente, la superficie (app o website), la operación, el caso de uso y el pedido. | Obligatoria en las 129 tablas que la guardan; en 60 de ellas, además, `CHECK (jsonb_typeof("procedencia") = 'object')`. | Se escribe con la fila. En las tablas de solo agregar queda fija; en las que se actualizan, como una vista guardada, describe la última escritura. |
 
 # 4. Cómo se relacionan los módulos
 
@@ -163,23 +163,23 @@ Las 177 columnas `jsonb` guardan lo que tiene forma de árbol: la estructura de 
 
 | De \ A | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 | 10 | 11 | 12 | 13 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 01 Identidad y acceso | **20** | · | 1 | · | · | · | · | · | · | · | · | · | · |
+| 01 Identidad y acceso | **23** | · | 1 | · | · | · | · | · | · | · | · | · | · |
 | 02 Administración, derechos y auditoría | 18 | **1** | 3 | · | · | · | · | · | · | · | · | · | · |
-| 03 Profesionales, vínculos y consentimiento | 17 | · | **13** | · | · | · | · | · | · | · | · | · | · |
-| 04 Proceso de acompañamiento | 5 | · | · | **5** | 4 | · | · | 5 | · | · | · | · | · |
+| 03 Profesionales, vínculos y consentimiento | 19 | · | **14** | · | · | 1 | · | · | · | · | · | · | · |
+| 04 Proceso de acompañamiento | 8 | · | · | **6** | 5 | · | · | 6 | · | · | · | · | · |
 | 05 Nutrición | 7 | · | · | 2 | **19** | 1 | 1 | · | · | 2 | · | · | · |
-| 06 Recetas, fotos y registro de comidas | 5 | · | · | · | 3 | **16** | · | · | · | · | · | · | · |
-| 07 Antropometría | 7 | · | · | · | · | · | **15** | · | · | · | · | · | · |
-| 08 Entrenamiento | 13 | · | · | 2 | · | · | · | **23** | · | 2 | · | · | · |
+| 06 Recetas, fotos y registro de comidas | 7 | · | · | · | 3 | **21** | · | · | · | · | · | · | · |
+| 07 Antropometría | 8 | · | · | · | · | 1 | **16** | · | · | · | · | · | · |
+| 08 Entrenamiento | 16 | · | · | 2 | · | · | · | **26** | · | 2 | · | · | · |
 | 09 Catálogos e importación | 11 | · | · | · | 11 | 1 | · | 7 | **5** | · | · | · | · |
-| 10 Formularios y hábitos | 10 | · | 3 | · | 1 | · | · | 1 | · | **13** | · | · | · |
-| 11 Lo que se comparte entre áreas | 11 | · | 4 | · | · | · | · | · | · | · | **7** | · | · |
-| 12 Herramientas del profesional | 15 | · | · | · | 2 | · | · | 2 | · | · | · | **5** | · |
+| 10 Formularios y hábitos | 11 | · | 3 | · | 1 | · | · | 1 | · | **13** | · | · | · |
+| 11 Lo que se comparte entre áreas | 14 | · | 4 | · | · | · | · | · | · | · | **8** | · | · |
+| 12 Herramientas del profesional | 18 | · | · | · | 2 | · | · | 2 | · | · | · | **6** | · |
 | 13 Novedades y avisos | 4 | · | · | · | · | · | · | · | · | · | · | · | **3** |
 
-*Figura 4: La matriz de módulos: las 326 claves foráneas del modelo, agrupadas por el módulo de cada extremo. Cuanto más oscura la casilla, más claves. En negrita, la diagonal: las relaciones internas de cada módulo.*
+*Figura 4: La matriz de módulos: las 364 claves foráneas del modelo, agrupadas por el módulo de cada extremo. Cuanto más oscura la casilla, más claves. En negrita, la diagonal: las relaciones internas de cada módulo.*
 
-Tres cosas se leen de un vistazo. La primera columna concentra casi todo: 123 claves llegan a Identidad y acceso desde los demás módulos, porque casi todo dato guarda quién es el profesional, quién es la persona o quién hizo el cambio. La segunda: Nutrición (05) y Entrenamiento (08) no se apuntan entre sí; se encuentran en el Proceso de acompañamiento (04), que apunta a las dos, y sobre la misma persona. La tercera: seis columnas quedan vacías. Administración, Antropometría, Catálogos, Lo que se comparte, Herramientas y Novedades se apoyan en los demás, pero ninguna tabla de otro módulo se apoya en ellos.
+Tres cosas se leen de un vistazo. La primera columna concentra casi todo: 141 claves llegan a Identidad y acceso desde los demás módulos, porque casi todo dato guarda quién es el profesional, quién es la persona o quién hizo el cambio. La segunda: Nutrición (05) y Entrenamiento (08) no se apuntan entre sí; se encuentran en el Proceso de acompañamiento (04), que apunta a las dos, y sobre la misma persona. La tercera: cinco columnas quedan vacías. Administración, Catálogos, Lo que se comparte, Herramientas y Novedades se apoyan en los demás, pero ninguna tabla de otro módulo se apoya en ellos.
 
 # 5. Un recorrido por la base
 
@@ -202,18 +202,22 @@ Cada paso deja filas, y lo que después se lee en la ficha de la persona, en los
 
 *La cuenta es la raíz del modelo: todo lo demás cuelga de una fila de identidad.*
 
-`identidad` tiene una fila por cuenta, de una persona o de un profesional, y casi nada más: un estado y su procedencia. El nombre vive en el perfil y el correo en el método de acceso. Por eso es tan estable, y por eso al módulo le llegan 123 de las 181 claves que cruzan de un módulo a otro.
+`identidad` tiene una fila por cuenta, de una persona o de un profesional, y casi nada más: un estado y su procedencia. El nombre vive en el perfil y el correo en el método de acceso. Por eso es tan estable, y por eso al módulo le llegan 141 de las 203 claves que cruzan de un módulo a otro.
 
 **El par «versión vigente / historia».** `perfil_propio` tiene muchas `version_de_perfil_propio` (`perfil_propio_id`) y, a la vez, apunta a una sola, la vigente (`version_efectiva_id`, cero o una). Son dos líneas entre las mismas tablas: una para la historia y otra para lo que vale hoy. El mismo par aparece en planes, objetivos y recetas.
 
 **Acceso y sesiones.** Un `metodo_de_acceso` tiene a lo sumo una `credencial_local`: la contraseña existe solo para el acceso por correo. Un método no se borra: retirarlo, o volver a asociar la misma cuenta de Google, agrega un `cambio_de_metodo_de_acceso`. Cada `sesion` acumula sus `reanudacion_de_sesion`, y cada reanudación apunta a la anterior (`predecesora_id`): si alguien reutiliza una vieja, la sesión se revoca.
 
+**La sesión de la app se renueva sola.** Cada `sesion` de la app acumula sus `renovacion_de_sesion`: una fila por renovación, con la huella del secreto nuevo (el secreto en sí vive solo en el almacenamiento seguro del teléfono), hasta cuándo vale el acceso y hasta cuándo se puede renovar. Cada renovación apunta a la anterior (`predecesora_id`) y la vigente es la que no tiene sucesora. Solo se agrega, y solo para una sesión activa de la app. Si reaparece un secreto ya reemplazado, es una copia: la sesión se revoca, igual que con las reanudaciones del website.
+
+**Los recorridos guiados.** `recorrido_guiado_visto` recuerda, por cuenta y por recorrido, si la persona lo vio o lo omitió. Es una preferencia de la pantalla, sin datos de salud.
+
 **Lo que la persona acepta.** Cada `acto_registrable` apunta a la `version_de_texto` exacta que leyó. Cuando la aceptación es de un área, apunta además al `alcance_de_vinculo` (módulo 03).
 
-- **14** tablas
-- **20** relaciones internas
+- **16** tablas
+- **23** relaciones internas
 - **1** claves hacia otros módulos
-- **123** claves que llegan de otros
+- **141** claves que llegan de otros
 
 ```mermaid
 erDiagram
@@ -237,6 +241,8 @@ erDiagram
     uuid perfil_propio_id FK
     integer numero
     text nombre_visible
+    SexoParaLosCalculos sexo
+    text telefono
     jsonb procedencia
     timestamptz_3 momento_de_registro
   }
@@ -349,6 +355,22 @@ erDiagram
     timestamptz_3 momento_de_primera_declaracion
     timestamptz_3 momento_de_ultima_declaracion
   }
+  renovacion_de_sesion {
+    uuid id PK
+    uuid sesion_id FK
+    uuid predecesora_id FK, UK
+    text huella UK
+    timestamptz_3 momento_de_registro
+    timestamptz_3 acceso_hasta
+    timestamptz_3 renovable_hasta
+  }
+  recorrido_guiado_visto {
+    uuid identidad_id PK, FK
+    text recorrido PK
+    EstadoDelRecorridoGuiado estado
+    jsonb procedencia
+    timestamptz_3 momento_de_actualizacion
+  }
   perfil_propio ||--|| identidad : "identidad_id"
   perfil_propio |o--o| version_de_perfil_propio : "version_efectiva_id"
   version_de_perfil_propio }|--|| perfil_propio : "perfil_propio_id"
@@ -370,6 +392,9 @@ erDiagram
   acto_registrable }|--|| version_de_texto : "version_de_texto_id"
   acto_registrable }o--o| alcance_de_vinculo : "alcance_de_vinculo_id"
   capacidad_de_cliente_declarada }|--|| identidad : "identidad_id"
+  renovacion_de_sesion }|--|| sesion : "sesion_id"
+  renovacion_de_sesion |o--o| renovacion_de_sesion : "predecesora_id"
+  recorrido_guiado_visto }|--|| identidad : "identidad_id"
 ```
 
 *Figuras 6 y 7: Identidad y acceso: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
@@ -380,7 +405,7 @@ erDiagram
 | --- | --- | --- | --- |
 | `identidad` | La cuenta de BE: una por persona o profesional, estable en el tiempo. Todo lo demás cuelga de acá. | 6 | 0 |
 | `perfil_propio` | El perfil de la cuenta. Apunta a la versión vigente; los cambios se guardan como versiones nuevas. | 5 | 2 |
-| `version_de_perfil_propio` | Cada versión del perfil propio (el nombre visible). Se agrega, nunca se edita. | 6 | 1 |
+| `version_de_perfil_propio` | Cada versión del perfil propio (el nombre visible). Se agrega, nunca se edita. | 8 | 1 |
 | `metodo_de_acceso` | Cómo entra una cuenta: con correo y contraseña o con Google. Un correo pertenece a una sola cuenta. | 8 | 1 |
 | `cambio_de_metodo_de_acceso` | Cada retiro de un método de acceso y cada vez que se vuelve a asociar. El método no se borra: solo se retira el de Google, y solo si la cuenta conserva su contraseña. | 7 | 2 |
 | `credencial_local` | La contraseña del acceso por correo, guardada solo como hash. Se suprime al cerrar la cuenta. | 3 | 1 |
@@ -392,18 +417,22 @@ erDiagram
 | `version_de_texto` | Los textos que la persona acepta (términos, privacidad, consentimientos), con su versión y su huella. | 9 | 1 |
 | `acto_registrable` | Cada aceptación de la persona: qué texto aceptó, cuándo, desde dónde y si después la revocó. | 17 | 3 |
 | `capacidad_de_cliente_declarada` | Qué capacidades declaró la versión de la app que usó una cuenta, para saber qué funciones puede ofrecerle. | 6 | 1 |
+| `renovacion_de_sesion` | La renovación de una sesión de la app. Cada renovación agrega una fila con la huella del secreto nuevo, que reemplaza al anterior; la vigente es la que no tiene sucesora. El secreto no se guarda en la base (el teléfono lo conserva en su almacenamiento seguro) y la fila de la sesión no cambia: lo que da cada renovación queda acá, con su acceso y su ventana. Solo se agrega, y solo para una sesión activa, personal y de la app. | 7 | 2 |
+| `recorrido_guiado_visto` | Los recorridos guiados que vio u omitió cada usuario: una fila por recorrido. Es una preferencia de la pantalla, sin datos de salud, y se recuerda por usuario (no por navegador). Sin fila, no lo vio. Mutable: volver a verlo y terminarlo cambia el estado; cada cambio queda en la auditoría. | 5 | 1 |
 
-![Figura 8: Identidad y acceso (1 de 6): `identidad`, `perfil_propio`, `version_de_perfil_propio`](pendiente)
+![Figura 8: Identidad y acceso (1 de 7): `identidad`, `perfil_propio`, `version_de_perfil_propio`](pendiente)
 
-![Figura 9: Identidad y acceso (2 de 6): `metodo_de_acceso`, `cambio_de_metodo_de_acceso`, `credencial_local`](pendiente)
+![Figura 9: Identidad y acceso (2 de 7): `metodo_de_acceso`, `cambio_de_metodo_de_acceso`, `credencial_local`](pendiente)
 
-![Figura 10: Identidad y acceso (3 de 6): `sesion`](pendiente)
+![Figura 10: Identidad y acceso (3 de 7): `sesion`](pendiente)
 
-![Figura 11: Identidad y acceso (4 de 6): `reanudacion_de_sesion`, `control_de_sesion`, `recuperacion_de_acceso`](pendiente)
+![Figura 11: Identidad y acceso (4 de 7): `reanudacion_de_sesion`, `control_de_sesion`, `recuperacion_de_acceso`](pendiente)
 
-![Figura 12: Identidad y acceso (5 de 6): `cambio_de_credencial`, `version_de_texto`](pendiente)
+![Figura 12: Identidad y acceso (5 de 7): `cambio_de_credencial`, `version_de_texto`](pendiente)
 
-![Figura 13: Identidad y acceso (6 de 6): `acto_registrable`, `capacidad_de_cliente_declarada`](pendiente)
+![Figura 13: Identidad y acceso (6 de 7): `acto_registrable`, `capacidad_de_cliente_declarada`](pendiente)
+
+![Figura 14: Identidad y acceso (7 de 7): `renovacion_de_sesion`, `recorrido_guiado_visto`](pendiente)
 
 # 02 · Administración, derechos y auditoría
 
@@ -644,7 +673,7 @@ erDiagram
   cambio_de_incidencia }|--|| identidad : "administrador_id"
 ```
 
-*Figuras 14 y 15: Administración, derechos y auditoría: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
+*Figuras 15 y 16: Administración, derechos y auditoría: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
 
 **Tabla 5.** Las tablas de Administración, derechos y auditoría, en el orden en que aparecen en las láminas.
 
@@ -667,23 +696,23 @@ erDiagram
 | `incidencia` | Una incidencia que reportó una persona o un profesional. La descripción y la categoría no cambian; el estado y quién la tiene a cargo cambian solo con un cambio registrado. | 10 | 2 |
 | `cambio_de_incidencia` | Cada cambio de estado de una incidencia: el motivo, la respuesta para quien la reportó y la cuenta de Administración que lo registró. Solo se agrega. | 10 | 2 |
 
-![Figura 16: Administración, derechos y auditoría (1 de 9): `rol_administrativo`, `codigo_de_incorporacion`](pendiente)
+![Figura 17: Administración, derechos y auditoría (1 de 9): `rol_administrativo`, `codigo_de_incorporacion`](pendiente)
 
-![Figura 17: Administración, derechos y auditoría (2 de 9): `factor_totp`, `codigo_de_recuperacion`](pendiente)
+![Figura 18: Administración, derechos y auditoría (2 de 9): `factor_totp`, `codigo_de_recuperacion`](pendiente)
 
-![Figura 18: Administración, derechos y auditoría (3 de 9): `segundo_factor_de_sesion`, `restablecimiento_de_segundo_factor`](pendiente)
+![Figura 19: Administración, derechos y auditoría (3 de 9): `segundo_factor_de_sesion`, `restablecimiento_de_segundo_factor`](pendiente)
 
-![Figura 19: Administración, derechos y auditoría (4 de 9): `pedido_de_derecho`, `exportacion_propia`](pendiente)
+![Figura 20: Administración, derechos y auditoría (4 de 9): `pedido_de_derecho`, `exportacion_propia`](pendiente)
 
-![Figura 20: Administración, derechos y auditoría (5 de 9): `decision_de_acceso`](pendiente)
+![Figura 21: Administración, derechos y auditoría (5 de 9): `decision_de_acceso`](pendiente)
 
-![Figura 21: Administración, derechos y auditoría (6 de 9): `registro_de_auditoria`, `registro_de_idempotencia`](pendiente)
+![Figura 22: Administración, derechos y auditoría (6 de 9): `registro_de_auditoria`, `registro_de_idempotencia`](pendiente)
 
-![Figura 22: Administración, derechos y auditoría (7 de 9): `evento_de_dominio`, `solicitud_de_cierre_de_cuenta`, `registro_de_supresion`](pendiente)
+![Figura 23: Administración, derechos y auditoría (7 de 9): `evento_de_dominio`, `solicitud_de_cierre_de_cuenta`, `registro_de_supresion`](pendiente)
 
-![Figura 23: Administración, derechos y auditoría (8 de 9): `incidencia`](pendiente)
+![Figura 24: Administración, derechos y auditoría (8 de 9): `incidencia`](pendiente)
 
-![Figura 24: Administración, derechos y auditoría (9 de 9): `cambio_de_incidencia`](pendiente)
+![Figura 25: Administración, derechos y auditoría (9 de 9): `cambio_de_incidencia`](pendiente)
 
 # 03 · Profesionales, vínculos y consentimiento
 
@@ -697,9 +726,11 @@ erDiagram
 
 Del lado del profesional, `perfil_profesional`, `verificacion_profesional`, `habilitacion` y `evento_de_verificacion` guardan su alta por área, que hace Administración con fundamento. Esas tablas cuelgan de la cuenta, no entre sí.
 
-- **14** tablas
-- **13** relaciones internas
-- **17** claves hacia otros módulos
+**Pedir ser profesional.** Una cuenta que quiere entrar como profesional deja un `pedido_para_ser_profesional`: el nombre profesional, el tipo, la matrícula si es sanitario, las áreas y un comentario, con un certificado optativo que es un `medio` de la cuenta (módulo 06). Es lo pedido, no lo verificado. Cómo terminó es otra fila, la `resolucion_de_pedido_para_ser_profesional`, una sola por pedido: habilitado, no habilitado con su motivo, o reemplazado cuando la persona lo corrige. El perfil lo crea Administración al incorporarla.
+
+- **16** tablas
+- **14** relaciones internas
+- **20** claves hacia otros módulos
 - **11** claves que llegan de otros
 
 ```mermaid
@@ -885,6 +916,29 @@ erDiagram
     timestamptz_3 momento_de_ocurrencia
     timestamptz_3 momento_de_registro
   }
+  pedido_para_ser_profesional {
+    uuid id PK
+    uuid identidad_id FK
+    text nombre_profesional
+    TipoDePerfilProfesional tipo
+    text matricula_numero
+    text matricula_jurisdiccion
+    Alcance alcances
+    text comentario
+    jsonb procedencia
+    timestamptz_3 momento_de_ocurrencia
+    timestamptz_3 momento_de_registro
+    uuid certificado_medio_id FK
+  }
+  resolucion_de_pedido_para_ser_profesional {
+    uuid pedido_id PK, FK
+    TipoDeResolucionDePedidoParaSerProfesional tipo
+    uuid actor_id FK
+    text motivo
+    jsonb procedencia
+    timestamptz_3 momento_de_ocurrencia
+    timestamptz_3 momento_de_registro
+  }
   perfil_profesional ||--|| identidad : "identidad_id"
   cambio_de_nombre_profesional }|--|| identidad : "identidad_id"
   cambio_de_nombre_profesional }|--|| identidad : "administrador_id"
@@ -915,9 +969,13 @@ erDiagram
   evento_de_vinculo }o--o| alcance_de_vinculo : "alcance_de_vinculo_id"
   evento_de_vinculo }o--o| consentimiento : "consentimiento_id"
   evento_de_vinculo }o--o| version_de_consentimiento : "version_de_consentimiento_id"
+  pedido_para_ser_profesional }|--|| identidad : "identidad_id"
+  pedido_para_ser_profesional }o--o| medio : "certificado_medio_id"
+  resolucion_de_pedido_para_ser_profesional ||--|| pedido_para_ser_profesional : "pedido_id"
+  resolucion_de_pedido_para_ser_profesional }|--|| identidad : "actor_id"
 ```
 
-*Figuras 25 y 26: Profesionales, vínculos y consentimiento: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
+*Figuras 26 y 27: Profesionales, vínculos y consentimiento: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
 
 **Tabla 6.** Las tablas de Profesionales, vínculos y consentimiento, en el orden en que aparecen en las láminas.
 
@@ -937,24 +995,28 @@ erDiagram
 | `consentimiento` | El consentimiento de la persona para un área del vínculo y una finalidad. | 7 | 1 |
 | `version_de_consentimiento` | Cada decisión sobre un consentimiento (otorgar, revocar), con el texto aceptado y su huella. | 19 | 3 |
 | `evento_de_vinculo` | Los hechos del vínculo (solicitud, aceptación, pausa, finalización), con estado previo y posterior. | 17 | 6 |
+| `pedido_para_ser_profesional` | Lo que una cuenta pide para entrar como profesional: el nombre profesional, el tipo, la matrícula de un sanitario, las áreas y un comentario. Es lo pedido, no lo verificado: el perfil lo crea Administración al incorporarla. Solo se agrega; cómo terminó es su resolución, otra fila. Abierto quiere decir sin resolución, y hay uno solo por cuenta. | 12 | 2 |
+| `resolucion_de_pedido_para_ser_profesional` | Cómo terminó un pedido, una sola vez (la clave primaria es el pedido). Habilitado: el administrador que lo incorporó, en la misma transacción que el perfil. No habilitado: el administrador y el motivo que lee la cuenta. Reemplazado: la propia cuenta, al corregirlo. Solo se agrega. | 7 | 2 |
 
-![Figura 27: Profesionales, vínculos y consentimiento (1 de 9): `perfil_profesional`, `cambio_de_nombre_profesional`](pendiente)
+![Figura 28: Profesionales, vínculos y consentimiento (1 de 10): `perfil_profesional`, `cambio_de_nombre_profesional`](pendiente)
 
-![Figura 28: Profesionales, vínculos y consentimiento (2 de 9): `verificacion_profesional`, `habilitacion`](pendiente)
+![Figura 29: Profesionales, vínculos y consentimiento (2 de 10): `verificacion_profesional`, `habilitacion`](pendiente)
 
-![Figura 29: Profesionales, vínculos y consentimiento (3 de 9): `evento_de_verificacion`, `capacidad_profesional`, `invitacion_de_vinculo`](pendiente)
+![Figura 30: Profesionales, vínculos y consentimiento (3 de 10): `evento_de_verificacion`, `capacidad_profesional`, `invitacion_de_vinculo`](pendiente)
 
-![Figura 30: Profesionales, vínculos y consentimiento (4 de 9): `resolucion_de_invitacion`](pendiente)
+![Figura 31: Profesionales, vínculos y consentimiento (4 de 10): `resolucion_de_invitacion`](pendiente)
 
-![Figura 31: Profesionales, vínculos y consentimiento (5 de 9): `solicitud_de_vinculo`, `vinculo`](pendiente)
+![Figura 32: Profesionales, vínculos y consentimiento (5 de 10): `solicitud_de_vinculo`, `vinculo`](pendiente)
 
-![Figura 32: Profesionales, vínculos y consentimiento (6 de 9): `alcance_de_vinculo`](pendiente)
+![Figura 33: Profesionales, vínculos y consentimiento (6 de 10): `alcance_de_vinculo`](pendiente)
 
-![Figura 33: Profesionales, vínculos y consentimiento (7 de 9): `consentimiento`](pendiente)
+![Figura 34: Profesionales, vínculos y consentimiento (7 de 10): `consentimiento`](pendiente)
 
-![Figura 34: Profesionales, vínculos y consentimiento (8 de 9): `version_de_consentimiento`](pendiente)
+![Figura 35: Profesionales, vínculos y consentimiento (8 de 10): `version_de_consentimiento`](pendiente)
 
-![Figura 35: Profesionales, vínculos y consentimiento (9 de 9): `evento_de_vinculo`](pendiente)
+![Figura 36: Profesionales, vínculos y consentimiento (9 de 10): `evento_de_vinculo`](pendiente)
+
+![Figura 37: Profesionales, vínculos y consentimiento (10 de 10): `pedido_para_ser_profesional`, `resolucion_de_pedido_para_ser_profesional`](pendiente)
 
 # 04 · Proceso de acompañamiento
 
@@ -966,11 +1028,13 @@ erDiagram
 
 **Las notas propias del profesional.** `nota_propia` es lo que un profesional anota para sí sobre una persona, a veces anclado a un ejercicio del catálogo o a una comida. En BE solo la ve su autor; como es un dato sobre la persona, entra en la exportación de sus datos. Archivarla agrega un `archivo_de_nota_propia`, uno por nota: la nota no se borra.
 
-Es el módulo que une las áreas: 14 claves salen hacia otros módulos y 4 entran desde las revisiones. Sobre estos datos se calcula la TVCC-30, la tasa de ciclos de seguimiento cerrados en 30 días (`resultado_tvcc30`): de los ciclos que vencen en la ventana, cuántos tuvieron su revisión aplicada.
+**El informe de la revisión.** Mientras se escribe, el informe vive en un `borrador_de_informe_de_revision`: uno por profesional, persona y área, con un número de versión que evita que dos pantallas se pisen. Se borra al registrar la revisión o al descartarlo. Al registrar la revisión nace la `version_de_informe_de_revision` número 1, de solo agregar, que apunta a la `revision_nutricional` o a la `revision_de_entrenamiento` (a una y solo una). Corregir agrega la siguiente, encadenada a la anterior con su motivo; la vigente es la de número más alto. La versión guarda configuración, nunca datos de salud ni píxeles: qué gráficos, tomas y chequeos, la evidencia examinada y la instantánea de lo que mostraban los gráficos al registrarla, para que un informe que no se modifica muestre siempre lo que vio su autor.
 
-- **6** tablas
-- **5** relaciones internas
-- **14** claves hacia otros módulos
+Es el módulo que une las áreas: 19 claves salen hacia otros módulos y 4 entran desde las revisiones. Sobre estos datos se calcula la TVCC-30, la tasa de ciclos de seguimiento cerrados en 30 días (`resultado_tvcc30`): de los ciclos que vencen en la ventana, cuántos tuvieron su revisión aplicada.
+
+- **8** tablas
+- **6** relaciones internas
+- **19** claves hacia otros módulos
 - **4** claves que llegan de otros
 
 ```mermaid
@@ -1062,6 +1126,30 @@ erDiagram
     jsonb procedencia
     timestamptz_3 momento_de_registro
   }
+  borrador_de_informe_de_revision {
+    uuid id PK
+    uuid profesional_id FK
+    uuid asesorado_id FK
+    Alcance alcance
+    jsonb contenido
+    integer version
+    timestamptz_3 momento_de_registro
+    timestamptz_3 momento_de_actualizacion
+  }
+  version_de_informe_de_revision {
+    uuid id PK
+    uuid revision_nutricional_id FK
+    uuid revision_de_entrenamiento_id FK
+    integer numero
+    uuid predecesora_id FK, UK
+    jsonb contenido
+    jsonb evidencia_examinada
+    jsonb instantanea_de_graficos
+    text motivo
+    uuid autor_id FK
+    jsonb procedencia
+    timestamptz_3 momento_de_registro
+  }
   proceso_operativo }|--|| identidad : "profesional_id"
   proceso_operativo }|--|| identidad : "asesorado_id"
   proceso_operativo |o--o| version_de_plan_nutricional : "version_de_apertura_id"
@@ -1081,9 +1169,15 @@ erDiagram
   nota_propia }o--o| ejercicio_de_catalogo : "ejercicio_id"
   archivo_de_nota_propia ||--|| nota_propia : "nota_id"
   archivo_de_nota_propia }|--|| identidad : "profesional_id"
+  borrador_de_informe_de_revision }|--|| identidad : "profesional_id"
+  borrador_de_informe_de_revision }|--|| identidad : "asesorado_id"
+  version_de_informe_de_revision }o--o| revision_nutricional : "revision_nutricional_id"
+  version_de_informe_de_revision }o--o| revision_de_entrenamiento : "revision_de_entrenamiento_id"
+  version_de_informe_de_revision |o--o| version_de_informe_de_revision : "predecesora_id"
+  version_de_informe_de_revision }|--|| identidad : "autor_id"
 ```
 
-*Figura 36: Proceso de acompañamiento: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
+*Figura 38: Proceso de acompañamiento: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
 
 **Tabla 7.** Las tablas de Proceso de acompañamiento, en el orden en que aparecen en las láminas.
 
@@ -1095,16 +1189,20 @@ erDiagram
 | `resultado_tvcc30` | Cada cálculo de la TVCC-30, la tasa de ciclos de seguimiento cerrados en 30 días, con su universo, su ventana y su resultado completo. | 21 | 1 |
 | `nota_propia` | La nota que un profesional escribe para sí sobre una persona, opcionalmente anclada a un ejercicio o a una comida. En BE solo la ve su autor; como es un dato sobre la persona, entra en la exportación de sus datos. | 9 | 3 |
 | `archivo_de_nota_propia` | El archivo de una nota propia, una sola vez y por su autor. La nota no se borra: sigue en la historia. | 4 | 2 |
+| `borrador_de_informe_de_revision` | El borrador del informe de revisión: uno por profesional, persona y área, guardado solo mientras se escribe. Es trabajo en curso, no historia: se reescribe con su número de versión (que evita pisar un cambio ajeno) y se borra al registrar la revisión o al descartarlo. Lo registrado vive en `version_de_informe_de_revision`. | 8 | 2 |
+| `version_de_informe_de_revision` | Una versión del informe de una revisión, de solo agregar. La 1 nace al registrar la revisión; corregirla suma la siguiente, que remite a la anterior con su motivo. La vigente es la de número más alto. Guarda configuración (qué gráficos, tomas, chequeos y fechas), nunca datos ni píxeles, y la evidencia examinada, que se deriva de lo adjuntado y señalado. | 12 | 4 |
 
-![Figura 37: Proceso de acompañamiento (1 de 5): `proceso_operativo`](pendiente)
+![Figura 39: Proceso de acompañamiento (1 de 6): `proceso_operativo`](pendiente)
 
-![Figura 38: Proceso de acompañamiento (2 de 5): `evento_de_proceso`](pendiente)
+![Figura 40: Proceso de acompañamiento (2 de 6): `evento_de_proceso`](pendiente)
 
-![Figura 39: Proceso de acompañamiento (3 de 5): `proxima_revision`](pendiente)
+![Figura 41: Proceso de acompañamiento (3 de 6): `proxima_revision`](pendiente)
 
-![Figura 40: Proceso de acompañamiento (4 de 5): `resultado_tvcc30`](pendiente)
+![Figura 42: Proceso de acompañamiento (4 de 6): `resultado_tvcc30`](pendiente)
 
-![Figura 41: Proceso de acompañamiento (5 de 5): `nota_propia`, `archivo_de_nota_propia`](pendiente)
+![Figura 43: Proceso de acompañamiento (5 de 6): `nota_propia`, `archivo_de_nota_propia`](pendiente)
+
+![Figura 44: Proceso de acompañamiento (6 de 6): `borrador_de_informe_de_revision`, `version_de_informe_de_revision`](pendiente)
 
 # 05 · Nutrición
 
@@ -1123,7 +1221,7 @@ erDiagram
 - **16** tablas
 - **19** relaciones internas
 - **13** claves hacia otros módulos
-- **21** claves que llegan de otros
+- **22** claves que llegan de otros
 
 ```mermaid
 erDiagram
@@ -1264,6 +1362,7 @@ erDiagram
     jsonb procedencia
     timestamptz_3 momento_de_ocurrencia
     timestamptz_3 momento_de_registro
+    jsonb graficos_adjuntos
   }
   aplicacion_de_revision {
     uuid id PK
@@ -1343,7 +1442,7 @@ erDiagram
   calculo_del_objetivo_nutricional }o--o| evaluacion_antropometrica : "evaluacion_antropometrica_id"
 ```
 
-*Figura 42: Nutrición: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
+*Figura 45: Nutrición: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
 
 **Tabla 8.** Las tablas de Nutrición, en el orden en que aparecen en las láminas.
 
@@ -1360,25 +1459,27 @@ erDiagram
 | `rangos_de_plan_nutricional` | Los rangos de macronutrientes que el profesional indica en una versión del plan, por día tipo y por comida, en gramos y con el peso del que salieron. Se escriben en el borrador y, activada la versión, quedan fijos con ella. | 5 | 1 |
 | `ingesta_nutricional` | Cada comida que registra la persona: la del plan, otra opción o algo diferente. No toca lo indicado. | 22 | 3 |
 | `correccion_de_ingesta` | La corrección del profesional sobre una comida libre: una estimación con su declaración, en cadena. | 8 | 2 |
-| `revision_nutricional` | La revisión del profesional sobre un período: evidencia, interpretación, resultado y próxima acción. | 14 | 1 |
+| `revision_nutricional` | La revisión del profesional sobre un período: evidencia, interpretación, resultado y próxima acción. | 15 | 1 |
 | `aplicacion_de_revision` | Lo que se hizo con una revisión: seguir, ajustar el plan o cerrar el proceso. | 8 | 2 |
 | `evento_de_nutricion` | Los hechos del área de Nutrición, en orden, para reconstruir la historia. | 13 | 0 |
 | `cita_de_respuesta_en_evaluacion_nutricional` | Una respuesta de formulario citada en una evaluación de Nutrición: es una referencia, no una copia, y fija la versión vigente al citar. | 7 | 3 |
 | `calculo_del_objetivo_nutricional` | Con qué se escribió una versión del objetivo: la toma de Antropometría o los datos a mano, los valores usados, el método y sus parámetros. Solo se agrega. | 8 | 2 |
 
-![Figura 43: Nutrición (1 de 7): `elemento_de_catalogo_nutricional`, `version_de_elemento_nutricional`, `evaluacion_nutricional`, `objetivo_nutricional`](pendiente)
+![Figura 46: Nutrición (1 de 8): `elemento_de_catalogo_nutricional`, `version_de_elemento_nutricional`, `evaluacion_nutricional`, `objetivo_nutricional`](pendiente)
 
-![Figura 44: Nutrición (2 de 7): `version_de_objetivo_nutricional`, `plan_nutricional`](pendiente)
+![Figura 47: Nutrición (2 de 8): `version_de_objetivo_nutricional`, `plan_nutricional`](pendiente)
 
-![Figura 45: Nutrición (3 de 7): `version_de_plan_nutricional`](pendiente)
+![Figura 48: Nutrición (3 de 8): `version_de_plan_nutricional`](pendiente)
 
-![Figura 46: Nutrición (4 de 7): `instantanea_de_plan_nutricional`, `rangos_de_plan_nutricional`](pendiente)
+![Figura 49: Nutrición (4 de 8): `instantanea_de_plan_nutricional`, `rangos_de_plan_nutricional`](pendiente)
 
-![Figura 47: Nutrición (5 de 7): `ingesta_nutricional`](pendiente)
+![Figura 50: Nutrición (5 de 8): `ingesta_nutricional`](pendiente)
 
-![Figura 48: Nutrición (6 de 7): `correccion_de_ingesta`, `revision_nutricional`](pendiente)
+![Figura 51: Nutrición (6 de 8): `correccion_de_ingesta`, `revision_nutricional`](pendiente)
 
-![Figura 49: Nutrición (7 de 7): `aplicacion_de_revision`, `evento_de_nutricion`](pendiente)
+![Figura 52: Nutrición (7 de 8): `aplicacion_de_revision`, `evento_de_nutricion`](pendiente)
+
+![Figura 53: Nutrición (8 de 8): `cita_de_respuesta_en_evaluacion_nutricional`, `calculo_del_objetivo_nutricional`](pendiente)
 
 # 06 · Recetas, fotos y registro de comidas
 
@@ -1392,10 +1493,16 @@ erDiagram
 
 **El Recetario de BE y las imágenes livianas.** Una `receta` sin profesional es del Recetario de BE, y la base lo garantiza al confirmar. `receta_del_recetario` dice si la sumó Administración desde una `propuesta_al_recetario` o si la sembró BE; `copia_de_receta_del_recetario`, de qué receta del recetario sale una receta propia, que reusa la misma imagen sin duplicarla. La propuesta de una receta con imagen guarda la versión del texto de la cesión que se aceptó, su huella y el momento; `decision_sobre_propuesta_al_recetario` es la decisión de Administración, una sola por propuesta. `variante_de_medio` guarda las dos medidas livianas de la imagen de una receta (la miniatura y la grande), armadas la primera vez que se piden, y `medio` suma un índice por `(propietario_id, sha256_original)` para guardar una sola copia por huella.
 
-- **13** tablas
-- **16** relaciones internas
-- **8** claves hacia otros módulos
-- **2** claves que llegan de otros
+**Para qué comidas sirve una receta.** `clasificacion_de_receta` guarda el tipo de comida de una receta (desayuno o merienda, almuerzo o cena, snack, postre, bebida o licuado; puede ser más de uno). Va aparte de la versión, que es de solo agregar y es el contenido de la receta: marcar el tipo no crea una versión nueva ni toca lo que ya la usa. Se reescribe, con quién y cuándo, y sin fila, o con la lista vacía, queda «Sin indicar».
+
+**Baja y vuelta de una receta del Recetario.** `disponibilidad_de_receta_del_recetario` agrega una fila por cada baja y cada vuelta; la vigente es la de número más alto y, sin ninguna, la receta se ofrece. Dada de baja, deja de ofrecerse a los profesionales, pero los planes y las copias que ya la usan la siguen mostrando: nada se borra.
+
+**Imágenes en WebP, con vuelta atrás.** Las imágenes se guardan en WebP. Cuando un medio de antes pasó de JPEG a WebP, `recodificacion_de_medio` deja el rastro (lo que estaba guardado, lo que quedó, quién lo hizo y cuándo), `original_de_medio` conserva al lado los bytes de antes y `reversion_de_recodificacion` registra la vuelta atrás. Cada medio se convierte y se deshace una sola vez, y las tres tablas solo agregan.
+
+- **18** tablas
+- **21** relaciones internas
+- **10** claves hacia otros módulos
+- **4** claves que llegan de otros
 
 ```mermaid
 erDiagram
@@ -1533,6 +1640,53 @@ erDiagram
     jsonb procedencia
     timestamptz_3 momento_de_registro
   }
+  recodificacion_de_medio {
+    uuid medio_id PK, FK
+    text tipo_anterior
+    integer bytes_anteriores
+    integer ancho_anterior
+    integer alto_anterior
+    text sha256_anterior
+    text tipo_nuevo
+    integer bytes_nuevos
+    integer ancho_nuevo
+    integer alto_nuevo
+    text sha256_nuevo
+    text operador
+    jsonb procedencia
+    timestamptz_3 momento_de_registro
+    text clave_del_original
+  }
+  original_de_medio {
+    uuid medio_id PK, FK
+    text tipo
+    integer bytes
+    text sha256
+    bytea contenido
+    timestamptz_3 momento_de_registro
+  }
+  reversion_de_recodificacion {
+    uuid medio_id PK, FK
+    text operador
+    jsonb procedencia
+    timestamptz_3 momento_de_registro
+  }
+  disponibilidad_de_receta_del_recetario {
+    uuid id PK
+    uuid receta_id FK
+    integer numero
+    DisponibilidadEnElRecetario estado
+    text motivo
+    uuid administrador_id FK
+    jsonb procedencia
+    timestamptz_3 momento_de_registro
+  }
+  clasificacion_de_receta {
+    uuid receta_id PK, FK
+    TipoDeComidaDeReceta tipos_de_comida
+    uuid autor_id FK
+    timestamptz_3 momento_de_actualizacion
+  }
   receta }o--o| identidad : "profesional_id"
   version_de_receta }|--|| receta : "receta_id"
   version_de_receta |o--o| version_de_receta : "predecesora_id"
@@ -1557,9 +1711,16 @@ erDiagram
   propuesta_al_recetario }o--o| medio : "medio_id"
   decision_sobre_propuesta_al_recetario ||--|| propuesta_al_recetario : "propuesta_id"
   decision_sobre_propuesta_al_recetario }|--|| identidad : "administrador_id"
+  recodificacion_de_medio ||--|| medio : "medio_id"
+  original_de_medio ||--|| recodificacion_de_medio : "medio_id"
+  reversion_de_recodificacion ||--|| recodificacion_de_medio : "medio_id"
+  disponibilidad_de_receta_del_recetario }|--|| receta_del_recetario : "receta_id"
+  disponibilidad_de_receta_del_recetario }|--|| identidad : "administrador_id"
+  clasificacion_de_receta ||--|| receta : "receta_id"
+  clasificacion_de_receta }o--o| identidad : "autor_id"
 ```
 
-*Figura 50: Recetas, fotos y registro de comidas: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
+*Figura 54: Recetas, fotos y registro de comidas: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
 
 **Tabla 9.** Las tablas de Recetas, fotos y registro de comidas, en el orden en que aparecen en las láminas.
 
@@ -1578,14 +1739,29 @@ erDiagram
 | `copia_de_receta_del_recetario` | De qué receta del recetario sale una receta propia. La copia reusa la misma imagen, sin duplicarla. Solo se agrega. | 4 | 2 |
 | `propuesta_al_recetario` | Un profesional ofrece una versión de una receta suya. Con imagen, la cesión está completa; sin imagen, no hay cesión. Solo se agrega. | 10 | 4 |
 | `decision_sobre_propuesta_al_recetario` | Lo que decide Administración. Sumada, con la receta ya en el recetario; rechazada, sin ella. Solo se agrega. | 6 | 2 |
+| `recodificacion_de_medio` | El rastro de una imagen que pasó de JPEG a WebP: lo que estaba guardado (tipo, bytes, medidas y SHA-256) y lo que quedó, quién corrió la conversión y cuándo. Es lo único que deja reescribir los bytes de `contenido_de_medio`, una sola vez por medio (la clave es el medio) y solo con estos mismos valores (disparadores). Solo se agrega. | 15 | 1 |
+| `original_de_medio` | Los bytes que estaban guardados antes de convertir una imagen, al lado, con la clave «original/<medio>»: así la conversión se puede deshacer. Entra solo si es exactamente lo de antes (la base calcula el SHA-256); no se reescribe; se borra al suprimir el medio o al deshacer, cuando sus bytes ya volvieron a su lugar (disparadores). | 6 | 1 |
+| `reversion_de_recodificacion` | Deshacer una conversión: lo guardado vuelve de WebP a lo de antes, con el original que quedó al lado. Una vez por medio, de solo agregar; la base deja la vuelta solo con esta fila y comprueba al confirmar que el medio y sus bytes volvieron los dos. Un medio deshecho no se vuelve a convertir. | 4 | 1 |
+| `disponibilidad_de_receta_del_recetario` | Cada baja y cada vuelta de una receta del Recetario de BE, por adición: la vigente es la de mayor `numero`; sin ninguna, se ofrece. Dada de baja, no se ofrece a los profesionales (ni en la lista, ni en la búsqueda, ni para copiar), pero los planes, las opciones y las copias que ya la usan la siguen mostrando: nada se borra. La decide un administrador con su rol vigente; cada cambio alterna con el anterior (disparador). | 8 | 2 |
+| `clasificacion_de_receta` | Para qué comidas sirve una receta: una clasificación de la receta, no su contenido. Por eso va aparte de la versión (que es de solo agregar) y se reescribe: no hace falta una versión nueva para marcar «Snack». Sin fila, o con la lista vacía, queda «Sin indicar». La del Recetario de BE la siembra BE; la de una receta propia, el profesional desde el editor; una copia del recetario nace con la de su origen. | 4 | 2 |
 
-![Figura 51: Recetas, fotos y registro de comidas (1 de 4): `receta`](pendiente)
+![Figura 55: Recetas, fotos y registro de comidas (1 de 9): `receta`](pendiente)
 
-![Figura 52: Recetas, fotos y registro de comidas (2 de 4): `version_de_receta`, `asociacion_de_imagen_de_receta`](pendiente)
+![Figura 56: Recetas, fotos y registro de comidas (2 de 9): `version_de_receta`, `asociacion_de_imagen_de_receta`](pendiente)
 
-![Figura 53: Recetas, fotos y registro de comidas (3 de 4): `medio`, `contenido_de_medio`](pendiente)
+![Figura 57: Recetas, fotos y registro de comidas (3 de 9): `medio`, `contenido_de_medio`](pendiente)
 
-![Figura 54: Recetas, fotos y registro de comidas (4 de 4): `evidencia_visual_de_ingesta`, `anulacion_de_ingesta`, `rectificacion_de_cantidades`](pendiente)
+![Figura 58: Recetas, fotos y registro de comidas (4 de 9): `evidencia_visual_de_ingesta`, `anulacion_de_ingesta`, `rectificacion_de_cantidades`](pendiente)
+
+![Figura 59: Recetas, fotos y registro de comidas (5 de 9): `variante_de_medio`, `receta_del_recetario`](pendiente)
+
+![Figura 60: Recetas, fotos y registro de comidas (6 de 9): `copia_de_receta_del_recetario`, `propuesta_al_recetario`](pendiente)
+
+![Figura 61: Recetas, fotos y registro de comidas (7 de 9): `decision_sobre_propuesta_al_recetario`, `recodificacion_de_medio`](pendiente)
+
+![Figura 62: Recetas, fotos y registro de comidas (8 de 9): `original_de_medio`, `reversion_de_recodificacion`](pendiente)
+
+![Figura 63: Recetas, fotos y registro de comidas (9 de 9): `disponibilidad_de_receta_del_recetario`, `clasificacion_de_receta`](pendiente)
 
 # 07 · Antropometría
 
@@ -1599,9 +1775,11 @@ erDiagram
 
 **Kerr (1988) y los métodos de la toma.** El fraccionamiento de Kerr en cinco masas no suma tablas: son seis métodos del catálogo, filas de `especificacion_antropometrica` con su versión 1 en `version_de_especificacion_antropometrica`. Sus mediciones viven en el catálogo de mediciones del dominio, no en una versión nueva del protocolo, para no cortar la comparabilidad de las tomas anteriores. Los métodos habituales de cada profesional se leen de las corridas de cálculo de su última toma: no se guardan aparte.
 
-- **11** tablas
-- **15** relaciones internas
-- **7** claves hacia otros módulos
+**Los chequeos con fotos.** `chequeo_corporal` es un chequeo de la persona: una fecha y de una a tres fotos, una por pose (frente, perfil y espalda). Cada `foto_de_chequeo` es un `medio` privado de la persona (módulo 06). Borrar una foto suprime su medio y deja la fila con su momento de supresión; borrar un chequeo hace lo mismo con todas sus fotos y con él. Así, un informe que citó una foto puede decir «foto retirada». Quién las ve lo decide `autorizacion_de_fotos_de_chequeo` (módulo 11).
+
+- **13** tablas
+- **16** relaciones internas
+- **9** claves hacia otros módulos
 - **1** claves que llegan de otros
 
 ```mermaid
@@ -1721,6 +1899,22 @@ erDiagram
     timestamptz_3 momento_de_ocurrencia
     timestamptz_3 momento_de_registro
   }
+  chequeo_corporal {
+    uuid id PK
+    uuid asesorado_id FK
+    date fecha
+    jsonb procedencia
+    timestamptz_3 momento_de_registro
+    timestamptz_3 momento_de_supresion
+  }
+  foto_de_chequeo {
+    uuid id PK
+    uuid chequeo_id FK
+    PoseDeChequeo pose
+    uuid medio_id FK, UK
+    timestamptz_3 momento_de_registro
+    timestamptz_3 momento_de_supresion
+  }
   version_de_especificacion_antropometrica }|--|| especificacion_antropometrica : "especificacion_id"
   version_de_especificacion_antropometrica |o--o| version_de_especificacion_antropometrica : "predecesora_id"
   retiro_de_especificacion ||--|| especificacion_antropometrica : "especificacion_id"
@@ -1743,9 +1937,12 @@ erDiagram
   referencia_de_calculo }|--|| identidad : "profesional_id"
   referencia_de_calculo }|--|| ejecucion_de_calculo : "ejecucion_id"
   referencia_de_calculo |o--o| referencia_de_calculo : "predecesora_id"
+  chequeo_corporal }|--|| identidad : "asesorado_id"
+  foto_de_chequeo }|--|| chequeo_corporal : "chequeo_id"
+  foto_de_chequeo ||--|| medio : "medio_id"
 ```
 
-*Figura 55: Antropometría: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
+*Figura 64: Antropometría: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
 
 **Tabla 10.** Las tablas de Antropometría, en el orden en que aparecen en las láminas.
 
@@ -1762,20 +1959,24 @@ erDiagram
 | `entrada_de_calculo` | Cada medición que usó un cálculo, declarada en forma explícita, con su valor y unidad. | 5 | 2 |
 | `referencia_de_calculo` | El cálculo que el profesional adopta como referencia. Cambiarla crea una fila nueva. | 11 | 4 |
 | `evento_de_antropometria` | Los hechos del área de Antropometría, en orden. | 9 | 0 |
+| `chequeo_corporal` | Un chequeo de la persona: una fecha y de una a tres fotos, una por pose. Solo se agrega; borrarlo deja la fila con su momento de supresión (después de suprimir todas sus fotos) para que quien lo citó sepa que se retiró. | 6 | 1 |
+| `foto_de_chequeo` | Una foto de un chequeo: un medio de finalidad «foto de chequeo» del mismo dueño. Borrarla suprime el medio (se borran sus bytes) y deja esta fila con su momento de supresión: una revisión que la citó dice «foto retirada». No se elimina ni se reescribe (disparador). | 6 | 2 |
 
-![Figura 56: Antropometría (1 de 7): `especificacion_antropometrica`, `version_de_especificacion_antropometrica`, `retiro_de_especificacion`](pendiente)
+![Figura 65: Antropometría (1 de 8): `especificacion_antropometrica`, `version_de_especificacion_antropometrica`, `retiro_de_especificacion`](pendiente)
 
-![Figura 57: Antropometría (2 de 7): `evaluacion_antropometrica`](pendiente)
+![Figura 66: Antropometría (2 de 8): `evaluacion_antropometrica`](pendiente)
 
-![Figura 58: Antropometría (3 de 7): `medicion_antropometrica`](pendiente)
+![Figura 67: Antropometría (3 de 8): `medicion_antropometrica`](pendiente)
 
-![Figura 59: Antropometría (4 de 7): `correccion_de_medicion`, `anulacion_de_medicion`](pendiente)
+![Figura 68: Antropometría (4 de 8): `correccion_de_medicion`, `anulacion_de_medicion`](pendiente)
 
-![Figura 60: Antropometría (5 de 7): `ejecucion_de_calculo`](pendiente)
+![Figura 69: Antropometría (5 de 8): `ejecucion_de_calculo`](pendiente)
 
-![Figura 61: Antropometría (6 de 7): `entrada_de_calculo`, `referencia_de_calculo`](pendiente)
+![Figura 70: Antropometría (6 de 8): `entrada_de_calculo`, `referencia_de_calculo`](pendiente)
 
-![Figura 62: Antropometría (7 de 7): `evento_de_antropometria`](pendiente)
+![Figura 71: Antropometría (7 de 8): `evento_de_antropometria`](pendiente)
+
+![Figura 72: Antropometría (8 de 8): `chequeo_corporal`, `foto_de_chequeo`](pendiente)
 
 # 08 · Entrenamiento
 
@@ -1789,10 +1990,16 @@ erDiagram
 
 **La notación del esfuerzo.** El contenido de `version_de_plan_de_entrenamiento` puede declarar que el plan se escribe en RPE, y se congela con la instantánea al activar. Lo guardado en cada serie es siempre el RIR, así que cambiar la notación nunca reescribe la historia. Las series de calentamiento y los bloques dentro de la sesión también viven en ese contenido.
 
-- **18** tablas
-- **23** relaciones internas
-- **17** claves hacia otros módulos
-- **15** claves que llegan de otros
+**La clasificación de los ejercicios.** `clasificacion_de_ejercicio` guarda, para los filtros de «Agregar ejercicios», el grupo muscular, el equipamiento, el patrón de movimiento y las articulaciones de cada ejercicio, todos optativos. Cambiarla suma una fila de número siguiente; la vigente es la más alta.
+
+**El 1RM de referencia.** `uno_rm_de_referencia` guarda el 1RM de una persona en un ejercicio, con el que BE calcula las cargas en % RM. Cada valor nuevo es una fila, con su origen (una calibración, un registro de la persona o un valor declarado), su fecha y su autor; el que usa BE es el más reciente. Cada profesional ve y suma lo propio con la persona.
+
+**El esfuerzo de la sesión.** `esfuerzo_de_sesion_de_entrenamiento` es uno a uno con la `ejecucion_de_entrenamiento`: lo que la persona respondió al terminar (la escala de Foster, de 0 a 10), aparte del RIR de cada serie. La sesión registrada no cambia.
+
+- **21** tablas
+- **26** relaciones internas
+- **20** claves hacia otros módulos
+- **16** claves que llegan de otros
 
 ```mermaid
 erDiagram
@@ -1965,6 +2172,7 @@ erDiagram
     jsonb procedencia
     timestamptz_3 momento_de_ocurrencia
     timestamptz_3 momento_de_registro
+    jsonb graficos_adjuntos
   }
   aplicacion_de_revision_de_entrenamiento {
     uuid id PK
@@ -2011,6 +2219,44 @@ erDiagram
     jsonb procedencia
     timestamptz_3 momento_de_registro
   }
+  clasificacion_de_ejercicio {
+    uuid id PK
+    uuid ejercicio_id FK
+    integer numero
+    GrupoMuscularDeEjercicio grupo_muscular
+    EquipamientoDeEjercicio equipamiento
+    PatronDeMovimiento patron
+    ArticulacionesDeEjercicio articulaciones
+    jsonb procedencia
+    timestamptz_3 momento_de_registro
+  }
+  uno_rm_de_referencia {
+    uuid id PK
+    uuid profesional_id FK
+    uuid asesorado_id FK
+    uuid ejercicio_id FK
+    OrigenDelUnoRM origen
+    double_precision valor
+    text unidad
+    date fecha_local
+    jsonb serie
+    jsonb metodo
+    text banda
+    jsonb registro
+    text nota
+    jsonb procedencia
+    timestamptz_3 momento_de_registro
+  }
+  esfuerzo_de_sesion_de_entrenamiento {
+    uuid id PK
+    uuid ejecucion_id FK, UK
+    uuid asesorado_id FK
+    integer valor
+    integer minutos
+    text origen_de_minutos
+    jsonb procedencia
+    timestamptz_3 momento_de_registro
+  }
   ejercicio_de_catalogo }o--o| identidad : "creado_por_id"
   version_de_ejercicio }|--|| ejercicio_de_catalogo : "ejercicio_id"
   version_de_ejercicio |o--o| version_de_ejercicio : "predecesora_id"
@@ -2051,9 +2297,15 @@ erDiagram
   serie_observada }|--|| identidad : "asesorado_id"
   serie_observada }|--|| ejercicio_de_catalogo : "ejercicio_id"
   serie_observada |o--o| serie_observada : "predecesora_id"
+  clasificacion_de_ejercicio }|--|| ejercicio_de_catalogo : "ejercicio_id"
+  uno_rm_de_referencia }|--|| identidad : "profesional_id"
+  uno_rm_de_referencia }|--|| identidad : "asesorado_id"
+  uno_rm_de_referencia }|--|| ejercicio_de_catalogo : "ejercicio_id"
+  esfuerzo_de_sesion_de_entrenamiento ||--|| ejecucion_de_entrenamiento : "ejecucion_id"
+  esfuerzo_de_sesion_de_entrenamiento }|--|| identidad : "asesorado_id"
 ```
 
-*Figuras 63 y 64: Entrenamiento: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
+*Figuras 73 y 74: Entrenamiento: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
 
 **Tabla 11.** Las tablas de Entrenamiento, en el orden en que aparecen en las láminas.
 
@@ -2065,6 +2317,8 @@ erDiagram
 | `cita_de_respuesta_en_evaluacion_de_entrenamiento` | Una respuesta de formulario citada como evidencia en una evaluación. Se cita, no se copia. | 7 | 3 |
 | `objetivo_de_entrenamiento` | El objetivo de entrenamiento de una persona con un profesional. Apunta a sus versiones. | 4 | 2 |
 | `version_de_objetivo_de_entrenamiento` | Cada versión del objetivo de entrenamiento, con su fundamento y su vigencia. | 12 | 4 |
+| `revision_de_entrenamiento` | La revisión del profesional sobre un período de entrenamiento. | 15 | 1 |
+| `aplicacion_de_revision_de_entrenamiento` | Lo que se hizo con una revisión de entrenamiento: seguir, ajustar, sustituir o cerrar. | 8 | 2 |
 | `plan_de_entrenamiento` | El plan de entrenamiento de una persona con un profesional. Apunta a la versión vigente. | 5 | 3 |
 | `version_de_plan_de_entrenamiento` | Cada versión del plan: bloques, sesiones y prescripciones. Una versión activada no se modifica. | 14 | 4 |
 | `instantanea_de_plan_de_entrenamiento` | Lo que se emitió al activar una versión, con su huella. La sesión registrada se lee contra esta instantánea, nunca contra un borrador ni contra el catálogo actual. | 5 | 1 |
@@ -2073,32 +2327,37 @@ erDiagram
 | `ejecucion_de_entrenamiento` | La sesión registrada y confirmada. Una sola por sesión planificada y por día, y no se edita. | 14 | 3 |
 | `correccion_de_ejecucion_de_entrenamiento` | La corrección de una sesión registrada, en cadena, con su autor real. | 8 | 3 |
 | `nota_de_ejecucion` | La nota que la persona deja en una sesión suya ya registrada, para su profesional. Va aparte de la sesión, que no cambia, y no se edita ni se borra. | 6 | 2 |
-| `revision_de_entrenamiento` | La revisión del profesional sobre un período de entrenamiento. | 14 | 1 |
-| `aplicacion_de_revision_de_entrenamiento` | Lo que se hizo con una revisión de entrenamiento: seguir, ajustar, sustituir o cerrar. | 8 | 2 |
 | `evento_de_entrenamiento` | Los hechos del área de Entrenamiento, en orden. | 13 | 0 |
 | `serie_observada` | Cada serie que el profesional observó en un ejercicio de la persona (carga, repeticiones y RIR), con la fuerza estimada por Epley guardada como hecho. Corregir o anular agrega una fila que sucede a la anterior. La persona no la recibe. | 18 | 4 |
+| `clasificacion_de_ejercicio` | La clasificación de un ejercicio, para los filtros de «Agregar ejercicios»: grupo muscular, equipamiento, patrón y articulaciones, cada dato opcional. Historia por adición, como las zonas: cambiarla es sumar una de número siguiente; la vigente es la más alta. Los ejercicios del catálogo base la reciben de la siembra. | 9 | 1 |
+| `uno_rm_de_referencia` | El 1RM de referencia de una persona en un ejercicio, con el que BE calcula las cargas en % RM. De solo agregar (ni UPDATE, ni DELETE, ni TRUNCATE): cada valor nuevo es una fila, con su origen, su fecha y su autor; el que usa BE es el más reciente. Puede salir de una calibración (la serie que vio el profesional y la cuenta de Epley), de un valor declarado a mano o de un registro de la persona que el profesional eligió usar. Cada profesional ve y suma lo propio con la persona. | 15 | 3 |
+| `esfuerzo_de_sesion_de_entrenamiento` | El esfuerzo de la sesión (escala de Foster, de 0 a 10) que la persona respondió al terminar, aparte del RIR de cada serie. Una fila por sesión registrada, de solo agregar: la ejecución registrada no cambia. `minutos` lleva su origen (el cronómetro de la sesión o lo escrito por la persona) o queda vacío si no los dio. | 8 | 2 |
 
-![Figura 65: Entrenamiento (1 de 11): `ejercicio_de_catalogo`, `version_de_ejercicio`](pendiente)
+![Figura 75: Entrenamiento (1 de 13): `ejercicio_de_catalogo`, `version_de_ejercicio`](pendiente)
 
-![Figura 66: Entrenamiento (2 de 11): `evaluacion_de_entrenamiento`, `cita_de_respuesta_en_evaluacion_de_entrenamiento`, `objetivo_de_entrenamiento`](pendiente)
+![Figura 76: Entrenamiento (2 de 13): `evaluacion_de_entrenamiento`, `cita_de_respuesta_en_evaluacion_de_entrenamiento`, `objetivo_de_entrenamiento`](pendiente)
 
-![Figura 67: Entrenamiento (3 de 11): `version_de_objetivo_de_entrenamiento`](pendiente)
+![Figura 77: Entrenamiento (3 de 13): `version_de_objetivo_de_entrenamiento`](pendiente)
 
-![Figura 68: Entrenamiento (4 de 11): `revision_de_entrenamiento`](pendiente)
+![Figura 78: Entrenamiento (4 de 13): `revision_de_entrenamiento`](pendiente)
 
-![Figura 69: Entrenamiento (5 de 11): `aplicacion_de_revision_de_entrenamiento`](pendiente)
+![Figura 79: Entrenamiento (5 de 13): `aplicacion_de_revision_de_entrenamiento`](pendiente)
 
-![Figura 70: Entrenamiento (6 de 11): `plan_de_entrenamiento`](pendiente)
+![Figura 80: Entrenamiento (6 de 13): `plan_de_entrenamiento`](pendiente)
 
-![Figura 71: Entrenamiento (7 de 11): `version_de_plan_de_entrenamiento`](pendiente)
+![Figura 81: Entrenamiento (7 de 13): `version_de_plan_de_entrenamiento`](pendiente)
 
-![Figura 72: Entrenamiento (8 de 11): `instantanea_de_plan_de_entrenamiento`, `borrador_de_ejecucion_de_entrenamiento`](pendiente)
+![Figura 82: Entrenamiento (8 de 13): `instantanea_de_plan_de_entrenamiento`, `borrador_de_ejecucion_de_entrenamiento`](pendiente)
 
-![Figura 73: Entrenamiento (9 de 11): `evento_de_tiempo_de_entrenamiento`, `ejecucion_de_entrenamiento`](pendiente)
+![Figura 83: Entrenamiento (9 de 13): `evento_de_tiempo_de_entrenamiento`, `ejecucion_de_entrenamiento`](pendiente)
 
-![Figura 74: Entrenamiento (10 de 11): `correccion_de_ejecucion_de_entrenamiento`, `nota_de_ejecucion`, `evento_de_entrenamiento`](pendiente)
+![Figura 84: Entrenamiento (10 de 13): `correccion_de_ejecucion_de_entrenamiento`, `nota_de_ejecucion`, `evento_de_entrenamiento`](pendiente)
 
-![Figura 75: Entrenamiento (11 de 11): `serie_observada`](pendiente)
+![Figura 85: Entrenamiento (11 de 13): `serie_observada`](pendiente)
+
+![Figura 86: Entrenamiento (12 de 13): `clasificacion_de_ejercicio`, `uno_rm_de_referencia`](pendiente)
+
+![Figura 87: Entrenamiento (13 de 13): `esfuerzo_de_sesion_de_entrenamiento`](pendiente)
 
 # 09 · Catálogos e importación
 
@@ -2309,7 +2568,7 @@ erDiagram
   revision_administrativa_de_alimento }|--|| identidad : "administrador_id"
 ```
 
-*Figura 76: Catálogos e importación: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
+*Figura 88: Catálogos e importación: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
 
 **Tabla 12.** Las tablas de Catálogos e importación, en el orden en que aparecen en las láminas.
 
@@ -2332,13 +2591,19 @@ erDiagram
 | `medidas_caseras_de_alimento` | Las medidas caseras de un alimento (la unidad, la cucharada, la taza y la porción), cada una con su equivalencia en gramos. Cada cambio es una versión nueva. | 7 | 2 |
 | `revision_administrativa_de_alimento` | Cada decisión de Administración sobre un alimento cargado a mano, contra la versión que vio: certificarlo con su fuente o marcar su equivalente verificado. La vigente es la de mayor número. | 10 | 4 |
 
-![Figura 77: Catálogos e importación (1 de 4): `candidato_de_importacion`, `resolucion_de_candidato`](pendiente)
+![Figura 89: Catálogos e importación (1 de 7): `candidato_de_importacion`, `resolucion_de_candidato`](pendiente)
 
-![Figura 78: Catálogos e importación (2 de 4): `item_externo_de_catalogo`, `nombre_alternativo_de_alimento`, `retiro_de_nombre_alternativo_de_alimento`](pendiente)
+![Figura 90: Catálogos e importación (2 de 7): `item_externo_de_catalogo`, `nombre_alternativo_de_alimento`, `retiro_de_nombre_alternativo_de_alimento`](pendiente)
 
-![Figura 79: Catálogos e importación (3 de 4): `nombre_alternativo_de_ejercicio`, `retiro_de_nombre_alternativo_de_ejercicio`, `asociacion_de_imagen_de_ejercicio`](pendiente)
+![Figura 91: Catálogos e importación (3 de 7): `nombre_alternativo_de_ejercicio`, `retiro_de_nombre_alternativo_de_ejercicio`, `asociacion_de_imagen_de_ejercicio`](pendiente)
 
-![Figura 80: Catálogos e importación (4 de 4): `zona_muscular`, `asignacion_de_zonas_de_ejercicio`, `zona_de_ejercicio`](pendiente)
+![Figura 92: Catálogos e importación (4 de 7): `zona_muscular`, `asignacion_de_zonas_de_ejercicio`, `zona_de_ejercicio`](pendiente)
+
+![Figura 93: Catálogos e importación (5 de 7): `grupo_de_alimento`, `alimento_compartido`](pendiente)
+
+![Figura 94: Catálogos e importación (6 de 7): `alimento_del_canon`, `medidas_caseras_de_alimento`](pendiente)
+
+![Figura 95: Catálogos e importación (7 de 7): `revision_administrativa_de_alimento`](pendiente)
 
 # 10 · Formularios y hábitos
 
@@ -2350,9 +2615,11 @@ erDiagram
 
 **La evaluación con formularios.** `vinculo_de_formulario_en_evaluacion` une un formulario que la persona respondió, entero, a una evaluación inicial de Nutrición o de Entrenamiento. Es una referencia, no una copia: la respuesta sigue siendo de la persona, y desvincular deja la marca de cuándo.
 
-- **12** tablas
+**El registro diario es de la persona.** `registro_diario` guarda los pasos, el peso declarado y las horas de sueño de una fecha, cada uno optativo y declarado por ella; no es de ningún área. Corregir un día agrega una versión, y la vigente es la de número más alto de esa persona y esa fecha. Lo ven los profesionales que reciben sus hábitos.
+
+- **13** tablas
 - **13** relaciones internas
-- **15** claves hacia otros módulos
+- **16** claves hacia otros módulos
 - **4** claves que llegan de otros
 
 ```mermaid
@@ -2489,6 +2756,19 @@ erDiagram
     timestamptz_3 vinculado_en
     timestamptz_3 desvinculado_en
   }
+  registro_diario {
+    uuid id PK
+    uuid asesorado_id FK
+    date fecha
+    integer version
+    integer pasos
+    numeric_5_2 peso_kg
+    numeric_4_2 horas_de_sueno
+    text nota
+    jsonb procedencia
+    timestamptz_3 momento_de_ocurrencia
+    timestamptz_3 momento_de_registro
+  }
   version_de_plantilla_de_formulario }|--|| plantilla_de_formulario : "plantilla_id"
   version_de_plantilla_de_formulario |o--o| version_de_plantilla_de_formulario : "predecesora_id"
   solicitud_de_formulario }|--|| identidad : "profesional_id"
@@ -2517,9 +2797,10 @@ erDiagram
   vinculo_de_formulario_en_evaluacion }o--o| evaluacion_de_entrenamiento : "evaluacion_de_entrenamiento_id"
   vinculo_de_formulario_en_evaluacion }|--|| respuesta_de_formulario : "respuesta_id"
   vinculo_de_formulario_en_evaluacion }o--o| rectificacion_de_respuesta_de_formulario : "rectificacion_id"
+  registro_diario }|--|| identidad : "asesorado_id"
 ```
 
-*Figura 81: Formularios y hábitos: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
+*Figura 96: Formularios y hábitos: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
 
 **Tabla 13.** Las tablas de Formularios y hábitos, en el orden en que aparecen en las láminas.
 
@@ -2537,18 +2818,21 @@ erDiagram
 | `destinatario_de_habitos` | Cada profesional que recibe los hábitos según una autorización. | 6 | 3 |
 | `pedido_de_acceso_a_habitos` | El pedido de un profesional para ver los hábitos de la persona. | 11 | 3 |
 | `vinculo_de_formulario_en_evaluacion` | Un formulario que la persona respondió, vinculado entero a una evaluación inicial de Nutrición o de Entrenamiento. Es una referencia, no una copia. | 8 | 4 |
+| `registro_diario` | El registro diario de la persona, que es de ella y no de un área: pasos, peso declarado y horas de sueño de una fecha, cada uno optativo y declarado por ella (el peso es el de su balanza, no el de una toma). Solo se agrega: corregir un día es una versión nueva, y la vigente es la de número más alto de esa persona y esa fecha. Lo ven los profesionales que reciben sus hábitos. Los límites, la fecha (nunca en el futuro) y la sucesión los exige la base. | 11 | 1 |
 
-![Figura 82: Formularios y hábitos (1 de 6): `plantilla_de_formulario`, `version_de_plantilla_de_formulario`](pendiente)
+![Figura 97: Formularios y hábitos (1 de 7): `plantilla_de_formulario`, `version_de_plantilla_de_formulario`](pendiente)
 
-![Figura 83: Formularios y hábitos (2 de 6): `solicitud_de_formulario`](pendiente)
+![Figura 98: Formularios y hábitos (2 de 7): `solicitud_de_formulario`](pendiente)
 
-![Figura 84: Formularios y hábitos (3 de 6): `propuesta_de_respuesta_de_formulario`, `respuesta_de_formulario`](pendiente)
+![Figura 99: Formularios y hábitos (3 de 7): `propuesta_de_respuesta_de_formulario`, `respuesta_de_formulario`](pendiente)
 
-![Figura 85: Formularios y hábitos (4 de 6): `rectificacion_de_respuesta_de_formulario`, `evento_de_formulario`](pendiente)
+![Figura 100: Formularios y hábitos (4 de 7): `rectificacion_de_respuesta_de_formulario`, `evento_de_formulario`](pendiente)
 
-![Figura 86: Formularios y hábitos (5 de 6): `habitos_de_la_persona`, `autorizacion_de_habitos`](pendiente)
+![Figura 101: Formularios y hábitos (5 de 7): `habitos_de_la_persona`, `autorizacion_de_habitos`](pendiente)
 
-![Figura 87: Formularios y hábitos (6 de 6): `destinatario_de_habitos`, `pedido_de_acceso_a_habitos`](pendiente)
+![Figura 102: Formularios y hábitos (6 de 7): `destinatario_de_habitos`, `pedido_de_acceso_a_habitos`](pendiente)
+
+![Figura 103: Formularios y hábitos (7 de 7): `vinculo_de_formulario_en_evaluacion`, `registro_diario`](pendiente)
 
 # 11 · Lo que se comparte entre áreas
 
@@ -2560,9 +2844,11 @@ erDiagram
 
 **La historia anterior.** `autorizacion_de_historia_anterior` es la decisión de la persona de que el profesional nuevo de un área vea lo que pasó antes en esa área, en solo lectura y sin las notas privadas. Cada cambio, también retirarla, es una versión encadenada a la anterior.
 
-- **8** tablas
-- **7** relaciones internas
-- **15** claves hacia otros módulos
+**Las fotos de chequeo tienen su permiso propio.** `autorizacion_de_fotos_de_chequeo` es la decisión de la persona de compartir sus fotos de chequeo con un profesional, aparte de todo lo demás que se comparte. Hay una por persona y por profesional, y cada cambio (darla o retirarla) es una fila que sucede a la anterior del mismo par. La activa guarda el texto aceptado con su huella. Siempre la da y la retira la persona, y solo a un profesional con quien tiene un vínculo.
+
+- **9** tablas
+- **8** relaciones internas
+- **18** claves hacia otros módulos
 - **0** claves que llegan de otros
 
 ```mermaid
@@ -2652,6 +2938,20 @@ erDiagram
     timestamptz_3 momento_de_ocurrencia
     timestamptz_3 momento_de_registro
   }
+  autorizacion_de_fotos_de_chequeo {
+    uuid id PK
+    uuid asesorado_id FK
+    uuid profesional_id FK
+    integer version
+    uuid predecesora_id FK, UK
+    EstadoDeAutorizacionDeFotos estado
+    text version_de_texto_id FK
+    text hash_del_texto
+    uuid actor_id
+    jsonb procedencia
+    timestamptz_3 momento_de_ocurrencia
+    timestamptz_3 momento_de_registro
+  }
   autorizacion_de_resumenes }|--|| identidad : "asesorado_id"
   autorizacion_de_resumenes |o--o| autorizacion_de_resumenes : "predecesora_id"
   autorizacion_de_resumenes }o--o| version_de_texto : "version_de_texto_id"
@@ -2674,9 +2974,13 @@ erDiagram
   autorizacion_de_historia_anterior }|--|| identidad : "profesional_id"
   autorizacion_de_historia_anterior }|--|| alcance_de_vinculo : "alcance_de_vinculo_id"
   autorizacion_de_historia_anterior |o--o| autorizacion_de_historia_anterior : "predecesora_id"
+  autorizacion_de_fotos_de_chequeo }|--|| identidad : "asesorado_id"
+  autorizacion_de_fotos_de_chequeo }|--|| identidad : "profesional_id"
+  autorizacion_de_fotos_de_chequeo |o--o| autorizacion_de_fotos_de_chequeo : "predecesora_id"
+  autorizacion_de_fotos_de_chequeo }o--o| version_de_texto : "version_de_texto_id"
 ```
 
-*Figura 88: Lo que se comparte entre áreas: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
+*Figura 104: Lo que se comparte entre áreas: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
 
 **Tabla 14.** Las tablas de Lo que se comparte entre áreas, en el orden en que aparecen en las láminas.
 
@@ -2690,28 +2994,33 @@ erDiagram
 | `destinatario_de_nota` | Los profesionales que recibieron una nota, fijados al escribirla. | 3 | 2 |
 | `referencia_de_nota` | Un recurso citado en una nota, por su identificador. Citarlo no da acceso. | 5 | 1 |
 | `autorizacion_de_historia_anterior` | La autorización de la persona para que el profesional nuevo de un área vea lo que pasó antes en esa área, en solo lectura y sin las notas privadas. Se puede retirar; cada cambio es una versión. | 14 | 4 |
+| `autorizacion_de_fotos_de_chequeo` | «Compartir mis fotos de chequeo con un profesional»: el permiso propio de las fotos, aparte de todo lo demás que se comparte, por persona y por profesional. Versionado: cada cambio (darlo o retirarlo) es una fila que sucede a la anterior del mismo par. La activa guarda el texto aceptado con su huella; la da y la retira siempre la persona, y solo a un profesional con quien tiene un vínculo. Solo se agrega. | 12 | 4 |
 
-![Figura 89: Lo que se comparte entre áreas (1 de 4): `autorizacion_de_resumenes`](pendiente)
+![Figura 105: Lo que se comparte entre áreas (1 de 5): `autorizacion_de_resumenes`](pendiente)
 
-![Figura 90: Lo que se comparte entre áreas (2 de 4): `texto_aceptado_de_resumenes`, `destinatario_de_resumenes`](pendiente)
+![Figura 106: Lo que se comparte entre áreas (2 de 5): `texto_aceptado_de_resumenes`, `destinatario_de_resumenes`](pendiente)
 
-![Figura 91: Lo que se comparte entre áreas (3 de 4): `pedido_de_acceso_a_plan`, `nota_de_coordinacion`](pendiente)
+![Figura 107: Lo que se comparte entre áreas (3 de 5): `pedido_de_acceso_a_plan`, `nota_de_coordinacion`](pendiente)
 
-![Figura 92: Lo que se comparte entre áreas (4 de 4): `destinatario_de_nota`, `referencia_de_nota`](pendiente)
+![Figura 108: Lo que se comparte entre áreas (4 de 5): `destinatario_de_nota`, `referencia_de_nota`](pendiente)
+
+![Figura 109: Lo que se comparte entre áreas (5 de 5): `autorizacion_de_historia_anterior`, `autorizacion_de_fotos_de_chequeo`](pendiente)
 
 # 12 · Herramientas del profesional
 
 *Lo que el profesional arma para trabajar más rápido, sin datos de ninguna persona.*
 
-Son moldes y elementos habituales: plantillas de planes (con versiones), ejercicios, alimentos, sesiones y comidas habituales, prescripciones y repartos de macronutrientes habituales, y las vistas de análisis que guarda para volver a mirar.
+Son moldes y elementos habituales: plantillas de planes (con versiones), Plantillas de BE, ejercicios, alimentos, sesiones y comidas habituales, prescripciones y repartos de macronutrientes habituales, y las vistas de análisis que guarda para volver a mirar.
 
 Hacia afuera, casi todas cuelgan solo de la cuenta del profesional. Las dos excepciones apuntan al catálogo: `ejercicio_habitual` al ejercicio y `alimento_habitual` al alimento. Ninguna tabla de este módulo apunta a una persona: aplicar un molde escribe valores en el borrador, como cualquier otro.
 
 **Plantillas sin persona y enfoques.** `preparacion_de_plantilla_de_entrenamiento` es el trabajo en curso de una plantilla, privado y sin persona, que se guarda solo; guardar la plantilla crea su versión nueva. `conjunto_de_graficos` es un enfoque (hasta seis gráficos con nombre) y `eleccion_de_conjunto_de_graficos`, el enfoque elegido para una persona o para uno de sus planes: guardan solo referencias, nunca datos de una persona.
 
-- **14** tablas
-- **5** relaciones internas
-- **19** claves hacia otros módulos
+**Las Plantillas de BE.** `plantilla_de_be` identifica cada plantilla por su clave estable; `version_de_plantilla_de_be` guarda su contenido (descripción, división, días, intensidad y fases con sus sesiones y ejercicios), y la vigente es la de número más alto; `decision_sobre_plantilla_de_be` guarda lo que decide Administración, ofrecerla o retirarla, y sin ninguna decisión se ofrece. Son datos de BE, sin persona: los planes que salen de una plantilla son de cada persona y no cambian.
+
+- **17** tablas
+- **6** relaciones internas
+- **22** claves hacia otros módulos
 - **0** claves que llegan de otros
 
 ```mermaid
@@ -2732,6 +3041,7 @@ erDiagram
     uuid plantilla_id FK
     integer numero
     jsonb estructura
+    jsonb planificacion
     CargasDePlantilla cargas
     jsonb origen
     uuid autor_id FK
@@ -2845,6 +3155,7 @@ erDiagram
     text nombre
     text descripcion
     jsonb estructura
+    jsonb planificacion
     CargasDePlantilla cargas
     integer version
     jsonb procedencia
@@ -2874,6 +3185,32 @@ erDiagram
     timestamptz_3 momento_de_registro
     timestamptz_3 momento_de_actualizacion
   }
+  decision_sobre_plantilla_de_be {
+    uuid id PK
+    text clave
+    EstadoDePlantillaDeBe estado
+    text motivo
+    uuid administrador_id FK
+    jsonb procedencia
+    timestamptz_3 momento_de_registro
+  }
+  plantilla_de_be {
+    text clave PK
+    uuid administrador_id FK
+    jsonb procedencia
+    timestamptz_3 momento_de_registro
+  }
+  version_de_plantilla_de_be {
+    uuid id PK
+    text clave FK
+    integer numero
+    text nombre
+    text nombre_normalizado
+    jsonb contenido
+    uuid administrador_id FK
+    jsonb procedencia
+    timestamptz_3 momento_de_registro
+  }
   plantilla_de_plan_de_entrenamiento }|--|| identidad : "profesional_id"
   version_de_plantilla_de_plan_de_entrenamiento }|--|| plantilla_de_plan_de_entrenamiento : "plantilla_id"
   version_de_plantilla_de_plan_de_entrenamiento }|--|| identidad : "autor_id"
@@ -2898,16 +3235,20 @@ erDiagram
   eleccion_de_conjunto_de_graficos }o--o| plan_de_entrenamiento : "plan_de_entrenamiento_id"
   eleccion_de_conjunto_de_graficos }o--o| plan_nutricional : "plan_nutricional_id"
   eleccion_de_conjunto_de_graficos }|--|| conjunto_de_graficos : "conjunto_id"
+  decision_sobre_plantilla_de_be }|--|| identidad : "administrador_id"
+  plantilla_de_be }o--o| identidad : "administrador_id"
+  version_de_plantilla_de_be }|--|| plantilla_de_be : "clave"
+  version_de_plantilla_de_be }o--o| identidad : "administrador_id"
 ```
 
-*Figuras 93 y 94: Herramientas del profesional: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
+*Figuras 110 y 111: Herramientas del profesional: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
 
 **Tabla 15.** Las tablas de Herramientas del profesional, en el orden en que aparecen en las láminas.
 
 | Tabla | Para qué | Campos | FK |
 | --- | --- | --- | --- |
 | `plantilla_de_plan_de_entrenamiento` | Un molde de plan de entrenamiento del profesional, sin datos de ninguna persona. | 9 | 1 |
-| `version_de_plantilla_de_plan_de_entrenamiento` | Cada versión de un molde de plan de entrenamiento. | 9 | 2 |
+| `version_de_plantilla_de_plan_de_entrenamiento` | Cada versión de un molde de plan de entrenamiento. | 10 | 2 |
 | `plantilla_de_plan_nutricional` | Un molde de plan de comidas del profesional, sin datos de ninguna persona. | 9 | 1 |
 | `version_de_plantilla_de_plan_nutricional` | Cada versión de un molde de plan de comidas. | 9 | 2 |
 | `ejercicio_habitual` | Un ejercicio que el profesional marcó como habitual, para tenerlo a mano. | 6 | 2 |
@@ -2917,17 +3258,26 @@ erDiagram
 | `vista_de_analisis` | Una vista guardada de «Analizar» o del resumen del profesional. Es solo configuración. | 9 | 1 |
 | `prescripcion_habitual` | Una prescripción que el profesional guarda para reutilizar («Mi fuerza 5×3 · RIR 1»): series, intensidad, descanso y bases, sin ejercicio ni cargas. La ve solo él; guardarla con el mismo nombre la reemplaza. | 10 | 1 |
 | `reparto_habitual` | Un reparto de macronutrientes en gramos por día que el profesional guarda para reutilizar. Lo ve solo él; aplicarlo escribe los gramos en el objetivo. | 10 | 1 |
-| `preparacion_de_plantilla_de_entrenamiento` | El trabajo en curso de una plantilla de entrenamiento, privado y sin persona, que se guarda solo. Guardar la plantilla crea una versión nueva. | 12 | 3 |
+| `preparacion_de_plantilla_de_entrenamiento` | El trabajo en curso de una plantilla de entrenamiento, privado y sin persona, que se guarda solo. Guardar la plantilla crea una versión nueva. | 13 | 3 |
 | `conjunto_de_graficos` | Un enfoque: un conjunto de hasta seis gráficos con nombre, propio del profesional y reutilizable con cualquier persona. Guarda solo referencias, nunca datos de una persona. | 8 | 1 |
 | `eleccion_de_conjunto_de_graficos` | El enfoque que el profesional eligió para una persona o para uno de sus planes con ella. Queda hasta que se cambie. | 11 | 5 |
+| `decision_sobre_plantilla_de_be` | Lo que decide Administración sobre una Plantilla de BE de Entrenamiento: ofrecerla o retirarla. Las plantillas son datos versionados de BE; esta tabla solo guarda su estado, por clave. La vigente es la última decisión; sin ninguna, se ofrece. Historia por adición: ni UPDATE, ni DELETE, ni TRUNCATE; la decide un administrador con su rol vigente. | 7 | 1 |
+| `plantilla_de_be` | Una Plantilla de BE de Entrenamiento, por su clave estable («BE-CUERPO-COMPLETO»…). Las de la siembra las cargó una migración, sin administrador; las demás las da de alta una cuenta administradora con su rol vigente. Su contenido está en las versiones. Historia por adición: ni UPDATE, ni DELETE, ni TRUNCATE. | 4 | 1 |
+| `version_de_plantilla_de_be` | Una versión del contenido de una Plantilla de BE: su número (1, 2… sin saltos), su nombre (y el normalizado, para que dos ofrecidas no se llamen igual) y el contenido: descripción, división, días, intensidad y fases con sus sesiones y ejercicios. La vigente es la de número más alto. Los planes que ya salieron de una versión no cambian: son de cada persona. Historia por adición. | 9 | 2 |
 
-![Figura 95: Herramientas del profesional (1 de 4): `plantilla_de_plan_de_entrenamiento`, `version_de_plantilla_de_plan_de_entrenamiento`, `plantilla_de_plan_nutricional`, `version_de_plantilla_de_plan_nutricional`](pendiente)
+![Figura 112: Herramientas del profesional (1 de 7): `plantilla_de_plan_de_entrenamiento`, `version_de_plantilla_de_plan_de_entrenamiento`, `plantilla_de_plan_nutricional`, `version_de_plantilla_de_plan_nutricional`](pendiente)
 
-![Figura 96: Herramientas del profesional (2 de 4): `ejercicio_habitual`, `sesion_habitual`, `alimento_habitual`](pendiente)
+![Figura 113: Herramientas del profesional (2 de 7): `ejercicio_habitual`, `sesion_habitual`, `alimento_habitual`](pendiente)
 
-![Figura 97: Herramientas del profesional (3 de 4): `comida_habitual`, `vista_de_analisis`, `prescripcion_habitual`](pendiente)
+![Figura 114: Herramientas del profesional (3 de 7): `comida_habitual`, `vista_de_analisis`, `prescripcion_habitual`](pendiente)
 
-![Figura 98: Herramientas del profesional (4 de 4): `reparto_habitual`](pendiente)
+![Figura 115: Herramientas del profesional (4 de 7): `reparto_habitual`](pendiente)
+
+![Figura 116: Herramientas del profesional (5 de 7): `preparacion_de_plantilla_de_entrenamiento`, `conjunto_de_graficos`](pendiente)
+
+![Figura 117: Herramientas del profesional (6 de 7): `eleccion_de_conjunto_de_graficos`, `decision_sobre_plantilla_de_be`](pendiente)
+
+![Figura 118: Herramientas del profesional (7 de 7): `plantilla_de_be`, `version_de_plantilla_de_be`](pendiente)
 
 # 13 · Novedades y avisos
 
@@ -2999,7 +3349,7 @@ erDiagram
   preferencia_de_recordatorio }|--|| identidad : "identidad_id"
 ```
 
-*Figura 99: Novedades y avisos: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
+*Figura 119: Novedades y avisos: las tablas del módulo con sus campos y sus relaciones. Las tablas sin campos son de otro módulo. Generado del esquema; se dibuja igual en dbdiagram.io con `14-der-fuente.dbml`.*
 
 **Tabla 16.** Las tablas de Novedades y avisos, en el orden en que aparecen en las láminas.
 
@@ -3011,13 +3361,13 @@ erDiagram
 | `aviso_push` | Cada aviso enviado a un teléfono, con su estado e intentos. Dice solo cuántas novedades o recordatorios hay, sin datos de salud. | 9 | 2 |
 | `preferencia_de_recordatorio` | Si la persona quiere los recordatorios diarios de registro, por tipo. | 5 | 1 |
 
-![Figura 100: Novedades y avisos (1 de 2): `novedad`, `lectura_de_novedad`, `suscripcion_push`, `aviso_push`](pendiente)
+![Figura 120: Novedades y avisos (1 de 2): `novedad`, `lectura_de_novedad`, `suscripcion_push`, `aviso_push`](pendiente)
 
-![Figura 101: Novedades y avisos (2 de 2): `preferencia_de_recordatorio`](pendiente)
+![Figura 121: Novedades y avisos (2 de 2): `preferencia_de_recordatorio`](pendiente)
 
 # Anexo A. Diccionario de datos
 
-*Cada tabla con todos sus campos, en el orden de la base: 1.490 columnas en 163 tablas. «Nulo: sí» quiere decir que el campo admite vacío.*
+*Cada tabla con todos sus campos, en el orden de la base: 1.671 columnas en 184 tablas. «Nulo: sí» quiere decir que el campo admite vacío.*
 
 **Tabla 17.** Diccionario de 01 · Identidad y acceso.
 
@@ -3038,6 +3388,8 @@ erDiagram
 |   | `perfil_propio_id` | uuid | FK |   | El perfil propio. |
 |   | `numero` | integer |   |   | Número correlativo dentro de su serie; la fila vigente es la de mayor número. |
 |   | `nombre_visible` | text |   | sí | El nombre visible de la persona, que se pide al crear la cuenta. |
+|   | `sexo` | SexoParaLosCalculos |   | sí | el que usan las fórmulas de energía y de composición corporal. NULL: la persona todavía no lo dijo; NO_INDICA: prefirió no decirlo (el profesional lo elige en cada cálculo, como antes). |
+|   | `telefono` | text |   | sí | el celular, solo dígitos y con el código de país (E.164 sin el «+»: 5491155550000). Dato C3 (08 §4): lo ve el profesional con un vínculo activo, para escribirle; nunca va a los logs, a los avisos ni a los correos. |
 |   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
 |   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
 | **`metodo_de_acceso`** | `id` | uuid | PK |   | Identificador único de la fila. |
@@ -3127,6 +3479,18 @@ erDiagram
 |   | `superficie` | Superficie |   | sí | Desde dónde se hizo: website (WEB) o app (APK). |
 |   | `momento_de_primera_declaracion` | timestamptz(3) |   |   | La primera vez que se declaró. |
 |   | `momento_de_ultima_declaracion` | timestamptz(3) |   |   | La última vez que se declaró. |
+| **`renovacion_de_sesion`** | `id` | uuid | PK |   | Identificador único de la fila. |
+|   | `sesion_id` | uuid | FK |   | La sesión. |
+|   | `predecesora_id` | uuid | FK UK | sí | La renovación que esta reemplaza; NULL en la primera, la del inicio de sesión. |
+|   | `huella` | text | UK |   | Huella SHA-256, en hexadecimal, del secreto que guarda el teléfono; el secreto en sí no se guarda. |
+|   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
+|   | `acceso_hasta` | timestamptz(3) |   |   | Hasta cuándo vale el token de acceso que dio esta renovación: 12 h, sin pasar el tope absoluto de la sesión. |
+|   | `renovable_hasta` | timestamptz(3) |   |   | Hasta cuándo se puede presentar este secreto: 7 días sin usar la app, sin pasar el tope absoluto. |
+| **`recorrido_guiado_visto`** | `identidad_id` | uuid | PK FK |   | La cuenta. |
+|   | `recorrido` | text | PK |   | El identificador del recorrido, el de la ruta (`training-plan-editor`); la API acepta solo los de @be/domain. |
+|   | `estado` | EstadoDelRecorridoGuiado |   |   | Si la persona lo vio o lo omitió. |
+|   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
+|   | `momento_de_actualizacion` | timestamptz(3) |   |   | Última modificación de la fila. |
 
 **Tabla 18.** Diccionario de 02 · Administración, derechos y auditoría.
 
@@ -3452,6 +3816,25 @@ erDiagram
 |   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
 |   | `momento_de_ocurrencia` | timestamptz(3) |   | sí | Cuándo pasó el hecho en la realidad; vacío si no se sabe. |
 |   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
+| **`pedido_para_ser_profesional`** | `id` | uuid | PK |   | Identificador único de la fila. |
+|   | `identidad_id` | uuid | FK |   | La cuenta. |
+|   | `nombre_profesional` | text |   |   | El nombre con el que se mostraría como profesional. |
+|   | `tipo` | TipoDePerfilProfesional |   |   | Si es un profesional sanitario o no sanitario. |
+|   | `matricula_numero` | text |   | sí | Las dos o ninguna: un sanitario las lleva, un no sanitario no (CHECK). |
+|   | `matricula_jurisdiccion` | text |   | sí | Jurisdicción de la matrícula. Van las dos o ninguna. |
+|   | `alcances` | Alcance[] |   |   | Las áreas que pide, de una a tres y sin repetir. |
+|   | `comentario` | text |   | sí | Dónde trabaja, su formación o un teléfono, si quiere. Lo lee solo Administración. |
+|   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
+|   | `momento_de_ocurrencia` | timestamptz(3) |   |   | La hora de la base al pedirlo (`momentoDeLaBase`): ordena el pedido respecto de sus resoluciones. |
+|   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
+|   | `certificado_medio_id` | uuid | FK | sí | El certificado opcional: un archivo propio de la cuenta, disponible al pedir. Al corregir el pedido, el que se deja de usar se suprime; el pedido viejo lo sigue citando, ya sin el archivo. |
+| **`resolucion_de_pedido_para_ser_profesional`** | `pedido_id` | uuid | PK FK |   | El pedido que resuelve; al ser la clave primaria, se resuelve una sola vez. |
+|   | `tipo` | TipoDeResolucionDePedidoParaSerProfesional |   |   | Cómo terminó el pedido: habilitado, no habilitado o reemplazado. |
+|   | `actor_id` | uuid | FK |   | Quién lo resolvió: el administrador, o la propia cuenta si lo reemplazó. |
+|   | `motivo` | text |   | sí | Solo en NO_HABILITADO: lo que lee la cuenta (CHECK). |
+|   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
+|   | `momento_de_ocurrencia` | timestamptz(3) |   |   | Cuándo pasó el hecho en la realidad; vacío si no se sabe. |
+|   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
 
 **Tabla 20.** Diccionario de 04 · Proceso de acompañamiento.
 
@@ -3530,6 +3913,26 @@ erDiagram
 |   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
 | **`archivo_de_nota_propia`** | `nota_id` | uuid | PK FK |   | La nota archivada (una sola vez). |
 |   | `profesional_id` | uuid | FK |   | El autor de la nota: el único que la puede archivar. |
+|   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
+|   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
+| **`borrador_de_informe_de_revision`** | `id` | uuid | PK |   | Identificador único de la fila. |
+|   | `profesional_id` | uuid | FK |   | El profesional. |
+|   | `asesorado_id` | uuid | FK |   | La persona. |
+|   | `alcance` | Alcance |   |   | NUTRICION o ENTRENAMIENTO: el área de la revisión (Antropometría no tiene revisiones en BE; CHECK). |
+|   | `contenido` | jsonb |   |   | Lo que se está armando: el período, los hallazgos, el recap y la decisión. Es la configuración del informe, nunca datos de salud. |
+|   | `version` | integer |   |   | Número de versión del borrador: cambia con cada guardado y evita que dos pantallas se pisen. |
+|   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
+|   | `momento_de_actualizacion` | timestamptz(3) |   |   | Última modificación de la fila. |
+| **`version_de_informe_de_revision`** | `id` | uuid | PK |   | Identificador único de la fila. |
+|   | `revision_nutricional_id` | uuid | FK | sí | La revisión de Nutrición, si el informe es de esa área (es de una y solo una de las dos áreas: CHECK). |
+|   | `revision_de_entrenamiento_id` | uuid | FK | sí | La revisión de Entrenamiento, si el informe es de esa área. |
+|   | `numero` | integer |   |   | Número correlativo dentro de su serie; la fila vigente es la de mayor número. |
+|   | `predecesora_id` | uuid | FK UK | sí | La fila anterior de la cadena; vacía en la primera. |
+|   | `contenido` | jsonb |   |   | La configuración del informe: el período, los hallazgos, los gráficos, tomas y chequeos elegidos, el recap y la decisión. |
+|   | `evidencia_examinada` | jsonb |   |   | La evidencia que se examinó, derivada de lo adjuntado y señalado en el informe. |
+|   | `instantanea_de_graficos` | jsonb |   | sí | Lo que mostraban los gráficos de esta versión al registrarla (la instantánea); vacía en las versiones anteriores a que existiera. |
+|   | `motivo` | text |   | sí | El motivo de la corrección: obligatorio desde la versión 2 (CHECK). |
+|   | `autor_id` | uuid | FK |   | Quién hizo el cambio. |
 |   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
 |   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
 
@@ -3651,6 +4054,7 @@ erDiagram
 |   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
 |   | `momento_de_ocurrencia` | timestamptz(3) |   | sí | Cuándo pasó el hecho en la realidad; vacío si no se sabe. |
 |   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
+|   | `graficos_adjuntos` | jsonb |   | sí | hasta tres gráficos de la Vista general (qué gráfico, su período y la nota): configuración, no datos de salud. |
 | **`aplicacion_de_revision`** | `id` | uuid | PK |   | Identificador único de la fila. |
 |   | `revision_id` | uuid | FK UK |   | La revisión. |
 |   | `evento_id` | uuid | FK UK |   | El hecho del proceso que deja la aplicación. |
@@ -3800,6 +4204,43 @@ erDiagram
 |   | `administrador_id` | uuid | FK |   | Quién decidió, con su rol vigente. |
 |   | `procedencia` | jsonb |   |   | De dónde vino la fila. |
 |   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
+| **`recodificacion_de_medio`** | `medio_id` | uuid | PK FK |   | La imagen. |
+|   | `tipo_anterior` | text |   |   | El tipo de archivo que tenía antes de convertirse. |
+|   | `bytes_anteriores` | integer |   |   | Su tamaño en bytes antes de convertirse. |
+|   | `ancho_anterior` | integer |   |   | Su ancho en píxeles antes de convertirse. |
+|   | `alto_anterior` | integer |   |   | Su alto en píxeles antes de convertirse. |
+|   | `sha256_anterior` | text |   |   | La huella SHA-256 de lo que estaba guardado antes. |
+|   | `tipo_nuevo` | text |   |   | El tipo de archivo que quedó después de convertirse. |
+|   | `bytes_nuevos` | integer |   |   | Su tamaño en bytes después de convertirse. |
+|   | `ancho_nuevo` | integer |   |   | Su ancho en píxeles después de convertirse. |
+|   | `alto_nuevo` | integer |   |   | Su alto en píxeles después de convertirse. |
+|   | `sha256_nuevo` | text |   |   | La huella SHA-256 de lo que quedó guardado. |
+|   | `operador` | text |   |   | Quién corrió la conversión. |
+|   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
+|   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
+|   | `clave_del_original` | text |   | sí | Dónde quedó el original: «original/<medio>», una fila de `original_de_medio`. Una conversión no se confirma sin él; las anteriores a esa regla quedan vacías. |
+| **`original_de_medio`** | `medio_id` | uuid | PK FK |   | La imagen. |
+|   | `tipo` | text |   |   | El tipo de archivo del original. |
+|   | `bytes` | integer |   |   | El tamaño del original en bytes. |
+|   | `sha256` | text |   |   | La huella SHA-256 del original. |
+|   | `contenido` | bytea |   |   | Los bytes del original. |
+|   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
+| **`reversion_de_recodificacion`** | `medio_id` | uuid | PK FK |   | La imagen. |
+|   | `operador` | text |   |   | Quién deshizo la conversión. |
+|   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
+|   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
+| **`disponibilidad_de_receta_del_recetario`** | `id` | uuid | PK |   | Identificador único de la fila. |
+|   | `receta_id` | uuid | FK |   | La receta. |
+|   | `numero` | integer |   |   | Número correlativo dentro de su serie; la fila vigente es la de mayor número. |
+|   | `estado` | DisponibilidadEnElRecetario |   |   | Si la receta se ofrece o está dada de baja. |
+|   | `motivo` | text |   | sí | El motivo de una baja, si se escribió; una vuelta no lleva. |
+|   | `administrador_id` | uuid | FK |   | La cuenta de Administración. |
+|   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
+|   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
+| **`clasificacion_de_receta`** | `receta_id` | uuid | PK FK |   | La receta. |
+|   | `tipos_de_comida` | TipoDeComidaDeReceta[] |   |   | Los tipos de comida para los que sirve; con la lista vacía queda «Sin indicar». |
+|   | `autor_id` | uuid | FK | sí | Quién la marcó la última vez; NULL si la sembró BE. |
+|   | `momento_de_actualizacion` | timestamptz(3) |   |   | Última modificación de la fila. |
 
 **Tabla 23.** Diccionario de 07 · Antropometría.
 
@@ -3898,6 +4339,18 @@ erDiagram
 |   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
 |   | `momento_de_ocurrencia` | timestamptz(3) |   |   | Cuándo pasó el hecho en la realidad; vacío si no se sabe. |
 |   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
+| **`chequeo_corporal`** | `id` | uuid | PK |   | Identificador único de la fila. |
+|   | `asesorado_id` | uuid | FK |   | La persona. |
+|   | `fecha` | date |   |   | La fecha del chequeo, en la zona de la persona. |
+|   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
+|   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
+|   | `momento_de_supresion` | timestamptz(3) |   | sí | Cuándo se suprimió, si se suprimió. |
+| **`foto_de_chequeo`** | `id` | uuid | PK |   | Identificador único de la fila. |
+|   | `chequeo_id` | uuid | FK |   | El chequeo al que pertenece. |
+|   | `pose` | PoseDeChequeo |   |   | La pose: frente, perfil o espalda. |
+|   | `medio_id` | uuid | FK UK |   | La imagen. |
+|   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
+|   | `momento_de_supresion` | timestamptz(3) |   | sí | Cuándo se suprimió, si se suprimió. |
 
 **Tabla 24.** Diccionario de 08 · Entrenamiento.
 
@@ -4043,6 +4496,7 @@ erDiagram
 |   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
 |   | `momento_de_ocurrencia` | timestamptz(3) |   | sí | Cuándo pasó el hecho en la realidad; vacío si no se sabe. |
 |   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
+|   | `graficos_adjuntos` | jsonb |   | sí | hasta tres gráficos de la Vista general (qué gráfico, su período y la nota): configuración, no datos de salud. |
 | **`aplicacion_de_revision_de_entrenamiento`** | `id` | uuid | PK |   | Identificador único de la fila. |
 |   | `revision_id` | uuid | FK UK |   | La revisión. |
 |   | `evento_id` | uuid | FK UK |   | El hecho del proceso que deja la aplicación. |
@@ -4080,6 +4534,38 @@ erDiagram
 |   | `predecesora_id` | uuid | FK UK | sí | La fila anterior de la cadena; vacía en la primera. |
 |   | `motivo` | text |   | sí | Por qué se corrigió o se anuló; vacío en la primera de la cadena. |
 |   | `posicion` | integer |   |   | Lugar de la fila en su cadena de sucesiones; sirve de versión para detectar escrituras simultáneas. |
+|   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
+|   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
+| **`clasificacion_de_ejercicio`** | `id` | uuid | PK |   | Identificador único de la fila. |
+|   | `ejercicio_id` | uuid | FK |   | El ejercicio. |
+|   | `numero` | integer |   |   | Número correlativo dentro de su serie; la fila vigente es la de mayor número. |
+|   | `grupo_muscular` | GrupoMuscularDeEjercicio |   | sí | El grupo muscular, si se indicó. |
+|   | `equipamiento` | EquipamientoDeEjercicio[] |   |   | El equipamiento que usa, en una lista; vacía si no se indicó. |
+|   | `patron` | PatronDeMovimiento |   | sí | El patrón de movimiento, si se indicó. |
+|   | `articulaciones` | ArticulacionesDeEjercicio |   | sí | Si el movimiento mueve una articulación o varias, si se indicó. |
+|   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
+|   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
+| **`uno_rm_de_referencia`** | `id` | uuid | PK |   | Identificador único de la fila. |
+|   | `profesional_id` | uuid | FK |   | El profesional. |
+|   | `asesorado_id` | uuid | FK |   | La persona. |
+|   | `ejercicio_id` | uuid | FK |   | El ejercicio. |
+|   | `origen` | OrigenDelUnoRM |   |   | De dónde salió: una calibración, un registro de la persona o un valor declarado. |
+|   | `valor` | double precision |   |   | El valor del 1RM. |
+|   | `unidad` | text |   |   | La unidad del valor. |
+|   | `fecha_local` | date |   |   | El día, según la zona horaria de la persona. |
+|   | `serie` | jsonb |   | sí | La serie de la calibración o del registro: `{ load, completedRepetitions, rir }`; nula en lo declarado. |
+|   | `metodo` | jsonb |   | sí | `{ specification, version, method }` (BE-E1RM v2, EPLEY_V2); nulo en lo declarado. |
+|   | `banda` | text |   | sí | `CORE` o `ORIENTATIVE`; nula en lo declarado. |
+|   | `registro` | jsonb |   | sí | En un `RECORD`: `{ executionId, prescriptionId, setIndex }`. |
+|   | `nota` | text |   | sí | Lo que escribió la persona, si escribió algo. |
+|   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
+|   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
+| **`esfuerzo_de_sesion_de_entrenamiento`** | `id` | uuid | PK |   | Identificador único de la fila. |
+|   | `ejecucion_id` | uuid | FK UK |   | La sesión registrada a la que pertenece. |
+|   | `asesorado_id` | uuid | FK |   | La persona. |
+|   | `valor` | integer |   |   | El esfuerzo de la sesión, de 0 a 10. |
+|   | `minutos` | integer |   | sí | La duración de la sesión en minutos, si se conoce. |
+|   | `origen_de_minutos` | text |   | sí | De dónde salen los minutos: el cronómetro de la sesión o lo escribió la persona. |
 |   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
 |   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
 
@@ -4321,6 +4807,17 @@ erDiagram
 |   | `rectificacion_id` | uuid | FK | sí | La rectificación vigente al vincular; `null` si lo vigente era la respuesta original. |
 |   | `vinculado_en` | timestamptz(3) |   |   | Cuándo se vinculó. |
 |   | `desvinculado_en` | timestamptz(3) |   | sí | Cuándo se desvinculó; vacío mientras sigue vinculado. |
+| **`registro_diario`** | `id` | uuid | PK |   | Identificador único de la fila. |
+|   | `asesorado_id` | uuid | FK |   | La persona. |
+|   | `fecha` | date |   |   | La fecha civil del día, en la zona de la persona. |
+|   | `version` | integer |   |   | 1, 2, 3… por persona y fecha, sin huecos (el disparador de la migración lo exige). |
+|   | `pasos` | integer |   | sí | Entero de 0 a 100.000; null: no lo cargó (un hueco, no un cero). |
+|   | `peso_kg` | numeric(5,2) |   | sí | En kg, de 20 a 400, con hasta dos decimales. |
+|   | `horas_de_sueno` | numeric(4,2) |   | sí | La noche anterior a la fecha, de 0 a 24 horas en cuartos de hora. |
+|   | `nota` | text |   | sí | La nota del día para sus profesionales, limpia y de hasta 500 caracteres; vacía si no hay nota (nunca queda un texto en blanco). |
+|   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
+|   | `momento_de_ocurrencia` | timestamptz(3) |   |   | La hora de la base al guardarla (`momentoDeLaBase`): la fecha no puede ser posterior a su día local. |
+|   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
 
 **Tabla 27.** Diccionario de 11 · Lo que se comparte entre áreas.
 
@@ -4395,6 +4892,18 @@ erDiagram
 |   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
 |   | `momento_de_ocurrencia` | timestamptz(3) |   |   | Cuándo pasó el hecho en la realidad; vacío si no se sabe. |
 |   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
+| **`autorizacion_de_fotos_de_chequeo`** | `id` | uuid | PK |   | Identificador único de la fila. |
+|   | `asesorado_id` | uuid | FK |   | La persona. |
+|   | `profesional_id` | uuid | FK |   | El profesional. |
+|   | `version` | integer |   |   | Número de versión, correlativo dentro de su serie. |
+|   | `predecesora_id` | uuid | FK UK | sí | La fila anterior de la cadena; vacía en la primera. |
+|   | `estado` | EstadoDeAutorizacionDeFotos |   |   | Si el permiso está activo o retirado. |
+|   | `version_de_texto_id` | text | FK | sí | El texto que se aceptó. |
+|   | `hash_del_texto` | text |   | sí | Huella SHA-256 del texto aceptado. |
+|   | `actor_id` | uuid |   |   | Quién lo dio o lo retiró: siempre la persona. |
+|   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
+|   | `momento_de_ocurrencia` | timestamptz(3) |   |   | Cuándo pasó el hecho en la realidad; vacío si no se sabe. |
+|   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
 
 **Tabla 28.** Diccionario de 12 · Herramientas del profesional.
 
@@ -4413,6 +4922,7 @@ erDiagram
 |   | `plantilla_id` | uuid | FK |   | La plantilla. |
 |   | `numero` | integer |   |   | Número correlativo dentro de su serie; la fila vigente es la de mayor número. |
 |   | `estructura` | jsonb |   |   | La estructura del molde (días, comidas o sesiones), sin datos de ninguna persona. |
+|   | `planificacion` | jsonb |   | sí | la planificación de la versión (semanas, aproximaciones, progresiones, intensidad), sin nada de una persona. |
 |   | `cargas` | CargasDePlantilla |   |   | Si el molde copió las cargas o las deja para cada persona. |
 |   | `origen` | jsonb |   | sí | El plan del que se armó, si salió de uno. |
 |   | `autor_id` | uuid | FK |   | Quién hizo el cambio. |
@@ -4506,6 +5016,7 @@ erDiagram
 |   | `nombre` | text |   | sí | Nombre visible. |
 |   | `descripcion` | text |   | sí | Descripción, si la hay. |
 |   | `estructura` | jsonb |   |   | La estructura del molde (días, comidas o sesiones), sin datos de ninguna persona. |
+|   | `planificacion` | jsonb |   | sí | la planificación en preparación; va a la versión al guardarla. |
 |   | `cargas` | CargasDePlantilla |   |   | Si el molde copió las cargas o las deja para cada persona. |
 |   | `version` | integer |   |   | Número de versión, correlativo dentro de su serie. |
 |   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
@@ -4530,6 +5041,26 @@ erDiagram
 |   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
 |   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
 |   | `momento_de_actualizacion` | timestamptz(3) |   |   | Última modificación de la fila. |
+| **`decision_sobre_plantilla_de_be`** | `id` | uuid | PK |   | Identificador único de la fila. |
+|   | `clave` | text |   |   | La clave de la Plantilla de BE sobre la que se decide. |
+|   | `estado` | EstadoDePlantillaDeBe |   |   | Si la plantilla se ofrece (publicada) o se retira. |
+|   | `motivo` | text |   | sí | Motivo declarado. |
+|   | `administrador_id` | uuid | FK |   | La cuenta de Administración. |
+|   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
+|   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
+| **`plantilla_de_be`** | `clave` | text | PK |   | La clave estable de la plantilla. |
+|   | `administrador_id` | uuid | FK | sí | NULL: la sembró BE (la migración). |
+|   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
+|   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
+| **`version_de_plantilla_de_be`** | `id` | uuid | PK |   | Identificador único de la fila. |
+|   | `clave` | text | FK |   | La Plantilla de BE a la que pertenece. |
+|   | `numero` | integer |   |   | Número correlativo dentro de su serie; la fila vigente es la de mayor número. |
+|   | `nombre` | text |   |   | Nombre visible. |
+|   | `nombre_normalizado` | text |   |   | El nombre en minúsculas y sin tildes; con él se evita que se repita. |
+|   | `contenido` | jsonb |   |   | La descripción, la división, los días, la intensidad y las fases con sus sesiones y ejercicios. |
+|   | `administrador_id` | uuid | FK | sí | NULL: la sembró BE (la migración). |
+|   | `procedencia` | jsonb |   |   | De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo. |
+|   | `momento_de_registro` | timestamptz(3) |   |   | Cuándo BE guardó la fila. |
 
 **Tabla 29.** Diccionario de 13 · Novedades y avisos.
 
@@ -4576,26 +5107,27 @@ erDiagram
 
 # Anexo B. Conjuntos de valores
 
-*Los 108 conjuntos de valores de la base, con sus valores en el orden en que se declaran y las columnas que los usan. Los valores que dicen ASESORADO se refieren a la persona.*
+*Los 121 conjuntos de valores de la base, con sus valores en el orden en que se declaran y las columnas que los usan. Los valores que dicen ASESORADO se refieren a la persona.*
 
-**Tabla 30.** Los 108 conjuntos de valores.
+**Tabla 30.** Los 121 conjuntos de valores.
 
 | Conjunto | Valores | Dónde se usa |
 | --- | --- | --- |
 | `EstadoOperativoDeCuenta` | OPERATIVA · SUSPENDIDA · CERRADA | `identidad.estado_operativo_de_cuenta`, `evento_de_dominio.estado_anterior`, `evento_de_dominio.estado_resultante` |
 | `TipoDeMetodoDeAcceso` | LOCAL · GOOGLE | `metodo_de_acceso.tipo` |
+| `SexoParaLosCalculos` | FEMENINO · MASCULINO · NO_INDICA | `version_de_perfil_propio.sexo` |
 | `EstadoDeSesion` | ACTIVA · FINALIZADA · REVOCADA | `sesion.estado` |
-| `MotivoDeRevocacionDeSesion` | REVOCACION_POR_TITULAR · CIERRE_DE_CUENTA · SUSPENSION_DE_CUENTA · REANUDACION_REUTILIZADA · SEGUNDO_FACTOR_FALLIDO · INCORPORACION_ADMINISTRATIVA · SEGUNDO_FACTOR_RESTABLECIDO · ROL_ADMINISTRATIVO_RETIRADO · CREDENCIALES_ADMINISTRATIVAS_RENOVADAS · RECUPERACION_DE_ACCESO · RECUPERACION_ASISTIDA | `sesion.motivo_de_revocacion` |
+| `MotivoDeRevocacionDeSesion` | REVOCACION_POR_TITULAR · CIERRE_DE_CUENTA · SUSPENSION_DE_CUENTA · REANUDACION_REUTILIZADA · SEGUNDO_FACTOR_FALLIDO · INCORPORACION_ADMINISTRATIVA · SEGUNDO_FACTOR_RESTABLECIDO · ROL_ADMINISTRATIVO_RETIRADO · CREDENCIALES_ADMINISTRATIVAS_RENOVADAS · RECUPERACION_DE_ACCESO · RECUPERACION_ASISTIDA · RENOVACION_REUTILIZADA | `sesion.motivo_de_revocacion` |
 | `ClaseDeSesion` | PERSONAL · ADMINISTRATIVA | `sesion.clase` |
 | `Superficie` | WEB · APK | `sesion.superficie`, `acto_registrable.superficie`, `capacidad_de_cliente_declarada.superficie`, `decision_de_acceso.superficie`, `registro_de_auditoria.superficie`, `version_de_consentimiento.superficie` |
-| `TipoDeTexto` | TERMINOS · PRIVACIDAD_INFO · DATOS_SALUD_BE · CONSECUENCIAS_DE_CIERRE · CONSENTIMIENTO_PROFESIONAL_SANITARIO · CONSENTIMIENTO_PROFESIONAL_NO_SANITARIO · EVIDENCIA_VISUAL · MAYORIA_DE_EDAD · HABITOS_COMPARTIDOS · RESUMENES_COMPARTIDOS · RESUMENES_Y_PLAN_COMPARTIDOS | `version_de_texto.tipo` |
+| `TipoDeTexto` | TERMINOS · PRIVACIDAD_INFO · DATOS_SALUD_BE · CONSECUENCIAS_DE_CIERRE · CONSENTIMIENTO_PROFESIONAL_SANITARIO · CONSENTIMIENTO_PROFESIONAL_NO_SANITARIO · EVIDENCIA_VISUAL · MAYORIA_DE_EDAD · HABITOS_COMPARTIDOS · RESUMENES_COMPARTIDOS · RESUMENES_Y_PLAN_COMPARTIDOS · FOTOS_DE_CHEQUEO_COMPARTIDAS | `version_de_texto.tipo` |
 | `TipoDeActoRegistrable` | TERMINOS · PRIVACIDAD_INFO · DATOS_SALUD_BE · EVIDENCIA_VISUAL · MAYORIA_DE_EDAD | `acto_registrable.tipo` |
 | `EstadoDeActoRegistrable` | VIGENTE · REVOCADO | `acto_registrable.estado` |
 | `TipoDeEventoDeDominio` | IdentidadCreada · MetodoDeAccesoAsociado · CuentaSuspendida · CuentaRestablecida · CuentaCerrada · ActoRevocado · ActoOtorgado · MetodoDeAccesoRetirado | `evento_de_dominio.tipo` |
 | `ResultadoDeOperacion` | EXITO · RECHAZO | `registro_de_auditoria.resultado` |
-| `Alcance` | NUTRICION · ENTRENAMIENTO · ANTROPOMETRIA | `decision_de_acceso.alcance`, `verificacion_profesional.alcance`, `habilitacion.alcance`, `evento_de_verificacion.alcance`, `invitacion_de_vinculo.alcance`, `solicitud_de_vinculo.alcance`, `alcance_de_vinculo.alcance`, `version_de_consentimiento.alcance`, `proceso_operativo.alcance`, `candidato_de_importacion.alcance`, `version_de_plantilla_de_formulario.dominio`, `solicitud_de_formulario.alcance`, `pedido_de_acceso_a_habitos.alcance`, `vinculo_de_formulario_en_evaluacion.alcance`, `destinatario_de_resumenes.area`, `pedido_de_acceso_a_plan.alcance`, `pedido_de_acceso_a_plan.area`, `nota_de_coordinacion.alcance_de_origen`, `autorizacion_de_historia_anterior.alcance`, `novedad.alcance` |
+| `Alcance` | NUTRICION · ENTRENAMIENTO · ANTROPOMETRIA | `decision_de_acceso.alcance`, `verificacion_profesional.alcance`, `habilitacion.alcance`, `evento_de_verificacion.alcance`, `invitacion_de_vinculo.alcance`, `solicitud_de_vinculo.alcance`, `alcance_de_vinculo.alcance`, `version_de_consentimiento.alcance`, `pedido_para_ser_profesional.alcances`, `proceso_operativo.alcance`, `borrador_de_informe_de_revision.alcance`, `candidato_de_importacion.alcance`, `version_de_plantilla_de_formulario.dominio`, `solicitud_de_formulario.alcance`, `pedido_de_acceso_a_habitos.alcance`, `vinculo_de_formulario_en_evaluacion.alcance`, `destinatario_de_resumenes.area`, `pedido_de_acceso_a_plan.alcance`, `pedido_de_acceso_a_plan.area`, `nota_de_coordinacion.alcance_de_origen`, `autorizacion_de_historia_anterior.alcance`, `novedad.alcance` |
 | `Finalidad` | ACOMPANAMIENTO_NUTRICIONAL · PLANIFICACION_DEL_ENTRENAMIENTO · EVALUACION_ANTROPOMETRICA | `decision_de_acceso.finalidad`, `invitacion_de_vinculo.finalidad`, `solicitud_de_vinculo.finalidad`, `alcance_de_vinculo.finalidad`, `consentimiento.finalidad`, `version_de_consentimiento.finalidad` |
-| `TipoDePerfilProfesional` | SANITARIO · NO_SANITARIO | `perfil_profesional.tipo` |
+| `TipoDePerfilProfesional` | SANITARIO · NO_SANITARIO | `perfil_profesional.tipo`, `pedido_para_ser_profesional.tipo` |
 | `EstadoDeVerificacionProfesional` | PENDIENTE · VERIFICADO · RECHAZADO · SUSPENDIDO | `verificacion_profesional.estado` |
 | `EstadoDeHabilitacion` | CONCEDIDA · RETIRADA | `habilitacion.estado` |
 | `EstadoDeSolicitudDeVinculo` | PENDIENTE · ACEPTADA · RECHAZADA · CADUCADA · INVALIDADA | `solicitud_de_vinculo.estado` |
@@ -4609,6 +5141,7 @@ erDiagram
 | `TipoDeActorDeVerificacion` | SERVICIO_INTERNO · ADMINISTRADOR | `evento_de_verificacion.tipo_de_actor` |
 | `ResultadoDeDecision` | PERMITIDA · DENEGADA | `decision_de_acceso.resultado` |
 | `DimensionDeAutorizacion` | ROL · ESPECIALIDAD_O_CAPACIDAD · SITUACION · VINCULO · CONSENTIMIENTO · FINALIDAD · ALCANCE | `decision_de_acceso.dimensiones_desfavorables` |
+| `TipoDeResolucionDePedidoParaSerProfesional` | HABILITADO · NO_HABILITADO · REEMPLAZADO | `resolucion_de_pedido_para_ser_profesional.tipo` |
 | `ModoDeCapacidad` | LIMITADA · SIN_LIMITE | `capacidad_profesional.modo` |
 | `EstadoDeProceso` | ABIERTO · CERRADO | `proceso_operativo.estado`, `evento_de_proceso.estado_previo`, `evento_de_proceso.estado_posterior`, `aplicacion_de_revision.estado_de_proceso_posterior`, `aplicacion_de_revision_de_entrenamiento.estado_de_proceso_posterior` |
 | `MotivoDeCierreDeProceso` | REVISION_FINALIZAR · FINALIZACION_DE_VINCULO · CIERRE_DE_CUENTA | `proceso_operativo.motivo_de_cierre` |
@@ -4630,9 +5163,13 @@ erDiagram
 | `TipoDeEventoDeAntropometria` | EvaluacionAntropometricaRegistrada · MedicionCorregida · MedicionAnulada · CalculoEjecutado · ReferenciaDeCalculoAdoptada | `evento_de_antropometria.tipo` |
 | `CondicionDeSesion` | REALIZADA · REALIZADA_CON_DESVIO · NO_REALIZADA | `borrador_de_ejecucion_de_entrenamiento.condicion`, `ejecucion_de_entrenamiento.condicion` |
 | `GranularidadDeRegistro` | SERIE · EJERCICIO_O_SESION | `borrador_de_ejecucion_de_entrenamiento.granularidad`, `ejecucion_de_entrenamiento.granularidad` |
-| `TipoDeEventoDeEntrenamiento` | EjercicioDeCatalogoCreado · EvaluacionDeEntrenamientoRegistrada · VersionDeObjetivoDeEntrenamientoEmitida · BorradorDePlanDeEntrenamientoCreado · BorradorDePlanDeEntrenamientoGuardado · VersionDePlanDeEntrenamientoActivada · BorradorDeEjecucionCreado · BorradorDeEjecucionGuardado · EjecucionRegistrada · EjecucionCorregida · RevisionDeEntrenamientoRegistrada · PlantillaDePlanCreada · PlantillaDePlanVersionada · PlantillaDePlanEditada · EjercicioHabitualMarcado · EjercicioHabitualQuitado · SesionHabitualGuardada · SesionHabitualEditada · BorradorDePlanDeEntrenamientoDescartado · SerieObservadaRegistrada · SerieObservadaSucedida · PrescripcionHabitualGuardada · PrescripcionHabitualQuitada | `evento_de_entrenamiento.tipo` |
+| `TipoDeEventoDeEntrenamiento` | EjercicioDeCatalogoCreado · EvaluacionDeEntrenamientoRegistrada · VersionDeObjetivoDeEntrenamientoEmitida · BorradorDePlanDeEntrenamientoCreado · BorradorDePlanDeEntrenamientoGuardado · VersionDePlanDeEntrenamientoActivada · BorradorDeEjecucionCreado · BorradorDeEjecucionGuardado · EjecucionRegistrada · EjecucionCorregida · RevisionDeEntrenamientoRegistrada · PlantillaDePlanCreada · PlantillaDePlanVersionada · PlantillaDePlanEditada · EjercicioHabitualMarcado · EjercicioHabitualQuitado · SesionHabitualGuardada · SesionHabitualEditada · BorradorDePlanDeEntrenamientoDescartado · SerieObservadaRegistrada · SerieObservadaSucedida · PrescripcionHabitualGuardada · PrescripcionHabitualQuitada · UnoRMDeReferenciaSumado | `evento_de_entrenamiento.tipo` |
 | `TipoDeEventoDeFormulario` | SolicitudDeFormularioCreada · RespuestaDeFormularioRegistrada · RespuestaDeFormularioRectificada · PropuestaDeRespuestaCargada · PropuestaDeRespuestaReemplazada · PropuestaDeRespuestaRetirada · PropuestaDeRespuestaRechazada · PropuestaDeRespuestaConfirmada · VersionDeHabitosRegistrada · AutorizacionDeHabitosActivada · AutorizacionDeHabitosModificada · AutorizacionDeHabitosRetirada · PedidoDeAccesoAHabitosHecho · PedidoDeAccesoAHabitosReemplazado · PedidoDeAccesoAHabitosAceptado · PedidoDeAccesoAHabitosNoPorAhora · AutorizacionDeResumenesActivada · AutorizacionDeResumenesModificada · AutorizacionDeResumenesRetirada · PedidoDeAccesoAPlanHecho · PedidoDeAccesoAPlanReemplazado · PedidoDeAccesoAPlanAceptado · PedidoDeAccesoAPlanNoPorAhora | `evento_de_formulario.tipo` |
 | `EstadoDePropuestaDeRespuesta` | PENDIENTE · CONFIRMADA · RECHAZADA · RETIRADA | `propuesta_de_respuesta_de_formulario.estado` |
+| `GrupoMuscularDeEjercicio` | CHEST · BACK · LEGS · SHOULDERS · ARMS · ABS · CALVES · CARDIO | `clasificacion_de_ejercicio.grupo_muscular` |
+| `EquipamientoDeEjercicio` | BARBELL · EZ_BAR · DUMBBELL · KETTLEBELL · CABLE · MACHINE · BENCH · INCLINE_BENCH · PULL_UP_BAR · BAND · MAT · SWISS_BALL · BODYWEIGHT · OTHER | `clasificacion_de_ejercicio.equipamiento` |
+| `PatronDeMovimiento` | PUSH · PULL · SQUAT · HINGE · LUNGE · CORE · CARDIO · OTHER | `clasificacion_de_ejercicio.patron` |
+| `ArticulacionesDeEjercicio` | SINGLE · MULTI | `clasificacion_de_ejercicio.articulaciones` |
 | `OrigenDeHabitos` | FORMULARIO · MIS_HABITOS | `habitos_de_la_persona.origen` |
 | `EstadoDeAutorizacionDeHabitos` | ACTIVA · RETIRADA | `autorizacion_de_habitos.estado` |
 | `EstadoDeDestinatarioDeHabitos` | LOS_RECIBE · NO_LOS_RECIBE | `destinatario_de_habitos.estado` |
@@ -4648,14 +5185,16 @@ erDiagram
 | `ResultadoDeRevisionDeAlimento` | CERTIFICADO · EQUIVALENTE · QUITADA | `revision_administrativa_de_alimento.resultado` |
 | `EstadoDePlantilla` | ACTIVA · ARCHIVADA | `plantilla_de_plan_de_entrenamiento.estado`, `plantilla_de_plan_nutricional.estado` |
 | `CargasDePlantilla` | NO_COPIADAS · COPIADAS | `version_de_plantilla_de_plan_de_entrenamiento.cargas`, `sesion_habitual.cargas`, `preparacion_de_plantilla_de_entrenamiento.cargas` |
+| `EstadoDePlantillaDeBe` | PUBLICADA · RETIRADA | `decision_sobre_plantilla_de_be.estado` |
 | `CantidadesDePlantilla` | NO_COPIADAS · COPIADAS | `version_de_plantilla_de_plan_nutricional.cantidades`, `comida_habitual.cantidades` |
 | `EstadoDeHabitual` | ACTIVO · QUITADO | `ejercicio_habitual.estado`, `sesion_habitual.estado`, `alimento_habitual.estado`, `comida_habitual.estado`, `prescripcion_habitual.estado`, `reparto_habitual.estado` |
 | `MetodoDeCalculoNutricional` | SUM_SOURCE_PER_100G_V1 | `version_de_receta.metodo_de_calculo` |
-| `FinalidadDeMedio` | RECETA_REFERENCIA · EVIDENCIA_DE_INGESTA · REFERENCIA_DE_EJERCICIO | `medio.finalidad` |
+| `FinalidadDeMedio` | RECETA_REFERENCIA · EVIDENCIA_DE_INGESTA · REFERENCIA_DE_EJERCICIO · CERTIFICADO_PROFESIONAL · FOTO_DE_PERFIL · FOTO_DE_CHEQUEO | `medio.finalidad` |
 | `EstadoDeMedio` | PENDIENTE · DISPONIBLE · SUPRIMIDO | `medio.estado` |
 | `ProcedenciaDeImagen` | GENERADA_POR_IA · APORTADA_POR_LA_PERSONA | `medio.procedencia_de_imagen` |
 | `CambioDeImagenDeReceta` | ASOCIAR · RETIRAR | `asociacion_de_imagen_de_receta.cambio` |
 | `VarianteDeMedio` | MINIATURA · GRANDE | `variante_de_medio.variante` |
+| `DisponibilidadEnElRecetario` | DISPONIBLE · DADA_DE_BAJA | `disponibilidad_de_receta_del_recetario.estado` |
 | `ResultadoDePropuestaAlRecetario` | SUMADA · RECHAZADA | `decision_sobre_propuesta_al_recetario.resultado` |
 | `CambioDeImagenDeEjercicio` | ASOCIAR · RETIRAR | `asociacion_de_imagen_de_ejercicio.cambio` |
 | `RevisionTecnicaDeImagen` | PENDIENTE_DE_REVISION_PROFESIONAL · REVISADA_POR_PROFESIONAL | `asociacion_de_imagen_de_ejercicio.revision_tecnica` |
@@ -4672,6 +5211,7 @@ erDiagram
 | `EstadoDeAvisoPush` | EN_CURSO · ENVIADO · RECHAZADO · SIN_RESPUESTA · AGRUPADO | `aviso_push.estado` |
 | `TipoDeRecordatorio` | COMIDAS · ENTRENAMIENTO | `preferencia_de_recordatorio.tipo` |
 | `EstadoDePreferencia` | ACTIVA · INACTIVA | `preferencia_de_recordatorio.estado` |
+| `EstadoDelRecorridoGuiado` | VISTO · OMITIDO | `recorrido_guiado_visto.estado` |
 | `EstadoDeResultadoTvcc30` | CALCULADO · SIN_VALOR | `resultado_tvcc30.estado` |
 | `TipoDeResolucionDeInvitacion` | USADA · REVOCADA | `resolucion_de_invitacion.tipo` |
 | `FinalidadDeNotaDeCoordinacion` | CONTEXTO_PARA_TU_AREA · CAMBIO_EN_MI_AREA · PEDIDO_DE_COORDINACION | `nota_de_coordinacion.finalidad` |
@@ -4685,11 +5225,15 @@ erDiagram
 | `EstadoDePedidoDeDerecho` | RECIBIDO · RESUELTO · RECHAZADO | `pedido_de_derecho.estado` |
 | `OrigenDeRecuperacionDeAcceso` | PEDIDO · ASISTIDA | `recuperacion_de_acceso.origen` |
 | `TipoDeSerieObservada` | OBSERVADA · ANULACION | `serie_observada.tipo` |
+| `OrigenDelUnoRM` | CALIBRATION · RECORD · DECLARED | `uno_rm_de_referencia.origen` |
 | `CategoriaDeIncidencia` | ACCESO · PERFIL · VINCULO · INTEGRIDAD_DE_DATOS · FUNCIONAMIENTO | `incidencia.categoria` |
 | `EstadoDeIncidencia` | ABIERTA · EN_CURSO · RESUELTA | `incidencia.estado`, `cambio_de_incidencia.estado_anterior`, `cambio_de_incidencia.estado_nuevo` |
 | `AccionSobreMetodoDeAcceso` | RETIRO · REASOCIACION | `cambio_de_metodo_de_acceso.accion` |
 | `AnclaDeNotaPropia` | EJERCICIO · COMIDA | `nota_propia.ancla` |
 | `EstadoDeAutorizacionDeHistoriaAnterior` | VIGENTE · RETIRADA | `autorizacion_de_historia_anterior.estado` |
+| `PoseDeChequeo` | FRENTE · PERFIL · ESPALDA | `foto_de_chequeo.pose` |
+| `EstadoDeAutorizacionDeFotos` | ACTIVA · RETIRADA | `autorizacion_de_fotos_de_chequeo.estado` |
+| `TipoDeComidaDeReceta` | DESAYUNO_O_MERIENDA · ALMUERZO_O_CENA · SNACK · POSTRE · BEBIDA_O_LICUADO | `clasificacion_de_receta.tipos_de_comida` |
 
 # Anexo C. De dónde salen las cifras
 
@@ -4699,17 +5243,17 @@ erDiagram
 
 | Cifra | Valor | Cómo se cuenta |
 | --- | --- | --- |
-| Tablas | 163 | Bloques `model` de `prisma/schema.prisma`. |
-| Columnas | 1.490 | Campos escalares de esos modelos (sin las listas de relaciones). |
-| Claves foráneas | 326 | Atributos `@relation(fields: …)`; todas con `onDelete: Restrict`. |
-| Entre módulos | 181 | Claves cuya tabla y cuya referencia están en módulos distintos. |
-| Llegan a Identidad y acceso | 123 | Claves entre módulos cuya referencia es una tabla del módulo 01. |
-| Relaciones uno a uno | 66 | Claves cuya columna es única. |
-| Cadenas dentro de una tabla | 28 | Claves que apuntan a la misma tabla. |
-| Conjuntos de valores | 108 | Bloques `enum` del esquema. |
-| Columnas jsonb | 177 | Campos `Json`. |
-| Tablas con procedencia en jsonb | 113 | Modelos con el campo `procedencia Json`; 49 de ellos con el `CHECK` de objeto en sus migraciones. |
-| Migraciones | 102 | Carpetas de `prisma/migrations/`. |
+| Tablas | 184 | Bloques `model` de `prisma/schema.prisma`. |
+| Columnas | 1.671 | Campos escalares de esos modelos (sin las listas de relaciones). |
+| Claves foráneas | 364 | Atributos `@relation(fields: …)`; todas con `onDelete: Restrict`. |
+| Entre módulos | 203 | Claves cuya tabla y cuya referencia están en módulos distintos. |
+| Llegan a Identidad y acceso | 141 | Claves entre módulos cuya referencia es una tabla del módulo 01. |
+| Relaciones uno a uno | 76 | Claves cuya columna es única. |
+| Cadenas dentro de una tabla | 31 | Claves que apuntan a la misma tabla. |
+| Conjuntos de valores | 121 | Bloques `enum` del esquema. |
+| Columnas jsonb | 205 | Campos `Json`. |
+| Tablas con procedencia en jsonb | 129 | Modelos con el campo `procedencia Json`; 60 de ellos con el `CHECK` de objeto en sus migraciones. |
+| Migraciones | 131 | Carpetas de `prisma/migrations/`. |
 
 Las cifras, las láminas y el DBML se recalculan del esquema cada vez que se genera este documento. La agrupación en trece módulos es para leer el modelo por partes: en la base, todas las tablas conviven en un mismo esquema.
 
