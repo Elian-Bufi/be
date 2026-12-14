@@ -8,9 +8,12 @@ import { nombreCortoDeMetrica, type HallazgoLeido, type InformeParaLasSalidas, t
 export type Salida = 'presentacion' | 'pdf' | 'recap';
 export const SALIDAS: readonly Salida[] = ['presentacion', 'pdf', 'recap'];
 
-/** La dirección de una salida: la persona por `id`, como el resto de la ficha (DL-041), y la revisión. */
-export const hrefDeLaSalida = (salida: Salida, asesoradoId: string, reviewId: string): string =>
-  `/pro/advisees/report?id=${encodeURIComponent(asesoradoId)}&review=${encodeURIComponent(reviewId)}&salida=${salida}`;
+/**
+ * La dirección de una salida: la persona por `id`, como el resto de la ficha (DL-041), y la revisión. Con el área
+ * (DL-245), si la salida no se puede abrir, el aviso vuelve a la revisión y no a la ficha.
+ */
+export const hrefDeLaSalida = (salida: Salida, asesoradoId: string, reviewId: string, area: 'nutrition' | 'training' | null = null): string =>
+  `/pro/advisees/report?id=${encodeURIComponent(asesoradoId)}&review=${encodeURIComponent(reviewId)}&salida=${salida}${area ? `&area=${area}` : ''}`;
 
 export const salidaDeLaDireccion = (valor: string | null): Salida => (SALIDAS.includes(valor as Salida) ? (valor as Salida) : 'presentacion');
 

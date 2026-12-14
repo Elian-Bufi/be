@@ -631,7 +631,7 @@ function ItemDeRevision({
       {/* DL-220: los gráficos de la Vista general que se adjuntaron, con su nota. */}
       <GraficosAdjuntos area="NUTRICION" graficos={revision.attachedCharts} lectura={lecturaDelGrafico} />
       {/* DL-236: con informe, sus salidas. */}
-      {revision.report ? <EnlacesALasSalidas asesoradoId={lecturaDelGrafico.asesoradoId} reviewId={revision.reviewId} version={revision.report.version} /> : null}
+      {revision.report ? <EnlacesALasSalidas asesoradoId={lecturaDelGrafico.asesoradoId} reviewId={revision.reviewId} version={revision.report.version} area="nutrition" /> : null}
       <EvidenciaRegistrada
         conInforme={Boolean(revision.report)}
         area="NUTRITION"

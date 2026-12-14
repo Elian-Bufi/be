@@ -12,7 +12,9 @@
  * - D245-05: en «Empezar», «Ver con sus datos» y «Hacer la revisión sin informe» son botones, y un nombre que ya termina en
  *   punto no lleva otro;
  * - D245-06: en la presentación, al lado de la figura, las medidas elegidas con las dos tomas y el cambio; en el PDF, la
- *   tabla con las mismas filas; un cambio que da cero dice «sin cambio».
+ *   tabla con las mismas filas; un cambio que da cero dice «sin cambio»;
+ * - D245-07: una salida que no se puede abrir avisa en el medio de la pantalla (qué pasó, qué hacer y el camino de vuelta a
+ *   la revisión), y si algo falla al dibujarla, lo mismo: nunca en blanco.
  *
  * Uso: npm run test -w @be/web (después de construir @be/domain).
  */
@@ -271,8 +273,52 @@ test('D245-06 · la figura en las salidas: al lado, las medidas elegidas con las
   assert.match(CSS, /\.salida__figura\[data-con-medidas\] \.silueta__diferencia \{\s*display: none;/, 'el cambio va una sola vez, en la lista o en la tabla');
 });
 
+test('D245-07 · una salida que no se puede abrir avisa en el medio de la pantalla, con qué hacer y el camino de vuelta', async () => {
+  const A = await import('../src/app/pro/advisees/informe/aviso-de-la-salida-reglas.ts');
+  const SR = await import('../src/app/pro/advisees/informe/salidas-reglas.ts');
+  const falla = (x) => ({ ok: false, issues: [], ...x });
+  // El caso del 14/12: la API responde bien, pero esta versión del website no sabe leer un dato nuevo.
+  assert.equal(A.motivoDelAviso(falla({ tipo: 'API', status: 200, codigo: 'RESPUESTA_NO_RECONOCIDA' })), 'NO_SE_PUDO_LEER');
+  assert.equal(A.motivoDelAviso(falla({ tipo: 'API', status: 404, codigo: 'RESOURCE_NOT_FOUND' })), 'NO_DISPONIBLE');
+  assert.equal(A.motivoDelAviso(falla({ tipo: 'RED' })), 'RED');
+  assert.equal(A.motivoDelAviso(falla({ tipo: 'API', status: 503, codigo: 'X' })), 'SERVICIO');
+  assert.equal(A.motivoDelAviso(falla({ tipo: 'API', status: 429, codigo: 'RATE_LIMITED' })), 'LIMITE');
+  // Reintentar no sirve si no se sabe leer: se recarga la página (trae la versión nueva). Lo no disponible no se reintenta.
+  assert.equal(A.AVISO_DE_LA_SALIDA.NO_SE_PUDO_LEER.accion, 'RECARGAR');
+  assert.equal(A.AVISO_DE_LA_SALIDA.NO_SE_PUDO_DIBUJAR.accion, 'RECARGAR');
+  assert.equal(A.AVISO_DE_LA_SALIDA.NO_DISPONIBLE.accion, null);
+  for (const m of ['RED', 'SERVICIO', 'LIMITE', 'OTRO']) assert.equal(A.AVISO_DE_LA_SALIDA[m].accion, 'REINTENTAR', m);
+  for (const [m, a] of Object.entries(A.AVISO_DE_LA_SALIDA)) {
+    assert.ok(a.titulo && a.texto.endsWith('.'), m);
+    if (m !== 'NO_DISPONIBLE') assert.equal(a.titulo, 'No pudimos abrir este informe', m);
+  }
+  // El camino de vuelta: a las revisiones del área, si la dirección la trae; si no, a la ficha.
+  assert.equal(A.areaDeLaDireccion('nutrition'), 'nutrition');
+  assert.equal(A.areaDeLaDireccion('otra'), null);
+  assert.deepEqual(A.vueltaDeLaSalida('a 1', 'training'), { href: '/pro/advisees/training?id=a%201&vista=revisiones', texto: 'Volver a la revisión' });
+  assert.deepEqual(A.vueltaDeLaSalida('a 1', null), { href: '/pro/advisees?id=a%201', texto: 'Volver a la ficha' });
+  assert.equal(SR.hrefDeLaSalida('pdf', 'a 1', 'r1', 'nutrition'), '/pro/advisees/report?id=a%201&review=r1&salida=pdf&area=nutrition');
+  assert.equal(SR.hrefDeLaSalida('pdf', 'a 1', 'r1'), '/pro/advisees/report?id=a%201&review=r1&salida=pdf', 'las direcciones de antes siguen andando');
+
+  // En la pantalla: el aviso en lugar del bloque suelto, y el límite alrededor de cada salida (nunca en blanco).
+  const SALIDAS = sinComentarios(leer('app/pro/advisees/informe/salidas.tsx'));
+  assert.match(SALIDAS, /if \(!r\.ok\) return setEstado\(\{ tipo: 'fallo', motivo: motivoDelAviso\(r\) \}\);/);
+  assert.match(SALIDAS, /if \(estado\.tipo === 'fallo'\) return <AvisoDeLaSalida motivo=\{estado\.motivo\} vuelta=\{vuelta\} onReintentar=\{\(\) => void leer\(\)\} \/>;/);
+  assert.doesNotMatch(SALIDAS, /BloqueDeEstado|No se pudo leer el informe/);
+  assert.equal((SALIDAS.match(/<LimiteDeLaSalida vuelta=\{vueltaLeida\}>/g) ?? []).length, 2, 'la presentación y el PDF, y el recap');
+  const AVISO = sinComentarios(leer('app/pro/advisees/informe/aviso-de-la-salida.tsx'));
+  assert.match(AVISO, /static getDerivedStateFromError\(\)/);
+  assert.match(AVISO, /<Enlace className="boton boton--secundario" href=\{vuelta\.href\} data-volver>/, 'volver es un botón, no un enlace de texto');
+  assert.match(AVISO, /role="alert"/);
+  // Los enlaces a las salidas llevan el área; en el armado, son botones.
+  assert.match(leer('app/pro/advisees/informe/enlaces-a-las-salidas.tsx'), /hrefDeLaSalida\(e\.salida, asesoradoId, reviewId, area\)/);
+  assert.match(leer('app/pro/advisees/nutrition/revisiones.tsx'), /<EnlacesALasSalidas [^>]*area="nutrition" \/>/);
+  assert.match(leer('app/pro/advisees/training/revisiones.tsx'), /<EnlacesALasSalidas [^>]*area="training" \/>/);
+  assert.match(leer('app/pro/advisees/informe/armado-del-informe.tsx'), /<a className="boton boton--secundario boton--compacto informe__salida-accion" href=\{hrefDeLaSalida\(/);
+});
+
 test('DL-245 · los textos nuevos no califican: sin «cumplimiento», «adherencia» ni «volumen»', () => {
-  for (const ruta of ['app/pro/advisees/interpretacion-de-la-revision.tsx', 'app/pro/advisees/informe/armado-reglas.ts', 'app/pro/advisees/seguimiento/selector-de-graficos-reglas.ts', 'app/pro/advisees/informe/medidas-de-la-figura.tsx', 'app/pro/advisees/informe/medidas-de-la-figura-reglas.ts']) {
+  for (const ruta of ['app/pro/advisees/interpretacion-de-la-revision.tsx', 'app/pro/advisees/informe/armado-reglas.ts', 'app/pro/advisees/seguimiento/selector-de-graficos-reglas.ts', 'app/pro/advisees/informe/medidas-de-la-figura.tsx', 'app/pro/advisees/informe/medidas-de-la-figura-reglas.ts', 'app/pro/advisees/informe/aviso-de-la-salida-reglas.ts', 'app/pro/advisees/informe/aviso-de-la-salida.tsx']) {
     assert.doesNotMatch(leer(ruta), /cumplimiento|adherencia|volumen/i, ruta);
   }
 });

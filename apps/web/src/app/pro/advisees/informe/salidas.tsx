@@ -18,7 +18,7 @@ import { claveDelGraficoDelInforme, todasLasPaginas, type EvidenciaLeida, type H
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BloqueDeEstado, Cargando } from '../../../../components/estados';
+import { Cargando } from '../../../../components/estados';
 import { api, type Resultado } from '../../../../lib/api';
 import { useNombres } from '../../../../lib/nombres-ocultos';
 import isotipo from '../../../../marca/isotipo-96.png';
@@ -50,6 +50,8 @@ import { GraficoDeLaInstantanea, type VarianteDeLaInstantanea } from './instanta
 import { graficoDeLaInstantanea } from './instantanea-reglas';
 import { FotosDelHallazgo, ProveedorDeFotosDelInforme } from './fotos-del-informe';
 import { MedidasDeLaFigura } from './medidas-de-la-figura';
+import { AvisoDeLaSalida, LimiteDeLaSalida } from './aviso-de-la-salida';
+import { areaDeLaDireccion, motivoDelAviso, vueltaDeLaSalida, type MotivoDelAviso } from './aviso-de-la-salida-reglas';
 import { medidasEnLaSalida } from './medidas-de-la-figura-reglas';
 import './salidas.css';
 
@@ -63,13 +65,15 @@ export interface Lectura {
   readonly sesionPerdida: (r: Resultado<unknown>) => boolean;
 }
 
-type Estado = { tipo: 'cargando' } | { tipo: 'no-disponible' } | { tipo: 'error'; reintentar: () => void } | { tipo: 'listo'; lectura: Lectura };
+type Estado = { tipo: 'cargando' } | { tipo: 'fallo'; motivo: MotivoDelAviso } | { tipo: 'listo'; lectura: Lectura };
 
 export function SalidasDelInforme() {
   const parametros = useSearchParams();
   const id = parametros.get('id') ?? '';
   const reviewId = parametros.get('review') ?? '';
   const salida = salidaDeLaDireccion(parametros.get('salida'));
+  // DL-245: sin el informe leído, el área para volver a la revisión la trae la dirección (si no, se vuelve a la ficha).
+  const vuelta = vueltaDeLaSalida(id, areaDeLaDireccion(parametros.get('area')));
   const { token, sesionPerdida, yo } = useEspacioProfesional(`/pro/advisees/report?id=${encodeURIComponent(id)}&review=${encodeURIComponent(reviewId)}&salida=${salida}`);
   const { delAsesorado } = useNombres();
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
@@ -81,7 +85,7 @@ export function SalidasDelInforme() {
     // Revisión del PR 397: el recap no lleva fotos (DL-237, regla 3), así que su lectura no las pide.
     const [r, vinculos] = await Promise.all([api.informeParaLasSalidas(token, reviewId, { sinFotos: salida === 'recap' }), todasLasPaginas((f) => api.consultarVinculos(token, { cursor: f.cursor }))]);
     if (sesionPerdida(r) || sesionPerdida(vinculos)) return;
-    if (!r.ok) return setEstado(r.tipo === 'API' && r.codigo === 'RESOURCE_NOT_FOUND' ? { tipo: 'no-disponible' } : { tipo: 'error', reintentar: () => void leer() });
+    if (!r.ok) return setEstado({ tipo: 'fallo', motivo: motivoDelAviso(r) });
     const vinculo = vinculos.ok ? vinculos.datos.data.find((v) => v.advisee.identityId === r.datos.data.adviseeId) : undefined;
     setEstado({ tipo: 'listo', lectura: { informe: r.datos.data, nombre: vinculo ? delAsesorado(vinculo.advisee) : 'la persona', token, sesionPerdida } });
   }, [token, yo.tipo, reviewId, salida, sesionPerdida, delAsesorado]);
@@ -92,25 +96,24 @@ export function SalidasDelInforme() {
   const releer = useCallback(() => void leer(true), [leer]);
 
   if (estado.tipo === 'cargando') return <Cargando forma="tarjeta" que="el informe" />;
-  if (estado.tipo === 'no-disponible')
-    return (
-      <BloqueDeEstado tipo="info" icono="aviso">
-        Este informe no está disponible. Puede que la revisión no tenga informe o que ya no tengas acceso a esta persona.
-      </BloqueDeEstado>
-    );
-  if (estado.tipo === 'error')
-    return (
-      <BloqueDeEstado tipo="error" icono="aviso" onReintentar={estado.reintentar} textoDelBoton="Reintentar" rol="alert">
-        No se pudo leer el informe.
-      </BloqueDeEstado>
-    );
+  // DL-245: si no se puede abrir, un aviso en el medio de la pantalla con el camino de vuelta, nunca una línea suelta.
+  if (estado.tipo === 'fallo') return <AvisoDeLaSalida motivo={estado.motivo} vuelta={vuelta} onReintentar={() => void leer()} />;
   const l = estado.lectura;
   const volver = `/pro/advisees/${l.informe.area === 'NUTRITION' ? 'nutrition' : 'training'}?id=${encodeURIComponent(l.informe.adviseeId)}`;
-  if (salida === 'recap') return <Recap lectura={l} volver={volver} />;
+  // Si algo falla al dibujar la salida, el mismo aviso: la página nunca queda en blanco.
+  const vueltaLeida = { href: `${volver}&vista=revisiones`, texto: 'Volver a la revisión' };
+  if (salida === 'recap')
+    return (
+      <LimiteDeLaSalida vuelta={vueltaLeida}>
+        <Recap lectura={l} volver={volver} />
+      </LimiteDeLaSalida>
+    );
   return (
-    <ProveedorDeFotosDelInforme token={l.token} informe={l.informe} releer={releer}>
-      {salida === 'pdf' ? <InformeEnPdf lectura={l} volver={volver} /> : <Presentacion lectura={l} volver={volver} />}
-    </ProveedorDeFotosDelInforme>
+    <LimiteDeLaSalida vuelta={vueltaLeida}>
+      <ProveedorDeFotosDelInforme token={l.token} informe={l.informe} releer={releer}>
+        {salida === 'pdf' ? <InformeEnPdf lectura={l} volver={volver} /> : <Presentacion lectura={l} volver={volver} />}
+      </ProveedorDeFotosDelInforme>
+    </LimiteDeLaSalida>
   );
 }
 

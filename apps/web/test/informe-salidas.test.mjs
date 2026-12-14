@@ -160,7 +160,8 @@ test('IS-04 · «Así sale» abre cada salida una vez registrada la revisión', 
   assert.match(ARMADO, /setRegistrada\(r\.datos\.data\.reviewId\)/);
   assert.match(ARMADO, /if \(registrada \|\| lectura !== 'lista' \|\| estadoDelGuardado !== 'pendiente'\) return;/, 'registrada, no se vuelve a guardar el borrador');
   assert.match(ARMADO, /useCambiosSinGuardar\(!registrada && /, 'ni avisa de cambios sin guardar');
-  assert.match(ARMADO, /href=\{hrefDeLaSalida\(s\.salida, asesoradoId, reviewId\)\}/);
+  // DL-245: con el área, para que el aviso de una salida que no abre vuelva a la revisión.
+  assert.match(ARMADO, /href=\{hrefDeLaSalida\(s\.salida, asesoradoId, reviewId, area === null \? null : area === 'NUTRICION' \? 'nutrition' : 'training'\)\}/);
   assert.match(ARMADO, /\{reviewId \? '' : ' · al registrar'\}/);
 });
 
