@@ -212,6 +212,27 @@ test('TEST-GPF-008 · GR-03 lleva la franja en repeticiones y carga, no en el RI
   assert.deepEqual(FR.franjasDeLoIndicado(conRm, { serie: 1, medida: { variable: 'carga', unidad: 'kg' }, vigencias: VIGENCIAS, desde: '2026-09-01', hasta: '2026-11-20' }), []);
 });
 
+test('DL-244 · «Última serie» con la franja de la última serie de cada sesión (mutación: la de la serie 1 en todas)', () => {
+  const rep = { variable: 'repeticiones' };
+  const dos = [
+    obs('u1', 'v1', '2026-10-01', [fila(1, R(8, 10), { reps: 9, kg: 100 }), fila(2, R(6, 8), { reps: 7, kg: 100 })]),
+    obs('u2', 'v1', '2026-10-08', [fila(1, R(8, 10), { reps: 9, kg: 100 }), fila(2, R(6, 8), { reps: 6, kg: 100 })]),
+  ];
+  const ultimas = new Map([['u1:p1', 2], ['u2:p1', 2]]);
+  const f = FR.franjasDeLaUltima(dos, ultimas, { medida: rep, vigencias: VIGENCIAS, desde: '2026-09-01', hasta: '2026-11-20' });
+  assert.deepEqual(f.map((x) => [x.desde, x.hasta, x.minimo, x.maximo]), [['2026-09-15', '2026-10-14', 6, 8]]);
+  assert.match(f[0].rotulo, /^Indicado 6 a 8 rep · v1$/);
+  // Si la última cambia de número y lo indicado no coincide, va del menor al mayor y el rótulo lo dice.
+  const mezcla = FR.franjasDeLaUltima(dos, new Map([['u1:p1', 1], ['u2:p1', 2]]), { medida: rep, vigencias: VIGENCIAS, desde: '2026-09-01', hasta: '2026-11-20' });
+  assert.deepEqual(mezcla.map((x) => [x.minimo, x.maximo]), [[6, 10]]);
+  assert.match(mezcla[0].rotulo, /según la sesión del plan/);
+  // Una sesión sin número (no se hizo el ejercicio) no suma; en GR-03, en la carga y las repeticiones, no en el RIR.
+  assert.deepEqual(FR.franjasDeLaUltima(dos, new Map(), { medida: rep, vigencias: VIGENCIAS, desde: '2026-09-01', hasta: '2026-11-20' }), []);
+  const carril = (id) => ({ tipo: 'PUNTOS', id, nombre: id, unidad: id === 'carga' ? 'kg' : 'rep', metodo: null, indice: 0, puntos: [], indicado: [], escalones: [], unir: true, escala: { enteros: true }, cobertura: [], descripcion: '' });
+  const con = CRI.conLoIndicadoDeLaUltima([carril('carga'), carril('repeticiones'), carril('rir')], dos, ultimas, { unidad: 'kg', vigencias: VIGENCIAS, desde: '2026-09-01', hasta: '2026-11-20' });
+  assert.deepEqual(con.map((c) => (c.franjas ?? []).length), [1, 1, 0]);
+});
+
 test('TEST-GPF-009 · series y carga × repeticiones, indicadas y hechas, por sesión (mutación: contar una serie sin dato como hecha o un rango como número)', () => {
   const s = PH.programadoYHecho(OBS, 'kg', 'SESION');
   assert.deepEqual(
