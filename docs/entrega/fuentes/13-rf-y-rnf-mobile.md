@@ -6,12 +6,12 @@
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
-**Fecha:** Noviembre de 2026
+**Fecha:** Diciembre de 2026
 
 > **Resumen.** La app de BE es donde la persona escribe su propia historia. Este documento reúne los 31 requisitos funcionales que la persona usa en la app o que el servidor resuelve para ella, separando lo que hace cada parte, y los 33 no funcionales que los sostienen, cada uno con cómo se comprueba. Retoma, además, los dos requisitos del informe de revisión que se usan en la app: las fotos de chequeo y el informe que la persona lee (RF-INF-09 y RF-INF-18, en el documento 12).
 
 **Entregable:** 13 · RF y RNF Mobile  
-**Fecha:** Noviembre de 2026  
+**Fecha:** Diciembre de 2026  
 **Lo acompaña:** Los requisitos del website, en el documento 12; los casos de uso, en el 10, y los casos de prueba, en el 11. Los requisitos del website están en el documento 12.
 
 # Resumen

@@ -6,12 +6,12 @@
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
-**Fecha:** Noviembre de 2026
+**Fecha:** Diciembre de 2026
 
 > **Resumen.** El website es el escritorio del profesional de Nutrición, Entrenamiento y Antropometría, y la consola de Administración. Resuelve 57 requisitos funcionales de la especificación, 32 propios y 25 compartidos con la app o resueltos por el servidor, y 32 no funcionales, cada uno con su criterio medible, su escenario y su evidencia. El informe de revisión suma los suyos: 19 funcionales, 8 reglas, 7 no funcionales y 5 de diseño.
 
 **Entregable:** 12 · RF y RNF Web  
-**Fecha:** Noviembre de 2026  
+**Fecha:** Diciembre de 2026  
 **Lo acompaña:** Los requisitos de la app, en el documento 13; los casos de uso, en el 10, y los casos de prueba, en el 11.
 
 # Resumen
@@ -172,7 +172,7 @@ Cada requisito conserva el número de la especificación del proyecto, por eso l
 | P | Qué significa | En este documento |
 | --- | --- | --- |
 | P0 | Núcleo del sistema: lo que no puede faltar. | 46 |
-| P1 | Alta prioridad. | 7 |
+| P1 | Alta prioridad. | 9 |
 | P2 | Complementario: suma sobre un núcleo firme. | 2 |
 
 En cada tabla, la columna «Cómo lo resuelve BE» dice qué hace el sistema para cumplir el requisito, y la línea «Funciona en», dónde se ve.

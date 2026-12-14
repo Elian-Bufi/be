@@ -6,12 +6,12 @@
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
-**Fecha:** Noviembre de 2026
+**Fecha:** Diciembre de 2026
 
 > **Resumen.** Un caso de uso cuenta algo que alguien logra con BE, de punta a punta. Son 64, y juntos cuentan el circuito que une a la persona con sus profesionales, la historia que deja en el tiempo y su continuidad cuando cambia de profesional.
 
 **Entregable:** 10 · Casos de uso  
-**Fecha:** Noviembre de 2026  
+**Fecha:** Diciembre de 2026  
 **Lo acompaña:** Los requisitos de cada caso están en los entregables 12 y 13, y sus pruebas en el 11.
 
 # Resumen
