@@ -8,7 +8,18 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { accesoDelGrafico, graficoVisible } from './acceso-del-informe';
 import { CAPACIDAD_INFORME_DE_REVISION, CAPACIDADES_CONOCIDAS, capacidadesDeclaradas } from './compatibilidad-de-clientes';
-import { LIMITES_DE_LA_INSTANTANEA, puntosDeLaSerie, ValoresDeLaSerieSchema, valoresDeLosPuntos } from './contratos-informe-de-revision';
+import {
+  claveDelGraficoDelInforme,
+  instantaneaDelInforme,
+  InstantaneaDeLosGraficosSchema,
+  LIMITES_DE_LA_INSTANTANEA,
+  LoIndicadoDeLaSerieSchema,
+  loIndicadoEnElPeriodo,
+  puntosDeLaSerie,
+  SerieDeLaInstantaneaSchema,
+  ValoresDeLaSerieSchema,
+  valoresDeLosPuntos,
+} from './contratos-informe-de-revision';
 import {
   AVISO_DEL_INFORME_PARA_LA_APP_ANTERIOR,
   bandasSobreLosGraficos,
@@ -239,4 +250,38 @@ test('DL-240 · la serie de la instantánea en texto: un lugar por día, los dí
   assert.ok(cortado.length <= LIMITES_DE_LA_INSTANTANEA.caracteresPorSerie);
   assert.ok(cortado.length > LIMITES_DE_LA_INSTANTANEA.caracteresPorSerie - 12, 'llena lo que puede');
   assert.ok(cortado.split(';').every((v) => v === '-123456.789'));
+});
+
+test('DL-244 · lo indicado de la instantánea: opcional, recortado al período del gráfico y con su tope', () => {
+  const periodo = { start: '2026-12-01', end: '2026-12-14' };
+  const grafico = { kind: 'SUGGESTED' as const, chartId: 'nutricion.energia-por-dia', exercise: null, bodyMetric: null };
+  const informe = InformeDeRevisionSchema.parse({ findings: [{ title: 'Uno', explanation: 'En A.', evidence: { kind: 'CHARTS', charts: [grafico], period: periodo }, signals: [] }], recap: RECAP_POR_DEFECTO });
+  const key = claveDelGraficoDelInforme(grafico);
+  const objetivo = {
+    kind: 'TARGET' as const,
+    steps: [
+      { start: '2026-11-20', end: '2026-12-05', low: 2100, high: 2100, label: 'Objetivo · 2.100 kcal' },
+      { start: '2026-12-06', end: '2026-12-31', low: 1950, high: 1950, label: 'Objetivo · 1.950 kcal' },
+      { start: '2027-01-01', end: '2027-01-31', low: 1800, high: 1800, label: 'Afuera' },
+      { start: '2026-12-03', end: '2026-12-04', low: 9, high: 3, label: 'Al revés' },
+    ],
+  };
+  const serie = { metricId: 'nutricion.energia', label: 'Calorías registradas', unit: 'kcal', values: '1800;n;2313' };
+  const guardada = instantaneaDelInforme(informe, InstantaneaDeLosGraficosSchema.parse({ dataAsOf: '2026-12-14', charts: [{ key, title: 'Energía', period: periodo, series: [{ ...serie, indicated: objetivo }] }] }));
+  assert.deepEqual(guardada?.charts[0]?.series[0]?.indicated, {
+    kind: 'TARGET',
+    steps: [
+      { start: '2026-12-01', end: '2026-12-05', low: 2100, high: 2100, label: 'Objetivo · 2.100 kcal' },
+      { start: '2026-12-06', end: '2026-12-14', low: 1950, high: 1950, label: 'Objetivo · 1.950 kcal' },
+    ],
+  });
+  // Una instantánea de antes, sin lo indicado, sigue valiendo igual; y una que solo traía tramos de afuera queda sin él.
+  const sinNada = instantaneaDelInforme(informe, { dataAsOf: '2026-12-14', charts: [{ key, title: 'Energía', period: periodo, series: [serie] }] });
+  assert.equal('indicated' in (sinNada?.charts[0]?.series[0] ?? {}), false);
+  assert.equal(loIndicadoEnElPeriodo({ kind: 'RANGE', steps: [{ start: '2027-01-01', end: '2027-01-02', low: 8, high: 10, label: 'Indicado 8 a 10 rep' }] }, periodo), undefined);
+  // El tope: tramos y rótulo.
+  const muchos = { kind: 'RANGE' as const, steps: Array.from({ length: LIMITES_DE_LA_INSTANTANEA.tramosDeLoIndicado + 1 }, () => ({ start: '2026-12-01', end: '2026-12-02', low: 8, high: 10, label: 'x' })) };
+  assert.equal(LoIndicadoDeLaSerieSchema.safeParse(muchos).success, false);
+  assert.equal(LoIndicadoDeLaSerieSchema.safeParse({ kind: 'RANGE', steps: [{ start: '2026-12-01', end: '2026-12-02', low: 8, high: 10, label: 'x'.repeat(121) }] }).success, false);
+  assert.equal(SerieDeLaInstantaneaSchema.safeParse({ ...serie, indicated: { kind: 'OTRO', steps: [] } }).success, false);
 });

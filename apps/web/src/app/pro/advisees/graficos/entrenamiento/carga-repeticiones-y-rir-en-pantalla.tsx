@@ -25,6 +25,7 @@ import type { PropsDelGrafico } from '../registro-de-graficos';
 import {
   carrilesDeCargaRepeticionesYRir,
   conLoIndicadoDeFondo,
+  conLoIndicadoDeLaUltima,
   indicadoDeLaUltima,
   indicadoDeLasSesionesHechas,
   numerosRegistrados,
@@ -106,14 +107,16 @@ export function CargaRepeticionesYRir({ lectura, periodo, densidad, ejercicio, b
     const observaciones = lista ? observacionesDelPeriodo(lista.ejecuciones, exerciseKey, lista.objetivosPorVersion, desde, periodo.hasta) : [];
     if (ultimas) {
       if (!lista) return [];
-      // «Última serie»: lo indicado de cada sesión es el de su última serie; sin franja de fondo (el número cambia entre sesiones).
+      // «Última serie»: lo indicado de cada sesión es el de su última serie, aunque cambie de número entre sesiones; con la
+      // franja de fondo de esas series (DL-244: el rango que planteó el profesional también se ve acá).
       const indicadoDeLaSerie = (n: number) => puntosDeLoIndicado(lista.ejecuciones, lista.objetivosPorVersion, { exerciseKey, serie: n, medida: { variable: 'rir' }, desde, hasta: periodo.hasta });
-      return carrilesDeCargaRepeticionesYRir(ultimas.series, {
+      const deLaUltima = carrilesDeCargaRepeticionesYRir(ultimas.series, {
         serie: 'ULTIMA',
         indicado: indicadoDeLaUltima(indicadoDeLaSerie, ultimas.numeros),
         cargadoTarde: fechasCargadasDespues(observaciones, cargadasDespues(lista.ejecuciones)),
         sesiones: fechasConElEjercicio(observaciones),
       });
+      return conLoIndicadoDeLaUltima(deLaUltima, observaciones, ultimas.numeros, { unidad: ejercicio?.unidad ?? null, vigencias, desde, hasta: periodo.hasta });
     }
     if (!leida) return [];
     // Lo indicado de cada sesión para esta serie, de la versión que la rigió: hueco, en el panel del RIR. Solo de las
