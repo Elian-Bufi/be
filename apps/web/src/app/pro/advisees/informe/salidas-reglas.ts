@@ -9,9 +9,12 @@ import { graficoConDiasSinRegistro, graficoDeLaInstantanea, graficoDelRecap } fr
 export type Salida = 'presentacion' | 'pdf' | 'recap';
 export const SALIDAS: readonly Salida[] = ['presentacion', 'pdf', 'recap'];
 
-/** La dirección de una salida: la persona por `id`, como el resto de la ficha (DL-041), y la revisión. */
-export const hrefDeLaSalida = (salida: Salida, asesoradoId: string, reviewId: string): string =>
-  `/pro/advisees/report?id=${encodeURIComponent(asesoradoId)}&review=${encodeURIComponent(reviewId)}&salida=${salida}`;
+/**
+ * La dirección de una salida: la persona por `id`, como el resto de la ficha (DL-041), y la revisión. Con el área
+ * (DL-245), si la salida no se puede abrir, el aviso vuelve a la revisión y no a la ficha.
+ */
+export const hrefDeLaSalida = (salida: Salida, asesoradoId: string, reviewId: string, area: 'nutrition' | 'training' | null = null): string =>
+  `/pro/advisees/report?id=${encodeURIComponent(asesoradoId)}&review=${encodeURIComponent(reviewId)}&salida=${salida}${area ? `&area=${area}` : ''}`;
 
 export const salidaDeLaDireccion = (valor: string | null): Salida => (SALIDAS.includes(valor as Salida) ? (valor as Salida) : 'presentacion');
 
@@ -165,11 +168,14 @@ const conComa = (n: number, decimales: number) => n.toLocaleString('es-AR', { mi
 /** «92 mm», «74,0 cm» → con la unidad, coma decimal. */
 export const valorConUnidad = (v: { readonly value: number; readonly unit: string } | null): string => (v ? `${conComa(v.value, 1)} ${v.unit}`.trim() : '—');
 
-/** «−6 mm», «+0,1 cm»: el signo de verdad (U+2212), nunca un color solo. */
+/** Lo que dice un cambio que da cero (DL-245): «sin cambio», no «0 cm». */
+export const SIN_CAMBIO = 'sin cambio';
+
+/** «−6 mm», «+0,1 cm»: el signo de verdad (U+2212), nunca un color solo. Cero es «sin cambio», no «0 cm» (DL-245). */
 export function diferencia(actual: { readonly value: number; readonly unit: string } | null, comparada: { readonly value: number; readonly unit: string } | null): string | null {
   if (!actual || !comparada || actual.unit !== comparada.unit) return null;
   const d = Math.round((actual.value - comparada.value) * 10) / 10;
-  if (d === 0) return `0 ${actual.unit}`.trim();
+  if (d === 0) return SIN_CAMBIO;
   return `${d > 0 ? '+' : '−'}${conComa(Math.abs(d), 1)} ${actual.unit}`.trim();
 }
 

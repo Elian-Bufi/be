@@ -612,7 +612,7 @@ function ItemDeRevision({
       {/* DL-220: los gráficos de la Vista general que se adjuntaron, con su nota. */}
       <GraficosAdjuntos area="ENTRENAMIENTO" graficos={revision.attachedCharts} lectura={{ token, asesoradoId, sesionPerdida }} />
       {/* DL-236: con informe, sus salidas. */}
-      {revision.report ? <EnlacesALasSalidas asesoradoId={asesoradoId} reviewId={revision.reviewId} version={revision.report.version} /> : null}
+      {revision.report ? <EnlacesALasSalidas asesoradoId={asesoradoId} reviewId={revision.reviewId} version={revision.report.version} area="training" /> : null}
       <EvidenciaRegistrada
         conInforme={Boolean(revision.report)}
         area="TRAINING"
