@@ -76,6 +76,7 @@ import {
   idLocalDe,
   letraDeLaSenalNueva,
   loQueFaltaParaRegistrar,
+  conPuntoFinal,
   medidasDeLaFigura,
   mover,
   moverBorde,
@@ -593,7 +594,7 @@ function Empezar({
     <section className="informe__seccion" aria-labelledby={`${id}-titulo`} data-paso-empezar>
       <h2 id={`${id}-titulo`}>Empezá el informe de esta revisión</h2>
       <p className="nota">
-        {fechasEnPalabras(periodo.start, periodo.end).replace(/^del /, 'Del ')}, desde la revisión anterior. Elegí con qué gráficos arrancar: se ven con los datos de {nombreDeLaPersona}. Después sumás la
+        {fechasEnPalabras(periodo.start, periodo.end).replace(/^del /, 'Del ')}, desde la revisión anterior. Elegí con qué gráficos arrancar: se ven con los datos de {conPuntoFinal(nombreDeLaPersona)} Después sumás la
         figura u otros gráficos.
       </p>
       <p className="informe__enfoque">
@@ -625,7 +626,8 @@ function Empezar({
                   </span>
                 </label>
                 {apagado ? null : (
-                  <button type="button" className="boton boton--discreto boton--compacto" aria-expanded={vista === c.clave} onClick={() => setVista(vista === c.clave ? null : c.clave)}>
+                  // Una acción es un botón, no un texto con apariencia de enlace (regla de Elián del 14/12).
+                  <button type="button" className="boton boton--secundario boton--compacto" aria-expanded={vista === c.clave} onClick={() => setVista(vista === c.clave ? null : c.clave)} data-ver-con-sus-datos>
                     {vista === c.clave ? 'Ocultar' : 'Ver con sus datos'}
                   </button>
                 )}
@@ -652,7 +654,8 @@ function Empezar({
       </div>
       <p className="nota">Nada viene marcado: elegí vos. Con lo que marques, el botón dice «Empezar con N gráficos».</p>
       <p>
-        <button type="button" className="boton boton--enlace" onClick={onSinInforme} data-sin-informe>
+        {/* El otro camino del flujo: un botón, no un enlace (regla de Elián del 14/12). */}
+        <button type="button" className="boton boton--secundario" onClick={onSinInforme} data-sin-informe>
           Hacer la revisión sin informe
         </button>
       </p>
@@ -1043,7 +1046,7 @@ function GraficosConSenales({
     // La letra de la nueva, con la regla de `conLetras` (las letras siguen de un hallazgo al otro).
     const letra = letraDeLaNueva(s);
     onSenales([...senales, s]);
-    setAnuncio(`${anuncioDeLaSenal(s, letra, graficos.length)}. Las flechas mueven el borde derecho; con Mayúscula, el izquierdo.`);
+    setAnuncio(`${conPuntoFinal(anuncioDeLaSenal(s, letra, graficos.length))} Las flechas mueven el borde derecho; con Mayúscula, el izquierdo.`);
     setModo(null);
   };
   const enTrazado = (clientX: number) => {
@@ -1200,7 +1203,7 @@ function ChipDeLaSenal({ senal: s, letra, graficos, periodo, onCambiar, onQuitar
   const cuando = s.kind === 'RANGE' ? fechasEnPalabras(s.start, s.end) : s.at.kind === 'DAY' ? fechasEnPalabras(s.at.date, s.at.date) : 'en la toma';
   return (
     <li className="informe__senal" data-senal-lista={letra}>
-      <button type="button" className="informe__senal-borde" onKeyDown={alTeclado} onClick={(e) => e.currentTarget.blur()} aria-label={`${anuncioDeLaSenal(s, letra, graficos)}. Flechas: mover el borde derecho; con Mayúscula, el izquierdo. Enter confirma.`}>
+      <button type="button" className="informe__senal-borde" onKeyDown={alTeclado} onClick={(e) => e.currentTarget.blur()} aria-label={`${conPuntoFinal(anuncioDeLaSenal(s, letra, graficos))} Flechas: mover el borde derecho; con Mayúscula, el izquierdo. Enter confirma.`}>
         <span className="informe__letra">{letra}</span> {s.kind === 'RANGE' ? 'Tramo' : 'Punto'} {cuando}
         {graficos > 1 && s.kind === 'RANGE' ? ` · en los ${graficos} gráficos` : ''}
       </button>

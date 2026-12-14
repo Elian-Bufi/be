@@ -11795,6 +11795,9 @@ o no datos en el período.
   gráfico tiene datos sale de lo que la pantalla ya leyó (`useDisponibles`), sin una lectura por gráfico: comidas
   registradas, sesiones registradas, medidas con observaciones y días del registro diario. Lo indicado (el plan) no cuenta
   como dato de la persona; un cruce pide datos en cada área que cruza; uno que el website no conoce no se apaga.
+  «Ver con sus datos» y «Hacer la revisión sin informe» son botones secundarios, no texto con apariencia de enlace (regla
+  de Elián del 14/12), y un nombre que ya termina en punto no lleva otro («los datos de Valeria Q.», no «Q..»; lo mismo en
+  el anuncio de una señal cuyo nombre termina en punto): `conPuntoFinal`.
 
 **Trazabilidad.** Dominio: `hallazgosDeLaInterpretacion` (`packages/domain/src/informe-de-revision.ts`), con su prueba en
 `informe-de-revision.test.ts`. Web: `interpretacion-de-la-revision.tsx`, `evidencia-registrada.tsx` (`conInforme`),
@@ -11805,7 +11808,8 @@ pruebas D245-01 y D245-02 en `apps/web/test/informe-dl245.test.mjs`. La figura: 
 (`figuraDeLasTomas`), `figuraDeLaTomaAbierta` (`anthropometry/figura-del-sexo.ts`), `SiluetaDeLasTomas`
 (`figuraDeLaToma`), «Tomas» (`evaluaciones.tsx`) y `FiguraDelHallazgo` en las salidas; la prueba D245-03, y las de RR-30
 y DL-208 con el orden nuevo. Los sugeridos: `datosDelPeriodo`, `conDatosEnElPeriodo`, `candidatosParaEmpezar` y
-`vaApagado` (`seguimiento/selector-de-graficos-reglas.ts`), «Empezar» en el armado y `informe.css`; la prueba D245-04.
+`vaApagado` (`seguimiento/selector-de-graficos-reglas.ts`), «Empezar» en el armado y `informe.css`; la prueba D245-04. Los
+botones y el punto final: `conPuntoFinal` (`informe/armado-reglas.ts`); la prueba D245-05.
 
 **A ratificar por Dirección.**
 1. Leer los hallazgos desde la interpretación guardada, y mostrarla tal cual cuando no se puede leer sin dudas.

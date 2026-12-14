@@ -8,7 +8,9 @@
  * - D245-03: la figura del cuerpo sale con el sexo declarado o, si no contestó, con el de las ecuaciones de la toma (en
  *   «Tomas» y en las salidas del informe), no de hombre para una mujer;
  * - D245-04: al empezar el informe, primero el enfoque, después los sugeridos con datos (sin repetir) y, al final y
- *   apagados, los que no tienen datos en el período.
+ *   apagados, los que no tienen datos en el período;
+ * - D245-05: en «Empezar», «Ver con sus datos» y «Hacer la revisión sin informe» son botones, y un nombre que ya termina en
+ *   punto no lleva otro.
  *
  * Uso: npm run test -w @be/web (después de construir @be/domain).
  */
@@ -185,6 +187,25 @@ test('D245-04 · al empezar el informe: el enfoque, los sugeridos con datos sin 
   assert.match(ARMADO, /disabled=\{apagado\}/);
   assert.match(ARMADO, /\{c\.conDatos \? null : <span className="informe__sin-datos">Sin datos en este período<\/span>\}/);
   assert.match(ARMADO, /\{apagado \? null : \(\s*<button/);
+});
+
+test('D245-05 · «Empezar»: las acciones son botones, no texto con apariencia de enlace, y el nombre no lleva dos puntos', () => {
+  const ARMADO = sinComentarios(leer('app/pro/advisees/informe/armado-del-informe.tsx'));
+  // Regla de Elián del 14/12: ninguna acción como texto con apariencia de enlace.
+  assert.match(ARMADO, /<button type="button" className="boton boton--secundario boton--compacto" aria-expanded=\{vista === c\.clave\} onClick=\{\(\) => setVista\(vista === c\.clave \? null : c\.clave\)\} data-ver-con-sus-datos>/);
+  assert.match(ARMADO, /<button type="button" className="boton boton--secundario" onClick=\{onSinInforme\} data-sin-informe>/);
+  const empezar = ARMADO.slice(ARMADO.indexOf('function Empezar('), ARMADO.indexOf('function Hallazgos('));
+  assert.doesNotMatch(empezar, /boton--enlace|boton--discreto/, 'en «Empezar» no queda ninguna acción como enlace');
+  // El doble punto: «Valeria Q.» ya trae el suyo.
+  assert.equal(R.conPuntoFinal('Valeria Q.'), 'Valeria Q.');
+  assert.equal(R.conPuntoFinal('Carolina R'), 'Carolina R.');
+  assert.equal(R.conPuntoFinal('la persona'), 'la persona.');
+  assert.equal(R.conPuntoFinal('Juan Pérez… '), 'Juan Pérez…');
+  assert.match(ARMADO, /se ven con los datos de \{conPuntoFinal\(nombreDeLaPersona\)\} Después sumás/);
+  assert.doesNotMatch(ARMADO, /\{nombreDeLaPersona\}\./, 'ningún nombre seguido de un punto fijo');
+  // El mismo patrón en el anuncio de la señal: su nombre lo escribe el profesional y puede terminar en punto.
+  assert.equal((ARMADO.match(/\$\{conPuntoFinal\(anuncioDeLaSenal\(/g) ?? []).length, 2);
+  assert.doesNotMatch(ARMADO, /\$\{anuncioDeLaSenal\([^`]*\)\}\./);
 });
 
 test('DL-245 · los textos nuevos no califican: sin «cumplimiento», «adherencia» ni «volumen»', () => {
