@@ -6,12 +6,12 @@
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
-**Fecha:** Noviembre de 2026
+**Fecha:** Diciembre de 2026
 
 > **Resumen.** BE reúne en una sola historia, ordenada en el tiempo, lo que se indica y lo que pasa en la alimentación, el entrenamiento y la composición corporal de una persona, para que sus profesionales decidan con todo el contexto.
 
 **Entregable:** 03 · Acta del proyecto  
-**Fecha:** Noviembre de 2026  
+**Fecha:** Diciembre de 2026  
 **Lo acompaña:** El desarrollo de cada análisis de negocio está en los archivos 19 a 24.
 
 # Resumen
@@ -196,24 +196,25 @@ BE tiene tres roles y dos canales. La persona usa la app para Android. El profes
 
 | Funcionalidad | Qué hace | Dónde |
 | --- | --- | --- |
-| Cuenta y acceso | Cuenta con correo o con Google; segundo factor para Administración; recuperar el acceso | App y website |
+| Cuenta y acceso | Cuenta con correo o con Google; segundo factor para Administración; recuperar el acceso; en la app, la sesión se renueva sola mientras se usa y pide entrar de nuevo después de 7 días sin abrirla | App y website |
 | Vínculo e invitación | El profesional invita con un enlace, un QR o un código; la persona acepta o rechaza | El website invita; la app acepta |
-| Consentimiento y permisos | La persona autoriza cada área, ve qué ve cada profesional y quién miró lo que compartió, y retira un permiso cuando quiere; al aceptar, una sola pantalla con todo marcado, y un interruptor por cosa en «Quién ve qué» | App |
+| Consentimiento y permisos | La persona autoriza cada área, ve qué ve cada profesional y quién miró lo que compartió, y retira un permiso cuando quiere; al aceptar el vínculo, todos los permisos juntos en una sola pantalla, cada uno con lo que pasa sin él y las fotos sin marcar, y un interruptor por cosa en «Quién ve qué» | App |
 | Evaluación y objetivo | La evaluación inicial en tres bloques, con los formularios que respondió la persona vinculados y las «Anotaciones» privadas del profesional, y el objetivo de cada área, con sus versiones; en Nutrición, «Calcular» propone el objetivo con un método publicado y una toma de Antropometría, y el profesional decide | Website |
 | Pedidos de información | Formularios de inicio y pedidos puntuales; la persona elige con quién comparte sus hábitos | El website pide; la app responde |
-| Plan de nutrición | Un borrador que se guarda solo, comidas con opciones y recetas, lo que aporta cada alimento mientras se arma, las medidas caseras, el reparto por comida y la franja de cada comida frente a su rango; al activarse, una versión fija | El website arma; la app lo muestra |
+| Plan de nutrición | Un borrador que se guarda solo, comidas con opciones y recetas, lo que aporta cada alimento mientras se arma, las medidas caseras, el reparto por comida y la franja de cada comida frente a su rango; las recetas se eligen con filtros (tipo de comida, lo que contienen o no, proteína, calorías y origen); al activarse, una versión fija, con su hoja en PDF y la foto de cada receta que la tenga | El website arma; la app lo muestra |
 | Plan de entrenamiento | Fases, sesiones con bloques («Seguido» o «En vueltas») y series efectivas y de calentamiento, con agenda, plantillas (también sin una persona) y un catálogo de ejercicios con imagen y zonas musculares; el esfuerzo en RIR o en RPE; se activa como versión | El website arma; la app lo muestra |
 | Registro de comidas | La opción del plan, las porciones o una comida diferente con foto; corregir sin borrar | App |
-| Registro de entrenamiento | Serie por serie o de una vez, con descanso, sustituciones y «La vez pasada»; una nota para el profesional | App |
-| Antropometría | Elegir los métodos antes de medir; tomas con protocolo y métodos de cálculo con versión, entre ellos Kerr (1988) en cinco masas; cada medida frente a la primera y a la anterior | El website toma; la app muestra |
-| Revisión | Comparar lo indicado con lo registrado y decidir, con evidencia, fundamento y próxima acción | El website; la app la muestra |
-| Seguimiento profesional | Un espacio con lo pendiente; la ficha con el resumen, la línea de tiempo, los registros y las notas propias | Website |
+| Registro de entrenamiento | Serie por serie o de una vez, con descanso, sustituciones y «La vez pasada»; «¿Cuántas hiciste?» al tildar una serie con rango; el cardio con su duración; una sesión se cierra sola a las 12 horas, con lo registrado guardado; una nota para el profesional | App |
+| Antropometría | Elegir el método antes de medir (cada uno dice qué se mide y qué da); tomas con protocolo y métodos de cálculo con versión, entre ellos Kerr (1988) en cinco masas; cada medida frente a la primera y a la anterior | El website toma; la app muestra |
+| Fotos de chequeo | La persona saca o sube fotos de frente, perfil y espalda, con fecha; las comparte con un permiso propio por profesional y las borra cuando quiere; el profesional compara dos fechas, lado a lado o con una cortina | La app saca y comparte; el website compara |
+| Revisión | Comparar lo indicado con lo registrado y decidir, con evidencia, fundamento y próxima acción; se arma como un informe, con hallazgos, señales y una explicación para la persona, y sale en la app, como presentación y en PDF, más un recap en imágenes | El website arma; la app la muestra |
+| Seguimiento profesional | Un espacio con lo pendiente, con las revisiones vencidas aparte; la ficha con el resumen, la línea de tiempo, los registros y las notas propias | Website |
 | Gráficos y comparativas | El historial de cada ejercicio con el 1RM estimado, la alimentación y el cuerpo en el tiempo, «Armá tu gráfico», «Patrones» y los «Enfoques» | Website |
 | Coordinación entre áreas | Con el permiso de la persona: el resumen y el plan vigente de las otras áreas, y notas entre profesionales | Website |
 | Historia anterior | Con la autorización de la persona, el profesional nuevo ve la historia anterior del área, en solo lectura | La app autoriza; el website la muestra |
 | Derechos de la persona | Ver y descargar su historia, ejercer sus derechos sobre sus datos y cerrar la cuenta | App |
 | Novedades y avisos | Avisos al teléfono sin datos de salud y novedades en la app | App |
-| Recetario de BE | Recetas de cocina familiar para todos los profesionales de Nutrición, que se usan como opción del plan o se copian para adaptarlas; cada profesional propone las suyas y Administración decide si las suma | Website |
+| Recetario de BE | Recetas de cocina familiar para todos los profesionales de Nutrición, clasificadas por tipo de comida, que se usan como opción del plan o se copian para adaptarlas; cada profesional propone las suyas y Administración decide si las suma | Website |
 | Catálogos | Alimentos (catálogo propio, Open Food Facts y USDA), con lo cargado a mano propio de cada profesional, que se corrige y se retira, y un catálogo verificado que cuida Administración; ejercicios; recetas y plantillas de cada profesional | Website |
 | Administración | Habilitar, verificar, suspender y rehabilitar a cada profesional por área, con fundamento; revisar los alimentos cargados a mano y las propuestas al Recetario de BE | Website |
 | Métrica del servicio | La tasa de ciclos de seguimiento cerrados en 30 días (TVCC-30), calculada de forma reproducible | Servidor |
@@ -231,7 +232,7 @@ BE tiene tres roles y dos canales. La persona usa la app para Android. El profes
 | Afirma causas | Los cruces entre áreas muestran coincidencias en el tiempo, con la frase que lo dice y lo que también cambió |
 | Reemplaza la historia clínica | No trata diagnósticos, análisis clínicos ni medicación |
 | Comparte sin permiso | Cada área se autoriza por separado, y un área sin permiso no aparece |
-| Usa inteligencia artificial sobre datos de salud | Ningún dato de una persona pasa por un modelo |
+| Usa inteligencia artificial sobre datos de salud | Ningún dato ni foto de una persona pasa por un modelo |
 | Es un mercado de profesionales ni un chat | Es una herramienta de trabajo: las notas quedan registradas en la historia, no se pierden en una conversación |
 
 **Canales.** La app es para Android (versión 7 o posterior); la versión para iPhone está en la proyección. El website está pensado para la computadora, de 1024 a 1920 de ancho; se recomienda 1280 o más.
@@ -268,7 +269,7 @@ flowchart LR
 | Base de datos | PostgreSQL 16, con Prisma 6 y migraciones en orden |
 | Autenticación | Sesiones propias con renovación; entrada con Google verificada por la API; segundo factor con una aplicación de códigos para Administración |
 | Licencias | El código de BE, con todos los derechos reservados (Ley 11.723). Los datos de terceros conservan las suyas: Open Food Facts (ODbL) y wger (CC BY-SA), que piden atribución y compartir igual lo derivado, y USDA, de dominio público |
-| Infraestructura | Render, región Frankfurt: el website, la API, la base de datos y una tarea programada de recordatorios |
+| Infraestructura | Render, región Frankfurt: el website, la API, la base de datos y una tarea programada de recordatorios, que además borra a las 24 horas las fotos subidas que no llegaron a un chequeo |
 | Integración continua | GitHub Actions: tipos, pruebas unitarias y de integración, recorridos en el navegador e imagen de la API en cada cambio |
 | Servicios externos | Catálogos de alimentos y ejercicios (Open Food Facts, USDA y wger) y avisos al teléfono por Expo Push |
 
@@ -402,7 +403,7 @@ El desarrollo se apoyó en asistentes de inteligencia artificial para programar,
 - **«Ver como la persona».** Desde el editor, ver el plan en preparación tal como lo va a ver la persona en su teléfono, antes de activarlo.
 - **El RPE de la sesión para otros deportes.** Registrar una actividad que no está en el plan (correr, nadar, un partido) con su duración y el esfuerzo percibido de la sesión, para sumarla a la historia del entrenamiento.
 
-**Leer más datos.** Cuanto más se usa BE, más historia hay para leer, y hoy el límite es cuántos datos puede interpretar un profesional. A futuro, con el consentimiento de las personas y sobre datos agregados, el análisis de grandes volúmenes y herramientas de inteligencia artificial supervisadas por el profesional podrían encontrar patrones que hoy no se ven: qué cambios funcionan mejor, para qué personas y en qué contexto. Es una línea de investigación, no una función de BE, y cada paso en esa dirección necesita su validación y su encuadre legal.
+**Leer más datos.** Cuanto más se usa BE, más historia hay para leer, y hoy el límite es cuántos datos puede interpretar un profesional. A futuro, con el consentimiento de las personas y sobre datos agregados, el análisis de grandes cantidades de datos y herramientas de inteligencia artificial supervisadas por el profesional podrían encontrar patrones que hoy no se ven: qué cambios funcionan mejor, para qué personas y en qué contexto. Es una línea de investigación, no una función de BE, y cada paso en esa dirección necesita su validación y su encuadre legal.
 
 > **Referencias.** 1. Barbero L. y otros. Censo Nacional de Profesionales en Nutrición. Resultados de 2023. *Diaeta* (B. Aires) 2025;43:e25043011. https://diaeta.aalen.org.ar/index.php/2022/article/view/101
 > 2. INDEC y Secretaría de Gobierno de Salud. *4.° Encuesta Nacional de Factores de Riesgo. Resultados definitivos*, octubre de 2019. https://www.indec.gob.ar/ftp/cuadros/publicaciones/enfr_2018_resultados_definitivos.pdf
