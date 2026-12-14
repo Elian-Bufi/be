@@ -306,6 +306,15 @@ export function figuraConOtraToma(
   return { currentTakeId: nueva, comparedTakeId: comparada, senales: nuevas };
 }
 
+/**
+ * DL-245 · un nombre que cierra una oración, con su punto: «Valeria Q.» ya lo trae y no se le agrega otro («Valeria Q..»).
+ * Lo mismo con «?», «!» o «…».
+ */
+export function conPuntoFinal(texto: string): string {
+  const t = texto.trimEnd();
+  return /[.!?…]$/.test(t) ? t : `${t}.`;
+}
+
 /** Una medida que se puede elegir para la figura: su clave y cómo se nombra en el selector y en la tabla. */
 export interface MedidaDeLaFigura {
   readonly clave: string;

@@ -120,6 +120,29 @@
   box-shadow: inset 0 0 0 1px var(--enlace);
 }
 
+/* DL-245: un sugerido sin datos en el período, al final y apagado; el aviso, en su renglón. */
+.informe__candidato[data-apagado='si'] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--borde) 70%, transparent);
+}
+
+.informe__candidato[data-apagado='si'] b,
+.informe__candidato[data-apagado='si'] .tenue {
+  color: var(--tenue);
+  font-weight: 500;
+}
+
+.informe__candidato[data-apagado='si'] .casilla {
+  cursor: default;
+}
+
+.informe__sin-datos {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--tenue);
+  font-size: 0.8125rem;
+}
+
 .informe__acciones-de-empezar,
 .informe__agregar-evidencia,
 .informe__herramientas,

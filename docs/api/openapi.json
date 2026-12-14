@@ -231769,6 +231769,20 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "figure": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "HOMBRE",
+                                "MUJER"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -233602,6 +233616,20 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "figure": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "HOMBRE",
+                                "MUJER"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -235408,6 +235436,20 @@
                                 "charts"
                               ],
                               "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "figure": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "HOMBRE",
+                                "MUJER"
+                              ]
                             },
                             {
                               "type": "null"

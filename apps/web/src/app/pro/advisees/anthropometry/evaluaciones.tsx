@@ -25,6 +25,7 @@ import {
   COPY,
   COPY_ANTROPOMETRIA as C,
   COPY_EVOLUCION,
+  corridaVigente,
   cuentasDeLaTomaEnPalabras,
   fechaCivil,
   marcaDeLaClase,
@@ -58,6 +59,7 @@ import { Marca } from './marca';
 import { DetalleDeMedicion } from './medicion';
 import { useNombres } from '../../../../lib/nombres-ocultos';
 import { conVolver, useRetornoALaFicha } from '../retorno-y-preparacion';
+import { figuraDeLaTomaAbierta } from './figura-del-sexo';
 import { valoresConSitio, type TomaDeLaSilueta } from './silueta-de-las-tomas';
 import { hrefDeAntropometriaDesdeUnArea, SiluetaDeLasTomas } from './silueta-de-las-tomas-en-pantalla';
 
@@ -335,11 +337,19 @@ export function VistaDeEvaluaciones({ alQuedarListo }: { alQuedarListo?: () => v
  * RR-30 en «Tomas»: la toma abierta frente a la anterior, sobre la figura. Sale de los detalles que la vista ya leyó
  * (API-ANT-04, con `valoresDeLaToma`, como la lámina): ninguna lectura nueva. Sin perímetros ni pliegues, no va.
  */
-function SiluetaDeLaToma({ toma, anterior }: { toma: EvaluacionAntropometricaApi; anterior: EvaluacionAntropometricaApi | null }) {
-  const { asesoradoId } = useAntropometria();
+function SiluetaDeLaToma({ toma, anterior, calculos }: { toma: EvaluacionAntropometricaApi; anterior: EvaluacionAntropometricaApi | null; calculos: Calculos }) {
+  const { asesoradoId, parametros } = useAntropometria();
   const retorno = useRetornoALaFicha(asesoradoId);
   const ultima = useMemo(() => valoresConSitio(valoresDeLaToma(toma.measurements).porClave), [toma.measurements]);
   const previa = useMemo(() => (anterior ? valoresConSitio(valoresDeLaToma(anterior.measurements).porClave) : null), [anterior]);
+  // DL-245: los métodos de los cálculos vigentes de esta toma, ya leídos para sus resultados (ninguna lectura nueva).
+  const clavesDeLosCalculos = useMemo(
+    () =>
+      calculos.tipo !== 'listo'
+        ? []
+        : calculos.corridas.filter((c) => c.evaluationId === toma.evaluationId && corridaVigente(c)).flatMap((c) => calculos.metodos.find((m) => m.methodId === c.methodId)?.key ?? []),
+    [calculos, toma.evaluationId],
+  );
   if (ultima.size === 0) return null;
   const comoToma = (t: EvaluacionAntropometricaApi, valores: TomaDeLaSilueta['valores']): TomaDeLaSilueta => ({ evaluacionId: t.evaluationId, fecha: fechaCivil(t.occurredAt, ZONA_DE_LAS_TOMAS), texto: dia(t.occurredAt), valores });
   return (
@@ -355,6 +365,8 @@ function SiluetaDeLaToma({ toma, anterior }: { toma: EvaluacionAntropometricaApi
         nombre="Esta toma"
         // La toma abierta puede no ser la última de la persona.
         conLaLamina={false}
+        // DL-245: sin el sexo declarado, la de «Ecuaciones de» de esta toma (la elegida o la de sus cálculos guardados).
+        figuraDeLaToma={figuraDeLaTomaAbierta(parametros.get('ecuaciones'), clavesDeLosCalculos)}
       />
     </section>
   );
@@ -484,7 +496,7 @@ function TomaAbierta({
       />
 
       {/* RR-30: esta toma frente a la anterior, sobre la figura, con los detalles que ya están leídos (los de la lámina). */}
-      <SiluetaDeLaToma toma={toma} anterior={anterior} />
+      <SiluetaDeLaToma toma={toma} anterior={anterior} calculos={calculos} />
 
       <section className="mediciones-de-la-toma" aria-labelledby="titulo-mediciones">
         <div className="toma-abierta__titulo-de-bloque">

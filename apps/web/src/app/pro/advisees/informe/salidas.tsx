@@ -208,7 +208,8 @@ export function FiguraDelHallazgo({ lectura, hallazgo, conTabla }: { lectura: Le
   const href = hrefDeAntropometriaDesdeUnArea(lectura.informe.adviseeId, (x) => x);
   return (
     <div className="salida__figura" data-figura>
-      <SiluetaDeLasTomas ultima={ultima} anterior={anterior} href={href} conLaLamina={false} />
+      {/* DL-245: la figura que trae el informe (el sexo declarado o el de las ecuaciones de las tomas): acá no está el perfil. */}
+      <SiluetaDeLasTomas ultima={ultima} anterior={anterior} href={href} conLaLamina={false} figuraDeLaToma={lectura.informe.figure ?? null} />
       {conTabla ? <TablaDeCambios lectura={lectura} evidencia={e} /> : null}
     </div>
   );
