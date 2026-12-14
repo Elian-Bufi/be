@@ -418,6 +418,48 @@ export function informeComoTexto(i: InformeDeRevision): string {
   return i.findings.map((h, n) => `${n + 1}. ${h.title.trim()}\n${h.explanation.trim()}`).join('\n\n');
 }
 
+/** Un hallazgo leído de la interpretación de una revisión con informe: su número, su título y su explicación. */
+export interface HallazgoDeLaInterpretacion {
+  readonly numero: number;
+  readonly titulo: string;
+  readonly explicacion: string;
+}
+
+/**
+ * DL-245 · lo inverso de `informeComoTexto`, para la lista de revisiones de la web: los hallazgos de la interpretación, con
+ * el título separado de su explicación (en un párrafo, «1. Título\nExplicación» se leía pegado y sin punto). `cuantos` es
+ * la cantidad de hallazgos que dice la revisión (`report.findings`). Se buscan desde el final: el hallazgo N empieza en el
+ * último párrafo «N. …», el N−1 en el último anterior, y el 1 tiene que ser el primer párrafo. Así un párrafo de una
+ * explicación que empieza con un número no parte el hallazgo en dos. Si el texto no tiene esa forma (otra interpretación,
+ * o un aviso agregado al principio), `null`: se muestra el texto como está, nunca partido a medias.
+ */
+export function hallazgosDeLaInterpretacion(texto: string, cuantos: number): HallazgoDeLaInterpretacion[] | null {
+  if (cuantos < 1) return null;
+  const parrafos = texto.replace(/\r\n/g, '\n').trim().split(/\n{2,}/);
+  const inicios: number[] = [];
+  let hasta = parrafos.length;
+  for (let numero = cuantos; numero >= 1; numero--) {
+    const prefijo = `${numero}. `;
+    let k = hasta - 1;
+    while (k >= 0 && !(parrafos[k]!.startsWith(prefijo) && primeraLinea(parrafos[k]!.slice(prefijo.length)).length <= LARGO_DEL_TITULO_DEL_HALLAZGO)) k--;
+    if (k < 0) return null;
+    inicios.unshift(k);
+    hasta = k;
+  }
+  if (inicios[0] !== 0) return null;
+  const hallazgos = inicios.map((desde, i) => {
+    const bloque = parrafos.slice(desde, inicios[i + 1] ?? parrafos.length);
+    const [primero = '', ...resto] = bloque;
+    const sinNumero = primero.slice(`${i + 1}. `.length);
+    const titulo = primeraLinea(sinNumero).trim();
+    const explicacion = [sinNumero.slice(primeraLinea(sinNumero).length).trim(), ...resto.map((p) => p.trim())].filter(Boolean).join('\n\n');
+    return { numero: i + 1, titulo, explicacion };
+  });
+  return hallazgos.some((h) => h.titulo === '') ? null : hallazgos;
+}
+
+const primeraLinea = (s: string): string => s.split('\n', 1)[0] ?? '';
+
 /** RNF-INF-03 y CA-08: lo que se suma a la interpretación para una app que no declara `review-report-1`. */
 export const AVISO_DEL_INFORME_PARA_LA_APP_ANTERIOR = 'Esta revisión tiene un informe con señales, fotos o la figura que esta versión de la app no muestra. Actualizá la app para verlo completo.';
 

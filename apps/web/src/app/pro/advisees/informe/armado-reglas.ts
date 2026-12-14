@@ -7,7 +7,18 @@
  * - **Lo que falta para registrar** (CA-03): los problemas del dominio en modo REGISTRO, más la decisión, cada uno con el
  *   lugar al que se lleva.
  */
-import { conLetras, LARGO_DE_LA_EXPLICACION_DEL_HALLAZGO, LARGO_DEL_TITULO_DEL_HALLAZGO, problemasDelInforme, type DecisionDelBorrador, type Hallazgo, type InformeDeRevision, type Senal } from '@be/domain';
+import {
+  conLetras,
+  FAMILIA_DE_METRICA,
+  LARGO_DE_LA_EXPLICACION_DEL_HALLAZGO,
+  LARGO_DEL_TITULO_DEL_HALLAZGO,
+  nombreCortoDeMetrica,
+  problemasDelInforme,
+  type DecisionDelBorrador,
+  type Hallazgo,
+  type InformeDeRevision,
+  type Senal,
+} from '@be/domain';
 
 export interface Periodo {
   readonly start: string;
@@ -240,6 +251,34 @@ export function figuraConOtraToma(
   });
   return { currentTakeId: nueva, comparedTakeId: comparada, senales: nuevas };
 }
+
+/** Una medida que se puede elegir para la figura: su clave y cómo se nombra en el selector y en la tabla. */
+export interface MedidaDeLaFigura {
+  readonly clave: string;
+  readonly nombre: string;
+}
+
+const FAMILIA_EN_EL_NOMBRE: Readonly<Partial<Record<string, string>>> = { PLIEGUES: 'pliegue', PERIMETROS: 'perímetro', DIAMETROS: 'diámetro' };
+
+/**
+ * DL-245 · las medidas de la toma que se ofrecen para la figura, en el orden de la toma:
+ * - **Solo lo medido.** «Edad al momento de la toma» es un dato de la toma, no una medida del cuerpo: no se ofrece.
+ * - **Cada una se distingue.** El nombre corto («Pantorrilla») se repite entre un pliegue y un perímetro (y en el
+ *   antebrazo): esos llevan su familia, «Pantorrilla · pliegue» y «Pantorrilla · perímetro». Los demás, el corto.
+ */
+export function medidasDeLaFigura(metricas: readonly string[]): MedidaDeLaFigura[] {
+  const claves = [...new Set(metricas)].filter((m) => FAMILIA_DE_METRICA[m] !== 'OTRAS');
+  const cortos = claves.map((m) => nombreCortoDeMetrica(m));
+  return claves.map((clave, i) => {
+    const corto = cortos[i]!;
+    const familia = FAMILIA_EN_EL_NOMBRE[FAMILIA_DE_METRICA[clave] ?? ''];
+    const repetido = cortos.indexOf(corto) !== cortos.lastIndexOf(corto);
+    return { clave, nombre: repetido && familia ? `${corto} · ${familia}` : corto };
+  });
+}
+
+/** El nombre de una medida de la figura: el de la lista si está; si no (una guardada que la toma ya no mide), el corto. */
+export const nombreDeLaMedida = (clave: string, medidas: readonly MedidaDeLaFigura[]): string => medidas.find((m) => m.clave === clave)?.nombre ?? nombreCortoDeMetrica(clave);
 
 /**
  * En modo Tramo o Punto, un toque crea una señal solo si cae en el área de trazado y no en un control (un botón como

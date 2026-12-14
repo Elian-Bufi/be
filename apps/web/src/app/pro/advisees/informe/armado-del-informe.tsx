@@ -32,7 +32,6 @@ import {
   LARGO_DEL_NOMBRE_DE_LA_SENAL,
   LARGO_DEL_TITULO_DEL_HALLAZGO,
   NOMBRE_DEL_AREA,
-  nombreCortoDeMetrica,
   numero,
   RECAP_POR_DEFECTO,
   todasLasPaginas,
@@ -77,8 +76,10 @@ import {
   idLocalDe,
   letraDeLaSenalNueva,
   loQueFaltaParaRegistrar,
+  medidasDeLaFigura,
   mover,
   moverBorde,
+  nombreDeLaMedida,
   PISTA_DE_AREAS_CRUZADAS,
   puntoInicial,
   reponerEnSuLugar,
@@ -1250,10 +1251,11 @@ function FiguraDelHallazgo({ numero: n, hallazgo: h, letras, persona, onCambiar 
   if (tomas.length < 2) return <p className="nota">Para la figura hacen falta dos tomas registradas de la persona.</p>;
   const actual = fig?.currentTakeId ?? tomas[0]!.id;
   const comparada = fig?.comparedTakeId ?? tomas[1]!.id;
-  const deLaActual = tomas.find((t) => t.id === actual)?.metricas ?? [];
+  // DL-245: solo lo medido (sin la edad), y cada medida distinguible («Pantorrilla · pliegue» y «· perímetro»).
+  const deLaActual = medidasDeLaFigura(tomas.find((t) => t.id === actual)?.metricas ?? []);
   const medidas = fig?.measures ?? [];
   const poner = (cambios: Partial<{ currentTakeId: string; comparedTakeId: string; measures: string[] }>) =>
-    onCambiar((x) => ({ ...x, evidence: { kind: 'FIGURE', currentTakeId: actual, comparedTakeId: comparada, measures: medidas.length > 0 ? [...medidas] : deLaActual.slice(0, 4), ...cambios } }));
+    onCambiar((x) => ({ ...x, evidence: { kind: 'FIGURE', currentTakeId: actual, comparedTakeId: comparada, measures: medidas.length > 0 ? [...medidas] : deLaActual.slice(0, 4).map((m) => m.clave), ...cambios } }));
   const punto = h.signals.find((s) => s.kind === 'POINT');
   return (
     <div className="informe__figura" data-figura>
@@ -1266,7 +1268,7 @@ function FiguraDelHallazgo({ numero: n, hallazgo: h, letras, persona, onCambiar 
               const nueva = e.target.value;
               // «Frente a» nunca es la misma toma, y los puntos sobre la toma pasan a la nueva (o se quitan si no mide ese sitio).
               onCambiar((x) => {
-                const previa = x.evidence?.kind === 'FIGURE' ? x.evidence : { currentTakeId: actual, comparedTakeId: comparada, measures: medidas.length > 0 ? [...medidas] : deLaActual.slice(0, 4) };
+                const previa = x.evidence?.kind === 'FIGURE' ? x.evidence : { currentTakeId: actual, comparedTakeId: comparada, measures: medidas.length > 0 ? [...medidas] : deLaActual.slice(0, 4).map((m) => m.clave) };
                 const r = figuraConOtraToma(previa, x.signals, tomas, nueva);
                 return { ...x, evidence: { kind: 'FIGURE', currentTakeId: r.currentTakeId, comparedTakeId: r.comparedTakeId, measures: [...previa.measures] }, signals: r.senales };
               });
@@ -1301,9 +1303,9 @@ function FiguraDelHallazgo({ numero: n, hallazgo: h, letras, persona, onCambiar 
           <fieldset className="informe__medidas">
             <legend>Las medidas</legend>
             {deLaActual.map((m) => (
-              <label key={m} className="casilla">
-                <input type="checkbox" checked={medidas.includes(m)} onChange={(e) => poner({ measures: e.target.checked ? [...medidas, m] : medidas.filter((x) => x !== m) })} />
-                <span>{nombreCortoDeMetrica(m)}</span>
+              <label key={m.clave} className="casilla">
+                <input type="checkbox" checked={medidas.includes(m.clave)} onChange={(e) => poner({ measures: e.target.checked ? [...medidas, m.clave] : medidas.filter((x) => x !== m.clave) })} />
+                <span>{m.nombre}</span>
               </label>
             ))}
           </fieldset>
@@ -1324,7 +1326,7 @@ function FiguraDelHallazgo({ numero: n, hallazgo: h, letras, persona, onCambiar 
                 const esElPunto = punto?.kind === 'POINT' && punto.siteKey === m;
                 return (
                   <tr key={m}>
-                    <th scope="row">{nombreCortoDeMetrica(m)}</th>
+                    <th scope="row">{nombreDeLaMedida(m, deLaActual)}</th>
                     <td>{typeof a === 'number' ? numero(a) : '—'}</td>
                     <td>{typeof a === 'number' && typeof b === 'number' ? `${a - b > 0 ? '+' : ''}${numero(Math.round((a - b) * 10) / 10)}` : '—'}</td>
                     <td>
@@ -1342,7 +1344,7 @@ function FiguraDelHallazgo({ numero: n, hallazgo: h, letras, persona, onCambiar 
                         }
                       >
                         {esElPunto ? `◎ ${letras[h.signals.indexOf(punto!)] ?? ''}` : 'Marcar'}
-                        <span className="visualmente-oculto"> el punto en {nombreCortoDeMetrica(m)}</span>
+                        <span className="visualmente-oculto"> el punto en {nombreDeLaMedida(m, deLaActual)}</span>
                       </button>
                     </td>
                   </tr>
