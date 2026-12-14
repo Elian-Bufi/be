@@ -117,9 +117,9 @@ ABC Trainerize lo niega en su propio centro de ayuda: «As of now, the platform 
 
 ## 3.1 El precio para 20 personas
 
-Veinte personas activas es una cartera chica, menor que la del buyer persona (unas 30). Las barras están en dólares por mes; MediFlow y la referencia de BE se convierten a ARS 1.570 por dólar.
+Veinte personas activas es una cartera chica, menor que la del buyer persona (unas 30). Las barras están en dólares por mes; MediFlow y BE se convierten a ARS 1.570 por dólar. BE cobra cada 10 personas: para 20, un área (Nutrición o Entrenamiento, con Antropometría incluida) son dos bloques de ARS 40.000, ARS 80.000 más IVA.
 
-![Figura 5: Precio mensual para acompañar a 20 personas, según las páginas de precios (12/11/2026, revisadas el 13/11/2026). El precio de BE se fija en el piloto: la barra punteada es la referencia para hacer cuentas](pendiente)
+![Figura 5: Precio mensual para acompañar a 20 personas, según las páginas de precios (12/11/2026, revisadas el 13/11/2026). La barra punteada es BE con su precio del 13/12/2026: un área, sin IVA y sin promociones](pendiente)
 
 ## 3.2 El detalle
 
@@ -156,7 +156,7 @@ Dos lecturas. La primera: en dólares, el piso de mercado para una cartera chica
 > - **2**Cada versión del plan, unida a lo que pasóSe ve cómo cada cambio afectó a la persona; lo cuida la base de datos.
 > - **3**Tres áreas sobre la misma persona y el mismo eje del tiempocon comparativas entre áreas y antropometría con protocolo y método.
 > - **4**Sin juicios sobre la personaSin calificaciones ni IA que decida por el profesional.
-> - **5**Puede tener un precio en pesosFrente a plataformas que cobran en dólares.
+> - **5**Un precio en pesosFrente a plataformas que cobran en dólares.
 > - Donde BE queda atrás
 > - **1**Solo AndroidLos demás ofrecen app o portal web para la persona.
 > - **2**Sin turnos, cobros, videollamada ni chatEs una decisión de alcance, pero pesa en una comparación.
