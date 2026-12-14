@@ -31,7 +31,7 @@ import { carrilDeSerie } from '../adaptadores';
 import type { CarrilDePuntos, EscalaDelCarril, PuntoDelCarril } from '../carriles';
 import { seHizoElEjercicio } from './comparador';
 import { COPY_CARGA_REPETICIONES_Y_RIR as C } from './copy';
-import { conLaUbicacion, franjasDeLoIndicado } from './franja-de-lo-indicado';
+import { conLaUbicacion, franjasDeLaUltima, franjasDeLoIndicado } from './franja-de-lo-indicado';
 
 /**
  * C16 (pedido de entrenador, 2/12): qué serie de cada sesión se mira. Un número es esa serie en todas las sesiones (la 1 es
@@ -175,10 +175,32 @@ export function conLoIndicadoDeFondo(
   o: { readonly serie: number; readonly unidad: 'kg' | 'lb' | null; readonly vigencias: readonly VigenciaDePlan[]; readonly desde: string; readonly hasta: string },
 ): CarrilDePuntos[] {
   return carriles.map((c) => {
-    const medida: Medida | null = c.id === 'repeticiones' ? { variable: 'repeticiones' } : c.id === 'carga' && o.unidad ? { variable: 'carga', unidad: o.unidad } : null;
+    const medida = medidaConFranja(c.id, o.unidad);
     if (!medida) return c;
     const franjas = franjasDeLoIndicado(observaciones, { serie: o.serie, medida, vigencias: o.vigencias, desde: o.desde, hasta: o.hasta });
     return franjas.length === 0 ? c : { ...c, franjas, puntos: conLaUbicacion(c.puntos, observaciones, o.serie, medida) };
+  });
+}
+
+/** Los paneles de GR-03 con la franja de fondo: las repeticiones y, en la unidad de lo sugerido, la carga. */
+const medidaConFranja = (id: string, unidad: 'kg' | 'lb' | null): Medida | null =>
+  id === 'repeticiones' ? { variable: 'repeticiones' } : id === 'carga' && unidad ? { variable: 'carga', unidad } : null;
+
+/**
+ * DL-244 · con «Última serie», la misma franja de fondo, con lo indicado a la última serie de cada sesión (`numeros`, de
+ * `seriesDeLaUltima`). La lectura de cada punto no cambia: ya dice qué serie fue.
+ */
+export function conLoIndicadoDeLaUltima(
+  carriles: readonly CarrilDePuntos[],
+  observaciones: readonly ObservacionDeEvolucion[],
+  numeros: ReadonlyMap<string, number>,
+  o: { readonly unidad: 'kg' | 'lb' | null; readonly vigencias: readonly VigenciaDePlan[]; readonly desde: string; readonly hasta: string },
+): CarrilDePuntos[] {
+  return carriles.map((c) => {
+    const medida = medidaConFranja(c.id, o.unidad);
+    if (!medida) return c;
+    const franjas = franjasDeLaUltima(observaciones, numeros, { medida, vigencias: o.vigencias, desde: o.desde, hasta: o.hasta });
+    return franjas.length === 0 ? c : { ...c, franjas };
   });
 }
 

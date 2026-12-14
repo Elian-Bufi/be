@@ -59,9 +59,31 @@ export function franjasDeLoIndicado(
   observaciones: readonly ObservacionDeEvolucion[],
   o: { readonly serie: number; readonly medida: Medida; readonly vigencias: readonly VigenciaDePlan[]; readonly desde: string; readonly hasta: string },
 ): FranjaDelCarril[] {
+  return franjasPorSesion(observaciones, () => o.serie, o);
+}
+
+/**
+ * DL-244 · «Última serie» (C16): la franja de cada sesión es la de su última serie, aunque el número cambie entre sesiones
+ * (`numeros`, por `<ejecución>:<prescripción>`, el de `seriesDeLaUltima`). Por versión, del menor al mayor de lo indicado
+ * a esas series; si no coinciden, el rótulo lo dice, como con una serie fija.
+ */
+export function franjasDeLaUltima(
+  observaciones: readonly ObservacionDeEvolucion[],
+  numeros: ReadonlyMap<string, number>,
+  o: { readonly medida: Medida; readonly vigencias: readonly VigenciaDePlan[]; readonly desde: string; readonly hasta: string },
+): FranjaDelCarril[] {
+  return franjasPorSesion(observaciones, (obs) => numeros.get(`${obs.comparacion.executionId}:${obs.comparacion.prescriptionId}`) ?? null, o);
+}
+
+function franjasPorSesion(
+  observaciones: readonly ObservacionDeEvolucion[],
+  serieDe: (o: ObservacionDeEvolucion) => number | null,
+  o: { readonly medida: Medida; readonly vigencias: readonly VigenciaDePlan[]; readonly desde: string; readonly hasta: string },
+): FranjaDelCarril[] {
   const porVersion = new Map<string, { minimo: number; maximo: number; primera: string; ultima: string; distintos: Set<string> }>();
   for (const obs of observaciones) {
-    const r = loIndicadoEnLaObservacion(obs, o.serie, o.medida);
+    const serie = serieDe(obs);
+    const r = serie === null ? null : loIndicadoEnLaObservacion(obs, serie, o.medida);
     if (!r) continue;
     const c = obs.comparacion;
     const a = porVersion.get(c.planId);
