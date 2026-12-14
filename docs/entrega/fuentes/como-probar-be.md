@@ -55,6 +55,8 @@ La muestra es la cartera de la **Lic. Julieta Arce**, licenciada en Nutrición, 
 - **La historia · Nada se pisa.** Lo que se acepta, se activa o se registra queda en la historia. Por eso el recorrido completo se hace una vez.
 - **Las ventanas · Una cuenta por ventana.** Si la profesional y la persona se abren en la misma computadora, la segunda va en una ventana privada. Administración tiene su propia sesión.
 - **Lo de ahora · Se actualiza solo.** En el website, al volver a la pestaña, BE se fija si hay algo nuevo y lo dice con «Hay datos nuevos · Ver». En la app, se tira la pantalla hacia abajo: debajo del título dice «Al día» y la hora.
+- **La sesión · En la app, no se corta.** En el teléfono, la sesión queda guardada y se renueva sola mientras se usa la app: no hay que volver a entrar, ni se corta en medio de un entrenamiento. Recién después de 7 días sin abrirla, BE pide entrar de nuevo. En el website, la sesión dura 12 horas.
+- **Las fotos · Son siluetas.** Las fotos de chequeo de Carolina R. son siluetas dibujadas, no fotos de una persona. Para probar «Nuevo chequeo» en la app conviene fotografiar un objeto o un dibujo, nunca a una persona.
 
 ## 1.4 Cuentas para probar
 
@@ -104,11 +106,13 @@ Con la cuenta de Carolina R. en el teléfono. La barra de abajo tiene cinco dest
 | 2 | En **Nutrición**, abrir una comida del plan de hoy, pasar sus opciones con las flechas o deslizando y tocar «Comí esta opción». | Arriba de cada opción, «Opción n de m» y los puntitos; la foto grande del plato o su miniatura, y los macros con su ícono, su número y su abreviatura. «Nutrición» queda en la cabecera. La comida queda registrada con su hora, también en Inicio. Si comió otra cosa, «Comí algo diferente» la registra aparte, con foto si quiere. |
 | 3 | En **Entrenamiento**, tocar «Empezar» en la sesión de hoy. | Cada ejercicio con sus series, bajo su bloque si lo tiene, y debajo, una línea tenue con «La vez pasada»: la fecha y lo que hizo esa vez. |
 | 4 | Tocar «Empezar serie 1» y, al terminarla, «Terminar serie 1»; seguir así y, al final, «Finalizar entrenamiento». | Entre serie y serie corre el descanso. Las series de calentamiento se registran y no cuentan. Si el plan está en RPE, el esfuerzo se elige de una lista. Antes de finalizar, BE muestra cuántas series quedaron registradas; lo que falta queda «Sin registrar», nunca como un cero. «Ya la hice» registra una sesión de una vez. |
-| 5 | En **Evolución**, mirar la última toma. | La última toma ubicada sobre la figura, cada medida en el tiempo y lo calculado con su método, siempre como estimación. Ningún valor se marca como bueno o malo. |
-| 6 | Tocar la **campana**. | Las «Novedades»: un plan nuevo, una revisión registrada, un pedido de su profesional. Cada una abre lo que avisa. |
-| 7 | En **Perfil**, abrir «Quién ve qué». | Por profesional y por área: lo que autorizó y desde cuándo, con un interruptor por cosa, y «Tus hábitos». Arriba, el tratamiento de sus datos de salud y los «Pedidos para responder». |
+| 5 | En el press de banca, que pide de 8 a 10 repeticiones, tildar una serie sin escribir las repeticiones. | «¿Cuántas hiciste?», con «El plan dice de 8 a 10 repeticiones.» y un botón por número: un toque registra la serie. «No preguntar más» anota desde entonces el número menor, y se corrige tocándolo. |
+| 6 | En la caminata, que es cardio, tocar «Empezar» y, después, «Terminar». | El cardio no lleva carga ni repeticiones: se mide con su cronómetro, que «Sigue contando con la pantalla apagada o con la app en segundo plano.», o con «Escribir cuánto duró» («32:10» o «1:02:30»). |
+| 7 | En **Evolución**, mirar la última toma y, abajo, «Fotos de chequeo». | La última toma ubicada sobre la figura, cada medida en el tiempo y lo calculado con su método, siempre como estimación. Ningún valor se marca como bueno o malo. Las fotos de chequeo, por fecha, de frente, de perfil y de espalda, con quién las ve. |
+| 8 | Tocar la **campana** y abrir la revisión. | Las «Novedades»: un plan nuevo, una revisión registrada, un pedido de su profesional. La revisión con informe se lee completa: «En resumen», «Lo que vio tu profesional», un hallazgo por pantalla, y «Lo que decidimos»; «Guardar o compartir las imágenes» ofrece la portada y una imagen por hallazgo. |
+| 9 | En **Perfil**, abrir «Quién ve qué». | Por profesional y por área: lo que autorizó y desde cuándo, con un interruptor por cosa: «Tus hábitos», «Tus fotos de chequeo» y, con Nutrición, «Las fotos de tus comidas». Arriba, el tratamiento de sus datos de salud y los «Pedidos para responder». |
 
-> **Si se va a hacer el recorrido completo.** Los pasos 2 a 4 quedan registrados en la historia de Carolina. Se pueden dejar para el paso «Registrar» del recorrido completo.
+> **Si se va a hacer el recorrido completo.** Los pasos 2 a 6 quedan registrados en la historia de Carolina. Se pueden dejar para el paso «Registrar» del recorrido completo.
 
 # 3. La profesional, en el website
 
@@ -123,8 +127,10 @@ Con la cuenta de Carolina R. en el teléfono. La barra de abajo tiene cinco dest
 | 3 | Abrir un área («Abrir Nutrición», «Abrir Entrenamiento» o «Abrir Antropometría»). | Una franja arriba: la vuelta a la ficha, el área, la persona y su acceso. Debajo, «Resumen», «Plan», «Registros» y «Revisiones», o las tomas en Antropometría. |
 | 4 | En «Plan» de Nutrición, abrir la versión en preparación, o empezar una con «Nueva versión del plan». | El editor: el «Reparto por comida» de cada día tipo, la franja de cada comida con el promedio de sus opciones y «Rangos y totales» al costado. Si hay un objetivo más nuevo, «Usarla ahora». |
 | 5 | En «Plan» de Entrenamiento, abrir el editor y, al pie de las sesiones, mirar «Cómo se escribe el esfuerzo». | RIR o RPE: la misma medida escrita de dos formas. Si se elige RPE y se activa, la app pregunta el esfuerzo así. |
-| 6 | En el menú de arriba, «Mis recetas». | Dos pestañas: «Mis recetas» y el «Recetario de BE», con «Copiar a Mis recetas». Una receta propia ofrece «Proponer al Recetario de BE». |
-| 7 | En «Plantillas y habituales», mirar las plantillas. | Las plantillas de entrenamiento, con sus versiones; «Nueva plantilla» prepara una sin elegir a ninguna persona. |
+| 6 | En el menú de arriba, «Mis recetas», y tocar «Almuerzo o cena». | Dos pestañas: «Mis recetas» y el «Recetario de BE», con «Copiar a Mis recetas». Las dos se filtran por «Tipo de comida» y, en «Más filtros», por lo que contiene, lo que no lleva, la proteína y las calorías por porción, con «Borrar los filtros». Una receta propia ofrece «Proponer al Recetario de BE». |
+| 7 | En el plan de Nutrición de Carolina, en una comida, «Agregar recetas como opción». | Las recetas, ya filtradas por el tipo de esa comida; «Agregar» suma cada una como opción («Agregada ✓»), y «Listo, volver al plan». |
+| 8 | En «Plantillas y habituales», mirar las plantillas. | Las plantillas de entrenamiento, con sus versiones; «Nueva plantilla» prepara una sin elegir a ninguna persona. |
+| 9 | En la ficha de Carolina, «Abrir Antropometría» → «Fotos de chequeo». | Sus dos chequeos, «Frente», «Perfil» o «Espalda», «Lado a lado» o «Cortina», y «Comparando … con … · N días». Al costado, «Cuidado de las fotos»: las comparte ella, con un permiso propio, y las puede borrar cuando quiera. |
 
 # 4. Cinco personas, cinco historias
 
@@ -199,9 +205,13 @@ El recorrido **va y vuelve** entre la computadora y el teléfono. Para preparars
 
 ## 6.4 Revisar
 
-**La profesional**, en el website: «Abrir Entrenamiento» y, en «Registros», la sesión que Carolina acaba de hacer, al lado de lo que indicaba el plan, en RPE. Después, en «Revisiones», «Nueva revisión», en tres pasos: «Lo que miraste», «Lo que observaste» y «Lo que decidís». Tocar «Registrar revisión».
+**La profesional**, en el website: «Abrir Entrenamiento» y, en «Registros», la sesión que Carolina acaba de hacer, al lado de lo que indicaba el plan, en RPE. Después, en «Revisiones», «Nueva revisión». La revisión se arma como un informe, en tres pasos:
 
-**Qué se tiene que ver:** la revisión queda en «Revisiones registradas», con su resultado, su fundamento y la próxima acción. BE no sugiere el resultado: lo decide la profesional. **Carolina** recibe en la campana la revisión y, al tocarla, la ve completa.
+1. **«Empezar»:** BE propone el período desde la última revisión y una lista de preguntas con su gráfico. Marcar una o dos y «Empezar con N gráficos».
+2. **«Hallazgos»:** cada gráfico es un hallazgo. Marcar un «Tramo» o un «Punto» sobre el gráfico, escribir el «Título · la conclusión» y «Lo que deducís · para la persona», nombrando la señal por su letra. «Agregar evidencia» suma una «Figura», con dos tomas de Antropometría, o las «Fotos» de chequeo, si Carolina las comparte.
+3. **«Decisión y salidas»:** el «Resultado», «Por qué», «Qué cambia» y la «Próxima revisión». Con «Ajustar», «Registrar y preparar el plan ajustado» registra la revisión y abre un borrador del plan; «Solo registrar» la deja sin aplicar.
+
+**Qué se tiene que ver:** la revisión queda en «Revisiones registradas», con su resultado, su fundamento y la próxima acción, y sus salidas: «Presentar», a pantalla completa para la consulta; el «PDF», con la firma y la fecha de los datos, y el «Recap» vertical, para compartir. BE no sugiere el resultado: lo decide la profesional. **Carolina** recibe en la campana la revisión y la lee completa, con un hallazgo por pantalla y sus imágenes para guardar o compartir.
 
 ## 6.5 Mirar los gráficos
 
@@ -215,9 +225,9 @@ El recorrido **va y vuelve** entre la computadora y el teléfono. Para preparars
 
 ## 6.6 Retirar algo en «Quién ve qué»
 
-**Carolina**, en la app: en Perfil, «Quién ve qué». Debajo de la profesional, apagar una cosa sola.
+**Carolina**, en la app: en Perfil, «Quién ve qué». Debajo de la profesional, apagar una cosa sola, por ejemplo «Tus fotos de chequeo».
 
-**Qué se tiene que ver:** BE pide confirmar con «Dejar de compartir»: deja de verse desde ese momento, no se borra nada y se puede volver a compartir. Al confirmar, el interruptor dice «No lo ve». En el website, al volver a la pestaña, «Hay datos nuevos · Ver».
+**Qué se tiene que ver:** BE pide confirmar con «Dejar de compartir»: deja de verse desde ese momento, no se borra nada y se puede volver a compartir. Al confirmar, el interruptor dice «No lo ve». En el website, al volver a la pestaña, «Hay datos nuevos · Ver»; con las fotos, la pestaña «Fotos de chequeo» desaparece de Antropometría. Si Carolina borra un chequeo, en el informe que lo usaba queda «foto retirada».
 
 > **El final del recorrido.** BE guarda lo indicado y lo registrado por separado, en el tiempo, y la persona decide quién ve qué. Si cambia de profesional, **no empieza de cero**: la historia anterior de Valeria Q. muestra cómo lo ve el profesional nuevo.
 
@@ -233,5 +243,6 @@ El recorrido **va y vuelve** entre la computadora y el teléfono. Para preparars
 | Ya hay una app BE en el teléfono | Instalar la última desde el enlace de esta guía. Si Android no la deja instalar encima, desinstalar la anterior y volver a instalar. |
 | «Demasiados intentos. Probá de nuevo más tarde.» | Son cinco intentos de entrar cada 15 minutos, por red y por cuenta: esperar y volver a probar. |
 | Lo que hizo la persona no aparece en el website | Volver a la pestaña: BE se fija solo si hay algo nuevo y lo dice con «Hay datos nuevos · Ver». |
+| En Antropometría no está «Fotos de chequeo», o el informe dice «La persona no te compartió sus fotos de chequeo» | Carolina dejó de compartirlas: en la app, «Quién ve qué» → «Tus fotos de chequeo» → «Sí, compartir». |
 | Administración: «El código no es válido o ya se usó.» | Esperar el código siguiente de la app de códigos, que cambia cada 30 segundos, y revisar que el teléfono tenga la hora automática. |
 | Al recargar el website aparece «Recuperando tu sesión…» | Es normal: la sesión vuelve sola. Vence a las 12 horas; la de Administración, a las 8. Después, se entra de nuevo. |

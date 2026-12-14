@@ -6,11 +6,11 @@
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
-**Fecha:** 19 de noviembre de 2026
+**Fecha:** 14 de diciembre de 2026
 
 > **Resumen.** Una profesional de demostración con las tres áreas y catorce meses de uso, cinco personas con historias distintas y creíbles, datos que respetan reglas fisiológicas que se verifican solas y un entorno que se rehace cada noche, separado de todo dato real.
 
-**Fecha:** 19 de noviembre de 2026
+**Fecha:** 14 de diciembre de 2026
 
 # En dos frases
 
@@ -24,7 +24,7 @@
 
 - **1** profesional: con las tres áreas y 14 meses de uso
 - **5** personas: con historias distintas, de 5 semanas a 16 meses
-- **79** requisitos: REQ-TUT-01 a 79, cada uno con su verificación
+- **81** requisitos: REQ-TUT-01 a 81, cada uno con su verificación
 - **22** hallazgos: de la auditoría, todos resueltos en el cuerpo
 
 ### Cómo leerlo
@@ -58,9 +58,9 @@ El tutor no es usuario de BE ni tiene por qué saber de entrenamiento o nutrici�
 2. **Una persona en el tiempo (4 min)** (Profesional): La ficha de Valeria: la cinta con 16 meses, las versiones, la descarga y la historia anterior.
 3. **Los patrones (5 min)** (Profesional): «Analizar» de Valeria: los carbohidratos y la fuerza estimada, con «Coinciden en el tiempo».
 4. **Planificar con contexto (5 min)** (Profesional): El editor de Tomás: el panel de la persona, «La vez pasada», el historial del ejercicio, las fases, los bloques y el calentamiento.
-5. **El cuerpo (3 min)** (Profesional): Las tomas de Carolina: desde el inicio y desde la anterior, por sitio y por método; la energía y el peso.
+5. **El cuerpo (3 min)** (Profesional): Las tomas de Carolina: desde el inicio y desde la anterior, por sitio y por método; la energía y el peso; sus fotos de chequeo con la cortina, y su última revisión con informe.
 6. **Sus herramientas (3 min)** (Profesional): Plantillas, recetas, alimentos propios con medidas caseras, habituales y enfoques.
-7. **Del otro lado (3 min, opcional)** (Persona): La app con la cuenta de Carolina: su plan de hoy, una comida con foto y lo que ve de su evolución.
+7. **Del otro lado (3 min, opcional)** (Persona): La app con la cuenta de Carolina: su plan de hoy, una comida con foto, lo que ve de su evolución y el informe de su última revisión.
 
 *Figura 1: El recorrido sugerido al tutor: siete paradas, de lo macro a lo micro.*
 
@@ -214,6 +214,10 @@ Un profesional que usa BE hace un año tiene sus herramientas armadas, y algunas
 | Mantenimiento | 18 | 63,4 → 63,6 kg | 1.950 kcal/día; hoy |
 
 **REQ-TUT-24 · La historia de Carolina.** La suma de 6 pliegues baja de unos 148 a unos 101 mm y la cintura de 84 a 74 cm, en tomas cada 4 semanas, siempre a la mañana y con las mismas condiciones (14 tomas). La fuerza se sostiene y sube un poco (sentadilla trasera de ≈ 55 a ≈ 65 kg estimado), porque sigue siendo una persona con poca experiencia. Registra con foto un tercio de sus comidas; ninguna comida suya tiene carne ni pescado. Es la persona de la app (parada 7, D-TUT-07). *Se verifica:* R-NUT-06 (ningún alimento con carne en sus registros ni en sus planes) y la energía y el peso de toma a toma con al menos 14 días entre tomas.
+
+**REQ-TUT-80 · Las fotos de chequeo de Carolina, dibujadas.** Dos chequeos, separados por unas seis semanas y el último de hoy, cada uno con frente, perfil y espalda. Son **siluetas dibujadas**, nunca fotos de una persona, y se suben como las sube la persona, desde su cuenta. Carolina se las comparte a la Lic. Julieta Arce con el permiso propio de las fotos. *Se verifica:* en Antropometría, «Fotos de chequeo» compara las dos fechas con la cortina; el chequeo de privacidad (REQ-TUT-75) no encuentra metadatos ni rostros.
+
+**REQ-TUT-81 · Una revisión con su informe.** La última revisión de Nutrición de Carolina está registrada con su informe: tres hallazgos (un gráfico de las calorías con un tramo, la figura de dos tomas con un punto y las fotos de chequeo), la decisión, su porqué y la próxima revisión. *Se verifica:* la revisión abre «Presentar», el PDF y el recap sin un hallazgo vacío, y la app de Carolina la muestra completa.
 
 ## 3.7 Silvia Domínguez · la que recién empieza
 

@@ -6,11 +6,11 @@
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
-**Fecha:** 19 de noviembre de 2026
+**Fecha:** 14 de diciembre de 2026
 
 > **Resumen.** BE ya hace mucho de lo que la ley pide (consentimiento por área con evidencia, «Quién ve qué», borrado, servidores en la Unión Europea), pero todavía no tiene responsable legal, ni textos validados, ni base inscripta ante la AAIP, y su código está en un repositorio público, con su licencia de todos los derechos reservados. Este documento ordena qué hacer primero, quién lo hace y con qué fuentes.
 
-**Fecha:** 19 de noviembre de 2026
+**Fecha:** 14 de diciembre de 2026
 
 # Antes de leer
 
@@ -22,7 +22,7 @@
 
 - **La fecha de lo consultado es el 19 de noviembre de 2026.** Los montos (monotributo, tasas de la IGJ, aranceles del INPI y de la DNDA, comisiones) cambian seguido: se indican como referencia y se confirman el día del trámite.
 - Cada afirmación lleva su fuente. Las fuentes primarias son las normas y las páginas oficiales (argentina.gob.ar, el Boletín Oficial, ARCA, el INPI, la DNDA). Cuando la única fuente es un estudio jurídico o un medio, lo marco como **[secundaria]**. Cuando no pude confirmar algo, lo marco como **[a confirmar]**.
-- Lo que digo sobre BE sale de su repositorio (rama principal al 19/11/2026), leído sin modificarlo: el esquema de datos, los textos en borrador de `packages/domain/src/textos-sin-publicar.ts`, `render.yaml` y el legajo de decisiones (`docs/DEUDA_LEGAJO.md`).
+- Lo que digo sobre BE sale de su repositorio (rama principal al 19/11/2026; las fotos de chequeo y el catálogo de ejercicios, al 14/12/2026), leído sin modificarlo: el esquema de datos, los textos en borrador de `packages/domain/src/textos-sin-publicar.ts`, `render.yaml` y el legajo de decisiones (`docs/DEUDA_LEGAJO.md`).
 - Uso los nombres de la ley: **responsable** (quien decide para qué y cómo se tratan los datos), **encargado** (quien los trata por cuenta de otro), **titular** (la persona a quien se refieren los datos) y **derechos ARCO** (acceso, rectificación, cancelación o supresión y oposición).
 
 # En una página
@@ -121,6 +121,7 @@ Los dos se parecen al reglamento europeo (RGPD): suman bases legales distintas d
 ## 2.2 Los datos de salud son sensibles
 
 - **La definición.** El art. 2 incluye entre los datos sensibles la «información referente a la salud». Las medidas corporales, la composición corporal, los planes de alimentación, las restricciones y las fotos de comida o de progreso entran, razonablemente, en esa categoría. **Recomiendo tratar todo lo de las tres áreas como sensible**, también el entrenamiento: separarlo no aporta y suma riesgo.
+- **Las fotos de chequeo son lo más sensible que guarda BE.** Son fotos del cuerpo de la persona, de frente, de perfil y de espalda, para comparar dos fechas: dato de salud y, a la vez, su imagen. BE ya las trata aparte: las saca o las sube la persona; un profesional las ve solo con un **permiso propio**, por profesional y nunca marcado; no salen en avisos ni en el correo; cada acceso vence a los 15 minutos y queda registrado; y borrarlas suprime los archivos, con «foto retirada» en la revisión que las usaba. **Recomiendo que la evaluación de impacto (3.4) las trate como su propio riesgo**, y que el texto legal las nombre aparte, como ya hace el consentimiento de BE.
 - **Nadie puede ser obligado a darlos** (art. 7, inc. 1). En la práctica: BE no puede condicionar el uso de otras funciones a que la persona cargue un dato de salud que no hace falta para esa función.
 - **La base legal: el consentimiento expreso.** El art. 5 exige un consentimiento «libre, expreso e informado», que «deberá constar por escrito, o por otro medio que permita se le equipare». El decreto agrega que la AAIP fija los requisitos para darlo por medios no escritos que aseguren «autoría e integridad», y que se puede revocar en cualquier momento sin efecto retroactivo ([Decreto 1558/2001, art. 5](https://www.argentina.gob.ar/normativa/nacional/decreto-1558-2001-70368/texto)).
 
@@ -220,7 +221,7 @@ Fuentes: [instructivo del responsable privado](https://www.argentina.gob.ar/site
 | Nombre de la base | En mayúsculas, sin abreviaturas, acentos ni puntos. **No se puede modificar** | «USUARIOS Y SEGUIMIENTO DE SALUD Y ENTRENAMIENTO» (una sola base) o dos: cuentas y salud |
 | Finalidades | De una lista; **no se pueden modificar** | Prestación del servicio; salud; seguimiento de la actividad física y la alimentación. No sumar publicidad si no se hará |
 | Naturaleza de los datos | Si hay datos sensibles o antecedentes penales | **Sí, datos sensibles (salud)** |
-| Tipo de datos | De una lista, u «Otros» | Identificatorios, de contacto, de salud, de hábitos, imágenes (fotos de comidas) |
+| Tipo de datos | De una lista, u «Otros» | Identificatorios, de contacto, de salud, de hábitos, imágenes (fotos de comidas y fotos de chequeo del cuerpo) |
 | Forma de recolección | Del titular, por cesión privada o pública | Directamente del titular; y del profesional que la persona autoriza |
 | Destino (cesiones) | A quién se comunican y por qué | A los profesionales que la persona elige, por área |
 | Actualización y periodicidad | Cómo y cada cuánto | Por el titular y el profesional, en forma continua |
@@ -444,7 +445,7 @@ Revisé el repositorio en modo lectura (`package-lock.json`, `docs/`, `EVIDENCIA
 | Qué | Licencia | Qué obliga | Situación en BE |
 | --- | --- | --- | --- |
 | Datos de Open Food Facts | **ODbL 1.0** | Atribución; si se usa públicamente una **base derivada**, ofrecerla con la misma licencia (*share-alike*) | Cada ítem guarda su proveedor, su licencia («Colaboradores de Open Food Facts») y su fecha. **Riesgo:** si se mezclan esos datos con el catálogo propio, la base mezclada podría quedar bajo ODbL: mantenerlos separados e identificados |
-| Ejercicios de wger (nombres y traducciones) | **CC BY-SA 3.0 / 4.0** (o CC0, según la entrada) | Atribución con el autor; las obras derivadas (traducciones) con la misma licencia | El catálogo base importa 186 ejercicios con su licencia y autoría. Las 383 imágenes de wger **no se usan** (las de BE son propias o generadas). Falta mostrar la procedencia donde se usa (DL-099, abierta) |
+| Ejercicios de wger (nombres y traducciones) | **CC BY-SA 3.0 / 4.0** (o CC0, según la entrada) | Atribución con el autor; las obras derivadas (traducciones) con la misma licencia | El catálogo importa 219 ejercicios de wger (186 del catálogo base y 33 de la ampliación de diciembre, DL-234), cada uno con su licencia y su autoría, y suma 8 propios de BE, que no vienen de wger. Las 383 imágenes de wger **no se usan** (las de BE son propias o generadas). Falta mostrar la procedencia donde se usa (DL-099, abierta) |
 | USDA FoodData Central, SR Legacy | **CC0 1.0** (dominio público) | Nada; la cita es buena práctica | Registrado como CC0 con «USDA Agricultural Research Service» |
 | Dependencias npm (más de 1.150 paquetes) | 911 MIT, 66 ISC, 60 Apache-2.0, 35 BSD-3, 27 BlueOak, otras permisivas | Conservar los avisos de copyright y licencia en lo que se distribuye (la APK y el sitio) | **Ninguna GPL obligatoria.** node-forge es «BSD-3 o GPL-2.0» (se elige BSD) |
 | sharp / libvips | **LGPL-3.0** (binario opcional por plataforma) | Permitir reemplazar la biblioteca; se usa como biblioteca dinámica en el servidor | Riesgo bajo: corre en el servidor, no se distribuye |
@@ -583,7 +584,7 @@ Leí las páginas vigentes el 19/11/2026. Las citas en inglés vienen de lectura
 
 ### Lo que casi todas omiten (y BE puede resolver)
 
-Qué pasa con los datos de la persona **cuando el profesional se va**; la **devolución** de los datos al terminar con un profesional o un cliente; las fotos de progreso o de antropometría como dato sensible; y los plazos concretos de retención.
+Qué pasa con los datos de la persona **cuando el profesional se va**; la **devolución** de los datos al terminar con un profesional o un cliente; las fotos de progreso o de antropometría como dato sensible (BE ya les da un permiso propio y un borrado real); y los plazos concretos de retención.
 
 # 9. El plan de acción en etapas
 
