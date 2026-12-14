@@ -23,6 +23,7 @@ import {
 } from '@be/domain';
 import Constants from 'expo-constants';
 import { randomUUID } from 'expo-crypto';
+import { Platform } from 'react-native';
 import { memoria } from './lecturas';
 import { relojDelServidor } from './reloj-del-servidor';
 
@@ -34,10 +35,32 @@ interface ExtraDeBuild {
   avisosDePrueba?: string | null;
 }
 
-export const extra = (Constants.expoConfig?.extra ?? {}) as ExtraDeBuild;
+/**
+ * PRUEBA APP WEB (borrador, docs/borradores/PLAN-APP-WEB.md): en la exportación web, Expo serializa la configuración y un
+ * `null` de `extra` llega como `{}`. Sin esto, `extra.commit ? …slice()` y los avisos de prueba rompen la app al abrir.
+ * Cada dato del build es un texto o `null`.
+ */
+const textoONulo = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+const extraCrudo = (Constants.expoConfig?.extra ?? {}) as Record<string, unknown>;
+export const extra: ExtraDeBuild = {
+  appEnv: textoONulo(extraCrudo.appEnv) ?? undefined,
+  apiBaseUrl: textoONulo(extraCrudo.apiBaseUrl),
+  commit: textoONulo(extraCrudo.commit),
+  avisosDePrueba: textoONulo(extraCrudo.avisosDePrueba),
+};
+
+/**
+ * PRUEBA APP WEB: en el navegador la app se presenta como WEB, nunca como APK. Así la API no le entrega el secreto de
+ * renovación de la APK en el cuerpo (DL-229), que en un navegador quedaría al alcance de cualquier script, y la sesión
+ * sigue con la cookie HttpOnly de reanudación del website (DL-147).
+ */
+export const SUPERFICIE: 'WEB' | 'APK' = Platform.OS === 'web' ? 'WEB' : 'APK';
 
 /** Sin API declarada en el build, la app lo dice en vez de inventar una URL. */
-export const apiConfigurada = typeof extra.apiBaseUrl === 'string' && extra.apiBaseUrl.startsWith('https://');
+export const apiConfigurada =
+  typeof extra.apiBaseUrl === 'string' &&
+  // PRUEBA APP WEB: en el navegador también vale una API local (http://localhost), para probar en la propia PC.
+  (extra.apiBaseUrl.startsWith('https://') || (Platform.OS === 'web' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(extra.apiBaseUrl)));
 
 /**
  * Cualquier escritura olvida las lecturas recordadas, al salir y al volver la respuesta (navegación, 2026-10-03). Una
@@ -176,7 +199,7 @@ const fetchConRenovacion: typeof fetch = async (entrada, init) => {
   return codigo && codigo !== 'SESSION_EXPIRED' ? respuestaDeSesion(codigo) : respuesta;
 };
 
-export const api = crearClienteBe({ baseUrl: `${extra.apiBaseUrl ?? ''}/api/v1`, superficie: 'APK', capacidades: CAPACIDADES, fetch: fetchConRenovacion });
+export const api = crearClienteBe({ baseUrl: `${extra.apiBaseUrl ?? ''}/api/v1`, superficie: SUPERFICIE, capacidades: CAPACIDADES, fetch: fetchConRenovacion });
 
 /**
  * API-ACC-02-RENOVACION (DL-229) con la señal para cortarla: la usa la renovación (`renovacion-de-sesion.ts`). No lleva
@@ -213,7 +236,7 @@ export function loQueFaltaParaSeguirConTope(token: string, topeMs: number) {
  * vigente de la sesión renovable (DL-229).
  */
 function clienteConSenal(senal: AbortSignal) {
-  return crearClienteBe({ baseUrl: `${extra.apiBaseUrl ?? ''}/api/v1`, superficie: 'APK', capacidades: CAPACIDADES, fetch: (entrada, init) => fetchConRenovacion(entrada, { ...init, signal: senal }) });
+  return crearClienteBe({ baseUrl: `${extra.apiBaseUrl ?? ''}/api/v1`, superficie: SUPERFICIE, capacidades: CAPACIDADES, fetch: (entrada, init) => fetchConRenovacion(entrada, { ...init, signal: senal }) });
 }
 
 /** Una key por intento lógico; los reintentos del mismo intento la reusan (10-B10:430-438). */
