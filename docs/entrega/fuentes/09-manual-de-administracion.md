@@ -55,8 +55,8 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 | «Revisar los alimentos cargados a mano y «Sumar al canon»» | Verificar un alimento con su fuente, o sumarlo al canon de BE |
 | «Revisar las propuestas al Recetario de BE» | Sumar o no las recetas que propusieron los profesionales |
 | «Ofrecer o retirar las Plantillas de BE» | Decidir qué planes de Entrenamiento ofrece BE a todos |
-| «Ejercicios del catálogo» | Cuidar el catálogo de ejercicios (se completa con el ABM) |
-| «Recetario de BE: alta, baja y modificación» | Cuidar el Recetario de BE (se completa con el ABM) |
+| «Ejercicios del catálogo: alta, cambios y baja» | Cuidar el catálogo de ejercicios |
+| «Recetario de BE: alta, cambios, foto y baja» | Cuidar el Recetario de BE, con el tipo de comida de cada receta |
 
 # 1. Entrar y organizarse
 
@@ -255,7 +255,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 4. Escribir la «Respuesta para la persona» (la lee ella en la app) y el «Fundamento interno (lo ve solo Administración)».
 5. Tocar «Resolver». Cada pedido se resuelve una sola vez.
 
-**Lo que se ve.** El pedido pasa a «Resuelto» o «No se pudo hacer», con la «Respuesta». La persona la ve en «Tus pedidos».
+**Lo que se ve.** El pedido pasa a «Resuelto» o «No se pudo hacer», con la «Respuesta». La persona la ve en «Tus pedidos». Resolver con «Hecho» un pedido de «Suprimir mis datos» borra en ese momento, además, las fotos de chequeo de la persona: el archivo de cada foto se suprime de verdad y queda registrado cuándo y con qué fundamento. Si un profesional había usado una en una revisión, ahí dice «foto retirada». La consola no lo muestra aparte: pasa junto con la resolución, sin otro paso.
 
 | Si pasa esto | Qué hacer |
 | --- | --- |
@@ -397,11 +397,12 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 **Los pasos.**
 
 1. En la consola, «Catálogo de BE» → «Recetario de BE». La vista «Recetas» muestra el recetario, con «Buscar por nombre» y el filtro «Disponibles» / «Dadas de baja»; la vista «Propuestas de los profesionales» es la de la tarea anterior.
-2. **Para crear una:** «Nueva receta». Se abre el mismo editor que usa el profesional en «Mis recetas»: nombre, descripción, porciones, pasos e ingredientes buscados en el catálogo de alimentos, con su cálculo. Al guardar: «… ya está en el Recetario de BE. Si querés, cargale la foto.».
-3. **Para corregirla o cambiarle la foto:** «Editar «…»», cambiar lo que haga falta y guardar. Cada cambio es una versión nueva: los planes y las copias que ya la usan no cambian.
-4. **Para darla de baja:** en «Disponibilidad», «Dar de baja»; en «¿Dar de baja «…»?» se puede escribir el «Motivo (opcional, queda en la historia)». Para volver a ofrecerla, en «Dadas de baja», «Volver a dar de alta».
+2. **Para crear una:** «Nueva receta». Se abre el mismo editor que usa el profesional en «Mis recetas»: nombre, descripción, tipo de comida, porciones, pasos e ingredientes buscados en el catálogo de alimentos, con su cálculo. Al guardar: «… ya está en el Recetario de BE. Si querés, cargale la foto.».
+3. **El tipo de comida:** en «Tipo de comida», tocar uno o más chips: «Desayuno o merienda», «Almuerzo o cena», «Snack», «Postre» o «Bebida o licuado». Tocar de nuevo un chip lo desmarca. Con alguno marcado, la nota dice «Puede ser más de uno. Sirve para encontrarla al armar un plan.»; sin ninguno, «Sin marcar queda «Sin indicar»: no aparece al filtrar por tipo.». Es lo que usan los profesionales para filtrar el recetario al elegir una receta para un plan.
+4. **Para corregirla o cambiarle la foto:** «Editar «…»», cambiar lo que haga falta y guardar. Cada cambio es una versión nueva: los planes y las copias que ya la usan no cambian. El tipo de comida es solo para encontrarla: cambiarlo no toca los planes, las opciones ni las copias que ya la usan.
+5. **Para darla de baja:** en «Disponibilidad», «Dar de baja»; en «¿Dar de baja «…»?» se puede escribir el «Motivo (opcional, queda en la historia)». Para volver a ofrecerla, en «Dadas de baja», «Volver a dar de alta».
 
-**Lo que se ve.** Cada receta dice de dónde viene («De la semilla de BE · R001», «Propuesta por un profesional» o «Creada por Administración») y su estado. «Historia de la disponibilidad» lista cada baja y cada vuelta con su fecha, quién y el motivo. Dada de baja, los profesionales ya no la ven en el Recetario de BE ni la pueden copiar; los planes, las opciones y las copias que ya la usan la siguen mostrando.
+**Lo que se ve.** Cada receta dice de dónde viene («De la semilla de BE · R001», «Propuesta por un profesional» o «Creada por Administración») y su estado. Las recetas de la semilla ya vienen con su tipo de comida; una copia del recetario nace con el tipo de su origen. «Historia de la disponibilidad» lista cada baja y cada vuelta con su fecha, quién y el motivo. Dada de baja, los profesionales ya no la ven en el Recetario de BE ni la pueden copiar; los planes, las opciones y las copias que ya la usan la siguen mostrando.
 
 | Si pasa esto | Qué hacer |
 | --- | --- |
