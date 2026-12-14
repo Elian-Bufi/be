@@ -43,6 +43,9 @@ const COLUMNA = 112;
 const DIAS_DE_LO_QUE_VIENE = 21;
 
 /** Un texto que entra en `ancho` píxeles con letra de 12,5 (unos 6,4 px por letra), o cortado con «…». */
+/** El ancho medio de una letra de los rótulos (12,5 px, con negrita): alcanza para decidir si dos rótulos se pisan. */
+const ANCHO_POR_LETRA = 7;
+
 function queEntre(texto: string, ancho: number): string {
   const n = Math.floor(ancho / 6.4);
   if (n <= 1) return '';
@@ -87,15 +90,23 @@ export function CicloDelArea({ datos, eje, hoy, lectura }: { datos: DatosDelCicl
     );
   };
   // Las revisiones: el día y el resultado, sin pisarse (un rótulo a menos de 70 px del anterior se deja para el globo).
+  // Tampoco pisan el rótulo de la revisión acordada, que va a la izquierda de su punto: con una revisión pocos días antes,
+  // «3 dic · Mantener» y «13 dic · acordada · sin registrar» se encimaban (recorrido del 14/12). Lo acordado tiene
+  // prioridad (es lo que falta hacer); la revisión queda en su globo.
   let ultimoRotulo = -Infinity;
   const marcas: ReactNode[] = [];
   const yR = yDe(2);
+  const anchoDelTexto = (texto: string) => texto.length * ANCHO_POR_LETRA;
+  const rotuloDeLaAcordada = datos.acordada ? (datos.acordada.fecha < hoy ? 'acordada · sin registrar' : 'acordada') : null;
+  const bordeDeLaAcordada =
+    datos.acordada && rotuloDeLaAcordada ? x(datos.acordada.fecha) - 8 - Math.max(anchoDelTexto(diaYMesCivil(datos.acordada.fecha)), anchoDelTexto(rotuloDeLaAcordada)) - 8 : Infinity;
   datos.revisiones
     .filter((r) => r.fecha >= inicio && r.fecha <= hoy)
     .sort((a, b) => a.fecha.localeCompare(b.fecha))
     .forEach((r, i) => {
       const cx = x(r.fecha) + 2;
-      const conRotulo = cx - ultimoRotulo >= 70 && cx < xHoy - 30;
+      const finDelRotulo = cx + 10 + Math.max(anchoDelTexto(diaYMesCivil(r.fecha)), anchoDelTexto(r.resultado));
+      const conRotulo = cx - ultimoRotulo >= 70 && cx < xHoy - 30 && finDelRotulo <= bordeDeLaAcordada;
       if (conRotulo) ultimoRotulo = cx;
       marcas.push(
         <g key={`r${i}`} data-globo={`Revisión del ${diaYMesCivil(r.fecha)}: ${r.resultado}`}>
@@ -164,7 +175,7 @@ export function CicloDelArea({ datos, eje, hoy, lectura }: { datos: DatosDelCicl
             <text x={x(datos.acordada.fecha) - 8} y={yR - 1} textAnchor="end" className="ra-fuerte">
               {diaYMesCivil(datos.acordada.fecha)}
               <tspan x={x(datos.acordada.fecha) - 8} dy={13} className="ra-tenue">
-                {datos.acordada.fecha < hoy ? 'acordada · sin registrar' : 'acordada'}
+                {rotuloDeLaAcordada}
               </tspan>
             </text>
           </g>

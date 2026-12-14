@@ -209,28 +209,38 @@ export function FranjaDesdeLaRevision({ eje, geo, desde, alto, texto }: { eje: E
 
 // ─── El ciclo de la revisión ──────────────────────────────────────────────────────────────────────
 
-/** De la última revisión a la próxima, con «hoy» sobre la línea (pasos unidos por una línea). */
+/**
+ * De la última revisión a la próxima, con «hoy» sobre la línea (pasos unidos por una línea). Los dos rótulos van debajo,
+ * en una fila de la página y no dentro del dibujo: con una revisión y una fecha acordada largas («Revisión jueves 19 nov ·
+ * aplicada» y «Acordada: jueves 10 dic · vencida hace 4 días») se pisaban; así, si no entran en un renglón, el segundo baja
+ * (recorrido del 14/12).
+ */
 export function CicloDeRevision({ desde, hasta, hoy, lectura }: { desde: { fuerte: string; tenue: string }; hasta: { fuerte: string; tenue: string }; hoy: number; lectura: string }) {
   const x0 = 8;
   const x1 = ANCHO - 8;
   const xh = x0 + (x1 - x0) * Math.max(0, Math.min(1, hoy));
   return (
-    <GraficoQueSeLee alto={44} lectura={lectura}>
-      <line x1={x0} x2={xh} y1={16} y2={16} className="vg-ciclo__hecho" />
-      <line x1={xh} x2={x1} y1={16} y2={16} className="vg-ciclo__falta" />
-      <circle cx={x0} cy={16} r={5} className="vg-ciclo__inicio" />
-      <circle cx={x1} cy={16} r={5} className="vg-ciclo__proxima" />
-      <circle cx={xh} cy={16} r={6.5} className="vg-ciclo__hoy" />
-      <text x={Math.max(14, Math.min(ANCHO - 14, xh))} y={5} textAnchor="middle" className="vg-fuerte vg-chico">
-        hoy
-      </text>
-      <text x={x0 - 4} y={38}>
-        <tspan className="vg-fuerte">{desde.fuerte}</tspan> {desde.tenue}
-      </text>
-      <text x={x1 + 4} y={38} textAnchor="end">
-        <tspan className="vg-fuerte">{hasta.fuerte}</tspan> {hasta.tenue}
-      </text>
-    </GraficoQueSeLee>
+    <div className="vg-ciclo__linea">
+      <GraficoQueSeLee alto={24} lectura={lectura}>
+        <line x1={x0} x2={xh} y1={16} y2={16} className="vg-ciclo__hecho" />
+        <line x1={xh} x2={x1} y1={16} y2={16} className="vg-ciclo__falta" />
+        <circle cx={x0} cy={16} r={5} className="vg-ciclo__inicio" />
+        <circle cx={x1} cy={16} r={5} className="vg-ciclo__proxima" />
+        <circle cx={xh} cy={16} r={6.5} className="vg-ciclo__hoy" />
+        <text x={Math.max(14, Math.min(ANCHO - 14, xh))} y={5} textAnchor="middle" className="vg-fuerte vg-chico">
+          hoy
+        </text>
+      </GraficoQueSeLee>
+      {/* La lectura completa ya está en el dibujo (aria-label): los rótulos no se repiten al lector de pantalla. */}
+      <p className="vg-ciclo__rotulos" aria-hidden="true">
+        <span>
+          <strong>{desde.fuerte}</strong> {desde.tenue}
+        </span>
+        <span className="vg-ciclo__hasta">
+          <strong>{hasta.fuerte}</strong> {hasta.tenue}
+        </span>
+      </p>
+    </div>
   );
 }
 
