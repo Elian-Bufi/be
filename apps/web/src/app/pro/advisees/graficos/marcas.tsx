@@ -96,9 +96,7 @@ function GlifoDeLaFicha({ ficha, indice }: { ficha: FichaDeLaLeyenda; indice: nu
         </svg>
       ) : ficha.glifo === 'FRANJA' ? (
         <svg width={22} height={14} viewBox="0 0 22 14" aria-hidden="true">
-          <rect x={1} y={3} width={20} height={8} fill="var(--grafico-hueco)" fillOpacity={0.22} />
-          <line x1={1} x2={21} y1={3} y2={3} stroke="var(--grafico-hueco)" strokeWidth={1} strokeDasharray="4 3" />
-          <line x1={1} x2={21} y1={11} y2={11} stroke="var(--grafico-hueco)" strokeWidth={1} strokeDasharray="4 3" />
+          <rect x={1} y={2} width={20} height={10} rx={2} className="grafico-base__franja-de-lo-indicado" />
         </svg>
       ) : (
         <svg width={22} height={14} viewBox="0 0 22 14" aria-hidden="true">

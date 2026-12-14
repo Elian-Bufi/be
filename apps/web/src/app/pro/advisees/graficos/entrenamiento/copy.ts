@@ -102,7 +102,7 @@ export const FICHAS_DE_ENTRENAMIENTO = {
   franja: {
     glifo: 'FRANJA',
     corto: 'Lo indicado',
-    largo: 'Franja gris de fondo: lo que indicaba cada versión del plan para esta serie (el rango de repeticiones o la carga sugerida); lo registrado va encima',
+    largo: 'Franja de fondo: lo que indicaba cada versión del plan para esta serie (el rango de repeticiones, el RIR o la carga sugerida; un valor solo, angosta); lo registrado va encima',
   },
   escalon: {
     glifo: 'LINEA_CORTADA',
@@ -159,7 +159,6 @@ export const COPY_CARGA_REPETICIONES_Y_RIR = {
   descripcion: (n: number, serie: SerieDelTexto) => (n === 1 ? `Una sesión con ${laSerie(serie)} registrada.` : `${n} sesiones con ${laSerie(serie)} registrada.`),
   sinRirEscrito: 'Un RIR sin escribir no es 0: no se dibuja y la tabla dice «sin dato».',
   rirDelPlan: 'Lo tildado sin escribir son los valores del plan, no de la persona: va hueco y gris, y no se compara con lo indicado.',
-  indicadoHueco: 'El RIR que indicaba la versión de cada sesión va hueco, en el mismo panel que el registrado.',
   sinIndicado: 'No pudimos leer lo que indicaba el plan en cada sesión: el RIR indicado no está.',
   queSeReintenta: 'la carga, las repeticiones y el RIR',
   noSeLeyo: 'No pudimos leer la carga, las repeticiones y el RIR de esta serie.',

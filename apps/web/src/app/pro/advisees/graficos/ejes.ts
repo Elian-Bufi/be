@@ -126,7 +126,9 @@ const sePisan = (a: RotuloUbicado['caja'], b: RotuloUbicado['caja'], aire: numbe
 /**
  * Los rótulos que entran, en orden de prioridad (el primero manda): cada uno va arriba de su punto o, si no entra en la
  * caja, abajo; cerca de un borde, alineado hacia adentro. Uno que pisaría a otro ya ubicado no se dibuja: nunca dos
- * rótulos encimados. Las cajas de `ocupadas` (otra cosa escrita en el dibujo) también cuentan.
+ * rótulos encimados. Las cajas de `ocupadas` (otra cosa escrita en el dibujo) también cuentan. DL-244: un rótulo no
+ * cruza ninguna de las `verticales` (el borde de un tramo marcado, la línea de un día marcado): se corre a su lado, el del
+ * punto.
  */
 export function rotulosSinPisarse(
   candidatos: readonly RotuloCandidato[],
@@ -134,6 +136,7 @@ export function rotulosSinPisarse(
   ocupadas: readonly RotuloUbicado['caja'][] = [],
   separacion = 10,
   aire = 3,
+  verticales: readonly number[] = [],
 ): RotuloUbicado[] {
   const puestos: RotuloUbicado[] = [];
   const vistas = new Set<string>();
@@ -141,9 +144,22 @@ export function rotulosSinPisarse(
     if (vistas.has(c.clave)) continue;
     vistas.add(c.clave);
     const ancho = c.texto.length * ANCHO_DE_UNA_CIFRA;
-    const ancla: RotuloUbicado['ancla'] = c.x - ancho / 2 < caja.izquierda ? 'start' : c.x + ancho / 2 > caja.derecha ? 'end' : 'middle';
-    const x1 = ancla === 'start' ? c.x - 4 : ancla === 'end' ? c.x - ancho + 4 : c.x - ancho / 2;
-    const tx = ancla === 'start' ? c.x - 4 : ancla === 'end' ? c.x + 4 : c.x;
+    let ancla: RotuloUbicado['ancla'] = c.x - ancho / 2 < caja.izquierda ? 'start' : c.x + ancho / 2 > caja.derecha ? 'end' : 'middle';
+    let x1 = ancla === 'start' ? c.x - 4 : ancla === 'end' ? c.x - ancho + 4 : c.x - ancho / 2;
+    let tx = ancla === 'start' ? c.x - 4 : ancla === 'end' ? c.x + 4 : c.x;
+    const cruzada = verticales.find((v) => v > x1 - 2 && v < x1 + ancho + 2);
+    if (cruzada !== undefined) {
+      // Del lado del punto: a la izquierda de la línea, terminando antes; a la derecha (o sobre ella), empezando después.
+      if (c.x < cruzada) {
+        ancla = 'end';
+        tx = Math.min(c.x + 4, cruzada - 3);
+        x1 = tx - ancho;
+      } else {
+        ancla = 'start';
+        tx = Math.max(c.x - 4, cruzada + 3);
+        x1 = tx;
+      }
+    }
     // Arriba del punto, o abajo si se pide (el mínimo) o si arriba no entra; si el primer lugar pisa algo, el otro.
     const arriba = c.y - separacion;
     const abajo = c.y + separacion + ALTO_DE_UN_ROTULO - 4;

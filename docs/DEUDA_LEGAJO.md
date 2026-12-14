@@ -11855,8 +11855,9 @@ con el área, `EnlacesALasSalidas` y las revisiones de Nutrición y Entrenamient
 ## DL-244 — Los gráficos del informe: lo indicado detrás de lo registrado, el eje del período y los días sin registro
 
 **Prioridad:** alta (pedido de Elián del 2026-12-14: «los gráficos es lo que más pensado debe estar») · DL-236 (el informe
-y sus salidas) · DL-240 (la instantánea) · DL-187 y GPF-05 (la franja de lo indicado en GR-03) · **Estado:** programada en
-`informe/graficos-profesionales`, sin integrar · a ratificar por Dirección.
+y sus salidas) · DL-240 (la instantánea) · DL-187 y GPF-05 (la franja de lo indicado en GR-03) · **Estado:** parte 1
+programada en `informe/graficos-profesionales` (PR 417); parte 2 en `informe/graficos-mostrar-desde`, apilada sobre la 1;
+sin integrar · a ratificar por Dirección.
 
 **Qué pidió Dirección.** Los gráficos de la presentación, el PDF y el recap se veían vacíos y pobres con pocos datos: un
 punto suelto, un tope de escala de «2.313», el eje que terminaba en «15 dic» cortado y salteaba el 9 y el 14, los días sin
@@ -11893,10 +11894,68 @@ uno de Nutrición, el objetivo. Todo prolijo, estético y profesional, y coheren
   teléfono. Es la misma regla que ya elegía un solo gráfico del hallazgo para el recap. La presentación y el PDF muestran
   todos.
 
+**Lo programado (parte 2: «Mostrar desde» y la revisión del PR 417).**
+- **«Mostrar desde», en cada hallazgo de gráficos del armado:** «Esta revisión», «4 semanas» o «3 meses», siempre
+  terminando el último día de la revisión y nunca más corto que ella (una revisión de cinco semanas con «4 semanas» se ve
+  entera). Un gráfico nuevo arranca con **4 semanas**: con una revisión de una semana, el gráfico solo se veía vacío. Lo
+  elegido es el período de la evidencia (`evidence.period`), que ya viaja con el hallazgo y con la instantánea: no hay
+  contrato nuevo. La portada, el resumen y los textos siguen hablando del período de la revisión; el pie de la
+  presentación y la cabecera del PDF, del que muestran los gráficos (del primer día que muestra alguno al último). Un
+  período de un solo día se escribe «14/12», sin «al» (antes, «14/12 al 14/12»); también en la píldora del recap.
+- **Las señales, en cualquier día que se ve,** también antes de la revisión («En A, las sesiones de antes…»): la regla del
+  dominio ya las pedía adentro del período de la evidencia. Al achicar, una señal que queda afuera se quita y una que cruza
+  el borde se recorta, y el aviso lo dice con «Deshacer». El gráfico en vivo del armado se lee con el período del hallazgo
+  (antes, con el de la revisión: una revisión de un día no se podía dibujar).
+- **«Esta revisión» resaltada** cuando el gráfico muestra semanas de antes: un fondo cian muy suave desde su primer día, con
+  el borde punteado y su rótulo arriba del primer panel (si no entra, en la leyenda). Lo de antes se ve igual que lo de
+  adentro: con una revisión de un día casi todo el gráfico es «lo de antes», y atenuarlo lavaba también lo marcado en las
+  señales; la banda alcanza para ubicar la revisión. En vivo, el armado muestra el mismo fondo y el mismo rótulo.
+- **La revisión del PR 417 (Dirección, 14/12), en las tres salidas:**
+  - Cada panel de un gráfico de varios tiene un alto de verdad (el doble que antes); la caja de la diapositiva crece hasta
+    el pie en vez de achicar el dibujo, y si el título del gráfico no entra en una línea, queda lo de antes de « · », con
+    letra más chica, nunca cortado a mitad de frase.
+  - El nombre de cada panel va arriba del panel, en su propia franja y con aire: nunca pegado a la base del de arriba. Un
+    tramo marcado sigue siendo un solo recuadro sobre todos los paneles; el nombre lleva un halo del color de la tarjeta
+    para que el borde del tramo no lo tache.
+  - La escala de cada panel de Entrenamiento se ajusta a los datos y a lo indicado, con un margen (de 4 a 10 repeticiones,
+    no de 0 a 10), y no baja de cero si los datos no lo hacen. Las cantidades del día (calorías, gramos, pasos, sueño,
+    sesiones) siguen empezando en cero.
+  - Lo indicado, con un mismo criterio: un rango es una franja y un valor solo (RIR 2) también, angosta; el rótulo de cada
+    franja va en la leyenda, con una muestra igual a la franja del dibujo (antes, una pastilla punteada que casi no se
+    veía). El objetivo de Nutrición sigue siendo una línea con su valor al final.
+  - Los días sin registro van en una tira propia debajo de la base, arriba de las fechas: el círculo hueco ya no se lee
+    como un cero.
+  - Pocos números escritos: el último, el de cada día marcado y, en un tramo, solo el más alto y el más bajo (antes, uno en
+    cada punto del tramo, que tapaba la línea). Cada número va arriba, abajo o a un costado de su punto, donde no pise la
+    línea, otro número ni la letra de una señal; si no entra, no se escribe. La letra de un día marcado va sobre el borde
+    del primer panel, o adentro si ahí pisaría el nombre del panel.
+- **La segunda revisión del PR 420 (Dirección, 14/12):**
+  - Nada de una señal va tenue: se quitó el apagado de lo de antes en las salidas.
+  - La franja de lo indicado y la línea del objetivo se dibujan enteras, iguales en todo el ancho: antes, adentro de la banda
+    angosta de «Esta revisión» la franja quedaba con borde y más oscura, y parecía un cuadrado suelto.
+  - Un número no toca el borde de un tramo: va adentro del recuadro o afuera, como con la línea de un día marcado.
+  - **En vivo (el armado y Analizar), GR-03 como las salidas:** el RIR indicado va como franja (angosta para un valor
+    solo), con el mismo tono y borde que en las salidas; el círculo hueco queda solo para lo que significa en las salidas
+    («sin registro» o la carga rápida), y lo indicado de cada sesión sigue en la lectura y en la tabla. La leyenda nombra
+    cada franja con su versión («Indicado 10 a 12 rep · v5», «Indicado RIR 2 · v5»), así que la fila de «v5» arriba del
+    primer panel no va (la línea de cada cambio de versión, sí). En el armado, los números siguen la regla de las salidas:
+    el último, el elegido, el de cada día marcado y el más alto y el más bajo de cada tramo (antes, también el mínimo del
+    período, que quedaba suelto).
+  - **Ningún texto como botón** (regla de Elián del 14/12): en el armado, «Subir», «Bajar», «Quitar» (el hallazgo, el
+    gráfico y cada señal), «+ Gráfico», «Detalle», «Marcar» de las fotos, «Volver a leer», «Volver a los hallazgos» y cada
+    renglón de «Lo que falta» son botones secundarios; «Abrir en Analizar» de cada gráfico (también en Seguimiento) es un
+    botón secundario chico; en el PDF y el recap, «Volver a la revisión», y en la presentación «Salir», también.
+
 **A ratificar por Dirección.**
 1. La franja con «Última serie», en el armado y en Analizar (antes no la tenía porque el número de serie cambia entre
    sesiones).
-2. En la instantánea, la franja también en el panel del RIR (en vivo, el RIR indicado sigue hueco, punto por punto).
+2. La franja también en el panel del RIR, en la instantánea y en vivo (antes, en vivo, el RIR indicado iba hueco, punto
+   por punto; también cambia en Analizar).
 3. En una serie de todos los días, un día que la serie no trae es un día sin registro también en los informes ya
    registrados (se dibuja así; los datos guardados no cambian).
 4. En el recap, un solo carril por gráfico: el de lo indicado (o el primero).
+5. «Mostrar desde» arranca en 4 semanas para un gráfico nuevo (y no en el período de la revisión).
+6. Los rótulos de las franjas de lo indicado, en la leyenda y no adentro del dibujo.
+7. La escala de Entrenamiento ajustada a los datos y a lo indicado, sin empezar en cero.
+8. Lo de antes de la revisión se ve igual que lo de adentro, en el armado y en las salidas; solo la banda la ubica.
+9. «Abrir en Analizar» pasa de enlace a botón secundario chico también en Seguimiento (es la misma tarjeta).

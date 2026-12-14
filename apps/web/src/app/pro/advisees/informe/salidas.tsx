@@ -25,7 +25,7 @@ import isotipo from '../../../../marca/isotipo-96.png';
 import { useEspacioProfesional } from '../../espacio-profesional';
 import { hrefDeAntropometriaDesdeUnArea, SiluetaDeLasTomas } from '../anthropometry/silueta-de-las-tomas-en-pantalla';
 import type { TomaDeLaSilueta } from '../anthropometry/silueta-de-las-tomas';
-import { ProveedorDeSenales, type SenalDibujable } from '../graficos/senales-en-el-grafico';
+import { ProveedorDeLaRevision, ProveedorDeSenales, type SenalDibujable } from '../graficos/senales-en-el-grafico';
 import { ProveedorDeUnGrafico } from '../seguimiento/contexto';
 import { GraficoDeAnalizarAdjunto, tituloDelGraficoDeAnalizar } from '../seguimiento/grafico-de-analizar-adjunto';
 import {
@@ -36,7 +36,9 @@ import {
   fechaLarga,
   iniciales,
   NOMBRE_DEL_AREA_EN_LA_SALIDA,
+  periodoEnNumeros,
   periodoEnPalabras,
+  periodoQueSeMuestra,
   PIE_DE_LOS_DIAS_SIN_REGISTRO,
   primerNombre,
   salidaDeLaDireccion,
@@ -147,6 +149,8 @@ export function GraficosDelHallazgo({
   const graficos = soloElPrimeroDisponible ? [e.charts.find((g) => g.availability === 'AVAILABLE') ?? e.charts[0]!] : e.charts;
   return (
     <ProveedorDeUnGrafico token={lectura.token} asesoradoId={lectura.informe.adviseeId} sesionPerdida={lectura.sesionPerdida} desde={e.period.start} hasta={e.period.end}>
+      {/* DL-244: si el gráfico muestra semanas de antes, la revisión va resaltada (también en vivo, sin instantánea). */}
+      <ProveedorDeLaRevision value={e.period.start < lectura.informe.period.start ? { desde: lectura.informe.period.start, hasta: lectura.informe.period.end } : null}>
       <ProveedorDeSenales value={senales}>
         <div className="salida__graficos" data-graficos-alineados={graficos.length}>
           {graficos.map((g, k) =>
@@ -156,7 +160,7 @@ export function GraficosDelHallazgo({
                 {(() => {
                   const guardado = graficoDeLaInstantanea(lectura.informe.chartData, claveDelGraficoDelInforme(g.graph));
                   return guardado ? (
-                    <GraficoDeLaInstantanea grafico={guardado} senales={senales} variante={variante} primerColor={k} cuantos={graficos.length} datosAl={lectura.informe.chartData?.dataAsOf} />
+                    <GraficoDeLaInstantanea grafico={guardado} senales={senales} variante={variante} primerColor={k} cuantos={graficos.length} datosAl={lectura.informe.chartData?.dataAsOf} revision={lectura.informe.period} />
                   ) : (
                     <GraficoDeAnalizarAdjunto graph={g.graph} />
                   );
@@ -168,6 +172,7 @@ export function GraficosDelHallazgo({
           )}
         </div>
       </ProveedorDeSenales>
+      </ProveedorDeLaRevision>
     </ProveedorDeUnGrafico>
   );
 }
@@ -321,7 +326,7 @@ function Presentacion({ lectura, volver }: { lectura: Lectura; volver: string })
         <button type="button" className="boton boton--secundario boton--compacto" onClick={() => void escenario.current?.requestFullscreen?.()}>
           Pantalla completa
         </button>
-        <Enlace className="boton boton--discreto boton--compacto" href={volver}>
+        <Enlace className="boton boton--secundario boton--compacto" href={volver}>
           Salir
         </Enlace>
       </div>
@@ -472,13 +477,19 @@ function DiapositivaDelHallazgo({ lectura, hallazgo: h, total, actual, totalDeDi
       </div>
       <div className="diapositiva__abajo">
         <span>
-          {primerNombre(lectura.nombre)} · {NOMBRE_DEL_AREA_EN_LA_SALIDA[i.area]} · {fechaCorta(i.period.start)} al {fechaCorta(i.period.end)}
+          {primerNombre(lectura.nombre)} · {NOMBRE_DEL_AREA_EN_LA_SALIDA[i.area]} · {periodoDeLosGraficos(i)}
         </span>
         <span>← → para avanzar · Esc para salir</span>
       </div>
     </>
   );
 }
+
+/** El período del pie y de la cabecera: el de los gráficos («Mostrar desde»); «14/12» solo, si es un día. */
+const periodoDeLosGraficos = (i: Lectura['informe'], conAnio = false): string => {
+  const p = periodoQueSeMuestra(i.period, i.findings);
+  return periodoEnNumeros(p.start, p.end, conAnio);
+};
 
 // ─── El PDF ──────────────────────────────────────────────────────────────────────────────────────
 
@@ -502,7 +513,7 @@ function InformeEnPdf({ lectura, volver }: { lectura: Lectura; volver: string })
           Descargar PDF
         </button>
         <span className="nota">En el diálogo, elegí «Guardar como PDF». Sale en A4.</span>
-        <Enlace className="boton boton--discreto" href={volver}>
+        <Enlace className="boton boton--secundario" href={volver}>
           Volver a la revisión
         </Enlace>
       </div>
@@ -521,7 +532,7 @@ function InformeEnPdf({ lectura, volver }: { lectura: Lectura; volver: string })
           <h1>{lectura.nombre}</h1>
           <p>
             <span>
-              <b>Período</b> {fechaCorta(i.period.start)} al {fechaCorta(i.period.end)}/{i.period.end.slice(0, 4)}
+              <b>Período</b> {periodoDeLosGraficos(i, true)}
             </span>
             <span>
               <b>Profesional</b> {a.name}

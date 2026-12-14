@@ -1027,7 +1027,16 @@
 /* La caja de la diapositiva y la tarjeta del recap tienen un alto: si el hallazgo trae varios gráficos o varios carriles,
    el dibujo se achica entero (sin cortarse) para entrar. En la diapositiva, la caja termina antes del pie. */
 .hallazgo__evidencia:has(.instantanea) {
-  max-height: 600px;
+  max-height: 100%;
+}
+/* Varios paneles en la diapositiva: el título del gráfico en una línea y con letra más chica, para que los paneles tengan
+   su alto. */
+.instantanea--presentacion:not([data-carriles='1']) .instantanea__titulo {
+  font-size: 22px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 .hallazgo__evidencia:has(.instantanea),
 .recap__tarjeta:has(.instantanea),
@@ -1112,6 +1121,11 @@
 .instantanea__rotulo {
   fill: var(--texto);
   font-weight: 600;
+  /* El tramo es un solo recuadro sobre todos los paneles: su borde no tacha el nombre del panel. */
+  paint-order: stroke;
+  stroke: var(--superficie);
+  stroke-width: 8px;
+  stroke-linejoin: round;
 }
 .instantanea__unidad {
   fill: var(--tenue);
@@ -1136,12 +1150,29 @@
   stroke-dasharray: 4 4;
 }
 /* Lo indicado: la franja del rango y la línea del objetivo, en la tinta de lo indicado (nunca un color de juicio). */
+/* La franja de lo indicado: un relleno que se ve y un borde fino, igual en el gráfico y en la muestra de la leyenda. */
 .instantanea__franja {
-  fill: color-mix(in srgb, var(--grafico-indicado) 16%, transparent);
-  stroke: var(--grafico-indicado);
-  stroke-opacity: 0.7;
+  fill: color-mix(in srgb, var(--grafico-indicado) 26%, transparent);
+  stroke: color-mix(in srgb, var(--grafico-indicado) 75%, transparent);
   stroke-width: 1.25;
-  stroke-dasharray: 5 4;
+}
+/* «Esta revisión», detrás de todo; lo de antes se ve igual (nada de una señal va tenue). */
+.instantanea__revision {
+  fill: color-mix(in srgb, var(--cian) 7%, transparent);
+}
+.instantanea__ficha .instantanea__revision {
+  stroke: color-mix(in srgb, var(--cian) 45%, transparent);
+  stroke-width: 1.25;
+}
+.instantanea__revision-borde {
+  stroke: color-mix(in srgb, var(--cian) 55%, transparent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+.instantanea__rotulo-revision {
+  fill: var(--tenue);
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 .instantanea__objetivo {
   fill: none;
@@ -1221,7 +1252,7 @@
   height: 24px;
 }
 /* En el recap la tarjeta es translúcida sobre el degradado: sin anillos ni halos del color de la superficie. */
-.instantanea--recap :is(.instantanea__punto, .instantanea__valor, .instantanea__rotulo-indicado) {
+.instantanea--recap :is(.instantanea__punto, .instantanea__valor, .instantanea__rotulo-indicado, .instantanea__rotulo) {
   stroke: none;
 }
 .instantanea--recap .instantanea__hueco {
