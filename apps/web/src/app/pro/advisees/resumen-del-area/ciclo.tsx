@@ -42,10 +42,10 @@ const COLUMNA = 112;
 /** Lo que se ve después de hoy: tres semanas, o hasta lo acordado (con un tope de seis). */
 const DIAS_DE_LO_QUE_VIENE = 21;
 
-/** Un texto que entra en `ancho` píxeles con letra de 12,5 (unos 6,4 px por letra), o cortado con «…». */
 /** El ancho medio de una letra de los rótulos (12,5 px, con negrita): alcanza para decidir si dos rótulos se pisan. */
 const ANCHO_POR_LETRA = 7;
 
+/** Un texto que entra en `ancho` píxeles con letra de 12,5 (unos 6,4 px por letra), o cortado con «…». */
 function queEntre(texto: string, ancho: number): string {
   const n = Math.floor(ancho / 6.4);
   if (n <= 1) return '';
@@ -90,20 +90,27 @@ export function CicloDelArea({ datos, eje, hoy, lectura }: { datos: DatosDelCicl
     );
   };
   // Las revisiones: el día y el resultado, sin pisarse (un rótulo a menos de 70 px del anterior se deja para el globo).
-  // Tampoco pisan el rótulo de la revisión acordada, que va a la izquierda de su punto: con una revisión pocos días antes,
-  // «3 dic · Mantener» y «13 dic · acordada · sin registrar» se encimaban (recorrido del 14/12). Lo acordado tiene
-  // prioridad (es lo que falta hacer); la revisión queda en su globo.
+  // Tampoco pisan el rótulo de la revisión acordada: con una revisión pocos días antes, «3 dic · Mantener» y «13 dic ·
+  // acordada · sin registrar» se encimaban (recorrido del 14/12). El rótulo de la acordada va a la izquierda de su punto;
+  // si ahí cae el punto de una revisión, pasa a la derecha (sobre «lo que viene», con halo), si entra. Lo acordado tiene
+  // prioridad (es lo que falta hacer): el rótulo de una revisión que lo alcanzaría queda en su globo.
   let ultimoRotulo = -Infinity;
   const marcas: ReactNode[] = [];
   const yR = yDe(2);
   const anchoDelTexto = (texto: string) => texto.length * ANCHO_POR_LETRA;
+  const revisionesVisibles = datos.revisiones.filter((r) => r.fecha >= inicio && r.fecha <= hoy).sort((a, b) => a.fecha.localeCompare(b.fecha));
   const rotuloDeLaAcordada = datos.acordada ? (datos.acordada.fecha < hoy ? 'acordada · sin registrar' : 'acordada') : null;
-  const bordeDeLaAcordada =
-    datos.acordada && rotuloDeLaAcordada ? x(datos.acordada.fecha) - 8 - Math.max(anchoDelTexto(diaYMesCivil(datos.acordada.fecha)), anchoDelTexto(rotuloDeLaAcordada)) - 8 : Infinity;
-  datos.revisiones
-    .filter((r) => r.fecha >= inicio && r.fecha <= hoy)
-    .sort((a, b) => a.fecha.localeCompare(b.fecha))
-    .forEach((r, i) => {
+  const xAcordada = datos.acordada ? x(datos.acordada.fecha) : 0;
+  const anchoDeLaAcordada = datos.acordada && rotuloDeLaAcordada ? Math.max(anchoDelTexto(diaYMesCivil(datos.acordada.fecha)), anchoDelTexto(rotuloDeLaAcordada)) : 0;
+  const puntoBajoElRotulo = revisionesVisibles.some((r) => {
+    const cx = x(r.fecha) + 2;
+    return cx + 7 > xAcordada - 8 - anchoDeLaAcordada && cx - 7 < xAcordada - 8;
+  });
+  // A la derecha, el rótulo arranca pasada la línea de hoy: con la acordada un día antes, la línea lo partía al medio.
+  const xRotuloALaDerecha = Math.max(xAcordada + 12, xHoy + 6);
+  const acordadaALaDerecha = Boolean(datos.acordada) && puntoBajoElRotulo && xRotuloALaDerecha + anchoDeLaAcordada <= W;
+  const bordeDeLaAcordada = !datos.acordada ? Infinity : acordadaALaDerecha ? xAcordada - 8 : xAcordada - 8 - anchoDeLaAcordada - 8;
+  revisionesVisibles.forEach((r, i) => {
       const cx = x(r.fecha) + 2;
       const finDelRotulo = cx + 10 + Math.max(anchoDelTexto(diaYMesCivil(r.fecha)), anchoDelTexto(r.resultado));
       const conRotulo = cx - ultimoRotulo >= 70 && cx < xHoy - 30 && finDelRotulo <= bordeDeLaAcordada;
@@ -172,9 +179,9 @@ export function CicloDelArea({ datos, eje, hoy, lectura }: { datos: DatosDelCicl
         {datos.acordada ? (
           <g data-globo={datos.acordada.texto}>
             <circle cx={x(datos.acordada.fecha) + 2} cy={yR} r={6} className="ra-ciclo__acordada" />
-            <text x={x(datos.acordada.fecha) - 8} y={yR - 1} textAnchor="end" className="ra-fuerte">
+            <text x={acordadaALaDerecha ? xRotuloALaDerecha : xAcordada - 8} y={yR - 1} textAnchor={acordadaALaDerecha ? 'start' : 'end'} className={acordadaALaDerecha ? 'ra-fuerte ra-con-halo' : 'ra-fuerte'}>
               {diaYMesCivil(datos.acordada.fecha)}
-              <tspan x={x(datos.acordada.fecha) - 8} dy={13} className="ra-tenue">
+              <tspan x={acordadaALaDerecha ? xRotuloALaDerecha : xAcordada - 8} dy={13} className="ra-tenue">
                 {rotuloDeLaAcordada}
               </tspan>
             </text>
