@@ -14,11 +14,11 @@
 
 # En dos frases
 
-*Dónde estamos y qué te pido.*
+*Dónde estamos y qué decidimos.*
 
 **Dónde estamos.** Este documento fija qué va a ver el tutor cuando entre a BE como una profesional que lo usa todos los días desde hace más de un año, y con qué reglas se arma esa muestra. Ya pasó por una auditoría propia (como tutor exigente, como nutricionista y como entrenador): lo que encontró está aplicado en el cuerpo y contado al final («La auditoría y lo que cambió»).
 
-**Qué necesito de vos.** Que respondas las ocho decisiones de «Lo que necesitamos decidir» (cada una trae la opción que te recomiendo) y que confirmes los nombres de las personas. Con eso arranco a construir; no programo nada antes de tu respuesta.
+**Qué decidimos.** Las ocho decisiones de Dirección están en «Lo que necesitamos decidir», cada una con la opción que recomendamos y su porqué; cada requisito cita la que le corresponde.
 
 > **La idea clave.** La muestra no se mide por cuántos datos tiene, sino por **si un nutricionista y un entrenador expertos la miran diez minutos sin encontrar algo que no podría haber pasado**.
 
@@ -488,28 +488,28 @@ La cuenta de la Lic. Julieta Arce (website) y la de Carolina R. (app), con su co
 
 # 10. Lo que necesitamos decidir
 
-*Ocho preguntas cerradas, cada una con la opción que te recomiendo.*
+*Ocho preguntas cerradas, cada una con la opción que recomendamos.*
 
 **Tabla 12.** Las decisiones de Dirección para el entorno del tutor.
 
-| ID | La pregunta | Lo que te recomiendo, y por qué |
+| ID | La pregunta | Lo que recomendamos, y por qué |
 | --- | --- | --- |
-| D-TUT-01 | ¿Los nombres? (Lic. Julieta Arce; Tomás, Valeria, Gustavo, Carolina, Silvia; la colega y el entrenador anterior) | **Confirmarlos, o cambiar los que choquen** con alguien que conozcas. Lo cruzo con tu lista de nombres reales, que no tiene que pasar por el repositorio |
+| D-TUT-01 | ¿Los nombres? (Lic. Julieta Arce; Tomás, Valeria, Gustavo, Carolina, Silvia; la colega y el entrenador anterior) | **Confirmarlos, o cambiar los que choquen** con alguien que conozcamos. Se cruzan con la lista de nombres reales, que no pasa por el repositorio |
 | D-TUT-02 | ¿Solo cinco personas, o cinco en profundidad más diez livianas? | **Cinco más diez livianas.** Con cinco, la cartera y «Tu semana» parecen de alguien que recién empieza, y eso contradice «hace un año que lo usa». Cuesta poco: las livianas usan el mismo generador |
-| D-TUT-03 | ¿Se rehace sola cada noche, o solo cuando la pido? | **Cada noche**, durante la evaluación. Si no, en diez días todo lo de «hoy» queda viejo y los pendientes aparecen vencidos. Lo que el tutor cambie se pierde a la noche, y la guía lo avisa |
+| D-TUT-03 | ¿Se rehace sola cada noche, o solo cuando la pedimos? | **Cada noche**, durante la evaluación. Si no, en diez días todo lo de «hoy» queda viejo y los pendientes aparecen vencidos. Lo que el tutor cambie se pierde a la noche, y la guía lo avisa |
 | D-TUT-04 | ¿Una franja visible «Entorno de demostración», o solo la aclaración en la guía? | **La franja, discreta.** Es honesto, protege si alguien saca una captura de contexto y no le quita inmersión. Es un cambio chico en el website y la app |
-| D-TUT-05 | ¿Qué hacemos con tus casos reales en test? | **Borrarlos antes de entregar** (o moverlos a otro entorno) **y no darle al tutor la cuenta de Administración** de un entorno con datos reales. Es lo que quedó acordado al cargarlos |
+| D-TUT-05 | ¿Qué hacemos con los casos reales en test? | **Borrarlos antes de entregar** (o moverlos a otro entorno) **y no darle al tutor la cuenta de Administración** de un entorno con datos reales. Es lo que quedó acordado al cargarlos |
 | D-TUT-06 | ¿La guía «Cómo probar BE» se rehace sobre esta muestra? | **Sí.** La de hoy recorre a Diego con tres profesionales; la nueva recorre a Julieta con sus personas. La cohorte de Diego queda para pruebas internas |
-| D-TUT-07 | ¿Con qué persona entra el tutor a la app? | **Carolina**: su día tiene comidas con foto, entrenamiento y tomas, y se entiende rápido. Tomás es la alternativa si querés mostrar más Entrenamiento |
+| D-TUT-07 | ¿Con qué persona entra el tutor a la app? | **Carolina**: su día tiene comidas con foto, entrenamiento y tomas, y se entiende rápido. Tomás es la alternativa si queremos mostrar más Entrenamiento |
 | D-TUT-08 | ¿Se construye ahora con lo que está en la rama principal, o después de integrar la planificación? | **Después de integrar la planificación**, que está terminando su revisión: la muestra usa fases, bloques, calentamiento, plantillas y alimentos propios. Construirla antes obliga a hacerla dos veces |
 
 # 11. Los riesgos y lo que queda fuera
 
-*Lo que puede salir mal, cómo lo cuido, y lo que esta muestra no intenta.*
+*Lo que puede salir mal, cómo lo cuidamos, y lo que esta muestra no intenta.*
 
 **Tabla 13.** Los riesgos del entorno del tutor.
 
-| Riesgo | Peso | Cómo lo cuido |
+| Riesgo | Peso | Cómo lo cuidamos |
 | --- | --- | --- |
 | Un experto encuentra un dato imposible | Alto | Las reglas con número (R-xx), el chequeo que bloquea la carga, la revisión con Elián y, si se puede, una mirada experta (REQ-TUT-79) |
 | Un dato real queda al alcance del tutor | Alto | Separación por vínculos, borrado de los casos reales y sin Administración (REQ-TUT-47 y 48) |
@@ -518,7 +518,7 @@ La cuenta de la Lic. Julieta Arce (website) y la de Carolina R. (app), con su co
 | El tutor ve un gráfico que todavía no existe | Medio | La guía muestra solo lo «Funcionando» el día de la entrega (la matriz) |
 | Un gráfico se ve vacío por un detalle del dato (la procedencia de la serie, un pliegue faltante) | Medio | R-TRN-14, REQ-TUT-37 y las capturas de cada celda |
 | La computadora no da abasto para cargar y capturar | Medio | La carga corre en Render y las capturas en la CI; en la computadora, un proceso pesado por vez |
-| Render cobra algo más por la tarea nocturna | Bajo | Te lo confirmo con el número antes de activarla; si no conviene, se rehace a pedido |
+| Render cobra algo más por la tarea nocturna | Bajo | Se confirma con el número antes de activarla; si no conviene, se rehace a pedido |
 | El tutor entra con la sesión vencida o el servidor lento | Bajo | La primera carga se prueba la mañana de la entrega (REQ-TUT-58) |
 
 **Lo que queda fuera.**
@@ -532,7 +532,7 @@ La cuenta de la Lic. Julieta Arce (website) y la de Carolina R. (app), con su co
 
 # 12. La auditoría y lo que cambió
 
-*Leí el borrador como el tutor más exigente, como un nutricionista y como un entrenador. Esto es lo que encontré y cómo quedó resuelto.*
+*Leímos el borrador como el tutor más exigente, como un nutricionista y como un entrenador. Esto es lo que encontramos y cómo quedó resuelto.*
 
 > **La idea clave.** Los tres hallazgos más graves: **con una sola profesional no se ven ni el compartir ni la historia anterior**; **los datos reales de test quedaban al alcance de la cuenta de Administración**; y **la fuerza estimada podía quedar vacía** si las series no dicen que las escribió la persona.
 
