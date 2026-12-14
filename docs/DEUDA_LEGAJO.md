@@ -11849,3 +11849,54 @@ con el área, `EnlacesALasSalidas` y las revisiones de Nutrición y Entrenamient
    están al lado. La lámina y la silueta de los resúmenes siguen diciendo «0 cm»: no son de la revisión (queda para
    después del 18).
 7. El aviso de una salida que no se puede abrir y el área en la dirección de las salidas.
+
+---
+
+## DL-244 — Los gráficos del informe: lo indicado detrás de lo registrado, el eje del período y los días sin registro
+
+**Prioridad:** alta (pedido de Elián del 2026-12-14: «los gráficos es lo que más pensado debe estar») · DL-236 (el informe
+y sus salidas) · DL-240 (la instantánea) · DL-187 y GPF-05 (la franja de lo indicado en GR-03) · **Estado:** programada en
+`informe/graficos-profesionales`, sin integrar · a ratificar por Dirección.
+
+**Qué pidió Dirección.** Los gráficos de la presentación, el PDF y el recap se veían vacíos y pobres con pocos datos: un
+punto suelto, un tope de escala de «2.313», el eje que terminaba en «15 dic» cortado y salteaba el 9 y el 14, los días sin
+registro sin marcar. Un gráfico de lo hecho en las series tiene que mostrar también el rango que planteó el profesional, y
+uno de Nutrición, el objetivo. Todo prolijo, estético y profesional, y coherente entre el armado y las tres salidas.
+
+**Lo programado (parte 1: la instantánea).**
+- **Lo indicado viaja con la instantánea** (contrato `SerieDeLaInstantanea.indicated`, opcional): `TARGET`, la línea del
+  objetivo de Nutrición, un escalón por versión del objetivo («Objetivo · 1.950 kcal»); `RANGE`, la franja del rango de
+  Entrenamiento, una por versión del plan («Indicado 8 a 10 rep · v3»), en la carga (solo en la unidad de lo sugerido: un
+  % RM no se convierte), las repeticiones y el RIR. Tope: 24 tramos por serie y 120 caracteres por rótulo. La API recorta
+  cada tramo al período del gráfico y descarta los de afuera o al revés (`instantaneaDelInforme`). Una instantánea de antes
+  no lo trae y se dibuja como entonces. Sale de las mismas lecturas que el armado: los escalones del objetivo de la serie y
+  las franjas de GR-03 (`franjasDeLoIndicado`), sin cálculos nuevos.
+- **El ejercicio «más registrado»** se resuelve como en el armado (`ejercicioResuelto`): antes ese gráfico no entraba en la
+  instantánea y la salida lo dibujaba en vivo. El título lleva el ejercicio («Hip thrust con barra · ¿Qué cambió…?»).
+- **La serie que se mira es la del armado:** la fija del gráfico o, sin una, la última de cada sesión. **Con «Última
+  serie» también hay franja** (cambia el comentario de GR-03 «sin franja de fondo»): la de lo indicado a la última serie de
+  cada sesión; si en una versión no coincide entre sesiones, va del menor al mayor y el rótulo lo dice. Vale para el
+  gráfico en vivo (el armado y Analizar) y para la instantánea, así se ven igual.
+- **El dibujo** (`instantanea-reglas.ts`), en las medidas de cada salida y sin `zoom`: el eje es exactamente el período
+  (hasta 21 días, cada día, con el día de la semana hasta 14; más largo, una marca por semana), con la primera y la última
+  fecha adentro; valores redondos en la escala (0 · 1.000 · 2.000 · 3.000) con una grilla suave; en una serie de todos los
+  días (Nutrición, el registro diario), cada día sin registro hasta el día de los datos es un círculo hueco sobre la base,
+  la línea se corta y la leyenda lo dice («Sin registro: no es cero»); en una serie por sesión, un día sin sesión no es un
+  día sin registro y la línea une una sesión con la siguiente; el valor va escrito en los puntos de una señal y en el
+  último, sin pisarse; la leyenda nombra solo lo que se ve (el objetivo, lo indicado, los días sin registro). Títulos en
+  Poppins, texto en Inter, los tokens del tema de cada salida. La escala lleva tantas marcas como entran con aire en el
+  carril (en uno bajo, el piso y el techo), y el rótulo de lo indicado no pisa los datos: si adentro de la franja tapa la
+  línea, prueba arriba, abajo o en el otro extremo; si no entra, lo dice la leyenda. La caja de la diapositiva y la
+  tarjeta del recap tienen un alto: con varios gráficos o carriles, el dibujo se achica entero, sin cortarse.
+- **En el recap, un carril:** un gráfico de varios carriles (la carga, las repeticiones y el RIR) muestra el que lleva lo
+  indicado, o el primero, y el título queda en el ejercicio; tres carriles en la tarjeta de la lámina no se leen en el
+  teléfono. Es la misma regla que ya elegía un solo gráfico del hallazgo para el recap. La presentación y el PDF muestran
+  todos.
+
+**A ratificar por Dirección.**
+1. La franja con «Última serie», en el armado y en Analizar (antes no la tenía porque el número de serie cambia entre
+   sesiones).
+2. En la instantánea, la franja también en el panel del RIR (en vivo, el RIR indicado sigue hueco, punto por punto).
+3. En una serie de todos los días, un día que la serie no trae es un día sin registro también en los informes ya
+   registrados (se dibuja así; los datos guardados no cambian).
+4. En el recap, un solo carril por gráfico: el de lo indicado (o el primero).

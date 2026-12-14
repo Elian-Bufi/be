@@ -155,7 +155,11 @@ export function GraficosDelHallazgo({
                 {/* DL-240: lo guardado al registrar, al instante; sin instantánea (un informe de antes), en vivo. */}
                 {(() => {
                   const guardado = graficoDeLaInstantanea(lectura.informe.chartData, claveDelGraficoDelInforme(g.graph));
-                  return guardado ? <GraficoDeLaInstantanea grafico={guardado} senales={senales} variante={variante} primerColor={k} /> : <GraficoDeAnalizarAdjunto graph={g.graph} />;
+                  return guardado ? (
+                    <GraficoDeLaInstantanea grafico={guardado} senales={senales} variante={variante} primerColor={k} cuantos={graficos.length} datosAl={lectura.informe.chartData?.dataAsOf} />
+                  ) : (
+                    <GraficoDeAnalizarAdjunto graph={g.graph} />
+                  );
                 })()}
               </div>
             ) : (

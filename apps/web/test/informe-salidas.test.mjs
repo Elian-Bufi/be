@@ -191,3 +191,89 @@ test('IS-07 · DL-240: la instantánea se dibuja sin volver a leer; el recap, un
   assert.match(ARMADO, /data-siguiente-decision-al-pie/, '«Siguiente: Decisión» también al pie de los hallazgos');
   assert.match(ARMADO, /data-volver-a-empezar/);
 });
+
+test('IS-08 · DL-244: el gráfico guardado con lo indicado, el eje del período, valores redondos y los días sin registro', async () => {
+  const I = await import('../src/app/pro/advisees/informe/instantanea-reglas.ts');
+  // Valores redondos: nunca «2.313» como tope (mutación: el máximo de los datos como escala).
+  assert.deepEqual(I.valoresRedondos(0, 2313.15, 4, { enteros: false, desdeCero: true }), [0, 1000, 2000, 3000]);
+  assert.deepEqual(I.valoresRedondos(67.5, 67.5, 3, { enteros: false, desdeCero: false }), [60, 65, 70, 75], 'todos iguales: se abre a los dos lados');
+  assert.ok(I.valoresRedondos(0, 8, 3, { enteros: true, desdeCero: true }).every(Number.isInteger));
+  // Nutrición, del 9 al 14 de diciembre: cada día rotulado, el primero y el último adentro; los días que la serie no trae
+  // hasta el día de los datos son días sin registro (también en una instantánea de antes); el objetivo, con su rótulo.
+  const energia = {
+    key: 'k',
+    title: 'Calorías',
+    period: { start: '2026-12-09', end: '2026-12-14' },
+    series: [{ metricId: 'nutricion.energia', label: 'Calorías registradas', unit: 'kcal', values: '1708.75;1701.15;;2313.15', indicated: { kind: 'TARGET', steps: [{ start: '2026-12-09', end: '2026-12-14', low: 1950, high: 1950, label: 'Objetivo · 1.950 kcal' }] } }],
+  };
+  for (const variante of ['presentacion', 'pdf', 'recap']) {
+    const m = I.MEDIDAS_DE_LA_INSTANTANEA[variante];
+    const geo = I.geometriaDeLaInstantanea(energia, m, { senales: [{ tipo: 'TRAMO', desde: '2026-12-12', hasta: '2026-12-14' }], datosAl: '2026-12-14' });
+    assert.deepEqual(geo.marcasDelEje.map((x) => x.fecha), ['2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14'], `${variante}: cada día del período, ni uno más (antes salía «15 dic»)`);
+    for (const x of geo.marcasDelEje) {
+      const medio = I.anchoDelTexto(x.texto, m.letraChica) / 2;
+      assert.ok(x.x - medio >= 0 && x.x + medio <= m.ancho, `${variante}: «${x.texto}» entra en el dibujo`);
+    }
+    assert.equal(geo.marcasDelEje[3].semana, 'sáb', 'en un período corto, el día de la semana');
+    const c = geo.carriles[0];
+    assert.deepEqual(c.huecos.map((h) => h.fecha), ['2026-12-11', '2026-12-13', '2026-12-14'], `${variante}: los días sin registro, huecos (no cero)`);
+    assert.deepEqual(c.escala.map((e) => e.texto), ['0', '1.000', '2.000', '3.000']);
+    assert.equal(c.indicado.tipo, 'TARGET');
+    assert.equal(c.indicado.tramos[0].rotulo.texto, 'Objetivo · 1.950 kcal');
+    assert.ok(Math.abs(c.indicado.tramos[0].yAlto - c.yDe(1950)) < 0.01, 'la línea del objetivo, en la escala del carril');
+    // El valor escrito: el del día de la señal (el sábado) y el último; no los otros.
+    assert.deepEqual(c.valores.map((v) => v.texto), ['2.313']);
+  }
+  // Después del día de los datos, un día sin dato todavía no es un día sin registro.
+  const antes = I.geometriaDeLaInstantanea(energia, I.MEDIDAS_POR_OMISION, { datosAl: '2026-12-12' });
+  assert.deepEqual(antes.carriles[0].huecos.map((h) => h.fecha), ['2026-12-11']);
+  // Entrenamiento, 34 días: una marca por semana; una sesión se une con la siguiente (un día sin sesión no falta); la franja.
+  const series = {
+    key: 's',
+    title: 'Hip thrust',
+    period: { start: '2026-11-11', end: '2026-12-14' },
+    series: [{ metricId: 'entrenamiento.repeticiones', label: 'Repeticiones registradas en la serie 1', unit: 'rep', values: '7;;;;;;;7;;;;;;;;;;;;;;8;;;;;;;8', indicated: { kind: 'RANGE', steps: [{ start: '2026-11-11', end: '2026-12-14', low: 6, high: 8, label: 'Indicado 6 a 8 rep · v2' }] } }],
+  };
+  const geo = I.geometriaDeLaInstantanea(series, I.MEDIDAS_POR_OMISION);
+  assert.ok(geo.marcasDelEje.length >= 4 && geo.marcasDelEje.length <= 5, 'una marca por semana');
+  assert.ok(geo.marcasDelEje.every((x) => new Date(`${x.fecha}T00:00:00Z`).getUTCDay() === 1), 'los lunes');
+  assert.equal(geo.carriles[0].tramos.length, 1, 'las sesiones unidas (antes, puntos sueltos)');
+  assert.equal(geo.carriles[0].huecos.length, 0, 'un día sin sesión no es un día sin registro');
+  const franja = geo.carriles[0].indicado.tramos[0];
+  assert.ok(franja.yAlto < franja.yBajo && Math.abs(franja.yBajo - geo.carriles[0].yDe(6)) < 0.01);
+  assert.equal(franja.rotulo.texto, 'Indicado 6 a 8 rep · v2');
+  assert.equal(geo.carriles[0].unidad, 'rep');
+  assert.equal(I.geometriaDeLaInstantanea({ ...series, series: [{ ...series.series[0], metricId: 'entrenamiento.rir', label: 'RIR registrado en la serie 1', unit: 'RIR' }] }).carriles[0].unidad, '', 'la unidad no se repite si el nombre ya la dice');
+  // Tres carriles: en uno bajo, la escala no se amontona (el piso y el techo); en el recap, un carril, el de lo indicado.
+  const carga = { metricId: 'entrenamiento.carga', label: 'Carga registrada en la serie 1', unit: 'kg', values: '67.5;;;;;;;67.5;;;;;;;;;;;;;;67.5;;;;;;;67.5' };
+  const tres = { ...series, title: 'Hip thrust con barra · ¿Qué cambió entre sesiones?', series: [carga, series.series[0], { ...series.series[0], metricId: 'entrenamiento.rir', label: 'RIR registrado en la serie 1', unit: '', indicated: undefined }] };
+  for (const variante of ['presentacion', 'pdf']) {
+    const m = I.MEDIDAS_DE_LA_INSTANTANEA[variante];
+    for (const c of I.geometriaDeLaInstantanea(tres, m).carriles) {
+      const ys = c.escala.map((e) => e.y);
+      assert.ok(ys.slice(1).every((y, k) => ys[k] - y >= m.letraChica * 1.4), `${variante}: la escala de «${c.etiqueta}» con aire (${c.escala.map((e) => e.texto).join(' · ')})`);
+    }
+  }
+  const delRecap = I.graficoDelRecap(tres);
+  assert.deepEqual(delRecap.series.map((s) => s.metricId), ['entrenamiento.repeticiones']);
+  assert.equal(delRecap.title, 'Hip thrust con barra');
+  assert.equal(I.graficoDelRecap(energia), energia, 'uno solo, como está');
+  // El rótulo de la franja no pisa los datos (en el recap, adentro de la franja quedaba sobre la línea).
+  for (const variante of ['presentacion', 'pdf', 'recap']) {
+    const m = I.MEDIDAS_DE_LA_INSTANTANEA[variante];
+    const c = I.geometriaDeLaInstantanea(delRecap, m).carriles[0];
+    const r = c.indicado.tramos[0].rotulo;
+    assert.ok(r, `${variante}: la franja lleva su rótulo`);
+    const w = I.anchoDelTexto(r.texto, m.letraChica);
+    const x0 = r.ancla === 'start' ? r.x : r.ancla === 'end' ? r.x - w : r.x - w / 2;
+    assert.ok(!c.puntos.some((p) => p.x >= x0 - m.radio && p.x <= x0 + w + m.radio && p.y >= r.y - m.letraChica - m.radio && p.y <= r.y + 3 + m.radio), `${variante}: el rótulo no tapa un punto`);
+  }
+  // Las salidas: el dibujo, sin zoom, con la leyenda de lo que se ve.
+  const INST = leer('app/pro/advisees/informe/instantanea.tsx');
+  assert.match(INST, /Sin registro: no es cero/);
+  assert.match(INST, /franjasDeLaUltima\(observaciones, u\.numeros/, 'con «Última serie», la franja de la última de cada sesión');
+  assert.match(INST, /ejercicioResuelto\(g\.exercise/, '«el más registrado» se resuelve, como en el armado');
+  assert.match(INST, /variante === 'recap' \? graficoDelRecap\(completo\) : completo/);
+  assert.match(leer('app/pro/advisees/informe/salidas.css'), /\.hallazgo__evidencia \.salida__graficos:has\(\.instantanea\)/);
+  assert.match(SALIDAS, /cuantos=\{graficos\.length\} datosAl=\{lectura\.informe\.chartData\?\.dataAsOf\}/);
+});

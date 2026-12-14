@@ -1016,19 +1016,110 @@
   inset: 0;
   pointer-events: none;
 }
+/* DL-244: la instantánea se dibuja en el tamaño de su salida (`MEDIDAS_DE_LA_INSTANTANEA`): sin el zoom de los gráficos en
+   vivo, la letra se lee en el tamaño que dice y el dibujo llena su caja. */
+.hallazgo__evidencia .salida__graficos:has(.instantanea),
+.pdf__hallazgo .salida__graficos:has(.instantanea),
+.recap__tarjeta .salida__graficos:has(.instantanea),
+.recap[data-formato] .recap__tarjeta .salida__graficos:has(.instantanea) {
+  zoom: 1;
+}
+/* La caja de la diapositiva y la tarjeta del recap tienen un alto: si el hallazgo trae varios gráficos o varios carriles,
+   el dibujo se achica entero (sin cortarse) para entrar. En la diapositiva, la caja termina antes del pie. */
+.hallazgo__evidencia:has(.instantanea) {
+  max-height: 600px;
+}
+.hallazgo__evidencia:has(.instantanea),
+.recap__tarjeta:has(.instantanea),
+:is(.hallazgo__evidencia, .recap__tarjeta) :is(.salida__graficos, .salida__grafico):has(.instantanea),
+:is(.hallazgo__evidencia, .recap__tarjeta) .instantanea {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+:is(.hallazgo__evidencia, .recap__tarjeta) :is(.salida__graficos, .salida__grafico):has(.instantanea),
+:is(.hallazgo__evidencia, .recap__tarjeta) .instantanea,
+:is(.hallazgo__evidencia, .recap__tarjeta) .instantanea__svg {
+  flex: 0 1 auto;
+}
+:is(.hallazgo__evidencia, .recap__tarjeta) .instantanea__svg {
+  min-height: 0;
+  height: auto;
+}
 .instantanea {
   margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.instantanea__cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 28px;
 }
 .instantanea__titulo {
+  font-family: var(--letra-marca, Poppins), sans-serif;
   font-weight: 600;
-  margin-bottom: 6px;
+  line-height: 1.25;
+  color: var(--texto);
+}
+.instantanea__leyenda {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  color: var(--tenue);
+}
+.instantanea__ficha {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.instantanea__ficha svg {
+  flex: none;
+  overflow: visible;
 }
 .instantanea__svg {
   display: block;
   overflow: visible;
+  font-family: var(--letra-texto, Inter), sans-serif;
 }
+/* La grilla y los ejes, en segundo plano: los datos van adelante. */
+.instantanea__grilla {
+  stroke: var(--borde);
+  stroke-opacity: 0.6;
+  stroke-width: 1;
+}
+.instantanea__base {
+  stroke: var(--tenue);
+  stroke-opacity: 0.55;
+  stroke-width: 1.5;
+}
+.instantanea__valor-del-eje,
+.instantanea__fecha {
+  fill: var(--tenue);
+  font-variant-numeric: tabular-nums;
+}
+.instantanea__dia-de-la-semana {
+  fill: var(--tenue);
+  fill-opacity: 0.8;
+}
+.instantanea__rotulo {
+  fill: var(--texto);
+  font-weight: 600;
+}
+.instantanea__unidad {
+  fill: var(--tenue);
+  font-weight: 500;
+}
+/* Las señales: el recuadro del tramo apenas tiñe; el borde y la letra lo marcan. */
 .instantanea__tramo {
-  fill: color-mix(in srgb, var(--senal) 14%, transparent);
+  fill: color-mix(in srgb, var(--senal) 7%, transparent);
   stroke: var(--senal);
   stroke-width: 2;
 }
@@ -1038,58 +1129,106 @@
 .instantanea__letra {
   fill: var(--fondo);
   font-weight: 700;
-  font-size: 13px;
 }
 .instantanea__punto-de-senal {
   stroke: var(--senal);
   stroke-width: 2;
   stroke-dasharray: 4 4;
 }
-.instantanea__rotulo {
-  fill: var(--tenue);
-  font-size: 14px;
+/* Lo indicado: la franja del rango y la línea del objetivo, en la tinta de lo indicado (nunca un color de juicio). */
+.instantanea__franja {
+  fill: color-mix(in srgb, var(--grafico-indicado) 16%, transparent);
+  stroke: var(--grafico-indicado);
+  stroke-opacity: 0.7;
+  stroke-width: 1.25;
+  stroke-dasharray: 5 4;
+}
+.instantanea__objetivo {
+  fill: none;
+  stroke: var(--grafico-indicado);
+  stroke-dasharray: 9 6;
+  stroke-linecap: round;
+}
+.instantanea__ficha .instantanea__objetivo {
+  stroke-width: 2.5;
+}
+.instantanea__rotulo-indicado {
+  fill: var(--texto);
+  fill-opacity: 0.82;
   font-weight: 600;
-}
-.instantanea__base {
-  stroke: var(--borde);
-}
-.instantanea__valor-del-eje,
-.instantanea__fecha {
-  fill: var(--tenue);
-  font-size: 12px;
+  paint-order: stroke;
+  stroke: var(--superficie);
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }
 .instantanea__linea {
-  stroke-width: 2.5;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-.instantanea__hueco {
-  fill: none;
-  stroke: var(--grafico-hueco);
-  stroke-width: 1.5;
+/* Cada punto con un anillo del color de la superficie, para que se separe de la línea y de la franja. */
+.instantanea__punto {
+  stroke: var(--superficie);
+  stroke-width: 2;
 }
-/* En el recap, la letra se lee en el teléfono: más grande y las líneas más gruesas, sin el zoom de los gráficos en vivo. */
-.recap__tarjeta .salida__graficos:has(.instantanea) {
-  zoom: 1;
+.instantanea__hueco {
+  fill: var(--superficie);
+  stroke: var(--grafico-hueco);
+  stroke-width: 2;
+}
+.instantanea__valor {
+  fill: var(--texto);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: var(--superficie);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+/* El tamaño de cada salida: la presentación se lee desde la otra punta del consultorio; el PDF, en la hoja; el recap, en el
+   teléfono. */
+.instantanea--presentacion .instantanea__titulo {
+  font-size: 28px;
+}
+.instantanea--presentacion .instantanea__leyenda {
+  font-size: 18px;
+}
+.instantanea--pdf {
+  gap: 4px;
+}
+.instantanea--pdf .instantanea__titulo {
+  font-size: 10.5pt;
+}
+.instantanea--pdf .instantanea__leyenda {
+  font-size: 8.5pt;
+  gap: 2px 14px;
+}
+.instantanea--pdf .instantanea__ficha svg {
+  width: 20px;
+  height: 12px;
+}
+.instantanea--recap {
+  gap: 18px;
 }
 .instantanea--recap .instantanea__titulo {
   font-size: 34px;
-  color: var(--texto);
 }
-.instantanea--recap .instantanea__rotulo,
-.instantanea--recap .instantanea__fecha,
-.instantanea--recap .instantanea__valor-del-eje {
+.instantanea--recap .instantanea__leyenda {
   font-size: 26px;
+  gap: 8px 28px;
 }
-.instantanea--recap .instantanea__letra {
-  font-size: 15px;
+.instantanea--recap .instantanea__ficha svg {
+  width: 40px;
+  height: 24px;
 }
-.instantanea--recap .instantanea__linea {
-  stroke-width: 5;
+/* En el recap la tarjeta es translúcida sobre el degradado: sin anillos ni halos del color de la superficie. */
+.instantanea--recap :is(.instantanea__punto, .instantanea__valor, .instantanea__rotulo-indicado) {
+  stroke: none;
 }
-.instantanea--presentacion .instantanea__titulo {
-  font-size: 24px;
-}.recap__titulo[data-tamano='mediano'] {
+.instantanea--recap .instantanea__hueco {
+  fill: transparent;
+}
+
+.recap__titulo[data-tamano='mediano'] {
   font-size: 72px;
 }
 .recap__titulo[data-tamano='chico'] {
@@ -1100,9 +1239,4 @@
 }
 .recap__texto--largo[data-tamano='chico'] {
   font-size: 34px;
-}.instantanea--recap .instantanea__letra-fondo {
-  r: 18px;
-}
-.instantanea--recap .instantanea__letra {
-  font-size: 22px;
 }
