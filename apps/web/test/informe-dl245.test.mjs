@@ -4,7 +4,9 @@
  * - D245-01: la revisión registrada con informe muestra cada hallazgo con su título aparte de su explicación, y no dice
  *   «no guardó evidencia seleccionada» (el informe es la evidencia);
  * - D245-02: en la figura del armado, el selector de medidas ofrece solo lo medido (sin la edad) y distingue las que se
- *   llaman igual («Pantorrilla · pliegue» y «Pantorrilla · perímetro»).
+ *   llaman igual («Pantorrilla · pliegue» y «Pantorrilla · perímetro»);
+ * - D245-03: la figura del cuerpo sale con el sexo declarado o, si no, con el de las ecuaciones de la toma (en «Tomas» y
+ *   en las salidas del informe), no de hombre para una mujer.
  *
  * Uso: npm run test -w @be/web (después de construir @be/domain).
  */
@@ -26,6 +28,7 @@ register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
 
 const R = await import('../src/app/pro/advisees/informe/armado-reglas.ts');
 const d = await import('@be/domain');
+const FIGURA = await import('../src/app/pro/advisees/anthropometry/figura-del-sexo.ts');
 const leer = (ruta) => readFileSync(new URL(`../src/${ruta}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const sinComentarios = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 
@@ -85,6 +88,37 @@ test('D245-02 · las medidas de la figura: sin la edad, y las que se llaman igua
   assert.match(armado, /<th scope="row">\{nombreDeLaMedida\(m, deLaActual\)\}<\/th>/);
   // Las cuatro de entrada salen de la lista ya filtrada: la edad no entra nunca sola.
   assert.equal((armado.match(/deLaActual\.slice\(0, 4\)\.map\(\(m\) => m\.clave\)/g) ?? []).length, 2);
+});
+
+test('D245-03 · la figura del cuerpo: la del sexo declarado; sin contestar, la de las ecuaciones de la toma («Prefiero no decirlo» se respeta), en «Tomas» y en las salidas', () => {
+  const { figuraDeLaTomaAbierta } = FIGURA;
+  // En «Tomas»: lo elegido en «Ecuaciones de» y, si no, lo de sus cálculos guardados (Carolina: ecuaciones de mujeres).
+  assert.equal(figuraDeLaTomaAbierta(null, ['MET-GRASA-DW-M', 'MET-IMC']), 'MUJER');
+  assert.equal(figuraDeLaTomaAbierta('hombre', ['MET-GRASA-DW-M']), 'HOMBRE', 'lo elegido arriba manda');
+  assert.equal(figuraDeLaTomaAbierta('mujer', []), 'MUJER');
+  assert.equal(figuraDeLaTomaAbierta(null, ['MET-IMC']), null, 'sin ecuaciones por sexo, ninguna: la regla de siempre');
+  const silueta = sinComentarios(leer('app/pro/advisees/anthropometry/silueta-de-las-tomas-en-pantalla.tsx'));
+  assert.match(silueta, /const sexo: SexoDeLaLamina = elegida \?\? figuraDelSexo\(perfilDeLaPersona\?\.sex\) \?\? deLaToma \?\? antes \?\? FIGURA_POR_OMISION;/);
+  // «Prefiero no decirlo» se respeta: con NO_INDICA, la de la toma no se usa (la elige el profesional, como antes).
+  assert.match(silueta, /const deLaToma = perfilDeLaPersona\?\.sex === 'NO_INDICA' \? null : figuraDeLaToma;/);
+  const tomas = sinComentarios(leer('app/pro/advisees/anthropometry/evaluaciones.tsx'));
+  assert.match(tomas, /figuraDeLaToma=\{figuraDeLaTomaAbierta\(parametros\.get\('ecuaciones'\), clavesDeLosCalculos\)\}/);
+  assert.match(tomas, /<SiluetaDeLaToma toma=\{toma\} anterior=\{anterior\} calculos=\{calculos\} \/>/);
+  assert.match(tomas, /calculos\.corridas\.filter\(\(c\) => c\.evaluationId === toma\.evaluationId && corridaVigente\(c\)\)/, 'solo los cálculos vigentes de esa toma');
+  // En las salidas no está el perfil de la persona: la figura la trae el informe (API-INF-06).
+  const salidas = sinComentarios(leer('app/pro/advisees/informe/salidas.tsx'));
+  assert.match(salidas, /<SiluetaDeLasTomas ultima=\{ultima\} anterior=\{anterior\} href=\{href\} conLaLamina=\{false\} figuraDeLaToma=\{lectura\.informe\.figure \?\? null\} \/>/);
+  // La API la manda solo al profesional, y solo con una figura que se puede ver; la app de la persona no la recibe.
+  const api = readFileSync(new URL('../../api/src/informe/lectura-del-informe.ts', import.meta.url), 'utf8');
+  assert.match(api, /\.\.\.\(d\.lector\.tipo === 'PROFESIONAL' && tomasDeLasFiguras\.length > 0 \? \{ figure: await figuraDeLasTomas\(tx, r, tomasDeLasFiguras\) \} : \{\}\),/);
+  assert.match(api, /const \{ sex \} = await perfilDelAsesoradoPara\(tx, r\.autorId, r\.personaId\);/);
+  assert.match(sinComentarios(api), /if \(sex !== null\) return figuraDeLaPersona\(sex, \[\]\);/, 'lo que contestó, aun «Prefiero no decirlo», decide sin mirar las ecuaciones');
+  assert.equal(d.figuraDeLaPersona('NO_INDICA', ['MET-GRASA-DW-M']), null);
+  assert.match(api, /reemplazadaPor: \{ is: null \}, entradas: \{ none: \{ medicion: \{ anulacion: \{ isNot: null \} \} \} \}/);
+  // El contrato: opcional, para que la APK que valida estricto no cambie.
+  assert.equal(d.InformeParaLasSalidasSchema.shape.figure.safeParse(undefined).success, true);
+  assert.equal(d.InformeParaLasSalidasSchema.shape.figure.safeParse('MUJER').success, true);
+  assert.equal(d.InformeParaLasSalidasSchema.shape.figure.safeParse('FEMENINO').success, false);
 });
 
 test('DL-245 · los textos nuevos no califican: sin «cumplimiento», «adherencia» ni «volumen»', () => {
