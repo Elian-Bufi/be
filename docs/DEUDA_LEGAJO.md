@@ -11747,13 +11747,16 @@ registrada.
 
 **Prioridad:** alta (pedido de Elián del 2026-12-14: «en la revisión y en los gráficos dejemos todo ultra bien y estético
 y profesional») · DL-236 (el informe) · RR-21 (WP-RESUMEN-Y-REVISIONES) · DL-208 (el sexo para los cálculos) ·
-**Estado:** programada en `informe/arreglos-y-sugeridos`, sin integrar · a ratificar por Dirección.
+**Estado:** programada en `informe/arreglos-y-sugeridos` (PR 413) y `informe/figura-segun-el-sexo`, sin integrar · a
+ratificar por Dirección.
 
 **Qué pasó.** Con la muestra del tutor (Carolina R., Lic. Julieta Arce), la revisión registrada con informe mostraba los
 hallazgos pegados: el título de cada uno seguido de su explicación, sin punto ni renglón, y debajo «Esta revisión no
 guardó evidencia seleccionada.», justo bajo «Presentar», «Armar el recap» y «Descargar PDF». En la figura del armado, el
 selector de medidas ofrecía «Edad al momento de la toma» como si fuera una medida, y dos «Pantorrilla» (el pliegue y el
-perímetro) que no se distinguían.
+perímetro) que no se distinguían. Y la figura del cuerpo salía de hombre para Carolina: en «Tomas» (con «Ecuaciones de:
+Mujeres» justo arriba), en la presentación y en el PDF. Carolina no declaró su sexo en la app (DL-208), y sin eso la figura
+caía en la última elegida en el navegador o en la de la lámina, que es la de hombre.
 
 **Lo programado.**
 - **Los hallazgos, uno por renglón.** La interpretación de una revisión con informe es el texto que arma
@@ -11769,13 +11772,32 @@ perímetro) que no se distinguían.
   toma no se ofrece. Las que tienen el mismo nombre corto llevan su familia: «Pantorrilla · pliegue» y
   «Pantorrilla · perímetro» (igual con el antebrazo). Las cuatro que vienen marcadas al agregar la figura salen de esa
   lista, así que la edad no entra nunca. La tabla de la figura usa el mismo nombre.
+- **La figura del cuerpo, según la persona (cambia RR-D1).** RR-D1 decía que la figura nunca se deduce del método de
+  cálculo. Ahora arranca así: lo que elige el profesional manda; si no eligió, el sexo que la persona declaró (DL-208); si
+  no lo declaró, el de las ecuaciones de la toma, que eligió el profesional al calcular («Ecuaciones de»: las elegidas o las
+  de los cálculos guardados vigentes); si no, como antes (la última del navegador o la de la lámina). Con ecuaciones de los
+  dos sexos, o sin ninguna por sexo, no se adivina. La figura sigue sin guardarse en la toma (DL-111) y los dos botones
+  quedan a la vista.
+- **En las salidas** (presentación, PDF y recap) no está el perfil de la persona: la lectura del informe del profesional
+  (API-INF-06, y la corrección API-INF-05) trae `figure` («HOMBRE», «MUJER» o `null`), solo si el informe tiene una
+  figura que se puede ver, con la misma regla (`figuraDeLaPersona`): el sexo declarado, si el autor lo puede ver (vínculo
+  activo), o el de las ecuaciones de esas tomas. Es opcional y la app de la persona (API-INF-07) no la recibe, como la
+  instantánea (DL-240): la APK no cambia. El armado del informe no dibuja la figura (muestra la tabla de las medidas), así
+  que ahí no había nada que cambiar.
 
 **Trazabilidad.** Dominio: `hallazgosDeLaInterpretacion` (`packages/domain/src/informe-de-revision.ts`), con su prueba en
 `informe-de-revision.test.ts`. Web: `interpretacion-de-la-revision.tsx`, `evidencia-registrada.tsx` (`conInforme`),
 `nutrition/revisiones.tsx`, `training/revisiones.tsx`, `informe/armado-reglas.ts` (`medidasDeLaFigura`) y el armado; las
-pruebas D245-01 y D245-02 en `apps/web/test/informe-dl245.test.mjs`.
+pruebas D245-01 y D245-02 en `apps/web/test/informe-dl245.test.mjs`. La figura: `sexoDeLasEcuaciones` y
+`figuraDeLaPersona` (`packages/domain/src/metodos-de-la-toma.ts`, con su prueba), `figure` en
+`InformeParaLasSalidasSchema` y en `docs/api/openapi.json`, `apps/api/src/informe/lectura-del-informe.ts`
+(`figuraDeLasTomas`), `figuraDeLaTomaAbierta` (`anthropometry/figura-del-sexo.ts`), `SiluetaDeLasTomas`
+(`figuraDeLaToma`), «Tomas» (`evaluaciones.tsx`) y `FiguraDelHallazgo` en las salidas; la prueba D245-03, y las de RR-30
+y DL-208 con el orden nuevo.
 
 **A ratificar por Dirección.**
 1. Leer los hallazgos desde la interpretación guardada, y mostrarla tal cual cuando no se puede leer sin dudas.
 2. No decir «no guardó evidencia seleccionada» cuando la revisión tiene informe.
 3. Los nombres «· pliegue», «· perímetro» y «· diámetro» solo cuando el nombre corto se repite.
+4. La figura que arranca con el sexo de las ecuaciones de la toma cuando la persona no declaró el suyo (cambia RR-D1), y
+   `figure` en API-INF-05 y 06.

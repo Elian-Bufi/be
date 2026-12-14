@@ -13,10 +13,12 @@ import {
   NOTA_DEL_SITIO,
   familiasDeMetodos,
   familiasHabituales,
+  figuraDeLaPersona,
   leerEleccion,
   medicionesDeLaEleccion,
   metricasDeLaToma,
   otrasMediciones,
+  sexoDeLasEcuaciones,
   sexoDelMetodo,
   varianteParaCalcular,
 } from './metodos-de-la-toma';
@@ -143,4 +145,19 @@ test('el conjunto de Kerr son sus cinco masas; las notas de sitio no califican',
   for (const f of kerr.familias) assert.ok(NOMBRE_DE_METRICA[f], f);
   for (const texto of Object.values(NOTA_DEL_SITIO)) assert.deepEqual(terminosProhibidosDeAntropometriaEn(texto), []);
   assert.match(NOTA_DEL_SITIO['grasa-jackson-pollock-7']!, /cresta ilíaca/);
+});
+
+test('DL-245 · la figura de la persona: lo que declaró; si no, las ecuaciones de sus tomas; si no se sabe, ninguna', () => {
+  // Las de Carolina: las de grasa y masas por sexo (mujeres) y las que no son por sexo.
+  const deCarolina = ['MET-GRASA-DW-M', 'MET-ICT', 'MET-IMC', 'MET-MASA-GRASA-DW-M', 'MET-SUMA-6-ISAK'];
+  assert.equal(sexoDeLasEcuaciones(deCarolina), 'MUJER');
+  assert.equal(sexoDeLasEcuaciones(['MET-GRASA-DW-H', 'MET-IMC']), 'HOMBRE');
+  assert.equal(sexoDeLasEcuaciones(['MET-IMC', 'MET-ICT']), null, 'sin ecuaciones por sexo no se adivina');
+  assert.equal(sexoDeLasEcuaciones([]), null);
+  assert.equal(sexoDeLasEcuaciones(['MET-GRASA-DW-H', 'MET-GRASA-DW-M']), null, 'con ecuaciones de los dos, tampoco');
+  // Lo que declaró la persona manda sobre las ecuaciones.
+  assert.equal(figuraDeLaPersona('FEMENINO', ['MET-GRASA-DW-H']), 'MUJER');
+  assert.equal(figuraDeLaPersona('MASCULINO', deCarolina), 'HOMBRE');
+  for (const sin of ['NO_INDICA', null, undefined] as const) assert.equal(figuraDeLaPersona(sin, deCarolina), 'MUJER', String(sin));
+  assert.equal(figuraDeLaPersona(null, []), null);
 });

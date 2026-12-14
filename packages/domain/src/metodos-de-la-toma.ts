@@ -14,6 +14,7 @@
  */
 import type { CategoriaDeMetodo } from './calculo';
 import type { MetodoApi } from './contratos-calculo';
+import type { SexoParaLosCalculos } from './contratos-perfil-propio';
 import type { MetricaDelProtocolo } from './figura-antropometrica';
 import { FAMILIA_DE_METRICA, NOMBRE_DE_METRICA, UNIDAD_DE_METRICA, nombreDeMetrica } from './nombres-de-metricas';
 
@@ -46,6 +47,27 @@ export function sexoDelMetodo(m: Pick<MetodoApi, 'key'>): SexoDeLaEcuacion | nul
   if (/-H$/.test(m.key)) return 'HOMBRE';
   if (/-M$/.test(m.key)) return 'MUJER';
   return null;
+}
+
+/**
+ * DL-245 · el sexo de las ecuaciones con que se guardaron los cálculos de una toma («Ecuaciones de: Mujeres»), por las
+ * claves de sus métodos. Lo eligió el profesional al calcular: es lo que la toma ya dice, no una deducción nueva. Sin
+ * ninguna ecuación por sexo, o con ecuaciones de los dos, `null`: no se adivina.
+ */
+export function sexoDeLasEcuaciones(claves: readonly string[]): SexoDeLaEcuacion | null {
+  const sexos = new Set(claves.map((key) => sexoDelMetodo({ key })).filter((s): s is SexoDeLaEcuacion => s !== null));
+  return sexos.size === 1 ? [...sexos][0]! : null;
+}
+
+/**
+ * DL-245 · la figura del cuerpo para dibujar las tomas de una persona, con lo que se sabe: el sexo que ella declaró para los
+ * cálculos (DL-208) y, si no lo dijo («Prefiero no decirlo» o sin contestar), el de las ecuaciones de sus tomas. Sin
+ * ninguno de los dos, `null`: la elige el profesional, como antes (RR-D1).
+ */
+export function figuraDeLaPersona(declarado: SexoParaLosCalculos | null | undefined, clavesDeLasEcuaciones: readonly string[]): SexoDeLaEcuacion | null {
+  if (declarado === 'FEMENINO') return 'MUJER';
+  if (declarado === 'MASCULINO') return 'HOMBRE';
+  return sexoDeLasEcuaciones(clavesDeLasEcuaciones);
 }
 
 const ORDEN_DE_CATEGORIA: readonly (CategoriaDeMetodo | null)[] = ['INDICES', 'SUMAS_DE_PLIEGUES', 'GRASA_CORPORAL', 'MASAS', 'SOMATOTIPO', null];

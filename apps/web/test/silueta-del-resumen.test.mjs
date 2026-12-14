@@ -221,11 +221,12 @@ test('TEST-RR-32 · cada valor abre su evolución, con el período de la anterio
   assert.match(EVOLUCION, /no tiene observaciones en este período: se muestra/);
 });
 
-test('TEST-RR-30 · la figura la elige el profesional, arranca elegida (el sexo declarado, la última de su navegador o la de la lámina), no viaja a la API ni se deduce; los valores van en HTML', () => {
+test('TEST-RR-30 · la figura la elige el profesional, arranca elegida (el sexo declarado, el de las ecuaciones de la toma, la última de su navegador o la de la lámina), no viaja a la API; los valores van en HTML', () => {
   // Pedido de Elián (2/12): la figura venía sin elegir y no se veía el cuerpo. Manda lo que elige el profesional; si no
-  // eligió, el sexo que la persona declaró en la app (DL-208); si no, la última de este navegador; si no, la de la lámina.
+  // eligió, el sexo que la persona declaró en la app (DL-208); si no, el de las ecuaciones de la toma (DL-245); si no, la
+  // última de este navegador; si no, la de la lámina.
   assert.match(PANTALLA, /const \[elegida, setElegida\] = useState<SexoDeLaLamina \| null>\(null\);/, 'nada elegido al entrar');
-  assert.match(PANTALLA, /const sexo: SexoDeLaLamina = elegida \?\? figuraDelSexo\(perfilDeLaPersona\?\.sex\) \?\? antes \?\? FIGURA_POR_OMISION;/, 'el orden de lo que manda');
+  assert.match(PANTALLA, /const sexo: SexoDeLaLamina = elegida \?\? figuraDelSexo\(perfilDeLaPersona\?\.sex\) \?\? figuraDeLaToma \?\? antes \?\? FIGURA_POR_OMISION;/, 'el orden de lo que manda');
   assert.match(PANTALLA, /setAntes\(figuraElegidaAntes\(\)\);/, 'la última del navegador, después de montar');
   assert.match(PANTALLA, /recordarLaFigura\(s\);/, 'al elegir, la recuerda');
   const FIGURA = leer('pro/advisees/anthropometry/figura-elegida.ts');
@@ -249,7 +250,8 @@ test('TEST-RR-30 · la figura la elige el profesional, arranca elegida (el sexo 
   assert.match(DIBUJO, /const textoDeLaDiferencia = textoDeLaDiferenciaDeLaSerie;/);
   // «Tomas» la arma con los detalles que ya leyó, como la lámina (API-ANT-04 con `valoresDeLaToma`).
   assert.match(TOMAS, /valoresConSitio\(valoresDeLaToma\(toma\.measurements\)\.porClave\)/);
-  assert.match(TOMAS, /<SiluetaDeLaToma toma=\{toma\} anterior=\{anterior\} \/>/);
+  // DL-245: con los cálculos que ya leyó, para la figura de sus ecuaciones.
+  assert.match(TOMAS, /<SiluetaDeLaToma toma=\{toma\} anterior=\{anterior\} calculos=\{calculos\} \/>/);
 });
 
 test('TEST-RR-31 · la ficha: la silueta de la misma lectura, en un botón-tarjeta antes del anillo; los pares de TB-50, en tabla', () => {

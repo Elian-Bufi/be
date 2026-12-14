@@ -379,6 +379,12 @@ export const InformeParaLasSalidasSchema = z.strictObject({
   dataAsOf: FechaCivilSchema,
   /** DL-240: la instantánea de los gráficos de esta versión, si se guardó (solo API-INF-06: la app dibuja los suyos). */
   chartData: InstantaneaDeLosGraficosSchema.nullable().optional(),
+  /**
+   * DL-245: con qué figura se dibuja la silueta de las tomas, si el informe tiene una figura: el sexo que la persona declaró
+   * para los cálculos (DL-208) o, si no lo dijo, el de las ecuaciones de esas tomas; `null` si no se sabe (la elige el
+   * profesional). Solo API-INF-06, como la instantánea: la app de la persona no la recibe.
+   */
+  figure: z.enum(['HOMBRE', 'MUJER']).nullable().optional(),
 });
 export type InformeParaLasSalidas = z.infer<typeof InformeParaLasSalidasSchema>;
 export const InformeParaLasSalidasResponseSchema = z.strictObject({ data: InformeParaLasSalidasSchema });

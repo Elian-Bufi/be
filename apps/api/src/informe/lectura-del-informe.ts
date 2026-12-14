@@ -5,6 +5,7 @@ import {
   direccionDelCambio,
   entrenamientoIndicadoYRegistrado,
   esUnLogro,
+  figuraDeLaPersona,
   graficoVisible,
   mejoresSeriesPorSesion,
   progresoDeFuerza,
@@ -22,6 +23,7 @@ import { ejecucionesDelPeriodo, versionesActivadas } from '../analisis/fuentes';
 import { instantaneasDeEntrenamiento } from '../analisis/lectura-proyecciones';
 import type { EjecucionesDeEntrenamientoService } from '../entrenamiento/ejecuciones.service';
 import { nombreVisibleDe } from '../nutricion/lectura-nutricion';
+import { perfilDelAsesoradoPara } from '../vinculo/lectura';
 import { fechaLocalEn } from '../nutricion/zona';
 import { momentoDeLaBase } from '../prisma/concurrencia';
 import type { FotosDeChequeoParaElInforme, ChequeoParaElInforme, UsoDeLasFotos } from './fotos-de-chequeo';
@@ -96,6 +98,8 @@ export async function informeParaLasSalidas(
   const puedeAntropometria = d.lector.tipo === 'PERSONA' || d.lector.acceso.alcances.has('ANTROPOMETRIA');
 
   const findings: HallazgoLeido[] = [];
+  // DL-245: las tomas de las figuras que se pueden ver, para saber con qué figura se dibuja la silueta.
+  const tomasDeLasFiguras: string[] = [];
   for (const [n, h] of conLetras(informe.findings).entries()) {
     const e = h.evidence;
     if (!e) continue; // Registrar exige la evidencia: un hallazgo sin ella no llega acá.
@@ -113,6 +117,7 @@ export async function informeParaLasSalidas(
       const tomas = puedeAntropometria ? await leerTomas(tx, [e.currentTakeId, e.comparedTakeId], r, d.lector.tipo === 'PERSONA') : new Map<string, TomaLeida>();
       const actual = tomas.get(e.currentTakeId) ?? null;
       const comparada = tomas.get(e.comparedTakeId) ?? null;
+      if (actual && comparada) tomasDeLasFiguras.push(e.currentTakeId, e.comparedTakeId);
       evidence = {
         kind: 'FIGURE',
         currentTake: { takeId: e.currentTakeId, date: actual?.fecha ?? null, availability: actual ? 'AVAILABLE' : 'UNAVAILABLE' },
@@ -157,7 +162,24 @@ export async function informeParaLasSalidas(
     dataAsOf: hoy,
     // DL-240: la instantánea va solo al profesional (API-INF-06): la app de la persona dibuja los suyos.
     ...(d.lector.tipo === 'PROFESIONAL' ? { chartData: d.vigente.instantanea ?? null } : {}),
+    // DL-245: con qué figura se dibuja la silueta, solo si el informe tiene una figura que se puede ver (y solo al profesional).
+    ...(d.lector.tipo === 'PROFESIONAL' && tomasDeLasFiguras.length > 0 ? { figure: await figuraDeLasTomas(tx, r, tomasDeLasFiguras) } : {}),
   };
+}
+
+/**
+ * DL-245 · la figura del cuerpo para la silueta del informe: el sexo que la persona declaró para los cálculos, si el autor lo
+ * puede ver (DL-208: con un vínculo activo); si no, el de las ecuaciones con que se guardaron los cálculos de esas tomas
+ * (los vigentes: sin sucesora y sin entradas anuladas). Sin ninguno, `null`: la elige el profesional. Nunca se registra.
+ */
+async function figuraDeLasTomas(tx: Tx, r: RevisionDelInforme, tomas: readonly string[]): Promise<'HOMBRE' | 'MUJER' | null> {
+  const { sex } = await perfilDelAsesoradoPara(tx, r.autorId, r.personaId);
+  if (sex === 'FEMENINO' || sex === 'MASCULINO') return figuraDeLaPersona(sex, []);
+  const corridas = await tx.ejecucionDeCalculo.findMany({
+    where: { evaluacionId: { in: [...new Set(tomas)] }, reemplazadaPor: { is: null }, entradas: { none: { medicion: { anulacion: { isNot: null } } } } },
+    select: { metodoVersion: { select: { especificacion: { select: { clave: true } } } } },
+  });
+  return figuraDeLaPersona(sex, corridas.map((c) => c.metodoVersion.especificacion.clave));
 }
 
 interface TomaLeida {
