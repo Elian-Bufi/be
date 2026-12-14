@@ -419,7 +419,7 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
             No se pudo preparar el plan: {aplicacion.fallo} La revisión quedó registrada: la podés aplicar desde la lista.
           </p>
         ) : null}
-        <SalidasDelInforme nombreDeLaPersona={nombreDeLaPersona} asesoradoId={persona.asesoradoId} reviewId={registrada} />
+        <SalidasDelInforme nombreDeLaPersona={nombreDeLaPersona} asesoradoId={persona.asesoradoId} reviewId={registrada} area={area} />
         <div className="acciones">
           <button type="button" className="boton boton--primario" onClick={() => onRegistrada(registrada)} data-listo-informe>
             Listo, volver a las revisiones
@@ -1508,7 +1508,7 @@ function Decision({
  * Las salidas (RF-INF-15 a 18). Antes de registrar dicen qué va a salir; registrada la revisión, cada tarjeta abre su
  * salida (la presentación, el recap y el PDF, en una pestaña nueva) y «Ver como la persona» sigue en la revisión.
  */
-export function SalidasDelInforme({ nombreDeLaPersona, asesoradoId, reviewId }: { nombreDeLaPersona: string; asesoradoId: string | null; reviewId: string | null }): ReactNode {
+export function SalidasDelInforme({ nombreDeLaPersona, asesoradoId, reviewId, area = null }: { nombreDeLaPersona: string; asesoradoId: string | null; reviewId: string | null; area?: Area | null }): ReactNode {
   const salidas: readonly { titulo: string; texto: string; accion: string; salida: Salida | null }[] = [
     { titulo: `En la app de ${nombreDeLaPersona}`, texto: 'Le llega al registrar, con un aviso sin datos de salud.', accion: `Ver como ${nombreDeLaPersona}`, salida: null },
     { titulo: 'Presentación', texto: 'Para la consulta: portada, un hallazgo por pantalla y cierre.', accion: 'Presentar', salida: 'presentacion' },
@@ -1525,7 +1525,8 @@ export function SalidasDelInforme({ nombreDeLaPersona, asesoradoId, reviewId }: 
             <b>{s.titulo}</b>
             <span className="nota">{s.texto}</span>
             {reviewId && asesoradoId && s.salida ? (
-              <a className="informe__salida-accion" href={hrefDeLaSalida(s.salida, asesoradoId, reviewId)} target="_blank" rel="noopener" data-abrir-salida={s.salida}>
+              // Una acción es un botón, no un texto con apariencia de enlace (regla de Elián del 14/12).
+              <a className="boton boton--secundario boton--compacto informe__salida-accion" href={hrefDeLaSalida(s.salida, asesoradoId, reviewId, area === null ? null : area === 'NUTRICION' ? 'nutrition' : 'training')} target="_blank" rel="noopener" data-abrir-salida={s.salida}>
                 {s.accion}
               </a>
             ) : (
