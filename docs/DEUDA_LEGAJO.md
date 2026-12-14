@@ -11922,6 +11922,15 @@ el comparador es una sola pieza. Ahora usa todo el ancho, en la presentación y 
 la de la guía de pose) y el par va centrado, con las fechas sobre la foto; en la diapositiva, las fotos llenan la caja a lo
 alto (antes, el alto salía de la ventana y no del escenario, que se escala), y en la hoja tienen un alto fijo en
 milímetros. El recap sigue sin fotos (DL-237, regla 3).
+- **La revisión del PR 421 (Dirección, 14/12):**
+  - En el PDF, con la foto, el marco la abraza exacta, sin franjas de relleno a los costados: la foto lleva el alto y el
+    ancho sale de su proporción. Sin la foto (retirada, cargando), el marco conserva su alto y su 3:4.
+  - «Los días sin registro no cuentan como cero» se dice solo donde hay un círculo hueco que explicar: el pie de la
+    diapositiva de un hallazgo, si sus gráficos tienen un día sin registro; el pie del cierre y el del PDF, si lo tiene
+    alguno del informe; la nota de la lámina del recap, si lo tiene el carril que muestra. Un gráfico sin instantánea (un
+    informe de antes, dibujado en vivo) lo sigue diciendo, como antes. Cambia el pie fijo de RF-INF-09 (a ratificar).
+  - La figura de la persona en la silueta (DL-245, PR 414) se verificó con la API y el website de esta rama: sale la de
+    mujer. La de hombre de la captura anterior era de una API compilada antes de fusionar main.
 
 **A ratificar por Dirección.**
 1. La franja con «Última serie», en el armado y en Analizar (antes no la tenía porque el número de serie cambia entre
@@ -11936,3 +11945,4 @@ milímetros. El recap sigue sin fotos (DL-237, regla 3).
 7. La escala de Entrenamiento ajustada a los datos y a lo indicado, sin empezar en cero.
 8. Lo de antes de la revisión se ve igual que lo de adentro, en el armado y en las salidas; solo la banda la ubica.
 9. «Abrir en Analizar» pasa de enlace a botón secundario chico también en Seguimiento (es la misma tarjeta).
+10. El pie «Los días sin registro no cuentan como cero» (RF-INF-09) sale solo si algún gráfico tiene un día sin registro.

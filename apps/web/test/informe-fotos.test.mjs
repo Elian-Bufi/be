@@ -134,4 +134,10 @@ test('IF-07 · las fotos de un hallazgo usan todo el ancho de la caja, en la pre
   assert.match(bloque('.hallazgo__evidencia:has(.salida__fotos)'), /align-self: stretch/);
   // En la hoja, un alto fijo en milímetros: el del comparador, en vh, no sirve para imprimir.
   assert.match(bloque('.pdf .salida__fotos .comparador-de-fotos__marco'), /height: \d+mm/);
+  // Revisión del PR 421: con la foto, el marco la abraza exacta (sin franjas de relleno): la foto lleva el alto.
+  const abrazo = bloque('.pdf .salida__fotos .comparador-de-fotos__marco:has(> .comparador-de-fotos__imagen)');
+  assert.match(abrazo, /aspect-ratio: auto/);
+  assert.match(abrazo, /height: auto/);
+  assert.match(abrazo, /background: none/);
+  assert.match(bloque('.pdf .salida__fotos .comparador-de-fotos__imagen'), /height: \d+mm;\s*width: auto/);
 });

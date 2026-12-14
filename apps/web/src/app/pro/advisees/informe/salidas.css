@@ -96,6 +96,19 @@
   height: 105mm;
   min-height: 0;
 }
+/* Con la foto, el marco la abraza exacta, sin franjas de relleno: la foto lleva el alto y su ancho sale de su proporción. */
+.pdf .salida__fotos .comparador-de-fotos__marco:has(> .comparador-de-fotos__imagen) {
+  aspect-ratio: auto;
+  height: auto;
+  max-width: calc(50% - 8px);
+  background: none;
+}
+.pdf .salida__fotos .comparador-de-fotos__imagen {
+  display: block;
+  height: 105mm;
+  width: auto;
+  max-width: 100%;
+}
 .salida__foto {
   margin: 0;
   display: flex;
