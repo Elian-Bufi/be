@@ -20,7 +20,7 @@
 
 Este manual es para el profesional de **Nutrición, Entrenamiento o Antropometría** que acompaña personas con BE. El profesional trabaja en el **website**, en la computadora: arma los planes, ve lo que la persona registra en su teléfono, carga las tomas, registra las revisiones y lee la historia en el tiempo. La persona usa la app, y Administración habilita a cada profesional por área; cada uno tiene su manual.
 
-Los ejemplos son los de la historia sintética de la demostración. **Diego Sosa** tiene 36 años y lleva tres en BE: la **Lic. Sofía Paz** lo acompaña en Nutrición y Antropometría, y el **Prof. Martín Acosta**, en Entrenamiento. La **Prof. Lucía Benítez**, de Antropometría, es la profesional que lo empieza a acompañar. Ninguno es una persona real.
+Los ejemplos son los de la historia sintética de la demostración. **Diego Sosa** tiene 36 años y lleva tres en BE: la **Lic. Sofía Paz** lo acompaña en Nutrición y Antropometría, y el **Prof. Martín Acosta**, en Entrenamiento. La **Prof. Lucía Benítez**, de Antropometría, es la profesional que lo empieza a acompañar. Las capturas de las funciones de diciembre (el Espacio profesional, las recetas al planificar, el informe de la revisión, las fotos de chequeo y la toma por método) son de la muestra que se le da al tutor: **Carolina R.**, acompañada en las tres áreas por la **Lic. Julieta Arce**. Ninguno es una persona real, y las fotos de chequeo son siluetas dibujadas.
 
 > **La idea clave.** El profesional **indica**, la persona **registra** y BE guarda las dos cosas por separado, en el tiempo. Cada plan es una versión que no cambia y cada revisión deja escrita su decisión con su fundamento: así, meses después, se puede ver qué se indicó, qué pasó y por qué se cambió.
 
@@ -51,15 +51,16 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 | «Invitar a una persona: enlace, QR o código» | Sumar a alguien a tu acompañamiento en un área |
 | «La ficha de la persona» | Ver a la persona completa y escribir tus notas propias |
 | «La evaluación y el objetivo» | Asentar de dónde parte y adónde quiere llegar |
-| «Armar el plan de nutrición» | Indicar qué comer, con opciones y totales |
+| «Armar el plan de nutrición» | Indicar qué comer, con opciones y totales, y sumar recetas filtradas como opción |
 | «Armar las sesiones de entrenamiento» | Indicar qué entrenar, en RIR o en RPE, con «Con historial» y «La vez pasada» |
 | «Revisar y activar el plan» | Que el plan le llegue como una versión que no cambia |
-| «Dar el plan en PDF, con el QR para bajar la app» | Darle el plan en papel, con el QR de la app |
+| «Dar el plan en PDF, con el QR para bajar la app» | Darle el plan en papel, con lo que aporta cada opción y el QR de la app |
 | «El contexto de la persona mientras planificás» | Ver lo importante de la persona sin salir del editor |
 | «Pedir información» | Que complete lo que hace falta saber |
 | «Ver lo que registró la persona y las notas que te dejó» | Ver qué pasó frente a lo indicado, y sus notas |
-| «Registrar una revisión y aplicar la decisión» | Cerrar un período con una decisión escrita |
-| «Cargar una toma de antropometría» | Medir y ubicar cada medida frente a las anteriores |
+| «Registrar una revisión con su informe» | Cerrar un período con hallazgos y una decisión escrita, y mostrársela a la persona |
+| «Cargar una toma por método» | Elegir qué se calcula, medir lo que pide y ubicar cada medida frente a las anteriores |
+| «Comparar las fotos de chequeo» | Mirar dos chequeos de fotos de la persona, lado a lado o con cortina |
 | «El historial del ejercicio y el 1RM estimado» | Ver un ejercicio sesión a sesión, con el 1RM estimado |
 | «Analizar la historia de la persona» | Responder una pregunta con las métricas en el tiempo |
 | «Comparar dos etapas del plan» | Poner lado a lado dos versiones de un plan |
@@ -68,7 +69,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 | «La historia anterior de una persona que viene de otro profesional» | No empezar de cero con una persona que viene de otro profesional |
 | «Ver otras áreas y coordinarse con notas» | Ver sus otras áreas y coordinar con notas |
 | «Pedir acceso a lo que no se comparte» | Pedir lo que hoy no comparte |
-| «Plantillas, recetas y ejercicios propios» | Plantillas sin persona, «Mis recetas», el Recetario de BE y ejercicios propios |
+| «Plantillas, recetas y ejercicios propios» | Plantillas sin persona, «Mis recetas» con sus filtros, el Recetario de BE y ejercicios propios |
 | «Mis alimentos» | Corregir o retirar lo que cargaste a mano, y sus medidas caseras |
 
 # 1. Entrar y organizarse
@@ -99,17 +100,18 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 
 **Quién puede.** Todo profesional, al entrar. Ve lo de las personas que acompaña, en sus áreas.
 
-![Figura 3: El Espacio profesional de la Lic. Sofía Paz: el saludo, las tres cifras y «Tu semana». Captura del website](pendiente)
+![Figura 3: El Espacio profesional de la Lic. Julieta Arce: las tres cifras, «Tu semana» y «Te toca a vos», con las «Vencidas» primero y «El resto» debajo. Captura del website](pendiente)
 
 > **Texto de la figura:**
 > - 1. Las tres cifras: «Te toca a vos», «Esperan respuesta» y «Personas». Tocar una filtra la lista de abajo o lleva a su sección.
 > - 2. «Tu semana»: las revisiones acordadas de hoy a siete días, y las «Vencidas».
-> - 3. «Ver como lista» la pasa a renglones.
+> - 3. «Vencidas · 2 revisiones, la más atrasada hace 4 días»: lo atrasado va primero.
+> - 4. «El resto»: lo que viene, de lo más cercano a lo más lejano.
 
 **Los pasos.**
 
 1. Mirar las tres cifras y «Tu semana».
-2. Debajo, en «Te toca a vos», ordenar «Por persona» o «Por pendiente» y acotar con «Más filtros». Cada renglón dice qué falta y su fecha («Revisión vencida hace …», «Plan en borrador desde el …»), con su acción: «Revisar», «Seguir el borrador», «Empezar el plan», «Ver la solicitud» o «Seguir la toma».
+2. Debajo, en «Te toca a vos», ordenar «Por persona» o «Por pendiente» y acotar con «Más filtros». Arriba van las **«Vencidas»**, con cuántas son y la más atrasada («2 revisiones, la más atrasada hace 4 días»); debajo, **«El resto»**. Cada renglón dice qué falta y su fecha («Revisión vencida hace 4 días», «Revisión en 3 días», «Plan en borrador desde el 13 dic»), con su acción: «Revisar», «Seguir el borrador», «Empezar el plan», «Ver la solicitud» o «Seguir la toma».
 3. «Esperan respuesta» junta las solicitudes de vínculo y las invitaciones que nadie usó.
 4. En «Las personas que acompañás», «Buscar por nombre o referencia» y tocar un nombre para abrir su ficha.
 
@@ -132,11 +134,11 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 3. En «La invitación está lista», compartirla como convenga: «Copiar enlace», «Compartir por WhatsApp» (manda el enlace y el código en un mensaje), el «Código QR» para que la persona lo escanee con la cámara, o el «Código».
 4. «Listo». En «Tus invitaciones» se ve el estado de cada una, y «Anular» deja sin efecto el enlace y el código.
 
-**Si la persona ya usa BE:** «¿Ya tenés su identificador BE? Solicitá el vínculo directo.»: el «Identificador BE de la persona», el «Área» y «Solicitar vínculo».
+**Si la persona ya usa BE:** en el Espacio profesional, «Pedir el vínculo a quien ya usa BE» (con su identificador). En «Identificador BE de la persona» va su código de vínculo, con la ayuda «Pedíselo a la persona: lo comparte desde la app, en Perfil › «Tu código de vínculo».»; después, el «Área» y «Solicitar vínculo». Queda «Solicitud enviada. La persona decide si la acepta.».
 
 ![Figura 4: «Invitar a una persona», antes de crear la invitación (tema Azul noche). Captura del website](pendiente)
 
-**Lo que se ve.** El enlace y el código se muestran solo en ese momento: la invitación es para una sola persona y vence a los 7 días. Cuando la persona la usa, dice «Usada · el vínculo empezó; el acceso a sus datos lo decide la persona». Al aceptar, ella ve en una sola pantalla lo que se propone compartir, ya marcado: sus datos del área para el profesional, el resumen y el plan vigente de sus otras áreas en los dos sentidos, su historia anterior y, si corresponde, sus hábitos. Hasta que acepta y autoriza, no se ve ningún dato suyo.
+**Lo que se ve.** El enlace y el código se muestran solo en ese momento: la invitación es para una sola persona y vence a los 7 días. Cuando la persona la usa, dice «Usada · el vínculo empezó; el acceso a sus datos lo decide la persona». Al aceptar, ella ve todos los permisos juntos, en una sola pantalla y ya marcados: sus datos del área para el profesional, el resumen y el plan vigente de sus otras áreas en los dos sentidos, su historia anterior y sus hábitos. Las fotos de chequeo van aparte, en «Lo que no compartís por ahora», sin marcar: se comparten solo si ella las marca. Si desmarca algo, la app le dice qué deja de ver el profesional. Hasta que acepta y autoriza, no se ve ningún dato suyo.
 
 | Si pasa esto | Qué hacer |
 | --- | --- |
@@ -144,6 +146,8 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 | «No pudimos confirmar el resultado. Reintentá.» | Revisar la conexión y tocar «Reintentar»: no se crean dos invitaciones. |
 | Perdiste el enlace o el código | Crear otra invitación y anular la anterior: no se vuelven a mostrar. |
 | «Ya tenés un vínculo vigente con esta persona para ese alcance.» | Al solicitar el vínculo directo: ya la acompañás en esa área. |
+| «Ingresá el código de vínculo de la persona.» | Falta el código: pedírselo a la persona, que lo ve en su app, en Perfil. |
+| «No pudimos enviar la solicitud con esos datos. Revisá el identificador y el alcance.» | Revisar el código copiado y el área. BE no dice si el código existe, para cuidar a la persona. |
 
 # 2. La persona y su plan
 
@@ -186,7 +190,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 
 **Para qué.** Dejar asentado de dónde parte la persona y adónde quiere llegar en el área, antes de armar el plan. El objetivo tiene versiones: cuando cambia, el anterior queda en su historia.
 
-**Quién puede.** El profesional de Nutrición o de Entrenamiento, con el vínculo y el permiso del área. En Antropometría, el punto de partida es la primera toma («Cargar una toma de antropometría»).
+**Quién puede.** El profesional de Nutrición o de Entrenamiento, con el vínculo y el permiso del área. En Antropometría, el punto de partida es la primera toma («Cargar una toma por método»).
 
 ![Figura 6: El «Resumen» de Nutrición de Diego Sosa, con la cabecera del área en una franja: el «Estado del seguimiento», el «Objetivo» vigente con su fundamento y desde cuándo rige, y los botones para una evaluación o un objetivo nuevos. Captura del website](pendiente)
 
@@ -232,12 +236,21 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 
 1. En «Plan», empezar la versión: «Crear nuevo plan» (sin plan activo), «Nueva versión del plan» (copia la activa), «Empezar en blanco» (con una activa, sin copiarla) o «Empezar desde una plantilla». Todo se arma en el mismo editor.
 2. En «Día tipo», armar cada día tipo con sus comidas; «Agregar comida» suma «Una comida vacía» o «Una comida habitual». En la comida vacía, «Empezá con:» propone por dónde arrancar.
-3. En cada comida, sumar opciones: «Opción de alimentos» u «Opción de receta». En la opción, «Buscar un alimento»: los habituales van primero, y cada uno dice si es «Verificado» o «Tuyo», con el ícono de su grupo; si no está, «Crearlo a mano» o «Importarlo de Open Food Facts». La cantidad va en gramos o en una medida casera (la unidad, la cucharada, la taza o la porción), y la persona recibe los gramos. Mientras se escriben los gramos, cada alimento muestra lo que aporta. «Guardar la opción».
-4. En cada día tipo, el «Reparto por comida»: la «Parte del día» de cada comida (en % de las kcal del día, que suman 100) y el rango que resulta en kcal, proteínas, carbohidratos y grasas; solo llena lo vacío o pide confirmar.
-5. Cada comida muestra, aunque esté plegada, una franja por macro: la banda es el rango indicado y la raya, el promedio de sus opciones. Al abrir la comida, cada opción tiene una casilla y un punto de color: tildada, su punto aparece en las cuatro franjas, lleno si queda adentro del rango y hueco si queda afuera. Todo se mueve al cambiar una cantidad. La franja muestra dónde cae cada opción, sin juicios.
-6. Una opción que es una receta muestra su miniatura y, abierta, «Cargar la imagen» o «Cambiar la imagen»: la imagen es de la receta y cambia en todos los lugares que la usan.
-7. Al costado, «Rangos y totales»: el día arriba y cada comida debajo, con sus íconos. El objetivo del día dice su versión y desde cuándo rige; si hay uno más nuevo, «Usarla ahora».
-8. Cuando está listo, «Revisar y activar…» («Revisar y activar el plan»).
+3. En cada comida, sumar opciones: «Opción de alimentos» u «Opción de receta». En la opción de alimentos, «Buscar un alimento»: los habituales van primero, y cada uno dice si es «Verificado» o «Tuyo», con el ícono de su grupo; si no está, «Crearlo a mano» o «Importarlo de Open Food Facts». La cantidad va en gramos o en una medida casera (la unidad, la cucharada, la taza o la porción), y la persona recibe los gramos. Mientras se escriben los gramos, cada alimento muestra lo que aporta. «Guardar la opción».
+4. **Recetas como opción.** «Opción de receta» abre «Agregar recetas como opción», con la comida y el día tipo arriba («Almuerzo · Todos los días · ya tiene 3 opciones»):
+   - «Buscá por nombre: «pollo», «puré»…» y, al lado, de dónde es la receta: «Recetario de BE · 130» o «Tus recetas · 10», con cuántas hay de cada lado.
+   - A la izquierda, los **filtros**, todos a la vista: «Tipo de comida» («Desayuno o merienda», «Almuerzo o cena», «Snack», «Postre», «Bebida o licuado» o «Sin indicar»), que ya viene con el de la comida; «Contiene» y «Sin», con un alimento del catálogo («Para alergias, intolerancias o gustos.»); «Proteína por porción, al menos», en gramos; «Calorías por porción», desde y hasta, y «Las que más usás, primero». «Borrar los filtros (1)» los saca todos.
+   - Cada receta es una tarjeta: su foto (o «Sin foto»), el nombre, las kcal y la proteína de una porción, y cuántas veces la usaste («Todavía no la usaste», «La usaste en 3 planes»). Si la comida tiene un rango indicado, dice qué cifras caen adentro.
+   - «Agregar» la suma al plan sin cerrar el cuadro y pasa a «Agregada ✓»; tocarla de nuevo la quita. Una receta que ya está en la comida dice «Ya está en esta comida». Al pie, «2 agregadas a Almuerzo:» con sus nombres y «Deshacer».
+   - «Listo, volver al plan». Una receta del Recetario de BE no se edita: «Para adaptarla, copiala a Mis recetas».
+5. Una receta entra como una opción que dice de dónde salió («De la receta «Arroz con huevo frito y ensalada» (v1) · Recetario de BE») y «Lleva una porción de la receta. Cambiá cantidades o alimentos para esta persona: la receta no cambia.».
+6. En cada día tipo, el «Reparto por comida»: la «Parte del día» de cada comida (en % de las kcal del día, que suman 100) y el rango que resulta en kcal, proteínas, carbohidratos y grasas; solo llena lo vacío o pide confirmar.
+7. Cada comida muestra, aunque esté plegada, una franja por macro: la banda es el rango indicado y la raya, el promedio de sus opciones. Al abrir la comida, cada opción tiene una casilla y un punto de color: tildada, su punto aparece en las cuatro franjas, lleno si queda adentro del rango y hueco si queda afuera. Todo se mueve al cambiar una cantidad. La franja muestra dónde cae cada opción, sin juicios.
+8. Cada opción muestra su foto junto a su rango: la de la receta, si la tiene, o «Agregar foto». La imagen de una receta es de la receta y cambia en todos los lugares que la usan.
+9. Al costado, «Rangos y totales»: el día arriba y cada comida debajo, con sus íconos. El objetivo del día dice su versión y desde cuándo rige; si hay uno más nuevo, «Usarla ahora».
+10. Cuando está listo, «Revisar y activar…» («Revisar y activar el plan»).
+
+![Figura 7b: «Agregar recetas como opción» en el almuerzo de Carolina R.: los filtros a la izquierda, con «Almuerzo o cena» elegido, y dos recetas del Recetario de BE agregadas. Captura del website, vista por la Lic. Julieta Arce](pendiente)
 
 **Lo que se ve.** La versión en preparación dice que la persona no la ve; guardar no la activa. El estado se lee al lado: «Guardado a las …». En el menú «⋯», «Descartar la versión en preparación».
 
@@ -246,6 +259,8 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 | «Este borrador cambió en otra pestaña o en otro equipo.» | Lo tuyo sigue en pantalla, sin guardar, para no pisar lo otro: copiar lo necesario y «Cargar la versión guardada». |
 | «No pudimos guardar los cambios. Tus cambios siguen acá. Reintentá.» | Revisar la conexión y «Reintentar». |
 | «No se pudo guardar: es demasiado grande. Tus cambios siguen acá.» | Quitar lo que no haga falta (opciones, semanas o notas largas) y volver a guardar. |
+| «Ninguna receta con lo pedido.» | Los filtros dejan afuera todo: «Borrar los filtros» o aflojar alguno. |
+| «La comida ya tiene 12 opciones, el máximo.» | Quitar una opción antes de agregar otra receta. |
 
 ## 2.4 Armar las sesiones de entrenamiento
 
@@ -258,7 +273,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 1. En «Plan», empezar la versión: «Crear plan», «Armar con el asistente» (siete pasos, de «Punto de partida» a «Activar») o, sobre el plan vigente, «Ajustar el plan» desde la ficha.
 2. A la izquierda, la estructura: la «Fase» con su «Propósito», sus semanas y sus «Sesiones», con los días al lado de cada sesión. «+ Sesión» suma una, y «Sesiones vacías» arma A, B y C de una vez. Dentro de una sesión, un «Bloque» opcional agrupa ejercicios «Seguido» o «En vueltas», con las vueltas y el descanso.
 3. Sumar ejercicios con «Agregar ejercicio»: «Buscar en el catálogo BE» y filtrar por zona; los elegidos quedan a la vista. Los que la persona ya hizo en tus planes llevan la marca **«Con historial»**, con cuántas sesiones y cuándo fue la última. Marcar uno o varios, escribir si se quiere una «Prescripción para todos (opcional)» y «Agregar». Si no está, «Crear un ejercicio propio» o «Importar desde wger».
-4. Escribir la prescripción en una línea, por ejemplo «4×8-12 RIR 2 · 60 kg · 90 s», y «Aplicar»; o serie por serie en la planilla: «Repeticiones», «Carga sugerida», el esfuerzo, «Descanso» y «Nota». Las series de calentamiento llevan la marca «C», van arriba de las efectivas y no entran en ninguna cuenta. Cada valor dice si es común, propio o «Sin indicar». Las repeticiones, el descanso y la carga tienen su mínimo, su máximo y su paso: con ↑ y ↓ suman o restan una repetición, 15 segundos o 2,5 kg. Lo que no se entiende se marca en su celda y un renglón debajo de la tabla dice qué corregir. «Presets» aplica una prescripción lista a la sesión. Cómo se lee la tabla va detrás del «?».
+4. Escribir la prescripción en una línea, por ejemplo «4×8-12 RIR 2 · 60 kg · 90 s», y «Aplicar»; o serie por serie en la planilla: «Repeticiones», «Carga sugerida», el esfuerzo, «Descanso» y «Nota». Las series de calentamiento llevan la marca «C», van arriba de las efectivas y no entran en ninguna cuenta. Cada valor dice si es común, propio o «Sin indicar». Las repeticiones, el descanso y la carga tienen su mínimo, su máximo y su paso: con ↑ y ↓ suman o restan una repetición, 15 segundos o 2,5 kg. Lo que no se entiende se marca en su celda y un renglón debajo de la tabla dice qué corregir. «Plantillas» aplica una prescripción lista a la sesión. Cómo se lee la tabla va detrás del «?».
 5. Al pie de las sesiones, «Cómo se escribe el esfuerzo»: «RIR (repeticiones en reserva)» o «RPE (esfuerzo de 6 a 10)». Es la misma medida escrita de dos formas (RPE = 10 − RIR); la persona responde y ve todo así, y BE guarda siempre el RIR.
 6. En «Días de entrenamiento», «Elegir los días» de cada sesión.
 
@@ -286,13 +301,13 @@ La versión en preparación se guarda sola y la persona no la ve hasta que se ac
 
 **Quién puede.** El profesional del área, sobre su versión en preparación.
 
-![Figura 10: «Antes de activar la versión 6 de Entrenamiento» del plan de Camila Ortiz, persona de la historia sintética. Captura del website](pendiente)
+![Figura 10: «Antes de activar la versión 5 de Nutrición» del plan de Carolina R.: arriba, en ámbar, «Falta 1 cosa para activar: elegir cuándo la revisás» con «Ir ahí»; debajo, lo que cambia frente a la versión 4 y «¿Cuándo la revisás?». Captura del website, vista por la Lic. Julieta Arce](pendiente)
 
 **Los pasos.**
 
-1. En el editor, «Revisar y activar…».
-2. «Lo que impide activar»: cada problema con «Ir a corregir»; lo que queda sin completar y no impide, aparte, con «Ir». Leer «Lo que cambia frente a la versión …» (también si cambió cómo se escribe el esfuerzo: «Cómo se escribe el esfuerzo: RIR → RPE») y «Lo que va a ver …».
-3. «¿Cuándo la revisás?»: «En 1 semana», «En 2 semanas», «En 4 semanas», «Elegir una fecha» o «Sin fecha por ahora».
+1. En el editor, «Revisar y activar…». No hace falta guardar antes: «Tus últimos cambios se guardan al activar».
+2. Si falta algo, arriba lo dice en ámbar, con cuántas cosas son («Falta 1 cosa para activar: elegir cuándo la revisás.») e «Ir ahí», que lleva al lugar. «Lo que impide activar»: cada problema con «Ir a corregir»; lo que queda sin completar y no impide, aparte, con «Ir». Leer «Lo que cambia frente a la versión …» («1 modificado · 2 agregados · 0 quitados», y cada cambio; también si cambió cómo se escribe el esfuerzo: «Cómo se escribe el esfuerzo: RIR → RPE») y «Lo que va a ver …».
+3. «¿Cuándo la revisás?»: «En 1 semana», «En 2 semanas», «En 4 semanas», «Elegir una fecha» o «Sin fecha por ahora». Cada una dice su fecha («En 2 semanas · lunes 28 dic»).
 4. «Activar la versión … de …», o «Volver al plan» sin activar.
 
 **Lo que se ve.** «Versión … vigente desde hoy», con «Ver lo que recibe». La anterior queda en el historial con lo que se registró mientras rigió; la persona recibe el plan nuevo en su app, y la revisión acordada aparece en «Tu semana».
@@ -314,22 +329,11 @@ La versión en preparación se guarda sola y la persona no la ve hasta que se ac
 2. Se abre la ventana de impresión del navegador: en «Destino», elegir «Guardar como PDF», o una impresora.
 3. Dársela a la persona, o mandarle el archivo.
 
-**Lo que se ve.** La hoja lleva «BE · Better Everyday» y «Plan de Nutrición» (o de Entrenamiento); la «Persona», el «Profesional», la «Versión», «Vale desde» y la «Próxima revisión»; los días tipo con sus comidas y opciones, o las sesiones con sus series. Al pie, el código QR con «Escaneá para bajar BE» y el enlace «Bajar BE», que bajan la app para Android, y la aclaración de que, si el profesional cambia el plan, lo vigente está en la app.
+**Lo que se ve.** La hoja lleva «BE · Better Everyday» y «Plan de Nutrición» (o de Entrenamiento); la «Persona», el «Profesional», la «Versión», «Rige desde» y la «Próxima revisión». Arriba a la derecha, el código QR con «Escaneá para bajar BE» y el botón «Bajar BE», que bajan la app para Android.
 
-*Maqueta*
+En Nutrición, debajo, el **«Objetivo del día»** (calorías, proteínas, carbohidratos y grasas) con la aclaración «Lo indicado para un día. Las opciones de cada comida son alternativas: se elige una.». Después, cada día tipo con sus comidas («Desayuno · 3 opciones · se elige una») y cada opción en su recuadro: los alimentos con su cantidad y su estado («50 g · crudo», «310 g · tal como se adquiere»), la foto chica de la receta si la tiene y, al pie, **lo que aporta la porción del plan**, estimado: calorías, proteínas, carbohidratos y grasas. Lo que no se pudo calcular no sale: la hoja nunca inventa un número. En Entrenamiento, las sesiones con sus series. Al final, la fecha en que se descargó y «Este papel muestra la versión 4. Si tu profesional la cambia, lo vigente está siempre en la app.».
 
-![Figura 11: La hoja del plan de Nutrición de Diego Sosa, con los textos y el código QR del website](pendiente)
-
-> **Texto de la figura:**
-> - BE · Better Everyday
-> - Plan de Nutrición
-> - **Persona**Diego Sosa**Profesional**Lic. Sofía Paz**Versión**5**Vale desde**25 de febrero de 2026**Próxima revisión**Sin fecha acordada
-> - Día tipo: Día habitual
-> - Desayuno · 2 opciones · Almuerzo · 3 opciones · Merienda · 2 opciones · Cena · 3 opciones
-> - Escaneá para bajar BE
-> - Apuntá la cámara del teléfono al código para bajar BE, la app para Android.
-> - Bajar BE
-> - Este papel muestra la versión 5. Si tu profesional la cambia, lo vigente está siempre en la app.
+![Figura 11: La hoja del plan de Nutrición de Carolina R., versión 4: el objetivo del día, cada opción con sus alimentos y lo que aporta la porción, y el código QR para bajar la app. Captura de la hoja del website, de la Lic. Julieta Arce](pendiente)
 
 | Si pasa esto | Qué hacer |
 | --- | --- |
@@ -403,70 +407,139 @@ La versión en preparación se guarda sola y la persona no la ve hasta que se ac
 | «Este registro no está disponible con tu acceso actual.» | El permiso del área cambió: lo dice «Acceso actual». |
 | «No pudimos leer las notas de las sesiones.» | Volver a la pestaña: BE se fija solo si hay algo nuevo y lo dice con «Hay datos nuevos · Ver». |
 
-## 3.3 Registrar una revisión y aplicar la decisión
+## 3.3 Registrar una revisión con su informe
 
-**Para qué.** Cerrar un período con una decisión escrita: qué se examinó, qué se observó, qué se decide y por qué. La persona la lee completa en su app.
+**Para qué.** Cerrar un período con lo que se encontró y una decisión escrita, y mostrárselo a la persona. El informe ordena la revisión en hallazgos: cada uno es una evidencia (un gráfico, la figura de dos tomas o dos fotos de chequeo) con un título y lo que el profesional deduce. La persona lo lee en su app, y el profesional lo presenta en la consulta, lo descarga en PDF o arma un recap para compartir.
 
-**Quién puede.** El profesional de Nutrición o de Entrenamiento, con el vínculo y el permiso del área vigentes y el seguimiento abierto. Antropometría no tiene revisiones: su ciclo es tomar, comparar y volver a tomar.
-
-![Figura 14: «Nueva revisión de Nutrición» de Diego Sosa, vista por la Lic. Sofía Paz: los tres pasos y el período que prepara BE. Captura del website](pendiente)
+**Quién puede.** El profesional de Nutrición o de Entrenamiento, con el vínculo y el permiso del área vigentes y el seguimiento abierto. Antropometría no tiene revisiones: su ciclo es tomar, comparar y volver a tomar, y sus tomas entran en el informe como figura.
 
 **Los pasos.**
 
-1. En la ficha, «Preparar la revisión de Nutrición» (o de Entrenamiento); o, en el área, la pestaña «Revisiones» y «Nueva revisión». BE propone el período desde la última revisión; se cambia en «Período».
-2. **«Lo que miraste»:** marcar solo lo examinado (nada viene marcado): comidas o sesiones, el plan y el «Objetivo vigente».
-3. **«Lo que observaste»:** la «Interpretación», que describe lo observado; no es un diagnóstico.
-4. **«Lo que decidís»:** el «Resultado» («Mantener», «Ajustar», «Sustituir», «Reprogramar revisión», «Cambiar objetivo» o «Finalizar»), el «Fundamento», la «Próxima acción» y «¿Cuándo la revisás?». «Qué hace cada resultado» explica el efecto de cada uno.
-5. «Registrar revisión».
-6. En «Revisiones registradas», aplicar la decisión: «Aplicar continuidad» en Nutrición, «Aplicar próxima acción» en Entrenamiento.
+1. En la ficha, «Preparar la revisión de Nutrición» (o de Entrenamiento); o, en el área, la pestaña «Revisiones» y «Nueva revisión». Se abre «Nueva revisión de Nutrición», «En preparación · sin registrar», con tres pasos: «Empezar», «Hallazgos» y «Decisión y salidas». BE propone el período desde la última revisión («Preparado por BE: desde tu última revisión, del 9 dic, hasta hoy.»); se cambia en «Período». Lo armado se guarda solo como borrador («Guardado 01:07»), y se puede seguir otro día.
+2. **«Empezar».** «Empezá el informe de esta revisión»: la lista de preguntas con su gráfico, de Nutrición, de Antropometría o cruzando áreas, cada una con «Ver con sus datos». Nada viene marcado: «Nada viene marcado: elegí vos.». Con lo marcado, el botón dice «Empezar con 2 gráficos»; «Agregar otros gráficos» suma de «Analizar», y «Empezar en blanco» arranca sin ninguno.
+3. **«Hallazgos».** Cada gráfico marcado es un hallazgo. En cada uno:
+   - El gráfico, con «Por semana» o «Día por día», «Detalle» y «Abrir en Analizar». «+ Gráfico» suma hasta tres sobre el mismo eje de tiempo.
+   - Las **señales**: «▭ Tramo» se arrastra sobre el gráfico y marca días enteros; «◎ Punto» marca un día. Cada señal lleva una letra («A Tramo del 12 al 14 de diciembre») y un «Nombre, opcional»; «Quitar» la saca.
+   - «Título · la conclusión», de hasta 90 caracteres, y «Lo que deducís · para la persona», de hasta 1.200: «Contalo como en la consulta. Nombrá cada señal por su letra.». Sin la explicación, el hallazgo dice «Falta tu explicación: sin ella, este hallazgo no se puede registrar.».
+   - «Subir», «Bajar» o arrastrar ordenan los hallazgos; «Quitar» saca uno, con «Deshacer».
+4. Al pie, «Agregar evidencia» suma otros hallazgos:
+   - **«+ Gráficos»**, de «Analizar».
+   - **«+ Figura»**: «La toma» y «Frente a», «Usar estas tomas» y «Las medidas» que se muestran. La tabla dice cada medida «Ahora» y su «Diferencia»; «Marcar» pone un punto sobre un sitio de la figura. «Diferencias contra la toma comparada. La dirección se dice contra el objetivo de la persona, no por el color.».
+   - **«+ Fotos»**, si la persona comparte sus fotos de chequeo con vos: la pose («Frente», «Perfil» o «Espalda»), cómo se comparan («Lado a lado» o «Cortina») y los dos «Chequeos» («Elegí dos. Las fotos se sacaron con la misma guía de pose.»). En el PDF, las dos fotos van lado a lado.
+5. **«Decisión y salidas».** En «Lo que decidís», el «Resultado» («Mantener», «Ajustar», «Sustituir», «Reprogramar» o «Finalizar»; «Para cambiar el objetivo, hacé la revisión sin informe.»), «Por qué · nombrá los hallazgos», «Qué cambia» y la «Próxima revisión». Lo que falta se lista con un enlace a su lugar; completo, dice «Todo listo para registrar: 3 hallazgos con explicación y la decisión completa.».
+6. Registrar. Con «Ajustar» o «Sustituir», el botón principal registra y prepara el plan en el mismo gesto: «Registrar y preparar el plan ajustado» crea un borrador con el plan vigente y lo abre; el plan vigente no cambia hasta activar el borrador. «Solo registrar» deja la revisión sin aplicar, para hacerlo después desde la lista. Con los otros resultados, «Registrar revisión».
 
-**Lo que se ve.** «Revisión registrada. Todavía no se aplicó: aplicala desde la lista.». Al aplicar «Ajustar» o «Sustituir», BE prepara una versión nueva en borrador («Abrir el borrador en Plan»); la activa no cambia hasta activar la nueva. BE no sugiere el resultado: lo decide el profesional.
+**Sin informe.** «Hacer la revisión sin informe», en «Empezar», abre la revisión en tres bloques: «Lo que miraste» (se marca solo lo examinado), «Lo que observaste» (la «Interpretación», que describe lo observado; no es un diagnóstico) y «Lo que decidís», con el «Fundamento», la «Próxima acción» y «¿Cuándo la revisás?». Es el camino para «Cambiar objetivo».
+
+![Figura 14: «Empezar», en la «Nueva revisión de Nutrición» de Carolina R.: los tres pasos, el período que prepara BE y las preguntas con su gráfico, sin nada marcado. Captura del website, vista por la Lic. Julieta Arce](pendiente)
+
+![Figura 14b: Un hallazgo con su gráfico de calorías y el tramo «A · Fin de semana», del 12 al 14 de diciembre, con el título y lo que deduce la profesional. Captura del website](pendiente)
+
+![Figura 14c: El hallazgo de la figura: dos tomas, cuatro medidas con su diferencia y el punto «B» sobre el abdominal. Captura del website](pendiente)
+
+![Figura 14d: El hallazgo de las fotos de chequeo de frente, con la cortina entre el 2 de noviembre y el 14 de diciembre. Las fotos son siluetas dibujadas. Captura del website](pendiente)
+
+![Figura 14e: «Decisión y salidas»: «Ajustar», el porqué, la próxima revisión, «Registrar y preparar el plan ajustado» y, a la derecha, «Así sale». Captura del website](pendiente)
+
+**Lo que se ve.** La revisión queda en «Revisiones registradas» con su resultado, su fecha y quién la registró; el resultado se aplica con el botón que dice lo que hace (Tabla 2). Con informe, la revisión ofrece sus salidas, en «Informe:». Si el informe se corrigió, dice qué versión se ve («Informe, versión 2:») y la anterior queda guardada.
+
+- **En la app de la persona:** le llega al registrar, con un aviso sin datos de salud. La lee en «Tus revisiones», hallazgo por hallazgo.
+- **«Presentar»:** la presentación para la consulta, en pantalla completa: la portada, un hallazgo por pantalla con sus señales y su explicación, y el cierre con lo que se decidió. «← → para avanzar · Esc para salir».
+- **«Descargar PDF»:** la hoja A4 con la persona, el período, el profesional y la fecha de los datos; «En resumen», cada hallazgo con su evidencia y su explicación, «Lo que decidimos» y la «Próxima revisión». Al pie, «Los días sin registro no cuentan como cero.». Se guarda con «Guardar como PDF» en la ventana de impresión.
+- **«Armar el recap»:** imágenes verticales para que la persona las guarde o las comparta («Historia 9:16» o «Carrusel 4:5»): la portada, un hallazgo por imagen y «Lo que sigue», con la próxima revisión. «Descargar las 5 imágenes» o de a una. Nada se manda solo: el profesional elige qué y cuándo.
+
+BE no sugiere el resultado ni escribe los hallazgos: los decide el profesional. Un día sin registro se ve vacío en el gráfico, nunca como cero.
+
+![Figura 14f: La revisión registrada, con «Informe, versión 2: Presentar · Armar el recap · Descargar PDF» y «Preparar el plan ajustado». Captura del website](pendiente)
+
+![Figura 14g: El primer hallazgo en la presentación, en Azul noche, a pantalla completa. Captura del website](pendiente)
+
+![Figura 14h: El informe en PDF de Carolina R.: «En resumen», los tres hallazgos y «Lo que decidimos». Captura del website](pendiente)
+
+![Figura 14i: El recap, en «Historia 9:16»: la portada, los tres hallazgos y «Lo que sigue». Captura del website](pendiente)
 
 | Si pasa esto | Qué hacer |
 | --- | --- |
-| «Para registrar la revisión falta:» | Completar lo que lista debajo: la evidencia, la interpretación, el resultado, el fundamento o la próxima acción. Cada línea lleva a su campo. |
-| «No se puede aplicar ahora: revisá si ya hay un borrador del plan o si el seguimiento cambió.» | Abrir «Plan»: si ya hay una versión en preparación, seguir esa o descartarla, y volver a aplicar. |
+| «Falta tu explicación: sin ella, este hallazgo no se puede registrar.» | Escribir «Lo que deducís» en ese hallazgo, o quitarlo. |
+| En «Decisión y salidas», la lista de lo que falta | Cada línea lleva a su lugar: un hallazgo sin explicación, el resultado, el porqué o la fecha de la próxima revisión. |
+| «La persona no te compartió sus fotos de chequeo: no se pueden sumar al informe.» | Las fotos tienen un permiso propio, que decide ella en su app. |
+| «Para comparar, hacen falta dos chequeos con la misma pose.» | Hace falta otro chequeo de la persona con esa pose. |
+| «Una de las fotos de esta comparación ya no está: se ve «foto retirada». Elegí otras si querés.» | La persona la borró o dejó de compartirla: «Elegir otras fotos», o quitar el hallazgo. |
+| «Ya hay 6 hallazgos: para sumar otro, quitá uno.» | El informe tiene hasta seis hallazgos, para que cada uno diga una cosa. |
+| «Para la figura hacen falta dos tomas registradas de la persona.» | La figura compara dos tomas de Antropometría: hace falta una segunda. |
+| «No se puede aplicar ahora: revisá si ya hay un borrador del plan o si el seguimiento cambió.» | Abrir «Plan»: si ya hay una versión en preparación, «Abrir el borrador» o «Usar ese borrador para el ajuste». |
 
-**Tabla 2.** Los seis resultados de una revisión y lo que hace cada uno al aplicarla, con los textos del website (Nutrición).
+**Tabla 2.** Los resultados de una revisión, el botón que la aplica y lo que hace (Nutrición).
 
-| Resultado | Lo que hace |
-| --- | --- |
-| «Mantener» | «El plan sigue igual. Se registra la próxima acción.» |
-| «Ajustar» | «Se prepara una nueva versión del plan en borrador. La versión activa no cambia hasta que actives la nueva.» |
-| «Sustituir» | «Se prepara una versión sucesora en borrador. La versión actual se conserva en el historial.» |
-| «Reprogramar revisión» | «Se fija una nueva fecha de revisión. El plan no cambia.» |
-| «Cambiar objetivo» | «Se emite una nueva versión del objetivo. El plan se ajusta aparte, con un borrador nuevo.» |
-| «Finalizar» | Cierra el seguimiento del área. La historia se conserva: no es eliminar el plan. |
+| Resultado | El botón | Lo que hace |
+| --- | --- | --- |
+| «Mantener» | «Confirmar que sigue el plan» | «El plan sigue como está, y queda acordada la próxima revisión.» |
+| «Ajustar» | «Preparar el plan ajustado» | «Crea un borrador con el plan vigente, para que lo ajustes, y lo abre. El plan vigente no cambia hasta que actives el borrador.» |
+| «Sustituir» | «Preparar el plan que lo reemplaza» | «Crea un borrador para el plan nuevo y lo abre. El plan vigente no cambia hasta que actives el borrador; después queda en el historial.» |
+| «Reprogramar» | «Reprogramar la revisión» | «Deja acordada la fecha nueva de la próxima revisión. El plan no cambia.» |
+| «Cambiar objetivo» (sin informe) | «Emitir el objetivo nuevo» | «Emite la versión nueva del objetivo que acordaste. El plan no cambia: se ajusta aparte.» |
+| «Finalizar» | «Cerrar el seguimiento» | «Cierra el seguimiento de esta área. La historia se conserva; no es eliminar el plan.» |
 
 En Entrenamiento, una progresión que conserva la estructura se registra como «Ajustar», y una que pide una planificación sucesora, como «Sustituir».
 
-## 3.4 Cargar una toma de antropometría
+## 3.4 Cargar una toma por método
 
-**Para qué.** Medir a la persona con un protocolo y ubicar cada medida frente a la primera toma y a la anterior, sin calificarla.
+**Para qué.** Medir a la persona sabiendo de antemano qué se va a calcular, y ubicar cada medida frente a la primera toma y a la anterior, sin calificarla. Primero se elige el método; BE muestra solo lo que ese método pide y, al registrar, calcula todo lo que alcanza.
 
 **Quién puede.** El profesional de Antropometría, con el vínculo y el permiso del área vigentes.
 
 **Los pasos.**
 
-1. En la ficha, «Abrir Antropometría». En «Tomas», «Preparar una toma» (o «Seguir con la toma en preparación», si quedó una a medias).
-2. En «Datos de la toma»: «Cuándo se tomó», «Cómo se obtuvo» y el «Protocolo».
-3. En «Qué vas a calcular», «Elegir métodos»: uno o varios, o un conjunto de un toque («Kerr (1988), cinco componentes» o «Somatotipo de Heath y Carter»). La figura y la lista marcan solo lo que piden, más peso, talla y edad; vienen elegidos los de tu última toma, «+ Otra medición» suma un punto suelto y lo que ya tiene dato nunca se esconde. Al elegir Jackson y Pollock, BE dice dónde se toma el suprailíaco.
-4. Cargar los valores en «Medidas en la figura», con «Perímetros» y «Pliegues» sobre la figura del cuerpo. Lo que el protocolo no declara va en «Fuera de la figura», con «Agregar medición». Mientras se carga, la toma se guarda sola.
-5. «Registrar toma» y, en el cuadro que lo explica, «Registrar esta toma».
-6. En el detalle de la toma, «Calcular con un método»: elegir uno de «Se pueden calcular con esta toma», mirar lo que «Pide» y lo que «Da», y tocar «Calcular».
-7. Bajar hasta «Desde el inicio y desde la anterior».
+1. En la ficha, «Abrir Antropometría». En «Tomas», «Preparar una toma» (o «Seguir con la toma en preparación», si quedó una a medias). Arriba dice cuánto va cargado: «Nueva toma · 0 de 27 mediciones cargadas. No es historia hasta que la registres.».
+2. **«1 · Elegí el método»** («Dice qué medís y qué te da. Al registrar, BE calcula todo lo que da.»). Cuatro tarjetas, cada una con «Medís» (cuántas medidas y cuáles) y «Te da» (lo que se calcula):
+   - «Básico, sin pliegues»: 2 perímetros, la talla y el peso. Da la masa grasa relativa (RFM), el IMC y los índices cintura/cadera, cintura/talla y de conicidad.
+   - «ISAK 6 pliegues» y «ISAK 8 pliegues»: los pliegues, el peso y la talla. Dan las sumas de pliegues, Yuhasz-Carter y el IMC.
+   - «Perfil ISAK completo»: 27 medidas (8 pliegues, 9 perímetros, 6 diámetros, el peso, la talla, la edad y la talla sentado). Suma Kerr (1988), cinco componentes, y el somatotipo de Heath y Carter.
+   
+   Debajo, «Otros métodos de % de grasa»: Durnin y Womersley, Jackson y Pollock (3 o 7 pliegues), Faulkner, el BAI y Deurenberg. El elegido dice «Elegido».
+3. **«Medidas en la figura»:** solo las del método, sobre la figura del cuerpo, con «Perímetros» y «Pliegues» y lo que lleva cargado cada uno («Perímetros 0 de 7»). Arriba dice cuántas faltan y cuáles («faltan 27: pliegue tricipital, pliegue subescapular…»). Cada medida sin dato dice «Falta». «Figura: Hombre o Mujer» cambia solo el dibujo.
+4. **«Fuera de la figura»:** «Solo lo que pide el método elegido.»: el peso, la talla, los diámetros y la edad. Para la edad, BE propone la de la toma anterior («Usar 34 años»), porque no guarda la fecha de nacimiento: se confirma antes de usarla. «+ Otra medición» suma un punto suelto, y «Agregar una que no está en la lista», lo que ni el protocolo ni el catálogo declaran.
+5. En «Datos de la toma»: «Cuándo se tomó», «Cómo se obtuvo», el «Protocolo» y un «Contexto (opcional)». Mientras se carga, la toma se guarda sola; «Guardar borrador» lo fuerza.
+6. **«Lo que vas a obtener»:** cada cálculo del método, con «Falta» y lo que le falta («Faltan 6 de 6 pliegues: tricipital, subescapular…»), hasta que alcanza. Arriba, «Al registrar se calcula lo que alcanza: 0 de 9.», y el número sube con cada medida. «Ajustar cálculos» suma o quita métodos.
+7. «Registrar la toma».
+8. En el detalle de la toma, cada método muestra su cadena: lo medido, la ecuación, la conversión (Siri o Brožek, con un toque), las masas y el fraccionamiento. Lo que tiene una ecuación por sexo pide elegir arriba las ecuaciones de la persona («Hombres», «Mujeres» o «Sin indicar»). «Guardar en la historia» lo deja en la evolución.
 
-![Figura 15: «Desde el inicio y desde la anterior», al final de la toma más reciente de Diego Sosa: cada diferencia es una resta, con su signo, su unidad y los días entre fechas. Captura del website](pendiente)
+![Figura 15: «Nueva toma» de Carolina R. con «Perfil ISAK completo» elegido: las medidas en la figura, lo que falta y «Lo que vas a obtener». Captura del website, vista por la Lic. Julieta Arce](pendiente)
 
-**Lo que se ve.** «Toma registrada. Ya forma parte de la evolución.». La tabla compara solo tomas con el mismo protocolo, método y unidad, con las «Mediciones» y los «Resultados calculados», cada uno con su método y su versión. En «Evolución», cada medida en el tiempo, «Por medida», «Por sitio» (dos tomas, sitio por sitio) o «Por método» (la masa grasa según cada método, en un eje común). Con Kerr, un cuadro con el peso de la balanza, las cinco masas, el «Peso estructurado» (su suma) y la diferencia con el peso medido, en kg y en % del peso medido.
+**Lo que se ve.** La toma queda en la historia y ya forma parte de la evolución. Al final de la toma, «Desde el inicio y desde la anterior»: cada diferencia es una resta, con su signo, su unidad y los días entre fechas, y compara solo tomas con el mismo protocolo, método y unidad. En «Evolución», cada medida en el tiempo, «Por medida», «Por sitio» (dos tomas, sitio por sitio) o «Por método» (la masa grasa según cada método, en un eje común). Con Kerr, el cuadro con el peso de la balanza, las cinco masas, el «Peso estructurado» (su suma) y la diferencia con el peso medido, en kg y en % del peso medido. Si la última toma no tiene un método que reparta el peso, el «Resumen» lo dice: «La toma del … no tiene un método que reparta el peso: elegí uno, como Perfil ISAK completo; le faltan …».
 
-![Figura 15b: «Qué vas a calcular» y el cuadro de Kerr con el «Peso estructurado». Captura del website](pendiente)
+![Figura 15b: El cuadro de Kerr con el «Peso estructurado», en el detalle de una toma. Captura del website](pendiente)
 
 | Si pasa esto | Qué hacer |
 | --- | --- |
+| «Para guardar la toma, escribí al menos una medición.» | La toma vacía no se guarda: cargar una medida. |
 | «Antes de guardar, revisá estas mediciones. Cada una lleva a su campo:» | Completar lo que falta en cada fila: la métrica, el valor o la unidad. |
+| Un cálculo de «Lo que vas a obtener» sigue con «Falta» | Le falta lo que dice debajo; se puede registrar igual, y BE calcula solo lo que alcanza. |
 | «Esta toma ya se registró: no se edita. Para cambiar una medición, corregila o anulala desde «Tomas».» | Una toma registrada es historia: la medición se corrige o se anula, y queda constancia. |
-| «Las mediciones de esta toma no alcanzan para este método: «Pide» dice qué le falta. No se calculó nada.» | Elegir otro método o completar la medición que falta en una toma nueva. |
+| «Para guardar en la historia lo que tiene una ecuación por sexo, elegí arriba las ecuaciones de la persona.» | Elegir «Hombres» o «Mujeres» en la lectura del método, y «Guardar en la historia». |
+
+## 3.5 Comparar las fotos de chequeo
+
+**Para qué.** Mirar cómo cambia la forma del cuerpo de la persona entre dos momentos, con fotos sacadas siempre con la misma guía de pose. Las fotos acompañan a las medidas: no las reemplazan ni se miden.
+
+**Quién puede.** El profesional al que la persona le compartió sus fotos de chequeo. Es un permiso propio, aparte de los demás, que nunca viene marcado: lo decide ella en su app, profesional por profesional, y lo puede retirar cuando quiera.
+
+**Los pasos.**
+
+1. En la ficha, «Abrir Antropometría» y la pestaña «Fotos de chequeo». Si la persona no te las comparte, la pestaña no aparece.
+2. Elegir la pose: «Frente», «Perfil» o «Espalda».
+3. Elegir cómo comparar: «Lado a lado» o «Cortina». Con la cortina, las dos fotos se superponen y el divisor se arrastra de un lado al otro.
+4. En «Chequeos», elegir dos fechas («Elegí dos. Las fotos se sacaron con la misma guía de pose.»). Arriba dice qué se compara: «Comparando 2 nov con 14 dic · 42 días».
+
+![Figura 15c: «Fotos de chequeo» de Carolina R., de frente y con la cortina, entre el 2 de noviembre y el 14 de diciembre. Las fotos son siluetas dibujadas. Captura del website, vista por la Lic. Julieta Arce](pendiente)
+
+**Lo que se ve.** Las dos fotos, con «Antes» y «Después» y su fecha. Al costado, «Cuidado de las fotos»: la persona elige compartirlas, con un consentimiento propio y aparte del resto; las ven solo ella y su profesional, nunca van en avisos ni en el correo; ella las puede borrar cuando quiera, y en un informe queda «foto retirada». Debajo, desde cuándo te las comparte. Dos fotos de un chequeo se pueden sumar a una revisión como hallazgo («Registrar una revisión con su informe»).
+
+| Si pasa esto | Qué hacer |
+| --- | --- |
+| No aparece la pestaña «Fotos de chequeo» | La persona no te compartió sus fotos: lo decide ella en su app. |
+| «Para comparar, hacen falta dos chequeos con la misma pose.» | La persona tiene un solo chequeo con esa pose: elegir otra pose o esperar el próximo. |
+| Una foto dice «foto retirada» | La persona la borró o dejó de compartirla: no se recupera. |
 
 # 4. La historia en el tiempo
 
@@ -674,15 +747,15 @@ En Entrenamiento, una progresión que conserva la estructura se registra como «
 | Dónde | Qué se hace |
 | --- | --- |
 | «Plantillas y habituales» | «Plantillas de entrenamiento», «Plantillas de comidas», «Habituales de entrenamiento» y «Habituales de nutrición». Se guardan desde un plan, con «Guardar como plantilla» o «Guardar como habitual»; acá se ven, se renombran, se archivan y se quitan. Una plantilla de entrenamiento también se prepara sin una persona: «Nueva plantilla» (en blanco o desde otra), «Editar» o «Crear otra desde esta», en el mismo editor de los planes; «Revisar» y «Guardar plantilla» o «Guardar nueva versión». Editarla no toca los planes que salieron de ella, y cada plan dice qué versión se aplicó. |
-| «Mis recetas» | Dos pestañas: «Mis recetas» («Nueva receta»: el nombre, los ingredientes con su cantidad, las porciones y su imagen; «Guardar receta») y el «Recetario de BE», recetas para todos los profesionales de Nutrición que se usan tal cual como opción o se copian con «Copiar a Mis recetas». Una receta propia se puede «Proponer al Recetario de BE»: si tiene foto, «Leí y acepto la cesión de la foto»; Administración la suma o no. En el plan, una receta entra como opción de una comida. |
+| «Mis recetas» | Dos pestañas: «Mis recetas» («Nueva receta»: el nombre, el «Tipo de comida», los ingredientes con su cantidad, las porciones y su imagen; «Guardar receta») y el «Recetario de BE», recetas para todos los profesionales de Nutrición que se usan tal cual como opción o se copian con «Copiar a Mis recetas». El «Tipo de comida» puede ser más de uno y sirve para encontrarla al armar un plan; sin marcar, queda «Sin indicar». Las dos pestañas se filtran igual que al planificar: por tipo de comida y, en «Más filtros», por lo que contiene, lo que no lleva, la proteína y las calorías por porción, con «Borrar los filtros». Una receta propia se puede «Proponer al Recetario de BE»: si tiene foto, «Leí y acepto la cesión de la foto»; Administración la suma o no. En el plan, una receta entra como opción de una comida. |
 | «Mis ejercicios» | «Crear ejercicio» con su «Nombre del ejercicio», y «Agregar una imagen». Solo los ve el profesional y, cuando forman parte de un plan activado, la persona a la que se lo indicó. |
-| «Presets», en el editor de Entrenamiento | Prescripciones listas para una sesión: «De BE · punto de partida» (Hipertrofia, Fuerza, Resistencia, Técnica) y las «Tuyos». «Usar» las escribe en el borrador. |
+| «Plantillas», en el editor de Entrenamiento | Prescripciones listas, de series, de sesión, de fase o de plan: «De BE · punto de partida» (Hipertrofia, Fuerza, Resistencia, Técnica) y las «Tuyos». «Usar» las escribe en el borrador. |
 
 ![Figura 25: «Mis ejercicios» del Prof. Martín Acosta: «Tus ejercicios», con «Crear ejercicio». Captura del website](pendiente)
 
-![Figura 26: Los presets de una sesión, en el editor de Entrenamiento: los de BE y los propios, con «Usar». Captura del website](pendiente)
+![Figura 26: Las plantillas de una sesión, en el editor de Entrenamiento: las de BE y las propias, con «Usar». Captura del website](pendiente)
 
-![Figura 26b: «Mis recetas» con sus dos pestañas, «Mis recetas» y «Recetario de BE», y el cuadro de «Proponer al Recetario de BE». Captura del website](pendiente)
+![Figura 26b: «Mis recetas» de la Lic. Julieta Arce: «Tus recetas», con la búsqueda, el filtro por «Tipo de comida» y «Más filtros: contiene, sin, proteína y calorías»; al lado, la pestaña «Recetario de BE». Captura del website](pendiente)
 
 | Si pasa esto | Qué hacer |
 | --- | --- |
