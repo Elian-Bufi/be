@@ -1529,6 +1529,38 @@ details summary {
   margin-bottom: 0.35rem;
 }
 
+/* DL-245: los hallazgos de una revisión con informe, cada título aparte de su explicación (antes se leían pegados). */
+.revision-registrada__hallazgos {
+  display: grid;
+  gap: 0.65rem;
+  margin: 0.6rem 0 0.75rem;
+  padding-inline-start: 1.5rem;
+}
+
+.revision-registrada__hallazgos > li {
+  padding-inline-start: 0.15rem;
+}
+
+.revision-registrada__hallazgos > li::marker {
+  color: var(--tenue);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.revision-registrada__titulo-del-hallazgo {
+  display: block;
+  color: var(--texto);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.revision-registrada__explicacion {
+  display: block;
+  margin-top: 0.15rem;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
 /* DL-154: la evidencia de una revisión registrada, debajo de su fundamento. Los colores son los tokens de los dos temas. */
 .evidencia-registrada {
   margin: 0.5rem 0;

@@ -5,6 +5,7 @@
  * registrarla, consultable después, en Nutrición y en Entrenamiento.
  * - **El resumen va siempre a la vista** y sale de las referencias que la revisión guardó («12 comidas · 1 versión del
  *   plan · el objetivo»), sin otra lectura. Una revisión que no guardó evidencia lo dice; no se completa con el período.
+ *   Con informe no se dice (DL-245): el informe es la evidencia, y sus salidas están justo arriba.
  * - **«Ver la evidencia»** pide API-NUT-19-EVIDENCIA o API-TRN-23-EVIDENCIA, que resuelven en el servidor cada
  *   referencia con el permiso de hoy: sin acceso, se dice «No disponible con tu acceso actual», sin ningún detalle.
  * - **Cada elemento dice lo que es y cuándo**, y lo que cambió después de la revisión (una rectificación, una
@@ -48,7 +49,13 @@ export function EvidenciaRegistrada({
   sesionPerdida,
   abrible,
   contenidoDelOrigen,
+  conInforme = false,
 }: {
+  /**
+   * DL-245: si la revisión tiene informe. Con informe, el informe es la evidencia (sus hallazgos, con sus gráficos, la
+   * figura y las fotos, y sus salidas justo arriba): sin referencias guardadas no se dice «no guardó evidencia».
+   */
+  conInforme?: boolean;
   area: AreaDeLaRevision;
   revision: RevisionConEvidencia;
   /** API-NUT-19-EVIDENCIA o API-TRN-23-EVIDENCIA de esta revisión. */
@@ -72,7 +79,7 @@ export function EvidenciaRegistrada({
     setLectura(r);
   }
 
-  if (revision.evidenceReferences.length === 0) return <p className="nota evidencia-registrada__vacia">{COPY_EVIDENCIA_REGISTRADA.sinEvidencia}</p>;
+  if (revision.evidenceReferences.length === 0) return conInforme ? null : <p className="nota evidencia-registrada__vacia">{COPY_EVIDENCIA_REGISTRADA.sinEvidencia}</p>;
 
   // El mismo 404 (o un 403) para lo ajeno, lo inexistente y lo que el permiso de hoy ya no deja ver: «sin acceso».
   const sinAcceso = lectura !== null && !lectura.ok && lectura.tipo === 'API' && (lectura.codigo === 'RESOURCE_NOT_FOUND' || lectura.status === 403);
