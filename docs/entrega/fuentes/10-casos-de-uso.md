@@ -8,7 +8,7 @@
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
 **Fecha:** Noviembre de 2026
 
-> **Resumen.** Un caso de uso cuenta algo que alguien logra con BE, de punta a punta. Son 57, y juntos cuentan el circuito que une a la persona con sus profesionales, la historia que deja en el tiempo y su continuidad cuando cambia de profesional.
+> **Resumen.** Un caso de uso cuenta algo que alguien logra con BE, de punta a punta. Son 64, y juntos cuentan el circuito que une a la persona con sus profesionales, la historia que deja en el tiempo y su continuidad cuando cambia de profesional.
 
 **Entregable:** 10 · Casos de uso  
 **Fecha:** Noviembre de 2026  
@@ -18,19 +18,19 @@
 
 *Lo que cada persona logra con BE, de punta a punta.*
 
-Un caso de uso cuenta algo que alguien quiere lograr con BE: quién lo empieza, qué pasos sigue y qué obtiene. Este documento reúne los 57 casos del sistema, con sus diagramas y sus relaciones, y con los mismos identificadores que la especificación, los requisitos y las pruebas.
+Un caso de uso cuenta algo que alguien quiere lograr con BE: quién lo empieza, qué pasos sigue y qué obtiene. Este documento reúne los 64 casos del sistema, con sus diagramas y sus relaciones, y con los mismos identificadores que la especificación, los requisitos y las pruebas.
 
 Juntos cuentan un circuito. El profesional invita; la persona acepta y autoriza su área; el profesional evalúa, arma y activa un plan; la persona registra desde su teléfono lo que hizo; y el profesional revisa y decide cómo sigue. Cada paso queda en la historia de la persona, en el orden en que pasó y en todas sus áreas: Nutrición, Entrenamiento y Antropometría.
 
-Sobre esa historia trabajan los casos de seguimiento y análisis. Los gráficos ponen las áreas sobre un mismo eje del tiempo, alineadas o superpuestas, para ver cómo cada cambio del plan fue afectando a la persona y encontrar patrones, sin afirmar causas. Y si la persona cambia de profesional, dos casos le dan continuidad: ella autoriza al nuevo a ver su historia anterior en esa área, y él la consulta en solo lectura.
+Sobre esa historia trabajan los casos de seguimiento y análisis. Los gráficos ponen las áreas sobre un mismo eje del tiempo, alineadas o superpuestas, para ver cómo cada cambio del plan fue afectando a la persona y encontrar patrones, sin afirmar causas. La revisión se explica con un informe: el profesional muestra lo que vio en hallazgos, cada uno con su evidencia y sus señales, y la persona lo lee en su app. Y si la persona cambia de profesional, dos casos le dan continuidad: ella autoriza al nuevo a ver su historia anterior en esa área, y él la consulta en solo lectura.
 
 > **La idea clave.** Cada caso de uso deja su rastro en la historia de la persona: **lo indicado, lo que pasó y lo que se decidió**, en el tiempo y con su permiso.
 
-![Figura 1: El mapa de los 57 casos, por módulo. El color dice quién inicia cada uno](pendiente)
+![Figura 1: El mapa de los 64 casos, por módulo. El color dice quién inicia cada uno](pendiente)
 
 > **Texto de la figura:**
-> - Acceso y cuenta7 casos
-> - **P25**Registrar la cuenta y el perfil propio**P26**Iniciar y cerrar la sesión**P27**Pedir los propios datos y cerrar la cuenta**P28**Avisar un problema y gestionarlo**E05**Entrar con Google**E06**Administrar los métodos de acceso**E09**Recuperar el acceso
+> - Acceso y cuenta8 casos
+> - **P25**Registrar la cuenta y el perfil propio**P26**Iniciar y cerrar la sesión**P27**Pedir los propios datos y cerrar la cuenta**P28**Avisar un problema y gestionarlo**E05**Entrar con Google**E06**Administrar los métodos de acceso**E09**Recuperar el acceso**E15**Renovar la sesión de la app
 > - Profesionales y Administración5 casos
 > - **P01**Incorporar a un profesional**P02**Resolver la verificación de un área**P03**Suspender o rehabilitar a un profesional**P29**Conceder o retirar la habilitación de un área**P36**Revisar los alimentos cargados a mano y las propuestas al Recetario
 > - Vínculo y permisos5 casos
@@ -39,16 +39,16 @@ Sobre esa historia trabajan los casos de seguimiento y análisis. Los gráficos 
 > - **P09**Registrar la evaluación y el objetivo nutricional**P10**Diseñar el plan nutricional**P11**Validar y activar el plan nutricional**P12**Ver y registrar lo que comió**P13**Revisar lo registrado y decidir cómo sigue**E10**Calcular el objetivo con una toma
 > - Entrenamiento7 casos
 > - **P14**Registrar la evaluación y el objetivo de entrenamiento**P15**Diseñar el plan de entrenamiento**P16**Validar y activar el plan de entrenamiento**P17**Ver y registrar la sesión**E02**Corregir lo registrado**P18**Revisar lo registrado y decidir cómo sigue**P37**Preparar una plantilla de entrenamiento
-> - Antropometría3 casos
-> - **P19**Registrar una toma**P20**Ver la evolución antropométrica**E03**Corregir o anular una medición
-> - Seguimiento y análisis4 casos
-> - **P23**Ver la cartera y las revisiones pendientes**P24**Ver la ficha, la línea de tiempo y los gráficos**E07**Dejar una nota de coordinación**P31**Ver mi evolución
+> - Antropometría5 casos
+> - **P19**Registrar una toma**P20**Ver la evolución antropométrica**E03**Corregir o anular una medición**P39**Sacar y compartir las fotos de chequeo**E14**Comparar las fotos de chequeo
+> - Seguimiento y análisis7 casos
+> - **P23**Ver la cartera y las revisiones pendientes**P24**Ver la ficha, la línea de tiempo y los gráficos**E07**Dejar una nota de coordinación**P31**Ver mi evolución**E12**Armar el informe de la revisión**E13**Corregir el informe registrado**P38**Ver el informe de la revisión en la app
 > - La historia anterior2 casos
 > - **P34**Autorizar la historia anterior de un área**P35**Consultar la historia anterior de un área
 > - Información, novedades y avisos5 casos
 > - **P32**Pedir información a la persona**P33**Completar la información pedida**P30**Ver novedades**E08**Recibir un aviso en el teléfono**E11**Vincular formularios a la evaluación
-> - Casos compartidos y proceso interno13 casos
-> - **I02**Evaluar la autorización**I03**Auditar y conservar la historia**I04**Validar y versionar un plan**I05**Registrar una revisión válida**I06**Aplicar la continuidad o el cierre**I07**Importar con revisión**I08**Seguir con el respaldo manual**I09**Calcular resultados antropométricos**I10**Verificar que el profesional puede operar el área**I11**Encauzar por el canal previsto**I12**Registrar una corrección trazable**I13**Ejecutar y adoptar un cálculo profesional**S01**Calcular la TVCC-30
+> - Casos compartidos y proceso interno14 casos
+> - **I02**Evaluar la autorización**I03**Auditar y conservar la historia**I04**Validar y versionar un plan**I05**Registrar una revisión válida**I06**Aplicar la continuidad o el cierre**I07**Importar con revisión**I08**Seguir con el respaldo manual**I09**Calcular resultados antropométricos**I10**Verificar que el profesional puede operar el área**I11**Encauzar por el canal previsto**I12**Registrar una corrección trazable**I13**Ejecutar y adoptar un cálculo profesional**I14**Cerrar la sesión de entrenamiento por el tope**S01**Calcular la TVCC-30
 > - La inicia la personaLa inicia el profesionalLa persona o el profesionalAdministraciónAdentro de BE
 
 # 1. Cómo leer este documento
@@ -61,9 +61,9 @@ Sobre esa historia trabajan los casos de seguimiento y análisis. Los gráficos 
 
 | Tipo | Casos | Qué es |
 | --- | --- | --- |
-| Principal (UC-P) | 35 | Un objetivo completo de un actor: activar un plan, registrar una sesión, revisar. |
-| Extensión (UC-E) | 9 | Un comportamiento que se suma a un caso base en un punto y solo con una condición: entrar con Google extiende iniciar la sesión, si se elige Google. |
-| Compartido (UC-I) | 12 | Un paso que varios casos necesitan en el mismo punto, adentro de BE. Unos se usan siempre («include»), como evaluar la autorización; otros, solo con una condición («extend»), como importar un alimento que no está en el catálogo. |
+| Principal (UC-P) | 37 | Un objetivo completo de un actor: activar un plan, registrar una sesión, revisar. |
+| Extensión (UC-E) | 13 | Un comportamiento que se suma a un caso base en un punto y solo con una condición: entrar con Google extiende iniciar la sesión, si se elige Google. |
+| Compartido (UC-I) | 13 | Un paso que varios casos necesitan en el mismo punto, adentro de BE. Unos se usan siempre («include»), como evaluar la autorización; otros, solo con una condición («extend»), como importar un alimento que no está en el catálogo. |
 | Soporte (UC-S) | 1 | Un proceso interno, sin pantalla: el cálculo de la TVCC-30. |
 
 Los identificadores siguen la numeración de la especificación del proyecto y son los mismos en toda la entrega (requisitos, casos de uso y pruebas), así que la numeración tiene saltos.
@@ -79,10 +79,10 @@ Cada caso tiene una ficha breve, siempre con la misma forma. Esta es la de UC-P1
 > - Revisar lo registrado y decidir cómo sigue
 > - 1. **Quién**Profesional de Nutrición · Website2
 > - **Objetivo**Cerrar un período con una revisión válida y una próxima acción.
-> - **Recorrido**1. Toca «Preparar la revisión de Nutrición» cuando la revisión acordada se acerca 2. Mira el período: lo indicado y lo registrado día por día, la energía y los macronutrientes sobre el mismo eje, con el objetivo de cada período de fondo 3. Marca la evidencia, escribe lo que observó y elige uno de los seis resultados, con su fundamento y la próxima acción 4. Toca «Registrar revisión» y, en el momento o después, aplica lo decidido3
-> - **Resultado**Una revisión válida en la línea de tiempo. Al aplicarla, deja de figurar como pendiente.
+> - **Recorrido**1. Toca «Preparar la revisión de Nutrición» cuando la revisión acordada se acerca 2. Mira el período: lo indicado y lo registrado día por día, la energía y los macronutrientes sobre el mismo eje, con el objetivo de cada período de fondo 3. Arma el informe con sus hallazgos (UC-E12) o, sin informe, marca la evidencia y escribe lo que observó; elige el resultado, con su fundamento y la próxima acción 4. Toca «Registrar revisión» y, en el momento o después, aplica lo decidido con el botón que dice lo que hace3
+> - **Resultado**Una revisión válida en la línea de tiempo, con su informe si lo armó. Al aplicarla, deja de figurar como pendiente.
 > - **Para qué**Cada decisión queda escrita con su fundamento: se puede reconstruir por qué se cambió el plan y ver qué pasó después.4
-> - **Relaciones**Incluye UC-I02, UC-I03 y UC-I05. Lo extiende UC-I06.5
+> - **Relaciones**Incluye UC-I02, UC-I03 y UC-I05. Lo extienden UC-E12, UC-I06 y UC-E13.5
 > - **Requisitos**RF-021, RF-034, RF-035, RF-055, RF-0566
 > - 1**Identificador y tipo.** El identificador es el mismo en toda la entrega. La letra dice el tipo: P principal, E extensión, I compartido y S soporte. El color del borde dice quién lo inicia.
 > - 2**Quién y dónde.** El actor que lo inicia y el canal: la app, el website o adentro de BE.
@@ -130,7 +130,7 @@ Los diagramas siguen la notación de casos de uso de UML. BE es la frontera: los
 
 ## 2.1 La persona
 
-Inicia 20 casos, casi todos desde la app. Su recorrido es corto a propósito: aceptar, autorizar, ver qué le toca, registrar y ver su evolución.
+Inicia 23 casos, casi todos desde la app. Su recorrido es corto a propósito: aceptar, autorizar, ver qué le toca, registrar y ver su evolución.
 
 ![Figura 4: Los casos que inicia la persona](pendiente)
 
@@ -138,7 +138,7 @@ Inicia 20 casos, casi todos desde la app. Su recorrido es corto a propósito: ac
 > - Persona
 > - App Android
 > - Acceso y cuenta
-> - **P25**Registrar la cuenta y el perfil propio**P26**Iniciar y cerrar la sesión**P27**Pedir los propios datos y cerrar la cuenta**P28**Avisar un problema y gestionarlo**E05**Entrar con Google**E06**Administrar los métodos de acceso**E09**Recuperar el acceso
+> - **P25**Registrar la cuenta y el perfil propio**P26**Iniciar y cerrar la sesión**P27**Pedir los propios datos y cerrar la cuenta**P28**Avisar un problema y gestionarlo**E05**Entrar con Google**E06**Administrar los métodos de acceso**E09**Recuperar el acceso**E15**Renovar la sesión de la app
 > - Vínculo y permisos
 > - **P05**Aceptar o rechazar un vínculo**P06**Consultar, pausar o finalizar un vínculo**P07**Dar y consultar los permisos**P08**Retirar el permiso
 > - Nutrición
@@ -146,9 +146,9 @@ Inicia 20 casos, casi todos desde la app. Su recorrido es corto a propósito: ac
 > - Entrenamiento
 > - **P17**Ver y registrar la sesión**E02**Corregir lo registrado
 > - Antropometría
-> - **P20**Ver la evolución antropométrica
+> - **P20**Ver la evolución antropométrica**P39**Sacar y compartir las fotos de chequeo
 > - Seguimiento y análisis
-> - **P31**Ver mi evolución
+> - **P31**Ver mi evolución**P38**Ver el informe de la revisión en la app
 > - La historia anterior
 > - **P34**Autorizar la historia anterior de un área
 > - Información, novedades y avisos
@@ -156,7 +156,7 @@ Inicia 20 casos, casi todos desde la app. Su recorrido es corto a propósito: ac
 
 ## 2.2 El profesional
 
-Es el actor con más casos: 29. Trabaja en el website y repite el mismo circuito en cada área (evaluar, diseñar, activar y revisar), con la historia de la persona a la vista mientras decide.
+Es el actor con más casos: 32. Trabaja en el website y repite el mismo circuito en cada área (evaluar, diseñar, activar y revisar), con la historia de la persona a la vista mientras decide.
 
 ![Figura 5: Los casos que inicia el profesional](pendiente)
 
@@ -172,9 +172,9 @@ Es el actor con más casos: 29. Trabaja en el website y repite el mismo circuito
 > - Entrenamiento
 > - **P14**Registrar la evaluación y el objetivo de entrenamiento**P15**Diseñar el plan de entrenamiento**P16**Validar y activar el plan de entrenamiento**P18**Revisar lo registrado y decidir cómo sigue**P37**Preparar una plantilla de entrenamiento
 > - Antropometría
-> - **P19**Registrar una toma**P20**Ver la evolución antropométrica**E03**Corregir o anular una medición
+> - **P19**Registrar una toma**P20**Ver la evolución antropométrica**E03**Corregir o anular una medición**E14**Comparar las fotos de chequeo
 > - Seguimiento y análisis
-> - **P23**Ver la cartera y las revisiones pendientes**P24**Ver la ficha, la línea de tiempo y los gráficos**E07**Dejar una nota de coordinación
+> - **P23**Ver la cartera y las revisiones pendientes**P24**Ver la ficha, la línea de tiempo y los gráficos**E07**Dejar una nota de coordinación**E12**Armar el informe de la revisión**E13**Corregir el informe registrado
 > - La historia anterior
 > - **P35**Consultar la historia anterior de un área
 > - Información, novedades y avisos
@@ -212,7 +212,7 @@ BE no es un actor: es la frontera de los diagramas. Lo que hace por su cuenta (d
 5. **Arma el plan** (Profesional): UC-P10 y UC-P15. Un borrador que se guarda solo, con la historia a la vista.
 6. **Revisa y activa** (Profesional): UC-P11 y UC-P16. Una versión que no cambia.
 7. **Registra** (Persona): UC-P12 y UC-P17. Lo que comió o entrenó, aparte del plan.
-8. **Compara y decide** (Profesional): UC-P24, UC-P13 y UC-P18. Una revisión válida y la próxima acción.
+8. **Compara y decide** (Profesional): UC-P24, UC-P13 y UC-P18. Una revisión válida y la próxima acción, explicada con su informe (UC-E12), que la persona lee en su app (UC-P38).
 
 *Figura 7: El circuito de BE, contado con sus casos de uso.*
 
@@ -232,7 +232,7 @@ Cuando la persona cambia de profesional, el circuito no vuelve a empezar de cero
 
 ## 3.1 Las extensiones
 
-Una extensión agrega un comportamiento a un caso base en un punto, y solo cuando se da una condición. Por eso cada una dice dónde se engancha y qué la dispara. Son 21 relaciones «extend»: las de las 9 extensiones, la de la historia anterior y las de los casos compartidos que se usan solo a veces.
+Una extensión agrega un comportamiento a un caso base en un punto, y solo cuando se da una condición. Por eso cada una dice dónde se engancha y qué la dispara. Son 29 relaciones «extend»: las de las 13 extensiones, la de la historia anterior y las de los casos compartidos que se usan solo a veces.
 
 **Tabla 3.** Cada «extend», con su punto de extensión y su condición.
 
@@ -242,21 +242,29 @@ Una extensión agrega un comportamiento a un caso base en un punto, y solo cuand
 | UC-E05 · Entrar con Google | UC-P26 · Iniciar y cerrar la sesión | Elegir cómo entrar | Si elige «Continuar con Google» para entrar |
 | UC-E06 · Administrar los métodos de acceso | UC-P26 · Iniciar y cerrar la sesión | Sesión abierta | Si abre «Cómo entrás» en su cuenta, con la sesión abierta |
 | UC-E09 · Recuperar el acceso | UC-P26 · Iniciar y cerrar la sesión | Ingresar la contraseña | Si olvidó la contraseña y toca «¿Olvidaste tu contraseña?» |
+| UC-E15 · Renovar la sesión de la app | UC-P26 · Iniciar y cerrar la sesión | Sesión abierta en la app | Si la persona abre la app, vuelve a ella o su sesión está por vencer |
 | UC-P34 · Autorizar la historia anterior de un área | UC-P05 · Aceptar o rechazar un vínculo | Después de aceptar | Si acepta a un profesional en un área en la que ya tuvo otro: la historia anterior viene marcada en la pantalla única de compartir |
 | UC-I13 · Ejecutar y adoptar un cálculo profesional | UC-P09 · Registrar la evaluación y el objetivo nutricional | Registrar la evaluación | Si el profesional elige ejecutar un método de cálculo |
 | UC-E10 · Calcular el objetivo con una toma | UC-P09 · Registrar la evaluación y el objetivo nutricional | Definir el objetivo | Si el profesional toca «Calcular» |
 | UC-E11 · Vincular formularios a la evaluación | UC-P09 · Registrar la evaluación y el objetivo nutricional | Registrar la evaluación | Si la persona respondió formularios o falta lo que contó |
 | UC-I07 · Importar con revisión | UC-P10 · Diseñar el plan nutricional | Agregar un alimento | Si el alimento no está en el catálogo propio y lo busca afuera |
 | UC-I08 · Seguir con el respaldo manual | UC-P10 · Diseñar el plan nutricional | Agregar un alimento | Si el catálogo externo no responde |
+| UC-E12 · Armar el informe de la revisión | UC-P13 · Revisar lo registrado y decidir cómo sigue | Preparar la revisión | Si el informe está prendido para ese profesional y no elige «Hacer la revisión sin informe» |
 | UC-I06 · Aplicar la continuidad o el cierre | UC-P13 · Revisar lo registrado y decidir cómo sigue | Revisión registrada | Si el profesional aplica lo decidido, en el momento o después |
+| UC-E13 · Corregir el informe registrado | UC-P13 · Revisar lo registrado y decidir cómo sigue | Revisión registrada | Si la revisión se registró con su informe y hay que corregirlo |
 | UC-I13 · Ejecutar y adoptar un cálculo profesional | UC-P14 · Registrar la evaluación y el objetivo de entrenamiento | Registrar la evaluación | Si el profesional elige ejecutar un método de cálculo |
 | UC-E11 · Vincular formularios a la evaluación | UC-P14 · Registrar la evaluación y el objetivo de entrenamiento | Registrar la evaluación | Si la persona respondió formularios o falta lo que contó |
 | UC-I07 · Importar con revisión | UC-P15 · Diseñar el plan de entrenamiento | Agregar un ejercicio | Si el ejercicio no está en el catálogo propio y lo busca afuera |
 | UC-I08 · Seguir con el respaldo manual | UC-P15 · Diseñar el plan de entrenamiento | Agregar un ejercicio | Si el catálogo externo no responde |
 | UC-E02 · Corregir lo registrado | UC-P17 · Ver y registrar la sesión | Sesión registrada | Si la persona encuentra un error en una sesión ya registrada |
+| UC-I14 · Cerrar la sesión de entrenamiento por el tope | UC-P17 · Ver y registrar la sesión | Sesión en curso | Si pasan 12 horas desde que empezó la sesión y la persona no la terminó |
+| UC-E12 · Armar el informe de la revisión | UC-P18 · Revisar lo registrado y decidir cómo sigue | Preparar la revisión | Si el informe está prendido para ese profesional y no elige «Hacer la revisión sin informe» |
 | UC-I06 · Aplicar la continuidad o el cierre | UC-P18 · Revisar lo registrado y decidir cómo sigue | Revisión registrada | Si el profesional aplica lo decidido, en el momento o después |
+| UC-E13 · Corregir el informe registrado | UC-P18 · Revisar lo registrado y decidir cómo sigue | Revisión registrada | Si la revisión se registró con su informe y hay que corregirlo |
 | UC-E03 · Corregir o anular una medición | UC-P19 · Registrar una toma | Toma registrada | Si el profesional encuentra un error en una medición registrada |
 | UC-E03 · Corregir o anular una medición | UC-P20 · Ver la evolución antropométrica | Ver una toma | Si el profesional encuentra un error en una medición registrada |
+| UC-E14 · Comparar las fotos de chequeo | UC-P20 · Ver la evolución antropométrica | Ver la evolución | Si la persona le compartió sus fotos de chequeo y el profesional abre «Fotos de chequeo» |
+| UC-E14 · Comparar las fotos de chequeo | UC-E12 · Armar el informe de la revisión | Sumar un hallazgo | Si la persona le compartió sus fotos de chequeo y el profesional suma un hallazgo de fotos |
 | UC-E07 · Dejar una nota de coordinación | UC-P24 · Ver la ficha, la línea de tiempo y los gráficos | Ficha abierta | Si el profesional quiere darles contexto a los otros profesionales de la persona |
 | UC-E08 · Recibir un aviso en el teléfono | UC-P30 · Ver novedades | Llega una novedad | Si la persona activó los avisos en ese teléfono |
 
@@ -278,8 +286,9 @@ Un caso compartido es un paso que BE ejecuta adentro, sin pantalla propia. Cuand
 | UC-I09 · Calcular resultados antropométricos | Calcular los derivados de una toma con método y versión. | UC-P19 y UC-E03 | — |
 | UC-I10 · Verificar que el profesional puede operar el área | Comprobar, antes de iniciar un proceso, que el profesional puede trabajar en esa área. | UC-P11, UC-P16 y UC-P19 | — |
 | UC-I11 · Encauzar por el canal previsto | Llevar a cada actor a su canal. | UC-P25 y UC-P26 | — |
-| UC-I12 · Registrar una corrección trazable | Guardar una corrección sin perder el original. | UC-E02 y UC-E03 | — |
+| UC-I12 · Registrar una corrección trazable | Guardar una corrección sin perder el original. | UC-E02, UC-E03 y UC-E13 | — |
 | UC-I13 · Ejecutar y adoptar un cálculo profesional | Ejecutar un método con versión y que el profesional decida si adopta el resultado. | UC-I09 | UC-P09 y UC-P14 |
+| UC-I14 · Cerrar la sesión de entrenamiento por el tope | Cerrar como incompleta una sesión que pasó las 12 horas, con lo registrado hasta ahí guardado. | — | UC-P17 |
 
 # 4. Tres casos, completos
 
@@ -390,52 +399,54 @@ En **Nutrición (UC-P12)**, el registro es por comida: la persona registra la op
 
 ## 4.3 UC-P13 · Revisar lo registrado y decidir cómo sigue
 
-Es donde la historia se convierte en una decisión. Cada revisión deja escrito qué se miró, qué se observó, qué se decidió y por qué: así se puede reconstruir, meses después, por qué se cambió el plan y qué pasó a continuación.
+Es donde la historia se convierte en una decisión. Cada revisión deja escrito qué se miró, qué se observó, qué se decidió y por qué: así se puede reconstruir, meses después, por qué se cambió el plan y qué pasó a continuación. Con el informe (UC-E12), lo que el profesional miró queda en hallazgos, cada uno con su evidencia, sus señales y su explicación para la persona.
 
 | Elemento | Detalle |
 | --- | --- |
 | Actor principal | Profesional de Nutrición, en el website. |
-| Actores secundarios | La persona, que recibe la novedad y lee la decisión en «Revisiones», en su app. |
+| Actores secundarios | La persona, que recibe la novedad y lee la revisión, con su informe, en «Tus revisiones», en su app (UC-P38). |
 | Disparador | Se acerca o vence la revisión acordada: la cartera y la ficha la muestran, y el profesional toca «Preparar la revisión de Nutrición» (o «Nueva revisión», en Revisiones). |
 | Precondiciones | · El profesional entró y puede operar Nutrición.<br>· La persona mantiene el vínculo y el permiso del área.<br>· Hay un seguimiento de Nutrición abierto: una versión del plan activada. |
-| Resultado | · Una revisión válida, con su período, la evidencia marcada, la interpretación, uno de los seis resultados, el fundamento y la próxima acción.<br>· Registrarla no cambia nada por sí sola. Al aplicarla, BE crea lo que corresponde y la revisión deja de figurar como pendiente.<br>· Queda en la línea de tiempo, y la persona la ve. |
-| Si algo falla | Abrir la pantalla no es revisar: nada se escribe hasta «Registrar revisión», y lo escrito no se pierde al cambiar el período. |
-| Relaciones | Incluye UC-I02, UC-I03 y UC-I05. Lo extiende UC-I06. |
-| Requisitos | RF-021, RF-034, RF-035, RF-055, RF-056 |
+| Resultado | · Una revisión válida, con su período, la evidencia, la interpretación, uno de los resultados, el fundamento y la próxima acción. Con el informe, la evidencia examinada es lo que el profesional adjuntó y señaló en sus hallazgos, y el informe queda de solo agregar.<br>· Registrarla no cambia nada por sí sola. Al aplicarla, BE crea lo que corresponde y la revisión deja de figurar como pendiente.<br>· Queda en la línea de tiempo, y la persona la ve. |
+| Si algo falla | Abrir la pantalla no es revisar: nada se registra hasta «Registrar revisión». El borrador del informe se guarda solo y se retoma al volver, pero no es una revisión; lo escrito no se pierde al cambiar el período. |
+| Relaciones | Incluye UC-I02, UC-I03 y UC-I05. Lo extienden UC-E12, UC-I06 y UC-E13. |
+| Requisitos | RF-021, RF-034, RF-035, RF-055, RF-056; con el informe, RF-INF-01 a RF-INF-19 |
 
 **Flujo principal**
 
 1. **Profesional**Toca «Preparar la revisión de Nutrición».
-2. **BE**Propone el período, desde la última revisión hasta hoy (hasta 92 días), y lee su contexto: el objetivo y las versiones del plan que rigieron, lo registrado, la comparación día por día entre lo indicado y lo registrado, los días sin dato y las revisiones anteriores.
-3. **Profesional**Mira el período: lo indicado y lo registrado en gramos, la energía registrada de cada día con lo que se sabe de ese día y los macronutrientes en paneles alineados, con el objetivo de cada período de fondo. Nada viene marcado ni elegido.
-4. **Profesional**En el paso «Lo que miraste», marca la evidencia que sostiene la revisión.
-5. **Profesional**En «Lo que observaste», escribe la interpretación.
-6. **Profesional**En «Lo que decidís», elige uno de los seis resultados (mantener, ajustar, sustituir, reprogramar la revisión, cambiar el objetivo o finalizar), lee su efecto y escribe el fundamento y la próxima acción. BE no sugiere un resultado.
-7. **Profesional**Toca «Registrar revisión».
-8. **BE**Comprueba que esté completa y que cada evidencia sea de este seguimiento (UC-I05), la registra y publica la novedad para la persona.
-9. **Profesional**Toca «Aplicar continuidad», en el momento o después (UC-I06).
-10. **BE**Crea lo que corresponde al resultado (el borrador sucesor, el objetivo nuevo, la próxima revisión o el cierre) y recién entonces registra el hecho. La revisión deja de figurar como pendiente.
+2. **BE**Propone el período, desde la última revisión hasta hoy (hasta 92 días), y lee su contexto: el objetivo y las versiones del plan que rigieron, lo registrado, la comparación día por día entre lo indicado y lo registrado, los días sin dato y las revisiones anteriores. Con el informe prendido, abre el armado en tres pasos: «Empezar», «Hallazgos» y «Decisión y salidas».
+3. **Profesional**En «Empezar», mira los gráficos del enfoque de la persona, ninguno marcado, y los ve con sus datos; elige con cuáles arrancar o agrega otros, y toca «Empezar con N gráficos».
+4. **Profesional**En «Hallazgos», arma cada uno (UC-E12): sus gráficos alineados, la figura de dos tomas o, si la persona se las compartió, sus fotos de chequeo (UC-E14); marca las señales y escribe el título y la explicación. El borrador se guarda solo.
+5. **Profesional**Toca «Siguiente: Decisión». En «Lo que decidís», elige el resultado, escribe «Por qué · nombrá los hallazgos», «Qué cambia» y la próxima revisión. BE no sugiere un resultado.
+6. **Profesional**Toca «Registrar revisión» o, con «Ajustar», «Registrar y preparar el plan ajustado».
+7. **BE**Comprueba que esté completa (UC-I05): cada hallazgo con su evidencia, su título y su explicación, y la decisión entera. La registra con su informe y su instantánea de los gráficos, deriva la evidencia examinada y publica la novedad para la persona.
+8. **Profesional**Aplica lo decidido con el botón que dice lo que hace («Preparar el plan ajustado», «Confirmar que sigue el plan», «Reprogramar la revisión»…), en el momento o después (UC-I06). Con «Registrar y preparar el plan ajustado», este paso va junto con el anterior.
+9. **BE**Crea lo que corresponde al resultado (el borrador sucesor, el objetivo nuevo, la próxima revisión o el cierre) y recién entonces registra el hecho. La revisión deja de figurar como pendiente.
+10. **Profesional**Desde la revisión registrada, «Así sale» abre sus salidas: la presentación para la consulta, el PDF y el recap. La persona lee el informe en su app (UC-P38).
 
 **Flujos alternativos**
 
 |   | En el paso | Qué pasa |
 | --- | --- | --- |
 | A1 | 2 | Cambia el período: lo escrito se conserva; lo marcado que quedó afuera se quita, y la pantalla lo dice. |
-| A2 | 6 | Elige «reprogramar la revisión»: BE pide la fecha nueva. |
-| A3 | 6 | Elige «finalizar»: el seguimiento se cierra y la historia se conserva. Finalizar no es eliminar el plan. |
-| A4 | 9 | No aplica todavía: la revisión queda registrada y se aplica después, desde la lista de Revisiones o desde «De a una». |
-| A5 | 7 y 9 | La respuesta no llega: el reintento lleva la misma clave de idempotencia y no registra ni aplica dos veces. |
+| A2 | 3 | Elige «Hacer la revisión sin informe», o el informe está apagado para ese profesional: marca la evidencia en «Lo que miraste», escribe la interpretación en «Lo que observaste» y decide en «Lo que decidís», con hasta ocho gráficos adjuntos en «Para la revisión». Para cambiar el objetivo, la revisión se hace así. |
+| A3 | 5 | Elige «reprogramar la revisión»: BE pide la fecha nueva. Elige «finalizar»: el seguimiento se cierra y la historia se conserva; finalizar no es eliminar el plan. |
+| A4 | 6 | Elige «Solo registrar»: la revisión queda registrada sin aplicar, y se aplica después desde la lista de Revisiones o desde «De a una». Mientras tanto, la ficha dice que falta aplicarla, con el botón que corresponde. |
+| A5 | 4 | El borrador cambió en otra pestaña: BE no pisa lo guardado, lo dice y ofrece «Cargar el guardado». |
+| A6 | 6 y 8 | La respuesta no llega: el reintento lleva la misma clave de idempotencia y no registra ni aplica dos veces. |
+| A7 | Después | Hay que corregir el informe registrado: la corrección es una versión nueva, con su motivo, que remite a la anterior (UC-E13). |
 
 **Errores**
 
 |   | Situación | Qué hace BE |
 | --- | --- | --- |
-| E1 | Falta un componente: la evidencia, la interpretación, el fundamento, la próxima acción o la fecha de la reprogramación. | No la registra, y dice qué falta en el resumen y en su campo. |
+| E1 | Falta un componente: un hallazgo sin evidencia, sin título o sin explicación, el fundamento, la próxima acción o la fecha de la reprogramación. | No la registra, y lista lo que falta, cada cosa con un botón que lleva a su lugar. |
 | E2 | Una evidencia no corresponde a este seguimiento, o no hay un seguimiento de Nutrición abierto. | No la registra. |
-| E3 | Al aplicar, ya estaba aplicada, o no se puede aplicar ahora (por ejemplo, porque ya hay un borrador abierto). | Lo dice y no aplica dos veces. |
-| E4 | La persona retiró el permiso. | Responde igual que si no existiera, sin revelar la causa. |
+| E3 | Al aplicar, ya estaba aplicada, o no se puede aplicar ahora. | Dice la causa con su salida: un borrador del plan ya abierto («Abrir el borrador» o «Usar ese borrador para el ajuste»), ningún plan activo («Ir al plan»), o un seguimiento que se cerró o cambió («Actualizar»). No aplica dos veces. |
+| E4 | La persona retiró el permiso. | Responde igual que si no existiera, sin revelar la causa. Lo que el profesional ya no puede ver queda en el informe como «no disponible». |
 
-En **Entrenamiento (UC-P18)**, el recorrido es el mismo, con «Preparar la revisión de Entrenamiento» y «Aplicar próxima acción»; el período se compara serie por serie y, en «Analizar», con el 1RM estimado (Epley v1). No hay un séptimo resultado: la progresión es ajustar o sustituir.
+En **Entrenamiento (UC-P18)**, el recorrido es el mismo, con «Preparar la revisión de Entrenamiento»; el período se compara serie por serie y, en «Analizar», con el 1RM estimado (Epley v1). No hay un séptimo resultado: la progresión es ajustar o sustituir.
 
 # 5. Los casos, módulo por módulo
 
@@ -476,13 +487,13 @@ Crear la cuenta, entrar y salir, recuperar el acceso, avisar un problema, pedir 
 > 4. BE lleva a cada uno a su lugar: la persona a la app (en el website, a su cuenta), el profesional al espacio profesional y Administración a su consola
 > 5. Al salir, la sesión deja de servir; también puede cerrar todas las sesiones abiertas
 >
-> **Resultado.** Una sesión abierta en su canal, o un rechazo neutro.
+> **Resultado.** Una sesión abierta en su canal, o un rechazo neutro. En la app, la sesión se renueva sola mientras la persona la usa (UC-E15).
 >
 > **Variante.** Si alguien de Administración perdió su autenticador y sus códigos de recuperación, otro administrador lo verifica por el canal de ayuda y restablece su segundo factor; al volver a entrar, lo configura de nuevo.
 >
 > **Para qué.** Cada uno entra por su canal, con el límite de intentos y sesiones que vencen. La consola de Administración, que decide quién opera en BE, pide además un segundo paso.
 >
-> **Relaciones.** Incluye UC-I11 y UC-I03. Lo extienden UC-E05, UC-E06 y UC-E09.
+> **Relaciones.** Incluye UC-I11 y UC-I03. Lo extienden UC-E05, UC-E06, UC-E09 y UC-E15.
 >
 > **Requisitos.** RF-002, RF-005, RF-006
 
@@ -494,8 +505,8 @@ Crear la cuenta, entrar y salir, recuperar el acceso, avisar un problema, pedir 
 >
 > 1. En «Tus datos», baja una copia de sus datos o pide el acceso, la rectificación o la supresión, cada pedido con su plazo legal
 > 2. Administración resuelve cada pedido y la respuesta aparece en «Tus pedidos»
-> 3. Para cerrar la cuenta, elige «Cerrar mi cuenta», lee qué pasa y confirma con una entrada reciente
-> 4. BE cierra todas sus sesiones, suprime su credencial y finaliza sus vínculos con un hecho registrado
+> 3. Para cerrar la cuenta, elige «Cerrar mi cuenta» (en la app, al final de «Mis datos»), lee qué pasa y confirma con una entrada reciente
+> 4. BE cierra todas sus sesiones, suprime su credencial, borra de verdad sus fotos de chequeo y finaliza sus vínculos con un hecho registrado
 >
 > **Resultado.** Una copia de sus datos, un pedido resuelto o una cuenta que no abre sesiones nuevas. Se conserva lo que la ley obliga a conservar, y nada se borra en silencio.
 >
@@ -572,6 +583,27 @@ Crear la cuenta, entrar y salir, recuperar el acceso, avisar un problema, pedir 
 > **Relaciones.** Extiende UC-P26, si olvidó la contraseña y toca «¿Olvidaste tu contraseña?». Incluye UC-I03.
 >
 > **Requisitos.** RF-002, RF-005, RF-006
+
+> **UC-E15 · Renovar la sesión de la app.** Extensión · Persona · App
+>
+> **Objetivo.** Que la persona no tenga que volver a entrar mientras usa la app, sin guardar nada que sirva para entrar si se copia.
+>
+> **Recorrido.**
+>
+> 1. La persona abre la app, vuelve a ella o se acerca el vencimiento de su sesión
+> 2. La app pide renovarla con el secreto que guarda en el almacenamiento seguro y propone el siguiente
+> 3. BE comprueba que la sesión siga viva (menos de 7 días sin uso y dentro del tope de 90 días), entrega un token nuevo de hasta 12 horas y cambia el secreto; de cada uno guarda solo su huella
+> 4. La app guarda lo nuevo y sigue; si la red falla, la sesión sigue y se reintenta después con el mismo pedido
+>
+> **Resultado.** La misma sesión, renovada, sin que la persona haga nada. Si pasan 7 días sin abrir la app, o se llega al tope, BE pide volver a entrar.
+>
+> **Variante.** Un secreto ya reemplazado que vuelve a usarse es una copia: BE revoca la sesión entera, con sus tokens, y la persona vuelve a entrar.
+>
+> **Para qué.** La sesión de la app es larga para quien la usa y corta para quien la copia: cada renovación invalida el secreto anterior.
+>
+> **Relaciones.** Extiende UC-P26, si la persona abre la app, vuelve a ella o su sesión está por vencer. Incluye UC-I03.
+>
+> **Requisitos.** RF-002, RNF-SEC-002, RNF-SEC-003
 
 ## 5.2 Profesionales y Administración
 
@@ -677,7 +709,7 @@ Cómo empieza, se autoriza, cambia y termina una relación. Aceptar un vínculo 
 >
 > 1. En el espacio profesional, elige «Invitar a una persona» y el área
 > 2. BE genera una invitación de un solo uso, que vence a los 7 días: un enlace, un código corto y un QR
-> 3. El profesional se la comparte; si la persona ya tiene cuenta, también puede mandarle una solicitud con su identificador BE
+> 3. El profesional se la comparte; si la persona ya tiene cuenta, también puede mandarle una solicitud con su código de vínculo, que ella comparte desde Perfil, en «Tu código de vínculo»
 > 4. Cuando la persona la usa, BE registra la solicitud como pendiente, sin dar acceso a nada
 >
 > **Resultado.** Una solicitud que dice quién pide, para qué área y con qué finalidad.
@@ -695,7 +727,7 @@ Cómo empieza, se autoriza, cambia y termina una relación. Aceptar un vínculo 
 > 1. Abre la invitación (el enlace, el QR o el código) o la solicitud recibida
 > 2. Ve quién la invita, para qué área y con qué finalidad
 > 3. Acepta o rechaza
-> 4. Si acepta, sigue en una sola pantalla con lo que se propone compartir, ya marcado: el área, lo de sus otras áreas y, si ya tuvo otro profesional en esa área, la historia anterior (UC-P07 y UC-P34)
+> 4. Si acepta, sigue enseguida en una sola pantalla con lo que se propone compartir: el área, que incluye responder los formularios de ese profesional; lo de sus otras áreas; sus hábitos y su registro diario y, si ya tuvo otro profesional en esa área, la historia anterior (UC-P07 y UC-P34)
 >
 > **Resultado.** Un vínculo aceptado o rechazado, con su registro y una novedad para el profesional.
 >
@@ -727,9 +759,10 @@ Cómo empieza, se autoriza, cambia y termina una relación. Aceptar un vínculo 
 > **Recorrido.**
 >
 > 1. Autoriza el tratamiento de sus datos de salud, como un acto separado de crear la cuenta
-> 2. Al aceptar un vínculo, lee el texto del permiso de esa área y, en una sola pantalla con todo marcado, decide qué comparte: «Aceptar y compartir», «Elegir qué compartir» o «Ahora no»; BE guarda la versión, la fecha y el autor
-> 3. Autoriza aparte las fotos de sus comidas para su profesional de Nutrición, y decide con quiénes comparte «Mis hábitos»
-> 4. En «Quién ve qué» ve, por profesional, lo que autorizó y desde cuándo, con un interruptor por cosa: el área, lo de otras áreas y la historia anterior (UC-P34)
+> 2. Al aceptar un vínculo, lee el texto del permiso de esa área y, en una sola pantalla, decide qué comparte: «Aceptar y compartir», «Elegir qué compartir» o «Ahora no»; BE guarda la versión, la fecha y el autor
+> 3. Debajo de cada casilla sin marcar, «Sin esto, …» le dice lo que el profesional no va a poder hacer, y «Lo que no compartís por ahora» lo junta; si deja afuera lo que hace falta para trabajar, un aviso ofrece «Compartir lo que falta» o «Seguir sin compartir»
+> 4. Sus hábitos se ofrecen siempre y valen también para lo que cargue después; las fotos de sus comidas y las fotos de chequeo nunca vienen marcadas, y las de chequeo tienen un permiso propio por profesional
+> 5. En «Quién ve qué» ve, por profesional, lo que autorizó y desde cuándo, con un interruptor por cosa: el área, lo de otras áreas, sus hábitos, sus fotos y la historia anterior (UC-P34); en el website, lo cambia desde el vínculo y desde Privacidad
 >
 > **Resultado.** Permisos vigentes, específicos y con versión: cada profesional ve solo lo que la persona autorizó.
 >
@@ -745,11 +778,11 @@ Cómo empieza, se autoriza, cambia y termina una relación. Aceptar un vínculo 
 >
 > **Recorrido.**
 >
-> 1. En «Quién ve qué», apaga una cosa sola que ya no quiere compartir, o elige «Revocar acceso» del área de ese profesional
+> 1. En «Quién ve qué», apaga una cosa sola que ya no quiere compartir (por ejemplo, sus fotos de chequeo), o elige «Revocar acceso» del área de ese profesional
 > 2. Confirma
-> 3. BE retira el acceso en ese momento y avisa al profesional
+> 3. BE retira el acceso en ese momento y avisa al profesional; con las fotos de chequeo, también dejan de servir las rutas que el profesional ya tenía
 >
-> **Resultado.** El profesional no lee ni escribe más en esa área. El vínculo no se finaliza, lo anterior se conserva y volver a autorizar es un acto nuevo.
+> **Resultado.** El profesional no lee ni escribe más en esa área, o deja de ver lo que la persona apagó; en un informe ya registrado, lo que ya no puede ver queda como «no disponible». El vínculo no se finaliza, lo anterior se conserva y volver a autorizar es un acto nuevo.
 >
 > **Relaciones.** Incluye UC-I02 y UC-I03.
 >
@@ -787,10 +820,11 @@ El circuito completo de un área: la evaluación y el objetivo, el plan en borra
 >
 > 1. Crea el borrador desde la vista del plan: en blanco, copiando la versión activa o desde una plantilla
 > 2. Arma los días tipo y las comidas con alimentos («Verificado» o «Tuyo»), recetas propias o del Recetario de BE y «Mis habituales», con la cantidad en gramos o en medidas caseras; mientras escribe, ve lo que aporta cada alimento, y puede copiar desde otra comida
-> 3. Si quiere, fija rangos de macronutrientes para el día o para cada comida, en gramos o en gramos por kilo de peso
-> 4. Mira el reparto por comida y la franja de cada comida, con el promedio de sus opciones; el panel «Contexto de…» le muestra lo de la persona sin salir del editor
-> 5. Si un alimento no está, lo busca en un catálogo externo o lo carga a mano
-> 6. BE guarda solo y dice si el cambio ya llegó; la pestaña «Patrones» del editor muestra lo registrado con el objetivo de cada período de fondo
+> 3. Para sumar recetas, abre «Agregar receta como opción»: las filtra por nombre, tipo de comida, lo que contienen o no, proteína y calorías, ve en cuántos planes está cada una y agrega varias sin cerrar el panel; cada opción de receta muestra su foto al lado de su rango
+> 4. Si quiere, fija rangos de macronutrientes para el día o para cada comida, en gramos o en gramos por kilo de peso
+> 5. Mira el reparto por comida y la franja de cada comida, con el promedio de sus opciones; el panel «Contexto de…» le muestra lo de la persona sin salir del editor
+> 6. Si un alimento no está, lo busca en un catálogo externo o lo carga a mano
+> 7. BE guarda solo y dice si el cambio ya llegó; la pestaña «Patrones» del editor muestra lo registrado con el objetivo de cada período de fondo
 >
 > **Resultado.** Un borrador que la persona todavía no ve.
 >
@@ -805,11 +839,11 @@ El circuito completo de un área: la evaluación y el objetivo, el plan en borra
 > **Recorrido.**
 >
 > 1. Toca «Revisar y activar…»
-> 2. Lee lo que impide activar, lo que cambia frente a la versión vigente y lo que va a ver la persona
-> 3. Elige cuándo la revisa y activa
+> 2. Lee lo que impide activar, con un aviso ámbar e «Ir ahí» en cada cosa, lo que cambia frente a la versión vigente y lo que va a ver la persona
+> 3. Elige cuándo la revisa y activa; activar guarda antes los últimos cambios del editor
 > 4. BE valida y crea la versión vigente; la anterior queda en el historial
 >
-> **Resultado.** La persona ve exactamente la versión activada y recibe una novedad.
+> **Resultado.** La persona ve exactamente la versión activada y recibe una novedad. El profesional puede descargar el plan en PDF, con cada opción en su tarjeta.
 >
 > **Relaciones.** Incluye UC-I02, UC-I03, UC-I04 y UC-I10.
 >
@@ -823,7 +857,7 @@ El circuito completo de un área: la evaluación y el objetivo, el plan en borra
 >
 > **Recorrido.**
 >
-> 1. Abre Inicio o Nutrición y ve, para cada comida, las opciones del plan vigente
+> 1. Abre Inicio o Nutrición y ve, para cada comida, las opciones del plan vigente, con «Lo que aporta esta opción» y «Ver ingredientes y cantidades»
 > 2. Registra la opción que eligió: sin más detalle, con las porciones del plan confirmadas o con lo que comió de cada ingrediente
 > 3. Si comió otra cosa, registra una comida diferente con una descripción, una foto (si la autorizó) o las dos
 > 4. Si se equivocó, corrige las cantidades o anula el registro, sin borrar el original
@@ -842,14 +876,14 @@ El circuito completo de un área: la evaluación y el objetivo, el plan en borra
 >
 > 1. Toca «Preparar la revisión de Nutrición» cuando la revisión acordada se acerca
 > 2. Mira el período: lo indicado y lo registrado día por día, la energía y los macronutrientes sobre el mismo eje, con el objetivo de cada período de fondo
-> 3. Marca la evidencia, escribe lo que observó y elige uno de los seis resultados, con su fundamento y la próxima acción
-> 4. Toca «Registrar revisión» y, en el momento o después, aplica lo decidido
+> 3. Arma el informe con sus hallazgos (UC-E12) o, sin informe, marca la evidencia y escribe lo que observó; elige el resultado, con su fundamento y la próxima acción
+> 4. Toca «Registrar revisión» y, en el momento o después, aplica lo decidido con el botón que dice lo que hace
 >
-> **Resultado.** Una revisión válida en la línea de tiempo. Al aplicarla, deja de figurar como pendiente.
+> **Resultado.** Una revisión válida en la línea de tiempo, con su informe si lo armó. Al aplicarla, deja de figurar como pendiente.
 >
 > **Para qué.** Cada decisión queda escrita con su fundamento: se puede reconstruir por qué se cambió el plan y ver qué pasó después.
 >
-> **Relaciones.** Incluye UC-I02, UC-I03 y UC-I05. Lo extiende UC-I06.
+> **Relaciones.** Incluye UC-I02, UC-I03 y UC-I05. Lo extienden UC-E12, UC-I06 y UC-E13.
 >
 > **Requisitos.** RF-021, RF-034, RF-035, RF-055, RF-056
 
@@ -923,8 +957,8 @@ El mismo circuito, con la prescripción serie por serie, la sesión guiada en el
 > **Recorrido.**
 >
 > 1. Toca «Revisar y activar…»
-> 2. Lee lo que impide activar, lo que cambia frente a la versión vigente y lo que va a ver la persona
-> 3. Elige cuándo la revisa y activa
+> 2. Lee lo que impide activar, con un aviso ámbar e «Ir ahí» en cada cosa, lo que cambia frente a la versión vigente y lo que va a ver la persona
+> 3. Elige cuándo la revisa y activa; activar guarda antes los últimos cambios del editor
 > 4. BE valida y crea la versión vigente, sin vigencias superpuestas
 >
 > **Resultado.** La persona ve la versión activada, sesión por sesión y serie por serie.
@@ -942,13 +976,15 @@ El mismo circuito, con la prescripción serie por serie, la sesión guiada en el
 > **Recorrido.**
 >
 > 1. Abre «Hoy» y toca «Iniciar entrenamiento»
-> 2. Ve un ejercicio a la vez, bajo su bloque, con «La vez pasada» y lo planificado de cada serie en gris
-> 3. Registra cada serie con lo que hizo o con un toque, y responde el esfuerzo en la notación del plan (RIR o RPE); las series de calentamiento se registran y no cuentan; el descanso arranca solo
+> 2. Ve un ejercicio a la vez, bajo su bloque, con «La vez pasada», «Para hacerlo bien» y lo planificado de cada serie en gris
+> 3. Registra cada serie con lo que hizo o con un toque, y responde el esfuerzo en la notación del plan (RIR o RPE); si el plan da un rango de repeticiones y no escribió cuántas, «¿Cuántas hiciste?» le ofrece un botón por valor; las series de calentamiento se registran y no cuentan; el descanso arranca solo
 > 4. Toca «Finalizar entrenamiento» y confirma; si quiere, le deja una nota a su profe
 >
-> **Resultado.** Una sesión registrada aparte de lo planificado, unida a la versión que regía ese día.
+> **Variante.** Si lo hizo sin la app, «Ya la hice» la registra en pocos pasos: el cardio pide «Cuánto duró», y «Hice algo distinto» va directo a la nota y al horario.
 >
-> **Relaciones.** Incluye UC-I02 y UC-I03. Lo extiende UC-E02.
+> **Resultado.** Una sesión registrada aparte de lo planificado, unida a la versión que regía ese día. Una sesión dura como máximo 12 horas (UC-I14).
+>
+> **Relaciones.** Incluye UC-I02 y UC-I03. Lo extienden UC-E02 y UC-I14.
 >
 > **Requisitos.** RF-021, RF-042, RF-043, RF-044
 >
@@ -978,12 +1014,12 @@ El mismo circuito, con la prescripción serie por serie, la sesión guiada en el
 >
 > 1. Toca «Preparar la revisión de Entrenamiento»
 > 2. Compara lo planificado con lo registrado; en «Analizar», el 1RM estimado (Epley v1) con la serie de origen y «Cómo se calculó», y dos etapas lado a lado con todas las observaciones
-> 3. Escribe lo que observó y elige el resultado: mantener, ajustar, sustituir, reprogramar la revisión, cambiar el objetivo o finalizar
-> 4. Registra la revisión y aplica la próxima acción
+> 3. Arma el informe con sus hallazgos (UC-E12) o, sin informe, escribe lo que observó; elige el resultado: mantener, ajustar, sustituir, reprogramar la revisión, cambiar el objetivo o finalizar
+> 4. Registra la revisión y aplica la próxima acción con el botón que dice lo que hace
 >
-> **Resultado.** Una revisión válida, unida al plan que sigue.
+> **Resultado.** Una revisión válida, unida al plan que sigue, con su informe si lo armó.
 >
-> **Relaciones.** Incluye UC-I02, UC-I03 y UC-I05. Lo extiende UC-I06.
+> **Relaciones.** Incluye UC-I02, UC-I03 y UC-I05. Lo extienden UC-E12, UC-I06 y UC-E13.
 >
 > **Requisitos.** RF-021, RF-045, RF-046, RF-055, RF-056
 
@@ -1008,7 +1044,7 @@ El mismo circuito, con la prescripción serie por serie, la sesión guiada en el
 
 ## 5.6 Antropometría
 
-Tomas con protocolo y cálculos que se pueden repetir, correcciones que no borran y la evolución de cada medida en el tiempo, siempre dentro del mismo protocolo, método y unidad.
+Tomas con protocolo y cálculos que se pueden repetir, correcciones que no borran y la evolución de cada medida en el tiempo, siempre dentro del mismo protocolo, método y unidad. Y las fotos de chequeo, que la persona saca en la app y comparte, si quiere, con un permiso propio.
 
 ![Figura 14: Casos de uso de Antropometría](pendiente)
 
@@ -1018,12 +1054,12 @@ Tomas con protocolo y cálculos que se pueden repetir, correcciones que no borra
 >
 > **Recorrido.**
 >
-> 1. Elige qué va a calcular: uno o varios métodos, o un conjunto de un toque, como «Kerr (1988), cinco componentes»
-> 2. Abre la toma nueva, que se guarda como borrador mientras la completa, y carga sobre la figura solo lo que piden esos métodos, más peso, talla y edad
+> 1. Elige el método de la toma, como un paquete: Básico, ISAK de 6 o de 8 pliegues, el Perfil ISAK completo o un método de % de grasa suelto; cada tarjeta dice qué mide y qué da
+> 2. Abre la toma nueva y carga sobre la figura solo lo que pide ese método, más peso, talla y edad; un contador dice cuántas medidas faltan, en ámbar, y «Lo que vas a obtener» dice qué se calcula con lo cargado; la edad se propone desde la toma anterior, para que la confirme
 > 3. BE calcula los resultados derivados con su método y su versión; con Kerr, el «Peso estructurado» frente al peso medido
-> 4. Registra la toma: desde ese momento es historia y no se edita
+> 4. Toca «Registrar la toma», que guarda y registra de una vez, o «Guardar borrador» para seguir después; registrada, es historia y no se edita
 >
-> **Resultado.** Las mediciones y los cálculos, separados, con método y versión.
+> **Resultado.** Las mediciones y los cálculos, separados, con método y versión. Una toma sin ninguna medición no se guarda.
 >
 > **Relaciones.** Incluye UC-I02, UC-I03, UC-I09 y UC-I10. Lo extiende UC-E03.
 >
@@ -1042,7 +1078,7 @@ Tomas con protocolo y cálculos que se pueden repetir, correcciones que no borra
 >
 > **Resultado.** Una comparación sin colores ni palabras que califiquen: cada diferencia es una resta con su signo y su unidad («+1,5 kg», «−0,8 cm»), y una medida sin tomar es un hueco, no un cero.
 >
-> **Relaciones.** Incluye UC-I02 y UC-I03. Lo extiende UC-E03.
+> **Relaciones.** Incluye UC-I02 y UC-I03. Lo extienden UC-E03 y UC-E14.
 >
 > **Requisitos.** RF-021, RF-049, RF-054
 
@@ -1062,9 +1098,46 @@ Tomas con protocolo y cálculos que se pueden repetir, correcciones que no borra
 >
 > **Requisitos.** RF-021, RF-048, RF-050
 
+> **UC-P39 · Sacar y compartir las fotos de chequeo.** Principal · Persona · App
+>
+> **Objetivo.** Tener sus fotos de frente, perfil y espalda a lo largo del tiempo, y decidir qué profesional las ve.
+>
+> **Recorrido.**
+>
+> 1. En «Mi evolución», abre «Fotos de chequeo» y toca «Nuevo chequeo»
+> 2. Va pose por pose (frente, perfil y espalda), con la silueta de la pose a la vista: «Abrir la cámara», «Elegir de la galería» o «Saltear esta pose»; para sacársela sola, la app sugiere el temporizador de la cámara
+> 3. Revisa el encuadre con la guía sobre la foto y elige la fecha, de hoy a un año atrás
+> 4. BE guarda cada foto achicada, sin metadatos y con su miniatura
+> 5. Si quiere que un profesional las vea, se lo autoriza con el permiso propio de las fotos, que nunca viene marcado; lo retira cuando quiere en «Quién ve qué» (UC-P08)
+>
+> **Resultado.** Sus chequeos, privados: la lista dice quiénes los ven. Borrar un chequeo o una foto, después de confirmar, borra el archivo.
+>
+> **Para qué.** Las fotos muestran lo que una medida no dice, pero son lo más íntimo que la persona carga: por eso tienen su propio permiso, por profesional, y nunca van en un aviso ni pasan por un análisis de imagen.
+>
+> **Relaciones.** Incluye UC-I02 y UC-I03.
+>
+> **Requisitos.** RF-INF-09, RF-020, RF-022, RF-023
+
+> **UC-E14 · Comparar las fotos de chequeo.** Extensión · Profesional autorizado · Website
+>
+> **Objetivo.** Ver cómo cambió el cuerpo entre dos chequeos, con la misma pose.
+>
+> **Recorrido.**
+>
+> 1. En Antropometría, abre «Fotos de chequeo», que aparece solo si la persona le compartió sus fotos
+> 2. Elige la pose y dos fechas
+> 3. Las compara «Lado a lado» o con la «Cortina», que también se mueve con el teclado
+> 4. Si está armando el informe, suma esa comparación como un hallazgo de fotos (UC-E12)
+>
+> **Resultado.** Dos fotos de la misma pose, con sus fechas, sin marcas que califiquen. Si la persona retira el permiso, dejan de verse en el acto.
+>
+> **Relaciones.** Extiende UC-P20, si la persona le compartió sus fotos de chequeo y el profesional abre «Fotos de chequeo»; y UC-E12, si suma un hallazgo de fotos. Incluye UC-I02 y UC-I03.
+>
+> **Requisitos.** RF-049, RF-INF-08, RF-021
+
 ## 5.7 Seguimiento y análisis
 
-Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha con su línea de tiempo, «Analizar» y «Patrones», los gráficos que ponen las áreas que el profesional puede ver sobre un mismo eje del tiempo, y lo que la persona ve de su propia evolución. Los gráficos no califican: cada cruce entre áreas dice «Coinciden en el tiempo; esto no prueba que una cosa cause la otra».
+Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha con su línea de tiempo, «Analizar» y «Patrones», los gráficos que ponen las áreas que el profesional puede ver sobre un mismo eje del tiempo, y lo que la persona ve de su propia evolución. También el informe con que el profesional explica cada revisión y que la persona lee en su app. Los gráficos no califican: cada cruce entre áreas dice «Coinciden en el tiempo; esto no prueba que una cosa cause la otra».
 
 ![Figura 15: Casos de uso de Seguimiento y análisis](pendiente)
 
@@ -1075,10 +1148,10 @@ Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha c
 > **Recorrido.**
 >
 > 1. Abre el espacio profesional
-> 2. Ve a sus personas con lo que espera cada una: la revisión acordada que vence, el borrador sin activar, lo que le toca a él
+> 2. Ve a sus personas con lo que espera cada una: la revisión acordada que vence, el borrador sin activar, la revisión registrada sin aplicar, lo que le toca a él; en «Te toca a vos», las vencidas primero y después el resto
 > 3. Entra a la ficha de una
 >
-> **Resultado.** Solo sus relaciones, con el motivo de cada pendiente. Una revisión figura pendiente solo si hay una acordada y su fecha llegó.
+> **Resultado.** Solo sus relaciones, con el motivo de cada pendiente. Una revisión figura pendiente solo si hay una acordada y su fecha llegó, y la copia de un plan que nadie tocó no es un borrador pendiente.
 >
 > **Relaciones.** Incluye UC-I02 y UC-I03.
 >
@@ -1097,7 +1170,7 @@ Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha c
 > 5. Guarda lo que mira como un enfoque, para esa persona o para uno de sus planes, y queda hasta que lo cambie
 > 6. En «Línea de tiempo» y en «Analizar» recorre los hechos y las métricas del período, y compara dos etapas lado a lado
 >
-> **Resultado.** Una lectura de la historia sin calificaciones ni causas: los huecos se ven como huecos y cada cruce dice «Coinciden en el tiempo; esto no prueba que una cosa cause la otra».
+> **Resultado.** Una lectura de la historia sin calificaciones ni causas: cada media dice su base (por ejemplo, «media de 41 días con cantidades; no cuenta 5 subtotales»), los huecos se ven como huecos y cada cruce dice «Coinciden en el tiempo; esto no prueba que una cosa cause la otra».
 >
 > **Para qué.** Ver cómo cada cambio del plan fue afectando a la persona y formular hipótesis con datos y no con recuerdos. La decisión es del profesional.
 >
@@ -1131,13 +1204,67 @@ Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha c
 > 1. Abre «Mi evolución»
 > 2. Elige perímetros o pliegues y la zona, y ve cada medida sobre fechas reales, con el cambio respecto de la toma anterior comparable
 > 3. En «Tu historial» ve sus sesiones de los últimos 90 días, serie por serie, con sus correcciones
-> 4. En «Revisiones» lee las decisiones de sus profesionales
+> 4. En «Tus revisiones» lee las decisiones de sus profesionales y, si una tiene informe, lo abre (UC-P38)
 >
 > **Resultado.** Su evolución por área, sin diagnósticos, sin causas y sin colores que califiquen.
 >
 > **Relaciones.** Incluye UC-I02 y UC-I03.
 >
 > **Requisitos.** RF-021, RF-054, RF-065
+
+> **UC-E12 · Armar el informe de la revisión.** Extensión · Profesional · Website
+>
+> **Objetivo.** Explicar la revisión con evidencia: lo que el profesional vio, en hallazgos que la persona puede entender.
+>
+> **Recorrido.**
+>
+> 1. En «Empezar», ve los gráficos del enfoque de la persona como candidatos, ninguno marcado, y los mira con sus datos con «Ver con sus datos»; con «Agregar otros gráficos» suma los sugeridos del área, los de «Tus enfoques» o uno que arma
+> 2. Toca «Empezar con N gráficos»: BE arma un hallazgo por gráfico
+> 3. En «Hallazgos», cada hallazgo es de gráficos alineados (de 1 a 3, sobre el mismo eje del tiempo), de la figura de dos tomas o de fotos de chequeo (UC-E14); sobre el gráfico marca hasta tres señales (un punto o un tramo de días), con el puntero o con el teclado; BE les pone la letra en orden
+> 4. Escribe el título y la explicación de cada hallazgo, para la persona; el informe tiene de 1 a 6, que se ordenan arrastrando o con «Subir» y «Bajar»
+> 5. Toca «Siguiente: Decisión» y decide (UC-P13 o UC-P18); el borrador se guarda solo, uno por persona y área, y se retoma al volver
+>
+> **Resultado.** Un informe que, al registrar la revisión, queda de solo agregar, con una instantánea de los gráficos y la fecha de sus datos. Lo adjuntado y señalado es la evidencia examinada. Desde la revisión registrada, «Así sale» abre la presentación para la consulta, el PDF y el recap, y la persona lo lee en su app (UC-P38).
+>
+> **Para qué.** La revisión deja de ser una nota que solo entiende el profesional: la persona ve qué se miró, dónde y por qué se decidió lo que se decidió.
+>
+> **Relaciones.** Extiende UC-P13 y UC-P18, en «Preparar la revisión», si el informe está prendido para ese profesional y no elige «Hacer la revisión sin informe». Incluye UC-I02 y UC-I03. Lo extiende UC-E14.
+>
+> **Requisitos.** RF-INF-01 a RF-INF-08, RF-INF-10 a RF-INF-17, RF-INF-19, RF-056
+
+> **UC-E13 · Corregir el informe registrado.** Extensión · Profesional · Servidor, sin pantalla propia en el website
+>
+> **Objetivo.** Corregir un error de un informe ya registrado sin borrar lo que se mostró.
+>
+> **Recorrido.**
+>
+> 1. El profesional pide la corrección de un informe que registró
+> 2. Manda la versión nueva, completa, con su motivo
+> 3. BE comprueba que esté completa y la suma como una versión nueva que remite a la anterior
+>
+> **Resultado.** El informe con su versión nueva, que las salidas muestran como «Informe, versión N»; la anterior sigue guardada y la decisión de la revisión no cambia.
+>
+> **Relaciones.** Extiende UC-P13 y UC-P18, si la revisión se registró con su informe y hay que corregirlo. Incluye UC-I02, UC-I03 y UC-I12.
+>
+> **Requisitos.** RF-INF-13
+
+> **UC-P38 · Ver el informe de la revisión en la app.** Principal · Persona · App
+>
+> **Objetivo.** Entender qué vio su profesional y qué decidieron, con sus propios datos.
+>
+> **Recorrido.**
+>
+> 1. Recibe la novedad de la revisión y abre «Tus revisiones»
+> 2. Abre la revisión: «En resumen» y los hallazgos, uno por uno, cada uno con su gráfico compacto, sus señales con su letra y su explicación
+> 3. Toca una letra para resaltar su tramo, o «Ver como tabla» para leer los valores
+> 4. Lee «Lo que decidimos» y la próxima revisión
+> 5. Si quiere, toca «Guardar o compartir las imágenes»: el teléfono arma el recap y lo comparte ella, con las apps del teléfono
+>
+> **Resultado.** El informe completo, sin las notas propias del profesional. Una foto que borró se ve como «foto retirada».
+>
+> **Relaciones.** Incluye UC-I02 y UC-I03.
+>
+> **Requisitos.** RF-INF-18, RF-065
 
 ## 5.8 La historia anterior
 
@@ -1335,9 +1462,9 @@ Quién usa cada uno, siempre o con una condición, está en la Tabla 4.
 >
 > **Recorrido.**
 >
-> 1. Comprueba el período, la evidencia, la interpretación, el resultado (uno de seis), el fundamento y la próxima acción
-> 2. Comprueba que cada evidencia sea de ese seguimiento
-> 3. La registra, sin aplicar nada
+> 1. Comprueba el período, la evidencia, la interpretación, el resultado (uno de seis), el fundamento y la próxima acción; con informe, que cada hallazgo tenga su evidencia, su título y su explicación
+> 2. Comprueba que cada evidencia sea de ese seguimiento; con informe, la deriva de lo adjuntado y señalado
+> 3. La registra, sin aplicar nada; con informe, en la misma transacción, que deja el informe de solo agregar y descarta su borrador
 >
 > **Resultado.** Una revisión válida, o un rechazo que dice qué falta.
 >
@@ -1450,7 +1577,7 @@ Quién usa cada uno, siempre o con una condición, está en la Tabla 4.
 >
 > **Resultado.** El original y la corrección, los dos visibles.
 >
-> **Relaciones.** Lo incluyen UC-E02 y UC-E03.
+> **Relaciones.** Lo incluyen UC-E02, UC-E03 y UC-E13.
 >
 > **Requisitos.** RF-044, RF-050
 
@@ -1469,6 +1596,23 @@ Quién usa cada uno, siempre o con una condición, está en la Tabla 4.
 > **Relaciones.** Extiende UC-P09 y UC-P14, si el profesional elige ejecutar un método de cálculo. Lo incluye UC-I09.
 >
 > **Requisitos.** RF-048, RF-070
+
+> **UC-I14 · Cerrar la sesión de entrenamiento por el tope.** Compartido · Adentro de BE · App y servidor
+>
+> **Objetivo.** Que una sesión olvidada abierta no quede para siempre ni invente cuándo terminó.
+>
+> **Recorrido.**
+>
+> 1. La app mide el tiempo de la sesión con un reloj que no se atrasa si cambia la hora del teléfono, y el servidor con su propia hora
+> 2. A las 12 horas, una acción nueva ya no se marca: la sesión se cierra como incompleta, sin afirmar cuándo terminó
+> 3. Lo marcado antes del tope se registra aunque llegue tarde; lo de después, no
+> 4. La app avisa una vez, hasta que la persona toca «Entendido»
+>
+> **Resultado.** Una sesión cerrada con todo lo que se hizo, y nada registrado después de las 12 horas.
+>
+> **Relaciones.** Extiende UC-P17, si pasan 12 horas desde que empezó la sesión y la persona no la terminó. Incluye UC-I03.
+>
+> **Requisitos.** RF-043, RF-044
 
 > **UC-S01 · Calcular la TVCC-30.** Soporte · Quien opera el servicio · Un comando interno, sin pantalla
 >
@@ -1494,4 +1638,5 @@ Quién usa cada uno, siempre o con una condición, está en la Tabla 4.
 > 2. Lo que hace cada caso, sus reglas y sus errores: el código del repositorio, en la API (apps/api), el website (apps/web), la app (apps/mobile) y los contratos y textos compartidos (packages/domain), con la descripción de cada operación en packages/domain/src/openapi.ts.
 > 3. Los gráficos: su especificación (docs/paquetes/WP-GRAFICOS.md) y su código, en apps/web/src/app/pro/advisees/graficos. La historia anterior: packages/domain/src/historia-anterior.ts (lo que entra de cada área, lo que nunca entra y los textos de sus pantallas), apps/api/src/historia-anterior y apps/web/src/app/pro/advisees/previous-history.
 > 4. El disparador programado de los recordatorios: render.yaml (la tarea be-recordatorios) y apps/api/src/novedades/recordatorios.service.ts.
-> 5. Los diagramas y las fichas salen de los mismos datos, y la fuente que los arma está junto a este documento.
+> 5. Los casos agregados en diciembre de 2026 (UC-P38, UC-P39, UC-E12 a UC-E15 y UC-I14) y los cambios en los existentes: las decisiones DL-229 a DL-242, en docs/DEUDA_LEGAJO.md. El informe de revisión: packages/domain/src/informe-de-revision.ts, apps/api/src/informe, apps/web/src/app/pro/advisees/informe y apps/mobile/src/informe-de-la-revision.tsx. Las fotos de chequeo: apps/api/src/fotos-de-chequeo y apps/mobile/src/pantallas/fotos-de-chequeo.tsx. La renovación de la sesión: test/integration/renovacion-de-sesion.int-spec.ts. El tope de la sesión de entrenamiento: test/integration/tope-de-la-sesion.int-spec.ts.
+> 6. Los diagramas y las fichas salen de los mismos datos, y la fuente que los arma está junto a este documento.
