@@ -659,12 +659,12 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
-**Fecha:** Noviembre de 2026
+**Fecha:** Diciembre de 2026
 
 > **Resumen.** Las tareas del profesional en el website, cada una con su propósito, quién puede hacerla, los pasos con los nombres reales de la pantalla, lo que se ve y qué hacer si algo falla.
 
 **Entregable:** 09 · Manual del profesional  
-**Fecha:** Noviembre de 2026  
+**Fecha:** Diciembre de 2026  
 **Lo acompaña:** El manual de la persona y el de Administración, en sus archivos. Las cuentas de evaluación y el recorrido completo, en «Cómo probar BE».
 
 ## Resumen

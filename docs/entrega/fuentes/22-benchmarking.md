@@ -6,12 +6,12 @@
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
-**Fecha:** Noviembre de 2026
+**Fecha:** Diciembre de 2026
 
 > **Resumen.** BE frente a nueve productos que un profesional podría elegir en su lugar, sobre lo que cada uno publica. El solapamiento es amplio; en ninguno se encontró que la persona decida el acceso por área ni que el plan quede como versión unida a lo registrado, como en BE.
 
 **Entregable:** 22 · Benchmarking  
-**Fecha:** Noviembre de 2026
+**Fecha:** Diciembre de 2026
 
 # Resumen
 

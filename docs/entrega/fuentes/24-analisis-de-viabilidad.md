@@ -6,12 +6,12 @@
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
-**Fecha:** Noviembre de 2026
+**Fecha:** Diciembre de 2026
 
 > **Resumen.** BE puede arrancar chico: está construido, se verifica en cada cambio y su infraestructura base cuesta unos USD 14 por mes. Para operar con datos reales a escala suma un ambiente de producción y la revisión legal. El precio se fija en el piloto con profesionales.
 
 **Entregable:** 24 · Análisis de viabilidad  
-**Fecha:** Noviembre de 2026
+**Fecha:** Diciembre de 2026
 
 # Resumen
 

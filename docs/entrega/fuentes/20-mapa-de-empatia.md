@@ -6,12 +6,12 @@
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
-**Fecha:** Noviembre de 2026
+**Fecha:** Diciembre de 2026
 
 > **Resumen.** Dos mapas, uno por usuario, y un cruce de cada dolor con lo que BE hace. Son perfiles de diseño armados desde el dominio y la experiencia del autor como coach; el último capítulo los convierte en las preguntas del piloto.
 
 **Entregable:** 20 · Mapa de empatía  
-**Fecha:** Noviembre de 2026
+**Fecha:** Diciembre de 2026
 
 # Resumen
 

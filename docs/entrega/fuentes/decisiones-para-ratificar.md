@@ -1,12 +1,12 @@
-# Decisiones para ratificar · planificación (19/11)
+# Decisiones para ratificar · planificación (19/11) y diciembre
 
-*Las decisiones que tomé como continuador en los paquetes de la planificación, cada una en una línea y con lo que te recomiendo.*
+*Las decisiones que tomé como continuador en los paquetes de la planificación y en los de diciembre, cada una en una línea y con lo que te recomiendo.*
 
 > Cada recomendación cuida que la pantalla diga solo lo que es cierto.
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
-**Fecha:** 19 de noviembre de 2026
+**Fecha:** 14 de diciembre de 2026 (la planificación, del 19 de noviembre)
 
 # Cómo leerlo
 
@@ -33,6 +33,28 @@
 - **Los alimentos cargados a mano son propios** (reemplaza NUA-D05 y D13): Administración ve quién los cargó, agrupa los parecidos con cuántos profesionales los cargaron y puede sumarlos al catálogo oficial con una fuente; el buscador sugiere el oficial.
 - **La APK vieja no necesita compatibilidad** (ENP-D06 queda sin objeto), y **en pantalla se dice «Sin indicar»**, no «Sin objetivo».
 - **El preset de la sesión vacía queda en la pantalla** (ENP-D18). **Se integra** al terminar las plantillas y el tramo 3 de Nutrición.
+
+# Lo de diciembre (DL-229 a DL-242)
+
+> Lo que se sumó entre el 7 y el 13 de diciembre: ya está en el sistema, y cada decisión espera tu firma.
+
+Cada fila es una decisión del registro de decisiones (DEUDA_LEGAJO), con lo que decide en una línea. El detalle de cada una, con sus puntos y sus pruebas, está en ese registro. El número DL-233 quedó sin usar.
+
+| Código | La decisión | Mi recomendación |
+|---|---|---|
+| DL-229 | La sesión de la app se guarda en el almacenamiento seguro del teléfono, se renueva sola mientras se usa y pide entrar de nuevo recién después de 7 días sin abrirla. Cambia DL-012, que la cerraba a las 12 horas | **Ratificar** |
+| DL-230 | Una sesión de entrenamiento dura como máximo 12 horas: se cierra sola como «incompleta», con lo registrado guardado, y la app lo dice | **Ratificar** |
+| DL-231 | Al tildar una serie con un rango y sin las repeticiones, la app pregunta «¿Cuántas hiciste?»; con «No preguntar más», registra el número menor y lo avisa una vez | **Ratificar** |
+| DL-232 | Claridad de la ficha: cada número dice su base y concilia con los demás, un borrador no cuenta como pendiente y una toma nueva dice qué le falta | **Ratificar** |
+| DL-234 | El catálogo de ejercicios suma 41: 33 de wger, con su licencia y su atribución, y 8 propios de BE | **Ratificar** |
+| DL-235 | Las fotos de chequeo: frente, perfil y espalda, con un permiso propio por profesional que nunca viene marcado, privadas y borrables; la foto que no llegó a un chequeo se borra a las 24 horas | **Ya ratificada por vos el 10/12.** Queda el texto del permiso, que necesita revisión legal antes de usarlo con personas reales |
+| DL-236 | El informe de revisión: hallazgos con su evidencia y sus señales, un borrador que se guarda, la decisión y tres salidas (la app, la presentación y el PDF), con un interruptor por profesional | **Ratificar.** Falta que digas si queda prendido para la cuenta del tutor |
+| DL-237 | El informe en la app de la persona y su recap en imágenes, armado en el teléfono, para guardar o compartir | **Ratificar** |
+| DL-238 | Los filtros al elegir una receta (el tipo de comida, lo que contiene o no, la proteína, las calorías y el origen) y el tipo de comida de cada receta | **Ratificar** |
+| DL-239 | Los permisos del vínculo, juntos: aceptar sigue siendo un toque aparte y enseguida se ven todos los permisos, cada uno con lo que pasa sin él; las fotos de las comidas van sin marcar | **Ratificar** |
+| DL-240 | Los gráficos del informe quedan como los vio el autor: si después se corrige un registro, el informe registrado no cambia. Y el pulido de las salidas | **Ratificar** |
+| DL-241 | La toma por método: el método elegido manda, la toma se registra de una vez y dice qué falta para repartir el peso | **Ratificar** |
+| DL-242 | Aplicar la revisión: el botón dice lo que hace, si no se puede aplicar dice por qué, y «Registrar y preparar» es opcional | **Ratificar** |
 
 # Entrenamiento
 

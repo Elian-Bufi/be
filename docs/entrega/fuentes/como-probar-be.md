@@ -6,7 +6,7 @@
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
-**Fecha:** Noviembre de 2026
+**Fecha:** Diciembre de 2026
 
 > **Resumen.** Con dos cuentas se recorre BE de punta a punta: la de una profesional que trabaja las tres áreas, en el website, y la de una de sus personas, en la app. Primero, un recorrido corto por rol; después, cinco personas que muestran cada una algo distinto, y al final el ciclo completo entre el teléfono y la computadora.
 

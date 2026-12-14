@@ -6,12 +6,12 @@
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
-**Fecha:** Noviembre de 2026
+**Fecha:** Diciembre de 2026
 
 > **Resumen.** Las siete preguntas de SCAMPER, aplicadas al seguimiento tal como lo hace hoy un profesional, con PDF, planilla y chat. Salieron veintidós ideas y dieciocho son parte de BE. Las que más cambiaron el producto no agregan funciones: sacan o invierten algo.
 
 **Entregable:** 23 · SCAMPER  
-**Fecha:** Noviembre de 2026
+**Fecha:** Diciembre de 2026
 
 # Resumen
 
