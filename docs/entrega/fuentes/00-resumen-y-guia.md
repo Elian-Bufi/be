@@ -6,12 +6,12 @@
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
-**Fecha:** Noviembre de 2026
+**Fecha:** Diciembre de 2026
 
 > **Resumen.** BE reúne en una sola historia, ordenada en el tiempo, lo que se indica y lo que pasa en la alimentación, el entrenamiento y la composición corporal de una persona, para que sus profesionales decidan con todo el contexto.
 
 **Entregable:** 00 · Resumen y guía  
-**Fecha:** Noviembre de 2026  
+**Fecha:** Diciembre de 2026  
 **Lo acompaña:** El documento de tesis y un archivo por cada tema.
 
 # Resumen
@@ -144,6 +144,8 @@ La antropometría no tiene plan: su ciclo es tomar, comparar con las tomas anter
 
 Mirar los datos no es revisar. Una revisión registra la evidencia, la interpretación, el resultado, el fundamento y la próxima acción, y su resultado es uno de seis. Con eso, la próxima vez que alguien mire la historia sabe qué se decidió y por qué.
 
+El profesional arma la revisión como un informe. Cada hallazgo lleva su evidencia (gráficos alineados del período, la figura de la toma o dos fechas de fotos de chequeo), las señales que dicen dónde mirar y una explicación para la persona. Después viene la decisión, y el informe sale de tres maneras: en la app de la persona, como presentación para la consulta y en PDF, más un recap en imágenes que la persona guarda o comparte. Los gráficos quedan como los vio el autor: si después se corrige un registro, el informe registrado no cambia.
+
 ![Figura 9: Los seis resultados de una revisión y lo que cada uno hace con el plan](pendiente)
 
 BE no diagnostica ni califica, y no decide por el profesional: muestra qué se indicó, qué se registró y la diferencia, y la interpretación queda en sus manos. Tampoco es un mercado de profesionales ni reemplaza una historia clínica.
@@ -152,13 +154,13 @@ BE no diagnostica ni califica, y no decide por el profesional: muestra qué se i
 
 1. **Habilita** (Administración): Habilita al profesional en un área, con un fundamento que queda registrado.
 2. **Invita** (Profesional): Con un link, un QR o un código de un solo uso.
-3. **Acepta y autoriza** (Persona): El vínculo y el permiso del área, dos actos distintos; en una sola pantalla, con todo marcado y retirable, decide qué comparte.
+3. **Acepta y autoriza** (Persona): Acepta el vínculo con un toque y enseguida ve todos los permisos juntos; cada uno dice qué pasa sin él, las fotos van sin marcar y todo se puede retirar.
 4. **Pide información** (Profesional): Un formulario de inicio; la persona elige quién ve sus hábitos.
 5. **Evalúa y planifica** (Profesional): La evaluación, el objetivo y el plan, en un borrador que se guarda solo.
 6. **Activa** (Profesional): «Revisar y activar…»: la versión queda fija y la persona recibe el aviso.
 7. **Registra** (Persona): Ve lo de hoy y registra comidas y sesiones.
-8. **Revisa y decide** (Profesional): Compara lo indicado con lo registrado y deja la decisión escrita.
-9. **Ve su evolución** (Persona): Tomas, revisiones y diferencias escritas, sin calificaciones.
+8. **Revisa y decide** (Profesional): Compara lo indicado con lo registrado, arma el informe con sus hallazgos y deja la decisión escrita.
+9. **Ve su evolución** (Persona): El informe de cada revisión, sus tomas y las diferencias escritas, sin calificaciones; guarda o comparte su recap.
 10. **Retira un permiso** (Persona): Cuando quiera: corta hacia adelante y lo registrado se conserva.
 
 *Figura 10: El recorrido entre Administración, un profesional y una persona, de punta a punta.*
@@ -188,9 +190,9 @@ La persona usa una app para Android, hecha con React Native y Expo. Los profesio
 
 - **Contraseñas y tráfico.** Las contraseñas se guardan con un hash (bcrypt), nunca en claro, y todo viaja por HTTPS.
 
-- **Sesiones revocables.** El servidor puede cerrar una sesión cuando quiera. El website usa una cookie protegida que rota; la app, el almacenamiento seguro del teléfono.
+- **Sesiones revocables.** El servidor puede cerrar una sesión cuando quiera. El website usa una cookie protegida que rota; la app guarda su sesión en el almacenamiento seguro del teléfono, la renueva sola mientras se usa y pide entrar de nuevo después de 7 días sin abrirla.
 
-- **Lo mínimo hacia afuera.** Los avisos no llevan datos de salud, las fotos pierden sus metadatos y el registro de la API no imprime datos sensibles.
+- **Lo mínimo hacia afuera.** Los avisos no llevan datos de salud, las fotos pierden sus metadatos y no pasan por ningún modelo, y el registro de la API no imprime datos sensibles.
 
 *Figura 12: Cómo se protege cada operación.*
 
@@ -210,7 +212,7 @@ Hoy las áreas son Nutrición, Entrenamiento y Antropometría, lo más físico y
 - **«Ver como la persona».** Desde el editor, ver el plan en preparación tal como lo va a ver la persona en su teléfono, antes de activarlo.
 - **El RPE de la sesión para otros deportes.** Registrar una actividad que no está en el plan (correr, nadar, un partido) con su duración y el esfuerzo percibido de la sesión, para sumarla a la historia del entrenamiento.
 
-Cuanto más se usa BE, más historia hay para leer. Hoy el límite es cuántos datos puede interpretar un profesional. A futuro, con el consentimiento de las personas y sobre datos agregados, el análisis de grandes volúmenes y herramientas de inteligencia artificial supervisadas por el profesional podrían encontrar patrones que hoy no se ven: qué cambios funcionan mejor, para qué personas y en qué contexto. Es una línea de investigación, no una función de BE: hoy ningún dato de salud pasa por un modelo, y cualquier paso en esa dirección necesita su validación y su encuadre legal.
+Cuanto más se usa BE, más historia hay para leer. Hoy el límite es cuántos datos puede interpretar un profesional. A futuro, con el consentimiento de las personas y sobre datos agregados, el análisis de grandes cantidades de datos y herramientas de inteligencia artificial supervisadas por el profesional podrían encontrar patrones que hoy no se ven: qué cambios funcionan mejor, para qué personas y en qué contexto. Es una línea de investigación, no una función de BE: hoy ningún dato de salud pasa por un modelo, y cualquier paso en esa dirección necesita su validación y su encuadre legal.
 
 > **La idea de fondo.** Cuanto más se usa, **mejor se entiende a la persona**: la historia crece y cada decisión tiene más contexto.
 

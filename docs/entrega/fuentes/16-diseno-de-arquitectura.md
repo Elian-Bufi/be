@@ -6,12 +6,12 @@
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
-**Fecha:** Noviembre de 2026
+**Fecha:** Diciembre de 2026
 
 > **Resumen.** Una app Android y un website hablan con una sola API, un monolito modular en NestJS sobre PostgreSQL, desplegada en Render. La app se firma fuera de la nube. De lo general a lo particular: contexto, contenedores, despliegue y el recorrido de una escritura.
 
 **Entregable:** 16 · Diseño de arquitectura  
-**Fecha:** Noviembre de 2026  
+**Fecha:** Diciembre de 2026  
 **Lo acompaña:** El detalle de cada pieza está en los entregables 14 (datos), 15 (clases) y 17 (componentes).
 
 # Resumen
@@ -21,8 +21,8 @@
 BE son tres aplicaciones que comparten un solo servidor: la app de la persona, el website del profesional y de Administración, y la API, que es la única que toca la base de datos. Importa porque BE guarda datos de salud: cada escritura tiene que pasar por el mismo control de permiso y dejar la misma auditoría, sin excepciones, y eso es más fácil de garantizar con una sola puerta.
 
 - **3** aplicaciones: app, website y API
-- **34** módulos: de un monolito modular
-- **335** operaciones: en la especificación OpenAPI
+- **39** módulos: de un monolito modular
+- **401** operaciones: en la especificación OpenAPI
 - **1** nube: Render, región Frankfurt
 
 *Fuente: El repositorio: apps/api/src (módulos y controladores), docs/api/openapi.json y prisma/schema.prisma.*
@@ -98,11 +98,11 @@ Hacia afuera, BE manda lo mínimo. Ningún servicio externo recibe datos de salu
 
 | Pieza | Tecnología | Qué hace |
 | --- | --- | --- |
-| App de la persona | Android · React Native y Expo | Cinco pestañas: Inicio, Nutrición, Entrenamiento, Evolución y Perfil. Guarda la sesión en el almacenamiento seguro del teléfono. |
+| App de la persona | Android · React Native y Expo | Cinco pestañas: Inicio, Nutrición, Entrenamiento, Evolución y Perfil. Guarda la sesión en el almacenamiento seguro del teléfono y la renueva sola mientras se usa. |
 | Website | Next.js · exportación estática | Escritorio del profesional y Administración. No tiene servidor propio: es un sitio estático que pide todo a la API. |
-| API | NestJS · TypeScript | Monolito modular de 34 módulos. Autoriza cada operación, aplica las reglas de cada área y audita en la misma transacción. |
-| Base de datos | PostgreSQL 16 · Prisma | 163 tablas. Además de guardar, rechaza por sí misma las escrituras que romperían la historia. |
-| Recordatorios | Tarea programada | Tres veces por día le pide a la API que envíe los recordatorios del día. |
+| API | NestJS · TypeScript | Monolito modular de 39 módulos. Autoriza cada operación, aplica las reglas de cada área y audita en la misma transacción. |
+| Base de datos | PostgreSQL 16 · Prisma | 184 tablas. Además de guardar, rechaza por sí misma las escrituras que romperían la historia. |
+| Recordatorios | Tarea programada | Tres veces por día le pide a la API que envíe los recordatorios del día; en la misma pasada, la API borra lo que quedó suelto, como las fotos de chequeo que ningún chequeo usa (a las 24 horas). |
 | @be/domain | Paquete TypeScript | Contratos de cada operación, textos y reglas puras. Lo compilan la app, el website y la API; de él sale la especificación OpenAPI. |
 
 ```mermaid
@@ -116,19 +116,19 @@ flowchart LR
 Contratos, textos y reglas puras. De acá sale la especificación OpenAPI`"]
     APP["`**App de la persona**
 [Android · React Native y Expo]
-Inicio, Nutrición, Entrenamiento, Evolución y Perfil. Guarda la sesión en el almacenamiento seguro`"]
+Inicio, Nutrición, Entrenamiento, Evolución y Perfil. Guarda y renueva la sesión en el almacenamiento seguro`"]
     WEB["`**Website**
 [Next.js · exportación estática]
 Escritorio del profesional y Administración. Reanuda la sesión con una cookie httpOnly`"]
     REC["`**Recordatorios**
 [tarea programada]
-Tres veces por día pide a la API los recordatorios del día`"]
+Tres veces por día pide a la API los recordatorios del día y el barrido de las fotos sin usar`"]
     API["`**API**
 [NestJS · TypeScript · monolito modular]
-34 módulos por dominio. Autoriza cada operación, aplica las reglas y audita en la misma transacción`"]
+39 módulos por dominio. Autoriza cada operación, aplica las reglas y audita en la misma transacción`"]
     DB["`**Base de datos**
 [PostgreSQL 16 · Prisma]
-163 tablas, 102 migraciones. Rechaza por sí misma lo que rompería la historia`"]
+184 tablas, 131 migraciones. Rechaza por sí misma lo que rompería la historia`"]
   end
   EXP["`**Expo Push**`"]
   OFF["`**Open Food Facts · USDA · wger**`"]
@@ -317,7 +317,7 @@ Después de confirmar, el aviso al teléfono sale por Expo Push, lo mejor posibl
 
 > **La idea clave.** El monolito modular no es un atajo: es lo que permite que **una operación entre áreas sea atómica** sin coordinar servicios. Se puede separar en servicios si cambian el equipo, la escala o esa necesidad.
 
-## 5.1 Diez decisiones, con su costo
+## 5.1 Catorce decisiones, con su costo
 
 **Tabla 2.** Las decisiones de arquitectura de BE, por qué se tomaron y lo que cuestan.
 
@@ -333,13 +333,17 @@ Después de confirmar, el aviso al teléfono sale por Expo Push, lo mejor posibl
 | La misma función en todos lados | Las cuentas son del dominio compartido: el cálculo del objetivo da lo mismo en el website y en el servidor, que lo rehace al guardar; la conversión entre RIR y RPE y las cuentas de Kerr, también. Lo guardado es siempre una sola medida (el RIR), así que cambiar la notación nunca reescribe la historia. | Cada regla nueva se escribe en el paquete compartido y se publica con las tres piezas. |
 | El mismo 404 para lo ajeno | Un dato que no corresponde responde igual que uno que no existe: ni siquiera se filtra que existe. | Por la respuesta no se distingue un dato ajeno de uno inexistente; lo dice la auditoría. |
 | Capacidad declarada del cliente | Un campo nuevo del plan sale solo para la app que declara conocerlo, así la app instalada nunca recibe algo que no sabe mostrar. | Cada campo nuevo pide su declaración y su filtro en la API. |
+| Interruptores por profesional | Lo más delicado (el informe de la revisión y las fotos de chequeo) se prende por entorno y, si hace falta, solo para ciertos profesionales. Apagado, la función responde como si no existiera, y lo que ya se registró se sigue leyendo. | Cada función con interruptor se prueba prendida y apagada, y alguien decide cuándo prenderla. |
+| Sesión renovable de la app | La app renueva su sesión sola mientras se usa, con un secreto que rota en cada renovación y vive en el almacenamiento seguro del teléfono; pide entrar de nuevo recién después de 7 días sin usarla y nunca corta un entrenamiento. Si un secreto ya reemplazado reaparece, es una copia y se revoca la sesión entera. | Una fila más por renovación y reglas para el mismo teléfono con dos pedidos a la vez. |
+| Rutas de fotos que no son al portador | Las fotos del cuerpo no salen por una ruta que sirva a quien la tenga. La que se le da al profesional es opaca, dice quién la pidió y de quién es la foto, y al servirla se vuelve a decidir el acceso: retirar el permiso corta la próxima entrega aunque la ruta no haya vencido. | Cada foto que mira un profesional pide su sesión y una decisión de acceso, y queda en la auditoría. |
+| Instantánea de los gráficos del informe | Con cada versión del informe se guarda lo que mostraban sus gráficos al registrarlo, no solo cómo se armaron. Un informe que no se modifica muestra siempre lo que vio su autor, y las salidas lo dibujan al instante. | Se guardan series dentro del informe, con topes de tamaño, y una versión nueva reemplaza la instantánea o conserva la anterior. |
 
 ## 5.2 Lo que está resuelto y lo que no
 
-> **Seguridad y privacidad.** - **Sesiones revocables.** El servidor puede cerrar una sesión en cualquier momento; el website la reanuda con una cookie httpOnly y la app la guarda en el almacenamiento seguro.
+> **Seguridad y privacidad.** - **Sesiones revocables.** El servidor puede cerrar una sesión en cualquier momento; el website la reanuda con una cookie httpOnly y la app la guarda en el almacenamiento seguro y la renueva sola, con un secreto que rota.
 > - **Autorización en un solo lugar,** con la misma regla para la app y el website.
 > - **Segundo factor** obligatorio para Administración, que decide quién opera en BE. El profesional entra con su contraseña o con Google, con el límite de intentos y sesiones que vencen: es una decisión para no sumarle fricción mientras el código por correo no está.
-> - **Datos mínimos hacia afuera:** los avisos no llevan datos de salud y las imágenes pierden sus metadatos.
+> - **Datos mínimos hacia afuera:** los avisos no llevan datos de salud y las imágenes pierden sus metadatos. Las fotos del cuerpo no pasan por ningún modelo ni servicio de análisis: se guardan, se muestran y se borran.
 
 > **Consistencia y fallas.** - **Concurrencia optimista.** Cada escritura declara la versión que leyó; si otro la cambió antes, hay un conflicto que el cliente muestra.
 > - **Escrituras repetibles** con la clave de idempotencia.

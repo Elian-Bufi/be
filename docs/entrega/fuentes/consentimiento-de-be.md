@@ -6,12 +6,12 @@
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
-**Fecha:** 19 de noviembre de 2026
-**Versión:** Borrador 1
+**Fecha:** 14 de diciembre de 2026
+**Versión:** Borrador 2
 
 > **Resumen.** BE ya trata datos de salud de personas reales en su etapa de prueba, pero los textos que muestra la app son de demostración. Este consentimiento cubre esa etapa con lo que pide la Ley 25.326 (arts. 5, 6, 7 y 14 a 16) y dice solo lo que el sistema hace de verdad. Lo que falta decidir está marcado [A COMPLETAR], y lo dudoso, [A CONFIRMAR CON ABOGADO].
 
-**Versión:** Borrador 1 · 19 de noviembre de 2026
+**Versión:** Borrador 2 · 14 de diciembre de 2026 (suma las fotos de chequeo)
 
 # Antes de usarlo
 
@@ -58,7 +58,7 @@
 
 > **La idea clave.** Tres decisiones separadas: **leíste la información**, **aceptás que BE trate tus datos de salud** y, si querés, **aceptás los servicios de EE. UU.** para entrar con Google y recibir avisos. Ninguna casilla viene marcada.
 
-**Consentimiento informado para usar BE · Versión 2026-11-a · Vigente desde [A COMPLETAR: fecha de publicación]**
+**Consentimiento informado para usar BE · Versión 2026-12-a · Vigente desde [A COMPLETAR: fecha de publicación]**
 
 Este texto te explica qué datos tuyos guarda BE, para qué, quién los ve, dónde están y cómo podés retirarlos. Leelo con tiempo: al final hay tres casillas, y cada una es una decisión distinta. Si algo no se entiende, preguntá antes de aceptar.
 
@@ -87,12 +87,13 @@ Para BE, **todo lo que registrás sobre tu cuerpo, tu alimentación y tu entrena
 | Tu cuenta | Tu nombre, tu correo, tu contraseña (guardada solo cifrada, nunca legible), tu declaración de que tenés 18 años o más y, si entrás con Google, el identificador de tu cuenta de Google | Vos |
 | Entrenamiento | Tus planes, tus sesiones, las series, las cargas y los tiempos que registrás, tu agenda y lo que anotás «Antes de entrenar» (por ejemplo, una molestia) | Vos y tu profesional de entrenamiento |
 | Nutrición | Tu plan de alimentación, tus comidas registradas, las recetas, los alimentos que cargás y **las fotos de tus comidas**, si decidís subirlas | Vos y tu profesional de nutrición |
-| Antropometría | Tu peso, tus medidas, tus pliegues y la composición corporal calculada, con su método y su fecha | Tu profesional de antropometría y vos |
+| Antropometría | Tu peso, tus medidas, tus pliegues y la composición corporal calculada, con su método y su fecha; y **tus fotos de chequeo** (de frente, de perfil y de espalda), si decidís sacarlas | Tu profesional de antropometría y vos |
 | Formularios de salud | Tus respuestas a los formularios de tus profesionales: hábitos (sueño, movimiento, estrés), medicación, condiciones de salud, embarazo y lo que cada profesional pregunte | Vos |
 | Notas de tus profesionales | Las notas que tus profesionales escriben sobre tu seguimiento. Algunas las ves vos; otras son **notas internas** del profesional, que no se comparten con nadie | Tus profesionales |
 | Uso técnico | La fecha, la hora, la dirección IP y el dispositivo desde el que hacés cada acto importante (aceptar un texto, dar o retirar un permiso), y el registro de quién abrió tus datos | El sistema |
 
 - **Las fotos de tus comidas son opcionales.** Al recibirlas, BE les quita la ubicación y el modelo del teléfono. No se publican: cada vez que alguien las abre, BE da un acceso que vence en 15 minutos y registra quién la abrió. BE no calcula nada a partir de la foto ni la envía a servicios de inteligencia artificial.
+- **Las fotos de chequeo son opcionales, y son lo más sensible que guarda BE:** imágenes de tu cuerpo. Reciben el mismo cuidado que las de tus comidas (sin ubicación ni modelo del teléfono, acceso que vence en 15 minutos y registro de quién la abrió) y, además, **un permiso propio**: las ves vos y, solo si se las compartís, el profesional que elijas, uno por uno. Ese permiso nunca viene marcado. **Nunca van en avisos ni en el correo**, y BE no mide nada en ellas.
 - **No pedimos tu fecha de nacimiento, tu documento ni tu ubicación.**
 
 ## 1.4 Para qué los usamos, y para qué no
@@ -127,6 +128,7 @@ Para BE, **todo lo que registrás sobre tu cuerpo, tu alimentación y tu entrena
 | Los proveedores técnicos (1.6) | Guardan o transmiten los datos para que BE funcione, sin poder usarlos para otra cosa |
 
 - **Las notas internas de tus profesionales nunca se comparten** con otros profesionales.
+- **Tus fotos de chequeo las ve un profesional solo si se las compartís**, con su interruptor propio en «Quién ve qué»; las de tus comidas, igual, con tu profesional de nutrición. Si las usa en una revisión y después las borrás o dejás de compartirlas, en esa revisión queda «foto retirada».
 - **Cada vez que un profesional abre lo que le compartiste de otra área, queda registrado**, y lo ves vos.
 - **Quien ve tu plan de otra área no lo puede cambiar.**
 - **Cada profesional es responsable** de lo que hace con tus datos en su práctica, con deber de secreto, y no puede sacarlos de BE para otros fines.
@@ -148,8 +150,8 @@ Para BE, **todo lo que registrás sobre tu cuerpo, tu alimentación y tu entrena
 ## 1.7 Cuánto tiempo se guardan y cómo se borran
 
 - **Mientras tu cuenta esté abierta**, guardamos tus datos para que tengas tu historia.
-- **Podés borrar cada foto de comida** cuando quieras: se borra la imagen y queda la constancia de que existió.
-- **Al cerrar tu cuenta** (en la app o la web, «Cerrar mi cuenta»): se cortan tus vínculos, tus profesionales dejan de ver tus datos, se retiran todos los permisos que diste y se suprime tu contraseña. Se conserva solo la **constancia de lo que aceptaste y retiraste**, por el plazo legal. **[A COMPLETAR: los plazos concretos de conservación de la constancia y de las copias de respaldo.]**
+- **Podés borrar cada foto de comida y cada foto de chequeo** cuando quieras: se borra la imagen de verdad, no se puede recuperar, y queda la constancia de que existió.
+- **Al cerrar tu cuenta** (en la app o la web, «Cerrar mi cuenta»): se cortan tus vínculos, tus profesionales dejan de ver tus datos, se retiran todos los permisos que diste, se borran tus fotos de chequeo y se suprime tu contraseña. Se conserva solo la **constancia de lo que aceptaste y retiraste**, por el plazo legal. **[A COMPLETAR: los plazos concretos de conservación de la constancia y de las copias de respaldo.]**
 - **Al terminar la etapa de prueba**, te vamos a avisar con **[A COMPLETAR: días]** de anticipación y vas a poder descargar lo tuyo; después, **[A COMPLETAR: si se suprimen los datos o se pasan a la versión siguiente con un consentimiento nuevo]**.
 - **Antes de cerrar o de pedir la supresión, podés descargar lo tuyo** desde «Tus datos».
 
@@ -166,7 +168,7 @@ Los datos viajan cifrados entre tu teléfono y los servidores; la base de datos 
 | **Acceso:** saber qué datos tuyos hay, de dónde salen y para qué se usan | «Tus datos» en la app (Perfil) o en la web (Cuenta): descargás todo; o pedilo por correo | **10 días corridos**. Gratis cada 6 meses, o antes si tenés un interés legítimo |
 | **Rectificación:** corregir o actualizar un dato | Lo tuyo lo corregís vos en la app; lo de un profesional, pedíselo a él o a BE | **5 días hábiles** |
 | **Supresión:** borrar tus datos | Borrá cada foto, cerrá tu cuenta o pedí la supresión en «Tus datos» | **5 días hábiles**, salvo lo que la ley obliga a conservar |
-| **Retirar el consentimiento** | Lo de cada profesional y lo compartido entre áreas, en «Quién ve qué»; los hábitos, en «Mis hábitos»; los datos de salud, en Cuenta → Privacidad; todo, cerrando la cuenta | **En el momento** |
+| **Retirar el consentimiento** | Lo de cada profesional, lo compartido entre áreas y tus fotos, en «Quién ve qué»; los hábitos, en «Mis hábitos»; los datos de salud, en Cuenta → Privacidad; todo, cerrando la cuenta | **En el momento** |
 
 - **Retirar el consentimiento no tiene efecto retroactivo:** corta desde ese momento. Lo que un profesional ya vio no se puede «des-ver», y lo registrado antes no se borra solo: para borrarlo, pedí la supresión.
 - **Retirarlo no tiene ninguna consecuencia en tu contra**, más allá de que esa parte del servicio deja de funcionar.
@@ -198,7 +200,7 @@ Marcá cada casilla que aceptes. **Ninguna viene marcada.** La B es independient
 
 |   | Casilla | Si no la marcás |
 | --- | --- | --- |
-| **A** | ☐ **Leí esta información** sobre el tratamiento de mis datos en BE (versión 2026-11-a). Es una constancia de que me informaron, no un consentimiento para datos de salud. | No se puede crear la cuenta |
+| **A** | ☐ **Leí esta información** sobre el tratamiento de mis datos en BE (versión 2026-12-a). Es una constancia de que me informaron, no un consentimiento para datos de salud. | No se puede crear la cuenta |
 | **B** | ☐ **Consiento en forma expresa que BE trate mis datos de salud** (los de la tabla de 1.3) para las finalidades de 1.4, y que los vean solo los profesionales que yo elija, en las áreas que yo habilite. Sé que puedo retirar este consentimiento cuando quiera, sin efecto retroactivo. | No se registran datos de salud |
 | **C** | ☐ **Acepto que, si uso el ingreso con Google o los avisos al teléfono,** los datos que dice la tabla de 1.6 vayan a Google y a Expo, en Estados Unidos, un país sin un nivel de protección adecuado según la Argentina. *(Opcional)* | Correo y contraseña, sin avisos |
 | **D** | ☐ **Acepto que se usen datos míos disociados**, sin que se me pueda identificar, en el trabajo final de la carrera. *(Opcional)* | No se usan para la tesis |
@@ -219,7 +221,7 @@ Marcá cada casilla que aceptes. **Ninguna viene marcada.** La B es independient
 
 > **Para copiar y mandar (completá lo marcado).** Hola, [nombre]. Te escribo por BE, la app que estás usando con [profesional o «conmigo»].
 >
-> Antes de seguir, necesito tu consentimiento para guardar tus datos, porque lo que registrás (comidas, fotos de comidas, entrenamientos, medidas y formularios) son **datos de salud**. Está todo explicado acá, en lenguaje simple: **[A COMPLETAR: enlace al texto completo]** (versión 2026-11-a).
+> Antes de seguir, necesito tu consentimiento para guardar tus datos, porque lo que registrás (comidas, fotos de comidas, entrenamientos, medidas, fotos de chequeo y formularios) son **datos de salud**. Está todo explicado acá, en lenguaje simple: **[A COMPLETAR: enlace al texto completo]** (versión 2026-12-a).
 >
 > En corto:
 >
@@ -229,7 +231,7 @@ Marcá cada casilla que aceptes. **Ninguna viene marcada.** La B es independient
 > - Podés pedir ver, corregir o borrar tus datos, y cerrar tu cuenta.
 > - BE está en prueba, es parte de mi tesis, no cuesta nada y no reemplaza a un profesional.
 >
-> Si estás de acuerdo, respondeme con este texto: «Leí el consentimiento de BE versión 2026-11-a. Acepto A y B. [C: acepto / no acepto]. [D: acepto / no acepto].»
+> Si estás de acuerdo, respondeme con este texto: «Leí el consentimiento de BE versión 2026-12-a. Acepto A y B. [C: acepto / no acepto]. [D: acepto / no acepto].»
 >
 > Si tenés dudas, preguntame antes de responder. Gracias.
 
@@ -249,13 +251,13 @@ Marcá cada casilla que aceptes. **Ninguna viene marcada.** La B es independient
 
 ## 3.1 La hoja
 
-**CONSENTIMIENTO INFORMADO PARA USAR BE · Versión 2026-11-a · Hoja 1 de 2: la información**
+**CONSENTIMIENTO INFORMADO PARA USAR BE · Versión 2026-12-a · Hoja 1 de 2: la información**
 
 **Responsable:** Elián Bufi · CUIT [A COMPLETAR] · Domicilio [A COMPLETAR] · Contacto de privacidad [A COMPLETAR]
 
 **Qué es BE.** Una plataforma de seguimiento de entrenamiento, alimentación y medidas corporales, con app para Android y web, para trabajar con los profesionales que elijo. **No reemplaza la consulta con un profesional matriculado**, no diagnostica ni trata y no es historia clínica. Está en **etapa de prueba**, como parte del trabajo final de Elián Bufi (Analista de Sistemas, Escuela Da Vinci), **sin costo**.
 
-**Qué datos.** Cuenta (nombre, correo, contraseña cifrada, declaración de mayoría de edad); entrenamiento; nutrición, con **fotos de comidas** si las subo; antropometría (peso, medidas, pliegues, composición); formularios de salud (hábitos, medicación, condiciones, embarazo); notas de mis profesionales; y el registro técnico de cada acto (fecha, hora, IP y dispositivo). Todos son **datos de salud**.
+**Qué datos.** Cuenta (nombre, correo, contraseña cifrada, declaración de mayoría de edad); entrenamiento; nutrición, con **fotos de comidas** si las subo; antropometría (peso, medidas, pliegues, composición), con **fotos de chequeo** si las saco, que un profesional ve solo si se las comparto; formularios de salud (hábitos, medicación, condiciones, embarazo); notas de mis profesionales; y el registro técnico de cada acto (fecha, hora, IP y dispositivo). Todos son **datos de salud**.
 
 **Para qué.** Prestarme el servicio, que mis profesionales me acompañen, guardar la constancia de lo que acepto o retiro, cuidar la seguridad y medir en forma agregada si BE funciona. **No se venden, no se usan para publicidad** ni para entrenar inteligencia artificial.
 
@@ -269,7 +271,7 @@ Marcá cada casilla que aceptes. **Ninguna viene marcada.** La B es independient
 
 El texto completo está en [A COMPLETAR: enlace]. Recibí una copia de esta hoja.
 
-**CONSENTIMIENTO INFORMADO PARA USAR BE · Versión 2026-11-a · Hoja 2 de 2: mi decisión**
+**CONSENTIMIENTO INFORMADO PARA USAR BE · Versión 2026-12-a · Hoja 2 de 2: mi decisión**
 
 Leí la hoja 1 y el texto completo, y me explicaron lo que no entendí. Cada casilla es una decisión distinta; ninguna es obligatoria salvo la A para tener una cuenta, y sin la B no se registran mis datos de salud.
 
@@ -299,7 +301,7 @@ Leí la hoja 1 y el texto completo, y me explicaron lo que no entendí. Cada cas
 
 ## 4.1 Lo que el texto promete y dónde está en BE
 
-**Tabla 8.** Las promesas del texto y la pieza de BE que las cumple (repositorio, rama principal al 19/11/2026).
+**Tabla 8.** Las promesas del texto y la pieza de BE que las cumple (repositorio, rama principal al 19/11/2026; las fotos de chequeo, al 14/12/2026).
 
 | Lo que dice el texto | Qué hace BE | Dónde |
 | --- | --- | --- |
@@ -308,6 +310,7 @@ Leí la hoja 1 y el texto completo, y me explicaron lo que no entendí. Cada cas
 | Retirar desde «Quién ve qué», en el momento y sin borrar lo anterior | Un interruptor por cosa; retirar emite una versión de revocación y corta desde ese momento | «Quién ve qué»; textos de lo compartido |
 | Los datos de salud, con un consentimiento separado y revocable | El consentimiento A3, aparte de los términos, revocable en Privacidad | `DATOS_SALUD_BE` |
 | Fotos de comidas: privadas, acceso de 15 minutos, sin ubicación, borrables | Así lo hacen el medio y su acceso firmado | `EVIDENCIA_VISUAL` |
+| Fotos de chequeo: un permiso propio por profesional, nunca marcado; nunca en avisos ni en el correo; borrarlas es de verdad y deja «foto retirada» | El permiso de las fotos, aparte de los demás; el mismo medio y acceso firmado; el borrado suprime los archivos (DL-235) | Fotos de chequeo; «Quién ve qué» |
 | Al cerrar la cuenta se retiran todos los permisos | El cierre retira hábitos, resúmenes e historia anterior y termina los vínculos | Servicio de cierre de cuenta |
 | Descargar lo tuyo y pedir derechos con plazo | «Tus datos»: exportación y pedidos de derechos que Administración resuelve | Módulo de derechos |
 | La constancia guarda versión, huella, fecha, cuenta, IP y dispositivo | Cada acto y cada versión de consentimiento guarda esos campos, encadenados y sin poder modificarse | `ActoRegistrable` y `VersionDeConsentimiento` |

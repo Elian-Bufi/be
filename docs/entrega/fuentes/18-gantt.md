@@ -6,12 +6,12 @@
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
-**Fecha:** Noviembre de 2026
+**Fecha:** Diciembre de 2026
 
 > **Resumen.** Ocho etapas, de junio a diciembre de 2026. Primero la especificación completa; después el núcleo, en diez días; dos vueltas de ampliación, una de consolidación, el cierre y la defensa.
 
 **Entregable:** 18 · Gantt  
-**Fecha:** Noviembre de 2026
+**Fecha:** Diciembre de 2026
 
 # Resumen
 
@@ -23,6 +23,7 @@ El proyecto se planificó en ocho etapas. La especificación completa se escribi
 - **2 meses** de especificación: Antes de la primera línea de código.
 - **10 días** para el núcleo: Del 16 al 25 de septiembre.
 - **25/11** entrega al tutor: Antes de la mesa examinadora.
+- **18/12** la defensa: Ante la mesa examinadora.
 
 ![Figura 1: Los hitos del proyecto](pendiente)
 
@@ -45,9 +46,9 @@ El proyecto se planificó en ocho etapas. La especificación completa se escribi
 > - 25/11
 > - Entrega al tutor
 > - Los entregables y el documento de tesis.
-> - 9–22/12
+> - 18/12
 > - Mesa examinadora
-> - La fecha exacta la fija la escuela.
+> - La defensa ante el tribunal.
 
 # 1. El diagrama de Gantt
 
@@ -71,7 +72,7 @@ gantt
   section 1 · Idea
   Propuesta y prototipo :t1, 2026-06-11, 2026-07-17
   section 2 · Especificación
-  Visión, alcance, negocio, requisitos, casos de uso, dominio, arquitectura, seguridad, contratos de la API y plan de pruebas :t2, 2026-07-18, 2026-09-15
+  La especificación completa :t2, 2026-07-18, 2026-09-15
   section 3 · Núcleo
   Identidad, cuenta y acceso :t3, 2026-09-16, 2026-09-19
   Vínculo, consentimiento y permisos :t4, 2026-09-19, 2026-09-20
@@ -96,9 +97,12 @@ gantt
   Evaluación inicial, Kerr, RPE y Recetario de BE :t19, 2026-11-20, 2026-11-22
   Pruebas finales, manuales y video :t20, 2026-11-20, 2026-11-25
   section 8 · Defensa
-  Correcciones del tutor :t21, 2026-11-26, 2026-12-08
-  Ensayo de la defensa :t22, 2026-12-01, 2026-12-08
-  Mesa examinadora :t23, 2026-12-09, 2026-12-22
+  Correcciones del tutor y simulacro :t21, 2026-11-26, 2026-12-06
+  Informe de revisión, fotos de chequeo y permisos juntos :t22, 2026-12-07, 2026-12-13
+  Sesiones y series en la app :t23, 2026-12-07, 2026-12-13
+  Recetas al planificar, hoja del plan y toma por método :t24, 2026-12-09, 2026-12-13
+  Ensayo de la defensa :t25, 2026-12-14, 2026-12-17
+  Mesa examinadora :milestone, t26, 2026-12-18, 0d
 ```
 
 *Figura 3: El diagrama de Gantt de BE, de junio a diciembre de 2026, por semanas. Responsable de todas las tareas: Elián Gastón Bufi.*
@@ -131,6 +135,9 @@ gantt
 | 7 · Cierre | «Patrones», el calculador del objetivo y la muestra del tutor | 19/11 | 20/11 | 2 | Gráficos comparativos | Los enfoques, el objetivo calculado con una toma y la muestra para probar BE |
 | 7 · Cierre | Evaluación inicial, Kerr, RPE y Recetario de BE | 20/11 | 22/11 | 3 | Planificación de Entrenamiento y Nutrición | La evaluación en tres bloques, los métodos elegidos antes de medir, el RPE y el Recetario de BE |
 | 7 · Cierre | Pruebas finales, manuales y video | 20/11 | 25/11 | 6 | Gráficos e historia anterior | La medición de los casos de prueba, los manuales con capturas reales y el video |
-| 8 · Defensa | Correcciones del tutor | 26/11 | 8/12 | 13 | Entrega al tutor | La devolución del tutor, atendida |
-| 8 · Defensa | Ensayo de la defensa | 1/12 | 8/12 | 8 | Correcciones | La presentación y la demostración, ensayadas |
-| 8 · Defensa | Mesa examinadora | 9/12 | 22/12 | — | Correcciones | La defensa ante el tribunal (fecha que fija la escuela) |
+| 8 · Defensa | Correcciones del tutor y simulacro | 26/11 | 6/12 | 11 | Entrega al tutor | La devolución del tutor, atendida, y el simulacro de la defensa del 4/12 |
+| 8 · Defensa | Informe de revisión, fotos de chequeo y permisos juntos | 7/12 | 13/12 | 7 | Correcciones | La revisión armada como informe, con sus salidas y el recap; las fotos de chequeo con su permiso; todos los permisos juntos al aceptar |
+| 8 · Defensa | Sesiones y series en la app | 7/12 | 13/12 | 7 | Correcciones | La sesión que se renueva sola, «¿Cuántas hiciste?», el tope de 12 horas y el cardio con su duración |
+| 8 · Defensa | Recetas al planificar, hoja del plan y toma por método | 9/12 | 13/12 | 5 | Correcciones | Los filtros y el tipo de comida de las recetas, la hoja del plan con fotos y la toma que dice qué falta para cada método |
+| 8 · Defensa | Ensayo de la defensa | 14/12 | 17/12 | 4 | Las tres anteriores | La presentación y la demostración, ensayadas sobre el sistema cerrado |
+| 8 · Defensa | Mesa examinadora | 18/12 | 18/12 | 1 | Ensayo | La defensa ante el tribunal |

@@ -4,7 +4,7 @@
 
 Project BE {
   database_type: 'PostgreSQL'
-  Note: 'Modelo de datos de BE: 163 tablas, 326 claves foráneas y 108 conjuntos de valores, en 13 módulos. Ninguna clave foránea borra en cascada: todas son restrict.'
+  Note: 'Modelo de datos de BE: 184 tablas, 364 claves foráneas y 121 conjuntos de valores, en 13 módulos. Ninguna clave foránea borra en cascada: todas son restrict.'
 }
 
 // ─── Identidad y acceso ───────────────────────────────────────────────────────────────────────────
@@ -35,6 +35,8 @@ Table version_de_perfil_propio [headercolor: #2F5D8A] {
   perfil_propio_id uuid [not null, note: 'El perfil propio.']
   numero integer [not null, note: 'Número correlativo dentro de su serie; la fila vigente es la de mayor número.']
   nombre_visible text [note: 'El nombre visible de la persona, que se pide al crear la cuenta.']
+  sexo SexoParaLosCalculos [note: 'el que usan las fórmulas de energía y de composición corporal. NULL: la persona todavía no lo dijo; NO_INDICA: prefirió no decirlo (el profesional lo elige en cada cálculo, como antes).']
+  telefono text [note: 'el celular, solo dígitos y con el código de país (E.164 sin el «+»: 5491155550000). Dato C3 (08 §4): lo ve el profesional con un vínculo activo, para escribirle; nunca va a los logs, a los avisos ni a los correos.']
   procedencia jsonb [not null, note: 'De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo.']
   momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
 
@@ -224,6 +226,36 @@ Table capacidad_de_cliente_declarada [headercolor: #2F5D8A] {
   }
 
   Note: 'Qué capacidades declaró la versión de la app que usó una cuenta, para saber qué funciones puede ofrecerle.'
+}
+
+Table renovacion_de_sesion [headercolor: #2F5D8A] {
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Identificador único de la fila.']
+  sesion_id uuid [not null, note: 'La sesión.']
+  predecesora_id uuid [unique, note: 'La renovación que esta reemplaza; NULL en la primera, la del inicio de sesión.']
+  huella text [not null, unique, note: 'Huella SHA-256, en hexadecimal, del secreto que guarda el teléfono; el secreto en sí no se guarda.']
+  momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
+  acceso_hasta timestamptz(3) [not null, note: 'Hasta cuándo vale el token de acceso que dio esta renovación: 12 h, sin pasar el tope absoluto de la sesión.']
+  renovable_hasta timestamptz(3) [not null, note: 'Hasta cuándo se puede presentar este secreto: 7 días sin usar la app, sin pasar el tope absoluto.']
+
+  indexes {
+    sesion_id
+  }
+
+  Note: 'La renovación de una sesión de la app. Cada renovación agrega una fila con la huella del secreto nuevo, que reemplaza al anterior; la vigente es la que no tiene sucesora. El secreto no se guarda en la base (el teléfono lo conserva en su almacenamiento seguro) y la fila de la sesión no cambia: lo que da cada renovación queda acá, con su acceso y su ventana. Solo se agrega, y solo para una sesión activa, personal y de la app.'
+}
+
+Table recorrido_guiado_visto [headercolor: #2F5D8A] {
+  identidad_id uuid [note: 'La cuenta.']
+  recorrido text [note: 'El identificador del recorrido, el de la ruta (`training-plan-editor`); la API acepta solo los de @be/domain.']
+  estado EstadoDelRecorridoGuiado [not null, note: 'Si la persona lo vio o lo omitió.']
+  procedencia jsonb [not null, note: 'De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo.']
+  momento_de_actualizacion timestamptz(3) [not null, default: `now()`, note: 'Última modificación de la fila.']
+
+  indexes {
+    (identidad_id, recorrido) [pk]
+  }
+
+  Note: 'Los recorridos guiados que vio u omitió cada usuario: una fila por recorrido. Es una preferencia de la pantalla, sin datos de salud, y se recuerda por usuario (no por navegador). Sin fila, no lo vio. Mutable: volver a verlo y terminarlo cambia el estado; cada cambio queda en la auditoría.'
 }
 
 // ─── Administración, derechos y auditoría ─────────────────────────────────────────────────────────
@@ -818,6 +850,44 @@ Table evento_de_vinculo [headercolor: #1F7A70] {
   Note: 'Los hechos del vínculo (solicitud, aceptación, pausa, finalización), con estado previo y posterior.'
 }
 
+Table pedido_para_ser_profesional [headercolor: #1F7A70] {
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Identificador único de la fila.']
+  identidad_id uuid [not null, note: 'La cuenta.']
+  nombre_profesional text [not null, note: 'El nombre con el que se mostraría como profesional.']
+  tipo TipoDePerfilProfesional [not null, note: 'Si es un profesional sanitario o no sanitario.']
+  matricula_numero text [note: 'Las dos o ninguna: un sanitario las lleva, un no sanitario no (CHECK).']
+  matricula_jurisdiccion text [note: 'Jurisdicción de la matrícula. Van las dos o ninguna.']
+  alcances "Alcance[]" [not null, note: 'Las áreas que pide, de una a tres y sin repetir.']
+  comentario text [note: 'Dónde trabaja, su formación o un teléfono, si quiere. Lo lee solo Administración.']
+  procedencia jsonb [not null, note: 'De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo.']
+  momento_de_ocurrencia timestamptz(3) [not null, note: 'La hora de la base al pedirlo (`momentoDeLaBase`): ordena el pedido respecto de sus resoluciones.']
+  momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
+  certificado_medio_id uuid [note: 'El certificado opcional: un archivo propio de la cuenta, disponible al pedir. Al corregir el pedido, el que se deja de usar se suprime; el pedido viejo lo sigue citando, ya sin el archivo.']
+
+  indexes {
+    (identidad_id, momento_de_ocurrencia)
+    certificado_medio_id
+  }
+
+  Note: 'Lo que una cuenta pide para entrar como profesional: el nombre profesional, el tipo, la matrícula de un sanitario, las áreas y un comentario. Es lo pedido, no lo verificado: el perfil lo crea Administración al incorporarla. Solo se agrega; cómo terminó es su resolución, otra fila. Abierto quiere decir sin resolución, y hay uno solo por cuenta.'
+}
+
+Table resolucion_de_pedido_para_ser_profesional [headercolor: #1F7A70] {
+  pedido_id uuid [pk, note: 'El pedido que resuelve; al ser la clave primaria, se resuelve una sola vez.']
+  tipo TipoDeResolucionDePedidoParaSerProfesional [not null, note: 'Cómo terminó el pedido: habilitado, no habilitado o reemplazado.']
+  actor_id uuid [not null, note: 'Quién lo resolvió: el administrador, o la propia cuenta si lo reemplazó.']
+  motivo text [note: 'Solo en NO_HABILITADO: lo que lee la cuenta (CHECK).']
+  procedencia jsonb [not null, note: 'De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo.']
+  momento_de_ocurrencia timestamptz(3) [not null, note: 'Cuándo pasó el hecho en la realidad; vacío si no se sabe.']
+  momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
+
+  indexes {
+    actor_id
+  }
+
+  Note: 'Cómo terminó un pedido, una sola vez (la clave primaria es el pedido). Habilitado: el administrador que lo incorporó, en la misma transacción que el perfil. No habilitado: el administrador y el motivo que lee la cuenta. Reemplazado: la propia cuenta, al corregirlo. Solo se agrega.'
+}
+
 // ─── Proceso de acompañamiento ────────────────────────────────────────────────────────────────────
 
 Table proceso_operativo [headercolor: #7A5C1F] {
@@ -944,6 +1014,45 @@ Table archivo_de_nota_propia [headercolor: #7A5C1F] {
   momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
 
   Note: 'El archivo de una nota propia, una sola vez y por su autor. La nota no se borra: sigue en la historia.'
+}
+
+Table borrador_de_informe_de_revision [headercolor: #7A5C1F] {
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Identificador único de la fila.']
+  profesional_id uuid [not null, note: 'El profesional.']
+  asesorado_id uuid [not null, note: 'La persona.']
+  alcance Alcance [not null, note: 'NUTRICION o ENTRENAMIENTO: el área de la revisión (Antropometría no tiene revisiones en BE; CHECK).']
+  contenido jsonb [not null, note: 'Lo que se está armando: el período, los hallazgos, el recap y la decisión. Es la configuración del informe, nunca datos de salud.']
+  version integer [not null, default: 1, note: 'Número de versión del borrador: cambia con cada guardado y evita que dos pantallas se pisen.']
+  momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
+  momento_de_actualizacion timestamptz(3) [not null, default: `now()`, note: 'Última modificación de la fila.']
+
+  indexes {
+    (profesional_id, asesorado_id, alcance) [unique]
+  }
+
+  Note: 'El borrador del informe de revisión: uno por profesional, persona y área, guardado solo mientras se escribe. Es trabajo en curso, no historia: se reescribe con su número de versión (que evita pisar un cambio ajeno) y se borra al registrar la revisión o al descartarlo. Lo registrado vive en `version_de_informe_de_revision`.'
+}
+
+Table version_de_informe_de_revision [headercolor: #7A5C1F] {
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Identificador único de la fila.']
+  revision_nutricional_id uuid [note: 'La revisión de Nutrición, si el informe es de esa área (es de una y solo una de las dos áreas: CHECK).']
+  revision_de_entrenamiento_id uuid [note: 'La revisión de Entrenamiento, si el informe es de esa área.']
+  numero integer [not null, note: 'Número correlativo dentro de su serie; la fila vigente es la de mayor número.']
+  predecesora_id uuid [unique, note: 'La fila anterior de la cadena; vacía en la primera.']
+  contenido jsonb [not null, note: 'La configuración del informe: el período, los hallazgos, los gráficos, tomas y chequeos elegidos, el recap y la decisión.']
+  evidencia_examinada jsonb [not null, note: 'La evidencia que se examinó, derivada de lo adjuntado y señalado en el informe.']
+  instantanea_de_graficos jsonb [note: 'Lo que mostraban los gráficos de esta versión al registrarla (la instantánea); vacía en las versiones anteriores a que existiera.']
+  motivo text [note: 'El motivo de la corrección: obligatorio desde la versión 2 (CHECK).']
+  autor_id uuid [not null, note: 'Quién hizo el cambio.']
+  procedencia jsonb [not null, note: 'De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo.']
+  momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
+
+  indexes {
+    (revision_nutricional_id, numero) [unique]
+    (revision_de_entrenamiento_id, numero) [unique]
+  }
+
+  Note: 'Una versión del informe de una revisión, de solo agregar. La 1 nace al registrar la revisión; corregirla suma la siguiente, que remite a la anterior con su motivo. La vigente es la de número más alto. Guarda configuración (qué gráficos, tomas, chequeos y fechas), nunca datos ni píxeles, y la evidencia examinada, que se deriva de lo adjuntado y señalado.'
 }
 
 // ─── Nutrición ────────────────────────────────────────────────────────────────────────────────────
@@ -1151,6 +1260,7 @@ Table revision_nutricional [headercolor: #3E7D32] {
   procedencia jsonb [not null, note: 'De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo.']
   momento_de_ocurrencia timestamptz(3) [note: 'Cuándo pasó el hecho en la realidad; vacío si no se sabe.']
   momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
+  graficos_adjuntos jsonb [note: 'hasta tres gráficos de la Vista general (qué gráfico, su período y la nota): configuración, no datos de salud.']
 
   indexes {
     proceso_id
@@ -1444,6 +1554,72 @@ Table decision_sobre_propuesta_al_recetario [headercolor: #8A6A12] {
   Note: 'Lo que decide Administración. Sumada, con la receta ya en el recetario; rechazada, sin ella. Solo se agrega.'
 }
 
+Table recodificacion_de_medio [headercolor: #8A6A12] {
+  medio_id uuid [pk, note: 'La imagen.']
+  tipo_anterior text [not null, note: 'El tipo de archivo que tenía antes de convertirse.']
+  bytes_anteriores integer [not null, note: 'Su tamaño en bytes antes de convertirse.']
+  ancho_anterior integer [not null, note: 'Su ancho en píxeles antes de convertirse.']
+  alto_anterior integer [not null, note: 'Su alto en píxeles antes de convertirse.']
+  sha256_anterior text [not null, note: 'La huella SHA-256 de lo que estaba guardado antes.']
+  tipo_nuevo text [not null, note: 'El tipo de archivo que quedó después de convertirse.']
+  bytes_nuevos integer [not null, note: 'Su tamaño en bytes después de convertirse.']
+  ancho_nuevo integer [not null, note: 'Su ancho en píxeles después de convertirse.']
+  alto_nuevo integer [not null, note: 'Su alto en píxeles después de convertirse.']
+  sha256_nuevo text [not null, note: 'La huella SHA-256 de lo que quedó guardado.']
+  operador text [not null, note: 'Quién corrió la conversión.']
+  procedencia jsonb [not null, note: 'De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo.']
+  momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
+  clave_del_original text [note: 'Dónde quedó el original: «original/<medio>», una fila de `original_de_medio`. Una conversión no se confirma sin él; las anteriores a esa regla quedan vacías.']
+
+  Note: 'El rastro de una imagen que pasó de JPEG a WebP: lo que estaba guardado (tipo, bytes, medidas y SHA-256) y lo que quedó, quién corrió la conversión y cuándo. Es lo único que deja reescribir los bytes de `contenido_de_medio`, una sola vez por medio (la clave es el medio) y solo con estos mismos valores (disparadores). Solo se agrega.'
+}
+
+Table original_de_medio [headercolor: #8A6A12] {
+  medio_id uuid [pk, note: 'La imagen.']
+  tipo text [not null, note: 'El tipo de archivo del original.']
+  bytes integer [not null, note: 'El tamaño del original en bytes.']
+  sha256 text [not null, note: 'La huella SHA-256 del original.']
+  contenido bytea [not null, note: 'Los bytes del original.']
+  momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
+
+  Note: 'Los bytes que estaban guardados antes de convertir una imagen, al lado, con la clave «original/<medio>»: así la conversión se puede deshacer. Entra solo si es exactamente lo de antes (la base calcula el SHA-256); no se reescribe; se borra al suprimir el medio o al deshacer, cuando sus bytes ya volvieron a su lugar (disparadores).'
+}
+
+Table reversion_de_recodificacion [headercolor: #8A6A12] {
+  medio_id uuid [pk, note: 'La imagen.']
+  operador text [not null, note: 'Quién deshizo la conversión.']
+  procedencia jsonb [not null, note: 'De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo.']
+  momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
+
+  Note: 'Deshacer una conversión: lo guardado vuelve de WebP a lo de antes, con el original que quedó al lado. Una vez por medio, de solo agregar; la base deja la vuelta solo con esta fila y comprueba al confirmar que el medio y sus bytes volvieron los dos. Un medio deshecho no se vuelve a convertir.'
+}
+
+Table disponibilidad_de_receta_del_recetario [headercolor: #8A6A12] {
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Identificador único de la fila.']
+  receta_id uuid [not null, note: 'La receta.']
+  numero integer [not null, note: 'Número correlativo dentro de su serie; la fila vigente es la de mayor número.']
+  estado DisponibilidadEnElRecetario [not null, note: 'Si la receta se ofrece o está dada de baja.']
+  motivo text [note: 'El motivo de una baja, si se escribió; una vuelta no lleva.']
+  administrador_id uuid [not null, note: 'La cuenta de Administración.']
+  procedencia jsonb [not null, note: 'De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo.']
+  momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
+
+  indexes {
+    (receta_id, numero) [unique]
+  }
+
+  Note: 'Cada baja y cada vuelta de una receta del Recetario de BE, por adición: la vigente es la de mayor `numero`; sin ninguna, se ofrece. Dada de baja, no se ofrece a los profesionales (ni en la lista, ni en la búsqueda, ni para copiar), pero los planes, las opciones y las copias que ya la usan la siguen mostrando: nada se borra. La decide un administrador con su rol vigente; cada cambio alterna con el anterior (disparador).'
+}
+
+Table clasificacion_de_receta [headercolor: #8A6A12] {
+  receta_id uuid [pk, note: 'La receta.']
+  tipos_de_comida "TipoDeComidaDeReceta[]" [not null, default: `[]`, note: 'Los tipos de comida para los que sirve; con la lista vacía queda «Sin indicar».']
+  autor_id uuid [note: 'Quién la marcó la última vez; NULL si la sembró BE.']
+  momento_de_actualizacion timestamptz(3) [not null, default: `now()`, note: 'Última modificación de la fila.']
+
+  Note: 'Para qué comidas sirve una receta: una clasificación de la receta, no su contenido. Por eso va aparte de la versión (que es de solo agregar) y se reescribe: no hace falta una versión nueva para marcar «Snack». Sin fila, o con la lista vacía, queda «Sin indicar». La del Recetario de BE la siembra BE; la de una receta propia, el profesional desde el editor; una copia del recetario nace con la de su origen.'
+}
+
 // ─── Antropometría ────────────────────────────────────────────────────────────────────────────────
 
 Table especificacion_antropometrica [headercolor: #9A4B2E] {
@@ -1629,6 +1805,36 @@ Table evento_de_antropometria [headercolor: #9A4B2E] {
   }
 
   Note: 'Los hechos del área de Antropometría, en orden.'
+}
+
+Table chequeo_corporal [headercolor: #9A4B2E] {
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Identificador único de la fila.']
+  asesorado_id uuid [not null, note: 'La persona.']
+  fecha date [not null, note: 'La fecha del chequeo, en la zona de la persona.']
+  procedencia jsonb [not null, note: 'De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo.']
+  momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
+  momento_de_supresion timestamptz(3) [note: 'Cuándo se suprimió, si se suprimió.']
+
+  indexes {
+    (asesorado_id, fecha)
+  }
+
+  Note: 'Un chequeo de la persona: una fecha y de una a tres fotos, una por pose. Solo se agrega; borrarlo deja la fila con su momento de supresión (después de suprimir todas sus fotos) para que quien lo citó sepa que se retiró.'
+}
+
+Table foto_de_chequeo [headercolor: #9A4B2E] {
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Identificador único de la fila.']
+  chequeo_id uuid [not null, note: 'El chequeo al que pertenece.']
+  pose PoseDeChequeo [not null, note: 'La pose: frente, perfil o espalda.']
+  medio_id uuid [not null, unique, note: 'La imagen.']
+  momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
+  momento_de_supresion timestamptz(3) [note: 'Cuándo se suprimió, si se suprimió.']
+
+  indexes {
+    (chequeo_id, pose) [unique]
+  }
+
+  Note: 'Una foto de un chequeo: un medio de finalidad «foto de chequeo» del mismo dueño. Borrarla suprime el medio (se borran sus bytes) y deja esta fila con su momento de supresión: una revisión que la citó dice «foto retirada». No se elimina ni se reescribe (disparador).'
 }
 
 // ─── Entrenamiento ────────────────────────────────────────────────────────────────────────────────
@@ -1898,6 +2104,7 @@ Table revision_de_entrenamiento [headercolor: #B0413E] {
   procedencia jsonb [not null, note: 'De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo.']
   momento_de_ocurrencia timestamptz(3) [note: 'Cuándo pasó el hecho en la realidad; vacío si no se sabe.']
   momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
+  graficos_adjuntos jsonb [note: 'hasta tres gráficos de la Vista general (qué gráfico, su período y la nota): configuración, no datos de salud.']
 
   indexes {
     proceso_id
@@ -1967,6 +2174,65 @@ Table serie_observada [headercolor: #B0413E] {
   }
 
   Note: 'Cada serie que el profesional observó en un ejercicio de la persona (carga, repeticiones y RIR), con la fuerza estimada por Epley guardada como hecho. Corregir o anular agrega una fila que sucede a la anterior. La persona no la recibe.'
+}
+
+Table clasificacion_de_ejercicio [headercolor: #B0413E] {
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Identificador único de la fila.']
+  ejercicio_id uuid [not null, note: 'El ejercicio.']
+  numero integer [not null, note: 'Número correlativo dentro de su serie; la fila vigente es la de mayor número.']
+  grupo_muscular GrupoMuscularDeEjercicio [note: 'El grupo muscular, si se indicó.']
+  equipamiento "EquipamientoDeEjercicio[]" [not null, note: 'El equipamiento que usa, en una lista; vacía si no se indicó.']
+  patron PatronDeMovimiento [note: 'El patrón de movimiento, si se indicó.']
+  articulaciones ArticulacionesDeEjercicio [note: 'Si el movimiento mueve una articulación o varias, si se indicó.']
+  procedencia jsonb [not null, note: 'De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo.']
+  momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
+
+  indexes {
+    (ejercicio_id, numero) [unique]
+  }
+
+  Note: 'La clasificación de un ejercicio, para los filtros de «Agregar ejercicios»: grupo muscular, equipamiento, patrón y articulaciones, cada dato opcional. Historia por adición, como las zonas: cambiarla es sumar una de número siguiente; la vigente es la más alta. Los ejercicios del catálogo base la reciben de la siembra.'
+}
+
+Table uno_rm_de_referencia [headercolor: #B0413E] {
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Identificador único de la fila.']
+  profesional_id uuid [not null, note: 'El profesional.']
+  asesorado_id uuid [not null, note: 'La persona.']
+  ejercicio_id uuid [not null, note: 'El ejercicio.']
+  origen OrigenDelUnoRM [not null, note: 'De dónde salió: una calibración, un registro de la persona o un valor declarado.']
+  valor "double precision" [not null, note: 'El valor del 1RM.']
+  unidad text [not null, note: 'La unidad del valor.']
+  fecha_local date [not null, note: 'El día, según la zona horaria de la persona.']
+  serie jsonb [note: 'La serie de la calibración o del registro: `{ load, completedRepetitions, rir }`; nula en lo declarado.']
+  metodo jsonb [note: '`{ specification, version, method }` (BE-E1RM v2, EPLEY_V2); nulo en lo declarado.']
+  banda text [note: '`CORE` o `ORIENTATIVE`; nula en lo declarado.']
+  registro jsonb [note: 'En un `RECORD`: `{ executionId, prescriptionId, setIndex }`.']
+  nota text [note: 'Lo que escribió la persona, si escribió algo.']
+  procedencia jsonb [not null, note: 'De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo.']
+  momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
+
+  indexes {
+    (asesorado_id, profesional_id, ejercicio_id, fecha_local)
+  }
+
+  Note: 'El 1RM de referencia de una persona en un ejercicio, con el que BE calcula las cargas en % RM. De solo agregar (ni UPDATE, ni DELETE, ni TRUNCATE): cada valor nuevo es una fila, con su origen, su fecha y su autor; el que usa BE es el más reciente. Puede salir de una calibración (la serie que vio el profesional y la cuenta de Epley), de un valor declarado a mano o de un registro de la persona que el profesional eligió usar. Cada profesional ve y suma lo propio con la persona.'
+}
+
+Table esfuerzo_de_sesion_de_entrenamiento [headercolor: #B0413E] {
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Identificador único de la fila.']
+  ejecucion_id uuid [not null, unique, note: 'La sesión registrada a la que pertenece.']
+  asesorado_id uuid [not null, note: 'La persona.']
+  valor integer [not null, note: 'El esfuerzo de la sesión, de 0 a 10.']
+  minutos integer [note: 'La duración de la sesión en minutos, si se conoce.']
+  origen_de_minutos text [note: 'De dónde salen los minutos: el cronómetro de la sesión o lo escribió la persona.']
+  procedencia jsonb [not null, note: 'De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo.']
+  momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
+
+  indexes {
+    asesorado_id
+  }
+
+  Note: 'El esfuerzo de la sesión (escala de Foster, de 0 a 10) que la persona respondió al terminar, aparte del RIR de cada serie. Una fila por sesión registrada, de solo agregar: la ejecución registrada no cambia. `minutos` lleva su origen (el cronómetro de la sesión o lo escrito por la persona) o queda vacío si no los dio.'
 }
 
 // ─── Catálogos e importación ──────────────────────────────────────────────────────────────────────
@@ -2439,6 +2705,26 @@ Table vinculo_de_formulario_en_evaluacion [headercolor: #6B5B2E] {
   Note: 'Un formulario que la persona respondió, vinculado entero a una evaluación inicial de Nutrición o de Entrenamiento. Es una referencia, no una copia.'
 }
 
+Table registro_diario [headercolor: #6B5B2E] {
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Identificador único de la fila.']
+  asesorado_id uuid [not null, note: 'La persona.']
+  fecha date [not null, note: 'La fecha civil del día, en la zona de la persona.']
+  version integer [not null, note: '1, 2, 3… por persona y fecha, sin huecos (el disparador de la migración lo exige).']
+  pasos integer [note: 'Entero de 0 a 100.000; null: no lo cargó (un hueco, no un cero).']
+  peso_kg "numeric(5,2)" [note: 'En kg, de 20 a 400, con hasta dos decimales.']
+  horas_de_sueno "numeric(4,2)" [note: 'La noche anterior a la fecha, de 0 a 24 horas en cuartos de hora.']
+  nota text [note: 'La nota del día para sus profesionales, limpia y de hasta 500 caracteres; vacía si no hay nota (nunca queda un texto en blanco).']
+  procedencia jsonb [not null, note: 'De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo.']
+  momento_de_ocurrencia timestamptz(3) [not null, note: 'La hora de la base al guardarla (`momentoDeLaBase`): la fecha no puede ser posterior a su día local.']
+  momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
+
+  indexes {
+    (asesorado_id, fecha, version) [unique]
+  }
+
+  Note: 'El registro diario de la persona, que es de ella y no de un área: pasos, peso declarado y horas de sueño de una fecha, cada uno optativo y declarado por ella (el peso es el de su balanza, no el de una toma). Solo se agrega: corregir un día es una versión nueva, y la vigente es la de número más alto de esa persona y esa fecha. Lo ven los profesionales que reciben sus hábitos. Los límites, la fecha (nunca en el futuro) y la sucesión los exige la base.'
+}
+
 // ─── Lo que se comparte entre áreas ───────────────────────────────────────────────────────────────
 
 Table autorizacion_de_resumenes [headercolor: #7B3F6E] {
@@ -2594,6 +2880,29 @@ Table autorizacion_de_historia_anterior [headercolor: #7B3F6E] {
   Note: 'La autorización de la persona para que el profesional nuevo de un área vea lo que pasó antes en esa área, en solo lectura y sin las notas privadas. Se puede retirar; cada cambio es una versión.'
 }
 
+Table autorizacion_de_fotos_de_chequeo [headercolor: #7B3F6E] {
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Identificador único de la fila.']
+  asesorado_id uuid [not null, note: 'La persona.']
+  profesional_id uuid [not null, note: 'El profesional.']
+  version integer [not null, note: 'Número de versión, correlativo dentro de su serie.']
+  predecesora_id uuid [unique, note: 'La fila anterior de la cadena; vacía en la primera.']
+  estado EstadoDeAutorizacionDeFotos [not null, note: 'Si el permiso está activo o retirado.']
+  version_de_texto_id text [note: 'El texto que se aceptó.']
+  hash_del_texto text [note: 'Huella SHA-256 del texto aceptado.']
+  actor_id uuid [not null, note: 'Quién lo dio o lo retiró: siempre la persona.']
+  procedencia jsonb [not null, note: 'De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo.']
+  momento_de_ocurrencia timestamptz(3) [not null, note: 'Cuándo pasó el hecho en la realidad; vacío si no se sabe.']
+  momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
+
+  indexes {
+    (asesorado_id, profesional_id, version) [unique]
+    profesional_id
+    version_de_texto_id
+  }
+
+  Note: '«Compartir mis fotos de chequeo con un profesional»: el permiso propio de las fotos, aparte de todo lo demás que se comparte, por persona y por profesional. Versionado: cada cambio (darlo o retirarlo) es una fila que sucede a la anterior del mismo par. La activa guarda el texto aceptado con su huella; la da y la retira siempre la persona, y solo a un profesional con quien tiene un vínculo. Solo se agrega.'
+}
+
 // ─── Herramientas del profesional ─────────────────────────────────────────────────────────────────
 
 Table plantilla_de_plan_de_entrenamiento [headercolor: #3B6E8F] {
@@ -2620,6 +2929,7 @@ Table version_de_plantilla_de_plan_de_entrenamiento [headercolor: #3B6E8F] {
   plantilla_id uuid [not null, note: 'La plantilla.']
   numero integer [not null, note: 'Número correlativo dentro de su serie; la fila vigente es la de mayor número.']
   estructura jsonb [not null, note: 'La estructura del molde (días, comidas o sesiones), sin datos de ninguna persona.']
+  planificacion jsonb [note: 'la planificación de la versión (semanas, aproximaciones, progresiones, intensidad), sin nada de una persona.']
   cargas CargasDePlantilla [not null, default: 'NO_COPIADAS', note: 'Si el molde copió las cargas o las deja para cada persona.']
   origen jsonb [note: 'El plan del que se armó, si salió de uno.']
   autor_id uuid [not null, note: 'Quién hizo el cambio.']
@@ -2810,6 +3120,7 @@ Table preparacion_de_plantilla_de_entrenamiento [headercolor: #3B6E8F] {
   nombre text [note: 'Nombre visible.']
   descripcion text [note: 'Descripción, si la hay.']
   estructura jsonb [not null, note: 'La estructura del molde (días, comidas o sesiones), sin datos de ninguna persona.']
+  planificacion jsonb [note: 'la planificación en preparación; va a la versión al guardarla.']
   cargas CargasDePlantilla [not null, default: 'NO_COPIADAS', note: 'Si el molde copió las cargas o las deja para cada persona.']
   version integer [not null, default: 1, note: 'Número de versión, correlativo dentro de su serie.']
   procedencia jsonb [not null, note: 'De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo.']
@@ -2859,6 +3170,49 @@ Table eleccion_de_conjunto_de_graficos [headercolor: #3B6E8F] {
   }
 
   Note: 'El enfoque que el profesional eligió para una persona o para uno de sus planes con ella. Queda hasta que se cambie.'
+}
+
+Table decision_sobre_plantilla_de_be [headercolor: #3B6E8F] {
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Identificador único de la fila.']
+  clave text [not null, note: 'La clave de la Plantilla de BE sobre la que se decide.']
+  estado EstadoDePlantillaDeBe [not null, note: 'Si la plantilla se ofrece (publicada) o se retira.']
+  motivo text [note: 'Motivo declarado.']
+  administrador_id uuid [not null, note: 'La cuenta de Administración.']
+  procedencia jsonb [not null, note: 'De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo.']
+  momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
+
+  indexes {
+    (clave, momento_de_registro)
+  }
+
+  Note: 'Lo que decide Administración sobre una Plantilla de BE de Entrenamiento: ofrecerla o retirarla. Las plantillas son datos versionados de BE; esta tabla solo guarda su estado, por clave. La vigente es la última decisión; sin ninguna, se ofrece. Historia por adición: ni UPDATE, ni DELETE, ni TRUNCATE; la decide un administrador con su rol vigente.'
+}
+
+Table plantilla_de_be [headercolor: #3B6E8F] {
+  clave text [pk, note: 'La clave estable de la plantilla.']
+  administrador_id uuid [note: 'NULL: la sembró BE (la migración).']
+  procedencia jsonb [not null, note: 'De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo.']
+  momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
+
+  Note: 'Una Plantilla de BE de Entrenamiento, por su clave estable («BE-CUERPO-COMPLETO»…). Las de la siembra las cargó una migración, sin administrador; las demás las da de alta una cuenta administradora con su rol vigente. Su contenido está en las versiones. Historia por adición: ni UPDATE, ni DELETE, ni TRUNCATE.'
+}
+
+Table version_de_plantilla_de_be [headercolor: #3B6E8F] {
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Identificador único de la fila.']
+  clave text [not null, note: 'La Plantilla de BE a la que pertenece.']
+  numero integer [not null, note: 'Número correlativo dentro de su serie; la fila vigente es la de mayor número.']
+  nombre text [not null, note: 'Nombre visible.']
+  nombre_normalizado text [not null, note: 'El nombre en minúsculas y sin tildes; con él se evita que se repita.']
+  contenido jsonb [not null, note: 'La descripción, la división, los días, la intensidad y las fases con sus sesiones y ejercicios.']
+  administrador_id uuid [note: 'NULL: la sembró BE (la migración).']
+  procedencia jsonb [not null, note: 'De dónde vino la fila: la fuente, la superficie (app o website), la operación, el caso de uso y el pedido que la produjo.']
+  momento_de_registro timestamptz(3) [not null, default: `now()`, note: 'Cuándo BE guardó la fila.']
+
+  indexes {
+    (clave, numero) [unique]
+  }
+
+  Note: 'Una versión del contenido de una Plantilla de BE: su número (1, 2… sin saltos), su nombre (y el normalizado, para que dos ofrecidas no se llamen igual) y el contenido: descripción, división, días, intensidad y fases con sus sesiones y ejercicios. La vigente es la de número más alto. Los planes que ya salieron de una versión no cambian: son de cada persona. Historia por adición.'
 }
 
 // ─── Novedades y avisos ───────────────────────────────────────────────────────────────────────────
@@ -2943,7 +3297,7 @@ Table preferencia_de_recordatorio [headercolor: #4F6B3A] {
   Note: 'Si la persona quiere los recordatorios diarios de registro, por tipo.'
 }
 
-// ─── Relaciones: una por clave foránea (326) ─────────────────────────────────────────────
+// ─── Relaciones: una por clave foránea (364) ─────────────────────────────────────────────
 
 Ref: perfil_propio.identidad_id - identidad.id [delete: restrict]
 Ref: perfil_propio.version_efectiva_id - version_de_perfil_propio.id [delete: restrict]
@@ -2966,6 +3320,9 @@ Ref: acto_registrable.identidad_id > identidad.id [delete: restrict]
 Ref: acto_registrable.version_de_texto_id > version_de_texto.id [delete: restrict]
 Ref: acto_registrable.alcance_de_vinculo_id > alcance_de_vinculo.id [delete: restrict]
 Ref: capacidad_de_cliente_declarada.identidad_id > identidad.id [delete: restrict]
+Ref: renovacion_de_sesion.sesion_id > sesion.id [delete: restrict]
+Ref: renovacion_de_sesion.predecesora_id - renovacion_de_sesion.id [delete: restrict]
+Ref: recorrido_guiado_visto.identidad_id > identidad.id [delete: restrict]
 Ref: rol_administrativo.identidad_id > identidad.id [delete: restrict]
 Ref: codigo_de_incorporacion.identidad_id > identidad.id [delete: restrict]
 Ref: factor_totp.identidad_id > identidad.id [delete: restrict]
@@ -3018,6 +3375,10 @@ Ref: evento_de_vinculo.solicitud_de_vinculo_id > solicitud_de_vinculo.id [delete
 Ref: evento_de_vinculo.alcance_de_vinculo_id > alcance_de_vinculo.id [delete: restrict]
 Ref: evento_de_vinculo.consentimiento_id > consentimiento.id [delete: restrict]
 Ref: evento_de_vinculo.version_de_consentimiento_id > version_de_consentimiento.id [delete: restrict]
+Ref: pedido_para_ser_profesional.identidad_id > identidad.id [delete: restrict]
+Ref: pedido_para_ser_profesional.certificado_medio_id > medio.id [delete: restrict]
+Ref: resolucion_de_pedido_para_ser_profesional.pedido_id - pedido_para_ser_profesional.id [delete: restrict]
+Ref: resolucion_de_pedido_para_ser_profesional.actor_id > identidad.id [delete: restrict]
 Ref: proceso_operativo.profesional_id > identidad.id [delete: restrict]
 Ref: proceso_operativo.asesorado_id > identidad.id [delete: restrict]
 Ref: proceso_operativo.version_de_apertura_id - version_de_plan_nutricional.id [delete: restrict]
@@ -3037,6 +3398,12 @@ Ref: nota_propia.asesorado_id > identidad.id [delete: restrict]
 Ref: nota_propia.ejercicio_id > ejercicio_de_catalogo.id [delete: restrict]
 Ref: archivo_de_nota_propia.nota_id - nota_propia.id [delete: restrict]
 Ref: archivo_de_nota_propia.profesional_id > identidad.id [delete: restrict]
+Ref: borrador_de_informe_de_revision.profesional_id > identidad.id [delete: restrict]
+Ref: borrador_de_informe_de_revision.asesorado_id > identidad.id [delete: restrict]
+Ref: version_de_informe_de_revision.revision_nutricional_id > revision_nutricional.id [delete: restrict]
+Ref: version_de_informe_de_revision.revision_de_entrenamiento_id > revision_de_entrenamiento.id [delete: restrict]
+Ref: version_de_informe_de_revision.predecesora_id - version_de_informe_de_revision.id [delete: restrict]
+Ref: version_de_informe_de_revision.autor_id > identidad.id [delete: restrict]
 Ref: version_de_elemento_nutricional.elemento_id > elemento_de_catalogo_nutricional.id [delete: restrict]
 Ref: version_de_elemento_nutricional.predecesora_id - version_de_elemento_nutricional.id [delete: restrict]
 Ref: evaluacion_nutricional.profesional_id > identidad.id [delete: restrict]
@@ -3093,6 +3460,13 @@ Ref: propuesta_al_recetario.profesional_id > identidad.id [delete: restrict]
 Ref: propuesta_al_recetario.medio_id > medio.id [delete: restrict]
 Ref: decision_sobre_propuesta_al_recetario.propuesta_id - propuesta_al_recetario.id [delete: restrict]
 Ref: decision_sobre_propuesta_al_recetario.administrador_id > identidad.id [delete: restrict]
+Ref: recodificacion_de_medio.medio_id - medio.id [delete: restrict]
+Ref: original_de_medio.medio_id - recodificacion_de_medio.medio_id [delete: restrict]
+Ref: reversion_de_recodificacion.medio_id - recodificacion_de_medio.medio_id [delete: restrict]
+Ref: disponibilidad_de_receta_del_recetario.receta_id > receta_del_recetario.receta_id [delete: restrict]
+Ref: disponibilidad_de_receta_del_recetario.administrador_id > identidad.id [delete: restrict]
+Ref: clasificacion_de_receta.receta_id - receta.id [delete: restrict]
+Ref: clasificacion_de_receta.autor_id > identidad.id [delete: restrict]
 Ref: version_de_especificacion_antropometrica.especificacion_id > especificacion_antropometrica.id [delete: restrict]
 Ref: version_de_especificacion_antropometrica.predecesora_id - version_de_especificacion_antropometrica.id [delete: restrict]
 Ref: retiro_de_especificacion.especificacion_id - especificacion_antropometrica.id [delete: restrict]
@@ -3115,6 +3489,9 @@ Ref: referencia_de_calculo.asesorado_id > identidad.id [delete: restrict]
 Ref: referencia_de_calculo.profesional_id > identidad.id [delete: restrict]
 Ref: referencia_de_calculo.ejecucion_id > ejecucion_de_calculo.id [delete: restrict]
 Ref: referencia_de_calculo.predecesora_id - referencia_de_calculo.id [delete: restrict]
+Ref: chequeo_corporal.asesorado_id > identidad.id [delete: restrict]
+Ref: foto_de_chequeo.chequeo_id > chequeo_corporal.id [delete: restrict]
+Ref: foto_de_chequeo.medio_id - medio.id [delete: restrict]
 Ref: ejercicio_de_catalogo.creado_por_id > identidad.id [delete: restrict]
 Ref: version_de_ejercicio.ejercicio_id > ejercicio_de_catalogo.id [delete: restrict]
 Ref: version_de_ejercicio.predecesora_id - version_de_ejercicio.id [delete: restrict]
@@ -3155,6 +3532,12 @@ Ref: serie_observada.profesional_id > identidad.id [delete: restrict]
 Ref: serie_observada.asesorado_id > identidad.id [delete: restrict]
 Ref: serie_observada.ejercicio_id > ejercicio_de_catalogo.id [delete: restrict]
 Ref: serie_observada.predecesora_id - serie_observada.id [delete: restrict]
+Ref: clasificacion_de_ejercicio.ejercicio_id > ejercicio_de_catalogo.id [delete: restrict]
+Ref: uno_rm_de_referencia.profesional_id > identidad.id [delete: restrict]
+Ref: uno_rm_de_referencia.asesorado_id > identidad.id [delete: restrict]
+Ref: uno_rm_de_referencia.ejercicio_id > ejercicio_de_catalogo.id [delete: restrict]
+Ref: esfuerzo_de_sesion_de_entrenamiento.ejecucion_id - ejecucion_de_entrenamiento.id [delete: restrict]
+Ref: esfuerzo_de_sesion_de_entrenamiento.asesorado_id > identidad.id [delete: restrict]
 Ref: candidato_de_importacion.profesional_id > identidad.id [delete: restrict]
 Ref: resolucion_de_candidato.candidato_id - candidato_de_importacion.id [delete: restrict]
 Ref: resolucion_de_candidato.autor_id > identidad.id [delete: restrict]
@@ -3218,6 +3601,7 @@ Ref: vinculo_de_formulario_en_evaluacion.evaluacion_nutricional_id > evaluacion_
 Ref: vinculo_de_formulario_en_evaluacion.evaluacion_de_entrenamiento_id > evaluacion_de_entrenamiento.id [delete: restrict]
 Ref: vinculo_de_formulario_en_evaluacion.respuesta_id > respuesta_de_formulario.id [delete: restrict]
 Ref: vinculo_de_formulario_en_evaluacion.rectificacion_id > rectificacion_de_respuesta_de_formulario.id [delete: restrict]
+Ref: registro_diario.asesorado_id > identidad.id [delete: restrict]
 Ref: autorizacion_de_resumenes.asesorado_id > identidad.id [delete: restrict]
 Ref: autorizacion_de_resumenes.predecesora_id - autorizacion_de_resumenes.id [delete: restrict]
 Ref: autorizacion_de_resumenes.version_de_texto_id > version_de_texto.id [delete: restrict]
@@ -3240,6 +3624,10 @@ Ref: autorizacion_de_historia_anterior.asesorado_id > identidad.id [delete: rest
 Ref: autorizacion_de_historia_anterior.profesional_id > identidad.id [delete: restrict]
 Ref: autorizacion_de_historia_anterior.alcance_de_vinculo_id > alcance_de_vinculo.id [delete: restrict]
 Ref: autorizacion_de_historia_anterior.predecesora_id - autorizacion_de_historia_anterior.id [delete: restrict]
+Ref: autorizacion_de_fotos_de_chequeo.asesorado_id > identidad.id [delete: restrict]
+Ref: autorizacion_de_fotos_de_chequeo.profesional_id > identidad.id [delete: restrict]
+Ref: autorizacion_de_fotos_de_chequeo.predecesora_id - autorizacion_de_fotos_de_chequeo.id [delete: restrict]
+Ref: autorizacion_de_fotos_de_chequeo.version_de_texto_id > version_de_texto.id [delete: restrict]
 Ref: plantilla_de_plan_de_entrenamiento.profesional_id > identidad.id [delete: restrict]
 Ref: version_de_plantilla_de_plan_de_entrenamiento.plantilla_id > plantilla_de_plan_de_entrenamiento.id [delete: restrict]
 Ref: version_de_plantilla_de_plan_de_entrenamiento.autor_id > identidad.id [delete: restrict]
@@ -3264,6 +3652,10 @@ Ref: eleccion_de_conjunto_de_graficos.asesorado_id > identidad.id [delete: restr
 Ref: eleccion_de_conjunto_de_graficos.plan_de_entrenamiento_id > plan_de_entrenamiento.id [delete: restrict]
 Ref: eleccion_de_conjunto_de_graficos.plan_nutricional_id > plan_nutricional.id [delete: restrict]
 Ref: eleccion_de_conjunto_de_graficos.conjunto_id > conjunto_de_graficos.id [delete: restrict]
+Ref: decision_sobre_plantilla_de_be.administrador_id > identidad.id [delete: restrict]
+Ref: plantilla_de_be.administrador_id > identidad.id [delete: restrict]
+Ref: version_de_plantilla_de_be.clave > plantilla_de_be.clave [delete: restrict]
+Ref: version_de_plantilla_de_be.administrador_id > identidad.id [delete: restrict]
 Ref: novedad.destinatario_id > identidad.id [delete: restrict]
 Ref: novedad.fuente_id > identidad.id [delete: restrict]
 Ref: lectura_de_novedad.novedad_id - novedad.id [delete: restrict]
@@ -3272,7 +3664,7 @@ Ref: aviso_push.novedad_id > novedad.id [delete: restrict]
 Ref: aviso_push.suscripcion_id > suscripcion_push.id [delete: restrict]
 Ref: preferencia_de_recordatorio.identidad_id > identidad.id [delete: restrict]
 
-// ─── Conjuntos de valores (108) ─────────────────────────────────────────────
+// ─── Conjuntos de valores (121) ─────────────────────────────────────────────
 
 Enum EstadoOperativoDeCuenta {
   OPERATIVA
@@ -3282,6 +3674,11 @@ Enum EstadoOperativoDeCuenta {
 Enum TipoDeMetodoDeAcceso {
   LOCAL
   GOOGLE
+}
+Enum SexoParaLosCalculos {
+  FEMENINO
+  MASCULINO
+  NO_INDICA
 }
 Enum EstadoDeSesion {
   ACTIVA
@@ -3300,6 +3697,7 @@ Enum MotivoDeRevocacionDeSesion {
   CREDENCIALES_ADMINISTRATIVAS_RENOVADAS
   RECUPERACION_DE_ACCESO
   RECUPERACION_ASISTIDA
+  RENOVACION_REUTILIZADA
 }
 Enum ClaseDeSesion {
   PERSONAL
@@ -3321,6 +3719,7 @@ Enum TipoDeTexto {
   HABITOS_COMPARTIDOS
   RESUMENES_COMPARTIDOS
   RESUMENES_Y_PLAN_COMPARTIDOS
+  FOTOS_DE_CHEQUEO_COMPARTIDAS
 }
 Enum TipoDeActoRegistrable {
   TERMINOS
@@ -3449,6 +3848,11 @@ Enum DimensionDeAutorizacion {
   CONSENTIMIENTO
   FINALIDAD
   ALCANCE
+}
+Enum TipoDeResolucionDePedidoParaSerProfesional {
+  HABILITADO
+  NO_HABILITADO
+  REEMPLAZADO
 }
 Enum ModoDeCapacidad {
   LIMITADA
@@ -3598,6 +4002,7 @@ Enum TipoDeEventoDeEntrenamiento {
   SerieObservadaSucedida
   PrescripcionHabitualGuardada
   PrescripcionHabitualQuitada
+  UnoRMDeReferenciaSumado
 }
 Enum TipoDeEventoDeFormulario {
   SolicitudDeFormularioCreada
@@ -3629,6 +4034,46 @@ Enum EstadoDePropuestaDeRespuesta {
   CONFIRMADA
   RECHAZADA
   RETIRADA
+}
+Enum GrupoMuscularDeEjercicio {
+  CHEST
+  BACK
+  LEGS
+  SHOULDERS
+  ARMS
+  ABS
+  CALVES
+  CARDIO
+}
+Enum EquipamientoDeEjercicio {
+  BARBELL
+  EZ_BAR
+  DUMBBELL
+  KETTLEBELL
+  CABLE
+  MACHINE
+  BENCH
+  INCLINE_BENCH
+  PULL_UP_BAR
+  BAND
+  MAT
+  SWISS_BALL
+  BODYWEIGHT
+  OTHER
+}
+Enum PatronDeMovimiento {
+  PUSH
+  PULL
+  SQUAT
+  HINGE
+  LUNGE
+  CORE
+  CARDIO
+  OTHER
+}
+Enum ArticulacionesDeEjercicio {
+  SINGLE
+  MULTI
 }
 Enum OrigenDeHabitos {
   FORMULARIO
@@ -3707,6 +4152,10 @@ Enum CargasDePlantilla {
   NO_COPIADAS
   COPIADAS
 }
+Enum EstadoDePlantillaDeBe {
+  PUBLICADA
+  RETIRADA
+}
 Enum CantidadesDePlantilla {
   NO_COPIADAS
   COPIADAS
@@ -3722,6 +4171,9 @@ Enum FinalidadDeMedio {
   RECETA_REFERENCIA
   EVIDENCIA_DE_INGESTA
   REFERENCIA_DE_EJERCICIO
+  CERTIFICADO_PROFESIONAL
+  FOTO_DE_PERFIL
+  FOTO_DE_CHEQUEO
 }
 Enum EstadoDeMedio {
   PENDIENTE
@@ -3739,6 +4191,10 @@ Enum CambioDeImagenDeReceta {
 Enum VarianteDeMedio {
   MINIATURA
   GRANDE
+}
+Enum DisponibilidadEnElRecetario {
+  DISPONIBLE
+  DADA_DE_BAJA
 }
 Enum ResultadoDePropuestaAlRecetario {
   SUMADA
@@ -3838,6 +4294,10 @@ Enum EstadoDePreferencia {
   ACTIVA
   INACTIVA
 }
+Enum EstadoDelRecorridoGuiado {
+  VISTO
+  OMITIDO
+}
 Enum EstadoDeResultadoTvcc30 {
   CALCULADO
   SIN_VALOR
@@ -3900,6 +4360,11 @@ Enum TipoDeSerieObservada {
   OBSERVADA
   ANULACION
 }
+Enum OrigenDelUnoRM {
+  CALIBRATION
+  RECORD
+  DECLARED
+}
 Enum CategoriaDeIncidencia {
   ACCESO
   PERFIL
@@ -3924,6 +4389,22 @@ Enum EstadoDeAutorizacionDeHistoriaAnterior {
   VIGENTE
   RETIRADA
 }
+Enum PoseDeChequeo {
+  FRENTE
+  PERFIL
+  ESPALDA
+}
+Enum EstadoDeAutorizacionDeFotos {
+  ACTIVA
+  RETIRADA
+}
+Enum TipoDeComidaDeReceta {
+  DESAYUNO_O_MERIENDA
+  ALMUERZO_O_CENA
+  SNACK
+  POSTRE
+  BEBIDA_O_LICUADO
+}
 
 // ─── Módulos ─────────────────────────────────────────────
 
@@ -3942,6 +4423,8 @@ TableGroup "Identidad y acceso" [color: #2F5D8A] {
   version_de_texto
   acto_registrable
   capacidad_de_cliente_declarada
+  renovacion_de_sesion
+  recorrido_guiado_visto
 }
 
 TableGroup "Administración, derechos y auditoría" [color: #5A4E8C] {
@@ -3978,6 +4461,8 @@ TableGroup "Profesionales, vínculos y consentimiento" [color: #1F7A70] {
   consentimiento
   version_de_consentimiento
   evento_de_vinculo
+  pedido_para_ser_profesional
+  resolucion_de_pedido_para_ser_profesional
 }
 
 TableGroup "Proceso de acompañamiento" [color: #7A5C1F] {
@@ -3987,6 +4472,8 @@ TableGroup "Proceso de acompañamiento" [color: #7A5C1F] {
   resultado_tvcc30
   nota_propia
   archivo_de_nota_propia
+  borrador_de_informe_de_revision
+  version_de_informe_de_revision
 }
 
 TableGroup "Nutrición" [color: #3E7D32] {
@@ -4022,6 +4509,11 @@ TableGroup "Recetas, fotos y registro de comidas" [color: #8A6A12] {
   copia_de_receta_del_recetario
   propuesta_al_recetario
   decision_sobre_propuesta_al_recetario
+  recodificacion_de_medio
+  original_de_medio
+  reversion_de_recodificacion
+  disponibilidad_de_receta_del_recetario
+  clasificacion_de_receta
 }
 
 TableGroup "Antropometría" [color: #9A4B2E] {
@@ -4036,6 +4528,8 @@ TableGroup "Antropometría" [color: #9A4B2E] {
   entrada_de_calculo
   referencia_de_calculo
   evento_de_antropometria
+  chequeo_corporal
+  foto_de_chequeo
 }
 
 TableGroup "Entrenamiento" [color: #B0413E] {
@@ -4057,6 +4551,9 @@ TableGroup "Entrenamiento" [color: #B0413E] {
   aplicacion_de_revision_de_entrenamiento
   evento_de_entrenamiento
   serie_observada
+  clasificacion_de_ejercicio
+  uno_rm_de_referencia
+  esfuerzo_de_sesion_de_entrenamiento
 }
 
 TableGroup "Catálogos e importación" [color: #456B7F] {
@@ -4091,6 +4588,7 @@ TableGroup "Formularios y hábitos" [color: #6B5B2E] {
   destinatario_de_habitos
   pedido_de_acceso_a_habitos
   vinculo_de_formulario_en_evaluacion
+  registro_diario
 }
 
 TableGroup "Lo que se comparte entre áreas" [color: #7B3F6E] {
@@ -4102,6 +4600,7 @@ TableGroup "Lo que se comparte entre áreas" [color: #7B3F6E] {
   destinatario_de_nota
   referencia_de_nota
   autorizacion_de_historia_anterior
+  autorizacion_de_fotos_de_chequeo
 }
 
 TableGroup "Herramientas del profesional" [color: #3B6E8F] {
@@ -4119,6 +4618,9 @@ TableGroup "Herramientas del profesional" [color: #3B6E8F] {
   preparacion_de_plantilla_de_entrenamiento
   conjunto_de_graficos
   eleccion_de_conjunto_de_graficos
+  decision_sobre_plantilla_de_be
+  plantilla_de_be
+  version_de_plantilla_de_be
 }
 
 TableGroup "Novedades y avisos" [color: #4F6B3A] {

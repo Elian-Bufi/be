@@ -6,12 +6,12 @@
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
-**Fecha:** Noviembre de 2026
+**Fecha:** Diciembre de 2026
 
 > **Resumen.** BE puede arrancar chico: está construido, se verifica en cada cambio y su infraestructura base cuesta unos USD 14 por mes. Para operar con datos reales a escala suma un ambiente de producción y la revisión legal. El precio se fija en el piloto con profesionales.
 
 **Entregable:** 24 · Análisis de viabilidad  
-**Fecha:** Noviembre de 2026
+**Fecha:** Diciembre de 2026
 
 # Resumen
 
@@ -42,10 +42,10 @@
 
 ## 1.1 Qué hay construido
 
-- **139** tablas: en PostgreSQL
-- **82** migraciones: del esquema, en orden
-- **272** operaciones: de la API
-- **27** módulos: de un monolito modular
+- **184** tablas: en PostgreSQL
+- **131** migraciones: del esquema, en orden
+- **401** operaciones: de la API
+- **39** módulos: de un monolito modular
 
 *Fuente: El repositorio de BE: prisma/schema.prisma, prisma/migrations y docs/api/openapi.json.*
 
@@ -244,7 +244,7 @@ Cada paso habilita al siguiente: no tiene sentido abrir un ambiente de producci�
 
 | Dimensión | Respuesta | Por qué |
 | --- | --- | --- |
-| Técnica | Viable | Está construido y verificado: 168 tablas, 346 operaciones y casi 4.000 pruebas automáticas en cada cambio. |
+| Técnica | Viable | Está construido y verificado: 184 tablas, 401 operaciones y 577 archivos de prueba automáticos que corren en cada cambio. |
 | Económica | Viable en costos, con precio definido | La infraestructura base cuesta unos USD 14 por mes, y la de producción, unos USD 28,50; con el precio de un área, un solo profesional la cubre. |
 | Operativa | Viable para pocos profesionales | Depende de una sola persona; para crecer hay que repartir el soporte y la habilitación. |
 | Legal | Viable con condiciones | Los controles técnicos están en el producto; se completa con asesoramiento legal antes de operar con datos reales. |

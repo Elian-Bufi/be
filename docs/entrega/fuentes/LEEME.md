@@ -2,8 +2,8 @@
 
 Los documentos de la entrega existían solo como PDF y como HTML intermedio en
 `BE-para-ChatGPT/entrega-tutor-final/` (y su carpeta `_trabajo/`): las fuentes del generador se perdieron con la carpeta
-temporal. Acá queda una fuente en Markdown de cada uno, **ya actualizada con los repasos del 19, el 20 y el 23/11**, para
-pasarlas a Claude Docs y editarlas cuando algo cambie.
+temporal. Acá queda una fuente en Markdown de cada uno, **ya actualizada con los repasos del 19, el 20 y el 23/11 y con
+lo integrado hasta el 13/12** (ver «Lo de diciembre»), para pasarlas a Claude Docs y editarlas cuando algo cambie.
 
 - **Las imágenes no se copian.** En su lugar queda `![Figura N: descripción](pendiente)`. Cuando la figura era un esquema
   armado con texto (una infografía propia), debajo queda su texto, «Texto de la figura», para poder rehacerla.
@@ -43,7 +43,7 @@ pasarlas a Claude Docs y editarlas cuando algo cambie.
 | `consentimiento-de-be.md` | Consentimiento de BE | `_trabajo/Consentimiento de BE/Consentimiento de BE.html` |
 | `be-como-empresa-legal.md` | BE como empresa legal | `_trabajo/BE como empresa legal/BE como empresa legal.html` |
 | `requisitos-del-entorno-del-tutor.md` | Requisitos del entorno del tutor | `_trabajo/Requisitos del entorno del tutor/…html` |
-| `decisiones-para-ratificar.md` | Decisiones para ratificar (19/11) | `scratchpad/premium/fuentes-v2/Decisiones para ratificar.md` (no tenía HTML) |
+| `decisiones-para-ratificar.md` | Decisiones para ratificar (19/11 y 14/12) | `scratchpad/premium/fuentes-v2/Decisiones para ratificar.md` (no tenía HTML) |
 | `herramientas/generar-der.mjs` | El generador del DBML y de las piezas del 14 y el 15 | Nuevo: lee `prisma/schema.prisma` y conserva las notas de la fuente DBML |
 
 Los tres últimos documentos de trabajo («Consentimiento de BE», «BE como empresa legal» y «Decisiones para ratificar»)
@@ -70,8 +70,43 @@ no son entregables de Da Vinci: quedan como estaban, salvo la licencia en «BE c
 | Requisitos del entorno del tutor | La sección «Cuentas para probar» con el marcador; sin el nombre técnico de la persona en el texto. |
 | BE como empresa legal | El código ya declara su licencia (todos los derechos reservados, Ley 11.723). |
 
+## Lo de diciembre (14/12)
+
+Lo integrado entre el 7 y el 13/12 (DL-229 a DL-242), llevado a las fuentes. Las cifras se contaron en main el 14/12:
+184 tablas, 1.671 columnas, 364 claves foráneas, 131 migraciones, 401 operaciones (405 rutas), 39 módulos, 58
+controladores, 138 clases inyectables, 46 páginas del website, 64 pantallas de la app y 577 archivos de prueba con 6.171
+casos (la corrida 49159307080 de la CI, del 13/12).
+
+| Documento | Lo que se aplicó |
+| --- | --- |
+| 00 | El informe de revisión y su recap; los permisos juntos al aceptar; la sesión de la app que se renueva; las fotos que no pasan por ningún modelo. |
+| 03 | La Tabla 3 con las fotos de chequeo, el informe, los filtros y el tipo de comida de las recetas, la hoja del plan con fotos, «¿Cuántas hiciste?», el tope de 12 horas, el cardio, la toma por método y las vencidas aparte; la tarea programada que borra las fotos sueltas. |
+| 10 | 64 casos: UC-P38, UC-P39, UC-E12 a UC-E15 y UC-I14 nuevos; UC-P13 con el informe; las fichas tocadas por DL-229 a DL-242. |
+| 11 | La corrida 49159307080 (13/12) por capa; CP-101 a CP-112 nuevos. |
+| 12 | La sección 3.10, el informe de revisión (RF-INF, RN-INF, RNF-INF y RD); los RF y RNF tocados; la Tabla 1 con 9 requisitos P1 (sumaba 55 contra los 57 del texto). |
+| 13 | La renovación de la sesión, «Mis datos», los permisos juntos, el detalle de la comida, «¿Cuántas hiciste?», el tope, las fotos de chequeo y el informe en la app. |
+| 14 | El DER regenerado con las 21 tablas que no tenían módulo en el generador; las cifras; las descripciones de las tablas nuevas, escritas a mano. |
+| 15 | Los diagramas de persistencia y 33 fichas nuevas (cuatro grupos: Fotos de chequeo, Informe de revisión, Recorridos guiados y Registro diario); las 18 subclases del ejecutor. |
+| 16 | Las cifras y catorce decisiones: suman los interruptores por profesional, la sesión renovable, las rutas de fotos que no son al portador y la instantánea de los gráficos. |
+| 17 | Los 39 módulos en la Tabla 1 y en la figura de las franjas; las 27 dependencias; las 46 páginas y las 64 pantallas. |
+| 18 | La última semana de trabajo (del 7 al 13/12) y la defensa del 18/12. |
+| 22 y 24 | El precio del 13/12: ARS 40.000 por área cada 10 personas, con Antropometría incluida, más IVA; para 20 personas, unos USD 51. |
+| Decisiones para ratificar | El bloque de DL-229 a DL-242, una fila por decisión. |
+
+**Las figuras.** El armador (`entrega-2026-12-03/_herramienta`) usa, en orden: la captura nueva o la infografía a mano de
+`a-mano/`, las láminas del DER, el recorte del PDF del 15/11 si su texto sigue igual, o una infografía armada con el
+«Texto de la figura». Las figuras con cifras viejas se rehicieron a mano (la 1 y la 4 del 24, la 1 del 18, la 2 del 17 y
+la 5 del 22) o se corrigieron sobre el recorte (la 1 del Resumen, `parchar-mapa.mjs`, y la 4 del 15,
+`parchar-ejecutores.mjs`). El mismo armador saca cada documento en PDF y en Word (`construir-docx.mjs`).
+
 ## Lo que espera una decisión de Elián
 
+- **Los IDs nuevos del 14/12 ya están escritos en los documentos:** UC-P38, UC-P39, UC-E12 a UC-E15 y UC-I14 (10);
+  CP-101 a CP-112 (11). UC-I14 contradice ACTA-DIR-022, que pedía no crearlo «salvo hallazgo demostrado posterior»: se
+  tomó DL-230 como ese hallazgo. Si no se ratifica, el tope vuelve a ser un paso de UC-P17.
+- **Los interruptores del informe y de las fotos de chequeo** (`BE_INFORME_DE_REVISION` y `BE_FOTOS_DE_CHEQUEO`): los
+  documentos describen las dos funciones prendidas. Falta decidir para quién quedan prendidas en test.
+- **El texto del permiso de las fotos de chequeo** sigue sin revisión legal (DL-235).
 - **Los IDs propuestos el 20 y el 23/11 ya están escritos en los documentos:** RF-073 (12), UC-E10 y UC-E11 (10) y
   CP-86 a CP-100 (11). Si alguno no se ratifica: RF-073 vuelve a ser un refinamiento de RF-029; UC-E10 y UC-E11, pasos
   de UC-P09 y UC-P14; los CP, filas que se quitan. RF-072, UC-P36 y UC-P37 son los que se decidieron el 19/11.

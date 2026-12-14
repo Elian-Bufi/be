@@ -6,12 +6,12 @@
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
-**Fecha:** Noviembre de 2026
+**Fecha:** Diciembre de 2026
 
-> **Resumen.** Dos capas que se distinguen en cada vista: 163 clases de persistencia (los modelos de Prisma) con sus 326 asociaciones, y 119 clases inyectables y 47 controladores en la API. Primero, la persistencia de un vistazo, la forma común de toda escritura de un dato de salud y tres operaciones centrales, clase por clase; al final, el inventario completo, como anexo.
+> **Resumen.** Dos capas que se distinguen en cada vista: 184 clases de persistencia (los modelos de Prisma) con sus 364 asociaciones, y 138 clases inyectables y 58 controladores en la API. Primero, la persistencia de un vistazo, la forma común de toda escritura de un dato de salud y tres operaciones centrales, clase por clase; al final, el inventario completo, como anexo.
 
 **Entregable:** 15 · Diagrama de clases  
-**Fecha:** Noviembre de 2026  
+**Fecha:** Diciembre de 2026  
 **Lo acompaña:** El nivel de los datos está en el entregable 14 (DER); el de los componentes, en el 17.
 
 # Resumen
@@ -20,8 +20,8 @@
 
 El DER (14) muestra cómo se guardan los datos. Este documento muestra las clases que los guardan y las que trabajan con ellos, en dos capas que se distinguen en cada vista:
 
-- **La persistencia:** los 163 modelos de Prisma, uno por tabla, en los mismos trece módulos que el DER. Guardan la historia de la persona: cada plan como una sucesión de versiones, cada comida y cada sesión unidas a la versión del plan que regía cuando pasaron, cada toma con su protocolo y cada cálculo con su método, y cada corrección como un registro nuevo que no pisa al anterior. Por eso se puede ver qué se indicó, qué pasó y cómo cada cambio del plan fue afectando a la persona.
-- **La API:** las 119 clases inyectables (servicios, ejecutores, guards, interceptores y adaptadores), con sus métodos públicos, y los 47 controladores, que son la puerta HTTP: 335 operaciones del contrato. Deciden quién puede hacer qué, escriben y auditan.
+- **La persistencia:** los 184 modelos de Prisma, uno por tabla, en los mismos trece módulos que el DER. Guardan la historia de la persona: cada plan como una sucesión de versiones, cada comida y cada sesión unidas a la versión del plan que regía cuando pasaron, cada toma con su protocolo y cada cálculo con su método, y cada corrección como un registro nuevo que no pisa al anterior. Por eso se puede ver qué se indicó, qué pasó y cómo cada cambio del plan fue afectando a la persona.
+- **La API:** las 138 clases inyectables (servicios, ejecutores, guards, interceptores y adaptadores), con sus métodos públicos, y los 58 controladores, que son la puerta HTTP: 401 operaciones del contrato. Deciden quién puede hacer qué, escriben y auditan.
 
 La decisión de diseño más importante une las dos capas: toda escritura de un dato de salud pasa por una sola clase abstracta, `EjecutorDeDominio`, que decide el permiso, escribe y deja la auditoría en la misma transacción. Ninguna escritura ocurre sin autorización ni auditoría, porque no depende de que cada servicio se acuerde.
 
@@ -43,7 +43,7 @@ La decisión de diseño más importante une las dos capas: toda escritura de un 
 
 Un `PlanNutricional` es una sucesión de `VersionDePlanNutricional`, cada una con su instantánea fija; cada `IngestaNutricional` apunta a la versión que regía cuando la persona la registró, y una `RevisionNutricional` del seguimiento puede dar origen a la versión siguiente. Entrenamiento repite la misma forma con sus clases, y Antropometría separa lo medido (`MedicionAntropometrica`) de lo calculado (`EjecucionDeCalculo`). El permiso es la otra mitad: el `Vinculo` entre el profesional y la persona, un `AlcanceDeVinculo` por área y su `Consentimiento`, con cada decisión de la persona como una versión.
 
-Esa forma común es la que permite comparar períodos y áreas sobre el mismo eje del tiempo. Los gráficos del profesional no guardan copias: leen estas mismas clases por `AnalisisController` (la línea de tiempo, API-DSH-04, y las proyecciones, API-PRJ-01) y por las lecturas de Entrenamiento y de las notas propias, y en cada pedido el PDP vuelve a decidir el permiso. La historia anterior que la persona autoriza a un profesional nuevo de la misma área sale de las mismas clases: los planes activados, lo registrado bajo ellos, las tomas y las decisiones de las revisiones, en solo lectura y marcados como de otro profesional; las notas propias del profesional anterior no entran.
+Esa forma común es la que permite comparar períodos y áreas sobre el mismo eje del tiempo. Los gráficos del profesional no guardan copias: leen estas mismas clases por `AnalisisController` (la línea de tiempo, API-DSH-04, y las proyecciones, API-PRJ-01) y por las lecturas de Entrenamiento y de las notas propias, y en cada pedido el PDP vuelve a decidir el permiso. La historia anterior que la persona autoriza a un profesional nuevo de la misma área sale de las mismas clases: los planes activados, lo registrado bajo ellos, las tomas y las decisiones de las revisiones, en solo lectura y marcados como de otro profesional; las notas propias del profesional anterior no entran. El informe de la revisión se agrega igual: corregirlo suma una `VersionDeInformeDeRevision` que apunta a la anterior, y lo que la persona ve es siempre la vigente.
 
 ![Figura 3: La persistencia de un vistazo: las clases centrales y sus asociaciones, con la columna que las guarda y la multiplicidad real del esquema. Hacia Identidad solo se dibujan las del vínculo y el seguimiento: casi todas las demás clases también la referencian. El seguimiento también se asocia a la versión de Entrenamiento que lo abre. Cada módulo conserva su color](pendiente)
 
@@ -57,7 +57,7 @@ Esa forma común es la que permite comparar períodos y áreas sobre el mismo ej
 4. **Escribe y audita**: El efecto, la auditoría de éxito y, con clave, el registro de idempotencia, juntos.
 5. **O revierte**: Si el permiso se niega, se revierte, se anota la negativa y se responde 404.
 
-Un controlador recibe el pedido, protegido por `SesionGuard`, y lo delega en un servicio de su módulo. El servicio no escribe por su cuenta: lo hace a través de una de las 15 subclases de `EjecutorDeDominio`, que solo fijan el alcance y su finalidad. Un reintento con la misma clave vuelve a decidir el permiso antes de devolver la respuesta guardada: si ya no se permite, es el mismo 404. La vista muestra también las tres clases de persistencia que escribe esa forma común: la decisión de acceso y la auditoría en cada escritura, y el registro de idempotencia cuando el pedido lleva su clave.
+Un controlador recibe el pedido, protegido por `SesionGuard`, y lo delega en un servicio de su módulo. El servicio no escribe por su cuenta: lo hace a través de una de las 18 subclases de `EjecutorDeDominio`, que solo fijan el alcance y su finalidad. Un reintento con la misma clave vuelve a decidir el permiso antes de devolver la respuesta guardada: si ya no se permite, es el mismo 404. La vista muestra también las tres clases de persistencia que escribe esa forma común: la decisión de acceso y la auditoría en cada escritura, y el registro de idempotencia cuando el pedido lleva su clave.
 
 ![Figura 4: El núcleo de la API: del controlador al ejecutor de dominio, sus colaboradores y las tres clases de persistencia que escribe la forma común. Fuente: apps/api/src/plataforma/ejecutor.ts](pendiente)
 
@@ -164,7 +164,7 @@ Retirar una sola cosa (lo de otra área, la historia anterior) sin cortar el ár
 
 # Anexo A. La persistencia, módulo por módulo
 
-*Las 163 clases de persistencia en los mismos trece módulos que el DER, con sus atributos propios y sus 326 asociaciones. Es el inventario generado del esquema.*
+*Las 184 clases de persistencia en los mismos trece módulos que el DER, con sus atributos propios y sus 364 asociaciones. Es el inventario generado del esquema.*
 
 Cada módulo tiene su diagrama, con sus clases de persistencia y sus atributos propios. Una clase de otro módulo aparece sin atributos, solo para ubicar la asociación. Cada asociación se dibuja una vez, desde la clase que tiene la columna, con su multiplicidad.
 
@@ -172,18 +172,18 @@ Cada módulo tiene su diagrama, con sus clases de persistencia y sus atributos p
 
 | Módulo | Qué guarda | Clases | Asociaciones |
 | --- | --- | --- | --- |
-| P01 Identidad y acceso | La identidad, raíz del modelo: el perfil propio con sus versiones, los métodos de acceso, las sesiones y la recuperación del acceso. | 14 | 21 |
+| P01 Identidad y acceso | La identidad, raíz del modelo: el perfil propio con sus versiones, los métodos de acceso, las sesiones (con la renovación de las de la app), la recuperación del acceso y los recorridos guiados que vio cada cuenta. | 16 | 24 |
 | P02 Administración, derechos y auditoría | La seguridad y la historia: el rol de Administración, el segundo factor, los derechos de la persona, la decisión de acceso, la auditoría, la idempotencia y las incidencias. | 16 | 22 |
-| P03 Profesionales, vínculos y consentimiento | El profesional y su relación con la persona: el vínculo, un alcance por área y su consentimiento, con versiones. | 14 | 30 |
-| P04 Proceso de acompañamiento | El seguimiento de un área con una persona en el tiempo: sus eventos, la próxima revisión y el cálculo de los ciclos de seguimiento cerrados en 30 días; y las notas propias del profesional, que solo lee su autor. | 6 | 19 |
+| P03 Profesionales, vínculos y consentimiento | El profesional y su relación con la persona: el vínculo, un alcance por área y su consentimiento, con versiones; y el pedido de una cuenta para ser profesional, con su resolución. | 16 | 34 |
+| P04 Proceso de acompañamiento | El seguimiento de un área con una persona en el tiempo: sus eventos, la próxima revisión, el cálculo de los ciclos de seguimiento cerrados en 30 días, el informe de la revisión (su borrador y sus versiones) y las notas propias del profesional, que solo lee su autor. | 8 | 25 |
 | P05 Nutrición | El catálogo de alimentos, la evaluación, el objetivo y el plan en versiones, la comida registrada y la revisión. | 16 | 32 |
-| P06 Recetas, fotos y registro de comidas | Las recetas, las fotos privadas y lo que completa el registro de comidas. | 13 | 24 |
-| P07 Antropometría | Lo medido separado de lo calculado, con las entradas exactas de cada cálculo. | 11 | 22 |
-| P08 Entrenamiento | El catálogo de ejercicios, la evaluación, el objetivo, el plan en versiones, la sesión en curso, la sesión registrada con su nota, la revisión y la fuerza estimada. | 18 | 40 |
+| P06 Recetas, fotos y registro de comidas | Las recetas (con su tipo de comida y la baja de las del Recetario), las imágenes privadas con su conversión a WebP y lo que completa el registro de comidas. | 18 | 31 |
+| P07 Antropometría | Lo medido separado de lo calculado, con las entradas exactas de cada cálculo, y los chequeos con fotos de la persona. | 13 | 25 |
+| P08 Entrenamiento | El catálogo de ejercicios, la evaluación, el objetivo, el plan en versiones, la sesión en curso, la sesión registrada con su nota, la revisión, la fuerza estimada, el 1RM de referencia, el esfuerzo de la sesión y la clasificación de los ejercicios. | 21 | 46 |
 | P09 Catálogos e importación | Lo que llega de un proveedor externo, que pasa por un candidato y una resolución antes de entrar al catálogo. | 16 | 35 |
-| P10 Formularios y hábitos | Los formularios (pedido, propuesta, respuesta y rectificación) y los hábitos, que son de la persona. | 12 | 28 |
-| P11 Lo que se comparte entre áreas | Lo que la persona decide compartir entre áreas y las notas de coordinación entre sus profesionales. | 8 | 22 |
-| P12 Herramientas del profesional | Las herramientas del profesional: moldes y elementos habituales y las vistas de análisis que guarda, sin datos de ninguna persona. | 14 | 24 |
+| P10 Formularios y hábitos | Los formularios (pedido, propuesta, respuesta y rectificación) los hábitos y el registro diario, que son de la persona. | 13 | 29 |
+| P11 Lo que se comparte entre áreas | Lo que la persona decide compartir entre áreas, el permiso propio de sus fotos de chequeo y las notas de coordinación entre sus profesionales. | 9 | 26 |
+| P12 Herramientas del profesional | Las herramientas del profesional: moldes y elementos habituales, las Plantillas de BE y las vistas de análisis que guarda, sin datos de ninguna persona. | 17 | 28 |
 | P13 Novedades y avisos | Las novedades y los avisos al teléfono. | 5 | 7 |
 
 ### P01 Identidad y acceso
@@ -211,6 +211,8 @@ classDiagram
     +String id
     +Int numero
     +String? nombreVisible
+    +SexoParaLosCalculos? sexo
+    +String? telefono
     +Json procedencia
     +DateTime momentoDeRegistro
   }
@@ -316,6 +318,21 @@ classDiagram
     +DateTime momentoDePrimeraDeclaracion
     +DateTime momentoDeUltimaDeclaracion
   }
+  class RenovacionDeSesion {
+    <<persistencia>>
+    +String id
+    +String huella
+    +DateTime momentoDeRegistro
+    +DateTime accesoHasta
+    +DateTime renovableHasta
+  }
+  class RecorridoGuiadoVisto {
+    <<persistencia>>
+    +String recorrido
+    +EstadoDelRecorridoGuiado estado
+    +Json procedencia
+    +DateTime momentoDeActualizacion
+  }
   PerfilPropio "1" --> "1" Identidad : identidadId
   PerfilPropio "0..1" --> "0..1" VersionDePerfilPropio : versionEfectivaId
   VersionDePerfilPropio "*" --> "1" PerfilPropio : perfilPropioId
@@ -337,6 +354,9 @@ classDiagram
   ActoRegistrable "*" --> "1" VersionDeTexto : versionDeTextoId
   ActoRegistrable "*" --> "0..1" AlcanceDeVinculo : alcanceDeVinculoId
   CapacidadDeClienteDeclarada "*" --> "1" Identidad : identidadId
+  RenovacionDeSesion "*" --> "1" Sesion : sesionId
+  RenovacionDeSesion "0..1" --> "0..1" RenovacionDeSesion : predecesoraId
+  RecorridoGuiadoVisto "*" --> "1" Identidad : identidadId
 ```
 
 *Figuras 8 a 12: P01 Identidad y acceso, sus clases de persistencia con sus atributos propios y sus asociaciones. Las clases sin recuadro son de otro módulo. Generado del esquema.*
@@ -730,6 +750,27 @@ classDiagram
     +DateTime? momentoDeOcurrencia
     +DateTime momentoDeRegistro
   }
+  class PedidoParaSerProfesional {
+    <<persistencia>>
+    +String id
+    +String nombreProfesional
+    +TipoDePerfilProfesional tipo
+    +String? matriculaNumero
+    +String? matriculaJurisdiccion
+    +Alcance alcances
+    +String? comentario
+    +Json procedencia
+    +DateTime momentoDeOcurrencia
+    +DateTime momentoDeRegistro
+  }
+  class ResolucionDePedidoParaSerProfesional {
+    <<persistencia>>
+    +TipoDeResolucionDePedidoParaSerProfesional tipo
+    +String? motivo
+    +Json procedencia
+    +DateTime momentoDeOcurrencia
+    +DateTime momentoDeRegistro
+  }
   PerfilProfesional "1" --> "1" Identidad : identidadId
   CambioDeNombreProfesional "*" --> "1" Identidad : identidadId
   CambioDeNombreProfesional "*" --> "1" Identidad : administradorId
@@ -760,6 +801,10 @@ classDiagram
   EventoDeVinculo "*" --> "0..1" AlcanceDeVinculo : alcanceDeVinculoId
   EventoDeVinculo "*" --> "0..1" Consentimiento : consentimientoId
   EventoDeVinculo "*" --> "0..1" VersionDeConsentimiento : versionDeConsentimientoId
+  PedidoParaSerProfesional "*" --> "1" Identidad : identidadId
+  PedidoParaSerProfesional "*" --> "0..1" Medio : certificadoMedioId
+  ResolucionDePedidoParaSerProfesional "1" --> "1" PedidoParaSerProfesional : pedidoId
+  ResolucionDePedidoParaSerProfesional "*" --> "1" Identidad : actorId
 ```
 
 *Figuras 20 a 25: P03 Profesionales, vínculos y consentimiento, sus clases de persistencia con sus atributos propios y sus asociaciones. Las clases sin recuadro son de otro módulo. Generado del esquema.*
@@ -843,6 +888,26 @@ classDiagram
     +Json procedencia
     +DateTime momentoDeRegistro
   }
+  class BorradorDeInformeDeRevision {
+    <<persistencia>>
+    +String id
+    +Alcance alcance
+    +Json contenido
+    +Int version
+    +DateTime momentoDeRegistro
+    +DateTime momentoDeActualizacion
+  }
+  class VersionDeInformeDeRevision {
+    <<persistencia>>
+    +String id
+    +Int numero
+    +Json contenido
+    +Json evidenciaExaminada
+    +Json? instantaneaDeGraficos
+    +String? motivo
+    +Json procedencia
+    +DateTime momentoDeRegistro
+  }
   ProcesoOperativo "*" --> "1" Identidad : profesionalId
   ProcesoOperativo "*" --> "1" Identidad : asesoradoId
   ProcesoOperativo "0..1" --> "0..1" VersionDePlanNutricional : versionDeAperturaId
@@ -862,6 +927,12 @@ classDiagram
   NotaPropia "*" --> "0..1" EjercicioDeCatalogo : ejercicioId
   ArchivoDeNotaPropia "1" --> "1" NotaPropia : notaId
   ArchivoDeNotaPropia "*" --> "1" Identidad : profesionalId
+  BorradorDeInformeDeRevision "*" --> "1" Identidad : profesionalId
+  BorradorDeInformeDeRevision "*" --> "1" Identidad : asesoradoId
+  VersionDeInformeDeRevision "*" --> "0..1" RevisionNutricional : revisionNutricionalId
+  VersionDeInformeDeRevision "*" --> "0..1" RevisionDeEntrenamiento : revisionDeEntrenamientoId
+  VersionDeInformeDeRevision "0..1" --> "0..1" VersionDeInformeDeRevision : predecesoraId
+  VersionDeInformeDeRevision "*" --> "1" Identidad : autorId
 ```
 
 *Figuras 26 a 29: P04 Proceso de acompañamiento, sus clases de persistencia con sus atributos propios y sus asociaciones. Las clases sin recuadro son de otro módulo. Generado del esquema.*
@@ -995,6 +1066,7 @@ classDiagram
     +Json procedencia
     +DateTime? momentoDeOcurrencia
     +DateTime momentoDeRegistro
+    +Json? graficosAdjuntos
   }
   class AplicacionDeRevision {
     <<persistencia>>
@@ -1201,6 +1273,51 @@ classDiagram
     +Json procedencia
     +DateTime momentoDeRegistro
   }
+  class RecodificacionDeMedio {
+    <<persistencia>>
+    +String tipoAnterior
+    +Int bytesAnteriores
+    +Int anchoAnterior
+    +Int altoAnterior
+    +String sha256Anterior
+    +String tipoNuevo
+    +Int bytesNuevos
+    +Int anchoNuevo
+    +Int altoNuevo
+    +String sha256Nuevo
+    +String operador
+    +Json procedencia
+    +DateTime momentoDeRegistro
+    +String? claveDelOriginal
+  }
+  class OriginalDeMedio {
+    <<persistencia>>
+    +String tipo
+    +Int bytes
+    +String sha256
+    +Bytes contenido
+    +DateTime momentoDeRegistro
+  }
+  class ReversionDeRecodificacion {
+    <<persistencia>>
+    +String operador
+    +Json procedencia
+    +DateTime momentoDeRegistro
+  }
+  class DisponibilidadDeRecetaDelRecetario {
+    <<persistencia>>
+    +String id
+    +Int numero
+    +DisponibilidadEnElRecetario estado
+    +String? motivo
+    +Json procedencia
+    +DateTime momentoDeRegistro
+  }
+  class ClasificacionDeReceta {
+    <<persistencia>>
+    +TipoDeComidaDeReceta tiposDeComida
+    +DateTime momentoDeActualizacion
+  }
   Receta "*" --> "0..1" Identidad : profesionalId
   VersionDeReceta "*" --> "1" Receta : recetaId
   VersionDeReceta "0..1" --> "0..1" VersionDeReceta : predecesoraId
@@ -1225,6 +1342,13 @@ classDiagram
   PropuestaAlRecetario "*" --> "0..1" Medio : medioId
   DecisionSobrePropuestaAlRecetario "1" --> "1" PropuestaAlRecetario : propuestaId
   DecisionSobrePropuestaAlRecetario "*" --> "1" Identidad : administradorId
+  RecodificacionDeMedio "1" --> "1" Medio : medioId
+  OriginalDeMedio "1" --> "1" RecodificacionDeMedio : medioId
+  ReversionDeRecodificacion "1" --> "1" RecodificacionDeMedio : medioId
+  DisponibilidadDeRecetaDelRecetario "*" --> "1" RecetaDelRecetario : recetaId
+  DisponibilidadDeRecetaDelRecetario "*" --> "1" Identidad : administradorId
+  ClasificacionDeReceta "1" --> "1" Receta : recetaId
+  ClasificacionDeReceta "*" --> "0..1" Identidad : autorId
 ```
 
 *Figuras 36 a 38: P06 Recetas, fotos y registro de comidas, sus clases de persistencia con sus atributos propios y sus asociaciones. Las clases sin recuadro son de otro módulo. Generado del esquema.*
@@ -1338,6 +1462,21 @@ classDiagram
     +DateTime momentoDeOcurrencia
     +DateTime momentoDeRegistro
   }
+  class ChequeoCorporal {
+    <<persistencia>>
+    +String id
+    +DateTime fecha
+    +Json procedencia
+    +DateTime momentoDeRegistro
+    +DateTime? momentoDeSupresion
+  }
+  class FotoDeChequeo {
+    <<persistencia>>
+    +String id
+    +PoseDeChequeo pose
+    +DateTime momentoDeRegistro
+    +DateTime? momentoDeSupresion
+  }
   VersionDeEspecificacionAntropometrica "*" --> "1" EspecificacionAntropometrica : especificacionId
   VersionDeEspecificacionAntropometrica "0..1" --> "0..1" VersionDeEspecificacionAntropometrica : predecesoraId
   RetiroDeEspecificacion "1" --> "1" EspecificacionAntropometrica : especificacionId
@@ -1360,6 +1499,9 @@ classDiagram
   ReferenciaDeCalculo "*" --> "1" Identidad : profesionalId
   ReferenciaDeCalculo "*" --> "1" EjecucionDeCalculo : ejecucionId
   ReferenciaDeCalculo "0..1" --> "0..1" ReferenciaDeCalculo : predecesoraId
+  ChequeoCorporal "*" --> "1" Identidad : asesoradoId
+  FotoDeChequeo "*" --> "1" ChequeoCorporal : chequeoId
+  FotoDeChequeo "1" --> "1" Medio : medioId
 ```
 
 *Figuras 39 a 43: P07 Antropometría, sus clases de persistencia con sus atributos propios y sus asociaciones. Las clases sin recuadro son de otro módulo. Generado del esquema.*
@@ -1519,6 +1661,7 @@ classDiagram
     +Json procedencia
     +DateTime? momentoDeOcurrencia
     +DateTime momentoDeRegistro
+    +Json? graficosAdjuntos
   }
   class AplicacionDeRevisionDeEntrenamiento {
     <<persistencia>>
@@ -1562,6 +1705,41 @@ classDiagram
     +Json procedencia
     +DateTime momentoDeRegistro
   }
+  class ClasificacionDeEjercicio {
+    <<persistencia>>
+    +String id
+    +Int numero
+    +GrupoMuscularDeEjercicio? grupoMuscular
+    +EquipamientoDeEjercicio equipamiento
+    +PatronDeMovimiento? patron
+    +ArticulacionesDeEjercicio? articulaciones
+    +Json procedencia
+    +DateTime momentoDeRegistro
+  }
+  class UnoRMDeReferencia {
+    <<persistencia>>
+    +String id
+    +OrigenDelUnoRM origen
+    +Float valor
+    +String unidad
+    +DateTime fechaLocal
+    +Json? serie
+    +Json? metodo
+    +String? banda
+    +Json? registro
+    +String? nota
+    +Json procedencia
+    +DateTime momentoDeRegistro
+  }
+  class EsfuerzoDeSesionDeEntrenamiento {
+    <<persistencia>>
+    +String id
+    +Int valor
+    +Int? minutos
+    +String? origenDeMinutos
+    +Json procedencia
+    +DateTime momentoDeRegistro
+  }
   EjercicioDeCatalogo "*" --> "0..1" Identidad : creadoPorId
   VersionDeEjercicio "*" --> "1" EjercicioDeCatalogo : ejercicioId
   VersionDeEjercicio "0..1" --> "0..1" VersionDeEjercicio : predecesoraId
@@ -1602,6 +1780,12 @@ classDiagram
   SerieObservada "*" --> "1" Identidad : asesoradoId
   SerieObservada "*" --> "1" EjercicioDeCatalogo : ejercicioId
   SerieObservada "0..1" --> "0..1" SerieObservada : predecesoraId
+  ClasificacionDeEjercicio "*" --> "1" EjercicioDeCatalogo : ejercicioId
+  UnoRMDeReferencia "*" --> "1" Identidad : profesionalId
+  UnoRMDeReferencia "*" --> "1" Identidad : asesoradoId
+  UnoRMDeReferencia "*" --> "1" EjercicioDeCatalogo : ejercicioId
+  EsfuerzoDeSesionDeEntrenamiento "1" --> "1" EjecucionDeEntrenamiento : ejecucionId
+  EsfuerzoDeSesionDeEntrenamiento "*" --> "1" Identidad : asesoradoId
 ```
 
 *Figuras 44 a 51: P08 Entrenamiento, sus clases de persistencia con sus atributos propios y sus asociaciones. Las clases sin recuadro son de otro módulo. Generado del esquema.*
@@ -1905,6 +2089,19 @@ classDiagram
     +DateTime vinculadoEn
     +DateTime? desvinculadoEn
   }
+  class RegistroDiario {
+    <<persistencia>>
+    +String id
+    +DateTime fecha
+    +Int version
+    +Int? pasos
+    +Decimal? pesoKg
+    +Decimal? horasDeSueno
+    +String? nota
+    +Json procedencia
+    +DateTime momentoDeOcurrencia
+    +DateTime momentoDeRegistro
+  }
   VersionDePlantillaDeFormulario "*" --> "1" PlantillaDeFormulario : plantillaId
   VersionDePlantillaDeFormulario "0..1" --> "0..1" VersionDePlantillaDeFormulario : predecesoraId
   SolicitudDeFormulario "*" --> "1" Identidad : profesionalId
@@ -1933,6 +2130,7 @@ classDiagram
   VinculoDeFormularioEnEvaluacion "*" --> "0..1" EvaluacionDeEntrenamiento : evaluacionDeEntrenamientoId
   VinculoDeFormularioEnEvaluacion "*" --> "1" RespuestaDeFormulario : respuestaId
   VinculoDeFormularioEnEvaluacion "*" --> "0..1" RectificacionDeRespuestaDeFormulario : rectificacionId
+  RegistroDiario "*" --> "1" Identidad : asesoradoId
 ```
 
 *Figuras 56 a 60: P10 Formularios y hábitos, sus clases de persistencia con sus atributos propios y sus asociaciones. Las clases sin recuadro son de otro módulo. Generado del esquema.*
@@ -2013,6 +2211,17 @@ classDiagram
     +DateTime momentoDeOcurrencia
     +DateTime momentoDeRegistro
   }
+  class AutorizacionDeFotosDeChequeo {
+    <<persistencia>>
+    +String id
+    +Int version
+    +EstadoDeAutorizacionDeFotos estado
+    +String? hashDelTexto
+    +String actorId
+    +Json procedencia
+    +DateTime momentoDeOcurrencia
+    +DateTime momentoDeRegistro
+  }
   AutorizacionDeResumenes "*" --> "1" Identidad : asesoradoId
   AutorizacionDeResumenes "0..1" --> "0..1" AutorizacionDeResumenes : predecesoraId
   AutorizacionDeResumenes "*" --> "0..1" VersionDeTexto : versionDeTextoId
@@ -2035,6 +2244,10 @@ classDiagram
   AutorizacionDeHistoriaAnterior "*" --> "1" Identidad : profesionalId
   AutorizacionDeHistoriaAnterior "*" --> "1" AlcanceDeVinculo : alcanceDeVinculoId
   AutorizacionDeHistoriaAnterior "0..1" --> "0..1" AutorizacionDeHistoriaAnterior : predecesoraId
+  AutorizacionDeFotosDeChequeo "*" --> "1" Identidad : asesoradoId
+  AutorizacionDeFotosDeChequeo "*" --> "1" Identidad : profesionalId
+  AutorizacionDeFotosDeChequeo "0..1" --> "0..1" AutorizacionDeFotosDeChequeo : predecesoraId
+  AutorizacionDeFotosDeChequeo "*" --> "0..1" VersionDeTexto : versionDeTextoId
 ```
 
 *Figuras 61 a 62: P11 Lo que se comparte entre áreas, sus clases de persistencia con sus atributos propios y sus asociaciones. Las clases sin recuadro son de otro módulo. Generado del esquema.*
@@ -2060,6 +2273,7 @@ classDiagram
     +String id
     +Int numero
     +Json estructura
+    +Json? planificacion
     +CargasDePlantilla cargas
     +Json? origen
     +Json procedencia
@@ -2167,6 +2381,7 @@ classDiagram
     +String? nombre
     +String? descripcion
     +Json estructura
+    +Json? planificacion
     +CargasDePlantilla cargas
     +Int version
     +Json procedencia
@@ -2192,6 +2407,31 @@ classDiagram
     +DateTime momentoDeRegistro
     +DateTime momentoDeActualizacion
   }
+  class DecisionSobrePlantillaDeBe {
+    <<persistencia>>
+    +String id
+    +String clave
+    +EstadoDePlantillaDeBe estado
+    +String? motivo
+    +Json procedencia
+    +DateTime momentoDeRegistro
+  }
+  class PlantillaDeBeGuardada {
+    <<persistencia>>
+    +String clave
+    +Json procedencia
+    +DateTime momentoDeRegistro
+  }
+  class VersionDePlantillaDeBe {
+    <<persistencia>>
+    +String id
+    +Int numero
+    +String nombre
+    +String nombreNormalizado
+    +Json contenido
+    +Json procedencia
+    +DateTime momentoDeRegistro
+  }
   PlantillaDePlanDeEntrenamiento "*" --> "1" Identidad : profesionalId
   VersionDePlantillaDePlanDeEntrenamiento "*" --> "1" PlantillaDePlanDeEntrenamiento : plantillaId
   VersionDePlantillaDePlanDeEntrenamiento "*" --> "1" Identidad : autorId
@@ -2216,6 +2456,10 @@ classDiagram
   EleccionDeConjuntoDeGraficos "*" --> "0..1" PlanDeEntrenamiento : planDeEntrenamientoId
   EleccionDeConjuntoDeGraficos "*" --> "0..1" PlanNutricional : planNutricionalId
   EleccionDeConjuntoDeGraficos "*" --> "1" ConjuntoDeGraficos : conjuntoId
+  DecisionSobrePlantillaDeBe "*" --> "1" Identidad : administradorId
+  PlantillaDeBeGuardada "*" --> "0..1" Identidad : administradorId
+  VersionDePlantillaDeBe "*" --> "1" PlantillaDeBeGuardada : clave
+  VersionDePlantillaDeBe "*" --> "0..1" Identidad : administradorId
 ```
 
 *Figuras 63 a 65: P12 Herramientas del profesional, sus clases de persistencia con sus atributos propios y sus asociaciones. Las clases sin recuadro son de otro módulo. Generado del esquema.*
@@ -2284,22 +2528,22 @@ classDiagram
 
 # Anexo B. Las clases de la API, módulo por módulo
 
-*Los 47 controladores y las 119 clases inyectables de la API, cada uno como una caja UML: su estereotipo, sus métodos públicos y con quién colabora. Es el inventario generado del código.*
+*Los 58 controladores y las 138 clases inyectables de la API, cada uno como una caja UML: su estereotipo, sus métodos públicos y con quién colabora. Es el inventario generado del código.*
 
 Cada ficha tiene tres partes, como una clase en UML: arriba, el estereotipo (controlador, servicio, ejecutor, guard o adaptador) y el nombre; en el medio, los métodos públicos (en un controlador, cuántas operaciones HTTP atiende); abajo, con quién colabora. **Recibe** son las clases inyectables que le llegan por el constructor; **Persistencia**, las clases de persistencia que su archivo lee o escribe; **Le delegan**, los controladores que la llaman. Los ejecutores no tienen métodos propios: heredan los de `EjecutorDeDominio`.
 
-Cada controlador dice qué guards lo protegen, contados operación por operación: los de la clase y los de cada método. Una operación sin guard de sesión es pública por su naturaleza (entrar, con contraseña o con Google; registrarse; recuperar el acceso; leer un texto legal publicado, el canal de contacto o el estado del servicio) o se autoriza de otra forma: el servicio valida la sesión él mismo (reanudarla con su cookie, cerrarla o pedir el cierre de la cuenta), una ruta firmada que vence (una foto o una exportación) o el secreto de la tarea programada de los recordatorios.
+Cada controlador dice qué guards lo protegen, contados operación por operación: los de la clase y los de cada método. Una operación sin guard de sesión es pública por su naturaleza (entrar, con contraseña o con Google; registrarse; recuperar el acceso; leer un texto legal publicado, el canal de contacto o el estado del servicio) o se autoriza de otra forma: el servicio valida la sesión él mismo (reanudarla con su cookie, renovarla con su secreto, cerrarla o pedir el cierre de la cuenta), una ruta firmada que vence (una foto o una exportación) o el secreto de la tarea programada de los recordatorios.
 
 **Tabla 7.** La API por módulo: controladores, clases inyectables y rutas HTTP.
 
 | Módulo | Controladores | Clases | Rutas HTTP |
 | --- | --- | --- | --- |
-| Sesión | 2 | 5 | 10 |
+| Sesión | 2 | 6 | 11 |
 | Acceso con Google | 2 | 3 | 6 |
-| Identidad | 2 | 6 | 8 |
+| Identidad | 2 | 6 | 9 |
 | Recuperación del acceso | 1 | 1 | 2 |
 | Derechos de la persona | 1 | 2 | 6 |
-| Administración | 1 | 4 | 29 |
+| Administración | 5 | 7 | 62 |
 | Incidencias | 1 | 1 | 2 |
 | Profesional | 0 | 2 | 0 |
 | Vínculo | 2 | 3 | 14 |
@@ -2308,13 +2552,13 @@ Cada controlador dice qué guards lo protegen, contados operación por operació
 | Plataforma | 0 | 6 | 0 |
 | Prisma | 0 | 1 | 0 |
 | Proceso | 0 | 1 | 0 |
-| Nutrición | 6 | 16 | 69 |
-| Entrenamiento | 5 | 16 | 75 |
+| Nutrición | 6 | 18 | 69 |
+| Entrenamiento | 7 | 18 | 82 |
 | Antropometría | 1 | 7 | 20 |
 | Formularios | 3 | 8 | 25 |
-| Medios | 2 | 3 | 5 |
+| Medios | 3 | 4 | 8 |
 | Integraciones | 0 | 2 | 0 |
-| Novedades | 2 | 5 | 7 |
+| Novedades | 2 | 5 | 9 |
 | Coordinación | 1 | 2 | 3 |
 | Resúmenes | 1 | 2 | 9 |
 | Análisis | 2 | 2 | 7 |
@@ -2328,14 +2572,18 @@ Cada controlador dice qué guards lo protegen, contados operación por operació
 | Evaluación con formularios | 1 | 2 | 4 |
 | Gráficos (enfoques) | 1 | 2 | 7 |
 | Historia anterior | 1 | 2 | 4 |
+| Fotos de chequeo | 1 | 2 | 7 |
+| Informe de revisión | 1 | 5 | 7 |
+| Recorridos guiados | 1 | 1 | 2 |
+| Registro diario | 1 | 2 | 3 |
 | HTTP (global) | 0 | 2 | 0 |
-| **Total** | **47** | **119** | **339** |
+| **Total** | **58** | **138** | **405** |
 
-Las rutas son los decoradores HTTP de los controladores: 339, con las de salud del servicio. El contrato publicado (`docs/api/openapi.json`) tiene 335 operaciones.
+Las rutas son los decoradores HTTP de los controladores: 405, con las de salud del servicio. El contrato publicado (`docs/api/openapi.json`) tiene 401 operaciones.
 
 Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectables propias, y Contacto solo expone un controlador. Profesional, Autorización (PDP), Plataforma, Prisma, Proceso y Integraciones no tienen operaciones HTTP propias: sus clases las usan los demás módulos. `SolicitudesService` existe dos veces, en Vínculo y en Formularios: son clases distintas con el mismo nombre.
 
-### Sesión · 2 controladores · 5 clases inyectables
+### Sesión · 2 controladores · 6 clases inyectables
 
 #### SegundoFactorDeLaSesionController «controlador · Sesión»
 
@@ -2346,10 +2594,10 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 
 #### SesionesController «controlador · Sesión»
 
-- 4 operaciones HTTP
-- SesionGuard en 1 de 4
+- 5 operaciones HTTP
+- SesionGuard en 1 de 5
 
-- **Delega en:** SesionService, ReanudacionService
+- **Delega en:** SesionService, ReanudacionService, RenovacionService
 
 #### ReanudacionService «servicio · Sesión»
 
@@ -2358,9 +2606,9 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - +reanudar()
 - +reanudarAdministrativa()
 
-- **Recibe:** PrismaService, SesionService, AuditoriaService, LimitadorService
+- **Recibe:** PrismaService, SesionService, AuditoriaService, LimitadorService, RenovacionService
 - **Persistencia:** ControlDeSesion, Identidad, ReanudacionDeSesion, Sesion
-- **Le delegan:** SesionesController
+- **Le delegan:** AccesoGoogleController, SesionesController
 
 #### SegundoFactorDeLaSesionService «servicio · Sesión»
 
@@ -2398,6 +2646,15 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 
 - +firmar()
 - +verificar()
+
+#### RenovacionService «servicio · Sesión»
+
+- +emitir()
+- +renovar()
+
+- **Recibe:** PrismaService, TokensService, AuditoriaService, LimitadorService
+- **Persistencia:** ControlDeSesion, Identidad, RenovacionDeSesion, Sesion
+- **Le delegan:** SesionesController
 
 ### Acceso con Google · 2 controladores · 3 clases inyectables
 
@@ -2443,8 +2700,8 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 
 #### IdentidadController «controlador · Identidad»
 
-- 7 operaciones HTTP
-- SesionGuard en 5 de 7
+- 8 operaciones HTTP
+- SesionGuard en 6 de 8
 
 - **Delega en:** RegistroService, CuentaPropiaService, PerfilPropioService, CierreService
 
@@ -2457,8 +2714,8 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 
 - +solicitar()
 
-- **Recibe:** PrismaService, TokensService, IdempotenciaService, AuditoriaService, EstadoDeCuentaService, VinculosService, SolicitudesService
-- **Persistencia:** RegistroDeIdempotencia, Sesion, SolicitudDeCierreDeCuenta
+- **Recibe:** PrismaService, TokensService, IdempotenciaService, AuditoriaService, EstadoDeCuentaService, VinculosService, SolicitudesService, MediosService
+- **Persistencia:** Medio, RegistroDeIdempotencia, Sesion, SolicitudDeCierreDeCuenta
 - **Le delegan:** IdentidadController
 
 #### CuentaPropiaService «servicio · Identidad»
@@ -2490,6 +2747,7 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - +loQueFaltaParaSeguir()
 - +aceptarVersionVigente()
 - +editar()
+- +guardarDatos()
 
 - **Recibe:** EjecutorDePerfilPropio
 - **Persistencia:** PerfilProfesional, PerfilPropio, VersionDePerfilPropio
@@ -2543,9 +2801,9 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - +consultarParaAdministracion()
 - +resolver()
 
-- **Recibe:** PrismaService, IdempotenciaService, AuditoriaService, RutaDeExportacion, LimitadorService
-- **Persistencia:** ControlDeSesion, ExportacionPropia, Identidad, PedidoDeDerecho
-- **Le delegan:** DerechosController
+- **Recibe:** PrismaService, IdempotenciaService, AuditoriaService, RutaDeExportacion, LimitadorService, MediosService
+- **Persistencia:** ControlDeSesion, ExportacionPropia, Identidad, Medio, PedidoDeDerecho
+- **Le delegan:** AdministracionController, DerechosController
 
 #### RutaDeExportacion «adaptador · Derechos de la persona»
 
@@ -2553,14 +2811,42 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - +firmar()
 - +verificar()
 
-### Administración · 1 controlador · 4 clases inyectables
+### Administración · 5 controladores · 7 clases inyectables
 
 #### AdministracionController «controlador · Administración»
 
-- 22 operaciones HTTP
-- SesionAdministrativaGuard en 19 de 22; SegundoFactorGuard en 14 de 22
+- 41 operaciones HTTP
+- SesionAdministrativaGuard en 38 de 41; SegundoFactorGuard en 33 de 41
 
-- **Delega en:** AccesoAdministrativoService, AdministracionService, DerechosService, RecuperacionService, IncidenciasService
+- **Delega en:** AccesoAdministrativoService, AdministracionService, DerechosService, RecuperacionService, IncidenciasService, RevisionDeAlimentosService, PropuestasAlRecetarioService, PlantillasDeBeAdminService, EjerciciosDeTodosService
+
+#### CatalogoDeAlimentosController «controlador · Administración»
+
+- 5 operaciones HTTP
+- protegido por SesionAdministrativaGuard, SegundoFactorGuard
+
+- **Delega en:** CatalogoDeBeAdministradoService
+
+#### FotosDePerfilAdministrativasController «controlador · Administración»
+
+- 1 operación HTTP
+- protegido por SesionAdministrativaGuard, SegundoFactorGuard
+
+- **Delega en:** FotosDePerfilService, LimitadorService
+
+#### PedidosParaSerProfesionalController «controlador · Administración»
+
+- 7 operaciones HTTP
+- SesionGuard en 3 de 7; SesionAdministrativaGuard en 4 de 7; SegundoFactorGuard en 4 de 7
+
+- **Delega en:** PedidosParaSerProfesionalService
+
+#### RecetarioAdministradoController «controlador · Administración»
+
+- 8 operaciones HTTP
+- protegido por SesionAdministrativaGuard, SegundoFactorGuard
+
+- **Delega en:** RecetarioAdministradoService
 
 #### AccesoAdministrativoService «servicio · Administración»
 
@@ -2581,15 +2867,18 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 #### AdministracionService «servicio · Administración»
 
 - +consultar()
+- +cuentasPorArea()
 - +ficha()
 - +historial()
 - +decidir()
 - +incorporar()
+- +incorporarCuenta()
+- +fichaDentroDe()
 - +cambiarNombre()
 - +restablecerSegundoFactor()
 
 - **Recibe:** PrismaService, VerificacionService, PublicadorDeNovedades, IdempotenciaService, AuditoriaService, LimitadorService
-- **Persistencia:** AlcanceDeVinculo, CambioDeNombreProfesional, CodigoDeRecuperacion, EventoDeVerificacion, FactorTotp, Habilitacion, Identidad, MetodoDeAcceso, PerfilProfesional, RestablecimientoDeSegundoFactor, RolAdministrativo, VerificacionProfesional, Vinculo
+- **Persistencia:** AlcanceDeVinculo, CambioDeNombreProfesional, CodigoDeRecuperacion, EventoDeVerificacion, FactorTotp, Habilitacion, Identidad, MetodoDeAcceso, PedidoParaSerProfesional, PerfilProfesional, ResolucionDePedidoParaSerProfesional, RestablecimientoDeSegundoFactor, RolAdministrativo, VerificacionProfesional, Vinculo
 - **Le delegan:** AdministracionController
 
 #### SegundoFactorGuard «guard · Administración»
@@ -2605,6 +2894,45 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 
 - **Recibe:** PrismaService, TokensService, AuditoriaService
 - **Persistencia:** SegundoFactorDeSesion, Sesion
+
+#### EjerciciosDeTodosService «servicio · Administración»
+
+- +consultar()
+- +detalle()
+- +crear()
+- +cambiar()
+- +cambiarDisponibilidad()
+- +intencionDeImagen()
+- +cambiarImagen()
+
+- **Recibe:** PrismaService, IdempotenciaService, AuditoriaService, RutasFirmadas
+- **Persistencia:** AsignacionDeZonasDeEjercicio, AsociacionDeImagenDeEjercicio, ClasificacionDeEjercicio, EjercicioDeCatalogo, Medio, NombreAlternativoDeEjercicio, RetiroDeNombreAlternativoDeEjercicio, VersionDeEjercicio
+- **Le delegan:** AdministracionController
+
+#### PedidosParaSerProfesionalService «servicio · Administración»
+
+- +pedir()
+- +miPedido()
+- +intencionDeCertificado()
+- +accesoAlCertificado()
+- +consultar()
+- +incorporar()
+- +noHabilitar()
+
+- **Recibe:** PrismaService, AdministracionService, IdempotenciaService, AuditoriaService, LimitadorService, MediosService
+- **Persistencia:** Habilitacion, Medio, PedidoParaSerProfesional, PerfilProfesional, ResolucionDePedidoParaSerProfesional, VerificacionProfesional
+- **Le delegan:** PedidosParaSerProfesionalController
+
+#### PlantillasDeBeAdminService «servicio · Administración»
+
+- +consultar()
+- +decidir()
+- +crear()
+- +versionar()
+
+- **Recibe:** PrismaService, IdempotenciaService, AuditoriaService
+- **Persistencia:** DecisionSobrePlantillaDeBe, PlantillaDeBeGuardada, RolAdministrativo, VersionDePlantillaDeBe
+- **Le delegan:** AdministracionController
 
 ### Incidencias · 1 controlador · 1 clase inyectable
 
@@ -2797,11 +3125,12 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 
 - **Recibe:** PrismaService, IdempotenciaService, AuditoriaService, PdpService
 
-**La heredan:** EjecutorDeVistas, EjecutorAntropometrico, EjecutorDeCoordinacion, EjecutorDeEntrenamiento, EjecutorDeFormularios, EjecutorDePerfilPropio, EjecutorDeMedios, EjecutorDeNotasPropias, EjecutorNutricional, EjecutorDeResumenes
+**La heredan:** EjecutorDeVistas, EjecutorAntropometrico, EjecutorDeCoordinacion, EjecutorDeEntrenamiento, EjecutorDeFormularios, EjecutorDePerfilPropio, EjecutorDeMedios, EjecutorDeNotasPropias, EjecutorNutricional, EjecutorDeResumenes, EjecutorDeCompartir, EjecutorDelContexto, EjecutorDeEvaluacionYFormularios, EjecutorDeFotosDeChequeo, EjecutorDeGraficos, EjecutorDeHistoriaAnterior, EjecutorDelInforme, EjecutorDelRegistroDiario
 
 #### AuditoriaService «servicio · Plataforma»
 
 - +registrar()
+- +registrarVarias()
 
 - **Recibe:** PrismaService
 - **Persistencia:** RegistroDeAuditoria
@@ -2859,7 +3188,7 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 
 - **Persistencia:** AlcanceDeVinculo, CapacidadProfesional, Consentimiento, EventoDeProceso, Identidad, ProcesoOperativo, ProximaRevision, Vinculo
 
-### Nutrición · 6 controladores · 16 clases inyectables
+### Nutrición · 6 controladores · 18 clases inyectables
 
 #### HabitualesNutricionalesController «controlador · Nutrición»
 
@@ -2877,7 +3206,7 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 
 #### RecetasController «controlador · Nutrición»
 
-- 7 operaciones HTTP
+- 10 operaciones HTTP
 - protegido por SesionGuard
 
 - **Delega en:** RecetasService
@@ -2893,16 +3222,20 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 
 - +listar()
 - +buscar()
+- +porIdentidad()
+- +buscarVerificados()
 - +crear()
 - +disponibles()
 - +vigentes()
+- +retirados()
 - +vigenteDelElemento()
 - +exigirProfesionalDeNutricion()
 - +versionesCitables()
 - +versionesPorId()
+- +gruposYRetiros()
 
 - **Recibe:** PrismaService, EjecutorNutricional
-- **Persistencia:** ElementoDeCatalogoNutricional, NombreAlternativoDeAlimento, RetiroDeNombreAlternativoDeAlimento, VersionDeElementoNutricional
+- **Persistencia:** AlimentoDelCanon, ElementoDeCatalogoNutricional, GrupoDeAlimentoAsignado, MedidasCaserasDeAlimento, NombreAlternativoDeAlimento, RetiroDeNombreAlternativoDeAlimento, RevisionAdministrativaDeAlimento, VersionDeElementoNutricional
 - **Le delegan:** NutricionController
 
 #### EjecutorNutricional «ejecutor · Nutrición»
@@ -2923,7 +3256,7 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - +efectivaDe()
 
 - **Recibe:** EjecutorNutricional, PdpService
-- **Persistencia:** EvaluacionNutricional, ObjetivoNutricional, VersionDeObjetivoNutricional
+- **Persistencia:** CitaDeRespuestaEnEvaluacionNutricional, EvaluacionNutricional, ObjetivoNutricional, VersionDeObjetivoNutricional
 - **Le delegan:** NutricionController
 
 #### HabitualesNutricionalesService «servicio · Nutrición»
@@ -2976,7 +3309,7 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - +leerVersion()
 
 - **Recibe:** EjecutorNutricional, PdpService, CatalogoService, EvaluacionesService, ProcesoService, PlantillasNutricionalesService, PublicadorDeNovedades
-- **Persistencia:** InstantaneaDePlanNutricional, ObjetivoNutricional, PlanNutricional, ProcesoOperativo, RangosDePlanNutricional, VersionDePlanNutricional
+- **Persistencia:** InstantaneaDePlanNutricional, ObjetivoNutricional, PlanNutricional, ProcesoOperativo, RangosDePlanNutricional, RegistroDeAuditoria, VersionDePlanNutricional
 - **Le delegan:** NutricionController
 
 #### PlantillasNutricionalesService «servicio · Nutrición»
@@ -3010,9 +3343,13 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - +asociarImagen()
 - +retirarImagen()
 - +calcular()
+- +recetario()
+- +copiar()
+- +proponer()
+- +ingredientesCalculados()
 
 - **Recibe:** EjecutorNutricional, CatalogoService, MediosService
-- **Persistencia:** AsociacionDeImagenDeReceta, Receta, VersionDeReceta
+- **Persistencia:** AsociacionDeImagenDeReceta, ClasificacionDeReceta, CopiaDeRecetaDelRecetario, ElementoDeCatalogoNutricional, PropuestaAlRecetario, Receta, RecetaDelRecetario, VersionDeReceta
 - **Le delegan:** RecetasController
 
 #### RegistroDeComidasService «servicio · Nutrición»
@@ -3039,7 +3376,7 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - +aplicar()
 - +pendiente()
 
-- **Recibe:** EjecutorNutricional, PdpService, ProcesoService, PlanesService, EvaluacionesService, PublicadorDeNovedades
+- **Recibe:** EjecutorNutricional, PdpService, ProcesoService, PlanesService, EvaluacionesService, PublicadorDeNovedades, InformeEnLaRevision
 - **Persistencia:** AplicacionDeRevision, EvaluacionNutricional, IngestaNutricional, ObjetivoNutricional, PlanNutricional, ProcesoOperativo, RevisionNutricional, VersionDeObjetivoNutricional, VersionDePlanNutricional
 - **Le delegan:** NutricionController
 
@@ -3058,7 +3395,7 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - +consultar()
 
 - **Recibe:** PrismaService, EjecutorNutricional, CatalogoService
-- **Persistencia:** VersionDeElementoNutricional
+- **Persistencia:** ElementoDeCatalogoNutricional, GrupoDeAlimentoAsignado, MedidasCaserasDeAlimento, PerfilProfesional, RevisionAdministrativaDeAlimento, VersionDeElementoNutricional
 - **Le delegan:** AlimentosController
 
 #### ObjetivoYCalculadorController «controlador · Nutrición»
@@ -3075,7 +3412,7 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - +leer()
 
 - **Recibe:** EjecutorNutricional, PdpService, EvaluacionesService
-- **Persistencia:** CalculoDelObjetivoNutricional, DecisionDeAcceso, VersionDeObjetivoNutricional
+- **Persistencia:** CalculoDelObjetivoNutricional, DecisionDeAcceso, EvaluacionAntropometrica, VersionDeObjetivoNutricional
 - **Le delegan:** ObjetivoYCalculadorController
 
 #### PropuestasAlRecetarioService «servicio · Nutrición»
@@ -3099,18 +3436,45 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - **Persistencia:** AlimentoDelCanon, ElementoDeCatalogoNutricional, GrupoDeAlimentoAsignado, RevisionAdministrativaDeAlimento, VersionDeElementoNutricional
 - **Le delegan:** AdministracionController
 
-### Entrenamiento · 5 controladores · 16 clases inyectables
+#### CatalogoDeBeAdministradoService «servicio · Nutrición»
+
+- +consultar()
+- +detalle()
+- +crear()
+- +cambiar()
+- +cambiarDisponibilidad()
+
+- **Recibe:** PrismaService, IdempotenciaService, AuditoriaService
+- **Persistencia:** AlimentoDelCanon, DisponibilidadDeRecetaDelRecetario, ElementoDeCatalogoNutricional, GrupoDeAlimentoAsignado, MedidasCaserasDeAlimento, NombreAlternativoDeAlimento, RecetaDelRecetario, RetiroDeNombreAlternativoDeAlimento, RevisionAdministrativaDeAlimento, RolAdministrativo, VersionDeElementoNutricional, VersionDeReceta
+- **Le delegan:** CatalogoDeAlimentosController
+
+#### RecetarioAdministradoService «servicio · Nutrición»
+
+- +consultar()
+- +crear()
+- +versionar()
+- +asociarFoto()
+- +quitarFoto()
+- +cambiarDisponibilidad()
+- +intencionDeFoto()
+- +calcular()
+
+- **Recibe:** PrismaService, IdempotenciaService, AuditoriaService, MediosService, RecetasService
+- **Persistencia:** AsociacionDeImagenDeReceta, DisponibilidadDeRecetaDelRecetario, ElementoDeCatalogoNutricional, Receta, RecetaDelRecetario, RolAdministrativo, VersionDeReceta
+- **Le delegan:** RecetarioAdministradoController
+
+### Entrenamiento · 7 controladores · 18 clases inyectables
 
 #### EntrenamientoController «controlador · Entrenamiento»
 
-- 42 operaciones HTTP
+- 51 operaciones HTTP
 - protegido por SesionGuard
 
-- **Delega en:** EvaluacionesDeEntrenamientoService, CatalogoDeEjerciciosService, PlanesDeEntrenamientoService, EjecucionesDeEntrenamientoService, RevisionesDeEntrenamientoService, LimitadorService, ImportacionDeEjerciciosService, PlantillasDeEntrenamientoService
+- **Delega en:** EvaluacionesDeEntrenamientoService, CatalogoDeEjerciciosService, PlanesDeEntrenamientoService, EjecucionesDeEntrenamientoService, RevisionesDeEntrenamientoService, LimitadorService, ImportacionDeEjerciciosService, PlantillasDeEntrenamientoService, PreparacionesDePlantillaService
 
 #### EntrenamientoPorSerieController «controlador · Entrenamiento»
 
-- 10 operaciones HTTP
+- 11 operaciones HTTP
 - protegido por SesionGuard
 
 - **Delega en:** ObjetivosPorSerieService, TiemposDeSesionService, ImagenesDeEjercicioService, LimitadorService
@@ -3136,6 +3500,20 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 
 - **Delega en:** NotasDeLaSesionService, LimitadorService
 
+#### PlantillasDeBeController «controlador · Entrenamiento»
+
+- 2 operaciones HTTP
+- protegido por SesionGuard
+
+- **Delega en:** PlantillasDeBeService, PlanesDeEntrenamientoService, LimitadorService
+
+#### EditorDeEntrenamientoTanda2Controller «controlador · Entrenamiento»
+
+- 4 operaciones HTTP
+- protegido por SesionGuard
+
+- **Delega en:** UnoRMService, EsfuerzoDeLaSesionService, LimitadorService
+
 #### CatalogoDeEjerciciosService «servicio · Entrenamiento»
 
 - +visibles()
@@ -3149,17 +3527,8 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - +esProfesionalDeEntrenamiento()
 
 - **Recibe:** PrismaService, EjecutorDeEntrenamiento, PdpService
-- **Persistencia:** EjercicioDeCatalogo, NombreAlternativoDeEjercicio, PlanDeEntrenamiento, RetiroDeNombreAlternativoDeEjercicio, VersionDeEjercicio
+- **Persistencia:** AsignacionDeZonasDeEjercicio, ClasificacionDeEjercicio, EjercicioDeCatalogo, NombreAlternativoDeEjercicio, PlanDeEntrenamiento, RetiroDeNombreAlternativoDeEjercicio, VersionDeEjercicio, ZonaDeEjercicio
 - **Le delegan:** EntrenamientoController
-
-#### CompatibilidadDeClientesService «servicio · Entrenamiento»
-
-- +titularCapaz()
-- +registrarDeclaracion()
-- +registrarRetencion()
-
-- **Recibe:** PrismaService, AuditoriaService
-- **Persistencia:** CapacidadDeClienteDeclarada
 
 #### EjecucionesDeEntrenamientoService «servicio · Entrenamiento»
 
@@ -3180,9 +3549,9 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - +ejecucionApi()
 - +ejecucionesApi()
 
-- **Recibe:** EjecutorDeEntrenamiento, PdpService, CatalogoDeEjerciciosService, CompatibilidadDeClientesService
+- **Recibe:** EjecutorDeEntrenamiento, PdpService, CatalogoDeEjerciciosService
 - **Persistencia:** BorradorDeEjecucionDeEntrenamiento, CorreccionDeEjecucionDeEntrenamiento, EjecucionDeEntrenamiento, PlanDeEntrenamiento, ProcesoOperativo, VersionDePlanDeEntrenamiento
-- **Le delegan:** EntrenamientoController
+- **Le delegan:** AnalisisController, EntrenamientoController
 
 #### EjecutorDeEntrenamiento «ejecutor · Entrenamiento»
 
@@ -3223,9 +3592,10 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - +asociar()
 - +retirar()
 - +cambiarZonas()
+- +clasificar()
 
 - **Recibe:** EjecutorDeEntrenamiento, MediosService
-- **Persistencia:** AsociacionDeImagenDeEjercicio, EjercicioDeCatalogo, VersionDeEjercicio
+- **Persistencia:** AsociacionDeImagenDeEjercicio, ClasificacionDeEjercicio, EjercicioDeCatalogo, VersionDeEjercicio
 - **Le delegan:** EntrenamientoPorSerieController
 
 #### ImportacionDeEjerciciosService «servicio · Entrenamiento»
@@ -3252,13 +3622,14 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - +consultarPlan()
 - +consultarSesion()
 
-- **Recibe:** EjecutorDeEntrenamiento, PdpService, CatalogoDeEjerciciosService, EjecucionesDeEntrenamientoService, CompatibilidadDeClientesService
+- **Recibe:** EjecutorDeEntrenamiento, PdpService, CatalogoDeEjerciciosService, EjecucionesDeEntrenamientoService
 - **Persistencia:** BorradorDeEjecucionDeEntrenamiento, VersionDePlanDeEntrenamiento
 - **Le delegan:** EntrenamientoPorSerieController
 
 #### PlanesDeEntrenamientoService «servicio · Entrenamiento»
 
 - +crearBorrador()
+- +crearDesdePlantillaDeBe()
 - +crearVersionBorrador()
 - +listar()
 - +consultar()
@@ -3268,9 +3639,9 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - +descartar()
 - +leerVersion()
 
-- **Recibe:** EjecutorDeEntrenamiento, PdpService, CatalogoDeEjerciciosService, EvaluacionesDeEntrenamientoService, ProcesoService, PlantillasDeEntrenamientoService, CompatibilidadDeClientesService, PublicadorDeNovedades
-- **Persistencia:** InstantaneaDePlanDeEntrenamiento, ObjetivoDeEntrenamiento, PlanDeEntrenamiento, ProcesoOperativo, VersionDePlanDeEntrenamiento
-- **Le delegan:** EntrenamientoController
+- **Recibe:** EjecutorDeEntrenamiento, PdpService, CatalogoDeEjerciciosService, EvaluacionesDeEntrenamientoService, ProcesoService, PlantillasDeEntrenamientoService, PublicadorDeNovedades, UnoRMService
+- **Persistencia:** InstantaneaDePlanDeEntrenamiento, ObjetivoDeEntrenamiento, PlanDeEntrenamiento, ProcesoOperativo, RegistroDeAuditoria, VersionDePlanDeEntrenamiento
+- **Le delegan:** EntrenamientoController, PlantillasDeBeController
 
 #### PlantillasDeEntrenamientoService «servicio · Entrenamiento»
 
@@ -3280,6 +3651,13 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - +nuevaVersion()
 - +editar()
 - +versionParaAplicar()
+- +crearConSuPrimeraVersion()
+- +agregarVersion()
+- +exigirProfesional()
+- +propia()
+- +leer()
+- +exigirNombreLibre()
+- +evento()
 
 - **Recibe:** EjecutorDeEntrenamiento, CatalogoDeEjerciciosService
 - **Persistencia:** PlantillaDePlanDeEntrenamiento, VersionDePlanDeEntrenamiento, VersionDePlantillaDePlanDeEntrenamiento
@@ -3295,7 +3673,7 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - +consultarPropia()
 - +aplicar()
 
-- **Recibe:** EjecutorDeEntrenamiento, PdpService, ProcesoService, PlanesDeEntrenamientoService, EvaluacionesDeEntrenamientoService, EjecucionesDeEntrenamientoService, PublicadorDeNovedades
+- **Recibe:** EjecutorDeEntrenamiento, PdpService, ProcesoService, PlanesDeEntrenamientoService, EvaluacionesDeEntrenamientoService, EjecucionesDeEntrenamientoService, PublicadorDeNovedades, InformeEnLaRevision
 - **Persistencia:** AplicacionDeRevisionDeEntrenamiento, EjecucionDeEntrenamiento, EvaluacionDeEntrenamiento, ObjetivoDeEntrenamiento, PlanDeEntrenamiento, ProcesoOperativo, RevisionDeEntrenamiento, VersionDeObjetivoDeEntrenamiento, VersionDePlanDeEntrenamiento
 - **Le delegan:** EntrenamientoController
 
@@ -3333,14 +3711,40 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - +versiones()
 
 - **Recibe:** EjecutorDeEntrenamiento, CatalogoDeEjerciciosService, PlantillasDeEntrenamientoService
-- **Persistencia:** PlantillaDePlanDeEntrenamiento, PreparacionDePlantillaDeEntrenamiento, VersionDePlantillaDePlanDeEntrenamiento
+- **Persistencia:** PlanDeEntrenamiento, PlantillaDePlanDeEntrenamiento, PreparacionDePlantillaDeEntrenamiento, VersionDePlanDeEntrenamiento, VersionDePlantillaDePlanDeEntrenamiento
 - **Le delegan:** EntrenamientoController
+
+#### EsfuerzoDeLaSesionService «servicio · Entrenamiento»
+
+- +registrar()
+- +delProfesional()
+
+- **Recibe:** EjecutorDeEntrenamiento, EjecucionesDeEntrenamientoService, PdpService
+- **Persistencia:** CorreccionDeEjecucionDeEntrenamiento, EjecucionDeEntrenamiento, EsfuerzoDeSesionDeEntrenamiento
+- **Le delegan:** EditorDeEntrenamientoTanda2Controller
+
+#### PlantillasDeBeService «servicio · Entrenamiento»
+
+- +listar()
+
+- **Recibe:** EjecutorDeEntrenamiento
+- **Le delegan:** PlantillasDeBeController
+
+#### UnoRMService «servicio · Entrenamiento»
+
+- +listar()
+- +sumar()
+- +vigentesDe()
+
+- **Recibe:** EjecutorDeEntrenamiento, PdpService, EjecucionesDeEntrenamientoService
+- **Persistencia:** EjercicioDeCatalogo, UnoRMDeReferencia
+- **Le delegan:** EditorDeEntrenamientoTanda2Controller
 
 ### Antropometría · 1 controlador · 7 clases inyectables
 
 #### AntropometriaController «controlador · Antropometría»
 
-- 19 operaciones HTTP
+- 20 operaciones HTTP
 - protegido por SesionGuard
 
 - **Delega en:** EspecificacionesService, EvaluacionesAntropometricasService, MedicionesService, EvolucionService, MetodosService, CalculosService, LimitadorService
@@ -3404,10 +3808,11 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 #### MetodosService «servicio · Antropometría»
 
 - +listar()
+- +habituales()
 - +consultar()
 
 - **Recibe:** EjecutorAntropometrico
-- **Persistencia:** VersionDeEspecificacionAntropometrica
+- **Persistencia:** EvaluacionAntropometrica, VersionDeEspecificacionAntropometrica
 - **Le delegan:** AntropometriaController
 
 ### Formularios · 3 controladores · 8 clases inyectables
@@ -3513,7 +3918,7 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - **Persistencia:** PerfilProfesional, PropuestaDeRespuestaDeFormulario, RespuestaDeFormulario, SolicitudDeFormulario, VersionDePlantillaDeFormulario
 - **Le delegan:** FormulariosDeInicioController
 
-### Medios · 2 controladores · 3 clases inyectables
+### Medios · 3 controladores · 4 clases inyectables
 
 #### MediosController «controlador · Medios»
 
@@ -3529,6 +3934,13 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 
 - **Delega en:** MediosService
 
+#### FotosDePerfilController «controlador · Medios»
+
+- 3 operaciones HTTP
+- protegido por SesionGuard
+
+- **Delega en:** FotosDePerfilService, LimitadorService
+
 #### EjecutorDeMedios «ejecutor · Medios»
 
 - hereda los métodos de EjecutorDeDominio
@@ -3540,19 +3952,43 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - +crearIntencion()
 - +subir()
 - +acceso()
+- +rutasDelRecetario()
+- +rutasParaRevisar()
+- +rutasDeLaListaPropia()
 - +contenido()
 - +suprimir()
 - +problemasDeReferencia()
+- +intencionDeCertificado()
+- +rutaDelCertificado()
+- +suprimirCertificados()
+- +suprimirCertificadosSinPedido()
+- +barrerCertificadosSinPedido()
+- +barrerFotosDeChequeoSueltas()
+- +suprimirFotosDeChequeoDeLaPersona()
+- +intencionDeFotoDelRecetario()
 
 - **Recibe:** PrismaService, EjecutorDeMedios, PdpService, AuditoriaService, RutasFirmadas
-- **Persistencia:** ActoRegistrable, AsociacionDeImagenDeEjercicio, AsociacionDeImagenDeReceta, EjercicioDeCatalogo, InstantaneaDePlanDeEntrenamiento, InstantaneaDePlanNutricional, Medio, PlanDeEntrenamiento, PlanNutricional, Receta, RegistroDeSupresion, VersionDePlanDeEntrenamiento, VersionDePlanNutricional
-- **Le delegan:** MediosController, RutasFirmadasController
+- **Persistencia:** ActoRegistrable, AsociacionDeImagenDeEjercicio, AsociacionDeImagenDeReceta, EjercicioDeCatalogo, InstantaneaDePlanDeEntrenamiento, InstantaneaDePlanNutricional, Medio, PlanDeEntrenamiento, PlanNutricional, Receta, RecetaDelRecetario, RegistroDeSupresion, VersionDePlanDeEntrenamiento, VersionDePlanNutricional
+- **Le delegan:** MediosController, RutasFirmadasController, TareasController
 
 #### RutasFirmadas «adaptador · Medios»
 
 - +vencimiento()
+- +vencimientoDelRecetario()
 - +firmar()
 - +verificar()
+- +firmarFotoParaElProfesional()
+- +verificarFotoParaElProfesional()
+
+#### FotosDePerfilService «servicio · Medios»
+
+- +varias()
+- +una()
+- +quitar()
+- +deAdministracion()
+
+- **Recibe:** PrismaService, EjecutorDeMedios, AuditoriaService, RutasFirmadas
+- **Le delegan:** FotosDePerfilAdministrativasController, FotosDePerfilController
 
 ### Integraciones · 2 clases inyectables
 
@@ -3568,7 +4004,7 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 
 #### NovedadesController «controlador · Novedades»
 
-- 6 operaciones HTTP
+- 8 operaciones HTTP
 - protegido por SesionGuard
 
 - **Delega en:** NovedadesService, LimitadorService
@@ -3578,7 +4014,7 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - 1 operación HTTP
 - sin guard de sesión
 
-- **Delega en:** RecordatoriosService
+- **Delega en:** RecordatoriosService, MediosService
 
 #### CanalExpo «adaptador · Novedades»
 
@@ -3597,6 +4033,8 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 
 - +listar()
 - +abrir()
+- +marcarVistas()
+- +marcarTodasVistas()
 - +registrarSuscripcion()
 - +retirarSuscripcion()
 - +preferencias()
@@ -3792,7 +4230,7 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - +retirar()
 
 - **Recibe:** EjecutorDeCompartir, AuditoriaService
-- **Persistencia:** Vinculo
+- **Persistencia:** AlcanceDeVinculo, Consentimiento, Identidad, Vinculo
 - **Le delegan:** CompartirController
 
 #### EjecutorDeCompartir «ejecutor · Compartir»
@@ -3817,7 +4255,7 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - +cuerpo()
 
 - **Recibe:** EjecutorDelContexto, PdpService
-- **Persistencia:** SolicitudDeFormulario
+- **Persistencia:** EvaluacionAntropometrica, PerfilProfesional, SolicitudDeFormulario
 - **Le delegan:** ContextoDeLaPersonaController
 
 #### EjecutorDelContexto «ejecutor · Contexto de la persona»
@@ -3881,7 +4319,7 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - +quitar()
 
 - **Recibe:** EjecutorDeGraficos, PdpService
-- **Persistencia:** ConjuntoDeGraficos, EleccionDeConjuntoDeGraficos
+- **Persistencia:** ConjuntoDeGraficos, EleccionDeConjuntoDeGraficos, PlanDeEntrenamiento, PlanNutricional
 - **Le delegan:** EnfoquesController
 
 ### Historia anterior · 1 controlador · 2 clases inyectables
@@ -3911,6 +4349,138 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 - **Persistencia:** AlcanceDeVinculo
 - **Le delegan:** HistoriaAnteriorController
 
+### Fotos de chequeo · 1 controlador · 2 clases inyectables
+
+#### FotosDeChequeoController «controlador · Fotos de chequeo»
+
+- 7 operaciones HTTP
+- protegido por SesionGuard
+
+- **Delega en:** FotosDeChequeoService, LimitadorService
+
+#### EjecutorDeFotosDeChequeo «ejecutor · Fotos de chequeo»
+
+- extiende EjecutorDeDominio
+
+- **Recibe:** PrismaService, IdempotenciaService, AuditoriaService, PdpService
+- **Le delegan:** FotosDeChequeoService
+
+#### FotosDeChequeoService «servicio · Fotos de chequeo»
+
+- +mias()
+- +guardar()
+- +borrarChequeo()
+- +borrarFoto()
+- +deLaPersona()
+- +paraMirar()
+- +contenidoParaElProfesional()
+
+- **Recibe:** EjecutorDeFotosDeChequeo, PdpService, AuditoriaService, RutasFirmadas
+- **Persistencia:** AlcanceDeVinculo, ChequeoCorporal, FotoDeChequeo, Medio
+- **Le delegan:** FotosDeChequeoController
+
+### Informe de revisión · 1 controlador · 5 clases inyectables
+
+#### InformeController «controlador · Informe de revisión»
+
+- 7 operaciones HTTP
+- protegido por SesionGuard
+
+- **Delega en:** InformeDeRevisionService, LimitadorService
+
+#### EjecutorDelInforme «ejecutor · Informe de revisión»
+
+- extiende EjecutorDeDominio
+
+- **Recibe:** PrismaService, IdempotenciaService, AuditoriaService, PdpService
+- **Le delegan:** InformeDeRevisionService
+
+#### FotosDeChequeoParaElInforme «servicio · Informe de revisión»
+
+- +paraElProfesional()
+- +paraLaPersona()
+
+- **Recibe:** PdpService, RutasFirmadas, AuditoriaService
+- **Persistencia:** ChequeoCorporal
+
+#### InformeEnLaRevision «servicio · Informe de revisión»
+
+- +sinElCampoSiEstaApagado()
+- +alRegistrar()
+- +guardarLaPrimeraVersion()
+- +descartarElBorrador()
+- +vigentes()
+- +evidenciaDelInforme()
+- +conElInforme()
+- +accesoDeHoy()
+- +problemasDeAcceso()
+- +tomaPropia()
+
+- **Recibe:** PdpService, InterruptorDelInforme, FotosDeChequeoParaElInforme
+- **Persistencia:** BorradorDeInformeDeRevision, EjecucionDeEntrenamiento, EvaluacionAntropometrica, VersionDeInformeDeRevision
+
+#### InformeDeRevisionService «servicio · Informe de revisión»
+
+- +disponibilidad()
+- +borrador()
+- +guardar()
+- +descartar()
+- +corregir()
+- +delProfesional()
+- +deLaPersona()
+
+- **Recibe:** EjecutorDelInforme, PdpService, InterruptorDelInforme, FotosDeChequeoParaElInforme, InformeEnLaRevision, EjecucionesDeEntrenamientoService, PrismaService
+- **Persistencia:** BorradorDeInformeDeRevision, RevisionDeEntrenamiento, RevisionNutricional, VersionDeInformeDeRevision
+- **Le delegan:** InformeController
+
+#### InterruptorDelInforme «servicio · Informe de revisión»
+
+- +prendidoPara()
+
+### Recorridos guiados · 1 controlador · 1 clase inyectable
+
+#### RecorridosController «controlador · Recorridos guiados»
+
+- 2 operaciones HTTP
+- protegido por SesionGuard
+
+- **Delega en:** RecorridosService
+
+#### RecorridosService «servicio · Recorridos guiados»
+
+- +listar()
+- +marcar()
+
+- **Recibe:** PrismaService, AuditoriaService
+- **Persistencia:** RecorridoGuiadoVisto
+- **Le delegan:** RecorridosController
+
+### Registro diario · 1 controlador · 2 clases inyectables
+
+#### RegistroDiarioController «controlador · Registro diario»
+
+- 3 operaciones HTTP
+- protegido por SesionGuard
+
+- **Delega en:** RegistroDiarioService, LimitadorService
+
+#### EjecutorDelRegistroDiario «ejecutor · Registro diario»
+
+- extiende EjecutorDeDominio
+
+- **Recibe:** PrismaService, IdempotenciaService, AuditoriaService, PdpService
+- **Le delegan:** RegistroDiarioService
+
+#### RegistroDiarioService «servicio · Registro diario»
+
+- +mio()
+- +guardar()
+- +deLaPersona()
+
+- **Recibe:** EjecutorDelRegistroDiario, PdpService
+- **Persistencia:** AlcanceDeVinculo, RegistroDiario
+- **Le delegan:** RegistroDiarioController
+
 ### HTTP (global) · 2 clases inyectables
 
 #### SinBloquesDeLaSesionInterceptor «interceptor · HTTP (global)»
@@ -3920,6 +4490,7 @@ Cartera y el tablero resuelven sus lecturas con funciones, sin clases inyectable
 #### SinTipoDeSerieInterceptor «interceptor · HTTP (global)»
 
 - +intercept()
+
 
 ### El dominio compartido · las reglas puras
 
@@ -3932,6 +4503,10 @@ Las clases de la API no hacen las cuentas por su cuenta: usan funciones puras de
 | `metodos-de-la-toma` | Lo que piden los métodos elegidos antes de medir y el método habitual del profesional. | La toma de Antropometría |
 | `notacion-del-esfuerzo` | El RIR y el RPE como dos escrituras de la misma medida (RPE = 10 − RIR). | El plan, el registro y la fuerza estimada de Entrenamiento |
 | `recetario` y `contratos-recetario` | Copiar, proponer y decidir sobre el Recetario de BE. | `RecetasService` y `PropuestasAlRecetarioService` |
+| `informe-de-revision` | El informe de la revisión: de 1 a 6 hallazgos con su evidencia y sus señales, el recap y lo que falta para registrarlo, con la ruta de cada falta. | `InformeDeRevisionService`, `InformeEnLaRevision` y las pantallas del profesional |
+| `fotos-de-chequeo` | Las tres poses y sus límites, qué se compara, la cortina con teclado y lo que pide un chequeo nuevo. | `FotosDeChequeoService`, la app y el website |
+| `permisos-del-vinculo` | Lo que dice y lo que decide la pantalla de los permisos: qué pasa sin cada uno, qué se puede marcar y si el profesional va a poder trabajar. | La app y el website, sobre lo que responde `CompartirService` |
+| `paquetes-de-medicion` | Los métodos de la toma como paquetes de programas de resultado: qué mide cada uno, qué falta y qué se obtiene. | La toma de Antropometría, en la app y en el website |
 | `calculador-de-macros` | Los métodos publicados para estimar el gasto y proponer el objetivo, con su fórmula y su cita. | `ObjetivoYCalculadorService`, que rehace la cuenta al guardar |
 
 # Anexo C. Cómo se generó
@@ -3944,6 +4519,6 @@ Las clases de la API no hacen las cuentas por su cuenta: usan funciones puras de
 | --- | --- |
 | Las clases de persistencia y sus asociaciones | `prisma/schema.prisma`: cada modelo es una clase y cada clave foránea, una asociación con su multiplicidad (1, 0..1 o *, según la columna sea obligatoria o única). |
 | Las clases de la API | Las clases `@Injectable()` y `@Controller()` de `apps/api/src`: sus métodos públicos, las clases que reciben en el constructor y las tablas que su archivo lee o escribe, con Prisma o con SQL. |
-| El núcleo | `apps/api/src/plataforma/ejecutor.ts` y sus 15 subclases. |
+| El núcleo | `apps/api/src/plataforma/ejecutor.ts` y sus 18 subclases. |
 | Las tres operaciones | `nutricion/planes.service.ts` (activar), `nutricion/registro-de-comidas.service.ts` (registrar una comida), `entrenamiento/ejecuciones.service.ts` (confirmar una sesión) y `consentimiento/consentimiento-profesional.service.ts` (revocar), con sus pruebas de integración. |
 | Los diagramas de cada módulo | Mermaid, un diagrama por módulo de persistencia, generado del esquema. Cada lámina se dibuja en dos direcciones y queda la que se imprime más grande; si la letra más chica no llega a 7,2 pt en una página apaisada, el grupo se parte en dos y se vuelve a dibujar. |
