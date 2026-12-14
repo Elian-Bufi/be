@@ -39,11 +39,13 @@ import type { EjercicioDelGraficoElegido } from '../graficos/registro-de-grafico
 import { REGISTRO_DE_GRAFICOS } from '../graficos/registros';
 import type { SenalDibujable } from '../graficos/senales-en-el-grafico';
 import {
+  anchoDelTexto,
   conDiasSinRegistro,
   fechaDelEje,
   geometriaDeLaInstantanea,
   graficoDelRecap,
   MEDIDAS_DE_LA_INSTANTANEA,
+  partirLaLinea,
   type VarianteDeLaInstantanea,
 } from './instantanea-reglas';
 
@@ -217,21 +219,26 @@ const COLORES: Readonly<Record<VarianteDeLaInstantanea, readonly string[]>> = {
   recap: ['var(--cian)', 'var(--metrica-2)', 'var(--metrica-3)', 'var(--metrica-4)'],
 };
 
-/** Una ficha de la leyenda, con la marca dibujada como en el gráfico. */
-function FichaDeLaLeyenda({ marca, texto }: { marca: 'objetivo' | 'franja' | 'hueco'; texto: string }) {
+/** Una ficha de la leyenda, con la marca dibujada como en el gráfico (la misma franja, el mismo trazo). */
+function FichaDeLaLeyenda({ marca, texto }: { marca: 'objetivo' | 'franja' | 'hueco' | 'revision'; texto: string }) {
   return (
     <li className="instantanea__ficha" data-ficha={marca}>
       <svg viewBox="0 0 28 16" width="28" height="16" aria-hidden="true">
         {marca === 'objetivo' ? <line x1="2" x2="26" y1="8" y2="8" className="instantanea__objetivo" /> : null}
-        {marca === 'franja' ? <rect x="2" y="3" width="24" height="10" rx="2" className="instantanea__franja" /> : null}
+        {marca === 'franja' ? <rect x="1" y="2" width="26" height="12" rx="2" className="instantanea__franja" /> : null}
         {marca === 'hueco' ? <circle cx="14" cy="8" r="5" className="instantanea__hueco" /> : null}
+        {marca === 'revision' ? <rect x="1" y="1" width="26" height="14" rx="3" className="instantanea__revision" /> : null}
       </svg>
       {texto}
     </li>
   );
 }
 
-/** Un gráfico guardado, dibujado: un carril por serie, lo indicado detrás, el eje de fechas y las señales sobre todos. */
+/**
+ * Un gráfico guardado, dibujado: un panel por serie, lo indicado detrás, el eje de fechas y las señales sobre todos. Con
+ * `revision`, si el gráfico muestra semanas de antes («Mostrar desde»), el período de la revisión va resaltado y lo de
+ * antes, más tenue.
+ */
 export function GraficoDeLaInstantanea({
   grafico: completo,
   senales,
@@ -239,6 +246,7 @@ export function GraficoDeLaInstantanea({
   primerColor = 0,
   cuantos = 1,
   datosAl,
+  revision = null,
 }: {
   grafico: GraficoDeLaInstantanea;
   senales: readonly SenalDibujable[];
@@ -249,30 +257,55 @@ export function GraficoDeLaInstantanea({
   cuantos?: number;
   /** El día de los datos de la instantánea: después, un día sin dato todavía no es un día sin registro. */
   datosAl?: string | undefined;
+  /** El período de la revisión (el del informe). */
+  revision?: { readonly start: string; readonly end: string } | null;
 }) {
   const m = MEDIDAS_DE_LA_INSTANTANEA[variante];
   const grafico = variante === 'recap' ? graficoDelRecap(completo) : completo;
-  const geo = geometriaDeLaInstantanea(grafico, m, { senales, cuantos, ...(datosAl ? { datosAl } : {}) });
+  const geo = geometriaDeLaInstantanea(grafico, m, { senales, cuantos, revision, ...(datosAl ? { datosAl } : {}) });
   const colores = COLORES[variante];
   const descripcion = `${grafico.title}, ${grafico.series.map((s) => s.label).join(', ')}, del ${fechaDelEje(grafico.period.start)} al ${fechaDelEje(grafico.period.end)}`;
   const conObjetivo = grafico.series.some((s) => s.indicated?.kind === 'TARGET');
-  const conFranja = grafico.series.some((s) => s.indicated?.kind === 'RANGE');
   const conHuecos = conDiasSinRegistro(geo);
+  const r = geo.revision;
+  // Lo de antes de la revisión, más tenue: los puntos, los días sin registro y los valores escritos, por su fecha; la línea
+  // y lo indicado, partidos donde empieza la revisión.
+  const antes = (fecha: string) => (r && fecha < r.desde ? 'instantanea__antes' : undefined);
   const alto = geo.abajo - geo.arriba;
+  // En la diapositiva, el título de un gráfico de varios paneles va en una línea: si no entra, sin lo que sigue a « · »
+  // (la pregunta del gráfico), nunca cortado a mitad de frase. Lo completo queda en la descripción.
+  const titulo = variante === 'presentacion' && geo.carriles.length > 1 && anchoDelTexto(grafico.title, 22) > m.ancho ? grafico.title.split(' · ')[0]! : grafico.title;
   return (
-    <figure className={`instantanea instantanea--${variante}`} data-instantanea={grafico.key}>
+    <figure className={`instantanea instantanea--${variante}`} data-instantanea={grafico.key} data-carriles={geo.carriles.length}>
       <figcaption className="instantanea__cabecera">
-        <span className="instantanea__titulo">{grafico.title}</span>
-        {conObjetivo || conFranja || conHuecos ? (
+        <span className="instantanea__titulo" title={titulo === grafico.title ? undefined : grafico.title}>
+          {titulo}
+        </span>
+        {conObjetivo || geo.rotulosDeLoIndicado.length > 0 || conHuecos || (r && !r.rotulo) ? (
           <ul className="instantanea__leyenda" aria-label="Cómo se lee">
+            {r && !r.rotulo ? <FichaDeLaLeyenda marca="revision" texto="Esta revisión" /> : null}
             {conObjetivo ? <FichaDeLaLeyenda marca="objetivo" texto="Objetivo del plan" /> : null}
-            {conFranja ? <FichaDeLaLeyenda marca="franja" texto="Lo indicado en el plan" /> : null}
+            {geo.rotulosDeLoIndicado.map((t) => (
+              <FichaDeLaLeyenda key={t} marca="franja" texto={t} />
+            ))}
             {conHuecos ? <FichaDeLaLeyenda marca="hueco" texto="Sin registro: no es cero" /> : null}
           </ul>
         ) : null}
       </figcaption>
       <svg className="instantanea__svg" viewBox={`0 0 ${m.ancho} ${geo.alto}`} width="100%" role="img" aria-label={descripcion}>
-        {/* La grilla suave y la escala de cada carril, con valores redondos. */}
+        {/* «Esta revisión», detrás de todo: del primer día de la revisión al final. */}
+        {r ? (
+          <g className="instantanea__de-la-revision" data-revision={r.desde}>
+            <rect x={r.x} y={geo.arriba} width={geo.derecha - r.x} height={alto} className="instantanea__revision" />
+            <line x1={r.x} x2={r.x} y1={geo.arriba} y2={geo.abajo} className="instantanea__revision-borde" />
+            {r.rotulo ? (
+              <text x={r.rotulo.x} y={r.rotulo.y} textAnchor={r.rotulo.ancla} className="instantanea__rotulo-revision" fontSize={m.letraChica}>
+                {r.rotulo.texto}
+              </text>
+            ) : null}
+          </g>
+        ) : null}
+        {/* La grilla suave y la escala de cada panel, con valores redondos. */}
         {geo.carriles.map((c, k) => (
           <g key={`escala-${k}`} className="instantanea__escala">
             {c.escala.map((e) => (
@@ -285,44 +318,52 @@ export function GraficoDeLaInstantanea({
             ))}
           </g>
         ))}
-        {/* Las señales, detrás de los datos: un tramo es un solo recuadro sobre todos los carriles. */}
-        {senales.map((s) =>
-          s.tipo === 'TRAMO' ? (
-            <g key={s.letra} className="instantanea__senal">
-              <rect x={geo.xDe(s.desde) - geo.porDia / 2} y={geo.arriba} width={geo.xDe(s.hasta) - geo.xDe(s.desde) + geo.porDia} height={alto} rx={m.radio + 2} className="instantanea__tramo" />
-              <circle cx={geo.xDe(s.desde) - geo.porDia / 2 + m.letra * 0.9} cy={geo.arriba + m.letra * 0.9} r={m.letra * 0.62} className="instantanea__letra-fondo" />
-              <text x={geo.xDe(s.desde) - geo.porDia / 2 + m.letra * 0.9} y={geo.arriba + m.letra * 0.9} className="instantanea__letra" textAnchor="middle" dominantBaseline="central" fontSize={m.letraChica}>
+        {/* Las señales, detrás de los datos: un tramo es un solo recuadro sobre todos los paneles; la letra, donde la dejó la
+            geometría (ningún número la tapa). */}
+        {senales.map((s, i) => {
+          const l = geo.letras[i]!;
+          const letra = (
+            <>
+              <circle cx={l.x} cy={l.y} r={m.letra * 0.62} className="instantanea__letra-fondo" />
+              <text x={l.x} y={l.y} className="instantanea__letra" textAnchor="middle" dominantBaseline="central" fontSize={m.letraChica}>
                 {s.letra}
               </text>
+            </>
+          );
+          return s.tipo === 'TRAMO' ? (
+            <g key={s.letra} className="instantanea__senal">
+              <rect x={geo.xDe(s.desde) - geo.porDia / 2} y={geo.arriba} width={geo.xDe(s.hasta) - geo.xDe(s.desde) + geo.porDia} height={alto} rx={m.radio + 2} className="instantanea__tramo" />
+              {letra}
             </g>
           ) : (
             <g key={s.letra} className="instantanea__senal">
               <line x1={geo.xDe(s.desde)} x2={geo.xDe(s.desde)} y1={geo.arriba} y2={geo.abajo} className="instantanea__punto-de-senal" />
-              <circle cx={geo.xDe(s.desde)} cy={geo.arriba} r={m.letra * 0.62} className="instantanea__letra-fondo" />
-              <text x={geo.xDe(s.desde)} y={geo.arriba} className="instantanea__letra" textAnchor="middle" dominantBaseline="central" fontSize={m.letraChica}>
-                {s.letra}
-              </text>
+              {letra}
             </g>
-          ),
-        )}
+          );
+        })}
         {geo.carriles.map((c, k) => {
           const color = colores[(k + primerColor) % colores.length]!;
+          const lineas = c.tramos.flatMap((t) => (r ? [partirLaLinea(t, r.x)] : [{ antes: [], despues: [...t] }]));
           return (
             <g key={k} className="instantanea__carril" data-carril={grafico.series[k]?.metricId}>
               <text x={geo.izquierda} y={c.arriba - m.letra * 0.55} className="instantanea__rotulo" fontSize={m.letra}>
                 {c.etiqueta}
                 {c.unidad ? <tspan className="instantanea__unidad"> · {c.unidad}</tspan> : null}
               </text>
-              {/* Lo indicado, detrás de lo registrado: la franja del rango o la línea del objetivo, con su rótulo. */}
+              {/* Lo indicado, detrás de lo registrado: la franja (también angosta, para un valor solo) o la línea del objetivo. */}
               {c.indicado
                 ? c.indicado.tramos.map((t, j) => {
-                    const linea = c.indicado!.tipo === 'TARGET' || t.yBajo - t.yAlto < 3;
+                    // Partido donde empieza la revisión: lo de antes, más tenue.
+                    const partes = r && t.x0 < r.x && t.x1 > r.x ? [{ x0: t.x0, x1: r.x, tenue: true }, { x0: r.x, x1: t.x1, tenue: false }] : [{ x0: t.x0, x1: t.x1, tenue: r !== null && t.x1 <= r.x }];
                     return (
                       <g key={j} className="instantanea__indicado" data-indicado={c.indicado!.tipo}>
-                        {linea ? (
-                          <line x1={t.x0} x2={t.x1} y1={t.yAlto} y2={t.yAlto} className="instantanea__objetivo" strokeWidth={Math.max(1.5, m.grosor * 0.7)} />
-                        ) : (
-                          <rect x={t.x0} y={t.yAlto} width={t.x1 - t.x0} height={t.yBajo - t.yAlto} rx={3} className="instantanea__franja" />
+                        {partes.map((p) =>
+                          c.indicado!.tipo === 'TARGET' ? (
+                            <line key={p.x0} x1={p.x0} x2={p.x1} y1={t.yAlto} y2={t.yAlto} className={`instantanea__objetivo${p.tenue ? ' instantanea__antes' : ''}`} strokeWidth={Math.max(1.5, m.grosor * 0.7)} />
+                          ) : (
+                            <rect key={p.x0} x={p.x0} y={t.yAlto} width={p.x1 - p.x0} height={t.yBajo - t.yAlto} rx={2} className={`instantanea__franja${p.tenue ? ' instantanea__antes' : ''}`} />
+                          ),
                         )}
                         {t.rotulo ? (
                           <text x={t.rotulo.x} y={t.rotulo.y} textAnchor={t.rotulo.ancla} className="instantanea__rotulo-indicado" fontSize={m.letraChica}>
@@ -334,15 +375,21 @@ export function GraficoDeLaInstantanea({
                   })
                 : null}
               <line x1={geo.izquierda} x2={geo.derecha} y1={c.abajo} y2={c.abajo} className="instantanea__base" />
-              {c.tramos.map((t, j) => (t.length > 1 ? <polyline key={j} points={t.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke={color} strokeWidth={m.grosor} className="instantanea__linea" /> : null))}
+              {lineas.map((l, j) => (
+                <g key={j}>
+                  {l.antes.length > 1 ? <polyline points={l.antes.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke={color} strokeWidth={m.grosor} className="instantanea__linea instantanea__antes" /> : null}
+                  {l.despues.length > 1 ? <polyline points={l.despues.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke={color} strokeWidth={m.grosor} className="instantanea__linea" /> : null}
+                </g>
+              ))}
               {c.puntos.map((p) => (
-                <circle key={p.fecha} cx={p.x} cy={p.y} r={m.radio} fill={color} className="instantanea__punto" />
+                <circle key={p.fecha} cx={p.x} cy={p.y} r={m.radio} fill={color} className={`instantanea__punto${antes(p.fecha) ? ' instantanea__antes' : ''}`} />
               ))}
-              {c.huecos.map((h) => (
-                <circle key={h.fecha} cx={h.x} cy={c.abajo} r={m.radio} className="instantanea__hueco" data-sin-registro={h.fecha} />
-              ))}
+              {/* Los días sin registro, en su tira debajo de la base: no se leen como un cero. */}
+              {c.yDeLaTira !== null
+                ? c.huecos.map((h) => <circle key={h.fecha} cx={h.x} cy={c.yDeLaTira!} r={m.radio} className={`instantanea__hueco${antes(h.fecha) ? ' instantanea__antes' : ''}`} data-sin-registro={h.fecha} />)
+                : null}
               {c.valores.map((v) => (
-                <text key={`${v.x}-${v.y}`} x={v.x} y={v.y} textAnchor={v.ancla} className="instantanea__valor" fontSize={m.letra}>
+                <text key={`${v.x}-${v.y}`} x={v.x} y={v.y} textAnchor={v.ancla} className={`instantanea__valor${r && v.x < r.x ? ' instantanea__antes' : ''}`} fontSize={m.letra}>
                   {v.texto}
                 </text>
               ))}

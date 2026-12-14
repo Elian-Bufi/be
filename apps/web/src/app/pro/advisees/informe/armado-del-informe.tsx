@@ -54,7 +54,7 @@ import { contextoDelRegistro } from '../graficos/cruces/preguntas-con-graficos';
 import { useElecciones, useEnfoques } from '../graficos/patrones/lecturas-de-los-enfoques';
 import { MARGEN_DERECHO, MARGEN_IZQUIERDO } from '../graficos/medidas-del-grafico';
 import { REGISTRO_DE_GRAFICOS } from '../graficos/registros';
-import { ProveedorDeSenales, type SenalDibujable } from '../graficos/senales-en-el-grafico';
+import { ProveedorDeLaRevision, ProveedorDeSenales, type SenalDibujable } from '../graficos/senales-en-el-grafico';
 import { useCambiosSinGuardar } from '../marco-del-area';
 import { ProveedorDeUnGrafico } from '../seguimiento/contexto';
 import { DibujoDelGraficoDeAnalizar } from '../seguimiento/grafico-de-analizar-adjunto';
@@ -62,8 +62,12 @@ import { deUnEnfoque, sugeridosDelArea, type OpcionDelSelector } from '../seguim
 import { accesoDeLosDisponibles } from '../seguimiento/selector';
 import { useDisponibles } from '../seguimiento/series';
 import {
+  ALCANCE_POR_OMISION,
+  ALCANCES,
+  alcancesDelPeriodo,
   anuncioDeLaSenal,
   ColaDeGuardado,
+  conAlcance,
   conIdLocal,
   creaUnaSenal,
   cruzaAreas,
@@ -80,6 +84,7 @@ import {
   mover,
   moverBorde,
   nombreDeLaMedida,
+  periodoDelAlcance,
   PISTA_DE_AREAS_CRUZADAS,
   puntoInicial,
   reponerEnSuLugar,
@@ -89,6 +94,7 @@ import {
   textoDeEmpezar,
   tramoDelArrastre,
   tramoInicial,
+  type Alcance,
   type Periodo,
 } from './armado-reglas';
 import { comparacionGuardada, comparacionParaAgregar } from './fotos-del-informe-reglas';
@@ -194,7 +200,9 @@ const RESULTADOS: readonly { readonly valor: NonNullable<DecisionDelBorrador['re
 ];
 
 const DECISION_VACIA: DecisionDelBorrador = { result: null, rationale: '', nextAction: { description: '', nextReviewAt: null } };
-const hallazgoDeGraficos = (graficos: readonly GraficoDelEnfoque[], p: Periodo): Hallazgo => conIdLocal({ title: '', explanation: '', evidence: { kind: 'CHARTS', charts: [...graficos], period: { start: p.start, end: p.end } }, signals: [] });
+// DL-244 · un gráfico nuevo muestra las 4 semanas que terminan con la revisión (nunca menos que la revisión): se ve lo de antes.
+const hallazgoDeGraficos = (graficos: readonly GraficoDelEnfoque[], p: Periodo): Hallazgo =>
+  conIdLocal({ title: '', explanation: '', evidence: { kind: 'CHARTS', charts: [...graficos], period: periodoDelAlcance({ start: p.start, end: p.end }, ALCANCE_POR_OMISION) }, signals: [] });
 
 /** Lo que deshace «Deshacer»: solo esa acción, aplicada sobre lo que hay ahora (no una foto de antes). */
 interface Deshacer {
@@ -908,10 +916,25 @@ function TarjetaDelHallazgo({
 
       <div id={`hallazgo-${n}-evidencia`} tabIndex={-1}>
         {h.evidence?.kind === 'CHARTS' ? (
+          // DL-244 · el gráfico se lee y se dibuja con el período del hallazgo («Mostrar desde»), no solo con el de la revisión;
+          // si muestra semanas de antes, la revisión va resaltada.
+          <ProveedorDeUnGrafico token={persona.token} asesoradoId={persona.asesoradoId} sesionPerdida={persona.sesionPerdida} desde={periodoDeLaEvidencia.start} hasta={periodoDeLaEvidencia.end}>
+          <ProveedorDeLaRevision value={periodoDeLaEvidencia.start < periodo.start ? { desde: periodo.start, hasta: periodo.end } : null}>
           <GraficosConSenales
             numero={n}
             graficos={graficos}
             periodo={periodoDeLaEvidencia}
+            revision={periodo}
+            onAlcance={(a) => {
+              const antes = h;
+              const { quitadas, recortadas } = conAlcance(h, periodo, a);
+              onCambiar(
+                (x) => conAlcance(x, periodo, a).hallazgo,
+                quitadas + recortadas > 0
+                  ? { que: quitadas > 0 ? `Quitaste ${quitadas === 1 ? 'una señal que quedaba' : `${quitadas} señales que quedaban`} fuera de lo que se ve.` : 'Recortaste una señal a lo que se ve.', aplicar: (x) => (x.evidence?.kind === 'CHARTS' && antes.evidence?.kind === 'CHARTS' ? { ...x, evidence: { ...x.evidence, period: antes.evidence.period }, signals: antes.signals } : x) }
+                  : null,
+              );
+            }}
             senales={h.signals}
             letras={letras}
             letraDeLaNueva={letraDeLaNueva}
@@ -926,6 +949,8 @@ function TarjetaDelHallazgo({
             }}
             onAgregarGrafico={onAgregarGrafico}
           />
+          </ProveedorDeLaRevision>
+          </ProveedorDeUnGrafico>
         ) : h.evidence?.kind === 'PHOTOS' ? (
           <FotosEnElArmado evidencia={h.evidence} fotos={fotos} onCambiar={onCambiar} />
         ) : (
@@ -980,6 +1005,8 @@ function GraficosConSenales({
   numero: n,
   graficos,
   periodo,
+  revision,
+  onAlcance,
   senales,
   letras,
   letraDeLaNueva,
@@ -989,7 +1016,11 @@ function GraficosConSenales({
 }: {
   numero: number;
   graficos: readonly GraficoDelEnfoque[];
+  /** El período del gráfico del hallazgo: el de la revisión o más largo («Mostrar desde»). */
   periodo: Periodo;
+  /** El período de la revisión. */
+  revision: Periodo;
+  onAlcance: (a: Alcance) => void;
   senales: readonly Senal[];
   letras: readonly string[];
   letraDeLaNueva: (s: Senal) => string;
@@ -1037,8 +1068,46 @@ function GraficosConSenales({
     return a ? { x: clientX - a.izquierda, ancho: a.ancho } : null;
   };
 
+  const elegidos = alcancesDelPeriodo(revision, periodo);
+  const elegido = elegidos[0] ?? null;
+  const alTecladoDelAlcance = (e: KeyboardEvent<HTMLButtonElement>, k: number) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const otro = ALCANCES[(k + (e.key === 'ArrowRight' ? 1 : ALCANCES.length - 1)) % ALCANCES.length]!;
+    onAlcance(otro.valor);
+    window.setTimeout(() => document.getElementById(`hallazgo-${n}-alcance-${otro.valor}`)?.focus(), 0);
+  };
+
   return (
     <div className="informe__evidencia">
+      {/* DL-244 · «Mostrar desde»: lo que pasó antes de la revisión, para verlo y marcarlo. Termina siempre con la revisión. */}
+      <div className="informe__alcance">
+        <span className="informe__alcance-rotulo" id={`hallazgo-${n}-alcance`}>
+          Mostrar desde
+        </span>
+        <div className="control-segmentado" role="radiogroup" aria-labelledby={`hallazgo-${n}-alcance`}>
+          {ALCANCES.map((a, k) => (
+            <button
+              key={a.valor}
+              id={`hallazgo-${n}-alcance-${a.valor}`}
+              type="button"
+              role="radio"
+              aria-checked={elegidos.includes(a.valor)}
+              tabIndex={(elegido ?? ALCANCES[0]!.valor) === a.valor ? 0 : -1}
+              className="control-segmentado__opcion"
+              onClick={() => onAlcance(a.valor)}
+              onKeyDown={(e) => alTecladoDelAlcance(e, k)}
+              data-alcance={a.valor}
+            >
+              {a.texto}
+            </button>
+          ))}
+        </div>
+        <span className="nota" data-periodo-del-grafico>
+          {fechasEnPalabras(periodo.start, periodo.end).replace(/^del /, 'Del ').replace(/^el /, 'El ')}
+          {periodo.start < revision.start ? ` · la revisión, ${fechasEnPalabras(revision.start, revision.end)}` : ''}.
+        </span>
+      </div>
       <div className="informe__herramientas" role="toolbar" aria-label={`Señales del hallazgo ${n}`}>
         <button
           type="button"
@@ -1080,7 +1149,9 @@ function GraficosConSenales({
               ? 'Arrastrá sobre el gráfico: la banda se ajusta a días enteros.'
               : modo === 'PUNTO'
                 ? 'Tocá el día que querés marcar.'
-                : `${fechasEnPalabras(periodo.start, periodo.end).replace(/^del /, 'Del ')}.`}
+                : periodo.start < revision.start
+                  ? 'Podés marcar cualquier día que se ve, también antes de la revisión.'
+                  : ''}
         </span>
       </div>
 

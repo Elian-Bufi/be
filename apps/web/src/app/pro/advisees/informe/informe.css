@@ -130,6 +130,20 @@
   align-items: center;
   gap: 0.5rem;
 }
+/* DL-244 · «Mostrar desde»: arriba de las herramientas de las señales, con el período que se ve. */
+.informe__alcance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+.informe__alcance-rotulo {
+  font-weight: 600;
+}
+.informe__alcance .control-segmentado__opcion {
+  min-height: 2.25rem;
+}
 
 .informe__rotulo {
   font-size: 0.8125rem;

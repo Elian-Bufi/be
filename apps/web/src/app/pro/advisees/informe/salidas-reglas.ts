@@ -48,8 +48,32 @@ export function periodoEnPalabras(start: string, end: string): string {
   if (start === end) return `el ${a.dia} de ${MESES[a.mes - 1]}`;
   return a.mes === b.mes ? `del ${a.dia} al ${b.dia} de ${MESES[b.mes - 1]}` : `del ${a.dia} de ${MESES[a.mes - 1]} al ${b.dia} de ${MESES[b.mes - 1]}`;
 }
-/** «27 nov — 7 dic», la píldora de la portada del recap. */
-export const periodoCorto = (start: string, end: string): string => `${partes(start).dia} ${MESES[partes(start).mes - 1]!.slice(0, 3)} — ${partes(end).dia} ${MESES[partes(end).mes - 1]!.slice(0, 3)}`;
+/**
+ * DL-244 · El período que se muestra en el pie de la presentación y en la cabecera del PDF: el de los gráficos («Mostrar
+ * desde»), del primer día que muestra alguno al último. Sin gráficos, el de la revisión; nunca más corto que ella.
+ */
+export function periodoQueSeMuestra(
+  revision: { readonly start: string; readonly end: string },
+  hallazgos: readonly HallazgoLeido[],
+): { start: string; end: string } {
+  let { start, end } = revision;
+  for (const h of hallazgos) {
+    if (h.evidence.kind !== 'CHARTS') continue;
+    if (h.evidence.period.start < start) start = h.evidence.period.start;
+    if (h.evidence.period.end > end) end = h.evidence.period.end;
+  }
+  return { start, end };
+}
+/** «7/12 al 14/12», o «14/12» solo si es un día (nunca «14/12 al 14/12»); con `conAnio`, el año al final. */
+export function periodoEnNumeros(start: string, end: string, conAnio = false): string {
+  const anio = conAnio ? `/${end.slice(0, 4)}` : '';
+  return start === end ? `${fechaCorta(end)}${anio}` : `${fechaCorta(start)} al ${fechaCorta(end)}${anio}`;
+}
+/** «27 nov — 7 dic», la píldora de la portada del recap; «14 dic» solo, si es un día. */
+export const periodoCorto = (start: string, end: string): string => {
+  const corta = (f: string) => `${partes(f).dia} ${MESES[partes(f).mes - 1]!.slice(0, 3)}`;
+  return start === end ? corta(end) : `${corta(start)} — ${corta(end)}`;
+};
 
 /** El primer nombre, para hablarle a la persona («Carolina, esto vimos…»). Con «Ocultar nombres», la referencia entera. */
 export const primerNombre = (nombre: string): string => (/·/.test(nombre) ? nombre : (nombre.trim().split(/\s+/)[0] ?? nombre));

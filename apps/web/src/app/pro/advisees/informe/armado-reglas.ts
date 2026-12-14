@@ -91,6 +91,60 @@ export function anuncioDeLaSenal(s: Senal, letra: string, graficos = 1): string 
 export const tramoInicial = (p: Periodo): Senal => ({ kind: 'RANGE', start: diasDelPeriodo(p) > 3 ? sumarDias(p.end, -2) : p.start, end: p.end, label: null });
 export const puntoInicial = (p: Periodo): Senal => ({ kind: 'POINT', at: { kind: 'DAY', date: p.end }, label: null });
 
+// ─── «Mostrar desde» (DL-244) ──────────────────────────────────────────────────────────────────
+
+/**
+ * Cuánto antes de la revisión muestra el gráfico de un hallazgo (pedido de Elián del 14/12: «debería poder verse y marcar
+ * lo que pasó previamente»). Siempre termina con la revisión y nunca muestra menos que ella: con una revisión de 5 semanas,
+ * «4 semanas» es la revisión entera. Las señales se pueden poner en cualquier día que se ve, también antes de la revisión.
+ */
+export type Alcance = 'REVISION' | 'CUATRO_SEMANAS' | 'TRES_MESES';
+export const ALCANCES: readonly { readonly valor: Alcance; readonly texto: string }[] = [
+  { valor: 'REVISION', texto: 'Esta revisión' },
+  { valor: 'CUATRO_SEMANAS', texto: '4 semanas' },
+  { valor: 'TRES_MESES', texto: '3 meses' },
+];
+/** Lo que se ve al agregar un gráfico: las 4 semanas que terminan con la revisión (o la revisión, si es más larga). */
+export const ALCANCE_POR_OMISION: Alcance = 'CUATRO_SEMANAS';
+const DIAS_DEL_ALCANCE: Readonly<Record<Alcance, number>> = { REVISION: 0, CUATRO_SEMANAS: 28, TRES_MESES: 91 };
+
+export function periodoDelAlcance(revision: Periodo, alcance: Alcance): Periodo {
+  const dias = DIAS_DEL_ALCANCE[alcance];
+  const desde = dias > 0 ? sumarDias(revision.end, -(dias - 1)) : revision.start;
+  return { start: desde < revision.start ? desde : revision.start, end: revision.end };
+}
+
+/** Los alcances que dan este período (con una revisión larga, más de uno da lo mismo). */
+export const alcancesDelPeriodo = (revision: Periodo, p: Periodo): Alcance[] =>
+  ALCANCES.map((a) => a.valor).filter((a) => {
+    const q = periodoDelAlcance(revision, a);
+    return q.start === p.start && q.end === p.end;
+  });
+
+/**
+ * El hallazgo con otro alcance: el período del gráfico cambia y una señal que queda afuera se recorta al período nuevo (o se
+ * quita, si queda entera afuera). Devuelve también las quitadas, para decirlo y poder deshacerlo.
+ */
+export function conAlcance(h: Hallazgo, revision: Periodo, alcance: Alcance): { readonly hallazgo: Hallazgo; readonly quitadas: number; readonly recortadas: number } {
+  if (h.evidence?.kind !== 'CHARTS') return { hallazgo: h, quitadas: 0, recortadas: 0 };
+  const p = periodoDelAlcance(revision, alcance);
+  let quitadas = 0;
+  let recortadas = 0;
+  const signals = h.signals.flatMap((s): Senal[] => {
+    const afuera = s.kind === 'RANGE' ? s.end < p.start || s.start > p.end : s.at.kind === 'DAY' && (s.at.date < p.start || s.at.date > p.end);
+    if (afuera) {
+      quitadas++;
+      return [];
+    }
+    if (s.kind === 'RANGE' && (s.start < p.start || s.end > p.end)) {
+      recortadas++;
+      return [{ ...s, start: s.start < p.start ? p.start : s.start, end: s.end > p.end ? p.end : s.end }];
+    }
+    return [s];
+  });
+  return { hallazgo: { ...h, evidence: { ...h.evidence, period: p }, signals }, quitadas, recortadas };
+}
+
 // ─── El orden ───────────────────────────────────────────────────────────────────────────────────
 
 /** Mueve un elemento de `desde` a `hasta` (el arrastre o las flechas); fuera de rango, la lista queda igual. */
