@@ -9,7 +9,8 @@
  *   no se ofrece no deja rastro: no se cuenta ni se dice por qué.
  * - **El ejercicio queda fijo**, el que se ve en la vista previa (`graficoDeLaTarjeta`), como desde «Patrones».
  */
-import { areaDelGraficoDeAnalizar, claveDelGraficoAdjunto, esGraficoQueSeAdjunta, NOMBRE_DEL_AREA, type GraficoDelEnfoque } from '@be/domain';
+import { areaDelGraficoDeAnalizar, claveDelGraficoAdjunto, esGraficoQueSeAdjunta, NOMBRE_DEL_AREA, serieDisponible, type CampoDelRegistroDiario, type GraficoDelEnfoque } from '@be/domain';
+import type { Disponibles } from '../graficos/lecturas';
 import { tarjetasDelEnfoque, tituloDeLaTarjeta, type Tarjeta } from '../graficos/patrones/patrones';
 import type { ContextoDelRegistro, RegistroDeGraficos } from '../graficos/registro-de-graficos';
 import { areasParaLaRevision, graficoDeLaTarjeta, tituloDelArmado } from './para-la-revision-reglas';
@@ -76,6 +77,113 @@ export function sugeridosDelArea(c: ContextoDelRegistro, registro: RegistroDeGra
 export function deUnEnfoque(charts: readonly GraficoDelEnfoque[], c: ContextoDelRegistro, registro: RegistroDeGraficos, area: AreaDelSelector, preferido: string | null = null): OpcionDelSelector[] {
   return opcionesDeLasTarjetas(tarjetasEnOrden(charts, c, registro, preferido), area);
 }
+
+// ─── DL-245 · los gráficos para empezar el informe ──────────────────────────────────────────────────────────
+
+/**
+ * Lo que hay registrado en el período, de lo que la pantalla ya leyó (`useDisponibles`): ninguna lectura nueva ni una por
+ * gráfico. Lo indicado (el plan) no cuenta como dato de la persona.
+ */
+export interface DatosDelPeriodo {
+  /** Si hay comidas registradas en el período. */
+  readonly comidas: boolean;
+  /** Si hay sesiones registradas en el período. */
+  readonly sesiones: boolean;
+  /** Las medidas (código) con alguna observación en el período, medidas o calculadas. */
+  readonly medidas: ReadonlySet<string>;
+  /** Los datos del registro diario con algún día cargado, si la persona lo comparte. */
+  readonly registroDiario: ReadonlySet<CampoDelRegistroDiario>;
+}
+
+/** Lo que dice cada lectura de `Disponibles`, sin sumar nada: sin una lectura (sin acceso, o falló), no hay datos que mostrar. */
+export function datosDelPeriodo(d: Pick<Disponibles, 'coberturaNutricional' | 'ejercicios' | 'antropometria' | 'registroDiario'>): DatosDelPeriodo {
+  const diario = d.registroDiario?.estado === 'COMPARTIDO' ? d.registroDiario.dias : null;
+  return {
+    comidas: (d.coberturaNutricional?.records ?? 0) > 0,
+    sesiones: (d.ejercicios ?? []).some((e) => e.sessions > 0),
+    medidas: new Set((d.antropometria ?? []).filter((m) => m.observations > 0).map((m) => m.metricCode)),
+    registroDiario: new Set(diario ? (Object.entries({ steps: diario.pasos, weightKg: diario.peso, sleepHours: diario.sueno }) as [CampoDelRegistroDiario, number][]).filter(([, n]) => n > 0).map(([c]) => c) : []),
+  };
+}
+
+/** Si una serie tiene datos en el período; `null` si no cuenta (lo indicado, o una serie que este website no conoce). */
+function serieConDatos(id: string, p: DatosDelPeriodo): boolean | null {
+  const s = serieDisponible(id);
+  if (s?.marca === 'INDICADO') return null;
+  if (id.startsWith('antropometria.')) return p.medidas.has(id.slice('antropometria.'.length));
+  if (s?.fuente.tipo === 'REGISTRO_DIARIO') return p.registroDiario.has(s.fuente.campo);
+  if (id.startsWith('nutricion.')) return p.comidas;
+  if (id.startsWith('entrenamiento.')) return p.sesiones;
+  return null;
+}
+
+/**
+ * Si un gráfico tiene datos de la persona en el período: cada área de sus series tiene que tener alguno (un cruce de
+ * comidas y peso, sin tomas, no tiene qué cruzar). Un gráfico sin series que cuenten (el perfil por sitio, las dos etapas)
+ * se mira por su área; uno que este website no conoce, o un armado sin series que cuenten, no se apaga: ante la duda, se
+ * ofrece.
+ */
+export function conDatosEnElPeriodo(graph: GraficoDelEnfoque, p: DatosDelPeriodo, registro: RegistroDeGraficos): boolean {
+  const g = graph.kind === 'SUGGESTED' ? registro.grafico(graph.chartId) : null;
+  if (graph.kind === 'SUGGESTED' && !g) return true;
+  const series = graph.kind === 'CUSTOM' ? graph.series.map((s) => s.metricId) : [...g!.series, ...(graph.bodyMetric ? [graph.bodyMetric] : [])];
+  const porArea = new Map<string, boolean>();
+  for (const id of series) {
+    const hay = serieConDatos(id, p);
+    if (hay === null) continue;
+    const area = id.slice(0, id.indexOf('.'));
+    porArea.set(area, (porArea.get(area) ?? false) || hay);
+  }
+  if (porArea.size > 0) return [...porArea.values()].every(Boolean);
+  if (g?.area === 'NUTRICION') return p.comidas;
+  if (g?.area === 'ENTRENAMIENTO') return p.sesiones;
+  if (g?.area === 'ANTROPOMETRIA') return p.medidas.size > 0;
+  // Las dos etapas comparan lo registrado de cada etapa: las calorías o un ejercicio (`dosEtapasOfrecida`).
+  if (g?.area === 'CRUCE') return p.comidas || p.sesiones;
+  return true;
+}
+
+/** De dónde viene un gráfico de la lista de «Empezar». */
+export type OrigenDelCandidato = 'ENFOQUE' | 'SUGERIDO' | 'AGREGADO';
+
+/** Un gráfico de la lista de «Empezar», con su origen y si tiene datos en el período. */
+export interface CandidatoParaEmpezar extends OpcionDelSelector {
+  readonly origen: OrigenDelCandidato;
+  readonly conDatos: boolean;
+}
+
+/**
+ * DL-245 · el orden de la lista de «Empezar» (pedido de Elián del 2026-12-14):
+ * 1. **Los del enfoque** que el profesional eligió para la persona, en su orden, tengan o no datos (los eligió él; los que
+ *    no tienen lo dicen, pero no se mueven).
+ * 2. **Los sugeridos del área con datos** en el período, sin repetir los del enfoque.
+ * 3. **Los que sumó con «Agregar otros gráficos»**, que eligió a mano.
+ * 4. **Al final, apagados, los sugeridos sin datos** en el período («Sin datos en este período»).
+ * Nada viene marcado (CA-01): este orden no elige por él.
+ */
+export function candidatosParaEmpezar(
+  delEnfoque: readonly OpcionDelSelector[],
+  sugeridos: readonly OpcionDelSelector[],
+  agregados: readonly OpcionDelSelector[],
+  conDatos: (o: OpcionDelSelector) => boolean,
+): CandidatoParaEmpezar[] {
+  const vistos = new Set<string>();
+  const sumar = (o: OpcionDelSelector, origen: OrigenDelCandidato, datos: boolean): CandidatoParaEmpezar[] => {
+    if (vistos.has(o.clave)) return [];
+    vistos.add(o.clave);
+    return [{ ...o, origen, conDatos: datos }];
+  };
+  const sugeridosConDatos = sugeridos.map((o) => ({ o, datos: conDatos(o) }));
+  return [
+    ...delEnfoque.flatMap((o) => sumar(o, 'ENFOQUE', conDatos(o))),
+    ...sugeridosConDatos.filter((x) => x.datos).flatMap((x) => sumar(x.o, 'SUGERIDO', true)),
+    ...agregados.flatMap((o) => sumar(o, 'AGREGADO', conDatos(o))),
+    ...sugeridosConDatos.filter((x) => !x.datos).flatMap((x) => sumar(x.o, 'SUGERIDO', false)),
+  ];
+}
+
+/** Si un candidato va apagado: un sugerido sin datos. Lo que eligió el profesional (el enfoque, lo agregado) nunca. */
+export const vaApagado = (c: Pick<CandidatoParaEmpezar, 'origen' | 'conDatos'>): boolean => c.origen === 'SUGERIDO' && !c.conDatos;
 
 /** Lo armado con «Armá tu gráfico», como se guarda: el título del contrato (hasta 60 letras), las series y el modo. */
 export const graficoDelArmado = (a: { readonly title: string; readonly series: Readonly<Extract<GraficoDelEnfoque, { kind: 'CUSTOM' }>['series']>; readonly mode: Extract<GraficoDelEnfoque, { kind: 'CUSTOM' }>['mode'] }): GraficoDelEnfoque => ({

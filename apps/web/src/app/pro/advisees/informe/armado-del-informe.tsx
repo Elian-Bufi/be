@@ -58,7 +58,7 @@ import { ProveedorDeSenales, type SenalDibujable } from '../graficos/senales-en-
 import { useCambiosSinGuardar } from '../marco-del-area';
 import { ProveedorDeUnGrafico } from '../seguimiento/contexto';
 import { DibujoDelGraficoDeAnalizar } from '../seguimiento/grafico-de-analizar-adjunto';
-import { deUnEnfoque, sugeridosDelArea, type OpcionDelSelector } from '../seguimiento/selector-de-graficos-reglas';
+import { candidatosParaEmpezar, conDatosEnElPeriodo, datosDelPeriodo, deUnEnfoque, sugeridosDelArea, vaApagado, type OpcionDelSelector } from '../seguimiento/selector-de-graficos-reglas';
 import { accesoDeLosDisponibles } from '../seguimiento/selector';
 import { useDisponibles } from '../seguimiento/series';
 import {
@@ -76,6 +76,7 @@ import {
   idLocalDe,
   letraDeLaSenalNueva,
   loQueFaltaParaRegistrar,
+  conPuntoFinal,
   medidasDeLaFigura,
   mover,
   moverBorde,
@@ -573,12 +574,16 @@ function Empezar({
   const rige = eleccionQueRige(lista, { tipo: 'PERSONA' });
   const mios = enfoques.lectura.tipo === 'lista' ? enfoques.lectura.enfoques : [];
   const enfoque = rige ? (mios.find((e) => e.setId === rige.eleccion.set.setId) ?? null) : null;
-  const delEnfoque = useMemo(
-    () => (disponibles.cargando ? [] : enfoque ? deUnEnfoque(enfoque.content.charts, contexto, REGISTRO_DE_GRAFICOS, area) : sugeridosDelArea(contexto, REGISTRO_DE_GRAFICOS, area)),
-    [disponibles.cargando, enfoque, contexto, area],
-  );
+  const delEnfoque = useMemo(() => (disponibles.cargando || !enfoque ? [] : deUnEnfoque(enfoque.content.charts, contexto, REGISTRO_DE_GRAFICOS, area)), [disponibles.cargando, enfoque, contexto, area]);
+  // DL-245: los sugeridos del área van siempre, también con un enfoque (después de los suyos, sin repetirlos). Si tienen
+  // datos sale de lo que la pantalla ya leyó (`useDisponibles`): ninguna lectura por gráfico.
+  const sugeridos = useMemo(() => (disponibles.cargando ? [] : sugeridosDelArea(contexto, REGISTRO_DE_GRAFICOS, area)), [disponibles.cargando, contexto, area]);
+  const datos = useMemo(() => datosDelPeriodo(disponibles), [disponibles]);
   const [otros, setOtros] = useState<readonly OpcionDelSelector[]>([]);
-  const candidatos = [...delEnfoque, ...otros.filter((o) => !delEnfoque.some((d) => d.clave === o.clave))];
+  const candidatos = useMemo(
+    () => candidatosParaEmpezar(delEnfoque, sugeridos, otros, (o) => conDatosEnElPeriodo(o.graph, datos, REGISTRO_DE_GRAFICOS)),
+    [delEnfoque, sugeridos, otros, datos],
+  );
   // CA-01: nada viene marcado.
   const [elegidos, setElegidos] = useState<ReadonlySet<string>>(new Set());
   const [vista, setVista] = useState<string | null>(null);
@@ -589,33 +594,44 @@ function Empezar({
     <section className="informe__seccion" aria-labelledby={`${id}-titulo`} data-paso-empezar>
       <h2 id={`${id}-titulo`}>Empezá el informe de esta revisión</h2>
       <p className="nota">
-        {fechasEnPalabras(periodo.start, periodo.end).replace(/^del /, 'Del ')}, desde la revisión anterior. Elegí con qué gráficos arrancar: se ven con los datos de {nombreDeLaPersona}. Después sumás la
+        {fechasEnPalabras(periodo.start, periodo.end).replace(/^del /, 'Del ')}, desde la revisión anterior. Elegí con qué gráficos arrancar: se ven con los datos de {conPuntoFinal(nombreDeLaPersona)} Después sumás la
         figura u otros gráficos.
       </p>
-      <p className="informe__enfoque">{enfoque ? `Enfoque «${enfoque.name}» · el que elegiste para ${nombreDeLaPersona} en Patrones` : `Sin un enfoque elegido para ${nombreDeLaPersona}: los sugeridos de ${NOMBRE_DEL_AREA[area]}.`}</p>
+      <p className="informe__enfoque">
+        {enfoque
+          ? `Primero, el enfoque «${enfoque.name}», el que elegiste para ${nombreDeLaPersona} en Patrones; después, los sugeridos de ${NOMBRE_DEL_AREA[area]} con datos en el período.`
+          : `Sin un enfoque elegido para ${nombreDeLaPersona}: los sugeridos de ${NOMBRE_DEL_AREA[area]}, primero los que tienen datos en el período.`}
+      </p>
       {cargando ? (
-        <Cargando forma="lista" que="los gráficos del enfoque" />
+        <Cargando forma="lista" que="los gráficos para empezar" />
       ) : (
         <ul className="informe__candidatos" data-candidatos>
           {candidatos.map((c) => {
             const marcado = elegidos.has(c.clave);
+            // DL-245: un sugerido sin datos en el período va al final y apagado: no se marca ni se mira.
+            const apagado = vaApagado(c);
             return (
-              <li key={c.clave} className="informe__candidato" data-marcado={marcado ? 'si' : 'no'}>
+              <li key={c.clave} className="informe__candidato" data-marcado={marcado ? 'si' : 'no'} data-origen={c.origen} data-apagado={apagado ? 'si' : undefined}>
                 <label className="casilla">
                   <input
                     type="checkbox"
                     checked={marcado}
+                    disabled={apagado}
                     onChange={(e) => setElegidos((s) => (e.target.checked ? new Set([...s, c.clave]) : new Set([...s].filter((x) => x !== c.clave))))}
                     data-candidato={c.clave}
                   />
                   <span>
                     <b>{c.titulo}</b> <span className="tenue">· {c.detalle}</span>
+                    {c.conDatos ? null : <span className="informe__sin-datos">Sin datos en este período</span>}
                   </span>
                 </label>
-                <button type="button" className="boton boton--discreto boton--compacto" aria-expanded={vista === c.clave} onClick={() => setVista(vista === c.clave ? null : c.clave)}>
-                  {vista === c.clave ? 'Ocultar' : 'Ver con sus datos'}
-                </button>
-                {vista === c.clave ? <DibujoDelGraficoDeAnalizar graph={c.graph} disponibles={disponibles} /> : null}
+                {apagado ? null : (
+                  // Una acción es un botón, no un texto con apariencia de enlace (regla de Elián del 14/12).
+                  <button type="button" className="boton boton--secundario boton--compacto" aria-expanded={vista === c.clave} onClick={() => setVista(vista === c.clave ? null : c.clave)} data-ver-con-sus-datos>
+                    {vista === c.clave ? 'Ocultar' : 'Ver con sus datos'}
+                  </button>
+                )}
+                {vista === c.clave && !apagado ? <DibujoDelGraficoDeAnalizar graph={c.graph} disponibles={disponibles} /> : null}
               </li>
             );
           })}
@@ -638,7 +654,8 @@ function Empezar({
       </div>
       <p className="nota">Nada viene marcado: elegí vos. Con lo que marques, el botón dice «Empezar con N gráficos».</p>
       <p>
-        <button type="button" className="boton boton--enlace" onClick={onSinInforme} data-sin-informe>
+        {/* El otro camino del flujo: un botón, no un enlace (regla de Elián del 14/12). */}
+        <button type="button" className="boton boton--secundario" onClick={onSinInforme} data-sin-informe>
           Hacer la revisión sin informe
         </button>
       </p>
@@ -1029,7 +1046,7 @@ function GraficosConSenales({
     // La letra de la nueva, con la regla de `conLetras` (las letras siguen de un hallazgo al otro).
     const letra = letraDeLaNueva(s);
     onSenales([...senales, s]);
-    setAnuncio(`${anuncioDeLaSenal(s, letra, graficos.length)}. Las flechas mueven el borde derecho; con Mayúscula, el izquierdo.`);
+    setAnuncio(`${conPuntoFinal(anuncioDeLaSenal(s, letra, graficos.length))} Las flechas mueven el borde derecho; con Mayúscula, el izquierdo.`);
     setModo(null);
   };
   const enTrazado = (clientX: number) => {
@@ -1186,7 +1203,7 @@ function ChipDeLaSenal({ senal: s, letra, graficos, periodo, onCambiar, onQuitar
   const cuando = s.kind === 'RANGE' ? fechasEnPalabras(s.start, s.end) : s.at.kind === 'DAY' ? fechasEnPalabras(s.at.date, s.at.date) : 'en la toma';
   return (
     <li className="informe__senal" data-senal-lista={letra}>
-      <button type="button" className="informe__senal-borde" onKeyDown={alTeclado} onClick={(e) => e.currentTarget.blur()} aria-label={`${anuncioDeLaSenal(s, letra, graficos)}. Flechas: mover el borde derecho; con Mayúscula, el izquierdo. Enter confirma.`}>
+      <button type="button" className="informe__senal-borde" onKeyDown={alTeclado} onClick={(e) => e.currentTarget.blur()} aria-label={`${conPuntoFinal(anuncioDeLaSenal(s, letra, graficos))} Flechas: mover el borde derecho; con Mayúscula, el izquierdo. Enter confirma.`}>
         <span className="informe__letra">{letra}</span> {s.kind === 'RANGE' ? 'Tramo' : 'Punto'} {cuando}
         {graficos > 1 && s.kind === 'RANGE' ? ` · en los ${graficos} gráficos` : ''}
       </button>
