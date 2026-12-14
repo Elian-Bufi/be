@@ -981,9 +981,9 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 5. En Nutrición, si querés que BE proponga los números, «Calcular»: «Usar la toma del» día de la toma o «Cargar a mano»; elegir el método (cada uno dice para quién sirve; «De dónde sale» y «Fuente» muestran la fórmula y la cita), el ajuste («Mantener», «Déficit» o «Superávit») y los g/kg de proteína y grasa. «Usar estos valores en el objetivo» los lleva al formulario: BE propone, vos decidís.
 6. Seguir con el plan. Más adelante, en el «Resumen» del área, «Nueva evaluación» o «Nueva versión de objetivo».
 
-![Figura 6b: La franja de los pasos y la evaluación en tres bloques, con «Anotaciones» y «Completarlo ahora con». Captura del website](pendiente)
+![Figura 6b: La «Nueva evaluación» de Nutrición de Carolina R., en tres bloques: «Lo que contó Carolina R.», «Lo medido» y «Lo que necesita el cálculo», con «Anotaciones». Captura del website, vista por la Lic. Julieta Arce](pendiente)
 
-![Figura 6c: «Calcular», con la toma, el método, el ajuste sin signo y «Usar estos valores en el objetivo». Captura del website](pendiente)
+![Figura 6c: «Calcular», con la toma del 11/12 de Carolina R., Mifflin-St Jeor, un déficit de 300 kcal escrito sin signo, los macros con su base y «Usar estos valores en el objetivo». Captura del website](pendiente)
 
 **Lo que se ve.** «Objetivo definido. Sigue el plan.». El «Resumen» del área muestra el «Estado del seguimiento», el objetivo vigente con su fundamento y la «Historia del objetivo», con sus versiones. Si el objetivo se apoya en una toma y llega una más nueva, BE lo avisa y no recalcula solo.
 
@@ -1052,7 +1052,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 2. A la izquierda, la estructura: la «Fase» con su «Propósito», sus semanas y sus «Sesiones», con los días al lado de cada sesión. «+ Sesión» suma una, y «Sesiones vacías» arma A, B y C de una vez. Dentro de una sesión, un «Bloque» opcional agrupa ejercicios «Seguido» o «En vueltas», con las vueltas y el descanso.
 3. Sumar ejercicios con «Agregar ejercicio»: «Buscar en el catálogo BE» y filtrar por zona; los elegidos quedan a la vista. Los que la persona ya hizo en tus planes llevan la marca **«Con historial»**, con cuántas sesiones y cuándo fue la última. Marcar uno o varios, escribir si se quiere una «Prescripción para todos (opcional)» y «Agregar». Si no está, «Crear un ejercicio propio» o «Importar desde wger».
 4. Escribir la prescripción en una línea, por ejemplo «4×8-12 RIR 2 · 60 kg · 90 s», y «Aplicar»; o serie por serie en la planilla: «Repeticiones», «Carga sugerida», el esfuerzo, «Descanso» y «Nota». Las series de calentamiento llevan la marca «C», van arriba de las efectivas y no entran en ninguna cuenta. Cada valor dice si es común, propio o «Sin indicar». Las repeticiones, el descanso y la carga tienen su mínimo, su máximo y su paso: con ↑ y ↓ suman o restan una repetición, 15 segundos o 2,5 kg. Lo que no se entiende se marca en su celda y un renglón debajo de la tabla dice qué corregir. «Plantillas» aplica una prescripción lista a la sesión. Cómo se lee la tabla va detrás del «?».
-5. Al pie de las sesiones, «Cómo se escribe el esfuerzo»: «RIR (repeticiones en reserva)» o «RPE (esfuerzo de 6 a 10)». Es la misma medida escrita de dos formas (RPE = 10 − RIR); la persona responde y ve todo así, y BE guarda siempre el RIR.
+5. En «Configurar plan», la «Intensidad del plan»: «RIR», «RPE», «% RM» o «Solo carga y repeticiones». Cada ejercicio nuevo la toma, y uno puede tener otra en su «Más opciones». RIR y RPE son la misma medida escrita de dos formas (RPE = 10 − RIR): al cambiar de una a la otra, los ejercicios pasan solos; la persona responde y ve todo así, y BE guarda siempre el RIR. Ahí mismo, «Pedir el esfuerzo de la sesión al terminar» y «Pedir el esfuerzo de cada serie».
 6. En «Días de entrenamiento», «Elegir los días» de cada sesión.
 
 ![Figura 8: «Agregar ejercicio» en el plan de Diego Sosa: arriba, qué cuenta la marca; la sentadilla, «Con historial», con 47 sesiones y la última el 9 de noviembre. Captura del website, vista por el Prof. Martín Acosta](pendiente)
@@ -1063,7 +1063,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 
 La versión en preparación se guarda sola y la persona no la ve hasta que se activa.
 
-![Figura 9b: «Cómo se escribe el esfuerzo» con RPE elegido, y la tabla de series con sus límites. Captura del website](pendiente)
+![Figura 9b: «Configurar plan» del plan de Entrenamiento de Carolina R., con la «Intensidad del plan» en RPE: «Los ejercicios en RIR o RPE pasan solos a RPE». Captura del website](pendiente)
 
 ![Figura 9: El cuadro de la sentadilla, desde «Detalle y fuerza estimada»: «La vez pasada» de Diego Sosa, sesión por sesión, en kg × repeticiones · RIR, y «En el tiempo». Captura del website, vista por el Prof. Martín Acosta](pendiente)
 
@@ -1285,8 +1285,6 @@ En Entrenamiento, una progresión que conserva la estructura se registra como «
 ![Figura 15: «Nueva toma» de Carolina R. con «Perfil ISAK completo» elegido: las medidas en la figura, lo que falta y «Lo que vas a obtener». Captura del website, vista por la Lic. Julieta Arce](pendiente)
 
 **Lo que se ve.** La toma queda en la historia y ya forma parte de la evolución. Al final de la toma, «Desde el inicio y desde la anterior»: cada diferencia es una resta, con su signo, su unidad y los días entre fechas, y compara solo tomas con el mismo protocolo, método y unidad. En «Evolución», cada medida en el tiempo, «Por medida», «Por sitio» (dos tomas, sitio por sitio) o «Por método» (la masa grasa según cada método, en un eje común). Con Kerr, el cuadro con el peso de la balanza, las cinco masas, el «Peso estructurado» (su suma) y la diferencia con el peso medido, en kg y en % del peso medido. Si la última toma no tiene un método que reparta el peso, el «Resumen» lo dice: «La toma del … no tiene un método que reparta el peso: elegí uno, como Perfil ISAK completo; le faltan …».
-
-![Figura 15b: El cuadro de Kerr con el «Peso estructurado», en el detalle de una toma. Captura del website](pendiente)
 
 | Si pasa esto | Qué hacer |
 | --- | --- |

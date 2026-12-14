@@ -126,7 +126,7 @@ Con la cuenta de Carolina R. en el teléfono. La barra de abajo tiene cinco dest
 | 2 | En «Las personas que acompañás», tocar a una persona. | Su ficha, con «Resumen», «Patrones», «Línea de tiempo» y «Analizar». Arriba, «Acceso actual» dice qué áreas puede ver hoy. |
 | 3 | Abrir un área («Abrir Nutrición», «Abrir Entrenamiento» o «Abrir Antropometría»). | Una franja arriba: la vuelta a la ficha, el área, la persona y su acceso. Debajo, «Resumen», «Plan», «Registros» y «Revisiones», o las tomas en Antropometría. |
 | 4 | En «Plan» de Nutrición, abrir la versión en preparación, o empezar una con «Nueva versión del plan». | El editor: el «Reparto por comida» de cada día tipo, la franja de cada comida con el promedio de sus opciones y «Rangos y totales» al costado. Si hay un objetivo más nuevo, «Usarla ahora». |
-| 5 | En «Plan» de Entrenamiento, abrir el editor y, al pie de las sesiones, mirar «Cómo se escribe el esfuerzo». | RIR o RPE: la misma medida escrita de dos formas. Si se elige RPE y se activa, la app pregunta el esfuerzo así. |
+| 5 | En «Plan» de Entrenamiento, abrir el editor y «Configurar plan». | La «Intensidad del plan»: RIR, RPE, % RM o «Solo carga y repeticiones». RIR y RPE son la misma medida escrita de dos formas. Si se elige RPE y se activa, la app pregunta el esfuerzo así. |
 | 6 | En el menú de arriba, «Mis recetas», y tocar «Almuerzo o cena». | Dos pestañas: «Mis recetas» y el «Recetario de BE», con «Copiar a Mis recetas». Las dos se filtran por «Tipo de comida» y, en «Más filtros», por lo que contiene, lo que no lleva, la proteína y las calorías por porción, con «Borrar los filtros». Una receta propia ofrece «Proponer al Recetario de BE». |
 | 7 | En el plan de Nutrición de Carolina, en una comida, «Agregar recetas como opción». | Las recetas, ya filtradas por el tipo de esa comida; «Agregar» suma cada una como opción («Agregada ✓»), y «Listo, volver al plan». |
 | 8 | En «Plantillas y habituales», mirar las plantillas. | Las plantillas de entrenamiento, con sus versiones; «Nueva plantilla» prepara una sin elegir a ninguna persona. |
@@ -191,7 +191,7 @@ El recorrido **va y vuelve** entre la computadora y el teléfono. Para preparars
 
 ## 6.2 Activar un plan
 
-**La profesional**, en el website: en la ficha de Carolina, en el «Resumen», la tarjeta de Entrenamiento ofrece «Ajustar el plan» (o «Seguir el borrador», si ya hay uno). Al pie de las sesiones, en «Cómo se escribe el esfuerzo», elegir «RPE (esfuerzo de 6 a 10)». Cambiar algo, por ejemplo la carga de una serie, esperar «Guardado» y tocar «Revisar y activar…».
+**La profesional**, en el website: en la ficha de Carolina, en el «Resumen», la tarjeta de Entrenamiento ofrece «Ajustar el plan» (o «Seguir el borrador», si ya hay uno). En «Configurar plan», en «Intensidad del plan», elegir «RPE» y «Guardar». Cambiar algo, por ejemplo la carga de una serie, esperar «Guardado» y tocar «Revisar y activar…».
 
 **Qué se tiene que ver:** «Antes de activar la versión» con su número: lo que impide activar, si hay algo; lo que cambia frente a la versión vigente, con «Cómo se escribe el esfuerzo: RIR → RPE»; lo que va a ver Carolina, y «¿Cuándo la revisás?». «Activar la versión…» la activa, y la anterior se conserva.
 
@@ -221,7 +221,7 @@ El recorrido **va y vuelve** entre la computadora y el teléfono. Para preparars
 - **«En el tiempo» → «Historial»:** el 1RM estimado, una estimación por sesión con las versiones del plan de fondo, y cada estimación dice con qué serie salió («estimado con 5 reps a RPE 8 · 100 kg»).
 - **«Abrir en Analizar»** lleva el ejercicio a «Analizar». Ahí las métricas se ven «Alineadas» o «Superpuestas», y «Armá tu gráfico» junta hasta tres series de distintas áreas. Cuando se superponen dos áreas, el gráfico lo dice: «Coinciden en el tiempo; esto no prueba que una cosa cause la otra.»
 
-![Figura 5: El editor de Entrenamiento con la tabla de series, sus límites y «Cómo se escribe el esfuerzo». Captura del website](pendiente)
+![Figura 5: El editor de Entrenamiento con la tabla de series y sus límites, y «Configurar plan» con la «Intensidad del plan». Captura del website](pendiente)
 
 ## 6.6 Retirar algo en «Quién ve qué»
 
