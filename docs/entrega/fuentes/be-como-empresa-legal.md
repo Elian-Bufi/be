@@ -16,14 +16,14 @@
 
 *Un aviso, cómo está armado y la fecha de lo consultado.*
 
-> **Aviso importante.** **Este documento no es asesoramiento legal ni contable.** Es una investigación ordenada para que Elián llegue a las reuniones con un abogado y un contador matriculados sabiendo qué preguntar. Toda decisión se confirma con ellos. Donde la norma es dudosa o no encontré la fuente, lo digo; no completé con suposiciones.
+> **Aviso importante.** **Este documento no es asesoramiento legal ni contable.** Es una investigación ordenada para que podamos llegar a las reuniones con un abogado y un contador matriculados sabiendo qué preguntar. Toda decisión se confirma con ellos. Donde la norma es dudosa o no encontramos la fuente, lo decimos; no completamos con suposiciones.
 
 ### Cómo está armado
 
 - **La fecha de lo consultado es el 19 de noviembre de 2026.** Los montos (monotributo, tasas de la IGJ, aranceles del INPI y de la DNDA, comisiones) cambian seguido: se indican como referencia y se confirman el día del trámite.
-- Cada afirmación lleva su fuente. Las fuentes primarias son las normas y las páginas oficiales (argentina.gob.ar, el Boletín Oficial, ARCA, el INPI, la DNDA). Cuando la única fuente es un estudio jurídico o un medio, lo marco como **[secundaria]**. Cuando no pude confirmar algo, lo marco como **[a confirmar]**.
-- Lo que digo sobre BE sale de su repositorio (rama principal al 19/11/2026; las fotos de chequeo y el catálogo de ejercicios, al 14/12/2026), leído sin modificarlo: el esquema de datos, los textos en borrador de `packages/domain/src/textos-sin-publicar.ts`, `render.yaml` y el legajo de decisiones (`docs/DEUDA_LEGAJO.md`).
-- Uso los nombres de la ley: **responsable** (quien decide para qué y cómo se tratan los datos), **encargado** (quien los trata por cuenta de otro), **titular** (la persona a quien se refieren los datos) y **derechos ARCO** (acceso, rectificación, cancelación o supresión y oposición).
+- Cada afirmación lleva su fuente. Las fuentes primarias son las normas y las páginas oficiales (argentina.gob.ar, el Boletín Oficial, ARCA, el INPI, la DNDA). Cuando la única fuente es un estudio jurídico o un medio, lo marcamos como **[secundaria]**. Cuando no pudimos confirmar algo, lo marcamos como **[a confirmar]**.
+- Lo que decimos sobre BE sale de su repositorio (rama principal al 19/11/2026; las fotos de chequeo y el catálogo de ejercicios, al 14/12/2026): el esquema de datos, los textos en borrador de `packages/domain/src/textos-sin-publicar.ts`, `render.yaml` y el legajo de decisiones (`docs/DEUDA_LEGAJO.md`).
+- Usamos los nombres de la ley: **responsable** (quien decide para qué y cómo se tratan los datos), **encargado** (quien los trata por cuenta de otro), **titular** (la persona a quien se refieren los datos) y **derechos ARCO** (acceso, rectificación, cancelación o supresión y oposición).
 
 # En una página
 
@@ -111,7 +111,7 @@ Prioridad: **Alta** = antes de sumar a una sola persona más fuera del círculo 
 
 La norma vigente es la **Ley 25.326 de Protección de los Datos Personales** (2000) con su **Decreto reglamentario 1558/2001** ([Ley 25.326](https://www.argentina.gob.ar/normativa/nacional/ley-25326-64790/texto); [Decreto 1558/2001](https://www.argentina.gob.ar/normativa/nacional/decreto-1558-2001-70368/texto)). La autoridad de control es la **Agencia de Acceso a la Información Pública (AAIP)**.
 
-**Hay reformas en el Congreso, pero ninguna está vigente.** Al 19/11/2026 encontré, por lo menos:
+**Hay reformas en el Congreso, pero ninguna está vigente.** Al 19/11/2026 encontramos, por lo menos:
 
 - el proyecto **3397-D-2026** (diputado Agustín Rossi, ingresado el 16/7/2026), que reproduce en lo sustancial el proyecto que elaboró la AAIP en 2023 y derogaría las Leyes 25.326 y 26.343 **[secundaria]** ([LexLatin](https://lexlatin.com/entrevistas/ley-datos-personales-argentina-nuevo-proyecto-ley-estandar-rgpd); [Beccar Varela](https://beccarvarela.com/novedades/nuevo-proyecto-de-ley-de-proteccion-de-datos-personales/); texto de la AAIP de 2023: [proyecto](https://www.argentina.gob.ar/sites/default/files/2018/10/proyecto_leypdp2023.pdf));
 - el proyecto **1751-D-2026** (diputado Martín Yeza), de 72 artículos, con obligaciones según el riesgo y reglas sobre inteligencia artificial **[secundaria; la fecha de ingreso difiere entre fuentes]** ([sitio del proyecto](https://leydedatospersonales.tech/); [Posturas](https://posturas.com.ar/reforma-ley-datos-personales-argentina-congreso/)).
@@ -120,12 +120,12 @@ Los dos se parecen al reglamento europeo (RGPD): suman bases legales distintas d
 
 ## 2.2 Los datos de salud son sensibles
 
-- **La definición.** El art. 2 incluye entre los datos sensibles la «información referente a la salud». Las medidas corporales, la composición corporal, los planes de alimentación, las restricciones y las fotos de comida o de progreso entran, razonablemente, en esa categoría. **Recomiendo tratar todo lo de las tres áreas como sensible**, también el entrenamiento: separarlo no aporta y suma riesgo.
-- **Las fotos de chequeo son lo más sensible que guarda BE.** Son fotos del cuerpo de la persona, de frente, de perfil y de espalda, para comparar dos fechas: dato de salud y, a la vez, su imagen. BE ya las trata aparte: las saca o las sube la persona; un profesional las ve solo con un **permiso propio**, por profesional y nunca marcado; no salen en avisos ni en el correo; cada acceso vence a los 15 minutos y queda registrado; y borrarlas suprime los archivos, con «foto retirada» en la revisión que las usaba. **Recomiendo que la evaluación de impacto (3.4) las trate como su propio riesgo**, y que el texto legal las nombre aparte, como ya hace el consentimiento de BE.
+- **La definición.** El art. 2 incluye entre los datos sensibles la «información referente a la salud». Las medidas corporales, la composición corporal, los planes de alimentación, las restricciones y las fotos de comida o de progreso entran, razonablemente, en esa categoría. **Recomendamos tratar todo lo de las tres áreas como sensible**, también el entrenamiento: separarlo no aporta y suma riesgo.
+- **Las fotos de chequeo son lo más sensible que guarda BE.** Son fotos del cuerpo de la persona, de frente, de perfil y de espalda, para comparar dos fechas: dato de salud y, a la vez, su imagen. BE ya las trata aparte: las saca o las sube la persona; un profesional las ve solo con un **permiso propio**, por profesional y nunca marcado; no salen en avisos ni en el correo; cada acceso vence a los 15 minutos y queda registrado; y borrarlas suprime los archivos, con «foto retirada» en la revisión que las usaba. **Recomendamos que la evaluación de impacto (3.4) las trate como su propio riesgo**, y que el texto legal las nombre aparte, como ya hace el consentimiento de BE.
 - **Nadie puede ser obligado a darlos** (art. 7, inc. 1). En la práctica: BE no puede condicionar el uso de otras funciones a que la persona cargue un dato de salud que no hace falta para esa función.
 - **La base legal: el consentimiento expreso.** El art. 5 exige un consentimiento «libre, expreso e informado», que «deberá constar por escrito, o por otro medio que permita se le equipare». El decreto agrega que la AAIP fija los requisitos para darlo por medios no escritos que aseguren «autoría e integridad», y que se puede revocar en cualquier momento sin efecto retroactivo ([Decreto 1558/2001, art. 5](https://www.argentina.gob.ar/normativa/nacional/decreto-1558-2001-70368/texto)).
 
-> **Un punto dudoso que tiene que mirar el abogado.** El art. 7, inc. 2, dice que los datos sensibles «sólo pueden ser recolectados y objeto de tratamiento cuando medien razones de interés general autorizadas por ley», y el art. 7 figura **sin reglamentar**. Leído al pie de la letra, no menciona el consentimiento. La práctica general (y la propia Res. AAIP 126/2024, que castiga «tratar datos sensibles **sin consentimiento**») trata el consentimiento expreso como base válida, y así trabajan las apps de salud del país. No encontré un dictamen de la AAIP que lo diga con todas las letras: **es la primera pregunta para el abogado.**
+> **Un punto dudoso que tiene que mirar el abogado.** El art. 7, inc. 2, dice que los datos sensibles «sólo pueden ser recolectados y objeto de tratamiento cuando medien razones de interés general autorizadas por ley», y el art. 7 figura **sin reglamentar**. Leído al pie de la letra, no menciona el consentimiento. La práctica general (y la propia Res. AAIP 126/2024, que castiga «tratar datos sensibles **sin consentimiento**») trata el consentimiento expreso como base válida, y así trabajan las apps de salud del país. No encontramos un dictamen de la AAIP que lo diga con todas las letras: **es la primera pregunta para el abogado.**
 
 - **El art. 8 no alcanza a BE como plataforma.** Permite a los establecimientos sanitarios y a los «profesionales vinculados a las ciencias de la salud» tratar datos de salud de sus pacientes con secreto profesional. Le sirve a un nutricionista matriculado frente a su paciente, pero no a BE ni a un entrenador, que no es profesional de la salud **[inferencia; a confirmar]**. Por eso BE se apoya en el consentimiento de la persona.
 - **La finalidad.** Los datos no se pueden usar para fines distintos o incompatibles con los que motivaron su obtención (art. 4, inc. 3). Cada finalidad nueva (estadísticas, investigación, entrenar modelos, publicidad) necesita su propio consentimiento o anonimización real.
@@ -152,9 +152,9 @@ Fuente de los plazos: [Ley 25.326](https://www.argentina.gob.ar/normativa/nacion
 ## 2.5 La seguridad
 
 - **La obligación** está en el art. 9: medidas técnicas y organizativas que eviten la adulteración, la pérdida, la consulta o el tratamiento no autorizado, y que permitan detectar desviaciones. El art. 10 suma el deber de secreto, que sigue después de terminada la relación.
-- **La guía práctica es la Res. AAIP 47/2018**, de «medidas de seguridad recomendadas», en medios informatizados (Anexo I) y no informatizados (Anexo II). Derogó las medidas obligatorias de 2006 y 2008 y las reemplazó por recomendaciones; la AAIP la invoca cuando investiga ([Res. 47/2018](https://www.argentina.gob.ar/normativa/nacional/resolución-47-2018-312662/texto); [Boletín Oficial, 25/7/2018](https://www.boletinoficial.gob.ar/detalleAviso/primera/188654/20180725)). No encontré una norma posterior que la reemplace **[a confirmar con la AAIP]**.
+- **La guía práctica es la Res. AAIP 47/2018**, de «medidas de seguridad recomendadas», en medios informatizados (Anexo I) y no informatizados (Anexo II). Derogó las medidas obligatorias de 2006 y 2008 y las reemplazó por recomendaciones; la AAIP la invoca cuando investiga ([Res. 47/2018](https://www.argentina.gob.ar/normativa/nacional/resolución-47-2018-312662/texto); [Boletín Oficial, 25/7/2018](https://www.boletinoficial.gob.ar/detalleAviso/primera/188654/20180725)). No encontramos una norma posterior que la reemplace **[a confirmar con la AAIP]**.
 - **Lo que pide en la práctica:** inventario de bases, control de acceso por roles, registro de accesos, copias de respaldo probadas, gestión de incidentes con su procedimiento (incluye un aviso a la AAIP a `incidente.seguridad@aaip.gob.ar`), gestión de cambios, destrucción segura y revisión periódica.
-- **Aviso de brechas.** Hoy **no hay una obligación legal general** de notificar brechas en la Ley 25.326; la Res. 47/2018 lo recomienda y los proyectos de reforma lo harían obligatorio. **Recomiendo tener el procedimiento escrito ya.**
+- **Aviso de brechas.** Hoy **no hay una obligación legal general** de notificar brechas en la Ley 25.326; la Res. 47/2018 lo recomienda y los proyectos de reforma lo harían obligatorio. **Recomendamos tener el procedimiento escrito ya.**
 
 ## 2.6 La transferencia internacional: el punto clave
 
@@ -175,7 +175,7 @@ Usar las cláusulas modelo tal cual **no exige presentarlas** ante la AAIP.
 
 | Proveedor | Qué recibe | País | Situación |
 | --- | --- | --- | --- |
-| Render (API, base, sitio) | Todo | Alemania (Frankfurt), empresa de EE. UU. | País adecuado. Igual conviene aceptar su DPA ([render.com/dpa](https://render.com/dpa)), porque el soporte o los subencargados pueden estar en EE. UU. **[no pude leer el texto del DPA: a confirmar]** |
+| Render (API, base, sitio) | Todo | Alemania (Frankfurt), empresa de EE. UU. | País adecuado. Igual conviene aceptar su DPA ([render.com/dpa](https://render.com/dpa)), porque el soporte o los subencargados pueden estar en EE. UU. **[todavía no leímos el texto del DPA: a confirmar]** |
 | Brevo (correo, apagado en `main`) | Nombre y correo; nunca datos de salud | Francia (UE) | País adecuado; DPA de Brevo **[a revisar]** |
 | Google (acceso con Google, Play) | Identidad de la cuenta | EE. UU. | No adecuado: cláusulas de Google o consentimiento expreso al elegir «Continuar con Google» |
 | Expo (avisos al teléfono, `exp.host`) | El token del teléfono y el texto del aviso | EE. UU. | No adecuado: cuidar que el aviso **no lleve datos de salud** y cubrirlo con cláusulas o consentimiento |
@@ -248,13 +248,13 @@ La escala vigente es la **Res. AAIP 126/2024**, en vigor desde el 1/6/2024, que 
 - **Pago voluntario:** 50 % de descuento dentro de los 20 días hábiles.
 - **Lo que más pesa no es la multa:** es la **suspensión o la cancelación de la base**, que para un SaaS equivale a cerrar, y la publicidad del caso.
 
-**Casos reales.** La AAIP sancionó a grandes empresas por incidentes de seguridad; el caso más citado es el de Cencosud, en el que pidió las medidas del art. 9 y de la Res. 47/2018 **[secundaria]** ([abogados.com.ar, multa por data breach](https://abogados.com.ar/index.php/multa-por-data-breach-en-argentina/29132); [IAPP, últimas sanciones](https://www.iapp.org/news/a/ultimas-sanciones-de-la-autoridad-de-proteccion-de-datos-personales-en-argentina)). No encontré un caso público contra una app de fitness argentina.
+**Casos reales.** La AAIP sancionó a grandes empresas por incidentes de seguridad; el caso más citado es el de Cencosud, en el que pidió las medidas del art. 9 y de la Res. 47/2018 **[secundaria]** ([abogados.com.ar, multa por data breach](https://abogados.com.ar/index.php/multa-por-data-breach-en-argentina/29132); [IAPP, últimas sanciones](https://www.iapp.org/news/a/ultimas-sanciones-de-la-autoridad-de-proteccion-de-datos-personales-en-argentina)). No encontramos un caso público contra una app de fitness argentina.
 
 ## 3.4 Las guías de la AAIP
 
-- **Guía de Evaluación de Impacto en la Protección de Datos**, hecha con la autoridad de Uruguay (2020 **[la fecha varía entre fuentes]**) ([AAIP](https://www.argentina.gob.ar/noticias/argentina-y-uruguay-lanzan-la-guia-evaluacion-de-impacto-en-la-proteccion-de-datos)). **Recomiendo hacer la evaluación de impacto de BE con esta guía**: es la herramienta para demostrar diligencia con datos sensibles.
+- **Guía de Evaluación de Impacto en la Protección de Datos**, hecha con la autoridad de Uruguay (2020 **[la fecha varía entre fuentes]**) ([AAIP](https://www.argentina.gob.ar/noticias/argentina-y-uruguay-lanzan-la-guia-evaluacion-de-impacto-en-la-proteccion-de-datos)). **Recomendamos hacer la evaluación de impacto de BE con esta guía**: es la herramienta para demostrar diligencia con datos sensibles.
 - **Guía para entidades públicas y privadas sobre inteligencia artificial** (2025), con privacidad desde el diseño y por defecto, evaluación desde el inicio y datos de salud como categoría sensible ([guía de IA, PDF](https://www.argentina.gob.ar/sites/default/files/guia_ai-final-2025.pdf)). Aplica si BE suma funciones con IA.
-- **No encontré una guía específica de la AAIP para datos de salud** ni una de privacidad desde el diseño para software. Si existe, no está publicada en las páginas consultadas **[a confirmar con la AAIP]**.
+- **No encontramos una guía específica de la AAIP para datos de salud** ni una de privacidad desde el diseño para software. Si existe, no está publicada en las páginas consultadas **[a confirmar con la AAIP]**.
 
 ## 3.5 Los roles: ¿quién es responsable cuando un profesional usa BE?
 
@@ -269,7 +269,7 @@ Es la pregunta más importante del capítulo, porque define los contratos.
 | El profesional carga notas, planes y tomas | Responsable del sistema; **a definir** si también encargado del profesional | Responsable de su contenido profesional |
 | Un gimnasio o clínica contrata BE para sus socios (B2B) | **Encargado** (art. 25) | **Responsable**: decide para qué y cómo |
 
-El modelo de hoy es **mixto**: la persona es usuaria directa de BE (como en Strava o MyFitnessPal) y elige a sus profesionales. Trainerize y TrueCoach, en cambio, se definen como **encargados** del entrenador o del gimnasio, que es el responsable y el que tiene que obtener y probar el consentimiento (ver «Cómo lo hacen otras empresas»). **Recomiendo** dejar escrito en los términos para profesionales que:
+El modelo de hoy es **mixto**: la persona es usuaria directa de BE (como en Strava o MyFitnessPal) y elige a sus profesionales. Trainerize y TrueCoach, en cambio, se definen como **encargados** del entrenador o del gimnasio, que es el responsable y el que tiene que obtener y probar el consentimiento (ver «Cómo lo hacen otras empresas»). **Recomendamos** dejar escrito en los términos para profesionales que:
 
 1. BE es responsable de la cuenta de la persona y de la plataforma;
 2. cada profesional es responsable de su uso de los datos que la persona le comparte, con deber de secreto, solo para atenderla, y no puede sacarlos de BE para otros fines;
@@ -298,7 +298,7 @@ La Disp. ANMAT 9688/2019 (art. 26) obliga a inscribir el software autónomo que 
 
 - **Queda afuera, razonablemente:** registrar comidas, sesiones y medidas; planificar entrenamientos y alimentación de personas sanas; mostrar evolución sin interpretarla clínicamente.
 - **Lo haría entrar:** decir que BE detecta, previene o trata una enfermedad (obesidad, diabetes, trastornos alimentarios), calcular dosis, alertas clínicas automáticas, o un «diagnóstico» de composición corporal con fines médicos.
-- **La norma no tiene una exclusión expresa para «bienestar»** como la de otros países **[no la encontré]**: el cuidado está en las palabras de la tienda, el sitio y la publicidad.
+- **La norma no tiene una exclusión expresa para «bienestar»** como la de otros países **[no la encontramos]**: el cuidado está en las palabras de la tienda, el sitio y la publicidad.
 
 ## 4.3 Defensa del consumidor (Ley 24.240)
 
@@ -332,7 +332,7 @@ Aplica en cuanto BE cobre a personas (consumidores). Lo que importa ([Ley 24.240
 
 - **BE no reemplaza a un profesional matriculado** y no ejerce la nutrición, la medicina ni el entrenamiento: provee la herramienta. Los términos tienen que decir que el plan y las indicaciones son del profesional, que BE no revisa su contenido clínico, y que la persona consulte a un médico antes de empezar un plan de ejercicio o de alimentación.
 - **Nutricionistas:** la Ley 24.301 regula el ejercicio de la licenciatura en nutrición, y su art. 1 la limita a la Capital Federal; las provincias tienen sus colegios y leyes ([Ley 24.301](https://www.argentina.gob.ar/normativa/nacional/norma-697/texto)). La ley dice que el ejercicio es personal y prohíbe prestar la firma o el nombre profesional: BE no debe dejar que un no matriculado aparezca como «nutricionista».
-- **Entrenadores y antropometristas:** no encontré una ley nacional que los regule; algunas provincias tienen normas para profesores de educación física **[a confirmar por provincia]**.
+- **Entrenadores y antropometristas:** no encontramos una ley nacional que los regule; algunas provincias tienen normas para profesores de educación física **[a confirmar por provincia]**.
 - **Verificar la matrícula:** la REFEPS es un repositorio de consulta pública de las matrículas de más de 79 profesiones de la salud ([Res. MSAL 1648/2022](https://www.argentina.gob.ar/normativa/nacional/norma-370489/texto)). Hoy Administración habilita a cada profesional con un fundamento; conviene que ese fundamento incluya la consulta a la REFEPS o al colegio.
 
 # 5. De proyecto a empresa
@@ -399,21 +399,21 @@ Aplica en cuanto BE cobre a personas (consumidores). Lo que importa ([Ley 24.240
 
 - **Software inédito (no publicado):** depósito en custodia, **opcional**. Se inicia por TAD, se completa la ficha con los autores y su porcentaje, y se entrega una copia **en cualquier soporte** (pendrive, DVD) dentro de un **sobre cerrado y firmado** en la sede (Moreno 1230, CABA), por correo o en receptorías. Arancel publicado: **$1.400[parece desactualizado; a confirmar]**. La custodia dura **3 años**, renovable dentro de los 30 días del vencimiento; si no se renueva, **la obra se destruye** (Decreto 972/2024) ([DNDA, software inédito](https://www.argentina.gob.ar/registrar-la-autoria-de-un-software-inedito)).
 - **Software publicado:** trámite «Obra publicada – Software» por TAD, con un pago al Fondo Cooperador DNDA-CESSI y una tasa al Fondo Nacional de las Artes; el instructivo de 2018 daba $3.800, hoy desactualizado ([instructivo DNDA](https://argentina.gob.ar/sites/default/files/2018/03/instructivo_op_software_final.pdf)).
-- **¿Código completo o extractos?** La página de la DNDA solo pide «copia de la obra»; no dice si se admiten extractos **[a confirmar con la DNDA]**. La práctica habitual es depositar **una versión identificada (con su hash) del código y la documentación**, y conservar el repositorio completo con su historial como prueba adicional. **Recomiendo** depositar como inédito la versión de la entrega de la tesis (con el hash del commit) y renovar cuando cambie mucho.
+- **¿Código completo o extractos?** La página de la DNDA solo pide «copia de la obra»; no dice si se admiten extractos **[a confirmar con la DNDA]**. La práctica habitual es depositar **una versión identificada (con su hash) del código y la documentación**, y conservar el repositorio completo con su historial como prueba adicional. **Recomendamos** depositar como inédito la versión de la entrega de la tesis (con el hash del commit) y renovar cuando cambie mucho.
 
 ## 6.3 La titularidad, cuando el código se hizo con asistencia de IA
 
 **El estado del derecho.**
 
 - **Estados Unidos.** El informe de la Copyright Office sobre IA, Parte 2 (29/1/2025), concluye que los **prompts por sí solos no hacen autor**, pero que el uso de la IA **como herramienta** no impide la protección: se protegen las partes de expresión humana y la selección, el ordenamiento y la modificación creativa de lo generado, caso por caso ([Copyright Office, IA](https://www.copyright.gov/ai/); resumen en [Hogan Lovells](https://www.hoganlovells.com/en/publications/us-copyright-office-issues-report-on-copyrightability-of-ai-assisted-and-generated-works) **[secundaria]**). En *Thaler v. Perlmutter* la Cámara del Distrito de Columbia confirmó en 2025 que hace falta un autor humano, y la **Corte Suprema rechazó revisar el caso el 2/3/2026** ([Mayer Brown](https://www.mayerbrown.com/zh-hans/insights/publications/2026/03/supreme-court-denies-review-in-ai-authorship-case) **[secundaria]**).
-- **Argentina.** La Ley 11.723 protege obras de **autores**, y la doctrina entiende que el autor es una persona humana. **No encontré** una norma, un fallo ni una resolución de la DNDA sobre obras hechas con asistencia de IA **[vacío normativo; a confirmar]**. Lo razonable es aplicar el mismo criterio que EE. UU.: lo que Elián decidió, eligió, ordenó, corrigió y escribió es suyo.
+- **Argentina.** La Ley 11.723 protege obras de **autores**, y la doctrina entiende que el autor es una persona humana. **No encontramos** una norma, un fallo ni una resolución de la DNDA sobre obras hechas con asistencia de IA **[vacío normativo; a confirmar]**. Lo razonable es aplicar el mismo criterio que EE. UU.: lo que Elián decidió, eligió, ordenó, corrigió y escribió es suyo.
 
 **Qué dicen los proveedores de IA.**
 
 - **Anthropic (Claude), términos para consumidores, vigentes desde el 8/10/2025:** la persona conserva sus derechos sobre lo que envía, y «we assign to you all of our right, title, and interest—if any—in Outputs», sujeto a cumplir los términos ([Anthropic, Consumer Terms](https://www.anthropic.com/legal/consumer-terms)). Ese «si los hubiera» es clave: Anthropic cede lo que tenga, pero no garantiza que lo generado sea protegible.
 - **OpenAI:** sus términos dicen que, en lo que permita la ley, el usuario es dueño del *output* y OpenAI le cede sus derechos «if any» ([OpenAI, Terms of Use](https://openai.com/policies/row-terms-of-use/) **[la página no se dejó leer; texto confirmado por buscador]**).
 
-**Cómo documentar la autoría humana: BE ya tiene la mejor prueba.** El legajo de decisiones de Dirección (las DL de `docs/DEUDA_LEGAJO.md`, con fecha, opciones, la elegida y su porqué), las actas, los paquetes de trabajo (WP), los requisitos y casos de uso escritos antes del código, y el historial de commits con las revisiones muestran que **Elián definió qué se construía, eligió entre alternativas, rechazó propuestas y aprobó cada integración**. Recomiendo:
+**Cómo documentar la autoría humana: BE ya tiene la mejor prueba.** El legajo de decisiones de Dirección (las DL de `docs/DEUDA_LEGAJO.md`, con fecha, opciones, la elegida y su porqué), las actas, los paquetes de trabajo (WP), los requisitos y casos de uso escritos antes del código, y el historial de commits con las revisiones muestran que **Elián definió qué se construía, eligió entre alternativas, rechazó propuestas y aprobó cada integración**. Recomendamos:
 
 1. **Congelar** esa evidencia: un archivo comprimido del repositorio con su historial, con el hash anotado, depositado junto con el software en la DNDA o certificado ante escribano.
 2. **Escribir una declaración de autoría** de una o dos páginas: qué decidió Elián, qué herramientas usó (incluida la IA como asistente) y cómo revisó lo generado.
@@ -421,7 +421,7 @@ Aplica en cuanto BE cobre a personas (consumidores). Lo que importa ([Ley 24.240
 
 ## 6.4 El repositorio público
 
-**Lo verifiqué el 19/11/2026:** `github.com/Elian-Bufi/be` es **público**. Ese mismo día se sumó el archivo `LICENSE`: «Todos los derechos reservados», con la Ley 11.723 de Propiedad Intelectual.
+**Lo verificamos el 19/11/2026:** `github.com/Elian-Bufi/be` es **público**. Ese mismo día se sumó el archivo `LICENSE`: «Todos los derechos reservados», con la Ley 11.723 de Propiedad Intelectual.
 
 - **Qué implica.** Con la licencia declarada rigen **todos los derechos reservados**: nadie puede copiar, modificar ni distribuir el código legalmente. Pero **de hecho** cualquiera lo puede leer, clonar y copiar, y probar una copia ilegal cuesta. Además, al estar a la vista se **pierde el secreto comercial** sobre el código, el esquema de datos, el legajo y las decisiones de producto (la Ley 24.766 exige «medidas razonables» para mantener algo secreto) ([Ley 24.766](https://www.argentina.gob.ar/normativa/nacional/41094/texto)). Los términos de GitHub permiten a otros usuarios **ver y hacer fork** de un repositorio público dentro de GitHub.
 - **Otro riesgo:** el historial público puede incluir datos que no deberían estar a la vista (nombres de prueba, configuraciones, capturas). Conviene una revisión antes de cualquier decisión.
@@ -438,7 +438,7 @@ Aplica en cuanto BE cobre a personas (consumidores). Lo que importa ([Ley 24.240
 
 ## 6.5 Las licencias de terceros que usa BE
 
-Revisé el repositorio en modo lectura (`package-lock.json`, `docs/`, `EVIDENCIA/` y `apps/`).
+Revisamos el repositorio: `package-lock.json`, `docs/`, `EVIDENCIA/` y `apps/`.
 
 **Tabla 9.** Las obras de terceros en BE, su licencia y lo que obligan.
 
@@ -486,7 +486,7 @@ Hoy todo depende de Elián. Antes de cobrar, y sí o sí antes de la SAS, cada a
 
 BE es **responsable** frente a sus proveedores, que son **encargados**: Render (alojamiento y base), Brevo (correo), Google (acceso, Play, Firebase si se usa) y Expo (avisos). El art. 25 pide un contrato con cada uno.
 
-- **Render** publica un **Data Processing Addendum** ([render.com/dpa](https://render.com/dpa)); hay que leerlo, ver si se acepta con los términos o se firma aparte, y guardar la constancia **[no pude leer el texto]**.
+- **Render** publica un **Data Processing Addendum** ([render.com/dpa](https://render.com/dpa)); hay que leerlo, ver si se acepta con los términos o se firma aparte, y guardar la constancia **[todavía no leímos el texto]**.
 - **Brevo** tiene su acuerdo de tratamiento dentro de sus condiciones **[a revisar]**; correo sin datos de salud, como ya decidió Dirección.
 - **Google** ofrece sus términos de tratamiento de datos para sus servicios a empresas **[a revisar según el servicio]**.
 - **Expo** (avisos al teléfono): revisar su política y cuidar que los avisos no contengan datos de salud.
@@ -531,18 +531,18 @@ Lo que tiene que tener cada contrato: finalidad limitada, instrucciones, confide
 
 > **La idea clave.** Ninguna de las grandes nombra a la Argentina. La que mejor resuelve el rol frente a los profesionales es la que **lo dice con todas las letras**: el profesional es responsable y la plataforma, encargada.
 
-Leí las páginas vigentes el 19/11/2026. Las citas en inglés vienen de lecturas automáticas: hay que cotejarlas con la página antes de copiarlas a un documento propio. No encontré políticas públicas de Deportnet, Fitco, SportClub ni Megatlon.
+Leímos las páginas vigentes el 19/11/2026. Las citas en inglés están traducidas: hay que cotejarlas con la página original antes de copiarlas a un documento propio. No encontramos políticas públicas de Deportnet, Fitco, SportClub ni Megatlon.
 
 ## 8.1 Las empresas y sus documentos
 
 - **MyFitnessPal:** [privacidad](https://www.myfitnesspal.com/privacy-policy) y [términos](https://www.myfitnesspal.com/terms-of-service), del 18/3/2025.
 - **Cronometer:** [privacidad](https://cronometer.com/privacy/) (23/6/2025) y [términos](https://cronometer.com/terms/) (12/2/2025).
-- **Trainerize (ABC Fitness):** [privacidad](https://www.trainerize.com/privacy/) (11/3/2026), [términos para profesionales](https://www.trainerize.com/businessTerms/) (1/8/2026), [términos para clientes](https://www.trainerize.com/endUserTerms/) (20/9/2023) y un [DPA publicado](http://abcfitness.com/wp-content/uploads/Trainerize-Data-Processing-Addendum-2025-07-11.pdf) (no lo pude leer).
+- **Trainerize (ABC Fitness):** [privacidad](https://www.trainerize.com/privacy/) (11/3/2026), [términos para profesionales](https://www.trainerize.com/businessTerms/) (1/8/2026), [términos para clientes](https://www.trainerize.com/endUserTerms/) (20/9/2023) y un [DPA publicado](http://abcfitness.com/wp-content/uploads/Trainerize-Data-Processing-Addendum-2025-07-11.pdf) (todavía no lo leímos).
 - **TrueCoach (Xplor):** [términos de Xplor](https://xplor.com/?p=1062) (febrero de 2026) y [aviso de privacidad](https://xplor.com/privacy-notice/) (marzo de 2026).
 - **Strava:** [privacidad](https://www.strava.com/legal/privacy) (1/1/2026) y [términos](https://www.strava.com/legal/terms) (28/9/2026).
 - **Fitia** (Perú, Fitia Inc.): [privacidad](https://www.fitia.app/privacy-policy/) y [términos](https://www.fitia.app/terms-of-service/), sin fecha.
 - **Wellhub Argentina** (ex Gympass): [privacidad](https://wellhub.com/es-ar/privacy/) (19/12/2023).
-- **Recetín** (enfocada en la Argentina): [términos y privacidad](https://www.recetin.net/terms/) (1/5/2026). No pude verificar la razón social.
+- **Recetín** (enfocada en la Argentina): [términos y privacidad](https://www.recetin.net/terms/) (1/5/2026). No pudimos verificar la razón social.
 - **Almendra** (software para nutricionistas, Delaware): [privacidad](https://almendra.io/en/privacy) (19/10/2026) y su [guía sobre la ley argentina](https://almendra.io/en/guides/proteccion-datos-nutricionistas-argentina).
 
 ## 8.2 La tabla comparativa
@@ -763,7 +763,7 @@ La **Ley 25.506** reconoce las dos y les da efectos distintos ([texto actualizad
 **No, según la norma y su lectura más razonable[a confirmar con el abogado]**. El razonamiento:
 
 1. **Lo que pide la Ley 25.326 no es una firma: es una forma.** El art. 5 exige que el consentimiento conste «por escrito, o por otro medio que permita se le equipare, de acuerdo a las circunstancias». El art. 7 no agrega una forma especial para los datos sensibles.
-2. **El decreto pide autoría e integridad, no firma digital.** El art. 5 del Decreto 1558/2001 encarga a la autoridad de control fijar los requisitos para un consentimiento «por un medio distinto a la forma escrita», que debe «asegurar la autoría e integridad de la declaración» ([Decreto 1558/2001](https://www.argentina.gob.ar/normativa/nacional/decreto-1558-2001-70368/texto)). No encontré una norma de la AAIP que exija firma digital para eso.
+2. **El decreto pide autoría e integridad, no firma digital.** El art. 5 del Decreto 1558/2001 encarga a la autoridad de control fijar los requisitos para un consentimiento «por un medio distinto a la forma escrita», que debe «asegurar la autoría e integridad de la declaración» ([Decreto 1558/2001](https://www.argentina.gob.ar/normativa/nacional/decreto-1558-2001-70368/texto)). No encontramos una norma de la AAIP que exija firma digital para eso.
 3. **La AAIP pide acreditar al titular.** La Res. AAIP 4/2019 dice que, «cualquiera sea la modalidad del consentimiento que se adopte», el responsable debe acreditar que quien lo prestó «sea efectivamente el titular», con «mecanismos de validación de identidad eficaces» ([Res. AAIP 4/2019](https://argentina.gob.ar/normativa/318874_res4AAIP_pdf/archivo)).
 4. **Un texto aceptado en la app ya es «escrito».** Es un documento digital (Ley 25.506, art. 6) en un soporte inteligible (CCyC, art. 286), y su valor lo aprecia el juez según la confiabilidad de los procedimientos (CCyC, art. 319).
 5. **Exigir firma digital a cada persona sería desproporcionado** y dejaría afuera a casi todos: hoy la tiene una minoría, y la PFDR pide turno presencial. Ninguna de las apps de salud comparadas la pide («Cómo lo hacen otras empresas»).
@@ -808,7 +808,7 @@ La **Ley 25.506** reconoce las dos y les da efectos distintos ([texto actualizad
 
 ## 11.7 La recomendación
 
-> **Lo que recomiendo.** 1. **Ahora:** ninguna firma digital para las personas. El consentimiento electrónico de BE y, durante la prueba, el de WhatsApp o papel.
+> **Lo que recomendamos.** 1. **Ahora:** ninguna firma digital para las personas. El consentimiento electrónico de BE y, durante la prueba, el de WhatsApp o papel.
 > 2. **Etapa 2, antes de abrir a desconocidos:** verificar el correo al crear la cuenta, publicar los textos validados y dejar por escrito la conservación de la constancia.
 > 3. **Etapa 3, antes de constituir la SAS:** que Elián (y cada socio) saque la **firma digital remota en la PFDR**, gratis, para constituir la SAS por medios digitales, firmar sus actas y la cesión del software.
 > 4. **Etapa 4, al vender a empresas:** firmar con firma digital el contrato SaaS y el de encargado del art. 25; un servicio privado solo si el cliente lo exige.

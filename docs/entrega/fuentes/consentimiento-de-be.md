@@ -335,7 +335,7 @@ Leí la hoja 1 y el texto completo, y me explicaron lo que no entendí. Cada cas
 | Que la Res. AAIP 14/2018 siga vigente sin cambios | Abogado | Es la fuente de la leyenda |
 | Validar el correo de las cuentas con contraseña | Elián (cuando se active el correo) | La Res. AAIP 4/2019 pide acreditar que quien consiente es el titular |
 
-> **Una mejora que recomiendo para la app.** Hoy la persona acepta en la app textos de demostración y, aparte, este consentimiento. **Cuando el abogado lo valide, conviene que este texto pase a ser la versión publicada** de los textos de la app (privacidad, datos de salud y lo compartido), para que haya **un solo texto y una sola constancia**, con la casilla B como el consentimiento A3. Así la evidencia queda toda en BE y no repartida entre chats y papeles.
+> **Una mejora que recomendamos para la app.** Hoy la persona acepta en la app textos de demostración y, aparte, este consentimiento. **Cuando el abogado lo valide, conviene que este texto pase a ser la versión publicada** de los textos de la app (privacidad, datos de salud y lo compartido), para que haya **un solo texto y una sola constancia**, con la casilla B como el consentimiento A3. Así la evidencia queda toda en BE y no repartida entre chats y papeles.
 
 # 5. Las fuentes
 
