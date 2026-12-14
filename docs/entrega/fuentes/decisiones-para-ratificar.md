@@ -187,8 +187,8 @@ Conectar con el profesional es el único paso aparte; después, una sola pantall
 | Opción A · CMP-D1 | El vínculo se acepta aparte y enseguida aparece la pantalla única, con todo marcado y «Aceptar y compartir» | **Ratificar** (opción A) |
 | CMP-D2 · D4 | Trae marcado el permiso de su área, el consentimiento de datos de salud si falta, lo de las otras áreas en los dos sentidos, la historia anterior y los hábitos si corresponde | **Ratificar** |
 | CMP-D3 | Lo que la persona retiró antes no vuelve marcado: «casi por omisión» no pisa una decisión suya | **Ratificar** |
-| CMP-D8 | La pantalla dice cada cosa en una línea y deja los textos completos plegados; «Ahora no» es un enlace chico | **Ratificar con cambio:** «Elegir qué compartir» y «Ahora no», como botones a la vista; el consentimiento tiene que ser libre (art. 5) |
-| CMP-D5 · D12 · D13 · D14 | Los hábitos «si corresponde»; la tarjeta única, una vez por teléfono; «Quién ve qué» con un interruptor por cosa; los pedidos con «Sí, compartir» o «Ahora no» | **Ratificar** |
+| CMP-D8 | La pantalla dice cada cosa en una línea y deja los textos completos plegados; «Ahora no» es un enlace chico | **Ratificar con cambio:** «Elegir qué compartir» y «Ahora no», como botones a la vista; el consentimiento tiene que ser libre (art. 5). *Desde DL-239 (diciembre), si falta algo para que el profesional trabaje, «Ahora no» primero lo avisa, con «Compartir lo que falta» y «Seguir sin compartir».* |
+| CMP-D5 · D12 · D13 · D14 | Los hábitos «si corresponde»; la tarjeta única, una vez por teléfono; «Quién ve qué» con un interruptor por cosa; los pedidos con «Sí, compartir» o «Ahora no» | **Ratificar.** *Desde DL-239 (diciembre), los hábitos se ofrecen siempre, también a quien todavía no cargó ninguno.* |
 | CMP-D6 · D7 · D9 · D10 · D11 · D15 · D16 | Técnicas, sin efecto en pantalla (7) | **Ratificar** |
 
 ## Cómo entra el profesional (DL-177)
