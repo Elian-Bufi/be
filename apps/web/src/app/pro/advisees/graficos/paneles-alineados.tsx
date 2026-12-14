@@ -52,6 +52,7 @@ import { rotulosDeLoLleno, rotulosSinPisarse, textoDeLaMarcaDelEje } from './eje
 import { LecturaEnLaFecha } from './lectura-en-la-fecha';
 import { colorDelCarril, Leyenda, MarcaDelCarril, type FichaDeLaLeyenda } from './marcas';
 import { ALTO_DEL_EJE_DE_FECHAS, MARGEN_DERECHO, MARGEN_IZQUIERDO, useAnchoDelGrafico } from './medidas-del-grafico';
+import { valoresAEscribir } from '../informe/instantanea-reglas';
 import { conAlgoDelInforme, SenalesDelCarril, useRevisionEnElGrafico, useSenalesEnElGrafico } from './senales-en-el-grafico';
 import { NotaDelInicio } from './estado-del-grafico';
 import { RELLENO_HUECA } from './semanas';
@@ -93,6 +94,11 @@ export interface PropsDePanelesAlineados {
    * (§5.12). Va debajo de las notas y antes de «Ver la tabla» y «Cómo leerlo».
    */
   readonly aLaVista?: ReactNode;
+  /**
+   * DL-244: sin la fila de «v8» arriba del primer carril, cuando la versión ya va en la leyenda (la franja de lo indicado de
+   * GR-03 dice «Indicado 8 a 10 rep · v8»). La línea de cada cambio de versión sigue.
+   */
+  readonly sinRotulosDeVersion?: boolean;
 }
 
 /** El alto de un carril: un gráfico principal de un carril, 240 px (DISENO-VISUAL §1, principio 1); con más, 140 cada uno. */
@@ -103,6 +109,8 @@ export function altoDelCarril(densidad: DensidadDelGrafico, carriles: number): n
 
 /** La franja de arriba del primer carril, para la etiqueta de cada versión del plan. */
 const FRANJA_DE_ROTULOS = 18;
+/** DL-244: el alto mínimo de la franja de lo indicado, para un valor solo (RIR 2): angosta, nunca una raya. */
+const ALTO_MINIMO_DE_LA_FRANJA = 11;
 /** La tira de cobertura: 6 de alto, 4 por debajo del carril, y 4 de aire hasta lo que sigue. */
 const SEPARACION_DE_LA_TIRA = 4;
 const ALTO_DE_LA_TIRA = 6;
@@ -152,6 +160,7 @@ function DibujoDelCarril({
   tramo,
   primero,
   ultimo,
+  sinRotulosDeVersion = false,
 }: {
   carril: Carril;
   geometria: Geometria;
@@ -162,10 +171,11 @@ function DibujoDelCarril({
   tramo: { readonly desde: string; readonly hasta: string } | null;
   primero: boolean;
   ultimo: boolean;
+  sinRotulosDeVersion?: boolean;
 }) {
   const color = carril.tipo === 'PUNTOS' ? colorDelCarril(carril.indice) : 'var(--grafico-hueco)';
   const conTira = carril.tipo === 'PUNTOS' && carril.cobertura.length > 0;
-  const arriba = primero && bandas.length > 0 ? FRANJA_DE_ROTULOS : 0;
+  const arriba = primero && bandas.length > 0 && !sinRotulosDeVersion ? FRANJA_DE_ROTULOS : 0;
   const total = arriba + alto + (conTira ? ZONA_DE_LA_TIRA : 0) + (ultimo ? ALTO_DEL_EJE_DE_FECHAS : 0);
   const xDe = (f: string) => escala.x(f);
   const senales = useSenalesEnElGrafico();
@@ -185,15 +195,24 @@ function DibujoDelCarril({
     const elegido = fecha === null ? null : (conValor.find((p) => p.fecha === fecha)?.clave ?? null);
     const ultimoPunto = conValor[conValor.length - 1]?.clave ?? null;
     // El mínimo y el máximo del período, solo entre lo registrado sin hueco: un subtotal (le falta algo) o una carga rápida
-    // (los números del plan) no se rotulan como el extremo (revisión del 15/11). El elegido y el último, siempre.
-    const { claves, minimo } = rotulosDeLoLleno(conValor, elegido);
+    // (los números del plan) no se rotulan como el extremo (revisión del 15/11). El elegido y el último, siempre. En el
+    // informe (DL-244), como en sus salidas: el último, el elegido, el de cada día marcado y el alto y el bajo de cada tramo.
+    const { claves, minimo } =
+      senales !== null
+        ? { claves: [...new Set([...valoresAEscribir(conValor, senales).map((p) => p.clave), ...(elegido ? [elegido] : [])])], minimo: null }
+        : rotulosDeLoLleno(conValor, elegido);
     const candidatos = claves.flatMap((c) => {
       const p = conValor.find((x) => x.clave === c);
       return p ? [{ clave: c, x: p.x, y: p.y, texto: textoDelRotulo(p.valor, carril), abajo: c === minimo && c !== ultimoPunto }] : [];
     });
     const ejeY = g.marcasY.map((m) => ({ x1: 0, x2: MARGEN_IZQUIERDO - 4, y1: m.y - 8, y2: m.y + 8 }));
-    return rotulosSinPisarse(candidatos, { izquierda: MARGEN_IZQUIERDO, derecha: escala.derecha + MARGEN_DERECHO - 2, arriba: 0, abajo: alto }, ejeY).map((r) => ({ ...r, fuerte: r.clave === elegido || r.clave === ultimoPunto }));
-  }, [g, carril, fecha, escala, alto]);
+    // DL-244: un número no cruza el borde de un tramo, la línea de un día marcado ni el borde de «Esta revisión».
+    const verticales = [
+      ...(senales ?? []).flatMap((s) => (s.tipo === 'TRAMO' ? [escala.x(s.desde) - escala.porDia / 2, escala.x(s.hasta) + escala.porDia / 2] : [escala.x(s.desde)])),
+      ...(revision ? [escala.x(revision.desde) - escala.porDia / 2] : []),
+    ];
+    return rotulosSinPisarse(candidatos, { izquierda: MARGEN_IZQUIERDO, derecha: escala.derecha + MARGEN_DERECHO - 2, arriba: 0, abajo: alto }, ejeY, undefined, undefined, verticales).map((r) => ({ ...r, fuerte: r.clave === elegido || r.clave === ultimoPunto }));
+  }, [g, carril, fecha, escala, alto, senales, revision]);
   return (
     <svg width="100%" height={total} viewBox={`0 0 ${escala.derecha + MARGEN_DERECHO} ${total}`} aria-hidden="true" className="grafico-base__svg">
       {versiones.map((v) => (
@@ -223,21 +242,25 @@ function DibujoDelCarril({
           : null}
         {g && g.tipo === 'PUNTOS' ? (
           <>
-            {/* GPF-05: la franja de lo indicado, de fondo y en gris (sin color de juicio); lo registrado va encima. */}
-            {(g.franjas ?? []).map((f, i) => (
-              <g key={`f${i}`} className="grafico-base__franja" data-franja-de-lo-indicado="">
-                <rect x={f.x1} y={f.y1 - (f.y2 - f.y1 < 3 ? 1.5 : 0)} width={Math.max(1, f.x2 - f.x1)} height={Math.max(3, f.y2 - f.y1)} fill="var(--grafico-hueco)" fillOpacity={0.22} />
-                <line x1={f.x1} x2={f.x2} y1={f.y1} y2={f.y1} stroke="var(--grafico-hueco)" strokeWidth={1} strokeDasharray="4 3" />
-                {f.y2 - f.y1 >= 3 ? <line x1={f.x1} x2={f.x2} y1={f.y2} y2={f.y2} stroke="var(--grafico-hueco)" strokeWidth={1} strokeDasharray="4 3" /> : null}
-              </g>
-            ))}
+            {/* GPF-05: la franja de lo indicado, de fondo y sin color de juicio; lo registrado va encima. DL-244: igual que en
+                las salidas del informe (el tono de lo indicado, con su borde), y un valor solo es una franja angosta. */}
+            {(g.franjas ?? []).map((f, i) => {
+              const medio = (f.y1 + f.y2) / 2;
+              const alto = Math.max(ALTO_MINIMO_DE_LA_FRANJA, f.y2 - f.y1);
+              return (
+                <g key={`f${i}`} className="grafico-base__franja" data-franja-de-lo-indicado="">
+                  <rect x={f.x1} y={medio - alto / 2} width={Math.max(1, f.x2 - f.x1)} height={alto} rx={2} className="grafico-base__franja-de-lo-indicado" />
+                </g>
+              );
+            })}
             {g.escalones.map((e, i) => (
               <line key={`e${i}`} x1={e.x1} x2={e.x2} y1={e.y} y2={e.y} stroke={color} strokeWidth={1.5} strokeDasharray="6 4" />
             ))}
             {g.lineas.map((l, i) => (
               <polyline key={`l${i}`} points={l.map((p) => `${p.x},${p.y}`).join(' ')} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
             ))}
-            {g.indicado.map((m) => (
+            {/* DL-244: con la franja, lo indicado no se repite hueco (una marca hueca dice «sin registro»); queda en la lectura. */}
+            {((g.franjas ?? []).length > 0 ? [] : g.indicado).map((m) => (
               <MarcaDelCarril key={`i${m.clave}`} marca={m.marca} cx={m.x} cy={m.y} yHasta={m.yHasta} porDia={porDiaDeLaMarca} color={color} />
             ))}
             {g.marcas.map((m) => (
@@ -288,7 +311,7 @@ function DibujoDelCarril({
   );
 }
 
-export function PanelesAlineados({ titulo, periodo, carriles, bandas = [], densidad = 'COMPLETA', leyenda = [], notas = [], aclaraciones = [], detalle, comoLeerlo, fichas = [], aLaVista = null }: PropsDePanelesAlineados) {
+export function PanelesAlineados({ titulo, periodo, carriles, bandas = [], densidad = 'COMPLETA', leyenda = [], notas = [], aclaraciones = [], detalle, comoLeerlo, fichas = [], aLaVista = null, sinRotulosDeVersion = false }: PropsDePanelesAlineados) {
   const [ref, ancho] = useAnchoDelGrafico();
   const conPuntero = useConPuntero();
   const cursor = useCursorDeFechas();
@@ -387,6 +410,7 @@ export function PanelesAlineados({ titulo, periodo, carriles, bandas = [], densi
                 tramo={cursor.tramo}
                 primero={i === carriles.findIndex((x) => x.tipo !== 'EVENTOS')}
                 ultimo={i === carriles.length - 1}
+                sinRotulosDeVersion={sinRotulosDeVersion}
               />
             </div>
           );

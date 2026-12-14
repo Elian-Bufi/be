@@ -317,7 +317,7 @@ function Presentacion({ lectura, volver }: { lectura: Lectura; volver: string })
         <button type="button" className="boton boton--secundario boton--compacto" onClick={() => void escenario.current?.requestFullscreen?.()}>
           Pantalla completa
         </button>
-        <Enlace className="boton boton--discreto boton--compacto" href={volver}>
+        <Enlace className="boton boton--secundario boton--compacto" href={volver}>
           Salir
         </Enlace>
       </div>
@@ -504,7 +504,7 @@ function InformeEnPdf({ lectura, volver }: { lectura: Lectura; volver: string })
           Descargar PDF
         </button>
         <span className="nota">En el diálogo, elegí «Guardar como PDF». Sale en A4.</span>
-        <Enlace className="boton boton--discreto" href={volver}>
+        <Enlace className="boton boton--secundario" href={volver}>
           Volver a la revisión
         </Enlace>
       </div>

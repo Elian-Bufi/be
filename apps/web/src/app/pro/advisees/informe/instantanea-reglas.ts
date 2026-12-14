@@ -202,23 +202,6 @@ export interface GraficoDibujado {
 /** Si algún carril tiene días sin registro (para la leyenda). */
 export const conDiasSinRegistro = (geo: GraficoDibujado): boolean => geo.carriles.some((c) => c.huecos.length > 0);
 
-/** Un tramo de la línea, partido donde empieza la revisión: lo de antes va más tenue. El punto del corte, en los dos. */
-export function partirLaLinea(t: readonly { readonly x: number; readonly y: number }[], x: number): { antes: { x: number; y: number }[]; despues: { x: number; y: number }[] } {
-  const antes: { x: number; y: number }[] = [];
-  const despues: { x: number; y: number }[] = [];
-  t.forEach((p, j) => {
-    if (p.x < x) antes.push({ x: p.x, y: p.y });
-    else despues.push({ x: p.x, y: p.y });
-    const q = t[j + 1];
-    if (q && p.x < x && q.x >= x) {
-      const corte = { x, y: p.y + ((x - p.x) / (q.x - p.x || 1)) * (q.y - p.y) };
-      antes.push(corte);
-      despues.push(corte);
-    }
-  });
-  return { antes, despues };
-}
-
 /**
  * Los puntos que llevan su número: el último, los de un día marcado y, en cada tramo marcado, el más alto y el más bajo (el
  * último, si se repite: lejos de la letra); un tramo de uno o dos puntos, todos.
@@ -308,6 +291,8 @@ export function geometriaDeLaInstantanea(
   });
   const verticales = [
     ...senales.filter((s) => s.tipo === 'PUNTO').map((s) => xDe(s.desde)),
+    // Los bordes de un tramo: un número va adentro del recuadro o afuera, nunca encima del borde.
+    ...senales.filter((s) => s.tipo === 'TRAMO').flatMap((s) => [xDe(s.desde) - porDia / 2, xDe(s.hasta) + porDia / 2]),
     ...(o.revision && o.revision.start > g.period.start && o.revision.start <= g.period.end ? [xDe(o.revision.start) - porDia / 2] : []),
   ];
   const cajasDeLasLetras = letras.map((l) => ({ x0: l.x - radioDeLaLetra - 2, x1: l.x + radioDeLaLetra + 2, y0: l.y - radioDeLaLetra - 2, y1: l.y + radioDeLaLetra + 2 }));
@@ -391,7 +376,7 @@ export function geometriaDeLaInstantanea(
       const c = caja(t, letra);
       const r = m.radio + 2;
       if (puntos.some((p) => p.x >= c.x0 - r && p.x <= c.x1 + r && p.y >= c.y0 - r && p.y <= c.y1 + r)) return true;
-      // Ni la línea de un día marcado ni el borde de «Esta revisión», que cruzan el panel de arriba abajo.
+      // Ni la línea de un día marcado, ni el borde de un tramo, ni el de «Esta revisión»: cruzan el panel de arriba abajo.
       if (verticales.some((x) => x > c.x0 - 3 && x < c.x1 + 3)) return true;
       return (unir ? tramos : []).some((tr) =>
         tr.some((p, j) => {

@@ -171,7 +171,7 @@ function NoSeLeyeronLasFotos({ fotos }: { fotos: FotosParaComparar }) {
   return (
     <p className="informe__falta" data-fotos-sin-leer>
       {FOTOS.noSeLeyeron}{' '}
-      <button type="button" className="boton boton--discreto boton--compacto" onClick={fotos.volverALeer}>
+      <button type="button" className="boton boton--secundario boton--compacto" onClick={fotos.volverALeer}>
         {COPY_FOTOS_DE_CHEQUEO.comparar.reintentar}
       </button>
     </p>
@@ -510,7 +510,7 @@ function Armado({ area, persona, periodo, nombreDeLaPersona, registrar, onRegist
           <Hallazgos area={area} persona={persona} periodo={periodo} informe={informe} onCambiar={cambiarInforme} />
           {/* Al terminar de mirar los gráficos se queda al pie: el mismo «Siguiente» que arriba, con «Volver a Empezar». */}
           <div className="acciones informe__pie-del-paso" data-pie-de-hallazgos>
-            <button type="button" className="boton boton--discreto" onClick={() => setPaso('EMPEZAR')} data-volver-a-empezar>
+            <button type="button" className="boton boton--secundario" onClick={() => setPaso('EMPEZAR')} data-volver-a-empezar>
               ← Volver a Empezar
             </button>
             <button type="button" className="boton boton--primario" onClick={() => setPaso('DECISION')} data-siguiente-decision-al-pie>
@@ -908,13 +908,13 @@ function TarjetaDelHallazgo({
           {nombre}
         </h3>
         <div className="informe__orden">
-          <button type="button" className="boton boton--discreto boton--compacto" onClick={() => onMover(-1)} disabled={n === 1}>
+          <button type="button" className="boton boton--secundario boton--compacto" onClick={() => onMover(-1)} disabled={n === 1}>
             Subir<span className="visualmente-oculto"> el hallazgo {n}</span>
           </button>
-          <button type="button" className="boton boton--discreto boton--compacto" onClick={() => onMover(1)} disabled={n === total}>
+          <button type="button" className="boton boton--secundario boton--compacto" onClick={() => onMover(1)} disabled={n === total}>
             Bajar<span className="visualmente-oculto"> el hallazgo {n}</span>
           </button>
-          <button type="button" className="boton boton--discreto boton--compacto" onClick={() => (conTexto ? setConfirmarQuitar(true) : onQuitar())} data-quitar-hallazgo>
+          <button type="button" className="boton boton--secundario boton--compacto" onClick={() => (conTexto ? setConfirmarQuitar(true) : onQuitar())} data-quitar-hallazgo>
             Quitar<span className="visualmente-oculto"> el hallazgo {n}</span>
           </button>
         </div>
@@ -1156,7 +1156,7 @@ function GraficosConSenales({
         >
           ◎ Punto
         </button>
-        <button type="button" className="boton boton--discreto boton--compacto" aria-disabled={graficos.length >= MAXIMO_DE_GRAFICOS_ALINEADOS ? true : undefined} onClick={() => graficos.length < MAXIMO_DE_GRAFICOS_ALINEADOS && onAgregarGrafico()} data-alinear-grafico>
+        <button type="button" className="boton boton--secundario boton--compacto" aria-disabled={graficos.length >= MAXIMO_DE_GRAFICOS_ALINEADOS ? true : undefined} onClick={() => graficos.length < MAXIMO_DE_GRAFICOS_ALINEADOS && onAgregarGrafico()} data-alinear-grafico>
           + Gráfico
         </button>
         <span className="nota">
@@ -1207,7 +1207,7 @@ function GraficosConSenales({
                 <div className="informe__grafico-pie">
                   <button
                     type="button"
-                    className="boton boton--discreto boton--compacto"
+                    className="boton boton--secundario boton--compacto"
                     aria-expanded={abierto}
                     onClick={() => setConDetalle((s) => (s.has(k) ? new Set([...s].filter((x) => x !== k)) : new Set([...s, k])))}
                     data-detalle-del-grafico
@@ -1216,7 +1216,7 @@ function GraficosConSenales({
                     <span className="visualmente-oculto"> del gráfico {k + 1}: lo último, la tabla y cómo leerlo</span>
                   </button>
                   {graficos.length > 1 ? (
-                    <button type="button" className="boton boton--discreto boton--compacto" onClick={() => onQuitarGrafico(k)}>
+                    <button type="button" className="boton boton--secundario boton--compacto" onClick={() => onQuitarGrafico(k)}>
                       Quitar este gráfico
                     </button>
                   ) : null}
@@ -1282,7 +1282,7 @@ function ChipDeLaSenal({ senal: s, letra, graficos, periodo, onCambiar, onQuitar
         Nombre de la señal {letra}, opcional
       </label>
       <input id={`${id}-nombre`} className="informe__senal-nombre" type="text" maxLength={LARGO_DEL_NOMBRE_DE_LA_SENAL} placeholder="Nombre, opcional" value={s.label ?? ''} onChange={(e) => onCambiar({ ...s, label: e.target.value || null })} />
-      <button type="button" className="boton boton--discreto boton--compacto" onClick={onQuitar}>
+      <button type="button" className="boton boton--secundario boton--compacto" onClick={onQuitar}>
         Quitar<span className="visualmente-oculto"> la señal {letra}</span>
       </button>
     </li>
@@ -1420,7 +1420,7 @@ function FiguraDelHallazgo({ numero: n, hallazgo: h, letras, persona, onCambiar 
                     <td>
                       <button
                         type="button"
-                        className="boton boton--discreto boton--compacto"
+                        className="boton boton--secundario boton--compacto"
                         aria-pressed={esElPunto}
                         onClick={() =>
                           onCambiar((x) => ({
@@ -1523,7 +1523,7 @@ function Decision({
             <ul>
               {falta.map((f) => (
                 <li key={f.lugar + f.texto}>
-                  <button type="button" className="boton boton--enlace" onClick={() => onIrAlLugar(f.lugar)}>
+                  <button type="button" className="boton boton--secundario boton--compacto" onClick={() => onIrAlLugar(f.lugar)}>
                     {f.texto}
                   </button>
                 </li>
@@ -1537,7 +1537,7 @@ function Decision({
           </p>
         ) : null}
         <div className="acciones">
-          <button type="button" className="boton boton--discreto" onClick={onVolver}>
+          <button type="button" className="boton boton--secundario" onClick={onVolver}>
             ← Volver a los hallazgos
           </button>
           {preparar ? (

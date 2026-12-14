@@ -109,7 +109,7 @@ export function Recap({ lectura, volver }: { lectura: Lectura; volver: string })
             Imágenes para que {primerNombre(lectura.nombre)} las guarde o las comparta. Nada se manda solo: las descargás vos. Van solo los hallazgos y el progreso que marcaste en el informe.
           </p>
         </div>
-        <Enlace className="boton boton--discreto" href={volver}>
+        <Enlace className="boton boton--secundario" href={volver}>
           Volver a la revisión
         </Enlace>
       </header>

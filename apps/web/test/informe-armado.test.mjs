@@ -258,3 +258,17 @@ test('IA-10 · DL-244 «Mostrar desde»: la revisión, 4 semanas o 3 meses, term
   assert.match(S, /role="radiogroup" aria-labelledby=\{`hallazgo-\$\{n\}-alcance`\}/);
   assert.match(leer('app/pro/advisees/graficos/senales-en-el-grafico.tsx'), /Esta revisión/);
 });
+test('IA-11 · regla de Elián del 14/12, ningún texto como botón: las acciones de la tarjeta del hallazgo son botones secundarios chicos', () => {
+  const armado = leer('app/pro/advisees/informe/armado-del-informe.tsx');
+  for (const marca of ['data-quitar-hallazgo', 'data-alinear-grafico']) {
+    assert.match(armado, new RegExp(`className="boton boton--secundario boton--compacto"[^\\n]*${marca}`), marca);
+  }
+  for (const texto of ['Subir', 'Bajar', 'Quitar este gráfico']) {
+    assert.match(armado, new RegExp(`className="boton boton--secundario boton--compacto"[^\\n]*>\\s*${texto}`), texto);
+  }
+  // Ninguna acción del armado queda con aspecto de texto o de enlace (tampoco «Lo que falta», que lleva a su lugar).
+  assert.doesNotMatch(armado, /boton--discreto|boton--enlace/);
+  assert.match(leer('app/pro/advisees/graficos/patrones/cuerpo-de-patrones-en-pantalla.tsx'), /<Enlace href=\{href\} className="boton boton--secundario boton--compacto" data-abrir-en-analizar>/);
+  // «Volver a la revisión» del PDF y del recap, y «Salir» de la presentación, también son botones.
+  for (const archivo of ['salidas.tsx', 'recap.tsx']) assert.doesNotMatch(leer(`app/pro/advisees/informe/${archivo}`), /boton--discreto/, archivo);
+});

@@ -825,6 +825,22 @@ test('TEST-GRV-002 · sin rótulo en cada punto: el elegido, el último, el máx
   const borde = J.rotulosSinPisarse([{ clave: 'z', x: 398, y: 4, texto: '99,5' }], caja);
   assert.equal(borde[0].ancla, 'end');
   assert.ok(borde[0].ty > 4);
+  // DL-244: un número no cruza el borde de un tramo ni la línea de un día marcado; se corre del lado de su punto.
+  const conBordes = J.rotulosSinPisarse(
+    [
+      { clave: 'antes', x: 200, y: 100, texto: '67,5' },
+      { clave: 'sobre', x: 300, y: 100, texto: '12' },
+    ],
+    caja,
+    [],
+    undefined,
+    undefined,
+    [205, 300],
+  );
+  for (const r of conBordes) for (const v of [205, 300]) assert.ok(!(r.caja.x1 < v && v < r.caja.x2), `${r.clave} cruza ${v}`);
+  assert.equal(conBordes[0].ancla, 'end');
+  assert.ok(conBordes[0].caja.x2 <= 202, 'termina antes del borde, adentro del tramo');
+  assert.equal(conBordes[1].ancla, 'start');
   // Con muchos candidatos al azar, ninguno de los que quedan se pisa con otro.
   let semilla = 7;
   const azar = () => ((semilla = (semilla * 9301 + 49297) % 233280) / 233280);

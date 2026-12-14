@@ -312,7 +312,18 @@ test('IS-08 · DL-244: el gráfico guardado con lo indicado, el eje del período
     }
     assert.ok(g3.letras[1].y > g3.arriba, `${variante}: la letra de un día junto al nombre del panel va adentro`);
     assert.ok(Math.abs(g3.letras[2].y - g3.arriba) < 0.01, `${variante}: lejos del nombre, sobre el borde`);
+    // Ningún número encima del borde de un tramo, de la línea de un día marcado ni del borde de «Esta revisión» (mutación:
+    // el «67,5» sobre el borde derecho de A).
+    const bordes = [g3.xDe('2026-11-11') - g3.porDia / 2, g3.xDe('2026-11-20') + g3.porDia / 2, g3.xDe('2026-11-18'), g3.xDe('2026-12-13'), g3.revision.x];
+    for (const v of g3.carriles.flatMap((c) => c.valores)) {
+      const w = I.anchoDelTexto(v.texto, m.letra);
+      const x0 = v.ancla === 'start' ? v.x : v.ancla === 'end' ? v.x - w : v.x - w / 2;
+      assert.ok(!bordes.some((x) => x > x0 - 3 && x < x0 + w + 3), `${variante}: «${v.texto}» toca un borde`);
+    }
   }
+  // Nada va tenue (Dirección, 14/12: con una revisión de un día, lo de adentro de una señal salía lavado).
+  assert.doesNotMatch(leer('app/pro/advisees/informe/instantanea.tsx'), /instantanea__antes/);
+  assert.doesNotMatch(leer('app/pro/advisees/informe/salidas.css'), /\.instantanea__antes/);
   // El pie de la presentación y la cabecera del PDF: el período de los gráficos («Mostrar desde»), no el de la revisión; un
   // solo día, sin «al» (antes, «14/12 al 14/12»).
   const revision = { start: '2026-12-14', end: '2026-12-14', timeZone: 'America/Argentina/Buenos_Aires' };
@@ -325,9 +336,6 @@ test('IS-08 · DL-244: el gráfico guardado con lo indicado, el eje del período
   assert.equal(R.periodoCorto('2026-12-14', '2026-12-14'), '14 dic');
   assert.doesNotMatch(SALIDAS, /fechaCorta\(i\.period\.start\)\} al/, 'el pie y la cabecera, con el período de los gráficos');
   assert.equal((SALIDAS.match(/periodoDeLosGraficos\(i/g) ?? []).length, 2);
-  const partida = I.partirLaLinea([{ x: 0, y: 0 }, { x: 10, y: 10 }, { x: 20, y: 0 }], 5);
-  assert.deepEqual(partida.antes, [{ x: 0, y: 0 }, { x: 5, y: 5 }]);
-  assert.deepEqual(partida.despues, [{ x: 5, y: 5 }, { x: 10, y: 10 }, { x: 20, y: 0 }]);
   // Las salidas: el dibujo, sin zoom, con la leyenda de lo que se ve.
   const INST = leer('app/pro/advisees/informe/instantanea.tsx');
   assert.match(INST, /Sin registro: no es cero/);
