@@ -14,7 +14,7 @@
  * lado), bajadas con la sesión (`fotos-del-informe.tsx`); en el recap no (DL-237, regla 3).
  */
 import { Enlace } from '../../../../components/enlace';
-import { claveDelGraficoDelInforme, nombreCortoDeMetrica, todasLasPaginas, type EvidenciaLeida, type HallazgoLeido, type InformeParaLasSalidas } from '@be/domain';
+import { claveDelGraficoDelInforme, todasLasPaginas, type EvidenciaLeida, type HallazgoLeido, type InformeParaLasSalidas } from '@be/domain';
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -30,7 +30,6 @@ import { ProveedorDeUnGrafico } from '../seguimiento/contexto';
 import { GraficoDeAnalizarAdjunto, tituloDelGraficoDeAnalizar } from '../seguimiento/grafico-de-analizar-adjunto';
 import {
   diapositivas,
-  diferencia,
   direccionDeLaMedida,
   fechaCorta,
   fechaEnLaZona,
@@ -46,11 +45,12 @@ import {
   TEXTO_DEL_RESULTADO,
   textoDeLaSenal,
   tituloDeLaPortada,
-  valorConUnidad,
 } from './salidas-reglas';
 import { GraficoDeLaInstantanea, type VarianteDeLaInstantanea } from './instantanea';
 import { graficoDeLaInstantanea } from './instantanea-reglas';
 import { FotosDelHallazgo, ProveedorDeFotosDelInforme } from './fotos-del-informe';
+import { MedidasDeLaFigura } from './medidas-de-la-figura';
+import { medidasEnLaSalida } from './medidas-de-la-figura-reglas';
 import './salidas.css';
 
 const Recap = dynamic(() => import('./recap').then((m) => m.Recap), { ssr: false, loading: () => <Cargando forma="tarjeta" que="el recap" /> });
@@ -191,23 +191,30 @@ function tomasDeLaFigura(e: Extract<EvidenciaLeida, { kind: 'FIGURE' }>): { ulti
 }
 
 /** La figura de un hallazgo (RF-INF-07): la silueta con las medidas elegidas. */
-export function FiguraDelHallazgo({ lectura, hallazgo, conTabla }: { lectura: Lectura; hallazgo: HallazgoLeido; conTabla: boolean }) {
+/**
+ * La figura de un hallazgo: la silueta de las dos tomas y, al lado, sus medidas con el cambio (DL-245): en el PDF, la tabla
+ * (`conTabla`); en la presentación, la lista (`conLista`). En el recap, la silueta sola.
+ */
+export function FiguraDelHallazgo({ lectura, hallazgo, conTabla, conLista = false }: { lectura: Lectura; hallazgo: HallazgoLeido; conTabla: boolean; conLista?: boolean }) {
   const e = hallazgo.evidence;
   if (e.kind !== 'FIGURE') return null;
   if (e.currentTake.availability !== 'AVAILABLE' || e.comparedTake.availability !== 'AVAILABLE') return <NoDisponible que="La figura de las tomas" />;
   const { ultima, anterior } = tomasDeLaFigura(e);
   const href = hrefDeAntropometriaDesdeUnArea(lectura.informe.adviseeId, (x) => x);
   return (
-    <div className="salida__figura" data-figura>
+    <div className="salida__figura" data-figura data-con-medidas={conTabla ? 'tabla' : conLista ? 'lista' : undefined}>
       {/* DL-245: la figura que trae el informe (el sexo declarado o el de las ecuaciones de las tomas): acá no está el perfil. */}
       <SiluetaDeLasTomas ultima={ultima} anterior={anterior} href={href} conLaLamina={false} figuraDeLaToma={lectura.informe.figure ?? null} />
-      {conTabla ? <TablaDeCambios lectura={lectura} evidencia={e} /> : null}
+      {conTabla ? <TablaDeCambios lectura={lectura} evidencia={e} senales={hallazgo.signals} /> : conLista ? <MedidasDeLaFigura evidencia={e} senales={hallazgo.signals} /> : null}
     </div>
   );
 }
 
-/** La tabla de cambios de la figura (el PDF): la medida, las dos tomas, el cambio con su signo y, si se sabe, su dirección. */
-function TablaDeCambios({ lectura, evidencia: e }: { lectura: Lectura; evidencia: Extract<EvidenciaLeida, { kind: 'FIGURE' }> }) {
+/**
+ * La tabla de cambios de la figura (el PDF): la medida, las dos tomas, el cambio con su signo («sin cambio» si da cero) y, si
+ * se sabe, su dirección. Las filas, con las mismas reglas que la lista de la presentación (`medidasEnLaSalida`, DL-245).
+ */
+function TablaDeCambios({ lectura, evidencia: e, senales }: { lectura: Lectura; evidencia: Extract<EvidenciaLeida, { kind: 'FIGURE' }>; senales: HallazgoLeido['signals'] }) {
   return (
     <table className="salida__tabla">
       <caption className="visualmente-oculto">Los cambios entre las dos tomas</caption>
@@ -220,16 +227,15 @@ function TablaDeCambios({ lectura, evidencia: e }: { lectura: Lectura; evidencia
         </tr>
       </thead>
       <tbody>
-        {e.measures.map((m) => {
-          const d = diferencia(m.current, m.compared);
-          const direccion = direccionDeLaMedida(lectura.informe.progress, m.key, e.currentTake.takeId, e.comparedTake.takeId);
+        {medidasEnLaSalida(e, senales).map((m) => {
+          const direccion = direccionDeLaMedida(lectura.informe.progress, m.clave, e.currentTake.takeId, e.comparedTake.takeId);
           const palabras = direccion ? TEXTO_DE_LA_DIRECCION[direccion] : null;
           return (
-            <tr key={m.key}>
-              <th scope="row">{nombreCortoDeMetrica(m.key)}</th>
-              <td>{valorConUnidad(m.compared)}</td>
-              <td>{valorConUnidad(m.current)}</td>
-              <td data-direccion={direccion ?? 'sin-dato'}>{[d, palabras].filter(Boolean).join(' · ') || '—'}</td>
+            <tr key={m.clave}>
+              <th scope="row">{m.nombre}</th>
+              <td>{m.antes}</td>
+              <td>{m.ahora}</td>
+              <td data-direccion={direccion ?? 'sin-dato'}>{[m.cambio, m.sinCambio ? null : palabras].filter(Boolean).join(' · ')}</td>
             </tr>
           );
         })}
@@ -434,7 +440,7 @@ function DiapositivaDelHallazgo({ lectura, hallazgo: h, total, actual, totalDeDi
       <h2 className="hallazgo__titulo">{h.title}</h2>
       <div className="hallazgo__cuerpo" data-evidencia={h.evidence.kind}>
         <div className="hallazgo__evidencia">
-          {h.evidence.kind === 'CHARTS' ? <GraficosDelHallazgo lectura={lectura} hallazgo={h} /> : h.evidence.kind === 'FIGURE' ? <FiguraDelHallazgo lectura={lectura} hallazgo={h} conTabla={false} /> : <FotosDelHallazgo hallazgo={h} />}
+          {h.evidence.kind === 'CHARTS' ? <GraficosDelHallazgo lectura={lectura} hallazgo={h} /> : h.evidence.kind === 'FIGURE' ? <FiguraDelHallazgo lectura={lectura} hallazgo={h} conTabla={false} conLista /> : <FotosDelHallazgo hallazgo={h} />}
         </div>
         <div className="hallazgo__texto">
           {h.signals.length > 0 ? (
