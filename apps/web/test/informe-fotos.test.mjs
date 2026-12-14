@@ -121,3 +121,17 @@ test('IF-06 · revisión del PR 397: el armado no reescribe solo, lee las fotos 
   // El recap no pide las fotos.
   assert.match(SALIDAS, /api\.informeParaLasSalidas\(token, reviewId, \{ sinFotos: salida === 'recap' \}\)/);
 });
+
+test('IF-07 · las fotos de un hallazgo usan todo el ancho de la caja, en la presentación y en el PDF (mutación: la grilla de dos columnas)', () => {
+  const css = leer('app/pro/advisees/informe/salidas.css');
+  const bloque = (selector) => css.match(new RegExp(`(?:^|\\n)${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? '';
+  // `DosFotos` es una sola pieza: una grilla de dos columnas la dejaba en la mitad izquierda.
+  assert.doesNotMatch(bloque('.salida__fotos'), /grid-template-columns/);
+  assert.match(bloque('.salida__fotos > figure'), /width: 100%/);
+  // Cada marco abraza su foto (3:4) y el par va centrado; en la diapositiva, las fotos llenan la caja a lo alto.
+  assert.match(bloque('.salida__fotos .comparador-de-fotos__marco'), /aspect-ratio: 3 \/ 4/);
+  assert.match(bloque('.salida__fotos .comparador-de-fotos__escena'), /margin-inline: auto/);
+  assert.match(bloque('.hallazgo__evidencia:has(.salida__fotos)'), /align-self: stretch/);
+  // En la hoja, un alto fijo en milímetros: el del comparador, en vh, no sirve para imprimir.
+  assert.match(bloque('.pdf .salida__fotos .comparador-de-fotos__marco'), /height: \d+mm/);
+});

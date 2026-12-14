@@ -37,10 +37,64 @@
 .recap .salida__grafico .grafico-base__leyenda {
   display: none;
 }
+/* Las fotos de un hallazgo, a todo el ancho de la caja: `DosFotos` es una sola pieza (lado a lado trae sus dos columnas;
+   la cortina, una escena), así que una grilla de dos columnas la dejaba en la mitad izquierda. */
 .salida__fotos {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.salida__fotos > figure {
+  width: 100%;
+}
+/* Cada marco abraza su foto (3:4, la de la guía de pose) y el par va centrado: las fechas quedan sobre la foto, no en una
+   esquina lejana. */
+.salida__fotos .comparador-de-fotos__lado-a-lado {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+.salida__fotos .comparador-de-fotos__marco {
+  flex: none;
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 3 / 4;
+}
+.salida__fotos .comparador-de-fotos__escena {
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 3 / 4;
+  margin-inline: auto;
+}
+/* En la diapositiva, la caja llega hasta el pie y las fotos la llenan también a lo alto (el alto del comparador, en vh, es
+   el de la ventana y no el del escenario, que se escala). */
+.hallazgo__evidencia:has(.salida__fotos) {
+  align-self: stretch;
+  max-height: calc(100% - 16px);
+  display: flex;
+  flex-direction: column;
+}
+.hallazgo__evidencia .salida__fotos,
+.hallazgo__evidencia .salida__fotos > figure {
+  flex: 1;
+  min-height: 0;
+}
+.hallazgo__evidencia .salida__fotos .comparador-de-fotos__lado-a-lado {
+  grid-template-rows: minmax(0, 1fr);
+  gap: 20px;
+}
+.hallazgo__evidencia .salida__fotos .comparador-de-fotos__escena,
+.hallazgo__evidencia .salida__fotos .comparador-de-fotos__marco {
+  height: 100%;
+  min-height: 0;
+}
+/* En la hoja, un alto fijo: el de la pantalla no sirve para imprimir. */
+.pdf .salida__fotos {
+  margin-top: 8px;
+}
+.pdf .salida__fotos .comparador-de-fotos__marco {
+  height: 105mm;
+  min-height: 0;
 }
 .salida__foto {
   margin: 0;

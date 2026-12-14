@@ -11826,8 +11826,8 @@ botones y el punto final: `conPuntoFinal` (`informe/armado-reglas.ts`); la prueb
 
 **Prioridad:** alta (pedido de Elián del 2026-12-14: «los gráficos es lo que más pensado debe estar») · DL-236 (el informe
 y sus salidas) · DL-240 (la instantánea) · DL-187 y GPF-05 (la franja de lo indicado en GR-03) · **Estado:** parte 1
-programada en `informe/graficos-profesionales` (PR 417); parte 2 en `informe/graficos-mostrar-desde`, apilada sobre la 1;
-sin integrar · a ratificar por Dirección.
+programada en `informe/graficos-profesionales` (PR 417); parte 2 en `informe/graficos-mostrar-desde` (PR 420), apilada
+sobre la 1; parte 3 en `informe/fotos-a-lo-ancho`, apilada sobre la 2; sin integrar · a ratificar por Dirección.
 
 **Qué pidió Dirección.** Los gráficos de la presentación, el PDF y el recap se veían vacíos y pobres con pocos datos: un
 punto suelto, un tope de escala de «2.313», el eje que terminaba en «15 dic» cortado y salteaba el 9 y el 14, los días sin
@@ -11915,6 +11915,13 @@ uno de Nutrición, el objetivo. Todo prolijo, estético y profesional, y coheren
     gráfico y cada señal), «+ Gráfico», «Detalle», «Marcar» de las fotos, «Volver a leer», «Volver a los hallazgos» y cada
     renglón de «Lo que falta» son botones secundarios; «Abrir en Analizar» de cada gráfico (también en Seguimiento) es un
     botón secundario chico; en el PDF y el recap, «Volver a la revisión», y en la presentación «Salir», también.
+
+**Lo programado (parte 3: las fotos a lo ancho).** En `informe/fotos-a-lo-ancho`, apilada sobre la 2. El comparador de
+fotos de un hallazgo (DL-237) quedaba en la mitad izquierda de la caja: la salida lo ponía en una grilla de dos columnas y
+el comparador es una sola pieza. Ahora usa todo el ancho, en la presentación y en el PDF: cada marco abraza su foto (3:4,
+la de la guía de pose) y el par va centrado, con las fechas sobre la foto; en la diapositiva, las fotos llenan la caja a lo
+alto (antes, el alto salía de la ventana y no del escenario, que se escala), y en la hoja tienen un alto fijo en
+milímetros. El recap sigue sin fotos (DL-237, regla 3).
 
 **A ratificar por Dirección.**
 1. La franja con «Última serie», en el armado y en Analizar (antes no la tenía porque el número de serie cambia entre
