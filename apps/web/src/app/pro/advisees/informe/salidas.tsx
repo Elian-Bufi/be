@@ -34,7 +34,9 @@ import {
   fechaCorta,
   fechaEnLaZona,
   fechaLarga,
+  hallazgoConDiasSinRegistro,
   iniciales,
+  informeConDiasSinRegistro,
   NOMBRE_DEL_AREA_EN_LA_SALIDA,
   periodoEnNumeros,
   periodoEnPalabras,
@@ -396,7 +398,8 @@ function Presentacion({ lectura, volver }: { lectura: Lectura; volver: string })
               </div>
               <div className="diapositiva__abajo">
                 <Firma lectura={lectura} />
-                <span>{PIE_DE_LOS_DIAS_SIN_REGISTRO}</span>
+                {/* DL-244: solo si algún gráfico del informe tiene un día sin registro. */}
+                {informeConDiasSinRegistro(i) ? <span>{PIE_DE_LOS_DIAS_SIN_REGISTRO}</span> : null}
               </div>
             </>
           )}
@@ -467,7 +470,8 @@ function DiapositivaDelHallazgo({ lectura, hallazgo: h, total, actual, totalDeDi
           ) : null}
           <p className="hallazgo__explicacion">{primero}</p>
           {resto.length > 0 ? <p className="hallazgo__explicacion hallazgo__explicacion--segunda">{resto.join(' ')}</p> : null}
-          {h.evidence.kind === 'CHARTS' ? (
+          {/* DL-244: solo si el gráfico tiene un día sin registro (un círculo hueco que explicar). */}
+          {hallazgoConDiasSinRegistro(i, h) ? (
             <span className="hallazgo__pie">
               <span className="hallazgo__hueco" aria-hidden="true" />
               Día sin registro: no cuenta como cero.
@@ -577,7 +581,7 @@ function InformeEnPdf({ lectura, volver }: { lectura: Lectura; volver: string })
           </div>
         </div>
         <footer className="pdf__pie">
-          <span>{PIE_DE_LOS_DIAS_SIN_REGISTRO} Los cambios se leen contra el objetivo de la persona.</span>
+          <span>{informeConDiasSinRegistro(i) ? `${PIE_DE_LOS_DIAS_SIN_REGISTRO} ` : ''}Los cambios se leen contra el objetivo de la persona.</span>
           <span>hecho con BE</span>
         </footer>
       </article>

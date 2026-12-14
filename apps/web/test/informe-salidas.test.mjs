@@ -347,3 +347,30 @@ test('IS-08 · DL-244: el gráfico guardado con lo indicado, el eje del período
   assert.match(leer('app/pro/advisees/informe/salidas.css'), /\.hallazgo__evidencia \.salida__graficos:has\(\.instantanea\)/);
   assert.match(SALIDAS, /datosAl=\{lectura\.informe\.chartData\?\.dataAsOf\} revision=\{lectura\.informe\.period\}/);
 });
+test('IS-09 · DL-244 (revisión del PR 421): «no cuenta como cero» solo si el gráfico tiene un día sin registro (mutación: siempre en un hallazgo de gráficos)', async () => {
+  const I = await import('../src/app/pro/advisees/informe/instantanea-reglas.ts');
+  const grafico = { kind: 'SUGGESTED', chartId: 'x', exercise: null, bodyMetric: null };
+  const clave = (await import('@be/domain')).claveDelGraficoDelInforme(grafico);
+  const energia = { key: clave, title: 'Calorías', period: { start: '2026-12-09', end: '2026-12-14' }, series: [{ metricId: 'nutricion.energia', label: 'Calorías', unit: 'kcal', values: '1708;1701;;2313;1900;1800' }] };
+  const sesiones = { key: clave, title: 'Hip thrust', period: { start: '2026-11-11', end: '2026-12-14' }, series: [{ metricId: 'entrenamiento.repeticiones', label: 'Repeticiones', unit: 'rep', values: '7;;;;;;;7;;;;;;;;;;;;;;8;;;;;;;8' }] };
+  // Nutrición con un día que no trae (el 11): sí. Entrenamiento por sesión: un día sin sesión no falta, no.
+  assert.equal(I.graficoConDiasSinRegistro(energia, '2026-12-14'), true);
+  assert.equal(I.graficoConDiasSinRegistro(sesiones, '2026-12-14'), false);
+  // Completo hasta el día de los datos: no (después, un día sin dato todavía no es un día sin registro).
+  assert.equal(I.graficoConDiasSinRegistro({ ...energia, series: [{ ...energia.series[0], values: '1708;1701;1650;2313' }] }, '2026-12-12'), false);
+  const hallazgo = (charts) => ({ number: 1, title: 't', explanation: 'e', evidence: { kind: 'CHARTS', period: { start: '2026-11-11', end: '2026-12-14' }, charts }, signals: [] });
+  const disponible = { graph: grafico, availability: 'AVAILABLE' };
+  const con = (g) => ({ chartData: { dataAsOf: '2026-12-14', charts: [g] }, findings: [hallazgo([disponible])] });
+  assert.equal(R.hallazgoConDiasSinRegistro(con(energia), con(energia).findings[0]), true);
+  assert.equal(R.hallazgoConDiasSinRegistro(con(sesiones), con(sesiones).findings[0]), false);
+  assert.equal(R.informeConDiasSinRegistro(con(sesiones)), false);
+  assert.equal(R.informeConDiasSinRegistro(con(energia)), true);
+  // Sin instantánea (un informe de antes, en vivo) no se sabe: se dice, como antes. Una figura o fotos, nunca.
+  assert.equal(R.hallazgoConDiasSinRegistro({ chartData: null }, hallazgo([disponible])), true);
+  assert.equal(R.hallazgoConDiasSinRegistro({ chartData: null }, INFORME.findings[1]), false);
+  // Las tres salidas lo usan: el pie de la diapositiva, el del cierre y el del PDF, y la nota de la lámina del recap.
+  assert.match(SALIDAS, /\{hallazgoConDiasSinRegistro\(i, h\) \? \(\s*<span className="hallazgo__pie">/);
+  assert.match(SALIDAS, /\{informeConDiasSinRegistro\(i\) \? <span>\{PIE_DE_LOS_DIAS_SIN_REGISTRO\}<\/span> : null\}/);
+  assert.match(SALIDAS, /\{informeConDiasSinRegistro\(i\) \? `\$\{PIE_DE_LOS_DIAS_SIN_REGISTRO\} ` : ''\}Los cambios se leen/);
+  assert.match(RECAP, /\{hallazgoConDiasSinRegistro\(i, h, true\) \? <span className="recap__nota">/);
+});

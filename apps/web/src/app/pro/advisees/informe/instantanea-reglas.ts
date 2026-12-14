@@ -203,6 +203,39 @@ export interface GraficoDibujado {
 export const conDiasSinRegistro = (geo: GraficoDibujado): boolean => geo.carriles.some((c) => c.huecos.length > 0);
 
 /**
+ * Lo que trae cada serie del gráfico guardado, día por día o sesión por sesión: `null` es un día sin registro. En una serie
+ * de un registro de todos los días (Nutrición, el registro diario), un día que no trae, hasta el día de los datos, es un
+ * día sin registro (como la tira de cobertura de GR-12); también en las instantáneas de antes de DL-244. En una por sesión,
+ * un día sin sesión no falta.
+ */
+function lasSeriesDelGrafico(g: GraficoDeLaInstantanea, datosAl?: string) {
+  const inicio = dia(g.period.start);
+  return g.series.map((s) => {
+    const catalogo = serieDisponible(s.metricId);
+    const unir = catalogo?.unirPuntos ?? true;
+    // En una serie por día, un día que la serie no trae corta la línea; en una por sesión, no.
+    const cortaSinDia = (catalogo?.ejeX ?? 'FECHA') === 'FECHA';
+    const diaria = cortaSinDia && (catalogo?.definicion.area === 'NUTRICION' || catalogo?.definicion.area === 'REGISTRO_DIARIO');
+    const traidos = puntosDeLaSerie(s.values, g.period);
+    const deLaSerie: (readonly [string, number | null])[] = diaria
+      ? (() => {
+          const porFecha = new Map(traidos);
+          const hasta = datosAl && datosAl < g.period.end ? datosAl : g.period.end;
+          return Array.from({ length: Math.max(0, dia(hasta) - inicio + 1) }, (_, k) => fechaDelDia(inicio + k)).map((f) => [f, porFecha.get(f) ?? null] as const);
+        })()
+      : traidos;
+    return { unir, cortaSinDia, deLaSerie };
+  });
+}
+
+/**
+ * DL-244 (revisión del PR 421): si el gráfico guardado tiene algún día sin registro, sin dibujarlo. Así la nota «Los días
+ * sin registro no cuentan como cero» sale solo donde hay un círculo hueco que explicar.
+ */
+export const graficoConDiasSinRegistro = (g: GraficoDeLaInstantanea, datosAl?: string): boolean =>
+  lasSeriesDelGrafico(g, datosAl).some((s) => s.deLaSerie.some(([, v]) => v === null));
+
+/**
  * Los puntos que llevan su número: el último, los de un día marcado y, en cada tramo marcado, el más alto y el más bajo (el
  * último, si se repite: lejos de la letra); un tramo de uno o dos puntos, todos.
  */
@@ -259,24 +292,7 @@ export function geometriaDeLaInstantanea(
   const aire = m.radio + 4;
 
   // Primera pasada: lo que trae cada serie (un panel con días sin registro lleva su tira).
-  const datos = g.series.map((s) => {
-    const catalogo = serieDisponible(s.metricId);
-    const unir = catalogo?.unirPuntos ?? true;
-    // En una serie por día, un día que la serie no trae corta la línea; en una por sesión, no (un día sin sesión no falta).
-    const cortaSinDia = (catalogo?.ejeX ?? 'FECHA') === 'FECHA';
-    // En la de un registro de todos los días (Nutrición, el registro diario), un día que no trae, hasta el día de los datos,
-    // es un día sin registro (como la tira de cobertura de GR-12); también en las instantáneas de antes de DL-244.
-    const diaria = cortaSinDia && (catalogo?.definicion.area === 'NUTRICION' || catalogo?.definicion.area === 'REGISTRO_DIARIO');
-    const traidos = puntosDeLaSerie(s.values, g.period);
-    const deLaSerie: (readonly [string, number | null])[] = diaria
-      ? (() => {
-          const porFecha = new Map(traidos);
-          const hasta = o.datosAl && o.datosAl < g.period.end ? o.datosAl : g.period.end;
-          return Array.from({ length: Math.max(0, dia(hasta) - inicio + 1) }, (_, k) => fechaDelDia(inicio + k)).map((f) => [f, porFecha.get(f) ?? null] as const);
-        })()
-      : traidos;
-    return { unir, cortaSinDia, deLaSerie };
-  });
+  const datos = lasSeriesDelGrafico(g, o.datosAl);
 
   // Las letras de las señales, antes que los números escritos: un número no tapa una letra.
   const radioDeLaLetra = m.letra * 0.62;

@@ -3,7 +3,8 @@
  * presentación, el PDF y el recap. Acá van las reglas, sin React, para probarlas solas; las pantallas, en `salidas*.tsx`.
  * Todo sale de la lectura para las salidas (API-INF-06): lo que ya no se ve llega «no disponible» y así se dibuja.
  */
-import { nombreCortoDeMetrica, type HallazgoLeido, type InformeParaLasSalidas, type ProgresoLeido } from '@be/domain';
+import { claveDelGraficoDelInforme, nombreCortoDeMetrica, type HallazgoLeido, type InformeParaLasSalidas, type ProgresoLeido } from '@be/domain';
+import { graficoConDiasSinRegistro, graficoDeLaInstantanea, graficoDelRecap } from './instantanea-reglas';
 
 export type Salida = 'presentacion' | 'pdf' | 'recap';
 export const SALIDAS: readonly Salida[] = ['presentacion', 'pdf', 'recap'];
@@ -31,6 +32,26 @@ export const NOMBRE_DEL_AREA_EN_LA_SALIDA: Readonly<Record<InformeParaLasSalidas
 
 /** El pie de la presentación y del PDF (RF-INF-09): un día sin registro es un día sin dato. */
 export const PIE_DE_LOS_DIAS_SIN_REGISTRO = 'Los días sin registro no cuentan como cero.';
+
+/**
+ * DL-244 (revisión del PR 421): si los gráficos de un hallazgo tienen algún día sin registro. La nota «no cuenta como
+ * cero» va solo donde hay un círculo hueco que explicar. Un gráfico sin instantánea (un informe de antes, dibujado en vivo)
+ * puede tenerlos: se dice, como antes. En el recap, el gráfico y el carril que muestra (`graficoDelRecap`).
+ */
+export function hallazgoConDiasSinRegistro(informe: Pick<InformeParaLasSalidas, 'chartData'>, h: HallazgoLeido, enElRecap = false): boolean {
+  const e = h.evidence;
+  if (e.kind !== 'CHARTS') return false;
+  const graficos = enElRecap ? [e.charts.find((g) => g.availability === 'AVAILABLE') ?? e.charts[0]!] : e.charts;
+  return graficos.some((g) => {
+    if (g.availability !== 'AVAILABLE') return false;
+    const guardado = graficoDeLaInstantanea(informe.chartData, claveDelGraficoDelInforme(g.graph));
+    if (!guardado) return true;
+    return graficoConDiasSinRegistro(enElRecap ? graficoDelRecap(guardado) : guardado, informe.chartData?.dataAsOf);
+  });
+}
+
+/** Si algún hallazgo del informe tiene días sin registro: el pie de la presentación y el del PDF lo dicen solo entonces. */
+export const informeConDiasSinRegistro = (informe: Pick<InformeParaLasSalidas, 'chartData' | 'findings'>): boolean => informe.findings.some((h) => hallazgoConDiasSinRegistro(informe, h));
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const partes = (f: string) => ({ anio: Number(f.slice(0, 4)), mes: Number(f.slice(5, 7)), dia: Number(f.slice(8, 10)) });

@@ -23,11 +23,13 @@ import {
   enCuantoTiempo,
   explicacionDelRecap,
   fechaDelRecap,
+  hallazgoConDiasSinRegistro,
   iniciales,
   MEDIDAS_DEL_RECAP,
   NOMBRE_DEL_AREA_EN_LA_SALIDA,
   pantallasDelRecap,
   periodoCorto,
+  PIE_DE_LOS_DIAS_SIN_REGISTRO,
   primerNombre,
   textoDeLaConstancia,
   TEXTO_DEL_RESULTADO,
@@ -237,7 +239,8 @@ function PantallaDelRecapEnImagen({ lectura, pantalla: p }: { lectura: Lectura; 
           </div>
         ) : null}
         <p className="recap__texto">{explicacionDelRecap(h.explanation, dibujable ? 190 : 320)}</p>
-        {e.kind === 'CHARTS' ? <span className="recap__nota">○ Los días sin registro no cuentan como cero.</span> : null}
+        {/* DL-244: solo si el carril de la lámina tiene un día sin registro. */}
+        {hallazgoConDiasSinRegistro(i, h, true) ? <span className="recap__nota">○ {PIE_DE_LOS_DIAS_SIN_REGISTRO}</span> : null}
         <FirmaDelRecap />
       </div>
     );

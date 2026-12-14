@@ -11856,8 +11856,8 @@ con el área, `EnlacesALasSalidas` y las revisiones de Nutrición y Entrenamient
 
 **Prioridad:** alta (pedido de Elián del 2026-12-14: «los gráficos es lo que más pensado debe estar») · DL-236 (el informe
 y sus salidas) · DL-240 (la instantánea) · DL-187 y GPF-05 (la franja de lo indicado en GR-03) · **Estado:** parte 1
-programada en `informe/graficos-profesionales` (PR 417); parte 2 en `informe/graficos-mostrar-desde`, apilada sobre la 1;
-sin integrar · a ratificar por Dirección.
+programada en `informe/graficos-profesionales` (PR 417); parte 2 en `informe/graficos-mostrar-desde` (PR 420), apilada
+sobre la 1; parte 3 en `informe/fotos-a-lo-ancho`, apilada sobre la 2; sin integrar · a ratificar por Dirección.
 
 **Qué pidió Dirección.** Los gráficos de la presentación, el PDF y el recap se veían vacíos y pobres con pocos datos: un
 punto suelto, un tope de escala de «2.313», el eje que terminaba en «15 dic» cortado y salteaba el 9 y el 14, los días sin
@@ -11946,6 +11946,22 @@ uno de Nutrición, el objetivo. Todo prolijo, estético y profesional, y coheren
     renglón de «Lo que falta» son botones secundarios; «Abrir en Analizar» de cada gráfico (también en Seguimiento) es un
     botón secundario chico; en el PDF y el recap, «Volver a la revisión», y en la presentación «Salir», también.
 
+**Lo programado (parte 3: las fotos a lo ancho).** En `informe/fotos-a-lo-ancho`, apilada sobre la 2. El comparador de
+fotos de un hallazgo (DL-237) quedaba en la mitad izquierda de la caja: la salida lo ponía en una grilla de dos columnas y
+el comparador es una sola pieza. Ahora usa todo el ancho, en la presentación y en el PDF: cada marco abraza su foto (3:4,
+la de la guía de pose) y el par va centrado, con las fechas sobre la foto; en la diapositiva, las fotos llenan la caja a lo
+alto (antes, el alto salía de la ventana y no del escenario, que se escala), y en la hoja tienen un alto fijo en
+milímetros. El recap sigue sin fotos (DL-237, regla 3).
+- **La revisión del PR 421 (Dirección, 14/12):**
+  - En el PDF, con la foto, el marco la abraza exacta, sin franjas de relleno a los costados: la foto lleva el alto y el
+    ancho sale de su proporción. Sin la foto (retirada, cargando), el marco conserva su alto y su 3:4.
+  - «Los días sin registro no cuentan como cero» se dice solo donde hay un círculo hueco que explicar: el pie de la
+    diapositiva de un hallazgo, si sus gráficos tienen un día sin registro; el pie del cierre y el del PDF, si lo tiene
+    alguno del informe; la nota de la lámina del recap, si lo tiene el carril que muestra. Un gráfico sin instantánea (un
+    informe de antes, dibujado en vivo) lo sigue diciendo, como antes. Cambia el pie fijo de RF-INF-09 (a ratificar).
+  - La figura de la persona en la silueta (DL-245, PR 414) se verificó con la API y el website de esta rama: sale la de
+    mujer. La de hombre de la captura anterior era de una API compilada antes de fusionar main.
+
 **A ratificar por Dirección.**
 1. La franja con «Última serie», en el armado y en Analizar (antes no la tenía porque el número de serie cambia entre
    sesiones).
@@ -11959,3 +11975,4 @@ uno de Nutrición, el objetivo. Todo prolijo, estético y profesional, y coheren
 7. La escala de Entrenamiento ajustada a los datos y a lo indicado, sin empezar en cero.
 8. Lo de antes de la revisión se ve igual que lo de adentro, en el armado y en las salidas; solo la banda la ubica.
 9. «Abrir en Analizar» pasa de enlace a botón secundario chico también en Seguimiento (es la misma tarjeta).
+10. El pie «Los días sin registro no cuentan como cero» (RF-INF-09) sale solo si algún gráfico tiene un día sin registro.
