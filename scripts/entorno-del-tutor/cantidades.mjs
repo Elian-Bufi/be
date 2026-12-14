@@ -21,8 +21,14 @@ export function cantidadesDe(consumo, opcion, delPlan = null) {
   });
   return { status: 'REPORTED', items };
 }
-/** Una cantidad del plan por la proporción: gramos y mililitros de a 5 (al menos 5); unidades de a media (al menos media). */
+/**
+ * Una cantidad del plan por la proporción. Unidades, de a media (al menos media). Gramos y mililitros, de a 5; por debajo
+ * de 10, de a una décima (al menos una décima): con un mínimo de 5 g, la sal, la pimienta o el ajo de una receta salían
+ * multiplicados aunque la persona comiera menos (verificación del 14/12: 0,3 g de pimienta pasaban a 5 g).
+ */
 export function escalada(cantidad, proporcion) {
-  if (cantidad.unit === 'unit') return Math.max(0.5, Math.round(cantidad.value * proporcion * 2) / 2);
-  return Math.max(5, Math.round((cantidad.value * proporcion) / 5) * 5);
+  const v = cantidad.value * proporcion;
+  if (cantidad.unit === 'unit') return Math.max(0.5, Math.round(v * 2) / 2);
+  if (v < 10) return Math.max(0.1, Math.round(v * 10) / 10);
+  return Math.round(v / 5) * 5;
 }

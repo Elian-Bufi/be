@@ -391,7 +391,11 @@ test('TEST-TUT-15 · lo comido informado nunca deja un ítem sin cantidad, aunqu
   assert.deepEqual(cruzada.items.map((x) => x.quantity.value), [75, 75]);
   // Sin el plan y con otro largo, falla en voz alta en lugar de guardar un ítem sin valor.
   assert.throws(() => cantidadesDe(informado, { label: 'Receta', items: [item('arroz', 80)] }), /quedaría sin cantidad/);
-  assert.equal(escalada({ value: 1, unit: 'g' }, 0.1), 5);
+  // Los condimentos no se inflan: lo chico se redondea de a una décima, no a 5 g.
+  assert.equal(escalada({ value: 0.3, unit: 'g' }, 0.75), 0.2);
+  assert.equal(escalada({ value: 1.5, unit: 'g' }, 0.75), 1.1);
+  assert.equal(escalada({ value: 1, unit: 'g' }, 0.01), 0.1);
+  assert.equal(escalada({ value: 140, unit: 'g' }, 0.79), 110);
   assert.equal(escalada({ value: 1, unit: 'unit' }, 0.1), 0.5);
   // «comprobar» lo controla en la base: cuenta los ítems informados sin valor como una diferencia.
   const cargar = fs.readFileSync(path.join(AQUI, 'entorno-del-tutor', 'cargar.mjs'), 'utf8');
