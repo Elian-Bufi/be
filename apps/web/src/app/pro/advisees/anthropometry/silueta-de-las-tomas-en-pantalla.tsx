@@ -4,9 +4,9 @@
  * RR-30 (WP-RESUMEN-Y-REVISIONES): la silueta de la última toma frente a la anterior, para los resúmenes. Las cuentas son
  * de `silueta-de-las-tomas.ts`, sin React; acá se dibujan.
  * - **La figura la elige el profesional** (Hombre o Mujer) y no se guarda en la toma (RR-D1; DL-111). Arranca elegida
- *   (pedido de Elián, 2/12): si la persona dijo en la app su sexo para los cálculos (DL-208), la suya; si no, la de las
- *   ecuaciones con que se guardaron los cálculos de la toma, que eligió el profesional (DL-245: Carolina salía de hombre
- *   con «Ecuaciones de: Mujeres»); si no, la última de este navegador
+ *   (pedido de Elián, 2/12): si la persona dijo en la app su sexo para los cálculos (DL-208), la suya; si no contestó, la
+ *   de las ecuaciones con que se guardaron los cálculos de la toma, que eligió el profesional (DL-245: Carolina salía de
+ *   hombre con «Ecuaciones de: Mujeres»; con «Prefiero no decirlo» no se deduce nada); si no, la última de este navegador
  *   (igura-elegida.ts) o la de la lámina. Los dos botones quedan a la vista: lo que elige el profesional manda.
  * - **Cada valor es un enlace** a Antropometría › Evolución con esa medida elegida (RR-32, `metrica=`) y el período que va
  *   de la toma anterior a la última. Los enlaces son el camino del teclado y del lector de pantalla; el dibujo va oculto
@@ -73,24 +73,26 @@ export function SiluetaDeLasTomas({
   /** «Ver la lámina»: en «Tomas» ya está en la cabecera de la toma. */
   conLaLamina?: boolean;
   /**
-   * DL-245: la figura que ya dice la toma, para cuando la persona no declaró su sexo: la de las ecuaciones de sus cálculos
-   * (en «Tomas») o la que trae el informe (en las salidas, donde no está el perfil de la persona). `null`: ninguna.
+   * DL-245: la figura que ya dice la toma, para cuando la persona no contestó su sexo: la de las ecuaciones de sus cálculos
+   * (en «Tomas») o la que trae el informe (en las salidas, donde no está el perfil de la persona). `null`: ninguna. Con
+   * «Prefiero no decirlo» no se usa.
    */
   figuraDeLaToma?: SexoDeLaLamina | null;
 }) {
   const id = useId();
   const inicial = useMemo(() => vistaInicial(ultima.valores), [ultima.valores]);
   // La figura arranca elegida (pedido de Elián, 2/12): lo que elige el profesional manda; si no eligió, el sexo que la
-  // persona declaró en la app (DL-208); si no, el de las ecuaciones de la toma (DL-245); si no, la última de este
-  // navegador; si no, la de la lámina. La del navegador se lee después de montar, para que el primer dibujo del servidor
-  // y el del navegador coincidan.
+  // persona declaró en la app (DL-208); si no contestó, el de las ecuaciones de la toma (DL-245: «Prefiero no decirlo» se
+  // respeta y no se deduce nada); si no, la última de este navegador; si no, la de la lámina. La del navegador se lee
+  // después de montar, para que el primer dibujo del servidor y el del navegador coincidan.
   const perfilDeLaPersona = usePerfilDeLaPersona();
   const [elegida, setElegida] = useState<SexoDeLaLamina | null>(null);
   const [antes, setAntes] = useState<SexoDeLaLamina | null>(null);
   useEffect(() => {
     setAntes(figuraElegidaAntes());
   }, []);
-  const sexo: SexoDeLaLamina = elegida ?? figuraDelSexo(perfilDeLaPersona?.sex) ?? figuraDeLaToma ?? antes ?? FIGURA_POR_OMISION;
+  const deLaToma = perfilDeLaPersona?.sex === 'NO_INDICA' ? null : figuraDeLaToma;
+  const sexo: SexoDeLaLamina = elegida ?? figuraDelSexo(perfilDeLaPersona?.sex) ?? deLaToma ?? antes ?? FIGURA_POR_OMISION;
   const elegirLaFigura = (s: SexoDeLaLamina) => {
     setElegida(s);
     recordarLaFigura(s);

@@ -226,7 +226,7 @@ test('TEST-RR-30 · la figura la elige el profesional, arranca elegida (el sexo 
   // eligió, el sexo que la persona declaró en la app (DL-208); si no, el de las ecuaciones de la toma (DL-245); si no, la
   // última de este navegador; si no, la de la lámina.
   assert.match(PANTALLA, /const \[elegida, setElegida\] = useState<SexoDeLaLamina \| null>\(null\);/, 'nada elegido al entrar');
-  assert.match(PANTALLA, /const sexo: SexoDeLaLamina = elegida \?\? figuraDelSexo\(perfilDeLaPersona\?\.sex\) \?\? figuraDeLaToma \?\? antes \?\? FIGURA_POR_OMISION;/, 'el orden de lo que manda');
+  assert.match(PANTALLA, /const sexo: SexoDeLaLamina = elegida \?\? figuraDelSexo\(perfilDeLaPersona\?\.sex\) \?\? deLaToma \?\? antes \?\? FIGURA_POR_OMISION;/, 'el orden de lo que manda');
   assert.match(PANTALLA, /setAntes\(figuraElegidaAntes\(\)\);/, 'la última del navegador, después de montar');
   assert.match(PANTALLA, /recordarLaFigura\(s\);/, 'al elegir, la recuerda');
   const FIGURA = leer('pro/advisees/anthropometry/figura-elegida.ts');

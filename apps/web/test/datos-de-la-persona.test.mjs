@@ -35,7 +35,7 @@ test('DL-208 · la figura empieza en la del sexo declarado; sin decirlo, la de l
   assert.equal(figuraDelSexo('MASCULINO'), 'HOMBRE');
   for (const sin of ['NO_INDICA', null, undefined]) assert.equal(figuraDelSexo(sin), null, String(sin));
   assert.match(SILUETA, /import \{ figuraDelSexo \} from '\.\/figura-del-sexo';/);
-  assert.match(SILUETA, /const sexo: SexoDeLaLamina = elegida \?\? figuraDelSexo\(perfilDeLaPersona\?\.sex\) \?\? figuraDeLaToma \?\? antes \?\? FIGURA_POR_OMISION;/);
+  assert.match(SILUETA, /const sexo: SexoDeLaLamina = elegida \?\? figuraDelSexo\(perfilDeLaPersona\?\.sex\) \?\? deLaToma \?\? antes \?\? FIGURA_POR_OMISION;/);
   assert.match(SILUETA, /No se guarda en la toma: es solo para mirar\./)
 });
 

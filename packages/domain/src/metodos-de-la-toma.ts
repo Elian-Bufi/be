@@ -61,12 +61,13 @@ export function sexoDeLasEcuaciones(claves: readonly string[]): SexoDeLaEcuacion
 
 /**
  * DL-245 · la figura del cuerpo para dibujar las tomas de una persona, con lo que se sabe: el sexo que ella declaró para los
- * cálculos (DL-208) y, si no lo dijo («Prefiero no decirlo» o sin contestar), el de las ecuaciones de sus tomas. Sin
- * ninguno de los dos, `null`: la elige el profesional, como antes (RR-D1).
+ * cálculos (DL-208) y, **solo si no contestó**, el de las ecuaciones de sus tomas. «Prefiero no decirlo» se respeta: no se
+ * deduce nada, y como sin ninguno de los dos, `null`: la figura la elige el profesional, como antes (RR-D1).
  */
 export function figuraDeLaPersona(declarado: SexoParaLosCalculos | null | undefined, clavesDeLasEcuaciones: readonly string[]): SexoDeLaEcuacion | null {
   if (declarado === 'FEMENINO') return 'MUJER';
   if (declarado === 'MASCULINO') return 'HOMBRE';
+  if (declarado === 'NO_INDICA') return null;
   return sexoDeLasEcuaciones(clavesDeLasEcuaciones);
 }
 

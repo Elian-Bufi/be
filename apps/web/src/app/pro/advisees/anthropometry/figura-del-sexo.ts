@@ -14,7 +14,8 @@ export function figuraDelSexo(sexo: SexoParaLosCalculos | null | undefined): Sex
 }
 
 /**
- * DL-245 · la figura que ya dice la toma abierta en «Tomas», para cuando la persona no declaró su sexo: la de las
+ * DL-245 · la figura que ya dice la toma abierta en «Tomas», para cuando la persona no contestó su sexo (con «Prefiero no
+ * decirlo» la silueta no la usa): la de las
  * ecuaciones elegidas en sus resultados («Ecuaciones de», que queda en la dirección) o, si no, la de las ecuaciones con
  * que se guardaron sus cálculos vigentes. Lo mismo que muestra «Ecuaciones de»: la figura no contradice a los números.
  */

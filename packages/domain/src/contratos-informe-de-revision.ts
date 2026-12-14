@@ -381,8 +381,8 @@ export const InformeParaLasSalidasSchema = z.strictObject({
   chartData: InstantaneaDeLosGraficosSchema.nullable().optional(),
   /**
    * DL-245: con qué figura se dibuja la silueta de las tomas, si el informe tiene una figura: el sexo que la persona declaró
-   * para los cálculos (DL-208) o, si no lo dijo, el de las ecuaciones de esas tomas; `null` si no se sabe (la elige el
-   * profesional). Solo API-INF-06, como la instantánea: la app de la persona no la recibe.
+   * para los cálculos (DL-208) o, si no contestó, el de las ecuaciones de esas tomas; `null` con «Prefiero no decirlo» o si
+   * no se sabe (la elige el profesional). Solo API-INF-05 y 06, como la instantánea: la app de la persona no la recibe.
    */
   figure: z.enum(['HOMBRE', 'MUJER']).nullable().optional(),
 });

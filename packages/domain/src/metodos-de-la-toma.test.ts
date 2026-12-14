@@ -147,7 +147,7 @@ test('el conjunto de Kerr son sus cinco masas; las notas de sitio no califican',
   assert.match(NOTA_DEL_SITIO['grasa-jackson-pollock-7']!, /cresta ilíaca/);
 });
 
-test('DL-245 · la figura de la persona: lo que declaró; si no, las ecuaciones de sus tomas; si no se sabe, ninguna', () => {
+test('DL-245 · la figura de la persona: lo que declaró; sin contestar, las ecuaciones de sus tomas; «Prefiero no decirlo», ninguna', () => {
   // Las de Carolina: las de grasa y masas por sexo (mujeres) y las que no son por sexo.
   const deCarolina = ['MET-GRASA-DW-M', 'MET-ICT', 'MET-IMC', 'MET-MASA-GRASA-DW-M', 'MET-SUMA-6-ISAK'];
   assert.equal(sexoDeLasEcuaciones(deCarolina), 'MUJER');
@@ -158,6 +158,10 @@ test('DL-245 · la figura de la persona: lo que declaró; si no, las ecuaciones 
   // Lo que declaró la persona manda sobre las ecuaciones.
   assert.equal(figuraDeLaPersona('FEMENINO', ['MET-GRASA-DW-H']), 'MUJER');
   assert.equal(figuraDeLaPersona('MASCULINO', deCarolina), 'HOMBRE');
-  for (const sin of ['NO_INDICA', null, undefined] as const) assert.equal(figuraDeLaPersona(sin, deCarolina), 'MUJER', String(sin));
+  // Sin contestar, las ecuaciones de sus tomas.
+  for (const sin of [null, undefined] as const) assert.equal(figuraDeLaPersona(sin, deCarolina), 'MUJER', String(sin));
   assert.equal(figuraDeLaPersona(null, []), null);
+  // «Prefiero no decirlo» se respeta: no se deduce nada de las ecuaciones; la figura la elige el profesional.
+  assert.equal(figuraDeLaPersona('NO_INDICA', deCarolina), null);
+  assert.equal(figuraDeLaPersona('NO_INDICA', ['MET-GRASA-DW-H']), null);
 });

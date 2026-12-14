@@ -11772,16 +11772,17 @@ caía en la última elegida en el navegador o en la de la lámina, que es la de 
   toma no se ofrece. Las que tienen el mismo nombre corto llevan su familia: «Pantorrilla · pliegue» y
   «Pantorrilla · perímetro» (igual con el antebrazo). Las cuatro que vienen marcadas al agregar la figura salen de esa
   lista, así que la edad no entra nunca. La tabla de la figura usa el mismo nombre.
-- **La figura del cuerpo, según la persona (cambia RR-D1).** RR-D1 decía que la figura nunca se deduce del método de
-  cálculo. Ahora arranca así: lo que elige el profesional manda; si no eligió, el sexo que la persona declaró (DL-208); si
-  no lo declaró, el de las ecuaciones de la toma, que eligió el profesional al calcular («Ecuaciones de»: las elegidas o las
-  de los cálculos guardados vigentes); si no, como antes (la última del navegador o la de la lámina). Con ecuaciones de los
-  dos sexos, o sin ninguna por sexo, no se adivina. La figura sigue sin guardarse en la toma (DL-111) y los dos botones
-  quedan a la vista.
+- **La figura del cuerpo, según la persona (cambia RR-D1 solo para «sin contestar»).** RR-D1 decía que la figura nunca
+  se deduce del método de cálculo. Ahora arranca así: lo que elige el profesional manda; si no eligió, el sexo que la
+  persona declaró (DL-208); **solo si no contestó**, el de las ecuaciones de la toma, que eligió el profesional al calcular
+  («Ecuaciones de»: las elegidas o las de los cálculos guardados vigentes); si no, como antes (la última del navegador o la
+  de la lámina). **«Prefiero no decirlo» queda como estaba:** no se deduce nada de las ecuaciones y la figura la elige el
+  profesional. Con ecuaciones de los dos sexos, o sin ninguna por sexo, tampoco se adivina. La figura sigue sin guardarse en
+  la toma (DL-111) y los dos botones quedan a la vista.
 - **En las salidas** (presentación, PDF y recap) no está el perfil de la persona: la lectura del informe del profesional
   (API-INF-06, y la corrección API-INF-05) trae `figure` («HOMBRE», «MUJER» o `null`), solo si el informe tiene una
   figura que se puede ver, con la misma regla (`figuraDeLaPersona`): el sexo declarado, si el autor lo puede ver (vínculo
-  activo), o el de las ecuaciones de esas tomas. Es opcional y la app de la persona (API-INF-07) no la recibe, como la
+  activo); sin contestar, el de las ecuaciones de esas tomas; con «Prefiero no decirlo», `null`. Es opcional y la app de la persona (API-INF-07) no la recibe, como la
   instantánea (DL-240): la APK no cambia. El armado del informe no dibuja la figura (muestra la tabla de las medidas), así
   que ahí no había nada que cambiar.
 
@@ -11799,5 +11800,5 @@ y DL-208 con el orden nuevo.
 1. Leer los hallazgos desde la interpretación guardada, y mostrarla tal cual cuando no se puede leer sin dudas.
 2. No decir «no guardó evidencia seleccionada» cuando la revisión tiene informe.
 3. Los nombres «· pliegue», «· perímetro» y «· diámetro» solo cuando el nombre corto se repite.
-4. La figura que arranca con el sexo de las ecuaciones de la toma cuando la persona no declaró el suyo (cambia RR-D1), y
-   `figure` en API-INF-05 y 06.
+4. Para Elián: la figura que arranca con el sexo de las ecuaciones de la toma cuando la persona no contestó el suyo (cambia
+   RR-D1 solo en ese caso; «Prefiero no decirlo» queda como estaba), y `figure` en API-INF-05 y 06.

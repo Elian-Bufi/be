@@ -90,7 +90,7 @@ test('D245-02 · las medidas de la figura: sin la edad, y las que se llaman igua
   assert.equal((armado.match(/deLaActual\.slice\(0, 4\)\.map\(\(m\) => m\.clave\)/g) ?? []).length, 2);
 });
 
-test('D245-03 · la figura del cuerpo: la del sexo declarado; si no, la de las ecuaciones de la toma, en «Tomas» y en las salidas', () => {
+test('D245-03 · la figura del cuerpo: la del sexo declarado; sin contestar, la de las ecuaciones de la toma («Prefiero no decirlo» se respeta), en «Tomas» y en las salidas', () => {
   const { figuraDeLaTomaAbierta } = FIGURA;
   // En «Tomas»: lo elegido en «Ecuaciones de» y, si no, lo de sus cálculos guardados (Carolina: ecuaciones de mujeres).
   assert.equal(figuraDeLaTomaAbierta(null, ['MET-GRASA-DW-M', 'MET-IMC']), 'MUJER');
@@ -98,7 +98,9 @@ test('D245-03 · la figura del cuerpo: la del sexo declarado; si no, la de las e
   assert.equal(figuraDeLaTomaAbierta('mujer', []), 'MUJER');
   assert.equal(figuraDeLaTomaAbierta(null, ['MET-IMC']), null, 'sin ecuaciones por sexo, ninguna: la regla de siempre');
   const silueta = sinComentarios(leer('app/pro/advisees/anthropometry/silueta-de-las-tomas-en-pantalla.tsx'));
-  assert.match(silueta, /const sexo: SexoDeLaLamina = elegida \?\? figuraDelSexo\(perfilDeLaPersona\?\.sex\) \?\? figuraDeLaToma \?\? antes \?\? FIGURA_POR_OMISION;/);
+  assert.match(silueta, /const sexo: SexoDeLaLamina = elegida \?\? figuraDelSexo\(perfilDeLaPersona\?\.sex\) \?\? deLaToma \?\? antes \?\? FIGURA_POR_OMISION;/);
+  // «Prefiero no decirlo» se respeta: con NO_INDICA, la de la toma no se usa (la elige el profesional, como antes).
+  assert.match(silueta, /const deLaToma = perfilDeLaPersona\?\.sex === 'NO_INDICA' \? null : figuraDeLaToma;/);
   const tomas = sinComentarios(leer('app/pro/advisees/anthropometry/evaluaciones.tsx'));
   assert.match(tomas, /figuraDeLaToma=\{figuraDeLaTomaAbierta\(parametros\.get\('ecuaciones'\), clavesDeLosCalculos\)\}/);
   assert.match(tomas, /<SiluetaDeLaToma toma=\{toma\} anterior=\{anterior\} calculos=\{calculos\} \/>/);
@@ -110,6 +112,8 @@ test('D245-03 · la figura del cuerpo: la del sexo declarado; si no, la de las e
   const api = readFileSync(new URL('../../api/src/informe/lectura-del-informe.ts', import.meta.url), 'utf8');
   assert.match(api, /\.\.\.\(d\.lector\.tipo === 'PROFESIONAL' && tomasDeLasFiguras\.length > 0 \? \{ figure: await figuraDeLasTomas\(tx, r, tomasDeLasFiguras\) \} : \{\}\),/);
   assert.match(api, /const \{ sex \} = await perfilDelAsesoradoPara\(tx, r\.autorId, r\.personaId\);/);
+  assert.match(sinComentarios(api), /if \(sex !== null\) return figuraDeLaPersona\(sex, \[\]\);/, 'lo que contestó, aun «Prefiero no decirlo», decide sin mirar las ecuaciones');
+  assert.equal(d.figuraDeLaPersona('NO_INDICA', ['MET-GRASA-DW-M']), null);
   assert.match(api, /reemplazadaPor: \{ is: null \}, entradas: \{ none: \{ medicion: \{ anulacion: \{ isNot: null \} \} \} \}/);
   // El contrato: opcional, para que la APK que valida estricto no cambie.
   assert.equal(d.InformeParaLasSalidasSchema.shape.figure.safeParse(undefined).success, true);

@@ -169,12 +169,14 @@ export async function informeParaLasSalidas(
 
 /**
  * DL-245 · la figura del cuerpo para la silueta del informe: el sexo que la persona declaró para los cálculos, si el autor lo
- * puede ver (DL-208: con un vínculo activo); si no, el de las ecuaciones con que se guardaron los cálculos de esas tomas
- * (los vigentes: sin sucesora y sin entradas anuladas). Sin ninguno, `null`: la elige el profesional. Nunca se registra.
+ * puede ver (DL-208: con un vínculo activo); **solo si no contestó**, el de las ecuaciones con que se guardaron los cálculos
+ * de esas tomas (los vigentes: sin sucesora y sin entradas anuladas). «Prefiero no decirlo» se respeta: `null`, y la figura
+ * la elige el profesional, como sin ninguno de los dos. Nunca se registra.
  */
 async function figuraDeLasTomas(tx: Tx, r: RevisionDelInforme, tomas: readonly string[]): Promise<'HOMBRE' | 'MUJER' | null> {
   const { sex } = await perfilDelAsesoradoPara(tx, r.autorId, r.personaId);
-  if (sex === 'FEMENINO' || sex === 'MASCULINO') return figuraDeLaPersona(sex, []);
+  // Lo que contestó, aun «Prefiero no decirlo», decide sin mirar las ecuaciones.
+  if (sex !== null) return figuraDeLaPersona(sex, []);
   const corridas = await tx.ejecucionDeCalculo.findMany({
     where: { evaluacionId: { in: [...new Set(tomas)] }, reemplazadaPor: { is: null }, entradas: { none: { medicion: { anulacion: { isNot: null } } } } },
     select: { metodoVersion: { select: { especificacion: { select: { clave: true } } } } },
