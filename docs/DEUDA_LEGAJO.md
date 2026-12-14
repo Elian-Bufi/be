@@ -11741,6 +11741,44 @@ registrada.
 1. Aplicar la revisión sobre un borrador que ya existe (`useExistingDraft`), y que ese borrador conserve su procedencia.
 2. El gesto único opcional «Registrar y preparar…» en el informe y en el formulario sin informe.
 3. Los verbos de cada resultado.
+---
+
+## DL-245 — La revisión del profesional, prolija: los hallazgos registrados, la figura y los gráficos sugeridos
+
+**Prioridad:** alta (pedido de Elián del 2026-12-14: «en la revisión y en los gráficos dejemos todo ultra bien y estético
+y profesional») · DL-236 (el informe) · RR-21 (WP-RESUMEN-Y-REVISIONES) · DL-208 (el sexo para los cálculos) ·
+**Estado:** programada en `informe/arreglos-y-sugeridos`, sin integrar · a ratificar por Dirección.
+
+**Qué pasó.** Con la muestra del tutor (Carolina R., Lic. Julieta Arce), la revisión registrada con informe mostraba los
+hallazgos pegados: el título de cada uno seguido de su explicación, sin punto ni renglón, y debajo «Esta revisión no
+guardó evidencia seleccionada.», justo bajo «Presentar», «Armar el recap» y «Descargar PDF». En la figura del armado, el
+selector de medidas ofrecía «Edad al momento de la toma» como si fuera una medida, y dos «Pantorrilla» (el pliegue y el
+perímetro) que no se distinguían.
+
+**Lo programado.**
+- **Los hallazgos, uno por renglón.** La interpretación de una revisión con informe es el texto que arma
+  `informeComoTexto` (el número, el título y, en el renglón siguiente, la explicación). La web lo mostraba en un solo
+  párrafo, y el salto de renglón se perdía. Ahora la lista de revisiones (Nutrición y Entrenamiento) lo lee de vuelta con
+  `hallazgosDeLaInterpretacion` (dominio) y muestra cada hallazgo numerado, con el título en negrita y la explicación
+  debajo. Si el texto no se puede leer sin dudas (no empieza por «1. », o los números no cierran con los hallazgos del
+  informe), se muestra tal cual, como antes. En la línea plegada de la revisión van los títulos: «1. … · 2. …». No cambia
+  lo guardado, ni la API, ni la APK: sirve también para las revisiones ya registradas.
+- **Con informe, no se dice «no guardó evidencia».** El informe es la evidencia, y sus salidas están arriba. Sin informe y
+  sin referencias, el aviso sigue como estaba.
+- **Las medidas de la figura** (`medidasDeLaFigura`): solo lo medido, en el orden de la toma; la edad al momento de la
+  toma no se ofrece. Las que tienen el mismo nombre corto llevan su familia: «Pantorrilla · pliegue» y
+  «Pantorrilla · perímetro» (igual con el antebrazo). Las cuatro que vienen marcadas al agregar la figura salen de esa
+  lista, así que la edad no entra nunca. La tabla de la figura usa el mismo nombre.
+
+**Trazabilidad.** Dominio: `hallazgosDeLaInterpretacion` (`packages/domain/src/informe-de-revision.ts`), con su prueba en
+`informe-de-revision.test.ts`. Web: `interpretacion-de-la-revision.tsx`, `evidencia-registrada.tsx` (`conInforme`),
+`nutrition/revisiones.tsx`, `training/revisiones.tsx`, `informe/armado-reglas.ts` (`medidasDeLaFigura`) y el armado; las
+pruebas D245-01 y D245-02 en `apps/web/test/informe-dl245.test.mjs`.
+
+**A ratificar por Dirección.**
+1. Leer los hallazgos desde la interpretación guardada, y mostrarla tal cual cuando no se puede leer sin dudas.
+2. No decir «no guardó evidencia seleccionada» cuando la revisión tiene informe.
+3. Los nombres «· pliegue», «· perímetro» y «· diámetro» solo cuando el nombre corto se repite.
 
 ## DL-246 — La app, última corrección: compartir por capas, «Sí, compartir» siempre a la vista y ningún texto como botón
 

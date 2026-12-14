@@ -18,6 +18,7 @@ import {
   esUnLogro,
   evidenciaExaminada,
   graficosDelInformeComoAdjuntos,
+  hallazgosDeLaInterpretacion,
   informeComoTexto,
   informeParaGuardar,
   InformeDeRevisionSchema,
@@ -150,6 +151,29 @@ test('DL-236 · CA-08: la APK anterior lee los hallazgos en la interpretación y
   assert.match(AVISO_DEL_INFORME_PARA_LA_APP_ANTERIOR, /Actualizá la app/);
   // Con seis hallazgos de tres gráficos, hasta ocho (el esquema de la APK 0.37).
   assert.equal(graficosDelInformeComoAdjuntos({ findings: Array.from({ length: 6 }, () => ALINEADOS) }).length, 8);
+});
+
+test('DL-245 · la lista de revisiones lee los hallazgos de la interpretación, con el título aparte de la explicación', () => {
+  const h = hallazgosDeLaInterpretacion(informeComoTexto(INFORME), 3);
+  assert.deepEqual(h?.map((x) => [x.numero, x.titulo]), [
+    [1, 'Del 1 al 4 de diciembre, los registros se cortaron'],
+    [2, 'Tu cintura bajó 1,8 cm, en la dirección de tu objetivo'],
+    [3, 'También se nota en la foto de frente'],
+  ]);
+  assert.equal(h?.[0]?.explicacion, ALINEADOS.explanation);
+  // Una explicación con dos párrafos, y uno que empieza con un número: sigue siendo del mismo hallazgo.
+  const conParrafos = { findings: [{ ...ALINEADOS, explanation: 'Primero.\n\n2. No es otro hallazgo.' }, FIGURA], recap: RECAP_POR_DEFECTO };
+  const p = hallazgosDeLaInterpretacion(informeComoTexto(conParrafos), 2);
+  assert.equal(p?.[0]?.explicacion, 'Primero.\n\n2. No es otro hallazgo.');
+  assert.equal(p?.[1]?.titulo, FIGURA.title);
+  assert.equal(p?.[1]?.explicacion, FIGURA.explanation);
+  // Si no se puede partir sin dudas, no se parte a medias: el texto como está.
+  const dudoso = { findings: [{ ...ALINEADOS, explanation: 'Antes.\n\n1. Desayuno' }, FIGURA], recap: RECAP_POR_DEFECTO };
+  assert.equal(hallazgosDeLaInterpretacion(informeComoTexto(dudoso), 2), null);
+  // Otra forma (una interpretación escrita a mano, o con otra cantidad de hallazgos): se muestra como está.
+  assert.equal(hallazgosDeLaInterpretacion('Registró comidas 27 de los 31 días.', 1), null);
+  assert.equal(hallazgosDeLaInterpretacion(informeComoTexto(INFORME), 4), null);
+  assert.equal(hallazgosDeLaInterpretacion(informeComoTexto(INFORME), 0), null);
 });
 
 test('DL-236 · la capacidad review-report-1 se declara como las demás', () => {

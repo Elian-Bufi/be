@@ -60,6 +60,7 @@ import { useSearchParams } from 'next/navigation';
 import { avisoDeMarcasQuitadas, marcasDelPeriodoNuevo, referenciasMarcadas, versionesDelPlan } from '../evidencia';
 import { SeleccionDeEvidencia, type CandidataDeEvidencia } from '../evidencia-de-revision';
 import { EvidenciaRegistrada } from '../evidencia-registrada';
+import { InterpretacionDeLaRevision, lineaDeLaInterpretacion } from '../interpretacion-de-la-revision';
 import { Registro } from './ejecuciones';
 import { admiteSinFecha, cicloAcordadoAntes, eleccionAlCambiarElResultado, fechaQueResulta, loQueFalta, NADA_ELEGIDO, sePregunta, type EleccionDeLaProxima } from '../../../../lib/cuando-la-revisas';
 import { CuandoLaRevisas } from '../cuando-la-revisas';
@@ -595,14 +596,15 @@ function ItemDeRevision({
           <span className="lista__titulo">
             {ETIQUETA_DE_RESULTADO[revision.result]} · {fecha(revision.recordedAt)}
           </span>
-          <span className="revision-registrada__linea">{revision.interpretation}</span>
+          <span className="revision-registrada__linea">{lineaDeLaInterpretacion(revision)}</span>
           {revision.application ? <span className="insignia insignia--si">Aplicada</span> : <span className="insignia">Sin aplicar</span>}
         </summary>
       {/* DL-154: el contexto de la revisión, a la vista: qué período se revisó y quién la registró. */}
       <p className="nota">
         Entrenamiento · período revisado: {rangoCivil(revision.period.start, revision.period.end)} · registró: {delProfesional(revision.author)}
       </p>
-      <p>{revision.interpretation}</p>
+      {/* DL-245: con informe, cada hallazgo con su título aparte de su explicación. */}
+      <InterpretacionDeLaRevision revision={revision} />
       <p className="nota">
         Fundamento: {revision.rationale} · {revision.result === 'FINALIZE' ? 'Cierre' : 'Próxima acción'}: {revision.nextAction.description}
       </p>
@@ -612,6 +614,7 @@ function ItemDeRevision({
       {/* DL-236: con informe, sus salidas. */}
       {revision.report ? <EnlacesALasSalidas asesoradoId={asesoradoId} reviewId={revision.reviewId} version={revision.report.version} /> : null}
       <EvidenciaRegistrada
+        conInforme={Boolean(revision.report)}
         area="TRAINING"
         revision={revision}
         leer={() => api.evidenciaDeRevisionDeEntrenamiento(token, revision.reviewId)}
