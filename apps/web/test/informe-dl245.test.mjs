@@ -5,8 +5,10 @@
  *   «no guardó evidencia seleccionada» (el informe es la evidencia);
  * - D245-02: en la figura del armado, el selector de medidas ofrece solo lo medido (sin la edad) y distingue las que se
  *   llaman igual («Pantorrilla · pliegue» y «Pantorrilla · perímetro»);
- * - D245-03: la figura del cuerpo sale con el sexo declarado o, si no, con el de las ecuaciones de la toma (en «Tomas» y
- *   en las salidas del informe), no de hombre para una mujer.
+ * - D245-03: la figura del cuerpo sale con el sexo declarado o, si no contestó, con el de las ecuaciones de la toma (en
+ *   «Tomas» y en las salidas del informe), no de hombre para una mujer;
+ * - D245-04: al empezar el informe, primero el enfoque, después los sugeridos con datos (sin repetir) y, al final y
+ *   apagados, los que no tienen datos en el período.
  *
  * Uso: npm run test -w @be/web (después de construir @be/domain).
  */
@@ -29,6 +31,8 @@ register('data:text/javascript,' + encodeURIComponent(gancho), import.meta.url);
 const R = await import('../src/app/pro/advisees/informe/armado-reglas.ts');
 const d = await import('@be/domain');
 const FIGURA = await import('../src/app/pro/advisees/anthropometry/figura-del-sexo.ts');
+const S = await import('../src/app/pro/advisees/seguimiento/selector-de-graficos-reglas.ts');
+const { REGISTRO_DE_GRAFICOS } = await import('../src/app/pro/advisees/graficos/registros.ts');
 const leer = (ruta) => readFileSync(new URL(`../src/${ruta}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const sinComentarios = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 
@@ -121,8 +125,70 @@ test('D245-03 · la figura del cuerpo: la del sexo declarado; sin contestar, la 
   assert.equal(d.InformeParaLasSalidasSchema.shape.figure.safeParse('FEMENINO').success, false);
 });
 
+test('D245-04 · al empezar el informe: el enfoque, los sugeridos con datos sin repetir, lo agregado y, al final y apagados, los que no tienen datos', () => {
+  const op = (clave) => ({ clave, graph: { kind: 'SUGGESTED', chartId: clave, exercise: null, bodyMetric: null }, titulo: clave, detalle: 'de Nutrición' });
+  const conDatos = (o) => !['nutricion.macros-por-kilo', 'cruce.energia-y-peso'].includes(o.clave);
+  const enfoque = [op('nutricion.energia-por-dia'), op('cruce.energia-y-peso')];
+  const sugeridos = [op('nutricion.energia-por-dia'), op('nutricion.macros-por-kilo'), op('nutricion.macros-en-paneles'), op('antropometria.perfil-por-sitio')];
+  const agregados = [op('nutricion.macros-por-kilo')];
+  const c = S.candidatosParaEmpezar(enfoque, sugeridos, agregados, conDatos);
+  assert.deepEqual(
+    c.map((x) => [x.clave, x.origen, x.conDatos]),
+    [
+      // El enfoque primero, en su orden, aunque uno no tenga datos (lo eligió el profesional).
+      ['nutricion.energia-por-dia', 'ENFOQUE', true],
+      ['cruce.energia-y-peso', 'ENFOQUE', false],
+      // Los sugeridos con datos, sin repetir el del enfoque.
+      ['nutricion.macros-en-paneles', 'SUGERIDO', true],
+      ['antropometria.perfil-por-sitio', 'SUGERIDO', true],
+      // Lo que sumó a mano, aunque sea un sugerido sin datos: no se apaga.
+      ['nutricion.macros-por-kilo', 'AGREGADO', false],
+    ],
+  );
+  assert.deepEqual(c.filter(S.vaApagado), [], 'lo agregado a mano y lo del enfoque nunca van apagados');
+  // Sin enfoque ni agregados: los sugeridos sin datos van al final, apagados.
+  const solos = S.candidatosParaEmpezar([], sugeridos, [], conDatos);
+  assert.deepEqual(solos.map((x) => x.clave), ['nutricion.energia-por-dia', 'nutricion.macros-en-paneles', 'antropometria.perfil-por-sitio', 'nutricion.macros-por-kilo']);
+  assert.deepEqual(solos.filter(S.vaApagado).map((x) => x.clave), ['nutricion.macros-por-kilo']);
+
+  // Si tiene datos: de lo que ya se leyó, sin lecturas nuevas. Lo que falta no es cero: sin lectura, sin datos.
+  const leido = (x = {}) => S.datosDelPeriodo({ coberturaNutricional: null, ejercicios: null, antropometria: null, registroDiario: null, ...x });
+  const nada = leido();
+  assert.deepEqual([nada.comidas, nada.sesiones, nada.medidas.size, nada.registroDiario.size], [false, false, 0, 0]);
+  const p = leido({
+    coberturaNutricional: { records: 9 },
+    ejercicios: [{ sessions: 0 }],
+    antropometria: [{ metricCode: 'perimetro-cintura', observations: 1 }, { metricCode: 'peso', observations: 0 }],
+    registroDiario: { estado: 'COMPARTIDO', dias: { pasos: 3, peso: 0, sueno: 0 }, desde: null },
+  });
+  assert.deepEqual([p.comidas, p.sesiones, [...p.medidas], [...p.registroDiario]], [true, false, ['perimetro-cintura'], ['steps']]);
+  const sug = (chartId, bodyMetric = null) => ({ kind: 'SUGGESTED', chartId, exercise: null, bodyMetric });
+  const hay = (g, datos = p) => S.conDatosEnElPeriodo(g, datos, REGISTRO_DE_GRAFICOS);
+  assert.equal(hay(sug('nutricion.energia-por-dia')), true);
+  assert.equal(hay(sug('nutricion.energia-por-dia'), leido({ coberturaNutricional: { records: 0 } })), false, 'sin comidas registradas');
+  assert.equal(hay(sug('cruce.energia-y-peso')), false, 'comidas sin peso en el período: no hay qué cruzar');
+  assert.equal(hay(sug('antropometria.perfil-por-sitio')), true, 'sin series: por el área (alguna medida en el período)');
+  assert.equal(hay(sug('antropometria.perfil-por-sitio'), leido({ coberturaNutricional: { records: 9 } })), false);
+  assert.equal(hay(sug('cruce.dos-etapas')), true, 'las dos etapas comparan lo registrado: las comidas alcanzan');
+  assert.equal(hay(sug('cruce.dos-etapas'), nada), false, 'sin comidas ni sesiones, no hay qué comparar');
+  assert.equal(hay(sug('nutricion.algo-que-este-website-no-conoce'), nada), true, 'uno que este website no conoce no se apaga: ante la duda, se ofrece');
+  const armado = (ids) => ({ kind: 'CUSTOM', title: 'x', series: ids.map((metricId) => ({ metricId, exerciseKey: null, setIndex: null, unit: null })), mode: 'PANELS' });
+  assert.equal(hay(armado(['registro-diario.pasos'])), true);
+  assert.equal(hay(armado(['registro-diario.sueno'])), false);
+  assert.equal(hay(armado(['antropometria.perimetro-cintura', 'antropometria.peso'])), true, 'una serie del área alcanza');
+
+  // En la pantalla: los sugeridos siempre (también con un enfoque), CA-01 intacto y el apagado sin «Ver con sus datos».
+  const ARMADO = sinComentarios(leer('app/pro/advisees/informe/armado-del-informe.tsx'));
+  assert.match(ARMADO, /const sugeridos = useMemo\(\(\) => \(disponibles\.cargando \? \[\] : sugeridosDelArea\(contexto, REGISTRO_DE_GRAFICOS, area\)\), \[disponibles\.cargando, contexto, area\]\);/);
+  assert.match(ARMADO, /candidatosParaEmpezar\(delEnfoque, sugeridos, otros, \(o\) => conDatosEnElPeriodo\(o\.graph, datos, REGISTRO_DE_GRAFICOS\)\)/);
+  assert.match(ARMADO, /const \[elegidos, setElegidos\] = useState<ReadonlySet<string>>\(new Set\(\)\);/, 'CA-01: nada viene marcado');
+  assert.match(ARMADO, /disabled=\{apagado\}/);
+  assert.match(ARMADO, /\{c\.conDatos \? null : <span className="informe__sin-datos">Sin datos en este período<\/span>\}/);
+  assert.match(ARMADO, /\{apagado \? null : \(\s*<button/);
+});
+
 test('DL-245 · los textos nuevos no califican: sin «cumplimiento», «adherencia» ni «volumen»', () => {
-  for (const ruta of ['app/pro/advisees/interpretacion-de-la-revision.tsx', 'app/pro/advisees/informe/armado-reglas.ts']) {
+  for (const ruta of ['app/pro/advisees/interpretacion-de-la-revision.tsx', 'app/pro/advisees/informe/armado-reglas.ts', 'app/pro/advisees/seguimiento/selector-de-graficos-reglas.ts']) {
     assert.doesNotMatch(leer(ruta), /cumplimiento|adherencia|volumen/i, ruta);
   }
 });

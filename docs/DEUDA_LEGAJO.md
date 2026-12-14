@@ -11747,8 +11747,8 @@ registrada.
 
 **Prioridad:** alta (pedido de Elián del 2026-12-14: «en la revisión y en los gráficos dejemos todo ultra bien y estético
 y profesional») · DL-236 (el informe) · RR-21 (WP-RESUMEN-Y-REVISIONES) · DL-208 (el sexo para los cálculos) ·
-**Estado:** programada en `informe/arreglos-y-sugeridos` (PR 413) y `informe/figura-segun-el-sexo`, sin integrar · a
-ratificar por Dirección.
+**Estado:** programada en `informe/arreglos-y-sugeridos` (PR 413), `informe/figura-segun-el-sexo` (PR 414) y
+`informe/sugeridos-con-datos`, sin integrar · a ratificar por Dirección.
 
 **Qué pasó.** Con la muestra del tutor (Carolina R., Lic. Julieta Arce), la revisión registrada con informe mostraba los
 hallazgos pegados: el título de cada uno seguido de su explicación, sin punto ni renglón, y debajo «Esta revisión no
@@ -11756,7 +11756,9 @@ guardó evidencia seleccionada.», justo bajo «Presentar», «Armar el recap» 
 selector de medidas ofrecía «Edad al momento de la toma» como si fuera una medida, y dos «Pantorrilla» (el pliegue y el
 perímetro) que no se distinguían. Y la figura del cuerpo salía de hombre para Carolina: en «Tomas» (con «Ecuaciones de:
 Mujeres» justo arriba), en la presentación y en el PDF. Carolina no declaró su sexo en la app (DL-208), y sin eso la figura
-caía en la última elegida en el navegador o en la de la lámina, que es la de hombre.
+caía en la última elegida en el navegador o en la de la lámina, que es la de hombre. Al empezar el informe, con un enfoque
+elegido para la persona solo aparecían los gráficos del enfoque, y sin enfoque los sugeridos salían todos iguales, tuvieran
+o no datos en el período.
 
 **Lo programado.**
 - **Los hallazgos, uno por renglón.** La interpretación de una revisión con informe es el texto que arma
@@ -11785,6 +11787,14 @@ caía en la última elegida en el navegador o en la de la lámina, que es la de 
   activo); sin contestar, el de las ecuaciones de esas tomas; con «Prefiero no decirlo», `null`. Es opcional y la app de la persona (API-INF-07) no la recibe, como la
   instantánea (DL-240): la APK no cambia. El armado del informe no dibuja la figura (muestra la tabla de las medidas), así
   que ahí no había nada que cambiar.
+- **Los gráficos para empezar el informe** (cambia el orden de RF-INF-02, sin cambiar CA-01): primero los del enfoque
+  elegido para la persona, en su orden, tengan o no datos (los eligió el profesional: los que no tienen lo dicen y no se
+  mueven); después los sugeridos del área **con datos en el período**, sin repetir los del enfoque (también cuando hay un
+  enfoque); después los que se sumaron con «Agregar otros gráficos»; y al final, **apagados**, los sugeridos sin datos,
+  con «Sin datos en este período»: no se marcan ni se miran con «Ver con sus datos». Nada viene marcado (CA-01). Si un
+  gráfico tiene datos sale de lo que la pantalla ya leyó (`useDisponibles`), sin una lectura por gráfico: comidas
+  registradas, sesiones registradas, medidas con observaciones y días del registro diario. Lo indicado (el plan) no cuenta
+  como dato de la persona; un cruce pide datos en cada área que cruza; uno que el website no conoce no se apaga.
 
 **Trazabilidad.** Dominio: `hallazgosDeLaInterpretacion` (`packages/domain/src/informe-de-revision.ts`), con su prueba en
 `informe-de-revision.test.ts`. Web: `interpretacion-de-la-revision.tsx`, `evidencia-registrada.tsx` (`conInforme`),
@@ -11794,7 +11804,8 @@ pruebas D245-01 y D245-02 en `apps/web/test/informe-dl245.test.mjs`. La figura: 
 `InformeParaLasSalidasSchema` y en `docs/api/openapi.json`, `apps/api/src/informe/lectura-del-informe.ts`
 (`figuraDeLasTomas`), `figuraDeLaTomaAbierta` (`anthropometry/figura-del-sexo.ts`), `SiluetaDeLasTomas`
 (`figuraDeLaToma`), «Tomas» (`evaluaciones.tsx`) y `FiguraDelHallazgo` en las salidas; la prueba D245-03, y las de RR-30
-y DL-208 con el orden nuevo.
+y DL-208 con el orden nuevo. Los sugeridos: `datosDelPeriodo`, `conDatosEnElPeriodo`, `candidatosParaEmpezar` y
+`vaApagado` (`seguimiento/selector-de-graficos-reglas.ts`), «Empezar» en el armado y `informe.css`; la prueba D245-04.
 
 **A ratificar por Dirección.**
 1. Leer los hallazgos desde la interpretación guardada, y mostrarla tal cual cuando no se puede leer sin dudas.
@@ -11802,3 +11813,5 @@ y DL-208 con el orden nuevo.
 3. Los nombres «· pliegue», «· perímetro» y «· diámetro» solo cuando el nombre corto se repite.
 4. Para Elián: la figura que arranca con el sexo de las ecuaciones de la toma cuando la persona no contestó el suyo (cambia
    RR-D1 solo en ese caso; «Prefiero no decirlo» queda como estaba), y `figure` en API-INF-05 y 06.
+5. El orden de «Empezar» (el enfoque, los sugeridos con datos, lo agregado y los sin datos apagados), y que los sugeridos
+   aparezcan también con un enfoque elegido.
