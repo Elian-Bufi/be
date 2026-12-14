@@ -15,7 +15,7 @@
   background: var(--superficie);
   border: 1px solid var(--borde);
   border-radius: 16px;
-  box-shadow: 0 12px 32px color-mix(in srgb, var(--texto, #0b1b33) 8%, transparent);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--texto) 8%, transparent);
 }
 .aviso-de-la-salida__titulo {
   margin: 0;
