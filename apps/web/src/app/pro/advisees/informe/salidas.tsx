@@ -14,11 +14,11 @@
  * lado), bajadas con la sesión (`fotos-del-informe.tsx`); en el recap no (DL-237, regla 3).
  */
 import { Enlace } from '../../../../components/enlace';
-import { claveDelGraficoDelInforme, nombreCortoDeMetrica, todasLasPaginas, type EvidenciaLeida, type HallazgoLeido, type InformeParaLasSalidas } from '@be/domain';
+import { claveDelGraficoDelInforme, todasLasPaginas, type EvidenciaLeida, type HallazgoLeido, type InformeParaLasSalidas } from '@be/domain';
 import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BloqueDeEstado, Cargando } from '../../../../components/estados';
+import { Cargando } from '../../../../components/estados';
 import { api, type Resultado } from '../../../../lib/api';
 import { useNombres } from '../../../../lib/nombres-ocultos';
 import isotipo from '../../../../marca/isotipo-96.png';
@@ -30,7 +30,6 @@ import { ProveedorDeUnGrafico } from '../seguimiento/contexto';
 import { GraficoDeAnalizarAdjunto, tituloDelGraficoDeAnalizar } from '../seguimiento/grafico-de-analizar-adjunto';
 import {
   diapositivas,
-  diferencia,
   direccionDeLaMedida,
   fechaCorta,
   fechaEnLaZona,
@@ -48,11 +47,14 @@ import {
   TEXTO_DEL_RESULTADO,
   textoDeLaSenal,
   tituloDeLaPortada,
-  valorConUnidad,
 } from './salidas-reglas';
 import { GraficoDeLaInstantanea, type VarianteDeLaInstantanea } from './instantanea';
 import { graficoDeLaInstantanea } from './instantanea-reglas';
 import { FotosDelHallazgo, ProveedorDeFotosDelInforme } from './fotos-del-informe';
+import { MedidasDeLaFigura } from './medidas-de-la-figura';
+import { AvisoDeLaSalida, LimiteDeLaSalida } from './aviso-de-la-salida';
+import { areaDeLaDireccion, motivoDelAviso, vueltaDeLaSalida, type MotivoDelAviso } from './aviso-de-la-salida-reglas';
+import { medidasEnLaSalida } from './medidas-de-la-figura-reglas';
 import './salidas.css';
 
 const Recap = dynamic(() => import('./recap').then((m) => m.Recap), { ssr: false, loading: () => <Cargando forma="tarjeta" que="el recap" /> });
@@ -65,13 +67,15 @@ export interface Lectura {
   readonly sesionPerdida: (r: Resultado<unknown>) => boolean;
 }
 
-type Estado = { tipo: 'cargando' } | { tipo: 'no-disponible' } | { tipo: 'error'; reintentar: () => void } | { tipo: 'listo'; lectura: Lectura };
+type Estado = { tipo: 'cargando' } | { tipo: 'fallo'; motivo: MotivoDelAviso } | { tipo: 'listo'; lectura: Lectura };
 
 export function SalidasDelInforme() {
   const parametros = useSearchParams();
   const id = parametros.get('id') ?? '';
   const reviewId = parametros.get('review') ?? '';
   const salida = salidaDeLaDireccion(parametros.get('salida'));
+  // DL-245: sin el informe leído, el área para volver a la revisión la trae la dirección (si no, se vuelve a la ficha).
+  const vuelta = vueltaDeLaSalida(id, areaDeLaDireccion(parametros.get('area')));
   const { token, sesionPerdida, yo } = useEspacioProfesional(`/pro/advisees/report?id=${encodeURIComponent(id)}&review=${encodeURIComponent(reviewId)}&salida=${salida}`);
   const { delAsesorado } = useNombres();
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
@@ -83,7 +87,7 @@ export function SalidasDelInforme() {
     // Revisión del PR 397: el recap no lleva fotos (DL-237, regla 3), así que su lectura no las pide.
     const [r, vinculos] = await Promise.all([api.informeParaLasSalidas(token, reviewId, { sinFotos: salida === 'recap' }), todasLasPaginas((f) => api.consultarVinculos(token, { cursor: f.cursor }))]);
     if (sesionPerdida(r) || sesionPerdida(vinculos)) return;
-    if (!r.ok) return setEstado(r.tipo === 'API' && r.codigo === 'RESOURCE_NOT_FOUND' ? { tipo: 'no-disponible' } : { tipo: 'error', reintentar: () => void leer() });
+    if (!r.ok) return setEstado({ tipo: 'fallo', motivo: motivoDelAviso(r) });
     const vinculo = vinculos.ok ? vinculos.datos.data.find((v) => v.advisee.identityId === r.datos.data.adviseeId) : undefined;
     setEstado({ tipo: 'listo', lectura: { informe: r.datos.data, nombre: vinculo ? delAsesorado(vinculo.advisee) : 'la persona', token, sesionPerdida } });
   }, [token, yo.tipo, reviewId, salida, sesionPerdida, delAsesorado]);
@@ -94,25 +98,24 @@ export function SalidasDelInforme() {
   const releer = useCallback(() => void leer(true), [leer]);
 
   if (estado.tipo === 'cargando') return <Cargando forma="tarjeta" que="el informe" />;
-  if (estado.tipo === 'no-disponible')
-    return (
-      <BloqueDeEstado tipo="info" icono="aviso">
-        Este informe no está disponible. Puede que la revisión no tenga informe o que ya no tengas acceso a esta persona.
-      </BloqueDeEstado>
-    );
-  if (estado.tipo === 'error')
-    return (
-      <BloqueDeEstado tipo="error" icono="aviso" onReintentar={estado.reintentar} textoDelBoton="Reintentar" rol="alert">
-        No se pudo leer el informe.
-      </BloqueDeEstado>
-    );
+  // DL-245: si no se puede abrir, un aviso en el medio de la pantalla con el camino de vuelta, nunca una línea suelta.
+  if (estado.tipo === 'fallo') return <AvisoDeLaSalida motivo={estado.motivo} vuelta={vuelta} onReintentar={() => void leer()} />;
   const l = estado.lectura;
   const volver = `/pro/advisees/${l.informe.area === 'NUTRITION' ? 'nutrition' : 'training'}?id=${encodeURIComponent(l.informe.adviseeId)}`;
-  if (salida === 'recap') return <Recap lectura={l} volver={volver} />;
+  // Si algo falla al dibujar la salida, el mismo aviso: la página nunca queda en blanco.
+  const vueltaLeida = { href: `${volver}&vista=revisiones`, texto: 'Volver a la revisión' };
+  if (salida === 'recap')
+    return (
+      <LimiteDeLaSalida vuelta={vueltaLeida}>
+        <Recap lectura={l} volver={volver} />
+      </LimiteDeLaSalida>
+    );
   return (
-    <ProveedorDeFotosDelInforme token={l.token} informe={l.informe} releer={releer}>
-      {salida === 'pdf' ? <InformeEnPdf lectura={l} volver={volver} /> : <Presentacion lectura={l} volver={volver} />}
-    </ProveedorDeFotosDelInforme>
+    <LimiteDeLaSalida vuelta={vueltaLeida}>
+      <ProveedorDeFotosDelInforme token={l.token} informe={l.informe} releer={releer}>
+        {salida === 'pdf' ? <InformeEnPdf lectura={l} volver={volver} /> : <Presentacion lectura={l} volver={volver} />}
+      </ProveedorDeFotosDelInforme>
+    </LimiteDeLaSalida>
   );
 }
 
@@ -200,23 +203,30 @@ function tomasDeLaFigura(e: Extract<EvidenciaLeida, { kind: 'FIGURE' }>): { ulti
 }
 
 /** La figura de un hallazgo (RF-INF-07): la silueta con las medidas elegidas. */
-export function FiguraDelHallazgo({ lectura, hallazgo, conTabla }: { lectura: Lectura; hallazgo: HallazgoLeido; conTabla: boolean }) {
+/**
+ * La figura de un hallazgo: la silueta de las dos tomas y, al lado, sus medidas con el cambio (DL-245): en el PDF, la tabla
+ * (`conTabla`); en la presentación, la lista (`conLista`). En el recap, la silueta sola.
+ */
+export function FiguraDelHallazgo({ lectura, hallazgo, conTabla, conLista = false }: { lectura: Lectura; hallazgo: HallazgoLeido; conTabla: boolean; conLista?: boolean }) {
   const e = hallazgo.evidence;
   if (e.kind !== 'FIGURE') return null;
   if (e.currentTake.availability !== 'AVAILABLE' || e.comparedTake.availability !== 'AVAILABLE') return <NoDisponible que="La figura de las tomas" />;
   const { ultima, anterior } = tomasDeLaFigura(e);
   const href = hrefDeAntropometriaDesdeUnArea(lectura.informe.adviseeId, (x) => x);
   return (
-    <div className="salida__figura" data-figura>
+    <div className="salida__figura" data-figura data-con-medidas={conTabla ? 'tabla' : conLista ? 'lista' : undefined}>
       {/* DL-245: la figura que trae el informe (el sexo declarado o el de las ecuaciones de las tomas): acá no está el perfil. */}
       <SiluetaDeLasTomas ultima={ultima} anterior={anterior} href={href} conLaLamina={false} figuraDeLaToma={lectura.informe.figure ?? null} />
-      {conTabla ? <TablaDeCambios lectura={lectura} evidencia={e} /> : null}
+      {conTabla ? <TablaDeCambios lectura={lectura} evidencia={e} senales={hallazgo.signals} /> : conLista ? <MedidasDeLaFigura evidencia={e} senales={hallazgo.signals} /> : null}
     </div>
   );
 }
 
-/** La tabla de cambios de la figura (el PDF): la medida, las dos tomas, el cambio con su signo y, si se sabe, su dirección. */
-function TablaDeCambios({ lectura, evidencia: e }: { lectura: Lectura; evidencia: Extract<EvidenciaLeida, { kind: 'FIGURE' }> }) {
+/**
+ * La tabla de cambios de la figura (el PDF): la medida, las dos tomas, el cambio con su signo («sin cambio» si da cero) y, si
+ * se sabe, su dirección. Las filas, con las mismas reglas que la lista de la presentación (`medidasEnLaSalida`, DL-245).
+ */
+function TablaDeCambios({ lectura, evidencia: e, senales }: { lectura: Lectura; evidencia: Extract<EvidenciaLeida, { kind: 'FIGURE' }>; senales: HallazgoLeido['signals'] }) {
   return (
     <table className="salida__tabla">
       <caption className="visualmente-oculto">Los cambios entre las dos tomas</caption>
@@ -229,16 +239,15 @@ function TablaDeCambios({ lectura, evidencia: e }: { lectura: Lectura; evidencia
         </tr>
       </thead>
       <tbody>
-        {e.measures.map((m) => {
-          const d = diferencia(m.current, m.compared);
-          const direccion = direccionDeLaMedida(lectura.informe.progress, m.key, e.currentTake.takeId, e.comparedTake.takeId);
+        {medidasEnLaSalida(e, senales).map((m) => {
+          const direccion = direccionDeLaMedida(lectura.informe.progress, m.clave, e.currentTake.takeId, e.comparedTake.takeId);
           const palabras = direccion ? TEXTO_DE_LA_DIRECCION[direccion] : null;
           return (
-            <tr key={m.key}>
-              <th scope="row">{nombreCortoDeMetrica(m.key)}</th>
-              <td>{valorConUnidad(m.compared)}</td>
-              <td>{valorConUnidad(m.current)}</td>
-              <td data-direccion={direccion ?? 'sin-dato'}>{[d, palabras].filter(Boolean).join(' · ') || '—'}</td>
+            <tr key={m.clave}>
+              <th scope="row">{m.nombre}</th>
+              <td>{m.antes}</td>
+              <td>{m.ahora}</td>
+              <td data-direccion={direccion ?? 'sin-dato'}>{[m.cambio, m.sinCambio ? null : palabras].filter(Boolean).join(' · ')}</td>
             </tr>
           );
         })}
@@ -443,7 +452,7 @@ function DiapositivaDelHallazgo({ lectura, hallazgo: h, total, actual, totalDeDi
       <h2 className="hallazgo__titulo">{h.title}</h2>
       <div className="hallazgo__cuerpo" data-evidencia={h.evidence.kind}>
         <div className="hallazgo__evidencia">
-          {h.evidence.kind === 'CHARTS' ? <GraficosDelHallazgo lectura={lectura} hallazgo={h} /> : h.evidence.kind === 'FIGURE' ? <FiguraDelHallazgo lectura={lectura} hallazgo={h} conTabla={false} /> : <FotosDelHallazgo hallazgo={h} />}
+          {h.evidence.kind === 'CHARTS' ? <GraficosDelHallazgo lectura={lectura} hallazgo={h} /> : h.evidence.kind === 'FIGURE' ? <FiguraDelHallazgo lectura={lectura} hallazgo={h} conTabla={false} conLista /> : <FotosDelHallazgo hallazgo={h} />}
         </div>
         <div className="hallazgo__texto">
           {h.signals.length > 0 ? (

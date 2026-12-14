@@ -12,12 +12,12 @@ const ENLACES: readonly { readonly salida: Salida; readonly texto: string }[] = 
   { salida: 'pdf', texto: 'Descargar PDF' },
 ];
 
-export function EnlacesALasSalidas({ asesoradoId, reviewId, version }: { asesoradoId: string; reviewId: string; version: number }) {
+export function EnlacesALasSalidas({ asesoradoId, reviewId, version, area }: { asesoradoId: string; reviewId: string; version: number; area: 'nutrition' | 'training' }) {
   return (
     <p className="acciones acciones--izquierda" data-salidas-del-informe>
       <span className="nota">Informe{version > 1 ? `, versión ${version}` : ''}:</span>
       {ENLACES.map((e) => (
-        <a key={e.salida} className="boton boton--secundario boton--compacto" href={hrefDeLaSalida(e.salida, asesoradoId, reviewId)} target="_blank" rel="noopener" data-abrir-salida={e.salida}>
+        <a key={e.salida} className="boton boton--secundario boton--compacto" href={hrefDeLaSalida(e.salida, asesoradoId, reviewId, area)} target="_blank" rel="noopener" data-abrir-salida={e.salida}>
           {e.texto}
         </a>
       ))}

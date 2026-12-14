@@ -11747,8 +11747,9 @@ registrada.
 
 **Prioridad:** alta (pedido de Elián del 2026-12-14: «en la revisión y en los gráficos dejemos todo ultra bien y estético
 y profesional») · DL-236 (el informe) · RR-21 (WP-RESUMEN-Y-REVISIONES) · DL-208 (el sexo para los cálculos) ·
-**Estado:** programada en `informe/arreglos-y-sugeridos` (PR 413), `informe/figura-segun-el-sexo` (PR 414) y
-`informe/sugeridos-con-datos`, sin integrar · a ratificar por Dirección.
+**Estado:** programada en `informe/arreglos-y-sugeridos` (PR 413, integrado), `informe/figura-segun-el-sexo` (PR 414),
+`informe/sugeridos-con-datos` (PR 415), `informe/figura-en-las-salidas` (PR 418) e `informe/salidas-sin-leer`, sin
+integrar · a ratificar por Dirección.
 
 **Qué pasó.** Con la muestra del tutor (Carolina R., Lic. Julieta Arce), la revisión registrada con informe mostraba los
 hallazgos pegados: el título de cada uno seguido de su explicación, sin punto ni renglón, y debajo «Esta revisión no
@@ -11758,7 +11759,9 @@ perímetro) que no se distinguían. Y la figura del cuerpo salía de hombre para
 Mujeres» justo arriba), en la presentación y en el PDF. Carolina no declaró su sexo en la app (DL-208), y sin eso la figura
 caía en la última elegida en el navegador o en la de la lámina, que es la de hombre. Al empezar el informe, con un enfoque
 elegido para la persona solo aparecían los gráficos del enfoque, y sin enfoque los sugeridos salían todos iguales, tuvieran
-o no datos en el período.
+o no datos en el período. En la presentación, la tarjeta de la figura ocupaba dos tercios del ancho y la silueta, la mitad:
+la derecha quedaba vacía, y la silueta mostraba un solo tren y una familia (de las cuatro medidas elegidas, solo la
+cintura). Y un cambio en cero decía «0 cm».
 
 **Lo programado.**
 - **Los hallazgos, uno por renglón.** La interpretación de una revisión con informe es el texto que arma
@@ -11798,6 +11801,23 @@ o no datos en el período.
   «Ver con sus datos» y «Hacer la revisión sin informe» son botones secundarios, no texto con apariencia de enlace (regla
   de Elián del 14/12), y un nombre que ya termina en punto no lleva otro («los datos de Valeria Q.», no «Q..»; lo mismo en
   el anuncio de una señal cuyo nombre termina en punto): `conPuntoFinal`.
+- **La figura en las salidas, con sus medidas.** En la presentación, a la derecha de la silueta, la lista de las medidas
+  que eligió el profesional, en su orden: el nombre (con la letra de la señal puesta sobre esa medida, si la hay), el cambio
+  con su unidad y su signo («−0,2 mm») y, debajo, de la toma comparada a la del hallazgo («19,7 mm → 19,5 mm»). La silueta
+  tiene un ancho fijo y la lista el de su contenido: la tarjeta se ajusta a lo que tiene. En el PDF sigue la tabla, con las
+  mismas filas (`medidasEnLaSalida`): los nombres que se repiten se distinguen como en el armado. Con la lista o la tabla al
+  lado, la silueta muestra el valor solo: el cambio va una vez. Un cambio que da cero (también al redondear) dice
+  **«sin cambio»**, no «0 cm», en las tres salidas; lo que falta en una toma es «—» y unidades distintas, «no comparables».
+  El recap no cambia: su tarjeta ya ocupa el ancho con la silueta, y las medidas van solo si el profesional las incluyó.
+- **Una salida que no se puede abrir lo dice.** Caso real del 14/12: un informe registrado con la instantánea de DL-244
+  (que guarda `indicated`) no se podía leer con un website sin ese cambio (`RESPUESTA_NO_RECONOCIDA`), y la salida
+  mostraba solo «No se pudo leer el informe.» en una línea arriba, con «Reintentar», que ahí no sirve. Con DL-244
+  integrada se lee bien (probado con la fusión local de las dos ramas). Ahora la presentación, el PDF y el recap muestran,
+  en el medio de la pantalla, «No pudimos abrir este informe», por qué y qué hacer: **recargar la página** si no se sabe
+  leer (trae la versión nueva), **reintentar** si falló la conexión o el servicio, y siempre **«Volver a la revisión»**
+  (botones, no enlaces). Si algo falla al dibujar la salida, lo mismo (`LimiteDeLaSalida`): nunca en blanco. Para poder
+  volver sin el informe leído, los enlaces a las salidas llevan el área (`&area=nutrition|training`); sin ella, se
+  vuelve a la ficha. En «Así sale» del armado, «Presentar», «Armar el recap» y «Descargar PDF» pasan a ser botones.
 
 **Trazabilidad.** Dominio: `hallazgosDeLaInterpretacion` (`packages/domain/src/informe-de-revision.ts`), con su prueba en
 `informe-de-revision.test.ts`. Web: `interpretacion-de-la-revision.tsx`, `evidencia-registrada.tsx` (`conInforme`),
@@ -11809,7 +11829,13 @@ pruebas D245-01 y D245-02 en `apps/web/test/informe-dl245.test.mjs`. La figura: 
 (`figuraDeLaToma`), «Tomas» (`evaluaciones.tsx`) y `FiguraDelHallazgo` en las salidas; la prueba D245-03, y las de RR-30
 y DL-208 con el orden nuevo. Los sugeridos: `datosDelPeriodo`, `conDatosEnElPeriodo`, `candidatosParaEmpezar` y
 `vaApagado` (`seguimiento/selector-de-graficos-reglas.ts`), «Empezar» en el armado y `informe.css`; la prueba D245-04. Los
-botones y el punto final: `conPuntoFinal` (`informe/armado-reglas.ts`); la prueba D245-05.
+botones y el punto final: `conPuntoFinal` (`informe/armado-reglas.ts`); la prueba D245-05. La figura en las salidas:
+`medidasEnLaSalida` (`informe/medidas-de-la-figura-reglas.ts`), `MedidasDeLaFigura` y su hoja
+(`informe/medidas-de-la-figura.tsx` y `.css`), `FiguraDelHallazgo` (`conLista`) y `TablaDeCambios` en `salidas.tsx`,
+`diferencia` y `SIN_CAMBIO` (`salidas-reglas.ts`); la prueba D245-06. El aviso: `motivoDelAviso`, `AVISO_DE_LA_SALIDA`,
+`areaDeLaDireccion` y `vueltaDeLaSalida` (`informe/aviso-de-la-salida-reglas.ts`), `AvisoDeLaSalida` y
+`LimiteDeLaSalida` (`informe/aviso-de-la-salida.tsx` y `.css`), `SalidasDelInforme` en `salidas.tsx`, `hrefDeLaSalida`
+con el área, `EnlacesALasSalidas` y las revisiones de Nutrición y Entrenamiento; la prueba D245-07 e IS-04.
 
 **A ratificar por Dirección.**
 1. Leer los hallazgos desde la interpretación guardada, y mostrarla tal cual cuando no se puede leer sin dudas.
@@ -11819,6 +11845,10 @@ botones y el punto final: `conPuntoFinal` (`informe/armado-reglas.ts`); la prueb
    RR-D1 solo en ese caso; «Prefiero no decirlo» queda como estaba), y `figure` en API-INF-05 y 06.
 5. El orden de «Empezar» (el enfoque, los sugeridos con datos, lo agregado y los sin datos apagados), y que los sugeridos
    aparezcan también con un enfoque elegido.
+6. «Sin cambio» en lugar de «0 cm» en las salidas del informe, y la silueta sin el cambio cuando la lista o la tabla
+   están al lado. La lámina y la silueta de los resúmenes siguen diciendo «0 cm»: no son de la revisión (queda para
+   después del 18).
+7. El aviso de una salida que no se puede abrir y el área en la dirección de las salidas.
 
 ---
 
