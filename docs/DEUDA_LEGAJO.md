@@ -12009,3 +12009,44 @@ de abajo.
 
 **Pruebas.** TEST-CMP-048 (el pie fijo, las capas, el botón de las fotos y el rótulo único), TEST-HA-045 actualizada y la
 de la tarjeta de Inicio en `fotos-de-chequeo-en-el-telefono.test.ts`.
+
+---
+
+## DL-247 — La revisión le llega a la persona por fuera de la app: el interruptor `REVISIONES_EN_LA_APP`, apagado
+
+**Prioridad:** alta (decisión de Elián del 2026-12-15, para la defensa del 18/12) · REV-A (DL-134) · DL-220 · DL-236 y
+DL-237 (el informe en la app) · DL-245 · RF-INF-18 · **Estado:** programada en `app/revisiones-fuera-de-la-app`, sin
+integrar · **Vuelve:** después del 18/12, cuando la revisión en la app llegue bien hecha.
+
+**Qué pasó.** Al lado de la presentación del website, la revisión en la app se veía pobre y con mucho texto. Elián decidió
+que la persona no la vea en la app («revisión también sale de la app, es mucho texto, si aparece que llegue bien»). La
+profesional se la comparte por fuera: le manda el informe en PDF por correo, se la muestra en una reunión, presencial o
+virtual, con la presentación y, si la persona quiere, le pasa las imágenes del recap por WhatsApp. Todo sale de la revisión
+registrada en el website, que ya ofrece las tres salidas.
+
+**Lo programado.**
+- **Un solo interruptor**, `REVISIONES_EN_LA_APP = false`, en `apps/mobile/src/revisiones-en-la-app.ts`. Las pantallas
+  (`pantallas/revisiones.tsx`), el informe y el recap en la app, la API y sus pruebas quedan como están: prenderlo
+  devuelve todo.
+- **Sin entradas:** Nutrición («Plan actual») y Entrenamiento («Plan» e «Historial») no muestran «Ver las revisiones de tu
+  profesional». Inicio, la agenda y los enlaces que abren la app no llevaban a las revisiones.
+- **Novedades:** la de una revisión sigue llegando (la arma la API, que no cambia) y su aviso abre Novedades, como
+  siempre. Se queda ahí, sin llevar a otra pantalla, y su texto suma «Te la comparte por fuera de la app: el informe por
+  correo y la presentación en una reunión.».
+- **Ningún camino roto:** si igual se llega a «Tus revisiones» o a una revisión (al navegar o con «Atrás»), se muestra
+  Inicio (`rutaQueSePuedeMostrar`, en `revisiones-en-la-app.ts`, que App.tsx aplica a cada pantalla).
+- **Website:** al registrar la revisión, el aviso dice para qué es cada salida (el PDF por correo, la presentación en una
+  reunión y las imágenes del recap). La ayuda de la interpretación dice que la persona la recibe en el informe y en la
+  presentación.
+
+**Lo que queda sin cumplir mientras esté apagado.** RF-INF-18 (la persona lee el informe de su revisión en la app) y la
+parte de REV-A que pide que la persona lea sus revisiones completas en la app (08 §6.2). La API las sigue sirviendo
+(API-INF-07 y los GET de las revisiones propias).
+
+**Para prenderlo después del 18.** Rehacer la revisión en la app con la vara de la presentación (menos texto, la figura y
+los gráficos del informe), volver a poner `true`, actualizar `revisiones-en-la-app.test.ts` y las capturas del Manual de la
+persona.
+
+**Pruebas.** `revisiones-en-la-app.test.ts` recorre, con el interruptor apagado, la novedad de una revisión, su aviso, los
+enlaces que abren la app, la navegación y «Atrás», y revisa que toda entrada del código pase por el interruptor; con el
+interruptor prendido, que todo vuelva. `novedades-en-el-telefono.test.ts` cubre el texto de la novedad en los dos estados.

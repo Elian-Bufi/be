@@ -56,6 +56,7 @@ import { useDeshacer } from '../registro-de-comidas';
 import { comidasQueFaltan, correrDias, etiquetaDelRegistro, kcalDelRegistro, miniaturaDelRegistro, tramosDeLaLista } from '../registros-por-dia';
 import { TEXTOS_DE_LA_VUELTA } from '../textos-de-la-vuelta';
 import { Aviso, Boton, COLOR, Dato, EstadoVacio, estilosPorTema, Insignia, Parrafo, Pestanas, Seccion, Segmentos, Superficie, Titulo, TituloSoloEnLaCabecera } from '../ui';
+import { REVISIONES_EN_LA_APP } from '../revisiones-en-la-app';
 import { GuiaDeLaPrimeraVez } from '../guia-en-la-pantalla';
 import { GUIA_DE_NUTRICION_HOY } from '../guias-de-nutricion-e-inicio';
 import { TEXTOS_DE_LAS_BARRITAS, VistaDeLasBarritas } from './barritas-del-dia';
@@ -160,8 +161,8 @@ export function PantallaDePlanActual({ token, salir, ir }: { token: string; sali
     <View>
       <Titulo>{COPY_NUTRICION.planActual}</Titulo>
       <ContenidoDelPlan token={token} salir={salir} ir={ir} />
-      {/* REV-A (DL-134): las revisiones de tu profesional, completas. */}
-      <Boton texto={COPY_REVISIONES_PROPIAS.entrada} tipo="secundario" onPress={() => ir({ nombre: 'revisiones', area: 'NUTRICION' })} />
+      {/* REV-A (DL-134): las revisiones de tu profesional, completas, si se ven en la app (revisiones-en-la-app.ts). */}
+      {REVISIONES_EN_LA_APP ? <Boton texto={COPY_REVISIONES_PROPIAS.entrada} tipo="secundario" onPress={() => ir({ nombre: 'revisiones', area: 'NUTRICION' })} /> : null}
     </View>
   );
 }

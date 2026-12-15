@@ -143,6 +143,7 @@ import {
 import { sePuedeOfrecer, TEXTOS_DEL_REGISTRO_RAPIDO } from '../registro-rapido';
 import { cambiosParaSustituir, ejercicioRealizadoDe, sePuedeSustituir, sustitucionDe, textoDeLaConfirmacion, TEXTOS_DE_LA_SUSTITUCION, type EjercicioNombrado } from '../sustitucion-de-ejercicio';
 import { Aviso, Boton, Campo, COLOR, Dato, Desplegable, EstadoVacio, estilosPorTema, Insignia, Parrafo, Pestanas, Seccion, Segmentos, Subtitulo, Tarjeta, Titulo, TituloSoloEnLaCabecera } from '../ui';
+import { REVISIONES_EN_LA_APP } from '../revisiones-en-la-app';
 import { ContenidoDelHistorial } from './historial';
 import { PlanPorSerie } from './plan-por-serie';
 import { AlLado, aRegistroRapido } from './registro-rapido';
@@ -373,8 +374,9 @@ export function PantallaDeEntrenamiento({ token, identidadId, salir, ir }: { tok
       {/* DL-230: si una sesión se cerró sola a las 12 horas, se dice acá la próxima vez que se la ve. */}
       <AvisoDelTope />
       {contenido}
-      {/* REV-A (DL-134): las revisiones de tu profesional, completas; son historia, así que están aunque no haya plan. */}
-      {vista !== 'HOY' ? <Boton texto={COPY_REVISIONES_PROPIAS.entrada} tipo="secundario" onPress={() => ir({ nombre: 'revisiones', area: 'ENTRENAMIENTO' })} /> : null}
+      {/* REV-A (DL-134): las revisiones de tu profesional, completas; son historia, así que están aunque no haya plan. Solo
+          si se ven en la app (revisiones-en-la-app.ts). */}
+      {REVISIONES_EN_LA_APP && vista !== 'HOY' ? <Boton texto={COPY_REVISIONES_PROPIAS.entrada} tipo="secundario" onPress={() => ir({ nombre: 'revisiones', area: 'ENTRENAMIENTO' })} /> : null}
     </View>
   );
 }
