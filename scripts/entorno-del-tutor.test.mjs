@@ -23,6 +23,8 @@
  * - TEST-TUT-16 · el plan con recetas del Recetario: la receta de cada opción por la clasificación de la comida, la de
  *   energía más cercana con la porción adaptada (de 0,75 a 1,5), sin repetir y siempre la misma; la energía del día, como
  *   la del plan anterior y la proteína sin caer más del 10 %; lo comido desde su activación va contra esa versión (15/12).
+ * - TEST-TUT-17 · la revisión con informe de Valeria (15/12): cada número sale de lo registrado, pasa el contrato y lo que
+ *   exige registrar, respeta las reglas de los textos, no se repite en el mismo día y se carga solo por la API.
  *
  * Uso: node --test scripts/entorno-del-tutor.test.mjs (con el dominio compilado: `npm run build:domain`).
  */
@@ -536,4 +538,81 @@ test('TEST-TUT-16 · el plan con recetas del Recetario: cada opción, una receta
   assert.doesNotMatch(cargar.slice(cargar.indexOf('async function recetarioEnPlanes'), cargar.indexOf('async function origenDeLaBase')), /cuenta\(|cargar\(h\)|\/registrations/);
   assert.match(cargar, /MAXIMO_DEL_DIA/);
   assert.match(cargar, /pb < pa \* \(1 - CAIDA_MAXIMA_DE_PROTEINA\)/);
+});
+
+test('TEST-TUT-17 · la revisión con informe de Valeria: números de lo registrado, el contrato, las reglas de los textos, una por día y solo por la API (15/12)', async () => {
+  const { armarLaRevisionConInforme, mejoresSeries, mesetaAntesDe, textosDe, yaHayUnaConInforme, PALABRAS_QUE_NO_VAN } = await import('./entorno-del-tutor/informe-de-la-revision.mjs');
+  const BANCA = 'v-banca';
+  const SENTADILLA = 'v-sentadilla';
+  // Las sesiones como las devuelve API-TRN-21: el original, una corregida y una sin completar.
+  const sesion = (fecha, ejercicios, extra = {}) => ({ executionId: `x-${fecha}`, date: fecha, effectiveView: { kind: 'ORIGINAL' }, corrections: [], original: { sessionCondition: 'COMPLETED', exercises: ejercicios }, ...extra });
+  const series = (version, ...cargas) => ({ performedExerciseVersionId: version, sets: [{ setKind: 'WARM_UP', load: { value: 20, unit: 'kg' }, completedRepetitions: 5 }, ...cargas.map(([kg, reps], i) => ({ setIndex: i + 2, load: { value: kg, unit: 'kg' }, completedRepetitions: reps }))] });
+  const meseta = ['2026-05-21', '2026-05-28', '2026-06-04', '2026-06-18', '2026-07-23'].map((f) => sesion(f, [series(BANCA, [41.25, 7], [41.25, 6])]));
+  const ejecuciones = [
+    sesion('2026-05-14', [series(BANCA, [40, 7])]),
+    ...meseta,
+    sesion('2026-08-06', [series(BANCA, [33.75, 7])]),
+    sesion('2026-08-13', [series(BANCA, [43.75, 4])]),
+    sesion('2026-10-01', [series(SENTADILLA, [60, 5])]),
+    // Corregida: vale la corrección (45 × 6), no el original.
+    sesion('2026-12-10', [series(BANCA, [42.5, 6])], { effectiveView: { kind: 'CORRECTED', correctionId: 'c1' }, corrections: [{ correctionId: 'c1', correction: { sessionCondition: 'COMPLETED', exercises: [series(BANCA, [45, 6]), series(SENTADILLA, [65, 4])] } }] }),
+    sesion('2026-12-12', [series(BANCA, [50, 6])], { original: { sessionCondition: 'NOT_COMPLETED', exercises: [series(BANCA, [50, 6])] } }),
+  ];
+  const banca = mejoresSeries(ejecuciones, BANCA);
+  assert.deepEqual(banca.map((s) => [s.fecha, s.carga, s.reps]).slice(-2), [['2026-08-13', 43.75, 4], ['2026-12-10', 45, 6]]);
+  assert.deepEqual(mesetaAntesDe(banca, '2026-08-04'), { desde: '2026-05-21', hasta: '2026-07-23', carga: 41.25, reps: 7, sesiones: 5 });
+  assert.equal(mesetaAntesDe(banca.slice(0, 3), '2026-08-04'), null);
+  const toma = (id, fecha, peso, cintura) => ({ id, fecha, medidas: { peso, 'perimetro-cintura': cintura, 'perimetro-cadera': 97.5 } });
+  const hechos = {
+    hoy: '2026-12-15',
+    periodo: { start: '2026-09-23', end: '2026-12-15', timeZone: 'America/Argentina/Buenos_Aires' },
+    proxima: '2026-12-21',
+    plan: 'Fuerza 4-6',
+    descarga: { desde: '2026-08-04', hasta: '2026-08-10' },
+    banca: { ejercicioId: '00000000-0000-4000-8000-000000000001', series: banca },
+    sentadilla: { ejercicioId: '00000000-0000-4000-8000-000000000002', series: mejoresSeries(ejecuciones, SENTADILLA) },
+    tomas: [toma('00000000-0000-4000-8000-0000000000a1', '2026-09-10', 62.2, 69.5), toma('00000000-0000-4000-8000-0000000000a2', '2026-10-13', 62.1, 69.4), toma('00000000-0000-4000-8000-0000000000a3', '2026-11-17', 62.2, null)],
+  };
+  const { cuerpo } = armarLaRevisionConInforme(hechos);
+  // El contrato de API-TRN-22 y lo que exige registrar (RF-INF-10): sin un solo problema.
+  dominio.RegistrarRevisionDeEntrenamientoRequestSchema.parse(cuerpo);
+  assert.deepEqual(dominio.problemasDelInforme(cuerpo.report, 'REGISTRO', { area: 'TRAINING' }), []);
+  assert.equal(cuerpo.interpretation, '');
+  assert.equal(cuerpo.result, 'MAINTAIN');
+  assert.equal(cuerpo.nextAction.nextReviewAt, '2026-12-21');
+  // Los hallazgos: el gráfico del press con la meseta, la descarga y la última sesión; la sentadilla; la figura.
+  const [h1, h2, h3] = cuerpo.report.findings;
+  assert.deepEqual(cuerpo.report.findings.map((h) => h.evidence.kind), ['CHARTS', 'CHARTS', 'FIGURE']);
+  assert.match(h1.explanation, /Del 21\/5 al 23\/7, tu mejor serie del press de banca quedó en 41,25 kg en 5 sesiones seguidas \(A\)\./);
+  assert.match(h1.explanation, /la primera sesión registrada fue de 43,75 kg × 4, el 13\/8/);
+  assert.match(h1.explanation, /el 10\/12, llegaste a 45 kg × 6 \(C\)/);
+  assert.deepEqual(h1.signals.map((s) => s.label), ['Misma carga', 'Descarga', 'Última sesión']);
+  assert.match(h2.explanation, /de 60 kg × 5 el 1\/10 a 65 kg × 4 el 10\/12/);
+  // Las tomas del período (la de septiembre queda afuera) y el dato faltante dicho como tal, nunca cero.
+  assert.equal(h3.evidence.currentTakeId, hechos.tomas[2].id);
+  assert.equal(h3.evidence.comparedTakeId, hechos.tomas[1].id);
+  assert.match(h3.explanation, /cintura 69,4 cm → sin dato/);
+  assert.doesNotMatch(h3.explanation, /→ 0/);
+  // El recap: frases cortas con los números de los hallazgos, sin fotos ni medidas, con la fuerza y las sesiones de la agenda.
+  assert.deepEqual(cuerpo.report.recap.items.map((x) => x.phrase), ['Press de banca: de 41,25 kg a 45 kg', 'Sentadilla: de 60 kg a 65 kg']);
+  assert.equal(cuerpo.report.recap.includeMeasures, false);
+  assert.deepEqual(cuerpo.report.recap.progress.consistency, { unit: 'SESSIONS' });
+  // Las reglas de los textos.
+  for (const t of textosDe(cuerpo)) assert.doesNotMatch(t, PALABRAS_QUE_NO_VAN);
+  assert.ok(PALABRAS_QUE_NO_VAN.test('el cumplimiento del plan') && PALABRAS_QUE_NO_VAN.test('Adherencia') && PALABRAS_QUE_NO_VAN.test('volumen semanal'));
+  // Sin sesiones del press, no se inventa: falla antes de mandar nada.
+  assert.throws(() => armarLaRevisionConInforme({ ...hechos, banca: { ...hechos.banca, series: [] } }), /press de banca/);
+  // Una por día: «ya» si ese día (en Buenos Aires) ya tiene una con informe; una sin informe no cuenta.
+  const previas = [{ reviewId: 'r1', recordedAt: '2026-12-16T02:30:00Z', report: { version: 1, findings: 3 } }, { reviewId: 'r0', recordedAt: '2026-12-15T12:00:00Z' }];
+  assert.equal(yaHayUnaConInforme(previas, '2026-12-15')?.reviewId, 'r1');
+  assert.equal(yaHayUnaConInforme(previas, '2026-12-16'), null);
+  // El comando: escribe solo por la API (API-TRN-22 con la clave de la persona y el día), y «comprobar» lee API-INF-07.
+  const cargar = fs.readFileSync(path.join(AQUI, 'entorno-del-tutor', 'cargar.mjs'), 'utf8');
+  const comando = cargar.slice(cargar.indexOf('async function revisionConInforme'), cargar.indexOf('async function comprobarRevisionConInforme'));
+  assert.doesNotMatch(comando, /INSERT|UPDATE|\$executeRaw/);
+  assert.match(comando, /pedir\('POST', `\/advisees\/\$\{aseId\}\/training\/reviews`, \{ token, cuerpo, clave: idCliente\(`revision-con-informe\|\$\{clave\}\|\$\{hoy\}`\) \}\)/);
+  assert.match(comando, /'\/review-reports\/availability'/);
+  assert.match(cargar, /`\/me\/reviews\/\$\{ultima\.reviewId\}\/report`/);
+  assert.match(cargar, /diferencias \+= await comprobarRevisionConInforme\(\)/);
+  assert.match(cargar, /comando === 'revision-con-informe'/);
 });
