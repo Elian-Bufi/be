@@ -155,6 +155,8 @@ test('DL-228 · el editor: la opción de receta con su tabla editable, su origen
   assert.equal(C.deLaReceta('Budín de avena', 2, 'BE_RECIPE_BOOK'), 'De la receta «Budín de avena» (v2) · Recetario de BE');
   assert.equal(C.deLaReceta('Budín de avena', 2, null), 'De la receta «Budín de avena» (v2)');
   assert.equal(C.adaptada, 'Adaptada para esta persona');
+  // El plan activo (solo lectura) dice lo mismo que el editor de una opción adaptada; si no, la porción de la receta.
+  assert.match(leer('nutrition/estructura-del-plan.tsx'), /\{PEGADO\}· \{o\.recipe\.adapted \? COPY_RECETA_EN_EL_PLAN\.adaptada : COPY_RECETAS\.porcionDeLaOpcion\}/);
   assert.match(C.laFotoEsDeLaReceta, /Mis recetas/);
   for (const t of [C.sinAdaptar, C.conAdaptacion, C.vuelta('Budín'), C.usarLaNuevaDescarta(3), C.laFotoEsDeLaReceta, C.queHaceVolver(2)]) assert.doesNotMatch(t, /cumplimiento|adherencia|volumen|%/i, t);
 });
