@@ -22,7 +22,7 @@ Un caso de uso cuenta algo que alguien quiere lograr con BE: quién lo empieza, 
 
 Juntos cuentan un circuito. El profesional invita; la persona acepta y autoriza su área; el profesional evalúa, arma y activa un plan; la persona registra desde su teléfono lo que hizo; y el profesional revisa y decide cómo sigue. Cada paso queda en la historia de la persona, en el orden en que pasó y en todas sus áreas: Nutrición, Entrenamiento y Antropometría.
 
-Sobre esa historia trabajan los casos de seguimiento y análisis. Los gráficos ponen las áreas sobre un mismo eje del tiempo, alineadas o superpuestas, para ver qué pasó después de cada cambio del plan y encontrar patrones, sin afirmar causas. La revisión se explica con un informe: el profesional muestra lo que vio en hallazgos, cada uno con su evidencia y sus señales, y se lo comparte a la persona por fuera de la app: el PDF por correo, la presentación en una reunión y el recap por WhatsApp, si lo quiere. Y si la persona cambia de profesional, dos casos le dan continuidad: ella autoriza al nuevo a ver su historia anterior en esa área, y él la consulta en solo lectura.
+Sobre esa historia trabajan los casos de seguimiento y análisis. Los gráficos ponen las áreas sobre un mismo eje del tiempo, alineadas o superpuestas, para ver qué pasó después de cada cambio del plan y encontrar patrones, sin afirmar causas. La revisión se explica con un informe: el profesional muestra lo que vio en hallazgos, cada uno con su evidencia y sus señales, y la persona lo lee en su app. Y si la persona cambia de profesional, dos casos le dan continuidad: ella autoriza al nuevo a ver su historia anterior en esa área, y él la consulta en solo lectura.
 
 > **La idea clave.** Cada caso de uso deja su rastro en la historia de la persona: **lo indicado, lo que pasó y lo que se decidió**, en el tiempo y con su permiso.
 
@@ -42,7 +42,7 @@ Sobre esa historia trabajan los casos de seguimiento y análisis. Los gráficos 
 > - Antropometría5 casos
 > - **P19**Registrar una toma**P20**Ver la evolución antropométrica**E03**Corregir o anular una medición**P39**Sacar y compartir las fotos de chequeo**E14**Comparar las fotos de chequeo
 > - Seguimiento y análisis7 casos
-> - **P23**Ver la cartera y las revisiones pendientes**P24**Ver la ficha, la línea de tiempo y los gráficos**E07**Dejar una nota de coordinación**P31**Ver mi evolución**E12**Armar el informe de la revisión**E13**Corregir el informe registrado**P38**Recibir el informe de la revisión
+> - **P23**Ver la cartera y las revisiones pendientes**P24**Ver la ficha, la línea de tiempo y los gráficos**E07**Dejar una nota de coordinación**P31**Ver mi evolución**E12**Armar el informe de la revisión**E13**Corregir el informe registrado**P38**Ver el informe de la revisión en la app
 > - La historia anterior2 casos
 > - **P34**Autorizar la historia anterior de un área**P35**Consultar la historia anterior de un área
 > - Información, novedades y avisos5 casos
@@ -148,7 +148,7 @@ Inicia 23 casos, casi todos desde la app. Su recorrido es corto a propósito: ac
 > - Antropometría
 > - **P20**Ver la evolución antropométrica**P39**Sacar y compartir las fotos de chequeo
 > - Seguimiento y análisis
-> - **P31**Ver mi evolución**P38**Recibir el informe de la revisión
+> - **P31**Ver mi evolución**P38**Ver el informe de la revisión en la app
 > - La historia anterior
 > - **P34**Autorizar la historia anterior de un área
 > - Información, novedades y avisos
@@ -212,7 +212,7 @@ BE no es un actor: es la frontera de los diagramas. Lo que hace por su cuenta (d
 5. **Arma el plan** (Profesional): UC-P10 y UC-P15. Un borrador que se guarda solo, con la historia a la vista.
 6. **Revisa y activa** (Profesional): UC-P11 y UC-P16. Una versión que no cambia.
 7. **Registra** (Persona): UC-P12 y UC-P17. Lo que comió o entrenó, aparte del plan.
-8. **Compara y decide** (Profesional): UC-P24, UC-P13 y UC-P18. Una revisión válida y la próxima acción, explicada con su informe (UC-E12), que la persona recibe por fuera de la app (UC-P38).
+8. **Compara y decide** (Profesional): UC-P24, UC-P13 y UC-P18. Una revisión válida y la próxima acción, explicada con su informe (UC-E12), que la persona lee en su app (UC-P38).
 
 *Figura 7: El circuito de BE, contado con sus casos de uso.*
 
@@ -404,7 +404,7 @@ Es donde la historia se convierte en una decisión. Cada revisión deja escrito 
 | Elemento | Detalle |
 | --- | --- |
 | Actor principal | Profesional de Nutrición, en el website. |
-| Actores secundarios | La persona, que recibe la novedad en su app y la revisión, con su informe, por fuera de ella (UC-P38). |
+| Actores secundarios | La persona, que recibe la novedad y lee la revisión, con su informe, en «Tus revisiones», en su app (UC-P38). Hoy apagado con un interruptor: el profesional le pasa la revisión a la persona por fuera de la app (PDF por correo, presentación en la consulta y recap por WhatsApp si la persona quiere). DL-247. |
 | Disparador | Se acerca o vence la revisión acordada: la cartera y la ficha la muestran, y el profesional toca «Preparar la revisión de Nutrición» (o «Nueva revisión», en Revisiones). |
 | Precondiciones | · El profesional entró y puede operar Nutrición.<br>· La persona mantiene el vínculo y el permiso del área.<br>· Hay un seguimiento de Nutrición abierto: una versión del plan activada. |
 | Resultado | · Una revisión válida, con su período, la evidencia, la interpretación, uno de los resultados, el fundamento y la próxima acción. Con el informe, la evidencia examinada es lo que el profesional adjuntó y señaló en sus hallazgos, y el informe queda de solo agregar.<br>· Registrarla no cambia nada por sí sola. Al aplicarla, BE crea lo que corresponde y la revisión deja de figurar como pendiente.<br>· Queda en la línea de tiempo, y la persona la ve. |
@@ -423,7 +423,7 @@ Es donde la historia se convierte en una decisión. Cada revisión deja escrito 
 7. **BE**Comprueba que esté completa (UC-I05): cada hallazgo con su evidencia, su título y su explicación, y la decisión entera. La registra con su informe y su instantánea de los gráficos, deriva la evidencia examinada y publica la novedad para la persona.
 8. **Profesional**Aplica lo decidido con el botón que dice lo que hace («Preparar el plan ajustado», «Confirmar que sigue el plan», «Reprogramar la revisión»…), en el momento o después (UC-I06). Con «Registrar y preparar el plan ajustado», este paso va junto con el anterior.
 9. **BE**Crea lo que corresponde al resultado (el borrador sucesor, el objetivo nuevo, la próxima revisión o el cierre) y recién entonces registra el hecho. La revisión deja de figurar como pendiente.
-10. **Profesional**Desde la revisión registrada, «Así sale» abre sus salidas: la presentación para la consulta, el PDF y el recap, con los que se la comparte a la persona (UC-P38).
+10. **Profesional**Desde la revisión registrada, «Así sale» abre sus salidas: la presentación para la consulta, el PDF y el recap. La persona lee el informe en su app (UC-P38). Hoy apagado con un interruptor: el profesional le pasa la revisión a la persona por fuera de la app (PDF por correo, presentación en la consulta y recap por WhatsApp si la persona quiere). DL-247.
 
 **Flujos alternativos**
 
@@ -1204,7 +1204,7 @@ Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha c
 > 1. Abre «Mi evolución»
 > 2. Elige perímetros o pliegues y la zona, y ve cada medida sobre fechas reales, con el cambio respecto de la toma anterior comparable
 > 3. En «Tu historial» ve sus sesiones de los últimos 90 días, serie por serie, con sus correcciones
-> 4. Recibe las revisiones de sus profesionales por fuera de la app, con su informe (UC-P38)
+> 4. En «Tus revisiones» lee las decisiones de sus profesionales y, si una tiene informe, lo abre (UC-P38). Hoy apagado con un interruptor: el profesional le pasa la revisión a la persona por fuera de la app (PDF por correo, presentación en la consulta y recap por WhatsApp si la persona quiere). DL-247.
 >
 > **Resultado.** Su evolución por área, sin diagnósticos, sin causas y sin colores que califiquen.
 >
@@ -1224,7 +1224,7 @@ Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha c
 > 4. Escribe el título y la explicación de cada hallazgo, para la persona; el informe tiene de 1 a 6, que se ordenan arrastrando o con «Subir» y «Bajar»
 > 5. Toca «Siguiente: Decisión» y decide (UC-P13 o UC-P18); el borrador se guarda solo, uno por persona y área, y se retoma al volver
 >
-> **Resultado.** Un informe que, al registrar la revisión, queda de solo agregar, con una instantánea de los gráficos y la fecha de sus datos. Lo adjuntado y señalado es la evidencia examinada. Desde la revisión registrada, «Así sale» abre la presentación para la consulta, el PDF y el recap, con los que se lo comparte a la persona (UC-P38).
+> **Resultado.** Un informe que, al registrar la revisión, queda de solo agregar, con una instantánea de los gráficos y la fecha de sus datos. Lo adjuntado y señalado es la evidencia examinada. Desde la revisión registrada, «Así sale» abre la presentación para la consulta, el PDF y el recap, y la persona lo lee en su app (UC-P38).
 >
 > **Para qué.** La revisión deja de ser una nota que solo entiende el profesional: la persona ve qué se miró, dónde y por qué se decidió lo que se decidió.
 >
@@ -1248,22 +1248,25 @@ Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha c
 >
 > **Requisitos.** RF-INF-13
 
-> **UC-P38 · Recibir el informe de la revisión.** Principal · Persona · App y por fuera de ella
+> **UC-P38 · Ver el informe de la revisión en la app.** Principal · Persona · App
 >
 > **Objetivo.** Entender qué vio su profesional y qué decidieron, con sus propios datos.
 >
 > **Recorrido.**
 >
-> 1. Recibe en la app la novedad de la revisión, que dice que su profesional se la comparte por fuera de la app
-> 2. Recibe por correo el informe en PDF: los hallazgos, uno por uno, con su evidencia y sus señales, y «Lo que decidimos» con la próxima revisión
-> 3. En una reunión, presencial o virtual, su profesional se lo muestra con la presentación
-> 4. Si quiere, recibe por WhatsApp las imágenes del recap y decide qué hacer con ellas
+> 1. Recibe la novedad de la revisión y abre «Tus revisiones»
+> 2. Abre la revisión: «En resumen» y los hallazgos, uno por uno, cada uno con su gráfico compacto, sus señales con su letra y su explicación
+> 3. Toca una letra para resaltar su tramo, o «Ver como tabla» para leer los valores
+> 4. Lee «Lo que decidimos» y la próxima revisión
+> 5. Si quiere, toca «Guardar o compartir las imágenes»: el teléfono arma el recap y lo comparte ella, con las apps del teléfono
 >
 > **Resultado.** El informe completo, sin las notas propias del profesional. Una foto que borró se ve como «foto retirada».
 >
 > **Relaciones.** Incluye UC-I02 y UC-I03.
 >
 > **Requisitos.** RF-INF-18, RF-065
+>
+> **Nota.** Hoy apagado con un interruptor: el profesional le pasa la revisión a la persona por fuera de la app (PDF por correo, presentación en la consulta y recap por WhatsApp si la persona quiere). DL-247.
 
 ## 5.8 La historia anterior
 

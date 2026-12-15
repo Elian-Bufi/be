@@ -211,7 +211,7 @@ El recorrido **va y vuelve** entre la computadora y el teléfono. Para preparars
 2. **«Hallazgos»:** cada gráfico es un hallazgo. Marcar un «Tramo» o un «Punto» sobre el gráfico, escribir el «Título · la conclusión» y «Lo que deducís · para la persona», nombrando la señal por su letra. «Agregar evidencia» suma una «Figura», con dos tomas de Antropometría, o las «Fotos» de chequeo, si Carolina las comparte.
 3. **«Decisión y salidas»:** el «Resultado», «Por qué», «Qué cambia» y la «Próxima revisión». Con «Ajustar», «Registrar y preparar el plan ajustado» registra la revisión y abre un borrador del plan; «Solo registrar» la deja sin aplicar.
 
-**Qué se tiene que ver:** la revisión queda en «Revisiones registradas», con su resultado, su fundamento y la próxima acción, y sus salidas: «Presentar», a pantalla completa para la consulta; el «PDF», con la firma y la fecha de los datos, y el «Recap» vertical, para compartir. BE no sugiere el resultado: lo decide la profesional. **Carolina** recibe en la campana la revisión y la lee completa, con un hallazgo por pantalla y sus imágenes para guardar o compartir.
+**Qué se tiene que ver:** la revisión queda en «Revisiones registradas», con su resultado, su fundamento y la próxima acción, y sus salidas: «Presentar», a pantalla completa para la consulta; el «PDF», con la firma y la fecha de los datos, y el «Recap» vertical, para compartir. BE no sugiere el resultado: lo decide la profesional. **Carolina** recibe en la campana la novedad de la revisión, que dice que su profesional se la comparte por fuera de la app: el PDF por correo, la presentación en una reunión y, si quiere, el recap por WhatsApp.
 
 ## 6.5 Mirar los gráficos
 
