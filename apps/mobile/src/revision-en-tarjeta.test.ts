@@ -65,6 +65,20 @@ describe('la tarjeta de una revisión', () => {
     expect(primeraOracion('Subió la carga… Y el RIR siguió en 2.')).toBe('Subió la carga…');
   });
 
+  test('una revisión con informe («1. Título\nExplicación»): el título del primer hallazgo, no «1.»', () => {
+    const informe = '1. El press de banca volvió a subir\nDel 21/5 al 23/7, tu mejor serie quedó en 41,25 kg (A).\n\n2. La sentadilla también\nDe 65 kg a 67,5 kg.';
+    expect(primeraOracion(informe)).toBe('El press de banca volvió a subir');
+    const t = tarjetaDeRevision(revision({ interpretation: informe, report: { version: 1, findings: 2 } }), ZONA);
+    expect(t.observo).toBe('El press de banca volvió a subir');
+    expect(t.paraLeer).toContain('El press de banca volvió a subir.');
+    // Otros prefijos de lista, y una lista cuyo primer renglón ya es una oración.
+    expect(primeraOracion('1) Registraste 6 de 7 días. Bien.')).toBe('Registraste 6 de 7 días.');
+    expect(primeraOracion('2. Subiste la carga.\nY el RIR siguió en 2.')).toBe('Subiste la carga.');
+    // Un número que no es un prefijo de lista queda como está.
+    expect(primeraOracion('12 sesiones en el mes. Muy bien.')).toBe('12 sesiones en el mes.');
+    expect(primeraOracion('1.')).toBe('1.');
+  });
+
   test('«Con informe» solo si la revisión trae su informe', () => {
     expect(tarjetaDeRevision(revision(), ZONA).conInforme).toBe(false);
     const t = tarjetaDeRevision(revision({ report: { reportId: 'r' } }), ZONA);

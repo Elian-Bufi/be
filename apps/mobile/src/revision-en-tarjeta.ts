@@ -51,9 +51,20 @@ const ABREVIATURAS = new Set(['lic', 'dr', 'dra', 'prof', 'sr', 'sra', 'aprox', 
  * La primera oración de un texto: hasta el primer «.», «!», «?» o «…» que va seguido de un espacio y de una mayúscula (o
  * del final). No corta en una abreviatura («Lic.») ni en un número («47.5»). Sin un final así, el texto entero (la
  * tarjeta lo corta en dos renglones igual).
+ *
+ * Saltea un prefijo de lista («1. », «1) »): la interpretación de una revisión con informe es «1. Título\nExplicación…»
+ * (la arma BE con los hallazgos, `informeComoTexto`), y antes la tarjeta mostraba solo «1.». En una lista así, si el
+ * primer renglón no termina con su punto, ese renglón es el título del hallazgo y es lo que se muestra.
  */
 export function primeraOracion(texto: string): string {
-  const limpio = texto.trim().replace(/\s+/g, ' ');
+  let resto = texto.trim();
+  const lista = /^\d{1,2}[.)][ \t]+(?=\S)/.exec(resto);
+  if (lista) {
+    resto = resto.slice(lista[0].length);
+    const [renglon = '', ...despues] = resto.split(/\r?\n/);
+    if (despues.join('').trim() && renglon.trim() && !/[.!?…:]$/.test(renglon.trim())) return renglon.trim();
+  }
+  const limpio = resto.replace(/\s+/g, ' ');
   const final = /[.!?…]+(?=\s+[¿¡«"(]?[A-ZÁÉÍÓÚÑÜ0-9])/g;
   for (let m = final.exec(limpio); m; m = final.exec(limpio)) {
     const antes = limpio.slice(0, m.index);
