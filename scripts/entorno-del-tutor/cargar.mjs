@@ -10,8 +10,13 @@
 //   al-dia    agrega los días que faltan desde el origen hasta hoy, sin duplicar (lee el origen de la base).
 //   recetario-en-planes  solo el plan con recetas del Recetario de BE (15/12) sobre una generación ya cargada: no crea
 //             cuentas ni completa días. Armar y al-dia también lo hacen, junto con todo lo demás.
+//   revision-con-informe  una revisión de Entrenamiento de la profesional a Valeria con su informe (DL-236), para la defensa
+//             (15/12), sobre una generación ya cargada: por la API, como la registra el website (API-TRN-22 con `report`),
+//             con lo que Valeria registró de verdad. Si ese día ya tiene una con informe, responde «ya» y no crea nada.
+//             --persona valeria (la única, por ahora).
 //   comprobar el chequeo después de cargar (REQ-TUT-74, en parte): conteos por persona contra la historia, por la base y
-//             por la API con la cuenta de la profesional.
+//             por la API con la cuenta de la profesional; y, con el informe prendido, la revisión con informe de Valeria
+//             leída como la lee la app (API-INF-07).
 //   resumen   cuenta lo cargado de cada persona.
 //   credenciales  muestra en la terminal el correo y la contraseña de la profesional y de Carolina (solo BE_TUTOR_CLAVE).
 //   fotos-de-perfil --carpeta <dir>  sube la foto de perfil de cada persona con su cuenta (`tomas.jpg`, …); Hugo queda
@@ -44,6 +49,7 @@ import { cantidadesDe } from './cantidades.mjs';
 import { destinoDesde, generacionDesde, opcionesDesde } from './guardias.mjs';
 import { asegurarBorrador } from './borradores.mjs';
 import { CAIDA_MAXIMA_DE_PROTEINA, MAXIMO_DEL_DIA, energiaDelDia, proteinaDelDia, todasConReceta, versionDeLaComida } from './recetario-en-el-plan.mjs';
+import { DIAS_DE_LA_REVISION, PALABRAS_QUE_NO_VAN, armarLaRevisionConInforme, fechaEnBuenosAires, mejoresSeries, sumarDias, textosDe, yaHayUnaConInforme } from './informe-de-la-revision.mjs';
 import { METODOS } from '../../EVIDENCIA/DASHBOARD-PROFESIONAL/herramientas/datos/cohorte/personas.mjs';
 import { masMinutos, instante } from '../../EVIDENCIA/DASHBOARD-PROFESIONAL/herramientas/datos/cohorte/herramientas.mjs';
 
@@ -1060,6 +1066,154 @@ async function recetarioEnPlanes(h) {
   }
 }
 
+/**
+ * `revision-con-informe` (15/12, para la defensa): una revisión de Entrenamiento de la profesional a Valeria con su informe
+ * (DL-236), sobre una generación ya cargada. Se escribe solo por la API, como el website: API-TRN-22 con `report`, la
+ * decisión y el recap. Lo que dice sale de lo que Valeria registró: sus sesiones como las lee la profesional (API-TRN-21,
+ * en tramos de hasta 92 días), sus tomas y las fechas en que se activó cada versión de su plan. Si ese día ya tiene una
+ * revisión con informe, responde «ya» y no crea nada; la clave de idempotencia es la de la persona y el día, así que un
+ * corte entre el pedido y la respuesta tampoco duplica. Con la próxima revisión acordada todavía por delante, se aplica
+ * (mantener) con esa misma fecha: la agenda y «Te toca a vos» quedan como estaban.
+ */
+async function revisionConInforme(h) {
+  const clave = opciones.persona ?? 'valeria';
+  if (clave !== 'valeria') throw new Error('Por ahora, la revisión con informe es la de Valeria: --persona valeria.');
+  const p = h.personas.find((x) => x.clave === clave);
+  const idDe = async (k) => (await en((tx) => filas(tx, `SELECT "identidad_id"::text AS id FROM "metodo_de_acceso" WHERE lower("referencia") = lower($1) LIMIT 1`, correoDe(k))))[0]?.id ?? null;
+  ids.julieta = await idDe('julieta');
+  ids[clave] = await idDe(clave);
+  if (!ids.julieta || !ids[clave]) throw new Error(`La generación ${GENERACION} no tiene las cuentas de la profesional y de ${p.nombre}: corré armar primero.`);
+  const aseId = ids[clave];
+  const token = await sesion('julieta');
+  // API-INF-01: con el interruptor apagado para la profesional, API-TRN-22 no acepta `report`. Se frena sin tocar nada.
+  const disponible = await pedir('GET', '/review-reports/availability', { token });
+  if (!disponible.data?.enabled) throw new Error(`El informe de revisión está apagado para la profesional en esta API (BE_INFORME_DE_REVISION de be-api: «todos» o su identidad, ${ids.julieta}). No se cargó nada.`);
+  const hoy = hoyEnBuenosAires();
+  const contexto = (desde, hasta) => pedir('GET', `/advisees/${aseId}/training/review-context?periodStart=${desde}&periodEnd=${hasta}`, { token });
+  const actual = (await contexto(sumarDias(hoy, -(DIAS_DE_LA_REVISION - 1)), hoy)).data;
+  // La próxima revisión: la ya acordada, si no pasó. Con ella, la revisión se aplica (API-TRN-24, como «Aplicar» del
+  // website) y la agenda queda igual: misma fecha, y «Te toca a vos» sin el renglón de una revisión sin aplicar. Si la
+  // acordada ya pasó, queda registrada sin aplicar: la aplica la profesional desde el website, con la fecha que elija.
+  // (sin contar la de hoy con informe: su fecha es la propuesta de esta misma revisión)
+  const acordadas = (actual.previousReviews ?? []).filter((r) => r !== yaHayUnaConInforme([r], hoy)).map((r) => r.nextAction?.nextReviewAt).filter((x) => x && x >= hoy).sort();
+  const acordada = acordadas.at(-1) ?? null;
+  const aplicar = async (reviewId) => {
+    if (!acordada) return 'queda sin aplicar (la próxima revisión acordada ya pasó: la aplica la profesional desde el website)';
+    await pedir('POST', `/training/reviews/${reviewId}/apply`, { token, cuerpo: { expectedVersion: 'v1' }, clave: idCliente(`revision-con-informe|${clave}|${hoy}|aplicar`) });
+    return `aplicada: se mantiene el plan y la próxima revisión sigue el ${acordada}`;
+  };
+  const ya = yaHayUnaConInforme(actual.previousReviews ?? [], hoy);
+  if (ya) {
+    log(`Revisión con informe de ${p.nombre}: ya (la del ${hoy}, ${ya.report.findings} hallazgos). No se creó nada${ya.application ? '.' : `; ${await aplicar(ya.reviewId)}.`}`);
+    return;
+  }
+  if (actual.process?.state !== 'ABIERTO') throw new Error(`${p.nombre} no tiene un seguimiento de Entrenamiento abierto con la profesional.`);
+  // Las versiones del plan, como se activaron (la historia dice cuál es la descarga y el nombre de la vigente).
+  const activadas = await en((tx) =>
+    filas(
+      tx,
+      `SELECT v."momento_de_activacion" AS desde FROM "version_de_plan_de_entrenamiento" v JOIN "plan_de_entrenamiento" pl ON pl."id" = v."plan_id"
+        WHERE pl."profesional_id" = $1::uuid AND pl."asesorado_id" = $2::uuid AND v."estado" = 'ACTIVADA' ORDER BY v."momento_de_activacion", v."id"`,
+      ids.julieta,
+      aseId,
+    ),
+  );
+  const k = p.trn.versiones.findIndex((v) => v.descarga);
+  const descarga = k >= 0 && activadas[k + 1] ? { desde: fechaEnBuenosAires(activadas[k].desde), hasta: sumarDias(fechaEnBuenosAires(activadas[k + 1].desde), -1) } : null;
+  // Las sesiones, desde dieciséis semanas antes de la descarga (para ver la meseta) hasta hoy, en tramos de 92 días.
+  const ejecuciones = [];
+  for (let desde = sumarDias(descarga?.desde ?? actual.period.start, -112); desde <= hoy; desde = sumarDias(desde, 92)) {
+    const hasta = sumarDias(desde, 91) < hoy ? sumarDias(desde, 91) : hoy;
+    ejecuciones.push(...(await contexto(desde, hasta)).data.registeredExecutions);
+  }
+  // Las tomas de la profesional, con la corrección vigente de cada medida y sin las anuladas (como las lee el informe).
+  const medidas = await en((tx) =>
+    filas(
+      tx,
+      `SELECT e."id"::text AS id, e."momento_de_ocurrencia" AS m, x."metrica" AS k,
+              COALESCE((SELECT c."valor" FROM "correccion_de_medicion" c WHERE c."medicion_id" = x."id" ORDER BY c."momento_de_registro" DESC LIMIT 1), x."valor")::float8 AS v
+         FROM "evaluacion_antropometrica" e JOIN "medicion_antropometrica" x ON x."evaluacion_id" = e."id"
+        WHERE e."asesorado_id" = $1::uuid AND e."profesional_id" = $2::uuid AND e."momento_de_registro_de_evaluacion" IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM "anulacion_de_medicion" a WHERE a."medicion_id" = x."id")
+        ORDER BY e."momento_de_ocurrencia", e."id"`,
+      aseId,
+      ids.julieta,
+    ),
+  );
+  const tomas = [];
+  for (const f of medidas) {
+    if (tomas.at(-1)?.id !== f.id) tomas.push({ id: f.id, fecha: fechaEnBuenosAires(f.m), medidas: {} });
+    tomas.at(-1).medidas[f.k] = f.v;
+  }
+  const banca = ejercicio('Press de banca plano con barra');
+  const sentadilla = ejercicio('Sentadilla trasera con barra');
+  const { cuerpo, resumen } = armarLaRevisionConInforme({
+    hoy,
+    periodo: actual.period,
+    // Sin una acordada por delante, la decisión propone una en dos semanas (se fija cuando la profesional la aplique).
+    proxima: acordada ?? sumarDias(hoy, 14),
+    plan: p.trn.versiones.at(-1).nombre,
+    descarga,
+    banca: { ejercicioId: banca.ejercicioId, series: mejoresSeries(ejecuciones, banca.versionId) },
+    sentadilla: { ejercicioId: sentadilla.ejercicioId, series: mejoresSeries(ejecuciones, sentadilla.versionId) },
+    tomas,
+  });
+  // Antes de mandar: el contrato, lo que exige registrar (RF-INF-10) y las reglas de los textos.
+  dominio.RegistrarRevisionDeEntrenamientoRequestSchema.parse(cuerpo);
+  const problemas = dominio.problemasDelInforme(cuerpo.report, 'REGISTRO', { area: 'TRAINING' });
+  if (problemas.length) throw new Error(`El informe no pasa: ${JSON.stringify(problemas)}`);
+  const prohibido = textosDe(cuerpo).find((t) => PALABRAS_QUE_NO_VAN.test(t));
+  if (prohibido) throw new Error(`Un texto del informe usa una palabra que no va: «${prohibido}»`);
+  const r = await pedir('POST', `/advisees/${aseId}/training/reviews`, { token, cuerpo, clave: idCliente(`revision-con-informe|${clave}|${hoy}`) });
+  log(`Revisión con informe de ${p.nombre}: hecha (${r.data.reviewId}, período ${cuerpo.period.start} a ${cuerpo.period.end}); ${await aplicar(r.data.reviewId)}.`);
+  for (const [n, t] of resumen.hallazgos.entries()) log(`  hallazgo ${n + 1}: ${t}`);
+  log(`  recap: ${cuerpo.report.recap.items.map((x) => x.phrase).join(' · ')}; decisión: ${cuerpo.result}.`);
+}
+
+/**
+ * Lo que controla `comprobar` de la revisión con informe: que Valeria la vea en su lista (con la capacidad de la app 0.43,
+ * `review-report-1`) y que su detalle traiga el informe (API-INF-07, la de la app). Con el informe apagado para la
+ * profesional, no corresponde.
+ */
+async function revisionesConInformeDeValeria() {
+  const t = await sesion('valeria', 'APK');
+  const revisiones = [];
+  let cursor = null;
+  do {
+    const r = await pedir('GET', `/me/training/reviews${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ''}`, { token: t, superficie: 'APK', capacidades: dominio.CAPACIDAD_INFORME_DE_REVISION });
+    revisiones.push(...(r.data ?? []));
+    cursor = r.page?.nextCursor ?? null;
+  } while (cursor);
+  return revisiones.filter((x) => x.report);
+}
+
+async function comprobarRevisionConInforme(conInforme) {
+  const disponible = await pedir('GET', '/review-reports/availability', { token: await sesion('julieta') });
+  if (!disponible.data?.enabled) {
+    log('Revisión con informe: el informe está apagado en esta API; no corresponde.');
+    return 0;
+  }
+  const t = await sesion('valeria', 'APK');
+  if (!conInforme.length) {
+    console.error('DIFERENCIA revisión con informe de Valeria: no tiene ninguna (corré revision-con-informe)');
+    return 1;
+  }
+  const ultima = conInforme.sort((a, b) => (a.recordedAt < b.recordedAt ? 1 : -1))[0];
+  const informe = (await pedir('GET', `/me/reviews/${ultima.reviewId}/report`, { token: t, superficie: 'APK', capacidades: dominio.CAPACIDAD_INFORME_DE_REVISION })).data;
+  const fallas = [];
+  if (informe?.reviewId !== ultima.reviewId) fallas.push('el detalle es de otra revisión');
+  if ((informe?.findings ?? []).length !== ultima.report.findings) fallas.push(`el detalle trae ${(informe?.findings ?? []).length} hallazgos y la revisión dice ${ultima.report.findings}`);
+  if (!informe?.decision?.rationale) fallas.push('sin «Lo que decidimos»');
+  if (!(informe?.recap?.items ?? []).length) fallas.push('sin pantallas del recap');
+  if (fallas.length) {
+    console.error(`DIFERENCIA revisión con informe de Valeria (${ultima.reviewId}): ${fallas.join('; ')}`);
+    return 1;
+  }
+  const tipos = informe.findings.map((x) => x.evidence.kind).join(', ');
+  log(`Revisión con informe de Valeria: la del ${fechaEnBuenosAires(ultima.recordedAt)}, ${informe.findings.length} hallazgos (${tipos}), recap con ${informe.recap.items.length} pantallas; la app la lee entera (API-INF-07).`);
+  return 0;
+}
+
 /** El origen de la muestra que ya está en la base: sale de la fecha del primer vínculo de Tomás. */
 async function origenDeLaBase() {
   const tomas = PERSONAS.find((p) => p.clave === 'tomas');
@@ -1186,6 +1340,10 @@ async function main() {
     const origen = await origenDeLaBase();
     if (!origen) throw new Error(`La generación ${GENERACION} no está cargada: corré armar.`);
     await recetarioEnPlanes(generar({ origen, hoy: hoyEnBuenosAires(), ...ahoraSiEsHoy(hoyEnBuenosAires()) }));
+  } else if (comando === 'revision-con-informe') {
+    const origen = await origenDeLaBase();
+    if (!origen) throw new Error(`La generación ${GENERACION} no está cargada: corré armar.`);
+    await revisionConInforme(generar({ origen, hoy: hoyEnBuenosAires(), ...ahoraSiEsHoy(hoyEnBuenosAires()) }));
   } else if (comando === 'resumen' || comando === 'comprobar') {
     const origen = await origenDeLaBase();
     const conteos = await contar();
@@ -1282,6 +1440,12 @@ async function main() {
           if (ultima?.proxima) esperado.push({ persona: p.nombre, area, fecha: ultima.proxima });
         }
       }
+      // La revisión con informe de Valeria (revision-con-informe) es una revisión de verdad: la que vencía antes de ella ya
+      // no se espera en «Te toca a vos» (si la próxima acordada todavía no llegó, se aplica con la misma fecha y sigue igual).
+      const conInformeDeValeria = await revisionesConInformeDeValeria();
+      const resuelta = (e) => e.persona === PERSONAS.find((x) => x.clave === 'valeria').nombre && e.area === 'ENTRENAMIENTO' && conInformeDeValeria.some((r) => fechaEnBuenosAires(r.recordedAt) >= e.fecha);
+      for (const e of esperado.filter((x) => x.fecha <= hoy && resuelta(x))) log(`Te toca a vos · ${e.persona} (${e.area}, ${e.fecha}): la resolvió la revisión con informe.`);
+      esperado.splice(0, esperado.length, ...esperado.filter((x) => !(x.fecha <= hoy && resuelta(x))));
       const renglones = (cola.data ?? []).filter((x) => x.reason?.code === 'REVIEW_DUE').map((x) => ({ persona: x.advisee?.displayName, fecha: x.agreedReviewDate, area: x.scope?.code ?? x.area ?? null }));
       for (const r of renglones) {
         log(`Te toca a vos · ${r.persona} · ${r.area ?? '—'} · ${r.fecha}`);
@@ -1307,11 +1471,12 @@ async function main() {
         diferencias++;
         console.error('DIFERENCIA historia anterior de Valeria: no está autorizada a la profesional en Entrenamiento');
       }
+      diferencias += await comprobarRevisionConInforme(conInformeDeValeria);
       if (diferencias) process.exit(4);
       log('Comprobación: sin diferencias.');
     }
   } else {
-    throw new Error('Comando desconocido: armar, al-dia, recetario-en-planes, comprobar o resumen.');
+    throw new Error('Comando desconocido: armar, al-dia, recetario-en-planes, revision-con-informe, comprobar o resumen.');
   }
 }
 
