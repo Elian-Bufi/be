@@ -117,9 +117,9 @@ ABC Trainerize lo niega en su propio centro de ayuda: «As of now, the platform 
 
 ## 3.1 El precio para 20 personas
 
-Veinte personas activas es una cartera chica, menor que la del buyer persona (unas 30). Las barras están en dólares por mes; MediFlow y BE se convierten a ARS 1.625 por dólar. BE cobra cada 10 personas: para 20, un área (Nutrición o Entrenamiento, con Antropometría incluida) son dos bloques de ARS 40.000, ARS 80.000 más IVA, unos USD 49.
+Veinte personas activas es una cartera chica, menor que la del buyer persona (unas 30). Las barras están en dólares por mes; MediFlow y BE se convierten a ARS 1.625 por dólar. BE cobra cada 10 personas: para 20, un área (Nutrición o Entrenamiento, con Antropometría incluida) son dos bloques de ARS 40.000, ARS 80.000 de precio final, unos USD 49.
 
-![Figura 5: Precio mensual para acompañar a 20 personas, según las páginas de precios (12/11/2026, revisadas el 13/11/2026). La barra punteada es BE con su precio del 13/12/2026: un área, sin IVA y sin promociones](pendiente)
+![Figura 5: Precio mensual para acompañar a 20 personas, según las páginas de precios (12/11/2026, revisadas el 13/11/2026). La barra punteada es BE con su precio del 13/12/2026: un área, precio final y sin promociones](pendiente)
 
 ## 3.2 El detalle
 

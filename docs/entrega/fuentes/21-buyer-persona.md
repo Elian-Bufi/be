@@ -195,7 +195,7 @@ La app se instala desde un archivo descargado, con la profesional acompañando l
 
 *El precio de lista, el mapa del mercado y el método con que el piloto valida las promociones.*
 
-> **La idea clave.** El precio de lista es **ARS 40.000 por mes en Nutrición o Entrenamiento, y 70.000 las dos juntas**, cada 10 personas, más IVA, con Antropometría incluida. El piloto mide cuántos profesionales lo adoptan y valida las promociones.
+> **La idea clave.** El precio de lista es **ARS 40.000 por mes en Nutrición o Entrenamiento, y 70.000 las dos juntas**, cada 10 personas, precio final, con Antropometría incluida. El piloto mide cuántos profesionales lo adoptan y valida las promociones.
 
 ## 5.1 Lo que cobra el mercado
 

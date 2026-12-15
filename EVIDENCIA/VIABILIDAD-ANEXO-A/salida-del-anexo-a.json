@@ -1,0 +1,184 @@
+{
+ "A1": {
+  "35000": {
+   "precio": 35000,
+   "mercadoPago": 2287,
+   "mercadoPagoPct": "6,5",
+   "atender": 1227,
+   "atenderPct": "3,5",
+   "deja": 31486,
+   "dejaPct": "90,0"
+  },
+  "40000": {
+   "precio": 40000,
+   "mercadoPago": 2614,
+   "mercadoPagoPct": "6,5",
+   "atender": 1227,
+   "atenderPct": "3,1",
+   "deja": 36159,
+   "dejaPct": "90,4"
+  },
+  "70000": {
+   "precio": 70000,
+   "mercadoPago": 4574,
+   "mercadoPagoPct": "6,5",
+   "atender": 1227,
+   "atenderPct": "1,8",
+   "deja": 64199,
+   "dejaPct": "91,7"
+  }
+ },
+ "costoFijo": {
+  "contador": 116160,
+  "servidores": 104284,
+  "monotributo": 49527,
+  "ingresosBrutos": 30025,
+  "seguro": 20000,
+  "total": 319996,
+  "servidoresUSD": 42.5,
+  "contadorSinIVA": 96000
+ },
+ "A2": {
+  "unArea": "9 (8,8)",
+  "dosAreas": "5 (5,0)",
+  "fundador": "11 (10,2)",
+  "retiro100mil": "2,8"
+ },
+ "A2bis": {
+  "base": [
+   319996,
+   36159,
+   "9 (8,8)"
+  ],
+  "iibb3": [
+   289971,
+   34959,
+   "9 (8,3)"
+  ],
+  "contMono": [
+   299836,
+   36159,
+   "9 (8,3)"
+  ],
+  "soloIVA": [
+   299278,
+   36403,
+   "9 (8,2)"
+  ],
+  "dol56": [
+   323450,
+   36118,
+   "9 (9,0)"
+  ],
+  "yaMono": [
+   240444,
+   36159,
+   "7 (6,6)"
+  ],
+  "dosBloques": [
+   319996,
+   36159,
+   9
+  ],
+  "dosAreas": [
+   319996,
+   64199,
+   "5 (5,0)"
+  ],
+  "fundador": [
+   319996,
+   31486,
+   "11 (10,2)"
+  ],
+  "conHerr": [
+   614446,
+   36159,
+   "17 (17,0)"
+  ],
+  "herrMitad": [
+   467221,
+   36159,
+   "13 (12,9)"
+  ]
+ },
+ "A3": {
+  "partes": {
+   "abogado": 1815000,
+   "herramientas": 883350,
+   "contador": 464640,
+   "servidores": 312852,
+   "monoIibb": 238656,
+   "unaVez": 274444,
+   "anuncios": 150000,
+   "seguro": 40000,
+   "mp": 21562
+  },
+  "gasto": 4200504,
+  "cobros": 330000,
+  "financiar": 3870504,
+  "austero": {
+   "gasto": 3167154,
+   "financiar": 2837154,
+   "herr3": 883350
+  },
+  "abogadoPctGasto": "43",
+  "cobrosPorMes": {
+   "feb": 145000,
+   "mar": 185000
+  }
+ },
+ "A3bis": {
+  "piso": {
+   "profesionalesAlDia90": 4,
+   "financiar": 4043416,
+   "primerPositivo": 3,
+   "recupera": 15,
+   "cuando": "junio de 2028",
+   "profesionalesMes1": 5.9,
+   "faltaElMesAnterior": 266393,
+   "sobraElMes": 389287
+  },
+  "meta": {
+   "profesionalesAlDia90": 6,
+   "financiar": 3870504,
+   "primerPositivo": 2,
+   "recupera": 13,
+   "cuando": "abril de 2028",
+   "profesionalesMes1": 7.8,
+   "faltaElMesAnterior": 554446,
+   "sobraElMes": 59775
+  },
+  "techo": {
+   "profesionalesAlDia90": 8,
+   "financiar": 3795731,
+   "primerPositivo": 1,
+   "recupera": 12,
+   "cuando": "marzo de 2028",
+   "profesionalesMes1": 9.8,
+   "faltaElMesAnterior": 382528,
+   "sobraElMes": 236209
+  },
+  "mitad": {
+   "profesionalesAlDia90": 6,
+   "financiar": 3870504,
+   "primerPositivo": 5,
+   "recupera": 17,
+   "cuando": "agosto de 2028",
+   "profesionalesMes1": 7.8,
+   "faltaElMesAnterior": 192689,
+   "sobraElMes": 443659
+  }
+ },
+ "antes": {
+  "costoFijo": 214500,
+  "deja40": 35828,
+  "deja70": 63308,
+  "deja35": 31248,
+  "equilibrio40": 6,
+  "equilibrio70": 4,
+  "inversion": "3,2 millones",
+  "recupero": "mes 14, desde cero",
+  "ingresosBrutos": "3 % por bloque",
+  "mercadoPago": "5,4 % sin IVA"
+ }
+}
