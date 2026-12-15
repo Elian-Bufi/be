@@ -161,7 +161,7 @@ export function novedadesDeEjemploDeLaPersona(hoy: string): ListaDeNovedadesResp
   });
   return {
     data: [
-      novedad(1, 'REVIEW_RECORDED', `${p.displayName} registró una revisión`, 'La ves en la app de BE, en Nutrición.', sumarDiasAlDiaCivil(hoy, -2), 'NUTRITION_REVIEW'),
+      novedad(1, 'REVIEW_RECORDED', `${p.displayName} registró una revisión`, 'Te la comparte por fuera de la app: el informe por correo y la presentación en una reunión.', sumarDiasAlDiaCivil(hoy, -2), 'NUTRITION_REVIEW'),
       novedad(2, 'PLAN_ACTIVATED', `${p.displayName} activó tu plan de Nutrición`, 'Lo ves en la app de BE.', sumarDiasAlDiaCivil(hoy, -20), 'NUTRITION'),
       novedad(3, 'RELATIONSHIP_REQUEST_RECEIVED', `${p.displayName} te envió una solicitud de vínculo`, 'Para acompañarte en Nutrición.', sumarDiasAlDiaCivil(hoy, -31), 'RELATIONSHIPS'),
     ],

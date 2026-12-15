@@ -271,8 +271,11 @@ export const COPY_NOVEDADES = {
 export const COPY_REVISIONES_PROPIAS = {
   titulo: 'Tus revisiones',
   entrada: 'Ver las revisiones de tu profesional',
-  /** Para el profesional, al escribir la revisión (propuesta REV-A, §3, D1): información, no una restricción. */
-  laPersonaLaLee: 'La persona lee la revisión completa en su app: lo que observaste, lo que decidís y por qué.',
+  /**
+   * Para el profesional, al escribir la revisión (propuesta REV-A, §3, D1): información, no una restricción. La persona la
+   * recibe por fuera de la app, en el informe y la presentación que salen de la revisión registrada.
+   */
+  laPersonaLaLee: 'La persona la recibe en el informe y en la presentación: lo que observaste, lo que decidís y por qué.',
   explicacion: 'Las revisiones que registraron tus profesionales, completas: qué observaron, qué decidieron, por qué y qué sigue.',
   vacio: 'Todavía no hay revisiones registradas.',
   /** DL-220 (REV-A): los gráficos que el profesional adjuntó a la revisión, con su nota. */
