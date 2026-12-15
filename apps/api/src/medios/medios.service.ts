@@ -752,6 +752,10 @@ export class MediosService {
    * DL-162: la imagen que BE curó para un ejercicio del catálogo de todos (sembrado o importado) la ve cualquier
    * profesional de Entrenamiento verificado y habilitado (el website la muestra en el catálogo, que es de todos) y el
    * asesorado con un plan activado de cualquier profesional que cite ese ejercicio, con el PDP de ese profesional.
+   *
+   * Si varios profesionales tienen un plan activado que cita el ejercicio (la persona cambió de profesional y los dos
+   * planes lo citan), se prueban del plan activado más reciente al más viejo y vale el primero que el PDP permite, como en
+   * la imagen de una receta; si ninguno, decide el más reciente, que registra la denegación y responde el 404.
    */
   private async decidirImagenDeEjercicio(tx: Tx, actor: ActorAutenticado, medioId: string, propietarioId: string, ctx: ContextoDeSolicitud): Promise<string | null> {
     if (propietarioId === actor.identidadId) return null;
@@ -760,7 +764,8 @@ export class MediosService {
         SELECT 1 FROM "asociacion_de_imagen_de_ejercicio" a JOIN "ejercicio_de_catalogo" e ON e."id" = a."ejercicio_id"
          WHERE a."medio_id" = ${medioId}::uuid AND e."procedencia" <> 'PROFESSIONAL_MANUAL') AS "existe"`;
     if (curada?.existe && (await esProfesionalDeEntrenamiento(tx, actor.identidadId))) return null;
-    const [plan] = await tx.$queryRaw<{ profesionalId: string }[]>`
+    // Los profesionales de los planes activados que citan el ejercicio de esta imagen, del más reciente al más viejo.
+    const candidatos = await tx.$queryRaw<{ profesionalId: string }[]>`
       SELECT p."profesional_id"::text AS "profesionalId"
         FROM "asociacion_de_imagen_de_ejercicio" a
         JOIN "ejercicio_de_catalogo" e ON e."id" = a."ejercicio_id"
@@ -769,12 +774,22 @@ export class MediosService {
         JOIN "instantanea_de_plan_de_entrenamiento" i ON i."version_de_plan_id" = v."id"
        WHERE a."medio_id" = ${medioId}::uuid
          AND jsonb_path_exists(i."contenido", '$.ejercicios.* ? (@.exerciseId == $ejercicio)', jsonb_build_object('ejercicio', e."id"::text))
-       LIMIT 1`;
+       GROUP BY p."profesional_id"
+       ORDER BY max(v."momento_de_activacion") DESC NULLS LAST, p."profesional_id"`;
     const recurso = { tipo: RECURSO_DE_MEDIO, id: medioId };
-    if (!plan) throw this.ejecutor.noRevelable({ operacion: 'API-MED-03', actorId: actor.identidadId, recurso, alcance: 'ENTRENAMIENTO' }, ctx);
+    if (candidatos.length === 0) throw this.ejecutor.noRevelable({ operacion: 'API-MED-03', actorId: actor.identidadId, recurso, alcance: 'ENTRENAMIENTO' }, ctx);
+    // Como en la imagen de una receta (auditoría del 4/12): el primero que el PDP permite (sin registrar al probar). Si
+    // ninguno, se decide con el más reciente, que registra la denegación y responde el 404 de siempre.
+    let elegido = candidatos[0]!.profesionalId;
+    for (const { profesionalId } of candidatos) {
+      if ((await this.pdp.evaluarSinRegistrar(tx, profesionalId, actor.identidadId, 'ENTRENAMIENTO')).permitida) {
+        elegido = profesionalId;
+        break;
+      }
+    }
     await this.pdp.decidirEnTransaccion(
       tx,
-      { operacion: 'API-MED-03', actorDeLaDecision: actor.identidadId, profesionalId: plan.profesionalId, titularId: actor.identidadId, alcance: 'ENTRENAMIENTO', recurso },
+      { operacion: 'API-MED-03', actorDeLaDecision: actor.identidadId, profesionalId: elegido, titularId: actor.identidadId, alcance: 'ENTRENAMIENTO', recurso },
       ctx,
     );
     return actor.identidadId;
