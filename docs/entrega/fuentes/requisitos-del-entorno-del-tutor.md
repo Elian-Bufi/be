@@ -217,7 +217,7 @@ Un profesional que usa BE hace un año tiene sus herramientas armadas, y algunas
 
 **REQ-TUT-80 · Las fotos de chequeo de Carolina, dibujadas.** Dos chequeos, separados por unas seis semanas y el último de hoy, cada uno con frente, perfil y espalda. Son **siluetas dibujadas**, nunca fotos de una persona, y se suben como las sube la persona, desde su cuenta. Carolina se las comparte a la Lic. Julieta Arce con el permiso propio de las fotos. *Se verifica:* en Antropometría, «Fotos de chequeo» compara las dos fechas con la cortina; el chequeo de privacidad (REQ-TUT-75) no encuentra metadatos ni rostros.
 
-**REQ-TUT-81 · Una revisión con su informe.** La última revisión de Nutrición de Carolina está registrada con su informe: tres hallazgos (un gráfico de las calorías con un tramo, la figura de dos tomas con un punto y las fotos de chequeo), la decisión, su porqué y la próxima revisión. *Se verifica:* la revisión abre «Presentar», el PDF y el recap sin un hallazgo vacío, y la app de Carolina la muestra completa.
+**REQ-TUT-81 · Una revisión con su informe.** La última revisión de Nutrición de Carolina está registrada con su informe: tres hallazgos (un gráfico de las calorías con un tramo, la figura de dos tomas con un punto y las fotos de chequeo), la decisión, su porqué y la próxima revisión. *Se verifica:* la revisión abre «Presentar», el PDF y el recap sin un hallazgo vacío, y la app de Carolina muestra la novedad de la revisión.
 
 ## 3.7 Silvia Domínguez · la que recién empieza
 

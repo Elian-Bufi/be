@@ -144,7 +144,7 @@ La antropometría no tiene plan: su ciclo es tomar, comparar con las tomas anter
 
 Mirar los datos no es revisar. Una revisión registra la evidencia, la interpretación, el resultado, el fundamento y la próxima acción, y su resultado es uno de seis. Con eso, la próxima vez que alguien mire la historia sabe qué se decidió y por qué.
 
-El profesional arma la revisión como un informe. Cada hallazgo lleva su evidencia (gráficos alineados del período, la figura de la toma o dos fechas de fotos de chequeo), las señales que dicen dónde mirar y una explicación para la persona. Después viene la decisión, y el informe sale de tres maneras: en la app de la persona, como presentación para la consulta y en PDF, más un recap en imágenes que la persona guarda o comparte. Los gráficos quedan como los vio el autor: si después se corrige un registro, el informe registrado no cambia.
+El profesional arma la revisión como un informe. Cada hallazgo lleva su evidencia (gráficos alineados del período, la figura de la toma o dos fechas de fotos de chequeo), las señales que dicen dónde mirar y una explicación para la persona. Después viene la decisión, y el informe sale como presentación para la consulta, en PDF y en un recap en imágenes. Así le llega a la persona, por fuera de la app: el PDF por correo, la presentación en una reunión, presencial o virtual, y, si quiere, el recap por WhatsApp. Los gráficos quedan como los vio el autor: si después se corrige un registro, el informe registrado no cambia.
 
 ![Figura 9: Los seis resultados de una revisión y lo que cada uno hace con el plan](pendiente)
 
@@ -160,7 +160,7 @@ BE no diagnostica ni califica, y no decide por el profesional: muestra qué se i
 6. **Activa** (Profesional): «Revisar y activar…»: la versión queda fija y la persona recibe el aviso.
 7. **Registra** (Persona): Ve lo de hoy y registra comidas y sesiones.
 8. **Revisa y decide** (Profesional): Compara lo indicado con lo registrado, arma el informe con sus hallazgos y deja la decisión escrita.
-9. **Ve su evolución** (Persona): El informe de cada revisión, sus tomas y las diferencias escritas, sin calificaciones; guarda o comparte su recap.
+9. **Ve su evolución** (Persona): Sus tomas y las diferencias escritas, sin calificaciones; el informe de cada revisión le llega por correo y en una reunión, y el recap, por WhatsApp si lo quiere.
 10. **Retira un permiso** (Persona): Cuando quiera: corta hacia adelante y lo registrado se conserva.
 
 *Figura 10: El recorrido entre Administración, un profesional y una persona, de punta a punta.*

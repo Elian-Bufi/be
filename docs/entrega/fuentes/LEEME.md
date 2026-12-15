@@ -88,7 +88,7 @@ casos (la corrida 49159307080 de la CI, del 13/12).
 | 10 | 64 casos: UC-P38, UC-P39, UC-E12 a UC-E15 y UC-I14 nuevos; UC-P13 con el informe; las fichas tocadas por DL-229 a DL-242. |
 | 11 | La corrida 49159307080 (13/12) por capa; CP-101 a CP-112 nuevos. |
 | 12 | La sección 3.10, el informe de revisión (RF-INF, RN-INF, RNF-INF y RD); los RF y RNF tocados; la Tabla 1 con 9 requisitos P1 (sumaba 55 contra los 57 del texto). |
-| 13 | La renovación de la sesión, «Mis datos», los permisos juntos, el detalle de la comida, «¿Cuántas hiciste?», el tope, las fotos de chequeo y el informe en la app. |
+| 13 | La renovación de la sesión, «Mis datos», los permisos juntos, el detalle de la comida, «¿Cuántas hiciste?», el tope, las fotos de chequeo y cómo le llega el informe a la persona. |
 | 14 | El DER regenerado con las 21 tablas que no tenían módulo en el generador; las cifras; las descripciones de las tablas nuevas, escritas a mano. |
 | 15 | Los diagramas de persistencia y 33 fichas nuevas (cuatro grupos: Fotos de chequeo, Informe de revisión, Recorridos guiados y Registro diario); las 18 subclases del ejecutor. |
 | 16 | Las cifras y catorce decisiones: suman los interruptores por profesional, la sesión renovable, las rutas de fotos que no son al portador y la instantánea de los gráficos. |
