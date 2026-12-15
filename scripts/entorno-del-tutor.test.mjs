@@ -20,6 +20,9 @@
  *   vigente del dominio (TUT-D15).
  * - TEST-TUT-14 · con el Recetario de BE en la base, las recetas de Julieta y las del plan son copias del recetario: cada
  *   nombre está en la semilla, tal cual; la de Carolina no lleva carne, pescado ni caldo (13/12).
+ * - TEST-TUT-16 · el plan con recetas del Recetario: la receta de cada opción por la clasificación de la comida, la de
+ *   energía más cercana con la porción adaptada (de 0,75 a 1,5), sin repetir y siempre la misma; la energía del día, como
+ *   la del plan anterior y la proteína sin caer más del 10 %; lo comido desde su activación va contra esa versión (15/12).
  *
  * Uso: node --test scripts/entorno-del-tutor.test.mjs (con el dominio compilado: `npm run build:domain`).
  */
@@ -401,4 +404,136 @@ test('TEST-TUT-15 · lo comido informado nunca deja un ítem sin cantidad, aunqu
   const cargar = fs.readFileSync(path.join(AQUI, 'entorno-del-tutor', 'cargar.mjs'), 'utf8');
   assert.match(cargar, /DIFERENCIA cantidades informadas/);
   assert.match(cargar, /cantidadesDe\(c\.consumo, opcion, delPlan\)/);
+});
+
+test('TEST-TUT-16 · el plan con recetas del Recetario: cada opción, una receta para esa comida, la de energía más cercana, sin repetir y siempre la misma (15/12)', async () => {
+  const { CAIDA_MAXIMA_DE_PROTEINA, MARGEN_DEL_DIA, PORCIONES, ajustarElDia, cantidadEnPorciones, distanciaALaOpcion, elegirRecetas, energiaDelDia, esOvolactovegetariana, kcalDeLaPorcion, mejorPorcion, proteinaDeLaPorcion, proteinaDelDia, tipoDePlato, todasConReceta, versionDeLaComida } = await import('./entorno-del-tutor/recetario-en-el-plan.mjs');
+  const r = (id, nombre, tipos, kcal, proteina) => ({ id, nombre, tipos, kcal, proteina });
+  const recetas = [
+    r('a1', 'Avena cocida con banana', ['BREAKFAST_OR_SNACK_MEAL'], 380),
+    r('a2', 'Tostadas con ricota', ['BREAKFAST_OR_SNACK_MEAL', 'SNACK'], 300),
+    r('a3', 'Yogur con granola', ['BREAKFAST_OR_SNACK_MEAL', 'SNACK'], 250),
+    r('a4', 'Budín de banana', ['BREAKFAST_OR_SNACK_MEAL'], 420),
+    r('s1', 'Barrita de cereal casera', ['SNACK'], 190),
+    r('l1', 'Guiso de lentejas', ['LUNCH_OR_DINNER'], 520),
+    r('l2', 'Tarta de acelga', ['LUNCH_OR_DINNER'], 480),
+    r('l3', 'Fideos con ricota', ['LUNCH_OR_DINNER'], 610),
+    r('l4', 'Bowl de quinoa', ['LUNCH_OR_DINNER'], 500),
+    r('l5', 'Omelette con ensalada', ['LUNCH_OR_DINNER'], 400),
+    r('l6', 'Pizza de verduras', ['LUNCH_OR_DINNER'], 700),
+    r('l7', 'Arroz con verduras', ['LUNCH_OR_DINNER'], 480),
+  ];
+  const dias = [
+    {
+      label: 'Todos los días',
+      meals: [
+        { label: 'Desayuno', options: [{ kcal: 400 }, { kcal: 390 }, { kcal: 310 }] },
+        { label: 'Colación', options: [{ kcal: 200 }, { kcal: 210 }] },
+        { label: 'Almuerzo', options: [{ kcal: 600 }, { kcal: 500 }, { kcal: 490 }] },
+        { label: 'Cena', options: [{ kcal: 600 }, { kcal: 500 }, { kcal: 490 }] },
+      ],
+    },
+  ];
+  const eleccion = elegirRecetas(dias, recetas);
+  const [desayuno, colacion, almuerzo, cena] = eleccion[0].meals;
+  const conPorciones = (m) => m.options.map((o) => [o.id, o.porciones]);
+  // La de energía más cercana con la porción que más se acerca (DL-228: de 0,75 a 1,5, de a cuartos); después, el día se
+  // corrige y, dentro del margen, las porciones vuelven a una donde se puede (adaptar solo lo necesario).
+  assert.deepEqual(conPorciones(desayuno), [['a1', 1], ['a2', 1], ['a3', 1]]);
+  // La colación es «Snack»: la barrita y, como las otras con Snack ya están en el día, las tostadas.
+  assert.deepEqual(conPorciones(colacion), [['s1', 1], ['a2', 1]]);
+  // Almuerzo y cena, «Almuerzo o cena», sin repetir dentro de la comida y, mientras haya otras, tampoco en el mismo día.
+  assert.deepEqual(conPorciones(almuerzo), [['l7', 1], ['l4', 1], ['l2', 1]]);
+  assert.deepEqual(conPorciones(cena), [['l5', 1.5], ['l1', 1], ['l3', 1]]);
+  for (const m of eleccion[0].meals) assert.equal(new Set(m.options.map((o) => o.id)).size, m.options.length, `${m.label} repite`);
+  // La energía del día queda como la del plan anterior (a menos del 2 %).
+  assert.ok(Math.abs(energiaDelDia(eleccion[0]) - energiaDelDia(dias[0])) <= energiaDelDia(dias[0]) * MARGEN_DEL_DIA);
+  for (const o of eleccion[0].meals.flatMap((m) => m.options)) assert.ok(PORCIONES.includes(o.porciones), `${o.id}: ${o.porciones} porciones`);
+  // Cuando cada opción, sola, queda debajo, el día se corrige de a un cuarto: 3 × 500 kcal para 560 da −10,7 %; con una en
+  // 1,25 queda en −3,3 %, y otra más lo pasaría (+4,2 %, más lejos).
+  const corregido = elegirRecetas([{ label: 'D', meals: [{ label: 'Almuerzo', options: [{ kcal: 560 }, { kcal: 560 }, { kcal: 560 }] }] }], [
+    r('b1', 'Bowl de arroz', ['LUNCH_OR_DINNER'], 500),
+    r('c1', 'Canelones de verdura', ['LUNCH_OR_DINNER'], 500),
+    r('g1', 'Guiso de garbanzos', ['LUNCH_OR_DINNER'], 500),
+  ]);
+  assert.deepEqual(conPorciones(corregido[0].meals[0]), [['b1', 1.25], ['c1', 1], ['g1', 1]]);
+  assert.equal(Math.round(energiaDelDia(corregido[0])), 542);
+  // Nunca fuera de 0,75 a 1,5: si ni así alcanza, queda en 1,5.
+  const tope = elegirRecetas([{ label: 'D', meals: [{ label: 'Cena', options: [{ kcal: 1000 }] }] }], [r('b1', 'Bowl de arroz', ['LUNCH_OR_DINNER'], 500)]);
+  assert.equal(tope[0].meals[0].options[0].porciones, 1.5);
+  assert.deepEqual(mejorPorcion({ kcal: 500 }, { kcal: null }), { porciones: 1, distancia: 0 });
+  // Las cantidades en porciones: gramos enteros (de a medio por debajo de diez), unidades de a cuartos, nunca cero.
+  assert.deepEqual(cantidadEnPorciones({ value: 22.5, unit: 'g' }, 1.25), { value: 28, unit: 'g' });
+  assert.deepEqual(cantidadEnPorciones({ value: 3.3, unit: 'ml' }, 0.75), { value: 2.5, unit: 'ml' });
+  assert.deepEqual(cantidadEnPorciones({ value: 0.5, unit: 'unit' }, 1.5), { value: 0.75, unit: 'unit' });
+  assert.deepEqual(cantidadEnPorciones({ value: 0.1, unit: 'g' }, 0.75), { value: 0.5, unit: 'g' });
+  // Tres empanadas no son tres opciones: mientras haya otro tipo de plato, va otro, aunque quede más lejos en energía.
+  const cena3 = elegirRecetas([{ label: 'Día', meals: [{ label: 'Cena', options: [{ kcal: 700 }, { kcal: 700 }, { kcal: 700 }] }] }], [
+    r('e1', 'Empanadas de carne', ['LUNCH_OR_DINNER'], 700),
+    r('e2', 'Empanadas de humita', ['LUNCH_OR_DINNER'], 690),
+    r('e3', 'Empanadas de pollo', ['LUNCH_OR_DINNER'], 680),
+    r('t1', 'Tarta de choclo', ['LUNCH_OR_DINNER'], 520),
+    r('p1', 'Pollo con arroz', ['LUNCH_OR_DINNER'], 560),
+  ]);
+  assert.deepEqual(conPorciones(cena3[0].meals[0]), [['e1', 1.25], ['p1', 1], ['t1', 1.25]]);
+  // La proteína (crítica de PCE, 15/12): a igual energía, la receta a la que no le falta proteína. Los fideos dan justo
+  // 600 kcal pero les faltan 30 g; el pollo, 40 kcal menos y nada de proteína que falte.
+  const conProteina = elegirRecetas([{ label: 'D', meals: [{ label: 'Almuerzo', options: [{ kcal: 600, proteina: 45 }] }] }], [
+    r('f1', 'Fideos con manteca', ['LUNCH_OR_DINNER'], 600, 15),
+    r('p2', 'Pollo al horno con papas', ['LUNCH_OR_DINNER'], 560, 48),
+  ]);
+  assert.deepEqual(conPorciones(conProteina[0].meals[0]), [['p2', 1]]);
+  assert.equal(distanciaALaOpcion({ kcal: 600, proteina: 15 }, 1, { kcal: 600, proteina: 45 }), 240);
+  // Y el día: sin salir del margen de energía, las porciones pasan de lo que tiene menos proteína a lo que tiene más.
+  const dia = { label: 'D', meals: [{ label: 'Almuerzo', options: [{ id: 'x', kcal: 500, proteina: 10, porciones: 1 }] }, { label: 'Cena', options: [{ id: 'y', kcal: 500, proteina: 40, porciones: 1 }] }] };
+  const ajustado = ajustarElDia(dia, { kcal: 1000, proteina: 60 });
+  assert.deepEqual(ajustado.meals.map((m) => conPorciones(m)), [[['x', 0.75]], [['y', 1.25]]]);
+  assert.equal(energiaDelDia(ajustado), 1000);
+  assert.equal(proteinaDelDia(ajustado), 57.5);
+  // Si la proteína ya alcanza, no se adapta nada.
+  assert.deepEqual(ajustarElDia(dia, { kcal: 1000, proteina: 50 }).meals.map((m) => conPorciones(m)), [[['x', 1]], [['y', 1]]]);
+  assert.equal(CAIDA_MAXIMA_DE_PROTEINA, 0.1);
+  assert.equal(proteinaDeLaPorcion({ calculation: { perServing: { proteinG: { value: '31.50' } } } }), 31.5);
+  assert.deepEqual(['Empanadas de carne', 'Sándwiches de miga', 'Sándwich de milanesa', 'Ñoquis con salsa', 'Tallarines con pesto'].map(tipoDePlato), ['empanada', 'sandwich', 'sandwich', 'noqui', 'tallarin']);
+  // Siempre la misma elección, aunque las recetas lleguen en otro orden.
+  assert.deepEqual(elegirRecetas(dias, [...recetas].reverse()), eleccion);
+  // Si una comida no tiene recetas suficientes de su tipo, lo dice (no repite ni elige una de otra comida).
+  assert.throws(() => elegirRecetas([{ label: 'Día', meals: [{ label: 'Almuerzo', options: [{ kcal: 500 }, { kcal: 500 }] }] }], [recetas[5]]), /hay 1 recetas para 2 opciones/);
+  assert.throws(() => elegirRecetas([{ label: 'Día', meals: [{ label: 'Brunch', options: [{ kcal: 500 }] }] }], recetas), /no tiene tipos de receta asignados/);
+  // Ovolactovegetariana: ni carne ni pescado por el grupo del alimento, ni pollo o caldo por el nombre; huevo y lácteos, sí.
+  const grupos = new Map([['carne', 'MEAT'], ['merluza', 'FISH'], ['huevo', 'EGGS'], ['ricota', 'DAIRY']]);
+  const receta = (nombre, ingredientes, pasos = []) => ({ name: nombre, ingredients: ingredientes.map(([catalogItemId, name]) => ({ catalogItemId, name })), steps: pasos });
+  assert.equal(esOvolactovegetariana(receta('Tarta de ricota', [['huevo', 'Huevo'], ['ricota', 'Ricota']]), grupos), true);
+  assert.equal(esOvolactovegetariana(receta('Peceto al horno', [['carne', 'Peceto, magro, crudo']]), grupos), false);
+  assert.equal(esOvolactovegetariana(receta('Al horno', [['merluza', 'Filet']]), grupos), false);
+  assert.equal(esOvolactovegetariana(receta('Risotto', [['x', 'Arroz']], ['Agregar el caldo de a poco.']), grupos), false);
+  // La energía de una porción, del cálculo de la API (texto decimal); sin dato, null.
+  assert.equal(kcalDeLaPorcion({ calculation: { perServing: { energyKcal: { value: '512.40' } } } }), 512.4);
+  assert.equal(kcalDeLaPorcion({ calculation: { perServing: { energyKcal: { value: null } } } }), null);
+  // «Ya está»: todas las opciones con receta, y alguna.
+  assert.equal(todasConReceta({ dayTypes: [{ meals: [{ options: [{ recipeVersionId: 'v1' }, { recipeVersionId: 'v2' }] }] }] }), true);
+  assert.equal(todasConReceta({ dayTypes: [{ meals: [{ options: [{ recipeVersionId: 'v1' }, { items: [] }] }] }] }), false);
+  assert.equal(todasConReceta({ dayTypes: [] }), false);
+  // Lo comido va contra la versión de la historia hasta que se activa la de las recetas; después, contra esa.
+  const posteriores = [{ id: 'recetas', desde: new Date('2026-12-15T15:00:00Z') }];
+  assert.equal(versionDeLaComida('2026-12-15T14:59:59Z', 'historia', posteriores), 'historia');
+  assert.equal(versionDeLaComida('2026-12-15T15:00:00Z', 'historia', posteriores), 'recetas');
+  assert.equal(versionDeLaComida('2026-12-16T12:00:00Z', 'historia', []), 'historia');
+  // La carga la usa: el paso por la API después de las versiones de la historia, las comidas por su versión, y «comprobar».
+  const cargar = fs.readFileSync(path.join(AQUI, 'entorno-del-tutor', 'cargar.mjs'), 'utf8');
+  assert.match(cargar, /X\.planConRecetario\(p\)/);
+  assert.match(cargar, /versionDeLaComida\(c\.ocurrio, versionesNut\[c\.version\], posteriores\)/);
+  assert.match(cargar, /diferencias \+= await comprobarPlanConRecetario\(h\)/);
+  const extras = fs.readFileSync(path.join(AQUI, 'entorno-del-tutor', 'extras.mjs'), 'utf8');
+  assert.match(extras, /basedOnPlanId: plan\.efectiva\.id/);
+  assert.match(extras, /\/nutrition\/plans\/\$\{borradorId\}\/activate/);
+  assert.match(extras, /cantidadEnPorciones\(it\.quantity, o\.porciones\)/);
+  // Solo recetas con foto (en test, una del recetario no tiene).
+  assert.match(extras, /recetas\.filter\(\(r\) => r\.image && /);
+  assert.doesNotMatch(extras, /INSERT INTO "version_de_plan_nutricional"/);
+  // El comando propio, para una generación ya cargada (test): no crea cuentas ni completa días.
+  assert.match(cargar, /comando === 'recetario-en-planes'/);
+  assert.doesNotMatch(cargar.slice(cargar.indexOf('async function recetarioEnPlanes'), cargar.indexOf('async function origenDeLaBase')), /cuenta\(|cargar\(h\)|\/registrations/);
+  assert.match(cargar, /MAXIMO_DEL_DIA/);
+  assert.match(cargar, /pb < pa \* \(1 - CAIDA_MAXIMA_DE_PROTEINA\)/);
 });

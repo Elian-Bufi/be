@@ -8,6 +8,8 @@
 //   armar     arma la muestra de cero en una base que no la tiene, o completa lo que falte de la misma generación.
 //             --origen AAAA-MM-DD (por omisión, hoy en Buenos Aires).
 //   al-dia    agrega los días que faltan desde el origen hasta hoy, sin duplicar (lee el origen de la base).
+//   recetario-en-planes  solo el plan con recetas del Recetario de BE (15/12) sobre una generación ya cargada: no crea
+//             cuentas ni completa días. Armar y al-dia también lo hacen, junto con todo lo demás.
 //   comprobar el chequeo después de cargar (REQ-TUT-74, en parte): conteos por persona contra la historia, por la base y
 //             por la API con la cuenta de la profesional.
 //   resumen   cuenta lo cargado de cada persona.
@@ -41,6 +43,7 @@ import { extras } from './extras.mjs';
 import { cantidadesDe } from './cantidades.mjs';
 import { destinoDesde, generacionDesde, opcionesDesde } from './guardias.mjs';
 import { asegurarBorrador } from './borradores.mjs';
+import { CAIDA_MAXIMA_DE_PROTEINA, MAXIMO_DEL_DIA, energiaDelDia, proteinaDelDia, todasConReceta, versionDeLaComida } from './recetario-en-el-plan.mjs';
 import { METODOS } from '../../EVIDENCIA/DASHBOARD-PROFESIONAL/herramientas/datos/cohorte/personas.mjs';
 import { masMinutos, instante } from '../../EVIDENCIA/DASHBOARD-PROFESIONAL/herramientas/datos/cohorte/herramientas.mjs';
 
@@ -486,18 +489,41 @@ async function planes(area, p, proClave, aseId, evaluacionId, plantillas, receta
   return creadas;
 }
 
-/** Las comidas, por SQL, en lotes; solo las que faltan. */
-async function comidas(p, proId, aseId, versionesNut) {
+/**
+ * Las versiones del plan nutricional de la profesional activadas después de las de la historia (el plan con recetas del
+ * Recetario, 15/12), en el orden en que se activaron, con su momento de activación.
+ */
+async function versionesPosteriores(proId, aseId, deLaHistoria) {
+  const r = await en((tx) =>
+    filas(
+      tx,
+      `SELECT v."id"::text AS id, v."momento_de_activacion" AS desde FROM "version_de_plan_nutricional" v JOIN "plan_nutricional" p ON p."id" = v."plan_id"
+        WHERE p."profesional_id" = $1::uuid AND p."asesorado_id" = $2::uuid AND v."estado" = 'ACTIVADA' AND NOT (v."id" = ANY($3::uuid[]))
+        ORDER BY v."momento_de_activacion", v."id"`,
+      proId,
+      aseId,
+      deLaHistoria,
+    ),
+  );
+  return r.map((x) => ({ id: x.id, desde: new Date(x.desde) }));
+}
+
+/**
+ * Las comidas, por SQL, en lotes; solo las que faltan. Cada una va contra la versión de la historia, salvo que después se
+ * haya activado otra (`posteriores`): lo que la persona come desde entonces es de esa versión, en la misma comida y la
+ * misma opción (el plan con recetas conserva los días tipo, las comidas y la cantidad de opciones).
+ */
+async function comidas(p, proId, aseId, versionesNut, posteriores = []) {
   if (!p.nut.comidas.length) return 0;
   const inst = new Map();
   await en(async (tx) => {
-    for (const vid of versionesNut) inst.set(vid, (await filas(tx, `SELECT "contenido" FROM "instantanea_de_plan_nutricional" WHERE "version_de_plan_id" = $1::uuid`, vid))[0].contenido);
+    for (const vid of [...versionesNut, ...posteriores.map((x) => x.id)]) inst.set(vid, (await filas(tx, `SELECT "contenido" FROM "instantanea_de_plan_nutricional" WHERE "version_de_plan_id" = $1::uuid`, vid))[0].contenido);
   });
   const ingestas = [];
   const eventos = [];
   const rectificaciones = [];
   for (const c of p.nut.comidas) {
-    const versionId = versionesNut[c.version];
+    const versionId = versionDeLaComida(c.ocurrio, versionesNut[c.version], posteriores);
     const dia = inst.get(versionId).dayTypes[c.diaTipo];
     const comida = dia.meals.find((m) => m.label === c.comida);
     const ingestaId = id(c.clave);
@@ -896,7 +922,12 @@ async function cargar(h) {
       }
     }
     const n = {};
-    if (versiones.NUTRICION) n.comidas = await comidas(p, ids.julieta, aseId, versiones.NUTRICION);
+    if (versiones.NUTRICION) {
+      // El plan con recetas del Recetario de BE (15/12): una versión de hoy, por la API. Lo que la persona registra desde
+      // que se activó va contra esa versión.
+      await intentar(`el plan con recetas del Recetario de ${p.nombre}`, () => X.planConRecetario(p));
+      n.comidas = await comidas(p, ids.julieta, aseId, versiones.NUTRICION, await versionesPosteriores(ids.julieta, aseId, versiones.NUTRICION));
+    }
     if (versiones.ENTRENAMIENTO) n.sesiones = await sesionesDe(p, ids.julieta, aseId, versiones.ENTRENAMIENTO);
     if (p.areas.ANTROPOMETRIA === 'J') n.tomas = await tomasDe(p, ids.julieta, aseId);
     n.notas = await notas(p, ids.julieta, aseId);
@@ -914,6 +945,115 @@ async function cargar(h) {
   for (const p of h.personas.filter((x) => x.formularios.length)) await intentar(`los formularios de ${p.nombre}`, () => X.formularios(p));
   for (const p of h.personas.filter((x) => x.pedidoPendiente)) await intentar(`el pedido de información a ${p.nombre}`, () => X.pedidoDeInformacion(p));
   await intentar('la invitación a una persona nueva', X.invitacion);
+  if (fallasDeLosExtras.length) {
+    for (const f of fallasDeLosExtras) console.error(`FALLA ${f}`);
+    process.exit(5);
+  }
+}
+
+/**
+ * El plan con recetas del Recetario de BE (15/12), persona por persona, con Nutrición con la profesional: las versiones de
+ * la historia siguen ahí y, después, una más, la vigente, con el mismo objetivo, cada opción una receta de Mis recetas
+ * copiada del recetario y con su foto, sin repetir recetas dentro de una comida; lo comido desde que se activó va contra
+ * ella. En una base sin el recetario (la local recién armada), no corresponde.
+ */
+async function comprobarPlanConRecetario(h) {
+  const [{ hay }] = await en((tx) => filas(tx, `SELECT EXISTS (SELECT 1 FROM "receta_del_recetario") AS hay`));
+  if (!hay) {
+    log('Plan con recetas del Recetario: la base no tiene el Recetario de BE; no corresponde.');
+    return 0;
+  }
+  const idDe = async (clave) => (await en((tx) => filas(tx, `SELECT "identidad_id"::text AS id FROM "metodo_de_acceso" WHERE lower("referencia") = lower($1) LIMIT 1`, correoDe(clave))))[0]?.id ?? null;
+  const proId = await idDe('julieta');
+  let diferencias = 0;
+  const diferencia = (texto) => {
+    diferencias++;
+    console.error(`DIFERENCIA plan con recetas · ${texto}`);
+  };
+  for (const p of h.personas.filter((x) => x.areas.NUTRICION === 'J' && x.nut.versiones.length && !x.fin)) {
+    const aseId = await idDe(p.clave);
+    const r = await en(async (tx) => {
+      const versiones = await filas(
+        tx,
+        `SELECT v."id"::text AS id, v."version_de_objetivo_id"::text AS objetivo, v."contenido", v."momento_de_activacion" AS desde, (pl."version_efectiva_id" = v."id") AS efectiva
+           FROM "version_de_plan_nutricional" v JOIN "plan_nutricional" pl ON pl."id" = v."plan_id"
+          WHERE pl."profesional_id" = $1::uuid AND pl."asesorado_id" = $2::uuid AND v."estado" = 'ACTIVADA' ORDER BY v."momento_de_activacion", v."id"`,
+        proId,
+        aseId,
+      );
+      const ultima = versiones.at(-1);
+      const citadas = ultima ? [...new Set(ultima.contenido.dayTypes.flatMap((d) => d.meals.flatMap((m) => m.options.map((o) => o.recipeVersionId).filter(Boolean))))] : [];
+      const recetas = await filas(
+        tx,
+        `SELECT vr."id"::text AS id, (r."profesional_id" = $2::uuid) AS propia,
+                EXISTS (SELECT 1 FROM "copia_de_receta_del_recetario" c WHERE c."receta_id" = r."id") AS copiada,
+                (SELECT a."cambio"::text FROM "asociacion_de_imagen_de_receta" a WHERE a."receta_id" = r."id" ORDER BY a."numero" DESC LIMIT 1) AS imagen
+           FROM "version_de_receta" vr JOIN "receta" r ON r."id" = vr."receta_id" WHERE vr."id" = ANY($1::uuid[])`,
+        citadas,
+        proId,
+      );
+      const [{ n: fuera }] = ultima
+        ? await filas(tx, `SELECT count(*)::int AS n FROM "ingesta_nutricional" WHERE "asesorado_id" = $1::uuid AND "momento_de_ocurrencia" >= $2 AND "version_de_plan_id" <> $3::uuid`, aseId, ultima.desde, ultima.id)
+        : [{ n: 0 }];
+      return { versiones, ultima, citadas, recetas, fuera };
+    });
+    const { versiones, ultima, citadas, recetas, fuera } = r;
+    const esperadas = p.nut.versiones.length + 1;
+    if (versiones.length !== esperadas) {
+      diferencia(`${p.nombre}: ${versiones.length} versiones activadas y se esperan ${esperadas} (las ${p.nut.versiones.length} de la historia y la de las recetas)`);
+      continue;
+    }
+    if (!ultima.efectiva || !todasConReceta(ultima.contenido)) diferencia(`${p.nombre}: la versión vigente no tiene todas las opciones con receta`);
+    if (ultima.objetivo !== versiones.at(-2).objetivo) diferencia(`${p.nombre}: la versión con recetas cambió el objetivo`);
+    const porId = new Map(recetas.map((x) => [x.id, x]));
+    for (const id of citadas) {
+      const x = porId.get(id);
+      if (!x?.propia || !x.copiada) diferencia(`${p.nombre}: una opción cita una receta que no es una copia del recetario en Mis recetas`);
+      else if (x.imagen !== 'ASOCIAR') diferencia(`${p.nombre}: una receta de la versión con recetas no tiene foto`);
+    }
+    for (const d of ultima.contenido.dayTypes) {
+      for (const m of d.meals) {
+        const ids = m.options.map((o) => o.recipeVersionId);
+        if (new Set(ids).size !== ids.length) diferencia(`${p.nombre}: «${d.label} · ${m.label}» repite una receta`);
+      }
+    }
+    if (fuera) diferencia(`${p.nombre}: ${fuera} comidas de después de la activación van contra otra versión`);
+    // La energía de cada día tipo, como la calcula el servidor (API-PLN-01): a menos del 5 % de la de la versión anterior
+    // (la porción adaptada, DL-228).
+    const token = await sesion('julieta');
+    const estimada = async (versionId) => (await pedir('GET', `/nutrition/plans/${versionId}/option-estimates`, { token })).data.dayTypes;
+    // Y la proteína (crítica de PCE, 15/12): no puede caer más del 10 %.
+    const dato = (o, campo) => (o.planned?.[campo]?.value == null ? null : Number(o.planned[campo].value));
+    const delDia = (d) => ({ meals: d.meals.map((m) => ({ options: m.options.map((o) => ({ kcal: dato(o, 'energyKcal'), proteina: dato(o, 'proteinG') })) })) });
+    const [antes, ahora] = [await estimada(versiones.at(-2).id), await estimada(ultima.id)];
+    const energia = antes.map((d, i) => {
+      const [a, b] = [delDia(d), delDia(ahora[i] ?? { meals: [] })];
+      const [ea, eb, pa, pb] = [energiaDelDia(a), energiaDelDia(b), proteinaDelDia(a), proteinaDelDia(b)];
+      if (!(ea > 0) || Math.abs(eb - ea) > ea * MAXIMO_DEL_DIA) diferencia(`${p.nombre}: «${d.label}» pasa de ${Math.round(ea)} a ${Math.round(eb)} kcal (más del ${MAXIMO_DEL_DIA * 100} %)`);
+      if (!(pa > 0) || pb < pa * (1 - CAIDA_MAXIMA_DE_PROTEINA)) diferencia(`${p.nombre}: «${d.label}» pasa de ${Math.round(pa)} a ${Math.round(pb)} g de proteína (cae más del ${CAIDA_MAXIMA_DE_PROTEINA * 100} %)`);
+      const pct = (x, y) => `${y >= x ? '+' : '−'}${Math.abs((y / x - 1) * 100).toFixed(1).replace('.', ',')} %`;
+      return `${d.label} ${Math.round(ea)} → ${Math.round(eb)} kcal (${pct(ea, eb)}), ${Math.round(pa)} → ${Math.round(pb)} g de proteína (${pct(pa, pb)})`;
+    });
+    const opciones = ultima.contenido.dayTypes.reduce((s, d) => s + d.meals.reduce((x, m) => x + m.options.length, 0), 0);
+    const adaptadas = ultima.contenido.dayTypes.reduce((s, d) => s + d.meals.reduce((x, m) => x + m.options.filter((o) => o.recipeAdapted === true).length, 0), 0);
+    log(`Plan con recetas · ${p.nombre}: versión ${versiones.length}, ${opciones} opciones con ${citadas.length} recetas del Recetario (${adaptadas} con la porción adaptada); ${energia.join('; ')}.`);
+  }
+  return diferencias;
+}
+
+/**
+ * `recetario-en-planes` (15/12): solo el plan con recetas del Recetario, sobre una generación que ya está cargada (la de
+ * test). No crea cuentas ni completa días: las identidades salen de la base y, si falta alguna, se frena sin tocar nada.
+ */
+async function recetarioEnPlanes(h) {
+  const idDe = async (clave) => (await en((tx) => filas(tx, `SELECT "identidad_id"::text AS id FROM "metodo_de_acceso" WHERE lower("referencia") = lower($1) LIMIT 1`, correoDe(clave))))[0]?.id ?? null;
+  ids.julieta = await idDe('julieta');
+  const personas = h.personas.filter((p) => p.areas.NUTRICION === 'J' && p.nut.versiones.length && !p.fin);
+  for (const p of personas) ids[p.clave] = await idDe(p.clave);
+  const faltan = ['julieta', ...personas.map((p) => p.clave)].filter((k) => !ids[k]);
+  if (faltan.length) throw new Error(`La generación ${GENERACION} no tiene las cuentas de ${faltan.join(', ')}: corré armar primero.`);
+  // `intentar` dice el resultado de cada persona («ya» si la versión vigente ya es la de las recetas).
+  for (const p of personas) await intentar(`el plan con recetas del Recetario de ${p.nombre}`, () => X.planConRecetario(p));
   if (fallasDeLosExtras.length) {
     for (const f of fallasDeLosExtras) console.error(`FALLA ${f}`);
     process.exit(5);
@@ -1042,6 +1182,10 @@ async function main() {
     const h = generar({ origen, hoy, ...ahoraSiEsHoy(hoy) });
     verificarAntes(h);
     await cargar(h);
+  } else if (comando === 'recetario-en-planes') {
+    const origen = await origenDeLaBase();
+    if (!origen) throw new Error(`La generación ${GENERACION} no está cargada: corré armar.`);
+    await recetarioEnPlanes(generar({ origen, hoy: hoyEnBuenosAires(), ...ahoraSiEsHoy(hoyEnBuenosAires()) }));
   } else if (comando === 'resumen' || comando === 'comprobar') {
     const origen = await origenDeLaBase();
     const conteos = await contar();
@@ -1106,18 +1250,23 @@ async function main() {
       const [{ n: sinValor }] = await en((tx) =>
         filas(
           tx,
-          `SELECT count(*)::int AS n FROM (
-             SELECT i."cantidades_consumidas" AS c FROM "ingesta_nutricional" i WHERE i."procedencia"->>'operacion' = $1
-             UNION ALL SELECT r."cantidades" FROM "rectificacion_de_cantidades" r WHERE r."procedencia"->>'operacion' = $1
+          // Solo las de esta generación (15/12): una generación anterior, cargada con otra versión de la carga, no se arregla
+          // armando esta, y su diferencia tapaba la de esta.
+          `WITH gen AS (SELECT m."identidad_id" FROM "metodo_de_acceso" m WHERE lower(m."referencia") LIKE $2)
+           SELECT count(*)::int AS n FROM (
+             SELECT i."cantidades_consumidas" AS c FROM "ingesta_nutricional" i WHERE i."procedencia"->>'operacion' = $1 AND i."asesorado_id" IN (SELECT "identidad_id" FROM gen)
+             UNION ALL SELECT r."cantidades" FROM "rectificacion_de_cantidades" r JOIN "ingesta_nutricional" i ON i."id" = r."ingesta_id" WHERE r."procedencia"->>'operacion' = $1 AND i."asesorado_id" IN (SELECT "identidad_id" FROM gen)
            ) x, jsonb_array_elements(CASE WHEN jsonb_typeof(x.c->'items') = 'array' THEN x.c->'items' ELSE '[]'::jsonb END) it
            WHERE x.c->>'status' = 'REPORTED' AND jsonb_typeof(it->'quantity'->'value') IS DISTINCT FROM 'number'`,
           OPERACION,
+          `tutor-g${GENERACION}.%@${DOMINIO_DE_CORREO}`.toLowerCase(),
         ),
       );
       if (sinValor) {
         diferencias++;
         console.error(`DIFERENCIA cantidades informadas: ${sinValor} ítems sin valor (rompen la ficha de la persona)`);
       } else log('Cantidades informadas: todos los ítems con su valor.');
+      diferencias += await comprobarPlanConRecetario(h);
       // Por la API, con la cuenta de la profesional: su cartera y lo que le toca (REQ-TUT-14 y 74).
       const token = await sesion('julieta');
       const cartera = await pedir('GET', '/me/portfolio', { token });
@@ -1162,7 +1311,7 @@ async function main() {
       log('Comprobación: sin diferencias.');
     }
   } else {
-    throw new Error('Comando desconocido: armar, al-dia, comprobar o resumen.');
+    throw new Error('Comando desconocido: armar, al-dia, recetario-en-planes, comprobar o resumen.');
   }
 }
 
