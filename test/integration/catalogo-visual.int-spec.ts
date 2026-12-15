@@ -23,9 +23,9 @@ import { incorporarAdministrador } from '../../apps/api/src/administracion/incor
 import { curarImagen, curarZonas, ErrorDeCuraduria, type PedidoDeImagen } from '../../apps/api/src/entrenamiento/curaduria';
 import { AlmacenDeMediosEnPostgres } from '../../apps/api/src/medios/almacen-de-medios';
 import { appDePrueba, claveDeIdempotencia, conSesion, correoSintetico, registrarOk } from './soporte-api';
-import { PROCEDENCIA_SQL } from './soporte-entrenamiento';
+import { activarPlanDeEntrenamiento, cuerpoDeEvaluacionDeEntrenamiento, cuerpoDeObjetivoDeEntrenamiento, PROCEDENCIA_SQL } from './soporte-entrenamiento';
 import { activar, asociarImagen, borradorDeLaDemo, bytesDe, cuerpoDeImagen, IMAGENES_DEL_PAQUETE, ocurrenciaDeHoy, subirImagenDeEjercicio } from './soporte-por-serie';
-import { prepararAsesorado, prepararProfesional } from './soporte-vinculo';
+import { finalizar, prepararAsesorado, prepararProfesional, versionDeVinculo, vinculoCompleto } from './soporte-vinculo';
 
 const prisma = new PrismaClient();
 let app: INestApplication;
@@ -235,6 +235,58 @@ describe('DL-162 · la imagen y las zonas del catálogo de todos, curadas por BE
     ]);
     const [ficha] = FichasVisualesResponseSchema.parse((await s.post('/api/v1/training/exercises/visual-sheets').send({ exerciseIds: [PULLOVER] }).expect(200)).body).data;
     expect(ficha!.image).toMatchObject({ mediaId, provenance: 'AI_GENERATED', altText: IMAGENES_DEL_PAQUETE[0]!.alt });
+  });
+
+  it('la imagen, cuando la persona cambió de profesional y los dos planes citan el ejercicio: la ve con el plan del profesional que sigue', async () => {
+    // La misma imagen curada del pullover (si la prueba anterior ya la asoció, curarla otra vez no cambia nada).
+    const correo = await curadora(etiqueta('cambio'));
+    const curada = await curarImagen(prisma, new AlmacenDeMediosEnPostgres(), pedidoDeImagen(PULLOVER), { ...OPERADOR, escribir: true, curador: correo });
+    const mediaId = curada.mediaId!;
+    const pullover = await versionVigente(PULLOVER);
+    const sesionConElPullover = (sessionId: string) => ({
+      sessionId,
+      label: 'Sesión con el catálogo',
+      prescriptions: [{ prescriptionId: 'rx-pullover', exerciseVersionId: pullover, sets: [{ repetitions: { value: 10 } }], intensity: null }],
+    });
+
+    // A activa primero su plan con el pullover: es la fila que la consulta de antes (sin orden) encontraba primero.
+    const planA = await borradorDeLaDemo(app, etiqueta('cambio-a'), [sesionConElPullover('ses-de-a')]);
+    await activar(app, planA).expect(200);
+    const ase = planA.ase;
+    const acceso = () => conSesion(app, ase.token).get(`/api/v1/media/${mediaId}/access`);
+    await acceso().expect(200);
+    // La persona cambia de profesional: el vínculo con A termina y ya no alcanza para ver la imagen.
+    await finalizar(app, ase.token, planA.vinculoId, await versionDeVinculo(app, ase.token, planA.vinculoId), 'CAMBIO_DE_PROFESIONAL').expect(200);
+    await acceso().expect(404);
+
+    // B la acompaña ahora y activa otro plan que cita el mismo ejercicio.
+    const B = await prepararProfesional(app, etiqueta('cambio-b'), ['ENTRENAMIENTO']);
+    const vinculoB = await vinculoCompleto(app, B, ase, 'ENTRENAMIENTO');
+    const evaluacion = await conSesion(app, B.token).post(`/api/v1/advisees/${ase.id}/training/evaluations`).send(cuerpoDeEvaluacionDeEntrenamiento()).expect(201);
+    const objetivo = await conSesion(app, B.token)
+      .post(`/api/v1/advisees/${ase.id}/training/objectives`)
+      .send(cuerpoDeObjetivoDeEntrenamiento(evaluacion.body.data.evaluationId as string))
+      .expect(201);
+    const planB = await conSesion(app, B.token)
+      .post(`/api/v1/advisees/${ase.id}/training/plans`)
+      .send({ objectiveVersionId: objetivo.body.data.versionId, initialStructure: { blocks: [{ label: 'Bloque con el catálogo', sessions: [sesionConElPullover('ses-de-b')] }] } })
+      .expect(201);
+    await activarPlanDeEntrenamiento(app, B, planB.body.data.planId as string, planB.body.data.version as string).expect(200);
+
+    // Los dos planes activados citan el ejercicio de la imagen, y el de A está antes en la base.
+    const planes = await prisma.$queryRaw<{ profesionalId: string }[]>`
+      SELECT p."profesional_id"::text AS "profesionalId"
+        FROM "plan_de_entrenamiento" p
+        JOIN "version_de_plan_de_entrenamiento" v ON v."plan_id" = p."id" AND v."estado" = 'ACTIVADA'
+       WHERE p."asesorado_id" = ${ase.id}::uuid
+       ORDER BY v."momento_de_activacion"`;
+    expect(planes.map((p) => p.profesionalId)).toEqual([planA.pro.id, B.id]);
+    // Vale el plan de B, con el que sigue: 200, aunque el de A también cite el ejercicio.
+    await acceso().expect(200);
+
+    // Con el vínculo de B también terminado, ninguno alcanza: el mismo 404 que lo inexistente.
+    await finalizar(app, ase.token, vinculoB.vinculoId, await versionDeVinculo(app, ase.token, vinculoB.vinculoId)).expect(200);
+    await acceso().expect(404);
   });
 
   it('la ficha visual de un ejercicio propio trae su imagen con la procedencia, y la de otro profesional no existe para el de al lado', async () => {

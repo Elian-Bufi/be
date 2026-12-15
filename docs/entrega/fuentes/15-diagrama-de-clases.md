@@ -20,12 +20,12 @@
 
 El DER (14) muestra cómo se guardan los datos. Este documento muestra las clases que los guardan y las que trabajan con ellos, en dos capas que se distinguen en cada vista:
 
-- **La persistencia:** los 184 modelos de Prisma, uno por tabla, en los mismos trece módulos que el DER. Guardan la historia de la persona: cada plan como una sucesión de versiones, cada comida y cada sesión unidas a la versión del plan que regía cuando pasaron, cada toma con su protocolo y cada cálculo con su método, y cada corrección como un registro nuevo que no pisa al anterior. Por eso se puede ver qué se indicó, qué pasó y cómo cada cambio del plan fue afectando a la persona.
+- **La persistencia:** los 184 modelos de Prisma, uno por tabla, en los mismos trece módulos que el DER. Guardan la historia de la persona: cada plan como una sucesión de versiones, cada comida y cada sesión unidas a la versión del plan que regía cuando pasaron, cada toma con su protocolo y cada cálculo con su método, y cada corrección como un registro nuevo que no pisa al anterior. Por eso se puede ver qué se indicó y qué pasó después de cada cambio del plan.
 - **La API:** las 138 clases inyectables (servicios, ejecutores, guards, interceptores y adaptadores), con sus métodos públicos, y los 58 controladores, que son la puerta HTTP: 401 operaciones del contrato. Deciden quién puede hacer qué, escriben y auditan.
 
 La decisión de diseño más importante une las dos capas: toda escritura de un dato de salud pasa por una sola clase abstracta, `EjecutorDeDominio`, que decide el permiso, escribe y deja la auditoría en la misma transacción. Ninguna escritura ocurre sin autorización ni auditoría, porque no depende de que cada servicio se acuerde.
 
-![Figura 1: Las dos capas del diagrama y la clase que las une.Fuente: prisma/schema.prisma y apps/api/src: los modelos, las clases inyectables y los controladores](pendiente)
+![Figura 1: Las dos capas del diagrama y la clase que las une. Fuente: prisma/schema.prisma y apps/api/src: los modelos, las clases inyectables y los controladores](pendiente)
 
 # 1. Cómo se lee
 
@@ -77,7 +77,7 @@ Cada operación se cuenta igual: para qué sirve, el pedido que la dispara, la v
 
 ## 4.1 Activar un plan
 
-**Para qué.** Activar convierte el borrador del profesional en la versión vigente del plan. Desde ese momento, todo lo que la persona registre queda unido a esa versión; cuando el plan cambia, se activa una versión nueva y la anterior conserva lo que pasó mientras rigió. Por eso se puede ver, período por período, cómo cada cambio del plan fue afectando a la persona y por qué se tomó cada decisión.
+**Para qué.** Activar convierte el borrador del profesional en la versión vigente del plan. Desde ese momento, todo lo que la persona registre queda unido a esa versión; cuando el plan cambia, se activa una versión nueva y la anterior conserva lo que pasó mientras rigió. Por eso se puede ver, período por período, qué pasó después de cada cambio del plan y por qué se tomó cada decisión.
 
 **El pedido.** `POST /nutrition/plans/{planId}/activate` (API-NUT-12), con la versión esperada del borrador y una clave de idempotencia. En Entrenamiento, `PlanesDeEntrenamientoService.activar()` sigue el mismo molde con `EjecutorDeEntrenamiento` y deja su `InstantaneaDePlanDeEntrenamiento`.
 

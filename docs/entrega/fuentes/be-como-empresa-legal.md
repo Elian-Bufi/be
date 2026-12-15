@@ -40,11 +40,11 @@
 
 ### Qué hacer, en este orden
 
-1. **1. Cerrar el código** (Elián): Pasar el repositorio a privado, o declararle una licencia, antes de seguir mostrándolo.
-2. **2. Tener un responsable** (Elián + contador): Alta en ARCA (monotributo) para que «BE» tenga una persona con CUIT detrás.
+1. **1. El código, con licencia** (Responsable del proyecto): El repositorio es público y declara «todos los derechos reservados» desde el 19/11. Pasarlo a privado es una opción que decide el responsable del proyecto (6.4).
+2. **2. Tener un responsable** (Responsable del proyecto + contador): Alta en ARCA (monotributo) para que «BE» tenga una persona con CUIT detrás.
 3. **3. Validar los textos** (Abogado): Términos, privacidad, consentimiento de salud y compartir: los borradores ya existen con sus huecos marcados.
-4. **4. Inscribir la base** (Elián): Responsable y base ante la AAIP, por TAD. Gratis.
-5. **5. Marca y obra** (Elián + abogado): Búsqueda en el INPI, marca mixta en 9, 42, 44 y 41; depósito del software en la DNDA.
+4. **4. Inscribir la base** (Responsable del proyecto): Responsable y base ante la AAIP, por TAD. Gratis.
+5. **5. Marca y obra** (Responsable del proyecto + abogado): Búsqueda en el INPI, marca mixta en 9, 42, 44 y 41; depósito del software en la DNDA.
 6. **6. Cobrar en regla** (Contador): Factura C, Mercado Pago o Google Play, botón de arrepentimiento y de baja.
 7. **7. Pasar a SAS** (Abogado + contador): Cuando haya socios, inversores o facturación que supere el monotributo; ceder el software a la sociedad.
 8. **8. Vender a empresas** (Abogado): Contrato SaaS, contrato de encargado (art. 25) y SLA por cliente.
@@ -75,7 +75,7 @@ Prioridad: **Alta** = antes de sumar a una sola persona más fuera del círculo 
 
 | Requisito | Norma | A quién obliga | Qué ya cumple BE | Qué falta | Prioridad |
 | --- | --- | --- | --- | --- | --- |
-| Un responsable identificado | Ley 25.326, arts. 2, 6 y 21 | Al responsable de la base | Los textos en borrador tienen el lugar marcado | Que Elián (con CUIT) o la SAS figure como responsable, con domicilio | Alta |
+| Un responsable identificado | Ley 25.326, arts. 2, 6 y 21 | Al responsable de la base | Los textos en borrador tienen el lugar marcado | Que el responsable del proyecto (con CUIT) o la SAS figure como responsable, con domicilio | Alta |
 | Consentimiento expreso para datos de salud | Ley 25.326, arts. 5 y 7; Dec. 1558/2001, art. 5 | Al responsable | Consentimiento por área y finalidad, con cada versión guardada como evidencia inmutable, revocable | Texto validado por un abogado; separar el consentimiento de salud de la aceptación de los términos | Alta |
 | Informar antes de recolectar | Ley 25.326, art. 6 | Al responsable | Textos versionados con su hash; «Quién ve qué» | Completar responsable, finalidades, plazos, transferencia y la leyenda de la AAIP | Alta |
 | Inscribir la base | Ley 25.326, art. 21; Dec. 1558/2001, art. 1 | Toda base privada que excede el uso personal | — | Inscribir al responsable y a la base por TAD | Alta |
@@ -90,7 +90,7 @@ Prioridad: **Alta** = antes de sumar a una sola persona más fuera del círculo 
 | Políticas de Google Play | Política de salud, Seguridad de los datos, eliminación de cuentas | Al desarrollador | Eliminación de cuenta en la app | Declaración de apps de salud, formulario de Seguridad de los datos, enlace web para borrar, descargo médico en la ficha | Media |
 | Facturar y tributar | Monotributo o régimen general; Ingresos Brutos | A quien cobra | — | Alta en ARCA y en Ingresos Brutos | Media (al cobrar) |
 | Marca | Ley 22.362 | A quien quiere la exclusividad | — | Búsqueda y solicitud en el INPI | Media |
-| Software y licencias | Ley 11.723 y 25.036; licencias de terceros | Al titular y a quien usa obras ajenas | Procedencia y licencia de cada dato externo (Open Food Facts, wger, USDA) registradas | Licencia o repositorio privado; página de atribuciones completa; cesiones | Alta |
+| Software y licencias | Ley 11.723 y 25.036; licencias de terceros | Al titular y a quien usa obras ajenas | Procedencia y licencia de cada dato externo (Open Food Facts, wger, USDA) registradas | Página de atribuciones completa; cesiones (la licencia ya está declarada; el repositorio, público) | Alta |
 | Contrato de encargado con clientes B2B | Ley 25.326, art. 25 | A BE como encargado | — | Modelo de contrato y anexo de seguridad | Baja (al vender a empresas) |
 
 ### Lo que BE ya hace bien, y por qué importa
@@ -198,14 +198,14 @@ El art. 21 de la ley obliga a inscribir los archivos privados «destinados a pro
 
 - **Costo:** gratis. **Vencimiento:** no vence; si cambia lo declarado, se modifica. (Recetín dice en sus términos que su inscripción tiene «renovación anual»: hoy la AAIP dice lo contrario.)
 - **Vía:** solo por Trámites a Distancia (TAD), según la Res. AAIP 132/2018.
-- **Persona humana o jurídica:** puede inscribirse Elián con su CUIT; cuando exista la SAS, se inscribe la sociedad (con su clave fiscal o un apoderado en TAD) y se da de baja o se modifica lo anterior ([AAIP, trámites](https://www.argentina.gob.ar/aaip/datospersonales/tramites)).
+- **Persona humana o jurídica:** puede inscribirse el responsable del proyecto con su CUIT; cuando exista la SAS, se inscribe la sociedad (con su clave fiscal o un apoderado en TAD) y se da de baja o se modifica lo anterior ([AAIP, trámites](https://www.argentina.gob.ar/aaip/datospersonales/tramites)).
 
 ## 3.2 El paso a paso
 
-1. **1. Clave fiscal** (Elián): Clave fiscal de ARCA nivel 2 o superior, y entrar a TAD (tramitesadistancia.gob.ar).
-2. **2. El responsable** (Elián): Trámite «Inscripción del Responsable al Registro Nacional de Bases de Datos»: responsable privado, datos del representante, declaración jurada. Una sociedad adjunta su estatuto.
+1. **1. Clave fiscal** (Responsable del proyecto): Clave fiscal de ARCA nivel 2 o superior, y entrar a TAD (tramitesadistancia.gob.ar).
+2. **2. El responsable** (Responsable del proyecto): Trámite «Inscripción del Responsable al Registro Nacional de Bases de Datos»: responsable privado, datos del representante, declaración jurada. Una sociedad adjunta su estatuto.
 3. **3. El número** (Sistema): TAD asigna el número de responsable (queda en «Notificaciones»).
-4. **4. La base** (Elián): Trámite «Inscripción de Bases de Datos Privadas»: CUIT, número de responsable, nombre de fantasía y el formulario de la base.
+4. **4. La base** (Responsable del proyecto): Trámite «Inscripción de Bases de Datos Privadas»: CUIT, número de responsable, nombre de fantasía y el formulario de la base.
 5. **5. La constancia** (Sistema): Si se aprueba, llega por correo la constancia con el número de registro y se puede descargar el certificado con QR. Si hay observaciones, la AAIP escribe.
 
 *Figura 2: La inscripción ante la AAIP en cinco pasos (instructivos de la AAIP para responsables y bases privadas).*
@@ -347,7 +347,7 @@ Aplica en cuanto BE cobre a personas (consumidores). Lo que importa ([Ley 24.240
 
 | Figura | Qué es | Ventajas | Cuándo |
 | --- | --- | --- | --- |
-| Monotributo (persona humana) | Elián factura a su nombre; un pago mensual unifica impuesto, jubilación y obra social | Barato y rápido; factura C en el país y E al exterior | **Ya**, para cobrar las primeras suscripciones |
+| Monotributo (persona humana) | El responsable del proyecto factura a su nombre; un pago mensual unifica impuesto, jubilación y obra social | Barato y rápido; factura C en el país y E al exterior | **Ya**, para cobrar las primeras suscripciones |
 | SAS (Ley 27.349) | Sociedad por acciones simplificada; puede tener un solo socio | Responsabilidad limitada; acciones con clases; constitución simple | Al sumar socios, inversores o clientes empresa que exijan una sociedad |
 | SRL | Sociedad de responsabilidad limitada, por cuotas | Socios fijos, sin capital mínimo legal | Socios estables sin inversores; poco usada en tecnología |
 | SA | Sociedad anónima | La forma clásica para rondas grandes | Con inversores institucionales; más controles y costos |
@@ -406,17 +406,17 @@ Aplica en cuanto BE cobre a personas (consumidores). Lo que importa ([Ley 24.240
 **El estado del derecho.**
 
 - **Estados Unidos.** El informe de la Copyright Office sobre IA, Parte 2 (29/1/2025), concluye que los **prompts por sí solos no hacen autor**, pero que el uso de la IA **como herramienta** no impide la protección: se protegen las partes de expresión humana y la selección, el ordenamiento y la modificación creativa de lo generado, caso por caso ([Copyright Office, IA](https://www.copyright.gov/ai/); resumen en [Hogan Lovells](https://www.hoganlovells.com/en/publications/us-copyright-office-issues-report-on-copyrightability-of-ai-assisted-and-generated-works) **[secundaria]**). En *Thaler v. Perlmutter* la Cámara del Distrito de Columbia confirmó en 2025 que hace falta un autor humano, y la **Corte Suprema rechazó revisar el caso el 2/3/2026** ([Mayer Brown](https://www.mayerbrown.com/zh-hans/insights/publications/2026/03/supreme-court-denies-review-in-ai-authorship-case) **[secundaria]**).
-- **Argentina.** La Ley 11.723 protege obras de **autores**, y la doctrina entiende que el autor es una persona humana. **No encontramos** una norma, un fallo ni una resolución de la DNDA sobre obras hechas con asistencia de IA **[vacío normativo; a confirmar]**. Lo razonable es aplicar el mismo criterio que EE. UU.: lo que Elián decidió, eligió, ordenó, corrigió y escribió es suyo.
+- **Argentina.** La Ley 11.723 protege obras de **autores**, y la doctrina entiende que el autor es una persona humana. **No encontramos** una norma, un fallo ni una resolución de la DNDA sobre obras hechas con asistencia de IA **[vacío normativo; a confirmar]**. Lo razonable es aplicar el mismo criterio que EE. UU.: lo que el autor decidió, eligió, ordenó, corrigió y escribió es suyo.
 
 **Qué dicen los proveedores de IA.**
 
 - **Anthropic (Claude), términos para consumidores, vigentes desde el 8/10/2025:** la persona conserva sus derechos sobre lo que envía, y «we assign to you all of our right, title, and interest—if any—in Outputs», sujeto a cumplir los términos ([Anthropic, Consumer Terms](https://www.anthropic.com/legal/consumer-terms)). Ese «si los hubiera» es clave: Anthropic cede lo que tenga, pero no garantiza que lo generado sea protegible.
 - **OpenAI:** sus términos dicen que, en lo que permita la ley, el usuario es dueño del *output* y OpenAI le cede sus derechos «if any» ([OpenAI, Terms of Use](https://openai.com/policies/row-terms-of-use/) **[la página no se dejó leer; texto confirmado por buscador]**).
 
-**Cómo documentar la autoría humana: BE ya tiene la mejor prueba.** El legajo de decisiones de Dirección (las DL de `docs/DEUDA_LEGAJO.md`, con fecha, opciones, la elegida y su porqué), las actas, los paquetes de trabajo (WP), los requisitos y casos de uso escritos antes del código, y el historial de commits con las revisiones muestran que **Elián definió qué se construía, eligió entre alternativas, rechazó propuestas y aprobó cada integración**. Recomendamos:
+**Cómo documentar la autoría humana: BE ya tiene la mejor prueba.** El legajo de decisiones de Dirección (las DL de `docs/DEUDA_LEGAJO.md`, con fecha, opciones, la elegida y su porqué), las actas, los paquetes de trabajo (WP), los requisitos y casos de uso escritos antes del código, y el historial de commits con las revisiones muestran que **el autor definió qué se construía, eligió entre alternativas, rechazó propuestas y aprobó cada integración**. Recomendamos:
 
 1. **Congelar** esa evidencia: un archivo comprimido del repositorio con su historial, con el hash anotado, depositado junto con el software en la DNDA o certificado ante escribano.
-2. **Escribir una declaración de autoría** de una o dos páginas: qué decidió Elián, qué herramientas usó (incluida la IA como asistente) y cómo revisó lo generado.
+2. **Escribir una declaración de autoría** de una o dos páginas: qué decidió el autor, qué herramientas usó (incluida la IA como asistente) y cómo revisó lo generado.
 3. Seguir registrando las decisiones en el legajo como hasta ahora.
 
 ## 6.4 El repositorio público
@@ -434,7 +434,7 @@ Aplica en cuanto BE cobre a personas (consumidores). Lo que importa ([Ley 24.240
 | Público con licencia propietaria | Deja escrito «todos los derechos reservados» y las condiciones de uso | Sigue sin secreto; poco útil frente a lo privado |
 | Público con licencia abierta (MIT, Apache, AGPL) | Comunidad, transparencia | **Cualquiera puede usar el código comercialmente** (con AGPL, compartiendo los cambios); difícil vender licencias o marca blanca después |
 
-**Recomendación:** pasarlo a **privado ahora**, sumar un archivo `LICENSE` con «Todos los derechos reservados» y el titular, y decidir una licencia abierta solo si algún día se quiere un modelo de código abierto. **Antes de ser empresa**, el repositorio, la organización de GitHub y sus permisos tienen que quedar a nombre de la sociedad.
+**Estado y recomendación:** el `LICENSE` con «Todos los derechos reservados» y el nombre del autor ya está, y el repositorio **sigue público**: la entrega de la tesis enlaza el código y la app. Pasarlo a **privado** sigue siendo lo que recomendamos para recuperar el secreto comercial, cuando el responsable del proyecto lo decida; una licencia abierta, solo si algún día se quiere un modelo de código abierto. **Antes de ser empresa**, el repositorio, la organización de GitHub y sus permisos tienen que quedar a nombre de la sociedad.
 
 ## 6.5 Las licencias de terceros que usa BE
 
@@ -461,7 +461,7 @@ Revisamos el repositorio: `package-lock.json`, `docs/`, `EVIDENCIA/` y `apps/`.
 - **Empleados.** La Ley 11.723 (art. 4, inc. d, según la Ley 25.036) da la titularidad del software al empleador cuando lo hacen dependientes contratados para eso, en sus funciones, **salvo pacto en contrario**. Igual conviene escribirlo en el contrato.
 - **Freelancers y colaboradores.** Esa regla **no** los alcanza: sin una **cesión escrita**, el autor es el freelancer. Todo colaborador firma antes de empezar un contrato con **cesión de derechos patrimoniales** sobre lo que haga para BE, confidencialidad y la obligación de no usar código ajeno incompatible.
 - **Socios futuros.** El pacto de socios incluye que lo que aporten sea de la sociedad, y qué pasa si alguien se va (*vesting*).
-- **Lo que hizo Elián antes de la SAS.** Hoy el software es de Elián, como persona. Al crear la sociedad se hace un **aporte** del software al capital (valuado) o una **cesión** por contrato (onerosa o gratuita), inscribible en la DNDA ([DNDA, contratos sobre software](https://papelea.com/ar/ministerio-de-justicia/inscribir-un-contrato-sobre-software-obra-multimedia-pagina-web-o-videojuego) **[secundaria]**). Sin eso, la sociedad usaría un software que no es suyo, y un inversor lo va a pedir en su revisión.
+- **Lo hecho antes de la SAS.** Hoy el software es del responsable del proyecto, como persona humana. Al crear la sociedad se hace un **aporte** del software al capital (valuado) o una **cesión** por contrato (onerosa o gratuita), inscribible en la DNDA ([DNDA, contratos sobre software](https://papelea.com/ar/ministerio-de-justicia/inscribir-un-contrato-sobre-software-obra-multimedia-pagina-web-o-videojuego) **[secundaria]**). Sin eso, la sociedad usaría un software que no es suyo, y un inversor lo va a pedir en su revisión.
 
 ## 6.7 El secreto comercial y la confidencialidad
 
@@ -469,13 +469,13 @@ La **Ley 24.766** protege la información que es secreta, tiene valor comercial 
 
 ## 6.8 El dominio y las cuentas
 
-Hoy todo depende de Elián. Antes de cobrar, y sí o sí antes de la SAS, cada activo tiene que tener un titular claro y un plan de traspaso.
+Hoy todo depende del responsable del proyecto. Antes de cobrar, y sí o sí antes de la SAS, cada activo tiene que tener un titular claro y un plan de traspaso.
 
 **Tabla 10.** Los activos digitales de BE y cómo pasarlos a la empresa.
 
 | Activo | Qué hacer | Cómo se traspasa |
 | --- | --- | --- |
-| Dominio | Registrarlo a nombre de Elián con datos que se puedan cambiar; con la SAS, a nombre de la sociedad. Un `.com.ar` se gestiona en NIC Argentina con clave fiscal **[a confirmar el trámite de transferencia]** | Transferencia de titularidad en el registrador |
+| Dominio | Registrarlo a nombre del responsable del proyecto con datos que se puedan cambiar; con la SAS, a nombre de la sociedad. Un `.com.ar` se gestiona en NIC Argentina con clave fiscal **[a confirmar el trámite de transferencia]** | Transferencia de titularidad en el registrador |
 | Cuenta de desarrollador de Google Play | Hoy es personal; Google pide verificar la identidad y, para organizaciones, un número D-U-N-S | Transferencia de apps entre cuentas desde Play Console |
 | Cuenta de Apple Developer | Cuando haya iOS, abrirla como organización (requiere D-U-N-S) | Transferencia de apps en App Store Connect |
 | Render, Brevo, GitHub | Cuentas de equipo u organización, con correo de la empresa | Cambiar el propietario o mover los servicios a la organización |
@@ -590,7 +590,7 @@ Qué pasa con los datos de la persona **cuando el profesional se va**; la **devo
 
 *Cuatro etapas, cada una con sus tareas, quién las hace y los documentos.*
 
-> **La idea clave.** La etapa de hoy no es «sin reglas» por ser una tesis: **ya hay datos de salud de personas reales** (los conocidos y los casos reales de Elián como profesional). Lo mínimo de la primera etapa se hace ahora.
+> **La idea clave.** La etapa de hoy no es «sin reglas» por ser una tesis: **ya hay datos de salud de personas reales** en el ambiente de prueba: unos pocos casos, de los conocidos que prueban la app y de las personas que el responsable del proyecto sigue como profesional, fuera del alcance de las cuentas de la evaluación. Lo mínimo de la primera etapa se hace ahora.
 
 ## 9.1 Etapa 1 · Hoy: la tesis y la prueba con conocidos
 
@@ -598,14 +598,14 @@ Qué pasa con los datos de la persona **cuando el profesional se va**; la **devo
 
 | Tarea | Quién | Documento |
 | --- | --- | --- |
-| Pasar el repositorio a privado y agregar un `LICENSE` «todos los derechos reservados» | Elián | — |
-| Revisar el historial público por datos sensibles o secretos | Elián | — |
-| Darse de alta en el monotributo (si no lo está) para tener CUIT como responsable | Elián + contador | Constancia de inscripción |
-| Consentimiento escrito y específico de cada conocido y de cada caso real, con su retiro y el borrado al terminar la prueba | Elián | **Consentimiento de prueba** (una página) |
-| Congelar la evidencia de autoría (repositorio con historial y hash) y escribir la declaración de autoría | Elián | Declaración de autoría |
-| Depositar el software como inédito en la DNDA | Elián | Formulario DNDA |
-| Respaldar la keystore en dos lugares cifrados | Elián | Inventario de activos |
-| Hacer la búsqueda de antecedentes de la marca | Elián o gestor | Informe de búsqueda |
+| Declarar la licencia «todos los derechos reservados» (hecho el 19/11: el repositorio es público, con `LICENSE`) y decidir si pasa a privado | Responsable del proyecto | `LICENSE` |
+| Revisar el historial público por datos sensibles o secretos | Responsable del proyecto | — |
+| Darse de alta en el monotributo (si no lo está) para tener CUIT como responsable | Responsable del proyecto + contador | Constancia de inscripción |
+| Consentimiento escrito y específico de cada conocido y de cada caso real, con su retiro y el borrado al terminar la prueba | Responsable del proyecto | **Consentimiento de prueba** (una página) |
+| Congelar la evidencia de autoría (repositorio con historial y hash) y escribir la declaración de autoría | Responsable del proyecto | Declaración de autoría |
+| Depositar el software como inédito en la DNDA | Responsable del proyecto | Formulario DNDA |
+| Respaldar la keystore en dos lugares cifrados | Responsable del proyecto | Inventario de activos |
+| Hacer la búsqueda de antecedentes de la marca | Responsable del proyecto o gestor | Informe de búsqueda |
 
 ## 9.2 Etapa 2 · Antes de abrir a desconocidos
 
@@ -614,15 +614,15 @@ Qué pasa con los datos de la persona **cuando el profesional se va**; la **devo
 | Tarea | Quién | Documento |
 | --- | --- | --- |
 | Validar los diez textos en borrador y completar los «[A COMPLETAR]» | Abogado | **Términos**, **política de privacidad**, **consentimiento de datos de salud**, textos de compartir |
-| Inscribir al responsable y la base ante la AAIP | Elián | Constancia y certificado con QR |
-| Hacer la evaluación de impacto con la guía AAIP-URCDP | Elián (+ abogado) | Evaluación de impacto |
-| Escribir la política de seguridad y el plan de incidentes | Elián | Política de seguridad; plan de incidentes |
-| Aceptar y archivar los DPA de Render, Brevo, Google y Expo | Elián | Carpeta de contratos |
-| Publicar el canal de derechos y el procedimiento (plazos de la ley) | Elián | Procedimiento ARCO |
-| Segundo factor para profesionales (revisar la decisión del 18/11 cuando haya correo) | Elián | — |
-| Completar la página de atribuciones y la procedencia de los datos externos | Elián | Página de fuentes y licencias |
-| Declaración de apps de salud, Seguridad de los datos y enlace web de borrado en Play | Elián | — |
-| Pedir la marca en el INPI (mixta + denominativa) | Elián o gestor | Solicitud |
+| Inscribir al responsable y la base ante la AAIP | Responsable del proyecto | Constancia y certificado con QR |
+| Hacer la evaluación de impacto con la guía AAIP-URCDP | Responsable del proyecto (+ abogado) | Evaluación de impacto |
+| Escribir la política de seguridad y el plan de incidentes | Responsable del proyecto | Política de seguridad; plan de incidentes |
+| Aceptar y archivar los DPA de Render, Brevo, Google y Expo | Responsable del proyecto | Carpeta de contratos |
+| Publicar el canal de derechos y el procedimiento (plazos de la ley) | Responsable del proyecto | Procedimiento ARCO |
+| Segundo factor para profesionales (revisar la decisión del 18/11 cuando haya correo) | Responsable del proyecto | — |
+| Completar la página de atribuciones y la procedencia de los datos externos | Responsable del proyecto | Página de fuentes y licencias |
+| Declaración de apps de salud, Seguridad de los datos y enlace web de borrado en Play | Responsable del proyecto | — |
+| Pedir la marca en el INPI (mixta + denominativa) | Responsable del proyecto o gestor | Solicitud |
 
 ## 9.3 Etapa 3 · Al empezar a cobrar
 
@@ -631,12 +631,12 @@ Qué pasa con los datos de la persona **cuando el profesional se va**; la **devo
 | Tarea | Quién | Documento |
 | --- | --- | --- |
 | Elegir la categoría, Ingresos Brutos y la facturación electrónica | Contador | — |
-| Elegir cómo se cobra (web con Mercado Pago, o Google Play) | Elián + contador | — |
-| Botón de arrepentimiento y botón de baja (Disp. 954/2025) | Elián | — |
+| Elegir cómo se cobra (web con Mercado Pago, o Google Play) | Responsable del proyecto + contador | — |
+| Botón de arrepentimiento y botón de baja (Disp. 954/2025) | Responsable del proyecto | — |
 | Términos de suscripción: precio, renovación, ajuste, baja, sin cláusulas abusivas, jurisdicción del consumidor | Abogado | **Condiciones de suscripción** |
 | Términos para profesionales: roles, deber de secreto, no reemplaza al profesional, historia clínica | Abogado | **Términos para profesionales** |
-| Atención al cliente con horarios y un canal (la Disp. 954/2025 pide al menos 8 h de lunes a viernes para las bajas) | Elián | — |
-| Seguro de responsabilidad civil profesional y ciberseguro: cotizar | Elián + productor de seguros | Póliza |
+| Atención al cliente con horarios y un canal (la Disp. 954/2025 pide al menos 8 h de lunes a viernes para las bajas) | Responsable del proyecto | — |
+| Seguro de responsabilidad civil profesional y ciberseguro: cotizar | Responsable del proyecto + productor de seguros | Póliza |
 
 ## 9.4 Etapa 4 · Al vender a otras empresas
 
@@ -645,9 +645,9 @@ Qué pasa con los datos de la persona **cuando el profesional se va**; la **devo
 | Tarea | Quién | Documento |
 | --- | --- | --- |
 | Constituir la SAS y ceder o aportar el software, la marca, el dominio y las cuentas | Abogado + contador | Estatuto; **contrato de cesión de software**; actas |
-| Inscribir la SAS como responsable ante la AAIP y migrar la base | Elián | Modificación en TAD |
+| Inscribir la SAS como responsable ante la AAIP y migrar la base | Responsable del proyecto | Modificación en TAD |
 | Contrato SaaS, contrato de encargado (art. 25), SLA y anexo de seguridad | Abogado | **Contrato SaaS**, **contrato de encargado**, **SLA** |
-| Separación de datos por cliente; devolución y borrado al terminar | Elián | — |
+| Separación de datos por cliente; devolución y borrado al terminar | Responsable del proyecto | — |
 | NDA con clientes e inversores; pacto de socios con cesión de derechos | Abogado | NDA; pacto de socios |
 | Evaluar la inscripción en Economía del Conocimiento | Contador | — |
 
@@ -756,7 +756,7 @@ La **Ley 25.506** reconoce las dos y les da efectos distintos ([texto actualizad
 
 - **Los certificadores con licencia vigente**, según el listado oficial: AC ONTI y AC Modernización-PFDR (públicos), y Encode, Lakaut, Box Custodia de Archivos y Digilogix (privados). La licencia de AC ONTI figura hasta el 12/11/2026 **[a confirmar su renovación]** ([certificadores licenciados](https://www.argentina.gob.ar/firmadigital/certificadoreslicenciados)).
 - **La validación remota ya está en la norma.** El **Decreto 743/2024** (Boletín Oficial del 20/8/2024) cambió el Decreto 182/2019: la verificación de identidad «puede o no hacerse de manera presencial», con biometría y validación en tiempo real contra el RENAPER, y la presencia física ya no es «condición ineludible» (Anexo, arts. 21, inc. 2, y 27) ([Decreto 743/2024](https://biblioteca.afip.gob.ar/dcp/DEC_C_000743_2024_08_19)). **Pero la página oficial de la PFDR todavía pide turno y presentación personal** ([solicitar firma remota](https://www.argentina.gob.ar/servicio/solicitar-firma-digital-remota-sin-token)): hoy hay que ir a una AR **[a confirmar si ya hay un canal remoto]**.
-- **Para Elián, la PFDR es la opción**: gratis, sin token y con la misma validez que la firma con token. Firma PDF, que es el formato de los contratos.
+- **Para el responsable del proyecto, la PFDR es la opción**: gratis, sin token y con la misma validez que la firma con token. Firma PDF, que es el formato de los contratos.
 
 ## 11.4 ¿El consentimiento de salud necesita firma digital?
 
@@ -810,7 +810,7 @@ La **Ley 25.506** reconoce las dos y les da efectos distintos ([texto actualizad
 
 > **Lo que recomendamos.** 1. **Ahora:** ninguna firma digital para las personas. El consentimiento electrónico de BE y, durante la prueba, el de WhatsApp o papel.
 > 2. **Etapa 2, antes de abrir a desconocidos:** verificar el correo al crear la cuenta, publicar los textos validados y dejar por escrito la conservación de la constancia.
-> 3. **Etapa 3, antes de constituir la SAS:** que Elián (y cada socio) saque la **firma digital remota en la PFDR**, gratis, para constituir la SAS por medios digitales, firmar sus actas y la cesión del software.
+> 3. **Etapa 3, antes de constituir la SAS:** que el responsable del proyecto (y cada socio) saque la **firma digital remota en la PFDR**, gratis, para constituir la SAS por medios digitales, firmar sus actas y la cesión del software.
 > 4. **Etapa 4, al vender a empresas:** firmar con firma digital el contrato SaaS y el de encargado del art. 25; un servicio privado solo si el cliente lo exige.
 
 # 12. Las preguntas para el contador y para el abogado
@@ -865,7 +865,7 @@ La **Ley 25.506** reconoce las dos y les da efectos distintos ([texto actualizad
 
 **La publicidad con declaraciones de salud · Prioridad media.** Una frase como «BE te ayuda a combatir la obesidad» puede convertirla en un producto médico (ANMAT), violar la política de Google Play y ser publicidad engañosa (Ley 24.240 y Ley 22.802 de Lealtad Comercial **[no verificada en esta sesión]**). Conviene una lista de frases permitidas y prohibidas para la tienda, el sitio y las redes, y revisar con ella cada pieza.
 
-**La continuidad y el «bus factor» · Prioridad alta.** Todo está en una persona: el código, las cuentas, la keystore, el conocimiento. Si Elián no puede trabajar un mes, BE se detiene, y si se pierde la keystore no se puede actualizar la app. Hace falta un inventario de activos con dónde está cada credencial (sin escribirlas), un respaldo de la keystore en dos lugares cifrados, una persona de confianza con acceso de emergencia, el manual de operación (ya existe buena parte en el legajo) y respaldos de la base probados con una restauración.
+**La continuidad y el «bus factor» · Prioridad alta.** Todo está en una persona: el código, las cuentas, la keystore, el conocimiento. Si el responsable del proyecto no puede trabajar un mes, BE se detiene, y si se pierde la keystore no se puede actualizar la app. Hace falta un inventario de activos con dónde está cada credencial (sin escribirlas), un respaldo de la keystore en dos lugares cifrados, una persona de confianza con acceso de emergencia, el manual de operación (ya existe buena parte en el legajo) y respaldos de la base probados con una restauración.
 
 **Los costos fijos y el modelo de negocio · Prioridad alta (antes de cobrar).** Render pago desde el 16/10, el dominio, las cuentas de las tiendas, el correo, el contador, el abogado, el seguro y el monotributo son costos fijos que existen con cero clientes. Conviene una planilla con el costo mensual, el precio por profesional y por persona, y cuántos clientes hacen falta para cubrirlo, y decidir quién paga (el profesional, la persona o la empresa).
 

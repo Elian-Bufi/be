@@ -117,7 +117,7 @@ ABC Trainerize lo niega en su propio centro de ayuda: «As of now, the platform 
 
 ## 3.1 El precio para 20 personas
 
-Veinte personas activas es una cartera chica, menor que la del buyer persona (unas 30). Las barras están en dólares por mes; MediFlow y BE se convierten a ARS 1.570 por dólar. BE cobra cada 10 personas: para 20, un área (Nutrición o Entrenamiento, con Antropometría incluida) son dos bloques de ARS 40.000, ARS 80.000 más IVA.
+Veinte personas activas es una cartera chica, menor que la del buyer persona (unas 30). Las barras están en dólares por mes; MediFlow y BE se convierten a ARS 1.625 por dólar. BE cobra cada 10 personas: para 20, un área (Nutrición o Entrenamiento, con Antropometría incluida) son dos bloques de ARS 40.000, ARS 80.000 más IVA, unos USD 49.
 
 ![Figura 5: Precio mensual para acompañar a 20 personas, según las páginas de precios (12/11/2026, revisadas el 13/11/2026). La barra punteada es BE con su precio del 13/12/2026: un área, sin IVA y sin promociones](pendiente)
 
@@ -153,10 +153,10 @@ Dos lecturas. La primera: en dólares, el piso de mercado para una cartera chica
 > **Texto de la figura:**
 > - Donde BE se diferencia
 > - **1**La persona decide quién ve cada áreay puede retirar el permiso. En ninguno de los nueve se encontró.
-> - **2**Cada versión del plan, unida a lo que pasóSe ve cómo cada cambio afectó a la persona; lo cuida la base de datos.
+> - **2**Cada versión del plan, unida a lo que pasóSe ve qué pasó después de cada cambio; lo cuida la base de datos.
 > - **3**Tres áreas sobre la misma persona y el mismo eje del tiempocon comparativas entre áreas y antropometría con protocolo y método.
 > - **4**Sin juicios sobre la personaSin calificaciones ni IA que decida por el profesional.
-> - **5**Un precio en pesosFrente a plataformas que cobran en dólares.
+> - **5**Se cobra en pesosSin depender del dólar, frente a plataformas que cobran en dólares.
 > - Donde BE queda atrás
 > - **1**Solo AndroidLos demás ofrecen app o portal web para la persona.
 > - **2**Sin turnos, cobros, videollamada ni chatEs una decisión de alcance, pero pesa en una comparación.
@@ -190,7 +190,7 @@ Dos lecturas. La primera: en dólares, el piso de mercado para una cartera chica
 | Treiner, DietoFlow y NutriasSoft | Estaban en la especificación inicial; el 12/11 no se encontraron sus páginas de precios. |
 | Las funciones en la práctica | Sin cuentas de prueba: se compara lo que cada producto publica. |
 
-Las conversiones a dólares usan ARS 1.570 por dólar, la cotización de venta del Banco Nación informada por la prensa el 5 y el 6/11/2026.
+Las conversiones a dólares usan ARS 1.625 por dólar, la cotización del 3/12/2026, la misma del análisis de viabilidad (24) y del buyer persona (21).
 
 > **Fuentes.** 1. ABC Trainerize. «Can I Assign a Client to Multiple Trainers?». help.trainerize.com/hc/en-us/articles/23332207757332 (consultado el 20/10/2026). Precios: trainerize.com/pricing (consultado el 12 y el 13/11/2026).
 > 2. TrueCoach. «Team Accounts» y «Using TrueCoach for Nutrition Clients». help.truecoach.co/en/articles/2403964-team-accounts (consultado el 20/10/2026). Precios: truecoach.co/pricing (12 y 13/11/2026).

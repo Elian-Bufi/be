@@ -47,6 +47,7 @@ import {
   type VersionDeObjetivo,
   type VersionDePlan,
 } from '@be/domain';
+import { COPY_RECETA_EN_EL_PLAN } from '../app/pro/advisees/nutrition/receta-en-el-plan';
 import { APK_DE_LA_ULTIMA, COPY_DESCARGA } from './descarga-de-la-app';
 import { fechaCompleta, hoyEnBuenosAires } from './fecha-en-palabras';
 
@@ -267,7 +268,8 @@ export function hojaDeNutricion(version: Pick<VersionDePlan, 'activatedAt' | 'da
         vacia: opciones.length === 0 ? COPY_DEL_PLAN.sinOpciones : null,
         opciones: opciones.map((o) => ({
           titulo: tituloDeLaOpcion(o, opciones.length),
-          receta: o.recipe ? `${COPY_RECETAS.opcionDeReceta(o.recipe.name, o.recipe.versionNumber)}. ${COPY_RECETAS.porcionDeLaOpcion}` : null,
+          // DL-228: la opción adaptada para la persona ya no lleva la porción de la receta, y lo dice.
+          receta: o.recipe ? `${COPY_RECETAS.opcionDeReceta(o.recipe.name, o.recipe.versionNumber)}. ${o.recipe.adapted ? `${COPY_RECETA_EN_EL_PLAN.adaptada}.` : COPY_RECETAS.porcionDeLaOpcion}` : null,
           foto: o.recipe ? (extras.fotos?.get(o.recipe.recipeId) ?? null) : null,
           macros: extras.estimaciones?.has(o.optionId) ? macrosDeLaOpcion(extras.estimaciones.get(o.optionId)!) : null,
           items: o.items.map((i) => ({ nombre: i.name, indicado: indicadoDelItem(i), nota: i.note && i.note.trim() !== '' ? i.note : null })),
