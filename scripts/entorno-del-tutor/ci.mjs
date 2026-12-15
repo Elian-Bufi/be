@@ -8,6 +8,8 @@
 //  4. `al-dia`: agrega los 7 días que faltan, sin duplicar: los conteos crecen y lo anterior queda igual.
 //  5. `armar` otra vez: los conteos no cambian (REQ-TUT-62).
 //  6. `comprobar`: la base contra la historia y lo que lee la profesional por la API.
+//     6b. Con el informe prendido (BE_INFORME_DE_REVISION=todos, como en test): `revision-con-informe` dos veces (la
+//     segunda responde «ya») y `comprobar`, que lee la revisión con informe como la app. Después, la API como antes.
 //  7. Las capturas de las pantallas clave de cada persona, en Claro, a 1920 × 1080, con la cuenta de la profesional.
 //
 // Uso: BE_E2E_DATABASE_URL=postgresql://be_test:be_test@localhost:5432/be_test_tutor node scripts/entorno-del-tutor/ci.mjs <salida>
@@ -35,9 +37,10 @@ const CLAVE = randomBytes(24).toString('base64url');
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 const registro = [];
 
-async function arrancarApi(demo = '') {
+async function arrancarApi(demo = '', extra = {}) {
   const env = {
     ...process.env,
+    ...extra,
     APP_ENV: 'development',
     PORT: '3001',
     DATABASE_URL: BASE,
@@ -122,6 +125,17 @@ try {
   const r6 = cargar('comprobar');
   paso('comprobar: la base contra la historia y la API de la profesional', r6.status === 0, `salida ${r6.status}`);
   fs.writeFileSync(path.join(salida, 'conteos.json'), `${JSON.stringify({ antesDeAlDia: a, despues: d }, null, 2)}\n`);
+
+  // ─── 6b: la revisión con informe de Valeria (15/12), con el informe prendido como en test, y otra vez apagado ──────
+  await parar(api);
+  api = await arrancarApi(demo, { BE_INFORME_DE_REVISION: 'todos' });
+  const i1 = cargar('revision-con-informe', '--persona', 'valeria');
+  const i2 = cargar('revision-con-informe', '--persona', 'valeria');
+  paso('revision-con-informe la registra por la API y la segunda vez responde «ya»', i1.status === 0 && /: hecha \(/.test(i1.stdout) && i2.status === 0 && /: ya \(/.test(i2.stdout), `salidas ${i1.status} y ${i2.status}`);
+  const i3 = cargar('comprobar');
+  paso('comprobar lee la revisión con informe como la app (API-INF-07)', i3.status === 0 && /Revisión con informe de Valeria: la del/.test(i3.stdout), `salida ${i3.status}`);
+  await parar(api);
+  api = await arrancarApi(demo);
 
   // ─── 8: los permisos (REQ-TUT-76) y el tutor travieso (REQ-TUT-77) ─────────────────────────────────────────
   await permisosYTutorTravieso(d);
