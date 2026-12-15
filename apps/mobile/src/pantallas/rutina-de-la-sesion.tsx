@@ -22,6 +22,7 @@ import { Flecha, IconoDeRegistrado } from '../iconos-de-nutricion';
 import { ImagenDeMedio } from '../imagen-de-medio';
 import { useMovimientoReducido } from '../movimiento-reducido';
 import type { NotacionDelEsfuerzo } from '../esfuerzo-en-la-app';
+import { cardioDeLaPrescripcion } from '../cronometro-del-cardio';
 import { renglonesDelEjercicio, TEXTOS_DE_LA_RUTINA, type EjercicioEnLaRutina } from '../rutina-en-la-sesion';
 import type { FilaDeLaTabla, ResumenDelEjercicio } from '../series-de-la-sesion';
 import { Boton, COLOR, estilosPorTema, Insignia, Parrafo } from '../ui';
@@ -87,7 +88,7 @@ export function RutinaDeLaSesion({
                 prescripcion={p}
                 activo={p.prescriptionId === activo}
                 ejecutado={resumen.find((x) => x.prescriptionId === p.prescriptionId)?.ejecutado ?? null}
-                renglones={renglonesDelEjercicio(filasDe(p), notacion)}
+                renglones={renglonesDelEjercicio(filasDe(p), notacion, cardioDeLaPrescripcion(p)?.indicado ?? null)}
                 token={token}
                 sesionPerdida={sesionPerdida}
                 puedeCambiar={puedeCambiar}
