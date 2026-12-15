@@ -38,7 +38,7 @@ BE son tres aplicaciones que comparten un solo servidor: la app de la persona, e
 BE tiene tres roles. La persona usa la app para Android: ve lo de hoy, registra lo que hizo y decide quién ve qué. El profesional trabaja desde el website, pensado para el escritorio. Administración también usa el website, con contraseña y segundo factor obligatorio, y habilita a cada profesional por área sin ver datos de salud.
 
 ```mermaid
-%% BE · Diseño de arquitectura v2 · BE en su contexto: roles y servicios externos (nivel 1 del modelo C4).
+%% BE · Diseño de arquitectura · BE en su contexto: roles y servicios externos (nivel 1 del modelo C4).
 flowchart TB
   P["`**Persona**
 [app Android]
@@ -106,7 +106,7 @@ Hacia afuera, BE manda lo mínimo. Ningún servicio externo recibe datos de salu
 | @be/domain | Paquete TypeScript | Contratos de cada operación, textos y reglas puras. Lo compilan la app, el website y la API; de él sale la especificación OpenAPI. |
 
 ```mermaid
-%% BE · Diseño de arquitectura v2 · Los contenedores de BE y cómo se comunican (nivel 2 del modelo C4).
+%% BE · Diseño de arquitectura · Los contenedores de BE y cómo se comunican (nivel 2 del modelo C4).
 flowchart LR
   P["`**Persona**`"]
   PA["`**Profesional y Administración**`"]
@@ -172,7 +172,7 @@ Tres veces por día pide a la API los recordatorios del día y el barrido de las
 BE corre en Render, en la región Frankfurt. La demostración usa datos sintéticos; para operar con datos reales a escala se suma un ambiente de producción separado, con la misma forma (ver el análisis de viabilidad, 24).
 
 ```mermaid
-%% BE · Diseño de arquitectura v2 · Dónde corre cada pieza y cómo llega un cambio (vista de despliegue).
+%% BE · Diseño de arquitectura · Dónde corre cada pieza y cómo llega un cambio (vista de despliegue).
 flowchart TB
   subgraph PC["PC del autor"]
     DEV["`**Desarrollo**
@@ -271,7 +271,7 @@ Dos consecuencias importan. Primero, no hay escritura sin autorización ni audit
 > **Un reintento no duplica.** Si la conexión se corta y la app reintenta con la misma clave, la API devuelve la respuesta guardada; antes vuelve a decidir el permiso, y si ya no se permite, responde el mismo 404.
 
 ```mermaid
-%% BE · Diseño de arquitectura v2 · El recorrido de toda operación que escribe datos de salud (apps/api/src/plataforma/ejecutor.ts).
+%% BE · Diseño de arquitectura · El recorrido de toda operación que escribe datos de salud (apps/api/src/plataforma/ejecutor.ts).
 flowchart TB
   E1["`**1 · Pedido**
 La app o el website mandan la operación por HTTPS, con su clave de idempotencia y la versión que leyeron.`"]

@@ -30,7 +30,7 @@ La forma sigue a lo que BE ofrece. Nutrición, Entrenamiento y Antropometría so
 *Fuente: El repositorio: apps/api/src (módulos y controladores), docs/api/openapi.json, apps/web/src/app y apps/mobile/src/pantallas.*
 
 ```mermaid
-%% BE · Diagrama de componentes v2 · Componentes de la app, el website y la API, y el paquete compartido.
+%% BE · Diagrama de componentes · Componentes de la app, el website y la API, y el paquete compartido.
 flowchart LR
   subgraph APP["App de la persona · Android"]
     direction LR
