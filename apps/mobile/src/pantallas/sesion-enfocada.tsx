@@ -530,8 +530,8 @@ function PieDeLaCorreccion({ acciones }: { acciones: AccionesDeLaTabla }) {
     <View style={estilos.pieDeLaCorreccion} accessibilityLiveRegion="polite">
       <Text style={estilos.estadoDeFila}>{t.cambiasteLoRegistrado}</Text>
       <View style={estilos.enlacesDeLaCorreccion}>
-        {acciones.onGuardarCorreccion ? <Boton texto={t.guardarCambio} tipo="enlace" onPress={acciones.onGuardarCorreccion} /> : null}
-        {acciones.onDeshacerCorreccion ? <Boton texto={t.deshacerCambio} tipo="enlace" onPress={acciones.onDeshacerCorreccion} /> : null}
+        {acciones.onGuardarCorreccion ? <Boton texto={t.guardarCambio} tipo="secundario" onPress={acciones.onGuardarCorreccion} /> : null}
+        {acciones.onDeshacerCorreccion ? <Boton texto={t.deshacerCambio} tipo="secundario" onPress={acciones.onDeshacerCorreccion} /> : null}
       </View>
     </View>
   );
@@ -1056,7 +1056,7 @@ export function BloqueDeDescanso({
           <Text style={estilos.detalle}>{T.alTerminarSeguisCon(estado.numeroDeLaSiguiente === undefined ? estado.siguiente : estado.numeroDeLaSiguiente)}</Text>
         </View>
       ) : (
-        <Boton texto={e.finalizarDescanso} tipo="enlace" onPress={onFinalizar} deshabilitado={deshabilitado} />
+        <Boton texto={e.finalizarDescanso} tipo="secundario" onPress={onFinalizar} deshabilitado={deshabilitado} />
       )}
       {avisoDelPermiso === 'explicar' ? (
         <View style={estilos.pedidoDelPermiso}>

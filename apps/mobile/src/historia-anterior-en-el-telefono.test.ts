@@ -184,10 +184,12 @@ describe('TEST-HA-045 · las pantallas la dibujan, con TalkBack y los dos temas'
   });
   test('compartirla abre el texto entero, con dos respuestas del mismo peso, y «Actualizar» si algo cambió', () => {
     const pieza = readFileSync(join(__dirname, 'historia-anterior.tsx'), 'utf8');
-    // En «Quién ve qué», el interruptor comparte por el diálogo, que muestra el texto partido en párrafos (nada plegado). La
+    // En «Quién ve qué», el interruptor comparte por el diálogo. DL-246 (decisión de Elián del 14/12): por capas, con el
+    // texto entero plegado en «Leer el texto completo» y las dos respuestas fijas al pie, fuera de lo que se desplaza. La
     // tarjeta al aceptar se retiró con DL-176: al aceptar, la historia anterior va en la pantalla única de consentimiento.
     expect(pieza.match(/<DialogoParaCompartir/g)).toHaveLength(1);
-    expect(pieza).toContain('partesDelTexto(texto.text)');
+    expect(pieza).toContain('textoDelBoton={COPY_COMPARTIR.confirmarDar.leerCompleto}');
+    expect(pieza).toMatch(/<\/ScrollView>\s*\{\/\*[^*]*\*\/\}\s*<View style=\{estilos\.pieDelDialogo\}>/);
     // Tocar el interruptor no escribe: abre el diálogo. Solo el diálogo manda API-HIA-02.
     expect(pieza.match(/cambio\.enviar\(item, 'COMPARTIR'/g)).toHaveLength(1);
     expect(pieza).not.toMatch(/onPress=\{\(\) => void cambio\.enviar\(item, 'COMPARTIR'/);

@@ -245,7 +245,8 @@ export function PantallaDeConsentimiento({
           )}
           <LoQueYaSeComparte cosas={dadas} />
           {vinculoId ? <Boton texto={C.verVinculo} tipo="secundario" onPress={irAlVinculo} /> : null}
-          <Boton texto={C.irAQuienVeQue} tipo="enlace" icono="derecha" iconoAlFinal onPress={irAQuienVeQue} />
+          {/* DL-246 (crítica del 14/12): una acción es un botón, no un texto en el color del acento. */}
+          <Boton texto={C.irAQuienVeQue} tipo="secundario" icono="derecha" iconoAlFinal onPress={irAQuienVeQue} />
         </>
       ) : (
         <>

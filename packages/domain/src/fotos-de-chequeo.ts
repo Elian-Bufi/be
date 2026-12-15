@@ -204,6 +204,12 @@ export const COPY_FOTOS_DE_CHEQUEO = {
   irAQuienVeQue: 'Ir a «Quién ve qué»',
   chequeoDel: (dia: string) => `Chequeo del ${dia}`,
   fotosDelChequeo: (n: number) => (n === 1 ? '1 foto' : `${n} fotos`),
+  /** DL-246: la tarjeta de Inicio, cuando toca (nunca hubo un chequeo, o el último fue hace 14 días o más). */
+  inicio: {
+    primero: 'Sacá tu primer chequeo: de frente, de perfil y de espalda. Así ves cómo cambia tu cuerpo con el tiempo.',
+    ultimo: (dia: string, dias: number) => `Tu último chequeo fue el ${dia}, hace ${dias} días.`,
+    ahoraNo: 'Ahora no',
+  },
   /** La captura, pose por pose. */
   paso: (i: number, de: number, pose: string) => `${pose} · foto ${i} de ${de}`,
   guia: {
@@ -310,7 +316,7 @@ export function textosDeFotosDeChequeo(): readonly string[] {
   const K = C.comparar;
   return [
     C.titulo, C.entrada, C.verTusFotos, C.nuevoChequeo, C.sinChequeos, C.necesitaA3, C.noDisponible, C.privadas, C.lasVe('Lic. Sofía Paz'), C.noLasVeNadie, C.compartirDesdeQuienVeQue, C.irAQuienVeQue,
-    C.chequeoDel('4/12/2026'), C.fotosDelChequeo(1), C.fotosDelChequeo(3), C.paso(1, 3, 'Frente'), ...Object.values(C.guia), C.consejo, C.abrirLaCamara,
+    C.chequeoDel('4/12/2026'), C.fotosDelChequeo(1), C.fotosDelChequeo(3), C.inicio.primero, C.inicio.ultimo('20/11/2026', 24), C.inicio.ahoraNo, C.paso(1, 3, 'Frente'), ...Object.values(C.guia), C.consejo, C.abrirLaCamara,
     C.desdeLaGaleria, C.saltear, C.abriendoLaCamara, C.laCamaraNoTieneGuia, C.consejoDelTemporizador(5), C.revisar, C.usarEsta, C.otraVez,
     C.fecha, C.hoy, C.guardar, C.guardando, C.guardado, C.faltaUnaFoto, C.noSeGuardo, C.noSeAbrio, C.permisoDeCamara, C.permisoDeGaleria, C.borrarChequeo, C.borrarFoto,
     C.confirmarBorrarChequeo, C.confirmarBorrarFoto, C.explicarBorrar, C.siBorrar, C.noBorrar, C.borrado, C.noSeBorro, C.fotoDe('Frente', '4/12/2026'), C.sinFoto('Perfil'),

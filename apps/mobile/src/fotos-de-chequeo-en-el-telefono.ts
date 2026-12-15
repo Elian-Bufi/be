@@ -67,6 +67,33 @@ export function quienesLasVen(compartidas: MisFotosDeChequeoResponse['data']['sh
   return compartidas.length === 0 ? C.noLasVeNadie : C.lasVe(enumerarNombres(compartidas.map((s) => s.professional.displayName)));
 }
 
+/** DL-246 · cada cuántos días Inicio recuerda el chequeo, y cuánto lo pospone «Ahora no». */
+export const DIAS_ENTRE_CHEQUEOS = 14;
+
+/**
+ * DL-246 (pedido de Elián del 14/12) · la tarjeta del chequeo en Inicio, debajo de «Tu día»: aparece cuando toca, no
+ * siempre. Toca si nunca hubo un chequeo o si el último fue hace 14 días o más, salvo que la persona la haya pospuesto
+ * («Ahora no») hasta una fecha que todavía no llegó. `null`: no se dibuja. `ultimo` y `dias`, para decir cuándo fue el
+ * último (`null` si nunca hubo).
+ */
+export function chequeoEnInicio(chequeos: readonly { readonly takenOn: string }[], hoy: string, pospuestoHasta: string | null): { readonly ultimo: string | null; readonly dias: number | null } | null {
+  if (pospuestoHasta !== null && hoy < pospuestoHasta) return null;
+  const ultimo = chequeos.reduce<string | null>((u, c) => (u === null || c.takenOn > u ? c.takenOn : u), null);
+  if (ultimo === null) return { ultimo: null, dias: null };
+  const dias = diasEntreFechas(ultimo, hoy);
+  return dias >= DIAS_ENTRE_CHEQUEOS ? { ultimo, dias } : null;
+}
+
+/** Hasta cuándo pospone «Ahora no» la tarjeta de Inicio: 14 días desde hoy. */
+export function pospuestoDesdeHoy(hoy: string): string {
+  let d = hoy;
+  for (let i = 0; i < DIAS_ENTRE_CHEQUEOS; i++) d = diaSiguiente(d);
+  return d;
+}
+
+/** La clave de «Ahora no» en este teléfono, por cuenta. */
+export const claveDelChequeoPospuesto = (cuenta: string): string => `be.fotos-de-chequeo.pospuesto.${cuenta}`;
+
 /** Lo que lee TalkBack de una miniatura: la pose y el día. */
 export const etiquetaDeLaFoto = (pose: PoseDeChequeo, dia: string): string => C.fotoDe(NOMBRE_DE_LA_POSE[pose], dia);
 

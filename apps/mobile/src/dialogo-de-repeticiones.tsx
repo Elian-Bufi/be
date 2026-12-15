@@ -97,7 +97,7 @@ export function DialogoDeRepeticiones({
                     ))}
                   </View>
                 ) : null}
-                {estado.opciones && !conCampo ? <Boton texto={T.otraCantidad} tipo="enlace" onPress={() => setConCampo(true)} /> : null}
+                {estado.opciones && !conCampo ? <Boton texto={T.otraCantidad} tipo="secundario" onPress={() => setConCampo(true)} /> : null}
                 {conCampo ? (
                   <>
                     <Campo
@@ -117,7 +117,7 @@ export function DialogoDeRepeticiones({
                     <Boton texto={T.anotar} onPress={anotar} />
                   </>
                 ) : null}
-                <Boton texto={T.noPreguntarMas} tipo="enlace" onPress={onNoPreguntarMas} />
+                <Boton texto={T.noPreguntarMas} tipo="secundario" onPress={onNoPreguntarMas} />
                 <Boton texto={T.cancelar} tipo="secundario" onPress={onCancelar} />
               </>
             ) : null}

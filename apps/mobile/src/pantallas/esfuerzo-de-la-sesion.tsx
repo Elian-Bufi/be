@@ -114,7 +114,7 @@ export function EsfuerzoDeLaSesion({
       ) : (
         <View style={estilos.duracion}>
           <Text style={estilos.textoDeLaDuracion}>{duracion.texto}</Text>
-          <Boton texto={duracion.enlace} etiqueta={duracion.enlaceParaLeer} tipo="enlace" onPress={() => setConCampo(true)} deshabilitado={guardando} />
+          <Boton texto={duracion.enlace} etiqueta={duracion.enlaceParaLeer} tipo="secundario" onPress={() => setConCampo(true)} deshabilitado={guardando} />
         </View>
       )}
       {estado.tipo === 'no-se-guardo' ? (

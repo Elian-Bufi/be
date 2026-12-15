@@ -42,6 +42,7 @@ import { GUIA_DE_INICIO } from '../guias-de-nutricion-e-inicio';
 import { CompartirConTusProfesionales } from '../compartir';
 import { AccesoIncompleto } from './inicio-acceso';
 import { CompletaTusDatos } from './inicio-datos-del-perfil';
+import { ChequeoEnInicio } from './fotos-de-chequeo';
 import { ActividadDeEntrenamiento, EntrenamientoDeHoy } from './inicio-entrenamiento';
 import { Pendientes } from './inicio-informacion';
 import { Mediciones } from './inicio-mediciones';
@@ -87,6 +88,8 @@ export function PantallaDeInicio({ token, identidadId, salir, ir }: { token: str
       <NutricionDeHoy token={token} sesionPerdida={sesionPerdida} ir={ir} />
       {/* DL-209: «Hoy», el registro diario de la persona (pasos, peso y sueño), si quiere cargarlo. */}
       <RegistroDiarioDeHoy token={token} sesionPerdida={sesionPerdida} ir={ir} />
+      {/* DL-246 (pedido de Elián del 14/12): debajo de «Tu día», el chequeo de fotos, solo cuando toca. */}
+      <ChequeoEnInicio token={token} identidadId={identidadId} sesionPerdida={sesionPerdida} ir={ir} />
       {/* DL-166 (PV-6): los formularios y los pedidos de hábitos juntos; sin nada para responder, no se dibuja. */}
       <Pendientes token={token} sesionPerdida={sesionPerdida} ir={ir} />
       {/* Al final, lado a lado, lo que se mira: la medida de la última toma y la actividad, como dato y sin calificar. */}

@@ -85,7 +85,7 @@ export const TEXTOS_DE_LA_VUELTA = {
   entrenamiento: 'Entrenamiento',
   enPausa: 'En pausa',
   continuar: 'Continuar',
-  ejercicioYSerie: (ejercicio: string, serie: number) => `${ejercicio} · serie ${numero(serie)}`,
+  ejercicioYSerie: (ejercicio: string, serie: number | null) => (serie === null ? `${ejercicio} · calentamiento` : `${ejercicio} · serie ${numero(serie)}`),
   verLasSesiones: (n: number) => `Ver las ${numero(n)} sesiones`,
   hayUnEntrenamientoEnCurso: (sesion: string) => `Hay un entrenamiento en curso: ${sesion}. Para iniciar otra, primero continualo o dejalo incompleto.`,
   empezar: 'Empezar',

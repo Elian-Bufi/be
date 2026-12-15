@@ -256,6 +256,18 @@ export function interruptoresDe(p: Propuesta, profesionalId: string, dia: (iso: 
   });
 }
 
+/**
+ * DL-246 · las fotos de chequeo, una fila por profesional al que se le pueden dar (o que ya las ve), para compartirlas desde
+ * su propia pantalla con un botón: el mismo interruptor de «Quién ve qué», con el nombre de quién las recibe.
+ */
+export function filasDeLasFotosDeChequeo(p: Propuesta, dia: (iso: string) => string): { readonly i: Interruptor; readonly nombre: string }[] {
+  return p.items.flatMap((cosa) => {
+    if (cosa.kind !== 'CHECK_IN_PHOTOS') return [];
+    const i = interruptoresDe(p, cosa.recipient.identityId, dia).find((x) => x.cosa.key === cosa.key);
+    return i ? [{ i, nombre: cosa.recipient.displayName }] : [];
+  });
+}
+
 /** Lo que lee TalkBack de un interruptor: qué, y si hoy lo ve (el estado va en la etiqueta, no solo en la sugerencia). */
 export const etiquetaDelInterruptor = (i: Interruptor, nombre: string): string => `${i.rotulo}, para ${nombre}. ${i.estado}.`;
 export const sugerenciaDelInterruptor = (i: Interruptor): string => C.sugerenciaDelInterruptor(i.prendido);

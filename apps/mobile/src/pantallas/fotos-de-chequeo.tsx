@@ -8,14 +8,15 @@
  *   temporizador de la cámara del teléfono (decisión del 7/12: la guía dentro del visor, con `expo-camera`, después de la
  *   entrega). La foto se achica en el teléfono (1600 px) y se sube por API-MED-01 y 02 con CHECK_IN_PHOTO; el chequeo se
  *   guarda con API-FCH-02.
- * - **Privadas:** las ve ella; un profesional, solo si se las comparte en «Quién ve qué», con su permiso propio. La lista
- *   dice quiénes las ven.
+ * - **Privadas:** las ve ella; un profesional, solo si se las comparte, con su permiso propio. DL-246: se comparten desde
+ *   acá mismo, con un botón «Compartir con …» por profesional (y en «Quién ve qué», como todo lo demás).
  * - **Borrar es de verdad:** un chequeo entero o una foto (API-FCH-03 y 04), después de confirmar; se borra el archivo.
  * - **Accesibilidad:** botones de 48 dp o más, cada foto con su pose y su fecha para TalkBack, la cuenta regresiva
  *   anunciada, y los colores del tema (Claro y Azul noche).
  * Nada de reconocimiento ni de análisis de la imagen: el teléfono solo la achica, y ninguna foto va a una IA.
  */
 import { COPY, COPY_FOTOS_DE_CHEQUEO, LIMITES_DE_FOTOS_DE_CHEQUEO, NOMBRE_DE_LA_POSE, POSES_DE_CHEQUEO, type ChequeoPropio, type MisFotosDeChequeoResponse, type PoseDeChequeo, type Resultado } from '@be/domain';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -24,12 +25,15 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { fotoParaSubir, type Achicador } from '../achicar-la-foto';
 import { api, nuevaClaveDeIdempotencia } from '../api';
 import { AVISO_DE_FOTO_INVALIDA, fotoDesdeElSelector, leerLaFoto } from '../borrador-de-comida-diferente';
+import { CompartirLasFotosDeChequeo } from '../compartir';
 import { DialogoDeConfirmacion } from '../dialogo';
 import { Cargando, ErrorConReintento } from '../estados';
 import { dia } from '../formato';
 import {
   CLAVE_DE_LAS_FOTOS,
   SILUETA_DE_LA_POSE,
+  chequeoEnInicio,
+  claveDelChequeoPospuesto,
   cuantasFotos,
   diaAnterior,
   diaPosterior,
@@ -37,6 +41,7 @@ import {
   pasoDeLaPose,
   pedidoDelChequeo,
   poseSiguiente,
+  pospuestoDesdeHoy,
   quienesLasVen,
   sePuedeGuardar,
   type FotoDeLaCaptura,
@@ -114,9 +119,10 @@ export function PantallaDeFotosDeChequeo({ token, salir, ir }: { token: string; 
       {aviso ? <Aviso key={aviso.n} tipo={aviso.tipo} titulo={aviso.texto} /> : null}
       <Parrafo tenue>{C.privadas}</Parrafo>
       <Boton texto={C.nuevoChequeo} icono="camara" onPress={() => setNuevo(true)} />
+      {/* DL-246 (crítica del 14/12): compartirlas sale de acá, con un botón por profesional y el diálogo por capas; antes era
+          un enlace a «Quién ve qué», con el interruptor al fondo. */}
       <Tarjeta>
-        <Text style={estilos.texto}>{quienesLasVen(datos.sharedWith)}</Text>
-        <Boton texto={C.irAQuienVeQue} tipo="enlace" icono="derecha" iconoAlFinal onPress={() => ir({ nombre: 'quien-ve-que' })} />
+        <CompartirLasFotosDeChequeo token={token} sesionPerdida={sesionPerdida} alCambiar={cargar} sinPropuesta={quienesLasVen(datos.sharedWith)} />
       </Tarjeta>
       {datos.checkIns.length === 0 ? <Parrafo tenue>{C.sinChequeos}</Parrafo> : null}
       {datos.checkIns.map((c) => (
@@ -418,8 +424,9 @@ function NuevoChequeo({ token, hoy, sesionPerdida, alTerminar }: { token: string
           <Parrafo tenue>{C.consejoDelTemporizador(LIMITES_DE_FOTOS_DE_CHEQUEO.temporizadorSegundos)}</Parrafo>
           <Boton texto={C.abrirLaCamara} icono="camara" onPress={() => void elegir('camara')} ocupado={fase.tipo === 'eligiendo'} />
           <Boton texto={C.desdeLaGaleria} tipo="secundario" icono="imagen" onPress={() => void elegir('galeria')} deshabilitado={fase.tipo === 'eligiendo'} />
-          <Boton texto={C.saltear} tipo="enlace" onPress={siguiente} deshabilitado={fase.tipo === 'eligiendo'} />
-          <Boton texto={COPY.cancelar} tipo="enlace" onPress={() => alTerminar(false)} deshabilitado={fase.tipo === 'eligiendo'} />
+          {/* DL-246 (crítica del 14/12): «Saltear» y «Cancelar» son acciones: botones, no texto en el color del acento. */}
+          <Boton texto={C.saltear} tipo="secundario" onPress={siguiente} deshabilitado={fase.tipo === 'eligiendo'} />
+          <Boton texto={COPY.cancelar} tipo="secundario" onPress={() => alTerminar(false)} deshabilitado={fase.tipo === 'eligiendo'} />
         </>
       )}
     </View>
@@ -439,6 +446,49 @@ export function EntradaDeFotosDeChequeo({ r, ir }: { r: Resultado<MisFotosDeCheq
       <Text style={estilos.texto}>{C.entrada}</Text>
       {n > 0 ? <Text style={estilos.tenue}>{C.chequeoDel(diaDe(r.datos.data.checkIns[0]!.takenOn))}</Text> : null}
       <Boton texto={n > 0 ? C.verTusFotos : C.nuevoChequeo} tipo="secundario" icono="derecha" iconoAlFinal onPress={() => ir({ nombre: 'fotos-de-chequeo' })} />
+    </Tarjeta>
+  );
+}
+
+/**
+ * DL-246 (pedido de Elián del 14/12) · en Inicio, debajo de «Tu día»: la tarjeta del chequeo, solo cuando toca
+ * (`chequeoEnInicio`: nunca hubo uno, o el último fue hace 14 días o más). «Nuevo chequeo» abre la pantalla de las fotos;
+ * «Ahora no» la pospone 14 días en este teléfono. Lee la misma API-FCH-01 que «Mi evolución» (una sola lectura): al
+ * guardar un chequeo, la tarjeta se va. Con la función apagada, sin el A3 o mientras se lee, nada.
+ */
+export function ChequeoEnInicio({ token, identidadId, sesionPerdida, ir }: { token: string; identidadId: string; sesionPerdida: (r: Resultado<unknown>) => boolean; ir: Ir }) {
+  const pedir = useCallback(() => api.misFotosDeChequeo(token), [token]);
+  const { r } = useLecturaRecordada(token, CLAVE_DE_LAS_FOTOS, pedir, sesionPerdida);
+  const clave = claveDelChequeoPospuesto(identidadId);
+  // `undefined` mientras se lee la marca de «Ahora no»: hasta saberlo, no se dibuja (no aparece y desaparece).
+  const [pospuesto, setPospuesto] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    let vigente = true;
+    AsyncStorage.getItem(clave).then(
+      (v) => vigente && setPospuesto(v),
+      () => vigente && setPospuesto(null),
+    );
+    return () => {
+      vigente = false;
+    };
+  }, [clave]);
+  if (!r?.ok || pospuesto === undefined) return null;
+  const datos = r.datos.data;
+  const toca = chequeoEnInicio(datos.checkIns, datos.today, pospuesto);
+  if (!toca) return null;
+  const posponer = () => {
+    const hasta = pospuestoDesdeHoy(datos.today);
+    setPospuesto(hasta);
+    AsyncStorage.setItem(clave, hasta).catch(() => undefined);
+  };
+  return (
+    <Tarjeta>
+      <Text style={estilos.subtitulo} accessibilityRole="header">
+        {C.titulo}
+      </Text>
+      <Text style={estilos.texto}>{toca.ultimo !== null && toca.dias !== null ? C.inicio.ultimo(diaDe(toca.ultimo), toca.dias) : C.inicio.primero}</Text>
+      <Boton texto={C.nuevoChequeo} icono="camara" onPress={() => ir({ nombre: 'fotos-de-chequeo' })} />
+      <Boton texto={C.inicio.ahoraNo} tipo="secundario" onPress={posponer} />
     </Tarjeta>
   );
 }
