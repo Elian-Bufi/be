@@ -47,9 +47,13 @@ lo integrado hasta el 13/12** (ver «Lo de diciembre»), para pasarlas a Claude 
 | `herramientas/generar-der.mjs` | El generador del DBML y de las piezas del 14 y el 15 | Nuevo: lee `prisma/schema.prisma` y conserva las notas de la fuente DBML |
 
 Los tres últimos documentos de trabajo («Consentimiento de BE», «BE como empresa legal» y «Decisiones para ratificar»)
-no son entregables de Da Vinci: quedan como estaban, salvo la licencia en «BE como empresa legal».
+no son entregables de Da Vinci. El 15/12, «BE como empresa legal», «Consentimiento de BE» y «Requisitos del entorno del
+tutor» pasaron a la voz del equipo (ver «Lo del 15/12»); «Decisiones para ratificar» es interno y queda como estaba.
 
 ## Qué se actualizó
+
+Esta tabla es el registro de noviembre: sus cifras (34 módulos, 335 operaciones, 163 tablas, 326 claves) son historia.
+Las vigentes son las de «Lo de diciembre».
 
 | Documento | Lo que se aplicó |
 | --- | --- |
@@ -90,7 +94,7 @@ casos (la corrida 49159307080 de la CI, del 13/12).
 | 16 | Las cifras y catorce decisiones: suman los interruptores por profesional, la sesión renovable, las rutas de fotos que no son al portador y la instantánea de los gráficos. |
 | 17 | Los 39 módulos en la Tabla 1 y en la figura de las franjas; las 27 dependencias; las 46 páginas y las 64 pantallas. |
 | 18 | La última semana de trabajo (del 7 al 13/12) y la defensa del 18/12. |
-| 22 y 24 | El precio del 13/12: ARS 40.000 por área cada 10 personas, con Antropometría incluida, más IVA; para 20 personas, unos USD 51. |
+| 22 y 24 | El precio del 13/12: ARS 40.000 por área cada 10 personas, con Antropometría incluida, más IVA; para 20 personas, unos USD 49 (a ARS 1.625 por dólar, ver «Lo del 15/12»). |
 | Decisiones para ratificar | El bloque de DL-229 a DL-242, una fila por decisión. |
 
 **Las figuras.** El armador (`entrega-2026-12-03/_herramienta`) usa, en orden: la captura nueva o la infografía a mano de
@@ -99,7 +103,48 @@ casos (la corrida 49159307080 de la CI, del 13/12).
 la 5 del 22) o se corrigieron sobre el recorte (la 1 del Resumen, `parchar-mapa.mjs`, y la 4 del 15,
 `parchar-ejecutores.mjs`). El mismo armador saca cada documento en PDF y en Word (`construir-docx.mjs`).
 
-## Lo que espera una decisión de Elián
+## Lo del 15/12: la coherencia con la exposición
+
+La auditoría de coherencia del 14/12 (`entrega-2026-12-14/auditoria-de-coherencia.md`) cruzó las fuentes con el mazo
+y el guion. Lo que se aplicó:
+
+| Código | Documentos | Lo que se aplicó |
+| --- | --- | --- |
+| C2 | 03, 19, 21, 24 | «El precio se fija en el piloto» pasa a «precio de lista definido; las promociones se validan en el piloto». El 03 describe los bloques de 10 personas, y el 21 da por elegido el modelo de tramos. |
+| C3 | 21, 22, 24 y este LEEME | Las conversiones, a ARS 1.625 por dólar (3/12/2026): infraestructura de hoy, unos ARS 22.750; con 30 profesionales, unos 76.400; 20 personas en BE, unos USD 49; MediFlow, unos USD 9,2. La figura 5 del 22 y la 4 del 24, rehechas con esos valores. |
+| C4 | 24 | Anexo A: lo que deja cada profesional (con la base de cada porcentaje), el costo fijo de ARS 214.500, el equilibrio con 6 profesionales (4 con las dos áreas), el recupero en el mes 14 y la inversión inicial de unos ARS 3,2 millones, con su tabla. |
+| C7 | 24 | El calendario de la exposición: diciembre lo legal, enero la empresa, febrero y marzo el piloto de 5 a 8 profesionales durante 8 semanas, y fin de marzo las promociones. |
+| C8 | Requisitos del entorno del tutor | La profesional de la muestra usa BE desde hace 16 meses (70 semanas en `scripts/entorno-del-tutor/personas.mjs`, decisión TUT-D03), como dice «Cómo probar BE»; ninguna persona tiene más historia que ella. |
+| C9 | 18 | La construcción: 10 semanas, del 16/9 al 27/11, unas 500 horas; la etapa de la defensa, aparte. |
+| C13 | 00, 03 | «Hacia dónde va» y «Proyección», con las dos fases de la exposición (la próxima fase y la expansión), sin la línea de IA. Los recordatorios al teléfono ya funcionan; lo que falta es el correo y los avisos de inactividad. |
+| C14 | BE como empresa legal | El repositorio es público, con la licencia «todos los derechos reservados»: el documento lo dice como estado actual. |
+| Estilo | 00, 03, 09, 10, 11, 12, 13, 14, 17, 19, 23, legal, consentimiento, requisitos | La voz del equipo; «Epley» sin número de versión; sin «APK anterior»; «ver cada medida» en lugar de «ubicar»; los casos reales del ambiente de prueba, dichos con precisión en «Cómo probar BE» y en el 24. |
+
+Después, la lectura del jurado (`entrega-2026-12-15/defensa/lectura-del-jurado.md`, tabla «Corregir antes del 18»)
+sumó estas correcciones de las fuentes:
+
+| Punto | Documentos | Lo que se aplicó |
+| --- | --- | --- |
+| 2 | 03 | Tabla 4: BE no indica ni ajusta medicación; si la persona la declara en un formulario, el profesional la ve como contexto. |
+| 3 | 11, 12, 13 | La frase de trazabilidad ya no dice que todo llega a un caso de prueba: los requisitos sin caso propio (RF-006, RF-017, RF-064, RF-065, RF-066, RF-INF-01 a 07 y 10 a 12) y los casos de uso UC-P29, UC-P31 y UC-I03 están marcados, con su lista en el 11 («Lo que no tiene caso propio»). RF-028 y RF-038 pasan a la cabecera de CP-52, que ya los probaba. |
+| 3 | 12 | RNF-INF-02: «No alcanzado: 4,9 s con una red simulada de 300 ms por pedido»; el tiempo del PDF no tiene medición propia. |
+| 10 | 12, 13 | RNF-SEC-002: segundo factor solo para Administración (se pide en cada sesión y vence a los 15 minutos sin actividad); el profesional, con límite de intentos y sesiones que vencen (RNF-SEC-003). La evidencia citada, `segundo-factor-del-profesional.int-spec.ts`, prueba eso. |
+| 6 | 00, 03, 09, 10, 11, 12, 13, 14, 15, 17, 19, 20, 22 | «Cómo cada decisión fue afectando a la persona» pasa a «qué pasó después de cada decisión»; «Más datos, mejores decisiones», a «Más historia, más contexto»; «para ver qué funcionó», a «para ver qué cambió», y «qué le funcionó», a «qué se probó antes». |
+| 4 | 19, 22 | La O3 y la Figura 6 del 22: «se cobra en pesos, sin depender del dólar», en lugar de «un precio en pesos» como ventaja. |
+| 1 | 19 | O4: «Sin dato propio: lo confirma el piloto (20, Tabla 2)». |
+| 5 | 03, 18 | De dónde salen los requisitos: la experiencia como coach, los métodos y protocolos publicados y los perfiles de diseño como hipótesis. |
+| 8 | 18 | El párrafo «Cómo se trabajó» (incremental, con especificación previa, vueltas cortas y control de cambios) y el lema nuevo. |
+| 9 | 24 | 3.3: quién más tiene acceso hoy (nadie) y lo que se suma antes del primer dato real. |
+| 7 | 03 | §4: cómo se mide en el piloto (la TVCC-30 frente a una línea de base y el tiempo de preparar una consulta). |
+
+Siguen pendientes, y los documentos no los dan por hechos: el acta de la prueba en el teléfono (T-1 a T-11, en el 11,
+con sus «[COMPLETAR]»), el respaldo de la clave de firma de la app y el valor de la TVCC-30 sobre la muestra.
+
+El juego se regeneró en `entrega-2026-12-15/documentos`, con una copia del armador en `entrega-2026-12-15/_herramienta`
+(las figuras a mano corregidas están ahí, y `parchar-recortes.mjs` corrige el texto de cuatro recortes del 15/11 que
+habían quedado viejos). Los diagramas sueltos, en `entrega-2026-12-15/diagramas`.
+
+## Lo que espera una decisión de Dirección
 
 - **Los IDs nuevos del 14/12 ya están escritos en los documentos:** UC-P38, UC-P39, UC-E12 a UC-E15 y UC-I14 (10);
   CP-101 a CP-112 (11). UC-I14 contradice ACTA-DIR-022, que pedía no crearlo «salvo hallazgo demostrado posterior»: se

@@ -2,22 +2,22 @@
 
 *Si BE puede funcionar como producto: viabilidad técnica, económica, operativa y legal, con sus costos reales y sus condiciones.*
 
-> La infraestructura no es la barrera: la clave es cuántos profesionales adoptan BE y a qué precio.
+> La infraestructura no es la barrera: la clave es cuántos profesionales adoptan BE.
 
 **Autor:** Elián Bufi  
 **Carrera:** Analista de Sistemas, Escuela Da Vinci  
 **Fecha:** Diciembre de 2026
 
-> **Resumen.** BE puede arrancar chico: está construido, se verifica en cada cambio y su infraestructura base cuesta unos USD 14 por mes. Para operar con datos reales a escala suma un ambiente de producción y la revisión legal. El precio se fija en el piloto con profesionales.
+> **Resumen.** BE puede arrancar chico: está construido, se verifica en cada cambio y su infraestructura base cuesta unos USD 14 por mes. Para operar con datos reales a escala suma un ambiente de producción y la revisión legal. El precio de lista está definido; las promociones se validan en el piloto con profesionales.
 
 **Entregable:** 24 · Análisis de viabilidad  
 **Fecha:** Diciembre de 2026
 
 # Resumen
 
-*Cuatro dimensiones, cada una ubicada según cuánto está demostrado y cuánto depende del piloto.*
+*Cuatro dimensiones, cada una según cuánto está demostrado y cuánto depende del piloto.*
 
-![Figura 1: Las cuatro dimensiones, ubicadas entre el supuesto y lo demostrado. La económica se parte en dos: los costos se calculan con precios publicados; los ingresos dependen del piloto](pendiente)
+![Figura 1: Las cuatro dimensiones, entre el supuesto y lo demostrado. La económica se parte en dos: los costos se calculan con precios publicados; los ingresos dependen del piloto](pendiente)
 
 > **Texto de la figura:**
 > - SupuestoCon condicionesDemostrado
@@ -91,9 +91,9 @@ Una sola aplicación de servidor, dividida en módulos por dominio. Se eligió p
 
 # 2. Viabilidad económica
 
-*Lo que cuesta se calcula con precios publicados. Lo que ingresa depende del precio que fije el piloto.*
+*Lo que cuesta se calcula con precios publicados. El precio de lista está definido; lo que ingresa depende de cuántos profesionales lo adoptan.*
 
-> **La idea clave.** Un solo profesional que pague la referencia **cubre la infraestructura actual**. El costo que pesa no es el servidor: es el tiempo.
+> **La idea clave.** Un solo profesional con un área **cubre la infraestructura actual**. Sostener a BE entero (la infraestructura de prueba y de producción, el monotributo y el contador) es otra cuenta: **pide 6 profesionales con un área, o 4 con las dos** (anexo A). El costo que pesa no es el servidor: es el tiempo.
 
 ## 2.1 Lo que cuesta
 
@@ -113,7 +113,7 @@ Una sola aplicación de servidor, dividida en módulos por dominio. Se eligió p
 | Correo de la cuenta | Un proveedor de correo transaccional, por ejemplo Resend | Gratis hasta 3.000 correos por mes y 100 por día; USD 20 por mes hasta 50.000 | Al operar con datos reales |
 | Tienda de Android | Google Play, cuenta de desarrollador | USD 25, una sola vez | Al publicar en la tienda |
 
-Costo base hoy: unos USD 14 por mes, cerca de ARS 22.000 a ARS 1.570 por dólar. Para operar con datos reales, el ambiente de producción recomendado cuesta unos USD 28,50 por mes en total. A eso se suman, una sola vez, USD 25 de Google Play, y los impuestos y la comisión del medio de cobro.
+Costo base hoy: unos USD 14 por mes, unos ARS 22.750 a ARS 1.625 por dólar (cotización del 3/12/2026). Para operar con datos reales, el ambiente de producción recomendado cuesta unos USD 28,50 por mes en total (unos ARS 46.300). A eso se suman, una sola vez, USD 25 de Google Play (ARS 40.625). La comisión del medio de cobro, Ingresos Brutos y el costo fijo de la empresa entran en el anexo A.
 
 ## 2.2 Lo que puede ingresar
 
@@ -127,7 +127,7 @@ Los precios están definidos (13/12/2026), por mes, cada 10 personas acompañada
 | Entrenamiento, con Antropometría | ARS 40.000 |
 | Nutrición y Entrenamiento, con Antropometría | ARS 70.000 (ARS 10.000 menos que contratarlas por separado: 40.000 + 40.000 = 80.000) |
 
-Antropometría no se contrata aparte. El precio es por bloques de 10 personas para que las promociones beneficien a quien acompaña a más gente; habrá además promociones por cantidad de personas y por meses suscriptos, que se validan en el piloto. Con el precio de un área de Nutrición o Entrenamiento (ARS 40.000), tres escenarios muestran el orden de magnitud. Son importes sin IVA. No son proyecciones.
+Antropometría no se contrata aparte. El precio es por bloques de 10 personas para que las promociones beneficien a quien acompaña a más gente; las promociones por cantidad de personas y por meses suscriptos se validan en el piloto, sobre este precio de lista. Con el precio de un área de Nutrición o Entrenamiento (ARS 40.000), tres escenarios muestran el orden de magnitud. Son importes sin IVA. No son proyecciones.
 
 ![Figura 4: Ingreso bruto e infraestructura por mes en tres escenarios, en miles de pesos. Con 30 profesionales, la infraestructura supone una base más grande y el correo pago](pendiente)
 
@@ -135,18 +135,18 @@ Antropometría no se contrata aparte. El precio es por bloques de 10 personas pa
 
 | Profesionales que pagan | Ingreso bruto por mes | Infraestructura por mes | Lectura |
 | --- | --- | --- | --- |
-| 1 (un área, 10 personas) | ARS 40.000 | unos ARS 22.000 (USD 14) | Uno solo cubre la infraestructura actual, con ARS 18.000 de diferencia. |
-| 10 | ARS 400.000 (10 × 40.000) | unos ARS 22.000 (USD 14) | La infraestructura deja de ser el problema. |
-| 30 | ARS 1.200.000 (30 × 40.000) | unos ARS 74.000 (USD 47), con la base Basic-1gb y el correo pago | El costo que pesa es el tiempo de trabajo. |
+| 1 (un área, 10 personas) | ARS 40.000 | unos ARS 22.750 (USD 14) | Uno solo cubre la infraestructura actual, con ARS 17.250 de diferencia. |
+| 10 | ARS 400.000 (10 × 40.000) | unos ARS 22.750 (USD 14) | La infraestructura deja de ser el problema. |
+| 30 | ARS 1.200.000 (30 × 40.000) | unos ARS 76.400 (USD 47), con la base Basic-1gb y el correo pago | El costo que pesa es el tiempo de trabajo. |
 
 ## 2.3 Lo que esta cuenta no incluye
 
 > **Lo que está en la cuenta.** - La infraestructura en la nube, con precios publicados.
 > - El ingreso bruto, con el precio de un área de Nutrición o Entrenamiento (ARS 40.000), sin IVA y sin promociones.
+> - En el anexo A: la comisión de Mercado Pago, Ingresos Brutos, el costo de atender a cada profesional, el costo fijo de la empresa y la inversión inicial.
 
-> **Lo que no está, y pesa más.** - El tiempo de desarrollo y de soporte.
-> - La revisión legal.
-> - Los impuestos y la comisión del medio de cobro.
+> **Lo que no está, y pesa más.** - El tiempo de desarrollo y de soporte: unas 500 horas de desarrollo, que no se cobran en esta etapa.
+> - Un sueldo para el fundador.
 
 La conclusión es que la infraestructura no es una barrera. La clave es cuántos profesionales adoptan BE, y eso lo mide el piloto.
 
@@ -181,9 +181,13 @@ La conclusión es que la infraestructura no es una barrera. La clave es cuántos
 > - **Dar soporte**Ayuda, contacto y recuperar el acceso asistido.
 > - **Una persona**el autor de BE
 > - **Distribuir la app**Publicar cada versión y acompañar la instalación.
-> - **Vender**Presentar BE, validar el precio y cobrar.
+> - **Vender**Presentar BE, validar las promociones y cobrar.
 > - **Cuidar los datos**Permisos, copias y la revisión legal.
 > - **Diseñar**Decidir qué entra en BE y qué queda afuera.
+
+## 3.3 Si el responsable del proyecto no está
+
+Hoy todo está en una persona: el código, las cuentas y la clave de firma de la app. El repositorio tiene un solo administrador, las cuentas de Render y de Google Play son del responsable del proyecto, y la clave de firma nunca sale de su computadora. Si no puede trabajar, nadie más puede desplegar un arreglo ni publicar una versión nueva de la app. Lo que permite que otra persona tome BE es que está documentado de punta a punta: requisitos, casos de uso, diagramas, decisiones registradas y pruebas que corren solas. Antes del primer dato real se suman tres cosas (be-como-empresa-legal, 6.8 y 13): el respaldo cifrado de la clave de firma en dos lugares, con su contraseña en un gestor; una persona de confianza con acceso de emergencia a Render, al repositorio y a ese respaldo, y una restauración de la copia de la base, ensayada (Tabla 1).
 
 # 4. Viabilidad legal
 
@@ -205,7 +209,7 @@ La conclusión es que la infraestructura no es una barrera. La clave es cuántos
 | Inscripción de las bases de datos (art. 21) | La inscripción de la base ante la Agencia de Acceso a la Información Pública (AAIP) se tramita antes de operar con datos reales. | Si corresponde inscribirla ante la autoridad de control. |
 | Transferencia internacional (art. 12) | Los datos se alojan en Frankfurt, en la Unión Europea, que la autoridad de control considera con protección adecuada. Los proveedores tienen sede en los Estados Unidos. | Si hacen falta cláusulas contractuales con cada proveedor. |
 
-La demostración usa datos sintéticos; los datos reales van en el ambiente de producción, separado.
+La demostración usa datos sintéticos. El ambiente de prueba aloja además unos pocos casos reales, de la prueba con conocidos, que las cuentas de la evaluación no ven; con el piloto, los datos reales van en el ambiente de producción, separado.
 
 ## 4.2 Antes de operar con datos reales
 
@@ -213,7 +217,7 @@ La demostración usa datos sintéticos; los datos reales van en el ambiente de p
 2. **Ambiente de producción**: Separado del de la demostración, con la restauración de una copia ensayada.
 3. **Abrir de a poco**: Pocos profesionales primero, para encontrar las faltas antes de crecer.
 4. **Consentimiento expreso para datos de salud**: Los textos finales del consentimiento, revisados, en la app y en el website, con su versión registrada.
-5. **Inscripción ante la AAIP**: La base de datos, inscripta antes de recibir el primer dato real.
+5. **Inscripción ante la AAIP**: La base de datos de producción, inscripta antes de recibir su primer dato.
 
 **Las licencias.** El código de BE es propio, con todos los derechos reservados (Ley 11.723 de Propiedad Intelectual). Los datos de terceros conservan sus licencias: Open Food Facts (ODbL) y wger (CC BY-SA) piden atribución y que lo derivado se comparta igual, y los de USDA son de dominio público. BE muestra la fuente de cada alimento y de cada ejercicio importados.
 
@@ -223,20 +227,20 @@ Cada paso habilita al siguiente: no tiene sentido abrir un ambiente de producci�
 
 ## 4.3 El calendario
 
-**Tabla 5 bis.** Cuándo se hace cada cosa (decidido el 1/12/2026).
+**Tabla 5 bis.** Cuándo se hace cada cosa. Son fechas propuestas: cada etapa empieza cuando la anterior está cumplida.
 
 | Cuándo | Qué |
 | --- | --- |
-| Diciembre de 2026 | Pruebas acompañadas con 2 o 3 profesionales conocidos, sin cobro y con pocas personas: política de privacidad y términos publicados, un acuerdo escrito con cada profesional y el consentimiento en la app. Copias de seguridad con una restauración ensayada. |
-| Enero de 2027 | **Revisión legal** con un abogado: consentimiento para datos de salud (Ley 25.326), contrato con los profesionales, inscripción de la base ante la AAIP y transferencia internacional (los servidores siguen en Frankfurt, Unión Europea). **Marca** en el INPI (búsqueda de antecedentes y registro en las clases de software y de servicios) y **depósito del software** (Ley 11.723). **Ambiente de producción** separado del de prueba, con su propia base de datos, y el correo con dominio propio. |
-| Febrero de 2027 | Preparar el piloto: hasta 5 a 10 profesionales en producción, el cobro con Mercado Pago y la inscripción en ARCA para facturar. |
-| Marzo de 2027 | **Piloto** con profesionales que pagan, cuando la gente vuelve al gimnasio y a la consulta después del verano. |
+| Diciembre de 2026 | **Lo legal.** Un abogado valida los textos (consentimiento para datos de salud según la Ley 25.326, términos, contrato con los profesionales y transferencia internacional: los servidores siguen en Frankfurt, Unión Europea) y se inscribe la base ante la AAIP. En paralelo, pruebas acompañadas con 2 o 3 profesionales conocidos, sin cobro y con pocas personas. |
+| Enero de 2027 | **La empresa.** Ambiente de producción separado del de prueba, con su propia base de datos y una restauración ensayada; contador y monotributo; dominio propio y correo. **Marca** en el INPI (búsqueda de antecedentes y registro en las clases de software y de servicios) y **depósito del software** (Ley 11.723). |
+| Febrero y marzo de 2027 | **El piloto.** 5 a 8 profesionales con sus personas, durante 8 semanas, en producción y con el cobro por Mercado Pago, cuando la gente vuelve al gimnasio y a la consulta después del verano. |
+| Fin de marzo de 2027 | **Las promociones.** Por cantidad de personas y por meses suscriptos, con lo que muestre el piloto. El precio de lista ya está definido. |
 
 # 5. Conclusión
 
 *Las cuatro respuestas en una tabla, y la pregunta que el código no puede responder.*
 
-> **La idea clave.** Lo que ninguna dimensión técnica responde es **cuántos profesionales adoptan BE y a qué precio**: lo responde el piloto con profesionales.
+> **La idea clave.** Lo que ninguna dimensión técnica responde es **cuántos profesionales adoptan BE con el precio de lista**: lo responde el piloto con profesionales, que además valida las promociones.
 
 ## 5.1 El veredicto, dimensión por dimensión
 
@@ -249,7 +253,66 @@ Cada paso habilita al siguiente: no tiene sentido abrir un ambiente de producci�
 | Operativa | Viable para pocos profesionales | Depende de una sola persona; para crecer hay que repartir el soporte y la habilitación. |
 | Legal | Viable con condiciones | Los controles técnicos están en el producto; se completa con asesoramiento legal antes de operar con datos reales. |
 
-El próximo paso no es una función nueva: es el piloto con profesionales (19, 20 y 21), en marzo de 2027, después de la revisión legal y del ambiente de producción de enero (4.3). Mientras tanto, desde diciembre, profesionales conocidos ya lo prueban acompañados.
+El próximo paso no es una función nueva: es el piloto con profesionales (19, 20 y 21), en febrero y marzo de 2027, después de la revisión legal de diciembre y del ambiente de producción de enero (4.3). Mientras tanto, desde diciembre, profesionales conocidos ya lo prueban acompañados.
+
+# Anexo A. El punto de equilibrio y la inversión
+
+*Cuántos profesionales sostienen a BE entero, cuánto cuesta arrancar y cuándo se recupera.*
+
+> **La idea clave.** Con el precio de lista, **6 profesionales con un área** (o 4 con las dos) cubren el costo fijo de la empresa. Con 2 altas y 3 % de bajas por mes, la inversión inicial de unos ARS 3,2 millones **se recupera en el mes 14**.
+
+Todos los importes están en pesos, sin IVA, a ARS 1.625 por dólar (cotización del 3/12/2026). No incluyen un sueldo para el fundador.
+
+## A.1 Lo que deja cada profesional
+
+Cada porcentaje se calcula sobre el precio de lista sin IVA: el de un área (ARS 40.000) o el de las dos (ARS 70.000).
+
+**Tabla A1.** Lo que deja un bloque de 10 personas por mes, después del cobro, los impuestos y el costo de atenderlo.
+
+| Concepto | Un área | Las dos áreas | Base del cálculo |
+| --- | --- | --- | --- |
+| Precio de lista | ARS 40.000 | ARS 70.000 | Por mes, cada 10 personas, sin IVA |
+| Comisión de Mercado Pago (5,4 %) | − 2.160 | − 3.780 | 5,4 % del precio de lista |
+| Ingresos Brutos (3 %) | − 1.200 | − 2.100 | 3 % del precio de lista |
+| Después del cobro y de Ingresos Brutos | ARS 36.640 (91,6 %) | ARS 64.120 (91,6 %) | Se descuenta el 8,4 % del precio de lista |
+| Costo de atenderlo (USD 0,5) | − 813 | − 813 | Base de datos, fotos y servidor para un profesional con 10 personas en cada área: USD 0,5 × 1.625 |
+| **Lo que deja** | **ARS 35.828 (89,6 %)** | **ARS 63.308 (90,4 %)** | Margen sobre el precio de lista |
+
+El costo de atender a cada profesional es una estimación, a partir de la infraestructura de 2.1.
+
+## A.2 El punto de equilibrio y el recupero
+
+El **costo fijo** es de unos **ARS 214.500 por mes**: la infraestructura de prueba (unos ARS 22.750) y la de producción (unos ARS 46.300), el monotributo (desde unos ARS 49.500, categoría A de servicios) y los honorarios del contador. Existe aunque no haya ningún profesional.
+
+**Tabla A2.** Cuántos profesionales cubren el costo fijo y cuándo se recupera la inversión.
+
+| Plan | Deja cada profesional por mes | Profesionales para cubrir el costo fijo | Primer mes con resultado positivo | La inversión se recupera |
+| --- | --- | --- | --- | --- |
+| Un área (ARS 40.000) | ARS 35.828 | 6 (214.500 ÷ 35.828 = 5,99) | Mes 4 | Mes 14 |
+| Las dos áreas (ARS 70.000) | ARS 63.308 | 4 (214.500 ÷ 63.308 = 3,39) | Mes 2 | Mes 9 |
+| Un área con una promoción del 12,5 % (ARS 35.000) | ARS 31.248 | 7 (214.500 ÷ 31.248 = 6,86) | Mes 4 | Mes 15 |
+
+La promoción del 12,5 % es un ejemplo para medir el efecto de un descuento: las promociones se definen con el piloto. El recupero supone que BE arranca en cero, suma **2 profesionales por mes** y pierde el **3 % por mes**. Con un área, en el mes 4 hay unos 7,7 profesionales y el mes ya da positivo; en el mes 13 todavía faltan unos ARS 190.000 para cubrir la inversión, y en el mes 14 sobran unos ARS 425.000.
+
+Si el fundador retira un monto fijo, el equilibrio sube: cada ARS 100.000 por mes de retiro pide 2 o 3 profesionales más (100.000 ÷ 35.828 = 2,8).
+
+## A.3 La inversión inicial
+
+**Tabla A3.** Lo que cuesta arrancar, con su estado.
+
+| Concepto | ARS | USD | Estado |
+| --- | --- | --- | --- |
+| Infraestructura de prueba, un mes | 22.750 | 14 | Realizada |
+| Herramientas de desarrollo (suscripciones), 4 a 6 meses × USD 120 | 780.000 a 1.170.000 | 480 a 720 | Realizada |
+| Google Play, cuenta de desarrollador | 40.625 | 25 | Prevista |
+| Dominio .com.ar, por año | 8.500 | 5 | Prevista |
+| Abogado: textos legales e inscripción ante la AAIP | 1.500.000 | 923 | Prevista, estimada sin presupuesto |
+| Marca en el INPI, 4 clases | 150.000 | 92 | Recomendada, estimada |
+| Depósito del software en la DNDA | 25.000 | 15 | Recomendada, estimada |
+
+La suma da entre ARS 2,5 y 2,9 millones. Lo que se paga en dólares con tarjeta (la infraestructura, las herramientas y Google Play) suma entre 51 % y 56 % de impuestos. Con el punto medio de las herramientas (5 meses), la inversión inicial queda en **unos ARS 3,2 millones** (3,25 con el 51 % y 3,30 con el 56 %); en los extremos, entre 3,0 y 3,6. Con 3,0 millones el recupero llega en el mes 13, y con 3,6, en el mes 14.
+
+**El desarrollo no está en la cuenta.** Lo hizo el fundador: unas 500 horas en 10 semanas, del 16/9 al 27/11/2026, que no se cobran (ver el diagrama de Gantt, 18).
 
 > **Fuentes.** 1. El repositorio de BE: prisma/schema.prisma, prisma/migrations, docs/api/openapi.json y render.yaml (los planes configurados).
 > 2. Precios de Render según «Render Pricing in 2026» (kuberns.com/blogs/render-pricing) y «Render.com in Mid-2026» (jwatte.com/blog/render-com-platform-review), consultados el 12/11/2026. La página oficial render.com/pricing no muestra los montos como texto; render.com/docs/cronjobs confirma el mínimo de USD 1 por mes de la tarea programada (13/11/2026).
@@ -259,5 +322,5 @@ El próximo paso no es una función nueva: es el piloto con profesionales (19, 2
 > 6. Google. «Get started with Play Console». support.google.com/googleplay/android-developer/answer/6112435 (consultado el 12/11/2026).
 > 7. Ley 25.326 de Protección de los Datos Personales, artículos 2, 5, 7, 8, 9, 12, 14, 16, 21 y 25. argentina.gob.ar/normativa/nacional/64790/texto (consultado el 12/11/2026).
 > 8. Disposición 60/2016 de la Dirección Nacional de Protección de Datos Personales, modificada por la Resolución 34/2019 de la Agencia de Acceso a la Información Pública. argentina.gob.ar/aaip/datospersonales/transferencias-internacionales (consultado el 12/11/2026).
-> 9. Cotización de venta del Banco Nación informada por El Economista y C5N el 5 y el 6/11/2026. Detalle en «22 Benchmarking».
+> 9. Tipo de cambio: ARS 1.625 por dólar, la cotización del 3/12/2026, la misma de «21 Buyer persona» y de «22 Benchmarking».
 > 10. Propuesta de producción de BE (13/11/2026): Render, la API en Starter y una base de 1 GB con 5 GB de disco, con el correo gratuito y un .com.ar.

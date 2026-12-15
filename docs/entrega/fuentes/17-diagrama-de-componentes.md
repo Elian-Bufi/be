@@ -280,7 +280,7 @@ Los gráficos ponen la historia de la persona sobre un mismo eje del tiempo, en 
 > **Texto de la figura:**
 > - Lo que ve el profesional
 > - en el website
-> - «La vez pasada»«Con historial» en el buscador«Desde el inicio y desde la anterior»El historial del ejercicio, con el 1RM estimado (Epley v1)La alimentación y el cuerpo en el tiempo«Armá tu gráfico»: alineadas o superpuestasLa cinta del tiempo«Patrones»Los enfoques
+> - «La vez pasada»«Con historial» en el buscador«Desde el inicio y desde la anterior»El historial del ejercicio, con el 1RM estimado (Epley)La alimentación y el cuerpo en el tiempo«Armá tu gráfico»: alineadas o superpuestasLa cinta del tiempo«Patrones»Los enfoques
 > - Las piezas comunes
 > - website, una sola vez para todos los gráficos
 > - El eje de fechas comúnLos paneles alineadosEl cursor compartidoLa tabla equivalente de cada gráficoLos estados: cargando, sin datos, poca historia y errorEl registro de los gráficos de cada área
@@ -301,7 +301,7 @@ Tres reglas atraviesan todas las capas:
 
 ## 3.2 La historia anterior, de la autorización a la lectura
 
-Si la persona cambia de profesional en un área, no empieza de cero: con su autorización, el profesional nuevo ve lo que pasó antes en esa área y en qué contexto, para entender qué le funcionó mejor y decidir con más información. La continuidad atraviesa la app, la API y el website.
+Si la persona cambia de profesional en un área, no empieza de cero: con su autorización, el profesional nuevo ve lo que pasó antes en esa área y en qué contexto, para entender qué se probó antes y decidir con más información. La continuidad atraviesa la app, la API y el website.
 
 1. **Autoriza** (Persona): En la app, en «Quién ve qué» o al aceptar a un profesional nuevo, le comparte su historia anterior de esa área. Por omisión, no se comparte.
 2. **Decide** (Sistema): Cada cambio queda auditado. En cada lectura, el punto único de decisión pide el vínculo y el consentimiento del área, y el módulo, la autorización vigente.
