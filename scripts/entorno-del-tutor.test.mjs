@@ -608,11 +608,13 @@ test('TEST-TUT-17 · la revisión con informe de Valeria: números de lo registr
   assert.equal(yaHayUnaConInforme(previas, '2026-12-16'), null);
   // El comando: escribe solo por la API (API-TRN-22 con la clave de la persona y el día), y «comprobar» lee API-INF-07.
   const cargar = fs.readFileSync(path.join(AQUI, 'entorno-del-tutor', 'cargar.mjs'), 'utf8');
-  const comando = cargar.slice(cargar.indexOf('async function revisionConInforme'), cargar.indexOf('async function comprobarRevisionConInforme'));
+  const comando = cargar.slice(cargar.indexOf('async function revisionConInforme'), cargar.indexOf('async function revisionesConInformeDeValeria'));
   assert.doesNotMatch(comando, /INSERT|UPDATE|\$executeRaw/);
   assert.match(comando, /pedir\('POST', `\/advisees\/\$\{aseId\}\/training\/reviews`, \{ token, cuerpo, clave: idCliente\(`revision-con-informe\|\$\{clave\}\|\$\{hoy\}`\) \}\)/);
   assert.match(comando, /'\/review-reports\/availability'/);
   assert.match(cargar, /`\/me\/reviews\/\$\{ultima\.reviewId\}\/report`/);
-  assert.match(cargar, /diferencias \+= await comprobarRevisionConInforme\(\)/);
+  assert.match(cargar, /diferencias \+= await comprobarRevisionConInforme\(conInformeDeValeria\)/);
+  // Aplicar (API-TRN-24) solo con la próxima acordada por delante, con esa misma fecha.
+  assert.match(comando, /pedir\('POST', `\/training\/reviews\/\$\{reviewId\}\/apply`/);
   assert.match(cargar, /comando === 'revision-con-informe'/);
 });

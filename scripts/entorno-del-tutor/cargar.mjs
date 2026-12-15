@@ -1094,12 +1094,13 @@ async function revisionConInforme(h) {
   // La próxima revisión: la ya acordada, si no pasó. Con ella, la revisión se aplica (API-TRN-24, como «Aplicar» del
   // website) y la agenda queda igual: misma fecha, y «Te toca a vos» sin el renglón de una revisión sin aplicar. Si la
   // acordada ya pasó, queda registrada sin aplicar: la aplica la profesional desde el website, con la fecha que elija.
-  const acordadas = (actual.previousReviews ?? []).map((r) => r.nextAction?.nextReviewAt).filter((x) => x && x >= hoy).sort();
-  const proxima = acordadas.at(-1) ?? null;
+  // (sin contar la de hoy con informe: su fecha es la propuesta de esta misma revisión)
+  const acordadas = (actual.previousReviews ?? []).filter((r) => r !== yaHayUnaConInforme([r], hoy)).map((r) => r.nextAction?.nextReviewAt).filter((x) => x && x >= hoy).sort();
+  const acordada = acordadas.at(-1) ?? null;
   const aplicar = async (reviewId) => {
-    if (!proxima) return 'queda sin aplicar (la próxima revisión acordada ya pasó: la aplica la profesional desde el website)';
+    if (!acordada) return 'queda sin aplicar (la próxima revisión acordada ya pasó: la aplica la profesional desde el website)';
     await pedir('POST', `/training/reviews/${reviewId}/apply`, { token, cuerpo: { expectedVersion: 'v1' }, clave: idCliente(`revision-con-informe|${clave}|${hoy}|aplicar`) });
-    return `aplicada: se mantiene el plan y la próxima revisión sigue el ${proxima}`;
+    return `aplicada: se mantiene el plan y la próxima revisión sigue el ${acordada}`;
   };
   const ya = yaHayUnaConInforme(actual.previousReviews ?? [], hoy);
   if (ya) {
@@ -1149,7 +1150,8 @@ async function revisionConInforme(h) {
   const { cuerpo, resumen } = armarLaRevisionConInforme({
     hoy,
     periodo: actual.period,
-    proxima,
+    // Sin una acordada por delante, la decisión propone una en dos semanas (se fija cuando la profesional la aplique).
+    proxima: acordada ?? sumarDias(hoy, 14),
     plan: p.trn.versiones.at(-1).nombre,
     descarga,
     banca: { ejercicioId: banca.ejercicioId, series: mejoresSeries(ejecuciones, banca.versionId) },
@@ -1173,12 +1175,7 @@ async function revisionConInforme(h) {
  * `review-report-1`) y que su detalle traiga el informe (API-INF-07, la de la app). Con el informe apagado para la
  * profesional, no corresponde.
  */
-async function comprobarRevisionConInforme() {
-  const disponible = await pedir('GET', '/review-reports/availability', { token: await sesion('julieta') });
-  if (!disponible.data?.enabled) {
-    log('Revisión con informe: el informe está apagado en esta API; no corresponde.');
-    return 0;
-  }
+async function revisionesConInformeDeValeria() {
   const t = await sesion('valeria', 'APK');
   const revisiones = [];
   let cursor = null;
@@ -1187,7 +1184,16 @@ async function comprobarRevisionConInforme() {
     revisiones.push(...(r.data ?? []));
     cursor = r.page?.nextCursor ?? null;
   } while (cursor);
-  const conInforme = revisiones.filter((x) => x.report);
+  return revisiones.filter((x) => x.report);
+}
+
+async function comprobarRevisionConInforme(conInforme) {
+  const disponible = await pedir('GET', '/review-reports/availability', { token: await sesion('julieta') });
+  if (!disponible.data?.enabled) {
+    log('Revisión con informe: el informe está apagado en esta API; no corresponde.');
+    return 0;
+  }
+  const t = await sesion('valeria', 'APK');
   if (!conInforme.length) {
     console.error('DIFERENCIA revisión con informe de Valeria: no tiene ninguna (corré revision-con-informe)');
     return 1;
@@ -1434,6 +1440,12 @@ async function main() {
           if (ultima?.proxima) esperado.push({ persona: p.nombre, area, fecha: ultima.proxima });
         }
       }
+      // La revisión con informe de Valeria (revision-con-informe) es una revisión de verdad: la que vencía antes de ella ya
+      // no se espera en «Te toca a vos» (si la próxima acordada todavía no llegó, se aplica con la misma fecha y sigue igual).
+      const conInformeDeValeria = await revisionesConInformeDeValeria();
+      const resuelta = (e) => e.persona === PERSONAS.find((x) => x.clave === 'valeria').nombre && e.area === 'ENTRENAMIENTO' && conInformeDeValeria.some((r) => fechaEnBuenosAires(r.recordedAt) >= e.fecha);
+      for (const e of esperado.filter((x) => x.fecha <= hoy && resuelta(x))) log(`Te toca a vos · ${e.persona} (${e.area}, ${e.fecha}): la resolvió la revisión con informe.`);
+      esperado.splice(0, esperado.length, ...esperado.filter((x) => !(x.fecha <= hoy && resuelta(x))));
       const renglones = (cola.data ?? []).filter((x) => x.reason?.code === 'REVIEW_DUE').map((x) => ({ persona: x.advisee?.displayName, fecha: x.agreedReviewDate, area: x.scope?.code ?? x.area ?? null }));
       for (const r of renglones) {
         log(`Te toca a vos · ${r.persona} · ${r.area ?? '—'} · ${r.fecha}`);
@@ -1459,7 +1471,7 @@ async function main() {
         diferencias++;
         console.error('DIFERENCIA historia anterior de Valeria: no está autorizada a la profesional en Entrenamiento');
       }
-      diferencias += await comprobarRevisionConInforme();
+      diferencias += await comprobarRevisionConInforme(conInformeDeValeria);
       if (diferencias) process.exit(4);
       log('Comprobación: sin diferencias.');
     }
