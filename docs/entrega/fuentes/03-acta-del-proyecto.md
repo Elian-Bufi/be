@@ -361,7 +361,7 @@ El desarrollo se apoyó en asistentes de inteligencia artificial para programar,
 
 **Los ingresos.** Una suscripción mensual del profesional, por bloques de 10 personas activas: ARS 40.000 en Nutrición o en Entrenamiento y 70.000 las dos juntas, con Antropometría incluida, precio final. La persona no paga: es la que hace crecer la historia que el profesional valora.
 
-**Los costos.** La infraestructura en la nube (el website, la API, la base de datos y la tarea programada), el correo, el dominio y el tiempo de desarrollo y de soporte. La infraestructura no es la barrera: la de hoy la cubre un solo profesional suscripto. Sostener a BE entero (la prueba y la producción, el monotributo y el contador, unos ARS 214.500 por mes) pide 7 profesionales con un área, o 4 con las dos. Los números, con sus fuentes, están en el análisis de viabilidad (24).
+**Los costos.** La infraestructura en la nube (el website, la API, la base de datos y la tarea programada), el correo, el dominio y el tiempo de desarrollo y de soporte. La infraestructura no es la barrera: la de hoy la cubre un solo profesional suscripto. Sostener a BE entero (la prueba y la producción, el monotributo, Ingresos Brutos, el contador y el seguro, unos ARS 320.000 por mes) pide 9 profesionales con un área, o 5 con las dos. Los números, con sus fuentes, están en el análisis de viabilidad (24).
 
 **El crecimiento.** Cada profesional invita a sus personas, y cada persona que comparte un área con otro profesional lo trae a BE: el crecimiento sale del propio trabajo entre áreas.
 

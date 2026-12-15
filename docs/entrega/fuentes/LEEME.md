@@ -112,7 +112,7 @@ y el guion. Lo que se aplicó:
 | --- | --- | --- |
 | C2 | 03, 19, 21, 24 | «El precio se fija en el piloto» pasa a «precio de lista definido; las promociones se validan en el piloto». El 03 describe los bloques de 10 personas, y el 21 da por elegido el modelo de tramos. |
 | C3 | 21, 22, 24 y este LEEME | Las conversiones, a ARS 1.625 por dólar (3/12/2026): infraestructura de hoy, unos ARS 22.750; con 30 profesionales, unos 76.400; 20 personas en BE, unos USD 49; MediFlow, unos USD 9,2. La figura 5 del 22 y la 4 del 24, rehechas con esos valores. |
-| C4 | 24 | Anexo A: lo que deja cada profesional (con la base de cada porcentaje), el costo fijo de ARS 214.500, el equilibrio con 7 profesionales (4 con las dos áreas), el recupero en el mes 14 y la inversión inicial de unos ARS 3,2 millones, con su tabla. |
+| C4 | 24 | Anexo A: lo que deja cada profesional (con la base de cada porcentaje), el costo fijo, el equilibrio, la inversión inicial y el recupero, con sus tablas. Las cifras de hoy están en «Los números del negocio», más abajo. |
 | C7 | 24 | El calendario de la exposición: diciembre lo legal, enero la empresa, febrero y marzo el piloto de 5 a 8 profesionales durante 8 semanas, y fin de marzo las promociones. |
 | C8 | Requisitos del entorno del tutor | La profesional de la muestra usa BE desde hace 16 meses (70 semanas en `scripts/entorno-del-tutor/personas.mjs`, decisión TUT-D03), como dice «Cómo probar BE»; ninguna persona tiene más historia que ella. |
 | C9 | 18 | La construcción: 10 semanas, del 16/9 al 27/11, unas 500 horas; la etapa de la defensa, aparte. |
@@ -143,6 +143,25 @@ con sus «[COMPLETAR]»), el respaldo de la clave de firma de la app y el valor 
 El juego se regeneró en `entrega-2026-12-15/documentos`, con una copia del armador en `entrega-2026-12-15/_herramienta`
 (las figuras a mano corregidas están ahí, y `parchar-recortes.mjs` corrige el texto de cuatro recortes del 15/11 que
 habían quedado viejos). Los diagramas sueltos, en `entrega-2026-12-15/diagramas`.
+
+## Los números del negocio (15/12)
+
+El 03, el 21, el 22, el 24 y este LEEME pasan de «más IVA» a «precio final». BE factura como monotributista: el precio
+es final y no suma IVA; a confirmar con el contador. El anexo A del 24 se rehízo con el mismo modelo de números del plan
+de lanzamiento (`EVIDENCIA/VIABILIDAD-ANEXO-A/numeros-del-anexo-a.mjs`): el IVA de la comisión de Mercado Pago y el de
+los honorarios son un costo, lo que se paga en dólares lleva el 51 % de impuestos, Ingresos Brutos es la cuota fija del
+régimen simplificado de la Ciudad de Buenos Aires y el seguro entra estimado. El 03 y las secciones 2 y 5 del 24 dicen
+las mismas cifras; la figura 1 del 24 y la 5 del 22 (a mano, en `_herramienta`) dicen «precio final».
+
+| Cifra | Antes | Ahora |
+| --- | --- | --- |
+| Costo fijo por mes | ARS 214.500 | ARS 319.996 (unos 320.000) |
+| Lo que deja un bloque de un área (ARS 40.000) | ARS 35.828 | ARS 36.159 |
+| Lo que deja un bloque de las dos áreas (ARS 70.000) | ARS 63.308 | ARS 64.199 |
+| Profesionales para el equilibrio, con un área | 6 | 9 |
+| Profesionales para el equilibrio, con las dos áreas | 4 | 5 |
+| Inversión inicial | Unos ARS 3,2 millones | Unos ARS 3,87 millones a financiar, de diciembre de 2026 a marzo de 2027 |
+| Recupero | En el mes 14, desde cero | 13 meses después de marzo de 2027, con 6 profesionales pagando (12 con 8 y 15 con 4) |
 
 ## Lo que espera una decisión de Dirección
 

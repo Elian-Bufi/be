@@ -93,7 +93,7 @@ Una sola aplicación de servidor, dividida en módulos por dominio. Se eligió p
 
 *Lo que cuesta se calcula con precios publicados. El precio de lista está definido; lo que ingresa depende de cuántos profesionales lo adoptan.*
 
-> **La idea clave.** Un solo profesional con un área **cubre la infraestructura actual**. Sostener a BE entero (la infraestructura de prueba y de producción, el monotributo y el contador) es otra cuenta: **pide 7 profesionales con un área, o 4 con las dos** (anexo A). El costo que pesa no es el servidor: es el tiempo.
+> **La idea clave.** Un solo profesional con un área **cubre la infraestructura actual**. Sostener a BE entero (la infraestructura de prueba y de producción, el monotributo, Ingresos Brutos, el contador y el seguro, unos ARS 320.000 por mes) es otra cuenta: **pide 9 profesionales con un área, o 5 con las dos** (anexo A). El costo que pesa no es el servidor: es el tiempo.
 
 ## 2.1 Lo que cuesta
 
@@ -113,7 +113,7 @@ Una sola aplicación de servidor, dividida en módulos por dominio. Se eligió p
 | Correo de la cuenta | Un proveedor de correo transaccional, por ejemplo Resend | Gratis hasta 3.000 correos por mes y 100 por día; USD 20 por mes hasta 50.000 | Al operar con datos reales |
 | Tienda de Android | Google Play, cuenta de desarrollador | USD 25, una sola vez | Al publicar en la tienda |
 
-Costo base hoy: unos USD 14 por mes, unos ARS 22.750 a ARS 1.625 por dólar (cotización del 3/12/2026). Para operar con datos reales, el ambiente de producción recomendado cuesta unos USD 28,50 por mes en total (unos ARS 46.300). A eso se suman, una sola vez, USD 25 de Google Play (ARS 40.625). La comisión del medio de cobro, Ingresos Brutos y el costo fijo de la empresa entran en el anexo A.
+Costo base hoy: unos USD 14 por mes, unos ARS 22.750 a ARS 1.625 por dólar (cotización del 3/12/2026). Para operar con datos reales, el ambiente de producción recomendado cuesta unos USD 28,50 por mes en total (unos ARS 46.300). A eso se suman, una sola vez, USD 25 de Google Play (ARS 40.625). Son precios publicados, sin impuestos: pagados con tarjeta en dólares llevan un 51 % más sobre ese precio (IVA y percepciones), y así los cuenta el anexo A, junto con la comisión del medio de cobro, Ingresos Brutos y el costo fijo de la empresa.
 
 ## 2.2 Lo que puede ingresar
 
@@ -133,7 +133,7 @@ Antropometría no se contrata aparte. El precio es por bloques de 10 personas pa
 
 **Tabla 3.** Los tres escenarios y su lectura.
 
-| Profesionales que pagan | Ingreso bruto por mes | Infraestructura por mes | Lectura |
+| Profesionales que pagan | Ingreso bruto por mes | Infraestructura por mes, a precio publicado | Lectura |
 | --- | --- | --- | --- |
 | 1 (un área, 10 personas) | ARS 40.000 | unos ARS 22.750 (USD 14) | Uno solo cubre la infraestructura actual, con ARS 17.250 de diferencia. |
 | 10 | ARS 400.000 (10 × 40.000) | unos ARS 22.750 (USD 14) | La infraestructura deja de ser el problema. |
@@ -143,7 +143,7 @@ Antropometría no se contrata aparte. El precio es por bloques de 10 personas pa
 
 > **Lo que está en la cuenta.** - La infraestructura en la nube, con precios publicados.
 > - El ingreso bruto, con el precio de un área de Nutrición o Entrenamiento (ARS 40.000), precio final y sin promociones.
-> - En el anexo A: la comisión de Mercado Pago, Ingresos Brutos, el costo de atender a cada profesional, el costo fijo de la empresa y la inversión inicial.
+> - En el anexo A: la comisión de Mercado Pago, los impuestos de lo que se paga en dólares, Ingresos Brutos, el costo de atender a cada profesional, el costo fijo de la empresa, la inversión inicial y el recupero.
 
 > **Lo que no está, y pesa más.** - El tiempo de desarrollo y de soporte: unas 500 horas de desarrollo, que no se cobran en esta etapa.
 > - Un sueldo para el fundador.
@@ -249,7 +249,7 @@ Cada paso habilita al siguiente: no tiene sentido abrir un ambiente de producci�
 | Dimensión | Respuesta | Por qué |
 | --- | --- | --- |
 | Técnica | Viable | Está construido y verificado: 184 tablas, 401 operaciones y 577 archivos de prueba automáticos que corren en cada cambio. |
-| Económica | Viable en costos, con precio definido | La infraestructura base cuesta unos USD 14 por mes, y la de producción, unos USD 28,50; con el precio de un área, un solo profesional la cubre. |
+| Económica | Viable en costos, con precio definido | La infraestructura base cuesta unos USD 14 por mes, y la de producción, unos USD 28,50; con el precio de un área, un solo profesional la cubre. Sostener a BE entero pide 9 profesionales con un área (anexo A). |
 | Operativa | Viable para pocos profesionales | Depende de una sola persona; para crecer hay que repartir el soporte y la habilitación. |
 | Legal | Viable con condiciones | Los controles técnicos están en el producto; se completa con asesoramiento legal antes de operar con datos reales. |
 
@@ -259,60 +259,96 @@ El próximo paso no es una función nueva: es el piloto con profesionales (19, 2
 
 *Cuántos profesionales sostienen a BE entero, cuánto cuesta arrancar y cuándo se recupera.*
 
-> **La idea clave.** Con el precio de lista, **7 profesionales con un área** (o 4 con las dos) cubren el costo fijo de la empresa. Con 2 altas y 3 % de bajas por mes, la inversión inicial de unos ARS 3,2 millones **se recupera en el mes 14**.
+> **La idea clave.** Con el precio de lista, **9 profesionales con un área** (o 5 con las dos) cubren el costo fijo, de unos ARS 320.000 por mes. Arrancar pide financiar unos **ARS 3,87 millones**; con 6 profesionales pagando a fines de marzo de 2027, la inversión **se recupera en 13 meses**.
 
-Todos los importes están en pesos, a ARS 1.625 por dólar (cotización del 3/12/2026). No incluyen un sueldo para el fundador. BE factura como monotributista: el precio de lista es el precio final y no suma IVA, y el IVA de la comisión de Mercado Pago es un costo, porque un monotributista no lo descuenta.
+BE factura como monotributista: el precio es final y no suma IVA; a confirmar con el contador. Por eso el IVA de la comisión de Mercado Pago y el de los honorarios son un costo: un monotributista no los descuenta. Lo que se paga en dólares con tarjeta (los servidores, las herramientas de desarrollo, Google Play y los anuncios) lleva un 51 % de impuestos sobre el precio en dólares, IVA y percepciones juntos. Todos los importes están en pesos constantes de diciembre de 2026, a ARS 1.625 por dólar (cotización del 3/12/2026), y no incluyen un sueldo para el fundador.
 
 ## A.1 Lo que deja cada profesional
 
-Cada porcentaje se calcula sobre el precio de lista, que es el precio final: el de un área (ARS 40.000) o el de las dos (ARS 70.000).
+Cada porcentaje se calcula sobre el precio de lista de su columna: el de un área (ARS 40.000) o el de las dos (ARS 70.000).
 
-**Tabla A1.** Lo que deja un bloque de 10 personas por mes, después del cobro, los impuestos y el costo de atenderlo.
+**Tabla A1.** Lo que deja un bloque de 10 personas por mes, después del cobro y del costo de atenderlo.
 
 | Concepto | Un área | Las dos áreas | Base del cálculo |
 | --- | --- | --- | --- |
 | Precio de lista | ARS 40.000 | ARS 70.000 | Por mes, cada 10 personas, precio final |
-| Comisión de Mercado Pago (5,4 % más IVA) | − 2.614 | − 4.574 | 5,4 % del precio de lista, más el 21 % de IVA sobre la comisión |
-| Ingresos Brutos (3 %) | − 1.200 | − 2.100 | 3 % del precio de lista |
-| Después del cobro y de Ingresos Brutos | ARS 36.186 (90,5 %) | ARS 63.326 (90,5 %) | Se descuenta el 9,5 % del precio de lista |
-| Costo de atenderlo (USD 0,5) | − 813 | − 813 | Base de datos, fotos y servidor para un profesional con 10 personas en cada área: USD 0,5 × 1.625 |
-| **Lo que deja** | **ARS 35.373 (88,4 %)** | **ARS 62.513 (89,3 %)** | Margen sobre el precio de lista |
+| Comisión de Mercado Pago (5,4 % más IVA) | − 2.614 (6,5 %) | − 4.574 (6,5 %) | 5,4 % del precio de lista, más el 21 % de IVA sobre la comisión |
+| Costo de atenderlo (USD 0,5) | − 1.227 (3,1 %) | − 1.227 (1,8 %) | Base de datos, fotos y servidor para un profesional con 10 personas en cada área: USD 0,5 × 1.625, con el 51 % de impuestos |
+| **Lo que deja** | **ARS 36.159 (90,4 %)** | **ARS 64.199 (91,7 %)** | Margen sobre el precio de lista |
 
-El costo de atender a cada profesional es una estimación, a partir de la infraestructura de 2.1.
+Con la promoción para fundadores (los profesionales del piloto que se suscriben primero), un 12,5 % menos que el precio de lista, un área cuesta ARS 35.000: la comisión es de ARS 2.287 y el bloque deja ARS 31.486, el 90,0 % de esos 35.000. Ingresos Brutos no se descuenta por bloque: en la Ciudad de Buenos Aires, el régimen simplificado es una cuota fija por mes que se paga junto con el monotributo, y entra en el costo fijo. El costo de atender a cada profesional es una estimación, a partir de la infraestructura de 2.1.
 
-## A.2 El punto de equilibrio y el recupero
+## A.2 El punto de equilibrio
 
-El **costo fijo** es de unos **ARS 214.500 por mes**: la infraestructura de prueba (unos ARS 22.750) y la de producción (unos ARS 46.300), el monotributo (desde unos ARS 49.500, categoría A de servicios) y los honorarios del contador. Existe aunque no haya ningún profesional.
+El **costo fijo** es de unos **ARS 320.000 por mes** (319.996): los honorarios del contador (ARS 96.000 más IVA: 116.160), los servidores de prueba y de producción (USD 14 y USD 28,50, con el 51 % de impuestos: 104.284), el monotributo (49.527, categoría A de servicios), Ingresos Brutos (30.025, la cuota fija del régimen simplificado de la Ciudad de Buenos Aires) y el seguro de responsabilidad civil y ciberseguro (20.000, estimado sin cotización). Existe aunque no haya ningún profesional. Las herramientas de desarrollo no están: la cuenta supone que se dan de baja al cerrar el piloto (Tabla A2 bis).
 
-**Tabla A2.** Cuántos profesionales cubren el costo fijo y cuándo se recupera la inversión.
+**Tabla A2.** Cuántos profesionales cubren el costo fijo, según lo que contratan.
 
-| Plan | Deja cada profesional por mes | Profesionales para cubrir el costo fijo | Primer mes con resultado positivo | La inversión se recupera |
-| --- | --- | --- | --- | --- |
-| Un área (ARS 40.000) | ARS 35.373 | 7 (214.500 ÷ 35.373 = 6,06) | Mes 4 | Mes 14 |
-| Las dos áreas (ARS 70.000) | ARS 62.513 | 4 (214.500 ÷ 62.513 = 3,43) | Mes 2 | Mes 9 |
-| Un área con una promoción del 12,5 % (ARS 35.000) | ARS 30.850 | 7 (214.500 ÷ 30.850 = 6,95) | Mes 4 | Mes 15 |
+| Plan | Deja cada bloque por mes | Profesionales para cubrir el costo fijo |
+| --- | --- | --- |
+| Un área (ARS 40.000) | ARS 36.159 | 9 (319.996 ÷ 36.159 = 8,8) |
+| Las dos áreas (ARS 70.000) | ARS 64.199 | 5 (319.996 ÷ 64.199 = 5,0) |
+| Un área con la promoción para fundadores (ARS 35.000) | ARS 31.486 | 11 (319.996 ÷ 31.486 = 10,2) |
 
-La promoción del 12,5 % es un ejemplo para medir el efecto de un descuento: las promociones se definen con el piloto. El recupero supone que BE arranca en cero, suma **2 profesionales por mes** y pierde el **3 % por mes**. Con un área, en el mes 4 hay unos 7,7 profesionales y el mes ya da positivo; en el mes 13 todavía faltan unos ARS 263.000 para cubrir la inversión, y en el mes 14 sobran unos ARS 341.000.
+La palanca más barata son los bloques: el buyer persona acompaña a unas 30 personas (21), y 9 bloques alcanzan, por ejemplo, con 7 profesionales, 2 de ellos con dos bloques. Las promociones se definen con el piloto; la de fundadores es la primera que se prueba. Si el fundador retira un monto fijo, el equilibrio sube: cada ARS 100.000 por mes pide casi 3 profesionales más (100.000 ÷ 36.159 = 2,8).
 
-Si el fundador retira un monto fijo, el equilibrio sube: cada ARS 100.000 por mes de retiro pide 2 o 3 profesionales más (100.000 ÷ 35.373 = 2,8).
+**Tabla A2 bis.** Qué mueve el equilibrio: cuántos profesionales con un área cubren el costo fijo con cada supuesto. Entre paréntesis, la cuenta sin redondear.
 
-## A.3 La inversión inicial
-
-**Tabla A3.** Lo que cuesta arrancar, con su estado.
-
-| Concepto | ARS | USD | Estado |
+| Supuesto | Costo fijo por mes | Deja cada bloque | Profesionales |
 | --- | --- | --- | --- |
-| Infraestructura de prueba, un mes | 22.750 | 14 | Realizada |
-| Herramientas de desarrollo (suscripciones), 4 a 6 meses × USD 120 | 780.000 a 1.170.000 | 480 a 720 | Realizada |
-| Google Play, cuenta de desarrollador | 40.625 | 25 | Prevista |
-| Dominio .com.ar, por año | 8.500 | 5 | Prevista |
-| Abogado: textos legales e inscripción ante la AAIP | 1.500.000 | 923 | Prevista, estimada sin presupuesto |
-| Marca en el INPI, 4 clases | 150.000 | 92 | Recomendada, estimada |
-| Depósito del software en la DNDA | 25.000 | 15 | Recomendada, estimada |
+| La cuenta de la Tabla A2 | ARS 319.996 | ARS 36.159 | 9 (8,8) |
+| Ingresos Brutos al 3 % de lo facturado, si el contador encuadra la actividad en el régimen general (sin contar un honorario mayor) | ARS 289.971 | ARS 34.959 | 9 (8,3) |
+| El contador factura sin IVA (factura C) | ARS 299.836 | ARS 36.159 | 9 (8,3) |
+| Lo que se paga en dólares lleva solo el IVA (el resumen de la tarjeta se paga con dólares propios) | ARS 299.278 | ARS 36.403 | 9 (8,2) |
+| Lo que se paga en dólares lleva el 56 % de impuestos | ARS 323.450 | ARS 36.118 | 9 (9,0) |
+| El fundador ya es monotributista por otra actividad y no cambia de categoría | ARS 240.444 | ARS 36.159 | 7 (6,6) |
+| Las herramientas de desarrollo siguen, a la mitad | ARS 467.221 | ARS 36.159 | 13 (12,9) |
+| Las herramientas de desarrollo siguen enteras (USD 120 por mes, con el 51 %: ARS 294.450) | ARS 614.446 | ARS 36.159 | 17 (17,0) |
 
-La suma da entre ARS 2,5 y 2,9 millones. Lo que se paga en dólares con tarjeta (la infraestructura, las herramientas y Google Play) suma entre 51 % y 56 % de impuestos. Con el punto medio de las herramientas (5 meses), la inversión inicial queda en **unos ARS 3,2 millones** (3,25 con el 51 % y 3,30 con el 56 %); en los extremos, entre 3,0 y 3,6. Con 3,0 millones el recupero llega en el mes 14, y con 3,6, en el mes 15.
+En casi todos los supuestos el equilibrio queda en 9. Lo que lo mueve de verdad es seguir pagando las herramientas de desarrollo y la situación fiscal de partida.
 
-**El desarrollo no está en la cuenta.** Lo hizo el fundador: unas 500 horas en 10 semanas, del 16/9 al 27/11/2026, que no se cobran (ver el diagrama de Gantt, 18).
+## A.3 La inversión inicial y el recupero
+
+La inversión inicial es lo que hay que poner hasta que los primeros profesionales pagan: lo legal, la empresa en orden y los primeros meses de costo fijo, de diciembre de 2026 a marzo de 2027. Son unos ARS 4,20 millones de gasto, con ARS 330.000 de cobros en febrero y marzo: hay que financiar unos **ARS 3,87 millones**.
+
+**Tabla A3.** Lo que cuesta arrancar, de diciembre de 2026 a marzo de 2027, con impuestos.
+
+| Concepto | ARS | Base del cálculo |
+| --- | --- | --- |
+| Abogado: textos legales, contrato con los profesionales e inscripción ante la AAIP | 1.815.000 | 1.500.000 más IVA; estimado, sin presupuesto todavía |
+| Herramientas de desarrollo (suscripciones), de enero a marzo | 883.350 | USD 120 por mes, con el 51 %: 294.450 por mes |
+| Contador, de diciembre a marzo | 464.640 | 96.000 más IVA por mes: 116.160 |
+| Servidores de prueba y de producción, de enero a marzo | 312.852 | USD 42,50 por mes, con el 51 %: 104.284 por mes |
+| Monotributo e Ingresos Brutos, de enero a marzo | 238.656 | 49.527 + 30.025 por mes |
+| Anuncios: una prueba chica en Instagram | 150.000 | Tope debitado de la tarjeta, con impuestos; solo si el piloto convierte |
+| Marca en el INPI: denominativa y mixta, clases 9 y 42 | 149.600 | 4 solicitudes de 37.400 |
+| Google Play, cuenta de desarrollador | 61.344 | USD 25, con el 51 % |
+| Seguro, febrero y marzo | 40.000 | 20.000 por mes, estimado sin cotización |
+| Respaldo de la clave de firma | 30.000 | Dos memorias USB, estimado |
+| Depósito del software en la DNDA | 25.000 | Estimado |
+| Comisión de Mercado Pago sobre los primeros cobros | 21.562 | 5,4 % más IVA sobre 330.000 |
+| Dominio .com.ar, un año | 8.500 | NIC Argentina |
+| **Gasto total** | **4.200.504** | |
+| Cobros de los primeros profesionales | − 330.000 | 145.000 en febrero y 185.000 en marzo, con los del piloto en la promoción para fundadores |
+| **A financiar** | **3.870.504** | Con 6 profesionales pagando a fines de marzo |
+
+El abogado es el 43 % del gasto total (1.815.000 de 4.200.504). Sin las herramientas de desarrollo ni los anuncios, el gasto baja a ARS 3.167.154 y hay que financiar ARS 2.837.154. Las tasas del INPI, la DNDA y NIC Argentina no llevan IVA.
+
+**El recupero.** Desde abril de 2027, BE suma **2 profesionales por mes** y pierde el **3 % de sus profesionales por mes**. Los 3 profesionales del piloto que se suscriben primero pagan la promoción para fundadores hasta julio de 2027, y las herramientas de desarrollo se dan de baja al cerrar marzo. Cuánto tarda en volver lo invertido depende de cuántos profesionales pagan a fines de marzo:
+
+**Tabla A3 bis.** Cuándo se recupera la inversión, según cuántos profesionales pagan a fines de marzo de 2027.
+
+| Pagan a fines de marzo | A financiar | Primer mes con resultado positivo | La inversión se recupera |
+| --- | --- | --- | --- |
+| 4 | ARS 4.043.416 | Junio de 2027 | En 15 meses, en junio de 2028 |
+| 6 | ARS 3.870.504 | Mayo de 2027 | En 13 meses, en abril de 2028 |
+| 8 | ARS 3.795.731 | Abril de 2027 | En 12 meses, en marzo de 2028 |
+
+Con 6, en abril de 2027 hay unos 7,8 profesionales y el mes todavía da negativo; desde mayo da positivo. A los 12 meses faltan unos ARS 554.000 para cubrir la inversión, y a los 13 sobran unos ARS 60.000. Si las herramientas de desarrollo siguen a la mitad, el recupero con 6 pasa a 17 meses.
+
+La proyección supone una sola persona y ningún sueldo. Pasados unos 12 profesionales (en julio de 2027, si a fines de marzo pagan 6), el soporte pide ayuda, y cada ARS 100.000 por mes de ayuda pide casi 3 profesionales más. Pasados unos 25 bloques por mes, BE deja la categoría A del monotributo y la cuota sube: la proyección no lo incluye.
+
+**El desarrollo no está en la cuenta.** Lo hizo el fundador: unas 500 horas en 10 semanas, del 16/9 al 27/11/2026, que no se cobran (ver el diagrama de Gantt, 18). Tampoco está lo que ya se pagó para construirlo (la infraestructura de prueba y las herramientas de desarrollo de esos meses), ni lo que depende de una decisión: la SAS y la marca en las clases 41 y 44 (ARS 149.600).
 
 > **Fuentes.** 1. El repositorio de BE: prisma/schema.prisma, prisma/migrations, docs/api/openapi.json y render.yaml (los planes configurados).
 > 2. Precios de Render según «Render Pricing in 2026» (kuberns.com/blogs/render-pricing) y «Render.com in Mid-2026» (jwatte.com/blog/render-com-platform-review), consultados el 12/11/2026. La página oficial render.com/pricing no muestra los montos como texto; render.com/docs/cronjobs confirma el mínimo de USD 1 por mes de la tarea programada (13/11/2026).
@@ -324,3 +360,5 @@ La suma da entre ARS 2,5 y 2,9 millones. Lo que se paga en dólares con tarjeta 
 > 8. Disposición 60/2016 de la Dirección Nacional de Protección de Datos Personales, modificada por la Resolución 34/2019 de la Agencia de Acceso a la Información Pública. argentina.gob.ar/aaip/datospersonales/transferencias-internacionales (consultado el 12/11/2026).
 > 9. Tipo de cambio: ARS 1.625 por dólar, la cotización del 3/12/2026, la misma de «21 Buyer persona» y de «22 Benchmarking».
 > 10. Propuesta de producción de BE (13/11/2026): Render, la API en Starter y una base de 1 GB con 5 GB de disco, con el correo gratuito y un .com.ar.
+> 11. Los montos de la empresa: ARCA, cuadro del monotributo desde el 1/8/2026 (categoría A de servicios); AGIP, Resolución 285/2026, anexo I (Ingresos Brutos, régimen simplificado, categoría A); INPI, Resolución 75/2026 (la tasa de cada solicitud de marca); Mercado Pago, comisiones de las suscripciones. Se confirman el día de cada trámite.
+> 12. Las cuentas de este anexo: EVIDENCIA/VIABILIDAD-ANEXO-A/numeros-del-anexo-a.mjs, en el repositorio de BE. Es el mismo modelo de números del plan de lanzamiento de BE.
