@@ -17,7 +17,7 @@
 
 *Veintidós ideas en siete preguntas. Dieciocho son parte de BE; dos van a la proyección y dos se descartaron a propósito.*
 
-![Figura 1: Las veintidós ideas del ejercicio, por pregunta y por dónde quedaron](pendiente)
+![Figura 1: Las veintidós ideas del ejercicio, por pregunta y por dónde quedaron](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - S
@@ -164,7 +164,7 @@ flowchart LR
 
 *Las veintidós ideas sobre el circuito de BE. Las inversiones se juntan en el vínculo, y lo que se eliminó, en la revisión.*
 
-![Figura 4: Cada idea, en el paso del circuito donde cambia algo. La letra dice de qué pregunta salió](pendiente)
+![Figura 4: Cada idea, en el paso del circuito donde cambia algo. La letra dice de qué pregunta salió](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - **Vínculo**Antes del circuito: invitación y permiso
@@ -204,7 +204,7 @@ flowchart LR
 ## 4.1 Las ideas que más pesan
 
 - **3** ideas que sacan o invierten: sin calificaciones, sin chat y la persona decide el acceso
-- **0 de 9** competidores: dejan a la persona decidir el acceso por área (entregable 22)
+- **0 de 9** competidores: en ninguno se encontró que la persona decida el acceso por área (entregable 22)
 - **2** descartadas a propósito: una IA que arme el plan y la venta de datos
 
 Las ideas que más cambiaron el producto no fueron las que agregan funciones, sino las que sacan o invierten algo: eliminar las calificaciones, eliminar el chat y darle a la persona la decisión sobre el acceso. Son también las que más lo diferencian de la competencia: en ninguno de los nueve productos relevados en el benchmarking (entregable 22) la persona decide quién ve cada área.

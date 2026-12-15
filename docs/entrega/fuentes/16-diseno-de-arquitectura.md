@@ -27,7 +27,7 @@ BE son tres aplicaciones que comparten un solo servidor: la app de la persona, e
 
 *Fuente: El repositorio: apps/api/src (módulos y controladores), docs/api/openapi.json y prisma/schema.prisma.*
 
-![Figura 1: Los cuatro zooms del modelo C4 y en qué entregable está cada uno. Este documento cubre los dos primeros, más el despliegue](pendiente)
+![Figura 1: Los cuatro zooms del modelo C4 y en qué entregable está cada uno. Este documento cubre los dos primeros, más el despliegue](la-arma-la-herramienta)
 
 > **La idea clave.** Las aplicaciones nunca hablan con la base: **todo pasa por la API, que autoriza, aplica las reglas y audita en la misma transacción.**
 
@@ -201,7 +201,7 @@ APK con su huella SHA-256`"]
 Website con encabezados de seguridad`"]
     BR["`**be-recordatorios**
 [tarea programada]
-22, 10 y 15 h de Argentina`"]
+10, 15 y 22 h de Argentina`"]
     BA["`**be-api**
 [servicio web · Docker]
 Aplica las migraciones al arrancar y recibe tráfico cuando /health/ready responde`"]

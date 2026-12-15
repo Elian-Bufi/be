@@ -426,7 +426,7 @@ Si la persona cambia o suma un profesional, no empieza de cero: con su autorizac
 
 Los gráficos ponen la historia en el tiempo: lo que la persona hizo la vez pasada, cómo evolucionó el 1RM estimado de un ejercicio con las versiones del plan de fondo, la alimentación día por día y por semana, y cada toma frente a la primera y a la anterior. Se prueban en el dominio y en el website: que dibujen lo que dice la tabla, que «sin dato» nunca sea cero, que no muestren nada de un área sin acceso y que ninguna palabra califique a la persona.
 
-![Figura 4: El historial de la sentadilla de Diego Sosa, como lo ve el Prof. Martín Acosta: el 1RM estimado (Epley) sesión a sesión, con la versión del plan de fondo. Captura real del website, en Claro, de la corrida 43768543897 de la herramienta de capturas](pendiente)
+![Figura 4: El historial de la sentadilla de Tomás M., como lo ve la Lic. Julieta Arce: el 1RM estimado (Epley) sesión a sesión, con la versión del plan de fondo. Captura del website, en Claro](figuras/11-casos-de-prueba/fig-4.png)
 
 **La herramienta de capturas.** Además de las pruebas, un trabajo de la CI levanta la API, el website y la historia sintética de Diego Sosa en un PostgreSQL propio, entra como el Prof. Martín Acosta y como la Lic. Sofía Paz y fotografía cada gráfico **en Claro y en Azul noche, a 1024, 1280, 1440 y 1920 de ancho**. No da un resultado de pasa o falla: deja la evidencia para mirar cómo se ven, con un índice que dice qué es cada imagen y si algo se desborda.
 

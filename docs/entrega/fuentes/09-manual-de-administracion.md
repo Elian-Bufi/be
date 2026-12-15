@@ -76,7 +76,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 4. **Si perdiste el autenticador:** «Usar un código de recuperación», escribir el «Código de recuperación» (12 caracteres, en tres grupos de cuatro) y «Confirmar». Cada código sirve una sola vez.
 5. **La primera vez:** en «Configurar el autenticador», escribir el «Código de incorporación» que dio el operador de BE (20 caracteres, en cuatro grupos de cinco), escanear el código QR con la aplicación o cargar la «Clave para cargar a mano», escribir el código que muestra y «Continuar». Después, «Tus códigos de recuperación»: guardarlos fuera de esta computadora y tocar «Ya los guardé». No se vuelven a mostrar.
 
-![Figura 2: «Código del autenticador» en la entrada de Administración, con «Usar un código de recuperación». Captura del website](pendiente)
+![Figura 2: «Código del autenticador» en la entrada de Administración, con «Usar un código de recuperación». Captura del website](figuras/09-manual-de-administracion/fig-2.png)
 
 **Lo que se ve.** La consola, con sus cuatro grupos de secciones. La sesión dura 8 horas; el segundo factor vence después de 15 minutos sin actividad, y entonces pide un código nuevo. Para salir, «Cerrar sesión».
 
@@ -99,11 +99,11 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 
 **Los pasos.**
 
-1. Al entrar, mirar «Lo que espera una acción», arriba de la lista de profesionales: cinco tarjetas con su cifra.
-2. Leer cada una: «Pedidos de derechos sin resolver» (acceso, rectificación y supresión, con su plazo), «Incidencias pendientes» (abiertas o en curso), «Profesionales esperando una decisión» (con un área pendiente de revisión), «Alimentos sin revisar» (cargados a mano por los profesionales) y «Propuestas al Recetario» (esperan que se sumen o no).
+1. Al entrar, mirar «Lo que espera una acción», arriba de la lista de profesionales: seis tarjetas con su cifra.
+2. Leer cada una: «Pedidos de derechos sin resolver» (acceso, rectificación y supresión, con su plazo), «Incidencias pendientes» (abiertas o en curso), «Profesionales esperando una decisión» (con un área pendiente de revisión), «Pedidos para ser profesional» (cuentas que pidieron entrar como profesional), «Alimentos sin revisar» (cargados a mano por los profesionales) y «Propuestas al Recetario» (esperan que se sumen o no).
 3. Tocar una tarjeta para ir a su sección.
 
-![Figura 3: «Lo que espera una acción»: las cinco tarjetas, cada una con su cifra y su enlace. Captura del website](pendiente)
+![Figura 3: «Lo que espera una acción»: las seis tarjetas, cada una con su cifra y su enlace. Captura del website](figuras/09-manual-de-administracion/fig-3.png)
 
 **Lo que se ve.** La cifra de cada tarjeta, con «+» si hay más de lo que se lee (por ejemplo, «200+»). Mientras se lee, «—».
 
@@ -152,7 +152,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 5. En «Dónde se verificó», escribir el registro y la fecha. Queda en el historial; lo ve solo Administración.
 6. Tocar «Incorporar».
 
-![Figura 4: «Incorporar un profesional», con el correo, el tipo de perfil, las áreas y «Dónde se verificó». Captura del website](pendiente)
+![Figura 4: «Incorporar un profesional», con el correo, el nombre profesional, el tipo de perfil, la matrícula, las áreas y «Dónde se verificó». Captura del website](figuras/09-manual-de-administracion/fig-4.png)
 
 **Lo que se ve.** «… ya puede entrar al espacio profesional.». El profesional entra con su contraseña o con Google, sin autenticador.
 
@@ -180,7 +180,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 5. Si pasaron 15 minutos sin actividad, BE pide un código nuevo del autenticador antes de registrar.
 6. Más abajo, el «Historial»: las decisiones y los hechos automáticos, del más nuevo al más viejo; «Ver más del historial» trae el resto.
 
-![Figura 5: La ficha de un profesional: sus áreas, su verificación y su habilitación, y las decisiones de cada una. Captura del website](pendiente)
+![Figura 5: La ficha de la Lic. Camila Ruiz: sus tres áreas, con la verificación y la habilitación, «Suspender» y «Retirar habilitación», y el historial de las decisiones. Captura del website](figuras/09-manual-de-administracion/fig-5.png)
 
 **Lo que se ve.** «Verificar: decisión registrada.». Al profesional le llega una novedad con la decisión; si cambia lo que puede hacer, las personas vinculadas en esa área reciben un aviso con el efecto, sin los motivos. Los planes, registros y borradores del área se conservan, y las otras áreas no cambian. «Suspender» y «Retirar habilitación» valen desde su próxima acción, aunque tenga la sesión abierta; «Rehabilitar» no reactiva vínculos finalizados ni autorizaciones revocadas.
 
@@ -229,7 +229,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 4. Tocar «Emitir el código».
 5. Dárselo a la persona por el canal de ayuda. Ella entra a «¿Olvidaste tu contraseña?», escribe su correo y después el código con su contraseña nueva.
 
-![Figura 6: «Recuperar el acceso de una persona», con el correo y el fundamento. Captura del website](pendiente)
+![Figura 6: «Recuperar el acceso de una persona», con el correo y el fundamento. Captura del website](figuras/09-manual-de-administracion/fig-6.png)
 
 **Lo que se ve.** «Código emitido. Dáselo a la persona por el canal de ayuda: no se vuelve a mostrar.» y cuántas sesiones se cerraron. El código vale 24 horas y una sola vez; emitir otro anula el anterior.
 
@@ -277,7 +277,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 4. Para resolverla, escribir la «Respuesta para quien la avisó»: es obligatoria y la ve en su cuenta.
 5. Tocar «Guardar el cambio».
 
-![Figura 7: «Incidencias»: la lista, el detalle de una y «Cambiar el estado». Captura del website](pendiente)
+![Figura 7: «Incidencias»: la lista, el detalle de una y «Cambiar el estado». Captura del website](figuras/09-manual-de-administracion/fig-7.png)
 
 **Lo que se ve.** El estado nuevo, en la historia. La persona lo ve en «Tus avisos» como «Recibido», «Lo estamos viendo» o «Resuelto», con la respuesta.
 
@@ -306,7 +306,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 3. Tocar «Revisar» y decidir: «Verificarlo con una fuente» (escribir la «Fuente»: la tabla, la publicación o el rótulo, con lo que haga falta para encontrarlo), «Es equivalente a uno verificado» (buscar entre los verificados y elegirlo) o «Quitar lo decidido». Tocar «Guardar la decisión».
 4. **Para sumar un alimento al canon:** «Sumar al canon». Nace un alimento verificado de BE, que ven todos los profesionales de Nutrición. Elegir los valores de qué carga tomar («Partir de los valores de»), corregirlos si hace falta y escribir la fuente, que es obligatoria. Se puede marcar «las cargas de este grupo como equivalentes del nuevo». Tocar «Sumar al canon».
 
-![Figura 8: «Alimentos cargados a mano», vista «Parecidos»: un grupo con sus cargas y «Revisar». Captura del website](pendiente)
+![Figura 8: «Alimentos del catálogo de BE», vista «Parecidos»: cada grupo con sus cargas, quién las cargó y «Sumar al canon». Captura del website](figuras/09-manual-de-administracion/fig-8.png)
 
 **Lo que se ve.** «Quedó guardada la decisión sobre «…».». Para quien lo cargó, el buscador dice «Verificado», con esa fuente, para esa versión; si lo corrige, la versión nueva vuelve a esperar revisión. Con «Equivalente», su buscador le sugiere el verificado justo antes del suyo, y lo suyo no cambia en sus planes ni en sus registros. Con «Sumar al canon»: «… quedó en el canon, y N cargas quedaron marcadas como equivalente.».
 
@@ -330,7 +330,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 2. Leer la propuesta: «Propuesta por …» (su nombre de profesional; nunca a quién se la indicó), la receta y, en «Parecidas», las del Recetario y las otras propuestas con un nombre parecido. Si tiene foto, «Con la cesión de la foto aceptada».
 3. Tocar «Sumar al Recetario de BE», o «No sumarla» con el «Motivo (opcional, lo ve quien la propuso)».
 
-![Figura 9: «Propuestas al Recetario de BE»: una receta propuesta, sus parecidas y «Sumar al Recetario de BE». Captura del website](pendiente)
+![Figura 9: «Propuestas al Recetario de BE»: una receta propuesta, sus parecidas y «Sumar al Recetario de BE». Captura del website](figuras/09-manual-de-administracion/fig-9.png)
 
 **Lo que se ve.** «… ya está en el Recetario de BE.» o «… no se sumó. Quien la propuso lo ve en Mis recetas.».
 
@@ -368,7 +368,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 
 **Quién puede.** La cuenta administrativa con el segundo factor vigente.
 
-![Figura 13: «Ejercicios del catálogo de BE», con el buscador, el filtro y la lista. Captura del website](pendiente)
+![Figura 10: «Ejercicios del catálogo de BE», con el buscador, el filtro y la lista. Captura del website](figuras/09-manual-de-administracion/fig-10.png)
 
 **Los pasos.**
 
@@ -378,7 +378,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 4. **La imagen:** en el mismo formulario, subirla con su procedencia, su autoría, su texto alternativo, su licencia y su revisión técnica.
 5. **Para darlo de baja:** «Dar de baja» y confirmar en «¿Dar de baja «…»?» con «Sí, dar de baja». Para volver a ofrecerlo, en «Dados de baja», «Volver a dar de alta».
 
-**Lo que se ve.** «Se dio de alta «…».», «Se guardaron los cambios de «…».», «Se dio de baja «…».» o ««…» volvió a estar disponible.». Cada renglón dice de dónde viene el ejercicio («Cargado por Administración», «De wger», «Propio de BE» o «De demostración») y si tiene imagen y zonas. «Propio de BE» es un ejercicio del catálogo de BE que wger no tiene, sembrado con una ampliación del catálogo (DL-234). Nada se borra: un ejercicio dado de baja deja de aparecer en «Agregar ejercicios» y en el buscador de las personas, y los planes y las sesiones que ya lo usan lo siguen mostrando como estaba.
+**Lo que se ve.** «Se dio de alta «…».», «Se guardaron los cambios de «…».», «Se dio de baja «…».» o ««…» volvió a estar disponible.». Cada renglón dice de dónde viene el ejercicio («Cargado por Administración», «De wger», «Propio de BE» o «De demostración») y si tiene imagen y zonas. «Propio de BE» es un ejercicio del catálogo de BE que wger no tiene, sumado en una ampliación del catálogo. Nada se borra: un ejercicio dado de baja deja de aparecer en «Agregar ejercicios» y en el buscador de las personas, y los planes y las sesiones que ya lo usan lo siguen mostrando como estaba.
 
 | Si pasa esto | Qué hacer |
 | --- | --- |
@@ -392,7 +392,7 @@ Cada tarea responde lo mismo, en el mismo orden: **para qué** sirve; **quién**
 
 **Quién puede.** La cuenta administrativa con el segundo factor vigente.
 
-![Figura 14: «Recetario de BE», vista «Recetas», con el buscador, el filtro y la lista. Captura del website](pendiente)
+![Figura 11: «Recetario de BE», vista «Recetas», con el buscador, el filtro y la lista. Captura del website](figuras/09-manual-de-administracion/fig-11.png)
 
 **Los pasos.**
 

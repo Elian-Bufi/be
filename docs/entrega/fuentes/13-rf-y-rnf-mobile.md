@@ -29,7 +29,7 @@
 - **5** pestañas: Inicio, Nutrición, Entrenamiento, Evolución y Perfil
 - **7** Android, o posterior: la app se baja desde el website, con un QR o un botón
 
-![Figura 1: Lo que la app le suma a la historia de la persona, con los requisitos que lo piden](pendiente)
+![Figura 1: Lo que la app le suma a la historia de la persona, con los requisitos que lo piden](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - 01 · El tiempo
@@ -77,7 +77,7 @@ La persona baja la app desde el website, con un QR o un botón, y la instala en 
 
 ## 1.1 Las cinco pestañas
 
-![Figura 3: Las cinco pestañas de la app y los requisitos que resuelve cada una. Esquema](pendiente)
+![Figura 3: Las cinco pestañas de la app y los requisitos que resuelve cada una. Esquema](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Lo de hoy
@@ -122,7 +122,7 @@ La persona baja la app desde el website, con un QR o un botón, y la instala en 
 
 La app es la cara de BE para la persona, pero casi ninguna regla vive en el teléfono. La app muestra, pregunta y registra; el servidor, una sola API para la app y el website, decide quién puede ver o escribir cada cosa, guarda con su auditoría, calcula y avisa. Por eso cada requisito de este documento tiene dos columnas: lo que la persona ve y hace en la app, y lo que el servidor resuelve para que eso funcione.
 
-![Figura 4: Qué resuelve el teléfono y qué resuelve el servidor. Esquema](pendiente)
+![Figura 4: Qué resuelve el teléfono y qué resuelve el servidor. Esquema](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - En el teléfono
@@ -151,7 +151,7 @@ Dos casos lo muestran bien. Para **recuperar el acceso** (RF-005), la app pide e
 
 Los requisitos salen de la especificación de BE, con su identificador: la numeración tiene saltos porque es la de la especificación. Cada uno está asignado al canal donde se usa. Este documento reúne los que la persona usa en la app y los que el servidor resuelve para ella; los que se usan solo en el website están en el documento 12.
 
-![Figura 5: Los 31 requisitos funcionales de la app, por grupo: el número, su prioridad y dónde se resuelve](pendiente)
+![Figura 5: Los 31 requisitos funcionales de la app, por grupo: el número, su prioridad y dónde se resuelve](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Cuenta y acceso8 requisitos
@@ -310,7 +310,7 @@ Lo que los profesionales le piden a la persona, lo nuevo que le corresponde y c�
 
 Los requisitos no funcionales salen de la misma especificación. Acá están los que tocan a la app, contando los que el servidor resuelve para la app y el website a la vez.
 
-![Figura 6: Los 33 requisitos no funcionales de la app, en cinco grupos](pendiente)
+![Figura 6: Los 33 requisitos no funcionales de la app, en cinco grupos](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - 8. Seguridad y privacidad

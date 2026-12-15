@@ -44,7 +44,7 @@ Este FODA mira a BE como producto. Adentro (fortalezas y debilidades) va lo que 
 - La costumbre: mensajería, planilla y PDF.
 - Costos en dólares e ingresos en pesos.
 
-*Figura 1: BE en cuatro cuadrantes. Cada punto se desarrolla en su capítulo.*
+*Figura 1: BE en cuatro cuadrantes: lo principal de cada uno. El desarrollo completo está en su capítulo.*
 
 > **La idea clave.** El FODA termina en un orden: **primero el piloto con profesionales**, que mide la adopción con el precio de lista y valida las promociones; con eso, la operación con datos reales a escala.
 
@@ -76,7 +76,7 @@ El FODA no mira una lista de pantallas sino un circuito. Lo que BE hace bien o m
 
 ## 2.1 Lo que BE ya tiene
 
-![Figura 3: Las seis fortalezas, con la evidencia y el entregable donde se ve en detalle](pendiente)
+![Figura 3: Las seis fortalezas, con la evidencia y el entregable donde se ve en detalle](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - F1
@@ -143,7 +143,7 @@ Quedó afuera lo que cualquier producto del rubro tiene (una app para la persona
 
 Para ordenarlas, cada una se coloca en dos ejes: cuánto frena a BE como producto y cuánto tarda resolverla. Es una lectura, no una medición, y está escrita para que se pueda discutir.
 
-![Figura 4: Las debilidades según cuánto frenan hoy y cuánto tarda resolverlas. Arriba a la izquierda, lo que conviene atacar primero](pendiente)
+![Figura 4: Las debilidades según cuánto frenan hoy y cuánto tarda resolverlas. Arriba a la izquierda, lo que conviene atacar primero](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Primero
@@ -175,7 +175,7 @@ D1 se resuelve en semanas con el piloto y ordena todo lo demás: es el primer pa
 - **43,8 %** trabaja en consultorio particular: el lugar más mencionado
 - **66,1 %** de las personas adultas: con exceso de peso
 - **44,2 %** con actividad física baja: en la misma encuesta
-- **0 de 9** productos relevados: dejan a la persona decidir el acceso por área
+- **0 de 9** productos relevados: en ninguno se encontró que la persona decida el acceso por área
 
 *Fuente: Censo Nacional de Profesionales en Nutrición 2023 (Diaeta, 2025). 4.ª Encuesta Nacional de Factores de Riesgo (INDEC, 2019). Relevamiento propio de nueve productos (20/10/2026).*
 
@@ -214,7 +214,7 @@ D1 se resuelve en semanas con el piloto y ordena todo lo demás: es el primer pa
 
 ## 5.2 Desde cuándo pesa cada una
 
-![Figura 5: Las amenazas en el tiempo: cuáles pesan hoy y cuáles aparecen al crecer](pendiente)
+![Figura 5: Las amenazas en el tiempo: cuáles pesan hoy y cuáles aparecen al crecer](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Hoy
@@ -238,7 +238,7 @@ D1 se resuelve en semanas con el piloto y ordena todo lo demás: es el primer pa
 
 ## 6.1 Las cuatro estrategias cruzadas
 
-![Figura 6: La matriz de estrategias: cada cruce, con los puntos del FODA que combina](pendiente)
+![Figura 6: La matriz de estrategias: cada cruce, con los puntos del FODA que combina](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Con las fortalezas

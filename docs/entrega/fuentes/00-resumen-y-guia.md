@@ -28,7 +28,7 @@ La persona ve lo que tiene para hoy, registra y sigue su evolución desde la app
 
 > **La idea clave.** BE convierte el seguimiento en **una historia que se puede leer**: qué se indicó, qué hizo la persona y qué cambió, en todas sus áreas y a lo largo del tiempo.
 
-![Figura 1: El mapa de BE: quién lo usa, qué hace cada uno y con qué está construido](pendiente)
+![Figura 1: El mapa de BE: quién lo usa, qué hace cada uno y con qué está construido](la-arma-la-herramienta)
 
 # 1. El problema que resuelve
 
@@ -38,7 +38,7 @@ La persona ve lo que tiene para hoy, registra y sigue su evolución desde la app
 
 Una persona que quiere mejorar cómo come, cómo entrena y cómo cambia su cuerpo suele tener más de un profesional. La nutricionista arma un plan en un documento y lo manda por mensajería; el entrenador hace lo mismo por su lado; las mediciones quedan en una planilla, y lo que la persona hace, si lo anota, queda en una app de consumo. Cada uno ve su parte, y solo en la consulta. Nadie mira a la persona entera ni puede reconstruir por qué se decidió lo que se decidió. Y cuando la persona cambia de profesional, el nuevo empieza de cero.
 
-![Figura 2: Hoy y con BE: de herramientas sueltas a una sola historia, con el permiso de la persona](pendiente)
+![Figura 2: Hoy y con BE: de herramientas sueltas a una sola historia, con el permiso de la persona](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Hoy
@@ -87,13 +87,13 @@ Cuando una profesional de Nutrición abre la ficha de una persona, ve su área c
 
 Mientras planifica, el profesional tiene ese contexto a la vista, sin salir del editor, y prepara sus plantillas aun sin una persona. El objetivo de Nutrición puede apoyarse en una toma de Antropometría, con el método y su cita a la vista: BE propone y el profesional decide.
 
-![Figura 4: La persona entera, en el tiempo, vista por su profesional de Nutrición: su área con todo el detalle y, de las otras, lo que la persona autorizó. Esquema ilustrativo, con datos inventados](pendiente)
+![Figura 4: La persona entera, en el tiempo, vista por su profesional de Nutrición: su área con todo el detalle y, de las otras, lo que la persona autorizó. Esquema ilustrativo, con datos inventados](la-arma-la-herramienta)
 
 ## 2.2 Cada cambio, con su porqué
 
 Un plan activado no se modifica: el siguiente es otra versión, y la anterior queda unida a lo que la persona registró mientras estuvo vigente. Lo que importa es lo que eso permite: comparar un período con el siguiente, ver qué cambió entre una versión y otra del plan y cómo respondió la persona, y entender por qué se tomó cada decisión. Cuando alguien corrige un dato, la corrección se agrega y cita al original, así que siempre se puede reconstruir qué se sabía en cada momento.
 
-![Figura 5: Dos períodos de un mismo plan, la revisión que los separa y la comparativa. Esquema ilustrativo, con datos inventados](pendiente)
+![Figura 5: Dos períodos de un mismo plan, la revisión que los separa y la comparativa. Esquema ilustrativo, con datos inventados](la-arma-la-herramienta)
 
 ## 2.3 Comparar para ver patrones
 
@@ -110,7 +110,7 @@ Cada cruce entre áreas dice «Coinciden en el tiempo; esto no prueba que una co
 
 La cuenta y la historia son de la persona. Cuando termina un acompañamiento, ese profesional deja de ver sus datos, pero la historia no se pierde: la persona la sigue viendo y la puede descargar. Cuando empieza con un profesional nuevo de la misma área, puede autorizarlo a ver su historia anterior: los planes que tuvo, lo que registró, sus tomas y las decisiones de cada revisión, en solo lectura y marcadas como de otro profesional. Las notas privadas del profesional anterior no se comparten, y la autorización se puede retirar en cualquier momento.
 
-![Figura 6: Cuando la persona cambia de profesional, su historia sigue con ella](pendiente)
+![Figura 6: Cuando la persona cambia de profesional, su historia sigue con ella](la-arma-la-herramienta)
 
 ## 2.5 Cuatro reglas que lo sostienen
 
@@ -136,7 +136,7 @@ Los permisos por área existen porque son datos de salud: la persona acepta cada
 
 Una vez que la persona aceptó el vínculo y autorizó el área, el trabajo entre los dos se lee como un ciclo. Cada paso deja su rastro en la historia.
 
-![Figura 8: El ciclo de seguimiento. En el centro, lo que el profesional siempre tiene a mano: la versión vigente y la historia completa](pendiente)
+![Figura 8: El ciclo de seguimiento. En el centro, lo que el profesional siempre tiene a mano: la versión vigente y la historia completa](la-arma-la-herramienta)
 
 La antropometría no tiene plan: su ciclo es tomar, comparar con las tomas anteriores y volver a tomar.
 
@@ -146,7 +146,7 @@ Mirar los datos no es revisar. Una revisión registra la evidencia, la interpret
 
 El profesional arma la revisión como un informe. Cada hallazgo lleva su evidencia (gráficos alineados del período, la figura de la toma o dos fechas de fotos de chequeo), las señales que dicen dónde mirar y una explicación para la persona. Después viene la decisión, y el informe sale como presentación para la consulta, en PDF y en un recap en imágenes. Así le llega a la persona, por fuera de la app: el PDF por correo, la presentación en una reunión, presencial o virtual, y, si quiere, el recap por WhatsApp. Los gráficos quedan como los vio el autor: si después se corrige un registro, el informe registrado no cambia.
 
-![Figura 9: Los seis resultados de una revisión y lo que cada uno hace con el plan](pendiente)
+![Figura 9: Los seis resultados de una revisión y lo que cada uno hace con el plan](la-arma-la-herramienta)
 
 BE no diagnostica ni califica, y no decide por el profesional: muestra qué se indicó, qué se registró y la diferencia, y la interpretación queda en sus manos. Tampoco es un mercado de profesionales ni reemplaza una historia clínica.
 
@@ -252,7 +252,7 @@ El documento de tesis reúne los catorce apartados que pide la Escuela Da Vinci,
 
 ## 6.2 Los enlaces
 
-![Figura 13: Los tres enlaces de BE, con su código QR](pendiente)
+![Figura 13: Los tres enlaces de BE, con su código QR](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Website

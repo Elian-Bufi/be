@@ -17,7 +17,7 @@
 
 *En BE quien decide la compra no es quien más la usa. Por eso hay dos perfiles y dos momentos que definen todo.*
 
-![Figura 1: Quién decide, quién paga y quién usa BE, y el momento en que cada uno se queda o se va](pendiente)
+![Figura 1: Quién decide, quién paga y quién usa BE, y el momento en que cada uno se queda o se va](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Perfil
@@ -44,7 +44,7 @@
 
 BE vale por el seguimiento: la revisión de lo indicado frente a lo registrado y el ajuste con una versión nueva del plan. Un profesional que entrega un plan y no vuelve a ver a la persona no le saca provecho. Uno que acompaña en el tiempo y trabaja en más de un área, sí.
 
-![Figura 2: Los perfiles considerados, ubicados según su seguimiento y las áreas que usan. El tamaño del círculo no mide nada: solo marca el perfil principal](pendiente)
+![Figura 2: Los perfiles considerados, ubicados según su seguimiento y las áreas que usan. El tamaño del círculo no mide nada: solo marca el perfil principal](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - Donde BE aporta más
@@ -74,7 +74,7 @@ BE vale por el seguimiento: la revisión de lo indicado frente a lo registrado y
 
 ## 2.1 Su ficha
 
-![Figura 3: Ficha de la profesional. Perfil inventado: no representa a una persona real ni surge de datos de mercado](pendiente)
+![Figura 3: Ficha de la profesional. Perfil inventado: no representa a una persona real ni surge de datos de mercado](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - SP
@@ -144,7 +144,7 @@ Una nutricionista que también mide es el perfil principal porque cubre dos de l
 
 ## 4.1 Su ficha
 
-![Figura 5: Ficha de la persona. Perfil inventado: no representa a una persona real ni surge de datos de mercado](pendiente)
+![Figura 5: Ficha de la persona. Perfil inventado: no representa a una persona real ni surge de datos de mercado](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - DS
@@ -182,7 +182,7 @@ Una nutricionista que también mide es el perfil principal porque cubre dos de l
 
 1. **Recibe la invitación** (Persona): Un link, un QR o un código de un solo uso, que le pasa su profesional.
 2. **Instala y acepta** (Persona): Instala la app Android y acepta el vínculo con su profesional.
-3. **Autoriza el área** (Persona): En un acto aparte, da su consentimiento para el área que corresponde.
+3. **Autoriza el área** (Persona): Enseguida ve los permisos juntos, en una sola pantalla, y autoriza el área que corresponde.
 4. **Ve lo de hoy** (Persona): Inicio le muestra qué le toca hoy, del plan vigente.
 5. **Registra** (Persona): «Ya la hice» en un toque, o el detalle de cada serie si quiere.
 6. **Vuelve** (Persona): Si le resultó liviano. Si le pidió datos de más o lo hizo sentir en falta, la abandona.
@@ -221,7 +221,7 @@ BE eligió los tramos: cada bloque de 10 personas activas paga el precio de list
 
 En el piloto, cada profesional responde cuatro preguntas de sensibilidad al precio, en pesos y por mes. Con las respuestas de varios profesionales se dibujan cuatro curvas, y donde se cruzan queda el rango de precios aceptable. Ese rango no cambia el precio de lista: dice cuánto pueden bajar las promociones por cantidad de personas y por meses suscriptos.
 
-![Figura 7: El método de las cuatro preguntas, en esquema. Las curvas son ilustrativas](pendiente)
+![Figura 7: El método de las cuatro preguntas, en esquema. Las curvas son ilustrativas](la-arma-la-herramienta)
 
 **Tabla 4.** Las cuatro preguntas, en pesos y por mes.
 

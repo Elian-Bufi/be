@@ -5,8 +5,11 @@ Los documentos de la entrega existían solo como PDF y como HTML intermedio en
 temporal. Acá queda una fuente en Markdown de cada uno, **ya actualizada con los repasos del 19, el 20 y el 23/11 y con
 lo integrado hasta el 13/12** (ver «Lo de diciembre»), para pasarlas a Claude Docs y editarlas cuando algo cambie.
 
-- **Las imágenes no se copian.** En su lugar queda `![Figura N: descripción](pendiente)`. Cuando la figura era un esquema
-  armado con texto (una infografía propia), debajo queda su texto, «Texto de la figura», para poder rehacerla.
+- **Las imágenes.** Cada figura queda como `![Figura N: descripción](ruta)`. Las capturas de pantalla están en
+  `figuras/<documento>/fig-N.png`, y el armador toma las mismas de su carpeta `a-mano/`. Las que arma la herramienta (los
+  recortes del 15/11, las infografías y las láminas del DER) llevan `(la-arma-la-herramienta)` en lugar de una ruta.
+  Cuando la figura era un esquema armado con texto (una infografía propia), debajo queda su texto, «Texto de la figura»,
+  para poder rehacerla.
 - **Los esquemas que eran texto** (pasos, tarjetas, matrices, datos, fichas de clases) quedan como listas y tablas.
 - **Los diagramas van en Mermaid** donde es razonable: el DER y las clases por módulo (14 y 15), el contexto, los
   contenedores, el despliegue y la escritura (16), la vista en capas y las dependencias entre módulos (17) y el Gantt (18).
@@ -178,30 +181,14 @@ las mismas cifras; la figura 1 del 24 y la 5 del 22 (a mano, en `_herramienta`) 
 - **Las figuras nuevas** llevan una letra (6b, 6c, 9b, 15b, 26b en el 09) para no renumerar; la figura 2 del 09
   («Confirmá que sos vos») se fue con el segundo factor del profesional. Al pasar a Claude Docs se pueden renumerar.
 
-## Las imágenes que faltan
+## Las imágenes (15/12)
 
-Todas las imágenes están como `(pendiente)`. Las capturas que el repaso del 23/11 pide rehacer (§5) tienen ya el epígrafe
-nuevo: en el 09, las figuras 6, 6b, 6c, 7, 8, 9, 9b, 10, 15, 15b, 16 y 26b; en el 12, las figuras 3 y 5; en «Cómo probar
-BE», las figuras 2, 3 y 5, sobre la muestra del tutor. Los manuales de la persona y de Administración (1/12) tienen todas sus figuras como `(pendiente)`, con la descripción de la pantalla a capturar.
-
-| Documento | Imágenes pendientes | Qué son |
-| --- | --: | --- |
-| 00 | 8 | Esquemas (el mapa de BE, hoy y con BE, la persona en el tiempo, dos períodos, la continuidad, el ciclo, los resultados de una revisión) y los enlaces con QR |
-| 03 | 7 | Los mismos esquemas del 00 y los dos usuarios de BE |
-| 09 · profesional | 29 | Capturas del website (todas sobre la historia de Diego Sosa, salvo las nuevas) |
-| 09 · persona | 14 | Capturas de la app (sobre la historia de Diego Sosa) y un esquema |
-| 09 · Administración | 8 | Capturas de la consola de Administración y un esquema |
-| 10 | 15 | El mapa de casos, la anatomía de una ficha, la notación, los actores y un diagrama de casos de uso por módulo |
-| 11 | 1 | El historial de la sentadilla (captura) |
-| 12 | 7 | Las baldosas de los requisitos, lo que aporta el website, el editor de Entrenamiento, el historial, la toma y los RNF |
-| 13 | 5 | Lo que suma la app, las pestañas, teléfono y servidor, las baldosas de RF y RNF |
-| 14 | 82 | La franja de módulos, la notación, los dos patrones y las láminas con campos de cada módulo. Las láminas se pueden dibujar desde `14-der-fuente.dbml` en dbdiagram.io o desde el Mermaid de cada módulo, que ya tiene los campos |
-| 15 | 7 | Las dos capas, la notación, la persistencia de un vistazo, el núcleo y las tres operaciones |
-| 16 | 1 | Los cuatro zooms del modelo C4 |
-| 17 | 2 | Los módulos en franjas y las capas de los gráficos |
-| 18 | 1 | Los hitos |
-| 19 a 24 | 25 | Los esquemas de cada análisis de negocio |
-| Cómo probar BE | 4 | Los enlaces con QR y tres capturas sobre la muestra del tutor |
+Ninguna figura queda pendiente. Las capturas de los manuales de la persona y de Administración, de «Cómo probar BE»
+(figuras 2, 3 y 5), del 12 (figuras 3, 5 y 6), del 11 (figura 4) y la figura 22 del manual del profesional se sacaron el
+15/12 de una copia local de la muestra del tutor; siete del manual de la persona (5, 5b, 6, 7, 8, 8b y 9) son fotos del
+teléfono. Las del manual del profesional del 14/12 también están en iguras/. El resto lo arma la herramienta: los
+recortes del 15/11, las infografías hechas con el «Texto de la figura» y las láminas del DER, dibujadas desde
+14-der-fuente.dbml. En el manual de Administración, las figuras 13 y 14 pasaron a ser la 10 y la 11.
 
 ## Lo que no se pudo extraer bien
 

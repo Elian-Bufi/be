@@ -17,7 +17,7 @@
 
 *Cuatro dimensiones, cada una según cuánto está demostrado y cuánto depende del piloto.*
 
-![Figura 1: Las cuatro dimensiones, entre el supuesto y lo demostrado. La económica se parte en dos: los costos se calculan con precios publicados; los ingresos dependen del piloto](pendiente)
+![Figura 1: Las cuatro dimensiones, entre el supuesto y lo demostrado. La económica se parte en dos: los costos se calculan con precios publicados; los ingresos dependen del piloto](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - SupuestoCon condicionesDemostrado
@@ -97,7 +97,7 @@ Una sola aplicación de servidor, dividida en módulos por dominio. Se eligió p
 
 ## 2.1 Lo que cuesta
 
-![Figura 3: El costo mensual base de la infraestructura en la nube, con los planes configurados y los precios publicados (12/11/2026). No incluye almacenamiento adicional, correo, dominio ni impuestos](pendiente)
+![Figura 3: El costo mensual base de la infraestructura en la nube, con los planes configurados y los precios publicados (12/11/2026). No incluye almacenamiento adicional, correo, dominio ni impuestos](la-arma-la-herramienta)
 
 **Tabla 2.** Cada concepto, su proveedor, su costo y cuándo entra.
 
@@ -110,7 +110,7 @@ Una sola aplicación de servidor, dividida en módulos por dominio. Se eligió p
 | Avisos al teléfono | Servicio de avisos de Expo | Sin costo | Hoy |
 | Ambiente de producción | Render: la API en Starter y una base de 1 GB con 5 GB de disco, con el correo gratuito y un .com.ar | Unos USD 28,50 por mes en total | Al operar con datos reales |
 | Dominio propio | NIC Argentina, .com.ar | ARS 8.500 por año | Al operar con datos reales |
-| Correo de la cuenta | Un proveedor de correo transaccional, por ejemplo Resend | Gratis hasta 3.000 correos por mes y 100 por día; USD 20 por mes hasta 50.000 | Al operar con datos reales |
+| Correo de la cuenta | Un proveedor de correo transaccional: Brevo, el que BE ya admite (también Postmark) | Gratis hasta 300 correos por día; USD 9 por mes hasta 5.000 | Al operar con datos reales |
 | Tienda de Android | Google Play, cuenta de desarrollador | USD 25, una sola vez | Al publicar en la tienda |
 
 Costo base hoy: unos USD 14 por mes, unos ARS 22.750 a ARS 1.625 por dólar (cotización del 3/12/2026). Para operar con datos reales, el ambiente de producción recomendado cuesta unos USD 28,50 por mes en total (unos ARS 46.300). A eso se suman, una sola vez, USD 25 de Google Play (ARS 40.625). Son precios publicados, sin impuestos: pagados con tarjeta en dólares llevan un 51 % más sobre ese precio (IVA y percepciones), y así los cuenta el anexo A, junto con la comisión del medio de cobro, Ingresos Brutos y el costo fijo de la empresa.
@@ -129,7 +129,7 @@ Los precios están definidos (13/12/2026), por mes, cada 10 personas acompañada
 
 Antropometría no se contrata aparte. El precio es por bloques de 10 personas para que las promociones beneficien a quien acompaña a más gente; las promociones por cantidad de personas y por meses suscriptos se validan en el piloto, sobre este precio de lista. Con el precio de un área de Nutrición o Entrenamiento (ARS 40.000), tres escenarios muestran el orden de magnitud. Son precios finales. No son proyecciones.
 
-![Figura 4: Ingreso bruto e infraestructura por mes en tres escenarios, en miles de pesos. Con 30 profesionales, la infraestructura supone una base más grande y el correo pago](pendiente)
+![Figura 4: Ingreso bruto e infraestructura por mes en tres escenarios, en miles de pesos. Con 30 profesionales, la infraestructura supone una base más grande y el correo pago](la-arma-la-herramienta)
 
 **Tabla 3.** Los tres escenarios y su lectura.
 
@@ -172,7 +172,7 @@ La conclusión es que la infraestructura no es una barrera. La clave es cuántos
 
 ## 3.2 Todo pasa por una persona
 
-![Figura 5: Las actividades que hoy dependen del autor. Las que van en azul noche son las primeras que conviene repartir o automatizar para crecer](pendiente)
+![Figura 5: Las actividades que hoy dependen del autor. Las que van en azul noche son las primeras que conviene repartir o automatizar para crecer](la-arma-la-herramienta)
 
 > **Texto de la figura:**
 > - **Desarrollar**Código, pruebas y despliegue de los tres canales.
@@ -354,7 +354,7 @@ La proyección supone una sola persona y ningún sueldo. Pasados unos 12 profesi
 > 2. Precios de Render según «Render Pricing in 2026» (kuberns.com/blogs/render-pricing) y «Render.com in Mid-2026» (jwatte.com/blog/render-com-platform-review), consultados el 12/11/2026. La página oficial render.com/pricing no muestra los montos como texto; render.com/docs/cronjobs confirma el mínimo de USD 1 por mes de la tarea programada (13/11/2026).
 > 3. Expo. «Push notifications FAQ». docs.expo.dev/push-notifications/faq (consultado el 12/11/2026).
 > 4. Resolución 5/2024 de la Secretaría Legal y Técnica, según El Litoral (consultado el 12/11/2026). No se pudo confirmar en nic.ar si el arancel cambió después.
-> 5. Resend. Pricing. resend.com/pricing (consultado el 12 y el 13/11/2026).
+> 5. Brevo. «Transactional email». brevo.com/products/transactional-email (consultado el 15/12/2026).
 > 6. Google. «Get started with Play Console». support.google.com/googleplay/android-developer/answer/6112435 (consultado el 12/11/2026).
 > 7. Ley 25.326 de Protección de los Datos Personales, artículos 2, 5, 7, 8, 9, 12, 14, 16, 21 y 25. argentina.gob.ar/normativa/nacional/64790/texto (consultado el 12/11/2026).
 > 8. Disposición 60/2016 de la Dirección Nacional de Protección de Datos Personales, modificada por la Resolución 34/2019 de la Agencia de Acceso a la Información Pública. argentina.gob.ar/aaip/datospersonales/transferencias-internacionales (consultado el 12/11/2026).
