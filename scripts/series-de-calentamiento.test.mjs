@@ -28,8 +28,8 @@ const { serieDelPlan } = rapido;
 const textos = await import('../apps/mobile/src/textos-de-la-sesion.ts');
 const correccion = await import('../apps/mobile/src/correccion-de-la-sesion.ts');
 
-/** Pedido del 15/12: adentro de cada parte de la línea del plan, el espacio no corta el renglón; solo se corta en el «·». */
-const sinCorte = (s) => s.split(' · ').map((p) => p.replace(/ /g, '\u00A0')).join(' · ');
+/** Pedido del 15/12: adentro de cada parte de la línea del plan, el espacio no corta el renglón; solo se corta después del «·». */
+const sinCorte = (s) => s.split(' · ').map((p) => p.replace(/ /g, '\u00A0')).join('\u00A0· ');
 
 
 const objetivo = (reps) => ({ repetitions: { value: reps }, rir: 2, suggestedLoad: { value: 60, unit: 'kg' }, restSeconds: 90 });

@@ -180,7 +180,7 @@ export function lineaDelPlan(p: Pick<PrescripcionConObjetivos, 'sets'> & Partial
   if (p.sets.length === 0) return T.sinSeriesEnElPlan;
   // DL-199: un cardio se lee con lo suyo («30 min · zona 2»), no como «1 serie». Cada número va pegado a su unidad.
   const cardio = cardioDe(p);
-  if (cardio) return cardioEnPalabras(cardio).split(SEPARADOR).map(numerosConSuUnidad).join(SEPARADOR);
+  if (cardio) return cardioEnPalabras(cardio).split(' · ').map(numerosConSuUnidad).join(SEPARADOR);
   // DL-178: la línea resume las series efectivas; el calentamiento se nombra aparte («3 × 8 + 2 de calentamiento»).
   const efectivas = seriesEfectivas(p.sets);
   const calentamiento = p.sets.length - efectivas.length;
@@ -206,10 +206,14 @@ export function lineaDelPlan(p: Pick<PrescripcionConObjetivos, 'sets'> & Partial
     .join(SEPARADOR);
 }
 
-/** El separador de las partes de la línea del plan: el único lugar donde se corta el renglón. */
-const SEPARADOR = ' · ';
 /** El espacio que no corta el renglón. */
 export const ESPACIO_SIN_CORTE = ' ';
+/**
+ * El separador de las partes de la línea del plan: el único lugar donde se corta el renglón, y después del «·», que
+ * queda al final del renglón y no al principio del siguiente.
+ */
+export const SEPARADOR_DEL_PLAN = `${ESPACIO_SIN_CORTE}· `;
+const SEPARADOR = SEPARADOR_DEL_PLAN;
 /** Una parte de la línea, sin cortes adentro. */
 const sinCorte = (parte: string): string => parte.replace(/ /g, ESPACIO_SIN_CORTE);
 /** En una parte del cardio, el número pegado a su unidad («15 min», «5 km») y la zona a su número («zona 2»). */

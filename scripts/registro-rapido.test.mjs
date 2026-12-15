@@ -43,8 +43,8 @@ const nav = await import('../apps/mobile/src/navegacion.ts');
 const { fechaCorta } = await import('../apps/mobile/src/formato.ts');
 const { EditarBorradorDeEjecucionRequestSchema, SesionConObjetivosSchema, problemasParaConfirmar, terminosProhibidosDeEntrenamientoEn } = await import('@be/domain');
 
-/** Pedido del 15/12: adentro de cada parte de la línea del plan, el espacio no corta el renglón; solo se corta en el «·». */
-const sinCorte = (s) => s.split(' · ').map((p) => p.replace(/ /g, '\u00A0')).join(' · ');
+/** Pedido del 15/12: adentro de cada parte de la línea del plan, el espacio no corta el renglón; solo se corta después del «·». */
+const sinCorte = (s) => s.split(' · ').map((p) => p.replace(/ /g, '\u00A0')).join('\u00A0· ');
 
 
 // ─── Una sesión sintética, como la daría API-SER-02 ─────────────────────────────────────────────
@@ -592,14 +592,15 @@ test('10 · el cardio se anota con cuánto duró, nunca con carga ni repeticione
 });
 // ─── Pedido del 15/12: la línea del plan se corta solo en el «·» ─────────────────────────────────────
 
-test('la línea del plan no parte una unidad: «4 × 4–6», «RIR 2», «16 kg» y «15 min» van enteros; el renglón se corta en el «·»', () => {
+test('la línea del plan no parte una unidad: «4 × 4–6», «RIR 2», «16 kg» y «15 min» van enteros; el renglón se corta después del «·»', () => {
   for (const p of [GOBLET, RUMANO, ZANCADA, PLANCHA, CAMINATA]) {
     const linea = rr.lineaDelPlan(p);
-    // Fuera del separador « · », ningún espacio común: todos son sin corte.
-    assert.equal(linea.split(' · ').some((parte) => parte.includes(' ')), false, JSON.stringify(linea));
+    // El único espacio común es el de después del «·»: el «·» queda al final del renglón, nunca al principio.
+    assert.equal(linea.split('\u00A0· ').some((parte) => parte.includes(' ')), false, JSON.stringify(linea));
+    assert.equal(linea.includes(' ·'), false, JSON.stringify(linea));
   }
-  assert.equal(rr.lineaDelPlan(GOBLET), '3\u00A0×\u00A010 · RIR\u00A02 · 16\u00A0kg');
-  assert.equal(rr.lineaDelPlan(CAMINATA), '30\u00A0min · zona\u00A02');
+  assert.equal(rr.lineaDelPlan(GOBLET), '3\u00A0×\u00A010\u00A0· RIR\u00A02\u00A0· 16\u00A0kg');
+  assert.equal(rr.lineaDelPlan(CAMINATA), '30\u00A0min\u00A0· zona\u00A02');
   // «Duración sin indicar» no es un número con su unidad: se puede cortar como cualquier texto.
   assert.equal(rr.lineaDelPlan(TROTE), 'Duración sin indicar');
 });

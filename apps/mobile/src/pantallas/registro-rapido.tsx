@@ -49,6 +49,7 @@ import {
   horaQueSigue,
   horasDisponibles,
   lineaDelPlan,
+  SEPARADOR_DEL_PLAN,
   lineaDeLaSerie,
   loQueVeTuProfesional,
   marcarCambio,
@@ -559,7 +560,8 @@ export function PantallaDeRegistroRapido({
                 <View style={estilos.textosDelFinal} accessible accessibilityLabel={`${p.exerciseName}. ${plan}. ${texto}`}>
                   <Text style={estilos.lineaDelFinal}>
                     <Text style={estilos.nombreDelFinal}>{p.exerciseName}</Text>
-                    {` · ${plan}`}
+                    {/* El «·» queda pegado al nombre: el renglón se corta después, no antes. */}
+                    {`${SEPARADOR_DEL_PLAN}${plan}`}
                   </Text>
                   {/* Pedido del 15/12: la pista («Anotá cuánto duró.») es texto de ayuda, tenue y sin negrita: en celeste y
                       negrita parecía un enlace. La acción es el botón «Anotar» de al lado. */}
