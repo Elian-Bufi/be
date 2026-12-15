@@ -6,7 +6,7 @@ import { ALIMENTO } from './catalogo.mjs';
 import { estructuraDeEntrenamiento } from './historia.mjs';
 import { HERRAMIENTAS } from './herramientas.mjs';
 import { pedidoPorOmision, respuestasV2 } from './formularios.mjs';
-import { elegirRecetas, esOvolactovegetariana, kcalDeLaPorcion, todasConReceta } from './recetario-en-el-plan.mjs';
+import { cantidadEnPorciones, elegirRecetas, energiaDelDia, esOvolactovegetariana, kcalDeLaPorcion, todasConReceta } from './recetario-en-el-plan.mjs';
 
 /**
  * `c`: { pedir, sesion, ids, versionesDeAlimentos(claves) → (clave) → { catalogItemId, catalogItemVersionId }, dominio,
@@ -115,7 +115,8 @@ export function extras(c) {
    * El plan con recetas del Recetario de BE (pedido de Elián, 15/12). Una versión nueva del plan, hecha hoy por Julieta por
    * la API, como la haría ella desde el editor: parte de la vigente (API-NUT-07 con `basedOnPlanId`, con los mismos días
    * tipo y comidas, el mismo objetivo y sus rangos), cada opción pasa a ser una receta del recetario copiada a Mis recetas
-   * con su foto (API-RCT-02; la opción con `recipeVersionId`, una porción, API-NUT-10) y se activa (API-NUT-12). La historia
+   * con su foto (API-RCT-02; la opción con `recipeVersionId`, API-NUT-10, en la porción adaptada que deja la energía del
+   * día como la de la vigente, DL-228) y se activa (API-NUT-12). La historia
    * anterior no se toca. La receta de cada opción la elige `elegirRecetas`. Sin duplicar: si la versión vigente ya tiene
    * todas las opciones con receta, no hace nada. La versión del plan no tiene nota propia: el motivo queda en lo que se ve
    * (cada opción con el nombre de la receta).
@@ -134,7 +135,8 @@ export function extras(c) {
     const dias = estimacion.dayTypes.map((d) => ({ label: d.label, meals: d.meals.map((m) => ({ label: m.label, options: m.options.map((o) => ({ kcal: kcal(o) })) })) }));
     const { recetas, grupos } = await recetarioCompleto(token);
     const vegetariana = p.dieta === 'vegetariana';
-    const aptas = recetas.filter((r) => !vegetariana || esOvolactovegetariana(r, grupos)).map((r) => ({ id: r.recipeId, nombre: r.name, tipos: r.mealTypes ?? [], kcal: kcalDeLaPorcion(r), receta: r }));
+    // Solo las que tienen foto: en test, una del recetario no tiene (y una opción sin foto se ve rota en Hoy).
+    const aptas = recetas.filter((r) => r.image && (!vegetariana || esOvolactovegetariana(r, grupos))).map((r) => ({ id: r.recipeId, nombre: r.name, tipos: r.mealTypes ?? [], kcal: kcalDeLaPorcion(r), receta: r }));
     const eleccion = elegirRecetas(dias, aptas);
     // Las copias en Mis recetas, una por receta elegida.
     const porId = new Map(aptas.map((r) => [r.id, r.receta]));
@@ -148,22 +150,41 @@ export function extras(c) {
       const ajeno = borradorId ? await contenidoDe(borradorId) : null;
       if (!ajeno || !todasConReceta(ajeno.contenido)) throw new Error(`${p.nombre}: hay un borrador del plan que no es de esta carga; descartalo desde el editor y volvé a correr la carga.`);
     }
-    const actual = await contenidoDe(borradorId);
+    const estructura = (contenido, opcion) => ({
+      dayTypes: contenido.dayTypes.map((d, i) => ({
+        dayTypeId: d.dayTypeId,
+        label: d.label,
+        meals: d.meals.map((m, j) => ({ mealId: m.mealId, label: m.label, prescriptionMode: m.prescriptionMode, options: eleccion[i].meals[j].options.map((o, k) => opcion(o, m.options[k])) })),
+      })),
+    });
+    // Primero, cada opción con su receta: el servidor arma una porción (API-NUT-10).
+    let actual = await contenidoDe(borradorId);
     if (!todasConReceta(actual.contenido)) {
-      const changes = {
-        dayTypes: actual.contenido.dayTypes.map((d, i) => ({
-          dayTypeId: d.dayTypeId,
-          label: d.label,
-          meals: d.meals.map((m, j) => ({ mealId: m.mealId, label: m.label, prescriptionMode: m.prescriptionMode, options: eleccion[i].meals[j].options.map((o) => ({ label: o.nombre, items: [], recipeVersionId: copia.get(o.id) })) })),
-        })),
-      };
+      const changes = estructura(actual.contenido, (o) => ({ label: o.nombre, items: [], recipeVersionId: copia.get(o.id) }));
+      await c.pedir('PATCH', `/nutrition/plans/${borradorId}`, { token, cuerpo: { expectedVersion: `v${actual.version}`, changes } });
+      actual = await contenidoDe(borradorId);
+    }
+    // Después, la porción adaptada (DL-228): las opciones que no llevan una porción, con sus ingredientes en esa medida. La
+    // receta no cambia; el servidor anota la opción como adaptada para la persona.
+    const faltaAdaptar = eleccion.some((d, i) => d.meals.some((m, j) => m.options.some((o, k) => o.porciones !== 1 && actual.contenido.dayTypes[i].meals[j].options[k]?.recipeAdapted !== true)));
+    if (actual.estado !== 'ACTIVADA' && faltaAdaptar) {
+      const item = (it) => ({ itemId: it.itemId, catalogItemId: it.catalogItemId, quantity: it.quantity, preparationState: it.preparationState ?? null, ...(it.note ? { note: it.note } : {}) });
+      const changes = estructura(actual.contenido, (o, g) => ({
+        optionId: g.optionId,
+        label: o.nombre,
+        recipeVersionId: copia.get(o.id),
+        items: o.porciones === 1 ? [] : g.items.map((it) => ({ ...item(it), quantity: cantidadEnPorciones(it.quantity, o.porciones) })),
+      }));
       await c.pedir('PATCH', `/nutrition/plans/${borradorId}`, { token, cuerpo: { expectedVersion: `v${actual.version}`, changes } });
     }
     const listo = await contenidoDe(borradorId);
     if (listo.estado !== 'ACTIVADA') await c.pedir('POST', `/nutrition/plans/${borradorId}/activate`, { token, cuerpo: { expectedVersion: `v${listo.version}` } });
-    const total = (d) => d.meals.reduce((s, m) => s + m.options.reduce((x, o) => x + (o.kcal ?? 0), 0) / Math.max(1, m.options.length), 0);
-    const energia = dias.map((d, i) => `${d.label}: ${Math.round(total(d))} → ${Math.round(total(eleccion[i]))} kcal`).join('; ');
-    return `${eleccion.reduce((s, d) => s + d.meals.reduce((x, m) => x + m.options.length, 0), 0)} opciones con ${copia.size} recetas (${energia})`;
+    // La energía de cada día, antes y ahora, como la calcula el servidor (API-PLN-01) con las cantidades redondeadas.
+    const nueva = (await c.pedir('GET', `/nutrition/plans/${borradorId}/option-estimates`, { token })).data;
+    const dia = (d) => energiaDelDia({ meals: d.meals.map((m) => ({ options: m.options.map((o) => ({ kcal: kcal(o) })) })) });
+    const energia = estimacion.dayTypes.map((d, i) => `${d.label}: ${Math.round(dia(d))} → ${Math.round(dia(nueva.dayTypes[i]))} kcal`).join('; ');
+    const adaptadas = eleccion.reduce((s, d) => s + d.meals.reduce((x, m) => x + m.options.filter((o) => o.porciones !== 1).length, 0), 0);
+    return `${eleccion.reduce((s, d) => s + d.meals.reduce((x, m) => x + m.options.length, 0), 0)} opciones con ${copia.size} recetas, ${adaptadas} con la porción adaptada (${energia})`;
   }
 
   async function recetas() {

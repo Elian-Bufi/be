@@ -8,6 +8,8 @@
 //   armar     arma la muestra de cero en una base que no la tiene, o completa lo que falte de la misma generación.
 //             --origen AAAA-MM-DD (por omisión, hoy en Buenos Aires).
 //   al-dia    agrega los días que faltan desde el origen hasta hoy, sin duplicar (lee el origen de la base).
+//   recetario-en-planes  solo el plan con recetas del Recetario de BE (15/12) sobre una generación ya cargada: no crea
+//             cuentas ni completa días. Armar y al-dia también lo hacen, junto con todo lo demás.
 //   comprobar el chequeo después de cargar (REQ-TUT-74, en parte): conteos por persona contra la historia, por la base y
 //             por la API con la cuenta de la profesional.
 //   resumen   cuenta lo cargado de cada persona.
@@ -41,7 +43,7 @@ import { extras } from './extras.mjs';
 import { cantidadesDe } from './cantidades.mjs';
 import { destinoDesde, generacionDesde, opcionesDesde } from './guardias.mjs';
 import { asegurarBorrador } from './borradores.mjs';
-import { todasConReceta, versionDeLaComida } from './recetario-en-el-plan.mjs';
+import { MAXIMO_DEL_DIA, energiaDelDia, todasConReceta, versionDeLaComida } from './recetario-en-el-plan.mjs';
 import { METODOS } from '../../EVIDENCIA/DASHBOARD-PROFESIONAL/herramientas/datos/cohorte/personas.mjs';
 import { masMinutos, instante } from '../../EVIDENCIA/DASHBOARD-PROFESIONAL/herramientas/datos/cohorte/herramientas.mjs';
 
@@ -1016,10 +1018,41 @@ async function comprobarPlanConRecetario(h) {
       }
     }
     if (fuera) diferencia(`${p.nombre}: ${fuera} comidas de después de la activación van contra otra versión`);
+    // La energía de cada día tipo, como la calcula el servidor (API-PLN-01): a menos del 5 % de la de la versión anterior
+    // (la porción adaptada, DL-228).
+    const token = await sesion('julieta');
+    const estimada = async (versionId) => (await pedir('GET', `/nutrition/plans/${versionId}/option-estimates`, { token })).data.dayTypes;
+    const kcalDelDia = (d) => energiaDelDia({ meals: d.meals.map((m) => ({ options: m.options.map((o) => ({ kcal: o.planned?.energyKcal?.value == null ? null : Number(o.planned.energyKcal.value) })) })) });
+    const [antes, ahora] = [await estimada(versiones.at(-2).id), await estimada(ultima.id)];
+    const energia = antes.map((d, i) => {
+      const [a, b] = [kcalDelDia(d), kcalDelDia(ahora[i] ?? { meals: [] })];
+      if (!(a > 0) || Math.abs(b - a) > a * MAXIMO_DEL_DIA) diferencia(`${p.nombre}: «${d.label}» pasa de ${Math.round(a)} a ${Math.round(b)} kcal (más del ${MAXIMO_DEL_DIA * 100} %)`);
+      return `${d.label} ${Math.round(a)} → ${Math.round(b)} kcal`;
+    });
     const opciones = ultima.contenido.dayTypes.reduce((s, d) => s + d.meals.reduce((x, m) => x + m.options.length, 0), 0);
-    log(`Plan con recetas · ${p.nombre}: versión ${versiones.length}, ${opciones} opciones con ${citadas.length} recetas del Recetario.`);
+    const adaptadas = ultima.contenido.dayTypes.reduce((s, d) => s + d.meals.reduce((x, m) => x + m.options.filter((o) => o.recipeAdapted === true).length, 0), 0);
+    log(`Plan con recetas · ${p.nombre}: versión ${versiones.length}, ${opciones} opciones con ${citadas.length} recetas del Recetario (${adaptadas} con la porción adaptada); ${energia.join('; ')}.`);
   }
   return diferencias;
+}
+
+/**
+ * `recetario-en-planes` (15/12): solo el plan con recetas del Recetario, sobre una generación que ya está cargada (la de
+ * test). No crea cuentas ni completa días: las identidades salen de la base y, si falta alguna, se frena sin tocar nada.
+ */
+async function recetarioEnPlanes(h) {
+  const idDe = async (clave) => (await en((tx) => filas(tx, `SELECT "identidad_id"::text AS id FROM "metodo_de_acceso" WHERE lower("referencia") = lower($1) LIMIT 1`, correoDe(clave))))[0]?.id ?? null;
+  ids.julieta = await idDe('julieta');
+  const personas = h.personas.filter((p) => p.areas.NUTRICION === 'J' && p.nut.versiones.length && !p.fin);
+  for (const p of personas) ids[p.clave] = await idDe(p.clave);
+  const faltan = ['julieta', ...personas.map((p) => p.clave)].filter((k) => !ids[k]);
+  if (faltan.length) throw new Error(`La generación ${GENERACION} no tiene las cuentas de ${faltan.join(', ')}: corré armar primero.`);
+  // `intentar` dice el resultado de cada persona («ya» si la versión vigente ya es la de las recetas).
+  for (const p of personas) await intentar(`el plan con recetas del Recetario de ${p.nombre}`, () => X.planConRecetario(p));
+  if (fallasDeLosExtras.length) {
+    for (const f of fallasDeLosExtras) console.error(`FALLA ${f}`);
+    process.exit(5);
+  }
 }
 
 /** El origen de la muestra que ya está en la base: sale de la fecha del primer vínculo de Tomás. */
@@ -1144,6 +1177,10 @@ async function main() {
     const h = generar({ origen, hoy, ...ahoraSiEsHoy(hoy) });
     verificarAntes(h);
     await cargar(h);
+  } else if (comando === 'recetario-en-planes') {
+    const origen = await origenDeLaBase();
+    if (!origen) throw new Error(`La generación ${GENERACION} no está cargada: corré armar.`);
+    await recetarioEnPlanes(generar({ origen, hoy: hoyEnBuenosAires(), ...ahoraSiEsHoy(hoyEnBuenosAires()) }));
   } else if (comando === 'resumen' || comando === 'comprobar') {
     const origen = await origenDeLaBase();
     const conteos = await contar();
@@ -1269,7 +1306,7 @@ async function main() {
       log('Comprobación: sin diferencias.');
     }
   } else {
-    throw new Error('Comando desconocido: armar, al-dia, comprobar o resumen.');
+    throw new Error('Comando desconocido: armar, al-dia, recetario-en-planes, comprobar o resumen.');
   }
 }
 
