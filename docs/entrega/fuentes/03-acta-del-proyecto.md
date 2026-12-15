@@ -308,7 +308,7 @@ flowchart LR
 - **El trabajo entre áreas:** nutrición y entrenamiento se piensan cada vez más juntos, y hoy se coordinan por mensajería.
 - **La protección de los datos de salud:** la Ley 25.326 los trata como datos sensibles y pide consentimiento. Una herramienta que lo resuelve en su diseño le ahorra ese trabajo al profesional.
 
-**Cómo se cobra.** Una suscripción mensual por profesional; la persona no paga. El precio de lista está definido: ARS 40.000 por mes en Nutrición o en Entrenamiento y 70.000 las dos juntas, cada 10 personas activas, con Antropometría incluida, más IVA. Las promociones se validan en el piloto. El detalle está en el análisis de viabilidad (24).
+**Cómo se cobra.** Una suscripción mensual por profesional; la persona no paga. El precio de lista está definido: ARS 40.000 por mes en Nutrición o en Entrenamiento y 70.000 las dos juntas, cada 10 personas activas, con Antropometría incluida, como precio final (BE factura como monotributista, así que no suma IVA). Las promociones se validan en el piloto. El detalle está en el análisis de viabilidad (24).
 
 # 9. Comparación con la competencia
 
@@ -359,9 +359,9 @@ El desarrollo se apoyó en asistentes de inteligencia artificial para programar,
 
 **La propuesta de valor.** Para el profesional, preparar cada consulta con la historia completa de la persona, ordenada, comparable entre áreas y con el porqué de cada cambio. Para la persona, saber qué le toca hoy, registrarlo en pocos toques y llevar su historia con ella.
 
-**Los ingresos.** Una suscripción mensual del profesional, por bloques de 10 personas activas: ARS 40.000 en Nutrición o en Entrenamiento y 70.000 las dos juntas, con Antropometría incluida, más IVA. La persona no paga: es la que hace crecer la historia que el profesional valora.
+**Los ingresos.** Una suscripción mensual del profesional, por bloques de 10 personas activas: ARS 40.000 en Nutrición o en Entrenamiento y 70.000 las dos juntas, con Antropometría incluida, precio final. La persona no paga: es la que hace crecer la historia que el profesional valora.
 
-**Los costos.** La infraestructura en la nube (el website, la API, la base de datos y la tarea programada), el correo, el dominio y el tiempo de desarrollo y de soporte. La infraestructura no es la barrera: la de hoy la cubre un solo profesional suscripto. Sostener a BE entero (la prueba y la producción, el monotributo y el contador, unos ARS 214.500 por mes) pide 6 profesionales con un área, o 4 con las dos. Los números, con sus fuentes, están en el análisis de viabilidad (24).
+**Los costos.** La infraestructura en la nube (el website, la API, la base de datos y la tarea programada), el correo, el dominio y el tiempo de desarrollo y de soporte. La infraestructura no es la barrera: la de hoy la cubre un solo profesional suscripto. Sostener a BE entero (la prueba y la producción, el monotributo y el contador, unos ARS 214.500 por mes) pide 7 profesionales con un área, o 4 con las dos. Los números, con sus fuentes, están en el análisis de viabilidad (24).
 
 **El crecimiento.** Cada profesional invita a sus personas, y cada persona que comparte un área con otro profesional lo trae a BE: el crecimiento sale del propio trabajo entre áreas.
 

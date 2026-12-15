@@ -94,7 +94,7 @@ casos (la corrida 49159307080 de la CI, del 13/12).
 | 16 | Las cifras y catorce decisiones: suman los interruptores por profesional, la sesión renovable, las rutas de fotos que no son al portador y la instantánea de los gráficos. |
 | 17 | Los 39 módulos en la Tabla 1 y en la figura de las franjas; las 27 dependencias; las 46 páginas y las 64 pantallas. |
 | 18 | La última semana de trabajo (del 7 al 13/12) y la defensa del 18/12. |
-| 22 y 24 | El precio del 13/12: ARS 40.000 por área cada 10 personas, con Antropometría incluida, más IVA; para 20 personas, unos USD 49 (a ARS 1.625 por dólar, ver «Lo del 15/12»). |
+| 22 y 24 | El precio del 13/12: ARS 40.000 por área cada 10 personas, con Antropometría incluida, precio final (monotributo); para 20 personas, unos USD 49 (a ARS 1.625 por dólar, ver «Lo del 15/12»). |
 | Decisiones para ratificar | El bloque de DL-229 a DL-242, una fila por decisión. |
 
 **Las figuras.** El armador (`entrega-2026-12-03/_herramienta`) usa, en orden: la captura nueva o la infografía a mano de
@@ -112,7 +112,7 @@ y el guion. Lo que se aplicó:
 | --- | --- | --- |
 | C2 | 03, 19, 21, 24 | «El precio se fija en el piloto» pasa a «precio de lista definido; las promociones se validan en el piloto». El 03 describe los bloques de 10 personas, y el 21 da por elegido el modelo de tramos. |
 | C3 | 21, 22, 24 y este LEEME | Las conversiones, a ARS 1.625 por dólar (3/12/2026): infraestructura de hoy, unos ARS 22.750; con 30 profesionales, unos 76.400; 20 personas en BE, unos USD 49; MediFlow, unos USD 9,2. La figura 5 del 22 y la 4 del 24, rehechas con esos valores. |
-| C4 | 24 | Anexo A: lo que deja cada profesional (con la base de cada porcentaje), el costo fijo de ARS 214.500, el equilibrio con 6 profesionales (4 con las dos áreas), el recupero en el mes 14 y la inversión inicial de unos ARS 3,2 millones, con su tabla. |
+| C4 | 24 | Anexo A: lo que deja cada profesional (con la base de cada porcentaje), el costo fijo de ARS 214.500, el equilibrio con 7 profesionales (4 con las dos áreas), el recupero en el mes 14 y la inversión inicial de unos ARS 3,2 millones, con su tabla. |
 | C7 | 24 | El calendario de la exposición: diciembre lo legal, enero la empresa, febrero y marzo el piloto de 5 a 8 profesionales durante 8 semanas, y fin de marzo las promociones. |
 | C8 | Requisitos del entorno del tutor | La profesional de la muestra usa BE desde hace 16 meses (70 semanas en `scripts/entorno-del-tutor/personas.mjs`, decisión TUT-D03), como dice «Cómo probar BE»; ninguna persona tiene más historia que ella. |
 | C9 | 18 | La construcción: 10 semanas, del 16/9 al 27/11, unas 500 horas; la etapa de la defensa, aparte. |

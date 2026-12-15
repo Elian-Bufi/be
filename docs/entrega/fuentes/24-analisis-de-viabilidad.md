@@ -26,7 +26,7 @@
 > - **Económica · costos**¿Cuánto cuesta operarlo?
 > - Unos USD 14 por mes de base, con los planes configurados
 > - **Económica · ingresos**¿Alguien lo paga?
-> - Precios definidos (ARS 40.000 por mes en Nutrición o Entrenamiento, con Antropometría incluida, cada 10 personas, más IVA); el piloto mide cuántos lo adoptan
+> - Precios definidos (ARS 40.000 por mes en Nutrición o Entrenamiento, con Antropometría incluida, cada 10 personas, precio final); el piloto mide cuántos lo adoptan
 > - **Operativa**¿Se puede sostener?
 > - Alcanza para pocos profesionales; depende de una persona
 > - **Legal**¿Se puede operar con datos de salud?
@@ -93,7 +93,7 @@ Una sola aplicación de servidor, dividida en módulos por dominio. Se eligió p
 
 *Lo que cuesta se calcula con precios publicados. El precio de lista está definido; lo que ingresa depende de cuántos profesionales lo adoptan.*
 
-> **La idea clave.** Un solo profesional con un área **cubre la infraestructura actual**. Sostener a BE entero (la infraestructura de prueba y de producción, el monotributo y el contador) es otra cuenta: **pide 6 profesionales con un área, o 4 con las dos** (anexo A). El costo que pesa no es el servidor: es el tiempo.
+> **La idea clave.** Un solo profesional con un área **cubre la infraestructura actual**. Sostener a BE entero (la infraestructura de prueba y de producción, el monotributo y el contador) es otra cuenta: **pide 7 profesionales con un área, o 4 con las dos** (anexo A). El costo que pesa no es el servidor: es el tiempo.
 
 ## 2.1 Lo que cuesta
 
@@ -117,17 +117,17 @@ Costo base hoy: unos USD 14 por mes, unos ARS 22.750 a ARS 1.625 por dólar (cot
 
 ## 2.2 Lo que puede ingresar
 
-Los precios están definidos (13/12/2026), por mes, cada 10 personas acompañadas, más IVA. Antropometría va incluida en cualquier suscripción. La persona usa la app sin costo:
+Los precios están definidos (13/12/2026), por mes, cada 10 personas acompañadas, como precio final: BE factura como monotributista, así que no suma IVA. Antropometría va incluida en cualquier suscripción. La persona usa la app sin costo:
 
-**Tabla 2 bis.** Los precios de BE para profesionales (más IVA).
+**Tabla 2 bis.** Los precios de BE para profesionales (precio final).
 
-| Lo que usa el profesional | Por mes, cada 10 personas, más IVA |
+| Lo que usa el profesional | Por mes, cada 10 personas, precio final |
 | --- | --- |
 | Nutrición, con Antropometría | ARS 40.000 |
 | Entrenamiento, con Antropometría | ARS 40.000 |
 | Nutrición y Entrenamiento, con Antropometría | ARS 70.000 (ARS 10.000 menos que contratarlas por separado: 40.000 + 40.000 = 80.000) |
 
-Antropometría no se contrata aparte. El precio es por bloques de 10 personas para que las promociones beneficien a quien acompaña a más gente; las promociones por cantidad de personas y por meses suscriptos se validan en el piloto, sobre este precio de lista. Con el precio de un área de Nutrición o Entrenamiento (ARS 40.000), tres escenarios muestran el orden de magnitud. Son importes sin IVA. No son proyecciones.
+Antropometría no se contrata aparte. El precio es por bloques de 10 personas para que las promociones beneficien a quien acompaña a más gente; las promociones por cantidad de personas y por meses suscriptos se validan en el piloto, sobre este precio de lista. Con el precio de un área de Nutrición o Entrenamiento (ARS 40.000), tres escenarios muestran el orden de magnitud. Son precios finales. No son proyecciones.
 
 ![Figura 4: Ingreso bruto e infraestructura por mes en tres escenarios, en miles de pesos. Con 30 profesionales, la infraestructura supone una base más grande y el correo pago](pendiente)
 
@@ -142,7 +142,7 @@ Antropometría no se contrata aparte. El precio es por bloques de 10 personas pa
 ## 2.3 Lo que esta cuenta no incluye
 
 > **Lo que está en la cuenta.** - La infraestructura en la nube, con precios publicados.
-> - El ingreso bruto, con el precio de un área de Nutrición o Entrenamiento (ARS 40.000), sin IVA y sin promociones.
+> - El ingreso bruto, con el precio de un área de Nutrición o Entrenamiento (ARS 40.000), precio final y sin promociones.
 > - En el anexo A: la comisión de Mercado Pago, Ingresos Brutos, el costo de atender a cada profesional, el costo fijo de la empresa y la inversión inicial.
 
 > **Lo que no está, y pesa más.** - El tiempo de desarrollo y de soporte: unas 500 horas de desarrollo, que no se cobran en esta etapa.
@@ -259,24 +259,24 @@ El próximo paso no es una función nueva: es el piloto con profesionales (19, 2
 
 *Cuántos profesionales sostienen a BE entero, cuánto cuesta arrancar y cuándo se recupera.*
 
-> **La idea clave.** Con el precio de lista, **6 profesionales con un área** (o 4 con las dos) cubren el costo fijo de la empresa. Con 2 altas y 3 % de bajas por mes, la inversión inicial de unos ARS 3,2 millones **se recupera en el mes 14**.
+> **La idea clave.** Con el precio de lista, **7 profesionales con un área** (o 4 con las dos) cubren el costo fijo de la empresa. Con 2 altas y 3 % de bajas por mes, la inversión inicial de unos ARS 3,2 millones **se recupera en el mes 14**.
 
-Todos los importes están en pesos, sin IVA, a ARS 1.625 por dólar (cotización del 3/12/2026). No incluyen un sueldo para el fundador.
+Todos los importes están en pesos, a ARS 1.625 por dólar (cotización del 3/12/2026). No incluyen un sueldo para el fundador. BE factura como monotributista: el precio de lista es el precio final y no suma IVA, y el IVA de la comisión de Mercado Pago es un costo, porque un monotributista no lo descuenta.
 
 ## A.1 Lo que deja cada profesional
 
-Cada porcentaje se calcula sobre el precio de lista sin IVA: el de un área (ARS 40.000) o el de las dos (ARS 70.000).
+Cada porcentaje se calcula sobre el precio de lista, que es el precio final: el de un área (ARS 40.000) o el de las dos (ARS 70.000).
 
 **Tabla A1.** Lo que deja un bloque de 10 personas por mes, después del cobro, los impuestos y el costo de atenderlo.
 
 | Concepto | Un área | Las dos áreas | Base del cálculo |
 | --- | --- | --- | --- |
-| Precio de lista | ARS 40.000 | ARS 70.000 | Por mes, cada 10 personas, sin IVA |
-| Comisión de Mercado Pago (5,4 %) | − 2.160 | − 3.780 | 5,4 % del precio de lista |
+| Precio de lista | ARS 40.000 | ARS 70.000 | Por mes, cada 10 personas, precio final |
+| Comisión de Mercado Pago (5,4 % más IVA) | − 2.614 | − 4.574 | 5,4 % del precio de lista, más el 21 % de IVA sobre la comisión |
 | Ingresos Brutos (3 %) | − 1.200 | − 2.100 | 3 % del precio de lista |
-| Después del cobro y de Ingresos Brutos | ARS 36.640 (91,6 %) | ARS 64.120 (91,6 %) | Se descuenta el 8,4 % del precio de lista |
+| Después del cobro y de Ingresos Brutos | ARS 36.186 (90,5 %) | ARS 63.326 (90,5 %) | Se descuenta el 9,5 % del precio de lista |
 | Costo de atenderlo (USD 0,5) | − 813 | − 813 | Base de datos, fotos y servidor para un profesional con 10 personas en cada área: USD 0,5 × 1.625 |
-| **Lo que deja** | **ARS 35.828 (89,6 %)** | **ARS 63.308 (90,4 %)** | Margen sobre el precio de lista |
+| **Lo que deja** | **ARS 35.373 (88,4 %)** | **ARS 62.513 (89,3 %)** | Margen sobre el precio de lista |
 
 El costo de atender a cada profesional es una estimación, a partir de la infraestructura de 2.1.
 
@@ -288,13 +288,13 @@ El **costo fijo** es de unos **ARS 214.500 por mes**: la infraestructura de prue
 
 | Plan | Deja cada profesional por mes | Profesionales para cubrir el costo fijo | Primer mes con resultado positivo | La inversión se recupera |
 | --- | --- | --- | --- | --- |
-| Un área (ARS 40.000) | ARS 35.828 | 6 (214.500 ÷ 35.828 = 5,99) | Mes 4 | Mes 14 |
-| Las dos áreas (ARS 70.000) | ARS 63.308 | 4 (214.500 ÷ 63.308 = 3,39) | Mes 2 | Mes 9 |
-| Un área con una promoción del 12,5 % (ARS 35.000) | ARS 31.248 | 7 (214.500 ÷ 31.248 = 6,86) | Mes 4 | Mes 15 |
+| Un área (ARS 40.000) | ARS 35.373 | 7 (214.500 ÷ 35.373 = 6,06) | Mes 4 | Mes 14 |
+| Las dos áreas (ARS 70.000) | ARS 62.513 | 4 (214.500 ÷ 62.513 = 3,43) | Mes 2 | Mes 9 |
+| Un área con una promoción del 12,5 % (ARS 35.000) | ARS 30.850 | 7 (214.500 ÷ 30.850 = 6,95) | Mes 4 | Mes 15 |
 
-La promoción del 12,5 % es un ejemplo para medir el efecto de un descuento: las promociones se definen con el piloto. El recupero supone que BE arranca en cero, suma **2 profesionales por mes** y pierde el **3 % por mes**. Con un área, en el mes 4 hay unos 7,7 profesionales y el mes ya da positivo; en el mes 13 todavía faltan unos ARS 190.000 para cubrir la inversión, y en el mes 14 sobran unos ARS 425.000.
+La promoción del 12,5 % es un ejemplo para medir el efecto de un descuento: las promociones se definen con el piloto. El recupero supone que BE arranca en cero, suma **2 profesionales por mes** y pierde el **3 % por mes**. Con un área, en el mes 4 hay unos 7,7 profesionales y el mes ya da positivo; en el mes 13 todavía faltan unos ARS 263.000 para cubrir la inversión, y en el mes 14 sobran unos ARS 341.000.
 
-Si el fundador retira un monto fijo, el equilibrio sube: cada ARS 100.000 por mes de retiro pide 2 o 3 profesionales más (100.000 ÷ 35.828 = 2,8).
+Si el fundador retira un monto fijo, el equilibrio sube: cada ARS 100.000 por mes de retiro pide 2 o 3 profesionales más (100.000 ÷ 35.373 = 2,8).
 
 ## A.3 La inversión inicial
 
@@ -310,7 +310,7 @@ Si el fundador retira un monto fijo, el equilibrio sube: cada ARS 100.000 por me
 | Marca en el INPI, 4 clases | 150.000 | 92 | Recomendada, estimada |
 | Depósito del software en la DNDA | 25.000 | 15 | Recomendada, estimada |
 
-La suma da entre ARS 2,5 y 2,9 millones. Lo que se paga en dólares con tarjeta (la infraestructura, las herramientas y Google Play) suma entre 51 % y 56 % de impuestos. Con el punto medio de las herramientas (5 meses), la inversión inicial queda en **unos ARS 3,2 millones** (3,25 con el 51 % y 3,30 con el 56 %); en los extremos, entre 3,0 y 3,6. Con 3,0 millones el recupero llega en el mes 13, y con 3,6, en el mes 14.
+La suma da entre ARS 2,5 y 2,9 millones. Lo que se paga en dólares con tarjeta (la infraestructura, las herramientas y Google Play) suma entre 51 % y 56 % de impuestos. Con el punto medio de las herramientas (5 meses), la inversión inicial queda en **unos ARS 3,2 millones** (3,25 con el 51 % y 3,30 con el 56 %); en los extremos, entre 3,0 y 3,6. Con 3,0 millones el recupero llega en el mes 14, y con 3,6, en el mes 15.
 
 **El desarrollo no está en la cuenta.** Lo hizo el fundador: unas 500 horas en 10 semanas, del 16/9 al 27/11/2026, que no se cobran (ver el diagrama de Gantt, 18).
 
