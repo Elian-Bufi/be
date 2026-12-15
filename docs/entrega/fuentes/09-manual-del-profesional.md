@@ -409,7 +409,7 @@ En Nutrición, debajo, el **«Objetivo del día»** (calorías, proteínas, carb
 
 ## 3.3 Registrar una revisión con su informe
 
-**Para qué.** Cerrar un período con lo que se encontró y una decisión escrita, y mostrárselo a la persona. El informe ordena la revisión en hallazgos: cada uno es una evidencia (un gráfico, la figura de dos tomas o dos fotos de chequeo) con un título y lo que el profesional deduce. La persona lo lee en su app, y el profesional lo presenta en la consulta, lo descarga en PDF o arma un recap para compartir.
+**Para qué.** Cerrar un período con lo que se encontró y una decisión escrita, y mostrárselo a la persona. El informe ordena la revisión en hallazgos: cada uno es una evidencia (un gráfico, la figura de dos tomas o dos fotos de chequeo) con un título y lo que el profesional deduce. Después, el profesional se la comparte a la persona por fuera de la app: le manda el informe en PDF por correo, se lo muestra con la presentación en una reunión, presencial o virtual, y, si la persona quiere, le pasa las imágenes del recap por WhatsApp.
 
 **Quién puede.** El profesional de Nutrición o de Entrenamiento, con el vínculo y el permiso del área vigentes y el seguimiento abierto. Antropometría no tiene revisiones: su ciclo es tomar, comparar y volver a tomar, y sus tomas entran en el informe como figura.
 
@@ -443,7 +443,7 @@ En Nutrición, debajo, el **«Objetivo del día»** (calorías, proteínas, carb
 
 **Lo que se ve.** La revisión queda en «Revisiones registradas» con su resultado, su fecha y quién la registró; el resultado se aplica con el botón que dice lo que hace (Tabla 2). Con informe, la revisión ofrece sus salidas, en «Informe:». Si el informe se corrigió, dice qué versión se ve («Informe, versión 2:») y la anterior queda guardada.
 
-- **En la app de la persona:** le llega al registrar, con un aviso sin datos de salud. La lee en «Tus revisiones», hallazgo por hallazgo.
+- **A la persona:** al registrar, le llega una novedad en su app, con un aviso sin datos de salud, que dice que su profesional se la comparte por fuera de la app. Después, el profesional se la comparte a la persona por fuera de la app: le manda el informe en PDF por correo, se lo muestra con la presentación en una reunión, presencial o virtual, y, si la persona quiere, le pasa las imágenes del recap por WhatsApp.
 - **«Presentar»:** la presentación para la consulta, en pantalla completa: la portada, un hallazgo por pantalla con sus señales y su explicación, y el cierre con lo que se decidió. «← → para avanzar · Esc para salir».
 - **«Descargar PDF»:** la hoja A4 con la persona, el período, el profesional y la fecha de los datos; «En resumen», cada hallazgo con su evidencia y su explicación, «Lo que decidimos» y la «Próxima revisión». Al pie, «Los días sin registro no cuentan como cero.». Se guarda con «Guardar como PDF» en la ventana de impresión.
 - **«Armar el recap»:** imágenes verticales para que la persona las guarde o las comparta («Historia 9:16» o «Carrusel 4:5»): la portada, un hallazgo por imagen y «Lo que sigue», con la próxima revisión. «Descargar las 5 imágenes» o de a una. Nada se manda solo: el profesional elige qué y cuándo.

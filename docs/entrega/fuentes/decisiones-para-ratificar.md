@@ -55,6 +55,7 @@ Cada fila es una decisión del registro de decisiones (DEUDA_LEGAJO), con lo que
 | DL-240 | Los gráficos del informe quedan como los vio el autor: si después se corrige un registro, el informe registrado no cambia. Y el pulido de las salidas | **Ratificar** |
 | DL-241 | La toma por método: el método elegido manda, la toma se registra de una vez y dice qué falta para repartir el peso | **Ratificar** |
 | DL-242 | Aplicar la revisión: el botón dice lo que hace, si no se puede aplicar dice por qué, y «Registrar y preparar» es opcional | **Ratificar** |
+| DL-247 | La revisión le llega a la persona por fuera de la app: el informe en PDF por correo, la presentación en una reunión, presencial o virtual, y el recap por WhatsApp si lo quiere. En la app, la novedad lo dice, y un interruptor guarda las pantallas de las revisiones para cuando lleguen bien hechas | **Ya decidida por vos el 15/12.** Volver a prenderla después del 18 |
 
 # Entrenamiento
 

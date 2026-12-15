@@ -404,7 +404,7 @@ Es donde la historia se convierte en una decisión. Cada revisión deja escrito 
 | Elemento | Detalle |
 | --- | --- |
 | Actor principal | Profesional de Nutrición, en el website. |
-| Actores secundarios | La persona, que recibe la novedad y lee la revisión, con su informe, en «Tus revisiones», en su app (UC-P38). |
+| Actores secundarios | La persona, que recibe la novedad y lee la revisión, con su informe, en «Tus revisiones», en su app (UC-P38). Hoy apagado con un interruptor: el profesional le pasa la revisión a la persona por fuera de la app (PDF por correo, presentación en la consulta y recap por WhatsApp si la persona quiere). DL-247. |
 | Disparador | Se acerca o vence la revisión acordada: la cartera y la ficha la muestran, y el profesional toca «Preparar la revisión de Nutrición» (o «Nueva revisión», en Revisiones). |
 | Precondiciones | · El profesional entró y puede operar Nutrición.<br>· La persona mantiene el vínculo y el permiso del área.<br>· Hay un seguimiento de Nutrición abierto: una versión del plan activada. |
 | Resultado | · Una revisión válida, con su período, la evidencia, la interpretación, uno de los resultados, el fundamento y la próxima acción. Con el informe, la evidencia examinada es lo que el profesional adjuntó y señaló en sus hallazgos, y el informe queda de solo agregar.<br>· Registrarla no cambia nada por sí sola. Al aplicarla, BE crea lo que corresponde y la revisión deja de figurar como pendiente.<br>· Queda en la línea de tiempo, y la persona la ve. |
@@ -423,7 +423,7 @@ Es donde la historia se convierte en una decisión. Cada revisión deja escrito 
 7. **BE**Comprueba que esté completa (UC-I05): cada hallazgo con su evidencia, su título y su explicación, y la decisión entera. La registra con su informe y su instantánea de los gráficos, deriva la evidencia examinada y publica la novedad para la persona.
 8. **Profesional**Aplica lo decidido con el botón que dice lo que hace («Preparar el plan ajustado», «Confirmar que sigue el plan», «Reprogramar la revisión»…), en el momento o después (UC-I06). Con «Registrar y preparar el plan ajustado», este paso va junto con el anterior.
 9. **BE**Crea lo que corresponde al resultado (el borrador sucesor, el objetivo nuevo, la próxima revisión o el cierre) y recién entonces registra el hecho. La revisión deja de figurar como pendiente.
-10. **Profesional**Desde la revisión registrada, «Así sale» abre sus salidas: la presentación para la consulta, el PDF y el recap. La persona lee el informe en su app (UC-P38).
+10. **Profesional**Desde la revisión registrada, «Así sale» abre sus salidas: la presentación para la consulta, el PDF y el recap. La persona lee el informe en su app (UC-P38). Hoy apagado con un interruptor: el profesional le pasa la revisión a la persona por fuera de la app (PDF por correo, presentación en la consulta y recap por WhatsApp si la persona quiere). DL-247.
 
 **Flujos alternativos**
 
@@ -1204,7 +1204,7 @@ Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha c
 > 1. Abre «Mi evolución»
 > 2. Elige perímetros o pliegues y la zona, y ve cada medida sobre fechas reales, con el cambio respecto de la toma anterior comparable
 > 3. En «Tu historial» ve sus sesiones de los últimos 90 días, serie por serie, con sus correcciones
-> 4. En «Tus revisiones» lee las decisiones de sus profesionales y, si una tiene informe, lo abre (UC-P38)
+> 4. En «Tus revisiones» lee las decisiones de sus profesionales y, si una tiene informe, lo abre (UC-P38). Hoy apagado con un interruptor: el profesional le pasa la revisión a la persona por fuera de la app (PDF por correo, presentación en la consulta y recap por WhatsApp si la persona quiere). DL-247.
 >
 > **Resultado.** Su evolución por área, sin diagnósticos, sin causas y sin colores que califiquen.
 >
@@ -1265,6 +1265,8 @@ Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha c
 > **Relaciones.** Incluye UC-I02 y UC-I03.
 >
 > **Requisitos.** RF-INF-18, RF-065
+>
+> **Nota.** Hoy apagado con un interruptor: el profesional le pasa la revisión a la persona por fuera de la app (PDF por correo, presentación en la consulta y recap por WhatsApp si la persona quiere). DL-247.
 
 ## 5.8 La historia anterior
 
