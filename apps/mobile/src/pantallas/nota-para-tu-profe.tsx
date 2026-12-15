@@ -143,7 +143,7 @@ export function NotaParaTuProfe({
           )}
         </View>
       ) : (
-        <Boton texto={T.otraMas} tipo="enlace" icono="mas" onPress={() => setOtraMas(true)} />
+        <Boton texto={T.otraMas} tipo="secundario" icono="mas" onPress={() => setOtraMas(true)} />
       )}
     </Seccion>
   );

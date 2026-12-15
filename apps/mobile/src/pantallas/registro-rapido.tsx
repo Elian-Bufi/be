@@ -510,7 +510,7 @@ export function PantallaDeRegistroRapido({
               )}
             </View>
           ) : null}
-          {serie.hecha && !abierta ? <Boton texto={T.cambiarLaSerie(rotulo.numero)} tipo="enlace" onPress={() => setAbiertas((a) => new Set(a).add(clave))} /> : null}
+          {serie.hecha && !abierta ? <Boton texto={T.cambiarLaSerie(rotulo.numero)} tipo="secundario" onPress={() => setAbiertas((a) => new Set(a).add(clave))} /> : null}
         </Casilla>
       );
     });

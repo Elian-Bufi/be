@@ -16,6 +16,7 @@
 import { COPY_ENTRENAMIENTO_POR_SERIE, numero, type PrescripcionConObjetivos, type Resultado, type SesionConObjetivos } from '@be/domain';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ejerciciosConSusBloques } from '../bloques-en-pantalla';
 import { BotonDeIcono, Icono } from '../icono';
 import { Flecha, IconoDeRegistrado } from '../iconos-de-nutricion';
@@ -67,6 +68,8 @@ export function RutinaDeLaSesion({
 }) {
   const t = TEXTOS_DE_LA_RUTINA;
   const { height } = useWindowDimensions();
+  // Android es edge-to-edge: sin el inset de abajo, el pie de la hoja quedaba bajo la barra del sistema (capturas del 15/12).
+  const { bottom: abajo } = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCerrar} statusBarTranslucent>
       <View style={estilos.fondo}>
@@ -79,7 +82,7 @@ export function RutinaDeLaSesion({
             </Text>
             <BotonDeIcono nombre="cerrar" etiqueta={t.cerrar} onPress={onCerrar} />
           </View>
-          <ScrollView contentContainerStyle={estilos.lista}>
+          <ScrollView contentContainerStyle={[estilos.lista, { paddingBottom: 24 + abajo }]}>
             {/* DL-181: bajo su bloque si la sesión tiene, con el número de siempre (su lugar en la sesión). */}
             {ejerciciosConSusBloques(sesion, (p, i) => (
               <EjercicioDeLaRutina

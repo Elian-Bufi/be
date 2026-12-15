@@ -925,7 +925,7 @@ function ComidaRegistrada({
         ) : null}
       </Superficie>
       {registroId ? <FilaQueAbre texto={COPY_REGISTRO_DE_COMIDAS.verOCorregir} onPress={() => ir({ nombre: 'registro-nutricional', id: registroId })} /> : null}
-      {registro ? <Boton texto={COPY_REGISTRO_DE_COMIDAS.deshacer} tipo="enlace" icono="deshacer" onPress={deshacer.abrir} /> : null}
+      {registro ? <Boton texto={COPY_REGISTRO_DE_COMIDAS.deshacer} tipo="secundario" icono="deshacer" onPress={deshacer.abrir} /> : null}
       <View style={estilos.separador} />
       <FilaQueAbre texto={COPY_REGISTRO_DE_COMIDAS.seguirConMiDia} onPress={() => ir({ nombre: 'inicio' })} />
       {deshacer.dialogo}

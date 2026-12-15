@@ -23,6 +23,7 @@ import {
 } from '@be/domain';
 import { useCallback, useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../api';
 import { corridaAbierta } from '../corrida-de-entrenamiento';
 import { useDiaDeLaApi } from '../dia-de-la-api';
@@ -414,11 +415,13 @@ function HojaDeLasSesiones({
 }) {
   const reducido = useMovimientoReducido();
   const { height } = useWindowDimensions();
+  // Android es edge-to-edge: el pie de la hoja no puede quedar bajo la barra del sistema.
+  const { bottom: abajo } = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType={reducido ? 'none' : 'slide'} onRequestClose={onCerrar} statusBarTranslucent>
       <View style={estilosDeLaQueSigue.fondo}>
         <Pressable style={estilosDeLaQueSigue.afuera} onPress={onCerrar} accessible={false} importantForAccessibility="no" />
-        <ScrollView style={[estilosDeLaQueSigue.hoja, { maxHeight: Math.round(height * 0.8) }]} contentContainerStyle={estilosDeLaQueSigue.contenido} accessibilityViewIsModal>
+        <ScrollView style={[estilosDeLaQueSigue.hoja, { maxHeight: Math.round(height * 0.8) }]} contentContainerStyle={[estilosDeLaQueSigue.contenido, { paddingBottom: abajo + 32 }]} accessibilityViewIsModal>
           <View style={estilosDeLaQueSigue.cabeza}>
             <Text style={estilosDeLaQueSigue.titulo} accessibilityRole="header">
               {TP.lasSesionesDeTuPlan(ocurrencias.length)}

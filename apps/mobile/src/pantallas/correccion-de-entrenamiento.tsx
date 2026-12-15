@@ -369,7 +369,7 @@ function TarjetaDelEjercicio({
         />
       ))}
       {ej.filas.some((f) => f.origen !== 'registrada') ? <Text style={estilos.nota}>{T.enGris}</Text> : null}
-      {sePuedeAgregar(ej) ? <Boton texto={T.agregarSerie} tipo="enlace" icono="mas" onPress={() => hacer({ tipo: 'agregar', prescriptionId: ej.prescriptionId })} /> : null}
+      {sePuedeAgregar(ej) ? <Boton texto={T.agregarSerie} tipo="secundario" icono="mas" onPress={() => hacer({ tipo: 'agregar', prescriptionId: ej.prescriptionId })} /> : null}
     </Superficie>
   );
 }
@@ -438,7 +438,7 @@ function FilaDeLaCorreccion({
         <View style={estilos.textosDeLaQuitada}>
           <Text style={estilos.textoQuitada}>{rotulo.numero === null ? `Se quita el calentamiento` : T.seQuita(rotulo.numero)}</Text>
           {f.antes ? <Text style={estilos.valoresQuitados}>{textoCortoDeSerie(f.antes, notacion)}</Text> : null}
-          <Boton texto={T.deshacer} tipo="enlace" icono="deshacer" onPress={() => hacer({ tipo: 'deshacer' })} />
+          <Boton texto={T.deshacer} tipo="secundario" icono="deshacer" onPress={() => hacer({ tipo: 'deshacer' })} />
         </View>
         {casilla}
       </View>
