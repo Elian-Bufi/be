@@ -82,7 +82,7 @@ export function lineaDeLaSerie(local: Pick<SesionLocal, 'foco' | 'sesion'> | nul
   const foco = local?.foco;
   const ejercicio = foco ? local?.sesion?.prescriptions.find((p) => p.prescriptionId === foco.prescriptionId) : undefined;
   // DL-178: el número efectivo, como en la sesión («serie 2» después de dos de calentamiento, no «serie 4»).
-  return foco && ejercicio ? T.ejercicioYSerie(ejercicio.exerciseName, rotuloPorIndice(ejercicio.sets)(foco.setIndex).numero) : null;
+  return foco && ejercicio ? T.ejercicioYSerie(ejercicio.exerciseName, rotuloPorIndice(ejercicio.sets ?? [])(foco.setIndex).numero) : null;
 }
 
 /** La sesión en curso que se ofrece continuar o dejar incompleta. */
