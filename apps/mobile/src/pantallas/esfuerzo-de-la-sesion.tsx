@@ -131,7 +131,7 @@ export function EsfuerzoDeLaSesion({
             deshabilitado={valor === null}
           />
         )}
-        <Boton texto={T.saltear} tipo="enlace" deshabilitado={guardando} onPress={() => setEstado({ tipo: 'salteado' })} />
+        <Boton texto={T.saltear} tipo="secundario" deshabilitado={guardando} onPress={() => setEstado({ tipo: 'salteado' })} />
       </View>
     </Seccion>
   );

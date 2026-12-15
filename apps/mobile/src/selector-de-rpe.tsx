@@ -113,7 +113,7 @@ export function SelectorDeRpe({
                   );
                 })}
               </View>
-              {valor !== '' ? <Boton texto={TEXTOS_DEL_SELECTOR_DE_RPE.sinAnotar} tipo="enlace" onPress={() => elegir('')} /> : null}
+              {valor !== '' ? <Boton texto={TEXTOS_DEL_SELECTOR_DE_RPE.sinAnotar} tipo="secundario" onPress={() => elegir('')} /> : null}
               <Boton texto={TEXTOS_DEL_SELECTOR_DE_RPE.volver} tipo="secundario" onPress={() => setAbierto(false)} />
             </View>
           </ScrollView>

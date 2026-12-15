@@ -28,6 +28,10 @@ const { serieDelPlan } = rapido;
 const textos = await import('../apps/mobile/src/textos-de-la-sesion.ts');
 const correccion = await import('../apps/mobile/src/correccion-de-la-sesion.ts');
 
+/** Pedido del 15/12: adentro de cada parte de la línea del plan, el espacio no corta el renglón; solo se corta después del «·». */
+const sinCorte = (s) => s.split(' · ').map((p) => p.replace(/ /g, '\u00A0').replace(/[–/]/g, (c) => `\u2060${c}\u2060`)).join('\u00A0· ');
+
+
 const objetivo = (reps) => ({ repetitions: { value: reps }, rir: 2, suggestedLoad: { value: 60, unit: 'kg' }, restSeconds: 90 });
 const serie = (setIndex, reps, setKind) => ({
   setIndex,
@@ -114,8 +118,8 @@ test('DL-178 · «Serie N de M», «Terminar calentamiento» y la cuenta de la s
 const BANCA_CON_ID = { ...BANCA, exerciseVersionId: 'v-banca', suggestedLoad: null };
 
 test('DL-178 · registro rápido: la línea, la cuenta y la condición son de las efectivas; saltear el calentamiento no deja la sesión incompleta', () => {
-  assert.equal(rapido.lineaDelPlan(BANCA_CON_ID), '3 × 8 + 2 de calentamiento · RIR 2 · 60 kg');
-  assert.equal(rapido.lineaDelPlan(SIN_CALENTAMIENTO), '2 × 10 · RIR 2 · 60 kg', 'sin calentamiento, como siempre');
+  assert.equal(rapido.lineaDelPlan(BANCA_CON_ID), sinCorte('3 × 8 + 2 de calentamiento · RIR 2 · 60 kg'));
+  assert.equal(rapido.lineaDelPlan(SIN_CALENTAMIENTO), sinCorte('2 × 10 · RIR 2 · 60 kg'), 'sin calentamiento, como siempre');
   const hecha = { hecha: true, escrita: { ...series.FILA_VACIA } };
   const sinHacer = { hecha: false, escrita: { ...series.FILA_VACIA } };
   // Hizo las tres efectivas y salteó el calentamiento.

@@ -56,11 +56,11 @@ export function Ejemplo({
   const guardados = useEjemplosVisibles();
   const visibles = aviso ? true : guardados;
   if (visibles === null) return null;
-  const ocultar = aviso ? null : <Boton texto={COPY_EJEMPLOS.ocultar} tipo="enlace" onPress={() => void preferenciaDeEjemplos.cambiar(false)} />;
+  const ocultar = aviso ? null : <Boton texto={COPY_EJEMPLOS.ocultar} tipo="secundario" onPress={() => void preferenciaDeEjemplos.cambiar(false)} />;
   if (!visibles) {
     return (
       <View style={estilos.oculto}>
-        <Boton texto={COPY_EJEMPLOS.mostrar} etiqueta={`${COPY_EJEMPLOS.ocultos} ${COPY_EJEMPLOS.mostrar}`} tipo="enlace" onPress={() => void preferenciaDeEjemplos.cambiar(true)} />
+        <Boton texto={COPY_EJEMPLOS.mostrar} etiqueta={`${COPY_EJEMPLOS.ocultos} ${COPY_EJEMPLOS.mostrar}`} tipo="secundario" onPress={() => void preferenciaDeEjemplos.cambiar(true)} />
       </View>
     );
   }

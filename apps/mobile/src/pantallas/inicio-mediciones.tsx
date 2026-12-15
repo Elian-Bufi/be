@@ -49,6 +49,7 @@ export function Mediciones({ token, sesionPerdida, ir, ancho, iconoArriba }: { t
     return (
       <TarjetaDeInicio zona="evolucion" titulo={m.titulo} ancho={ancho} iconoArriba={iconoArriba} paraLeer={m.paraLeer} alTocar={() => ir({ nombre: 'mi-evolucion', vista: 'evolucion', metrica: destacada.metrica })}>
         <Cifra valor={m.valor} unidad={m.unidad} tamano={26} />
+        {m.deCuando ? <Text style={estilos.detalle}>{m.deCuando}</Text> : null}
         <Text style={estilos.detalle}>{m.cambio}</Text>
         <SinActualizar visible={sinActualizar} onReintentar={() => void cargar()} />
       </TarjetaDeInicio>

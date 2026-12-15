@@ -283,6 +283,26 @@ export const COPY_REVISIONES_PROPIAS = {
   sinAplicar: 'Todavía no se aplicó.',
   aplicadaEl: (dia: string) => `Se aplicó el ${dia}.`,
   revisionDel: (fecha: string) => `Revisión del ${fecha}`,
+  /**
+   * La tarjeta de la lista (crítica de Elián del 15/12: cinco tarjetas iguales que no decían qué se miró): al lado del
+   * resultado, qué significa para el plan, en pocas palabras y en minúscula («Mantener · tu plan sigue igual»). Es la
+   * misma frase, en presente, que dice `queSignifica` en el detalle (pedido del 15/12: la tarjeta y el detalle dicen lo
+   * mismo).
+   */
+  enPocasPalabras: {
+    MAINTAIN: 'tu plan sigue igual',
+    ADJUST: 'una versión ajustada de tu plan',
+    REPLACE: 'un plan nuevo que reemplaza al actual',
+    RESCHEDULE_REVIEW: 'otra fecha para la próxima revisión',
+    CHANGE_OBJECTIVE: 'cambia el objetivo de tu seguimiento',
+    FINALIZE: 'se cierra este seguimiento',
+  } as Readonly<Record<'MAINTAIN' | 'ADJUST' | 'REPLACE' | 'RESCHEDULE_REVIEW' | 'CHANGE_OBJECTIVE' | 'FINALIZE', string>>,
+  /** El período que miró tu profesional, en la tarjeta: «Miró del 17 oct al 11 nov». */
+  periodoMirado: (desde: string, hasta: string) => `Miró del ${desde} al ${hasta}`,
+  /** La marca discreta de una revisión que trae su informe (DL-237). */
+  conInforme: 'Con informe',
+  /** Lo último que dice el lector de pantalla en la tarjeta. */
+  verLaRevision: 'Ver la revisión completa',
   queSignifica: {
     MAINTAIN: 'Tu plan sigue igual.',
     ADJUST: 'Tu profesional va a preparar una versión ajustada de tu plan. Cuando la active, vas a ver el aviso.',

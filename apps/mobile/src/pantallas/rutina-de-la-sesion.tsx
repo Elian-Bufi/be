@@ -16,12 +16,14 @@
 import { COPY_ENTRENAMIENTO_POR_SERIE, numero, type PrescripcionConObjetivos, type Resultado, type SesionConObjetivos } from '@be/domain';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ejerciciosConSusBloques } from '../bloques-en-pantalla';
 import { BotonDeIcono, Icono } from '../icono';
 import { Flecha, IconoDeRegistrado } from '../iconos-de-nutricion';
 import { ImagenDeMedio } from '../imagen-de-medio';
 import { useMovimientoReducido } from '../movimiento-reducido';
 import type { NotacionDelEsfuerzo } from '../esfuerzo-en-la-app';
+import { cardioDeLaPrescripcion } from '../cronometro-del-cardio';
 import { renglonesDelEjercicio, TEXTOS_DE_LA_RUTINA, type EjercicioEnLaRutina } from '../rutina-en-la-sesion';
 import type { FilaDeLaTabla, ResumenDelEjercicio } from '../series-de-la-sesion';
 import { Boton, COLOR, estilosPorTema, Insignia, Parrafo } from '../ui';
@@ -66,6 +68,8 @@ export function RutinaDeLaSesion({
 }) {
   const t = TEXTOS_DE_LA_RUTINA;
   const { height } = useWindowDimensions();
+  // Android es edge-to-edge: sin el inset de abajo, el pie de la hoja quedaba bajo la barra del sistema (capturas del 15/12).
+  const { bottom: abajo } = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCerrar} statusBarTranslucent>
       <View style={estilos.fondo}>
@@ -78,7 +82,7 @@ export function RutinaDeLaSesion({
             </Text>
             <BotonDeIcono nombre="cerrar" etiqueta={t.cerrar} onPress={onCerrar} />
           </View>
-          <ScrollView contentContainerStyle={estilos.lista}>
+          <ScrollView contentContainerStyle={[estilos.lista, { paddingBottom: 24 + abajo }]}>
             {/* DL-181: bajo su bloque si la sesión tiene, con el número de siempre (su lugar en la sesión). */}
             {ejerciciosConSusBloques(sesion, (p, i) => (
               <EjercicioDeLaRutina
@@ -87,7 +91,7 @@ export function RutinaDeLaSesion({
                 prescripcion={p}
                 activo={p.prescriptionId === activo}
                 ejecutado={resumen.find((x) => x.prescriptionId === p.prescriptionId)?.ejecutado ?? null}
-                renglones={renglonesDelEjercicio(filasDe(p), notacion)}
+                renglones={renglonesDelEjercicio(filasDe(p), notacion, cardioDeLaPrescripcion(p)?.indicado ?? null)}
                 token={token}
                 sesionPerdida={sesionPerdida}
                 puedeCambiar={puedeCambiar}
@@ -98,7 +102,7 @@ export function RutinaDeLaSesion({
             {!puedeCambiar && motivoParaNoCambiar ? <Parrafo tenue>{motivoParaNoCambiar}</Parrafo> : null}
             <View style={estilos.pie}>
               <Boton texto={t.finalizar} tipo="secundario" onPress={onFinalizar} />
-              <Boton texto={t.volverALaSesion} tipo="enlace" onPress={onCerrar} />
+              <Boton texto={t.volverALaSesion} tipo="secundario" onPress={onCerrar} />
             </View>
           </ScrollView>
         </View>

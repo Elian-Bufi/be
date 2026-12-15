@@ -422,6 +422,12 @@ export interface MedidaDeInicio {
   readonly unidad: string;
   /** «Sin cambio desde el 2 sept», «+0,4 kg desde el 2 sept»: sin color ni flecha que juzgue. */
   readonly cambio: string;
+  /**
+   * «Toma del 13 dic»: de cuándo es la medida. Va porque en el mismo Inicio está el peso de hoy que anota la persona («Hoy»),
+   * y sin la fecha parecían dos pesos que no coinciden (capturas del 14/12). 
+ull si la observación no trae fecha.
+   */
+  readonly deCuando: string | null;
   readonly paraLeer: string;
 }
 
@@ -445,5 +451,9 @@ export function medidaDeInicio(m: Pick<MedidaDeLaToma, 'nombre' | 'actual' | 'an
     cambioParaLeer = cambio;
   }
   const enMinuscula = cambioParaLeer.charAt(0).toLocaleLowerCase('es-AR') + cambioParaLeer.slice(1);
-  return { titulo: m.nombre, valor, unidad, cambio, paraLeer: `${m.nombre}, ${valor} ${unidadEnPalabras(unidad, m.actual.punto.value)}, ${enMinuscula}. ${T.verLaEvolucion}` };
+  // Las pruebas viejas arman la observación sin fecha: sin ella, la tarjeta queda como antes.
+  const fecha: string | undefined = m.actual.fecha;
+  const deCuando = fecha ? T.tomaDel(fechaCivil(fecha)) : null;
+  const cuandoParaLeer = fecha ? `, ${T.tomaDel(diaYMes(fecha)).toLocaleLowerCase('es-AR')}` : '';
+  return { titulo: m.nombre, valor, unidad, cambio, deCuando, paraLeer: `${m.nombre}, ${valor} ${unidadEnPalabras(unidad, m.actual.punto.value)}${cuandoParaLeer}, ${enMinuscula}. ${T.verLaEvolucion}` };
 }

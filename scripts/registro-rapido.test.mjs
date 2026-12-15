@@ -43,6 +43,10 @@ const nav = await import('../apps/mobile/src/navegacion.ts');
 const { fechaCorta } = await import('../apps/mobile/src/formato.ts');
 const { EditarBorradorDeEjecucionRequestSchema, SesionConObjetivosSchema, problemasParaConfirmar, terminosProhibidosDeEntrenamientoEn } = await import('@be/domain');
 
+/** Pedido del 15/12: adentro de cada parte de la línea del plan, el espacio no corta el renglón; solo se corta después del «·». */
+const sinCorte = (s) => s.split(' · ').map((p) => p.replace(/ /g, '\u00A0').replace(/[–/]/g, (c) => `\u2060${c}\u2060`)).join('\u00A0· ');
+
+
 // ─── Una sesión sintética, como la daría API-SER-02 ─────────────────────────────────────────────
 
 const serie = (setIndex, target) => ({
@@ -105,16 +109,16 @@ function cumpleElContrato(changes) {
 // ─── 1. Lo planificado en una línea ─────────────────────────────────────────────────────────────
 
 test('1 · lo planificado en una línea: «3 × 10 · RIR 2 · 16 kg», la carga solo si el plan la trae, y la pirámide como es', () => {
-  assert.equal(rr.lineaDelPlan(GOBLET), '3 × 10 · RIR 2 · 16 kg');
-  assert.equal(rr.lineaDelPlan(RUMANO), '3 × 10/8/6');
-  assert.equal(rr.lineaDelPlan(ZANCADA), '2 × 10–12');
-  assert.equal(rr.lineaDelPlan(PLANCHA), '2 series');
+  assert.equal(rr.lineaDelPlan(GOBLET), sinCorte('3 × 10 · RIR 2 · 16 kg'));
+  assert.equal(rr.lineaDelPlan(RUMANO), sinCorte('3 × 10/8/6'));
+  assert.equal(rr.lineaDelPlan(ZANCADA), sinCorte('2 × 10–12'));
+  assert.equal(rr.lineaDelPlan(PLANCHA), sinCorte('2 series'));
   // Cargas distintas en la misma unidad: una sola unidad al final; el cero es un objetivo.
   const escalonada = prescripcion('pE', 5, 'Escalonada', [serie(1, { repetitions: { value: 8 }, suggestedLoad: kg(0) }), serie(2, { repetitions: { value: 8 }, suggestedLoad: kg(20) })]);
-  assert.equal(rr.lineaDelPlan(escalonada), '2 × 8 · 0/20 kg');
+  assert.equal(rr.lineaDelPlan(escalonada), sinCorte('2 × 8 · 0/20 kg'));
   // Una serie con objetivo y otra sin: la que falta se dice con un guion, no se copia la de al lado.
   const mixta = prescripcion('pM', 6, 'Mixta', [serie(1, { repetitions: { value: 8 }, rir: 1 }), serie(2, { repetitions: { value: 8 } })]);
-  assert.equal(rr.lineaDelPlan(mixta), '2 × 8 · RIR 1/–');
+  assert.equal(rr.lineaDelPlan(mixta), sinCorte('2 × 8 · RIR 1/–'));
   assert.equal(rr.lineaDeLaSerie(GOBLET.sets[0]), '10 rep. · RIR 2 · 16 kg');
   assert.equal(rr.lineaDeLaSerie(PLANCHA.sets[0]), 'Sin indicar');
 });
@@ -560,7 +564,7 @@ const CAMINATA = cardio('pCaminata', 5, 'Caminata', 30);
 const TROTE = cardio('pTrote', 6, 'Trote', null);
 
 test('10 · el cardio se anota con cuánto duró, nunca con carga ni repeticiones; la duración del plan solo guía', () => {
-  assert.equal(rr.lineaDelPlan(CAMINATA), '30 min · zona 2');
+  assert.equal(rr.lineaDelPlan(CAMINATA), sinCorte('30 min · zona 2'));
   assert.equal(rr.lineaDelPlan(TROTE), 'Duración sin indicar');
   // «Como el plan» pide la carga o las repeticiones del plan (DL-223): un cardio no se tilda sin escribir.
   assert.equal(rr.seRegistraConElPlan(CAMINATA), false);
@@ -585,4 +589,20 @@ test('10 · el cardio se anota con cuánto duró, nunca con carga ni repeticione
   assert.equal(mal.ok, false);
   assert.equal(mal.motivo, 'Trote: revisá cuánto duró.');
   assert.ok(mal.errores[rr.claveDeSerie('pTrote', 1)].fila);
+});
+// ─── Pedido del 15/12: la línea del plan se corta solo en el «·» ─────────────────────────────────────
+
+test('la línea del plan no parte una unidad: «4 × 4–6», «RIR 2», «16 kg» y «15 min» van enteros; el renglón se corta después del «·»', () => {
+  for (const p of [GOBLET, RUMANO, ZANCADA, PLANCHA, CAMINATA]) {
+    const linea = rr.lineaDelPlan(p);
+    // El único espacio común es el de después del «·»: el «·» queda al final del renglón, nunca al principio.
+    assert.equal(linea.split('\u00A0· ').some((parte) => parte.includes(' ')), false, JSON.stringify(linea));
+    assert.equal(linea.includes(' ·'), false, JSON.stringify(linea));
+  }
+  assert.equal(rr.lineaDelPlan(GOBLET), '3\u00A0×\u00A010\u00A0· RIR\u00A02\u00A0· 16\u00A0kg');
+  assert.equal(rr.lineaDelPlan(CAMINATA), '30\u00A0min\u00A0· zona\u00A02');
+  // Un rango no se parte en el «–» («6–» y «8»): va con la unión invisible a los dos lados.
+  assert.equal(rr.lineaDelPlan(ZANCADA), '2\u00A0×\u00A010\u2060–\u206012');
+  // «Duración sin indicar» no es un número con su unidad: se puede cortar como cualquier texto.
+  assert.equal(rr.lineaDelPlan(TROTE), 'Duración sin indicar');
 });

@@ -120,7 +120,7 @@ export function PantallaDeNovedades({
       <HoraDeLoQueVes />
       {hasta ? (
         <View style={estilos.marcarTodas}>
-          <Boton tipo="enlace" texto={COPY_NOVEDADES.marcarTodas} icono="tilde" ocupado={marcando === 'todas'} onPress={() => void marcar({ hasta })} />
+          <Boton tipo="secundario" texto={COPY_NOVEDADES.marcarTodas} icono="tilde" ocupado={marcando === 'todas'} onPress={() => void marcar({ hasta })} />
         </View>
       ) : null}
       {hecho ? <Parrafo tenue>{hecho}</Parrafo> : null}
