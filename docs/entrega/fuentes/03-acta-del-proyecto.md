@@ -79,7 +79,7 @@ Un plan activado no se modifica: el siguiente es otra versión, y la anterior qu
 Los gráficos de BE ponen todas las áreas sobre un mismo eje de fechas, con las versiones de cada plan de fondo, y aparecen donde el profesional decide:
 
 - **Al planificar.** Al elegir un ejercicio, el buscador avisa si la persona ya lo hizo, y el editor muestra «La vez pasada»: qué hizo serie por serie, con qué carga y con cuántas repeticiones en reserva.
-- **En cada área.** La evolución del 1RM estimado de cada ejercicio (Epley, versión 1), lo registrado en la alimentación con el objetivo de cada período de fondo, y cada toma antropométrica frente a la primera y a la anterior.
+- **En cada área.** La evolución del 1RM estimado de cada ejercicio (Epley), lo registrado en la alimentación con el objetivo de cada período de fondo, y cada toma antropométrica frente a la primera y a la anterior.
 - **Entre áreas.** En «Analizar», «Armá tu gráfico» pone dos o tres series alineadas, una debajo de la otra, o superpuestas en el mismo gráfico cuando comparten el eje. Por ejemplo, los carbohidratos de una temporada y el 1RM estimado de esas mismas semanas.
 - **Para seguir un tema.** La cinta del tiempo marca, arriba de todos los gráficos, los cambios de plan, las tomas, las revisiones y las notas. Cada profesional guarda sus «Enfoques»: los gráficos que quiere seguir para una persona o para un plan.
 
@@ -235,7 +235,7 @@ BE tiene tres roles y dos canales. La persona usa la app para Android. El profes
 | Usa inteligencia artificial sobre datos de salud | Ningún dato ni foto de una persona pasa por un modelo |
 | Es un mercado de profesionales ni un chat | Es una herramienta de trabajo: las notas quedan registradas en la historia, no se pierden en una conversación |
 
-**Canales.** La app es para Android (versión 7 o posterior); la versión para iPhone está en la proyección. El website está pensado para la computadora, de 1024 a 1920 de ancho; se recomienda 1280 o más.
+**Canales.** La app es para Android (versión 7 o posterior). El website está pensado para la computadora, de 1024 a 1920 de ancho; se recomienda 1280 o más.
 
 # 7. Tecnologías utilizadas
 
@@ -275,7 +275,7 @@ flowchart LR
 
 - **UN SOLO LENGUAJE.** Los contratos, los textos y las reglas puras se escriben una vez en un paquete compartido. Una regla no puede decir una cosa en el teléfono y otra en el servidor.
 
-- **MONOLITO MODULAR.** Una operación de salud es completa o no ocurre, sin coordinar transacciones entre servicios. Lo elegí por el tamaño del equipo, la escala esperada y las operaciones atómicas entre áreas; puede separarse si eso cambia.
+- **MONOLITO MODULAR.** Una operación de salud es completa o no ocurre, sin coordinar transacciones entre servicios. Lo elegimos por el tamaño del equipo, la escala esperada y las operaciones atómicas entre áreas; puede separarse si eso cambia.
 
 - **REGLAS EN LA BASE.** Claves foráneas sin borrado en cascada, índices únicos parciales y disparadores: la historia no se puede romper ni desde fuera de la API.
 
@@ -306,7 +306,7 @@ flowchart LR
 - **El trabajo entre áreas:** nutrición y entrenamiento se piensan cada vez más juntos, y hoy se coordinan por mensajería.
 - **La protección de los datos de salud:** la Ley 25.326 los trata como datos sensibles y pide consentimiento. Una herramienta que lo resuelve en su diseño le ahorra ese trabajo al profesional.
 
-**Cómo se cobra.** Una suscripción mensual por profesional; la persona no paga. El precio se fija en el piloto con profesionales, con el costo de la infraestructura como piso. El detalle está en el análisis de viabilidad (24).
+**Cómo se cobra.** Una suscripción mensual por profesional; la persona no paga. El precio de lista está definido: ARS 40.000 por mes en Nutrición o en Entrenamiento y 70.000 las dos juntas, cada 10 personas activas, con Antropometría incluida, más IVA. Las promociones se validan en el piloto. El detalle está en el análisis de viabilidad (24).
 
 # 9. Comparación con la competencia
 
@@ -347,7 +347,7 @@ BE no es el único producto que integra áreas ni el único que cuida los datos.
 | Experiencia en la temática | Trabaja como coach: acompaña a personas en nutrición y entrenamiento, de forma presencial y en línea. Conoce de primera mano cómo se arma un plan, cómo se sigue y dónde se pierde la información |
 | Formación técnica | Bases de datos relacionales, diseño orientado a objetos y desarrollo web, de la carrera; además, TypeScript, NestJS, Next.js, React Native y Expo, Prisma y PostgreSQL avanzado, integración continua, despliegue en la nube y publicación de una app de Android |
 
-El desarrollo se apoyó en asistentes de inteligencia artificial para programar, probar y documentar, bajo su dirección y su revisión.
+El desarrollo se apoyó en asistentes de inteligencia artificial para programar, probar y documentar, siempre con dirección y revisión propias.
 
 # 11. Modelo de negocio
 
@@ -355,9 +355,9 @@ El desarrollo se apoyó en asistentes de inteligencia artificial para programar,
 
 **La propuesta de valor.** Para el profesional, preparar cada consulta con la historia completa de la persona, ordenada, comparable entre áreas y con el porqué de cada cambio. Para la persona, saber qué le toca hoy, registrarlo en pocos toques y llevar su historia con ella.
 
-**Los ingresos.** Una suscripción mensual por profesional, con planes según la cantidad de personas que acompaña. La persona no paga: es la que hace crecer la historia que el profesional valora.
+**Los ingresos.** Una suscripción mensual del profesional, por bloques de 10 personas activas: ARS 40.000 en Nutrición o en Entrenamiento y 70.000 las dos juntas, con Antropometría incluida, más IVA. La persona no paga: es la que hace crecer la historia que el profesional valora.
 
-**Los costos.** La infraestructura en la nube (el website, la API, la base de datos y la tarea programada), el correo, el dominio y el tiempo de desarrollo y de soporte. La infraestructura no es la barrera: la cubre un solo profesional suscripto. Los números, con sus fuentes, están en el análisis de viabilidad (24).
+**Los costos.** La infraestructura en la nube (el website, la API, la base de datos y la tarea programada), el correo, el dominio y el tiempo de desarrollo y de soporte. La infraestructura no es la barrera: la de hoy la cubre un solo profesional suscripto. Sostener a BE entero (la prueba y la producción, el monotributo y el contador, unos ARS 214.500 por mes) pide 6 profesionales con un área, o 4 con las dos. Los números, con sus fuentes, están en el análisis de viabilidad (24).
 
 **El crecimiento.** Cada profesional invita a sus personas, y cada persona que comparte un área con otro profesional lo trae a BE: el crecimiento sale del propio trabajo entre áreas.
 
@@ -369,9 +369,9 @@ El desarrollo se apoyó en asistentes de inteligencia artificial para programar,
 
 ### D · Debilidades
 
-- El precio se valida en el piloto con profesionales.
+- La adopción se mide en el piloto con profesionales.
 - Un solo autor sostiene el desarrollo.
-- Por ahora, solo Android.
+- Solo Android.
 
 ### O · Oportunidades
 
@@ -389,21 +389,25 @@ El desarrollo se apoyó en asistentes de inteligencia artificial para programar,
 
 # 12. Proyección
 
-*BE ya ordena la historia. El paso siguiente es leer más de lo que una persona puede leer sola.*
+*La plataforma está lista. Lo que sigue es el plan de negocio: operar con datos reales y crecer.*
 
-**El piloto.** Cinco a ocho profesionales con consultorio propio usan BE con sus personas, con tareas concretas: preparar una consulta, distinguir un día sin registro de uno que se apartó del plan y registrar una revisión. Con eso se fija el precio y se ordena lo que sigue.
+**El piloto.** Cinco a ocho profesionales con consultorio propio usan BE con sus personas durante ocho semanas, con tareas concretas: preparar una consulta, distinguir un día sin registro de uno que se apartó del plan y registrar una revisión. El piloto mide cuántos profesionales adoptan BE con el precio de lista y valida las promociones.
 
-**Más áreas y más canales.** La misma forma de trabajar (planes con versiones, registros aparte, tomas con su método y un mismo eje del tiempo) admite sumar otras áreas de la salud: el sueño, los hábitos o el ciclo menstrual, cada una con su autorización. También la versión para iPhone.
+**La próxima fase.** Lo que hace falta para operar con datos reales y cobrar:
 
-**Lo que viene en la planificación.** Sobre la misma base de planes con versiones y registros aparte, estas son las próximas líneas de trabajo:
+- **Legal y producción.** Los textos validados por un abogado, la base inscripta ante la AAIP y un ambiente de producción separado del de prueba.
+- **Mercado Pago.** El cobro de la suscripción del profesional.
+- **Google Calendar.** Las consultas y las revisiones, en el calendario del profesional.
+- **Correo.** El correo de la cuenta, para recuperar el acceso sin pasar por Administración. Los recordatorios al teléfono ya funcionan: la tarea programada los manda tres veces por día.
 
-- **El carrito de compras familiar.** Un centro familiar donde, si varios integrantes comparten comidas, BE calcula la porción de cada uno con los mismos alimentos de la receta, según el plan de cada persona, y arma el carrito con lo que hace falta. Permite trabajar con familias, desde una pareja hasta familias con varios planes distintos, sin que nadie vea lo que no le corresponde: cada integrante da su propio consentimiento.
-- **La lista de compras semanal.** La suma de lo que el plan indica para la semana, por alimento y en cantidades de compra.
-- **Planificar por porciones o por intercambios.** Además de los gramos, el profesional podrá indicar el plan en porciones o con listas de intercambio, siempre con la opción de seguir trabajando como hoy.
-- **«Ver como la persona».** Desde el editor, ver el plan en preparación tal como lo va a ver la persona en su teléfono, antes de activarlo.
-- **El RPE de la sesión para otros deportes.** Registrar una actividad que no está en el plan (correr, nadar, un partido) con su duración y el esfuerzo percibido de la sesión, para sumarla a la historia del entrenamiento.
+**La expansión.** Lo que suma alcance una vez que BE opera:
 
-**Leer más datos.** Cuanto más se usa BE, más historia hay para leer, y hoy el límite es cuántos datos puede interpretar un profesional. A futuro, con el consentimiento de las personas y sobre datos agregados, el análisis de grandes cantidades de datos y herramientas de inteligencia artificial supervisadas por el profesional podrían encontrar patrones que hoy no se ven: qué cambios funcionan mejor, para qué personas y en qué contexto. Es una línea de investigación, no una función de BE, y cada paso en esa dirección necesita su validación y su encuadre legal.
+- **iPhone.** La misma app, para iOS, desde el mismo código.
+- **Sugerencia de carga.** Una carga sugerida para la sesión siguiente, según el esfuerzo que registró la persona; el profesional decide.
+- **Avisos de inactividad.** Un aviso al profesional cuando una persona deja de registrar.
+- **Centro familiar.** Registrar por la familia de forma más simple, con el consentimiento propio de cada integrante.
+
+El calendario de cada paso, la inversión inicial y el punto de equilibrio están en el análisis de viabilidad (24).
 
 > **Referencias.** 1. Barbero L. y otros. Censo Nacional de Profesionales en Nutrición. Resultados de 2023. *Diaeta* (B. Aires) 2025;43:e25043011. https://diaeta.aalen.org.ar/index.php/2022/article/view/101
 > 2. INDEC y Secretaría de Gobierno de Salud. *4.° Encuesta Nacional de Factores de Riesgo. Resultados definitivos*, octubre de 2019. https://www.indec.gob.ar/ftp/cuadros/publicaciones/enfr_2018_resultados_definitivos.pdf

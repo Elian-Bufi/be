@@ -100,7 +100,7 @@ Un plan activado no se modifica: el siguiente es otra versión, y la anterior qu
 Los gráficos de BE ponen todas las áreas sobre un mismo eje de fechas, con las versiones de cada plan de fondo. Aparecen donde el profesional decide:
 
 - **Al planificar.** Al elegir un ejercicio, el buscador avisa si la persona ya lo hizo, y el editor muestra «La vez pasada»: qué hizo serie por serie, con qué carga y con cuántas repeticiones en reserva.
-- **En cada área.** La evolución del 1RM estimado de cada ejercicio (Epley, versión 1), lo registrado en la alimentación con el objetivo de cada período de fondo, y cada toma antropométrica frente a la primera y a la anterior.
+- **En cada área.** La evolución del 1RM estimado de cada ejercicio (Epley), lo registrado en la alimentación con el objetivo de cada período de fondo, y cada toma antropométrica frente a la primera y a la anterior.
 - **Entre áreas.** En «Analizar», «Armá tu gráfico» pone dos o tres series alineadas, una debajo de la otra, o superpuestas en el mismo gráfico cuando comparten el eje. Por ejemplo, los carbohidratos de una temporada y el 1RM estimado de esas mismas semanas.
 - **Para seguir un tema.** La cinta del tiempo marca, arriba de todos los gráficos, los cambios de plan, las tomas, las revisiones y las notas. Cada profesional guarda sus «Enfoques»: los gráficos que quiere seguir para una persona o para un plan.
 
@@ -200,19 +200,25 @@ El detalle está en el modelo de datos (14), las clases (15), la arquitectura (1
 
 # 5. Hacia dónde va
 
-*BE ya ordena la historia. El paso siguiente es leer más de lo que una persona puede leer sola.*
+*La plataforma está lista. Lo que sigue es el plan de negocio: operar con datos reales y crecer.*
 
-Hoy las áreas son Nutrición, Entrenamiento y Antropometría, lo más físico y visible del cambio. La misma forma de trabajar (planes con versiones, registros aparte, tomas con su método y un mismo eje del tiempo) admite sumar otras áreas de la salud: el sueño, los hábitos o el ciclo menstrual, cada una con su autorización. También está prevista la versión para iPhone.
+Hoy BE funciona de punta a punta con datos de prueba. Para operar con datos reales falta lo legal y el entorno de empresa; después viene el crecimiento.
 
-**Lo que viene en la planificación.** Sobre la misma base de planes con versiones y registros aparte, estas son las próximas líneas de trabajo:
+**La próxima fase.** Lo que hace falta para operar con datos reales y cobrar:
 
-- **El carrito de compras familiar.** Un centro familiar donde, si varios integrantes comparten comidas, BE calcula la porción de cada uno con los mismos alimentos de la receta, según el plan de cada persona, y arma el carrito con lo que hace falta. Permite trabajar con familias, desde una pareja hasta familias con varios planes distintos, sin que nadie vea lo que no le corresponde: cada integrante da su propio consentimiento.
-- **La lista de compras semanal.** La suma de lo que el plan indica para la semana, por alimento y en cantidades de compra.
-- **Planificar por porciones o por intercambios.** Además de los gramos, el profesional podrá indicar el plan en porciones o con listas de intercambio, siempre con la opción de seguir trabajando como hoy.
-- **«Ver como la persona».** Desde el editor, ver el plan en preparación tal como lo va a ver la persona en su teléfono, antes de activarlo.
-- **El RPE de la sesión para otros deportes.** Registrar una actividad que no está en el plan (correr, nadar, un partido) con su duración y el esfuerzo percibido de la sesión, para sumarla a la historia del entrenamiento.
+- **Legal y producción.** Los textos validados por un abogado, la base inscripta ante la AAIP y un ambiente de producción separado del de prueba.
+- **Mercado Pago.** El cobro de la suscripción del profesional.
+- **Google Calendar.** Las consultas y las revisiones, en el calendario del profesional.
+- **Correo.** El correo de la cuenta, para recuperar el acceso sin pasar por Administración. Los recordatorios al teléfono ya funcionan: la tarea programada los manda tres veces por día.
 
-Cuanto más se usa BE, más historia hay para leer. Hoy el límite es cuántos datos puede interpretar un profesional. A futuro, con el consentimiento de las personas y sobre datos agregados, el análisis de grandes cantidades de datos y herramientas de inteligencia artificial supervisadas por el profesional podrían encontrar patrones que hoy no se ven: qué cambios funcionan mejor, para qué personas y en qué contexto. Es una línea de investigación, no una función de BE: hoy ningún dato de salud pasa por un modelo, y cualquier paso en esa dirección necesita su validación y su encuadre legal.
+**La expansión.** Lo que suma alcance una vez que BE opera:
+
+- **iPhone.** La misma app, para iOS.
+- **Sugerencia de carga.** Una carga sugerida para la sesión siguiente, según el esfuerzo que registró la persona; el profesional decide.
+- **Avisos de inactividad.** Un aviso al profesional cuando una persona deja de registrar.
+- **Centro familiar.** Registrar por la familia de forma más simple, con el consentimiento propio de cada integrante.
+
+El orden y las fechas de cada paso están en el análisis de viabilidad (24).
 
 > **La idea de fondo.** Cuanto más se usa, **mejor se entiende a la persona**: la historia crece y cada decisión tiene más contexto.
 

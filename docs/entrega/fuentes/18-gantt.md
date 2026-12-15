@@ -19,9 +19,12 @@
 
 El proyecto se planificó en ocho etapas. La especificación completa se escribió antes de programar: la visión y el alcance, el modelo de negocio, los requisitos, los casos de uso, el modelo de dominio, la arquitectura, la seguridad, los contratos de la API y el plan de pruebas. Con eso cerrado, el núcleo (cuentas, vínculos, permisos y las tres áreas) se construyó en diez días, porque cada parte ya tenía definidos sus requisitos, sus operaciones y sus pruebas. Después vinieron dos vueltas de ampliación, una de consolidación con la prueba en el teléfono, el cierre con los gráficos comparativos y la entrega al tutor, y la defensa.
 
+La construcción, del núcleo a la entrega al tutor, llevó **10 semanas, del 16/9 al 27/11/2026, con unas 500 horas de desarrollo**. La etapa de la defensa, del 26/11 al 13/12, suma las correcciones del tutor y lo último que pidió la defensa (el informe de revisión, las fotos de chequeo y las sesiones en la app); del 14 al 17/12 hay solo ensayos, sin código.
+
 - **8** etapas: De junio a diciembre de 2026.
 - **2 meses** de especificación: Antes de la primera línea de código.
 - **10 días** para el núcleo: Del 16 al 25 de septiembre.
+- **10 semanas** de construcción: Del 16/9 al 27/11, unas 500 horas de desarrollo.
 - **25/11** entrega al tutor: Antes de la mesa examinadora.
 - **18/12** la defensa: Ante la mesa examinadora.
 

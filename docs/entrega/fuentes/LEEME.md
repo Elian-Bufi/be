@@ -47,9 +47,13 @@ lo integrado hasta el 13/12** (ver «Lo de diciembre»), para pasarlas a Claude 
 | `herramientas/generar-der.mjs` | El generador del DBML y de las piezas del 14 y el 15 | Nuevo: lee `prisma/schema.prisma` y conserva las notas de la fuente DBML |
 
 Los tres últimos documentos de trabajo («Consentimiento de BE», «BE como empresa legal» y «Decisiones para ratificar»)
-no son entregables de Da Vinci: quedan como estaban, salvo la licencia en «BE como empresa legal».
+no son entregables de Da Vinci. El 15/12, «BE como empresa legal», «Consentimiento de BE» y «Requisitos del entorno del
+tutor» pasaron a la voz del equipo (ver «Lo del 15/12»); «Decisiones para ratificar» es interno y queda como estaba.
 
 ## Qué se actualizó
+
+Esta tabla es el registro de noviembre: sus cifras (34 módulos, 335 operaciones, 163 tablas, 326 claves) son historia.
+Las vigentes son las de «Lo de diciembre».
 
 | Documento | Lo que se aplicó |
 | --- | --- |
@@ -90,7 +94,7 @@ casos (la corrida 49159307080 de la CI, del 13/12).
 | 16 | Las cifras y catorce decisiones: suman los interruptores por profesional, la sesión renovable, las rutas de fotos que no son al portador y la instantánea de los gráficos. |
 | 17 | Los 39 módulos en la Tabla 1 y en la figura de las franjas; las 27 dependencias; las 46 páginas y las 64 pantallas. |
 | 18 | La última semana de trabajo (del 7 al 13/12) y la defensa del 18/12. |
-| 22 y 24 | El precio del 13/12: ARS 40.000 por área cada 10 personas, con Antropometría incluida, más IVA; para 20 personas, unos USD 51. |
+| 22 y 24 | El precio del 13/12: ARS 40.000 por área cada 10 personas, con Antropometría incluida, más IVA; para 20 personas, unos USD 49 (a ARS 1.625 por dólar, ver «Lo del 15/12»). |
 | Decisiones para ratificar | El bloque de DL-229 a DL-242, una fila por decisión. |
 
 **Las figuras.** El armador (`entrega-2026-12-03/_herramienta`) usa, en orden: la captura nueva o la infografía a mano de
@@ -99,7 +103,27 @@ casos (la corrida 49159307080 de la CI, del 13/12).
 la 5 del 22) o se corrigieron sobre el recorte (la 1 del Resumen, `parchar-mapa.mjs`, y la 4 del 15,
 `parchar-ejecutores.mjs`). El mismo armador saca cada documento en PDF y en Word (`construir-docx.mjs`).
 
-## Lo que espera una decisión de Elián
+## Lo del 15/12: la coherencia con la exposición
+
+La auditoría de coherencia del 14/12 (`entrega-2026-12-14/auditoria-de-coherencia.md`) cruzó las fuentes con el mazo
+y el guion. Lo que se aplicó:
+
+| Código | Documentos | Lo que se aplicó |
+| --- | --- | --- |
+| C2 | 03, 19, 21, 24 | «El precio se fija en el piloto» pasa a «precio de lista definido; las promociones se validan en el piloto». El 03 describe los bloques de 10 personas, y el 21 da por elegido el modelo de tramos. |
+| C3 | 21, 22, 24 y este LEEME | Las conversiones, a ARS 1.625 por dólar (3/12/2026): infraestructura de hoy, unos ARS 22.750; con 30 profesionales, unos 76.400; 20 personas en BE, unos USD 49; MediFlow, unos USD 9,2. La figura 5 del 22 y la 4 del 24, rehechas con esos valores. |
+| C4 | 24 | Anexo A: lo que deja cada profesional (con la base de cada porcentaje), el costo fijo de ARS 214.500, el equilibrio con 6 profesionales (4 con las dos áreas), el recupero en el mes 14 y la inversión inicial de unos ARS 3,2 millones, con su tabla. |
+| C7 | 24 | El calendario de la exposición: diciembre lo legal, enero la empresa, febrero y marzo el piloto de 5 a 8 profesionales durante 8 semanas, y fin de marzo las promociones. |
+| C8 | Requisitos del entorno del tutor | La profesional de la muestra usa BE desde hace 16 meses (70 semanas en `scripts/entorno-del-tutor/personas.mjs`, decisión TUT-D03), como dice «Cómo probar BE»; ninguna persona tiene más historia que ella. |
+| C9 | 18 | La construcción: 10 semanas, del 16/9 al 27/11, unas 500 horas; la etapa de la defensa, aparte. |
+| C13 | 00, 03 | «Hacia dónde va» y «Proyección», con las dos fases de la exposición (la próxima fase y la expansión), sin la línea de IA. Los recordatorios al teléfono ya funcionan; lo que falta es el correo y los avisos de inactividad. |
+| C14 | BE como empresa legal | El repositorio es público, con la licencia «todos los derechos reservados»: el documento lo dice como estado actual. |
+| Estilo | 00, 03, 09, 10, 11, 12, 13, 14, 17, 19, 23, legal, consentimiento, requisitos | La voz del equipo; «Epley» sin número de versión; sin «APK anterior»; «ver cada medida» en lugar de «ubicar»; los casos reales del ambiente de prueba, dichos con precisión en «Cómo probar BE» y en el 24. |
+
+El juego se regeneró en `entrega-2026-12-15/documentos`, con una copia del armador en `entrega-2026-12-15/_herramienta`
+(las figuras a mano corregidas están ahí). Los diagramas sueltos, en `entrega-2026-12-15/diagramas`.
+
+## Lo que espera una decisión de Dirección
 
 - **Los IDs nuevos del 14/12 ya están escritos en los documentos:** UC-P38, UC-P39, UC-E12 a UC-E15 y UC-I14 (10);
   CP-101 a CP-112 (11). UC-I14 contradice ACTA-DIR-022, que pedía no crearlo «salvo hallazgo demostrado posterior»: se

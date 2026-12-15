@@ -324,16 +324,16 @@ Leí la hoja 1 y el texto completo, y me explicaron lo que no entendí. Cada cas
 
 | Pendiente | Quién | Por qué importa |
 | --- | --- | --- |
-| CUIT, domicilio y correo de privacidad del responsable | Elián | Sin responsable identificado el consentimiento es débil (art. 6) |
-| Inscripción de la base ante la AAIP | Elián | El texto debe decir si está inscripta |
-| Plazos de conservación y de las copias de respaldo | Elián y abogado | La ley pide un plazo determinado; «indeterminado» no sirve |
-| Qué pasa con los datos al terminar la prueba | Elián | La persona tiene que saberlo antes de aceptar |
+| CUIT, domicilio y correo de privacidad del responsable | Responsable del proyecto | Sin responsable identificado el consentimiento es débil (art. 6) |
+| Inscripción de la base ante la AAIP | Responsable del proyecto | El texto debe decir si está inscripta |
+| Plazos de conservación y de las copias de respaldo | Responsable del proyecto y abogado | La ley pide un plazo determinado; «indeterminado» no sirve |
+| Qué pasa con los datos al terminar la prueba | Responsable del proyecto | La persona tiene que saberlo antes de aceptar |
 | Si el art. 7, inc. 2, admite el consentimiento como base para datos sensibles | Abogado | Es la primera pregunta del documento legal |
 | Si una respuesta por WhatsApp alcanza para datos sensibles | Abogado | Decreto 1558/2001, art. 5: «autoría e integridad» |
 | Cláusulas con Google, Expo y Render, además del consentimiento | Abogado | El consentimiento es respaldo, no la única base de la transferencia |
 | Si la medición agregada necesita una casilla propia | Abogado | Finalidad compatible (art. 4, inc. 3) |
 | Que la Res. AAIP 14/2018 siga vigente sin cambios | Abogado | Es la fuente de la leyenda |
-| Validar el correo de las cuentas con contraseña | Elián (cuando se active el correo) | La Res. AAIP 4/2019 pide acreditar que quien consiente es el titular |
+| Validar el correo de las cuentas con contraseña | Responsable del proyecto (cuando se active el correo) | La Res. AAIP 4/2019 pide acreditar que quien consiente es el titular |
 
 > **Una mejora que recomendamos para la app.** Hoy la persona acepta en la app textos de demostración y, aparte, este consentimiento. **Cuando el abogado lo valide, conviene que este texto pase a ser la versión publicada** de los textos de la app (privacidad, datos de salud y lo compartido), para que haya **un solo texto y una sola constancia**, con la casilla B como el consentimiento A3. Así la evidencia queda toda en BE y no repartida entre chats y papeles.
 
