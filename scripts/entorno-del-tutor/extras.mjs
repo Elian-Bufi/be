@@ -1,11 +1,12 @@
 // WP-ENTORNO-DEL-TUTOR (DL-184) · lo que la carga crea además de la historia de cada persona: por la API, con la fecha del
-// armado (TUT-D13), las recetas (y la receta como opción del plan), las comidas y sesiones habituales, las vistas de
+// armado (TUT-D13), las recetas (y la receta como opción del plan), el plan con recetas del Recetario de BE (15/12), las comidas y sesiones habituales, las vistas de
 // «Analizar» y la invitación a una persona nueva; por SQL, con su fecha en el pasado (TUT-D16), los formularios de inicio
 // respondidos y el pedido de información a Silvia. Sin duplicar: antes de crear, se busca por nombre o por plantilla.
 import { ALIMENTO } from './catalogo.mjs';
 import { estructuraDeEntrenamiento } from './historia.mjs';
 import { HERRAMIENTAS } from './herramientas.mjs';
 import { pedidoPorOmision, respuestasV2 } from './formularios.mjs';
+import { elegirRecetas, esOvolactovegetariana, kcalDeLaPorcion, todasConReceta } from './recetario-en-el-plan.mjs';
 
 /**
  * `c`: { pedir, sesion, ids, versionesDeAlimentos(claves) → (clave) → { catalogItemId, catalogItemVersionId }, dominio,
@@ -31,18 +32,138 @@ export function extras(c) {
     return hayRecetario;
   }
 
+  /** Todas las páginas de una lista de la API (`page.nextCursor`). */
+  async function todas(ruta, token) {
+    const salida = [];
+    let cursor = null;
+    do {
+      const r = await c.pedir('GET', `${ruta}${ruta.includes('?') ? '&' : '?'}limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`, { token });
+      salida.push(...(r.data ?? []));
+      cursor = r.page?.nextCursor ?? null;
+    } while (cursor);
+    return salida;
+  }
+
+  /**
+   * Mis recetas de Julieta, una vez por corrida: por la receta del recetario de la que se copiaron (DL-191) y por nombre.
+   * (Hasta el 15/12 se buscaba en las primeras 50: con las copias del plan con recetas son más, y se habría copiado otra vez.)
+   */
+  let mias = null;
+  async function misRecetas(token) {
+    if (!mias) {
+      mias = { porOrigen: new Map(), porNombre: new Map() };
+      for (const x of await todas('/nutrition/recipes', token)) anotarMia(x);
+    }
+    return mias;
+  }
+  function anotarMia(x) {
+    if (!mias) return;
+    if (x.copiedFrom?.recipeId && !mias.porOrigen.has(x.copiedFrom.recipeId)) mias.porOrigen.set(x.copiedFrom.recipeId, x);
+    if (!mias.porNombre.has(x.name)) mias.porNombre.set(x.name, x);
+  }
+  const versionDeLaMia = async (token, x) => x.recipeVersionId ?? (await c.pedir('GET', `/nutrition/recipes/${x.recipeId}`, { token })).data.recipeVersionId;
+
+  /** La copia en Mis recetas de una receta del recetario (`origen`, como la lista API-RCT-01): la que ya está o una nueva. */
+  async function copiaDe(token, origen) {
+    const m = await misRecetas(token);
+    const ya = m.porOrigen.get(origen.recipeId) ?? m.porNombre.get(origen.name);
+    if (ya) return versionDeLaMia(token, ya);
+    const r = await c.pedir('POST', `/nutrition/recipe-book/${origen.recipeId}/copies`, { token, cuerpo: {} });
+    anotarMia(r.data);
+    return r.data.recipeVersionId;
+  }
+
   /**
    * Una receta del Recetario de BE copiada a Mis recetas de Julieta (API-RCT-02): con la misma foto, los mismos alimentos y
-   * su tipo de comida. Sin duplicar: si ya hay una propia con ese nombre, es esa. Un nombre que el recetario no tiene frena
-   * la carga con un error claro: se eligió por nombre, tal cual figura en el recetario.
+   * su tipo de comida. Sin duplicar: si ya hay una propia copiada de esa receta, o con ese nombre, es esa. Un nombre que el
+   * recetario no tiene frena la carga con un error claro: se eligió por nombre, tal cual figura en el recetario.
    */
   async function copiaDelRecetario(token, nombre) {
-    const ya = (await lista('/nutrition/recipes?limit=50', token)).find((x) => x.name === nombre);
-    if (ya) return ya.recipeVersionId ?? (await c.pedir('GET', `/nutrition/recipes/${ya.recipeId}`, { token })).data.recipeVersionId;
+    const ya = (await misRecetas(token)).porNombre.get(nombre);
+    if (ya) return versionDeLaMia(token, ya);
     const origen = (await lista(`/nutrition/recipe-book?q=${encodeURIComponent(nombre)}&limit=20`, token)).find((x) => x.name === nombre);
     if (!origen) throw new Error(`El Recetario de BE no tiene la receta «${nombre}» (o está dada de baja): revisar HERRAMIENTAS.recetasDelRecetario.`);
-    const r = await c.pedir('POST', `/nutrition/recipe-book/${origen.recipeId}/copies`, { token, cuerpo: {} });
-    return r.data.recipeVersionId;
+    return copiaDe(token, origen);
+  }
+
+  /** El Recetario de BE entero (API-RCT-01, sin las dadas de baja) y el grupo de cada alimento que cita (API-ALI-04). */
+  let recetario = null;
+  async function recetarioCompleto(token) {
+    if (recetario) return recetario;
+    const recetas = await todas('/nutrition/recipe-book?sort=name', token);
+    const ids = [...new Set(recetas.flatMap((r) => (r.ingredients ?? []).map((i) => i.catalogItemId)))];
+    const grupos = new Map();
+    for (let i = 0; i < ids.length; i += 200) {
+      const r = await c.pedir('POST', '/nutrition/catalog-items/lookup', { token, cuerpo: { catalogItemIds: ids.slice(i, i + 200) }, clave: false });
+      for (const x of r.data ?? []) grupos.set(x.catalogItemId, x.foodGroup ?? null);
+    }
+    recetario = { recetas, grupos };
+    return recetario;
+  }
+
+  /** El plan nutricional de Julieta con la persona: la versión efectiva y su borrador, si hay (lectura por SQL). */
+  const planDe = (aseId) =>
+    c.sql.en(async (tx) => {
+      const [plan] = await c.sql.filas(tx, `SELECT "id"::text AS id, "version_efectiva_id"::text AS efectiva FROM "plan_nutricional" WHERE "profesional_id" = $1::uuid AND "asesorado_id" = $2::uuid`, c.ids.julieta, aseId);
+      if (!plan?.efectiva) return null;
+      const [efectiva] = await c.sql.filas(tx, `SELECT "id"::text AS id, "version_de_objetivo_id"::text AS objetivo, "contenido" FROM "version_de_plan_nutricional" WHERE "id" = $1::uuid`, plan.efectiva);
+      return { planId: plan.id, efectiva };
+    });
+  const contenidoDe = async (versionId) => (await c.sql.en((tx) => c.sql.filas(tx, `SELECT "contenido", "estado"::text AS estado, "version" FROM "version_de_plan_nutricional" WHERE "id" = $1::uuid`, versionId)))[0];
+
+  /**
+   * El plan con recetas del Recetario de BE (pedido de Elián, 15/12). Una versión nueva del plan, hecha hoy por Julieta por
+   * la API, como la haría ella desde el editor: parte de la vigente (API-NUT-07 con `basedOnPlanId`, con los mismos días
+   * tipo y comidas, el mismo objetivo y sus rangos), cada opción pasa a ser una receta del recetario copiada a Mis recetas
+   * con su foto (API-RCT-02; la opción con `recipeVersionId`, una porción, API-NUT-10) y se activa (API-NUT-12). La historia
+   * anterior no se toca. La receta de cada opción la elige `elegirRecetas`. Sin duplicar: si la versión vigente ya tiene
+   * todas las opciones con receta, no hace nada. La versión del plan no tiene nota propia: el motivo queda en lo que se ve
+   * (cada opción con el nombre de la receta).
+   */
+  async function planConRecetario(p) {
+    if (p.areas.NUTRICION !== 'J' || !p.nut.versiones.length || p.fin) return 'no corresponde';
+    const token = await c.sesion('julieta');
+    if (!(await conRecetario(token))) return 'sin el Recetario de BE en la base';
+    const aseId = c.ids[p.clave];
+    const plan = await planDe(aseId);
+    if (!plan) throw new Error(`${p.nombre}: sin versión vigente del plan nutricional`);
+    if (todasConReceta(plan.efectiva.contenido)) return 'ya';
+    // La energía de cada opción que se reemplaza, como la calcula el servidor (API-PLN-01).
+    const estimacion = (await c.pedir('GET', `/nutrition/plans/${plan.efectiva.id}/option-estimates`, { token })).data;
+    const kcal = (o) => (o.planned?.energyKcal?.value == null ? null : Number(o.planned.energyKcal.value));
+    const dias = estimacion.dayTypes.map((d) => ({ label: d.label, meals: d.meals.map((m) => ({ label: m.label, options: m.options.map((o) => ({ kcal: kcal(o) })) })) }));
+    const { recetas, grupos } = await recetarioCompleto(token);
+    const vegetariana = p.dieta === 'vegetariana';
+    const aptas = recetas.filter((r) => !vegetariana || esOvolactovegetariana(r, grupos)).map((r) => ({ id: r.recipeId, nombre: r.name, tipos: r.mealTypes ?? [], kcal: kcalDeLaPorcion(r), receta: r }));
+    const eleccion = elegirRecetas(dias, aptas);
+    // Las copias en Mis recetas, una por receta elegida.
+    const porId = new Map(aptas.map((r) => [r.id, r.receta]));
+    const copia = new Map();
+    for (const id of [...new Set(eleccion.flatMap((d) => d.meals.flatMap((m) => m.options.map((o) => o.id))))].sort()) copia.set(id, await copiaDe(token, porId.get(id)));
+    // El borrador, desde la vigente. Si quedó uno de una corrida cortada, con las recetas ya puestas, se sigue con ese.
+    const pedido = await c.pedir('POST', `/advisees/${aseId}/nutrition/plans`, { token, cuerpo: { objectiveVersionId: plan.efectiva.objetivo, basedOnPlanId: plan.efectiva.id }, esperado: [200, 201, 409] });
+    let borradorId = pedido.data?.planId;
+    if (pedido.status === 409) {
+      borradorId = pedido.error?.details?.draftPlanId ?? pedido.details?.draftPlanId;
+      const ajeno = borradorId ? await contenidoDe(borradorId) : null;
+      if (!ajeno || !todasConReceta(ajeno.contenido)) throw new Error(`${p.nombre}: hay un borrador del plan que no es de esta carga; descartalo desde el editor y volvé a correr la carga.`);
+    }
+    const actual = await contenidoDe(borradorId);
+    if (!todasConReceta(actual.contenido)) {
+      const changes = {
+        dayTypes: actual.contenido.dayTypes.map((d, i) => ({
+          dayTypeId: d.dayTypeId,
+          label: d.label,
+          meals: d.meals.map((m, j) => ({ mealId: m.mealId, label: m.label, prescriptionMode: m.prescriptionMode, options: eleccion[i].meals[j].options.map((o) => ({ label: o.nombre, items: [], recipeVersionId: copia.get(o.id) })) })),
+        })),
+      };
+      await c.pedir('PATCH', `/nutrition/plans/${borradorId}`, { token, cuerpo: { expectedVersion: `v${actual.version}`, changes } });
+    }
+    const listo = await contenidoDe(borradorId);
+    if (listo.estado !== 'ACTIVADA') await c.pedir('POST', `/nutrition/plans/${borradorId}/activate`, { token, cuerpo: { expectedVersion: `v${listo.version}` } });
+    const total = (d) => d.meals.reduce((s, m) => s + m.options.reduce((x, o) => x + (o.kcal ?? 0), 0) / Math.max(1, m.options.length), 0);
+    const energia = dias.map((d, i) => `${d.label}: ${Math.round(total(d))} → ${Math.round(total(eleccion[i]))} kcal`).join('; ');
+    return `${eleccion.reduce((s, d) => s + d.meals.reduce((x, m) => x + m.options.length, 0), 0)} opciones con ${copia.size} recetas (${energia})`;
   }
 
   async function recetas() {
@@ -196,5 +317,5 @@ export function extras(c) {
     return 'hecho';
   }
 
-  return { recetas, recetaParaElPlan, habituales, vistas, formularios, pedidoDeInformacion, invitacion };
+  return { recetas, recetaParaElPlan, planConRecetario, habituales, vistas, formularios, pedidoDeInformacion, invitacion };
 }
