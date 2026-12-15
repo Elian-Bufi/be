@@ -121,7 +121,7 @@ function ContenidoDeNutricion({
       ) : null}
       {comidas && comidas.fueraDelPlan > 0 ? <Parrafo tenue>{T.fueraDelPlan(comidas.fueraDelPlan)}</Parrafo> : null}
       {plan && elegido ? <Boton texto={T.verElPlan} tipo="enlace" icono="derecha" iconoAlFinal onPress={() => ir({ nombre: 'plan-actual' })} /> : null}
-      {plan && elegido && hoy.dayTypes.length > 1 ? <Boton texto={T.cambiarElDia} tipo="enlace" onPress={() => elegirDia(undefined)} /> : null}
+      {plan && elegido && hoy.dayTypes.length > 1 ? <Boton texto={T.cambiarElDia} tipo="secundario" onPress={() => elegirDia(undefined)} /> : null}
 
       {/* Sin registros hoy, el último registro se lee aparte y queda en una línea tenue, para abrirlo. */}
       {pideElUltimoRegistro(hoy) && plan ? <SinRegistrosHoy token={token} sesionPerdida={sesionPerdida} ir={ir} /> : null}

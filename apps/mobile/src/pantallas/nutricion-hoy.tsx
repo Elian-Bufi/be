@@ -267,7 +267,7 @@ function DiaDeNutricion({
           {hoy.dayTypes.length > 1 ? (
             <View style={estilos.diaDelPlan}>
               <Text style={estilos.textoDelDia}>{COPY_REGISTRO_DE_COMIDAS.diaDelPlan(hoy.dayTypes.find((d) => d.dayTypeId === hoy.selectedDayTypeId)?.label ?? '')}</Text>
-              <Boton texto={COPY_REGISTRO_DE_COMIDAS.cambiarElDia} tipo="enlace" onPress={() => elegirDia(undefined)} />
+              <Boton texto={COPY_REGISTRO_DE_COMIDAS.cambiarElDia} tipo="secundario" onPress={() => elegirDia(undefined)} />
             </View>
           ) : null}
           {hoy.meals.length === 0 ? <Parrafo tenue>{COPY_REGISTRO_DE_COMIDAS.sinComidas}</Parrafo> : null}

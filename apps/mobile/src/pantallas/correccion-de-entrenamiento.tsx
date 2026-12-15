@@ -69,7 +69,7 @@ import { ImagenDeMedio } from '../imagen-de-medio';
 import { falloDe, useClaveDeIntento } from '../intento';
 import { useAccesoRetirado, useSesionPerdida, type Ir, type Salida } from '../navegacion';
 import { AVISO_SIN_PLAN_POR_SERIE, placeholdersDeLaSerie, sesionDesdeLaOcurrencia, type ErroresDeFila, type FilaEscrita, type Unidad } from '../series-de-la-sesion';
-import { Aviso, Boton, Campo, CasillaSola, Desplegable, estilosPorTema, Insignia, Parrafo, Seccion, Segmentos, Superficie, Titulo } from '../ui';
+import { Aviso, Boton, Campo, CasillaSola, Dato, Desplegable, estilosPorTema, Insignia, Parrafo, Seccion, Segmentos, Superficie, Titulo } from '../ui';
 import { RESPALDO_DE_EJERCICIO } from './sesion-enfocada';
 
 type AlPerderLaSesion = (r: Resultado<unknown>) => boolean;
@@ -334,6 +334,22 @@ function TarjetaDelEjercicio({
   const conEsfuerzo = !ej.filas[0]?.sinEsfuerzo;
   // DL-178: el calentamiento se nombra así y las efectivas, con su número efectivo (el tipo de la fila ya junta el registro y el plan).
   const rotuloDe = rotuloPorIndice(ej.filas.map((x) => ({ setIndex: x.setIndex, setKind: x.tipo })));
+  // DL-199: un cardio se corrige con lo que se registró (cuánto duró, o cómo fue), sin carga, repeticiones ni RIR.
+  if (ej.cardio) {
+    const c = ej.cardio;
+    const error = errores.get(claveDeFila(ej.prescriptionId, c.setIndex))?.fila ?? null;
+    return (
+      <Superficie style={estilos.tarjeta}>
+        <CabezaDelEjercicio ej={ej} prescripcion={prescripcion} token={token} sesionPerdida={sesionPerdida} />
+        <Dato etiqueta={T.indicado} valor={c.indicado} />
+        {c.forma === 'resumen' ? (
+          <Campo etiqueta={T.resumenDelCardio} value={c.texto} multiline error={error} onChangeText={(texto) => hacer({ tipo: 'cardio', prescriptionId: ej.prescriptionId, texto })} />
+        ) : (
+          <Campo etiqueta={T.duracionDelCardio} ayuda={T.ayudaDeLaDuracion} value={c.texto} placeholder="32:10" keyboardType="numbers-and-punctuation" error={error} onChangeText={(texto) => hacer({ tipo: 'cardio', prescriptionId: ej.prescriptionId, texto })} />
+        )}
+      </Superficie>
+    );
+  }
   return (
     <Superficie style={estilos.tarjeta}>
       <CabezaDelEjercicio ej={ej} prescripcion={prescripcion} token={token} sesionPerdida={sesionPerdida} />

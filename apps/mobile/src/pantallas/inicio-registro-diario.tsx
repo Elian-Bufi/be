@@ -428,7 +428,7 @@ export function EditorDelDato({
             </Pressable>
           </View>
           {error ? <Text style={estilos.error}>{error}</Text> : null}
-          <Boton texto={T.escribirlo} tipo="enlace" onPress={() => setConTeclado(true)} />
+          <Boton texto={T.escribirlo} tipo="secundario" onPress={() => setConTeclado(true)} />
         </View>
       ) : (
         <>
@@ -448,7 +448,7 @@ export function EditorDelDato({
             onSubmitEditing={alGuardar}
             error={error}
           />
-          {dato === 'sueno' && horas !== null ? <Boton texto={T.usarMasYMenos} tipo="enlace" onPress={() => setConTeclado(false)} /> : null}
+          {dato === 'sueno' && horas !== null ? <Boton texto={T.usarMasYMenos} tipo="secundario" onPress={() => setConTeclado(false)} /> : null}
         </>
       )}
       <View style={estilos.acciones}>

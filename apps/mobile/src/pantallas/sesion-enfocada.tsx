@@ -1018,7 +1018,7 @@ export function BloqueDeDescanso({
           <View style={estilos.pedidoDelPermiso}>
             <Text style={estilos.detalle}>{T.paraVibrarBloqueado}</Text>
             <Boton texto={T.permitirAvisos} onPress={onPermitir} />
-            <Boton texto={T.ahoraNo} tipo="enlace" onPress={onAhoraNo} />
+            <Boton texto={T.ahoraNo} tipo="secundario" onPress={onAhoraNo} />
           </View>
         ) : (
           <Text style={estilos.detalle}>{T.vibraSoloConLaAppAbierta}</Text>
@@ -1062,7 +1062,7 @@ export function BloqueDeDescanso({
         <View style={estilos.pedidoDelPermiso}>
           <Text style={estilos.detalle}>{T.paraVibrarBloqueado}</Text>
           <Boton texto={T.permitirAvisos} onPress={onPermitir} />
-          <Boton texto={T.ahoraNo} tipo="enlace" onPress={onAhoraNo} />
+          <Boton texto={T.ahoraNo} tipo="secundario" onPress={onAhoraNo} />
         </View>
       ) : null}
       {avisoDelPermiso === 'solo-con-la-app-abierta' ? <Text style={estilos.detalle}>{T.vibraSoloConLaAppAbierta}</Text> : null}

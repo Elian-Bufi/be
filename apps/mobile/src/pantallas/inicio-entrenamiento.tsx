@@ -373,11 +373,11 @@ function LaQueSigue({
         encabezado={conEleccion ? TP.elegidaPorVos : encabezadoDeLaQueSigue(sigue.motivo)}
         alLadoDelNombre={
           // 0.36 · B: «Otra sesión ›», chico, a la derecha del nombre de la sesión.
-          <Boton texto={TP.otraSesion} etiqueta={TP.otraSesionParaLeer(ocurrencias.length)} tipo="enlace" icono="derecha" iconoAlFinal onPress={() => setHoja(true)} />
+          <Boton texto={TP.otraSesion} etiqueta={TP.otraSesionParaLeer(ocurrencias.length)} tipo="secundario" icono="derecha" iconoAlFinal onPress={() => setHoja(true)} />
         }
       />
       {/* 0.36 · B: sin «En el orden que armó tu profesional.»; «Sigue en tu plan» ya lo dice arriba del nombre. */}
-      {conEleccion ? <Boton texto={TP.volverALaQueSigue} tipo="enlace" onPress={() => elegir(null)} /> : null}
+      {conEleccion ? <Boton texto={TP.volverALaQueSigue} tipo="secundario" onPress={() => elegir(null)} /> : null}
       <HojaDeLasSesiones
         visible={hoja}
         ocurrencias={ocurrencias}

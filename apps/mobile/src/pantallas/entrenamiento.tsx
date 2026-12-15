@@ -508,7 +508,7 @@ function HoyDeEntrenamiento({
           ) : null}
         </Desplegable>
       ) : null}
-      <Boton texto="Actualizar" tipo="enlace" onPress={recargarTodo} />
+      <Boton texto="Actualizar" tipo="secundario" onPress={recargarTodo} />
     </View>
   );
 }
@@ -2407,11 +2407,11 @@ export function PantallaDeSesion({
       />
       <ErroresDeLaFila errores={errores} notacion={notacion} nombreDe={(setIndex) => nombreDeLaFila({ setIndex, numero: numeroDeLaFila(setIndex) })} />
       <View style={estilos.accionesDeLaTabla}>
-        {hayParaEscribir ? <Boton texto={t.cambiarUnidad(unidad === 'kg' ? 'lb' : 'kg')} tipo="enlace" onPress={() => entrenamientoLocal.fijarUnidad(draftId, p.prescriptionId, unidad === 'kg' ? 'lb' : 'kg')} /> : null}
+        {hayParaEscribir ? <Boton texto={t.cambiarUnidad(unidad === 'kg' ? 'lb' : 'kg')} tipo="secundario" onPress={() => entrenamientoLocal.fijarUnidad(draftId, p.prescriptionId, unidad === 'kg' ? 'lb' : 'kg')} /> : null}
         {sePuedeAgregar ? (
           <Boton
             texto={t.agregarUnaSerie}
-            tipo="enlace"
+            tipo="secundario"
             onPress={() => {
               const nueva = Math.max(...filas.map((f) => f.setIndex)) + 1;
               entrenamientoLocal.fijarFilasDeMas(draftId, p.prescriptionId, (local.filasDeMas[p.prescriptionId] ?? 0) + 1);

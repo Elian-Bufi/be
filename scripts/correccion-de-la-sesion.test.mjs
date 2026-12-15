@@ -413,3 +413,67 @@ test('ED-70 · origenesAlReescribir: nunca le pasa a un valor el origen de otro'
   // Nada cambió de valor y nada tenía origen: no viaja el campo.
   assert.equal(c.origenesAlReescribir(nueva({}), antes), undefined);
 });
+
+// ─── DL-199 · El cardio en la corrección (pedido del 15/12) ───────────────────────────────────────
+
+test('cardio · se corrige con lo que se registró (cuánto duró o cómo fue), nunca con carga, repeticiones ni RIR', async () => {
+  const caminata = {
+    ...prescripcion('caminata', 3, 'Caminata', [{ setIndex: 1, note: null, target: { repetitions: null, rir: null, suggestedLoad: null, restSeconds: null }, targetOrigin: { rir: 'NONE', suggestedLoad: 'NONE', restSeconds: 'NONE' } }]),
+    professionalParameters: [{ label: 'Duración', value: 15, unit: 'min' }, { label: 'Intensidad', value: 'Zona 2', unit: null }],
+  };
+  const sesion = SesionConObjetivosSchema.parse({ ...SESION, prescriptions: [...SESION.prescriptions, caminata] });
+  const nombre = (id) => sesion.prescriptions.find((p) => p.prescriptionId === id)?.exerciseName ?? 'Ejercicio';
+  const conCardio = (cardio) => ({ ...ORIGINAL, exercises: [...ORIGINAL.exercises, { ...ejercicio('caminata', 'Caminata', null), ...cardio }] });
+  const ejecucion = (original) => ({ original, corrections: [], effectiveView: { kind: 'ORIGINAL' } });
+  const delCardio = (e) => e.ejercicios.find((x) => x.prescriptionId === 'caminata');
+
+  // 1. Registrada con el cronómetro: la serie con su duración. La corrección muestra «15:00» y ninguna fila de series.
+  const conDuracion = conCardio({ sets: [{ setIndex: 1, load: null, completedRepetitions: null, rir: null, perceivedExertion: null, recordedAs: 'TYPED', durationSeconds: 900 }] });
+  const e1 = c.estadoInicial(ejecucion(conDuracion), sesion);
+  const cardio1 = delCardio(e1);
+  assert.deepEqual(cardio1.filas, []);
+  assert.deepEqual([cardio1.cardio.forma, cardio1.cardio.texto, cardio1.cardio.indicado], ['duracion', '15:00', '15 min · zona 2']);
+  assert.equal(c.estadoDelEjercicio(cardio1), 'Registrado: 15:00');
+  // Sin tocar nada, no cambia nada.
+  assert.deepEqual(c.cambiosDelEstado(e1, conDuracion, nombre), []);
+  // Escribir otra duración: viaja solo la duración, sin carga, repeticiones ni RIR.
+  const e1b = conMotivo(c.corregir(e1, { tipo: 'cardio', prescriptionId: 'caminata', texto: '20:30' }));
+  const pedido = c.pedidoDeCorreccion(e1b, conDuracion);
+  assert.equal(pedido.ok, true, pedido.mensaje);
+  assert.deepEqual(pedido.correction.exercises.find((x) => x.prescriptionId === 'caminata').sets, [{ setIndex: 1, load: null, completedRepetitions: null, rir: null, perceivedExertion: null, recordedAs: 'TYPED', durationSeconds: 1230 }]);
+  assert.deepEqual(c.cambiosDelEstado(e1b, conDuracion, nombre), ['Cambia la serie 1 de Caminata: 15:00 → 20:30']);
+  assert.deepEqual(pasaElContrato(pedido), []);
+  // Vaciarla no la borra en silencio; una duración ilegible tampoco pasa.
+  const vaciada = c.construirCorreccion(c.corregir(e1, { tipo: 'cardio', prescriptionId: 'caminata', texto: '' }));
+  assert.deepEqual([vaciada.ok, vaciada.errores.get(c.claveDeFila('caminata', 1))], [false, { fila: c.TEXTOS_DE_LA_CORRECCION.cardioVaciado }]);
+  assert.equal(c.construirCorreccion(c.corregir(e1, { tipo: 'cardio', prescriptionId: 'caminata', texto: '15 min' })).ok, false);
+
+  // 2. Registrada contándola («15 minutos de caminata»): se corrige ese texto, como lo muestra el registro original.
+  const conResumen = conCardio({ executionSummary: { description: '15 minutos de caminata' } });
+  const e2 = c.estadoInicial(ejecucion(conResumen), sesion);
+  const cardio2 = delCardio(e2);
+  assert.deepEqual(cardio2.filas, []);
+  assert.deepEqual([cardio2.cardio.forma, cardio2.cardio.texto], ['resumen', '15 minutos de caminata']);
+  assert.equal(c.estadoDelEjercicio(cardio2), c.TEXTOS_DE_LA_CORRECCION.conResumen);
+  // Sin tocar nada, el cardio no se pierde: la corrección es igual a lo que rige.
+  assert.equal(c.canonico(c.construirCorreccion(e2).correction), c.canonico(c.registroComoEntrada(conResumen)));
+  const e2b = conMotivo(c.corregir(e2, { tipo: 'cardio', prescriptionId: 'caminata', texto: '20 minutos de caminata' }));
+  const pedido2 = c.pedidoDeCorreccion(e2b, conResumen);
+  assert.equal(pedido2.ok, true, pedido2.mensaje);
+  assert.deepEqual(pedido2.correction.exercises.find((x) => x.prescriptionId === 'caminata').executionSummary, { description: '20 minutos de caminata' });
+  assert.deepEqual(c.cambiosDelEstado(e2b, conResumen, nombre), ['Caminata: cambia el resumen']);
+
+  // 3. Planificada y sin registrar: aparece con el campo vacío; vacío no viaja, y con una duración se suma.
+  const e3 = c.estadoInicial(EJECUCION, sesion);
+  const cardio3 = delCardio(e3);
+  assert.deepEqual([cardio3.estaba, cardio3.filas, cardio3.cardio.texto], [false, [], '']);
+  assert.equal(c.estadoDelEjercicio(cardio3), 'Sin registrar');
+  assert.equal(c.construirCorreccion(e3).correction.exercises.some((x) => x.prescriptionId === 'caminata'), false);
+  const sumada = c.construirCorreccion(c.corregir(e3, { tipo: 'cardio', prescriptionId: 'caminata', texto: '32:10' }));
+  assert.deepEqual(sumada.correction.exercises.at(-1).sets[0].durationSeconds, 1930);
+
+  // La pantalla no dibuja la tabla de series para un cardio: va «Indicado» y el campo de lo suyo.
+  const { readFileSync } = await import('node:fs');
+  const pantalla = readFileSync(new URL('../apps/mobile/src/pantallas/correccion-de-entrenamiento.tsx', import.meta.url), 'utf8');
+  assert.match(pantalla, /if \(ej\.cardio\) \{[\s\S]*?T\.duracionDelCardio[\s\S]*?return \(\s*<Superficie/);
+});

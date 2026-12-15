@@ -92,18 +92,8 @@ export function PieDePregunta({ etiqueta, paraQue, quitar }: Pick<CabeceraDePreg
             <Text style={estilos.textoDelPie}>{COPY_FORMULARIOS_V2.paraQueBoton}</Text>
           </Pressable>
         ) : null}
-        {quitar ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={COPY_FORMULARIOS_V2.quitarRespuestaDe(etiqueta)}
-            onPress={quitar}
-            hitSlop={8}
-            style={({ pressed }) => [estilos.botonDelPie, pressed && ui.presionado]}
-          >
-            <Icono nombre="cerrar" tamano={18} tono="acento" />
-            <Text style={estilos.textoDelPie}>{COPY_FORMULARIOS_V2.quitarRespuesta}</Text>
-          </Pressable>
-        ) : null}
+        {/* Quitar la respuesta es una acción: va como botón (regla del 14/12). «¿Para qué?» solo abre un texto. */}
+        {quitar ? <Boton texto={COPY_FORMULARIOS_V2.quitarRespuesta} etiqueta={COPY_FORMULARIOS_V2.quitarRespuestaDe(etiqueta)} tipo="secundario" icono="cerrar" onPress={quitar} /> : null}
       </View>
       {abierto && paraQue ? <Text style={[ui.tenue, estilos.paraQue]}>{paraQue}</Text> : null}
     </View>
@@ -406,7 +396,7 @@ export function ListaQueSeRepite({
               errorDelGrupo={i === 0 && j === 0 ? cabecera.error : null}
             />
           ))}
-          <Boton texto={COPY_FORMULARIOS_V2.quitarRenglon(item)} etiqueta={`${COPY_FORMULARIOS_V2.quitarRenglon(item)} ${i + 1}`} tipo="enlace" icono="cerrar" onPress={() => onQuitar(r.id)} />
+          <Boton texto={COPY_FORMULARIOS_V2.quitarRenglon(item)} etiqueta={`${COPY_FORMULARIOS_V2.quitarRenglon(item)} ${i + 1}`} tipo="secundario" icono="cerrar" onPress={() => onQuitar(r.id)} />
         </Tarjeta>
       ))}
       pie={
@@ -526,7 +516,7 @@ export function CampoDeAlimentos({
               <View key={a.nombre} style={estilos.alimento}>
                 <View style={estilos.filaDeAlimento}>
                   <Text style={estilos.nombreDeAlimento}>{a.nombre}</Text>
-                  <Boton texto={T.quitar} etiqueta={`${T.quitar} ${a.nombre}`} tipo="enlace" icono="cerrar" onPress={() => onQuitar(a.nombre)} />
+                  <Boton texto={T.quitar} etiqueta={`${T.quitar} ${a.nombre}`} tipo="secundario" icono="cerrar" onPress={() => onQuitar(a.nombre)} />
                 </View>
                 {campo.reasons.length ? <ChipsExcluyentes etiqueta={`${COPY_FORMULARIOS_V2.motivo}: ${a.nombre}`} prefijo={a.nombre} opciones={campo.reasons} valor={a.motivo} onCambio={(m) => onMotivo(a.nombre, m)} /> : null}
               </View>

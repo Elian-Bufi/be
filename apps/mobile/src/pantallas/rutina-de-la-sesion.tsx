@@ -102,7 +102,7 @@ export function RutinaDeLaSesion({
             {!puedeCambiar && motivoParaNoCambiar ? <Parrafo tenue>{motivoParaNoCambiar}</Parrafo> : null}
             <View style={estilos.pie}>
               <Boton texto={t.finalizar} tipo="secundario" onPress={onFinalizar} />
-              <Boton texto={t.volverALaSesion} tipo="enlace" onPress={onCerrar} />
+              <Boton texto={t.volverALaSesion} tipo="secundario" onPress={onCerrar} />
             </View>
           </ScrollView>
         </View>

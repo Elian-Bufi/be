@@ -411,7 +411,7 @@ export function PantallaDeRegistroRapido({
           deshabilitado={ocupado}
         />
       ) : null}
-      <Boton texto={T.pasoAnterior} tipo="enlace" onPress={() => irAPaso(pasoAnterior(ctx, r, paso), r)} deshabilitado={ocupado} />
+      <Boton texto={T.pasoAnterior} tipo="secundario" onPress={() => irAPaso(pasoAnterior(ctx, r, paso), r)} deshabilitado={ocupado} />
     </>
   );
 
@@ -532,7 +532,7 @@ export function PantallaDeRegistroRapido({
           <Boton texto={T.volverAlFinal} onPress={() => volverAlFinal(p)} />
           <Boton
             texto={T.dejarComoElPlan}
-            tipo="enlace"
+            tipo="secundario"
             icono="deshacer"
             onPress={() => {
               cambiar(dejarComoElPlan(ctx, r, p.prescriptionId));
@@ -567,7 +567,7 @@ export function PantallaDeRegistroRapido({
                 {estado === 'sin-series' ? null : (
                   <Boton
                     texto={anotar ? T.anotar : T.cambiar}
-                    tipo="enlace"
+                    tipo="secundario"
                     etiqueta={anotar ? T.anotarEjercicio(p.exerciseName) : T.cambiarEjercicio(p.exerciseName)}
                     onPress={() => abrirCambio(p.prescriptionId)}
                   />

@@ -13,7 +13,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { api } from '../api';
 import { Cargando, ErrorConReintento, EstadoDeCarga, VerMas } from '../estados';
-import { dia, fecha } from '../formato';
+import { dia } from '../formato';
 import { Icono } from '../icono';
 import { useListaPaginada } from '../lista';
 import { InformeDeLaRevision } from '../informe-de-la-revision';
@@ -21,7 +21,7 @@ import { pantallasDelRecap } from '../informe-en-la-app';
 import { useSesionPerdida, type Ir, type Salida } from '../navegacion';
 import { RELLENO_DE_LA_TARJETA } from '../receta-de-vidrio';
 import { RecapDelInforme } from '../recap-del-informe';
-import { cambiaElPlan, tarjetaDeRevision } from '../revision-en-tarjeta';
+import { cambiaElPlan, tarjetaDeRevision, tituloDeLaRevision } from '../revision-en-tarjeta';
 import { Aviso, Dato, Insignia, Parrafo, Seccion, SuperficieTocable, Titulo, estilosPorTema } from '../ui';
 
 export type AreaDeRevision = 'NUTRICION' | 'ENTRENAMIENTO';
@@ -156,7 +156,8 @@ export function PantallaDeRevision({ token, area, id, salir }: { token: string; 
   const r = estado.r;
   return (
     <>
-      <Titulo>{COPY_REVISIONES_PROPIAS.revisionDel(fecha(r.recordedAt))}</Titulo>
+      {/* Pedido del 15/12: el mismo título que la tarjeta, con la fecha y sin la hora. */}
+      <Titulo>{tituloDeLaRevision(r.recordedAt)}</Titulo>
       <Dato etiqueta="Área" valor={textoDelArea(area)} />
       <Dato etiqueta="Profesional" valor={r.author.displayName} />
       <Dato etiqueta="Período revisado" valor={`${dia(`${r.period.start}T12:00:00Z`)} al ${dia(`${r.period.end}T12:00:00Z`)}`} />

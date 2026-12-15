@@ -2,8 +2,9 @@
  * «Tus revisiones» en tarjetas que se distinguen (crítica de Elián del 15/12, con Carolina R. en test): antes eran cinco
  * tarjetas casi iguales, con la fecha y la hora, «Mantener · Lic. Julieta Arce» y «Se aplicó el…», que con Mantener sonaba
  * raro porque no se aplicó nada. Ahora cada una dice de un vistazo qué pasó, como una lista de una app líder:
- * - la fecha, sin la hora (la hora va en el detalle);
- * - el resultado como marca, con lo que significa en pocas palabras: «Mantener · tu plan siguió igual»;
+ * - la fecha, sin la hora, con el mismo título que el detalle (`tituloDeLaRevision`);
+ * - el resultado como marca, con lo que significa en pocas palabras: «Mantener · tu plan sigue igual», la misma frase
+ *   que dice el detalle («Tu plan sigue igual.»);
  * - el período que miró tu profesional: «Miró del 17 oct al 11 nov»;
  * - la primera oración de «Qué observó», que la tarjeta corta en dos renglones;
  * - quién la registró, chico, y «Con informe» si la revisión trae su informe;
@@ -29,7 +30,7 @@ export interface TarjetaDeRevision {
   readonly titulo: string;
   /** El nombre del resultado, para la marca: «Mantener». */
   readonly resultado: string;
-  /** Lo que significa para el plan, en pocas palabras: «tu plan siguió igual». */
+  /** Lo que significa para el plan, en pocas palabras: «tu plan sigue igual». */
   readonly enPocasPalabras: string;
   /** «Miró del 18 oct al 12 nov». */
   readonly periodo: string;
@@ -63,9 +64,12 @@ export function primeraOracion(texto: string): string {
   return limpio;
 }
 
+/** «Revisión del 13 nov», sin la hora: el título de la tarjeta y el del detalle, que dicen lo mismo (pedido del 15/12). */
+export const tituloDeLaRevision = (registradaEl: string, zona?: string): string => COPY_REVISIONES_PROPIAS.revisionDel(dia(registradaEl, zona));
+
 /** La tarjeta de una revisión. `zona`, para las pruebas; en la app, la del teléfono. */
 export function tarjetaDeRevision(r: RevisionParaLaTarjeta, zona?: string): TarjetaDeRevision {
-  const titulo = COPY_REVISIONES_PROPIAS.revisionDel(dia(r.recordedAt, zona));
+  const titulo = tituloDeLaRevision(r.recordedAt, zona);
   const resultado = ETIQUETA_DE_RESULTADO[r.result];
   const enPocasPalabras = COPY_REVISIONES_PROPIAS.enPocasPalabras[r.result];
   const periodo = COPY_REVISIONES_PROPIAS.periodoMirado(fechaCivil(r.period.start), fechaCivil(r.period.end));

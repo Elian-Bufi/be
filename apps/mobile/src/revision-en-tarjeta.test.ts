@@ -1,7 +1,14 @@
 import { beforeAll, describe, expect, test } from '@jest/globals';
 import { COPY_REVISIONES_PROPIAS } from '@be/domain';
 import { fijarDiaDeReferencia } from './formato';
-import { cambiaElPlan, primeraOracion, tarjetaDeRevision, type RevisionParaLaTarjeta } from './revision-en-tarjeta';
+import { cambiaElPlan, primeraOracion, tarjetaDeRevision, tituloDeLaRevision, type RevisionParaLaTarjeta } from './revision-en-tarjeta';
+
+// Como en `rutina-en-la-sesion.test.ts`: la app no tiene los tipos de Node, y la prueba lee la pantalla.
+declare const require: (modulo: string) => { readFileSync(ruta: string, codificacion: string): string; join(...partes: string[]): string };
+declare const __dirname: string;
+const { readFileSync } = require('fs');
+const { join } = require('path');
+const fuente = (ruta: string): string => readFileSync(join(__dirname, ruta), 'utf8');
 
 /** Crítica de Elián del 15/12 (Carolina R., en test): las tarjetas de «Tus revisiones» dicen de un vistazo qué pasó. */
 const ZONA = 'America/Argentina/Buenos_Aires';
@@ -25,7 +32,7 @@ describe('la tarjeta de una revisión', () => {
     expect(t.titulo).toBe('Revisión del 12 nov');
     expect(t.titulo).not.toMatch(/\d{2}:\d{2}/);
     expect(t.resultado).toBe('Mantener');
-    expect(t.enPocasPalabras).toBe('tu plan siguió igual');
+    expect(t.enPocasPalabras).toBe('tu plan sigue igual');
     expect(t.periodo).toBe('Miró del 17 oct al 11 nov');
     expect(t.profesional).toBe('Lic. Julieta Arce');
   });
@@ -67,8 +74,18 @@ describe('la tarjeta de una revisión', () => {
 
   test('el lector dice todo en orden y termina en qué hace tocarla', () => {
     expect(tarjetaDeRevision(revision(), ZONA).paraLeer).toBe(
-      'Revisión del 12 nov. Mantener: tu plan siguió igual. Miró del 17 oct al 11 nov. Hizo 11 de las 11 sesiones indicadas. Lic. Julieta Arce. Ver la revisión completa',
+      'Revisión del 12 nov. Mantener: tu plan sigue igual. Miró del 17 oct al 11 nov. Hizo 11 de las 11 sesiones indicadas. Lic. Julieta Arce. Ver la revisión completa',
     );
+  });
+
+  test('la tarjeta y el detalle dicen lo mismo: el título sin la hora y el resultado con la misma frase', () => {
+    // El detalle usa `tituloDeLaRevision`, como la tarjeta: «Revisión del 12 nov», sin «· 18:25».
+    expect(tituloDeLaRevision('2026-11-12T21:25:00Z', ZONA)).toBe(tarjetaDeRevision(revision(), ZONA).titulo);
+    expect(fuente('pantallas/revisiones.tsx')).toContain('<Titulo>{tituloDeLaRevision(r.recordedAt)}</Titulo>');
+    // «Mantener · tu plan sigue igual» en la tarjeta; «Tu plan sigue igual.» en el detalle.
+    expect(COPY_REVISIONES_PROPIAS.queSignifica.MAINTAIN).toBe('Tu plan sigue igual.');
+    const resultados = Object.keys(COPY_REVISIONES_PROPIAS.enPocasPalabras) as (keyof typeof COPY_REVISIONES_PROPIAS.enPocasPalabras)[];
+    for (const r of resultados) expect(COPY_REVISIONES_PROPIAS.queSignifica[r].toLocaleLowerCase('es-AR')).toContain(COPY_REVISIONES_PROPIAS.enPocasPalabras[r]);
   });
 
   test('ubica, no califica: sin «cumplimiento», «adherencia» ni «volumen»', () => {

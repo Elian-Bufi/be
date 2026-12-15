@@ -48,7 +48,7 @@ function TarjetaDeCompletarTusDatos({ token, identidadId, sesionPerdida, ir }: {
       <Text style={[estilos.texto, estilos.tenue]}>{C.tarjeta.cuerpo}</Text>
       <View style={estilos.botones}>
         <Boton texto={C.tarjeta.completar} tipo="secundario" icono="derecha" iconoAlFinal onPress={() => ir({ nombre: 'cuenta', seccion: 'datos' })} />
-        <Boton texto={C.tarjeta.ahoraNo} tipo="enlace" onPress={() => void marcaDeCompletarTusDatos.marcar(identidadId)} />
+        <Boton texto={C.tarjeta.ahoraNo} tipo="secundario" onPress={() => void marcaDeCompletarTusDatos.marcar(identidadId)} />
       </View>
     </Superficie>
   );
