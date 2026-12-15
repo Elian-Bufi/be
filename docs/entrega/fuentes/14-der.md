@@ -111,7 +111,7 @@ Una línea que sale de una tabla y vuelve a ella es una cadena: cada fila apunta
 
 Un objetivo o una receta no se editan, y un plan tampoco una vez activado: se agrega una versión nueva que apunta a la anterior, y la tabla madre apunta a la vigente. Lo registrado por la persona tampoco se pisa: corregirlo agrega una corrección encadenada; deshacerlo, una anulación. La base lo hace cumplir: la mayoría de las tablas con historia tiene un disparador de solo agregar, `be_solo_agregar`, que rechaza modificar o borrar una fila.
 
-El para qué es leer a la persona en el tiempo. Como cada registro apunta a la versión del plan que estaba vigente, una revisión puede comparar lo indicado con lo que pasó en cada período, y los gráficos pueden poner de fondo qué plan regía en cada tramo. Ver cómo cada cambio del plan fue afectando a la persona depende de que nada se haya pisado.
+El para qué es leer a la persona en el tiempo. Como cada registro apunta a la versión del plan que estaba vigente, una revisión puede comparar lo indicado con lo que pasó en cada período, y los gráficos pueden poner de fondo qué plan regía en cada tramo. Ver qué pasó después de cada cambio del plan depende de que nada se haya pisado.
 
 ![Figura 3: Los dos patrones que se repiten en todos los módulos: la cadena de versiones (arriba) y la corrección que se suma (abajo). Ejemplo con las tablas de Nutrición](pendiente)
 

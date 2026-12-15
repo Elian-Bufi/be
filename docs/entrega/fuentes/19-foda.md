@@ -85,7 +85,7 @@ El FODA no mira una lista de pantallas sino un circuito. Lo que BE hace bien o m
 > - 03 Acta · 09 Manual del profesional
 > - F2
 > - Cada cambio de plan, unido a lo que pasó
-> - Un plan activado queda como versión, lo registrado va aparte y corregir no borra: se ve cómo cada cambio fue afectando a la persona. Lo garantiza la base de datos, no solo la aplicación.
+> - Un plan activado queda como versión, lo registrado va aparte y corregir no borra: se ve qué pasó después de cada cambio. Lo garantiza la base de datos, no solo la aplicación.
 > - 14 DER · 15 Diagrama de clases
 > - F3
 > - Comparativas para encontrar patrones
@@ -187,8 +187,8 @@ D1 se resuelve en semanas con el piloto y ordena todo lo demás: es el primer pa
 | --- | --- | --- |
 | O1 | Profesionales con el trabajo repartido | En el censo de nutrición de 2023 el lugar más mencionado fue el consultorio particular y más de la mitad tenía más de un empleo. Quien atiende en varios lugares necesita tener el seguimiento en uno solo. |
 | O2 | Demanda de acompañamiento sostenido | Dos de cada tres personas adultas tienen exceso de peso y más de cuatro de cada diez hacen poca actividad física. No mide disposición a pagar, pero sí el tamaño del problema de fondo. |
-| O3 | La competencia cobra en dólares | Las plataformas internacionales cobran entre USD 49 y USD 69 por mes para 20 personas; la local relevada cobra ARS 15.000, pero se centra en el consultorio de nutrición. Hay lugar para un precio en pesos con tres áreas. |
-| O4 | Duplas que hoy se coordinan por mensajería | Una nutricionista y un entrenador que acompañan a la misma persona no tienen dónde ver juntos su historia, con el permiso de ella. En los nueve productos relevados, el acceso lo decide el profesional o quien administra la cuenta. |
+| O3 | La competencia cobra en dólares | Las plataformas internacionales cobran entre USD 49 y USD 69 por mes para 20 personas; la local relevada cobra ARS 15.000, pero se centra en el consultorio de nutrición. Hay lugar para un producto de tres áreas que se cobra en pesos, sin depender del dólar; el precio en pesos, solo, no alcanza como diferencia (22, Tabla 2). |
+| O4 | Duplas que hoy se coordinan por mensajería | Una nutricionista y un entrenador que acompañan a la misma persona no tienen dónde ver juntos su historia, con el permiso de ella. En los nueve productos relevados, el acceso lo decide el profesional o quien administra la cuenta. Sin dato propio: lo confirma el piloto (20, Tabla 2). |
 | O5 | La ley pide consentimiento para datos de salud | La Ley 25.326 considera sensibles los datos de salud y exige consentimiento libre, expreso e informado. BE ya pide el consentimiento por área y lo registra. |
 
 > **Lo que estos datos no dicen.** El censo no cubre todo el país y la participación fue voluntaria. La encuesta de factores de riesgo mide el problema, no si alguien pagaría por acompañamiento. Por eso O1 y O2 orientan el piloto y no un pronóstico de ventas.

@@ -185,6 +185,10 @@ La conclusión es que la infraestructura no es una barrera. La clave es cuántos
 > - **Cuidar los datos**Permisos, copias y la revisión legal.
 > - **Diseñar**Decidir qué entra en BE y qué queda afuera.
 
+## 3.3 Si el responsable del proyecto no está
+
+Hoy todo está en una persona: el código, las cuentas y la clave de firma de la app. El repositorio tiene un solo administrador, las cuentas de Render y de Google Play son del responsable del proyecto, y la clave de firma nunca sale de su computadora. Si no puede trabajar, nadie más puede desplegar un arreglo ni publicar una versión nueva de la app. Lo que permite que otra persona tome BE es que está documentado de punta a punta: requisitos, casos de uso, diagramas, decisiones registradas y pruebas que corren solas. Antes del primer dato real se suman tres cosas (be-como-empresa-legal, 6.8 y 13): el respaldo cifrado de la clave de firma en dos lugares, con su contraseña en un gestor; una persona de confianza con acceso de emergencia a Render, al repositorio y a ese respaldo, y una restauración de la copia de la base, ensayada (Tabla 1).
+
 # 4. Viabilidad legal
 
 *BE trata datos de salud, que la Ley 25.326 considera sensibles. Lo que ya resuelve el producto y lo que se completa con asesoramiento legal.*

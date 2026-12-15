@@ -20,7 +20,7 @@
 
 Una persona puede tener acompañamiento en su alimentación, en su entrenamiento y en su composición corporal. En BE, cada área conserva sus evaluaciones, objetivos, planes, registros y revisiones dentro de una misma historia, ordenada en el tiempo. El profesional trabaja con todo el detalle de su especialidad y con el contexto de las otras áreas que la persona decide compartirle.
 
-El profesional indica un plan; la persona registra desde su teléfono lo que realmente hizo; BE guarda las dos cosas por separado. Cuando el plan cambia, la versión anterior queda unida a lo que se registró mientras estuvo vigente. Así se puede comparar un período con el siguiente, ver cómo cada ajuste fue afectando a la persona y fundamentar la próxima decisión, sin reconstruir la historia desde mensajes y planillas sueltas.
+El profesional indica un plan; la persona registra desde su teléfono lo que realmente hizo; BE guarda las dos cosas por separado. Cuando el plan cambia, la versión anterior queda unida a lo que se registró mientras estuvo vigente. Así se puede comparar un período con el siguiente, ver qué pasó después de cada ajuste y fundamentar la próxima decisión, sin reconstruir la historia desde mensajes y planillas sueltas.
 
 Los gráficos ponen esa historia sobre un mismo eje del tiempo: lo de cada área, alineado o superpuesto, para encontrar patrones entre la alimentación, el entrenamiento y el cuerpo. Y si la persona cambia de profesional, su historia sigue con ella: con su autorización, el profesional nuevo ve lo que pasó antes y en qué contexto, y no empieza de cero.
 
@@ -30,13 +30,13 @@ La persona ve lo que tiene para hoy, registra y sigue su evolución desde la app
 
 - **02 · Un sistema, no tres planillas.** Nutrición, Entrenamiento y Antropometría sobre la misma persona y el mismo eje del tiempo: el cuerpo se entiende como un sistema.
 
-- **03 · Cada cambio, con su porqué.** Qué planes tuvo, cómo los hizo y qué se cambió en cada ajuste: se ve cómo cada decisión fue afectando a la persona.
+- **03 · Cada cambio, con su porqué.** Qué planes tuvo, cómo los hizo y qué se cambió en cada ajuste: se ve qué pasó después de cada decisión.
 
 - **04 · Comparar para ver patrones.** Gráficos de distintas áreas, alineados o superpuestos, para formular hipótesis con datos y no con recuerdos.
 
 - **05 · No empezar de cero.** Si la persona cambia de profesional, su historia sigue con ella, y el nuevo la ve si ella lo autoriza.
 
-- **06 · Más datos, mejores decisiones.** Cuanto más se usa, más contexto tiene el profesional: la información se acumula y se puede interpretar.
+- **06 · Más historia, más contexto.** Cuanto más se usa, más contexto tiene el profesional: la información se acumula y se puede interpretar.
 
 *Figura 1: Lo que BE le aporta al profesional y a la persona.*
 
@@ -70,7 +70,7 @@ Cuando una profesional de Nutrición abre la ficha de una persona, ve su área c
 
 ## 1.3 Cada cambio, con su porqué
 
-Un plan activado no se modifica: el siguiente es otra versión, y la anterior queda unida a lo que la persona registró mientras estuvo vigente. Lo que importa es lo que eso permite: saber qué planes tuvo la persona y cómo los hizo, comparar un período con el siguiente, ver cómo cada modificación del plan fue afectando a la persona y entender por qué se tomó cada decisión. Cuando alguien corrige un dato, la corrección se agrega y cita al original, así que siempre se puede reconstruir qué se sabía en cada momento.
+Un plan activado no se modifica: el siguiente es otra versión, y la anterior queda unida a lo que la persona registró mientras estuvo vigente. Lo que importa es lo que eso permite: saber qué planes tuvo la persona y cómo los hizo, comparar un período con el siguiente, ver qué pasó después de cada modificación del plan y entender por qué se tomó cada decisión. Cuando alguien corrige un dato, la corrección se agrega y cita al original, así que siempre se puede reconstruir qué se sabía en cada momento.
 
 ![Figura 4: Dos períodos de un mismo plan, la revisión que los separa y la comparativa. Esquema ilustrativo, con datos inventados](pendiente)
 
@@ -87,7 +87,7 @@ Cada cruce entre áreas dice «Coinciden en el tiempo; esto no prueba que una co
 
 ## 1.5 No empezar de cero
 
-La cuenta y la historia son de la persona. Cuando termina un acompañamiento, ese profesional deja de ver sus datos, pero la historia no se pierde: la persona la sigue viendo y la puede descargar. Cuando empieza con un profesional nuevo de la misma área, puede autorizarlo a ver su historia anterior: los planes que tuvo, lo que registró, sus tomas y las decisiones de cada revisión, en solo lectura y marcadas como de otro profesional. Las notas privadas del profesional anterior no se comparten, y la autorización se puede retirar en cualquier momento. El profesional nuevo ve qué le funcionó a la persona y en qué contexto, y decide con más información.
+La cuenta y la historia son de la persona. Cuando termina un acompañamiento, ese profesional deja de ver sus datos, pero la historia no se pierde: la persona la sigue viendo y la puede descargar. Cuando empieza con un profesional nuevo de la misma área, puede autorizarlo a ver su historia anterior: los planes que tuvo, lo que registró, sus tomas y las decisiones de cada revisión, en solo lectura y marcadas como de otro profesional. Las notas privadas del profesional anterior no se comparten, y la autorización se puede retirar en cualquier momento. El profesional nuevo ve qué se probó antes con la persona, qué pasó y en qué contexto, y decide con más información.
 
 ![Figura 5: Cuando la persona cambia de profesional, su historia sigue con ella](pendiente)
 
@@ -186,6 +186,8 @@ BE sirve tanto para un acompañamiento presencial como en línea: la consulta se
 
 **Cómo se reconoce.** Un profesional prepara la consulta de una persona sin salir de su ficha: ve qué se indicó, qué registró la persona y qué cambió desde la última revisión, y deja la decisión escrita. BE mide además, de forma reproducible, la tasa de ciclos de seguimiento que se cierran en 30 días (TVCC-30): cuántas veces un plan activado llega a su revisión.
 
+**Cómo se mide en el piloto.** La TVCC-30 frente a una línea de base, tomada con los profesionales del piloto antes de empezar con BE, y el tiempo que lleva preparar una consulta. Sobre los datos sintéticos de la demostración su valor no dice nada; por eso la meta se fija con esa línea de base.
+
 # 5. Alcance
 
 *Lo que BE hace, en cada canal.*
@@ -230,7 +232,7 @@ BE tiene tres roles y dos canales. La persona usa la app para Android. El profes
 | Diagnostica ni califica | Muestra qué se indicó, qué pasó y la diferencia, en las unidades de cada cosa, sin calificaciones ni juicios |
 | Decide por el profesional | Los métodos de cálculo los elige el profesional, y una revisión siempre es una decisión suya, con fundamento |
 | Afirma causas | Los cruces entre áreas muestran coincidencias en el tiempo, con la frase que lo dice y lo que también cambió |
-| Reemplaza la historia clínica | No trata diagnósticos, análisis clínicos ni medicación |
+| Reemplaza la historia clínica | No trata diagnósticos ni análisis clínicos. No indica ni ajusta medicación; si la persona la declara en un formulario, el profesional la ve como contexto |
 | Comparte sin permiso | Cada área se autoriza por separado, y un área sin permiso no aparece |
 | Usa inteligencia artificial sobre datos de salud | Ningún dato ni foto de una persona pasa por un modelo |
 | Es un mercado de profesionales ni un chat | Es una herramienta de trabajo: las notas quedan registradas en la historia, no se pierden en una conversación |
@@ -346,6 +348,8 @@ BE no es el único producto que integra áreas ni el único que cuida los datos.
 | Responsabilidades | Todas: el análisis y la especificación, el diseño de la experiencia, la arquitectura, el desarrollo de la API, el website y la app, las pruebas, el despliegue y la documentación |
 | Experiencia en la temática | Trabaja como coach: acompaña a personas en nutrición y entrenamiento, de forma presencial y en línea. Conoce de primera mano cómo se arma un plan, cómo se sigue y dónde se pierde la información |
 | Formación técnica | Bases de datos relacionales, diseño orientado a objetos y desarrollo web, de la carrera; además, TypeScript, NestJS, Next.js, React Native y Expo, Prisma y PostgreSQL avanzado, integración continua, despliegue en la nube y publicación de una app de Android |
+
+**De dónde salen los requisitos.** De tres fuentes: la experiencia de acompañar como coach a personas en nutrición y entrenamiento; los métodos y protocolos publicados de cada área, que cada cálculo cita y entre los que el profesional elige, y los perfiles de diseño del mapa de empatía (20) y del buyer persona (21), escritos como hipótesis que confirma el piloto. Antes de especificar no hubo entrevistas formales con profesionales: son el primer paso del piloto (19, plan de acción).
 
 El desarrollo se apoyó en asistentes de inteligencia artificial para programar, probar y documentar, siempre con dirección y revisión propias.
 

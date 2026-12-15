@@ -18,7 +18,7 @@
 
 *Qué se prueba de BE, cómo y con qué resultado.*
 
-Un caso de prueba dice qué hay que comprobar de BE, con qué datos, en qué pasos y qué resultado se espera. Este documento reúne los casos de prueba del sistema, cada uno apoyado en sus casos de uso (entregable 10) y en sus requisitos (entregables 12 y 13), y para cada uno nombra **la prueba automática que lo ejercita** y **el resultado que dio**.
+Un caso de prueba dice qué hay que comprobar de BE, con qué datos, en qué pasos y qué resultado se espera. Este documento reúne los casos de prueba del sistema, cada uno apoyado en sus casos de uso (entregable 10) y en sus requisitos (entregables 12 y 13), y para cada uno nombra **la prueba automática que lo ejercita** y **el resultado que dio**. Los requisitos y casos de uso que no tienen un caso propio están marcados en «Lo que no tiene caso propio».
 
 BE se prueba solo. Cada cambio pasa por cinco trabajos de integración continua: los tipos y las pruebas unitarias, la integración contra un PostgreSQL 16 real, los recorridos en un navegador, la imagen de la API arrancada con sus migraciones y la integridad de la especificación. Cuatro de ellos son obligatorios: si uno falla, el cambio no entra a la rama principal.
 
@@ -244,7 +244,7 @@ Las rutas son las del repositorio: `test/integration/` es la integración con Po
 | **CP-49** · Pedir información sin ampliar permisos<br>RF-071 · UC-P32, UC-P33 | **Pasos:** la nutricionista pide un formulario de Entrenamiento; la persona responde un formulario confirmando lo que le proponía, con una corrección.<br>**Se espera:** la plantilla de otra área se rechaza entera y no escribe nada; confirmar es responder, y cada respuesta queda como declarada por la persona. | `test/integration/formularios-alcance.int-spec.ts` · «API-FRM-03 · plantilla y Alcance»<br>`test/integration/formularios-de-inicio.int-spec.ts` · «TEST-FRI-004 · confirmar es responder (D-4)»<br>`packages/domain/src/contratos-wp07.test.ts` · «TEST-FRM-003 · cada respuesta persistida es SELF_REPORTED» | Pasa · 49159307080 |
 | **CP-50** · Las novedades<br>RF-061 · UC-P30 | **Pasos:** la nutricionista activa un plan y registra una revisión; repite la revisión con la misma clave.<br>**Se espera:** cada hecho deja su novedad, con el nombre del profesional y sin su contenido; abrirla la deja leída; el reintento no la duplica. | `test/integration/novedades.int-spec.ts` · «RF-061 · el centro de novedades» · «una revisión deja su novedad (sin su contenido) y reintentarla con la misma clave no la duplica» | Pasa · 49159307080 |
 | **CP-51** · Avisos sin datos de salud<br>RF-062 · UC-E08 | **Pasos:** la persona activa los avisos en el teléfono; otra cuenta registra el mismo teléfono; la tarea diaria corre dos veces.<br>**Se espera:** el permiso se pide en ese momento; el teléfono es de una cuenta por vez; el recordatorio llega una vez y sin contenido. | `test/integration/novedades.int-spec.ts` · «RF-062 y DL-133 · los avisos y los recordatorios diarios» · «un teléfono es de una cuenta por vez»<br>`scripts/avisos-del-telefono.test.mjs` · «activar pide el permiso en ese momento» | Pasa · 49159307080<br>Que el aviso llegue: Prueba manual (acta) |
-| **CP-52** · Si falla un proveedor, lo esencial sigue<br>RF-059, RF-060 · UC-I07, UC-I08 | **Pasos:** buscar un alimento con Open Food Facts sin responder; importar un alimento y un ejercicio de los catálogos públicos.<br>**Se espera:** sigue el catálogo propio; lo importado pasa por revisión y conserva su procedencia. | `test/integration/integraciones.int-spec.ts` · «TEST-RF-028 · Open Food Facts: importación controlada con procedencia y fallback» · «TEST-RF-038 · wger: importación controlada» | Pasa · 49159307080 |
+| **CP-52** · Si falla un proveedor, lo esencial sigue<br>RF-028, RF-038, RF-059, RF-060 · UC-I07, UC-I08 | **Pasos:** buscar un alimento con Open Food Facts sin responder; importar un alimento y un ejercicio de los catálogos públicos.<br>**Se espera:** sigue el catálogo propio; lo importado pasa por revisión y conserva su procedencia. | `test/integration/integraciones.int-spec.ts` · «TEST-RF-028 · Open Food Facts: importación controlada con procedencia y fallback» · «TEST-RF-038 · wger: importación controlada» | Pasa · 49159307080 |
 | **CP-92** · Vincular formularios a la evaluación<br>RF-026, RF-036, RF-071 · UC-E11 | **Pasos:** vincular un formulario respondido a una evaluación, desvincularlo y pedir el de otra persona.<br>**Se espera:** el vínculo es una referencia, no una copia; desvincular deja la marca; lo ajeno responde el mismo 404 que lo inexistente. | `test/integration/evaluacion-y-formularios.int-spec.ts` | Pasa · 49159307080 |
 
 ## 2.10 La muestra de evaluación
@@ -254,6 +254,21 @@ La muestra con la que se prueba BE (una profesional, sus personas y más de un a
 | Caso | Pasos y resultado esperado | Prueba automática | Resultado |
 | --- | --- | --- | --- |
 | **CP-91** · La muestra sale igual y es verosímil<br>— · — | **Pasos:** generar la muestra dos veces con la misma semilla y pasarla por el verificador de verosimilitud.<br>**Se espera:** las dos salen iguales y pasan el verificador. | `scripts/entorno-del-tutor.test.mjs` | Pasa · 49159307080 |
+
+## 2.11 Lo que no tiene caso propio
+
+Cada requisito se sigue hasta su caso de uso, pero no todos tienen un caso de prueba propio. Estos no lo tienen, y están marcados igual en los documentos 12 y 13. Algunas de sus reglas tienen pruebas automáticas, pero ningún caso diseñado de este documento las nombra.
+
+| Requisito o caso de uso | Qué pide | Estado |
+| --- | --- | --- |
+| RF-006 | Saber en qué estado está la cuenta | Sin caso de prueba propio |
+| RF-017 | Crear y mantener el perfil de la persona | Sin caso de prueba propio |
+| RF-064 | Definir el objetivo de entrenamiento | Sin caso de prueba propio |
+| RF-065 · UC-P31 | Ver mi progreso en la app («Ver mi evolución») | Sin caso de prueba propio |
+| RF-066 · UC-P29 | Representar las habilitaciones sin cobro, y conceder o retirar la habilitación de un área | Sin caso de prueba propio |
+| RF-INF-01 a RF-INF-07 | El armado del informe: empezarlo, los gráficos candidatos, agregar gráficos, verlos con sus datos, los hallazgos de gráficos, las señales y el hallazgo de figura | Sin caso de prueba propio |
+| RF-INF-10 a RF-INF-12 | El título y la explicación de cada hallazgo, el resumen rápido para el profesional y la decisión | Sin caso de prueba propio |
+| UC-I03 | Auditar y conservar la historia | Sin caso de prueba propio: lo incluyen todos los casos que tocan datos protegidos |
 
 # 3. Cinco recorridos para la defensa
 
@@ -297,7 +312,7 @@ Cada recorrido dice la regla, para qué existe, cómo la prueba el código y qu�
 
 **La regla.** Activar un plan crea una versión que no cambia más. En cada momento rige una sola versión, y para cambiar el plan se crea la siguiente.
 
-**Para qué.** La historia de la persona se lee contra lo que estaba indicado cuando pasó: si el plan activado pudiera editarse, lo registrado quedaría comparado con algo que nunca se le indicó. Con versiones que no cambian, se puede ver cómo cada cambio del plan fue afectando a la persona.
+**Para qué.** La historia de la persona se lee contra lo que estaba indicado cuando pasó: si el plan activado pudiera editarse, lo registrado quedaría comparado con algo que nunca se le indicó. Con versiones que no cambian, se puede ver qué pasó después de cada cambio del plan.
 
 1. **Borrador**: Se guarda aunque esté incompleto. Hay uno solo por plan.
 2. **Validar**: Dice cada problema con su ubicación. Con problemas, no se activa.
@@ -485,6 +500,8 @@ Cada prueba manual deja un acta: en qué teléfono, con qué app, con qué datos
 | T-7 | Los avisos, desde «¿Te avisamos?» | [COMPLETAR: [completar]] | [COMPLETAR: [captura o video]] |
 | T-8 | TalkBack y los dos temas | [COMPLETAR: [completar]] | [COMPLETAR: [captura o video]] |
 | T-9 | Los de «El recorrido completo» | [COMPLETAR: [completar]] | [COMPLETAR: [captura o video]] |
+| T-10 | La sesión con calentamiento, un bloque «En vueltas» y un plan en RPE, también con TalkBack | [COMPLETAR: [completar]] | [COMPLETAR: [captura o video]] |
+| T-11 | Las opciones de una comida, con el gesto, con las flechas y con TalkBack | [COMPLETAR: [completar]] | [COMPLETAR: [captura o video]] |
 
 El resultado observado se escribe tal cual se vio. Si algo no se comporta como dice el caso, se anota, se corrige el sistema y la prueba se repite con su acta nueva.
 

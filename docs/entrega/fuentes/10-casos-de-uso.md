@@ -22,7 +22,7 @@ Un caso de uso cuenta algo que alguien quiere lograr con BE: quién lo empieza, 
 
 Juntos cuentan un circuito. El profesional invita; la persona acepta y autoriza su área; el profesional evalúa, arma y activa un plan; la persona registra desde su teléfono lo que hizo; y el profesional revisa y decide cómo sigue. Cada paso queda en la historia de la persona, en el orden en que pasó y en todas sus áreas: Nutrición, Entrenamiento y Antropometría.
 
-Sobre esa historia trabajan los casos de seguimiento y análisis. Los gráficos ponen las áreas sobre un mismo eje del tiempo, alineadas o superpuestas, para ver cómo cada cambio del plan fue afectando a la persona y encontrar patrones, sin afirmar causas. La revisión se explica con un informe: el profesional muestra lo que vio en hallazgos, cada uno con su evidencia y sus señales, y la persona lo lee en su app. Y si la persona cambia de profesional, dos casos le dan continuidad: ella autoriza al nuevo a ver su historia anterior en esa área, y él la consulta en solo lectura.
+Sobre esa historia trabajan los casos de seguimiento y análisis. Los gráficos ponen las áreas sobre un mismo eje del tiempo, alineadas o superpuestas, para ver qué pasó después de cada cambio del plan y encontrar patrones, sin afirmar causas. La revisión se explica con un informe: el profesional muestra lo que vio en hallazgos, cada uno con su evidencia y sus señales, y la persona lo lee en su app. Y si la persona cambia de profesional, dos casos le dan continuidad: ella autoriza al nuevo a ver su historia anterior en esa área, y él la consulta en solo lectura.
 
 > **La idea clave.** Cada caso de uso deja su rastro en la historia de la persona: **lo indicado, lo que pasó y lo que se decidió**, en el tiempo y con su permiso.
 
@@ -1172,7 +1172,7 @@ Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha c
 >
 > **Resultado.** Una lectura de la historia sin calificaciones ni causas: cada media dice su base (por ejemplo, «media de 41 días con cantidades; no cuenta 5 subtotales»), los huecos se ven como huecos y cada cruce dice «Coinciden en el tiempo; esto no prueba que una cosa cause la otra».
 >
-> **Para qué.** Ver cómo cada cambio del plan fue afectando a la persona y formular hipótesis con datos y no con recuerdos. La decisión es del profesional.
+> **Para qué.** Ver qué pasó después de cada cambio del plan y formular hipótesis con datos y no con recuerdos. La decisión es del profesional.
 >
 > **Relaciones.** Incluye UC-I02 y UC-I03. Lo extiende UC-E07.
 >
@@ -1268,7 +1268,7 @@ Dónde se lee la historia: la cartera con lo que espera cada persona, la ficha c
 
 ## 5.8 La historia anterior
 
-Cuando la persona cambia de profesional, su historia sigue con ella. El profesional nuevo no hereda nada: con la autorización de la persona, ve lo que pasó antes en su área, en solo lectura, para entender qué le funcionó y decidir con más información.
+Cuando la persona cambia de profesional, su historia sigue con ella. El profesional nuevo no hereda nada: con la autorización de la persona, ve lo que pasó antes en su área, en solo lectura, para entender qué se probó antes y decidir con más información.
 
 ![Figura 16: Casos de uso de la historia anterior](pendiente)
 
@@ -1308,7 +1308,7 @@ Cuando la persona cambia de profesional, su historia sigue con ella. El profesio
 >
 > **Variante.** Sin la autorización, la vista dice cómo pedírsela a la persona, sin mostrar ni insinuar ningún dato. Sin el vínculo, el permiso del área o el consentimiento vigentes, BE responde como si no existiera.
 >
-> **Para qué.** Ver qué le funcionó a la persona y en qué contexto, sin pedirle que lo cuente de memoria.
+> **Para qué.** Ver qué se probó antes con la persona, qué pasó y en qué contexto, sin pedirle que lo cuente de memoria.
 >
 > **Relaciones.** Incluye UC-I02 y UC-I03.
 >

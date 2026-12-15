@@ -153,10 +153,10 @@ Dos lecturas. La primera: en dólares, el piso de mercado para una cartera chica
 > **Texto de la figura:**
 > - Donde BE se diferencia
 > - **1**La persona decide quién ve cada áreay puede retirar el permiso. En ninguno de los nueve se encontró.
-> - **2**Cada versión del plan, unida a lo que pasóSe ve cómo cada cambio afectó a la persona; lo cuida la base de datos.
+> - **2**Cada versión del plan, unida a lo que pasóSe ve qué pasó después de cada cambio; lo cuida la base de datos.
 > - **3**Tres áreas sobre la misma persona y el mismo eje del tiempocon comparativas entre áreas y antropometría con protocolo y método.
 > - **4**Sin juicios sobre la personaSin calificaciones ni IA que decida por el profesional.
-> - **5**Un precio en pesosFrente a plataformas que cobran en dólares.
+> - **5**Se cobra en pesosSin depender del dólar, frente a plataformas que cobran en dólares.
 > - Donde BE queda atrás
 > - **1**Solo AndroidLos demás ofrecen app o portal web para la persona.
 > - **2**Sin turnos, cobros, videollamada ni chatEs una decisión de alcance, pero pesa en una comparación.

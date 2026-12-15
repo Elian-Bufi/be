@@ -20,7 +20,7 @@
 
 Una persona puede tener acompañamiento en su alimentación, en su entrenamiento y en su composición corporal. En BE, cada área conserva sus evaluaciones, objetivos, planes, registros y revisiones dentro de una misma historia, ordenada en el tiempo. El profesional trabaja con todo el detalle de su especialidad y con el contexto de las otras áreas que la persona decide compartirle.
 
-El profesional indica un plan; la persona registra desde su teléfono lo que realmente hizo; BE guarda las dos cosas por separado. Cuando el plan cambia, la versión anterior queda unida a lo que se registró mientras estuvo vigente. Así se puede comparar un período con el siguiente, ver cómo cada ajuste fue afectando a la persona y fundamentar la próxima decisión, sin reconstruir la historia desde mensajes y planillas sueltas.
+El profesional indica un plan; la persona registra desde su teléfono lo que realmente hizo; BE guarda las dos cosas por separado. Cuando el plan cambia, la versión anterior queda unida a lo que se registró mientras estuvo vigente. Así se puede comparar un período con el siguiente, ver qué pasó después de cada ajuste y fundamentar la próxima decisión, sin reconstruir la historia desde mensajes y planillas sueltas.
 
 Los gráficos ponen esa historia sobre un mismo eje del tiempo: lo de cada área, alineado o superpuesto, para encontrar patrones entre la alimentación, el entrenamiento y el cuerpo. Y si la persona cambia de profesional, su historia sigue con ella: con su autorización, el profesional nuevo ve lo que pasó antes y en qué contexto, y no empieza de cero.
 
@@ -71,13 +71,13 @@ Una persona que quiere mejorar cómo come, cómo entrena y cómo cambia su cuerp
 
 - **02 · Un sistema, no tres planillas.** Nutrición, Entrenamiento y Antropometría sobre la misma persona y el mismo eje del tiempo: el cuerpo se entiende como un sistema.
 
-- **03 · Cada cambio, con su porqué.** Qué planes tuvo, cómo los hizo y qué se cambió en cada ajuste: se ve cómo cada decisión fue afectando a la persona.
+- **03 · Cada cambio, con su porqué.** Qué planes tuvo, cómo los hizo y qué se cambió en cada ajuste: se ve qué pasó después de cada decisión.
 
 - **04 · Comparar para ver patrones.** Gráficos de distintas áreas, alineados o superpuestos, para formular hipótesis con datos y no con recuerdos.
 
 - **05 · No empezar de cero.** Si la persona cambia de profesional, su historia sigue con ella, y el nuevo la ve si ella lo autoriza.
 
-- **06 · Más datos, mejores decisiones.** Cuanto más se usa, más contexto tiene el profesional: la información se acumula y se puede interpretar.
+- **06 · Más historia, más contexto.** Cuanto más se usa, más contexto tiene el profesional: la información se acumula y se puede interpretar.
 
 *Figura 3: Lo que BE le aporta al profesional y a la persona.*
 

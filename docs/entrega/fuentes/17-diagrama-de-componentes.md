@@ -301,7 +301,7 @@ Tres reglas atraviesan todas las capas:
 
 ## 3.2 La historia anterior, de la autorización a la lectura
 
-Si la persona cambia de profesional en un área, no empieza de cero: con su autorización, el profesional nuevo ve lo que pasó antes en esa área y en qué contexto, para entender qué le funcionó mejor y decidir con más información. La continuidad atraviesa la app, la API y el website.
+Si la persona cambia de profesional en un área, no empieza de cero: con su autorización, el profesional nuevo ve lo que pasó antes en esa área y en qué contexto, para entender qué se probó antes y decidir con más información. La continuidad atraviesa la app, la API y el website.
 
 1. **Autoriza** (Persona): En la app, en «Quién ve qué» o al aceptar a un profesional nuevo, le comparte su historia anterior de esa área. Por omisión, no se comparte.
 2. **Decide** (Sistema): Cada cambio queda auditado. En cada lectura, el punto único de decisión pide el vínculo y el consentimiento del área, y el módulo, la autorización vigente.

@@ -592,7 +592,7 @@ En Entrenamiento, una progresión que conserva la estructura se registra como «
 
 ## 4.3 Comparar dos etapas del plan
 
-**Para qué.** Poner lado a lado dos versiones de un plan: cuánto rigió cada una, qué se registró en cada etapa y la diferencia entre las dos. Sirve para ver cómo un cambio del plan fue afectando a la persona.
+**Para qué.** Poner lado a lado dos versiones de un plan: cuánto rigió cada una, qué se registró en cada etapa y la diferencia entre las dos. Sirve para ver qué pasó después de un cambio del plan.
 
 **Quién puede.** El profesional, con los planes de su área.
 
