@@ -12,7 +12,7 @@
 
 **Entregable:** 00 · Resumen y guía  
 **Fecha:** Diciembre de 2026  
-**Lo acompaña:** El documento de tesis y un archivo por cada tema.
+**Lo acompaña:** Un archivo por cada tema.
 
 # Resumen
 
@@ -165,7 +165,7 @@ BE no diagnostica ni califica, y no decide por el profesional: muestra qué se i
 
 *Figura 10: El recorrido entre Administración, un profesional y una persona, de punta a punta.*
 
-Cada paso tiene su tarea en los manuales y su caso de uso en el archivo 10. El video recorre el ciclo entero.
+Cada paso tiene su tarea en los manuales y su caso de uso en el archivo 10.
 
 # 4. Cómo está construido
 
@@ -226,13 +226,12 @@ El orden y las fechas de cada paso están en el análisis de viabilidad (24).
 
 *De lo general a lo técnico: cada archivo responde una pregunta.*
 
-El documento de tesis reúne los catorce apartados que pide la Escuela Da Vinci, en su orden. Cada tema tiene además su archivo propio, con el desarrollo completo y sus figuras. Los dos salen de las mismas fuentes, así que dicen lo mismo.
+Cada tema tiene su archivo propio, con el desarrollo completo y sus figuras. Todos salen de las mismas fuentes, así que dicen lo mismo.
 
 **Tabla 2.** Qué hay en cada archivo.
 
 | Archivo | Qué encontrás |
 | --- | --- |
-| Documento de tesis | Los catorce apartados del instructivo, en orden: el Acta, los requisitos, los casos de uso y de prueba, los diagramas, el Gantt, los enlaces y las cuentas de evaluación |
 | 00 · Resumen y guía | Este documento: qué es BE, qué aporta y cómo recorrer la entrega |
 | 03 · Acta del proyecto | Público, uso previsto, objetivo, alcance, límites, tecnologías, mercado, competencia y roles |
 | 09 · Manuales | Uno por rol (la persona, el profesional y Administración) y uno completo, con pantallas reales |

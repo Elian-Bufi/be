@@ -174,7 +174,7 @@ BE corre en Render, en la región Frankfurt. La demostración usa datos sintéti
 ```mermaid
 %% BE · Diseño de arquitectura · Dónde corre cada pieza y cómo llega un cambio (vista de despliegue).
 flowchart TB
-  subgraph PC["PC del autor"]
+  subgraph PC["PC de desarrollo"]
     DEV["`**Desarrollo**
 [Node 22 · Git]
 Cambios en ramas y pull requests`"]
@@ -254,10 +254,10 @@ Instala la APK descargada`"]
 
 ## 3.2 Cómo llega la app al teléfono
 
-La app se instala desde el website, y la clave con que se firma nunca sale de la computadora del autor ni se sube a la nube.
+La app se instala desde el website, y la clave con que se firma nunca sale de la PC de desarrollo ni se sube a la nube.
 
 1. **Construye**: Una rama de versión dispara en GitHub Actions el paquete Android sin firmar, disponible un día.
-2. **Verifica la huella**: En la computadora del autor, su huella SHA-256 se compara con la del registro de la construcción.
+2. **Verifica la huella**: En la PC de desarrollo, su huella SHA-256 se compara con la del registro de la construcción.
 3. **Firma**: Se firma con la clave de la app, se verifica y se arma la APK, también firmada.
 4. **Publica**: La APK se publica en las releases del repositorio, con su huella; el website ofrece siempre la última.
 

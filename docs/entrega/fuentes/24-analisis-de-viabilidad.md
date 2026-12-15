@@ -253,7 +253,7 @@ Cada paso habilita al siguiente: no tiene sentido abrir un ambiente de producci�
 | Operativa | Viable para pocos profesionales | Depende de una sola persona; para crecer hay que repartir el soporte y la habilitación. |
 | Legal | Viable con condiciones | Los controles técnicos están en el producto; se completa con asesoramiento legal antes de operar con datos reales. |
 
-El próximo paso no es una función nueva: es el piloto con profesionales (19, 20 y 21), en febrero y marzo de 2027, después de la revisión legal de diciembre y del ambiente de producción de enero (4.3). Mientras tanto, desde diciembre, profesionales conocidos ya lo prueban acompañados.
+El próximo paso no es una función nueva: es el piloto con profesionales (19, 20 y 21), en febrero y marzo de 2027, después de la revisión legal de diciembre y del ambiente de producción de enero (4.3). Mientras tanto, 2 o 3 profesionales conocidos lo van a probar acompañados.
 
 # Anexo A. El punto de equilibrio y la inversión
 
