@@ -16,7 +16,7 @@
  *
  * Es lógica pura: la lectura de la API y las sesiones del teléfono se pasan.
  */
-import { COPY_ENTRENAMIENTO, type Ocurrencia, type SesionEnCurso } from '@be/domain';
+import { COPY_ENTRENAMIENTO, rotuloPorIndice, type Ocurrencia, type SesionEnCurso } from '@be/domain';
 import type { SesionLocal } from './almacen-de-entrenamiento';
 import { corridaAbierta, estadoLocal, type Corrida } from './corrida-de-entrenamiento';
 import type { NombreDeIcono } from './icono';
@@ -81,7 +81,8 @@ export function vistaDeLaSesion(
 export function lineaDeLaSerie(local: Pick<SesionLocal, 'foco' | 'sesion'> | null | undefined): string | null {
   const foco = local?.foco;
   const ejercicio = foco ? local?.sesion?.prescriptions.find((p) => p.prescriptionId === foco.prescriptionId) : undefined;
-  return foco && ejercicio ? T.ejercicioYSerie(ejercicio.exerciseName, foco.setIndex) : null;
+  // DL-178: el número efectivo, como en la sesión («serie 2» después de dos de calentamiento, no «serie 4»).
+  return foco && ejercicio ? T.ejercicioYSerie(ejercicio.exerciseName, rotuloPorIndice(ejercicio.sets)(foco.setIndex).numero) : null;
 }
 
 /** La sesión en curso que se ofrece continuar o dejar incompleta. */

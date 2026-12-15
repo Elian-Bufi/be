@@ -94,7 +94,7 @@ export function TarjetaDelCardio({
             <Text style={estilos.rotulo}>{T.registrado}</Text>
             <Text style={estilos.valor}>{registrado.segundos === null ? '—' : textoDeTiempo(registrado.segundos)}</Text>
           </View>
-          <Boton texto={T.deshacer} tipo="enlace" onPress={onDeshacer} deshabilitado={ocupado} />
+          <Boton texto={T.deshacer} tipo="secundario" onPress={onDeshacer} deshabilitado={ocupado} />
         </>
       ) : aMano ? (
         <>
@@ -114,7 +114,7 @@ export function TarjetaDelCardio({
             onSubmitEditing={registrar}
           />
           <Boton texto={T.registrar} onPress={registrar} deshabilitado={ocupado || texto.trim() === ''} />
-          {enVivo ? <Boton texto={T.usarElCronometro} tipo="enlace" onPress={() => setEscribiendo(false)} /> : null}
+          {enVivo ? <Boton texto={T.usarElCronometro} tipo="secundario" onPress={() => setEscribiendo(false)} /> : null}
         </>
       ) : (
         <>
@@ -144,7 +144,7 @@ export function TarjetaDelCardio({
             )}
           </View>
           {cronometro ? <Parrafo tenue>{T.sigueContando}</Parrafo> : null}
-          <Boton texto={T.loEscriboYo} tipo="enlace" onPress={() => setEscribiendo(true)} />
+          <Boton texto={T.loEscriboYo} tipo="secundario" onPress={() => setEscribiendo(true)} />
         </>
       )}
     </Superficie>
