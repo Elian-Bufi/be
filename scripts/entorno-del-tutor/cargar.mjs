@@ -43,7 +43,7 @@ import { extras } from './extras.mjs';
 import { cantidadesDe } from './cantidades.mjs';
 import { destinoDesde, generacionDesde, opcionesDesde } from './guardias.mjs';
 import { asegurarBorrador } from './borradores.mjs';
-import { MAXIMO_DEL_DIA, energiaDelDia, todasConReceta, versionDeLaComida } from './recetario-en-el-plan.mjs';
+import { CAIDA_MAXIMA_DE_PROTEINA, MAXIMO_DEL_DIA, energiaDelDia, proteinaDelDia, todasConReceta, versionDeLaComida } from './recetario-en-el-plan.mjs';
 import { METODOS } from '../../EVIDENCIA/DASHBOARD-PROFESIONAL/herramientas/datos/cohorte/personas.mjs';
 import { masMinutos, instante } from '../../EVIDENCIA/DASHBOARD-PROFESIONAL/herramientas/datos/cohorte/herramientas.mjs';
 
@@ -1022,12 +1022,17 @@ async function comprobarPlanConRecetario(h) {
     // (la porción adaptada, DL-228).
     const token = await sesion('julieta');
     const estimada = async (versionId) => (await pedir('GET', `/nutrition/plans/${versionId}/option-estimates`, { token })).data.dayTypes;
-    const kcalDelDia = (d) => energiaDelDia({ meals: d.meals.map((m) => ({ options: m.options.map((o) => ({ kcal: o.planned?.energyKcal?.value == null ? null : Number(o.planned.energyKcal.value) })) })) });
+    // Y la proteína (crítica de PCE, 15/12): no puede caer más del 10 %.
+    const dato = (o, campo) => (o.planned?.[campo]?.value == null ? null : Number(o.planned[campo].value));
+    const delDia = (d) => ({ meals: d.meals.map((m) => ({ options: m.options.map((o) => ({ kcal: dato(o, 'energyKcal'), proteina: dato(o, 'proteinG') })) })) });
     const [antes, ahora] = [await estimada(versiones.at(-2).id), await estimada(ultima.id)];
     const energia = antes.map((d, i) => {
-      const [a, b] = [kcalDelDia(d), kcalDelDia(ahora[i] ?? { meals: [] })];
-      if (!(a > 0) || Math.abs(b - a) > a * MAXIMO_DEL_DIA) diferencia(`${p.nombre}: «${d.label}» pasa de ${Math.round(a)} a ${Math.round(b)} kcal (más del ${MAXIMO_DEL_DIA * 100} %)`);
-      return `${d.label} ${Math.round(a)} → ${Math.round(b)} kcal`;
+      const [a, b] = [delDia(d), delDia(ahora[i] ?? { meals: [] })];
+      const [ea, eb, pa, pb] = [energiaDelDia(a), energiaDelDia(b), proteinaDelDia(a), proteinaDelDia(b)];
+      if (!(ea > 0) || Math.abs(eb - ea) > ea * MAXIMO_DEL_DIA) diferencia(`${p.nombre}: «${d.label}» pasa de ${Math.round(ea)} a ${Math.round(eb)} kcal (más del ${MAXIMO_DEL_DIA * 100} %)`);
+      if (!(pa > 0) || pb < pa * (1 - CAIDA_MAXIMA_DE_PROTEINA)) diferencia(`${p.nombre}: «${d.label}» pasa de ${Math.round(pa)} a ${Math.round(pb)} g de proteína (cae más del ${CAIDA_MAXIMA_DE_PROTEINA * 100} %)`);
+      const pct = (x, y) => `${y >= x ? '+' : '−'}${Math.abs((y / x - 1) * 100).toFixed(1).replace('.', ',')} %`;
+      return `${d.label} ${Math.round(ea)} → ${Math.round(eb)} kcal (${pct(ea, eb)}), ${Math.round(pa)} → ${Math.round(pb)} g de proteína (${pct(pa, pb)})`;
     });
     const opciones = ultima.contenido.dayTypes.reduce((s, d) => s + d.meals.reduce((x, m) => x + m.options.length, 0), 0);
     const adaptadas = ultima.contenido.dayTypes.reduce((s, d) => s + d.meals.reduce((x, m) => x + m.options.filter((o) => o.recipeAdapted === true).length, 0), 0);

@@ -5,8 +5,9 @@
 // La elección, siempre la misma con los mismos datos:
 // - por la clasificación de la receta para esa comida (DL-238): desayuno y merienda, «Desayuno o merienda»; almuerzo y
 //   cena, «Almuerzo o cena»; la colación, «Snack» (y, si no alcanzan, «Desayuno o merienda»);
-// - la de energía más cercana a la opción que reemplaza, con la porción adaptada que más se acerque (DL-228: de 0,75 a
-//   1,5 porciones, de a cuartos); después, las porciones se corrigen para que la energía del día quede como la anterior;
+// - la más cercana a la opción que reemplaza en energía y en proteína (la que le falta), con la porción adaptada que más se
+//   acerque (DL-228: de 0,75 a 1,5 porciones, de a cuartos); después, las porciones del día se corrigen para que la
+//   energía quede como la anterior y, sin perder eso, falte la menor proteína posible;
 // - sin repetir recetas dentro de una misma comida; mientras haya otras, tampoco el tipo de plato en la comida (tres
 //   empanadas no son tres opciones) ni la receta en el mismo día tipo;
 // - a igual distancia, por el nombre y después por el identificador.
@@ -37,12 +38,16 @@ export function esOvolactovegetariana(receta, grupos) {
   return !NO_VEGETARIANO.test(texto);
 }
 
-/** Las kilocalorías de una porción de la receta (el cálculo de la API trae un decimal en texto), o null. */
-export function kcalDeLaPorcion(receta) {
-  const v = receta.calculation?.perServing?.energyKcal?.value;
+/** Un dato de una porción de la receta (el cálculo de la API trae un decimal en texto), o null. */
+const deLaPorcion = (receta, campo) => {
+  const v = receta.calculation?.perServing?.[campo]?.value;
   const n = v === null || v === undefined ? NaN : Number(v);
   return Number.isFinite(n) ? n : null;
-}
+};
+/** Las kilocalorías de una porción de la receta, o null. */
+export const kcalDeLaPorcion = (receta) => deLaPorcion(receta, 'energyKcal');
+/** Los gramos de proteína de una porción de la receta, o null. */
+export const proteinaDeLaPorcion = (receta) => deLaPorcion(receta, 'proteinG');
 
 const porNombre = (a, b) => a.nombre.localeCompare(b.nombre, 'es') || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
@@ -58,10 +63,11 @@ export function tipoDePlato(nombre) {
 
 /**
  * Una receta para cada opción del plan.
- * `dias`: [{ label, meals: [{ label, options: [{ kcal }] }] }] (la energía de cada opción que se reemplaza, o null).
- * `recetas`: [{ id, nombre, tipos, kcal }] (las que sirven para la persona).
- * Devuelve la misma forma con `{ id, nombre, kcal, porciones }` en cada opción (`kcal`, la de una porción). Si una comida
- * no tiene recetas suficientes, lo dice.
+ * `dias`: [{ label, meals: [{ label, options: [{ kcal, proteina }] }] }] (la energía y la proteína de cada opción que se
+ * reemplaza, o null).
+ * `recetas`: [{ id, nombre, tipos, kcal, proteina }] (las que sirven para la persona; `kcal` y `proteina`, de una porción).
+ * Devuelve la misma forma con `{ id, nombre, kcal, proteina, porciones }` en cada opción. Si una comida no tiene recetas
+ * suficientes, lo dice.
  */
 export function elegirRecetas(dias, recetas) {
   const validas = recetas.filter((r) => Number.isFinite(r.kcal));
@@ -80,92 +86,128 @@ export function elegirRecetas(dias, recetas) {
           candidatas = [...candidatas, ...validas.filter((r) => !ya.has(r.id) && r.tipos.some((t) => tipos.includes(t)))];
         }
         if (candidatas.length < m.options.length) throw new Error(`«${d.label} · ${m.label}»: hay ${candidatas.length} recetas para ${m.options.length} opciones.`);
-        const conocidas = m.options.map((o) => o.kcal).filter((k) => Number.isFinite(k));
-        const media = conocidas.length ? conocidas.reduce((s, k) => s + k, 0) / conocidas.length : null;
+        const media = (k) => {
+          const v = m.options.map((o) => o[k]).filter((x) => Number.isFinite(x));
+          return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null;
+        };
+        const [mediaKcal, mediaProteina] = [media('kcal'), media('proteina')];
         const enLaComida = new Set();
         const platosDeLaComida = new Set();
         return {
           label: m.label,
           options: m.options.map((o) => {
-            const objetivo = Number.isFinite(o.kcal) ? o.kcal : media;
-            // La distancia con la porción adaptada que más se acerca (DL-228); a igual distancia, la que menos se aparta de
-            // una porción.
-            const distancia = (r) => (objetivo === null ? 0 : Math.abs(r.kcal * mejorPorcion(r.kcal, objetivo) - objetivo));
+            const objetivo = { kcal: Number.isFinite(o.kcal) ? o.kcal : mediaKcal, proteina: Number.isFinite(o.proteina) ? o.proteina : mediaProteina };
             const libres = candidatas.filter((r) => !enLaComida.has(r.id));
             // Primero, un plato de otro tipo que los de esta comida; después, una receta que el día no tenga todavía; después,
-            // la energía; a igual distancia, el nombre.
+            // la distancia (energía y proteína que falta, con la porción adaptada que más se acerca); a igual distancia, la
+            // que menos se aparta de una porción, y el nombre.
+            const conPorcion = new Map(libres.map((r) => [r.id, mejorPorcion(r, objetivo)]));
             const orden = (a, b) =>
               Number(platosDeLaComida.has(tipoDePlato(a.nombre))) - Number(platosDeLaComida.has(tipoDePlato(b.nombre))) ||
               Number(enElDia.has(a.id)) - Number(enElDia.has(b.id)) ||
-              distancia(a) - distancia(b) ||
-              Math.abs(mejorPorcion(a.kcal, objetivo) - 1) - Math.abs(mejorPorcion(b.kcal, objetivo) - 1) ||
+              conPorcion.get(a.id).distancia - conPorcion.get(b.id).distancia ||
+              Math.abs(conPorcion.get(a.id).porciones - 1) - Math.abs(conPorcion.get(b.id).porciones - 1) ||
               porNombre(a, b);
             const [elegida] = libres.sort(orden);
             enLaComida.add(elegida.id);
             platosDeLaComida.add(tipoDePlato(elegida.nombre));
             enElDia.add(elegida.id);
-            return { id: elegida.id, nombre: elegida.nombre, kcal: elegida.kcal, porciones: mejorPorcion(elegida.kcal, objetivo) };
+            return { id: elegida.id, nombre: elegida.nombre, kcal: elegida.kcal, proteina: proteinaDe(elegida), porciones: conPorcion.get(elegida.id).porciones };
           }),
         };
       }),
     };
-    return ajustarElDia(elegido, energiaDelDia(d));
+    return ajustarElDia(elegido, { kcal: energiaDelDia(d), proteina: proteinaDelDia(d) });
   });
 }
 
 // ─── La porción adaptada (DL-228) ────────────────────────────────────────────────────────────────────────────────
 // Una porción de la receta casi nunca es la energía de la opción que reemplaza: con una sola, a Tomás y a Facundo el día
 // les quedaba entre un 16 y un 19 % abajo (15/12), y eso una nutricionista lo ve enseguida. Cada opción lleva entonces de
-// 0,75 a 1,5 porciones, de a cuartos: la que más se acerca a la opción que reemplaza y, después, las que hagan falta para
-// que la energía del día quede a menos del 2 % de la anterior (nunca más del 5 %).
+// 0,75 a 1,5 porciones, de a cuartos. Y la proteína (crítica de PCE, 15/12): con solo la energía, el día perdía entre un
+// 17 y un 32 % de proteína, y Tomás y Facundo hacen fuerza. La distancia de una receta a la opción es la diferencia de
+// energía más la proteína que le falta (a 8 kcal por gramo, el doble de lo que aporta); después, las porciones del día se
+// corrigen: primero, que la energía quede a menos del 2 % de la anterior; después, sin salir de ese margen, que falte la
+// menor proteína posible.
 
 /** Las porciones de una opción de receta: de 0,75 a 1,5, de a cuartos. */
 export const PORCIONES = [0.75, 1, 1.25, 1.5];
 /** Hasta dónde se corrige la energía del día, y lo máximo que se admite (la comprobación lo mira). */
 export const MARGEN_DEL_DIA = 0.02;
 export const MAXIMO_DEL_DIA = 0.05;
+/** Lo máximo que puede caer la proteína del día frente a la versión anterior (la comprobación lo mira). */
+export const CAIDA_MAXIMA_DE_PROTEINA = 0.1;
+/**
+ * Cuánto pesa en la distancia cada gramo de proteína que falta, en kcal: el doble de lo que aporta (4 kcal). Con 4, a
+ * Facundo le faltaba un 16 % de proteína; con 8, un 9 % (15/12).
+ */
+const KCAL_POR_GRAMO_DE_PROTEINA = 8;
 
-/** Las porciones que más acercan una receta a la energía de la opción; a igual distancia, las más cercanas a una. */
-export function mejorPorcion(kcal, objetivo) {
-  if (objetivo === null || !Number.isFinite(objetivo) || !(kcal > 0)) return 1;
-  return [...PORCIONES].sort((a, b) => Math.abs(kcal * a - objetivo) - Math.abs(kcal * b - objetivo) || Math.abs(a - 1) - Math.abs(b - 1))[0];
+const proteinaDe = (x) => (Number.isFinite(x.proteina) ? x.proteina : 0);
+
+/**
+ * Lo que se aparta una receta en `porciones` de la opción que reemplaza, en kcal: la diferencia de energía y la proteína
+ * que le falta (a `KCAL_POR_GRAMO_DE_PROTEINA`; la que sobra no cuenta). Sin objetivo de energía, cero.
+ */
+export function distanciaALaOpcion(receta, porciones, objetivo) {
+  if (!Number.isFinite(objetivo?.kcal)) return 0;
+  const falta = Number.isFinite(objetivo.proteina) ? Math.max(0, objetivo.proteina - proteinaDe(receta) * porciones) : 0;
+  return Math.abs(receta.kcal * porciones - objetivo.kcal) + KCAL_POR_GRAMO_DE_PROTEINA * falta;
+}
+
+/** Las porciones que más acercan una receta a la opción (`distanciaALaOpcion`); a igual distancia, las más cercanas a una. */
+export function mejorPorcion(receta, objetivo) {
+  if (!Number.isFinite(objetivo?.kcal) || !(receta.kcal > 0)) return { porciones: 1, distancia: 0 };
+  const [porciones] = [...PORCIONES].sort((a, b) => distanciaALaOpcion(receta, a, objetivo) - distanciaALaOpcion(receta, b, objetivo) || Math.abs(a - 1) - Math.abs(b - 1));
+  return { porciones, distancia: distanciaALaOpcion(receta, porciones, objetivo) };
 }
 
 /**
- * La energía de un día tipo «según la opción que elija»: por comida, el promedio de sus opciones (`kcal` por `porciones`,
- * una si no dice), sumado. Las opciones sin energía conocida no cuentan.
+ * Lo de un día tipo «según la opción que elija»: por comida, el promedio de sus opciones (`campo` por `porciones`, una si
+ * no dice), sumado. Las opciones sin ese dato no cuentan.
  */
-export function energiaDelDia(dia) {
+function totalDelDia(dia, campo) {
   return dia.meals.reduce((s, m) => {
-    const conocidas = m.options.filter((o) => Number.isFinite(o.kcal));
-    return s + (conocidas.length ? conocidas.reduce((x, o) => x + o.kcal * (o.porciones ?? 1), 0) / conocidas.length : 0);
+    const conocidas = m.options.filter((o) => Number.isFinite(o[campo]));
+    return s + (conocidas.length ? conocidas.reduce((x, o) => x + o[campo] * (o.porciones ?? 1), 0) / conocidas.length : 0);
   }, 0);
 }
+export const energiaDelDia = (dia) => totalDelDia(dia, 'kcal');
+export const proteinaDelDia = (dia) => totalDelDia(dia, 'proteina');
 
 /**
- * Corrige las porciones de un día hasta que su energía quede a menos de `MARGEN_DEL_DIA` de `objetivo`: de a un cuarto
- * por vez, el paso que más acerca (a igualdad, el primero en el orden del plan), mientras alguno acerque.
+ * Corrige las porciones de un día, de a un cuarto (una opción, o dos a la vez: una sube y otra baja), mientras algún paso
+ * mejore, en este orden: que la energía quede a menos de `MARGEN_DEL_DIA` de `objetivo.kcal`; sin salir de ahí, que falte
+ * la menor proteína posible frente a `objetivo.proteina`; y, a igualdad, porciones lo más cerca posible de una. A igual
+ * mejora, el primer paso en el orden del plan.
  */
 export function ajustarElDia(dia, objetivo) {
-  if (!(objetivo > 0)) return dia;
+  if (!(objetivo?.kcal > 0)) return dia;
   const d = { ...dia, meals: dia.meals.map((m) => ({ ...m, options: m.options.map((o) => ({ ...o })) })) };
-  for (let vuelta = 0; vuelta < 200; vuelta++) {
-    const actual = energiaDelDia(d);
-    if (Math.abs(actual - objetivo) <= objetivo * MARGEN_DEL_DIA) break;
+  const opciones = d.meals.flatMap((m) => m.options.filter((o) => Number.isFinite(o.kcal)).map((o) => ({ o, n: m.options.filter((x) => Number.isFinite(x.kcal)).length })));
+  const conProteina = Number.isFinite(objetivo.proteina) && objetivo.proteina > 0;
+  // Lo que se mira, en orden: la energía fuera del margen, la proteína que falta y, a igualdad, cuánto se apartan las
+  // porciones de una (adaptar solo lo necesario).
+  const costo = (e, p, desvio) => [Math.max(0, Math.abs(e - objetivo.kcal) - objetivo.kcal * MARGEN_DEL_DIA), conProteina ? Math.max(0, objetivo.proteina - p) : 0, desvio];
+  const mejora = (a, b) => (a[0] < b[0] - 1e-9 ? true : a[0] > b[0] + 1e-9 ? false : a[1] < b[1] - 1e-9 ? true : a[1] > b[1] + 1e-9 ? false : a[2] < b[2] - 1e-9);
+  const enRango = (p) => p >= PORCIONES[0] - 1e-9 && p <= PORCIONES.at(-1) + 1e-9;
+  for (let vuelta = 0; vuelta < 400; vuelta++) {
+    const [e, p] = [energiaDelDia(d), proteinaDelDia(d)];
+    const desvio = opciones.reduce((s, x) => s + Math.abs(x.o.porciones - 1), 0);
+    const ahora = costo(e, p, desvio);
     let mejor = null;
-    for (const m of d.meals) {
-      for (const o of m.options) {
-        if (!Number.isFinite(o.kcal)) continue;
-        for (const paso of [0.25, -0.25]) {
-          const p = o.porciones + paso;
-          if (p < PORCIONES[0] || p > PORCIONES.at(-1)) continue;
-          const queda = Math.abs(actual + (o.kcal * paso) / m.options.length - objetivo);
-          if (queda < Math.abs(actual - objetivo) && (!mejor || queda < mejor.queda)) mejor = { o, p, queda };
-        }
-      }
-    }
+    const probar = (cambios) => {
+      if (!cambios.every(([x, paso]) => enRango(x.o.porciones + paso))) return;
+      const de = cambios.reduce((s, [x, paso]) => s + (x.o.kcal * paso) / x.n, 0);
+      const dp = cambios.reduce((s, [x, paso]) => s + (proteinaDe(x.o) * paso) / x.n, 0);
+      const dd = cambios.reduce((s, [x, paso]) => s + Math.abs(x.o.porciones + paso - 1) - Math.abs(x.o.porciones - 1), 0);
+      const c = costo(e + de, p + dp, desvio + dd);
+      if (mejora(c, mejor?.c ?? ahora)) mejor = { cambios, c };
+    };
+    for (const x of opciones) for (const paso of [0.25, -0.25]) probar([[x, paso]]);
+    for (const x of opciones) for (const y of opciones) if (x !== y) probar([[x, 0.25], [y, -0.25]]);
     if (!mejor) break;
-    mejor.o.porciones = mejor.p;
+    for (const [x, paso] of mejor.cambios) x.o.porciones += paso;
   }
   return d;
 }

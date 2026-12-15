@@ -6,7 +6,7 @@ import { ALIMENTO } from './catalogo.mjs';
 import { estructuraDeEntrenamiento } from './historia.mjs';
 import { HERRAMIENTAS } from './herramientas.mjs';
 import { pedidoPorOmision, respuestasV2 } from './formularios.mjs';
-import { cantidadEnPorciones, elegirRecetas, energiaDelDia, esOvolactovegetariana, kcalDeLaPorcion, todasConReceta } from './recetario-en-el-plan.mjs';
+import { cantidadEnPorciones, elegirRecetas, energiaDelDia, esOvolactovegetariana, kcalDeLaPorcion, proteinaDeLaPorcion, proteinaDelDia, todasConReceta } from './recetario-en-el-plan.mjs';
 
 /**
  * `c`: { pedir, sesion, ids, versionesDeAlimentos(claves) → (clave) → { catalogItemId, catalogItemVersionId }, dominio,
@@ -131,12 +131,13 @@ export function extras(c) {
     if (todasConReceta(plan.efectiva.contenido)) return 'ya';
     // La energía de cada opción que se reemplaza, como la calcula el servidor (API-PLN-01).
     const estimacion = (await c.pedir('GET', `/nutrition/plans/${plan.efectiva.id}/option-estimates`, { token })).data;
-    const kcal = (o) => (o.planned?.energyKcal?.value == null ? null : Number(o.planned.energyKcal.value));
-    const dias = estimacion.dayTypes.map((d) => ({ label: d.label, meals: d.meals.map((m) => ({ label: m.label, options: m.options.map((o) => ({ kcal: kcal(o) })) })) }));
+    const dato = (o, campo) => (o.planned?.[campo]?.value == null ? null : Number(o.planned[campo].value));
+    const opcion = (o) => ({ kcal: dato(o, 'energyKcal'), proteina: dato(o, 'proteinG') });
+    const dias = estimacion.dayTypes.map((d) => ({ label: d.label, meals: d.meals.map((m) => ({ label: m.label, options: m.options.map(opcion) })) }));
     const { recetas, grupos } = await recetarioCompleto(token);
     const vegetariana = p.dieta === 'vegetariana';
     // Solo las que tienen foto: en test, una del recetario no tiene (y una opción sin foto se ve rota en Hoy).
-    const aptas = recetas.filter((r) => r.image && (!vegetariana || esOvolactovegetariana(r, grupos))).map((r) => ({ id: r.recipeId, nombre: r.name, tipos: r.mealTypes ?? [], kcal: kcalDeLaPorcion(r), receta: r }));
+    const aptas = recetas.filter((r) => r.image && (!vegetariana || esOvolactovegetariana(r, grupos))).map((r) => ({ id: r.recipeId, nombre: r.name, tipos: r.mealTypes ?? [], kcal: kcalDeLaPorcion(r), proteina: proteinaDeLaPorcion(r), receta: r }));
     const eleccion = elegirRecetas(dias, aptas);
     // Las copias en Mis recetas, una por receta elegida.
     const porId = new Map(aptas.map((r) => [r.id, r.receta]));
@@ -179,10 +180,13 @@ export function extras(c) {
     }
     const listo = await contenidoDe(borradorId);
     if (listo.estado !== 'ACTIVADA') await c.pedir('POST', `/nutrition/plans/${borradorId}/activate`, { token, cuerpo: { expectedVersion: `v${listo.version}` } });
-    // La energía de cada día, antes y ahora, como la calcula el servidor (API-PLN-01) con las cantidades redondeadas.
+    // La energía y la proteína de cada día, antes y ahora, como las calcula el servidor (API-PLN-01) con las cantidades
+    // redondeadas.
     const nueva = (await c.pedir('GET', `/nutrition/plans/${borradorId}/option-estimates`, { token })).data;
-    const dia = (d) => energiaDelDia({ meals: d.meals.map((m) => ({ options: m.options.map((o) => ({ kcal: kcal(o) })) })) });
-    const energia = estimacion.dayTypes.map((d, i) => `${d.label}: ${Math.round(dia(d))} → ${Math.round(dia(nueva.dayTypes[i]))} kcal`).join('; ');
+    const dia = (d) => ({ meals: d.meals.map((m) => ({ options: m.options.map(opcion) })) });
+    const energia = estimacion.dayTypes
+      .map((d, i) => `${d.label}: ${Math.round(energiaDelDia(dia(d)))} → ${Math.round(energiaDelDia(dia(nueva.dayTypes[i])))} kcal, ${Math.round(proteinaDelDia(dia(d)))} → ${Math.round(proteinaDelDia(dia(nueva.dayTypes[i])))} g de proteína`)
+      .join('; ');
     const adaptadas = eleccion.reduce((s, d) => s + d.meals.reduce((x, m) => x + m.options.filter((o) => o.porciones !== 1).length, 0), 0);
     return `${eleccion.reduce((s, d) => s + d.meals.reduce((x, m) => x + m.options.length, 0), 0)} opciones con ${copia.size} recetas, ${adaptadas} con la porción adaptada (${energia})`;
   }
