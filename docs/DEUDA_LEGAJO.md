@@ -12034,7 +12034,7 @@ registrada en el website, que ya ofrece las tres salidas.
   siempre. Se queda ahí, sin llevar a otra pantalla, y su texto suma «Te la comparte por fuera de la app: el informe por
   correo y la presentación en una reunión.».
 - **Ningún camino roto:** si igual se llega a «Tus revisiones» o a una revisión (al navegar o con «Atrás»), se muestra
-  Inicio (`rutaQueSePuedeMostrar`, en `navegacion.ts`).
+  Inicio (`rutaQueSePuedeMostrar`, en `revisiones-en-la-app.ts`, que App.tsx aplica a cada pantalla).
 - **Website:** al registrar la revisión, el aviso dice para qué es cada salida (el PDF por correo, la presentación en una
   reunión y las imágenes del recap). La ayuda de la interpretación dice que la persona la recibe en el informe y en la
   presentación.

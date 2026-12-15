@@ -20,7 +20,6 @@
  */
 import { CODIGOS_DE_SESION_NO_VALIDA, type Resultado, type SecretoDeInvitacionRequest, type SesionDeOcurrencia } from '@be/domain';
 import { useCallback, useState } from 'react';
-import { REVISIONES_EN_LA_APP } from './revisiones-en-la-app';
 
 /** Las vistas de «Mi evolución», sus pestañas. */
 export type VistaDeEvolucion = 'ultima' | 'comparar' | 'evolucion';
@@ -449,16 +448,7 @@ function conOrigen(ruta: Ruta, desde: Ruta | undefined): Ruta {
  * La pantalla que resulta de navegar desde `actual` hacia `destino`. La usan la barra, la cabecera, el menú y cada
  * pantalla, a través de `ir` en App.tsx. «Atrás» no pasa por acá: va directo a `anterior(ruta)`.
  */
-/**
- * La pantalla que se puede mostrar. Sin las revisiones en la app (`revisiones-en-la-app.ts`), «Tus revisiones» y una
- * revisión llevan a Inicio: ni una pantalla vacía ni un error, venga de donde venga (un botón, una novedad o «Atrás»).
- */
-export function rutaQueSePuedeMostrar(ruta: Ruta, revisionesEnLaApp: boolean = REVISIONES_EN_LA_APP): Ruta {
-  return !revisionesEnLaApp && (ruta.nombre === 'revisiones' || ruta.nombre === 'revision') ? INICIO : ruta;
-}
-
-export function navegar(actual: Ruta, pedido: Ruta, modo: ModoDeNavegacion = 'ir', revisionesEnLaApp: boolean = REVISIONES_EN_LA_APP): Ruta {
-  const destino = rutaQueSePuedeMostrar(pedido, revisionesEnLaApp);
+export function navegar(actual: Ruta, destino: Ruta, modo: ModoDeNavegacion = 'ir'): Ruta {
   // Fuera de la sesión, o hacia una raíz, no hay origen: la barra reinicia la cadena.
   if (!requiereSesion(destino) || esRaiz(destino)) return sinOrigen(destino);
   // Si la pantalla ya está en la cadena (o es la actual), se vuelve a ella, con su propio origen, sin duplicarla.

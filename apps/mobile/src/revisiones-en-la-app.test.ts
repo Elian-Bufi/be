@@ -8,9 +8,9 @@
 import { describe, expect, test } from '@jest/globals';
 import { NovedadSchema, type Novedad } from '@be/domain';
 import { crearPedidoPendiente, olvidarElEnlaceInicial } from './enlaces-al-abrir';
-import { anterior, INICIO, navegar, rutaQueSePuedeMostrar, type Ruta } from './navegacion';
+import { anterior, INICIO, navegar, type Ruta } from './navegacion';
 import { rutaDeNovedad } from './novedades-en-el-telefono';
-import { REVISIONES_EN_LA_APP } from './revisiones-en-la-app';
+import { REVISIONES_EN_LA_APP, rutaQueSePuedeMostrar } from './revisiones-en-la-app';
 
 // El jest de la APK compila sin los tipos de Node: lo poco que usa la lectura del código se declara acá.
 declare const require: (modulo: string) => { readFileSync(ruta: string, codificacion: string): string; readdirSync(ruta: string): string[]; join(...partes: string[]): string };
@@ -68,9 +68,11 @@ describe('con el interruptor apagado, ningún camino lleva a las revisiones', ()
 
   test('si igual se llega a la ruta, se muestra Inicio: al navegar, al volver y al mostrar', () => {
     const hoy: Ruta = { nombre: 'hoy' };
-    expect(navegar(hoy, LISTA)).toEqual(INICIO);
-    expect(navegar(hoy, UNA)).toEqual(INICIO);
-    expect(navegar({ nombre: 'novedades' }, UNA, 'reemplazar')).toEqual(INICIO);
+    // App.tsx muestra lo que resuelve `navegar` pasado por `rutaQueSePuedeMostrar`.
+    const mostrada = (actual: Ruta, destino: Ruta, modo?: 'ir' | 'reemplazar') => rutaQueSePuedeMostrar(navegar(actual, destino, modo));
+    expect(mostrada(hoy, LISTA)).toEqual(INICIO);
+    expect(mostrada(hoy, UNA)).toEqual(INICIO);
+    expect(mostrada({ nombre: 'novedades' }, UNA, 'reemplazar')).toEqual(INICIO);
     expect(rutaQueSePuedeMostrar(LISTA)).toEqual(INICIO);
     expect(rutaQueSePuedeMostrar(UNA)).toEqual(INICIO);
     // Una revisión que quedara en la cadena de «Atrás» también termina en Inicio al mostrarse.
@@ -93,6 +95,8 @@ describe('con el interruptor apagado, ningún camino lleva a las revisiones', ()
     expect(sinInterruptor).toEqual([]);
     // Las dos entradas de siempre siguen en el código, detrás del interruptor, para volver a prenderlo.
     expect(fuente('pantallas/nutricion.tsx')).toContain("REVISIONES_EN_LA_APP ? <Boton texto={COPY_REVISIONES_PROPIAS.entrada}");
+    // App.tsx pasa por el interruptor cada pantalla que muestra.
+    expect(fuente('../App.tsx')).toContain('const r = rutaQueSePuedeMostrar(pedida);');
     expect(fuente('pantallas/entrenamiento.tsx')).toContain("REVISIONES_EN_LA_APP && vista !== 'HOY' ? <Boton texto={COPY_REVISIONES_PROPIAS.entrada}");
   });
 });
@@ -102,6 +106,6 @@ describe('con el interruptor prendido, todo vuelve como estaba', () => {
     expect(rutaDeNovedad(NOVEDADES[0]!, true)).toEqual({ nombre: 'revision', area: 'NUTRICION', id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' });
     expect(rutaDeNovedad(NOVEDADES[3]!, true)).toEqual({ nombre: 'revisiones', area: 'ENTRENAMIENTO' });
     expect(rutaQueSePuedeMostrar(UNA, true)).toEqual(UNA);
-    expect(esDeRevisiones(navegar({ nombre: 'hoy' }, LISTA, 'ir', true))).toBe(true);
+    expect(esDeRevisiones(rutaQueSePuedeMostrar(navegar({ nombre: 'hoy' }, LISTA), true))).toBe(true);
   });
 });
