@@ -74,7 +74,10 @@ describe('«Varias medidas en el mismo tiempo»: el nombre una vez y la fórmula
 describe('0.36 · C: las palabras no se parten sin guion, en toda la app', () => {
   test('cada texto de las piezas comunes lleva el guion de Android', () => {
     const ui = leer('ui.tsx');
-    expect(ui.match(/<Text\b(?! android_hyphenationFrequency="normal")/g) ?? []).toEqual([]);
+    // Crítica de Elián del 15/12: la única excepción es el párrafo para leer de corrido (`Parrafo lectura`: la revisión y
+    // su informe), que va sin guiones. Todo lo demás sigue con el corte con guion.
+    expect(ui.match(/<Text\b(?! android_hyphenationFrequency=(?:"normal"|\{lectura \? 'none' : 'normal'\}))/g) ?? []).toEqual([]);
+    expect(ui.match(/android_hyphenationFrequency=\{/g) ?? []).toHaveLength(1);
   });
 
   test('Indicadores: una palabra que no entra en media pantalla lleva la tarjeta a todo el ancho; con el gráfico, sin el motivo', () => {
