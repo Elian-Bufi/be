@@ -214,10 +214,14 @@ export const ESPACIO_SIN_CORTE = ' ';
  */
 export const SEPARADOR_DEL_PLAN = `${ESPACIO_SIN_CORTE}· `;
 const SEPARADOR = SEPARADOR_DEL_PLAN;
+/** El carácter invisible que une: el navegador y Android cortan después de «–» y «/» («6–» y «8»), y con él, no. */
+const UNION = '⁠';
+/** Un rango o una pirámide («6–8», «10/8/6») sin cortes adentro. */
+const sinCorteEnLosRangos = (parte: string): string => parte.replace(/[–/]/g, (c) => `${UNION}${c}${UNION}`);
 /** Una parte de la línea, sin cortes adentro. */
-const sinCorte = (parte: string): string => parte.replace(/ /g, ESPACIO_SIN_CORTE);
+const sinCorte = (parte: string): string => sinCorteEnLosRangos(parte.replace(/ /g, ESPACIO_SIN_CORTE));
 /** En una parte del cardio, el número pegado a su unidad («15 min», «5 km») y la zona a su número («zona 2»). */
-const numerosConSuUnidad = (parte: string): string => parte.replace(/(\d) (?=\S)/g, `$1${ESPACIO_SIN_CORTE}`).replace(/(zona|Zona|esfuerzo|Esfuerzo) (?=\d)/g, `$1${ESPACIO_SIN_CORTE}`);
+const numerosConSuUnidad = (parte: string): string => sinCorteEnLosRangos(parte).replace(/(\d) (?=\S)/g, `$1${ESPACIO_SIN_CORTE}`).replace(/(zona|Zona|esfuerzo|Esfuerzo) (?=\d)/g, `$1${ESPACIO_SIN_CORTE}`);
 
 /**
  * La serie que se registra «con lo planificado» (DL-161 `AS_PLANNED`): la carga, las repeticiones y el RIR del objetivo

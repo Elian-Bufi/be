@@ -44,7 +44,7 @@ const { fechaCorta } = await import('../apps/mobile/src/formato.ts');
 const { EditarBorradorDeEjecucionRequestSchema, SesionConObjetivosSchema, problemasParaConfirmar, terminosProhibidosDeEntrenamientoEn } = await import('@be/domain');
 
 /** Pedido del 15/12: adentro de cada parte de la línea del plan, el espacio no corta el renglón; solo se corta después del «·». */
-const sinCorte = (s) => s.split(' · ').map((p) => p.replace(/ /g, '\u00A0')).join('\u00A0· ');
+const sinCorte = (s) => s.split(' · ').map((p) => p.replace(/ /g, '\u00A0').replace(/[–/]/g, (c) => `\u2060${c}\u2060`)).join('\u00A0· ');
 
 
 // ─── Una sesión sintética, como la daría API-SER-02 ─────────────────────────────────────────────
@@ -601,6 +601,8 @@ test('la línea del plan no parte una unidad: «4 × 4–6», «RIR 2», «16 kg
   }
   assert.equal(rr.lineaDelPlan(GOBLET), '3\u00A0×\u00A010\u00A0· RIR\u00A02\u00A0· 16\u00A0kg');
   assert.equal(rr.lineaDelPlan(CAMINATA), '30\u00A0min\u00A0· zona\u00A02');
+  // Un rango no se parte en el «–» («6–» y «8»): va con la unión invisible a los dos lados.
+  assert.equal(rr.lineaDelPlan(ZANCADA), '2\u00A0×\u00A010\u2060–\u206012');
   // «Duración sin indicar» no es un número con su unidad: se puede cortar como cualquier texto.
   assert.equal(rr.lineaDelPlan(TROTE), 'Duración sin indicar');
 });
